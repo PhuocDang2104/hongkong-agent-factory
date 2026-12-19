@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => ({
         handler(html) {
           return mode === 'atomix' || mode === 'standalone'
             ? html.replace('src/main.tsx', 'src/atomix.tsx')
+                .replace('/mark.svg', '/src/features/studio/vnpt.svg#symbol')
             : html
         },
       },

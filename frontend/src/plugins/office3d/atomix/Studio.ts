@@ -3,7 +3,7 @@ import { develop } from './Optics'
 import { Assets } from './Assets'
 import { disposeScene, Library } from './Kit'
 import { workspace, rooms } from './Floor'
-import { entranceShot, entranceHold, revealDuration, orbitAngle, streetYaw } from './Tour'
+import { entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, streetYaw } from './Tour'
 import { seats } from './Seating'
 import { agentFloor, rise as levelHeight } from './AgentFloor'
 import { racks, slots } from './Bays'
@@ -514,20 +514,20 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const { yaw, rise, range, x, z, pitch } = city
       const a = yaw * rad
       const aerial = T.MathUtils.smoothstep(rise, 0, 1)
-      const close = clamp((1 - range) / 0.595, 0, 1) * (1 - aerial)
+      const close = clamp((1 - range) / (1 - entranceRange), 0, 1) * (1 - aerial)
       const r = Math.max(34, lerp(85, 154, aerial) * range)
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
       // Centre the recessed lobby before rising above the curved front.
-      const entranceWidth = lerp(17.8, 29.5, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
-      const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 18 * camera.aspect))) / rad, 35, 105)
+      const entranceWidth = lerp(23, 36, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
+      const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 25 * camera.aspect))) / rad, 41, 105)
       camera.fov = clamp(
         lerp(lerp(72, doorFov, close), 46, aerial) + (mobile ? 7 * (1 - close) : 0),
         23,
         110,
       )
       canvas.dataset.yaw = yaw.toFixed(2)
-      aim.set(x, lerp(-42, -11, rise) + pitch - close * 35.48, z + close * 16)
+      aim.set(x, lerp(-42, -11, rise) + pitch - close * 32.5, z + close * 17)
       fog.near = lerp(82, 155, aerial)
       fog.far = lerp(275, 340, aerial)
       canvas.dataset.elevation = String(Math.round(h + 82))

@@ -3,10 +3,12 @@ import {
   Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
   Rss, ScanEye, Search, Sparkles, Trash2, Workflow, X,
 } from 'lucide-react'
-import { catalog, modelSkill, type Skill, type Choice } from './pipeline'
-import { describeRecipe, type Recipe } from './recipes'
+import { catalog, type Skill, type Choice } from './pipeline'
+import { craftRecipe, describeRecipe, runRecipe, type Recipe } from './recipes'
+import { description, glyphName, pickName, sameChoice, skillGroups, skillLimit, type Tool } from './skillCatalog'
 import type { Workshop } from './useWorkshop'
 import './skills.css'
+export { glyphName, pickName } from './skillCatalog'
 
 const icons = {
   rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
@@ -21,32 +23,53 @@ export function Glyph({ skill }: { skill: Skill }) {
   return <Icon style={{ color: catalog[skill][2] }} />
 }
 
-const tips = {
-  x: 'Read sample X posts, one per line. Edit the sample text in the inspector.',
-  facebook: 'Read sample Facebook posts with image annotations.',
-  linkedin: 'Read sample company updates and product announcements.',
-  rss: 'Start with sample feed items, each containing a topic and a title.',
-  input: 'Provide your own sample rows, one per line.',
-  vision: 'Read the demo labels attached to image posts. No images are uploaded.',
-  extract: 'Strip hashtag symbols and collapse repeated spaces.',
-  parse: 'Normalize the spacing around topic and title separators.',
-  filter: 'Keep rows matching any of your comma-separated keywords.',
-  unique: 'Collapse repeated rows, ignoring case and accents.',
-  merge: 'Combine the connected branches into a single list of rows.',
-  limit: 'Keep the first 1 to 100 results. Set the count in the inspector.',
-  analyze: 'Match incoming stories against known items and keep the new ones.',
-  model: 'Use simulated model output to format a brief or count stories by topic.',
-}
-const sections = [
-  ['Sources', ['x', 'facebook', 'linkedin', 'rss', 'input']],
-  ['Processing', ['extract', 'parse', 'merge', 'filter', 'unique', 'limit']],
-  ['Intelligence', ['vision', 'analyze', 'model']],
-] as const
-export const pickName = (choice: Choice) => typeof choice === 'string' ? catalog[choice][0] : choice.name
-export const glyphName = (choice: Choice) => typeof choice === 'string' ? choice : 'recipe'
-
 export function available(work: Workshop, rulesOnly: boolean) {
-  return [...work.recipes, ...sections.flatMap(([, skills]) => [...skills]).filter(k => !rulesOnly || !modelSkill(k))]
+  return skillGroups(work.recipes, rulesOnly).flatMap(group => group.items)
+}
+
+export function SkillForm({ work, previous, submit, saved, preview = false }: {
+  work: Workshop
+  previous?: Recipe
+  submit: string
+  saved: (item: Recipe) => void
+  preview?: boolean
+}) {
+  const [request, describe] = useState(() => previous?.steps.map(step =>
+    step.op === 'keep' || step.op === 'exclude' ? step.op + ' "' + step.value + '"'
+      : describeRecipe({ name: '', steps: [step] })).join(', ') ?? '')
+  const [name, rename] = useState(previous?.name ?? '')
+  const [error, fail] = useState('')
+  const [sample, change] = useState('#Robotics  demo\nEnergy | team@example.test\nRobotics demo')
+  let output = ''
+  if (preview && request.trim()) {
+    try {
+      output = runRecipe(craftRecipe(request, name), sample.split('\n')).join('\n') || 'No matches'
+    } catch (e) { output = (e as Error).message }
+  }
+  return (
+    <form className="skill-maker" onSubmit={e => {
+      e.preventDefault()
+      try { saved(work.craft(request, name, previous)) }
+      catch (e) { fail((e as Error).message) }
+    }}>
+      {!preview && <strong><Sparkles /> Ask Factory</strong>}
+      <input placeholder="Skill name (optional)" aria-label="Skill name" value={name}
+        maxLength={48} onChange={e => rename(e.target.value)} />
+      <textarea aria-label="Describe a skill" required rows={3} maxLength={420} value={request}
+        placeholder="Keep only robotics, remove duplicates, then limit to 3"
+        onChange={e => describe(e.target.value)} />
+      <small>Combine filters, limits, sorting, deduplication, text cleanup or email extraction.</small>
+      {preview && <details>
+        <summary>Test with sample rows</summary>
+        <textarea aria-label="Sample rows" rows={3} maxLength={1200} value={sample}
+          onChange={e => change(e.target.value)} />
+        <output>{output || 'Describe the skill to preview its output.'}</output>
+      </details>}
+      {previous && <small>Saved sets and existing workflows keep their copies.</small>}
+      {error && <p role="alert">{error}</p>}
+      <button disabled={!request.trim()} className="primary">{submit}</button>
+    </form>
+  )
 }
 
 export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
@@ -58,36 +81,32 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
   const [search, find] = useState('')
   const [tip, highlight] = useState('')
   const [creating, toggle] = useState(false)
-  const [request, describe] = useState('')
-  const [name, rename] = useState('')
   const [error, fail] = useState('')
   const options = available(work, rulesOnly)
   const selected = work.run.session.skills ?? []
   const hint = planning ? 'Select skills for the next build. The factory connects them when you send your goal.' :
     'Click a skill to insert it, or drag its icon onto the canvas.'
-  function group(title: string, entries: readonly (keyof typeof tips | Recipe)[]) {
-    const shown = entries.filter(entry => options.includes(entry) &&
-      (pickName(entry) + ' ' + (typeof entry === 'string' ? tips[entry] : describeRecipe(entry)))
-        .toLowerCase().includes(search.trim().toLowerCase()))
-    if (!shown.length) return null
+  function group(title: string, items: Tool[]) {
+    if (!items.length) return null
     return (
       <section key={title}>
         <h3>{title}</h3>
         <div className="skill-tiles">
-          {shown.map(item => {
+          {items.map(item => {
             const label = pickName(item)
-            const description = typeof item === 'string' ? tips[item] : describeRecipe(item)
-            const picked = planning && selected.some(s => JSON.stringify(s) === JSON.stringify(item))
+            const detail = description(item)
+            const picked = planning && selected.some(s => sameChoice(s, item))
             return (
               <div key={label} className="skill-choice">
                 <button
                   className="flow-library-item"
                   draggable={!planning}
                   aria-label={label}
-                  aria-description={description}
+                  aria-description={detail}
                   aria-pressed={planning ? picked : undefined}
-                  onPointerEnter={() => highlight(description)}
-                  onFocus={() => highlight(description)}
+                  disabled={planning && !picked && selected.length >= skillLimit}
+                  onPointerEnter={() => highlight(detail)}
+                  onFocus={() => highlight(detail)}
                   onBlur={() => highlight('')}
                   onPointerLeave={() => highlight('')}
                   onDragStart={e => {
@@ -115,35 +134,32 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
       </section>
     )
   }
-  const groups = [group('My skills', work.recipes), ...sections.map(([label, items]) => group(label, items))]
+  const groups = skillGroups(work.recipes, rulesOnly, search).map(({ name, items }) => group(name, items))
   return (
     <div className="skill-shelf">
       <div className="skill-controls">
         <label><Search /><input aria-label="Find a skill" placeholder="Search skills" type="search"
           value={search} onChange={e => find(e.target.value)} /></label>
-        <button aria-label="Create skill" aria-expanded={creating} onClick={() => { toggle(!creating); fail('') }}>
+        <button aria-label="Create skill" aria-expanded={creating} disabled={planning && selected.length >= skillLimit}
+          onClick={() => { toggle(!creating); fail('') }}>
           {creating ? <X /> : <Plus />} {creating ? 'Close' : 'Create'}
         </button>
       </div>
       <div className="skill-list">
-        {creating && (
-          <form className="skill-maker" onSubmit={e => {
-            e.preventDefault()
-            try {
-              const recipe = work.craft(request, name)
-              describe(''); rename(''); fail(''); toggle(false); find(''); highlight('')
-              add(recipe)
-            } catch (error) { fail((error as Error).message) }
+        {planning && work.skillSets.length > 0 && (
+          <select className="skill-presets" aria-label="Load skill set" value="" onChange={event => {
+            const set = work.skillSets.find(item => item.name === event.target.value)
+            if (set) work.planSkills(set.skills)
           }}>
-            <strong><Sparkles /> Ask Factory</strong>
-            <input placeholder="Skill name (optional)" aria-label="Skill name" value={name}
-              maxLength={48} onChange={e => rename(e.target.value)} />
-            <textarea aria-label="Describe a skill" required rows={3} maxLength={420} value={request}
-              placeholder="Keep only robotics, remove duplicates, then limit to 3"
-              onChange={e => describe(e.target.value)} />
-            <small>Combine filters, limits, sorting, deduplication, text cleanup or email extraction.</small>
-            <button disabled={!request.trim()} className="primary">Create and add</button>
-          </form>
+            <option value="" disabled>Load saved set</option>
+            {work.skillSets.map(set => <option key={set.name}>{set.name}</option>)}
+          </select>
+        )}
+        {creating && (
+          <SkillForm work={work} submit="Create and add" saved={recipe => {
+            fail(''); toggle(false); find(''); highlight('')
+            if (!planning || !selected.some(item => sameChoice(item, recipe))) add(recipe)
+          }} />
         )}
         {error && <p role="alert">{error}</p>}
         {groups.some(Boolean) ? groups : <p>No matches. Ask Factory to create a skill.</p>}

@@ -115,7 +115,7 @@ export function VnptInput({ draft, close }: InputProps) {
     <dialog className="vnpt-input" ref={dialog} aria-labelledby="vnpt-input-title"
       onKeyDown={(e) => e.stopPropagation()} onCancel={(e) => { e.preventDefault(); finish() }}>
       <div className="row">
-        <h2 id="vnpt-input-title">VNPT AI</h2>
+        <h2 id="vnpt-input-title"><img src="/vnpt-ai.svg" width="88" height="66" alt="VNPT AI" /></h2>
         <button type="button" className="icon" aria-label="Close VNPT AI" onClick={() => finish()}><X /></button>
       </div>
       <div className="vnpt-services">

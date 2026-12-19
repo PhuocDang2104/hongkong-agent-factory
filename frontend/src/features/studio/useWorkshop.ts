@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { craftRecipe, describeRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
+import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
+import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet } from './skillCatalog'
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, type Definition } from './composer'
 import {
@@ -15,13 +16,29 @@ import {
   type Session,
 } from './factory'
 import type { Studio } from './model'
-function readRecipes() {
+function readItems<T>(key: string, validate: (item: T) => boolean): T[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(recipeKey) ?? '[]')
-    return Array.isArray(saved) ? saved.filter(validRecipe) : []
+    const saved = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(saved) ? saved.filter(validate) : []
   } catch {
     return []
   }
+}
+const readRecipes = () => readItems<Recipe>(recipeKey, validRecipe)
+const readSets = () => readItems<SkillSet>(setKey, validSet)
+
+function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], store: (items: T[]) => void) {
+  const latest = read()
+  if (JSON.stringify(latest) !== JSON.stringify(current)) {
+    store(latest)
+    throw Error('The library changed in another tab. Check your changes and try again.')
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(next))
+  } catch {
+    throw Error('The library could not be saved in this browser.')
+  }
+  store(next)
 }
 function emptyDraft(sessions: Session[]) {
   return sessions.find((s) => !s.versions.length && !s.messages.length)
@@ -38,16 +55,20 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }
   })
   const [recipes, storeRecipes] = useState<Recipe[]>(readRecipes)
-  function saveRecipes(items: Recipe[]) {
-    localStorage.setItem(recipeKey, JSON.stringify(items))
-    storeRecipes(items)
+  const [skillSets, storeSets] = useState<SkillSet[]>(readSets)
+  function saveRecipe(next?: Recipe, previous?: Recipe) {
+    saveItems(recipeKey, recipes, updateLibrary(recipes, next, previous), readRecipes, storeRecipes)
   }
-  function craft(description: string, name?: string) {
+  function craft(description: string, name?: string, previous?: Recipe) {
     const recipe = craftRecipe(description, name)
-    if (recipes.some(r => r.name === recipe.name && describeRecipe(r) !== describeRecipe(recipe)))
-      throw Error('A different skill already uses this name. Choose another name.')
-    saveRecipes([recipe, ...recipes.filter(r => r.name !== recipe.name)])
+    const existing = recipes.find(item => sameChoice(item, recipe))
+    if (existing && !previous) return existing
+    saveRecipe(recipe, previous)
     return recipe
+  }
+  function saveSet(next?: SkillSet, previous?: SkillSet) {
+    if (next && !validSet(next)) throw Error('Name the set and choose 1–16 distinct skills.')
+    saveItems(setKey, skillSets, updateLibrary(skillSets, next, previous), readSets, storeSets)
   }
   const [drafts, draft] = useState<Record<string, string>>({})
   const [example, chat] = useState<Message[]>([])
@@ -71,6 +92,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   useEffect(() => {
     const sync = (e: StorageEvent) => {
       if (e.key === recipeKey) storeRecipes(readRecipes())
+      if (e.key === setKey) storeSets(readSets())
       if (e.key !== storageKey || !e.newValue) return
       const newer = loadWorkspace()
       set((old) => {
@@ -117,12 +139,16 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   function create() {
     push(emptyDraft(w.sessions) ?? newSession())
   }
+  const nextBuild = run.revision || run.demo ? emptyDraft(w.sessions) : session
+  function planSkills(skills: Choice[]) {
+    if (skills.length <= skillLimit) push({ ...(nextBuild ?? newSession()), skills })
+  }
   function selectSkill(choice: Choice) {
     if (run.revision || run.demo) return
     const current = session.skills ?? []
-    const matches = (s: Choice) => JSON.stringify(s) === JSON.stringify(choice)
+    const matches = (s: Choice) => sameChoice(s, choice)
     const skills = current.some(matches) ? current.filter(s => !matches(s)) : [...current, choice]
-    if (skills.length <= 16) push({ ...session, skills })
+    planSkills(skills)
   }
   function build(spec: Definition, request: string, text: string, base: Session) {
     if (issue(spec) || busy) return
@@ -158,7 +184,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     if (skillRequest(prompt)) {
       try {
         created = craft(prompt)
-        const link = !run.revision && (session.skills?.length ?? 0) < 16
+        const link = !run.revision && (session.skills?.length ?? 0) < skillLimit
         reply.text = 'Saved “' + created.name + '” in Skills. ' + (link
           ? 'It will run in the next workflow you build here.'
           : 'Open Add skill to insert it into a workflow.')
@@ -215,7 +241,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
         { role: 'Query', text, version: w.version, time },
       ]
       const skills = session.skills ?? []
-      if (created && !run.revision && skills.length < 16) {
+      if (created && !run.revision && skills.length < skillLimit) {
         push({ ...session, messages, skills: [...skills.filter(s => typeof s === 'string' || s.name !== created!.name), created] })
       } else if (run.demo) chat(messages)
       else
@@ -234,7 +260,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     restoreDesk,
     recipes,
     craft,
-    forget: (recipe: Recipe) => saveRecipes(recipes.filter(item => item !== recipe)),
+    forget: (recipe: Recipe) => saveRecipe(undefined, recipe),
+    skillSets,
+    saveSet,
+    nextSkills: nextBuild?.skills ?? [],
+    planSkills,
     selectSkill,
     create,
     send,

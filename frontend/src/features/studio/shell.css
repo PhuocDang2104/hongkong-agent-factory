@@ -226,8 +226,38 @@
   height: 20px;
   display: block;
 }
-.rail button[aria-label="Settings"] {
+.rail button[aria-label="Archive"] {
   margin-top: auto;
+}
+.studio .assistant-trigger { background: #edf7ff; border-radius: 50% }
+.studio .assistant-float {
+  position: absolute;
+  z-index: 4;
+  right: 20px;
+  bottom: 20px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #c5e5ff;
+  box-shadow: 0 3px 8px #02396a19, 0 10px 32px #004e9940;
+}
+.studio :is(.assistant-trigger, .assistant-float):hover {
+  background: #e8f7ff;
+  box-shadow: 0 0 0 3px #21adf84a, 0 6px 24px #004e9929;
+}
+.work-window:has(.map-foot) .assistant-float { bottom: 58px }
+.work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px }
+.page-archive .archive-views { margin-right: 8px }
+@container workspace (max-width: 540px) {
+  .page-archive .archive-views { margin-right: 0 }
+  .page-archive .work-tools .download span { display: none }
+}
+@container workspace (max-width: 370px) {
+  .page-archive .work-tools { gap: 4px; padding-inline: 10px }
+  .page-archive .work-tools h2 { font-size: 14px }
+  .page-archive .archive-views button { padding-inline: 6px }
+  .page-archive .archive-views svg { display: none }
 }
 .rail button[aria-current]::after {
   top: 8px;
@@ -1013,9 +1043,13 @@
     z-index: 6;
     border-top: 1px solid var(--edge);
   }
-  .rail button[aria-label="Settings"] {
+  .rail button[aria-label="Archive"] {
     margin-top: 0;
   }
+  .studio .assistant-float { bottom: 12px; right: 12px; width: 46px; height: 46px }
+  .assistant-float img { width: 30px; height: 30px }
+  .studio .enter { left: 12px; transform: none }
+  .work-window:has(.bay-controls small) .assistant-float { bottom: 70px }
   .studio {
     padding-bottom: calc(54px + env(safe-area-inset-bottom));
   }
@@ -1069,6 +1103,16 @@
     gap: 2px;
     padding-inline: 8px;
   }
+}
+@media (max-width: 1040px) {
+  .with-drawer .assistant-float { display: none }
+}
+@media (max-width: 370px) {
+  .studio header { gap: 2px; padding-inline: 5px }
+  .studio header .switch-mode button { padding-inline: 5px }
+  .studio header .brand { margin-right: 0 }
+  .studio .enter { padding-inline: 10px }
+  .studio .enter span:last-of-type { padding-left: 7px; margin-left: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio * {

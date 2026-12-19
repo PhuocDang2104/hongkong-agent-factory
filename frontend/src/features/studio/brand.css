@@ -6,21 +6,23 @@
   font-weight: 660;
   letter-spacing: -.04em;
 }
-.wordmark b {
-  font-size: 1.24em;
-  letter-spacing: -.035em;
-  font-weight: 850;
-  color: var(--primary, #006cb5);
-  margin-right: 2px;
+.studio header .brand img,
+.front-page .brand-lockup img {
+  width: auto;
+  height: 44px;
+  object-fit: contain;
+}
+.studio header .brand,
+.front-page .brand-lockup {
+  gap: 11px;
 }
 @media (max-width: 480px) {
   .wordmark {
-    font-size: 11px;
+    font-size: 13px;
     letter-spacing: -.015em;
   }
-  .wordmark b {
-    display: block;
-    font-size: 17px;
-    margin: 0 0 2px;
+  .studio header .brand img,
+  .front-page .brand-lockup img {
+    height: 36px;
   }
 }

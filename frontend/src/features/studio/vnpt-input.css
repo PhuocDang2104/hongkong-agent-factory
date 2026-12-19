@@ -15,7 +15,12 @@
   background: var(--hover);
   color: var(--primary);
 }
-.studio .query-inputs .vnpt-entry:enabled:hover,
+.studio .query-inputs .vnpt-entry:enabled:hover {
+  background: white;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.studio.evening .vnpt-entry { background: #e9f5ff }
+.studio.evening #vnpt-input-title { background: #fff; padding: 8px; border-radius: 10px }
 .studio .compose .query-inputs .live-entry:enabled:hover,
 .studio .vnpt-input .vnpt-confirm {
   color: white;

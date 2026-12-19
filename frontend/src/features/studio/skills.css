@@ -166,6 +166,51 @@
 .skill-maker small { line-height: 1.6; font-size: 11px; color: var(--sub) }
 .skill-maker .primary { height: 35px; font-weight: 600 }
 .skill-list [role=alert] { color: #d84955; line-height: 1.6 }
+.skill-list .skill-presets {
+  width: 100%;
+  margin-top: 12px;
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.query-modes, .query-plan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.query-modes {
+  flex: none;
+  margin: 10px 14px 0;
+  background: var(--surface2);
+  border-radius: 11px;
+  padding: 3px;
+}
+.query-modes button {
+  flex: 1;
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--sub);
+  gap: 5px;
+}
+.query-modes button[aria-pressed=true] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--paper);
+}
+.query-modes button svg { width: 15px; height: 15px }
+.query-plan { flex-wrap: wrap; margin-top: 14px }
+.query-plan button {
+  padding: 6px 9px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--primary);
+  background: var(--hover);
+}
+.query-plan svg { width: 14px; height: 14px }
+.query-body:has(.query-modes [aria-label="Query skills"][aria-pressed=true]) .skill-shelf {
+  min-height: 235px;
+}
 @media(max-width:700px) {
   .skill-explanation { min-height: 44px; padding: 8px 14px }
 }

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Assets } from './Assets'
-import { storey } from './TowerProfile'
+import { grade, podium, storey } from './TowerProfile'
 
 // Shared world-space bays keep the upper and lower curtain walls aligned across the section.
 export function curtain(art: Assets, sunset: { value: number }, style: number) {
@@ -8,13 +8,13 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
   const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
   const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
-  const glass = [0x2279bf, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
+  const glass = [0x54abda, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
   const mat = new T.MeshPhysicalMaterial({
     metalness: 0.65,
     roughness: 0.17,
-    clearcoat: 0.34,
+    clearcoat: style === 0 ? .49 : .34,
     clearcoatRoughness: 0.088,
-    envMapIntensity: 0.28,
+    envMapIntensity: style === 0 ? .46 : .28,
   })
   // Only the HDR pass uses alpha to store reflection weights. The direct canvas
   // needs opaque pixels so compositing doesn't bleach distant, fogged buildings.
@@ -66,6 +66,18 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       vec2 grid=${style === 0
         ? 'vec2(atan(facadeLocal.x,facadeLocal.z)*(96./6.2831853), (facadeLocal.y+.55)/section.w)'
         : 'vec2(dot(facadePosition,ft)/section.x,(facadePosition.y+.55)/section.w)'};
+      ${style === 0 ? `
+      // The podium has taller lobby panes and a stepped series of window openings.
+      // Keep their transoms behind the spandrels instead of cutting across the glass.
+      if(facadeLocal.y < ${(podium + 2 * storey).toFixed(2)}) {
+        float level=facadeLocal.y-(${grade.toFixed(2)});
+        if(level<4.85) grid.y=(level-.17)/4.68-20.;
+        else if(level<8.11) grid.y=(level-4.85)/3.26-19.;
+        else if(level<14.6) grid.y=(level-8.11)/4.-18.;
+        else if(level<23.4) grid.y=(level-15.15)/3.8-16.;
+        else grid.y=(level-23.4)/2.8-14.;
+      }
+      ` : ''}
 
       vec2 win=fract(grid);
       vec2 edge=min(win,1.-win);
@@ -98,15 +110,19 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       office=mix(office,vec3(.229,.207,.171)*ribs*(1.-.72*curtainNight),drape);
       float reveal=smoothstep(.0,.046,win.x-section.y)*smoothstep(.0,.082,1.-win.y-section.z);
       ${style === 0 ? `
-      // Keep the bright strip of sky between nearby buildings as the camera orbits.
-      float horizon=1.-smoothstep(.0,.39,abs(reflectRay.y));
-      float azimuth=atan(reflectRay.x,reflectRay.z);
-      float skyline=smoothstep(.58,.94,.5+.5*cos(azimuth*5.+.35));
-      photo*=.66+.47*skyline+.21*horizon;
-      photo+=vec3(.39,.49,.64)*skyline*horizon;
+      // Nearby buildings occupy more of the field of view at the lower floors.
+      // Blend a horizon-weighted HDR sample to retain their vertical edges from above.
+      vec3 nearRay=normalize(reflectRay*vec3(1.,.31,1.));
+      vec3 skyline=texture2D(curtainEnv,equirectUv(nearRay)).rgb;
+      skyline/=1.+skyline*.88;
+      float elevation=smoothstep(${grade.toFixed(2)},18.,facadeLocal.y);
+      photo=mix(photo,skyline,.54-.23*elevation-.12*skyMix);
+      float horizon=1.-smoothstep(.0,.63,abs(reflectRay.y));
+      photo+=vec3(.073,.109,.152)*(.48+fres*.52+horizon*.39);
+      photo*=.93+.21*horizon;
       ` : ''}
       vec3 sheen=photo*glassColor*(.726+seed*.165+fres*.636)*mix(1.,.094,curtainNight);
-      vec3 interior=${style === 0 ? `office*mix(.19,.78,curtainNight) + sheen*1.22 + vec3(.002,.012,.035)*(1.-curtainNight)` : `office+sheen`};
+      vec3 interior=${style === 0 ? `office*mix(.18,.78,curtainNight) + sheen*1.19 + vec3(.011,.039,.068)*(1.-curtainNight)` : `office+sheen`};
       float mid=1.-.75*(1.-smoothstep(.006,.014+aa.x,abs(win.x-.5)))*step(1.69,section.x);
       float gasket=mix(.47,1.,reveal)*mid;
       diffuseColor.rgb=mix(stoneColor*(.79+.22*row),glassColor*.091,pane);

@@ -3,9 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Kit, Library, canvasMap, tau } from './Kit'
 import { crown, drawWordmark, glassLine, grade, podium, radius, storey, windowArc } from './TowerProfile'
 
-const pearl = 0xe9edf1, alloy = 0xb4c4ce, navy = 0x103e65
+const pearl = 0xf0f0eb, alloy = 0xbdccd4, navy = 0x103e65
 const ribs = 96
 const pi = Math.PI
+const shoulder = podium + 2 * storey
 type Height = number | ((a: number) => number)
 const at = (height: Height, a: number) => typeof height === 'number' ? height : height(a)
 
@@ -31,11 +32,12 @@ function surface(r0: number, r1: number, lo: Height, hi: Height, from: number, t
 }
 
 function finishes() {
-  const enamel = new T.MeshStandardMaterial({ color: pearl, metalness: .19, roughness: .34 })
+  const enamel = new T.MeshStandardMaterial({ color: pearl, metalness: .14, roughness: .36 })
+  const joint = new T.MeshStandardMaterial({ color: 0xced2d3, roughness: .5 })
   const trim = new T.MeshStandardMaterial({ color: alloy, metalness: .63, roughness: .24 })
   const channel = new T.MeshStandardMaterial({ color: 0x10334a, metalness: .52, roughness: .23 })
   const light = new T.MeshBasicMaterial({ color: 0xbdeaff })
-  return { enamel, trim, channel, light }
+  return { enamel, trim, channel, light, joint }
 }
 type Finish = ReturnType<typeof finishes>
 
@@ -63,23 +65,22 @@ function shell(library: Library, paint: Finish) {
     // Vertical joints between the pearl aluminium panels.
     for (let i = Math.ceil(start * ribs / tau); i * tau / ribs < end; i++) {
       const a = i * tau / ribs
-      m.box(r * Math.sin(a), bottom + height / 2, r * Math.cos(a), .023, height - .08, .026, alloy, a)
+      m.box(r * Math.sin(a), bottom + height / 2, r * Math.cos(a), .024, height - .08, .026, 0xd3d8d7, a)
+    }
+    const courses = Math.round(height / 1.24)
+    for (let i = 1; i < courses; i++) {
+      const y = bottom + i * height / courses
+      arc(paint.joint, r + .013, y - .01, y + .01, start, end)
     }
   }
-  function sign(r: number, y: number, w: number, h: number, title?: string) {
+  function sign(r: number, y: number, w: number, h: number) {
     const ratio = w / h
     const map = canvasMap(2048, Math.round(2048 / ratio), g => {
       const mid = g.canvas.height / 2
       g.shadowColor = 'rgba(7,34,55,.4)'
       g.shadowBlur = 7
       g.shadowOffsetY = 5
-      if (title) {
-        g.textAlign = 'center'
-        g.textBaseline = 'middle'
-        g.fillStyle = '#005693'
-        g.font = 'bold ' + Math.round(mid * 1.28) + 'px Arial, sans-serif'
-        g.fillText(title, 1024, mid, 2030)
-      } else drawWordmark(g, 1024, mid, Math.min(2016, g.canvas.height * 3.92), '#0059a7')
+      drawWordmark(g, 1024, mid, Math.min(2016, g.canvas.height * 3.92), '#0059a7')
     })
     const material = new T.MeshBasicMaterial({ map, alphaTest: .27, toneMapped: false })
     arc(material, r, y - h / 2, y + h / 2, -w / (2 * r), w / (2 * r))
@@ -98,6 +99,95 @@ function shell(library: Library, paint: Finish) {
   return { m, arc, rim, band, sign, build }
 }
 type Shell = ReturnType<typeof shell>
+
+// Use the browser's Vietnamese glyphs for both the faces and their extruded edges.
+// All edges share one mesh, including the counters inside letters and the accents.
+function corporateLetters({ m, arc }: Shell, radius: number, y: number) {
+  const text = 'TẬP ĐOÀN BƯU CHÍNH VIỄN THÔNG VIỆT NAM'
+  const width = 30.2, height = 1.66, relief = .155
+  const w = 2048, h = 112
+  const vertices: number[] = [], indices: number[] = []
+  function edge(x: number, row: number, dx: number, dy: number) {
+    const k = vertices.length / 3
+    for (const step of [0, 1]) {
+      const a = ((x + dx * step) / w - .5) * width / radius
+      const top = y + (.5 - (row + dy * step) / h) * height
+      for (const r of [radius, radius + relief - .004]) {
+        vertices.push(Math.sin(a) * r, top, Math.cos(a) * r)
+      }
+    }
+    indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+  }
+  const map = canvasMap(w, h, g => {
+    g.font = '700 96px Arial, sans-serif'
+    const metrics = g.measureText(text)
+    const ascent = metrics.actualBoundingBoxAscent
+    g.translate(7, 4)
+    g.scale((w - 14) / metrics.width, (h - 8) / (ascent + metrics.actualBoundingBoxDescent))
+    g.fillStyle = '#ffffff'
+    g.fillText(text, 0, ascent)
+    const pixels = g.getImageData(0, 0, w, h).data
+    for (let row = 1; row < h; row++) {
+      for (let x = 1; x < w; x++) {
+        const i = (row * w + x) * 4 + 3
+        const filled = pixels[i] >= 128
+        if (filled !== (pixels[i - 4] >= 128)) edge(x, row, 0, 1)
+        if (filled !== (pixels[i - w * 4] >= 128)) edge(x, row, 1, 0)
+      }
+    }
+  })
+  const border = new T.BufferGeometry()
+  border.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  border.setIndex(indices)
+  const sides = new T.Mesh(border, new T.MeshBasicMaterial({ color: 0x002e50, side: T.DoubleSide }))
+  sides.name = text
+  sides.castShadow = true
+  m.group.add(sides)
+  const faces = new T.MeshStandardMaterial({
+    map, alphaTest: .36, color: 0x00528d, roughness: .32, metalness: .24, emissive: 0x002c51,
+  })
+  const half = width / (2 * radius)
+  arc(faces, radius + relief, y - height / 2, y + height / 2, -half, half)
+}
+
+function flags(m: Kit, r: number, base: number) {
+  const map = canvasMap(384, 256, g => {
+    g.fillStyle = '#da251d'
+    g.fillRect(0, 0, 384, 256)
+    g.fillStyle = '#ffff00'
+    g.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const a = i * pi / 5 - pi / 2
+      const len = i % 2 ? 29.34 : 76.8
+      g.lineTo(192 + Math.cos(a) * len, 128 + Math.sin(a) * len)
+    }
+    g.fill()
+  })
+  const cloth = new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: .95 })
+  cloth.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = m.library.art.wind
+    shader.vertexShader = 'uniform float wind;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      float wave = 8.6 * uv.x + 1.1 * uv.y - 2.8 * wind + .56 * modelMatrix[3].x;
+      transformed.y -= uv.x * (.27 + .07 * sin(wave * .5));
+      transformed.z += uv.x * (.22 * sin(wave) + .064 * sin(2.12 * wave));`,
+    )
+  }
+  const fabric = new T.PlaneGeometry(1.44, .96, 20, 5)
+  fabric.translate(.72, -.48, 0)
+  for (let i = -2; i <= 2; i++) {
+    const a = i * .158 - .026
+    const x = r * Math.sin(a), z = r * Math.cos(a)
+    m.post(x, base + 1.3, z, .061, 2.6, alloy)
+    m.post(x, base + .09, z, .145, .18, navy)
+    m.orb(x, base + 2.6, z, .117, .144, .117, 0xf1be51)
+    const flag = new T.Mesh(fabric, cloth)
+    flag.position.set(x, base + 2.49, z)
+    flag.rotation.y = a - .44
+    m.group.add(flag)
+  }
+}
 
 function antenna(m: Kit, y: number) {
   const z = -6.7
@@ -167,7 +257,7 @@ function lantern(s: Shell, glass: T.Material, paint: Finish) {
 function shaft(library: Library, paint: Finish, glass: T.Material, upper: boolean, tour: boolean) {
   const s = shell(library, paint)
   const { arc, m, band } = s
-  const low = upper ? glassLine : podium, high = upper ? crown : glassLine
+  const low = upper ? glassLine : shoulder, high = upper ? crown : glassLine
   const cut = tour && upper
   const start = cut ? glassLine + storey : low
   arc(glass, radius, start, high)
@@ -200,28 +290,121 @@ function shaft(library: Library, paint: Finish, glass: T.Material, upper: boolea
   return s.build(upper ? 'VNPT • swept crown and communications mast' : 'VNPT • circular office tower')
 }
 
-function entrance(library: Library, paint: Finish, glass: T.Material) {
-  const { m, band, rim, arc, sign, build } = shell(library, paint)
-  const eaves = grade + 6.09
-  // The glazed lobby is recessed under the round podium with a clear opening for sliding doors.
-  arc(glass, 14.8, grade + .17, eaves, .38, tau - .38)
-  arc(glass, 14.8, grade + 4.58, eaves, -.38, .38)
+function podiumLevels(s: Shell, paint: Finish, glass: T.Material) {
+  const { m, band, rim, arc } = s
+  const terrace = 21.16, upper = 19.44, setback = 17.61
+  const sill = grade + 8.11, fascia = grade + 10.9, ledge = grade + 15.15
+  // The front steps out in two stages. Clad returns close each edge of a recessed window slot.
+  function returnWall(angle: number, inner: number, outer: number, lo: number, hi: number) {
+    m.at(0, 0, 0, angle, () => {
+      m.box(0, (lo + hi) / 2, (inner + outer) / 2, .133, hi - lo, outer - inner, pearl)
+      m.box(0, (lo + hi) / 2, outer - .08, .15, hi - lo, .12, 0xd3d8da)
+    })
+  }
+  arc(glass, setback, sill, shoulder)
+  band(18.65, sill, .74)
+  band(18.65, fascia, ledge - fascia, 1.1, tau - 1.1, 1.14)
+  band(terrace, sill, .47, -1.1, 1.1, 3.72)
+  band(terrace, fascia, ledge - fascia, -1.1, 1.1, 3.72)
+  rim(paint.enamel, setback, terrace, ledge + .03, -1.1, 1.1)
+  // A single continuous ribbon of blue glass separates the lettering from the entrance roof.
+  arc(glass, 19.96, sill + .47, fascia, -.79, .79)
+  corporateLetters(s, terrace + .018, (fascia + ledge) / 2)
   for (const d of [-1, 1]) {
-    m.box(d * 3.71, grade + 2.73, 14.08, 3.46, 3.8, .18, navy, d * .16)
-    m.add('pane', d * 3.71, grade + 2.73, 14.22, 3.48, 3.75, .14, 0x73d9ff, 0, d * .16)
-    m.post(d * 1.982, grade + 2.73, 14.52, .14, 3.8, alloy)
-    for (let i = 0; i < 7; i++) {
-      const a = d * (.36 + i * .434)
-      m.at(0, 0, 0, a, () => {
-        m.post(0, grade + 3.11, 16.13, .69, 5.91, alloy)
-        m.post(0, grade + .54, 16.13, .92, .76, navy)
-        m.post(0, grade + 5.96, 16.13, .91, .25, pearl)
+    const start = d > 0 ? .771 : -1.1
+    band(terrace, grade + .18, fascia - grade - .18, start, start + .329, 5.2)
+    returnWall(d * .771, 14.82, terrace, grade + .18, fascia)
+    returnWall(d * 1.1, 14.82, terrace, grade + .18, ledge)
+    // Pairs of cylindrical columns carry the outer wall above the intermediate glazing.
+    for (const a of [.225, .61]) {
+      m.at(0, 0, 0, d * a, () => {
+        m.post(0, (sill + fascia) / 2, 20.54, .56, fascia - sill, pearl)
       })
     }
-    m.post(d * 6.24, grade + 3.3, 18.1, .32, 5.8, alloy)
-    m.add('stone', d * 5.91, grade + .85, 17.02, 1.55, 1.35, 4.41, pearl)
-    for (let i = 0; i < 7; i++) m.orb(d * 5.9, grade + 1.64, 15.31 + i * .54, 1.34, .96, 1.15, 0x367348)
   }
+  // The two upper slots sit behind a shallower curved parapet and full-height end piers.
+  band(upper, ledge, .98, -1.06, 1.06, 1.93)
+  band(upper, ledge + 3.71, 1.17, -1.06, 1.06, 1.93)
+  band(upper, ledge + 7.6, 1.09, -1.06, 1.06, 1.93)
+  for (const d of [-1, 1]) {
+    const start = d > 0 ? .873 : -1.06
+    band(upper + .036, ledge, 8.69, start, start + .187, 1.96)
+    returnWall(d * .873, setback, upper, ledge, ledge + 8.69)
+    returnWall(d * 1.06, setback, upper, ledge, ledge + 8.69)
+    for (const a of [.219, .654]) {
+      m.at(0, 0, 0, a * d, () => {
+        m.post(0, ledge + 4.35, 18.84, .65, 8.7, pearl)
+      })
+    }
+  }
+  for (let i = 0; i < 3; i++) band(18.65, ledge + i * 3.8, 1.15, 1.06, tau - 1.06, 1.14)
+  // Transition back to the cylindrical curtain wall without a seam through the next window.
+  rim(paint.trim, setback, radius, shoulder)
+  for (let i = -15; i <= 15; i++) {
+    m.at(0, 0, 0, i * tau / ribs, () => {
+      m.box(0, ledge + 5.53, setback + .044, .04, 10.99, .092, navy)
+    })
+  }
+}
+
+function portico(s: Shell, paint: Finish) {
+  const { m, arc, rim } = s
+  const top = grade + 7.73, outer = 22.04
+  // Thin projecting fan canopy with a coved underside, dark shadow line and warm downlights.
+  rim(paint.enamel, 14.5, outer, top, -.515, .515)
+  rim(paint.enamel, outer, 14.5, top - .34, -.515, .515)
+  arc(paint.trim, outer, top - .34, top, -.515, .515)
+  arc(paint.channel, outer + .012, top - .16, top - .087, -.515, .515)
+  arc(paint.light, outer + .015, top - .31, top - .267, -.515, .515)
+  for (let i = -7; i <= 7; i++) {
+    m.at(0, 0, 0, i * .066, () => {
+      m.box(0, top - .354, 18.15, .022, .032, 7.31, alloy)
+      for (const z of [16.77, 21.38]) {
+        m.post(0, top - .369, z, .29, .06, navy)
+        m.add('glow', 0, top - .406, z, .181, .024, .18, 0xffe7b5)
+      }
+    })
+  }
+  for (const d of [-1, 1]) {
+    m.at(0, 0, 0, d * .515, () => m.box(0, top - .17, 18.26, .084, .34, 7.54, alloy))
+    for (const a of [.249, .506, .69]) {
+      m.at(0, 0, 0, d * a, () => {
+        const r = a === .69 ? 17.5 : 18.53
+        const cap = a === .69 ? grade + 8.11 : top - .34
+        m.post(0, (cap + grade) / 2, r, .79, cap - grade, 0xdddedb)
+        m.post(0, grade + .51, r, .94, .69, 0x657780)
+        m.post(0, cap - .094, r, .91, .19, pearl)
+        for (const y of [1.54, 3.04, 4.54, 6.04]) m.post(0, grade + y, r, .798, .022, alloy)
+      })
+    }
+  }
+  flags(m, outer - .36, top)
+}
+
+function entrance(library: Library, paint: Finish, glass: T.Material) {
+  const s = shell(library, paint)
+  const { m, band, rim, arc } = s
+  const gallery = grade + 4.85, soffit = grade + 8.11
+  arc(glass, 14.8, grade + .17, gallery, .135, tau - .135)
+  arc(glass, 15.2, gallery, soffit)
+  rim(paint.enamel, 18.65, 0, soffit)
+  band(16.98, gallery - .28, .48, -pi, pi, 2.31)
+  for (const d of [-1, 1]) {
+    for (const a of [.135, .25, .365]) {
+      m.at(0, 0, 0, d * a, () => {
+        m.post(0, grade + 2.73, 14.84, .126, 3.83, alloy)
+      })
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = d * (.516 + i * .47)
+      m.at(0, 0, 0, a, () => {
+        m.post(0, grade + 4.14, 16.13, .69, 7.96, pearl)
+        m.post(0, grade + .54, 16.13, .92, .76, navy)
+        m.post(0, soffit - .13, 16.13, .91, .25, pearl)
+      })
+    }
+  }
+  // Keep the central four metres clear for the real sliding panels and walking paths.
   m.add('stone', 0, grade + .53, 11.57, 11.46, .61, 6.12, 0xe4e1d8)
   m.box(0, grade + 3, 8.9, 11.5, 5.9, .26, 0xb1d7ee)
   m.box(0, grade + 3.1, 9.1, 6.25, 5.8, .16, navy)
@@ -230,23 +413,12 @@ function entrance(library: Library, paint: Finish, glass: T.Material) {
     g.fillRect(0, 0, 512, 288)
     drawWordmark(g, 256, 144, 426, '#ffffff')
   })
-  for (let i = 0; i <= 5; i++)
+  for (let i = 0; i <= 5; i++) {
     m.add('stone', 0, grade + .11 + i * .132, 16.85 - i * .435, 11.89 - i * .18, .136, 5.05 - .87 * i, 0xdddeda)
-  arc(glass, radius - .42, eaves, podium)
-  rim(paint.trim, radius + .67, 0, eaves)
-  band(radius + .67, eaves, 2.62, -pi, pi, 1.25)
-  band(radius + .32, eaves + 5.07, 1.94, -pi, pi, .99)
-  band(radius + .43, podium - 2.06, 2.07, -pi, pi, 1.22)
-  sign(radius + .75, eaves + 1.36, 29.33, 1.87, 'TẬP ĐOÀN BƯU CHÍNH VIỄN THÔNG VIỆT NAM')
-  // Fan-shaped entrance canopy, polished edge and recessed downlights.
-  rim(paint.enamel, 13.35, 20.19, grade + 5.69, -.414, .414)
-  rim(paint.enamel, 20.19, 13.35, grade + 5.26, -.414, .414)
-  arc(paint.trim, 20.19, grade + 5.26, grade + 5.69, -.414, .414)
-  arc(paint.light, 20.21, grade + 5.32, grade + 5.41, -.41, .41)
-  for (let j = -6; j <= 6; j++) m.at(0, 0, 0, j * .058, () =>
-    m.add('glow', 0, grade + 5.23, 19.29, .229, .046, .36, 0xffecc5))
-  band(14.98, grade + 4.54, 1.35, -.38, .38)
-  return build('VNPT • entrance and public podium')
+  }
+  podiumLevels(s, paint, glass)
+  portico(s, paint)
+  return s.build('VNPT • entrance and public podium')
 }
 
 export function vnptTower(library: Library, glass: T.Material, tour: boolean) {

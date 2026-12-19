@@ -1,7 +1,7 @@
 import './office.css'
 import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import {
-  Activity,
+  Archive,
   ArrowRight,
   Box,
   Bot,
@@ -21,18 +21,20 @@ import {
   Settings,
   Shrink,
   Sun,
-  UsersRound,
+  Blocks,
   PanelRightOpen,
 } from 'lucide-react'
 import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { Wordmark, eventName, product } from './Brand'
+import { Wordmark, eventName, product, symbol } from './Brand'
+import { PersonalAssistant } from './PersonalAssistant'
+import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
-import { Sidebar, DirectoryPage, Finder, type Mode } from './Panels'
+import { Sidebar, DirectoryPage, Finder, Library, type Mode } from './Panels'
 import { Workflows } from './Workflows'
 import { CanvasStart } from './CanvasStart'
 import { starter } from './factory'
@@ -47,8 +49,8 @@ const standalone = import.meta.env.MODE === 'standalone'
 const views = [
   ['Office', Home],
   ['Agents', Bot],
-  ['Workers', UsersRound],
-  ['Activity', Activity],
+  ['Skills/Tools', Blocks],
+  ['Archive', Archive],
   ['Settings', Settings],
 ] as const
 const preference = (key: string) => {
@@ -118,7 +120,7 @@ export function Office() {
   if (!data)
     return (
       <main className="loading">
-        <img src="/mark.svg" alt="" />
+        <img src={symbol} alt="" />
         <strong>{product}</strong>
         {connected ? (
           <span>Opening the office…</span>
@@ -179,6 +181,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const entry = new URLSearchParams(location.search).get('view')
   const [officeView, change] = useState<View>(entry === 'agents' ? 'library' : 'building')
   const [page, navigate] = useState<Page>(entry === 'agents' ? 'Agents' : 'Office')
+  const [assistant, openAssistant] = useState(false)
+  const startChat = () => {
+    window.dispatchEvent(new Event('studio:suspend-audio'))
+    openAssistant(true)
+  }
   const [surface, setSurface] = useState<'office' | 'canvas' | 'docked'>(() =>
     entry === 'canvas' || entry === 'agents' ? 'canvas' : 'office',
   )
@@ -511,7 +518,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }, [page, flat, editor, view, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
         if (side || selected) show('')
         else if (preview) expandOffice()
         else if (page !== 'Office') visit('Office')
@@ -558,6 +565,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         <Finder {...actions} />
         <span className="flex" />
         {!connected && <span role="status">Offline</span>}
+        <button
+          className="icon assistant-trigger"
+          title="Personal assistant"
+          aria-label="Personal assistant"
+          aria-haspopup="dialog"
+          aria-expanded={assistant}
+          onClick={startChat}
+        >
+          <img src="/vnpt-ai.svg#symbol" width="26" height="26" alt="" />
+        </button>
         <Icon name={evening ? 'Light mode' : 'Dark mode'} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>
@@ -813,7 +830,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               }}
             />
           )}
-          {page === 'Settings' ? (
+          {page === 'Skills/Tools' ? (
+            <SkillLibrary work={work} openQuery={openCanvas} tools={<Library {...actions} />} />
+          ) : page === 'Settings' ? (
             <section className="workspace settings" aria-label="Settings workspace">
               <div className="work-tools">
                 <h2>Settings</h2>
@@ -889,7 +908,19 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               </div>
             </section>
           ) : (
-            !sceneVisible && page !== 'Office' && <DirectoryPage {...actions} page={page} />
+            !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} />
+          )}
+          {!editor && (
+            <button
+              className="assistant-float"
+              aria-label="Chat with personal assistant"
+              aria-haspopup="dialog"
+              aria-expanded={assistant}
+              title="Personal assistant"
+              onClick={startChat}
+            >
+              <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
+            </button>
           )}
         </div>
         {side === 'Services' ? (
@@ -907,6 +938,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           side && <Sidebar {...actions} selected={selected} mode={side} close={() => show('')} />
         )}
       </main>
+      {assistant && <PersonalAssistant close={() => openAssistant(false)} />}
     </div>
   )
 }

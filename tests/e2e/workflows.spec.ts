@@ -58,7 +58,7 @@ test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', a
   await page.reload()
   await enter()
   await expect(page.locator('.kind-linkedin')).toHaveCount(1)
-  await button('Workers').click()
+  await button('Archive').click()
   await page.locator('.team-member').filter({ hasText: 'Business Analyst' }).click()
   await button('Workflow').click()
   await expect(page.locator('.kind-context')).toHaveCount(1)

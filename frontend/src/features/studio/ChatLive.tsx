@@ -73,9 +73,11 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
     const suspend = () => { stopInput(); stopOutput(); mute(true) }
     const visibility = () => { if (document.hidden) suspend() }
     document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('studio:suspend-audio', suspend)
     window.addEventListener('pagehide', suspend)
     return () => {
       window.removeEventListener('pagehide', suspend)
+      window.removeEventListener('studio:suspend-audio', suspend)
       document.removeEventListener('visibilitychange', visibility)
       mic.current?.()
       speaker.current?.()

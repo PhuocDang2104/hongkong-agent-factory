@@ -127,6 +127,21 @@ export function streets(lib: Library, grade: number) {
   // as the street view there, with the smaller canopy mesh for the longer sight line.
   const foliage = new Instances(lib.art, false, 281)
   for (const side of [-1, 1]) {
+    // Plant the two sides of the stairs without obstructing the automatic doors.
+    const planter = 6.63 * side
+    m.add('stone', planter, g + .34, 16.92, 1.83, .68, 4.73, 0xd6d6ce)
+    m.box(planter, g + .669, 16.92, 1.86, .032, 4.77, 0x7f9395)
+    m.box(planter, g + .69, 16.92, 1.56, .027, 4.45, 0x47382b)
+    for (let j = -2; j <= 2; j++) {
+      foliage.at('shrub', planter + side * .14, g + .71, 16.92 + j * .9, 3.15 + .33 * Math.cos(j), j * 1.84)
+      foliage.at('shrub', planter - side * .48, g + .71, 16.92 + j * .88, 2.54, j * 2.14)
+    }
+    const tree = side * 14.29
+    m.add('stone', tree, g + .22, 17.98, 5.57, .44, 2.76, 0xcecec7)
+    m.box(tree, g + .457, 17.98, 5.26, .041, 2.49, 0x47382b)
+    foliage.at('tree', tree, g + .47, 17.83, side < 0 ? 1.93 : 1.58, side * 1.36)
+    for (let j = -2; j <= 2; j++) foliage.at('shrub', tree + j, g + .47, 18.64, 2.93, j)
+    m.shade(tree, 17.98, 6.8, 4.81, g + .019)
     // Accented planting at the corners of the surrounding blocks softens the aerial silhouette.
     for (const direction of [-1, 1]) {
       for (let i = -3; i <= 3; i++) {
@@ -137,16 +152,18 @@ export function streets(lib: Library, grade: number) {
       }
     }
     for (let i = 0; i < 6; i++) {
-      const x = side * 19.1,
+      const x = side * (i === 4 ? 19.92 : 19.52),
         z = i * 6.57 - 16.4
-      m.add('stone', x, g + 0.246, z, 2.797, 0.465, 3.741, 0x999692)
-      m.box(x, g + 0.487, z, 2.487, 0.023, 3.407, 0x4e4235)
-      foliage.at('tree', x, g + 0.482, z, 1.288 + (i % 3) * 0.135, i * 2.1 + side)
+      m.add('stone', x, g + 0.246, z, 1.914, 0.465, 3.741, 0x999692)
+      m.box(x, g + 0.487, z, 1.757, 0.023, 3.407, 0x4e4235)
+      if (i !== 4) foliage.at('tree', x, g + 0.482, z, 1.288 + (i % 3) * 0.135, i * 2.1 + side)
       for (let k = -1; k <= 1; k++)
         foliage.at('shrub', x - side * 0.446, g + 0.495, z + k * 0.83, 2.432, i + k)
       m.shade(x, z, 4.227, 5.226, g + 0.018)
     }
     for (let j = -3; j <= 3; j++) {
+      // Leave the sight line from the opposite pavement clear during the entrance shot.
+      if (side > 0 && Math.abs(j) < 2) continue
       const x = j * 5.61,
         z = side > 0 ? 38.4 : -38.4
       foliage.at('tree', x, grade, z, 1.371 + (j % 2) * 0.23, j * 1.712)

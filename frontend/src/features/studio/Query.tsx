@@ -9,6 +9,7 @@ import {
   FileSliders,
   LayoutTemplate,
   Plus,
+  Shapes,
   Trash2,
   X,
 } from 'lucide-react'
@@ -26,7 +27,9 @@ import {
 } from './composer'
 import { download, starter } from './factory'
 import { ChatLive, LiveButton } from './ChatLive'
+import { SkillShelf, pickName } from './SkillShelf'
 import { VnptInput } from './VnptInput'
+import { symbol } from './Brand'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
 
@@ -197,7 +200,7 @@ function SampleThread() {
       </div>
       <div className="sample-answer">
         <div className="answer-by">
-          <img src="/mark.svg" width={22} height={22} alt="" />
+          <img src={symbol} width={22} height={22} alt="" />
           VNPT <span>Example</span>
         </div>
         <h2>Industry Radar</h2>
@@ -242,19 +245,22 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   const { run, busy, draft, send, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
+  const [skills, browse] = useState(false)
   const [vnpt, openVnpt] = useState<string>()
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const active = run.active[0]
   const blank = !run.revision
+  const planned = run.session.skills ?? []
   const messages = run.session.messages
   const suggestions = ['What does this workflow do?', 'Add a priority field', 'Switch to a board', 'How can I upgrade it?']
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = messages.length ? feed.current.scrollHeight : 0
-  }, [messages.length, edit, live])
+  }, [messages.length, edit, live, skills])
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
-  }, [run.session.id, edit, live])
+  }, [run.session.id, edit, live, skills])
+  useEffect(() => { browse(false) }, [run.session.id, blank])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   return (
     <div className="query-body">
@@ -271,6 +277,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
           onClick={() => {
             design(false)
             voice(false)
+            browse(false)
             work.create()
           }}
         >
@@ -278,7 +285,17 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
           New agent
         </button>
       </div>
-      {live ? (
+      {blank && !live && !edit && (
+        <div className="query-modes" role="group" aria-label="Query tools">
+          <button aria-pressed={!skills} onClick={() => browse(false)}>Message</button>
+          <button aria-label="Query skills" aria-pressed={skills} onClick={() => browse(true)}>
+            <Shapes />Skills{planned.length ? ' · ' + planned.length : ''}
+          </button>
+        </div>
+      )}
+      {blank && skills ? (
+        <SkillShelf work={work} planning add={work.selectSkill} />
+      ) : live ? (
         <ChatLive name={run.revision?.spec.title ?? 'New agent'} limit={700}
           receipt={messages.at(-1)} reply={messages.at(-1)?.text} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />
@@ -291,8 +308,16 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
               <SampleThread />
             ) : (
               <div className="query-intro">
-                {!blank && <img alt="" src="/mark.svg" width="32" />}
+                {!blank && <img alt="" src={symbol} width="32" height="32" />}
                 <h2>{blank ? 'What would you like to automate?' : run.revision.spec.title}</h2>
+                {blank && planned.length > 0 && (
+                  <div className="query-plan" aria-label="Planned skills">
+                    {planned.map((choice, i) => (
+                      <button key={i} aria-label={'Remove ' + pickName(choice) + ' from build'}
+                        onClick={() => work.selectSkill(choice)}>{pickName(choice)} <X /></button>
+                    ))}
+                  </div>
+                )}
                 {!blank && <p>Ask about this workflow or request changes to build a new version.</p>}
               </div>
             )}
@@ -381,9 +406,9 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                   {blank ? <LayoutTemplate /> : <FileSliders />}
                   {blank ? 'Use a template' : 'Edit settings'}
                 </button>
-                <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy}
+                <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy} title="VNPT AI"
                   onClick={() => openVnpt(run.session.id)}>
-                  VNPT AI
+                  <img src="/vnpt-ai.svg#letters" width="54" height="12" alt="VNPT AI" />
                 </button>
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label="Send message" disabled={!draft.trim() || busy}>

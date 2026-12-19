@@ -31,7 +31,6 @@ import {
   Stream,
   TaskRow,
   Team,
-  type Page,
 } from './Workspace'
 import { building, download, starter, titleOf, type Session } from './factory'
 import { stamp } from './model'
@@ -223,7 +222,7 @@ function CardFlow({ session, ops }: { session: Session; ops: Operations }) {
   )
 }
 
-function Library({
+export function Library({
   work,
   ops,
   show,
@@ -343,16 +342,29 @@ function Library({
     </div>
   )
 }
-export function DirectoryPage({ page, ...actions }: Actions & { page: Page }) {
+export function DirectoryPage({ page, ...actions }: Actions & { page: 'Agents' | 'Archive' }) {
+  const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
   const { run } = work
   return (
     <section className={'workspace page-' + page.toLowerCase()} aria-label={page + ' workspace'}>
       <div className="work-tools">
         <h2>{page}</h2>
-        {page === 'Agents' ? <small>{actions.ops.desks.length} assigned</small> : <SessionSelect work={work} />}
+        {page === 'Agents' ? <small>{actions.ops.desks.length} assigned</small> : (
+          <>
+            <div role="group" className="switch-mode archive-views" aria-label="Archive views">
+              <button aria-pressed={index === 'Workers'} onClick={() => setIndex('Workers')}>
+                <UsersRound /> Workers
+              </button>
+              <button aria-pressed={index === 'Activity'} onClick={() => setIndex('Activity')}>
+                <Activity /> Activity
+              </button>
+            </div>
+            <SessionSelect work={work} />
+          </>
+        )}
         <span className="flex" />
-        {page === 'Activity' && run.ready && <DownloadTool run={run} />}
+        {page === 'Archive' && index === 'Activity' && run.ready && <DownloadTool run={run} />}
       </div>
       <div className="work-scroll">
         {page === 'Agents' ? (
@@ -366,7 +378,7 @@ export function DirectoryPage({ page, ...actions }: Actions & { page: Page }) {
               </div>
               <RunSummary run={run} />
             </div>
-            {page === 'Workers' ? (
+            {index === 'Workers' ? (
               <Team workflow={actions.workflow} key={run.session.id} run={run} onAgent={inspect} />
             ) : (
               <Stream key={run.session.id + run.version} run={run} full onAgent={inspect} />

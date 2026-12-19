@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1317 987" fill="#0667db">
+  <title>VNPT AI</title>
+  <view id="symbol" viewBox="344 0 662 662"/>
+  <view id="letters" viewBox="0 741 1317 246"/>
+  <g transform="translate(675.4 331)">
+    <g id="arm">
+      <path fill="none" stroke="#0667db" stroke-width="26" d="M-30-254A38 38 0 1 1 30-254C3-221 10-175 38-147A54 54 0 1 1-38-147C-10-175-3-221-30-254Z"/>
+      <circle cx="121.4" cy="-210.2" r="41.5" fill="#00baf2"/>
+    </g>
+    <use xlink:href="#arm" transform="rotate(60)"/>
+    <use xlink:href="#arm" transform="rotate(120)"/>
+    <use xlink:href="#arm" transform="rotate(180)"/>
+    <use xlink:href="#arm" transform="rotate(240)"/>
+    <use xlink:href="#arm" transform="rotate(300)"/>
+  </g>
+  <path d="M0 741H30Q48 741 56 759L128 924L201 759Q209 741 227 741H256L155 969Q146 987 128 987Q109 987 100 969ZM277 987V771C277 743 311 730 329 753L448 896V771Q448 741 478 741H491V958C491 985 458 998 440 976L320 831V957Q320 987 290 987ZM555 826V772Q555 741 587 741H656C790 741 790 911 656 911H598V959Q598 987 569 987H555V903Q555 872 586 872H657C733 872 733 780 657 780H598V796Q598 826 568 826ZM757 741H930Q960 741 960 771V780H880V958Q880 987 850 987H837V780H787Q757 780 757 749Z"/>
+  <path fill="#00baf2" d="M1012 987L1116 759C1127 735 1159 735 1170 759L1274 987H1243Q1225 987 1217 969L1143 801L1069 969Q1061 987 1043 987ZM1274 957V771Q1274 741 1304 741H1317V987H1304Q1274 987 1274 957Z"/>
+  <circle cx="1143" cy="910" r="29" fill="#00baf2"/>
+</svg>

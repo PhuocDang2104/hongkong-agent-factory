@@ -42,7 +42,7 @@ export function RoomIcon({ id }: { id: string }) {
     </span>
   )
 }
-export type Page = 'Office' | 'Agents' | 'Workers' | 'Activity' | 'Settings'
+export type Page = 'Office' | 'Agents' | 'Skills/Tools' | 'Archive' | 'Settings'
 export function Status({ state }: { state: string }) {
   const Symbol = state === 'Done' ? BadgeCheck : state === 'Working' ? LoaderCircle : CircleDashed
   return (

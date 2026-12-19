@@ -41,13 +41,13 @@ export function officePlate(m: Kit, glazing?: T.Material) {
     m.group.add(wall)
   }
   arc(m, radius - 0.2, 0, tau, 96, (width, i, angle) => {
-    const glazing = Math.cos(angle) > 0
-    const h = glazing ? storey - 0.12 : 0.84
-    m.add('pane', 0, h / 2, 0, width, h, 0.044, glazing ? 0x72bef0 : 0x8cceea)
+    const fullHeight = Math.cos(angle) > 0
+    const h = fullHeight ? storey - 0.12 : 0.84
+    m.add('pane', 0, h / 2, 0, width, h, 0.044, fullHeight ? 0x91ccef : 0xa5dcf0)
     m.add('metal', width / 2, h / 2, 0, i % 4 === 0 ? 0.152 : 0.065, h, 0.128, silver)
     m.box(0, h, 0, width + 0.01, 0.086, 0.137, frame)
     m.box(0, 0.079, 0, width + 0.01, 0.158, 0.133, blue)
-    if (glazing) {
+    if (fullHeight) {
       m.box(0, 0.96, 0, width, 0.034, 0.069, 0x8ba6ba)
       m.add('glow', 0, h - 0.04, 0.065, width, 0.018, 0.038, 0xfff4d4)
     }

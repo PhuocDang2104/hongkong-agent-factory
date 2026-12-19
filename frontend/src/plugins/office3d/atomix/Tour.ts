@@ -3,7 +3,7 @@ export const entranceHold = 2
 export const revealDuration = 3.8
 export const streetYaw = -12
 const orbitSpeed = 3.25
-const entranceRange = 0.405
+export const entranceRange = 42 / 85
 
 export function entranceShot(seconds: number) {
   const u = Math.max(0, Math.min(1, (seconds - entranceHold) / revealDuration))

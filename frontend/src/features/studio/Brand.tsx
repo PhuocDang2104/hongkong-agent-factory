@@ -1,13 +1,15 @@
 import './brand.css'
+import vnpt from './vnpt.svg'
 
+export const symbol = vnpt + '#symbol'
 export const product = 'VNPT Agent Factory'
 export const eventName = 'VNPT AI Hackathon 2026'
 
 export function Wordmark() {
   return (
     <>
-      <img width="36" height="36" alt="" src="/mark.svg" />
-      <span className="wordmark"><b>VNPT</b> Agent Factory</span>
+      <img width="34" height="45" alt="VNPT" src={vnpt} />
+      <span className="wordmark">Agent Factory</span>
     </>
   )
 }
