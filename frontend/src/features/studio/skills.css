@@ -208,9 +208,8 @@
   background: var(--hover);
 }
 .query-plan svg { width: 14px; height: 14px }
-.query-body:has(.query-modes [aria-label="Query skills"][aria-pressed=true]) .skill-shelf {
-  min-height: 235px;
-}
+.query-body:has(> .skill-shelf) { overflow-y: auto }
+.query-body > .skill-shelf { min-height: 235px }
 @media(max-width:700px) {
   .skill-explanation { min-height: 44px; padding: 8px 14px }
 }
