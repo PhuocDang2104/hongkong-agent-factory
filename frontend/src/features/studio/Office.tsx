@@ -9,6 +9,7 @@ import {
   ChevronRight,
   List,
   Building2,
+  DoorOpen,
   Home,
   Layers,
   LogOut,
@@ -180,6 +181,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   const entry = new URLSearchParams(location.search).get('view')
   const [officeView, change] = useState<View>(entry === 'agents' ? 'library' : 'building')
+  const [lobby, setLobby] = useState(entry === 'lobby')
   const [page, navigate] = useState<Page>(
     entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools' : entry === 'archive' ? 'Archive' : 'Office',
   )
@@ -277,6 +279,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
   const mode = {
     view,
+    lobby: lobby && view === 'building',
     preview,
     selected: sceneVisible || preview ? focus : '',
     evening,
@@ -321,7 +324,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive') => {
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'lobby') => {
+    setLobby(next === 'lobby')
     const url = new URL(location.href)
     url.searchParams.set('view', next)
     history.replaceState(null, '', url)
@@ -519,7 +523,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   useEffect(() => {
     engine.current?.update(initial.current)
-  }, [page, flat, editor, view, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
+  }, [page, flat, editor, view, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
@@ -734,6 +738,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       Agents
                     </button>
                   </div>
+                )}
+                {!failed && view === 'building' && (
+                  <button
+                    className="island lobby-view"
+                    onClick={() => route(lobby ? 'building' : 'lobby')}
+                    title={lobby ? 'Tower overview' : 'View entrance'}
+                  >
+                    {lobby ? <Building2 /> : <DoorOpen />}
+                    {lobby ? 'Tower' : 'Lobby'}
+                  </button>
                 )}
               </div>
               {notice && !preview && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}

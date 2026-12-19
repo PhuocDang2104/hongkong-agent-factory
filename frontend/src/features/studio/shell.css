@@ -247,6 +247,21 @@
   box-shadow: 0 0 0 3px #21adf84a, 0 6px 24px #004e9929;
 }
 .work-window:has(.map-foot) .assistant-float { bottom: 58px }
+.studio .lobby-view {
+  padding: 0 14px;
+  height: 44px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--primary);
+}
+@media (max-width: 700px) {
+  .studio .lobby-view { height: 39px; padding: 0 11px; font-size: 12px }
+}
+@media (max-width: 440px) {
+  .studio .tools.top { gap: 5px }
+  .studio .lobby-view { padding: 0 9px }
+  .studio .lobby-view svg { display: none }
+}
 .work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px }
 .page-archive .archive-views { margin-right: 8px }
 @container workspace (max-width: 540px) {

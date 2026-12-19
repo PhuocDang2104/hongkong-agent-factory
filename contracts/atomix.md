@@ -16,6 +16,8 @@ Query opens a separate file review dialog. The public server reports both recogn
 
 The main rail groups Workers and Activity under Archive immediately before Settings. Both views use the selected build and revision. The contextual workspace drawer can still open either view directly. Skills/Tools and Query share the skill catalog and saved recipes. A reusable set records a selection for a later build. Editing the library does not rewrite tools already created.
 
+The public links `/?view=skills` and `/?view=archive` load these pages without starting WebGL. The building's Lobby control opens `/?view=lobby` and holds the street-level camera at the entrance until the viewer moves it. Tower returns to the overview.
+
 The header and floating VNPT AI mark open the same personal assistant. Its local conversations have their own identifiers, draft and browser storage, separate from Query sessions, agent history and workflow help. Opening, sending, switching and deleting personal chats never starts a build, selects a desk or changes a Query draft. This demo uses local responses and synthetic text. It has no access to files, provider services or the private console.
 
 The default workspace opens at the building entrance. The VNPT logo returns to that view. Office leads to Agentic Factory. The Agents directory has two views. Canvas lists cards with inputs, outputs and skills. 3D opens the same Agents floor as the in-scene control.

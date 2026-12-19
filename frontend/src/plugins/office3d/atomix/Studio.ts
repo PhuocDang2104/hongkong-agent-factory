@@ -19,6 +19,7 @@ export type Quality = 'auto' | 'enhanced' | 'standard'
 type Mode = {
   quality: Quality
   view: View
+  lobby: boolean
   selected: string
   preview: boolean
   evening: boolean
@@ -177,7 +178,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const pose = { ...desired }
   // The exterior is one continuous orbit. Its centre can also travel independently.
   const overview = .71
-  const exterior = () => ({ yaw: streetYaw, rise: overview, range: 1, x: 0, z: 0, pitch: 0 })
+  const exterior = () => mode.lobby
+    ? { yaw: 0, rise: 0, range: entranceRange, x: 0, z: 0, pitch: 0 }
+    : { yaw: streetYaw, rise: overview, range: 1, x: 0, z: 0, pitch: 0 }
   const destination = exterior()
   const city = exterior()
   const walking = seats.map(() => false)
@@ -219,7 +222,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     fog.near = lerp(flight.near, fog.near, progress)
     fog.far = lerp(flight.far, fog.far, progress)
   }
-  let intro = initial.motion && initial.view === 'building'
+  let intro = initial.motion && initial.view === 'building' && !initial.lobby
   let introTime = 0,
     orbitTime = 0,
     resumeAfter = 0
@@ -237,7 +240,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       canvas.dataset.cameraMotion = 'flight'
       return
     }
-    if (!mode.motion || mode.view !== 'building') {
+    if (mode.lobby || !mode.motion || mode.view !== 'building') {
       canvas.dataset.cameraMotion = 'off'
       return
     }
@@ -519,7 +522,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
       // Centre the recessed lobby before rising above the curved front.
-      const entranceWidth = lerp(23, 36, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
+      const entranceWidth = lerp(29, 36, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
       const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 25 * camera.aspect))) / rad, 41, 105)
       camera.fov = clamp(
         lerp(lerp(72, doorFov, close), 46, aerial) + (mobile ? 7 * (1 - close) : 0),
@@ -813,11 +816,12 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     fit,
     update(next: Mode) {
       const change = next.view !== mode.view,
+        refocus = next.lobby !== mode.lobby,
         focus = next.selected !== mode.selected
       if (change) flight = next.motion && painted && !next.preview ? departure(next.view) : undefined
       if (!next.motion || next.preview) flight = undefined
       mode = { ...next }
-      if (change || (focus && mode.view !== 'building')) fit()
+      if (change || refocus || (focus && mode.view !== 'building')) fit()
       if (change || !mode.motion) {
         if (intro) {
           Object.assign(destination, exterior())
