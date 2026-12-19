@@ -1,12 +1,12 @@
 import { clean } from './composer'
 import { catalog, modelSkill, type Choice } from './pipeline'
-import { describeRecipe, validRecipe, type Recipe } from './recipes'
+import { describeRecipe, validRecipe, sources, processing, intelligence, type Recipe } from './recipes'
 import { isVnpt, skillInfo, vnptKeys } from './vnptSkills'
 
 const sections = [
-  ['Sources', ['x', 'facebook', 'linkedin', 'rss', 'input']],
-  ['Processing', ['extract', 'parse', 'merge', 'filter', 'unique', 'limit']],
-  ['Intelligence', ['vision', 'analyze', 'model']],
+  ['Sources', sources],
+  ['Processing', processing],
+  ['Intelligence', intelligence],
   ['VNPT', vnptKeys],
 ] as const
 
@@ -30,12 +30,12 @@ const tips = {
 
 export type Tool = BuiltIn | Recipe
 export const pickName = (item: Choice) => typeof item === 'string' ? catalog[item][0] : item.name
-export const glyphName = (item: Choice) => typeof item === 'string' ? item : 'recipe'
-export const description = (item: Tool) => typeof item !== 'string' ? describeRecipe(item)
+export const glyphName = (item: Choice) => typeof item === 'string' ? item : item.base ?? 'recipe'
+export const description = (item: Tool) => typeof item !== 'string' ? [item.base && catalog[item.base][0], describeRecipe(item)].filter(Boolean).join(' → ')
   : isVnpt(item) ? skillInfo(item) : tips[item]
 export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typeof b === 'string'
   ? a === b
-  : a.name === b.name && JSON.stringify(a.steps) === JSON.stringify(b.steps)
+  : a.name === b.name && a.base === b.base && JSON.stringify(a.steps) === JSON.stringify(b.steps)
 
 export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
   const query = clean(search.trim())

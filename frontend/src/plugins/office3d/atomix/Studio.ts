@@ -495,7 +495,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     camera.clearViewOffset()
     lighting.visible = interior && pose.span > 21.5
     if (interior) {
-      const inset = mode.selected && !inLibrary && !mobile ? Math.min(width * 0.39, width + 239 > 1160 ? 325 : 285) : 0
+      const inset = mode.selected && !inLibrary && !mode.preview && innerWidth <= 1040 && innerWidth > 700
+        ? host.closest('.work-window')?.querySelector('.work-drawer')?.clientWidth ?? 0
+        : 0
       const scale = Math.max(
         pose.span / (width - inset),
         (pose.span * (mobile && !mode.selected ? 1.15 : 0.635)) / height,

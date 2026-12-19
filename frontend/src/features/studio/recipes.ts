@@ -1,8 +1,15 @@
 import { clean } from './composer'
+import { isVnpt, type VnptSkill } from './vnptSkills'
+
+export const sources = ['x', 'facebook', 'linkedin', 'rss', 'input'] as const
+export const processing = ['extract', 'parse', 'merge', 'filter', 'unique', 'limit'] as const
+export const intelligence = ['vision', 'analyze', 'model'] as const
+export type NativeSkill = VnptSkill | typeof sources[number] | typeof processing[number] | typeof intelligence[number]
+const native = new Set<string>([...sources, ...processing, ...intelligence])
 
 type Action = 'unique' | 'upper' | 'lower' | 'sort' | 'clean' | 'email' | 'keep' | 'exclude' | 'limit'
 type Step = { op: Action; value?: string }
-export type Recipe = { name: string; steps: Step[] }
+export type Recipe = { name: string; base?: NativeSkill; steps: Step[] }
 export const recipeKey = 'atomix.recipes.v1'
 
 const names: Record<Action, string> = {
@@ -14,9 +21,15 @@ export function describeRecipe(recipe: Recipe) {
   return recipe.steps.map(({ op, value }) => names[op] + (value ? ' ' + value : '')).join(' → ')
 }
 
+export function recipePrompt(recipe: Recipe) {
+  return recipe.steps.map(step => step.op === 'keep' || step.op === 'exclude'
+    ? step.op + ' "' + step.value + '"' : describeRecipe({ name: '', steps: [step] })).join(', ')
+}
+
 export function validRecipe(item?: Recipe): item is Recipe {
   return !!item && typeof item.name === 'string' && item.name.length > 0 && item.name.length <= 48 &&
-    Array.isArray(item.steps) && item.steps.length > 0 && item.steps.length <= 8 &&
+    (item.base === undefined || isVnpt(item.base) || native.has(item.base)) &&
+    Array.isArray(item.steps) && (!!item.base || item.steps.length > 0) && item.steps.length <= 8 &&
     item.steps.every(step => {
       if (!step || typeof step.op !== 'string' || !Object.hasOwn(names, step.op)) return false
       if (step.op === 'limit') return typeof step.value === 'string' && /^(?:[1-9]\d?|100)$/.test(step.value)

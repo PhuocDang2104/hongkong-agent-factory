@@ -215,3 +215,10 @@
 @media(max-width:700px) {
   .skill-explanation { min-height: 44px; padding: 8px 14px }
 }
+.studio .vnpt-glyph { display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; width: 25px; height: 25px }
+.vnpt-glyph img { width: 100%; height: 100%; object-fit: contain }
+.studio .vnpt-glyph > svg { width: 15px; height: 15px; position: absolute; bottom: -4px; right: -6px; background: #fff; border-radius: 5px; padding: 1px }
+.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph { gap: 9px; width: auto; height: auto }
+.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph img { width: 26px; height: 28px }
+.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph > svg { position: static; width: 29px; height: 21px; padding: 0 0 0 8px; border-radius: 0; border-left: 1px solid var(--edge); background: transparent }
+.evening .vnpt-glyph { filter: brightness(1.45) }

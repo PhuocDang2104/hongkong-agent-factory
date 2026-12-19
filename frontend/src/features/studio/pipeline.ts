@@ -88,7 +88,7 @@ export function radar(): Graph {
   }
 }
 
-const roles: Record<string, [string, string, string]> = {
+export const roles: Record<string, [string, string, string]> = {
   iris: ['User request', 'Identify needs', 'Requirements'],
   ava: ['Product scope', 'Check scope', 'Acceptance criteria'],
   owen: ['Field definitions', 'Map fields', 'Data model'],
@@ -203,7 +203,8 @@ export function checkGraph(graph: Graph) {
       (n) =>
         !Object.hasOwn(catalog, n.data.skill) ||
         (channelSkill(n.data.skill) && !isChannel(n.data.channel)) ||
-        (n.data.skill === 'recipe' && !validRecipe(n.data.recipe)) ||
+        ((n.data.skill === 'recipe' || n.data.recipe !== undefined) &&
+          (!validRecipe(n.data.recipe) || (n.data.recipe.base ?? 'recipe') !== n.data.skill)) ||
         !/^[a-zA-Z0-9_-]{1,80}$/.test(n.id) ||
         (n.data.text?.length ?? 0) > 6000,
     )
@@ -299,6 +300,8 @@ export function evaluate(graph: Graph, context: string[] = []): Execution {
         result = fresh.map((r) => r.replace(/\s*\|\s*/, ' — '))
       }
     }
+    if (skill === 'analyze' && model?.data.recipe) result = runRecipe(model.data.recipe, result)
+    if (node.data.recipe?.base && skill !== 'model') result = runRecipe(node.data.recipe, result)
     if (result.length > 500) throw Error('Too many items. Add a limit before merging.')
     values[id] = result
   }
@@ -388,7 +391,7 @@ export function addSkill(
   return { nodes: [...nodes, node], edges: [...edges, wire(node.id, target.id)] }
 }
 
-export function insertChoice(graph: Graph, choice: Choice, position?: { x: number; y: number }, id?: string) {
+export function insertChoice(graph: Graph, choice: Choice, position?: { x: number; y: number }, id?: string): Graph {
   if (typeof choice === 'string') {
     if (choice === 'model' && !graph.nodes.some(n => n.data.skill === 'analyze')) {
       graph = addSkill(graph, 'analyze', undefined, undefined, id && id + '-analysis')
@@ -396,9 +399,12 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
     return addSkill(graph, choice, position, undefined, id)
   }
   if (!validRecipe(choice)) throw Error('Invalid factory skill.')
-  const next = addSkill(graph, 'recipe', position, undefined, id)
+  const next = choice.base ? insertChoice(graph, choice.base, position, id) : addSkill(graph, 'recipe', position, undefined, id)
   const node = next.nodes.at(-1)!
-  node.data = { skill: 'recipe', label: choice.name, recipe: choice }
+  const first = choice.steps[0]
+  if ((choice.base === 'filter' && first?.op === 'keep') || (choice.base === 'limit' && first?.op === 'limit'))
+    node.data.text = first.value
+  node.data = { ...node.data, label: choice.name, recipe: choice }
   return next
 }
 

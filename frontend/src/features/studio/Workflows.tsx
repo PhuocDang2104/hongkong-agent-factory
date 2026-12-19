@@ -35,10 +35,9 @@ import {
 import { actions, defaultWorkflow, initialRecord, operationResult, type Desk } from './operations'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
-import { lockedRules, starter, type Person } from './factory'
+import { lockedRules, starter } from './factory'
 import {
   insertChoice,
-  assignment,
   catalog,
   checkWorker,
   modelSkill,
@@ -49,7 +48,6 @@ import {
   removeSkill,
   title,
   wire,
-  workerGraph,
   type Block,
   type Execution,
   type Graph,
@@ -103,13 +101,12 @@ type Props = {
 }
 
 export function Workflows(props: Props) {
-  const { scope, ops, work } = props
+  const { scope, ops } = props
   const desk = ops.desks.find((d) => 'desk:' + d.id === scope)
-  const worker = work.run.people.find((a) => 'worker:' + a.id === scope)
-  if (!desk && !worker) return null
+  if (!desk) return null
   // Keep the original Radar draft when the demo moves to its own desk.
-  const id = worker ? scope + ':' + work.run.session.id : desk?.id === starter.id ? 'radar' : scope
-  return <Editor {...props} key={id} identity={id} desk={desk} worker={worker} />
+  const id = desk.id === starter.id ? 'radar' : scope
+  return <Editor {...props} key={id} identity={id} desk={desk} />
 }
 
 function snapshot(graph: Graph): Graph {
@@ -123,7 +120,6 @@ function Editor({
   ops,
   work,
   desk,
-  worker,
   identity,
   scope,
   choose,
@@ -132,13 +128,11 @@ function Editor({
   inspect,
   editTool,
   hiddenPanel,
-}: Props & { desk?: Desk; worker?: Person; identity: string }) {
-  const record = desk ? (ops.records[desk.id] ?? initialRecord(desk)) : undefined
-  const rulesOnly = !!worker || (!!desk && lockedRules(desk.session))
+}: Props & { desk: Desk; identity: string }) {
+  const record = ops.records[desk.id] ?? initialRecord(desk)
+  const rulesOnly = lockedRules(desk.session)
   const skills = available(work, rulesOnly)
-  const defaults = () => worker
-    ? workerGraph(worker.id, worker.name)
-    : defaultWorkflow(desk!, record!)
+  const defaults = () => defaultWorkflow(desk, record)
   const key = 'atomix.flow.v1.' + identity
   const [loaded] = useState(() => {
     try {
@@ -178,7 +172,7 @@ function Editor({
   const current = graph.nodes.find((n) => n.id === selected)
   const running = !!result && step < result.order.length
   const published = !!record?.workflow && JSON.stringify(snapshot(graph)) === JSON.stringify(record.workflow)
-  const heading = desk?.title ?? worker?.name
+  const heading = desk.title
   const count = graph.nodes.length
   const open = (name: Tab) => {
     if (hiddenPanel) dismissPanel()
@@ -305,11 +299,7 @@ function Editor({
   }
   function execute() {
     try {
-      const context = worker
-        ? assignment(work.run, worker)
-        : desk && record
-          ? operationResult(desk, record).lines
-          : []
+      const context = operationResult(desk, record).lines
       if (rulesOnly) checkWorker(graph)
       const output = evaluate(graph, context)
       fail('')
@@ -363,7 +353,7 @@ function Editor({
         </span>
         <WorkflowPicker work={work} ops={ops} choose={choose} heading={heading} scope={scope} />
         <span className="flow-kind">
-          {desk ? 'Agent · Desk ' + String(desk.index + 1).padStart(2, '0') : worker?.role}
+          Agent · Desk {String(desk.index + 1).padStart(2, '0')}
         </span>
         <span className="flow-saved">
           {saved ? (
@@ -565,10 +555,7 @@ function Editor({
                     </span>
                     <h2>{heading}</h2>
                     <p>
-                      {worker
-                        ? worker.task?.detail ||
-                          'Select a session in Query to supply task inputs, or run with the current role and instructions.'
-                        : desk && desk.id !== starter.id
+                      {desk.id !== starter.id
                           ? (record ? actions[record.settings.action] + '. ' : '') +
                             'Test changes here. Apply to desk updates manual and scheduled runs.'
                           : 'I compare X, Facebook and RSS, then turn new stories into a daily brief.'}
@@ -698,14 +685,6 @@ function Editor({
                           if (isChannel(channel)) changeNode({ channel })
                         }}>{channels.map(name => <option key={name}>{name}</option>)}</select>
                       </label>
-                    )}
-                    {current.data.skill === 'context' && worker && (
-                      <div className="flow-items">
-                        <h3>Worker inputs</h3>
-                        {assignment(work.run, worker).map((line, i) => (
-                          <p key={i}>{line}</p>
-                        ))}
-                      </div>
                     )}
                     {current.data.skill === 'operation' && desk && record && (
                       <div className="flow-items">

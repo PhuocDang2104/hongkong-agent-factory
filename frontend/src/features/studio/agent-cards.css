@@ -1,0 +1,124 @@
+.studio .work-tools .new-agent { padding: 0 14px; gap: 7px; height: 36px; font-size: 13px }
+.studio.evening .page-agents { background: #101925 }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(325px, 100%), 1fr)); gap: 16px; align-items: start }
+.compact .tool-grid { grid-template-columns: minmax(0, 1fr) }
+.studio .agent-card {
+  --tile: var(--surface);
+  --rule: var(--edge);
+  --tone: hsl(var(--hue) 80% 42%);
+  --quiet: var(--sub);
+  min-width: 0;
+  background: var(--tile);
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  box-shadow: 0 3px 8px #082b4906;
+  transition: border-color .15s;
+}
+.studio.evening .agent-card { --tile: #192533; --rule: #304257; --quiet: #adc2d7; --tone: hsl(var(--hue) 95% 74%) }
+.studio .agent-card:is(:hover,:focus-within) { border-color: color-mix(in srgb, var(--tone) 55%, var(--rule)) }
+.studio .agent-card .tool-info {
+  display: block; width: 100%; text-align: left; background: transparent;
+  color: var(--ink); padding: 0; border-radius: 16px 16px 0 0;
+}
+.card-flow {
+  background:
+    linear-gradient(95deg, transparent, var(--tint) 50%, transparent),
+    radial-gradient(circle, color-mix(in srgb, var(--tone) 22%, transparent) 1px, transparent 1.2px) center / 14px 14px,
+    var(--tint);
+  --tint: color-mix(in srgb, hsl(var(--hue) 92% 50%) 10%, var(--tile));
+  border-radius: inherit;
+  height: 80px; padding-inline: 12%;
+  display: flex; justify-content: center; align-items: center;
+  color: var(--tone);
+}
+.evening .card-flow { --tint: color-mix(in srgb, hsl(var(--hue) 85% 46%) 14%, #162231) }
+.agent-port {
+  flex: none; display: grid; place-items: center; background: var(--tile); border-radius: 12px;
+  height: 40px; width: 40px; border: 1px solid color-mix(in srgb, var(--tone) 21%, var(--tile));
+}
+.agent-port svg { width: 19px; height: 19px }
+.agent-link { flex: 1; max-width: 70px; border-top: 1px dashed color-mix(in srgb, var(--tone) 60%, transparent); position: relative }
+.agent-link svg { position: absolute; right: -4px; width: 17px; height: 17px; top: -9px; stroke-width: 2.6 }
+.agent-bot {
+  --shine: hsl(var(--hue) 100% 79%);
+  --shell: hsl(var(--hue) 91% 55%);
+  --shade: hsl(var(--hue) 85% 29%);
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  width: 56px; height: 46px; flex: none; margin: 5px 8px 0;
+  border-radius: 46% 46% 36% 36%;
+  background: radial-gradient(ellipse at 44% 0, #fff 0, transparent 32%), linear-gradient(140deg, var(--shine), var(--shell) 43%, var(--shade));
+  box-shadow: inset 0 2px 3px #fffc, inset 0 -4px 5px var(--shade), 0 7px 14px #04112829;
+}
+.agent-bot > i { position: absolute; top: 15px; width: 8px; height: 20px; z-index: -1; background: linear-gradient(110deg, var(--shine), var(--shell) 38%, var(--shade)) }
+.agent-bot > i:first-child { left: -6px; border-radius: 10px 0 0 10px }
+.agent-bot > i:last-child { right: -6px; border-radius: 0 10px 10px 0 }
+.agent-bot::before, .agent-bot::after { content: ''; position: absolute; top: -7px; width: 3px; height: 7px; background: var(--shell) }
+.agent-bot::after { top: -11px; width: 9px; border-radius: 50%; background: radial-gradient(ellipse at 35% 20%, #fff, var(--shell) 43%, var(--shade)) }
+.agent-bot b {
+  display: flex; gap: 10px; align-items: center; justify-content: center;
+  border-radius: 12px; width: 43px; height: 30px; background: linear-gradient(155deg,#304260,#0d1931 58%,#2c3c59);
+  box-shadow: 0 1px 3px #fff9, inset 0 1px 5px #031027; border: 1px solid var(--shine);
+}
+.agent-bot b::before, .agent-bot b::after { content: ''; width: 5px; height: 11px; border-radius: 9px; background: var(--shine); box-shadow: 0 0 7px var(--shine) }
+.agent-card:nth-child(even) .agent-bot b::after, .agent-card .tool-info:hover .agent-bot b::after { width: 11px; height: 5px }
+.agent-card:nth-child(3n) .agent-bot::after { width: 16px; border-radius: 6px; top: -9px }
+.agent-title { display: flex; align-items: center; padding: 13px 15px 0; gap: 7px }
+.agent-title strong { font-size: 17px; font-weight: 680; letter-spacing: -.035em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.agent-title svg { flex: none; margin-left: auto; color: var(--quiet) }
+.studio .agent-title small { font-size: 11px; color: var(--quiet); opacity: .8; font-weight: 500; white-space: nowrap }
+.agent-description {
+  font-size: 13px; line-height: 20px; font-weight: 400; margin: 4px 15px 11px; display: -webkit-box;
+  color: var(--quiet); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.agent-controls { display: flex; align-items: center; padding: 9px 0; margin: 0 15px; border-top: 1px solid var(--rule); gap: 7px }
+.agent-state { color: #087755; font-size: 12px; font-weight: 650; display: inline-flex; align-items: center; gap: 6px }
+.evening .agent-state { color: #45e7bc }
+.agent-state:is([data-state="Running"],[data-state="Building"]) { color: var(--primary) }
+.agent-state[data-state="Paused"] { color: var(--quiet) }
+.agent-state[data-state="Review"] { color: #af5700 }
+.evening .agent-state[data-state="Review"] { color: #ffc65b }
+.agent-state::before { content: ''; height: 7px; width: 7px; border-radius: 50%; background: currentColor }
+.studio .agent-time { padding: 0 0 0 9px; border-left: 1px solid var(--rule); font-size: 12px; border-radius: 0; line-height: 1.2; color: var(--quiet); font-weight: 400 }
+.studio button.agent-time:hover { text-decoration: underline; background: transparent }
+.agent-more { position: relative }
+.agent-more summary { list-style: none; display: grid; place-items: center; width: 28px; height: 32px; border-radius: 8px; color: var(--quiet); cursor: pointer }
+.agent-more summary::-webkit-details-marker { display: none }
+.agent-more summary:hover, .agent-more[open] summary { background: var(--surface2) }
+.agent-more > div {
+  position: absolute; bottom: 100%; right: -32px; z-index: 2; padding: 6px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--tile); box-shadow: 0 8px 27px #03162936;
+}
+.studio .agent-more button { justify-content: flex-start; width: 100%; font-weight: 500; font-size: 13px; white-space: nowrap; padding: 7px 10px; gap: 8px; color: var(--ink) }
+.studio .agent-cta { padding: 0 12px; height: 34px; color: var(--ink); font-size: 13px; font-weight: 600; border: 1px solid var(--rule); border-radius: 9px; gap: 7px }
+.studio .agent-cta:enabled:hover { color: var(--tone); border-color: currentColor; background: transparent }
+.agent-result { padding: 12px 15px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; border-top: 1px solid var(--rule) }
+.agent-result p { color: var(--quiet); margin: 5px 0 }
+.studio .agent-result button { font-size: 12px; color: var(--primary); padding: 3px }
+.agent-result button:first-child { float: right }
+
+.studio.inspecting-worker .work-drawer { width: clamp(340px, 26vw, 383px) }
+.factory-profile { font-size: 13px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere }
+.profile-lock { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--primary); font-weight: 600; margin: 12px 0 6px }
+.profile-flow {
+  display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr; align-items: center;
+  padding: 14px 7px; margin-top: 14px; border-radius: 13px; background: radial-gradient(circle, var(--edge) 1px, transparent 1px) center / 9px 9px, var(--surface2);
+}
+.profile-flow div { display: flex; gap: 4px; flex-direction: column; align-items: center; text-align: center; align-self: stretch; padding: 9px 2px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge) }
+.profile-flow svg { width: 14px; color: var(--primary) }
+.profile-flow div svg { width: 19px; height: 19px }
+.profile-flow div:last-child svg { color: var(--green) }
+.profile-flow small { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em }
+.profile-flow b { font-size: 11px; color: var(--ink); line-height: 1.3 }
+.profile-detail { margin-bottom: 4px }
+@media(max-width: 700px) {
+  .studio.inspecting-worker .scene-shell { height: 39%; flex: none; width: 100% }
+  .studio.inspecting-worker .work-drawer { width: 100%; top: 39%; border-top: 1px solid var(--edge) }
+  .studio.inspecting-worker .work-drawer .side-session { display: none }
+  .studio.inspecting-worker .assistant-float { bottom: auto; top: 12px; left: 12px; right: auto }
+  .studio .page-agents .work-tools { display: flex; padding: 10px 15px }
+  .studio .page-agents .work-tools h2 { display: block; border: 0; padding: 0; margin: 0 }
+}
+@media(max-width: 380px) {
+  .agent-controls { margin-inline: 10px; gap: 4px }
+  .studio .agent-cta { padding-inline: 8px }
+}

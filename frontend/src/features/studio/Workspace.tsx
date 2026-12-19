@@ -259,7 +259,7 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
     </div>
   )
 }
-export function Team({ run, onAgent, workflow }: { run: Run; onAgent: Focus; workflow: Focus }) {
+export function Team({ run, onAgent }: { run: Run; onAgent: Focus }) {
   const [find, search] = useState('')
   const [stage, filter] = useState('')
   const agents = run.people.filter(
@@ -313,11 +313,8 @@ export function Team({ run, onAgent, workflow }: { run: Run; onAgent: Focus; wor
                 </summary>
                 <div className="agent-history">
                   <AgentLog person={a} run={run} />
-                  <button className="light-button" onClick={() => workflow('worker:' + a.id)}>
-                    Workflow
-                  </button>
                   <button className="light-button" onClick={() => onAgent(a.id)}>
-                    Open worker <ArrowUpRight />
+                    View profile <ArrowUpRight />
                   </button>
                 </div>
               </details>

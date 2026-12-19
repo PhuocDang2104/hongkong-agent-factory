@@ -6,9 +6,10 @@ import {
   ChartNoAxesCombined, Inbox, Reply, BellRing,
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
-import { craftRecipe, describeRecipe, runRecipe, type Recipe } from './recipes'
+import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
 import { description, glyphName, pickName, sameChoice, skillGroups, skillLimit, type Tool } from './skillCatalog'
 import type { Workshop } from './useWorkshop'
+import { isVnpt } from './vnptSkills'
 import './skills.css'
 export { glyphName, pickName } from './skillCatalog'
 
@@ -25,7 +26,10 @@ export function Glyph({ skill }: { skill: Skill }) {
   if (skill === 'facebook') return <span className="network-letter facebook-logo">f</span>
   if (skill === 'linkedin') return <span className="network-letter linkedin-logo">in</span>
   const Icon = icons[skill]
-  return <Icon style={{ color: catalog[skill][2] }} />
+  const icon = <Icon style={{ color: catalog[skill][2] }} />
+  return isVnpt(skill)
+    ? <span className="vnpt-glyph"><img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />{icon}</span>
+    : icon
 }
 
 export function available(work: Workshop, rulesOnly: boolean) {
@@ -39,9 +43,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   saved: (item: Recipe) => void
   preview?: boolean
 }) {
-  const [request, describe] = useState(() => previous?.steps.map(step =>
-    step.op === 'keep' || step.op === 'exclude' ? step.op + ' "' + step.value + '"'
-      : describeRecipe({ name: '', steps: [step] })).join(', ') ?? '')
+  const [request, describe] = useState(() => previous ? recipePrompt(previous) : '')
   const [name, rename] = useState(previous?.name ?? '')
   const [error, fail] = useState('')
   const [sample, change] = useState('#Robotics  demo\nEnergy | team@example.test\nRobotics demo')

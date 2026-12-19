@@ -5,20 +5,16 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bot,
-  FileOutput,
-  Radio,
-  Database,
-  FileText,
-  Check,
   ChevronRight,
   CirclePlus,
-  Download,
   Layers,
+  LockKeyhole,
+  FileInput,
+  FileOutput,
   MessageSquare,
   PanelRightClose,
   Search,
   UsersRound,
-  Workflow,
   X,
 } from 'lucide-react'
 import {
@@ -32,24 +28,22 @@ import {
   TaskRow,
   Team,
 } from './Workspace'
-import { building, download, starter, titleOf, type Session } from './factory'
+import { titleOf, type Run, type Person } from './factory'
 import { stamp } from './model'
 import { Portrait } from './Portrait'
 import { Query } from './Query'
-import { defaultWorkflow, initialRecord } from './operations'
+import { Library } from './AgentCards'
 import type { Operations } from './useOperations'
-import { isSource, title } from './pipeline'
-import { deskNumber } from './DeskPanel'
+import { roles, assignment } from './pipeline'
 import type { Workshop } from './useWorkshop'
 
 export type Mode = 'Activity' | 'Agents' | 'Workers' | 'Query'
-type Actions = {
+export type Actions = {
   work: Workshop
   ops: Operations
   inspect: (id: string) => void
   show: (mode: Mode) => void
   canvas: (id: string) => void
-  inCanvas: boolean
   locate: (id: string) => void
   openDesk: (id: string) => void
   workflow: (id: string) => void
@@ -59,14 +53,18 @@ export function Finder({
   inspect,
   show,
   canvas,
-  workflow,
+  filter,
+  label,
+  onFilter,
 }: {
   work: Workshop
   ops: Operations
   inspect: Actions['inspect']
   show: Actions['show']
   canvas: Actions['canvas']
-  workflow: Actions['workflow']
+  label: string
+  filter?: string
+  onFilter: (query: string) => void
 }) {
   const [q, type] = useState(''),
     [visible, open] = useState(false),
@@ -83,7 +81,7 @@ export function Finder({
     ...run.people.map((a) => ({
       label: a.name + ' · ' + a.role,
       kind: 'Worker',
-      go: () => workflow('worker:' + a.id),
+      go: () => inspect(a.id),
     })),
     ...run.tasks.map((t) => ({ label: t.title, kind: 'Task', go: () => inspect(t.agent) })),
   ]
@@ -128,19 +126,22 @@ export function Finder({
         <input
           ref={input}
           type="search"
-          value={q}
-          aria-label="Search workspace"
-          placeholder="Search agents, workers and tasks"
+          value={filter ?? q}
+          aria-label={filter === undefined ? 'Search workspace' : label}
+          placeholder={filter === undefined ? 'Search agents, workers and tasks' : label}
           onFocus={() => open(true)}
           onChange={(e) => {
+            if (filter !== undefined) return onFilter(e.target.value)
             type(e.target.value)
             highlight(0)
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation()
-              close()
+              if (filter !== undefined) onFilter('')
+              return close()
             }
+            if (filter !== undefined) return
             if (e.key === 'Enter' && list[cursor]) {
               list[cursor].go()
               close()
@@ -153,12 +154,12 @@ export function Finder({
         />
         <kbd>Ctrl K</kbd>
         {visible && (
-          <button aria-label="Close search" onClick={close}>
+          <button aria-label="Close search" onClick={() => { if (filter !== undefined) onFilter(''); close() }}>
             <X />
           </button>
         )}
       </label>
-      {visible && (
+      {visible && filter === undefined && (
         <section>
           {list.map((r, i) => (
             <button
@@ -192,157 +193,7 @@ export function Finder({
   )
 }
 
-function CardFlow({ session, ops }: { session: Session; ops: Operations }) {
-  const desk = ops.desks.find((d) => d.id === session.id)
-  if (!desk) return <p>Restore this desk to view its workflow.</p>
-  const record = ops.records[desk.id] ?? initialRecord(desk)
-  const graph = record.workflow ?? defaultWorkflow(desk, record)
-  const inputs = graph.nodes.filter((n) => isSource(n.data.skill) && n.data.skill !== 'model')
-  const output = graph.nodes.find((n) => n.data.skill === 'output')
-  const Input = record.settings.action === 'report' ? Database : record.settings.action === 'package' ? FileText : Radio
-  const names = inputs.map((node) => {
-    if (node.data.skill !== 'operation') return title(node)
-    if (record.settings.action === 'report') {
-      return session.versions.at(-1)!.spec.fields.slice(0, 3).map((field) => field.name).join(', ')
-    }
-    return record.settings.action === 'package' ? 'Form definition' : 'RSS, Atom, text'
-  }).join(' · ')
-  return (
-    <div className="card-flow">
-      <div>
-        <Input />
-        <span><small>Input</small><strong title={names}>{names}</strong></span>
-      </div>
-      <ArrowRight />
-      <div>
-        <FileOutput />
-        <span><small>Output</small><strong>{output ? title(output) : 'Result'}</strong></span>
-      </div>
-    </div>
-  )
-}
-
-export function Library({
-  work,
-  ops,
-  show,
-  canvas,
-  openDesk,
-  workflow,
-  compact = false,
-}: Actions & { compact?: boolean }) {
-  const [filter, search] = useState('')
-  const entries = [
-    ...ops.desks.map((desk) => desk.session),
-    ...work.sessions.filter((s) => s.versions.length && s.deskSince === undefined),
-  ]
-  const visible = entries.filter(s => titleOf(s).toLowerCase().includes(filter.trim().toLowerCase()))
-  return (
-    <div className={'library' + (compact ? ' compact' : '')}>
-      <div className="library-bar">
-        <label>
-          <Search />
-          <input
-            aria-label="Find a workflow"
-            placeholder="Search by name"
-            type="search"
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-        <button
-          className="primary"
-          onClick={() => work.create()}
-        >
-          <CirclePlus />
-          New agent
-        </button>
-      </div>
-      <div className="tool-grid">
-        {visible.map((s) => {
-          const version = s.versions.length,
-            rev = s.versions[version - 1],
-            pending = building(rev) && s.id !== starter.id
-          const current = work.run.session.id === s.id
-          const choose = () => canvas(s.id)
-          const desk = ops.desks.find((d) => d.id === s.id)
-          return (
-            <article className={'tool-card' + (current ? ' current' : '')} key={s.id}>
-              <button className="tool-info" onClick={choose}>
-                <span className="box-icon">
-                  <Bot />
-                </span>
-                <span>
-                  <strong>{titleOf(s)}</strong>
-                  <small>
-                    Agent
-                    {desk && ' · Desk ' + deskNumber(desk.index)}
-                  </small>
-                </span>
-                {current ? <Check /> : <ChevronRight />}
-              </button>
-              {!compact && <CardFlow session={s} ops={ops} />}
-              <div className="tool-actions">
-                <span>
-                  {s.id === starter.id ? 'Sample' : rev.error ? 'Stopped' : pending ? 'Building' : 'Ready'}
-                </span>
-                {s.deskSince === undefined ? (
-                  <button
-                    title="Restore desk"
-                    aria-label={'Restore desk for ' + titleOf(s)}
-                    onClick={() => work.restoreDesk(s.id)}
-                  >
-                    <Layers />
-                    Restore desk
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      aria-label={'Open workflow for ' + titleOf(s)}
-                      title="Open workflow"
-                      onClick={() => workflow('desk:' + s.id)}
-                    >
-                      <Workflow />
-                      {!compact && 'Canvas'}
-                    </button>
-                    <button
-                      aria-label={'Inspect desk for ' + titleOf(s)}
-                      title="Inspect desk in 3D"
-                      onClick={() => openDesk(s.id)}
-                    >
-                      <Layers />
-                    </button>
-                  </>
-                )}
-                <button
-                  title="Edit in Query"
-                  onClick={() => {
-                    work.pick(s.id)
-                    show('Query')
-                  }}
-                >
-                  <MessageSquare />
-                  {!compact && 'Query'}
-                </button>
-
-                <button
-                  disabled={pending || !!rev.error}
-                  aria-label={'Download ' + titleOf(s)}
-                  title="Download tool"
-                  onClick={() => download(rev.spec, s.id, version)}
-                >
-                  <Download />
-                </button>
-              </div>
-            </article>
-          )
-        })}
-        {!visible.length && <p className="muted">{entries.length ? 'No matching desks.' : 'Open Query to build your first agent.'}</p>}
-      </div>
-    </div>
-  )
-}
-export function DirectoryPage({ page, ...actions }: Actions & { page: 'Agents' | 'Archive' }) {
+export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
   const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
   const { run } = work
@@ -364,11 +215,12 @@ export function DirectoryPage({ page, ...actions }: Actions & { page: 'Agents' |
           </>
         )}
         <span className="flex" />
+        {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> New agent</button>}
         {page === 'Archive' && index === 'Activity' && run.ready && <DownloadTool run={run} />}
       </div>
       <div className="work-scroll">
         {page === 'Agents' ? (
-          <Library {...actions} />
+          <Library {...actions} filter={filter} />
         ) : (
           <>
             <div className="work-intro">
@@ -379,13 +231,52 @@ export function DirectoryPage({ page, ...actions }: Actions & { page: 'Agents' |
               <RunSummary run={run} />
             </div>
             {index === 'Workers' ? (
-              <Team workflow={actions.workflow} key={run.session.id} run={run} onAgent={inspect} />
+              <Team key={run.session.id} run={run} onAgent={inspect} />
             ) : (
               <Stream key={run.session.id + run.version} run={run} full onAgent={inspect} />
             )}
           </>
         )}
       </div>
+    </section>
+  )
+}
+
+const duties: Record<string, string> = {
+  iris: 'Turns the brief into a list of fields and actions so the team knows what the application must support.',
+  ava: 'Checks the proposed scope against the request and specifies how to verify each requested feature.',
+  owen: 'Maps the requested information to named fields and determines which values need dates, numbers or text.',
+  atlas: 'Chooses the modules for the build and defines how the form, local storage and export work together.',
+  mia: 'Organizes the form fields into a layout and applies the selected theme to the record editor.',
+  kai: 'Builds the editor from the field schema with controls to create, update and remove records.',
+  nova: 'Configures search and calculates totals for numeric fields when the brief calls for them.',
+  theo: 'Derives test cases for the form and checks that the requested actions are covered.',
+  zara: 'Reviews local storage, network access and data export settings to flag risks before release.',
+  jude: 'Checks the state of the build and identifies the version and package ready for handoff.',
+}
+
+function FactoryProfile({ run, person }: { run: Run; person: Person }) {
+  const [input, step, output] = roles[person.id] ?? ['Brief', person.role, 'Handoff']
+  const details = assignment(run, person).slice(3, 5)
+  return (
+    <section className="factory-profile" aria-label="Factory agent profile">
+      <div className="bio">
+        <Portrait id={person.id} />
+        <span><strong>{person.name}</strong><small>{person.role}</small></span>
+        <Status state={person.state} />
+      </div>
+      <div className="profile-lock"><LockKeyhole /> Factory preset · Read only</div>
+      <p>{duties[person.id] ?? person.task?.detail}</p>
+      <div className="profile-flow" role="group" aria-label="Input and output">
+        <div><FileInput /><small>Input</small><b>{input}</b></div>
+        <ArrowRight />
+        <div><Bot /><small>Role</small><b>{step}</b></div>
+        <ArrowRight />
+        <div><FileOutput /><small>Output</small><b>{output}</b></div>
+      </div>
+      <h3 className="log-caption">Current assignment</h3>
+      {details.map((row, i) => <p className="profile-detail" key={i}>{row}</p>)}
+      <AgentLog run={run} person={person} />
     </section>
   )
 }
@@ -404,7 +295,6 @@ export function Sidebar({
 }: Actions & { mode: Mode; selected: string; close: () => void }) {
   const { work, inspect, show, locate } = actions
   const { run } = work
-  const selectWorker = (id: string) => (actions.inCanvas ? actions.workflow('worker:' + id) : inspect(id))
   const person = run.people.find((p) => p.id === selected)
   const department = run.stages.find((s) => s.id === (person?.room ?? selected))
   return (
@@ -467,21 +357,7 @@ export function Sidebar({
                   {person ? department.name : 'All workers'}
                 </button>
                 {person ? (
-                  <>
-                    <div className="bio">
-                      <Portrait id={person.id} />
-                      <span>
-                        <strong>{person.name}</strong>
-                        <small>{person.role}</small>
-                      </span>
-                      <Status state={person.state} />
-                    </div>
-                    <button className="desk-link" onClick={() => actions.workflow('worker:' + person.id)}>
-                      <Workflow />
-                      Open workflow
-                    </button>
-                    <AgentLog run={run} person={person} />
-                  </>
+                  <FactoryProfile run={run} person={person} />
                 ) : (
                   <>
                     <h2>
@@ -512,7 +388,7 @@ export function Sidebar({
                     )}
                     <div className="mini-jobs">
                       {department.team.map((p) => (
-                        <button key={p.id} onClick={() => selectWorker(p.id)}>
+                        <button key={p.id} onClick={() => inspect(p.id)}>
                           <Portrait id={p.id} />
                           <span>
                             {p.name}
@@ -538,7 +414,7 @@ export function Sidebar({
                     <ChevronRight />
                   </button>
                   {s.team.map((p) => (
-                    <button className="mini-person" key={p.id} onClick={() => selectWorker(p.id)}>
+                    <button className="mini-person" key={p.id} onClick={() => inspect(p.id)}>
                       <Portrait id={p.id} />
                       <span>
                         <b>{p.name}</b> · {p.role}

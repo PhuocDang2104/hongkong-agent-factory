@@ -101,7 +101,7 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
   const base = deskGraph(actions[action], action)
   let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
   // A selected VNPT source replaces the example record totals in a new build.
-  if (desk.session.skills?.some(vnptSource)) {
+  if (desk.session.skills?.some(c => vnptSource(typeof c === 'string' ? c : c.base))) {
     graph.nodes = graph.nodes.filter(n => n.data.skill !== 'operation')
     graph.edges = graph.edges.filter(e => e.source !== 'operation')
   }

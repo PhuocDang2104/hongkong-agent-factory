@@ -12,7 +12,6 @@ type Selection = {
 }
 
 export function WorkflowPicker({
-  work,
   ops,
   choose,
   scope = '',
@@ -24,16 +23,9 @@ export function WorkflowPicker({
       </option>
     ))
   const select = (
-    <select aria-label="Agent or worker" value={scope} onChange={(e) => choose(e.target.value)}>
+    <select aria-label="Agent workflow" value={scope} onChange={(e) => choose(e.target.value)}>
       {!scope && <option hidden disabled value="">Open workflow</option>}
       <optgroup label="Agents">{deskOptions}</optgroup>
-      <optgroup label="Workers">
-        {work.run.people.map((a) => (
-          <option key={a.id} value={'worker:' + a.id}>
-            {a.name} · {a.role}
-          </option>
-        ))}
-      </optgroup>
     </select>
   )
   return heading ? (

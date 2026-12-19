@@ -9,7 +9,6 @@ import {
   ChevronRight,
   List,
   Building2,
-  DoorOpen,
   Home,
   Layers,
   LogOut,
@@ -36,7 +35,7 @@ import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
-import { Sidebar, DirectoryPage, Finder, Library, type Mode } from './Panels'
+import { Sidebar, DirectoryPage, Finder, type Mode } from './Panels'
 import { Workflows } from './Workflows'
 import { CanvasStart } from './CanvasStart'
 import { starter } from './factory'
@@ -47,6 +46,7 @@ import './workspace.css'
 import './drawer.css'
 import './shell.css'
 import './operations.css'
+import './agent-cards.css'
 const standalone = import.meta.env.MODE === 'standalone'
 const views = [
   ['Office', Home],
@@ -187,6 +187,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools' : entry === 'archive' ? 'Archive' : 'Office',
   )
   const [assistant, openAssistant] = useState(false)
+  const [agentFilter, filterAgents] = useState('')
+  const [skillFilter, filterSkills] = useState('')
   const startChat = () => {
     window.dispatchEvent(new Event('studio:suspend-audio'))
     openAssistant(true)
@@ -197,16 +199,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const flat = surface !== 'office'
   const inStudio = page === 'Office' || page === 'Agents'
   const sceneVisible = inStudio && !flat
-  const [worker, setWorker] = useState<{ id: string; session: string; version: number }>()
   const work = useWorkshop(data, now, entry === 'canvas')
   const { run } = work
   const ops = useOperations(work.sessions.filter((s) => s.deskSince !== undefined))
   const assigned = ops.desks.find((d) => d.id === run.session.id)
-  const target = worker?.session === run.session.id && worker.version === run.version ? worker.id : ''
-  const scope = !flat || page !== 'Office' ? '' : target || (assigned ? 'desk:' + assigned.id : '')
+  const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const editor = !!scope
   const preview = editor && surface === 'docked'
-  const view = preview ? (target ? 'floor' : 'library') : officeView
+  const view = preview ? 'library' : officeView
   const beforeDock = useRef<DOMRect | null>(null)
   const transition = useRef<Animation | null>(null)
   useLayoutEffect(() => {
@@ -274,9 +274,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       ? focused
         ? 'desk-' + (focused.index % baySize)
         : rack
-      : editor
-        ? scope.slice('worker:'.length)
-        : selected
+      : selected
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
   const mode = {
     view,
@@ -335,16 +333,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     navigate(next === 'library' ? 'Agents' : 'Office')
     setSurface('office')
     start3d(true)
-    setWorker(undefined)
+
     route('building')
-    show(next === 'floor' ? 'Query' : next === 'library' && (innerWidth > 1040 || failed) ? 'Desks' : '')
+    show(next === 'floor' && innerWidth > 1040 ? 'Query' : next === 'library' && (innerWidth > 1040 || failed) ? 'Desks' : '')
     change(next)
     if (sceneVisible && view === next) engine.current?.fit()
   }
   const openCanvas = () => {
     navigate('Office')
     setSurface('canvas')
-    setWorker(undefined)
+
     route('canvas')
     show('Query')
   }
@@ -353,17 +351,18 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     openCanvas()
   }
   const directory = () => {
+    filterAgents('')
     navigate('Agents')
     change('library')
     setSurface('canvas')
-    setWorker(undefined)
+
     show('')
     route('agents')
   }
   const visit = (next: Page) => {
     if (next === 'Agents') return directory()
     if (next === 'Office') return overview('floor')
-    if (next === 'Skills/Tools') route('skills')
+    if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
     if (next === 'Archive') route('archive')
     navigate(next)
     if (preview) setSurface('canvas')
@@ -375,7 +374,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       return create()
     }
     if (!run.revision && !run.session.messages.length) work.pick(starter.id)
-    const destination = page === 'Agents' || (editor && !target) ? 'library' : 'floor'
+    const destination = page === 'Agents' || editor ? 'library' : 'floor'
     overview(destination)
     if (preview) show('')
   }
@@ -390,17 +389,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (!id) return switchView(true)
     const desk = ops.desks.find((d) => 'desk:' + d.id === id)
     const fromScene = (sceneVisible || preview) && !failed
-    if (desk) {
-      setWorker(undefined)
-      work.pick(desk.id)
-      if (fromScene) {
-        setBay(Math.floor(desk.index / baySize))
-        change('library')
-      }
-    } else if (agents.some((a) => 'worker:' + a.id === id)) {
-      setWorker({ id, session: run.session.id, version: run.version })
-      if (fromScene) change('floor')
-    } else return
+    if (!desk) return
+    work.pick(desk.id)
+    if (fromScene) {
+      setBay(Math.floor(desk.index / baySize))
+      change('library')
+    }
     if (fromScene && !preview && motion && host.current?.clientWidth)
       beforeDock.current = host.current.getBoundingClientRect()
     navigate('Office')
@@ -422,7 +416,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const locate = (id: string) => {
     overview('floor')
     show('Workers')
-    if (innerWidth <= 1040) panel('')
     select(id)
   }
   const openDesk = (id: string) => {
@@ -454,15 +447,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     else if (id.startsWith('desk-')) {
       const desk = desks[Number(id.slice(5))]
       if (desk) workflow('desk:' + desk.id)
-    } else if (agents.some((person) => person.id === id)) workflow('worker:' + id)
-    else inspect(id)
+    } else inspect(id)
   }
   const actions = {
     ops,
     work: {
       ...work,
       pick: (id: string, version?: number) => {
-        setWorker(undefined)
+
         if (preview && id !== run.session.id) change('library')
         work.pick(id, version)
       },
@@ -483,7 +475,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     locate,
     openDesk,
     workflow,
-    inCanvas: flat && page === 'Office',
   }
   const initial = useRef(mode)
   initial.current = mode
@@ -545,7 +536,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   return (
     <div
       className={
-        'studio' + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
+        'studio' + (sceneVisible && view === 'floor' && agent && side === 'Workers' ? ' inspecting-worker' : '') + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
       }
     >
       <header>
@@ -571,7 +562,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             Canvas
           </button>
         </div>
-        <Finder {...actions} />
+        <Finder {...actions}
+          filter={page === 'Skills/Tools' ? skillFilter : page === 'Agents' && flat ? agentFilter : undefined}
+          label={page === 'Skills/Tools' ? 'Search skills and tools' : 'Search agents'}
+          onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">Offline</span>}
         <button
@@ -703,7 +697,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                             data-anchor={a.id}
                             className="tag pin"
                             key={a.id}
-                            onClick={() => workflow('worker:' + a.id)}
+                            onClick={() => inspect(a.id)}
                           >
                             <i className={a.state} />
                             {a.name}
@@ -739,16 +733,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       Agents
                     </button>
                   </div>
-                )}
-                {!failed && view === 'building' && (
-                  <button
-                    className="island lobby-view"
-                    onClick={() => route(lobby ? 'building' : 'lobby')}
-                    title={lobby ? 'Tower overview' : 'View entrance'}
-                  >
-                    {lobby ? <Building2 /> : <DoorOpen />}
-                    {lobby ? 'Tower' : 'Lobby'}
-                  </button>
                 )}
               </div>
               {notice && !preview && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
@@ -850,7 +834,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             />
           )}
           {page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} openQuery={openCanvas} tools={<Library {...actions} />} />
+            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={openCanvas} openCanvas={canvas} />
           ) : page === 'Settings' ? (
             <section className="workspace settings" aria-label="Settings workspace">
               <div className="work-tools">
@@ -930,7 +914,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               </div>
             </section>
           ) : (
-            !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} />
+            !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter} />
           )}
           <button
             className="assistant-float"
