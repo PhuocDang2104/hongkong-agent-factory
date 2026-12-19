@@ -1,5 +1,11 @@
 # Nghiệm thu VNPT Agent Factory
 
+## Hồ sơ sản phẩm BFSI · 19/12/2026
+
+- Đã tạo `docs/VNPT-Agent-Factory-BFSI.pdf` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory/qa/bfsi-report`. Ảnh giao diện lấy từ bộ nghiệm thu của bản web `fae8ea6`. Quy trình chín bước, bốn hồ sơ và chứng từ đến muộn được đối chiếu với `fixtures/trade_hk` và mã nguồn `0e6d284`.
+- Chromium xuất 19 trang và không báo tràn bố cục. Đã rà soát ảnh kết xuất, kiểm tra trích xuất tiếng Việt, 19 dấu trang và 39 liên kết, gồm 26 liên kết nội bộ. Sáu đường dẫn demo khác nhau đều trả HTTP 200. Bản sao trên máy làm việc trùng SHA-256 với bản trên VM, `1c5b2961df0ebbcccf7f4a69c293ef6b652ef6504a8576b55f99f1c8719043ad`.
+- Các giao diện BFSI tiếng Việt và Electron là thiết kế đề xuất. Console riêng được mô tả theo mã và kịch bản kiểm thử, chưa chạy lại trong đợt làm PDF. Đã xác nhận trạng thái STT và OCR đều tắt trên web công khai. Không thay đổi ứng dụng hay triển khai dịch vụ.
+
 ## Sảnh VNPT, trợ lý cá nhân, Skills/Tools và Archive · 19/12/2026
 
 - Đã triển khai web `fae8ea6` trên `phuoc-web-vm`, cây Git `1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Lệnh `vnpt-gcp web` chỉ thay container web của VNPT Agent Factory. API, PostgreSQL, console riêng và trang ATOMIX giữ nguyên.

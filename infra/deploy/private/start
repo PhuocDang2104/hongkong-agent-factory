@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Run with preloaded images on a Linux host. No registry or public ingress required.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+state=${ATOMS_STATE:?Choose an absolute private state directory}
+[[ "$state" = /* && "$state" != / && ! -L "$state" ]]
+umask 077
+mkdir -p "$state"
+test "$(stat -c %u "$state")" = "$(id -u)"
+chmod 700 "$state"
+exec 8>"$state/lock"
+flock -w 20 8
+test "$(docker image inspect --format '{{ index .Config.Labels "io.atoms.private" }}' "$STUDIO_WEB")" = true
+export STUDIO_SECRETS="$state/secrets" ATOMS_RUNTIME="$state/run"
+mkdir -p "$STUDIO_SECRETS" "$ATOMS_RUNTIME"
+# Nginx runs as uid 101. Only the deployment owner can traverse the parent on the host.
+chmod 700 "$STUDIO_SECRETS"
+chmod 733 "$ATOMS_RUNTIME"
+for item in admin reader; do
+  file="$STUDIO_SECRETS/$item"
+  if ! test -e "$file"; then
+    openssl rand -hex 32 | tr -d '\n' > "$file"
+    chmod 444 "$file"
+  fi
+  test -s "$file"
+done
+compose() {
+  docker compose -p atoms-private -f infra/atomix/compose.yaml -f infra/deploy/private/compose.yaml "$@"
+}
+compose config --quiet
+compose up --pull never --wait --wait-timeout 100 -d db
+compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+compose up --pull never --wait --wait-timeout 100 -d web
+for net in atoms-private_office atoms-private_data; do
+  test "$(docker network inspect -f '{{.Internal}}' "$net")" = true
+done
+for service in web api db; do
+  id=$(compose ps -q "$service")
+  test -z "$(docker port "$id")"
+  docker inspect -f '{{range $net, $_ := .NetworkSettings.Networks}}{{println $net}}{{end}}' "$id" |
+    while read -r net; do
+      case "$net" in atoms-private_office|atoms-private_data|'') ;; *) exit 1 ;; esac
+    done
+done
+socket="$ATOMS_RUNTIME/web.sock"
+curl -fsS --unix-socket "$socket" http://localhost/ | grep -q '<title>ATOMS'
+curl -fsS --unix-socket "$socket" http://localhost/api/v1/office |
+  python3 -c 'import json,sys; o=json.load(sys.stdin); assert len(o["rooms"])==5 and len(o["agents"])==len(o["tasks"])==10'
+for path in /api/v1/session /api/vnpt/intent /api/vnpt/stt /api/vnpt/ocr; do
+  test "$(curl -sS --unix-socket "$socket" -o /dev/null -w '%{http_code}' "http://localhost$path")" = 404
+done
+compose ps
+echo "ATOMS private socket ready at $socket"

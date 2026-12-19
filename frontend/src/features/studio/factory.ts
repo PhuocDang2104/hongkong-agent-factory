@@ -1,4 +1,4 @@
-import { catalog, type Choice } from './pipeline'
+import { catalog, modelSkill, type Choice } from './pipeline'
 import { validRecipe } from './recipes'
 import toolSource from './tool.html?raw'
 import runtime from './tool-runtime.js?raw'
@@ -21,9 +21,9 @@ export function routeRequest(request: string, skills: Choice[] = []) {
   const text = clean(request)
   const explicitRules = /\b(?:service worker|rules?[- ]only|deterministic|(?:no |without |khong (?:can |dung )?)(?:an? )?(?:ai|llm|model))\b/.test(text)
   const analysis = /\b(?:ai|llm|chatgpt|gpt|summari[sz]\w*|analy[sz]\w*|analysis|insights?|synthesi[sz]\w*|classif\w*|intelligence|novelty|digest|brief|recommend\w*|translate|rewrite|tom tat|tong hop|phan tich|danh gia|goi y)\b/.test(text)
-  const needsModel = analysis || skills.includes('analyze') || skills.includes('model')
+  const needsModel = analysis || skills.some(s => typeof s === 'string' && modelSkill(s))
   const kind: Kind = !explicitRules && needsModel ? 'agent' : 'worker'
-  return { kind, automatic: !explicitRules, skills: explicitRules ? skills.filter(s => s !== 'model' && s !== 'analyze') : skills }
+  return { kind, automatic: !explicitRules, skills: explicitRules ? skills.filter(s => typeof s !== 'string' || !modelSkill(s)) : skills }
 }
 export type Workspace = { sessions: Session[]; current: string; version: number }
 export const storageKey = 'atomix.workspace.v1'

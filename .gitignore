@@ -17,6 +17,8 @@ coverage/
 test-results/
 playwright-report/
 evidence/
+# Superseded pre-ATOMS handout kept locally for the previous review.
+docs/VNPT-Agent-Factory-BFSI.pdf
 .vercel/
 ai-factory-brief/
 *.docx

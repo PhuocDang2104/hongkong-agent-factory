@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, AudioLines, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react'
 import { speech } from './speech'
+import { privateWorkspace } from './deployment'
 import './chat-live.css'
 
 type LiveProps = {
@@ -136,7 +137,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
             {busy && progress && <small>{progress}</small>}
           </div>
         ) : (
-          <p className="live-intro">{speech.input
+          <p className="live-intro">{privateWorkspace ? 'Private workspace · Voice services are disabled. Type below to chat.' : speech.input
             ? 'Start the mic to talk. Each finished phrase is sent automatically. Your browser may process speech online.'
             : 'Speech input is unavailable in this browser. Type below to keep chatting.'} Use sample data only.</p>
         )}

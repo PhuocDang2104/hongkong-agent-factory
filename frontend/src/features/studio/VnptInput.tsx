@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronRight, ExternalLink, ScanText, Video, X } from 'lucide-react'
 import './vnpt-input.css'
+import { privateWorkspace } from './deployment'
 
 const services = {
   stt: {
@@ -169,11 +170,11 @@ export function VnptInput({ draft, close }: InputProps) {
           </button>
         </>
       )}
-      <a className="vnpt-meet" href="https://gomeet.vnpt.vn/" target="_blank" rel="noopener noreferrer">
+      {!privateWorkspace && <a className="vnpt-meet" href="https://gomeet.vnpt.vn/" target="_blank" rel="noopener noreferrer">
         <Video />
         <span><strong>GoMeet</strong>Start or join a meeting in a new tab</span>
         <ExternalLink />
-      </a>
+      </a>}
     </dialog>
   )
 }

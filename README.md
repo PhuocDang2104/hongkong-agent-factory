@@ -1,4 +1,4 @@
-# VNPT Agent Factory · VNPT AI Hackathon 2026
+# ATOMS · VNPT AI Hackathon 2026
 
 [Tham quan VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Danh sách Agents](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
@@ -28,7 +28,7 @@ Choose **Open factory** to enter as a guest, or use the prefilled demo account o
 
 Open **Chat Live** beside the text prompt in **Query** or in an individual workflow's assistant. Choose English or Vietnamese, then **Start mic**. Partial speech appears as a preview. Each finished phrase goes directly to the same builder or workflow editor as a typed request. Try “Build an expense tracker” in Query, then “Limit to 2” in the workflow assistant.
 
-Voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. VNPT Agent Factory keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
+Voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. ATOMS keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
 
 ## Build an automation
 
@@ -40,7 +40,7 @@ Voice input requires a supported browser, a secure context and microphone permis
 
 ## Deploy the standalone frontend on Vercel
 
-If you connect this repository to Vercel, choose **main**, leave the Root Directory at the repository root and keep the build settings from [vercel.json](vercel.json). If the project already uses **frontend** as its root, [frontend/vercel.json](frontend/vercel.json) supplies the corresponding paths. The [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) builds the English VNPT Agent Factory site with pnpm 10.28.0. No API key, VM, remote database or environment variable is required.
+If you connect this repository to Vercel, choose **main**, leave the Root Directory at the repository root and keep the build settings from [vercel.json](vercel.json). If the project already uses **frontend** as its root, [frontend/vercel.json](frontend/vercel.json) supplies the corresponding paths. The [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) builds the English ATOMS site with pnpm 10.28.0. No API key, VM, remote database or environment variable is required.
 
 The standalone entry uses a [bundled sample](frontend/src/features/studio/sample.json) with five departments and ten simulated agents. The PostgreSQL publication and private console are separate build targets. The previous VNPT deployment is historical.
 

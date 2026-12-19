@@ -9,7 +9,7 @@ const full = process.env.BUILD_OFFICE_3D === 'true'
 function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | undefined {
   if (!secret || !/^[!-~]{32,}$/.test(secret)) return
   return {
-    '^/api/vnpt/(capabilities|stt|ocr)$': {
+    '^/api/vnpt/(capabilities|stt|ocr|intent)$': {
       target: 'http://127.0.0.1:8091',
       proxyTimeout: 100_000,
       bypass(req) {

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { shot } from './session'
 
-test('production VNPT Agent Factory over trusted HTTPS', async ({ page }) => {
+test('production ATOMS over trusted HTTPS', async ({ page }) => {
   test.setTimeout(220000)
   const publicUrl = process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL
   if (!publicUrl) throw Error('Set VNPT_FACTORY_PUBLIC_URL to the verified deployment.')
@@ -15,8 +15,8 @@ test('production VNPT Agent Factory over trusted HTTPS', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const response = await page.goto(url)
   expect(response?.status()).toBe(200)
-  await expect(page).toHaveTitle('VNPT Agent Factory | VNPT AI Hackathon 2026')
-  await expect(page.locator('.tour-copy h1')).toContainText('AI workforce.')
+  await expect(page).toHaveTitle('ATOMS | A Sovereign AI Agents Software Factory for Banking')
+  await expect(page.locator('.tour-copy h1')).toContainText('ATOMS')
   const tour = page.locator('.tour-stage canvas')
   await expect(tour).toHaveAttribute('data-loaded', 'true', { timeout: 35000 })
   await shot(page, 'public-landing')
@@ -53,7 +53,7 @@ test('production VNPT Agent Factory over trusted HTTPS', async ({ page }) => {
   await expect(details.locator('.service-row')).toHaveCount(10)
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   await shot(page, 'public-company-db')
-  await page.getByRole('button', { name: 'VNPT Agent Factory home', exact: true }).click()
+  await page.getByRole('button', { name: 'ATOMS home', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-view', 'building', { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   await shot(page, 'public-street')

@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { privateWorkspace } from './deployment'
+import { smartbotIntent } from './smartbotIntent'
 import {
   ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, History, ListChecks,
   Mail, PanelsTopLeft, SquarePen, Trash2, X,
@@ -32,6 +34,10 @@ export function PersonalAssistant({ close }: { close: () => void }) {
   const cancel = useRef<HTMLButtonElement>(null)
   const [chats, setChats] = useState(load)
   const [confirming, confirm] = useState(false)
+  const [available, enable] = useState(false)
+  const [classify, optIn] = useState(false)
+  const [pending, wait] = useState(false)
+  const request = useRef<AbortController | null>(null)
   const chat = chats.history.find(item => item.id === chats.selected)!
   const { draft } = chat
   const vi = chats.language === 'vi'
@@ -40,6 +46,16 @@ export function PersonalAssistant({ close }: { close: () => void }) {
   const blank = t('Trò chuyện mới', 'New chat')
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
+
+  useEffect(() => {
+    if (!privateWorkspace && !import.meta.env.DEV) return
+    const probe = new AbortController()
+    fetch('/api/vnpt/capabilities', { mode: 'same-origin', cache: 'no-store', signal: probe.signal, redirect: 'error' })
+      .then(async r => r.ok ? r.json() : null)
+      .then(value => { if (!probe.signal.aborted) enable(value?.smartbot === true) })
+      .catch(() => {})
+    return () => { probe.abort(); request.current?.abort() }
+  }, [])
 
   useLayoutEffect(() => {
     const panel = modal.current!
@@ -66,12 +82,24 @@ export function PersonalAssistant({ close }: { close: () => void }) {
     setChats(next)
   }
   function switchChat(next: PersonalChats) {
+    optIn(false)
     save(next)
     confirm(false)
     input.current?.focus()
   }
-  function send(text: string) {
-    const next = postMessage(chats, text)
+  async function send(text: string) {
+    if (request.current || !text.trim() || text.length > promptLimit) return
+    let intent
+    if (classify && available && !last?.waiting) {
+      const controller = new AbortController()
+      request.current = controller
+      wait(true)
+      intent = await smartbotIntent(text.trim(), AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]))
+      if (controller.signal.aborted) return
+      request.current = null
+      wait(false)
+    }
+    const next = postMessage(chats, text, intent)
     if (next === chats) return
     save(next)
     input.current?.focus()
@@ -94,7 +122,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
       <div className="pa-top">
         <img src="/vnpt-ai.svg" alt="VNPT AI" />
         <strong>{title}</strong>
-        <button className="pa-language" lang={vi ? 'en' : 'vi'}
+        <button className="pa-language" disabled={pending} lang={vi ? 'en' : 'vi'}
           aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
           onClick={() => save({ ...chats, language: vi ? 'en' : 'vi' })}>{vi ? 'EN' : 'VI'}</button>
         <button onClick={close} aria-label={t('Đóng trợ lý', 'Close assistant')}><X /></button>
@@ -108,7 +136,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
           </button>
         </div>
       ) : (
-        <div className="pa-tools">
+        <div className="pa-tools" inert={pending}>
           <button className="pa-new" aria-label={blank} title={blank} onClick={() => switchChat(newChat(chats))}>
             <SquarePen /><span>{blank}</span>
           </button>
@@ -133,7 +161,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
             <h2>{t('Hôm nay bạn cần gì?', 'How can I help?')}</h2>
             <p>{t('Trò chuyện riêng tại đây. Nội dung không chuyển sang Query.',
               'Your personal chats stay separate from Query and your agents.')}</p>
-            <div className="pa-start" inert={confirming}>
+            <div className="pa-start" inert={confirming || pending}>
               {starters.map(([Icon, vn, en]) => (
                 <button key={en} onClick={() => send(t(vn, en))}>
                   <Icon /><span>{t(vn, en)}</span><ArrowUpRight />
@@ -153,14 +181,18 @@ export function PersonalAssistant({ close }: { close: () => void }) {
         ))}
       </div>
       <form className="pa-composer" onSubmit={event => { event.preventDefault(); send(draft) }}>
+        {available && <label className="pa-classifier">
+          <input type="checkbox" disabled={pending} checked={classify} onChange={e => optIn(e.target.checked)} />
+          {t('Cho phép SmartBot phân loại ý định của câu hỏi mới', 'Share each new question with SmartBot for intent classification')}
+        </label>}
         {!!last && !last.waiting && !draft && (
           <div className="pa-follow">
             {[t('Ngắn hơn', 'Shorter'), t('Danh sách', 'Checklist'), t('Soạn email', 'Draft an email')].map(text =>
-              <button type="button" key={text} disabled={confirming} onClick={() => send(text)}>{text}</button>)}
+              <button type="button" key={text} disabled={confirming || pending} onClick={() => send(text)}>{text}</button>)}
           </div>
         )}
         <div className="pa-field">
-          <textarea className="pa-input" ref={input} rows={2} maxLength={promptLimit} readOnly={confirming}
+          <textarea className="pa-input" ref={input} rows={2} maxLength={promptLimit} readOnly={confirming || pending}
             aria-label={t('Nhắn trợ lý cá nhân', 'Message personal assistant')}
             placeholder={t('Nhắn trợ lý cá nhân…', 'Message your assistant…')}
             value={draft} onChange={event => save(updateDraft(chats, event.target.value))}
@@ -170,12 +202,13 @@ export function PersonalAssistant({ close }: { close: () => void }) {
                 if (!confirming) send(draft)
               }
             }} />
-          <button className="pa-send" type="submit" disabled={!draft.trim() || confirming}
+          <button className="pa-send" type="submit" disabled={!draft.trim() || confirming || pending}
             aria-label={t('Gửi tin nhắn', 'Send message')}><ArrowUp /></button>
         </div>
         <small role="status">
-          {temporary
+          {pending ? t('Đang phân loại ý định…', 'Classifying intent…') : temporary
             ? t('Bộ nhớ trình duyệt bị chặn. Tải lại trang sẽ mất trò chuyện.', 'Storage unavailable. Reloading this page will clear unsaved chats.')
+            : classify ? t('SmartBot chỉ phân loại ý định · Dữ liệu mẫu', 'SmartBot classifies intent only · Sample data')
             : t('Demo trên trình duyệt · Chỉ dùng dữ liệu mẫu', 'On-device demo · Use sample data only')}
         </small>
       </form>

@@ -2,8 +2,13 @@ import { runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Edge, Node } from '@xyflow/react'
 import { clean, describe, modules } from './composer'
 import type { Person, Run } from './factory'
+import {
+  channelSkill, details, isChannel, isVnpt, previewVnpt, vnptIntelligence, vnptOutput,
+  vnptSkills, vnptSource, type Channel,
+} from './vnptSkills'
 
 export const catalog = {
+  ...vnptSkills,
   x: ['X', 'Sample posts', '#121823'],
   facebook: ['Facebook', 'Sample posts', '#1877ec'],
   rss: ['RSS feed', 'Sample stories', '#e77412'],
@@ -25,7 +30,7 @@ export const catalog = {
 } as const
 export type Skill = keyof typeof catalog
 export type Choice = Exclude<Skill, 'recipe'> | Recipe
-export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string }, 'skill'>
+export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string; channel?: Channel }, 'skill'>
 export type Graph = { nodes: Block[]; edges: Edge[] }
 export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[] }
 const samples: Partial<Record<Skill, string>> = {
@@ -40,10 +45,13 @@ const samples: Partial<Record<Skill, string>> = {
   model: 'Brief',
 }
 export const isSource = (skill: Skill) =>
-  ['x', 'facebook', 'rss', 'linkedin', 'input', 'context', 'operation', 'model'].includes(skill)
+  vnptSource(skill) || ['x', 'facebook', 'rss', 'linkedin', 'input', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
-export function block(skill: Skill, x: number, y: number, label?: string, text = samples[skill]): Block {
-  return { id: skill, type: 'skill', position: { x, y }, data: { skill, label, text } }
+export function block(skill: Skill, x: number, y: number, label?: string,
+  text = isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
+  const data: Block['data'] = { skill, label, text }
+  if (channelSkill(skill)) data.channel = 'Zalo'
+  return { id: skill, type: 'skill', position: { x, y }, data }
 }
 export const wire = (source: string, target: string): Edge => ({
   id: source + '>' + target,
@@ -116,7 +124,7 @@ export function assignment(run: Run, worker: Person): string[] {
   }
   return [...rows, ...(details[worker.id] ?? [])]
 }
-export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze'
+export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze' || vnptIntelligence(skill)
 
 // Old worker drafts used a model input. Keep custom branches, positions and labels.
 export function workerSteps(graph: Graph): Graph {
@@ -194,6 +202,7 @@ export function checkGraph(graph: Graph) {
     nodes.some(
       (n) =>
         !Object.hasOwn(catalog, n.data.skill) ||
+        (channelSkill(n.data.skill) && !isChannel(n.data.channel)) ||
         (n.data.skill === 'recipe' && !validRecipe(n.data.recipe)) ||
         !/^[a-zA-Z0-9_-]{1,80}$/.test(n.id) ||
         (n.data.text?.length ?? 0) > 6000,
@@ -241,7 +250,8 @@ export function evaluate(graph: Graph, context: string[] = []): Execution {
     const model = parents.find((n) => n.data.skill === 'model')
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
     let result = rows
-    if (skill === 'operation' || skill === 'context') result = context
+    if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel)
+    else if (skill === 'operation' || skill === 'context') result = context
     else if (isSource(skill))
       result = text
         .split(/\r?\n/)
@@ -335,7 +345,8 @@ export function addSkill(
   if (graph.nodes.length >= 32) throw Error('This canvas supports 32 skills.')
   const source = isSource(skill)
   const near =
-    graph.nodes.find((n) => n.data.skill === (source ? 'merge' : 'analyze')) ??
+    graph.nodes.find((n) => n.data.skill === (source ? 'merge' : vnptOutput(skill) ? 'output' : 'analyze')) ??
+    graph.nodes.find((n) => !source && vnptOutput(n.data.skill)) ??
     graph.nodes.find((n) => n.data.skill === 'output')!
   const target = skill === 'model' ? graph.nodes.find((n) => n.data.skill === 'analyze') : near
   if (!target) throw Error('Add an LLM agent before adding a model.')

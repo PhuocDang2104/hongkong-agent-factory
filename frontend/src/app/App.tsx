@@ -139,7 +139,7 @@ export default function App() {
       <main className="login">
         <div>
           <img width="44" src="/mark.svg" />
-          <h1>ATOMIX</h1>
+          <h1>ATOMS</h1>
           <p>Trade Finance / Import invoices</p>
           <small>Sandbox · Synthetic cases only</small>
           {status === 'loading' ? (
@@ -167,7 +167,7 @@ export default function App() {
             </span>
             <div className="brand">
               <img src="/mark.svg" width="28" />
-              ATOMIX
+              ATOMS
             </div>
             <div className="crumb">
               <b>Trade Finance</b>

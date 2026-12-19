@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Relay only the branch GitHub returned. Never send the workstation's GitHub token to the VM.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/vnpt-agent-factory.git
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+commit=$(git rev-parse refs/remotes/origin/main)
+test "$commit" = "$(git rev-parse HEAD)"
+tree=$(git rev-parse "$commit^{tree}")
+if git ls-tree -r --name-only "$commit" | grep -Ev '(^|/)\.env\.example$' | grep -Ei '(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
+  exit 1
+fi
+transfer=$(mktemp -d)
+trap 'rm -f -- "$transfer/main.bundle"; rmdir "$transfer"' EXIT
+git bundle create "$transfer/main.bundle" refs/remotes/origin/main
+hash=$(sha256sum "$transfer/main.bundle" | cut -d' ' -f1)
+remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 dev-phuoc@34.87.189.25)
+check='set -eu; test "$(hostname -s)" = phuoc-web-vm; test "$(id -un)" = dev-phuoc; cd /srv/vnpt-agent-factory; umask 077'
+"${remote[@]}" "$check; cat > qa/$commit.bundle" < "$transfer/main.bundle"
+"${remote[@]}" "$check; bash -se -- $commit $tree $hash" <<'REMOTE'
+set -euo pipefail
+commit=$1
+tree=$2
+bundle="$PWD/qa/$commit.bundle"
+echo "$3  $bundle" | sha256sum -c -
+trap 'rm -f -- "$bundle"' EXIT
+exec 9>deploy/pull.lock
+flock -w 30 9
+repo="$PWD/deploy/checkout"
+test -d "$repo/.git" || git init -b main "$repo"
+test -z "$(git -C "$repo" status --porcelain)"
+test "$(git -C "$repo" branch --show-current)" = main
+git -C "$repo" bundle verify "$bundle"
+git -C "$repo" pull --ff-only "$bundle" refs/remotes/origin/main
+test "$(git -C "$repo" rev-parse HEAD)" = "$commit"
+test "$(git -C "$repo" rev-parse 'HEAD^{tree}')" = "$tree"
+if ! test -d "sources/$tree"; then
+  dest=$(mktemp -d sources/.incoming.XXXXXXXX)
+  git -C "$repo" archive --format=tar "$tree" | tar xf - -C "$dest" --no-same-owner --same-permissions
+  mv -T "$dest" "sources/$tree"
+fi
+echo "Pulled GitHub main $commit"
+echo "cd /srv/vnpt-agent-factory/sources/$tree"
+REMOTE

@@ -1,5 +1,5 @@
-// Replace this adapter when a streaming speech service is configured.
-// Only finalized turns cross into the workshop. No audio is retained by ATOMIX.
+import { privateWorkspace } from './deployment'
+// Only finalized turns cross into the workshop. No audio is retained by ATOMS.
 type Input = {
   lang: string
   continuous: boolean
@@ -12,7 +12,7 @@ type Input = {
 }
 type Recognizer = new () => Input
 const browser = window as Window & { SpeechRecognition?: Recognizer; webkitSpeechRecognition?: Recognizer }
-const Mic = browser.SpeechRecognition ?? browser.webkitSpeechRecognition
+const Mic = privateWorkspace ? undefined : browser.SpeechRecognition ?? browser.webkitSpeechRecognition
 type Stop = () => void
 interface VoiceTransport {
   input: boolean
@@ -23,7 +23,7 @@ interface VoiceTransport {
 
 export const speech: VoiceTransport = {
   input: !!Mic && window.isSecureContext,
-  output: !!window.speechSynthesis && !!window.SpeechSynthesisUtterance,
+  output: !privateWorkspace && !!window.speechSynthesis && !!window.SpeechSynthesisUtterance,
   listen(language, interim, final, fail) {
     if (!Mic) throw Error('Speech recognition unavailable')
     const mic = new Mic()
@@ -63,6 +63,7 @@ export const speech: VoiceTransport = {
     return stop
   },
   speak(text, done) {
+    if (privateWorkspace) throw Error('Browser voice services are disabled in private workspaces.')
     const output = new SpeechSynthesisUtterance(text)
     output.lang = 'en-US'
     output.rate = 1.04

@@ -147,7 +147,7 @@
 .skill-set ol { list-style: none; padding: 0; margin: 0 }
 .skill-set li { padding: 8px 0; gap: 2px }
 .skill-set li + li { border-top: 1px solid var(--edge) }
-.skill-set li > span:not(.network-letter) { flex: 1; margin-inline: 7px 2px; font-weight: 570; min-width: 0 }
+.skill-set li > span:not(.network-letter) { flex: 1; margin-inline: 7px 2px; font-weight: 570; min-width: 0; overflow-wrap: anywhere }
 .skill-set small { display: block; font-weight: 400 }
 .skill-set li button { flex: none; width: 29px; height: 32px; color: var(--sub) }
 .skill-set [role=status] { color: var(--green) }

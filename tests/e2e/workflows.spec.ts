@@ -20,7 +20,7 @@ test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', a
   await button('Canvas').click()
   await expect(page.getByRole('heading', {name:'Build an agent'})).toBeVisible()
   await expect(page.getByLabel('Message Query')).toBeVisible()
-  await button('VNPT Agent Factory home').click()
+  await button('ATOMS home').click()
   await enter()
   await expect(page.locator('.skill-block')).toHaveCount(11)
   const preview = page.locator('.flow-preview .world canvas')

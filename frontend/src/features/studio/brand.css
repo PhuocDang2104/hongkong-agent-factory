@@ -1,10 +1,10 @@
 .wordmark {
   white-space: nowrap;
   text-align: left;
-  font-size: 17px;
+  font-size: 22px;
   line-height: 1;
-  font-weight: 660;
-  letter-spacing: -.04em;
+  font-weight: 790;
+  letter-spacing: -.03em;
 }
 .studio header .brand img,
 .front-page .brand-lockup img {
@@ -18,7 +18,7 @@
 }
 @media (max-width: 480px) {
   .wordmark {
-    font-size: 13px;
+    font-size: 17px;
     letter-spacing: -.015em;
   }
   .studio header .brand img,

@@ -33,7 +33,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   await go('Go to Agentic Factory')
   await shot('floor')
   await expect(canvas).toHaveAttribute('data-structure', 'section')
-  await go('VNPT Agent Factory home')
+  await go('ATOMS home')
   await shot('street')
   await canvas.press('e')
   await canvas.press('e')

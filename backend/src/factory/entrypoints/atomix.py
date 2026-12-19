@@ -67,7 +67,7 @@ async def pool(app: FastAPI):
         engine.dispose()
 
 
-app = FastAPI(title="ATOMIX", openapi_url=None, lifespan=pool)
+app = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
 
 
 @app.get("/api/v1/office")

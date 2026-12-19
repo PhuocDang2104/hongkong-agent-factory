@@ -9,6 +9,7 @@ FROM test AS build
 ARG BUILD_OFFICE_3D=false
 COPY assets/three /app/assets/three
 ARG PRODUCT=console
+ARG VITE_ATOMS_PRIVATE=false
 RUN if [ "$PRODUCT" = atomix ]; then pnpm build --mode atomix; else pnpm build; fi
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
 USER 0
@@ -19,5 +20,8 @@ ARG PRODUCT=console
 COPY infra/nginx/ /tmp/sites/
 RUN if [ "$PRODUCT" = atomix ]; then cp /tmp/sites/atomix.site /etc/nginx/conf.d/default.conf; else cp /tmp/sites/default.conf /etc/nginx/conf.d/default.conf; fi
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
+ARG VITE_ATOMS_PRIVATE=false
+LABEL io.atoms.private=$VITE_ATOMS_PRIVATE
+RUN if [ "$VITE_ATOMS_PRIVATE" = true ]; then sed -i 's|listen 8080;|listen 127.0.0.1:8080;\n    listen unix:/run/atoms/web.sock;\n    add_header Permissions-Policy "microphone=(), camera=(), geolocation=()" always;|' /etc/nginx/conf.d/default.conf; fi
 USER 101
 ENTRYPOINT ["nginx","-g","daemon off;"]

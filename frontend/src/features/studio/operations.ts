@@ -1,5 +1,6 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
+import { vnptSource } from './vnptSkills'
 import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
 
 export const actions = {
@@ -99,6 +100,11 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
   const action = record.settings.action
   const base = deskGraph(actions[action], action)
   let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
+  // A selected VNPT source replaces the example record totals in a new build.
+  if (desk.session.skills?.some(vnptSource)) {
+    graph.nodes = graph.nodes.filter(n => n.data.skill !== 'operation')
+    graph.edges = graph.edges.filter(e => e.source !== 'operation')
+  }
   for (const [index, choice] of (desk.session.skills ?? []).entries()) {
     if (typeof choice === 'string' && graph.nodes.some(n => n.data.skill === choice)) continue
     graph = insertChoice(graph, choice, undefined, 'initial-' + index)
@@ -337,7 +343,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
   if (!desk.version) throw Error('Wait for the first build to finish.')
   if (workflow) {
     if (lockedRules(desk.session)) checkWorker(workflow)
-    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation'))
+    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || vnptSource(n.data.skill)))
       throw Error('Connect the desk operation.')
     evaluate(workflow, operationResult(desk, state).lines)
   }

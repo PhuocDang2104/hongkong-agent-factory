@@ -88,6 +88,23 @@
 .tour-copy p, .front-section p { font-size: clamp(15px, 1.15vw, 19px); line-height: 1.65; color: var(--muted) }
 .tour-copy p { max-width: min(26em, 85%) }
 .chapter-copy p { min-height: 3lh }
+.chapter-copy[data-brand=true] h1 {
+  font-size: clamp(76px, min(9vw, 15svh), 158px);
+  font-weight: 800;
+  letter-spacing: -.07em;
+  margin: 16px 0;
+}
+.chapter-copy[data-brand=true] p {
+  min-height: 0;
+  max-width: min(17.5em, 97%);
+  font-size: clamp(23px, 2.2vw, 38px);
+  letter-spacing: -.042em;
+  line-height: 1.19;
+  font-weight: 655;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.atoms-expansion { color: var(--muted); font-size: clamp(14px, 1.12vw, 18px); margin-top: 15px; max-width: 85% }
 .tour-actions { margin-top: 22px }
 .tour-actions .blue-cta { min-width: 12em }
 .front-page .next-stop {
@@ -123,7 +140,7 @@
   .front-page .front-story {
     position: relative; margin-top: -67svh;
   }
-  .front-page #product { padding-top: 0 }
+  .front-page #sovereignty { padding-top: 0 }
   .product-intro {
     min-height: 34svh; display: grid; place-content: center; justify-items: center;
     text-align: center; pointer-events: none; margin-bottom: 5svh;
@@ -207,6 +224,44 @@
 .front-section { padding-block: clamp(70px, 9vw, 140px); border-bottom: 1px solid var(--rim) }
 .story-label, .feature-grid small { color: var(--royal) }
 .front-section h2 { margin: 18px 0 32px; font-size: clamp(38px, 4vw, 64px); line-height: 1.08; letter-spacing: -.056em }
+.sovereignty h2 span { display: block }
+.sovereignty h2 span:last-child { color: var(--royal) }
+.sovereignty .atoms-pitch {
+  max-width: 820px; margin: 0 auto 44px; font-size: clamp(17px, 1.48vw, 24px);
+  line-height: 1.5; letter-spacing: -.024em; text-align: center; text-wrap: pretty;
+}
+.sovereign-options, .sovereign-options > span, .sovereign-options > div, .sovereign-grid article > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.sovereign-options { margin-bottom: 18px; flex-wrap: wrap; color: var(--muted); font-weight: 610; font-size: 13px }
+.sovereign-options i { width: 5px; height: 5px; border-radius: 50%; background: #00aed4 }
+.sovereign-options > div { padding: 3px; border-radius: 10px; background: #edf4f9; gap: 3px }
+.sovereign-options button { padding: 7px 13px; border-radius: 8px; font-size: 12px }
+.sovereign-options [aria-pressed=true] { color: var(--royal); background: white; box-shadow: 0 1px 5px #183a5c1c }
+.sovereign-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+  background: linear-gradient(108deg, #0b2747, #093a67 66%, #074a79); color: white;
+  border-radius: 22px; padding: 34px 0;
+}
+.sovereign-grid article { padding: 0 clamp(21px, 2.05vw, 33px) }
+.sovereign-grid article + article { border-left: 1px solid #ffffff36 }
+.sovereign-grid svg.lucide { width: 32px; height: 32px; color: #64e1ff; stroke-width: 1.65 }
+.sovereign-grid small { color: #a0c3dc; font-variant-numeric: tabular-nums; font-weight: 570 }
+.sovereign-grid h3 { font-size: clamp(22px, 1.8vw, 28px); line-height: 1.17; letter-spacing: -.04em; margin: 28px 0 15px; max-width: 9em }
+.sovereign-grid p { font-size: 15px; color: #d2e7fa; text-wrap: pretty }
+@media (max-width: 960px) {
+  .sovereign-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0 22px }
+  .sovereign-grid article { padding: 24px 18px }
+  .sovereign-grid article:nth-child(odd) { border-left: none }
+  .sovereign-grid article:nth-child(n+3) { border-top: 1px solid #ffffff36 }
+}
+@media (max-width: 620px) {
+  .sovereignty .atoms-pitch { text-align: left; margin-bottom: 26px }
+  .sovereign-grid { grid-template-columns: 1fr }
+  .sovereign-grid article { padding: 24px 0 }
+  .sovereign-grid article + article { border-left: none; border-top: 1px solid #ffffff36 }
+  .sovereign-grid h3 { max-width: none; margin: 15px 0 8px }
+}
 .feature-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
 .front-section .feature-grid a {
   display: block; border: 1px solid var(--rim); padding: clamp(20px, 2vw, 36px);
@@ -264,7 +319,10 @@
   .feature-grid { gap: 10px }
   .front-page .top-actions a { padding-inline: 10px }
 }
-@media(max-width: 779px) {
+@media(max-width: 879px) {
+  .chapter-copy[data-brand=true] h1 { font-size: clamp(44px, min(15vw, 8.4svh), 76px); margin: 10px 0 7px }
+  .chapter-copy[data-brand=true] p { font-size: clamp(17px, 5vw, 24px) }
+  .atoms-expansion { margin-top: 9px; font-size: 12px; max-width: 27em; line-height: 1.4 }
   .front-page { --pad: 21px; --round: 18px }
   .journey-pin { padding: 5px; min-height: 650px }
   .front-top, .front-login .front-top { top: 13px; left: var(--pad); right: var(--pad); gap: 8px }

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, CirclePlay, Eye, EyeOff,
-  Layers, LogIn, Menu, Pause, Play, RotateCcw, Rss, Sparkles, X,
+  Blocks, BrainCircuit, Database, Layers, LogIn, Menu, Pause, Play, RotateCcw, Rss, Server, Sparkles, X,
 } from 'lucide-react'
 import type { showroom } from '@/plugins/office3d/atomix/Showroom'
-import { Wordmark, eventName, product } from './Brand'
+import { Wordmark, eventName, product, fullName, tagline } from './Brand'
 import { demo, enterDemo, signedIn } from './DemoAccount'
 import { Portrait } from './Portrait'
 import { evaluate, radar } from './pipeline'
@@ -12,12 +12,11 @@ import sample from './sample.json'
 import './landing.css'
 
 const chapters = [
-  { name: 'Build', headline: 'Build your own', focus: 'AI workforce.',
-    body: 'Describe a task in your own words. Watch your team turn it into an agent you can edit and run.' },
+  { name: 'Build', headline: product, focus: '', body: tagline },
   { name: 'Office', headline: 'Shape every', focus: 'step.',
     body: 'Step inside VNPT Tower. Select a desk to see how your agent works, add a skill or change its workflow.' },
   { name: 'Ship', headline: 'Ship your', focus: 'AI agent.',
-    body: 'Download your agent or run it from its desk. Schedule the next shift and review the results in Activity.' },
+    body: 'Run a workflow at its desk or download an offline tool. Review each run in Archive.' },
 ]
 const building = '/?view=building'
 const targets = ['/?view=canvas', building, '/?view=agents']
@@ -31,6 +30,7 @@ function Top({ login }: { login: boolean }) {
     <header className="front-top" onKeyDown={e => { if (e.key === 'Escape') show(false) }}>
       <Brand />
       <nav aria-label="Main navigation" data-open={menu} onClick={() => show(false)}>
+        <a href="/#sovereignty">Sovereignty</a>
         <a href="/#product">Product</a>
         <a href="/#workflow">Workflow</a>
         <a href="/#team">Meet the team</a>
@@ -203,10 +203,11 @@ function Hero({ login }: { login: boolean }) {
           </> : (
             <div className="tour-copy">
               <div className="tour-eyebrow"><i />{eventName}</div>
-              <div className="chapter-copy" key={chapter}>
+              <div className="chapter-copy" key={chapter} data-brand={chapter === 0}>
                 <h1><span className="headline-line"><span>{active.headline}</span></span>{' '}
-                  <span className="headline-line"><span>{active.focus}</span></span></h1>
+                  {active.focus && <span className="headline-line"><span>{active.focus}</span></span>}</h1>
                 <p>{active.body}</p>
+                {chapter === 0 && <div className="atoms-expansion">{fullName}</div>}
               </div>
               <div className="tour-actions">
                 <a className="blue-cta" href={targets[chapter]}>{['Build an agent', 'Enter VNPT Tower', 'Explore agents'][chapter]}<ArrowUpRight /></a>
@@ -215,7 +216,7 @@ function Hero({ login }: { login: boolean }) {
             </div>
           )}
           {!login && !explored && (
-            <button className="next-stop" data-paused={paused} onClick={() => chapter < 2 ? go(chapter + 1) : location.assign('#product')}>
+            <button className="next-stop" data-paused={paused} onClick={() => chapter < 2 ? go(chapter + 1) : location.assign('#sovereignty')}>
               {reduced ? 'Explore' : 'Scroll to explore'} <ArrowDown />
             </button>
           )}
@@ -237,6 +238,46 @@ function Hero({ login }: { login: boolean }) {
         <div className="tour-steps" ref={steps} aria-hidden="true" />
         <div className="tour-tail" ref={tail} aria-hidden="true" />
       </>}
+    </section>
+  )
+}
+
+const pillars = [
+  [Database, 'Data Sovereignty', 'Ngân hàng kiểm soát dữ liệu và nơi xử lý dữ liệu.',
+    'The bank controls its data and decides where processing takes place.'],
+  [Server, 'Infrastructure Sovereignty', 'Triển khai trên On-Premises hoặc Private Cloud do ngân hàng kiểm soát.',
+    'Run the factory on-premises or in a private cloud controlled by the bank.'],
+  [BrainCircuit, 'AI Sovereignty', 'Chủ động lựa chọn mô hình AI, nhà cung cấp và chính sách thực thi.',
+    'Choose the AI models, providers and execution policies for each workflow.'],
+  [Blocks, 'Software Sovereignty', 'Ngân hàng sở hữu, quản lý và tái sử dụng các công cụ được AI tạo ra.',
+    'The bank owns, manages and reuses the tools its teams create with AI.'],
+] as const
+
+function Sovereignty() {
+  const [language, select] = useState<'vi' | 'en'>('vi')
+  return (
+    <section className="front-section sovereignty" id="sovereignty" aria-labelledby="sovereignty-heading">
+      <div className="product-intro">
+        <div className="story-label">01 / ATOMS Sovereign</div>
+        <h2 id="sovereignty-heading"><span>Four pillars of</span>{' '}<span>sovereignty.</span></h2>
+      </div>
+      <p className="atoms-pitch">ATOMS Sovereign is a multi-agent software factory that empowers banking teams to build, validate, and deploy their own applications while retaining control over their data, infrastructure, and software.</p>
+      <div className="sovereign-options">
+        <span>Private VPC <i /> On-Premises</span>
+        <div role="group" aria-label="Pillar descriptions">
+          <button lang="vi" aria-pressed={language === 'vi'} onClick={() => select('vi')}>Tiếng Việt</button>
+          <button aria-pressed={language === 'en'} onClick={() => select('en')}>English</button>
+        </div>
+      </div>
+      <div className="sovereign-grid">
+        {pillars.map(([Icon, title, vi, en], index) => (
+          <article key={title}>
+            <div><Icon /><small>0{index + 1}</small></div>
+            <h3>{title}</h3>
+            <p lang={language}>{language === 'vi' ? vi : en}</p>
+          </article>
+        ))}
+      </div>
     </section>
   )
 }
@@ -264,9 +305,10 @@ function Product() {
   const results = evaluate(radar()).lines.filter(item => !filtered || item.startsWith('Robotics'))
   return (
     <div className="front-story" ref={story}>
+      <Sovereignty />
       <section className="front-section" id="product">
-        <div className="product-intro">
-          <div className="story-label">01 / Product</div>
+        <div>
+          <div className="story-label">02 / Product</div>
           <h2><span>One workspace,</span>{' '}<span>from idea to agent.</span></h2>
         </div>
         <div className="feature-grid">
@@ -282,7 +324,7 @@ function Product() {
       </section>
       <section className="front-section radar-preview" id="workflow">
         <div>
-          <div className="story-label">02 / Sample workflow</div>
+          <div className="story-label">03 / Sample workflow</div>
           <h2>Eight updates.<br />One daily brief.</h2>
           <p>Industry Radar checks sample posts from X, Facebook and RSS, removes duplicates and skips stories it has seen before.</p>
           <a className="blue-cta" href="/?view=agents">Explore Industry Radar<ArrowRight /></a>
@@ -301,7 +343,7 @@ function Product() {
         </div>
       </section>
       <section className="front-section" id="team">
-        <div className="story-label">03 / Inside the factory</div>
+        <div className="story-label">04 / Inside the factory</div>
         <h2>Meet the team.</h2>
         {sample.rooms.map(r => (
           <div key={r.id} className="department-tour">
@@ -322,11 +364,11 @@ function Product() {
 export function Landing({ login }: { login: boolean }) {
   useEffect(() => {
     const section = location.hash.slice(1)
-    if (!login && ['product', 'workflow', 'team'].includes(section))
+    if (!login && ['sovereignty', 'product', 'workflow', 'team'].includes(section))
       document.getElementById(section)?.scrollIntoView()
   }, [login])
   return <main className={'front-page' + (login ? ' front-login' : '')}>
-    <a className="tour-skip" href={login ? '#sign-in' : '#product'}>Skip tour</a>
+    <a className="tour-skip" href={login ? '#sign-in' : '#sovereignty'}>Skip tour</a>
     <Hero login={login} />
     {!login && <Product />}
   </main>

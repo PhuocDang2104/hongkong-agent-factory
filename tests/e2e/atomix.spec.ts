@@ -10,7 +10,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?view=building')
-  await expect(page).toHaveTitle('VNPT Agent Factory | VNPT AI Hackathon 2026')
+  await expect(page).toHaveTitle('ATOMS | A Sovereign AI Agents Software Factory for Banking')
   const canvas = page.locator('.world canvas')
   async function capture(name: string) {
     await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
@@ -30,7 +30,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-structure', 'section')
   await expect(page.locator('.world .tag:visible')).toHaveCount(5)
   await expect(page.locator('.rail button')).toHaveCount(6)
-  await tap('VNPT Agent Factory home')
+  await tap('ATOMS home')
   await capture('street')
   await expect(canvas).toHaveAttribute('data-structure', 'whole')
   for (const label of ['Street', 'Plaza', 'Aerial', 'Floor 23', 'Artifacts'])
@@ -73,7 +73,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   await tap('Office')
   await expect(canvas).toHaveAttribute('data-quality', 'enhanced', { timeout: 35000 })
   await capture('enhanced')
-  await tap('VNPT Agent Factory home')
+  await tap('ATOMS home')
   await capture('reflection')
   await tap('Agentic Factory')
   await tap('Settings')
@@ -89,7 +89,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('VNPT Agent Factory publishes only the English simulation', async ({ request }) => {
+test('ATOMS publishes only the English simulation', async ({ request }) => {
   test.skip(process.env.ATOMIX_STANDALONE === '1', 'The static build does not serve database routes.')
   const data = await (await request.get('/api/v1/office')).json()
   expect(data.schema_version).toBe(1)
@@ -156,7 +156,7 @@ test('replay, focus, keyboard controls and responsive navigation', async ({ page
   await expect(page.locator('.entry').first()).toBeVisible()
   await button('Office').click()
   await expect(page.locator('.movement-tip, .tools.bottom, header .status')).toHaveCount(0)
-  await button('VNPT Agent Factory home').click()
+  await button('ATOMS home').click()
   await expect(page.locator('canvas')).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   await page.locator('canvas').click()
   await expect(page.locator('canvas')).toHaveAttribute('data-view', 'floor', { timeout: 35000 })

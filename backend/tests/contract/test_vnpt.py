@@ -7,7 +7,8 @@ import httpx
 import pytest
 
 from factory.adapters.models.vnpt import SmartReader, SmartVoice
-from factory.bootstrap import vnpt_recognizers
+from factory.adapters.models.smartbot import SmartBot
+from factory.bootstrap import smartbot_classifier, vnpt_recognizers
 from factory.entrypoints.vnpt import MAX_SIZE, create_gateway
 
 GATEWAY = "synthetic" * 4
@@ -31,6 +32,48 @@ def request(app, service="capabilities", content=None, media_type="audio/wav", k
 
 def success(**result):
     return httpx.Response(200, json={"message": "IDG-00000000", "object": result})
+
+
+def test_intent_bridge_is_opt_in_and_private(monkeypatch, tmp_path):
+    path = tmp_path / "token"
+    path.write_text(GATEWAY)
+    monkeypatch.setenv("APP_MODE", "test")
+    monkeypatch.setenv("AI_REGION", "gcp")
+    monkeypatch.setenv("AI_APPROVED", "true")
+    monkeypatch.setenv("ATOMS_SMARTBOT_TOKEN_FILE", str(path))
+    for url in ("http://bot.internal/", "https://example.org", "https://bot.internal@example.org"):
+        monkeypatch.setenv("ATOMS_SMARTBOT_BRIDGE", url)
+        assert smartbot_classifier() is None
+    monkeypatch.setenv("ATOMS_SMARTBOT_BRIDGE", "https://bot.internal/classify")
+    assert smartbot_classifier() is not None
+    monkeypatch.setenv("AI_APPROVED", "false")
+    assert smartbot_classifier() is None
+
+
+@pytest.mark.parametrize("value, status", [
+    ({"intent": "skills"}, 200),
+    ({"intent": "skills", "reply": "send this"}, 502),
+    ({"intent": "execute"}, 502),
+])
+def test_smartbot_receives_one_question_and_can_only_return_a_label(value, status):
+    def classify(req):
+        assert req.headers["Authorization"] == "Bearer " + GATEWAY
+        assert "X-VNPT-Gateway" not in req.headers
+        assert json.loads(req.content) == {"text": "Where are skills?"}
+        return httpx.Response(200, json=value)
+
+    bridge = SmartBot("https://bot.internal/classify", GATEWAY, httpx.MockTransport(classify))
+    app = create_gateway({}, GATEWAY, 1, bridge)
+    assert request(app).json()["smartbot"]
+    assert request(app, "intent", b'{"text":"hello","history":[]}', "application/json").status_code == 422
+    data = b'{"text":"Where are skills?"}'
+    assert request(app, "intent", data, "application/json", "bad").status_code == 403
+    result = request(app, "intent", data, "application/json")
+    assert result.status_code == status
+    if status == 200:
+        assert result.json() == {"intent": "skills"}
+    assert request(app, "intent", data, "application/json").status_code == 429
+    assert not request(app).json()["smartbot"]
 
 
 def test_service_selection_requires_private_region_approval_and_separate_files(monkeypatch, tmp_path):

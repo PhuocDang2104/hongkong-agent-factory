@@ -29,7 +29,8 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { Wordmark, eventName, product, symbol } from './Brand'
+import { Wordmark, eventName, fullName, product, symbol, tagline } from './Brand'
+import { privateWorkspace } from './deployment'
 import { PersonalAssistant } from './PersonalAssistant'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
@@ -550,7 +551,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <header>
         <button
           className="brand"
-          title={product + ' | ' + eventName}
+          title={product + ' | ' + tagline}
           aria-label={product + ' home'}
           onClick={() => overview('building')}
         >
@@ -879,7 +880,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </p>
 
                   <h3>Workspace</h3>
-                  <p>{signedIn() ? 'Signed in as Builder · Demo account' : 'Public demo · Guest'}</p>
+                  <p>{privateWorkspace ? 'Private workspace · Synthetic data' :
+                    signedIn() ? 'Signed in as Builder · Demo account' : 'Public demo · Guest'}</p>
                   <div className="row">
                     {signedIn() ? (
                       <button className="light-button" onClick={endDemo}>Sign out</button>
@@ -889,6 +891,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                     <button className="link-button" onClick={() => location.assign('/')}>Factory tour</button>
                   </div>
                   <h3>About {product}</h3>
+                  <p>{fullName}</p>
+                  <p>{tagline}</p>
                   <p>{eventName}</p>
                   <p>
                     Describe your goal in Query. The factory assembles rules and simulated model skills for your workflow.
@@ -901,23 +905,23 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
                   <p className="credits">
                     Tower inspired by VNPT headquarters in Hanoi. Original figures by ATOMIX. Environment and furnishings from{' '}
-                    <a href="https://polyhaven.com/" rel="noreferrer" target="_blank">
+                    <a href={privateWorkspace ? undefined : 'https://polyhaven.com/'} rel="noreferrer" target="_blank">
                       Poly Haven
                     </a>
                     , materials from{' '}
-                    <a href="https://ambientcg.com/" rel="noreferrer" target="_blank">
+                    <a href={privateWorkspace ? undefined : 'https://ambientcg.com/'} rel="noreferrer" target="_blank">
                       ambientCG
                     </a>{' '}
                     and facial mesh from MakeHuman (CC0).{' '}
                     <a
-                      href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"
+                      href={privateWorkspace ? undefined : 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept'}
                       target="_blank"
                       rel="noreferrer"
                     >
                       Car Concept
                     </a>{' '}
                     by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH,{' '}
-                    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                    <a href={privateWorkspace ? undefined : 'https://creativecommons.org/licenses/by/4.0/'} target="_blank" rel="noreferrer">
                       CC BY 4.0
                     </a>
                     . Mesh, paint and textures adapted for the web.

@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlsplit
 
 from .settings import Settings, database_url, secret
 from .adapters.clock.system import TestClock, SystemClock
@@ -8,6 +9,8 @@ from .adapters.cases.postgres import PgCaseSource
 from .adapters.identity.oidc import OidcIdentity
 from .adapters.gateway.client import ModelClient
 from .adapters.models.vnpt import SmartReader, SmartVoice
+from .adapters.models.smartbot import SmartBot
+from .application.ports.intent import IntentClassifier
 from .adapters.tools.registry import LocalToolRegistry
 from .application.ports.recognition import Recognizer
 from .application.commands.start_run import StartRun
@@ -47,6 +50,34 @@ def _vnpt_headers(service: str) -> dict[str, str] | None:
     if not all(s and s.isascii() and s.isprintable() for s in (identifier, key, token)):
         return None
     return {"Token-id": identifier, "Token-key": key, "Authorization": f"Bearer {token}"}
+
+
+def smartbot_classifier() -> IntentClassifier | None:
+    if (
+        os.getenv("APP_MODE") != "test"
+        or os.getenv("AI_REGION") not in {"vnpt-vn", "gcp", "on-prem"}
+        or os.getenv("AI_APPROVED") != "true"
+    ):
+        return None
+    try:
+        url = os.environ["ATOMS_SMARTBOT_BRIDGE"]
+        target = urlsplit(url)
+        token = secret("ATOMS_SMARTBOT_TOKEN")
+        if (
+            target.scheme == "https"
+            and target.hostname
+            and target.hostname.endswith(".internal")
+            and target.netloc == target.hostname
+            and not target.query
+            and not target.fragment
+            and token.isascii()
+            and token.isprintable()
+            and len(token) >= 32
+        ):
+            return SmartBot(url, token)
+    except (KeyError, OSError, ValueError):
+        pass
+    return None
 
 
 def vnpt_recognizers() -> dict[str, Recognizer]:

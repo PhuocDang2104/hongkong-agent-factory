@@ -7,7 +7,10 @@ from secrets import compare_digest
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 
 from factory.application.ports.recognition import NoText, RecognitionFailed, Recognizer
-from factory.bootstrap import vnpt_recognizers
+from factory.application.ports.intent import IntentClassifier, IntentUnavailable
+from factory.adapters.models.smartbot import Classification
+from factory.bootstrap import smartbot_classifier, vnpt_recognizers
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_SIZE = 10_000_000
 FORMATS = {
@@ -38,7 +41,14 @@ async def read_sample(request: Request, service: str) -> tuple[str, bytes]:
     return media_type, bytes(data)
 
 
-def create_gateway(services: dict[str, Recognizer], secret: str, budget: int) -> FastAPI:
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=2000)
+
+
+def create_gateway(
+    services: dict[str, Recognizer], secret: str, budget: int, classifier: IntentClassifier | None = None
+) -> FastAPI:
     async def authorize(request: Request, response: Response):
         supplied = request.headers.get("X-VNPT-Gateway", "")
         if len(secret) < 32 or not secret.isascii() or not secret.isprintable():
@@ -51,7 +61,24 @@ def create_gateway(services: dict[str, Recognizer], secret: str, budget: int) ->
 
     @gateway.get("/api/vnpt/capabilities")
     async def capabilities() -> dict[str, bool]:
-        return {service: budget > 0 and service in services for service in FORMATS}
+        available = {service: budget > 0 and service in services for service in FORMATS}
+        if classifier is not None:
+            available["smartbot"] = budget > 0
+        return available
+
+    @gateway.post("/api/vnpt/intent")
+    async def intent(question: Question) -> Classification:
+        nonlocal budget
+        if classifier is None:
+            raise HTTPException(503, "VNPT_DISABLED")
+        if budget <= 0:
+            raise HTTPException(429, "VNPT_BUDGET_EXHAUSTED")
+        budget -= 1
+        try:
+            async with asyncio.timeout(4):
+                return Classification(intent=await classifier.classify(question.text))
+        except (IntentUnavailable, TimeoutError):
+            raise HTTPException(502, "VNPT_UNAVAILABLE") from None
 
     async def extract(service: str, request: Request) -> dict[str, str]:
         nonlocal budget
@@ -88,4 +115,5 @@ app = create_gateway(
     vnpt_recognizers(),
     os.getenv("VNPT_GATEWAY_SECRET", ""),
     int(os.getenv("VNPT_MAX_REQUESTS") or 0),
+    smartbot_classifier(),
 )

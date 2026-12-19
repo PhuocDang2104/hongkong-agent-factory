@@ -12,6 +12,7 @@ mkdir -p "$root/evidence/$rev" "$root/deploy/secrets"
 out="$root/evidence/$rev"
 export STUDIO_SECRETS="$root/deploy/secrets"
 export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
+private_web="atoms-private-web:$rev"
 compose() {
   docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "$@"
 }
@@ -39,6 +40,28 @@ case "${1:-}" in
   build)
     build backend -t "$STUDIO_API"
     build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix
+    cp "$out/frontend.log" "$out/public-web.log"
+    build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
+    ;;
+  private)
+    export STUDIO_WEB="$private_web" ATOMS_STATE="$root/deploy/private"
+    bash infra/deploy/private/start
+    echo "$rev" > "$ATOMS_STATE/current"
+    ;;
+  verify-private)
+    test "$(cat "$root/deploy/private/current")" = "$rev"
+    web_id=$(docker ps -q --filter label=com.docker.compose.project=atoms-private --filter label=com.docker.compose.service=web)
+    test "$(docker inspect -f '{{.Config.Image}}' "$web_id")" = "$private_web"
+    mkdir -p "$out/private"
+    docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
+      --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 \
+      -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$out/private:/evidence" atomix-qa:1.57 sh -ec '
+        export DISPLAY=:44
+        Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+        sleep 1
+        pnpm exec playwright test atoms.spec workspace-nav.spec --reporter=list'
     ;;
   deploy|web)
     exec 9>"$root/deploy/lock"
@@ -65,7 +88,7 @@ case "${1:-}" in
       compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
       compose up --wait --wait-timeout 100 -d web
     fi
-    curl --fail --silent http://127.0.0.1:8103/ | grep -q 'VNPT Agent Factory'
+    curl --fail --silent http://127.0.0.1:8103/ | grep -q 'ATOMS'
     curl --fail --silent http://127.0.0.1:8103/api/v1/office | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
     echo "$rev" > "$root/deploy/current"
     compose ps
@@ -73,9 +96,10 @@ case "${1:-}" in
   smoke)
     test "$(cat "$root/deploy/current")" = "$rev"
     origin=https://vnpt-agent-factory.34-87-189-25.sslip.io
-    curl --fail --silent "$origin/" | grep -q 'VNPT Agent Factory'
+    curl --fail --silent "$origin/" | grep -q 'ATOMS'
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
+    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
       -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
@@ -84,7 +108,7 @@ case "${1:-}" in
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test public-office.spec --reporter=list'
+        pnpm exec playwright test public-office.spec atoms.spec --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | web | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | web | smoke' >&2; exit 64 ;;
 esac

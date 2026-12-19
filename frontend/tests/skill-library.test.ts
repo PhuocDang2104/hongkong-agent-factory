@@ -12,13 +12,14 @@ describe('Skills/Tools and Query', () => {
 
   it('uses the same categories for planning and rules-only tools', () => {
     const groups = skillGroups([recipe])
-    expect(groups.map(group => group.name)).toEqual(['My skills', 'Sources', 'Processing', 'Intelligence'])
+    expect(groups.map(group => group.name)).toEqual(['My skills', 'Sources', 'Processing', 'Intelligence', 'VNPT'])
     const items = groups.flatMap(group => group.items)
     expect(items[0]).toBe(recipe)
     expect(items.slice(1).sort()).toEqual(
       Object.keys(catalog).filter(key => !['recipe', 'context', 'operation', 'output'].includes(key)).sort(),
     )
-    expect(skillGroups([recipe], true).at(-1)?.items).toEqual(['vision'])
+    expect(skillGroups([recipe], true)[3].items).toEqual(['vision'])
+    expect(skillGroups([recipe], true).at(-1)?.items).toEqual(['smartbotIn', 'smartbotReply', 'smartbotNotify'])
     expect(skillGroups([recipe], false, 'tin noi bat')[0].items).toEqual([recipe])
     expect(skillGroups([recipe], false, 'repeated rows')[2].items).toEqual(['unique'])
   })

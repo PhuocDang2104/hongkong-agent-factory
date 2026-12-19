@@ -1,3 +1,5 @@
+import { localIntent, type Intent } from './smartbotIntent'
+
 export type Language = 'vi' | 'en'
 type Task = 'checklist' | 'email' | 'summary'
 type Reply = { language: Language; text: string; waiting?: Task }
@@ -48,12 +50,12 @@ export function updateDraft(chats: PersonalChats, draft: string): PersonalChats 
   return { ...chats, history }
 }
 
-export function postMessage(chats: PersonalChats, input: string): PersonalChats {
+export function postMessage(chats: PersonalChats, input: string, predicted?: Intent): PersonalChats {
   const prompt = input.trim()
   if (!prompt || prompt.length > promptLimit) return chats
   const history = chats.history.map(chat => {
     if (chat.id !== chats.selected) return chat
-    const reply = respond(prompt, chats.language, chat.turns)
+    const reply = respond(prompt, chats.language, chat.turns, predicted ?? localIntent(prompt))
     return { ...chat, draft: chat.draft === input ? '' : chat.draft, turns: [...chat.turns, { prompt, reply }] }
   })
   return { ...chats, history }
@@ -73,7 +75,7 @@ function nickname(prompt: string) {
 }
 
 // Local templates only see turns in the selected personal conversation.
-function respond(prompt: string, preferred: Language, turns: Turn[]): Reply {
+function respond(prompt: string, preferred: Language, turns: Turn[], intent?: Intent): Reply {
   const previous = turns.at(-1)?.reply
   const key = normalize(prompt)
   const vi = /[đĐ]|\p{M}/u.test(prompt.normalize('NFD')) ||
@@ -96,15 +98,13 @@ function respond(prompt: string, preferred: Language, turns: Turn[]): Reply {
       ? say('Bạn đã chọn tên ' + remembered + '.', 'You chose the name ' + remembered + '.')
       : say('Bạn chưa chọn tên trong cuộc trò chuyện này.', 'You haven’t chosen a name in this conversation.')
   }
-  if (/\b(archive|workers?|activity|luu tru|nhat ky|hoat dong)\b/.test(command))
+  if (intent === 'archive')
     return say('Mở Archive ở thanh bên, chọn phiên và phiên bản cần xem. Workers liệt kê thành viên theo vai trò. Activity hiển thị các bước đã chạy và cho tải công cụ khi hoàn tất.',
       'Open Archive in the sidebar and select a session and version. Workers lists the team by role. Activity shows the build timeline and lets you download the finished tool.')
-  if (/\b(skills?|tools|ky nang|cong cu)\b/.test(command))
+  if (intent === 'skills')
     return say('Mở Skills/Tools để chọn kỹ năng. Dùng Create skill để thử quy tắc “Remove duplicates, then limit to 3” và chọn Save skill. Trong Skill set, đặt tên rồi chọn Save set để dùng lại hoặc Use in Query để chuẩn bị lần tạo tiếp theo.',
       'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. In Skill set, name your selection and choose Save set to reuse it or Use in Query for your next build.')
-  const task: Task | undefined = /\b(tom tat|summari[zs]e|summary)\b/.test(command) ? 'summary'
-    : /\b(checklist|danh sach|viec can lam|to-do list)\b/.test(command) ? 'checklist'
-    : /\b(email|e-mail|soan thu|viet thu)\b/.test(command) ? 'email'
+  const task: Task | undefined = intent === 'summary' || intent === 'checklist' || intent === 'email' ? intent
     : previous?.waiting
   if (task) {
     const inline = prompt.replace(/^(?:please\s+)?(?:summari[zs]e|tóm tắt|checklist|(?:soạn|viết)\s+(?:thư|email)|(?:draft|write) an email(?: about)?)\s+/iu, '')
@@ -131,7 +131,7 @@ function respond(prompt: string, preferred: Language, turns: Turn[]): Reply {
     const lines = points(prior).filter(item => !/^(Key points|Các ý chính|Draft|Bản nháp|Chào cả nhóm,|Hi team,)$/.test(item))
     return { language, text: lines.slice(0, Math.max(1, Math.floor(lines.length / 2))).join('\n') }
   }
-  if (/\b(plan|agenda|ke hoach|lich trinh|lich hop|phan bo|sap xep)\b/.test(command)) {
+  if (intent === 'plan') {
     const minutes = Number(key.match(/\b(\d{1,3})[\s-]*(?:min(?:ute)?s?|phut)\b/)?.[1])
     const total = minutes >= 5 ? minutes : 30
     const first = Math.round(total / 6)
@@ -164,16 +164,16 @@ function respond(prompt: string, preferred: Language, turns: Turn[]): Reply {
     if (!Number.isFinite(value)) return say('Phép tính này không cho kết quả hữu hạn.', 'There is no finite result for this calculation.')
     return { language, text: String(Number(value.toPrecision(12))) }
   }
-  if (/\b(ocr|stt|asr|smartvoice|smartreader|gomeet)\b/.test(command))
-    return say('Trong Query, chọn VNPT AI để xem SmartVoice, SmartReader và liên kết GoMeet. Bản công khai tắt nhận dạng tệp.',
-      'Open VNPT AI in Query to find SmartVoice, SmartReader and a link to GoMeet. File recognition is off in the public demo.')
-  if (/\b(3d|tower|van phong|toa nha|office|tang)\b/.test(command))
+  if (intent === 'vnpt')
+    return say('Mở Skills/Tools → VNPT để thử SmartVoice, SmartReader, vnSocial và SmartBot. Thêm SmartBot · Ingest, chọn Zalo rồi thêm SmartBot · Reply để xem trước phản hồi. Bản demo không gửi tin nhắn thật.',
+      'Open Skills/Tools → VNPT for SmartVoice, SmartReader, vnSocial and SmartBot. Add SmartBot · Ingest, select Zalo and add SmartBot · Reply to preview a response. File recognition is off in the public demo.')
+  if (intent === 'office')
     return say('Chọn logo VNPT để xem tòa nhà. Chọn Agentic Factory để gặp đội phát triển hoặc Agents để xem các bàn làm việc. Nhấn Home để đặt lại góc nhìn.',
       'Select the VNPT logo to return to the tower. Open Agentic Factory to meet the team or Agents to visit their desks. Home resets the camera.')
-  if (/\b(factory|agent|query|canvas|workflow|quy trinh|tu dong hoa)\b/.test(command))
+  if (intent === 'builder')
     return say('Mở Query, chọn New agent và nhập “Build an expense tracker”. Xem các bước trong Canvas rồi mở Agents để chạy thử. Trò chuyện ở đây không thay đổi agent.',
       'Open Query, choose New agent and enter “Build an expense tracker”. Review the steps in Canvas and open Agents for a test run. This chat leaves your agents unchanged.')
-  if (/\b(remind|reminder|nhac|schedule|dat lich)\b/.test(command))
+  if (intent === 'reminder')
     return say('Mình có thể soạn lời nhắc để bạn chép vào lịch. Bản demo không gửi thông báo.\n\n' + prompt,
       'Here is a reminder for your calendar. This demo cannot send notifications.\n\n' + prompt)
   return say('Mình có thể giúp bạn lập kế hoạch, tóm tắt ghi chú, soạn email hoặc tìm hiểu Factory. Thử nhập “Tóm tắt” rồi gửi vài dòng ghi chú mẫu nhé.',

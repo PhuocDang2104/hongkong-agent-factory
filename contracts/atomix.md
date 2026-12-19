@@ -1,4 +1,12 @@
-# VNPT Agent Factory virtual office v1
+# ATOMS virtual office v1
+
+## Sovereign workspace
+
+ATOMS expands to Agentic Tool Operations & Manufacturing for Sovereignty. The first section after the tour describes bank control over data, infrastructure, AI and software. The public simulation and the private VPC or on-premises installation use separate origins, containers, credentials and volumes. Private clients disable browser speech services and external meeting links. Both installations use synthetic data.
+
+The VNPT group in Skills/Tools and Query uses the same versioned skill set format and canvas inspector. Sample audio transcripts, OCR text, document fields, summaries, vnSocial topics and sentiment are deterministic previews. They do not authorize a provider call. A VNPT input supplies its own sample rows. SmartBot inbound accepts sample messages on a selected channel. Reply and notification nodes format local output for the chosen channel. Facebook, Zalo, Viber and Telegram are channel names, never destinations for an outbound request in the demo.
+
+Only the personal assistant asks for a SmartBot intent. The classifier receives one prompt and returns one allowlisted intent. The assistant owns responses, history and routing. There is no reply text, tool execution or session selection in the classification contract. The demo uses a local classifier. A private adapter can supply the label after explicit configuration. A timeout, unknown label or unavailable service keeps the local path. Query builds and per-workflow help never invoke the classifier.
 
 ## Public tour and workspace access
 

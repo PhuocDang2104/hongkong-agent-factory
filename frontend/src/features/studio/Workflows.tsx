@@ -60,13 +60,15 @@ import { WorkflowPicker } from './CanvasStart'
 import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
+import { channelSkill, channels, isChannel, isVnpt, skillInfo } from './vnptSkills'
 import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 function SkillNode({ data, selected }: NodeProps<Block>) {
   const { skill, label, text } = data
   const wide = skill === 'analyze'
   const name = label || catalog[skill][0]
-  const hint = skill === 'filter' || skill === 'limit' ? text : catalog[skill][1]
+  const hint = channelSkill(skill) ? data.channel + ' · Preview'
+    : skill === 'filter' || skill === 'limit' ? text : catalog[skill][1]
   return (
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {!isSource(skill) && <Handle type="target" id="in" position={Position.Left} />}
@@ -263,10 +265,13 @@ function Editor({
     fitted()
   }
   function changeText(text: string) {
+    changeNode({ text })
+  }
+  function changeNode(changes: Pick<Block['data'], 'channel' | 'text'>) {
     replace(
       {
         ...graph,
-        nodes: graph.nodes.map((n) => (n.id === selected ? { ...n, data: { ...n.data, text } } : n)),
+        nodes: graph.nodes.map((n) => (n.id === selected ? { ...n, data: { ...n.data, ...changes } } : n)),
       },
       false,
     )
@@ -683,7 +688,17 @@ function Editor({
                       <Glyph skill={current.data.skill} />
                       {title(current)}
                     </h2>
-                    <p>{current.data.recipe ? describeRecipe(current.data.recipe) : catalog[current.data.skill][1]}</p>
+                    <p>{current.data.recipe ? describeRecipe(current.data.recipe) : isVnpt(current.data.skill)
+                      ? skillInfo(current.data.skill) : catalog[current.data.skill][1]}</p>
+                    {isVnpt(current.data.skill) && <p>Local preview · No upload or delivery</p>}
+                    {channelSkill(current.data.skill) && (
+                      <label>SmartBot channel
+                        <select value={current.data.channel} onChange={e => {
+                          const channel = e.target.value
+                          if (isChannel(channel)) changeNode({ channel })
+                        }}>{channels.map(name => <option key={name}>{name}</option>)}</select>
+                      </label>
+                    )}
                     {current.data.skill === 'context' && worker && (
                       <div className="flow-items">
                         <h3>Worker inputs</h3>

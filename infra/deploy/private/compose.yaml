@@ -1,0 +1,5 @@
+# Merge only with infra/atomix/compose.yaml. The host accesses the UI via a protected Unix socket.
+services:
+  web:
+    volumes:
+      - "${ATOMS_RUNTIME:?}:/run/atoms"

@@ -144,7 +144,7 @@ export function ChatWindow({ run, scope, cases, change, open, queue, close, live
           <div className="prompts">
             <div className="row">
               {agent ? <Avatar desk={agent.desk_id} /> : <img width="30" src="/mark.svg" />}
-              <strong>{agent?.name || 'ATOMIX'}</strong>
+              <strong>{agent?.name || 'ATOMS'}</strong>
             </div>
             <p>
               {mode === 'build'
@@ -201,7 +201,7 @@ export function ChatWindow({ run, scope, cases, change, open, queue, close, live
               <p className="bubble">{m.text}</p>
               <div className="row">
                 {agent ? <Avatar desk={agent.desk_id} /> : <img src="/mark.svg" width="30" />}
-                <b>{agent?.name || 'ATOMIX'}</b>
+                <b>{agent?.name || 'ATOMS'}</b>
               </div>
               {a && (
                 <>

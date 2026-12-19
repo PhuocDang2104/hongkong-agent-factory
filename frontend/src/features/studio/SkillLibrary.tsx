@@ -5,6 +5,7 @@ import { describeRecipe, type Recipe } from './recipes'
 import { description, glyphName, pickName, sameChoice, skillGroups, skillLimit, type SkillSet } from './skillCatalog'
 import { Glyph, SkillForm } from './SkillShelf'
 import type { Workshop } from './useWorkshop'
+import { details, isVnpt } from './vnptSkills'
 import './skill-library.css'
 
 function LibraryDialog({ title, dismiss, children }: {
@@ -121,7 +122,10 @@ export function SkillLibrary({ work, openQuery, tools }: { work: Workshop; openQ
           </p>}
           {visible.map(({ name, items }) => (
             <section key={name} aria-label={name}>
-              <h3>{name} <span>{items.length}</span></h3>
+              <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{name} <span>{items.length}</span></h3>
+              {name === 'VNPT' && <p className="vnpt-note" lang="vi">
+                Mô phỏng tại trình duyệt · Dùng dữ liệu mẫu. SmartBot chỉ xem trước tin nhắn, chưa gửi ra kênh thật.
+              </p>}
               <div className="tool-options">
                 {items.map(item => {
                   const picked = selection.some(other => sameChoice(item, other))
@@ -134,7 +138,9 @@ export function SkillLibrary({ work, openQuery, tools }: { work: Workshop; openQ
                         <span className="tool-glyph"><Glyph skill={glyphName(item)} /></span>
                         <strong>{title}</strong>
                         {picked ? <Check /> : <Plus />}
-                        <span className="tool-detail">{description(item)}</span>
+                        {isVnpt(item) ? <span className="tool-detail" lang="vi">
+                          <span className="vnpt-family">{details[item].family}</span>{details[item].help}
+                        </span> : <span className="tool-detail">{description(item)}</span>}
                       </button>
                       {typeof item !== 'string' && (
                         <div className="edit-tool">

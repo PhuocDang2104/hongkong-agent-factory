@@ -84,7 +84,7 @@ test('saved library skills and sets stay in sync with Query and existing tools',
   const tap = (name: string) => button(page, name).click()
   await tap('Skills/Tools')
   await expect(page).toHaveURL(/view=skills/)
-  await expect(page.locator('.skill-categories button')).toHaveText(['All','My skills','Sources','Processing','Intelligence'])
+  await expect(page.locator('.skill-categories button')).toHaveText(['All','My skills','Sources','Processing','Intelligence','VNPT'])
   await shot(page, 'skill-catalog')
   await tap('My tools')
   await expect(button(page, 'Download Industry Radar')).toBeVisible()

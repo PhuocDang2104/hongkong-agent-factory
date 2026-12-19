@@ -1,15 +1,17 @@
 import { clean } from './composer'
 import { catalog, modelSkill, type Choice } from './pipeline'
 import { describeRecipe, validRecipe, type Recipe } from './recipes'
+import { isVnpt, skillInfo, vnptKeys } from './vnptSkills'
 
 const sections = [
   ['Sources', ['x', 'facebook', 'linkedin', 'rss', 'input']],
   ['Processing', ['extract', 'parse', 'merge', 'filter', 'unique', 'limit']],
   ['Intelligence', ['vision', 'analyze', 'model']],
+  ['VNPT', vnptKeys],
 ] as const
 
 type BuiltIn = typeof sections[number][1][number]
-const tips: Record<BuiltIn, string> = {
+const tips = {
   x: 'Read sample X posts, one per line. Edit the sample text in the inspector.',
   facebook: 'Read sample Facebook posts with image annotations.',
   linkedin: 'Read sample company updates and product announcements.',
@@ -29,7 +31,8 @@ const tips: Record<BuiltIn, string> = {
 export type Tool = BuiltIn | Recipe
 export const pickName = (item: Choice) => typeof item === 'string' ? catalog[item][0] : item.name
 export const glyphName = (item: Choice) => typeof item === 'string' ? item : 'recipe'
-export const description = (item: Tool) => typeof item === 'string' ? tips[item] : describeRecipe(item)
+export const description = (item: Tool) => typeof item !== 'string' ? describeRecipe(item)
+  : isVnpt(item) ? skillInfo(item) : tips[item]
 export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typeof b === 'string'
   ? a === b
   : a.name === b.name && JSON.stringify(a.steps) === JSON.stringify(b.steps)
@@ -53,7 +56,7 @@ export function validSet(value: SkillSet): boolean {
   return !!value && typeof value.name === 'string' && !!value.name.trim() && value.name.length <= 48 &&
     Array.isArray(value.skills) && value.skills.length > 0 && value.skills.length <= skillLimit &&
     value.skills.every((item, i, all) =>
-      (typeof item === 'string' ? Object.hasOwn(tips, item) : validRecipe(item)) &&
+      (typeof item === 'string' ? isVnpt(item) || Object.hasOwn(tips, item) : validRecipe(item)) &&
       !all.slice(0, i).some(other => sameChoice(item, other)))
 }
 
