@@ -1,4 +1,16 @@
-# Nghiệm thu ATOMIX
+# Nghiệm thu VNPT Agent Factory
+
+## VNPT AI Hackathon 2026 · 19/12/2026
+
+- Đã sao chép 375 tệp do Git quản lý từ cây làm việc `AI_Factory_HongkongBank`. Bản nhập đầu tiên là `69e34ed`, không có lịch sử, remote, khóa hay thư mục phụ thuộc của dự án cũ. Bản sao giữ phần ghi chú chưa commit trong tệp nghiệm thu gốc.
+- [VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) chạy trên Google Cloud với web, API công khai và PostgreSQL tách riêng. Phiên bản `d77cefb` có 5 phòng, 10 nhân vật, 10 nhiệm vụ và 15 bàn mỗi khu Agents. Bản `80cd363` chỉ thay web và tài liệu vận hành, dùng lại API cùng cơ sở dữ liệu đã được kiểm tra.
+- Mô hình Three.js dựa trên ảnh, không có số đo kiến trúc chính thức. Thân tháp và hai tầng dùng chung bán kính 18,4 m, chiều cao tầng 4,25 m và 96 nhịp kính. Chế độ Standard dùng ảnh môi trường HDR. Enhanced bổ sung phản xạ từ các bề mặt trong khung hình. Ảnh dự phòng cho ba chương Build, Office và Ship được chụp lại trên VM.
+- Đã đạt ESLint, TypeScript, 38 kiểm thử Vitest, build độc lập và build có API. Ruff và 11 kiểm thử gateway chạy trong Docker không có mạng. Proxy thử riêng trả trạng thái tắt khi không có thông tin dịch vụ và từ chối yêu cầu khác nguồn.
+- Chromium trên Google Cloud đã qua luồng HTTPS từ trang chủ, đăng nhập demo đến văn phòng, dữ liệu phòng ban, tạo workflow và đăng xuất. Bốn kịch bản bổ sung đạt ở bản `d77cefb` gồm di chuyển bàn và lưu qua tải lại, camera và các phòng ở cả hai chế độ hình ảnh, kiểm tra API chỉ đọc, duyệt văn bản nhận dạng giả lập trên màn hình 375 px. Đã thử chuyển động từ sảnh đến toàn cảnh, nhấp thân tháp vào văn phòng và màn hình 390 × 844. Chưa đo FPS trên GPU thiết bị thực hoặc chạy toàn bộ kiểm thử Trade Finance.
+- Bản `80cd363` đã qua kiểm thử HTTPS sau khi sửa sảnh và phản chiếu. Ảnh nằm trong `evidence/80cd363` trên máy làm việc, ngoài Git. Kiểm tra lần cuối cho thấy VNPT Agent Factory, API văn phòng, ATOMIX và trang sức khỏe PHUOC OS đều trả HTTP 200.
+- Đội sẽ tích hợp các dịch vụ VNPT AI sau. SmartVoice và SmartReader hiện tắt trên bản demo công khai. Cần đối chiếu trường kết quả OCR với gói của đội. GoMeet hiện mở cổng họp ngoài. [Cấu hình và cách kiểm tra](vnpt-ai.md).
+
+# Hồ sơ nghiệm thu lịch sử của ATOMIX
 
 ## Chuyển cảnh và giới thiệu Product · 18/12/2026
 
