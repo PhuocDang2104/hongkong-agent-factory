@@ -1,4 +1,7 @@
-# VNPT Việt Nam
+# VNPT Việt Nam · Tài liệu lịch sử
+
+> Không áp dụng các bước dưới đây cho ATOMS. Hệ thống hiện tại dùng [runbook Google Cloud](gcp.md) và [phương án VPC hoặc tại chỗ](../../ATOMS.md).
+
 Máy dùng chung vm-vnpt-web qua alias my-cloud có host key đã lưu. Ubuntu 22.04, 6 vCPU, 15 GiB RAM, trống 37 GiB lúc kiểm kê, Docker 29 và Compose 5.6.1. Không thấy GPU NVIDIA. Chỉ dùng /srv/ai-factory và các dự án Docker cô lập. Người dùng yêu cầu thêm đúng tên miền ATOMIX vào Caddy của Minute. Giữ nguyên các site khác, cổng công cộng, firewall, DNS, dữ liệu và dịch vụ dùng chung. Không deploy AWS. SSH bắt buộc StrictHostKeyChecking. Dấu vân tay máy và quyền vùng kiểm thử được giữ ngoài repo.
 
 ## ATOMIX

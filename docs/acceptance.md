@@ -1,4 +1,37 @@
-# Nghiệm thu VNPT Agent Factory
+# Nghiệm thu ATOMS
+
+## ATOMS Sovereign · 20/12/2026
+
+[Đặc tả ATOMS](../ATOMS.md) · [Giao diện và kiến trúc BFSI](ATOMS-BFSI.pdf) · [Triển khai nội bộ](runbooks/gcp.md)
+
+### Bản phát hành
+
+- Đã đẩy nhánh `main` lên [repo riêng](https://github.com/PhuocDang2104/vnpt-agent-factory) và đồng bộ trên `phuoc-web-vm` bằng `scripts/gcp-pull`. Bản chạy dùng commit [d408291](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d40829117ec9eec225890b7eb9d1d10139263131), mã cây `d6288531c275ab0390e1b5deb7d0bc4d2907c657`. Các thay đổi sau mốc đó chỉ bổ sung tài liệu và ảnh nghiệm thu ngoài ngữ cảnh build.
+- Đã build và cập nhật web, FastAPI và PostgreSQL 16 bằng `scripts/vnpt-gcp`. Cả sáu container của `vnpt-factory` và `atoms-private` đều healthy. Mỗi bản trả đúng 5 phòng, 10 agent, 10 nhiệm vụ mẫu. Mạng ứng dụng, mạng dữ liệu, volume và bí mật được tách theo dự án. Bản công khai qua Caddy chỉ công bố web ở `127.0.0.1:8103`. Bản nội bộ không công bố cổng container, truy cập qua `deploy/private/run/web.sock`.
+- Hai bản cùng VM trong VPC mặc định của Google Cloud. Chưa tạo VPC chuyên biệt cho ngân hàng. Không cập nhật trang Atomix, không triển khai console Trade Finance, không dùng dữ liệu khách hàng, không kết nối ngân hàng hay gửi tin thật. Cả hai bản đều trả 404 tại `/api/v1/session` và các đường dẫn intent, OCR và STT. SmartBot từ xa chỉ được thử với phản hồi giả lập.
+
+### Kiểm thử và bằng chứng
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Backend | Ruff đạt. 35/35 kiểm thử đơn vị và hợp đồng đạt, trong đó có 15 ca VNPT. Một cảnh báo Authlib về API HTTPX cũ trong phụ thuộc. Chưa chạy lại bộ tích hợp PostgreSQL và duyệt đồng thời của console riêng trong đợt này |
+| Frontend | ESLint, TypeScript và 49/49 kiểm thử Vitest đạt. Đã dựng phiên bản standalone, web có API và web nội bộ |
+| Bản nội bộ | 8/8 ca Playwright đạt. Kiểm tra điều hướng, lịch sử, bộ kỹ năng, quyền đồng ý phân loại, từ chối phản hồi thừa trường, bản nháp Query, chặn đường ra dịch vụ, bàn phím và màn hình hẹp |
+| Demo HTTPS | 3/3 ca đạt. Kiểm tra tên, bốn trụ cột ngay sau hero, đổi ngôn ngữ, 320 và 390 px, lưu bộ VNPT, chọn kênh Zalo và Telegram, chỉnh nháp và chạy thử. Kiểm tra lộ trình 3D, dữ liệu văn phòng và đăng xuất bằng Chromium, Xvfb, Mesa |
+| Hồi quy web | 6/6 ca Playwright đạt trong `workflows.spec.ts` và `workshop.spec.ts`. Kiểm tra chọn bàn, tạo công cụ và tải HTML, thêm kỹ năng, Chat Live, trình duyệt di động không WebGL và xác nhận tệp mẫu |
+| Tài liệu | [ATOMS.md](../ATOMS.md) có 9 mục, 17 bảng, 3 ảnh web và 4 sơ đồ được dựng thử bằng Mermaid trong Chromium. Đã đối chiếu 65 liên kết và điểm neo nội bộ. Các URL của web demo được kiểm tra đều trả HTTP 200 |
+| PDF | 21 trang, 21 dấu trang và 43 liên kết. Đã kiểm tra ảnh từng trang ở dạng tổng quan, các trang mới ở kích thước đầy đủ, tràn bố cục và trích xuất tiếng Việt. SHA-256 `b43e2a04f1ae1c85fce17da0e6585af20aca70e59c3cd7132bba8d92c0d2845b` |
+
+Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`. Ảnh [trang chủ](images/atoms-landing.png), [thư viện VNPT](images/atoms-vnpt-library.png) và [luồng phản hồi](images/atoms-channel-preview.png) lấy từ lần kiểm tra `9f2095b`. Bản `d408291` chỉ sửa cách đóng gói, khởi động và kiểm tra môi trường tại chỗ, giữ nguyên mã giao diện. Các thiết kế Electron và phần giao diện ngân hàng đề xuất trong PDF chưa được triển khai. Các liên kết tới thư mục `evidence/` từ các đợt trước chỉ có trên máy lưu bằng chứng.
+
+### Gói cài tại chỗ
+
+- Lần cài đầu trên volume trống phát hiện quyền đọc tệp khởi tạo PostgreSQL bị thu hẹp khi sao chép bằng `umask 077`. Đã sửa quyền của riêng tập lệnh không chứa bí mật khi đóng gói và giải nén. Bổ sung bước `verify-package` cài bằng gói thật trên dự án Compose tạm, sau đó chạy lại với cùng volume. Cả hai lần đều đạt. Đã thu hồi container, mạng và volume tạm sau kiểm tra.
+- [Gói thử Linux x86_64](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291) có tên `ATOMS-on-prem-linux-amd64.tar.gz`, kích thước 172.692.125 byte. Đã kiểm tra ba image, manifest và tổng kiểm của bản trên VM và bản tải về máy làm việc. Chưa vận hành tại ngân hàng.
+
+```text
+c1602b33684e0068e0e69724f503c1a09457db30990033b490ffcd2b502da6aa  ATOMS-on-prem-linux-amd64.tar.gz
+```
 
 ## Hồ sơ sản phẩm BFSI · 19/12/2026
 

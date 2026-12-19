@@ -1,4 +1,6 @@
-# Kiến trúc ATOMIX
+# Kiến trúc ATOMS
+
+Xem [ATOMS](../ATOMS.md) cho sơ đồ VPC, hợp đồng phân loại ý định, các bước VNPT, phân vùng dữ liệu và phạm vi demo. Phần dưới mô tả chi tiết các thành phần có sẵn trong kho mã.
 
 ## Trình soạn thảo Flow
 

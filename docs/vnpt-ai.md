@@ -1,13 +1,19 @@
-# Tích hợp VNPT AI cho bản thi
+# VNPT AI trong ATOMS
 
 Gateway FastAPI là một tiến trình riêng. API công khai của văn phòng vẫn chỉ đọc. Bản web tĩnh chạy được khi chưa cấp khóa. Chỉ dùng âm thanh và tài liệu giả lập, kể cả khi đội đã có tài khoản thử nghiệm.
 
 ## Dùng trong Query
 
-1. Mở **Query → VNPT AI**. Khi chưa kết nối gateway hoặc hết hạn mức, hai nút nhận dạng bị khóa. **GoMeet** vẫn mở trang họp trong thẻ mới.
+1. Mở **Query → VNPT AI**. Khi chưa kết nối gateway hoặc hết hạn mức, hai nút nhận dạng bị khóa. Bản công khai có thể mở **GoMeet** trong thẻ mới. Bản nội bộ ẩn liên kết này và vô hiệu hóa nhận dạng giọng nói qua trình duyệt.
 2. Chọn **SmartVoice** hoặc **SmartReader** rồi chọn tệp mẫu dưới 10 MB. Tệp chỉ được tải lên sau khi bấm **Send to SmartVoice** hoặc **Send to SmartReader**.
 3. Kiểm tra và sửa phần chữ nhận được. **Add to draft** nối nội dung vào bản nháp của phiên đang mở. Tổng độ dài tối đa 700 ký tự. Nếu vượt giới hạn, cần rút gọn trước khi thêm.
 4. Có thể đóng bằng Esc để bỏ kết quả. Đóng sau khi tải lên sẽ dừng chờ phản hồi, không thu hồi tệp đã gửi. Chỉ gửi yêu cầu vào Query khi bấm nút gửi hoặc nhấn Enter trong ô soạn thảo.
+
+## Skills/Tools và trợ lý chính
+
+[Danh mục VNPT và kịch bản Zalo](../ATOMS.md#4-vnpt-trong-skillstools-query-và-canvas) có 11 kỹ năng chạy với dữ liệu mẫu. Ingest đưa tin mẫu vào quy trình. Reply và Notify tạo bản nháp riêng cho từng kênh Facebook, Zalo, Viber hoặc Telegram. Không có webhook hay lệnh phát tin thật. Chọn kỹ năng trong thư viện không bật gateway.
+
+Chỉ **trợ lý cá nhân** có thể hỏi SmartBot để phân loại ý định. Trong bản nội bộ hoặc môi trường phát triển đã cấu hình gateway, mở trợ lý và chọn cho phép chia sẻ câu hỏi mới. Mỗi lượt chỉ gửi trường `text`. ATOMS tạo câu trả lời cục bộ. Khi không có quyền, gặp lỗi hoặc nhận nhãn lạ, ứng dụng dùng quy tắc tại máy. Không gọi bộ phân loại từ Query, trợ lý workflow hay các nút SmartBot.
 
 ## Dịch vụ
 
@@ -39,7 +45,9 @@ Bản hackathon dùng [quy trình Google Cloud](runbooks/gcp.md). Bản mặc đ
 | --- | --- |
 | `APP_MODE=test`, `AI_REGION=gcp` hoặc `vnpt-vn`, `AI_APPROVED=true` | Ba điều kiện đồng thời để tiến trình riêng nạp cấu hình dịch vụ. |
 | `VNPT_GATEWAY_SECRET` | Bí mật ngẫu nhiên tối thiểu 32 ký tự ASCII in được, không có khoảng trắng, chỉ cấp cho tiến trình proxy nội bộ và gateway. Không đặt vào `VITE_*`, mã nguồn, ảnh Docker hoặc tệp trong Git. |
-| `VNPT_MAX_REQUESTS` | Số lượt nhận dạng tối đa cho **một tiến trình**, mặc định 0. Một lượt gồm cả các bước xử lý cùng tệp, tính cả lỗi của nhà cung cấp. Bộ đếm đặt lại khi khởi động. Cần giới hạn chi phí riêng ở tài khoản dịch vụ. |
+| `VNPT_MAX_REQUESTS` | Số lượt dùng chung cho STT, OCR và phân loại ý định trong **một tiến trình**, mặc định 0. Một lượt gồm cả các bước xử lý cùng tệp, tính cả lỗi của nhà cung cấp. Bộ đếm đặt lại khi khởi động. Cần giới hạn chi phí riêng ở tài khoản dịch vụ. |
+| `ATOMS_SMARTBOT_BRIDGE` | URL HTTPS của cầu nối do đơn vị quản lý. Tên máy viết thường, kết thúc bằng `.internal`, không có thông tin người dùng, số cổng, query hoặc fragment. Chỉ bộ phân loại còn chấp nhận `AI_REGION=on-prem`. |
+| `ATOMS_SMARTBOT_TOKEN_FILE` | Tệp token riêng cho cầu nối, tối thiểu 32 ký tự ASCII in được sau khi bỏ khoảng trắng hai đầu. Cầu nối chịu trách nhiệm ánh xạ SDK đã cấp. |
 | `VNPT_STT_TOKEN_ID_FILE`, `VNPT_STT_TOKEN_KEY_FILE`, `VNPT_STT_ACCESS_TOKEN_FILE` | Ba đường dẫn tới tệp bí mật chỉ gateway được đọc, do môi trường cung cấp cho SmartVoice. |
 | `VNPT_OCR_TOKEN_ID_FILE`, `VNPT_OCR_TOKEN_KEY_FILE`, `VNPT_OCR_ACCESS_TOKEN_FILE` | Ba đường dẫn riêng cho SmartReader. |
 | `VNPT_OCR_TEXT_PATH`, `VNPT_OCR_MAC_ADDRESS` | Đường dẫn trường văn bản bắt buộc với OCR. Chỉ đặt địa chỉ MAC nếu gói yêu cầu. |
@@ -50,7 +58,8 @@ Gateway không ghi tệp tải lên vào đĩa hay cơ sở dữ liệu. Khi b�
 
 ## Hợp đồng giao diện
 
-- `GET /api/vnpt/capabilities` trả về hai giá trị boolean `stt` và `ocr`. Đây là trạng thái cấu hình cùng hạn mức tại gateway. Không phát sinh yêu cầu tới nhà cung cấp.
+- `GET /api/vnpt/capabilities` trả về hai giá trị boolean `stt` và `ocr`. Có thêm `smartbot` khi nạp được bộ phân loại. Thiếu trường tương đương với tắt. Đây là trạng thái cấu hình cùng hạn mức tại gateway. Không phát sinh yêu cầu tới nhà cung cấp.
+- `POST /api/vnpt/intent` chỉ nhận JSON `{"text":"Tôi tìm kỹ năng ở đâu?"}` dài 1 đến 2.000 ký tự và trả về một nhãn, chẳng hạn `{"intent":"skills"}`. Các nhãn hợp lệ được quy định trong [hợp đồng ứng dụng](../backend/src/factory/application/ports/intent.py). Gateway giới hạn 4 giây. Lỗi hoặc quá hạn ở cầu nối trả 502. Đây là giao thức nội bộ. Cần đối chiếu tài liệu và quyền truy cập thực tế của đội trước khi nối SDK.
 - `POST /api/vnpt/stt` nhận `audio/wav` hoặc `audio/mpeg`. `POST /api/vnpt/ocr` nhận `image/jpeg`, `image/png` hoặc `application/pdf`. Gửi trực tiếp nội dung tệp dưới 10.000.000 byte và đặt `Content-Type` tương ứng.
 - Khi thành công, JSON chỉ có trường `text`. Phản hồi từ nhà cung cấp được giới hạn 2 MB mỗi lần. Gateway chờ tối đa 90 giây cho một lượt sau khi nhận đủ tệp.
 - Khi lỗi, trường `detail` chứa mã cố định. HTTP 403 hoặc 503 chỉ lỗi quyền hay cấu hình, 413 và 415 chỉ lỗi tệp, 422 báo không có văn bản, 429 báo hết hạn mức, 502 hoặc 504 báo lỗi xử lý hoặc quá hạn. Gateway không tự động tải lại tệp.

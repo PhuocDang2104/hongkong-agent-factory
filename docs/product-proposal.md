@@ -1,8 +1,12 @@
-# ATOMIX | Agentic Tool Operations & Manufacturing for Infrastructure eXecution
+# ATOMS | Agentic Tool Operations & Manufacturing for Sovereignty
+
+**A Sovereign AI Agents Software Factory for Banking**
+
+Xem [đặc tả ATOMS](../ATOMS.md) để đối chiếu tính năng đang chạy, mô hình VPC, phương án tại chỗ và giới hạn trước khi thí điểm. Bản thử chỉ dùng dữ liệu mô phỏng. Ngân hàng lựa chọn nơi xử lý, nhà cung cấp, mô hình và chính sách phát hành.
 
 ## Software Factory
 
-ATOMIX mô phỏng cách một nhóm phần mềm xử lý yêu cầu, xây dựng công cụ và bàn giao phiên bản cho người dùng. Bản frontend độc lập mở tại sảnh tòa nhà. Khi vào **Software Factory**, người dùng thấy mười robot trong văn phòng và bảng **Query** của phiên đang chọn. Phiên mặc định **Purchase requests · Demo** tự lặp sau bốn phút.
+ATOMS mô phỏng cách một nhóm phần mềm xử lý yêu cầu, xây dựng công cụ và bàn giao phiên bản cho người dùng. Từ **Open factory**, người dùng vào tháp VNPT. Chọn **Agentic Factory** để mở văn phòng mười nhân vật và bảng **Query**. **Industry Radar** là agent mẫu được cài sẵn.
 
 | Phòng ban | Trách nhiệm |
 | --- | --- |
@@ -26,20 +30,15 @@ Mỗi ngày làm việc lúc 09 giờ HKT, Cam nhận hồ sơ đến hạn. M�
 
 Người lập có thể thêm bản tóm tắt hồ sơ ngay trước bước duyệt. Họ chạy phiên bản mới trên bản sao, xem từng kết quả dự kiến và thực tế rồi mới kích hoạt. Thay đổi điều kiện cần kiểm thử lại. Mỗi hồ sơ có đường dẫn về bằng chứng và hoạt động theo lượt chạy.
 
-## Hai model trong đề xuất production
+## Lựa chọn mô hình
 
-| Tác vụ | Test đã chọn | Production đề xuất | Ranh giới |
-|---|---|---|---|
-| Xác định ý định Ask | [gpt-6.1-terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) | [deepseek-flash](https://api-docs.deepseek.com/quick_start/pricing/) | Chỉ phân loại yêu cầu. Máy chủ kiểm tra phạm vi, tạo câu trả lời và dẫn chứng. |
-| Phân tích yêu cầu Build | [gpt-6.2-sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | [deepseek-v4-pro](https://api-docs.deepseek.com/quick_start/pricing/) | Đề xuất bộ dữ liệu, ngưỡng ngày và nhu cầu tóm tắt. Máy chủ biên dịch đồ thị trong danh mục cho phép. |
-
-Cách ghép cặp dựa theo vai trò của tác vụ. Chưa có phép đo tương đương giữa các nhà cung cấp. Cần đánh giá hai ngôn ngữ trên cùng bộ câu hỏi trước khi chọn ngưỡng. Các chỉ số cần ghi gồm tỷ lệ phân loại đúng, tỷ lệ trích dẫn đúng phiên bản, số trường hợp phải chuyển người xử lý, độ trễ p95 và chi phí thực theo lượt.
+Trợ lý chính có thể nhận một nhãn ý định từ SmartBot qua gateway riêng. ATOMS quản lý hội thoại và câu trả lời. Query và trình biên tập workflow dùng mẫu cục bộ. Bản triển khai mặc định tắt suy luận từ xa. Đơn vị vận hành đánh giá từng mô hình bằng câu hỏi tiếng Việt và tiếng Anh, độ trễ, tỷ lệ sai ý định, chi phí, chính sách lưu và vị trí xử lý trước khi phê duyệt.
 
 Mỗi đề xuất đi qua gateway có giới hạn độ dài và thời gian. Mô hình không có quyền cấp grant, quyết định duyệt, phát hành luồng hoặc gửi thư. Tác vụ thuần quy tắc gồm lịch làm việc, tính ngày quá hạn, quyền, khóa phiên bản và chống trùng. Nếu kết quả mô hình không hợp lệ, hệ thống từ chối kết quả đó. Việc tiếp tục bằng mẫu cần được thông báo rõ trên giao diện.
 
 ## Điểm quyết định trước triển khai
 
-1. Chỉ sử dụng provider ở địa bàn và trong phạm vi dữ liệu đã được phê duyệt. Xác minh nơi xử lý, thời gian lưu, thỏa thuận dữ liệu, quyền project và chi phí. Cấu hình Hong Kong hiện tại đóng kết nối ra ngoài. Đề xuất DeepSeek chưa thay đổi chính sách đó.
+1. Chỉ sử dụng nhà cung cấp trong phạm vi dữ liệu đã được phê duyệt. Xác minh nơi xử lý, thời gian lưu, thỏa thuận dữ liệu, quyền dự án và chi phí. Bản nội bộ chặn đường ra Internet của các container.
 2. Bố trí origin HTTPS được quản lý, OIDC và MFA, phân quyền theo nhóm, đường mạng giới hạn và nơi lưu khóa do đơn vị vận hành kiểm soát. Kiểm tra riêng cơ chế sao lưu và khôi phục staging.
 3. Mời 10 người nghiệp vụ mới thực hiện bài tập tạo quy trình, xử lý ngoại lệ, duyệt và đối chiếu báo cáo. Mục tiêu là ít nhất 8 người hoàn thành trong 10 phút. Chưa có kết quả người dùng thật.
 4. Đối chiếu [bằng chứng QA](acceptance.md), [thiết kế gateway](adr/001-models.md) và [kịch bản trình diễn](demo-90s.md). Giữ hộp thư thử cho đến khi có một dự án tích hợp riêng được phê duyệt. Không triển khai kết nối ngân hàng hay quyết định tín dụng trong phiên bản này.

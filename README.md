@@ -1,4 +1,22 @@
-# ATOMS · VNPT AI Hackathon 2026
+# ATOMS — Agentic Tool Operations & Manufacturing for Sovereignty
+
+**A Sovereign AI Agents Software Factory for Banking**
+
+> ATOMS Sovereign is a multi-agent software factory that empowers banking teams to build, validate, and deploy their own applications while retaining control over their data, infrastructure, and software.
+
+[Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://vnpt-agent-factory.34-87-189-25.sslip.io/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
+
+## Bản triển khai
+
+| Môi trường | Phạm vi |
+| --- | --- |
+| ATOMS nội bộ | Web riêng, API và PostgreSQL trong mạng cô lập trên VM thuộc VPC Google Cloud. Chỉ truy cập qua socket được bảo vệ. [Triển khai và truy cập](docs/runbooks/gcp.md). |
+| On-Premises | [Tải gói Linux x86_64 và SHA-256](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291). [Hướng dẫn cài đặt ngoại tuyến](ATOMS.md#83-cài-tại-chỗ-khi-máy-đích-không-có-internet) dùng cùng web riêng, FastAPI và PostgreSQL 16. |
+| VNPT AI Hackathon 2026 | Demo công khai dùng dữ liệu mẫu, cơ sở dữ liệu và mạng riêng biệt với bản nội bộ. Không dùng hồ sơ thật. |
+
+Trong **Skills/Tools → VNPT**, chọn **SmartBot · Ingest** và **SmartBot · Reply**, lưu bộ rồi bấm **Use in Query**. Thử **Build an expense tracker**. Trong Canvas, chọn kênh ở từng bước và chạy **Run workflow**. Kết quả là bản nháp cục bộ. Bộ kỹ năng cũng có SmartVoice, SmartReader và vnSocial. Trợ lý chính chỉ được phép nhận nhãn ý định từ SmartBot khi bật gateway riêng.
+
+## Văn phòng và công cụ
 
 [Tham quan VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Danh sách Agents](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
@@ -28,7 +46,7 @@ Choose **Open factory** to enter as a guest, or use the prefilled demo account o
 
 Open **Chat Live** beside the text prompt in **Query** or in an individual workflow's assistant. Choose English or Vietnamese, then **Start mic**. Partial speech appears as a preview. Each finished phrase goes directly to the same builder or workflow editor as a typed request. Try “Build an expense tracker” in Query, then “Limit to 2” in the workflow assistant.
 
-Voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. ATOMS keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
+The private build disables browser speech recognition and external GoMeet links. On the public demo, voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. ATOMS keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
 
 ## Build an automation
 
@@ -38,9 +56,9 @@ Voice input requires a supported browser, a secure context and microphone permis
 4. In **Agents**, switch between the card directory and the 3D floor. Each bay holds 15 desks. Drag a robot or name tag to an empty desk or swap two occupants. **Arrange desks** also supports keyboard navigation and moving between bays. Schedules and history move with the agent.
 5. Hover over or select **Company DB** on the right to inspect the published departments, workers and tasks. **Runtime** lists local agent status, scheduled jobs and runs. The standalone build identifies its bundled sample.
 
-## Deploy the standalone frontend on Vercel
+## Standalone frontend for synthetic demos
 
-If you connect this repository to Vercel, choose **main**, leave the Root Directory at the repository root and keep the build settings from [vercel.json](vercel.json). If the project already uses **frontend** as its root, [frontend/vercel.json](frontend/vercel.json) supplies the corresponding paths. The [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) builds the English ATOMS site with pnpm 10.28.0. No API key, VM, remote database or environment variable is required.
+The standalone target is a development and demo build. Use the private stack for a VPC or on-premises workspace. The legacy static hosting manifests are outside the ATOMS private release path.
 
 The standalone entry uses a [bundled sample](frontend/src/features/studio/sample.json) with five departments and ten simulated agents. The PostgreSQL publication and private console are separate build targets. The previous VNPT deployment is historical.
 
@@ -96,7 +114,7 @@ Quy trình QA và cấu hình triển khai cũ được giữ trong [runbook VNP
 
 Node 22.21.1, pnpm 10.28.0, React 19, Vite 7, TypeScript strict, React Flow, Three.js, Blender 4.3.2, Python 3.12.16, uv 0.13.15, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic và PostgreSQL 16. Hai lockfile do VNPT sinh. Dockerfile ghim digest và phiên bản bản vá. Thay đổi base hoặc thư viện yêu cầu kiểm thử lại.
 
-`MODEL_BACKEND=rules` là chế độ mặc định. OpenAI chỉ dành cho test được duyệt tại Việt Nam. Bản đề xuất production dùng hai model DeepSeek. Xem [đề xuất sản phẩm](docs/product-proposal.md) và [ánh xạ model](docs/adr/001-models.md). Bật 3D cần cả BUILD_OFFICE_3D và OFFICE_3D_ENABLED, manifest khớp và WebGL 2. Bản cơ bản dùng Pixel Harbour Day.
+`MODEL_BACKEND=rules` là chế độ mặc định của console nghiệp vụ. ATOMS cho phép đơn vị vận hành lựa chọn mô hình theo chính sách riêng. Các phương án cũ trong [ADR](docs/adr/001-models.md) chỉ là tài liệu lịch sử. Bật 3D trong console cần cả BUILD_OFFICE_3D và OFFICE_3D_ENABLED, manifest khớp và WebGL 2. Bản cơ bản dùng Pixel Harbour Day.
 
 ## Đường dẫn
 

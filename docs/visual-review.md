@@ -1,4 +1,8 @@
-# Đối chiếu giao diện VNPT Agent Factory
+# Đối chiếu giao diện ATOMS
+
+Xem [trang chủ](images/atoms-landing.png), [tab VNPT](images/atoms-vnpt-library.png) và [bản nháp SmartBot](images/atoms-channel-preview.png) của ATOMS. Các đường dẫn `evidence/` trong nhật ký phiên bản cũ là tệp cục bộ, nằm ngoài Git.
+
+Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và Anh rồi thu hẹp tới 320 px. Tại **Skills/Tools → VNPT** kiểm tra đủ 11 lựa chọn và lưu một bộ. Vào Query bằng **Use in Query**, tạo công cụ, sửa kênh của Reply, chạy thử và xác nhận bản nháp không lặp lại mã hồ sơ.
 
 ## Sảnh và thanh điều hướng
 
