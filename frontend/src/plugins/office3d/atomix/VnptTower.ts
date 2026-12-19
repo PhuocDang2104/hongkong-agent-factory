@@ -238,7 +238,7 @@ function entrance(library: Library, paint: Finish, glass: T.Material) {
   band(radius + .32, eaves + 5.07, 1.94, -pi, pi, .99)
   band(radius + .43, podium - 2.06, 2.07, -pi, pi, 1.22)
   sign(radius + .75, eaves + 1.36, 29.33, 1.87, 'TẬP ĐOÀN BƯU CHÍNH VIỄN THÔNG VIỆT NAM')
-  // Fan-shaped entrance canopy, polished edge, recessed downlights and front badge.
+  // Fan-shaped entrance canopy, polished edge and recessed downlights.
   rim(paint.enamel, 13.35, 20.19, grade + 5.69, -.414, .414)
   rim(paint.enamel, 20.19, 13.35, grade + 5.26, -.414, .414)
   arc(paint.trim, 20.19, grade + 5.26, grade + 5.69, -.414, .414)
@@ -246,7 +246,6 @@ function entrance(library: Library, paint: Finish, glass: T.Material) {
   for (let j = -6; j <= 6; j++) m.at(0, 0, 0, j * .058, () =>
     m.add('glow', 0, grade + 5.23, 19.29, .229, .046, .36, 0xffecc5))
   band(14.98, grade + 4.54, 1.35, -.38, .38)
-  sign(15.08, grade + 5.17, 5.29, 1.31)
   return build('VNPT • entrance and public podium')
 }
 

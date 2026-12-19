@@ -1,4 +1,4 @@
-# ATOMIX virtual office v1
+# VNPT Agent Factory virtual office v1
 
 ## Public tour and workspace access
 
@@ -6,11 +6,15 @@ The public root presents a scroll-controlled 3D tour. A perspective camera trave
 
 ## Voice interaction
 
-Chat Live uses the same command paths as typed input in Query and the assistant for one workflow. Listening requires an explicit microphone action. Interim recognition is a preview. Only finalized turns enter the current conversation. Browser recognition may use an online service. Browser speech playback can be muted. Ending a call, changing context or closing a panel stops audio and invalidates stale callbacks. Text remains available without voice support. There is no hosted speech integration or audio storage in ATOMIX.
+Chat Live uses the same command paths as typed input in Query and the assistant for one workflow. Listening requires an explicit microphone action. Interim recognition is a preview. Only finalized turns enter the current conversation. Browser recognition may use an online service. Browser speech playback can be muted. Ending a call, changing context or closing a panel stops audio and invalidates stale callbacks. Text remains available without voice support. Chat Live does not use the private VNPT gateway.
+
+## VNPT file input
+
+Query opens a separate file review dialog. The public server reports both recognition services disabled at `GET /api/vnpt/capabilities`. It does not accept files. With the [private proxy](../docs/vnpt-ai.md), an explicit confirmation sends one synthetic file for transcription or OCR. The user reviews the returned text before adding it to the current draft. GoMeet opens in another tab without passing any case or session data.
 
 ## Workflow editor
 
-The default workspace opens at the building entrance. The ATOMIX logo returns to that view. Office leads to Agentic Factory. The Agents directory has two views. Canvas lists cards with inputs, outputs and skills. 3D opens the same Agents floor as the in-scene control.
+The default workspace opens at the building entrance. The VNPT logo returns to that view. Office leads to Agentic Factory. The Agents directory has two views. Canvas lists cards with inputs, outputs and skills. 3D opens the same Agents floor as the in-scene control.
 
 Query opens over the current workspace. Sending a prompt switches to Canvas and keeps Query beside the workflow. A new session asks for a goal. The factory routes rule-based tasks and simulated analysis automatically. The Agents group covers every user-built automation. Workers lists the factory team by role. Selecting a name opens its process graph. The first build in a session connects that canvas to its desk. Factory checkpoints and task events remain in Activity. Direct Canvas navigation stays independent of WebGL. Selecting a robot in 3D keeps the existing scene in a corner of the graph. The sample desk runs the built-in Industry Radar graph until another graph is applied. Detaching restores the built-in graph. Radar keeps its previous local draft key. Workers and other desks retain separate drafts. Worker previews read the selected session's assignment and do not change its checkpoints. Desk previews start from the configured operation. Publishing a desk graph explicitly attaches its transformations to future manual and scheduled runs.
 
@@ -28,11 +32,11 @@ The browser stores desk configuration and recent receipts separately from tool s
 
 Scheduling is opt-in. Intervals use elapsed time and daily runs use the browser’s local clock. An open page checks deadlines and coalesces missed intervals into one run after resuming. Closing the last tab suspends execution. No server worker or remote feed is provisioned. The downloaded HTML contains the tool only, without the scheduler or agent history.
 
-The standalone build imports a synthetic sample with a browser clock. The separate API-backed build reads one public resource at `GET /api/v1/office`. The resource is an intentionally public, read-only software team simulation. It has no access to trade workflows, private accounts, messages, approvals or provider keys. No login or write endpoint exists on this host. Existing identity checks apply unchanged on the private console.
+The standalone build imports a synthetic sample with a browser clock. The separate API-backed build reads the public office data at `GET /api/v1/office`. The resource is an intentionally public, read-only software team simulation. It has no access to trade workflows, private accounts, messages, approvals or provider keys. No login or write endpoint exists on this host. Existing identity checks apply unchanged on the private console.
 
 The JSON object has `schema_version` 1, `project` (title), `started` and `now` (UTC epoch seconds from PostgreSQL), `duration` (seconds per loop), `rooms`, `agents` and `tasks`. A room has an id, name and responsibility. An agent has an id, name, role and room id. Every task has an id, agent id, title, artifact name, detail, start and end in seconds from cycle start. IDs are stable lowercase English strings. Times satisfy 0 ≤ start < end ≤ duration. A task is queued before start, in progress from start up to end, then complete. Each agent owns one task per cycle. Activity is the ordered sequence of starts and completions. The five departments are Product & Business, Solution Architecture, Software Engineering, Quality & Risk and Platform Operations. The server publishes a sample purchase request project. Its historic artifact property is retained for wire compatibility.
 
-Clients use one clock for all views. The demo advances automatically and wraps at the cycle duration. Camera movement, reduced motion and inspection leave the simulation clock unchanged. On a failed refresh clients mark the last snapshot offline. Missing data or failed database access returns 503 with no internal error text. Requests to other API paths return 404 and unsupported methods on the public resource return 405. No credentials, user input, external actions or customer content enter this simulation.
+Clients use one clock for all views. The demo advances automatically and wraps at the cycle duration. Camera movement, reduced motion and inspection leave the simulation clock unchanged. On a failed refresh clients mark the last snapshot offline. Missing data or failed database access returns 503 with no internal error text. Apart from the capabilities resource above, requests to other API paths return 404 and unsupported methods on the public resource return 405. No credentials, user input, external actions or customer content enter this simulation.
 
 ## Agentic Factory workspace
 
@@ -42,4 +46,4 @@ On page load the workspace selects the bundled Industry Radar demo. Entering Age
 
 Each browser profile owns a list of sessions. A session has a kind (agent or worker, defaulting to agent for older sessions), an opaque id, a thread of user and assistant messages, and revisions. A revision records its request, creation time, tool definition, ordered checkpoints with timestamps, and optional build error. A definition contains a title, layout, fields with types, color and a set of supported modules. A new request or edit appends a revision. Asking a question leaves the tool unchanged. Changing sessions or selecting an earlier revision scopes every view, including downloads. Personal build checkpoints record actual local assembly and validation steps performed in the page. Interruption leaves the previous successful version available.
 
-Query interprets supported requests with a browser-side template engine. A field editor provides exact configuration. Chat text, files and generated tools stay in the browser. No accounts or write endpoints are added. The download is a self-contained HTML application with a fixed script and a data-only definition. It receives no chat history, user records, credentials or access to the private API. Use sample data only.
+Query interprets supported requests with a browser-side template engine. A field editor provides exact configuration. Chat text and generated tools stay in the browser. Only the optional private file dialog sends files for recognition. No accounts or write endpoints are added. The download is a self-contained HTML application with a fixed script and a data-only definition. It receives no chat history, user records, credentials or access to the private API. Use sample data only.

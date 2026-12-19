@@ -40,21 +40,31 @@ case "${1:-}" in
     build backend -t "$STUDIO_API"
     build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix
     ;;
-  deploy)
+  deploy|web)
     exec 9>"$root/deploy/lock"
     flock -w 20 9
-    for item in admin reader; do
-      file="$STUDIO_SECRETS/$item"
-      if ! test -e "$file"; then
-        openssl rand -hex 32 | tr -d '\n' > "$file"
-        chmod 444 "$file"
-      fi
-      test -s "$file"
-    done
-    compose config --quiet
-    compose up --wait --wait-timeout 100 -d db
-    compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
-    compose up --wait --wait-timeout 100 -d web
+    if [[ "$1" == web ]]; then
+      previous=$(cat "$root/deploy/current")
+      [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+      for path in backend/src backend/migrations backend/Dockerfile backend/pyproject.toml backend/uv.lock fixtures/calendars infra/atomix; do
+        diff -qr "$root/sources/$previous/$path" "$path"
+      done
+      test "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)")" = healthy
+      compose up --no-deps --wait --wait-timeout 60 -d web
+    else
+      for item in admin reader; do
+        file="$STUDIO_SECRETS/$item"
+        if ! test -e "$file"; then
+          openssl rand -hex 32 | tr -d '\n' > "$file"
+          chmod 444 "$file"
+        fi
+        test -s "$file"
+      done
+      compose config --quiet
+      compose up --wait --wait-timeout 100 -d db
+      compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+      compose up --wait --wait-timeout 100 -d web
+    fi
     curl --fail --silent http://127.0.0.1:8103/ | grep -q 'VNPT Agent Factory'
     curl --fail --silent http://127.0.0.1:8103/api/v1/office | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
     echo "$rev" > "$root/deploy/current"
@@ -76,5 +86,5 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test public-office.spec --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | web | smoke' >&2; exit 64 ;;
 esac

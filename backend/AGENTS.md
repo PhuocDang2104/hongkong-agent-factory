@@ -1,1 +1,1 @@
-Follow ../AGENTS.md. Keep domain independent of I/O. Depend on application ports and wire them in bootstrap.py. Keep writes scoped, transactional and idempotent. PostgreSQL integration tests, contract exports and uv run on verified VNPT only.
+Follow ../AGENTS.md. Keep domain independent of I/O. Depend on application ports and wire them in bootstrap.py. Keep writes scoped, transactional and idempotent. PostgreSQL integration tests, contract exports and uv run on the verified project cloud host only.

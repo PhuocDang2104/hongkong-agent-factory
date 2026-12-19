@@ -1,8 +1,20 @@
-# ATOMIX | Agentic Tool Operations & Manufacturing for Infrastructure eXecution
+# VNPT Agent Factory · VNPT AI Hackathon 2026
+
+[Tham quan VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Danh sách Agents](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
+
+Mở **3D** để xem mô hình tháp VNPT. Thân tháp tròn, kính phản xạ, dải ốp trắng và mái cong được dựng từ ảnh tham chiếu. Cả hai tầng làm việc dùng bán kính 18,4 m, với chiều cao tầng 4,25 m trong mô hình. Kích thước là ước lượng để giữ không gian thao tác trong ứng dụng.
+
+Bấm **Agentic Factory** để thăm 5 phòng ban hoặc **Agents** để sắp xếp bàn làm việc. Tại **Query → VNPT AI**, có thể mở GoMeet. Bản demo công khai chỉ đọc dữ liệu mẫu. Gateway riêng hỗ trợ nhận dạng giọng nói từ tệp bằng SmartVoice và có cấu hình thử nghiệm cho SmartReader OCR. Cần khóa dịch vụ và tài liệu OCR của đội để chạy thật.
+
+Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` trên máy làm việc. Các tên nội bộ như `atomix`, khóa lưu trữ và cấu trúc thư mục được giữ để tương thích với phần mềm gốc. Console Trade Finance nằm ngoài dịch vụ công khai.
+
+[Kịch bản trình diễn 90 giây](docs/demo-90s.md) · [Kiểm tra giao diện](docs/visual-review.md)
+
+## Workspace
 
 [Workspace contract](contracts/atomix.md) · [3D assets and licenses](assets/district/README.md) · [Test record](docs/acceptance.md)
 
-[Tour the factory](https://atomix-factory.duckdns.org/) · [Demo login](https://atomix-factory.duckdns.org/login) · [3D office](https://atomix-factory.duckdns.org/?view=building) · [Canvas](https://atomix-factory.duckdns.org/?view=canvas)
+[Tour the factory](https://vnpt-agent-factory.34-87-189-25.sslip.io/) · [Demo login](https://vnpt-agent-factory.34-87-189-25.sslip.io/login) · [3D office](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Canvas](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=canvas)
 
 Scroll through **Build**, **Office** and **Ship** or choose a chapter. Drag the 3D scene or use the arrow keys to turn it. Press Home to center it. Devices without WebGL show still renders of the same stations.
 
@@ -12,7 +24,7 @@ Choose **Open factory** to enter as a guest, or use the prefilled demo account o
 
 Open **Chat Live** beside the text prompt in **Query** or in an individual workflow's assistant. Choose English or Vietnamese, then **Start mic**. Partial speech appears as a preview. Each finished phrase goes directly to the same builder or workflow editor as a typed request. Try “Build an expense tracker” in Query, then “Limit to 2” in the workflow assistant.
 
-Voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. ATOMIX keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
+Voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. VNPT Agent Factory keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
 
 ## Build an automation
 
@@ -24,11 +36,11 @@ Voice input requires a supported browser, a secure context and microphone permis
 
 ## Deploy the standalone frontend on Vercel
 
-Import **PhuocDang2104/atomix-factory**, choose **main**, leave the Root Directory at the repository root and keep the build settings from [vercel.json](vercel.json). If the project already uses **frontend** as its root, [frontend/vercel.json](frontend/vercel.json) supplies the corresponding paths. The [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) builds the English ATOMIX site with pnpm 10.28.0. No API key, VM, remote database or environment variable is required.
+If you connect this repository to Vercel, choose **main**, leave the Root Directory at the repository root and keep the build settings from [vercel.json](vercel.json). If the project already uses **frontend** as its root, [frontend/vercel.json](frontend/vercel.json) supplies the corresponding paths. The [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) builds the English VNPT Agent Factory site with pnpm 10.28.0. No API key, VM, remote database or environment variable is required.
 
 The standalone entry uses a [bundled sample](frontend/src/features/studio/sample.json) with five departments and ten simulated agents. The PostgreSQL publication and private console are separate build targets. The previous VNPT deployment is historical.
 
-## Local preview
+## Standalone preview on an isolated build host
 
 Use Node 22.13 or later and pnpm 10.28.0. From the repository root, run the following commands.
 
@@ -61,41 +73,20 @@ Open **Agentic Factory** and ask Query to **Build an industry news agent for rob
 
 ## Use the factory
 
-1. **3D** starts at the ATOMIX entrance. After two seconds the camera pulls back to the street view and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agentic Factory** to enter the office and open **Query** automatically.
+1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agentic Factory** to enter the office and open **Query** automatically.
 2. Each page load selects **Industry Radar**. The four-minute simulation loops automatically. Choose a saved session in Query to resume personal work. Its worked example shows how eight inputs become five new stories and includes a **Download example tool** button. To start another session, choose **New agent**. Try “Build an expense tracker”, “Add fields: Project, Budget:number”, “Rename to Travel expenses” and “What changed?”. For exact control, use **Edit settings**. Query uses a built-in template assistant for record tables, boards and calculators. It does not call an external model or run user code.
 3. Switch between **3D** and **Canvas** in the header. Canvas shows the inputs, skills, model and output of one selected agent or worker. The icon rail opens **Office**, **Agents**, **Workers**, **Activity** and **Settings**. The right panel provides quick access to activity, agents, workers and Query. Sending a build request opens its workflow in Canvas. Select a department or agent for the assignment and event log. Use **Ctrl K** or **Cmd K** to search. Personal builds progress through local assembly and validation steps.
 4. Use **Download tool** after the build. Open the standalone HTML file in a browser to enter, edit and export sample records. Each version has its own storage key. Chat history and records are excluded from the file. Sessions stay in local browser storage, so changing browsers, clearing site data or changing the site origin will change what you see.
 
-Use the sun or moon in the header to switch between light and true black. Each department has one pixel animal on the 3D floor and in **Workers**. Product uses foxes, Architecture owls, Software Engineering cats, Quality raccoons and Operations a penguin. Coat and jacket colors identify the ten workers. Search by name, animal, role or task. Expand a worker to inspect its log and open its workflow. In **Settings**, enable **Reduce motion** for a static street view and seated agents. Preferences are saved in the browser.
+Use the sun or moon in the header to switch between light and true black. Each department has one pixel animal on the 3D floor and in **Workers**. Product uses foxes, Architecture owls, Software Engineering cats, Quality raccoons and Operations a penguin. Coat and jacket colors identify the ten workers. Search by name, animal, role or task. Expand a worker to inspect its log and open its workflow. In **Settings**, enable **Reduce motion** for a static tower overview and seated agents. Preferences are saved in the browser.
 
-For the previous cloud-only setup, see the [VNPT runbook](docs/runbooks/vnpt.md#atomix) and historical tag `atomix-vnpt-42ee3a6`.
+See the [Google Cloud deployment guide](docs/runbooks/gcp.md) for the current site.
 
 ## Private console · Trade Finance
 
 Văn phòng thử nghiệm cho Hong Kong AI Agents Challenge, Finance & Business #7. Người lập chọn hoặc mô tả quy trình, sửa đồ thị, thử trên bản sao, kích hoạt và chạy ngay. Người kiểm soát kiểm tra tài liệu, trả lại hoặc duyệt một thư vào hộp thử. Toàn bộ hồ sơ đều giả lập.
 
-## Bản bàn giao VNPT
-
-Tag Git `qa-vnpt-1932e2f` đánh dấu bản giao diện trắng và mô hình Central đã chạy trên VNPT. Từ Git Bash, dùng `bash scripts/vnpt-remote preview 1932e2fd5f5453f0d4dcecca60dd257c6a839be4` để nối SSH tới demo riêng đã chạy. Mở [AI Factory](http://localhost:8080) và chọn **checker → Building**. [Cách sử dụng](docs/runbooks/vnpt.md#dùng-thử-giao-diện-từ-máy-windows) · [Kết quả](docs/acceptance.md) · [Ảnh giao diện](docs/visual-review.md).
-
-Ảnh và báo cáo nằm ngoài Git. Tải bằng `bash scripts/vnpt-remote evidence 1932e2fd5f5453f0d4dcecca60dd257c6a839be4` từ máy đã cấp quyền. Chưa có đường dẫn staging HTTPS.
-
-## Bắt đầu từ bản Git sạch
-
-Máy điều phối cần Git, OpenSSH đã cấu hình alias my-cloud và Bash. GNU Make là giao diện rút gọn. Không cài package, chạy máy chủ ứng dụng hoặc tự động hóa trình duyệt tại máy điều phối. Tất cả các bước ứng dụng chạy trên VM VNPT đã nhận diện.
-
-```sh
-make vnpt-preflight
-make vnpt-sync
-make vnpt-verify
-make vnpt-evidence
-```
-
-Trên Windows có Git Bash, lệnh tương đương từng bước là `bash scripts/vnpt-remote preflight`, `sync`, `verify`, `evidence` với cùng tiền tố. Chỉ snapshot Git đã commit được chuyển. Xem [runbook VNPT](docs/runbooks/vnpt.md) để biết điều kiện kết nối và cách chạy từng bài kiểm tra.
-
-- QA khép kín dùng `bash scripts/vnpt-remote demo`. PostgreSQL, OIDC thử, worker và web chỉ giao tiếp trong mạng Docker của dự án. Danh tính QA gồm maker, checker, checker_2 và data_owner. Importer chỉ dành cho job nội bộ. Không có mật khẩu mặc định. Tên project là afdemo ghép với 9 ký tự đầu của SHA. `bash scripts/vnpt-remote down` dừng project demo của SHA đang chọn và giữ volume. Mỗi lần chạy verify dùng project afcheck riêng, tự dừng khi qua tất cả bước.
-- `bash scripts/vnpt-remote benchmark` đo trên Chromium trong VNPT. Bộ đo riêng không có trong bản phát hành. Báo cáo màn hình, SBOM và kết quả kiểm tra vào thư mục evidence theo SHA. Thư mục này nằm ngoài Git.
-- `make vnpt-release` chỉ chuyển route staging khi đã có origin HTTPS, OIDC có MFA, điều khiển hạ tầng và kiểm tra nguồn gốc. `make vnpt-rollback RELEASE=<SHA>` chỉ chấp nhận revision tốt đã ghi nhận tại staging. [Quy trình rollback](docs/runbooks/rollback.md).
+Quy trình QA và cấu hình triển khai cũ được giữ trong [runbook VNPT](docs/runbooks/vnpt.md). Bản Google Cloud chạy riêng và không sử dụng các tên miền ATOMIX.
 
 ## Phiên bản và cấu hình
 

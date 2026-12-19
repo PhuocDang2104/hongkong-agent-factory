@@ -16,11 +16,18 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
     clearcoatRoughness: 0.088,
     envMapIntensity: 0.28,
   })
+  // Only the HDR pass uses alpha to store reflection weights. The direct canvas
+  // needs opaque pixels so compositing doesn't bleach distant, fogged buildings.
+  const reflection = { value: 0 }
+  mat.onBeforeRender = renderer => {
+    reflection.value = renderer.getRenderTarget() ? .22 : 0
+  }
   mat.customProgramCacheKey = () => style === 0 ? 'vnpt-curved' : 'district-flat'
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       curtainEnv: { value: art.hdr },
       curtainNight: sunset,
+      curtainReflection: reflection,
       stoneColor: { value: new T.Color(masonry) },
       glassColor: { value: new T.Color(glass) },
       section: { value: new T.Vector4(unit, frame, spandrel, style === 0 ? storey : 3.647 + style * 0.091) },
@@ -43,7 +50,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
     uniform sampler2D curtainEnv;
     uniform vec3 stoneColor,glassColor;
     uniform vec4 section;
-    uniform float curtainNight;
+    uniform float curtainNight, curtainReflection;
     float windowHash(vec2 v){return fract(52.982*fract(dot(v,vec2(.06711056,.00583715))));}
     ` +
       shader.fragmentShader
@@ -105,7 +112,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       diffuseColor.rgb=mix(stoneColor*(.79+.22*row),glassColor*.091,pane);
       `,
         )
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=1.-.22*pane;')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=1.-curtainReflection*pane;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.69,.092+seed*.087,pane);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(.18,.47,pane);')
         .replace(

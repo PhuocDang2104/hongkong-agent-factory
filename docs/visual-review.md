@@ -1,15 +1,15 @@
-# Đối chiếu giao diện ATOMIX
+# Đối chiếu giao diện VNPT Agent Factory
 
 ## Trang chủ, đăng nhập và giọng nói
 
-- Tại [trang chủ](https://atomix-factory.duckdns.org/), cuộn qua **Build**, **Office** và **Ship**. Kiểm tra băng chuyền robot trong nhà xưởng, camera lùi qua biển ASSEMBLY, toàn cảnh thành phố, camera qua cửa kính phòng làm việc rồi hạ tới khu đóng gói. Theo dõi robot xuống hộp, máy ép nắp, kiện hàng đi vào thùng xe và xe rời bến. Cuộn xuống Product để kiểm tra chữ và thẻ lần lượt xuất hiện. Chuyển chương bằng bàn phím, kéo để xoay rồi nhấn Home để đặt lại góc nhìn. Khi tắt WebGL, mỗi chương vẫn có ảnh dựng riêng.
+- Tại [trang chủ](https://vnpt-agent-factory.34-87-189-25.sslip.io/), cuộn qua **Build**, **Office** và **Ship**. Kiểm tra băng chuyền robot trong nhà xưởng, camera lùi qua biển ASSEMBLY của VNPT, toàn cảnh thành phố, camera qua cửa kính phòng làm việc rồi hạ tới khu đóng gói. Theo dõi robot xuống hộp, máy ép nắp, kiện hàng đi vào thùng xe và xe rời bến. Cuộn xuống Product để kiểm tra chữ và thẻ lần lượt xuất hiện. Chuyển chương bằng bàn phím, kéo để xoay rồi nhấn Home để đặt lại góc nhìn. Khi tắt WebGL, mỗi chương vẫn có ảnh dựng riêng.
 - Bật **Robotics only** trong ví dụ Industry Radar. Số dòng giảm từ năm xuống ba. Trong **Meet the team**, so sánh các linh vật với trang Workers. Product dùng cáo, Architecture dùng cú, Software Engineering dùng mèo, Quality dùng gấu mèo và Operations dùng chim cánh cụt. Mia, Kai và Nova có màu lông riêng.
-- Mở [đăng nhập demo](https://atomix-factory.duckdns.org/login). Thử hiện và ẩn mật khẩu, nhập sai, dùng **Restore demo** rồi **Sign in**. Vào **Log out** dưới avatar và kiểm tra phiên làm việc lưu trong trình duyệt vẫn còn khi vào lại. Thử **Try as guest** trên điện thoại.
+- Mở [đăng nhập demo](https://vnpt-agent-factory.34-87-189-25.sslip.io/login). Thử hiện và ẩn mật khẩu, nhập sai, dùng **Restore demo** rồi **Sign in**. Vào **Log out** dưới avatar và kiểm tra phiên làm việc lưu trong trình duyệt vẫn còn khi vào lại. Thử **Try as guest** trên điện thoại.
 - Trong **Query** và trợ lý của một workflow, chọn **Chat Live**. Chọn ngôn ngữ rồi bấm **Start mic**. Kiểm tra phụ đề tạm, chỉ gửi khi nói xong, tắt tiếng, kết thúc và đổi phiên. Từ chối quyền micro rồi thử gửi bằng bàn phím. Chỉ dùng dữ liệu mẫu.
 
 ## Tầng Agents
 
-- Từ Building, chọn **Agents**. Kiểm tra mặt cắt tầng phía trên, mặt dựng phía dưới, ba dãy liền nhau, mỗi dãy năm bàn và hai cụm máy chủ sau vách kính bên phải. Đối chiếu số bàn, màu robot và tên phiên giữa nhãn 3D với danh sách.
+- Từ Building, chọn **Agents**. Kiểm tra mặt cắt tầng phía trên, mặt dựng phía dưới, mặt bằng tròn với ba dãy, mỗi dãy năm bàn và hai cụm máy chủ sau vách kính bên phải. Đối chiếu số bàn, màu robot và tên phiên giữa nhãn 3D với danh sách.
 - Tạo phiên trong Query và chọn **Inspect in Agents**. Kiểm tra camera tập trung đúng robot. Tạo phiên bản tiếp theo để xác nhận robot giữ bàn. Khi có mười sáu phiên được gán bàn, kiểm tra chuyển khu.
 - Kéo tên hoặc robot sang ô trống rồi đổi chỗ với một robot khác. Dùng **Arrange desks** để chuyển khu bằng bàn phím. Tải lại và kiểm tra vị trí, lịch chạy, workflow và lịch sử vẫn khớp từng phiên.
 - Rê chuột và nhấp vào **Company DB**. Đối chiếu phòng ban, worker và nhiệm vụ với dữ liệu chỉ đọc. **Runtime** hiển thị lịch chạy và số lượt chạy của trình duyệt.
@@ -22,9 +22,9 @@
 
 ## Agentic Factory · Bản frontend độc lập
 
-Mở [Office](http://127.0.0.1:4173/?view=building) để xem cận cảnh sảnh ATOMIX trong 2 giây. Camera lùi ra trong 3,8 giây rồi xoay quanh tòa nhà. Thao tác điều khiển tạm dừng xoay trong 8 giây. Bật Reduce motion trong Settings để bỏ qua chuyển động tự động. Kéo để đổi góc, kéo chuột phải để di chuyển và cuộn để thu phóng. Chọn Go to Agentic Factory để vào văn phòng. Chọn [Canvas](http://127.0.0.1:4173/?view=canvas) trên thanh đầu trang. Kiểm tra màn hình **Build an agent** và Query. Bộ chọn chỉ chứa hai nhóm **Agents** và **Workers**. Chọn Industry Radar để xem workflow đọc tin. Chọn Iris để kiểm tra đầu vào và đầu ra của worker phân tích nghiệp vụ. Tiến độ và nhật ký nằm trong Activity. Chọn biểu tượng bên trái để mở trang riêng.
+Mở [Office](http://127.0.0.1:4173/?view=building) để xem cận cảnh sảnh VNPT Tower trong 2 giây. Camera lùi ra trong 3,8 giây rồi xoay quanh tòa nhà. Thao tác điều khiển tạm dừng xoay trong 8 giây. Bật Reduce motion trong Settings để bỏ qua chuyển động tự động. Kéo để đổi góc, kéo chuột phải để di chuyển và cuộn để thu phóng. Chọn Go to Agentic Factory để vào văn phòng. Chọn [Canvas](http://127.0.0.1:4173/?view=canvas) trên thanh đầu trang. Kiểm tra màn hình **Build an agent** và Query. Bộ chọn chỉ chứa hai nhóm **Agents** và **Workers**. Chọn Industry Radar để xem workflow đọc tin. Chọn Iris để kiểm tra đầu vào và đầu ra của worker phân tích nghiệp vụ. Tiến độ và nhật ký nằm trong Activity. Chọn biểu tượng bên trái để mở trang riêng.
 
-Kiểm tra người đi bộ trên vỉa hè và bậc thềm. Trong Agentic Factory, đối chiếu 10 linh vật với hình đại diện và vai trò trong 5 phòng ban ở trang Workers. Tìm “Fox” để kiểm tra Iris, mở nhật ký rồi chọn Workflow. Khi vào từ Building, Query phải tự mở. Sau khi tải lại trang, phiên mặc định là **Industry Radar**. Theo dõi tiến trình tự chạy qua Activity và kiểm tra thanh đầu trang không có Live demo hoặc New tool. Chuyển giữa hai tầng và bấm logo ATOMIX để trở về sảnh. Camera cần di chuyển liền mạch khi bật chuyển động. Thử tải tệp HTML từ câu trả lời mẫu.
+Kiểm tra người đi bộ trên vỉa hè và bậc thềm. Trong Agentic Factory, đối chiếu 10 linh vật với hình đại diện và vai trò trong 5 phòng ban ở trang Workers. Tìm “Fox” để kiểm tra Iris, mở nhật ký rồi chọn Workflow. Khi vào từ Building, Query phải tự mở. Sau khi tải lại trang, phiên mặc định là **Industry Radar**. Theo dõi tiến trình tự chạy qua Activity và kiểm tra thanh đầu trang không có Live demo hoặc New tool. Chuyển giữa hai tầng và bấm logo VNPT để trở về sảnh. Camera cần di chuyển liền mạch khi bật chuyển động. Thử tải tệp HTML từ câu trả lời mẫu.
 
 Ảnh tham khảo của bản trước gồm `release-example.png`, `release-example-dark.png` và `release-example-mobile.png`.
 
@@ -34,7 +34,7 @@ Kiểm tra người đi bộ trên vỉa hè và bậc thềm. Trong Agentic Fac
 
 ## ATOMIX · Agentic Tool Operations & Manufacturing for Infrastructure eXecution
 
-[Mở ATOMIX](https://atomix-factory.duckdns.org) và chọn **Building → Street** để xem góc nhìn từ đường phố. Khối tháp có các đường tối dọc mặt kính, khe phản sáng, cạnh vát và đế thu hẹp dần về sảnh. **Aerial** mở [toàn cảnh từ trên cao](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-aerial.png). Có thể kéo để xoay, cuộn để phóng to và bấm vào tháp để vào văn phòng.
+[Mở ATOMIX](https://vnpt-agent-factory.34-87-189-25.sslip.io) và chọn **Building → Street** để xem góc nhìn từ đường phố. Khối tháp có các đường tối dọc mặt kính, khe phản sáng, cạnh vát và đế thu hẹp dần về sảnh. **Aerial** mở [toàn cảnh từ trên cao](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-aerial.png). Có thể kéo để xoay, cuộn để phóng to và bấm vào tháp để vào văn phòng.
 
 ![Góc đường phố chụp trên tên miền ATOMIX](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/public-street.png)
 

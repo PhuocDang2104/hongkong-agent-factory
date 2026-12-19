@@ -1,8 +1,10 @@
-# Trình diễn ATOMIX trong 90 giây
+# Trình diễn VNPT Agent Factory trong 90 giây
+
+Mở [VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
 
 ## Industry Radar · Mở workflow từ bàn 01
 
-1. Từ **Building**, chọn **Agents & Tools** rồi bấm robot **Industry Radar** ở bàn 01. Cảnh 3D thu nhỏ vào góc dưới bên phải canvas. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Run workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
+1. Từ **Building**, chọn **Agents** rồi bấm robot **Industry Radar** ở bàn 01. Cảnh 3D thu nhỏ vào góc dưới bên phải canvas. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Run workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
 2. Nhập **Keep only robotics** vào **Workflow assistant**. Mở **Add skill**, kéo LinkedIn vào vùng trống rồi chạy lại. Kết quả có bốn tin về robotics.
 3. Bấm khung 3D nhỏ hoặc nhấn **Esc** để trở về văn phòng. Mở **Agents**, mở rộng một worker và chọn **Workflow**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
 4. Trong **Query**, nhập **Build an industry news agent for robotics**. Mở bàn của agent, chọn **Open workflow** và thử **Limit to 3**. Sau khi kiểm tra đầu ra, chọn **Apply to desk**.
@@ -13,10 +15,14 @@
 | Thời gian | Thao tác | Điểm cần quan sát |
 | --- | --- | --- |
 | 0–15 giây | Mở **Office** | Camera lùi khỏi sảnh, người đi bộ di chuyển trên vỉa hè và bậc thềm. Phiên mẫu tự chạy. |
-| 15–35 giây | Chọn **Go to Software Factory** | Query tự mở với **Industry Radar · Demo**. Xem yêu cầu mẫu, phép tính và nút tải. |
+| 15–35 giây | Chọn **Go to Agentic Factory** | Query tự mở với **Industry Radar**. Xem yêu cầu mẫu, phép tính và nút tải. |
 | 35–50 giây | Chọn một phòng ban rồi một robot | Xem workflow riêng của worker. Mở **Agents** để xem nhiệm vụ và nhật ký. |
-| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** hoặc **Iris** | Lúc đầu Canvas mở **New tool** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Activity** để theo dõi tiến độ của phiên. |
+| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** hoặc **Iris** | Lúc đầu Canvas mở **Build an agent** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Activity** để theo dõi tiến độ của phiên. |
 | 70–90 giây | Mở **Query**, chọn **Download example tool** | Mở tệp HTML đã tải để thử nhập dữ liệu giả lập. |
+
+## Dịch vụ VNPT AI
+
+Trong **Query**, chọn **VNPT AI**. Bản công khai hiển thị trạng thái tắt của SmartVoice, SmartReader và liên kết mở GoMeet. Chỉ trình diễn chuyển giọng nói, đọc tài liệu hoặc gọi dịch vụ thật khi có [gateway riêng](vnpt-ai.md) đã được cấp quyền. Dùng đoạn thu âm mẫu hoặc ảnh giả lập. Xem lại văn bản, chỉnh sửa rồi chọn **Add to draft** trước khi gửi.
 
 ## Kịch bản riêng cho Trade Finance trên VNPT
 
