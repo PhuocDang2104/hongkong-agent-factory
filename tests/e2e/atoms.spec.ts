@@ -56,7 +56,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await page.getByLabel('Find a skill').fill('vnpt')
   await expect(page.locator('.skill-shelf .skill-choice')).toHaveCount(11)
   await shot(page, 'atoms-query-skills')
-  await page.keyboard.press('Escape')
+  await click('Message')
   await page.getByLabel('Message Query').fill('Build an expense tracker')
   await click('Send message')
   await expect(page.locator('.kind-smartbotIn')).toBeVisible()

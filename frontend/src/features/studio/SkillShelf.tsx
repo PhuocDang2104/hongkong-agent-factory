@@ -3,7 +3,7 @@ import {
   Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
   Rss, ScanEye, Search, Sparkles, Trash2, Workflow, X,
   AudioLines, Volume2, MessagesSquare, ScanText, FileSearch, FileCheck2, TrendingUp,
-  ChartNoAxesCombined, MessageSquareDown, Reply, BellRing,
+  ChartNoAxesCombined, Inbox, Reply, BellRing,
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, describeRecipe, runRecipe, type Recipe } from './recipes'
@@ -15,7 +15,7 @@ export { glyphName, pickName } from './skillCatalog'
 const icons = {
   stt: AudioLines, tts: Volume2, conversationSummary: MessagesSquare, ocr: ScanText,
   informationExtraction: FileSearch, documentSummary: FileCheck2, vnSocial: TrendingUp,
-  sentiment: ChartNoAxesCombined, smartbotIn: MessageSquareDown, smartbotReply: Reply, smartbotNotify: BellRing,
+  sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotReply: Reply, smartbotNotify: BellRing,
   rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
   operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks,
