@@ -6,7 +6,7 @@ import { dock, lineX, lineZ } from './TourStations'
 // Steer the lens directly so a close focus point can't whip the view around a corner.
 type Shot = [number, number, number, number, number, number]
 const office: Shot = [1.12, 1.99, 10.84, 13.42, 14.46, 41]
-const windowApproach: Shot = [.25, 1.63, 13.7, 1, 6, 43]
+const windowApproach: Shot = [.25, 1.63, 19.65, 1, 6, 43]
 const build: Shot[] = [
   [lineX + 3.6, grade + 3.26, lineZ + 5.1, 37.76, 12.42, 42],
   [lineX + 2.84, -78.82, 2, 18, 7, 43],

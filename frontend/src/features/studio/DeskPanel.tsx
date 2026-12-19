@@ -214,7 +214,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
               <Clock3 />
               {due ? 'Next · ' + stamp(due) : 'Manual only'}
             </div>
-            {due > 0 && <small>Keep ATOMIX open. Missed runs resume once.</small>}
+            {due > 0 && <small>Keep this tab open. Missed runs resume once.</small>}
             {target && (
               <button className="desk-next" onClick={() => choose(target.id)}>
                 <ArrowRight />
@@ -421,7 +421,7 @@ function Config({
         </label>
       )}
       <p>
-        Keep ATOMIX open for scheduled runs. If the browser sleeps or closes, one missed run resumes on
+        Keep this tab open for scheduled runs. If the browser sleeps or closes, one missed run resumes on
         return.
       </p>
       <label>

@@ -1,8 +1,8 @@
 .front-page {
-  --royal: #2254ee;
-  --ink: #101e38;
-  --muted: #52607a;
-  --rim: #dfe5f0;
+  --royal: #006cb5;
+  --ink: #0d2c49;
+  --muted: #455e74;
+  --rim: #dae6ef;
   color: var(--ink);
   font: 15px/1.5 'Inter Variable', system-ui, sans-serif;
   background: #fff;
@@ -52,7 +52,7 @@
   position: absolute; top: 14px; left: var(--pad); right: 17px; z-index: 4;
   font-size: 13px; font-weight: 590;
 }
-.front-page .brand-lockup { gap: 10px; font-size: 23px; letter-spacing: .025em; font-weight: 845; color: #122748 }
+.front-page .brand-lockup { gap: 7px; color: var(--ink) }
 .front-top nav { gap: clamp(16px, 2vw, 40px); margin-left: 2vw }
 .top-actions {
   padding: 5px; border-radius: 15px; gap: 2px; margin-left: auto; background: #fffffff5;
@@ -64,9 +64,9 @@
   font-weight: 620; border-radius: 11px; padding: 0 19px; height: 48px; font-size: 14px;
 }
 .front-page .blue-cta {
-  color: white; background: var(--royal); box-shadow: 0 4px 12px #2254ee38, inset 0 1px #ffffff29;
+  color: white; background: var(--royal); box-shadow: 0 4px 12px #006cb538, inset 0 1px #ffffff29;
 }
-.front-page .blue-cta:hover { color: white; background: #143ed7; transform: translateY(-2px) }
+.front-page .blue-cta:hover { color: white; background: #004f8f; transform: translateY(-2px) }
 .front-page .outline-cta { background: #ffffffec; border: 1px solid #cbd5e5 }
 .front-page .outline-cta:hover { border-color: #98aff0; transform: translateY(-2px) }
 .top-actions .blue-cta { font-size: inherit; border-radius: 10px; height: 40px; padding-inline: 16px }
@@ -75,7 +75,8 @@
   font-size: 11px; line-height: 1.4; text-transform: uppercase; font-weight: 690;
   letter-spacing: .105em; color: #56657c; display: flex; align-items: center; gap: 10px;
 }
-.tour-eyebrow i { height: 7px; width: 7px; background: var(--royal); border-radius: 50%; box-shadow: 0 0 0 4px #e2eaff }
+.tour-eyebrow { color: var(--royal) }
+.tour-eyebrow i { height: 7px; width: 7px; background: #009ad1; border-radius: 50%; box-shadow: 0 0 0 4px #def4fd }
 .tour-copy h1 {
   font-weight: 755; letter-spacing: -.066em; font-size: clamp(48px, min(5.2vw, 9.3vh), 104px);
   line-height: 1.025; margin: 21px 0 20px; text-wrap: balance;
@@ -185,8 +186,8 @@
 .sign-title, .example-row { justify-content: space-between }
 .sign-card h2 { font-size: 33px; line-height: 1.22; letter-spacing: -.05em; font-weight: 740 }
 .sign-title span {
-  font-size: 11px; font-weight: 650; color: #1848c7; padding: 6px 11px;
-  border-radius: 30px; background: #e5edff;
+  font-size: 11px; font-weight: 650; color: #005a99; padding: 6px 11px;
+  border-radius: 30px; background: #e1f3fe;
 }
 .sign-card p { font-size: 14px; color: var(--muted); margin-top: 10px }
 .sign-card label { display: block; font-size: 13px; font-weight: 610; margin: 19px 0 7px }
@@ -194,7 +195,7 @@
   width: 100%; height: 46px; background: white; border: 1px solid #cfd8e7; border-radius: 10px;
   padding: 0 13px; font: inherit; font-size: 14px; color: var(--ink);
 }
-.sign-card input:focus { outline: 3px solid #2254ee26; border-color: var(--royal) }
+.sign-card input:focus { outline: 3px solid #006cb526; border-color: var(--royal) }
 .password-box { position: relative }
 .password-box button { position: absolute; right: 4px; top: 2px; width: 42px; height: 42px }
 .password-box input { padding-right: 44px }
@@ -267,7 +268,7 @@
   .front-page { --pad: 21px; --round: 18px }
   .journey-pin { padding: 5px; min-height: 650px }
   .front-top, .front-login .front-top { top: 13px; left: var(--pad); right: var(--pad); gap: 8px }
-  .front-page .brand-lockup { font-size: 18px; gap: 6px }
+  .front-page .brand-lockup { gap: 6px }
   .brand-lockup img { width: 29px; height: 29px }
   .front-top nav { display: none }
   .front-top .mobile-links { display: flex; width: 36px; height: 36px; border-radius: 10px }
@@ -313,7 +314,7 @@
   .front-story { padding-bottom: 12px }
   .feature-grid, .radar-preview { grid-template-columns: 1fr; gap: 20px }
   .front-page footer { flex-wrap: wrap }
-  .front-page footer span { order: 3; width: 100% }
+  .front-page footer > span { order: 3; width: 100% }
   .tour-example { padding: 18px; min-height: 390px }
 }
 @media(max-width: 380px) {

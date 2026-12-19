@@ -26,6 +26,7 @@ import {
 } from './composer'
 import { download, starter } from './factory'
 import { ChatLive, LiveButton } from './ChatLive'
+import { VnptInput } from './VnptInput'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
 
@@ -197,7 +198,7 @@ function SampleThread() {
       <div className="sample-answer">
         <div className="answer-by">
           <img src="/mark.svg" width={22} height={22} alt="" />
-          ATOMIX <span>Example</span>
+          VNPT <span>Example</span>
         </div>
         <h2>Industry Radar</h2>
         <ul>
@@ -241,6 +242,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   const { run, busy, draft, send, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
+  const [vnpt, openVnpt] = useState<string>()
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const active = run.active[0]
@@ -253,6 +255,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
   }, [run.session.id, edit, live])
+  useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   return (
     <div className="query-body">
       <div className="row query-select">
@@ -367,7 +370,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                   blank ? 'Describe your automation…' : 'Ask about this workflow or request a change…'
                 }
               />
-              <div className="row">
+              <div className="row query-inputs">
                 <button
                   type="button"
                   className="link-button"
@@ -378,12 +381,25 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                   {blank ? <LayoutTemplate /> : <FileSliders />}
                   {blank ? 'Use a template' : 'Edit settings'}
                 </button>
+                <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy}
+                  onClick={() => openVnpt(run.session.id)}>
+                  VNPT AI
+                </button>
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label="Send message" disabled={!draft.trim() || busy}>
                   <ArrowUp />
                 </button>
               </div>
             </form>
+            {vnpt === run.session.id && !busy && (
+              <VnptInput draft={draft} close={(value) => {
+                openVnpt(undefined)
+                if (value !== undefined) {
+                  write(value)
+                  input.current?.focus()
+                }
+              }} />
+            )}
             <small role="status">
               {work.saved
                 ? 'Local simulation · Saved in this browser'

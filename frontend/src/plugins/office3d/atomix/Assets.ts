@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
+import { radius } from './TowerProfile'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
@@ -169,7 +170,7 @@ export class Assets {
             '#include <project_vertex>',
             `
         #include <project_vertex>
-        atlasUV=vec2(.5)+(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz/vec2(36.8,24.63);
+        atlasUV=vec2(.5)+(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz/${(2 * radius).toFixed(2)};
         `,
           )
         shader.fragmentShader =

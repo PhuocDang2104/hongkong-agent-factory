@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Run from an extracted, self-contained source tree on the Google Cloud VM.
+set -euo pipefail
+root=/srv/vnpt-agent-factory
+test "$(hostname -s)" = phuoc-web-vm
+test "$(id -un)" = dev-phuoc
+cd "$(dirname "$0")/.."
+rev=$(basename "$PWD")
+[[ "$rev" =~ ^[a-f0-9]{40}$ && "$PWD" = "$root/sources/$rev" ]]
+umask 077
+mkdir -p "$root/evidence/$rev" "$root/deploy/secrets"
+out="$root/evidence/$rev"
+export STUDIO_SECRETS="$root/deploy/secrets"
+export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
+compose() {
+  docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "$@"
+}
+build() {
+  # Same base digests and frozen lockfiles. Alpine drops older patch packages from the index.
+  local area=$1
+  shift
+  sed -E '/^RUN apk /,/^[^ ]/s/=[0-9.]+-r[0-9]+//g; /^USER 101$/i RUN chmod 644 /etc/nginx/conf.d/default.conf \&\& chmod -R a+rX /usr/share/nginx/html' \
+    "$area/Dockerfile" > "$out/$area.Dockerfile"
+  docker build -f "$out/$area.Dockerfile" --progress=plain "$@" . > "$out/$area.log" 2>&1 ||
+    { tail -40 "$out/$area.log"; return 1; }
+}
+isolated() {
+  docker run --rm --network none --cpus=2 --memory=3g --cap-drop ALL --security-opt no-new-privileges "$@"
+}
+case "${1:-}" in
+  test-api)
+    build backend --target test -t "vnpt-factory-test:$rev"
+    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py'
+    ;;
+  test-web)
+    build frontend --target test -t "vnpt-factory-test-web:$rev"
+    isolated "vnpt-factory-test-web:$rev" sh -ec 'pnpm lint; pnpm test; pnpm build:factory'
+    ;;
+  build)
+    build backend -t "$STUDIO_API"
+    build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix
+    ;;
+  deploy)
+    exec 9>"$root/deploy/lock"
+    flock -w 20 9
+    for item in admin reader; do
+      file="$STUDIO_SECRETS/$item"
+      if ! test -e "$file"; then
+        openssl rand -hex 32 | tr -d '\n' > "$file"
+        chmod 444 "$file"
+      fi
+      test -s "$file"
+    done
+    compose config --quiet
+    compose up --wait --wait-timeout 100 -d db
+    compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+    compose up --wait --wait-timeout 100 -d web
+    curl --fail --silent http://127.0.0.1:8103/ | grep -q 'VNPT Agent Factory'
+    curl --fail --silent http://127.0.0.1:8103/api/v1/office | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
+    echo "$rev" > "$root/deploy/current"
+    compose ps
+    ;;
+  smoke)
+    test "$(cat "$root/deploy/current")" = "$rev"
+    origin=https://vnpt-agent-factory.34-87-189-25.sslip.io
+    curl --fail --silent "$origin/" | grep -q 'VNPT Agent Factory'
+    test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
+    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
+    docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
+      --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
+      -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
+      -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$out:/evidence" atomix-qa:1.57 sh -ec '
+        export DISPLAY=:44
+        Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+        sleep 1
+        pnpm exec playwright test public-office.spec --reporter=list'
+    ;;
+  *) echo 'Expected test-api | test-web | build | deploy | smoke' >&2; exit 64 ;;
+esac

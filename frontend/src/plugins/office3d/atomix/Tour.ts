@@ -1,7 +1,7 @@
 // Times use visible seconds, independent of frame rate and asset loading.
 export const entranceHold = 2
 export const revealDuration = 3.8
-export const streetYaw = -41
+export const streetYaw = -12
 const orbitSpeed = 3.25
 const entranceRange = 0.405
 

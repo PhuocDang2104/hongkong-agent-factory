@@ -1,0 +1,95 @@
+.studio .compose .query-inputs {
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+.studio .query-inputs .link-button { margin: 0 auto 0 0 }
+.studio .query-inputs .vnpt-entry,
+.studio .compose .query-inputs .live-entry {
+  margin: 0;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 620;
+  border-radius: 16px;
+  background: var(--hover);
+  color: var(--primary);
+}
+.studio .query-inputs .vnpt-entry:enabled:hover,
+.studio .compose .query-inputs .live-entry:enabled:hover,
+.studio .vnpt-input .vnpt-confirm {
+  color: white;
+  background: var(--accent);
+}
+.studio .vnpt-input {
+  margin: auto;
+  width: min(398px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  box-shadow: var(--lift);
+  padding: 18px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.vnpt-input[open] { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+.vnpt-input::backdrop { background: #061e3c70 }
+.vnpt-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px }
+.vnpt-services button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--surface2);
+  color: var(--ink);
+}
+.vnpt-services button:is(:enabled:hover, [aria-pressed='true']) {
+  border-color: var(--primary);
+  background: var(--hover);
+}
+.vnpt-services svg, .vnpt-meet svg { color: var(--primary); width: 20px; height: 20px }
+.vnpt-services svg { margin-bottom: 5px }
+.vnpt-services span, .vnpt-input p, .vnpt-meet span {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.55;
+}
+.vnpt-input label { display: grid; gap: 7px; font-size: 13px; font-weight: 600 }
+.studio .vnpt-input input[type=file], .studio .vnpt-input textarea {
+  width: 100%;
+  font-weight: 400;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+}
+.vnpt-input textarea { resize: vertical; line-height: 1.5 }
+.vnpt-input p[role=alert] { color: var(--primary); font-weight: 600 }
+.vnpt-input .vnpt-confirm { height: 39px; font-weight: 600 }
+.vnpt-input .vnpt-confirm:enabled:hover { background: #00558f }
+.vnpt-meet {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.vnpt-meet span { flex: 1 }
+.vnpt-meet strong { display: block; font-size: 14px; color: var(--ink) }
+.vnpt-meet:hover strong { color: var(--primary); text-decoration: underline }
+@media (max-width: 470px) {
+  .studio .query-inputs .vnpt-entry, .studio .compose .query-inputs .live-entry { font-size: 11px }
+  .studio .vnpt-input { padding: 14px }
+  .vnpt-input textarea { font-size: 16px }
+}
+@media (max-width: 390px) {
+  .studio .query-inputs .live-entry span { display: none }
+  .studio .compose .query-inputs .live-entry { width: 32px; padding: 0 }
+}

@@ -1,9 +1,40 @@
 import { defineConfig } from 'vitest/config'
+import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { cpSync } from 'node:fs'
 const full = process.env.BUILD_OFFICE_3D === 'true'
+
+// Only the private loopback server adds the gateway credential. No client define or bundle secret.
+function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | undefined {
+  if (!secret || !/^[!-~]{32,}$/.test(secret)) return
+  return {
+    '^/api/vnpt/(capabilities|stt|ocr)$': {
+      target: 'http://127.0.0.1:8091',
+      proxyTimeout: 100_000,
+      bypass(req) {
+        const { host, origin } = req.headers
+        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) return false
+        if (!host || !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false
+        if (req.headers['sec-fetch-site'] !== 'same-origin') return false
+        const read = req.url === '/api/vnpt/capabilities'
+        if (req.method !== (read ? 'GET' : 'POST')) return false
+        if ((!read || origin) && origin !== 'http://' + host) return false
+      },
+      configure(proxy) {
+        proxy.on('proxyReq', (request) => {
+          request.setHeader('X-VNPT-Gateway', secret)
+          request.removeHeader('Cookie')
+          request.removeHeader('Authorization')
+        })
+      },
+    },
+  }
+}
+const proxy = vnptProxy(process.env.VNPT_GATEWAY_SECRET)
 export default defineConfig(({ mode }) => ({
+  server: { host: '127.0.0.1', proxy },
+  preview: { host: '127.0.0.1', proxy },
   publicDir: mode === 'atomix' || mode === 'standalone' ? 'studio-public' : 'public',
   plugins: [
     react(),

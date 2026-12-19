@@ -1,8 +1,8 @@
 export const seats = [
   {
     id: 'ava',
-    x: -2.33,
-    z: -5.22,
+    x: -2.62,
+    z: -10.72,
     room: 'product',
     shirt: 0x3e638b,
     skin: 0xf3b282,
@@ -11,8 +11,8 @@ export const seats = [
   },
   {
     id: 'atlas',
-    x: -8.36,
-    z: -5.1,
+    x: -8.83,
+    z: -5.99,
     room: 'architecture',
     shirt: 0x238e99,
     skin: 0xc07d51,
@@ -21,8 +21,8 @@ export const seats = [
   },
   {
     id: 'iris',
-    x: 2.16,
-    z: -5.22,
+    x: 2.62,
+    z: -10.72,
     room: 'product',
     shirt: 0xe5aa34,
     skin: 0xf6b489,
@@ -31,8 +31,8 @@ export const seats = [
   },
   {
     id: 'owen',
-    x: -10.81,
-    z: -5.1,
+    x: -11.87,
+    z: -5.99,
     room: 'architecture',
     shirt: 0x336581,
     skin: 0x9d603f,
@@ -41,8 +41,8 @@ export const seats = [
   },
   {
     id: 'mia',
-    x: -5.81,
-    z: 2.12,
+    x: -7.69,
+    z: 3.78,
     room: 'engineering',
     shirt: 0xf39070,
     skin: 0xf5c090,
@@ -51,8 +51,8 @@ export const seats = [
   },
   {
     id: 'kai',
-    x: -11.28,
-    z: 6.51,
+    x: -12.84,
+    z: 8.46,
     room: 'engineering',
     shirt: 0x4262b1,
     skin: 0xf6bb83,
@@ -61,8 +61,8 @@ export const seats = [
   },
   {
     id: 'nova',
-    x: -5.81,
-    z: 6.51,
+    x: -7.69,
+    z: 8.46,
     room: 'engineering',
     shirt: 0x7f66b4,
     skin: 0xd4885f,
@@ -71,8 +71,8 @@ export const seats = [
   },
   {
     id: 'theo',
-    x: 6.81,
-    z: -5.03,
+    x: 7.78,
+    z: -5.63,
     room: 'quality',
     shirt: 0x3d8a65,
     skin: 0xe89d62,
@@ -81,8 +81,8 @@ export const seats = [
   },
   {
     id: 'zara',
-    x: 11.18,
-    z: -5.03,
+    x: 12.9,
+    z: -5.63,
     room: 'quality',
     shirt: 0xe17866,
     skin: 0x915c40,
@@ -91,12 +91,12 @@ export const seats = [
   },
   {
     id: 'jude',
-    x: 6.92,
-    z: 4.36,
+    x: 8.1,
+    z: 7.55,
     room: 'operations',
     shirt: 0x337d88,
     skin: 0xf2b588,
     hair: 0x5a331b,
     style: 3,
   },
-].map((s) => ({ ...s, x: s.x * 1.24, z: s.z * 1.27 }))
+]

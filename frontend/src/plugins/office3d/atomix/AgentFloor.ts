@@ -1,119 +1,91 @@
 import * as T from 'three'
 import { Instances, robot, type Assets } from './Assets'
 import { racks, slots } from './Bays'
-import { panes, pendant } from './Floor'
+import { arc, carpets, featureWall, officePlate, pendant } from './RoundOffice'
 import { desk, plant, screen, servers, shelf } from './Furniture'
 import { Kit, Library, frame, cream, ink, oak } from './Kit'
 
-export const rise = 4.25
+export { storey as rise } from './TowerProfile'
 
-export function agentFloor(art: Assets) {
+export function agentFloor(art: Assets, glazing: T.Material) {
   const library = new Library(art)
   const m = new Kit(library)
   const rails = new Kit(library)
   const crew = new Instances(art, true)
-  // One extra storey beneath the cut. Keep the desktop coordinate system at y = 0.
-  m.box(0, -2.35, 0, 36.63, 4.2, 24.46, 0x244560)
-  for (const side of [-1, 1]) {
-    for (let i = -10; i <= 10; i++) {
-      m.add('metal', 1.83 * i, -2.38, side * 12.27, 0.091, 4.14, 0.15, 0xbacbd5)
-    }
-    for (let i = -7; i <= 7; i++) {
-      m.add('metal', side * 18.34, -2.38, 1.745 * i, 0.15, 4.14, 0.091, 0xbacbd5)
-    }
-    m.add('pane', 0, -2.28, side * 12.25, 36.59, 3.65, 0.035, 0x78a9ce)
-    m.add('pane', side * 18.33, -2.28, 0, 0.035, 3.65, 24.46, 0x78a9ce)
-  }
-  m.add('metal', 0, -0.27, 0, 37.11, 0.47, 24.91, 0x60738a)
-  m.add('stone', 0, -0.037, 0, 36.93, 0.074, 24.77, 0xe1e6e6)
-  m.add('glow', 0, -0.18, 12.47, 36.86, 0.044, 0.036, 0x94eaff)
-  panes(m, 0, -12.12, 0, 36.3, 4.14, 20, true)
-  panes(m, 18.1, 0, -Math.PI / 2, 24.23, 4.14, 14, true)
+  officePlate(m, glazing)
+  featureWall(m, 'AGENTS')
   for (const sign of [-1, 1]) {
-    m.add('pane', sign * 18.1, 0.42, 0, 0.05, 0.84, 24.15, 0x8ac6de)
-    m.box(sign * 18.1, 0.87, 0, 0.09, 0.06, 24.15, frame)
-    for (let i = -6; i <= 6; i++) m.post(sign * 18.1, 0.42, i * 2, 0.071, 0.84, frame)
+    m.at(8.95 * sign, 0, -13.96, -sign * 0.57, () => {
+      shelf(m, 0, 0, 0, 5.25)
+      screen(m, 0, 0, 1.12, 3.58, sign === 1 ? 3 : 2)
+      plant(m, -sign * 3.38, 0, 1.58)
+    })
+    // Inlaid strips mark the clear paths between each crescent of desks.
+    m.at(0, 0, 24.85 * sign, sign > 0 ? 0 : Math.PI, () => {
+      arc(m, 30, -0.39, 0.78, 36, (w, i) => {
+        m.box(0, 0.003, 0, w + 0.004, 0.008, 0.082, 0x638fb2)
+        if (i % 2) m.add('glow', 0, 0.009, 0, 0.23, 0.005, 0.055, 0xa0edff)
+      })
+    })
   }
-  panes(m, 0, 12.08, 0, 36.25, 0.73, 18, true)
-
-  // Slatted back wall and recessed signage, flanked by display panels.
-  m.box(0, 2, -11.72, 23.8, 4, 0.38, 0x183249)
-  for (let i = -56; i <= 56; i++) {
-    m.add('oak', i * 0.21, 2, -11.46, 0.11, 4, 0.18, 0xdca46d)
-  }
-  m.soft(0, 2.26, -11.22, 7.72, 2.72, 0.39, ink)
-  m.panel('operations', 0, 2.26, -11, 7.54, 2.57, (g) => {
-    g.fillStyle = '#0b2136'
-    g.fillRect(0, 0, 512, 288)
-    g.textAlign = 'center'
-    g.fillStyle = '#69e3d0'
-    g.font = 'bold 24px sans-serif'
-    g.fillText('A T O M I X', 256, 75)
-    g.fillStyle = '#f1fbff'
-    g.font = 'bold 52px sans-serif'
-    g.fillText('Agents', 256, 159, 460)
-    g.fillStyle = '#79dcec'
-    for (let i = 0; i < 6; i++) g.fillRect(158 + i * 34, 211, 26, 6)
+  arc(m, 16.98, Math.PI - 0.96, 1.92, 20, (width, i) => {
+    m.soft(0, 0.36, 0, width, 0.72, 0.863, 0xf5f2ed)
+    m.add('oak', 0, 0.745, 0, width, 0.082, 0.783, oak)
+    if (i % 5 < 3) {
+      plant(m, -0.38, 0, 0.62, 0.79)
+      plant(m, 0.38, 0, 0.49, 0.79)
+    } else m.soft(0, 0.822, 0, width - 0.026, 0.115, 0.74, 0x638fb2)
   })
-  for (const sign of [-1, 1]) {
-    const x = 8.26 * sign
-    shelf(m, x, -10.88, 0, 6.8)
-    screen(m, x, -10.97, 1.07, 4.21, sign === 1 ? 3 : 2)
-    plant(m, sign * 4.34, -10.45, 1.46)
-  }
 
-  // A continuous workstation grid with a separate glazed services aisle to the east.
-  m.box(-2.85, 0.006, 0, 29.42, 0.012, 18.54, 0xb3c6d5)
-  m.box(15, 0.012, -0.75, 5.47, 0.024, 18.6, 0x465a70)
+  // Both service cabinets remain accessible on the east side of the floor.
   for (const { x, z, id } of racks) {
     const accent = id === 'database' ? 0x44ead3 : 0x68afff
-    panes(m, 12.16, z + 0.85, Math.PI / 2, 7.2, 3.1, 4)
+    m.add('pane', 11.62, 1.42, z, 0.061, 2.84, 5.48, 0x71bce1)
+    m.box(11.62, 2.86, z, 0.103, 0.069, 5.5, frame)
+    for (const dz of [-2.74, 0, 2.74]) m.post(11.62, 1.42, z + dz, 0.089, 2.84, frame)
     m.box(x, 0.075, z, 4.64, 0.14, 2.44, 0x203751)
     m.add('glow', x, 0.09, z + 1.23, 4.59, 0.046, 0.034, accent)
     servers(m, x, z, 0)
     for (const side of [-1, 1]) {
       m.add('metal', x + side * 1.71, 1.37, z, 0.14, 2.74, 1.2, 0x203247)
       m.add('glow', x + side * 1.71, 1.42, z + 0.61, 0.035, 2.42, 0.03, accent)
-      m.box(x + side * 1.97, 0.06, z + 0.67, 0.055, 0.05, 6.9, 0x90a7c4)
+      m.box(x + side * 1.97, 0.015, z + 0.67, 0.055, 0.03, 5.22, 0x90a7c4)
     }
     m.soft(x, 2.68, z, 3.66, 0.2, 1.3, 0x283d55)
     m.add('glow', x, 2.65, z + 0.65, 3.18, 0.04, 0.026, accent)
     for (let j = 0; j < 12; j++) {
       m.box(x, 2.788, z - 0.48 + j * 0.085, 2.7, 0.018, 0.036, ink)
-      m.box(x, 0.034, z + 1.82 + j * 0.098, 3.31, 0.018, 0.048, 0x1c2b3f)
+      m.box(x, 0.011, z + 1.82 + j * 0.098, 3.31, 0.022, 0.048, 0x1c2b3f)
     }
-  }
-  for (const x of [-15.2, -8.6, 0, 8.6, 15.2]) {
-    m.soft(x, 0.37, 10.34, 4.82, 0.74, 1.03, 0xf5f0df)
-    m.add('oak', x, 0.756, 10.34, 4.62, 0.061, 0.93, oak)
-    for (const dx of [-1.68, -0.59, 0.59, 1.68]) plant(m, x + dx, 10.34, 0.64, 0.79)
   }
 
+  const pods = slots.map(({ x, z }, i) => ({
+    x, z: z - 0.37, color: [0xbcd4ec, 0xb8ddec, 0xb4c8e7][Math.floor(i / 5)],
+  }))
+  carpets(m, pods, 2.66)
   const robots = slots.map(({ x, z, color }, i) => {
-    const textile = [0xc0d9fc, 0xc7e3f8, 0xc4d6f4][Math.floor(i / 5)]
-    m.add('wool', x, 0.017, z - 0.28, 5.77, 0.014, 5.99, textile)
-    m.box(x, 0.027, z + 2.56, 5.44, 0.012, 0.035, 0xf1faff)
-    for (const sign of [-1, 1]) {
-      m.box(x + sign * 2.69, 0.028, z + 2.21, 0.047, 0.014, 0.69, color)
-      m.box(x + sign * 2.35, 0.031, z + 2.55, 0.73, 0.015, 0.052, color)
-    }
+    const textile = pods[i].color
+    m.at(x, 0, pods[i].z, 0, () => {
+      arc(m, 2.6, Math.PI - 0.78, 1.56, 12, (width) => {
+        m.box(0, 0.015, 0, width + 0.005, 0.013, 0.075, color)
+      })
+    })
     desk(m, x, z, i % 4)
     m.soft(x, 0.68, z + 0.723, 3.05, 0.31, 0.064, ink)
     m.add('glow', x, 0.68, z + 0.759, 2.87, 0.039, 0.022, color)
-    m.soft(x, 0.54, z - 2.72, 4.75, 1.08, 0.48, cream)
-    m.add('metal', x, 1.11, z - 2.72, 4.82, 0.094, 0.54, 0xbed1e6)
-    plant(m, x - 1.92, z - 2.72, 0.51, 1.16)
+    m.soft(x, 0.54, z - 2.44, 4.75, 1.08, 0.48, cream)
+    m.add('metal', x, 1.11, z - 2.44, 4.82, 0.094, 0.54, 0xbed1e6)
+    plant(m, x - 1.92, z - 2.44, 0.51, 1.16)
     // Felt partitions and a small reference shelf behind each workstation.
-    m.soft(x, 1.36, z - 2.81, 2.69, 0.41, 0.09, textile)
-    m.add('metal', x, 1.57, z - 2.81, 2.73, 0.026, 0.093, frame)
+    m.soft(x, 1.36, z - 2.53, 2.69, 0.41, 0.09, textile)
+    m.add('metal', x, 1.57, z - 2.53, 2.73, 0.026, 0.093, frame)
     for (let j = 0; j < 5; j++) {
       const height = 0.31 + ((j + i) % 3) * 0.062
       const spine = x + 1.48 + j * 0.135
-      m.box(spine, 1.16 + height / 2, z - 2.7, 0.125, height, 0.29, j % 2 ? color : ink)
-      m.box(spine, 1.24, z - 2.55, 0.09, 0.038, 0.018, cream)
+      m.box(spine, 1.16 + height / 2, z - 2.42, 0.125, height, 0.29, j % 2 ? color : ink)
+      m.box(spine, 1.24, z - 2.27, 0.09, 0.038, 0.018, cream)
     }
-    rails.box(x, 4.1, z, 5.12, 0.078, 0.082, frame)
-    pendant(rails, x, z, 3.56, 3.69)
+    pendant(rails, x, z, 3.56)
     const agent = robot(crew, color, i % 3, true)
     agent.root.position.set(x, 0, z - 0.937)
     agent.root.scale.setScalar(1.09)
@@ -133,7 +105,7 @@ export function agentFloor(art: Assets) {
     group.add(cable, tip, pulse)
     return { cable, tip, pulse, curve: new T.QuadraticBezierCurve3() }
   })
-  let previous = ''
+  let previous: string | undefined
   function connect(links: string) {
     const targets = links ? links.split(',').map(Number) : []
     routes.forEach(({ cable, tip, curve }, i) => {

@@ -1,13 +1,14 @@
 import * as T from 'three'
 import type { Assets } from './Assets'
+import { storey } from './TowerProfile'
 
 // Shared world-space bays keep the upper and lower curtain walls aligned across the section.
 export function curtain(art: Assets, sunset: { value: number }, style: number) {
   const unit = [1.226, 1.89, 2.45, 1.565, 1.464, 2.13, 1.349][style]
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
-  const spandrel = [0.094, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
-  const masonry = [0x87959c, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
-  const glass = [0xb7ddf5, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
+  const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
+  const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
+  const glass = [0x2279bf, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
   const mat = new T.MeshPhysicalMaterial({
     metalness: 0.65,
     roughness: 0.17,
@@ -15,21 +16,23 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
     clearcoatRoughness: 0.088,
     envMapIntensity: 0.28,
   })
+  mat.customProgramCacheKey = () => style === 0 ? 'vnpt-curved' : 'district-flat'
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       curtainEnv: { value: art.hdr },
       curtainNight: sunset,
       stoneColor: { value: new T.Color(masonry) },
       glassColor: { value: new T.Color(glass) },
-      section: { value: new T.Vector4(unit, frame, spandrel, style === 0 ? 3.63 : 3.647 + style * 0.091) },
+      section: { value: new T.Vector4(unit, frame, spandrel, style === 0 ? storey : 3.647 + style * 0.091) },
     })
-    const vary = 'varying vec3 facadePosition; varying vec3 facadeNormal;\n'
+    const vary = 'varying vec3 facadeLocal; varying vec3 facadePosition; varying vec3 facadeNormal;\n'
     shader.vertexShader =
       vary +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
     #include <project_vertex>
+    facadeLocal=transformed;
     facadeNormal=normalize(mat3(modelMatrix)*normal);
     facadePosition=(modelMatrix*vec4(transformed,1.)).xyz;
     `,
@@ -51,7 +54,12 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       vec3 fn=normalize(facadeNormal);
       vec3 eye=normalize(facadePosition-cameraPosition);
       vec3 ft=vec3(fn.z,0.,-fn.x);
-      vec2 grid=vec2(dot(facadePosition,ft)/section.x,(facadePosition.y+.55)/section.w);
+      // A tangent dot product collapses to zero on a circular facade. Use arc length
+      // in local space to keep the panes attached as floors slide apart.
+      vec2 grid=${style === 0
+        ? 'vec2(atan(facadeLocal.x,facadeLocal.z)*(96./6.2831853), (facadeLocal.y+.55)/section.w)'
+        : 'vec2(dot(facadePosition,ft)/section.x,(facadePosition.y+.55)/section.w)'};
+
       vec2 win=fract(grid);
       vec2 edge=min(win,1.-win);
       vec2 aa=min(fwidth(grid)*.49,vec2(.165));
@@ -82,8 +90,16 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       office+=vec3(1.,.78,.5)*light*(.022+curtainNight*.58)*(.48+strip*1.53+back.y*.5);
       office=mix(office,vec3(.229,.207,.171)*ribs*(1.-.72*curtainNight),drape);
       float reveal=smoothstep(.0,.046,win.x-section.y)*smoothstep(.0,.082,1.-win.y-section.z);
+      ${style === 0 ? `
+      // Keep the bright strip of sky between nearby buildings as the camera orbits.
+      float horizon=1.-smoothstep(.0,.39,abs(reflectRay.y));
+      float azimuth=atan(reflectRay.x,reflectRay.z);
+      float skyline=smoothstep(.58,.94,.5+.5*cos(azimuth*5.+.35));
+      photo*=.66+.47*skyline+.21*horizon;
+      photo+=vec3(.39,.49,.64)*skyline*horizon;
+      ` : ''}
       vec3 sheen=photo*glassColor*(.726+seed*.165+fres*.636)*mix(1.,.094,curtainNight);
-      vec3 interior=office+sheen;
+      vec3 interior=${style === 0 ? `office*mix(.19,.78,curtainNight) + sheen*1.22 + vec3(.002,.012,.035)*(1.-curtainNight)` : `office+sheen`};
       float mid=1.-.75*(1.-smoothstep(.006,.014+aa.x,abs(win.x-.5)))*step(1.69,section.x);
       float gasket=mix(.47,1.,reveal)*mid;
       diffuseColor.rgb=mix(stoneColor*(.79+.22*row),glassColor*.091,pane);

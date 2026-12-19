@@ -221,6 +221,8 @@ test('Tour and demo login work without WebGL or speech services on a phone', asy
   `)
   await page.goto('/')
   await expect(page.locator('.tour-stage')).toHaveAttribute('data-still', 'true')
+  await expect(page.locator('.front-top .wordmark')).toHaveText('VNPT Agent Factory')
+  await expect(page.locator('.tour-eyebrow')).toHaveText('VNPT AI Hackathon 2026')
   const cue = page.locator('.next-stop')
   await expect(cue).toBeVisible()
   await expect(cue).toHaveCSS('animation-name', 'none')
@@ -235,6 +237,7 @@ test('Tour and demo login work without WebGL or speech services on a phone', asy
   await expect(cue).toHaveCSS('animation-name', 'none')
   await cue.click()
   await expect(page.locator('.tour-copy')).toContainText('Shape every')
+  await expect(page.getByRole('link', { name: 'Enter VNPT Tower' })).toHaveAttribute('href', '/?view=building')
   await page.locator('.tour-poster').evaluate(async element => {
     const image = new Image()
     image.src = getComputedStyle(element).backgroundImage.slice(5, -2)
@@ -271,7 +274,7 @@ test('Tour and demo login work without WebGL or speech services on a phone', asy
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Restore demo')
   await page.getByRole('button', { name: 'Restore demo' }).click()
-  await expect(page.locator('#password')).toHaveValue('atomix-demo')
+  await expect(page.locator('#password')).toHaveValue('vnpt-demo')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.goto('/?view=canvas')
   await page.getByRole('button', { name: 'Chat Live' }).click()
@@ -344,4 +347,59 @@ test('Chat Live submits final turns, guards the active session and edits an agen
   await expect(page.locator('.chat-live')).toHaveCount(0)
   await utterance('Build a different agent')
   await expect(page.locator('.flow-title strong')).toHaveText('Industry Radar')
+})
+
+test('VNPT AI asks before upload and only adds reviewed text to the draft', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  let available = false
+  const uploads: string[] = []
+  await page.route('**/api/vnpt/**', async (route) => {
+    const request = route.request()
+    expect(request.headers()['x-vnpt-gateway']).toBeUndefined()
+    if (request.method() === 'GET') {
+      return route.fulfill({ json: { stt: available, ocr: available } })
+    }
+    uploads.push(new URL(request.url()).pathname)
+    return route.fulfill({ json: { text: 'Tạo báo cáo' } })
+  })
+  await page.goto('/?view=canvas')
+  const draft = page.getByLabel('Message Query')
+  const open = page.getByRole('button', { name: 'VNPT AI', exact: true })
+  const panel = page.getByRole('dialog', { name: 'VNPT AI' })
+  await draft.fill('Build')
+  await open.click()
+  await expect(panel).toContainText('File recognition is off')
+  await expect(panel.getByRole('link')).toHaveAttribute('href', 'https://gomeet.vnpt.vn/')
+  await expect(panel.getByRole('button', { name: /SmartVoice/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(draft).toHaveValue('Build')
+  available = true
+  await open.click()
+  await panel.getByLabel('SmartVoice sample').setInputFiles({
+    name: 'sample.wav', mimeType: 'audio/wav', buffer: Buffer.from('RIFF....WAVE'),
+  })
+  const send = panel.getByRole('button', { name: 'Send to SmartVoice' })
+  await expect(send).toBeEnabled()
+  expect(uploads).toEqual([])
+  await send.click()
+  const preview = panel.getByRole('textbox')
+  await expect(preview).toHaveValue('Tạo báo cáo')
+  const add = panel.getByRole('button', { name: 'Add to draft' })
+  await preview.fill('x'.repeat(695))
+  await expect(add).toBeDisabled()
+  await preview.fill('a report')
+  await add.click()
+  await expect(draft).toHaveValue('Build\na report')
+  await open.click()
+  await panel.getByRole('button', { name: /SmartReader/ }).click()
+  await panel.getByLabel('SmartReader sample').setInputFiles({
+    name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4'),
+  })
+  await panel.getByRole('button', { name: 'Send to SmartReader' }).click()
+  await expect(preview).toHaveValue('Tạo báo cáo')
+  await panel.getByRole('button', { name: 'Close VNPT AI' }).click()
+  await expect(draft).toHaveValue('Build\na report')
+  await expect(page.locator('.bubble.you')).toHaveCount(0)
+  expect(uploads).toEqual(['/api/vnpt/stt', '/api/vnpt/ocr'])
 })

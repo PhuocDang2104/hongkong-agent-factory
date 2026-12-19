@@ -1,11 +1,15 @@
-from .settings import Settings, database_url
+import os
+
+from .settings import Settings, database_url, secret
 from .adapters.clock.system import TestClock, SystemClock
 from .adapters.sql.uow import SqlUnitOfWork
 from .adapters.artifacts.postgres import PgArtifactStore
 from .adapters.cases.postgres import PgCaseSource
 from .adapters.identity.oidc import OidcIdentity
 from .adapters.gateway.client import ModelClient
+from .adapters.models.vnpt import SmartReader, SmartVoice
 from .adapters.tools.registry import LocalToolRegistry
+from .application.ports.recognition import Recognizer
 from .application.commands.start_run import StartRun
 from .application.commands.decide_approval import DecideApproval
 from .application.commands.add_document import AddDocument
@@ -29,3 +33,38 @@ class Factory:
         self.decide = DecideApproval(self.source, self.clock, cfg.model)
         self.add_document = AddDocument(self.clock)
         self.flows = WorkflowService(cfg.model)
+
+
+def _vnpt_headers(service: str) -> dict[str, str] | None:
+    prefix = f"VNPT_{service}_"
+    try:
+        identifier = secret(prefix + "TOKEN_ID")
+        key = secret(prefix + "TOKEN_KEY")
+        token = secret(prefix + "ACCESS_TOKEN")
+    except (KeyError, OSError, ValueError):
+        return None
+    token = token.removeprefix("Bearer ").strip()
+    if not all(s and s.isascii() and s.isprintable() for s in (identifier, key, token)):
+        return None
+    return {"Token-id": identifier, "Token-key": key, "Authorization": f"Bearer {token}"}
+
+
+def vnpt_recognizers() -> dict[str, Recognizer]:
+    """Independent of the public office, database and trade model gateway."""
+    if (
+        os.getenv("APP_MODE") != "test"
+        or os.getenv("AI_REGION") not in {"vnpt-vn", "gcp"}
+        or os.getenv("AI_APPROVED") != "true"
+    ):
+        return {}
+    services: dict[str, Recognizer] = {}
+    if headers := _vnpt_headers("STT"):
+        services["stt"] = SmartVoice(headers=headers)
+    path = tuple(os.getenv("VNPT_OCR_TEXT_PATH", "").split("."))
+    if all(key.isidentifier() for key in path) and (headers := _vnpt_headers("OCR")):
+        if mac := os.getenv("VNPT_OCR_MAC_ADDRESS"):
+            if not mac.isascii() or not mac.isprintable():
+                return services
+            headers["mac-address"] = mac
+        services["ocr"] = SmartReader(headers=headers, text_path=path)
+    return services

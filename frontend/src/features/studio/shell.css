@@ -1,11 +1,11 @@
 .studio {
-  --ink: #172b48;
-  --sub: #62748c;
+  --ink: #102e4a;
+  --sub: #536d84;
   --surface: #fff;
-  --page: #f6f8fc;
-  --surface2: #f3f6fb;
-  --primary: #2355eb;
-  --hover: #ecf2ff;
+  --page: #f4f8fc;
+  --surface2: #f0f6fb;
+  --primary: var(--accent);
+  --hover: #e6f4fd;
   --green: #008264;
   --grip: #d6dfed;
   --edge: #dce4ee;
@@ -22,7 +22,7 @@
   --page: #000000;
   --surface2: #151515;
   --hover: #242424;
-  --primary: #9abaff;
+  --primary: #76caff;
   --green: #54d8ac;
   --grip: #262626;
   --edge: #303030;
@@ -57,6 +57,9 @@
 .studio .brand {
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);
+}
+.studio.evening .brand img {
+  filter: brightness(1.65);
 }
 .switch-mode,
 .switch-mode button,

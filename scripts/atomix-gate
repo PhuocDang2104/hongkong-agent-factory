@@ -12,7 +12,7 @@ for service in db web api; do
  test "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy
  test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$id")" = 0
 done
-compose exec -T web sh -ec 'test ! -e /usr/share/nginx/html/office; test ! -e /etc/nginx/conf.d/qa.inc; grep -q ATOMIX /usr/share/nginx/html/index.html'
+compose exec -T web sh -ec 'test ! -e /usr/share/nginx/html/office; test ! -e /etc/nginx/conf.d/qa.inc; grep -q "VNPT Agent Factory" /usr/share/nginx/html/index.html'
 # Verify the pinned model and texture payload against the running web image.
 python3 - "$out/district.sha256" <<'PY'
 import hashlib, json, pathlib, re, sys

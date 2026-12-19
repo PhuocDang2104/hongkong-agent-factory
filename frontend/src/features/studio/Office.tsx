@@ -28,6 +28,7 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
+import { Wordmark, eventName, product } from './Brand'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
@@ -42,7 +43,6 @@ import './workspace.css'
 import './drawer.css'
 import './shell.css'
 import './operations.css'
-const product = 'Agentic Tool Operations & Manufacturing for Infrastructure eXecution'
 const standalone = import.meta.env.MODE === 'standalone'
 const views = [
   ['Office', Home],
@@ -119,7 +119,7 @@ export function Office() {
     return (
       <main className="loading">
         <img src="/mark.svg" alt="" />
-        <strong>ATOMIX</strong>
+        <strong>{product}</strong>
         {connected ? (
           <span>Opening the office…</span>
         ) : (
@@ -535,12 +535,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <header>
         <button
           className="brand"
-          title={'ATOMIX | ' + product}
-          aria-label="ATOMIX home"
+          title={product + ' | ' + eventName}
+          aria-label={product + ' home'}
           onClick={() => overview('building')}
         >
-          <img src="/mark.svg" alt="" />
-          <span>ATOMIX</span>
+          <Wordmark />
         </button>
         <div className="switch-mode" role="group" aria-label="Office view">
           <button aria-label="3D view" aria-pressed={sceneVisible} onClick={() => { if (!sceneVisible) expandOffice() }}>
@@ -852,8 +851,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                     )}
                     <button className="link-button" onClick={() => location.assign('/')}>Factory tour</button>
                   </div>
-                  <h3>About ATOMIX</h3>
-                  <p>{product}</p>
+                  <h3>About {product}</h3>
+                  <p>{eventName}</p>
                   <p>
                     Describe your goal in Query. The factory assembles rules and simulated model skills for your workflow.
                     In Agents, inspect a desk to run or schedule it. Sessions are saved in this browser.
@@ -864,7 +863,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </p>
 
                   <p className="credits">
-                    Architecture and figures by ATOMIX. Environment and furnishings from{' '}
+                    Tower inspired by VNPT headquarters in Hanoi. Original figures by ATOMIX. Environment and furnishings from{' '}
                     <a href="https://polyhaven.com/" rel="noreferrer" target="_blank">
                       Poly Haven
                     </a>

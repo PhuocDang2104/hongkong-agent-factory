@@ -1,27 +1,16 @@
 import * as T from 'three'
-import { Kit, Library, ink } from './Kit'
+import { Kit, Library } from './Kit'
 import { curtain } from './Curtain'
 import { streets } from './Street'
+import { grade, radius } from './TowerProfile'
+import { vnptTower } from './VnptTower'
 
-export const grade = -82
+export { grade }
 const blockWidth = 52
 const factoryBlock = -2
 export const factoryX = blockWidth * factoryBlock
 const nickel = 0xbbc3c6
-const glassLine = -0.55
-export const footprint = { width: 36.8, depth: 24.63 }
-function identity(m: Kit, x: number, y: number, z: number, w: number, h: number, title: string) {
-  m.box(x, y, z, w, h, 0.16, 0x101923)
-  m.panel('city-' + title, x, y, z + 0.084, w, h, (g) => {
-    g.fillStyle = '#121922'
-    g.fillRect(0, 0, 512, 288)
-    g.fillStyle = '#f6f8f9'
-    g.font = 'bold 147px sans-serif'
-    g.textAlign = 'center'
-    g.fillText(title, 256, 202, 452)
-  })
-}
-
+export const footprint = { width: 2 * radius, depth: 2 * radius }
 function slab(m: Kit, x: number, y: number, z: number, w: number, h: number, d: number, mat: T.Material) {
   const wall = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
   wall.position.set(x, y, z)
@@ -29,90 +18,6 @@ function slab(m: Kit, x: number, y: number, z: number, w: number, h: number, d: 
   wall.name = 'Unitised glass façade'
   m.group.add(wall)
 }
-function transfer(library: Library, glass: T.Material) {
-  const m = new Kit(library)
-  // Recessed glazed lobby below the flared structural transfer zone.
-  slab(m, 0, -78.24, 0, 19.2, 7.48, 13.308, glass)
-  for (let i = 0; i < 24; i++) {
-    const w = 19.47 + (i * 17.29) / 23,
-      d = 13.44 + (i * 10.99) / 23,
-      y = -74.76 + i * 0.537
-    m.box(0, y, 0, w, 0.559, d, 0x535455)
-    m.add('metal', 0, y + 0.191, 0, w + 0.462, 0.128, d + 0.43, nickel)
-  }
-  for (const s of [-1, 1]) {
-    for (let i = -1; i <= 1; i++) {
-      m.line([i * 9.42, -74.79, s * 6.896], [i * 18.335, -62.23, s * 12.69], 0.581, 0xd4d1cb)
-      m.line([s * 9.931, -74.79, i * 6.67], [s * 18.791, -62.23, i * 12.39], 0.567, 0xd4d1cd)
-    }
-    m.add('metal', 0, -62.327, s * 12.335, 37.08, 0.613, 0.489, 0x182430)
-    m.add('metal', s * 18.43, -62.327, 0, 0.482, 0.617, 24.438, 0x182430)
-    for (let i = -5; i <= 5; i++) m.post(i * 1.875, -78.1, s * 6.739, 0.16, 7.9, nickel)
-    m.add('stone', s * 9.613, -78.111, 0, 0.52, 7.82, 13.89, 0xccc8c1)
-    m.post(7.41 * s, -78.65, 10.13, 0.27, 5.766, nickel)
-  }
-  identity(m, 0, -57.883, 12.634, 10.992, 2.079, 'A T O M I X')
-  m.add('metal', 0, -76.281, 8.4, 17.8, 0.433, 6.18, 0x212933)
-  m.add('metal', 0, -76.532, 8.4, 17.872, 0.092, 6.25, nickel)
-  for (let i = -7; i < 8; i++) m.add('glow', i * 1.04, -76.6, 10.832, 0.083, 0.038, 0.073, 0xfff3c2)
-  identity(m, 0, -77.622, 7.668, 9.5, 1.428, 'A T O M I X')
-  for (let i = 0; i < 6; i++)
-    m.add(
-      'stone',
-      0,
-      grade + 0.118 + 0.132 * i,
-      10.114 - i * 0.444,
-      15.768 - 0.246 * i,
-      0.145,
-      6.663 - 0.803 * i,
-      0xccc9c2,
-    )
-  return m.build('Transfer structure and lobby')
-}
-
-function shaft(library: Library, mat: T.Material, upper: boolean, cutaway = false) {
-  const m = new Kit(library)
-  const opening = upper && cutaway
-  const count = upper && !opening ? 18 : 17,
-    h = 3.63 * count,
-    y = glassLine + (opening ? 3.63 : 0) + ((upper ? 1 : -1) * h) / 2
-  if (opening) {
-    // A single real storey is reserved for the walk-through office.
-    for (const side of [-1, 1]) slab(m, side * 12.88, glassLine + 1.815, 0, 11.04, 3.63, footprint.depth, mat)
-  }
-  slab(m, 0, y, 0, footprint.width, h, footprint.depth, mat)
-  for (const s of [-1, 1]) {
-    // Anodised fins are geometry. Window recesses and interiors are resolved by the shared curtain shader.
-    for (let i = -15; i <= 15; i++) {
-      const x = (i * footprint.width) / 30
-      m.add('metal', x, y, s * 12.399, 0.086, h, 0.223, 0xd2d6d7)
-      m.box(x, y, s * 12.516, 0.039, h, 0.013, 0xe1e2de)
-    }
-    for (let i = -10; i <= 10; i++)
-      m.add('metal', s * 18.473, y, (i * footprint.depth) / 20, 0.211, h, 0.085, 0xc5ced3)
-    for (let i = 0; i < count; i++) {
-      const a = y - h / 2 + (i + 0.072) * 3.63
-      m.add('metal', 0, a, s * 12.342, 36.876, 0.088, 0.072, 0x889092)
-      m.add('metal', s * 18.422, a, 0, 0.085, 0.088, 24.622, 0x737b7e)
-    }
-    for (const x of [-7.359, 7.359]) {
-      m.box(x, y, s * 12.445, 0.664, h, 0.312, 0x10171c)
-      m.add('metal', x - 0.35, y, s * 12.544, 0.083, h, 0.236, 0x424c52)
-    }
-    m.box(s * 18.522, y, 1.23, 0.35, h, 0.683, 0x131b21)
-  }
-  if (upper) {
-    const top = y + h / 2
-    m.add('stone', 0, top + 0.18, 0, 37.13, 0.358, 24.978, 0x9fa3a4)
-    roof(m, 0, top + 0.38, 0, 36.9, 24.64, 2)
-    for (const s of [-1, 1]) {
-      m.line([s * 17.2, top, 10.83], [s * 17.2, top + 4.91, 10.83], 0.079, ink)
-      m.add('glow', s * 17.2, top + 4.91, 10.83, 0.106, 0.147, 0.106, 0xff4421)
-    }
-  }
-  return m.build(upper ? 'Crown and levels above 23' : 'Main tower • below level 23')
-}
-
 function roof(m: Kit, x: number, y: number, z: number, w: number, d: number, style: number) {
   const b = style % 2 ? 1 : -1
   m.add('stone', x, y, z, w + 0.165, 0.32, d + 0.165, 0x9f9d98)
@@ -245,16 +150,16 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
       if (tour && i === factoryBlock && j === 0) continue
       const k = (i + 5) * 23 + (j + 6) * 107
       const near = Math.abs(i) < 3 && Math.abs(j) < 3
-      let h = 29 + ((k * 19) % 104)
-      if (near) h = 38 + ((k * 27) % 63)
-      if (j === -1 && Math.abs(i) < 2) h = [65, 74, 85][i + 1]
-      if (i === 1 && j === 0) h = 75
-      if (i === -1 && j === 0) h = tour ? 54 : 81
-      if (j === 1 && Math.abs(i) < 2) h = [53, 43, 66][i + 1]
+      let h = 16 + ((k * 19) % 59)
+      if (near) h = 20 + ((k * 27) % 39)
+      if (j === -1 && Math.abs(i) < 2) h = [45, 54, 49][i + 1]
+      if (i === 1 && j === 0) h = 54
+      if (i === -1 && j === 0) h = tour ? 45 : 57
+      if (j === 1 && Math.abs(i) < 2) h = [33, 11, 38][i + 1]
       if (tour && j >= 1 && j <= 3 && i >= factoryBlock && i <= 1)
         h = Math.min(h, j === 1 ? 24 : j === 2 ? 35 : 52)
       const x = i * blockWidth + ((k % 5) - 2) * 1.21,
-        z = j * 44 + ((k % 3) - 1) * 1.16
+        z = j * 44 + Math.sign(j) * 7 + ((k % 3) - 1) * 1.16
       const style = i === 1 && j === -1 ? 6 : j === -1 && i === 0 ? 3 : 1 + ((k * 19 + Math.abs(i)) % 6)
       site(x, z, 24 + (k % 9), 15 + ((k * 7) % 9), h, style, near)
     }
@@ -270,7 +175,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
         o.model.visible =
           (interior && o.h < 4) ||
           along < 0 ||
-          across > o.r + (interior ? 13 : 10) ||
+          across > o.r + (interior ? 18 : 16) ||
           along > r + o.r ||
           o.h < cutoff
         o.details.visible = Math.hypot(o.x - eye.x, o.z - eye.z) < (interior ? 237 : 265)
@@ -282,13 +187,13 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
 export function surroundings(library: Library, tour = false) {
   const sunset = { value: 0 }
   const skins = Array.from({ length: 7 }, (_, i) => curtain(library.art, sunset, i))
-  const lower = shaft(library, skins[0], false)
-  const upper = shaft(library, skins[0], true, tour)
-  const base = transfer(library, skins[0])
+  const { lower, upper, base } = vnptTower(library, skins[0], tour)
   const { city, clearSight } = district(library, skins, tour)
   const block = streets(library, grade)
   const districtRoot = new T.Group()
-  library.terraces.addTo(districtRoot)
+  const gardens = new T.Group()
+  library.terraces.addTo(gardens)
+  districtRoot.add(gardens)
   districtRoot.add(city, lower, upper, base, block.root)
   const dome = new T.Mesh(
     new T.SphereGeometry(570, 48, 32),
@@ -315,7 +220,8 @@ export function surroundings(library: Library, tour = false) {
         `
     #include <map_fragment>
     vec3 haze=mix(vec3(.591,.711,.809),vec3(.007,.021,.069),twilight);
-    float high=smoothstep(.001,.24,altitude);
+    float high=smoothstep(-.21,.22,altitude);
+    haze*=mix(1.,.77,smoothstep(-.27,.05,altitude)*(1.-twilight));
     diffuseColor.rgb=mix(haze,diffuseColor.rgb*vec3(.99,1.06,1.13),high);
    `,
       )
@@ -326,12 +232,15 @@ export function surroundings(library: Library, tour = false) {
   return {
     upper,
     lower,
+    glazing: skins[0],
     sunset,
     district: districtRoot,
     dome,
     clearSight,
     move: (time: number, camera: T.Camera, interior: boolean, aerial: boolean) => {
-      library.terraces.tick(camera)
+      // Don't leave disconnected canopies in street shots when a foreground block is culled.
+      gardens.visible = camera.position.y > grade + 15
+      if (gardens.visible) library.terraces.tick(camera)
       block.foliage.tick(camera)
       block.moving.visible = !interior && !aerial
       if (block.moving.visible) block.animate(time, camera)

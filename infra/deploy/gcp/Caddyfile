@@ -1,0 +1,5 @@
+vnpt-agent-factory.34-87-189-25.sslip.io {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=2592000"
+    reverse_proxy 127.0.0.1:8103
+}

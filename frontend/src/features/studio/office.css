@@ -6,9 +6,9 @@
   color: #19293e;
   background: #f4f7fb;
   font-synthesis: none;
-  --accent: #2257ee;
-  --dim: #63738a;
-  --line: #dfe6ee;
+  --accent: #006cb5;
+  --dim: #526b82;
+  --line: #dae6ef;
   --lift: 0 2px 5px #12284914, 0 11px 28px -8px #1530513b;
 }
 * {
@@ -42,7 +42,7 @@ button {
 }
 button:hover {
   background: #eff4fd;
-  color: #1e51ce;
+  color: #005b99;
 }
 button:focus-visible,
 input:focus-visible {
@@ -85,13 +85,7 @@ header {
   border-bottom: 1px solid var(--line);
   gap: 6px;
 }
-.brand {
-  font-weight: 845;
-  font-size: 21px;
-  letter-spacing: 1.15px;
-  gap: 10px;
-  color: #102448;
-}
+.brand { gap: 7px }
 .brand img {
   width: 35px;
   height: 35px;
@@ -600,13 +594,13 @@ h3 svg {
   background: var(--accent);
 }
 .primary:hover {
-  background: #1643c7;
+  background: #004f8f;
   color: white;
 }
 .replay {
   margin: 12px 0;
-  background: #eaf0ff;
-  color: #1643c7;
+  background: #e2f3ff;
+  color: #005b99;
 }
 .loading,
 .unavailable {
@@ -623,8 +617,10 @@ h3 svg {
   width: 52px;
 }
 .loading strong {
-  letter-spacing: 1.2px;
-  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -.04em;
+  font-weight: 720;
+  color: var(--accent);
 }
 .unavailable {
   z-index: 1;

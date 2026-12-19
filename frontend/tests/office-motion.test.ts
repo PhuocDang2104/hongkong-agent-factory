@@ -12,6 +12,9 @@ import {
 } from '../src/plugins/office3d/atomix/Tour'
 import { officeWalk } from '../src/plugins/office3d/atomix/Walk'
 import { seats } from '../src/plugins/office3d/atomix/Seating'
+import { racks, slots } from '../src/plugins/office3d/atomix/Bays'
+import { rooms } from '../src/plugins/office3d/atomix/Floor'
+import { radius } from '../src/plugins/office3d/atomix/TowerProfile'
 
 describe('Landing tour', () => {
   it('brakes without overshooting, even after a long frame or a direction change', () => {
@@ -93,6 +96,24 @@ describe('Building tour', () => {
     expect(orbitAngle(0)).toBe(0)
     expect(orbitAngle(120)).toBeGreaterThan(360)
   })
+  it('fits all departments, cabinets, desks and their shelves inside the circular glazing', () => {
+    const glass = radius - 0.2
+    for (const [x, z] of Object.values(rooms)) expect(Math.hypot(x, z) + 5.52).toBeLessThan(glass)
+    for (const { x, z, room } of seats) {
+      const [cx, cz] = rooms[room]
+      expect(Math.hypot(x - cx, z - cz)).toBeLessThan(5.42)
+    }
+    for (const { x, z } of racks) {
+      expect(Math.hypot(Math.abs(x) + 2.32, Math.abs(z) + 1.22)).toBeLessThan(glass)
+    }
+    for (const [i, { x, z }] of slots.entries()) {
+      expect(Math.hypot(Math.abs(x) + 2.41, Math.abs(z - 2.44) + 0.27)).toBeLessThan(glass)
+      expect(Math.hypot(x, z - 0.37) + 2.66).toBeLessThan(glass)
+      for (const other of slots.slice(i + 1)) {
+        expect(Math.hypot(x - other.x, z - other.z)).toBeGreaterThan(2 * 2.66)
+      }
+    }
+  })
   it('keeps each agent on the floor, returns to its own chair and respects reduced motion', () => {
     for (const [i, s] of seats.entries()) {
       const root = new Group()
@@ -108,8 +129,7 @@ describe('Building tour', () => {
         if (frame > 0) expect(root.position.distanceTo(last)).toBeLessThan(0.2)
         last.copy(root.position)
         distance = Math.max(distance, root.position.distanceTo(start))
-        expect(Math.abs(root.position.x)).toBeLessThan(18)
-        expect(Math.abs(root.position.z)).toBeLessThan(12)
+        expect(Math.hypot(root.position.x, root.position.z) + 0.44).toBeLessThan(radius - 0.2)
       }
       expect(distance).toBeGreaterThan(2)
       expect(atDesk).toBe(true)

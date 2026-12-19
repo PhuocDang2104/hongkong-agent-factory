@@ -1,5 +1,5 @@
 // The public office is a simulation. This marker only changes the demo navigation.
-export const demo = { username: 'builder', password: 'atomix-demo' }
+export const demo = { username: 'builder', password: 'vnpt-demo' }
 const session = 'atomix.demo.session'
 export function signedIn() {
   try { return sessionStorage.getItem(session) === demo.username }

@@ -1,0 +1,7 @@
+# Overlay for the VM's HTTPS reverse proxy. Only web gets a loopback port.
+services:
+  web:
+    networks: [office, proxy]
+    ports: ["127.0.0.1:8103:8080"]
+networks:
+  proxy: {}

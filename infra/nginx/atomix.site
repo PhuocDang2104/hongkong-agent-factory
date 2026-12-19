@@ -19,6 +19,11 @@ server {
         proxy_read_timeout 8s;
         proxy_pass http://api:8000;
     }
+    # The public demo never accepts uploads or forwards a paid recognition request.
+    location = /api/vnpt/capabilities {
+        default_type application/json;
+        return 200 '{"stt":false,"ocr":false}';
+    }
     location /api/ { return 404; }
     location = /login { try_files /index.html =404; }
     location = /login/ { try_files /index.html =404; }

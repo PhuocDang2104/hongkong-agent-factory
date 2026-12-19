@@ -1,7 +1,10 @@
 import {defineConfig} from '@playwright/test'
+const mesa = process.env.VNPT_MESA === '1'
 export default defineConfig({
  testDir:'../tests/e2e',workers:1,retries:0,timeout:90000,
  use:{baseURL:'http://localhost:8080',viewport:{width:1440,height:832},locale:'en-HK',
- launchOptions:{args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--enable-precise-memory-info']}},
+ launchOptions:{headless: !mesa, args: mesa
+  ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-dev-shm-usage']
+  : ['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--enable-precise-memory-info']}},
  outputDir:'/tmp/test-results',reporter:'line'
 })

@@ -4,6 +4,7 @@ import {
   Layers, LogIn, Menu, Pause, Play, RotateCcw, Rss, Sparkles, X,
 } from 'lucide-react'
 import type { showroom } from '@/plugins/office3d/atomix/Showroom'
+import { Wordmark, eventName, product } from './Brand'
 import { demo, enterDemo, signedIn } from './DemoAccount'
 import { Portrait } from './Portrait'
 import { evaluate, radar } from './pipeline'
@@ -12,17 +13,17 @@ import './landing.css'
 
 const chapters = [
   { name: 'Build', headline: 'Build your own', focus: 'AI workforce.',
-    body: 'Describe a task in your own words. ATOMIX turns it into a working agent you can see, edit and run.' },
+    body: 'Describe a task in your own words. Watch your team turn it into an agent you can edit and run.' },
   { name: 'Office', headline: 'Shape every', focus: 'step.',
-    body: 'Connect sources, add skills and inspect the output of each step. Ask the factory to change the workflow as you go.' },
+    body: 'Step inside VNPT Tower. Select a desk to see how your agent works, add a skill or change its workflow.' },
   { name: 'Ship', headline: 'Ship your', focus: 'AI agent.',
     body: 'Download your agent or run it from its desk. Schedule the next shift and review the results in Activity.' },
 ]
-const targets = ['/?view=canvas', '/?view=canvas', '/?view=agents']
 const building = '/?view=building'
+const targets = ['/?view=canvas', building, '/?view=agents']
 
 function Brand() {
-  return <a className="brand-lockup" href="/" aria-label="ATOMIX homepage"><img width="36" height="36" alt="" src="/mark.svg" />ATOMIX</a>
+  return <a className="brand-lockup" href="/" aria-label={product + ' homepage'}><Wordmark /></a>
 }
 function Top({ login }: { login: boolean }) {
   const [menu, show] = useState(false)
@@ -197,18 +198,18 @@ function Hero({ login }: { login: boolean }) {
           <div className="front-wash" />
           <Top login={login} />
           {login ? <>
-            <div className="tour-copy"><h1>Welcome <br />back<span>.</span></h1><p>Your agent factory is waiting.</p></div>
+            <div className="tour-copy"><h1>Welcome <br />back<span>.</span></h1><p>{eventName}</p></div>
             <LoginCard />
           </> : (
             <div className="tour-copy">
-              <div className="tour-eyebrow"><i />No-code agent factory</div>
+              <div className="tour-eyebrow"><i />{eventName}</div>
               <div className="chapter-copy" key={chapter}>
                 <h1><span className="headline-line"><span>{active.headline}</span></span>{' '}
                   <span className="headline-line"><span>{active.focus}</span></span></h1>
                 <p>{active.body}</p>
               </div>
               <div className="tour-actions">
-                <a className="blue-cta" href={targets[chapter]}>{['Build an agent', 'Open Canvas', 'Explore agents'][chapter]}<ArrowUpRight /></a>
+                <a className="blue-cta" href={targets[chapter]}>{['Build an agent', 'Enter VNPT Tower', 'Explore agents'][chapter]}<ArrowUpRight /></a>
                 <a className="outline-cta" href="#workflow"><CirclePlay />See workflow</a>
               </div>
             </div>
@@ -314,7 +315,7 @@ function Product() {
           </div>
         ))}
       </section>
-      <footer><Brand /><span>Agentic Tool Operations &amp; Manufacturing for Infrastructure eXecution</span><a href="/login">Log in <ArrowUpRight /></a></footer>
+      <footer><Brand /><span>{eventName}</span><a href="/login">Log in <ArrowUpRight /></a></footer>
     </div>
   )
 }

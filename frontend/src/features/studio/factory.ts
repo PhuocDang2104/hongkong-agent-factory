@@ -118,7 +118,7 @@ export function download(spec: Definition, id: string, version: number) {
     (spec.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'atomix-tool') +
+      .replace(/^-|-$/g, '') || 'vnpt-tool') +
     '-v' +
     version +
     '.html'

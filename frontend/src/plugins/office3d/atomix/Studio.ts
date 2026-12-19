@@ -9,6 +9,7 @@ import { agentFloor, rise as levelHeight } from './AgentFloor'
 import { racks, slots } from './Bays'
 import { deskInteraction } from './DeskInteraction'
 import { surroundings } from './Tower'
+import { grade, radius, crown } from './TowerProfile'
 
 export { acquire } from './Assets'
 
@@ -28,7 +29,7 @@ type Mode = {
 }
 type Hooks = { enter: (id: string) => void; error: () => void; move: (from: number, to: number) => void }
 const rad = Math.PI / 180
-const home: Pose = { x: 0, z: 0, span: 47.96, yaw: -21, tilt: 35.8 }
+const home: Pose = { x: 0, z: 0, span: 48.5, yaw: -14, tilt: 36 }
 const clamp = T.MathUtils.clamp
 const lerp = T.MathUtils.lerp
 
@@ -79,7 +80,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     camera = new T.PerspectiveCamera(22, 1, 0.552, 640)
   const library = new Library(art)
   const { floor, people, lighting, crew, walks } = workspace(library)
-  const { upper, lower, district, dome, sunset, clearSight, move } = surroundings(library)
+  const { upper, lower, district, dome, sunset, clearSight, move, glazing } = surroundings(library)
   const pmrem = new T.PMREMGenerator(web)
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
@@ -114,7 +115,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const hemi = new T.HemisphereLight(0xfffdf6, 0xd1dfef, 2.03)
   const bounce = new T.DirectionalLight(0xffdcac, 0.5)
   bounce.position.set(-15, 8, 16)
-  const sky = new T.Color(0xdbeaf2),
+  const sky = new T.Color(0xcadbe8),
     fog = new T.Fog(0xe4eff4, 50, 130)
   scene.background = sky
   scene.fog = fog
@@ -139,7 +140,20 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const regions = seats.map(
     (s) => new T.Box3(new T.Vector3(s.x - 1.66, 0, s.z - 1.64), new T.Vector3(s.x + 1.66, 2, s.z + 0.721)),
   )
-  const block = new T.Box3(new T.Vector3(-18.8, -82, -13.7), new T.Vector3(18.8, 62, 13.7))
+  function hitsTower({ origin, direction }: T.Ray) {
+    // Test the finite cylindrical volume, including its roof when looking down.
+    const r = radius + .55
+    const a = direction.x ** 2 + direction.z ** 2
+    const b = origin.x * direction.x + origin.z * direction.z
+    const c = origin.x ** 2 + origin.z ** 2 - r * r
+    if (a < 1e-9) return c <= 0 && (direction.y < 0 ? origin.y >= grade : origin.y <= crown + 21)
+    const discriminant = b * b - a * c
+    if (discriminant < 0) return false
+    const t0 = Math.max(0, (-b - Math.sqrt(discriminant)) / a)
+    const t1 = (-b + Math.sqrt(discriminant)) / a
+    const y0 = origin.y + t0 * direction.y, y1 = origin.y + t1 * direction.y
+    return t1 >= t0 && Math.max(y0, y1) >= grade && Math.min(y0, y1) <= crown + 21
+  }
   const point = new T.Vector3()
   let width = 1,
     height = 1,
@@ -155,14 +169,15 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const framing = (): Pose => {
     const narrow = width < 680 && width <= height * 0.92
     if (mode.view === 'library' && !mode.selected) {
-      return { x: 0, z: 0, span: narrow ? 31.5 : 41, yaw: narrow ? -77 : -10, tilt: narrow ? 57 : 42 }
+      return { x: 0, z: 0, span: narrow ? 41 : 46, yaw: narrow ? -12 : -8, tilt: narrow ? 51 : 38 }
     }
-    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 35.26, yaw: -78, tilt: 51 }
+    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 41, yaw: -12, tilt: 51 }
   }
   let desired = framed(mode.selected)
   const pose = { ...desired }
   // The exterior is one continuous orbit. Its centre can also travel independently.
-  const exterior = () => ({ yaw: streetYaw, rise: 0, range: 1, x: 0, z: 0, pitch: 0 })
+  const overview = .71
+  const exterior = () => ({ yaw: streetYaw, rise: overview, range: 1, x: 0, z: 0, pitch: 0 })
   const destination = exterior()
   const city = exterior()
   const walking = seats.map(() => false)
@@ -231,6 +246,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       introTime =
         introTime < entranceHold ? Math.min(entranceHold, introTime + dt) : introTime + Math.min(0.32, dt)
       const shot = entranceShot(introTime)
+      destination.rise = city.rise = overview * (1 - shot.close)
       destination.yaw = city.yaw = shot.yaw
       destination.range = city.range = shot.range
       canvas.dataset.cameraMotion = shot.stage
@@ -251,7 +267,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   }
   const lamps = [
     [-12, -6],
-    [0.03, -5],
+    [0, -10.72],
     [12, -6],
     [-10.45, 5.19],
     [10.3, 5.19],
@@ -280,7 +296,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     if (mode.view === 'library') {
       // Reserve room for the nearest neighbouring desk even when a long name is scheduled.
       const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
-      const deskWidth = Math.floor(5.1 * pixels)
+      const deskWidth = Math.floor(4.35 * pixels)
       host.style.setProperty('--desk-width', Math.max(38, deskWidth) + 'px')
       host.classList.toggle('compact-desks', deskWidth < 94)
     }
@@ -459,7 +475,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     floor.visible = cutaway > 0 && deck < 1
     floor.position.y = -levelHeight * deck
     if (inLibrary && !operations) {
-      operations = agentFloor(art)
+      operations = agentFloor(art, glazing)
       scene.add(operations.group)
       web.shadowMap.needsUpdate = true
     }
@@ -499,21 +515,21 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const a = yaw * rad
       const aerial = T.MathUtils.smoothstep(rise, 0, 1)
       const close = clamp((1 - range) / 0.595, 0, 1) * (1 - aerial)
-      const r = Math.max(24, lerp(60.2, 174, aerial) * range)
+      const r = Math.max(34, lerp(85, 154, aerial) * range)
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
-      // Frame the nine-metre wordmark and the stairs together, including on portrait screens.
-      const entranceWidth = lerp(16.8, 24.8, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
-      const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 16.63 * camera.aspect))) / rad, 35, 105)
+      // Centre the recessed lobby before rising above the curved front.
+      const entranceWidth = lerp(17.8, 29.5, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
+      const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 18 * camera.aspect))) / rad, 35, 105)
       camera.fov = clamp(
-        lerp(lerp(89, doorFov, close), 50, aerial) + (mobile ? 7 * (1 - close) : 0),
+        lerp(lerp(72, doorFov, close), 46, aerial) + (mobile ? 7 * (1 - close) : 0),
         23,
         110,
       )
       canvas.dataset.yaw = yaw.toFixed(2)
-      aim.set(x, lerp(-40.47 - close * 36.58, -8, rise) + pitch, z)
-      fog.near = lerp(49, 147, aerial)
-      fog.far = lerp(289, 420, aerial)
+      aim.set(x, lerp(-42, -11, rise) + pitch - close * 35.48, z + close * 16)
+      fog.near = lerp(82, 155, aerial)
+      fog.far = lerp(275, 340, aerial)
       canvas.dataset.elevation = String(Math.round(h + 82))
       canvas.dataset.distance = String(Math.round(r))
     }
@@ -614,7 +630,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     const box = canvas.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) * 2) / width - 1, 1 - ((e.clientY - box.top) * 2) / height)
     ray.setFromCamera(pointer, camera)
-    if (mode.view === 'building') return ray.ray.intersectsBox(block) ? 'floor' : ''
+    if (mode.view === 'building') return hitsTower(ray.ray) ? 'floor' : ''
     let chosen = '',
       min = Infinity
     const inLibrary = mode.view === 'library'
@@ -654,7 +670,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     const a = target.yaw * rad
     const span = indoor ? 16 : 112
     target.x = clamp(target.x + Math.cos(a) * dx + Math.sin(a) * dz, -span, span)
-    target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, indoor ? -11 : -span, indoor ? 11 : span)
+    target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, -span, span)
     dirty = true
   }
   function elevate(delta: number) {
