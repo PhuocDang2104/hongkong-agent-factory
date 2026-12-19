@@ -171,7 +171,7 @@ function flags(m: Kit, r: number, base: number) {
       `#include <begin_vertex>
       float wave = 8.6 * uv.x + 1.1 * uv.y - 2.8 * wind + .56 * modelMatrix[3].x;
       transformed.y -= uv.x * (.27 + .07 * sin(wave * .5));
-      transformed.z += uv.x * (.22 * sin(wave) + .064 * sin(2.12 * wave));`,
+      transformed.z += uv.x * (.125 * sin(wave) + .032 * sin(2.12 * wave));`,
     )
   }
   const fabric = new T.PlaneGeometry(1.44, .96, 20, 5)
@@ -184,7 +184,7 @@ function flags(m: Kit, r: number, base: number) {
     m.orb(x, base + 2.6, z, .117, .144, .117, 0xf1be51)
     const flag = new T.Mesh(fabric, cloth)
     flag.position.set(x, base + 2.49, z)
-    flag.rotation.y = a - .44
+    flag.rotation.y = a * .48 - .14
     m.group.add(flag)
   }
 }
@@ -312,9 +312,20 @@ function podiumLevels(s: Shell, paint: Finish, glass: T.Material) {
   corporateLetters(s, terrace + .018, (fascia + ledge) / 2)
   for (const d of [-1, 1]) {
     const start = d > 0 ? .771 : -1.1
+    // Dark granite reveals below the cream cladding keep the side returns grounded.
     band(terrace, grade + .18, fascia - grade - .18, start, start + .329, 5.2)
+    arc(paint.channel, terrace + .04, grade + .18, grade + .76, start, start + .329)
     returnWall(d * .771, 14.82, terrace, grade + .18, fascia)
     returnWall(d * 1.1, 14.82, terrace, grade + .18, ledge)
+    m.at(0, 0, 0, d * .771, () => {
+      for (let i = 0; i < 5; i++) {
+        const z = 15.44 + 1.26 * i
+        m.add('stone', -d * .071, grade + .48, z, .053, .61, 1.249, 0x677883)
+        for (let j = 0; j < 6; j++) {
+          m.box(-d * .08, grade + 1.4 + 1.22 * j, z, .039, 1.204, 1.239, 0xd7dcdd)
+        }
+      }
+    })
     // Pairs of cylindrical columns carry the outer wall above the intermediate glazing.
     for (const a of [.225, .61]) {
       m.at(0, 0, 0, d * a, () => {
@@ -371,7 +382,8 @@ function portico(s: Shell, paint: Finish) {
       m.at(0, 0, 0, d * a, () => {
         const r = a === .69 ? 17.5 : 18.53
         const cap = a === .69 ? grade + 8.11 : top - .34
-        m.post(0, (cap + grade) / 2, r, .79, cap - grade, 0xdddedb)
+        m.post(0, (cap + grade) / 2, r, .79, cap - grade, 0xc7cdce)
+        m.shade(0, r, 2.4, 2.4, grade + .182)
         m.post(0, grade + .51, r, .94, .69, 0x657780)
         m.post(0, cap - .094, r, .91, .19, pearl)
         for (const y of [1.54, 3.04, 4.54, 6.04]) m.post(0, grade + y, r, .798, .022, alloy)

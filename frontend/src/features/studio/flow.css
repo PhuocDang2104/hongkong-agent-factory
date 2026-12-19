@@ -59,6 +59,25 @@
 .work-window:has(.flow-side) .flow-preview {
   right: calc(var(--agent-panel-width) + 20px);
 }
+.work-window:has(.flow-side) .assistant-float {
+  right: calc(var(--agent-panel-width) + 20px);
+}
+@media (min-width: 701px) {
+  .work-window:has(.flow-preview) .assistant-float {
+    bottom: calc(clamp(165px, min(18vw, 29vh), 265px) * .625 + 36px);
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .work-window:has(.flow-preview):has(.flow-side) .assistant-float {
+    bottom: 18px;
+    right: calc(var(--agent-panel-width) + 12px);
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (max-width: 700px) {
+  .work-window:has(.flow-side) .assistant-float { display: none }
+}
 .flow-preview .world canvas {
   object-fit: cover;
 }

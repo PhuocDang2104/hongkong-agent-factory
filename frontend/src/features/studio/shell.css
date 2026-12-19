@@ -986,7 +986,7 @@
     width: 28px;
     height: 28px;
   }
-  .studio header [aria-label$='full screen'] {
+  .studio header .icon[aria-label$='full screen' i] {
     display: none;
   }
   .switch-mode button {

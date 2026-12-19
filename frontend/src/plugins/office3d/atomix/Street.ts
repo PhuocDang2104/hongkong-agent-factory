@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seats } from './Seating'
 import { Instances, pedestrian } from './Assets'
 import { Kit, Library, frame, cream, ink, walnut } from './Kit'
+import { drawWordmark } from './TowerProfile'
 
 function ground(m: Kit, id: 'road' | 'paving', x: number, y: number, z: number, w: number, d: number) {
   const size = id === 'road' ? 7.14 : 3.41
@@ -63,10 +64,8 @@ function pedestrianRealm(m: Kit, grade: number) {
       m.panel('crossing', x, g + 2.194, z + 0.091, 0.81, 0.574, (ctx) => {
         ctx.fillStyle = '#145586'
         ctx.fillRect(0, 0, 512, 288)
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 95px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText('VNPT', 256, 177, 445)
+        ctx.scale(1, .794)
+        drawWordmark(ctx, 256, 181, 436, '#fff')
       })
     }
     for (let j = 0; j < 2; j++) {
@@ -132,9 +131,21 @@ export function streets(lib: Library, grade: number) {
     m.add('stone', planter, g + .34, 16.92, 1.83, .68, 4.73, 0xd6d6ce)
     m.box(planter, g + .669, 16.92, 1.86, .032, 4.77, 0x7f9395)
     m.box(planter, g + .69, 16.92, 1.56, .027, 4.45, 0x47382b)
+    m.shade(planter, 16.92, 3.76, 6.92, g + .01)
     for (let j = -2; j <= 2; j++) {
-      foliage.at('shrub', planter + side * .14, g + .71, 16.92 + j * .9, 3.15 + .33 * Math.cos(j), j * 1.84)
+      foliage.at('shrub', planter + side * .14, g + .71, 16.92 + j * .9, 3.92 + .33 * Math.cos(j), j * 1.84)
       foliage.at('shrub', planter - side * .48, g + .71, 16.92 + j * .88, 2.54, j * 2.14)
+    }
+    // Low hedging follows the forecourt between the column bases and the seating.
+    const bed = side * 10.42
+    m.add('stone', bed, g + .23, 18.78, 5.32, .46, 1.16, 0xbac4c2)
+    m.box(bed, g + .47, 18.78, 5.04, .04, .96, 0x514837)
+    m.shade(bed, 18.78, 7.4, 2.9, g + .018)
+    for (let j = 0; j < 15; j++) {
+      const x = bed + (j - 7) * .346
+      const tone = [0x537837, 0x497030, 0x638442][j % 3]
+      m.add('leaf', x, g + .73, 18.78, .83, .73 + .08 * Math.sin(j), .97, tone)
+      if (j % 2 === 0) foliage.at('shrub', x, g + .52, 18.8, 3.97, j * 2.23)
     }
     const tree = side * 14.29
     m.add('stone', tree, g + .22, 17.98, 5.57, .44, 2.76, 0xcecec7)

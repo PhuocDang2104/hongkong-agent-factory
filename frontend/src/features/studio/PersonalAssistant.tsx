@@ -79,6 +79,12 @@ export function PersonalAssistant({ close }: { close: () => void }) {
 
   return (
     <dialog ref={modal} className="personal-assistant" lang={chats.language} aria-label={title}
+      onClick={event => {
+        if (event.target !== event.currentTarget || confirming) return
+        const box = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) close()
+      }}
       onKeyDown={event => event.stopPropagation()}
       onCancel={event => {
         event.preventDefault()

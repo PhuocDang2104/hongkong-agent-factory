@@ -14,7 +14,14 @@
   font: inherit;
   box-shadow: 0 20px 90px #001a3944, 0 4px 18px #011e3826;
 }
-.personal-assistant::backdrop { background: #061e3c63; backdrop-filter: blur(4px) }
+.personal-assistant::backdrop { background: #061e3c45; backdrop-filter: blur(2px) }
+@media (min-width: 860px) and (min-height: 600px) {
+  .studio .personal-assistant {
+    width: clamp(470px, 37vw, 560px);
+    height: min(710px, 100dvh - 100px);
+    margin: auto 20px 20px auto;
+  }
+}
 .personal-assistant[open] {
   display: grid;
   grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);

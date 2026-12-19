@@ -32,6 +32,14 @@ function sign(m: Kit, text: string, x: number, y: number, z: number, w: number, 
       drawWordmark(ctx,256,256*h/w,Math.min(455,512*h/w*3.68))
       return
     }
+    if (text.startsWith('VNPT   /   ')) {
+      drawWordmark(ctx, 104, 256 * h / w, 173, '#ffffff')
+      ctx.fillStyle = 'white'
+      ctx.font = 'bold 33px Inter Variable, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text.slice(text.indexOf('/')), 216, 260 * h / w, 272)
+      return
+    }
     ctx.font = '900 ' + Math.round(Math.min(105, 720 / text.length, 348*h/w)) + 'px Inter Variable, sans-serif'
     ctx.fillStyle = 'white'
     ctx.textBaseline = 'middle'

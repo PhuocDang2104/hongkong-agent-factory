@@ -8,7 +8,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
   const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
   const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
-  const glass = [0x54abda, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
+  const glass = [0x69b4d9, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
   const mat = new T.MeshPhysicalMaterial({
     metalness: 0.65,
     roughness: 0.17,
@@ -125,6 +125,15 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       vec3 interior=${style === 0 ? `office*mix(.18,.78,curtainNight) + sheen*1.19 + vec3(.011,.039,.068)*(1.-curtainNight)` : `office+sheen`};
       float mid=1.-.75*(1.-smoothstep(.006,.014+aa.x,abs(win.x-.5)))*step(1.69,section.x);
       float gasket=mix(.47,1.,reveal)*mid;
+      ${style === 0 ? `
+      // Recessed panels see less of the sky, particularly under the entrance canopy.
+      float aboveGrade=facadeLocal.y-(${grade.toFixed(2)});
+      float portico=(1.-smoothstep(8.05,8.55,aboveGrade))*smoothstep(.66,.93,fn.z);
+      float recess=mix(.57,.17,smoothstep(14.9,26.2,aboveGrade));
+      float soffit=1.-recess*smoothstep(.68,1.,win.y);
+      interior*=mix(vec3(1.),vec3(.41,.37,.32),portico*(1.-curtainNight));
+      interior*=soffit;
+      ` : ''}
       diffuseColor.rgb=mix(stoneColor*(.79+.22*row),glassColor*.091,pane);
       `,
         )

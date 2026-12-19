@@ -66,6 +66,7 @@ test('Archive contains both views and keeps the selected build', async ({ page }
   await expect(rail.locator('[aria-label="Archive"] + button')).toHaveAccessibleName('Settings')
   await expect(rail.locator('[aria-label="Workers"],[aria-label="Activity"]')).toHaveCount(0)
   await button(page, 'Archive').click()
+  await expect(page).toHaveURL(/view=archive/)
   const session = page.getByLabel('Build session', { exact: true })
   await session.selectOption('industry-radar')
   await expect(page.locator('.team-member')).toHaveCount(10)
@@ -82,6 +83,7 @@ test('Archive contains both views and keeps the selected build', async ({ page }
 test('saved library skills and sets stay in sync with Query and existing tools', async ({ page }) => {
   const tap = (name: string) => button(page, name).click()
   await tap('Skills/Tools')
+  await expect(page).toHaveURL(/view=skills/)
   await expect(page.locator('.skill-categories button')).toHaveText(['All','My skills','Sources','Processing','Intelligence'])
   await shot(page, 'skill-catalog')
   await tap('My tools')

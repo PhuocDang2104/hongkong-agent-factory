@@ -180,14 +180,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   const entry = new URLSearchParams(location.search).get('view')
   const [officeView, change] = useState<View>(entry === 'agents' ? 'library' : 'building')
-  const [page, navigate] = useState<Page>(entry === 'agents' ? 'Agents' : 'Office')
+  const [page, navigate] = useState<Page>(
+    entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools' : entry === 'archive' ? 'Archive' : 'Office',
+  )
   const [assistant, openAssistant] = useState(false)
   const startChat = () => {
     window.dispatchEvent(new Event('studio:suspend-audio'))
     openAssistant(true)
   }
   const [surface, setSurface] = useState<'office' | 'canvas' | 'docked'>(() =>
-    entry === 'canvas' || entry === 'agents' ? 'canvas' : 'office',
+    entry === 'canvas' || page !== 'Office' ? 'canvas' : 'office',
   )
   const flat = surface !== 'office'
   const inStudio = page === 'Office' || page === 'Agents'
@@ -319,7 +321,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents') => {
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive') => {
     const url = new URL(location.href)
     url.searchParams.set('view', next)
     history.replaceState(null, '', url)
@@ -356,6 +358,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const visit = (next: Page) => {
     if (next === 'Agents') return directory()
     if (next === 'Office') return overview('floor')
+    if (next === 'Skills/Tools') route('skills')
+    if (next === 'Archive') route('archive')
     navigate(next)
     if (preview) setSurface('canvas')
     show('')
@@ -910,18 +914,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} />
           )}
-          {!editor && (
-            <button
-              className="assistant-float"
-              aria-label="Chat with personal assistant"
-              aria-haspopup="dialog"
-              aria-expanded={assistant}
-              title="Personal assistant"
-              onClick={startChat}
-            >
-              <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
-            </button>
-          )}
+          <button
+            className="assistant-float"
+            aria-label="Chat with personal assistant"
+            aria-haspopup="dialog"
+            aria-expanded={assistant}
+            title="Personal assistant"
+            onClick={startChat}
+          >
+            <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
+          </button>
         </div>
         {side === 'Services' ? (
           <Infrastructure {...services} active={utility} back={() => choose('')} close={() => show('')} move={moveAgent} />
