@@ -44,7 +44,7 @@ case "${1:-}" in
     build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
     ;;
   private)
-    export STUDIO_WEB="$private_web" ATOMS_STATE="$root/deploy/private"
+    export STUDIO_WEB="$private_web" ATOMS_STATE="$root/deploy/private" ATOMS_PROJECT=atoms-private
     bash infra/deploy/private/start
     echo "$rev" > "$ATOMS_STATE/current"
     ;;
@@ -64,6 +64,8 @@ case "${1:-}" in
     echo "$rev" > "$stage/RELEASE"
     (
       cd "$stage"
+      # PostgreSQL reads the init hook as uid 70 through a read-only bind mount.
+      chmod 0644 infra/atomix/roles.sh
       sha256sum RELEASE images.tar image-ids infra/atomix/* infra/deploy/private/* > SHA256SUMS
       sha256sum -c SHA256SUMS
       tar -czf "$bundle.tmp" RELEASE SHA256SUMS image-ids images.tar infra
@@ -72,6 +74,31 @@ case "${1:-}" in
       rm -- images.tar
     )
     (cd "$root/qa"; sha256sum "$(basename "$bundle")" | tee "$(basename "$bundle").sha256")
+    ;;
+  verify-package)
+    bundle="ATOMS-on-prem-$rev.tar.gz"
+    (cd "$root/qa" && sha256sum -c "$bundle.sha256")
+    scratch=$(mktemp -d "$root/qa/verify-package.XXXXXXXX")
+    tar -xzf "$root/qa/$bundle" -C "$scratch"
+    cd "$scratch"
+    test "$(cat RELEASE)" = "$rev"
+    # Never attach the installer under test to an existing volume or deployment.
+    export ATOMS_PROJECT="atoms-private-qa$(openssl rand -hex 6)" ATOMS_STATE="$scratch/state"
+    test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$ATOMS_PROJECT")"
+    test -z "$(docker volume ls -q --filter "name=${ATOMS_PROJECT}_studio")"
+    export STUDIO_WEB="$private_web" ATOMS_DB="atoms-private-db:$rev"
+    export STUDIO_SECRETS="$ATOMS_STATE/secrets" ATOMS_RUNTIME="$ATOMS_STATE/run"
+    cleanup_package_test() {
+      [[ "$ATOMS_PROJECT" =~ ^atoms-private-qa[0-9a-f]{12}$ && "$PWD" = "$root"/qa/verify-package.* ]] || return 1
+      if test -d "$ATOMS_STATE/secrets"; then
+        docker compose -p "$ATOMS_PROJECT" -f infra/atomix/compose.yaml -f infra/deploy/private/compose.yaml down -v
+      fi
+      rm -f -- images.tar state/secrets/admin state/secrets/reader
+    }
+    trap cleanup_package_test EXIT
+    bash infra/deploy/private/offline
+    # A second run must work with the previously initialized database and credentials.
+    bash infra/deploy/private/start
     ;;
   verify-private)
     test "$(cat "$root/deploy/private/current")" = "$rev"
@@ -135,5 +162,5 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | web | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac

@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 state=${ATOMS_STATE:?Choose an absolute private state directory}
+project=${ATOMS_PROJECT:-atoms-private}
+[[ "$project" =~ ^atoms-private(-[a-z0-9]+)?$ ]]
 [[ "$state" = /* && "$state" != / && ! -L "$state" ]]
 umask 077
 mkdir -p "$state"
@@ -25,13 +27,13 @@ for item in admin reader; do
   test -s "$file"
 done
 compose() {
-  docker compose -p atoms-private -f infra/atomix/compose.yaml -f infra/deploy/private/compose.yaml "$@"
+  docker compose -p "$project" -f infra/atomix/compose.yaml -f infra/deploy/private/compose.yaml "$@"
 }
 compose config --quiet
 compose up --pull never --wait --wait-timeout 100 -d db
 compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
 compose up --pull never --wait --wait-timeout 100 -d web
-for net in atoms-private_office atoms-private_data; do
+for net in "${project}_office" "${project}_data"; do
   test "$(docker network inspect -f '{{.Internal}}' "$net")" = true
 done
 for service in web api db; do
@@ -39,7 +41,7 @@ for service in web api db; do
   test -z "$(docker port "$id")"
   docker inspect -f '{{range $net, $_ := .NetworkSettings.Networks}}{{println $net}}{{end}}' "$id" |
     while read -r net; do
-      case "$net" in atoms-private_office|atoms-private_data|'') ;; *) exit 1 ;; esac
+      case "$net" in "${project}_office"|"${project}_data"|'') ;; *) exit 1 ;; esac
     done
 done
 socket="$ATOMS_RUNTIME/web.sock"

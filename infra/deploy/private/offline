@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 test "$(uname -m)" = x86_64
 sha256sum -c SHA256SUMS
+# A restrictive umask at extraction can hide this non-secret file from uid 70.
+chmod 0644 infra/atomix/roles.sh
 rev=$(cat RELEASE)
 [[ "$rev" =~ ^[a-f0-9]{40}$ ]]
 export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="atoms-private-web:$rev"
