@@ -76,6 +76,14 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 | Trợ lý workflow | Đồ thị đang mở | Thêm bước, lọc, giới hạn, sửa quy trình theo lệnh được hỗ trợ |
 | Review của console | Hồ sơ, quyền hạn, phiếu và bằng chứng từ máy chủ | Nơi duy nhất ghi quyết định nghiệp vụ trong kịch bản riêng |
 
+### Các màn hình vận hành
+
+![Giao diện Agents ở chế độ tối với bốn agent dùng dữ liệu kiểm thử](docs/images/atoms-agents.png)
+
+Mỗi thẻ hiển thị trạng thái theo phiên và kết quả gần nhất của bàn. **Never run** cho biết chưa có lượt chạy trong trình duyệt này. Ba agent bổ sung trong ảnh dùng dữ liệu kiểm thử. Hồ sơ mới có sẵn **Industry Radar**.
+
+[Hồ sơ Iris trên máy tính](docs/images/factory-profile.png) · [Hồ sơ trên điện thoại](docs/images/factory-profile-mobile.png) · [Chỉnh bản sao OCR](docs/images/atoms-skill-detail.png) · [Trợ lý cá nhân](docs/images/assistant-vietnamese.png)
+
 ### Mô hình đa tác tử
 
 Văn phòng hiện có năm phòng và mười nhân vật mô phỏng. [Bản chiếu trạng thái](frontend/src/features/studio/factory.ts) tính tiến độ từ phiên bản, mốc thời gian và công việc. Bản web mô phỏng phân công và chưa chạy dịch vụ mô hình riêng cho từng nhân vật.

@@ -84,7 +84,7 @@ The home view opens at **Building**. Select the **Agents** floor and click the r
 1. Press **Run workflow**. The three simulated feeds supply eight items. The workflow merges them, removes two duplicates, checks six headlines against a known story and returns five new items.
 2. Click **Computer Vision** or **Novelty agent** to inspect intermediate data. The vision node reads sample image labels. The model node chooses a deterministic response format. No social account or live inference endpoint is connected.
 3. Send **Keep only robotics** in the workflow assistant. Drag **LinkedIn** from **Add skill** onto the canvas. Run again to get four robotics items. Drag nodes to arrange them, double-click an edge to disconnect it and drag between compatible ports to reconnect. Use Undo or Reset to restore a working graph.
-4. Open a worker from **Archive → Workers → Workflow** to inspect its assignment. Choose a desk to test changes to its output. **Apply to desk** attaches the graph to subsequent runs, including scheduled runs and handoffs. **Detach** removes the applied graph. Query edits the tool definition separately.
+4. Open a worker from **Archive → Workers → View profile** to inspect its read-only assignment and handoff. Choose a desk to test changes to its output. **Apply to desk** attaches the graph to subsequent runs, including scheduled runs and handoffs. **Detach** removes the applied graph. Query edits the tool definition separately.
 
 ## Run an agent from its desk
 

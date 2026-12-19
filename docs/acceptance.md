@@ -1,5 +1,28 @@
 # Nghiệm thu ATOMS
 
+## Giao diện nhà máy và tên miền ATOMS · 20/12/2026
+
+Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
+
+### Mã nguồn và vận hành
+
+- Mã nguồn, `.git`, `frontend/`, `backend/` và `infra/` nằm trực tiếp tại `/srv/vnpt-agent-factory`. Đã xác nhận `git rev-parse --show-toplevel` đúng thư mục và cả `sources/` lẫn `deploy/checkout/` đều đã được gỡ. Các thư mục `deploy/`, `evidence/` và `qa/` dành cho trạng thái vận hành, bằng chứng và kiểm thử. Quy trình cập nhật tiếp tục dùng GitHub và [gcp-pull](../scripts/gcp-pull).
+- Đã chuyển cấu hình Compose của cả hai môi trường về đường dẫn mới, kiểm tra tệp `infra/atomix/roles.sh` được gắn vào cả hai PostgreSQL. Mốc khởi tạo dữ liệu không đổi. Sau khi triển khai từ thư mục gốc, bản chỉnh giao diện dùng `vnpt-gcp web` để cập nhật riêng frontend công khai. Cả sáu container web, API và cơ sở dữ liệu đều healthy.
+- [Agents](https://atoms-vnpt.duckdns.org/?view=agents), [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills) và [tòa tháp](https://atoms-vnpt.duckdns.org/?view=building) trả HTTP 200, chứng chỉ TLS hợp lệ. Bản demo cũ qua `sslip.io` vẫn dùng cùng frontend để người dùng truy cập lịch sử tại origin cũ. API văn phòng ở cả hai địa chỉ trả 5 phòng, 10 nhân sự và 10 nhiệm vụ. Bản nội bộ dùng mạng và cơ sở dữ liệu riêng.
+
+### Kiểm tra chức năng
+
+| Phạm vi | Kết quả | Nội dung |
+| --- | --- | --- |
+| Frontend | 51/51 | ESLint, Vitest, TypeScript, Vite. Bản sao skill giữ chức năng, chạy quy tắc bổ sung và tuân thủ giới hạn mô hình. |
+| API | 15/15 | Ruff và bộ kiểm thử hợp đồng VNPT với dữ liệu mẫu. |
+| Chromium nội bộ | 10/10 | Duyệt danh mục chung, tạo và xóa bộ kỹ năng, sao chép OCR, chạy agent và xem lịch sử sau tải lại. Hai lối mở trợ lý dùng cùng lịch sử riêng. Có kiểm tra bàn phím, tiếng Việt, tiếng Anh và độ rộng 320–390 px. |
+| Văn phòng 3D và Canvas | 4/4 | Tạo, chạy, di chuyển bàn, kiểm tra lịch sử và sửa workflow của agent tại bàn. Chọn Iris trong phòng Product giữ góc nhìn ở văn phòng và mở hồ sơ chỉ đọc. Không có nút Lobby. |
+| Query và công cụ tải xuống | 5/5 | Phiên và phiên bản, lưu trữ cục bộ, kỹ năng trong Query, Chat Live, mô phỏng quyền tải tệp VNPT và đăng nhập trên điện thoại. |
+| HTTPS công khai | 3/3 | Trang chủ, quy trình Zalo với phản hồi mẫu, đăng nhập, điều hướng văn phòng, Query và Canvas trên tên miền mới. Đường dẫn phiên nội bộ và API giọng nói, intent công khai trả 404 như cấu hình. |
+
+Ảnh từ Chromium trên cloud gồm [thẻ Agents](images/atoms-agents.png), [hồ sơ 3D](images/factory-profile.png), [điện thoại](images/factory-profile-mobile.png), [danh mục VNPT](images/atoms-vnpt-library.png), [chi tiết OCR](images/atoms-skill-detail.png) và [trợ lý cá nhân](images/assistant-vietnamese.png). Ảnh thẻ dùng ba phiên kiểm thử bổ sung để đối chiếu màu và biểu tượng. Trình duyệt mới có một mẫu Industry Radar. Các module VNPT trên demo dùng dữ liệu mô phỏng.
+
 ## Một checkout từ GitHub trên Google Cloud · 20/12/2026
 
 - Đã đồng bộ commit `3902b7f` trên `main` từ GitHub tới `phuoc-web-vm`. [gcp-pull](../scripts/gcp-pull) chỉ chuyển phần lịch sử Git còn thiếu bằng bundle tạm, kiểm tra SHA-256 và cập nhật theo fast-forward. [vnpt-gcp](../scripts/vnpt-gcp) dùng trực tiếp `/srv/vnpt-agent-factory/deploy/checkout`, lấy mã cây từ Git, đối chiếu thay đổi bằng `git diff` và giữ khóa trong khi thao tác. Đã bỏ `gcp-sync` và cập nhật [runbook](runbooks/gcp.md).
@@ -29,7 +52,7 @@
 | Tài liệu | [ATOMS.md](../ATOMS.md) có 9 mục, 17 bảng, 3 ảnh web và 4 sơ đồ được dựng thử bằng Mermaid trong Chromium. Đã đối chiếu 65 liên kết và điểm neo nội bộ. Các URL của web demo được kiểm tra đều trả HTTP 200 |
 | PDF | 21 trang, 21 dấu trang và 43 liên kết. Đã kiểm tra ảnh từng trang ở dạng tổng quan, các trang mới ở kích thước đầy đủ, tràn bố cục và trích xuất tiếng Việt. SHA-256 `b43e2a04f1ae1c85fce17da0e6585af20aca70e59c3cd7132bba8d92c0d2845b` |
 
-Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`. Ảnh [trang chủ](images/atoms-landing.png), [thư viện VNPT](images/atoms-vnpt-library.png) và [luồng phản hồi](images/atoms-channel-preview.png) lấy từ lần kiểm tra `9f2095b`. Bản `d408291` chỉ sửa cách đóng gói, khởi động và kiểm tra môi trường tại chỗ, giữ nguyên mã giao diện. Các thiết kế Electron và phần giao diện ngân hàng đề xuất trong PDF chưa được triển khai. Các liên kết tới thư mục `evidence/` từ các đợt trước chỉ có trên máy lưu bằng chứng.
+Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`. Ảnh [trang chủ](images/atoms-landing.png), [thư viện VNPT trước khi gộp](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/7d213956c4d37e09fbfa39d90c34caaefb5bd1fa/docs/images/atoms-vnpt-library.png) và [luồng phản hồi](images/atoms-channel-preview.png) lấy từ lần kiểm tra `9f2095b`. Bản `d408291` chỉ sửa cách đóng gói, khởi động và kiểm tra môi trường tại chỗ, giữ nguyên mã giao diện. Các thiết kế Electron và phần giao diện ngân hàng đề xuất trong PDF chưa được triển khai. Các liên kết tới thư mục `evidence/` từ các đợt trước chỉ có trên máy lưu bằng chứng.
 
 ### Gói cài tại chỗ
 

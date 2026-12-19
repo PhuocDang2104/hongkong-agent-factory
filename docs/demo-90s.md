@@ -18,7 +18,7 @@ Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi b�
 
 1. Từ **Building**, chọn **Agents** rồi bấm robot **Industry Radar** ở bàn 01. Cảnh 3D thu nhỏ vào góc dưới bên phải canvas. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Run workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
 2. Nhập **Keep only robotics** vào **Workflow assistant**. Mở **Add skill**, kéo LinkedIn vào vùng trống rồi chạy lại. Kết quả có bốn tin về robotics.
-3. Bấm khung 3D nhỏ hoặc nhấn **Esc** để trở về văn phòng. Mở **Archive → Workers**, mở rộng một worker và chọn **Workflow**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
+3. Bấm khung 3D nhỏ hoặc nhấn **Esc** để trở về văn phòng. Mở **Archive → Workers**, mở rộng một nhân sự và chọn **View profile**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
 4. Trong **Query**, nhập **Build an industry news agent for robotics**. Mở bàn của agent, chọn **Open workflow** và thử **Limit to 3**. Sau khi kiểm tra đầu ra, chọn **Apply to desk**.
 5. Trở lại **Desk**. Trong **Configure**, đặt lịch theo giờ rồi lưu và chọn **Run now**. Kiểm tra kết quả và lịch sử. Lịch chạy cần tab ứng dụng đang mở.
 
@@ -28,8 +28,8 @@ Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi b�
 | --- | --- | --- |
 | 0–15 giây | Mở **Office** | Camera lùi khỏi sảnh, người đi bộ di chuyển trên vỉa hè và bậc thềm. Phiên mẫu tự chạy. |
 | 15–35 giây | Chọn **Go to Agentic Factory** | Query tự mở với **Industry Radar**. Xem yêu cầu mẫu, phép tính và nút tải. |
-| 35–50 giây | Chọn một phòng ban rồi một robot | Xem workflow riêng của worker. Mở **Archive → Workers** để xem nhiệm vụ và nhật ký. |
-| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** hoặc **Iris** | Lúc đầu Canvas mở **Build an agent** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Archive → Activity** để theo dõi tiến độ của phiên. |
+| 35–50 giây | Chọn một phòng ban rồi một robot | Camera phóng gần, khung bên tóm tắt vai trò cùng đầu vào và đầu ra. Mở **Archive → Workers** để xem nhiệm vụ và nhật ký. |
+| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** | Lúc đầu Canvas mở **Build an agent** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Archive → Activity** để theo dõi tiến độ của phiên. |
 | 70–90 giây | Mở **Query**, chọn **Download example tool** | Mở tệp HTML đã tải để thử nhập dữ liệu giả lập. |
 
 ## Khi cần trình diễn riêng từng tính năng

@@ -27,7 +27,7 @@ Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và 
 - Cấu hình hai bàn cùng khu gọi nhau theo một chiều. Kiểm tra mũi tên, kết quả ở bàn đích, cảnh báo khi cấu hình vòng lặp và lịch sau khi tải lại trang.
 - Kiểm tra điều hướng bàn phím, kích thước 390 × 844, giao diện đen và Reduce motion. Trên điện thoại, bảng chi tiết nằm dưới góc nhìn 3D.
 
-- Trong **Agents**, chuyển qua lại giữa **Canvas** và **3D**. Đối chiếu tên, số bàn, đầu vào và đầu ra của thẻ với workflow. Thu hẹp cửa sổ để kiểm tra số bàn cạnh những tên dài.
+- Trong **Agents**, chuyển qua lại giữa **Canvas** và **3D**. Tìm theo tên ở thanh trên. Đối chiếu số bàn và biểu tượng đầu vào, đầu ra. Chọn **Run**, tải lại trang rồi bấm thời điểm chạy để xem kết quả. Mở Canvas từ tên thẻ, kiểm tra menu **…** bằng phím Tab và Escape. Thu hẹp cửa sổ để kiểm tra số bàn cạnh những tên dài.
 - Chọn **Query → New agent** và kiểm tra câu hỏi “What would you like to automate?”. Gửi “Track inventory without an LLM”, kiểm tra Canvas mở cạnh Query và từ chối bước mô hình. Thử phiên mới với “Summarize expenses” rồi kiểm tra các bước phân tích mô phỏng.
 - Mở **Skills** trên Canvas hoặc **Add skill** khi đang chỉnh workflow. Rê chuột hoặc dùng Tab để xem mô tả. Dùng **Create** tạo skill “Keep only robotics, remove duplicates, then limit to 2”. Thêm vào Industry Radar và kiểm tra hai kết quả. Gửi “Create a skill to uppercase” trong trợ lý workflow và chạy lại để kiểm tra chữ hoa.
 
