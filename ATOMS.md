@@ -305,8 +305,8 @@ Thiết kế dự kiến tách [tiến trình hiển thị và tiến trình ch�
 Nhánh chính là `main` trong [PhuocDang2104/vnpt-agent-factory](https://github.com/PhuocDang2104/vnpt-agent-factory). Máy phát triển chỉ sửa mã, làm việc với Git, chuyển tệp và rà soát bằng chứng. Các lệnh build, chạy kiểm thử và triển khai thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`.
 
 1. Kiểm tra thay đổi, tài sản và dữ liệu mẫu trước khi commit. Loại tệp môi trường, mã truy cập, tài liệu nguồn của người dùng và hồ sơ thật. Đẩy nhánh đã kiểm tra lên GitHub.
-2. Tại thư mục repo trên máy phát triển, chạy `bash scripts/gcp-pull` trong Git Bash. Script [gcp-pull](scripts/gcp-pull) fetch lại nhánh từ GitHub, so sánh với HEAD, chuyển Git bundle qua SSH và kiểm tra tổng kiểm. VM cập nhật `deploy/checkout` bằng `git pull --ff-only`, đối chiếu commit và xuất mã vào `sources/<tree>`. VM không cần lưu token GitHub.
-3. Trên VM, chuyển vào đúng thư mục `sources/<tree>` vừa nhận. Dùng [vnpt-gcp](scripts/vnpt-gcp) theo trình tự dưới đây. Mã cây Git ở tên thư mục là khóa phiên bản của image. Quy trình build dùng lockfile và base image theo digest. Phiên bản bản vá Alpine phụ thuộc chỉ mục tại thời điểm dựng.
+2. Tại thư mục repo trên máy phát triển, chạy `bash scripts/gcp-pull` trong Git Bash. Script [gcp-pull](scripts/gcp-pull) fetch lại nhánh từ GitHub, so sánh với HEAD, chuyển phần lịch sử còn thiếu qua Git bundle tạm trên SSH và kiểm tra tổng kiểm. VM cập nhật `deploy/checkout` bằng `git pull --ff-only`, đối chiếu commit và mã cây. VM không cần lưu token GitHub.
+3. Trên VM, chuyển vào checkout cố định `/srv/vnpt-agent-factory/deploy/checkout`. Dùng [vnpt-gcp](scripts/vnpt-gcp) theo trình tự dưới đây. Image dùng mã cây Git của HEAD làm nhãn phiên bản. Mọi lần phát hành dùng chung một checkout. Quy trình build dùng lockfile và base image theo digest. Phiên bản bản vá Alpine phụ thuộc chỉ mục tại thời điểm dựng.
 4. Ghi commit, mã cây, kết quả, SHA-256 của gói và các giới hạn vào [biên bản nghiệm thu](docs/acceptance.md). Chỉ chọn bản đã qua kiểm tra đúng môi trường làm mốc khôi phục.
 
 ```bash
@@ -368,7 +368,7 @@ curl --fail --unix-socket "$ATOMS_STATE/run/web.sock" http://localhost/api/v1/of
 | Mất phiên hoặc không thấy lịch | Trình duyệt, origin, hồ sơ người dùng và quyền lưu trữ | Kiểm tra đúng hồ sơ. Không thể khôi phục phiên cục bộ bằng bản sao DB văn phòng |
 | Trợ lý không dùng SmartBot | Bản dựng, cấu hình proxy, capabilities, đồng ý chia sẻ và hạn mức | Tiếp tục xử lý cục bộ. Không đưa token vào frontend hoặc mở API công khai |
 
-Mỗi lần nâng cấp cần giữ bản cài trước, sao lưu phù hợp và kiểm tra tương thích schema. Trên VM, `deploy/current` và `deploy/private/current` ghi mã cây đã triển khai của từng môi trường. Quay lại thư mục bản đã xác minh, chạy lệnh phát hành cho đúng môi trường rồi kiểm thử lại. Tách việc phục hồi dữ liệu khỏi quay lui phiên bản ứng dụng. Không xóa volume để xử lý lỗi nâng cấp.
+Mỗi lần nâng cấp cần giữ bản cài trước, sao lưu phù hợp và kiểm tra tương thích schema. Trên VM, `deploy/current` và `deploy/private/current` ghi mã cây đã triển khai của từng môi trường. Để quay lui, hoàn tác thay đổi ứng dụng bằng `git revert`, đẩy lên GitHub, đồng bộ và dựng lại trong checkout cố định, phát hành cho đúng môi trường rồi kiểm thử lại. Tách việc phục hồi dữ liệu khỏi quay lui phiên bản ứng dụng. Không xóa volume để xử lý lỗi nâng cấp.
 
 ## 9. Kế hoạch kiểm chứng sản phẩm
 

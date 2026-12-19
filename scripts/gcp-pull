@@ -10,35 +10,53 @@ tree=$(git rev-parse "$commit^{tree}")
 if git ls-tree -r --name-only "$commit" | grep -Ev '(^|/)\.env\.example$' | grep -Ei '(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
   exit 1
 fi
-transfer=$(mktemp -d)
-trap 'rm -f -- "$transfer/main.bundle"; rmdir "$transfer"' EXIT
-git bundle create "$transfer/main.bundle" refs/remotes/origin/main
-hash=$(sha256sum "$transfer/main.bundle" | cut -d' ' -f1)
 remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 dev-phuoc@34.87.189.25)
 check='set -eu; test "$(hostname -s)" = phuoc-web-vm; test "$(id -un)" = dev-phuoc; cd /srv/vnpt-agent-factory; umask 077'
-"${remote[@]}" "$check; cat > qa/$commit.bundle" < "$transfer/main.bundle"
+base=$("${remote[@]}" "$check; if test -d deploy/checkout/.git; then git -C deploy/checkout rev-parse --verify HEAD || true; fi")
+range=(refs/remotes/origin/main)
+if [[ -n "$base" ]]; then
+  [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$base" "$commit" || {
+    echo 'Cloud checkout is not an ancestor of GitHub main.' >&2
+    exit 1
+  }
+  range+=("^$base")
+fi
+hash=none
+if [[ "$base" != "$commit" ]]; then
+  transfer=$(mktemp -d)
+  trap 'rm -f -- "$transfer/main.bundle"; rmdir "$transfer"' EXIT
+  git bundle create "$transfer/main.bundle" "${range[@]}"
+  hash=$(sha256sum "$transfer/main.bundle" | cut -d' ' -f1)
+  "${remote[@]}" "$check; cat > qa/$hash.bundle" < "$transfer/main.bundle"
+fi
 "${remote[@]}" "$check; bash -se -- $commit $tree $hash" <<'REMOTE'
 set -euo pipefail
 commit=$1
 tree=$2
-bundle="$PWD/qa/$commit.bundle"
-echo "$3  $bundle" | sha256sum -c -
-trap 'rm -f -- "$bundle"' EXIT
+if [[ "$3" != none ]]; then
+  bundle="$PWD/qa/$3.bundle"
+  trap 'rm -f -- "$bundle"' EXIT
+  echo "$3  $bundle" | sha256sum -c -
+fi
 exec 9>deploy/pull.lock
-flock -w 30 9
+flock -w 180 9
 repo="$PWD/deploy/checkout"
 test -d "$repo/.git" || git init -b main "$repo"
-test -z "$(git -C "$repo" status --porcelain)"
+origin=https://github.com/PhuocDang2104/vnpt-agent-factory.git
+git -C "$repo" remote get-url origin >/dev/null 2>&1 || git -C "$repo" remote add origin "$origin"
+test "$(git -C "$repo" remote get-url origin)" = "$origin"
+test -z "$(git -C "$repo" status --porcelain --ignored)"
 test "$(git -C "$repo" branch --show-current)" = main
-git -C "$repo" bundle verify "$bundle"
-git -C "$repo" pull --ff-only "$bundle" refs/remotes/origin/main
+if [[ "$3" != none ]]; then
+  git -C "$repo" bundle verify "$bundle"
+  git -C "$repo" pull --ff-only "$bundle" refs/remotes/origin/main
+fi
 test "$(git -C "$repo" rev-parse HEAD)" = "$commit"
 test "$(git -C "$repo" rev-parse 'HEAD^{tree}')" = "$tree"
-if ! test -d "sources/$tree"; then
-  dest=$(mktemp -d sources/.incoming.XXXXXXXX)
-  git -C "$repo" archive --format=tar "$tree" | tar xf - -C "$dest" --no-same-owner --same-permissions
-  mv -T "$dest" "sources/$tree"
-fi
+# The PostgreSQL container reads this non-secret init hook as uid 70.
+chmod 0644 "$repo/infra/atomix/roles.sh"
+git -C "$repo" update-ref refs/remotes/origin/main "$commit"
+git -C "$repo" branch --set-upstream-to=origin/main main
 echo "Pulled GitHub main $commit"
-echo "cd /srv/vnpt-agent-factory/sources/$tree"
+echo "cd $repo"
 REMOTE

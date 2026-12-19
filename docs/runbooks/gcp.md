@@ -16,13 +16,15 @@ bash scripts/gcp-pull
 ssh -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25
 ```
 
-`gcp-pull` fetch lại nhánh từ GitHub, đối chiếu HEAD rồi chuyển Git bundle qua SSH. VM kiểm tra checksum, thực hiện `git pull --ff-only` vào `deploy/checkout` và xác minh cả commit lẫn cây Git trước khi xuất mã nguồn vào `sources/<tree>`. Credential GitHub ở máy làm việc. Bản dựng Docker chỉ nhận tệp được cho phép trong `.dockerignore`. Nếu nhánh phân kỳ, dừng và kiểm tra lịch sử.
+`gcp-pull` lấy `origin/main` từ GitHub, đối chiếu HEAD và chỉ chuyển phần lịch sử còn thiếu bằng Git bundle tạm qua SSH. VM kiểm tra SHA-256, cập nhật nhánh `main` bằng `git pull --ff-only` rồi đối chiếu commit và mã cây. Token GitHub ở máy làm việc. Nếu có thay đổi cục bộ trên VM hoặc lịch sử phân kỳ, dừng để kiểm tra. Mọi lệnh build và triển khai chạy trong một checkout cố định. Không tạo thư mục mã nguồn cho từng phiên bản.
 
 ## Bản nội bộ và bản demo
 
-Trên VM, vào đúng thư mục `sources/<tree>` vừa in. Các lệnh sau xây dựng cả hai image web. Bản riêng được đánh dấu bằng nhãn image `io.atoms.private=true`. Hai môi trường dùng chung mã API chỉ đọc và có container, mạng, mật khẩu và volume PostgreSQL khác nhau.
+Trên VM, dùng checkout đã đồng bộ với GitHub. Các lệnh sau xây dựng cả hai image web. Bản riêng được đánh dấu bằng nhãn image `io.atoms.private=true`. Hai môi trường dùng chung mã API chỉ đọc và có container, mạng, mật khẩu và volume PostgreSQL khác nhau.
 
 ```bash
+cd /srv/vnpt-agent-factory/deploy/checkout
+git status -sb
 bash scripts/vnpt-gcp test-api
 bash scripts/vnpt-gcp test-web
 bash scripts/vnpt-gcp build
@@ -38,7 +40,7 @@ ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -L 127.0.0.1:418
 
 Mở [ATOMS nội bộ](http://127.0.0.1:4180) trong lúc giữ kết nối. Không trỏ Caddy công khai vào socket này. Người dùng cần tự đóng tunnel khi xong. Đây là bản thử trên máy dùng chung trong VPC mặc định, chưa có VPC chuyên biệt, SSO hay dữ liệu ngân hàng. Cần xác nhận tách máy, tài khoản, vùng và chính sách truy cập trước khi chuyển môi trường.
 
-Để cập nhật **demo công khai** riêng biệt, chạy `bash scripts/vnpt-gcp deploy` rồi `bash scripts/vnpt-gcp smoke`. `deploy/current` theo dõi demo công khai, `deploy/private/current` theo dõi nội bộ. Muốn quay lại thì vào thư mục source đã xác minh cho **đúng môi trường**, kiểm tra tương thích schema và chạy lại bước triển khai cùng bước kiểm tra tương ứng. Không xóa volume.
+Để cập nhật **demo công khai** riêng biệt, chạy `bash scripts/vnpt-gcp deploy` rồi `bash scripts/vnpt-gcp smoke`. `deploy/current` theo dõi demo công khai, `deploy/private/current` theo dõi nội bộ.
 
 ## Bộ cài máy chủ tại chỗ
 
@@ -46,32 +48,13 @@ Sau `verify-private`, chạy lần lượt `bash scripts/vnpt-gcp package-privat
 
 Đối chiếu tổng kiểm trong [biên bản nghiệm thu](../acceptance.md) và làm theo [hướng dẫn cài khi không có Internet](../../ATOMS.md#83-cài-tại-chỗ-khi-máy-đích-không-có-internet). Lưu gói ở kho phát hành riêng. Không đưa bí mật hoặc bản sao volume vào gói.
 
-## Đồng bộ bằng gói nguồn khi không dùng GitHub
-
-Đứng tại thư mục gốc của bản đã commit trên Windows. Dùng Git Bash với tài khoản SSH đã cấp và host key đã xác nhận.
-
-```sh
-bash scripts/gcp-sync
-ssh -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25
-```
-
-Lệnh đồng bộ gửi gói mã nguồn từ Git cục bộ, kiểm tra SHA-256 và in đường dẫn `cd` trên máy chủ. Thư mục có tên là mã cây Git, không kèm lịch sử, remote hoặc tệp ngoài Git. Máy điều phối không cài dependency hay chạy ứng dụng.
-
-Dùng lệnh `cd` vừa nhận trên VM. Chạy lần lượt các bước dưới đây. Nếu có lỗi, xem log trước khi tiếp tục.
-
-```sh
-bash scripts/vnpt-gcp test-api
-bash scripts/vnpt-gcp test-web
-bash scripts/vnpt-gcp build
-bash scripts/vnpt-gcp deploy
-bash scripts/vnpt-gcp smoke
-```
+## Kiểm tra và khôi phục bằng GitHub
 
 - Hai bước kiểm thử chạy Ruff và kiểm thử giả lập VNPT AI, ESLint, Vitest, TypeScript và build độc lập trong Docker. Bước build tạo image riêng theo mã cây, giữ digest của base image và lockfile. Alpine dùng bản vá còn trong chỉ mục theo cách triển khai của VM.
 - Khi chỉ thay giao diện, dùng `bash scripts/vnpt-gcp web` thay bước `deploy` sau khi build. Lệnh đối chiếu mã backend và cấu hình DB với bản trước rồi chỉ cập nhật container web. Hãy chạy `smoke` sau khi cập nhật.
 - Bước deploy có thể gây gián đoạn ngắn khi Compose tạo lại container. PostgreSQL dùng volume `vnpt-factory_studio`. Hai mật khẩu riêng chỉ được sinh lần đầu tại `deploy/secrets` trên VM. Seed cập nhật dữ liệu mô phỏng ở DB này. Không ghi đè khóa khi volume còn tồn tại.
 - `deploy/current` ghi mã cây khi web, API và DB báo khỏe và dữ liệu mẫu đạt kiểm tra. Bước smoke dùng image kiểm thử có sẵn `atomix-qa:1.57` với Chromium, Xvfb và Mesa, chạy qua HTTPS. Thư mục `evidence/<mã cây>` giữ log và ảnh kiểm tra. Ghi lại kết quả smoke trước khi coi bản đó là mốc khôi phục.
-- Để khôi phục phiên bản đã xác minh, chuyển tới thư mục cũ trong `sources`, xác nhận hai image tương ứng còn tồn tại và DB tương thích, rồi chạy lại `deploy` và `smoke`. Giữ nguyên dữ liệu và dịch vụ còn lại trên máy chủ.
+- Khi cần quay lui, tạo commit hoàn tác trên `main` bằng `git revert` cho thay đổi ứng dụng cần hủy. Giữ quy trình triển khai từ checkout cố định. Kiểm tra tương thích schema, đẩy lên GitHub, chạy `gcp-pull`, build và triển khai lại đúng môi trường, rồi kiểm tra `smoke` hoặc `verify-private`. Giữ nguyên các volume, thư mục trạng thái và bí mật.
 
 ## Cấu hình VNPT AI
 

@@ -1,13 +1,30 @@
 #!/usr/bin/env bash
-# Run from an extracted, self-contained source tree on the Google Cloud VM.
+# Run in the single GitHub checkout. Hold a read lock until the action finishes.
 set -euo pipefail
 root=/srv/vnpt-agent-factory
 test "$(hostname -s)" = phuoc-web-vm
 test "$(id -un)" = dev-phuoc
 cd "$(dirname "$0")/.."
-rev=$(basename "$PWD")
-[[ "$rev" =~ ^[a-f0-9]{40}$ && "$PWD" = "$root/sources/$rev" ]]
+test "$(pwd -P)" = "$root/deploy/checkout"
 umask 077
+exec 7>>"$root/deploy/pull.lock"
+flock -s -w 30 7
+test "$(git branch --show-current)" = main
+test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"
+test -z "$(git status --porcelain --ignored)" || { echo 'Cloud checkout has local files or changes.' >&2; exit 1; }
+rev=$(git rev-parse 'HEAD^{tree}')
+# Documentation commits do not change the running images or the test suite.
+current=
+case "${1:-}" in
+  smoke) current="$root/deploy/current" ;;
+  verify-private|package-private|verify-package) current="$root/deploy/private/current" ;;
+esac
+if [[ -n "$current" ]]; then
+  active=$(cat "$current")
+  [[ "$active" =~ ^[a-f0-9]{40}$ ]]
+  git diff --quiet "$active" "$rev" -- . ':!docs' ':!README.md' ':!ATOMS.md'
+  rev=$active
+fi
 mkdir -p "$root/evidence/$rev" "$root/deploy/secrets"
 out="$root/evidence/$rev"
 export STUDIO_SECRETS="$root/deploy/secrets"
@@ -121,9 +138,7 @@ case "${1:-}" in
     if [[ "$1" == web ]]; then
       previous=$(cat "$root/deploy/current")
       [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
-      for path in backend/src backend/migrations backend/Dockerfile backend/pyproject.toml backend/uv.lock fixtures/calendars infra/atomix; do
-        diff -qr "$root/sources/$previous/$path" "$path"
-      done
+      git diff --quiet "$previous" "$rev" -- backend fixtures/calendars infra/atomix infra/deploy/gcp
       test "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)")" = healthy
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
