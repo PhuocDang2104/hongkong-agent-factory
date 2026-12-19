@@ -1,9 +1,16 @@
 # Đối chiếu giao diện VNPT Agent Factory
 
+## Sảnh và thanh điều hướng
+
+- Mở [Lobby](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=lobby). Kiểm tra chữ nổi đủ dấu, năm lá cờ, mái đua, cột, hàng cây và kính tối hơn trong bóng râm. Chọn **Tower** để xem thân kính và logo trên mái, rồi **Lobby** để quay lại.
+- Nhập một bản nháp ở Query. Dùng biểu tượng VNPT AI trên thanh trên để lập kế hoạch, đổi ngôn ngữ và mở cuộc trò chuyện mới. Nhấn Escape, kiểm tra bản nháp Query, rồi dùng nút góc dưới bên phải để mở lại lịch sử cá nhân. Thử đổi và xóa một cuộc trò chuyện.
+- Trong **Skills/Tools**, chọn **Create skill**, kiểm tra bằng dữ liệu mẫu, lưu và ghép với một kỹ năng ở Processing. Lưu bộ bằng **Save set** và chọn **Use in Query**. Mở **Skills** ở Query để kiểm tra danh mục và tải lại bộ đã lưu. Mở công cụ có sẵn từ **My tools**.
+- Trong **Archive** ngay trên Settings, chuyển **Workers** sang **Activity**. Xác nhận phiên và phiên bản vẫn giữ nguyên. Thử cả hai giao diện sáng và tối, bàn phím và điện thoại.
+
 ## Trang chủ, đăng nhập và giọng nói
 
 - Tại [trang chủ](https://vnpt-agent-factory.34-87-189-25.sslip.io/), cuộn qua **Build**, **Office** và **Ship**. Kiểm tra băng chuyền robot trong nhà xưởng, camera lùi qua biển ASSEMBLY của VNPT, toàn cảnh thành phố, camera qua cửa kính phòng làm việc rồi hạ tới khu đóng gói. Theo dõi robot xuống hộp, máy ép nắp, kiện hàng đi vào thùng xe và xe rời bến. Cuộn xuống Product để kiểm tra chữ và thẻ lần lượt xuất hiện. Chuyển chương bằng bàn phím, kéo để xoay rồi nhấn Home để đặt lại góc nhìn. Khi tắt WebGL, mỗi chương vẫn có ảnh dựng riêng.
-- Bật **Robotics only** trong ví dụ Industry Radar. Số dòng giảm từ năm xuống ba. Trong **Meet the team**, so sánh các linh vật với trang Workers. Product dùng cáo, Architecture dùng cú, Software Engineering dùng mèo, Quality dùng gấu mèo và Operations dùng chim cánh cụt. Mia, Kai và Nova có màu lông riêng.
+- Bật **Robotics only** trong ví dụ Industry Radar. Số dòng giảm từ năm xuống ba. Trong **Meet the team**, so sánh các linh vật với **Archive → Workers**. Product dùng cáo, Architecture dùng cú, Software Engineering dùng mèo, Quality dùng gấu mèo và Operations dùng chim cánh cụt. Mia, Kai và Nova có màu lông riêng.
 - Mở [đăng nhập demo](https://vnpt-agent-factory.34-87-189-25.sslip.io/login). Thử hiện và ẩn mật khẩu, nhập sai, dùng **Restore demo** rồi **Sign in**. Vào **Log out** dưới avatar và kiểm tra phiên làm việc lưu trong trình duyệt vẫn còn khi vào lại. Thử **Try as guest** trên điện thoại.
 - Trong **Query** và trợ lý của một workflow, chọn **Chat Live**. Chọn ngôn ngữ rồi bấm **Start mic**. Kiểm tra phụ đề tạm, chỉ gửi khi nói xong, tắt tiếng, kết thúc và đổi phiên. Từ chối quyền micro rồi thử gửi bằng bàn phím. Chỉ dùng dữ liệu mẫu.
 
@@ -22,9 +29,9 @@
 
 ## Agentic Factory · Bản frontend độc lập
 
-Mở [Office](http://127.0.0.1:4173/?view=building) để xem cận cảnh sảnh VNPT Tower trong 2 giây. Camera lùi ra trong 3,8 giây rồi xoay quanh tòa nhà. Thao tác điều khiển tạm dừng xoay trong 8 giây. Bật Reduce motion trong Settings để bỏ qua chuyển động tự động. Kéo để đổi góc, kéo chuột phải để di chuyển và cuộn để thu phóng. Chọn Go to Agentic Factory để vào văn phòng. Chọn [Canvas](http://127.0.0.1:4173/?view=canvas) trên thanh đầu trang. Kiểm tra màn hình **Build an agent** và Query. Bộ chọn chỉ chứa hai nhóm **Agents** và **Workers**. Chọn Industry Radar để xem workflow đọc tin. Chọn Iris để kiểm tra đầu vào và đầu ra của worker phân tích nghiệp vụ. Tiến độ và nhật ký nằm trong Activity. Chọn biểu tượng bên trái để mở trang riêng.
+Mở [Office](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) để xem cận cảnh sảnh VNPT Tower trong 2 giây. Camera lùi ra trong 3,8 giây rồi xoay quanh tòa nhà. Thao tác điều khiển tạm dừng xoay trong 8 giây. Bật Reduce motion trong Settings để bỏ qua chuyển động tự động. Kéo để đổi góc, kéo chuột phải để di chuyển và cuộn để thu phóng. Chọn Go to Agentic Factory để vào văn phòng. Chọn [Canvas](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=canvas) trên thanh đầu trang. Kiểm tra màn hình **Build an agent** và Query. Bộ chọn chỉ chứa hai nhóm **Agents** và **Workers**. Chọn Industry Radar để xem workflow đọc tin. Chọn Iris để kiểm tra đầu vào và đầu ra của worker phân tích nghiệp vụ. Mở **Archive → Activity** ở thanh bên trái để xem tiến độ và nhật ký.
 
-Kiểm tra người đi bộ trên vỉa hè và bậc thềm. Trong Agentic Factory, đối chiếu 10 linh vật với hình đại diện và vai trò trong 5 phòng ban ở trang Workers. Tìm “Fox” để kiểm tra Iris, mở nhật ký rồi chọn Workflow. Khi vào từ Building, Query phải tự mở. Sau khi tải lại trang, phiên mặc định là **Industry Radar**. Theo dõi tiến trình tự chạy qua Activity và kiểm tra thanh đầu trang không có Live demo hoặc New tool. Chuyển giữa hai tầng và bấm logo VNPT để trở về sảnh. Camera cần di chuyển liền mạch khi bật chuyển động. Thử tải tệp HTML từ câu trả lời mẫu.
+Kiểm tra người đi bộ trên vỉa hè và bậc thềm. Trong Agentic Factory, đối chiếu 10 linh vật với hình đại diện và vai trò trong 5 phòng ban ở **Archive → Workers**. Tìm “Fox” để kiểm tra Iris, mở nhật ký rồi chọn Workflow. Khi vào từ Building, Query phải tự mở. Sau khi tải lại trang, phiên mặc định là **Industry Radar**. Theo dõi tiến trình tự chạy qua Activity và kiểm tra thanh đầu trang không có Live demo hoặc New tool. Chuyển giữa hai tầng và bấm logo VNPT để trở về tòa nhà. Chọn **Lobby** để xem sảnh. Camera cần di chuyển liền mạch khi bật chuyển động. Thử tải tệp HTML từ câu trả lời mẫu.
 
 Ảnh tham khảo của bản trước gồm `release-example.png`, `release-example-dark.png` và `release-example-mobile.png`.
 

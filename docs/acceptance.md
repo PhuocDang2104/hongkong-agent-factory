@@ -1,5 +1,15 @@
 # Nghiệm thu VNPT Agent Factory
 
+## Sảnh VNPT, trợ lý cá nhân, Skills/Tools và Archive · 19/12/2026
+
+- Đã triển khai web `fae8ea6` trên `phuoc-web-vm`, cây Git `1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Lệnh `vnpt-gcp web` chỉ thay container web của VNPT Agent Factory. API, PostgreSQL, console riêng và trang ATOMIX giữ nguyên.
+- Đường nét của hai logo được dựng lại thành SVG theo hình tham chiếu. Mô hình 3D là bản minh họa theo ảnh. Đã kiểm tra biển tên cong chữ nổi, năm cờ Việt Nam, bóng của mái hiên, kính xanh phản chiếu, cây và vách tròn tầng Agents. Đã chụp lại ba ảnh dự phòng khi không có WebGL.
+- [Lobby](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=lobby) giữ góc máy trước sảnh. Chromium trên VM đã kiểm tra chuyển sang Tower rồi quay lại, trên màn hình máy tính và kiểm tra bố cục ở 390 × 844, 320 × 690. Bộ dựng hình là Mesa llvmpipe, chưa đo trên GPU điện thoại thật.
+- Đã đạt Ruff, 11 kiểm thử gateway giả lập, ESLint, 46 kiểm thử Vitest, TypeScript và cả hai bản dựng web độc lập và có API. Năm kịch bản Playwright mới đạt trên bản dựng thử trong mạng riêng. Các kịch bản kiểm tra sảnh, hai nút mở trợ lý dùng chung lịch sử riêng, giữ bản nháp và phiên tạo agent, tạo và sửa kỹ năng, lưu bộ, đưa vào Query, đổi tab Archive, bàn phím, tiếng Việt và tiếng Anh, chế độ tối và màn hình nhỏ.
+- Bản công khai đã qua kiểm tra Playwright trên HTTPS từ trang giới thiệu, đăng nhập demo và văn phòng 3D đến tạo workflow, thêm skill và đăng xuất. Đường dẫn trực tiếp Lobby, Skills/Tools và Archive đều trả HTTP 200.
+- Sáu kiểm thử hồi quy trong `workflows.spec.ts` và `workshop.spec.ts` đều đạt, gồm chuyển giữa workflow và 3D, công cụ HTML ngoại tuyến, tái sử dụng skill, ảnh dự phòng trên điện thoại, Chat Live và bước duyệt nội dung nhận dạng giả lập. Tổng cộng 12 kịch bản trình duyệt trên bản phát hành này.
+- Ảnh và log nằm trong thư mục trên VM `/srv/vnpt-agent-factory/evidence/1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Bản sao các ảnh chính trên máy làm việc ở `evidence/1bd8b54/` nằm ngoài Git. Trợ lý cá nhân dùng quy tắc cục bộ với dữ liệu mẫu, lịch sử lưu trong trình duyệt. Chưa bật dịch vụ AI thật.
+
 ## VNPT AI Hackathon 2026 · 19/12/2026
 
 - Đã sao chép 375 tệp do Git quản lý từ cây làm việc `AI_Factory_HongkongBank`. Bản nhập đầu tiên là `69e34ed`, không có lịch sử, remote, khóa hay thư mục phụ thuộc của dự án cũ. Bản sao giữ phần ghi chú chưa commit trong tệp nghiệm thu gốc.
