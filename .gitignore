@@ -17,6 +17,9 @@ coverage/
 test-results/
 playwright-report/
 evidence/
+# Runtime state lives beside the Git checkout on phuoc-web-vm.
+/deploy/
+/qa/
 # Superseded pre-ATOMS handout kept locally for the previous review.
 docs/VNPT-Agent-Factory-BFSI.pdf
 .vercel/

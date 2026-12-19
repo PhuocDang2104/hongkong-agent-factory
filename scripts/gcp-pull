@@ -7,12 +7,12 @@ git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
 commit=$(git rev-parse refs/remotes/origin/main)
 test "$commit" = "$(git rev-parse HEAD)"
 tree=$(git rev-parse "$commit^{tree}")
-if git ls-tree -r --name-only "$commit" | grep -Ev '(^|/)\.env\.example$' | grep -Ei '(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
+if git ls-tree -r --name-only "$commit" | grep -Ev '(^|/)\.env\.example$' | grep -Ei '^(deploy|qa)/|(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
   exit 1
 fi
 remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 dev-phuoc@34.87.189.25)
 check='set -eu; test "$(hostname -s)" = phuoc-web-vm; test "$(id -un)" = dev-phuoc; cd /srv/vnpt-agent-factory; umask 077'
-base=$("${remote[@]}" "$check; if test -d deploy/checkout/.git; then git -C deploy/checkout rev-parse --verify HEAD || true; fi")
+base=$("${remote[@]}" "$check; if test -d .git; then git rev-parse --verify HEAD || true; fi")
 range=(refs/remotes/origin/main)
 if [[ -n "$base" ]]; then
   [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$base" "$commit" || {
@@ -40,12 +40,12 @@ if [[ "$3" != none ]]; then
 fi
 exec 9>deploy/pull.lock
 flock -w 180 9
-repo="$PWD/deploy/checkout"
+repo="$PWD"
 test -d "$repo/.git" || git init -b main "$repo"
 origin=https://github.com/PhuocDang2104/vnpt-agent-factory.git
 git -C "$repo" remote get-url origin >/dev/null 2>&1 || git -C "$repo" remote add origin "$origin"
 test "$(git -C "$repo" remote get-url origin)" = "$origin"
-test -z "$(git -C "$repo" status --porcelain --ignored)"
+test -z "$(git -C "$repo" status --porcelain --ignored -- . ':!deploy' ':!qa' ':!evidence')"
 test "$(git -C "$repo" branch --show-current)" = main
 if [[ "$3" != none ]]; then
   git -C "$repo" bundle verify "$bundle"

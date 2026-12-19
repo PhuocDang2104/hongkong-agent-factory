@@ -1,10 +1,12 @@
 # ATOMS trên Google Cloud
 
-[Website](https://vnpt-agent-factory.34-87-189-25.sslip.io/) · [Tòa nhà](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Dịch vụ nhận dạng](../vnpt-ai.md)
+[Website](https://atoms-vnpt.duckdns.org/) · [Tòa nhà](https://atoms-vnpt.duckdns.org/?view=building) · [Dịch vụ nhận dạng](../vnpt-ai.md)
 
 Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, API FastAPI chỉ đọc và PostgreSQL 16 riêng. Dữ liệu công khai là dữ liệu mô phỏng. Các phiên làm việc, quy trình, lịch và vị trí bàn được lưu ở trình duyệt.
 
-Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
+Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạng thái `deploy/`, `qa/` và `evidence/` nằm ngoài Git và ngữ cảnh dựng image. Không dùng `git clean -x` trên máy chủ.
+
+Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `vnpt-agent-factory.34-87-189-25.sslip.io` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
 ## Lấy bản phát hành từ GitHub
 
@@ -23,7 +25,7 @@ ssh -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25
 Trên VM, dùng checkout đã đồng bộ với GitHub. Các lệnh sau xây dựng cả hai image web. Bản riêng được đánh dấu bằng nhãn image `io.atoms.private=true`. Hai môi trường dùng chung mã API chỉ đọc và có container, mạng, mật khẩu và volume PostgreSQL khác nhau.
 
 ```bash
-cd /srv/vnpt-agent-factory/deploy/checkout
+cd /srv/vnpt-agent-factory
 git status -sb
 bash scripts/vnpt-gcp test-api
 bash scripts/vnpt-gcp test-web

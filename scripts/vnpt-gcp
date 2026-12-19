@@ -5,13 +5,13 @@ root=/srv/vnpt-agent-factory
 test "$(hostname -s)" = phuoc-web-vm
 test "$(id -un)" = dev-phuoc
 cd "$(dirname "$0")/.."
-test "$(pwd -P)" = "$root/deploy/checkout"
+test "$(pwd -P)" = "$root"
 umask 077
 exec 7>>"$root/deploy/pull.lock"
 flock -s -w 30 7
 test "$(git branch --show-current)" = main
 test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"
-test -z "$(git status --porcelain --ignored)" || { echo 'Cloud checkout has local files or changes.' >&2; exit 1; }
+test -z "$(git status --porcelain --ignored -- . ':!deploy' ':!qa' ':!evidence')" || { echo 'Cloud checkout has local files or changes.' >&2; exit 1; }
 rev=$(git rev-parse 'HEAD^{tree}')
 # Documentation commits do not change the running images or the test suite.
 current=
@@ -162,7 +162,7 @@ case "${1:-}" in
     ;;
   smoke)
     test "$(cat "$root/deploy/current")" = "$rev"
-    origin=https://vnpt-agent-factory.34-87-189-25.sslip.io
+    origin=https://atoms-vnpt.duckdns.org
     curl --fail --silent "$origin/" | grep -q 'ATOMS'
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
