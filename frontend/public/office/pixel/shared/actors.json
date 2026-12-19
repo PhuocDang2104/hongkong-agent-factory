@@ -1,0 +1,14 @@
+{
+  "size": [
+    32,
+    48
+  ],
+  "rows": [
+    "cam",
+    "muc",
+    "bong",
+    "com"
+  ],
+  "fps": 5,
+  "frames": 4
+}

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Runs only in a disposable, unexposed QA stack, preserving PostgreSQL.
+set -euo pipefail
+[[ "$project" =~ ^afcheck[a-f0-9]+$ ]]
+old=$(cat "$qa/compatible" 2>/dev/null || :)
+[[ "$old" =~ ^[0-9a-f]{40}$ && "$old" != "$rev" ]] || { echo "BLOCKED: a second tested QA revision is required"; exit 4; }
+new_backend=$BACKEND_IMAGE
+new_web=$WEB_IMAGE
+expected=$(c exec -T db psql -U postgres -XAt -d factory -c "select id from effects where case_id='TF-1044'")
+test -n "$expected"
+switch(){
+ local version=$1
+ test "$(c exec -T db psql -U postgres -XAt -d factory -c "select version_num from alembic_version")" = 0005_events
+ local back_id web_id
+ back_id=$(docker image inspect "afqa-backend:$version" --format '{{.Id}}')
+ web_id=$(docker image inspect "afqa-base:$version" --format '{{.Id}}')
+ grep -Fxq "$back_id" "$qa/$version.ids"
+ grep -Fxq "$web_id" "$qa/$version.ids"
+ c stop -t 3 worker
+ export BACKEND_IMAGE="afqa-backend:$version" WEB_IMAGE="afqa-base:$version" OFFICE_3D_ENABLED=false
+ c up -d --no-deps --wait --wait-timeout 75 api worker
+ c up -d --no-deps --wait --wait-timeout 50 --force-recreate web
+ test "$(c exec -T db psql -U postgres -XAt -d factory -c "select id from effects where case_id='TF-1044'")" = "$expected"
+ browser rollback.spec
+ echo "Private QA cutover: $version; same Leo receipt after restart"
+}
+switch "$old"
+switch "$rev"
+export BACKEND_IMAGE=$new_backend WEB_IMAGE=$new_web

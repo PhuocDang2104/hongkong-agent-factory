@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Private QA only. Restore into a new database and compare committed effects.
+set -euo pipefail
+[[ "$project" =~ ^afcheck[a-f0-9]+$ ]]
+umask 077
+mkdir -p "$qa/backup" "$qa/gpg"
+chmod 700 "$qa/gpg"
+export GNUPGHOME="$qa/gpg"
+key="$qa/backup/$project.key"
+if ! test -s "$key"; then openssl rand -hex 32 > "$key"; fi
+target="restore_$(openssl rand -hex 6)"
+archive="$qa/backup/$target.gpg"
+dbexec(){ c exec -T db "$@"; }
+dbexec pg_dump -U postgres -Fc factory | gpg --batch --pinentry-mode loopback --passphrase-file "$key" --symmetric --cipher-algo AES256 --output "$archive"
+dbexec createdb -U postgres "$target"
+gpg --batch --pinentry-mode loopback --passphrase-file "$key" --decrypt "$archive" | dbexec pg_restore -e -U postgres -d "$target"
+counts(){
+ dbexec psql -U postgres -XAt -d "$1" -c "select version_num,(select count(*) from effects),(select count(*) from approvals),(select count(*) from artifacts),(select count(*) from documents) from alembic_version"
+}
+original=$(counts factory)
+test -n "$original" && test "$original" = "$(counts "$target")"
+echo "Encrypted backup restored separately and matched schema|effects|approvals|artifacts|documents $original"
+sha256sum "$archive" | cut -d' ' -f1

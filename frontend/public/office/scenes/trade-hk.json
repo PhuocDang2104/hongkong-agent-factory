@@ -1,0 +1,1 @@
+{"id":"trade-hk","version":1,"tilePx":16,"grid":[40,20],"desks":[{"id":"desk.cam","agent":"cam","cell":[9,5]},{"id":"desk.muc","agent":"muc","cell":[30,5]},{"id":"desk.bong","agent":"bong","cell":[9,15]},{"id":"desk.com","agent":"com","cell":[30,15]}]}

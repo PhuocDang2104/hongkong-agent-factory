@@ -1,0 +1,128 @@
+{
+  "sources": {
+    "Asphalt026A.zip": "38509fbde9ad6b9010759dca27b9c5206855fcc111bd2852f32bd4b6e4c120e4",
+    "Carpet016.zip": "b9e67b5d42cb47cead082dedae3767ae228175c857b6b3af6fe7bd4e69237b81",
+    "Concrete034.zip": "5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81",
+    "Metal032.zip": "9e4f363905a647958c273154fa125d2a6440892d0e583f9b3af24bb08b5afc3c",
+    "PavingStones092.zip": "4e2fb75243e38de8c23cc7740f2ef34ff933f30994590b221631b13167feedf5",
+    "Wood049.zip": "74ec51bcf5ddfc2e9af6205dc5cbcc90ad51c22117e013ff8b1c7258f8ecbc69",
+    "base.obj": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    "car.glb": "c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b",
+    "docklands.hdr": "71e60fb2eaa58f2a0d09a6d36ae1e0a69ac7f2b9a23337bd28864f8473baebb1",
+    "sky.hdr": "99451201586489ef3288c97bfac2a2ac232a5491c51a1faf0ec8ea39f3ccd533",
+    "modern_arm_chair_01/modern_arm_chair_01.bin": "8755f2f498c0bb165660379d1b045465751c16bbeaf553c8dd76bb14c16d1ff6",
+    "modern_arm_chair_01/modern_arm_chair_01_1k.gltf": "d31be520add2603447b43acedbdacf9516866f7c89e9ea9230c9edbac9cc6e6a",
+    "potted_plant_01/potted_plant_01.bin": "a8dd1f7ce75f50dc25bbedc20809da02ee4193815c155b883a329925fa5548f7",
+    "potted_plant_01/potted_plant_01_1k.gltf": "23b30294407684b02f14800d6685bd8938da5d2111e17753ac8dd3c37d8c88a0",
+    "potted_plant_04/potted_plant_04.bin": "158c1d27503d4845eb3573f00c01ae3f4f77f1d6ca8754c67bf1762745946f7f",
+    "potted_plant_04/potted_plant_04_1k.gltf": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
+    "shrub_04/shrub_04.bin": "cb442c39682e54cc63f912aa78ab17a03566f947a61adbbbaaa6473166744f01",
+    "shrub_04/shrub_04_1k.gltf": "782832cbc57e96686b78c6ef9df6234c25f564f78421c8ed4bd42c3631f5aeae",
+    "tree_small_02/tree_small_02.bin": "8da6c3c389ad8748286d1b7488cd827f75ebdad9d8f59ef7dfb0916df5edc634",
+    "tree_small_02/tree_small_02_1k.gltf": "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d"
+  },
+  "triangles": {
+    "studio": 17480,
+    "coupe": 61789,
+    "succulent": 2748,
+    "armchair": 7220,
+    "shrub": 5592,
+    "plant": 9409,
+    "canopy": 2475,
+    "tree": 13479
+  },
+  "assets": {
+    "armchair.glb": {
+      "sha256": "e61fc22a61bd40380bbd9b2b80f9641b71e49158a6eb12ef7b0a309ad5309cdb",
+      "bytes": 190592
+    },
+    "canopy.glb": {
+      "sha256": "3668fa4b2c733048e7e960b16519fceda85250741227c3ffdbd8e76e48411461",
+      "bytes": 195004
+    },
+    "coupe.glb": {
+      "sha256": "9bc0ac876064ef02d7e7bf54f432ca6943c7ca254d56df47be2526a3440fb156",
+      "bytes": 661392
+    },
+    "harbour.hdr": {
+      "sha256": "71e60fb2eaa58f2a0d09a6d36ae1e0a69ac7f2b9a23337bd28864f8473baebb1",
+      "bytes": 1543169
+    },
+    "irradiance.webp": {
+      "sha256": "a7a0194c5572b00342dd3fb13c6ba1735133f10bb39b44b00d8d55322335303b",
+      "bytes": 11012
+    },
+    "metal-n.webp": {
+      "sha256": "97834141c2b5ee0afdff9fb256d85d6ab180a87e1c4b1d1ff45416d6cdfa96ec",
+      "bytes": 1316
+    },
+    "metal.webp": {
+      "sha256": "8787244096c9052f67636956532a1c974ded0e89e492e354f9b719932473938d",
+      "bytes": 1784
+    },
+    "oak-n.webp": {
+      "sha256": "68bfeb0eb703b93f053113a26d7784212f26f7c8f2c86afcbad2aa1245f88255",
+      "bytes": 43138
+    },
+    "oak.webp": {
+      "sha256": "45fe77d269cef543ffa0f99ed9fddc43cbb9427a1fc6a30f212928961925efe4",
+      "bytes": 125490
+    },
+    "paving-n.webp": {
+      "sha256": "ce57def671bc2a309c2415d8601e079f9369004b6fde9d5001bd5978ac20bfaa",
+      "bytes": 86820
+    },
+    "paving.webp": {
+      "sha256": "4db95c14a6685089687868ebaf3a3a6284dd4c66915d1fc2bc11cc60da910009",
+      "bytes": 312944
+    },
+    "plant.glb": {
+      "sha256": "37da46f79b79dc15165da812bf2964b64f3aee669a9b459f10a1599534999ced",
+      "bytes": 335188
+    },
+    "road-n.webp": {
+      "sha256": "c638e49ba1bf93b59c19fb076e0481d17087147575b3f81bd78f78d149cd435e",
+      "bytes": 83556
+    },
+    "road.webp": {
+      "sha256": "ba5fa7621e7f7a66f48aeeb1ad81ba57ac8da35ccbfbc6ef9ad2b8d9a3494595",
+      "bytes": 252530
+    },
+    "shrub.glb": {
+      "sha256": "d95521a0fe85ab6815687634db269bfb09fc78a31b77601245afb4fe0c40f752",
+      "bytes": 128052
+    },
+    "sky.webp": {
+      "sha256": "062296c4562da936cc828c89b6561e5d39620188d8a707e8714b2143f222be85",
+      "bytes": 62838
+    },
+    "stone-n.webp": {
+      "sha256": "d7c339735792c6674869914aa5cbfd1ed064c86213ab34f87278518fb6a32b74",
+      "bytes": 53314
+    },
+    "stone.webp": {
+      "sha256": "0f8480f5fd478ac849cb4d6661764cc0606844337e72ae56cebda909ad2fa564",
+      "bytes": 25368
+    },
+    "studio.glb": {
+      "sha256": "878e38f828008ecb274eb161222a47a006764ccb47b3f2ebcf9af49404e04b0d",
+      "bytes": 183244
+    },
+    "succulent.glb": {
+      "sha256": "313c47a90341028bbeee8a345b2105286b21fe319a77ed24084317d7829a68ab",
+      "bytes": 127144
+    },
+    "tree.glb": {
+      "sha256": "080a53b669279f3ea324afa818d868edac154faa093c32c8aed099d64d05874c",
+      "bytes": 679080
+    },
+    "wool-n.webp": {
+      "sha256": "6d8d3b7ebae9053360395211654051f62d82565bee7e04158c0487798eab6f09",
+      "bytes": 115424
+    },
+    "wool.webp": {
+      "sha256": "49f70573404cc948ce5647c7e8260045783c7d32b527398d2e7cc34bf7c21e70",
+      "bytes": 55334
+    }
+  }
+}

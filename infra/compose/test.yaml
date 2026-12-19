@@ -1,0 +1,43 @@
+x-fixture: &fixture
+  image: ${BACKEND_IMAGE}
+  networks: [data]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  profiles: [demo]
+  volumes: ["./fixtures:/fixtures:ro","${CLOCK_DIR}:/clock:ro"]
+  environment:
+    APP_MODE: test
+    TENANT_ID: harbour
+    TEAM_ID: trade_ops
+    ORIGIN: http://localhost:8080
+    OIDC_ISSUER: http://idp:9000
+    DATABASE_URL_FILE: /run/secrets/db
+services:
+  seed:
+    <<: *fixture
+    command: [python,-m,factory.entrypoints.seed]
+    secrets: [{source: migrateurl,target: db}]
+  import:
+    <<: *fixture
+    command: [python,-m,factory.entrypoints.import_fixture,trade_hk]
+    secrets: [{source: workerurl,target: db}]
+  api:
+    volumes: ["${CLOCK_DIR}:/clock:ro","./assets/manifest.json:/manifest.json:ro"]
+  worker:
+    volumes: ["${CLOCK_DIR}:/clock:ro"]
+  idp:
+    image: ${BACKEND_IMAGE}
+    command: [uvicorn,idp:app,--app-dir,/test,--host,0.0.0.0,--port,"9000",--no-access-log]
+    networks: [identity]
+    volumes: ["./infra/sandbox:/test:ro"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+  web:
+    networks: [browser,identity]
+    volumes: ["./infra/sandbox/qa.conf:/etc/nginx/conf.d/qa.inc:ro"]
+    depends_on: {idp: {condition: service_started}}

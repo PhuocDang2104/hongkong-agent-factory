@@ -1,0 +1,17 @@
+{
+  "id": "harbour-day",
+  "sceneVersion": 1,
+  "atlas": "tiles.png",
+  "background": "skyline.png",
+  "palette": [
+    "#E9E0C9",
+    "#54898F",
+    "#174C48",
+    "#AD652C",
+    "#ffd689",
+    "#fff5c8",
+    "#61d6e9",
+    "#142c31"
+  ],
+  "reducedMotion": true
+}

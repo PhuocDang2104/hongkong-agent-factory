@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Sourced by scripts/vm after verifying the SSH target and acquiring the VM lock.
+# The operator-provisioned controller owns only the AI Factory staging route.
+set -euo pipefail
+stage="$root/staging"
+missing=0
+for item in origin oidc route deploy.env backup trust; do
+ if [[ ! -s "$stage/$item" || -L "$stage/$item" ]]; then echo "BLOCKED missing staging/$item" | tee -a "$out/staging.txt"; missing=1; fi
+done
+if ((missing)); then exit 78; fi
+[[ "$(stat -c '%u:%a' "$stage/trust")" == 0:400 && "$(cat "$stage/trust")" == 'ai-factory vnpt-vn staging' ]]
+[[ "$(stat -c '%u:%a' "$stage/route")" == 0:700 && "$(stat -c '%u:%a' "$stage/deploy.env")" == 0:600 ]]
+origin=$(cat "$stage/origin")
+[[ "$origin" =~ ^https://[a-zA-Z0-9.-]+$ ]]
+control(){ "$stage/route" "$@"; }
+verify_revision(){
+ local v=$1
+ [[ "$v" =~ ^[a-f0-9]{40}$ ]]
+ test -s "$qa/$v.verified"
+ test "$(cat "$qa/$v.tested")" = "$v"
+ docker image inspect "afqa-backend:$v" "afqa-base:$v" "afqa-web:$v" --format '{{.Id}}' | cmp -s - "$qa/$v.verified"
+ control verify-provenance "$v" "$qa/$v.verified" "$qa/$v.sha256"
+ control check-schema "$v"
+}
+check_stage(){
+ curl --proto '=https' --max-time 15 -fsS "$origin/api/v1/config" | python3 -c 'import json,sys; d=json.load(sys.stdin);assert not d["qa"] and d["three_enabled"]'
+ control qa-smoke "$1"
+}
+recover(){
+ trap - ERR
+ control isolate "$rev"
+ if [[ -n "$previous" ]]; then
+   verify_revision "$previous"
+   control activate "$previous"
+   check_stage "$previous"
+ else
+   echo 'First deployment isolated. No previous approved revision.'
+ fi
+ exit 1
+}
+previous=$(cat "$stage/current" 2>/dev/null || :)
+verify_revision "$rev"
+case "$1" in
+ smoke) check_stage "$rev";;
+ deploy|rollback)
+   [[ "$previous" != "$rev" ]] || { check_stage "$rev"; exit; }
+   if [[ -n "$previous" ]]; then verify_revision "$previous"; fi
+   if [[ "$1" == rollback ]]; then
+    grep -Fxq "$rev" "$stage/known-good"
+   else
+    control encrypted-backup-and-restore-test "$rev"
+    control prepare-candidate "$rev"
+    control expand-schema "$rev"
+   fi
+   trap recover ERR
+   control drain "$previous"
+   control activate "$rev"
+   check_stage "$rev"
+   trap - ERR
+   printf '%s\n' "$rev" >> "$stage/known-good"
+   printf '%s\n' "$rev" > "$stage/current.new"
+   mv -f "$stage/current.new" "$stage/current"
+   ;;
+ *) exit 64;;
+esac

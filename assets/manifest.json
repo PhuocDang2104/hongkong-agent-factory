@@ -1,0 +1,144 @@
+{
+  "source": "assets/pixel/draw.py and assets/blender/export.py",
+  "author": "AI Factory",
+  "date": "2026-12-16",
+  "license": "Original project assets",
+  "changes": "Generated from procedural meshes and pixel primitives",
+  "files": [
+    {
+      "path": "frontend/public/office/pixel/shared/actors.json",
+      "sha256": "86d10c8435da8ab2ed27a6aa02eed055812254e10320ac0f4f2e043306c7593f",
+      "bytes": 123
+    },
+    {
+      "path": "frontend/public/office/pixel/shared/actors.png",
+      "sha256": "d92283e50a10daba8bc92888b07f4917afaa2fada8bcd72785a600aa2a26721d",
+      "bytes": 3660
+    },
+    {
+      "path": "frontend/public/office/pixel/shared/icons.json",
+      "sha256": "c2679cb83214ec1cbc9d9cee0660db795d8729d18400fe3256dbc0904bbfb554",
+      "bytes": 88
+    },
+    {
+      "path": "frontend/public/office/pixel/shared/icons.png",
+      "sha256": "fe75c795b343be9896a7bca171e7c4b9c7ba4c1814fa8759d8b8f609f6b78ba5",
+      "bytes": 389
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/blueprint/skyline.png",
+      "sha256": "70c7799fba8eb51279d6c3f491cc916c73bd301504115c7af23792feb30009c4",
+      "bytes": 5001
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/blueprint/theme.json",
+      "sha256": "c887750c39a421bf407c3bb377b8848079ac4fc5923350108bcdfcf5d819ab08",
+      "bytes": 264
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/blueprint/tiles.json",
+      "sha256": "f3c93b1998ac06dcb9c101427498bb7cd8b8c5171816a19996a231a21d591940",
+      "bytes": 68
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/blueprint/tiles.png",
+      "sha256": "2f919e894498a7a0b01979568a8f397dd335efd04a48c16eb5785e7387c078ee",
+      "bytes": 3277
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/harbour-day/skyline.png",
+      "sha256": "1a5986315319c01287276fe9aafaa3658483856617942aa93306310b7c356990",
+      "bytes": 5563
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/harbour-day/theme.json",
+      "sha256": "7c4d8b424ba3c57d17b52ae51c1324171b4842b5dfa983a29b27bef75fc8c8dd",
+      "bytes": 266
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/harbour-day/tiles.json",
+      "sha256": "f3c93b1998ac06dcb9c101427498bb7cd8b8c5171816a19996a231a21d591940",
+      "bytes": 68
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/harbour-day/tiles.png",
+      "sha256": "a57063aff33aded35479761fcd6149a08ab3b2a6f9302e63c424e5ba5d3458a1",
+      "bytes": 9889
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/jade-classic/skyline.png",
+      "sha256": "0d16378eaa01f2e3286dcb1457b1b5eee61f102a3760faddf1cc722da312bb50",
+      "bytes": 5487
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/jade-classic/theme.json",
+      "sha256": "808da64118913a85357dfe811d66299cb14cac22ea561978837e844d48e99b48",
+      "bytes": 267
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/jade-classic/tiles.json",
+      "sha256": "f3c93b1998ac06dcb9c101427498bb7cd8b8c5171816a19996a231a21d591940",
+      "bytes": 68
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/jade-classic/tiles.png",
+      "sha256": "5fce2688b38a5dc8e1478ddb3d2c467e022fcf17740a550dc358413aeeab47a9",
+      "bytes": 7320
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/neon-night/skyline.png",
+      "sha256": "8f04e2c8f3f8853a4aecc47e2788ecb3f0b303c24c4fb871e4298a29f6687bf4",
+      "bytes": 5516
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/neon-night/theme.json",
+      "sha256": "723dbedc2cca9bda80152a332f7b99860404a731a949546b00131a51f14c7ff2",
+      "bytes": 265
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/neon-night/tiles.json",
+      "sha256": "f3c93b1998ac06dcb9c101427498bb7cd8b8c5171816a19996a231a21d591940",
+      "bytes": 68
+    },
+    {
+      "path": "frontend/public/office/pixel/themes/neon-night/tiles.png",
+      "sha256": "1c13ea30b3b3c9fd1269cf1b55359639845961d65be7e1cb970b6ce638d0dac7",
+      "bytes": 9552
+    },
+    {
+      "path": "frontend/public/office/scenes/trade-hk.json",
+      "sha256": "3ee717ad16df01eee714f0adb439727c5f1c76a38bba05af75f54ed28f6f68ff",
+      "bytes": 253
+    },
+    {
+      "path": "assets/three/lite.glb",
+      "sha256": "7c369f285718e668b4c0f84c8f9e6c0e0f70ad9fba1f2110e9e75e1d0d203398",
+      "bytes": 1826712
+    },
+    {
+      "path": "assets/three/office.glb",
+      "sha256": "1165e4d7af22d1372ab617bd32a85abdf8bac4c3df63fe54a7d2a2b70b2b5007",
+      "bytes": 5502304
+    },
+    {
+      "path": "assets/three/scene.json",
+      "sha256": "e930d391f6aa96f0f2897907195dc91844fdb129cf0ffbb73f9188504f6c3d00",
+      "bytes": 331
+    },
+    {
+      "path": "assets/blender/export.py",
+      "sha256": "373c1ad52f1ba1936120b56a0c28316e88b08dacdb3b789b8a1cd5dc74e947eb",
+      "bytes": 11088
+    },
+    {
+      "path": "assets/blender/trade-hk.blend",
+      "sha256": "6da61b484e50652f565879a20239f2c6a60e2489516cb9477fa594ae733ec7f2",
+      "bytes": 754922
+    },
+    {
+      "path": "assets/pixel/draw.py",
+      "sha256": "074e04c448f71eec6cad4126c589938f8b3f50059fad184af60132e3a13d30f9",
+      "bytes": 8124
+    }
+  ]
+}

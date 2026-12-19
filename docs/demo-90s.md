@@ -1,0 +1,30 @@
+# Trình diễn ATOMIX trong 90 giây
+
+## Industry Radar · Mở workflow từ bàn 01
+
+1. Từ **Building**, chọn **Agents & Tools** rồi bấm robot **Industry Radar** ở bàn 01. Cảnh 3D thu nhỏ vào góc dưới bên phải canvas. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Run workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
+2. Nhập **Keep only robotics** vào **Workflow assistant**. Mở **Add skill**, kéo LinkedIn vào vùng trống rồi chạy lại. Kết quả có bốn tin về robotics.
+3. Bấm khung 3D nhỏ hoặc nhấn **Esc** để trở về văn phòng. Mở **Agents**, mở rộng một worker và chọn **Workflow**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
+4. Trong **Query**, nhập **Build an industry news agent for robotics**. Mở bàn của agent, chọn **Open workflow** và thử **Limit to 3**. Sau khi kiểm tra đầu ra, chọn **Apply to desk**.
+5. Trở lại **Desk**. Trong **Configure**, đặt lịch theo giờ rồi lưu và chọn **Run now**. Kiểm tra kết quả và lịch sử. Lịch chạy cần tab ứng dụng đang mở.
+
+## Văn phòng 3D và Canvas
+
+| Thời gian | Thao tác | Điểm cần quan sát |
+| --- | --- | --- |
+| 0–15 giây | Mở **Office** | Camera lùi khỏi sảnh, người đi bộ di chuyển trên vỉa hè và bậc thềm. Phiên mẫu tự chạy. |
+| 15–35 giây | Chọn **Go to Software Factory** | Query tự mở với **Industry Radar · Demo**. Xem yêu cầu mẫu, phép tính và nút tải. |
+| 35–50 giây | Chọn một phòng ban rồi một robot | Xem workflow riêng của worker. Mở **Agents** để xem nhiệm vụ và nhật ký. |
+| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** hoặc **Iris** | Lúc đầu Canvas mở **New tool** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Activity** để theo dõi tiến độ của phiên. |
+| 70–90 giây | Mở **Query**, chọn **Download example tool** | Mở tệp HTML đã tải để thử nhập dữ liệu giả lập. |
+
+## Kịch bản riêng cho Trade Finance trên VNPT
+
+Chỉ dành cho QA riêng trên VNPT. Dùng dữ liệu giả và hai phiên trình duyệt tách cookie.
+
+1. 00–20 giây. Maker chọn Builder, nhập “Review my team's import invoices at 9 am every business day. Draft a reminder for missing documents and send complete files to a specialist.” Xác nhận nhóm Trade Ops, ngày làm việc, lịch 09 giờ HKT và người kiểm soát độc lập.
+2. 20–40 giây. Preview workflow, Apply to draft. Chọn Draft, Add after · Case brief, Save và Test run. Đọc từng dòng expected / actual, Deploy workflow rồi Run now. Kích hoạt chỉ thay phiên bản workflow.
+3. 40–70 giây. Checker chọn Cốm và TF-1044. Hỏi “Why is TF-1044 waiting for me?” rồi mở trang 1 của invoice và checklist. Trong môi trường QA, công việc nhập liệu riêng chạy `python -m factory.entrypoints.import_fixture trade_hk` bằng dịch vụ import. Xem Mia v3 bị khóa khi chứng từ tới, đối chiếu v4. Mở lại Leo để duyệt vào hộp thử.
+4. 70–90 giây. Maker chạy lại cùng ngày, so receipt từ hai lượt. Đổi Pixel theme, mở List và CSV của cùng lượt. Bốn dòng gồm hai lượt chuyển chuyên viên, một thư thử và một việc nội bộ.
+
+Kịch bản này chưa được đo thời gian với người dùng thật. Không dùng số liệu QA tự động để suy ra tỷ lệ người mới tự hoàn thành.

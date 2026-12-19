@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+scanner=aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+cache=$root/tools/trivy
+mkdir -p "$cache" "$qa/scan-$rev"
+if ! docker image inspect "$scanner" >/dev/null 2>&1; then docker pull "$scanner"; fi
+docker run --rm --network host --memory 2g --cpus 1 -v "$cache:/cache" "$scanner" image --cache-dir /cache --download-db-only --no-progress
+scan(){
+ docker run --rm --network none --read-only --tmpfs /tmp --cpus=1 --memory=2g --cap-drop=ALL \
+  -v "$cache:/cache" -v "$qa/scan-$rev:/work" -v "$PWD:/src:ro" "$scanner" "$@" --cache-dir /cache --quiet --skip-db-update --offline-scan
+}
+scan fs --scanners vuln,secret --skip-dirs frontend/node_modules --format json -o /work/source.json /src
+roles=(backend base web)
+if [[ "${atomix_check:-0}" == 1 ]]; then roles=(atomix-api atomix-web); fi
+for role in "${roles[@]}"; do
+ file="$qa/scan-$rev/$role.tar"
+ image="afqa-$role:$rev"
+ if [[ "${atomix_check:-0}" == 1 ]]; then image="$role:$rev"; fi
+ docker save "$image" -o "$file"
+ scan image --input "/work/$role.tar" --scanners vuln,secret --format json -o "/work/$role.json"
+ scan image --input "/work/$role.tar" --format spdx-json -o "/work/$role.spdx.json"
+ cp "$qa/scan-$rev/$role.spdx.json" "$out/"
+ rm -f "$file"
+done
+python3 scripts/scan_summary.py "$qa/scan-$rev" "${roles[@]}" | tee "$out/${report_prefix:-}security.txt"

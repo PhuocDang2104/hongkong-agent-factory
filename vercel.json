@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd frontend && npx --yes pnpm@10.28.0 install --frozen-lockfile",
+  "buildCommand": "cd frontend && npx --yes pnpm@10.28.0 run build:factory",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [{ "source": "/login", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; font-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'" }
+      ]
+    }
+  ]
+}

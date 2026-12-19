@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ATOMIX tool</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182740;background:#f3f6fb;font:14px/1.5 system-ui,sans-serif}header,.bar,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#fff;border-bottom:1px solid #dde3eb;padding:17px 5%;box-shadow:0 2px 16px #1734590b}header b{letter-spacing:1.5px;color:var(--brand)}small{color:#64748b}header small{margin-left:auto}
+main{max-width:1320px;margin:auto;padding:32px 5%}h1{font-size:clamp(22px,4vw,30px);line-height:1.25;letter-spacing:-.7px;margin:0 0 24px;overflow-wrap:anywhere}
+section,.stat{background:white;border:1px solid #dfe6ef;box-shadow:0 3px 13px #092c5710;border-radius:14px;padding:20px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:20px;align-items:start}
+h2{margin:0 0 15px;font-size:17px}label{display:block;font-weight:550;font-size:13px;overflow-wrap:anywhere;margin-bottom:13px}
+input,select,textarea,button{padding:10px 12px;border:1px solid #d4ddea;border-radius:8px;background:white;font:inherit;color:inherit;min-width:0;max-width:100%}label>*{width:100%;margin-top:6px}button{cursor:pointer;font-size:13px;font-weight:600}button:hover{background:#eef3fb}button.main{background:var(--brand);color:white;border-color:var(--brand)}button.remove{color:#ab1d36}
+*:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.bar{margin-bottom:15px}.bar input{flex:1 0 140px}.bar strong{margin-right:auto}
+#stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}.stat{flex:1 1 140px;padding:14px 18px;overflow-wrap:anywhere}.stat b,output{display:block;font-size:22px;color:var(--brand)}
+#rows{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:12px 10px;border-bottom:1px solid #e4e8ee;max-width:240px;min-width:102px;overflow-wrap:anywhere}th{font-size:12px;background:#f6f8fc;color:#5d6e89}td:last-child{min-width:132px}td button,.card button{padding:5px 8px;margin:3px 3px 0 0}
+.board{display:flex;gap:10px}.lane{flex:1 0 168px;min-height:180px;padding:11px;background:#f3f6fb;border-radius:10px}.lane>b{font-size:13px}.card{padding:12px;background:white;border-radius:9px;box-shadow:0 2px 5px #18345712;margin-top:12px;overflow-wrap:anywhere}.card small{display:block;margin:4px 0}
+#empty{text-align:center;padding:55px 5px;color:#687792}output{margin-bottom:16px}#feedback{font-size:13px;color:var(--brand);margin-top:10px}[hidden]{display:none!important}
+@media(max-width:730px){.grid{grid-template-columns:100%}main{padding:20px 4%}section{padding:15px}}
+</style>
+</head>
+<body>
+<header><b>ATOMIX</b><span id="version"></span><small id="memory">Saved on this device</small></header>
+<main>
+<h1></h1><div id="stats"></div>
+<div class="grid">
+<section>
+<h2 id="heading">New entry</h2>
+<form id="editor">
+<div id="fields"></div><output hidden id="result"></output>
+<div class="line"><button class="main" type="submit">Save entry</button><button type="button" id="clear-entry">Clear</button></div>
+<div role="status" id="feedback"></div>
+</form>
+</section>
+<section>
+<div class="bar"><strong id="count"></strong><input type="search" placeholder="Search entries" aria-label="Search entries" id="search"><select id="filter" aria-label="Filter by status"></select><button id="csv">Export CSV</button></div>
+<div id="rows"></div><div id="empty">Save an entry to get started.</div>
+</section>
+</div>
+</main>
+<script id="definition" type="application/json">__DEFINITION__</script>
+<script>
+__RUNTIME__
+</script>
+</body>
+</html>

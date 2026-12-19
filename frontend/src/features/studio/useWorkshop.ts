@@ -1,0 +1,252 @@
+import { useEffect, useState, useRef } from 'react'
+import { craftRecipe, describeRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
+import type { Choice } from './pipeline'
+import { clean, issue, modules, query, type Definition } from './composer'
+import {
+  advance,
+  building,
+  loadWorkspace,
+  newSession,
+  routeRequest,
+  project,
+  starter,
+  storageKey,
+  type Message,
+  type Session,
+} from './factory'
+import type { Studio } from './model'
+function readRecipes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(recipeKey) ?? '[]')
+    return Array.isArray(saved) ? saved.filter(validRecipe) : []
+  } catch {
+    return []
+  }
+}
+function emptyDraft(sessions: Session[]) {
+  return sessions.find((s) => !s.versions.length && !s.messages.length)
+}
+export function useWorkshop(data: Studio, now: number, startBlank = false) {
+  const [w, set] = useState(() => {
+    const { sessions } = loadWorkspace()
+    if (!startBlank) return { sessions, current: starter.id, version: 1 }
+    const draft = emptyDraft(sessions) ?? newSession()
+    return {
+      sessions: sessions.includes(draft) ? sessions : [draft, ...sessions],
+      current: draft.id,
+      version: 0,
+    }
+  })
+  const [recipes, storeRecipes] = useState<Recipe[]>(readRecipes)
+  function saveRecipes(items: Recipe[]) {
+    localStorage.setItem(recipeKey, JSON.stringify(items))
+    storeRecipes(items)
+  }
+  function craft(description: string, name?: string) {
+    const recipe = craftRecipe(description, name)
+    if (recipes.some(r => r.name === recipe.name && describeRecipe(r) !== describeRecipe(recipe)))
+      throw Error('A different skill already uses this name. Choose another name.')
+    saveRecipes([recipe, ...recipes.filter(r => r.name !== recipe.name)])
+    return recipe
+  }
+  const [drafts, draft] = useState<Record<string, string>>({})
+  const [example, chat] = useState<Message[]>([])
+  const [saved, persist] = useState(true)
+  const sessions = [...w.sessions, { ...starter, messages: example }]
+  const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
+  const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000)
+  const pending = w.sessions.some((s) => building(s.versions.at(-1)))
+  const busy = building(session.versions.at(-1)) && !run.demo
+  const last = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    try {
+      const raw = JSON.stringify(w)
+      if (last.current !== raw) localStorage.setItem(storageKey, raw)
+      last.current = raw
+      persist(true)
+    } catch {
+      persist(false)
+    }
+  }, [w])
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === recipeKey) storeRecipes(readRecipes())
+      if (e.key !== storageKey || !e.newValue) return
+      const newer = loadWorkspace()
+      set((old) => {
+        const selected = newer.sessions.find((s) => s.id === old.current)
+        // Keep a second tab on its chosen version while refreshing its thread.
+        const copy = {
+          sessions: newer.sessions,
+          current: selected?.id ?? starter.id,
+          version: selected ? Math.min(selected.versions.length, Math.max(old.version, 1)) : 1,
+        }
+        last.current = JSON.stringify(copy)
+        return copy
+      })
+    }
+    addEventListener('storage', sync)
+    return () => removeEventListener('storage', sync)
+  }, [])
+  useEffect(() => {
+    if (!pending) return
+    const tick = setInterval(() => {
+      const time = Date.now() / 1000
+      set((old) => ({ ...old, sessions: old.sessions.map((s) => advance(s, time)) }))
+    }, 700)
+    return () => clearInterval(tick)
+  }, [pending])
+  function pick(id: string, version?: number) {
+    const next = sessions.find((s) => s.id === id)
+    if (next) set((old) => ({ ...old, current: id, version: version ?? next.versions.length }))
+  }
+  function restoreDesk(id: string) {
+    const deskSince = Date.now() / 1000
+    set((old) => ({
+      ...old,
+      sessions: old.sessions.map((s) => (s.id === id && s.deskSince === undefined ? { ...s, deskSince } : s)),
+    }))
+  }
+  function push(s: Session) {
+    set((old) => ({
+      current: s.id,
+      version: s.versions.length,
+      sessions: [s, ...old.sessions.filter((x) => x.id !== s.id)],
+    }))
+  }
+  function create() {
+    push(emptyDraft(w.sessions) ?? newSession())
+  }
+  function selectSkill(choice: Choice) {
+    if (run.revision || run.demo) return
+    const current = session.skills ?? []
+    const matches = (s: Choice) => JSON.stringify(s) === JSON.stringify(choice)
+    const skills = current.some(matches) ? current.filter(s => !matches(s)) : [...current, choice]
+    if (skills.length <= 16) push({ ...session, skills })
+  }
+  function build(spec: Definition, request: string, text: string, base: Session) {
+    if (issue(spec) || busy) return
+    const time = Date.now() / 1000
+    const seed = base.id === starter.id ? newSession() : base
+    const s = seed.versions.length ? seed : { ...seed, ...routeRequest(request, seed.skills) }
+    const version = s.versions.length + 1
+    push({
+      ...s,
+      deskSince: s.versions.length ? (s.deskSince ?? time) : time,
+      versions: [...s.versions, { spec, request, started: time, checkpoints: [] }],
+      messages: [
+        ...s.messages,
+        { role: 'You', text: request, version, time },
+        { role: 'Query', text: 'Building v' + version + '. ' + text, version, time },
+      ],
+    })
+  }
+  function send(value: string) {
+    const prompt = value.trim()
+    if (!prompt || busy) return
+    const key = clean(prompt)
+    const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
+    const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]
+    const rulesOnly = /\b(?:no |without |khong (?:can |dung )?)(?:an? )?llm\b/.test(key)
+    const fresh =
+      !!run.revision &&
+      ((start && (run.demo || !!requested || rulesOnly)) ||
+        /^(?:new |a |an )?(?:agent|worker|service worker|tool)\b/.test(key))
+
+    const reply = skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
+    let created: Recipe | undefined
+    if (skillRequest(prompt)) {
+      try {
+        created = craft(prompt)
+        const link = !run.revision && (session.skills?.length ?? 0) < 16
+        reply.text = 'Saved “' + created.name + '” in Skills. ' + (link
+          ? 'It will run in the next workflow you build here.'
+          : 'Open Add skill to insert it into a workflow.')
+      } catch (error) { reply.text = (error as Error).message }
+    }
+    const spec = reply.draft
+    let text = reply.text
+    if (!spec && run.revision && !skillRequest(prompt)) {
+      if (/progress|working|who is|tien do|ai dang|trang thai/.test(key)) {
+        const current = run.active.map((agent) => agent.name + ' · ' + agent.task?.title).join('\n')
+        text =
+          run.done +
+          ' of 10 tasks complete for ' +
+          run.revision.spec.title +
+          '. ' +
+          (current || 'The package is ready to download.')
+      } else if (/changed|difference|compare|thay doi|khac gi/.test(key)) {
+        const last = session.versions[w.version - 2]?.spec
+        if (!last) text = 'This is the first version of this workflow.'
+        else {
+          const before = last.fields.map((f) => f.name)
+          const after = run.revision.spec.fields.map((f) => f.name)
+          const changes = [
+            ...after.filter((f) => !before.includes(f)).map((f) => 'Added ' + f),
+            ...before.filter((f) => !after.includes(f)).map((f) => 'Removed ' + f),
+            ...(['title', 'layout', 'formula', 'accent', 'search', 'csv', 'summary'] as const)
+              .filter((k) => last[k] !== run.revision.spec[k])
+              .map((k) => k + ' · ' + last[k] + ' → ' + run.revision.spec[k]),
+          ]
+          text =
+            'Compared with v' +
+            (w.version - 1) +
+            '\n' +
+            (changes.join('\n') || 'No changes to the field list or modules.')
+        }
+      }
+    }
+    draft((prev) => ({ ...prev, [session.id]: '' }))
+    if (spec) {
+      if (!run.revision || fresh) {
+        text += ' A desk is reserved in Agents. Run it there or set a schedule.'
+        if (/news|headlines?|novelty|rss|tin tuc|tin moi|diem tin|scrape/.test(key)) {
+          text +=
+            ' It compares sample RSS, Atom or pasted headlines locally.'
+        }
+      }
+      const base = fresh ? newSession() : session
+      build(spec, prompt, text, base)
+    } else {
+      const time = Date.now() / 1000
+      const messages: Message[] = [
+        ...session.messages,
+        { role: 'You', text: prompt, version: w.version, time },
+        { role: 'Query', text, version: w.version, time },
+      ]
+      const skills = session.skills ?? []
+      if (created && !run.revision && skills.length < 16) {
+        push({ ...session, messages, skills: [...skills.filter(s => typeof s === 'string' || s.name !== created!.name), created] })
+      } else if (run.demo) chat(messages)
+      else
+        set((old) => ({
+          ...old,
+          sessions: old.sessions.map((s) => (s.id === session.id ? { ...s, messages } : s)),
+        }))
+    }
+  }
+  return {
+    sessions,
+    run,
+    busy,
+    saved,
+    pick,
+    restoreDesk,
+    recipes,
+    craft,
+    forget: (recipe: Recipe) => saveRecipes(recipes.filter(item => item !== recipe)),
+    selectSkill,
+    create,
+    send,
+    compose: (spec: Definition) =>
+      build(
+        spec,
+        (run.revision ? 'Edit ' : 'Create ') + spec.title + ' · ' + spec.fields.map((f) => f.name).join(', '),
+        modules(spec),
+        session,
+      ),
+    draft: drafts[session.id] ?? '',
+    write: (value: string) => draft((prev) => ({ ...prev, [session.id]: value })),
+  }
+}
+export type Workshop = ReturnType<typeof useWorkshop>

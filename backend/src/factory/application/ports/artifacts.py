@@ -1,0 +1,6 @@
+from typing import Protocol
+
+
+class ArtifactStore(Protocol):
+    def put(self, repo, cr, kind, value, provenance) -> str: ...
+    def get(self, repo, artifact_id) -> bytes: ...

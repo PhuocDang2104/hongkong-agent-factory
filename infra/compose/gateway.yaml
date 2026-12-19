@@ -1,0 +1,35 @@
+# Apply only with the project's approved egress network and gateway credentials.
+services:
+  api:
+    environment:
+      MODEL_BACKEND: openai
+  worker:
+    environment:
+      MODEL_BACKEND: openai
+    networks: [data, model]
+  gateway:
+    image: ${BACKEND_IMAGE:?}
+    command: [uvicorn,factory.entrypoints.gateway:app,--host,0.0.0.0,--no-access-log]
+    environment:
+      MODEL_BACKEND: openai
+      APP_MODE: ${APP_MODE:?}
+      AI_REGION: vnpt-vn
+      AI_APPROVED: ${AI_APPROVED:?}
+      MAX_REQUESTS: ${AI_MAX_REQUESTS:?}
+      OPENAI_API_KEY_FILE: /run/secrets/openai
+    secrets: [openai]
+    networks: [model, provider]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    pids_limit: 96
+    mem_limit: 256m
+networks:
+  model: {internal: true}
+  provider:
+    external: true
+    name: ${AI_EGRESS_NETWORK:?}
+secrets:
+  openai: {file: "${OPENAI_API_KEY_FILE:?}"}

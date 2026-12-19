@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "approve",
+        "return"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "draft_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Draft Hash",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    }
+  },
+  "required": [
+    "draft_hash",
+    "decision"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

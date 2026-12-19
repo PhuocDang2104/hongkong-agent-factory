@@ -1,0 +1,399 @@
+import { createElement, useEffect, useRef, useState } from 'react'
+import {
+  Download,
+  Bot,
+  FileCode2,
+  ArrowUp,
+  Check,
+  ChevronRight,
+  FileSliders,
+  LayoutTemplate,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
+import {
+  colors,
+  field,
+  formulas,
+  issue,
+  layouts,
+  starters,
+  template,
+  types,
+  type Definition,
+  type Field,
+} from './composer'
+import { download, starter } from './factory'
+import { ChatLive, LiveButton } from './ChatLive'
+import { SessionSelect } from './Workspace'
+import type { Workshop } from './useWorkshop'
+
+function Designer({ work, close }: { work: Workshop; close: () => void }) {
+  const [spec, update] = useState<Definition>(() => work.run.revision?.spec ?? template('Task manager'))
+  const patch = (d: Partial<Definition>) => update((old) => ({ ...old, ...d }))
+  const change = (i: number, value: Partial<Field>) =>
+    patch({ fields: spec.fields.map((f, k) => (i === k ? { ...f, ...value } : f)) })
+  const problem = issue(spec)
+  return (
+    <form
+      className="designer"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!problem && !work.busy) {
+          work.compose(spec)
+          close()
+        }
+      }}
+    >
+      <div className="row">
+        <h3>Build settings</h3>
+        <button className="icon" aria-label="Cancel editing" type="button" onClick={close}>
+          <X />
+        </button>
+      </div>
+      {!work.run.revision && (
+        <label>
+          Start with
+          <select
+            aria-label="Workflow template"
+            defaultValue="Task manager"
+            onChange={(e) => update(template(e.target.value))}
+          >
+            {starters.map((title) => (
+              <option key={title}>{title}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        Name
+        <input
+          required
+          maxLength={64}
+          value={spec.title}
+          onChange={(e) => patch({ title: e.target.value })}
+        />
+      </label>
+      <div className="row">
+        <label>
+          Layout
+          <select
+            value={spec.layout}
+            onChange={(e) => {
+              const layout = e.target.value as Definition['layout']
+              const fields = [...spec.fields]
+              if (layout === 'Board' && !fields.some((f) => f.type === 'status'))
+                fields.push(field('Status', 'status'))
+              if (layout === 'Calculator')
+                while (fields.filter((f) => f.type === 'number').length < 2)
+                  fields.push(field('Value ' + (fields.length + 1), 'number'))
+              patch({ layout, fields })
+            }}
+          >
+            {layouts.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Theme
+          <select
+            value={spec.accent}
+            onChange={(e) => patch({ accent: e.target.value as Definition['accent'] })}
+          >
+            {Object.keys(colors).map((t) => (
+              <option key={t} value={t}>
+                {t.charAt(0).toUpperCase() + t.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {spec.layout === 'Calculator' && (
+        <label>
+          Calculation
+          <select
+            value={spec.formula}
+            onChange={(e) => patch({ formula: e.target.value as Definition['formula'] })}
+          >
+            {formulas.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+          <small>
+            {spec.formula === 'Percentage'
+              ? 'First number divided by the second, as a percentage.'
+              : 'Uses numeric fields in order.'}
+          </small>
+        </label>
+      )}
+      <div className="row">
+        <b>Fields</b>
+        <small>First field required</small>
+      </div>
+      {spec.fields.map((f, i) => (
+        <div key={i} className="field-line">
+          <input
+            aria-label={'Field ' + (i + 1)}
+            maxLength={38}
+            required
+            value={f.name}
+            onChange={(e) => change(i, { name: e.target.value })}
+          />
+          <select
+            aria-label={'Type ' + (i + 1)}
+            value={f.type}
+            onChange={(e) => change(i, { type: e.target.value as Field['type'] })}
+          >
+            {types.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="icon"
+            aria-label={'Remove field ' + (i + 1)}
+            onClick={() => patch({ fields: spec.fields.filter((_, j) => i !== j) })}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className="light-button"
+        disabled={spec.fields.length >= 14}
+        onClick={() => patch({ fields: [...spec.fields, field('')] })}
+      >
+        <Plus />
+        Add field
+      </button>
+      <div className="modules">
+        {(['search', 'csv', 'summary'] as const).map((key, i) => (
+          <label key={key}>
+            <input type="checkbox" checked={spec[key]} onChange={(e) => patch({ [key]: e.target.checked })} />
+            {['Search & filters', 'CSV export', 'Summary'][i]}
+          </label>
+        ))}
+      </div>
+      {problem && <small role="alert">{problem}</small>}
+      <button className="primary" type="submit" disabled={!!problem || work.busy}>
+        <Check />
+        Build version
+      </button>
+    </form>
+  )
+}
+// The sample belongs to the built-in session. Edits create a separate personal tool.
+function SampleThread() {
+  const { request, spec } = starter.versions[0]
+  return (
+    <div className="sample-thread">
+      <div className="sample-question">
+        <small>You</small>
+        <p>{request}</p>
+      </div>
+      <div className="sample-answer">
+        <div className="answer-by">
+          <img src="/mark.svg" width={22} height={22} alt="" />
+          ATOMIX <span>Example</span>
+        </div>
+        <h2>Industry Radar</h2>
+        <ul>
+          <li>
+            <strong>Collect</strong> eight sample items from X, Facebook and RSS.
+          </li>
+          <li>
+            <strong>Compare</strong> headlines and image labels against known stories.
+          </li>
+          <li>
+            <strong>Review</strong> the brief in Agents. The offline tracker stores your notes.
+          </li>
+        </ul>
+        <div className="sample-math">
+          <span>New stories</span>
+          {createElement(
+            'math',
+            {
+              display: 'inline',
+              'aria-label': 'Eight items minus two duplicates and one known story equals five',
+            },
+            ...['8', '−', '2', '−', '1', '=', '5'].map((part, i) =>
+              createElement(i % 2 ? 'mo' : 'mn', { key: i }, part),
+            ),
+          )}
+        </div>
+        <button className="sample-download" onClick={() => download(spec, starter.id, 1)}>
+          <FileCode2 />
+          <span>
+            <b>Download example tool</b>
+            <small>industry-radar-v1.html · Offline</small>
+          </span>
+          <Download />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: string) => void }) {
+  const { run, busy, draft, send, write } = work
+  const [edit, design] = useState(false)
+  const [live, voice] = useState(false)
+  const feed = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const active = run.active[0]
+  const blank = !run.revision
+  const messages = run.session.messages
+  const suggestions = ['What does this workflow do?', 'Add a priority field', 'Switch to a board', 'How can I upgrade it?']
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = messages.length ? feed.current.scrollHeight : 0
+  }, [messages.length, edit, live])
+  useEffect(() => {
+    if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
+  }, [run.session.id, edit, live])
+  return (
+    <div className="query-body">
+      <div className="row query-select">
+        <SessionSelect work={{ ...work, pick: (id, version) => {
+          voice(false)
+          design(false)
+          work.pick(id, version)
+        } }} compact />
+        <button
+          className="light-button"
+          title="New agent"
+          aria-label="New agent"
+          onClick={() => {
+            design(false)
+            voice(false)
+            work.create()
+          }}
+        >
+          <Plus />
+          New agent
+        </button>
+      </div>
+      {live ? (
+        <ChatLive name={run.revision?.spec.title ?? 'New agent'} limit={700}
+          receipt={messages.at(-1)} reply={messages.at(-1)?.text} busy={busy}
+          progress={active?.task?.title} send={send} close={() => voice(false)} />
+      ) : edit ? (
+        <Designer work={work} close={() => design(false)} />
+      ) : (
+        <>
+          <div className="conversation" ref={feed} role="log" aria-label="Query conversation">
+            {run.demo ? (
+              <SampleThread />
+            ) : (
+              <div className="query-intro">
+                {!blank && <img alt="" src="/mark.svg" width="32" />}
+                <h2>{blank ? 'What would you like to automate?' : run.revision.spec.title}</h2>
+                {!blank && <p>Ask about this workflow or request changes to build a new version.</p>}
+              </div>
+            )}
+            {messages.map((m, i) => (
+              <div className={'bubble ' + m.role.toLowerCase()} key={i}>
+                <small>
+                  {m.role}
+                  {m.version > 0 ? ' · v' + m.version : ''}
+                </small>
+                <p>{m.text}</p>
+                {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
+                  <button onClick={() => work.pick(run.session.id, m.version)}>
+                    Open v{m.version}
+                    <ChevronRight />
+                  </button>
+                )}
+              </div>
+            ))}
+            {!blank && !busy && !run.demo && (
+              <div className="suggestions">
+                {suggestions.slice(0, messages.length ? 2 : 4).map((s) => (
+                  <button key={s} onClick={() => send(s)}>
+                    {s}
+                    <ChevronRight />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {!blank &&
+            !busy &&
+            (run.session.deskSince === undefined ? (
+              <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
+                <Bot />
+                Restore desk
+                <ChevronRight />
+              </button>
+            ) : (
+              <button className="desk-link" onClick={() => openDesk(run.session.id)}>
+                <Bot />
+                Inspect in Agents
+                <ChevronRight />
+              </button>
+            ))}
+          {run.revision?.error && <small role="alert">{run.revision.error}</small>}
+          {busy && (
+            <div className="run-link" role="status">
+              <span>
+                {active?.name ?? 'Build'} · {active?.task?.title ?? 'Preparing the latest version'}
+              </span>
+            </div>
+          )}
+          <div className="compose-area">
+            <form
+              className="compose"
+              onSubmit={(e) => {
+                e.preventDefault()
+                send(draft)
+              }}
+            >
+              <textarea
+                ref={input}
+                aria-label="Message Query"
+                rows={3}
+                maxLength={700}
+                value={draft}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    send(draft)
+                  }
+                }}
+                onChange={(e) => write(e.target.value)}
+                placeholder={
+                  blank ? 'Describe your automation…' : 'Ask about this workflow or request a change…'
+                }
+              />
+              <div className="row">
+                <button
+                  type="button"
+                  className="link-button"
+                  title={blank ? 'Use a template' : 'Edit settings'}
+                  disabled={busy}
+                  onClick={() => design(true)}
+                >
+                  {blank ? <LayoutTemplate /> : <FileSliders />}
+                  {blank ? 'Use a template' : 'Edit settings'}
+                </button>
+                <LiveButton start={() => voice(true)} disabled={busy} />
+                <button className="send" aria-label="Send message" disabled={!draft.trim() || busy}>
+                  <ArrowUp />
+                </button>
+              </div>
+            </form>
+            <small role="status">
+              {work.saved
+                ? 'Local simulation · Saved in this browser'
+                : 'Storage unavailable · This tab only'}
+              <br />
+              Use sample data only.
+            </small>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

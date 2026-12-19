@@ -1,0 +1,6 @@
+[
+ {"id":"LN-1041","alias":"Mia","version":3,"contact":true,"documents":["application"]},
+ {"id":"LN-1044","alias":"Leo","version":3,"contact":true,"documents":["application"]},
+ {"id":"LN-1047","alias":"Alex","version":2,"contact":true,"documents":["application","statement"]},
+ {"id":"LN-1050","alias":"Grace","version":1,"contact":false,"documents":[]}
+]

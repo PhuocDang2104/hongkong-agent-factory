@@ -1,0 +1,1 @@
+Follow ../AGENTS.md. Read .agents/skills/ai-factory-office/SKILL.md at the root. Share a single run connection across views. No business decisions in renderers. Generated files come only from VNPT. Check keyboard, small screens and both languages on VNPT.

@@ -1,0 +1,280 @@
+# Nghiệm thu ATOMIX
+
+## Chuyển cảnh và giới thiệu Product · 18/12/2026
+
+Đầu robot thu nhỏ còn khoảng 49% kích thước cũ, nằm gọn trên con lăn. Camera đi theo hai đường cong qua ba cảnh và dừng hẳn khi người dùng ngừng cuộn. Gợi ý cuộn biến mất sau lần cuộn đầu tiên trong lượt xem trang. Sau Ship, vòng tròn mở từ giữa màn hình, tiêu đề Product hiện theo hai dòng rồi các thẻ đi vào khung hình. Chế độ giảm chuyển động bỏ qua đoạn chuyển này.
+
+Trên Google Cloud, ESLint, TypeScript, build độc lập và 37 kiểm thử đơn vị đã đạt. Chromium đã kiểm tra vòng tròn ở chiều rộng 320, 390 và 1100 px, điều hướng hai chiều qua các cảnh 3D, liên kết Product và trường hợp điện thoại tắt WebGL. Nút See workflow giữ nguyên vị trí khi đổi cảnh ở 960 × 625 px. Các bước mô phỏng 30, 60 và 120 Hz kiểm tra chuyển động camera. Chưa đo FPS trên GPU thiết bị thật.
+
+## Dây chuyền trong xưởng và sân xuất hàng · 18/12/2026
+
+Xưởng ATOMIX và tháp văn phòng cách nhau hai lô đất, với một tòa nhà ở giữa. Camera bắt đầu bên trong xưởng, lùi qua cửa mở, bay tới văn phòng rồi quay về sân xuất hàng của xưởng. Ba cửa xuất hàng, xe tải và đầu robot trên băng chuyền dùng các bộ phận 3D trong repo. Cảnh đóng gói minh họa việc giao agent.
+
+Trên Google Cloud, ESLint, TypeScript, build độc lập và 35 kiểm thử đơn vị đã đạt. Chromium đã kiểm tra cuộn tới và lui qua ba cảnh, ảnh ở kích thước máy tính và điện thoại, cùng 3.603 mẫu vị trí camera với ba góc xoay. Nút cuộn nằm giữa theo chiều ngang, độ mờ thay đổi từ 1 về 0 rồi về 1. Chế độ giảm chuyển động giữ nút tĩnh. Kiểm thử điện thoại khi tắt WebGL đã đạt. Hai ảnh dự phòng Build và Ship được cập nhật từ cảnh 3D. Chưa đo tốc độ khung hình trên GPU thiết bị thật.
+
+## Hành trình 3D qua thành phố · 18/12/2026
+
+Hero dùng chung mô hình khu phố, tòa tháp, nội thất và vật liệu với Building. Xưởng lắp ráp nằm trên lô đất phía tây. Camera lùi ra ngoài, bay qua thành phố, đi vào tầng văn phòng qua cửa kính rồi hạ xuống khu xuất hàng. Khi cuộn tiếp, hero thu lại và nội dung Product hiện theo từng phần.
+
+Google Cloud đã chạy ESLint, TypeScript, build độc lập và 34 kiểm thử đơn vị thành công. Đã kiểm tra các góc máy trong Chromium, gồm cửa xưởng, toàn cảnh, phòng làm việc, xe tải, phần Product và cảnh đầu trên điện thoại. Ảnh tĩnh dự phòng được dựng lại từ ba cảnh. Chưa đo tốc độ khung hình trên thiết bị thực.
+
+## Build, Office và Ship · 18/12/2026
+
+Chromium trên Google Cloud đã hiển thị dây chuyền lắp ráp, văn phòng cao ốc với ba worker gõ phím và trạm đóng gói có xe giao hàng. Ba ảnh dự phòng được dựng từ các cảnh mới. Trên màn hình 320 px, thanh điều hướng hiển thị avatar Builder và nút Log out, không tràn ngang. Đăng xuất đưa người dùng về trang chủ với liên kết Log in. Đây là phiên demo, việc giao agent được minh họa bằng chuyển động 3D.
+
+## Trang chủ 3D, đăng nhập demo và Chat Live · 18/12/2026
+
+Trang chủ có ba cảnh Build, Refine và Run. Mỗi cảnh có ảnh dự phòng dựng từ cùng mô hình 3D. Mỗi phòng ban dùng một loài vật. Mười worker có màu lông riêng, gồm ba mèo của Software Engineering. Avatar và nhân vật 3D dùng chung thiết kế.
+
+Trên Google Cloud, ESLint, TypeScript, build độc lập và 34 kiểm thử đơn vị đã qua. Chromium đã kiểm tra giao diện từ 320 đến 1440 px, đăng nhập, đăng xuất, liên kết trên điện thoại, điều hướng 3D, đổi phòng ban, thao tác bàn và mở workflow của agent. Hai kịch bản bổ sung đã qua với WebGL hoặc giọng nói bị tắt và với giọng nói mô phỏng. Câu tạm chỉ hiện trên màn hình. Câu hoàn chỉnh tạo được Expense tracker. Trợ lý của workflow đã thêm bước giới hạn hai kết quả. Chuyển phiên, từ chối quyền micro và nhận kết quả trễ sau khi đóng đều được kiểm tra.
+
+Bản độc lập qua 9 kịch bản Chromium. Bản triển khai `fcd55ef` trên [ATOMIX](https://atomix-factory.duckdns.org/) qua 4 kịch bản HTTPS, gồm API, hành trình từ trang chủ tới Query, điện thoại thiếu WebGL và giọng nói mô phỏng. Kịch bản mô phỏng dùng hàm Playwright để tuân thủ CSP hiện hành. Trang chủ và đăng nhập trả đúng nội dung của container web. API trả về 5 phòng ban, 10 worker và 10 nhiệm vụ.
+
+Đăng nhập mẫu chỉ thay đổi trạng thái của tab. Workspace vẫn mở cho khách. Chat Live dùng khả năng nhận và đọc giọng nói của trình duyệt, có thể cần dịch vụ trực tuyến. Chưa tích hợp API STT/TTS riêng hoặc kiểm tra bằng micro vật lý. Chưa đo hiệu năng trên GPU thiết bị người dùng.
+
+## Query, Skills và tầng Agents · 18/12/2026
+
+Query mới chỉ hỏi “What would you like to automate?”. Factory chọn bước xử lý theo mục tiêu và skill đã chọn. Người dùng có thể yêu cầu chỉ dùng quy tắc. Canvas cho phép tìm, xem mô tả và ghép các bước xử lý văn bản thành skill dùng lại. Workers có 10 linh vật tương ứng với 10 nhiệm vụ trong 5 phòng ban. Tầng Agents có 15 chỗ mỗi khu. Người dùng có thể di chuyển, đổi bàn và xem Company DB hoặc Runtime.
+
+Trên Google Cloud, ESLint, TypeScript, build frontend độc lập và 34 kiểm thử đơn vị đã qua. Bảy kịch bản Chromium đã qua trong các lượt kiểm tra bằng Mesa, gồm tạo và tải phiên bản, tái sử dụng skill, xem các phòng, điều hướng bàn phím, kết nối node, chạy theo lịch, xem hai cụm máy chủ và lưu bàn sau khi tải lại. Đã thử thêm 16 phiên giả lập, đổi chỗ hai agent, chuyển khu và kiểm tra giao diện điện thoại 390 × 844 ở cả hai chế độ màu.
+
+Mô hình và nguồn tin dùng dữ liệu mô phỏng. Company DB chỉ hiện dữ liệu văn phòng công khai. Runtime, skill, vị trí bàn và lịch chạy dùng bộ nhớ trình duyệt. Kiểm thử bằng Mesa chưa đo hiệu năng GPU trên thiết bị người dùng.
+
+## Agentic Factory · Agents và Workers · 17/12/2026
+
+Query mở trên trang hiện tại. Khi người dùng gửi yêu cầu, Canvas hiển thị workflow cạnh Query. Agents có danh sách thẻ đầu vào, đầu ra và tầng 3D dùng chung dữ liệu bàn. Mỗi khu có 12 bàn. Worker chạy các bước theo quy tắc. Trình chỉnh sửa, xuất bản và thực thi đều từ chối node mô hình ngôn ngữ trong Worker.
+
+Trên Google Cloud, ESLint, TypeScript, build độc lập và 28 kiểm thử đơn vị đã qua. Năm kịch bản Chromium đã qua với Mesa, gồm các tầng và phòng ban, bàn phím và thiết bị di động, cấu hình và lịch chạy, chỉnh sửa workflow, Query và tải HTML. Kiểm thử API được tách sang bản có PostgreSQL. Đã thử 13 phiên giả lập, thấy đủ 12 nhãn bàn ở khu đầu, chuyển qua bàn 13 và trở lại. Đã xác nhận cả bốn lượt di chuyển giữa tòa nhà, Agentic Factory và Agents dùng cùng một canvas WebGL.
+
+SwiftShader trên VM không có GPU đã vượt thời gian chờ. Mesa xác minh được chức năng, chưa đánh giá được tốc độ khung hình trên GPU người dùng. Agent dùng kỹ năng LLM mô phỏng. Dữ liệu phiên và lịch chạy vẫn nằm trong trình duyệt.
+
+## Chuyển sang Google Cloud · 17/12/2026
+
+Đã triển khai ATOMIX `2b552212d49c` và backend PHUOC OS `ebf86170890a` trên `phuoc-web-vm` theo yêu cầu của chủ dự án. Caddy dùng IP tĩnh `34.87.189.25`. `atomix-factory.34-87-189-25.sslip.io` phục vụ frontend và API đọc `/api/v1/office`. `phuoc-os.34-87-189-25.sslip.io` phục vụ backend cho frontend `phuoc-os.vercel.app`. Hai tên `sslip.io` phân giải trực tiếp về IP tĩnh. Hai PostgreSQL nằm trong mạng Docker riêng của từng ứng dụng. Khóa triển khai GitHub của ATOMIX chỉ đọc và lưu trên VM.
+
+Hai repo đã `git pull --ff-only`. Đã build image trên Google Cloud. Cả năm container báo healthy. Qua HTTPS công khai, frontend ATOMIX hiển thị tiêu đề đúng và API office trả schema v1 với 5 phòng, 10 agent và 10 task giả lập. PHUOC OS trả `ok` ở `/health` và `/health/db`, đồng thời chấp nhận CORS preflight từ frontend Vercel.
+
+Cấu hình ATOMIX nằm ngoài repo trong `/srv/atomix-deploy`. Dockerfile dùng trên VM giữ base image và lockfile, cho phép Alpine lấy bản vá hiện có khi bản vá ghim trong repo đã bị gỡ khỏi chỉ mục. Đã chạy lại `/srv/atomix-deploy/update.sh all` để xác minh luồng pull, build và kiểm tra sức khỏe của cả hai repo.
+
+Hai ứng dụng dùng volume mới. PHUOC OS chưa có khóa Groq nên `/ai/status` báo `ready: false`. Bản frontend công khai trên Vercel còn gọi `https://phuoc-os.14-225-168-28.sslip.io`. Cần đặt `NEXT_PUBLIC_API_URL=https://phuoc-os.34-87-189-25.sslip.io` cho môi trường Production và redeploy trên Vercel.
+
+## Canvas của agent và worker · 16/12/2026
+
+**Canvas** và đường dẫn `/?view=canvas` mở **New tool** cùng Query. Chọn một agent hoặc worker để xem đồ thị xử lý của đối tượng đó. Đã xóa sơ đồ bàn giao của nhà máy. Tiến độ build vẫn có trong **Activity**. Chọn robot ở văn phòng vẫn thu cảnh 3D vào góc.
+
+Kiểm tra local trên Windows bằng dữ liệu giả lập theo xác nhận của chủ dự án. TypeScript, ESLint, build standalone và 27 kiểm thử Vitest đều đạt. Hai kịch bản Chromium `workflows.spec.ts` và `workshop.spec.ts` đã qua, bao gồm chọn Canvas từ 3D, tạo tool, chuyển agent, đổi worker, chạy thử, sửa đồ thị, mở lại bản nháp và tải tệp HTML. Đã kiểm tra chế độ tối và bố cục ở chiều rộng 320, 390 và 1024 px.
+
+Một lượt kiểm tra bổ sung đã chạy đủ 10 worker từ Canvas, kiểm tra nhãn đầu ra theo vai trò, chọn từ Tools, bảng Agents và tìm kiếm. Đường dẫn trực tiếp hoạt động khi chưa tải WebGL. Ảnh kiểm tra ở `evidence/local/release-agent-canvas.png`, `release-radar-canvas.png`, `release-iris-canvas.png` và `release-worker-small.png` nằm ngoài Git. Các node mô phỏng dùng quy tắc cục bộ. Chưa kiểm tra Vercel hoặc bản kết nối API.
+
+## Industry Radar tại bàn 01 · 16/12/2026
+
+Bản standalone mở ở **Building**. **Agents & Tools** có một agent mẫu ở bàn 01. Khi chọn robot, nhãn bàn hoặc mục trong danh sách, workflow của agent mở ở vùng chính và cảnh 3D thu vào góc canvas. Khung nhỏ dùng lại WebGL của văn phòng. Bấm khung hoặc nhấn Esc để quay lại. Tùy chọn Reduce motion bỏ qua hiệu ứng chuyển cảnh.
+
+Các tool cũ có một phiên bản mang tên Purchase requests hoặc Industry news digest và chưa có thời điểm nhận bàn vẫn nằm trong **Tools**. Chọn **Restore desk** để khôi phục bàn và lịch chạy. Các phiên khác giữ nguyên. Bản nháp Industry Radar tiếp tục dùng khóa lưu cũ.
+
+Đã build và kiểm tra trên máy Windows bằng dữ liệu giả lập theo xác nhận của chủ dự án. TypeScript, ESLint, build standalone và 26 kiểm thử Vitest đều đạt. Chromium đã chạy các kịch bản `agent-library`, `workshop` và `workflows`. Đã kiểm tra số bàn mẫu, kết quả 5 tin từ 8 đầu vào, lọc qua chat, kéo thêm LinkedIn, lưu workflow, đổi worker và giao diện tối ở 390 × 844. Bài kiểm tra workflow chạy lại trên bản cuối xác nhận khung nhỏ nằm ở góc dưới bên phải và không che nhãn ChatGPT khi căn toàn cảnh.
+
+Đã quay Chromium với chuyển động bật. Video `evidence/local/ATOMIX-Desk-01.mp4` dài 28,48 giây, 1360 × 890, H.264, 25 fps, có phụ đề tiếng Việt. Đã cắt khoảng chờ, tăng tốc một số bước và kiểm tra giải mã toàn bộ video. Ảnh `evidence/local/release-radar-live.png` và video nằm ngoài Git. Máy dùng SwiftShader có độ trễ khi dựng cảnh. Lượt quay đầu hết thời gian, lượt sau hoàn tất. Chưa đo tốc độ trên GPU vật lý hoặc kiểm tra Vercel.
+
+## Industry Radar · 16/12/2026
+
+Chủ dự án cho phép build, test và quay video trên Windows bằng dữ liệu giả lập trong lần cập nhật này. Đã chạy build standalone, TypeScript, ESLint và 24 kiểm thử Vitest. Ba kịch bản Playwright đã qua trên Chromium với bản standalone.
+
+| Kịch bản | Kết quả quan sát |
+| --- | --- |
+| `workflows.spec.ts` | Flow mở mặc định, lọc qua chat, kéo LinkedIn, lưu khi tải lại, đổi worker, kiểm tra giao diện đen ở 390 × 844 |
+| `workshop.spec.ts` | Tạo phiên, nâng cấp công cụ và dùng bản HTML ngoại tuyến |
+| `agent-library.spec.ts` | Mở bàn 3D, nhập RSS mẫu, đặt lịch, chạy hai lần, kiểm tra lịch sử và mở tool trong tab riêng |
+
+Đã sửa xung đột CSS với canvas cũ và thêm nhãn truy cập cho lịch. Bài kiểm tra 3D mất khoảng 1,9 phút trên SwiftShader. Chưa đánh giá hiệu năng GPU vật lý hoặc kiểm tra trên Vercel. Video quay từ trình duyệt tại `evidence/local/ATOMIX-Industry-Radar.mp4` nằm ngoài Git, có phụ đề tiếng Việt, dài 62,72 giây, H.264 1536 × 960, 25 fps. Đã giải mã toàn bộ tệp để kiểm tra.
+
+## Agents & Tools · 16/12/2026
+
+Đã rà soát mã và diff cho tầng quản lý, thao tác mở công cụ, lịch chạy và luồng chuyển kết quả. Đã bổ sung `frontend/tests/operations.test.ts` và `tests/e2e/agent-library.spec.ts`. Các thay đổi dùng dữ liệu mẫu và lưu cục bộ trong trình duyệt.
+
+Chưa chạy build, kiểm thử hoặc chụp ảnh vì VNPT đã hết hạn và AGENTS.md chỉ cho phép xác minh trên VNPT. Cần xác minh cấu hình CSP của Open tool, lịch trùng giữa nhiều tab, giao diện di động, chuyển khu, khung hình 3D và chế độ giảm chuyển động. Xem [danh sách kiểm tra](visual-review.md).
+
+## Street và phiên mẫu tự chạy · 16/12/2026
+
+Đã tách người đi bộ ngoài phố khỏi robot trong Software Factory, bỏ điều khiển tạm dừng demo và cập nhật kịch bản Playwright. Đã rà soát diff. Chưa build hoặc chạy Playwright vì VNPT hết hạn và AGENTS.md giới hạn môi trường xác minh. Cần kiểm tra dáng đi trên bậc thềm, chuyển cảnh vào văn phòng và thời điểm lặp sau 240 giây.
+
+## Robot agents và phiên demo · 16/12/2026
+
+Phiên mặc định khi tải trang là demo. Các phiên đã tạo vẫn có trong danh sách. Vào Software Factory sẽ mở Query, còn định vị agent mở thông tin agent trên desktop. Robot 3D và avatar dùng chung màu theo vị trí làm việc.
+
+Đã rà soát mã và bổ sung kịch bản Playwright cho Query và chọn phiên sau khi tải lại. Chưa build, chạy test hay chụp màn hình bản này vì VNPT đã hết hạn và AGENTS.md yêu cầu xác minh trên VNPT. Cần kiểm tra lại chuyển động, bố cục mobile và chế độ giảm chuyển động.
+
+## Software Factory · Windows và GitHub · 16/12/2026
+
+Chủ dự án xác nhận máy chủ VNPT đã hết hạn và yêu cầu chuyển sang build cục bộ, đẩy nhánh `main` lên [GitHub](https://github.com/PhuocDang2104/atomix-factory) và tự triển khai frontend trên Vercel. Phạm vi kiểm tra lần này là bản tĩnh `build:factory` trên Windows. Không cập nhật Caddy, cơ sở dữ liệu hay dịch vụ dùng chung. Các kết quả VNPT bên dưới thuộc các bản trước.
+
+Office và Canvas dùng chung năm phòng ban và mười agent mô phỏng. Trang chủ mở Building. Nút 3D / 2D Canvas thay đổi nội dung trong cùng khung Office. Canvas có 10 nhiệm vụ theo ba giai đoạn. Thanh bên trái chuyển trang, còn ngăn phải giữ nguyên trang hiện tại và có Activity, Tools, Agents, Query. Query sử dụng bộ mẫu cục bộ cho bảng dữ liệu, bảng công việc và máy tính. Tệp HTML tải xuống hoạt động độc lập. Chỉ dùng dữ liệu giả lập.
+
+| Kiểm tra cục bộ | Kết quả |
+| --- | --- |
+| Cài đặt trên Windows | pnpm gặp EBUSY và EPERM khi liên kết tệp. Đã khôi phục liên kết cục bộ và đối chiếu SHA-512 của hai gói còn thiếu với `frontend/pnpm-lock.yaml` trước khi giải nén. Giữ nguyên lockfile. |
+| TypeScript, Vite 7.3.0, ESLint | Kiểm tra kiểu và lint thành công. Bản standalone có tệp JavaScript đầu trang 279,33 kB, còn 91,31 kB sau gzip. Phần 3D tải riêng khi mở Office. |
+| Vitest | Đạt 13/13 trong 6 tệp. Kiểm tra thêm thời gian dừng, góc quay, đường đi và việc quay lại chỗ của cả 10 agent. |
+| Chromium, Playwright · `workshop.spec.ts` | Đạt trên bản build cục bộ. Đã thử hai phiên, ba phiên bản, hỏi đáp, tải HTML, nhập, tải lại, sửa, tìm kiếm và xuất CSV. Đã sửa lỗi nút Clear che hàm reset của biểu mẫu. |
+| Office và Canvas | Chromium mở Building, vào Software Factory, kiểm tra tìm kiếm, mở rộng agent, đổi chế độ ngăn bên và chuyển các trang điều hướng. Ở chế độ tối, trình duyệt xác nhận nền của header, thanh icon, Canvas, panel và Query đều là `rgb(0, 0, 0)`. |
+| Query mẫu | Chromium hiển thị một yêu cầu và câu trả lời có ba gạch đầu dòng, công thức MathML và nút tải HTML. Đã mở tệp ngoại tuyến, lưu một yêu cầu giả lập và đối chiếu tổng 128. |
+| Camera và chuyển động | Chromium với SwiftShader hiển thị đúng sảnh, bắt đầu lùi, nhận thao tác điều khiển, vào văn phòng và ghi nhận Ava, Atlas và Theo đang đi lại. Lần kiểm tra liên tục đầu tiên hết thời gian trên bộ dựng bằng CPU. Sau khi giới hạn số khung hình chờ, đã kiểm tra từng khung với đồng hồ hoạt ảnh điều khiển được. Chưa đo tốc độ khung hình trên GPU vật lý. |
+| Giao diện | Đã kiểm tra Canvas ở 1440, 1024, 390 và 320 px. Đường dẫn `/?view=canvas` không gửi yêu cầu đến API hoặc thư mục mô hình trong bài kiểm tra. Ảnh lưu cục bộ trong `evidence/local`. |
+
+Phiên lưu trong trình duyệt theo địa chỉ trang và hồ sơ người dùng. Bản này chưa đồng bộ giữa các máy, chưa kết nối mô hình ngôn ngữ và không tạo mã tùy ý. Chưa kiểm tra tên miền Vercel hay chạy lại các bài kiểm tra tích hợp PostgreSQL. Xem [hướng dẫn triển khai](../README.md#deploy-the-standalone-frontend-on-vercel).
+
+## ATOMIX · Nâng cấp tầng 23 và khu phố · 16/12/2026
+
+[Mở văn phòng](https://atomix-factory.duckdns.org) · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/vnpt.md#atomix) · [Tài sản và giấy phép](../assets/district/README.md)
+
+Bản `42ee3a6e734a62eded30154885d94ff6ae7b4a58` mang tag `atomix-vnpt-42ee3a6`. Trên tên miền, ATOMIX có tên đầy đủ **Agentic Tool Operations & Manufacturing for Infrastructure eXecution**. Các công việc dựng mô hình, tạo vật liệu, biên dịch, vận hành cơ sở dữ liệu, kiểm tra bằng trình duyệt và quét mã diễn ra tại dự án VNPT đã xác minh. Tên miền chỉ phục vụ văn phòng tiếng Anh và dữ liệu mô phỏng.
+
+### Kiểm tra bản phát hành
+
+| Hạng mục | Kết quả và bằng chứng |
+| --- | --- |
+| Hình học | [Tầng 23](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/public-floor.png) giữ nguyên thân tháp phía dưới và ẩn phần phía trên. Kích thước bản sàn tăng từ 29,32 × 18,962 m lên 37,19 × 24,978 m, diện tích mô hình tăng xấp xỉ 67%. Năm phòng dùng chung mặt bằng. [Góc phố](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/public-street.png), [sảnh](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/public-plaza.png) và [toàn cảnh](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-aerial.png) dùng cùng tháp và hệ thống bóng nắng cho khu phố. |
+| Đồ họa | [Danh mục](../frontend/studio-public/district/catalog.json) có 23 tệp với tổng dung lượng 5.273.733 byte, gồm 8 GLB nén Meshopt. [Đối chiếu SHA-256](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-assets.txt) trong image web đạt. Tài sản được tải từ cùng tên miền. Sau khi sửa lỗi tán cây biến mất trước bóng ở góc xa, khoảng cách chuyển mức chi tiết dựa trên gốc cây. |
+| Tải dựng cảnh | [Chromium 1440 × 832](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-browser.txt) ghi nhận 561.873 tam giác cho Floor 23, 1.053.068 cho Street, 771.988 cho Plaza và 461.961 cho Aerial. Các con số tính trên lượt vẽ cảnh chính. Tốc độ khung hình và thời gian tải còn phụ thuộc thiết bị. |
+| Ánh sáng | Đã kiểm tra [Enhanced trong văn phòng](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-enhanced.png), [phản xạ mặt kính](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-reflection.png), [ánh sáng tối](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-evening.png) và chuyển về Automatic trên SwiftShader. Sàn dùng bản đồ chiếu sáng gián tiếp tính sẵn trong Blender. Hai bản đồ bóng PCF bao quát bàn làm việc và khu phố. Enhanced dùng bộ đệm HDR, MSAA, phản xạ theo không gian màn hình, che khuất theo chiều sâu, quầng sáng nhẹ và hiệu chỉnh màu. |
+| Kiểm tra ứng dụng | Đạt [TypeScript, ESLint, Ruff](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-results.txt), [6/6 Vitest](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-ui.txt) và [3/3 Playwright](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-browser.txt). Kiểm tra 5 nhãn phòng, 10 vai trò và nhiệm vụ, bàn phím, giảm chuyển động, chọn người, phát lại, bố cục 320–1920 px và truy cập tác vụ khi mất WebGL. Tài khoản PostgreSQL của API chỉ đọc view công khai. |
+| Phát hành | Đạt [kiểm tra Trivy](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-security.txt) cho mã nguồn, [web](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-web.spdx.json) và [API](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-api.spdx.json). [HTTPS](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-https.txt) xác nhận mã băm JavaScript và ba container khỏe. [1/1 Chromium qua tên miền](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/atomix-public.txt) kiểm tra chứng thư, tên mới, phòng và nhân viên, Street, Plaza, vào tầng 23 và chọn kiến trúc sư. Chỉ đổi đích của site ATOMIX trong Caddy. API và DB ở mạng riêng, đường dẫn đăng nhập QA và phiên riêng vẫn trả 404. |
+
+[Bộ kiểm tra console riêng](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/results.txt) trên cùng SHA đạt cả hai lượt pytest với 24/24 mỗi lượt và 11 lượt Playwright. Đã kiểm tra đổi ngôn ngữ, mất kết nối, phiên hết hạn, hai người cùng duyệt, khôi phục DB từ bản sao mã hóa và chuyển phiên bản qua lại. Biên nhận vẫn trùng sau khi khởi động lại. [Quét console](../evidence/42ee3a6e734a62eded30154885d94ff6ae7b4a58/security.txt) đạt. Authlib cảnh báo ngừng hỗ trợ module `httpx` hiện dùng. Chưa thay thư viện ở bản này.
+
+### Vấn đề còn mở
+
+- Dựng theo ảnh người dùng cung cấp với kích thước do nhóm chọn. Chưa có bản vẽ đo đạc, bản quét tòa nhà hay dữ liệu địa lý của khu phố để xác nhận độ khớp. Cảnh dùng vật liệu và mô hình có giấy phép kết hợp hình học tự dựng. Mặt dựng, đồ nội thất và nhân vật vẫn có chi tiết cách điệu. Xe dùng chung một mẫu với nhiều màu sơn. Chưa dùng BlenderKit, dịch vụ 3D Tiles hay dữ liệu cảm biến.
+- Bóng nắng dùng hai vùng chiếu cố định. Vật thể động dùng bóng tiếp xúc. Phản xạ màn hình chỉ lấy mẫu phần có trong khung hình, dùng môi trường HDR khi tia đi ra ngoài. Chưa đo GPU vật lý, trình duyệt trên điện thoại thật hay mạng ngoài VNPT.
+- Mười agent phát lại dự án mẫu theo chu kỳ 240 giây. Trang công khai không gọi OpenAI, DeepSeek, hệ thống ngân hàng hoặc dịch vụ thư. Console QA riêng vẫn yêu cầu đăng nhập.
+
+Lấy bằng chứng với `bash scripts/vnpt-remote evidence 42ee3a6e734a62eded30154885d94ff6ae7b4a58`. Các mục bên dưới ghi lại các bản trước.
+
+## ATOMIX · Bản công khai ban đầu · 16/12/2026
+
+[Mở văn phòng](https://atomix-factory.duckdns.org) · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/vnpt.md#atomix) · [Hợp đồng API](../contracts/atomix.md)
+
+Bản công khai `d83c4323a945134395642ba8fd6826a226db680c` mang tag `atomix-vnpt-d83c432`. Trình duyệt, PostgreSQL, FastAPI, web, công cụ dựng và quét đều chạy trong dự án VNPT đã xác minh. Giao diện tiếng Anh mở thẳng **Floor 23**. Mục **Building** có hai góc **Street** và **Aerial**. Ảnh từ tên miền cho thấy [năm khu trên một tầng](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-floor.png) và [mặt tháp nhìn từ đường phố](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-street.png).
+
+| Hạng mục | Kết quả và bằng chứng |
+| --- | --- |
+| Mã nguồn và bản dựng | [TypeScript, ESLint, Ruff](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-results.txt) và [6/6 Vitest](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-ui.txt) đạt. [Trivy](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-security.txt) đạt cho mã nguồn, web và API. Lưu SBOM riêng cho [web](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-web.spdx.json) và [API](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-api.spdx.json). |
+| Dữ liệu | Tài khoản API đọc view PostgreSQL, không có quyền tạo đối tượng, đọc trực tiếp bảng agent hay ghi tác vụ. Đủ bốn phòng ban, một trung tâm điều hành, mười vai trò và mười việc. Gửi POST tới tài nguyên đọc nhận 405. Không công bố cổng của ba container trên host. |
+| Trình duyệt trong mạng thử | [3/3 Playwright](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-browser.txt) đạt. Đã kiểm tra góc phố, toàn cảnh, vào tháp bằng click, chọn phòng và agent, đổi sáng, bàn phím, giảm chuyển động, dừng và theo dõi lại, bố cục từ 320 đến 1920 px và danh sách khi mất WebGL. |
+| Phát hành | Theo yêu cầu dùng chung Caddy của Minute, thêm một site cho tên miền ATOMIX. Chỉ frontend tham gia mạng proxy. [Kiểm tra HTTPS](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-https.txt) xác nhận chứng thư, mã băm JS, dữ liệu, ba container khỏe và hai đường dẫn QA, phiên riêng đều trả 404. |
+| Trên tên miền | [1/1 Playwright](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-public.txt) đạt. Chromium trên VNPT kiểm chứng TLS, nhận đủ năm nhãn và mười người, mở mặt phố, quay về tầng và chọn kiến trúc sư. Chưa đo trên mạng người dùng cuối. |
+
+### Kiểm tra hồi quy của console riêng
+
+Bản `97a0974df8eb0b3b946fef5bdabe7d59969c20ca` chỉ thay đổi tài liệu và công cụ QA so với bản công khai. [Kết quả trên VM](../evidence/97a0974df8eb0b3b946fef5bdabe7d59969c20ca/results.txt) xác nhận hai lượt pytest đạt 24/24, 11 lượt Playwright đạt, bao gồm chuyển đổi ngôn ngữ, cạnh tranh khi duyệt, mất kết nối, phục hồi DB và quay về phiên bản cũ rồi đổi lại. Khôi phục bản sao mã hóa trong cơ sở dữ liệu riêng cho kết quả trùng khớp. [Trivy](../evidence/97a0974df8eb0b3b946fef5bdabe7d59969c20ca/security.txt) đạt cho source và ba image. Authlib còn cảnh báo ngừng hỗ trợ module httpx của thư viện này. Tên miền công khai vẫn phục vụ đúng cặp image phát hành ban đầu.
+
+### Phạm vi và vấn đề còn mở
+
+- Ngoại thất dựng từ ảnh tòa nhà người dùng cung cấp. Tầng 23, bố trí phòng và tỷ lệ của khu phố do nhóm thiết kế lựa chọn. Chưa có bản vẽ đo đạc hoặc tệp 3D gốc để xác nhận kích thước. Cảnh có đổ bóng, hậu cảnh thành phố, chuyển động máy quay và nhân vật. VNPT dùng Chromium với SwiftShader. Chưa đo tốc độ khung hình trên GPU của người dùng.
+- Phiên bản này phát lại dự án mẫu `Workspace search` theo chu kỳ 240 giây. Đồng hồ dùng thời gian từ PostgreSQL. Chức năng tạm dừng chỉ tác động đến trình duyệt hiện tại. Không có tài khoản, lệnh chạy tác vụ hay kết nối OpenAI, DeepSeek và hệ thống ngân hàng trên tên miền. Console Trade Finance và OIDC QA vẫn tách riêng.
+- Trong lần kiểm tra hồi quy, mẫu tên tệp của console chọn thêm bài HTTPS trong mạng kín, gây lỗi DNS. Đã cố định mẫu chỉ chọn đúng tệp của console. Mạng của các lượt bị gián đoạn làm hết dải địa chỉ Docker. Đã thu hồi container và mạng tạm của hai lượt theo đúng nhãn, giữ nguyên volume. Bổ sung tự dọn dự án khi kiểm tra kết thúc. Không thay chính sách DNS, mạng hay TLS của máy chủ.
+
+Để lấy lại bằng chứng phát hành, dùng `bash scripts/vnpt-remote evidence d83c4323a945134395642ba8fd6826a226db680c`. Bằng chứng của bộ kiểm tra console riêng được lưu theo SHA `97a0974df8eb0b3b946fef5bdabe7d59969c20ca`.
+
+## Giao diện trắng và mô hình 3D · 16/12/2026
+
+Bản `1932e2fd5f5453f0d4dcecca60dd257c6a839be4` dùng nền trắng, chữ xanh đậm và bóng đổ phân tách điều hướng, đầu trang, danh sách, cửa sổ trợ lý và vùng làm việc. Builder, đăng nhập và trang chọn danh tính QA cùng dùng bảng màu sáng. Các hình minh họa Pixel giữ chủ đề do người dùng chọn.
+
+- Xem [tầng làm việc](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/office.png), [tòa nhà](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/harbour.png), [toàn màn hình](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/harbour-full.png), [bản nháp và hồ sơ](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/leo.png), [Builder](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/builder-tested.png), [màn hình 320 px](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/screen-320.png), [tiếng Hoa phồn thể](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/zh-hant.png) và [clip QA](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/office.webm).
+- Mô hình thu nhỏ minh họa Central bên cảng Victoria. Tầng 11, đường phố và tỷ lệ công trình là lựa chọn thiết kế. Bốn bàn cập nhật từ cùng lượt chạy. Phương tiện và nhân vật sử dụng chuyển động dựng sẵn. Chưa có bản vẽ, thông số hiện trạng hay nguồn cảm biến tòa nhà. Đã tham chiếu ảnh sa bàn, chưa xem được video Shorts qua đường dẫn được cung cấp.
+- [Hướng dẫn mở demo bằng SSH](runbooks/vnpt.md#dùng-thử-giao-diện-từ-máy-windows). Máy Windows chỉ chuyển tiếp SSH trên giao diện loopback. Trình duyệt tự động, API, cơ sở dữ liệu và máy chủ frontend đều chạy trong dự án QA VNPT. Giữ đăng nhập OIDC QA với hồ sơ giả. Máy không có cấu hình gateway OpenAI, dùng chế độ rules. Không phát hành staging.
+- [Kiểm thử trên VNPT](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/results.txt) đã qua TypeScript, ESLint, Vitest 4/4, hai lượt pytest 24/24, 11 lượt Playwright gồm ba lần xác nhận khôi phục và đổi phiên bản. Có cảnh báo deprecation của Authlib. [Quét mã nguồn và ba image](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/security.txt) qua cổng Trivy. Bằng chứng [demo](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/demo.txt) ghi nhận bốn hồ sơ mẫu, hai hồ sơ chờ duyệt. Tag `qa-vnpt-1932e2f` giữ nguyên bản ứng dụng đã chạy.
+- Lỗi đầu tiên ở bước chọn danh tính QA do mũi tên dạng ký tự tham gia vào tên truy cập của liên kết. Đã thay bằng viền CSS và kiểm thử lại. Đã kiểm tra chuyển góc bằng bàn phím, giảm chuyển động, click vào tòa nhà, chế độ toàn màn hình, đổi ánh sáng, WebGL mất ngữ cảnh, quay về Pixel, giữ hồ sơ đang mở và thay đổi kích thước màn hình.
+- Đường chuyển tiếp 127.0.0.1 cổng 8080 thuộc tiến trình SSH. Script chỉ chuyển tiếp sau khi đối chiếu image web với danh sách đã xác minh và kiểm tra cờ QA trên VM. Không chạy trình duyệt hay phép thử HTTP tại Windows. Bản thử sẵn sàng trong thời gian kết nối hoạt động.
+
+**Hiệu năng.** Chromium trên VNPT chạy giới hạn 2 CPU, 3 GiB RAM, viewport 1920 × 1080. Mỗi bài đo trong 60 giây với 12 hình đại diện, 600 lần cập nhật, di chuyển và thu phóng ở góc nhìn tầng làm việc. [Pixel](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-pixel.txt) đạt trung vị 59,88 FPS và trung bình 51,97 FPS. [3D Lite](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-three.txt) với SwiftShader đạt trung vị 9,54 FPS, trung bình 9,18 FPS và p95 174 ms mỗi khung. Dung lượng cảnh 1 827 043 byte. So với 5,26 FPS của bản trước, lần này đã gộp lưới, tính trước ánh sáng cho chế độ nhẹ và giảm bộ đệm phần mềm từ 960 × 540 xuống 730 × 410. Không thể quy toàn bộ mức tăng cho riêng việc gộp lưới. **Chưa đạt 30 FPS trên CPU.** Không có số đo trên GPU của máy người dùng. Phép đo không bao gồm chuyển cảnh toàn tòa nhà hoặc chế độ ban ngày đầy đủ.
+
+Tải lại bằng chứng bằng `bash scripts/vnpt-remote evidence 1932e2fd5f5453f0d4dcecca60dd257c6a839be4`. Các kết quả chi tiết dưới đây thuộc đợt trước.
+
+## Biên bản cũ · 867102c
+
+Bản ứng dụng `867102ce1edc845763a0c06693aebb4b657b20d7`. Đích QA là dự án Docker riêng trên VNPT Việt Nam. Staging vẫn bị chặn. Không có URL HTTPS đã xác minh và chưa có revision tốt để quay lui ở staging. Không mở cổng, không tạo tài nguyên AWS, không có dữ liệu ngân hàng hay gửi thư ra ngoài.
+
+[Ảnh đối chiếu và clip](visual-review.md) · [Biên bản chạy](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) · [Demo riêng](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/demo.txt) · [Cách vận hành](runbooks/vnpt.md) · [Hai cặp model](adr/001-models.md)
+
+## Bản chạy và cách tái lập
+
+- Bản Git gửi đến VM có SHA-256 của gói tar là `65aedf7cdb79cde8e4fe9adbfcf766c7a3613f97ec0a9e72f1dd0f8d9944781b`. Các tài liệu nghiệm thu được cập nhật riêng sau khi có kết quả.
+- Từ thư mục Git sạch tại revision trên, gọi lần lượt `bash scripts/vnpt-remote preflight`, `sync`, `verify`, `demo`, `benchmark`, `evidence` với cùng tiền tố. Lệnh `verify` chạy `scripts/vm verify` dưới khóa trên máy đích. Trong bảng, V là `make vnpt-verify`. Mỗi lần chạy V có DB và đồng hồ độc lập. Thư mục bằng chứng không nằm trong Git.
+- Tải lại riêng báo cáo và ảnh từ máy điều phối bằng `bash scripts/vnpt-remote evidence 867102ce1edc845763a0c06693aebb4b657b20d7`. Không khởi chạy trình duyệt, kiểm thử, tạo asset, Docker, giải khóa phiên bản hoặc biên dịch tại máy điều phối.
+- Bộ test dùng IdP OIDC biệt lập với mã dùng một lần, PKCE và chữ ký thử. Không có tài khoản QA trên proxy công khai. Quyền, phiên và người tạo từ dịch vụ phía máy chủ. Chỉ có gateway được cấu hình đọc khóa nhà cung cấp. Chế độ chạy thật của bài thử là rules, Templates only và PgArtifactStore dùng bytea.
+- Kiểm thử nghiệp vụ cố định giờ HKT ngày 15/12/2026. Thời gian chạy hạ tầng trên VM dùng UTC, chênh 7 giờ với Việt Nam.
+
+## Ma trận theo nguồn
+
+P là Product Proposal, B là OOP Repo Blueprint, U là UI UX Spec. Mã PASS chỉ áp dụng cho điều kiện đã thử ở từng hàng.
+
+| ID | Trang | Điều kiện | Tệp hoặc thư mục | Lệnh | Kết quả và bằng chứng |
+|---|---|---|---|---|---|
+| A | B 2–7, 15–16 | Hai lockfile, Compose test, gateway, staging, migrate, health, hợp đồng, OIDC QA | [Compose](../compose.yaml), [Alembic](../backend/migrations), [contracts](../contracts), [QA](../scripts/qa) | V | PASS · [đăng nhập](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/login.png), [kết quả](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| B · TF-1044 | P 2–3, U 6, 9 | Hai checker, thử lại cùng key, đổi payload, chạy lại cùng ngày | [DecideApproval](../backend/src/factory/application/commands/decide_approval.py), [Playwright](../tests/e2e/trade.spec.ts) | V | PASS · HTTP 200 và 409 ALREADY_DECIDED. Một effect, cùng một receipt. Thay payload trả KEY_REUSED. [Leo](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/leo-ready.png) |
+| C · TF-1041 | P 2, B 11–12, U 9 | Tab giữ bản v3, nhập transport 09 giờ 04, thử duyệt bản cũ 09 giờ 05 | [AddDocument](../backend/src/factory/application/commands/add_document.py), [job nhập](../backend/src/factory/entrypoints/import_fixture.py) | V | PASS · 409 STALE_CASE. Một review_task, không có thư. [Bản bị khóa](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/mia-stale.png) và [v4](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/mia-updated.png) |
+| C · TF-1047 | P 2, B 18 | Alex đủ tài liệu | [PostgreSQL](../backend/tests/integration/test_postgres.py) | V | PASS · Một review_task, không draft hay receipt. [DB](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| C · TF-1050 | P 2, B 18 | Grace thiếu hóa đơn và tắt liên hệ | [ExecuteStep](../backend/src/factory/application/commands/execute_step.py) | V | PASS · Một internal_task, không draft hay receipt. [DB](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| C · REPORT | U 10, B 18 | Tải lại, List, báo cáo CSV | [REST](../backend/src/factory/entrypoints/http/routes/runs.py) | V | PASS · Bốn hồ sơ có hai chuyển chuyên viên, một việc nội bộ và một thư thử. CSV bốn hàng ngoài tiêu đề. [List](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/report.png) |
+| C · POLICY | B 11–14, 18 | Tự duyệt, thu hồi grant, RLS tenant và team, key sai, tool lạ, phiên bản cũ, sửa điều kiện sau test | [pytest](../backend/tests), [Builder](../tests/e2e/builder.spec.ts) | V | PASS với các ca đã chạy. Layout giữ báo cáo, thay graph yêu cầu RETEST_REQUIRED. [Log](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| C · RESILIENCE | B 10–12, 18 | Mất kết nối, seq trùng và gap, cursor cũ, một stream, logout, 403 giả lập, lease, SIGKILL sau commit và mất DB | [Stream](../tests/e2e/stream.spec.ts), [drill](../scripts/resilience) | V | PASS · Live 200, ready 503 khi DB dừng. Kết nối lại, receipt và số bản ghi giữ nguyên. [Offline](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/disconnected.png), [drill](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| D · ASK | U 6, 14 | Cốm trả lời từ INV-77, chứng từ vận tải còn thiếu, dẫn chứng PDF và bảng kiểm | [Planner](../backend/src/factory/application/services/planner.py), [Chat](../frontend/src/features/chat) | V | PASS · [Ask](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/ask.png) |
+| D · REUSE | U 5–8, 14, B 18 | Ba bộ dữ liệu, Case brief, quyền đề nghị, chạy thử, kích hoạt | [Builder](../frontend/src/app/pages/BuilderPage.tsx), [test](../tests/e2e/builder.spec.ts) | V | PASS · LN-1041 trả 409, LN-1044 trả 200. Ngày 9 bỏ qua, ngày 10 một việc kể cả khi lặp. [Offer](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/offer.png), [graph](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/trade-builder.png), [thử trên bản sao](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/builder-tested.png) |
+| E · RENDER | U 1–13, B 5 | 4 Pixel theme, 20 lần chuyển List và Pixel, 20 lần chuyển có 3D, mất WebGL, giảm chuyển động, bàn phím, mobile | [Office](../frontend/src/features/office), [tests](../tests/e2e) | V | PASS · [Ảnh](visual-review.md), [clip](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/office.webm). Build cơ bản không chứa plugin và không yêu cầu đường dẫn 3D. |
+| F · ASSETS | U 1, 4, 12, B 5 | 27 tệp, GLB hai mức, bốn rig, kiểm tra băm | [Blender](../assets/blender), [manifest](../assets/manifest.json), [Three](../frontend/src/plugins/office3d) | V | PASS · [Office](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/office.png) |
+| F · MODEL | P 9–11, B 14 | Ánh xạ mức tác vụ, schema và chặn output thừa trường | [Gateway](../backend/src/factory/adapters/gateway), [provider](../backend/tests/contract/test_models.py) | V | PASS với HTTP mô phỏng. SKIPPED live OpenAI do thiếu secret và phê duyệt kết nối. DeepSeek chỉ ở đề xuất. |
+| G · BACKUP | B 17–19 | Bản sao PostgreSQL mã hóa AES-256, restore vào DB riêng | [Backup](../scripts/backup-drill) | V | PASS · schema 0005_events, 2 effect, 4 approval, 18 artifact, 11 document trên tất cả bộ dữ liệu. [Kết quả](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| G · ROLLBACK | B 17–19 | Chuyển API, worker, web về 831b3aa rồi trở lại bản mới | [Drill](../scripts/drill), [runbook](runbooks/rollback.md) | V | PASS trên QA · Kiểm tra lại login, SSE và receipt qua reload ở cả hai phiên bản. [Log](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
+| G · DEPLOY | B 17–19 | HTTPS, OIDC MFA, điều khiển route, backup và xác minh nguồn gốc | [Bộ phát hành](../infra/deploy/vnpt-vn/release) | `make vnpt-deploy` | BLOCKED · [Kiểm tra đầu vào](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/staging.txt). Chưa chuyển route, chưa chạy smoke HTTPS. |
+
+## Kết quả kiểm tra phần mềm
+
+Lượt kiểm tra ngày 16/12/2026 từ 04 giờ 48 phút 11 giây đến 04 giờ 52 phút 09 giây giờ Việt Nam, tổng cộng 238 giây. Trong [log VM](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt), mốc tương ứng là 21 giờ 48 phút 11 giây đến 21 giờ 52 phút 09 giây UTC ngày 15/12. Kiểm thử lại sau giao dịch, khôi phục và chuyển phiên bản được tách riêng để tránh cộng trùng số ca.
+
+| Nhóm | Kết quả |
+|---|---|
+| Kiểm tra tĩnh | Ruff, TypeScript strict và ESLint qua. Không lệch OpenAPI, schema, sự kiện, client đã sinh và đồ thị mẫu khi tạo lại trên VM. |
+| Backend | 24 kiểm thử pytest qua hai lần, trước và sau nghiệp vụ. Mỗi lần có một cảnh báo Authlib về tích hợp HTTPX sắp ngừng hỗ trợ. |
+| Frontend | 4 kiểm thử Vitest qua trong 3 tệp. |
+| Playwright | 10 lượt qua gồm Office, theme, stream, Trade, ba ca Builder và ba lần kiểm tra reload với cùng receipt. Có 8 ca phân biệt. |
+| Log trình duyệt | Lỗi mạng được tạo có chủ ý khi tắt mạng tab cũ và giả lập 403. Không thấy lỗi JavaScript chưa xử lý trong log đã kiểm tra. |
+| Đóng gói | [Trivy](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/security.txt) báo 0 secret và không ghi nhận CVE trong phạm vi đã quét gồm source, dependency và ba image ứng dụng. Kết quả tại thời điểm chạy không bảo đảm an toàn tuyệt đối. |
+
+## Bản dựng chạy trên VM
+
+[Image ID bất biến](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/images.txt) được lấy bằng Docker inspect. Không có registry riêng của dự án. Các mã sau là ID nội dung local trên VM. Chưa có chữ ký và digest registry staging.
+
+| Thành phần | SHA-256 | SBOM |
+|---|---|---|
+| API, worker, migrate | `7f6e37f6f802b9208fef59a6800180575b16c9bcf29d9384ee29676062c5bdbe` | [backend](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/backend.spdx.json) |
+| Web cơ bản | `6ad70731e0adba8536398756cb64cca6e430680263e06e464e49bdd5f1e77d87` | [base](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/base.spdx.json) |
+| Web kèm 3D | `54130a9bfafe38f7300d64bc4914b012cec6b56e694a6b0062af23ae0d0a585c` | [web](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/web.spdx.json) |
+
+Demo `afdemo867102ce1` chạy cùng image đã kiểm. [Đối chiếu container](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/identity.txt) xác nhận cả năm dịch vụ có 0 port publish ra host. Cột Ports trong lệnh compose ps có thể vẫn ghi cổng trong container. Project kiểm thử afcheck đã dừng và giữ volume. Project afdemo có DB mới nên Mia và Leo ở trạng thái chờ để bắt đầu bài trình diễn.
+
+## Đo hiệu năng
+
+VNPT Việt Nam, VM 6 vCPU Intel Xeon Ice Lake, RAM 15 GiB. Trình duyệt Headless Chrome 143.0.7499.4 trong container giới hạn 2 CPU và 3 GiB, viewport 1920 × 1080, DPR 1. Mỗi bài chạy 60 giây, 12 hình đại diện, 600 cập nhật hiển thị với pan, zoom và đổi bàn. Bộ đo renderer độc lập nhận cập nhật tổng hợp, không mở luồng SSE. Bài E2E riêng kiểm tra một kết nối đang chạy. FPS tính từ lần cập nhật khung hình ở phía JavaScript. Trên Pixel, thao tác camera dùng compositor để di chuyển canvas 640 × 405 và sprite đổi ở 5 FPS. Trên 3D Lite, SwiftShader chạy qua CPU với bộ đệm 960 × 540. Heap là ước lượng JavaScript cuối lần đo. Dung lượng đo từ tài nguyên tải lạnh của trang đo riêng, không bao gồm toàn bộ ứng dụng.
+
+Bản trước tối ưu `2230383` đo [11,96 FPS Pixel](../evidence/2230383c627f0bee5c1db6260049b05120df64b9/benchmark-pixel.txt) và [1,28 FPS 3D](../evidence/2230383c627f0bee5c1db6260049b05120df64b9/benchmark-three.txt). Bản mới giảm số lần vẽ lại Pixel và dùng vật liệu đơn giản ở chế độ 3D Lite khi phát hiện renderer phần mềm.
+
+| Bài đo | FPS trung vị | FPS trung bình | p95 mỗi khung | Cảnh / tổng tải lạnh (byte) | JS heap (byte) | Kết quả |
+|---|---:|---:|---:|---:|---:|---|
+| [Pixel](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/benchmark-pixel.txt) | 59,88 | 51,95 | 51 ms | 20 020 / 30 002 | 2 287 918 | PASS · trung vị ≥55, cảnh ≤2 MB |
+| [3D Lite](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/benchmark-three.txt) | 5,26 | 5,90 | 301,6 ms | 1 827 043 / 2 445 972 | 11 210 228 | FAIL · trung vị dưới 30. Cảnh đạt ngưỡng ≤8 MB. |
+
+Lệnh `bash scripts/vnpt-remote benchmark` hoàn tất hai bài đo trong 2,1 phút. Kết quả Playwright của lệnh này chỉ cho biết đã thu đủ số mẫu. Đối chiếu ngưỡng FPS ở bảng trên.
+
+## Phạm vi còn mở
+
+- **BLOCKED** với staging. Thiếu origin, OIDC có MFA, route, deploy.env, backup và trust dành riêng cho dự án. Lệnh deploy dừng với mã 78 trước khi thay tuyến. [Điều kiện](runbooks/vnpt.md). Chưa có smoke HTTPS và chưa thể kiểm chứng controller hạ tầng thực, bản xuất OCI và chữ ký staging.
+- **SKIPPED** với gọi mô hình thật, nhận dạng ảnh ngoài và thoại. Chưa có key OpenAI gắn riêng vào gateway hay mạng ra được duyệt. Đề xuất production dùng hai model DeepSeek. Quy trình hiện tại tạo đồ thị từ các khối có kiểu, tra cứu trường đã xác minh và mẫu kiểm soát sẵn. Chưa đánh giá hỏi đáp ngoài phạm vi này.
+- **NOT RUN** với VNPT Object Storage, GPU phần cứng, thử tải kéo dài tìm rò bộ nhớ, phóng chữ 200%, chuỗi dài thêm 30%, kiểm tra toàn bộ WCAG, OIDC MFA của dự án và thử với 10 người mới. Chưa xác nhận chỉ tiêu 8/10 hoặc thời lượng của kịch bản 90 giây.
+- **NOT RUN** với việc dừng tiến trình thật ngay trước commit trong một bước đang xử lý. Đã kiểm tra fencing của lease cũ trong giao dịch PostgreSQL và dừng worker thật sau commit. Test nội dung không tin cậy dùng dữ liệu lạ ở lớp domain. Chưa thử một PDF bị chỉnh sửa trực tiếp để chèn lệnh.
+- Chưa dịch hết chuỗi hệ thống sang zh-Hant-HK. Mức chi tiết đồ họa và các sai khác với thiết kế được mô tả trong [đối chiếu UI](visual-review.md). Lịch chỉ có dữ liệu mô phỏng năm 2026.
+- **FAIL** với mục tiêu 30 FPS cho 3D trên SwiftShader. Cần đo trên GPU được cấp trước khi kết luận về tốc độ desktop thật. Ưu tiên Pixel hoặc List trên máy yếu.
+
+## Phát hành và quay lui
+
+Sau khi hạ tầng staging có đủ điều kiện và các điểm chặn phát hành được xử lý, dùng `make vnpt-release` từ bản Git sạch. Lệnh gộp kiểm tra lại chính revision cần phát hành. Lệnh quay lui là `make vnpt-rollback RELEASE=<SHA-staging-đã-xác-minh>`. Không có SHA staging đủ điều kiện hiện nay. Revision `831b3aa1aa852e2fff31d2c7afaf9810eaa69800` chỉ là mốc của [diễn tập QA](runbooks/rollback.md). Không sử dụng revision QA để đổi route staging.

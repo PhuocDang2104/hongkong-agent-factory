@@ -1,0 +1,186 @@
+export APP_MODE=test TENANT_ID=harbour TEAM_ID=trade_ops ORIGIN=http://localhost:8080 OIDC_ISSUER=http://idp:9000 OIDC_CLIENT=factory-qa
+project="afdemo${rev:0:9}"
+export SECRET_DIR="$qa/secrets" CLOCK_DIR="$qa/$project" BACKEND_IMAGE="afqa-backend:$rev" WEB_IMAGE="afqa-web:$rev"
+export PYTHONUNBUFFERED=1
+mkdir -p "$CLOCK_DIR"
+chmod 755 "$CLOCK_DIR"
+python3 scripts/init_demo.py
+if ! test -f "$CLOCK_DIR/timestamp"; then date -ud '2026-12-15 01:00:00 UTC' +%s > "$CLOCK_DIR/timestamp"; fi
+chmod 644 "$CLOCK_DIR/timestamp"
+c(){ docker compose -p "$project" -f compose.yaml -f infra/compose/test.yaml "$@"; }
+build(){
+ docker build --network host --progress=plain "$@" . > "$out/build.log" 2>&1 || { tail -35 "$out/build.log"; exit 1; }
+}
+py(){
+ docker run --rm --network none --cpus=2 -v "$PWD:/src" -w /src -e PYTHONPATH=/src/backend/src afqa-tools "$@"
+}
+node(){
+ docker run --rm --network none --cpus=2 -e QA_BENCH="${QA_BENCH:-0}" -e BUILD_OFFICE_3D="${BUILD_OFFICE_3D:-false}" -v "$PWD:/src" -w /src/frontend afqa-node sh -ec 'ln -sfn /app/frontend/node_modules /src/frontend/node_modules; exec pnpm "$@"' -- "$@"
+}
+backend(){
+ if [[ ${pinned:-0} != 1 ]]; then build -t "$BACKEND_IMAGE" -f backend/Dockerfile; fi
+ c config --quiet
+ c up -d --wait db
+ c run --rm --no-deps migrate
+ c --profile demo run --rm --no-deps seed
+ c up -d --no-deps worker idp
+}
+web(){
+ export OFFICE_3D_ENABLED="${1:-true}"
+ export MANIFEST_SHA=$(sha256sum assets/manifest.json|cut -d' ' -f1)
+ if [[ ${pinned:-0} != 1 ]]; then build -t "$WEB_IMAGE" -f frontend/Dockerfile --build-arg BUILD_OFFICE_3D="$OFFICE_3D_ENABLED"; fi
+ c up -d --wait --wait-timeout 90 web worker
+}
+browser(){
+ build -f infra/sandbox/Browserfile -t afqa-browser
+ docker run --rm --network container:"${BROWSER_HOST:-$(c ps -q web)}" --cpus=2 --memory=3g --pids-limit 512 --cap-drop ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp:exec --shm-size=512m \
+   -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" -v "$out:/evidence" afqa-browser "$@"
+}
+pytest_db(){
+ docker run --rm --network "${project}_data" --cpus=1 --cap-drop ALL --read-only --tmpfs /tmp \
+ -v "$PWD:/src:ro" -v "$SECRET_DIR/apiurl:/qa/apiurl:ro" -v "$SECRET_DIR/workerurl:/qa/workerurl:ro" \
+ -e FINAL="${1:-0}" -e PYTHONPATH=/src/backend/src -w /src afqa-tools pytest -q -s -p no:cacheprovider backend/tests
+}
+late(){
+ local event=$1 ds=$2
+ for _ in {1..180}; do
+  if test -f "$out/$event.trigger"; then
+   date -ud '2026-12-15 01:04:00 UTC' +%s > "$CLOCK_DIR/new"
+   chmod 644 "$CLOCK_DIR/new"
+   mv "$CLOCK_DIR/new" "$CLOCK_DIR/timestamp"
+   c --profile demo run --rm --no-deps import python -m factory.entrypoints.import_fixture "$ds"
+   date -ud '2026-12-15 01:05:00 UTC' +%s > "$CLOCK_DIR/new"
+   chmod 644 "$CLOCK_DIR/new"
+   mv "$CLOCK_DIR/new" "$CLOCK_DIR/timestamp"
+   touch "$out/$event.done"
+   return
+  fi
+  sleep 1
+ done
+ return 1
+}
+coupled(){
+ local marker="$1" ds="$2" file="$3"
+ rm -f "$out/$marker.trigger" "$out/$marker.done"
+ late "$marker" "$ds" &
+ local watcher=$!
+ if ! browser "$file"; then kill "$watcher" 2>/dev/null || true; return 1; fi
+ wait "$watcher"
+}
+isolate(){
+ project="afcheck${rev:0:9}"
+ export CLOCK_DIR="$qa/$project"
+ mkdir -p "$CLOCK_DIR"
+ date -ud '2026-12-15 01:00 UTC' +%s > "$CLOCK_DIR/timestamp"
+ chmod 755 "$CLOCK_DIR"; chmod 644 "$CLOCK_DIR/timestamp"
+ export WEB_IMAGE="afqa-base:$rev"
+}
+benchmark(){
+ QA_BENCH=1 BUILD_OFFICE_3D=true node exec vite build > "$out/bench.log" 2>&1 || { tail -10 "$out/bench.log"; return 1; }
+ BROWSER_HOST=$(docker run -d --rm --network none --cap-drop ALL --read-only --tmpfs /tmp --entrypoint nginx -v "$PWD/frontend/dist:/usr/share/nginx/html:ro" nginxinc/nginx-unprivileged@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 -g 'daemon off;')
+ trap 'docker stop "$BROWSER_HOST" >/dev/null' EXIT
+ browser perf.spec
+ docker stop "$BROWSER_HOST" >/dev/null
+ trap - EXIT
+ unset BROWSER_HOST
+}
+verify(){
+ isolate
+ # Each invocation gets a new test database and clock, never the demo volume.
+ project="afcheck${rev:0:9}$(openssl rand -hex 2)"
+ echo "$project" > "$qa/$rev.project"
+ # verify runs in the tee pipeline. Its subshell owns this disposable project.
+ trap 'c down --timeout 3' EXIT
+ echo "VNPT private verification $rev $(date -u +%FT%TZ) $project"
+ build -t afqa-tools --target tools -f backend/Dockerfile
+ build -t afqa-node --target deps -f frontend/Dockerfile
+ c --profile demo config --format json | python3 scripts/verify_policy.py test
+ AI_APPROVED=false AI_MAX_REQUESTS=1 OPENAI_API_KEY_FILE=/unconfigured AI_EGRESS_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/test.yaml -f infra/compose/gateway.yaml config --format json | python3 scripts/verify_policy.py gateway
+ APP_MODE=staging ORIGIN=https://staging.invalid OIDC_ISSUER=https://issuer.invalid PROXY_NETWORK=unassigned OIDC_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/vnpt-vn.yaml config --format json | python3 scripts/verify_policy.py staging
+ py python scripts/check_assets.py
+ py ruff check --no-cache backend/src backend/migrations backend/tests
+ sha256sum contracts/openapi.json contracts/{schemas,events,examples}/*.json frontend/src/shared/generated/*.ts fixtures/trade_hk/workflow.v3.json > "$qa/$rev.contracts"
+ py python scripts/export_contracts.py
+ node contracts
+ sha256sum -c "$qa/$rev.contracts"
+ node exec tsc --noEmit
+ node lint
+ node test
+ echo 'TypeScript, ESLint and Vitest passed'
+ backend
+ export WEB_IMAGE="afqa-web:$rev"
+ web true
+ pytest_db
+ browser '/office\.spec\.ts$'
+ export WEB_IMAGE="afqa-base:$rev"
+ web false
+ docker run --network none --rm --entrypoint sh "$WEB_IMAGE" -ec 'test ! -e /usr/share/nginx/html/office/three; test -z "$(find /usr/share/nginx/html -iname "*threeoffice*")"'
+ browser themes.spec
+ browser stream.spec
+ coupled late trade_hk trade.spec
+ coupled loan loans builder.spec
+ pytest_db 1
+ docker image inspect "afqa-backend:$rev" "afqa-base:$rev" "afqa-web:$rev" --format '{{.Id}}' | tee "$qa/$rev.ids" "$out/images.txt"
+ (source scripts/resilience)
+ (source scripts/backup-drill)
+ (source scripts/drill)
+ echo "Functional suite complete $(date -u +%FT%TZ)"
+ echo "$rev" > "$qa/$rev.tested"
+ (source scripts/scan)
+ cp "$qa/$rev.ids" "$qa/$rev.verified"
+ c down --timeout 3
+ trap - EXIT
+ echo "Verified $(date -u +%FT%TZ)"
+}
+case "$1" in
+ verify)
+   trap 'grep -E "^(VNPT private verification|Compose policy|Verified |TypeScript|All checks|contracts/|frontend/src/shared/generated|fixtures/|[0-9]+ passed|\.+TF-1041|Recovery verified|Encrypted backup|Private QA cutover|Functional suite|sha256:|Security review|Scan gate)|[[:digit:]] passed \\(|Mia 409|^.*Test Files.*passed|^.*Tests.*passed|^.*tests/e2e/[a-z]+\.spec\.ts:[0-9]+:[0-9]+ › " "$qa/$rev.verify.log" | sed -E "s/\x1B\\[[0-9;]*[A-Za-z]//g" > "$out/results.txt"' EXIT
+   verify 2>&1 | tee "$qa/$rev.verify.log";;
+ deploy|smoke|rollback)
+   trap 'code=$?; printf "%s %s revision %s exit %s\n" "$(date -u +%FT%TZ)" "$1" "$rev" "$code" >> "$out/staging.txt"' EXIT
+   source infra/deploy/vnpt-vn/release "$1";;
+ benchmark) benchmark;;
+ assets)
+   py python assets/pixel/draw.py
+   docker run --rm --network none --cpus=2 --memory 3g -v "$PWD:/src" afqa-blender > "$out/blender.log" 2>&1 || { tail -20 "$out/blender.log"; exit 1; }
+   py python scripts/check_assets.py --write;;
+ contracts)
+   build -t afqa-tools --target tools -f backend/Dockerfile
+   build -t afqa-node --target deps -f frontend/Dockerfile
+   py python scripts/export_contracts.py; node contracts;;
+ look)
+    isolate
+    project="aflook${rev:0:9}"
+    trap 'c down --timeout 3' EXIT
+    export WEB_IMAGE="afqa-look:$rev"
+    backend; web true; browser '/office\.spec\.ts$';;
+ demo)
+    if test -f "$qa/$rev.verified"; then
+      for image in "$BACKEND_IMAGE" "$WEB_IMAGE"; do
+        grep -Fxq "$(docker image inspect -f '{{.Id}}' "$image")" "$qa/$rev.verified"
+      done
+      pinned=1
+    fi
+    backend; web
+    {
+      echo "Private QA demo $rev $(date -u +%FT%TZ)"
+      c ps --format '{{.Service}} {{.State}} {{.Health}} {{.Ports}}'
+      c exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3).read().decode())"
+      c exec -T web wget -qO- http://127.0.0.1:8080/api/v1/config
+      echo
+      c exec -T db psql -U postgres -XAt -d factory -c "select case_id, case_version, state from case_runs order by case_id"
+    } | tee "$out/demo.txt";;
+ lint) node exec tsc --noEmit; node lint; node test;;
+ test) pytest_db;;
+ screens) isolate; backend; web false; browser themes.spec; coupled late trade_hk trade.spec; coupled loan loans builder.spec; pytest_db 1;;
+ exercise) isolate; backend; web false; pytest_db; coupled late trade_hk trade.spec; coupled loan loans builder.spec; pytest_db 1;;
+ visual) browser themes.spec;;
+ builder) coupled loan loans builder.spec;;
+ base) backend; web false;;
+ trade) coupled late trade_hk trade.spec;;
+ reuse) coupled loan loans builder.spec;;
+ e2e) isolate; backend; web true; browser '/office\.spec\.ts$'; web false; browser themes.spec; coupled late trade_hk trade.spec; coupled loan loans builder.spec;;
+ logs) c logs --tail=25 worker api web;;
+ down) c down;;
+ *) echo 'Unsupported QA action'; exit 64;;
+esac

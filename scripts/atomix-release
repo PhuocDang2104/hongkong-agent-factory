@@ -1,0 +1,77 @@
+# Publish the read-only studio only. Neither QA nor the private API joins the edge.
+set -euo pipefail
+site=atomix-factory.duckdns.org
+live="$root/atomix"
+mkdir -p "$live"
+chmod 700 "$live"
+project="atomixlive${rev:0:12}"
+target="atomix-web-${rev:0:12}"
+export STUDIO_SECRETS="$live/$rev/secrets"
+docker image inspect "$STUDIO_API" "$STUDIO_WEB" --format '{{.Id}}' | cmp -s - "$qa/$rev.atomix-verified"
+test "$(docker inspect minute_caddy -f '{{.State.Status}}')" = running
+test "$(docker inspect minute_caddy -f '{{with index .NetworkSettings.Networks "caddy"}}connected{{end}}')" = connected
+public(){
+ curl --noproxy '*' --proto '=https' --connect-timeout 6 --max-time 12 -fsS "https://$site$1"
+}
+smoke(){
+ local html asset
+ html=$(public /) || return 1
+ grep -q '<title>ATOMIX | Agentic Tool Operations' <<<"$html" || return 1
+ asset=$(grep -Eo '/assets/[a-zA-Z0-9._-]+\.js' <<<"$html" | head -1) || return 1
+ [[ "$asset" =~ ^/assets/[a-zA-Z0-9._-]+\.js$ ]] || return 1
+ public "$asset" | sha256sum | cut -d' ' -f1 | cmp -s - <(compose exec -T web sha256sum "/usr/share/nginx/html$asset"|cut -d' ' -f1) || return 1
+ public /api/v1/office | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["schema_version"]==1 and len(s["rooms"])==5 and len(s["agents"])==len(s["tasks"])==10 and [r["id"] for r in s["rooms"]]==["product","architecture","engineering","quality","operations"]' || return 1
+ test "$(curl --noproxy '*' --proto '=https' --max-time 10 -sS -o /dev/null -w '%{http_code}' "https://$site/qa-idp/authorize")" = 404 || return 1
+ test "$(curl --noproxy '*' --proto '=https' --max-time 10 -sS -o /dev/null -w '%{http_code}' "https://$site/api/v1/session")" = 404 || return 1
+ echo "TLS, index, JS digest, published read model and private route isolation passed."
+}
+if [[ "$1" == atomix-ship ]]; then
+ old=''
+ if test -s "$live/current"; then
+   previous=$(cat "$live/current")
+   [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+   old="atomix-web-${previous:0:12}"
+ fi
+ getent ahostsv4 "$site" | awk '$2=="STREAM" {print $1}' | grep -Fxq "$(awk '{print $3}' <<<"$SSH_CONNECTION")" || { echo "DNS differs from VNPT endpoint"; exit 1; }
+ start_studio
+ web=$(compose ps -q web)
+ test "$(docker inspect "$web" -f '{{.Image}}')" = "$(docker image inspect "$STUDIO_WEB" -f '{{.Id}}')"
+ test "$(docker inspect "$(compose ps -q api)" -f '{{.Image}}')" = "$(docker image inspect "$STUDIO_API" -f '{{.Id}}')"
+ for service in api db; do
+   test "$(docker inspect "$(compose ps -q "$service")" -f '{{with index .NetworkSettings.Networks "caddy"}}edge{{end}}')" = ""
+ done
+ if ! docker inspect "$web" -f '{{with index .NetworkSettings.Networks "caddy"}}{{json .Aliases}}{{end}}' | grep -Fq "\"$target\""; then
+   docker network connect --alias "$target" caddy "$web"
+ fi
+ docker exec minute_caddy wget -T 6 -qO- "http://$target:8080/api/v1/office" | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["rooms"])==5'
+ python3 scripts/atomix_edge.py "$old" "$target"
+ for n in {1..36}; do
+   if smoke > "$out/atomix-check.log" 2>&1; then
+     printf "%s\n" "$rev" > "$live/current.next"
+     mv "$live/current.next" "$live/current"
+     break
+   fi
+   if ((n==36)); then
+     echo "No verified HTTPS response. Revert only the ATOMIX block."
+     python3 scripts/atomix_edge.py "$target" "$old"
+     exit 1
+   fi
+   sleep 4
+ done
+fi
+test "$(cat "$live/current")" = "$rev"
+{
+ echo "ATOMIX $rev $(date -u +%FT%TZ) https://$site"
+ smoke
+ compose ps --format '{{.Service}} {{.State}} {{.Health}} {{.Ports}}'
+} | tee "$out/atomix-https.txt"
+# Dedicated, short-lived browser network. Keep the hostname, TLS chain and SNI intact.
+if [[ "$1" == atomix-smoke ]]; then
+  ip=$(getent ahostsv4 "$site" | awk '$2=="STREAM" {print $1}' | head -1)
+  [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  net=$(docker network create --driver bridge "atomixproof-${rev:0:12}-$(openssl rand -hex 3)")
+  trap 'docker network rm "$net" >/dev/null' EXIT
+  docker run --rm --network "$net" --add-host "$site:$ip" --cpus=3 --memory=3g --pids-limit 512 --cap-drop ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp:exec --shm-size=512m \
+    -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" -v "$out:/evidence" afqa-browser public-office.spec \
+    | tee "$out/atomix-public.txt"
+fi

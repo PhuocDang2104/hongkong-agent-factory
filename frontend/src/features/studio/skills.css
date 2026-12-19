@@ -1,0 +1,171 @@
+.skill-start, .skill-plan, .skill-popover > div:first-child, .skill-controls,
+.skill-controls label, .skill-maker strong {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.skill-start svg, .skill-plan svg, .skill-popover > div:first-child svg,
+.skill-controls svg, .skill-maker svg { width: 17px; height: 17px }
+.skill-plan {
+  max-width: min(100%, 480px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.skill-plan button {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  font-size: 12px;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+.skill-popover {
+  position: absolute;
+  z-index: 9;
+  inset: 12px 12px 12px auto;
+  display: flex;
+  flex-direction: column;
+  width: min(368px, calc(100% - 24px));
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--lift);
+}
+.skill-popover > div:first-child {
+  font-size: 14px;
+  font-weight: 650;
+  padding: 9px 12px 9px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.skill-popover > div:first-child button { width: 32px; height: 32px }
+.skill-shelf {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  color: var(--ink);
+  text-align: left;
+}
+.skill-controls { padding: 13px 14px 0 }
+.skill-controls label {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 10px;
+  background: var(--surface2);
+  color: var(--sub);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.skill-controls label:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.studio .skill-controls label input {
+  padding: 0;
+  box-shadow: none;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  height: 35px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  font-size: 12px;
+}
+.skill-controls button {
+  font-size: 12px;
+  color: var(--primary);
+  background: var(--hover);
+  font-weight: 600;
+  height: 36px;
+  padding-inline: 10px;
+}
+.skill-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 14px;
+  overscroll-behavior: contain;
+  font-size: 12px;
+}
+.skill-list h3 { font-size: 12px; font-weight: 650; margin: 18px 0 9px }
+.skill-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px }
+.skill-choice { position: relative }
+.skill-shelf .flow-library-item {
+  width: 100%;
+  height: 100%;
+  min-height: 75px;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  font-weight: 550;
+  font-size: 11px;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 4px #16347408;
+}
+.skill-shelf .flow-library-item[draggable=true] { cursor: grab }
+.skill-choice .flow-library-item > span:last-of-type { max-width: 100% }
+.skill-shelf .flow-library-item:is(:hover, :focus-visible, [aria-pressed=true]) {
+  border-color: var(--primary);
+  background: var(--hover);
+  color: var(--primary);
+}
+.skill-choice .flow-library-item > svg,
+.skill-choice .network-letter { height: 23px; width: 23px; font-size: 17px; border-radius: 6px }
+.skill-choice .flow-library-item > svg.skill-tick, .skill-choice .forget-skill {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 15px;
+  height: 15px;
+  color: var(--primary);
+}
+.skill-choice .forget-skill { left: 2px; width: 22px; height: 22px; color: var(--sub) }
+.skill-choice .forget-skill svg { width: 12px }
+.skill-choice .forget-skill:hover { color: #da4057 }
+.skill-explanation {
+  min-height: 66px;
+  padding: 13px 16px;
+  background: var(--surface2);
+  border-top: 1px solid var(--edge);
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: 28%;
+}
+.skill-maker {
+  background: var(--surface2);
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: 14px;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.skill-maker strong svg { color: var(--primary) }
+.skill-maker input, .skill-maker textarea {
+  width: 100%;
+  border: 1px solid var(--edge);
+  padding: 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.skill-maker small { line-height: 1.6; font-size: 11px; color: var(--sub) }
+.skill-maker .primary { height: 35px; font-weight: 600 }
+.skill-list [role=alert] { color: #d84955; line-height: 1.6 }
+@media(max-width:700px) {
+  .skill-explanation { min-height: 44px; padding: 8px 14px }
+}

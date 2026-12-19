@@ -1,0 +1,345 @@
+import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
+import { clean } from './composer'
+import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
+
+export const actions = {
+  radar: 'Industry Radar workflow',
+  digest: 'Find new headlines',
+  summary: 'Summarize by topic',
+  report: 'Summarize records',
+  package: 'Build offline app',
+}
+export const frequencies = {
+  off: 'Manual only',
+  five: 'Every 5 minutes',
+  hourly: 'Every hour',
+  daily: 'Daily',
+}
+export type Settings = {
+  action: keyof typeof actions
+  keywords: string
+  source: string
+  next: string
+  frequency: keyof typeof frequencies
+  clock: string
+}
+export type Receipt = {
+  at: number
+  version: number
+  trigger: string
+  action: Settings['action']
+  summary: string
+  lines: string[]
+  next: string
+}
+export type RecordState = {
+  workflow?: Graph
+  edit: number
+  settings: Settings
+  due: number
+  seen: string[]
+  history: Receipt[]
+}
+export type Registry = Record<string, RecordState>
+export type Desk = {
+  id: string
+  index: number
+  session: Session
+  version: number
+  title: string
+}
+export const sampleFeed = [
+  'Robotics | Delta Lab trials a quieter warehouse arm',
+  'Energy | North Pier tests battery cooling with seawater',
+  'Robotics | Cedar Works opens a modular assembly line',
+  'Software | Lumen adds offline inspection reports',
+].join('\n')
+
+export function desksFor(sessions: Session[]): Desk[] {
+  return sessions
+    .filter((s) => s.versions.length > 0)
+    .sort(
+      (a, b) =>
+        (a.deskSince ?? a.versions[0].started) - (b.deskSince ?? b.versions[0].started) ||
+        a.id.localeCompare(b.id),
+    )
+    .map((session, index) => {
+      const version =
+        session.id === starter.id
+          ? 1
+          : session.versions.findLastIndex((v) => !v.error && v.checkpoints.length === count) + 1
+      const title = session.versions[(version || session.versions.length) - 1].spec.title
+      return { id: session.id, session, title, version, index }
+    })
+}
+
+export function initialRecord(desk: Desk): RecordState {
+  const prompt = clean(desk.session.versions[0].request)
+  const news = /\b(news|headlines?|novelty|rss|atom feed|tin tuc|tin moi|diem tin|scrape)\b/.test(prompt)
+  const brief = /\b(digest|brief|summari[sz]e by topic|tong hop tin)\b/.test(prompt)
+  const keywords = news ? ['robotics', 'energy', 'software'].filter((word) => prompt.includes(word)) : []
+  return {
+    edit: 0,
+    settings: {
+      action: desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report',
+      keywords: keywords.join(', '),
+      source: sampleFeed,
+      next: '',
+      frequency: 'off',
+      clock: '09:00',
+    },
+    due: 0,
+    seen: [],
+    history: [],
+  }
+}
+
+export function defaultWorkflow(desk: Desk, record: RecordState) {
+  if (desk.id === starter.id) return radar()
+  const action = record.settings.action
+  const base = deskGraph(actions[action], action)
+  let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
+  for (const [index, choice] of (desk.session.skills ?? []).entries()) {
+    if (typeof choice === 'string' && graph.nodes.some(n => n.data.skill === choice)) continue
+    graph = insertChoice(graph, choice, undefined, 'initial-' + index)
+  }
+  return graph
+}
+
+export function nextTime(config: Settings, now: number) {
+  if (config.frequency === 'off') return 0
+  if (config.frequency !== 'daily') return now + (config.frequency === 'hourly' ? 60 : 5) * 60000
+  const [h, m] = config.clock.split(':').map(Number)
+  const date = new Date(now)
+  date.setHours(h, m, 0, 0)
+  if (date.getTime() <= now) {
+    date.setDate(date.getDate() + 1)
+    date.setHours(h, m, 0, 0)
+  }
+  return date.getTime()
+}
+
+// Accept a bounded local feed only. Never render markup, follow URLs or resolve external entities.
+export function headlines(source: string) {
+  if (source.length > 32000) throw Error('Use a sample of up to 32,000 characters.')
+  let rows = source.split(/\r?\n/)
+  if (source.trimStart().startsWith('<')) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw Error('Remove the document type and entities.')
+    const xml = new DOMParser().parseFromString(source, 'application/xml')
+    if (!['rss', 'feed', 'RDF'].includes(xml.documentElement.localName)) {
+      throw Error('Paste valid RSS or Atom XML, or use one headline per line.')
+    }
+    rows = Array.from(xml.getElementsByTagNameNS('*', '*'))
+      .filter((entry) => ['entry', 'item'].includes(entry.localName))
+      .map((entry) => {
+        const child = (name: string) => Array.from(entry.children).find((e) => e.localName === name)
+        const category = child('category')
+        const topic = category?.getAttribute('term') || category?.textContent
+        const title = child('title')?.textContent?.trim()
+        return title ? (topic ? topic.trim() + ' | ' : '') + title : ''
+      })
+  }
+  const lines = rows.map((line) => line.trim().replace(/\s+/g, ' ').slice(0, 200)).filter(Boolean)
+  if (!lines.length) throw Error('Enter a sample headline or feed with item titles.')
+  if (lines.length > 100) throw Error('Use up to 100 sample items per run.')
+  return lines
+}
+
+function pathFor(desks: Desk[], records: Registry, start: string) {
+  const path: Desk[] = []
+  let id = start
+  while (id) {
+    if (path.some((d) => d.id === id)) throw Error('This handoff would create a loop.')
+    if (path.length === 8) throw Error('A chain can contain up to eight desks.')
+    const desk = desks.find((entry) => entry.id === id)
+    if (!desk?.version) throw Error('Each desk needs a completed build before it can run.')
+    path.push(desk)
+    id = records[id]?.settings.next ?? ''
+  }
+  return path
+}
+
+export function configure(
+  desks: Desk[],
+  records: Registry,
+  id: string,
+  edit: number,
+  settings: Settings,
+  now: number,
+): Registry {
+  const desk = desks.find((d) => d.id === id)
+  if (!desk) throw Error('Desk unavailable. Reopen the library.')
+  const old = records[id] ?? initialRecord(desk)
+  if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
+  if (
+    !Object.hasOwn(actions, settings.action) ||
+    (settings.action === 'radar') !== (id === starter.id) ||
+    !Object.hasOwn(frequencies, settings.frequency) ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.clock) ||
+    settings.keywords.length > 160
+  ) {
+    throw Error('Check the operation, time and keyword settings.')
+  }
+  if (settings.action === 'summary' || settings.action === 'digest') headlines(settings.source)
+  const sameClock = settings.frequency === old.settings.frequency && settings.clock === old.settings.clock
+  const result = {
+    ...records,
+    [id]: {
+      ...old,
+      edit: edit + 1,
+      settings,
+      due: sameClock ? old.due : nextTime(settings, now),
+    },
+  }
+  // Check incoming paths too, so extending an existing chain cannot bypass its length limit.
+  for (const d of desks) {
+    // A retired desk may still be referenced by an older saved handoff.
+    if (d.id === id || desks.some((target) => target.id === records[d.id]?.settings.next))
+      pathFor(desks, result, d.id)
+  }
+  return result
+}
+
+function processInput(input: string[], settings: Settings, seen: string[]) {
+  const keys = clean(settings.keywords)
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean)
+  const unique = new Map<string, string>()
+  for (const line of input) {
+    const key = clean(line)
+    if (!keys.length || keys.some((k) => key.includes(k))) unique.set(key, line)
+  }
+  if (settings.action === 'digest') {
+    const fresh = [...unique].filter(([key]) => !seen.includes(key))
+    return {
+      lines: fresh.map(([, line]) => line),
+      summary: fresh.length + ' new · ' + unique.size + ' matches · ' + input.length + ' scanned',
+      seen: [...seen, ...fresh.map(([key]) => key)].slice(-300),
+    }
+  }
+  const groups = new Map<string, string[]>()
+  for (const line of unique.values()) {
+    const [topic, ...words] = line.split('|')
+    const key = words.length ? topic.trim() : 'General'
+    const items = groups.get(key) ?? []
+    items.push(words.length ? words.join('|').trim() : line)
+    groups.set(key, items)
+  }
+  return {
+    lines: [...groups]
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([key, items]) => (key + ' | ' + items.length + ' · ' + items.join(' • ')).slice(0, 400)),
+    summary: unique.size + ' unique items · ' + groups.size + ' topics',
+    seen,
+  }
+}
+
+export function summarizeRecords(desk: Desk, saved: unknown) {
+  const spec = desk.session.versions[desk.version - 1].spec
+  const columns = spec.fields.length + (spec.layout === 'Calculator' ? 1 : 0)
+  if (!Array.isArray(saved)) throw Error('Could not read this tool’s entries.')
+  const rows = saved.filter(
+    (row): row is string[] =>
+      Array.isArray(row) && row.length === columns && row.every((value) => typeof value === 'string'),
+  )
+  const lines = [desk.title + ' | ' + rows.length + ' entries']
+  spec.fields.forEach((field, index) => {
+    if (field.type === 'number') {
+      const sum = rows.reduce((total, row) => total + (Number(row[index]) || 0), 0)
+      lines.push(field.name + ' | Total ' + sum.toLocaleString('en-US', { maximumFractionDigits: 6 }))
+    }
+    if (field.type === 'status') {
+      for (const status of ['Open', 'In progress', 'Done']) {
+        lines.push(status + ' | ' + rows.filter((row) => row[index] === status).length)
+      }
+    }
+  })
+  if (spec.layout === 'Calculator' && rows.length) {
+    lines.push(spec.formula + ' | Latest result ' + rows[0][columns - 1].slice(0, 64))
+  }
+  return {
+    lines,
+    summary: rows.length
+      ? 'Local report · v' + desk.version
+      : 'No entries yet. Open tool to add sample data.',
+  }
+}
+
+export function execute(
+  desks: Desk[],
+  records: Registry,
+  id: string,
+  now: number,
+  scheduled = false,
+): Registry {
+  const due = records[id]?.due
+  if (scheduled && (!due || due > now)) return records
+  const result = { ...records }
+  let input: string[] | undefined
+  let trigger = scheduled ? 'Scheduled' : 'Manual'
+  for (const desk of pathFor(desks, records, id)) {
+    const state = records[desk.id] ?? initialRecord(desk)
+    const { settings, history } = state
+    const { action, next } = settings
+    const output = operationResult(desk, state, input)
+    const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
+    if (flow && lockedRules(desk.session)) checkWorker(flow)
+    input = flow ? evaluate(flow, output.lines).lines : output.lines
+    const receipt: Receipt = {
+      at: now,
+      version: desk.version,
+      trigger,
+      action,
+      next,
+      lines: input,
+      summary: output.summary + (flow ? ' · Workflow output ' + input.length : ''),
+    }
+    result[desk.id] = {
+      ...state,
+      seen: output.seen,
+      history: [receipt, ...history].slice(0, 15),
+      due: scheduled && desk.id === id ? nextTime(settings, now) : state.due,
+    }
+    trigger = 'From ' + desk.title
+  }
+  return result
+}
+
+export function operationResult(desk: Desk, state: RecordState, input?: string[]) {
+  const { settings } = state
+  const { action } = settings
+  let output
+  if (action === 'radar') {
+    return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
+  }
+  if (action === 'report') {
+    const key = 'atomix.tool.' + desk.id + '.' + desk.version
+    const rows: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    output = { ...summarizeRecords(desk, rows), seen: state.seen }
+  } else if (action === 'package') {
+    const spec = desk.session.versions[desk.version - 1].spec
+    const bytes = new TextEncoder().encode(packageTool(spec, desk.id, desk.version)).length
+    output = {
+      summary: 'HTML built · ' + bytes.toLocaleString('en-US') + ' bytes',
+      lines: [desk.title + ' | ' + spec.layout + ' · ' + spec.fields.map((f) => f.name).join(', ')],
+      seen: state.seen,
+    }
+  } else {
+    output = processInput(input ?? headlines(settings.source), settings, state.seen)
+  }
+  return output
+}
+
+export function publishWorkflow(desk: Desk, records: Registry, edit: number, workflow?: Graph): Registry {
+  const state = records[desk.id] ?? initialRecord(desk)
+  if (state.edit !== edit) throw Error('Desk settings changed. Reopen its canvas.')
+  if (!desk.version) throw Error('Wait for the first build to finish.')
+  if (workflow) {
+    if (lockedRules(desk.session)) checkWorker(workflow)
+    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation'))
+      throw Error('Connect the desk operation.')
+    evaluate(workflow, operationResult(desk, state).lines)
+  }
+  return { ...records, [desk.id]: { ...state, workflow, edit: edit + 1 } }
+}

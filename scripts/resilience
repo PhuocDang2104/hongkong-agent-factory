@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# This drill is restricted to the fresh, randomly named verification project.
+set -euo pipefail
+[[ "$APP_MODE" == test && "$project" =~ ^afcheck[a-f0-9]{13}$ ]]
+[[ "$(cat "$qa/$rev.project")" == "$project" ]]
+for service in api worker db; do
+  container=$(c ps -q "$service")
+  [[ "$(docker inspect "$container" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')" == "$PWD" ]]
+done
+summarize(){
+  c exec -T db psql -U postgres -XAt -d factory -v ON_ERROR_STOP=1 -c "select (select id from effects where case_id='TF-1044'),(select count(*) from effects),(select count(*) from tasks),(select count(*) from approvals)"
+}
+before=$(summarize)
+[[ -n "$before" && "$before" != \|* ]]
+c kill -s SIGKILL worker
+c stop -t 15 db
+c exec -T api python - <<'PY'
+import urllib.request
+from urllib.error import HTTPError
+
+def status(name):
+    try:
+        return urllib.request.urlopen("http://127.0.0.1:8000/health/" + name, timeout=10).status
+    except HTTPError as e:
+        return e.code
+
+assert status("live") == 200
+assert status("ready") == 503
+PY
+c up -d --wait --wait-timeout 75 db
+c up -d --wait --wait-timeout 90 --no-deps worker api
+[[ "$(summarize)" == "$before" ]]
+browser rollback.spec
+echo 'Recovery verified. Worker killed and DB stopped after commit. Live 200, readiness 503. Recovered login, SSE, receipt ID and effect, task and approval counts.'

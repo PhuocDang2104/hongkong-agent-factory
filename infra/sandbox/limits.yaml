@@ -1,0 +1,6 @@
+read_only: true
+network: internal
+user_code: disabled
+host_docker_socket: forbidden
+max_agent_tasks: 2
+read_retries: 1

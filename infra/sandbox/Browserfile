@@ -1,0 +1,6 @@
+FROM afqa-node AS tooling
+FROM mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+WORKDIR /app
+COPY --from=tooling /app/frontend/node_modules /app/node_modules
+ENV HOME=/tmp
+ENTRYPOINT ["node","node_modules/@playwright/test/cli.js","test","-c","frontend/playwright.config.ts"]

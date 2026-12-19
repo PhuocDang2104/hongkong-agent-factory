@@ -1,0 +1,14 @@
+services:
+  web:
+    networks: [browser, edge]
+  api:
+    networks: [data, browser, identity, issuer]
+    volumes:
+      - ./assets/manifest.json:/manifest.json:ro
+networks:
+  edge:
+    external: true
+    name: ${PROXY_NETWORK:?}
+  issuer:
+    external: true
+    name: ${OIDC_NETWORK:?}

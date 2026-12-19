@@ -1,0 +1,8 @@
+provider: vnpt-vn
+project: ai-factory
+ssh_alias: my-cloud
+environment: staging
+release_root: /srv/ai-factory/releases
+external_controls: /srv/ai-factory/staging
+# Provide project-specific origin, private issuer network, OIDC with MFA,
+# signed image policy, encrypted backup and atomic route integration separately.

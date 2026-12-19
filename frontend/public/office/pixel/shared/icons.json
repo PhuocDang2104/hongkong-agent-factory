@@ -1,0 +1,9 @@
+{
+  "tile": 16,
+  "order": [
+    "folder",
+    "search",
+    "letter",
+    "wait"
+  ]
+}

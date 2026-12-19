@@ -1,0 +1,185 @@
+{
+  "project": "Industry Radar",
+  "duration": 240,
+  "rooms": [
+    {
+      "id": "product",
+      "name": "Product & Business",
+      "responsibility": "Understand the user need, define the business problem and agree on scope and acceptance criteria."
+    },
+    {
+      "id": "architecture",
+      "name": "Solution Architecture",
+      "responsibility": "Review infrastructure, select reusable tools and design the workflow and integrations."
+    },
+    {
+      "id": "engineering",
+      "name": "Software Engineering",
+      "responsibility": "Assemble reusable modules and develop the interface, data model and features."
+    },
+    {
+      "id": "quality",
+      "name": "Quality & Risk",
+      "responsibility": "Check functionality, security, access rights and compliance with business policies."
+    },
+    {
+      "id": "operations",
+      "name": "Platform Operations",
+      "responsibility": "Package, deploy, monitor, version and maintain tools on enterprise infrastructure."
+    }
+  ],
+  "agents": [
+    {
+      "id": "iris",
+      "name": "Iris",
+      "role": "Business Analyst",
+      "room": "product"
+    },
+    {
+      "id": "ava",
+      "name": "Ava",
+      "role": "Project Manager",
+      "room": "product"
+    },
+    {
+      "id": "owen",
+      "name": "Owen",
+      "role": "Architect",
+      "room": "architecture"
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "role": "Orchestrator",
+      "room": "architecture"
+    },
+    {
+      "id": "mia",
+      "name": "Mia",
+      "role": "UI/UX Designer",
+      "room": "engineering"
+    },
+    {
+      "id": "kai",
+      "name": "Kai",
+      "role": "Developer",
+      "room": "engineering"
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "role": "AI Engineer",
+      "room": "engineering"
+    },
+    {
+      "id": "theo",
+      "name": "Theo",
+      "role": "QA Engineer",
+      "room": "quality"
+    },
+    {
+      "id": "zara",
+      "name": "Zara",
+      "role": "Security Engineer",
+      "room": "quality"
+    },
+    {
+      "id": "jude",
+      "name": "Jude",
+      "role": "DevOps Engineer",
+      "room": "operations"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "at-101",
+      "agent": "iris",
+      "title": "Define the daily brief",
+      "artifact": "Brief",
+      "detail": "Track unfamiliar industry stories across three sample sources.",
+      "start": 0,
+      "end": 17
+    },
+    {
+      "id": "at-102",
+      "agent": "ava",
+      "title": "Set acceptance criteria",
+      "artifact": "Scope",
+      "detail": "Exclude duplicates and previously known stories from the brief.",
+      "start": 10,
+      "end": 32
+    },
+    {
+      "id": "at-103",
+      "agent": "owen",
+      "title": "Define story fields",
+      "artifact": "Schema",
+      "detail": "Map source, topic, headline and publication date.",
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "at-104",
+      "agent": "atlas",
+      "title": "Design the workflow",
+      "artifact": "Modules",
+      "detail": "Merge posts, image labels and RSS before matching headlines.",
+      "start": 39,
+      "end": 64
+    },
+    {
+      "id": "at-105",
+      "agent": "mia",
+      "title": "Design the radar workspace",
+      "artifact": "Layout",
+      "detail": "Expose node inputs, outputs and the daily brief.",
+      "start": 64,
+      "end": 102
+    },
+    {
+      "id": "at-106",
+      "agent": "kai",
+      "title": "Build the news tracker",
+      "artifact": "Interface",
+      "detail": "Support local notes, search and export.",
+      "start": 75,
+      "end": 136
+    },
+    {
+      "id": "at-107",
+      "agent": "nova",
+      "title": "Compare headlines",
+      "artifact": "Search",
+      "detail": "Use local labels and known stories to filter the sample feed.",
+      "start": 89,
+      "end": 148
+    },
+    {
+      "id": "at-108",
+      "agent": "theo",
+      "title": "Test the daily brief",
+      "artifact": "Checks",
+      "detail": "Verify that eight items yield five new stories.",
+      "start": 148,
+      "end": 181
+    },
+    {
+      "id": "at-109",
+      "agent": "zara",
+      "title": "Check data boundaries",
+      "artifact": "Review",
+      "detail": "Keep simulated feeds and model responses in the browser.",
+      "start": 159,
+      "end": 200
+    },
+    {
+      "id": "at-110",
+      "agent": "jude",
+      "title": "Release Industry Radar",
+      "artifact": "Release",
+      "detail": "Connect the workflow to the agent desk and prepare the offline tracker.",
+      "start": 200,
+      "end": 225
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+.front-page {
+  --royal: #2254ee;
+  --ink: #101e38;
+  --muted: #52607a;
+  --rim: #dfe5f0;
+  color: var(--ink);
+  font: 15px/1.5 'Inter Variable', system-ui, sans-serif;
+  background: #fff;
+  --pad: clamp(32px, 4.3vw, 90px);
+  --round: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+.front-page * { box-sizing: border-box }
+.front-page :where(h1,h2,h3,p) { margin: 0 }
+.front-page button, .front-page a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: none; color: inherit; font: inherit; border: 0; padding: 0;
+  text-decoration: none; cursor: pointer; transition: background .18s, transform .18s, color .18s;
+}
+.front-page :is(button, a):focus-visible, .front-page canvas:focus-visible { outline: 3px solid #4b93ff; outline-offset: 3px }
+.front-page :is(button, a):hover { color: var(--royal) }
+.front-page .lucide { width: 17px; height: 17px; stroke-width: 2.1; flex: none }
+.front-page .tour-skip { position: fixed; background: white; z-index: 8; top: -90px; padding: 14px; left: 50% }
+.front-page .tour-skip:focus { top: 10px }
+.tour-steps { height: 323svh }
+.tour-tail { height: 115svh }
+.tour-steps, .tour-tail { pointer-events: none }
+.tour-circle { display: none }
+.journey-pin { position: sticky; top: 0; height: 100svh; min-height: 585px; padding: 10px }
+.world-frame {
+  height: 100%; isolation: isolate; position: relative; overflow: hidden;
+  border-radius: var(--round); background: #edf6ff;
+}
+.world-frame::after { content: ''; position: absolute; inset: 0; border: 1px solid #1228490c; border-radius: inherit; pointer-events: none }
+.tour-stage, .tour-stage canvas, .tour-poster, .front-wash { position: absolute; inset: 0; width: 100%; height: 100% }
+.tour-stage { z-index: -2 }
+.tour-stage canvas { touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .34s }
+.tour-stage canvas:active { cursor: grabbing }
+.tour-stage canvas[data-loaded=true] { opacity: 1 }
+.tour-poster {
+  inset: 0 auto auto 68%; width: auto; min-width: 100%; aspect-ratio: 2.4;
+  transform: translateX(-45%); background-size: 100% 100%; background-repeat: no-repeat;
+}
+.front-wash {
+  pointer-events: none; z-index: -1;
+  background: linear-gradient(95deg, #fff 5%, #fffffffa 25%, #fffffff7 34%, #ffffffd9 40%, #ffffff17 53%, transparent 61%);
+}
+.front-top, .top-actions, .tour-actions, .tour-tools, .front-top nav, .sign-title, .example-row, .tour-graph {
+  display: flex; align-items: center; gap: 12px;
+}
+.front-top {
+  position: absolute; top: 14px; left: var(--pad); right: 17px; z-index: 4;
+  font-size: 13px; font-weight: 590;
+}
+.front-page .brand-lockup { gap: 10px; font-size: 23px; letter-spacing: .025em; font-weight: 845; color: #122748 }
+.front-top nav { gap: clamp(16px, 2vw, 40px); margin-left: 2vw }
+.top-actions {
+  padding: 5px; border-radius: 15px; gap: 2px; margin-left: auto; background: #fffffff5;
+  box-shadow: 0 2px 4px #13243d13, 0 8px 24px #13243d14;
+}
+.top-actions a { height: 40px; padding: 0 16px; border-radius: 10px }
+.front-page .mobile-links { display: none }
+.front-page .blue-cta, .front-page .outline-cta {
+  font-weight: 620; border-radius: 11px; padding: 0 19px; height: 48px; font-size: 14px;
+}
+.front-page .blue-cta {
+  color: white; background: var(--royal); box-shadow: 0 4px 12px #2254ee38, inset 0 1px #ffffff29;
+}
+.front-page .blue-cta:hover { color: white; background: #143ed7; transform: translateY(-2px) }
+.front-page .outline-cta { background: #ffffffec; border: 1px solid #cbd5e5 }
+.front-page .outline-cta:hover { border-color: #98aff0; transform: translateY(-2px) }
+.top-actions .blue-cta { font-size: inherit; border-radius: 10px; height: 40px; padding-inline: 16px }
+.tour-copy { position: absolute; left: var(--pad); top: 49%; transform: translateY(-50%); width: 45% }
+.tour-eyebrow, .story-label, .front-page .next-stop, .feature-grid small {
+  font-size: 11px; line-height: 1.4; text-transform: uppercase; font-weight: 690;
+  letter-spacing: .105em; color: #56657c; display: flex; align-items: center; gap: 10px;
+}
+.tour-eyebrow i { height: 7px; width: 7px; background: var(--royal); border-radius: 50%; box-shadow: 0 0 0 4px #e2eaff }
+.tour-copy h1 {
+  font-weight: 755; letter-spacing: -.066em; font-size: clamp(48px, min(5.2vw, 9.3vh), 104px);
+  line-height: 1.025; margin: 21px 0 20px; text-wrap: balance;
+}
+.tour-copy h1 > span:last-child, #product h2 span:last-child { color: var(--royal) }
+.headline-line, .headline-line span { display: block }
+.headline-line { overflow: hidden; padding: .09em .08em .15em 0; margin: -.09em -.08em -.15em 0 }
+#product h2 { text-wrap: balance; letter-spacing: -.06em }
+.tour-copy p, .front-section p { font-size: clamp(15px, 1.15vw, 19px); line-height: 1.65; color: var(--muted) }
+.tour-copy p { max-width: min(26em, 85%) }
+.chapter-copy p { min-height: 3lh }
+.tour-actions { margin-top: 22px }
+.tour-actions .blue-cta { min-width: 12em }
+.front-page .next-stop {
+  position: absolute; left: 50%; bottom: clamp(28px, 5vh, 60px); transform: translateX(-50%);
+  background: #fffffff0; color: #223958; font-size: 10px; white-space: nowrap;
+  border: 1px solid #cad7eb; border-radius: 30px; padding: 10px 16px;
+  box-shadow: 0 4px 18px #12284914; backdrop-filter: blur(10px);
+}
+.next-stop .lucide { width: 15px; height: 15px; color: var(--royal) }
+@keyframes explore-pulse {
+  0%, 35%, 100% { opacity: 1 }
+  63%, 74% { opacity: 0 }
+}
+@media(max-width: 915px) {
+  .front-page .next-stop { bottom: 83px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .next-stop[data-paused=false]:not(:hover):not(:focus-visible) { animation: explore-pulse 2.8s ease-in-out infinite }
+  .front-page:not(.front-login) .world-frame {
+    opacity: calc(1 - var(--opening, 0));
+    transform: scale(calc(1 - .035 * var(--opening, 0)));
+    visibility: var(--tour-visibility, visible);
+  }
+  .tour-circle, .tour-circle::after {
+    position: absolute; inset: 0; pointer-events: none; display: block;
+    background: var(--royal);
+    clip-path: circle(calc(72% * var(--opening, 0)) at 50% 50%);
+  }
+  .tour-circle::after {
+    content: ''; background: white;
+    clip-path: circle(max(0px, calc(72% * var(--opening, 0) - clamp(4px, .55vw, 9px))) at 50% 50%);
+  }
+  .front-page .front-story {
+    position: relative; margin-top: -67svh;
+  }
+  .front-page #product { padding-top: 0 }
+  .product-intro {
+    min-height: 34svh; display: grid; place-content: center; justify-items: center;
+    text-align: center; pointer-events: none; margin-bottom: 5svh;
+    transform: translateY(calc(-1 * min(90svh, var(--hold, 0px))));
+  }
+  .front-page .product-intro h2 {
+    margin: 16px 0 0; font-size: clamp(29px, min(7.8vw, 9svh), 108px);
+    line-height: 1.04; letter-spacing: -.062em;
+  }
+  .product-intro .story-label { --shown: var(--intro-label, 0) }
+  .product-intro h2 span:first-child { --shown: var(--intro-title, 0) }
+  .product-intro h2 span:last-child { --shown: var(--intro-focus, 0) }
+  .product-intro .story-label, .product-intro h2 span {
+    display: block; opacity: var(--shown);
+    transform: translateY(calc((1 - var(--shown)) * 24px));
+  }
+  .chapter-copy { animation: chapter-in .32s ease-out }
+  .front-page .story-reveal {
+    transition: opacity .72s ease, transform .85s cubic-bezier(.16,1,.3,1), clip-path .95s cubic-bezier(.16,1,.3,1);
+    clip-path: inset(-44px);
+  }
+  .story-reveal.story-pending:not(:focus-within) { opacity: 0; transform: translateY(32px) }
+  h2.story-pending, .tour-example.story-pending:not(:focus-within) { clip-path: inset(12% 2% 48%) }
+  .front-section h2, .feature-grid a:nth-child(2), .department-tour:nth-child(even) { transition-delay: .08s }
+  .feature-grid a:nth-child(3), .radar-preview p { transition-delay: .16s }
+  .story-reveal:not(.story-pending):hover { transition-delay: 0s }
+}
+@keyframes chapter-in { from { opacity: .08; transform: translateY(6px) } }
+.chapter-nav {
+  position: absolute; left: var(--pad); bottom: 29px;
+  display: flex; gap: 20px; font-size: 13px; font-weight: 620;
+}
+.chapter-nav button {
+  justify-content: flex-start; color: #5e7089; padding: 7px 0 13px;
+  width: clamp(82px, 8vw, 142px); border-bottom: 2px solid #bccbe190;
+}
+.chapter-nav small { font: 11px 'DM Mono', monospace; opacity: .8 }
+.chapter-nav [aria-pressed=true] { color: var(--royal); border-color: currentColor }
+.tour-tools { position: absolute; bottom: 23px; right: 24px; gap: 6px }
+.tour-tools button, .front-top .mobile-links {
+  border-radius: 50%; width: 41px; height: 41px; background: #ffffffeb; box-shadow: 0 2px 12px #12284923;
+}
+.front-login .journey { height: auto }
+.front-login .journey-pin { min-height: 684px; position: relative; padding: 0 }
+.front-login .world-frame { border-radius: 0 }
+.front-login .front-top { right: var(--pad); top: 24px }
+.front-login .front-wash {
+  background: radial-gradient(ellipse 64% 83% at 0 7%, white 20%, #ffffffe8 38%, transparent 78%),
+    radial-gradient(ellipse 57% 44% at 0 100%, white 20%, transparent 88%);
+}
+.front-login .tour-copy { top: 16%; transform: none }
+.front-login .tour-copy h1 { font-size: clamp(58px, 6vw, 116px) }
+.front-login .tour-copy p { font-weight: 550; color: #283e60 }
+.front-login .tour-poster { left: 45% }
+.sign-card {
+  position: absolute; top: 50%; right: var(--pad); transform: translateY(-50%); width: min(39vw, 430px);
+  border-radius: 25px; border: 1px solid #ffffffe3; background: #ffffffe0; backdrop-filter: blur(22px);
+  padding: clamp(26px, 2.7vw, 44px); box-shadow: inset 0 1px #fff, 0 2px 6px #152a511c, 0 27px 70px #152a5136;
+}
+.sign-title, .example-row { justify-content: space-between }
+.sign-card h2 { font-size: 33px; line-height: 1.22; letter-spacing: -.05em; font-weight: 740 }
+.sign-title span {
+  font-size: 11px; font-weight: 650; color: #1848c7; padding: 6px 11px;
+  border-radius: 30px; background: #e5edff;
+}
+.sign-card p { font-size: 14px; color: var(--muted); margin-top: 10px }
+.sign-card label { display: block; font-size: 13px; font-weight: 610; margin: 19px 0 7px }
+.sign-card input {
+  width: 100%; height: 46px; background: white; border: 1px solid #cfd8e7; border-radius: 10px;
+  padding: 0 13px; font: inherit; font-size: 14px; color: var(--ink);
+}
+.sign-card input:focus { outline: 3px solid #2254ee26; border-color: var(--royal) }
+.password-box { position: relative }
+.password-box button { position: absolute; right: 4px; top: 2px; width: 42px; height: 42px }
+.password-box input { padding-right: 44px }
+.sign-card .blue-cta { width: 100%; margin-top: 25px }
+.sign-card .refill { width: 100%; margin: 20px 0 -5px; font-size: 13px; color: var(--muted); font-weight: 550 }
+.sign-card .refill svg { width: 14px }
+.sign-card .demo-error { font-size: 13px; color: #a33220 }
+.front-story { max-width: 1390px; margin: auto; padding: 0 var(--pad) }
+.front-section { padding-block: clamp(70px, 9vw, 140px); border-bottom: 1px solid var(--rim) }
+.story-label, .feature-grid small { color: var(--royal) }
+.front-section h2 { margin: 18px 0 32px; font-size: clamp(38px, 4vw, 64px); line-height: 1.08; letter-spacing: -.056em }
+.feature-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
+.front-section .feature-grid a {
+  display: block; border: 1px solid var(--rim); padding: clamp(20px, 2vw, 36px);
+  border-radius: 21px; box-shadow: 0 5px 21px #172b4709;
+}
+.feature-grid a:hover { transform: translateY(-4px); background: #f8faff }
+.feature-grid a div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px }
+.feature-grid .lucide { color: var(--muted) }
+.feature-grid h3 { margin: 8px 0; font-size: clamp(20px, 1.6vw, 26px); letter-spacing: -.035em }
+.feature-grid p, .department-tour p { font-size: 15px }
+.front-page .portrait { width: 56px; height: 56px; border-radius: 16px; flex: none }
+.radar-preview { display: grid; grid-template-columns: .78fr 1fr; gap: 8%; align-items: center }
+.radar-preview .blue-cta { margin-top: 24px }
+.tour-example {
+  min-height: 370px; padding: 27px; font-size: 14px; border-radius: 21px;
+  background: #f5f8ff; border: 1px solid var(--rim);
+}
+.tour-graph { justify-content: space-between; gap: 0; margin-bottom: 32px }
+.tour-graph i { height: 1px; background: #94aada; flex: 1 }
+.tour-graph svg.lucide {
+  color: var(--royal); background: white; width: 52px; height: 52px; padding: 13px; border-radius: 13px;
+  box-shadow: 0 4px 10px #38478215; border: 1px solid #dfe6fa;
+}
+.tour-graph svg:first-child { color: #ef8200 }
+.tour-graph svg:last-child { color: #07a779 }
+.example-row { margin: 10px 0 }
+.example-row button {
+  font-size: 12px; font-weight: 590; background: #fff;
+  border: 1px solid #d8e1f1; padding: 6px 11px; border-radius: 8px;
+}
+.example-row button[aria-pressed=true] { background: var(--royal); color: white }
+.example-news { display: flex; align-items: center; gap: 11px; padding: 10px 0; font-size: 13px; border-top: 1px solid var(--rim) }
+.example-news span { min-width: 67px; font-size: 11px; color: var(--royal); font-weight: 590 }
+.department-tour { border-bottom: 1px solid var(--rim) }
+.department-tour button { font-weight: 620; font-size: clamp(17px, 1.48vw, 25px); width: 100%; padding-block: 17px; text-align: left; gap: 16px }
+.department-tour .lucide { margin-left: auto }
+.department-tour button[aria-expanded=true] .lucide { transform: rotate(180deg) }
+.department-tour .portrait { width: 44px; height: 44px; border-radius: 12px }
+.department-tour > div { padding: 0 0 30px 60px }
+.front-staff { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 24px }
+.front-staff span { display: grid; grid-template-columns: 44px auto; column-gap: 12px; color: var(--muted); font-size: 13px }
+.front-staff b { color: var(--ink); font-size: 14px }
+.front-staff svg { grid-row: span 2 }
+.front-page footer { display: flex; justify-content: space-between; align-items: center; padding: 42px 0; gap: 22px; font-size: 13px; color: var(--muted) }
+.front-page footer a { white-space: nowrap }
+@media(max-width: 1020px) {
+  .front-top nav { gap: 13px; margin-left: 10px }
+  .front-page:not(.front-login) .front-wash { background: linear-gradient(94deg, white 34%, #fffffff2 47%, transparent 63%) }
+  .tour-copy { width: 52% }
+  .tour-copy p { max-width: 80% }
+  .tour-copy h1 { font-size: clamp(42px, 5.15vw, 55px) }
+  .tour-actions { gap: 7px }
+  .tour-actions a { padding-inline: 12px; font-size: 13px }
+  .front-login .sign-card { width: 42vw }
+  .feature-grid { gap: 10px }
+  .front-page .top-actions a { padding-inline: 10px }
+}
+@media(max-width: 779px) {
+  .front-page { --pad: 21px; --round: 18px }
+  .journey-pin { padding: 5px; min-height: 650px }
+  .front-top, .front-login .front-top { top: 13px; left: var(--pad); right: var(--pad); gap: 8px }
+  .front-page .brand-lockup { font-size: 18px; gap: 6px }
+  .brand-lockup img { width: 29px; height: 29px }
+  .front-top nav { display: none }
+  .front-top .mobile-links { display: flex; width: 36px; height: 36px; border-radius: 10px }
+  .front-top nav[data-open=true] {
+    display: grid; position: absolute; inset: 48px 0 auto auto; padding: 12px 24px;
+    background: white; border-radius: 16px; box-shadow: 0 10px 40px #182c4f22; gap: 0;
+  }
+  .front-top nav a { justify-content: flex-start; padding: 11px }
+  .top-actions { font-size: 12px; padding: 0; box-shadow: none }
+  .top-actions a { height: 36px }
+  .front-top .top-actions a.blue-cta:not(:only-child) { display: none }
+  .front-login .top-actions a:first-child { display: none }
+  .front-login .front-top .top-actions a.blue-cta { display: flex }
+  .tour-stage { top: 38%; height: 62% }
+  .tour-poster, .front-login .tour-poster { left: 50% }
+  .front-page:not(.front-login) .front-wash { background: linear-gradient(to bottom, white 38%, #fffffff2 40%, transparent 52%, transparent 81%, #ffffffd9 99%) }
+  .tour-copy { top: clamp(75px, 10svh, 114px); width: auto; right: var(--pad); transform: none }
+  .tour-copy h1 { font-size: clamp(33px, min(10vw,5.5svh), 53px); margin: 12px 0 11px }
+  .tour-copy p { max-width: 29em; font-size: 14px; line-height: 1.46 }
+  .tour-eyebrow { font-size: 9px }
+  .tour-actions { margin-top: 16px; gap: 10px }
+  .tour-actions a { font-size: 12px; height: 42px; padding-inline: 10px; gap: 6px }
+  .tour-actions a svg { width: 15px }
+  .front-page .next-stop { bottom: 68px; font-size: 9px; padding: 8px 13px }
+  .chapter-nav { bottom: 14px; font-size: 12px; gap: 13px }
+  .chapter-nav button { width: 65px; gap: 6px; padding: 11px 0 }
+  .chapter-nav small { font-size: 10px }
+  .tour-tools { right: 14px; bottom: 13px; flex-direction: column }
+  .tour-tools button { height: 35px; width: 35px }
+  .front-login .journey-pin { min-height: 875px; height: 100svh }
+  .front-login .front-wash { background: linear-gradient(to bottom, white 10%, #fffffff6 16%, transparent 26%, #f0f6ff 75%) }
+  .front-login .tour-stage { top: 8%; height: 51% }
+  .front-login .tour-copy { top: 68px; transform: none }
+  .front-login .tour-copy h1 { font-size: 38px; margin: 8px 0 }
+  .front-login .tour-copy h1 br { display: none }
+  .front-page .tour-actions a { height: 43px; padding-inline: 11px; font-size: 13px }
+  .front-login .tour-copy p { font-size: 13px }
+  .front-login .sign-card { top: auto; bottom: 84px; left: 50%; transform: translateX(-50%); padding: 24px; width: min(90vw, 424px) }
+  .sign-card h2 { font-size: 26px }
+  .sign-card label { margin-top: 14px }
+  .sign-card p { font-size: 13px }
+  .sign-card input { font-size: 16px }
+  .front-story { padding-bottom: 12px }
+  .feature-grid, .radar-preview { grid-template-columns: 1fr; gap: 20px }
+  .front-page footer { flex-wrap: wrap }
+  .front-page footer span { order: 3; width: 100% }
+  .tour-example { padding: 18px; min-height: 390px }
+}
+@media(max-width: 380px) {
+  .chapter-copy p { min-height: 4lh }
+}
+@media(max-width: 368px) {
+  .front-page { --pad: 14px }
+  .tour-actions { gap: 5px }
+  .front-page .tour-actions a { font-size: 11px; padding-inline: 8px }
+  .chapter-nav { gap: 7px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .front-page *, .front-page *::before { animation: none; transition: none }
+  .tour-steps, .tour-tail { display: none }
+  .journey-pin { position: relative }
+}

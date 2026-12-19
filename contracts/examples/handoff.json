@@ -1,0 +1,8 @@
+{
+  "case_ref": "TF-1044",
+  "from_desk": "desk.bong",
+  "kind": "handoff.created",
+  "run_id": "example",
+  "seq": 3,
+  "to_desk": "desk.com"
+}

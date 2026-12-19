@@ -1,0 +1,54 @@
+# Confirm read-only database access and the exact images in the browser test.
+test "$(compose exec -T db psql -XAt -U postgres -d studio -c "
+ SELECT has_table_privilege('studio_reader','publication','SELECT')
+ AND NOT has_table_privilege('studio_reader','agents','SELECT')
+ AND NOT has_table_privilege('studio_reader','tasks','INSERT,UPDATE,DELETE')
+ AND NOT has_schema_privilege('studio_reader','public','CREATE')
+ AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname='studio_reader')
+ AND (SELECT count(*) FROM departments)=5 AND (SELECT count(*) FROM agents)=10
+ AND (SELECT count(*) FROM tasks)=10")" = t
+for service in db web api; do
+ id=$(compose ps -q "$service")
+ test "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy
+ test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$id")" = 0
+done
+compose exec -T web sh -ec 'test ! -e /usr/share/nginx/html/office; test ! -e /etc/nginx/conf.d/qa.inc; grep -q ATOMIX /usr/share/nginx/html/index.html'
+# Verify the pinned model and texture payload against the running web image.
+python3 - "$out/district.sha256" <<'PY'
+import hashlib, json, pathlib, re, sys
+base = pathlib.Path('frontend/studio-public/district')
+catalog = json.loads((base / 'catalog.json').read_text())
+glbs = 0
+total = 0
+with open(sys.argv[1], 'w') as hashes:
+    for name, item in catalog['assets'].items():
+        assert re.fullmatch('[a-z0-9.-]+', name)
+        payload = (base / name).read_bytes()
+        digest = hashlib.sha256(payload).hexdigest()
+        assert len(payload) == item['bytes'] and digest == item['sha256'], name
+        if name.endswith('.glb'):
+            assert payload.startswith(b'glTF') and b'EXT_meshopt_compression' in payload
+            glbs += 1
+        total += len(payload)
+        print(digest, ' /usr/share/nginx/html/district/' + name, file=hashes)
+assert glbs == len(catalog['triangles']) == 8
+print(len(catalog['assets']), 'district files,', glbs, 'compressed GLBs,', total, 'bytes')
+PY
+compose exec -T web sha256sum -c - < "$out/district.sha256" > "$out/atomix-assets.txt"
+build --target deps -f frontend/Dockerfile -t afqa-node
+build --target tools -f backend/Dockerfile -t afqa-tools
+docker run --rm --network none --cpus=2 -v "$PWD:/src:ro" -w /src afqa-tools ruff check --no-cache backend/src/factory/entrypoints/atomix.py
+docker run --rm --network none --cpus=2 -v "$PWD:/src" -w /src/frontend afqa-node sh -ec '
+ ln -sfn /app/frontend/node_modules /src/frontend/node_modules
+ pnpm exec tsc --noEmit
+ pnpm lint
+ pnpm test
+' > "$out/atomix-ui.txt" 2>&1 || { tail -30 "$out/atomix-ui.txt"; exit 1; }
+(atomix_check=1; report_prefix=atomix-; source scripts/scan)
+{
+ echo "Verified ATOMIX release $rev at $(date -u +%FT%TZ)"
+ echo 'TypeScript, ESLint, Vitest, Ruff and the ATOMIX browser suite passed.'
+ echo 'PostgreSQL view only, 5 rooms, 10 agents, 10 tasks, no host ports, no QA assets.'
+ docker image inspect "$STUDIO_API" "$STUDIO_WEB" --format '{{.Id}}'
+} | tee "$out/atomix-results.txt"
+docker image inspect "$STUDIO_API" "$STUDIO_WEB" --format '{{.Id}}' > "$qa/$rev.atomix-verified"

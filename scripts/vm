@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=/srv/ai-factory
+test "$(hostname)" = vm-vnpt-web
+test "$(stat -c %u:%a "$root/trust")" = 0:400
+test "$(cat "$root/trust")" = "ai-factory vnpt-vn isolated-test $(sha256sum /etc/machine-id |cut -d' ' -f1)"
+rev=${PWD##*/}
+[[ "$rev" =~ ^[0-9a-f]{40}$ && "$PWD" == "$root/releases/$rev" ]]
+qa=$root/qa
+out=$root/evidence/$rev
+mkdir -p "$out"
+case "$1" in
+ district-preview) source scripts/atomix;;
+ district-*) source scripts/district;;
+ atomix-*) source scripts/atomix;;
+ preview)
+   project="afdemo${rev:0:9}"
+   web=$(docker ps -q --no-trunc --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=web --filter health=healthy)
+   [[ "$web" =~ ^[a-f0-9]{64}$ ]]
+   image=$(docker inspect -f '{{.Image}}' "$web")
+   test "$image" = "$(docker image inspect -f '{{.Id}}' "afqa-web:$rev")"
+   grep -Fxq "$image" "$qa/$rev.verified"
+   ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${project}_browser\").IPAddress}}" "$web")
+   [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+   curl --noproxy '*' -fsS --max-time 5 -H 'Host: localhost:8080' "http://$ip:8080/api/v1/config" |
+     python3 -c 'import sys,json; x=json.load(sys.stdin); assert x["qa"] and x["sandbox"] and x["three_enabled"]'
+   printf '%s %s\n' "$web" "$ip"
+   ;;
+ format)
+   docker run --rm --network none -v "$PWD:/src" -w /src afqa-tools ruff format backend/src backend/migrations backend/tests scripts/*.py infra/sandbox/idp.py
+   docker run --rm --network host --cpus 1 -v "$PWD:/src" -w /src node:22.21.1-bookworm-slim sh -ec 'npx -y prettier@3.8.1 --no-semi --single-quote --print-width 110 --write "frontend/src/**/*.{ts,tsx,css}" "!frontend/src/shared/generated/*" "frontend/tests/*.ts" "tests/e2e/*.ts" frontend/*.ts frontend/*.json frontend/*.js'
+   ;;
+ get-format)
+   find assets/district backend/src backend/migrations backend/tests scripts infra/sandbox frontend/src frontend/tests tests/e2e -type f \( -name '*.mjs' -o -name '*.py' -o -name '*.ts' -o -name '*.tsx' -o -name '*.css' \) ! -path '*shared/generated/*' -print0 | tar --null -T - -cf -
+   ;;
+ generate)
+   docker run --rm --network host --cpus=1 -v "$PWD/backend:/code" -w /code python:3.12-slim sh -ec 'pip -q install uv==0.13.15; uv lock'
+   docker run --rm --network host --cpus=1 -v "$PWD/frontend:/code" -w /code node:22.21.1-bookworm-slim sh -ec 'npm i -g pnpm@10.28.0; pnpm install --lockfile-only'
+   ;;
+ export)
+   files=(backend/uv.lock frontend/pnpm-lock.yaml)
+   for item in contracts frontend/src/shared/generated frontend/public/office assets/three assets/manifest.json assets/blender/trade-hk.blend fixtures/trade_hk/workflow.v3.json fixtures/trade_hk/documents fixtures/loans/documents; do
+     if test -e "$item"; then files+=("$item"); fi
+   done
+   tar -cf - "${files[@]}";;
+ *) source scripts/qa;;
+esac

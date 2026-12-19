@@ -1,0 +1,33 @@
+# Run only after the VM and release checks in scripts/vm.
+cache="$root/tools/district"
+mkdir -p "$cache"
+case "$1" in
+ district-style)
+   docker run --rm --network none -v "$PWD:/src" -w /src afqa-tools ruff format assets/district
+   docker run --rm --network host --cpus 1 -v "$PWD:/src" -w /src node:22.21.1-bookworm-slim sh -ec 'npx -y prettier@3.8.1 --no-semi --single-quote --print-width 110 --write "frontend/src/plugins/office3d/atomix/*.ts" "frontend/src/features/studio/*.{ts,tsx,css}" frontend/tests/workshop.test.ts "tests/e2e/workshop.spec.ts" assets/district/pack.mjs tests/e2e/atomix.spec.ts tests/e2e/public-office.spec.ts tests/e2e/district.spec.ts'
+   ;;
+ district-source)
+   docker run --rm --cpus=2 --memory=1g --network host --cap-drop ALL --read-only --tmpfs /tmp \
+    -v "$PWD/assets/district:/src:ro" -v "$cache:/cache" -w /cache \
+    python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 python -u /src/source.py
+   docker run --rm --cpus=2 --memory=1g --network host -v "$cache:/cache" -w /cache/pack node:22.21.1-bookworm-slim \
+     npm install --no-fund --no-audit --save-exact @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.22.0 sharp@0.34.5
+   ;;
+ district-art)
+   art=frontend/studio-public/district
+   mkdir -p "$art"
+   docker run --rm --network none --cpus=2 --memory=4g --cap-drop ALL --read-only --tmpfs /tmp \
+    -v "$PWD/assets/district:/src:ro" -v "$cache:/cache" --entrypoint blender afqa-blender -t 2 -b --factory-startup --disable-autoexec --python-exit-code 1 -P /src/model.py > "$out/district-bake.log" 2>&1 || { tail -20 "$out/district-bake.log"; exit 1; }
+   docker run --rm --network none --cpus=2 --memory=1g --cap-drop ALL --read-only --tmpfs /tmp \
+    -v "$PWD/assets/district:/src:ro" -v "$cache:/cache" --entrypoint blender afqa-blender -t 2 -b --factory-startup --disable-autoexec --python-exit-code 1 -P /src/irradiance.py
+   tail -8 "$out/district-bake.log"
+   docker run --rm --network none --cpus=2 --memory=4g --cap-drop ALL --read-only --tmpfs /tmp \
+    -i -v "$cache:/cache:ro" -v "$PWD/$art:/art" -w /cache/pack node:22.21.1-bookworm-slim node --input-type=module - < assets/district/pack.mjs | tee "$out/district.txt"
+   du -sh "$art"
+   ;;
+ district-fetch)
+   cd frontend/studio-public/district
+   find . -maxdepth 1 -type f -regextype posix-extended -regex './[a-z0-9-]+\.(webp|hdr|glb|json|jpg)' -print0 | tar --transform='s|^\./|frontend/studio-public/district/|' --null -T - -cf -
+   ;;
+ *) exit 64;;
+esac

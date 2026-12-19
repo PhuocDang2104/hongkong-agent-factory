@@ -1,0 +1,45 @@
+# Only invoked under the verified VNPT lock via scripts/vm.
+set -euo pipefail
+umask 077
+export STUDIO_API="atomix-api:$rev" STUDIO_WEB="atomix-web:$rev"
+project="atomixcheck${rev:0:10}"
+export STUDIO_SECRETS="$qa/$project/secrets"
+compose(){ docker compose -f infra/atomix/compose.yaml -p "$project" "$@"; }
+build(){
+ docker build --network host --progress=plain "$@" . > "$out/atomix-build.log" 2>&1 || { tail -24 "$out/atomix-build.log"; exit 1; }
+}
+start_studio(){
+ mkdir -p "$STUDIO_SECRETS"
+ chmod 700 "$STUDIO_SECRETS"
+ for item in admin reader; do
+   if ! test -s "$STUDIO_SECRETS/$item"; then
+     openssl rand -hex 32 | tr -d '\n' > "$STUDIO_SECRETS/$item"
+     chmod 444 "$STUDIO_SECRETS/$item"
+   fi
+ done
+ compose config --quiet
+ compose up -d --wait db
+ compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+ compose up -d --wait --wait-timeout 90 web
+}
+studio_browser(){
+ build -f infra/sandbox/Browserfile -t afqa-browser
+ docker run --rm --network container:"$(compose ps -q web)" --cpus=3 --memory=3g --pids-limit 512 --cap-drop ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp:exec --shm-size=512m \
+   -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" -v "$out:/evidence" afqa-browser "$@"
+}
+case "$1" in
+ district-preview|atomix-look|atomix-check)
+   build -t "$STUDIO_API" -f backend/Dockerfile
+   build -t "$STUDIO_WEB" -f frontend/Dockerfile --build-arg PRODUCT=atomix
+   trap 'compose down --timeout 3' EXIT
+   start_studio
+   if [[ "$1" == district-preview ]]; then
+     studio_browser district.spec 2>&1 | tee "$out/district-browser.txt"
+     exit
+   fi
+   studio_browser atomix.spec workshop.spec 2>&1 | tee "$out/atomix-browser.txt"
+   if [[ "$1" = atomix-check ]]; then source scripts/atomix-gate; fi
+   ;;
+ atomix-ship|atomix-smoke) source scripts/atomix-release;;
+ *) exit 64;;
+esac

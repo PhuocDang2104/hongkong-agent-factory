@@ -1,0 +1,16 @@
+name: Private VNPT checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: ai-factory-vnpt
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    environment: vnpt-qa
+    runs-on: [self-hosted, linux, vnpt-vn, ai-factory]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: make vnpt-preflight && make vnpt-sync && make vnpt-verify

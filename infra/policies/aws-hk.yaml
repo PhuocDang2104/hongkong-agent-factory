@@ -1,0 +1,6 @@
+region: aws-hk
+enabled: false
+external_egress: false
+voice: false
+model_backend: rules
+allow_external_credentials: false

@@ -1,0 +1,835 @@
+import * as T from 'three'
+import { develop } from './Optics'
+import { Assets } from './Assets'
+import { disposeScene, Library } from './Kit'
+import { workspace, rooms } from './Floor'
+import { entranceShot, entranceHold, revealDuration, orbitAngle, streetYaw } from './Tour'
+import { seats } from './Seating'
+import { agentFloor, rise as levelHeight } from './AgentFloor'
+import { racks, slots } from './Bays'
+import { deskInteraction } from './DeskInteraction'
+import { surroundings } from './Tower'
+
+export { acquire } from './Assets'
+
+export type View = 'floor' | 'building' | 'library'
+type Pose = { x: number; z: number; span: number; yaw: number; tilt: number }
+export type Quality = 'auto' | 'enhanced' | 'standard'
+type Mode = {
+  quality: Quality
+  view: View
+  selected: string
+  preview: boolean
+  evening: boolean
+  motion: boolean
+  occupants: string
+  activity: string
+  links: string
+}
+type Hooks = { enter: (id: string) => void; error: () => void; move: (from: number, to: number) => void }
+const rad = Math.PI / 180
+const home: Pose = { x: 0, z: 0, span: 47.96, yaw: -21, tilt: 35.8 }
+const clamp = T.MathUtils.clamp
+const lerp = T.MathUtils.lerp
+
+function framed(key: string): Pose {
+  const rack = racks.find(r => r.id === key)
+  if (rack) return { ...home, x: rack.x, z: rack.z, yaw: -26, span: 7.95, tilt: 22 }
+  const slot = slots.find((_, i) => key === 'desk-' + i)
+  if (slot) return { ...home, x: slot.x, z: slot.z - 0.58, yaw: -42, span: 7.85, tilt: 25 }
+  const s = seats.find((a) => a.id === key)
+  if (s) return { ...home, x: s.x, z: s.z - 0.37, span: 7.32, yaw: -49, tilt: 26.6 }
+  const room = rooms[key]
+  return room ? { ...home, x: room[0], z: room[1], span: room[2], tilt: 31 } : { ...home }
+}
+
+export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Assets) {
+  const web = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
+  const canvas = web.domElement
+  const ctx = web.getContext(),
+    debug = ctx.getExtension('WEBGL_debug_renderer_info')
+  const cpu =
+    !!debug && /swiftshader|llvmpipe|software/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  // Backpressure prevents slow software WebGL drivers from queueing whole scenes ahead of input.
+  const gpu = ctx as WebGL2RenderingContext
+  let inFlight: WebGLSync | null = null
+  web.outputColorSpace = T.SRGBColorSpace
+  web.toneMapping = T.ACESFilmicToneMapping
+  web.toneMappingExposure = 1.04
+  web.shadowMap.enabled = true
+  web.shadowMap.autoUpdate = false
+  web.shadowMap.needsUpdate = true
+  web.shadowMap.type = T.PCFShadowMap
+  const abort = new AbortController()
+  const opt = { signal: abort.signal }
+  canvas.setAttribute(
+    'aria-label',
+    'Interactive 3D factory. Drag to explore. Use arrows or WASD to move. Q and E change elevation. Home resets.',
+  )
+  canvas.tabIndex = 0
+  canvas.addEventListener(
+    'webglcontextlost',
+    (e) => {
+      e.preventDefault()
+      hooks.error()
+    },
+    opt,
+  )
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(22, 1, 0.552, 640)
+  const library = new Library(art)
+  const { floor, people, lighting, crew, walks } = workspace(library)
+  const { upper, lower, district, dome, sunset, clearSight, move } = surroundings(library)
+  const pmrem = new T.PMREMGenerator(web)
+  const env = pmrem.fromEquirectangular(art.hdr)
+  pmrem.dispose()
+  let optics: ReturnType<typeof develop> | undefined
+  const canGrade = web.extensions.has('EXT_color_buffer_float')
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.53
+  // Static sun shadows span the district. A second, tighter map resolves desk legs and mullions.
+  const solar = (extent: number, resolution: number, y: number) => {
+    const l = new T.DirectionalLight(0xffefd2)
+    l.target.position.set(0, y, 0)
+    l.position.set(122, y + 151, 74)
+    l.castShadow = true
+    Object.assign(l.shadow.camera, {
+      left: -extent,
+      right: extent,
+      top: extent,
+      bottom: -extent,
+      near: 2,
+      far: 489,
+    })
+    l.shadow.camera.updateProjectionMatrix()
+    l.shadow.mapSize.setScalar(resolution)
+    l.shadow.normalBias = extent * 0.00067
+    l.shadow.bias = -0.000053
+    l.shadow.radius = 2.2
+    scene.add(l, l.target)
+    return l
+  }
+  const sun = solar(152, cpu ? 1536 : 3072, -25)
+  const local = solar(25.6, cpu ? 1536 : 2560, 0)
+  const hemi = new T.HemisphereLight(0xfffdf6, 0xd1dfef, 2.03)
+  const bounce = new T.DirectionalLight(0xffdcac, 0.5)
+  bounce.position.set(-15, 8, 16)
+  const sky = new T.Color(0xdbeaf2),
+    fog = new T.Fog(0xe4eff4, 50, 130)
+  scene.background = sky
+  scene.fog = fog
+  scene.add(hemi, bounce, floor, district)
+  const outline = new T.Mesh(
+    new T.RingGeometry(1.08, 1.16, 64),
+    new T.MeshBasicMaterial({ color: 0x2661f1, transparent: true, opacity: 0.9, side: T.DoubleSide }),
+  )
+  outline.rotation.x = -Math.PI / 2
+  scene.add(outline)
+  let operations: ReturnType<typeof agentFloor> | undefined
+  const rackRegions = racks.map(({ x, z }) =>
+    new T.Box3(new T.Vector3(x - 1.92, 0, z - 0.76), new T.Vector3(x + 1.92, 2.84, z + 0.76)),
+  )
+  const deskRegions = slots.map(({ x, z }) =>
+    new T.Box3(new T.Vector3(x - 1.87, 0, z - 1.8), new T.Vector3(x + 1.87, 2.18, z + 0.87)),
+  )
+
+  let mode = { ...initial }
+  const ray = new T.Raycaster(),
+    pointer = new T.Vector2()
+  const regions = seats.map(
+    (s) => new T.Box3(new T.Vector3(s.x - 1.66, 0, s.z - 1.64), new T.Vector3(s.x + 1.66, 2, s.z + 0.721)),
+  )
+  const block = new T.Box3(new T.Vector3(-18.8, -82, -13.7), new T.Vector3(18.8, 62, 13.7))
+  const point = new T.Vector3()
+  let width = 1,
+    height = 1,
+    dirty = true,
+    ended = false,
+    raf = 0,
+    then = 0,
+    idle = 0,
+    quality = 1,
+    slow = 0,
+    fast = 0,
+    light = initial.evening ? 1 : 0
+  const framing = (): Pose => {
+    const narrow = width < 680 && width <= height * 0.92
+    if (mode.view === 'library' && !mode.selected) {
+      return { x: 0, z: 0, span: narrow ? 31.5 : 41, yaw: narrow ? -77 : -10, tilt: narrow ? 57 : 42 }
+    }
+    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 35.26, yaw: -78, tilt: 51 }
+  }
+  let desired = framed(mode.selected)
+  const pose = { ...desired }
+  // The exterior is one continuous orbit. Its centre can also travel independently.
+  const exterior = () => ({ yaw: streetYaw, rise: 0, range: 1, x: 0, z: 0, pitch: 0 })
+  const destination = exterior()
+  const city = exterior()
+  const walking = seats.map(() => false)
+  const body = new T.Box3()
+  const bodySize = new T.Vector3(0.88, 1.9, 0.88)
+  const indexOf = new Map(seats.map((s, i) => [s.id, i]))
+  // Store the last painted camera so reversing a flight starts at the current position.
+  const aim = new T.Vector3()
+  let cutaway = mode.view === 'building' ? 0 : 1
+  let deck = mode.view === 'library' ? 1 : 0
+  function departure(next: View) {
+    return {
+      eye: camera.position.clone(),
+      aim: aim.clone(),
+      fov: camera.fov,
+      near: fog.near,
+      far: fog.far,
+      cutaway,
+      deck,
+      elapsed: 0,
+      duration: next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
+    }
+  }
+  let flight: ReturnType<typeof departure> | undefined
+  function fly(progress: number) {
+    if (!flight) return
+    const { eye } = flight
+    const start = Math.atan2(eye.x, eye.z)
+    const turn = Math.atan2(camera.position.x, camera.position.z) - start
+    const angle = start + Math.atan2(Math.sin(turn), Math.cos(turn)) * progress
+    // Orbit clear of the facade, pull back for the storey change, then ease into the desk.
+    const arc = 4 * progress * (1 - progress)
+    const radius = lerp(Math.hypot(eye.x, eye.z), Math.hypot(camera.position.x, camera.position.z), progress)
+    const distance = radius + 13 * arc
+    const height = lerp(eye.y, camera.position.y, progress) + arc * 12
+    camera.position.set(Math.sin(angle) * distance, height, Math.cos(angle) * distance)
+    aim.lerpVectors(flight.aim, aim, progress)
+    camera.fov = lerp(flight.fov, camera.fov, progress)
+    fog.near = lerp(flight.near, fog.near, progress)
+    fog.far = lerp(flight.far, fog.far, progress)
+  }
+  let intro = initial.motion && initial.view === 'building'
+  let introTime = 0,
+    orbitTime = 0,
+    resumeAfter = 0
+  let previousFrame = 0,
+    sceneSeconds = 0,
+    painted = false
+  function takeControl() {
+    if (mode.view !== 'building') return
+    intro = false
+    orbitTime = 0
+    resumeAfter = 8
+  }
+  function direct(dt: number) {
+    if (flight) {
+      canvas.dataset.cameraMotion = 'flight'
+      return
+    }
+    if (!mode.motion || mode.view !== 'building') {
+      canvas.dataset.cameraMotion = 'off'
+      return
+    }
+    if (intro) {
+      // A long shader compilation or a slow graphics driver must not skip the reveal.
+      introTime =
+        introTime < entranceHold ? Math.min(entranceHold, introTime + dt) : introTime + Math.min(0.32, dt)
+      const shot = entranceShot(introTime)
+      destination.yaw = city.yaw = shot.yaw
+      destination.range = city.range = shot.range
+      canvas.dataset.cameraMotion = shot.stage
+      if (introTime >= entranceHold + revealDuration) intro = false
+      return
+    }
+    if (pointers.size || resumeAfter > 0) {
+      if (!pointers.size) resumeAfter = Math.max(0, resumeAfter - dt)
+      canvas.dataset.cameraMotion = 'manual'
+      return
+    }
+    dt = Math.min(0.25, dt)
+    const step = orbitAngle(orbitTime + dt) - orbitAngle(orbitTime)
+    orbitTime += dt
+    destination.yaw -= step
+    city.yaw -= step
+    canvas.dataset.cameraMotion = 'orbit'
+  }
+  const lamps = [
+    [-12, -6],
+    [0.03, -5],
+    [12, -6],
+    [-10.45, 5.19],
+    [10.3, 5.19],
+  ].map(([x, z]) => {
+    const lamp = new T.PointLight(0xffc17b, 0, 8.08, 1.45)
+    lamp.position.set(x, 3.61, z)
+    scene.add(lamp)
+    return lamp
+  })
+  host.prepend(canvas)
+  const observer = new ResizeObserver(() => {
+    const oldWidth = width
+    width = host.clientWidth || 1
+    height = host.clientHeight || 1
+    if (oldWidth === 1 || oldWidth < 680 !== width < 680) {
+      desired = framing()
+      if (!host.dataset.docking || oldWidth === 1) Object.assign(pose, desired)
+    }
+    dirty = true
+  })
+  observer.observe(host)
+  const labels = () => Array.from(host.querySelectorAll<HTMLElement>('[data-anchor]'))
+  const marker = new T.Vector3()
+  function placeLabels() {
+    const placed: number[][] = []
+    if (mode.view === 'library') {
+      // Reserve room for the nearest neighbouring desk even when a long name is scheduled.
+      const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
+      const deskWidth = Math.floor(5.1 * pixels)
+      host.style.setProperty('--desk-width', Math.max(38, deskWidth) + 'px')
+      host.classList.toggle('compact-desks', deskWidth < 94)
+    }
+    for (const el of labels()) {
+      const id = el.dataset.anchor!
+      const index = indexOf.get(id)
+      const target = rooms[id]
+      if (mode.view === 'library') {
+        const rack = racks.find(r => r.id === id)
+        const slot = slots[Number(el.dataset.slot)]
+        if (rack) marker.set(rack.x, 3.02, rack.z)
+        else if (slot) marker.set(slot.x, 2.48, slot.z - 0.94)
+        else continue
+      } else if (index !== undefined) {
+        marker.copy(people[index].root.position)
+        marker.y = walking[index] ? 2.67 : 2.42
+      } else if (target) marker.set(target[0], 0.32, target[1] + 3.31)
+      else continue
+      marker.project(camera)
+      const x = (width * (1 + marker.x)) / 2,
+        y = (height * (1 - marker.y)) / 2
+      const w = el.offsetWidth || 116
+      const hide =
+        !!flight ||
+        mode.view === 'building' ||
+        x < w / 2 + 4 ||
+        y < 37 ||
+        x > width - w / 2 - 4 ||
+        y > height - 48 ||
+        marker.z > 1 ||
+        placed.some(([xx, yy, ww]) => Math.abs(xx - x) < (ww + w) / 2 + 4 && Math.abs(yy - y) < 37)
+      el.style.visibility = hide ? 'hidden' : 'visible'
+      if (!hide) {
+        el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-100%)'
+        placed.push([x, y, w])
+      }
+    }
+  }
+
+  function render(t: number) {
+    if (ended) return
+    raf = requestAnimationFrame(render)
+    if (host.dataset.docking) {
+      then = previousFrame = t
+      return
+    }
+    if (document.hidden || host.closest('[hidden]')) {
+      previousFrame = 0
+      return
+    }
+    if (inFlight) {
+      if (gpu.clientWaitSync(inFlight, 0, 0) === gpu.TIMEOUT_EXPIRED) return
+      gpu.deleteSync(inFlight)
+      inFlight = null
+      if (!painted) {
+        painted = true
+        previousFrame = t
+      }
+    }
+    const elapsed = t - then
+    const frameSeconds = painted && previousFrame ? Math.max(0, (t - previousFrame) * 0.001) : 0
+    previousFrame = t
+    // Start the two-second hold only after the first rendered frame, never during GLB loading.
+    direct(frameSeconds)
+    if (mode.motion) sceneSeconds += frameSeconds
+    if (!cpu && mode.motion && elapsed < 240) {
+      slow = elapsed > 33 ? slow + 1 : 0
+      fast = elapsed < 20 ? fast + 1 : 0
+      if (slow > 11) {
+        quality = Math.max(0.57, quality - 0.14)
+        slow = 0
+      }
+      if (fast > 140) {
+        quality = Math.min(1, quality + 0.07)
+        fast = 0
+      }
+    }
+    const dt = Math.min(Math.max(elapsed, 0) / 1000, cpu ? 0.36 : 0.105)
+    const ease = mode.motion ? 1 - Math.exp(-9 * dt) : 1
+    const inLibrary = mode.view === 'library'
+    const interior = mode.view !== 'building'
+    const seconds = mode.motion ? sceneSeconds : 0
+    const focusIndex = indexOf.get(mode.selected)
+    let reposition = false
+    if (mode.view === 'floor' && (dirty || (mode.motion && elapsed >= (cpu ? 112 : 12)))) {
+      const typing = host.dataset.working?.split(',') ?? []
+      for (const [i, walk] of walks.entries()) {
+        const moving = walk(dt, seconds, typing.includes(seats[i].id), mode.motion)
+        if (walking[i] || moving) {
+          reposition = true
+          if (focusIndex === i) {
+            const p = people[i].root.position
+            desired.x = p.x
+            desired.z = p.z + (seats[i].room === 'architecture' ? 0.96 : 0.567)
+          }
+        }
+        walking[i] = moving
+      }
+      if (reposition) dirty = true
+    }
+    let changing = false
+    for (const k of Object.keys(pose) as (keyof Pose)[]) {
+      if (Math.abs(pose[k] - desired[k]) > 0.003) {
+        pose[k] = lerp(pose[k], desired[k], ease)
+        changing = true
+      } else if (pose[k] !== desired[k]) {
+        pose[k] = desired[k]
+        dirty = true
+      }
+    }
+    const night = mode.evening ? 1 : 0
+    if (light !== night) {
+      light = lerp(light, night, ease)
+      if (Math.abs(light - night) < 0.006) light = night
+      changing = true
+    }
+    function approach(current: number, goal: number) {
+      if (Math.abs(goal - current) < 0.001) {
+        if (current !== goal) dirty = true
+        return goal
+      }
+      changing = true
+      return lerp(current, goal, ease)
+    }
+    for (const k of Object.keys(city) as (keyof typeof city)[]) {
+      city[k] = approach(city[k], destination[k])
+    }
+    let progress = 1
+    if (flight) {
+      flight.elapsed += Math.min(frameSeconds, cpu ? 0.22 : 0.08)
+      progress = T.MathUtils.smootherstep(flight.elapsed / flight.duration, 0, 1)
+      if (progress >= 1) {
+        flight = undefined
+        web.shadowMap.needsUpdate = true
+        dirty = true
+      } else changing = true
+    }
+    const reveal = T.MathUtils.smoothstep(progress, 0.16, 0.89)
+    cutaway = lerp(flight?.cutaway ?? cutaway, interior ? 1 : 0, reveal)
+    deck = lerp(flight?.deck ?? deck, inLibrary ? 1 : 0, reveal)
+    // Reduced motion applies poses immediately. Avoid rendering a second, lower-resolution frame.
+    if (!mode.motion && changing) {
+      dirty = true
+      changing = false
+    }
+    const moving = changing || pointers.size !== 0
+    if (moving) idle = t
+    const adaptive = cpu && mode.motion && (moving || t - idle < 175)
+    const enhance =
+      canGrade && (mode.quality === 'enhanced' || (mode.quality === 'auto' && !cpu && width >= 900))
+    const ratio = cpu
+      ? Math.min(1.12, Math.sqrt((adaptive ? 204800 : mode.motion ? 375000 : 1250000) / (width * height)))
+      : quality *
+        Math.min(1.72, devicePixelRatio, Math.sqrt((enhance ? 2300000 : 3450000) / (width * height)))
+    const resize = canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)
+    if (
+      !dirty &&
+      !changing &&
+      !resize &&
+      canvas.dataset.settled === String(!moving && !adaptive) &&
+      (!mode.motion || t - then < (mode.preview ? (cpu ? 240 : 40) : cpu ? 112 : 12))
+    )
+      return
+    if (resize) {
+      web.setPixelRatio(ratio)
+      web.setSize(width, height, false)
+    }
+    if (canvas.dataset.settled === 'false' && !moving && !adaptive) web.shadowMap.needsUpdate = true
+    // The tower crown slides up out of frame as the camera approaches the cutaway.
+    upper.position.y = cutaway * 108
+    upper.visible = cutaway < 1
+    // The close desk shot is entirely indoors. Skip city draws behind the floor.
+    district.visible = !mode.preview || !inLibrary || pose.span > 10
+    lower.visible = true
+    canvas.dataset.structure = upper.visible ? 'whole' : 'section'
+    floor.visible = cutaway > 0 && deck < 1
+    floor.position.y = -levelHeight * deck
+    if (inLibrary && !operations) {
+      operations = agentFloor(art)
+      scene.add(operations.group)
+      web.shadowMap.needsUpdate = true
+    }
+    district.position.y = floor.position.y
+    if (operations) {
+      operations.group.visible = cutaway > 0 && deck > 0
+      operations.group.position.y = (1 - deck) * 56
+      operations.lighting.visible = pose.span > 22
+    }
+    canvas.dataset.view = mode.view
+    canvas.dataset.settled = String(!moving && !adaptive)
+    camera.aspect = width / height
+    const mobile = width < 680
+    camera.clearViewOffset()
+    lighting.visible = interior && pose.span > 21.5
+    if (interior) {
+      const inset = mode.selected && !inLibrary && !mobile ? Math.min(width * 0.39, width + 239 > 1160 ? 325 : 285) : 0
+      const scale = Math.max(
+        pose.span / (width - inset),
+        (pose.span * (mobile && !mode.selected ? 1.15 : 0.635)) / height,
+      )
+      if (inset) camera.setViewOffset(width, height, inset * 0.48, 0, width, height)
+      // Keep the selected robot readable in the small workflow preview.
+      const dist = (height * scale * (mode.preview ? 0.65 : 1)) / (2 * Math.tan(11 * rad))
+      const tilt = pose.tilt * rad,
+        angle = pose.yaw * rad
+      camera.fov = 22
+      aim.set(pose.x, mode.selected ? 1.06 : 0.55, pose.z)
+      camera.position
+        .set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt))
+        .multiplyScalar(dist)
+        .add(aim)
+      fog.near = dist + 9
+      fog.far = dist + 172
+    } else {
+      const { yaw, rise, range, x, z, pitch } = city
+      const a = yaw * rad
+      const aerial = T.MathUtils.smoothstep(rise, 0, 1)
+      const close = clamp((1 - range) / 0.595, 0, 1) * (1 - aerial)
+      const r = Math.max(24, lerp(60.2, 174, aerial) * range)
+      const h = lerp(-79.31, 105, rise)
+      camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
+      // Frame the nine-metre wordmark and the stairs together, including on portrait screens.
+      const entranceWidth = lerp(16.8, 24.8, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
+      const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 16.63 * camera.aspect))) / rad, 35, 105)
+      camera.fov = clamp(
+        lerp(lerp(89, doorFov, close), 50, aerial) + (mobile ? 7 * (1 - close) : 0),
+        23,
+        110,
+      )
+      canvas.dataset.yaw = yaw.toFixed(2)
+      aim.set(x, lerp(-40.47 - close * 36.58, -8, rise) + pitch, z)
+      fog.near = lerp(49, 147, aerial)
+      fog.far = lerp(289, 420, aerial)
+      canvas.dataset.elevation = String(Math.round(h + 82))
+      canvas.dataset.distance = String(Math.round(r))
+    }
+    fly(progress)
+    camera.lookAt(aim)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    sky.setHex(0xcadbe8).lerp(new T.Color(0xd1dfec), cutaway).lerp(new T.Color(0x14274b), light)
+    fog.color.copy(sky)
+    dome.material.color.setHex(0xffffff).lerp(new T.Color(0x213766), light)
+    sun.color.setHex(0xfff0d1).lerp(new T.Color(0xffad75), light)
+    sun.intensity = lerp(3.66, 1.05, cutaway) * (1 - 0.864 * light)
+    local.intensity = cutaway * 2.42 * (1 - 0.68 * light)
+    local.color.copy(sun.color)
+    hemi.color.setHex(0xe3edff).lerp(new T.Color(0x789add), light)
+    hemi.intensity = 0.883 - light * 0.53
+    scene.environmentIntensity = lerp(0.557, 0.414, cutaway) * (1 - light * 0.755)
+    bounce.intensity = 0.447 + light * 0.23
+    sunset.value = light
+    clearSight(camera.position, cutaway > 0.55)
+    lamps.forEach((lamp) => (lamp.intensity = cutaway * light * 22))
+    art.wind.value = seconds
+    if (district.visible) move(seconds, camera, cutaway > 0.55, city.rise > 0.68)
+    outline.visible = false
+    if (operations?.group.visible) {
+      const index = slots.findIndex((_, i) => mode.selected === 'desk-' + i)
+      if (index >= 0) {
+        const slot = slots[index]
+        outline.position.set(slot.x, 0.044, slot.z - 0.44)
+        outline.visible = true
+      }
+      canvas.dataset.walkers = ''
+      canvas.dataset.occupied = String(mode.occupants.split('1').length - 1)
+      operations.update(
+        camera, seconds, mode.occupants, mode.activity.split(',').filter(Boolean).map(Number), mode.links,
+      )
+    }
+    if (floor.visible) {
+      outline.visible = focusIndex !== undefined && !flight
+      if (focusIndex !== undefined) {
+        const p = people[focusIndex].root.position
+        outline.position.set(p.x, 0.037, p.z + (walking[focusIndex] ? 0 : 0.417))
+      }
+      canvas.dataset.walkers = seats
+        .filter((_, i) => walking[i])
+        .map((s) => s.id)
+        .join(',')
+      crew.tick(camera)
+      library.props.tick(camera)
+    }
+    if (flight) outline.visible = false
+    if (dirty || changing || resize) placeLabels()
+    let counts
+    if (enhance) {
+      optics ??= develop(web)
+      counts = optics.render(scene, camera)
+    } else {
+      optics?.dispose()
+      optics = undefined
+      web.render(scene, camera)
+      counts = web.info.render
+    }
+    canvas.dataset.quality = enhance ? 'enhanced' : 'standard'
+    canvas.dataset.triangles = String(counts.triangles)
+    canvas.dataset.draws = String(counts.calls)
+    if (cpu && mode.motion && !gpu.isContextLost()) {
+      inFlight = gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gpu.flush()
+    }
+    if (!painted && !inFlight) {
+      painted = true
+      previousFrame = performance.now()
+    }
+    then = t
+    dirty = false
+  }
+
+  function zoom(factor: number) {
+    takeControl()
+    if (mode.view !== 'building') desired.span = clamp(desired.span * factor, 6.2, 63)
+    else destination.range = clamp(destination.range * factor, 0.405, 1.87)
+    dirty = true
+  }
+  function rotate(delta: number) {
+    takeControl()
+    if (mode.view !== 'building') desired.yaw += delta
+    else destination.yaw += delta
+    dirty = true
+  }
+  function fit() {
+    takeControl()
+    Object.assign(destination, exterior())
+    desired = framing()
+    dirty = true
+  }
+  function hit(e: PointerEvent) {
+    if (flight) return ''
+    const box = canvas.getBoundingClientRect()
+    pointer.set(((e.clientX - box.left) * 2) / width - 1, 1 - ((e.clientY - box.top) * 2) / height)
+    ray.setFromCamera(pointer, camera)
+    if (mode.view === 'building') return ray.ray.intersectsBox(block) ? 'floor' : ''
+    let chosen = '',
+      min = Infinity
+    const inLibrary = mode.view === 'library'
+    if (inLibrary) {
+      const rack = rackRegions.findIndex(box => ray.ray.intersectsBox(box))
+      if (rack >= 0) return racks[rack].id
+    }
+    const zones = inLibrary ? deskRegions : regions
+    zones.forEach((b, i) => {
+      if (inLibrary && mode.occupants[i] !== '1') return
+      if (!inLibrary && walking[i]) {
+        marker.copy(people[i].root.position)
+        marker.y = 0.95
+        body.setFromCenterAndSize(marker, bodySize)
+        if (ray.ray.intersectBox(body, point)) {
+          const d = point.distanceToSquared(camera.position)
+          if (d < min) {
+            chosen = seats[i].id
+            min = d
+          }
+        }
+      }
+      if (ray.ray.intersectBox(b, point)) {
+        const d = point.distanceToSquared(camera.position)
+        if (d < min) {
+          chosen = inLibrary ? 'desk-' + i : seats[i].id
+          min = d
+        }
+      }
+    })
+    return chosen
+  }
+  function pan(dx: number, dz: number) {
+    takeControl()
+    const indoor = mode.view !== 'building'
+    const target = indoor ? desired : destination
+    const a = target.yaw * rad
+    const span = indoor ? 16 : 112
+    target.x = clamp(target.x + Math.cos(a) * dx + Math.sin(a) * dz, -span, span)
+    target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, indoor ? -11 : -span, indoor ? 11 : span)
+    dirty = true
+  }
+  function elevate(delta: number) {
+    takeControl()
+    if (mode.view !== 'building') desired.tilt = clamp(desired.tilt + delta * 65, 14, 79)
+    else destination.rise = clamp(destination.rise + delta, 0, 1)
+    dirty = true
+  }
+  canvas.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const step = (mode.view !== 'building' ? desired.span * 0.044 : 2.8) * (e.shiftKey ? 2 : 1)
+      switch (e.key.toLowerCase()) {
+        case 'arrowleft':
+        case 'a':
+          pan(-step, 0)
+          break
+        case 'arrowright':
+        case 'd':
+          pan(step, 0)
+          break
+        case 'arrowup':
+        case 'w':
+          pan(0, -step)
+          break
+        case 'arrowdown':
+        case 's':
+          pan(0, step)
+          break
+        case 'q':
+          elevate(-0.07)
+          break
+        case 'e':
+          elevate(0.07)
+          break
+        case '=':
+        case '+':
+          zoom(0.82)
+          break
+        case '-':
+          zoom(1.22)
+          break
+        case 'home':
+          fit()
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    },
+    opt,
+  )
+  deskInteraction(host, canvas, camera,
+    () => mode.view === 'library' && !mode.selected && !mode.preview && !flight,
+    hit, hooks.enter, hooks.move, abort.signal)
+  const pointers = new Map<number, T.Vector2>()
+  let dragged = false,
+    total = 0
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      takeControl()
+      canvas.focus({ preventScroll: true })
+      canvas.setPointerCapture(e.pointerId)
+      pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY))
+      dragged = pointers.size > 1
+      total = 0
+    },
+    opt,
+  )
+  canvas.addEventListener(
+    'pointermove',
+    (e) => {
+      const p = pointers.get(e.pointerId)
+      if (!p) {
+        const over = hit(e)
+        const rack = racks.find(r => r.id === over)
+        if (rack) host.dataset.rack = rack.id
+        else delete host.dataset.rack
+        canvas.style.cursor = over ? 'pointer' : 'grab'
+        return
+      }
+      const dx = e.clientX - p.x,
+        dy = e.clientY - p.y
+      total += Math.hypot(dx, dy)
+      dragged ||= total > 5
+      if (!dragged) return
+      if (pointers.size === 2) {
+        const other = Array.from(pointers.values()).find((v) => v !== p)!
+        zoom(other.distanceTo(p) / Math.max(1, other.distanceTo(new T.Vector2(e.clientX, e.clientY))))
+        if (mode.view === 'building') pan(-dx * 0.045, -dy * 0.045)
+      } else if (mode.view === 'building') {
+        if (e.buttons === 2) pan(-dx * 0.082, -dy * 0.082)
+        else {
+          rotate(-dx * 0.29)
+          if (e.shiftKey) destination.pitch = clamp(destination.pitch + dy * 0.23, -80, 80)
+          else elevate(-dy / Math.max(280, height * 0.7))
+        }
+      } else if (e.shiftKey || e.buttons === 2) {
+        rotate(-dx * 0.29)
+        elevate((dy * 0.23) / 65)
+      } else {
+        const pixels = desired.span / Math.min(width, height / 0.626)
+        pan(-pixels * dx, (-pixels * dy) / Math.sin(desired.tilt * rad))
+      }
+      p.set(e.clientX, e.clientY)
+      dirty = true
+    },
+    opt,
+  )
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!pointers.delete(e.pointerId) || dragged) return
+      const id = hit(e)
+      if (id) hooks.enter(id)
+    },
+    opt,
+  )
+  canvas.addEventListener(
+    'pointercancel',
+    (e) => {
+      pointers.delete(e.pointerId)
+    },
+    opt,
+  )
+  canvas.addEventListener('pointerleave', () => { delete host.dataset.rack }, opt)
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opt)
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      zoom(Math.exp(clamp(e.deltaY, -125, 125) * 0.0019))
+    },
+    { ...opt, passive: false },
+  )
+  raf = requestAnimationFrame(render)
+  return {
+    fit,
+    update(next: Mode) {
+      const change = next.view !== mode.view,
+        focus = next.selected !== mode.selected
+      if (change) flight = next.motion && painted && !next.preview ? departure(next.view) : undefined
+      if (!next.motion || next.preview) flight = undefined
+      mode = { ...next }
+      if (change || (focus && mode.view !== 'building')) fit()
+      if (change || !mode.motion) {
+        if (intro) {
+          Object.assign(destination, exterior())
+          Object.assign(city, destination)
+        }
+        intro = false
+        orbitTime = resumeAfter = 0
+      }
+      canvas.dataset.settled = 'false'
+      if (change || focus) {
+        delete host.dataset.rack
+        web.shadowMap.needsUpdate = true
+      }
+      dirty = true
+    },
+    dispose() {
+      ended = true
+      cancelAnimationFrame(raf)
+      if (inFlight) gpu.deleteSync(inFlight)
+      abort.abort()
+      observer.disconnect()
+      disposeScene(scene)
+      optics?.dispose()
+      env.dispose()
+      art.dispose()
+      web.dispose()
+      web.forceContextLoss()
+      canvas.remove()
+    },
+  }
+}

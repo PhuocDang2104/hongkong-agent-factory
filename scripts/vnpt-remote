@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+action=${1:-preflight}
+case "$action" in
+  district-source|district-art|district-fetch|district-preview|district-style) ;;
+  release) for phase in preflight sync verify deploy smoke evidence; do bash scripts/vnpt-remote "$phase"; done; exit;;
+  stop-check) [[ "${2:-}" =~ ^[a-f0-9]{40}$ ]] || exit 64;;
+  atomix-check|atomix-look|atomix-ship|atomix-smoke|edge-info|preflight|sync|verify|deploy|smoke|evidence|rollback|generate|format|get-format|assets|benchmark|exercise|screens|visual|builder|base|trade|reuse|fetch|demo|look|preview|contracts|test|e2e|lint|logs|down) ;;
+  *) exit 64;;
+esac
+remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 my-cloud)
+check='set -eu; cd /srv/ai-factory; test "$(hostname)" = vm-vnpt-web; test "$(stat -c %u:%a trust)" = 0:400; test "$(cat trust)" = "ai-factory vnpt-vn isolated-test $(sha256sum /etc/machine-id | cut -d\  -f1)"'
+if [[ "$action" == edge-info ]]; then
+ "${remote[@]}" "$check; bash -se" <<'READ'
+echo 'ATOMIX DNS'
+getent ahostsv4 atomix-factory.duckdns.org | awk '$2 == "STREAM" { print $1 }' || true
+echo 'Minute Caddy'
+docker inspect -f '{{.Name}} {{.State.Status}} {{if index .NetworkSettings.Networks "caddy"}}edge-connected{{end}}' minute_caddy
+docker network inspect -f '{{.Name}} {{.Driver}}' caddy
+docker exec minute_caddy caddy version
+python3 - <<'CHECK'
+import json,subprocess as sp,pathlib
+conf=pathlib.Path('/opt/minute/minute/infra/Caddyfile').read_bytes()
+exec_cmd=['docker','exec','-i','minute_caddy']
+def capture(*a,data=None):
+ p=sp.run(exec_cmd+list(a),input=data,capture_output=True)
+ if p.returncode: raise SystemExit('Minute adapter or admin check unavailable')
+ return p.stdout
+print('site already present', b'atomix-factory.duckdns.org' in conf)
+print('file bind aligned', capture('cat','/etc/caddy/Caddyfile')==conf)
+file_cfg=json.loads(capture('caddy','adapt','--config','-','--adapter','caddyfile',data=conf))
+running=json.loads(capture('wget','-qO-','http://127.0.0.1:2019/config/'))
+print('file matches active settings',file_cfg==running)
+CHECK
+READ
+ exit
+fi
+if [[ "$action" == preflight ]]; then
+ "${remote[@]}" "$check; id -u; hostname; df -h .; nproc; free -h; docker compose version; docker info --format '{{.ServerVersion}}'; test -w releases; test \$(df -Pk . | tail -1 | awk '{print \$4}') -gt 6000000; for i in staging/oidc staging/origin staging/route qa/openai; do if test -e \"\$i\"; then echo \"present \$i\"; else echo \"missing \$i\"; fi; done"
+ exit
+fi
+rev=$(git rev-parse HEAD)
+if [[ "$action" == rollback ]]; then rev=${2:-}; fi
+if [[ ( "$action" == evidence || "$action" == preview || "$action" == atomix-smoke || "$action" == stop-check ) && -n "${2:-}" ]]; then rev=$2; fi
+[[ "$rev" =~ ^[a-f0-9]{40}$ ]] || exit 64
+if [[ "$action" == stop-check ]]; then
+ # An interrupted verification can leave its disposable containers running.
+ "${remote[@]}" "$check; flock -w 20 qa/lock bash -se -- $rev" <<'STOP'
+set -euo pipefail
+project=$(cat "qa/$1.project")
+[[ "$project" =~ ^afcheck${1:0:9}[a-f0-9]{4}$ ]]
+head -1 "qa/$1.verify.log" | grep -Eq "^VNPT private verification $1 [^ ]+ $project$"
+filter="label=com.docker.compose.project=$project"
+ids=$(docker ps -a -q --no-trunc --filter "$filter")
+if [[ -n "$ids" ]]; then
+  mapfile -t containers <<<"$ids"
+  for id in "${containers[@]}"; do
+    test "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")" = "$PWD/releases/$1"
+  done
+  docker stop -t 5 "${containers[@]}" > /dev/null
+  docker rm "${containers[@]}" > /dev/null
+fi
+while read -r net; do
+  [[ -n "$net" ]] || continue
+  name=$(docker network inspect "$net" -f '{{.Name}}')
+  [[ "$name" =~ ^${project}_(browser|identity|data)$ ]]
+  test "$(docker network inspect "$net" -f '{{len .Containers}}')" = 0
+  docker network rm "$net" > /dev/null
+done < <(docker network ls --no-trunc -q --filter "$filter")
+echo "Removed disposable test containers and networks for $project. Volumes preserved."
+STOP
+elif [[ "$action" == preview ]]; then
+ target=$("${remote[@]}" "$check; cd releases/$rev; bash scripts/vm preview")
+ [[ "$target" =~ ^([0-9a-f]{64})[[:space:]]([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$ ]] || exit 69
+ web=${BASH_REMATCH[1]}
+ ip=${BASH_REMATCH[2]}
+ echo 'AI Factory QA on http://localhost:8080 • Ctrl+C to disconnect'
+ # End the forward as soon as the validated demo container stops.
+ exec "${remote[@]}" -oExitOnForwardFailure=yes -oServerAliveInterval=30 -oServerAliveCountMax=3 \
+   -L "127.0.0.1:8080:$ip:8080" "$check; docker wait $web >/dev/null"
+elif [[ "$action" == sync ]]; then
+ test -z "$(git status --porcelain --untracked-files=normal)" || { echo 'Commit reviewed changes first'; exit 1; }
+ if git ls-tree -r --name-only HEAD | grep -Ev '(^|/)\.env\.example$' | grep -Ei '(^|/)(\.codex|\.env($|\..*)|\.secrets|node_modules|dist|evidence|.*brief.*\.zip|.*\.(docx|pem|key|mp4|html\.bak))(/|$)'; then exit 1; fi
+ paths=(AGENTS.md .agents .dockerignore .editorconfig .env.example .gitattributes .gitignore backend frontend docs scripts)
+ for p in .github Makefile README.md compose.yaml contracts fixtures assets infra tests; do if git cat-file -e "HEAD:$p" 2>/dev/null; then paths+=("$p"); fi; done
+ archive(){ git archive --format=tar "$rev" -- "${paths[@]}"; }
+ hash=$(archive | sha256sum | cut -d' ' -f1)
+ archive | "${remote[@]}" "$check; umask 077; exec 9>qa/$rev.sync.lock; flock 9; f=qa/$rev.tar; cat > \$f; echo '$hash  qa/$rev.tar' | sha256sum -c -; if ! test -d releases/$rev; then dest=\$(mktemp -d releases/.incoming.XXXXXXXX); tar -xf \$f -C \$dest; mv \$dest releases/$rev; else test \$(cat qa/$rev.sha256) = $hash; fi; rm -f \$f; echo '$hash' > qa/$rev.sha256"
+elif [[ "$action" == district-fetch ]]; then
+ test -z "$(git status --porcelain)"
+ "${remote[@]}" "$check; cd releases/$rev; bash scripts/vm district-fetch" | tar -xf -
+elif [[ "$action" == get-format ]]; then
+ test -z "$(git status --porcelain)"
+ "${remote[@]}" "$check; cd releases/$rev; bash scripts/vm get-format" | tar -xf -
+elif [[ "$action" == fetch ]]; then
+ "${remote[@]}" "$check; cd releases/$rev; bash scripts/vm export" | tar -xf -
+elif [[ "$action" == evidence ]]; then
+ mkdir -p "evidence/$rev"
+ "${remote[@]}" "$check; cd evidence/$rev; find . -type f \( -name '*.png' -o -name '*.webm' -o -name '*.txt' -o -name '*.spdx.json' \) -print0 | tar --null -T - -cf -" | tar -xf - -C "evidence/$rev"
+else
+ "${remote[@]}" "$check; cd releases/$rev; flock -w 20 ../../qa/lock bash scripts/vm $action"
+fi

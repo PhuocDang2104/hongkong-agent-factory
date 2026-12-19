@@ -1,0 +1,17 @@
+{
+  "id": "blueprint",
+  "sceneVersion": 1,
+  "atlas": "tiles.png",
+  "background": "skyline.png",
+  "palette": [
+    "#0C2746",
+    "#205889",
+    "#418FB4",
+    "#92E7EF",
+    "#62c2d2",
+    "#defeff",
+    "#184571",
+    "#0a1e37"
+  ],
+  "reducedMotion": true
+}

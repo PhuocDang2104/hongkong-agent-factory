@@ -1,0 +1,17 @@
+{
+  "id": "jade-classic",
+  "sceneVersion": 1,
+  "atlas": "tiles.png",
+  "background": "skyline.png",
+  "palette": [
+    "#E0EBDA",
+    "#438573",
+    "#214D3A",
+    "#BD8B47",
+    "#fedd99",
+    "#fbf2d0",
+    "#97cebc",
+    "#173b3a"
+  ],
+  "reducedMotion": true
+}

@@ -1,0 +1,4 @@
+# Quay lui
+Trong QA, `scripts/drill` chỉ chạy cho project afcheck riêng. Kiểm tra revision cũ trong danh sách đã kiểm, so image ID, schema và receipt. Dừng worker, chuyển API và worker, kiểm tra readiness, tạo lại web, kiểm tra đăng nhập, SSE và biên nhận sau reload. Thực hiện chiều về để kiểm tra khả năng tương thích. `scripts/backup-drill` dùng pg_dump, mã hóa AES-256 với GnuPG và khôi phục vào database mới, so lại số liệu. Không hạ schema hoặc phục hồi đè DB hiện hành.
+
+Staging dùng `make vnpt-rollback RELEASE=<SHA-40-ký-tự>` sau khi có một revision staging known-good, kiểm tra nguồn gốc và có bộ điều khiển route được cấp riêng. QA không được dùng làm known-good của staging. Nếu lỗi sau chuyển, cô lập candidate, trả lại revision tốt nếu có và chạy smoke. Lần đầu chưa có revision tốt thì giữ candidate cô lập. Không công khai QA, không xóa volume và không thay proxy chung.

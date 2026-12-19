@@ -1,0 +1,32 @@
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS deps
+WORKDIR /app
+ENV PYTHONPATH=/app PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir uv==0.13.15
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+FROM deps AS tools
+RUN uv sync --frozen --no-install-project
+FROM tools AS test
+COPY backend/ ./
+RUN uv sync --frozen
+ENV PYTHONPATH=/app/src
+FROM python:3.12.16-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS base
+WORKDIR /app
+ENV PYTHONPATH=/app PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apk add --upgrade --no-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
+    xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs=3.54.1-r0 zlib=1.4-r0 busybox=1.37.0-r32 \
+    ssl_client=1.37.0-r32 busybox-binsh=1.37.0-r32 libapk=3.0.12-r0 apk-tools=3.0.12-r0
+FROM base AS package
+RUN pip install --no-cache-dir uv==0.13.15
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY backend/src src
+RUN uv sync --frozen --no-dev --no-editable
+FROM base AS runtime
+RUN python -m pip uninstall -y pip && addgroup -g 12001 factory && adduser -D -H -u 12001 -G factory factory
+COPY --from=package /app/.venv /app/.venv
+COPY backend/migrations migrations
+COPY backend/alembic.ini .
+COPY fixtures/calendars /app/calendars
+USER 12001:12001
+CMD ["uvicorn","factory.entrypoints.api:secured","--factory","--host","0.0.0.0","--no-access-log"]

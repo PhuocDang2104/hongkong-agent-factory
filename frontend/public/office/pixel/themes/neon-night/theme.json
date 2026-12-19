@@ -1,0 +1,17 @@
+{
+  "id": "neon-night",
+  "sceneVersion": 1,
+  "atlas": "tiles.png",
+  "background": "skyline.png",
+  "palette": [
+    "#121931",
+    "#323F77",
+    "#8472C8",
+    "#F18CA7",
+    "#28c5e7",
+    "#ffc7db",
+    "#615fc7",
+    "#0b1129"
+  ],
+  "reducedMotion": true
+}

@@ -1,0 +1,100 @@
+{
+  "edges": [
+    {
+      "port": "next",
+      "source": "schedule",
+      "target": "source"
+    },
+    {
+      "port": "next",
+      "source": "source",
+      "target": "verify"
+    },
+    {
+      "port": "missing",
+      "source": "verify",
+      "target": "contact"
+    },
+    {
+      "port": "complete",
+      "source": "verify",
+      "target": "review_task"
+    },
+    {
+      "port": "allowed",
+      "source": "contact",
+      "target": "draft"
+    },
+    {
+      "port": "disabled",
+      "source": "contact",
+      "target": "internal_task"
+    },
+    {
+      "port": "next",
+      "source": "draft",
+      "target": "approval"
+    },
+    {
+      "port": "approved",
+      "source": "approval",
+      "target": "inbox"
+    }
+  ],
+  "nodes": [
+    {
+      "config": {
+        "time": "09:00"
+      },
+      "id": "schedule",
+      "kind": "schedule"
+    },
+    {
+      "config": {
+        "dataset": "trade_hk"
+      },
+      "id": "source",
+      "kind": "source"
+    },
+    {
+      "config": {
+        "required": [
+          "invoice",
+          "transport"
+        ]
+      },
+      "id": "verify",
+      "kind": "verify"
+    },
+    {
+      "config": {},
+      "id": "contact",
+      "kind": "contact"
+    },
+    {
+      "config": {},
+      "id": "draft",
+      "kind": "draft"
+    },
+    {
+      "config": {},
+      "id": "approval",
+      "kind": "approval"
+    },
+    {
+      "config": {},
+      "id": "inbox",
+      "kind": "inbox"
+    },
+    {
+      "config": {},
+      "id": "review_task",
+      "kind": "review_task"
+    },
+    {
+      "config": {},
+      "id": "internal_task",
+      "kind": "internal_task"
+    }
+  ]
+}

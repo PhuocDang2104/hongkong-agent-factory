@@ -1,0 +1,176 @@
+import { arrange, relocate, type Layout } from '@/plugins/office3d/atomix/Bays'
+import type { Graph } from './pipeline'
+import { useEffect, useRef, useState } from 'react'
+import type { Session } from './factory'
+import {
+  configure,
+  desksFor,
+  execute,
+  publishWorkflow,
+  type Desk,
+  type Registry,
+  type Settings,
+} from './operations'
+
+const name = 'atomix.operations.v1'
+type Update = (current: Registry) => Registry
+
+// Read the latest configuration and consume deadlines inside the same transaction.
+// Competing tabs can observe a completed run, but cannot spend its deadline twice.
+function transaction(update?: Update): Promise<Registry> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(name, 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('library')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const tx = db.transaction('library', update ? 'readwrite' : 'readonly')
+      const store = tx.objectStore('library')
+      const read = store.get('desks')
+      let result: Registry
+      tx.onabort = () => reject(tx.error ?? Error('Library storage unavailable.'))
+      tx.oncomplete = () => resolve(result)
+      read.onsuccess = () => {
+        try {
+          const old = read.result ?? {}
+          result = update ? update(old) : old
+          if (result !== old) store.put(result, 'desks')
+        } catch (error) {
+          reject(error)
+          tx.abort()
+        }
+      }
+      db.close()
+    }
+  })
+}
+
+export function useOperations(sessions: Session[]) {
+  const layoutKey = 'atomix.desks.v1'
+  const readLayout = (): Layout => {
+    try { return JSON.parse(localStorage.getItem(layoutKey) || '{}') ?? {} }
+    catch { return {} }
+  }
+  const [layout, place] = useState(readLayout)
+  const desks = arrange(desksFor(sessions), layout)
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === layoutKey) place(readLayout())
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  const latest = useRef(desks)
+  latest.current = desks
+  const [records, set] = useState<Registry>({})
+  const [problem, report] = useState('')
+  const [ready, loaded] = useState(false)
+  const [working, mark] = useState('')
+  const channel = useRef<BroadcastChannel | null>(null)
+  useEffect(() => {
+    let closed = false
+    const refresh = () => {
+      void transaction()
+        .then((data) => {
+          if (!closed) {
+            set(data)
+            loaded(true)
+          }
+        })
+        .catch(() => {
+          if (!closed) report('Enable browser storage to configure and run agents.')
+        })
+    }
+    try {
+      channel.current = new BroadcastChannel(name)
+      channel.current.onmessage = refresh
+    } catch {
+      // Restricted profiles still refresh from IndexedDB when the window regains focus.
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      closed = true
+      window.removeEventListener('focus', refresh)
+      channel.current?.close()
+      channel.current = null
+    }
+  }, [])
+
+  async function commit(update: Update) {
+    try {
+      const result = await transaction(update)
+      set(result)
+      report('')
+      channel.current?.postMessage('refresh')
+      return true
+    } catch (error) {
+      report(error instanceof Error ? error.message : 'Unable to save. Check browser storage.')
+      return false
+    }
+  }
+
+  useEffect(() => {
+    if (!ready || !Object.values(records).some((r) => r.due)) return
+    let running = false
+    let disposed = false
+    const tick = async () => {
+      if (running) return
+      const now = Date.now()
+      const due = latest.current.filter((d) => records[d.id]?.due && records[d.id].due <= now)
+      if (!due.length) return
+      running = true
+      for (const desk of due) {
+        if (disposed) break
+        await commit((current) => execute(latest.current, current, desk.id, now, true))
+      }
+      running = false
+    }
+    const timer = window.setInterval(tick, 5000)
+    document.addEventListener('visibilitychange', tick)
+    void tick()
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [ready, records])
+
+  return {
+    desks,
+    records,
+    ready,
+    problem,
+    working,
+    dismiss: () => report(''),
+    move: (id: string, to: number) => {
+      const saved = readLayout()
+      if (JSON.stringify(saved) !== JSON.stringify(layout)) {
+        place(saved)
+        report('The seating plan changed. Try the move again.')
+        return false
+      }
+      try {
+        const updated = relocate(desks, id, to)
+        localStorage.setItem(layoutKey, JSON.stringify(updated))
+        place(updated)
+        report('')
+        return true
+      } catch {
+        report('Unable to save the seating plan. Check browser storage.')
+        return false
+      }
+    },
+    publish: (desk: Desk, edit: number, graph?: Graph) =>
+      commit((current) => publishWorkflow(desk, current, edit, graph)),
+    save: (id: string, edit: number, settings: Settings) =>
+      commit((current) => configure(latest.current, current, id, edit, settings, Date.now())),
+    run: async (id: string) => {
+      mark(id)
+      const ok = await commit((current) => execute(latest.current, current, id, Date.now()))
+      mark('')
+      return ok
+    },
+  }
+}
+export type Operations = ReturnType<typeof useOperations>

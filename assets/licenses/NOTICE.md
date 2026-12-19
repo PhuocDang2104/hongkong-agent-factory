@@ -1,0 +1,1 @@
+Office geometry, characters and pixel designs are original assets for this project. Reference screenshots are excluded. Inter, DM Mono and Noto Sans TC are packaged by Fontsource under the SIL Open Font License. Lucide icons use the ISC licence. See the licence files in each pinned npm package for attribution.
