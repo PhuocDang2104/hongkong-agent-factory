@@ -36,12 +36,18 @@ describe('ATOMS · VNPT', () => {
     for (const channel of channels) {
       const graph = sample('smartbotIn', 'smartbotReply')
       graph.nodes.find(n => n.data.skill === 'smartbotReply')!.data.channel = channel
-      expect(evaluate(graph).lines[0]).toContain('[' + channel + ' · Reply · Draft] [Zalo · Inbound]')
+      expect(evaluate(graph).lines[0]).toContain('[' + channel + ' · Reply · Draft] ATOMS đã nhận yêu cầu')
+      expect(evaluate(graph).lines[0]).not.toContain('TF-1041')
       expect(previewVnpt('smartbotNotify', ['test'], '', channel)[0]).toContain(channel + ' · Notify · Draft')
     }
     const bad = sample('smartbotIn')
     bad.nodes.find(n => n.data.skill === 'smartbotIn')!.data.channel = undefined
     expect(() => evaluate(bad)).toThrow(/Invalid skill/)
+    const messages = evaluate(sample('smartbotIn', 'smartbotReply', 'smartbotNotify')).lines
+    expect(messages).toHaveLength(2)
+    expect(messages[1]).toContain('Thông báo nội bộ · [Zalo · Inbound]')
+    expect(messages[1]).not.toContain('Reply')
+    expect(() => previewVnpt('smartbotReply', ['hi'], '{{text}}{{text}}')).toThrow(/placeholder/)
     expect(fetch).not.toHaveBeenCalled()
   })
 

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# For an isolated Linux x86_64 target. Verify the externally supplied archive checksum first.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+test "$(uname -m)" = x86_64
+sha256sum -c SHA256SUMS
+rev=$(cat RELEASE)
+[[ "$rev" =~ ^[a-f0-9]{40}$ ]]
+export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="atoms-private-web:$rev"
+export ATOMS_DB="atoms-private-db:$rev"
+docker image load -i images.tar
+for ref in "$STUDIO_API" "$STUDIO_WEB" "$ATOMS_DB"; do
+  test "$(docker inspect --type=image --format='{{.Id}}' "$ref")" = "$(awk -v ref="$ref" '$1==ref {print $2}' image-ids)"
+done
+bash infra/deploy/private/start

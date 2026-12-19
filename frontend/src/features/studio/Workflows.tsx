@@ -60,7 +60,7 @@ import { WorkflowPicker } from './CanvasStart'
 import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
-import { channelSkill, channels, isChannel, isVnpt, skillInfo } from './vnptSkills'
+import { channelSkill, channels, isChannel, isVnpt, skillInfo, vnptOutput } from './vnptSkills'
 import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 function SkillNode({ data, selected }: NodeProps<Block>) {
@@ -717,7 +717,13 @@ function Editor({
                         )}
                       </div>
                     )}
-                    {current.data.skill === 'model' ? (
+                    {vnptOutput(current.data.skill) ? (
+                      <label>Draft template
+                        <textarea aria-label="Draft template" rows={4} maxLength={600}
+                          value={current.data.text ?? ''} onChange={e => changeText(e.target.value)} />
+                        <small>Use {'{{text}}'} once to include the incoming row. Leave blank for the default template.</small>
+                      </label>
+                    ) : current.data.skill === 'model' ? (
                       <label>
                         Demo response
                         <select value={current.data.text} onChange={(e) => changeText(e.target.value)}>

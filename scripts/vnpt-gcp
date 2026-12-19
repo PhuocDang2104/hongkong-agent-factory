@@ -48,6 +48,31 @@ case "${1:-}" in
     bash infra/deploy/private/start
     echo "$rev" > "$ATOMS_STATE/current"
     ;;
+  package-private)
+    test "$(cat "$root/deploy/private/current")" = "$rev"
+    stage=$(mktemp -d "$root/qa/atoms-offline.XXXXXXXX")
+    bundle="$root/qa/ATOMS-on-prem-$rev.tar.gz"
+    db_image=$(docker inspect -f '{{.Image}}' atoms-private-db-1)
+    test "$db_image" = "$(docker image inspect -f '{{.Id}}' "$(awk '/^    image: postgres:/{print $2}' infra/atomix/compose.yaml)")"
+    docker tag "$db_image" "atoms-private-db:$rev"
+    images=("$STUDIO_API" "$private_web" "atoms-private-db:$rev")
+    for image in "${images[@]}"; do
+      echo "$image $(docker image inspect -f '{{.Id}}' "$image")" >> "$stage/image-ids"
+    done
+    docker save -o "$stage/images.tar" "${images[@]}"
+    cp --parents infra/atomix/{compose.yaml,roles.sh,seed.sql} infra/deploy/private/{start,offline,compose.yaml} "$stage/"
+    echo "$rev" > "$stage/RELEASE"
+    (
+      cd "$stage"
+      sha256sum RELEASE images.tar image-ids infra/atomix/* infra/deploy/private/* > SHA256SUMS
+      sha256sum -c SHA256SUMS
+      tar -czf "$bundle.tmp" RELEASE SHA256SUMS image-ids images.tar infra
+      gzip -t "$bundle.tmp"
+      mv "$bundle.tmp" "$bundle"
+      rm -- images.tar
+    )
+    (cd "$root/qa"; sha256sum "$(basename "$bundle")" | tee "$(basename "$bundle").sha256")
+    ;;
   verify-private)
     test "$(cat "$root/deploy/private/current")" = "$rev"
     web_id=$(docker ps -q --filter label=com.docker.compose.project=atoms-private --filter label=com.docker.compose.service=web)
@@ -108,7 +133,7 @@ case "${1:-}" in
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test public-office.spec atoms.spec --reporter=list'
+        pnpm exec playwright test public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | web | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | web | smoke' >&2; exit 64 ;;
 esac

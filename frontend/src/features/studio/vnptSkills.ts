@@ -53,6 +53,10 @@ export const details: Record<VnptSkill, { family: string; help: string; sample?:
 export const channelSkill = (key: unknown) => isVnpt(key) && details[key].family === bot
 export const vnptSource = (key: unknown) => isVnpt(key) && details[key].sample !== undefined
 export const vnptOutput = (key: unknown) => key === 'smartbotReply' || key === 'smartbotNotify'
+export const messageTemplates = {
+  smartbotReply: 'ATOMS đã nhận yêu cầu. Chuyên viên sẽ kiểm tra và phản hồi.',
+  smartbotNotify: 'Thông báo nội bộ · {{text}}',
+}
 export const vnptIntelligence = (key: unknown) => isVnpt(key) && !channelSkill(key)
 
 export function skillInfo(key: VnptSkill) {
@@ -95,7 +99,11 @@ export function previewVnpt(key: VnptSkill, rows: string[], sample = '', channel
     case 'smartbotReply':
     case 'smartbotNotify': {
       const action = key === 'smartbotReply' ? 'Reply' : 'Notify'
-      return input.map(line => '[' + channel + ' · ' + action + ' · Draft] ' + line)
+      const template = sample.trim() || messageTemplates[key]
+      if (template.length > 600 || template.split('{{text}}').length > 2)
+        throw Error('Use up to 600 characters and at most one {{text}} placeholder.')
+      const prefix = '[' + channel + ' · ' + action + ' · Draft] '
+      return input.map(line => prefix + template.replace('{{text}}', () => line.slice(0, 2000)))
     }
   }
 }

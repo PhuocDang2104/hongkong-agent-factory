@@ -3,7 +3,7 @@ import type { Edge, Node } from '@xyflow/react'
 import { clean, describe, modules } from './composer'
 import type { Person, Run } from './factory'
 import {
-  channelSkill, details, isChannel, isVnpt, previewVnpt, vnptIntelligence, vnptOutput,
+  channelSkill, details, isChannel, isVnpt, messageTemplates, previewVnpt, vnptIntelligence, vnptOutput,
   vnptSkills, vnptSource, type Channel,
 } from './vnptSkills'
 
@@ -48,7 +48,7 @@ export const isSource = (skill: Skill) =>
   vnptSource(skill) || ['x', 'facebook', 'rss', 'linkedin', 'input', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
 export function block(skill: Skill, x: number, y: number, label?: string,
-  text = isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
+  text = vnptOutput(skill) ? messageTemplates[skill] : isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
   const data: Block['data'] = { skill, label, text }
   if (channelSkill(skill)) data.channel = 'Zalo'
   return { id: skill, type: 'skill', position: { x, y }, data }
@@ -366,6 +366,19 @@ export function addSkill(
   const parents = graph.edges.filter(
     (e) => e.target === target.id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )
+  // Two channel actions should receive the same flow result, never each other's draft.
+  if (vnptOutput(skill)) {
+    const sibling = graph.nodes.find(n => vnptOutput(n.data.skill) && parents.some(e => e.source === n.id))
+    if (sibling) {
+      const input = graph.edges.filter(e => e.target === sibling.id)
+      const bottom = Math.max(...graph.nodes.map(n => n.position.y))
+      node.position = position ?? { x: sibling.position.x, y: bottom + 182 }
+      return {
+        nodes: [...graph.nodes, node],
+        edges: [...graph.edges, ...input.map(e => wire(e.source, node.id)), wire(node.id, target.id)],
+      }
+    }
+  }
   const nodes = graph.nodes.map((n) =>
     !position && !source && n.position.x >= x
       ? { ...n, position: { x: n.position.x + 181, y: n.position.y } }
