@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Một checkout từ GitHub trên Google Cloud · 20/12/2026
+
+- Đã đồng bộ commit `3902b7f` trên `main` từ GitHub tới `phuoc-web-vm`. [gcp-pull](../scripts/gcp-pull) chỉ chuyển phần lịch sử Git còn thiếu bằng bundle tạm, kiểm tra SHA-256 và cập nhật theo fast-forward. [vnpt-gcp](../scripts/vnpt-gcp) dùng trực tiếp `/srv/vnpt-agent-factory/deploy/checkout`, lấy mã cây từ Git, đối chiếu thay đổi bằng `git diff` và giữ khóa trong khi thao tác. Đã bỏ `gcp-sync` và cập nhật [runbook](runbooks/gcp.md).
+- Đã build, chạy `private` và `deploy` từ checkout cố định. Cả hai PostgreSQL đọc tập lệnh khởi tạo từ `deploy/checkout/infra/atomix/roles.sh`. Hai volume `atoms-private_studio` và `vnpt-factory_studio` được giữ nguyên. Mỗi API trả về 5 phòng, 10 agent và 10 nhiệm vụ mẫu. Sáu container đều healthy.
+- Trước khi xóa, đã xác minh không còn container gắn đường dẫn trong `sources/`. Nội dung 11 thư mục khớp với các cây Git trong lịch sử GitHub và 5 thư mục còn lại khớp với gói QA tương ứng. Đã xóa 16 thư mục snapshot và thư mục cha `sources/`, thu hồi 259.133.440 byte theo `du`. Giữ nguyên bằng chứng, các tệp nén QA, cấu hình, bí mật và dữ liệu. Không thao tác trên dịch vụ khác.
+- Sau khi xóa, `verify-private` đạt 8/8 và `smoke` trên HTTPS đạt 3/3, gồm văn phòng 3D. Chạy lại `gcp-pull` khi GitHub không có thay đổi vẫn giữ đúng một checkout. Thư mục gốc trên máy chủ chỉ còn `deploy/`, `evidence/` và `qa/`.
+
 ## ATOMS Sovereign · 20/12/2026
 
 [Đặc tả ATOMS](../ATOMS.md) · [Giao diện và kiến trúc BFSI](ATOMS-BFSI.pdf) · [Triển khai nội bộ](runbooks/gcp.md)
