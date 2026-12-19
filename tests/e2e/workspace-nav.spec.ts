@@ -210,6 +210,9 @@ test('agent cards search, run and open history using actual desk data', async ({
   await page.setViewportSize({ width: 1060, height: 760 })
   await expect(page.locator('.tool-card')).toHaveCount(4)
   await expect(page.getByRole('searchbox')).toHaveCount(1)
+  expect(await page.locator('.agent-card').evaluateAll(cards => new Set(cards.map(
+    el => getComputedStyle(el).getPropertyValue('--hue'),
+  )).size)).toBe(4)
   const filter = page.getByLabel('Search agents', { exact: true })
   await filter.fill('invoice')
   await expect(page.locator('.tool-card')).toHaveCount(1)

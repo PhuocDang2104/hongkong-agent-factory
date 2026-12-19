@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { craftRecipe } from '../src/features/studio/recipes'
-import { block, catalog, evaluate, insertChoice, type Choice } from '../src/features/studio/pipeline'
+import { block, radar, catalog, evaluate, insertChoice, type Choice } from '../src/features/studio/pipeline'
 import { routeRequest } from '../src/features/studio/factory'
 import {
   sameChoice, skillGroups, skillLimit, updateLibrary, validSet, type SkillSet,
@@ -47,6 +47,15 @@ describe('Skills/Tools and Query', () => {
     expect(validSet({ name: 'Scan', skills: [{ ...copy, steps: [] }] })).toBe(true)
     expect(validSet({ name: 'Bad', skills: [{ ...copy, base: 'output' } as unknown as Choice] })).toBe(false)
     expect(original.nodes).toHaveLength(1)
+  })
+
+  it('uses the existing model connection for a copy of the model', () => {
+    const copy = { ...craftRecipe('uppercase', 'Capital brief'), base: 'model' as const }
+    const graph = radar()
+    const changed = insertChoice(graph, copy)
+    expect(changed.nodes.filter(node => node.data.skill === 'model')).toHaveLength(1)
+    expect(evaluate(changed).lines).toEqual(evaluate(graph).lines.map(row => row.toUpperCase()))
+    expect(evaluate(graph).lines[0]).toContain('Robotics')
   })
 
   it('keeps a snapshot after edits or deletion and respects a rules-only build', () => {

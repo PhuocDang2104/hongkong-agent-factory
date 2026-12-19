@@ -16,7 +16,7 @@ ATOMS mô phỏng cách một nhóm phần mềm xử lý yêu cầu, xây dựn
 | Quality & Risk | Kiểm thử chức năng, quyền truy cập và tuân thủ |
 | Platform Operations | Đóng gói, quản lý phiên bản và lập kế hoạch vận hành |
 
-**Canvas** mở cùng **Query** để tạo công cụ. Khi chọn một agent hoặc worker, người dùng thấy đầu vào, các bước xử lý và đầu ra của đối tượng đó. **Agents** và **Activity** hiển thị nhiệm vụ và tiến trình của phiên đang chọn. Người dùng có thể tải công cụ mẫu hoặc tạo phiên riêng để cấu hình bảng dữ liệu, bảng công việc hay máy tính. Query xử lý yêu cầu bằng mẫu dựng sẵn trong trình duyệt. Tệp HTML tải xuống chạy độc lập và không chứa lịch sử trò chuyện.
+**Canvas** mở cùng **Query** để tạo công cụ. Người dùng chỉnh quy trình của agent tại bàn làm việc. Khi chọn nhân sự mặc định trong văn phòng 3D, camera phóng gần và khung bên hiển thị hồ sơ chỉ đọc. **Agents** cho chạy và xem lại kết quả. **Archive** tập hợp nhân sự và hoạt động của phiên đang chọn. Người dùng có thể tải công cụ mẫu hoặc tạo phiên riêng để cấu hình bảng dữ liệu, bảng công việc hay máy tính. Query xử lý yêu cầu bằng mẫu dựng sẵn trong trình duyệt. Tệp HTML tải xuống chạy độc lập và không chứa lịch sử trò chuyện.
 
 Bản độc lập dùng dữ liệu giả lập và lưu phiên trong trình duyệt. Việc triển khai lên hạ tầng doanh nghiệp và tích hợp mô hình AI thuộc phạm vi đề xuất. Xem [hợp đồng dữ liệu](../contracts/atomix.md) và [hướng dẫn trình diễn](demo-90s.md).
 

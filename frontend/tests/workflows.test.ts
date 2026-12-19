@@ -8,7 +8,7 @@ import {
   promptChange,
   radar,
   wire,
-  workerGraph,
+  roles,
 } from '../src/features/studio/pipeline'
 import { defaultWorkflow, desksFor, execute, initialRecord, publishWorkflow } from '../src/features/studio/operations'
 import { template } from '../src/features/studio/composer'
@@ -41,19 +41,15 @@ describe('Workflow canvases', () => {
     expect(() => evaluate({ ...graph, edges: graph.edges.slice(1) })).toThrow()
     expect(() => promptChange(graph, 'Upload my data')).toThrow()
   })
-  it('binds the selected worker context and scopes the result', () => {
-    const graph = workerGraph('zara', 'Zara')
-    checkWorker(graph)
-    expect(evaluate(graph, ['Verify permissions']).lines).toEqual(['Verify permissions', 'Check permissions'])
-    expect(graph.nodes.at(-1)?.data.label).toBe('Risk review')
+  it('describes all factory roles with input, responsibility and output', () => {
+    expect(Object.keys(roles)).toHaveLength(10)
+    expect(roles.zara).toEqual(['Access rules', 'Check permissions', 'Risk review'])
   })
-  it('shows role-specific inputs, operations and outputs without changing another graph', () => {
-    const iris = workerGraph('iris', 'Iris')
-    const test = workerGraph('theo', 'Theo')
+  it('shows role-specific inputs and outputs separately from the editable desk graph', () => {
     const report = deskGraph('Report', 'report')
-    expect(iris.nodes[0].data.label).toBe('User request')
-    expect(test.nodes[0].data.label).toBe('Test inputs')
-    expect(test.nodes.at(-1)?.data.label).toBe('Test plan')
+    expect(roles.iris[0]).toBe('User request')
+    expect(roles.theo[0]).toBe('Test inputs')
+    expect(roles.theo[2]).toBe('Test plan')
     expect(report.nodes.at(-1)?.data.label).toBe('Records summary')
     const [updated] = promptChange(report, 'Show original text')
     expect(evaluate(updated, ['Total | 3']).lines).toEqual(['Total | 3'])

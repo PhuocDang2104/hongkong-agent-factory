@@ -102,8 +102,8 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     return say('Mở Archive ở thanh bên, chọn phiên và phiên bản cần xem. Workers liệt kê thành viên theo vai trò. Activity hiển thị các bước đã chạy và cho tải công cụ khi hoàn tất.',
       'Open Archive in the sidebar and select a session and version. Workers lists the team by role. Activity shows the build timeline and lets you download the finished tool.')
   if (intent === 'skills')
-    return say('Mở Skills/Tools để chọn kỹ năng. Dùng Create skill để thử quy tắc “Remove duplicates, then limit to 3” và chọn Save skill. Trong Skill set, đặt tên rồi chọn Save set để dùng lại hoặc Use in Query để chuẩn bị lần tạo tiếp theo.',
-      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. In Skill set, name your selection and choose Save set to reuse it or Use in Query for your next build.')
+    return say('Mở Skills/Tools để chọn kỹ năng. Dùng Create skill để thử quy tắc “Remove duplicates, then limit to 3” và chọn Save skill. Chọn Create skill set, thêm kỹ năng và đặt tên. Chọn Save set rồi mở bộ đã lưu trong My skills để dùng Use in Query.',
+      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set in My skills and select Use in Query.')
   const task: Task | undefined = intent === 'summary' || intent === 'checklist' || intent === 'email' ? intent
     : previous?.waiting
   if (task) {

@@ -4,15 +4,15 @@
 
 | Thời gian | Thao tác | Điểm cần nói rõ |
 | --- | --- | --- |
-| 0–15 giây | Mở [Sovereignty](https://vnpt-agent-factory.34-87-189-25.sslip.io/#sovereignty) | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
-| 15–35 giây | Mở [Skills/Tools](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=skills), chọn VNPT, Ingest và Reply rồi lưu bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
+| 0–15 giây | Mở [Sovereignty](https://atoms-vnpt.duckdns.org/#sovereignty) | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
+| 15–35 giây | Mở [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), mở VNPT → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
 | 35–55 giây | Chọn **Use in Query**, nhập `Build a support ticket tracker` | Trong lúc dựng, xem tiến độ theo nhóm. Trợ lý chính giữ lịch sử cá nhân riêng. |
 | 55–80 giây | Đóng Query, chọn nút Reply, xem kênh và sửa nội dung, chạy **Run workflow** | Kiểm tra kết quả từng bước. Bản thử dừng ở nháp, không gửi tin ra ngoài. |
 | 80–90 giây | Mở **Archive → Activity** | Đối chiếu đúng phiên và phiên bản. Giới thiệu lựa chọn VPC nội bộ hoặc gói cài tại chỗ. |
 
 ## Các kịch bản mở rộng
 
-Mở [VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
+Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
 
 ## Industry Radar · Mở workflow từ bàn 01
 
@@ -34,8 +34,8 @@ Mở [VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=buildin
 
 ## Khi cần trình diễn riêng từng tính năng
 
-- Chọn [Lobby](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=lobby) để giữ góc máy trước sảnh. Chọn **Tower** để xem toàn cảnh.
-- Trong **Skills/Tools**, chọn **Deduplicate** và **Limit**, đặt tên bộ kỹ năng và bấm **Save set**. Bấm **Use in Query** và kiểm tra lại trong **Skills**.
+- Trong **Agentic Factory**, chọn một nhân sự và xem đầu vào, vai trò, đầu ra ở khung bên. Bấm logo ATOMS để trở lại toàn cảnh.
+- Trong **Skills/Tools**, bấm **Create skill set**, chọn **Deduplicate** và **Limit**, đặt tên bộ kỹ năng và bấm **Save set**. Mở lại bộ vừa lưu, bấm **Use in Query** và kiểm tra lại trong **Skills**.
 - Nhập một mục tiêu vào ô Query và giữ nguyên bản nháp. Chọn biểu tượng VNPT AI trên thanh đầu trang, nhập “Lập kế hoạch 15 phút tập thuyết trình”. Đóng trợ lý, kiểm tra bản nháp Query rồi mở lại trợ lý bằng biểu tượng nổi để cho thấy lịch sử riêng. Các câu trả lời minh họa dùng quy tắc chạy trong trình duyệt.
 
 ## Dịch vụ VNPT AI

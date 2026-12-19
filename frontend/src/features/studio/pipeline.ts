@@ -145,26 +145,6 @@ export function checkWorker(graph: Graph) {
   }
 }
 
-export function workerGraph(id: string, name: string): Graph {
-  const [input, step, result] = roles[id] ?? ['Assignment', name + ' · Worker', 'Handoff']
-  return {
-    nodes: [
-      block('context', 0, 30, input),
-      block('input', 0, 274, 'Instructions', step),
-      block('merge', 195, 150, 'Collect context'),
-      block('unique', 380, 150),
-      block('parse', 563, 150, step),
-      block('output', 820, 150, result),
-    ],
-    edges: [
-      wire('context', 'merge'),
-      wire('input', 'merge'),
-      wire('merge', 'unique'),
-      wire('unique', 'parse'),
-      wire('parse', 'output'),
-    ],
-  }
-}
 export function deskGraph(action: string, kind?: string): Graph {
   const steps: Record<string, [string, string, string]> = {
     digest: ['New headlines', 'Prepare digest', 'News digest'],
@@ -399,6 +379,12 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
     return addSkill(graph, choice, position, undefined, id)
   }
   if (!validRecipe(choice)) throw Error('Invalid factory skill.')
+  // A model copy replaces the existing model input, preserving its edges and format.
+  const model = choice.base === 'model' && graph.nodes.find(n => n.data.skill === 'model')
+  if (model) {
+    const replacement = { ...model, data: { ...model.data, label: choice.name, recipe: choice } }
+    return { ...graph, nodes: [...graph.nodes.filter(n => n !== model), replacement] }
+  }
   const next = choice.base ? insertChoice(graph, choice.base, position, id) : addSkill(graph, 'recipe', position, undefined, id)
   const node = next.nodes.at(-1)!
   const first = choice.steps[0]

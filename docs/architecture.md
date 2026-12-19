@@ -4,7 +4,7 @@ Xem [ATOMS](../ATOMS.md) cho sơ đồ VPC, hợp đồng phân loại ý địn
 
 ## Trình soạn thảo Flow
 
-Flow dùng React Flow để vẽ và chỉnh đồ thị. Mỗi workflow có bản nháp riêng trong localStorage. Cấu hình worker được phân tách theo phiên công cụ. Khi chạy thử, hệ thống kiểm tra kết nối, vòng lặp và giới hạn 32 node, 64 cạnh. Trình thực thi xử lý các đầu vào trước node nhận và ghi kết quả từng bước. Trợ lý cục bộ nhận các lệnh thêm nguồn, lọc từ khóa và giới hạn số mục.
+Flow dùng React Flow để vẽ và chỉnh đồ thị. Mỗi workflow có bản nháp riêng trong localStorage. Chỉ bàn agent mới có giao diện chỉnh workflow. Hồ sơ nhân sự mặc định lấy vai trò và nhiệm vụ của phiên hiện tại để hiển thị tóm tắt đầu vào và đầu ra ở khung bên. Khi chạy thử, hệ thống kiểm tra kết nối, vòng lặp và giới hạn 32 node, 64 cạnh. Trình thực thi xử lý các đầu vào trước node nhận và ghi kết quả từng bước. Trợ lý cục bộ nhận các lệnh thêm nguồn, lọc từ khóa và giới hạn số mục.
 
 Industry Radar dùng bài đăng, nhãn ảnh và tin RSS mẫu. Computer Vision đọc nhãn có sẵn và ChatGPT mô phỏng định dạng câu trả lời. Không gửi dữ liệu đến nhà cung cấp. Chỉ **Apply to desk** mới gắn đồ thị vào lượt chạy thật trên trình duyệt. Kết quả đi qua đồ thị trước khi lưu lịch sử và chuyển sang agent kế tiếp.
 

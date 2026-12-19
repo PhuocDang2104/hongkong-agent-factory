@@ -2,6 +2,7 @@ import { catalog, modelSkill, type Choice } from './pipeline'
 import { validRecipe } from './recipes'
 import toolSource from './tool.html?raw'
 import runtime from './tool-runtime.js?raw'
+import demoTemplate from './sample.json'
 import { clean, colors, describe, issue, modules, template, type Definition } from './composer'
 import { snapshot, state, type Studio, type Task } from './model'
 
@@ -195,8 +196,12 @@ export function project(data: Studio, s: Session, version: number, now: number) 
   const demo = s.id === starter.id
   const v = s.versions[version - 1]
   const time = demo ? snapshot(data, now - data.started).time : now
+  // The office service supplies the timeline. The starter lesson uses Industry Radar's brief.
   const tasks: Task[] = demo
-    ? data.tasks
+    ? data.tasks.map(task => {
+      const lesson = demoTemplate.tasks.find(t => t.agent === task.agent)
+      return lesson ? { ...task, title: lesson.title, detail: lesson.detail, artifact: lesson.artifact } : task
+    })
     : !v
       ? []
       : plan(v.spec, v.request, version).map(([agent, title, detail], i) => ({

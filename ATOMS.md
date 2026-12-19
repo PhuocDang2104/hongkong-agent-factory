@@ -6,7 +6,7 @@
 
 **Hồ sơ sản phẩm và kiến trúc kỹ thuật** · VNPT AI Hackathon 2026 · Cập nhật 20/12/2026
 
-[Trải nghiệm demo](https://vnpt-agent-factory.34-87-189-25.sslip.io/) · [UI/UX và thiết kế BFSI dạng PDF](docs/ATOMS-BFSI.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/vnpt-agent-factory)
+[Trải nghiệm demo](https://atoms-vnpt.duckdns.org/) · [UI/UX và thiết kế BFSI dạng PDF](docs/ATOMS-BFSI.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/vnpt-agent-factory)
 
 | Tôi muốn tìm hiểu | Mục liên quan |
 | --- | --- |
@@ -61,12 +61,13 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 
 ### Trải nghiệm hiện tại
 
-1. Từ [trang chủ](https://vnpt-agent-factory.34-87-189-25.sslip.io/) chọn **Sovereignty** để xem bốn trụ cột bằng tiếng Việt hoặc tiếng Anh. **Open factory** mở tòa tháp và **Agentic Factory** mở văn phòng tròn. Có thể bỏ qua 3D để đi thẳng vào [Canvas](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=canvas).
+1. Từ [trang chủ](https://atoms-vnpt.duckdns.org/) chọn **Sovereignty** để xem bốn trụ cột bằng tiếng Việt hoặc tiếng Anh. **Open factory** mở tòa tháp và **Agentic Factory** mở văn phòng tròn. Có thể bỏ qua 3D để đi thẳng vào [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas).
 2. Trong **Query → New agent**, mô tả mục tiêu. Ví dụ `Build a support ticket tracker` tạo công cụ quản lý yêu cầu hỗ trợ. Trình dựng dùng mẫu và quy tắc cục bộ. Mỗi lần sửa sinh phiên bản mới trong phiên hiện tại.
-3. Trong [Skills/Tools](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=skills), chọn kỹ năng, thay đổi thứ tự, đặt tên và **Save set**. **Use in Query** đưa bộ đã chọn vào lần tạo tiếp theo. **My tools** mở lại công cụ đã dựng. Sửa một kỹ năng trong thư viện không viết lại bản sao nằm trong các đồ thị đã lưu.
+3. Trong [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), chọn một thẻ để xem định nghĩa và cặp đầu vào, đầu ra. **Edit with Query** nhận quy tắc xử lý văn bản. **Create a copy** giữ nguyên bản gốc. **My skills** chứa cả các công cụ đã dựng. Chọn **Create skill set** để ghép các kỹ năng theo thứ tự, đặt tên rồi bấm **Save set**. Mở bộ đã lưu và chọn **Use in Query**. Bản sao trong bộ và quy trình đã lưu vẫn giữ cấu hình cũ khi kỹ năng gốc thay đổi.
 4. Trong **Canvas**, chọn nút để xem đầu vào, cấu hình và đầu ra. Chạy **Run workflow** trước khi **Apply to desk**. **Detach** bỏ cấu hình gắn tại bàn. Lịch và lịch sử di chuyển theo agent khi đổi bàn.
-5. Trong [Agents](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents), chạy thủ công hoặc đặt lịch. **Archive → Workers** hiển thị người thực hiện, **Activity** hiển thị hoạt động của cùng phiên và phiên bản.
-6. Tải tệp HTML nếu cần dùng công cụ ngoài văn phòng. Tệp chứa định nghĩa công cụ và mã chạy cố định. Lịch, bản ghi trong trình duyệt, lịch sử chat và kết nối nhà cung cấp không đi kèm tệp.
+5. Trong [Agents](https://atoms-vnpt.duckdns.org/?view=agents), lọc theo tên từ thanh trên, bấm **Run** để chạy và bấm thời điểm chạy để xem kết quả gần nhất. Mở Canvas từ tiêu đề thẻ. Menu **…** cho phép mở bàn làm việc 3D, đặt lịch tại bàn, sửa trong Query hoặc tải công cụ. **Archive → Workers** hiển thị người thực hiện, **Activity** hiển thị hoạt động của cùng phiên và phiên bản.
+6. Khi bấm vào một nhân sự mặc định trong **Agentic Factory**, camera tiến đến chỗ ngồi và khung bên trình bày chức năng, đầu vào, đầu ra, nhiệm vụ cùng nhật ký. Hồ sơ này chỉ cho phép xem. Danh sách trong Canvas chỉ chứa agent được gán bàn.
+7. Tải tệp HTML nếu cần dùng công cụ ngoài văn phòng. Tệp chứa định nghĩa công cụ và mã chạy cố định. Lịch, bản ghi trong trình duyệt, lịch sử chat và kết nối nhà cung cấp không đi kèm tệp.
 
 | Không gian | Dữ liệu được dùng | Tác động |
 | --- | --- | --- |
@@ -134,7 +135,7 @@ Danh mục được khai báo tại [vnptSkills.ts](frontend/src/features/studio
 
 **Mô phỏng trên Canvas và tải tệp là hai đường xử lý riêng.** Chọn nút OCR hoặc STT trong thư viện không tải bất kỳ tệp nào. Hộp **Query → VNPT AI** chỉ cho gửi tệp khi gateway thông báo sẵn sàng và người dùng xác nhận. Kích thước phải dưới 10.000.000 byte. Nội dung đã nhận dạng cần được kiểm tra trước khi đưa vào bản nháp tối đa 700 ký tự. Chi tiết ở [VNPT AI](docs/vnpt-ai.md).
 
-![Tab VNPT gồm 11 kỹ năng và bộ Zalo inbox đã lưu trong Skills/Tools](docs/images/atoms-vnpt-library.png)
+![Danh mục VNPT gồm 11 kỹ năng trong Skills/Tools](docs/images/atoms-vnpt-library.png)
 
 ### Ba bộ mẫu có thể tạo ngay
 
@@ -146,8 +147,8 @@ Danh mục được khai báo tại [vnptSkills.ts](frontend/src/features/studio
 
 ### Thử luồng Zalo trong hai phút
 
-1. Vào **Skills/Tools → VNPT**, chọn **SmartBot · Ingest** và **SmartBot · Reply**. Lưu tên `Zalo inbox`.
-2. Chọn **Use in Query**, gửi `Build a support ticket tracker`. Chờ bản dựng hoàn thành rồi đóng khung Query.
+1. Vào **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create skill set** rồi thêm **SmartBot · Reply**. Dùng **Save set** lưu tên `Zalo inbox`.
+2. Mở **Zalo inbox** trong **My skills**, chọn **Use in Query**, gửi `Build a support ticket tracker`. Chờ bản dựng hoàn thành rồi đóng khung Query.
 3. Chọn nút **Ingest**, đặt **SmartBot channel** là **Zalo**. Dùng câu hỏi mẫu về TF-1041.
 4. Chọn nút **Reply**, chọn **Telegram**, sửa **Draft template** thành “Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.” Chọn **Run workflow**.
 5. Mở kết quả và nhật ký thực thi. Kiểm tra có nhãn `Draft`, đúng kênh và không lặp mã hồ sơ trong câu trả lời. Thử thêm **Notify** để có hai nhánh đầu ra từ cùng kết quả.
@@ -305,8 +306,8 @@ Thiết kế dự kiến tách [tiến trình hiển thị và tiến trình ch�
 Nhánh chính là `main` trong [PhuocDang2104/vnpt-agent-factory](https://github.com/PhuocDang2104/vnpt-agent-factory). Máy phát triển chỉ sửa mã, làm việc với Git, chuyển tệp và rà soát bằng chứng. Các lệnh build, chạy kiểm thử và triển khai thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`.
 
 1. Kiểm tra thay đổi, tài sản và dữ liệu mẫu trước khi commit. Loại tệp môi trường, mã truy cập, tài liệu nguồn của người dùng và hồ sơ thật. Đẩy nhánh đã kiểm tra lên GitHub.
-2. Tại thư mục repo trên máy phát triển, chạy `bash scripts/gcp-pull` trong Git Bash. Script [gcp-pull](scripts/gcp-pull) fetch lại nhánh từ GitHub, so sánh với HEAD, chuyển phần lịch sử còn thiếu qua Git bundle tạm trên SSH và kiểm tra tổng kiểm. VM cập nhật `deploy/checkout` bằng `git pull --ff-only`, đối chiếu commit và mã cây. VM không cần lưu token GitHub.
-3. Trên VM, chuyển vào checkout cố định `/srv/vnpt-agent-factory/deploy/checkout`. Dùng [vnpt-gcp](scripts/vnpt-gcp) theo trình tự dưới đây. Image dùng mã cây Git của HEAD làm nhãn phiên bản. Mọi lần phát hành dùng chung một checkout. Quy trình build dùng lockfile và base image theo digest. Phiên bản bản vá Alpine phụ thuộc chỉ mục tại thời điểm dựng.
+2. Tại thư mục repo trên máy phát triển, chạy `bash scripts/gcp-pull` trong Git Bash. Script [gcp-pull](scripts/gcp-pull) fetch lại nhánh từ GitHub, so sánh với HEAD, chuyển phần lịch sử còn thiếu qua Git bundle tạm trên SSH và kiểm tra tổng kiểm. VM cập nhật `/srv/vnpt-agent-factory` bằng `git pull --ff-only`, đối chiếu commit và mã cây. VM không cần lưu token GitHub.
+3. Trên VM, mã nguồn và `.git` nằm ngay ở gốc. Chuyển vào `/srv/vnpt-agent-factory`. Dùng [vnpt-gcp](scripts/vnpt-gcp) theo trình tự dưới đây. Image dùng mã cây Git của HEAD làm nhãn phiên bản. Mọi lần phát hành dùng chung một checkout. Quy trình build dùng lockfile và base image theo digest. Phiên bản bản vá Alpine phụ thuộc chỉ mục tại thời điểm dựng.
 4. Ghi commit, mã cây, kết quả, SHA-256 của gói và các giới hạn vào [biên bản nghiệm thu](docs/acceptance.md). Chỉ chọn bản đã qua kiểm tra đúng môi trường làm mốc khôi phục.
 
 ```bash

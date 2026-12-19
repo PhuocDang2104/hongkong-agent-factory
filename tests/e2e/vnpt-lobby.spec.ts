@@ -37,6 +37,7 @@ test('the lobby link holds the entrance, then returns to the whole tower', async
   await settle()
   const profile = page.locator('.factory-profile')
   await expect(profile).toContainText('Read only')
+  await expect(profile).toContainText('Define the daily brief')
   await expect(profile.locator('.profile-flow')).toContainText('Requirements')
   await expect(page.locator('.workflow-editor, .react-flow')).toHaveCount(0)
   await shot(page, 'factory-profile')

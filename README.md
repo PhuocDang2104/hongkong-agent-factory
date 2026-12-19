@@ -4,7 +4,7 @@
 
 > ATOMS Sovereign is a multi-agent software factory that empowers banking teams to build, validate, and deploy their own applications while retaining control over their data, infrastructure, and software.
 
-[Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://vnpt-agent-factory.34-87-189-25.sslip.io/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
+[Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://atoms-vnpt.duckdns.org/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
 
 ## Bản triển khai
 
@@ -14,17 +14,19 @@
 | On-Premises | [Tải gói Linux x86_64 và SHA-256](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291). [Hướng dẫn cài đặt ngoại tuyến](ATOMS.md#83-cài-tại-chỗ-khi-máy-đích-không-có-internet) dùng cùng web riêng, FastAPI và PostgreSQL 16. |
 | VNPT AI Hackathon 2026 | Demo công khai dùng dữ liệu mẫu, cơ sở dữ liệu và mạng riêng biệt với bản nội bộ. Không dùng hồ sơ thật. |
 
-Trong **Skills/Tools → VNPT**, chọn **SmartBot · Ingest** và **SmartBot · Reply**, lưu bộ rồi bấm **Use in Query**. Thử **Build an expense tracker**. Trong Canvas, chọn kênh ở từng bước và chạy **Run workflow**. Kết quả là bản nháp cục bộ. Bộ kỹ năng cũng có SmartVoice, SmartReader và vnSocial. Trợ lý chính chỉ được phép nhận nhãn ý định từ SmartBot khi bật gateway riêng.
+Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create skill set** và thêm **SmartBot · Reply**. Lưu bộ, mở lại từ **My skills** rồi bấm **Use in Query**. Thử **Build an expense tracker**. Trong Canvas, chọn kênh ở từng bước và chạy **Run workflow**. Kết quả là bản nháp cục bộ. Bộ kỹ năng cũng có SmartVoice, SmartReader và vnSocial. Trợ lý chính chỉ được phép nhận nhãn ý định từ SmartBot khi bật gateway riêng.
 
 ## Văn phòng và công cụ
 
-[Tham quan VNPT Tower](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Danh sách Agents](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
+Bản demo chính nằm tại [atoms-vnpt.duckdns.org](https://atoms-vnpt.duckdns.org/). Phiên làm việc và lịch sử trên tên miền cũ vẫn nằm trong trình duyệt ở địa chỉ cũ. Mỗi tên miền có vùng lưu trữ riêng.
+
+[Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
 Mở **3D** để xem mô hình tháp VNPT. Thân tháp tròn, kính phản xạ, dải ốp trắng và mái cong được dựng từ ảnh tham chiếu. Cả hai tầng làm việc dùng bán kính 18,4 m, với chiều cao tầng 4,25 m trong mô hình. Kích thước là ước lượng để giữ không gian thao tác trong ứng dụng.
 
-Chọn [Lobby](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=lobby) để dừng trước sảnh, **Tower** để trở về toàn cảnh. Hai nút biểu tượng VNPT AI ở thanh trên và góc dưới bên phải mở cùng một trợ lý cá nhân. Trợ lý dùng quy tắc cục bộ, hỗ trợ tiếng Việt và tiếng Anh. Lịch sử và bản nháp của từng cuộc trò chuyện được lưu riêng trong trình duyệt. Chỉ dùng dữ liệu mẫu, nhất là trên máy dùng chung.
+Trong **Agentic Factory**, bấm một nhân sự mặc định để phóng gần và xem hồ sơ chỉ đọc với nhiệm vụ, đầu vào và đầu ra. Chọn logo ATOMS để trở về toàn cảnh. Hai nút biểu tượng VNPT AI ở thanh trên và góc dưới bên phải mở cùng một trợ lý cá nhân ở cạnh phải, cao hết màn hình. Trợ lý dùng quy tắc cục bộ, hỗ trợ tiếng Việt và tiếng Anh. Lịch sử và bản nháp của từng cuộc trò chuyện được lưu riêng trong trình duyệt. Chỉ dùng dữ liệu mẫu, nhất là trên máy dùng chung.
 
-[Skills/Tools](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=skills) dùng chung danh mục với **New agent → Skills** trong Query. Chọn kỹ năng, sắp thứ tự và nhấn **Save set** để lưu một bộ. Dùng **Use in Query** để áp dụng cho lần tạo tiếp theo. **My tools** mở lại các công cụ đã tạo. Trong [Archive](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=archive), chọn phiên và phiên bản rồi chuyển giữa **Workers** và **Activity**.
+[Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills) dùng chung danh mục với **New agent → Skills** trong Query. Bấm một thẻ để xem định nghĩa, đầu vào và đầu ra. Dùng **Edit with Query** để sửa quy tắc hoặc tạo bản sao. **Create skill set** mở hộp chọn và xếp thứ tự. Dùng **Save set** để lưu, mở bộ đã lưu rồi chọn **Use in Query**. Mục **My skills** gồm cả công cụ đã dựng. Trong [Archive](https://atoms-vnpt.duckdns.org/?view=archive), chọn phiên và phiên bản rồi chuyển giữa **Workers** và **Activity**.
 
 Bấm **Agentic Factory** để thăm 5 phòng ban hoặc **Agents** để sắp xếp bàn làm việc. Tại **Query → VNPT AI**, có thể mở GoMeet. Bản demo công khai chỉ đọc dữ liệu mẫu. Gateway riêng hỗ trợ nhận dạng giọng nói từ tệp bằng SmartVoice và có cấu hình thử nghiệm cho SmartReader OCR. Cần khóa dịch vụ và tài liệu OCR của đội để chạy thật.
 
@@ -36,7 +38,7 @@ Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` t
 
 [Workspace contract](contracts/atomix.md) · [3D assets and licenses](assets/district/README.md) · [Test record](docs/acceptance.md)
 
-[Tour the factory](https://vnpt-agent-factory.34-87-189-25.sslip.io/) · [Demo login](https://vnpt-agent-factory.34-87-189-25.sslip.io/login) · [3D office](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=building) · [Canvas](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=canvas)
+[Tour the factory](https://atoms-vnpt.duckdns.org/) · [Demo login](https://atoms-vnpt.duckdns.org/login) · [3D office](https://atoms-vnpt.duckdns.org/?view=building) · [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas)
 
 Scroll through **Build**, **Office** and **Ship** or choose a chapter. Drag the 3D scene or use the arrow keys to turn it. Press Home to center it. Devices without WebGL show still renders of the same stations.
 
@@ -73,7 +75,7 @@ pnpm run build:factory
 pnpm run preview
 ```
 
-Open [the tour](http://127.0.0.1:4173/), [3D Office](http://127.0.0.1:4173/?view=building) or [Canvas](http://127.0.0.1:4173/?view=canvas). Canvas opens with **Build an agent** and **Query**. Select a desk or worker from the menu beside **Agent workflow** to see its own process. A new build opens the assigned agent’s graph. This route works without WebGL. For development, use `pnpm dev`. The command `pnpm build` remains the private console build. Run `pnpm lint` and `pnpm test` to check the frontend.
+Open [the tour](http://127.0.0.1:4173/), [3D Office](http://127.0.0.1:4173/?view=building) or [Canvas](http://127.0.0.1:4173/?view=canvas). Canvas opens with **Build an agent** and **Query**. Select an agent desk from the menu beside **Agent workflow** to see its own process. A new build opens the assigned agent’s graph. This route works without WebGL. For development, use `pnpm dev`. The command `pnpm build` remains the private console build. Run `pnpm lint` and `pnpm test` to check the frontend.
 
 ## Explore Industry Radar
 
@@ -97,10 +99,10 @@ Open **Agentic Factory** and ask Query to **Build an industry news agent for rob
 
 1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agentic Factory** to enter the office and open **Query** automatically.
 2. Each page load selects **Industry Radar**. The four-minute simulation loops automatically. Choose a saved session in Query to resume personal work. Its worked example shows how eight inputs become five new stories and includes a **Download example tool** button. To start another session, choose **New agent**. Try “Build an expense tracker”, “Add fields: Project, Budget:number”, “Rename to Travel expenses” and “What changed?”. For exact control, use **Edit settings**. Query uses a built-in template assistant for record tables, boards and calculators. It does not call an external model or run user code.
-3. Switch between **3D** and **Canvas** in the header. Canvas shows the inputs, skills, model and output of one selected agent or worker. The icon rail opens **Office**, **Agents**, **Skills/Tools**, **Archive** and **Settings**. The right panel provides quick access to activity, agents, workers and Query. Sending a build request opens its workflow in Canvas. Select a department or agent for the assignment and event log. Use **Ctrl K** or **Cmd K** to search. Personal builds progress through local assembly and validation steps.
+3. Switch between **3D** and **Canvas** in the header. Canvas shows the inputs, skills, model and output of the selected desk agent. The icon rail opens **Office**, **Agents**, **Skills/Tools**, **Archive** and **Settings**. The right panel provides quick access to activity, agents, workers and Query. Sending a build request opens its workflow in Canvas. Select a department or agent for the assignment and event log. Use **Ctrl K** or **Cmd K** to search. Personal builds progress through local assembly and validation steps.
 4. Use **Download tool** after the build. Open the standalone HTML file in a browser to enter, edit and export sample records. Each version has its own storage key. Chat history and records are excluded from the file. Sessions stay in local browser storage, so changing browsers, clearing site data or changing the site origin will change what you see.
 
-Use the sun or moon in the header to switch between light and true black. Each department has one pixel animal on the 3D floor and in **Workers**. Product uses foxes, Architecture owls, Software Engineering cats, Quality raccoons and Operations a penguin. Coat and jacket colors identify the ten workers. Search by name, animal, role or task. Expand a worker to inspect its log and open its workflow. In **Settings**, enable **Reduce motion** for a static tower overview and seated agents. Preferences are saved in the browser.
+Use the sun or moon in the header to switch between light and true black. Each department has one pixel animal on the 3D floor and in **Workers**. Product uses foxes, Architecture owls, Software Engineering cats, Quality raccoons and Operations a penguin. Coat and jacket colors identify the ten workers. Search by name, animal, role or task. Expand a worker to inspect its log. **View profile** opens the read-only input, role and output summary. In **Settings**, enable **Reduce motion** for a static tower overview and seated agents. Preferences are saved in the browser.
 
 See the [Google Cloud deployment guide](docs/runbooks/gcp.md) for the current site.
 

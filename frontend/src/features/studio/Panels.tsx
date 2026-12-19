@@ -400,7 +400,7 @@ export function Sidebar({
                     </div>
                   </>
                 )}
-                <button className="light-button" onClick={() => locate(selected)}>
+                <button className="light-button locate-worker" onClick={() => locate(selected)}>
                   <Layers />
                   Locate in 3D
                 </button>

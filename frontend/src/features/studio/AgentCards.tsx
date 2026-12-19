@@ -2,26 +2,30 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import {
   Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, Eye, FileText,
   Landmark, Layers, ListChecks, MessageSquare, Newspaper, NotebookText, Package,
-  Play, Radio, ReceiptText, Table2, AudioLines, Workflow,
+  Play, Rss, ReceiptText, Table2, AudioLines, Workflow,
 } from 'lucide-react'
 import { clean } from './composer'
+import { pickName } from './skillCatalog'
 import { deskNumber } from './DeskPanel'
 import { building, download, starter, titleOf, type Session } from './factory'
-import { initialRecord, type Settings } from './operations'
+import { initialRecord, type RecordState } from './operations'
 import type { Actions } from './Panels'
 
-function identity(session: Session, action?: Settings['action']) {
+function identity(session: Session, record?: RecordState) {
+  const action = record?.settings.action
   const spec = session.versions.at(-1)!.spec
-  const text = clean([spec.title, ...(session.skills ?? []).map(s => typeof s === 'string' ? s : s.name)].join(' '))
+  const skills = session.skills ?? []
+  const text = clean([spec.title, ...skills.map(pickName), ...(record?.workflow?.nodes.map(n => n.data.skill) ?? [])].join(' '))
   if (action === 'radar' || action === 'digest')
-    return { from: Radio, to: Newspaper, hue: 215, description: action === 'radar'
+    return { from: Rss, to: Newspaper, hue: 215, description: action === 'radar'
       ? 'Turns social posts and RSS feeds into a daily industry brief.'
       : 'Finds new headlines in the selected feeds and removes repeats.' }
   if (action === 'package')
     return { from: FileText, to: Package, hue: 194, description: 'Packages the latest version as an offline application.' }
   const fields = spec.fields.slice(0, 3).map(f => f.name).join(', ')
-  const description = 'Summarizes records by ' + fields + '.'
-  if (/stt|tts|conversation|audio|voice|call|cuoc goi/.test(text))
+  const description = skills.length ? 'Processes records with ' + skills.slice(0, 3).map(pickName).join(', ') + '.'
+    : 'Tracks ' + fields + '.'
+  if (/\b(stt|tts|conversation|audio|voice|calls?|cuoc goi)\b/.test(text))
     return { from: AudioLines, to: NotebookText, hue: 264, description }
   if (/payment|bank|thanh toan|reconcil|ngan hang/.test(text))
     return { from: Landmark, to: ListChecks, hue: 34, description }
@@ -54,7 +58,7 @@ function AgentCard({ session, now, actions }: { session: Session; now: number; a
   const running = ops.working === id
   const pending = building(rev) && id !== starter.id
   const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed ? 'Review' : 'Ready'
-  const { from: Input, to: Output, hue, description } = identity(session, record?.settings.action)
+  const { from: Input, to: Output, hue, description } = identity(session, record)
   const query = () => { work.pick(id); show('Query') }
   async function run() {
     const ok = await ops.run(id)
@@ -67,7 +71,7 @@ function AgentCard({ session, now, actions }: { session: Session; now: number; a
         <span className="card-flow" aria-hidden="true">
           <span className="agent-port"><Input /></span>
           <span className="agent-link"><ChevronRight /></span>
-          <span className="agent-bot"><i /><b /><i /></span>
+          <span className="agent-bot" data-style={hue % 5}><i /><b /><i /></span>
           <span className="agent-link"><ChevronRight /></span>
           <span className="agent-port"><Output /></span>
         </span>

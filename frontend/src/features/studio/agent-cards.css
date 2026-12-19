@@ -16,6 +16,7 @@
 }
 .studio.evening .agent-card { --tile: #192533; --rule: #304257; --quiet: #adc2d7; --tone: hsl(var(--hue) 95% 74%) }
 .studio .agent-card:is(:hover,:focus-within) { border-color: color-mix(in srgb, var(--tone) 55%, var(--rule)) }
+.studio.evening .page-agents .work-tools { background: #132030; border-color: #283b51 }
 .studio .agent-card .tool-info {
   display: block; width: 100%; text-align: left; background: transparent;
   color: var(--ink); padding: 0; border-radius: 16px 16px 0 0;
@@ -27,7 +28,7 @@
     var(--tint);
   --tint: color-mix(in srgb, hsl(var(--hue) 92% 50%) 10%, var(--tile));
   border-radius: inherit;
-  height: 80px; padding-inline: 12%;
+  height: 84px; padding-inline: 12%;
   display: flex; justify-content: center; align-items: center;
   color: var(--tone);
 }
@@ -60,14 +61,14 @@
   box-shadow: 0 1px 3px #fff9, inset 0 1px 5px #031027; border: 1px solid var(--shine);
 }
 .agent-bot b::before, .agent-bot b::after { content: ''; width: 5px; height: 11px; border-radius: 9px; background: var(--shine); box-shadow: 0 0 7px var(--shine) }
-.agent-card:nth-child(even) .agent-bot b::after, .agent-card .tool-info:hover .agent-bot b::after { width: 11px; height: 5px }
-.agent-card:nth-child(3n) .agent-bot::after { width: 16px; border-radius: 6px; top: -9px }
+.agent-bot[data-style="3"] b::after, .agent-card .tool-info:hover .agent-bot b::after { width: 11px; height: 5px }
+.agent-bot[data-style="4"]::after { width: 16px; border-radius: 6px; top: -9px }
 .agent-title { display: flex; align-items: center; padding: 13px 15px 0; gap: 7px }
 .agent-title strong { font-size: 17px; font-weight: 680; letter-spacing: -.035em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .agent-title svg { flex: none; margin-left: auto; color: var(--quiet) }
 .studio .agent-title small { font-size: 11px; color: var(--quiet); opacity: .8; font-weight: 500; white-space: nowrap }
 .agent-description {
-  font-size: 13px; line-height: 20px; font-weight: 400; margin: 4px 15px 11px; display: -webkit-box;
+  font-size: 14px; line-height: 20px; font-weight: 400; margin: 4px 15px 11px; display: -webkit-box;
   color: var(--quiet); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
 .agent-controls { display: flex; align-items: center; padding: 9px 0; margin: 0 15px; border-top: 1px solid var(--rule); gap: 7px }
@@ -96,6 +97,7 @@
 .studio .agent-result button { font-size: 12px; color: var(--primary); padding: 3px }
 .agent-result button:first-child { float: right }
 
+.studio.inspecting-worker .locate-worker { display: none }
 .studio.inspecting-worker .work-drawer { width: clamp(340px, 26vw, 383px) }
 .factory-profile { font-size: 13px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere }
 .profile-lock { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--primary); font-weight: 600; margin: 12px 0 6px }
