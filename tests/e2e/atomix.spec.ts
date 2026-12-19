@@ -149,7 +149,7 @@ test('replay, focus, keyboard controls and responsive navigation', async ({ page
   await expect(button('Workers')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.agent-record')).toHaveCount(10)
   await page.locator('.team-member').first().click()
-  await button('Open worker').click()
+  await button('View profile').click()
   await expect(page.locator('.bio')).toContainText('Business Analyst')
   await page.keyboard.press('Escape')
   await button('Activity').click()

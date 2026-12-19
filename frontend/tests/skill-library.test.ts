@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { craftRecipe } from '../src/features/studio/recipes'
-import { catalog, type Choice } from '../src/features/studio/pipeline'
+import { block, catalog, evaluate, insertChoice, type Choice } from '../src/features/studio/pipeline'
 import { routeRequest } from '../src/features/studio/factory'
 import {
   sameChoice, skillGroups, skillLimit, updateLibrary, validSet, type SkillSet,
@@ -34,6 +34,19 @@ describe('Skills/Tools and Query', () => {
       expect(validSet({ name: 'Invalid', skills: skills as Choice[] })).toBe(false)
     }
     expect(validSet({ ...set, name: '  ' })).toBe(false)
+  })
+
+  it('copies a source with its data and executes new rules without bypassing model restrictions', () => {
+    const copy = { ...craftRecipe('limit to 1', 'One line'), base: 'ocr' as const }
+    const output = block('output', 400, 0)
+    const original = { nodes: [output], edges: [] }
+    const graph = insertChoice(original, copy, undefined, 'scan')
+    expect(graph.nodes[1].data.skill).toBe('ocr')
+    expect(evaluate(graph, []).lines).toEqual(evaluate(insertChoice(original, 'ocr', undefined, 'scan'), []).lines.slice(0, 1))
+    expect(routeRequest('Read without a model', [copy]).skills).toEqual([])
+    expect(validSet({ name: 'Scan', skills: [{ ...copy, steps: [] }] })).toBe(true)
+    expect(validSet({ name: 'Bad', skills: [{ ...copy, base: 'output' } as unknown as Choice] })).toBe(false)
+    expect(original.nodes).toHaveLength(1)
   })
 
   it('keeps a snapshot after edits or deletion and respects a rules-only build', () => {
