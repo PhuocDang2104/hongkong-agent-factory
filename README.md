@@ -4,7 +4,7 @@
 
 > ATOMS Sovereign is a multi-agent software factory that empowers banking teams to build, validate, and deploy their own applications while retaining control over their data, infrastructure, and software.
 
-[Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://atoms-vnpt.duckdns.org/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
+[Nguyên lý ATOMS từ tạo agent đến vận hành](docs/nguyen-ly-atoms.md) · [Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://atoms-vnpt.duckdns.org/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
 
 ## Bản triển khai
 

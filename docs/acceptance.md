@@ -1,5 +1,9 @@
 # Nghiệm thu ATOMS
 
+## Tài liệu nguyên lý sản phẩm · 20/12/2026
+
+Đã bổ sung [Nguyên lý ATOMS](nguyen-ly-atoms.md) và liên kết từ README cùng đặc tả tổng. Đã đối chiếu luồng tạo phiên bản, thực thi tại bàn, chuyển kết quả giữa các agent và ví dụ `INV-72` với mã nguồn ở `204c79a` và [ca kiểm thử VNPT](../frontend/tests/atoms.test.ts). Ví dụ thay số hóa đơn là hướng dẫn tự thử. Đợt này chỉ thay đổi Markdown, không thay đổi ứng dụng hay chạy lại kiểm thử sản phẩm.
+
 ## Giao diện nhà máy và tên miền ATOMS · 20/12/2026
 
 Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
