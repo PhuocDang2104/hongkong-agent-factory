@@ -1,8 +1,14 @@
 # Nghiệm thu ATOMS
 
-## Hero toàn cảnh · 20/12/2026
+## Khôi phục hero và giảm zoom · 20/12/2026
 
-Bản [fdf3bdf](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) trên [ATOMS](https://atoms-vnpt.duckdns.org/) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh và cách đối chiếu giao diện](visual-review.md#hero-toàn-cảnh).
+Bản [60e807b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên [ATOMS](https://atoms-vnpt.duckdns.org/) khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
+
+[Ảnh Build](images/atoms-landing.png) chụp trên `phuoc-web-vm`. Trong `/srv/vnpt-agent-factory/evidence/49772b469aa47c363f044f17df3d92ac7180e6d7/tour/` có ảnh ba điểm dừng, hai đoạn chuyển, chiều cuộn ngược và khổ 390 × 844. Đã kiểm tra bằng Chromium với dữ liệu mẫu. Lint, build, 51 kiểm thử frontend, 10 kiểm thử nội bộ và 3 kiểm thử HTTPS công khai đều đạt. Chỉ cập nhật container web ở bản công khai.
+
+## Hero toàn cảnh đã thay thế · 20/12/2026
+
+Bản thử [fdf3bdf](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh của bản thử](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/09f9483405c157f080e5cfae3e066fe90ad1aede/docs/visual-review.md).
 
 Kiểm tra trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Log, ảnh chụp và bản kết xuất WebP nằm trong `evidence/75ef1d035d68cefa3f6df4052f6be8c2cd41e4de/`. Dùng Chromium với Mesa và dữ liệu mô phỏng.
 
