@@ -53,11 +53,21 @@ test('keyboard rotation, reset, forward and reverse scroll use the same renderer
   await tour.press('Home')
   await expect(page.getByRole('button', { name: 'Reset camera' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Pause tour' }).click()
-  for (const p of [.655, 1.1, 1.655, 2.1, 1.1, 0]) {
-    await page.evaluate(p => window.scrollTo(0, document.querySelector('.tour-steps')!.clientHeight * p / 2.5), p)
-    const expected = Math.floor(p) + (p % 1 > .5 ? .5 : 0)
-    await expect.poll(async () => Number(await tour.getAttribute('data-progress'))).toBeCloseTo(expected, 2)
-    if (p % 1 > .5) await shot(page, 'hero-crossing-' + Math.floor(p))
+  async function seek(progress: number) {
+    const position = Math.floor(progress) + (progress % 1 === 0 ? .06 : .31 + .69 * (progress % 1))
+    await page.evaluate(p => window.scrollTo(0, document.querySelector('.tour-steps')!.clientHeight * p / 2.5), position)
+    await expect.poll(async () => Number(await tour.getAttribute('data-progress')), { timeout: 15000 }).toBeCloseTo(progress, 2)
+    if (progress % 1 === .5) await expect(tour).toHaveAttribute('data-city', '1.000')
+    if (progress % 1 === 0) await expect(tour).toHaveAttribute('data-city', '0.000')
+  }
+  for (const p of [0, .12, .25, .5, .72, .82, .9, 1, 1.23, 1.5, 1.74, 1.89, 2]) {
+    await seek(p)
+    await shot(page, 'flight-' + Math.round(p*100))
+  }
+  await page.setViewportSize({width: 390, height: 844})
+  for (const p of [1.5, 1, .5, 0]) {
+    await seek(p)
+    await shot(page, 'mobile-flight-' + Math.round(p*100))
   }
   expect(await tour.evaluate((node, first) => node === first, handle)).toBe(true)
   await page.getByRole('button', { name: 'Play tour' }).click()

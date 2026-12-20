@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { acquire, type Assets } from './Assets'
 import { Library, disposeScene } from './Kit'
-import { stations } from './TourStations'
+import { road, stations } from './TourStations'
+import { surroundings } from './Tower'
 import { flight, tourProgress } from './TourCamera'
 
 export { acquire }
@@ -15,35 +16,59 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.07
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(44, 1, .65, 240)
+  const camera = new T.PerspectiveCamera(44, 1, .65, 750)
   const moveCamera = flight(camera)
   const library = new Library(art)
   const animate = stations(library,scene)
-  const floor = new T.Mesh(new T.PlaneGeometry(210, 110),
+  const floor = new T.Mesh(new T.PlaneGeometry(26, 26),
     new T.ShadowMaterial({ color: 0x193e72, opacity: .14 }))
   floor.rotation.x = -Math.PI / 2
-  floor.position.y = -.85
+  floor.position.set(0,-.85,5.64)
   floor.receiveShadow = true
-  scene.add(floor)
+  const street = floor.clone()
+  street.scale.set(11,3,1)
+  street.position.set(0,road-.85,0)
+  scene.add(floor,street)
   const pmrem = new T.PMREMGenerator(renderer)
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
   scene.environment = env.texture
   scene.environmentIntensity = .57
   const sun = new T.DirectionalLight(0xffefd1,2.26)
-  sun.position.set(-22,87,54)
-  sun.target.position.set(12,0,8)
+  sun.position.set(-75,156,108)
+  sun.target.position.set(0,-43,0)
   sun.castShadow = true
   sun.shadow.mapSize.setScalar(2048)
   sun.shadow.bias = -.00025
   sun.shadow.normalBias = .03
-  Object.assign(sun.shadow.camera,{left:-65,right:65,top:53,bottom:-53,near:2,far:205})
+  Object.assign(sun.shadow.camera,{left:-137,right:137,top:130,bottom:-130,near:2,far:450})
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun,sun.target,new T.HemisphereLight(0xf6fbff,0xd9e2f8,1.42))
   const fill = new T.DirectionalLight(0xfff5ed,.81)
   fill.position.set(-4,4,7)
   scene.add(fill)
 
+  const district = art.maps.has('sky') ? surroundings(library,true) : null
+  const skyline = new T.Scene()
+  skyline.environment = env.texture
+  skyline.environmentIntensity = .61
+  skyline.fog = new T.FogExp2(0xc9ddf2,.00247)
+  if (district) {
+    const daylight = new T.DirectionalLight(0xffefd9,2.22)
+    daylight.position.set(-62,99,74)
+    skyline.add(district.district,daylight,new T.HemisphereLight(0xf7fbff,0xcdddf2,1.55))
+  }
+
+  // Soften just the surroundings on the approach. Preserve the projected
+  // depth of the streets and walls so they still occlude the correct objects.
+  const veil = new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({
+    transparent:true, depthTest:false, depthWrite:false, blending:T.CustomBlending,
+    blendSrc:T.ZeroFactor, blendDst:T.OneMinusSrcAlphaFactor,
+  }))
+  const orthographic = new T.OrthographicCamera(-1,1,1,-1,0,2)
+  veil.position.z = -1
+  renderer.autoClear = false
+  const stage = canvas.parentElement!
   const gpu = renderer.getContext() as WebGL2RenderingContext
   const debug = gpu.getExtension('WEBGL_debug_renderer_info')
   const software = !!debug && /swiftshader|llvmpipe|software/i.test(gpu.getParameter(debug.UNMASKED_RENDERER_WEBGL))
@@ -53,6 +78,7 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
   let paused = false, visible = true, dirty = true, frame = 0, size = 0, manual = 0, aim = 0
   const resize = new ResizeObserver(() => { dirty = true; size = 0 })
   resize.observe(canvas)
+  resize.observe(stage)
   const visibility = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; dirty = true })
   visibility.observe(canvas)
   function render(time: number) {
@@ -79,8 +105,24 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((software && !paused ? 960000 : 2070000)/(w*h))))
       renderer.setSize(w,h,false)
     }
-    moveCamera(current,manual,w,h)
+    // The canvas extends beyond the model frame, leaving room for the
+    // skyline without enlarging the subject or changing its screen position.
+    const sw = stage.clientWidth, sh = stage.clientHeight
+    if (!sw || !sh) return
+    const { city, cutaway } = moveCamera(current,manual,sw,sh)
+    camera.setViewOffset(sw,sh,(sw-w)/2,(sh-h)/2,w,h)
     art.wind.value = seconds
+    renderer.clear()
+    if (district && city > 0) {
+      district.upper.position.y = cutaway * 108
+      district.upper.visible = cutaway < 1
+      district.move(seconds,camera,false,camera.position.y > -19)
+      renderer.render(skyline,camera)
+      if (city < 1) {
+        veil.material.opacity = 1 - city
+        renderer.render(veil,orthographic)
+      }
+    }
     animate(seconds,delivery,camera)
     renderer.render(scene,camera)
     if (software) fence = gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -93,6 +135,7 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
         if (!login) onChapter(chapter)
       }
       canvas.dataset.progress = current.toFixed(4)
+      canvas.dataset.city = (district ? city : 0).toFixed(3)
     }
     dirty = false
   }
@@ -113,6 +156,9 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
       visibility.disconnect()
       if(fence) gpu.deleteSync(fence)
       disposeScene(scene)
+      disposeScene(skyline)
+      veil.geometry.dispose()
+      veil.material.dispose()
       env.dispose()
       renderer.dispose()
       art.dispose()

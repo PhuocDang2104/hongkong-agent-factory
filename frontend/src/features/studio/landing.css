@@ -43,12 +43,20 @@
 .tour-stage {
   position: absolute; z-index: -2; width: min(60%, 108svh); aspect-ratio: 7 / 5;
   left: 69.8%; top: 50%; transform: translate(-50%, -50%);
-  mask-image: linear-gradient(90deg, transparent, black 5% 95%, transparent),
-    linear-gradient(transparent, black 6% 94%, transparent);
-  mask-composite: intersect;
 }
 .tour-stage canvas, .tour-poster { position: absolute; inset: 0; width: 100%; height: 100% }
-.tour-stage canvas { touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .34s }
+.tour-stage canvas {
+  touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .34s;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: max(136%, 80vw); height: 100svh;
+  mask-image: linear-gradient(90deg, transparent, black 24%),
+    linear-gradient(transparent, black 18% 82%, transparent);
+  mask-composite: intersect;
+}
+.front-login .tour-stage canvas {
+  width: 136%; height: 125%;
+  mask-image: radial-gradient(ellipse, black 60%, transparent 76%);
+}
 .tour-stage canvas:active { cursor: grabbing }
 .tour-stage canvas[data-loaded=true] { opacity: 1 }
 .tour-poster { background: center / contain no-repeat; transition: opacity .34s }
@@ -192,8 +200,8 @@
 .chapter-nav [aria-pressed=true] { color: var(--royal); border-color: currentColor }
 .tour-tools { position: absolute; bottom: 28px; right: var(--pad); gap: 8px }
 .orbit-hint { display: flex; align-items: center; gap: 8px; margin-right: 12px; color: #5b6f85; font-size: 12px }
-.tour-stage:has(canvas:focus-visible) { mask: none }
-.front-page .tour-stage canvas:focus-visible { outline-offset: -5px; border-radius: 18px }
+.tour-stage:has(canvas:focus-visible) { outline: 2px solid var(--royal); border-radius: 16px }
+.front-page .tour-stage canvas:focus-visible { outline: none }
 .tour-tools button, .front-top .mobile-links {
   border-radius: 50%; width: 41px; height: 41px; background: #ffffffeb; box-shadow: 0 2px 12px #12284923;
 }
@@ -436,7 +444,14 @@
   .tour-tools { bottom: 8px }
   .tour-tools button { width: 35px; height: 35px }
 }
+@media (max-width: 879px) and (min-height: 561px), (max-width: 599px) {
+  .tour-stage canvas, .front-login .tour-stage canvas {
+    width: max(100%, 100vw); height: 124%;
+    mask-image: linear-gradient(transparent, black 18% 82%, transparent);
+  }
+}
 @media(prefers-reduced-motion:reduce) {
+  .tour-stage canvas, .front-login .tour-stage canvas { width: 100%; height: 100%; mask: none }
   .front-page *, .front-page *::before { animation: none; transition: none }
   .tour-steps, .tour-tail { display: none }
   .journey-pin { position: relative }

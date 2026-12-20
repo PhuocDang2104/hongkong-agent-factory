@@ -3,19 +3,20 @@ import { Instances, robotHead } from './Assets'
 import { board, desk, plant, screen, shelf } from './Furniture'
 import { Kit, Library, cream, frame, ink, tau } from './Kit'
 import { arc } from './RoundOffice'
-import { drawWordmark } from './TowerProfile'
+import { drawWordmark, grade } from './TowerProfile'
+import { factoryX } from './Tower'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
 
 const blue = 0x006bb8
 const steel = 0xaab7c4
 const amber = 0xffb125
-const road = 0
+export const road = grade + .86
 const deskLevel = .009
-export const lineX = -23
-export const lineZ = 17
-export const dock = 40
-export const yardZ = -17
+export const lineX = factoryX
+export const lineZ = 1.28
+export const dock = -factoryX + 4
+export const yardZ = -5.5
 const truckZ = 7.93
 const beltHeight = .8
 const headScale = 1.04

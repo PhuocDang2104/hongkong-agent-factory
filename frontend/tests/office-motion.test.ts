@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { flight, tourProgress } from '../src/plugins/office3d/atomix/TourCamera'
-import { lineX, lineZ, dock, yardZ } from '../src/plugins/office3d/atomix/TourStations'
+import { lineX, lineZ, dock, yardZ, road } from '../src/plugins/office3d/atomix/TourStations'
 import {
   entranceShot,
   entranceHold,
@@ -34,6 +34,22 @@ describe('Landing tour', () => {
     }
   })
 
+  it('passes the tower on each flight and opens the office only on approach', () => {
+    const camera = new PerspectiveCamera()
+    const move = flight(camera)
+    for (const p of [.5, 1.5]) {
+      expect(move(p, 0, 840, 600)).toEqual({city: 1, cutaway: 0})
+      expect(camera.position.y).toBeGreaterThan(40)
+      expect(Math.sign(camera.position.x)).toBe(Math.sign(p - 1))
+      for (const y of [-82, 33]) {
+        const screen = new Vector3(0, y, 0).project(camera)
+        expect(Math.abs(screen.x)).toBeLessThan(.3)
+        expect(Math.abs(screen.y)).toBeLessThan(.95)
+      }
+    }
+    expect(move(1, 0, 840, 600)).toEqual({city: 0, cutaway: 1})
+  })
+
   it('keeps the camera level and avoids abrupt turns along the route', () => {
     const camera = new PerspectiveCamera()
     const move = flight(camera)
@@ -55,10 +71,10 @@ describe('Landing tour', () => {
     const corners = (x: number, y: number, z: number, w: number, d: number) =>
       [-1, 1].flatMap(i => [-1, 1].map(j => new Vector3(x + i*w/2, y, z + j*d/2)))
     const stops = [
-      [...corners(lineX, -.83, lineZ-1.28, 17, 10.6), ...corners(lineX, 6.4, lineZ-5.43, 15.6, .66)],
+      [...corners(lineX, road-.83, lineZ-1.28, 17, 10.6), ...corners(lineX, road+6.4, lineZ-5.43, 15.6, .66)],
       [[-.83, 7.37], [4.38, 6.78]].flatMap(([y, radius]) => Array.from({ length: 64 }, (_, k) =>
         new Vector3(radius*Math.cos(k*Math.PI/32), y, 5.64 + radius*Math.sin(k*Math.PI/32)))),
-      [...corners(dock-4, -.83, yardZ+5.5, 30, 29), ...corners(dock-4, 7.25, yardZ-1.45, 23.6, 11.62)],
+      [...corners(dock-4, road-.83, yardZ+5.5, 30, 29), ...corners(dock-4, road+7.25, yardZ-1.45, 23.6, 11.62)],
     ]
     for (const orbit of [-.96, 0, .89]) {
       for (const [chapter, points] of stops.entries()) {

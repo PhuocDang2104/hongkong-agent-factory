@@ -124,14 +124,14 @@ function Hero({ login }: { login: boolean }) {
     void import('@/plugins/office3d/atomix/Showroom').then(async ({ showroom, acquire }) => {
       if (gone || !canvas.current) return
       if (!canvas.current.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' })) return fail()
-      const art = await acquire('tour')
+      const art = await acquire(reduced ? 'tour' : 'district')
       if (gone || !canvas.current) { art.dispose(); return }
       try { engine.current = showroom(canvas.current, login, fail, art, pick) }
       catch { art.dispose(); fail(); return }
       engine.current.update(progress.current, view.current.paused, view.current.orbit)
     }).catch(fail)
     return () => { gone = true; engine.current?.dispose(); engine.current = null }
-  }, [login, failed])
+  }, [login, failed, reduced])
   useEffect(() => {
     view.current = { paused, orbit }
     function update() {

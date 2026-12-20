@@ -147,7 +147,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
     for (let j = -6; j <= 6; j++) {
       if (!i && !j) continue
       // One complete commercial block separates the factory from the office tower.
-      if (tour && i === factoryBlock && j === 0) continue
+      if (tour && Math.abs(i) === Math.abs(factoryBlock) && j === 0) continue
       const k = (i + 5) * 23 + (j + 6) * 107
       const near = Math.abs(i) < 3 && Math.abs(j) < 3
       let h = 16 + ((k * 19) % 59)
@@ -156,8 +156,8 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
       if (i === 1 && j === 0) h = 54
       if (i === -1 && j === 0) h = tour ? 45 : 57
       if (j === 1 && Math.abs(i) < 2) h = [33, 11, 38][i + 1]
-      if (tour && j >= 1 && j <= 3 && i >= factoryBlock && i <= 1)
-        h = Math.min(h, j === 1 ? 24 : j === 2 ? 35 : 52)
+      if (tour && j >= 1 && j <= 3 && Math.abs(i) <= 3)
+        h = Math.min(h, j === 1 ? 13 : j === 2 ? 30 : 48)
       const x = i * blockWidth + ((k % 5) - 2) * 1.21,
         z = j * 44 + Math.sign(j) * 7 + ((k % 3) - 1) * 1.16
       const style = i === 1 && j === -1 ? 6 : j === -1 && i === 0 ? 3 : 1 + ((k * 19 + Math.abs(i)) % 6)
@@ -187,7 +187,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
 export function surroundings(library: Library, tour = false) {
   const sunset = { value: 0 }
   const skins = Array.from({ length: 7 }, (_, i) => curtain(library.art, sunset, i))
-  const { lower, upper, base } = vnptTower(library, skins[0], tour)
+  const { lower, upper, base } = vnptTower(library, skins[0], false)
   const { city, clearSight } = district(library, skins, tour)
   const block = streets(library, grade)
   const districtRoot = new T.Group()
