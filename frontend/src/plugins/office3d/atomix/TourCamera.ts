@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { dock, lineX, lineZ } from './TourStations'
+import { dock, lineX, lineZ, yardZ } from './TourStations'
 
 // Each stop frames a complete model. Span is the width in metres at the
 // subject, measured with clearance for the full range of manual rotation.
 const stops = [
   { x: lineX, y: 2.16, z: lineZ - 1.28, yaw: 25, pitch: 25, span: 22.5 },
-  { x: 0, y: 1.55, z: 5.64, yaw: 22, pitch: 32, span: 18.6 },
-  { x: dock - 4, y: 2.45, z: 5.5, yaw: 30, pitch: 25, span: 46.5 },
+  { x: 0, y: 1.04, z: 5.64, yaw: 22, pitch: 29, span: 19.4 },
+  { x: dock - 4, y: 2.45, z: yardZ + 5.5, yaw: 30, pitch: 25, span: 46.5 },
 ]
 
 // Filter the scroll target before moving the camera. Bound both speed and the
@@ -47,11 +47,14 @@ export function flight(camera: T.PerspectiveCamera) {
     const crossing = Math.sin(Math.PI * t)
     const yaw = T.MathUtils.degToRad(mix('yaw') + orbit * 10 * (1 - crossing))
     const pitch = T.MathUtils.degToRad(mix('pitch') + 6 * crossing)
-    const span = mix('span') + (b.x - a.x) * .54 * crossing
+    const spacing = Math.hypot(b.x - a.x, b.z - a.z)
+    const span = mix('span') + spacing * .94 * crossing
     const distance = span * 1.95
     camera.aspect = w / h
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(span / (2 * distance * Math.min(1.4, camera.aspect))))
-    camera.position.set(mix('x'), mix('y'), mix('z'))
+    // Centre the combined silhouette during a crossing between unequal models.
+    const offset = (b.span - a.span) * .24 * crossing
+    camera.position.set(mix('x') + offset * Math.cos(yaw), mix('y'), mix('z') - offset * Math.sin(yaw))
     camera.rotation.set(-pitch, yaw, 0, 'YXZ')
     camera.translateZ(distance)
     camera.updateProjectionMatrix()

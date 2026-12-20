@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Instances, robotHead } from './Assets'
 import { board, desk, plant, screen, shelf } from './Furniture'
 import { Kit, Library, cream, frame, ink, tau } from './Kit'
-import { arc, carpets } from './RoundOffice'
+import { arc } from './RoundOffice'
 import { drawWordmark } from './TowerProfile'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
@@ -12,9 +12,10 @@ const steel = 0xaab7c4
 const amber = 0xffb125
 const road = 0
 const deskLevel = .009
-export const lineX = -27
-export const lineZ = 19
-export const dock = 55
+export const lineX = -23
+export const lineZ = 17
+export const dock = 40
+export const yardZ = -17
 const truckZ = 7.93
 const beltHeight = .8
 const headScale = 1.04
@@ -63,16 +64,15 @@ function rollers(m: Kit, start: number, end: number, z: number, top: number) {
 
 // A low two-piece base grounds each cutaway and leaves the front open.
 function foundation(m: Kit, w: number, d: number) {
-  m.soft(0,-.7,0,w-.9,.26,d-.9,0x406286)
-  m.soft(0,-.54,0,w-.44,.13,d-.44,blue)
+  m.soft(0,-.7,0,w-.25,.26,d-.25,0x406286)
+  m.soft(0,-.54,0,w-.1,.13,d-.1,blue)
   m.soft(0,-.26,0,w,.5,d,0xcedbe6)
   m.soft(0,-.08,0,w-.18,.16,d-.18,0xe5ecf1)
-  m.shade(0,0,w*1.56,d*1.58,-.845)
 }
 
 function warehouse(m: Kit) {
-  m.at(dock-4,road,5.5,0,()=>foundation(m,30,29))
-  m.at(dock-4,road,0,0,()=>{
+  m.at(dock-4,road,yardZ+5.5,0,()=>foundation(m,30,29))
+  m.at(dock-4,road,yardZ,0,()=>{
     // Fluted cladding, metal seam roof and intake fans.
     m.add('stone',0,2.5,-1.4,23,5,11,0xe0e7ed)
     m.box(0,6,-1.45,23.15,2,11.18,blue)
@@ -83,8 +83,8 @@ function warehouse(m: Kit) {
       m.box(s*11.61,4.96,-1.42,.14,.14,11.16,frame)
       for(let i=0;i<6;i++) m.box(s*11.64,3.22,-5.64+1.63*i,.1,1.33,1.49,0x345875)
     }
-    m.add('metal',0,7.04,-1.45,23.6,.26,11.62,0x889caf)
-    for(let x=-11.6;x<12;x+=1.16) m.box(x,7.21,-1.45,.065,.084,11.62,frame)
+    m.box(0,7.04,-1.45,23.6,.26,11.62,0x607991)
+    for(let x=-11.6;x<12;x+=1.16) m.box(x,7.21,-1.45,.065,.084,11.62,0x415670)
     for(const x of [-8,-3.5,8]) {
       m.add('metal',x,7.6,-4,3.52,.83,2.4,steel)
       for(let j=0;j<10;j++) m.box(x-1.49+j*.33,7.6,-2.78,.21,.44,.043,frame)
@@ -95,7 +95,7 @@ function warehouse(m: Kit) {
       }
     }
     m.box(0,4.98,4.09,23.2,.103,.17,frame)
-    sign(m,'VNPT   /   DISPATCH',-1.7,6.01,4.15,12.5,1.52)
+    sign(m,'VNPT   /   DISPATCH',-1.7,6.01,4.23,12.5,1.52)
     for(const x of [-10.5,-4.7,1.1,6.9,10.5]) {
       m.box(x,6.81,4.4,.44,.13,.71,ink)
       m.add('glow',x,6.73,4.66,.37,.04,.17,cream)
@@ -104,7 +104,7 @@ function warehouse(m: Kit) {
       for(const z of [-3,4,11]){
         m.soft(x,.17,z,2.66,.34,3.63,steel)
         m.box(x,.34,z,2.36,.044,3.33,0x688353)
-        m.library.props.at('tree',dock-4+x,road+.36,z,1.08,z)
+        m.library.props.at('tree',dock-4+x,road+.36,yardZ+z,1.08,z)
         m.shade(x,z,5,5)
       }
     }
@@ -156,7 +156,20 @@ function assembly(library: Library, scene: T.Scene) {
       m.add('metal',s*3.5,2.21,-1.8,.13,4.42,.14,steel)
       m.box(s*3.5,.47,-2.08,.48,.94,.61,amber)
       // Scanning arches hide the transfer to the return belt.
-      m.box(s*5.94,2.97,0,2.44,.62,2.15,blue)
+      const scanner = s*5.94
+      m.soft(scanner,2.93,0,2.5,.74,2.26,blue)
+      m.soft(scanner,3.29,0,2.22,.08,1.94,steel)
+      for (let k=0;k<8;k++) m.box(scanner-.76+k*.216,3.34,0,.093,.034,1.15,frame)
+      sign(m,s < 0 ? '01   BUILD' : '02   TEST',scanner,2.96,1.12,1.87,.43)
+      m.box(scanner,1.6,1.14,1.96,1.58,.063,ink)
+      m.box(scanner,1.61,1.19,1.73,1.34,.05,0x1b4164)
+      // Status lamps, inspection window and a strip of indicator lights.
+      for (let k=0;k<4;k++) {
+        m.add('glow',scanner-.55+k*.36,.56,1.15,.23,.068,.045,k===3?amber:0x54ecdc)
+        m.box(scanner-.62+k*.42,1.61,1.22,.072,1.31,.044,0x255376)
+      }
+      m.add('glow',scanner,1.44,1.25,1.65,.042,.027,0x6deaff)
+      for (const edge of [-1,1]) m.box(scanner+edge*1.12,1.4,1.14,.12,2.48,.12,steel)
       for(const z of [-.99,.99]) {
         m.add('metal',s*5.94,1.34,z,2.44,2.68,.15,steel)
         m.box(s*5.94,1.57,z*1.09,2.27,1.94,.068,0x213b5b)
@@ -195,7 +208,8 @@ function office(library: Library, scene: T.Scene) {
   const centre = 5.64
   const h = 4.38
   for (const [r, y, thickness, color] of [
-    [6.92,-.7,.26,0x406286], [7.16,-.54,.13,blue], [7.37,-.25,.5,0xe4edf4],
+    [7.26,-.7,.26,0x406286], [7.34,-.54,.13,blue], [7.37,-.25,.5,0xe4edf4],
+    [6.56,.002,.004,0x759fbd], [6.49,.006,.006,0xaac5d9],
   ]) {
     const floor = new T.Mesh(new T.CylinderGeometry(r, r, thickness, 96),
       new T.MeshStandardMaterial({ color, roughness: .58 }))
@@ -203,11 +217,19 @@ function office(library: Library, scene: T.Scene) {
     floor.receiveShadow = true
     m.group.add(floor)
   }
-  m.shade(0,centre,20,20,-.845)
-  carpets(m, [{ x: 0, z: centre, color: 0xbcd5e8 }], 6.49)
+  // A pair of visitor seats on the open side of the circular studio.
+  for (const side of [-1,1]) {
+    m.prop('armchair', side*1.83,.018,10.05,1.38,-side*1.26)
+    m.shade(side*1.83,10.05,2.34,2.01,.027)
+  }
+  m.shade(0,10.09,2.52,2.07,.022)
+  m.post(0,.25,10.09,.68,.5,ink)
+  m.post(0,.53,10.09,1.65,.096,0xc69262)
+  plant(m,.27,10.04,.37,.58)
+  m.box(-.34,.63,10.12,.44,.098,.58,blue,.26)
   m.at(0, 0, centre, 0, () => {
     arc(m, 6.78, -1.45, 2.9, 12, (width, i) => {
-      m.add('pane', 0, h/2, 0, width, h, .051, 0x9acbe7)
+      m.add('pane', 0, h/2, 0, width, h, .051, 0x63b4e5)
       m.post(width/2, h/2, 0, .072, h, frame)
       if (i === 11) m.post(-width/2, h/2, 0, .072, h, frame)
       m.box(0, 1.1, 0, width, .057, .068, 0xd9f3ff)
@@ -236,7 +258,7 @@ function office(library: Library, scene: T.Scene) {
   for (const s of [-1, 1]) {
     shelf(m, s * 5.68, 3.09, -s * 1.14, 2.56, true)
     plant(m, s * 5.96, 7.85, 1.44)
-    plant(m, s * 1.91, 4.48, 1.02)
+    plant(m, s * 1.91, 2.67, 1.12)
   }
   const sunlight = new T.PointLight(0xffe6be, 36, 12)
   sunlight.position.set(1, 2.96, 7.6)
@@ -328,7 +350,7 @@ function truck(library: Library) {
 function dispatch(library: Library, scene: T.Scene) {
   const m = new Kit(library)
   warehouse(m)
-  m.at(dock,road,4.16,0,()=>{
+  m.at(dock,road,yardZ+4.16,0,()=>{
     for(let i=0;i<3;i++){
       const x = (i-2)*5.8
       m.box(x,2.21,.01,4.41,4.46,.28,ink)
@@ -399,23 +421,23 @@ function dispatch(library: Library, scene: T.Scene) {
   body.rotation.y = -Math.PI/2
   for(let i=1;i<=2;i++){
     const parked = body.clone()
-    parked.position.set(dock-i*5.8,road,4.86)
+    parked.position.set(dock-i*5.8,road,yardZ+4.86)
     scene.add(parked)
   }
   scene.add(m.build('Dispatch yard'),ram,carton,lid,body)
   return (seconds:number) => {
     const t = (seconds / 13 + .23) % 1
     const slide = (a:number,b:number) => smooth(t,a,b)
-    const z = 4.94+1.31*slide(.01,.24)+2.91*slide(.52,.71)
+    const z = yardZ+4.94+1.31*slide(.01,.24)+2.91*slide(.52,.71)
     const travel = 2.4*(slide(.72,1) + 1-slide(0,.2))
-    body.position.set(dock,road,truckZ+travel)
+    body.position.set(dock,road,yardZ+truckZ+travel)
     for(const pivot of wheels) pivot.rotation.z = -travel/.437
     carton.position.set(dock,road+.804,z)
     carton.visible = t < .704 && t > .012
     const drop = slide(.37,.45)
     lid.position.set(dock,road+2.68-drop*1.02,z)
     lid.visible = t >= .25 && carton.visible
-    ram.position.set(dock,road+2.74-1.02*(drop-slide(.46,.515)),6.25)
+    ram.position.set(dock,road+2.74-1.02*(drop-slide(.46,.515)),yardZ+6.25)
     return { z, y:road+1.16+.75*(1-slide(.26,.37)), visible:carton.visible }
   }
 }
@@ -446,13 +468,14 @@ export function stations(library: Library, scene: T.Scene) {
     return actor
   }
   const staff = ['kai','mia','nova'].map((id,i)=>{
-    const x=(i-1)*3.56, z=i===1 ? 6.36 : 4.99, yaw=1.05
+    const x=(i-1)*3.61-.35, z=i===1 ? 6.07 : 5.15, yaw=1.56
     const person = worker(id,i,x,deskLevel,z,yaw)
+    person.root.scale.setScalar(1.18)
     m.at(x,deskLevel,z,yaw,()=>desk(m,0,.937,i===0?2:1))
     return person
   })
   const iris = worker('iris',3,lineX-1.62,road,lineZ-1.95,.54)
-  const jude = worker('jude',4,dock-1.34,road,5.77,.43)
+  const jude = worker('jude',4,dock-1.34,road,yardZ+5.77,.43)
   iris.root.scale.setScalar(1.58)
   jude.root.scale.setScalar(1.26)
   const grip = assembly(library,scene)

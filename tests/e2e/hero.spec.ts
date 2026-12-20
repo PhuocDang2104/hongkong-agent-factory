@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { shot } from './session'
 
@@ -18,7 +19,7 @@ async function stop(page: Page, index: number) {
 
 test('all three panoramas clear the copy, header and controls', async ({ page }) => {
   await openTour(page, 'reduce')
-  for (const [width, height] of [[1440, 832], [1024, 720], [768, 1024], [390, 844], [320, 690]]) {
+  for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [844, 390], [768, 1024], [390, 844], [320, 690]]) {
     await page.setViewportSize({ width, height })
     for (const [index, name] of chapters.entries()) {
       await stop(page, index)
@@ -62,20 +63,24 @@ test('keyboard rotation, reset, forward and reverse scroll use the same renderer
 
 // Capture the transparent scene alone for the matching no-WebGL posters.
 test('render tour posters', async ({ page }) => {
+  // Read the rendered frame once outside the animation loop. Only this
+  // capture context needs to retain its colour buffer after compositing.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+      return Reflect.apply(getContext, this, [type, type === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options])
+    } as typeof getContext
+  })
   await page.setViewportSize({ width: 1440, height: 1040 })
   await openTour(page, 'reduce')
-  await page.addStyleTag({ content: `
-    html, body, body * { background: transparent !important }
-    .world-frame::before, .world-frame::after, .world-frame > :not(.tour-stage), .tour-poster { opacity: 0 !important }
-    .tour-stage { left: 50%; width: 1400px; mask: none }
-  ` })
+  await page.addStyleTag({ content: '.tour-stage { left: 50%; width: 1400px }' })
   for (let i = 0; i < chapters.length; i++) {
-    await page.locator('.chapter-nav button').nth(i).evaluate(button => (button as HTMLElement).click())
-    await expect(page.locator(canvas)).toHaveAttribute('data-progress', i.toFixed(4))
-    await expect.poll(() => page.locator(canvas).evaluate(c => (c as HTMLCanvasElement).width)).toBeGreaterThan(1100)
-    await page.locator(canvas).screenshot({
-      path: (process.env.ATOMIX_EVIDENCE ?? '/evidence') + '/tour-' + i + '.png',
-      omitBackground: true,
-    })
+    await stop(page, i)
+    const tour = page.locator(canvas)
+    await expect(tour).toHaveJSProperty('width', 1400)
+    const data = await tour.evaluate(c => (c as HTMLCanvasElement).toDataURL('image/webp', .95))
+    expect(data).toMatch(/^data:image\/webp;base64,/)
+    const output = process.env.ATOMIX_EVIDENCE ?? '/evidence'
+    writeFileSync(output + '/tour-' + i + '.webp', Buffer.from(data.split(',')[1], 'base64'))
   }
 })

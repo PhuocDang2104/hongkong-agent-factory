@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { flight, tourProgress } from '../src/plugins/office3d/atomix/TourCamera'
-import { lineX, lineZ, dock } from '../src/plugins/office3d/atomix/TourStations'
+import { lineX, lineZ, dock, yardZ } from '../src/plugins/office3d/atomix/TourStations'
 import {
   entranceShot,
   entranceHold,
@@ -58,7 +58,7 @@ describe('Landing tour', () => {
       [...corners(lineX, -.83, lineZ-1.28, 17, 10.6), ...corners(lineX, 6.4, lineZ-5.43, 15.6, .66)],
       [[-.83, 7.37], [4.38, 6.78]].flatMap(([y, radius]) => Array.from({ length: 64 }, (_, k) =>
         new Vector3(radius*Math.cos(k*Math.PI/32), y, 5.64 + radius*Math.sin(k*Math.PI/32)))),
-      [...corners(dock-4, -.83, 5.5, 30, 29), ...corners(dock-4, 7.25, -1.45, 23.6, 11.62)],
+      [...corners(dock-4, -.83, yardZ+5.5, 30, 29), ...corners(dock-4, 7.25, yardZ-1.45, 23.6, 11.62)],
     ]
     for (const orbit of [-.96, 0, .89]) {
       for (const [chapter, points] of stops.entries()) {

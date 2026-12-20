@@ -410,6 +410,34 @@
   .front-page .tour-actions a { font-size: 11px; padding-inline: 8px }
   .chapter-nav { gap: 7px }
 }
+@media (min-width: 600px) and (max-height: 560px) {
+  .front-page:not(.front-login) .journey-pin { min-height: 360px; padding: 4px }
+  .front-page:not(.front-login) .world-frame {
+    display: block; padding: 0; background: linear-gradient(110deg, white 30%, #eaf3fd);
+  }
+  .front-page:not(.front-login) .front-top { top: 6px }
+  .front-page:not(.front-login) .tour-stage {
+    position: absolute; left: 72%; top: 50%; transform: translate(-50%, -50%);
+    width: min(55%, max(320px, 93svh));
+  }
+  .front-page:not(.front-login) .tour-copy {
+    position: absolute; width: 41%; min-height: 0; top: 50%;
+    transform: translateY(-50%); left: var(--pad);
+  }
+  .tour-eyebrow { font-size: 9px }
+  .chapter-copy h1 { font-size: min(4.8vw, 8svh); margin: 8px 0 }
+  .chapter-copy[data-brand=true] h1 { font-size: 12svh; margin: 8px 0 }
+  .chapter-copy[data-brand=true] p { font-size: min(3vw, 5svh) }
+  .chapter-copy p, .atoms-expansion { font-size: 12px; line-height: 1.4 }
+  .atoms-expansion { margin-top: 7px }
+  .tour-actions { gap: 6px; margin-top: 12px }
+  .front-page .tour-actions a { height: 35px; padding-inline: 9px; font-size: 11px; min-width: 0; gap: 4px }
+  .chapter-nav { bottom: 10px; gap: 8px }
+  .chapter-nav button { width: 68px; font-size: 11px; padding: 8px 0 }
+  .front-page .next-stop { bottom: 10px }
+  .tour-tools { bottom: 8px }
+  .tour-tools button { width: 35px; height: 35px }
+}
 @media(prefers-reduced-motion:reduce) {
   .front-page *, .front-page *::before { animation: none; transition: none }
   .tour-steps, .tour-tail { display: none }

@@ -76,7 +76,7 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
     if (!w || !h) return
     if (!size) {
       size=w
-      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((software?960000:2070000)/(w*h))))
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((software && !paused ? 960000 : 2070000)/(w*h))))
       renderer.setSize(w,h,false)
     }
     moveCamera(current,manual,w,h)
@@ -101,6 +101,7 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
   return {
     update(next: number, stop: boolean, orbit: number) {
       target = next
+      if (paused !== stop && software) size = 0
       paused = stop
       aim = orbit
       dirty = true
