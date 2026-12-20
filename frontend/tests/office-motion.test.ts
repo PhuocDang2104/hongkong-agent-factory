@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { Group, PerspectiveCamera, Vector3 } from 'three'
+import { Group, PerspectiveCamera } from 'three'
 import { flight, tourProgress } from '../src/plugins/office3d/atomix/TourCamera'
-import { lineX, lineZ, dock, yardZ, road } from '../src/plugins/office3d/atomix/TourStations'
+import { factoryX, grade } from '../src/plugins/office3d/atomix/Tower'
+import { lineX, lineZ, dock } from '../src/plugins/office3d/atomix/TourStations'
 import {
   entranceShot,
   entranceHold,
@@ -34,25 +35,9 @@ describe('Landing tour', () => {
     }
   })
 
-  it('passes the tower on each flight and opens the office only on approach', () => {
-    const camera = new PerspectiveCamera()
-    const move = flight(camera)
-    for (const p of [.5, 1.5]) {
-      expect(move(p, 0, 840, 600)).toEqual({city: 1, cutaway: 0})
-      expect(camera.position.y).toBeGreaterThan(40)
-      expect(Math.sign(camera.position.x)).toBe(Math.sign(p - 1))
-      for (const y of [-82, 33]) {
-        const screen = new Vector3(0, y, 0).project(camera)
-        expect(Math.abs(screen.x)).toBeLessThan(.3)
-        expect(Math.abs(screen.y)).toBeLessThan(.95)
-      }
-    }
-    expect(move(1, 0, 840, 600)).toEqual({city: 0, cutaway: 1})
-  })
-
   it('keeps the camera level and avoids abrupt turns along the route', () => {
     const camera = new PerspectiveCamera()
-    const move = flight(camera)
+    const move = flight(camera, false)
     move(0, 0, 1440, 900)
     const previous = camera.quaternion.clone()
     let peakTurn = 0
@@ -65,26 +50,31 @@ describe('Landing tour', () => {
     expect(peakTurn).toBeLessThan(Math.PI / 180)
   })
 
-  it('keeps the platforms and skylines in frame at both ends of the orbit', () => {
+  it('starts inside the west plant, clears the shutter and returns outside the shipping bays', () => {
     const camera = new PerspectiveCamera()
-    const move = flight(camera)
-    const corners = (x: number, y: number, z: number, w: number, d: number) =>
-      [-1, 1].flatMap(i => [-1, 1].map(j => new Vector3(x + i*w/2, y, z + j*d/2)))
-    const stops = [
-      [...corners(lineX, road-.83, lineZ-1.28, 17, 10.6), ...corners(lineX, road+6.4, lineZ-5.43, 15.6, .66)],
-      [[-.83, 7.37], [4.38, 6.78]].flatMap(([y, radius]) => Array.from({ length: 64 }, (_, k) =>
-        new Vector3(radius*Math.cos(k*Math.PI/32), y, 5.64 + radius*Math.sin(k*Math.PI/32)))),
-      [...corners(dock-4, road-.83, yardZ+5.5, 30, 29), ...corners(dock-4, road+7.25, yardZ-1.45, 23.6, 11.62)],
-    ]
-    for (const orbit of [-.96, 0, .89]) {
-      for (const [chapter, points] of stops.entries()) {
-        move(chapter, orbit, 840, 600)
-        for (const point of points) {
-          const { x, y, z } = point.clone().project(camera)
-          expect(Math.max(Math.abs(x), Math.abs(y)), 'chapter ' + chapter).toBeLessThan(.972)
-          expect(Math.abs(z)).toBeLessThan(1)
-        }
+    const move = flight(camera, false)
+    expect(factoryX).toBe(-104)
+    for (const orbit of [-0.96, 0, 0.89]) {
+      move(0, orbit, 1440, 900)
+      expect(camera.position.z).toBeGreaterThan(lineZ)
+      expect(camera.position.z).toBeLessThan(4)
+      let crossed = false
+      for (let frame = 1; frame <= 120; frame++) {
+        move(frame / 600, orbit, 1440, 900)
+        const { x, y, z } = camera.position
+        if (z < 3.6 || z > 4.55) continue
+        expect(Math.abs(x - lineX)).toBeLessThan(5)
+        expect(y - grade).toBeLessThan(4.3)
+        crossed = true
       }
+      expect(crossed).toBe(true)
+      move(1, orbit, 1440, 900)
+      expect(Math.abs(camera.position.x)).toBeLessThan(7)
+      expect(camera.position.z).toBeLessThan(12.35)
+      move(2, orbit, 1440, 900)
+      expect(Math.abs(camera.position.x - dock)).toBeLessThan(20)
+      expect(camera.position.z).toBeGreaterThan(16)
+      expect(camera.position.y - grade).toBeGreaterThan(7)
     }
   })
 })

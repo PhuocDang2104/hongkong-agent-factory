@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, CirclePlay, Eye, EyeOff,
-  Blocks, BrainCircuit, Database, Layers, LogIn, Menu, MoveHorizontal, Pause, Play, RotateCcw, Rss, Server, Sparkles, X,
+  Blocks, BrainCircuit, Database, Layers, LogIn, Menu, Pause, Play, RotateCcw, Rss, Server, Sparkles, X,
 } from 'lucide-react'
 import type { showroom } from '@/plugins/office3d/atomix/Showroom'
 import { Wordmark, eventName, product, fullName, tagline } from './Brand'
@@ -14,7 +14,7 @@ import './landing.css'
 const chapters = [
   { name: 'Build', headline: product, focus: '', body: tagline },
   { name: 'Office', headline: 'Shape every', focus: 'step.',
-    body: 'Explore the team inside VNPT Tower. Open your agent’s desk to inspect its workflow and add skills.' },
+    body: 'Step inside VNPT Tower. Select a desk to see how your agent works, add a skill or change its workflow.' },
   { name: 'Ship', headline: 'Ship your', focus: 'AI agent.',
     body: 'Run a workflow at its desk or download an offline tool. Review each run in Archive.' },
 ]
@@ -109,7 +109,6 @@ function Hero({ login }: { login: boolean }) {
   const [orbit, rotate] = useState(0)
   const drag = useRef<{ x: number; start: number } | null>(null)
   const progress = useRef(0)
-  const view = useRef({ paused, orbit })
   const active = chapters[chapter]
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)')
@@ -123,17 +122,16 @@ function Hero({ login }: { login: boolean }) {
     const fail = () => { if (!gone) fallback(true) }
     void import('@/plugins/office3d/atomix/Showroom').then(async ({ showroom, acquire }) => {
       if (gone || !canvas.current) return
-      if (!canvas.current.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' })) return fail()
-      const art = await acquire(reduced ? 'tour' : 'district')
+      if (!canvas.current.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })) return fail()
+      const art = await acquire()
       if (gone || !canvas.current) { art.dispose(); return }
       try { engine.current = showroom(canvas.current, login, fail, art, pick) }
       catch { art.dispose(); fail(); return }
-      engine.current.update(progress.current, view.current.paused, view.current.orbit)
+      engine.current.update(progress.current, paused, orbit)
     }).catch(fail)
     return () => { gone = true; engine.current?.dispose(); engine.current = null }
-  }, [login, failed, reduced])
+  }, [login, failed])
   useEffect(() => {
-    view.current = { paused, orbit }
     function update() {
       const track = stage.current!
       const travel = steps.current?.offsetHeight ?? 0
@@ -146,8 +144,7 @@ function Hero({ login }: { login: boolean }) {
         revealProduct(track, 1 - remaining / Math.max(1, length), Math.min(remaining, length))
         const step = Math.floor(pos)
         const blend = Math.min(1, Math.max(0, (pos - step - 0.31) / 0.69))
-        // The camera eases this interval once as it frames the next model.
-        progress.current = Math.min(2, step + blend)
+        progress.current = Math.min(2, step + blend * blend * (3 - 2 * blend))
         if (failed || !engine.current) pick(Math.round(progress.current))
       } else progress.current = chapter
       engine.current?.update(progress.current, paused, orbit)
@@ -182,7 +179,7 @@ function Hero({ login }: { login: boolean }) {
       <div className="journey-pin">
         <div className="world-frame">
           <div className="tour-stage" data-still={failed}>
-            <div className="tour-poster" style={{ backgroundImage: 'url(/tour-' + chapter + '.webp)' }} />
+            <div className="tour-poster" style={{ backgroundImage: 'url(/tour-' + chapter + '.jpg)' }} />
             {!failed && <canvas ref={canvas} tabIndex={0} aria-label="3D factory. Drag or use arrow keys to turn. Home resets the view."
               onPointerDown={e => {
                 drag.current = { x: e.clientX, start: orbit }
@@ -198,7 +195,7 @@ function Hero({ login }: { login: boolean }) {
                 rotate(old => e.key === 'Home' ? 0 : Math.max(-0.96, Math.min(0.89, old + (e.key === 'ArrowLeft' ? -0.16 : 0.16))))
               }} />}
           </div>
-          <div className="front-wash" aria-hidden="true" />
+          <div className="front-wash" />
           <Top login={login} />
           {login ? <>
             <div className="tour-copy"><h1>Welcome <br />back<span>.</span></h1><p>{eventName}</p></div>
@@ -229,7 +226,6 @@ function Hero({ login }: { login: boolean }) {
             </button>)}
           </div>
           {!failed && <div className="tour-tools">
-            <span className="orbit-hint"><MoveHorizontal />Drag to rotate</span>
             {orbit !== 0 && <button onClick={() => rotate(0)} aria-label="Reset camera"><RotateCcw /></button>}
             <button aria-label={paused ? 'Play tour' : 'Pause tour'} onClick={() => pause(!paused)}>
               {paused ? <Play /> : <Pause />}

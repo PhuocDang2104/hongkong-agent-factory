@@ -2,21 +2,20 @@ import * as T from 'three'
 import { Instances, robotHead } from './Assets'
 import { board, desk, plant, screen, shelf } from './Furniture'
 import { Kit, Library, cream, frame, ink, tau } from './Kit'
-import { arc, officePlate } from './RoundOffice'
-import { drawWordmark, grade } from './TowerProfile'
-import { factoryX } from './Tower'
+import { factoryX, grade } from './Tower'
+import { arc, carpets } from './RoundOffice'
+import { drawWordmark, glassLine, radius, storey, windowArc } from './TowerProfile'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
 
 const blue = 0x006bb8
 const steel = 0xaab7c4
 const amber = 0xffb125
-export const road = grade + .86
+const road = grade + .176
 const deskLevel = .009
-export const lineX = factoryX
-export const lineZ = 1.28
-export const dock = -factoryX + 4
-export const yardZ = -5.5
+export const lineX = factoryX - 10
+export const lineZ = -9.6
+export const dock = factoryX + 10.3
 const truckZ = 7.93
 const beltHeight = .8
 const headScale = 1.04
@@ -63,132 +62,74 @@ function rollers(m: Kit, start: number, end: number, z: number, top: number) {
   m.shade(middle,z,end-start+1.2,2.26)
 }
 
-// A low two-piece base grounds each cutaway and leaves the front open.
-function foundation(m: Kit, w: number, d: number) {
-  m.soft(0,-.7,0,w-.25,.26,d-.25,0x406286)
-  m.soft(0,-.54,0,w-.1,.13,d-.1,blue)
-  m.soft(0,-.26,0,w,.5,d,0xcedbe6)
-  m.soft(0,-.08,0,w-.18,.16,d-.18,0xe5ecf1)
-}
-
+// The assembly line is at the back of a through bay. The camera exits through
+// the west portal, leaving all three shipping bays free on the east apron.
 function warehouse(m: Kit) {
-  m.at(dock-4,road,yardZ+5.5,0,()=>foundation(m,30,29))
-  m.at(dock-4,road,yardZ,0,()=>{
-    // Fluted cladding, metal seam roof and intake fans.
-    m.add('stone',0,2.5,-1.4,23,5,11,0xe0e7ed)
-    m.box(0,6,-1.45,23.15,2,11.18,blue)
+  const concrete = 0xe1e6ed
+  m.at(factoryX,road,0,0,()=>{
+    m.add('stone',0,-.12,0,42,.24,32,0xd3d7db)
+    m.add('stone',0,3.57,-15.33,36,7.14,.3,concrete)
     for(const s of [-1,1]) {
-      for(let z=-6.8;z<4;z+=.61)
-        m.add('metal',s*11.53,2.5,z,.12,4.95,.063,steel)
-      m.box(s*11.56,.23,-1.42,.16,.46,11,frame)
-      m.box(s*11.61,4.96,-1.42,.14,.14,11.16,frame)
-      for(let i=0;i<6;i++) m.box(s*11.64,3.22,-5.64+1.63*i,.1,1.33,1.49,0x345875)
+      m.add('stone',s*17.86,3.57,-5.65,.28,7.14,19.38,concrete)
+      m.box(s*17.99,5.98,-5.65,.18,1.86,19.38,blue)
+      for(let z=-15.2;z<4;z+=1.5)
+        m.add('metal',s*18.03,2.45,z,.12,4.9,.067,steel)
     }
-    m.box(0,7.04,-1.45,23.6,.26,11.62,0x607991)
-    for(let x=-11.6;x<12;x+=1.16) m.box(x,7.21,-1.45,.065,.084,11.62,0x415670)
-    for(const x of [-8,-3.5,8]) {
-      m.add('metal',x,7.6,-4,3.52,.83,2.4,steel)
-      for(let j=0;j<10;j++) m.box(x-1.49+j*.33,7.6,-2.78,.21,.44,.043,frame)
-      for(const s of [-1,1]){
-        m.post(x+s*.82,8.02,-4,1.32,.104,frame)
-        m.post(x+s*.82,8.1,-4,.27,.12,steel)
-        for(let j=0;j<5;j++) m.box(x+s*.82,8.086,-4,.049,.07,1.27,steel,j*Math.PI/5)
+    // Clear-span roof, clerestory lights and extract fans.
+    m.add('metal',0,7.05,-5.65,36.44,.27,19.85,0x77879c)
+    m.box(0,7.17,4.24,36.55,.22,.21,frame)
+    for(let x=-18;x<=18;x+=1.2) m.box(x,7.21,-5.65,.069,.084,19.7,0x48566a)
+    for(const z of [-13,-7.5,-2,3.5]) {
+      m.box(0,6.72,z,35.7,.36,.23,frame)
+      for(const x of [-14,-7,0,7,14]) {
+        m.box(x,6.48,z,5.5,.13,.38,steel)
+        m.add('glow',x,6.39,z,5.41,.055,.31,cream)
       }
     }
-    m.box(0,4.98,4.09,23.2,.103,.17,frame)
-    sign(m,'VNPT   /   DISPATCH',-1.7,6.01,4.23,12.5,1.52)
-    for(const x of [-10.5,-4.7,1.1,6.9,10.5]) {
+    for(const x of [-14,-10,4,8,12]) {
+      m.add('metal',x,7.58,-8,3.52,.83,2.4,steel)
+      for(let j=0;j<10;j++) m.box(x-1.49+j*.33,7.6,-6.78,.21,.44,.043,frame)
+      for(const s of [-1,1]){
+        m.post(x+s*.82,8.02,-8,1.32,.104,frame)
+        m.post(x+s*.82,8.1,-8,.27,.12,steel)
+        for(let j=0;j<5;j++) m.box(x+s*.82,8.086,-8,.049,.07,1.27,steel,j*Math.PI/5)
+      }
+    }
+    m.box(0,5.98,3.94,36,1.97,.35,blue)
+    m.box(0,4.98,4.09,36,.103,.17,frame)
+    for(let i=-17;i<=17;i++) m.box(i,5.97,4.116,.022,1.91,.023,0x1745be)
+    sign(m,'VNPT   /   ASSEMBLY',-10,6.01,4.15,10.1,1.4)
+    sign(m,'VNPT   /   DISPATCH',4.7,6.01,4.15,12.5,1.52)
+    for(const [x,w] of [[-16.6,2.8],[6.6,22.8]]) {
+      m.add('stone',x,2.48,3.82,w,4.96,.3,concrete)
+      for(let i=.36;i<w;i+=.73) m.box(x+i-w/2,2.45,4,.047,4.89,.085,steel)
+      m.box(x,.25,4,w,.5,.16,steel)
+    }
+    for(const x of [-15.19,-4.81]) {
+      m.box(x,2.47,4,.29,4.97,.57,ink)
+      m.box(x,.57,4,.34,1.14,.61,amber)
+    }
+    for(let i=0;i<4;i++) m.add('metal',-10,4.83-.14*i,4,10,.115,.25,steel)
+    for(const x of [-16,-4.2,1.6,7.4,13.2,17]) {
       m.box(x,6.81,4.4,.44,.13,.71,ink)
       m.add('glow',x,6.73,4.66,.37,.04,.17,cream)
     }
-    for(const x of [-13,13]) {
-      for(const z of [-3,4,11]){
-        m.soft(x,.17,z,2.66,.34,3.63,steel)
-        m.box(x,.34,z,2.36,.044,3.33,0x688353)
-        m.library.props.at('tree',dock-4+x,road+.36,yardZ+z,1.08,z)
+    for(const x of [-14.3,-5.7]) m.box(x,.014,6,.115,.02,17.5,amber)
+    for(const x of [-19.47,19.47]) {
+      for(const z of [6,12]){
+        m.add('stone',x,.17,z,2.76,.34,3.63,steel)
+        m.box(x,.34,z,2.46,.044,3.33,0x604838)
+        m.library.props.at('tree',factoryX+x,road+.36,z,1.13,z)
         m.shade(x,z,5,5)
       }
     }
-    for (let j=0;j<6;j++) m.box(9.8,.016,16.2+j*.41,3.48,.016,.19,cream)
-    for (let j=-5;j<=5;j++) m.box(2.3*j,.014,17.25,1.28,.016,.09,steel)
   })
-}
-
-// The landings stay with the district as it fades, leaving just the active
-// work area at each stop. Build these before batching the district gardens.
-export function tourLandings(library: Library) {
-  const plaza = new Kit(library)
-  for (const x of [lineX, dock - 4]) {
-    const assembly = x === lineX
-    const front = assembly ? 5.3 : 14.5
-    const path = 23 - front
-    plaza.at(x,grade,0,0,()=>{
-      plaza.add('stone',0,.075,0,41,.14,45,0xd7e0e5)
-      plaza.box(0,.155,front+path/2,assembly ? 7 : 20,.04,path,assembly ? 0xacc0ca : 0x687785)
-      if (assembly) {
-        for (let i=0;i<4;i++) {
-          plaza.box(0,.21+i*.18,front+1.84-i*.51,7.5,.18,.56,0xc5d1de)
-        }
-      } else {
-        for(const lane of [-6,0,6]) plaza.box(lane,.188,19,.11,.02,7,cream)
-      }
-      for (const side of [-1,1]) {
-        const strip = assembly ? 12.8 : 17.64
-        for (const z of [-14,-5,4,13]) {
-          plaza.soft(strip*side,.32,z,assembly ? 6 : 3.8,.39,8.2,0xc3d0d6)
-          plaza.soft(strip*side,.54,z,assembly ? 5.7 : 3.5,.11,7.91,0x739457)
-          library.terraces.at('canopy',x + strip*side,grade+.54,z,1.58,z)
-          plaza.shade(strip*side+1.12,z-1.15,6.8,7,.61)
-        }
-        if (assembly) {
-          plaza.soft(side*5,.31,-13,9,.36,6.3,0xb1bdc5)
-          plaza.soft(side*5,.52,-13,8.75,.09,6.05,0x849f68)
-        }
-        for (const z of [front+3,21]) {
-          const post = (assembly ? 4.3 : 11.5)*side
-          plaza.post(post,2.3,z,.13,4.6,frame)
-          plaza.soft(post,4.6,z,.52,.14,1.24,steel)
-          plaza.add('glow',post,4.52,z,.46,.06,1.16,cream)
-        }
-      }
-    })
-  }
-
-  const landing = new Kit(library)
-  officePlate(landing)
-  // The meeting room sits on a raised floor over the office slab.
-  landing.box(0,1.85,-8.3,12,3.7,5.5,0xc9d9e1)
-  landing.box(0,3.7,-8.3,12.3,.19,5.8,0x7894af)
-  for (const side of [-1,1]) {
-    landing.box(side*2.6,1.56,-5.5,2.82,3.12,.19,ink)
-    for (const door of [-1,1]) landing.box(side*2.6+door*.62,1.47,-5.39,1.2,2.94,.09,steel)
-    landing.add('glow',side*2.6,3.31,-5.43,1.41,.12,.11,0x6ce3ff)
-    for (const z of [-5,0,5]) {
-      landing.soft(side*12,.4,z,1.97,.8,4.7,cream)
-      landing.soft(side*12,.88,z,1.82,.21,4.57,0x678b51)
-      library.terraces.at('shrub',side*12,.09,z,4.32,z)
-    }
-  }
-  const deck = landing.build('VNPT office landing')
-  deck.position.y = -.84
-  const sites = plaza.build('Factory courtyards')
-  sites.add(deck)
-  return sites
 }
 
 function assembly(library: Library, scene: T.Scene) {
   const m = new Kit(library)
+  warehouse(m)
   m.at(lineX,road,lineZ,0,()=>{
-    m.at(0,0,-1.28,0,()=>foundation(m,17,10.6))
-    for (const s of [-1,1]) {
-      plant(m,s*7.26,2.4,1.42)
-      for (let k=0;k<6;k++) m.box(s*(4.37+.34*k),.017,2.53,.144,.018,.7,amber,.52)
-      m.box(s*7.9,.022,-1.3,.08,.024,7.58,steel)
-      m.box(s*7.61,3.19,-5.39,.25,6.38,.43,frame)
-    }
-    m.box(0,6.29,-5.43,15.6,.22,.66,frame)
-    m.box(0,4.36,-5.43,15.6,.27,.39,blue)
-    sign(m,'VNPT   /   ASSEMBLY',0,5.37,-5.09,7.28,1.33)
     // Gantry and service platform behind the line, seen through the machines.
     m.box(0,2.12,-5.42,15.32,4.24,.23,0xcbd6e0)
     for(let i=-9;i<=9;i++) {
@@ -199,10 +140,13 @@ function assembly(library: Library, scene: T.Scene) {
     m.box(0,3.75,-4.1,15,.24,2.59,frame)
     for(let x=-7;x<=7;x++) m.post(x,4.34,-2.87,.06,1.12,amber)
     for(const y of [4.31,4.9]) m.box(0,y,-2.87,14,.064,.073,amber)
+    sign(m,'VNPT',-1.08,3.04,-4.97,3.42,.82,'#f0faff')
     for(const s of [-1,1]) {
-      m.box(s*6.46,1.84,-3.55,.28,3.68,.29,frame)
-      m.box(s*6.46,.63,-3.55,.31,1.26,.32,amber)
-      m.box(s*6.46,.096,-3.55,.67,.19,.6,steel)
+      for(const z of [-3.6,3.4,9.5]){
+        m.box(s*6.46,3.42,z,.38,6.85,.36,frame)
+        m.box(s*6.46,.76,z,.43,1.52,.41,amber)
+        m.box(s*6.46,.096,z,.78,.19,.75,steel)
+      }
       const x=s*4.4
       // Parts stores with labelled bins, pallet rails and corner guards.
       for(const dx of [-1.49,1.49]) m.box(x+dx,1.74,-4,.125,3.48,1.68,blue)
@@ -219,20 +163,7 @@ function assembly(library: Library, scene: T.Scene) {
       m.add('metal',s*3.5,2.21,-1.8,.13,4.42,.14,steel)
       m.box(s*3.5,.47,-2.08,.48,.94,.61,amber)
       // Scanning arches hide the transfer to the return belt.
-      const scanner = s*5.94
-      m.soft(scanner,2.93,0,2.5,.74,2.26,blue)
-      m.soft(scanner,3.29,0,2.22,.08,1.94,steel)
-      for (let k=0;k<8;k++) m.box(scanner-.76+k*.216,3.34,0,.093,.034,1.15,frame)
-      sign(m,s < 0 ? '01   BUILD' : '02   TEST',scanner,2.96,1.12,1.87,.43)
-      m.box(scanner,1.6,1.14,1.96,1.58,.063,ink)
-      m.box(scanner,1.61,1.19,1.73,1.34,.05,0x1b4164)
-      // Status lamps, inspection window and a strip of indicator lights.
-      for (let k=0;k<4;k++) {
-        m.add('glow',scanner-.55+k*.36,.56,1.15,.23,.068,.045,k===3?amber:0x54ecdc)
-        m.box(scanner-.62+k*.42,1.61,1.22,.072,1.31,.044,0x255376)
-      }
-      m.add('glow',scanner,1.44,1.25,1.65,.042,.027,0x6deaff)
-      for (const edge of [-1,1]) m.box(scanner+edge*1.12,1.4,1.14,.12,2.48,.12,steel)
+      m.box(s*5.94,2.97,0,2.44,.62,2.15,blue)
       for(const z of [-.99,.99]) {
         m.add('metal',s*5.94,1.34,z,2.44,2.68,.15,steel)
         m.box(s*5.94,1.57,z*1.09,2.27,1.94,.068,0x213b5b)
@@ -268,31 +199,48 @@ function assembly(library: Library, scene: T.Scene) {
 
 function office(library: Library, scene: T.Scene) {
   const m = new Kit(library)
+  const h = glassLine + storey
+  const floor = new T.Mesh(
+    new T.CylinderGeometry(radius - .035, radius - .035, -glassLine, 128),
+    library.art.material('stone', 16),
+  )
+  floor.position.y = glassLine / 2
+  floor.receiveShadow = true
+  const ceiling = new T.Mesh(
+    new T.CircleGeometry(radius, 128),
+    new T.MeshStandardMaterial({ color: 0xf0f3f4, roughness: .82 }),
+  )
+  ceiling.rotation.x = Math.PI / 2
+  ceiling.position.y = h
+  m.group.add(floor, ceiling)
+
+  // The incoming and departing shots pass through the centre of one curved window.
+  const glass = new T.Mesh(
+    new T.CylinderGeometry(radius, radius, h, 28, 1, true, -windowArc, windowArc * 2),
+    new T.MeshPhysicalMaterial({
+      color: 0x559cd3, metalness: .37, roughness: .07, clearcoat: 1,
+      transparent: true, opacity: .42, depthWrite: false, envMapIntensity: 1.36,
+    }),
+  )
+  glass.position.y = h / 2
+  arc(m, radius, Math.PI - windowArc, windowArc * 2, 14, (width, i) => {
+    if (Math.abs(i - 7) > 1) m.add('metal', width/2, h/2, 0, .074, h, .112, steel)
+    m.box(0, .085, 0, width + .013, .17, .15, frame)
+    m.box(0, h - .11, 0, width + .013, .22, .15, frame)
+    m.add('glow', 0, h - .23, .04, width, .028, .078, 0xa2e6ff)
+  })
+  arc(m, radius - .22, -Math.PI + windowArc, tau - 2 * windowArc, 82, (width) => {
+    m.add('pane', 0, h/2, 0, width, h, .045, 0x91c4ea)
+    m.add('metal', width/2, h/2, 0, .073, h, .13, steel)
+    m.box(0, .48, 0, width + .025, .96, .148, 0xe5edf1)
+  })
+
+  // The crew's circular studio has curved glass, oak baffles and a suspended ring of lights.
   const centre = 5.64
-  const h = 4.38
-  for (const [r, y, thickness, color] of [
-    [7.26,-.7,.26,0x406286], [7.34,-.54,.13,blue], [7.37,-.25,.5,0xe4edf4],
-    [6.56,.002,.004,0x759fbd], [6.49,.006,.006,0xaac5d9],
-  ]) {
-    const floor = new T.Mesh(new T.CylinderGeometry(r, r, thickness, 96),
-      new T.MeshStandardMaterial({ color, roughness: .58 }))
-    floor.position.set(0, y, centre)
-    floor.receiveShadow = true
-    m.group.add(floor)
-  }
-  // A pair of visitor seats on the open side of the circular studio.
-  for (const side of [-1,1]) {
-    m.prop('armchair', side*1.83,.018,10.05,1.38,-side*1.26)
-    m.shade(side*1.83,10.05,2.34,2.01,.027)
-  }
-  m.shade(0,10.09,2.52,2.07,.022)
-  m.post(0,.25,10.09,.68,.5,ink)
-  m.post(0,.53,10.09,1.65,.096,0xc69262)
-  plant(m,.27,10.04,.37,.58)
-  m.box(-.34,.63,10.12,.44,.098,.58,blue,.26)
+  carpets(m, [{ x: 0, z: centre, color: 0xbcd5e8 }], 6.49)
   m.at(0, 0, centre, 0, () => {
     arc(m, 6.78, -1.45, 2.9, 12, (width, i) => {
-      m.add('pane', 0, h/2, 0, width, h, .051, 0x63b4e5)
+      m.add('pane', 0, h/2, 0, width, h, .051, 0x9acbe7)
       m.post(width/2, h/2, 0, .072, h, frame)
       if (i === 11) m.post(-width/2, h/2, 0, .072, h, frame)
       m.box(0, 1.1, 0, width, .057, .068, 0xd9f3ff)
@@ -302,9 +250,10 @@ function office(library: Library, scene: T.Scene) {
     arc(m, 6.6, -.34, .68, 19, (width) => {
       m.add('oak', 0, h/2, 0, width * .65, h, .132, 0xc58d5b)
     })
-    arc(m, 6.66, -1.45, 2.9, 24, (width) => {
+    arc(m, 4.79, 0, tau, 48, (width, i) => {
       m.box(0, h - .46, 0, width + .015, .11, .174, frame)
       m.add('glow', 0, h - .529, 0, width + .011, .038, .164, 0xfff0cc)
+      if (i % 8 === 0) m.post(0, h - .22, 0, .026, .46, frame)
     })
   })
   m.soft(0, 2.06, -.72, 3.82, 1.2, .33, 0x103e65)
@@ -321,12 +270,14 @@ function office(library: Library, scene: T.Scene) {
   for (const s of [-1, 1]) {
     shelf(m, s * 5.68, 3.09, -s * 1.14, 2.56, true)
     plant(m, s * 5.96, 7.85, 1.44)
-    plant(m, s * 1.91, 2.67, 1.12)
+    plant(m, s * 1.91, 4.48, 1.02)
+    plant(m, s * 6.28, 14.13, 1.98)
   }
+  for (const x of [-4.5, 0, 4.5]) desk(m, x, -5.1, 1)
   const sunlight = new T.PointLight(0xffe6be, 36, 12)
   sunlight.position.set(1, 2.96, 7.6)
-  scene.add(sunlight)
-  return m
+  scene.add(sunlight, glass)
+  return { glass, m }
 }
 
 function truck(library: Library) {
@@ -412,8 +363,7 @@ function truck(library: Library) {
 
 function dispatch(library: Library, scene: T.Scene) {
   const m = new Kit(library)
-  warehouse(m)
-  m.at(dock,road,yardZ+4.16,0,()=>{
+  m.at(dock,road,4.16,0,()=>{
     for(let i=0;i<3;i++){
       const x = (i-2)*5.8
       m.box(x,2.21,.01,4.41,4.46,.28,ink)
@@ -484,23 +434,23 @@ function dispatch(library: Library, scene: T.Scene) {
   body.rotation.y = -Math.PI/2
   for(let i=1;i<=2;i++){
     const parked = body.clone()
-    parked.position.set(dock-i*5.8,road,yardZ+4.86)
+    parked.position.set(dock-i*5.8,road,4.86)
     scene.add(parked)
   }
   scene.add(m.build('Dispatch yard'),ram,carton,lid,body)
   return (seconds:number) => {
     const t = (seconds / 13 + .23) % 1
     const slide = (a:number,b:number) => smooth(t,a,b)
-    const z = yardZ+4.94+1.31*slide(.01,.24)+2.91*slide(.52,.71)
-    const travel = 2.4*(slide(.72,1) + 1-slide(0,.2))
-    body.position.set(dock,road,yardZ+truckZ+travel)
+    const z = 4.94+1.31*slide(.01,.24)+2.91*slide(.52,.71)
+    const travel = 15*(slide(.72,1) + 1-slide(0,.2))
+    body.position.set(dock,road-.15*smooth(travel,0,6),truckZ+travel)
     for(const pivot of wheels) pivot.rotation.z = -travel/.437
     carton.position.set(dock,road+.804,z)
     carton.visible = t < .704 && t > .012
     const drop = slide(.37,.45)
     lid.position.set(dock,road+2.68-drop*1.02,z)
     lid.visible = t >= .25 && carton.visible
-    ram.position.set(dock,road+2.74-1.02*(drop-slide(.46,.515)),yardZ+6.25)
+    ram.position.set(dock,road+2.74-1.02*(drop-slide(.46,.515)),6.25)
     return { z, y:road+1.16+.75*(1-slide(.26,.37)), visible:carton.visible }
   }
 }
@@ -521,8 +471,8 @@ function productionHead(batch: Instances, color: number, style: number, packed =
 }
 
 export function stations(library: Library, scene: T.Scene) {
-  const m = office(library,scene)
-  const batch = new Instances(library.art,true)
+  const { m, glass } = office(library,scene)
+  const batch = new Instances(library.art,true,105)
   const worker = (id:string,i:number,x:number,y:number,z:number,yaw:number) => {
     const actor = pixelWorker((p,...v)=>batch.robotPart(p,...v,'pixel'),mascots[id],i)
     actor.root.position.set(x,y,z)
@@ -531,14 +481,13 @@ export function stations(library: Library, scene: T.Scene) {
     return actor
   }
   const staff = ['kai','mia','nova'].map((id,i)=>{
-    const x=(i-1)*3.61-.35, z=i===1 ? 6.07 : 5.15, yaw=1.56
+    const x=(i-1)*3.56, z=i===1 ? 6.36 : 4.99, yaw=1.05
     const person = worker(id,i,x,deskLevel,z,yaw)
-    person.root.scale.setScalar(1.18)
     m.at(x,deskLevel,z,yaw,()=>desk(m,0,.937,i===0?2:1))
     return person
   })
   const iris = worker('iris',3,lineX-1.62,road,lineZ-1.95,.54)
-  const jude = worker('jude',4,dock-1.34,road,yardZ+5.77,.43)
+  const jude = worker('jude',4,dock-1.34,road,5.77,.43)
   iris.root.scale.setScalar(1.58)
   jude.root.scale.setScalar(1.26)
   const grip = assembly(library,scene)
@@ -549,6 +498,7 @@ export function stations(library: Library, scene: T.Scene) {
     return unit
   })
   const shipment = productionHead(batch,blue,units.length,true)
+  shipment.head.scale.setScalar(.87)
   shipment.head.rotation.y=.55
   const cast = new T.Group()
   library.props.addTo(cast)
@@ -556,6 +506,8 @@ export function stations(library: Library, scene: T.Scene) {
   scene.add(cast)
   scene.add(m.build('Engineering suite'))
   return (time:number, deliveryTime:number,camera:T.Camera)=>{
+    glass.material.opacity=.52*smooth(Math.hypot(camera.position.x, camera.position.z),radius+.6,radius+6)
+    glass.visible=glass.material.opacity>.001
     grip.position.set(lineX+1.66+.98*Math.sin(time),road+4.19-.26*Math.cos(time*2),lineZ-1.65)
     for(const [i,actor] of staff.entries()){
       actor.pose(time*3+i,true)
@@ -573,8 +525,7 @@ export function stations(library: Library, scene: T.Scene) {
       actor.limbs[1].arm.rotation.z=.65
     }
     const cargo = pack(deliveryTime)
-    shipment.head.position.set(dock,cargo.y,cargo.z)
-    shipment.head.scale.setScalar(cargo.visible ? .87 : 0)
+    shipment.head.position.set(dock,cargo.visible?cargo.y:road-4,cargo.z)
     shipment.blink(time)
     units.forEach(({head,blink},i)=>{
       const belt = (time*.45+i*beltLength/units.length+.12)%beltLength - beltLength/2

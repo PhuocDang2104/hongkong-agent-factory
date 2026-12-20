@@ -1,19 +1,5 @@
 # Đối chiếu giao diện ATOMS
 
-## Hero toàn cảnh
-
-Chọn **Build**, **Office** hoặc **Ship** để giữ camera ở từng cảnh. Kéo ngang hoặc dùng phím mũi tên để xoay. Nhấn **Home** để trở về góc mặc định. Khi bật giảm chuyển động, các nút chuyển cảnh vẫn hoạt động và hoạt ảnh dừng. Trình duyệt không có WebGL dùng ảnh WebP kết xuất từ chính ba cảnh đó.
-
-| Cảnh | Kiểm tra hình ảnh | Ảnh trên cloud |
-| --- | --- | --- |
-| Build | Thấy trọn hai máy quét, băng chuyền và biển phía trên. | [Desktop](images/atoms-landing.png) · [Điện thoại](images/atoms-hero-mobile.png) |
-| Office | Sàn tròn, ba bàn làm việc, bảng và ghế tiếp khách nằm trong khung. | [Desktop](images/atoms-hero-office.png) |
-| Ship | Nhìn thấy mái kho, ba xe và đường đi bộ. | [Desktop](images/atoms-hero-ship.png) · [Điện thoại xoay ngang](images/atoms-hero-landscape.png) |
-
-Trên màn hình dọc hẹp, mô hình nằm trên phần giới thiệu. Màn hình rộng và điện thoại xoay ngang đặt cảnh bên phải. Cùng một camera di chuyển giữa các khu khi cuộn. Tại giữa hành trình, camera lùi để thấy cả hai khu. Camera trong **Building** hoạt động độc lập.
-
-## Các phần khác
-
 Xem [trang chủ](images/atoms-landing.png), [tab VNPT](images/atoms-vnpt-library.png) và [bản nháp SmartBot](images/atoms-channel-preview.png) của ATOMS. Các đường dẫn `evidence/` trong nhật ký phiên bản cũ là tệp cục bộ, nằm ngoài Git.
 
 Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và Anh rồi thu hẹp tới 320 px. Tại **Skills/Tools → VNPT** kiểm tra logo VNPT AI và biểu tượng chức năng trên cả 11 thẻ. Mở OCR, thử sao chép với quy tắc `Limit to 1`. Chọn **Create skill set**, thêm các bước, lưu rồi mở lại bộ. Vào Query bằng **Use in Query**, tạo công cụ, sửa kênh của Reply, chạy thử và xác nhận bản nháp không lặp lại mã hồ sơ.
