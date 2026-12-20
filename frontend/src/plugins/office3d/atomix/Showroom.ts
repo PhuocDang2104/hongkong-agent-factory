@@ -1,14 +1,13 @@
 import * as T from 'three'
 import { acquire, type Assets } from './Assets'
 import { Library, disposeScene } from './Kit'
-import { surroundings } from './Tower'
 import { stations } from './TourStations'
 import { flight, tourProgress } from './TourCamera'
 
 export { acquire }
 export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => void, art: Assets,
   onChapter: (chapter: number) => void) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -17,25 +16,28 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
   renderer.toneMappingExposure = 1.07
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(44, 1, .074, 690)
-  const moveCamera = flight(camera,login)
+  const moveCamera = flight(camera)
   const library = new Library(art)
-  const city = surroundings(library,true)
   const animate = stations(library,scene)
-  scene.add(city.district)
-  scene.fog = new T.FogExp2(0xc5dcf5,.00228)
+  const floor = new T.Mesh(new T.PlaneGeometry(210, 110),
+    new T.ShadowMaterial({ color: 0x193e72, opacity: .14 }))
+  floor.rotation.x = -Math.PI / 2
+  floor.position.y = -.85
+  floor.receiveShadow = true
+  scene.add(floor)
   const pmrem = new T.PMREMGenerator(renderer)
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
   scene.environment = env.texture
   scene.environmentIntensity = .57
   const sun = new T.DirectionalLight(0xffefd1,2.26)
-  sun.position.set(64,104,126)
-  sun.target.position.set(-18,-38,0)
+  sun.position.set(-22,87,54)
+  sun.target.position.set(12,0,8)
   sun.castShadow = true
   sun.shadow.mapSize.setScalar(2048)
-  sun.shadow.bias = -.00012
-  sun.shadow.normalBias = .056
-  Object.assign(sun.shadow.camera,{left:-131,right:131,top:131,bottom:-131,near:2,far:460})
+  sun.shadow.bias = -.00025
+  sun.shadow.normalBias = .03
+  Object.assign(sun.shadow.camera,{left:-65,right:65,top:53,bottom:-53,near:2,far:205})
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun,sun.target,new T.HemisphereLight(0xf6fbff,0xd9e2f8,1.42))
   const fill = new T.DirectionalLight(0xfff5ed,.81)
@@ -79,7 +81,6 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
     }
     moveCamera(current,manual,w,h)
     art.wind.value = seconds
-    city.move(seconds,camera,false,camera.position.y > -19)
     animate(seconds,delivery,camera)
     renderer.render(scene,camera)
     if (software) fence = gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0)

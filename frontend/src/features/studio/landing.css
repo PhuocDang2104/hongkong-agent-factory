@@ -29,27 +29,39 @@
 .journey-pin { position: sticky; top: 0; height: 100svh; min-height: 585px; padding: 10px }
 .world-frame {
   height: 100%; isolation: isolate; position: relative; overflow: hidden;
-  border-radius: var(--round); background: #edf6ff;
+  border-radius: var(--round);
+  background: radial-gradient(ellipse 48% 60% at 71% 53%, #e1edfa, transparent),
+    linear-gradient(112deg, #fff 27%, #f3f8fd 82%, #f8fbff);
+}
+.world-frame::before {
+  content: ''; position: absolute; inset: 0; z-index: -3;
+  background: radial-gradient(#7099c34a .8px, transparent 1px) 50% 50% / 21px 21px;
+  mask-image: radial-gradient(ellipse 51% 66% at 72% 49%, black 42%, transparent 96%);
 }
 .world-frame::after { content: ''; position: absolute; inset: 0; border: 1px solid #1228490c; border-radius: inherit; pointer-events: none }
-.tour-stage, .tour-stage canvas, .tour-poster, .front-wash { position: absolute; inset: 0; width: 100%; height: 100% }
-.tour-stage { z-index: -2 }
+/* Keep the WebGL view and its poster on the same film gate at every size. */
+.tour-stage {
+  position: absolute; z-index: -2; width: min(60%, 108svh); aspect-ratio: 7 / 5;
+  left: 69.8%; top: 50%; transform: translate(-50%, -50%);
+  mask-image: linear-gradient(90deg, transparent, black 5% 95%, transparent),
+    linear-gradient(transparent, black 6% 94%, transparent);
+  mask-composite: intersect;
+}
+.tour-stage canvas, .tour-poster { position: absolute; inset: 0; width: 100%; height: 100% }
 .tour-stage canvas { touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .34s }
 .tour-stage canvas:active { cursor: grabbing }
 .tour-stage canvas[data-loaded=true] { opacity: 1 }
-.tour-poster {
-  inset: 0 auto auto 68%; width: auto; min-width: 100%; aspect-ratio: 2.4;
-  transform: translateX(-45%); background-size: 100% 100%; background-repeat: no-repeat;
-}
+.tour-poster { background: center / contain no-repeat; transition: opacity .34s }
+.tour-stage:has(canvas[data-loaded=true]) .tour-poster { opacity: 0 }
 .front-wash {
-  pointer-events: none; z-index: -1;
-  background: linear-gradient(95deg, #fff 5%, #fffffffa 25%, #fffffff7 34%, #ffffffd9 40%, #ffffff17 53%, transparent 61%);
+  position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(100deg, #fff 18%, #ffffffc4 31%, transparent 46%);
 }
 .front-top, .top-actions, .tour-actions, .tour-tools, .front-top nav, .sign-title, .example-row, .tour-graph {
   display: flex; align-items: center; gap: 12px;
 }
 .front-top {
-  position: absolute; top: 14px; left: var(--pad); right: 17px; z-index: 4;
+  position: absolute; top: 19px; left: var(--pad); right: var(--pad); z-index: 4;
   font-size: 13px; font-weight: 590;
 }
 .front-page .brand-lockup { gap: 7px; color: var(--ink) }
@@ -70,15 +82,15 @@
 .front-page .outline-cta { background: #ffffffec; border: 1px solid #cbd5e5 }
 .front-page .outline-cta:hover { border-color: #98aff0; transform: translateY(-2px) }
 .top-actions .blue-cta { font-size: inherit; border-radius: 10px; height: 40px; padding-inline: 16px }
-.tour-copy { position: absolute; left: var(--pad); top: 49%; transform: translateY(-50%); width: 45% }
+.tour-copy { position: absolute; left: var(--pad); top: 50%; transform: translateY(-50%); width: 37% }
 .tour-eyebrow, .story-label, .front-page .next-stop, .feature-grid small {
   font-size: 11px; line-height: 1.4; text-transform: uppercase; font-weight: 690;
   letter-spacing: .105em; color: #56657c; display: flex; align-items: center; gap: 10px;
 }
-.tour-eyebrow { color: var(--royal) }
+.tour-eyebrow { color: var(--royal); letter-spacing: .116em; padding-left: 4px }
 .tour-eyebrow i { height: 7px; width: 7px; background: #009ad1; border-radius: 50%; box-shadow: 0 0 0 4px #def4fd }
 .tour-copy h1 {
-  font-weight: 755; letter-spacing: -.066em; font-size: clamp(48px, min(5.2vw, 9.3vh), 104px);
+  font-weight: 755; letter-spacing: -.066em; font-size: clamp(48px, min(5.05vw, 9vh), 104px);
   line-height: 1.025; margin: 21px 0 20px; text-wrap: balance;
 }
 .tour-copy h1 > span:last-child, #product h2 span:last-child { color: var(--royal) }
@@ -86,37 +98,36 @@
 .headline-line { overflow: hidden; padding: .09em .08em .15em 0; margin: -.09em -.08em -.15em 0 }
 #product h2 { text-wrap: balance; letter-spacing: -.06em }
 .tour-copy p, .front-section p { font-size: clamp(15px, 1.15vw, 19px); line-height: 1.65; color: var(--muted) }
-.tour-copy p { max-width: min(26em, 85%) }
+.tour-copy p { max-width: min(25em, 97%) }
 .chapter-copy p { min-height: 3lh }
 .chapter-copy[data-brand=true] h1 {
-  font-size: clamp(76px, min(9vw, 15svh), 158px);
-  font-weight: 800;
-  letter-spacing: -.07em;
-  margin: 16px 0;
+  font-size: clamp(70px, min(7.6vw, 13svh), 132px);
+  font-weight: 770;
+  letter-spacing: -.072em;
+  margin: 20px 0 14px;
 }
 .chapter-copy[data-brand=true] p {
   min-height: 0;
-  max-width: min(17.5em, 97%);
-  font-size: clamp(23px, 2.2vw, 38px);
+  max-width: 15.3em;
+  font-size: clamp(22px, 2.18vw, 38px);
   letter-spacing: -.042em;
   line-height: 1.19;
-  font-weight: 655;
+  font-weight: 640;
   color: var(--ink);
   text-wrap: balance;
 }
-.atoms-expansion { color: var(--muted); font-size: clamp(14px, 1.12vw, 18px); margin-top: 15px; max-width: 85% }
-.tour-actions { margin-top: 22px }
+.atoms-expansion { color: var(--muted); font-size: clamp(14px, 1.08vw, 18px); margin-top: 17px; max-width: 100%; text-wrap: balance }
+.tour-actions { margin-top: 29px }
 .tour-actions .blue-cta { min-width: 12em }
 .front-page .next-stop {
-  position: absolute; left: 50%; bottom: clamp(28px, 5vh, 60px); transform: translateX(-50%);
-  background: #fffffff0; color: #223958; font-size: 10px; white-space: nowrap;
-  border: 1px solid #cad7eb; border-radius: 30px; padding: 10px 16px;
-  box-shadow: 0 4px 18px #12284914; backdrop-filter: blur(10px);
+  position: absolute; left: 50%; transform: translateX(-50%);
+  color: #5b6f85; font-size: 10px; white-space: nowrap; padding: 9px 13px;
+  bottom: 30px;
 }
 .next-stop .lucide { width: 15px; height: 15px; color: var(--royal) }
 @keyframes explore-pulse {
-  0%, 35%, 100% { opacity: 1 }
-  63%, 74% { opacity: 0 }
+  0%, 35%, 100% { translate: 0 0 }
+  65% { translate: 0 3px }
 }
 @media(max-width: 915px) {
   .front-page .next-stop { bottom: 83px }
@@ -179,7 +190,9 @@
 }
 .chapter-nav small { font: 11px 'DM Mono', monospace; opacity: .8 }
 .chapter-nav [aria-pressed=true] { color: var(--royal); border-color: currentColor }
-.tour-tools { position: absolute; bottom: 23px; right: 24px; gap: 6px }
+.tour-tools { position: absolute; bottom: 28px; right: var(--pad); gap: 8px }
+.orbit-hint { display: flex; align-items: center; gap: 8px; margin-right: 12px; color: #5b6f85; font-size: 12px }
+.tour-stage canvas:focus-visible { outline-offset: -10px; border-radius: 18px }
 .tour-tools button, .front-top .mobile-links {
   border-radius: 50%; width: 41px; height: 41px; background: #ffffffeb; box-shadow: 0 2px 12px #12284923;
 }
@@ -187,14 +200,12 @@
 .front-login .journey-pin { min-height: 684px; position: relative; padding: 0 }
 .front-login .world-frame { border-radius: 0 }
 .front-login .front-top { right: var(--pad); top: 24px }
-.front-login .front-wash {
-  background: radial-gradient(ellipse 64% 83% at 0 7%, white 20%, #ffffffe8 38%, transparent 78%),
-    radial-gradient(ellipse 57% 44% at 0 100%, white 20%, transparent 88%);
-}
-.front-login .tour-copy { top: 16%; transform: none }
-.front-login .tour-copy h1 { font-size: clamp(58px, 6vw, 116px) }
+.front-login .tour-stage { width: min(56%, 70svh); top: 60%; left: 32% }
+.front-login .front-wash { background: linear-gradient(white, transparent 32%) }
+.front-login .tour-copy { top: 13%; transform: none; width: 52% }
+.front-login .tour-copy h1 br { display: none }
+.front-login .tour-copy h1 { font-size: clamp(38px, min(5vw, 7svh), 86px) }
 .front-login .tour-copy p { font-weight: 550; color: #283e60 }
-.front-login .tour-poster { left: 45% }
 .sign-card {
   position: absolute; top: 50%; right: var(--pad); transform: translateY(-50%); width: min(39vw, 430px);
   border-radius: 25px; border: 1px solid #ffffffe3; background: #ffffffe0; backdrop-filter: blur(22px);
@@ -314,11 +325,11 @@
 .front-page footer a { white-space: nowrap }
 @media(max-width: 1020px) {
   .front-top nav { gap: 13px; margin-left: 10px }
-  .front-page:not(.front-login) .front-wash { background: linear-gradient(94deg, white 34%, #fffffff2 47%, transparent 63%) }
-  .tour-copy { width: 52% }
-  .tour-copy p { max-width: 80% }
+  .tour-copy { width: 39% }
+  .tour-stage { width: min(57%, 106svh); left: 71% }
   .tour-copy h1 { font-size: clamp(42px, 5.15vw, 55px) }
   .tour-actions { gap: 7px }
+  .tour-actions .blue-cta { min-width: 0 }
   .tour-actions a { padding-inline: 12px; font-size: 13px }
   .front-login .sign-card { width: 42vw }
   .feature-grid { gap: 10px }
@@ -345,11 +356,22 @@
   .front-top .top-actions a.blue-cta:not(:only-child) { display: none }
   .front-login .top-actions a:first-child { display: none }
   .front-login .front-top .top-actions a.blue-cta { display: flex }
-  .tour-stage { top: 38%; height: 62% }
-  .tour-poster, .front-login .tour-poster { left: 50% }
-  .front-page:not(.front-login) .front-wash { background: linear-gradient(to bottom, white 38%, #fffffff2 40%, transparent 52%, transparent 81%, #ffffffd9 99%) }
-  .tour-copy { top: clamp(75px, 10svh, 114px); width: auto; right: var(--pad); transform: none }
-  .tour-copy h1 { font-size: clamp(33px, min(10vw,5.5svh), 53px); margin: 12px 0 11px }
+  .front-page:not(.front-login) .world-frame {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(6px, 2svh, 22px); padding: 61px 0 113px;
+    background: radial-gradient(ellipse 75% 43% at 50% 30%, #e3effd 20%, transparent 95%), #fff;
+  }
+  .world-frame::before { mask-image: radial-gradient(ellipse 82% 30% at 50% 30%, black 35%, transparent) }
+  .front-page:not(.front-login) .front-wash, .orbit-hint { display: none }
+  .tour-stage {
+    position: relative; flex: none; left: auto; top: auto; transform: none;
+    width: min(100%, max(290px, calc(140svh - 647px)), 670px);
+  }
+  .tour-copy {
+    position: relative; left: auto; top: auto; transform: none; flex: none;
+    width: min(510px, 100% - 2 * var(--pad)); min-height: clamp(245px, 32svh, 298px);
+  }
+  .tour-copy h1 { font-size: clamp(31px, min(10vw,5.3svh), 48px); margin: 10px 0 9px }
   .tour-copy p { max-width: 29em; font-size: 14px; line-height: 1.46 }
   .tour-eyebrow { font-size: 9px }
   .tour-actions { margin-top: 16px; gap: 10px }
@@ -363,11 +385,10 @@
   .tour-tools button { height: 35px; width: 35px }
   .front-login .journey-pin { min-height: 875px; height: 100svh }
   .front-login .front-wash { background: linear-gradient(to bottom, white 10%, #fffffff6 16%, transparent 26%, #f0f6ff 75%) }
-  .front-login .tour-stage { top: 8%; height: 51% }
-  .front-login .tour-copy { top: 68px; transform: none }
+  .front-login .tour-stage { position: absolute; top: 145px; width: min(100%, max(350px, 38svh)); left: 50%; transform: translateX(-50%) }
+  .front-login .tour-copy { position: absolute; top: 68px; left: var(--pad); width: auto; min-height: 0 }
   .front-login .tour-copy h1 { font-size: 38px; margin: 8px 0 }
-  .front-login .tour-copy h1 br { display: none }
-  .front-page .tour-actions a { height: 43px; padding-inline: 11px; font-size: 13px }
+  .front-page .tour-actions a { height: 43px; padding-inline: 10px; font-size: 13px; white-space: nowrap }
   .front-login .tour-copy p { font-size: 13px }
   .front-login .sign-card { top: auto; bottom: 84px; left: 50%; transform: translateX(-50%); padding: 24px; width: min(90vw, 424px) }
   .sign-card h2 { font-size: 26px }
@@ -381,7 +402,7 @@
   .tour-example { padding: 18px; min-height: 390px }
 }
 @media(max-width: 380px) {
-  .chapter-copy p { min-height: 4lh }
+  .chapter-copy p { min-height: 3lh }
 }
 @media(max-width: 368px) {
   .front-page { --pad: 14px }
