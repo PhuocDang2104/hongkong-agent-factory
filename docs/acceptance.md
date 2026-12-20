@@ -1,5 +1,20 @@
 # Nghiệm thu ATOMS
 
+## Hero toàn cảnh · 20/12/2026
+
+Bản [fdf3bdf](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) trên [ATOMS](https://atoms-vnpt.duckdns.org/) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh và cách đối chiếu giao diện](visual-review.md#hero-toàn-cảnh).
+
+Kiểm tra trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Log, ảnh chụp và bản kết xuất WebP nằm trong `evidence/75ef1d035d68cefa3f6df4052f6be8c2cd41e4de/`. Dùng Chromium với Mesa và dữ liệu mô phỏng.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| `test-web` | Lint, build và 51 kiểm thử đạt. Kiểm thử phép chiếu bao gồm sàn, mái và vách cong ở hai biên xoay và góc mặc định. |
+| [Tour](../tests/e2e/hero.spec.ts) và [dự phòng](../tests/e2e/workshop.spec.ts) | 4/4 đạt. Thử ba cảnh ở 1440 × 900, 1280 × 800, 1024 × 768, 844 × 390, 768 × 1024, 390 × 844 và 320 × 690. Kiểm tra xoay bằng bàn phím, về góc gốc, cuộn hai chiều, giảm chuyển động, kết xuất ba ảnh 1400 × 1000 và đăng nhập khi tắt WebGL ở 360 × 780. |
+| `verify-private` | 10/10 đạt, bao gồm bốn trụ cột sau hero, giao diện tiếng Việt và tiếng Anh cùng các luồng trong workspace. |
+| `web` và `smoke` | Chỉ cập nhật container web của bản demo. 3/3 kiểm thử qua HTTPS đạt. Trang chủ và cả ba tệp WebP trả HTTP 200. API và PostgreSQL công khai giữ nguyên. |
+
+Các kích thước di động được mô phỏng bằng viewport của Chromium. Chưa đo tốc độ khung hình trên điện thoại thật hay kiểm tra Safari.
+
 ## Tài liệu nguyên lý sản phẩm · 20/12/2026
 
 Đã bổ sung [Nguyên lý ATOMS](nguyen-ly-atoms.md) và liên kết từ README cùng đặc tả tổng. Đã đối chiếu luồng tạo phiên bản, thực thi tại bàn, chuyển kết quả giữa các agent và ví dụ `INV-72` với mã nguồn ở `204c79a` và [ca kiểm thử VNPT](../frontend/tests/atoms.test.ts). Ví dụ thay số hóa đơn là hướng dẫn tự thử. Đợt này chỉ thay đổi Markdown, không thay đổi ứng dụng hay chạy lại kiểm thử sản phẩm.
