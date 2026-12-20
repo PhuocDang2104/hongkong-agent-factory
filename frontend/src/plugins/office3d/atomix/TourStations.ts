@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Instances, robotHead } from './Assets'
 import { board, desk, plant, screen, shelf } from './Furniture'
 import { Kit, Library, cream, frame, ink, tau } from './Kit'
-import { arc } from './RoundOffice'
+import { arc, officePlate } from './RoundOffice'
 import { drawWordmark, grade } from './TowerProfile'
 import { factoryX } from './Tower'
 import { mascots } from './Mascots'
@@ -112,6 +112,68 @@ function warehouse(m: Kit) {
     for (let j=0;j<6;j++) m.box(9.8,.016,16.2+j*.41,3.48,.016,.19,cream)
     for (let j=-5;j<=5;j++) m.box(2.3*j,.014,17.25,1.28,.016,.09,steel)
   })
+}
+
+// The landings stay with the district as it fades, leaving just the active
+// work area at each stop. Build these before batching the district gardens.
+export function tourLandings(library: Library) {
+  const plaza = new Kit(library)
+  for (const x of [lineX, dock - 4]) {
+    const assembly = x === lineX
+    const front = assembly ? 5.3 : 14.5
+    const path = 23 - front
+    plaza.at(x,grade,0,0,()=>{
+      plaza.add('stone',0,.075,0,41,.14,45,0xd7e0e5)
+      plaza.box(0,.155,front+path/2,assembly ? 7 : 20,.04,path,assembly ? 0xacc0ca : 0x687785)
+      if (assembly) {
+        for (let i=0;i<4;i++) {
+          plaza.box(0,.21+i*.18,front+1.84-i*.51,7.5,.18,.56,0xc5d1de)
+        }
+      } else {
+        for(const lane of [-6,0,6]) plaza.box(lane,.188,19,.11,.02,7,cream)
+      }
+      for (const side of [-1,1]) {
+        const strip = assembly ? 12.8 : 17.64
+        for (const z of [-14,-5,4,13]) {
+          plaza.soft(strip*side,.32,z,assembly ? 6 : 3.8,.39,8.2,0xc3d0d6)
+          plaza.soft(strip*side,.54,z,assembly ? 5.7 : 3.5,.11,7.91,0x739457)
+          library.terraces.at('canopy',x + strip*side,grade+.54,z,1.58,z)
+          plaza.shade(strip*side+1.12,z-1.15,6.8,7,.61)
+        }
+        if (assembly) {
+          plaza.soft(side*5,.31,-13,9,.36,6.3,0xb1bdc5)
+          plaza.soft(side*5,.52,-13,8.75,.09,6.05,0x849f68)
+        }
+        for (const z of [front+3,21]) {
+          const post = (assembly ? 4.3 : 11.5)*side
+          plaza.post(post,2.3,z,.13,4.6,frame)
+          plaza.soft(post,4.6,z,.52,.14,1.24,steel)
+          plaza.add('glow',post,4.52,z,.46,.06,1.16,cream)
+        }
+      }
+    })
+  }
+
+  const landing = new Kit(library)
+  officePlate(landing)
+  // The meeting room sits on a raised floor over the office slab.
+  landing.box(0,1.85,-8.3,12,3.7,5.5,0xc9d9e1)
+  landing.box(0,3.7,-8.3,12.3,.19,5.8,0x7894af)
+  for (const side of [-1,1]) {
+    landing.box(side*2.6,1.56,-5.5,2.82,3.12,.19,ink)
+    for (const door of [-1,1]) landing.box(side*2.6+door*.62,1.47,-5.39,1.2,2.94,.09,steel)
+    landing.add('glow',side*2.6,3.31,-5.43,1.41,.12,.11,0x6ce3ff)
+    for (const z of [-5,0,5]) {
+      landing.soft(side*12,.4,z,1.97,.8,4.7,cream)
+      landing.soft(side*12,.88,z,1.82,.21,4.57,0x678b51)
+      library.terraces.at('shrub',side*12,.09,z,4.32,z)
+    }
+  }
+  const deck = landing.build('VNPT office landing')
+  deck.position.y = -.84
+  const sites = plaza.build('Factory courtyards')
+  sites.add(deck)
+  return sites
 }
 
 function assembly(library: Library, scene: T.Scene) {

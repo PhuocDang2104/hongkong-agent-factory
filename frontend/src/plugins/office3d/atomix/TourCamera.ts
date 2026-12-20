@@ -46,9 +46,9 @@ export function flight(camera: T.PerspectiveCamera) {
     const east = p > 1
     const side = east ? 1 : -1
     const lift = T.MathUtils.smoothstep(u, 0, .47)
-    const city = T.MathUtils.smoothstep(u, .035, .21)
+    const city = T.MathUtils.smoothstep(u, .022, .18)
     const mix = (from: number, to: number) => T.MathUtils.lerp(from, to, lift)
-    const yaw = T.MathUtils.degToRad(mix(model.yaw + orbit * 10, side * (east ? 32 : 25)))
+    const yaw = T.MathUtils.degToRad(mix(model.yaw + orbit * 10, side * (east ? 32 : 25) + orbit * 6))
     const pitch = T.MathUtils.degToRad(mix(model.pitch, east ? 32 : 23) + 8 * Math.sin(Math.PI * lift))
     const span = mix(model.span * (1 + .1 * Math.abs(orbit)), east ? 208 : 191)
     const distance = span * mix(1.95, 1.03)

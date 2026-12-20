@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { acquire, type Assets } from './Assets'
 import { Library, disposeScene } from './Kit'
-import { road, stations } from './TourStations'
+import { road, stations, tourLandings } from './TourStations'
 import { surroundings } from './Tower'
 import { flight, tourProgress } from './TourCamera'
 
@@ -48,14 +48,23 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
   fill.position.set(-4,4,7)
   scene.add(fill)
 
-  const district = art.maps.has('sky') ? surroundings(library,true) : null
   const skyline = new T.Scene()
+  const hasCity = art.maps.has('sky')
+  if (hasCity) skyline.add(tourLandings(library))
+  const district = hasCity ? surroundings(library,true) : null
+  let cityShadows = false
   skyline.environment = env.texture
   skyline.environmentIntensity = .61
-  skyline.fog = new T.FogExp2(0xc9ddf2,.00247)
+  skyline.fog = new T.FogExp2(0xd0e4fa,.0023)
   if (district) {
     const daylight = new T.DirectionalLight(0xffefd9,2.22)
-    daylight.position.set(-62,99,74)
+    daylight.position.set(-107,212,88)
+    daylight.castShadow = true
+    daylight.shadow.mapSize.setScalar(2048)
+    Object.assign(daylight.shadow.camera,{left:-190,right:190,top:180,bottom:-180,near:2,far:520})
+    daylight.shadow.camera.updateProjectionMatrix()
+    daylight.shadow.normalBias = .09
+    daylight.shadow.bias = -.00019
     skyline.add(district.district,daylight,new T.HemisphereLight(0xf7fbff,0xcdddf2,1.55))
   }
 
@@ -116,8 +125,13 @@ export function showroom(canvas: HTMLCanvasElement, login: boolean, fail: () => 
     if (district && city > 0) {
       district.upper.position.y = cutaway * 108
       district.upper.visible = cutaway < 1
-      district.move(seconds,camera,false,camera.position.y > -19)
+      district.move(seconds,camera,false,false)
+      // Cache sunlight separately for the skyline and the detailed machinery.
+      const refreshModels = renderer.shadowMap.needsUpdate
+      renderer.shadowMap.needsUpdate = !cityShadows
       renderer.render(skyline,camera)
+      cityShadows = true
+      renderer.shadowMap.needsUpdate = refreshModels
       if (city < 1) {
         veil.material.opacity = 1 - city
         renderer.render(veil,orthographic)
