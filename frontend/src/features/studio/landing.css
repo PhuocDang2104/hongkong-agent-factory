@@ -192,7 +192,8 @@
 .chapter-nav [aria-pressed=true] { color: var(--royal); border-color: currentColor }
 .tour-tools { position: absolute; bottom: 28px; right: var(--pad); gap: 8px }
 .orbit-hint { display: flex; align-items: center; gap: 8px; margin-right: 12px; color: #5b6f85; font-size: 12px }
-.tour-stage canvas:focus-visible { outline-offset: -10px; border-radius: 18px }
+.tour-stage:has(canvas:focus-visible) { mask: none }
+.front-page .tour-stage canvas:focus-visible { outline-offset: -5px; border-radius: 18px }
 .tour-tools button, .front-top .mobile-links {
   border-radius: 50%; width: 41px; height: 41px; background: #ffffffeb; box-shadow: 0 2px 12px #12284923;
 }
@@ -400,9 +401,6 @@
   .front-page footer { flex-wrap: wrap }
   .front-page footer > span { order: 3; width: 100% }
   .tour-example { padding: 18px; min-height: 390px }
-}
-@media(max-width: 380px) {
-  .chapter-copy p { min-height: 3lh }
 }
 @media(max-width: 368px) {
   .front-page { --pad: 14px }

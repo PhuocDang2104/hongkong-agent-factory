@@ -22,7 +22,11 @@ type Bucket = {
   casts: boolean
 }
 
-export async function acquire() {
+export async function acquire(scene: 'district' | 'tour' = 'district') {
+  // The cutaways have no streets, cars, sky dome or baked tower carpet.
+  const tour = scene === 'tour'
+  const finishes = tour ? surfaces.filter(s => s === 'oak' || s === 'metal' || s === 'stone') : surfaces
+  const models = tour ? sources.filter(id => id !== 'coupe' && id !== 'shrub') : sources
   await MeshoptDecoder.ready
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const tex = new T.TextureLoader()
@@ -39,10 +43,9 @@ export async function acquire() {
   }
   const [hdr] = await Promise.all([
     new HDRLoader().loadAsync(folder + 'harbour.hdr'),
-    get('sky'),
-    get('irradiance'),
-    ...surfaces.flatMap((s) => [get(s), get(s + '-n')]),
-    ...sources.map(async (id) => {
+    ...(tour ? [] : [get('sky'), get('irradiance')]),
+    ...finishes.flatMap((s) => [get(s), get(s + '-n')]),
+    ...models.map(async (id) => {
       const { scene } = await loader.loadAsync(folder + id + '.glb')
       scene.updateMatrixWorld(true)
       if (id === 'studio') for (const part of scene.children) templates.set(part.name, part)

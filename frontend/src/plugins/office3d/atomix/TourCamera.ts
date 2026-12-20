@@ -22,9 +22,9 @@ export function tourProgress() {
         speed = 0
         position = target
       } else {
-        const desired = T.MathUtils.clamp(gap * 5, -.49, .49)
+        const desired = T.MathUtils.clamp(gap * 7, -.84, .84)
         speed += (desired - speed) * (1 - Math.exp(-20 * dt))
-        const delta = speed * dt
+        const delta = T.MathUtils.clamp(speed * dt, -.024, .024)
         if (delta * gap > 0 && Math.abs(delta) >= Math.abs(gap)) {
           position = target
           speed = 0
@@ -48,7 +48,9 @@ export function flight(camera: T.PerspectiveCamera) {
     const yaw = T.MathUtils.degToRad(mix('yaw') + orbit * 10 * (1 - crossing))
     const pitch = T.MathUtils.degToRad(mix('pitch') + 6 * crossing)
     const spacing = Math.hypot(b.x - a.x, b.z - a.z)
-    const span = mix('span') + spacing * .94 * crossing
+    // Leave extra clearance as the nearest corner swings towards the lens.
+    const turnMargin = .1 * Math.abs(orbit) * (1 - crossing)
+    const span = mix('span') * (1 + turnMargin) + spacing * .94 * crossing
     const distance = span * 1.95
     camera.aspect = w / h
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(span / (2 * distance * Math.min(1.4, camera.aspect))))

@@ -18,7 +18,12 @@ async function stop(page: Page, index: number) {
 }
 
 test('all three panoramas clear the copy, header and controls', async ({ page }) => {
+  const streets: string[] = []
+  page.on('request', request => {
+    if (/\/district\/(coupe|shrub|road|paving|sky|wool|irradiance)/.test(request.url())) streets.push(request.url())
+  })
   await openTour(page, 'reduce')
+  expect(streets).toEqual([])
   for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [844, 390], [768, 1024], [390, 844], [320, 690]]) {
     await page.setViewportSize({ width, height })
     for (const [index, name] of chapters.entries()) {
@@ -43,7 +48,7 @@ test('keyboard rotation, reset, forward and reverse scroll use the same renderer
   await openTour(page, 'no-preference')
   const tour = page.locator(canvas)
   const handle = await tour.elementHandle()
-  await tour.press('ArrowRight')
+  for (let turn = 0; turn < 6; turn++) await tour.press('ArrowRight')
   await expect(page.getByRole('button', { name: 'Reset camera' })).toBeVisible()
   await tour.press('Home')
   await expect(page.getByRole('button', { name: 'Reset camera' })).toHaveCount(0)

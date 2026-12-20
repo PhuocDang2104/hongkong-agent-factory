@@ -110,7 +110,6 @@ function Hero({ login }: { login: boolean }) {
   const drag = useRef<{ x: number; start: number } | null>(null)
   const progress = useRef(0)
   const view = useRef({ paused, orbit })
-
   const active = chapters[chapter]
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)')
@@ -125,7 +124,7 @@ function Hero({ login }: { login: boolean }) {
     void import('@/plugins/office3d/atomix/Showroom').then(async ({ showroom, acquire }) => {
       if (gone || !canvas.current) return
       if (!canvas.current.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' })) return fail()
-      const art = await acquire()
+      const art = await acquire('tour')
       if (gone || !canvas.current) { art.dispose(); return }
       try { engine.current = showroom(canvas.current, login, fail, art, pick) }
       catch { art.dispose(); fail(); return }
@@ -147,7 +146,8 @@ function Hero({ login }: { login: boolean }) {
         revealProduct(track, 1 - remaining / Math.max(1, length), Math.min(remaining, length))
         const step = Math.floor(pos)
         const blend = Math.min(1, Math.max(0, (pos - step - 0.31) / 0.69))
-        progress.current = Math.min(2, step + blend * blend * (3 - 2 * blend))
+        // The camera eases this interval once as it frames the next model.
+        progress.current = Math.min(2, step + blend)
         if (failed || !engine.current) pick(Math.round(progress.current))
       } else progress.current = chapter
       engine.current?.update(progress.current, paused, orbit)
@@ -182,7 +182,7 @@ function Hero({ login }: { login: boolean }) {
       <div className="journey-pin">
         <div className="world-frame">
           <div className="tour-stage" data-still={failed}>
-            <div className="tour-poster" style={{ backgroundImage: 'url(/tour-' + chapter + '.jpg)' }} />
+            <div className="tour-poster" style={{ backgroundImage: 'url(/tour-' + chapter + '.webp)' }} />
             {!failed && <canvas ref={canvas} tabIndex={0} aria-label="3D factory. Drag or use arrow keys to turn. Home resets the view."
               onPointerDown={e => {
                 drag.current = { x: e.clientX, start: orbit }
