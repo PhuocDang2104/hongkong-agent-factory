@@ -1,11 +1,4 @@
-.studio .kg-toggle {
-  padding: 8px 12px;
-  border: 1px solid var(--edge);
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 620;
-}
-.studio .kg-toggle[aria-pressed=true], .kg-bottom button[aria-pressed=true] {
+.kg-bottom button[aria-pressed=true] {
   background: var(--hover);
   border-color: var(--primary);
 }
@@ -186,7 +179,5 @@
   .kg-bottom, .kg-controls { gap:5px; padding-block:6px; font-size:11px }
   .kg-bottom button, .kg-controls select { padding:3px }
   .kg-controls input { width:52px }
-  .kg-controls .flex, .studio .page-agents .work-tools:has(.kg-toggle) small { display:none }
-  .studio .work-tools:has(.kg-toggle) { flex-wrap:wrap; gap:6px }
-  .studio .work-tools .kg-toggle { padding-inline:6px }
+  .kg-controls .flex { display:none }
 }

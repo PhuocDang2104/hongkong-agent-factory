@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
+import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
 import { captions, combine, dragTargets, layout, neighbors, shortLabel, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
-import { enterpriseEnabled } from './deployment'
 import './knowledge.css'
 
 const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow, Release:Layers }
@@ -10,10 +9,6 @@ const kinds = [...Object.keys(symbols), 'Desk', 'Run', 'Source', 'TestCase', 'Ca
 const icons = {...symbols, Desk:Monitor, Run:Play, Source:FileText}
 const icon = (kind:string) => icons[kind as keyof typeof icons] ?? Box
 
-export function GraphToggle({enabled, switchTo}:{enabled:boolean; switchTo:() => void}) {
-  if (!enterpriseEnabled) return null
-  return <button className="kg-toggle" aria-pressed={enabled} onClick={switchTo}><Network/>Graph</button>
-}
 function version(n:GraphNode) {
   return n.version != null && n.version !== '' ? ' · v' + String(n.version).replace(/^v/, '') : ''
 }

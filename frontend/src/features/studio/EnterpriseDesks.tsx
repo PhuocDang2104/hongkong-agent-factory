@@ -174,8 +174,8 @@ function DeskCard({desk}:{desk:Desk}) {
     </>}
   </div>
 }
-export function EnterpriseDesks({filter}:{filter:string}) {
-  const {data,job,open,review,locked,active} = useServer()
+export function EnterpriseDesks({filter, inline = false}:{filter:string; inline?:boolean}) {
+  const {data,job,open,review,locked,active,close} = useServer()
   const desks = data?.desks.filter(d => d.title.toLowerCase().includes(filter.trim().toLowerCase())) ?? []
   const [manual,expand] = useState<boolean>()
   const expanded = manual ?? (active && !!job)
@@ -183,23 +183,21 @@ export function EnterpriseDesks({filter}:{filter:string}) {
   const current = desks.find(d => d.id===choice) ?? desks.find(d => d.id===job?.desk_id)
     ?? desks.find(d => d.id===data?.runs.find(r => r.id===review)?.desk_id) ?? desks[0]
   return <section className="sv sv-desks" aria-label="Enterprise desks">
-    <button className="sv-desk-toggle" aria-label="Enterprise desks" aria-expanded={expanded} onClick={event => {
-      if (!expanded) event.currentTarget.closest('.work-scroll')?.scrollTo({top:0})
-      expand(!expanded)
-    }}>
+    {!inline && <button className="sv-desk-toggle" aria-label="Enterprise desks" aria-expanded={expanded} onClick={() => expand(!expanded)}>
       <Building2/>
       <strong>Enterprise desks</strong>
       <small>{data ? desks.length : '…'}</small>
       <span className="flex"/>
       {expanded && 'Collapse'}
       <ChevronDown/>
-    </button>
-    {expanded && <>
+    </button>}
+    {(inline || expanded) && <>
       <div className="sv-row">
         {current && <select aria-label="Enterprise desk" value={current.id} onChange={e => select(e.target.value)}>
           {desks.map(d => <option key={d.id} value={d.id}>{d.title} · {d.id.slice(-5)}</option>)}
         </select>}
         <button disabled={locked} onClick={() => open()}>New enterprise query</button>
+        {inline && <button aria-label="Close enterprise workspace" onClick={close}><X/></button>}
       </div>
       <Feedback/>
       {current && <DeskCard key={current.id} desk={current}/>}

@@ -209,7 +209,10 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
     <section className={'workspace page-' + page.toLowerCase()} aria-label={page + ' workspace'}>
       <div className="work-tools">
         <h2>{page}</h2>
-        {page === 'Agents' ? <small>{actions.ops.desks.length} assigned</small> : (
+        {page === 'Agents' ? <>
+          <AgentViewPicker view={view} change={setView}/>
+          <small>{actions.ops.desks.length} assigned</small>
+        </> : (
           <>
             <div role="group" className="switch-mode archive-views" aria-label="Archive views">
               <button aria-pressed={index === 'Workers'} onClick={() => setIndex('Workers')}>
@@ -231,7 +234,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
       ) : <div className="work-scroll">
         {page === 'Agents' ? (
           <>
-            {enterpriseEnabled && <EnterpriseDesks filter={filter}/>}
+            {server.active && <EnterpriseDesks filter={filter} inline/>}
             <Library {...actions} filter={filter} table={view === 'Table'} />
           </>
         ) : server.active && index==='Activity' ? (
@@ -253,7 +256,6 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
           </>
         )}
       </div>}
-      {page === 'Agents' && <AgentViewPicker view={view} change={setView}/>}
     </section>
   )
 }

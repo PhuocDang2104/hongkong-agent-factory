@@ -12,7 +12,6 @@ import { Glyph, SkillForm } from './SkillShelf'
 import { skillIO } from './skillIO'
 import type { Workshop } from './useWorkshop'
 import { details, isVnpt } from './vnptSkills'
-import { GraphToggle, KnowledgeGraph } from './KnowledgeGraph'
 import { enterpriseEnabled } from './deployment'
 import { EnterpriseSkills } from './EnterpriseSkills'
 import './skill-library.css'
@@ -210,7 +209,6 @@ function LibraryDialog({ title, dismiss, children }: {
 }
 
 export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Props) {
-  const [graph,toggle] = useState(false)
   const [group, filter] = useState('All')
   const [view, setView] = useState<View>()
   const [removing, remove] = useState<Recipe | SkillSet>()
@@ -237,11 +235,10 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
     <section className="workspace skill-library" aria-label="Skills/Tools workspace">
       <div className="work-tools">
         <h2>Skills/Tools</h2>
-        <GraphToggle enabled={graph} switchTo={() => toggle(!graph)}/>
         <button className="primary" onClick={() => setView({ type: 'new' })}><Plus /> Create skill</button>
         <button className="new-set" onClick={() => createSet()}><Layers /> Create skill set</button>
       </div>
-      {graph ? <KnowledgeGraph filter={search}/> : <div className="skill-browser work-scroll">
+      <div className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label="Skill categories">
           {['All', ...groups.map(g => g.name)].map(label => (
             <button key={label} aria-pressed={label === group} onClick={() => filter(label)}>{label}</button>
@@ -268,7 +265,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
             </div>
           </section>
         ))}
-      </div>}
+      </div>
       {view?.type === 'new' && <LibraryDialog title="Create skill" dismiss={close}>
         <SkillForm work={work} preview submit="Save skill" saved={saved} />
       </LibraryDialog>}

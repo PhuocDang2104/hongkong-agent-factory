@@ -118,22 +118,23 @@
   .studio.inspecting-worker .work-drawer .side-session { display: none }
   .studio.inspecting-worker .assistant-float { bottom: auto; top: 12px; left: 12px; right: auto }
   .studio .page-agents .work-tools { display: flex; padding: 10px 15px }
-  .studio .page-agents .work-tools h2 { display: block; border: 0; padding: 0; margin: 0 }
+  .studio .page-agents .work-tools h2 { display: block }
 }
 @media(max-width: 380px) {
   .agent-controls { margin-inline: 10px; gap: 4px }
   .studio .agent-cta { padding-inline: 8px }
 }
 
-/* The picker and the assistant sit below the scrolling list. */
-.page-agents { position:relative; min-height:0 }
-.agent-views { position:relative; z-index:3; flex:none; align-self:center; display:flex; align-items:center; height:80px }
+/* Keep the menu inside the directory header, above the graph and scrolling list. */
+.page-agents { min-height:0 }
+.studio .page-agents .work-tools { flex-wrap:nowrap; z-index:3 }
+.studio .page-agents .work-tools h2 { border-right:1px solid var(--edge); padding-right:14px; margin-right:3px }
+.agent-views { position:relative; flex:none }
 .studio .agent-view-trigger, .agent-views [role=menu] {
-  background:var(--surface); border:1px solid var(--edge); border-radius:13px;
-  box-shadow:0 2px 4px #162d4f08,0 6px 20px #162d4f12;
+  background:var(--surface); border:1px solid var(--edge); border-radius:9px;
 }
 .studio .agent-view-trigger {
-  height:42px; min-width:127px; padding:0 13px; gap:9px;
+  height:35px; min-width:112px; padding:0 10px; gap:8px;
   color:var(--ink); font-size:13px; font-weight:620;
 }
 .agent-views button svg:first-child { color:var(--primary); width:17px; height:17px }
@@ -142,8 +143,9 @@
 .studio .agent-view-trigger:is(:hover,[aria-expanded=true]) { border-color:var(--primary); background:var(--surface) }
 .agent-view-trigger[aria-expanded=true] svg:last-child { transform:rotate(180deg) }
 .agent-views [role=menu] {
-  position:absolute; width:186px; bottom:calc(50% + 29px); left:50%; transform:translateX(-50%);
-  padding:5px; max-height:calc(100dvh - 152px); overflow-y:auto;
+  position:absolute; width:178px; top:calc(100% + 7px); left:0;
+  padding:5px; max-height:calc(100dvh - 185px); overflow-y:auto;
+  box-shadow:0 2px 4px #162d4f08,0 8px 24px #162d4f1c;
 }
 .studio .agent-views [role=menuitemradio] {
   width:100%; height:39px; padding:0 11px; justify-content:flex-start;
@@ -151,22 +153,11 @@
 }
 .studio .agent-views [aria-checked=true] { color:var(--primary); background:var(--hover) }
 .agent-views button:focus-visible { outline:2px solid var(--primary); outline-offset:1px }
-.page-agents .kg-bottom { min-height:46px; padding-inline:clamp(12px,2.5vw,42px) }
 /* Follow the node itself, not the much larger SVG glow bounds. */
 .page-agents .kg-space [data-node]:focus { outline:none }
 .page-agents .kg-space [data-node]:focus-visible > circle:first-of-type {
   stroke:var(--label); stroke-width:2; stroke-dasharray:3 3;
 }
-.page-agents:has(.kg-view) .agent-views { align-self:stretch; justify-content:center; background:var(--surface) }
-.work-window:has(.assistant-float) .page-agents .work-scroll { padding-bottom:22px }
-.page-agents .sv-desks:has(.sv-desk-toggle[aria-expanded=false]) {
-  position:absolute; bottom:19px; left:clamp(12px,2.5vw,42px); margin:0; z-index:2;
-}
-.page-agents .sv-desks button.sv-desk-toggle[aria-expanded=false] {
-  min-height:42px; width:auto; gap:8px; padding-inline:12px;
-}
-.page-agents .sv-desk-toggle[aria-expanded=false] strong { font-size:12px }
-.page-agents .sv-desk-toggle[aria-expanded=false] svg:last-child { transform:rotate(180deg) }
 
 .agent-table {
   width:100%; table-layout:fixed; border-spacing:0; text-align:left; font-size:13px;
@@ -214,14 +205,17 @@
   .studio .agent-row .agent-cta { padding-inline:9px }
 }
 @container workspace (max-width:670px) {
-  .agent-views { height:66px }
+  .studio .page-agents .work-tools { padding-inline:12px; gap:7px }
+  .studio .page-agents .work-tools h2 { padding-right:9px; margin-right:0 }
+  .studio .agent-view-trigger, .studio .work-tools .new-agent { height:34px; gap:5px; font-size:12px; padding-inline:8px }
+  .studio .agent-view-trigger { min-width:95px }
   .page-agents .kg-space { top:0; height:calc(100% - 38px) }
   .page-agents .kg-map .kg-zoom { bottom:7px }
-  .page-agents .sv-desks:has(.sv-desk-toggle[aria-expanded=false]) { bottom:12px }
-  .page-agents .sv-desk-toggle[aria-expanded=false] :is(strong,small,.flex,svg:last-child) { display:none }
   .page-agents .work-tools small { display:none }
 }
 @container workspace (max-width:360px) {
+  .page-agents .new-agent svg { display:none }
+  .studio .agent-view-trigger { min-width:88px; padding-inline:6px }
   .agent-table .agent-row { gap:9px 5px; padding:12px 9px }
   .agent-row td:nth-child(4) { margin-right:0 }
   .studio .agent-row .agent-cta { padding-inline:6px; font-size:12px }
