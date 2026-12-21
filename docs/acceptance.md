@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Luồng vào Factory từ trang chủ công khai
+
+- Các liên kết **Open Factory** ở thanh điều hướng, trên thẻ agent và ở cuối trang đều mở `/login`. Khi chọn tiếng Việt, các liên kết chuyển sang `/login?lang=vi`. Thanh điều hướng đã bỏ nút Login riêng.
+- Đã kiểm tra bản xem trước độc lập ở 1440 × 832, 1280 × 720, 390 × 844, 375 × 667 và 320 × 690. **Try as guest** nằm ngay dưới **Sign in**. Nhấn Tab rồi Enter từ nút đăng nhập mở Factory ở chế độ khách. Đăng nhập bằng tài khoản demo mở phiên Builder và đăng xuất đưa người dùng về trang chủ.
+- Đã cập nhật các ca Playwright cho trang công khai và điện thoại. Chưa chạy bộ kiểm thử tích hợp trên máy chủ.
+
 ## Nhận diện ATOMS sau đăng nhập · 21/12/2026
 
 Bản [d0e98e3](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.

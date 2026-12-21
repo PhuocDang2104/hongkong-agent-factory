@@ -1,6 +1,5 @@
 import { createRoot } from 'react-dom/client'
 import { privateWorkspace } from './features/studio/deployment'
-import { signedIn } from './features/studio/DemoAccount'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
 
@@ -15,5 +14,5 @@ if (params.has('tool')) {
   void import('./features/studio/Landing').then(({ Landing }) =>
     createRoot(root).render(<Landing login={login} />))
 } else {
-  void import('../landing-kit/mount').then(({ mountLanding }) => mountLanding({ login, signedIn: signedIn() }))
+  void import('../landing-kit/mount').then(({ mountLanding }) => mountLanding(login))
 }

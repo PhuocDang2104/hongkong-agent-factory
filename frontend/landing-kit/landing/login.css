@@ -89,17 +89,21 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
 #reveal:hover{color:#151924}
 #reveal[aria-pressed=false] .strike{display:none}
 #sign-error{font-size:.9em;line-height:1.4;color:#b5262a;margin:.82em .1em 0}
-.account-content .primary-action,.account-content .google-option{
+.account-content :is(.primary-action,.guest-action,.google-option){
   width:100%;border-radius:999px;height:3.22em;gap:.68em;font-size:1.03em
 }
 .account-content .primary-action{
   color:#fff;background:#111318;margin-top:1.5em;
   box-shadow:0 4px 10px #0d12210b;transition:background .24s,box-shadow .24s,scale .24s
 }
-.primary-action svg{width:1.28em;height:1.28em;transition:translate .25s}
+:is(.primary-action,.guest-action) svg{width:1.28em;height:1.28em;transition:translate .25s}
 .primary-action:hover{background:#2358e6;box-shadow:0 7px 22px #1d59fb2b}
-.primary-action:hover svg{translate:.23em}
-.separator{display:flex;align-items:center;gap:1em;color:#777e8a;font-size:.9em;margin:1.35em 0}
+.account-content .guest-action{
+  margin-top:.68em;color:#161a22;background:#fff;border:1px solid #d8dee8
+}
+.guest-action:is(:hover,:focus-visible){color:var(--blue);border-color:#9fb8ff;background:#f6f9ff}
+:is(.primary-action,.guest-action):hover svg{translate:.23em}
+.separator{display:flex;align-items:center;gap:1em;color:#777e8a;font-size:.9em;margin:1.12em 0}
 .separator::before,.separator::after{content:"";height:1px;background:#e6e8ef;flex:1}
 .account-content .google-option{
   cursor:not-allowed;color:#656b76;border:1px solid #e1e5ec;background:#fafbfc;
@@ -118,7 +122,6 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
   .signin-page::after{mask-image:linear-gradient(#000a,transparent 48%,#0002)}
   .signin-page header{--nav:34px;--ui:13px}
   .signin-page .home-link{font-size:19px}
-  .signin-page header .try{padding:0 1em}
   .signin-page header .languages button{font-size:13px;padding-inline:.75em}
   .account-layout{
     display:flex;flex-direction:column;justify-content:center;align-items:center;
@@ -135,25 +138,22 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
   .signin-page header{--edge:17px;--vert:18px}
   .signin-page header .languages button span{display:none}
   .signin-page header .languages button::after{content:attr(data-lang);text-transform:uppercase}
-  .signin-page header .try svg{display:none}
-  html[lang=vi] .signin-page .home-link{font-size:0}
-  html[lang=vi] .signin-page .home-link img{width:26px;height:26px}
 }
 @media(max-width:360px){
-  .signin-page .home-link{font-size:0}
-  .signin-page .home-link img{width:26px;height:26px}
   .account-layout{padding-inline:16px}
   .account-content .google-option{font-size:13px;gap:.46em}
   .field-heading #restore{font-size:.78em}
 }
-@media(max-height:715px){
+@media(max-height:715px),(max-width:780px) and (max-height:810px){
   .sign-caption{margin-bottom:1.05em}
   .input-row+.field-heading{margin-top:.68em}
   .account-content .primary-action{margin-top:1.13em}
-  .separator{margin-block:1.04em}
+  .separator{margin-block:.85em}
 }
-@media(max-width:780px) and (max-height:715px){
-  .orbit-art{width:clamp(80px,16svh,115px);margin-bottom:.55em}
+@media(max-width:780px) and (max-height:810px){
+  .account-layout{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .orbit-art{width:clamp(68px,100svh - 38rem,18svh);margin-bottom:.55em}
+  .account-content :is(.input-row,.primary-action,.guest-action,.google-option){height:48px}
 }
 @media(prefers-reduced-motion:reduce){
   .signin-page *{transition:none!important;animation:none!important}
