@@ -6,7 +6,25 @@
 - Bản tích hợp dùng lại [phiên demo](../frontend/src/features/studio/DemoAccount.ts). Đăng nhập thành công và vào với tư cách khách đều dẫn tới Factory cùng origin. Nút Google ghi “Sắp có” và bị vô hiệu hóa. Bản riêng giữ tour văn phòng.
 - Đã bổ sung tình huống Playwright cho [desktop](../tests/e2e/public-office.spec.ts) và [điện thoại](../tests/e2e/workshop.spec.ts). Build, lint, Vitest và Playwright của bản tích hợp chưa chạy trên nhánh này. `scripts/vnpt-gcp` yêu cầu checkout `main` trên `phuoc-web-vm` khớp `origin/main`.
 
-## Agents · Chọn chế độ hiển thị ở mép dưới · 21/12/2026
+## Agents · Menu cạnh tiêu đề và trang giới thiệu song ngữ · 21/12/2026
+
+[PR #1](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/1) đã hợp nhất vào `main` tại `87a92ad`. Bản [2689973](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/2689973) đã chạy trong `atoms-staging` trên `phuoc-web-vm`. Landing mới được kiểm thử bằng bản build standalone trong container cách ly. Bản demo công khai và console riêng giữ nguyên.
+
+Trong **Agents**, menu sau dấu phân cách mở xuống. **Cards** vẫn là mặc định. **Table** dùng chung dữ liệu, bộ lọc và lịch sử chạy. **Graph** chỉ có ở danh sách tổng. Mở agent từ Cards hoặc Table vẫn dẫn tới Canvas của phiên bản đang chọn. Nút Enterprise desks ở đáy đã được bỏ. Có thể quản lý bàn trong phiên Enterprise và sau khi Apply.
+
+[Menu Agents](images/agent-views/header-menu.png) · [Bảng](images/agent-views/header-table.png) · [Graph trên điện thoại](images/agent-views/header-graph-mobile.png) · [Canvas của Industry Radar](images/agent-views/workflow.png) · [Landing tiếng Việt](images/agent-views/landing-vi.png) · [Hướng dẫn mở bản thử](runbooks/sovereign.md)
+
+| Phạm vi | Kết quả trên Google Cloud |
+| --- | --- |
+| Build và hợp đồng API | ESLint, TypeScript, Vite, 56/56 kiểm thử frontend và 15/15 kiểm thử API VNPT đạt. |
+| Enterprise | 6/6 đạt. Kiểm tra vị trí menu, điều hướng bằng bàn phím, mở Canvas từ cả thẻ và bảng, lọc đồ thị theo loại, truy cập bàn sau khi Apply. |
+| Hồi quy | 10/10 ca cho bản riêng đạt. Hai ca landing công khai chạy riêng trong bộ kiểm thử standalone. |
+| Landing công khai | 3/3 đạt. Kiểm tra hai ngôn ngữ, bốn trụ cột, chuyển cảnh trên laptop, chỉnh prompt bằng bàn phím, đăng nhập trên điện thoại khi thiếu WebGL. Đã sửa tên truy cập của các mục có mũi tên và thứ tự cập nhật tương tác khi người dùng bật giảm chuyển động. |
+| Studio standalone | Đồ thị 13 nút, mở quan hệ, chạy, xem lại kết quả và mở Canvas từ bảng trên điện thoại. Không phát sinh yêu cầu API. |
+
+Bằng chứng trên VM nằm trong `evidence/0afed94618eb769c1d1980aefa410a43a60ae4d0/`. Dùng dữ liệu tổng hợp.
+
+## Bản trước · Agents với menu ở mép dưới · 21/12/2026
 
 Bản [3cf1934](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
 
@@ -23,11 +41,11 @@ Khi mở **Agents** trong Canvas, **Cards** là chế độ mặc định. Menu 
 
 Bằng chứng nằm ở `evidence/3c59f589a91e32cfc742606bde06761775c2ffe7/` trên VM. Các lượt thử dùng mẫu tổng hợp.
 
-## Trang giới thiệu AI agent · nhánh `feat/atoms-landing`
+## Trang giới thiệu AI agent · trước khi hợp nhất PR #1
 
 - Nhánh tách từ `1e7d403`. Trang chủ công khai dùng [landing kit](../frontend/landing-kit/README.md). Trang đăng nhập và trang chủ của bản riêng giữ tour văn phòng cũ.
 - Đã rà soát thay đổi mã nguồn và đường dẫn tài nguyên. Bổ sung Playwright cho hai ngôn ngữ, màn hình nhỏ, thao tác bàn phím, phương án dự phòng khi thiếu WebGL và luồng **View workflow → Prompt → Yes, preview → Workflow**.
-- Chưa chạy build, lint, Vitest, Playwright hoặc chụp ảnh bản tích hợp. `scripts/vnpt-gcp` kiểm tra checkout trên `phuoc-web-vm` phải ở `main` và khớp `origin/main`. Nhánh này chưa được triển khai. Khi kiểm tra bản tích hợp, đối chiếu thêm hiệu ứng nhấn và chuyển cảnh xanh trên laptop với chế độ chuyển động bình thường.
+- Tại thời điểm mở PR, nhánh tính năng chưa chạy kiểm thử trên máy chủ. Kết quả sau khi hợp nhất vào `main` nằm ở mục nghiệm thu trang giới thiệu song ngữ.
 
 ## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
 

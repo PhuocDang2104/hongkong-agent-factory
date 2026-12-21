@@ -40,7 +40,9 @@ flowchart LR
 
 **Cách đọc Canvas.** Ô vuông là skill, tên và mô tả nằm dưới biểu tượng. Khối dài hiển thị agent. Nút tròn nối nét đứt là phiên bản Decision Model do Kai ghim. Chọn nút này để xem bước tương ứng. Nút và cạnh nét đứt chỉ mô tả phụ thuộc, không tính vào số bước thực thi.
 
-Trong **Agents**, mở [menu giữa mép dưới](images/agent-views/picker.png) để đổi từ **Cards** sang **Table** hoặc **Graph**. Cards và Table dùng chung bộ lọc và lịch sử chạy. Graph trong Agents và Skills/Tools dùng nền trắng ở Light mode. Kéo để sắp xếp, chọn nút để xem quan hệ. Trên Enterprise, mở Local Graph để điều chỉnh độ sâu.
+**Danh sách Agents.** [Menu cạnh tiêu đề Agents](images/agent-views/header-menu.png) có ba chế độ. **Cards** mặc định và **Table** dùng chung bộ lọc và lịch sử chạy. Chọn tên agent trong thẻ hoặc bảng để mở [Canvas của agent](images/agent-views/workflow.png).
+
+**Graph** chỉ xuất hiện trong danh sách tổng. Trên Enterprise, đây là góc nhìn vào Knowledge Graph theo quyền của người dùng. Kéo để sắp xếp, chọn nút để xem quan hệ, dùng Local Graph để giới hạn độ sâu. Các thao tác này chỉ thay đổi cách xem. Canvas của từng agent vẫn dùng workflow của phiên bản đã chọn.
 
 ## 3. Quyết định có thể truy nguyên
 
