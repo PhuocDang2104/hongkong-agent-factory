@@ -16,6 +16,7 @@ export type Desk = {
 }
 export type Run = {
   id:string; desk_id:string; release_id:string; kind:Kind; status:string
+  mode:string; model_calls:number; latency_ms:number; next_run_id?:string; parent_id?:string
   result:Fields & { rows?:Fields[]; drafts?:Fields[]; evidence?:Fields[] }
 }
 export type Approval = {
@@ -67,7 +68,7 @@ export function useEnterprise(openCanvas:() => void, closePanel:() => void, show
     const status = events.find(e => e.role.toLowerCase() === id)?.status
     if (!status) return 'Idle'
     if (status === 'RUNNING') return 'Working'
-    if (status === 'DONE' || status === 'APPLIED') return 'Done'
+    if (['DONE','APPLIED','OK','NO_CHANGE'].includes(status)) return 'Done'
     if (status === 'WAITING') return 'Waiting'
     return 'Stopped'
   }

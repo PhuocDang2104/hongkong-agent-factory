@@ -18,6 +18,14 @@ RELATIONS = {
 # Causal dependency direction only. An inactive release cannot affect an active desk.
 DEPENDENCY = {"PINS", "USES", "REQUIRES", "DEPENDS_ON", "INVOKES", "FALLBACK"}
 IMPACT = DEPENDENCY | {"COVERS", "ACTIVE_RELEASE"}
+# The call goes from tracker to nudger. Dependency runs in the opposite direction.
+# Resolve live handoffs without changing any release manifest or its original pins.
+HANDOFF_DEPENDENCIES = """
+    SELECT child.dst AS src,'DEPENDS_ON'::text AS rel,parent.dst AS dst
+    FROM kg_edge h JOIN kg_edge child ON child.src=h.src AND child.rel='ACTIVE_RELEASE'
+                   JOIN kg_edge parent ON parent.src=h.dst AND parent.rel='ACTIVE_RELEASE'
+    WHERE h.rel='DEPENDS_ON'
+"""
 KINDS = ("Agent", "Release", "Workflow", "Skill", "Tool", "Desk", "Run", "Source",
          "TestCase", "Capability", "Schema", "Context", "StepRun", "Case", "Step", "Owner", "Claim")
 
@@ -90,7 +98,8 @@ def _nodes(conn, scope):
 def _edges(conn, nodes):
     ids = list(nodes)
     return {(r["src"], r["rel"], r["dst"]) for r in conn.execute(
-        "SELECT src,rel,dst FROM kg_edge WHERE src=ANY(%s::text[]) AND dst=ANY(%s::text[])", (ids, ids)
+        "SELECT * FROM (SELECT src,rel,dst FROM kg_edge UNION " + HANDOFF_DEPENDENCIES +
+        ") rels WHERE src=ANY(%s::text[]) AND dst=ANY(%s::text[])", (ids, ids)
     )}
 
 

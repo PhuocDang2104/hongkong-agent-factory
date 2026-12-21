@@ -137,6 +137,46 @@ def test_rollback_never_enqueues_uncommitted_versions(actor):
         assert not kg.graph(s.conn, actor)["nodes"]
 
 
+def test_live_handoff_rebinds_only_active_releases_and_keeps_history(actor):
+    from factory.sovereign.compiler import compile_workflow, workflow
+    from factory.sovereign.examples import snapshot
+    from factory.sovereign.execution import execute
+    with transaction(actor) as session:
+        conn = session.conn
+        for kind, rid, version in (("tracker", "r1", 1), ("nudger", "n1", 1), ("nudger", "n2", 2)):
+            compiled = compile_workflow(workflow(kind))
+            kg.index_release(conn, actor, compiled | {
+                "id": rid, "desk_id": kind, "title": kind, "version": version, "dependencies": [],
+            })
+            if version == 1:
+                kg.set_active(conn, actor, kind, rid)
+        kg.sync_handoffs(conn, actor, [
+            {"id": "tracker", "next_desk_id": "nudger", "active_release_id": "r1"},
+            {"id": "nudger", "active_release_id": "n1"},
+        ])
+        assert "Release:n1" in {n["id"] for n in kg.impact(conn, actor, "risk.read@2")}
+        kg.set_active(conn, actor, "nudger", "n2")
+        assert not kg.drain(conn, actor)["pending"]
+        local = kg.graph(conn, actor, focus="Release:r1", depth=1)
+        assert local["source"] == "NEO4J"
+        assert {e["source"] for e in local["edges"] if e["type"] == "DEPENDS_ON"} == {"Release:n2"}
+        for scenario in ("default", "p024_changed"):
+            result = execute(compile_workflow(workflow("tracker")), snapshot("tracker", scenario))
+            kg.index_run(conn, actor, {
+                "id": scenario, "kind": "tracker", "release_id": "r1", "result": result, "status": "DONE",
+            })
+        assert {n["version"] for n in kg.graph(conn, actor, kind="Source", q="RA-024")["nodes"]} == {"5", "6"}
+        kg.revoke(conn, actor, "risk.read@2")
+        assert kg.release_blocked(conn, actor, "n2")
+        assert not kg.release_blocked(conn, actor, "n1")
+        with pytest.raises(Rejected, match="REVOKED"):
+            kg.set_active(conn, actor, "nudger", "n1")
+        assert kg.release_blocked(conn, actor, "n2")
+        assert not kg.graph(conn, actor, kind="Source", q="RA-024")["nodes"]
+        kg.sync_handoffs(conn, actor, [])
+        assert not kg.release_blocked(conn, actor, "n2")
+
+
 def test_knowledge_real_run_lineage_and_benchmark(actor):
     from factory.sovereign.compiler import compile_workflow, workflow
     from factory.sovereign.examples import snapshot

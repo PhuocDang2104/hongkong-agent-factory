@@ -170,6 +170,8 @@ def _validate(spec: dict, controls: bool):
         require(isinstance(key, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{0,79}", key),
                 "INVALID_NODE_ID", 422)
         require(key not in by_id, "DUPLICATE_NODE", 422, key)
+        require(key not in {"run_id", "release_id", "source", "values", "parts", "result", "finish_run"},
+                "RESERVED_NODE_ID", 422, key)
         require(isinstance(skill, str) and skill in allowed, "UNREGISTERED_SKILL", 422, key)
         require((key == "output") == (skill == "output@1"), "INVALID_OUTPUT", 422, key)
         validate_config(skill, cfg, key)

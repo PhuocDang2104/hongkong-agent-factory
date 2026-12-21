@@ -47,7 +47,9 @@ def configure(db, key, action, *, schedule=None, timezone=None, release_id=None,
     require(db.can("deploy"))
     desk = db.get("desk", key)
     if action in ("DETACH", "ROLLBACK"):
-        dest = desk["releases"][0]["id"] if action == "DETACH" and len(desk["releases"]) > 1 else release_id
+        dest = release_id
+        if action == "DETACH":
+            dest = desk["releases"][0]["id"] if len(desk["releases"]) > 1 else None
         if action == "ROLLBACK":
             require(dest, "RELEASE_REQUIRED", 422)
         if dest:
@@ -67,7 +69,9 @@ def configure(db, key, action, *, schedule=None, timezone=None, release_id=None,
     if desk.get("schedule") or desk.get("next_desk_id"):
         validate_link(db, desk)
     db.put("audit", {"id": uid(), "desk": key, "action": action, "at": now().isoformat()})
-    return db.put("desk", desk, replace=True)
+    db.put("desk", desk, replace=True)
+    knowledge.sync_handoffs(db.conn, db.scope, db.all("desk"))
+    return desk
 
 
 def scenario_for(db, kind, selected):

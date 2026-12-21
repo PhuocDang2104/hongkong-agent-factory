@@ -68,7 +68,7 @@ def plan(db, state):
     strategy = STRATEGY.evaluate({"denied": bool(missing), "same": bool(same), "similar": bool(matching),
                                   "available": True}, [compiled["digest"]])
     matches = knowledge.search(db.conn, db.scope, job["title"], limit=3, mode="hybrid")
-    preview = execution.execute(compiled, examples.snapshot(job["kind"]))
+    preview = {"rows": []} if missing else execution.execute(compiled, examples.snapshot(job["kind"]))
     return strategy | {"agents": 1, "schedule": "Manual", "permissions": compiled["required_permissions"],
                        "missing": missing, "reuse": same["id"] if same else None,
                        "sources": [x.get("id") for x in matches], "sample": preview["rows"][:4],
@@ -272,5 +272,6 @@ def deploy(db, key, version):
     desk["active_release_id"] = rid
     desk["releases"].append({k: release[k] for k in ["id", "digest", "version"]})
     db.put("desk", desk, replace=True)
+    knowledge.sync_handoffs(db.conn, db.scope, db.all("desk"))
     db.event(key, "Jude", "APPLIED", rid)
     return db.put("job", job | {"phase": "APPLIED", "release_id": rid, "version": version + 1}, replace=True)

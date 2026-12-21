@@ -1,13 +1,14 @@
 """Knowledge API. All mutating calls share the caller's business transaction."""
 from factory.domain.errors import require
 from .compiler import compile_workflow, workflow
-from .knowledge_graph import DEPENDENCY, backfill, drain, enqueue, graph, reverse, snapshot
+from .knowledge_graph import HANDOFF_DEPENDENCIES, DEPENDENCY, backfill, drain, enqueue, graph, reverse, snapshot
 from .knowledge_search import benchmark, search
 from .knowledge_store import artifact, chunks, identity, ingest, link, mask, node
 
 __all__ = [
     "artifact", "backfill", "benchmark", "bootstrap", "drain", "graph", "impact", "index_release",
     "index_run", "ingest", "mask", "release_blocked", "retire", "revoke", "revoked", "search", "set_active",
+    "sync_handoffs",
 ]
 
 CAPABILITIES = {
@@ -86,11 +87,29 @@ def set_active(conn, scope, desk_id, release_id):
     if release_id:
         require(conn.execute("SELECT 1 FROM kg_edge WHERE src=%s AND rel='HAS_RELEASE' AND dst=%s",
                              (f"Agent:{desk_id}", rid)).fetchone(), "WRONG_DESK", 409)
-        require(not release_blocked(conn, scope, release_id), "REVOKED")
-    conn.execute("DELETE FROM kg_edge WHERE src=%s AND rel='ACTIVE_RELEASE' AND dst<>%s", (did, rid))
-    if release_id:
-        link(conn, did, "ACTIVE_RELEASE", rid)
+    # Resolve the prospective release against its active upstream. Roll back the
+    # edge swap even if a scheduler catches the rejection and continues its batch.
+    with conn.transaction():
+        conn.execute("DELETE FROM kg_edge WHERE src=%s AND rel='ACTIVE_RELEASE' AND dst<>%s", (did, rid))
+        if release_id:
+            link(conn, did, "ACTIVE_RELEASE", rid)
+            require(not release_blocked(conn, scope, release_id), "REVOKED")
     return {"desk_id": desk_id, "release_id": release_id}
+
+
+def sync_handoffs(conn, scope, desks):
+    """Maintain the live desk topology in the transaction which changed the handoff."""
+    identity(conn, scope)
+    desired = {(f"Desk:{d['next_desk_id']}", f"Desk:{d['id']}") for d in desks
+               if d.get("next_desk_id") and d.get("active_release_id")}
+    current = {(r["src"], r["dst"]) for r in conn.execute(
+        "SELECT src,dst FROM kg_edge WHERE rel='DEPENDS_ON' AND starts_with(src,'Desk:')"
+    )}
+    for src, dst in current - desired:
+        conn.execute("DELETE FROM kg_edge WHERE src=%s AND dst=%s AND rel='DEPENDS_ON'", (src, dst))
+    for src, dst in desired - current:
+        link(conn, src, "DEPENDS_ON", dst)
+    return {"handoffs": len(desired)}
 
 
 def revoked(conn, scope, tool):
@@ -103,10 +122,12 @@ def release_blocked(conn, scope, release_id):
     identity(conn, scope)
     root = f"Release:{release_id}"
     return conn.execute(
-        """WITH RECURSIVE paths(id) AS (
+        """WITH RECURSIVE links AS (
+               SELECT src,rel,dst FROM kg_edge UNION """ + HANDOFF_DEPENDENCIES + """
+           ), paths(id) AS (
                SELECT id FROM kg_node WHERE id=%s
                UNION
-               SELECT e.dst FROM paths p JOIN kg_edge e ON e.src=p.id WHERE e.rel=ANY(%s::text[])
+               SELECT e.dst FROM paths p JOIN links e ON e.src=p.id WHERE e.rel=ANY(%s::text[])
            ) SELECT NOT EXISTS (SELECT 1 FROM paths WHERE id LIKE 'Tool:%%') OR EXISTS (
                SELECT 1 FROM paths p JOIN kg_node n ON p.id=n.id
                WHERE n.retired OR n.valid_until <= clock_timestamp()
@@ -155,6 +176,8 @@ def index_run(conn, scope, run):
     result, rid, kind = run["result"], str(run["id"]), run["kind"]
     event = node(conn, "Run", rid, f"{kind} · {run['status']}", description=rid)
     link(conn, event, "USED", f"Release:{run['release_id']}")
+    if run.get("parent_id"):
+        link(conn, event, "DEPENDS_ON", f"Run:{run['parent_id']}")
     evidence = result.get("evidence", [])
     by_ref = {}
     for ev in evidence:

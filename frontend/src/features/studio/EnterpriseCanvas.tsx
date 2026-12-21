@@ -45,7 +45,7 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
   const skill = data?.catalog.find(s => s.skill===step.skill)
   const variants = data?.skills.filter(s => s.skill===step.skill) ?? []
   const stale = draft && draft.version !== job.version
-  const frozen = locked || !!stale || !!draft?.query || !['BUILD','TESTED','APPLIED'].includes(job.phase)
+  const frozen = locked || !!stale || !!draft?.query || !['BUILD','TESTED','APPLIED','APPROVED','BLOCKED'].includes(job.phase)
 
   function change(workflow:Workflow) {
     if (!frozen) edit({job:job.id, version:job.version, workflow})
@@ -135,7 +135,7 @@ export function EnterpriseCanvas({query,panel}:{query:()=>void; panel:boolean}) 
       <Feedback/>
       {!panel && job && <StageActions job={job} showAgents={showAgents}/>}
     </div>
-    {job?.workflow?.nodes?.length ? <Flow job={job} base={job.workflow}/> :
+    {job?.workflow?.nodes?.length && !['CONFIRM','PROPOSE'].includes(job.phase) ? <Flow job={job} base={job.workflow}/> :
       <div className="sv work-scroll sv-intro">
         {job ? <JobCard job={job}/> : <>
           <h2>Factory sessions</h2>

@@ -147,7 +147,7 @@ export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
     {!job ? <Learn/> : <>
       <StageActions job={job} showAgents={showAgents}/>
       <JobCard job={job}/>
-      {job.workflow && ['BUILD','TESTED','APPLIED'].includes(job.phase) && <Revise job={job}/>}
+      {job.workflow && ['BUILD','TESTED','APPLIED','APPROVED','BLOCKED'].includes(job.phase) && <Revise job={job}/>}
       <button onClick={showCanvas}><PanelRight/> View enterprise canvas</button>
     </>}
   </div>

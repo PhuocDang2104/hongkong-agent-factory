@@ -44,13 +44,17 @@ function RunReport({run}:{run:Run}) {
   const {rows=[],evidence=[],...rest} = run.result
   const record = selected!==undefined && rows[selected]
   const refs = record && Array.isArray(record.evidence_refs)?record.evidence_refs:[]
-  const tickets=data?.approvals.filter(a=>a.run_id===run.id) ?? []
+  const tickets=data?.approvals.filter(a=>a.run_id===run.id && a.status!=='REPLACED') ?? []
+  const replaced=data?.approvals.filter(a=>a.run_id===run.id && a.status==='REPLACED') ?? []
   return <section className="sv-report" aria-label="Run result">
     <div className="sv-row">
       <strong>{run.status}</strong>
+      <small>{run.mode} · {run.latency_ms} ms · {run.model_calls} model calls</small>
       <small>Run · {run.id}</small>
       <small>Release · {run.release_id}</small>
     </div>
+    {run.next_run_id && <p>Handoff · {run.next_run_id}</p>}
+    {run.parent_id && <p>From run · {run.parent_id}</p>}
     {rows.length>0 && <div className="sv-table">
       <table>
         <thead><tr><th>Record</th><th>Decision</th><th>Reason</th><th>Model</th><th>Owner</th></tr></thead>
@@ -83,6 +87,7 @@ function RunReport({run}:{run:Run}) {
       <h3>Review · Test channels only</h3>
       <p>Each approval applies to one draft. The server checks the recipient, access, source and revision before dispatch.</p>
       {tickets.map(item => <Review item={item} key={item.id}/>)}
+      {replaced.length>0 && <details><summary>Previous revisions · {replaced.length}</summary><Summary value={replaced}/></details>}
     </>}
   </section>
 }
@@ -90,7 +95,7 @@ function RunReport({run}:{run:Run}) {
 function Settings({desk}:{desk:Desk}) {
   const {locked,mutate,data} = useServer()
   const [at,time] = useState(desk.schedule || (desk.kind==='web'?'07:30':'08:00'))
-  const [zone,choose] = useState('Asia/Ho_Chi_Minh')
+  const [zone,choose] = useState(desk.timezone ?? 'Asia/Ho_Chi_Minh')
   const [next,connect] = useState(desk.next_desk_id ?? '')
   function set(action:string, fields:Record<string,unknown>={}) {
     return mutate<Desk>('/desks/'+desk.id,{action,...fields})

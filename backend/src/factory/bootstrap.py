@@ -99,3 +99,9 @@ def vnpt_recognizers() -> dict[str, Recognizer]:
             headers["mac-address"] = mac
         services["ocr"] = SmartReader(headers=headers, text_path=path)
     return services
+
+
+def studio_generation():
+    """Opt-in staging only. Production console has no dependency on the Graph extra."""
+    from .sovereign.model import Generation
+    return Generation()

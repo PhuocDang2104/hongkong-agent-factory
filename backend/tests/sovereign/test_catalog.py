@@ -3,7 +3,8 @@ from copy import deepcopy
 import pytest
 
 from factory.domain.errors import Rejected
-from factory.sovereign import catalog, compiler
+pytest.importorskip("boto3")
+from factory.sovereign import catalog, compiler  # noqa: E402
 
 
 class MemoryStore:
