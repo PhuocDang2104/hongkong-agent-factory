@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Menu trang giới thiệu công khai
+
+- Menu chỉ còn **How it works** và **Sovereignty**. Bản tiếng Việt dùng **Cách hoạt động** và **Chủ quyền số**. Logo ATOMS đưa về đầu trang.
+- Đã kiểm tra bản xem trước độc lập `atoms-home` bằng Chrome ở 1440 × 832, 390 × 844 và 320 × 690 với cả hai ngôn ngữ. Hai mục dẫn đến phần kết nối và bốn trụ cột. Nhãn đầu vẫn được đánh dấu khi chuyển từ gợi ý đến chạy thử agent.
+- Đã thử bàn phím, chuột, mô phỏng cảm ứng, cuộn hai chiều, bật và tắt giảm chuyển động, sửa yêu cầu, đổi lịch và chạy thử Bob. Đã cập nhật [kiểm thử menu](../tests/e2e/atoms.spec.ts). Chưa chạy bản tích hợp vì máy làm việc chưa có khóa SSH đã xác minh cho `phuoc-web-vm`.
+
 ## Dải logo VNPT AI Hackathon 2026
 
 - Trang giới thiệu công khai có chín logo dưới bốn trụ cột. [Trang cuộc thi](https://vnptai.io/sovereign-intelligence-now) liệt kê nhà tài trợ và các đơn vị đồng hành.

@@ -43,7 +43,10 @@ function menu(show){
  nav.hidden=!show;toggle.setAttribute('aria-expanded',String(show));
  toggle.lastElementChild.textContent=show?copy('Close','Đóng'):'Menu';
 }
-toggle.addEventListener('click',()=>menu(nav.hidden));
+toggle.addEventListener('click',e=>{
+ menu(nav.hidden);
+ if(!nav.hidden&&e.detail===0)nav.querySelector('button').focus({preventScroll:true});
+});
 document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!toggle.contains(e.target))menu(false)});
 document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&!toggle.contains(e.target))menu(false)});
 
@@ -205,7 +208,12 @@ function setPanel(i){
  offerView.parentElement.setAttribute('aria-labelledby',i===1.5?'prompt-title':'suggestion-title');
  panels[1].setAttribute('aria-labelledby',i===1.5?'prompt-caption-title':'suggest-title');
  steps.inert=step<1||step===4;outro.inert=step!==4;
- anchors.forEach(el=>+el.dataset.go===(steps.contains(el)?step:i)?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+ const section=i>0&&i<4 ? .5 : i;
+ anchors.forEach(el=>{
+   const current=nav.contains(el)?section:steps.contains(el)?step:i;
+   if(+el.dataset.go===current)el.setAttribute('aria-current','step');
+   else el.removeAttribute('aria-current');
+ });
 }
 const approval=$('#approval'),schedule=$('#schedule'),repeat=$('#repeat'),runTime=$('#run-time');
 const agentCard=$('.agent-card'),optionsButton=$('#agent-options'),agentTools=$('#agent-tools'),runButton=$('#run-preview');
@@ -269,9 +277,9 @@ function setLanguage(value){
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
  $('.event-pause').ariaLabel=copy('Pause logo animation','Tạm dừng dải logo');
- all('#directory button').forEach((el,i)=>{
+ all('#directory button').forEach(el=>{
    el.dataset.en??=el.textContent;
-   el.textContent=copy(el.dataset.en,['Trang chủ','Kết nối với ATOMS','Xem gợi ý của ATOMS','Viết prompt cho ATOMS','Thiết lập workflow','Chạy thử agent','Bốn trụ cột chủ quyền số'][i]);
+   el.textContent=copy(el.dataset.en,el.dataset.vi);
    el.ariaLabel=el.textContent;
  });
  all('.pillars p').forEach(el=>{el.dataset.vi??=el.textContent;el.textContent=copy(el.dataset.en,el.dataset.vi);el.lang=value});
