@@ -33,11 +33,12 @@ import { stamp } from './model'
 import { Portrait } from './Portrait'
 import { Query } from './Query'
 import { enterpriseEnabled } from './deployment'
-import { GraphToggle, KnowledgeGraph } from './KnowledgeGraph'
+import { KnowledgeGraph } from './KnowledgeGraph'
+import { AgentViewPicker, type AgentView } from './AgentViewPicker'
 import { useServer } from './enterprise'
 import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
 import { EnterpriseDesks } from './EnterpriseDesks'
-import { Library } from './AgentCards'
+import { Library, LocalAgentGraph } from './AgentCards'
 import type { Operations } from './useOperations'
 import { roles, assignment } from './pipeline'
 import type { Workshop } from './useWorkshop'
@@ -199,7 +200,7 @@ export function Finder({
 }
 
 export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
-  const [graph, toggle] = useState(false)
+  const [view, setView] = useState<AgentView>('Cards')
   const server = useServer()
   const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
@@ -208,7 +209,6 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
     <section className={'workspace page-' + page.toLowerCase()} aria-label={page + ' workspace'}>
       <div className="work-tools">
         <h2>{page}</h2>
-        {page === 'Agents' && <GraphToggle enabled={graph} switchTo={() => toggle(!graph)}/>}
         {page === 'Agents' ? <small>{actions.ops.desks.length} assigned</small> : (
           <>
             <div role="group" className="switch-mode archive-views" aria-label="Archive views">
@@ -226,11 +226,13 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
         {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> New agent</button>}
         {page === 'Archive' && index === 'Activity' && !server.active && run.ready && <DownloadTool run={run} />}
       </div>
-      {graph ? <KnowledgeGraph filter={filter}/> : <div className="work-scroll">
+      {page === 'Agents' && view === 'Graph' ? (
+        enterpriseEnabled ? <KnowledgeGraph filter={filter}/> : <LocalAgentGraph actions={actions} filter={filter}/>
+      ) : <div className="work-scroll">
         {page === 'Agents' ? (
           <>
             {enterpriseEnabled && <EnterpriseDesks filter={filter}/>}
-            <Library {...actions} filter={filter} />
+            <Library {...actions} filter={filter} table={view === 'Table'} />
           </>
         ) : server.active && index==='Activity' ? (
           <EnterpriseActivity/>
@@ -251,6 +253,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
           </>
         )}
       </div>}
+      {page === 'Agents' && <AgentViewPicker view={view} change={setView}/>}
     </section>
   )
 }

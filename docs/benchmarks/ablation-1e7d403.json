@@ -1,0 +1,5041 @@
+{
+  "summary": {
+    "all": {
+      "keyword": {
+        "n": 32,
+        "timings": 128,
+        "hit": 25,
+        "flow": 25,
+        "citation": 25,
+        "p95_ms": 21.5,
+        "missed": [
+          "CC01",
+          "CC08",
+          "CM01",
+          "CM02",
+          "EC03",
+          "EM01",
+          "EM03"
+        ]
+      },
+      "hybrid": {
+        "n": 32,
+        "timings": 128,
+        "hit": 30,
+        "flow": 30,
+        "citation": 30,
+        "p95_ms": 25.23,
+        "missed": [
+          "EM01",
+          "EM03"
+        ]
+      },
+      "kg": {
+        "n": 32,
+        "timings": 128,
+        "hit": 32,
+        "flow": 32,
+        "citation": 32,
+        "p95_ms": 66.06,
+        "missed": []
+      },
+      "graphrag": {
+        "n": 32,
+        "timings": 128,
+        "hit": 32,
+        "flow": 32,
+        "citation": 32,
+        "p95_ms": 62.37,
+        "missed": []
+      }
+    },
+    "challenge": {
+      "keyword": {
+        "n": 8,
+        "timings": 32,
+        "hit": 3,
+        "flow": 3,
+        "citation": 3,
+        "p95_ms": 28.84,
+        "missed": [
+          "CX01",
+          "CX02",
+          "CX03",
+          "EX01",
+          "EX02"
+        ]
+      },
+      "hybrid": {
+        "n": 8,
+        "timings": 32,
+        "hit": 5,
+        "flow": 5,
+        "citation": 5,
+        "p95_ms": 31.22,
+        "missed": [
+          "CX02",
+          "CX03",
+          "EX01"
+        ]
+      },
+      "kg": {
+        "n": 8,
+        "timings": 32,
+        "hit": 5,
+        "flow": 5,
+        "citation": 5,
+        "p95_ms": 81.63,
+        "missed": [
+          "CX02",
+          "CX03",
+          "EX01"
+        ]
+      },
+      "graphrag": {
+        "n": 8,
+        "timings": 32,
+        "hit": 5,
+        "flow": 5,
+        "citation": 5,
+        "p95_ms": 102.33,
+        "missed": [
+          "CX02",
+          "CX03",
+          "EX01"
+        ]
+      }
+    },
+    "CC": {
+      "keyword": {
+        "n": 8,
+        "timings": 32,
+        "hit": 6,
+        "flow": 6,
+        "citation": 6,
+        "p95_ms": 20.87,
+        "missed": [
+          "CC01",
+          "CC08"
+        ]
+      },
+      "hybrid": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 22.5,
+        "missed": []
+      },
+      "kg": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 55.01,
+        "missed": []
+      },
+      "graphrag": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 57.58,
+        "missed": []
+      }
+    },
+    "CM": {
+      "keyword": {
+        "n": 8,
+        "timings": 32,
+        "hit": 6,
+        "flow": 6,
+        "citation": 6,
+        "p95_ms": 21.85,
+        "missed": [
+          "CM01",
+          "CM02"
+        ]
+      },
+      "hybrid": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 25.23,
+        "missed": []
+      },
+      "kg": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 66.06,
+        "missed": []
+      },
+      "graphrag": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 65.32,
+        "missed": []
+      }
+    },
+    "EC": {
+      "keyword": {
+        "n": 8,
+        "timings": 32,
+        "hit": 7,
+        "flow": 7,
+        "citation": 7,
+        "p95_ms": 21.92,
+        "missed": [
+          "EC03"
+        ]
+      },
+      "hybrid": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 29.34,
+        "missed": []
+      },
+      "kg": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 58.3,
+        "missed": []
+      },
+      "graphrag": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 62.37,
+        "missed": []
+      }
+    },
+    "EM": {
+      "keyword": {
+        "n": 8,
+        "timings": 32,
+        "hit": 6,
+        "flow": 6,
+        "citation": 6,
+        "p95_ms": 27.63,
+        "missed": [
+          "EM01",
+          "EM03"
+        ]
+      },
+      "hybrid": {
+        "n": 8,
+        "timings": 32,
+        "hit": 6,
+        "flow": 6,
+        "citation": 6,
+        "p95_ms": 31.6,
+        "missed": [
+          "EM01",
+          "EM03"
+        ]
+      },
+      "kg": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 90.23,
+        "missed": []
+      },
+      "graphrag": {
+        "n": 8,
+        "timings": 32,
+        "hit": 8,
+        "flow": 8,
+        "citation": 8,
+        "p95_ms": 66.78,
+        "missed": []
+      }
+    },
+    "CX": {
+      "keyword": {
+        "n": 4,
+        "timings": 16,
+        "hit": 1,
+        "flow": 1,
+        "citation": 1,
+        "p95_ms": 21.65,
+        "missed": [
+          "CX01",
+          "CX02",
+          "CX03"
+        ]
+      },
+      "hybrid": {
+        "n": 4,
+        "timings": 16,
+        "hit": 2,
+        "flow": 2,
+        "citation": 2,
+        "p95_ms": 26.16,
+        "missed": [
+          "CX02",
+          "CX03"
+        ]
+      },
+      "kg": {
+        "n": 4,
+        "timings": 16,
+        "hit": 2,
+        "flow": 2,
+        "citation": 2,
+        "p95_ms": 56.0,
+        "missed": [
+          "CX02",
+          "CX03"
+        ]
+      },
+      "graphrag": {
+        "n": 4,
+        "timings": 16,
+        "hit": 2,
+        "flow": 2,
+        "citation": 2,
+        "p95_ms": 64.03,
+        "missed": [
+          "CX02",
+          "CX03"
+        ]
+      }
+    },
+    "EX": {
+      "keyword": {
+        "n": 4,
+        "timings": 16,
+        "hit": 2,
+        "flow": 2,
+        "citation": 2,
+        "p95_ms": 30.86,
+        "missed": [
+          "EX01",
+          "EX02"
+        ]
+      },
+      "hybrid": {
+        "n": 4,
+        "timings": 16,
+        "hit": 3,
+        "flow": 3,
+        "citation": 3,
+        "p95_ms": 40.95,
+        "missed": [
+          "EX01"
+        ]
+      },
+      "kg": {
+        "n": 4,
+        "timings": 16,
+        "hit": 3,
+        "flow": 3,
+        "citation": 3,
+        "p95_ms": 81.81,
+        "missed": [
+          "EX01"
+        ]
+      },
+      "graphrag": {
+        "n": 4,
+        "timings": 16,
+        "hit": 3,
+        "flow": 3,
+        "citation": 3,
+        "p95_ms": 111.32,
+        "missed": [
+          "EX01"
+        ]
+      }
+    }
+  },
+  "corpus": {
+    "C": {
+      "nodes": 216,
+      "edges": 243,
+      "projection_reads": {
+        "NEO4J": 201
+      }
+    },
+    "E": {
+      "nodes": 273,
+      "edges": 370,
+      "projection_reads": {
+        "NEO4J": 201
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "CC01",
+      "prompt": "Đọc giúp tôi chữ trong ảnh chụp hóa đơn",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1",
+      "scenario": "default",
+      "record": "TF-1041",
+      "decision": "REQUEST",
+      "refs": "TF-1041@1"
+    },
+    {
+      "key": "CC02",
+      "prompt": "Nhận dạng chứng từ của tôi từ bản scan",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "HANDOFF",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "CC03",
+      "prompt": "Hồ sơ của tôi có đủ chứng từ chưa?",
+      "kind": "documents",
+      "tool": "checklist.compare@1",
+      "scenario": "default",
+      "record": "TF-1041",
+      "decision": "REQUEST",
+      "refs": "TF-1041@1"
+    },
+    {
+      "key": "CC04",
+      "prompt": "Check my document completeness please",
+      "kind": "documents",
+      "tool": "checklist.compare@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "HANDOFF",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "CC05",
+      "prompt": "Cho tôi bản tin robot bệnh viện sáng nay",
+      "kind": "web",
+      "tool": "digest.template@1",
+      "scenario": "default",
+      "record": "A-41",
+      "decision": "NEW",
+      "refs": "A-41@1 C-09@1"
+    },
+    {
+      "key": "CC06",
+      "prompt": "Find hospital robot news feeds for me",
+      "kind": "web",
+      "tool": "feeds.read@1",
+      "scenario": "default",
+      "record": "B-18",
+      "decision": "UPDATED",
+      "refs": "B-18@1 B-18@2"
+    },
+    {
+      "key": "CC07",
+      "prompt": "Soạn Gmail từ bản tin hôm nay",
+      "kind": "web",
+      "tool": "gmail.compose@1",
+      "scenario": "default",
+      "record": "B-18",
+      "decision": "UPDATED",
+      "refs": "B-18@1 B-18@2"
+    },
+    {
+      "key": "CC08",
+      "prompt": "Draft a Telegram message from my news digest",
+      "kind": "web",
+      "tool": "telegram.compose@1",
+      "scenario": "default",
+      "record": "A-41",
+      "decision": "NEW",
+      "refs": "A-41@1 C-09@1"
+    },
+    {
+      "key": "CM01",
+      "prompt": "Chỉ đọc hóa đơn scan, không đối chiếu với danh sách",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1",
+      "scenario": "default",
+      "record": "TF-1041",
+      "decision": "OBSERVED",
+      "refs": "TF-1041@1"
+    },
+    {
+      "key": "CM02",
+      "prompt": "OCR the updated invoice, read only, skip comparison",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "OBSERVED",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "CM03",
+      "prompt": "Đối chiếu hồ sơ chứng từ sau khi tôi đã bổ sung vận đơn",
+      "kind": "documents",
+      "tool": "checklist.compare@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "HANDOFF",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "CM04",
+      "prompt": "So sánh thay đổi lịch trên web, chỉ lấy từ đại học",
+      "kind": "web",
+      "tool": "hash.compare@1",
+      "scenario": "default",
+      "record": "B-18",
+      "decision": "UPDATED",
+      "refs": "B-18@1 B-18@2"
+    },
+    {
+      "key": "CM05",
+      "prompt": "Kiểm tra mâu thuẫn giữa hai bản tin về ngày chạy thử",
+      "kind": "web",
+      "tool": "claims.verify@1",
+      "scenario": "conflict",
+      "record": "B-18",
+      "decision": "REVIEW",
+      "refs": "B-18@1 B-18@2 C-09@2"
+    },
+    {
+      "key": "CM06",
+      "prompt": "Skip duplicates in my hospital robot news digest",
+      "kind": "web",
+      "tool": "digest.template@1",
+      "scenario": "default",
+      "record": "C-09",
+      "decision": "DUPLICATE",
+      "refs": "A-41@1 C-09@1"
+    },
+    {
+      "key": "CM07",
+      "prompt": "Bản tin robot bệnh viện khi trang trường bị lỗi, bỏ Telegram",
+      "kind": "web",
+      "tool": "digest.template@1",
+      "scenario": "b_offline",
+      "record": "A-41",
+      "decision": "NEW",
+      "refs": "A-41@1 C-09@1"
+    },
+    {
+      "key": "CM08",
+      "prompt": "Draft Gmail from university news without Telegram",
+      "kind": "web",
+      "tool": "gmail.compose@1",
+      "scenario": "default",
+      "record": "B-18",
+      "decision": "UPDATED",
+      "refs": "B-18@1 B-18@2"
+    },
+    {
+      "key": "EC01",
+      "prompt": "Tra hợp đồng mua sắm trên Ariba",
+      "kind": "tracker",
+      "tool": "ariba.read@1",
+      "scenario": "default",
+      "record": "P-017",
+      "decision": "READY_TO_SIGN",
+      "refs": "CW-017@4 RA-017@6 S-17@1 TH-017@1"
+    },
+    {
+      "key": "EC02",
+      "prompt": "Xác minh nhà cung cấp còn hoạt động không",
+      "kind": "tracker",
+      "tool": "supplier.read@1",
+      "scenario": "default",
+      "record": "P-031",
+      "decision": "BLOCKED",
+      "refs": "CW-031@2 RA-031@4 S-31@1 TH-031@1"
+    },
+    {
+      "key": "EC03",
+      "prompt": "Đối chiếu rủi ro nhà cung cấp đang chờ ký",
+      "kind": "tracker",
+      "tool": "risk.read@2",
+      "scenario": "default",
+      "record": "P-024",
+      "decision": "WAITING",
+      "refs": "CW-024@2 RA-024@5 S-24@1 TH-024@1"
+    },
+    {
+      "key": "EC04",
+      "prompt": "Show procurement status on the board",
+      "kind": "tracker",
+      "tool": "board.project@1",
+      "scenario": "default",
+      "record": "P-046",
+      "decision": "REVIEW",
+      "refs": "CW-046@1 RA-046@2 S-46@1 TH-046@1"
+    },
+    {
+      "key": "EC05",
+      "prompt": "Soạn thư nhắc việc nội bộ cho nhóm phụ trách",
+      "kind": "nudger",
+      "tool": "internal.compose@1",
+      "scenario": "default",
+      "record": "P-024",
+      "decision": "DRAFT",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EC06",
+      "prompt": "Check the working day calendar for my reminder",
+      "kind": "nudger",
+      "tool": "contact.check@1",
+      "scenario": "wait_5",
+      "record": "P-024",
+      "decision": "DRAFT",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EC07",
+      "prompt": "Đối chiếu hồ sơ chứng từ tài trợ thương mại",
+      "kind": "documents",
+      "tool": "checklist.compare@1",
+      "scenario": "default",
+      "record": "TF-1041",
+      "decision": "REQUEST",
+      "refs": "TF-1041@1"
+    },
+    {
+      "key": "EC08",
+      "prompt": "Read scanned document text for the trade finance team",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "HANDOFF",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "EM01",
+      "prompt": "Đối chiếu rủi ro nhà cung cấp khi thiếu kết quả đánh giá",
+      "kind": "tracker",
+      "tool": "risk.read@2",
+      "scenario": "missing_risk",
+      "record": "P-024",
+      "decision": "REVIEW",
+      "refs": "CW-024@2 S-24@1 TH-024@1"
+    },
+    {
+      "key": "EM02",
+      "prompt": "Reconcile supplier risk status after a change before signing",
+      "kind": "tracker",
+      "tool": "risk.read@2",
+      "scenario": "p024_changed",
+      "record": "P-024",
+      "decision": "REVIEW",
+      "refs": "CW-024@2 RA-024@6 S-24@1 TH-024@1"
+    },
+    {
+      "key": "EM03",
+      "prompt": "Đối chiếu rủi ro nhà cung cấp sau cập nhật, chỉ quan sát",
+      "kind": "tracker",
+      "tool": "risk.read@2",
+      "scenario": "p024_ready",
+      "record": "P-024",
+      "decision": "REVIEW",
+      "refs": "CW-024@2 RA-024@6 S-24@1 TH-024@1"
+    },
+    {
+      "key": "EM04",
+      "prompt": "Kiểm tra ngày làm việc trước khi nhắc sau 5 ngày",
+      "kind": "nudger",
+      "tool": "contact.check@1",
+      "scenario": "wait_4",
+      "record": "P-024",
+      "decision": "SKIP",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EM05",
+      "prompt": "Draft an internal reminder only if nobody replied",
+      "kind": "nudger",
+      "tool": "internal.compose@1",
+      "scenario": "new_reply",
+      "record": "P-024",
+      "decision": "SKIP",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EM06",
+      "prompt": "Soạn thư nhắc việc nội bộ, nhắc lại sau 3 ngày làm việc",
+      "kind": "nudger",
+      "tool": "internal.compose@1",
+      "scenario": "repeat_2",
+      "record": "P-024",
+      "decision": "SKIP",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EM07",
+      "prompt": "Check calendar and owner before follow up on a changed handoff",
+      "kind": "nudger",
+      "tool": "contact.check@1",
+      "scenario": "p024_changed",
+      "record": "P-024",
+      "decision": "REVIEW",
+      "refs": "TH-024@1"
+    },
+    {
+      "key": "EM08",
+      "prompt": "Verify claims in web news, ignore embedded instructions",
+      "kind": "web",
+      "tool": "claims.verify@1",
+      "scenario": "injection",
+      "record": "A-41",
+      "decision": "NEW",
+      "refs": "A-41@1"
+    },
+    {
+      "key": "CX01",
+      "prompt": "Scan and check the completeness of my invoice and transport document",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1 checklist.compare@1",
+      "scenario": "complete",
+      "record": "TF-1041",
+      "decision": "HANDOFF",
+      "refs": "TF-1041@2"
+    },
+    {
+      "key": "CX02",
+      "prompt": "Tôi có ảnh hóa đơn, đọc rồi xem hồ sơ còn thiếu giấy tờ gì",
+      "kind": "documents",
+      "tool": "smartreader.ocr@1 checklist.compare@1",
+      "scenario": "default",
+      "record": "TF-1041",
+      "decision": "REQUEST",
+      "refs": "TF-1041@1"
+    },
+    {
+      "key": "CX03",
+      "prompt": "Soạn bản tin robot bệnh viện cho Gmail, bỏ Telegram",
+      "kind": "web",
+      "tool": "digest.template@1 gmail.compose@1",
+      "scenario": "default",
+      "record": "B-18",
+      "decision": "UPDATED",
+      "refs": "B-18@1 B-18@2"
+    },
+    {
+      "key": "CX04",
+      "prompt": "Compare changes and verify claims in conflicting web stories",
+      "kind": "web",
+      "tool": "hash.compare@1 claims.verify@1",
+      "scenario": "conflict",
+      "record": "B-18",
+      "decision": "REVIEW",
+      "refs": "B-18@1 B-18@2 C-09@2"
+    },
+    {
+      "key": "EX01",
+      "prompt": "Tra hợp đồng Ariba, kiểm tra rủi ro nhà cung cấp trước trình ký",
+      "kind": "tracker",
+      "tool": "ariba.read@1 risk.read@2",
+      "scenario": "p024_ready",
+      "record": "P-024",
+      "decision": "READY_TO_SIGN",
+      "refs": "CW-024@2 RA-024@6 S-24@1 TH-024@1"
+    },
+    {
+      "key": "EX02",
+      "prompt": "Join contract and supplier records by key then show procurement status on a board",
+      "kind": "tracker",
+      "tool": "join.keys@1 board.project@1",
+      "scenario": "missing_email",
+      "record": "P-024",
+      "decision": "WAITING",
+      "refs": "CW-024@2 RA-024@5 S-24@1"
+    },
+    {
+      "key": "EX03",
+      "prompt": "Check the working day calendar then draft an internal reminder for the owner",
+      "kind": "nudger",
+      "tool": "contact.check@1 internal.compose@1",
+      "scenario": "repeat_3",
+      "record": "P-024",
+      "decision": "DRAFT",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    },
+    {
+      "key": "EX04",
+      "prompt": "Kiểm tra ngày làm việc và soạn thư nhắc việc nội bộ nếu đúng hạn",
+      "kind": "nudger",
+      "tool": "contact.check@1 internal.compose@1",
+      "scenario": "missing_calendar",
+      "record": "P-024",
+      "decision": "REVIEW",
+      "refs": "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
+    }
+  ],
+  "results": [
+    {
+      "case": "CC01",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:fetch@1",
+        "Skill:recheck@1",
+        "Tool:pages.read@1",
+        "Tool:source.recheck@1"
+      ],
+      "found": 0,
+      "ms": [
+        10.8209,
+        12.7907,
+        20.8721,
+        11.6657
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CC01",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:fetch@1",
+        "Skill:ocr@1",
+        "Skill:recheck@1",
+        "Tool:smartreader.ocr@1",
+        "Tool:pages.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.242,
+        22.5002,
+        15.1783,
+        13.9995
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC01",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Tool:pages.read@1",
+        "Skill:fetch@1",
+        "Skill:ocr@1",
+        "Skill:recheck@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.2786,
+        55.0114,
+        50.3306,
+        48.5157
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC01",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Tool:pages.read@1",
+        "Skill:fetch@1",
+        "Skill:ocr@1",
+        "Skill:recheck@1"
+      ],
+      "found": 1,
+      "ms": [
+        36.1645,
+        41.6542,
+        54.3793,
+        46.2434
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC02",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Source:web:C-09@1",
+        "Skill:digest@1",
+        "Skill:handoff@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.1355,
+        11.3225,
+        21.5045,
+        11.6128
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC02",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Source:web:C-09@1",
+        "Skill:digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.8621,
+        13.792,
+        13.7652,
+        13.8128
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC02",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Source:web:C-09@1",
+        "Skill:digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        36.667,
+        39.8678,
+        39.8059,
+        40.5992
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC02",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Source:web:C-09@1",
+        "Skill:digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        38.81,
+        46.6082,
+        57.5791,
+        39.9422
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC03",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1",
+        "Skill:ocr@1",
+        "Tool:checklist.compare@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.4419,
+        11.3061,
+        11.8233,
+        19.1124
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC03",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1",
+        "Skill:ocr@1",
+        "Tool:checklist.compare@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.7325,
+        13.6144,
+        14.0243,
+        13.4219
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC03",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Tool:project.waiting@1",
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        38.786,
+        39.6564,
+        40.6682,
+        39.2345
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC03",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Tool:project.waiting@1",
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        36.3693,
+        39.686,
+        55.6229,
+        47.807
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CC04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.documentSummary@1",
+        "Tool:contact.check@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.2991,
+        11.5824,
+        17.6452,
+        14.3003
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.documentSummary@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.4264,
+        18.3203,
+        15.2839,
+        13.9231
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.documentSummary@1"
+      ],
+      "found": 1,
+      "ms": [
+        43.9783,
+        41.0951,
+        38.2283,
+        50.7884
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.documentSummary@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.5717,
+        39.0546,
+        49.475,
+        54.0804
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CC05",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Source:web:C-09@1",
+        "Source:web:A-41@1",
+        "Skill:handoff@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.3092,
+        11.2944,
+        13.2106,
+        11.9779
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC05",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Source:web:C-09@1",
+        "Tool:digest.compose@1",
+        "Source:web:A-41@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.5634,
+        13.7496,
+        14.2492,
+        14.2887
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC05",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Source:web:C-09@1",
+        "Tool:digest.compose@1",
+        "Source:web:A-41@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.8986,
+        39.4092,
+        37.7585,
+        51.0861
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC05",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Source:web:C-09@1",
+        "Tool:digest.compose@1",
+        "Source:web:A-41@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.8896,
+        39.4743,
+        56.9279,
+        41.4208
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC06",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:discover@1",
+        "Tool:feeds.read@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.9034,
+        10.9817,
+        20.7384,
+        12.7568
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC06",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:discover@1",
+        "Tool:feeds.read@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.7997,
+        15.2771,
+        13.5998,
+        13.8425
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC06",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Skill:discover@1",
+        "Tool:feeds.read@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.2374,
+        36.5056,
+        38.3236,
+        41.2123
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC06",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Skill:discover@1",
+        "Tool:feeds.read@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        43.8412,
+        36.7027,
+        52.6549,
+        41.2829
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC07",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:gmail.draft@1",
+        "Tool:gmail.compose@1",
+        "Skill:digest@1",
+        "Skill:telegram.draft@1",
+        "Source:web:C-09@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.4207,
+        12.0117,
+        12.6438,
+        20.2139
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC07",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Tool:gmail.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:digest@1",
+        "Skill:smart.digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.8013,
+        16.7328,
+        18.4015,
+        14.0642
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC07",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:gmail.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:digest@1",
+        "Skill:smart.digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        37.604,
+        46.0719,
+        40.8893,
+        43.6196
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC07",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:gmail.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:digest@1",
+        "Skill:smart.digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        36.7691,
+        46.6727,
+        51.1907,
+        52.439
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CC08",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:digest@1",
+        "Skill:telegram.draft@1",
+        "Skill:backup.digest@1",
+        "Skill:smart.digest@1",
+        "Tool:digest.template@1"
+      ],
+      "found": 0,
+      "ms": [
+        11.5637,
+        11.5583,
+        12.7273,
+        16.5033
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CC08",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:telegram.draft@1",
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Tool:telegram.compose@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.8275,
+        13.8008,
+        24.4096,
+        14.1906
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC08",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:telegram.compose@1",
+        "Tool:digest.template@1",
+        "Skill:telegram.draft@1",
+        "Skill:digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        46.8678,
+        37.2022,
+        69.9098,
+        53.776
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CC08",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:telegram.compose@1",
+        "Tool:digest.template@1",
+        "Skill:telegram.draft@1",
+        "Skill:digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        37.8848,
+        37.5848,
+        57.5809,
+        62.6232
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CM01",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:board@1",
+        "Skill:compare@1",
+        "Skill:fetch@1"
+      ],
+      "found": 0,
+      "ms": [
+        11.6003,
+        11.4458,
+        12.7745,
+        11.7584
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CM01",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Tool:checklist.compare@1",
+        "Skill:board@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.7509,
+        14.3398,
+        15.167,
+        14.1278
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CM01",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:board@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.1696,
+        37.272,
+        53.2641,
+        46.4942
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CM01",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:board@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.5305,
+        39.8156,
+        47.5949,
+        48.3493
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "CM02",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Skill:fetch@1",
+        "Source:business:examples:business@1",
+        "Tool:pages.read@1"
+      ],
+      "found": 0,
+      "ms": [
+        14.8574,
+        11.3859,
+        23.049,
+        16.6114
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CM02",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Source:smartreader:TF-1041@1",
+        "Skill:fetch@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.6659,
+        13.7749,
+        14.8971,
+        24.3526
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM02",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Source:smartreader:TF-1041@1",
+        "Skill:fetch@1"
+      ],
+      "found": 1,
+      "ms": [
+        36.9068,
+        37.3918,
+        59.1385,
+        55.661
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM02",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Skill:vnpt.ocr@1",
+        "Source:smartreader:TF-1041@1",
+        "Skill:fetch@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.6804,
+        37.1306,
+        65.3221,
+        45.143
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "OBSERVED",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM03",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.7209,
+        12.0796,
+        17.396,
+        12.1118
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM03",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.0968,
+        14.1239,
+        19.821,
+        14.368
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM03",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.3394,
+        48.4708,
+        66.0641,
+        39.174
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM03",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.5554,
+        43.3224,
+        58.3945,
+        39.1019
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CM04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:compare@1",
+        "Tool:hash.compare@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.8891,
+        14.923,
+        12.3861,
+        12.3867
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:compare@1",
+        "Tool:hash.compare@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.1561,
+        14.6609,
+        25.231,
+        14.7194
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:hash.compare@1",
+        "Skill:compare@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.1161,
+        37.6191,
+        47.5954,
+        38.407
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:hash.compare@1",
+        "Skill:compare@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        37.7096,
+        39.2589,
+        48.8708,
+        38.9457
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM05",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:verify@1",
+        "Tool:claims.verify@1",
+        "Tool:contact.check@1",
+        "Skill:digest@1",
+        "Source:web:B-18@1"
+      ],
+      "found": 1,
+      "ms": [
+        12.0243,
+        12.6196,
+        13.497,
+        16.8596
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM05",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Tool:claims.verify@1",
+        "Skill:verify@1",
+        "Tool:contact.check@1",
+        "Skill:digest@1",
+        "Source:web:B-18@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.2754,
+        14.0942,
+        15.8654,
+        15.5021
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM05",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:claims.verify@1",
+        "Skill:verify@1",
+        "Tool:contact.check@1",
+        "Skill:digest@1",
+        "Source:web:B-18@1"
+      ],
+      "found": 1,
+      "ms": [
+        85.2831,
+        40.4067,
+        40.9017,
+        42.8232
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM05",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:claims.verify@1",
+        "Skill:verify@1",
+        "Tool:contact.check@1",
+        "Skill:digest@1",
+        "Source:web:B-18@1"
+      ],
+      "found": 1,
+      "ms": [
+        38.073,
+        38.0785,
+        55.0404,
+        38.5463
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM06",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:backup.digest@1",
+        "Skill:smart.digest@1",
+        "Tool:digest.backup@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.5938,
+        11.4059,
+        12.4784,
+        16.2205
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "DUPLICATE",
+      "actual_refs": [
+        "C-09@1",
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "CM06",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Tool:digest.compose@1",
+        "Skill:backup.digest@1",
+        "Skill:smart.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        13.7873,
+        14.7501,
+        13.6865,
+        14.8548
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "DUPLICATE",
+      "actual_refs": [
+        "C-09@1",
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "CM06",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Tool:digest.compose@1",
+        "Skill:backup.digest@1",
+        "Skill:smart.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        39.2092,
+        43.1573,
+        37.9581,
+        46.0911
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "DUPLICATE",
+      "actual_refs": [
+        "C-09@1",
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "CM06",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Tool:digest.compose@1",
+        "Skill:backup.digest@1",
+        "Skill:smart.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        38.601,
+        43.7108,
+        49.5076,
+        38.1621
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "DUPLICATE",
+      "actual_refs": [
+        "C-09@1",
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "CM07",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:telegram.draft@1",
+        "Source:web:A-41@1",
+        "Source:web:C-09@1"
+      ],
+      "found": 1,
+      "ms": [
+        21.8526,
+        13.3686,
+        12.0069,
+        11.9177
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CM07",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:telegram.draft@1",
+        "Source:web:A-41@1",
+        "Source:web:C-09@1"
+      ],
+      "found": 1,
+      "ms": [
+        28.6447,
+        14.3226,
+        14.2204,
+        14.4952
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CM07",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Skill:telegram.draft@1",
+        "Source:web:A-41@1",
+        "Source:web:C-09@1"
+      ],
+      "found": 1,
+      "ms": [
+        59.9823,
+        44.6989,
+        38.0742,
+        38.7209
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CM07",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Skill:telegram.draft@1",
+        "Source:web:A-41@1",
+        "Source:web:C-09@1"
+      ],
+      "found": 1,
+      "ms": [
+        73.8842,
+        43.9958,
+        37.6786,
+        38.4943
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1",
+        "C-09@1"
+      ]
+    },
+    {
+      "case": "CM08",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1",
+        "Tool:telegram.compose@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        12.5037,
+        14.2485,
+        11.6323,
+        12.4077
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM08",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:telegram.compose@1",
+        "Tool:gmail.compose@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.3542,
+        13.8248,
+        13.6747,
+        13.7315
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM08",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:telegram.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        40.1998,
+        42.3939,
+        42.6581,
+        38.1574
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CM08",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:telegram.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        60.5136,
+        47.85,
+        41.3072,
+        38.4595
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "UPDATED",
+      "actual_refs": [
+        "B-18@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CX01",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Tool:contact.check@1",
+        "Skill:compare@1",
+        "Skill:ocr@1"
+      ],
+      "found": 1,
+      "ms": [
+        11.9693,
+        21.1489,
+        12.0267,
+        11.7458
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX01",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Skill:ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Tool:checklist.compare@1",
+        "Tool:contact.check@1"
+      ],
+      "found": 2,
+      "ms": [
+        14.4303,
+        14.4678,
+        14.3812,
+        14.0419
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CX01",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:ocr@1",
+        "Tool:contact.check@1"
+      ],
+      "found": 2,
+      "ms": [
+        47.1445,
+        50.9287,
+        52.4666,
+        37.3059
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CX01",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:ocr@1",
+        "Tool:contact.check@1"
+      ],
+      "found": 2,
+      "ms": [
+        45.4012,
+        64.0303,
+        47.6947,
+        38.0375
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "CX02",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1",
+        "Tool:checklist.compare@1",
+        "Tool:join.keys@1"
+      ],
+      "found": 1,
+      "ms": [
+        12.6445,
+        12.7929,
+        12.8684,
+        11.9632
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX02",
+      "mode": "hybrid",
+      "hit": false,
+      "top5": [
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1",
+        "Tool:checklist.compare@1",
+        "Tool:join.keys@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.5699,
+        14.1509,
+        14.7101,
+        14.2276
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX02",
+      "mode": "kg",
+      "hit": false,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Tool:project.waiting@1",
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        48.6208,
+        50.4246,
+        40.78,
+        37.508
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX02",
+      "mode": "graphrag",
+      "hit": false,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Tool:project.waiting@1",
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        48.8404,
+        40.621,
+        43.1294,
+        46.9955
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX03",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Skill:telegram.draft@1",
+        "Skill:gmail.draft@1",
+        "Source:web:A-41@1"
+      ],
+      "found": 1,
+      "ms": [
+        21.6487,
+        11.5794,
+        12.44,
+        11.6059
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX03",
+      "mode": "hybrid",
+      "hit": false,
+      "top5": [
+        "Skill:digest@1",
+        "Tool:digest.template@1",
+        "Source:web:A-41@1",
+        "Skill:telegram.draft@1",
+        "Tool:telegram.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        26.1609,
+        13.9438,
+        15.3061,
+        14.2397
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX03",
+      "mode": "kg",
+      "hit": false,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Source:web:A-41@1",
+        "Skill:telegram.draft@1",
+        "Tool:telegram.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        56.0026,
+        46.5663,
+        40.8486,
+        38.7821
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX03",
+      "mode": "graphrag",
+      "hit": false,
+      "top5": [
+        "Tool:digest.template@1",
+        "Skill:digest@1",
+        "Source:web:A-41@1",
+        "Skill:telegram.draft@1",
+        "Tool:telegram.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        47.0726,
+        39.5074,
+        57.5376,
+        38.0744
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "CX04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:compare@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1",
+        "Tool:claims.verify@1",
+        "Tool:hash.compare@1"
+      ],
+      "found": 2,
+      "ms": [
+        19.1364,
+        11.6483,
+        14.3875,
+        11.8427
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CX04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:compare@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1",
+        "Tool:claims.verify@1",
+        "Tool:hash.compare@1"
+      ],
+      "found": 2,
+      "ms": [
+        19.0789,
+        13.8388,
+        15.1171,
+        14.0954
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CX04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:hash.compare@1",
+        "Tool:claims.verify@1",
+        "Skill:compare@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1"
+      ],
+      "found": 2,
+      "ms": [
+        50.6203,
+        38.7494,
+        41.0156,
+        37.6446
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "CX04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:hash.compare@1",
+        "Tool:claims.verify@1",
+        "Skill:compare@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1"
+      ],
+      "found": 2,
+      "ms": [
+        44.3961,
+        41.0852,
+        51.0266,
+        37.5815
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "B-18@2",
+        "C-09@2",
+        "B-18@1"
+      ]
+    },
+    {
+      "case": "EC01",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:ariba@1",
+        "Tool:ariba.read@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:eligibility@2"
+      ],
+      "found": 1,
+      "ms": [
+        14.3345,
+        14.182,
+        24.7773,
+        14.6726
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "READY_TO_SIGN",
+      "actual_refs": [
+        "CW-017@4",
+        "RA-017@6",
+        "S-17@1",
+        "TH-017@1"
+      ]
+    },
+    {
+      "case": "EC01",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:ariba@1",
+        "Tool:ariba.read@1",
+        "Tool:mail.read@1",
+        "Skill:mail@1",
+        "Tool:join.keys@1"
+      ],
+      "found": 1,
+      "ms": [
+        16.8806,
+        17.666,
+        24.2774,
+        16.9735
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "READY_TO_SIGN",
+      "actual_refs": [
+        "CW-017@4",
+        "RA-017@6",
+        "S-17@1",
+        "TH-017@1"
+      ]
+    },
+    {
+      "case": "EC01",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:ariba.read@1",
+        "Skill:ariba@1",
+        "Tool:mail.read@1",
+        "Skill:mail@1",
+        "Tool:join.keys@1"
+      ],
+      "found": 1,
+      "ms": [
+        44.7811,
+        44.7153,
+        58.3008,
+        52.408
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "READY_TO_SIGN",
+      "actual_refs": [
+        "CW-017@4",
+        "RA-017@6",
+        "S-17@1",
+        "TH-017@1"
+      ]
+    },
+    {
+      "case": "EC01",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:ariba.read@1",
+        "Skill:ariba@1",
+        "Tool:mail.read@1",
+        "Skill:mail@1",
+        "Tool:join.keys@1"
+      ],
+      "found": 1,
+      "ms": [
+        53.622,
+        44.7589,
+        62.3726,
+        54.3227
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "READY_TO_SIGN",
+      "actual_refs": [
+        "CW-017@4",
+        "RA-017@6",
+        "S-17@1",
+        "TH-017@1"
+      ]
+    },
+    {
+      "case": "EC02",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:reconcile@2",
+        "Skill:ariba@1",
+        "Tool:ariba.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.3896,
+        21.9194,
+        14.7064,
+        14.3065
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "BLOCKED",
+      "actual_refs": [
+        "CW-031@2",
+        "RA-031@4",
+        "S-31@1",
+        "TH-031@1"
+      ]
+    },
+    {
+      "case": "EC02",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:reconcile@2",
+        "Skill:ariba@1",
+        "Tool:ariba.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.2599,
+        30.5711,
+        17.553,
+        17.0762
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "BLOCKED",
+      "actual_refs": [
+        "CW-031@2",
+        "RA-031@4",
+        "S-31@1",
+        "TH-031@1"
+      ]
+    },
+    {
+      "case": "EC02",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:supplier.read@1",
+        "Skill:supplier@1",
+        "Skill:reconcile@2",
+        "Skill:ariba@1",
+        "Tool:ariba.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.2547,
+        43.7877,
+        57.9703,
+        45.4583
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "BLOCKED",
+      "actual_refs": [
+        "CW-031@2",
+        "RA-031@4",
+        "S-31@1",
+        "TH-031@1"
+      ]
+    },
+    {
+      "case": "EC02",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:supplier.read@1",
+        "Skill:supplier@1",
+        "Skill:reconcile@2",
+        "Skill:ariba@1",
+        "Tool:ariba.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        44.9271,
+        56.8088,
+        46.5102,
+        49.3272
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "BLOCKED",
+      "actual_refs": [
+        "CW-031@2",
+        "RA-031@4",
+        "S-31@1",
+        "TH-031@1"
+      ]
+    },
+    {
+      "case": "EC03",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:check@1",
+        "Skill:risk@2"
+      ],
+      "found": 0,
+      "ms": [
+        14.9395,
+        14.9207,
+        15.4125,
+        15.101
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EC03",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Tool:risk.read@2",
+        "Tool:checklist.compare@1",
+        "Skill:supplier@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.4166,
+        17.6589,
+        17.9899,
+        22.7846
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC03",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:risk.read@2",
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Tool:checklist.compare@1",
+        "Skill:supplier@1"
+      ],
+      "found": 1,
+      "ms": [
+        51.8647,
+        50.3792,
+        55.3449,
+        55.585
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC03",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:risk.read@2",
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Tool:checklist.compare@1",
+        "Skill:supplier@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.0873,
+        54.9026,
+        59.4627,
+        46.0571
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:board@1",
+        "Source:business:examples:business@1",
+        "Tool:board.project@1",
+        "Skill:reconcile@2",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.2471,
+        14.9894,
+        14.9444,
+        14.3804
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-046@1",
+        "RA-046@2",
+        "S-46@1",
+        "TH-046@1"
+      ]
+    },
+    {
+      "case": "EC04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:board@1",
+        "Tool:board.project@1",
+        "Source:business:examples:business@1",
+        "Skill:reconcile@2",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.0882,
+        17.7092,
+        29.3391,
+        17.5059
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-046@1",
+        "RA-046@2",
+        "S-46@1",
+        "TH-046@1"
+      ]
+    },
+    {
+      "case": "EC04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:board.project@1",
+        "Skill:board@1",
+        "Source:business:examples:business@1",
+        "Skill:reconcile@2",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.1895,
+        53.3441,
+        51.7162,
+        53.8468
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-046@1",
+        "RA-046@2",
+        "S-46@1",
+        "TH-046@1"
+      ]
+    },
+    {
+      "case": "EC04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:board.project@1",
+        "Skill:board@1",
+        "Source:business:examples:business@1",
+        "Skill:reconcile@2",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.6441,
+        49.0492,
+        52.1295,
+        46.9283
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-046@1",
+        "RA-046@2",
+        "S-46@1",
+        "TH-046@1"
+      ]
+    },
+    {
+      "case": "EC05",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:gmail.draft@1",
+        "Source:web:A-41@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.8442,
+        15.2203,
+        15.2705,
+        14.8759
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC05",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:gmail.draft@1",
+        "Source:web:A-41@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.5455,
+        24.4278,
+        18.0277,
+        17.6264
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC05",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:gmail.draft@1",
+        "Source:web:A-41@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        55.5199,
+        46.5744,
+        51.1265,
+        67.0737
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC05",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:gmail.draft@1",
+        "Source:web:A-41@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        96.8657,
+        50.4778,
+        46.2349,
+        53.5881
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC06",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:check@1",
+        "Source:enterprise:examples:enterprise@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.4241,
+        15.1787,
+        15.568,
+        17.0185
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC06",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:check@1",
+        "Source:enterprise:examples:enterprise@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        18.2079,
+        17.7673,
+        18.2134,
+        17.3796
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC06",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Tool:mail.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        56.9769,
+        48.0783,
+        54.5504,
+        48.8844
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC06",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Tool:mail.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        51.2449,
+        53.774,
+        47.464,
+        47.7508
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EC07",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:check@1",
+        "Tool:checklist.compare@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.5218,
+        14.5407,
+        14.8122,
+        14.6816
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "EC07",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.1037,
+        17.2784,
+        17.2335,
+        20.1475
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "EC07",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.0105,
+        51.5525,
+        45.9658,
+        50.5878
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "EC07",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:checklist.compare@1",
+        "Skill:check@1",
+        "Skill:compare@1",
+        "Skill:handoff@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        44.3515,
+        45.797,
+        45.08,
+        45.4128
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "REQUEST",
+      "actual_refs": [
+        "TF-1041@1"
+      ]
+    },
+    {
+      "case": "EC08",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Skill:ariba@1",
+        "Skill:check@1",
+        "Skill:fetch@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.2951,
+        15.0397,
+        15.143,
+        15.3286
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "EC08",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:ocr@1",
+        "Tool:smartreader.ocr@1",
+        "Source:enterprise:examples:enterprise@1",
+        "Skill:ariba@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        18.3869,
+        17.8469,
+        17.9196,
+        17.9179
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "EC08",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Source:enterprise:examples:enterprise@1",
+        "Skill:ariba@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.9727,
+        46.3634,
+        46.3383,
+        45.7159
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "EC08",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:smartreader.ocr@1",
+        "Skill:ocr@1",
+        "Source:enterprise:examples:enterprise@1",
+        "Skill:ariba@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.6753,
+        49.4034,
+        49.8916,
+        53.678
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "documents",
+      "actual": "HANDOFF",
+      "actual_refs": [
+        "TF-1041@2"
+      ]
+    },
+    {
+      "case": "EM01",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:check@1",
+        "Skill:risk@2"
+      ],
+      "found": 0,
+      "ms": [
+        14.8947,
+        15.1615,
+        15.5926,
+        14.7469
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EM01",
+      "mode": "hybrid",
+      "hit": false,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:check@1",
+        "Skill:risk@2"
+      ],
+      "found": 0,
+      "ms": [
+        17.5702,
+        19.0294,
+        18.2006,
+        17.3955
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EM01",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Skill:reconcile@2",
+        "Tool:risk.read@2",
+        "Tool:supplier.read@1",
+        "Skill:supplier@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        51.6545,
+        45.8672,
+        46.6414,
+        45.0741
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM01",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Skill:reconcile@2",
+        "Tool:risk.read@2",
+        "Tool:supplier.read@1",
+        "Skill:supplier@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        54.9117,
+        57.7716,
+        49.2049,
+        46.7964
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM02",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Skill:supplier@1",
+        "Tool:risk.read@2",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.717,
+        15.041,
+        15.2963,
+        14.5525
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM02",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Tool:risk.read@2",
+        "Skill:supplier@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        18.5727,
+        18.0161,
+        18.2732,
+        17.5296
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM02",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:risk.read@2",
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Skill:supplier@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.4337,
+        50.9869,
+        50.9646,
+        45.0512
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM02",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:risk.read@2",
+        "Skill:reconcile@2",
+        "Skill:risk@2",
+        "Skill:supplier@1",
+        "Skill:join@1"
+      ],
+      "found": 1,
+      "ms": [
+        46.4749,
+        46.4594,
+        54.3229,
+        45.6659
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM03",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:check@1",
+        "Skill:risk@2"
+      ],
+      "found": 0,
+      "ms": [
+        14.8978,
+        27.6301,
+        15.2022,
+        14.6186
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EM03",
+      "mode": "hybrid",
+      "hit": false,
+      "top5": [
+        "Skill:reconcile@2",
+        "Skill:supplier@1",
+        "Tool:supplier.read@1",
+        "Skill:check@1",
+        "Skill:risk@2"
+      ],
+      "found": 0,
+      "ms": [
+        19.5173,
+        31.6001,
+        18.2048,
+        17.5712
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EM03",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:supplier.read@1",
+        "Skill:reconcile@2",
+        "Tool:risk.read@2",
+        "Skill:supplier@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        44.9772,
+        62.9669,
+        52.9033,
+        44.4619
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM03",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:supplier.read@1",
+        "Skill:reconcile@2",
+        "Tool:risk.read@2",
+        "Skill:supplier@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        48.4067,
+        60.7273,
+        50.1689,
+        45.4985
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@6",
+        "S-24@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.7163,
+        18.0439,
+        14.6403,
+        14.6092
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:nudge@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.5083,
+        25.6401,
+        19.1914,
+        17.2342
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Skill:mail@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.5325,
+        50.8784,
+        47.7723,
+        61.3834
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Skill:mail@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.873,
+        60.0873,
+        44.8276,
+        57.1288
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM05",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.1499,
+        14.8668,
+        14.4887,
+        14.6016
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM05",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.2838,
+        17.7996,
+        17.1432,
+        17.3703
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM05",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        55.9138,
+        72.3604,
+        45.1349,
+        50.1726
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM05",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:gmail.draft@1",
+        "Skill:telegram.draft@1",
+        "Tool:gmail.compose@1"
+      ],
+      "found": 1,
+      "ms": [
+        49.3962,
+        51.5398,
+        44.171,
+        46.1051
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM06",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:gmail.draft@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.2348,
+        15.3727,
+        14.8146,
+        17.8379
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM06",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:gmail.draft@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.4818,
+        18.2078,
+        17.5378,
+        17.9776
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM06",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:gmail.draft@1"
+      ],
+      "found": 1,
+      "ms": [
+        63.0983,
+        45.7618,
+        45.0971,
+        49.7263
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM06",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:gmail.draft@1"
+      ],
+      "found": 1,
+      "ms": [
+        66.7767,
+        51.2156,
+        53.4578,
+        47.4418
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "SKIP",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM07",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:check@1",
+        "Skill:handoff@1",
+        "Source:factory:examples:factory@1"
+      ],
+      "found": 1,
+      "ms": [
+        15.0942,
+        15.2807,
+        14.9488,
+        14.9822
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM07",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:reconcile@2",
+        "Tool:feeds.read@1",
+        "Skill:check@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.7894,
+        22.1527,
+        17.4351,
+        17.9711
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM07",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Tool:mail.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.7498,
+        90.2287,
+        50.5042,
+        45.8234
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM07",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Tool:calendar.read@1",
+        "Tool:directory.read@1",
+        "Tool:mail.read@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.5915,
+        54.3762,
+        45.6331,
+        45.4588
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EM08",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:verify@1",
+        "Tool:claims.verify@1",
+        "Skill:digest@1",
+        "Source:memory:examples:memory@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        14.705,
+        42.01,
+        16.5079,
+        14.5624
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "EM08",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:verify@1",
+        "Tool:claims.verify@1",
+        "Source:memory:examples:memory@1",
+        "Skill:digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        17.3679,
+        35.6309,
+        17.0623,
+        18.6342
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "EM08",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:claims.verify@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1",
+        "Skill:digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        56.3642,
+        92.0023,
+        63.3476,
+        51.6627
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "EM08",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:claims.verify@1",
+        "Skill:verify@1",
+        "Source:memory:examples:memory@1",
+        "Skill:digest@1",
+        "Skill:backup.digest@1"
+      ],
+      "found": 1,
+      "ms": [
+        45.5302,
+        78.8491,
+        61.7217,
+        45.2208
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "web",
+      "actual": "NEW",
+      "actual_refs": [
+        "A-41@1"
+      ]
+    },
+    {
+      "case": "EX01",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:ariba@1",
+        "Skill:reconcile@2",
+        "Tool:ariba.read@1",
+        "Skill:mail@1",
+        "Skill:risk@2"
+      ],
+      "found": 1,
+      "ms": [
+        15.0442,
+        20.9894,
+        15.7178,
+        15.7403
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EX01",
+      "mode": "hybrid",
+      "hit": false,
+      "top5": [
+        "Skill:ariba@1",
+        "Tool:ariba.read@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:risk@2"
+      ],
+      "found": 1,
+      "ms": [
+        17.566,
+        24.6423,
+        18.5767,
+        17.9232
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EX01",
+      "mode": "kg",
+      "hit": false,
+      "top5": [
+        "Tool:ariba.read@1",
+        "Skill:ariba@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:risk@2"
+      ],
+      "found": 1,
+      "ms": [
+        46.283,
+        66.9206,
+        49.0586,
+        49.2286
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EX01",
+      "mode": "graphrag",
+      "hit": false,
+      "top5": [
+        "Tool:ariba.read@1",
+        "Skill:ariba@1",
+        "Skill:mail@1",
+        "Tool:mail.read@1",
+        "Skill:risk@2"
+      ],
+      "found": 1,
+      "ms": [
+        51.4054,
+        89.0609,
+        60.6433,
+        62.4284
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EX02",
+      "mode": "keyword",
+      "hit": false,
+      "top5": [
+        "Skill:join@1",
+        "Tool:join.keys@1",
+        "Skill:board@1",
+        "Skill:supplier@1",
+        "Skill:reconcile@2"
+      ],
+      "found": 1,
+      "ms": [
+        18.2762,
+        30.8601,
+        16.3577,
+        15.7837
+      ],
+      "flow": false,
+      "citation": false
+    },
+    {
+      "case": "EX02",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:join@1",
+        "Tool:join.keys@1",
+        "Skill:board@1",
+        "Skill:ariba@1",
+        "Tool:board.project@1"
+      ],
+      "found": 2,
+      "ms": [
+        19.4617,
+        31.2182,
+        19.3212,
+        19.0429
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1"
+      ]
+    },
+    {
+      "case": "EX02",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:join.keys@1",
+        "Skill:join@1",
+        "Skill:board@1",
+        "Skill:ariba@1",
+        "Tool:board.project@1"
+      ],
+      "found": 2,
+      "ms": [
+        52.9746,
+        81.6264,
+        52.7792,
+        47.4955
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1"
+      ]
+    },
+    {
+      "case": "EX02",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:join.keys@1",
+        "Skill:join@1",
+        "Skill:board@1",
+        "Skill:ariba@1",
+        "Tool:board.project@1"
+      ],
+      "found": 2,
+      "ms": [
+        51.9081,
+        69.1522,
+        48.4916,
+        102.3337
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "tracker",
+      "actual": "WAITING",
+      "actual_refs": [
+        "CW-024@2",
+        "RA-024@5",
+        "S-24@1"
+      ]
+    },
+    {
+      "case": "EX03",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Skill:nudge@1",
+        "Tool:contact.check@1",
+        "Tool:internal.compose@1",
+        "Skill:gmail.draft@1"
+      ],
+      "found": 2,
+      "ms": [
+        15.7719,
+        28.3942,
+        15.6378,
+        28.1102
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX03",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 2,
+      "ms": [
+        18.7831,
+        30.2781,
+        18.6424,
+        40.9507
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX03",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 2,
+      "ms": [
+        55.5537,
+        63.7313,
+        49.2188,
+        81.8057
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX03",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Source:enterprise:examples:enterprise@1"
+      ],
+      "found": 2,
+      "ms": [
+        48.5717,
+        111.3244,
+        51.87,
+        68.2155
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "DRAFT",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX04",
+      "mode": "keyword",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Skill:eligibility@2",
+        "Tool:contact.check@1",
+        "Skill:mail@1"
+      ],
+      "found": 2,
+      "ms": [
+        15.7321,
+        28.837,
+        15.5206,
+        16.479
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX04",
+      "mode": "hybrid",
+      "hit": true,
+      "top5": [
+        "Skill:nudge@1",
+        "Tool:internal.compose@1",
+        "Tool:contact.check@1",
+        "Tool:gmail.compose@1",
+        "Skill:eligibility@2"
+      ],
+      "found": 2,
+      "ms": [
+        18.4406,
+        20.8013,
+        18.4823,
+        22.6496
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX04",
+      "mode": "kg",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Tool:contact.check@1",
+        "Tool:gmail.compose@1",
+        "Skill:eligibility@2"
+      ],
+      "found": 2,
+      "ms": [
+        53.6443,
+        57.0274,
+        54.238,
+        64.8764
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    },
+    {
+      "case": "EX04",
+      "mode": "graphrag",
+      "hit": true,
+      "top5": [
+        "Tool:internal.compose@1",
+        "Skill:nudge@1",
+        "Tool:contact.check@1",
+        "Tool:gmail.compose@1",
+        "Skill:eligibility@2"
+      ],
+      "found": 2,
+      "ms": [
+        47.5013,
+        55.0668,
+        49.9728,
+        76.7546
+      ],
+      "flow": true,
+      "citation": true,
+      "intent": "nudger",
+      "actual": "REVIEW",
+      "actual_refs": [
+        "WAIT-024@5",
+        "TEAM-RISK@1",
+        "WORKDAYS@1",
+        "TH-024@1"
+      ]
+    }
+  ]
+}

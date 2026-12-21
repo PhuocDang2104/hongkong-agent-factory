@@ -6,6 +6,75 @@
 - Đã rà soát thay đổi mã nguồn và đường dẫn tài nguyên. Bổ sung Playwright cho hai ngôn ngữ, màn hình nhỏ, thao tác bàn phím, phương án dự phòng khi thiếu WebGL và luồng **View workflow → Prompt → Yes, preview → Workflow**.
 - Chưa chạy build, lint, Vitest, Playwright hoặc chụp ảnh bản tích hợp. `scripts/vnpt-gcp` kiểm tra checkout trên `phuoc-web-vm` phải ở `main` và khớp `origin/main`. Nhánh này chưa được triển khai. Khi kiểm tra bản tích hợp, đối chiếu thêm hiệu ứng nhấn và chuyển cảnh xanh trên laptop với chế độ chuyển động bình thường.
 
+## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
+
+Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
+
+[Đặc tả kỹ thuật](langgraph-factory.md) · [Hướng dẫn truy cập](runbooks/sovereign.md) · [40 câu hỏi và kết quả từng câu](benchmarks/ablation.md) · [JSON gốc](benchmarks/ablation-1e7d403.json) · [Mã phép thử](../backend/tests/sovereign/test_ablation.py)
+
+### Giao diện đã kiểm tra
+
+- **Canvas.** Dùng lại kiểu hiển thị Industry Radar. Ô skill vuông với tên và chú thích dưới biểu tượng. Agent là khối ngang, có cổng hình thoi nối nét đứt đến Decision Model lấy từ Kai. Nút mô hình chỉ hiển thị phiên bản. Chọn nút để mở cấu hình bước liên quan. Document Checklist giữ 6 bước và 7 cạnh thực thi.
+- **Graph.** Nền Light mode có màu `#fff` và không có ảnh nền. Đổi theme chung giữ nguyên nút đang xét. Đã kiểm tra kéo nút, thu phóng, chọn bằng bàn phím, tìm kiếm, quan hệ trực tiếp, độ sâu và tác động khi thu hồi.
+- **Mobile.** Lần đầu ở 390 × 844 có ô nhỏ hơn giới hạn 85 px. Sau khi giảm diện tích cấu hình và đổi danh sách bản sao thành ô chọn, cả sáu bước nằm trong Canvas, mỗi bước rộng ít nhất 85 px. Giao diện desktop được kiểm tra ở 1440 × 900.
+
+[Chứng từ](images/langgraph/canvas-light.png) · [Sau khi thử](images/langgraph/canvas-tested.png) · [Điện thoại](images/langgraph/canvas-mobile.png) · [Tracker](images/langgraph/tracker-canvas.png) · [Nudger](images/langgraph/nudger-canvas.png) · [Web Monitor](images/langgraph/web-canvas.png)
+
+[Graph nền trắng](images/langgraph/graph-light.png) · [Nền tối](images/langgraph/graph-global.png) · [Quan hệ](images/langgraph/graph-local-dark.png) · [Graph trên điện thoại](images/langgraph/graph-mobile.png)
+
+### Ablation A · 32 câu có một tool mục tiêu
+
+| Cách tìm | Recall@5 | Workflow qua thử | Trích dẫn đúng | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| SQL và từ khóa | 25/32 | 25/32 | 25/32 | 21,50 ms |
+| Thêm vector | 30/32 | 30/32 | 30/32 | 25,23 ms |
+| Thêm KG | 32/32 | 32/32 | 32/32 | 66,06 ms |
+| GraphRAG | 32/32 | 32/32 | 32/32 | 62,37 ms |
+
+| Nhóm | SQL và từ khóa | Thêm vector | Thêm KG | GraphRAG |
+| --- | ---: | ---: | ---: | ---: |
+| Khách hàng · cơ bản | 6/8 | 8/8 | 8/8 | 8/8 |
+| Khách hàng · trung bình | 6/8 | 8/8 | 8/8 | 8/8 |
+| Nhân viên · cơ bản | 7/8 | 8/8 | 8/8 | 8/8 |
+| Nhân viên · trung bình | 6/8 | 6/8 | 8/8 | 8/8 |
+
+Lần đầu ở [0b4336a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/0b4336a), Recall@5 lần lượt đạt 25, 28, 28 và 28 trên 32 câu. Đã dùng lại tập ID hợp lệ trong cùng truy vấn SQL, mở rộng từ vựng chứng từ cho vector và cộng điểm cho tool duy nhất mà skill yêu cầu. Hai câu EM01 và EM03 được cải thiện ở bước KG. **Bộ A đã dùng để điều chỉnh tìm kiếm**, vì vậy kết quả trên bộ này không ước lượng độ chính xác với người dùng mới.
+
+### Ablation B · 8 câu cần đồng thời hai tool
+
+Bổ sung sau khi hoàn tất điều chỉnh trên bộ A. Bốn câu của khách hàng và bốn câu của nhân viên. Mỗi câu có thể tìm được 0, 1 hoặc 2 tool trong cùng năm kết quả.
+
+| Cách tìm | Recall@5 theo tool | Đủ cả hai | Workflow qua thử | Trích dẫn đúng | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SQL và từ khóa | 11/16 | 3/8 | 3/8 | 3/8 | 28,84 ms |
+| Thêm vector | 13/16 | 5/8 | 5/8 | 5/8 | 31,22 ms |
+| Thêm KG | 13/16 | 5/8 | 5/8 | 5/8 | 81,63 ms |
+| GraphRAG | 13/16 | 5/8 | 5/8 | 5/8 | 102,33 ms |
+
+**Ba ca thiếu ở cả vector, KG và GraphRAG** gồm CX02 có kiểm hồ sơ nhưng thiếu OCR, CX03 có bản tin nhưng thiếu Gmail khi người dùng yêu cầu bỏ Telegram, EX01 có skill rủi ro nhưng thiếu tool đúng phiên bản. Không coi skill trùng chức năng là bằng chứng tìm thấy tool. Xem [chi tiết và top 5](benchmarks/ablation.md).
+
+GraphRAG không tăng số câu tìm đủ tool so với KG trong hai bộ này. Chênh lệch p95 cỡ vài mili giây giữa hai mode trên bộ A chưa đủ để kết luận mode nào nhanh hơn. Bộ B cho thấy cần đo riêng yêu cầu ghép công cụ và điều kiện phủ định.
+
+### Phương pháp và giới hạn
+
+1. Dữ liệu tổng hợp tiếng Việt và tiếng Anh. Hai phạm vi PostgreSQL độc lập cùng nạp bốn workflow, danh mục và kết quả mẫu. Sau lọc quyền, khách hàng thấy 216 nút, 243 cạnh. Nhân viên thấy 273 nút, 370 cạnh. Mỗi phạm vi xác nhận 201 lần đọc Neo4j gồm lần kiểm tra đầu, lượt làm nóng và lượt đo. Không dùng fallback trong phép đo.
+2. **Recall@5** đếm ID `Tool:<tên>@<phiên bản>` cần thiết có trong 5 kết quả đầu thuộc mọi loại thực thể. Mẫu số là số tool mục tiêu của từng câu cộng lại. Mỗi câu chỉ tính một lần. Thứ tự top 5 phải ổn định qua bốn vòng.
+3. **Workflow qua thử** yêu cầu đủ tool, phân loại đúng ý định, biên dịch từ cấu hình rút ra từ câu hỏi, khóa đúng tool, đủ quyền, đúng quyết định trên dòng chỉ định và qua toàn bộ sandbox của họ workflow. **Trích dẫn đúng** yêu cầu đủ tool và đúng tập mã nguồn, phiên bản, khóa bản ghi và vị trí của dòng kết quả. Câu trượt truy xuất tính 0 ở cả hai cột. Đây là trích dẫn của kết quả workflow, không đo độ đúng của câu trả lời do LLM sinh.
+4. **p95** dùng thứ hạng gần nhất trên thời gian gọi hàm tìm kiếm trong tiến trình, gồm truy vấn DB và duyệt đồ thị nếu có. Một lượt làm nóng mỗi cặp câu và mode, bốn vòng đo luân phiên thứ tự. Bộ A có 128 mẫu mỗi mode, bộ B có 32. Loại thời gian nạp corpus, sandbox, HTTP và render. Chi phí mô hình 0 USD. Các lượt đo chạy tuần tự trên VM dùng chung.
+5. Kiểm thử trực tiếp **40/40** câu qua quyết định và trích dẫn khi bỏ điều kiện tìm kiếm. Phép đo có điều kiện tìm kiếm dùng các workflow đã đăng ký, không sinh workflow tự do. Atlas trong ứng dụng vẫn tra `hybrid` theo tiêu đề với giới hạn 3 để gợi ý nguồn. Bốn mode top 5 là đối chứng ngoại tuyến. Tài khoản trình duyệt staging là tài khoản demo dùng chung.
+
+### Kiểm thử và triển khai
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Backend | Ruff đạt, 166 kiểm thử đạt trong 14,34 s, gồm 15 hợp đồng VNPT. Kiểm thêm sai phiên bản, sai vị trí và trường hợp cần từ chối dẫn nguồn. |
+| Frontend | ESLint, TypeScript và Vite đạt. 56 kiểm thử trong 13 tệp đạt. |
+| Playwright Enterprise | 5/5 đạt trong 59,7 s. Kiểm tra UI, sửa bản nháp, sandbox, duyệt, áp dụng, lịch, bàn giao và tách phiếu duyệt. |
+| Hồi quy | 10/10 đạt trong 54,2 s. So với 24 ảnh console riêng, 5 ảnh trùng từng pixel và 19 ảnh khác. Đây là phép so sánh hình ảnh, không coi 19 ảnh khác là đạt kiểm tra trùng khớp. |
+| Phạm vi | Dữ liệu FIXTURE. Không gọi OpenAI, không gửi thư ngoài, không kết nối ngân hàng. Kiểm tra không tìm thấy khóa gateway trong Git, web bundle, log staging và bằng chứng của revision. |
+
+Để tái lập, dùng [runbook](runbooks/sovereign.md) và chạy `bash scripts/vnpt-gcp sovereign-ablation` sau build cùng cây Git trên VM. Nhật ký gốc ở `evidence/2eaf76dadccd18d0f66b324c1f2bee09a32ef242/`. SHA-256 của `ablation.json` là `095dbad090e85bc18a4c549805cb30c90808504ffcad21b68bce637849c9133f`.
+
 ## Studio Enterprise · 21/12/2026
 
 Bản [26caf00](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
