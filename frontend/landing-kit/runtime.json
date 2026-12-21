@@ -1,0 +1,20 @@
+{
+  "app.js": "text/javascript",
+  "cards.js": "text/javascript",
+  "scene.js": "text/javascript",
+  "style.css": "text/css",
+  "glass.css": "text/css",
+  "layout.css": "text/css",
+  "assets/mark.svg": "image/svg+xml",
+  "assets/grotesk.woff2": "font/woff2",
+  "assets/minh-portrait.png": "image/png",
+  "assets/turn-sequence.png": "image/png",
+  "assets/shoulder.png": "image/png",
+  "assets/shoulder-mobile.png": "image/png",
+  "assets/figure.js": "text/javascript",
+  "assets/studio.js": "text/javascript",
+  "assets/gsap.min.js": "text/javascript",
+  "assets/three.core.min.js": "text/javascript",
+  "assets/three.module.min.js": "text/javascript",
+  "THREE-LICENSE.txt": "text/plain"
+}

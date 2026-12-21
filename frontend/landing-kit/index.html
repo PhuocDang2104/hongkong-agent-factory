@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Build and deploy proactive AI agents with ATOMS. Get advice before you ask while keeping data access within your company’s security policies.">
+  <title>ATOMS — AI agents that understand your work</title>
+  <link rel="icon" href="/landing/assets/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/landing/assets/grotesk.woff2" crossorigin>
+  <link rel="preload" as="image" href="/landing/assets/minh-portrait.png">
+  <link rel="preload" as="image" href="/landing/assets/shoulder.png" media="(min-aspect-ratio: 1/1)">
+  <link rel="preload" as="image" href="/landing/assets/shoulder-mobile.png" media="(max-aspect-ratio: 1/1)">
+  <link rel="preload" as="image" href="/landing/assets/turn-sequence.png">
+  <link rel="modulepreload" href="/landing/assets/figure.js">
+  <link rel="modulepreload" href="/landing/assets/three.module.min.js">
+  <link rel="stylesheet" href="/landing/style.css">
+  <link rel="stylesheet" href="/landing/glass.css">
+  <link rel="stylesheet" href="/landing/layout.css">
+  <script defer src="/landing/assets/gsap.min.js"></script>
+  <script defer src="/landing/cards.js"></script>
+  <script defer src="/landing/scene.js"></script>
+  <script defer src="/landing/app.js"></script>
+</head>
+<body class="opening">
+  <div id="loader" role="progressbar" aria-label="Loading ATOMS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="loading-mark" aria-hidden="true">
+      <svg viewBox="0 0 120 120" fill="none">
+        <path id="loading-frame" pathLength="100" d="M60 2 C103 2 118 17 118 60 S103 118 60 118 2 103 2 60 17 2 60 2Z"/>
+        <use href="#loading-frame" class="loading-line" stroke-dasharray="100" stroke-dashoffset="100"/>
+        <g class="loading-atom" transform="translate(60 60)" stroke="currentColor" stroke-width="3.8">
+          <ellipse rx="37" ry="13.5" transform="rotate(45)"/>
+          <ellipse rx="37" ry="13.5" transform="rotate(-45)"/>
+          <circle r="5.4" fill="currentColor" stroke="none"/>
+        </g>
+      </svg>
+    </div>
+    <span class="loading-name" aria-hidden="true">ATOMS</span>
+    <span class="loading-percent" aria-hidden="true">0%</span>
+  </div>
+  <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="signal-blue" x2=".45" y2="1"><stop stop-color="#65aaff"/><stop offset=".55" stop-color="#367dff"/><stop offset="1" stop-color="#1552e7"/></linearGradient>
+      <linearGradient id="signal-ice" x2=".75" y2="1"><stop stop-color="#cee7ff"/><stop offset="1" stop-color="#80b2ff"/></linearGradient>
+    </defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.9 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header>
+    <button class="glass brand" data-go="0" aria-label="ATOMS home"><img width="32" height="32" src="/landing/assets/mark.svg" alt=""></button>
+    <button id="menu-toggle" aria-label="Menu" class="glass" aria-controls="directory" aria-expanded="false"><span class="bars"></span><span>Menu</span></button>
+    <div class="languages" role="group" aria-label="Language">
+      <span class="thumb" aria-hidden="true"></span>
+      <button aria-pressed="false" lang="vi" data-lang="vi" aria-label="Tiếng Việt"><span>Tiếng Việt</span></button>
+      <button aria-pressed="true" lang="en" data-lang="en" aria-label="English"><span>English</span></button>
+    </div>
+    <a class="login glass" href="/login">Login</a>
+    <a class="try" href="/?view=building">Open Factory <svg><use href="#arrow"/></svg></a>
+  </header>
+  <nav id="directory" aria-label="Menu" hidden>
+    <button data-go="0">Home</button>
+    <button data-go="0.5">Connect with ATOMS</button>
+    <button data-go="1">Get a suggestion</button>
+    <button data-go="1.5">Tell ATOMS what you need</button>
+    <button data-go="2">Build the workflow</button>
+    <button data-go="3">Try your agent</button>
+    <button data-go="4">Four pillars of sovereignty</button>
+  </nav>
+
+  <main>
+    <div class="theater">
+      <canvas id="light-field" aria-hidden="true"></canvas>
+      <div class="stage">
+        <div id="studio" inert>
+          <div id="set">
+            <picture><source media="(max-aspect-ratio: 1/1)" srcset="/landing/assets/shoulder-mobile.png"><img src="/landing/assets/shoulder.png" class="reverse" alt=""></picture>
+            <div class="display">
+              <canvas id="laptop" width="1600" height="980" aria-hidden="true"></canvas>
+              <article class="suggestion" aria-labelledby="suggestion-title">
+                <div class="offer-view">
+                  <div class="suggestion-source"><span data-icon="mark"></span><b>ATOMS</b><small>Just now</small></div>
+                  <h3 id="suggestion-title">Automate this task?</h3>
+                  <p>I noticed you repeat these steps, so I put together a workflow for you to review.</p>
+                  <div class="suggestion-actions">
+                    <div class="preview-flow" aria-hidden="true">
+                      <span data-icon="calendar"></span><svg><use href="#arrow"/></svg>
+                      <span data-icon="source"></span><svg><use href="#arrow"/></svg>
+                      <span data-icon="task"></span>
+                    </div>
+                    <button type="button" data-go="1.5" aria-controls="prompt-view">View workflow <svg><use href="#arrow"/></svg></button>
+                  </div>
+                </div>
+                <form id="prompt-view" class="prompt-view" inert aria-labelledby="prompt-title">
+                  <div class="prompt-check">
+                    <div class="request-bubble" dir="auto">I want to automate this task.</div>
+                    <div class="prompt-answer">
+                      <div class="suggestion-source"><span data-icon="mark"></span><b>ATOMS</b></div>
+                      <h3 id="prompt-title">Should I handle the repeated steps and wait for your approval?</h3>
+                    </div>
+                    <div class="suggestion-actions prompt-decisions">
+                      <button type="button" id="edit-request"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m15 5 4 4M4 16 17.3 2.7a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1L8 20l-5 1Z"/></svg>Edit request</button>
+                      <button type="button" id="accept-request">Yes, preview <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="prompt-editor" hidden>
+                    <div class="suggestion-source"><span data-icon="mark"></span><b>ATOMS</b><button type="button" id="cancel-request">Cancel</button></div>
+                    <h3 id="editor-title">What do you want to optimize?</h3>
+                    <div class="composer">
+                      <textarea id="task-prompt" rows="2" maxlength="280" autocomplete="off" spellcheck="false" aria-labelledby="editor-title" placeholder="Describe your task…"></textarea>
+                      <div class="composer-foot">
+                        <small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Local preview</small>
+                        <button type="submit" aria-label="Review request" disabled><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+                <canvas id="prompt-sweep" width="1160" height="580" aria-hidden="true"></canvas>
+              </article>
+            </div>
+            <div aria-hidden="true" class="insight bank-rule"><span data-icon="pdf"></span><div><small>Work apps</small><b>Connected</b></div></div>
+            <div aria-hidden="true" class="insight routine"><span data-icon="calendar"></span><div><small>Activity</small><b>Repeated steps</b></div></div>
+            <div aria-hidden="true" class="insight secure"><span data-icon="mark"></span><div><small>Access</small><b>You decide</b></div></div>
+          </div>
+        </div>
+        <div id="photo" aria-hidden="true">
+          <div class="actor" id="orbit">
+            <img class="fallback" src="/landing/assets/minh-portrait.png" alt="">
+            <canvas id="portrait"></canvas>
+          </div>
+        </div>
+        <canvas id="haze" aria-hidden="true"></canvas>
+        <canvas id="particles" aria-hidden="true"></canvas>
+        <section class="panel home" aria-label="Welcome">
+          <div class="intro">
+            <div class="ticker" aria-hidden="true"><div>Gmail<span>Drive</span>Calendar<span>PDF</span>Sheets<span>Docs</span></div></div>
+            <h2>Proactive AI agents<br>that know how you work.</h2>
+            <p>ATOMS spots repetitive tasks and suggests workflows before you have to ask.</p>
+          </div>
+          <div class="wordmark">
+            <h1>ATOMS</h1>
+            <button class="tour glass" data-go="0.5">How it works <span><svg><use href="#arrow"/></svg></span></button>
+          </div>
+        </section>
+
+        <section class="context" inert aria-labelledby="connect-title">
+          <div class="connect-copy">
+            <h2 id="connect-title">Connect <br>with ATOMS.</h2>
+            <p class="lead">ATOMS understands your role, your responsibilities and your company’s policies.</p>
+            <div class="connect-details">
+              <div class="connections">
+                <ul class="signals" role="list">
+                  <li class="services">
+                    <svg viewBox="0 0 40 40" aria-hidden="true" fill="none">
+                      <path d="M16 26.5a8 8 0 0 1 0-11.3l6.2-6.3a8 8 0 0 1 11.3 11.3l-3.2 3.2" stroke="url(#signal-ice)" stroke-width="5" stroke-linecap="round"/>
+                      <path d="M24 13.5a8 8 0 0 1 0 11.3l-6.2 6.3A8 8 0 0 1 6.5 19.8l3.2-3.2" stroke="url(#signal-blue)" stroke-width="5" stroke-linecap="round"/>
+                    </svg>
+                    <div><strong>Connected apps</strong><span>What you work on and who you work with.</span></div>
+                  </li>
+                  <li class="activity">
+                    <svg viewBox="0 0 40 40" aria-hidden="true">
+                      <circle cx="20" cy="20" r="16" fill="url(#signal-ice)"/>
+                      <path d="M20 4a16 16 0 1 1-13.85 24L20 20Z" fill="url(#signal-blue)"/>
+                      <path d="M20 10.8V20l6.2 3.8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div><strong>Device activity logs</strong><span>Which steps you repeat and how often.</span></div>
+                  </li>
+                  <li class="screen">
+                    <svg viewBox="0 0 40 40" aria-hidden="true">
+                      <path fill="url(#signal-ice)" d="M16 24h8l1 7 3 1v2H12v-2l3-1Z"/>
+                      <rect x="2" y="5" width="36" height="23.5" rx="5" fill="url(#signal-blue)"/>
+                      <path d="M21 17l16 7.5-6.9 2.3-2.9 7.4Z" fill="#1554cc" stroke="white" stroke-width="2.4" stroke-linejoin="round"/>
+                    </svg>
+                    <div><strong>Screen access</strong><span>What’s on your screen and where you need help.</span></div>
+                  </li>
+                </ul>
+                <div class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c2.4 1.7 5.3 2.7 8 3v5.5c0 5.2-3.7 8.8-8 10.7-4.3-1.9-8-5.5-8-10.7V5.4c2.7-.3 5.6-1.3 8-3Z"/><path d="m8.4 11.6 2.4 2.5 4.9-5"/></svg><span>ATOMS protects your data and accesses only what you allow.</span></div>
+              </div>
+              <button class="glass next" data-go="1">See suggestions <svg><use href="#arrow"/></svg></button>
+            </div>
+          </div>
+        </section>
+        <section class="panel suggest" aria-labelledby="suggest-title" inert>
+          <div class="caption">
+            <h2 id="suggest-title">ATOMS offers to help.</h2>
+            <p>ATOMS suggests a workflow before you ask. You decide whether to use it.</p>
+          </div>
+          <div class="caption prompt-caption">
+            <h2 id="prompt-caption-title">Or you can tell ATOMS<br>what you want to optimize.</h2>
+            <p>ATOMS checks the details with you first.</p>
+          </div>
+        </section>
+        <section class="panel build" aria-label="Build a workflow" inert>
+          <div class="caption">
+            <h2>Shape the workflow.</h2>
+            <p>Choose when ATOMS runs and whether it should wait for your approval.</p>
+          </div>
+          <div class="flow" aria-label="Workflow">
+            <div class="node" data-icon="calendar"><span><small>Schedule</small><label for="schedule" class="sr-only">Choose when the agent runs</label><select id="schedule"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></span></div>
+            <div class="wire"></div>
+            <div class="node" data-icon="source"><span><small>Sources</small>Read selected data</span></div>
+            <div class="wire"></div>
+            <div class="node" data-icon="task"><span><small>Tasks</small>Run your steps</span></div>
+            <div class="wire"></div>
+            <label class="node" data-icon="mark"><span><small>Approval</small>Wait for approval</span><input id="approval" type="checkbox" role="switch" checked></label>
+          </div>
+        </section>
+        <section class="panel review" aria-labelledby="review-title" inert>
+          <div class="caption">
+            <h2 id="review-title">Your agent is ready.</h2>
+            <p id="result-copy">Set a schedule or try a run. This preview doesn’t access your apps or data.</p>
+            <div class="end-links">
+              <button data-go="4">Explore ATOMS <svg><use href="#arrow"/></svg></button>
+            </div>
+          </div>
+          <article class="agent-card" aria-labelledby="agent-name" data-run="ready">
+            <div class="agent-banner" aria-hidden="true">
+              <div class="endpoint"><svg viewBox="0 0 32 32"><circle cx="6" cy="26" r="2.7" fill="currentColor" stroke="none"/><path d="M5 15a12 12 0 0 1 12 12M5 5a22 22 0 0 1 22 22"/></svg></div>
+              <div class="signal-line"></div>
+              <div class="bot">
+                <div class="antenna"></div><div class="phones"></div>
+                <div class="shell"><div class="visor"><i></i><i></i></div></div>
+              </div>
+              <div class="signal-line"></div>
+              <div class="endpoint"><svg viewBox="0 0 32 32"><path d="M7 29h17a4 4 0 0 0 4-4V4H9v21a3 3 0 0 1-6 0V12h6M14 10h9v4h-9zM14 19h9m-9 5h6"/></svg></div>
+            </div>
+            <div class="agent-content">
+              <div class="agent-heading">
+                <h3 id="agent-name">Bob the Agent</h3>
+                <a class="agent-open" aria-label="Open Factory" href="/?view=building"><svg><use href="#arrow"/></svg></a>
+              </div>
+              <p class="agent-description">Handles recurring tasks and waits for you to approve the results.</p>
+              <div class="repeat-row">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 2 3 3-3 3M3 11v-1a5 5 0 0 1 5-5h10M9 22l-3-3 3-3m12-3v1a5 5 0 0 1-5 5H6"/></svg>
+                <label for="repeat">Repeat</label>
+                <div class="repeat-choice"><select id="repeat"></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></div>
+                <input id="run-time" type="time" value="08:00" aria-label="Run time" required>
+              </div>
+              <div class="agent-controls">
+                <div role="status" aria-atomic="true"><strong class="run-state">Ready</strong><span class="run-history">Never run</span></div>
+                <button id="agent-options" aria-label="Agent options" aria-expanded="false" aria-controls="agent-tools">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                </button>
+                <div id="agent-tools" hidden>
+                  <button data-go="2">Edit workflow</button>
+                  <button id="schedule-state">Pause schedule</button>
+                  <button id="reset-preview">Reset preview</button>
+                </div>
+                <button id="run-preview">
+                  <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8a1.7 1.7 0 0 1 2.6-1.4l11.6 7.2a1.7 1.7 0 0 1 0 2.8L8.6 20.6A1.7 1.7 0 0 1 6 19.2Z"/></svg>
+                  <svg class="approve" aria-hidden="true"><use href="#check"/></svg>
+                  <span>Run</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </section>
+        <div class="outro" inert>
+          <p>Build your first agent.</p>
+          <a class="try" href="/?view=building">Open Factory <svg><use href="#arrow"/></svg></a>
+        </div>
+        <nav class="steps" aria-label="How it works" inert>
+          <button data-go="1" aria-label="Step 1, see the suggestion"><span>Step </span>01</button>
+          <button data-go="2" aria-label="Step 2, adjust your workflow"><span>Step </span>02</button>
+          <button data-go="3" aria-label="Step 3, try your agent"><span>Step </span>03</button>
+        </nav>
+      </div>
+    </div>
+    <div class="scroll-track" aria-hidden="true"></div>
+    <section class="bank" id="sovereignty" aria-labelledby="bank-heading">
+      <div class="label">ATOMS</div>
+      <h2 id="bank-heading">Four pillars of<br>sovereignty.</h2>
+      <p class="summary">ATOMS is an AI agent factory for everyday work. Build and deploy agents that understand your role, routines, and priorities. They anticipate what you need and offer advice before you ask. Each agent follows your company’s security policies and accesses only the data you authorize.</p>
+      <div class="bank-tools">
+        <span>Private VPC <i></i> On-Premises</span>
+      </div>
+      <div class="pillars">
+        <article><div class="count">01</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3>Data<br>Sovereignty</h3><p lang="vi" data-en="Your bank controls its data and where it is processed.">Ngân hàng kiểm soát dữ liệu và nơi xử lý dữ liệu.</p></article>
+        <article><div class="count">02</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3>Infrastructure<br>Sovereignty</h3><p lang="vi" data-en="Run on your own servers or in a private cloud your bank controls.">Ngân hàng có thể triển khai ATOMS trên máy chủ nội bộ hoặc trong private cloud do mình quản lý.</p></article>
+        <article><div class="count">03</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3>AI<br>Sovereignty</h3><p lang="vi" data-en="Choose the AI models, providers and rules that govern each run.">Ngân hàng chọn mô hình AI, nhà cung cấp và quy tắc áp dụng cho mỗi lần chạy.</p></article>
+        <article><div class="count">04</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3>Software<br>Sovereignty</h3><p lang="vi" data-en="Your bank owns, manages and reuses the tools its teams build with AI.">Ngân hàng sở hữu, quản lý và tái sử dụng các công cụ do đội ngũ của mình xây dựng với AI.</p></article>
+      </div>
+      <footer><span><img src="/landing/assets/mark.svg" alt=""> ATOMS</span><button data-replay><svg><use href="#replay"/></svg>Replay</button></footer>
+    </section>
+    <nav class="rail" aria-label="Scenes">
+      <button data-go="0" aria-label="Home" aria-current="step"></button>
+      <button data-go="0.5" aria-label="Connect with ATOMS"></button>
+      <button data-go="1" aria-label="Suggestion"></button>
+      <button data-go="1.5" aria-label="Prompt"></button>
+      <button data-go="2" aria-label="Workflow"></button>
+      <button data-go="3" aria-label="Agent"></button>
+      <button data-go="4" aria-label="Bank controls"><span></span></button>
+    </nav>
+  </main>
+  <noscript>Enable JavaScript to explore the demo.</noscript>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# ATOMS landing kit
+
+Thư mục này chứa toàn bộ mã trang giới thiệu ATOMS, hình ảnh, font, thư viện hiệu ứng, skill và công cụ đóng gói. Có thể sao chép nguyên thư mục để chỉnh phần giới thiệu độc lập. Đăng nhập, Factory và các công cụ đã lưu vẫn thuộc ứng dụng chính.
+
+## Chỉnh trang
+
+| Tệp | Dùng khi cần |
+| --- | --- |
+| [skills/atoms-landing/SKILL.md](skills/atoms-landing/SKILL.md) | Hướng dẫn cho người hoặc agent tiếp tục phát triển trang |
+| [index.html](index.html) | Chỉnh nội dung tiếng Anh mặc định, cấu trúc trang, liên kết và thứ tự tải |
+| [landing/app.js](landing/app.js) | Chỉnh bản tiếng Việt, điều hướng, thời gian chuyển cảnh, trạng thái Prompt và lịch chạy thử |
+| [landing/cards.js](landing/cards.js) và [landing/scene.js](landing/scene.js) | Chỉnh thẻ xoay, biểu tượng, ánh sáng, chuyển cảnh xanh và hình minh hoạ bốn trụ cột |
+| [landing/assets/figure.js](landing/assets/figure.js) và [landing/assets/studio.js](landing/assets/studio.js) | Chỉnh góc nhân vật, lớp WebGL, vị trí màn hình và giao diện laptop |
+| [landing/style.css](landing/style.css), [glass.css](landing/glass.css), [layout.css](landing/layout.css) | Chỉnh kiểu chữ, các lớp nền, nút, thẻ và bố cục theo kích thước màn hình |
+| [runtime.json](runtime.json) | Khai báo từng tài nguyên được phép phục vụ và MIME type |
+| [mount.ts](mount.ts) và [vite.ts](vite.ts) | Tích hợp vào frontend hiện tại |
+
+## Bản tích hợp
+
+Từ thư mục gốc của repo, đọc `AGENTS.md`, `frontend/AGENTS.md` và [runbook Google Cloud](../../docs/runbooks/gcp.md). Dự án dùng Node 22 và pnpm 10.28.0. Chạy kiểm tra trong checkout đã đồng bộ trên `phuoc-web-vm` theo runbook.
+
+```sh
+scripts/vnpt-gcp test-web
+```
+
+Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwright cho trang công khai chạy trong quy trình `smoke` trên bản đã phát hành. Xem [public-office.spec.ts](../../tests/e2e/public-office.spec.ts), [atoms.spec.ts](../../tests/e2e/atoms.spec.ts) và [workshop.spec.ts](../../tests/e2e/workshop.spec.ts) để biết các tình huống cần kiểm tra.
+
+Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) chỉ nạp tour tại trang chủ. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
+
+## Xem riêng và đóng gói
+
+Hai công cụ dưới đây chỉ dùng thư viện chuẩn của Node.js. Với repo này, thực hiện trên máy chủ dự án được chỉ định. Chạy từ gốc repo.
+
+```sh
+node frontend/landing-kit/scripts/preview.mjs 4173
+node frontend/landing-kit/scripts/pack.mjs qa
+```
+
+Lệnh đầu phục vụ trang tại `http://127.0.0.1:4173/`. Dừng bằng Ctrl+C. Bản xem riêng chỉ mô phỏng các bước trên trang. Kiểm tra Login và Open Factory trong bản tích hợp. Lệnh thứ hai tạo thư mục mới trong `qa/` và in đường dẫn. Nếu bỏ đối số, công cụ dùng thư mục tạm của hệ điều hành. Phục vụ nội dung thư mục đầu ra ở gốc một HTTP origin để các đường dẫn `/landing/` hoạt động.
+
+## Tài nguyên
+
+GSAP 3.15.1 giữ thông báo bản quyền và [điều khoản sử dụng](https://gsap.com/standard-license/) trong tệp phân phối. Three.js r180 của tour đi kèm [giấy phép MIT](landing/THREE-LICENSE.txt). Phiên bản này tách khỏi Three.js của văn phòng. Ảnh minh hoạ nhân vật hư cấu được tạo cho bản demo. Giữ các thông báo bản quyền và kiểm tra quyền phân phối font `grotesk.woff2` trước khi phát hành ra ngoài dự án.

@@ -6,6 +6,7 @@ import {
 import type { showroom } from '@/plugins/office3d/atomix/Showroom'
 import { Wordmark, eventName, product, fullName, tagline } from './Brand'
 import { demo, enterDemo, signedIn } from './DemoAccount'
+import { privateWorkspace } from './deployment'
 import { Portrait } from './Portrait'
 import { evaluate, radar } from './pipeline'
 import sample from './sample.json'
@@ -31,9 +32,9 @@ function Top({ login }: { login: boolean }) {
       <Brand />
       <nav aria-label="Main navigation" data-open={menu} onClick={() => show(false)}>
         <a href="/#sovereignty">Sovereignty</a>
-        <a href="/#product">Product</a>
+        {privateWorkspace ? <a href="/#product">Product</a> : <a href="/#connect">Connect</a>}
         <a href="/#workflow">Workflow</a>
-        <a href="/#team">Meet the team</a>
+        {privateWorkspace ? <a href="/#team">Meet the team</a> : <a href="/#agent">Try your agent</a>}
       </nav>
       <div className="top-actions">
         {login ? <a href="/">Back to tour</a> : !signedIn() && <a href="/login"><LogIn />Log in</a>}

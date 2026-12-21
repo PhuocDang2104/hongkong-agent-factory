@@ -3,6 +3,9 @@
 !backend/**
 !frontend/
 !frontend/**
+frontend/landing-kit/scripts/
+frontend/landing-kit/skills/
+frontend/landing-kit/README.md
 !assets/
 !assets/three/
 !assets/three/**

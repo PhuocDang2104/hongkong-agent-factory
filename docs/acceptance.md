@@ -17,6 +17,12 @@ Khi mở **Agents** trong Canvas, **Cards** là chế độ mặc định. Menu 
 
 Bằng chứng nằm ở `evidence/3c59f589a91e32cfc742606bde06761775c2ffe7/` trên VM. Các lượt thử dùng mẫu tổng hợp.
 
+## Trang giới thiệu AI agent · nhánh `feat/atoms-landing`
+
+- Nhánh tách từ `1e7d403`. Trang chủ công khai dùng [landing kit](../frontend/landing-kit/README.md). Trang đăng nhập và trang chủ của bản riêng giữ tour văn phòng cũ.
+- Đã rà soát thay đổi mã nguồn và đường dẫn tài nguyên. Bổ sung Playwright cho hai ngôn ngữ, màn hình nhỏ, thao tác bàn phím, phương án dự phòng khi thiếu WebGL và luồng **View workflow → Prompt → Yes, preview → Workflow**.
+- Chưa chạy build, lint, Vitest, Playwright hoặc chụp ảnh bản tích hợp. `scripts/vnpt-gcp` kiểm tra checkout trên `phuoc-web-vm` phải ở `main` và khớp `origin/main`. Nhánh này chưa được triển khai. Khi kiểm tra bản tích hợp, đối chiếu thêm hiệu ứng nhấn và chuyển cảnh xanh trên laptop với chế độ chuyển động bình thường.
+
 ## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
 
 Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
