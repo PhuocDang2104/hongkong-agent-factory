@@ -10,7 +10,12 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?view=building')
-  await expect(page).toHaveTitle('ATOMS | A Sovereign AI Agents Software Factory for Banking')
+  await expect(page).toHaveTitle('ATOMS | VNPT Group')
+  const brand = page.getByRole('button', { name: 'ATOMS home', exact: true })
+  await expect(brand.locator('.wordmark')).toHaveText('ATOMS')
+  await expect(brand.locator('.atoms-mark + .wordmark + .group-mark')).toHaveAttribute('alt', 'VNPT Group')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/atoms(?:-[\w-]+)?\.svg$/)
+  await brand.locator('img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
   const canvas = page.locator('.world canvas')
   async function capture(name: string) {
     await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
@@ -175,6 +180,9 @@ test('replay, focus, keyboard controls and responsive navigation', async ({ page
   ]) {
     await page.setViewportSize({ width, height })
     await expect(page.locator('canvas')).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+    await expect(button('ATOMS home').locator('.atoms-mark')).toBeInViewport({ ratio: 1 })
+    await expect(button('ATOMS home').locator('.group-mark')).toBeInViewport({ ratio: 1 })
+    await expect(button('Query')).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy()
     if (width === 1280 || width === 320) await shot(page, 'atomix-' + width)
   }

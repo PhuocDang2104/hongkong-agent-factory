@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Logo ATOMS và VNPT Group · nhánh `feat/atoms-vnpt-group-brand`
+
+- Thanh điều hướng Factory đặt biểu tượng và chữ ATOMS trước logo VNPT Group. Màn hình hẹp giữ hai biểu tượng. Nút trợ lý và các công cụ VNPT AI giữ nguyên.
+- Đã kiểm tra tiêu đề tab trên bản xem trước độc lập khi chuyển tiếng Anh và tiếng Việt ở trang chủ và trang đăng nhập. Máy chủ xem trước trả về favicon ATOMS với HTTP 200 và kiểu `image/svg+xml`.
+- Đã cập nhật Playwright để kiểm tra tên tab, favicon và hai logo. Chưa chạy build hay kiểm tra trực quan thanh điều hướng trên bản tích hợp. Quy trình `scripts/vnpt-gcp` yêu cầu `main` trên `phuoc-web-vm` khớp với `origin/main`.
+
 ## Triển khai đầy đủ từ main · 21/12/2026
 
 [LangGraph Factory · đặc tả kỹ thuật](langgraph-factory.md) · [Bảng ablation](langgraph-factory.md#tests) · [Kết quả 40 câu](benchmarks/ablation-95c75ec.json) · [Cách vào Enterprise](runbooks/sovereign.md)

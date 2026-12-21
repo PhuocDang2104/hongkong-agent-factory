@@ -27,7 +27,7 @@ export function setupLogin() {
     const vi = value === 'vi'
     language = vi ? 'vi' : 'en'
     document.documentElement.lang = language
-    document.title = vi ? 'Đăng nhập · ATOMS' : 'Sign in · ATOMS'
+    document.title = vi ? 'ATOMS | VNPT Group · Đăng nhập' : 'ATOMS | VNPT Group · Sign in'
     for (const label of labels) label.element.textContent = label[language]
     for (const button of choices)
       button.setAttribute('aria-pressed', String(button.dataset.lang === language))
