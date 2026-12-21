@@ -1,0 +1,115 @@
+.studio .kg-toggle {
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 620;
+}
+.studio .kg-toggle[aria-pressed=true], .kg-bottom button[aria-pressed=true] {
+  background: var(--hover);
+  border-color: var(--primary);
+}
+.kg-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  --node: #637997;
+}
+.kg-view [data-kind=Agent] { --node: #834bdb }
+.kg-view [data-kind=Workflow] { --node: #1c6de0 }
+.kg-view [data-kind=Skill] { --node: #008878 }
+.kg-view [data-kind=Tool] { --node: #d75e0b }
+.kg-controls, .kg-bottom, .kg-controls label, .kg-label, .kg-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kg-controls, .kg-bottom {
+  flex-wrap: wrap;
+  padding: 11px clamp(12px, 2.5vw, 42px);
+  background: var(--surface);
+  border-block: 1px solid var(--edge);
+  color: var(--sub);
+}
+.kg-controls select {
+  background: var(--page);
+  color: var(--ink);
+  min-height: 33px;
+}
+.kg-controls input { padding: 0; width: 86px; accent-color: var(--primary) }
+.kg-bottom { padding-right: 95px; gap: 5px; min-height: 73px; font-size: 12px }
+.kg-label svg, .kg-bottom svg { color: var(--node) }
+.kg-label button { margin-left:auto }
+.kg-bottom button, .kg-zoom button { padding: 7px; border:1px solid transparent }
+.kg-bottom button:last-child { color:var(--primary); border-color:var(--edge) }
+.kg-content {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+  align-items: stretch;
+  position: relative;
+}
+.kg-map, .kg-empty {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  background-image: radial-gradient(var(--edge) 1px, transparent 1.25px);
+  background-size: 19px 19px;
+}
+.kg-empty { display:grid; place-items:center }
+.kg-zoom {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  box-shadow: var(--paper);
+}
+.kg-space {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.kg-space [data-node] { cursor:pointer }
+.kg-space text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  stroke: var(--page);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.kg-halo { fill: transparent }
+.kg-space [data-node]:is([aria-pressed=true],:hover,:focus-visible) .kg-halo {
+  stroke: var(--node);
+  fill: color-mix(in srgb,var(--node) 20%, transparent);
+}
+.kg-detail {
+  background: var(--surface);
+  width: clamp(228px,26cqw,346px);
+  padding: 18px;
+  overflow: auto;
+  border-left: 1px solid var(--edge);
+}
+.kg-detail :is(h2,h3) { display:block; margin:10px 0 6px }
+.kg-detail h3 { font-size:13px; padding-top:12px; border-top:1px solid var(--edge) }
+.kg-detail :is(code,p,small) { display:block; color:var(--sub); margin:5px 0 }
+.kg-detail button { text-align:left; padding:6px; justify-content:start }
+.kg-detail > div:not(.kg-label) button { width:100% }
+@container workspace (max-width: 670px) {
+  .kg-content { flex-direction:column }
+  .kg-detail { width:auto; max-height:43%; padding:12px; border-top:1px solid var(--edge) }
+  .kg-detail :is(h2,h3) { margin:2px 0 }
+  .kg-bottom, .kg-controls { gap:5px; padding-block:6px; font-size:11px }
+  .kg-bottom button, .kg-controls select { padding:3px }
+  .kg-controls input { width:52px }
+  .kg-controls .flex, .studio .page-agents .work-tools:has(.kg-toggle) small { display:none }
+  .studio .work-tools:has(.kg-toggle) { flex-wrap:wrap; gap:6px }
+  .studio .work-tools .kg-toggle { padding-inline:6px }
+}

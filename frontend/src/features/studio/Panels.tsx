@@ -32,6 +32,11 @@ import { titleOf, type Run, type Person } from './factory'
 import { stamp } from './model'
 import { Portrait } from './Portrait'
 import { Query } from './Query'
+import { enterpriseEnabled } from './deployment'
+import { GraphToggle, KnowledgeGraph } from './KnowledgeGraph'
+import { useServer } from './enterprise'
+import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
+import { EnterpriseDesks } from './EnterpriseDesks'
 import { Library } from './AgentCards'
 import type { Operations } from './useOperations'
 import { roles, assignment } from './pipeline'
@@ -194,6 +199,8 @@ export function Finder({
 }
 
 export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
+  const [graph, toggle] = useState(false)
+  const server = useServer()
   const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
   const { run } = work
@@ -201,6 +208,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
     <section className={'workspace page-' + page.toLowerCase()} aria-label={page + ' workspace'}>
       <div className="work-tools">
         <h2>{page}</h2>
+        {page === 'Agents' && <GraphToggle enabled={graph} switchTo={() => toggle(!graph)}/>}
         {page === 'Agents' ? <small>{actions.ops.desks.length} assigned</small> : (
           <>
             <div role="group" className="switch-mode archive-views" aria-label="Archive views">
@@ -211,16 +219,21 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
                 <Activity /> Activity
               </button>
             </div>
-            <SessionSelect work={work} />
+            {!server.active && <SessionSelect work={work} />}
           </>
         )}
         <span className="flex" />
         {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> New agent</button>}
-        {page === 'Archive' && index === 'Activity' && run.ready && <DownloadTool run={run} />}
+        {page === 'Archive' && index === 'Activity' && !server.active && run.ready && <DownloadTool run={run} />}
       </div>
-      <div className="work-scroll">
+      {graph ? <KnowledgeGraph filter={filter}/> : <div className="work-scroll">
         {page === 'Agents' ? (
-          <Library {...actions} filter={filter} />
+          <>
+            {enterpriseEnabled && <EnterpriseDesks filter={filter}/>}
+            <Library {...actions} filter={filter} />
+          </>
+        ) : server.active && index==='Activity' ? (
+          <EnterpriseActivity/>
         ) : (
           <>
             <div className="work-intro">
@@ -237,7 +250,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
             )}
           </>
         )}
-      </div>
+      </div>}
     </section>
   )
 }
@@ -294,6 +307,7 @@ export function Sidebar({
   ...actions
 }: Actions & { mode: Mode; selected: string; close: () => void }) {
   const { work, inspect, show, locate } = actions
+  const server = useServer()
   const { run } = work
   const person = run.people.find((p) => p.id === selected)
   const department = run.stages.find((s) => s.id === (person?.room ?? selected))
@@ -313,12 +327,32 @@ export function Sidebar({
           </button>
         ))}
         <span className="flex" />
-        {mode === 'Query' && !run.demo && run.revision && <DownloadTool run={run} />}
+        {mode === 'Query' && enterpriseEnabled &&
+          <button className="sv-toggle" aria-pressed={server.active} disabled={server.busy}
+            onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
+            {server.active?'Studio':'Enterprise'}
+          </button>}
+        {mode === 'Query' && !server.active && !run.demo && run.revision && <DownloadTool run={run} />}
         <button title="Close panel" aria-label="Close panel" onClick={close}>
           <PanelRightClose />
         </button>
       </div>
-      {mode === 'Query' ? (
+      {mode === 'Query' && server.active ? (
+        <EnterpriseQuery showAgents={server.showAgents}/>
+      ) : server.active && mode==='Activity' ? (
+        <EnterpriseActivity/>
+      ) : server.active && mode==='Workers' ? (
+        <div className="sv sv-workers">
+          {selected && <button onClick={() => show('Workers')}><ArrowLeft/> All workers</button>}
+          {run.people.filter(p => !selected || selected===p.id || selected===p.room).map(p =>
+            <button key={p.id} onClick={() => inspect(p.id)}>
+              <Portrait id={p.id}/> {p.name} · {p.role}
+              <small>{server.activity(p.id)}</small>
+            </button>
+          )}
+          {person && <EnterpriseActivity agent={person.id}/>}
+        </div>
+      ) : mode === 'Query' ? (
         <Query work={work} openDesk={actions.openDesk} />
       ) : (
         <>
@@ -330,7 +364,10 @@ export function Sidebar({
           )}
           <div className="side-scroll" key={mode + selected + run.session.id + run.version}>
             {mode === 'Agents' ? (
-              <Library {...actions} compact />
+              <>
+                {enterpriseEnabled && <EnterpriseDesks filter=""/>}
+                <Library {...actions} compact />
+              </>}
             ) : mode === 'Activity' ? (
               <>
                 <RunSummary run={run} />

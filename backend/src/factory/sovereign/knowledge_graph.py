@@ -234,10 +234,23 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
     kinds = {v.lower().strip() for v in (kind or "").split(",") if v.strip()}
     query = (q or "").lower().strip()
     order = {kind: i for i, kind in enumerate(KINDS)}
+    # Keep each required tool next to its first skill on a paginated Global Graph.
+    # Show the four sample capabilities before auxiliary control skills.
+    anchors = ["Skill:reconcile@2", "Skill:nudge@1", "Skill:digest@1", "Skill:ocr@1"]
+    priority = {key: i for i, key in enumerate(anchors)}
+    parents = {}
+    for src, rel, dst in edges:
+        if rel == "REQUIRES":
+            parents[dst] = min((priority.get(src, len(anchors)), src), parents.get(dst, (999, "")))
 
     def key(uid):
         n = nodes[uid]
-        return distance.get(uid, 0), order.get(n["kind"], 999), n["label"].lower(), uid
+        group = order.get(n["kind"], 999)
+        item = 0, n["label"].lower()
+        if n["kind"] in ("Skill", "Tool"):
+            group = order["Skill"]
+            item = parents.get(uid, (priority.get(uid, len(anchors)), uid))
+        return distance.get(uid, 0), group, item, uid
 
     matches = sorted(
         (uid for uid, n in nodes.items() if uid in distance and

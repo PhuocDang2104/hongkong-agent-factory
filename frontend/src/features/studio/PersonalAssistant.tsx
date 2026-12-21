@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { privateWorkspace } from './deployment'
+import { privateWorkspace, enterpriseEnabled } from './deployment'
+import { EvidenceLookup } from './EnterpriseDetails'
 import { smartbotIntent } from './smartbotIntent'
 import {
   ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, History, ListChecks,
@@ -155,6 +156,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
         </div>
       )}
       <div className="pa-log" ref={log} role="log" aria-label={title} tabIndex={0}>
+        {enterpriseEnabled && <EvidenceLookup vi={vi}/>}
         {!last && (
           <div className="pa-welcome">
             <img src="/vnpt-ai.svg#symbol" alt="" />

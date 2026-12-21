@@ -5,6 +5,8 @@ chmod 700 "$STAGE" "$STAGE/secrets"
 chmod 733 "$STAGE/run"
 exec 8>>"$STAGE/lock"
 flock -w 90 8
+chmod 755 infra/sovereign
+chmod 644 infra/sovereign/*.{sql,cypher,conf}
 stage() { docker compose -p atoms-staging -f infra/sovereign/compose.yaml "$@"; }
 prepare_stage() {
   local sec="$STAGE/secrets" n role
@@ -48,6 +50,10 @@ case "$1" in
   sovereign-kg)
     stage run --rm -T api python -m factory.sovereign.worker seed
     ;;
+  sovereign-knowledge)
+    stage run --rm -T api pytest -q -p no:cacheprovider -s tests/sovereign/test_knowledge.py
+    stage run --rm -T api python -m factory.sovereign.worker benchmark
+    ;;
   sovereign-test)
     stage run --rm -T api sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
     ;;
@@ -72,7 +78,7 @@ case "$1" in
     if test -s "$STAGE/secrets/openai"; then live=1; fi
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
       --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
-      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_LIVE="$live" \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_UPGRADE=1 -e ATOMS_LIVE="$live" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out/stage:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44

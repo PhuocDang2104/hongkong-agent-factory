@@ -38,6 +38,8 @@ import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, type Mode } from './Panels'
 import { Workflows } from './Workflows'
 import { CanvasStart } from './CanvasStart'
+import { Enterprise, useEnterprise } from './enterprise'
+import { EnterpriseCanvas } from './EnterpriseCanvas'
 import { starter } from './factory'
 import type { mount, View, Quality } from '@/plugins/office3d/atomix/Studio'
 import { type Studio } from './model'
@@ -47,6 +49,7 @@ import './drawer.css'
 import './shell.css'
 import './operations.css'
 import './agent-cards.css'
+import './enterprise.css'
 const standalone = import.meta.env.MODE === 'standalone'
 const views = [
   ['Office', Home],
@@ -204,7 +207,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const ops = useOperations(work.sessions.filter((s) => s.deskSince !== undefined))
   const assigned = ops.desks.find((d) => d.id === run.session.id)
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
-  const editor = !!scope
+  const server = useEnterprise(() => openCanvas(), () => show(''), () => directory())
+  const editor = !!scope && !server.active
   const preview = editor && surface === 'docked'
   const view = preview ? 'library' : officeView
   const beforeDock = useRef<DOMRect | null>(null)
@@ -266,7 +270,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       return Date.now() - recent < 5000 || deskStatus(desk, state) === 'Building' ? [index] : []
     })
     .join(',')
-  const { active, people: agents } = run
+  const agents = server.active ? run.people.map(a => ({...a,state:server.activity(a.id)})) : run.people
+  const active = server.active ? agents.filter(a => a.state === 'Working') : run.active
   const agent = agents.find((a) => a.id === selected)
   const room = run.stages.find((s) => s.id === (agent?.room ?? selected))
   const focus =
@@ -347,6 +352,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     show('Query')
   }
   const create: typeof work.create = () => {
+    server.close()
     work.create()
     openCanvas()
   }
@@ -371,9 +377,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const switchView = (canvas: boolean) => {
     if (canvas) {
       if (page === 'Agents') return directory()
+      if (server.active) return openCanvas()
       return create()
     }
-    if (!run.revision && !run.session.messages.length) work.pick(starter.id)
+    if (!server.active && !run.revision && !run.session.messages.length) work.pick(starter.id)
     const destination = page === 'Agents' || editor ? 'library' : 'floor'
     overview(destination)
     if (preview) show('')
@@ -390,6 +397,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const desk = ops.desks.find((d) => 'desk:' + d.id === id)
     const fromScene = (sceneVisible || preview) && !failed
     if (!desk) return
+    server.close()
     work.pick(desk.id)
     if (fromScene) {
       setBay(Math.floor(desk.index / baySize))
@@ -405,6 +413,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     route(fromScene ? 'building' : 'canvas')
   }
   const canvas = (id: string) => {
+    server.close()
     if (ops.desks.some((d) => d.id === id)) return workflow('desk:' + id)
     work.pick(id)
     openCanvas()
@@ -419,6 +428,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     select(id)
   }
   const openDesk = (id: string) => {
+    server.close()
     const desk = ops.desks.find((d) => d.id === id)
     if (!desk) return
     overview('library')
@@ -436,6 +446,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     }
   }
   const queryDesk = (id?: string) => {
+    server.close()
     if (!id) return create()
     work.pick(id)
     show('Query')
@@ -454,7 +465,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     work: {
       ...work,
       pick: (id: string, version?: number) => {
-
+        server.close()
         if (preview && id !== run.session.id) change('library')
         work.pick(id, version)
       },
@@ -534,6 +545,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   })
 
   return (
+    <Enterprise.Provider value={server}>
     <div
       className={
         'studio' + (sceneVisible && view === 'floor' && agent && side === 'Workers' ? ' inspecting-worker' : '') + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
@@ -626,7 +638,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
         </nav>
         <div className="work-window">
-          {(sceneVisible || (page === 'Office' && !editor)) && (
+          {(sceneVisible || (page === 'Office' && !editor && !server.active)) && (
             <button
               className="island peek"
               aria-label="Toggle workspace panel"
@@ -817,7 +829,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               editTool={() => show('Query')}
             />
           )}
-          {page === 'Office' && flat && !editor && (
+          {page === 'Office' && flat && server.active && <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} panel={!!side}/>}
+          {page === 'Office' && flat && !editor && !server.active && (
             <CanvasStart
               work={work}
               ops={ops}
@@ -834,7 +847,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             />
           )}
           {page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={openCanvas} openCanvas={canvas} />
+            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} openCanvas={canvas} />
           ) : page === 'Settings' ? (
             <section className="workspace settings" aria-label="Settings workspace">
               <div className="work-tools">
@@ -944,5 +957,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       </main>
       {assistant && <PersonalAssistant close={() => openAssistant(false)} />}
     </div>
+    </Enterprise.Provider>
   )
 }

@@ -172,6 +172,7 @@ def _validate(spec: dict, controls: bool):
     require("output" in by_id, "MISSING_OUTPUT", 422)
     parents = {key: [] for key in by_id}
     outgoing = defaultdict(set)
+    targets = defaultdict(list)
     for link in edges:
         require(isinstance(link, dict) and set(link) == {"source", "target", "port"}
                 and all(isinstance(v, str) for v in link.values()), "INVALID_EDGE", 422)
@@ -180,6 +181,7 @@ def _validate(spec: dict, controls: bool):
         require(port in CATALOG[by_id[a]].ports, "INVALID_PORT", 422, a)
         parents[b].append(a)
         outgoing[a].add(port)
+        targets[a].append(b)
         if by_id[b] in DOC_PORTS:
             require(port == DOC_PORTS[by_id[b]], "INVALID_CONDITION", 422, b)
     try:
@@ -189,6 +191,8 @@ def _validate(spec: dict, controls: bool):
     for key, skill in by_id.items():
         definition = CATALOG[skill]
         require(outgoing[key] == set(definition.ports), "UNTERMINATED_BRANCH", 422, key)
+        if skill in CONTROL or definition.output == "draft":
+            require(len(targets[key]) == 1, "AMBIGUOUS_APPROVAL_PATH", 422, key)
         incoming = [CATALOG[by_id[p]].output for p in parents[key]]
         if skill == "output@1":
             expected = set(definition.inputs)
@@ -265,7 +269,11 @@ def compile_workflow(spec, *, without_llm=False, offline=False, revoked=(), down
             offline=offline or child.get("offline", False), revoked=revoked,
         )
         require(verified["kind"] == "nudger" and graph["kind"] == "tracker", "HANDOFF_SCHEMA", 422)
-        dependencies.append(child["digest"])
+        require(not child.get("downstream"), "HANDOFF_SCHEMA", 422)
+        pinned = compile_workflow(child["workflow"], without_llm=child.get("without_llm", False),
+                                  offline=child.get("offline", False), revoked=revoked)
+        require(child == pinned, "DOWNSTREAM_LOCK_CHANGED", 409)
+        dependencies.append(pinned["digest"])
     require(len(dependencies) <= 1, "CHAIN_BRANCH", 422)
     model = DECISIONS[graph["kind"]]
     result = {

@@ -10,11 +10,11 @@ from factory.domain.cases import CaseSnapshot
 from factory.domain.errors import require
 from factory.domain.workflow import digest
 
-from . import procurement as procurement
+from . import procurement
 from . import web_monitor as monitor
 from .compiler import CONTROL, DIGESTS, DOC_PORTS
 from .decision import DOCUMENT
-from .examples import snapshot
+from .examples import snapshot as fixture
 
 
 def _empty():
@@ -44,7 +44,7 @@ def merge_results(parts: list[dict]) -> dict:
         result["updates"].update(part["updates"])
     for name, index in merged.items():
         result[name] = list(index.values())
-    for priority in ("PARTIAL", "REVIEW", "OK", "NO_CHANGE"):
+    for priority in ("PARTIAL", "OK", "REVIEW", "NO_CHANGE"):
         if any(p["status"] == priority for p in parts):
             result["status"] = priority
             break
@@ -196,7 +196,8 @@ def run_step(compiled: dict, node_id: str, values: dict, snapshot: dict) -> dict
             _nudger(skill, config, value, snapshot)
         elif compiled["kind"] == "documents":
             _documents(skill, config, value, snapshot)
-        if skill in DOC_PORTS and not value["rows"] or skill in monitor.CHANNELS and not value["drafts"]:
+        if ((skill in DOC_PORTS and not value["rows"])
+                or (skill in monitor.CHANNELS and not value["drafts"])):
             status = "SKIPPED"
     trace = {
         "node_id": node_id, "skill": skill, "mode": "FIXTURE", "status": status,
@@ -209,7 +210,9 @@ def run_step(compiled: dict, node_id: str, values: dict, snapshot: dict) -> dict
     return value
 
 
-def execute(compiled: dict, snapshot: dict) -> dict:
+def execute(compiled: dict, snapshot: dict | None = None) -> dict:
+    if snapshot is None:
+        snapshot = fixture(compiled["kind"])
     values = {}
     for node_id in compiled["order"]:
         values[node_id] = run_step(compiled, node_id, values, snapshot)
@@ -229,7 +232,7 @@ def sandbox(compiled: dict) -> dict:
     cases = []
     preview = None
     for scenario in scenarios[kind]:
-        snap = snapshot(kind, scenario)
+        snap = fixture(kind, scenario)
         result = execute(compiled, snap)
         if preview is None:
             preview = result

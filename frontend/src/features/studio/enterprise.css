@@ -1,0 +1,179 @@
+/* Scoped to the opt-in, server-backed surfaces. Colors are the existing Studio tokens. */
+.studio .side-tabs .sv-toggle {
+  font-size: 12px;
+  color: var(--primary);
+  background: var(--hover);
+  padding: 0 8px;
+  min-width: max-content;
+}
+.sv {
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.sv-query, .sv-workers, .sv-activity {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.sv :is(h2,h3,p) { margin: 0; display: block }
+.sv :is(small,p,dt) { color: var(--sub); line-height: 1.55 }
+.sv small { font-size: 12px }
+.sv > * + *, .sv-box > * + *, .sv-report > * + * { margin-top: 11px }
+.sv :is(p,h2,h3):not(:first-child) { margin-top: 9px }
+.sv button:not(.primary), .sv-canvas .work-tools button {
+  color: var(--primary);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.sv button, .sv-canvas .work-tools button {
+  padding: 7px 11px;
+  font-size: 12.5px;
+  font-weight: 610;
+  min-height: 34px;
+  line-height: 1.4;
+  gap: 6px;
+}
+.sv button:not(.primary):is(:hover,[aria-pressed=true]), .sv-canvas .work-tools button:hover {
+  background: var(--hover);
+  border-color: var(--primary);
+}
+.sv button:disabled, .kg-view button:disabled { opacity: .58; cursor: not-allowed }
+.sv :is(input:not([type=checkbox]),textarea,select), .sv .sv-check {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--edge);
+  max-width: 100%;
+  min-width: 0;
+}
+.sv :is(textarea,select) { display:block; width:100% }
+.sv label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 540;
+  color: var(--sub);
+  line-height: 1.45;
+  min-width: 0;
+}
+.sv label :is(input,textarea,select) { font-weight: 430 }
+.sv textarea { resize: vertical; line-height:1.5 }
+.sv .sv-check { flex-direction:row; align-items:center; background:none; cursor:pointer }
+.sv :is(input[type=number]) { max-width: 84px }
+.sv-row, .sv-workers button, .sv-activity summary {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+.sv-row > :is(label,select,input) { flex:1 1 110px; max-width: 386px }
+.sv-row > button { flex-shrink:0 }
+.sv-box {
+  padding: 15px;
+  border-radius: 13px;
+  box-shadow: var(--paper);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.sv-samples {
+  display:grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.sv-samples button { text-align:left; justify-content:start }
+.sv .sv-summary {
+  padding: 0;
+  margin: 6px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  display:grid;
+  gap:8px;
+  grid-template-columns: repeat(auto-fit,minmax(min(144px,100%),1fr));
+}
+.sv-summary > div:has(:is(dl,ul)) { grid-column: 1/-1 }
+.sv-summary :is(dt,dd) { margin:0; font-size:inherit }
+.sv-summary dt { text-transform: capitalize; font-weight: 590 }
+.sv ul { padding-left:16px; margin:4px 0 }
+.sv details { border-top:1px solid var(--edge); padding:5px 0 }
+.sv summary { padding:6px 0; font-weight:610; cursor:pointer }
+.sv summary:hover { color:var(--primary) }
+.sv-activity summary .portrait, .sv-workers .portrait { width:30px; height:30px }
+.sv-workers button { width:100%; justify-content:start }
+.sv-stage .primary { flex:1 1 160px }
+.sv-wait, .sv-error { font-weight:600; padding:10px; background:var(--hover); border-radius:8px }
+.sv-wait { color: var(--primary) }
+.sv-error { color:#ae3026; background:#fff1e8 }
+.sv-evidence { margin:0 auto; width:100%; max-height:45%; overflow:auto }
+.sv-flow {
+  flex:1;
+  min-width:0;
+  min-height:0;
+  background:var(--page);
+  position:relative;
+}
+.sv-flow .react-flow {
+  --xy-background-color:var(--page);
+  --xy-node-background-color:var(--surface);
+  --xy-node-color:var(--ink);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-background-color:var(--surface);
+  --xy-controls-button-background-color-hover:var(--hover);
+  --xy-handle-background-color:var(--primary);
+}
+.sv-flow .react-flow__edges svg { overflow:visible }
+.sv-flow .sv-step {
+  display:grid;
+  padding:12px;
+  gap:6px;
+  border-radius:11px;
+  background:var(--surface);
+  color:var(--ink);
+  border:1.5px solid var(--grip);
+  box-shadow:var(--paper);
+  font-size:14px;
+}
+.sv-step b { text-transform:capitalize }
+.sv-step small { display:block; color:var(--sub) }
+.sv-flow .sv-step.active { border-color:var(--primary); background:var(--hover) }
+.sv-flow .sv-step .react-flow__handle { width:10px; height:10px }
+.sv-toolbar:not(:empty), .sv-config {
+  background:var(--surface);
+  border-top:1px solid var(--edge);
+  padding:12px 94px 12px 18px;
+  overflow:auto;
+  max-height:43%;
+}
+.sv-toolbar:not(:empty) { border-block:0 1px; padding:8px 15px }
+.sv-config details { margin-top:8px }
+.studio .sv-config .sv-check { flex: 0 0 auto }
+.sv-config .sv-row select { max-width:210px }
+.sv-intro { width:min(780px,100%); margin:0 auto }
+.sv-intro > button { display:flex; width:100%; justify-content:start }
+.sv-desks { margin-bottom:22px }
+.sv-desks .sv-box > .sv-row:first-child strong { font-size:15px }
+.sv-report { margin-top:12px }
+.sv-table { overflow:auto; border:1px solid var(--edge); border-radius:9px }
+.sv-table table { border-collapse:collapse; width:100%; font-size:12px }
+.sv-table :is(th,td) { padding:7px 12px; text-align:left; min-width:116px }
+.sv-table th { color:var(--sub); background:var(--page) }
+.sv-table td { border-top:1px solid var(--edge) }
+.sv-table :is(th,td):first-child { min-width:155px }
+.sv-body { white-space:pre-wrap }
+.sv-review { box-shadow:none; border-left:3px solid var(--primary) }
+.sv-skill-bank { border:1px solid var(--edge); border-radius:12px; background:var(--surface); padding:10px 15px; margin:16px 0 }
+.sv-skill-bank summary svg { display:inline-block; vertical-align:middle; color:var(--green) }
+@container workspace (max-width:580px) {
+  .sv-config { padding:10px 12px 68px; max-height:48% }
+  .sv-config .sv-row select { max-width:100% }
+  .sv-canvas .work-tools { display:flex; flex-wrap:wrap; gap:6px }
+  .sv-canvas .work-tools h2 { max-width:100%; font-size:14px; padding:0; margin:0; border:none }
+  .sv-box { padding:10px }
+  .sv-desks .sv-row > :is(label,select,input) { flex-basis:120px }
+}
+@media (max-width:420px) {
+  .studio .side-tabs:has(.sv-toggle) button { min-width:28px; gap:2px; padding-inline:4px }
+  .studio .side-tabs:has(.sv-toggle) .download { display:none }
+}
