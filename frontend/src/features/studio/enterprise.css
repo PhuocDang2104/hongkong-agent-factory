@@ -197,7 +197,8 @@
   color:var(--sub);
 }
 .sv-node-label > div { margin-top:6px; min-height:16px }
-.sv-node-label code { margin-right:auto; font:inherit; font-variant-numeric:tabular-nums }
+.sv-node-label code { margin-right:auto; font:inherit; font-variant-numeric:tabular-nums; color:inherit }
+.evening .sv-node-label > div { color:#bed0e4 }
 .sv-node-label svg, .sv-pin svg { width:14px; height:14px }
 .sv-node-label .sv-tested, .sv-config .sv-tested { color:var(--green) }
 .sv-flow .sv-step .react-flow__handle {
@@ -232,7 +233,25 @@
 .sv-config .sv-row select { max-width:210px }
 .sv-intro { width:min(780px,100%); margin:0 auto }
 .sv-intro > button { display:flex; width:100%; justify-content:start }
-.sv-desks { margin-bottom:22px }
+.sv-desks { margin-bottom:16px }
+.sv-desks button.sv-desk-toggle {
+  width:100%;
+  min-height:44px;
+  padding:8px 14px;
+  border-radius:12px;
+  font-size:12px;
+  color:var(--primary);
+  gap:9px;
+  box-shadow:var(--paper);
+}
+.sv-desk-toggle strong { color:var(--ink); font-size:14px; font-weight:650; letter-spacing:-.02em }
+.sv-desk-toggle small { background:var(--hover); color:var(--primary); padding:0 7px; border-radius:6px }
+.sv-desk-toggle[aria-expanded=true] svg:last-child { transform:rotate(180deg) }
+.evening .sv-desks button.sv-desk-toggle { background:#192533; border-color:#304257 }
+@container workspace (max-width:420px) {
+  .sv-desks button.sv-desk-toggle { min-height:40px; padding:7px 10px; gap:6px }
+  .sv-desk-toggle strong { font-size:13px }
+}
 .sv-desks .sv-box > .sv-row:first-child strong { font-size:15px }
 .sv-report { margin-top:12px }
 .sv-table { overflow:auto; border:1px solid var(--edge); border-radius:9px }

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Moon, Sun, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
+import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Moon, Sun, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
 import { captions, combine, dragTargets, layout, neighbors, shortLabel, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import { enterpriseEnabled } from './deployment'
 import './knowledge.css'
 
-const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow }
-const kinds = [...Object.keys(symbols), 'Release', 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema', 'Case', 'Step', 'StepRun', 'Owner', 'Claim', 'Context']
-const icons = {...symbols, Release:Layers, Desk:Monitor, Run:Play, Source:FileText}
+const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow, Release:Layers }
+const kinds = [...Object.keys(symbols), 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema', 'Case', 'Step', 'StepRun', 'Owner', 'Claim', 'Context']
+const icons = {...symbols, Desk:Monitor, Run:Play, Source:FileText}
 const icon = (kind:string) => icons[kind as keyof typeof icons] ?? Box
 
 export function GraphToggle({enabled, switchTo}:{enabled:boolean; switchTo:() => void}) {
@@ -46,7 +46,14 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
     radii.set(n.id,clamp(5, (base+2*Math.sqrt(degree.get(n.id)??0))*Math.pow(camera.zoom,.22),18)
       + (n.id===active?3:0))
   }
-  const labels=captions(page.nodes,screen,radii,active,nearby,size.width,size.height)
+  const names=new Map<string,number>()
+  page.nodes.forEach(n=>names.set(n.label,(names.get(n.label)??0)+1))
+  const visible=page.nodes.map(n=>{
+    if(names.get(n.label)===1) return {...n,nickname:undefined}
+    const record=n.kind==='StepRun'||n.kind==='Run'
+    return record ? {...n,nickname:n.label+' · '+n.id.split(':')[1]?.slice(0,5)} : n
+  })
+  const labels=captions(visible,screen,radii,active,nearby,size.width,size.height)
   function fit(map:Map<string,Point>, {width,height}=size) {
     if (!width || !map.size) return
     const x=[...map.values()].map(p=>p.x), y=[...map.values()].map(p=>p.y)
@@ -150,7 +157,12 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
             if (len<start+end) return null
             const near=edge.source===active||edge.target===active
             const label=edge.type.toLowerCase().replaceAll('_',' ')
-            const show=near && len>start+end+label.length*7+18
+            const show=near && len>start+end+label.length*7+18 && (nearby.size<9 || len>225)
+              && ![...screen].some(([id,p])=>{
+                if(id===edge.source||id===edge.target) return false
+                const x=(a.x+b.x)/2, y=(a.y+b.y)/2, offset=labels.get(id)
+                return Math.hypot(p.x-x,p.y-y)<48 || (offset && Math.hypot(p.x+offset.x-x,p.y+offset.y-y)<76)
+              })
             return <g key={i} className={'kg-link'+(near?' direct':'')} opacity={near?1:active ? .24:1}>
               <line x1={a.x+dx*start/len} y1={a.y+dy*start/len} x2={b.x-dx*end/len} y2={b.y-dy*end/len}
                 markerEnd={near||camera.zoom>1.2?'url(#kg-arrow)':undefined}/>
@@ -159,7 +171,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
             </g>
           })}
         </g>
-        {page.nodes.map(node=>{
+        {visible.map(node=>{
           const p=screen.get(node.id), Symbol=icon(node.kind)
           if(!p) return null
           const current=selected===node.id, highlighted=active===node.id
@@ -207,11 +219,18 @@ function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
     return () => controller.abort()
   }, [node.id])
   const Symbol = icon(node.kind)
-  const list = (title:string, nodes:GraphNode[]) => <div>
-    <h3>{title} · {nodes.length}</h3>
+  function related(n:GraphNode) {
+    const Glyph=icon(n.kind)
+    const record=['StepRun','Run','Claim'].includes(n.kind)
+    const name=record?n.label+' · '+n.id.split(':')[1]?.slice(0,6):n.nickname??n.label
+    return <span className="kg-related" data-kind={n.kind} title={n.id}><Glyph/>{name}</span>
+  }
+  const list = (title:string,nodes:GraphNode[]) => <details className="kg-relation">
+    <summary>{title} · {nodes.length}<ChevronDown/></summary>
     {nodes.length === 0 && <p>None in scope</p>}
-    {nodes.map(n => <button key={n.id} onClick={() => choose(n.id)}>{n.label}{version(n)} <ArrowUpRight/></button>)}
-  </div>
+    {nodes.map(n=><button key={n.id} onClick={()=>choose(n.id)}>{related(n)}<ArrowUpRight/></button>)}
+  </details>
+  const links=local?.edges.filter(e=>e.source===node.id||e.target===node.id) ?? []
   return <section className="kg-detail" aria-label="Node details">
     <div className="kg-label" data-kind={node.kind}><Symbol/> {node.kind}{version(node)}
       <button aria-label="Close node details" onClick={() => choose('')}><X/></button>
@@ -222,21 +241,23 @@ function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
     <code>{node.id}</code>
     {error && <p role="alert">{error}</p>}
     {local && <>
-      <div>
-        <h3>Dependencies</h3>
-        {local.edges.filter(e=>e.source===node.id||e.target===node.id).map((e,i) => {
-          const from = e.source===node.id
-          const next = from ? e.target : e.source
-          return <button key={i} onClick={() => choose(next)}>
-            {from?<ArrowUpRight aria-label="Outgoing"/>:<ArrowDownRight aria-label="Incoming"/>}
-            <span><small>{from?'Out':'In'} · {e.type}</small>
-              {local.nodes.find(n=>n.id===next)?.label ?? next}
+      {list('Revocation impact', local.impact)}
+      {list('Used by', local.usage)}
+      <details className="kg-relation" open>
+        <summary>Relationships · {links.length}{local.more?'+':''}<ChevronDown/></summary>
+        {links.length===0 && <p>No visible connections</p>}
+        {links.map((e,i)=>{
+          const from=e.source===node.id
+          const next=from?e.target:e.source
+          const target=local.nodes.find(n=>n.id===next)
+          return <button key={i} onClick={()=>choose(next)}>
+            <span>{target?related(target):next}
+              <small>{from?<ArrowUpRight aria-label="Outgoing"/>:<ArrowDownLeft aria-label="Incoming"/>}
+                {from?'Out':'In'} · {e.type.toLowerCase().replaceAll('_',' ')}</small>
             </span>
           </button>
         })}
-      </div>
-      {list('Used by', local.usage)}
-      {list('Revocation impact', local.impact)}
+      </details>
     </>}
   </section>
 }

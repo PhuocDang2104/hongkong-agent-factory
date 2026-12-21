@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, CalendarClock, Check, Clock, FileText, History, Pencil, Play, RefreshCw, Send, Unlink, X } from 'lucide-react'
+import { ArrowUpRight, Building2, CalendarClock, Check, ChevronDown, Clock, FileText, History, Pencil, Play, RefreshCw, Send, Unlink, X } from 'lucide-react'
 import { useServer, type Desk, type Approval, type Run } from './enterprise'
 import { Feedback, mask, Summary } from './EnterpriseDetails'
 
@@ -175,20 +175,31 @@ function DeskCard({desk}:{desk:Desk}) {
   </div>
 }
 export function EnterpriseDesks({filter}:{filter:string}) {
-  const {data,job,open,review,locked} = useServer()
+  const {data,job,open,review,locked,active} = useServer()
   const desks = data?.desks.filter(d => d.title.toLowerCase().includes(filter.trim().toLowerCase())) ?? []
+  const [manual,expand] = useState<boolean>()
+  const expanded = manual ?? (active && !!job)
   const [choice,select] = useState('')
   const current = desks.find(d => d.id===choice) ?? desks.find(d => d.id===job?.desk_id)
     ?? desks.find(d => d.id===data?.runs.find(r => r.id===review)?.desk_id) ?? desks[0]
   return <section className="sv sv-desks" aria-label="Enterprise desks">
-    <div className="sv-row">
-      <h2>Enterprise</h2>
-      {current && <select aria-label="Enterprise desk" value={current.id} onChange={e => select(e.target.value)}>
-        {desks.map(d => <option key={d.id} value={d.id}>{d.title} · {d.id.slice(-5)}</option>)}
-      </select>}
-      <button disabled={locked} onClick={() => open()}>New enterprise query</button>
-    </div>
-    <Feedback/>
-    {current && <DeskCard key={current.id} desk={current}/>}
+    <button className="sv-desk-toggle" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+      <Building2/>
+      <strong>Enterprise desks</strong>
+      <small>{data ? desks.length : '…'}</small>
+      <span className="flex"/>
+      {expanded?'Collapse':'Open'}
+      <ChevronDown/>
+    </button>
+    {expanded && <>
+      <div className="sv-row">
+        {current && <select aria-label="Enterprise desk" value={current.id} onChange={e => select(e.target.value)}>
+          {desks.map(d => <option key={d.id} value={d.id}>{d.title} · {d.id.slice(-5)}</option>)}
+        </select>}
+        <button disabled={locked} onClick={() => open()}>New enterprise query</button>
+      </div>
+      <Feedback/>
+      {current && <DeskCard key={current.id} desk={current}/>}
+    </>}
   </section>
 }

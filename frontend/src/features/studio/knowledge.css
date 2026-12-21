@@ -17,6 +17,7 @@
   font-size: 13px;
   --node: #637997;
 }
+.kg-view [data-kind=Release] { --node: #cf4475 }
 .kg-view [data-kind=Agent] { --node: #834bdb }
 .kg-view [data-kind=Workflow] { --node: #1c6de0 }
 .kg-view [data-kind=Skill] { --node: #008878 }
@@ -141,6 +142,7 @@
   width: clamp(228px,26cqw,346px);
   padding: 18px;
   overflow: auto;
+  scrollbar-width:thin;
   border-left: 1px solid var(--edge);
 }
 .kg-detail :is(h2,h3) { display:block; margin:10px 0 6px }
@@ -154,9 +156,30 @@
 .kg-detail button svg { flex-shrink:0 }
 .kg-detail .kg-label button { color:var(--sub) }
 .kg-detail button { text-align:left; padding:6px; justify-content:start }
-.kg-detail > div:not(.kg-label) button { width:100% }
-.kg-detail > div:not(.kg-label) { max-height:185px; overflow:auto }
-.kg-detail h3 { position:sticky; top:0; background:var(--surface); padding-bottom:4px }
+.kg-relation { border-top:1px solid var(--edge) }
+.kg-relation summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  cursor:pointer;
+  padding:12px 2px;
+  font-weight:650;
+  font-size:13px;
+  color:var(--ink);
+}
+.kg-relation[open] summary svg { transform:rotate(180deg) }
+.kg-relation button {
+  width:100%;
+  padding:9px;
+  margin:1px 0;
+  border-radius:7px;
+  font-size:13px;
+}
+.kg-relation button:hover { background:var(--hover) }
+.kg-related, .kg-detail button small { display:flex; gap:7px; align-items:center }
+.kg-related svg { color:var(--node) }
+.kg-detail button small { margin:3px 0 0 22px; font-weight:500;font-size:11px;letter-spacing:.01em }
+.kg-detail button small svg { width:13px; height:13px }
 @container workspace (max-width: 670px) {
   .kg-content { flex-direction:column }
   .kg-detail { width:auto; max-height:43%; padding:12px; border-top:1px solid var(--edge) }

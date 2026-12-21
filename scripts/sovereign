@@ -55,7 +55,7 @@ case "$1" in
     stage run --rm -T api python -m factory.sovereign.worker benchmark
     ;;
   sovereign-test)
-    stage run --rm -T api sh -ec 'ruff check src tests; pytest -q --tb=short -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
+    stage run --rm -T api sh -ec 'ruff check src tests; pytest -v --tb=short -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
     ;;
   sovereign-web)
     build frontend -t "$STAGE_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true --build-arg VITE_ATOMS_UPGRADE=true

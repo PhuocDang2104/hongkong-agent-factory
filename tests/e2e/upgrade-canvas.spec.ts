@@ -26,7 +26,21 @@ test('Enterprise Canvas shows real skill pins and sandbox state on each branch',
   await button('Close panel').click()
   await page.setViewportSize({width:390,height:844})
   await expect(page.locator('.sv-flow')).toHaveClass(/sv-compact/)
-  await expect(steps.first()).toBeInViewport()
-  await expect(steps.last()).toBeInViewport()
+  await expect.poll(() => steps.evaluateAll(cards => cards.length===6 && cards.every(card => {
+    const bounds = card.getBoundingClientRect()
+    const canvas = card.closest('.sv-flow')!.getBoundingClientRect()
+    return bounds.left>=canvas.left && bounds.right<=canvas.right && bounds.width>=85
+      && bounds.top>=canvas.top && bounds.bottom<=canvas.bottom
+  }))).toBe(true)
+  await expect(page.locator('.sv-flow .react-flow__edge-path')).toHaveCount(7)
   await shot(page,'upgrade-canvas-mobile')
+  await page.goto('/?view=agents')
+  const desks = page.getByRole('region',{name:'Enterprise desks'})
+  const toggle = desks.getByRole('button',{name:/Enterprise desks/})
+  await expect(toggle).toHaveAttribute('aria-expanded','false')
+  await expect(desks.locator('.sv-review')).toHaveCount(0)
+  await expect(page.locator('.agent-card').first()).toBeInViewport()
+  await shot(page,'upgrade-desks-mobile')
+  await toggle.click()
+  await expect(desks.getByRole('button',{name:'New enterprise query'})).toBeVisible()
 })

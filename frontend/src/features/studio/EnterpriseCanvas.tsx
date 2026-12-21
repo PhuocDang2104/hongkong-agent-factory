@@ -143,7 +143,7 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
     })
     resize.observe(region.current)
     return () => { cancelAnimationFrame(frame); resize.disconnect() }
-  },[api])
+  },[api,compact])
   const flow = draft?.workflow ?? base
   const [selected,pick] = useState(() => base.nodes.find(n => Object.keys(n.config).length)?.id ?? base.nodes[0].id)
   const [positions,move] = useState<Coordinates>({})
@@ -188,7 +188,7 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
   }
   return <>
     <div className={'sv-flow'+(compact?' sv-compact':'')} aria-label="Enterprise workflow" ref={region}>
-      <ReactFlow<Card,Edge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={ready}
+      <ReactFlow<Card,Edge> key={compact?'portrait':'wide'} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={ready}
         fitView fitViewOptions={fit} minZoom={.2} maxZoom={2}
         deleteKeyCode={null} onNodeClick={(_event,n) => pick(n.id)} nodesConnectable={!frozen}
         onNodesChange={changes => {
