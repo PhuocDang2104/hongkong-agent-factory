@@ -55,8 +55,9 @@
  .node{width:21%;height:34cqw;border-radius:3.3cqw;font-size:2.85cqw;line-height:1.14;padding:2.2cqw 1.18cqw;align-items:center;justify-content:flex-start;text-align:center}
  .node .app-icon{width:8.95cqw;height:8.95cqw;border-radius:2.2cqw}
  .node small{font-size:2.31cqw;letter-spacing:-.045em;margin:1.75cqw 0 1.28cqw;white-space:nowrap}
- .node select{max-width:18.6cqw;text-align:center;white-space:normal;font-size:2.79cqw;appearance:none;margin:0;padding:0;color:#1743cd}
- .node:first-child:after{content:'⌄';display:block;margin:.1em auto;color:#1449cc}
+ .schedule-control{font-size:2.48cqw;margin:0}
+ .schedule-control select{padding:.56em 1.4em .56em .45em;max-width:19.5cqw;white-space:nowrap}
+ .schedule-control>svg{width:.85em;height:.85em;right:.38em}
  .node input{position:static;margin:.6em auto 0;font-size:2.45cqw}
  .wire{width:5.333%;height:1px}
  .wire:before{border-width:1px;width:1.2cqw;height:1.2cqw}

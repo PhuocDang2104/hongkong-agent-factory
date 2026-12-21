@@ -17,7 +17,36 @@
 .node small{display:block;font-size:1.23cqw;color:#717884;margin:1.1em 0 .4em;letter-spacing:-.017em}
 .node .app-icon{width:3.96cqw;height:3.96cqw;border:1px solid #383e4d0d;box-shadow:0 3px 10px #25314910;border-radius:1cqw;background:#fff}
 .node .app-icon.mark{background:#205aed}
-.node select{font:inherit;margin-left:-.17em;max-width:17.65cqw;letter-spacing:inherit;border:0;background:transparent}
+.schedule-control{
+  display:inline-flex;align-items:center;position:relative;vertical-align:top;
+  font-size:.88em;line-height:1.2;letter-spacing:-.024em;color:#154fc9;margin-bottom:-.36em;
+}
+.schedule-control>svg{
+  position:absolute;right:.68em;width:.95em;height:.95em;pointer-events:none;transition:rotate .22s;
+}
+.schedule-control select{
+  appearance:none;field-sizing:content;cursor:pointer;display:block;box-sizing:border-box;
+  color:inherit;font:inherit;font-weight:500;letter-spacing:inherit;margin:0;
+  background:#edf4ff;border:1px solid #ccdeff;border-radius:99px;padding:.35em 2.02em .35em .8em;
+  transition:background .22s,border-color .22s,box-shadow .22s;
+}
+.schedule-control select:hover{border-color:#9dbfff;background:#e4efff}
+.schedule-control select:focus-visible{outline:2px solid #316dfa;outline-offset:2px}
+.schedule-control select:open{border-color:#82adff;box-shadow:0 0 0 3px #266dfa15}
+.schedule-control select:open+svg{rotate:180deg}
+@supports (appearance:base-select){
+  #schedule,#schedule::picker(select){appearance:base-select}
+  #schedule::picker-icon{display:none}
+  #schedule::picker(select){
+    min-width:max(160px,11em);margin-block:.36em;padding:.32em;background:#fff;color:#18202f;
+    font:450 clamp(14px,1.1vw,22px)/1.3 var(--tour-font);letter-spacing:-.02em;
+    border:1px solid #e1e7f0;border-radius:1.04em;box-shadow:0 12px 38px #1c36551c,0 2px 6px #1c36550a
+  }
+  #schedule option{cursor:pointer;padding:.7em .8em;border-radius:.74em;gap:1.2em;justify-content:space-between}
+  #schedule option::checkmark{order:1;color:#215ff6;font-weight:600}
+  #schedule option:checked{color:#164fcf;background:#edf4ff}
+  #schedule option:is(:hover,:focus-visible){background:#f0f4fa;outline:none}
+}
 .node input{position:absolute;right:1.4cqw;top:2.32cqw;appearance:none;display:block;width:2.6em;height:1.52em;border-radius:2em;background:#bbc0ca;margin:0;font-size:.85em;padding:.15em;transition:background .3s}
 .node input:before{content:'';display:block;width:1.22em;height:1.22em;border-radius:50%;background:white;transition:translate .25s}
 .node input:checked{background:#2863ee}
@@ -135,7 +164,7 @@
 .pillars article:hover canvas{transform:translateY(-4%) scale(1.12)}
 h3{font-size:2.19vw;font-weight:400;line-height:1.02;letter-spacing:-.045em;margin:.12em 0 .75em}
 .pillars p{font-size:clamp(14px,1.17vw,27px);color:#555c68;letter-spacing:-.015em;line-height:1.43}
-.event-credit{padding:clamp(35px,3.45vw,88px) 0 clamp(32px,3.22vw,84px)}
+.event-credit{padding:clamp(76px,8.5vw,208px) 0 clamp(48px,5.6vw,142px)}
 .event-credit p{color:#657184;font-size:clamp(21px,1.95vw,46px);line-height:1.16;letter-spacing:-.042em;text-wrap:balance}
 .event-credit a{color:#121b2d;font:inherit;letter-spacing:inherit}
 .event-credit a:hover{color:#145cbe}
@@ -168,6 +197,61 @@ h3{font-size:2.19vw;font-weight:400;line-height:1.02;letter-spacing:-.045em;marg
   .event-pause,.event-logos[aria-hidden]{display:none}
   .event-track{width:100%;animation:none}
   .event-logos{flex-wrap:wrap;justify-content:center;gap:22px 32px;width:100%;padding:0 5vw;font-size:.82em}
+}
+/* Questions follow the event logos, in the same light as the product tour. */
+.faq{
+  position:relative;z-index:2;display:grid;grid-template-columns:38% 55%;justify-content:space-between;
+  padding:clamp(42px,4vw,110px) 7vw clamp(90px,9vw,220px);
+  scroll-margin-top:calc(var(--vert) + var(--nav) + clamp(160px,15.6vw,390px));
+}
+.faq-bob{container-type:inline-size;width:min(100%,490px);padding-top:1.26em}
+.faq-bob .bot{rotate:-6deg;margin-left:.25em}
+.faq h2{margin-top:.48em;font-size:4.16vw;font-weight:400;letter-spacing:-.063em;line-height:1.03}
+.faq h2 span{display:block}
+.faq-item{border-bottom:1px solid #1e355221}
+.faq-item h3{margin:0;font-size:clamp(17px,1.7vw,38px);letter-spacing:-.035em}
+.faq-item button{
+  width:100%;display:grid;align-items:center;grid-template-columns:1fr auto;gap:1.1em;
+  padding:.92em 0;white-space:normal;text-align:left;text-wrap:pretty;
+  font:inherit;line-height:1.25;letter-spacing:inherit;transition:color .24s;scale:1;
+}
+.faq-item button::after{
+  content:'';width:1.52em;height:1.52em;border-radius:50%;
+  background:linear-gradient(currentColor 0 0) center/.62em 1.6px no-repeat,
+    linear-gradient(currentColor 0 0) center/1.6px .62em no-repeat,#eef1f6;
+  color:#3e4858;transition:background-color .3s,background-size .32s,rotate .34s,color .3s;
+}
+.faq-item button:is(:hover,:focus-visible){color:#1b57d4}
+.faq-item button:is(:hover,:focus-visible)::after{background-color:#e1edff;color:#1559db}
+.faq-item button[aria-expanded=true]::after{
+  background-color:#235ff1;color:white;background-size:.62em 1.6px,1.6px 0;rotate:180deg;
+}
+.faq-answer{display:grid;grid-template-rows:1fr;transition:grid-template-rows .42s cubic-bezier(.25,.85,.25,1)}
+.faq-answer p{overflow:hidden;min-height:0;font-size:clamp(15px,1.27vw,28px);letter-spacing:-.017em;line-height:1.5;color:#596475}
+.faq-answer span{display:block;padding:0 3em 1.48em 0;max-width:42em;text-wrap:pretty;transition:opacity .32s,translate .36s}
+.faq-answer[aria-hidden=true]{grid-template-rows:0fr}
+.faq-answer[aria-hidden=true] span{opacity:0;translate:0 -6px}
+@media (prefers-reduced-motion:no-preference){
+  .faq-bob .bot{animation:float-bot 2.6s ease-in-out infinite alternate}
+}
+@media(max-width:800px){
+  .faq{grid-template-columns:1fr;gap:1.4em;padding:38px 7vw 86px;scroll-margin-top:calc(var(--vert) + var(--nav) + 150px)}
+  .faq-intro{display:flex;align-items:center;gap:1em}
+  .faq h2{margin:0;font-size:clamp(26px,7.85vw,48px)}
+  .faq-bob{width:clamp(53px,14vw,76px);padding-top:0;flex:none}
+  .faq-bob .bot{zoom:5;margin:0}
+  .faq-item h3{font-size:clamp(16px,4vw,22px)}
+  .faq-item button{padding:1em 0;gap:.78em}
+  .faq-item button::after{width:1.7em;height:1.7em}
+  .faq-answer span{padding-right:1em}
+  .faq-answer p{font-size:clamp(14px,3.65vw,18px)}
+}
+@media(max-width:800px) and (max-height:755px), (min-aspect-ratio: 19/10){
+  .faq{scroll-margin-top:clamp(27px,4.4vh,44px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .faq-bob .visor i{animation:none}
+  .faq-item button,.faq-item button::after,.faq-answer,.faq-answer span,.schedule-control svg{transition:none}
 }
 footer{border-top:1px solid #0002;padding:2.25em 0 2.65em;justify-content:space-between}
 footer span{gap:.5em;font-size:1.22em}

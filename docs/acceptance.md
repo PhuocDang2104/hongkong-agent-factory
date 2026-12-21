@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## FAQ và cảnh cuối trang giới thiệu
+
+- Bản xem thử độc lập dùng dữ liệu mô phỏng. Đã kiểm tra bốn câu FAQ mặc định đóng, mở từng câu, đổi ngôn ngữ và bố cục tiếng Anh, tiếng Việt ở 1440 × 832, 390 × 844 và 320 × 690.
+- Đã thử cuộn hai chiều qua mốc **Four pillars of sovereignty**, chuyển từ gợi ý sang prompt rồi đến workflow, dùng bàn phím, mô phỏng cảm ứng và bật chế độ giảm chuyển động. Khi con trỏ đặt trên thẻ ở cảnh cuối, hai khoảng giữa các lần đổi thẻ là 4,504 và 4,505 giây. Đã kiểm tra tạm dừng và phát tiếp.
+- Đã cập nhật [kiểm thử trang công khai](../tests/e2e/atoms.spec.ts) cho nút ATOMS ở chân trang, FAQ và điều khiển thẻ bằng bàn phím. Chưa chạy bộ kiểm thử tích hợp trên `phuoc-web-vm`.
+- Ảnh nền `horizon-lake.webp` dùng trong bản xem thử được chuyển từ `footer_orig_background-01.ktx2` của [Autopilot](https://launch.joinautopilot.com/). Quyền sử dụng ảnh khi phát hành công khai chưa được xác nhận.
+
 ## Menu trang giới thiệu công khai
 
 - Menu chỉ còn **How it works** và **Sovereignty**. Bản tiếng Việt dùng **Cách hoạt động** và **Chủ quyền số**. Logo ATOMS đưa về đầu trang.

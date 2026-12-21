@@ -17,9 +17,11 @@
   <link rel="stylesheet" href="/landing/style.css">
   <link rel="stylesheet" href="/landing/glass.css">
   <link rel="stylesheet" href="/landing/layout.css">
+  <link rel="stylesheet" href="/landing/finale.css">
   <script defer src="/landing/assets/gsap.min.js"></script>
   <script defer src="/landing/cards.js"></script>
   <script defer src="/landing/scene.js"></script>
+  <script defer src="/landing/finale.js"></script>
   <script defer src="/landing/app.js"></script>
 </head>
 <body class="tour-page opening">
@@ -45,7 +47,6 @@
     </defs>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="replay" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.9 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
   <header>
@@ -191,7 +192,21 @@
             <p>Choose when ATOMS runs and whether it should wait for your approval.</p>
           </div>
           <div class="flow" aria-label="Workflow">
-            <div class="node" data-icon="calendar"><span><small>Schedule</small><label for="schedule" class="sr-only">Choose when the agent runs</label><select id="schedule"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></span></div>
+            <div class="node" data-icon="calendar">
+              <span>
+                <small>Schedule</small>
+                <label for="schedule" class="sr-only">Choose when the agent runs</label>
+                <span class="schedule-control">
+                  <select id="schedule">
+                    <option value="daily">Daily</option>
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m3.5 6 4.5 4.5L12.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </span>
+            </div>
             <div class="wire"></div>
             <div class="node" data-icon="source"><span><small>Sources</small>Read selected data</span></div>
             <div class="wire"></div>
@@ -294,11 +309,83 @@
           </div>
         </div>
       </div>
-      <footer>
-        <span><img src="/landing/assets/mark.svg" alt=""> ATOMS</span>
-        <button type="button" data-replay><svg aria-hidden="true"><use href="#replay"/></svg>Replay</button>
-      </footer>
     </section>
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="faq-intro">
+        <div class="faq-bob" aria-hidden="true"></div>
+        <h2 id="faq-title"><span data-vi="Câu hỏi">Frequently asked</span> <span data-vi="thường gặp.">questions.</span></h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-create" data-vi="Làm sao để tạo AI agent đầu tiên?">How do I create my first AI agent?</button></h3>
+          <div class="faq-answer" id="faq-create" aria-hidden="true">
+            <p><span data-vi="Hãy mô tả công việc bạn muốn giao cho agent hoặc chọn một workflow do ATOMS gợi ý. Sau đó, bạn xem lại từng bước, đặt lịch chạy và chọn những việc cần bạn phê duyệt.">Describe a task in your own words or start with a workflow ATOMS suggests. Review the steps, set a schedule and choose what needs your approval.</span></p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-help" data-vi="Làm sao ATOMS biết khi nào tôi cần hỗ trợ?">How does ATOMS know when to help?</button></h3>
+          <div class="faq-answer" id="faq-help" aria-hidden="true">
+            <p><span data-vi="Khi được bạn cho phép, ATOMS nhận biết các thao tác lặp lại qua ứng dụng đã kết nối, nhật ký hoạt động trên thiết bị và nội dung trên màn hình. Từ đó, ATOMS chủ động gợi ý cách tự động hóa những thao tác này.">With your permission, ATOMS looks for repeated steps in your connected apps, device activity logs and on-screen activity. When it spots a pattern, it suggests a way to automate those steps.</span></p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-schedule" data-vi="Tôi có thể đặt lịch cho agent tự chạy không?">Can my agent run on a schedule?</button></h3>
+          <div class="faq-answer" id="faq-schedule" aria-hidden="true">
+            <p><span data-vi="Có. Bạn có thể đặt lịch cho agent chạy mỗi 5 phút, mỗi giờ hoặc vào một giờ cố định hằng ngày. Khi dùng bản demo, hãy giữ tab Factory mở để agent chạy đúng lịch.">Yes. You can set your agent to run every 5 minutes, every hour, or daily at a time you choose. In the demo, keep the Factory tab open so your agent runs on schedule.</span></p>
+          </div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-privacy" data-vi="Ai kiểm soát dữ liệu của tôi?">Who controls my data?</button></h3>
+          <div class="faq-answer" id="faq-privacy" aria-hidden="true">
+            <p><span data-vi="Bạn chọn dữ liệu agent được phép truy cập theo chính sách bảo mật của công ty. Công ty bạn có thể xử lý dữ liệu trên máy chủ nội bộ hoặc trong private cloud do mình quản lý.">You choose what your agent can access within your company’s security policies. Your company can process data on its own servers or in a private cloud it manages.</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="last-shot">
+    <section class="vista" id="finale" aria-labelledby="vista-title">
+      <div class="vista-view" aria-hidden="true">
+        <div class="vista-distance">
+          <img class="vista-lake" src="/landing/assets/horizon-lake.webp" alt="" width="2048" height="2048" loading="lazy" decoding="async">
+          <div class="vista-light">
+            <div class="vista-sun">
+              <canvas width="512" height="512"></canvas>
+            </div>
+          </div>
+          <div class="vista-rays"></div>
+        </div>
+        <div class="vista-grid"></div>
+        <div class="vista-hill">
+          <img class="vista-meadow" src="/landing/assets/horizon-meadow.webp" alt="" width="2172" height="724" loading="lazy" decoding="async">
+          <img class="vista-minh" src="/landing/assets/horizon-minh.webp" alt="" width="1983" height="793" loading="lazy" decoding="async">
+          <div class="vista-halo"></div>
+        </div>
+        <div class="vista-shafts"><i></i><i></i><i></i></div>
+        <canvas class="vista-grass"></canvas>
+      </div>
+      <div class="vista-copy">
+        <h2 id="vista-title"><span>Let ATOMS handle</span><span>the routine.</span></h2>
+        <a class="try" href="/login"><span>Build your first agent</span><i><svg aria-hidden="true"><use href="#arrow"/></svg></i></a>
+      </div>
+      <div class="vista-reel" role="group" aria-label="ATOMS preview">
+        <div class="vista-windows"></div>
+        <button type="button" class="vista-pause" aria-label="Pause previews" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10m6-10v10" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"/><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <img class="vista-field" src="/landing/assets/horizon-field.webp" alt="" width="1983" height="793" loading="lazy" decoding="async">
+    </section>
+    <footer class="horizon-footer" id="footer">
+      <div class="foot-about">
+        <p data-vi="© 2026 ATOMS. Nền tảng tạo và triển khai AI agent cho công việc hằng ngày.">© 2026 ATOMS. An AI agent factory for everyday work.</p>
+        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen.</p>
+      </div>
+      <div class="foot-sign">
+        <button type="button" data-go="0" aria-label="ATOMS"><img src="/landing/assets/mark.svg" alt="">ATOMS</button>
+        <a href="https://vnptai.io/sovereign-intelligence-now" target="_blank" rel="noopener noreferrer">VNPT AI Hackathon 2026 ↗</a>
+      </div>
+    </footer>
+    </div>
     <nav class="rail" aria-label="Scenes">
       <button data-go="0" aria-label="Home" aria-current="step"></button>
       <button data-go="0.5" aria-label="Connect with ATOMS"></button>
