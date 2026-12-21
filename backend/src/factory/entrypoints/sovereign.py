@@ -112,6 +112,7 @@ def workspace():
         runs = [r for r in db.all("run", 100) if r["release_id"] in visible]
         tickets = [a for a in db.all("approval", 300) if a["release_id"] in visible]
         return {"jobs": jobs, "desks": desks, "runs": runs, "approvals": tickets,
+                "receipts": [db.get("receipt", t["id"]) for t in tickets if t["status"] == "SENT"],
                 "events": db.events(), "gateway": generation.status(),
                 "skills": [c for c in db.all("skill") if c["tool"] not in denied],
                 "catalog": [c for c in catalog.catalog() if c["tool"] not in denied]}
@@ -193,7 +194,9 @@ def derive(body: Copy):
     with transaction(ACTOR) as db:
         require(not any(c["skill"] == body.skill and knowledge.revoked(db.conn, db.scope, c["tool"])
                         for c in catalog.catalog()), "REVOKED")
-        return catalog.derive(db, **body.model_dump())
+        preset = catalog.derive(db, **body.model_dump())
+        knowledge.index_preset(db.conn, db.scope, preset)
+        return preset
 
 
 @router.get("/graph")
@@ -203,9 +206,10 @@ def graph(focus: str = "", depth: int = 2, kind: str = "", q: str = "", offset: 
 
 
 @router.get("/knowledge")
-def lookup(q: Annotated[str, Query(min_length=1, max_length=1024)]):
+def lookup(q: Annotated[str, Query(min_length=1, max_length=1024)],
+           mode: Literal["keyword", "hybrid", "kg", "graphrag"] = "hybrid"):
     with transaction(ACTOR, write=False) as db:
-        return {"results": knowledge.search(db.conn, db.scope, q)}
+        return {"results": knowledge.search(db.conn, db.scope, q, mode=mode)}
 
 
 @router.get("/knowledge/files/{key}")

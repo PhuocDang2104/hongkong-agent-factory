@@ -8,7 +8,7 @@ from .knowledge_store import artifact, chunks, identity, ingest, link, mask, nod
 __all__ = [
     "artifact", "backfill", "benchmark", "bootstrap", "drain", "graph", "impact", "index_release",
     "index_run", "ingest", "mask", "release_blocked", "retire", "revoke", "revoked", "search", "set_active",
-    "sync_handoffs",
+    "sync_handoffs", "index_preset",
 ]
 
 CAPABILITIES = {
@@ -39,18 +39,24 @@ CAPABILITIES = {
 def _locks(conn, workflow_id, locks):
     for item in locks:
         name = item["skill"].split("@")[0]
-        description = CAPABILITIES.get(name, name.replace(".", " ").capitalize())
+        description = item.get("description") or CAPABILITIES.get(name, name.replace(".", " ").capitalize())
         required = item.get("permissions", [])
-        skill = node(conn, "Skill", item["skill"], description=description, required=required)
+        skill = node(conn, "Skill", item["skill"], item.get("label"), description=description, required=required)
         tool = node(conn, "Tool", item["tool"], description=f"{item['provider']} · {item['mode']}",
                     required=[item["tool"]] if item["tool"] in required else [])
-        link(conn, workflow_id, "USES", skill)
+        if workflow_id:
+            link(conn, workflow_id, "USES", skill)
         link(conn, skill, "REQUIRES", tool)
+        for connector in required:
+            if connector != item["tool"]:
+                link(conn, skill, "REQUIRES", node(conn, "Tool", connector,
+                                                    description="Read connector", required=[connector]))
         link(conn, skill, "PROVIDES", node(conn, "Capability", name, description))
         link(conn, tool, "CONSUMES", node(conn, "Schema", item["input_schema"]))
         link(conn, tool, "PRODUCES", node(conn, "Schema", item["output_schema"]))
-        chunks(conn, skill, f"{item['skill']} {description} {item['tool']} {item['output_schema']}")
-        chunks(conn, tool, f"{item['tool']} {description}")
+        if item["mode"] != "UNAVAILABLE":
+            chunks(conn, skill, f"{item['skill']} {description} {item['tool']} {item['output_schema']}")
+            chunks(conn, tool, f"{item['tool']} {description}")
     for item in locks:
         for field, rel in (("children", "INVOKES"), ("fallback", "FALLBACK")):
             for dst in item.get(field, ()):
@@ -174,11 +180,12 @@ def _connector(source, kind):
 def index_run(conn, scope, run):
     identity(conn, scope)
     result, rid, kind = run["result"], str(run["id"]), run["kind"]
-    event = node(conn, "Run", rid, f"{kind} · {run['status']}", description=rid)
+    evidence = result.get("evidence", [])
+    sources = {_connector(e["source"], kind) for e in evidence}
+    event = node(conn, "Run", rid, f"{kind} · {run['status']}", description=rid, required=sources)
     link(conn, event, "USED", f"Release:{run['release_id']}")
     if run.get("parent_id"):
         link(conn, event, "DEPENDS_ON", f"Run:{run['parent_id']}")
-    evidence = result.get("evidence", [])
     by_ref = {}
     for ev in evidence:
         source = ev["source"]
@@ -214,22 +221,62 @@ def index_run(conn, scope, run):
         for ref in refs:
             link(conn, claim, "SUPPORTED_BY", ref)
         if row.get("case_ref"):
-            case = node(conn, "Case", label)
+            case = node(conn, "Case", f"{kind}:{label}", label, required=required)
             link(conn, claim, "FOR_CASE", case)
             if row.get("step_id"):
                 step = node(conn, "Step", f"{rid}:{label}:{row['step_id']}", row["step_id"], required=required)
                 link(conn, case, "HAS_STEP", step)
                 if row.get("owner_ref"):
-                    owner = node(conn, "Owner", row["owner_ref"])
+                    owner = node(conn, "Owner", f"{kind}:{row['owner_ref']}", row["owner_ref"], required=required)
                     link(conn, step, "ASSIGNED_TO", owner)
     return {"id": event, "evidence": by_ref}
+
+
+def _seed_catalog(conn):
+    from .catalog import catalog
+    from .compiler import CATALOG
+
+    if conn.execute("SELECT 1 FROM kg_node WHERE id='Context:catalog@1'").fetchone():
+        return False
+    locks = []
+    for row in catalog():
+        definition = CATALOG.get(row["skill"])
+        lock = row | {
+            "input_schema": "+".join(row["inputs"] or ["none"]) + "@1",
+            "output_schema": row["output"] + "@1",
+        }
+        if definition:
+            lock.update(children=definition.children, fallback=definition.fallback)
+        else:
+            lock.update(label=row["title"],
+                        description=f"{row['provider']} · {row['family']} · {row['title']} · {row['mode']}")
+        locks.append(lock)
+    _locks(conn, None, locks)
+    node(conn, "Context", "catalog@1", "Registered interfaces")
+    return True
+
+
+def index_preset(conn, scope, preset):
+    """A derived configuration points to its registered skill and exact tool only."""
+    from .compiler import CATALOG
+    identity(conn, scope)
+    base = CATALOG[preset["skill"]]
+    require(base.tool == preset["tool"] and not revoked(conn, scope, base.tool), "REVOKED")
+    require("*" in scope["permissions"] or set(base.permissions) <= set(scope["permissions"]))
+    _seed_catalog(conn)
+    key = node(conn, "Skill", f"preset:{preset['id']}@{preset['version']}", preset["title"],
+               description=f"Preset · {preset['skill']}", required=base.permissions)
+    link(conn, key, "DERIVED_FROM", "Skill:" + preset["skill"])
+    link(conn, key, "REQUIRES", "Tool:" + base.tool)
+    chunks(conn, key, f"{preset['title']} {preset['skill']} {base.tool}")
+    return {"id": key}
 
 
 def bootstrap(conn, scope):
     """Versioned sandbox examples. Never reset an active desk or resurrect a retired entry."""
     identity(conn, scope)
     if conn.execute("SELECT 1 FROM kg_node WHERE id='Context:examples@1'").fetchone():
-        return {"created": False}
+        return {"created": _seed_catalog(conn)}
     definitions = [
         ("tracker", "Supplier Status Tracker", 3, []),
         ("nudger", "Next-Step Nudger", 5, ["tracker@3"]),
@@ -254,4 +301,5 @@ def bootstrap(conn, scope):
         ingest(conn, scope, layer=layer, source="examples", record_key=layer, version="1",
                location=f"fixture://examples/{layer}", text=text)
     node(conn, "Context", "examples@1", "Synthetic sandbox")
+    _seed_catalog(conn)
     return {"created": True}

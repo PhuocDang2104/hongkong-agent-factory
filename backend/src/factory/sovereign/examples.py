@@ -22,7 +22,8 @@ def no_llm(query: str) -> bool:
     phrase = normalize(query)
     return bool(re.search(
         r"\b(?:without|no|do not use|don t use|disable|khong(?: su dung| dung| goi| can| cho phep)?) "
-        r"(?:(?:an?|any|the|bat ky|moi|mo hinh) )?(?:llms?|large language models?|mo hinh ngon ngu lon)\b"
+        r"(?:using )?(?:(?:an?|any|the|bat ky|moi|mo hinh) )?"
+        r"(?:llms?|large language models?|mo hinh ngon ngu lon)\b"
         r"|\b(?:llm free|llm off|rules only|chi dung quy tac)\b", phrase,
     ))
 

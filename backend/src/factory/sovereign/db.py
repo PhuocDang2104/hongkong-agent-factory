@@ -34,6 +34,8 @@ def transaction(scope, *, write=True):
         conn.execute("SET LOCAL lock_timeout = '15s'")
         for name, value in (("tenant", "tenant"), ("team", "team"), ("user_id", "user"), ("role", "role")):
             conn.execute("SELECT set_config(%s,%s,true)", ("af." + name, scope[value]))
+        identity = [scope[k] for k in ("tenant", "team", "user", "role")]
+        conn.execute("SELECT set_config('af.thread_prefix',%s,true)", (digest(identity) + ":",))
         if write:
             conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,42))", (scope["tenant"],))
         yield Store(conn, scope)
@@ -68,10 +70,14 @@ class Store:
         return [row["payload"] for row in rows]
 
     def put(self, kind, item, *, replace=False):
-        stmt = "INSERT INTO af_record(kind,id,payload) VALUES(%s,%s,%s)"
         if replace:
-            stmt += " ON CONFLICT(scope,kind,id) DO UPDATE SET payload=excluded.payload,touched=clock_timestamp()"
-        self.conn.execute(stmt, (kind, item["id"], Jsonb(item)))
+            updated = self.conn.execute(
+                "UPDATE af_record SET payload=%s,touched=clock_timestamp() WHERE kind=%s AND id=%s",
+                (Jsonb(item), kind, item["id"]))
+            if updated.rowcount:
+                return item
+        self.conn.execute("INSERT INTO af_record(kind,id,payload) VALUES(%s,%s,%s)",
+                          (kind, item["id"], Jsonb(item)))
         return item
 
     def event(self, job, role, status, artifact):

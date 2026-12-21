@@ -4,7 +4,8 @@ import { useServer, type Desk, type Approval, type Run } from './enterprise'
 import { Feedback, mask, Summary } from './EnterpriseDetails'
 
 function Review({item}:{item:Approval}) {
-  const {locked,mutate} = useServer()
+  const {locked,mutate,data} = useServer()
+  const receipt=data?.receipts?.find(r=>r.id===item.id)
   const [editing,toggle] = useState(false)
   const [body,write] = useState(item.body)
   async function decide(decision:string) {
@@ -34,6 +35,7 @@ function Review({item}:{item:Approval}) {
         <button disabled={locked} className="primary" onClick={() => decide('APPROVE')}><Send/> Approve · Test channel</button>
       </>}
     </div>}
+    {receipt && <p>Receipt · {receipt.mode} · {receipt.id} · {new Date(receipt.at).toLocaleString()}</p>}
     <details><summary>Action record</summary><Summary value={item}/></details>
   </section>
 }

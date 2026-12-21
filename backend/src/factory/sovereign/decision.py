@@ -13,7 +13,9 @@ class DecisionModel:
     table: tuple[tuple[str, str, str], ...] = ()
 
     def evaluate(self, facts: dict, evidence_refs) -> dict:
-        refs = list(dict.fromkeys(ref for ref in evidence_refs if isinstance(ref, str) and ref.strip()))
+        refs = list(dict.fromkeys(
+            ref for ref in evidence_refs if isinstance(ref, str) and ref.strip()
+        )) if isinstance(evidence_refs, (list, tuple)) else []
         decision, reason = "REVIEW", "MISSING_EVIDENCE"
         if refs:
             for key, output, code in self.table:

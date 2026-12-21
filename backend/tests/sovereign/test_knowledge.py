@@ -1,4 +1,4 @@
-"""Isolated staging tests against the real app role, PostgreSQL, MinIO and Neo4j."""
+"""Isolated staging tests against the real app role, PostgreSQL, SeaweedFS and Neo4j."""
 import os
 from uuid import uuid4
 
@@ -24,6 +24,11 @@ def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
         conn = session.conn
         assert kg.bootstrap(conn, actor)["created"]
         assert not kg.bootstrap(conn, actor)["created"]
+        assert kg.graph(conn, actor, q="SmartVoice", kind="Skill")["nodes"]
+        preset = kg.index_preset(conn, actor, {
+            "id": str(uuid4()), "version": 1, "title": "Waiting gate review",
+            "skill": "reconcile@2", "tool": "risk.read@2",
+        })
         assert kg.graph(conn, actor)["pending"] == 1
         assert kg.drain(conn, actor)["indexed"] > 0
         assert kg.drain(conn, actor)["indexed"] == 0
@@ -31,6 +36,7 @@ def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
         assert full["source"] == "NEO4J"
         assert len(full["nodes"]) > 60
         local = kg.graph(conn, actor, focus="Tool:risk.read@2", depth=4)
+        assert preset["id"] in {n["id"] for n in local["usage"]}
         assert {"Release:tracker@3", "Release:nudger@5", "Desk:tracker", "Desk:nudger"} <= {
             n["id"] for n in local["impact"]
         }
@@ -173,6 +179,7 @@ def test_live_handoff_rebinds_only_active_releases_and_keeps_history(actor):
             kg.set_active(conn, actor, "nudger", "n1")
         assert kg.release_blocked(conn, actor, "n2")
         assert not kg.graph(conn, actor, kind="Source", q="RA-024")["nodes"]
+        assert not kg.graph(conn, actor, kind="Case", q="P-024")["nodes"]
         kg.sync_handoffs(conn, actor, [])
         assert not kg.release_blocked(conn, actor, "n2")
 

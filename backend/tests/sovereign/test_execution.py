@@ -151,6 +151,44 @@ def test_notice_eligibility(scenario, decision):
     assert bool(result["drafts"]) == (decision == "DRAFT")
 
 
+@pytest.mark.parametrize(("wait", "repeat", "scenario", "expected"), [
+    (4, 3, "wait_4", "DRAFT"), (6, 3, "wait_5", "SKIP"),
+    (5, 2, "repeat_2", "DRAFT"), (5, 4, "repeat_3", "SKIP"),
+])
+def test_configured_business_day_thresholds_are_inclusive(wait, repeat, scenario, expected):
+    config = {"wait_days": wait, "repeat_days": repeat}
+    result = run("nudger", scenario, config=config)
+    assert result["rows"][0]["decision"] == expected
+    assert execution.sandbox(compiler.compile_workflow(compiler.workflow("nudger", config)))["passed"]
+
+
+def test_holidays_exclude_working_days_and_impossible_contacts_block_notice():
+    snap = examples.snapshot("nudger", "wait_5")
+    snap["calendar"]["holidays"].append("2026-01-08")
+    result = run("nudger", data=snap)
+    assert result["rows"][0]["waiting_days"] == 4 and not result["drafts"]
+    for impossible in ("2026-01-15", "not-a-date"):
+        snap["contacts"]["P-024"]["last_sent"] = impossible
+        assert run("nudger", data=snap)["rows"][0]["decision"] == "REVIEW"
+
+
+def test_missing_mail_does_not_promote_or_suppress_contract_status():
+    tracker = run("tracker", "missing_email")
+    assert tracker["rows"][1]["decision"] == "WAITING"
+    nudger = examples.snapshot("nudger")
+    nudger["handoff"] = tracker["handoff"]
+    result = run("nudger", data=nudger)
+    assert result["rows"][0]["decision"] == "REVIEW" and not result["drafts"]
+
+
+def test_entry_without_documents_never_creates_a_draft():
+    snap = examples.snapshot("documents")
+    snap["document"] = None
+    for compare in (True, False):
+        result = run("documents", data=snap, config={"compare": compare})
+        assert result["rows"][0]["decision"] == "REVIEW" and not result["drafts"]
+
+
 def test_nudger_cannot_expand_projection_or_change_recipient():
     snap = examples.snapshot("nudger")
     snap["directory"]["risk-regional"] = "external@other.invalid"

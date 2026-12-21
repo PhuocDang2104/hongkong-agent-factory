@@ -7,16 +7,16 @@ from pathlib import Path
 import httpx
 
 from factory.domain.errors import require
-from .knowledge_store import MODEL, VISIBLE, embedding, grants, identity, objects, text_tokens
+from .knowledge_store import DENIED, MODEL, VISIBLE, embedding, grants, identity, objects, text_tokens
 
 RELATIONS = {
     "ACTIVE_RELEASE", "HAS_RELEASE", "OWNS", "PINS", "USES", "REQUIRES", "PROVIDES",
     "CONSUMES", "PRODUCES", "DEPENDS_ON", "HAS_STEP", "ASSIGNED_TO", "SUPPORTED_BY",
     "USED", "READ", "COVERS", "CONTAINS", "FOR_CASE", "PREVIOUS", "DUPLICATES",
-    "CONFLICT_WITH", "EXECUTES", "INVOKES", "FALLBACK", "RECORDED_IN",
+    "CONFLICT_WITH", "EXECUTES", "INVOKES", "FALLBACK", "DERIVED_FROM",
 }
 # Causal dependency direction only. An inactive release cannot affect an active desk.
-DEPENDENCY = {"PINS", "USES", "REQUIRES", "DEPENDS_ON", "INVOKES", "FALLBACK"}
+DEPENDENCY = {"PINS", "USES", "REQUIRES", "DEPENDS_ON", "INVOKES", "FALLBACK", "DERIVED_FROM"}
 IMPACT = DEPENDENCY | {"COVERS", "ACTIVE_RELEASE"}
 # The call goes from tracker to nudger. Dependency runs in the opposite direction.
 # Resolve live handoffs without changing any release manifest or its original pins.
@@ -84,9 +84,7 @@ def _nodes(conn, scope):
     # Never exempt sources, run results or their citations from access checks.
     inspection = "*" in scope["permissions"] or "tool.revoke" in scope["permissions"]
     rows = conn.execute(
-        """SELECT n.id,n.kind,n.version,n.label,n.description,
-                  EXISTS (SELECT 1 FROM kg_deny d WHERE 'Tool:'||d.tool=n.id
-                                               OR d.tool=ANY(n.required)) AS revoked
+        """SELECT n.id,n.kind,n.version,n.label,n.description, """ + DENIED + """ AS revoked
            FROM kg_node n WHERE (""" + VISIBLE + """) OR
                 (%s AND NOT n.retired AND n.kind IN ('Skill','Tool','Workflow','Release','Desk','Agent')
                  AND ('*'=ANY(%s::text[]) OR n.required <@ %s::text[]))""",
@@ -149,8 +147,7 @@ def _cleanup(conn, principal, sweep):
             (row["id"],),
         )
     conn.execute(
-        """DELETE FROM kg_chunk c USING kg_node n WHERE n.id=c.id AND
-           (n.retired OR EXISTS (SELECT 1 FROM kg_deny d WHERE d.tool=ANY(n.required)))"""
+        "DELETE FROM kg_chunk c USING kg_node n WHERE n.id=c.id AND (n.retired OR " + DENIED + ")"
     )
     if sweep:
         linked = {(r["object_key"], r["object_version"]) for r in conn.execute(

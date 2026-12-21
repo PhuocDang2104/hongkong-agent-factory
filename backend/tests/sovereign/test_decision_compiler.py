@@ -31,6 +31,8 @@ def test_gate_is_fail_closed():
     assert decision.gate("policy", None, ["p"])["decision"] == "REVIEW"
     assert decision.gate("policy", True, [])["decision"] == "REVIEW"
     assert decision.gate("policy", "yes", ["p"])["decision"] == "REVIEW"
+    for invalid in (None, "unstructured", {"not": "a list"}, [" ", 42]):
+        assert decision.gate("policy", True, invalid)["decision"] == "REVIEW"
 
 
 @pytest.mark.parametrize("model", [decision.ARTICLE, decision.DOCUMENT, decision.SUPPLIER, decision.NUDGE])
@@ -46,6 +48,7 @@ def test_all_model_rules_are_ordered_and_unsupported_decisions_review(model):
 
 @pytest.mark.parametrize("text", [
     "without an LLM", "No LLM", "no LLMs", "không dùng LLM", "không sử dụng LLM", "LLM-free",
+    "without using any large language model", "không sử dụng mô hình ngôn ngữ lớn",
 ])
 def test_explicit_generation_opt_out(text):
     assert examples.no_llm(text)
@@ -84,7 +87,7 @@ def test_no_llm_applies_to_direct_nested_and_fallback_skills(skill):
     spec = compiler.workflow("web")
     next(n for n in spec["nodes"] if n["id"] == "digest")["skill"] = skill
     permitted = compiler.compile_workflow(spec)
-    assert any(l["skill"] == "summarize@1" and l["uses_llm"] for l in permitted["skill_lock"])
+    assert any(lock["skill"] == "summarize@1" and lock["uses_llm"] for lock in permitted["skill_lock"])
     with pytest.raises(Rejected, match="LLM_FORBIDDEN"):
         compiler.compile_workflow(spec, without_llm=True)
     with pytest.raises(Rejected, match="REVOKED"):

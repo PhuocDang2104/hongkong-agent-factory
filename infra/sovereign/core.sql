@@ -34,7 +34,22 @@ CREATE POLICY af_events ON af_event USING (scope=kg_scope()) WITH CHECK (scope=k
 GRANT SELECT,INSERT,UPDATE ON af_record TO atoms_app;
 GRANT SELECT,INSERT ON af_event TO atoms_app,atoms_scheduler;
 GRANT SELECT,INSERT,UPDATE ON af_record TO atoms_scheduler,atoms_delivery;
-GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA checkpoints TO atoms_app,atoms_scheduler;
+REVOKE ALL ON checkpoints.checkpoint_migrations FROM atoms_app,atoms_scheduler;
+DO $
+DECLARE t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['checkpoints','checkpoint_writes','checkpoint_blobs'] LOOP
+        EXECUTE format('ALTER TABLE checkpoints.%I ENABLE ROW LEVEL SECURITY', t);
+        EXECUTE format('ALTER TABLE checkpoints.%I FORCE ROW LEVEL SECURITY', t);
+        EXECUTE format('DROP POLICY IF EXISTS af_threads ON checkpoints.%I', t);
+        EXECUTE format($policy$
+          CREATE POLICY af_threads ON checkpoints.%I USING (
+              starts_with(thread_id,nullif(current_setting('af.thread_prefix',true),''))
+          ) WITH CHECK (starts_with(thread_id,nullif(current_setting('af.thread_prefix',true),'')))
+        $policy$, t);
+        EXECUTE format('GRANT SELECT,INSERT,UPDATE ON checkpoints.%I TO atoms_app,atoms_scheduler', t);
+    END LOOP;
+END $;
 GRANT SELECT ON kg_deny,kg_node,kg_edge,kg_projection,kg_outbox TO atoms_scheduler,atoms_delivery;
 GRANT SELECT ON kg_chunk,kg_document TO atoms_scheduler;
 GRANT INSERT,UPDATE ON kg_node,kg_outbox TO atoms_scheduler;

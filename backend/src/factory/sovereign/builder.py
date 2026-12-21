@@ -77,14 +77,23 @@ def plan(db, state):
 
 def build_graph(db):
     g = StateGraph(BuildState)
+    saver = PostgresSaver(db.conn)
 
     def role(name, compute):
         def run(state):
             job = state["job"]
-            db.event(job["id"], name, "RUNNING", OUTPUTS[name])
-            value = compute(state)
+            # Saver pipelines on a background thread. Guard business SQL on the same
+            # transaction with the same lock, leaving pure role computation parallel.
+            with saver.lock:
+                db.event(job["id"], name, "RUNNING", OUTPUTS[name])
+            if name in {"Atlas", "Zara"}:
+                with saver.lock:
+                    value = compute(state)
+            else:
+                value = compute(state)
             record = Artifact(name=OUTPUTS[name], version=job["version"], value=value, checksum=digest(value))
-            db.event(job["id"], name, "DONE", OUTPUTS[name])
+            with saver.lock:
+                db.event(job["id"], name, "DONE", OUTPUTS[name])
             return {"artifacts": {name: record.model_dump()}}
         g.add_node(name, run)
 
@@ -149,7 +158,7 @@ def build_graph(db):
         g.add_edge("assemble", name)
     g.add_edge(["Mia", "Kai", "Nova"], "BUILD")
     g.add_conditional_edges("TESTED", lambda s: "Jude" if s["answer"]["decision"] == "APPROVE" else END)
-    return g.compile(checkpointer=PostgresSaver(db.conn))
+    return g.compile(checkpointer=saver)
 
 
 def compile_job(job):

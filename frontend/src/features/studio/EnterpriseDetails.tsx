@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { RefreshCw, Search } from 'lucide-react'
-import { explain, request, type Fields, useServer } from './enterprise'
+import { endpoint, explain, request, type Fields, useServer } from './enterprise'
 
 export function mask(text:string) {
   return text.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[email]')
@@ -56,6 +56,13 @@ export function EvidenceLookup({vi}:{vi:boolean}) {
       <button type="submit" disabled={busy || !text.trim()}><Search/>{vi?'Tìm':'Search'}</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    {results && (results.length?<Summary value={results}/>:<p>{vi?'Không có kết quả.':'No results.'}</p>)}
+    {results && (results.length ? results.map((row,i) =>
+      <section key={i}>
+        <Summary value={row}/>
+        {typeof row.artifact_id==='string' && !row.reference_only &&
+          <a href={endpoint+'/knowledge/files/'+encodeURIComponent(row.artifact_id)} download>
+            {vi?'Tải bản lưu đã kiểm tra quyền':'Download authorized source'}
+          </a>}
+      </section>) : <p>{vi?'Không có kết quả.':'No results.'}</p>)}
   </details>
 }

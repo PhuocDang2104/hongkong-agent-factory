@@ -30,6 +30,7 @@ export type CatalogSkill = {
 }
 type Snapshot = {
   jobs:Job[]; desks:Desk[]; runs:Run[]; approvals:Approval[]; events:FactoryEvent[]
+  receipts?:{id:string;mode:string;at:string}[]
   skills:{id:string; skill:string; title:string; config:Fields}[]; catalog:CatalogSkill[]; gateway:{mode:string; model:string}
 }
 
@@ -76,7 +77,7 @@ export function useEnterprise(openCanvas:() => void, closePanel:() => void, show
   const reload = useCallback(async () => {
     const id = ++generation.current
     try {
-      const fresh = await request<Snapshot>('/workspace')
+      const fresh = await request<Snapshot>('/workspace',{signal:AbortSignal.timeout(15000)})
       if (id !== generation.current) return
       load(fresh)
       fail('')
@@ -87,14 +88,17 @@ export function useEnterprise(openCanvas:() => void, closePanel:() => void, show
   useEffect(() => {
     if (!enterpriseEnabled) return
     void reload()
+    const disconnected = () => fail('Connection unavailable')
     const update = () => { if (!document.hidden && !inflight.current) void reload() }
     const timer = window.setInterval(update, 30000)
     window.addEventListener('online', update)
+    window.addEventListener('offline', disconnected)
     document.addEventListener('visibilitychange', update)
     return () => {
       generation.current++
       clearInterval(timer)
       window.removeEventListener('online', update)
+      window.removeEventListener('offline', disconnected)
       document.removeEventListener('visibilitychange', update)
     }
   }, [reload])

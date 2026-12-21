@@ -700,6 +700,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                           <RoomIcon id={r.id} />
                           <span className="label-long">{r.name}</span>
                           <span className="label-short">{info(r.id)[2]}</span>
+                          {server.active && <small className="sv-room">
+                            {agents.filter(a=>a.room===r.id && a.state==='Done').length}/{agents.filter(a=>a.room===r.id).length}
+                          </small>}
                         </button>
                       ))
                     : agents

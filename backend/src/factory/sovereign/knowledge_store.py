@@ -214,10 +214,13 @@ def objects():
 
 
 # Apply the same eligibility check to retrieval, artifact reads, counts and every graph hop.
+DENIED = """EXISTS (SELECT 1 FROM kg_deny d
+                    WHERE d.tool=ANY(n.required) OR 'Tool:'||d.tool=n.id
+                       OR EXISTS (SELECT 1 FROM kg_edge e WHERE e.src=n.id
+                                  AND e.rel='REQUIRES' AND e.dst='Tool:'||d.tool))"""
 VISIBLE = """NOT n.retired AND (n.valid_until IS NULL OR n.valid_until > clock_timestamp())
              AND ('*'=ANY(%s::text[]) OR n.required <@ %s::text[])
-             AND NOT EXISTS (SELECT 1 FROM kg_deny d WHERE d.tool=ANY(n.required)
-                                                    OR 'Tool:'||d.tool=n.id)
+             AND NOT """ + DENIED + """
              AND NOT EXISTS (SELECT 1 FROM kg_document x
                              WHERE x.id=n.id AND (x.retain_until<=clock_timestamp()
                                                   OR x.observed_at>clock_timestamp()))"""
