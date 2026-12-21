@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { type Job, type Workflow, useServer } from './enterprise'
 import { Feedback, Summary } from './EnterpriseDetails'
+import { Glyph } from './SkillShelf'
 import { ConfigFields } from './EnterpriseSkills'
 import { JobCard, StageActions } from './EnterpriseQuery'
 
@@ -70,7 +71,7 @@ function OperationCard({data,sourcePosition,targetPosition,isConnectable}:NodePr
   return <div className={'skill-block sv-node'+(agent?' kind-analyze':'')} title={data.skill}
     style={{'--hue':hue} as CSSProperties}>
     {targetPosition && <Handle type="target" position={targetPosition} isConnectable={isConnectable}/>}
-    <Symbol className="sv-node-symbol"/>
+    {Symbol===ScanText?<span className="sv-node-symbol"><Glyph skill="ocr"/></span>:<Symbol className="sv-node-symbol"/>}
     <div className="skill-caption">
       <strong>{name}</strong>
       <small>{data.disabled?'Disabled':hint}</small>
@@ -87,15 +88,16 @@ function OperationCard({data,sourcePosition,targetPosition,isConnectable}:NodePr
 }
 const nodeTypes = {operation:OperationCard}
 const desktopFit = {padding:{top:'11%',left:'8%',right:'8%',bottom:'18%'} as const,maxZoom:1.18}
-const mobileFit = {padding:{top:'9%',left:'5%',right:'5%',bottom:'17%'} as const,maxZoom:1.1}
+const mobileFit = {padding:{top:'36px',left:'12px',right:'12px',bottom:'58px'} as const,maxZoom:1.1}
 const {Top,Bottom,Left,Right}=Position
 
 // Horizontal levels for fan-in / fan-out. Fold the long monitor chain at its comparison step.
 // On phones route each template in a narrow grid, leaving space below every skill for its caption.
 function placement(kind:Workflow['kind'],compact:boolean,i:number,index:number,size:number) {
   const offset=index-(size-1)/2
-  let x=i*184+(i>=(kind==='tracker'?2:1)?52:0)+(i>(kind==='tracker'?2:1)?52:0)
-  let y=offset*178
+  const anchor=kind==='tracker'?2:1
+  let x=i*(kind==='tracker'?154:184)+Math.min(2,Math.max(0,i-anchor+1))*52
+  let y=offset*(kind==='tracker'?156:178)
   let target=Left,source=Right
   if (compact) {
     x=offset*128
@@ -103,7 +105,7 @@ function placement(kind:Workflow['kind'],compact:boolean,i:number,index:number,s
     target=Top
     source=Bottom
     if (kind==='documents' || kind==='nudger') {
-      y=170*Math.max(i-1,0)
+      y=156*Math.max(i-1,0)
       if (i===0) { x=-128; source=Right }
       if (i===1) { x=18; target=Left }
     } else if (kind==='tracker') {
@@ -127,7 +129,7 @@ function placement(kind:Workflow['kind'],compact:boolean,i:number,index:number,s
     }
   } else if (kind==='web') {
     x=i<4?174*(i+1)+70:i===4?766:(8-i)*174
-    y=i<4?0:272+offset*176
+    y=i<4?0:246+offset*176
     target=i===4?Top:i<4?Left:Right
     source=i===3?Bottom:i<3?Right:Left
   }
@@ -227,7 +229,7 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
     const color=active?'#688ec4':'#91a5be'
     return {
       ...e, id:String(i), type:'default', label:e.port==='next' || compact?'':e.port,
-      labelBgStyle:{fill:'var(--surface)'}, labelStyle:{fill:'var(--ink)',fontSize:11},
+      labelBgStyle:{fill:'var(--page)'}, labelStyle:{fill:'var(--sub)',fontSize:11},
       markerEnd:{type:MarkerType.ArrowClosed,color,width:9,height:9},
       style:{stroke:color,strokeWidth:active?1.9:1.6},
     }
@@ -250,7 +252,10 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
         nodesConnectable={!frozen}
         onNodesChange={changes => {
           const moved:Coordinates = {}
-          for (const c of changes) if (c.type==='position' && c.position) moved[c.id]=c.position
+          for (const c of changes) {
+            if (c.type==='position' && c.position) moved[c.id]=c.position
+            if (c.type==='select' && c.selected) pick(nodes.find(n=>n.id===c.id)?.data.parent ?? c.id)
+          }
           if (Object.keys(moved).length) move(old => ({...old,[layout]:{...old[layout],...moved}}))
         }}
         onConnect={e => {
@@ -283,10 +288,15 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
         {locks.has(step.skill) && <small className="sv-pin"><LockKeyhole/> SkillLock</small>}
         {passed && <small className="sv-pin sv-tested"><CircleCheck/> Tested</small>}
         <ConfigFields config={step.config} save={patch} disabled={frozen}/>
+        {variants.length>0 && <select aria-label="Load copy" disabled={frozen} value=""
+          onChange={e=>{
+            const preset=variants.find(v=>v.id===e.target.value)
+            if (preset) patch(preset.config)
+          }}>
+          <option value="" disabled>Load copy · {variants.length}</option>
+          {variants.map(v=><option key={v.id} value={v.id}>{v.title}</option>)}
+        </select>}
       </div>
-      {variants.length>0 && <div className="sv-row">Load copy
-        {variants.map(v => <button key={v.id} onClick={() => patch(v.config)} disabled={frozen}>{v.title}</button>)}
-      </div>}
       <details><summary>Ports &amp; connections</summary>
         <p>{skill?.inputs?.join(', ')} → {skill?.output}</p>
         {flow.edges.map((edge,i) => edge.source===step.id && <div key={i} className="sv-row">

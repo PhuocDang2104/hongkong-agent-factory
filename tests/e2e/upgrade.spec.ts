@@ -252,7 +252,7 @@ test('Enterprise skills · derive a private copy and preview the configuration o
   await start(page,'Web Knowledge Monitor','rules')
   const only = page.getByRole('checkbox',{name:'university only'})
   await expect(only).not.toBeChecked()
-  await button(page,name).click()
+  await page.getByLabel('Load copy',{exact:true}).selectOption({label:name})
   await expect(only).toBeChecked()
   await button(page,'Discard').click()
   await expect(only).not.toBeChecked()

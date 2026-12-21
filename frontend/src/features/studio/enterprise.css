@@ -165,6 +165,8 @@
 }
 .evening .sv-flow .skill-block { --tone:hsl(var(--hue,172) 90% 73%); background:#192637 }
 .sv-flow .sv-node-symbol { color:var(--tone) }
+.sv-flow .vnpt-glyph { width:36px; height:36px }
+.sv-flow .vnpt-glyph > svg { width:18px; height:18px }
 .sv-flow .sv-model strong { text-transform:capitalize }
 .sv-flow .kind-analyze { border-color:#8098ed }
 .sv-step.active .sv-node, .sv-flow .react-flow__node-operation:focus-visible .skill-block {
@@ -191,7 +193,16 @@
   background:var(--surface);
 }
 .sv-flow .react-flow__handle.connectable:hover { background:var(--primary) }
-.sv-flow .react-flow__handle.sv-diamond { border-radius:2px; rotate:45deg }
+.sv-flow .react-flow__handle.sv-diamond { border:none; background:transparent }
+.sv-flow .sv-diamond::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  rotate:45deg;
+  border:1.6px solid #90a5bf;
+  border-radius:2px;
+  background:var(--surface);
+}
 .sv-flow .skill-block:not(.kind-analyze) .react-flow__handle-bottom { bottom:-59px }
 .sv-compact .sv-step .skill-block { width:100px; height:86px }
 .sv-compact .sv-step .kind-analyze { width:146px; gap:6px; padding-inline:12px }
@@ -203,6 +214,9 @@
 .sv-compact .kind-analyze .skill-caption { width:auto }
 .sv-compact .sv-model .skill-caption { width:90px }
 .sv-compact .sv-count { font-size:11px }
+.sv-compact .react-flow__panel.sv-count { margin:8px 12px }
+.sv-compact .react-flow__panel.react-flow__controls { margin:8px; flex-direction:row }
+.sv-compact .skill-block:not(.kind-analyze) .react-flow__handle-bottom { bottom:-49px }
 .sv-toolbar:not(:empty), .sv-config {
   background:var(--surface);
   border-top:1px solid var(--edge);
@@ -248,7 +262,12 @@
 .sv-skill-bank { border:1px solid var(--edge); border-radius:12px; background:var(--surface); padding:10px 15px; margin:16px 0 }
 .sv-skill-bank summary svg { display:inline-block; vertical-align:middle; color:var(--green) }
 @container workspace (max-width:580px) {
-  .sv-config { padding:10px 12px 68px; max-height:48% }
+  .sv-config { padding:8px 64px 10px 12px; max-height:24% }
+  .sv-config:has(details[open],.sv-box) { max-height:44% }
+  .sv-config .sv-row { gap:6px }
+  .sv-canvas .sv-workflow-icon { width:26px; height:26px; padding:5px }
+  .sv-canvas .work-tools button { padding:5px 7px }
+  .sv-canvas .work-tools { padding-inline:10px }
   .sv-config .sv-row select { max-width:100% }
   .sv-canvas .work-tools { display:flex; flex-wrap:wrap; gap:6px }
   .sv-canvas .work-tools h2 { max-width:100%; font-size:14px; padding:0; margin:0; border:none }

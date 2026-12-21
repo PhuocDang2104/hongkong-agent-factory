@@ -113,6 +113,28 @@ CASES = (
 )
 
 
+# A separate challenge set. A partial match never unlocks compilation here.
+CHALLENGE = (
+    Case("CX01", "Scan and check the completeness of my invoice and transport document",
+         "documents", OCR + " " + CHECK, "complete", "TF-1041", "HANDOFF", "TF-1041@2"),
+    Case("CX02", "Tôi có ảnh hóa đơn, đọc rồi xem hồ sơ còn thiếu giấy tờ gì",
+         "documents", OCR + " " + CHECK, "default", "TF-1041", "REQUEST", "TF-1041@1"),
+    Case("CX03", "Soạn bản tin robot bệnh viện cho Gmail, bỏ Telegram",
+         "web", DIGEST + " gmail.compose@1", "default", "B-18", "UPDATED", REVISION),
+    Case("CX04", "Compare changes and verify claims in conflicting web stories",
+         "web", "hash.compare@1 claims.verify@1", "conflict", "B-18", "REVIEW", REVISION + " C-09@2"),
+    Case("EX01", "Tra hợp đồng Ariba, kiểm tra rủi ro nhà cung cấp trước trình ký",
+         "tracker", "ariba.read@1 " + RISK, "p024_ready", "P-024", "READY_TO_SIGN", CHANGED),
+    Case("EX02", "Join contract and supplier records by key then show procurement status on a board",
+         "tracker", "join.keys@1 board.project@1", "missing_email", "P-024", "WAITING",
+         "CW-024@2 RA-024@5 S-24@1"),
+    Case("EX03", "Check the working day calendar then draft an internal reminder for the owner",
+         "nudger", DUE + " " + DRAFT, "repeat_3", "P-024", "DRAFT", CONTACT),
+    Case("EX04", "Kiểm tra ngày làm việc và soạn thư nhắc việc nội bộ nếu đúng hạn",
+         "nudger", DUE + " " + DRAFT, "missing_calendar", "P-024", "REVIEW", CONTACT),
+)
+
+
 def location(ref):
     key, version = ref.split("@")
     host = {"A-41": "hospital", "B-18": "university", "C-09": "news"}.get(key)
@@ -138,7 +160,7 @@ def evaluate(case, permissions):
         return {"flow": False, "citation": False, "intent": intent}
     compiled = compile_workflow(workflow(intent, query_config(case.prompt, intent)), without_llm=True)
     permitted = set(compiled["required_permissions"]) <= permissions
-    assert permitted and case.tool in {lock["tool"] for lock in compiled["skill_lock"]}
+    assert permitted and set(case.tool.split()) <= {lock["tool"] for lock in compiled["skill_lock"]}
     result = execute(compiled, snapshot(intent, case.scenario))
     row, = [r for r in result["rows"] if r["case_ref"] == case.record]
     return {"flow": row["decision"] == case.decision and sandbox(compiled)["passed"],
@@ -152,11 +174,12 @@ def permissions(group):
 
 
 def test_balance_and_expected_outcomes():
-    assert len({c.key for c in CASES}) == len(CASES)
+    assert len({c.key for c in CASES + CHALLENGE}) == len(CASES + CHALLENGE)
+    assert len(CHALLENGE) == 8 and all(len(c.tool.split()) == 2 for c in CHALLENGE)
     assert Counter(c.segment for c in CASES) == dict(CC=8, CM=8, EC=8, EM=8)
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c.key)
+@pytest.mark.parametrize("case", CASES + CHALLENGE, ids=lambda c: c.key)
 def test_decision_and_provenance(case):
     result = evaluate(case, permissions(case.key[0]))
     assert result["flow"] and result["citation"], result
@@ -197,7 +220,7 @@ def measure(group, records):
     perms = permissions(group)
     scope = ACTOR | {"tenant": f"synthetic-{uuid4()}", "role": "customer" if group == "C" else "employee",
                      "permissions": sorted(perms)}
-    cases = [case for case in CASES if case.key.startswith(group)]
+    cases = [case for case in CASES + CHALLENGE if case.key.startswith(group)]
     projection_reads = Counter()
 
     def checked_snapshot(conn, actor):
@@ -241,9 +264,11 @@ def measure(group, records):
                 attempts = trials[c.key, mode]
                 ids = attempts[0][0]
                 assert all(top == ids for top, _ in attempts)
-                hit = "Tool:" + c.tool in ids
+                targets = {"Tool:" + tool for tool in c.tool.split()}
+                hit = targets <= set(ids)
                 result = evaluate(c, perms) if hit else {"flow": False, "citation": False}
                 records.append({"case": c.key, "mode": mode, "hit": hit, "top5": ids,
+                                "found": len(targets.intersection(ids)),
                                 "ms": [t for _, t in attempts], **result})
         return {"nodes": len(nodes), "edges": len(edges), "projection_reads": dict(projection_reads)}
 
@@ -254,10 +279,12 @@ def main():
     assert os.getenv("ATOMS_TEST_DSN_FILE")
     records = []
     corpus = {group: measure(group, records) for group in ("C", "E")}
-    summary = {segment or "all": {
-        mode: summarize([r for r in records if r["mode"] == mode and r["case"].startswith(segment)])
-        for mode in MODES} for segment in ("", "CC", "CM", "EC", "EM")}
-    print(json.dumps({"summary": summary, "corpus": corpus, "cases": list(map(asdict, CASES)),
+    segments = {"all": ("CC", "CM", "EC", "EM"), "challenge": ("CX", "EX")}
+    segments.update({key: (key,) for key in ("CC", "CM", "EC", "EM", "CX", "EX")})
+    summary = {label: {
+        mode: summarize([r for r in records if r["mode"] == mode and r["case"].startswith(keys)])
+        for mode in MODES} for label, keys in segments.items()}
+    print(json.dumps({"summary": summary, "corpus": corpus, "cases": list(map(asdict, CASES + CHALLENGE)),
                       "results": records}, ensure_ascii=False, indent=2))
 
 
