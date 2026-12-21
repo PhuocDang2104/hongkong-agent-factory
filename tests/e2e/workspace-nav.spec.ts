@@ -11,6 +11,19 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByLabel('Message Query')).toBeEditable()
 })
 
+test('Studio uses ATOMS and opens the assistant in the site language instead of the browser locale', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'vi-VN' }))
+  await page.reload()
+  await expect(page.locator('header .brand .atoms-mark')).toBeVisible()
+  await expect(page.locator('header > .assistant-trigger:first-child img')).toHaveAttribute('src', '/vnpt-ai.svg')
+  await button(page, 'Personal assistant').press('Enter')
+  await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'en')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => sessionStorage.setItem('atoms.language', 'vi'))
+  await button(page, 'Chat with personal assistant').click()
+  await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'vi')
+})
+
 test('the two personal chat buttons share history without changing the Query session', async ({ page }) => {
   const query = page.getByLabel('Message Query')
   const top = button(page, 'Personal assistant')

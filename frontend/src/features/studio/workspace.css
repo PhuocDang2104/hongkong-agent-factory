@@ -40,13 +40,13 @@ button:disabled {
 }
 .query-trigger.primary {
   margin-left: 8px;
-  background: linear-gradient(110deg, #0074b8, #005d9e);
-  box-shadow: 0 3px 8px #006cb52e;
+  background: var(--action-fill);
+  box-shadow: 0 3px 8px #2459e82e;
   color: white;
 }
 .query-trigger.primary:hover,
 .query-trigger[aria-expanded='true'] {
-  background: #004f8f;
+  background: var(--accent-deep);
 }
 .light-button {
   background: white;
@@ -55,9 +55,9 @@ button:disabled {
   color: #2a4262;
 }
 .light-button:not(:disabled):hover {
-  background: #f2f9ff;
-  border-color: #acd3ee;
-  color: #005b99;
+  background: #eef3ff;
+  border-color: #b8ccff;
+  color: var(--accent-deep);
 }
 .light-button svg,
 .link-button svg {

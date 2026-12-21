@@ -200,7 +200,7 @@ function SampleThread() {
       </div>
       <div className="sample-answer">
         <div className="answer-by">
-          <img src={symbol} width={22} height={22} alt="" />
+          <img className="atoms-mark" src={symbol} width={22} height={22} alt="" />
           VNPT <span>Example</span>
         </div>
         <h2>Industry Radar</h2>
@@ -308,7 +308,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
               <SampleThread />
             ) : (
               <div className="query-intro">
-                {!blank && <img alt="" src={symbol} width="32" height="32" />}
+                {!blank && <img alt="" className="atoms-mark" src={symbol} width="32" height="32" />}
                 <h2>{blank ? 'What would you like to automate?' : run.revision.spec.title}</h2>
                 {blank && planned.length > 0 && (
                   <div className="query-plan" aria-label="Planned skills">

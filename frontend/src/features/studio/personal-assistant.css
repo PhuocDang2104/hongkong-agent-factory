@@ -25,7 +25,7 @@
   align-items: center;
   gap: 8px;
 }
-.personal-assistant .pa-top { justify-content: flex-start; text-align: left; padding: 12px var(--pa-pad) }
+.personal-assistant .pa-top { justify-content: flex-start; text-align: left; padding: 12px var(--pa-pad) 12px 12px }
 .pa-top img { height: 42px; width: auto; margin: 0 4px 0 0 }
 .evening .personal-assistant img { filter: brightness(1.45) }
 .pa-top strong { margin: 0; font-weight: 680; font-size: 17px; letter-spacing: -.04em }
@@ -101,6 +101,7 @@
   border-radius: 16px 16px 4px;
   background: var(--hover);
 }
+.studio:not(.evening) .pa-turn > p { background: #dce8fc; color: #173e8b }
 .pa-turn > div { gap: 11px; align-items: flex-start }
 .pa-turn img { width: 24px; height: 24px; flex-shrink: 0 }
 .pa-turn + .pa-turn { margin-top: 24px }
@@ -130,8 +131,8 @@
   resize: none;
 }
 .pa-input::placeholder { color: var(--sub) }
-.personal-assistant .pa-send { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff }
-.studio .personal-assistant .pa-send:enabled:hover { background: #00558f; color: #fff }
+.personal-assistant .pa-send { width: 36px; height: 36px; border-radius: 50%; background: var(--action-fill); color: #fff }
+.studio .personal-assistant .pa-send:enabled:hover { background: var(--accent-deep); color: #fff }
 .pa-send svg { width: 21px; height: 21px; stroke-width: 2.1 }
 .pa-composer small { display: block; text-align: center; margin-top: 10px; color: var(--sub); font-size: 11px }
 @media (max-width: 560px) {

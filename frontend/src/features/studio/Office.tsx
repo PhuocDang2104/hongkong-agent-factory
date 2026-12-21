@@ -125,7 +125,7 @@ export function Office() {
   if (!data)
     return (
       <main className="loading">
-        <img src={symbol} alt="" />
+        <img className="atoms-mark" src={symbol} alt="" />
         <strong>{product}</strong>
         {connected ? (
           <span>Opening the office…</span>
@@ -553,6 +553,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     >
       <header>
         <button
+          className="icon assistant-trigger"
+          title="Personal assistant"
+          aria-label="Personal assistant"
+          aria-haspopup="dialog"
+          aria-expanded={assistant}
+          onClick={startChat}
+        >
+          <img src="/vnpt-ai.svg" width="36" height="28" alt="" />
+        </button>
+        <button
           className="brand"
           title={product + ' | ' + tagline}
           aria-label={product + ' home'}
@@ -580,16 +590,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">Offline</span>}
-        <button
-          className="icon assistant-trigger"
-          title="Personal assistant"
-          aria-label="Personal assistant"
-          aria-haspopup="dialog"
-          aria-expanded={assistant}
-          onClick={startChat}
-        >
-          <img src="/vnpt-ai.svg#symbol" width="26" height="26" alt="" />
-        </button>
         <Icon name={evening ? 'Light mode' : 'Dark mode'} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>

@@ -23,8 +23,12 @@ const starters = [
 let temporary: PersonalChats | undefined
 function load() {
   if (temporary) return temporary
-  const language = navigator.language.startsWith('vi') ? 'vi' : 'en'
-  try { return restoreChats(localStorage.getItem(personalChatKey), language) }
+  let language: PersonalChats['language'] = 'en'
+  try {
+    const selected = new URLSearchParams(location.search).get('lang') ?? sessionStorage.getItem('atoms.language')
+    language = selected === 'vi' ? 'vi' : 'en'
+    return { ...restoreChats(localStorage.getItem(personalChatKey), language), language }
+  }
   catch { return temporary = emptyChats(language) }
 }
 
@@ -77,6 +81,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
 
   function save(next: PersonalChats) {
     try {
+      if (next.language !== chats.language) sessionStorage.setItem('atoms.language', next.language)
       localStorage.setItem(personalChatKey, JSON.stringify(next))
       temporary = undefined
     } catch { temporary = next }

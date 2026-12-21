@@ -1,3 +1,11 @@
+.atoms-mark {
+  aspect-ratio: 1;
+  padding: 0.32em;
+  border-radius: 27%;
+  background: linear-gradient(155deg, #568cff, #245dfa 65%, #1647d7);
+  box-shadow: inset 0 1px 1px #ffffff66, 0 3px 9px #245afa33;
+}
+.studio .wordmark { color: var(--primary); font-weight: 720; }
 .wordmark {
   white-space: nowrap;
   text-align: left;
@@ -9,7 +17,7 @@
 .studio header .brand img,
 .front-page .brand-lockup img {
   width: auto;
-  height: 44px;
+  height: 36px;
   object-fit: contain;
 }
 .studio header .brand,
@@ -23,6 +31,6 @@
   }
   .studio header .brand img,
   .front-page .brand-lockup img {
-    height: 36px;
+    height: 28px;
   }
 }

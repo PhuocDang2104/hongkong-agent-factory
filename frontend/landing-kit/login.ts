@@ -27,6 +27,7 @@ export function setupLogin() {
     const vi = value === 'vi'
     language = vi ? 'vi' : 'en'
     document.documentElement.lang = language
+    try { sessionStorage.setItem('atoms.language', language) } catch { /* Guest browsing without storage. */ }
     document.title = vi ? 'Đăng nhập · ATOMS' : 'Sign in · ATOMS'
     for (const label of labels) label.element.textContent = label[language]
     for (const button of choices)

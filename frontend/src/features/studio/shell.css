@@ -1,11 +1,11 @@
 .studio {
-  --ink: #102e4a;
-  --sub: #536d84;
+  --ink: #17233e;
+  --sub: #52617c;
   --surface: #fff;
-  --page: #f4f8fc;
-  --surface2: #f0f6fb;
+  --page: #f3f6fd;
+  --surface2: #edf2fc;
   --primary: var(--accent);
-  --hover: #e6f4fd;
+  --hover: #e1ebff;
   --green: #008264;
   --grip: #d6dfed;
   --edge: #dce4ee;
@@ -22,7 +22,7 @@
   --page: #000000;
   --surface2: #151515;
   --hover: #242424;
-  --primary: #76caff;
+  --primary: #92b4ff;
   --green: #54d8ac;
   --grip: #262626;
   --edge: #303030;
@@ -58,8 +58,11 @@
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);
 }
-.studio.evening .brand img {
-  filter: brightness(1.65);
+.studio:not(.evening) header {
+  background: linear-gradient(108deg, #fff, #f7faff);
+}
+.studio:not(.evening) .rail {
+  background: linear-gradient(#fff, #f2f6ff);
 }
 .switch-mode,
 .switch-mode button,
@@ -221,7 +224,13 @@
 .rail button[aria-label="Archive"] {
   margin-top: auto;
 }
-.studio .assistant-trigger { background: #edf7ff; border-radius: 50% }
+.studio header .assistant-trigger {
+  width: 42px;
+  margin-right: clamp(2px, 1vw, 14px);
+  background: white;
+  border-radius: 10px;
+}
+.assistant-trigger img { max-width: 100%; object-fit: contain }
 .studio .assistant-float {
   position: absolute;
   z-index: 4;
@@ -231,12 +240,12 @@
   height: 58px;
   border-radius: 50%;
   background: #fff;
-  border: 1px solid #c5e5ff;
+  border: 1px solid #ccdafe;
   box-shadow: 0 3px 8px #02396a19, 0 10px 32px #004e9940;
 }
 .studio :is(.assistant-trigger, .assistant-float):hover {
-  background: #e8f7ff;
-  box-shadow: 0 0 0 3px #21adf84a, 0 6px 24px #004e9929;
+  background: #e8efff;
+  box-shadow: 0 0 0 3px #3367fc40, 0 6px 24px #004e9929;
 }
 .work-window:has(.map-foot) .assistant-float { bottom: 58px }
 .work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px }
