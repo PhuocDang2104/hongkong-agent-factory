@@ -73,6 +73,8 @@ function go(i,instant=false){
  wheel.sum=0;
  wheel.lock=performance.now()+duration*1000+90;
  toY(yFor(i),duration);
+ // With instant navigation a second keypress can arrive before the next paint.
+ if(reduced())setPanel(Math.min(4,i));
 }
 all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
  go(+button.dataset.go===4?5:+button.dataset.go);
@@ -264,7 +266,11 @@ function setLanguage(value){
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
- all('#directory button').forEach((el,i)=>{el.dataset.en??=el.textContent;el.textContent=copy(el.dataset.en,['Trang chủ','Kết nối với ATOMS','Xem gợi ý của ATOMS','Viết prompt cho ATOMS','Thiết lập workflow','Chạy thử agent','Bốn trụ cột chủ quyền số'][i])});
+ all('#directory button').forEach((el,i)=>{
+   el.dataset.en??=el.textContent;
+   el.textContent=copy(el.dataset.en,['Trang chủ','Kết nối với ATOMS','Xem gợi ý của ATOMS','Viết prompt cho ATOMS','Thiết lập workflow','Chạy thử agent','Bốn trụ cột chủ quyền số'][i]);
+   el.ariaLabel=el.textContent;
+ });
  all('.pillars p').forEach(el=>{el.dataset.vi??=el.textContent;el.textContent=copy(el.dataset.en,el.dataset.vi);el.lang=value});
  all('.holo .item-title,.holo .detail').forEach(el=>{el.dataset.en??=el.textContent;el.textContent=copy(el.dataset.en,viCards[el.dataset.en]||el.dataset.en)});
  for(const control of [schedule,repeat]){
