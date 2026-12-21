@@ -70,7 +70,12 @@ def plan(db, state):
                                   "available": True}, [compiled["digest"]])
     matches = knowledge.search(db.conn, db.scope, job["title"], limit=3, mode="hybrid")
     preview = {"rows": []} if missing else execution.execute(compiled, examples.snapshot(job["kind"]))
-    return strategy | {"agents": 1, "schedule": "Manual", "permissions": compiled["required_permissions"],
+    tracker = job["kind"] == "tracker"
+    return strategy | {"agents": 2 if tracker else 1,
+                       "desks": [job["title"], TITLES["nudger"]] if tracker else [job["title"]],
+                       "schedule": {"web": "07:30", "tracker": "08:00"}.get(job["kind"], "Manual"),
+                       "activation": "Manual until enabled on each approved desk",
+                       "permissions": compiled["required_permissions"],
                        "missing": missing, "reuse": same["id"] if same else None,
                        "sources": [x.get("id") for x in matches], "sample": preview["rows"][:4],
                        "acceptance": state["artifacts"]["Ava"]["value"]}
@@ -208,6 +213,7 @@ def propose(db, gateway, query, kind=None, without_llm=False, live=False, observ
     if live:
         common["model"] = gateway.summarize(kind)
     persona = {"version": 1, "role": TITLES[kind], "goal": common["model"].get("summary", clean),
+               "inputs": CONTRACTS[kind][1], "held_by_operator": ["authorization", "delivery", "signing"],
                "limits": "Synthetic data only. Each action requires separate review.", "grants": []}
     spec = compiler.workflow(kind, examples.query_config(clean, kind))
     return advance(db, common | {"title": TITLES[kind], "workflow": spec, "persona": persona})
@@ -304,6 +310,7 @@ def deploy(db, key, version):
     knowledge.index_release(db.conn, db.scope, release)
     knowledge.set_active(db.conn, db.scope, desk["id"], rid)
     desk["active_release_id"] = rid
+    desk["generation"] = uid()
     desk["releases"].append({k: release[k] for k in ["id", "digest", "version"]})
     db.put("desk", desk, replace=True)
     knowledge.sync_handoffs(db.conn, db.scope, db.all("desk"))

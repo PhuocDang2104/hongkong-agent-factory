@@ -102,6 +102,8 @@
 .kg-detail :is(code,p,small) { display:block; color:var(--sub); margin:5px 0 }
 .kg-detail button { text-align:left; padding:6px; justify-content:start }
 .kg-detail > div:not(.kg-label) button { width:100% }
+.kg-detail > div:not(.kg-label) { max-height:185px; overflow:auto }
+.kg-detail h3 { position:sticky; top:0; background:var(--surface); padding-bottom:4px }
 @container workspace (max-width: 670px) {
   .kg-content { flex-direction:column }
   .kg-detail { width:auto; max-height:43%; padding:12px; border-top:1px solid var(--edge) }

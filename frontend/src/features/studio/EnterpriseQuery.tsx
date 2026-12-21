@@ -180,6 +180,10 @@ export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
 
 export function EnterpriseActivity({agent}:{agent?:string}) {
   const {job, events,stream} = useServer()
+  const completed = new Map<string, number>()
+  for (const event of events) {
+    if (event.status==='DONE' && !completed.has(event.role)) completed.set(event.role,event.id)
+  }
   return <div className="sv sv-activity">
     <JobSelector/>
     <Feedback/>
@@ -190,6 +194,8 @@ export function EnterpriseActivity({agent}:{agent?:string}) {
           <small>{new Date(e.at).toLocaleTimeString()}</small>
         </summary>
         <Summary value={e.artifact}/>
+        {completed.get(e.role)===e.id && job?.artifacts[e.role]!=null &&
+          <Summary value={job.artifacts[e.role]}/>}
       </details>)}
   </div>
 }

@@ -111,6 +111,13 @@ for path in subprocess.check_output(["git","ls-files","-z"]).split(b"\0"):
 print("No gateway secret in tracked files, web distribution, staging logs or revision evidence")
 PY
     ;;
+  sovereign-compare)
+    base=$(cat "$root/deploy/private/current")
+    [[ "$base" =~ ^[a-f0-9]{40}$ ]]
+    isolated --user "$(id -u):$(id -g)" -v "$root/evidence/$base/private:/baseline:ro" \
+      -v "$out/stage:/screens:ro" -v "$root/infra/sovereign:/checks:ro" \
+      "$STAGE_API" python /checks/compare.py
+    ;;
   sovereign-restart)
     socket="$STAGE/run/web.sock"
     api_url=http://localhost/api/v1
@@ -120,8 +127,10 @@ PY
     job=$(post_demo proposals '{"query":"Web Knowledge Monitor without an LLM"}' |
       python3 -c 'import json,sys; j=json.load(sys.stdin); assert j["phase"]=="CONFIRM"; print(j["id"])')
     echo "Paused before restart $job"
+    python3 infra/sovereign/service_check.py seed "$out"
     stage restart api
     curl -sSf --retry 9 --retry-delay 1 --retry-all-errors --unix-socket "$socket" "$api_url/workspace" -o /dev/null
+    python3 infra/sovereign/service_check.py resume "$out"
     post_demo "jobs/$job/decisions" '{"version":1,"decision":"CONFIRM"}' |
       python3 -c 'import json,sys; j=json.load(sys.stdin); assert j["phase"]=="PROPOSE"; print("Resumed",j["id"],j["phase"],j["version"])'
     post_demo "jobs/$job/decisions" '{"version":2,"decision":"REJECT"}' >/dev/null

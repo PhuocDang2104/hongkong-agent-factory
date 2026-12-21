@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, Workflow, Wrench, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
 import { combine, layout, neighbors, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import { enterpriseEnabled } from './deployment'
@@ -211,6 +211,7 @@ export function KnowledgeGraph({filter}:{filter:string}) {
     return () => { clearTimeout(timer); controller.abort() }
   }, [path, offset, retry])
   function choose(id:string) {
+    if (!id) focus('')
     const node = page?.nodes.find(n => n.id===id)
     select(node)
     if (id && (scope || !node)) {
@@ -241,6 +242,11 @@ export function KnowledgeGraph({filter}:{filter:string}) {
       {Object.entries(symbols).map(([k,Symbol]) => <button data-kind={k} aria-pressed={k===kind} key={k} onClick={() => {select(undefined);setKind(k===kind?'':k)}}><Symbol/>{k}</button>)}
       <span className="flex"/>
       {page && <span title={page.as_of}>{page.source} · {page.nodes.length} nodes{page.pending?' · '+page.pending+' pending':''}</span>}
+      {page && !error && <button aria-label="Refresh graph" disabled={loading} onClick={() => {
+        select(undefined)
+        advance(0)
+        refresh(retry+1)
+      }}><RefreshCw/></button>}
       {error ? <button onClick={() => refresh(retry+1)}>Retry</button> : page?.more &&
         <button disabled={loading} onClick={() => advance(offset+pageSize)}>{loading?'Loading…':'Load more'}</button>}
     </div>

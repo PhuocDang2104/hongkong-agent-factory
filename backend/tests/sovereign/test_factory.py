@@ -120,3 +120,30 @@ def test_explicit_no_llm_and_offline_are_hard_gates(scope):
         assert builder.decide(db, job["id"], 1, "REJECT")["phase"] == "REJECTED"
         with pytest.raises(Rejected, match="INVALID_PHASE"):
             builder.decide(db, job["id"], 2, "CONFIRM")
+
+
+def test_rollback_does_not_reactivate_old_tickets(scope):
+    with transaction(scope) as db:
+        job = builder.propose(db, None, "Web Knowledge Monitor without an LLM")
+        for action in ("CONFIRM", "PROPOSE", "TEST", "APPROVE"):
+            job = builder.decide(db, job["id"], job["version"], action)
+        released = builder.deploy(db, job["id"], job["version"])
+        desk = released["desk_id"]
+        runtime.run(db, desk, "first-run")
+        ticket = db.all("approval")[0]
+        runtime.configure(db, desk, "DETACH")
+        runtime.configure(db, desk, "ROLLBACK", release_id=released["release_id"])
+        assert runtime.resolve(db, ticket["id"], "APPROVE")["status"] == "STALE_ACTION"
+        assert not db.all("outbox")
+
+
+def test_query_preserves_unmentioned_canvas_options():
+    from factory.sovereign.compiler import workflow
+
+    original = workflow("web", {"gmail": False})
+    updated = builder.patch_query(original, "Chỉ lấy website trường đại học và bỏ Telegram")
+    assert [n["config"] for n in updated["nodes"] if n["config"]] == [
+        {"university_only": True}, {"enabled": False}, {"enabled": False},
+    ]
+    assert updated["edges"] == original["edges"]
+    assert original["nodes"][0]["config"] == {"university_only": False}

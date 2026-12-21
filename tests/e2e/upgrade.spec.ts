@@ -20,10 +20,11 @@ async function submit(page:Page, name:string, path:string, within=page.locator('
     within.getByRole('button',{name,exact:true}).click(),
   ])
   expect(response.status(), name).toBeLessThan(300)
-  const {id,version,phase,model,release_id,status} = await response.json()
-  console.log(JSON.stringify({step:name, id, version, phase, release_id, status,
-    mode:model?.mode,request_id:model?.request_id,latency_ms:model?.latency_ms,tokens:model?.tokens,cost:model?.cost}))
-  return {id,model,release_id}
+  const {id,version,phase,model,release_id,next_run_id,status,mode,latency_ms,cost,model_calls} = await response.json()
+  console.log(JSON.stringify({step:name, id, version, phase, release_id, next_run_id, status, model_calls,
+    mode:model?.mode ?? mode,request_id:model?.request_id,latency_ms:model?.latency_ms ?? latency_ms,
+    tokens:model?.tokens,cost:model ? model.cost : cost}))
+  return {id,model,release_id,next_run_id}
 }
 async function start(page:Page, title:string, mode:'live'|'rules') {
   await page.goto('/?view=canvas')
@@ -50,9 +51,10 @@ async function apply(page:Page,id:string) {
   await expect(desks(page)).toBeVisible()
 }
 async function run(page:Page) {
-  const {id,release_id}=await submit(page,'Run','/runs',desks(page))
+  const {id,release_id,next_run_id}=await submit(page,'Run','/runs',desks(page))
   await expect(result(page)).toContainText(id)
   await expect(result(page)).toContainText(release_id)
+  return next_run_id
 }
 
 test('Web Knowledge Monitor · Canvas, release, sources and separate draft decisions', async ({page}) => {
@@ -135,8 +137,10 @@ test('Procurement · two pinned desks, evidence, Query revision and approval iso
   await desks(page).getByText('Releases, schedule & handoff',{exact:true}).click()
   await desks(page).getByLabel('Waiting rows to').selectOption(nudger)
   await submit(page,'Save handoff','/desks/'+tracker)
-  await run(page)
+  const child=await run(page)
+  expect(child).toBeTruthy()
   await desks(page).getByLabel('Enterprise desk').selectOption(nudger)
+  await expect(result(page)).toContainText(child)
   await expect(result(page)).toContainText('P-024')
   const review=result(page).locator('.sv-review')
   await expect(review).toHaveCount(1)
@@ -144,7 +148,8 @@ test('Procurement · two pinned desks, evidence, Query revision and approval iso
   await review.getByRole('button',{name:'Edit'}).click()
   await review.getByLabel('Draft body').fill('P-024 · Xin cập nhật bước đánh giá còn chờ.')
   await review.getByRole('button',{name:'Save edits'}).click()
-  await expect(review).toContainText('Xin cập nhật')
+  await expect(review.locator('.sv-body')).toContainText('Xin cập nhật')
+  await expect(review.getByRole('button',{name:'Edit',exact:true})).toBeEnabled()
   await shot(page,'upgrade-nudger')
 })
 
@@ -156,8 +161,32 @@ test('Graph · same permission-filtered view, depth, search, keyboard and small 
   const first=page.locator('.kg-space [data-node]').first()
   await expect(first).toBeVisible()
   await expect(page.locator('.kg-bottom')).toContainText(/NEO4J|POSTGRES/)
+  await expect.poll(async () => {
+    const label = await page.locator('.kg-bottom > span[title]').innerText()
+    if (!label.includes('NEO4J')) {
+      const [response]=await Promise.all([
+        page.waitForResponse(r => r.url().includes('/api/v1/graph?')),
+        button(page,'Refresh graph').click(),
+      ])
+      expect(response.ok()).toBeTruthy()
+      await expect(button(page,'Refresh graph')).toBeEnabled()
+    }
+    return label
+  },{timeout:32000, intervals:[900,1800,3000]}).toContain('NEO4J')
+  console.log('Graph '+await page.locator('.kg-bottom > span[title]').innerText())
   await shot(page,'upgrade-graph-global')
-  await page.getByLabel('Search agents',{exact:true}).fill('reconcile@2')
+  const bounds=await first.locator('circle').first().boundingBox()
+  expect(bounds).toBeTruthy()
+  const before=await first.getAttribute('transform')
+  await page.mouse.move(bounds!.x+bounds!.width/2,bounds!.y+bounds!.height/2)
+  await page.mouse.down()
+  await page.mouse.move(bounds!.x+bounds!.width/2+24,bounds!.y+38,{steps:5})
+  await page.mouse.up()
+  await expect(first).not.toHaveAttribute('transform',before!)
+  await Promise.all([
+    page.waitForResponse(r=>r.url().includes('/api/v1/graph?') && r.url().includes('reconcile%402')),
+    page.getByLabel('Search agents',{exact:true}).fill('reconcile@2'),
+  ])
   const skill = page.locator('[data-node="Skill:reconcile@2"]')
   await expect(skill).toBeVisible()
   await skill.press('Enter')
@@ -165,14 +194,18 @@ test('Graph · same permission-filtered view, depth, search, keyboard and small 
   await expect(details).toContainText('Revocation impact')
   await page.getByLabel('Search agents',{exact:true}).fill('')
   await expect(page.locator('.kg-space [data-node]')).toHaveCount(36)
-  await expect(first).toBeVisible()
-  await first.press('Enter')
+  const risk=page.locator('[data-node="Tool:risk.read@2"]')
+  await risk.press('Enter')
+  await expect(details).toContainText('risk.read@2')
+  await expect(details).toContainText(/Revocation impact · [1-9]/)
   await button(page,'Local Graph').click()
   await page.getByLabel('Depth',{exact:true}).press('ArrowRight')
   await expect(page.locator('.kg-space [data-node]').first()).toBeVisible()
   await button(page,'Zoom in').click()
   await button(page,'Fit graph').click()
   await button(page,'Dark mode').click()
+  await expect(page.locator('.kg-bottom > span[title]')).toContainText('NEO4J')
+  await expect(details).toContainText('risk.read@2')
   await shot(page,'upgrade-graph-local-dark')
   await button(page,'Skills/Tools').click()
   await expect(page.locator('.kg-space')).toHaveCount(0)

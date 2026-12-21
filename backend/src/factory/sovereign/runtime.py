@@ -55,6 +55,7 @@ def configure(db, key, action, *, schedule=None, timezone=None, release_id=None,
         if dest:
             pin(db, desk, dest)
         desk["active_release_id"] = dest
+        desk["generation"] = uid()
         desk.update(schedule=None, next_desk_id=None)
         knowledge.set_active(db.conn, db.scope, key, dest)
     if action == "SCHEDULE":
@@ -66,6 +67,7 @@ def configure(db, key, action, *, schedule=None, timezone=None, release_id=None,
         desk.update(schedule=schedule, timezone=timezone or desk["timezone"])
     if action == "HANDOFF":
         desk["next_desk_id"] = next_desk_id
+        desk["handoff_generation"] = uid()
     if desk.get("schedule") or desk.get("next_desk_id"):
         validate_link(db, desk)
     db.put("audit", {"id": uid(), "desk": key, "action": action, "at": now().isoformat()})
@@ -131,6 +133,7 @@ def run(db, desk_id, idempotency_key, scenario="default", trigger="manual"):
             db.put("baseline", {"id": child["id"], "value": result["updates"]["baseline"]}, replace=True)
         record = {"id": ids[i], "desk_id": child["id"], "release_id": release["id"], "kind": child["kind"],
                   "job_id": release["job_id"], "status": result["status"], "result": result, "trigger": trigger,
+                  "generation": child.get("generation"), "handoff_generation": child.get("handoff_generation"),
                   "at": now().isoformat(), "parent_id": previous["id"] if previous else None,
                   "next_run_id": ids[i+1] if i+1 < len(ids) else None, "scenario": selected,
                   "baseline": source.get("baseline"), "mode": "FIXTURE", "model_calls": 0, "cost": 0,
@@ -172,13 +175,16 @@ def recheck(db, item):
             and datetime.fromisoformat(item["expires"]) > now(), "STALE_ACTION", 409)
     record = db.get("run", item["run_id"])
     desk = db.get("desk", record["desk_id"])
-    require(item["release_id"] == desk["active_release_id"], "STALE_ACTION", 409)
+    require(item["release_id"] == desk["active_release_id"]
+            and record.get("generation") == desk.get("generation"), "STALE_ACTION", 409)
     release = pin(db, desk)
     parent = None
     if record["parent_id"]:
         parent = db.get("run", record["parent_id"])
         upstream = db.get("desk", parent["desk_id"])
-        require(upstream["active_release_id"] == parent["release_id"] and upstream["next_desk_id"] == desk["id"],
+        require(upstream["active_release_id"] == parent["release_id"] and upstream["next_desk_id"] == desk["id"]
+                and parent.get("handoff_generation") == upstream.get("handoff_generation")
+                and parent.get("generation") == upstream.get("generation"),
                 "STALE_ACTION", 409)
         first = pin(db, upstream)
         parent["result"] = execution.execute(first, input_state(db, first, upstream, "default"))
