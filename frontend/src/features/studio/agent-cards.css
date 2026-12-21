@@ -152,6 +152,11 @@
 .studio .agent-views [aria-checked=true] { color:var(--primary); background:var(--hover) }
 .agent-views button:focus-visible { outline:2px solid var(--primary); outline-offset:1px }
 .page-agents .kg-bottom { min-height:46px; padding-inline:clamp(12px,2.5vw,42px) }
+/* Follow the node itself, not the much larger SVG glow bounds. */
+.page-agents .kg-space [data-node]:focus { outline:none }
+.page-agents .kg-space [data-node]:focus-visible > circle:first-of-type {
+  stroke:var(--label); stroke-width:2; stroke-dasharray:3 3;
+}
 .page-agents:has(.kg-view) .agent-views { align-self:stretch; justify-content:center; background:var(--surface) }
 .work-window:has(.assistant-float) .page-agents .work-scroll { padding-bottom:22px }
 .page-agents .sv-desks:has(.sv-desk-toggle[aria-expanded=false]) {
