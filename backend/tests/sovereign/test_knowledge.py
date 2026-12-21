@@ -20,11 +20,21 @@ def actor():
 
 
 def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
+    from factory.sovereign.compiler import compile_workflow, workflow
     with transaction(actor) as session:
         conn = session.conn
         assert kg.bootstrap(conn, actor)["created"]
         assert not kg.bootstrap(conn, actor)["created"]
         assert kg.graph(conn, actor, q="SmartVoice", kind="Skill")["nodes"]
+        # Repeated QA deployments should not crowd other capabilities off the page.
+        tracker = compile_workflow(workflow("tracker"))
+        for _ in range(3):
+            latest = session.put("release", tracker | {
+                "id": str(uuid4()), "desk_id": str(uuid4()), "version": 1,
+                "title": "Supplier Status Tracker", "dependencies": [],
+            })
+            kg.index_release(conn, actor, latest)
+            kg.set_active(conn, actor, latest["desk_id"], latest["id"])
         preset = kg.index_preset(conn, actor, {
             "id": str(uuid4()), "version": 1, "title": "Waiting gate review",
             "skill": "reconcile@2", "tool": "risk.read@2",
@@ -38,7 +48,22 @@ def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
         mobile = kg.graph(conn, actor, limit=12)["nodes"]
         assert mobile == full["nodes"][:12]
         assert {"Agent", "Skill", "Tool", "Workflow"} <= {n["kind"] for n in mobile}
+        assert {"Tool:risk.read@2", "Skill:output@1", "Release:" + latest["id"]} <= {
+            n["id"] for n in mobile
+        }
+        desktop = kg.graph(conn, actor, limit=36)
+        assert desktop["nodes"] == full["nodes"][:36]
+        agents = [n["label"] for n in desktop["nodes"] if n["kind"] == "Agent"]
+        assert len(agents) == len(set(agents)) == 4
+        assert sum(n["kind"] == "Skill" for n in desktop["nodes"]) >= 10
+        hub = [e for e in desktop["edges"] if e["type"] == "USES" and e["target"] == "Skill:output@1"]
+        assert len(hub) == 4
+        assert {n["id"] for n in desktop["nodes"]} == {
+            e[side] for e in desktop["edges"] for side in ("source", "target")
+        }
         local = kg.graph(conn, actor, focus="Tool:risk.read@2", depth=4)
+        repeated = [n for n in local["nodes"] if n["label"] == "Supplier Status Tracker"]
+        assert len({n["nickname"] for n in repeated}) == len(repeated) == 4
         assert preset["id"] in {n["id"] for n in local["usage"]}
         assert {"Release:tracker@3", "Release:nudger@5", "Desk:tracker", "Desk:nudger"} <= {
             n["id"] for n in local["impact"]

@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test'
+import { shot } from './session'
+
+test.skip(process.env.ATOMS_UPGRADE !== '1', 'Requires the isolated enterprise stack')
+
+test('Enterprise Canvas shows real skill pins and sandbox state on each branch', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto('/?view=canvas')
+  const button=(name:string) => page.getByRole('button',{name,exact:true})
+  await button('Enterprise').click()
+  await button('Document checklist').click()
+  await page.getByRole('checkbox',{name:'Without an LLM'}).check()
+  for (const action of ['Send query','Confirm persona','Build workflow']) await button(action).click()
+  const steps=page.locator('.sv-step')
+  await expect(steps).toHaveCount(6)
+  await expect(steps.locator('.sv-node-symbol')).toHaveCount(6)
+  await expect(steps.locator('[aria-label="Version pinned in SkillLock"]')).toHaveCount(6)
+  await expect(steps.locator('.sv-tested')).toHaveCount(0)
+  await expect(page.locator('.sv-flow .react-flow__edge-path')).toHaveCount(7)
+  await button('Test sandbox').click()
+  await expect(steps.locator('.sv-tested')).toHaveCount(6)
+  await expect(button('Approve release')).toBeEnabled()
+  await button('Dark mode').click()
+  await shot(page,'upgrade-canvas-tested')
+  await button('Close panel').click()
+  await page.setViewportSize({width:390,height:844})
+  await expect(page.locator('.sv-flow')).toHaveClass(/sv-compact/)
+  await expect(steps.first()).toBeInViewport()
+  await expect(steps.last()).toBeInViewport()
+  await shot(page,'upgrade-canvas-mobile')
+})

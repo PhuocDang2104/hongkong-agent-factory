@@ -228,6 +228,110 @@ def reverse(focus, edges):
     return result
 
 
+def _global_order(conn, nodes, edges):
+    """Choose one active deployment per capability, then page its actual dependencies."""
+    owners = {a: b for a, r, b in edges if r == "OWNS"}
+    active = {a: b for a, r, b in edges if r == "ACTIVE_RELEASE"}
+    pins = {a: b for a, r, b in edges if r == "PINS"}
+    uses, tools = defaultdict(set), defaultdict(set)
+    for src, rel, dst in edges:
+        if rel == "USES":
+            uses[src].add(dst)
+        elif rel == "REQUIRES":
+            tools[src].add(dst)
+    # Release timestamps come from scoped, immutable records. Bootstrap examples
+    # have no application records and rank after the user's actual releases.
+    latest = {}
+    if active and conn.execute("SELECT has_table_privilege('af_record','SELECT') AS ok").fetchone()["ok"]:
+        rows = conn.execute(
+            """SELECT id FROM af_record WHERE kind='release' AND id=ANY(%s::text[])
+               ORDER BY touched DESC,id""", ([v.removeprefix("Release:") for v in active.values()],)
+        )
+        latest = {"Release:" + row["id"]: rank for rank, row in enumerate(rows)}
+    anchors = ("Skill:reconcile@2", "Skill:nudge@1", "Skill:digest@1", "Skill:ocr@1")
+    titles = ("Supplier Status Tracker", "Next-Step Nudger", "Web Knowledge Monitor", "Document Checklist")
+    groups = defaultdict(list)
+    for desk in owners.keys() & active.keys():
+        release = active[desk]
+        if release not in pins:
+            continue
+        workflow = pins[release]
+        title = nodes[owners[desk]]["label"]
+        anchor = next((i for i, skill in enumerate(anchors)
+                       if skill in uses[workflow] or title == titles[i]), None)
+        group = (anchor, "") if anchor is not None else (len(anchors), title)
+        groups[group].append((latest.get(release, len(latest)), owners[desk], release, workflow))
+    chains = [min(groups[key])[1:] for key in sorted(groups)]
+    rank = {}
+
+    def include(uid):
+        rank.setdefault(uid, len(rank))
+
+    def pair(skill):
+        include(skill)
+        if tools[skill]:
+            include(min(tools[skill], key=lambda t: (t in rank, t)))
+
+    # The first twelve nodes form two complete chains with a shared skill,
+    # including the risk connector whenever it is visible. No edges are invented.
+    common = ("Skill:output@1", "Skill:approval@1", "Skill:recheck@1", "Skill:queue@1")
+    for i, (agent, release, workflow) in enumerate(chains):
+        for uid in (agent, release, workflow):
+            include(uid)
+        primary = next((s for s in anchors if s in uses[workflow]), None)
+        if not primary:
+            primary = min(uses[workflow] - set(common), default=None)
+        if primary:
+            pair(primary)
+        if i == 1:
+            shared = uses[chains[0][2]] & uses[workflow]
+            hub = next((s for s in common if s in shared), None)
+            if hub:
+                pair(hub)
+
+    # A round per representative keeps the four workflows balanced. Additional
+    # connectors and duplicate QA deployments remain reachable through pagination.
+    skills = [uses[wf] for _, _, wf in chains]
+    for skill in common:
+        if sum(skill in group for group in skills) >= 2:
+            pair(skill)
+    while True:
+        before = len(rank)
+        for candidates in skills:
+            remaining = candidates - rank.keys()
+            if remaining:
+                pair(min(remaining, key=lambda s: (not (tools[s] - rank.keys()), s)))
+        if len(rank) == before:
+            break
+    for skill in list(rank):
+        for tool in sorted(tools.get(skill, ())):
+            include(tool)
+    for key in sorted(groups):
+        for _, agent, release, workflow in sorted(groups[key])[1:]:
+            for uid in (agent, release, workflow):
+                include(uid)
+    return rank
+
+
+def _nicknames(nodes):
+    """Disambiguate repeated deploys without changing labels, IDs or search semantics."""
+    repeated = defaultdict(list)
+    for node in nodes.values():
+        if node["kind"] in ("Agent", "Release", "Workflow"):
+            repeated[node["kind"], node["label"]].append(node)
+    for (kind, label), group in repeated.items():
+        if len(group) < 2:
+            continue
+        title = label.split(" · ")[0]
+        short = {"Supplier Status Tracker": "Tracker", "Next-Step Nudger": "Nudger",
+                 "Web Knowledge Monitor": "Monitor", "Document Checklist": "Checklist"}.get(title, title)
+        for node in sorted(group, key=lambda n: n["id"]):
+            ref = node["id"].split(":", 1)[1]
+            suffix = "Demo" if ref.split("@")[0] in {"tracker", "nudger", "documents", "web"} else ref[:6]
+            version = {"Agent": "", "Release": f" r{node['version']}", "Workflow": " flow"}[kind]
+            node["nickname"] = f"{short}{version} · {suffix}"
+
+
 def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
     nodes, edges, meta = snapshot(conn, scope)
     depth = min(8, max(0, int(depth)))
@@ -240,46 +344,12 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
     kinds = {v.lower().strip() for v in (kind or "").split(",") if v.strip()}
     query = (q or "").lower().strip()
     order = {kind: i for i, kind in enumerate(KINDS)}
-    # Keep each required tool next to its first skill on a paginated Global Graph.
-    # Show the four sample capabilities before auxiliary control skills.
-    anchors = ["Skill:ocr@1", "Skill:nudge@1", "Skill:reconcile@2", "Skill:digest@1"]
-    priority = {key: i for i, key in enumerate(anchors)}
-    parents = {}
-    for src, rel, dst in edges:
-        if rel == "REQUIRES":
-            parents[dst] = min((priority.get(src, len(anchors)), src), parents.get(dst, (999, "")))
-    # Interleave active chains and their skills on Global pages. A long history of
-    # releases must not push all skill/tool pairs off the initial viewport.
-    featured = {}
-    if not focus:
-        owners = {a: b for a, r, b in edges if r == "OWNS"}
-        active = {a: b for a, r, b in edges if r == "ACTIVE_RELEASE"}
-        pins = {a: b for a, r, b in edges if r == "PINS"}
-        groups = defaultdict(list)
-        for desk in sorted(owners.keys() & active.keys()):
-            groups[nodes[owners[desk]]["label"]].append(desk)
-        chains = sorted((i, name, desk) for name, desks in groups.items() for i, desk in enumerate(desks))
-        for index, (_, _, desk) in enumerate(chains):
-            for stage, uid in enumerate((owners[desk], active[desk], pins.get(active[desk]))):
-                if uid:
-                    featured[uid] = index // 2, stage, index
+    _nicknames(nodes)
+    rank = {} if focus else _global_order(conn, nodes, edges)
 
     def key(uid):
         n = nodes[uid]
-        group = order.get(n["kind"], 999)
-        item = 0, n["label"].lower()
-        if n["kind"] in ("Skill", "Tool"):
-            group = order["Skill"]
-            item = parents.get(uid, (priority.get(uid, len(anchors)), uid))
-        if not focus and uid in featured:
-            batch, stage, index = featured[uid]
-            return 0, batch * 4 + stage, (index, ""), uid
-        if not focus:
-            if group == order["Skill"] and item[0] < len(anchors):
-                group = 3 + 4 * (item[0] // 3)
-            else:
-                group += 2 * len(chains) + 8
-        return distance.get(uid, 0), group, item, uid
+        return distance.get(uid, 0), rank.get(uid, len(rank)), order.get(n["kind"], 999), n["label"], uid
 
     matches = sorted(
         (uid for uid, n in nodes.items() if uid in distance and

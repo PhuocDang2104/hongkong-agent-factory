@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
-import { combine, layout, neighbors, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
+import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Moon, Sun, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
+import { captions, combine, dragTargets, layout, neighbors, shortLabel, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import { enterpriseEnabled } from './deployment'
 import './knowledge.css'
 
 const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow }
-const kinds = [...Object.keys(symbols), 'Release', 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema']
+const kinds = [...Object.keys(symbols), 'Release', 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema', 'Case', 'Step', 'StepRun', 'Owner', 'Claim', 'Context']
 const icons = {...symbols, Release:Layers, Desk:Monitor, Run:Play, Source:FileText}
 const icon = (kind:string) => icons[kind as keyof typeof icons] ?? Box
 
@@ -18,110 +18,181 @@ function version(n:GraphNode) {
   return n.version != null && n.version !== '' ? ' · v' + String(n.version).replace(/^v/, '') : ''
 }
 const initial = {x:0,y:0,zoom:1}
+const clamp = (min:number, n:number, max:number)=>Math.min(max,Math.max(min,n))
 
 function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:string; focus:string; choose:(id:string)=>void}) {
   const [points, position] = useState<Map<string,Point>>(() => new Map())
   const [camera, pan] = useState(initial)
+  const [size, measure] = useState({width:0,height:0})
   const [hover, highlight] = useState('')
+  const [dark, night] = useState(true)
   const region = useRef<SVGSVGElement>(null)
-  const drag = useRef<{start:Point; point:Point; id:string; moved:boolean}|undefined>(undefined)
-  const nearby = neighbors(page.edges, hover || selected)
-
-  function fit(map:Map<string,Point>) {
-    const bounds = region.current?.getBoundingClientRect()
-    if (!bounds || !map.size) return
-    const x = [...map.values()].map(p => p.x)
-    const y = [...map.values()].map(p => p.y)
-    const zoom = Math.min(1.4, bounds.width/(Math.max(...x)-Math.min(...x)+154), bounds.height/(Math.max(...y)-Math.min(...y)+136))
-    pan({ zoom, x:-(Math.min(...x)+Math.max(...x))*zoom/2, y:-(Math.min(...y)+Math.max(...y))*zoom/2 })
+  const drag = useRef<{start:Point; camera:typeof initial; id:string; moved:boolean; map:Map<string,Point>} | undefined>(undefined)
+  const fingers=useRef(new Map<number,Point>())
+  const active = hover || selected
+  const nearby = neighbors(page.edges, active)
+  const screen = new Map<string,Point>()
+  const radii = new Map<string,number>()
+  const degree = new Map<string,number>()
+  for (const e of page.edges) {
+    degree.set(e.source,(degree.get(e.source)??0)+1)
+    degree.set(e.target,(degree.get(e.target)??0)+1)
   }
-  useEffect(() => {
-    const bounds = region.current?.getBoundingClientRect()
-    const map = layout(page, points, focus, bounds?.height ? bounds.width/bounds.height : 1)
+  for (const n of page.nodes) {
+    const p=points.get(n.id)
+    if (!p) continue
+    screen.set(n.id,{x:camera.x+p.x*camera.zoom,y:camera.y+p.y*camera.zoom})
+    const base = n.kind==='Agent'?11:n.kind==='Release'?6.5:8
+    radii.set(n.id,clamp(5, (base+2*Math.sqrt(degree.get(n.id)??0))*Math.pow(camera.zoom,.22),18)
+      + (n.id===active?3:0))
+  }
+  const labels=captions(page.nodes,screen,radii,active,nearby,size.width,size.height)
+  function fit(map:Map<string,Point>, {width,height}=size) {
+    if (!width || !map.size) return
+    const x=[...map.values()].map(p=>p.x), y=[...map.values()].map(p=>p.y)
+    const padding=width<550?88:184
+    const zoom = clamp(.035,Math.min((width-padding)/(Math.max(...x)-Math.min(...x)||1),
+      (height-120)/(Math.max(...y)-Math.min(...y)||1)),1.6)
+    pan({zoom,x:-(Math.min(...x)+Math.max(...x))*zoom/2,y:-(Math.min(...y)+Math.max(...y))*zoom/2})
+  }
+  useEffect(()=>{
+    const element=region.current
+    if (!element) return
+    const resize=new ResizeObserver(([entry])=>{
+      const {width,height}=entry.contentRect
+      measure({width,height})
+    })
+    resize.observe(element)
+    return ()=>resize.disconnect()
+  },[])
+  useEffect(()=>{
+    if (!size.width || !size.height) return
+    const map=layout(page,new Map(),focus,size.width/size.height)
     position(map)
-    const resize = new ResizeObserver(() => fit(map))
-    if (region.current) resize.observe(region.current)
-    return () => resize.disconnect()
-  }, [page, focus])
-
+    fit(map)
+    highlight('')
+    drag.current=undefined
+  },[size,page,focus])
   function zoomBy(factor:number, x=0, y=0) {
-    pan(c => {
-      const zoom = Math.max(.1, Math.min(4, c.zoom*factor))
-      return {zoom, x:x+(c.x-x)*zoom/c.zoom, y:y+(c.y-y)*zoom/c.zoom}
+    pan(c=>{
+      const zoom=clamp(.035,c.zoom*factor,5)
+      return {zoom,x:x+(c.x-x)*zoom/c.zoom,y:y+(c.y-y)*zoom/c.zoom}
     })
   }
   function start(e:PointerEvent<SVGSVGElement>) {
-    if (e.button || !e.isPrimary) return
-    const id = (e.target as Element).closest('[data-node]')?.getAttribute('data-node') ?? ''
-    const point = points.get(id) ?? camera
-    drag.current = {start:{x:e.clientX, y:e.clientY}, point, id, moved:false}
+    if (e.button) return
+    const start={x:e.clientX,y:e.clientY}
+    fingers.current.set(e.pointerId,start)
     e.currentTarget.setPointerCapture(e.pointerId)
+    if (fingers.current.size>1) { drag.current=undefined; return }
+    const id=(e.target as Element).closest('[data-node]')?.getAttribute('data-node') ?? ''
+    drag.current={start,camera,id,moved:false,map:points}
   }
   function move(e:PointerEvent<SVGSVGElement>) {
-    const d = drag.current
-    if (!d || !e.isPrimary) return
-    const dx = e.clientX - d.start.x, dy = e.clientY - d.start.y
-    if (!d.moved && Math.hypot(dx,dy)<4) return
-    d.moved = true
-    if (!d.id) pan({...camera, x:d.point.x+dx, y:d.point.y+dy})
-    else position(new Map(points).set(d.id, {x:d.point.x+dx/camera.zoom, y:d.point.y+dy/camera.zoom}))
+    const previous=fingers.current.get(e.pointerId)
+    if (!previous) return
+    fingers.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(fingers.current.size===2) {
+      const other=Array.from(fingers.current.entries()).find(([id])=>id!==e.pointerId)![1]
+      const factor=Math.hypot(other.x-e.clientX,other.y-e.clientY)/Math.max(1,Math.hypot(other.x-previous.x,other.y-previous.y))
+      const r=e.currentTarget.getBoundingClientRect()
+      zoomBy(factor,(other.x+e.clientX-r.width)/2-r.x,(other.y+e.clientY-r.height)/2-r.y)
+      return
+    }
+    const d=drag.current
+    if(!d) return
+    const dx=e.clientX-d.start.x, dy=e.clientY-d.start.y
+    if(!d.moved && Math.hypot(dx,dy)<4) return
+    d.moved=true
+    if(!d.id) pan({...d.camera,x:d.camera.x+dx,y:d.camera.y+dy})
+    else {
+      highlight(d.id)
+      position(dragTargets(d.map,page.edges,d.id,dx/d.camera.zoom,dy/d.camera.zoom))
+    }
   }
-  return <div className="kg-map">
+  function stop(e:PointerEvent<SVGSVGElement>) {
+    fingers.current.delete(e.pointerId)
+    const d=drag.current
+    if(d && !d.moved && e.type==='pointerup') choose(d.id)
+    drag.current=undefined
+    highlight('')
+  }
+  const colors = [ 'Agent','Workflow','Skill','Tool','Release','Other' ]
+  return <div className={'kg-map '+(dark?'kg-night':'kg-day')}>
     <svg className="kg-space" aria-label="Dependency graph" role="group"
-      onPointerDown={start} onPointerMove={move} onPointerCancel={() => drag.current=undefined}
-      onPointerUp={e => {
-        if (!e.isPrimary) return
-        if (drag.current && !drag.current.moved) choose(drag.current.id)
-        drag.current = undefined
-      }}
+      onPointerDown={start} onPointerMove={move} onPointerCancel={stop} onPointerUp={stop}
       onWheel={e => {
-        const r = e.currentTarget.getBoundingClientRect()
-        zoomBy(e.deltaY>0 ? .88 : 1.14, e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)
+        const r=e.currentTarget.getBoundingClientRect()
+        zoomBy(Math.exp(-clamp(-.24,e.deltaY*.002,.24)), e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)
       }} ref={region}>
       <defs>
-        <marker id="kg-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-          <path d="M0 0L8 4L0 8Z" fill="var(--sub)"/>
+        {colors.map(k=><radialGradient id={'kg-aura-'+k} key={k} data-kind={k}>
+          <stop offset="0" stopColor="var(--node)" stopOpacity=".68"/>
+          <stop offset=".35" stopColor="var(--node)" stopOpacity=".31"/>
+          <stop offset="1" stopColor="var(--node)" stopOpacity="0"/>
+        </radialGradient>)}
+        <radialGradient id="kg-polish" cx=".32" cy=".16" r=".86">
+          <stop offset="0" stopColor="white" stopOpacity=".32"/>
+          <stop offset=".55" stopColor="white" stopOpacity="0"/>
+          <stop offset="1" stopColor="#101427" stopOpacity=".14"/>
+        </radialGradient>
+        <marker id="kg-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0 0L7 3.5L0 7Z" fill="var(--thread)"/>
         </marker>
       </defs>
-      <svg x="50%" y="50%" overflow="visible">
-        <g transform={'translate('+camera.x+' '+camera.y+') scale('+camera.zoom+')'}>
-          {page.edges.map((edge,i) => {
-            const a=points.get(edge.source), b=points.get(edge.target)
-            if (!a || !b) return null
-            const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)
-            if (len<42) return null
-            const near = [edge.source,edge.target].includes(hover || selected)
-            return <line key={i} x1={a.x+dx*18/len} y1={a.y+dy*18/len} x2={b.x-dx*22/len} y2={b.y-dy*22/len}
-              stroke={near ? 'var(--primary)' : 'var(--sub)'} strokeWidth={near?2.3:1.5} markerEnd="url(#kg-arrow)"
-              opacity={near?1:(hover || selected) ? .26 : .54}>
-              <title>{edge.type}</title>
-            </line>
-          })}
-          {page.nodes.map(node => {
-            const point=points.get(node.id), Symbol=icon(node.kind)
-            if (!point) return null
-            const current=selected===node.id
-            return <g key={node.id} data-node={node.id} data-kind={node.kind} aria-pressed={current}
-              tabIndex={0} role="button" aria-label={node.kind+' '+node.label+version(node)}
-              opacity={!(hover || selected) || nearby.has(node.id) ? 1 : .48}
-              onPointerEnter={() => highlight(node.id)} onPointerLeave={() => highlight('')}
-              onFocus={() => highlight(node.id)} onBlur={() => highlight('')}
-              onKeyDown={e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); choose(node.id) } }}
-              transform={'translate('+point.x+' '+point.y+')'}>
-              <title>{node.label+version(node)}</title>
-              <circle r="22" className="kg-halo"/>
-              <circle r="17" fill="var(--node)" stroke="var(--surface)" strokeWidth="2"/>
-              <Symbol x="-9" y="-9" color="white" size="18"/>
-              <text y="34" textAnchor="middle">{node.label.length>17?node.label.slice(0,16)+'…':node.label}</text>
+      <g transform={'translate('+size.width/2+' '+size.height/2+')'}>
+        <g aria-hidden="true" pointerEvents="none">
+          {page.edges.map((edge,i)=>{
+            const a=screen.get(edge.source), b=screen.get(edge.target)
+            if (!a||!b) return null
+            const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+            const start=radii.get(edge.source)!+2,end=radii.get(edge.target)!+3
+            if (len<start+end) return null
+            const near=edge.source===active||edge.target===active
+            const label=edge.type.toLowerCase().replaceAll('_',' ')
+            const show=near && len>start+end+label.length*7+18
+            return <g key={i} className={'kg-link'+(near?' direct':'')} opacity={near?1:active ? .24:1}>
+              <line x1={a.x+dx*start/len} y1={a.y+dy*start/len} x2={b.x-dx*end/len} y2={b.y-dy*end/len}
+                markerEnd={near||camera.zoom>1.2?'url(#kg-arrow)':undefined}/>
+              {show && <text className="kg-verb" textAnchor="middle" dominantBaseline="central"
+                transform={'translate('+(a.x+b.x)/2+' '+(a.y+b.y)/2+') rotate('+(Math.atan2(dy,dx)*180/Math.PI+(dx<0?180:0))+')'}>{label}</text>}
             </g>
           })}
         </g>
-      </svg>
+        {page.nodes.map(node=>{
+          const p=screen.get(node.id), Symbol=icon(node.kind)
+          if(!p) return null
+          const current=selected===node.id, highlighted=active===node.id
+          const r=radii.get(node.id)!, caption=labels.get(node.id)
+          const core=colors.includes(node.kind)?node.kind:'Other'
+          const glyph=core!=='Release' && (r>=9.4||highlighted)
+          return <g key={node.id} data-node={node.id} data-kind={node.kind} aria-pressed={current}
+            tabIndex={0} role="button" aria-label={node.kind+' '+node.label+version(node)}
+            opacity={!active||nearby.has(node.id)?1:.32}
+            onPointerEnter={()=>{if(!drag.current) highlight(node.id)}} onPointerLeave={()=>{if(!drag.current) highlight('')}}
+            onFocus={()=>highlight(node.id)} onBlur={()=>highlight('')}
+            onKeyDown={e=>{
+              if (e.key==='Enter'||e.key===' ') { e.preventDefault(); choose(node.id) }
+              if (e.key==='Escape') choose('')
+            }}
+            transform={'translate('+p.x+' '+p.y+')'}>
+            <title>{node.label+version(node)}</title>
+            <circle r={Math.max(15,r+4)} fill="transparent"/>
+            <circle className="kg-radiance" r={r*(highlighted?5:3.7)} fill={'url(#kg-aura-'+core+')'}/>
+            {(current||highlighted) && <circle r={r+5} fill="none" stroke="var(--node)" strokeWidth="1.4"/>}
+            <circle r={r} fill="var(--node)"/>
+            <circle r={r} fill="url(#kg-polish)"/>
+            {glyph && <Symbol x={-r*.59} y={-r*.59} color="var(--mark)" size={r*1.18} strokeWidth={2.2}/>}
+            {caption && <text x={caption.x} y={caption.y} dominantBaseline="central" textAnchor="middle">{shortLabel(node)}</text>}
+          </g>
+        })}
+      </g>
     </svg>
     <div className="kg-zoom">
-      <button aria-label="Zoom in" onClick={() => zoomBy(1.3)}><Plus/></button>
-      <button aria-label="Zoom out" onClick={() => zoomBy(.77)}><Minus/></button>
-      <button aria-label="Fit graph" onClick={() => fit(points)}><Maximize/></button>
+      <button aria-label="Zoom in" onClick={()=>zoomBy(1.3)}><Plus/></button>
+      <button aria-label="Zoom out" onClick={()=>zoomBy(.77)}><Minus/></button>
+      <button aria-label="Fit graph" onClick={()=>fit(points)}><Maximize/></button>
+      <button aria-label={dark?'Light graph':'Dark graph'} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
     </div>
   </div>
 }
