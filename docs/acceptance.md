@@ -4,7 +4,7 @@
 
 - Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.
 - Bản tích hợp dùng lại [phiên demo](../frontend/src/features/studio/DemoAccount.ts). Đăng nhập thành công và vào với tư cách khách đều dẫn tới Factory cùng origin. Nút Google ghi “Sắp có” và bị vô hiệu hóa. Bản riêng giữ tour văn phòng.
-- Đã bổ sung tình huống Playwright cho [desktop](../tests/e2e/public-office.spec.ts) và [điện thoại](../tests/e2e/workshop.spec.ts). Build, lint, Vitest và Playwright của bản tích hợp chưa chạy trên nhánh này. `scripts/vnpt-gcp` yêu cầu checkout `main` trên `phuoc-web-vm` khớp `origin/main`.
+- Sau khi gộp [PR #2](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/2), đã kiểm tra lại `b06813a` trên `phuoc-web-vm`. Build standalone, ESLint, TypeScript, 56 kiểm thử frontend và 15 hợp đồng API đạt. Cả 4 ca Playwright trong container cách ly đều đạt, gồm landing song ngữ, chuyển cảnh tới workflow, [đăng nhập trên điện thoại](../tests/e2e/workshop.spec.ts) và thao tác trên danh sách agent. Chưa chạy [smoke HTTPS](../tests/e2e/public-office.spec.ts) trên website công khai. Bằng chứng nằm trong `evidence/2816d908744f633ec5d7327710b98f203bd3664d/`.
 
 ## Agents · Menu cạnh tiêu đề và trang giới thiệu song ngữ · 21/12/2026
 
