@@ -38,7 +38,9 @@ flowchart LR
 4. **Test và Approve.** Theo chạy sandbox, Zara kiểm chính sách. Jude chỉ đóng gói khi quyết định duyệt khớp mã băm. Query và Canvas sửa chung bản nháp qua `If-Match`. Phiên bản cũ trả HTTP 412. Sau chỉnh sửa phải thử và duyệt lại.
 5. **Apply và Run.** Bàn trỏ đến `active_release_id`. Mỗi run ghim release và thế hệ kích hoạt. [Runtime](../backend/src/factory/sovereign/runtime.py) kiểm lại nguồn, quyền, đích và nội dung trước khi duyệt và giao. Mất xác nhận giữ `DELIVERY_UNKNOWN` để đối soát.
 
-**Cách đọc Canvas.** Ô vuông là skill, tên và mô tả nằm dưới biểu tượng. Khối dài hiển thị agent. Nút tròn nối nét đứt là phiên bản Decision Model do Kai ghim. Chọn nút này để xem bước tương ứng. Nút và cạnh nét đứt chỉ mô tả phụ thuộc, không tính vào số bước thực thi. Graph trong Agents và Skills/Tools dùng theme chung, nền trắng ở Light mode. Kéo để sắp xếp, chọn nút để xem quan hệ, mở Local Graph để điều chỉnh độ sâu.
+**Cách đọc Canvas.** Ô vuông là skill, tên và mô tả nằm dưới biểu tượng. Khối dài hiển thị agent. Nút tròn nối nét đứt là phiên bản Decision Model do Kai ghim. Chọn nút này để xem bước tương ứng. Nút và cạnh nét đứt chỉ mô tả phụ thuộc, không tính vào số bước thực thi.
+
+Trong **Agents**, mở [menu giữa mép dưới](images/agent-views/picker.png) để đổi từ **Cards** sang **Table** hoặc **Graph**. Cards và Table dùng chung bộ lọc và lịch sử chạy. Graph trong Agents và Skills/Tools dùng nền trắng ở Light mode. Kéo để sắp xếp, chọn nút để xem quan hệ. Trên Enterprise, mở Local Graph để điều chỉnh độ sâu.
 
 ## 3. Quyết định có thể truy nguyên
 

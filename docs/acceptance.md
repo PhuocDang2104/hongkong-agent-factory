@@ -1,5 +1,22 @@
 # Nghiệm thu ATOMS
 
+## Agents · Chọn chế độ hiển thị ở mép dưới · 21/12/2026
+
+Bản [3cf1934](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
+
+Khi mở **Agents** trong Canvas, **Cards** là chế độ mặc định. Menu ở giữa mép dưới mở lên trên, độc lập với vùng cuộn. Thanh tiêu đề giữ số bàn được gán và nút New agent. Nút Enterprise desks thu gọn ở góc dưới trái. **Table** hiển thị tên agent, bàn, trạng thái, lần chạy gần nhất và hành động. Hai dạng xem dùng chung bộ lọc và lịch sử. **Graph** dùng đồ thị phụ thuộc theo quyền trên Enterprise. Bản chạy độc lập dựng đồ thị từ dữ liệu workflow trên trình duyệt.
+
+[Cards](images/agent-views/cards.png) · [Menu Enterprise](images/agent-views/picker.png) · [Table](images/agent-views/table.png) · [Bảng bốn agent](images/agent-views/multiple.png) · [Table trên điện thoại](images/agent-views/mobile-table.png) · [Graph trên điện thoại](images/agent-views/mobile-graph.png) · [Menu bản độc lập](images/agent-views/browser-picker.png) · [Graph bản độc lập](images/agent-views/browser-graph.png)
+
+| Kiểm tra trên phuoc-web-vm | Kết quả |
+| --- | --- |
+| Build | ESLint, TypeScript, Vite, 56 kiểm thử frontend và 15 kiểm thử hợp đồng API VNPT đạt. |
+| Enterprise | 6/6 đạt. Kiểm tra menu bằng chuột và bàn phím, giữ bộ lọc, chạy từ Table và mở kết quả ở Cards. Xác minh vị trí bộ chọn trên desktop và màn hình rộng 390 px, 320 px. |
+| Hồi quy | 10/10 đạt. Kiểm tra danh sách bốn agent, cuộn cuối trang, đổi chế độ, xem lại kết quả. |
+| Bản chạy độc lập | Industry Radar có 13 nút. Nhấn Enter trên nút agent để xem 5 quan hệ. Viền chọn bám theo hình tròn của nút. Đã chạy từ Cards và mở lại kết quả từ Table. Không phát sinh yêu cầu API. |
+
+Bằng chứng nằm ở `evidence/3c59f589a91e32cfc742606bde06761775c2ffe7/` trên VM. Các lượt thử dùng mẫu tổng hợp.
+
 ## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
 
 Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
