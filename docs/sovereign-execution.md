@@ -91,12 +91,14 @@ Bản sao cấu hình chỉ lưu tham số đã đăng ký. Không thể thêm U
 
 ## Kiểm thử trên môi trường tách biệt
 
-Các tệp sau thuộc [backend/tests/sovereign](../backend/tests/sovereign). Chạy trên máy chủ thử theo [runbook Google Cloud](runbooks/gcp.md). Đối chiếu kết quả theo revision trong [biên bản nghiệm thu](acceptance.md).
+Các tệp sau thuộc [backend/tests/sovereign](../backend/tests/sovereign). Chạy trên máy chủ thử theo [runbook Studio Enterprise](runbooks/sovereign.md). Đối chiếu kết quả theo revision trong [biên bản nghiệm thu](acceptance.md).
 
 | Tệp | Nội dung |
 | --- | --- |
 | test_decision_compiler.py | Bảng quyết định, khóa phụ thuộc, cổng sai kiểu, cấm LLM, ngăn bỏ qua duyệt |
 | test_execution.py | Chạy từng nút, đối chiếu nguồn, chỉ thị nhúng, thời gian chờ và phân nhánh chứng từ |
+| test_factory.py | Phiên bản, checkpoint, RLS, API, sửa đồng thời, rollback và hiệu lực phiếu cũ |
+| test_knowledge.py | PostgreSQL, vector, Neo4j, S3, phân trang, thu hồi, mất kết nối và bằng chứng |
 | test_catalog.py | Danh mục giao diện và quyền tạo bản sao cấu hình |
 | test_runtime.py | Tenant giả lập riêng, PostgreSQL và LangGraph, thu hồi, kiểm tra trước gửi, lịch và chống xử lý trùng |
 

@@ -10,6 +10,7 @@
 
 | Môi trường | Phạm vi |
 | --- | --- |
+| Studio Enterprise trên staging | [Hướng dẫn mở và chạy thử](docs/runbooks/sovereign.md) · [Canvas, Graph và nghiệm thu](docs/acceptance.md). LangGraph, checkpoint PostgreSQL, Neo4j và S3 trên stack riêng. Dữ liệu nghiệp vụ giả lập. |
 | ATOMS nội bộ | Web riêng, API và PostgreSQL trong mạng cô lập trên VM thuộc VPC Google Cloud. Chỉ truy cập qua socket được bảo vệ. [Triển khai và truy cập](docs/runbooks/gcp.md). |
 | On-Premises | [Tải gói Linux x86_64 và SHA-256](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291). [Hướng dẫn cài đặt ngoại tuyến](ATOMS.md#83-cài-tại-chỗ-khi-máy-đích-không-có-internet) dùng cùng web riêng, FastAPI và PostgreSQL 16. |
 | VNPT AI Hackathon 2026 | Demo công khai dùng dữ liệu mẫu, cơ sở dữ liệu và mạng riêng biệt với bản nội bộ. Không dùng hồ sơ thật. |

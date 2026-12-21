@@ -1,5 +1,88 @@
 # Nghiệm thu ATOMS
 
+## Studio Enterprise · 21/12/2026
+
+Bản [26caf00](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
+
+[Hướng dẫn truy cập, migration và rollback](runbooks/sovereign.md) · [Mô hình quyết định và ca kiểm thử](sovereign-execution.md) · [Kế hoạch triển khai và hợp đồng API](../contracts/sovereign.md)
+
+### Giao diện
+
+[Toàn cảnh đồ thị](images/sovereign/upgrade-graph-global.png) · [Nền sáng](images/sovereign/upgrade-graph-light.png) · [Quan hệ của risk.read@2](images/sovereign/upgrade-graph-local-dark.png) · [Tác động thu hồi](images/sovereign/upgrade-graph-impact.png) · [Graph mobile](images/sovereign/upgrade-graph-mobile.png)
+
+[Canvas Web Monitor](images/sovereign/upgrade-web-canvas.png) · [Nhánh đã thử](images/sovereign/upgrade-canvas-tested.png) · [Canvas mobile](images/sovereign/upgrade-canvas-mobile.png) · [Bằng chứng P-024](images/sovereign/upgrade-tracker.png) · [Duyệt nháp](images/sovereign/upgrade-nudger.png) · [Activity](images/sovereign/upgrade-activity.png)
+
+### Kiểm tra chi tiết bản 26caf00
+
+| Phạm vi | Kết quả thực tế trên VM |
+| --- | --- |
+| Backend | Ruff sạch. 121 kiểm thử đạt trong 19,65 s. Gồm 15 hợp đồng VNPT, 10 danh mục, 34 quyết định và compiler, 44 thực thi, 5 Factory, 5 kho tri thức, 8 Runtime. 15 kiểm thử hợp đồng đã tính trong tổng. |
+| Frontend | ESLint, TypeScript, Vite và 56 kiểm thử trong 13 tệp đạt. Đã dựng image Studio riêng. |
+| Luồng trình duyệt | 5/5 đạt trong 55,1 s. Canvas chứng từ với 6 node và 7 cạnh, Web Monitor, cặp Procurement, Graph, sao chép skill. Kiểm tra trạng thái khi thử, sửa bằng lời và thủ công, lịch, rollback, thu gọn Agents, kéo, click, thu phóng, bàn phím, lọc, vùng lân cận và hai nền màu. |
+| Neo4j | Backfill 97 mục chỉ mục, 519 nút, 1.307 cạnh, 0 mục chờ tại lúc khởi động. Global Graph chụp từ NEO4J có 36 nút trên desktop và 12 nút trên mobile. Chọn risk.read@2 cho thấy 17 quan hệ và 37 phần tử chịu ảnh hưởng tại thời điểm chụp. |
+| Phân quyền | Hai yêu cầu xác nhận cạnh tranh chỉ có một giao dịch thành công. Bản nháp cũ trả 412. Bản chưa thử bị từ chối. Scope khác không đọc được sự kiện, checkpoint, record, cạnh, kết quả tìm kiếm và tệp. |
+| An toàn | P-024 chuyển từ RA-024@5 sang @6 trước khi duyệt hoặc gửi đều chặn phiếu cũ. Thu hồi risk.read@2 có hiệu lực khi Neo4j chưa đồng bộ. Hai lần duyệt chỉ tạo một lệnh. Mất xác nhận giữ DELIVERY_UNKNOWN. Tắt LLM chặn cả skill con, dự phòng và bàn kế. |
+| Lập lịch và phục hồi | Scheduler tạo run `c2926f9f-2e7f-41dc-9d29-e65a3ae8a393` trong 36 ms. Sau restart, phiên `6ce08f62-5fb8-4b2f-8a10-29d6def9b145` tiếp tục đến PROPOSE v2. Worker tiếp nhận phiếu `c31ba28d-baad-41b8-9682-4d405f222ed8` một lần, cố duyệt lại nhận 409. |
+
+Các lượt kiểm thử UI cuối dùng FIXTURE cho dữ liệu vào, không gọi mô hình và không phát sinh chi phí mô hình. Nhật ký `sovereign-test.txt` ghi kết quả theo tên từng test. Các lượt chạy runtime có trong `sovereign-qa.txt` và các bản ghi có phạm vi của PostgreSQL.
+
+| Lượt chạy | Run ID | Kết quả | Thời gian |
+| --- | --- | --- | ---: |
+| Web | `6a02dc6c-f822-4c59-b122-eec6e79dbd6c` | OK | 63 ms |
+| Web lặp | `b9b51456-12ab-489c-8f93-fb54dcd3ebb3` | NO_CHANGE | 136 ms |
+| Web thiếu nguồn | `8bbd5b84-b4a9-48fc-b107-98bbc109ff76` | PARTIAL | 94 ms |
+| Tracker độc lập | `5ce29089-085b-4d17-805c-86fcbe7d34af` | OK | 198 ms |
+| Tracker có bàn giao | `34fd736b-ed42-473e-afbb-fe46b2fbb096` | OK | 187 ms |
+| Nudger từ Tracker | `2fd4513e-e850-40de-9c38-9e3378604d58` | OK | 28 ms |
+
+### Hồi quy và truy xuất tri thức
+
+Cả 10 kiểm thử giao diện cũ đạt trong 51,2 s trên staging. So sánh 24 ảnh cùng kích thước với thư mục `49772b469aa47c363f044f17df3d92ac7180e6d7/private` cho thấy 5 ảnh trùng từng pixel và 19 ảnh khác. Ba ảnh trụ cột trùng khớp. Khác biệt lớn nhất ở hero 390 px là 30,784/255 do khung hình cảnh 3D. Mã landing không thay đổi. Đã xem riêng [Agents trên mobile](images/sovereign/upgrade-desks-mobile.png), thu gọn bàn Enterprise mặc định để thẻ cũ không bị che. Các khu vực thêm Graph, tra cứu, skill và hoạt động có thay đổi bố cục. Chênh lệch tuyệt đối trung bình của từng ảnh nằm trong `sovereign-compare.txt`.
+
+Lượt `sovereign-knowledge` dùng cùng 4 truy vấn mẫu và top 5 cho mọi phương pháp. Đo p95 theo thứ hạng gần nhất, nên ở đây p95 bằng quan sát lớn nhất của mỗi nhóm. Độ chính xác yêu cầu tập tham chiếu đúng bằng đáp án và có vị trí nguồn. Mỗi câu truy vấn có một tool bắt buộc. Chi phí gọi mô hình ở cả bốn nhóm bằng 0.
+
+| Cách tìm | Recall@5 | Workflow qua thử | Trích dẫn đúng | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| SQL và từ khóa | 3/4 | 3/4 | 3/4 | 11,13 ms |
+| Thêm vector | 4/4 | 4/4 | 4/4 | 10,71 ms |
+| Thêm KG | 4/4 | 4/4 | 4/4 | 169,75 ms |
+| GraphRAG | 4/4 | 4/4 | 4/4 | 95,97 ms |
+
+Tập kiểm tra nhỏ này đo tính đúng của ví dụ. Chưa có cơ sở để suy rộng sang tải ngân hàng, tập đánh giá độc lập hoặc SLA. Ngoài gateway LIVE đã nêu, các lượt sau được chạy bằng fixture. Kiểm tra `sovereign-audit` của bản 26caf00 cũng không phát hiện khóa trong các phạm vi đã quét.
+
+### Thử qua sản phẩm với OpenAI
+
+Ngày 21/12, Playwright trên VM đã bật LIVE cho Web Knowledge Monitor ở [e0b1767](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e0b1767). Gateway gọi Responses API một lần với `gpt-4.1-mini`, `store=false` và tối đa 100 token đầu ra. Mục tiêu tổng hợp cố định được diễn đạt lại trên thẻ persona. Mã đối chiếu đã băm `cc680506f1c196a1`, 4.430 ms, tổng 87 token. Nhà cung cấp không trả chi phí. Cùng mã xuất hiện trên các bước sau vì metadata được lưu cùng phiên. Các quyết định dùng quy tắc hoặc phân loại tại máy. Không chuyển khóa về máy người dùng.
+
+| Ca chạy phiên bản e0b1767 | Run ID | Thời gian runtime | Quan sát |
+| --- | --- | ---: | --- |
+| Web mặc định | `928eb22c-e47f-41e9-956c-39a23557abfe` | 142 ms | OK, hai bản nháp độc lập |
+| Web chạy lại | `2c2da745-6512-43d5-830c-75d25570dcea` | 54 ms | NO_CHANGE, không tạo nháp |
+| Web mất nguồn B | `3ad4a435-7a89-4353-b165-0d78581ff1cf` | 65 ms | PARTIAL, giữ mốc trước |
+| Tracker | `10113a25-bfad-48ec-9aec-c1c3fdff088f` | 210 ms | Bốn trạng thái, truy vết P-024 |
+| Tracker có bàn giao | `142d7e86-68c3-4594-833d-ea8134d58c5c` | 163 ms | Chuyển năm trường của dòng chờ |
+| Nudger | `0da9931e-cea3-4f22-908c-c15b89bc7057` | 26 ms | Một thư thử, sửa tạo phiếu mới |
+
+Các run trên đọc nguồn mô phỏng. Số ms đo ở runtime của đồ thị trước bước lập chỉ mục, không bao gồm mạng trình duyệt. Job LIVE `d4bdd7dc-7a98-4616-b672-7e98b40d2255` tạo release `550a75c1-ffc9-4c5b-9fa2-ff38c35523e2`. Release Tracker `003626aa-2bb3-47f7-8198-cc747394383f` và Nudger `bc586947-15cd-4ad4-b38b-baca4e60bb4c` bật without an LLM. Cả 4 kịch bản UI của lần này thành công. Kiểm tra riêng không tìm thấy khóa trong tệp Git, bản phân phối web, log staging hay evidence của revision.
+
+### Bằng chứng trên máy chủ
+
+Thư mục `/srv/vnpt-agent-factory/evidence/<tree>/` dùng Git tree của bản được kiểm thử. Tên file log trùng tên tác vụ và đuôi `.txt`. Ảnh staging nằm trong `stage/`. Dữ liệu nhạy cảm, bản ghi thô và secret không được đưa vào Git.
+
+| Revision | Git tree | Mục đích |
+| --- | --- | --- |
+| 09a082a | `7eef9cf39853611bb0c60d60966e03007cdc3a1a` | Kiểm thử nền, 15 backend, 51 frontend, 10 private và 3 HTTPS |
+| e0b1767 | `18288fc0269deb097f48c7e753887d1e0df63b7c` | sovereign-live, sovereign-audit |
+| 52d3629 | `699d64c50bccf5c252f8be2c8d52783205e4e147` | Scheduler, tiếp tục sau khởi động lại, so ảnh và benchmark |
+| a572445 | `a006911781d3cb7861f5586a20e30f019c4fed70` | Graph tương tác và Canvas, 5 luồng giao diện |
+| 26caf00 | `7d9b83c5f4d4c31482490d37adef0675d9345659` | Bản tinh chỉnh giao diện, kiểm thử chi tiết |
+
+Tại 52d3629, scheduler dùng role riêng đã tạo run `645ff781-4eed-4323-9182-aa843500f3de` trong 39 ms. Sau khi API khởi động lại, job `e9326748-cd3f-43eb-8952-b9738fe53cf3` tiếp tục đúng phiên sang PROPOSE v2. Phiếu `6ea9398e-f648-4646-baac-256a3e4f7bca` được duyệt đúng một lần, lượt lặp trả 409 và worker ghi nhận biên nhận FIXTURE. Trong lúc API khởi động có phản hồi 502 tạm thời, bước kiểm tra chờ dịch vụ sẵn sàng rồi mới tiếp tục.
+
+### Giới hạn đã biết
+
+Nguồn RSS, hợp đồng, Risk, thư mục, email, các thao tác VNPT và kênh trả lời là fixture hoặc chưa cấp cấu hình LIVE. SmartBot có điều kiện đồng ý và nhãn có cấu trúc trong adapter riêng. Không gửi ra ngoài, không ký, không phê duyệt nghiệp vụ. Phiên Learn ghi lại các bước do người dùng nhập. API staging dùng tài khoản mô phỏng sau SSH, chưa kiểm chứng SSO ngân hàng hay hệ thống nguồn thật. Bản dùng chung chỉ phục vụ thử nghiệm. Các mục nghiệm thu VNPT và Trade Finance cũ bên dưới thuộc các đợt triển khai riêng.
+
 ## Khôi phục hero và giảm zoom · 20/12/2026
 
 Bản [60e807b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên [ATOMS](https://atoms-vnpt.duckdns.org/) khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
