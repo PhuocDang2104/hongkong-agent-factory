@@ -128,7 +128,7 @@
 /* Keep the menu inside the directory header, above the graph and scrolling list. */
 .page-agents { min-height:0 }
 .studio .page-agents .work-tools { flex-wrap:nowrap; z-index:3 }
-.studio .page-agents .work-tools h2 { border-right:1px solid var(--edge); padding-right:14px; margin-right:3px }
+.studio .page-agents .work-tools h2 { border-right:1px solid var(--edge); padding-right:14px; margin:0 3px 0 0 }
 .agent-views { position:relative; flex:none }
 .studio .agent-view-trigger, .agent-views [role=menu] {
   background:var(--surface); border:1px solid var(--edge); border-radius:9px;
