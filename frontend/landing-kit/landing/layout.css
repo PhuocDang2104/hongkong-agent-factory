@@ -107,8 +107,7 @@ html[lang=vi] .bank h2{line-height:1.08}
 header .languages button{height:100%;font-size:.95em;transition:background .32s,box-shadow .32s}
 header .languages button[aria-pressed=false]{color:#636875}
 header .login{margin-left:0}
-html[lang=vi] body,html[lang=vi] :is(button,select,a){font-family:Arial,sans-serif}
-html[lang=vi] h1{font-family:FK,Arial,sans-serif}
+html[lang=vi] body:where(.signin-page),html[lang=vi] :where(.signin-page) :is(button,select,a){font-family:Arial,sans-serif}
 html[lang=vi] .intro h2{line-height:1.12}
 html[lang=vi] .node{font-size:1.52cqw}
 html[lang=vi] .caption p{width:28em}
@@ -218,7 +217,7 @@ html[lang=vi] .caption p{width:28em}
 /* The rear photograph and its display sit in one camera frame. */
 #set{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
 .reverse{display:block;width:100%;height:100%}
-#set .display{position:absolute;top:0;left:0;width:1600px;height:980px;transform-origin:0 0;border-radius:18px;overflow:hidden;font:400 42px/1.23 "Segoe UI",Arial,sans-serif;color:#142035}
+#set .display{position:absolute;top:0;left:0;width:1600px;height:980px;transform-origin:0 0;border-radius:18px;overflow:hidden;font:400 42px/1.23 var(--tour-font);color:#142035}
 .display:after{content:"";position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(ellipse at 52% 52%,#15284703 14%,#071b3e11 84%,#07142c29),
  linear-gradient(115deg,transparent 51%,#ffffff24 51.1%,#ffffff04 61%,transparent 61.1% 62.5%,#ffffff10 62.6%,transparent 82%) calc(50% - var(--look-x,0)*13%) 50%/158% 100%,
@@ -229,14 +228,14 @@ html[lang=vi] .caption p{width:28em}
 .suggestion-source .app-icon{width:72px;height:72px;border-radius:20px;background:linear-gradient(#518fff,#164fea);box-shadow:0 6px 16px #2562dd26}
 .suggestion-source b{font-weight:600;letter-spacing:-.035em}
 .suggestion-source small{margin-left:auto;font-size:32px;color:#64748c}
-#suggestion-title,#editor-title{font:600 66px/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:-.043em;margin:0}
+#suggestion-title,#editor-title{font:600 66px/1.1 var(--tour-font);letter-spacing:-.043em;margin:0}
 .suggestion p{font-size:44px;letter-spacing:-.024em;color:#42506a;line-height:1.26;text-wrap:pretty}
 .suggestion-actions{justify-content:space-between;margin-top:11px}
 .preview-flow{gap:18px}
 .preview-flow .app-icon{width:86px;height:86px;background:white;box-shadow:0 5px 18px #2f527515;border:2px solid #dfe7f2;border-radius:22px}
 .preview-flow .app-icon svg{width:67%;height:67%}
 .preview-flow>svg{width:44px;height:44px;color:#8497b1}
-.suggestion-actions button{position:relative;gap:28px;padding:0 42px;height:104px;border-radius:52px;color:white;background:#1d5af4;font:500 40px/1 "Segoe UI",Arial,sans-serif;letter-spacing:-.03em;box-shadow:0 9px 23px #1f63f529}
+.suggestion-actions button{position:relative;gap:28px;padding:0 42px;height:104px;border-radius:52px;color:white;background:#1d5af4;font:500 40px/1 var(--tour-font);letter-spacing:-.03em;box-shadow:0 9px 23px #1f63f529}
 .suggestion-actions button::after{content:"";position:absolute;inset:-18px -28px}
 .suggestion-actions button:hover{background:#1044cb}
 .suggestion-actions button:focus-visible{outline:7px solid #729dff;outline-offset:9px}
@@ -251,13 +250,13 @@ html[lang=vi] .caption p{width:28em}
 .prompt-answer .suggestion-source{gap:17px}
 .prompt-answer .suggestion-source .app-icon{width:64px;height:64px;border-radius:18px}
 .prompt-answer b{font-size:37px;line-height:1.1}
-#prompt-title{font:500 47px/1.18 "Segoe UI",Arial,sans-serif;letter-spacing:-.032em;margin:0;text-wrap:pretty}
+#prompt-title{font:500 47px/1.18 var(--tour-font);letter-spacing:-.032em;margin:0;text-wrap:pretty}
 .prompt-decisions{margin:0;justify-content:space-between;gap:44px}
 #edit-request{background:transparent;color:#42516c;box-shadow:none;gap:18px;padding:0 15px}
 #edit-request:hover,#cancel-request:hover{color:#1456ea}
 #edit-request svg{width:1.02em;height:1.02em}
 .prompt-decisions button::after{inset:-10px -12px}
-#cancel-request{margin-left:auto;font:400 36px/1.1 "Segoe UI",Arial,sans-serif;color:#42516c}
+#cancel-request{margin-left:auto;font:400 36px/1.1 var(--tour-font);color:#42516c}
 #editor-title{font-size:60px}
 .node .user-task{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-aspect-ratio:1/1){
@@ -271,7 +270,7 @@ html[lang=vi] .caption p{width:28em}
 #studio:not([inert]) :is(.offer-view,.prompt-view):not([inert]) :is(button,textarea){pointer-events:auto}
 .composer{padding:28px 30px 23px 36px;border:3px solid #bed4fc;border-radius:38px;background:#fff;box-shadow:0 12px 50px #1858e413,0 0 0 8px #287fff09;transition:border-color .2s,box-shadow .2s}
 .composer:focus-within{border-color:#347aff;box-shadow:0 14px 45px #1d5af41e,0 0 0 8px #236cff17}
-#task-prompt{display:block;resize:none;overscroll-behavior:contain;scrollbar-width:thin;outline:none;border:0;padding:0;margin:0;width:100%;background:transparent;color:inherit;font:400 46px/1.23 "Segoe UI",Arial,sans-serif;letter-spacing:-.024em;caret-color:#145cf5;user-select:text}
+#task-prompt{display:block;resize:none;overscroll-behavior:contain;scrollbar-width:thin;outline:none;border:0;padding:0;margin:0;width:100%;background:transparent;color:inherit;font:400 46px/1.23 var(--tour-font);letter-spacing:-.024em;caret-color:#145cf5;user-select:text}
 #task-prompt::placeholder{color:#637490;opacity:1}
 .composer-foot,.composer-foot small{display:flex;align-items:center}
 .composer-foot{justify-content:space-between;margin-top:10px}
@@ -334,7 +333,7 @@ body.film header .login{background:#fff}
 .home .wordmark .tour{background:#fbfbfbeb;border-color:#16171b22;color:#101218;box-shadow:0 4px 24px #090e1a0b}
 .home .wordmark .tour span{background:#141a2514;color:#101218}
 .home .wordmark .tour:hover{background:white}
-.home .intro p{max-width:23vw}
+.home .intro p{max-width:23vw;text-wrap:balance}
 .home .intro h2{font-size:min(2.5vw,4.6svh)}
 .home{isolation:auto}
 #photo{will-change:transform}

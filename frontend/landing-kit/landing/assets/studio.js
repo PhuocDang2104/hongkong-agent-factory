@@ -7,6 +7,7 @@ function screenProjection(corners){
  return 'matrix3d('+[(c-a+c*u)/1600,(d-b+d*u)/1600,0,u/1600,(g-a+g*t)/980,(h-b+h*t)/980,0,t/980,0,0,1,0,a,b,0,1].join(',')+')';
 }
 export function createStudio(canvas,drawAppIcon){
+ const uiFont=getComputedStyle(canvas).fontFamily;
  const displayBox=canvas.parentElement,set=displayBox.parentElement,c=canvas.getContext('2d',{alpha:false});
  const suggestion=displayBox.querySelector('.suggestion');
  const tags=Array.from(set.querySelectorAll('.insight'));
@@ -34,7 +35,7 @@ export function createStudio(canvas,drawAppIcon){
    return g;
  }
  function label(text,x,y,size,color='#1b2330',weight=400,align='left',spacing=-.5){
-   c.font=weight+' '+size+'px "Segoe UI",Arial,sans-serif';
+   c.font=weight+' '+size+'px '+uiFont;
    c.fillStyle=color;c.textAlign=align;c.letterSpacing=spacing+'px';c.fillText(text,x,y);
    c.letterSpacing='0px';
    return c.measureText(text).width;

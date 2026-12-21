@@ -4,6 +4,24 @@ import { shot } from './session'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
 
+async function expectTourFonts(page: Page) {
+  const wordmark = page.locator('.wordmark h1:not([aria-hidden])')
+  await expect(wordmark).toHaveCSS('font-family', /^["']?FK["']?,/)
+  await expect(wordmark).toHaveCSS('font-weight', '400')
+  for (const selector of ['.intro h2', '.intro p', 'header .try', '#task-prompt', '#agent-name', '.pillars article:first-child p']) {
+    await expect(page.locator(selector)).toHaveCSS('font-family', /^["']?Inter Variable["']?,/)
+  }
+  // Check the faces used by the visible copy, including Vietnamese glyphs.
+  for (const sample of [wordmark, page.locator('.intro h2')]) {
+    const loaded = await sample.evaluate(async (el) => {
+      const family = getComputedStyle(el).fontFamily
+      const faces = await document.fonts.load('400 16px ' + family, el.textContent || '')
+      return faces.length > 0 && faces.every(face => face.status === 'loaded')
+    })
+    expect(loaded).toBe(true)
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
@@ -12,6 +30,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.goto('/')
   await expect(page.locator('.intro h2')).toContainText('Proactive AI agents')
+  await expectTourFonts(page)
   await expect(button(page, 'English')).toHaveAttribute('aria-pressed', 'true')
   const section = page.locator('#sovereignty')
   await expect(section.locator('.pillars article')).toHaveCount(4)
@@ -24,6 +43,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await button(page, 'Tiếng Việt').press('Space')
   await expect(section).toContainText('Ngân hàng kiểm soát dữ liệu')
   await expect(page.locator('.privacy')).toContainText('ATOMS bảo vệ dữ liệu')
+  await expectTourFonts(page)
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 690 })
     await page.keyboard.press('Home')
