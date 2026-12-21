@@ -32,7 +32,6 @@
 @media (max-aspect-ratio: 4/5), (max-width: 660px) and (orientation:portrait) {
  :root{--edge:5.1vw;--vert:max(2.7svh,env(safe-area-inset-top,0px));--nav:clamp(32px,8.4vw,42px);--ui:clamp(12px,3.22vw,16px)}
  header{gap:1.4vw}
- header .login{padding:0 1em}
  header .try{gap:.48em;padding:0 .83em 0 1em}
  #menu-toggle{gap:.54em;padding:0 .94em}
 
@@ -106,7 +105,6 @@ body.in-bank header::before{content:"";pointer-events:none;position:absolute;z-i
 html[lang=vi] .bank h2{line-height:1.08}
 header .languages button{height:100%;font-size:.95em;transition:background .32s,box-shadow .32s}
 header .languages button[aria-pressed=false]{color:#636875}
-header .login{margin-left:0}
 html[lang=vi] body:where(.signin-page),html[lang=vi] :where(.signin-page) :is(button,select,a){font-family:Arial,sans-serif}
 html[lang=vi] .intro h2{line-height:1.12}
 html[lang=vi] .node{font-size:1.52cqw}
@@ -115,7 +113,6 @@ html[lang=vi] .caption p{width:28em}
  header .languages button span{display:none}
  header .languages button:after{content:attr(data-lang);text-transform:uppercase}
  header .languages button{padding:0 .68em}
- header .login{padding:0 .83em}
  #menu-toggle{padding:0 .89em}
  #menu-toggle span:last-child{display:none}
  header .try{padding:0 .87em}
@@ -317,12 +314,11 @@ html[lang=vi] .caption p{width:28em}
 .steps.on-film button{color:#fffd;border-color:#fff3;background:#13192938;backdrop-filter:blur(13px)}
 .steps.on-film button[aria-current]{background:#ffffff1f;color:#fff}
 .steps.on-film button:before{background:#fff2}
-body.film header .glass:not(.login){background:#17181b66;border-color:#ffffff32;color:white}
+body.film header .glass{background:#17181b66;border-color:#ffffff32;color:white}
 body.film .brand img{filter:none}
 body.film .rail:not(.expanded) button{background:#8889}
 body.film .rail:not(.expanded) button[aria-current]{background:#141e32;box-shadow:0 0 2px #fffc}
 body.film header .languages{box-shadow:0 1px 10px #0002}
-body.film header .login{background:#fff}
 #orbit{left:50%;top:50%;width:var(--size,112vh);transform-origin:50% 50%;clip-path:none}
 #portrait,.fallback{will-change:opacity}
 .home .wordmark h1{color:white;mix-blend-mode:difference}
@@ -349,7 +345,7 @@ body.film header .login{background:#fff}
  .insight{font-size:27px}
  .bank-rule{left:9%;top:21%}.routine{right:5%;top:52.4%}.secure{left:5%;top:52%}
  #studio:after{mask-image:none;background:linear-gradient(0deg,#080f1bbb,transparent 31%)}
- body.film header .glass:not(.login){background:#fafafac9;border-color:#171e2914;color:#17181b}
+ body.film header .glass{background:#fafafac9;border-color:#171e2914;color:#17181b}
  body.film .brand img{filter:invert(1)}
 }
 @media(max-aspect-ratio:4/5),(max-width:660px) and (orientation:portrait){

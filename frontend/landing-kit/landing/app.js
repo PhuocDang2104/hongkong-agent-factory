@@ -243,7 +243,6 @@ const templates=[
  ['.end-links button','Tìm hiểu ATOMS '],['.outro p','Tạo AI agent đầu tiên.'],
  ['#bank-heading','Bốn trụ cột<br>chủ quyền số.'],
  ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
- ['.login','Đăng nhập'],
  ['.try','Mở Factory '],['.outro .try','Mở Factory '],['[data-replay]','Xem lại'],
  ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']
 ].map(([selector,vn])=>{
@@ -263,7 +262,7 @@ const viCards={
 function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;
  try { sessionStorage.setItem('atoms.language',value) } catch { /* Storage is optional. */ }
- $('.login')?.setAttribute('href',vi?'/login?lang=vi':'/login');
+ all('a.try, a.agent-open').forEach(link=>link.href=vi?'/login?lang=vi':'/login');
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));

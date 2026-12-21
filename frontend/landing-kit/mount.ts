@@ -4,7 +4,7 @@ import { setupLogin } from './login'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
-export async function mountLanding({ login, signedIn }: { login: boolean, signedIn: boolean }) {
+export async function mountLanding(login: boolean) {
   const page = new DOMParser().parseFromString(login ? loginMarkup : tourMarkup, 'text/html')
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
@@ -34,7 +34,6 @@ export async function mountLanding({ login, signedIn }: { login: boolean, signed
   }
   try {
     await Promise.all(styles)
-    if (signedIn) page.querySelector('a.login')?.remove()
     document.body.replaceWith(page.body)
     if (login) setupLogin()
     await Promise.all(scripts.map(src => new Promise<void>((resolve, reject) => {
@@ -50,8 +49,14 @@ export async function mountLanding({ login, signedIn }: { login: boolean, signed
     // Keep the workspace accessible if a static file failed to download.
     document.body.className = ''
     const factory = document.createElement('a')
-    factory.href = '/?view=building'
-    factory.textContent = 'Open Factory'
-    document.body.replaceChildren('This ATOMS page could not load. ', factory)
+    const vi = new URLSearchParams(location.search).get('lang') === 'vi'
+    if (login) {
+      factory.href = '/?view=building'
+      factory.textContent = vi ? 'Vào với tư cách khách' : 'Try as guest'
+    } else {
+      factory.href = vi ? '/login?lang=vi' : '/login'
+      factory.textContent = vi ? 'Mở Factory' : 'Open Factory'
+    }
+    document.body.replaceChildren(vi ? 'Không thể tải trang ATOMS. ' : 'This ATOMS page could not load. ', factory)
   }
 }

@@ -48,7 +48,6 @@ header>*{height:var(--nav);pointer-events:auto}
 .try svg{transform:rotate(-45deg);transition:translate .3s}
 .try:hover{background:#344158}
 .try:hover svg{translate:2px -2px}
-header .login{margin-left:auto;padding:0 1.17em}
 #directory{position:fixed;z-index:9;top:calc(var(--vert) + var(--nav) + 12px);left:var(--edge);min-width:16rem;max-height:calc(100svh - var(--vert) - var(--nav) - 24px);overflow-y:auto;overscroll-behavior:contain;border-radius:1.45em;background-color:#fffffff5;padding:.55em;box-shadow:0 30px 80px #0002;animation:reveal .28s both}
 @keyframes reveal{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:none}}
 #directory button{display:flex;width:100%;justify-content:flex-start;padding:.9em 1em;gap:2em;border-radius:.95em;font-size:1.1em}
