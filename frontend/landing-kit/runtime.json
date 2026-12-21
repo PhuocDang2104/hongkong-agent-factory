@@ -1,5 +1,11 @@
 {
   "app.js": "text/javascript",
+  "finale.js": "text/javascript",
+  "finale.css": "text/css",
+  "assets/horizon-minh.webp": "image/webp",
+  "assets/horizon-meadow.webp": "image/webp",
+  "assets/horizon-field.webp": "image/webp",
+  "assets/horizon-lake.webp": "image/webp",
   "cards.js": "text/javascript",
   "scene.js": "text/javascript",
   "style.css": "text/css",

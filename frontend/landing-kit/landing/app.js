@@ -3,6 +3,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 function ramp(a,b,v){const p=clamp((v-a)/(b-a));return p*p*(3-2*p)}
 const lerp=(a,b,f)=>a+(b-a)*f;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const finale=createFinale($('#finale'),motion);
 const mobile=window.matchMedia('(max-aspect-ratio: 4/5), (max-width: 660px) and (orientation: portrait)');
 const track=$('.scroll-track'),panels=all('.panel'),steps=$('.steps'),nav=$('#directory'),toggle=$('#menu-toggle');
 const photo=$('#photo'),actor=$('.actor'),studio=$('#studio'),rail=$('.rail'),bank=$('.bank'),stage=$('.stage');
@@ -36,6 +37,7 @@ function layout(){
  actor.style.setProperty('--size',pictureWidth+'px');
  field.width=Math.round(width*dpr);field.height=Math.round(height*dpr);
  ctx.setTransform(dpr,0,0,dpr,0,0);
+ finale.layout(width,height);
  if(oldH&&oldH!==height&&scrollY<marks[5])window.scrollTo(0,scrollY*height/oldH);
  force=true;
 }
@@ -56,18 +58,49 @@ const position=y=>{
  if(i===-1)return 5;
  return i===0?0:i-1+clamp((y-marks[i-1])/(marks[i]-marks[i-1]));
 };
+// The tour advances one scene at a time. Free scrolling starts at the top
+// of Sovereignty, where scrolling back up returns to the last tour scene.
+const inReadingSection=(delta,y=scrollY)=>y>marks[5]+1||(delta>0&&y>=marks[5]-1);
 const wheel={last:-Infinity,dir:0,sum:0,lock:0,anchor:0};
-let drive=null, touch=null, settleTimer;
-function cancel(){drive?.kill();drive=null;clearTimeout(settleTimer)}
-function toY(y,duration,delay=0){
- cancel();const cursor={y:scrollY/rootH},end=y/rootH;
+const scrollLerp=.065;
+let drive=null,glide=null,scrollLimit=0,touch=null,settleTimer;
+// The accordion and language switch can change page height without resizing
+// the viewport. Avoid forcing layout after every camera transform.
+const pageSize=new ResizeObserver(()=>{
+ scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
+ oldScroll=-1;
+});
+pageSize.observe(document.body);
+function cancel(){drive?.kill();drive=null;glide=null;clearTimeout(settleTimer)}
+function glideBy(delta){
+ if(drive)cancel();
+ wheel.sum=0;wheel.lock=0;
+ // Drop leftover momentum immediately on reversal, including trackpad input.
+ if(!glide||(glide.target-glide.y)*delta<0)glide={y:scrollY,target:scrollY};
+ glide.target+=delta;
+}
+function moveScroll(dt){
+ if(!glide)return;
+ // Yield to browser navigation, focus changes, and native touch scrolling.
+ if(Math.abs(scrollY-glide.y)>1){glide=null;return}
+ glide.target=Math.max(marks[5],Math.min(scrollLimit,glide.target));
+ glide.y=lerp(glide.y,glide.target,1-Math.exp(-60*scrollLerp*dt/1000));
+ const done=Math.abs(glide.target-glide.y)<.5;
+ window.scrollTo(0,done?glide.target:glide.y);
+ if(done)glide=null;
+}
+function toY(y,duration){
+ cancel();
  if(reduced()||duration===0){window.scrollTo(0,y);wheel.lock=0;return}
- drive=gsap.to(cursor,{y:end,duration,delay,ease:'sine.inOut',onUpdate:()=>window.scrollTo(0,cursor.y*rootH),onComplete:()=>{drive=null;if(!wheel.sum)wheel.anchor=scrollY}});
+ const cursor={y:scrollY/rootH};
+ drive=gsap.to(cursor,{y:y/rootH,duration,ease:'sine.inOut',
+   onUpdate:()=>window.scrollTo(0,cursor.y*rootH),
+   onComplete:()=>{drive=null;if(!wheel.sum)wheel.anchor=scrollY}});
 }
 function go(i,instant=false){
  if(opening)finishOpening(true);
  menu(false);i=Math.max(0,Math.min(5,i));
- const current=position(scrollY),diff=Math.abs(current-i);
+ const current=position(scrollY),diff=Math.abs(current-i)+Math.max(0,scrollY-marks[5])/height;
  const low=Math.min(i,current),high=Math.max(i,current);
  const seconds=high<=.501?3.1:low<.999?4.14:
    low>=1.499&&high<=2.001?2.6*Math.SQRT2:low<1.999?2.6:
@@ -80,6 +113,7 @@ function go(i,instant=false){
  if(reduced())setPanel(Math.min(4,i));
 }
 all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
+ if(['#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  go(+button.dataset.go===4?5:+button.dataset.go);
 }));
 // Keep the user's text on the page, including when switching languages.
@@ -130,16 +164,17 @@ function snap(dir,from){
  go(dest);
 }
 window.addEventListener('wheel',e=>{
- if(e.target.closest('#directory')||e.target===promptField&&promptField.scrollHeight>promptField.clientHeight+1)return;
- if(e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;
-
+ if(e.defaultPrevented||!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ if(e.target.closest?.('#directory')||e.target===promptField&&promptField.scrollHeight>promptField.clientHeight+1)return;
  const now=performance.now(),sign=Math.sign(e.deltaY),gap=now-wheel.last;
- const delta=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?rootH:1);
- if(scrollY>=marks[5]-1&&(sign>0||scrollY>marks[5]+2)){
-    if(drive&&now>=wheel.lock)cancel();
-    wheel.last=now;wheel.sum=0;wheel.anchor=scrollY;return;
+ if(inReadingSection(sign)){
+   if(reduced())return;
+   e.preventDefault();
+   glideBy(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1));
+   return;
  }
  e.preventDefault();
+ const delta=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?rootH:1);
  if(now<wheel.lock&&drive){
    if(sign===wheel.dir||gap<140){wheel.last=now;return}
    cancel();wheel.lock=0;
@@ -151,7 +186,7 @@ window.addEventListener('wheel',e=>{
  wheel.dir=sign;wheel.last=now;
  const nearest=chapters.map(yFor).reduce((best,v)=>Math.abs(v-scrollY)<Math.abs(best-scrollY)?v:best,0);
  if(Math.abs(nearest-scrollY)<2&&wheel.sum===0)wheel.anchor=nearest;
- if((sign<0&&scrollY<1)||(sign>0&&scrollY>=marks[5]-1))return;
+ if(sign<0&&scrollY<1)return;
  // Accumulate intent while maintaining the actual physical scroll position.
  // A short wheel nudge starts the shot, a full gesture carries it to its rest frame.
  wheel.sum+=Math.abs(delta);
@@ -167,7 +202,7 @@ window.addEventListener('wheel',e=>{
 // One vertical touch gesture drives the same timeline as a wheel gesture.
 // Let native scrolling handle the bank section, form controls and pinch zoom.
 window.addEventListener('touchstart',e=>{
- touch=null;
+ touch=null;glide=null;
  if(e.touches.length!==1||scrollY>marks[5]+1||e.target.closest('select,input,textarea,#directory'))return;
  const finger=e.touches[0];
  touch={x:finger.clientX,y:finger.clientY,start:scrollY,handled:false};
@@ -176,7 +211,7 @@ window.addEventListener('touchmove',e=>{
  if(!touch||e.touches.length!==1)return;
  const finger=e.touches[0],dy=touch.y-finger.clientY;
  if(Math.abs(dy)<Math.abs(finger.clientX-touch.x))return;
- if(!touch.handled&&touch.start>=marks[5]-1&&dy>0){touch=null;return}
+ if(!touch.handled&&inReadingSection(dy,touch.start)){touch=null;return}
  if(e.cancelable)e.preventDefault();
  if(touch.handled||Math.abs(dy)<24)return;
  touch.handled=true;
@@ -191,8 +226,12 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!nav.hidden){menu(false);toggle.focus({preventScroll:true});return}
  if(e.target.matches('select,input,summary,button')&&e.key===' '||e.target.matches('select,input,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;
  const idx=nearestChapter(position(scrollY));
- if(idx===5&&['ArrowDown','PageDown',' ','End'].includes(e.key))return;
- if(scrollY>marks[5]+1&&['ArrowUp','PageUp'].includes(e.key))return;
+ const delta={ArrowDown:64,ArrowUp:-64,PageDown:height*.86,PageUp:-height*.86,' ':(e.shiftKey?-1:1)*height*.86}[e.key];
+ if(inReadingSection(1)&&e.key==='End'){cancel();return}
+ if(delta&&inReadingSection(delta)){
+   if(!reduced()){e.preventDefault();glideBy(delta)}
+   return;
+ }
  const step=chapters.indexOf(idx),up=chapters[step-1]??0,down=chapters[step+1]??5;
  const map={ArrowDown:down,' ':e.shiftKey?up:down,ArrowUp:up,PageDown:down,PageUp:up,Home:0,End:5};
  if(e.key in map){e.preventDefault();if(!e.repeat)go(map[e.key])}
@@ -252,7 +291,6 @@ const templates=[
  ['#bank-heading','Bốn trụ cột<br>chủ quyền số.'],
  ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
  ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','Phát triển cho'],
- ['[data-replay]','Xem lại'],
  ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']
 ].map(([selector,vn])=>{
  const el=$(selector);
@@ -276,11 +314,12 @@ function setLanguage(value){
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
+ finale.language(vi);
  $('.event-pause').ariaLabel=copy('Pause logo animation','Tạm dừng dải logo');
- all('#directory button').forEach(el=>{
+ all('#directory button, .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
    el.dataset.en??=el.textContent;
    el.textContent=copy(el.dataset.en,el.dataset.vi);
-   el.ariaLabel=el.textContent;
+   if(nav.contains(el))el.ariaLabel=el.textContent;
  });
  all('.pillars p').forEach(el=>{el.dataset.vi??=el.textContent;el.textContent=copy(el.dataset.en,el.dataset.vi);el.lang=value});
  all('.holo .item-title,.holo .detail').forEach(el=>{el.dataset.en??=el.textContent;el.textContent=copy(el.dataset.en,viCards[el.dataset.en]||el.dataset.en)});
@@ -381,16 +420,23 @@ $('.ticker').append($('.ticker div').cloneNode(true));
 const logoCopy=$('.event-logos').cloneNode(true);
 logoCopy.setAttribute('aria-hidden','true');
 $('.event-track').append(logoCopy);
+$('.faq-bob').append($('.agent-banner .bot').cloneNode(true));
+const faqButtons=all('.faq-item button');
+for(const button of faqButtons){
+ button.addEventListener('click',()=>{
+   const expand=button.getAttribute('aria-expanded')==='false';
+   for(const item of faqButtons){
+     const open=expand&&item===button;
+     item.setAttribute('aria-expanded',String(open));
+     document.getElementById(item.getAttribute('aria-controls')).setAttribute('aria-hidden',String(!open));
+   }
+ });
+}
 $('.event-pause').addEventListener('click',e=>{
  // Mouse hover pauses only until the pointer leaves. Touch and keyboard toggle.
  if(e.pointerType==='mouse'&&e.detail>0)return;
  const control=e.currentTarget;
  control.setAttribute('aria-pressed',String(control.getAttribute('aria-pressed')!=='true'));
-});
-$('[data-replay]').addEventListener('click',()=>{
- go(0,true);slide=0;start=performance.now();wheel.sum=0;
- resetPreview();force=true;
- if(!reduced())beginOpening();
 });
 
 const introCopy=$('.intro'),word=$('h1'),tour=$('.tour');
@@ -460,6 +506,9 @@ word.after(neutral);
 const stepButtons=all('.steps button'),captions=all('.caption:not(.prompt-caption)');
 
 let force=true,lastStudies=-Infinity,oldP=-1,oldScroll=-1,lastCamera=-1;
+let pillarsVisible=false;
+const pillarObserver=new IntersectionObserver(([entry])=>{pillarsVisible=entry.isIntersecting},{rootMargin:'100px 0px'});
+pillarObserver.observe($('.pillars'));
 function paint(el,opacity,transform){
  const visible=opacity>.001;
  const state=visible?'visible':'hidden';
@@ -560,6 +609,7 @@ function direct(p,intro,small){
 }
 function tick(now){
  const dt=Math.min(80,now-previous);previous=now;
+ moveScroll(dt);
  if(opening)showOpening(now,dt);
  const small=mobile.matches,still=reduced(),time=still?0:now,elapsed=still?4500:Math.max(0,now-start);
  const real=position(scrollY);
@@ -579,7 +629,8 @@ function tick(now){
  if(Math.abs(py-pointerY)<.0001&&!still)py=pointerY;
  const pointerChanged=oldX!==px||oldY!==py;
  hoverStrength=still?0:lerp(hoverStrength,pointerInside?1:0,1-Math.exp(-dt*(pointerInside?.008:.004)));
- if(!still||force)lightField.paint(time,width/height,px,py,force||pointerChanged,hoverStrength,p<.76);
+ const atEnd=finale.paint(now,px,py,force);
+ if(!atEnd&&(!still||force))lightField.paint(time,width/height,px,py,force||pointerChanged,hoverStrength,p<.76);
  if(force||pointerChanged){
    lightField.mouse[0]=px;lightField.mouse[1]=py;
    studio.style.setProperty('--look-x',px.toFixed(4));
@@ -587,7 +638,7 @@ function tick(now){
  if(dirty||elapsed<2950)direct(p,opening?1:ramp(60,780,elapsed),small);
  if(force||oldScroll!==scrollY){
    oldScroll=scrollY;
-   const tail=document.documentElement.scrollHeight-height-marks[4];
+   const tail=scrollLimit-marks[4];
    rail.style.setProperty('--fill',.293+.707*clamp((scrollY-marks[4])/Math.max(1,tail)));
  }
  if(p<.76){
@@ -619,7 +670,7 @@ function tick(now){
  if(cameraChanged&&(p>1&&p<4.73||lastCamera>1&&lastCamera<4.73)){
    stream(still?0:p,width,height,small);
  }
- if(p>4.15&&(force||now-lastStudies>32&&(!still||lastStudies===-Infinity))){
+ if(pillarsVisible&&(force||now-lastStudies>32&&(!still||lastStudies===-Infinity))){
    drawStudies(time);lastStudies=now;
  }
  oldP=slide;lastCamera=p;force=false;
@@ -634,7 +685,7 @@ function centerView(){pointerInside=false;pointerX=pointerY=0}
 document.addEventListener('pointerleave',centerView);
 window.addEventListener('blur',centerView);
 window.addEventListener('resize',layout);
-motion.addEventListener('change',()=>{centerView();force=true});
+motion.addEventListener('change',()=>{cancel();centerView();force=true});
 layout();
 setLanguage(new URLSearchParams(location.search).get('lang')==='vi'?'vi':'en');
 // Public /login links and bookmarks from the previous tour.
@@ -643,6 +694,14 @@ const chapterLinks=new Map([
  ['#workflow',2],['#agent',3],['#team',3],['#sovereignty',5]
 ]);
 function openChapter(){
+ if(location.hash==='#faq'){
+   cancel();finishOpening(true);$('#faq').scrollIntoView();
+   return;
+ }
+ if(location.hash==='#finale'||location.hash==='#footer'){
+   cancel();finishOpening(true);finale.open(location.hash==='#footer');
+   return;
+ }
  const chapter=chapterLinks.get(location.hash);
  if(chapter!==undefined)go(chapter,true);
 }
