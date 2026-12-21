@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Trang giới thiệu AI agent · nhánh `feat/atoms-landing`
+
+- Nhánh tách từ `1e7d403`. Trang chủ công khai dùng [landing kit](../frontend/landing-kit/README.md). Trang đăng nhập và trang chủ của bản riêng giữ tour văn phòng cũ.
+- Đã rà soát thay đổi mã nguồn và đường dẫn tài nguyên. Bổ sung Playwright cho hai ngôn ngữ, màn hình nhỏ, thao tác bàn phím, phương án dự phòng khi thiếu WebGL và luồng **View workflow → Prompt → Yes, preview → Workflow**.
+- Chưa chạy build, lint, Vitest, Playwright hoặc chụp ảnh bản tích hợp. `scripts/vnpt-gcp` kiểm tra checkout trên `phuoc-web-vm` phải ở `main` và khớp `origin/main`. Nhánh này chưa được triển khai. Khi kiểm tra bản tích hợp, đối chiếu thêm hiệu ứng nhấn và chuyển cảnh xanh trên laptop với chế độ chuyển động bình thường.
+
 ## Studio Enterprise · 21/12/2026
 
 Bản [26caf00](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.

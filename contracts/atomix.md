@@ -10,7 +10,9 @@ Only the personal assistant asks for a SmartBot intent. The classifier receives 
 
 ## Public tour and workspace access
 
-The public root presents a scroll-controlled 3D tour. A perspective camera travels from the west assembly hall across the district, enters the tower through the office glazing, then descends to the dispatch dock. Pixel workers share the Building scene’s streets, furniture and lighting assets. Shipping is a visual metaphor for an agent release. The login page uses the same three chapters with optional timed playback. Both support keyboard navigation, a static fallback and reduced motion. Sign-in uses an explicitly identified synthetic demo account. It records the demo session in the current tab only. Sign-out returns to the public page and leaves browser-owned builds intact. Public preview links to Building, Canvas, Agents and saved tools continue to work independently of sign-in. No additional API, permissions or real credentials are involved.
+The public root opens the English ATOMS agent tour with a Vietnamese language switch. The tour covers connected services, permitted activity and screen context, a proactive suggestion, prompt confirmation, workflow settings, an agent preview and the four pillars of sovereignty. **View workflow** first reveals the prompt on the same laptop. **Yes, preview** opens the workflow. The page keeps edits in memory, requests no device permissions and never submits prompts or schedules a real job.
+
+The private root and login page keep the three-chapter office tour. Both tours support keyboard navigation, a fallback without WebGL and reduced motion. Sign-in uses an explicitly identified synthetic demo account. It records the demo session in the current tab only. Sign-out returns to the home page and leaves browser-owned builds intact. Public preview links to Building, Canvas, Agents and saved tools continue to work independently of sign-in. The landing page uses the current origin for both `/login` and `/?view=building`.
 
 ## Voice interaction
 

@@ -16,7 +16,7 @@
 | Cách dùng ATOMS | [Tạo công cụ](#2-người-dùng-và-vòng-đời-công-cụ) · [Kỹ năng VNPT](#4-vnpt-trong-skillstools-query-và-canvas) · [SmartBot](#5-smartbot-và-quản-lý-hội-thoại) |
 | Triển khai và vận hành | [Kiến trúc](#6-kiến-trúc-chạy-trên-google-cloud) · [Web và Electron](#7-khi-nào-cần-tải-ứng-dụng) · [Cài đặt trong mạng riêng](#8-phát-hành-và-vận-hành) |
 
-![Trang chủ ATOMS với dây chuyền lắp ráp agent 3D và lời giới thiệu sản phẩm cho ngân hàng](docs/images/atoms-landing.png)
+![Tour văn phòng ATOMS trong bản riêng](docs/images/atoms-landing.png)
 
 ## 1. Bài toán và lựa chọn sản phẩm
 
@@ -63,7 +63,7 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 
 ### Trải nghiệm hiện tại
 
-1. Từ [trang chủ](https://atoms-vnpt.duckdns.org/) chọn **Sovereignty** để xem bốn trụ cột bằng tiếng Việt hoặc tiếng Anh. **Open factory** mở tòa tháp và **Agentic Factory** mở văn phòng tròn. Có thể bỏ qua 3D để đi thẳng vào [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas).
+1. Trên trang chủ công khai, chọn **How it works** để xem ATOMS kết nối với công việc của bạn. Tại gợi ý trên laptop, **View workflow** mở phần xác nhận yêu cầu. Chọn **Yes, preview** để xem workflow. **Menu → Four pillars of sovereignty** mở phần bảo mật. **Open Factory** mở tòa tháp và **Agentic Factory** mở văn phòng tròn. Bạn cũng có thể vào thẳng [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas).
 2. Trong **Query → New agent**, mô tả mục tiêu. Ví dụ `Build a support ticket tracker` tạo công cụ quản lý yêu cầu hỗ trợ. Trình dựng dùng mẫu và quy tắc cục bộ. Mỗi lần sửa sinh phiên bản mới trong phiên hiện tại.
 3. Trong [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), chọn một thẻ để xem định nghĩa và cặp đầu vào, đầu ra. **Edit with Query** nhận quy tắc xử lý văn bản. **Create a copy** giữ nguyên bản gốc. **My skills** chứa cả các công cụ đã dựng. Chọn **Create skill set** để ghép các kỹ năng theo thứ tự, đặt tên rồi bấm **Save set**. Mở bộ đã lưu và chọn **Use in Query**. Bản sao trong bộ và quy trình đã lưu vẫn giữ cấu hình cũ khi kỹ năng gốc thay đổi.
 4. Trong **Canvas**, chọn nút để xem đầu vào, cấu hình và đầu ra. Chạy **Run workflow** trước khi **Apply to desk**. **Detach** bỏ cấu hình gắn tại bàn. Lịch và lịch sử di chuyển theo agent khi đổi bàn.
@@ -411,7 +411,7 @@ Dừng thử khi có sai phạm hoặc không xác định được kết quả 
 
 | Phần | Điểm bắt đầu |
 | --- | --- |
-| Landing, Query, bộ dựng | [Landing](frontend/src/features/studio/Landing.tsx), [useWorkshop](frontend/src/features/studio/useWorkshop.ts), [hợp đồng workspace](contracts/atomix.md) |
+| Landing, Query, bộ dựng | [Trang chủ công khai và bộ công cụ](frontend/landing-kit/README.md), [tour văn phòng và đăng nhập](frontend/src/features/studio/Landing.tsx), [useWorkshop](frontend/src/features/studio/useWorkshop.ts), [hợp đồng workspace](contracts/atomix.md) |
 | Trợ lý và bộ kỹ năng | [personalChat](frontend/src/features/studio/personalChat.ts), [skillCatalog](frontend/src/features/studio/skillCatalog.ts), [vnptSkills](frontend/src/features/studio/vnptSkills.ts) |
 | Đồ thị và lịch | [Workflows](frontend/src/features/studio/Workflows.tsx), [pipeline](frontend/src/features/studio/pipeline.ts), [useOperations](frontend/src/features/studio/useOperations.ts) |
 | Dịch vụ văn phòng | [FastAPI](backend/src/factory/entrypoints/atomix.py), [Compose](infra/atomix/compose.yaml), [SQL](infra/atomix/seed.sql) |

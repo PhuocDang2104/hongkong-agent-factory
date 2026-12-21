@@ -3,6 +3,7 @@ import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { cpSync } from 'node:fs'
+import { landingAssets } from './landing-kit/vite'
 const full = process.env.BUILD_OFFICE_3D === 'true'
 
 // Only the private loopback server adds the gateway credential. No client define or bundle secret.
@@ -38,6 +39,7 @@ export default defineConfig(({ mode }) => ({
   publicDir: mode === 'atomix' || mode === 'standalone' ? 'studio-public' : 'public',
   plugins: [
     react(),
+    landingAssets(),
     {
       name: 'atomix-entry',
       transformIndexHtml: {

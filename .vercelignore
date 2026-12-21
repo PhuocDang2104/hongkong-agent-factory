@@ -3,7 +3,7 @@
 .codex/
 .agents/
 .github/
-assets/
+/assets/
 backend/
 docs/
 infra/
