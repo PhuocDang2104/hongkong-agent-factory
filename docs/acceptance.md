@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Dải logo VNPT AI Hackathon 2026
+
+- Trang giới thiệu công khai có chín logo dưới bốn trụ cột. Đã bỏ nút Replay ở cả hai ngôn ngữ. [Trang cuộc thi](https://vnptai.io/sovereign-intelligence-now) liệt kê nhà tài trợ và các đơn vị đồng hành.
+- Bản xem trước độc lập đã được kiểm tra ở các chiều rộng từ 320 đến 2560 px. Logo đứng yên khi rê chuột vào, chạy tiếp khi chuột rời đi và dừng hoặc chạy tiếp khi chạm trên điện thoại. Hai đầu chu kỳ khớp nhau. Khi bật giảm chuyển động, cả chín logo hiện tĩnh.
+- Đã thêm ca Playwright cho trang công khai, gồm đổi ngôn ngữ, rê chuột, phím Space và Enter. Chưa chạy bản tích hợp trên `phuoc-web-vm` vì máy làm việc chưa có khóa SSH đã xác minh của máy chủ.
+
 ## Luồng vào Factory từ trang chủ công khai
 
 - Các liên kết **Open Factory** ở thanh điều hướng, trên thẻ agent và ở cuối trang đều mở `/login`. Khi chọn tiếng Việt, các liên kết chuyển sang `/login?lang=vi`. Thanh điều hướng đã bỏ nút Login riêng.
