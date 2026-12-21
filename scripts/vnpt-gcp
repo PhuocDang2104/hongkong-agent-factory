@@ -46,6 +46,7 @@ isolated() {
   docker run --rm --network none --cpus=2 --memory=3g --cap-drop ALL --security-opt no-new-privileges "$@"
 }
 case "${1:-}" in
+  sovereign-*) source scripts/sovereign ;;
   test-api)
     build backend --target test -t "vnpt-factory-test:$rev"
     isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py'

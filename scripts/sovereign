@@ -1,0 +1,82 @@
+# Sourced by scripts/vnpt-gcp after identity, path and GitHub checks.
+export STAGE="$root/deploy/sovereign" STAGE_API="atoms-stage-api:$rev" STAGE_WEB="atoms-stage-web:$rev"
+mkdir -p "$STAGE/secrets" "$STAGE/run"
+chmod 700 "$STAGE" "$STAGE/secrets"
+chmod 733 "$STAGE/run"
+exec 8>>"$STAGE/lock"
+flock -w 90 8
+stage() { docker compose -p atoms-staging -f infra/sovereign/compose.yaml "$@"; }
+prepare_stage() {
+  local sec="$STAGE/secrets" n role
+  for n in admin reader atoms_app atoms_index atoms_scheduler atoms_delivery objects neo4j; do
+    if ! test -s "$sec/$n"; then openssl rand -hex 32 | tr -d '\n' > "$sec/$n"; fi
+  done
+  for n in db index scheduler delivery; do
+    role=atoms_$n
+    if [[ $n = db ]]; then role=atoms_app; fi
+    if ! test -s "$sec/$n"; then printf 'postgresql://%s:%s@db/studio' "$role" "$(cat "$sec/$role")" > "$sec/$n"; fi
+  done
+  if ! test -s "$sec/auth"; then printf 'neo4j/%s' "$(cat "$sec/neo4j")" > "$sec/auth"; fi
+  if ! test -s "$sec/iam"; then
+    printf '{"identities":[{"name":"atoms","credentials":[{"accessKey":"atoms","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$(cat "$sec/objects")" > "$sec/iam"
+  fi
+  if ! test -e "$sec/openai"; then
+    if test -n "${OPENAI_API_KEY_FILE:-}"; then
+      install -m 444 "$OPENAI_API_KEY_FILE" "$sec/openai"
+    else
+      printf '%s' "${OPENAI_API_KEY:-}" > "$sec/openai"
+    fi
+  fi
+  chmod 444 "$sec"/{admin,reader,atoms_app,atoms_index,atoms_scheduler,atoms_delivery,objects,neo4j,db,index,scheduler,delivery,auth,iam,openai}
+  stage config --quiet
+  stage up --pull never --wait --wait-timeout 100 -d db objects neo4j
+  if [[ $(stage exec -T db psql -X -U postgres -d studio -Atc "SELECT to_regclass('public.publication') IS NULL") = t ]]; then
+    stage exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+  fi
+  stage run --rm -T migrate
+}
+case "$1" in
+  sovereign-db|sovereign-api)
+    build backend --target sovereign -t "$STAGE_API"
+    prepare_stage
+    if [[ "$1" = sovereign-api ]]; then
+      stage up -d --pull never gateway api
+      stage run --rm -T api python -m factory.sovereign.worker seed
+      stage up -d --pull never scheduler index delivery
+    fi
+    ;;
+  sovereign-test)
+    stage run --rm -T api sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
+    ;;
+  sovereign-web)
+    build frontend -t "$STAGE_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true --build-arg VITE_ATOMS_UPGRADE=true
+    stage up --pull never --no-deps -d --force-recreate web
+    for service in web api db neo4j objects gateway index scheduler delivery; do
+      test -z "$(docker port "$(stage ps -q "$service")")"
+    done
+    for net in data office generation; do
+      test "$(docker network inspect -f '{{.Internal}}' "atoms-staging_$net")" = true
+    done
+    curl --retry 6 --retry-all-errors -fsS --unix-socket "$STAGE/run/web.sock" http://localhost/api/v1/workspace |
+      python3 -c 'import json,sys; print(json.load(sys.stdin)["gateway"]["mode"])'
+    echo "$rev" > "$STAGE/current"
+    ;;
+  sovereign-qa)
+    web_id=$(stage ps -q web)
+    test "$(docker inspect -f '{{.Config.Image}}' "$web_id")" = "$STAGE_WEB"
+    mkdir -p "$out/stage"
+    live=0
+    if test -s "$STAGE/secrets/openai"; then live=1; fi
+    docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
+      --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_LIVE="$live" \
+      -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$out/stage:/evidence" atomix-qa:1.57 sh -ec '
+        export DISPLAY=:44
+        Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+        sleep 1
+        pnpm exec playwright test upgrade --reporter=list'
+    ;;
+  sovereign-stop) stage stop ;;
+  *) exit 2 ;;
+esac
