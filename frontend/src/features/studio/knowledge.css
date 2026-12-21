@@ -98,7 +98,7 @@
   border-left: 1px solid var(--edge);
 }
 .kg-detail :is(h2,h3) { display:block; margin:10px 0 6px }
-.kg-detail h3 { font-size:13px; padding-top:12px; border-top:1px solid var(--edge) }
+.kg-detail h3 { color:var(--sub); font-size:13px; padding-top:12px; border-top:1px solid var(--edge) }
 .kg-detail :is(code,p,small) { display:block; color:var(--sub); margin:5px 0 }
 .kg-detail button { text-align:left; padding:6px; justify-content:start }
 .kg-detail > div:not(.kg-label) button { width:100% }

@@ -127,6 +127,7 @@
   --xy-handle-background-color:var(--primary);
 }
 .sv-flow .react-flow__edges svg { overflow:visible }
+.sv-flow .react-flow__panel { margin:16px }
 .sv-flow .sv-step {
   display:grid;
   padding:12px;

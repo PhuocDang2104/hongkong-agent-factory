@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, Maximize, Minus, Network, Plus, Workflow, Wrench, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, Workflow, Wrench, X } from 'lucide-react'
 import { combine, layout, neighbors, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import { enterpriseEnabled } from './deployment'
@@ -7,7 +7,8 @@ import './knowledge.css'
 
 const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow }
 const kinds = [...Object.keys(symbols), 'Release', 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema']
-const icon = (kind:string) => symbols[kind as keyof typeof symbols] ?? Box
+const icons = {...symbols, Release:Layers, Desk:Monitor, Run:Play, Source:FileText}
+const icon = (kind:string) => icons[kind as keyof typeof icons] ?? Box
 
 export function GraphToggle({enabled, switchTo}:{enabled:boolean; switchTo:() => void}) {
   if (!enterpriseEnabled) return null
@@ -16,7 +17,6 @@ export function GraphToggle({enabled, switchTo}:{enabled:boolean; switchTo:() =>
 function version(n:GraphNode) {
   return n.version != null && n.version !== '' ? ' · v' + String(n.version).replace(/^v/, '') : ''
 }
-const pageSize = 36
 const initial = {x:0,y:0,zoom:1}
 
 function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:string; focus:string; choose:(id:string)=>void}) {
@@ -36,7 +36,8 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
     pan({ zoom, x:-(Math.min(...x)+Math.max(...x))*zoom/2, y:-(Math.min(...y)+Math.max(...y))*zoom/2 })
   }
   useEffect(() => {
-    const map = layout(page, points, focus)
+    const bounds = region.current?.getBoundingClientRect()
+    const map = layout(page, points, focus, bounds?.height ? bounds.width/bounds.height : 1)
     position(map)
     const resize = new ResizeObserver(() => fit(map))
     if (region.current) resize.observe(region.current)
@@ -92,7 +93,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
             const near = [edge.source,edge.target].includes(hover || selected)
             return <line key={i} x1={a.x+dx*18/len} y1={a.y+dy*18/len} x2={b.x-dx*22/len} y2={b.y-dy*22/len}
               stroke={near ? 'var(--primary)' : 'var(--sub)'} strokeWidth={near?2.3:1.5} markerEnd="url(#kg-arrow)"
-              opacity={near?1:(hover || selected) ? .13 : .5}>
+              opacity={near?1:(hover || selected) ? .26 : .54}>
               <title>{edge.type}</title>
             </line>
           })}
@@ -102,7 +103,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
             const current=selected===node.id
             return <g key={node.id} data-node={node.id} data-kind={node.kind} aria-pressed={current}
               tabIndex={0} role="button" aria-label={node.kind+' '+node.label+version(node)}
-              opacity={!(hover || selected) || nearby.has(node.id) ? 1 : .28}
+              opacity={!(hover || selected) || nearby.has(node.id) ? 1 : .48}
               onPointerEnter={() => highlight(node.id)} onPointerLeave={() => highlight('')}
               onFocus={() => highlight(node.id)} onBlur={() => highlight('')}
               onKeyDown={e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); choose(node.id) } }}
@@ -170,6 +171,13 @@ function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
 }
 
 export function KnowledgeGraph({filter}:{filter:string}) {
+  const [pageSize, resize] = useState(() => innerWidth<640 ? 12 : 36)
+  useEffect(() => {
+    const mobile = matchMedia('(max-width:639px)')
+    const resized = () => resize(mobile.matches?12:36)
+    mobile.addEventListener('change',resized)
+    return () => mobile.removeEventListener('change',resized)
+  }, [])
   const [page, update] = useState<GraphPage>()
   const [selected, select] = useState<GraphNode>()
   const [scope, focus] = useState('')

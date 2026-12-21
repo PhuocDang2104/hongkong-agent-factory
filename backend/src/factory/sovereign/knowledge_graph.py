@@ -248,6 +248,21 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
     for src, rel, dst in edges:
         if rel == "REQUIRES":
             parents[dst] = min((priority.get(src, len(anchors)), src), parents.get(dst, (999, "")))
+    # Interleave active chains and their skills on Global pages. A long history of
+    # releases must not push all skill/tool pairs off the initial viewport.
+    featured = {}
+    if not focus:
+        owners = {a: b for a, r, b in edges if r == "OWNS"}
+        active = {a: b for a, r, b in edges if r == "ACTIVE_RELEASE"}
+        pins = {a: b for a, r, b in edges if r == "PINS"}
+        groups = defaultdict(list)
+        for desk in sorted(owners.keys() & active.keys()):
+            groups[nodes[owners[desk]]["label"]].append(desk)
+        chains = sorted((i, name, desk) for name, desks in groups.items() for i, desk in enumerate(desks))
+        for index, (_, _, desk) in enumerate(chains):
+            for stage, uid in enumerate((owners[desk], active[desk], pins.get(active[desk]))):
+                if uid:
+                    featured[uid] = index // 4, stage, index
 
     def key(uid):
         n = nodes[uid]
@@ -256,6 +271,11 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
         if n["kind"] in ("Skill", "Tool"):
             group = order["Skill"]
             item = parents.get(uid, (priority.get(uid, len(anchors)), uid))
+        if not focus and uid in featured:
+            batch, stage, index = featured[uid]
+            return 0, batch * 4 + stage, (index, ""), uid
+        if not focus:
+            group = 3 if group == order["Skill"] and item[0] < len(anchors) else group + len(chains) + 4
         return distance.get(uid, 0), group, item, uid
 
     matches = sorted(

@@ -1,0 +1,122 @@
+"""Integration checks use the staging application role, including real checkpoint RLS."""
+
+import os
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import pytest
+
+from factory.domain.errors import Rejected
+
+pytest.importorskip("langgraph.checkpoint.postgres")
+from fastapi.testclient import TestClient  # noqa: E402
+from factory.entrypoints import sovereign as api  # noqa: E402
+from factory.sovereign import builder, runtime  # noqa: E402
+from factory.sovereign.db import ACTOR, transaction  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not os.getenv("ATOMS_TEST_DSN_FILE"), reason="Staging only")
+
+
+@pytest.fixture()
+def scope():
+    return ACTOR | {"tenant": "qa-" + str(uuid4())}
+
+
+def test_checkpoint_scope_and_two_tabs(scope):
+    with transaction(scope) as db:
+        job = builder.propose(db, None, "web without an LLM")
+        assert job["phase"] == "CONFIRM"
+    with transaction(scope | {"user": "unrelated"}) as db:
+        assert db.all("job") == [] and db.events() == []
+        assert not db.conn.execute("SELECT 1 FROM checkpoints.checkpoints LIMIT 1").fetchone()
+    key = job["id"]
+
+    def approve_persona():
+        with transaction(scope) as db:
+            try:
+                return builder.decide(db, key, 1, "CONFIRM")["phase"]
+            except Rejected as exc:
+                return exc.code
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        assert sorted(workers.map(lambda _: approve_persona(), range(2))) == ["PROPOSE", "VERSION_CONFLICT"]
+    with transaction(scope) as db:
+        assert db.conn.execute("SELECT count(*) AS n FROM checkpoints.checkpoints").fetchone()["n"] > 2
+        assert len(db.all("audit")) == 1
+        job = builder.decide(db, key, 2, "PROPOSE")
+        assert job["phase"] == "BUILD"
+        with pytest.raises(Rejected, match="APPROVAL_REQUIRED"):
+            builder.deploy(db, key, 3)
+        builder.decide(db, key, 3, "TEST")
+        revised = builder.revise(db, key, 4, query="Only universities, remove Gmail")
+        assert revised["phase"] == "BUILD" and not revised["reports"]
+        with pytest.raises(Rejected, match="VERSION_CONFLICT"):
+            builder.revise(db, key, 4, query="disable telegram")
+        with pytest.raises(Rejected, match="INVALID_PHASE"):
+            builder.decide(db, key, 5, "APPROVE")
+
+
+def test_protocol_preserves_immutable_history_and_rollback(scope, monkeypatch):
+    monkeypatch.setattr(api, "ACTOR", scope)
+    client = TestClient(api.app, base_url="http://localhost/api/v1/")
+    assert client.get("workspace").status_code == 403
+    client.headers["x-atoms-actor"] = scope["user"]
+    assert client.post("proposals", json={"query": "web", "tenant": "other"}).status_code == 422
+    assert client.post("proposals", json={"query": "web", "command": "BUSINESS_INBOUND"}).status_code == 422
+    assert client.post("proposals", json={"query": "help"}).json()["phase"] == "REVIEW"
+    job = client.post("proposals", json={"query": "OCR without an LLM", "observations": [
+        "Test email person@bank.invalid", "account number: 1234567890",
+    ]}).json()
+    assert "person@" not in str(job) and "1234567890" not in str(job)
+    key = job["id"]
+
+    def go(path, version, decision=None):
+        body = {"version": version}
+        if decision:
+            body["decision"] = decision
+        response = client.post(path, json=body)
+        assert response.status_code == 200, response.text[:100]
+        return response.json()
+
+    path = f"jobs/{key}/decisions"
+    steps = f"workflows/{key}/"
+    go(path, 1, "CONFIRM")
+    go(path, 2, "PROPOSE")
+    go(steps + "tests", 3)
+    go(path, 4, "APPROVE")
+    first = go(steps + "deploy", 5)
+    assert set(first["artifacts"]) == set(builder.OUTPUTS)
+    desk, release = first["desk_id"], first["release_id"]
+    run = client.post("runs", json={"desk_id": desk, "idempotency_key": "manual-v1"}).json()
+    assert run["release_id"] == release and run["result"]["rows"][0]["case_ref"] == "TF-1041"
+    amend = {"query": "read only"}
+    assert client.put(steps + "draft", json=amend, headers={"If-Match": "4"}).status_code == 412
+    preview = client.put(steps + "draft", json=amend | {"preview": True}, headers={"If-Match": "6"})
+    assert preview.json()["version"] == 6
+    assert client.put(steps + "draft", json=amend, headers={"If-Match": "6"}).json()["version"] == 7
+    go(steps + "tests", 7)
+    go(path, 8, "APPROVE")
+    second = go(steps + "deploy", 9)
+    assert second["release_id"] != release and second["desk_id"] == desk
+    assert client.post("desks/" + desk, json={"action": "DETACH"}).json()["active_release_id"] == release
+    assert client.post("desks/" + desk, json={"action": "ROLLBACK",
+                                              "release_id": second["release_id"]}).status_code == 200
+    with transaction(scope) as db:
+        assert db.all("run")[0]["release_id"] == release
+        assert runtime.resolve(db, db.all("approval")[0]["id"], "APPROVE")["status"] == "STALE_ACTION"
+
+
+def test_explicit_no_llm_and_offline_are_hard_gates(scope):
+    class NeverCall:
+        def summarize(self, kind):
+            pytest.fail("Unauthorized provider call")
+
+    with transaction(scope) as db:
+        for options in ({"offline": True}, {"without_llm": True}, {"query": "web without an LLM"}):
+            with pytest.raises(Rejected, match="LLM_FORBIDDEN"):
+                builder.propose(db, NeverCall(), live=True, **({"query": "web"} | options))
+        job = builder.propose(db, NeverCall(), "Supplier Status Tracker without an LLM")
+        assert job["without_llm"]
+        assert builder.decide(db, job["id"], 1, "REJECT")["phase"] == "REJECTED"
+        with pytest.raises(Rejected, match="INVALID_PHASE"):
+            builder.decide(db, job["id"], 2, "CONFIRM")

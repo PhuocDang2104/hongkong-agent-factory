@@ -22,7 +22,7 @@ export function combine(old:GraphPage | undefined, page:GraphPage) {
 
 // A bounded force simulation for a single visible region. Reuse existing coordinates on pagination.
 // No random seeds or animation loop. Pan, zoom and individual drags never restart the simulation.
-export function layout(page:GraphPage, prior:Map<string, Point> = new Map(), center?:string) {
+export function layout(page:GraphPage, prior:Map<string, Point> = new Map(), center?:string, aspect=1) {
   const points = new Map(page.nodes.map(({id}, i) => {
     const angle = i * 2.399963
     const radius = 61 * Math.sqrt(i + 1)
@@ -52,6 +52,24 @@ export function layout(page:GraphPage, prior:Map<string, Point> = new Map(), cen
       for (let j=0; j<i; j++) move(p, nodes[j], 0)
     })
     for (const [a,b] of edges) if (a && b && a !== b) move(a,b,.085)
+  }
+  // Circular force fields waste the sides of a landscape viewport. Adapt the horizontal
+  // spacing, then resolve collisions with the label as well as the glyph.
+  const stretch = Math.min(1.9, Math.max(.8, aspect))
+  for (const p of nodes) p.x *= stretch
+  for (let pass=0; pass<Math.min(16, steps); pass++) {
+    nodes.forEach((a,i) => {
+      for (let j=0; j<i; j++) {
+        const b=nodes[j]
+        const dx=a.x-b.x, dy=a.y-b.y
+        const x=137-Math.abs(dx), y=71-Math.abs(dy)
+        if (x<=0 || y<=0) continue
+        const axis = x<y*stretch?'x':'y'
+        const shift = axis==='x' ? Math.sign(dx || 1)*x : Math.sign(dy || 1)*y
+        if (a!==hub) a[axis] += shift*(b===hub?1:.5)
+        if (b!==hub) b[axis] -= shift*(a===hub?1:.5)
+      }
+    })
   }
   return points
 }

@@ -35,7 +35,7 @@ GRANT SELECT,INSERT,UPDATE ON af_record TO atoms_app;
 GRANT SELECT,INSERT ON af_event TO atoms_app,atoms_scheduler;
 GRANT SELECT,INSERT,UPDATE ON af_record TO atoms_scheduler,atoms_delivery;
 REVOKE ALL ON checkpoints.checkpoint_migrations FROM atoms_app,atoms_scheduler;
-DO $
+DO $$
 DECLARE t text;
 BEGIN
     FOREACH t IN ARRAY ARRAY['checkpoints','checkpoint_writes','checkpoint_blobs'] LOOP
@@ -49,7 +49,7 @@ BEGIN
         $policy$, t);
         EXECUTE format('GRANT SELECT,INSERT,UPDATE ON checkpoints.%I TO atoms_app,atoms_scheduler', t);
     END LOOP;
-END $;
+END $$;
 GRANT SELECT ON kg_deny,kg_node,kg_edge,kg_projection,kg_outbox TO atoms_scheduler,atoms_delivery;
 GRANT SELECT ON kg_chunk,kg_document TO atoms_scheduler;
 GRANT INSERT,UPDATE ON kg_node,kg_outbox TO atoms_scheduler;
