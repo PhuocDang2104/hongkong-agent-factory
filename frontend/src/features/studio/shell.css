@@ -817,11 +817,8 @@
   color: var(--sub);
 }
 @media (max-width: 1050px) {
-  .studio .brand span {
-    display: none;
-  }
-  .studio .brand {
-    margin-right: 2px;
+  .studio header .brand {
+    margin-right: 6px;
   }
   .finder {
     margin-left: 4px;
@@ -960,7 +957,6 @@
 @media (max-width: 370px) {
   .studio header { gap: 2px; padding-inline: 5px }
   .studio header .switch-mode button { padding-inline: 5px }
-  .studio header .brand { margin-right: 0 }
   .studio .enter { padding-inline: 10px }
   .studio .enter span:last-of-type { padding-left: 7px; margin-left: 0 }
 }

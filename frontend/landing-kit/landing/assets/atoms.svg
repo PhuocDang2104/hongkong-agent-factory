@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
-  <title>ATOMS</title>
-  <rect width="44" height="44" rx="12" fill="#205AED"/>
-  <g stroke="white" stroke-width="3.1">
-    <ellipse cx="22" cy="22" rx="21" ry="7.7" transform="rotate(45 22 22)"/>
-    <ellipse cx="22" cy="22" rx="21" ry="7.7" transform="rotate(-45 22 22)"/>
-  </g>
-  <circle cx="22" cy="22" r="3.5" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>ATOMS · Orbit</title>
+  <defs>
+    <linearGradient id="deep" x1="10" y1="8" x2="52" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0a9eff"/><stop offset=".55" stop-color="#1358ec"/><stop offset="1" stop-color="#1034a8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="8" y1="53" x2="56" y2="11" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#092b9f"/><stop offset=".5" stop-color="#1168ff"/><stop offset="1" stop-color="#16bbf5"/>
+    </linearGradient>
+  </defs>
+  <path stroke="url(#deep)" stroke-width="6.7" d="M8 8C13 3 29 9 42 22S61 51 56 56 35 55 22 42 3 13 8 8Z"/>
+  <path stroke="url(#sky)" stroke-width="6.7" d="M56 8C61 13 55 29 42 42S13 61 8 56 9 35 22 22 51 3 56 8Z"/>
+  <path stroke="url(#deep)" stroke-width="6.7" d="M8 8C13 3 29 9 42 22"/>
+  <circle cx="32" cy="32" r="5.9" fill="#1061eb"/>
 </svg>

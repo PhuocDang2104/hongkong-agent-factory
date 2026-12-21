@@ -1,10 +1,11 @@
 # Nghiệm thu ATOMS
 
-## Logo ATOMS và VNPT Group · nhánh `feat/atoms-vnpt-group-brand`
+## Logo ATOMS và VNPT Group · PR #5
 
-- Thanh điều hướng Factory đặt biểu tượng và chữ ATOMS trước logo VNPT Group. Màn hình hẹp giữ hai biểu tượng. Nút trợ lý và các công cụ VNPT AI giữ nguyên.
+- Thanh điều hướng Factory đặt chữ ATOMS dưới biểu tượng Orbit. Một vạch dọc phân cách ATOMS với logo VNPT Group. Màn hình hẹp vẫn hiển thị cả hai tên. Nút trợ lý và các công cụ VNPT AI giữ nguyên.
+- Đã kiểm tra bố cục trên bản xem trước Factory độc lập ở 1440 và 320 px, gồm nền sáng và nền tối. Biểu tượng Orbit cũng xuất hiện trên tab trình duyệt.
 - Đã kiểm tra tiêu đề tab trên bản xem trước độc lập khi chuyển tiếng Anh và tiếng Việt ở trang chủ và trang đăng nhập. Máy chủ xem trước trả về favicon ATOMS với HTTP 200 và kiểu `image/svg+xml`.
-- Đã cập nhật Playwright để kiểm tra tên tab, favicon và hai logo. Chưa chạy build hay kiểm tra trực quan thanh điều hướng trên bản tích hợp. Quy trình `scripts/vnpt-gcp` yêu cầu `main` trên `phuoc-web-vm` khớp với `origin/main`.
+- Đã bổ sung kiểm tra Playwright cho tên tab, favicon, vị trí chữ ATOMS và vạch phân cách. Chưa chạy build và bộ kiểm thử tích hợp trên máy chủ. Quy trình `scripts/vnpt-gcp` yêu cầu `main` trên `phuoc-web-vm` khớp với `origin/main`.
 
 ## Triển khai đầy đủ từ main · 21/12/2026
 

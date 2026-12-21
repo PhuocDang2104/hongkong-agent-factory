@@ -12,9 +12,9 @@ export const eventName = 'VNPT AI Hackathon 2026'
 export function Wordmark() {
   return (
     <>
-      <img className="atoms-mark" width="34" height="34" alt="" src={atoms} />
+      <img className="atoms-mark" width="35" height="35" alt="" src={atoms} />
       <span className="wordmark" title={fullName}>{product}</span>
-      <img className="group-mark" width="30" height="40" alt="VNPT Group" src={vnpt} />
+      <img className="group-mark" width="33" height="44" alt="VNPT Group" src={vnpt} />
     </>
   )
 }
