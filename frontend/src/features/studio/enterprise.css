@@ -128,98 +128,81 @@
 }
 .sv-flow .react-flow__edges svg { overflow:visible }
 .sv-flow .react-flow__panel { margin:16px }
-.sv-flow .sv-step {
-  width:218px;
-  border-radius:15px;
+.sv-canvas .sv-workflow-icon {
+  width:34px;
+  height:34px;
+  padding:7px;
+  background:var(--hover);
+  color:var(--primary);
+  border-radius:10px;
+}
+.sv-flow { --page:var(--board,#f6f8fd); --grip:#cbdaf1 }
+.evening .sv-flow { --page:#111b28; --grip:#324759 }
+.sv-flow .sv-count {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  color:var(--sub);
+  pointer-events:none;
+}
+.sv-count::before {
+  content:"";
+  width:7px;
+  height:7px;
+  background:var(--green);
+  border-radius:50%;
+}
+.sv-flow .react-flow__node-operation {
   background:none;
   border:none;
   color:var(--ink);
-  text-align:left;
+  text-align:center;
 }
-.sv-node {
-  --tone:hsl(var(--hue) 78% 39%);
-  --tile:var(--surface);
-  --tint:color-mix(in srgb, hsl(var(--hue) 92% 55%) 11%, var(--tile));
-  border:1.5px solid color-mix(in srgb,var(--tone) 16%,var(--edge));
-  border-radius:inherit;
-  background:var(--tile);
-  box-shadow:0 3px 7px #152a4910, 0 8px 20px #162f4906;
-  transition:box-shadow .14s,border-color .14s;
+.sv-flow .skill-block {
+  --tone:hsl(var(--hue,172) 91% 41%);
+  background:var(--surface);
 }
-.evening .sv-flow { --page:#111b28; --grip:#2c4054 }
-.evening .sv-node { --tile:#192637; --tone:hsl(var(--hue) 90% 73%) }
-.sv-step.active .sv-node, .sv-step:is(:focus-visible,:hover) .sv-node {
-  border-color:var(--tone);
-  box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 13%,transparent), 0 7px 22px #0d376618;
+.evening .sv-flow .skill-block { --tone:hsl(var(--hue,172) 90% 73%); background:#192637 }
+.sv-flow .sv-node-symbol { color:var(--tone) }
+.sv-flow .sv-model strong { text-transform:capitalize }
+.sv-flow .kind-analyze { border-color:#8098ed }
+.sv-step.active .sv-node, .sv-flow .react-flow__node-operation:focus-visible .skill-block {
+  border-color:#537cfc;
+  box-shadow:0 0 0 3px #4168fa16,0 4px 12px #0d376615;
 }
-.sv-node-strip {
+.sv-mark {
+  position:absolute;
+  top:5px;
+  right:6px;
   display:flex;
   align-items:center;
-  gap:10px;
-  padding:8px 14px;
-  border-radius:14px 14px 0 0;
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:.085em;
-  font-weight:720;
-  color:var(--tone);
-  background:
-    linear-gradient(115deg,var(--tint) 38%,transparent 98%),
-    radial-gradient(circle,color-mix(in srgb,var(--tone) 21%,transparent) 1px,transparent 1.2px) center / 12px 12px,
-    var(--tint);
-}
-.sv-node-strip small {
-  margin-left:auto;
-  font-variant-numeric:tabular-nums;
-  font-size:11px;
-  border-radius:6px;
-  padding:1px 5px;
-  background:color-mix(in srgb,var(--tile) 79%,transparent);
-}
-.sv-node-symbol {
-  display:grid;
-  place-items:center;
-  border-radius:10px;
-  width:32px;
-  height:32px;
-  color:white;
-  background:linear-gradient(145deg,hsl(var(--hue) 93% 57%),hsl(var(--hue) 86% 38%));
-  box-shadow:inset 0 1px 2px #ffffff70,0 2px 5px color-mix(in srgb,var(--tone) 22%,transparent);
-}
-.sv-node-symbol svg { width:18px; height:18px; stroke-width:2 }
-.sv-node-label { padding:10px 14px 12px; line-height:1.3 }
-.sv-node-label strong { display:block; font-size:16px; font-weight:680; letter-spacing:-.025em }
-.sv-node-label > div, .sv-config .sv-pin {
-  display:flex;
-  align-items:center;
-  gap:6px;
-  font-size:12px;
+  gap:3px;
   color:var(--sub);
 }
-.sv-node-label > div { margin-top:6px; min-height:16px }
-.sv-node-label code { margin-right:auto; font:inherit; font-variant-numeric:tabular-nums; color:inherit }
-.evening .sv-node-label > div { color:#bed0e4 }
-.sv-node-label svg, .sv-pin svg { width:14px; height:14px }
-.sv-node-label .sv-tested, .sv-config .sv-tested { color:var(--green) }
-.sv-flow .sv-step .react-flow__handle {
+.sv-mark svg { width:11px; height:11px }
+.sv-mark .sv-tested,.sv-config .sv-tested { color:var(--green) }
+.sv-config .sv-pin { display:inline-flex; align-items:center; gap:6px; color:var(--sub) }
+.sv-pin svg { width:14px; height:14px }
+.sv-flow .react-flow__handle {
   width:11px;
   height:11px;
-  border:2px solid var(--tile);
-  background:var(--tone);
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 36%,transparent);
+  border:1.8px solid #90a5bf;
+  background:var(--surface);
 }
-.sv-flow .sv-step .react-flow__handle.connectable:hover { box-shadow:0 0 0 5px color-mix(in srgb,var(--tone) 22%,transparent) }
-.sv-flow.sv-compact .sv-step { width:122px }
-.sv-compact .sv-node-strip { padding:4px 8px; gap:6px; font-size:10px }
-.sv-compact .sv-node-strip span:nth-child(2) { display:none }
-.sv-compact .sv-node-strip small { font-size:11px; margin-left:0 }
-.sv-compact .sv-node-symbol { width:23px; height:23px; border-radius:7px }
-.sv-compact .sv-node-symbol svg { width:15px; height:15px }
-.sv-compact .sv-node-label { padding:6px 8px }
-.sv-compact .sv-node-label strong { display:grid; align-items:center; min-height:34px; font-size:13px }
-.sv-compact .sv-node-label > div { position:absolute; top:8px; right:9px; margin:0; gap:3px; font-size:11px }
-.sv-compact .sv-node-label code { display:none }
-.sv-compact .sv-node-label svg { width:12px; height:12px }
+.sv-flow .react-flow__handle.connectable:hover { background:var(--primary) }
+.sv-flow .react-flow__handle.sv-diamond { border-radius:2px; rotate:45deg }
+.sv-flow .skill-block:not(.kind-analyze) .react-flow__handle-bottom { bottom:-59px }
+.sv-compact .sv-step .skill-block { width:100px; height:86px }
+.sv-compact .sv-step .kind-analyze { width:146px; gap:6px; padding-inline:12px }
+.sv-compact .sv-step .kind-analyze svg { flex-shrink:0 }
+.sv-compact .sv-model .skill-block { width:64px; height:64px }
+.sv-compact .skill-caption { width:126px; top:calc(100% + 8px) }
+.sv-compact .skill-caption strong { font-size:13px }
+.sv-compact .skill-caption small { font-size:11px }
+.sv-compact .kind-analyze .skill-caption { width:auto }
+.sv-compact .sv-model .skill-caption { width:90px }
+.sv-compact .sv-count { font-size:11px }
 .sv-toolbar:not(:empty), .sv-config {
   background:var(--surface);
   border-top:1px solid var(--edge);

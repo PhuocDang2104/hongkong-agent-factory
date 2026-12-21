@@ -59,7 +59,7 @@ async function run(page:Page) {
 
 test('Web Knowledge Monitor · Canvas, release, sources and separate draft decisions', async ({page}) => {
   const id=await start(page,'Web Knowledge Monitor',process.env.ATOMS_LIVE==='1'?'live':'rules')
-  await expect(page.locator('.sv-step')).toContainText(['gmail.draft','telegram.draft'])
+  await expect(page.locator('.sv-step')).toContainText(['Gmail draft','Telegram draft'])
   const only = page.getByRole('checkbox',{name:'university only'})
   await only.check()
   await submit(page,'Save draft','/workflows/'+id+'/draft')
@@ -108,6 +108,8 @@ test('Web Knowledge Monitor · Canvas, release, sources and separate draft decis
 
 test('Procurement · two pinned desks, evidence, Query revision and approval isolation without an LLM', async ({page}) => {
   const id=await start(page,'Supplier Status Tracker','rules')
+  await expect(page.locator('.sv-model')).toContainText('status')
+  await shot(page,'upgrade-tracker-canvas')
   await button(page,'Activity panel').click()
   await expect(page.locator('.sv-activity')).toContainText(/Iris/i)
   await shot(page,'upgrade-activity')
@@ -122,6 +124,8 @@ test('Procurement · two pinned desks, evidence, Query revision and approval iso
   await expect(result(page)).toContainText('RA-024')
   await shot(page,'upgrade-tracker')
   const next=await start(page,'Next-Step Nudger','rules')
+  await expect(page.locator('.sv-model')).toContainText('eligibility')
+  await shot(page,'upgrade-nudger-canvas')
   await page.getByLabel('Revise with Query').fill('Chỉ nhắc sau 6 ngày làm việc và không nhắc lại trong 3 ngày làm việc.')
   await submit(page,'Preview changes','/workflows/'+next+'/draft')
   await expect(page.getByLabel('wait days')).toHaveValue('6')
@@ -174,11 +178,15 @@ test('Graph · same permission-filtered view, depth, search, keyboard and small 
     return label
   },{timeout:32000, intervals:[900,1800,3000]}).toContain('NEO4J')
   console.log('Graph '+await page.locator('.kg-bottom > span[title]').innerText())
-  await shot(page,'upgrade-graph-global')
-  await button(page,'Light graph').click()
-  await expect(page.locator('.kg-day')).toBeVisible()
+  const map=page.locator('.kg-map')
+  await expect(map).toHaveCSS('background-color','rgb(255, 255, 255)')
+  await expect(map).toHaveCSS('background-image','none')
   await shot(page,'upgrade-graph-light')
-  await button(page,'Dark graph').click()
+  await button(page,'Dark mode').click()
+  await expect(map).toHaveCSS('background-color','rgb(24, 25, 30)')
+  await shot(page,'upgrade-graph-global')
+  await button(page,'Light mode').click()
+  await expect(map).toHaveCSS('background-color','rgb(255, 255, 255)')
   const bounds=await first.locator('circle').first().boundingBox()
   expect(bounds).toBeTruthy()
   const before=await first.getAttribute('transform')

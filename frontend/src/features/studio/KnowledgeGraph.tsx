@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Moon, Sun, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
+import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Network, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
 import { captions, combine, dragTargets, layout, neighbors, shortLabel, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import { enterpriseEnabled } from './deployment'
@@ -25,7 +25,6 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
   const [camera, pan] = useState(initial)
   const [size, measure] = useState({width:0,height:0})
   const [hover, highlight] = useState('')
-  const [dark, night] = useState(true)
   const region = useRef<SVGSVGElement>(null)
   const drag = useRef<{start:Point; camera:typeof initial; id:string; moved:boolean; map:Map<string,Point>} | undefined>(undefined)
   const fingers=useRef(new Map<number,Point>())
@@ -125,7 +124,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
     highlight('')
   }
   const colors = [ 'Agent','Workflow','Skill','Tool','Release','Other' ]
-  return <div className={'kg-map '+(dark?'kg-night':'kg-day')}>
+  return <div className="kg-map">
     <svg className="kg-space" aria-label="Dependency graph" role="group"
       onPointerDown={start} onPointerMove={move} onPointerCancel={stop} onPointerUp={stop}
       onWheel={e => {
@@ -204,7 +203,6 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
       <button aria-label="Zoom in" onClick={()=>zoomBy(1.3)}><Plus/></button>
       <button aria-label="Zoom out" onClick={()=>zoomBy(.77)}><Minus/></button>
       <button aria-label="Fit graph" onClick={()=>fit(points)}><Maximize/></button>
-      <button aria-label={dark?'Light graph':'Dark graph'} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
     </div>
   </div>
 }

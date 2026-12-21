@@ -16,13 +16,23 @@ def _expand(conn, scope, scores, include_sources):
     # Limit expansion to the two most pertinent seed entities and two hops.
     # Preserve both sides of conflicting claims; never let text choose a graph operation.
     links = defaultdict(list)
+    tools = defaultdict(set)
     for a, rel, b in edges:
         if rel in DEPENDENCY:
             links[a].append(b)
+            if rel == "REQUIRES" and a.startswith("Skill:") and b.startswith("Tool:"):
+                tools[a].add(b)
         elif include_sources and rel in RELATED:
             links[a].append(b)
             links[b].append(a)
     frontier = sorted(scores, key=lambda i: (-scores[i], i))[:2]
+    # A single pinned connector is strong corroboration for a matched skill. Previously a
+    # weak lexical hit prevented that dependency from receiving any graph weight at all.
+    for src in frontier:
+        if len(tools[src]) == 1:
+            dst, = tools[src]
+            if dst in nodes and dst in scores:
+                scores[dst] = max(scores[dst], scores[src] * .95 + scores[dst] * .08)
     for _ in range(2):
         added = set()
         for src in frontier:
@@ -34,6 +44,21 @@ def _expand(conn, scope, scores, include_sources):
         frontier = sorted(added)
 
 
+def query_embedding(query):
+    # Expand document terminology at query time so existing indexed vectors stay compatible.
+    text = " " + text_tokens(query) + " "
+    concepts = {
+        "invoice": "document hoa don chung tu",
+        "hoa don": "invoice chung tu document",
+        "anh chup": "scan ocr text",
+        "ban scan": "scanned document ocr",
+        "quet tai lieu": "scanned document ocr",
+        "scan": "scanned text ocr",
+    }
+    extra = [words for term, words in concepts.items() if f" {term} " in text]
+    return embedding(" ".join([query, *extra]))
+
+
 def search(conn, scope, q, *, limit=10, mode="hybrid"):
     identity(conn, scope)
     require(mode in MODES and isinstance(q, str) and 0 < len(q.strip()) <= 1024, "INVALID_SEARCH", 422)
@@ -42,29 +67,32 @@ def search(conn, scope, q, *, limit=10, mode="hybrid"):
     terms = " | ".join(dict.fromkeys(text_tokens(q).split()))
     if not terms:
         return []
-    exact = conn.execute(
-        """SELECT n.id FROM kg_node n WHERE
-           (lower(n.id)=lower(%s) OR lower(n.label)=lower(%s)
-            OR right(lower(n.id),length(%s::text)+1)=':'||lower(%s))
-           AND """ + VISIBLE + " ORDER BY n.id LIMIT 50", (q, q, q, q, *grants(scope)),
-    ).fetchall()
-    # Native FTS + cosine distance. Chunk ordinals determine citation locations.
-    keyword = conn.execute(
-        """SELECT c.id,c.part,ts_rank_cd(c.words,query) AS weight
-           FROM kg_chunk c JOIN kg_node n USING(scope,id),to_tsquery('simple',%s) AS query
-           WHERE c.words @@ query AND c.model=%s AND """ + VISIBLE +
-        " ORDER BY weight DESC,c.id,c.part LIMIT 60", (terms, MODEL, *grants(scope)),
-    ).fetchall()
-    ranks = [keyword]
+    # Materialize the RLS-filtered IDs once. Repeated joins against kg_node used to
+    # run the same retention/deny subqueries for every chunk in both rankings.
+    sql = """WITH eligible AS MATERIALIZED (
+        SELECT n.id,n.label FROM kg_node n WHERE """ + VISIBLE + """
+    ), exact AS (
+        SELECT id FROM eligible WHERE lower(id)=lower(%s) OR lower(label)=lower(%s)
+           OR right(lower(id),length(%s::text)+1)=':'||lower(%s)
+        ORDER BY id LIMIT 50
+    ), keywords AS (
+        SELECT c.id,c.part,ts_rank_cd(c.words,query) AS weight
+        FROM kg_chunk c JOIN eligible USING(id),to_tsquery('simple',%s) AS query
+        WHERE c.words @@ query AND c.model=%s ORDER BY weight DESC,c.id,c.part LIMIT 60
+    )
+    SELECT 0 AS kind,id,0 AS part,0 AS priority FROM exact
+    UNION ALL SELECT 1,id,part,-weight FROM keywords"""
+    args = (*grants(scope), q, q, q, q, terms, MODEL)
     if mode != "keyword":
-        vector = conn.execute(
-            """SELECT c.id,c.part,c.embedding <=> %s::vector AS distance
-               FROM kg_chunk c JOIN kg_node n USING(scope,id)
-               WHERE c.model=%s AND c.embedding IS NOT NULL AND """ + VISIBLE +
-            " ORDER BY distance,c.id,c.part LIMIT 60", (embedding(q), MODEL, *grants(scope)),
-        ).fetchall()
-        ranks.append([r for r in vector if r["distance"] < .72])
-    scores = defaultdict(float, {row["id"]: 1.0 for row in exact})
+        sql += """
+        UNION ALL (SELECT 2,c.id,c.part,c.embedding <=> %s::vector AS distance
+          FROM kg_chunk c JOIN eligible USING(id)
+          WHERE c.model=%s AND c.embedding IS NOT NULL ORDER BY distance,c.id,c.part LIMIT 60)"""
+        args += (query_embedding(q), MODEL)
+    rows = conn.execute(sql + " ORDER BY kind,priority,id,part", args).fetchall()
+    ranks = [[r for r in rows if r["kind"] == 1],
+             [r for r in rows if r["kind"] == 2 and r["priority"] < .72]]
+    scores = defaultdict(float, {row["id"]: 1.0 for row in rows if row["kind"] == 0})
     parts = {}
     for rank in ranks:
         seen = set()

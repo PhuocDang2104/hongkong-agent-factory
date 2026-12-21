@@ -77,16 +77,16 @@
   cursor: grab;
 }
 .kg-map {
-  --field: #f8fafc;
+  --field: #fff;
   --label: #243952;
   --mark: #fff;
   --thread: #6e92aa;
   --active: #1668bd;
   --panel: #ffffffea;
-  background: radial-gradient(ellipse at 46% 40%,#e8f1fd77,transparent 74%),var(--field);
+  background: var(--field);
   isolation:isolate;
 }
-.kg-map.kg-night {
+.studio.evening .kg-map {
   --field:#18191e;
   --thread:#81bdce;
   --label:#e1e4ea;
@@ -96,12 +96,12 @@
   --node:#a4b5cb;
   background: radial-gradient(ellipse at 50% 45%,#28293570,transparent 71%),var(--field);
 }
-.kg-night [data-kind=Agent] { --node:#bd82ff }
-.kg-night [data-kind=Workflow] { --node:#57a5ff }
-.kg-night [data-kind=Skill] { --node:#3ee0c4 }
-.kg-night [data-kind=Tool] { --node:#ffad57 }
-.kg-night [data-kind=Release] { --node:#ff6797 }
-.kg-night [data-kind=Source] { --node:#81d487 }
+.studio.evening .kg-map [data-kind=Agent] { --node:#bd82ff }
+.studio.evening .kg-map [data-kind=Workflow] { --node:#57a5ff }
+.studio.evening .kg-map [data-kind=Skill] { --node:#3ee0c4 }
+.studio.evening .kg-map [data-kind=Tool] { --node:#ffad57 }
+.studio.evening .kg-map [data-kind=Release] { --node:#ff6797 }
+.studio.evening .kg-map [data-kind=Source] { --node:#81d487 }
 .kg-map .kg-zoom {
   display:flex;
   align-items:center;
@@ -113,13 +113,12 @@
 }
 .kg-map .kg-zoom button { color:var(--label); border-radius:5px }
 .kg-map .kg-zoom button:hover { background:color-mix(in srgb,var(--label) 11%,transparent) }
-.kg-map .kg-zoom button:last-child { margin-left:3px }
 .kg-space [data-node] { cursor:grab }
 .kg-space:active, .kg-space:active [data-node] { cursor:grabbing }
 .kg-space .kg-link line { stroke:var(--thread); stroke-width:1.15; opacity:.58 }
 .kg-space .kg-link.direct line { stroke:var(--active); stroke-width:1.85; opacity:.97 }
 .kg-space .kg-radiance { pointer-events:none; opacity:.48 }
-.kg-night .kg-radiance { opacity:.68 }
+.studio.evening .kg-map .kg-radiance { opacity:.68 }
 .kg-space [data-node] svg { pointer-events:none; overflow:visible }
 .kg-space [data-node]:is([aria-pressed=true],:hover,:focus-visible) .kg-radiance { opacity:1 }
 .kg-space text {
