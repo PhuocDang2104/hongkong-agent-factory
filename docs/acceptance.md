@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Nhận diện ATOMS sau đăng nhập · 21/12/2026
+
+Bản [d0e98e3](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.
+
+[Desktop](images/atoms-blue/workspace.png) · [Thanh trên ở 320 px](images/atoms-blue/skills-320.png) · [Trợ lý trên điện thoại](images/atoms-blue/assistant-320.png)
+
+- Logo ATOMS trên thanh trên trùng SVG của landing. Nút VNPT AI góc dưới bên phải mở trợ lý. Đã kiểm tra chuyển ngôn ngữ, mặc định tiếng Anh khi trình duyệt dùng tiếng Việt, khôi phục focus và lịch sử tách khỏi Query.
+- `test-web` qua lint, 56 test, TypeScript và build. `smoke` qua 4 ca HTTPS, bỏ qua 1 ca riêng. `verify-private` và `sovereign-regression` mỗi bộ qua 11 ca, bỏ qua 2 ca landing public. Đã kiểm tra giao diện sáng, tối, kích thước 320 và 390 px.
+
 ## Triển khai đầy đủ từ main · 21/12/2026
 
 [LangGraph Factory · đặc tả kỹ thuật](langgraph-factory.md) · [Bảng ablation](langgraph-factory.md#tests) · [Kết quả 40 câu](benchmarks/ablation-95c75ec.json) · [Cách vào Enterprise](runbooks/sovereign.md)
