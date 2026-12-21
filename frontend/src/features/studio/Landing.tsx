@@ -55,7 +55,7 @@ function LoginCard() {
   return (
     <form className="sign-card" id="sign-in" aria-labelledby="sign-title" onSubmit={e => {
       e.preventDefault()
-      fail(enterDemo(user, key))
+      fail(enterDemo(user, key)?.en ?? '')
     }}>
       <div className="sign-title">
         <h2 id="sign-title">Sign in</h2>

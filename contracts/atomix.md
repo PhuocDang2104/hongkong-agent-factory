@@ -12,7 +12,9 @@ Only the personal assistant asks for a SmartBot intent. The classifier receives 
 
 The public root opens the English ATOMS agent tour with a Vietnamese language switch. The tour covers connected services, permitted activity and screen context, a proactive suggestion, prompt confirmation, workflow settings, an agent preview and the four pillars of sovereignty. **View workflow** first reveals the prompt on the same laptop. **Yes, preview** opens the workflow. The page keeps edits in memory, requests no device permissions and never submits prompts or schedules a real job.
 
-The private root and login page keep the three-chapter office tour. Both tours support keyboard navigation, a fallback without WebGL and reduced motion. Sign-in uses an explicitly identified synthetic demo account. It records the demo session in the current tab only. Sign-out returns to the home page and leaves browser-owned builds intact. Public preview links to Building, Canvas, Agents and saved tools continue to work independently of sign-in. The landing page uses the current origin for both `/login` and `/?view=building`.
+Public `/login` and `/login/` show a bilingual sign-in form. The tour and the form carry Vietnamese through `?lang=vi`. English is the default. The decorative canvas respects reduced motion, and the form works without WebGL. **Sign in with Google** is disabled and marked **Coming soon**. No Google SDK, account request or OAuth redirect is involved.
+
+The private root and private login retain the three-chapter office tour. Both tours support keyboard navigation, a fallback without WebGL and reduced motion. Sign-in uses an explicitly identified synthetic demo account. It records the demo session in the current tab only. Sign-out returns to the home page and leaves browser-owned builds intact. Public preview links to Building, Canvas, Agents and saved tools continue to work independently of sign-in. The landing page uses the current origin for both `/login` and `/?view=building`.
 
 ## Voice interaction
 

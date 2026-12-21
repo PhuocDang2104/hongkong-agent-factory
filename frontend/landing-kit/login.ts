@@ -1,0 +1,78 @@
+import { demo, enterDemo } from '../src/features/studio/DemoAccount'
+
+export function setupLogin() {
+  const form = document.querySelector<HTMLFormElement>('#sign-in')!
+  const username = form.querySelector<HTMLInputElement>('#username')!
+  const password = form.querySelector<HTMLInputElement>('#password')!
+  const reveal = form.querySelector<HTMLButtonElement>('#reveal')!
+  const alert = form.querySelector<HTMLElement>('#sign-error')!
+  const home = document.querySelector<HTMLAnchorElement>('.home-link')!
+  const languages = document.querySelector<HTMLElement>('.languages')!
+  const choices = languages.querySelectorAll<HTMLButtonElement>('[data-lang]')
+  const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-vi]'),
+    element => ({ element, en: element.textContent, vi: element.dataset.vi! }))
+  let language: 'en' | 'vi' = 'en'
+  let error: ReturnType<typeof enterDemo>
+
+  function showPassword(show: boolean) {
+    const vi = language === 'vi'
+    password.type = show ? 'text' : 'password'
+    reveal.setAttribute('aria-pressed', String(show))
+    reveal.setAttribute('aria-label', show
+      ? (vi ? 'Ẩn mật khẩu' : 'Hide password')
+      : (vi ? 'Hiện mật khẩu' : 'Show password'))
+  }
+
+  function setLanguage(value: string | null) {
+    const vi = value === 'vi'
+    language = vi ? 'vi' : 'en'
+    document.documentElement.lang = language
+    document.title = vi ? 'Đăng nhập · ATOMS' : 'Sign in · ATOMS'
+    for (const label of labels) label.element.textContent = label[language]
+    for (const button of choices)
+      button.setAttribute('aria-pressed', String(button.dataset.lang === language))
+    languages.setAttribute('aria-label', vi ? 'Ngôn ngữ' : 'Language')
+    home.setAttribute('aria-label', vi ? 'Trang chủ ATOMS' : 'ATOMS home')
+    home.href = vi ? '/?lang=vi' : '/'
+    showPassword(password.type === 'text')
+    if (error) alert.textContent = error[language]
+  }
+
+  function clearError() {
+    error = undefined
+    alert.hidden = true
+    for (const field of [username, password]) {
+      field.removeAttribute('aria-invalid')
+      field.removeAttribute('aria-describedby')
+    }
+  }
+
+  username.defaultValue = demo.username
+  password.defaultValue = demo.password
+  setLanguage(new URLSearchParams(location.search).get('lang'))
+  for (const button of choices) button.addEventListener('click', () => {
+    setLanguage(button.dataset.lang!)
+    history.replaceState(history.state, '', language === 'vi' ? '/login?lang=vi' : '/login')
+  })
+  reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
+  form.querySelector('#restore')!.addEventListener('click', () => {
+    form.reset()
+    clearError()
+    showPassword(false)
+    form.querySelector<HTMLButtonElement>('[type="submit"]')!.focus({ preventScroll: true })
+  })
+  form.addEventListener('input', clearError)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    error = enterDemo(username.value, password.value)
+    if (!error) return
+    alert.hidden = false
+    alert.textContent = error[language]
+    if (error.field) {
+      const field = error.field === 'password' ? password : username
+      field.setAttribute('aria-invalid', 'true')
+      field.setAttribute('aria-describedby', 'sign-error')
+      field.focus()
+    }
+  })
+}

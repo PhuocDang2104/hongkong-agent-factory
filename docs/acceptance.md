@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Đăng nhập demo công khai · nhánh `feat/atoms-login`
+
+- Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.
+- Bản tích hợp dùng lại [phiên demo](../frontend/src/features/studio/DemoAccount.ts). Đăng nhập thành công và vào với tư cách khách đều dẫn tới Factory cùng origin. Nút Google ghi “Sắp có” và bị vô hiệu hóa. Bản riêng giữ tour văn phòng.
+- Đã bổ sung tình huống Playwright cho [desktop](../tests/e2e/public-office.spec.ts) và [điện thoại](../tests/e2e/workshop.spec.ts). Build, lint, Vitest và Playwright của bản tích hợp chưa chạy trên nhánh này. `scripts/vnpt-gcp` yêu cầu checkout `main` trên `phuoc-web-vm` khớp `origin/main`.
+
 ## Agents · Chọn chế độ hiển thị ở mép dưới · 21/12/2026
 
 Bản [3cf1934](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.

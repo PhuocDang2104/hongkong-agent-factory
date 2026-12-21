@@ -260,6 +260,7 @@ const viCards={
 };
 function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;
+ $('.login')?.setAttribute('href',vi?'/login?lang=vi':'/login');
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
@@ -610,7 +611,7 @@ window.addEventListener('blur',centerView);
 window.addEventListener('resize',layout);
 motion.addEventListener('change',()=>{centerView();force=true});
 layout();
-setLanguage('en');
+setLanguage(new URLSearchParams(location.search).get('lang')==='vi'?'vi':'en');
 // Public /login links and bookmarks from the previous tour.
 const chapterLinks=new Map([
  ['#connect',.5],['#product',.5],['#suggestion',1],['#prompt',1.5],

@@ -1,6 +1,6 @@
 # ATOMS landing kit
 
-Thư mục này chứa toàn bộ mã trang giới thiệu ATOMS, hình ảnh, font, thư viện hiệu ứng, skill và công cụ đóng gói. Có thể sao chép nguyên thư mục để chỉnh phần giới thiệu độc lập. Đăng nhập, Factory và các công cụ đã lưu vẫn thuộc ứng dụng chính.
+Thư mục này chứa mã trang giới thiệu và giao diện đăng nhập công khai của ATOMS, hình ảnh, font, thư viện hiệu ứng, skill và công cụ đóng gói. Có thể sao chép nguyên thư mục để chỉnh phần giới thiệu độc lập. Phiên demo, Factory và các công cụ đã lưu vẫn thuộc ứng dụng chính.
 
 ## Chỉnh trang
 
@@ -8,6 +8,7 @@ Thư mục này chứa toàn bộ mã trang giới thiệu ATOMS, hình ảnh, f
 | --- | --- |
 | [skills/atoms-landing/SKILL.md](skills/atoms-landing/SKILL.md) | Hướng dẫn cho người hoặc agent tiếp tục phát triển trang |
 | [index.html](index.html) | Chỉnh nội dung tiếng Anh mặc định, cấu trúc trang, liên kết và thứ tự tải |
+| [login.html](login.html), [login.ts](login.ts), [login.css](landing/login.css) và [atom-orbit.js](landing/assets/atom-orbit.js) | Chỉnh giao diện đăng nhập, chuyển ngôn ngữ và hiệu ứng logo |
 | [landing/app.js](landing/app.js) | Chỉnh bản tiếng Việt, điều hướng, thời gian chuyển cảnh, trạng thái Prompt và lịch chạy thử |
 | [landing/cards.js](landing/cards.js) và [landing/scene.js](landing/scene.js) | Chỉnh thẻ xoay, biểu tượng, ánh sáng, chuyển cảnh xanh và hình minh hoạ bốn trụ cột |
 | [landing/assets/figure.js](landing/assets/figure.js) và [landing/assets/studio.js](landing/assets/studio.js) | Chỉnh góc nhân vật, lớp WebGL, vị trí màn hình và giao diện laptop |
@@ -25,7 +26,9 @@ scripts/vnpt-gcp test-web
 
 Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwright cho trang công khai chạy trong quy trình `smoke` trên bản đã phát hành. Xem [public-office.spec.ts](../../tests/e2e/public-office.spec.ts), [atoms.spec.ts](../../tests/e2e/atoms.spec.ts) và [workshop.spec.ts](../../tests/e2e/workshop.spec.ts) để biết các tình huống cần kiểm tra.
 
-Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) chỉ nạp tour tại trang chủ. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
+Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) nạp tour tại trang chủ và form đăng nhập tại `/login`. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
+
+Trang đăng nhập dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Đăng nhập thành công sẽ mở Factory. Người dùng cũng có thể vào với tư cách khách. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. Nút Google luôn bị vô hiệu hóa và ghi “Sắp có”.
 
 ## Xem riêng và đóng gói
 
