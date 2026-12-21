@@ -10,7 +10,7 @@
 
 | Tôi muốn tìm hiểu | Mục liên quan |
 | --- | --- |
-| Bản thử Studio Enterprise | [Factory Graph, Runtime Graph và vận hành](docs/runbooks/sovereign.md) · [Decision Model, SkillLock và ví dụ](docs/sovereign-execution.md) · [Nghiệm thu và ảnh Graph](docs/acceptance.md) |
+| Bản thử Studio Enterprise | [LangGraph Factory](docs/langgraph-factory.md) · [Vận hành](docs/runbooks/sovereign.md) · [Decision Model, SkillLock và ví dụ](docs/sovereign-execution.md) · [Nghiệm thu và ảnh Graph](docs/acceptance.md) |
 | Nguyên lý cốt lõi | [Từ Agentic Factory đến agent nghiệp vụ, Skills/Tools và ví dụ đọc chứng từ](docs/nguyen-ly-atoms.md) |
 | Giá trị cho ngân hàng | [Bài toán và bốn trụ cột](#1-bài-toán-và-lựa-chọn-sản-phẩm) · [Kịch bản BFSI](#3-luồng-nghiệp-vụ-bfsi) · [Đo hiệu quả](#9-kế-hoạch-kiểm-chứng-sản-phẩm) |
 | Cách dùng ATOMS | [Tạo công cụ](#2-người-dùng-và-vòng-đời-công-cụ) · [Kỹ năng VNPT](#4-vnpt-trong-skillstools-query-và-canvas) · [SmartBot](#5-smartbot-và-quản-lý-hội-thoại) |
