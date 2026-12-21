@@ -22,6 +22,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(section.locator('h2')).toBeInViewport()
   await shot(page, 'atoms-pillars')
   await button(page, 'Tiếng Việt').press('Space')
+  await expect(page).toHaveTitle('ATOMS | VNPT Group')
   await expect(section).toContainText('Ngân hàng kiểm soát dữ liệu')
   await expect(page.locator('.privacy')).toContainText('ATOMS bảo vệ dữ liệu')
   for (const width of [390, 320]) {
@@ -60,7 +61,9 @@ test('View workflow wipes to the prompt on the same laptop before opening the wo
 test('Private ATOMS shows all four pillars immediately after the office hero on mobile', async ({ page }) => {
   test.skip(!privateBuild, 'The public site uses the agent tour')
   await page.goto('/')
-  await expect(page).toHaveTitle('ATOMS | A Sovereign AI Agents Software Factory for Banking')
+  await expect(page).toHaveTitle('ATOMS | VNPT Group')
+  await expect(page.locator('.front-top .brand-lockup .atoms-mark')).toBeVisible()
+  await expect(page.locator('.front-top .brand-lockup .group-mark')).toHaveAttribute('alt', 'VNPT Group')
   await expect(page.locator('h1')).toContainText('ATOMS')
   await expect(page.locator('.atoms-expansion')).toHaveText('Agentic Tool Operations & Manufacturing for Sovereignty')
   const section = page.locator('.journey + .front-story > section:first-child')

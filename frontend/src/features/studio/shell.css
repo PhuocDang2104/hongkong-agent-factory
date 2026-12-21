@@ -58,7 +58,7 @@
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);
 }
-.studio.evening .brand img {
+.studio.evening .brand .group-mark {
   filter: brightness(1.65);
 }
 .switch-mode,

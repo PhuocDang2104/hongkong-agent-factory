@@ -28,7 +28,7 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { Wordmark, eventName, fullName, product, symbol, tagline } from './Brand'
+import { Wordmark, atoms, eventName, fullName, product, tagline } from './Brand'
 import { privateWorkspace } from './deployment'
 import { PersonalAssistant } from './PersonalAssistant'
 import { SkillLibrary } from './SkillLibrary'
@@ -125,7 +125,7 @@ export function Office() {
   if (!data)
     return (
       <main className="loading">
-        <img src={symbol} alt="" />
+        <img src={atoms} alt="" />
         <strong>{product}</strong>
         {connected ? (
           <span>Opening the office…</span>
@@ -554,7 +554,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <header>
         <button
           className="brand"
-          title={product + ' | ' + tagline}
+          title={product + ' | VNPT Group'}
           aria-label={product + ' home'}
           onClick={() => overview('building')}
         >

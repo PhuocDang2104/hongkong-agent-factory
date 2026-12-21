@@ -8,6 +8,7 @@
   "login.css": "text/css",
   "assets/atom-orbit.js": "text/javascript",
   "assets/mark.svg": "image/svg+xml",
+  "assets/atoms.svg": "image/svg+xml",
   "assets/grotesk.woff2": "font/woff2",
   "assets/minh-portrait.png": "image/png",
   "assets/turn-sequence.png": "image/png",
