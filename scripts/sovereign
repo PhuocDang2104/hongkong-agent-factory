@@ -70,6 +70,47 @@ case "$1" in
       python3 -c 'import json,sys; print(json.load(sys.stdin)["gateway"]["mode"])'
     echo "$rev" > "$STAGE/current"
     ;;
+  sovereign-key)
+    # Read only the named variable without sourcing or copying another product's environment.
+    python3 - <<'PY'
+import os, pathlib, re, tempfile
+source = pathlib.Path(os.environ["OPENAI_ENV_FILE"])
+if source.is_symlink() or not source.is_file() or source.stat().st_uid != os.getuid():
+    raise SystemExit("Choose an owned regular backend secret file.")
+keys = [line.split("=",1)[1].strip().strip(chr(34)+chr(39))
+        for line in source.read_text().splitlines() if re.match(r"^(export\s+)?OPENAI_API_KEY=", line)]
+if len(keys) != 1 or not re.fullmatch(r"sk-[A-Za-z0-9_-]{24,}", keys[0]):
+    raise SystemExit("Backend key unavailable")
+target = pathlib.Path(os.environ["STAGE"])/"secrets"/"openai"
+with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
+    handle.write(keys[0].encode())
+os.chmod(handle.name, 0o444)
+os.replace(handle.name, target)
+PY
+    stage up --pull never --no-deps --force-recreate -d gateway
+    ;;
+  sovereign-audit)
+    export STAGE_TREE="$rev"
+    python3 - <<'PY'
+import os, pathlib, subprocess
+key=(pathlib.Path(os.environ["STAGE"])/"secrets"/"openai").read_bytes().strip()
+if not key:
+    raise SystemExit("Missing gateway credential")
+def check(data):
+    if key in data:
+        raise SystemExit("Credential exposure detected")
+stack = ["docker","compose","-p","atoms-staging","-f","infra/sovereign/compose.yaml"]
+check(subprocess.check_output(stack+["logs","--no-color"],stderr=subprocess.STDOUT))
+check(subprocess.check_output(stack+["exec","-T","web","tar","cf","-","/usr/share/nginx/html"],stderr=subprocess.DEVNULL))
+for path in pathlib.Path("evidence",os.environ["STAGE_TREE"]).rglob("*"):
+    if path.is_file():
+        check(path.read_bytes())
+for path in subprocess.check_output(["git","ls-files","-z"]).split(b"\0"):
+    if path:
+        check(pathlib.Path(os.fsdecode(path)).read_bytes())
+print("No gateway secret in tracked files, web distribution, staging logs or revision evidence")
+PY
+    ;;
   sovereign-restart)
     socket="$STAGE/run/web.sock"
     api_url=http://localhost/api/v1
@@ -85,12 +126,12 @@ case "$1" in
       python3 -c 'import json,sys; j=json.load(sys.stdin); assert j["phase"]=="PROPOSE"; print("Resumed",j["id"],j["phase"],j["version"])'
     post_demo "jobs/$job/decisions" '{"version":2,"decision":"REJECT"}' >/dev/null
     ;;
-  sovereign-qa|sovereign-regression)
+  sovereign-qa|sovereign-regression|sovereign-live)
     web_id=$(stage ps -q web)
     test "$(docker inspect -f '{{.Config.Image}}' "$web_id")" = "$STAGE_WEB"
     mkdir -p "$out/stage"
     live=0
-    if test -s "$STAGE/secrets/openai"; then live=1; fi
+    if [[ "$1" = sovereign-live ]]; then test -s "$STAGE/secrets/openai"; live=1; fi
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
       --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
       -e STAGE_SUITE="$1" -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_UPGRADE=1 -e ATOMS_LIVE="$live" \

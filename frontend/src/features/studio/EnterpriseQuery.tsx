@@ -15,17 +15,20 @@ function Learn() {
   const {data, input, write, locked, mutate, open} = useServer()
   const [kind, choose] = useState<Kind | ''>('')
   const [without, restrict] = useState(false)
+  const [offline, isolate] = useState(false)
   const [live, optIn] = useState(false)
   const [observing, record] = useState(false)
   const [steps, describe] = useState('')
   const [scope, permit] = useState('Sample board')
   const gateway = data?.gateway
-  const useModel = live && !without && gateway?.mode === 'LIVE'
+  const useModel = live && !without && !offline && gateway?.mode === 'LIVE'
   const masked = mask(input).trim()
+  const notes = mask(steps).split('\n').filter(Boolean)
+  const excessive = notes.length>29 || notes.some(line=>line.length>600)
   async function send() {
     const proposal = await mutate('/proposals', {
       query:masked, ...(kind && {kind}), without_llm:without, live:useModel,
-      observations:steps.trim() ? [scope,...mask(steps).split('\n').filter(Boolean)] : [],
+      offline, observations:steps.trim() ? [scope,...notes] : [],
       command:'CREATE_TOOL',
     })
     if (proposal) open(proposal.id)
@@ -57,17 +60,21 @@ function Learn() {
         <strong role="status">{observing?'Recording typed steps':'Paused'}</strong>
         <textarea rows={3} readOnly={!observing} value={steps} aria-label="Walkthrough steps" maxLength={900}
           placeholder="One step or exception per line" onChange={e => describe(e.target.value)}/>
+        {excessive && <p role="alert">Enter up to 29 steps, each under 601 characters.</p>}
         <button onClick={() => {record(false);describe('')}}>Delete temporary notes</button>
       </>}
     </div>
     <label className="sv-check"><input type="checkbox" checked={without} onChange={e => { restrict(e.target.checked); optIn(false) }}/>
       Without an LLM
     </label>
+    <label className="sv-check"><input type="checkbox" checked={offline} onChange={e => { isolate(e.target.checked); optIn(false) }}/>
+      Offline processing only
+    </label>
     {gateway?.mode === 'LIVE' ? <label className="sv-check">
-      <input type="checkbox" disabled={without} checked={live} onChange={e => optIn(e.target.checked)}/>
-      Use OpenAI · LIVE · {gateway.model} for the synthetic query
+      <input type="checkbox" disabled={without || offline} checked={live} onChange={e => optIn(e.target.checked)}/>
+      Use OpenAI · LIVE · {gateway.model} for the predefined sample objective
     </label> : <p>OpenAI · {gateway?.mode ?? 'Checking…'}</p>}
-    <button className="primary" disabled={locked || !masked || observing} onClick={send}>Send query <Send/></button>
+    <button className="primary" disabled={locked || !masked || observing || excessive} onClick={send}>Send query <Send/></button>
   </>
 }
 
@@ -105,7 +112,7 @@ export function JobSelector() {
 export function JobCard({job}:{job:Job}) {
   const {phase} = job
   return <div className="sv-box">
-    <small>{phase} · v{job.version} {job.without_llm && '· Without an LLM'}</small>
+    <small>{phase} · v{job.version} {job.without_llm && '· Without an LLM'} {job.offline && '· Offline only'}</small>
     <h2>{job.title}</h2>
     <p>{job.query}</p>
     <details open={phase==='CONFIRM'}><summary>Persona</summary>
@@ -139,6 +146,23 @@ function Revise({job}:{job:Job}) {
   </div>
 }
 
+function ResolveIntent({job}:{job:Job}) {
+  const {open,mutate,locked}=useServer()
+  async function select(kind:string) {
+    const {query,observations,without_llm,offline}=job
+    const created=await mutate('/proposals',{query,observations,kind,without_llm,offline,live:false})
+    if (created) open(created.id)
+  }
+  return <>
+    <p>Choose a capability for a new draft with the same request and processing limits.</p>
+    <div className="sv-samples">
+      {Object.entries(examples).map(([kind,[name]]) =>
+        <button key={kind} disabled={locked} onClick={() => select(kind)}>{name}</button>
+      )}
+    </div>
+  </>
+}
+
 export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
   const {job, showCanvas} = useServer()
   return <div className="sv sv-query">
@@ -147,6 +171,7 @@ export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
     {!job ? <Learn/> : <>
       <StageActions job={job} showAgents={showAgents}/>
       <JobCard job={job}/>
+      {job.phase==='REVIEW' && <ResolveIntent job={job}/>}
       {job.workflow && ['BUILD','TESTED','APPLIED','APPROVED','BLOCKED'].includes(job.phase) && <Revise job={job}/>}
       <button onClick={showCanvas}><PanelRight/> View enterprise canvas</button>
     </>}

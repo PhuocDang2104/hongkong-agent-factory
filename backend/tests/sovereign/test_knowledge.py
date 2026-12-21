@@ -35,6 +35,9 @@ def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
         full = kg.graph(conn, actor, limit=200)
         assert full["source"] == "NEO4J"
         assert len(full["nodes"]) > 60
+        mobile = kg.graph(conn, actor, limit=12)["nodes"]
+        assert mobile == full["nodes"][:12]
+        assert {"Agent", "Skill", "Tool", "Workflow"} <= {n["kind"] for n in mobile}
         local = kg.graph(conn, actor, focus="Tool:risk.read@2", depth=4)
         assert preset["id"] in {n["id"] for n in local["usage"]}
         assert {"Release:tracker@3", "Release:nudger@5", "Desk:tracker", "Desk:nudger"} <= {

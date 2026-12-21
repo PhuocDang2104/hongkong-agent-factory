@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Background, Controls, MarkerType, Position, ReactFlow, type Node } from '@xyflow/react'
-import { Blocks, Check, CircleAlert, MessageSquare, X } from 'lucide-react'
+import { Activity, Blocks, Check, CircleAlert, X } from 'lucide-react'
 import { type Job, type Workflow, useServer } from './enterprise'
 import { Feedback, Summary } from './EnterpriseDetails'
 import { ConfigFields } from './EnterpriseSkills'
@@ -122,14 +122,14 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
   </>
 }
 
-export function EnterpriseCanvas({query,panel}:{query:()=>void; panel:boolean}) {
+export function EnterpriseCanvas({query,activity,panel}:{query:()=>void;activity:()=>void;panel:boolean}) {
   const {job,data,open,showAgents} = useServer()
   return <section className="workspace sv-canvas" aria-label="Enterprise canvas">
     <div className="work-tools">
       <h2>{job?.title ?? 'Enterprise'}</h2>
       {job && <small>{job.phase} · v{job.version}</small>}
       <span className="flex"/>
-      <button onClick={query}><MessageSquare/> Query</button>
+      {job && <button onClick={activity}><Activity/> Activity</button>}
     </div>
     <div className="sv sv-toolbar">
       <Feedback/>

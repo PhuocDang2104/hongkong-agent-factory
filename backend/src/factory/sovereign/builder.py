@@ -1,6 +1,7 @@
 """Factory Graph. All durable writes share a PostgreSQL transaction with the checkpoint."""
 
 import operator
+from copy import deepcopy
 from typing import Annotated, TypedDict
 
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -12,7 +13,7 @@ from factory.domain.errors import require
 from factory.domain.workflow import digest
 from . import compiler, examples, execution, knowledge
 from .db import now, uid
-from .decision import DecisionModel, classify, gate
+from .decision import DecisionModel, classify, gate, normalize
 from .knowledge_store import mask
 
 TITLES = {"web": "Web Knowledge Monitor", "tracker": "Supplier Status Tracker",
@@ -237,6 +238,31 @@ def decide(db, key, version, decision):
     return advance(db, job, Command(resume=answer))
 
 
+def patch_query(spec, query):
+    """Text edits change only mentioned settings. Keep the user's graph and untouched ports."""
+    import re
+
+    updated = deepcopy(spec)
+    requested = examples.query_config(query, spec["kind"])
+    text = normalize(query)
+    days = re.findall(r"\d+ (?:ngay|(?:working |business )?days?)\b", text)
+    repeat = any(word in text for word in ("nhac lai", "repeat", "cooldown"))
+    keys = {
+        "university_only": any(w in text for w in ("dai hoc", "universit", "all sources", "tat ca nguon")),
+        "rules_confirmed": any(w in text for w in ("xac nhan", "confirm", "quy trinh", "observ", "quan sat")),
+        "compare": any(w in text for w in ("compare", "comparison", "doi chieu", "chi doc", "read only")),
+        "wait_days": bool(days) and (not repeat or len(days) > 1),
+        "repeat_days": bool(days) and (repeat or len(days) > 1),
+        "gmail": "gmail" in text, "telegram": "telegram" in text,
+    }
+    for node in updated["nodes"]:
+        for field in node["config"]:
+            key = node["skill"].split(".")[0] if field == "enabled" else field
+            if keys.get(key):
+                node["config"][field] = requested[key]
+    return updated
+
+
 def revise(db, key, version, workflow=None, query=None, preview=False):
     require(db.can("build"))
     job = current(db, key, version)
@@ -248,8 +274,7 @@ def revise(db, key, version, workflow=None, query=None, preview=False):
         job["revision_query"] = mask(query)
         job["without_llm"] |= examples.no_llm(query)
         if not workflow:
-            defaults = examples.query_config(query, job["kind"])
-            workflow = compiler.workflow(job["kind"], defaults)
+            workflow = patch_query(job["workflow"], query)
     require(workflow.get("kind") == job["kind"], "DIFFERENT_CAPABILITY", 422)
     job["workflow"] = workflow
     authorize(db, compile_job(job))

@@ -7,7 +7,7 @@ export type Step = { id: string; skill: string; config: Fields }
 export type Workflow = { kind: Kind; nodes: Step[]; edges: {source:string; target:string; port:string}[] }
 export type Job = {
   id:string; desk_id:string; kind:Kind; title:string; version:number; phase:string; query:string
-  without_llm:boolean; persona:Fields; plan:Fields; workflow:Workflow | null; reports:Fields
+  without_llm:boolean; offline:boolean; observations:string[]; persona:Fields; plan:Fields; workflow:Workflow | null; reports:Fields
   artifacts:Fields; model:Fields
 }
 export type Desk = {

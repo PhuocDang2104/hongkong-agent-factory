@@ -242,7 +242,7 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
     order = {kind: i for i, kind in enumerate(KINDS)}
     # Keep each required tool next to its first skill on a paginated Global Graph.
     # Show the four sample capabilities before auxiliary control skills.
-    anchors = ["Skill:reconcile@2", "Skill:nudge@1", "Skill:digest@1", "Skill:ocr@1"]
+    anchors = ["Skill:ocr@1", "Skill:nudge@1", "Skill:reconcile@2", "Skill:digest@1"]
     priority = {key: i for i, key in enumerate(anchors)}
     parents = {}
     for src, rel, dst in edges:
@@ -262,7 +262,7 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
         for index, (_, _, desk) in enumerate(chains):
             for stage, uid in enumerate((owners[desk], active[desk], pins.get(active[desk]))):
                 if uid:
-                    featured[uid] = index // 4, stage, index
+                    featured[uid] = index // 2, stage, index
 
     def key(uid):
         n = nodes[uid]
@@ -275,7 +275,10 @@ def graph(conn, scope, focus="", depth=2, kind="", q="", offset=0, limit=80):
             batch, stage, index = featured[uid]
             return 0, batch * 4 + stage, (index, ""), uid
         if not focus:
-            group = 3 if group == order["Skill"] and item[0] < len(anchors) else group + len(chains) + 4
+            if group == order["Skill"] and item[0] < len(anchors):
+                group = 3 + 4 * (item[0] // 3)
+            else:
+                group += 2 * len(chains) + 8
         return distance.get(uid, 0), group, item, uid
 
     matches = sorted(

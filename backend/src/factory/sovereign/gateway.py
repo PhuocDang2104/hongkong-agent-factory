@@ -62,5 +62,7 @@ def normalize(request: Request):
                 "request_id": digest(response.headers["x-request-id"])[:16],
                 "latency_ms": round((monotonic() - started) * 1000),
                 "tokens": int(data["usage"]["total_tokens"]), "cost": None}
-    except Exception:
+    except Exception as error:
+        status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else None
+        print("Generation failed", type(error).__name__, status)
         raise HTTPException(503, "GENERATION_FAILED") from None

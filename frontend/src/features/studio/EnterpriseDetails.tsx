@@ -3,9 +3,12 @@ import { RefreshCw, Search } from 'lucide-react'
 import { endpoint, explain, request, type Fields, useServer } from './enterprise'
 
 export function mask(text:string) {
-  return text.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[email]')
-    .replace(/\b(?:password|mật khẩu|token|api[_ -]?key)\s*[:=]\s*\S+/gi,'[secret]')
-    .replace(/\b(?:\d[ -]?){8,19}\b/g,'[number]')
+  return text.replaceAll('\0','')
+    .replace(/(https?:\/\/[^?#\s]+)[?#]\S*/gi,'$1')
+    .replace(/\b(?:authorization|set-cookie|cookie|password|passwd|mật khẩu|(?:access[_ -]?|refresh[_ -]?)?token|api[_ -]?key|secret|số tài khoản|cccd|account number)["']?\s*[:=]\s*[^\n]+/gi,'[secret]')
+    .replace(/\b(?:bearer\s+|sk-)[\w.-]+/gi,'[secret]')
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[email]')
+    .replace(/(?<!\w)\+?(?:\d[ .-]?){7,18}\d\b/g,'[number]')
 }
 export function Summary({value}:{value:unknown}) {
   if (value == null || value === '') return <span>—</span>

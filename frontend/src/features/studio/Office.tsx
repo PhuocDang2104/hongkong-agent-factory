@@ -832,7 +832,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               editTool={() => show('Query')}
             />
           )}
-          {page === 'Office' && flat && server.active && <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} panel={!!side}/>}
+          {page === 'Office' && flat && server.active &&
+            <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Office' && flat && !editor && !server.active && (
             <CanvasStart
               work={work}
