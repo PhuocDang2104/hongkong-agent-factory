@@ -39,7 +39,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(section.locator('.event-credit')).toContainText('Built for the VNPT AI Hackathon 2026')
   await expect(section.locator('.event-logos:visible img')).toHaveCount(9)
   await expect(section.locator('.event-track')).toHaveCSS('animation-name', 'none')
-  await expect(section.locator('footer button')).toHaveCount(0)
+  await expect(button(page, 'Replay')).toBeVisible()
   await button(page, 'Menu').press('Enter')
   await button(page, 'Four pillars of sovereignty').press('Enter')
   await expect(section.locator('h2')).toBeInViewport()
@@ -59,9 +59,14 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
     await expect(section.locator('h2')).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await shot(page, 'atoms-pillars-' + width)
+    await button(page, 'Xem lại').click()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
   }
   await button(page, 'English').press('Enter')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await button(page, 'Replay').press('Enter')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
 test('Hackathon logos pause on hover and resume when the mouse leaves', async ({ page }) => {

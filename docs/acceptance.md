@@ -2,7 +2,8 @@
 
 ## Dải logo VNPT AI Hackathon 2026
 
-- Trang giới thiệu công khai có chín logo dưới bốn trụ cột. Đã bỏ nút Replay ở cả hai ngôn ngữ. [Trang cuộc thi](https://vnptai.io/sovereign-intelligence-now) liệt kê nhà tài trợ và các đơn vị đồng hành.
+- Trang giới thiệu công khai có chín logo dưới bốn trụ cột. [Trang cuộc thi](https://vnptai.io/sovereign-intelligence-now) liệt kê nhà tài trợ và các đơn vị đồng hành.
+- Nút **Replay** hoặc **Xem lại** ở góc phải đưa người xem về đầu trang, đặt lại bản chạy thử agent và giữ nguyên ngôn ngữ. Hiệu ứng mở đầu chạy lại khi người xem không bật chế độ giảm chuyển động.
 - Bản xem trước độc lập đã được kiểm tra ở các chiều rộng từ 320 đến 2560 px. Logo đứng yên khi rê chuột vào, chạy tiếp khi chuột rời đi và dừng hoặc chạy tiếp khi chạm trên điện thoại. Hai đầu chu kỳ khớp nhau. Khi bật giảm chuyển động, cả chín logo hiện tĩnh.
 - Đã thêm ca Playwright cho trang công khai, gồm đổi ngôn ngữ, rê chuột, phím Space và Enter. Chưa chạy bản tích hợp trên `phuoc-web-vm` vì máy làm việc chưa có khóa SSH đã xác minh của máy chủ.
 

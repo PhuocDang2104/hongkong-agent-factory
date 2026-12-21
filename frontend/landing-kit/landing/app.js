@@ -244,6 +244,7 @@ const templates=[
  ['#bank-heading','Bốn trụ cột<br>chủ quyền số.'],
  ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
  ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','Phát triển cho'],
+ ['[data-replay]','Xem lại'],
  ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']
 ].map(([selector,vn])=>{
  const el=$(selector);
@@ -377,6 +378,11 @@ $('.event-pause').addEventListener('click',e=>{
  if(e.pointerType==='mouse'&&e.detail>0)return;
  const control=e.currentTarget;
  control.setAttribute('aria-pressed',String(control.getAttribute('aria-pressed')!=='true'));
+});
+$('[data-replay]').addEventListener('click',()=>{
+ go(0,true);slide=0;start=performance.now();wheel.sum=0;
+ resetPreview();force=true;
+ if(!reduced())beginOpening();
 });
 
 const introCopy=$('.intro'),word=$('h1'),tour=$('.tour');
