@@ -45,6 +45,9 @@ case "$1" in
       stage up -d --pull never scheduler index delivery
     fi
     ;;
+  sovereign-kg)
+    stage run --rm -T api python -m factory.sovereign.worker seed
+    ;;
   sovereign-test)
     stage run --rm -T api sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
     ;;
