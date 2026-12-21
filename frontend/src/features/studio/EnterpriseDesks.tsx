@@ -183,12 +183,12 @@ export function EnterpriseDesks({filter}:{filter:string}) {
   const current = desks.find(d => d.id===choice) ?? desks.find(d => d.id===job?.desk_id)
     ?? desks.find(d => d.id===data?.runs.find(r => r.id===review)?.desk_id) ?? desks[0]
   return <section className="sv sv-desks" aria-label="Enterprise desks">
-    <button className="sv-desk-toggle" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+    <button className="sv-desk-toggle" aria-label="Enterprise desks" aria-expanded={expanded} onClick={() => expand(!expanded)}>
       <Building2/>
       <strong>Enterprise desks</strong>
       <small>{data ? desks.length : '…'}</small>
       <span className="flex"/>
-      {expanded?'Collapse':'Open'}
+      {expanded && 'Collapse'}
       <ChevronDown/>
     </button>
     {expanded && <>

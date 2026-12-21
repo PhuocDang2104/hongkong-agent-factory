@@ -207,15 +207,17 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
   </div>
 }
 
-function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
-  const [local, show] = useState<GraphPage>()
+function Details({node, choose, browser}:{node:GraphNode; choose:(id:string)=>void; browser?:GraphPage}) {
+  const [remote, show] = useState<GraphPage>()
+  const local = browser ?? remote
   const [error, fail] = useState('')
   useEffect(() => {
+    if (browser) return
     const controller = new AbortController()
     request<GraphPage>('/graph?depth=1&focus='+encodeURIComponent(node.id), {signal:controller.signal})
       .then(show).catch(e => {if (!controller.signal.aborted) fail(explain(e))})
     return () => controller.abort()
-  }, [node.id])
+  }, [node.id, browser])
   const Symbol = icon(node.kind)
   function related(n:GraphNode) {
     const Glyph=icon(n.kind)
@@ -239,8 +241,8 @@ function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
     <code>{node.id}</code>
     {error && <p role="alert">{error}</p>}
     {local && <>
-      {list('Revocation impact', local.impact)}
-      {list('Used by', local.usage)}
+      {!browser && list('Revocation impact', local.impact)}
+      {!browser && list('Used by', local.usage)}
       <details className="kg-relation" open>
         <summary>Relationships · {links.length}{local.more?'+':''}<ChevronDown/></summary>
         {links.length===0 && <p>No visible connections</p>}
@@ -258,6 +260,20 @@ function Details({node, choose}:{node:GraphNode; choose:(id:string)=>void}) {
       </details>
     </>}
   </section>
+}
+
+// The standalone browser build has no permission to query the enterprise graph.
+export function BrowserGraph({page}:{page:GraphPage}) {
+  const [selected, select] = useState('')
+  const current = page.nodes.find(n => n.id === selected)
+  return <div className="kg-view">
+    <div className="kg-content">
+      {page.nodes.length > 0
+        ? <Diagram page={page} selected={current?.id ?? ''} focus="" choose={select}/>
+        : <div className="kg-empty" role="status">No matching agents.</div>}
+      {current && <Details key={current.id} node={current} choose={select} browser={page}/>}
+    </div>
+  </div>
 }
 
 export function KnowledgeGraph({filter}:{filter:string}) {
