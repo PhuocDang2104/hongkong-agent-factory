@@ -10,6 +10,10 @@ const icons={
  pdf:'<rect x="3" y="3" width="26" height="26" rx="5" fill="#ed393b"/><path d="M16 9c2 2-3 12-5 13-6 2 8-8 12-3 2 3-5 1-7-6-2-6 0-6 0-4Z" fill="none" stroke="white" stroke-width="1.3"/>'
 };
 
+// Canvas text is cached. Start loading both languages before the first draw.
+const cardFont=getComputedStyle(document.body).fontFamily;
+document.fonts.load('400 16px '+cardFont,'ATOMS Tiếng Việt Đ').catch(()=>{/* Use the CSS fallback. */});
+
 // Share the same vector app marks with the animated textures and laptop UI.
 const symbolCache=new Map();
 function drawAppIcon(ctx,key,x,y,size){
@@ -26,7 +30,7 @@ function drawAppIcon(ctx,key,x,y,size){
        ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
        for(const child of el.children)draw(child);
      }else if(el.tagName==='text'){
-       ctx.textAlign='center';ctx.font='600 11px Arial';
+       ctx.textAlign='center';ctx.font='600 11px '+cardFont;
        ctx.fillText(el.textContent,number('x'),number('y'));
      }else{
        const path=new Path2D(el.getAttribute('d')||'');
@@ -84,16 +88,16 @@ function drawPanel(texture,{card,key,name,angle}){
  const tone={gmail:'#e05846',drive:'#1465f6',calendar:'#316ffa',pdf:'#e45949',sheets:'#089c75',docs:'#2676ec'}[key];
  c.fillStyle='#ffffff';c.beginPath();c.roundRect(27,26,66,66,18);c.fill();
  drawAppIcon(c,key,33,32,54);
- c.font='500 28px Arial';c.fillStyle='#384863';c.fillText(name,109,69);
+ c.font='500 28px '+cardFont;c.fillStyle='#384863';c.fillText(name,109,69);
  c.fillStyle='#697a96';
  for(let i=0;i<3;i++){c.beginPath();c.arc(451+14*i,56,4.3,0,Math.PI*2);c.fill()}
- c.letterSpacing='-1.55px';c.fillStyle='#0b172e';c.font='500 45px Arial';
+ c.letterSpacing='-1.55px';c.fillStyle='#0b172e';c.font='500 45px '+cardFont;
  c.fillText(card.querySelector('.item-title').textContent,27,156,460);
- c.letterSpacing='-.35px';c.fillStyle='#354966';c.font='400 32px Arial';
+ c.letterSpacing='-.35px';c.fillStyle='#354966';c.font='400 32px '+cardFont;
  c.fillText(card.querySelector('.detail').textContent,29,201,454);c.letterSpacing='0px';
  if(key==='calendar'){
     const days=document.documentElement.lang==='vi'?['T2','T3','T4','T5','T6','T7','CN']:['M','T','W','T','F','S','S'];
-    c.font='600 24px Arial';c.textAlign='center';
+    c.font='600 24px '+cardFont;c.textAlign='center';
     days.forEach((d,i)=>{
       const x=55+i*66;
       c.fillStyle=i<5?tone+'24':'#7086a911';c.beginPath();c.arc(x,265,26,0,Math.PI*2);c.fill();

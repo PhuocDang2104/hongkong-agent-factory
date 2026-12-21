@@ -32,6 +32,12 @@
 
 **Truy xuất.** `sovereign-ablation` đo 640 lượt sau khởi động. KG và GraphRAG tìm đủ 32/32 câu một tool và 5/8 câu hai tool. Ba ca thiếu vẫn là CX02, CX03 và EX01. Xem [định nghĩa và số đo p95 theo nhóm](langgraph-factory.md#tests). SHA-256 của [JSON](benchmarks/ablation-95c75ec.json) là `78dc000445351bfc2dce0f3c4b4fbd44a8029f81ab5eacf1ef9c9c18718d671c`.
 
+## Kiểu chữ của trang giới thiệu công khai · Inter và FK Grotesk
+
+Trang giới thiệu dùng Inter Variable của Factory cho tiếng Anh và tiếng Việt. Chữ ATOMS ở đầu trang và khi tải dùng FK Grotesk 400. Màn hình đăng nhập và văn phòng giữ nguyên. Ba tệp Inter trong bản xem thử đã được đối chiếu với các bộ Latin, Latin mở rộng và tiếng Việt của `@fontsource-variable/inter@5.2.8` trong lockfile.
+
+Bản mẫu độc lập đã được kiểm tra ở 1440 × 832, 390 × 844 và 320 × 690. Đã bổ sung kiểm tra font cho hai ngôn ngữ trong `tests/e2e/atoms.spec.ts`. Chưa chạy build, kiểm thử bàn phím hoặc chụp lại bản tích hợp trên `phuoc-web-vm` vì máy làm việc chưa có khóa máy chủ SSH tin cậy. Chưa triển khai thay đổi này.
+
 ## Đăng nhập demo công khai · nhánh `feat/atoms-login`
 
 - Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.

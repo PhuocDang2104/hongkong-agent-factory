@@ -32,7 +32,9 @@ Trang đăng nhập dùng [tài khoản demo của ứng dụng](../src/features
 
 ## Xem riêng và đóng gói
 
-Hai công cụ dưới đây chỉ dùng thư viện chuẩn của Node.js. Với repo này, thực hiện trên máy chủ dự án được chỉ định. Chạy từ gốc repo.
+Trang giới thiệu dùng Inter Variable của Factory cho cả hai ngôn ngữ. Chữ ATOMS ở đầu trang và khi tải giữ FK Grotesk. Bản tích hợp nạp Inter qua `src/atomix.tsx`. Hai công cụ bên dưới đọc cùng gói `@fontsource-variable/inter` từ `frontend/node_modules` và kèm giấy phép khi đóng gói. Nếu chưa cài các phụ thuộc của frontend, hai công cụ sẽ cảnh báo và dùng font hệ thống cho phần chữ Inter.
+
+Với repo này, chạy từ gốc repo trên máy chủ dự án được chỉ định.
 
 ```sh
 node frontend/landing-kit/scripts/preview.mjs 4173
