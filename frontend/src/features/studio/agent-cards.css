@@ -210,6 +210,8 @@
 }
 @container workspace (max-width:670px) {
   .agent-views { height:66px }
+  .page-agents .kg-space { top:0; height:calc(100% - 38px) }
+  .page-agents .kg-map .kg-zoom { bottom:7px }
   .page-agents .sv-desks:has(.sv-desk-toggle[aria-expanded=false]) { bottom:12px }
   .page-agents .sv-desk-toggle[aria-expanded=false] :is(strong,small,.flex,svg:last-child) { display:none }
   .page-agents .work-tools small { display:none }
