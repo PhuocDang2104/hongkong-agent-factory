@@ -54,6 +54,10 @@ case "$1" in
     stage run --rm -T api pytest -q -p no:cacheprovider -s tests/sovereign/test_knowledge.py
     stage run --rm -T api python -m factory.sovereign.worker benchmark
     ;;
+  sovereign-ablation)
+    stage run --rm -T api python tests/sovereign/test_ablation.py > "$out/ablation.json"
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["summary"]["all"])' < "$out/ablation.json"
+    ;;
   sovereign-test)
     stage run --rm -T api sh -ec 'ruff check src tests; pytest -v --tb=short -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
     ;;
