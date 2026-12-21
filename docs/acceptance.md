@@ -1,5 +1,37 @@
 # Nghiệm thu ATOMS
 
+## Triển khai đầy đủ từ main · 21/12/2026
+
+[LangGraph Factory · đặc tả kỹ thuật](langgraph-factory.md) · [Bảng ablation](langgraph-factory.md#tests) · [Kết quả 40 câu](benchmarks/ablation-95c75ec.json) · [Cách vào Enterprise](runbooks/sovereign.md)
+
+Đã kéo [`95c75ec`](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/95c75ec489ae40abfe67a391a0ded70f4077b40b) từ GitHub và build trên `phuoc-web-vm` ở `/srv/vnpt-agent-factory`. Ba tệp `current` cùng ghi cây `ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b`. Log và ảnh nằm dưới `evidence/ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b/` trên VM. Các thay đổi tài liệu sau lần build này không làm thay đổi image.
+
+| Môi trường | Cây trước | Kết quả trên cloud |
+|---|---|---|
+| Chung | — | `test-api` qua Ruff và 15 test. `test-web` qua lint, TypeScript, 56 test trong 13 tệp và build standalone. `build` tạo image API và web. |
+| [Public](https://atoms-vnpt.duckdns.org/) | `49772b4` | `deploy` và `smoke` qua HTTPS. Web, API và DB khỏe. 4 ca qua, bỏ qua 1 ca dành cho nội bộ. |
+| `atoms-private` | `49772b4` | `private` và `verify-private` qua socket. Web, API và DB khỏe. 10 ca qua, bỏ qua 2 ca chỉ dành cho landing public. |
+| `atoms-staging` | `0afed94` | `sovereign-api` và `sovereign-web` hoàn tất. 9 dịch vụ hoạt động. Đã kiểm schema và dữ liệu văn phòng. Backfill lập chỉ mục 105 đoạn, 935 nút và 2.958 cạnh tại thời điểm nạp. Graph trả `NEO4J`, `pending=0`. |
+| Enterprise QA | — | `sovereign-test` qua Ruff và 166 test. `sovereign-qa` qua 6 ca. `sovereign-regression` qua 10 ca, bỏ qua 2 ca landing public. `sovereign-audit` không phát hiện khóa gateway trong phạm vi quét. |
+
+**Đối chiếu giao diện.** `sovereign-compare` so sánh console riêng với Enterprise trên cùng mã ứng dụng. 10/25 ảnh giống hệt, gồm Agents, bảng, hero và bốn trụ cột. 15 ảnh có khác biệt. Chênh lệch trung bình lớn nhất là 16,711/255 ở trợ lý 320 px. Đối chiếu trực tiếp hai ảnh cho thấy Enterprise có thêm mục tìm bằng chứng nội bộ và vùng cuộn. Đây là đối chiếu giữa hai cấu hình.
+
+**Chạy qua trình duyệt và scheduler.** Các run dưới dùng nguồn `FIXTURE`. Độ trễ lấy từ Runtime trên VM cho từng run, không tính thời gian thao tác trình duyệt. Các run QA ghi `model_calls=0` và `cost=0`. Gateway báo LIVE sẵn sàng. Đợt này không gửi yêu cầu tạo nội dung LIVE hoặc gọi ngân hàng thật.
+
+| Ca | Run ID | Kết quả | Thời gian |
+|---|---|---|---:|
+| Web Monitor | `c47c71e0-d503-4314-9a4c-0f75da61cad1` | OK | 93 ms |
+| Không có thay đổi | `9f7be79d-327e-4cd3-8535-f1026ef0a083` | NO_CHANGE | 74 ms |
+| Một nguồn không khả dụng | `3def3ddf-11ab-41ee-863d-3df50fe56d69` | PARTIAL | 81 ms |
+| Tracker độc lập | `63a2eb3e-c4f4-4b42-a604-68cb50d84b5a` | OK | 167 ms |
+| Tracker có bàn nhận | `ef87b7a4-de57-4a9e-8df5-7697dbdf9567` | OK | 141 ms |
+| Nudger nhận từ Tracker | `5ad3c21b-b027-4256-b8d7-88c6843ff499` | OK | 29 ms |
+| Document Checklist theo lịch | `cd0741fa-fc3f-45a4-bedb-30f33ab106d6` | Phiếu khôi phục thành công | 37 ms |
+
+**Phục hồi.** `sovereign-restart` khởi động lại riêng API staging. Socket trả 502 tạm thời trong lúc chờ API. Job `aee0965e-56d4-40db-91ee-d60596ee933d` tiếp tục từ CONFIRM sang PROPOSE v2. Phiếu từ scheduler khôi phục được, lần duyệt trùng bị chặn, biên nhận `b85d7670-1474-429b-88be-53273e85c694` ở chế độ FIXTURE.
+
+**Truy xuất.** `sovereign-ablation` đo 640 lượt sau khởi động. KG và GraphRAG tìm đủ 32/32 câu một tool và 5/8 câu hai tool. Ba ca thiếu vẫn là CX02, CX03 và EX01. Xem [định nghĩa và số đo p95 theo nhóm](langgraph-factory.md#tests). SHA-256 của [JSON](benchmarks/ablation-95c75ec.json) là `78dc000445351bfc2dce0f3c4b4fbd44a8029f81ab5eacf1ef9c9c18718d671c`.
+
 ## Đăng nhập demo công khai · nhánh `feat/atoms-login`
 
 - Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.

@@ -1,6 +1,8 @@
 # ATOMS · 40 tình huống truy xuất và thực thi
 
-[Biên bản nghiệm thu](../acceptance.md) · [Bộ thử](../../backend/tests/sovereign/test_ablation.py) · [Dữ liệu đo trên VM](ablation-1e7d403.json)
+[Biên bản nghiệm thu](../acceptance.md) · [Bộ thử](../../backend/tests/sovereign/test_ablation.py) · [Kết quả theo từng phương pháp](../langgraph-factory.md#tests)
+
+Bảng từng câu bên dưới dùng [lần đo ban đầu tại 1e7d403](ablation-1e7d403.json). [Lần chạy lại tại 95c75ec](ablation-95c75ec.json) lưu riêng thứ hạng, số tool tìm được và thời gian từng lượt trên Google Cloud.
 
 Bộ thử dùng câu hỏi tiếng Việt và tiếng Anh, hồ sơ và nguồn tin giả lập. Nhóm khách hàng làm việc với bản tin và chứng từ. Nhóm nhân viên có thêm quyền với mua sắm và nhắc việc. Cột cuối là **số tool bắt buộc có mặt trong năm kết quả đầu** theo thứ tự SQL, vector, KG, GraphRAG. Mỗi ca thường cần một tool. Mỗi ca ở hai nhóm cuối cần hai tool.
 

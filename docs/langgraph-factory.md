@@ -1,73 +1,678 @@
 # ATOMS · LangGraph Factory
 
-ATOMS tạo một workflow có phiên bản từ yêu cầu nghiệp vụ. Người dùng thử trên dữ liệu mẫu, duyệt bản phát hành rồi gắn vào một bàn làm việc. Mỗi lần chạy lưu phiên bản, quyết định và bằng chứng. Ví dụ, khi chuyên viên hỏi **“Hồ sơ nhà cung cấp nào đang chờ và vì sao?”**, Tracker đối chiếu bốn nguồn. Chỉ các dòng đang chờ được bàn giao cho Nudger để xét thời điểm nhắc.
+**Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-[Hướng dẫn mở Studio](runbooks/sovereign.md) · [Nghiệm thu và ablation](acceptance.md) · [Quy tắc chi tiết](sovereign-execution.md) · [API](../contracts/sovereign.md)
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`95c75ec`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95c75ec489ae40abfe67a391a0ded70f4077b40b) ngày 21/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
-## 1. Ba đồ thị và ranh giới trách nhiệm
+> Một chuyên viên Procurement cần biết mỗi sáng hồ sơ nào đang chờ, vướng ở đâu, ai phụ trách và bằng chứng nào xác nhận điều đó. ATOMS dựng một bàn theo dõi và một bàn soạn nhắc việc. Khi hồ sơ thay đổi sau khi soạn, hệ thống phải chặn phiếu cũ, kể cả khi người dùng vẫn đang mở nó ở tab khác.
+
+**Đọc nhanh** · [Kiến trúc](#architecture) · [Query và mười vai trò](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
+
+<a id="architecture"></a>
+
+## 1. Ba đồ thị phục vụ ba công việc khác nhau
+
+| Thành phần | Đơn vị xử lý | Đầu vào → đầu ra | Nơi quyết định |
+|---|---|---|---|
+| **Factory Graph** | Một phiên tạo hoặc sửa công cụ | Yêu cầu, phạm vi, cấu hình → đặc tả, kế hoạch, bản thử, manifest đã duyệt | [builder.py](../backend/src/factory/sovereign/builder.py) và [compiler.py](../backend/src/factory/sovereign/compiler.py) |
+| **Runtime Graph** | Một lần chạy release tại bàn | Release đã ghim, nguồn hiện hành → các dòng kết quả, bằng chứng, nháp, bàn giao | [graphs.py](../backend/src/factory/sovereign/graphs.py), [execution.py](../backend/src/factory/sovereign/execution.py) và [runtime.py](../backend/src/factory/sovereign/runtime.py) |
+| **Knowledge Graph** | Các thực thể và quan hệ trong phạm vi được phép | Phiên bản, quan hệ, nguồn → đường phụ thuộc, trích dẫn, ảnh hưởng khi thu hồi | [knowledge.py](../backend/src/factory/sovereign/knowledge.py) và [knowledge_graph.py](../backend/src/factory/sovereign/knowledge_graph.py) |
+
+LangGraph điều phối hai quy trình đầu. Đồ thị thứ ba cung cấp kiến thức có thể kiểm chứng. PostgreSQL giữ trạng thái giao dịch, quyền, quan hệ gốc và checkpoint. Neo4j phục vụ bản chiếu quan hệ đã đối chiếu. Việc thay đổi vị trí một nút trong giao diện Graph không làm thay đổi thứ tự thực thi của agent.
 
 ```mermaid
 flowchart LR
-  Q[Query] --> F[Factory Graph]
-  C[Canvas] -->|Sửa có phiên bản| F
-  F -->|Thử và duyệt| R[Release]
-  R -->|Apply| D[Desk]
-  D -->|Run hoặc lịch| G[Runtime Graph]
-  G --> E[Kết quả và bằng chứng]
-  G -->|Bản nháp| H[Duyệt từng phiếu]
-  H -->|Kiểm tra lại| O[Hàng đợi thử]
-  F --> P[(PostgreSQL + pgvector)]
-  E --> P
-  P -->|Outbox| K[(Neo4j)]
-  P -->|Phiên bản tệp| S[(S3)]
-  K -->|Quan hệ đã đối chiếu| V[Knowledge Graph]
-  P -->|Quyền và dữ liệu gốc| V
+  Q["Query Enterprise"] --> F["Factory Graph"]
+  C["Canvas"] --> D["Draft có version"]
+  F <--> D
+  D --> T["Compile và sandbox"]
+  T --> P{"Duyệt release"}
+  P -->|Sửa| D
+  P -->|Duyệt| M["ReleaseManifest"]
+  M -->|Apply| B["Desk và active_release_id"]
+  B -->|Run hoặc lịch| R["Runtime Graph"]
+  R --> O["Kết quả và nguồn"]
+  R --> H["Phiếu riêng cho từng nháp"]
+  H -->|Duyệt| V["Đọc lại nguồn và kiểm tra quyền"]
+  V --> X["Outbox giao nội bộ"]
+  X --> Y["Kiểm tra lại và ghi biên nhận"]
+  F --> S[("PostgreSQL")]
+  O --> S
+  S --> I["Outbox lập chỉ mục"]
+  I --> K[("Neo4j")]
+  I --> A[("FTS và pgvector")]
+  K --> G["Graph và truy xuất"]
+  A --> G
+  S -->|Quyền và phiên bản| G
 ```
 
-| Thành phần | Đầu vào → đầu ra | Điều kiện kiểm soát |
-| --- | --- | --- |
-| [Factory Graph](../backend/src/factory/sovereign/builder.py) | Query, persona, yêu cầu → bản biên dịch, báo cáo, manifest | `interrupt` tại CONFIRM, PROPOSE, BUILD và TESTED. Checkpoint PostgreSQL lưu cùng giao dịch nghiệp vụ. |
-| [Runtime Graph](../backend/src/factory/sovereign/graphs.py) | Release, dữ liệu tại thời điểm chạy → dòng kết quả, bằng chứng, bản nháp | Đọc theo cạnh của DAG. Tracker dùng `Send` cho từng hồ sơ rồi gộp theo khóa. Phiếu duyệt có thread riêng. |
-| [Knowledge Graph](../backend/src/factory/sovereign/knowledge_graph.py) | Quan hệ đã xác nhận → phụ thuộc, nguồn, ảnh hưởng khi thu hồi | PostgreSQL lọc theo tenant, nhóm, người dùng, vai trò và quyền. Neo4j phục vụ bản chiếu đúng revision. Khi còn outbox, sai cạnh hoặc mất kết nối, Graph chuyển sang PostgreSQL. |
+### 1.1. Phân biệt các bản chạy
 
-## 2. Từ Query tới bàn làm việc
+| Bề mặt | Trạng thái và cách mở | Phạm vi |
+|---|---|---|
+| Demo công khai | [Landing](https://atoms-vnpt.duckdns.org/) → [Agents](https://atoms-vnpt.duckdns.org/?view=agents) | Studio lưu phiên tại trình duyệt. API văn phòng chỉ đọc dữ liệu mô phỏng. Đăng nhập demo chỉ thay đổi điều hướng của tab. |
+| Bản riêng tiêu chuẩn | Socket riêng của `atoms-private` qua SSH | Web có cờ `VITE_ATOMS_PRIVATE`, API và PostgreSQL riêng. Giữ tour văn phòng. |
+| Enterprise trên staging | [Mở đường hầm và vào Studio](runbooks/sovereign.md) → Query → Enterprise | Bật thêm `VITE_ATOMS_UPGRADE`. FastAPI, LangGraph, PostgreSQL, pgvector, Neo4j, S3, gateway và worker chạy trong `atoms-staging`. |
+| Mục tiêu tại ngân hàng | VPC do ngân hàng quản lý hoặc triển khai tại chỗ | Phải xác nhận IAM, mạng, chính sách lưu trữ, quyền theo nguồn và quy trình vận hành trước khi dùng dữ liệu thực. |
 
-1. **Learn và Confirm.** Bộ phân loại song ngữ chọn một trong bốn họ workflow. Khi mơ hồ, Query yêu cầu chọn lại. Iris ghi yêu cầu, Ava xác định ca thử. Người dùng xác nhận persona.
-2. **Propose.** Owen chốt khóa ghép, nguồn, trường và hiệu lực. Atlas đối chiếu quyền, phiên bản và các release để chọn dùng lại, cấu hình, ghép skill hoặc chặn. Skill mới cần đăng ký schema, quyền và ví dụ.
-3. **Build.** Mia, Kai và Nova chạy song song để tạo đặc tả giao diện, khóa công cụ và workflow. [Compiler](../backend/src/factory/sovereign/compiler.py) kiểm tra cổng, cấu hình, chu trình, một đầu ra, tối đa 32 nút và 64 cạnh. Mỗi nhánh tạo nháp đi qua duyệt, kiểm tra lại và hàng đợi.
-4. **Test và Approve.** Theo chạy sandbox, Zara kiểm chính sách. Jude chỉ đóng gói khi quyết định duyệt khớp mã băm. Query và Canvas sửa chung bản nháp qua `If-Match`. Phiên bản cũ trả HTTP 412. Sau chỉnh sửa phải thử và duyệt lại.
-5. **Apply và Run.** Bàn trỏ đến `active_release_id`. Mỗi run ghim release và thế hệ kích hoạt. [Runtime](../backend/src/factory/sovereign/runtime.py) kiểm lại nguồn, quyền, đích và nội dung trước khi duyệt và giao. Mất xác nhận giữ `DELIVERY_UNKNOWN` để đối soát.
+Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [điều kiện build](../frontend/src/features/studio/deployment.ts), nguồn dữ liệu của màn hình và sự hiện diện của `job.id` trong `GET /api/v1/workspace`. Một phiên trong trình duyệt và một job Enterprise có thể cùng tiêu đề nhưng có vòng đời riêng.
 
-**Cách đọc Canvas.** Ô vuông là skill, tên và mô tả nằm dưới biểu tượng. Khối dài hiển thị agent. Nút tròn nối nét đứt là phiên bản Decision Model do Kai ghim. Chọn nút này để xem bước tương ứng. Nút và cạnh nét đứt chỉ mô tả phụ thuộc, không tính vào số bước thực thi.
+### 1.2. Bốn quyền kiểm soát trong thiết kế ngân hàng
 
-**Danh sách Agents.** [Menu cạnh tiêu đề Agents](images/agent-views/header-menu.png) có ba chế độ. **Cards** mặc định và **Table** dùng chung bộ lọc và lịch sử chạy. Chọn tên agent trong thẻ hoặc bảng để mở [Canvas của agent](images/agent-views/workflow.png).
+| Trụ cột | Cơ chế trong bản thử | Điều cần nghiệm thu tại ngân hàng |
+|---|---|---|
+| Data Sovereignty | Phạm vi theo danh tính, che chuỗi nhạy cảm, nguồn chỉ tham chiếu, object có phiên bản | Danh mục trường được phép đọc, quyền lưu từng trường, thời hạn, quy trình xóa và bằng chứng khôi phục |
+| Infrastructure Sovereignty | Tách các dự án Compose, mạng và volume. Truy cập nội bộ qua socket | Ranh giới VPC hoặc hạ tầng tại chỗ, dự phòng, kiểm soát kết nối ra ngoài và phục hồi sau sự cố |
+| AI Sovereignty | Decision Model theo phiên bản, cờ cấm LLM, gateway tách biệt | Danh sách nhà cung cấp được phê duyệt, vị trí xử lý, hạn mức và kiểm toán mỗi lần gọi |
+| Software Sovereignty | Release bất biến, SkillLock, bản sao cấu hình, lịch sử chạy và rollback | Quyền sở hữu mã, quy trình đăng ký công cụ mới, kiểm thử khả năng di chuyển và vận hành độc lập |
 
-**Graph** chỉ xuất hiện trong danh sách tổng. Trên Enterprise, đây là góc nhìn vào Knowledge Graph theo quyền của người dùng. Kéo để sắp xếp, chọn nút để xem quan hệ, dùng Local Graph để giới hạn độ sâu. Các thao tác này chỉ thay đổi cách xem. Canvas của từng agent vẫn dùng workflow của phiên bản đã chọn.
+<a id="factory"></a>
 
-## 3. Quyết định có thể truy nguyên
+## 2. Từ Query tới kế hoạch tạo agent
 
-[Decision Model](../backend/src/factory/sovereign/decision.py) xét quy tắc theo thứ tự, nhận điều kiện đầu tiên đúng và trả `decision`, `reason_code`, `evidence_refs`, `model_version`. Khi thiếu bằng chứng, mặc định là `REVIEW`. SkillLock ghim skill, tool, schema, provider, model, quyền và phụ thuộc. Chế độ cấm LLM áp dụng cả cho nhánh con, phương án dự phòng và bàn nhận.
+### 2.1. Chọn đúng luồng trước khi xử lý ngôn ngữ
 
-| Workflow | Model | Diễn giải kết quả mẫu |
-| --- | --- | --- |
-| Document Checklist | `document.checklist@1` | TF-1041 thiếu vận đơn tạo yêu cầu bổ sung. Đủ hồ sơ chuyển chuyên viên. OCR chưa xác minh chuyển REVIEW. |
-| Web Knowledge Monitor | `article.change@2` | B-18 đổi ngày, trích cả hai phiên bản. Nguồn mâu thuẫn chuyển REVIEW. |
-| Supplier Status Tracker | `supplier.status@3` | P-024 ở WAITING vì cổng rủi ro còn mở. Đối chiếu CW-024@2, RA-024@5, S-24@1 và TH-024@1. |
-| Next-Step Nudger | `reminder.eligibility@2` | Đọc bàn giao, lịch, chủ sở hữu và liên hệ. Đã trả lời hoặc chưa đủ ngày thì SKIP. Sai phiên bản bàn giao thì REVIEW. |
+| Ý định sản phẩm | Điểm vào hiện tại | Tác động được phép |
+|---|---|---|
+| `CREATE_TOOL` | [EnterpriseQuery](../frontend/src/features/studio/EnterpriseQuery.tsx) → `POST /proposals` | Tạo job và dự kiến một `desk_id`. Bàn chỉ được ghi khi Apply. |
+| `REVISE_TOOL`, `PATCH_WORKFLOW` | Query hoặc [EnterpriseCanvas](../frontend/src/features/studio/EnterpriseCanvas.tsx) → `PUT /workflows/{job_id}/draft` | Xem trước hoặc sửa bản nháp theo phiên bản gốc. |
+| `DERIVE_SKILL` | Skills/Tools → `POST /skills/derive` | Tạo cấu hình riêng cho skill được phép tùy biến. |
+| `RUN_EXISTING` | Run, lịch hoặc bàn trước | Ghim release đang hoạt động, kiểm quyền và thực thi. |
+| `EXPLAIN` | Trợ lý cá nhân, lịch sử tách khỏi Query | Giải thích trong phạm vi giao diện hỗ trợ. Không cấp quyền tạo release. |
+| `BUSINESS_INBOUND` | Bản xem trước SmartBot | Mục tiêu là chuyển tin đã xác thực vào quy trình dịch vụ đã công bố. Chưa mở đầu vào khách hàng thật. |
 
-## 4. Truy xuất và cách đo
+Bảng dùng tên lệnh ở cấp sản phẩm. Schema `Proposal.command` hiện chỉ nhận `CREATE_TOOL`. Các lệnh khác dùng endpoint hoặc luồng giao diện tương ứng. Không truyền toàn bộ tên lệnh vào `/proposals`.
 
-`GET /api/v1/knowledge` nhận `q` và `mode`. [Bộ tìm kiếm](../backend/src/factory/sovereign/knowledge_search.py) tính tập ID được phép một lần cho các bảng xếp hạng và kiểm tra lại khi đọc kết quả. `GET /api/v1/graph` cung cấp đồ thị đã lọc.
+### 2.2. Năm giai đoạn và bốn điểm dừng
 
-| Mode | Phần bổ sung |
-| --- | --- |
-| `keyword` | Khớp chính xác và xếp hạng toàn văn PostgreSQL. |
-| `hybrid` | Hợp nhất thứ hạng với cosine pgvector, đặc trưng từ và trigram cục bộ 256 chiều. |
-| `kg` | Từ hai kết quả đầu, đi tối đa hai cạnh phụ thuộc. Tăng điểm cho tool duy nhất mà skill yêu cầu khi cả hai cùng khớp. |
-| `graphrag` | Mở rộng thêm quan hệ bằng chứng, phiên bản trước, trùng lặp và xung đột. Bản này dùng truy xuất theo quan hệ, không sinh câu trả lời bằng LLM. |
+1. **Learn.** Nhập mục tiêu, chọn phạm vi, ghi các bước mẫu và ngoại lệ. Giao diện hỗ trợ bắt đầu, dừng và xóa ghi chú gõ tay. Bản thử không ghi hình hay đọc tab ngân hàng. Có thể tổ chức một buổi 15 phút gồm 2 phút xác định phạm vi, 8 phút làm mẫu, 3 phút ghi ngoại lệ và 2 phút đối chiếu.
+2. **Confirm.** Iris và Ava tạo yêu cầu, ca thử và các thao tác bị cấm. Người dùng xác nhận `persona` gồm vai trò, mục tiêu, đầu vào, giới hạn và việc phải để con người xử lý. Danh sách `grants` ban đầu rỗng.
+3. **Propose.** Owen chốt hợp đồng dữ liệu. Atlas đưa ra chiến lược, tên bàn, quyền thiếu, nguồn đề xuất, lịch gợi ý và tối đa bốn dòng kết quả mẫu. Người dùng chấp nhận kế hoạch để mở bước dựng.
+4. **Build.** Mia, Kai và Nova tạo ba phần của cùng đặc tả. Người dùng xem hoặc sửa bản nháp rồi yêu cầu Test sandbox. Theo và Zara lập hai báo cáo.
+5. **Approve & run.** Duyệt đúng bản đã thử, Apply vào bàn, sau đó chạy thủ công hoặc bật lịch. Duyệt persona, duyệt release và duyệt từng hành động là ba quyết định độc lập.
 
-Atlas hiện tìm ba tham chiếu bằng `hybrid` theo tiêu đề. [Ablation](../backend/tests/sovereign/test_ablation.py) dùng nguyên văn câu hỏi, giới hạn năm kết quả và yêu cầu tìm đủ tool trước khi chấm workflow. Tách riêng phép đo này khỏi E2E trình duyệt và kiểm thử trực tiếp 40 workflow. Xem [số liệu và giới hạn](acceptance.md).
+### 2.3. Mười vai trò trong năm phòng ban
 
-**Kết quả bản 1e7d403.** Trên 32 câu đã dùng để điều chỉnh truy xuất, số câu tìm đủ tool lần lượt là 25, 30, 32 và 32. Trên 8 câu mới cần hai tool, kết quả là 3, 5, 5 và 5. Xem [từng tình huống](benchmarks/ablation.md), gồm các câu còn thiếu OCR, Gmail hoặc kiểm tra rủi ro.
+[Danh mục phòng ban](../infra/atomix/seed.sql) gắn tên người với vai trò hiển thị. Trong [Factory Graph](../backend/src/factory/sovereign/builder.py), mỗi vai trò là một hàm có đầu ra kiểm tra được. Một lượt dựng không đòi hỏi mười lần gọi mô hình.
 
-**Phạm vi triển khai.** Kiến trúc hướng đến VPC riêng hoặc on-premises. Staging dùng một tài khoản demo qua SSH. Hai nhóm quyền trong benchmark được tạo riêng bằng dữ liệu giả lập. Kênh gửi, OCR và dữ liệu nghiệp vụ đều ở chế độ thử. Chưa xác nhận triển khai tại ngân hàng, kết nối hệ thống thật hoặc khả năng chịu tải đồng thời.
+| Phòng ban | Vai trò | Đầu ra | Dữ liệu cần kiểm tra |
+|---|---|---|---|
+| Product & Business | Iris | `RequirementSpec` | Mục tiêu đã che dữ liệu, ràng buộc persona, ghi chú |
+| Product & Business | Ava | `AcceptanceSpec` | Nhóm tình huống, nguồn phải xác minh, cấm gửi ra ngoài, ký hoặc bỏ qua duyệt |
+| Solution Architecture | Owen | `DataContract` | Khóa nối, nguồn có thẩm quyền, trường đầu ra, thời điểm kiểm lại |
+| Solution Architecture | Atlas | `BuildPlan` | Mã chiến lược và lý do, quyền, release tương thích, nguồn gợi ý, mẫu kết quả |
+| Software Engineering | Mia | `UISpec` | Cột bảng và khóa mở chi tiết bằng chứng |
+| Software Engineering | Kai | `ToolSpec` | Danh sách khóa thực thi và phiên bản mô hình quyết định |
+| Software Engineering | Nova | `WorkflowSpec` | Đồ thị đã biên dịch gồm cả các bước kiểm soát |
+| Quality & Risk | Theo | `EvalReport` | Kết quả từng ca, số nháp, digest báo cáo, bản xem trước và `sent=0` |
+| Quality & Risk | Zara | `PolicyReport` | Quyết định cho phép, phiên bản policy, quyền, chế độ mô hình, số cạnh đã kiểm |
+| Platform Operations | Jude | `ReleaseManifest` | Digest bản biên dịch, persona, bằng chứng duyệt, SkillLock và checksum của các đầu ra trước đó |
+
+Mỗi `Artifact` có `name`, `version`, `value` và `checksum`. Pydantic kiểm tra lớp bao gồm phiên bản dương, giá trị khác rỗng và checksum 64 ký tự. Hợp đồng chi tiết nằm trong hàm sinh, bộ biên dịch và kiểm thử từng loại. Không giả định cả mười loại đã có mười JSON Schema độc lập.
+
+### 2.4. Atlas lựa chọn thế nào
+
+`atlas.select@1` xét lần lượt các điều kiện dưới đây. Atlas tìm release cùng `kind` còn sử dụng được trước khi so digest, lấy ba gợi ý `hybrid` theo tiêu đề và chỉ dựng kết quả mẫu khi không thiếu quyền.
+
+| Kết quả | Điều kiện | Hành vi thực tế |
+|---|---|---|
+| `BLOCKED` | Thiếu quyền hoặc tool bị thu hồi | Trả danh sách thiếu, không cho qua bước dựng |
+| `EXTEND` | Năng lực chưa đăng ký | Đã có quy tắc và hướng dẫn. Query chưa xác định được họ workflow sẽ dừng ở `REVIEW`. Chưa có đường tự sinh rồi thực thi mã mới. |
+| `REUSE` | Có release cùng digest | Ghi ID vào `plan.reuse`. Vẫn kiểm tra và tạo release có ID riêng khi Apply. |
+| `CONFIGURE` | Có release hợp lệ cùng họ, khác digest | Đề xuất cấu hình cho workflow hiện tại |
+| `COMPOSE` | Có thể ghép từ các skill đăng ký | Lắp các thành phần trong mẫu của họ đã chọn |
+
+Hướng phát triển cho `EXTEND` là lưu đề nghị kèm schema, quyền tối thiểu, ví dụ, ca thất bại và chủ sở hữu. Chỉ đưa vào registry sau khi đã kiểm tra trong môi trường cô lập. Việc tự so sánh nhiều kế hoạch theo chi phí và độ trễ vẫn thuộc thiết kế mục tiêu.
+
+<a id="contract"></a>
+
+## 3. Hợp đồng giữa Query, Canvas, Skills và Agents
+
+### 3.1. Thực thể và định danh
+
+| Thực thể | Khóa hoặc mốc so sánh | Quy tắc |
+|---|---|---|
+| Capability | Họ nghiệp vụ và hợp đồng | Hiện có `web`, `tracker`, `nudger`, `documents`. Chuyển họ cần đề xuất riêng. |
+| Skill / Tool | `skill@version` và `tool@version` | Người dùng thấy một thư viện. Trong registry, skill mô tả phép biến đổi và cấu hình. Tool chỉ định phần thực thi và quyền. |
+| Job và draft | `job.id`, `job.version`, `job.workflow` | Một bản làm việc cho cả Query và Canvas. Phiên bản tăng theo bước, kể cả bước duyệt. |
+| Agent và desk | `desk.id`, `active_release_id`, `generation` | Agent là công cụ người dùng nhận ra tại bàn. Đổi đích kích hoạt tạo thế hệ mới để loại phiếu cũ. |
+| Release | `id`, `desk_id`, `version`, `digest` | Lưu bản biên dịch bất biến. Hai bản có thể cùng digest nhưng khác đợt phát hành. |
+| Run | `run_id`, release và thế hệ | Giữ kết quả theo phiên bản đã chạy dù bàn chuyển sang phiên bản khác. |
+| Approval và receipt | ID phiếu và `binding` | Duyệt chính xác hành động, nội dung và đích của một nháp. Một run có thể tạo nhiều phiếu. |
+
+Job và release có bộ đếm độc lập. Ví dụ, một job không sửa có thể đến `APPLIED` ở phiên bản 6, sinh release đầu tiên của bàn ở phiên bản 1.
+
+### 3.2. Hai cửa sửa cùng một draft
+
+1. Mở `workspace`, lấy job, workflow và version. [Query](../frontend/src/features/studio/EnterpriseQuery.tsx) gửi thay đổi bằng văn bản. [Canvas](../frontend/src/features/studio/EnterpriseCanvas.tsx) gửi toàn bộ workflow có cấu trúc.
+2. Gọi `PUT /workflows/{job_id}/draft` kèm `If-Match`. Giá trị là số thập phân tối đa 9 chữ số, có thể đặt trong dấu nháy kép. Dùng `preview=true` trong JSON để kiểm tra mà chưa lưu. Khi gửi cả workflow và query, workflow quyết định cấu trúc.
+3. Cho phép sửa ở `BUILD`, `TESTED`, `APPROVED`, `APPLIED` hoặc `BLOCKED`. Bộ sửa bằng lời chỉ cập nhật các trường nhận diện được. Cờ `without_llm` đã bật sẽ được giữ. Họ workflow phải trùng, đồ thị phải biên dịch được và người dùng phải còn quyền.
+4. Khi lưu, máy chủ giữ đầu ra Iris và Ava, khởi tạo thread mới và chạy từ Owen qua Atlas, bỏ qua hai lần xác nhận đầu. Báo cáo thử và phê duyệt cũ không đi theo bản mới. Nếu sửa từ `APPLIED`, trường `base` ghi lại release đang sửa. Bàn vẫn dùng bản đã triển khai.
+5. Ví dụ hai tab cùng đọc v3. Tab A lưu thành v4. Tab B gửi `If-Match: "3"` sẽ nhận `412 VERSION_CONFLICT`. Nạp lại v4, đối chiếu thay đổi, xem trước rồi mới lưu tiếp. Kể cả sau khi thử thành công, nếu bàn đã đổi release so với `base` thì Apply trả `409 DESK_CHANGED`.
+
+[Skills/Tools](../frontend/src/features/studio/EnterpriseSkills.tsx) dùng `POST /skills/derive` để lưu một cấu hình có tên. Máy chủ kiểm tra trường theo `FIELDS` của compiler. Khi chọn bản sao trong Canvas, kiểm tra thay đổi, thử và duyệt lại. Skill set trong Studio gom 1–16 mục khác nhau để tái sử dụng. Việc gom nhóm không cấp quyền mới hoặc tự thay SkillLock của release cũ.
+
+### 3.3. Cách đọc giao diện
+
+| Vị trí | Thao tác | Ý nghĩa |
+|---|---|---|
+| [Agents](images/agent-views/header-menu.png) | Menu cạnh tiêu đề → Cards, [Table](images/agent-views/header-table.png) hoặc [Graph](images/agent-views/header-graph-mobile.png) | Cards là mặc định. Cards và Table dùng chung dữ liệu, tìm kiếm và lịch sử. Graph chỉ ở danh sách tổng. |
+| [Canvas của một agent](images/agent-views/workflow.png) | Chọn agent từ thẻ hoặc bảng. Chọn từng nút để xem chi tiết. | Skill hình vuông có nhãn dưới biểu tượng. Agent là khối dài. Trên [Canvas Enterprise](images/langgraph/canvas-light.png), nút tròn nét đứt biểu diễn Decision Model do Kai ghim. Cạnh này không tính vào DAG. |
+| [Knowledge Graph](../frontend/src/features/studio/KnowledgeGraph.tsx) | Kéo nền hoặc nút, thu phóng, tìm tên, lọc loại, chọn nút, mở Local Graph rồi đổi độ sâu | Agent tím, Skill xanh ngọc, Tool cam, Workflow xanh dương. Có chú giải, biểu tượng, chiều liên kết, phiên bản, nơi sử dụng và tác động. Nền trắng khi ở chế độ sáng. |
+| 3D Factory và Activity | Theo dõi từng vai trò và đầu ra | Các vai trò nhà máy là bước cố định. Người dùng cấu hình agent do nhà máy tạo. |
+
+[Graph của bản độc lập](../frontend/src/features/studio/knowledgeMap.ts) dựng từ workflow trong trình duyệt. Graph Enterprise lấy dữ liệu đã lọc qua API. Để quản lý bàn Enterprise, vào **Query → Enterprise**, đóng khung Query rồi chọn **Agents**, hoặc chọn **Open Agents** sau Apply.
+
+<a id="engine"></a>
+
+## 4. LangGraph, checkpoint và sự kiện
+
+### 4.1. Đường đi trong Factory Graph
+
+```mermaid
+flowchart TD
+  S([START]) -->|Tạo| I[Iris] --> A[Ava] --> C{CONFIRM}
+  C -->|CONFIRM| O[Owen]
+  S -->|Sửa| V[revision] --> O
+  O --> AT[Atlas]
+  AT -->|Thiếu quyền| B[BLOCKED]
+  AT -->|Tạo| P{PROPOSE}
+  AT -->|Sửa| M[assemble]
+  P -->|PROPOSE| M
+  M --> MI[Mia]
+  M --> KA[Kai]
+  M --> NO[Nova]
+  MI --> D{BUILD}
+  KA --> D
+  NO --> D
+  D -->|Test sandbox| T[Theo] --> Z[Zara]
+  Z -->|Thử lỗi| B
+  Z -->|Đạt| W{TESTED}
+  W -->|APPROVE| J[Jude] --> E([APPROVED])
+  E -->|Apply riêng| R[APPLIED]
+```
+
+Hình mô tả trạng thái quan sát được ở API. Bốn hình thoi là các điểm `interrupt()`. Tại mỗi điểm, `REJECT` chuyển job sang `REJECTED`. Nếu Theo trả kết quả không đạt, `advance` đổi pha trả ra từ `TESTED` sang `BLOCKED`. Khi ý định ban đầu mơ hồ, hệ thống trả `REVIEW` và các lựa chọn ở v0, chưa mở thread dựng.
+
+| Trạng thái | Dữ liệu điều phối | Cách hợp nhất |
+|---|---|---|
+| `BuildState` | `job`, `compiled`, `artifacts`, `answer`, `revise` | Reducer `operator.or_` cho từ điển artifact theo vai trò. `add_edge(["Mia", "Kai", "Nova"], "BUILD")` đợi đủ ba kết quả. |
+| `RunState` | `run_id`, `release_id`, `source`, `values`, `parts`, `result` | Hợp nhất từ điển theo ID nút, cộng danh sách kết quả thành phần rồi đối chiếu khóa nghiệp vụ. |
+| Thread duyệt | Phiếu hành động và câu trả lời của người duyệt | Từng phiếu có điểm dừng riêng. Một phiếu chưa duyệt không giữ toàn bộ đồ thị chạy ở trạng thái chờ. |
+
+### 4.2. Tạm dừng và tiếp tục
+
+[db.py](../backend/src/factory/sovereign/db.py) xây `thread_id` bằng digest của bộ tenant, team, user, role, sau đó ghép loại và khóa. Thread Factory lấy UUID mới khi sửa, Runtime dùng ID lần chạy, duyệt dùng ID phiếu. Máy chủ chọn khóa từ bản ghi đã xác thực. Giới hạn điều phối là `recursion_limit=90` và `max_concurrency=4`.
+
+- `PostgresSaver` dùng cùng kết nối và giao dịch với thao tác nghiệp vụ. Gọi graph với `durability="sync"`. Các bước ghi SQL dùng chung kết nối phải phối hợp với khóa saver để tránh chồng thao tác ghi checkpoint.
+- Nút chờ trả thông tin pha và job. Khi tiếp tục, API kiểm tra người dùng, phiên bản, pha, quyền và digest. Máy chủ ghi quyết định hợp lệ và gọi `Command(resume=answer)`. Phần đầu của nút chứa interrupt có thể chạy lại, nên không đặt thao tác gửi tại đó.
+- Sau restart, đọc `workspace` và tiếp tục đúng job hoặc phiếu. Khi mất phản hồi ngay sau ghi, kiểm tra trạng thái đã commit trước khi thử lại. Với Run, dùng lại đúng khóa chống trùng.
+- Quyền `build` phục vụ dựng và thử, `release.approve` duyệt phát hành, `deploy` thay bản hoạt động. Quyền `run`, `schedule`, `review` và `send` được xét cho các thao tác tương ứng. Xác nhận persona không cấp các quyền này.
+
+### 4.3. Từ sự kiện đến 3D
+
+Máy chủ ghi `af_event` theo thứ tự ID, kèm job, vai trò, trạng thái, artifact và thời điểm. Giao diện [enterprise.ts](../frontend/src/features/studio/enterprise.ts) dùng EventSource khi phiên và job đang hoạt động. Query, Activity và Office dùng chung dữ liệu. Sự kiện chỉ hiển thị sau commit, vì vậy nhiều bước có thể hiện cùng lúc.
+
+`GET /jobs/{id}/events` tiếp tục sau `Last-Event-ID`, tối đa 500 dòng mỗi đợt. Kết nối đọc 40 vòng cách nhau khoảng 0,8 giây, có heartbeat mỗi 10 vòng rồi để trình duyệt nối lại. Studio còn tải lại workspace khi có mạng và định kỳ 30 giây nếu tab đang hiển thị và không bận. Khi cần đối chiếu, dùng ID và artifact trong job thay cho thời gian hiệu ứng trên màn hình.
+
+<a id="compiler"></a>
+
+## 5. Biên dịch Canvas, khóa phụ thuộc và phát hành
+
+### 5.1. Ví dụ đầu vào hợp lệ
+
+Đây là `workflow` của Next-Step Nudger trước biên dịch. Khi chỉnh ở Canvas, đặt đối tượng này trong trường `workflow` của yêu cầu sửa. Thay `wait_days` từ 5 thành 6 chỉ làm thay đổi điều kiện chờ tối thiểu. `repeat_days` vẫn giới hạn tần suất liên hệ.
+
+```json
+{
+  "kind": "nudger",
+  "nodes": [
+    {"id": "receive", "skill": "receive@1", "config": {}},
+    {"id": "eligibility", "skill": "eligibility@2", "config": {"wait_days": 5, "repeat_days": 3}},
+    {"id": "nudge", "skill": "nudge@1", "config": {}},
+    {"id": "output", "skill": "output@1", "config": {}}
+  ],
+  "edges": [
+    {"source": "receive", "target": "eligibility", "port": "next"},
+    {"source": "eligibility", "target": "nudge", "port": "next"},
+    {"source": "nudge", "target": "output", "port": "next"}
+  ]
+}
+```
+
+### 5.2. Thuật toán của [compiler.py](../backend/src/factory/sovereign/compiler.py)
+
+1. **Kiểm schema đóng.** Workflow chỉ có `kind, nodes, edges`. Mỗi nút có `id, skill, config`. Mỗi cạnh có `source, target, port`. ID bắt đầu bằng chữ ASCII, dài tối đa 80, chỉ thêm chữ số, dấu gạch dưới hoặc gạch nối. Cấm trùng ID và tên trường trạng thái. Mỗi skill nghiệp vụ chỉ xuất hiện một lần. Tham số đúng tập trường, đúng kiểu, ngưỡng nguyên từ 1 đến 365.
+2. **Kiểm DAG.** Có 1–32 nút, tối đa 64 cạnh, một nút kết thúc tên `output` với `output@1`. Kiểm tra cạnh trùng, đích tồn tại và chu trình qua `TopologicalSorter`. Tất cả cổng ra phải có đích. Các schema vào phải khớp cả loại và số lượng. Ví dụ `join@1` cần đủ `contract, risk, supplier, contact`, dù dữ liệu của một nguồn có thể vắng khi chạy.
+3. **Kiểm điều kiện.** Với `check@1`, cổng `missing` tới `request@1`, `complete` tới `referral@1`, `review` tới `observed@1`. Nối ngược hai nhánh tạo `INVALID_CONDITION`. Bỏ một nhánh làm kiểm tra cổng thất bại.
+4. **Chèn kiểm soát rồi kiểm lại.** Với mỗi output kiểu `draft`, thay cạnh đi ra bằng đường qua `approval@1 → recheck@1 → queue@1`. Mỗi nút trên đường này chỉ có một đích. Nếu đồ thị đã chứa bước kiểm soát, bắt buộc kiểm đủ đường ngay từ đầu. Bản sau chèn phải tiếp tục đáp ứng giới hạn kích thước.
+5. **Khóa đệ quy.** Duyệt cả `children` lẫn `fallback`. Từ chối chu trình phụ thuộc, tool/skill/quyền bị thu hồi, LLM bị cấm hoặc adapter từ xa trong chế độ offline. Nếu có bàn kế tiếp, kiểm cả chính sách hợp nhất và bản ghim gốc của bàn đó. Dùng phép OR cho từng cờ cấm.
+6. **Tạo digest.** Băm dữ liệu gồm `kind`, `workflow`, `order`, `skill_lock`, `required_permissions`, `decision_model`, `without_llm`, `offline`, `downstream` và `policy_version=sovereign@1`. Khi chạy, biên dịch lại để phát hiện khác biệt với bản được duyệt.
+
+| Mẫu mặc định | Trước, nút / cạnh | Sau, nút / cạnh | Nhánh tạo nháp có kiểm soát |
+|---|---:|---:|---|
+| Web Knowledge Monitor | 10 / 10 | 16 / 16 | Gmail và Telegram có phiếu riêng |
+| Document Checklist | 6 / 7 | 12 / 13 | Yêu cầu bổ sung và chuyển chuyên viên |
+| Supplier Status Tracker | 9 / 8 | 9 / 8 | Chỉ lập bảng và bàn giao |
+| Next-Step Nudger | 4 / 3 | 7 / 6 | Nhắc việc nội bộ |
+
+Một mục `SkillLock` lưu `skill`, `tool`, `permissions`, `input_schema`, `output_schema`, `provider`, `model`, `uses_llm`, `remote`, `mode`, `children` và `fallback`. Ví dụ `eligibility@2` dùng `contact.check@1` với ba quyền đọc lịch, liên hệ và danh bạ. Một lần duyệt không cho phép đổi sang bản tool mới theo tên hiển thị.
+
+### 5.3. Sandbox, duyệt và Apply
+
+[Sandbox](../backend/src/factory/sovereign/execution.py) chạy theo thứ tự topo với cùng hàm xử lý từng bước của Runtime trên [bộ nguồn tổng hợp](../backend/src/factory/sovereign/examples.py). Báo cáo lưu kết quả từng ca, danh sách quyết định, số nháp, kết luận, bản xem trước ca đầu và digest gắn với bản biên dịch. Mọi dòng ngoài `REVIEW` cần có bằng chứng. Đích nháp giới hạn trong kênh thử, `sent=0`.
+
+| Họ | Bộ ca sandbox tự chạy khi Test |
+|---|---|
+| `web` · 7 | `default`, `no_change`, `b_offline`, `conflict`, `redirect`, `injection`, `save_failed` |
+| `tracker` · 5 | `default`, `p024_changed`, `p024_ready`, `missing_risk`, `missing_email` |
+| `nudger` · 9 | `default`, `wait_4`, `wait_5`, `repeat_2`, `repeat_3`, `new_reply`, `missing_calendar`, `missing_email`, `p024_changed` |
+| `documents` · 3 | `default`, `complete`, `uncertain` |
+
+Chỉ một họ chạy trong mỗi job. Nếu thất bại, xem ca lỗi và ID nút, sửa bản nháp rồi thử lại. Chưa có vòng tự sửa hai lần bằng mô hình. Duyệt phát hành cần trùng digest. Khi Apply, máy chủ kiểm tra lại thẩm quyền, persona, kết quả Theo, checksum Theo và Zara, manifest và phiên bản gốc của bàn. Giao dịch tạo release mới, ghi quan hệ, cập nhật `active_release_id`, thế hệ, danh sách phiên bản và job. Cạnh bàn giao cũng được đồng bộ trong giao dịch.
+
+- `DETACH` chuyển về release đầu tiên đã kiểm tra lại nếu bàn có nhiều phiên bản. Nếu chỉ có một, bàn trở thành trống.
+- `ROLLBACK` nhận `release_id` cụ thể của cùng bàn, xác minh lại bản ghim và quyền. Cả hai thao tác đổi thế hệ, xóa lịch và liên kết bàn nhận của bàn đang chỉnh. Lịch sử release và run được giữ lại. Kiểm tra lại lịch và bàn giao trước khi cho chạy tiếp.
+
+<a id="decision"></a>
+
+## 6. Decision Model và ranh giới của LLM
+
+### 6.1. Quyết định có thể chạy lại
+
+[DecisionModel](../backend/src/factory/sovereign/decision.py) là cấu trúc bất biến gồm tên, số phiên bản và bảng có thứ tự. Mỗi hàng có tên điều kiện, quyết định và mã lý do. Hàm nghiệp vụ xác minh nguồn, tính các biến điều kiện rồi chuyển vào `evaluate`. Hàm loại tham chiếu rỗng và trùng, giữ thứ tự. Chỉ điều kiện có giá trị boolean `True` được chọn. Dừng ở dòng khớp đầu tiên. Thiếu mọi tham chiếu hoặc không khớp trả `REVIEW / MISSING_EVIDENCE`.
+
+Ví dụ kết quả của bộ đối chiếu nhà cung cấp trước khi bổ sung các cột trình bày.
+
+```json
+{
+  "decision": "WAITING",
+  "reason_code": "RISK_GATE_OPEN",
+  "evidence_refs": ["CW-024@2", "RA-024@5", "S-24@1", "TH-024@1"],
+  "model_version": "supplier.status@3"
+}
+```
+
+| Mô hình | Điều kiện theo thứ tự ưu tiên | Kết quả tương ứng |
+|---|---|---|
+| `intent.lexical@1` | Chuẩn hóa không dấu, chữ thường, tách từ. Cộng số từ của từng cụm khớp trong tập mẫu Việt/Anh. Họ có điểm đầu cao hơn hẳn hạng hai được chọn. | `INTENT_MATCH` hoặc `REVIEW / AMBIGUOUS_INTENT`. Lựa chọn `kind` tường minh có ưu tiên. |
+| `atlas.select@1` | Quyền, khả năng hỗ trợ, trùng bản, cùng họ, có thành phần | Chiến lược tại [mục 2](#factory) |
+| `supplier.status@3` | Đã ký/hủy → giữ hoặc từ chối → nhà cung cấp ngừng hoạt động → nguồn sai → quy tắc chưa xác nhận → kết quả chưa rõ → còn chờ → đủ điều kiện → còn lại | `CLOSED → BLOCKED → BLOCKED → REVIEW → REVIEW → REVIEW → WAITING → READY_TO_SIGN → REVIEW` |
+| `reminder.eligibility@2` | Chưa xác minh → có trả lời mới → chờ chưa đủ ngày → liên hệ quá gần → đủ điều kiện | `REVIEW → SKIP → SKIP → SKIP → DRAFT`. Lý do bỏ qua lần lượt là `RESPONSE_RECEIVED`, `WAIT_THRESHOLD` và `CONTACT_COOLDOWN`. |
+| `article.change@2` | Không tin cậy → nội dung y hệt → mâu thuẫn → đăng lại → thay đổi → mới đã xác minh | `REVIEW → NO_CHANGE → REVIEW → DUPLICATE → UPDATED → NEW` |
+| `document.checklist@1` | Chỉ đọc → chưa xác minh → thiếu chứng từ → đủ danh mục | `OBSERVED → REVIEW → REQUEST → HANDOFF` |
+| `release.policy@1` và `delivery.freshness@1` | Điều kiện đúng, sai, không xác định hoặc thiếu căn cứ | `ALLOW`, `BLOCK` hoặc `REVIEW`. Chỉ `ALLOW` được qua cổng. |
+
+Mũi tên trong bảng thể hiện thứ tự xét. Một bản ghi chỉ nhận một kết quả cho mỗi lần xét. Việc có mã nguồn trong `evidence_refs` chưa chứng minh nguồn còn hiệu lực. Trình đọc phải so khóa, phiên bản, thời hạn và quyền trước khi tạo điều kiện. Các kiểm tra cấu trúc, phân quyền và giao dịch vẫn do backend thực hiện.
+
+### 6.2. Trường hợp nào gọi mô hình sinh
+
+- **Mặc định** dùng `FIXTURE`. Bộ phân loại và bảng quyết định chạy nội bộ, không phụ thuộc gateway. Kiểm tra `model_calls` và chi phí của Runtime mẫu cùng [kiểm thử compiler](../backend/tests/sovereign/test_decision_compiler.py).
+- **Cấm LLM** bằng `without_llm=true` hoặc yêu cầu tương ứng trong Query. `smart.digest@1` có con `summarize@1` dùng LLM. `backup.digest@1` có cùng skill trong nhánh dự phòng. Cả hai bị từ chối ngay cả khi nhánh đó có thể không chạy. Bàn nhận không được làm yếu hạn chế của bàn trước.
+- **Sinh có chủ đích** cần `live=true`, quyền `generate`, cho phép LLM và mạng. [API client](../backend/src/factory/sovereign/model.py) chỉ chuyển `kind` tới [gateway](../backend/src/factory/sovereign/gateway.py). Gateway lấy mục tiêu tổng hợp cố định theo họ, gọi `gpt-4.1-mini` với `store=false`, tối đa 100 token đầu ra và schema `summary`. Kết quả được kiểm tra rồi dùng cho mục tiêu persona. Query và ghi chú gốc không đi theo yêu cầu đó.
+- **Khi gateway lỗi**, yêu cầu LIVE trả `503 GENERATION_UNAVAILABLE`. Xem `job.model.mode` để xác định lần gọi. Trạng thái LIVE trong workspace chỉ mô tả khả năng gateway. Một job LIVE vẫn có thể dùng nguồn và kênh giao mô phỏng.
+
+Mở rộng việc sinh kế hoạch, bản tóm tắt hoặc thư nháp trên dữ liệu thật cần thẩm định riêng. Không dùng văn bản mô hình sinh làm căn cứ cấp quyền, phê duyệt nghiệp vụ hoặc xác nhận giao thành công.
+
+<a id="data"></a>
+
+## 7. Enterprise Context, PostgreSQL, pgvector, object storage và Neo4j
+
+### 7.1. Năm lớp dữ liệu nghiệp vụ
+
+| Lớp | Nội dung điển hình | Khi nào đọc | Giới hạn |
+|---|---|---|---|
+| `enterprise` | Đơn vị, danh bạ, phạm vi nguồn, cấu trúc vai trò | Xác định chủ sở hữu, ngữ cảnh và nguồn ứng viên | Dòng mô tả một quyền không tự cấp quyền |
+| `business` | Quy trình, checklist, thuật ngữ, quy tắc có phiên bản | Thiết kế ca thử, giải thích điều kiện và dẫn chứng | Quy tắc chưa xác nhận cần con người xem xét |
+| `operational` | Tham chiếu hợp đồng, phiên bản Risk, tình trạng liên hệ | Khi chạy, ngay trước duyệt và trước giao | Phải đọc lại nguồn có thẩm quyền. Không quyết định bằng đoạn tìm thấy trong chỉ mục |
+| `factory` | Năng lực, schema, skill, tool, workflow, release, kết quả kiểm thử | Tìm bản có thể dùng lại, kiểm tra ảnh hưởng và thu hồi | Ghim phiên bản, kiểm tra phụ thuộc và quyền |
+| `memory` | Mốc xử lý, nguồn đã đọc, phiên bản trước và bằng chứng | So sánh lần chạy, xác định thay đổi | Tuân thủ thời hạn và phạm vi. Nhớ kết quả cũ không làm nó còn hiệu lực |
+
+Đây là phân loại logic. [knowledge_store.py](../backend/src/factory/sovereign/knowledge_store.py) nhận năm giá trị trên. Nguồn nghiệp vụ trong bản thử do connector tổng hợp cung cấp. Mốc của Web Monitor còn được lưu theo bàn trong bảng bản ghi nghiệp vụ.
+
+### 7.2. Phạm vi truy cập và dữ liệu gốc
+
+- [Nginx Enterprise](../infra/sovereign/nginx.conf) tiếp nhận qua socket và đặt `x-atoms-actor` cho tài khoản mô phỏng. Backend lấy phạm vi từ máy chủ. JSON không có quyền chỉ định tenant, cấp quyền hoặc thread. Cần kết nối IAM của ngân hàng trước khi phục vụ nhiều người dùng thực.
+- [Giao dịch](../backend/src/factory/sovereign/db.py) đặt `af.tenant`, `af.team`, `af.user_id`, `af.role` và `af.thread_prefix` ở phạm vi giao dịch. Lượt ghi lấy advisory lock theo tenant với `lock_timeout` 15 giây. Thiết kế này đơn giản hóa chống tranh chấp và cần đo lại khi tăng số người ghi đồng thời.
+- [core.sql](../infra/sovereign/core.sql) lưu `af_record(scope, kind, id, payload, touched)` và `af_event`. Trigger bảo vệ release, run, receipt, request, skill và audit khỏi cập nhật. Áp dụng RLS cho bản ghi, sự kiện và checkpoint. [roles.sql](../infra/sovereign/roles.sql) và các policy giới hạn tài khoản API, scheduler, delivery và index.
+- [knowledge.sql](../infra/sovereign/knowledge.sql) định nghĩa `kg_node`, `kg_edge`, `kg_deny`, `kg_document`, `kg_chunk`, `kg_outbox` và `kg_projection`. Kiểm tra quyền, trạng thái thu hồi, thời hạn sử dụng và thời gian lưu trước khi đưa ứng viên vào kết quả.
+- Đầu vào text tối đa 64.000 ký tự, có khóa nguồn, bản ghi và phiên bản. Nội dung được che theo mẫu. Với `reference_only` chỉ lưu tham chiếu, không tạo đoạn văn hoặc lưu nội dung gốc. Nếu được phép lưu, ghi object có phiên bản qua giao thức S3, kiểm tra SHA-256 khi lưu và đọc lại. Khi tải phải kiểm tra quyền và lấy đúng phiên bản. Bộ che chuỗi hiện tại cần được đánh giá với từng loại trường trước khi dùng với dữ liệu thật.
+
+### 7.3. Đọc đường phụ thuộc và bằng chứng
+
+```mermaid
+flowchart LR
+  D[Desk] -->|OWNS| A[Agent]
+  A -->|HAS_RELEASE| R[Release]
+  D -->|ACTIVE_RELEASE| R
+  R -->|PINS| W[Workflow]
+  T[TestCase] -->|COVERS| W
+  W -->|USES| S[Skill]
+  S -->|REQUIRES| U[Tool]
+  S -->|PROVIDES| C[Capability]
+  U -->|CONSUMES| I[Input Schema]
+  U -->|PRODUCES| O[Output Schema]
+  X[Run] -->|USED| R
+  X -->|CONTAINS| SR[StepRun]
+  SR -->|EXECUTES| U
+  SR -->|READ| F[Source]
+  X -->|PRODUCES| L[Claim]
+  L -->|SUPPORTED_BY| F
+  L -->|FOR_CASE| B[Case]
+  B -->|HAS_STEP| P[Step]
+  P -->|ASSIGNED_TO| H[Owner]
+```
+
+[knowledge.py](../backend/src/factory/sovereign/knowledge.py) ghi quan hệ theo phiên bản. Một bàn có tối đa một cạnh `ACTIVE_RELEASE`. Skill còn có `INVOKES`, `FALLBACK` hoặc `DERIVED_FROM`. Bàn nhận `DEPENDS_ON` bàn nguồn. Khi duyệt đường phụ thuộc, hệ thống nối các release đang hoạt động tương ứng. Run con cũng trỏ về run cha.
+
+**Ví dụ truy vết.** Chọn Tool `risk.read@2`, xem mục sử dụng trực tiếp để thấy `risk@2` và `reconcile@2`. Đi ngược qua `USES` và `PINS` để tìm workflow, release và bàn bị ảnh hưởng. Đi từ một run qua `PRODUCES → SUPPORTED_BY` để mở đúng phiên bản bằng chứng cho P-024. Hai đường trả lời hai câu hỏi khác nhau là ai sử dụng connector và kết luận này dựa trên dữ liệu nào.
+
+[Graph tổng](images/langgraph/graph-global.png) · [Graph cục bộ](images/langgraph/graph-local-dark.png) · [Giao diện sáng](images/langgraph/graph-light.png)
+
+Người có quyền `tool.revoke` hoặc toàn quyền có thể tiếp tục thấy metadata phụ thuộc để đánh giá ảnh hưởng khi thu hồi. Ngoại lệ này chỉ áp dụng cho Skill, Tool, Workflow, Release, Desk và Agent chưa bị gỡ, trong phạm vi quyền đọc tương ứng. Nguồn, kết quả và trích dẫn vẫn phải qua bộ lọc đầy đủ.
+
+### 7.4. Đồng bộ có thể thử lại
+
+1. Ghi quan hệ SQL và đánh dấu `kg_outbox` trong cùng giao dịch. UPSERT theo scope thay revision bằng mốc mới nhất. Nhiều thay đổi liên tiếp có thể gom vào một lần dựng.
+2. [Worker](../backend/src/factory/sovereign/worker.py) lập chỉ mục khoảng 3 giây một lần, lấy việc với `FOR UPDATE SKIP LOCKED`. Bổ sung embedding còn thiếu và dựng lại tập nút, cạnh hợp lệ của phạm vi. Lệnh `seed` dùng khi nạp mẫu hoặc backfill.
+3. [Neo4j](../infra/sovereign/neo4j.cypher) có ràng buộc duy nhất cho `:Atoms(scope,id)` và `:AtomsProjection(scope)`, chỉ mục theo `scope,kind,version` và `scope,label`. [Publisher](../backend/src/factory/sovereign/knowledge_graph.py) thay toàn bộ bản chiếu thuộc một scope trong một giao dịch Neo4j, ghi revision. Đây là đồng bộ theo phạm vi, chưa phải cập nhật vi sai từng cạnh.
+4. Sau thành công, cập nhật dấu mốc SQL và xóa đúng revision khỏi outbox. Nếu mất xác nhận, lượt kế tiếp có thể dựng lại. Khi có thay đổi mới, lượt cũ không được xóa công việc của revision sau.
+5. Khi đọc, SQL dựng danh sách cho phép trước. Chỉ dùng Neo4j khi không còn việc chờ, revision khớp, tập ID và bộ ba cạnh khớp SQL. Truy vấn Neo4j có timeout 1,5 giây. Sai lệch hoặc mất kết nối thì đọc PostgreSQL. Nếu không chứng minh được điều kiện hành động, phải chặn.
+6. Thu hồi tool ghi `kg_deny` ngay trong SQL và xếp lịch đồng bộ. `release_blocked` dùng truy vấn đệ quy để chặn đường phụ thuộc bị thu hồi, hết hạn, bị gỡ hoặc không tới được tool nào. Việc dọn bản ghi hết hạn chạy theo chu kỳ riêng. Không cần chờ Neo4j cập nhật mới có hiệu lực thu hồi.
+
+**Giới hạn mở rộng.** API phân trang cho trình duyệt nhưng kiểm tra bản chiếu vẫn cần đọc tập quan hệ hợp lệ của scope. Đo riêng thời gian truy vấn SQL, so sánh Neo4j, số nút và số cạnh trước khi thay đổi giới hạn trang. Đồ thị lớn cần phương án đối chiếu theo phân vùng và kiểm thử quyền tương đương.
+
+### 7.5. Chọn đường truy vấn
+
+| Cần biết | Đường đọc | Cách xử lý |
+|---|---|---|
+| Trạng thái hợp đồng hoặc người nhận hiện tại | Connector gốc, SQL và version | So khóa, thời điểm, quyền và tính nhất quán. Thiếu nguồn thì giảm phạm vi hoặc chuyển xem xét. |
+| Tên, mã, cụm từ cụ thể | `keyword` | Khớp ID, nhãn hoặc hậu tố ID, tối đa 50 kết quả chính xác. Xếp hạng tối đa 60 đoạn full-text bằng `ts_rank_cd`. |
+| Câu hỏi diễn đạt khác tên công cụ | `hybrid` | Thêm tối đa 60 ứng viên vector, chỉ dùng khoảng cách cosine nhỏ hơn 0,72. |
+| Skill nào cần connector nào | `kg` | Từ hai ứng viên tốt nhất mở tối đa hai bước, tối đa 20 liên kết mỗi nút. Có điều chỉnh điểm cho skill chỉ cần một connector. |
+| Bằng chứng, phiên bản trước, bản trùng và mâu thuẫn | `graphrag` | Bổ sung các cạnh `PREVIOUS`, `DUPLICATES`, `CONFLICT_WITH`, `SUPPORTED_BY`, `READ`, `FOR_CASE` theo hai chiều. Giữ cả nguồn mâu thuẫn. |
+
+[knowledge_search.py](../backend/src/factory/sovereign/knowledge_search.py) chia văn bản thành đoạn 800 ký tự khi lập chỉ mục. Vector nội bộ `atoms-local-token-trigram-256-v1` có 256 chiều, kết hợp token và trigram. Câu hỏi về hóa đơn và ảnh scan có mở rộng từ vựng. Dùng GIN cho full-text, HNSW cho pgvector. Điểm khớp chính xác ban đầu là 1. Mỗi bảng xếp hạng đóng góp `1 / (61 + vị trí)` cho ID theo vị trí bắt đầu từ 0. Kiểm tra lại khả năng hiển thị khi lấy trích đoạn, giới hạn 480 ký tự. Chế độ GraphRAG ở đây mở rộng bằng chứng cho truy xuất, không tự sinh câu trả lời bằng LLM.
+
+<a id="vnpt"></a>
+
+## 8. Danh mục VNPT AI và đường tích hợp
+
+[Registry](../backend/src/factory/sovereign/catalog.py) hiển thị các ID dạng `vnpt.<khóa>@1`. Mười một mục có dữ liệu xem trước `FIXTURE`. Riêng `smartbotIntent` có trạng thái `UNAVAILABLE` trong danh mục Enterprise. Registry và danh sách skill có thể biên dịch là hai tập khác nhau. Ví dụ workflow chứng từ dùng `ocr@1` ghim vào `smartreader.ocr@1`.
+
+| Nhóm | Khóa | Đầu vào → đầu ra của hợp đồng trong Studio |
+|---|---|---|
+| SmartVoice | `stt` | Audio → bản chép lời |
+| SmartVoice | `tts` | Văn bản → kịch bản giọng đọc xem trước |
+| SmartVoice | `conversationSummary` | Bản chép lời → tóm tắt hội thoại |
+| SmartReader | `ocr` | Ảnh chứng từ → văn bản |
+| SmartReader | `informationExtraction` | Ảnh và ID mẫu → các trường dữ liệu |
+| SmartReader | `documentSummary` | Văn bản → bản tóm tắt |
+| vnSocial | `vnSocial` | Dữ liệu chủ đề xuất sẵn → danh sách chủ đề |
+| vnSocial | `sentiment` | Bài viết hoặc bình luận → nhãn cảm xúc |
+| SmartBot | `smartbotIn` | Kênh và tin nhắn → sự kiện đầu vào workflow |
+| SmartBot | `smartbotIntent` | Đồng ý chia sẻ và câu hỏi → nhãn ý định |
+| SmartBot | `smartbotReply` | Kênh và đầu ra agent → nháp trả lời |
+| SmartBot | `smartbotNotify` | Kênh và sự kiện → nháp thông báo |
+
+**Trợ lý cá nhân** có lịch sử riêng. Trên bản nội bộ đã cấu hình và khi người dùng đồng ý, chỉ câu hỏi mới đi tới adapter phân loại ý định SmartBot. Nếu nhãn không hợp lệ hoặc dịch vụ lỗi, dùng quy tắc cục bộ. Query dựng agent dùng `intent.lexical@1`. Kênh Zalo, Facebook, Telegram hoặc Viber chỉ minh họa tiếp nhận và phản hồi, không cấp lệnh tạo agent hoặc quyền phát hành.
+
+**Điều kiện mở một tích hợp.** Đối chiếu [adapter và cấu hình VNPT](vnpt-ai.md), xác nhận schema, loại dữ liệu, vùng xử lý, quota và timeout. Đăng ký đúng phiên bản skill và tool, khai báo `remote`, `uses_llm`, quyền, skill con và fallback. Bổ sung test cho lỗi nguồn, thiếu đồng ý, hết hạn, offline và cấm LLM rồi mới bật riêng adapter được duyệt. STT và OCR có adapter riêng. GoMeet hiện là liên kết mở cổng họp. Không có bằng chứng cả 12 mục đã kết nối dịch vụ thật.
+
+<a id="runtime"></a>
+
+## 9. Runtime, lịch và kiểm soát hành động
+
+### 9.1. Chạy đúng release
+
+[Runtime](../backend/src/factory/sovereign/runtime.py) xác thực quyền `run`, tính digest của `[trigger, desk_id, idempotency_key]` trong phạm vi người dùng và tìm bản ghi yêu cầu cũ. Nếu đã có, kiểm tra cùng scenario và ghim lại release của run trước rồi trả chính run đó. Đổi scenario với cùng khóa trả `409 IDEMPOTENCY_MISMATCH`. Muốn chạy release mới phải dùng khóa mới.
+
+1. `pin` xác minh bàn có bản hoạt động, release đúng bàn, đã thử, còn phụ thuộc hợp lệ, biên dịch lại trùng digest và có đủ quyền. `validate_link` kiểm tra toàn bộ chuỗi trước khi chạy.
+2. [compiled_graph](../backend/src/factory/sovereign/graphs.py) đăng ký một hàm xử lý cho mỗi ID trong `order`. Nút không có cha nhận cạnh từ START. Nút có nhiều cha dùng `add_edge(parents, key)` làm điểm chờ. `output → finish_run → END` trả kết quả.
+3. Với Tracker, `Send` khởi chạy đồ thị con trên từng hồ sơ rồi `join_cases` thu kết quả. Gộp dòng và bàn giao theo `case_ref`, nháp theo `(case_ref, channel)`, bằng chứng theo `id`, trace theo nút và danh sách hồ sơ. Trùng khóa với giá trị khác nhau trả `409 RESULT_CONFLICT`.
+4. Trạng thái tổng hợp ưu tiên `PARTIAL`, `OK`, `REVIEW`, `NO_CHANGE` theo thứ tự. Khi không có phần nào, trả `REVIEW`. Luôn đọc từng dòng vì một run `OK` vẫn có thể chứa hồ sơ cần xem xét.
+5. Lưu run, bản ghim, thế hệ, nguồn mốc, kết quả, thời gian, số lần gọi và chi phí. Ghi chỉ mục, tạo từng phiếu và sự kiện, sau đó lưu ánh xạ chống trùng. Kết quả có `rows`, `drafts`, `handoff`, `evidence`, `trace`, `updates` và `status`.
+
+### 9.2. Lịch và bàn giao
+
+- **Lịch** do worker kiểm tra mỗi 15 giây, kể cả khi không mở trình duyệt. Múi giờ mặc định `Asia/Ho_Chi_Minh`. Khi giờ địa phương đạt hoặc vượt `HH:MM`, khóa slot gồm bàn, múi giờ, giờ đặt và ngày địa phương. Lưu ID run hoặc mã từ chối vào slot. Một lần bị từ chối không khiến hệ thống tự lặp vô hạn trong ngày.
+- **Bàn giao** cấu hình tại bàn nguồn. Giới hạn kiểm tra tối đa tám bàn và cấm chu trình. Hiện compiler chỉ chấp nhận một đích trực tiếp tương thích `tracker → nudger`. Cả hai cần được tạo, thử và Apply riêng. Atlas gợi ý hai bàn không đồng nghĩa đã kích hoạt cả hai.
+- **Truy vết** qua `next_run_id` ở cha và `parent_id` ở con. Nguồn giao là phép chiếu từng dòng WAITING. Hệ thống giữ `generation` của bàn và `handoff_generation` của liên kết để phát hiện cả tình huống tháo rồi nối lại cùng đích.
+
+### 9.3. Từ nháp tới biên nhận
+
+Các nút `approval@1`, `recheck@1` và `queue@1` trên DAG hiển thị trạng thái chờ duyệt, cần kiểm tra lại và chặn xếp hàng, hoặc bỏ qua nếu không có nháp. Lần Run hoàn tất trước. Thao tác duyệt thực sự bắt đầu trong một thread cho từng phiếu.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING
+  PENDING --> DEFERRED : DEFER
+  PENDING --> REJECTED : REJECT
+  PENDING --> REPLACED : EDIT
+  REPLACED --> PENDING : New ticket
+  PENDING --> Verify : APPROVE
+  DEFERRED --> Verify : APPROVE
+  DEFERRED --> REPLACED : EDIT
+  DEFERRED --> REJECTED : REJECT
+  Verify --> STALE_ACTION : Changed
+  Verify --> QUEUED : ALLOW
+  QUEUED --> STALE_ACTION : Changed before delivery
+  QUEUED --> SENT : Fixture receipt
+  QUEUED --> DELIVERY_UNKNOWN : No receipt
+```
+
+Mỗi phiếu có thời hạn 24 giờ, người duyệt, tài khoản `internal-sandbox`, phiên bản policy và `binding`. Tính digest trên bản ghi trừ `binding`, `status` và `verdict`. Việc sửa nội dung tạo phiếu mới và giữ phiếu cũ ở `REPLACED`. Không được chuyển đích. Duyệt lại phiếu đã xử lý trả `409 CONSUMED`.
+
+**Hai lần kiểm tra** diễn ra khi bấm Approve và khi worker delivery lấy bản ghi `QUEUED`. Mỗi lượt kiểm tra người duyệt, quyền gửi, đích được phép, thời hạn, release và thế hệ. Nếu có bàn nguồn, kiểm tra cả liên kết và tính lại đầu ra của bàn nguồn bằng dữ liệu hiện hành. Tiếp theo tính lại nháp, đối chiếu `case_ref, channel, target, revision, evidence_refs, source_handoff`. Nội dung đã sửa được ràng buộc vào phiếu bằng digest.
+
+- Nếu phiếu mất hiệu lực khi duyệt, lưu `STALE_ACTION` rồi mới trả HTTP 409. Nếu còn hợp lệ, lưu `QUEUED` và outbox theo ID phiếu trong cùng giao dịch.
+- Worker delivery kiểm tra khoảng 3 giây một lần. Nếu có xác nhận mô phỏng thì ghi receipt và `SENT`. Khi thiếu xác nhận, giữ `DELIVERY_UNKNOWN` để đối soát, không tự gửi lại. Lỗi kiểm tra khác có thể kết thúc bằng chính mã lỗi đó.
+- Outbox giao hành động và `kg_outbox` lập chỉ mục là hai hàng đợi riêng. **SENT ở staging chỉ xác nhận bộ mô phỏng nội bộ.** Không có thư thật, chữ ký, phê duyệt tín dụng hoặc lời gọi tới ngân hàng.
+
+<a id="api"></a>
+
+## 10. Hợp đồng HTTP và hướng dẫn chạy lại
+
+Xem [entrypoint FastAPI](../backend/src/factory/entrypoints/sovereign.py) và [tóm tắt API](../contracts/sovereign.md). Các đường dẫn dưới đây dùng tiền tố `/api/v1` trên origin Enterprise qua [SSH](runbooks/sovereign.md). Lệnh ghi cần `Content-Type: application/json`. Trường dư hoặc sai kiểu bị từ chối. Đọc lại version từ phản hồi, không tự tăng ở client.
+
+### 10.1. Tạo Tracker từ đầu
+
+```json
+{
+  "command": "CREATE_TOOL",
+  "query": "Theo dõi hợp đồng nhà cung cấp và chỉ ra hồ sơ đang chờ, không dùng LLM",
+  "kind": "tracker",
+  "observations": ["Đối chiếu theo phiên bản hợp đồng", "Không tự ký hoặc gửi thư"],
+  "without_llm": true,
+  "offline": true,
+  "live": false
+}
+```
+
+`query` dài 1–1.600 ký tự. `observations` tối đa 30 mục, mỗi mục 600 ký tự. Ký hiệu `J`, `D`, `N` và `T` trong bảng là ID thật lấy từ phản hồi của job, bàn Tracker, bàn Nudger và phiếu. Phiên bản dưới đây minh họa luồng không sửa.
+
+| Bước | HTTP | Body hoặc header | Kết quả cần thấy |
+|---|---|---|---|
+| Learn | `POST /proposals` | JSON trên | `J`, `desk_id=D`, v1 `CONFIRM` |
+| Duyệt persona | `POST /jobs/J/decisions` | `{"version":1,"decision":"CONFIRM"}` | v2 `PROPOSE`, xem nguồn, quyền, mẫu |
+| Duyệt kế hoạch | `POST /jobs/J/decisions` | `{"version":2,"decision":"PROPOSE"}` | v3 `BUILD`, xem Canvas |
+| Xem trước sửa nếu cần | `PUT /workflows/J/draft` | `If-Match: "3"` và `{"query":"without an LLM","preview":true}` | v3, chưa ghi thay đổi |
+| Chạy thử | `POST /workflows/J/tests` | `{"version":3}` | v4 `TESTED`, xem Theo và Zara |
+| Duyệt release | `POST /jobs/J/decisions` | `{"version":4,"decision":"APPROVE"}` | v5 `APPROVED`, xem Jude |
+| Gắn bàn | `POST /workflows/J/deploy` | `{"version":5}` | v6 `APPLIED` và `release_id` |
+| Tạo bàn nhận | Lặp quy trình từ `POST /proposals` | Đổi `kind` thành `nudger`, mô tả soạn nhắc việc | Bàn `N` có release riêng |
+| Liên kết | `POST /desks/D` | `{"action":"HANDOFF","next_desk_id":"N"}` | Kiểm tra liên kết và hai bản ghim |
+| Chạy | `POST /runs` | `{"desk_id":"D","idempotency_key":"procurement-demo-01"}` | ID run cha, `next_run_id`, từng dòng và nguồn |
+| Tra phiếu | `GET /workspace` | Tìm approval theo `run_id` của con | Phiếu `T` cho P-024 nếu còn đủ điều kiện |
+| Duyệt nháp | `POST /approvals/T/decisions` | `{"decision":"APPROVE"}` | `QUEUED` hoặc lý do chặn. Đọc lại receipt sau xử lý. |
+
+### 10.2. Các thao tác bổ sung
+
+| Endpoint | Tham số và kết quả |
+|---|---|
+| `GET /workspace` | Jobs, desks, runs, approvals, receipts, events, skills, catalog và gateway. Giới hạn đọc trong handler là 100 job, 100 run và 300 phiếu trước khi lọc. |
+| `GET /jobs/J/events` | SSE với `Last-Event-ID`. Xem [mục 4](#engine). |
+| `POST /skills/derive` | `{"skill":"eligibility@2","title":"Nhắc sau 6 ngày","config":{"wait_days":6,"repeat_days":3}}`. Lưu preset riêng. |
+| `PUT /workflows/J/draft` | `If-Match` và `workflow` hoặc `query` tối đa 1.000 ký tự. Bỏ `preview` hoặc đặt false để lưu. |
+| `POST /desks/D` | `SCHEDULE` kèm `schedule`, `timezone`. Đặt `schedule=null` để dừng. `HANDOFF` kèm `next_desk_id` hoặc null. `ROLLBACK` kèm `release_id`. `DETACH` để tháo. |
+| `POST /runs` | Khóa chống trùng 8–120 ký tự. Ngoài `default`, API chỉ cho bàn web chọn `no_change`, `b_offline` và `conflict`. Các ca thay đổi Risk nằm trong fixture kiểm thử. |
+| `POST /approvals/T/decisions` | `APPROVE`, `REJECT`, `DEFER` hoặc `EDIT`. Chỉ `EDIT` nhận sửa, nội dung từ 1 đến 4.000 ký tự. |
+| `GET /graph` | `focus`, `depth` từ 0 đến 8, `kind` phân cách dấu phẩy, `q`, `offset` không âm, `limit` từ 1 đến 200, mặc định 80. Trả `nodes`, `edges`, `usage` trực tiếp, `impact` bắc cầu, `more`, `source`, `pending` và `as_of`. Hai danh sách quan hệ tối đa 100 mục mỗi loại. |
+| `GET /knowledge` | `q` dài 1–1.024 ký tự, `mode=keyword, hybrid, kg` hoặc `graphrag`. Mặc định hybrid, tối đa 10 kết quả theo lời gọi hiện tại. |
+| `GET /knowledge/files/{key}` | Kiểm quyền, phiên bản và digest. Trả text dưới dạng tệp đính kèm hoặc 404 khi không có tệp được phép đọc. |
+
+**Cách xử lý lỗi.** Với 403, kiểm tra phạm vi và quyền. Với 409, đọc `detail` để phân biệt pha sai, bản ghim cũ, khóa trùng khác nội dung và phiếu đã xử lý. Với 412, nạp lại bản nháp. Với 415, kiểm tra kiểu nội dung. Với 422, sửa schema và xem `node` nếu có. Với 503, đối chiếu trạng thái đã commit trước khi gửi lại yêu cầu ghi.
+
+<a id="examples"></a>
+
+## 11. Ba tình huống nghiệp vụ từ yêu cầu tới bằng chứng
+
+Đồng hồ của dữ liệu mẫu là 08:00 ngày 14/01/2026, UTC+7. Giờ scheduler và hạn phiếu lấy từ máy chủ. Các nguồn bên dưới là dữ liệu tổng hợp.
+
+### 11.1. Web Knowledge Monitor cho người theo dõi tin
+
+**Query mẫu.** “Mỗi sáng theo dõi tin về robot bệnh viện, chỉ giữ tin mới hoặc đã thay đổi, dẫn nguồn và soạn bản tin Gmail. Bỏ Telegram.”
+
+Atlas đề xuất giờ 07:30. Lịch chỉ hoạt động sau khi cấu hình tại bàn. [Canvas Monitor](images/langgraph/web-canvas.png) đi từ phát hiện nguồn, lấy trang, trích nội dung, so phiên bản, kiểm chứng, ghi mốc đến tổng hợp và soạn nháp. Cờ `university_only` giới hạn nguồn trường đại học. Tắt `enabled` của Telegram để nhánh này không tạo nháp. [web_monitor.py](../backend/src/factory/sovereign/web_monitor.py) xử lý dữ liệu trang mẫu, chưa chạy thu thập web thật.
+
+| Dòng | So sánh | Kết luận cần kiểm tra |
+|---|---|---|
+| A-41 | Bệnh viện công bố thử robot giao vật tư | `NEW`, ghi nguồn gốc và đưa vào bản tin nếu bộ lọc cho phép |
+| B-18 | Bản 1 ghi 10/01, bản 2 ghi 17/01 | `UPDATED`, giữ hai phiên bản và giải thích thay đổi |
+| C-09 | Diễn đạt lại cùng sự kiện với A-41 | `DUPLICATE`, không nhân đôi nội dung |
+| C-09 ở ca conflict | Ngày 22/01 khác ngày 17/01 của B-18 | `REVIEW`, giữ nguồn mâu thuẫn để người dùng xử lý |
+
+Chạy lại không có thay đổi phải được `NO_CHANGE` và không tạo nháp. Nếu B không truy cập được hoặc ghi thất bại, trả `PARTIAL` và giữ mốc cũ của B. Nguồn đã xử lý thành công có thể tiến mốc riêng. Thử cả chuyển hướng ngoài phạm vi và chỉ thị lẫn trong nội dung trang. Văn bản nguồn không có quyền thay đổi các bước của agent.
+
+### 11.2. Procurement cho chuyên viên ngân hàng
+
+**Query mẫu.** “Lúc 8 giờ, lập bảng hợp đồng theo từng nhà cung cấp. Cho biết hồ sơ nào có thể trình ký, hồ sơ nào phải chờ và bên nào đang giữ bước tiếp theo. Nhắc sau 5 ngày làm việc, cách lần nhắc trước tối thiểu 3 ngày. Không dùng LLM.”
+
+**Learn và Confirm.** Chuyên viên mô tả cách tìm phiên bản hợp đồng, kiểm tra cổng rủi ro, đối chiếu nhà cung cấp và đọc liên hệ được phép. Xác nhận các trường hợp dừng, lịch ngày làm việc và bên có quyền ký. Câu hỏi chứa hai mục tiêu, nên chọn rõ `tracker` và `nudger` khi tạo từng job. Cấu hình bàn đầu chạy lúc 08:00 và bàn thứ hai nhận dữ liệu từ bàn đầu.
+
+**Bàn A · [Supplier Status Tracker](images/langgraph/tracker-canvas.png).** [procurement.py](../backend/src/factory/sovereign/procurement.py) đối chiếu theo `unit, entity, workspace, supplier_id, contract_version, scope`. Không ghép hồ sơ chỉ vì có cùng tên nhà cung cấp.
+
+| Nguồn | Xác nhận điều gì | Khi dữ liệu thiếu hoặc xung đột |
+|---|---|---|
+| Ariba | Hợp đồng, trạng thái và phiên bản trong workspace | Không kết luận đủ điều kiện trình ký |
+| Risk | Kết quả từng cổng, bước chờ, chủ sở hữu và thời điểm bắt đầu | Phân biệt `PASS` với `COMPLETED`. Thiếu kết quả phải xem xét |
+| Supplier master | Nhà cung cấp còn hoạt động, đúng pháp nhân và còn hiệu lực | Ngừng hoạt động thì chặn. Không rõ thì xem xét |
+| Mail | Có trả lời mới hoặc đã liên hệ gần đây | Có thể vẫn xác định trạng thái hợp đồng. Chặn nhắc khi không xác minh được lịch sử |
+
+| Hồ sơ | Dữ kiện quyết định | Kết quả |
+|---|---|---|
+| P-017 | `CW-017@4` ở AWAITING_SIGNATURE, `RA-017@6` qua cả ba cổng, `S-17@1` hoạt động | `READY_TO_SIGN / ALL_GATES_VERIFIED`. Chuyên viên vẫn chịu trách nhiệm trình ký. |
+| P-024 | `CW-024@2` chờ Risk, `RA-024@5` qua hai cổng, cổng ba PENDING, `S-24@1` hoạt động, `TH-024@1` chưa phản hồi | `WAITING / RISK_GATE_OPEN`. Chờ 8 ngày làm việc, giao cho `risk-regional`. |
+| P-031 | `S-31@1` ngừng hoạt động | `BLOCKED / SUPPLIER_INACTIVE` |
+| P-046 | Cổng thứ ba có trạng thái COMPLETED, chưa xác định kết quả | `REVIEW / RISK_OUTCOME_UNKNOWN` |
+
+**Bàn B · [Next-Step Nudger](images/langgraph/nudger-canvas.png).** Tracker chỉ chiếu năm trường của dòng đủ điều kiện. Không chuyển cả bảng, hộp thư hoặc nội dung liên hệ.
+
+```json
+{
+  "case_ref": "P-024",
+  "step_id": "gate-3",
+  "owner_ref": "risk-regional",
+  "revision": "RA-024@5",
+  "evidence_refs": ["CW-024@2", "RA-024@5", "S-24@1", "TH-024@1"]
+}
+```
+
+Nudger đọc lại bàn giao, lịch, danh bạ và liên hệ. Tại ngưỡng mặc định, chờ 4 ngày thì `SKIP`, đủ 5 ngày thì được xét tiếp. Mới liên hệ 2 ngày thì `SKIP`, đủ 3 ngày và thỏa các điều kiện khác thì `DRAFT`. Có trả lời mới thì `SKIP`. Thiếu lịch, sai revision hoặc không xác minh được email thì `REVIEW`.
+
+```mermaid
+sequenceDiagram
+  participant A as Tracker
+  participant B as Nudger
+  participant R as Risk mẫu
+  participant U as Chuyên viên
+  participant V as Dịch vụ duyệt
+  A->>R: 08h00 đọc P-024
+  R-->>A: RA-024@5, gate-3 PENDING
+  A->>B: Handoff theo đúng revision
+  B-->>U: Nháp và phiếu chờ
+  Note over R: 08h07 RA-024@6, ba cổng PASS
+  U->>V: 08h10 APPROVE phiếu cũ
+  V->>R: Tính lại dữ liệu bàn nguồn
+  R-->>V: RA-024@6
+  V-->>U: HTTP 409 STALE_ACTION
+```
+
+Khi phiên bản Risk đổi, không tạo outbox cho phiếu cũ. Nếu Ariba vẫn đang chờ Risk thì chưa đủ điều kiện trình ký. Khi Ariba cũng chuyển sang AWAITING_SIGNATURE và các nguồn còn lại hợp lệ, lần chạy mới có thể trả `READY_TO_SIGN`. Thử thu hồi `risk.read@2` trong phạm vi kiểm thử riêng để kiểm tra đường phụ thuộc. Tracker và Nudger nhận dữ liệu từ Tracker phải bị chặn. Web Monitor độc lập vẫn chạy được.
+
+**Kiểm chứng trên giao diện.** Mở một dòng, đọc `decision` và `reason_code`, rồi tra mỗi `evidence_ref` trong `run.result.evidence`. Đối chiếu nguồn, bản ghi, phiên bản, vị trí, thời điểm và hiệu lực. Sau đó mở Graph tổng để kiểm tra phiên bản workflow, skill và tool. Cuối cùng tra phiếu hoặc biên nhận theo ID của run con.
+
+### 11.3. Document Checklist cho khách hàng
+
+**Query mẫu.** “Đọc hóa đơn và kiểm tra bộ hồ sơ có thiếu vận đơn không.” Với TF-1041, thiếu chứng từ vận tải dẫn tới `REQUEST` và nháp xin bổ sung. Có đủ ở phiên bản tiếp theo dẫn tới `HANDOFF` và nháp chuyển chuyên viên. Kết quả OCR chưa xác minh phải `REVIEW`. Nếu yêu cầu chỉ đọc thì đặt `compare=false` để nhận `OBSERVED`. Kiểm tra nhánh còn lại trong [Canvas sau thử](images/langgraph/canvas-tested.png) được bỏ qua. Kết quả này không xác nhận giải ngân hay ký chứng từ.
+
+<a id="tests"></a>
+
+## 12. Nghiệm thu và ablation trên Google Cloud
+
+### 12.1. Kiểm tra nào chứng minh điều gì
+
+| Điều kiện chấp nhận | Cách xác minh |
+|---|---|
+| Chỉ chạy bản đã thử và được duyệt, phục hồi đúng phiên, chống ghi đè | [Factory](../backend/tests/sovereign/test_factory.py), [kiểm tra qua socket và restart](../infra/sovereign/service_check.py) |
+| Cấm LLM xuyên nhánh, kiểm đủ đường duyệt, từ chối cấu hình lạ | [Compiler và quyết định](../backend/tests/sovereign/test_decision_compiler.py), [danh mục](../backend/tests/sovereign/test_catalog.py) |
+| Tình huống biên theo từng dòng và bằng chứng | [Thực thi](../backend/tests/sovereign/test_execution.py), [hợp đồng chi tiết](sovereign-execution.md) |
+| Xử lý đúng khi nguồn đổi sau duyệt, hết quyền, duyệt hai lần, mất xác nhận, trùng lịch | [Runtime](../backend/tests/sovereign/test_runtime.py) |
+| Phân cách danh tính, S3, backfill, thu hồi, mất Neo4j và đọc bản gốc | [Knowledge](../backend/tests/sovereign/test_knowledge.py) |
+| Từ nhập Query tới kết quả trên trình duyệt, chi tiết các nhánh và bố cục di động | [Enterprise E2E](../tests/e2e/upgrade.spec.ts), [Canvas](../tests/e2e/upgrade-canvas.spec.ts), [điều hướng](../tests/e2e/workspace-nav.spec.ts) |
+
+### 12.2. Đo đóng góp của từng lớp truy xuất
+
+Đo ngày 21/12/2026, mã ứng dụng `95c75ec` trên `phuoc-web-vm`. [Mã benchmark](../backend/tests/sovereign/test_ablation.py) · [Bộ câu hỏi](benchmarks/ablation.md) · [JSON của lần đo này](benchmarks/ablation-95c75ec.json) · [Kết quả trước đó](benchmarks/ablation-1e7d403.json).
+
+Mỗi nhóm có quyền riêng. Khách hàng thấy 216 nút và 243 cạnh, nhân viên thấy 273 nút và 370 cạnh. Mỗi nhóm xác nhận 201 lượt đọc Neo4j. Mỗi câu chạy khởi động rồi đo bốn lần mỗi mode, luân phiên thứ tự. p95 là phần tử tại hạng làm tròn lên của 95% số mẫu thời gian truy xuất, không bao gồm sinh nội dung, workflow hay độ trễ trình duyệt.
+
+**32 câu cần một tool**, chia đều cho khách hàng và nhân viên, mức cơ bản và trung bình. Mỗi mode có 128 lần đo.
+
+| Cách tìm | Recall@5 | Workflow qua thử | Trích dẫn đúng | p95 |
+|---|---:|---:|---:|---:|
+| SQL và từ khóa | 25/32 | 25/32 | 25/32 | 22,48 ms |
+| Thêm vector | 30/32 | 30/32 | 30/32 | 26,77 ms |
+| Thêm KG | 32/32 | 32/32 | 32/32 | 71,67 ms |
+| GraphRAG | 32/32 | 32/32 | 32/32 | 68,86 ms |
+
+**8 câu cần đồng thời hai tool**, tổng cộng 16 tool đích và 32 mẫu thời gian mỗi mode. Recall@5 tính số tool đúng phiên bản, còn cột đủ bộ đếm số câu có cả hai tool trong top 5.
+
+| Cách tìm | Recall@5 | Đủ bộ | Workflow qua thử | Trích dẫn đúng | p95 |
+|---|---:|---:|---:|---:|---:|
+| SQL và từ khóa | 11/16 | 3/8 | 3/8 | 3/8 | 24,65 ms |
+| Thêm vector | 13/16 | 5/8 | 5/8 | 5/8 | 19,67 ms |
+| Thêm KG | 13/16 | 5/8 | 5/8 | 5/8 | 62,74 ms |
+| GraphRAG | 13/16 | 5/8 | 5/8 | 5/8 | 62,93 ms |
+
+**Diễn giải.** Chỉ khi tìm đủ tool, phép đo mới chạy workflow đăng ký sẵn và kiểm nguồn, phiên bản, vị trí trích dẫn. Kiểm thử trực tiếp bỏ điều kiện tìm kiếm đạt 40/40. Ba ca còn thiếu với hybrid, KG và GraphRAG là CX02 thiếu OCR, CX03 thiếu Gmail và EX01 thiếu connector Risk đúng phiên bản. KG cải thiện hai câu đơn so với hybrid. Với nhóm hai tool, ba phương pháp đạt cùng số câu đủ bộ. Nhóm 32 câu đã được dùng để tinh chỉnh truy xuất. Không ngoại suy số này thành tỷ lệ thành công cho yêu cầu mới hoặc tải đồng thời.
+
+**Khác biệt với đường chạy tương tác.** Atlas hiện lấy ba gợi ý bằng hybrid theo tiêu đề. Thử nghiệm trên dùng câu hỏi đầy đủ và top 5. Mục tiêu tiếp theo là đánh giá tách yêu cầu nhiều năng lực và xếp hạng theo độ phủ bộ tool trên tập câu hỏi mới, đồng thời giữ lọc quyền trước khi mở rộng.
+
+<a id="deploy"></a>
+
+## 13. Triển khai, migration và phục hồi
+
+[Runbook Google Cloud](runbooks/gcp.md) · [Runbook Enterprise](runbooks/sovereign.md) · [Compose](../infra/sovereign/compose.yaml) · [Biên bản và ID kiểm thử](acceptance.md) · [Nguyên lý sản phẩm](nguyen-ly-atoms.md)
+
+### 13.1. Quy trình chuẩn theo môi trường
+
+Mã nguồn trên VM nằm ngay tại `/srv/vnpt-agent-factory`. Dùng `scripts/gcp-pull` để đồng bộ GitHub main theo fast-forward. Xác minh hostname, tài khoản, nhánh, cây mã và thay đổi chưa lưu. Build, kiểm thử và triển khai bằng [scripts/vnpt-gcp](../scripts/vnpt-gcp) trên VM. Bảng ghi các đối số theo thứ tự, mỗi lần gọi script nhận một đối số.
+
+| Phạm vi | Thứ tự | Dấu hiệu hoàn tất |
+|---|---|---|
+| Kiểm tra và build cơ sở | `test-api` → `test-web` → `build` | Ruff, hợp đồng API, frontend, build độc lập và image theo mã cây |
+| Console riêng | `private` → `verify-private` | Socket `deploy/private/run/web.sock` và các ca Playwright dành cho console |
+| Demo công khai | `deploy` → `smoke` | DB, API, web khỏe và test trình duyệt qua HTTPS |
+| Enterprise | `sovereign-api` → `sovereign-web` → `sovereign-test` | Migration, seed, backfill, API, gateway, worker, web, PostgreSQL, Neo4j và object storage. Không mở cổng công khai. |
+| Nghiệm thu Enterprise | `sovereign-qa` → `sovereign-regression` → `sovereign-compare` → `sovereign-ablation` → `sovereign-audit` | Kiểm tra trình duyệt, đối chiếu ảnh, đo truy xuất và kiểm tra bí mật trong phạm vi script |
+| Phục hồi có kiểm soát | `sovereign-restart` | Tạm ngắt API staging và xác minh tiếp tục job, phiếu, chống trùng, receipt |
+
+Mã cây đang chạy được ghi ở `deploy/current`, `deploy/private/current` và `deploy/sovereign/current`. Bằng chứng theo cây mã nằm dưới `evidence/<git-tree>/`. Commit chỉ cập nhật tài liệu có thể mới hơn image. Khi đó đối chiếu diff các đường dẫn ứng dụng và cấu hình.
+
+### 13.2. Dữ liệu, quay lui và giới hạn môi trường
+
+1. [Migration](../backend/src/factory/sovereign/migrate.py) tạo role, chạy `PostgresSaver.setup()` trong schema checkpoints rồi áp dụng `knowledge.sql` và `core.sql` trong giao dịch. Kiểm tra extension vector, tính toàn vẹn văn phòng và dữ liệu. Stack Enterprise giữ các volume riêng, không thay lược đồ dịch vụ Trade Finance cũ.
+2. Nếu projection sai, kiểm tra `pending`, revision SQL, log worker và nguồn Graph. Dùng `sovereign-kg` để backfill từ dữ liệu gốc rồi xác nhận `source=NEO4J`, `pending=0` và các đường quan hệ liên quan. Trước thay đổi dữ liệu lâu dài cần bản sao nhất quán PostgreSQL và phiên bản tệp object, kèm kiểm thử phục hồi.
+3. Nếu chỉ sai workflow, quay lui tại bàn theo [mục 5](#compiler). Nếu sai mã dịch vụ, hoàn tác bằng commit Git, kiểm tra tương thích schema rồi kéo, build và triển khai lại đúng môi trường. Có thể dừng riêng staging bằng `sovereign-stop`. Giữ volume, secret và bằng chứng để đối soát.
+4. Bản staging hiện dùng máy chung trong VPC mặc định của Google Cloud và danh tính demo. Trước khi dùng tại ngân hàng cần tách hạ tầng do ngân hàng quản lý, IAM, kết nối nguồn thật, kiểm soát lưu trữ, mạng ra, dự phòng và kiểm toán. Gói tại chỗ trong runbook GCP dành cho console riêng. Việc nghiệm thu toàn bộ Enterprise trong VPC chuyên biệt hoặc on-premises là một đợt riêng.
