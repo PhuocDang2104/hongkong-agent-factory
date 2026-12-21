@@ -553,16 +553,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     >
       <header>
         <button
-          className="icon assistant-trigger"
-          title="Personal assistant"
-          aria-label="Personal assistant"
-          aria-haspopup="dialog"
-          aria-expanded={assistant}
-          onClick={startChat}
-        >
-          <img src="/vnpt-ai.svg" width="36" height="28" alt="" />
-        </button>
-        <button
           className="brand"
           title={product + ' | ' + tagline}
           aria-label={product + ' home'}

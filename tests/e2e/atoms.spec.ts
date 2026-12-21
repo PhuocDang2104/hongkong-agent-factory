@@ -143,7 +143,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.flow-items')).toContainText('[Telegram · Reply · Draft] Đã nhận tin mẫu.')
   await expect(page.locator('.flow-items')).not.toContainText('TF-1041')
   await shot(page, 'atoms-channel-preview')
-  await click('Personal assistant')
+  await click('Chat with personal assistant')
   await page.locator('.pa-input').fill('Dùng SmartBot cho Zalo thế nào?')
   await page.locator('.pa-input').press('Enter')
   await expect(page.locator('.pa-turn')).toContainText('Skills/Tools → VNPT')
@@ -174,7 +174,7 @@ test('only a consenting personal assistant uses the private intent contract', as
   })
   await page.goto('/?view=canvas')
   await page.getByLabel('Message Query').fill('private build draft')
-  await button(page, 'Personal assistant').click()
+  await button(page, 'Chat with personal assistant').click()
   const ask = async (text: string) => {
     await page.locator('.pa-input').fill(text)
     await page.locator('.pa-input').press('Enter')

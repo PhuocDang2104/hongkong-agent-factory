@@ -73,7 +73,7 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 
 | Không gian | Dữ liệu được dùng | Tác động |
 | --- | --- | --- |
-| Trợ lý chính | Câu hỏi và lịch sử cuộc trò chuyện cá nhân đang chọn | Hỗ trợ sử dụng ATOMS, lập kế hoạch, soạn nháp, tóm tắt. Hai nút VNPT AI mở cùng một lịch sử riêng |
+| Trợ lý chính | Câu hỏi và lịch sử cuộc trò chuyện cá nhân đang chọn | Hỗ trợ sử dụng ATOMS, lập kế hoạch, soạn nháp, tóm tắt. Nút VNPT AI ở góc dưới bên phải mở lịch sử riêng |
 | Query tạo agent | Yêu cầu, bộ kỹ năng và phiên bản công cụ | Tạo hoặc sửa công cụ, không lấy lịch sử của trợ lý chính |
 | Trợ lý workflow | Đồ thị đang mở | Thêm bước, lọc, giới hạn, sửa quy trình theo lệnh được hỗ trợ |
 | Review của console | Hồ sơ, quyền hạn, phiếu và bằng chứng từ máy chủ | Nơi duy nhất ghi quyết định nghiệp vụ trong kịch bản riêng |

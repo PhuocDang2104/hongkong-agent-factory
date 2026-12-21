@@ -15,8 +15,8 @@ test('Studio uses ATOMS and opens the assistant in the site language instead of 
   await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'vi-VN' }))
   await page.reload()
   await expect(page.locator('header .brand .atoms-mark')).toBeVisible()
-  await expect(page.locator('header > .assistant-trigger:first-child img')).toHaveAttribute('src', '/vnpt-ai.svg')
-  await button(page, 'Personal assistant').press('Enter')
+  await expect(page.locator('.studio > header img[src*="vnpt-ai"]')).toHaveCount(0)
+  await button(page, 'Chat with personal assistant').press('Enter')
   await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'en')
   await page.keyboard.press('Escape')
   await page.evaluate(() => sessionStorage.setItem('atoms.language', 'vi'))
@@ -24,16 +24,15 @@ test('Studio uses ATOMS and opens the assistant in the site language instead of 
   await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'vi')
 })
 
-test('the two personal chat buttons share history without changing the Query session', async ({ page }) => {
+test('the personal chat launcher preserves history without changing the Query session', async ({ page }) => {
   const query = page.getByLabel('Message Query')
-  const top = button(page, 'Personal assistant')
   const launcher = button(page, 'Chat with personal assistant')
   const find = page.locator('.pa-history')
   const chat = page.locator('.pa-input')
   await query.fill('Build a test inventory tool')
   const before = await saved(page, buildKey)
   expect(before).toBeTruthy()
-  await top.press('Enter')
+  await launcher.press('Enter')
   await expect(chat).toBeFocused()
   await expect(page.locator('.personal-assistant')).toHaveJSProperty('offsetHeight', await page.evaluate(() => innerHeight))
   expect(await page.locator('.pa-top').evaluate(el => {
@@ -53,7 +52,7 @@ test('the two personal chat buttons share history without changing the Query ses
   await expect(page.locator('.pa-turn')).toContainText('45 phút')
   await chat.fill('Bản nháp riêng')
   await page.keyboard.press('Escape')
-  await expect(top).toBeFocused()
+  await expect(launcher).toBeFocused()
   await expect(query).toHaveValue('Build a test inventory tool')
   await launcher.click()
   await expect(chat).toHaveValue('Bản nháp riêng')
@@ -69,7 +68,7 @@ test('the two personal chat buttons share history without changing the Query ses
   expect(await saved(page, assistantKey)).toBe(personal)
   expect(await saved(page, buildKey)).not.toContain('sample slides')
   await page.reload()
-  await top.click()
+  await launcher.click()
   await expect(find.locator('option')).toHaveCount(2)
   await expect(page.locator('.pa-turn')).toContainText('sample slides')
   await page.locator('.pa-delete').click()
@@ -152,10 +151,11 @@ test('saved library skills and sets stay in sync with Query and existing tools',
 })
 
 test('small screens in dark mode keep chat, library and archive controls accessible', async ({ page }) => {
+  await button(page, 'Close panel').click()
   await button(page, 'Dark mode').click()
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 690 })
-    await button(page, 'Personal assistant').click()
+    await button(page, 'Chat with personal assistant').click()
     await expect(page.locator('.pa-send')).toBeInViewport()
     await shot(page, 'assistant-' + width)
     await page.keyboard.press('Escape')

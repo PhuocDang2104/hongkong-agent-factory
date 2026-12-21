@@ -224,13 +224,6 @@
 .rail button[aria-label="Archive"] {
   margin-top: auto;
 }
-.studio header .assistant-trigger {
-  width: 42px;
-  margin-right: clamp(2px, 1vw, 14px);
-  background: white;
-  border-radius: 10px;
-}
-.assistant-trigger img { max-width: 100%; object-fit: contain }
 .studio .assistant-float {
   position: absolute;
   z-index: 4;
@@ -243,7 +236,7 @@
   border: 1px solid #ccdafe;
   box-shadow: 0 3px 8px #02396a19, 0 10px 32px #004e9940;
 }
-.studio :is(.assistant-trigger, .assistant-float):hover {
+.studio .assistant-float:hover {
   background: #e8efff;
   box-shadow: 0 0 0 3px #3367fc40, 0 6px 24px #004e9929;
 }
