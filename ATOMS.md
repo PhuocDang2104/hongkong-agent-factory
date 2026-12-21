@@ -411,7 +411,7 @@ Dừng thử khi có sai phạm hoặc không xác định được kết quả 
 
 | Phần | Điểm bắt đầu |
 | --- | --- |
-| Landing, Query, bộ dựng | [Trang chủ công khai và bộ công cụ](frontend/landing-kit/README.md), [tour văn phòng và đăng nhập](frontend/src/features/studio/Landing.tsx), [useWorkshop](frontend/src/features/studio/useWorkshop.ts), [hợp đồng workspace](contracts/atomix.md) |
+| Landing, Query, bộ dựng | [Trang chủ và bộ công cụ](frontend/landing-kit/README.md), [đăng nhập công khai](frontend/landing-kit/login.ts), [tour và đăng nhập bản riêng](frontend/src/features/studio/Landing.tsx), [useWorkshop](frontend/src/features/studio/useWorkshop.ts), [hợp đồng workspace](contracts/atomix.md) |
 | Trợ lý và bộ kỹ năng | [personalChat](frontend/src/features/studio/personalChat.ts), [skillCatalog](frontend/src/features/studio/skillCatalog.ts), [vnptSkills](frontend/src/features/studio/vnptSkills.ts) |
 | Đồ thị và lịch | [Workflows](frontend/src/features/studio/Workflows.tsx), [pipeline](frontend/src/features/studio/pipeline.ts), [useOperations](frontend/src/features/studio/useOperations.ts) |
 | Dịch vụ văn phòng | [FastAPI](backend/src/factory/entrypoints/atomix.py), [Compose](infra/atomix/compose.yaml), [SQL](infra/atomix/seed.sql) |

@@ -1,9 +1,11 @@
-import markup from './index.html?raw'
+import tourMarkup from './index.html?raw'
+import loginMarkup from './login.html?raw'
+import { setupLogin } from './login'
 
-// This route owns the document. Studio, tools and /login load in separate documents.
+// The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
-export async function mountLanding(signedIn: boolean) {
-  const page = new DOMParser().parseFromString(markup, 'text/html')
+export async function mountLanding({ login, signedIn }: { login: boolean, signedIn: boolean }) {
+  const page = new DOMParser().parseFromString(login ? loginMarkup : tourMarkup, 'text/html')
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')
@@ -34,12 +36,14 @@ export async function mountLanding(signedIn: boolean) {
     await Promise.all(styles)
     if (signedIn) page.querySelector('a.login')?.remove()
     document.body.replaceWith(page.body)
+    if (login) setupLogin()
     await Promise.all(scripts.map(src => new Promise<void>((resolve, reject) => {
       const script = document.createElement('script')
       script.async = false
       script.src = src
       script.onload = () => resolve()
-      script.onerror = () => reject(new Error('Cannot load ' + src))
+      // The only script on the login page is decorative. Keep the form usable without it.
+      script.onerror = () => login ? resolve() : reject(new Error('Cannot load ' + src))
       document.head.append(script)
     })))
   } catch {
@@ -48,6 +52,6 @@ export async function mountLanding(signedIn: boolean) {
     const factory = document.createElement('a')
     factory.href = '/?view=building'
     factory.textContent = 'Open Factory'
-    document.body.replaceChildren('The ATOMS tour could not load. ', factory)
+    document.body.replaceChildren('This ATOMS page could not load. ', factory)
   }
 }
