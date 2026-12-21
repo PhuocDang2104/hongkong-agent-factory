@@ -96,6 +96,8 @@ def test_downstream_is_recompiled_and_pinned(monkeypatch):
     child = compiler.compile_workflow(nudger)
     root = compiler.compile_workflow(tracker, downstream=[child])
     assert root["downstream"] == [child["digest"]]
+    release = child | {"id": "nudger@5", "version": 5, "tested": True}
+    assert compiler.compile_workflow(tracker, downstream=[release]) == root
     with pytest.raises(Rejected, match="REVOKED"):
         compiler.compile_workflow(tracker, downstream=[child], revoked=["calendar.read@1"])
     corrupted = deepcopy(child)

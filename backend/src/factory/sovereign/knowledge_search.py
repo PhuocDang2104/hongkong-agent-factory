@@ -98,17 +98,20 @@ def benchmark(conn, scope):
     from .execution import execute, sandbox
     from .examples import snapshot as fixture
 
+    # Independent expected case citations are pinned to the synthetic source snapshots.
     queries = [
-        ("tracker", "đối chiếu rủi ro nhà cung cấp", "risk.read@2"),
-        ("web", "robot bệnh viện bản tin", "digest.template@1"),
-        ("nudger", "soạn nhắc việc nội bộ", "internal.compose@1"),
-        ("documents", "nhận dạng chứng từ", "smartreader.ocr@1"),
+        ("tracker", "đối chiếu rủi ro nhà cung cấp", "risk.read@2", "P-024",
+         {"CW-024@2", "RA-024@5", "S-24@1", "TH-024@1"}),
+        ("web", "robot bệnh viện bản tin", "digest.template@1", "B-18", {"B-18@1", "B-18@2"}),
+        ("nudger", "soạn nhắc việc nội bộ", "internal.compose@1", "P-024",
+         {"WAIT-024@5", "TEAM-RISK@1", "WORKDAYS@1", "TH-024@1"}),
+        ("documents", "nhận dạng chứng từ", "smartreader.ocr@1", "TF-1041", {"TF-1041@1"}),
     ]
     results = {}
     for mode in MODES:
-        hits = passed = cited = 0
+        hits = passed = cited = correct = 0
         elapsed = []
-        for kind, query, tool in queries:
+        for kind, query, tool, case, expected in queries:
             before = perf_counter()
             rows = search(conn, scope, query, mode=mode, limit=5)
             elapsed.append(1000 * (perf_counter() - before))
@@ -119,12 +122,15 @@ def benchmark(conn, scope):
                 evidence = {item["id"] for item in result["evidence"] if item.get("location")}
                 if result.get("rows") and sandbox(compiled)["passed"]:
                     passed += 1
-                    refs = [ref for row in result["rows"] for ref in row.get("evidence_refs", [])]
-                    cited += int(bool(refs) and set(refs) <= evidence)
+                    refs = {ref for row in result["rows"] if row["case_ref"] == case
+                            for ref in row.get("evidence_refs", [])}
+                    cited += int(bool(refs) and refs <= evidence)
+                    correct += int(refs == expected and refs <= evidence)
         n = len(queries)
         results[mode] = {
             "queries": n, "tool_recall_at_5": hits / n, "workflow_pass_rate": passed / n,
-            "citation_coverage": cited / n, "p95_ms": round(sorted(elapsed)[ceil(.95 * n) - 1], 2),
+            "citation_coverage": cited / n, "citation_accuracy": correct / n,
+            "p95_ms": round(sorted(elapsed)[ceil(.95 * n) - 1], 2),
             "model_cost_usd": 0,
         }
     return results

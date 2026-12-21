@@ -367,7 +367,7 @@ export function Sidebar({
               <>
                 {enterpriseEnabled && <EnterpriseDesks filter=""/>}
                 <Library {...actions} compact />
-              </>}
+              </>
             ) : mode === 'Activity' ? (
               <>
                 <RunSummary run={run} />

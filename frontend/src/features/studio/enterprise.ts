@@ -12,7 +12,7 @@ export type Job = {
 }
 export type Desk = {
   id:string; title:string; kind:Kind; active_release_id:string|null
-  releases:{id:string; version:number; digest:string}[]; schedule:string|null; next_desk_id:string|null
+  releases:{id:string; version:number; digest:string}[]; schedule:string|null; next_desk_id:string|null; timezone:string
 }
 export type Run = {
   id:string; desk_id:string; release_id:string; kind:Kind; status:string
@@ -67,7 +67,8 @@ export function useEnterprise(openCanvas:() => void, closePanel:() => void, show
     const status = events.find(e => e.role.toLowerCase() === id)?.status
     if (!status) return 'Idle'
     if (status === 'RUNNING') return 'Working'
-    if (status === 'DONE') return 'Done'
+    if (status === 'DONE' || status === 'APPLIED') return 'Done'
+    if (status === 'WAITING') return 'Waiting'
     return 'Stopped'
   }
 

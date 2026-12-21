@@ -142,6 +142,16 @@ def workflow(kind: str, config: dict | None = None) -> dict:
     return {"kind": kind, "nodes": nodes, "edges": edges}
 
 
+def validate_config(skill: str, cfg: dict, key=None):
+    require(isinstance(skill, str) and skill in CATALOG, "UNREGISTERED_SKILL", 422, key)
+    defaults = FIELDS.get(skill, {})
+    require(isinstance(cfg, dict) and set(cfg) == set(defaults), "INVALID_CONFIG", 422, key)
+    for field, default in defaults.items():
+        value = cfg[field]
+        require(type(value) is type(default) and (type(value) is not int or 1 <= value <= 365),
+                "INVALID_PARAMETER", 422, key)
+
+
 def _validate(spec: dict, controls: bool):
     require(isinstance(spec, dict) and set(spec) == {"kind", "nodes", "edges"}, "WORKFLOW_SCHEMA", 422)
     kind, nodes, edges = spec["kind"], spec["nodes"], spec["edges"]
@@ -162,12 +172,7 @@ def _validate(spec: dict, controls: bool):
         require(key not in by_id, "DUPLICATE_NODE", 422, key)
         require(isinstance(skill, str) and skill in allowed, "UNREGISTERED_SKILL", 422, key)
         require((key == "output") == (skill == "output@1"), "INVALID_OUTPUT", 422, key)
-        defaults = FIELDS.get(skill, {})
-        require(isinstance(cfg, dict) and set(cfg) == set(defaults), "INVALID_CONFIG", 422, key)
-        for field, default in defaults.items():
-            value = cfg[field]
-            require(type(value) is type(default) and (type(value) is not int or 1 <= value <= 365),
-                    "INVALID_PARAMETER", 422, key)
+        validate_config(skill, cfg, key)
         by_id[key] = skill
     require("output" in by_id, "MISSING_OUTPUT", 422)
     parents = {key: [] for key in by_id}
@@ -272,7 +277,8 @@ def compile_workflow(spec, *, without_llm=False, offline=False, revoked=(), down
         require(not child.get("downstream"), "HANDOFF_SCHEMA", 422)
         pinned = compile_workflow(child["workflow"], without_llm=child.get("without_llm", False),
                                   offline=child.get("offline", False), revoked=revoked)
-        require(child == pinned, "DOWNSTREAM_LOCK_CHANGED", 409)
+        # A deployed release adds desk/audit metadata. Compare exactly the compiled projection.
+        require(all(child.get(k) == v for k, v in pinned.items()), "DOWNSTREAM_LOCK_CHANGED", 409)
         dependencies.append(pinned["digest"])
     require(len(dependencies) <= 1, "CHAIN_BRANCH", 422)
     model = DECISIONS[graph["kind"]]
