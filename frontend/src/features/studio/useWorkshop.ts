@@ -1,10 +1,12 @@
+import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
 import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
 import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet } from './skillCatalog'
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
-import { bankActions, reportFor, reports, type BankAction } from './bank'
-import { briefs, duties, extraReports, type Extra } from './bfsi'
+import { reportFor, reports } from './bank'
+import { deskPresets } from './presets'
+import { duties, type Extra } from './bfsi'
 import {
   advance,
   count,
@@ -47,17 +49,7 @@ function emptyDraft(sessions: Session[]) {
   return sessions.find((s) => !s.versions.length && !s.messages.length)
 }
 function provision(sessions: Session[], tasks: readonly Extra[]) {
-  const brief = {
-    sourcing: 'Review PR, supplier contracts, quotes, PO, GRN and invoices. Flag exceptions for independent review.',
-    banking: 'Collect banking, procurement and finance headlines from approved RSS feeds. Cite each source.',
-    signals: 'Track agentic AI, LLM, RAG and MCP posts from public X, Facebook and RSS exports. Flag social claims for verification.',
-  }
-  const deskList = tasks.length ? tasks.slice(0,3).map(action => ({
-    action, title: extraReports[action][1], request: briefs[action][1],
-  })) : (Object.keys(bankActions) as BankAction[]).map(action => ({
-    action, title: bankActions[action], request: brief[action],
-  }))
-  for (const [i, { action, title, request }] of deskList.entries()) {
+  for (const [i, { action, title, request }] of deskPresets(tasks).entries()) {
     const id = 'acb-' + action
     if (sessions.some(s => s.id === id)) continue
     const spec = { ...template(request), title }
@@ -70,6 +62,7 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
   }
 }
 export function useWorkshop(data: Studio, now: number, startBlank = false) {
+  const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
   const [w, set] = useState(() => {
@@ -108,7 +101,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const [saved, persist] = useState(true)
   const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]
   const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
-  const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000)
+  const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000, vi)
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
   const busy = building(session.versions.at(-1)) && !run.demo
   const last = useRef<string | undefined>(undefined)
@@ -283,7 +276,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     draft((prev) => ({ ...prev, [session.id]: '' }))
     if (spec) {
       if (!run.revision || fresh) {
-        text += ' A desk is reserved in Agents. Run it there or set a schedule.'
+        text += ' Open Manage agent to run it or set a schedule.'
         if (/news|headlines?|novelty|rss|tin tuc|tin moi|diem tin|scrape/.test(key)) {
           text +=
             ' It compares sample RSS, Atom or pasted headlines locally.'

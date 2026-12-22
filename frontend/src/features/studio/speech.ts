@@ -18,7 +18,7 @@ interface VoiceTransport {
   input: boolean
   output: boolean
   listen(language: string, interim: (value: string) => void, final: (value: string) => void, fail: (reason: string) => void): Stop
-  speak(value: string, done: (error?: string) => void): Stop
+  speak(value: string, done: (error?: string) => void, language?: string): Stop
 }
 
 export const speech: VoiceTransport = {
@@ -62,10 +62,10 @@ export const speech: VoiceTransport = {
     mic.start()
     return stop
   },
-  speak(text, done) {
+  speak(text, done, language = 'en-US') {
     if (privateWorkspace) throw Error('Browser voice services are disabled in private workspaces.')
     const output = new SpeechSynthesisUtterance(text)
-    output.lang = 'en-US'
+    output.lang = language
     output.rate = 1.04
     let open = true
     const timeout = window.setTimeout(() => {

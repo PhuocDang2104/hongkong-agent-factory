@@ -103,10 +103,10 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
       : say('Bạn chưa chọn tên trong cuộc trò chuyện này.', 'You haven’t chosen a name in this conversation.')
   }
   if (intent === 'archive')
-    return say('Mở Archive ở thanh bên, chọn phiên và phiên bản cần xem. Workers liệt kê thành viên theo vai trò. Activity hiển thị các bước đã chạy và cho tải công cụ khi hoàn tất.',
+    return say('Mở Kho lưu trữ rồi chọn phiên bản cần xem. Vào Nhân sự để xem phân công hoặc Hoạt động để xem tiến độ và tải công cụ.',
       'Open Archive in the sidebar and select a session and version. Workers lists the team by role. Activity shows the build timeline and lets you download the finished tool.')
   if (intent === 'skills')
-    return say('Mở Skills/Tools để chọn kỹ năng. Dùng Create skill để thử quy tắc “Remove duplicates, then limit to 3” và chọn Save skill. Chọn Create skill set, thêm kỹ năng và đặt tên. Chọn Save set rồi mở bộ đã lưu trong My skills để dùng Use in Query.',
+    return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Để dùng lại, mở mục Của tôi và chọn Dùng trong Query.',
       'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set in My skills and select Use in Query.')
   const task: Task | undefined = intent === 'summary' || intent === 'checklist' || intent === 'email' ? intent
     : previous?.waiting
@@ -169,14 +169,14 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     return { language, text: String(Number(value.toPrecision(12))) }
   }
   if (intent === 'vnpt')
-    return say('Mở Skills/Tools → VNPT để thử SmartVoice, SmartReader, vnSocial và SmartBot. Thêm SmartBot · Ingest, chọn Zalo rồi thêm SmartBot · Reply để xem trước phản hồi. Bản demo không gửi tin nhắn thật.',
+    return say('Mở Kỹ năng và công cụ → VNPT. Thêm SmartBot · Nhận tin, chọn Zalo rồi thêm SmartBot · Trả lời để xem trước tin nhắn. Bản demo không gửi tin thật.',
       'Open Skills/Tools → VNPT for SmartVoice, SmartReader, vnSocial and SmartBot. Add SmartBot · Ingest, select Zalo and add SmartBot · Reply to preview a response. File recognition is off in the public demo.')
   if (intent === 'office')
-    return say('Chọn logo VNPT để xem tòa nhà. Chọn Agentic Factory để gặp đội phát triển hoặc Agents để xem các bàn làm việc. Nhấn Home để đặt lại góc nhìn.',
-      'Select the VNPT logo to return to the tower. Open Agentic Factory to meet the team or Agents to visit their desks. Home resets the camera.')
+    return say('Mở chế độ 3D. Chọn Agentic Factory để gặp nhóm phát triển hoặc Agent để xem các agent của bạn. Nhấn Home để đặt lại góc nhìn.',
+      'Open 3D view. Choose Agentic Factory to meet the team or Agents to see your agents. Press Home to reset the view.')
   if (intent === 'builder')
-    return say('Mở Query, chọn New agent và nhập “Build an expense tracker”. Xem các bước trong Canvas rồi mở Agents để chạy thử. Trò chuyện ở đây không thay đổi agent.',
-      'Open Query, choose New agent and enter “Build an expense tracker”. Review the steps in Canvas and open Agents for a test run. This chat leaves your agents unchanged.')
+    return say('Mở Query, chọn Tạo agent và nhập “Tạo công cụ theo dõi chi phí”. Vào Canvas và chọn Chạy thử để kiểm tra. Trò chuyện ở đây không thay đổi agent.',
+      'Open Query, choose New agent and enter “Build an expense tracker”. Open Canvas and select Test workflow. This chat leaves your agents unchanged.')
   if (intent === 'reminder')
     return say('Mình có thể soạn lời nhắc để bạn chép vào lịch. Bản demo không gửi thông báo.\n\n' + prompt,
       'Here is a reminder for your calendar. This demo cannot send notifications.\n\n' + prompt)

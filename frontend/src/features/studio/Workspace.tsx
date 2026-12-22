@@ -1,3 +1,6 @@
+import { systemCopy } from './systemCopy'
+import { stateLabel, teamLabel } from './factoryCopy'
+import { sessionMessage, sessionRequest, sessionTitle } from './presets'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -20,7 +23,7 @@ import {
 } from 'lucide-react'
 import { mascots } from '@/plugins/office3d/atomix/Mascots'
 import { Portrait } from './Portrait'
-import { download, starter, titleOf, type Run, type Person } from './factory'
+import { download, starter, type Run, type Person } from './factory'
 import type { Workshop } from './useWorkshop'
 import { useLanguage } from './language'
 import { stamp } from './model'
@@ -45,16 +48,17 @@ export function RoomIcon({ id }: { id: string }) {
 }
 export type Page = 'Office' | 'Agents' | 'Skills/Tools' | 'Archive' | 'Settings'
 export function Status({ state }: { state: string }) {
+  const { vi } = useLanguage()
   const Symbol = state === 'Done' ? BadgeCheck : state === 'Working' ? LoaderCircle : CircleDashed
   return (
     <span className={'phase ' + state.toLowerCase()}>
       <Symbol />
-      {state}
+      {stateLabel(state, vi)}
     </span>
   )
 }
 export function SessionSelect({ work, compact = false }: { work: Workshop; compact?: boolean }) {
-  const { t } = useLanguage()
+  const { vi, t } = useLanguage()
   const { sessions, run, pick } = work
   return (
     <div className="session-select">
@@ -66,10 +70,10 @@ export function SessionSelect({ work, compact = false }: { work: Workshop; compa
           </option>
           {sessions.map((s, i) => (
             <option key={s.id} value={s.id}>
-              {s.versions.length ? titleOf(s) : t('Agent mới', 'New agent')}
+              {s.versions.length ? sessionTitle(s, vi) : t('Agent mới', 'New agent')}
               {s.id === starter.id
                 ? ' · Demo'
-                : sessions.some((other, j) => j !== i && titleOf(other) === titleOf(s))
+                : sessions.some((other, j) => j !== i && sessionTitle(other, vi) === sessionTitle(s, vi))
                   ? ' · ' + (i + 1)
                   : ''}
             </option>
@@ -116,16 +120,17 @@ function timeFor(run: Run, t: number) {
   return run.demo ? stamp(t) : new Date(t * 1000).toLocaleTimeString('en-GB', { hour12: false })
 }
 export function RunSummary({ run }: { run: Run }) {
+  const { vi, t } = useLanguage()
   return (
     <div className="run-summary">
       <div className="row">
-        <b>{titleOf(run.session)}</b>
+        <b>{sessionTitle(run.session, vi)}</b>
         <span>{run.done * 10}%</span>
       </div>
       <div
         className="segments"
         role="progressbar"
-        aria-label="Task completion"
+        aria-label={t('Tiến độ công việc', 'Task completion')}
         aria-valuemin={0}
         aria-valuemax={10}
         aria-valuenow={run.done}
@@ -135,20 +140,21 @@ export function RunSummary({ run }: { run: Run }) {
         ))}
       </div>
       <small>
-        {run.done} of 10 complete · {run.active.length} working{run.demo ? ' · Demo' : ''}
+        {run.done}/10 {t('việc đã xong ·', 'tasks complete ·')} {run.active.length} {t('đang làm', 'in progress')}{run.demo ? ' · Demo' : ''}
       </small>
     </div>
   )
 }
 type Focus = (id: string) => void
 export function TaskRow({ person, onAgent, run }: { person: Person; onAgent: Focus; run: Run }) {
-  const t = person.task
+  const { vi, t } = useLanguage()
+  const task = person.task
   return (
     <details className="work-row">
       <summary>
         <ChevronRight className="caret" />
-        <span className="task-number">{t?.id.toUpperCase()}</span>
-        <strong>{t?.title ?? 'No assignment'}</strong>
+        <span className="task-number">{task?.id.toUpperCase()}</span>
+        <strong>{task?.title ?? t('Chưa được giao việc', 'No assignment')}</strong>
         <span className="assignment">
           <Portrait id={person.id} />
           {person.name}
@@ -156,12 +162,12 @@ export function TaskRow({ person, onAgent, run }: { person: Person; onAgent: Foc
         <Status state={person.state} />
       </summary>
       <div className="row-detail">
-        <p>{t?.detail ?? 'Start a session to assign this worker.'}</p>
+        <p>{task?.detail ?? t('Bắt đầu một phiên để giao việc.', 'Start a session to assign this worker.')}</p>
         <small>
-          {person.role} · {run.revision?.spec.title} · v{run.version}
+          {person.role} · {sessionTitle(run.session, vi, run.revision)} · v{run.version}
         </small>
         <button onClick={() => onAgent(person.id)}>
-          Locate {person.name}
+          {t('Tìm trong 3D', 'Locate')} {person.name}
           <ArrowUpRight />
         </button>
       </div>
@@ -169,6 +175,7 @@ export function TaskRow({ person, onAgent, run }: { person: Person; onAgent: Foc
   )
 }
 export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolean; onAgent: Focus }) {
+  const { vi, t } = useLanguage()
   const [filter, change] = useState('All')
   const events = run.events.filter(
     (e) => filter === 'All' || (filter === 'Completed' ? e.verb === 'completed' : e.verb === 'started'),
@@ -177,19 +184,19 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
     <div className={'stream' + (full ? ' history' : '')}>
       <div className="stream-bar">
         <strong>
-          <Radio /> {full ? 'Activity' : 'Build log'}
+          <Radio /> {full ? t('Hoạt động', 'Activity') : t('Tiến độ tạo phiên bản', 'Build log')}
         </strong>
         <span className="log-count">{events.length}</span>
         <div className="filters">
           {['All', 'Started', 'Completed'].map((item) => (
             <button aria-pressed={filter === item} key={item} onClick={() => change(item)}>
-              {item}
+              {stateLabel(item, vi)}
             </button>
           ))}
         </div>
       </div>
       <div className="stream-body">
-        {run.revision?.error && <p role="alert">{run.revision.error}</p>}
+        {run.revision?.error && <p role="alert">{systemCopy(run.revision.error, vi)}</p>}
         {full &&
           run.session.messages
             .filter(
@@ -205,7 +212,7 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
                 <code>{timeFor(run, m.time)}</code>
                 <MessageSquare />
                 <span>
-                  <b>{m.role}</b> {m.text}
+                  <b>{m.role === 'You' ? t('Bạn', 'You') : m.role}</b> {sessionMessage(run.session, m, vi)}
                 </span>
               </div>
             ))}
@@ -219,10 +226,10 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
                 <Symbol />
               </span>
               <span>
-                <b>{person.name}</b> {verb} <strong>{task.title}</strong>
+                <b>{person.name}</b> {stateLabel(verb, vi)} <strong>{task.title}</strong>
                 {full && (
                   <small>
-                    {info(person.room)[2]} · {person.role} · {task.id.toUpperCase()}
+                    {teamLabel(person.room, 1, info(person.room)[2], vi)} · {person.role} · {task.id.toUpperCase()}
                   </small>
                 )}
               </span>
@@ -230,7 +237,7 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
             </button>
           )
         })}
-        {!events.length && <p className="muted">No matching steps yet.</p>}
+        {!events.length && <p className="muted">{t('Chưa có bước phù hợp.', 'No matching steps yet.')}</p>}
         {full &&
           run.session.messages
             .filter(
@@ -246,7 +253,7 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
                 <code>{timeFor(run, m.time)}</code>
                 <MessageSquare />
                 <span>
-                  <b>{m.role}</b> {m.text}
+                  <b>{m.role === 'You' ? t('Bạn', 'You') : m.role}</b> {sessionMessage(run.session, m, vi)}
                 </span>
               </div>
             ))}
@@ -255,7 +262,7 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
             <code>{timeFor(run, run.revision.started)}</code>
             <MessageSquare />
             <span>
-              <b>Request</b> {run.revision.request}
+              <b>{t('Yêu cầu', 'Request')}</b> {sessionRequest(run.session, vi, run.revision)}
             </span>
           </div>
         )}
@@ -264,25 +271,26 @@ export function Stream({ run, full = false, onAgent }: { run: Run; full?: boolea
   )
 }
 export function Team({ run, onAgent }: { run: Run; onAgent: Focus }) {
+  const { vi, t } = useLanguage()
   const [find, search] = useState('')
   const [stage, filter] = useState('')
   const agents = run.people.filter(
     (a) =>
       (!stage || stage === a.room) &&
-      [a.name, a.role, a.task?.title, mascots[a.id]?.animal].join(' ').toLowerCase().includes(find.toLowerCase()),
+      [a.name, a.role, a.task?.title, stateLabel(mascots[a.id]?.animal ?? '', vi)].join(' ').toLowerCase().includes(find.toLowerCase()),
   )
   return (
     <div className="team-page">
       <div className="team-controls">
         <input
           type="search"
-          placeholder="Search workers"
-          aria-label="Search workers or tasks"
+          placeholder={t('Tìm nhân sự', 'Search workers')}
+          aria-label={t('Tìm nhân sự hoặc công việc', 'Search workers or tasks')}
           value={find}
           onChange={(e) => search(e.target.value)}
         />
-        <select aria-label="Department" value={stage} onChange={(e) => filter(e.target.value)}>
-          <option value="">All departments</option>
+        <select aria-label={t('Bộ phận', 'Department')} value={stage} onChange={(e) => filter(e.target.value)}>
+          <option value="">{t('Tất cả bộ phận', 'All departments')}</option>
           {run.stages.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}
@@ -298,7 +306,7 @@ export function Team({ run, onAgent }: { run: Run; onAgent: Focus }) {
             <h3 className="team-department">
               <RoomIcon id={room.id} />
               {room.name}
-              <small>{info(room.id)[3]}</small>
+              <small>{teamLabel(room.id, 2, info(room.id)[3], vi)}</small>
             </h3>
             {members.map((a) => (
               <details className="agent-record" key={a.id}>
@@ -307,18 +315,18 @@ export function Team({ run, onAgent }: { run: Run; onAgent: Focus }) {
                     <Portrait id={a.id} />
                     <span>
                       <b>{a.name}</b>
-                      <small>{mascots[a.id]?.animal}<span className="compact-role"> · {a.role}</span></small>
+                      <small>{stateLabel(mascots[a.id]?.animal ?? '', vi)}<span className="compact-role"> · {a.role}</span></small>
                     </span>
                   </span>
                   <span className="department">{a.role}</span>
-                  <span className="task-label">{a.task?.title ?? 'No task assigned'}</span>
+                  <span className="task-label">{a.task?.title ?? t('Chưa được giao việc', 'No task assigned')}</span>
                   <Status state={a.state} />
                   <ChevronDown className="out" />
                 </summary>
                 <div className="agent-history">
                   <AgentLog person={a} run={run} />
                   <button className="light-button" onClick={() => onAgent(a.id)}>
-                    View profile <ArrowUpRight />
+                    {t('Xem hồ sơ', 'View profile')} <ArrowUpRight />
                   </button>
                 </div>
               </details>
@@ -326,27 +334,28 @@ export function Team({ run, onAgent }: { run: Run; onAgent: Focus }) {
           </section>
         )
       })}
-      {!agents.length && <p className="muted">No matching workers.</p>}
+      {!agents.length && <p className="muted">{t('Không tìm thấy nhân sự phù hợp.', 'No matching workers.')}</p>}
     </div>
   )
 }
 
 export function AgentLog({ person, run }: { person: Person; run: Run }) {
+  const { t } = useLanguage()
   const events = run.events.filter((item) => item.task.agent === person.id)
   return (
     <div className="agent-log">
-      <strong>{person.task?.title ?? 'No assigned task'}</strong>
-      <p>{person.task?.detail ?? 'Choose a session to see this worker’s tasks.'}</p>
+      <strong>{person.task?.title ?? t('Chưa được giao việc', 'No assigned task')}</strong>
+      <p>{person.task?.detail ?? t('Chọn phiên để xem công việc của nhân sự này.', 'Choose a session to see this worker’s tasks.')}</p>
       {events.map((item) => (
         <div key={item.verb}>
           <code>{timeFor(run, item.time)}</code>
           {item.verb === 'completed' ? <Check /> : <Radio />}
-          {item.verb === 'completed' ? 'Task completed' : 'Task started'} · {item.task.id.toUpperCase()}
+          {item.verb === 'completed' ? t('Đã hoàn tất công việc', 'Task completed') : t('Đã bắt đầu công việc', 'Task started')} · {item.task.id.toUpperCase()}
         </div>
       ))}
       {!events.length && (
         <small>
-          {person.state === 'Queued' ? 'Waiting for the previous step.' : 'No events for this session.'}
+          {person.state === 'Queued' ? t('Đang chờ bước trước.', 'Waiting for the previous step.') : t('Chưa có hoạt động trong phiên này.', 'No events for this session.')}
         </small>
       )}
     </div>

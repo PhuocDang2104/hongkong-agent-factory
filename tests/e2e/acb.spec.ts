@@ -99,6 +99,29 @@ test('ACB source failure retains the receipt and Retry scrapes the updated bulle
   await expect(card.locator('.agent-result')).toContainText('Agentic AI rollout')
 })
 
+test('ACB Canvas keeps agent controls visible in both languages', async ({ page }) => {
+  await employee(page, true)
+  await page.locator('button.tool-info').first().click()
+  const toolbar = page.locator('.flow-bar')
+  const actions = toolbar.locator('.flow-action')
+  await expect(actions).toHaveText(['Quản lý agent', 'Áp dụng workflow', 'Thêm kỹ năng'])
+  await toolbar.getByRole('button', { name: 'Áp dụng workflow' }).click()
+  await expect(toolbar.locator('.flow-saved')).toHaveText('Đã áp dụng')
+  await page.locator('button[data-lang="en"]').first().click()
+  await toolbar.getByRole('button', { name: 'Use default' }).click()
+  await expect(actions).toHaveText(['Manage agent', 'Apply workflow', 'Add skill'])
+  for (const lang of ['en', 'vi']) {
+    await page.locator('button[data-lang="' + lang + '"]').first().click()
+    for (const width of [768, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect.poll(() => toolbar.evaluate(bar =>
+        bar.scrollWidth <= bar.clientWidth + 1 && bar.getBoundingClientRect().right <= innerWidth + 1)).toBe(true)
+      await expect(actions.last()).toBeInViewport({ ratio: 0.99 })
+    }
+  }
+  await expect(actions).toHaveText(['Quản lý agent', 'Áp dụng workflow', 'Thêm kỹ năng'])
+})
+
 test('ACB mobile Vietnamese policy search, run and table', async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await employee(page,true)
@@ -125,7 +148,7 @@ test('ACB tech watch parses Atom and excludes unauthorised social posts', async 
       {channel:'Facebook',date:'2026-12-20',text:'RAG closed',visibility:'private',authorized:true}]), 'MCP lab'],
   ]) {
     await card.locator('summary').click()
-    await card.getByRole('button',{name:/Inspect desk/}).click()
+    await card.getByRole('button',{name:/Manage agent/}).click()
     const panel = page.locator('.desk-panel')
     await panel.getByRole('button',{name:'Configure',exact:true}).click()
     await panel.locator('textarea').fill(input)

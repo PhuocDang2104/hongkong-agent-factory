@@ -18,8 +18,13 @@ const names: Record<Action, string> = {
   clean: 'Clean text', email: 'Extract emails', keep: 'Keep', exclude: 'Exclude', limit: 'Limit to',
 }
 
-export function describeRecipe(recipe: Recipe) {
-  return recipe.steps.map(({ op, value }) => names[op] + (value ? ' ' + value : '')).join(' → ')
+const namesVi: Record<Action, string> = {
+  unique: 'Xóa dòng trùng', upper: 'Viết hoa', lower: 'Viết thường', sort: 'Sắp xếp A–Z',
+  clean: 'Làm sạch văn bản', email: 'Trích xuất email', keep: 'Giữ lại', exclude: 'Loại trừ', limit: 'Tối đa',
+}
+
+export function describeRecipe(recipe: Recipe, vi = false) {
+  return recipe.steps.map(({ op, value }) => (vi ? namesVi : names)[op] + (value ? ' ' + value : '')).join(' → ')
 }
 
 export function recipePrompt(recipe: Recipe) {

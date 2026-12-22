@@ -1,3 +1,4 @@
+import { useLanguage } from './language'
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronRight, ExternalLink, ScanText, Video, X } from 'lucide-react'
 import './vnpt-input.css'
@@ -20,7 +21,14 @@ const services = {
 }
 type Service = keyof typeof services
 type InputProps = { draft: string; close: (value?: string) => void }
-const messages: Record<number, string> = {
+const errorsVi: Record<number, string> = {
+  413: 'Chọn tệp nhỏ hơn 10 MB.',
+  415: 'Định dạng tệp chưa được hỗ trợ.',
+  422: 'Không tìm thấy văn bản. Hãy thử một mẫu rõ hơn.',
+  429: 'Đã đạt giới hạn nhận dạng của bản demo.',
+  504: 'Quá thời gian nhận dạng. Hãy thử một mẫu ngắn hơn.',
+}
+const errorsEn: Record<number, string> = {
   413: 'Choose a smaller file under 10 MB.',
   415: 'The file format is not supported.',
   422: 'No text found. Try a clearer sample.',
@@ -35,6 +43,8 @@ function gateway(path: string, signal: AbortSignal, init?: RequestInit) {
 }
 
 export function VnptInput({ draft, close }: InputProps) {
+  const { vi, t } = useLanguage()
+  const messages = vi ? errorsVi : errorsEn
   const dialog = useRef<HTMLDialogElement>(null)
   const upload = useRef<AbortController | null>(null)
   const [enabled, setEnabled] = useState<Record<Service, boolean>>()
@@ -102,13 +112,13 @@ export function VnptInput({ draft, close }: InputProps) {
       const response = await gateway(service, controller.signal, {
         method: 'POST', headers: { 'Content-Type': sample.type }, body: sample.file,
       })
-      if (!response.ok) return warn(messages[response.status] ?? 'Recognition is unavailable. Try again later.')
+      if (!response.ok) return warn(messages[response.status] ?? t('Tạm thời không thể nhận dạng. Vui lòng thử lại sau.', 'Recognition is unavailable. Try again later.'))
       const result = await response.json()
       if (typeof result?.text !== 'string' || !result.text.trim()) return warn(messages[422])
       edit(result.text)
       choose(undefined)
     } catch {
-      warn(controller.signal.aborted ? messages[504] : 'Could not reach VNPT AI. Check the connection.')
+      warn(controller.signal.aborted ? messages[504] : t('Không thể kết nối với VNPT AI. Hãy kiểm tra kết nối mạng.', 'Could not reach VNPT AI. Check the connection.'))
     } finally {
       window.clearTimeout(timer)
       upload.current = null
@@ -121,7 +131,7 @@ export function VnptInput({ draft, close }: InputProps) {
       onKeyDown={(e) => e.stopPropagation()} onCancel={(e) => { e.preventDefault(); finish() }}>
       <div className="row">
         <h2 id="vnpt-input-title"><img src="/vnpt-ai.svg" width="88" height="66" alt="VNPT AI" /></h2>
-        <button type="button" className="icon" aria-label="Close VNPT AI" onClick={() => finish()}><X /></button>
+        <button type="button" className="icon" aria-label={t('Đóng VNPT AI', 'Close VNPT AI')} onClick={() => finish()}><X /></button>
       </div>
       <div className="vnpt-services">
         {(['stt', 'ocr'] as const).map((key) => {
@@ -138,45 +148,45 @@ export function VnptInput({ draft, close }: InputProps) {
               }}>
               <Icon />
               <strong>{name}</strong>
-              <span>{label}</span>
+              <span>{t(key === 'stt' ? 'Chuyển giọng nói thành văn bản · STT / ASR' : 'Trích xuất văn bản · OCR', label)}</span>
             </button>
           )
         })}
       </div>
       {!enabled || !enabled[service] ? (
-        <p role="status">{enabled ? 'File recognition is off in this demo.' : 'Checking available services…'}</p>
+        <p role="status">{enabled ? t('Bản demo này chưa hỗ trợ nhận dạng tệp.', 'File recognition is off in this demo.') : t('Đang kiểm tra dịch vụ…', 'Checking available services…')}</p>
       ) : preview !== undefined ? (
         <>
-          <label>Review and edit the text
+          <label>{t('Xem và chỉnh sửa văn bản', 'Review and edit the text')}
             <textarea rows={6} value={preview} onChange={(e) => edit(e.target.value)} />
           </label>
           <p role="status">{text.length > capacity
-            ? `Shorten the text to ${capacity} characters to fit your draft.`
-            : `${text.length} / ${capacity} characters. Review before adding to Query.`}</p>
+            ? t(`Rút gọn văn bản còn ${capacity} ký tự để vừa với bản nháp.`, `Shorten the text to ${capacity} characters to fit your draft.`)
+            : t(`${text.length} / ${capacity} ký tự. Kiểm tra trước khi thêm vào Query.`, `${text.length} / ${capacity} characters. Review before adding to Query.`)}</p>
           <button type="button" className="vnpt-confirm" disabled={!text || text.length > capacity}
             onClick={() => finish(prefix + text)}>
-            Add to draft <ChevronRight />
+            {t('Thêm vào bản nháp', 'Add to draft')} <ChevronRight />
           </button>
         </>
       ) : !capacity ? (
-        <p role="status">Shorten your Query draft before adding more text.</p>
+        <p role="status">{t('Rút gọn bản nháp trong Query trước khi thêm nội dung.', 'Shorten your Query draft before adding more text.')}</p>
       ) : (
         <>
-          <label>{Object.keys(types).join(', ').toUpperCase()} · under 10 MB
-            <input key={service} type="file" aria-label={name + ' sample'}
+          <label>{Object.keys(types).join(', ').toUpperCase()} {t('· dưới 10 MB', '· under 10 MB')}
+            <input key={service} type="file" aria-label={name + t(' mẫu', ' sample')}
               accept={Object.keys(types).map((ext) => '.' + ext).join(',')}
               disabled={pending} onChange={(e) => pick(e.target.files?.[0])} />
           </label>
-          <p>Use synthetic samples only. Sending shares the file with VNPT {name} for recognition.</p>
+          <p>{t('Chỉ dùng dữ liệu mô phỏng. Tệp sẽ được gửi đến VNPT', 'Use synthetic samples only. Sending shares the file with VNPT')} {name} {t('để nhận dạng.', 'for recognition.')}</p>
           {error && <p role="alert">{error}</p>}
           <button type="button" className="vnpt-confirm" disabled={!sample || pending} onClick={recognize}>
-            {pending ? 'Recognizing…' : 'Send to ' + name}
+            {pending ? t('Đang nhận dạng…', 'Recognizing…') : t('Gửi đến ', 'Send to ') + name}
           </button>
         </>
       )}
       {!privateWorkspace && <a className="vnpt-meet" href="https://gomeet.vnpt.vn/" target="_blank" rel="noopener noreferrer">
         <Video />
-        <span><strong>GoMeet</strong>Start or join a meeting in a new tab</span>
+        <span><strong>GoMeet</strong>{t('Mở cuộc họp trong tab mới', 'Start or join a meeting in a new tab')}</span>
         <ExternalLink />
       </a>}
     </dialog>

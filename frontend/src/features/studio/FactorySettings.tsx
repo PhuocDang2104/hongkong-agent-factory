@@ -100,8 +100,8 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </summary>
                 <div className="settings-copy">
                   <p>{t(
-                    'Mô tả mục tiêu trong Query. Factory kết hợp các quy tắc và kỹ năng AI mô phỏng thành quy trình. Vào Agents và chọn bàn làm việc để chạy hoặc đặt lịch. Các phiên được lưu trong trình duyệt này.',
-                    'Describe your goal in Query. Factory combines rules and simulated AI skills into a workflow. Select a desk in Agents to run or schedule it. Sessions are saved in this browser.',
+                    'Mô tả việc cần làm trong Query. Kiểm tra workflow trên Canvas, rồi chọn “Quản lý agent” để chạy ngay hoặc đặt lịch. Phiên làm việc được lưu trong trình duyệt này.',
+                    'Describe your task in Query. Review the workflow in Canvas, then choose “Manage agent” to run it or set a schedule. Sessions are saved in this browser.',
                   )}</p>
                   <p>{t(
                     'Trong Agentic Factory, kéo để di chuyển hoặc giữ Shift và kéo để xoay góc nhìn. Ở chế độ tòa nhà, kéo dọc để bay, kéo bằng chuột phải để di chuyển hoặc dùng WASD và Q/E. Cuộn để thu phóng. Nhấn Home để trở về góc nhìn ban đầu.',

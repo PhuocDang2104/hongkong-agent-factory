@@ -306,7 +306,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await page.locator('.kind-smartbotReply').click()
   await page.getByLabel('SmartBot channel').selectOption('Telegram')
   await page.getByLabel('Draft template').fill('Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.')
-  await click('Run workflow')
+  await click('Test workflow')
   await expect(page.locator('.flow-items')).toContainText('[Telegram · Reply · Draft] Đã nhận tin mẫu.')
   await expect(page.locator('.flow-items')).not.toContainText('TF-1041')
   await shot(page, 'atoms-channel-preview')

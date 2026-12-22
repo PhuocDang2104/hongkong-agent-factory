@@ -174,9 +174,9 @@ function pathFor(desks: Desk[], records: Registry, start: string) {
   let id = start
   while (id) {
     if (path.some((d) => d.id === id)) throw Error('This handoff would create a loop.')
-    if (path.length === 8) throw Error('A chain can contain up to eight desks.')
+    if (path.length === 8) throw Error('You can link up to eight agents.')
     const desk = desks.find((entry) => entry.id === id)
-    if (!desk?.version) throw Error('Each desk needs a completed build before it can run.')
+    if (!desk?.version) throw Error('Each agent needs a finished version before it can run.')
     path.push(desk)
     id = records[id]?.settings.next ?? ''
   }
@@ -192,7 +192,7 @@ export function configure(
   now: number,
 ): Registry {
   const desk = desks.find((d) => d.id === id)
-  if (!desk) throw Error('Desk unavailable. Reopen the library.')
+  if (!desk) throw Error('Agent unavailable. Reopen the agent list.')
   const old = records[id] ?? initialRecord(desk)
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
@@ -388,12 +388,12 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
 
 export function publishWorkflow(desk: Desk, records: Registry, edit: number, workflow?: Graph): Registry {
   const state = records[desk.id] ?? initialRecord(desk)
-  if (state.edit !== edit) throw Error('Desk settings changed. Reopen its canvas.')
+  if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
   if (!desk.version) throw Error('Wait for the first build to finish.')
   if (workflow) {
     if (lockedRules(desk.session)) checkWorker(workflow)
     if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || vnptSource(n.data.skill)))
-      throw Error('Connect the desk operation.')
+      throw Error('Connect the agent’s data source.')
     evaluate(workflow, operationResult(desk, state).lines)
   }
   return { ...records, [desk.id]: { ...state, workflow, edit: edit + 1 } }

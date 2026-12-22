@@ -1,3 +1,4 @@
+import { systemCopy } from './systemCopy'
 import { useState } from 'react'
 import {
   Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
@@ -48,7 +49,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   saved: (item: Recipe) => void
   preview?: boolean
 }) {
-  const { t } = useLanguage()
+  const { vi, t } = useLanguage()
   const [request, describe] = useState(() => previous ? recipePrompt(previous) : '')
   const [name, rename] = useState(previous?.name ?? '')
   const [error, fail] = useState('')
@@ -57,7 +58,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   if (preview && request.trim()) {
     try {
       output = runRecipe(craftRecipe(request, name), sample.split('\n')).join('\n') || t('Không có kết quả', 'No matches')
-    } catch (e) { output = (e as Error).message }
+    } catch (e) { output = systemCopy((e as Error).message, vi) }
   }
   return (
     <form className="skill-maker" onSubmit={e => {
@@ -65,7 +66,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
       try { saved(work.craft(request, name, previous)) }
       catch (e) { fail((e as Error).message) }
     }}>
-      {!preview && <strong><Sparkles /> {t('Hỏi Factory', 'Ask Factory')}</strong>}
+      {!preview && <strong><Sparkles /> {t('Mô tả kỹ năng', 'Ask Factory')}</strong>}
       <input placeholder={t('Tên kỹ năng (không bắt buộc)', 'Skill name (optional)')} aria-label={t('Tên kỹ năng', 'Skill name')} value={name}
         maxLength={48} onChange={e => rename(e.target.value)} />
       <textarea aria-label={t('Mô tả kỹ năng', 'Describe a skill')} required rows={3} maxLength={420} value={request}
@@ -79,8 +80,8 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
           onChange={e => change(e.target.value)} />
         <output>{output || t('Mô tả kỹ năng để xem trước kết quả.', 'Describe the skill to preview its output.')}</output>
       </details>}
-      {previous && <small>{t('Các bộ đã lưu và quy trình hiện tại vẫn giữ bản sao cũ.', 'Saved sets and existing workflows keep their copies.')}</small>}
-      {error && <p role="alert">{error}</p>}
+      {previous && <small>{t('Các bộ kỹ năng và workflow đã lưu vẫn dùng phiên bản cũ.', 'Saved sets and existing workflows keep their copies.')}</small>}
+      {error && <p role="alert">{systemCopy(error, vi)}</p>}
       <button disabled={!request.trim()} className="primary">{submit}</button>
     </form>
   )
@@ -100,7 +101,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
   const options = available(work, rulesOnly)
   const selected = work.run.session.skills ?? []
   const hint = planning
-    ? t('Chọn kỹ năng cho lần tạo tiếp theo. Factory sẽ kết nối các kỹ năng khi bạn gửi mục tiêu.',
+    ? t('Chọn kỹ năng cho agent. Factory sẽ kết nối chúng khi bạn gửi yêu cầu.',
       'Select skills for the next build. The factory connects them when you send your goal.')
     : t('Chọn một kỹ năng hoặc kéo biểu tượng vào Canvas.', 'Click a skill to insert it, or drag its icon onto the canvas.')
   function group(title: string, items: Tool[]) {
@@ -178,8 +179,8 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
             if (!planning || !selected.some(item => sameChoice(item, recipe))) add(recipe)
           }} />
         )}
-        {error && <p role="alert">{error}</p>}
-        {groups.some(Boolean) ? groups : <p>{t('Không có kết quả. Hãy nhờ Factory tạo kỹ năng mới.', 'No matches. Ask Factory to create a skill.')}</p>}
+        {error && <p role="alert">{systemCopy(error, vi)}</p>}
+        {groups.some(Boolean) ? groups : <p>{t('Không tìm thấy kỹ năng phù hợp. Bạn có thể tạo kỹ năng mới.', 'No matches. Ask Factory to create a skill.')}</p>}
       </div>
       <div className="skill-explanation" role="status">{tip ? skillSummary(tip, vi) : hint}</div>
     </div>

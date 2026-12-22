@@ -41,10 +41,10 @@ const tips: Record<BuiltIn, string> = {
 
 const namesVi: Record<Skill, string> = {
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
-  vision: 'Thị giác máy tính', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa tin',
-  filter: 'Lọc theo từ khóa', unique: 'Loại bỏ trùng lặp', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
+  vision: 'Nhận diện hình ảnh', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa dữ liệu',
+  filter: 'Lọc theo từ khóa', unique: 'Xóa dòng trùng', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
   analyze: 'Agent lọc tin mới', model: 'ChatGPT', recipe: 'Kỹ năng tùy chỉnh',
-  output: 'Bản tin hằng ngày', context: 'Nhiệm vụ', operation: 'Tác vụ tại bàn',
+  output: 'Bản tin hằng ngày', context: 'Nhiệm vụ', operation: 'Nhiệm vụ của agent',
   stt: 'Giọng nói thành văn bản (STT)', tts: 'Văn bản thành giọng nói (TTS)',
   conversationSummary: 'Tóm tắt hội thoại', ocr: 'Nhận dạng văn bản (OCR)',
   informationExtraction: 'Trích xuất thông tin', documentSummary: 'Tóm tắt tài liệu',
@@ -99,7 +99,7 @@ export const pickName = (item: Choice, vi = false) => typeof item === 'string' ?
 export const glyphName = (item: Choice) => typeof item === 'string' ? item : item.base ?? 'recipe'
 export function description(item: Tool, vi = false) {
   if (typeof item === 'string') return (vi ? tipsVi : tips)[item]
-  return [item.base && skillName(item.base, vi), describeRecipe(item)].filter(Boolean).join(' → ')
+  return [item.base && skillName(item.base, vi), describeRecipe(item, vi)].filter(Boolean).join(' → ')
 }
 export function skillSummary(item: Tool, vi = false) {
   const text = description(item, vi)

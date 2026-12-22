@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { reportFor, reportLabelsFor, reports, type Report } from '../src/features/studio/bank'
+import { templates } from '../src/features/studio/bfsi'
+import { template } from '../src/features/studio/composer'
+import type { Session } from '../src/features/studio/factory'
+import { defaultWorkflow, initialRecord, type Desk } from '../src/features/studio/operations'
+import { builtInLabel, deskPresets, presetIO, receiptSummary, sessionMessage, sessionRequest, sessionTitle } from '../src/features/studio/presets'
+import { requestLabel, resultLine } from '../src/features/studio/recordCopy'
+import { staff } from '../src/features/studio/employee'
+import { systemCopy } from '../src/features/studio/systemCopy'
+import { promptChange, radar } from '../src/features/studio/pipeline'
+
+function seed({ action, title, request }: ReturnType<typeof deskPresets>[number]): Session {
+  const spec = { ...template(request), title }
+  return { id: 'acb-' + action, kind: 'agent',
+    messages: [{ text: request, role: 'You', time: 1, version: 1 }],
+    versions: [{ request, started: 1, checkpoints: [], spec }] }
+}
+
+const personas = [
+  { role: 'procurement', tasks: [], names: ['Rà soát hồ sơ mua sắm', 'Tin ngân hàng và tài chính', 'Tín hiệu Agentic AI'] },
+  { role: 'atm', tasks: templates.atm, names: ['Cân quỹ ATM', 'Đối chiếu nhật ký ATM', 'Tra soát giao dịch rút tiền'] },
+  { role: 'compliance', tasks: templates.compliance, names: ['Theo dõi hạn khắc phục', 'Kiểm tra bằng chứng khắc phục', 'Rà soát quyền truy cập'] },
+] as const
+
+describe('ACB workspace localization', () => {
+  for (const { role, tasks, names } of personas) {
+    it(role + ' localizes all saved defaults and switches back without rewriting the session', () => {
+      const presets = deskPresets(tasks)
+      expect(presets).toHaveLength(3)
+      const sessions: Session[] = JSON.parse(JSON.stringify(presets.map(seed)))
+      const snapshot = structuredClone(sessions)
+      for (const [i, s] of sessions.entries()) {
+        const v = s.versions[0]
+        const vi = sessionRequest(s, true, v)
+        expect(vi).not.toBe(v.request)
+        expect(sessionMessage(s, s.messages[0], true)).toBe(vi)
+        expect(sessionTitle(s, true)).toBe(names[i])
+        expect(presetIO(s, true)).toHaveLength(2)
+        expect(presetIO(s, false)).toHaveLength(2)
+        expect(sessionTitle(s, false)).toBe(presets[i].title)
+        expect(sessionRequest(s, false, v)).toBe(presets[i].request)
+        if (role !== 'procurement') {
+          expect(reportFor(v.request)).toBe(presets[i].action)
+          expect(reportFor(vi)).toBe(presets[i].action)
+          const desk: Desk = { id: s.id, version: 1, session: s, title: v.spec.title, index: i, bank: {} as Desk['bank'] }
+          const graph = defaultWorkflow(desk, initialRecord(desk))
+          const label = graph.nodes.find(n => n.id === 'output')!.data.label!
+          expect(builtInLabel(label, true)).toBe(names[i])
+          expect(builtInLabel(label, false)).toBe(presets[i].title)
+        }
+      }
+      expect(sessions).toEqual(snapshot)
+    })
+  }
+
+  it('keeps specialist terms and report codes in both languages', () => {
+    expect(staff.procurement.vi).toBe('Mua sắm IT')
+    expect(staff.procurement.en).toBe('Infrastructure procurement')
+    expect(staff.compliance.vi).toBe('Giám sát tuân thủ')
+    const s = deskPresets([]).map(seed)
+    const text = s.map(item => sessionRequest(item, true, item.versions[0])).join(' ')
+    for (const word of ['PR', 'GRN', 'PO', 'RSS', 'Agentic AI', 'LLM', 'RAG', 'MCP']) expect(text).toContain(word)
+    for (const key of Object.keys(reports) as Report[]) {
+      const [code, title] = reports[key]
+      const [id, vi] = reportLabelsFor(key, true)
+      expect(id).toBe(code)
+      const english = code + ' · ' + title + ' · Workflow output 4'
+      const localized = receiptSummary(english, true)
+      expect(localized).toBe(id + ' · ' + vi + ' · 4 kết quả')
+      expect(receiptSummary(id + ' · ' + vi + ' · Workflow output 4', false)).toBe(english)
+    }
+  })
+
+  it('keeps edits, later requests and matching user-authored content untouched', () => {
+    const s = seed(deskPresets([])[0])
+    const first = s.versions[0]
+    const custom = { ...s, id: 'custom' }
+    expect(sessionTitle(custom, true)).toBe(first.spec.title)
+    expect(sessionRequest(custom, true, first)).toBe(first.request)
+    s.versions.push({ ...first, spec: { ...first.spec, title: 'My team · quý 4' } })
+    expect(sessionTitle(s, true)).toBe('My team · quý 4')
+    expect(sessionRequest(s, true, s.versions[1])).toBe(first.request)
+    expect(sessionMessage(s, { ...s.messages[0] }, true)).toBe(first.request)
+    first.request = 'My own wording'
+    expect(sessionRequest(s, true, first)).toBe('My own wording')
+    expect(requestLabel('Custom record', false)).toBe('Custom record')
+  })
+
+  it('updates old Query guidance without changing user text or saved messages', () => {
+    const s = seed(deskPresets([])[0])
+    const text = 'Version 1 is ready. Open the desk to run it or set a schedule.'
+    const reply = { ...s.messages[0], role: 'Query' as const, text }
+    expect(sessionMessage(s, reply, true)).toBe('Phiên bản 1 đã sẵn sàng. Chọn “Quản lý agent” để chạy ngay hoặc đặt lịch.')
+    expect(sessionMessage(s, reply, false)).toBe('Version 1 is ready. Open Manage agent to run it or set a schedule.')
+    expect(sessionMessage(s, { ...reply, role: 'You' }, true)).toBe(text)
+    expect(reply.text).toBe(text)
+  })
+
+  it('accepts the localized Canvas suggestions', () => {
+    for (const prompt of ['Hiện văn bản gốc', 'Nhóm theo chủ đề', 'Tối đa 3 dòng', 'Chỉ giữ MS-01', 'Chỉ giữ GRN', 'Thêm LinkedIn', 'Chỉ giữ robotics']) {
+      expect(() => promptChange(radar(), prompt)).not.toThrow()
+    }
+  })
+
+  it('uses localized feedback when a filter is added, updated or removed', () => {
+    const [graph, added] = promptChange(radar(), 'Chỉ giữ MS-01')
+    expect(systemCopy(added, true)).toContain('Lọc theo từ khóa · MS-01')
+    const [, changed] = promptChange(graph, 'Chỉ giữ GRN')
+    expect(systemCopy(changed, true)).toContain('Đã cập nhật bước “Lọc theo từ khóa · GRN”')
+    expect(systemCopy(changed, false)).toContain('Updated Keyword filter · GRN')
+    const [, removed] = promptChange(graph, 'Xóa bộ lọc')
+    expect(systemCopy(removed, true)).toBe('Đã xóa bước “Lọc theo từ khóa”.')
+    const [, limit] = promptChange(graph, 'Tối đa 3 dòng')
+    expect(systemCopy(limit, true)).toContain('Giới hạn số dòng · 3')
+  })
+
+  it('explains preset jobs in both languages and renders build updates without rewriting the data', () => {
+    for (const { tasks } of personas) {
+      const s = seed(deskPresets(tasks)[0])
+      const rev = s.versions[0]
+      const reply = { ...s.messages[0], role: 'Query' as const, text: rev.spec.title + ' uses Table. Its fields are Name.' }
+      expect(sessionMessage(s, reply, true)).toBe(sessionRequest(s, true, rev))
+      expect(sessionMessage(s, reply, false)).toBe(rev.request)
+      const build = { ...reply, text: 'Building v1. ' + rev.spec.title + ' · Name. Table · Search · CSV · Summary.' }
+      expect(sessionMessage(s, build, true)).toContain('Đang tạo phiên bản 1 cho ' + sessionTitle(s, true))
+      expect(sessionMessage(s, build, false)).toBe(build.text)
+    }
+  })
+
+  it('renders saved ACB results in either language without recalculating historical values', () => {
+    for (const [action, source, local] of [
+      ['sourcing', 'PR-26-001 | S3 storage expansion | 186.000 VND | MS-01 · Check budget', 'PR-26-001 | Mở rộng lưu trữ S3 | 186.000 VND | MS-01 · Kiểm tra ngân sách'],
+      ['report', 'CASH-08-3 · TMN-08 · Missing count', 'CASH-08-3 · TMN-08 · Thiếu kiểm đếm'],
+      ['report', 'ACT-01 · FND-01 · high · OPS-01 · 3 days overdue', 'ACT-01 · FND-01 · Cao · OPS-01 · 3 ngày trễ'],
+      ['report', 'GRT-01-1 · Expired · SoD · IT', 'GRT-01-1 · Quá hạn · SoD · IT'],
+      ['report', 'ACT-01 · Expired', 'ACT-01 · Hết hiệu lực'],
+      ['signals', 'X | Keep this headline · Verify', 'X | Keep this headline · Cần xác minh'],
+      ['report', 'Custom | Missing count', 'Custom | Missing count'],
+    ]) {
+      expect(resultLine(source, action, true)).toBe(local)
+      expect(resultLine(local, action, false)).toBe(source)
+    }
+  })
+})

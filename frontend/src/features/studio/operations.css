@@ -224,7 +224,7 @@
   border: 1px solid var(--edge);
   flex: 1;
 }
-.desk-buttons button[aria-label='Configure agent'] {
+.desk-buttons .desk-settings {
   flex: none;
 }
 .desk-panel .desk-primary {

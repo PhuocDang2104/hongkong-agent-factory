@@ -1,3 +1,5 @@
+import { systemCopy } from './systemCopy'
+import { presetIO, sessionRequest, sessionTitle } from './presets'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { dismissDialog } from './factoryMotion'
 import {
@@ -5,7 +7,7 @@ import {
   FileOutput, Layers, MessageSquare, Plus, Search, Trash2, Workflow, X,
 } from 'lucide-react'
 import { clean, describe, modules } from './composer'
-import { building, download, starter, titleOf, type Session } from './factory'
+import { building, download, starter, type Session } from './factory'
 import { type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, type Recipe } from './recipes'
 import {
@@ -38,11 +40,11 @@ function entryInfo(item: Entry, vi: boolean, expanded = false) {
   if (isApp(item)) {
     const rev = item.versions.at(-1)!
     return {
-      title: titleOf(item), icon: <Workflow />, detail: item.id === starter.id
+      title: sessionTitle(item, vi), icon: <Workflow />, detail: item.id === starter.id
         ? (vi ? 'Tổng hợp tin ngành hằng ngày từ mạng xã hội và RSS.' : 'Turns social posts and RSS feeds into a daily industry brief.')
-        : rev.request,
+        : sessionRequest(item, vi, rev),
       io: item.id === starter.id ? (vi ? ['X, Facebook và RSS', 'Bản tin hằng ngày'] : ['X, Facebook and RSS', 'Daily brief'])
-        : [describe(rev.spec), modules(rev.spec)],
+        : presetIO(item, vi) ?? [describe(rev.spec), modules(rev.spec)],
       family: (vi ? 'Không gian làm việc · v' : 'Workspace · v') + item.versions.length,
     }
   }
@@ -100,7 +102,7 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
     <>
       <div className="skill-lead">{icon}<strong>{family ?? (recipe ? t('Của tôi', 'My skills') : t('Có sẵn', 'Built-in'))}</strong></div>
       <p>{detail}</p>
-      {isVnpt(base) && <small className="vnpt-note">{t('Xem trước trên máy · Chỉ dùng dữ liệu mẫu', 'Local preview · Sample data only')}</small>}
+      {isVnpt(base) && <small className="vnpt-note">{t('Xem trước với dữ liệu mẫu', 'Local preview · Sample data only')}</small>}
       <dl className="skill-io">
         <div><dt><FileInput /> {t('Đầu vào', 'Input')}</dt><dd>{io[0]}</dd></div>
         <ArrowRight />
@@ -110,7 +112,7 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
         {isApp(item) ? <>
           <button className="primary" onClick={() => openCanvas(item.id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
           <button disabled={!builtIn && (building(item.versions.at(-1)) || !!item.versions.at(-1)?.error)}
-            onClick={() => download(item.versions.at(-1)!.spec, item.id, item.versions.length)}><Download /> {t('Tải về', 'Download')}</button>
+            onClick={() => download(item.versions.at(-1)!.spec, item.id, item.versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>
         </> : <>
           <button className="primary" onClick={() => { work.planSkills([item]); openQuery() }}>
             <MessageSquare /> {t('Dùng trong Query', 'Use in Query')}
@@ -119,18 +121,18 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
         </>}
       </div>
       <form className="skill-maker skill-adjust" onSubmit={e => { e.preventDefault(); submit(builtIn) }}>
-        <label htmlFor="edit-skill"><MessageSquare /> {t('Chỉnh sửa với Query', 'Edit with Query')}</label>
+        <label htmlFor="edit-skill"><MessageSquare /> {t('Chỉnh sửa trong Query', 'Edit with Query')}</label>
         {!app && <input value={name} onChange={e => rename(e.target.value)} aria-label={t('Tên kỹ năng', 'Skill name')} maxLength={48} />}
         <textarea id="edit-skill" rows={2} maxLength={app ? 700 : 420} value={request} onChange={e => edit(e.target.value)}
           placeholder={app ? t('Thêm trường ghi chú và bật xuất CSV', 'Add a Notes field and enable CSV export')
             : t('Xóa trùng, lấy 5 dòng', 'Remove duplicates, then limit to 5')} />
-        <small>{app ? t('Mô tả thay đổi về trường, bố cục hoặc xuất tệp.', 'Describe changes to fields, layout or export.') : base
+        <small>{app ? t('Mô tả trường, bố cục hoặc cách xuất tệp bạn muốn thay đổi.', 'Describe changes to fields, layout or export.') : base
           ? t('Áp dụng quy tắc sau bước ' + pickName(base, true) + '. Để trống nếu muốn sao chép nguyên bản.',
             'Apply rules after ' + pickName(base) + '. Leave blank for an unchanged copy.')
           : t('Kết hợp lọc, giới hạn, sắp xếp, đổi kiểu chữ hoặc trích xuất email.', 'Combine filters, limits, sorting, case changes or email extraction.')}
           {' '}{builtIn ? t('Bản gốc không thay đổi.', 'The original stays unchanged.')
-            : t('Các phiên bản và bộ đã lưu vẫn giữ bản sao cũ.', 'Existing versions and saved sets keep their copies.')}</small>
-        {error && <p role="alert">{error}</p>}
+            : t('Thay đổi này không ảnh hưởng đến các phiên bản và bộ kỹ năng đã lưu.', 'Existing versions and saved sets keep their copies.')}</small>
+        {error && <p role="alert">{systemCopy(error, vi)}</p>}
         <div className="skill-actions">
           {recipe && <button type="button" className="delete-skill" aria-label={t('Xóa kỹ năng', 'Delete skill')} onClick={() => remove(recipe)}><Trash2 /></button>}
           <button type="button" onClick={() => submit(true)}><Copy /> {t('Tạo bản sao', 'Create a copy')}</button>
@@ -183,7 +185,7 @@ function SetEditor({ work, set, initial, saved, openQuery, remove }: {
           <Glyph skill={glyphName(item)} branded={false} /><span>{title}</span>{picked && <Check />}
         </button>
       })}{!options.length && <p>{t('Không tìm thấy kỹ năng.', 'No matching skills.')}</p>}</div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{systemCopy(error, vi)}</p>}
       <div className="skill-actions">
         {set && <button aria-label={t('Xóa bộ kỹ năng', 'Delete set')} className="delete-skill" onClick={() => remove(set)}><Trash2 /></button>}
         <button disabled={!selection.length} onClick={() => { work.planSkills(selection); openQuery() }}>
@@ -231,7 +233,8 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
   const [error, warn] = useState('')
   const groups = skillGroups(work.recipes, false, search)
   const matches = (text: string) => clean(text).includes(clean(search.trim()))
-  const apps = work.sessions.filter(s => s.versions.length && matches(titleOf(s) + ' ' + s.versions.at(-1)!.request))
+  const apps = work.sessions.filter(s => s.versions.length && [vi, !vi].some(lang =>
+    matches(sessionTitle(s, lang) + ' ' + sessionRequest(s, lang, s.versions.at(-1)!))))
   const sets = work.skillSets.filter(s => matches(s.name + ' ' + s.skills.map(item => pickName(item, vi)).join(' ')))
   const showMine = group === 'All' || group === 'My skills'
   const visible = groups.map(({ name, items }) => ({
@@ -271,7 +274,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
         </section>}
         {!visible.length && !(showMine && sets.length) && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
         {visible.map(({ name, items }) => (
-          <section key={name} aria-label={groupLabel(name, vi)}>
+          <section key={name} data-group={name} aria-label={groupLabel(name, vi)}>
             <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
             {name === 'VNPT' && <p className="vnpt-note">{vnptNote(vi)}</p>}
             <div className="tool-options">
@@ -294,7 +297,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
         dismiss={() => { remove(undefined); warn('') }}>
         <p>{t('Xóa “' + removing.name + '” khỏi thư viện? Các quy trình và bộ đã lưu vẫn giữ bản sao.',
           'Remove “' + removing.name + '” from the library? Workflows and other saved sets keep their copies.')}</p>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{systemCopy(error, vi)}</p>}
         <div className="skill-actions">
           <button onClick={() => { remove(undefined); warn('') }}>{t('Hủy', 'Cancel')}</button>
           <button className="primary confirm-delete" onClick={() => confirmDelete(removing)}>{t('Xóa', 'Delete')}</button>

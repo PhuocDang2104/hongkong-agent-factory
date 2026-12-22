@@ -62,7 +62,7 @@ describe('Personal assistant', () => {
   it('explains where to work in the factory without creating any agent or skill', () => {
     const chats = emptyChats('en')
     expect(answer(chats, 'Where is Activity?').text).toContain('Archive')
-    expect(answer(chats, 'Cách tạo kỹ năng').text).toContain('Create skill')
+    expect(answer(chats, 'Cách tạo kỹ năng').text).toContain('Tạo kỹ năng')
     expect(answer(chats, 'Skills/Tools').text).toContain('Use in Query')
     expect(answer(chats, 'How do I build an agent?').text).toContain('New agent')
     expect(answer(chats, 'OCR').text).toContain('off in the public demo')

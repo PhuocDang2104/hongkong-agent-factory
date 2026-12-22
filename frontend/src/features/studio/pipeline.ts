@@ -15,7 +15,7 @@ export const catalog = {
   linkedin: ['LinkedIn', 'Sample updates', '#1564bd'],
   input: ['Text input', 'One item per line', '#44749d'],
   context: ['Assignment', 'Current task', '#2961de'],
-  operation: ['Desk operation', 'Local input', '#2563eb'],
+  operation: ['Agent task', 'Local input', '#2563eb'],
   extract: ['Extract text', 'Clean hashtags', '#d37910'],
   parse: ['Parse stories', 'Normalize rows', '#2984ba'],
   vision: ['Computer Vision', 'Image labels · Demo', '#8656d4'],
@@ -397,11 +397,11 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
 export function promptChange(graph: Graph, value: string): [Graph, string] {
   const key = clean(value.trim())
   const format =
-    key === 'show original text'
+    key === 'show original text' || key === 'hien van ban goc'
       ? 'Original'
-      : key === 'group by topic'
+      : key === 'group by topic' || key === 'nhom theo chu de'
         ? 'Topics'
-        : key === 'use brief format'
+        : key === 'use brief format' || key === 'tom tat'
           ? 'Brief'
           : ''
   if (format) {
@@ -423,9 +423,9 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
   )?.[1]
   const limit = key.match(/(?:top|limit(?: to)?|first|toi da)\s+(\d+)/)?.[1]
   const skill =
-    remove && /filter/.test(key)
+    remove && /filter|bo loc/.test(key)
       ? 'filter'
-      : remove && /limit/.test(key)
+      : remove && /limit|gioi han/.test(key)
         ? 'limit'
         : limit
           ? 'limit'

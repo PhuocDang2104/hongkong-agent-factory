@@ -1,3 +1,4 @@
+import { buildCopy, lessonCopy, positionLabel, roomCopy } from './factoryCopy'
 import { catalog, modelSkill, type Choice } from './pipeline'
 import { scoped } from './employee'
 import { validRecipe } from './recipes'
@@ -186,14 +187,14 @@ export function advance(session: Session, now: number): Session {
   const reply =
     next.error ||
     (next.checkpoints.length === count
-      ? 'Version ' + n + ' is ready. Open the desk to run it or set a schedule.'
+      ? 'Version ' + n + ' is ready. Open Manage agent to run it or set a schedule.'
       : '')
   const messages: Message[] = reply
     ? [...session.messages, { role: 'Query', text: reply, version: n, time: now }]
     : session.messages
   return { ...session, versions: [...session.versions.slice(0, -1), next], messages }
 }
-export function project(data: Studio, s: Session, version: number, now: number) {
+export function project(data: Studio, s: Session, version: number, now: number, vi = false) {
   const demo = s.id === starter.id
   const v = s.versions[version - 1]
   const time = demo ? snapshot(data, now - data.started).time : now
@@ -201,11 +202,11 @@ export function project(data: Studio, s: Session, version: number, now: number) 
   const tasks: Task[] = demo
     ? data.tasks.map(task => {
       const lesson = demoTemplate.tasks.find(t => t.agent === task.agent)
-      return lesson ? { ...task, title: lesson.title, detail: lesson.detail, artifact: lesson.artifact } : task
+      return lessonCopy(lesson ? { ...task, title: lesson.title, detail: lesson.detail, artifact: lesson.artifact } : task, vi)
     })
     : !v
       ? []
-      : plan(v.spec, v.request, version).map(([agent, title, detail], i) => ({
+      : (vi ? buildCopy(s, v, version) : plan(v.spec, v.request, version)).map(([agent, title, detail], i) => ({
           id: 'v' + version + '-' + (i + 1),
           title,
           agent,
@@ -217,7 +218,7 @@ export function project(data: Studio, s: Session, version: number, now: number) 
   const status = (t: Task) => (!demo && v?.error && state(t, time) === 'Working' ? 'Stopped' : state(t, time))
   const people = data.agents.map((a) => {
     const task = tasks.find((t) => t.agent === a.id)
-    return { ...a, task, state: task ? status(task) : 'Idle' }
+    return { ...a, role: positionLabel(a.role, vi), task, state: task ? status(task) : 'Idle' }
   })
   const events = tasks
     .flatMap((task) => [
@@ -239,7 +240,7 @@ export function project(data: Studio, s: Session, version: number, now: number) 
           : done === team.length
             ? 'Done'
             : 'Queued'
-    return { ...r, index: i, team, done, phase, current }
+    return { ...roomCopy(r, vi), index: i, team, done, phase, current }
   })
   const done = people.filter((p) => p.state === 'Done').length
   return {

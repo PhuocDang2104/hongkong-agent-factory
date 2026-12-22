@@ -195,7 +195,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
         {!last && (
           <div className="pa-welcome">
             <h2>{t('Mình có thể giúp gì?', 'How can I help?')}</h2>
-            <p>{t('Cuộc trò chuyện này tách biệt với Query và các agent của bạn.',
+            <p>{t('Cuộc trò chuyện này không thay đổi agent hay nội dung trong Query.',
               'This chat stays separate from Query and your agents.')}</p>
             <div className="pa-start" inert={confirming || pending}>
               {(bank ? duties(bank).length ? duties(bank).map(key=>({ icon:ListChecks, label:briefs[key], prompt:briefs[key] })) : employeeStarters : starters).map(({ icon: Icon, label, prompt }) => (
@@ -219,7 +219,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
       <form className="pa-composer" onSubmit={event => { event.preventDefault(); send(draft) }}>
         {available && <label className="pa-classifier">
           <input type="checkbox" disabled={pending} checked={classify} onChange={e => optIn(e.target.checked)} />
-          {t('Cho phép SmartBot phân loại ý định của câu hỏi mới', 'Share each new question with SmartBot for intent classification')}
+          {t('Cho phép SmartBot xác định nội dung bạn muốn hỏi', 'Share each new question with SmartBot for intent classification')}
         </label>}
         {!!last && !last.waiting && !draft && (
           <div className="pa-follow">
@@ -242,10 +242,10 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
             aria-label={t('Gửi tin nhắn', 'Send message')}><ArrowUp /></button>
         </div>
         <small role="status">
-          {pending ? t('Đang phân loại ý định…', 'Classifying intent…') : temporary
-            ? t('Bộ nhớ trình duyệt bị chặn. Tải lại trang sẽ mất trò chuyện.', 'Storage unavailable. Reloading this page will clear unsaved chats.')
+          {pending ? t('Đang phân tích câu hỏi…', 'Classifying intent…') : temporary
+            ? t('Trình duyệt không thể lưu nội dung. Nếu tải lại trang, bạn sẽ mất cuộc trò chuyện này.', 'Storage unavailable. Reloading this page will clear unsaved chats.')
             : classify ? t('SmartBot chỉ phân loại ý định · Dữ liệu mẫu', 'SmartBot classifies intent only · Sample data')
-            : bank ? 'ACB · ' + bank.profile[0].asOf + ' · ' + t('Tra cứu tại thiết bị', 'On-device lookup')
+            : bank ? 'ACB · ' + bank.profile[0].asOf + ' · ' + t('Tra cứu trên máy', 'On-device lookup')
             : t('Demo trên trình duyệt · Chỉ dùng dữ liệu mẫu', 'On-device demo · Use sample data only')}
         </small>
       </form>

@@ -1,3 +1,4 @@
+import { recordLabel } from './recordCopy'
 import type { Bank } from './bank'
 
 type Entry = { code: string; policy: string }
@@ -25,13 +26,13 @@ export const extraReports = {
 } as const
 export type Extra = keyof typeof extraReports
 export const briefs: Record<Extra, [string,string]> = {
-  cash: ['Cân quỹ ATM theo tồn đầu, tiếp quỹ, tiền chi và kiểm đếm.', 'Reconcile ATM cash against opening balances, loads and withdrawals.'],
-  journal: ['Đối chiếu nhật ký ATM với switch và ghi nợ sau hoàn tiền.', 'Match ATM journals to switch records and net ledger debits.'],
-  disputes: ['Ưu tiên tra soát ATM theo tuổi phiếu, chứng từ và giao dịch.', 'Prioritize withdrawal disputes by age, evidence and journal exceptions.'],
+  cash: ['Cân quỹ ATM bằng cách đối chiếu tiền thực tế với số dư dự kiến.', 'Reconcile ATM cash against opening balances, loads and withdrawals.'],
+  journal: ['Đối chiếu nhật ký ATM với dữ liệu switch và số tiền ghi nợ sau khi hoàn tiền.', 'Match ATM journals to switch records and net ledger debits.'],
+  disputes: ['Ưu tiên tra soát các yêu cầu rút tiền chờ lâu, thiếu chứng từ hoặc có bất thường.', 'Prioritize withdrawal disputes by age, evidence and journal exceptions.'],
   forecast: ['Dự báo tiếp quỹ ATM cho hai ngày tới.', 'Forecast ATM cash coverage for the next two days.'],
-  deadlines: ['Xếp kiến nghị quá hạn theo mức độ và số ngày trễ.', 'Rank overdue findings by severity and days late.'],
-  evidence: ['Kiểm tra bằng chứng khắc phục, phiên bản và người kiểm soát.', 'Check closure evidence, revision and reviewer independence.'],
-  access: ['Rà soát quyền hết hạn, sai đơn vị hoặc xung đột lập và duyệt.', 'Review access grants for expiry, unit changes and conflicting duties.'],
+  deadlines: ['Xếp các kiến nghị quá hạn theo mức độ nghiêm trọng và số ngày trễ.', 'Rank overdue findings by severity and days late.'],
+  evidence: ['Kiểm tra bằng chứng còn hạn, đúng phiên bản và có người duyệt độc lập.', 'Check closure evidence, revision and reviewer independence.'],
+  access: ['Rà soát quyền hết hạn, sai đơn vị hoặc cho phép cùng một người lập và duyệt.', 'Review access grants for expiry, unit changes and conflicting duties.'],
   recurrence: ['Tìm lỗi tái diễn qua nhiều kỳ kiểm tra.', 'Find recurring findings across review cycles.'],
 }
 export const templates = {
@@ -74,7 +75,7 @@ function weekdays(since:string, to:string) {
 }
 
 export function runReport(bank: Bank, report:Extra, vi:boolean): string[] {
-  if (!duties(bank).includes(report)) throw Error(vi ? 'Chọn đúng vị trí nghiệp vụ.' : 'Select the corresponding role.')
+  if (!duties(bank).includes(report)) throw Error(vi ? 'Hãy chọn vai trò phù hợp.' : 'Select the corresponding role.')
   const date = bank.profile[0].asOf
   const t = (v:string,e:string) => vi ? v : e
   const lines: string[] = []
@@ -120,7 +121,7 @@ export function runReport(bank: Bank, report:Extra, vi:boolean): string[] {
       const severity = (ref:string) => bank.findings!.find(f=>f.code===ref)?.severity ?? 'unknown'
       const open = bank.actions!.filter(a=>a.state!=='closed' && a.due<date)
         .sort((a,b)=>Number(severity(b.finding)==='high')-Number(severity(a.finding)==='high') || a.due.localeCompare(b.due))
-      for (const a of open) lines.push([a.code,a.finding,severity(a.finding),a.owner,
+      for (const a of open) lines.push([a.code,a.finding,recordLabel(severity(a.finding),vi),a.owner,
         days(a.due,date)+t(' ngày trễ',' days overdue')].join(' · '))
       break
     }

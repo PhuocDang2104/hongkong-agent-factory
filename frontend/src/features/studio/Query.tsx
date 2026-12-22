@@ -1,3 +1,5 @@
+import { systemCopy } from './systemCopy'
+import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { useEffect, useRef, useState } from 'react'
 import {
   Download,
@@ -35,7 +37,20 @@ import { symbol } from './Brand'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
 
+const optionsVi: Record<string, string> = {
+  'Industry news digest': 'Bản tin ngành', 'Purchase requests': 'Yêu cầu mua sắm',
+  'Inventory tracker': 'Theo dõi tồn kho', 'Expense tracker': 'Theo dõi chi phí',
+  'Customer directory': 'Danh bạ khách hàng', 'Support desk': 'Hỗ trợ người dùng', 'Invoice register': 'Sổ hóa đơn',
+  'Habit tracker': 'Theo dõi thói quen', 'Leave planner': 'Kế hoạch nghỉ phép', 'Time log': 'Nhật ký thời gian',
+  'Task manager': 'Quản lý công việc', Table: 'Bảng dữ liệu', Board: 'Bảng trạng thái', Calculator: 'Máy tính',
+  Sum: 'Tổng', Product: 'Tích', Difference: 'Hiệu', Average: 'Trung bình', Percentage: 'Tỷ lệ phần trăm',
+  text: 'Văn bản', number: 'Số', date: 'Ngày', status: 'Trạng thái', email: 'Email', note: 'Ghi chú', priority: 'Ưu tiên',
+  Blue: 'Xanh dương', Teal: 'Xanh ngọc', Green: 'Xanh lá', Orange: 'Cam', Purple: 'Tím', Red: 'Đỏ',
+}
+const optionLabel = (name: string, vi: boolean) => vi ? optionsVi[name] ?? name : name
+
 function Designer({ work, close }: { work: Workshop; close: () => void }) {
+  const { vi, t } = useLanguage()
   const [spec, update] = useState<Definition>(() => work.run.revision?.spec ?? template('Task manager'))
   const patch = (d: Partial<Definition>) => update((old) => ({ ...old, ...d }))
   const change = (i: number, value: Partial<Field>) =>
@@ -53,37 +68,38 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
       }}
     >
       <div className="row">
-        <h3>Build settings</h3>
-        <button className="icon" aria-label="Cancel editing" type="button" onClick={close}>
+        <h3>{t('Tùy chỉnh công cụ', 'Build settings')}</h3>
+        <button className="icon" aria-label={t('Hủy chỉnh sửa', 'Cancel editing')} type="button" onClick={close}>
           <X />
         </button>
       </div>
       {!work.run.revision && (
         <label>
-          Start with
+          {t('Bắt đầu từ', 'Start with')}
           <select
-            aria-label="Workflow template"
+            aria-label={t('Mẫu workflow', 'Workflow template')}
             defaultValue="Task manager"
             onChange={(e) => update(template(e.target.value))}
           >
             {starters.map((title) => (
-              <option key={title}>{title}</option>
+              <option key={title} value={title}>{optionLabel(title, vi)}</option>
             ))}
           </select>
         </label>
       )}
       <label>
-        Name
+        {t('Tên', 'Name')}
         <input
           required
           maxLength={64}
-          value={spec.title}
+          value={work.run.revision && spec.title === work.run.revision.spec.title
+            ? sessionTitle(work.run.session, vi, work.run.revision) : spec.title}
           onChange={(e) => patch({ title: e.target.value })}
         />
       </label>
       <div className="row">
         <label>
-          Layout
+          {t('Bố cục', 'Layout')}
           <select
             value={spec.layout}
             onChange={(e) => {
@@ -98,19 +114,19 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
             }}
           >
             {layouts.map((t) => (
-              <option key={t}>{t}</option>
+              <option key={t} value={t}>{optionLabel(t, vi)}</option>
             ))}
           </select>
         </label>
         <label>
-          Theme
+          {t('Giao diện', 'Theme')}
           <select
             value={spec.accent}
             onChange={(e) => patch({ accent: e.target.value as Definition['accent'] })}
           >
             {Object.keys(colors).map((t) => (
               <option key={t} value={t}>
-                {t.charAt(0).toUpperCase() + t.slice(1)}
+                {optionLabel(t.charAt(0).toUpperCase() + t.slice(1), vi)}
               </option>
             ))}
           </select>
@@ -118,48 +134,48 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
       </div>
       {spec.layout === 'Calculator' && (
         <label>
-          Calculation
+          {t('Phép tính', 'Calculation')}
           <select
             value={spec.formula}
             onChange={(e) => patch({ formula: e.target.value as Definition['formula'] })}
           >
             {formulas.map((f) => (
-              <option key={f}>{f}</option>
+              <option key={f} value={f}>{optionLabel(f, vi)}</option>
             ))}
           </select>
           <small>
             {spec.formula === 'Percentage'
-              ? 'First number divided by the second, as a percentage.'
-              : 'Uses numeric fields in order.'}
+              ? t('Chia số thứ nhất cho số thứ hai và hiển thị dưới dạng phần trăm.', 'First number divided by the second, as a percentage.')
+              : t('Tính theo thứ tự các trường số.', 'Uses numeric fields in order.')}
           </small>
         </label>
       )}
       <div className="row">
-        <b>Fields</b>
-        <small>First field required</small>
+        <b>{t('Trường dữ liệu', 'Fields')}</b>
+        <small>{t('Trường đầu tiên là bắt buộc', 'First field required')}</small>
       </div>
       {spec.fields.map((f, i) => (
         <div key={i} className="field-line">
           <input
-            aria-label={'Field ' + (i + 1)}
+            aria-label={t('Trường ', 'Field ') + (i + 1)}
             maxLength={38}
             required
             value={f.name}
             onChange={(e) => change(i, { name: e.target.value })}
           />
           <select
-            aria-label={'Type ' + (i + 1)}
+            aria-label={t('Kiểu ', 'Type ') + (i + 1)}
             value={f.type}
             onChange={(e) => change(i, { type: e.target.value as Field['type'] })}
           >
             {types.map((t) => (
-              <option key={t}>{t}</option>
+              <option key={t} value={t}>{optionLabel(t, vi)}</option>
             ))}
           </select>
           <button
             type="button"
             className="icon"
-            aria-label={'Remove field ' + (i + 1)}
+            aria-label={t('Xóa trường ', 'Remove field ') + (i + 1)}
             onClick={() => patch({ fields: spec.fields.filter((_, j) => i !== j) })}
           >
             <Trash2 />
@@ -173,50 +189,50 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
         onClick={() => patch({ fields: [...spec.fields, field('')] })}
       >
         <Plus />
-        Add field
+        {t('Thêm trường', 'Add field')}
       </button>
       <div className="modules">
         {(['search', 'csv', 'summary'] as const).map((key, i) => (
           <label key={key}>
             <input type="checkbox" checked={spec[key]} onChange={(e) => patch({ [key]: e.target.checked })} />
-            {['Search & filters', 'CSV export', 'Summary'][i]}
+            {[t('Tìm kiếm và bộ lọc', 'Search & filters'), t('Xuất CSV', 'CSV export'), t('Tổng hợp', 'Summary')][i]}
           </label>
         ))}
       </div>
-      {problem && <small role="alert">{problem}</small>}
+      {problem && <small role="alert">{systemCopy(problem, vi)}</small>}
       <button className="primary" type="submit" disabled={!!problem || work.busy}>
         <Check />
-        Build version
+        {t('Tạo phiên bản', 'Build version')}
       </button>
     </form>
   )
 }
 // The sample belongs to the built-in session. Edits create a separate personal tool.
 function SampleThread() {
-  const { t } = useLanguage()
-  const { request, spec } = starter.versions[0]
+  const { t, vi } = useLanguage()
+  const { spec } = starter.versions[0]
   const [storyCount] = useState(() => evaluate(radar()).lines.length)
   return (
     <div className="sample-thread">
       <div className="sample-question">
-        <small>You</small>
-        <p>{request}</p>
+        <small>{t('Bạn', 'You')}</small>
+        <p>{sessionRequest(starter, vi, starter.versions[0])}</p>
       </div>
       <div className="sample-answer">
         <div className="answer-by">
           <img className="atoms-mark" src={symbol} width={22} height={22} alt="" />
-          VNPT <span>Example</span>
+          VNPT <span>{t('Ví dụ', 'Example')}</span>
         </div>
         <h2>Industry Radar</h2>
         <ul>
           <li>
-            <strong>Collect</strong> eight sample items from X, Facebook and RSS.
+            <strong>{t('Thu thập', 'Collect')}</strong> {t('tám tin mẫu từ X, Facebook và RSS.', 'eight sample items from X, Facebook and RSS.')}
           </li>
           <li>
-            <strong>Compare</strong> headlines and image labels against known stories.
+            <strong>{t('Đối chiếu', 'Compare')}</strong> {t('tiêu đề và nhãn ảnh với các tin đã có.', 'headlines and image labels against known stories.')}
           </li>
           <li>
-            <strong>Review</strong> the brief in Agents. The offline tracker stores your notes.
+            <strong>{t('Xem lại', 'Review')}</strong> {t('bản tin trong mục Agent. Công cụ ngoại tuyến sẽ lưu ghi chú của bạn.', 'the brief in Agents. The offline tracker stores your notes.')}
           </li>
         </ul>
         <p className="sample-summary">
@@ -228,8 +244,8 @@ function SampleThread() {
         <button className="sample-download" onClick={() => download(spec, starter.id, 1)}>
           <FileCode2 />
           <span>
-            <b>Download example tool</b>
-            <small>industry-radar-v1.html · Offline</small>
+            <b>{t('Tải công cụ mẫu', 'Download example tool')}</b>
+            <small>{t('industry-radar-v1.html · Ngoại tuyến', 'industry-radar-v1.html · Offline')}</small>
           </span>
           <Download />
         </button>
@@ -251,7 +267,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   const blank = !run.revision
   const planned = run.session.skills ?? []
   const messages = run.session.messages
-  const suggestions = ['What does this workflow do?', 'Add a priority field', 'Switch to a board', 'How can I upgrade it?']
+  const suggestions = [t('Workflow này làm gì?', 'What does this workflow do?'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Chuyển sang bảng trạng thái', 'Switch to a board'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = messages.length ? feed.current.scrollHeight : 0
   }, [messages.length, edit, live, skills])
@@ -294,8 +310,8 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
       {blank && skills ? (
         <SkillShelf work={work} planning add={work.selectSkill} />
       ) : live ? (
-        <ChatLive name={run.revision?.spec.title ?? 'New agent'} limit={700}
-          receipt={messages.at(-1)} reply={messages.at(-1)?.text} busy={busy}
+        <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={700}
+          receipt={messages.at(-1)} reply={messages.length ? sessionMessage(run.session, messages.at(-1)!, vi) : undefined} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />
       ) : edit ? (
         <Designer work={work} close={() => design(false)} />
@@ -307,7 +323,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             ) : (
               <div className="query-intro">
                 {!blank && <img alt="" className="atoms-mark" src={symbol} width="32" height="32" />}
-                <h2>{blank ? t('Bạn muốn tự động hóa việc gì?', 'What would you like to automate?') : run.revision.spec.title}</h2>
+                <h2>{blank ? t('Bạn muốn tự động hóa việc gì?', 'What would you like to automate?') : sessionTitle(run.session, vi, run.revision)}</h2>
                 {blank && planned.length > 0 && (
                   <div className="query-plan" aria-label={t('Kỹ năng đã chọn', 'Planned skills')}>
                     {planned.map((choice, i) => (
@@ -316,19 +332,19 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                     ))}
                   </div>
                 )}
-                {!blank && <p>{t('Hỏi về quy trình này hoặc yêu cầu chỉnh sửa để tạo phiên bản mới.', 'Ask about this workflow or request changes to build a new version.')}</p>}
+                {!blank && <p>{t('Đặt câu hỏi hoặc mô tả thay đổi bạn muốn.', 'Ask about this workflow or request changes to build a new version.')}</p>}
               </div>
             )}
             {messages.map((m, i) => (
               <div className={'bubble ' + m.role.toLowerCase()} key={i}>
                 <small>
-                  {m.role}
+                  {m.role === 'You' ? t('Bạn', 'You') : m.role}
                   {m.version > 0 ? ' · v' + m.version : ''}
                 </small>
-                <p>{m.text}</p>
+                <p>{sessionMessage(run.session, m, vi)}</p>
                 {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
                   <button onClick={() => work.pick(run.session.id, m.version)}>
-                    Open v{m.version}
+                    {t('Mở v', 'Open v')}{m.version}
                     <ChevronRight />
                   </button>
                 )}
@@ -350,21 +366,21 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             (run.session.deskSince === undefined ? (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
                 <Bot />
-                {t('Khôi phục bàn', 'Restore desk')}
+                {t('Khôi phục agent', 'Restore agent')}
                 <ChevronRight />
               </button>
             ) : (
               <button className="desk-link" onClick={() => openDesk(run.session.id)}>
                 <Bot />
-                {t('Xem trong Agents', 'Inspect in Agents')}
+                {t('Quản lý agent', 'Manage agent')}
                 <ChevronRight />
               </button>
             ))}
-          {run.revision?.error && <small role="alert">{run.revision.error}</small>}
+          {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
           {busy && (
             <div className="run-link" role="status">
               <span>
-                {active?.name ?? 'Build'} · {active?.task?.title ?? 'Preparing the latest version'}
+                {active?.name ?? t('Tạo phiên bản', 'Build')} · {active?.task?.title ?? t('Đang chuẩn bị phiên bản mới nhất', 'Preparing the latest version')}
               </span>
             </div>
           )}
@@ -391,19 +407,19 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                 onChange={(e) => write(e.target.value)}
                 placeholder={
                   blank ? t('Mô tả việc bạn muốn tự động hóa…', 'Describe your automation…')
-                    : t('Hỏi về quy trình này hoặc yêu cầu chỉnh sửa…', 'Ask about this workflow or request a change…')
+                    : t('Bạn muốn hỏi hay thay đổi điều gì?', 'Ask about this workflow or request a change…')
                 }
               />
               <div className="row query-inputs">
                 <button
                   type="button"
                   className="link-button"
-                  title={blank ? t('Dùng mẫu', 'Use a template') : t('Chỉnh cài đặt', 'Edit settings')}
+                  title={blank ? t('Dùng mẫu', 'Use a template') : t('Tùy chỉnh công cụ', 'Edit settings')}
                   disabled={busy}
                   onClick={() => design(true)}
                 >
                   {blank ? <LayoutTemplate /> : <FileSliders />}
-                  {blank ? t('Dùng mẫu', 'Use a template') : t('Chỉnh cài đặt', 'Edit settings')}
+                  {blank ? t('Dùng mẫu', 'Use a template') : t('Tùy chỉnh công cụ', 'Edit settings')}
                 </button>
                 <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy} title="VNPT AI"
                   onClick={() => openVnpt(run.session.id)}>
@@ -426,8 +442,8 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             )}
             <small role="status">
               {work.saved
-                ? t('Mô phỏng trên máy · Đã lưu trong trình duyệt', 'Local simulation · Saved in this browser')
-                : t('Không thể lưu · Chỉ dùng trong thẻ này', 'Storage unavailable · This tab only')}
+                ? t('Bản demo · Đã lưu trong trình duyệt', 'Local simulation · Saved in this browser')
+                : t('Không thể lưu. Dữ liệu chỉ có trong tab này.', 'Storage unavailable · This tab only')}
               <br />
               {t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}
             </small>

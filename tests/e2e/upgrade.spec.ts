@@ -298,7 +298,7 @@ test('Agents · picker next to the title preserves search, results and mobile ac
   await page.keyboard.press('Enter')
   const table=agents.getByRole('table',{name:'Agents'})
   await expect(table).toContainText('Industry Radar')
-  await expect(table.getByRole('columnheader')).toHaveText(['Agent','Desk','Status','Last run','Actions'])
+  await expect(table.getByRole('columnheader')).toHaveText(['Agent','Schedule','Status','Last run','Actions'])
   await shot(page,'upgrade-agent-table')
   const search=page.getByLabel('Search agents',{exact:true})
   await search.fill('no-match-qa')

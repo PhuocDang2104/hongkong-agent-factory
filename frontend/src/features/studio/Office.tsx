@@ -1,3 +1,6 @@
+import { systemCopy } from './systemCopy'
+import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
+import { sessionTitle } from './presets'
 import './office.css'
 import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import {
@@ -200,7 +203,7 @@ function moveScene(host: HTMLElement, bounds: DOMRect, expand = false) {
 }
 
 function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
-  const { language, t } = useLanguage()
+  const { language, vi, t } = useLanguage()
   const host = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof mount> | null>(null)
 
@@ -226,7 +229,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const sceneVisible = inStudio && !flat
   const work = useWorkshop(data, now, entry === 'canvas')
   const { run } = work
-  const ops = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
+  const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
+  const ops = vi ? { ...operations, problem: systemCopy(operations.problem, vi), desks: operations.desks.map(d => ({
+    ...d, title: sessionTitle(d.session, vi, d.session.versions[d.version - 1]),
+  })) } : operations
   const assigned = ops.desks.find((d) => d.id === run.session.id)
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const server = useEnterprise(() => openCanvas(), () => show(''), () => directory())
@@ -343,7 +349,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const swap = ops.desks.find(d => d.index === index)
     if (ops.move(id, index)) {
       setBay(Math.floor(index / baySize))
-      notify(swap ? desk.title + ' swapped desks with ' + swap.title : desk.title + ' moved to desk ' + deskNumber(index))
+      notify(swap ? desk.title + t(' đã đổi bàn với ', ' swapped desks with ') + swap.title : desk.title + t(' đã chuyển đến bàn ', ' moved to desk ') + deskNumber(index))
     } else if (side !== 'Desks') show('Desks')
   }
   const services = { ops, data, connected, sample: standalone, open: openUtility }
@@ -669,7 +675,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {(sceneVisible || (page === 'Office' && !editor && !server.active)) && (
             <button
               className="island peek"
-              aria-label={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
+              aria-label={t('Mở hoặc đóng bảng bên', 'Toggle workspace panel')}
               title={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
               aria-expanded={!!side}
               onClick={() => show(side ? '' : !flat && view === 'library' ? 'Desks' : lastPanel)}
@@ -681,7 +687,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             className={'scene-shell' + (preview ? ' flow-preview' : '')}
             hidden={!sceneVisible && !preview}
           >
-            <section className="viewport" aria-label="Virtual office">
+            <section className="viewport" aria-label={t('Văn phòng ảo', 'Virtual office')}>
               <div
                 className="world"
                 inert={preview}
@@ -698,7 +704,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       data-anchor={'desk-' + slot}
                       onClick={() => workflow('desk:' + desk.id)}
                       aria-label={t('Xem ' + desk.title + ' tại bàn ', 'Inspect ' + desk.title + ' at desk ') + deskNumber(desk.index)}
-                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id]) + t(' · Kéo để di chuyển', ' · Drag to move')}
+                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo để di chuyển', ' · Drag to move')}
                     >
                       <span style={{ background: '#' + slots[slot].color.toString(16).padStart(6, '0') }}>
                         {deskNumber(desk.index)}
@@ -726,8 +732,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                     ? data.rooms.map((r) => (
                         <button key={r.id} data-anchor={r.id} className="tag" onClick={() => inspect(r.id)}>
                           <RoomIcon id={r.id} />
-                          <span className="label-long">{r.name}</span>
-                          <span className="label-short">{info(r.id)[2]}</span>
+                          <span className="label-long">{roomCopy(r, vi).name}</span>
+                          <span className="label-short">{teamLabel(r.id, 1, info(r.id)[2], vi)}</span>
                           {server.active && <small className="sv-room">
                             {agents.filter(a=>a.room===r.id && a.state==='Done').length}/{agents.filter(a=>a.room===r.id).length}
                           </small>}
@@ -744,7 +750,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                           >
                             <i className={a.state} />
                             {a.name}
-                            <em>{a.state}</em>
+                            <em>{stateLabel(a.state, vi)}</em>
                           </button>
                         )))}
               </div>
@@ -783,9 +789,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {notice && !preview && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && (
                 <div className="island bay-controls">
-                  <button onClick={() => choose('')} aria-label={t('Danh sách bàn', 'Desk directory')}>
+                  <button onClick={() => choose('')} aria-label={t('Danh sách agent', 'Agent list')}>
                     <List />
-                    {t('Bàn', 'Desks')} · {ops.desks.length}
+                    {t('Danh sách', 'Agent list')} · {ops.desks.length}
                   </button>
                   {pages > 1 && (
                     <>
@@ -819,7 +825,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </button>
                   <button
                     className="create-desk"
-                    aria-label={t('Tạo trong Agentic Factory', 'Create in Agentic Factory')}
+                    aria-label={t('Tạo agent trong Factory', 'Create in Agentic Factory')}
                     onClick={() => queryDesk()}
                   >
                     <Plus />

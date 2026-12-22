@@ -3,7 +3,7 @@ import { privateWorkspace } from './deployment'
 // Tab selection partitions local demo data. Nothing in the demo grants bank access.
 export const staff = {
   procurement: { id: 'IT-042', username: 'an.tm@acb.example', name: 'Trần Minh An', initials: 'MA',
-    vi: 'Mua sắm hạ tầng', en: 'Infrastructure procurement' },
+    vi: 'Mua sắm IT', en: 'Infrastructure procurement' },
   atm: { id: 'ATM-021', username: 'linh.nn@acb.example', name: 'Nguyễn Ngọc Linh', initials: 'NL',
     vi: 'Vận hành ATM', en: 'ATM operations' },
   compliance: { id: 'CMP-008', username: 'vy.lt@acb.example', name: 'Lê Thanh Vy', initials: 'TV',

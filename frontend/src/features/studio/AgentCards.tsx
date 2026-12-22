@@ -1,3 +1,5 @@
+import { resultLine } from './recordCopy'
+import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, Eye, FileText,
@@ -19,10 +21,10 @@ import type { Actions } from './Panels'
 function identity(session: Session, record: RecordState | undefined, vi: boolean) {
   const action = record?.settings.action
   if (action === 'sourcing') return { from: ReceiptText, to: ListChecks, hue: 216, description: vi
-    ? 'Kiểm tra báo giá, ngân sách và đối chiếu PO, nghiệm thu, hóa đơn.'
+    ? 'Kiểm tra báo giá và ngân sách, đối chiếu PO, GRN và hóa đơn.'
     : 'Check quotes and budgets, then match orders, receipts and invoices.' }
   if (action === 'banking') return { from: Landmark, to: Newspaper, hue: 172, description: vi
-    ? 'Tổng hợp tin ngân hàng, mua sắm và tài chính trong 7 ngày.'
+    ? 'Tổng hợp tin ngân hàng, mua sắm và tài chính trong 7 ngày qua.'
     : 'Collect seven days of banking, procurement and finance news from RSS.' }
   if (action === 'signals') return { from: Rss, to: NotebookText, hue: 262, description: vi
     ? 'Lọc bài về LLM, RAG và agent từ X, Facebook và RSS để xác minh.'
@@ -72,7 +74,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const [failed, fail] = useState(false)
   const { id, versions } = session
   const rev = versions.at(-1)!
-  const title = titleOf(session)
+  const title = sessionTitle(session, vi)
   const desk = ops.desks.find(d => d.id === id)
   const record = desk && (ops.records[id] ?? initialRecord(desk))
   const last = record?.history[0]
@@ -90,9 +92,9 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const stateVi = { Running: 'Đang chạy', Paused: 'Tạm dừng', Building: 'Đang tạo', Review: 'Cần xem lại', Ready: 'Sẵn sàng' }
   const badge = <span className="agent-state" data-state={status}>{t(stateVi[status], status)}</span>
   const time = last ? <button className="agent-time" aria-label={t('Kết quả gần nhất của ', 'Last result for ') + title}
-    title={new Date(last.at).toLocaleString() + ' · ' + last.summary}
+    title={new Date(last.at).toLocaleString(vi ? 'vi-VN' : 'en-GB') + ' · ' + receiptSummary(last.summary, vi)}
     aria-expanded={expanded} onClick={() => expand(!expanded)}>{elapsed(last.at, now, vi)}</button>
-    : <span className="agent-time">{running ? t('Bây giờ', 'Now') : t('Chưa chạy', 'Never run')}</span>
+    : <span className="agent-time">{running ? t('Vừa xong', 'Just now') : t('Chưa chạy', 'Never run')}</span>
   const more = <details className="agent-more" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
   }} onKeyDown={e => {
@@ -102,12 +104,12 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
-      {desk && <button aria-label={t('Xem bàn của ', 'Inspect desk for ') + title} onClick={() => openDesk(id)}><Layers /> {t('Xem bàn', 'Inspect desk')}</button>}
+      {desk && <button aria-label={t('Quản lý agent ', 'Manage agent ') + title} onClick={() => openDesk(id)}><Layers /> {t('Quản lý agent', 'Manage agent')}</button>}
       <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
         onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>
     </div>
   </details>
-  const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục bàn cho ', 'Restore desk for ') + title}
+  const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
     : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
     : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
@@ -116,22 +118,25 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     : <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Chạy', 'Run')}</button>
   const result = expanded && <div className="agent-result" aria-live="polite">
     <button onClick={() => expand(false)}>{t('Đóng', 'Close')}</button>
-    {failed ? ops.problem || t('Kiểm tra cài đặt bàn rồi thử lại.', 'Check the desk settings and try again.') : last && <>
-      <b>{last.summary}</b>
-      {last.lines.slice(0, 3).map((line, i) => <p key={i}>{line}</p>)}
-      <button onClick={() => openDesk(id)}>{t('Xem lịch sử', 'View history')} <ArrowUpRight /></button>
+    {failed ? ops.problem || t('Kiểm tra cài đặt agent rồi thử lại.', 'Check the agent settings and try again.') : last && <>
+      <b>{receiptSummary(last.summary, vi)}</b>
+      {last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
+      <button onClick={() => openDesk(id)}>{t('Xem chi tiết', 'View details')} <ArrowUpRight /></button>
     </>}
   </div>
 
   if (table) return <>
     <tr className="agent-row" style={style}>
       <th scope="row">
-        <button className="agent-name" onClick={() => canvas(id)} aria-label={t('Mở quy trình của ', 'Open workflow for ') + title}>
+        <button className="agent-name" onClick={() => canvas(id)} aria-label={t('Mở workflow của ', 'Open workflow for ') + title}>
           <span className="agent-port"><Input/></span>
           <span><strong>{title}</strong><small title={description}>{description}</small></span>
         </button>
       </th>
-      <td>{desk ? t('Bàn ', 'Desk ') + deskNumber(desk.index) : t('Chưa có bàn', 'Unassigned')}</td>
+      <td>{!desk ? '—' : record?.settings.frequency === 'daily'
+        ? record.settings.clock + t(' mỗi ngày', ' daily')
+        : record?.settings.frequency === 'hourly' ? t('Mỗi giờ', 'Hourly')
+        : record?.settings.frequency === 'five' ? t('Mỗi 5 phút', 'Every 5 min') : t('Thủ công', 'Manual')}</td>
       <td>{badge}</td>
       <td>{time}</td>
       <td><div className="agent-row-actions">{more}{primary}</div></td>
@@ -140,7 +145,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   </>
   return (
     <article className="tool-card agent-card" style={style}>
-      <button className="tool-info" onClick={() => canvas(id)} aria-label={t('Mở quy trình của ', 'Open workflow for ') + title}>
+      <button className="tool-info" onClick={() => canvas(id)} aria-label={t('Mở workflow của ', 'Open workflow for ') + title}>
         <span className="card-flow" aria-hidden="true">
           <span className="agent-port"><Input /></span>
           <span className="agent-link"><ChevronRight /></span>
@@ -149,7 +154,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
           <span className="agent-port"><Output /></span>
         </span>
         <span className="agent-title">
-          <strong>{title}</strong>{desk && <small>{t('Bàn', 'Desk')} {deskNumber(desk.index)}</small>}<ArrowUpRight />
+          <strong>{title}</strong>
+          <ArrowUpRight />
         </span>
         <span className="agent-description" title={description}>{description}</span>
       </button>
@@ -169,7 +175,7 @@ function directory(actions: Actions, filter: string) {
     ...actions.work.sessions.filter(s => s.versions.length && s.deskSince === undefined),
   ]
   const query = clean(filter.trim())
-  return { entries, visible: entries.filter(s => clean(titleOf(s)).includes(query)) }
+  return { entries, visible: entries.filter(s => clean(titleOf(s) + ' ' + sessionTitle(s, true)).includes(query)) }
 }
 
 export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter: string }) {
@@ -185,7 +191,7 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
     const result: GraphPage = {nodes:[],edges:[],usage:[],impact:[],pending:0,more:false,source:'Browser',as_of:''}
     for (const session of visible) {
       const id = 'Agent:' + session.id
-      result.nodes.push({ id, kind:'Agent', label:titleOf(session), version:session.versions.length })
+      result.nodes.push({ id, kind:'Agent', label:sessionTitle(session, vi), version:session.versions.length })
       const desk = desks.find(d => d.id === session.id)
       if (!desk) continue
       const record = records[desk.id] ?? initialRecord(desk)
@@ -206,11 +212,11 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       }
       const workflow = record.workflow ?? defaultWorkflow(desk, record)
       const deskId = 'Desk:' + desk.id
-      result.nodes.push({ id:deskId, kind:'Desk', label:(vi ? 'Bàn ' : 'Desk ') + deskNumber(desk.index) })
+      result.nodes.push({ id:deskId, kind:'Desk', label:(vi ? 'Vị trí 3D · ' : '3D position · ') + deskNumber(desk.index) })
       result.edges.push({ source:id, target:deskId, type:'ASSIGNED_TO' })
       const stepId = (step:string) => 'Skill:' + session.id + ':' + step
       for (const node of workflow.nodes) {
-        result.nodes.push({ id:stepId(node.id), kind:'Skill', label:node.data.label || skillName(node.data.skill, vi) })
+        result.nodes.push({ id:stepId(node.id), kind:'Skill', label:node.data.label ? builtInLabel(node.data.label, vi && !node.data.recipe) : skillName(node.data.skill, vi) })
         if (!workflow.edges.some(e => e.target === node.id)) {
           result.edges.push({source:id,target:stepId(node.id),type:'USES'})
         }
@@ -234,10 +240,10 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
   const {entries, visible} = directory(actions, filter)
   const agents = visible.map(session =>
     <AgentCard key={session.id} session={session} now={now} actions={actions} table={table} />)
-  if (table && visible.length) return <table className="agent-table" aria-label="Agents">
+  if (table && visible.length) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
     <thead><tr>
-      <th scope="col">Agent</th><th scope="col">{t('Bàn', 'Desk')}</th><th scope="col">{t('Trạng thái', 'Status')}</th>
-      <th scope="col">{t('Lần chạy cuối', 'Last run')}</th><th scope="col">{t('Thao tác', 'Actions')}</th>
+      <th scope="col">Agent</th><th scope="col">{t('Lịch chạy', 'Schedule')}</th><th scope="col">{t('Trạng thái', 'Status')}</th>
+      <th scope="col">{t('Lần chạy gần nhất', 'Last run')}</th><th scope="col">{t('Thao tác', 'Actions')}</th>
     </tr></thead>
     <tbody>{agents}</tbody>
   </table>

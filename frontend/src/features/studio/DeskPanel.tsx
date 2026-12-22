@@ -1,3 +1,7 @@
+import { resultLine } from './recordCopy'
+import { stateLabel } from './factoryCopy'
+import { builtInLabel, receiptSummary, sessionRequest } from './presets'
+import { useLanguage } from './language'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -18,7 +22,7 @@ import {
 } from 'lucide-react'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { building, download, starter } from './factory'
-import { bankAction, bankActions, editions, reportFor, reports } from './bank'
+import { bankAction, bankActions, editions, reportFor, reportLabelsFor } from './bank'
 import {
   actions,
   frequencies,
@@ -34,8 +38,8 @@ import { Portrait } from './Portrait'
 export function deskNumber(index: number) {
   return String(index + 1).padStart(2, '0')
 }
-const stamp = (at: number) =>
-  new Date(at).toLocaleString('en-GB', {
+const stamp = (at: number, vi: boolean) =>
+  new Date(at).toLocaleString(vi ? 'vi-VN' : 'en-GB', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -48,12 +52,12 @@ function Face({ desk }: { desk: Desk }) {
   return <Portrait id={desk.id} robot={{ shirt: slots[slot].color, style: slot % 3 }} />
 }
 
-export function deskStatus(desk: Desk, record?: RecordState) {
+export function deskStatus(desk: Desk, record?: RecordState, vi = false) {
   const latest = desk.session.versions.at(-1)
-  if (desk.id !== starter.id && building(latest)) return 'Building'
-  if (latest?.error) return desk.version ? 'Update failed' : 'Stopped'
-  if (record?.due) return 'Scheduled'
-  return record?.history.length ? 'Completed' : 'Ready'
+  if (desk.id !== starter.id && building(latest)) return vi ? 'Đang tạo' : 'Building'
+  if (latest?.error) return desk.version ? (vi ? 'Lỗi cập nhật' : 'Update failed') : (vi ? 'Đã dừng' : 'Stopped')
+  if (record?.due) return vi ? 'Đã đặt lịch' : 'Scheduled'
+  return record?.history.length ? (vi ? 'Đã hoàn tất' : 'Completed') : (vi ? 'Sẵn sàng' : 'Ready')
 }
 
 type PanelProps = {
@@ -66,6 +70,7 @@ type PanelProps = {
 }
 
 export function DeskPanel(props: PanelProps) {
+  const { vi, t } = useLanguage()
   const { ops, selected, choose, close, query } = props
   const [filter, search] = useState('')
   const current = ops.desks.find((d) => d.id === selected)
@@ -73,25 +78,25 @@ export function DeskPanel(props: PanelProps) {
     (d.title + ' ' + deskNumber(d.index)).toLowerCase().includes(filter.trim().toLowerCase()),
   )
   return (
-    <aside className="work-drawer desk-panel" aria-label="Agent library">
+    <aside className="work-drawer desk-panel" aria-label={t('Thư viện agent', 'Agent library')}>
       <div className="desk-heading">
         {current ? (
-          <button onClick={() => choose('')} aria-label="Back to desk directory">
+          <button onClick={() => choose('')} aria-label={t('Về danh sách agent', 'Back to agent list')}>
             <ArrowLeft />
           </button>
         ) : (
           <Layers />
         )}
-        <strong>{current ? 'Inspect desk ' + deskNumber(current.index) : 'Agents'}</strong>
+        <strong>{current ? t('Quản lý agent', 'Manage agent') : t('Danh sách agent', 'Agents')}</strong>
         <span className="flex" />
-        <button onClick={close} aria-label="Close panel">
+        <button onClick={close} aria-label={t('Đóng bảng', 'Close panel')}>
           <X />
         </button>
       </div>
       {ops.problem && (
         <div className="desk-error" role="alert">
           {ops.problem}
-          <button onClick={ops.dismiss} aria-label="Dismiss error">
+          <button onClick={ops.dismiss} aria-label={t('Đóng thông báo lỗi', 'Dismiss error')}>
             <X />
           </button>
         </div>
@@ -104,15 +109,15 @@ export function DeskPanel(props: PanelProps) {
             <Search />
             <input
               type="search"
-              placeholder="Find an agent"
-              aria-label="Find a desk"
+              placeholder={t('Tìm agent', 'Find an agent')}
+              aria-label={t('Tìm agent', 'Find an agent')}
               value={filter}
               onChange={(e) => search(e.target.value)}
             />
           </label>
           <div className="desk-totals">
-            <span>{ops.desks.length} assigned</span>
-            <span>{ops.desks.filter((d) => ops.records[d.id]?.due).length} scheduled</span>
+            <span>{ops.desks.length} {t('agent', ops.desks.length === 1 ? 'agent' : 'agents')}</span>
+            <span>{ops.desks.filter((d) => ops.records[d.id]?.due).length} {t('đã đặt lịch', 'scheduled')}</span>
           </div>
           {visible.map((d) => {
             const record = ops.records[d.id] ?? initialRecord(d)
@@ -121,21 +126,20 @@ export function DeskPanel(props: PanelProps) {
                 <Face desk={d} />
                 <span>
                   <small>
-                    Desk {deskNumber(d.index)} · {deskStatus(d, record)}
+                    {deskStatus(d, record, vi)}
                   </small>
                   <strong>{d.title}</strong>
-                  <small>{actions[record.settings.action]}</small>
+                  <small>{record.due ? t('Lần chạy tới · ', 'Next run · ') + stamp(record.due, vi) : t('Chạy thủ công', 'Manual run')}</small>
                 </span>
                 <ChevronRight />
               </button>
             )
           })}
-          {!visible.length && <p>No matching desks.</p>}
+          {!visible.length && <p>{t('Không tìm thấy agent phù hợp.', 'No matching agents.')}</p>}
           <button className="desk-primary" onClick={() => query()}>
             <Plus />
-            Create in Query
+            {t('Tạo agent trong Query', 'Create agent in Query')}
           </button>
-          <p>Create an agent in Query to assign it a desk.</p>
         </div>
       )}
     </aside>
@@ -143,6 +147,7 @@ export function DeskPanel(props: PanelProps) {
 }
 
 function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: Desk }) {
+  const { vi, t } = useLanguage()
   const [tab, switchTab] = useState<'Overview' | 'Configure' | 'History'>('Overview')
   const record = ops.records[desk.id] ?? initialRecord(desk)
   const { settings, history, due } = record
@@ -159,7 +164,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
         <Face desk={desk} />
         <div>
           <small>
-            Agent · {deskStatus(desk, record)}
+            Agent · {deskStatus(desk, record, vi)}
             {desk.version > 0 && ' · v' + desk.version}
           </small>
           <h2>{desk.title}</h2>
@@ -168,19 +173,19 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
       {desk.version !== desk.session.versions.length && (
         <p role="status">
           {latest.error ||
-            'Building v' + desk.session.versions.length + ' · ' + latest.checkpoints.length + '/10'}
-          {rev && ' · Runs still use v' + desk.version}.
+            t('Đang tạo v', 'Building v') + desk.session.versions.length + ' · ' + latest.checkpoints.length + '/10'}
+          {rev && t(' · Vẫn chạy v', ' · Runs still use v') + desk.version}.
         </p>
       )}
       <button className="desk-link" onClick={() => workflow('desk:' + desk.id)}>
         <Layers />
-        {record.workflow ? 'Edit active workflow' : 'Open workflow'}
+        {t('Mở workflow', 'Open workflow')}
         <ChevronRight />
       </button>
       <div className="desk-tabs">
         {(['Overview', 'Configure', 'History'] as const).map((name) => (
           <button key={name} aria-pressed={tab === name} onClick={() => switchTab(name)}>
-            {name}
+            {vi ? { Overview: 'Tổng quan', Configure: 'Cài đặt', History: 'Lịch sử' }[name] : name}
           </button>
         ))}
       </div>
@@ -188,13 +193,13 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
         <Config desk={desk} ops={ops} record={record} done={() => switchTab('Overview')} />
       ) : tab === 'History' ? (
         <>
-          <p>Last 15 runs · Local time</p>
-          {!history.length && <p>No runs yet. Choose Run now in Overview to get started.</p>}
+          <p>{t('15 lần chạy gần nhất', 'Last 15 runs')}</p>
+          {!history.length && <p>{t('Chưa có lần chạy nào. Vào Tổng quan và chọn “Chạy ngay”.', 'No runs yet. Choose Run now in Overview to get started.')}</p>}
           {history.map((entry, i) => (
             <details key={entry.at + '-' + i} className="desk-receipt" open={i === 0}>
               <summary>
-                {entry.trigger} · v{entry.version}
-                <small>{stamp(entry.at)}</small>
+                {stateLabel(entry.trigger, vi)} · v{entry.version}
+                <small>{stamp(entry.at, vi)}</small>
               </summary>
               <Result ops={ops} record={record} index={i} choose={choose} desk={desk} />
             </details>
@@ -205,21 +210,21 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
           <div className="desk-summary">
             <h3>
               <Bot />
-              {actions[settings.action]}
+              {t('Nhiệm vụ', 'Task')}
             </h3>
-            <p>{rev?.request ?? latest.request}</p>
+            <p>{sessionRequest(desk.session, vi, rev ?? latest)}</p>
             {(settings.action === 'summary' || settings.action === 'digest') && (
-              <small>Local sample · {settings.keywords || 'All topics'}</small>
+              <small>{t('Dữ liệu mẫu ·', 'Local sample ·')} {settings.keywords || t('Mọi chủ đề', 'All topics')}</small>
             )}
             <div>
               <Clock3 />
-              {due ? 'Next · ' + stamp(due) : 'Manual only'}
+              {due ? t('Lần chạy tới · ', 'Next run · ') + stamp(due, vi) : t('Chỉ chạy thủ công', 'Manual only')}
             </div>
-            {due > 0 && <small>Keep this tab open. Missed runs resume once.</small>}
+            {due > 0 && <small>{t('Giữ tab này mở để agent chạy đúng lịch.', 'Keep this tab open. Missed runs resume once.')}</small>}
             {target && (
               <button className="desk-next" onClick={() => choose(target.id)}>
                 <ArrowRight />
-                Calls {target.title}
+                {t('Chạy tiếp', 'Run next')} {target.title}
               </button>
             )}
           </div>
@@ -230,9 +235,9 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
               onClick={() => void ops.run(desk.id)}
             >
               <Play />
-              {ops.working === desk.id ? 'Running…' : 'Run now'}
+              {ops.working === desk.id ? t('Đang chạy…', 'Running…') : t('Chạy ngay', 'Run now')}
             </button>
-            <button aria-label="Configure agent" onClick={() => switchTab('Configure')}>
+            <button className="desk-settings" aria-label={t('Cài đặt agent', 'Configure agent')} onClick={() => switchTab('Configure')}>
               <Settings2 />
             </button>
           </div>
@@ -244,17 +249,17 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
               href={'?tool=' + encodeURIComponent(desk.id) + '&version=' + desk.version}
             >
               <ArrowUpRight />
-              Open tool · v{desk.version}
+              {t('Mở công cụ · v', 'Open tool · v')}{desk.version}
             </a>
           )}
           {history.length > 0 && (
             <section className="desk-receipt" aria-live="polite">
               <h3>
                 <Check />
-                Latest run
+                {t('Lần chạy gần nhất', 'Latest run')}
               </h3>
               <small>
-                {history[0].trigger} · v{history[0].version} · {stamp(history[0].at)}
+                {stateLabel(history[0].trigger, vi)} · v{history[0].version} · {stamp(history[0].at, vi)}
               </small>
               <Result ops={ops} record={record} index={0} choose={choose} desk={desk} />
             </section>
@@ -266,7 +271,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
             </button>
             <button disabled={!rev} onClick={open}>
               <Download />
-              Tool HTML
+              {t('Tải tệp HTML', 'Download HTML')}
             </button>
           </div>
         </>
@@ -277,16 +282,17 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
 
 type ResultProps = Pick<PanelProps, 'ops' | 'choose'> & { desk: Desk; record: RecordState; index: number }
 function Result({ ops, desk, record, index, choose }: ResultProps) {
+  const { vi, t } = useLanguage()
   const item = record.history[index]
   const next = ops.desks.find((d) => d.id === item.next)
   return (
     <>
-      <p>{actions[item.action]}</p>
-      <strong>{item.summary}</strong>
+      <p>{builtInLabel(actions[item.action], vi)}</p>
+      <strong>{receiptSummary(item.summary, vi)}</strong>
       {item.lines.length > 0 && (
         <ul>
           {item.lines.map((line, i) => (
-            <li key={i}>{line}</li>
+            <li key={i}>{desk.bank ? resultLine(line, item.action, vi) : line}</li>
           ))}
         </ul>
       )}
@@ -296,13 +302,13 @@ function Result({ ops, desk, record, index, choose }: ResultProps) {
           onClick={() => download(desk.session.versions[item.version - 1].spec, desk.id, item.version)}
         >
           <Download />
-          Download v{item.version}
+          {t('Tải xuống v', 'Download v')}{item.version}
         </button>
       )}
       {next && (
         <button className="desk-next" onClick={() => choose(next.id)}>
           <ArrowRight />
-          Sent to {next.title}
+          {t('Đã gửi đến', 'Sent to')} {next.title}
         </button>
       )}
     </>
@@ -320,6 +326,7 @@ function Config({
   record: RecordState
   done: () => void
 }) {
+  const { vi, t } = useLanguage()
   const [edit] = useState(record.edit)
   const [draft, change] = useState(record.settings)
   const report = desk.bank && reportFor(desk.session.versions[0].request)
@@ -337,7 +344,7 @@ function Config({
       }}
     >
       <label>
-        Operation
+        {t('Công việc của agent', 'Operation')}
         <select
           value={draft.action}
           disabled={!!bankAction(desk.id)}
@@ -348,7 +355,7 @@ function Config({
             .filter(([key]) => (key === 'radar') === (desk.id === starter.id))
             .map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {builtInLabel(label, vi)}
               </option>
             ))}
         </select>
@@ -357,22 +364,20 @@ function Config({
         <p>ACB · PostgreSQL · {desk.bank?.profile[0].asOf}<br/>MS-01 · NCC-02 · KS-03 · DC-04</p>
       ) : draft.action === 'radar' ? (
         <p>
-          Edit sources and filters in the workflow. Choose Apply to desk to use your changes for manual and
-          scheduled runs.
+          {t('Để đổi nguồn tin hoặc bộ lọc, mở Canvas, chỉnh sửa rồi chọn “Áp dụng workflow”.', 'Edit sources and filters in Canvas, then choose “Apply workflow”.')}
         </p>
       ) : draft.action === 'report' && report ? (
-        <p>ACB · {reports[report].join(' · ')} · {desk.bank?.profile[0].asOf}</p>
+        <p>ACB · {reportLabelsFor(report, vi).join(' · ')} · {desk.bank?.profile[0].asOf}</p>
       ) : draft.action === 'report' ? (
         <p>
-          Count entries and total numeric fields in this browser. Use Open tool to add synthetic records.
-          Downloaded copies have separate storage.
+          {t('Đếm số bản ghi và tính tổng từng cột số. Chọn “Mở công cụ” để thêm dữ liệu mẫu. Mỗi bản tải xuống lưu dữ liệu riêng.', 'Count entries and total numeric fields in this browser. Use Open tool to add synthetic records. Downloaded copies have separate storage.')}
         </p>
       ) : draft.action === 'package' ? (
-        <p>Build the latest successful version as standalone HTML. Download from the run history.</p>
+        <p>{t('Tạo tệp HTML từ phiên bản mới nhất đã hoàn tất. Vào Lịch sử để tải tệp.', 'Build the latest successful version as standalone HTML. Download from the run history.')}</p>
       ) : (
         <>
           <label>
-            {desk.bank && bankAction(desk.id) ? 'Feed override · RSS / Atom / HTML' : 'Sample input'}
+            {desk.bank && bankAction(desk.id) ? t('Nguồn tin riêng · RSS / Atom / HTML', 'Feed override · RSS / Atom / HTML') : t('Dữ liệu mẫu', 'Sample input')}
             <textarea
               rows={6}
               required={!bankAction(desk.id)}
@@ -382,20 +387,19 @@ function Config({
             />
           </label>
           {bankAction(desk.id) ? <p>
-            Leave blank to fetch the <a target="_blank" rel="noreferrer"
+            {t('Nếu để trống, agent sẽ tải', 'Leave blank to fetch the')} <a target="_blank" rel="noreferrer"
               href={draft.action === 'signals' ? editions.signals : editions.banking}>
-              {draft.action === 'signals' ? 'AI bulletin' : 'banking RSS feed'}
-            </a> on each run · {desk.bank?.profile[0].asOf}. Use authorised exports only.
+              {draft.action === 'signals' ? t('bản tin AI', 'AI bulletin') : t('nguồn RSS ngân hàng', 'banking RSS feed')}
+            </a> {t('mỗi lần chạy ·', 'on each run ·')} {desk.bank?.profile[0].asOf}{t('. Chỉ sử dụng dữ liệu được phép xuất.', '. Use authorised exports only.')}
             {draft.action === 'signals' && ' JSON: [{"channel":"X","date":"2026-12-22","text":"LLM news","visibility":"public","authorized":true}]'}
           </p> : <><p>
-            Paste synthetic RSS, Atom or one “Topic | Headline” per line. Up to 100 items. No live network
-            access.
+            {t('Dán RSS, Atom mẫu hoặc nhập mỗi dòng một “Chủ đề | Tiêu đề”. Tối đa 100 mục. Không truy cập mạng trực tiếp.', 'Paste synthetic RSS, Atom or one “Topic | Headline” per line. Up to 100 items. No live network access.')}
           </p>
           <button type="button" className="desk-next" onClick={() => patch({ source: sampleFeed })}>
-            Restore sample headlines
+            {t('Khôi phục tin mẫu', 'Restore sample headlines')}
           </button></>}
           <label>
-            Keywords
+            {t('Từ khóa', 'Keywords')}
             <input
               maxLength={160}
               value={draft.keywords}
@@ -404,28 +408,28 @@ function Config({
             />
           </label>
           <p>
-            Match any comma-separated keyword. Leave empty for all topics.
-            {draft.action === 'digest' && ' Skip the last 300 matched headlines.'}
+            {t('Phân cách từ khóa bằng dấu phẩy. Để trống để xem mọi chủ đề.', 'Match any comma-separated keyword. Leave empty for all topics.')}
+            {draft.action === 'digest' && t(' Bỏ qua 300 tiêu đề khớp gần nhất.', ' Skip the last 300 matched headlines.')}
           </p>
         </>
       )}
       <label>
-        Schedule
+        {t('Lịch chạy', 'Schedule')}
         <select
-          aria-label="Schedule"
+          aria-label={t('Lịch chạy', 'Schedule')}
           value={draft.frequency}
           onChange={(e) => patch({ frequency: e.target.value as Settings['frequency'] })}
         >
           {Object.entries(frequencies).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {vi ? ({ off: 'Chỉ chạy thủ công', five: 'Mỗi 5 phút', hourly: 'Mỗi giờ', daily: 'Hằng ngày' })[value as Settings['frequency']] : label}
             </option>
           ))}
         </select>
       </label>
       {draft.frequency === 'daily' && (
         <label>
-          Local time
+          {t('Giờ chạy trên thiết bị', 'Local time')}
           <input
             type="time"
             required
@@ -435,28 +439,27 @@ function Config({
         </label>
       )}
       <p>
-        Keep this tab open for scheduled runs. If the browser sleeps or closes, one missed run resumes on
-        return.
+        {t('Giữ tab này mở để agent chạy đúng lịch. Nếu lỡ lịch, agent sẽ chạy bù một lần khi bạn quay lại.', 'Keep this tab open for scheduled runs. If the browser sleeps or closes, one missed run resumes on return.')}
       </p>
       <label>
-        Call after success
+        {t('Agent tiếp theo', 'Run next on success')}
         <select value={draft.next} onChange={(e) => patch({ next: e.target.value })}>
-          <option value="">End here</option>
+          <option value="">{t('Dừng tại đây', 'End here')}</option>
           {ops.desks
             .filter((d) => d.id !== desk.id && d.version)
             .map((d) => (
               <option key={d.id} value={d.id}>
-                {deskNumber(d.index)} · {d.title}
+                {d.title}{ops.desks.some(other => other.id !== d.id && other.title === d.title) ? ' · ' + (d.index + 1) : ''}
               </option>
             ))}
         </select>
       </label>
       <p>
-        The next desk receives these results as input. Reports, HTML builders and ACB desks use their own sources.
+        {t('Sau khi chạy thành công, agent sẽ chuyển kết quả cho agent tiếp theo. Agent ACB và công cụ tạo báo cáo hoặc tệp HTML dùng dữ liệu riêng.', 'The next agent receives these results. ACB agents, reports and HTML builders use their own data.')}
       </p>
       <button className="desk-primary" disabled={!ops.ready || !desk.version || saving}>
         <Check />
-        Save configuration
+        {t('Lưu cài đặt', 'Save configuration')}
       </button>
     </form>
   )

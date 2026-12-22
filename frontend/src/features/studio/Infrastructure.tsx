@@ -1,3 +1,6 @@
+import { requestLabel } from './recordCopy'
+import { lessonCopy, positionLabel, roomCopy } from './factoryCopy'
+import { useLanguage } from './language'
 import { useState } from 'react'
 import { Activity, ArrowLeft, CalendarClock, Database, Layers, Move, Server, X } from 'lucide-react'
 import { baySize, racks, type RackId } from '@/plugins/office3d/atomix/Bays'
@@ -15,16 +18,17 @@ type Props = {
 export type Utility = RackId | 'arrange'
 
 export function RackMarkers({ data, ops, sample, connected, open }: Props) {
+  const { vi, t } = useLanguage()
   return racks.map(({ id, title }) => (
     <button key={id} className="tag rack-tag" data-anchor={id} onClick={() => open(id)}
-      aria-label={'Inspect ' + title} aria-describedby={id + '-preview'}>
+      aria-label={t('Xem ', 'Inspect ') + (vi && id === 'database' ? 'CSDL công ty' : title)} aria-describedby={id + '-preview'}>
       {id === 'database' ? <Database /> : <Server />}
-      <strong>{title}</strong>
+      <strong>{vi && id === 'database' ? 'CSDL công ty' : title}</strong>
       <span className="rack-tip" id={id + '-preview'} role="tooltip">
         {id === 'database'
-          ? <>{sample ? 'Sample office' : connected ? 'PostgreSQL · Read only' : 'Last snapshot · Offline'}
-            <small>{data.rooms.length} departments · {data.agents.length} workers</small></>
-          : <>Browser runtime<small>{ops.desks.length} agents · {ops.desks.filter(d => ops.records[d.id]?.due).length} scheduled</small></>}
+          ? <>{sample ? t('Văn phòng mẫu', 'Sample office') : connected ? t('PostgreSQL · Chỉ đọc', 'PostgreSQL · Read only') : t('Ngoại tuyến · Dữ liệu gần nhất', 'Last snapshot · Offline')}
+            <small>{data.rooms.length} {t('bộ phận ·', 'departments ·')} {data.agents.length} {t('nhân viên', 'workers')}</small></>
+          : <>{t('Chạy trong trình duyệt', 'Browser runtime')}<small>{ops.desks.length} {t('agent ·', 'agents ·')} {ops.desks.filter(d => ops.records[d.id]?.due).length} {t('đã đặt lịch', 'scheduled')}</small></>}
       </span>
     </button>
   ))
@@ -36,51 +40,52 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
   close: () => void
   move: (id: string, index: number) => void
 }) {
+  const { vi, t } = useLanguage()
   const [agent, selectAgent] = useState(ops.desks[0]?.id)
   const [target, choose] = useState('')
   const [table, selectTable] = useState(0)
   const source = ops.desks.find(d => d.id === agent)
   const swap = target && ops.desks.find(d => d.index === Number(target))
   const tables = [
-    { label: 'Departments', rows: data.rooms.map(r => [r.name, r.responsibility]) },
-    { label: 'Workers', rows: data.agents.map(a => [a.name, a.role]) },
-    { label: 'Tasks', rows: data.tasks.map(t => [t.title, t.detail]) },
+    { label: t('Bộ phận', 'Departments'), rows: data.rooms.map(r => roomCopy(r, vi)).map(r => [r.name, r.responsibility]) },
+    { label: t('Nhân viên', 'Workers'), rows: data.agents.map(a => [a.name, positionLabel(a.role, vi)]) },
+    { label: t('Công việc', 'Tasks'), rows: data.tasks.map(task => lessonCopy(task, vi)).map(task => [task.title, task.detail]) },
     ...(data.bank ? [
-      { label: 'ACB · Policies', rows: data.bank.policies.map(p => [p.code + ' · ' + p.title, p.rule]) },
+      { label: t('ACB · Quy định', 'ACB · Policies'), rows: data.bank.policies.map(p => [p.code + ' · ' + (vi ? p.title : p.en), vi ? p.rule : p.english]) },
       { label: 'VNPT Cloud', rows: data.bank.services.map(s => [s.title, s.owner + ' · Tier ' + s.tier]) },
-      { label: 'Procurement', rows: data.bank.requests.map(r => [r.code + ' · ' + r.title, r.costCentre + ' · ' + r.vendor]) },
+      { label: t('Mua sắm', 'Procurement'), rows: data.bank.requests.map(r => [r.code + ' · ' + requestLabel(r.title, vi), r.costCentre + ' · ' + r.vendor]) },
     ] : []),
   ]
   const assigned = ops.desks.filter(d => !!ops.records[d.id]?.due)
   const entries = ops.desks.reduce((sum, d) => sum + (ops.records[d.id]?.history.length ?? 0), 0)
   return (
-    <aside className="work-drawer desk-panel" aria-label="Floor controls">
+    <aside className="work-drawer desk-panel" aria-label={t('Quản lý văn phòng', 'Floor controls')}>
       <div className="desk-heading">
-        <button onClick={back} aria-label="Back to desk directory"><ArrowLeft /></button>
-        <strong>{active === 'arrange' ? 'Arrange desks' : 'Infrastructure'}</strong>
+        <button onClick={back} aria-label={t('Về danh sách agent', 'Back to agent list')}><ArrowLeft /></button>
+        <strong>{active === 'arrange' ? t('Sắp xếp bàn', 'Arrange desks') : t('Hạ tầng', 'Infrastructure')}</strong>
         <span className="flex" />
-        <button onClick={close} aria-label="Close panel"><X /></button>
+        <button onClick={close} aria-label={t('Đóng bảng', 'Close panel')}><X /></button>
       </div>
       <div className="desk-scroll service-details">
         {active === 'arrange' ? (
           <>
-            <h2><Move /> Move an agent</h2>
-            <p>Drag an agent or its name to any desk. Drop it on another agent to swap places, or choose a desk below.</p>
+            <h2><Move /> {t('Di chuyển agent', 'Move an agent')}</h2>
+            <p>{t('Kéo agent đến bàn trống hoặc thả lên agent khác để đổi chỗ. Bạn cũng có thể chọn bàn bên dưới.', 'Drag an agent or its name to any desk. Drop it on another agent to swap places, or choose a desk below.')}</p>
             <label>Agent
               <select value={agent} onChange={e => { selectAgent(e.target.value); choose('') }}>
                 {ops.desks.map(d => <option key={d.id} value={d.id}>{deskNumber(d.index)} · {d.title}</option>)}
               </select>
             </label>
-            <label>Destination
+            <label>{t('Chuyển đến bàn', 'Destination')}
               <select value={target} onChange={e => choose(e.target.value)}>
-                <option value="">Choose a desk</option>
+                <option value="">{t('Chọn bàn', 'Choose a desk')}</option>
                 {Array.from({ length: Math.ceil(ops.desks.length / baySize) }, (_, i) =>
-                  <optgroup key={i} label={'Bay ' + (i + 1)}>
+                  <optgroup key={i} label={t('Khu ', 'Bay ') + (i + 1)}>
                     {Array.from({ length: baySize }, (_, j) => {
                       const index = i * baySize + j
                       const other = ops.desks.find(d => d.index === index)
                       return <option key={index} value={index} disabled={index === source?.index}>
-                        {deskNumber(index)} · {other?.title ?? 'Available'}
+                        {deskNumber(index)} · {other?.title ?? t('Sẵn sàng', 'Available')}
                       </option>
                     })}
                   </optgroup>)}
@@ -88,27 +93,27 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
             </label>
             <button className="desk-primary" disabled={!source || !target || source.index === Number(target)}
               onClick={() => { move(agent, Number(target)); choose('') }}>
-              <Move /> {swap ? 'Swap desks' : 'Move to desk'}
+              <Move /> {swap ? t('Đổi bàn', 'Swap desks') : t('Chuyển đến bàn', 'Move to desk')}
             </button>
-            <p>Schedules, history and workflows stay with each agent.</p>
+            <p>{t('Đổi chỗ không ảnh hưởng đến lịch chạy, lịch sử hay workflow của agent.', 'Schedules, history and workflows stay with each agent.')}</p>
           </>
         ) : (
           <>
             <div className="desk-tabs">
               {racks.map(r => <button key={r.id} aria-pressed={r.id === active} onClick={() => open(r.id)}>
-                {r.id === 'database' ? <Database /> : <Server />}{r.title}
+                {r.id === 'database' ? <Database /> : <Server />}{vi && r.id === 'database' ? 'CSDL công ty' : r.title}
               </button>)}
             </div>
             {active === 'database' ? (
               <>
-                <h2><Database /> Company database</h2>
-                <p>{sample ? 'Sample workspace · Offline data' : 'PostgreSQL · Read-only office data'}</p>
+                <h2><Database /> {t('Cơ sở dữ liệu công ty', 'Company database')}</h2>
+                <p>{sample ? t('Không gian mẫu · Dữ liệu ngoại tuyến', 'Sample workspace · Offline data') : t('PostgreSQL · Dữ liệu văn phòng chỉ đọc', 'PostgreSQL · Read-only office data')}</p>
                 <div className="service-stats">
-                  <strong><Activity /> {sample ? 'Bundled sample' : connected ? 'Office API connected' : 'Offline · Last snapshot'}</strong>
-                  {!sample && <small>Last sync · {new Date(data.now * 1000).toLocaleTimeString('en-GB')}</small>}
-                  <small>{data.bank ? 'ACB · ' + data.bank.profile[0].asOf : 'Simulation data only'}</small>
+                  <strong><Activity /> {sample ? t('Dữ liệu mẫu có sẵn', 'Bundled sample') : connected ? t('Đã kết nối Office API', 'Office API connected') : t('Ngoại tuyến · Bản lưu gần nhất', 'Offline · Last snapshot')}</strong>
+                  {!sample && <small>{t('Đồng bộ gần nhất ·', 'Last sync ·')} {new Date(data.now * 1000).toLocaleTimeString('en-GB')}</small>}
+                  <small>{data.bank ? 'ACB · ' + data.bank.profile[0].asOf : t('Chỉ có dữ liệu mô phỏng', 'Simulation data only')}</small>
                 </div>
-                <h3>Explore records</h3>
+                <h3>{t('Xem dữ liệu', 'Explore records')}</h3>
                 <div className="service-tables">
                   {tables.map(({ label, rows }, i) => <button key={label} aria-pressed={table === i} onClick={() => selectTable(i)}>
                     <b>{rows.length}</b>{label}
@@ -120,18 +125,18 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
               </>
             ) : (
               <>
-                <h2><Server /> Agent runtime</h2>
-                <p>Agents run in this browser. Closing all tabs pauses schedules until you return.</p>
+                <h2><Server /> {t('Trạng thái hoạt động', 'Agent runtime')}</h2>
+                <p>{t('Agent chạy trong trình duyệt này. Khi bạn đóng tất cả các tab, lịch chạy sẽ tạm dừng đến khi bạn quay lại.', 'Agents run in this browser. Closing all tabs pauses schedules until you return.')}</p>
                 <div className="service-stats">
-                  <strong><CalendarClock /> {assigned.length} scheduled · {entries} recent runs</strong>
-                  <small>IndexedDB · {ops.ready ? 'Available' : 'Unavailable'}</small>
+                  <strong><CalendarClock /> {assigned.length} {t('đã đặt lịch ·', 'scheduled ·')} {entries} {t('lần chạy gần đây', 'recent runs')}</strong>
+                  <small>IndexedDB · {ops.ready ? t('Sẵn sàng', 'Available') : t('Không khả dụng', 'Unavailable')}</small>
                 </div>
-                <h3><Layers /> Assigned agents</h3>
+                <h3><Layers /> {t('Danh sách agent', 'Assigned agents')}</h3>
                 {ops.desks.map(d => {
                   const rec = ops.records[d.id]
                   return <div className="service-row" key={d.id}>
                     <strong>{deskNumber(d.index)} · {d.title}</strong>
-                    <small>{deskStatus(d, rec)} · {rec?.due ? 'Next run ' + new Date(rec.due).toLocaleString('en-GB') : 'Manual'}</small>
+                    <small>{deskStatus(d, rec, vi)} · {rec?.due ? t('Lần chạy tiếp theo ', 'Next run ') + new Date(rec.due).toLocaleString(vi ? 'vi-VN' : 'en-GB') : t('Thủ công', 'Manual')}</small>
                   </div>
                 })}
               </>

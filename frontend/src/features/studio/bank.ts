@@ -1,3 +1,4 @@
+import { requestLabel, recordLabel } from './recordCopy'
 import { clean } from './composer'
 import { classify, duties, extraReports, runReport, type Registers } from './bfsi'
 
@@ -36,6 +37,23 @@ export const reports = {
   incident: ['SC-11', 'P1 incident review', 'Service desk'],
 } as const
 export type Report = keyof typeof reports
+const reportLabels: Record<Report, [string, string]> = {
+  cash: ['Cân quỹ ATM', 'Sổ quỹ'],
+  journal: ['Đối chiếu nhật ký ATM', 'Switch · Ledger'],
+  disputes: ['Tra soát giao dịch rút tiền', 'Phiếu tra soát · Nhật ký'],
+  forecast: ['Dự báo tiếp quỹ ATM', 'Lịch sử quỹ 3 ngày'],
+  deadlines: ['Theo dõi hạn khắc phục', 'Kiến nghị · Biện pháp khắc phục'],
+  evidence: ['Kiểm tra bằng chứng khắc phục', 'Biện pháp khắc phục · Bằng chứng'],
+  access: ['Rà soát quyền truy cập', 'Danh sách quyền đã cấp'],
+  recurrence: ['Phát hiện lỗi tái diễn', 'Kiểm soát · Kỳ kiểm tra'],
+  recovery: ['Ngoại lệ phục hồi dịch vụ', 'RTO / RPO'],
+  batch: ['Đối soát batch', 'Sổ theo dõi batch'],
+  incident: ['Rà soát sự cố P1', 'Service desk'],
+}
+export function reportLabelsFor(key: Report, vi: boolean) {
+  return vi ? [reports[key][0], ...reportLabels[key]] : reports[key]
+}
+
 export function reportFor(prompt: string): Report | undefined {
   const key = clean(prompt)
   const extra = classify(key)
@@ -46,7 +64,7 @@ export function reportFor(prompt: string): Report | undefined {
 }
 
 export function exceptions(bank: Bank, report: Report, vi: boolean) {
-  const summary = reports[report][0] + ' · ' + reports[report][1]
+  const summary = reports[report][0] + ' · ' + reportLabelsFor(report, vi)[1]
   switch (report) {
     case 'recovery': return { summary, lines: bank.services
       .filter(s => s.tier === 1 && (s.recovery > 60 || s.lag > 15))
@@ -100,7 +118,7 @@ export function procurement(bank: Bank, vi: boolean) {
   const results = bank.requests.map(r => ({ r, issues: review(bank, r, vi) }))
   const flagged = results.filter(x => x.issues.length).length
   return {
-    lines: results.map(({r, issues}) => [r.code, r.title, vnd(r.amount),
+    lines: results.map(({r, issues}) => [r.code, requestLabel(r.title, vi), vnd(r.amount),
       issues.join(' / ') || (vi ? 'Chờ kiểm soát viên' : 'Ready for checker')].join(' | ')),
     summary: vi ? `${flagged}/${results.length} hồ sơ cần xử lý` : `${flagged}/${results.length} requests need attention`,
   }
@@ -226,7 +244,7 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
     if (row) {
       const related = allowed.flatMap(action=>runReport(bank,action,vi).filter(l=>l.includes(row.code))
         .map(l=>extraReports[action][0]+' · '+l))
-      return [row.code,...Object.entries(row).filter(([k])=>k!=='code').map(([k,v])=>k+' · '+(v??'—')),...related].join('\n')
+      return [row.code,...Object.entries(row).filter(([k])=>k!=='code').map(([k,v])=>recordLabel(k, vi)+' · '+(typeof v === 'string' ? recordLabel(v, vi) : typeof v === 'boolean' && vi ? v ? 'Có' : 'Không' : v ?? '—')),...related].join('\n')
     }
     if (extra) {
       const result = exceptions(bank,extra,vi)
@@ -242,7 +260,7 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
     const issues = review(bank, request, vi)
     const vendor = bank.vendors.find(v => v.code === request.vendor)
     const evidence = [...bank.quotes, ...bank.orders].filter(q => q.request === request.code)
-    return [request.code + ' · ' + request.title, vnd(request.amount) + ' / ' + vnd(request.budget),
+    return [request.code + ' · ' + requestLabel(request.title, vi), vnd(request.amount) + ' / ' + vnd(request.budget),
       vendor?.name + ' · ' + request.vendor, ...issues, !issues.length && (vi ? 'Chờ kiểm soát viên' : 'Ready for checker'),
       evidence.map(e => e.code).join(' · ')].filter(Boolean).join('\n')
   }

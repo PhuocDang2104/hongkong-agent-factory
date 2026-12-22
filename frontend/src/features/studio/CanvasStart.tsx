@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { usePresence } from './factoryMotion'
 import { ArrowUpRight, Bot, ChevronDown, Shapes, X, Minus, Plus, Radio, Scan, Workflow } from 'lucide-react'
 import { SkillShelf, Glyph, glyphName, pickName } from './SkillShelf'
-import { titleOf } from './factory'
+import { sessionTitle } from './presets'
 import { useLanguage } from './language'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
@@ -22,13 +22,13 @@ export function WorkflowPicker({
   const { t } = useLanguage()
   const deskOptions = ops.desks.map((d) => (
       <option key={d.id} value={'desk:' + d.id}>
-        {d.title} · {t('Bàn', 'Desk')} {String(d.index + 1).padStart(2, '0')}
+        {d.title}{ops.desks.some(other => other.id !== d.id && other.title === d.title) ? ' · ' + (d.index + 1) : ''}
       </option>
     ))
   const select = (
-    <select aria-label={t('Quy trình của agent', 'Agent workflow')} value={scope} onChange={(e) => choose(e.target.value)}>
-      {!scope && <option hidden disabled value="">{t('Mở quy trình', 'Open workflow')}</option>}
-      <optgroup label="Agents">{deskOptions}</optgroup>
+    <select aria-label={t('Workflow của agent', 'Agent workflow')} value={scope} onChange={(e) => choose(e.target.value)}>
+      {!scope && <option hidden disabled value="">{t('Mở workflow', 'Open workflow')}</option>}
+      <optgroup label={t('Agent', 'Agents')}>{deskOptions}</optgroup>
     </select>
   )
   return heading ? (
@@ -67,11 +67,11 @@ export function CanvasStart({
   const choices = run.session.skills ?? []
   const archived = !!run.revision && run.session.deskSince === undefined
   return (
-    <section className="map" aria-label={t('Sơ đồ quy trình của agent', 'Agent workflow canvas')}>
+    <section className="map" aria-label={t('Sơ đồ workflow của agent', 'Agent workflow canvas')}>
       <div className="map-bar">
         <span className="map-title">
           <Workflow />
-          {t('Quy trình của agent', 'Agent workflow')}
+          {t('Workflow của agent', 'Agent workflow')}
         </span>
         <WorkflowPicker work={work} ops={ops} choose={choose} />
         <span className="flex" />
@@ -85,7 +85,7 @@ export function CanvasStart({
           <button aria-label={t('Phóng to Canvas', 'Zoom in canvas')} disabled={scale >= 160} onClick={() => zoom(scale + 10)}>
             <Plus />
           </button>
-          <button aria-label={t('Vừa với Canvas', 'Fit canvas')} onClick={() => zoom(100)}>
+          <button aria-label={t('Xem toàn bộ Canvas', 'Fit canvas')} onClick={() => zoom(100)}>
             <Scan />
           </button>
         </div>
@@ -96,15 +96,15 @@ export function CanvasStart({
       >
         <div className="empty-tool" style={{ zoom: scale / 100 }}>
           <Bot />
-          <h2>{archived ? titleOf(run.session) : t('Tạo agent', 'Build an agent')}</h2>
+          <h2>{archived ? sessionTitle(run.session, vi) : t('Tạo agent', 'Build an agent')}</h2>
           <p>
             {archived
-              ? t('Khôi phục bàn này để mở quy trình.', 'Restore this desk to open its workflow.')
-              : t('Nhập mục tiêu hoặc chọn kỹ năng cho quy trình.', 'Start with a goal or pick skills for your workflow.')}
+              ? t('Khôi phục agent để mở lại workflow.', 'Restore this agent to open its workflow.')
+              : t('Mô tả việc cần làm hoặc chọn kỹ năng cho agent.', 'Start with a goal or pick skills for your workflow.')}
           </p>
           {archived ? (
             <button className="primary" onClick={() => work.restoreDesk(run.session.id)}>
-              {t('Khôi phục bàn', 'Restore desk')}
+              {t('Khôi phục agent', 'Restore agent')}
             </button>
           ) : (
             <>

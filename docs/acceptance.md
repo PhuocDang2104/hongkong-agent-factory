@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Kiểm tra giao diện song ngữ của ba tài khoản ACB
+
+Đã kiểm tra bản xem trước local trên Chrome với dữ liệu mô phỏng của ba vai trò Mua sắm IT, Vận hành ATM và Giám sát tuân thủ. Đăng nhập riêng từng tài khoản, đổi Anh → Việt → Anh và tải lại trang. Chín thẻ trong mục Của tôi hiển thị đủ tên và mô tả ở chiều rộng 1440 px. Đã kiểm tra thêm màn hình 390 px, chi tiết thẻ, tìm kiếm, bảng, sơ đồ, kho hồ sơ, Query, kho lưu trữ và cài đặt. Kiểm tra cho thấy đổi ngôn ngữ giữ nguyên dữ liệu phiên đã lưu. Tin nguồn, mã nghiệp vụ và nội dung tự nhập được giữ nguyên.
+
+Trong Canvas, Quản lý agent mở tổng quan, cài đặt và lịch sử. Chạy thử cho xem kết quả của bản nháp. Áp dụng workflow đặt bản này cho các lần chạy tiếp theo. Dùng mặc định khôi phục workflow ban đầu và giữ bản nháp. Đã kiểm tra áp dụng, tải lại và khôi phục mặc định ở cả ba vai trò. Chạy thử chín workflow mẫu và đối chiếu số kết quả ở hai ngôn ngữ. Thanh công cụ không tràn ở 10 chiều rộng từ 320 đến 1440 px trong cả 60 tổ hợp vai trò, ngôn ngữ và chiều rộng đã thử. Chế độ bảng hiển thị Lịch chạy thay cho số bàn. Chế độ 3D vẫn dùng bàn làm việc để thể hiện vị trí.
+
+TypeScript, ESLint, 121 kiểm thử Vitest và bản dựng Vite ở chế độ `atomix` đã đạt trên máy local. Kiểm thử hồi quy có trong `frontend/tests/acb-localization.test.ts` và `tests/e2e/acb.spec.ts`. Chưa chạy bộ kiểm thử tích hợp trên VM vì SSH chưa có khóa máy chủ tin cậy. Chưa triển khai các thay đổi này.
+
 ## Bản xem trước đăng nhập ACB trên máy cá nhân
 
 Danh sách vai trò hiển thị tên nhân viên, chữ cái đầu và dấu chọn ở trình duyệt hỗ trợ `base-select`. Trình duyệt khác dùng danh sách mặc định. Đã thử mở, chọn và đóng danh sách bằng chuột, bàn phím và cảm ứng mô phỏng. Nút khách có viền và cùng kích thước với nút đăng nhập. Google và Microsoft giữ hai nút riêng, mỗi nút có nhãn trạng thái.

@@ -1,3 +1,5 @@
+import { requestLabel, recordLabel } from './recordCopy'
+import { staff, roles } from './employee'
 import { useState } from 'react'
 import { ChevronDown, FileText, Search } from 'lucide-react'
 import { useLanguage } from './language'
@@ -14,7 +16,7 @@ function register(bank: Bank, vi: boolean) {
       const exceptions = review(bank, r, vi)
       const quotes = bank.quotes.filter(q => q.request === r.code)
       const orders = bank.orders.filter(o => o.request === r.code)
-      return { code: r.code, title: r.title, meta: vnd(r.amount) + ' · ' + r.expense,
+      return { code: r.code, title: requestLabel(r.title, vi), meta: vnd(r.amount) + ' · ' + r.expense,
         note: [
           r.costCentre + ' · ' + r.vendor + ' · ' + bank.vendors.find(v => v.code === r.vendor)?.name,
           (vi ? 'Ngân sách ' : 'Budget ') + vnd(r.budget) + ' · ' + r.maker + ' → ' + (r.checker || '—'),
@@ -29,21 +31,21 @@ function register(bank: Bank, vi: boolean) {
     journals: (bank.journals ?? []).map(r=>({code:r.code,title:r.terminal,meta:r.date,terms:r.policy,
       note:[r.policy,'ATM '+ (r.journal===null?'—':vnd(r.journal)), 'Switch '+vnd(r.switch),
         'GL '+vnd(r.debit)+' − '+vnd(r.reversed)+' · '+r.postings+(vi?' bút toán':' postings')].join(' · ')})),
-    disputes: (bank.disputes ?? []).map(r=>({code:r.code,title:r.transaction,meta:r.opened+' · '+r.state,terms:'',
+    disputes: (bank.disputes ?? []).map(r=>({code:r.code,title:r.transaction,meta:r.opened+' · '+recordLabel(r.state, vi),terms:'',
       note:[r.policy,r.owner,r.evidence ? (vi?'Đã nhận chứng từ':'Evidence received'):(vi?'Thiếu chứng từ':'Missing evidence')].join(' · ')})),
     findings: (bank.findings ?? []).map(r=>({code:r.code,title:r.unit+' · '+r.control,meta:r.cycle,terms:'',
-      note:[r.policy,r.severity,bank.actions?.find(a=>a.finding===r.code)?.code].join(' · ')})),
-    actions: (bank.actions ?? []).map(r=>({code:r.code,title:r.finding,meta:r.owner+' · '+r.state,terms:'',
+      note:[r.policy,recordLabel(r.severity, vi),bank.actions?.find(a=>a.finding===r.code)?.code].join(' · ')})),
+    actions: (bank.actions ?? []).map(r=>({code:r.code,title:r.finding,meta:r.owner+' · '+recordLabel(r.state, vi),terms:'',
       note:[r.policy,'v'+r.revision,(vi?'Hạn ':'Due ')+r.due,...bank.proofs?.filter(p=>p.action===r.code).map(p=>p.code) ?? []].join(' · ')})),
     proofs: (bank.proofs ?? []).map(r=>({code:r.code,title:r.action,meta:r.reviewer,terms:'',
       note:[r.policy,'v'+r.revision,(vi?'Hiệu lực đến ':'Valid to ')+r.validTo].join(' · ')})),
     grants: (bank.grants ?? []).map(r=>({code:r.code,title:r.holder+' · '+r.system,meta:r.duty,terms:'',
       note:[r.policy,r.unit+' → '+r.scope,r.validTo,r.revoked?(vi?'Đã thu hồi':'Revoked'):r.validTo<date?(vi?'Quá hạn':'Expired'):''].filter(Boolean).join(' · ')})),
-    vendors: bank.vendors.map(v => ({ code: v.code, title: v.name, meta: v.review,
+    vendors: bank.vendors.map(v => ({ code: v.code, title: v.name, meta: recordLabel(v.review, vi),
       note: 'NCC-02 · v' + v.revision + ' · ' + v.validTo, terms: '' })),
     services: bank.services.map(s => ({ code: s.code, title: s.title, meta: s.owner + ' · Tier ' + s.tier,
       note: 'HT-05 · ' + s.recovery + ' min / ' + s.lag + ' min · ' + s.platform, terms: 'RTO RPO' })),
-    incidents: bank.incidents.map(i => ({ code: i.code, title: i.service + ' · ' + i.impact, meta: 'SC-11',
+    incidents: bank.incidents.map(i => ({ code: i.code, title: i.service + ' · ' + recordLabel(i.impact, vi), meta: 'SC-11',
       note: (vi ? 'Tiếp nhận sau ' : 'Acknowledged after ') + i.acknowledged + ' min', terms: 'SLA' })),
     batches: bank.batches.map(b => ({ code: b.code, title: vnd(b.amount), meta: b.valueDate,
       note: 'LO-10 · ' + b.rows + '/' + b.expectedRows + (vi ? ' dòng · Kê khai ' : ' rows · Declared ') + vnd(b.declared), terms: '' })),
@@ -57,7 +59,7 @@ function Records({ bank }: { bank: Bank }) {
   const [tab, select] = useState<keyof ReturnType<typeof register>>('policies')
   const [query, type] = useState('')
   const tables = register(bank, vi)
-  const labels = { policies: t('Quy định', 'Policies'), requests: t('Mua sắm', 'Requests'),
+  const labels = { policies: t('Quy định', 'Policies'), requests: t('Mua sắm', 'Purchase requests'),
     terminals:t('Máy ATM','Terminals'),balances:t('Cân quỹ','Cash proof'),journals:t('Nhật ký','Journals'),
     disputes:t('Tra soát','Disputes'),findings:t('Phát hiện','Findings'),actions:t('Khắc phục','Actions'),
     proofs:t('Bằng chứng','Evidence'),grants:t('Quyền','Grants'),
@@ -88,6 +90,7 @@ export function BankLibrary({ bank }: { bank: Bank }) {
   const { t, vi } = useLanguage()
   const [open, toggle] = useState(false)
   const profile = bank.profile[0]
+  const role = roles.find(key => staff[key].id === profile.code)
   return <section className="bank-library">
     <button className="bank-toggle" aria-expanded={open} onClick={() => toggle(!open)}>
       <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
@@ -96,7 +99,7 @@ export function BankLibrary({ bank }: { bank: Bank }) {
         <circle fill="#00aeef" cx="132" cy="51" r="13"/>
         <path fill="#203f96" d="M171 2H222C256 2 263 35 245 47C270 59 262 100 228 100H171V82H225C243 82 243 60 225 60H188V41H221C235 41 235 20 221 20H171Z"/>
       </svg>
-      <span><strong>{profile.name}</strong><small>{vi ? profile.team : profile.code === 'IT-042' ? 'Infrastructure Operations' : profile.role} · {profile.platform}</small></span>
+      <span><strong>{profile.name}</strong><small>{role ? staff[role][vi ? 'vi' : 'en'] : vi ? profile.team : profile.role} · {profile.platform}</small></span>
       <span className="bank-open">{t('Hồ sơ và quy định', 'Records & policies')}<small>{profile.asOf}</small></span>
       <ChevronDown size={17}/>
     </button>

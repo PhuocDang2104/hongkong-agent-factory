@@ -1,3 +1,5 @@
+import { stateLabel, workerRoles } from './factoryCopy'
+import { sessionRequest, sessionTitle } from './presets'
 import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
@@ -28,7 +30,7 @@ import {
   TaskRow,
   Team,
 } from './Workspace'
-import { titleOf, type Run, type Person } from './factory'
+import { type Run, type Person } from './factory'
 import { stamp } from './model'
 import { Portrait } from './Portrait'
 import { Query } from './Query'
@@ -75,7 +77,7 @@ export function Finder({
   filter?: string
   onFilter: (query: string) => void
 }) {
-  const { t } = useLanguage()
+  const { vi, t } = useLanguage()
   const [q, type] = useState(''),
     [visible, open] = useState(false),
     [cursor, highlight] = useState(0)
@@ -91,7 +93,7 @@ export function Finder({
   const { run } = work
   const list = [
     ...work.sessions.map((s) => ({
-      label: titleOf(s),
+      label: sessionTitle(s, vi),
       kind: 'Agent',
       go: () => canvas(s.id),
     })),
@@ -143,7 +145,7 @@ export function Finder({
           ref={input}
           type="search"
           value={filter ?? q}
-          aria-label={filter === undefined ? t('Tìm trong không gian làm việc', 'Search workspace') : label}
+          aria-label={filter === undefined ? t('Tìm kiếm trong Factory', 'Search workspace') : label}
           placeholder={filter === undefined ? t('Tìm agent, nhân sự và công việc', 'Search agents, workers and tasks') : label}
           onFocus={() => open(true)}
           onChange={(e) => {
@@ -210,7 +212,7 @@ export function Finder({
 }
 
 export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
-  const { t } = useLanguage()
+  const { vi, t } = useLanguage()
   const [view, setView] = useState<AgentView>('Cards')
   const server = useServer()
   const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
@@ -222,7 +224,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
         <h2>{t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page)}</h2>
         {page === 'Agents' ? <>
           <AgentViewPicker view={view} change={setView}/>
-          <small>{actions.ops.desks.length} {t('đã có bàn', 'assigned')}</small>
+          <small>{actions.ops.desks.length} {t('agent', actions.ops.desks.length === 1 ? 'agent' : 'agents')}</small>
         </> : (
           <>
             <div role="group" className="switch-mode archive-views" aria-label={t('Chế độ xem kho lưu trữ', 'Archive views')}>
@@ -255,8 +257,8 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
           <>
             <div className="work-intro">
               <div>
-                <h2>{run.revision?.spec.title ?? titleOf(run.session)}</h2>
-                <p>{run.revision?.request ?? t('Mở Query để bắt đầu.', 'Open Query to start a build.')}</p>
+                <h2>{sessionTitle(run.session, vi, run.revision)}</h2>
+                <p>{run.revision ? sessionRequest(run.session, vi, run.revision) : t('Mở Query để bắt đầu.', 'Open Query to start a build.')}</p>
               </div>
               <RunSummary run={run} />
             </div>
@@ -285,26 +287,42 @@ const duties: Record<string, string> = {
   jude: 'Checks the state of the build and identifies the version and package ready for handoff.',
 }
 
+const workerDuties: Record<string, string> = {
+  iris: 'Làm rõ nhu cầu và chuyển yêu cầu thành đặc tả cho nhóm.',
+  ava: 'Xác định phạm vi và cách nghiệm thu từng tính năng.',
+  owen: 'Xác định tên và kiểu dữ liệu cho từng trường.',
+  atlas: 'Chọn module và thiết kế cách biểu mẫu, bộ nhớ trên máy và chức năng xuất dữ liệu phối hợp.',
+  mia: 'Sắp xếp các trường và áp dụng giao diện đã chọn.',
+  kai: 'Tạo giao diện thêm, sửa và xóa bản ghi.',
+  nova: 'Thiết lập tìm kiếm và tính tổng cho các trường số theo yêu cầu.',
+  theo: 'Thiết kế các tình huống kiểm thử cho biểu mẫu và thao tác được yêu cầu.',
+  zara: 'Kiểm tra quyền truy cập mạng, cách lưu và xuất dữ liệu trước khi phát hành.',
+  jude: 'Kiểm tra trạng thái bản dựng, xác định phiên bản và gói sẵn sàng bàn giao.',
+}
+
 function FactoryProfile({ run, person }: { run: Run; person: Person }) {
-  const [input, step, output] = roles[person.id] ?? ['Brief', person.role, 'Handoff']
-  const details = assignment(run, person).slice(3, 5)
+  const { vi, t } = useLanguage()
+  const [input, step, output] = (vi ? workerRoles : roles)[person.id] ?? ['Brief', person.role, 'Handoff']
+  const details = vi && run.revision
+    ? [sessionTitle(run.session, vi, run.revision) + ' · v' + run.version, sessionRequest(run.session, vi, run.revision)]
+    : assignment(run, person).slice(3, 5)
   return (
-    <section className="factory-profile" aria-label="Factory agent profile">
+    <section className="factory-profile" aria-label={t('Thông tin agent', 'Factory agent profile')}>
       <div className="bio">
         <Portrait id={person.id} />
         <span><strong>{person.name}</strong><small>{person.role}</small></span>
         <Status state={person.state} />
       </div>
-      <div className="profile-lock"><LockKeyhole /> Factory preset · Read only</div>
-      <p>{duties[person.id] ?? person.task?.detail}</p>
-      <div className="profile-flow" role="group" aria-label="Input and output">
-        <div><FileInput /><small>Input</small><b>{input}</b></div>
+      <div className="profile-lock"><LockKeyhole /> {t('Mẫu có sẵn · Chỉ đọc', 'Factory preset · Read only')}</div>
+      <p>{vi ? workerDuties[person.id] : duties[person.id] ?? person.task?.detail}</p>
+      <div className="profile-flow" role="group" aria-label={t('Đầu vào và đầu ra', 'Input and output')}>
+        <div><FileInput /><small>{t('Đầu vào', 'Input')}</small><b>{input}</b></div>
         <ArrowRight />
-        <div><Bot /><small>Role</small><b>{step}</b></div>
+        <div><Bot /><small>{t('Vai trò', 'Role')}</small><b>{step}</b></div>
         <ArrowRight />
-        <div><FileOutput /><small>Output</small><b>{output}</b></div>
+        <div><FileOutput /><small>{t('Đầu ra', 'Output')}</small><b>{output}</b></div>
       </div>
-      <h3 className="log-caption">Current assignment</h3>
+      <h3 className="log-caption">{t('Công việc hiện tại', 'Current assignment')}</h3>
       {details.map((row, i) => <p className="profile-detail" key={i}>{row}</p>)}
       <AgentLog run={run} person={person} />
     </section>
@@ -323,7 +341,7 @@ export function Sidebar({
   close,
   ...actions
 }: Actions & { mode: Mode; selected: string; close: () => void }) {
-  const { t } = useLanguage()
+  const { vi, t } = useLanguage()
   const labels = { Agents: 'Agent', Workers: 'Nhân sự', Activity: 'Hoạt động', Query: 'Query' }
   const { work, inspect, show, locate } = actions
   const server = useServer()
@@ -362,7 +380,7 @@ export function Sidebar({
         <EnterpriseActivity/>
       ) : server.active && mode==='Workers' ? (
         <div className="sv sv-workers">
-          {selected && <button onClick={() => show('Workers')}><ArrowLeft/> All workers</button>}
+          {selected && <button onClick={() => show('Workers')}><ArrowLeft/> {t('Tất cả nhân sự', 'All workers')}</button>}
           {run.people.filter(p => !selected || selected===p.id || selected===p.room).map(p =>
             <button key={p.id} onClick={() => inspect(p.id)}>
               <Portrait id={p.id}/> {p.name} · {p.role}
@@ -377,7 +395,7 @@ export function Sidebar({
         <>
           {mode !== 'Agents' && (
             <div className="side-session">
-              <small>Build session</small>
+              <small>{t('Phiên làm việc', 'Build session')}</small>
               <SessionSelect work={work} />
             </div>
           )}
@@ -395,7 +413,7 @@ export function Sidebar({
                     <button key={p.id} onClick={() => inspect(p.id)}>
                       <Portrait id={p.id} />
                       <span>
-                        <b>{p.name}</b> · Working<small>{p.task?.title}</small>
+                        <b>{p.name}</b> {t('· Đang làm', '· Working')}<small>{p.task?.title}</small>
                       </span>
                       <ArrowUpRight />
                     </button>
@@ -410,7 +428,7 @@ export function Sidebar({
                   onClick={() => (person ? inspect(department.id) : show('Workers'))}
                 >
                   <ArrowLeft />
-                  {person ? department.name : 'All workers'}
+                  {person ? department.name : t('Tất cả nhân sự', 'All workers')}
                 </button>
                 {person ? (
                   <FactoryProfile run={run} person={person} />
@@ -424,7 +442,7 @@ export function Sidebar({
                     {department.team.map((p) => (
                       <TaskRow run={run} key={p.id} person={p} onAgent={inspect} />
                     ))}
-                    <h3 className="log-caption">Recent activity</h3>
+                    <h3 className="log-caption">{t('Hoạt động gần đây', 'Recent activity')}</h3>
                     {run.events
                       .filter((event) => department.team.some((a) => a.id === event.task.agent))
                       .slice(0, 4)
@@ -435,12 +453,12 @@ export function Sidebar({
                               ? stamp(event.time)
                               : new Date(event.time * 1000).toLocaleTimeString('en-GB')}
                           </code>
-                          {department.team.find((a) => a.id === event.task.agent)?.name} {event.verb} ·{' '}
+                          {department.team.find((a) => a.id === event.task.agent)?.name} {stateLabel(event.verb, vi)} ·{' '}
                           {event.task.title}
                         </div>
                       ))}
                     {!department.team.some((a) => a.state === 'Working' || a.state === 'Done') && (
-                      <p className="event-note">No activity yet.</p>
+                      <p className="event-note">{t('Chưa có hoạt động.', 'No activity yet.')}</p>
                     )}
                     <div className="mini-jobs">
                       {department.team.map((p) => (
@@ -458,7 +476,7 @@ export function Sidebar({
                 )}
                 <button className="light-button locate-worker" onClick={() => locate(selected)}>
                   <Layers />
-                  Locate in 3D
+                  {t('Xem trong 3D', 'Locate in 3D')}
                 </button>
               </>
             ) : (
@@ -474,7 +492,7 @@ export function Sidebar({
                       <Portrait id={p.id} />
                       <span>
                         <b>{p.name}</b> · {p.role}
-                        <small>{p.task?.title ?? 'No assignment'}</small>
+                        <small>{p.task?.title ?? t('Chưa được giao việc', 'No assignment')}</small>
                       </span>
                       <Status state={p.state} />
                     </button>

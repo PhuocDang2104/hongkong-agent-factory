@@ -1,8 +1,16 @@
+import { useLanguage } from './language'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowDownLeft, ChevronDown, ArrowUpRight, Blocks, Bot, Box, FileText, Layers, Maximize, Minus, Monitor, Play, Plus, RefreshCw, Workflow, Wrench, X } from 'lucide-react'
 import { captions, combine, dragTargets, layout, neighbors, shortLabel, type GraphNode, type GraphPage, type Point } from './knowledgeMap'
 import { explain, request } from './enterprise'
 import './knowledge.css'
+
+const terms: Record<string,string> = {
+  Skill: 'Kỹ năng', Tool: 'Công cụ', Release: 'Bản phát hành', Desk: 'Vị trí', Run: 'Lần chạy',
+  Source: 'Nguồn', Step: 'Bước', Owner: 'Người phụ trách', Context: 'Ngữ cảnh',
+  REQUIRES: 'cần', ASSIGNED_TO: 'gán cho', USES: 'sử dụng', FEEDS: 'chuyển dữ liệu đến',
+}
+const kindName = (name: string, vi: boolean) => vi ? terms[name] ?? name : name
 
 const symbols = { Agent:Bot, Skill:Blocks, Tool:Wrench, Workflow, Release:Layers }
 const kinds = [...Object.keys(symbols), 'Desk', 'Run', 'Source', 'TestCase', 'Capability', 'Schema', 'Case', 'Step', 'StepRun', 'Owner', 'Claim', 'Context']
@@ -16,6 +24,7 @@ const initial = {x:0,y:0,zoom:1}
 const clamp = (min:number, n:number, max:number)=>Math.min(max,Math.max(min,n))
 
 function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:string; focus:string; choose:(id:string)=>void}) {
+  const { vi, t } = useLanguage()
   const [points, position] = useState<Map<string,Point>>(() => new Map())
   const [camera, pan] = useState(initial)
   const [size, measure] = useState({width:0,height:0})
@@ -120,7 +129,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
   }
   const colors = [ 'Agent','Workflow','Skill','Tool','Release','Other' ]
   return <div className="kg-map">
-    <svg className="kg-space" aria-label="Dependency graph" role="group"
+    <svg className="kg-space" aria-label={t('Sơ đồ phụ thuộc', 'Dependency graph')} role="group"
       onPointerDown={start} onPointerMove={move} onPointerCancel={stop} onPointerUp={stop}
       onWheel={e => {
         const r=e.currentTarget.getBoundingClientRect()
@@ -173,7 +182,7 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
           const core=colors.includes(node.kind)?node.kind:'Other'
           const glyph=core!=='Release' && (r>=9.4||highlighted)
           return <g key={node.id} data-node={node.id} data-kind={node.kind} aria-pressed={current}
-            tabIndex={0} role="button" aria-label={node.kind+' '+node.label+version(node)}
+            tabIndex={0} role="button" aria-label={kindName(node.kind, vi)+' '+node.label+version(node)}
             opacity={!active||nearby.has(node.id)?1:.32}
             onPointerEnter={()=>{if(!drag.current) highlight(node.id)}} onPointerLeave={()=>{if(!drag.current) highlight('')}}
             onFocus={()=>highlight(node.id)} onBlur={()=>highlight('')}
@@ -195,14 +204,15 @@ function Diagram({page, selected, focus, choose}:{page:GraphPage; selected:strin
       </g>
     </svg>
     <div className="kg-zoom">
-      <button aria-label="Zoom in" onClick={()=>zoomBy(1.3)}><Plus/></button>
-      <button aria-label="Zoom out" onClick={()=>zoomBy(.77)}><Minus/></button>
-      <button aria-label="Fit graph" onClick={()=>fit(points)}><Maximize/></button>
+      <button aria-label={t('Phóng to', 'Zoom in')} onClick={()=>zoomBy(1.3)}><Plus/></button>
+      <button aria-label={t('Thu nhỏ', 'Zoom out')} onClick={()=>zoomBy(.77)}><Minus/></button>
+      <button aria-label={t('Vừa khung sơ đồ', 'Fit graph')} onClick={()=>fit(points)}><Maximize/></button>
     </div>
   </div>
 }
 
 function Details({node, choose, browser}:{node:GraphNode; choose:(id:string)=>void; browser?:GraphPage}) {
+  const { vi, t } = useLanguage()
   const [remote, show] = useState<GraphPage>()
   const local = browser ?? remote
   const [error, fail] = useState('')
@@ -222,33 +232,33 @@ function Details({node, choose, browser}:{node:GraphNode; choose:(id:string)=>vo
   }
   const list = (title:string,nodes:GraphNode[]) => <details className="kg-relation">
     <summary>{title} · {nodes.length}<ChevronDown/></summary>
-    {nodes.length === 0 && <p>None in scope</p>}
+    {nodes.length === 0 && <p>{t('Không có kết quả trong phạm vi này', 'None in scope')}</p>}
     {nodes.map(n=><button key={n.id} onClick={()=>choose(n.id)}>{related(n)}<ArrowUpRight/></button>)}
   </details>
   const links=local?.edges.filter(e=>e.source===node.id||e.target===node.id) ?? []
-  return <section className="kg-detail" aria-label="Node details">
-    <div className="kg-label" data-kind={node.kind}><Symbol/> {node.kind}{version(node)}
-      <button aria-label="Close node details" onClick={() => choose('')}><X/></button>
+  return <section className="kg-detail" aria-label={t('Chi tiết nút', 'Node details')}>
+    <div className="kg-label" data-kind={node.kind}><Symbol/> {kindName(node.kind, vi)}{version(node)}
+      <button aria-label={t('Đóng chi tiết nút', 'Close node details')} onClick={() => choose('')}><X/></button>
     </div>
     <h2>{node.label}</h2>
-    {node.revoked && <strong>Revoked</strong>}
+    {node.revoked && <strong>{t('Đã thu hồi', 'Revoked')}</strong>}
     <p>{node.description}</p>
     <code>{node.id}</code>
     {error && <p role="alert">{error}</p>}
     {local && <>
-      {!browser && list('Revocation impact', local.impact)}
-      {!browser && list('Used by', local.usage)}
+      {!browser && list(t('Ảnh hưởng khi thu hồi', 'Revocation impact'), local.impact)}
+      {!browser && list(t('Được dùng bởi', 'Used by'), local.usage)}
       <details className="kg-relation" open>
-        <summary>Relationships · {links.length}{local.more?'+':''}<ChevronDown/></summary>
-        {links.length===0 && <p>No visible connections</p>}
+        <summary>{t('Quan hệ ·', 'Relationships ·')} {links.length}{local.more?'+':''}<ChevronDown/></summary>
+        {links.length===0 && <p>{t('Chưa có kết nối', 'No visible connections')}</p>}
         {links.map((e,i)=>{
           const from=e.source===node.id
           const next=from?e.target:e.source
           const target=local.nodes.find(n=>n.id===next)
           return <button key={i} onClick={()=>choose(next)}>
             <span>{target?related(target):next}
-              <small>{from?<ArrowUpRight aria-label="Outgoing"/>:<ArrowDownLeft aria-label="Incoming"/>}
-                {from?'Out':'In'} · {e.type.toLowerCase().replaceAll('_',' ')}</small>
+              <small>{from?<ArrowUpRight aria-label={t('Chiều đi', 'Outgoing')}/>:<ArrowDownLeft aria-label={t('Chiều đến', 'Incoming')}/>}
+                {from?t('Đi', 'Out'):t('Đến', 'In')} · {vi && terms[e.type] || e.type.toLowerCase().replaceAll('_',' ')}</small>
             </span>
           </button>
         })}
@@ -259,19 +269,21 @@ function Details({node, choose, browser}:{node:GraphNode; choose:(id:string)=>vo
 
 // The standalone browser build has no permission to query the enterprise graph.
 export function BrowserGraph({page}:{page:GraphPage}) {
+  const { t } = useLanguage()
   const [selected, select] = useState('')
   const current = page.nodes.find(n => n.id === selected)
   return <div className="kg-view">
     <div className="kg-content">
       {page.nodes.length > 0
         ? <Diagram page={page} selected={current?.id ?? ''} focus="" choose={select}/>
-        : <div className="kg-empty" role="status">No matching agents.</div>}
+        : <div className="kg-empty" role="status">{t('Không tìm thấy agent phù hợp.', 'No matching agents.')}</div>}
       {current && <Details key={current.id} node={current} choose={select} browser={page}/>}
     </div>
   </div>
 }
 
 export function KnowledgeGraph({filter}:{filter:string}) {
+  const { vi, t } = useLanguage()
   const [pageSize, resize] = useState(() => innerWidth<640 ? 12 : 36)
   useEffect(() => {
     const mobile = matchMedia('(max-width:639px)')
@@ -323,33 +335,33 @@ export function KnowledgeGraph({filter}:{filter:string}) {
   const current = selected ?? page?.nodes.find(n => n.id===scope)
   return <div className="kg-view">
     <div className="kg-controls">
-      <div className="switch-mode" role="group" aria-label="Graph scope">
-        <button aria-pressed={!scope} onClick={() => focus('')}>Global Graph</button>
-        <button aria-pressed={!!scope} disabled={!current} title="Select a node first" onClick={() => focus(current?.id ?? '')}>Local Graph</button>
+      <div className="switch-mode" role="group" aria-label={t('Phạm vi sơ đồ', 'Graph scope')}>
+        <button aria-pressed={!scope} onClick={() => focus('')}>{t('Toàn bộ sơ đồ', 'Global Graph')}</button>
+        <button aria-pressed={!!scope} disabled={!current} title={t('Chọn một nút trước', 'Select a node first')} onClick={() => focus(current?.id ?? '')}>{t('Sơ đồ liên quan', 'Local Graph')}</button>
       </div>
       <span className="flex"/>
-      <select aria-label="Node type" value={kind} onChange={e => {select(undefined); setKind(e.target.value)}}>
-        <option value="">All types</option>
-        {kinds.map(k => <option key={k}>{k}</option>)}
+      <select aria-label={t('Loại nút', 'Node type')} value={kind} onChange={e => {select(undefined); setKind(e.target.value)}}>
+        <option value="">{t('Tất cả các loại', 'All types')}</option>
+        {kinds.map(k => <option key={k} value={k}>{kindName(k, vi)}</option>)}
       </select>
-      <label>Depth <input type="range" aria-label="Depth" min="1" max="4" value={depth} onChange={e => setDepth(+e.target.value)}/> {depth}</label>
+      <label>{t('Độ sâu', 'Depth')} <input type="range" aria-label={t('Độ sâu', 'Depth')} min="1" max="4" value={depth} onChange={e => setDepth(+e.target.value)}/> {depth}</label>
     </div>
     <div className="kg-content">
       {page && page.nodes.length > 0 && <Diagram page={page} selected={current?.id ?? ''} focus={scope} choose={choose}/>}
       {current && <Details key={current.id} node={current} choose={id => { if (!id) focus(''); choose(id) }}/>}
-      {!page?.nodes.length && <div className="kg-empty" role="status">{loading ? 'Loading graph…' : error || 'No matching nodes in your workspace.'}</div>}
+      {!page?.nodes.length && <div className="kg-empty" role="status">{loading ? t('Đang tải sơ đồ…', 'Loading graph…') : error || t('Không có nút phù hợp trong không gian làm việc.', 'No matching nodes in your workspace.')}</div>}
     </div>
     <div className="kg-bottom">
-      {Object.entries(symbols).map(([k,Symbol]) => <button data-kind={k} aria-pressed={k===kind} key={k} onClick={() => {select(undefined);setKind(k===kind?'':k)}}><Symbol/>{k}</button>)}
+      {Object.entries(symbols).map(([k,Symbol]) => <button data-kind={k} aria-pressed={k===kind} key={k} onClick={() => {select(undefined);setKind(k===kind?'':k)}}><Symbol/>{kindName(k, vi)}</button>)}
       <span className="flex"/>
-      {page && <span title={page.as_of}>{page.source} · {page.nodes.length} nodes{page.pending?' · '+page.pending+' pending':''}</span>}
-      {page && !error && <button aria-label="Refresh graph" disabled={loading} onClick={() => {
+      {page && <span title={page.as_of}>{page.source} · {page.nodes.length} {t('nút', 'nodes')}{page.pending?' · '+page.pending+t(' đang chờ', ' pending'):''}</span>}
+      {page && !error && <button aria-label={t('Làm mới sơ đồ', 'Refresh graph')} disabled={loading} onClick={() => {
         select(undefined)
         advance(0)
         refresh(retry+1)
       }}><RefreshCw/></button>}
-      {error ? <button onClick={() => refresh(retry+1)}>Retry</button> : page?.more &&
-        <button disabled={loading} onClick={() => advance(offset+pageSize)}>{loading?'Loading…':'Load more'}</button>}
+      {error ? <button onClick={() => refresh(retry+1)}>{t('Thử lại', 'Retry')}</button> : page?.more &&
+        <button disabled={loading} onClick={() => advance(offset+pageSize)}>{loading?t('Đang tải…', 'Loading…'):t('Tải thêm', 'Load more')}</button>}
     </div>
   </div>
 }

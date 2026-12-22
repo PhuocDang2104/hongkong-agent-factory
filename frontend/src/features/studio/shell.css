@@ -1,4 +1,5 @@
 .studio {
+  grid-template-columns: minmax(0, 1fr);
   --ink: #17233e;
   --sub: #52617c;
   --surface: #fff;

@@ -29,7 +29,7 @@ describe('Agent and worker desks', () => {
     expect(both).toHaveLength(3)
     expect(both[1]).toMatchObject({ index: 1, version: 1, title: 'Industry news digest' })
     const draft = desksFor([{ ...news, versions: [pending] }])
-    expect(() => execute(draft, {}, 'source', 10)).toThrow(/completed build/)
+    expect(() => execute(draft, {}, 'source', 10)).toThrow(/Each agent needs a finished version/)
   })
 
   it('keeps legacy tools recoverable and preserves newly assigned desks with the same name', () => {
