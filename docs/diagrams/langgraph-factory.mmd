@@ -1,0 +1,57 @@
+---
+config:
+  flowchart:
+    nodeSpacing: 32
+    rankSpacing: 36
+    padding: 12
+    wrappingWidth: 220
+---
+flowchart TD
+  Q[/"Query · Canvas · Agents"/] --> R{"Lệnh có cần dựng?"}
+  R -->|"Chạy hoặc hỏi"| E[["Runtime hoặc trợ lý"]]
+  R -->|"Tạo mới"| I{"Đã rõ tác vụ?"}
+  I -->|"Chưa rõ"| H["REVIEW · Chọn lại tác vụ"]
+  H -.->|"Gửi lại"| I
+  I -.->|"Thiếu skill"| D[["EXTEND · Phát triển<br/>và đăng ký riêng"]]
+  D -.->|"Đăng ký xong"| I
+  I -->|"Có"| B["Product & Business<br/>Yêu cầu và ca nghiệm thu"]
+  R -->|"Sửa nháp"| REV["Kiểm phiên bản<br/>Biên dịch lại"]
+  B -->|"CONFIRM"| K["Solution Architecture<br/>Nguồn, quyền và kế hoạch"]
+  REV --> K
+  DB[("PostgreSQL<br/>Quyền và release")] -.-> K
+  K --> P{"Đủ quyền và skill<br/>còn hiệu lực?"}
+  P -->|"Không"| G["BLOCKED · Xin quyền<br/>hoặc thu hẹp phạm vi"]
+  G -.->|"Sửa và kiểm lại"| K
+  P -->|"Có"| A{"Decision Model<br/>Chọn chiến lược"}
+  A -->|"REUSE"| V["Chọn bản cùng digest"]
+  A -->|"CONFIGURE · COMPOSE"| W["Cấu hình hoặc ghép skill"]
+  V --> PLAN["Chốt kế hoạch dựng"]
+  W --> PLAN
+  PLAN -->|"PROPOSE nếu tạo mới"| FORK["Software Engineering<br/>Phân việc theo đặc tả"]
+  FORK --> M["Giao diện<br/>UISpec"]
+  FORK --> C["Logic và SkillLock<br/>ToolSpec"]
+  FORK --> N["Kết nối skill<br/>WorkflowSpec"]
+  M --> J["Hợp nhất ba đầu ra"]
+  C --> J
+  N --> J
+  J -->|"BUILD · Chạy thử"| T["Quality & Risk<br/>Sandbox và chính sách"]
+  T --> F{"Kết quả đạt?"}
+  F -->|"Không"| X["BLOCKED · Giữ bản cũ"]
+  X -.->|"Sửa rồi thử lại"| K
+  F -->|"Có, duyệt tại TESTED"| OPS["Platform Operations<br/>Đóng gói ReleaseManifest"]
+  OPS --> U{"Áp dụng tại bàn?"}
+  U -->|"Chưa"| S(["APPROVED · Chờ Apply"])
+  U -->|"Apply"| VALID{"Quyền và bản thử<br/>còn hợp lệ?"}
+  VALID -->|"Không"| HOLD(["Dừng và giữ bản cũ"])
+  VALID -->|"Có"| L["APPLIED · Tạo release<br/>và cập nhật bàn"]
+  classDef gate fill:#FFF5DF,stroke:#CD8A31,color:#703A05
+  classDef dept fill:#EAF2FF,stroke:#6793DC,color:#153C88
+  classDef stop fill:#FFEDEF,stroke:#DB8794,color:#81253A
+  classDef ok fill:#DDF6EF,stroke:#36A08E,color:#045347
+  classDef step fill:#F6F8FC,stroke:#94A9C2,color:#172E4C
+  class R,I,P,A,F,U,VALID gate
+  class B,K,T,OPS,FORK dept
+  class M,C,N,J step
+  class G,X,HOLD stop
+  class L,S,E ok
+  class Q,H,REV,DB,V,W,D,PLAN step

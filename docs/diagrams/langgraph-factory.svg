@@ -1,0 +1,204 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 3020" width="1540" height="3020" role="img">
+  <title>ATOMS · 01    Luồng nhà máy   /   Studio Enterprise</title>
+  <defs>
+    <marker id="arr566D88" markerWidth="6" markerHeight="6" refX="5.7" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6Z" fill="#566D88" />
+    </marker>
+    <marker id="arr2157CD" markerWidth="6" markerHeight="6" refX="5.7" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6Z" fill="#2157CD" />
+    </marker>
+    <marker id="arr007868" markerWidth="6" markerHeight="6" refX="5.7" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6Z" fill="#007868" />
+    </marker>
+    <marker id="arr6742B6" markerWidth="6" markerHeight="6" refX="5.7" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6Z" fill="#6742B6" />
+    </marker>
+    <marker id="arrA4540A" markerWidth="6" markerHeight="6" refX="5.7" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6Z" fill="#A4540A" />
+    </marker>
+  </defs>
+  <g>
+    <rect width="1540" height="3020" fill="#ffffff" />
+    <rect x="60" y="139" width="1420" height="646" rx="19" fill="#F5F8FD" />
+    <rect x="60" y="814" width="1420" height="771" rx="19" fill="#F5F8FD" />
+    <rect x="60" y="1620" width="1420" height="777" rx="19" fill="#F5F8FD" />
+    <rect x="60" y="2436" width="1420" height="556" rx="19" fill="#F1F9F7" />
+  </g>
+  <g>
+    <polyline points="580.0,344.0 450.0,344.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+    <polyline points="770.0,236.0 770.0,281.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,407.0 770.0,457.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="580.0,520.0 450.0,520.0" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arrA4540A)" />
+    <polyline points="280.0,563.0 280,608 675,608 675.0,551.5" fill="none" stroke="#566D88" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr566D88)" />
+    <polyline points="960.0,520.0 1090.0,520.0" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr6742B6)" />
+    <polyline points="1260.0,563.0 1260,608 865,608 865.0,551.5" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr6742B6)" />
+    <polyline points="770.0,583.0 770.0,657.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="960.0,344.0 1454,344 1454,700 1430.0,700.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,743.0 770.0,878.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="1260.0,743.0 1260,921 940.0,921.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="442.0,921.0 600.0,921.0" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr6742B6)" />
+    <polyline points="770.0,964.0 770.0,1017.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="960.0,1080.0 1090.0,1080.0" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arrA4540A)" />
+    <polyline points="1260.0,1037.0 1260,1000 855,1000 855.0,964.0" fill="none" stroke="#566D88" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr566D88)" />
+    <polyline points="770.0,1143.0 770.0,1186.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="580.0,1249.0 449,1249 449.0,1345.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="960.0,1249.0 1091,1249 1091.0,1345.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="449.0,1431.0 449,1520 600.0,1520.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="1091.0,1431.0 1091,1520 940.0,1520.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,1743.0 770,1774 310,1774 310.0,1805.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="310.0,1891.0 310,1922 770,1922 770.0,1953.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,1743.0 770,1774 1230,1774 1230.0,1805.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="1230.0,1891.0 1230,1922 770,1922 770.0,1953.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,1743.0 770.0,1805.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,1891.0 770.0,1953.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,1556.0 770.0,1657.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,2039.0 770.0,2107.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="770.0,2193.0 770.0,2247.0" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr2157CD)" />
+    <polyline points="960.0,2310.0 1090.0,2310.0" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arrA4540A)" />
+    <polyline points="1430.0,2310.0 1500,2310 1500,822 855,822 855.0,878.0" fill="none" stroke="#566D88" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr566D88)" />
+    <polyline points="770.0,2373.0 770.0,2477.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+    <polyline points="770.0,2563.0 770.0,2622.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+    <polyline points="960.0,2685.0 1090.0,2685.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+    <polyline points="770.0,2748.0 770.0,2810.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+    <polyline points="580.0,2873.0 450.0,2873.0" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arrA4540A)" />
+    <polyline points="960.0,2873.0 1090.0,2873.0" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="none" marker-end="url(#arr007868)" />
+  </g>
+  <g>
+    <text x="46" y="64.56" fill="#2157CD" font-size="34" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">ATOMS</text>
+    <text x="220" y="64.56" fill="#112846" font-size="34" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">01    Luồng nhà máy   /   Studio Enterprise</text>
+    <text x="48" y="109.8" fill="#566D88" font-size="20" font-family="Arial, sans-serif" font-weight="400" text-anchor="start">Đọc từ trên xuống. Nét đứt chỉ dữ liệu tham chiếu hoặc thao tác cần thực hiện riêng.</text>
+    <text x="86" y="176.8" fill="#2157CD" font-size="20" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">01    TIẾP NHẬN YÊU CẦU</text>
+    <polygon points="596.0,164.0 960.0,164.0 944.0,236.0 580.0,236.0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8" />
+    <text x="770" y="207.48" fill="#2157CD" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Query · Canvas · Agents</text>
+    <polygon points="580.0,344 770,281.0 960.0,344 770,407.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="351.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Cần dựng?</text>
+    <rect x="110.0" y="301.0" width="340" height="86" rx="0" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8" />
+    <path d="M121.0 301.0 v86" stroke="#82CDBD" stroke-width="2" />
+    <path d="M439.0 301.0 v86" stroke="#82CDBD" stroke-width="2" />
+    <text x="280" y="338.48" fill="#007868" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Runtime hoặc trợ lý</text>
+    <text x="280" y="364.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Chạy release hoặc giải thích</text>
+    <rect x="451.5" y="319.0" width="127" height="22" rx="5" fill="#FFFFFF" />
+    <text x="515.0" y="335.44" fill="#007868" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Chạy hoặc hỏi</text>
+    <polygon points="580.0,520 770,457.0 960.0,520 770,583.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="527.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Đã rõ tác vụ?</text>
+    <rect x="733.5" y="421.0" width="73" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="437.44" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Tạo mới</text>
+    <rect x="110.0" y="477.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="280" y="514.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">REVIEW</text>
+    <text x="280" y="540.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Chọn lại tác vụ</text>
+    <rect x="478.5" y="495.0" width="73" height="22" rx="5" fill="#FFFFFF" />
+    <text x="515.0" y="511.44" fill="#A4540A" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Chưa rõ</text>
+    <rect x="421.925" y="583.0" width="73" height="22" rx="5" fill="#FFFFFF" />
+    <text x="458.425" y="599.44" fill="#566D88" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Gửi lại</text>
+    <rect x="1090.0" y="477.0" width="340" height="86" rx="0" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8" />
+    <path d="M1101.0 477.0 v86" stroke="#B8A3F3" stroke-width="2" />
+    <path d="M1419.0 477.0 v86" stroke="#B8A3F3" stroke-width="2" />
+    <text x="1260" y="514.48" fill="#6742B6" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">EXTEND</text>
+    <text x="1260" y="540.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Phát triển và đăng ký riêng</text>
+    <rect x="970.5" y="495.0" width="109" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1025.0" y="511.44" fill="#6742B6" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Thiếu skill</text>
+    <rect x="1022.575" y="583.0" width="118" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1081.575" y="599.44" fill="#6742B6" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Đăng ký xong</text>
+    <rect x="600.0" y="657.0" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8" />
+    <text x="770" y="694.48" fill="#2157CD" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Product &amp; Business</text>
+    <text x="770" y="720.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Yêu cầu và ca nghiệm thu</text>
+    <rect x="756.0" y="609.0" width="28" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="625.44" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Có</text>
+    <rect x="1090.0" y="657.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="1260" y="694.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Sửa bản nháp</text>
+    <text x="1260" y="720.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Kiểm phiên bản và biên dịch lại</text>
+    <rect x="1137.5" y="319.0" width="82" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1178.5" y="335.44" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Sửa nháp</text>
+    <text x="86" y="851.8" fill="#2157CD" font-size="20" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">02    NGUỒN VÀ CHIẾN LƯỢC</text>
+    <rect x="600.0" y="878.0" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8" />
+    <text x="770" y="915.48" fill="#2157CD" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Solution Architecture</text>
+    <text x="770" y="941.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Nguồn, quyền và kế hoạch</text>
+    <rect x="733.5" y="799.5" width="73" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="815.94" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">CONFIRM</text>
+    <path d="M118.0 881.0 a162.0 10 0 0 1 324 0 v80 a162.0 10 0 0 1 -324 0 Z M118.0 881.0 a162.0 10 0 0 0 324 0" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8" />
+    <text x="280" y="922.48" fill="#6742B6" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">PostgreSQL · RLS</text>
+    <text x="280" y="948.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Quyền và release</text>
+    <polygon points="580.0,1080 770,1017.0 960.0,1080 770,1143.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="1074.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Đủ quyền, skill</text>
+    <text x="770" y="1100.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">còn hiệu lực?</text>
+    <rect x="1090.0" y="1037.0" width="340" height="86" rx="0" stroke="#EDACB2" fill="#FFEEEF" stroke-width="1.8" />
+    <text x="1260" y="1074.48" fill="#A72B42" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">BLOCKED</text>
+    <text x="1260" y="1100.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Xin quyền hoặc thu hẹp phạm vi</text>
+    <rect x="997.5" y="1069.0" width="55" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1025.0" y="1085.44" fill="#A4540A" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Không</text>
+    <rect x="985.5" y="975.0" width="145" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1058.0" y="991.44" fill="#566D88" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Sửa và kiểm lại</text>
+    <polygon points="580.0,1249 770,1186.0 960.0,1249 770,1312.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="1243.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Decision Model</text>
+    <text x="770" y="1269.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Chọn chiến lược</text>
+    <rect x="756.0" y="1153.5" width="28" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="1169.94" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Có</text>
+    <rect x="279.0" y="1345.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="449" y="1382.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">REUSE</text>
+    <text x="449" y="1408.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Chọn bản cùng digest</text>
+    <rect x="921.0" y="1345.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="1091" y="1382.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">CONFIGURE · COMPOSE</text>
+    <text x="1091" y="1408.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Cấu hình hoặc ghép skill</text>
+    <rect x="600.0" y="1484.0" width="340" height="72" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="770" y="1527.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Chốt kế hoạch dựng</text>
+    <text x="86" y="1657.8" fill="#2157CD" font-size="20" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">03    XÂY DỰNG VÀ KIỂM THỬ</text>
+    <rect x="600.0" y="1657.0" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8" />
+    <text x="770" y="1694.48" fill="#2157CD" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Software Engineering</text>
+    <text x="770" y="1720.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Phân việc theo đặc tả</text>
+    <rect x="140.0" y="1805.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="310" y="1842.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Giao diện</text>
+    <text x="310" y="1868.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">UISpec</text>
+    <rect x="600.0" y="1805.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="770" y="1842.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Logic và SkillLock</text>
+    <text x="770" y="1868.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">ToolSpec</text>
+    <rect x="1060.0" y="1805.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="1230" y="1842.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Kết nối skill</text>
+    <text x="1230" y="1868.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">WorkflowSpec</text>
+    <rect x="600.0" y="1953.0" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8" />
+    <text x="770" y="2003.48" fill="#112846" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Hợp nhất ba đầu ra</text>
+    <rect x="679.5" y="1595.5" width="181" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="1611.94" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">PROPOSE nếu tạo mới</text>
+    <rect x="600.0" y="2107.0" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8" />
+    <text x="770" y="2144.48" fill="#2157CD" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Quality &amp; Risk</text>
+    <text x="770" y="2170.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Sandbox và chính sách</text>
+    <rect x="693.0" y="2062.0" width="154" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="2078.44" fill="#2157CD" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">BUILD · Chạy thử</text>
+    <polygon points="580.0,2310 770,2247.0 960.0,2310 770,2373.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="2317.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Kết quả đạt?</text>
+    <rect x="1090.0" y="2267.0" width="340" height="86" rx="0" stroke="#EDACB2" fill="#FFEEEF" stroke-width="1.8" />
+    <text x="1260" y="2304.48" fill="#A72B42" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">BLOCKED</text>
+    <text x="1260" y="2330.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Giữ bản đang hoạt động</text>
+    <rect x="997.5" y="2299.0" width="55" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1025.0" y="2315.44" fill="#A4540A" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Không</text>
+    <rect x="1039.3715000000002" y="797.0" width="145" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1111.8715000000002" y="813.44" fill="#566D88" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Sửa rồi thử lại</text>
+    <text x="86" y="2473.8" fill="#007868" font-size="20" font-family="Arial, sans-serif" font-weight="700" text-anchor="start">04    ĐÓNG GÓI VÀ ÁP DỤNG</text>
+    <rect x="600.0" y="2477.0" width="340" height="86" rx="0" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8" />
+    <text x="770" y="2514.48" fill="#007868" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Platform Operations</text>
+    <text x="770" y="2540.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Đóng gói ReleaseManifest</text>
+    <rect x="675.0" y="2414.0" width="190" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="2430.44" fill="#007868" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Có, duyệt tại TESTED</text>
+    <polygon points="580.0,2685 770,2622.0 960.0,2685 770,2748.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="2692.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Áp dụng tại bàn?</text>
+    <rect x="1090.0" y="2642.0" width="340" height="86" rx="43.0" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8" />
+    <text x="1260" y="2679.48" fill="#007868" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">APPROVED</text>
+    <text x="1260" y="2705.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Chờ Apply</text>
+    <rect x="1002.0" y="2674.0" width="46" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1025.0" y="2690.44" fill="#007868" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Chưa</text>
+    <polygon points="580.0,2873 770,2810.0 960.0,2873 770,2936.0" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8" />
+    <text x="770" y="2867.48" fill="#A4540A" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Quyền và bản thử</text>
+    <text x="770" y="2893.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">còn hợp lệ?</text>
+    <rect x="742.5" y="2768.0" width="55" height="22" rx="5" fill="#FFFFFF" />
+    <text x="770.0" y="2784.44" fill="#007868" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Apply</text>
+    <rect x="110.0" y="2830.0" width="340" height="86" rx="43.0" stroke="#EDACB2" fill="#FFEEEF" stroke-width="1.8" />
+    <text x="280" y="2880.48" fill="#A72B42" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Dừng và giữ bản cũ</text>
+    <rect x="487.5" y="2862.0" width="55" height="22" rx="5" fill="#FFFFFF" />
+    <text x="515.0" y="2878.44" fill="#A4540A" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Không</text>
+    <rect x="1090.0" y="2830.0" width="340" height="86" rx="0" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8" />
+    <text x="1260" y="2867.48" fill="#007868" font-size="22" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">APPLIED</text>
+    <text x="1260" y="2893.78" fill="#3B516D" font-size="17" font-family="Arial, sans-serif" font-weight="400" text-anchor="middle">Tạo release và cập nhật bàn</text>
+    <rect x="1011.0" y="2862.0" width="28" height="22" rx="5" fill="#FFFFFF" />
+    <text x="1025.0" y="2878.44" fill="#007868" font-size="16" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">Có</text>
+  </g>
+</svg>

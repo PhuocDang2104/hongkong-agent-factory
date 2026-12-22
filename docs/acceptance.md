@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Luồng nhà máy theo phòng ban · 22/12/2026
+
+- Đối chiếu [luồng hiện tại](langgraph-factory.md#so-do-tong) với `builder.py` và `compiler.py`. Bản sửa đi thẳng tới Solution Architecture. Dùng lại release vẫn phải qua thử và duyệt. Apply được tách khỏi đóng gói manifest.
+- Trên `phuoc-web-vm`, Chromium và Mermaid 11.12.2 dựng thành công 7/7 khối trong Markdown với cả giao diện sáng và tối. [Mã Mermaid độc lập](diagrams/langgraph-factory.mmd) trùng với khối đầu tiên. Các sơ đồ dùng tên phòng ban và chức năng.
+- Đối chiếu XML của [draw.io](diagrams/langgraph-factory.drawio) với Mermaid theo mã nút, cặp nguồn–đích và các điểm quyết định. Trang hiện tại khớp 30 nút, 37 cạnh và 7 quyết định. Trang đối chiếu giữ 22 nút, 28 cạnh và 5 quyết định của thiết kế gốc. Trang kiến trúc có 45 nút và 50 cạnh. Cả ba trang đều có đầu nối hợp lệ, mỗi hình thoi có ít nhất hai nhánh ra.
+- Đã xem bản dựng SVG của cả ba trang và chỉnh vị trí nhãn ở các đường quay lại. Phạm vi kiểm tra là tài liệu và cấu trúc tệp. Chưa kiểm tra thao tác kéo thả bằng ứng dụng draw.io Desktop.
+
 ## FAQ và cảnh cuối trang giới thiệu
 
 - Bản xem thử độc lập dùng dữ liệu mô phỏng. Đã kiểm tra bốn câu FAQ mặc định đóng, mở từng câu, đổi ngôn ngữ và bố cục tiếng Anh, tiếng Việt ở 1440 × 832, 390 × 844 và 320 × 690.

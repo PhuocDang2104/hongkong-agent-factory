@@ -2,11 +2,146 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`95c75ec`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95c75ec489ae40abfe67a391a0ded70f4077b40b) ngày 21/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`57b6f3f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/57b6f3f65958bd9e03fde6fce81abf3cc3cb46e5) ngày 22/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Một chuyên viên Procurement cần biết mỗi sáng hồ sơ nào đang chờ, vướng ở đâu, ai phụ trách và bằng chứng nào xác nhận điều đó. ATOMS dựng một bàn theo dõi và một bàn soạn nhắc việc. Khi hồ sơ thay đổi sau khi soạn, hệ thống phải chặn phiếu cũ, kể cả khi người dùng vẫn đang mở nó ở tab khác.
 
-**Đọc nhanh** · [Kiến trúc](#architecture) · [Query và mười vai trò](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
+**Đọc nhanh** · [Luồng nhà máy](#so-do-tong) · [Kiến trúc](#architecture) · [Query và phòng ban](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
+
+<a id="so-do-tong"></a>
+
+## Luồng nhà máy
+
+[Phóng to sơ đồ SVG](diagrams/langgraph-factory.svg) · [Lấy mã Mermaid](diagrams/langgraph-factory.mmd) · [Chỉnh từng khối bằng draw.io](diagrams/langgraph-factory.drawio) · [Đối chiếu thiết kế gốc](#luong-goc)
+
+**Đọc từ trên xuống.** Năm phòng ban nhận yêu cầu, chọn phương án, dựng ba thành phần song song, kiểm thử và đóng gói. Chỉ khi Apply thành công, bàn mới chuyển sang release mới.
+
+[![Luồng nhà máy ATOMS từ Query qua năm phòng ban đến Apply. Hai nhánh bên thể hiện chỗ cần bổ sung thông tin, xử lý quyền hoặc sửa bản thử.](diagrams/langgraph-factory.svg)](diagrams/langgraph-factory.svg)
+
+<details>
+<summary><strong>Xem cùng luồng dưới dạng Mermaid · 30 nút, 37 đường nối</strong></summary>
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 32
+    rankSpacing: 36
+    padding: 12
+    wrappingWidth: 220
+---
+flowchart TD
+  Q[/"Query · Canvas · Agents"/] --> R{"Lệnh có cần dựng?"}
+  R -->|"Chạy hoặc hỏi"| E[["Runtime hoặc trợ lý"]]
+  R -->|"Tạo mới"| I{"Đã rõ tác vụ?"}
+  I -->|"Chưa rõ"| H["REVIEW · Chọn lại tác vụ"]
+  H -.->|"Gửi lại"| I
+  I -.->|"Thiếu skill"| D[["EXTEND · Phát triển<br/>và đăng ký riêng"]]
+  D -.->|"Đăng ký xong"| I
+  I -->|"Có"| B["Product & Business<br/>Yêu cầu và ca nghiệm thu"]
+  R -->|"Sửa nháp"| REV["Kiểm phiên bản<br/>Biên dịch lại"]
+  B -->|"CONFIRM"| K["Solution Architecture<br/>Nguồn, quyền và kế hoạch"]
+  REV --> K
+  DB[("PostgreSQL<br/>Quyền và release")] -.-> K
+  K --> P{"Đủ quyền và skill<br/>còn hiệu lực?"}
+  P -->|"Không"| G["BLOCKED · Xin quyền<br/>hoặc thu hẹp phạm vi"]
+  G -.->|"Sửa và kiểm lại"| K
+  P -->|"Có"| A{"Decision Model<br/>Chọn chiến lược"}
+  A -->|"REUSE"| V["Chọn bản cùng digest"]
+  A -->|"CONFIGURE · COMPOSE"| W["Cấu hình hoặc ghép skill"]
+  V --> PLAN["Chốt kế hoạch dựng"]
+  W --> PLAN
+  PLAN -->|"PROPOSE nếu tạo mới"| FORK["Software Engineering<br/>Phân việc theo đặc tả"]
+  FORK --> M["Giao diện<br/>UISpec"]
+  FORK --> C["Logic và SkillLock<br/>ToolSpec"]
+  FORK --> N["Kết nối skill<br/>WorkflowSpec"]
+  M --> J["Hợp nhất ba đầu ra"]
+  C --> J
+  N --> J
+  J -->|"BUILD · Chạy thử"| T["Quality & Risk<br/>Sandbox và chính sách"]
+  T --> F{"Kết quả đạt?"}
+  F -->|"Không"| X["BLOCKED · Giữ bản cũ"]
+  X -.->|"Sửa rồi thử lại"| K
+  F -->|"Có, duyệt tại TESTED"| OPS["Platform Operations<br/>Đóng gói ReleaseManifest"]
+  OPS --> U{"Áp dụng tại bàn?"}
+  U -->|"Chưa"| S(["APPROVED · Chờ Apply"])
+  U -->|"Apply"| VALID{"Quyền và bản thử<br/>còn hợp lệ?"}
+  VALID -->|"Không"| HOLD(["Dừng và giữ bản cũ"])
+  VALID -->|"Có"| L["APPLIED · Tạo release<br/>và cập nhật bàn"]
+  classDef gate fill:#FFF5DF,stroke:#CD8A31,color:#703A05
+  classDef dept fill:#EAF2FF,stroke:#6793DC,color:#153C88
+  classDef stop fill:#FFEDEF,stroke:#DB8794,color:#81253A
+  classDef ok fill:#DDF6EF,stroke:#36A08E,color:#045347
+  classDef step fill:#F6F8FC,stroke:#94A9C2,color:#172E4C
+  class R,I,P,A,F,U,VALID gate
+  class B,K,T,OPS,FORK dept
+  class M,C,N,J step
+  class G,X,HOLD stop
+  class L,S,E ok
+  class Q,H,REV,DB,V,W,D,PLAN step
+```
+
+</details>
+
+**Ký hiệu.** Hình thoi là quyết định, chữ nhật là xử lý, hình trụ là kho dữ liệu, bình hành là đầu vào hoặc đầu ra. Khung kép gọi quy trình riêng. Khung bo tròn đánh dấu điểm dừng. Nét đứt chỉ dữ liệu tham chiếu hoặc thao tác cần thực hiện riêng.
+
+| Điểm cần phân biệt | Hành vi ở Studio Enterprise |
+|---|---|
+| Tạo mới và sửa nháp | Tạo mới đi qua `CONFIRM` và `PROPOSE`. Sửa nháp kiểm tra phiên bản, biên dịch lại và vào Solution Architecture. Kết quả thử và phê duyệt cũ hết hiệu lực. |
+| Chưa rõ tác vụ và thiếu skill | `REVIEW` yêu cầu người dùng chọn họ workflow. `EXTEND` là quy trình phát triển, kiểm thử và đăng ký riêng. Factory chỉ thực thi các skill đã đăng ký. |
+| Dùng lại và thử lại | `REUSE` tham chiếu release cùng digest. Cả ba chiến lược đều qua sandbox. Khi bị chặn, người dùng xử lý nguyên nhân, sửa nháp rồi yêu cầu thử lại. |
+| Duyệt và áp dụng | `APPROVE` tại `TESTED` đóng gói manifest. Apply kiểm tra lại quyền, digest, persona, báo cáo và phiên bản bàn trước khi ghi release. Duyệt từng nháp của Runtime là quy trình riêng. |
+
+<a id="luong-goc"></a>
+
+<details>
+<summary><strong>Luồng nhà máy trong thiết kế gốc · 22 nút, 28 đường nối</strong></summary>
+
+Bản đối chiếu giữ mã nút, hướng và các nhánh của mục 2.3 trong Blueprint. Tên phòng ban và chức năng thay cho tên riêng. Đường dùng lại đi thẳng tới kiểm tra tương thích và vòng tự sửa có giới hạn ở đây mô tả thiết kế ban đầu. Khi vận hành, dùng [sơ đồ hiện tại](#so-do-tong).
+
+```mermaid
+flowchart TD
+  Q[/"Query, skill, tệp mẫu"/] --> R{"Lệnh có cần dựng?"}
+  R -->|"Chạy hoặc hỏi"| E[["Run Service hoặc trợ lý"]]
+  R -->|"Tạo hoặc sửa"| B["Product & Business<br/>Yêu cầu và ca nghiệm thu"]
+  B --> K["Solution Architecture<br/>Tra kho và kiểm tra quyền"]
+  K --> P{"Đủ dữ kiện và quyền?"}
+  P -->|"Thiếu ý nghiệp vụ"| H["Làm rõ phần còn thiếu"]
+  H --> B
+  P -->|"Thiếu quyền"| G["Xin quyền hoặc thu hẹp phạm vi"]
+  G -->|"Đánh giá lại"| K
+  P -->|"Đủ"| A{"Chiến lược"}
+  A -->|"Dùng nguyên bản"| V["Xác minh tương thích và quyền"]
+  A -->|"Cấu hình hoặc ghép"| W["Software Engineering<br/>Phân việc theo đặc tả"]
+  A -->|"Thiếu skill"| D[["Phát triển, kiểm thử và duyệt skill"]]
+  D -->|"Đã đăng ký skill"| K
+  W --> M["Thiết kế giao diện"]
+  W --> C["Xây dựng logic"]
+  W --> N["Kết nối skill"]
+  M --> J["Hợp nhất và biên dịch"]
+  C --> J
+  N --> J
+  J --> T["Quality & Risk<br/>Kiểm thử và kiểm soát chính sách"]
+  T --> F{"Kết quả"}
+  F -->|"Lỗi sửa được, còn lượt"| W
+  F -->|"Vi phạm hoặc hết lượt"| X(["Dừng và giữ bản active"])
+  F -->|"Đạt"| V
+  V --> U{"Áp dụng bản đã kiểm tra?"}
+  U -->|"Chưa"| S(["Lưu nháp"])
+  U -->|"Có và đủ quyền"| L["Platform Operations<br/>Gắn release vào bàn"]
+  classDef gate fill:#fff3d6,stroke:#cf831f,color:#703a05
+  classDef team fill:#eaf2ff,stroke:#6793dc,color:#153c88
+  classDef outcome fill:#ddf6ef,stroke:#36a08e,color:#045347
+  class R,P,A,F,U gate
+  class B,K,W,T,L team
+  class E,S,X outcome
+  classDef step fill:#F6F8FC,stroke:#94A9C2,color:#172E4C
+  class Q,H,G,V,D,M,C,N,J step
+```
+
+</details>
+
+Tệp [draw.io](diagrams/langgraph-factory.drawio) có ba trang theo thứ tự **Luồng hiện tại**, **Thiết kế gốc** và **Kiến trúc hệ thống**. Tải tệp xuống, mở bằng **File → Open from → Device** để kéo từng khối và chỉnh đường nối.
 
 <a id="architecture"></a>
 
@@ -21,29 +156,31 @@
 LangGraph điều phối hai quy trình đầu. Đồ thị thứ ba cung cấp kiến thức có thể kiểm chứng. PostgreSQL giữ trạng thái giao dịch, quyền, quan hệ gốc và checkpoint. Neo4j phục vụ bản chiếu quan hệ đã đối chiếu. Việc thay đổi vị trí một nút trong giao diện Graph không làm thay đổi thứ tự thực thi của agent.
 
 ```mermaid
-flowchart LR
-  Q["Query Enterprise"] --> F["Factory Graph"]
-  C["Canvas"] --> D["Draft có version"]
-  F <--> D
-  D --> T["Compile và sandbox"]
-  T --> P{"Duyệt release"}
-  P -->|Sửa| D
-  P -->|Duyệt| M["ReleaseManifest"]
-  M -->|Apply| B["Desk và active_release_id"]
-  B -->|Run hoặc lịch| R["Runtime Graph"]
-  R --> O["Kết quả và nguồn"]
-  R --> H["Phiếu riêng cho từng nháp"]
-  H -->|Duyệt| V["Đọc lại nguồn và kiểm tra quyền"]
-  V --> X["Outbox giao nội bộ"]
-  X --> Y["Kiểm tra lại và ghi biên nhận"]
-  F --> S[("PostgreSQL")]
-  O --> S
-  S --> I["Outbox lập chỉ mục"]
-  I --> K[("Neo4j")]
-  I --> A[("FTS và pgvector")]
-  K --> G["Graph và truy xuất"]
-  A --> G
-  S -->|Quyền và phiên bản| G
+flowchart TD
+  Q[/"Query hoặc Canvas"/] --> F[["Factory Graph"]]
+  F -->|"Đã thử và duyệt"| M["ReleaseManifest"]
+  M -->|"Apply hợp lệ"| R["Ghi release và cập nhật bàn"]
+  R -->|"Run, lịch hoặc bàn giao"| G[["Runtime Graph"]]
+  G --> E[/"Kết quả và bằng chứng"/]
+  G -->|"Từng nháp"| H{"Duyệt hành động?"}
+  H -->|"Duyệt"| V{"Nguồn và quyền<br/>còn hiệu lực?"}
+  H -->|"Sửa, hoãn hoặc từ chối"| N(["Chưa giao"])
+  V -->|"Không"| N
+  V -->|"Có"| O["Outbox giao nội bộ"]
+  O --> Y["Worker kiểm lại trước khi giao"]
+  F -.->|"Job và checkpoint"| P[("PostgreSQL · RLS")]
+  E -.->|"Run và nguồn"| P
+  P -.->|"Tham chiếu tệp đã lưu"| S[("Kho tệp S3")]
+  P -->|"kg_outbox"| W["Worker lập chỉ mục"]
+  W --> K[("Neo4j")]
+  W --> A[("FTS và pgvector")]
+  K --> Z[["Truy xuất theo phạm vi"]]
+  A --> Z
+  P -.->|"Quyền và dữ liệu gốc"| Z
+  classDef db fill:#F2EDFF,stroke:#AA8DE6,color:#462587
+  classDef gate fill:#FFF5DF,stroke:#CD8A31,color:#703A05
+  class P,S,K,A db
+  class H,V gate
 ```
 
 ### 1.1. Phân biệt các bản chạy
@@ -86,12 +223,23 @@ Bảng dùng tên lệnh ở cấp sản phẩm. Schema `Proposal.command` hiệ
 ### 2.2. Năm giai đoạn và bốn điểm dừng
 
 1. **Learn.** Nhập mục tiêu, chọn phạm vi, ghi các bước mẫu và ngoại lệ. Giao diện hỗ trợ bắt đầu, dừng và xóa ghi chú gõ tay. Bản thử không ghi hình hay đọc tab ngân hàng. Có thể tổ chức một buổi 15 phút gồm 2 phút xác định phạm vi, 8 phút làm mẫu, 3 phút ghi ngoại lệ và 2 phút đối chiếu.
-2. **Confirm.** Iris và Ava tạo yêu cầu, ca thử và các thao tác bị cấm. Người dùng xác nhận `persona` gồm vai trò, mục tiêu, đầu vào, giới hạn và việc phải để con người xử lý. Danh sách `grants` ban đầu rỗng.
-3. **Propose.** Owen chốt hợp đồng dữ liệu. Atlas đưa ra chiến lược, tên bàn, quyền thiếu, nguồn đề xuất, lịch gợi ý và tối đa bốn dòng kết quả mẫu. Người dùng chấp nhận kế hoạch để mở bước dựng.
-4. **Build.** Mia, Kai và Nova tạo ba phần của cùng đặc tả. Người dùng xem hoặc sửa bản nháp rồi yêu cầu Test sandbox. Theo và Zara lập hai báo cáo.
+2. **Confirm.** Product & Business tạo yêu cầu, ca thử và các thao tác bị cấm. Người dùng xác nhận `persona` gồm vai trò, mục tiêu, đầu vào, giới hạn và việc phải để con người xử lý. Danh sách `grants` ban đầu rỗng.
+3. **Propose.** Solution Architecture chốt hợp đồng dữ liệu và đưa ra chiến lược, tên bàn, quyền thiếu, nguồn đề xuất, lịch gợi ý và tối đa bốn dòng kết quả mẫu. Người dùng chấp nhận kế hoạch để mở bước dựng.
+4. **Build.** Software Engineering tạo ba phần của cùng đặc tả. Người dùng xem hoặc sửa bản nháp rồi yêu cầu Test sandbox. Quality & Risk lập hai báo cáo.
 5. **Approve & run.** Duyệt đúng bản đã thử, Apply vào bàn, sau đó chạy thủ công hoặc bật lịch. Duyệt persona, duyệt release và duyệt từng hành động là ba quyết định độc lập.
 
-### 2.3. Mười vai trò trong năm phòng ban
+### 2.3. Năm phòng ban trong Factory
+
+| Phòng ban | Chịu trách nhiệm | Bàn giao |
+|---|---|---|
+| **Product & Business** | Làm rõ mục tiêu, giới hạn và tiêu chí nghiệm thu | `RequirementSpec`, `AcceptanceSpec` |
+| **Solution Architecture** | Xác định nguồn, kiểm tra quyền và chọn phương án dựng | `DataContract`, `BuildPlan` |
+| **Software Engineering** | Dựng giao diện, logic và kết nối skill song song | `UISpec`, `ToolSpec`, `WorkflowSpec` |
+| **Quality & Risk** | Chạy sandbox và kiểm tra chính sách | `EvalReport`, `PolicyReport` |
+| **Platform Operations** | Đóng gói đúng bản được duyệt | `ReleaseManifest` |
+
+<details>
+<summary>Tra cứu mười tên nút trong mã nguồn và hợp đồng đầu ra</summary>
 
 [Danh mục phòng ban](../infra/atomix/seed.sql) gắn tên người với vai trò hiển thị. Trong [Factory Graph](../backend/src/factory/sovereign/builder.py), mỗi vai trò là một hàm có đầu ra kiểm tra được. Một lượt dựng không đòi hỏi mười lần gọi mô hình.
 
@@ -108,11 +256,13 @@ Bảng dùng tên lệnh ở cấp sản phẩm. Schema `Proposal.command` hiệ
 | Quality & Risk | Zara | `PolicyReport` | Quyết định cho phép, phiên bản policy, quyền, chế độ mô hình, số cạnh đã kiểm |
 | Platform Operations | Jude | `ReleaseManifest` | Digest bản biên dịch, persona, bằng chứng duyệt, SkillLock và checksum của các đầu ra trước đó |
 
+</details>
+
 Mỗi `Artifact` có `name`, `version`, `value` và `checksum`. Pydantic kiểm tra lớp bao gồm phiên bản dương, giá trị khác rỗng và checksum 64 ký tự. Hợp đồng chi tiết nằm trong hàm sinh, bộ biên dịch và kiểm thử từng loại. Không giả định cả mười loại đã có mười JSON Schema độc lập.
 
-### 2.4. Atlas lựa chọn thế nào
+### 2.4. Cách chọn chiến lược dựng
 
-`atlas.select@1` xét lần lượt các điều kiện dưới đây. Atlas tìm release cùng `kind` còn sử dụng được trước khi so digest, lấy ba gợi ý `hybrid` theo tiêu đề và chỉ dựng kết quả mẫu khi không thiếu quyền.
+`atlas.select@1` xét lần lượt các điều kiện dưới đây. Solution Architecture tìm release cùng `kind` còn sử dụng được trước khi so digest, lấy ba gợi ý `hybrid` theo tiêu đề và chỉ dựng kết quả mẫu khi không thiếu quyền.
 
 | Kết quả | Điều kiện | Hành vi thực tế |
 |---|---|---|
@@ -147,7 +297,7 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 1. Mở `workspace`, lấy job, workflow và version. [Query](../frontend/src/features/studio/EnterpriseQuery.tsx) gửi thay đổi bằng văn bản. [Canvas](../frontend/src/features/studio/EnterpriseCanvas.tsx) gửi toàn bộ workflow có cấu trúc.
 2. Gọi `PUT /workflows/{job_id}/draft` kèm `If-Match`. Giá trị là số thập phân tối đa 9 chữ số, có thể đặt trong dấu nháy kép. Dùng `preview=true` trong JSON để kiểm tra mà chưa lưu. Khi gửi cả workflow và query, workflow quyết định cấu trúc.
 3. Cho phép sửa ở `BUILD`, `TESTED`, `APPROVED`, `APPLIED` hoặc `BLOCKED`. Bộ sửa bằng lời chỉ cập nhật các trường nhận diện được. Cờ `without_llm` đã bật sẽ được giữ. Họ workflow phải trùng, đồ thị phải biên dịch được và người dùng phải còn quyền.
-4. Khi lưu, máy chủ giữ đầu ra Iris và Ava, khởi tạo thread mới và chạy từ Owen qua Atlas, bỏ qua hai lần xác nhận đầu. Báo cáo thử và phê duyệt cũ không đi theo bản mới. Nếu sửa từ `APPLIED`, trường `base` ghi lại release đang sửa. Bàn vẫn dùng bản đã triển khai.
+4. Khi lưu, máy chủ giữ yêu cầu và ca nghiệm thu, khởi tạo thread mới và chạy từ Solution Architecture, bỏ qua hai lần xác nhận đầu. Báo cáo thử và phê duyệt cũ không đi theo bản mới. Nếu sửa từ `APPLIED`, trường `base` ghi lại release đang sửa. Bàn vẫn dùng bản đã triển khai.
 5. Ví dụ hai tab cùng đọc v3. Tab A lưu thành v4. Tab B gửi `If-Match: "3"` sẽ nhận `412 VERSION_CONFLICT`. Nạp lại v4, đối chiếu thay đổi, xem trước rồi mới lưu tiếp. Kể cả sau khi thử thành công, nếu bàn đã đổi release so với `base` thì Apply trả `409 DESK_CHANGED`.
 
 [Skills/Tools](../frontend/src/features/studio/EnterpriseSkills.tsx) dùng `POST /skills/derive` để lưu một cấu hình có tên. Máy chủ kiểm tra trường theo `FIELDS` của compiler. Khi chọn bản sao trong Canvas, kiểm tra thay đổi, thử và duyệt lại. Skill set trong Studio gom 1–16 mục khác nhau để tái sử dụng. Việc gom nhóm không cấp quyền mới hoặc tự thay SkillLock của release cũ.
@@ -157,7 +307,7 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 | Vị trí | Thao tác | Ý nghĩa |
 |---|---|---|
 | [Agents](images/agent-views/header-menu.png) | Menu cạnh tiêu đề → Cards, [Table](images/agent-views/header-table.png) hoặc [Graph](images/agent-views/header-graph-mobile.png) | Cards là mặc định. Cards và Table dùng chung dữ liệu, tìm kiếm và lịch sử. Graph chỉ ở danh sách tổng. |
-| [Canvas của một agent](images/agent-views/workflow.png) | Chọn agent từ thẻ hoặc bảng. Chọn từng nút để xem chi tiết. | Skill hình vuông có nhãn dưới biểu tượng. Agent là khối dài. Trên [Canvas Enterprise](images/langgraph/canvas-light.png), nút tròn nét đứt biểu diễn Decision Model do Kai ghim. Cạnh này không tính vào DAG. |
+| [Canvas của một agent](images/agent-views/workflow.png) | Chọn agent từ thẻ hoặc bảng. Chọn từng nút để xem chi tiết. | Skill hình vuông có nhãn dưới biểu tượng. Agent là khối dài. Trên [Canvas Enterprise](images/langgraph/canvas-light.png), nút tròn nét đứt biểu diễn Decision Model được ghim trong `ToolSpec`. Cạnh này không tính vào DAG. |
 | [Knowledge Graph](../frontend/src/features/studio/KnowledgeGraph.tsx) | Kéo nền hoặc nút, thu phóng, tìm tên, lọc loại, chọn nút, mở Local Graph rồi đổi độ sâu | Agent tím, Skill xanh ngọc, Tool cam, Workflow xanh dương. Có chú giải, biểu tượng, chiều liên kết, phiên bản, nơi sử dụng và tác động. Nền trắng khi ở chế độ sáng. |
 | 3D Factory và Activity | Theo dõi từng vai trò và đầu ra | Các vai trò nhà máy là bước cố định. Người dùng cấu hình agent do nhà máy tạo. |
 
@@ -171,28 +321,37 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 
 ```mermaid
 flowchart TD
-  S([START]) -->|Tạo| I[Iris] --> A[Ava] --> C{CONFIRM}
-  C -->|CONFIRM| O[Owen]
-  S -->|Sửa| V[revision] --> O
-  O --> AT[Atlas]
-  AT -->|Thiếu quyền| B[BLOCKED]
-  AT -->|Tạo| P{PROPOSE}
-  AT -->|Sửa| M[assemble]
-  P -->|PROPOSE| M
-  M --> MI[Mia]
-  M --> KA[Kai]
-  M --> NO[Nova]
-  MI --> D{BUILD}
-  KA --> D
-  NO --> D
-  D -->|Test sandbox| T[Theo] --> Z[Zara]
-  Z -->|Thử lỗi| B
-  Z -->|Đạt| W{TESTED}
-  W -->|APPROVE| J[Jude] --> E([APPROVED])
-  E -->|Apply riêng| R[APPLIED]
+  S([START]) --> OP{"Loại yêu cầu?"}
+  OP -->|"Tạo mới"| B["Product & Business<br/>Yêu cầu và ca nghiệm thu"]
+  B --> C{"CONFIRM<br/>Chốt vai trò?"}
+  C -->|"Xác nhận"| K["Solution Architecture<br/>Hợp đồng dữ liệu và kế hoạch"]
+  C -->|"REJECT"| X1(["REJECTED"])
+  OP -->|"Sửa nháp"| REV["Kiểm phiên bản và biên dịch"]
+  REV --> K
+  K --> A{"Đủ quyền?"}
+  A -->|"Không"| STOP(["BLOCKED"])
+  A -->|"Có, tạo mới"| P{"PROPOSE<br/>Duyệt kế hoạch?"}
+  A -->|"Có, bản sửa"| M
+  P -->|"REJECT"| X2(["REJECTED"])
+  P -->|"Chấp nhận"| M["Software Engineering<br/>Hợp nhất UI, logic và workflow"]
+  M --> D{"BUILD<br/>Chạy thử?"}
+  D -->|"REJECT"| X3(["REJECTED"])
+  D -->|"TEST"| T["Quality & Risk<br/>EvalReport và PolicyReport"]
+  T --> Z{"Sandbox đạt?"}
+  Z -->|"Không"| FAIL(["BLOCKED"])
+  Z -->|"Có"| W{"TESTED<br/>Duyệt bản thử?"}
+  W -->|"REJECT"| X4(["REJECTED"])
+  W -->|"APPROVE"| O["Platform Operations<br/>Đóng gói ReleaseManifest"]
+  O --> E(["APPROVED"])
+  classDef pause fill:#FFF5DF,stroke:#CD8A31,color:#703A05
+  classDef dept fill:#EAF2FF,stroke:#6793DC,color:#153C88
+  classDef stop fill:#FFEDEF,stroke:#DB8794,color:#81253A
+  class C,P,D,W pause
+  class B,K,M,T,O dept
+  class X1,X2,X3,X4,STOP,FAIL stop
 ```
 
-Hình mô tả trạng thái quan sát được ở API. Bốn hình thoi là các điểm `interrupt()`. Tại mỗi điểm, `REJECT` chuyển job sang `REJECTED`. Nếu Theo trả kết quả không đạt, `advance` đổi pha trả ra từ `TESTED` sang `BLOCKED`. Khi ý định ban đầu mơ hồ, hệ thống trả `REVIEW` và các lựa chọn ở v0, chưa mở thread dựng.
+Bốn hình thoi màu vàng là các điểm `interrupt()` của [Factory Graph](../backend/src/factory/sovereign/builder.py). Tại mỗi điểm, `REJECT` chuyển job sang `REJECTED`. Nếu sandbox không đạt, `advance` đổi pha trả ra từ `TESTED` sang `BLOCKED`. Khi ý định ban đầu mơ hồ, hệ thống trả `REVIEW` và các lựa chọn ở v0, chưa mở thread dựng. `APPROVED` kết thúc lượt dựng. Apply là một giao dịch riêng.
 
 | Trạng thái | Dữ liệu điều phối | Cách hợp nhất |
 |---|---|---|
@@ -269,7 +428,7 @@ Một mục `SkillLock` lưu `skill`, `tool`, `permissions`, `input_schema`, `ou
 | `nudger` · 9 | `default`, `wait_4`, `wait_5`, `repeat_2`, `repeat_3`, `new_reply`, `missing_calendar`, `missing_email`, `p024_changed` |
 | `documents` · 3 | `default`, `complete`, `uncertain` |
 
-Chỉ một họ chạy trong mỗi job. Nếu thất bại, xem ca lỗi và ID nút, sửa bản nháp rồi thử lại. Chưa có vòng tự sửa hai lần bằng mô hình. Duyệt phát hành cần trùng digest. Khi Apply, máy chủ kiểm tra lại thẩm quyền, persona, kết quả Theo, checksum Theo và Zara, manifest và phiên bản gốc của bàn. Giao dịch tạo release mới, ghi quan hệ, cập nhật `active_release_id`, thế hệ, danh sách phiên bản và job. Cạnh bàn giao cũng được đồng bộ trong giao dịch.
+Chỉ một họ chạy trong mỗi job. Nếu thất bại, xem ca lỗi và ID nút, sửa bản nháp rồi thử lại. Chưa có vòng tự sửa hai lần bằng mô hình. Duyệt phát hành cần trùng digest. Khi Apply, máy chủ kiểm tra lại thẩm quyền, persona, kết quả sandbox, checksum của hai báo cáo, manifest và phiên bản gốc của bàn. Giao dịch tạo release mới, ghi quan hệ, cập nhật `active_release_id`, thế hệ, danh sách phiên bản và job. Cạnh bàn giao cũng được đồng bộ trong giao dịch.
 
 - `DETACH` chuyển về release đầu tiên đã kiểm tra lại nếu bàn có nhiều phiên bản. Nếu chỉ có một, bàn trở thành trống.
 - `ROLLBACK` nhận `release_id` cụ thể của cùng bàn, xác minh lại bản ghim và quyền. Cả hai thao tác đổi thế hệ, xóa lịch và liên kết bàn nhận của bàn đang chỉnh. Lịch sử release và run được giữ lại. Kiểm tra lại lịch và bàn giao trước khi cho chạy tiếp.
@@ -436,7 +595,7 @@ Người có quyền `tool.revoke` hoặc toàn quyền có thể tiếp tục t
 ### 9.2. Lịch và bàn giao
 
 - **Lịch** do worker kiểm tra mỗi 15 giây, kể cả khi không mở trình duyệt. Múi giờ mặc định `Asia/Ho_Chi_Minh`. Khi giờ địa phương đạt hoặc vượt `HH:MM`, khóa slot gồm bàn, múi giờ, giờ đặt và ngày địa phương. Lưu ID run hoặc mã từ chối vào slot. Một lần bị từ chối không khiến hệ thống tự lặp vô hạn trong ngày.
-- **Bàn giao** cấu hình tại bàn nguồn. Giới hạn kiểm tra tối đa tám bàn và cấm chu trình. Hiện compiler chỉ chấp nhận một đích trực tiếp tương thích `tracker → nudger`. Cả hai cần được tạo, thử và Apply riêng. Atlas gợi ý hai bàn không đồng nghĩa đã kích hoạt cả hai.
+- **Bàn giao** cấu hình tại bàn nguồn. Giới hạn kiểm tra tối đa tám bàn và cấm chu trình. Hiện compiler chỉ chấp nhận một đích trực tiếp tương thích `tracker → nudger`. Cả hai cần được tạo, thử và Apply riêng. Hai bàn trong kế hoạch chỉ hoạt động sau khi được áp dụng riêng.
 - **Truy vết** qua `next_run_id` ở cha và `parent_id` ở con. Nguồn giao là phép chiếu từng dòng WAITING. Hệ thống giữ `generation` của bàn và `handoff_generation` của liên kết để phát hiện cả tình huống tháo rồi nối lại cùng đích.
 
 ### 9.3. Từ nháp tới biên nhận
@@ -497,8 +656,8 @@ Xem [entrypoint FastAPI](../backend/src/factory/entrypoints/sovereign.py) và [t
 | Duyệt persona | `POST /jobs/J/decisions` | `{"version":1,"decision":"CONFIRM"}` | v2 `PROPOSE`, xem nguồn, quyền, mẫu |
 | Duyệt kế hoạch | `POST /jobs/J/decisions` | `{"version":2,"decision":"PROPOSE"}` | v3 `BUILD`, xem Canvas |
 | Xem trước sửa nếu cần | `PUT /workflows/J/draft` | `If-Match: "3"` và `{"query":"without an LLM","preview":true}` | v3, chưa ghi thay đổi |
-| Chạy thử | `POST /workflows/J/tests` | `{"version":3}` | v4 `TESTED`, xem Theo và Zara |
-| Duyệt release | `POST /jobs/J/decisions` | `{"version":4,"decision":"APPROVE"}` | v5 `APPROVED`, xem Jude |
+| Chạy thử | `POST /workflows/J/tests` | `{"version":3}` | v4 `TESTED`, xem `EvalReport` và `PolicyReport` |
+| Duyệt release | `POST /jobs/J/decisions` | `{"version":4,"decision":"APPROVE"}` | v5 `APPROVED`, xem `ReleaseManifest` |
 | Gắn bàn | `POST /workflows/J/deploy` | `{"version":5}` | v6 `APPLIED` và `release_id` |
 | Tạo bàn nhận | Lặp quy trình từ `POST /proposals` | Đổi `kind` thành `nudger`, mô tả soạn nhắc việc | Bàn `N` có release riêng |
 | Liên kết | `POST /desks/D` | `{"action":"HANDOFF","next_desk_id":"N"}` | Kiểm tra liên kết và hai bản ghim |
@@ -533,7 +692,7 @@ Xem [entrypoint FastAPI](../backend/src/factory/entrypoints/sovereign.py) và [t
 
 **Query mẫu.** “Mỗi sáng theo dõi tin về robot bệnh viện, chỉ giữ tin mới hoặc đã thay đổi, dẫn nguồn và soạn bản tin Gmail. Bỏ Telegram.”
 
-Atlas đề xuất giờ 07:30. Lịch chỉ hoạt động sau khi cấu hình tại bàn. [Canvas Monitor](images/langgraph/web-canvas.png) đi từ phát hiện nguồn, lấy trang, trích nội dung, so phiên bản, kiểm chứng, ghi mốc đến tổng hợp và soạn nháp. Cờ `university_only` giới hạn nguồn trường đại học. Tắt `enabled` của Telegram để nhánh này không tạo nháp. [web_monitor.py](../backend/src/factory/sovereign/web_monitor.py) xử lý dữ liệu trang mẫu, chưa chạy thu thập web thật.
+Kế hoạch đề xuất giờ 07:30. Lịch chỉ hoạt động sau khi cấu hình tại bàn. [Canvas Monitor](images/langgraph/web-canvas.png) đi từ phát hiện nguồn, lấy trang, trích nội dung, so phiên bản, kiểm chứng, ghi mốc đến tổng hợp và soạn nháp. Cờ `university_only` giới hạn nguồn trường đại học. Tắt `enabled` của Telegram để nhánh này không tạo nháp. [web_monitor.py](../backend/src/factory/sovereign/web_monitor.py) xử lý dữ liệu trang mẫu, chưa chạy thu thập web thật.
 
 | Dòng | So sánh | Kết luận cần kiểm tra |
 |---|---|---|
@@ -647,7 +806,7 @@ Mỗi nhóm có quyền riêng. Khách hàng thấy 216 nút và 243 cạnh, nh�
 
 **Diễn giải.** Chỉ khi tìm đủ tool, phép đo mới chạy workflow đăng ký sẵn và kiểm nguồn, phiên bản, vị trí trích dẫn. Kiểm thử trực tiếp bỏ điều kiện tìm kiếm đạt 40/40. Ba ca còn thiếu với hybrid, KG và GraphRAG là CX02 thiếu OCR, CX03 thiếu Gmail và EX01 thiếu connector Risk đúng phiên bản. KG cải thiện hai câu đơn so với hybrid. Với nhóm hai tool, ba phương pháp đạt cùng số câu đủ bộ. Nhóm 32 câu đã được dùng để tinh chỉnh truy xuất. Không ngoại suy số này thành tỷ lệ thành công cho yêu cầu mới hoặc tải đồng thời.
 
-**Khác biệt với đường chạy tương tác.** Atlas hiện lấy ba gợi ý bằng hybrid theo tiêu đề. Thử nghiệm trên dùng câu hỏi đầy đủ và top 5. Mục tiêu tiếp theo là đánh giá tách yêu cầu nhiều năng lực và xếp hạng theo độ phủ bộ tool trên tập câu hỏi mới, đồng thời giữ lọc quyền trước khi mở rộng.
+**Khác biệt với đường chạy tương tác.** Bước lập kế hoạch hiện lấy ba gợi ý bằng hybrid theo tiêu đề. Thử nghiệm trên dùng câu hỏi đầy đủ và top 5. Mục tiêu tiếp theo là đánh giá tách yêu cầu nhiều năng lực và xếp hạng theo độ phủ bộ tool trên tập câu hỏi mới, đồng thời giữ lọc quyền trước khi mở rộng.
 
 <a id="deploy"></a>
 
