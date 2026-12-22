@@ -10,6 +10,7 @@ from sqlalchemy import URL, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from factory.acb_publication import banking_rss, signals_html
+from factory.bfsi import LIBRARIES, projection
 
 
 class Room(BaseModel):
@@ -75,15 +76,19 @@ app = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
 
 
 @app.get("/api/v1/office", response_model_exclude_none=True)
-def office(response: Response, workspace: str = "") -> Office:
+def office(response: Response, workspace: str = "", role: str = "procurement") -> Office:
     response.headers["Cache-Control"] = "no-store"
     try:
         with app.state.engine.connect() as connection:
             query = "SELECT * FROM publication"
             if workspace == "acb":
-                query += " CROSS JOIN acb_publication"
-            row = connection.execute(text(query)).mappings().one()
-            return Office.model_validate(dict(row))
+                if role not in LIBRARIES:
+                    raise HTTPException(404)
+                query = "SELECT p.*, a.bank FROM publication p CROSS JOIN acb_profiles a WHERE a.workspace=:role"
+            row = dict(connection.execute(text(query), {"role": role}).mappings().one())
+            if workspace == "acb":
+                row["bank"] = projection(row["bank"])
+            return Office.model_validate(row)
     except (SQLAlchemyError, ValueError):
         raise HTTPException(503, "Office temporarily unavailable") from None
 

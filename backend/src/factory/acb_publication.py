@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from .acb import records
+from .bfsi import public_records
 
 
 def banking_rss(items):
@@ -59,13 +59,14 @@ def pdf(row):
     c.rect(0, 670, 596, 172, fill=1, stroke=0)
     c.setFillColor("#ffffff")
     c.setFont("Helvetica-Bold", 14)
-    c.drawString(44, 788, "ATOMS    /    ACB    /    Infrastructure Operations")
+    c.drawString(44, 788, "ATOMS    /    ACB    /    " + row.get("department", "Infrastructure Operations"))
     c.setFont("Helvetica-Bold", 25)
     c.drawString(44, 723, row["en"])
     y = 626
     for heading, body in (
         ("DOCUMENT CONTROL", f"{row['code']}    /    v1    /    {row['owner']}    /    22 Dec 2026"),
-        ("SCOPE", "Infrastructure desk, VNPT Cloud scenario. Use the edition date for all expiry checks."),
+        ("SCOPE", row.get("department", "Infrastructure desk") +
+         ", VNPT Cloud scenario. Use the edition date for all expiry checks."),
         ("OPERATING RULE", row["english"]),
         ("REVIEW RECORD", "Capture the reference, evidence revision, exception, owner and review time. "
                           "If evidence conflicts, keep the case open for the owner. Never infer approval."),
@@ -91,7 +92,7 @@ def pdf(row):
 def docx(row):
     output = BytesIO()
     paragraphs = [
-        "ATOMS   /   ACB   /   HẠ TẦNG VÀ VẬN HÀNH",
+        "ATOMS   /   ACB   /   " + row.get("team", "HẠ TẦNG VÀ VẬN HÀNH").upper(),
         row["code"] + "   ·   " + row["title"],
         "Phiên bản 1   ·   22/12/2026   ·   " + row["owner"],
         "Phạm vi áp dụng", "Kịch bản vận hành hạ tầng VNPT Cloud. Kiểm tra theo ngày chốt dữ liệu.",
@@ -146,10 +147,10 @@ def publish():
     CREATE TABLE IF NOT EXISTS acb_file (name text PRIMARY KEY, content bytea NOT NULL);
     CREATE TEMP TABLE edition(kind text, code text, data text) ON COMMIT DROP;
     COPY edition FROM STDIN;""")
-    for kind, items in records().items():
+    for kind, items in public_records().items():
         for row in items:
             print(kind, row["code"], encode(json.dumps(row).encode()), sep="\t")
-            if kind == "policies":
+            if kind.endswith("_policies"):
                 for suffix, body, extracted in documents(row):
                     if row["code"] not in extracted:
                         raise ValueError("Attachment lacks a policy reference")
@@ -160,11 +161,13 @@ def publish():
     INSERT INTO acb_record SELECT kind,code,convert_from(decode(data,'base64'),'UTF8')::jsonb
         FROM edition WHERE kind <> 'file';
     INSERT INTO acb_file SELECT code,decode(data,'base64') FROM edition WHERE kind='file';
-    CREATE OR REPLACE VIEW acb_publication AS
-      SELECT jsonb_object_agg(kind,rows) AS bank FROM (
-        SELECT kind,jsonb_agg(payload ORDER BY code) AS rows FROM acb_record GROUP BY kind
-      ) groups_by_kind;
-    GRANT SELECT ON acb_publication,acb_file TO studio_reader;
+    CREATE OR REPLACE VIEW acb_profiles AS
+      SELECT workspace,jsonb_object_agg(section,rows) AS bank FROM (
+        SELECT split_part(kind,'_',1) AS workspace, split_part(kind,'_',2) AS section,
+               jsonb_agg(payload ORDER BY code) AS rows FROM acb_record GROUP BY kind
+      ) groups_by_kind GROUP BY workspace;
+    CREATE OR REPLACE VIEW acb_publication AS SELECT bank FROM acb_profiles WHERE workspace='procurement';
+    GRANT SELECT ON acb_profiles,acb_publication,acb_file TO studio_reader;
     COMMIT;""")
 
 

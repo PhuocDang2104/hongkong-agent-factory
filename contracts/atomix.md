@@ -16,6 +16,17 @@ Source failure leaves prior receipts intact. No external collection, bank access
 The private knowledge worker independently indexes the same edition under its existing scoped identity.
 No public route reads its database, graph, objects, documents or user history.
 
+### Employee editions
+
+GET `/api/v1/office?workspace=acb&role=atm` or `role=compliance` selects a synthetic
+public projection. Omitting role selects procurement and preserves existing local data.
+Reject unknown ACB roles. Each projection includes one profile, the role's procedures,
+and its own registers. Unrelated base arrays are empty. This selector grants no authority.
+The three browser namespaces separate assistants, workflows, schedules and results.
+No report can initiate a settlement, change a grant, close a finding or contact a customer.
+Each finding is a reference for human review at the edition date. Knowledge ingestion
+uses separate immutable sources and read grants for the two additional role libraries.
+
 ## Sovereign workspace
 
 ATOMS expands to Agentic Tool Operations & Manufacturing for Sovereignty. The first section after the tour describes bank control over data, infrastructure, AI and software. The public simulation and the private VPC or on-premises installation use separate origins, containers, credentials and volumes. Private clients disable browser speech services and external meeting links. Both installations use synthetic data.
