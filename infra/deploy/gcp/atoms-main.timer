@@ -1,0 +1,11 @@
+[Unit]
+Description=Monitor ATOMS GitHub main, including pushes while the VM was restarting
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=45s
+AccuracySec=2s
+Unit=atoms-main.service
+
+[Install]
+WantedBy=timers.target

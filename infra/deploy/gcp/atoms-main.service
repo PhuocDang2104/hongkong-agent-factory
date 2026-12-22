@@ -1,0 +1,17 @@
+[Unit]
+Description=ATOMS main build and public deployment on phuoc-web-vm
+Wants=network-online.target
+After=network-online.target docker.service
+ConditionHost=phuoc-web-vm
+
+[Service]
+Type=oneshot
+User=dev-phuoc
+WorkingDirectory=/srv/vnpt-agent-factory
+ExecStart=/bin/bash /home/dev-phuoc/.local/libexec/atoms-main
+UMask=0077
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+Environment=GIT_TERMINAL_PROMPT=0

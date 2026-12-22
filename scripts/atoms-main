@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Installed as a fixed launcher; only a trusted main commit can supply the project steps.
+set -euo pipefail
+umask 077
+root=/srv/vnpt-agent-factory
+test "$(hostname -s)" = phuoc-web-vm
+test "$(id -un)" = dev-phuoc
+cd "$root"
+test "$(pwd -P)" = "$root"
+test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/vnpt-agent-factory.git
+state=$root/deploy/ci
+mkdir -p "$state/status" qa
+chmod 755 "$state/status"
+exec 6>>"$state/job.lock"
+flock -n 6 || exit 0
+repo=git@github.com:PhuocDang2104/vnpt-agent-factory.git
+ssh_cmd="ssh -F /dev/null -i $HOME/.ssh/atoms-main/pull -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/atoms-main/known_hosts"
+upstream() { GIT_SSH_COMMAND="$ssh_cmd" git ls-remote --exit-code "$repo" refs/heads/main | cut -f1; }
+sha=$(upstream)
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+previous=$(cat deploy/current)
+if [[ -s "$state/switching" ]]; then
+  previous=$(cat "$state/switching")
+fi
+[[ "$previous" =~ ^[0-9a-f]{40}$ ]]
+digest=$(printf %s "$sha" | sha256sum | cut -d' ' -f1)
+record() { printf '%s\n' "$2" >"$1.tmp"; mv -f -- "$1.tmp" "$1"; }
+publish() {
+  printf '%s\n' "$1" >"$state/status/$digest.tmp"
+  chmod 644 "$state/status/$digest.tmp"
+  mv -f -- "$state/status/$digest.tmp" "$state/status/$digest"
+  echo "$(date -u +%FT%TZ) $sha $1"
+}
+if [[ ! -s "$state/switching" && -f "$state/approved" && "$(cat "$state/approved")" = "$sha $previous" ]]; then exit 0; fi
+if [[ -f "$state/failed" && "$(cat "$state/failed")" = "$sha" && ! -f "$state/retry" ]]; then exit 0; fi
+if [[ -f "$state/retry" ]]; then mv -f "$state/retry" "$state/last-retry"; fi
+log=qa/main-$sha.log
+exec >>"$log" 2>&1
+switched=no
+finish() {
+  local rc=$?
+  trap - EXIT
+  if (( rc != 0 )); then
+    if [[ "$switched" == yes ]]; then
+      echo "Restoring previous public deployment $previous"
+      if ! bash scripts/vnpt-gcp rollback "$previous"; then
+        echo 'Rollback failed. Check containers before retrying.'
+        record "$state/failed" "$sha"
+        publish recovery-required
+        exit 1
+      fi
+      : > "$state/switching"
+    fi
+    record "$state/failed" "$sha"
+    publish failed
+  fi
+  exit "$rc"
+}
+trap finish EXIT
+publish checking
+exec 9>>deploy/pull.lock
+flock -w 300 -x 9
+test "$(git branch --show-current)" = main
+test -z "$(git status --porcelain --ignored -- . ':!deploy' ':!qa' ':!evidence')"
+GIT_SSH_COMMAND="$ssh_cmd" git fetch --no-tags --no-recurse-submodules "$repo" refs/heads/main
+if [[ "$(git rev-parse FETCH_HEAD)" != "$sha" ]]; then publish superseded; exit 0; fi
+git merge-base --is-ancestor HEAD "$sha"
+# Fail closed on state, credentials and local-only files before checkout.
+git ls-tree -r --name-only "$sha" > "$state/paths"
+if grep -Ev '(^|/)\.env\.example$' "$state/paths" |
+   grep -Ei '^(deploy|qa)/|(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
+  exit 1
+fi
+git merge --ff-only "$sha"
+git update-ref refs/remotes/origin/main "$sha"
+chmod 0644 infra/atomix/roles.sh
+flock -s -w 60 9
+test "$(git rev-parse HEAD)" = "$sha"
+tree=$(git rev-parse 'HEAD^{tree}')
+if [[ -s "$state/switching" ]]; then
+  echo 'Interrupted before acceptance. Reinstating the previously active public deployment.'
+  bash scripts/vnpt-gcp rollback "$previous"
+  : > "$state/switching"
+fi
+step() {
+  echo "$(date -u +%FT%TZ) step $1"
+  test "$(git rev-parse HEAD)" = "$sha"
+  bash scripts/vnpt-gcp "$1"
+}
+if git diff --quiet "$previous" "$tree" -- . ':!docs' ':!README.md' ':!ATOMS.md' ':!.github'; then
+  curl -fsS --max-time 12 'https://atoms-vnpt.duckdns.org/api/v1/office?workspace=acb&role=atm' |
+    python3 -c 'import json,sys; assert json.load(sys.stdin)["bank"]["journals"]'
+  echo 'Only documentation or GitHub metadata changed. Verified the live API.'
+else
+  publish testing
+  step test-api
+  step test-web
+  staging=no
+  if ! git diff --quiet "$previous" "$tree" -- backend infra/sovereign scripts/sovereign; then
+    staging=yes
+    step sovereign-acb
+    step sovereign-test
+  fi
+  publish building
+  step build
+  if [[ "$(upstream)" != "$sha" ]]; then publish superseded; exit 0; fi
+  publish deploying
+  record "$state/switching" "$previous"
+  switched=yes
+  step deploy
+  publish verifying
+  step smoke
+  if [[ "$staging" == yes ]]; then step sovereign-acb-api; fi
+  test "$(cat deploy/current)" = "$tree"
+  : > "$state/switching"
+  switched=no
+fi
+record "$state/approved" "$sha $(cat deploy/current)"
+record "$state/failed" none
+publish passed

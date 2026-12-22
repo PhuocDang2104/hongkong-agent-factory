@@ -1,0 +1,43 @@
+name: ATOMS cloud deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: atoms-public-main
+  cancel-in-progress: true
+
+jobs:
+  cloud:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      # All source retrieval, testing and deployment run on phuoc-web-vm.
+      # The monitor cannot run commands on that VM, and holds no SSH or Git credentials.
+      - name: Wait for the matching rollout on phuoc-web-vm
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest=$(printf %s "$GITHUB_SHA" | sha256sum | cut -d' ' -f1)
+          url="https://atoms-vnpt.duckdns.org/.well-known/atoms/$digest"
+          last=""
+          for attempt in {1..120}; do
+            state=$(curl --silent --fail --max-time 8 --max-filesize 64 "$url" || true)
+            case "$state" in
+              passed)
+                echo "### ATOMS · [$GITHUB_SHA](https://atoms-vnpt.duckdns.org/login?lang=vi)" >> "$GITHUB_STEP_SUMMARY"
+                echo "Cloud verification passed for this commit."
+                exit 0 ;;
+              failed|recovery-required)
+                echo "::error::Cloud verification failed. See qa/main-$GITHUB_SHA.log on phuoc-web-vm."
+                exit 1 ;;
+              superseded) echo "Replaced by a newer commit on main."; exit 0 ;;
+              checking|testing|building|deploying|verifying)
+                if [[ "$state" != "$last" ]]; then echo "Cloud stage: $state"; last=$state; fi ;;
+            esac
+            sleep 15
+          done
+          echo "::error::No completed rollout recorded. Check the atoms-main timer and the server log."
+          exit 1
