@@ -1,5 +1,24 @@
 # Nghiệm thu ATOMS
 
+## Giải thích agent và hiển thị câu trả lời · 22/12/2026
+
+[Bản sửa chat](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51018878476)
+
+Đã triển khai commit `486aeac` trên web công khai và giao diện Enterprise staging. Cả hai dùng cây mã `3aaf08f86f09453bcf69833f0ba19b5957e6c776`. Kiểm tra trên cloud đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca Playwright công khai và 6 ca Enterprise với dữ liệu tổng hợp. Bộ công khai bỏ qua 1 ca dành riêng cho trang nội bộ. Lần kiểm tra này không đo chất lượng phản hồi của mô hình bên ngoài.
+
+Trước khi sửa, nhập `explain this agent for me` trong Canvas đi vào luồng sửa workflow. Trợ lý cá nhân đưa hướng dẫn tạo agent, còn Query chỉ nhắc lại mô tả mẫu. Ba nơi này nay dùng chung [bộ giải thích](../frontend/src/features/studio/agentGuide.ts) đọc cấu hình của agent được chọn. Lịch sử từng cuộc trò chuyện vẫn độc lập.
+
+| Ca thử trên phuoc-web-vm | Kết quả quan sát |
+| --- | --- |
+| Procurement review, giao diện sáng | Trả lời đúng tên, mục đích, đầu vào, hàng đợi rà soát, quy tắc MS-01 và sơ đồ 4 node. Câu hỏi không làm thay đổi số node. |
+| Thêm `Limit to 3` vào bản nháp, chưa Apply | Trợ lý và Query cùng nhận ra giới hạn 3 dòng. `Giải thích agent này` trả lời bằng tiếng Việt. Bảng các bước khớp số node sau chỉnh sửa. |
+| ATM cash proof, giao diện tối | Hiện quy tắc TM-13 và công thức tồn đầu cộng tiếp quỹ trừ tiền đã chi. Ở màn hình 390 × 844, sơ đồ nằm trong chiều rộng 353 px của khung trả lời. |
+| Bàn phím và điều hướng | Mở sơ đồ, phóng tới 150%, nhấn Esc để trở lại trợ lý, hỏi tiếp về công thức. Lần Esc thứ hai đóng trợ lý. |
+| Enterprise, Revise with Query | Hỏi bằng câu gốc trong một phiên có workflow. Tiêu đề khớp với phiên đang mở, bảng có 2 dòng, sơ đồ hiển thị. Không phát sinh POST, PUT, PATCH, DELETE hoặc lỗi JavaScript trong lượt hỏi. |
+| Định dạng và an toàn | Markdown, bảng GFM và HTML, công thức KaTeX trong dòng và dạng khối, mã nguồn. Phép thử loại script, trình xử lý sự kiện, ảnh ngoài và liên kết JavaScript đạt. |
+
+Phạm vi giải thích gồm các câu hỏi nhận diện được bằng tiếng Anh và tiếng Việt. Trình duyệt đọc workflow hiện tại, không chạy agent hay gọi mô hình để suy đoán. Công thức chỉ được trình bày khi có quy tắc tương ứng. [Khung sơ đồ](../frontend/src/features/studio/ChatDiagram.tsx) hiển thị mã nguồn nếu định dạng Mermaid chưa hỗ trợ, quá 6.000 ký tự, quá 130 dòng hoặc vượt thời gian vẽ 7,5 giây.
+
 ## Enterprise · Phân bổ model theo tác vụ · 22/12/2026
 
 [Bản 1fc28fc](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml)
