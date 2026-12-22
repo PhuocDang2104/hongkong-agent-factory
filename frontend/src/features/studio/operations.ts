@@ -1,6 +1,6 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
-import { bankAction, bankActions, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
+import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
 import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
@@ -292,12 +292,26 @@ export function summarizeRecords(desk: Desk, saved: unknown) {
   }
 }
 
+type Editions = Map<string, Bank['feeds']>
+
+// Keep asynchronous reads outside the atomic deadline and history update.
+export async function collectForRun(desks: Desk[], records: Registry, id: string) {
+  const feeds: Editions = new Map()
+  for (const desk of pathFor(desks, records, id)) {
+    const action = bankAction(desk.id)
+    if (!desk.bank || (action !== 'signals' && action !== 'banking') || records[desk.id]?.settings.source.trim()) continue
+    feeds.set(desk.id, await collectEdition(action, desk.bank.profile[0].asOf))
+  }
+  return feeds
+}
+
 export function execute(
   desks: Desk[],
   records: Registry,
   id: string,
   now: number,
   scheduled = false,
+  editions?: Editions,
 ): Registry {
   const due = records[id]?.due
   if (scheduled && (!due || due > now)) return records
@@ -308,7 +322,13 @@ export function execute(
     const state = records[desk.id] ?? initialRecord(desk)
     const { settings, history } = state
     const { action, next } = settings
-    const output = operationResult(desk, state, input)
+    let resolved = desk
+    if (editions && desk.bank && (action === 'signals' || action === 'banking') && !settings.source.trim()) {
+      const feeds = editions.get(desk.id)
+      if (!feeds) throw Error('Feed settings changed. Please run again.')
+      resolved = { ...desk, bank: { ...desk.bank, feeds } }
+    }
+    const output = operationResult(resolved, state, input)
     const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
     input = flow ? evaluate(flow, output.lines).lines : output.lines

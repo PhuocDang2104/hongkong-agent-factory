@@ -108,8 +108,13 @@ function dayNumber(iso: string) {
   return Number.isFinite(n) && new Date(n).toISOString().slice(0,10) === iso ? n / day : NaN
 }
 
-// Local exports only. No tokens, private timelines, remote URLs or third-party SDKs.
-export function parsePosts(text: string, asOf: string, signals: boolean): Feed[] {
+export const editions = {
+  banking: '/api/v1/acb/feeds/banking.rss',
+  signals: '/api/v1/acb/feeds/signals.html',
+}
+
+// Only a first-party edition can assign an existing source ID to an article.
+export function parsePosts(text: string, asOf: string, signals: boolean, published = false): Feed[] {
   if (text.length > 32000 || /<!DOCTYPE(?! html>)|<!ENTITY/i.test(text)) throw Error('Invalid feed or file over 32,000 characters.')
   const policy = signals ? 'AI-08' : 'TT-07'
   if (/^<(?:!doctype html|html\b|article\b|main\b)/i.test(text)) {
@@ -120,12 +125,14 @@ export function parsePosts(text: string, asOf: string, signals: boolean): Feed[]
     if (!articles.length || articles.length > 100) throw Error('Use 1–100 article elements.')
     return articles.flatMap((post,i) => {
       const channel = post.dataset.channel || 'Web'
+      const channels = published ? ['Facebook','X','RSS'] : signals ? ['Facebook','X','Web'] : ['Web']
       if (post.dataset.visibility !== 'public' || post.dataset.authorized !== 'true' ||
-        !(signals ? ['Facebook','X','Web'] : ['Web']).includes(channel)) return []
+        !channels.includes(channel)) return []
       const title = post.querySelector('h1,h2,h3,[data-post-text]')?.textContent
       const date = post.querySelector('time')?.dateTime
       if (!title || !date) return []
-      return [{ code:'WEB-' + (i+1), date:localDate(date), topic:post.dataset.topic || '',
+      const code = published ? post.dataset.code ?? '' : 'WEB-' + (i+1)
+      return [{ code, date:localDate(date), topic:post.dataset.topic || '',
         title, channel, policy, publisher:'Import' }]
     })
   }
@@ -149,9 +156,24 @@ export function parsePosts(text: string, asOf: string, signals: boolean): Feed[]
     const category = child('category')
     const stamp = (child('pubDate') ?? child('published') ?? child('updated'))?.textContent?.trim()
     const date = !stamp ? asOf : localDate(stamp)
-    return { code: 'RSS-' + (i + 1), date, topic: category?.getAttribute('term') ?? category?.textContent ?? '',
+    const code = published ? child('guid')?.textContent ?? '' : 'RSS-' + (i + 1)
+    return { code, date, topic: category?.getAttribute('term') ?? category?.textContent ?? '',
       channel: 'RSS', title: child('title')?.textContent ?? '', policy, publisher: 'Import' }
   })
+}
+
+export async function collectEdition(action: keyof typeof editions, asOf: string) {
+  const res = await fetch(editions[action], {
+    mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
+  })
+  const signals = action === 'signals'
+  const type = signals ? 'text/html' : 'application/rss+xml'
+  if (!res.ok || res.headers.get('content-type')?.split(';')[0] !== type) throw Error('Feed unavailable.')
+  const items = parsePosts(await res.text(), asOf, signals, true)
+  const code = signals ? /^NEWS-AI-\d+$/ : /^NEWS-BANK-\d+$/
+  if (!items.length || items.some(item => !code.test(item.code)) ||
+      new Set(items.map(item => item.code)).size !== items.length) throw Error('Invalid source references.')
+  return items
 }
 
 function localDate(value: string) {

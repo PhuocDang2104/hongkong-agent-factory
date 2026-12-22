@@ -103,6 +103,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục bàn cho ', 'Restore desk for ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
     : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
+    : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
+      ? <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Thử lại', 'Retry')}</button>
     : rev.error || failed ? <button className="agent-cta" onClick={() => rev.error ? query() : openDesk(id)}><Eye /> {t('Xem lại', 'Review')}</button>
     : <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Chạy', 'Run')}</button>
   const result = expanded && <div className="agent-result" aria-live="polite">

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { building, download, starter } from './factory'
-import { bankAction, bankActions, reportFor, reports } from './bank'
+import { bankAction, bankActions, editions, reportFor, reports } from './bank'
 import {
   actions,
   frequencies,
@@ -382,7 +382,10 @@ function Config({
             />
           </label>
           {bankAction(desk.id) ? <p>
-            Leave blank for the ACB edition ending {desk.bank?.profile[0].asOf}. Use authorised exports only.
+            Leave blank to fetch the <a target="_blank" rel="noreferrer"
+              href={draft.action === 'signals' ? editions.signals : editions.banking}>
+              {draft.action === 'signals' ? 'AI bulletin' : 'banking RSS feed'}
+            </a> on each run · {desk.bank?.profile[0].asOf}. Use authorised exports only.
             {draft.action === 'signals' && ' JSON: [{"channel":"X","date":"2026-12-22","text":"LLM news","visibility":"public","authorized":true}]'}
           </p> : <><p>
             Paste synthetic RSS, Atom or one “Topic | Headline” per line. Up to 100 items. No live network

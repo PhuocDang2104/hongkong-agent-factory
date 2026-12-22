@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exceptions, lookup, parsePosts, reportFor, review, watch, type Bank } from '../src/features/studio/bank'
-import { defaultWorkflow, execute, initialRecord, type Desk } from '../src/features/studio/operations'
+import { collectForRun, defaultWorkflow, execute, initialRecord, type Desk } from '../src/features/studio/operations'
 import { checkGraph } from '../src/features/studio/pipeline'
 import { template } from '../src/features/studio/composer'
 
@@ -91,6 +91,26 @@ describe('Infrastructure desk controls', () => {
     expect(run('mcp')).toHaveLength(0)
     expect(parsePosts(JSON.stringify(posts),date,false)).toEqual([])
     expect(() => parsePosts('<!DOCTYPE rss>',date,false)).toThrow()
+  })
+  it('rechecks the schedule after downloading and never persists feed overrides from the network', async () => {
+    const bank = sample()
+    const id = 'acb-signals'
+    const desk: Desk = { bank, id, title:id, index:0, version:1, session:{ id, kind:'agent',
+      versions:[{ request:id, spec:template(id), started:1, checkpoints:[] }], messages:[] } }
+    const state = initialRecord(desk)
+    state.due = 100
+    state.settings.frequency = 'hourly'
+    const records = { [id]: state }
+    const feeds = new Map([[id, [{ code:'NEWS-AI-01', title:'LLM evaluation', topic:'AI', channel:'X',
+      date, publisher:'IT', policy:'AI-08' }]]])
+    const updated = execute([desk],records,id,100,true,feeds)
+    expect(updated[id].history[0].lines[0]).toContain('NEWS-AI-01')
+    expect(updated[id].settings.source).toBe('')
+    expect(execute([desk],updated,id,101,true,feeds)).toBe(updated)
+    expect(() => execute([desk],records,id,100,true,new Map())).toThrow('settings changed')
+    state.settings.source = '[]'
+    expect((await collectForRun([desk],records,id)).size).toBe(0)
+    expect(execute([desk],records,id,100,true,feeds)[id].history[0].lines).toEqual([])
   })
   it.each(['sourcing','signals','banking'])('runs %s through the desk graph and stores a receipt', action => {
     const bank = sample()

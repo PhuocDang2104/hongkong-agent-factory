@@ -36,11 +36,18 @@ test('ACB employee runs all three desks, reopens history and switches to guest',
   const cards = page.locator('.agent-card')
   await expect(page.locator('.bank-toggle')).toContainText('Trần Minh An')
   await shot(page, 'acb-desks')
+  const feeds: string[] = []
+  page.on('response', r => {
+    if (r.url().includes('/api/v1/acb/feeds/') && r.ok()) feeds.push(new URL(r.url()).pathname)
+  })
   for (const [i, expected] of ['DC-04', '8/11', '7/10'].entries()) {
     const card = cards.nth(i)
     await card.locator('.agent-cta').click()
     await expect(card.locator('.agent-result')).toContainText(expected)
   }
+  expect(feeds).toEqual(['/api/v1/acb/feeds/banking.rss', '/api/v1/acb/feeds/signals.html'])
+  await expect(cards.nth(1).locator('.agent-result')).toContainText('NEWS-BANK-01')
+  await expect(cards.nth(2).locator('.agent-result')).toContainText('NEWS-AI-01')
   await shot(page, 'acb-results')
   await page.reload()
   await expect(page.locator('.agent-time[aria-expanded]')).toHaveCount(3)
@@ -70,6 +77,26 @@ test('ACB employee runs all three desks, reopens history and switches to guest',
   await expect(cards).toContainText('Industry Radar')
   await expect(page.locator('.bank-toggle')).toHaveCount(0)
   expect(faults).toEqual([])
+})
+
+test('ACB source failure retains the receipt and Retry scrapes the updated bulletin', async ({page}) => {
+  await employee(page)
+  const card = page.locator('.agent-card').last()
+  const button = card.locator('.agent-cta')
+  const receipt = card.locator('.agent-time')
+  await button.click()
+  await expect(receipt).toHaveAttribute('title', /7\/10/)
+  const first = await receipt.getAttribute('title')
+  await page.route('**/acb/feeds/signals.html', route => route.fulfill({status:503}), {times:1})
+  await button.click()
+  await expect(card.locator('.agent-result')).toContainText('Could not load the feed')
+  expect(await receipt.getAttribute('title')).toBe(first)
+  await page.route('**/acb/feeds/signals.html', route => route.fulfill({
+    contentType:'text/html', body:'<article data-code="NEWS-AI-32" data-channel="X" data-visibility="public" data-authorized="true"><time datetime="2026-12-22"></time><h2>Agentic AI rollout</h2></article>',
+  }), {times:1})
+  await card.getByRole('button',{name:'Retry',exact:true}).click()
+  await expect(card.locator('.agent-result')).toContainText('NEWS-AI-32')
+  await expect(card.locator('.agent-result')).toContainText('Agentic AI rollout')
 })
 
 test('ACB mobile Vietnamese policy search, run and table', async ({page}) => {

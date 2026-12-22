@@ -3,6 +3,7 @@ import type { Graph } from './pipeline'
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from './factory'
 import {
+  collectForRun,
   configure,
   desksFor,
   execute,
@@ -113,6 +114,17 @@ export function useOperations(sessions: Session[], bank?: Bank) {
     }
   }
 
+  async function runDesk(id: string, now: number, scheduled: boolean) {
+    try {
+      const feeds = await collectForRun(latest.current, records, id)
+      return await commit(current => execute(latest.current, current, id, now, scheduled, feeds))
+    } catch {
+      report(document.documentElement.lang === 'vi' ? 'Không tải được bản tin. Vui lòng chạy lại.'
+        : 'Could not load the feed. Please run again.')
+      return false
+    }
+  }
+
   useEffect(() => {
     if (!ready || !Object.values(records).some((r) => r.due)) return
     let running = false
@@ -125,7 +137,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       running = true
       for (const desk of due) {
         if (disposed) break
-        await commit((current) => execute(latest.current, current, desk.id, now, true))
+        await runDesk(desk.id, now, true)
       }
       running = false
     }
@@ -170,7 +182,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       commit((current) => configure(latest.current, current, id, edit, settings, Date.now())),
     run: async (id: string) => {
       mark(id)
-      const ok = await commit((current) => execute(latest.current, current, id, Date.now()))
+      const ok = await runDesk(id, Date.now(), false)
       mark('')
       return ok
     },
