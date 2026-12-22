@@ -1,5 +1,17 @@
 # ATOMS virtual office v1
 
+## ACB infrastructure scenario
+
+The public demo login selects a synthetic employee workspace in this tab. It is not bank authentication.
+GET `/api/v1/office?workspace=acb` adds a public read-only `bank` projection, grouped by record type.
+Every row has a stable code. Amounts are integer VND, dates ISO, and times use Asia/Ho_Chi_Minh.
+GET `/api/v1/acb/documents/{code}.{pdf|docx}` serves only published synthetic policy attachments.
+Guests keep Industry Radar. The employee starts with procurement, banking news and AI signals.
+Separate browser stores hold their sessions, workflows, schedules, runs, skills and assistant history.
+Runs read a dated edition, or locally supplied feed text. No outbound collection, bank access, payment or mail.
+The private knowledge worker independently indexes the same edition under its existing scoped identity.
+No public route reads its database, graph, objects, documents or user history.
+
 ## Sovereign workspace
 
 ATOMS expands to Agentic Tool Operations & Manufacturing for Sovereignty. The first section after the tour describes bank control over data, infrastructure, AI and software. The public simulation and the private VPC or on-premises installation use separate origins, containers, credentials and volumes. Private clients disable browser speech services and external meeting links. Both installations use synthetic data.

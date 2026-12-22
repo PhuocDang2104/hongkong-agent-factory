@@ -38,6 +38,10 @@ prepare_stage() {
   stage run --rm -T migrate
 }
 case "$1" in
+  sovereign-acb)
+    build backend --target sovereign -t "$STAGE_API"
+    stage run --rm --no-deps -T api python -m factory.sovereign.acb_edition
+    ;;
   sovereign-db|sovereign-api)
     build backend --target sovereign -t "$STAGE_API"
     prepare_stage

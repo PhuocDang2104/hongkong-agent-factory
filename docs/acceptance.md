@@ -6,6 +6,13 @@
 - Đã kiểm tra F5 trên Chrome local ở 1440 × 832, 390 × 844 và 320 × 690 bằng cả tiếng Việt và tiếng Anh. Đã thử trì hoãn `app.js` 800 ms, bật giảm chuyển động và tải lại trực tiếp ở `#connect` và `#sovereignty`.
 - Bảy bài kiểm thử Playwright về tải lại, điều hướng, đổi ngôn ngữ, chuyển cảnh và đăng nhập trên bản xem trước đều đạt. Chưa kiểm tra trên máy chủ và chưa triển khai.
 
+## Triển khai UI công khai ngày 22/12/2026
+
+- Đã triển khai `4a300f9` trên `phuoc-web-vm` bằng `vnpt-gcp web`. Chỉ thay container web. Web, API và PostgreSQL đều healthy. Bản riêng giữ nguyên.
+- ESLint, 56/56 kiểm thử frontend, TypeScript, Vite và build image đạt. Smoke HTTPS có 8 bài đạt, 1 bài riêng tư được bỏ qua và 1 bài quá hạn. Luồng chính qua HTTPS và thử lại khi tải mô hình lỗi đều đạt.
+- Khi giữ lại `studio.glb`, thanh tiến độ đạt 24% và 39% ở hai lần đo với giới hạn 5 giây. Chạy riêng với giới hạn chờ 30 giây cho điều kiện vượt 50% đã đạt, kể cả kiểm tra khung hình 3D đầu tiên. Thử nghiệm này không thay đổi bộ kiểm thử gốc. Chưa đạt smoke với giới hạn mặc định.
+- Bằng chứng trên VM nằm trong `evidence/3b5354b5e4f7ad301dda9f6a49d83f4bfde24029/` và `qa/4a300f9-smoke.log`.
+
 ## Màn hình chờ từ đăng nhập vào Factory
 
 - Đã kiểm tra trên bản xem trước local bằng Chrome ở 1280 × 760 và 390 × 844, với tài khoản demo và khách, tiếng Việt và tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Nhập sai mật khẩu hoặc quay lại trang đăng nhập đều không để lại màn hình chờ.

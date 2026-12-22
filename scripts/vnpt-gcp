@@ -49,7 +49,7 @@ case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)
     build backend --target test -t "vnpt-factory-test:$rev"
-    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py'
+    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py'
     ;;
   test-web)
     build frontend --target test -t "vnpt-factory-test-web:$rev"
@@ -143,6 +143,7 @@ case "${1:-}" in
       test "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)")" = healthy
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
+      build backend --target test -t "vnpt-factory-test:$rev"
       for item in admin reader; do
         file="$STUDIO_SECRETS/$item"
         if ! test -e "$file"; then
@@ -154,6 +155,8 @@ case "${1:-}" in
       compose config --quiet
       compose up --wait --wait-timeout 100 -d db
       compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+      isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
+        compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --wait --wait-timeout 100 -d web
     fi
     curl --fail --silent http://127.0.0.1:8103/ | grep -q 'ATOMS'

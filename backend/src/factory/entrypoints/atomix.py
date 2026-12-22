@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import re
 
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
@@ -41,6 +42,7 @@ class Office(BaseModel):
     rooms: list[Room]
     agents: list[Agent]
     tasks: list[Task]
+    bank: dict[str, list[dict]] | None = None
 
 
 @asynccontextmanager
@@ -70,12 +72,31 @@ async def pool(app: FastAPI):
 app = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
 
 
-@app.get("/api/v1/office")
-def office(response: Response) -> Office:
+@app.get("/api/v1/office", response_model_exclude_none=True)
+def office(response: Response, workspace: str = "") -> Office:
     response.headers["Cache-Control"] = "no-store"
     try:
         with app.state.engine.connect() as connection:
-            row = connection.execute(text("SELECT * FROM publication")).mappings().one()
+            query = "SELECT * FROM publication"
+            if workspace == "acb":
+                query += " CROSS JOIN acb_publication"
+            row = connection.execute(text(query)).mappings().one()
             return Office.model_validate(dict(row))
     except (SQLAlchemyError, ValueError):
         raise HTTPException(503, "Office temporarily unavailable") from None
+
+
+@app.get("/api/v1/acb/documents/{name}")
+def document(name: str) -> Response:
+    if not re.fullmatch(r"[A-Z]{2,3}-[0-9]{2}\.(pdf|docx)", name):
+        raise HTTPException(404)
+    try:
+        with app.state.engine.connect() as conn:
+            blob = conn.scalar(text("SELECT content FROM acb_file WHERE name=:name"), {"name": name})
+    except SQLAlchemyError:
+        raise HTTPException(503, "Document store unavailable") from None
+    if not blob:
+        raise HTTPException(404)
+    mime = "application/pdf" if name.endswith(".pdf") else (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    return Response(bytes(blob), media_type=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
