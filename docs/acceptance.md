@@ -1,5 +1,28 @@
 # Nghiệm thu ATOMS
 
+## Enterprise · Phân bổ model theo tác vụ · 22/12/2026
+
+[Bản 1fc28fc](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml)
+
+Lượt smoke công khai đầu tiên phát hiện kỳ vọng tiếng Anh cũ trong bài SmartBot. Đã cập nhật phép kiểm theo phản hồi tiếng Việt, kiểm thêm hướng dẫn trả lời và giữ kiểm tra không gửi dữ liệu. Kết quả phát hành sau sửa được ghi theo commit trên Actions.
+
+Gateway, API và giao diện Enterprise chạy cùng cây mã `1a33e604bac656fe50d44ab32378fa3fa0ea3559` trên `phuoc-web-vm`. Đã xác nhận 12 mục định tuyến. Không có Astra. Đây là kiểm thử tích hợp bằng dữ liệu tổng hợp. Độ trễ dưới đây là một lần gọi qua gateway cho từng tác vụ, chưa phải p95.
+
+| Tác vụ | Model | Kết quả | ms |
+| --- | --- | --- | ---: |
+| Phân loại và trợ lý | GPT-6 Luna | procurement → tracker, có phản hồi | 1.466 cho lượt trả lời |
+| Đọc tài liệu | GPT-6.1 Terra | Đọc PDF mẫu và nêu đúng MS-01 | 2.855 |
+| Truy xuất và trả lời | text-embedding-3-large + GPT-6.2 Sol | Xếp hạng lại nguồn được phép và trả lời có mã TM-13 | 3.214 |
+| Product & Business | GPT-6.2 Sol | Mục tiêu persona | 1.655 |
+| Kiến trúc và hỗ trợ quyết định | GPT-6.2 Sol | Có mô tả thiết kế và chiến lược | 2.532 |
+| Kỹ thuật và mã | GPT-6.2 Sol | Có đề xuất triển khai và hàm minh họa | 2.623 |
+| Quality & Risk | GPT-6.2 Sol | Có gợi ý kiểm thử, sandbox độc lập | 1.770 |
+| Runtime | GPT-6 Luna | Diễn giải số lượng. Thử lại cùng khóa giữ nguyên request ID | 1.079 |
+
+Đã thử qua socket Enterprise, chạy riêng một giao dịch từ tạo agent đến chạy tại bàn rồi rollback dữ liệu QA. API từ chối cả ba trường hợp thiếu đồng ý LIVE, yêu cầu cấm LLM và tự chỉ định model. Tệp và câu hỏi gốc không gửi ra ngoài. Mô hình chỉ nhận tác vụ, từ khóa cố định, số đếm hoặc nội dung quy định mẫu. Quyết định duyệt, chạy mã và quyền vẫn do ứng dụng kiểm soát.
+
+Kiểm thử máy chủ đạt 42/42 API, 121/121 frontend, 169/169 Enterprise và 6/6 Playwright Enterprise. Có giao nhau giữa các bộ kiểm thử. Thử thêm ba nút bằng phím Enter, nhập tiếng Anh và tiếng Việt, kiểm tra màn hình 390 × 844 với vùng truy vấn rộng 375 px và không tràn ngang. Xem `qa/1fc28fc-{live,model-probe,live-roles,ui}.log` và `evidence/1a33e604bac656fe50d44ab32378fa3fa0ea3559/stage/route-*.png` trên máy chủ.
+
 ## Kiểm tra giao diện song ngữ của ba tài khoản ACB
 
 Đã kiểm tra bản xem trước local trên Chrome với dữ liệu mô phỏng của ba vai trò Mua sắm IT, Vận hành ATM và Giám sát tuân thủ. Đăng nhập riêng từng tài khoản, đổi Anh → Việt → Anh và tải lại trang. Chín thẻ trong mục Của tôi hiển thị đủ tên và mô tả ở chiều rộng 1440 px. Đã kiểm tra thêm màn hình 390 px, chi tiết thẻ, tìm kiếm, bảng, sơ đồ, kho hồ sơ, Query, kho lưu trữ và cài đặt. Kiểm tra cho thấy đổi ngôn ngữ giữ nguyên dữ liệu phiên đã lưu. Tin nguồn, mã nghiệp vụ và nội dung tự nhập được giữ nguyên.

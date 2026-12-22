@@ -313,7 +313,8 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await click('Chat with personal assistant')
   await page.locator('.pa-input').fill('Dùng SmartBot cho Zalo thế nào?')
   await page.locator('.pa-input').press('Enter')
-  await expect(page.locator('.pa-turn')).toContainText('Skills/Tools → VNPT')
+  await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → VNPT')
+  await expect(page.locator('.pa-turn')).toContainText('SmartBot · Trả lời')
   expect(sends).toEqual([])
 })
 
