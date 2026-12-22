@@ -1,7 +1,7 @@
 import { clean } from './composer'
-import { catalog, modelSkill, type Choice } from './pipeline'
+import { catalog, modelSkill, type Choice, type Skill } from './pipeline'
 import { describeRecipe, validRecipe, sources, processing, intelligence, type Recipe } from './recipes'
-import { isVnpt, skillInfo, vnptKeys } from './vnptSkills'
+import { details, isVnpt, vnptKeys, type VnptSkill } from './vnptSkills'
 
 const sections = [
   ['Sources', sources],
@@ -11,7 +11,7 @@ const sections = [
 ] as const
 
 type BuiltIn = typeof sections[number][1][number]
-const tips = {
+const tips: Record<BuiltIn, string> = {
   x: 'Read sample X posts, one per line. Edit the sample text in the inspector.',
   facebook: 'Read sample Facebook posts with image annotations.',
   linkedin: 'Read sample company updates and product announcements.',
@@ -26,13 +26,85 @@ const tips = {
   limit: 'Keep the first 1 to 100 results. Set the count in the inspector.',
   analyze: 'Match incoming stories against known items and keep the new ones.',
   model: 'Use simulated model output to format a brief or count stories by topic.',
+  stt: 'Preview a transcript from a sample audio recording.',
+  tts: 'Preview how text would be read aloud without generating audio.',
+  conversationSummary: 'Summarize the main points of a conversation from its transcript.',
+  ocr: 'Read the sample text layer of a photo or scanned document.',
+  informationExtraction: 'Extract case, invoice and transport details from a document template.',
+  documentSummary: 'Summarize the key points of a document.',
+  vnSocial: 'Find trending topics in a sample vnSocial feed.',
+  sentiment: 'Classify posts and comments as positive, neutral or negative.',
+  smartbotIn: 'Import sample messages from Zalo, Facebook, Viber or Telegram.',
+  smartbotReply: 'Preview an agent’s reply on Zalo, Facebook, Viber or Telegram.',
+  smartbotNotify: 'Draft a notification for Zalo, Facebook, Viber or Telegram.',
 }
 
+const namesVi: Record<Skill, string> = {
+  x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
+  vision: 'Thị giác máy tính', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa tin',
+  filter: 'Lọc theo từ khóa', unique: 'Loại bỏ trùng lặp', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
+  analyze: 'Agent lọc tin mới', model: 'ChatGPT', recipe: 'Kỹ năng tùy chỉnh',
+  output: 'Bản tin hằng ngày', context: 'Nhiệm vụ', operation: 'Tác vụ tại bàn',
+  stt: 'Giọng nói thành văn bản (STT)', tts: 'Văn bản thành giọng nói (TTS)',
+  conversationSummary: 'Tóm tắt hội thoại', ocr: 'Nhận dạng văn bản (OCR)',
+  informationExtraction: 'Trích xuất thông tin', documentSummary: 'Tóm tắt tài liệu',
+  vnSocial: 'Tài khoản vnSocial', sentiment: 'API phân tích cảm xúc',
+  smartbotIn: 'SmartBot · Nhận tin', smartbotReply: 'SmartBot · Trả lời', smartbotNotify: 'SmartBot · Thông báo',
+}
+
+const tipsVi: Record<BuiltIn, string> = {
+  x: 'Đọc bài đăng mẫu trên X, mỗi dòng một bài. Sửa nội dung trong phần chi tiết.',
+  facebook: 'Đọc bài đăng mẫu trên Facebook kèm chú thích ảnh.',
+  linkedin: 'Đọc các cập nhật mẫu của doanh nghiệp và thông báo sản phẩm.',
+  rss: 'Đọc nguồn tin mẫu gồm chủ đề và tiêu đề của từng tin.',
+  input: 'Nhập dữ liệu mẫu, mỗi dòng một mục.',
+  vision: 'Đọc nhãn mẫu gắn với bài đăng có ảnh. Ảnh không được tải lên.',
+  extract: 'Xóa dấu thăng và khoảng trắng thừa.',
+  parse: 'Chuẩn hóa khoảng cách giữa chủ đề và tiêu đề.',
+  filter: 'Giữ các dòng chứa ít nhất một từ khóa trong danh sách phân cách bằng dấu phẩy.',
+  unique: 'Loại bỏ dòng trùng lặp, không phân biệt chữ hoa, chữ thường hay dấu.',
+  merge: 'Gộp các luồng dữ liệu thành một danh sách.',
+  limit: 'Giữ lại từ 1 đến 100 dòng đầu tiên theo số lượng bạn chọn.',
+  analyze: 'So sánh với tin đã đọc để chỉ giữ lại tin mới.',
+  model: 'Dùng kết quả mô phỏng để soạn bản tin hoặc đếm số tin theo chủ đề.',
+  stt: 'Xem bản chép lời từ một đoạn ghi âm mẫu.',
+  tts: 'Xem trước lời đọc từ văn bản mà không tạo tệp âm thanh.',
+  conversationSummary: 'Tóm tắt các ý chính từ bản chép lời hội thoại.',
+  ocr: 'Đọc lớp văn bản mẫu trong ảnh chụp hoặc tài liệu quét.',
+  informationExtraction: 'Bóc tách thông tin hồ sơ, hóa đơn và chứng từ vận tải theo mẫu.',
+  documentSummary: 'Tóm tắt các ý chính của tài liệu.',
+  vnSocial: 'Tìm chủ đề thịnh hành từ nguồn dữ liệu mẫu của vnSocial.',
+  sentiment: 'Phân loại bài đăng và bình luận theo cảm xúc tích cực, trung lập hoặc tiêu cực.',
+  smartbotIn: 'Đưa tin nhắn mẫu từ Zalo, Facebook, Viber hoặc Telegram vào quy trình.',
+  smartbotReply: 'Xem trước phản hồi của agent trên Zalo, Facebook, Viber hoặc Telegram.',
+  smartbotNotify: 'Soạn thông báo nháp cho Zalo, Facebook, Viber hoặc Telegram.',
+}
+
+const groupsVi: Record<string, string> = {
+  All: 'Tất cả', 'My skills': 'Của tôi', Sources: 'Nguồn dữ liệu', Processing: 'Xử lý', Intelligence: 'Trí tuệ nhân tạo',
+}
+export const groupLabel = (name: string, vi: boolean) => vi ? groupsVi[name] ?? name : name
+export const skillName = (key: Skill, vi: boolean) => vi ? namesVi[key] : catalog[key][0]
+export function skillFamily(key: VnptSkill, vi: boolean) {
+  if (vi && (key === 'vnSocial' || key === 'sentiment')) return 'vnSocial · Phân tích mạng xã hội'
+  if (vi && key.startsWith('smartbot')) return 'SmartBot · Kênh liên lạc'
+  return details[key].family
+}
+export const vnptNote = (vi: boolean) => vi
+  ? 'Mô phỏng trên trình duyệt với dữ liệu mẫu. SmartBot không gửi tin nhắn thật.'
+  : 'Local previews use sample data. SmartBot does not send messages.'
+
 export type Tool = BuiltIn | Recipe
-export const pickName = (item: Choice) => typeof item === 'string' ? catalog[item][0] : item.name
+export const pickName = (item: Choice, vi = false) => typeof item === 'string' ? skillName(item, vi) : item.name
 export const glyphName = (item: Choice) => typeof item === 'string' ? item : item.base ?? 'recipe'
-export const description = (item: Tool) => typeof item !== 'string' ? [item.base && catalog[item.base][0], describeRecipe(item)].filter(Boolean).join(' → ')
-  : isVnpt(item) ? skillInfo(item) : tips[item]
+export function description(item: Tool, vi = false) {
+  if (typeof item === 'string') return (vi ? tipsVi : tips)[item]
+  return [item.base && skillName(item.base, vi), describeRecipe(item)].filter(Boolean).join(' → ')
+}
+export function skillSummary(item: Tool, vi = false) {
+  const text = description(item, vi)
+  return isVnpt(item) ? 'VNPT · ' + skillFamily(item, vi) + ' · ' + text : text
+}
 export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typeof b === 'string'
   ? a === b
   : a.name === b.name && a.base === b.base && JSON.stringify(a.steps) === JSON.stringify(b.steps)
@@ -43,7 +115,7 @@ export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
     name,
     items: items.filter(item =>
       (!rulesOnly || !modelSkill(glyphName(item))) &&
-      clean(pickName(item) + ' ' + description(item)).includes(query)),
+      (!query || clean([pickName(item), skillSummary(item), pickName(item, true), skillSummary(item, true)].join(' ')).includes(query))),
   })
   return [group('My skills', recipes), ...sections.map(([name, items]) => group(name, items))]
 }

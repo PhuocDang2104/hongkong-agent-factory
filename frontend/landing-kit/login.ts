@@ -7,6 +7,7 @@ export function setupLogin() {
   const reveal = form.querySelector<HTMLButtonElement>('#reveal')!
   const alert = form.querySelector<HTMLElement>('#sign-error')!
   const home = document.querySelector<HTMLAnchorElement>('.home-link')!
+  const guest = document.querySelector<HTMLAnchorElement>('.guest-action')!
   const languages = document.querySelector<HTMLElement>('.languages')!
   const choices = languages.querySelectorAll<HTMLButtonElement>('[data-lang]')
   const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-vi]'),
@@ -35,6 +36,7 @@ export function setupLogin() {
     languages.setAttribute('aria-label', vi ? 'Ngôn ngữ' : 'Language')
     home.setAttribute('aria-label', vi ? 'Trang chủ ATOMS' : 'ATOMS home')
     home.href = vi ? '/?lang=vi' : '/'
+    guest.href = vi ? '/?view=building&lang=vi' : '/?view=building'
     showPassword(password.type === 'text')
     if (error) alert.textContent = error[language]
   }

@@ -89,11 +89,10 @@
   overscroll-behavior: contain;
   font-size: 12px;
 }
-.skill-list h3 { font-size: 12px; font-weight: 650; margin: 18px 0 9px }
-.skill-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px }
+.skill-list h3 { color: var(--sub); font-size: 12px; font-weight: 650; margin: 18px 0 9px }
+.skill-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 94px), 1fr)); gap: 7px }
 .skill-choice { position: relative }
 .vnpt-note { color: var(--sub); font-size: 12px; line-height: 1.55; margin: 0 0 14px }
-.vnpt-family { display: block; color: var(--primary); font-weight: 600; margin-bottom: 5px }
 .skill-shelf .flow-library-item {
   width: 100%;
   height: 100%;
@@ -120,8 +119,25 @@
   background: var(--hover);
   color: var(--primary);
 }
-.skill-choice .flow-library-item > svg,
-.skill-choice .network-letter { height: 23px; width: 23px; font-size: 17px; border-radius: 6px }
+.skill-choice .flow-library-item > svg { height: 23px; width: 23px; font-size: 17px; border-radius: 6px }
+.network-logo {
+  --logo-size: 22px;
+  display: block;
+  flex: none;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  object-fit: contain;
+}
+.network-logo[data-network="x"] {
+  background: #000;
+  border-radius: 23%;
+  padding: calc(var(--logo-size) * .19);
+}
+/* Keep LinkedIn's registration mark and give the transparent letters a white backing. */
+.network-logo[data-network="linkedin"] {
+  width: auto;
+  background: linear-gradient(white, white) 25% center / 65% 78% no-repeat;
+}
 .skill-choice .flow-library-item > svg.skill-tick, .skill-choice .forget-skill {
   position: absolute;
   top: 3px;
@@ -218,7 +234,7 @@
 .studio .vnpt-glyph { display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; width: 25px; height: 25px }
 .vnpt-glyph img { width: 100%; height: 100%; object-fit: contain }
 .studio .vnpt-glyph > svg { width: 15px; height: 15px; position: absolute; bottom: -4px; right: -6px; background: #fff; border-radius: 5px; padding: 1px }
-.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph { gap: 9px; width: auto; height: auto }
-.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph img { width: 26px; height: 28px }
-.studio :is(.flow-library-item,.tool-glyph,.skill-lead) .vnpt-glyph > svg { position: static; width: 29px; height: 21px; padding: 0 0 0 8px; border-radius: 0; border-left: 1px solid var(--edge); background: transparent }
+.studio .skill-lead .vnpt-glyph { gap: 9px; width: auto; height: auto }
+.studio .skill-lead .vnpt-glyph img { width: 26px; height: 28px }
+.studio .skill-lead .vnpt-glyph > svg { position: static; width: 29px; height: 21px; padding: 0 0 0 8px; border-radius: 0; border-left: 1px solid var(--edge); background: transparent }
 .evening .vnpt-glyph { filter: brightness(1.45) }

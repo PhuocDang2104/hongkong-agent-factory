@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronRight, ExternalLink, ScanText, Video, X } from 'lucide-react'
 import './vnpt-input.css'
+import { dismissDialog } from './factoryMotion'
 import { privateWorkspace } from './deployment'
 
 const services = {
@@ -72,8 +73,11 @@ export function VnptInput({ draft, close }: InputProps) {
   }, [])
 
   function finish(value?: string) {
-    dialog.current?.close()
-    close(value)
+    upload.current?.abort()
+    dismissDialog(dialog.current, () => {
+      dialog.current?.close()
+      close(value)
+    })
   }
 
   function pick(file?: File) {

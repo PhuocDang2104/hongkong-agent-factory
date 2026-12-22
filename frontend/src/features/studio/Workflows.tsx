@@ -46,7 +46,6 @@ import {
   promptChange,
   workerSteps,
   removeSkill,
-  title,
   wire,
   type Block,
   type Execution,
@@ -58,15 +57,32 @@ import { WorkflowPicker } from './CanvasStart'
 import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
-import { channelSkill, channels, isChannel, isVnpt, skillInfo, vnptOutput } from './vnptSkills'
+import { useLanguage } from './language'
+import { skillName, skillSummary } from './skillCatalog'
+import { channelSkill, channels, isChannel, isVnpt, vnptOutput } from './vnptSkills'
 import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
+const hintsVi: Record<Block['data']['skill'], string> = {
+  x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
+  input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu cục bộ',
+  extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dòng', vision: 'Nhãn ảnh mẫu',
+  merge: 'Gộp đầu vào', unique: 'Bỏ dòng trùng', filter: 'Khớp từ khóa', limit: 'Giữ dòng đầu',
+  analyze: 'Mô phỏng LLM', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả quy trình',
+  stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
+  ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
+  vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',
+  smartbotIn: 'Nhận tin', smartbotReply: 'Xem trước phản hồi', smartbotNotify: 'Xem trước thông báo',
+}
+
+const nodeHint = (skill: Block['data']['skill'], vi: boolean) => vi ? hintsVi[skill] : catalog[skill][1]
+
 function SkillNode({ data, selected }: NodeProps<Block>) {
+  const { vi, t } = useLanguage()
   const { skill, label, text } = data
   const wide = skill === 'analyze'
-  const name = label || catalog[skill][0]
-  const hint = channelSkill(skill) ? data.channel + ' · Preview'
-    : skill === 'filter' || skill === 'limit' ? text : catalog[skill][1]
+  const name = label || skillName(skill, vi)
+  const hint = channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
+    : skill === 'filter' || skill === 'limit' ? text : nodeHint(skill, vi)
   return (
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {!isSource(skill) && <Handle type="target" id="in" position={Position.Left} />}
@@ -129,6 +145,8 @@ function Editor({
   editTool,
   hiddenPanel,
 }: Props & { desk: Desk; identity: string }) {
+  const { vi, t } = useLanguage()
+  const title = (node: Block) => node.data.label || skillName(node.data.skill, vi)
   const record = ops.records[desk.id] ?? initialRecord(desk)
   const rulesOnly = lockedRules(desk.session)
   const skills = available(work, rulesOnly)
@@ -408,7 +426,7 @@ function Editor({
         </button>
         <button className="flow-action" onClick={() => open('Skills')}>
           <Shapes />
-          Add skill
+          {t('Thêm kỹ năng', 'Add skill')}
         </button>
         <button
           className="flow-chat-toggle"
@@ -531,7 +549,8 @@ function Editor({
               ) : (
                 <Workflow />
               )}
-              <strong>{tab === 'Assistant' || tab === 'Live' ? 'Workflow assistant' : tab}</strong>
+              <strong>{tab === 'Assistant' || tab === 'Live' ? t('Trợ lý quy trình', 'Workflow assistant')
+                : tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
               <span className="flex" />
               {tab !== 'Assistant' && (
                 <button aria-label="Return to chat" onClick={() => open('Assistant')}>
@@ -676,10 +695,10 @@ function Editor({
                       {title(current)}
                     </h2>
                     <p>{current.data.recipe ? describeRecipe(current.data.recipe) : isVnpt(current.data.skill)
-                      ? skillInfo(current.data.skill) : catalog[current.data.skill][1]}</p>
-                    {isVnpt(current.data.skill) && <p>Local preview · No upload or delivery</p>}
+                      ? skillSummary(current.data.skill, vi) : nodeHint(current.data.skill, vi)}</p>
+                    {isVnpt(current.data.skill) && <p>{t('Xem trước trên máy · Không tải tệp lên hay gửi tin', 'Local preview · No upload or delivery')}</p>}
                     {channelSkill(current.data.skill) && (
-                      <label>SmartBot channel
+                      <label>{t('Kênh SmartBot', 'SmartBot channel')}
                         <select value={current.data.channel} onChange={e => {
                           const channel = e.target.value
                           if (isChannel(channel)) changeNode({ channel })
@@ -697,10 +716,11 @@ function Editor({
                       </div>
                     )}
                     {vnptOutput(current.data.skill) ? (
-                      <label>Draft template
-                        <textarea aria-label="Draft template" rows={4} maxLength={600}
+                      <label>{t('Mẫu tin nháp', 'Draft template')}
+                        <textarea aria-label={t('Mẫu tin nháp', 'Draft template')} rows={4} maxLength={600}
                           value={current.data.text ?? ''} onChange={e => changeText(e.target.value)} />
-                        <small>Use {'{{text}}'} once to include the incoming row. Leave blank for the default template.</small>
+                        <small>{t('Dùng {{text}} một lần để chèn dòng đầu vào. Để trống để dùng mẫu mặc định.',
+                          'Use {{text}} once to include the incoming row. Leave blank for the default template.')}</small>
                       </label>
                     ) : current.data.skill === 'model' ? (
                       <label>
@@ -715,14 +735,14 @@ function Editor({
                       current.data.text !== undefined && (
                         <label>
                           {current.data.skill === 'filter'
-                            ? 'Keywords'
+                            ? t('Từ khóa', 'Keywords')
                             : current.data.skill === 'limit'
-                              ? 'Maximum items'
+                              ? t('Số mục tối đa', 'Maximum items')
                               : current.data.skill === 'analyze'
-                                ? 'Already known · one per line'
-                                : 'Sample input'}
+                                ? t('Tin đã đọc · Mỗi dòng một tin', 'Already known · one per line')
+                                : t('Dữ liệu mẫu', 'Sample input')}
                           <textarea
-                            aria-label="Node value"
+                            aria-label={t('Giá trị của bước', 'Node value')}
                             rows={isSource(current.data.skill) ? 7 : 2}
                             maxLength={6000}
                             value={current.data.text}
@@ -731,15 +751,15 @@ function Editor({
                         </label>
                       )
                     )}
-                    <h3>Connected inputs</h3>
-                    {isSource(current.data.skill) && <p>Source node</p>}
+                    <h3>{t('Đầu vào đã kết nối', 'Connected inputs')}</h3>
+                    {isSource(current.data.skill) && <p>{t('Bước lấy dữ liệu nguồn', 'Source node')}</p>}
                     {graph.edges
                       .filter((e) => e.target === selected)
                       .map((edge) => (
                         <button
                           key={edge.id}
                           className="flow-log"
-                          title="Disconnect input"
+                          title={t('Ngắt kết nối đầu vào', 'Disconnect input')}
                           onClick={() =>
                             replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
                           }
@@ -751,7 +771,7 @@ function Editor({
                       ))}
                     {result && complete(current.id) && (
                       <div className="flow-items">
-                        <h3>Output · {result.values[current.id].length}</h3>
+                        <h3>{t('Đầu ra', 'Output')} · {result.values[current.id].length}</h3>
                         {result.values[current.id].map((line, i) => (
                           <p key={i}>{line}</p>
                         ))}
@@ -759,7 +779,7 @@ function Editor({
                     )}
                     {result && (
                       <button className="flow-upgrade" onClick={() => open('Results')}>
-                        Execution log
+                        {t('Nhật ký chạy', 'Execution log')}
                       </button>
                     )}
                     {!['context', 'operation', 'output'].includes(current.data.skill) && (
@@ -772,7 +792,7 @@ function Editor({
                         }}
                       >
                         <Trash2 />
-                        Remove skill
+                        {t('Xóa kỹ năng', 'Remove skill')}
                       </button>
                     )}
                   </>

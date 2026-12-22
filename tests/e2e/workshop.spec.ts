@@ -241,6 +241,7 @@ test('Tour and demo login work without WebGL or speech services on a phone', asy
   await expect(page).toHaveURL(/\/login\?lang=vi$/)
   await expect(page.getByRole('link', { name: 'Trang chủ ATOMS' })).toHaveAttribute('href', '/?lang=vi')
   await expect(page.locator('#sign-in button[type="submit"] + a')).toHaveAccessibleName('Vào với tư cách khách')
+  await expect(page.locator('.guest-action')).toHaveAttribute('href', '/?view=building&lang=vi')
   await expect(page.getByRole('button', { name: 'Đăng nhập bằng Google' })).toBeDisabled()
   await expect(page.locator('#google-availability')).toHaveText('Sắp có')
   await expect(page.locator('#atom-orbit')).toHaveCSS('animation-name', 'none')

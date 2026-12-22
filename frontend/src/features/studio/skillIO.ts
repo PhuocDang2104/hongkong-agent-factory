@@ -29,9 +29,40 @@ const formats: Record<NativeSkill, [string, string]> = {
   smartbotNotify: ['Event or agent result', 'Notification draft'],
 }
 
-export function skillIO(item: Tool) {
+const formatsVi: Record<NativeSkill, [string, string]> = {
+  x: ['Bài đăng mẫu trên X', 'Mỗi dòng một bài đăng'],
+  facebook: ['Bài đăng mẫu trên Facebook và chú thích ảnh', 'Bài đăng kèm nhãn ảnh'],
+  linkedin: ['Bài đăng mẫu của doanh nghiệp', 'Cập nhật của doanh nghiệp'],
+  rss: ['Tin mẫu từ nguồn RSS', 'Cặp chủ đề và tiêu đề'],
+  input: ['Văn bản mẫu nhiều dòng', 'Mỗi dòng một mục'],
+  vision: ['Các dòng có chú thích [Image]', 'Nhãn ảnh dạng văn bản'],
+  extract: ['Bài đăng hoặc tiêu đề', 'Văn bản đã bỏ dấu thăng'],
+  parse: ['Cặp chủ đề và tiêu đề', 'Các dòng có dấu phân cách đã chuẩn hóa'],
+  merge: ['Từ hai luồng dữ liệu trở lên', 'Một luồng dữ liệu đã gộp'],
+  unique: ['Các dòng trùng lặp', 'Các dòng duy nhất'],
+  filter: ['Dữ liệu và từ khóa phân cách bằng dấu phẩy', 'Các dòng khớp từ khóa'],
+  limit: ['Dữ liệu và giới hạn từ 1 đến 100', 'N dòng đầu tiên'],
+  analyze: ['Tin hiện tại và tin đã đọc', 'Chỉ tin mới'],
+  model: ['Tin mới từ agent lọc tin', 'Bản tin hoặc số tin theo chủ đề'],
+  stt: ['Đoạn ghi âm có bản chép lời mẫu', 'Văn bản chép lời'],
+  tts: ['Văn bản cần đọc', 'Bản xem trước lời đọc'],
+  conversationSummary: ['Bản chép lời hội thoại', 'Bản tóm tắt bằng STT và GenAI'],
+  ocr: ['Ảnh hoặc bản quét có lớp văn bản mẫu', 'Văn bản nhận dạng được'],
+  informationExtraction: ['Văn bản từ tài liệu theo mẫu', 'Tên trường và giá trị'],
+  documentSummary: ['Nội dung tài liệu', 'Bản tóm tắt các ý chính'],
+  vnSocial: ['Nguồn chủ đề mẫu của vnSocial', 'Chủ đề thịnh hành'],
+  sentiment: ['Bài đăng và bình luận', 'Nhãn tích cực, trung lập hoặc tiêu cực'],
+  smartbotIn: ['Tin nhắn mẫu từ kênh đã chọn', 'Nội dung tin nhắn cho quy trình'],
+  smartbotReply: ['Kết quả của agent và mẫu trả lời', 'Bản xem trước phản hồi trên kênh'],
+  smartbotNotify: ['Sự kiện hoặc kết quả của agent', 'Thông báo nháp'],
+}
+
+export function skillIO(item: Tool, vi = false) {
   const key = typeof item === 'string' ? item : item.base
-  const [input, output] = key ? formats[key] : ['One text item per line', 'Processed rows']
+  const [input, output] = key ? (vi ? formatsVi : formats)[key]
+    : vi ? ['Mỗi dòng một mục', 'Các dòng đã xử lý'] : ['One text item per line', 'Processed rows']
   if (typeof item === 'string' || !item.steps.length) return [input, output]
-  return [input, item.steps.some(step => step.op === 'email') ? 'Extracted email addresses' : output + ' · custom rules']
+  return [input, item.steps.some(step => step.op === 'email')
+    ? (vi ? 'Địa chỉ email đã trích xuất' : 'Extracted email addresses')
+    : output + (vi ? ' · quy tắc riêng' : ' · custom rules')]
 }

@@ -28,8 +28,10 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { Wordmark, eventName, fullName, product, symbol, tagline } from './Brand'
-import { privateWorkspace } from './deployment'
+import { Wordmark, product, symbol, tagline } from './Brand'
+import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from './language'
+import { FactorySettings } from './FactorySettings'
+import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
@@ -50,13 +52,14 @@ import './shell.css'
 import './operations.css'
 import './agent-cards.css'
 import './enterprise.css'
+import './factory-motion.css'
 const standalone = import.meta.env.MODE === 'standalone'
 const views = [
-  ['Office', Home],
-  ['Agents', Bot],
-  ['Skills/Tools', Blocks],
-  ['Archive', Archive],
-  ['Settings', Settings],
+  ['Office', Home, 'Văn phòng'],
+  ['Agents', Bot, 'Agent'],
+  ['Skills/Tools', Blocks, 'Kỹ năng và công cụ'],
+  ['Archive', Archive, 'Kho lưu trữ'],
+  ['Settings', Settings, 'Cài đặt'],
 ] as const
 const preference = (key: string) => {
   try {
@@ -70,19 +73,26 @@ function Icon({
   children,
   click,
   pressed,
+  className = '',
 }: {
   name: string
   children: ReactNode
   click: () => void
   pressed?: boolean
+  className?: string
 }) {
   return (
-    <button className="icon" title={name} aria-label={name} aria-pressed={pressed} onClick={click}>
+    <button className={'icon ' + className} title={name} aria-label={name} aria-pressed={pressed} onClick={click}>
       {children}
     </button>
   )
 }
 export function Office() {
+  return <LanguageProvider><FactoryOffice /></LanguageProvider>
+}
+
+function FactoryOffice() {
+  const { t } = useLanguage()
   const [data, setData] = useState<Studio | undefined>(() =>
     standalone
       ? { ...sample, schema_version: 1, now: Date.now() / 1000, started: Math.floor(Date.now() / 1000) - 94 }
@@ -128,10 +138,10 @@ export function Office() {
         <img className="atoms-mark" src={symbol} alt="" />
         <strong>{product}</strong>
         {connected ? (
-          <span>Opening the office…</span>
+          <span>{t('Đang mở văn phòng…', 'Opening the office…')}</span>
         ) : (
           <>
-            <span>Could not connect to the studio.</span>
+            <span>{t('Không thể kết nối với Factory.', 'Could not connect to the studio.')}</span>
             <button
               className="primary"
               onClick={() => {
@@ -139,7 +149,7 @@ export function Office() {
                 retry((n) => n + 1)
               }}
             >
-              Retry
+              {t('Thử lại', 'Retry')}
             </button>
           </>
         )}
@@ -180,6 +190,7 @@ function moveScene(host: HTMLElement, bounds: DOMRect, expand = false) {
 }
 
 function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
+  const { language, t } = useLanguage()
   const host = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof mount> | null>(null)
 
@@ -187,7 +198,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const [officeView, change] = useState<View>(entry === 'agents' ? 'library' : 'building')
   const [lobby, setLobby] = useState(entry === 'lobby')
   const [page, navigate] = useState<Page>(
-    entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools' : entry === 'archive' ? 'Archive' : 'Office',
+    entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools'
+      : entry === 'archive' ? 'Archive' : entry === 'settings' ? 'Settings' : 'Office',
   )
   const [assistant, openAssistant] = useState(false)
   const [agentFilter, filterAgents] = useState('')
@@ -233,6 +245,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     return () => clearTimeout(timer)
   }, [notice])
   const [side, panel] = useState<Mode | 'Desks' | 'Services' | ''>(entry === 'canvas' ? 'Query' : '')
+  const main = useRef<HTMLElement>(null)
+  const drawer = usePresence(side, main, '.work-drawer')
   const [bay, setBay] = useState(0)
   const [lastPanel, remember] = useState<Mode>('Activity')
   const [quality, setQuality] = useState<Quality>(() => (preference('quality') as Quality) || 'auto')
@@ -328,7 +342,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'lobby') => {
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'lobby' | 'settings') => {
     setLobby(next === 'lobby')
     const url = new URL(location.href)
     url.searchParams.set('view', next)
@@ -370,6 +384,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (next === 'Office') return overview('floor')
     if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
     if (next === 'Archive') route('archive')
+    if (next === 'Settings') route('settings')
     navigate(next)
     if (preview) setSurface('canvas')
     show('')
@@ -547,6 +562,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   return (
     <Enterprise.Provider value={server}>
     <div
+      onClickCapture={pressFeedback}
       className={
         'studio' + (sceneVisible && view === 'floor' && agent && side === 'Workers' ? ' inspecting-worker' : '') + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
       }
@@ -555,13 +571,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         <button
           className="brand"
           title={product + ' | ' + tagline}
-          aria-label={product + ' home'}
+          aria-label={t('Trang chủ ' + product, product + ' home')}
           onClick={() => overview('building')}
         >
           <Wordmark />
         </button>
-        <div className="switch-mode" role="group" aria-label="Office view">
-          <button aria-label="3D view" aria-pressed={sceneVisible} onClick={() => { if (!sceneVisible) expandOffice() }}>
+        <div className="switch-mode" role="group" aria-label={t('Chế độ xem', 'Office view')}>
+          <button aria-label={t('Chế độ 3D', '3D view')} aria-pressed={sceneVisible} onClick={() => { if (!sceneVisible) expandOffice() }}>
             <Box />
             3D
           </button>
@@ -576,16 +592,18 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         </div>
         <Finder {...actions}
           filter={page === 'Skills/Tools' ? skillFilter : page === 'Agents' && flat ? agentFilter : undefined}
-          label={page === 'Skills/Tools' ? 'Search skills and tools' : 'Search agents'}
+          label={page === 'Skills/Tools' ? t('Tìm kỹ năng và công cụ', 'Search skills and tools') : t('Tìm agent', 'Search agents')}
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
-        {!connected && <span role="status">Offline</span>}
-        <Icon name={evening ? 'Light mode' : 'Dark mode'} click={() => night(!evening)}>
+        {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
+        <LanguageSwitch />
+        <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>
         {document.fullscreenEnabled && (
           <Icon
-            name={full ? 'Exit full screen' : 'Full screen'}
+            className="fullscreen"
+            name={full ? t('Thoát toàn màn hình', 'Exit full screen') : t('Toàn màn hình', 'Full screen')}
             click={() =>
               void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
                 () => expand(!!document.fullscreenElement),
@@ -605,34 +623,35 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           <span>Query</span>
         </button>
       </header>
-      <main>
+      <main ref={main}>
         <nav className="rail" aria-label="Studio">
-          {views.map(([name, Symbol]) => (
+          {views.map(([name, Symbol, vietnamese]) => (
             <button
               key={name}
-              title={name}
-              aria-label={name}
+              data-page={name}
+              title={t(vietnamese, name)}
+              aria-label={t(vietnamese, name)}
               aria-current={page === name ? 'page' : undefined}
               onClick={() => visit(name)}
             >
               <Symbol />
             </button>
           ))}
-          <span className="account-face" title={signedIn() ? 'Builder · Demo' : 'Guest'} aria-label={signedIn() ? 'Builder' : 'Guest'} role="img">
+          <span className="account-face" title={signedIn() ? 'Builder · Demo' : t('Khách', 'Guest')} aria-label={signedIn() ? 'Builder' : t('Khách', 'Guest')} role="img">
             {signedIn() ? 'B' : 'G'}
           </span>
           {signedIn() ? (
-            <button aria-label="Log out" title="Log out" onClick={endDemo}><LogOut /></button>
+            <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /></button>
           ) : (
-            <button aria-label="Log in" title="Log in" onClick={() => location.assign('/login')}><LogIn /></button>
+            <button aria-label={t('Đăng nhập', 'Log in')} title={t('Đăng nhập', 'Log in')} onClick={() => location.assign(localizedPath('/login', language))}><LogIn /></button>
           )}
         </nav>
         <div className="work-window">
           {(sceneVisible || (page === 'Office' && !editor && !server.active)) && (
             <button
               className="island peek"
-              aria-label="Toggle workspace panel"
-              title="Toggle workspace panel"
+              aria-label={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
+              title={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
               aria-expanded={!!side}
               onClick={() => show(side ? '' : !flat && view === 'library' ? 'Desks' : lastPanel)}
             >
@@ -659,8 +678,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       data-slot={slot}
                       data-anchor={'desk-' + slot}
                       onClick={() => workflow('desk:' + desk.id)}
-                      aria-label={'Inspect ' + desk.title + ' at desk ' + deskNumber(desk.index)}
-                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id]) + ' · Drag to move'}
+                      aria-label={t('Xem ' + desk.title + ' tại bàn ', 'Inspect ' + desk.title + ' at desk ') + deskNumber(desk.index)}
+                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id]) + t(' · Kéo để di chuyển', ' · Drag to move')}
                     >
                       <span style={{ background: '#' + slots[slot].color.toString(16).padStart(6, '0') }}>
                         {deskNumber(desk.index)}
@@ -673,13 +692,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                 {!failed && view === 'library' && !focused && !rack && vacancy >= 0 && (
                   <button
                     className="tag desk-tag vacant"
-                    aria-label="New agent"
+                    aria-label={t('Tạo agent', 'New agent')}
                     data-anchor="vacant"
                     data-slot={vacancy}
                     onClick={() => queryDesk()}
                   >
                     <Plus />
-                    <strong>New agent</strong>
+                    <strong>{t('Tạo agent', 'New agent')}</strong>
                   </button>
                 )}
                 {!failed &&
@@ -713,8 +732,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {failed && (
                 <div className="unavailable">
                   <Layers />
-                  <strong>3D view unavailable</strong>
-                  <p>Enable WebGL 2 to explore the building. Your team and tasks are still available.</p>
+                  <strong>{t('Không thể mở chế độ 3D', '3D view unavailable')}</strong>
+                  <p>{t('Bật WebGL 2 để khám phá tòa nhà. Bạn vẫn có thể xem nhóm và công việc.',
+                    'Enable WebGL 2 to explore the building. Your team and tasks are still available.')}</p>
                   <button
                     className="primary"
                     onClick={() => {
@@ -722,7 +742,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       retry((n) => n + 1)
                     }}
                   >
-                    Retry 3D
+                    {t('Thử lại 3D', 'Retry 3D')}
                   </button>
                 </div>
               )}
@@ -735,7 +755,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                     </button>
                     <button aria-pressed={view === 'library'} onClick={() => overview('library')}>
                       <Bot />
-                      Agents
+                      {t('Agent', 'Agents')}
                     </button>
                   </div>
                 )}
@@ -743,14 +763,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {notice && !preview && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && (
                 <div className="island bay-controls">
-                  <button onClick={() => choose('')} aria-label="Desk directory">
+                  <button onClick={() => choose('')} aria-label={t('Danh sách bàn', 'Desk directory')}>
                     <List />
-                    Desks · {ops.desks.length}
+                    {t('Bàn', 'Desks')} · {ops.desks.length}
                   </button>
                   {pages > 1 && (
                     <>
                       <button
-                        aria-label="Previous bay"
+                        aria-label={t('Khu trước', 'Previous bay')}
                         disabled={!currentBay}
                         onClick={() => {
                           setBay(currentBay - 1)
@@ -760,10 +780,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                         <ChevronLeft />
                       </button>
                       <small>
-                        Bay {currentBay + 1} / {pages}
+                        {t('Khu', 'Bay')} {currentBay + 1} / {pages}
                       </small>
                       <button
-                        aria-label="Next bay"
+                        aria-label={t('Khu tiếp theo', 'Next bay')}
                         disabled={currentBay + 1 === pages}
                         onClick={() => {
                           setBay(currentBay + 1)
@@ -774,12 +794,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       </button>
                     </>
                   )}
-                  <button aria-label="Arrange desks" title="Arrange desks" onClick={() => openUtility('arrange')}>
+                  <button aria-label={t('Sắp xếp bàn', 'Arrange desks')} title={t('Sắp xếp bàn', 'Arrange desks')} onClick={() => openUtility('arrange')}>
                     <Move />
                   </button>
                   <button
                     className="create-desk"
-                    aria-label="Create in Agentic Factory"
+                    aria-label={t('Tạo trong Agentic Factory', 'Create in Agentic Factory')}
                     onClick={() => queryDesk()}
                   >
                     <Plus />
@@ -789,18 +809,18 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {!failed && view === 'building' && (
                 <button className="island enter" onClick={() => overview('floor')}>
                   <Building2 />
-                  <span>Go to Agentic Factory</span>
+                  <span>{t('Vào Agentic Factory', 'Go to Agentic Factory')}</span>
                   <ArrowRight />
                 </button>
               )}
               {preview && (
                 <button
                   className="expand-scene"
-                  aria-label="Back to 3D"
-                  title="Back to 3D"
+                  aria-label={t('Trở về 3D', 'Back to 3D')}
+                  title={t('Trở về 3D', 'Back to 3D')}
                   onClick={expandOffice}
                 >
-                  <span className="stream-state">{failed ? 'Unavailable' : '3D'}</span>
+                  <span className="stream-state">{failed ? t('Không khả dụng', 'Unavailable') : '3D'}</span>
                   <span className="stream-caption">
                     <strong>{focused?.title ?? agents.find((a) => a.id === focus)?.name}</strong>
                     <Maximize />
@@ -834,7 +854,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                 show('Query')
                 requestAnimationFrame(() =>
                   document
-                    .querySelector<HTMLTextAreaElement>('.query-body textarea[aria-label="Message Query"]')
+                    .querySelector<HTMLTextAreaElement>('.query-body .compose textarea')
                     ?.focus(),
                 )
               }}
@@ -843,100 +863,25 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {page === 'Skills/Tools' ? (
             <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} openCanvas={canvas} />
           ) : page === 'Settings' ? (
-            <section className="workspace settings" aria-label="Settings workspace">
-              <div className="work-tools">
-                <h2>Settings</h2>
-              </div>
-              <div className="work-scroll">
-                <div className="detail-content preferences">
-                  <h3>Appearance</h3>
-                  <label>
-                    <input type="checkbox" checked={evening} onChange={() => night(!evening)} /> Dark mode
-                  </label>
-                  <label>
-                    <input type="checkbox" checked={!motion} onChange={(e) => animate(!e.target.checked)} />{' '}
-                    Reduce motion
-                  </label>
-                  <label className="render-quality">
-                    Rendering quality
-                    <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
-                      <option value="auto">Automatic</option>
-                      <option value="enhanced">Enhanced</option>
-                      <option value="standard">Standard</option>
-                    </select>
-                  </label>
-                  <p>
-                    Enhanced adds glass reflections, contact shading and a subtle glow on supported devices.
-                    Choose Standard for smoother navigation.
-                  </p>
-
-                  <h3>Workspace</h3>
-                  <p>{privateWorkspace ? 'Private workspace · Synthetic data' :
-                    signedIn() ? 'Signed in as Builder · Demo account' : 'Public demo · Guest'}</p>
-                  <div className="row">
-                    {signedIn() ? (
-                      <button className="light-button" onClick={endDemo}>Sign out</button>
-                    ) : (
-                      <button className="light-button" onClick={() => location.assign('/login')}>Log in</button>
-                    )}
-                    <button className="link-button" onClick={() => location.assign('/')}>Factory tour</button>
-                  </div>
-                  <h3>About {product}</h3>
-                  <p>{fullName}</p>
-                  <p>{tagline}</p>
-                  <p>{eventName}</p>
-                  <p>
-                    Describe your goal in Query. The factory assembles rules and simulated model skills for your workflow.
-                    In Agents, inspect a desk to run or schedule it. Sessions are saved in this browser.
-                  </p>
-                  <p>
-                    In Agentic Factory, drag to pan and Shift-drag to orbit. In Building, drag vertically to
-                    fly, right-drag to pan, or use WASD and Q/E. Scroll to zoom. Home resets the camera.
-                  </p>
-
-                  <p className="credits">
-                    Tower inspired by VNPT headquarters in Hanoi. Original figures by ATOMIX. Environment and furnishings from{' '}
-                    <a href={privateWorkspace ? undefined : 'https://polyhaven.com/'} rel="noreferrer" target="_blank">
-                      Poly Haven
-                    </a>
-                    , materials from{' '}
-                    <a href={privateWorkspace ? undefined : 'https://ambientcg.com/'} rel="noreferrer" target="_blank">
-                      ambientCG
-                    </a>{' '}
-                    and facial mesh from MakeHuman (CC0).{' '}
-                    <a
-                      href={privateWorkspace ? undefined : 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept'}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Car Concept
-                    </a>{' '}
-                    by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH,{' '}
-                    <a href={privateWorkspace ? undefined : 'https://creativecommons.org/licenses/by/4.0/'} target="_blank" rel="noreferrer">
-                      CC BY 4.0
-                    </a>
-                    . Mesh, paint and textures adapted for the web.
-                  </p>
-                </div>
-              </div>
-            </section>
+            <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
+              quality={quality} setQuality={setQuality} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter} />
           )}
           <button
             className="assistant-float"
-            aria-label="Chat with personal assistant"
+            aria-label={t('Trò chuyện với trợ lý cá nhân', 'Chat with personal assistant')}
             aria-haspopup="dialog"
             aria-expanded={assistant}
-            title="Personal assistant"
+            title={t('Trợ lý cá nhân', 'Personal assistant')}
             onClick={startChat}
           >
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
           </button>
         </div>
-        {side === 'Services' ? (
+        {drawer === 'Services' ? (
           <Infrastructure {...services} active={utility} back={() => choose('')} close={() => show('')} move={moveAgent} />
-        ) : side === 'Desks' ? (
+        ) : drawer === 'Desks' ? (
           <DeskPanel
             workflow={workflow}
             ops={ops}
@@ -946,7 +891,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             close={() => show('')}
           />
         ) : (
-          side && <Sidebar {...actions} selected={selected} mode={side} close={() => show('')} />
+          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
         )}
       </main>
       {assistant && <PersonalAssistant close={() => openAssistant(false)} />}

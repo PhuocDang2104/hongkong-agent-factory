@@ -1,0 +1,96 @@
+@keyframes factory-appear {
+  from { opacity: 0; translate: 0 5px }
+}
+@keyframes factory-dialog {
+  from { opacity: 0; translate: 0 7px; scale: .99 }
+}
+@keyframes factory-drawer {
+  from { opacity: .4; translate: 12px 0 }
+}
+@keyframes factory-exit {
+  to { opacity: 0; translate: 0 -4px }
+}
+@keyframes factory-exit-dialog {
+  to { opacity: 0; translate: 0 6px; scale: .985 }
+}
+@keyframes factory-exit-panel {
+  to { opacity: 0; translate: 22px 0 }
+}
+@keyframes factory-exit-shade {
+  to { opacity: 0 }
+}
+@keyframes factory-shade {
+  from { opacity: 0 }
+}
+@keyframes factory-press {
+  from { scale: 1 }
+  to { scale: var(--press-scale, .965) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio :is(.icon, .rail button, .assistant-float, .search-trigger, .pa-top button, .send) { --press-scale: .92 }
+  .studio :is(.choose-tool, .pa-start button, .finder section button, summary, .tool-info) { --press-scale: .987 }
+  .studio:not(.still) :is(button:enabled, summary):active:not(.world *, [draggable=true], [aria-disabled=true]) {
+    animation: factory-press .085s ease-out forwards;
+  }
+  .studio:not(.still) .languages .thumb {
+    transition: transform .32s cubic-bezier(.22,.8,.17,1);
+  }
+  .studio:not(.still) :is(.work-scroll, .empty-tool, .skill-popover, .finder section, .agent-views [role=menu]) {
+    animation: factory-appear .2s ease-out;
+  }
+  .studio:not(.still) :is(.library-dialog, .vnpt-input)[open] { animation: factory-dialog .18s ease-out }
+  .studio:not(.still) :is(.library-dialog, .vnpt-input)[open]::backdrop { animation: factory-shade .18s ease-out }
+  .studio:not(.still) .work-drawer { animation: factory-drawer .2s ease-out }
+  .studio:not(.still) :is(.skill-popover, .finder section, .agent-views [role=menu])[data-leaving] {
+    animation: factory-exit .125s ease-in both;
+  }
+  .studio:not(.still) dialog[open][data-leaving] {
+    animation: factory-exit-dialog .145s ease-in both;
+  }
+  .studio:not(.still) :is(.work-drawer, .personal-assistant[open])[data-leaving] {
+    animation: factory-exit-panel .16s cubic-bezier(.4,0,.8,.6) both;
+  }
+  .studio:not(.still) dialog[open][data-leaving]::backdrop {
+    animation: factory-exit-shade .145s ease-in both;
+  }
+  .studio:not(.still) .agent-view-trigger svg:last-child { transition: transform .18s ease-out }
+  .studio:not(.still) :is(header, .rail, .workspace, .work-tools, .settings-group, .work-drawer) {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+  }
+  .studio:not(.still) :is(.settings-content details, .agent-more)::details-content {
+    opacity: 0;
+    transition: opacity .15s ease, content-visibility .18s allow-discrete;
+  }
+  .studio:not(.still) :is(.settings-content details, .agent-more)[open]::details-content { opacity: 1 }
+  @supports (interpolate-size: allow-keywords) {
+    .studio:not(.still) .settings-content details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size .21s ease, opacity .16s ease, content-visibility .21s allow-discrete;
+    }
+    .studio:not(.still) .settings-content details[open]::details-content { block-size: auto }
+  }
+  .studio:not(.still) :is(.choose-tool, .assistant-float, .flow-library-item) {
+    transition: translate .16s ease-out, box-shadow .16s, background-color .16s, border-color .16s;
+  }
+  .studio:not(.still) :is(.tile-head > svg, .rail button > svg, .settings-row > svg:last-child) {
+    transition: translate .16s ease-out, transform .16s ease-out, color .16s;
+  }
+}
+@media (min-width: 1041px) {
+  /* Release the workspace in one resize instead of resizing the 3D canvas every frame. */
+  .studio .work-drawer[data-leaving] { position: absolute; inset: 0 0 0 auto }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .studio:not(.still) :is(.choose-tool, .assistant-float):hover { translate: 0 -2px }
+  .studio:not(.still) .choose-tool:hover { box-shadow: 0 6px 16px #25447110 }
+  .studio:not(.still) .choose-tool:hover .tile-head > svg { translate: 2px -2px }
+  .studio:not(.still) .rail button:hover > svg,
+  .studio:not(.still) .flow-library-item:hover { translate: 0 -1px }
+}
+/* The switch knob is a pseudo-element, outside the shell's universal motion reset. */
+.studio.still .settings-row input::before { transition: none }
+@media (prefers-reduced-motion: reduce) {
+  .settings-row input::before { transition: none }
+}

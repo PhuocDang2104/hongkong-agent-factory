@@ -51,7 +51,7 @@ export async function mountLanding(login: boolean) {
     const factory = document.createElement('a')
     const vi = new URLSearchParams(location.search).get('lang') === 'vi'
     if (login) {
-      factory.href = '/?view=building'
+      factory.href = vi ? '/?view=building&lang=vi' : '/?view=building'
       factory.textContent = vi ? 'Vào với tư cách khách' : 'Try as guest'
     } else {
       factory.href = vi ? '/login?lang=vi' : '/login'

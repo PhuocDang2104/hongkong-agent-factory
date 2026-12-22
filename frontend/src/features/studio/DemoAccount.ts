@@ -23,9 +23,9 @@ export function enterDemo(user: string, password: string): DemoError | undefined
     return { ...demoErrors.invalid, field: 'password' }
   try { sessionStorage.setItem(session, demo.username) }
   catch { return demoErrors.storage }
-  location.assign('/?view=building')
+  location.assign(document.documentElement.lang === 'vi' ? '/?view=building&lang=vi' : '/?view=building')
 }
 export function endDemo() {
   try { sessionStorage.removeItem(session) }
-  finally { location.replace('/') }
+  finally { location.replace(document.documentElement.lang === 'vi' ? '/?lang=vi' : '/') }
 }

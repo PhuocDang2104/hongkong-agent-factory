@@ -1,0 +1,115 @@
+.settings .settings-content {
+  --inset: clamp(14px, 3cqi, 20px);
+  width: min(100%, 700px);
+  margin-inline: auto;
+  padding: 0;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.settings .settings-content h2 {
+  margin: 0;
+  font-size: clamp(22px, 3cqi, 26px);
+  letter-spacing: -.04em;
+}
+.settings-content h3 {
+  margin: 0 0 9px 2px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 640;
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+.settings-group {
+  padding-inline: var(--inset);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  box-shadow: var(--paper);
+}
+.evening .settings-group { background: var(--surface2) }
+.settings-group > * + * { border-top: 1px solid var(--edge) }
+.settings-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-block: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 530;
+  letter-spacing: -.01em;
+  text-decoration: none;
+}
+.settings-row > svg { color: var(--sub); width: 18px; height: 18px }
+.settings-row > svg:last-child { width: 16px; height: 16px; justify-self: end }
+.settings-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 430;
+  letter-spacing: 0;
+}
+.settings-row:is(label, a, summary) { cursor: pointer; list-style: none }
+.settings-row::-webkit-details-marker { display: none }
+.settings-row:is(label, a, summary):hover,
+.settings-row:is(label, a, summary):hover > svg,
+.settings-row:focus-visible { color: var(--primary) }
+.settings-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 8px }
+.settings-row input[role='switch'] {
+  appearance: none;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  margin: 0;
+  cursor: pointer;
+  border: 0;
+  border-radius: 20px;
+  background: #7c899e;
+  transition: background-color .16s;
+}
+.settings-row input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #10204033;
+  transition: transform .16s;
+}
+.settings-row input:checked { background: var(--accent) }
+.settings-row input:checked::before { transform: translateX(16px) }
+.settings-row input:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px }
+.settings-row select, .settings-row .settings-account {
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 560;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.settings-row .settings-account { color: var(--primary) }
+.settings-row select:hover, .settings-row .settings-account:hover { background: var(--hover) }
+.settings-content details[open] summary > svg:last-child { transform: rotate(180deg) }
+.settings-copy { padding: 0 12px 16px 30px; max-width: 76ch }
+.settings-copy p { margin: 0; color: var(--sub); line-height: 1.6; font-size: 13px }
+.settings-copy p + p { margin-top: 8px }
+.settings-copy a { color: var(--primary); text-underline-offset: 2px }
+@container workspace (max-width: 460px) {
+  .settings .settings-content { gap: 17px }
+  .settings-row { gap: 9px }
+  .settings-quality { grid-template-columns: 18px minmax(0, 1fr); align-items: start }
+  .settings-quality > svg { margin-top: 1px }
+  .settings-quality select { grid-column: 2; width: 100% }
+  .settings-copy { padding-inline: 0 }
+}
+@media (forced-colors: active) {
+  .settings-row input[role='switch'] { appearance: auto }
+  .settings-row input[role='switch']::before { content: none }
+}

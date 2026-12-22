@@ -41,6 +41,8 @@ import { EnterpriseDesks } from './EnterpriseDesks'
 import { Library, LocalAgentGraph } from './AgentCards'
 import type { Operations } from './useOperations'
 import { roles, assignment } from './pipeline'
+import { useLanguage } from './language'
+import { usePresence } from './factoryMotion'
 import type { Workshop } from './useWorkshop'
 
 export type Mode = 'Activity' | 'Agents' | 'Workers' | 'Query'
@@ -72,10 +74,19 @@ export function Finder({
   filter?: string
   onFilter: (query: string) => void
 }) {
+  const { t } = useLanguage()
   const [q, type] = useState(''),
     [visible, open] = useState(false),
     [cursor, highlight] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  const results = useRef<HTMLElement>(null)
+  const showResults = usePresence(visible && filter === undefined, results)
+  useEffect(() => {
+    if (!showResults) {
+      type('')
+      highlight(0)
+    }
+  }, [showResults])
   const { run } = work
   const list = [
     ...work.sessions.map((s) => ({
@@ -83,13 +94,13 @@ export function Finder({
       kind: 'Agent',
       go: () => canvas(s.id),
     })),
-    ...run.stages.map((s) => ({ label: s.name, kind: 'Department', go: () => inspect(s.id) })),
+    ...run.stages.map((s) => ({ label: s.name, kind: t('Bộ phận', 'Department'), go: () => inspect(s.id) })),
     ...run.people.map((a) => ({
       label: a.name + ' · ' + a.role,
-      kind: 'Worker',
+      kind: t('Nhân sự', 'Worker'),
       go: () => inspect(a.id),
     })),
-    ...run.tasks.map((t) => ({ label: t.title, kind: 'Task', go: () => inspect(t.agent) })),
+    ...run.tasks.map((task) => ({ label: task.title, kind: t('Công việc', 'Task'), go: () => inspect(task.agent) })),
   ]
     .filter((r) => r.label.toLowerCase().includes(q.toLowerCase().trim()))
     .slice(0, 8)
@@ -106,20 +117,18 @@ export function Finder({
   }, [])
   const close = () => {
     open(false)
-    type('')
-    highlight(0)
     input.current?.blur()
   }
   return (
     <div
-      className={'finder' + (visible ? ' finding' : '')}
+      className={'finder' + (visible || showResults ? ' finding' : '')}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) close()
       }}
     >
       <button
         className="search-trigger"
-        aria-label="Open search"
+        aria-label={t('Mở tìm kiếm', 'Open search')}
         onClick={() => {
           open(true)
           requestAnimationFrame(() => input.current?.focus())
@@ -133,8 +142,8 @@ export function Finder({
           ref={input}
           type="search"
           value={filter ?? q}
-          aria-label={filter === undefined ? 'Search workspace' : label}
-          placeholder={filter === undefined ? 'Search agents, workers and tasks' : label}
+          aria-label={filter === undefined ? t('Tìm trong không gian làm việc', 'Search workspace') : label}
+          placeholder={filter === undefined ? t('Tìm agent, nhân sự và công việc', 'Search agents, workers and tasks') : label}
           onFocus={() => open(true)}
           onChange={(e) => {
             if (filter !== undefined) return onFilter(e.target.value)
@@ -160,13 +169,13 @@ export function Finder({
         />
         <kbd>Ctrl K</kbd>
         {visible && (
-          <button aria-label="Close search" onClick={() => { if (filter !== undefined) onFilter(''); close() }}>
+          <button aria-label={t('Đóng tìm kiếm', 'Close search')} onClick={() => { if (filter !== undefined) onFilter(''); close() }}>
             <X />
           </button>
         )}
       </label>
-      {visible && filter === undefined && (
-        <section>
+      {showResults && filter === undefined && (
+        <section ref={results}>
           {list.map((r, i) => (
             <button
               key={i}
@@ -190,7 +199,7 @@ export function Finder({
                 close()
               }}
             >
-              Ask Query about “{q}” <ArrowRight />
+              {t('Hỏi Query về', 'Ask Query about')} “{q}” <ArrowRight />
             </button>
           )}
         </section>
@@ -200,33 +209,34 @@ export function Finder({
 }
 
 export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
+  const { t } = useLanguage()
   const [view, setView] = useState<AgentView>('Cards')
   const server = useServer()
   const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
   const { run } = work
   return (
-    <section className={'workspace page-' + page.toLowerCase()} aria-label={page + ' workspace'}>
+    <section className={'workspace page-' + page.toLowerCase()} aria-label={t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page + ' workspace')}>
       <div className="work-tools">
-        <h2>{page}</h2>
+        <h2>{t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page)}</h2>
         {page === 'Agents' ? <>
           <AgentViewPicker view={view} change={setView}/>
-          <small>{actions.ops.desks.length} assigned</small>
+          <small>{actions.ops.desks.length} {t('đã có bàn', 'assigned')}</small>
         </> : (
           <>
-            <div role="group" className="switch-mode archive-views" aria-label="Archive views">
+            <div role="group" className="switch-mode archive-views" aria-label={t('Chế độ xem kho lưu trữ', 'Archive views')}>
               <button aria-pressed={index === 'Workers'} onClick={() => setIndex('Workers')}>
-                <UsersRound /> Workers
+                <UsersRound /> {t('Nhân sự', 'Workers')}
               </button>
               <button aria-pressed={index === 'Activity'} onClick={() => setIndex('Activity')}>
-                <Activity /> Activity
+                <Activity /> {t('Hoạt động', 'Activity')}
               </button>
             </div>
             {!server.active && <SessionSelect work={work} />}
           </>
         )}
         <span className="flex" />
-        {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> New agent</button>}
+        {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> {t('Tạo agent', 'New agent')}</button>}
         {page === 'Archive' && index === 'Activity' && !server.active && run.ready && <DownloadTool run={run} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (
@@ -244,7 +254,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
             <div className="work-intro">
               <div>
                 <h2>{run.revision?.spec.title ?? titleOf(run.session)}</h2>
-                <p>{run.revision?.request ?? 'Open Query to start a build.'}</p>
+                <p>{run.revision?.request ?? t('Mở Query để bắt đầu.', 'Open Query to start a build.')}</p>
               </div>
               <RunSummary run={run} />
             </div>
@@ -311,24 +321,26 @@ export function Sidebar({
   close,
   ...actions
 }: Actions & { mode: Mode; selected: string; close: () => void }) {
+  const { t } = useLanguage()
+  const labels = { Agents: 'Agent', Workers: 'Nhân sự', Activity: 'Hoạt động', Query: 'Query' }
   const { work, inspect, show, locate } = actions
   const server = useServer()
   const { run } = work
   const person = run.people.find((p) => p.id === selected)
   const department = run.stages.find((s) => s.id === (person?.room ?? selected))
   return (
-    <aside className="work-drawer" aria-label="Workspace panel">
+    <aside className="work-drawer" aria-label={t('Bảng làm việc', 'Workspace panel')}>
       <div className="side-tabs">
         {modes.map(([name, Symbol]) => (
           <button
             key={name}
-            title={name}
-            aria-label={name + ' panel'}
+            title={t(labels[name], name)}
+            aria-label={t('Bảng ' + labels[name], name + ' panel')}
             aria-pressed={mode === name}
             onClick={() => show(name)}
           >
             <Symbol />
-            {mode === name && name}
+            {mode === name && t(labels[name], name)}
           </button>
         ))}
         <span className="flex" />
@@ -338,7 +350,7 @@ export function Sidebar({
             {server.active?'Studio':'Enterprise'}
           </button>}
         {mode === 'Query' && !server.active && !run.demo && run.revision && <DownloadTool run={run} />}
-        <button title="Close panel" aria-label="Close panel" onClick={close}>
+        <button title={t('Đóng bảng', 'Close panel')} aria-label={t('Đóng bảng', 'Close panel')} onClick={close}>
           <PanelRightClose />
         </button>
       </div>

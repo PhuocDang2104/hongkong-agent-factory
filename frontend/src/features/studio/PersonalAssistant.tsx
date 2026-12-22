@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { privateWorkspace, enterpriseEnabled } from './deployment'
 import { EvidenceLookup } from './EnterpriseDetails'
+import { useLanguage } from './language'
+import { dismissDialog } from './factoryMotion'
 import { smartbotIntent } from './smartbotIntent'
 import {
-  ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, History, ListChecks,
-  Mail, PanelsTopLeft, SquarePen, Trash2, X,
+  ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, Globe, History, ListChecks,
+  Mail, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
 } from 'lucide-react'
 import {
   deleteChat, emptyChats, newChat, personalChatKey, postMessage, promptLimit,
@@ -12,32 +14,41 @@ import {
 } from './personalChat'
 import './personal-assistant.css'
 
-const starters = [
-  [CalendarClock, 'Lập kế hoạch 30 phút để tập thuyết trình', 'Plan a 30-minute pitch rehearsal'],
-  [ListChecks, 'Danh sách việc cần làm: thử mic, mở slide, quay demo', 'Checklist: test the mic, open slides, record a demo'],
-  [Mail, 'Soạn email: Mời cả nhóm chạy thử lúc 9 giờ', 'Draft an email: Join our rehearsal at 9 am'],
-  [PanelsTopLeft, 'Làm sao để tạo agent trong Factory?', 'How do I build an agent in the factory?'],
-] as const
+const starters: { icon: LucideIcon; label: [string, string]; prompt: [string, string] }[] = [
+  {
+    icon: CalendarClock, label: ['Lên kế hoạch tập thuyết trình 30 phút', 'Plan a 30-minute pitch rehearsal'],
+    prompt: ['Lập kế hoạch 30 phút để tập thuyết trình', 'Plan a 30-minute pitch rehearsal'],
+  },
+  {
+    icon: ListChecks, label: ['Lập danh sách chuẩn bị demo', 'Make a demo checklist'],
+    prompt: ['Danh sách việc cần làm: thử mic, mở slide, quay demo', 'Checklist: test the mic, open slides, record a demo'],
+  },
+  {
+    icon: Mail, label: ['Soạn email mời cả nhóm chạy thử lúc 9 giờ', 'Draft a 9 am rehearsal invite'],
+    prompt: ['Soạn email: Mời cả nhóm chạy thử lúc 9 giờ', 'Draft an email: Join our rehearsal at 9 am'],
+  },
+  {
+    icon: PanelsTopLeft, label: ['Tìm hiểu cách tạo agent trong Factory', 'Learn to build an agent in Factory'],
+    prompt: ['Làm sao để tạo agent trong Factory?', 'How do I build an agent in the factory?'],
+  },
+]
 
 // When browser storage is blocked, reopening the dialog still works in this tab.
 let temporary: PersonalChats | undefined
-function load() {
+function load(language: PersonalChats['language']) {
   if (temporary) return temporary
-  let language: PersonalChats['language'] = 'en'
-  try {
-    const selected = new URLSearchParams(location.search).get('lang') ?? sessionStorage.getItem('atoms.language')
-    language = selected === 'vi' ? 'vi' : 'en'
-    return { ...restoreChats(localStorage.getItem(personalChatKey), language), language }
-  }
+  try { return restoreChats(localStorage.getItem(personalChatKey), language) }
   catch { return temporary = emptyChats(language) }
 }
 
-export function PersonalAssistant({ close }: { close: () => void }) {
+export function PersonalAssistant({ close: onClose }: { close: () => void }) {
+  const { language, vi, t, setLanguage } = useLanguage()
   const modal = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
-  const [chats, setChats] = useState(load)
+  const [savedChats, setChats] = useState(() => load(language))
+  const chats = { ...savedChats, language }
   const [confirming, confirm] = useState(false)
   const [available, enable] = useState(false)
   const [classify, optIn] = useState(false)
@@ -45,12 +56,16 @@ export function PersonalAssistant({ close }: { close: () => void }) {
   const request = useRef<AbortController | null>(null)
   const chat = chats.history.find(item => item.id === chats.selected)!
   const { draft } = chat
-  const vi = chats.language === 'vi'
-  const t = (vn: string, en: string) => vi ? vn : en
   const title = t('Trợ lý cá nhân', 'Personal assistant')
   const blank = t('Trò chuyện mới', 'New chat')
+  const history = t('Lịch sử trò chuyện', 'Chat history')
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
+
+  function close() {
+    request.current?.abort()
+    dismissDialog(modal.current, onClose)
+  }
 
   useEffect(() => {
     if (!privateWorkspace && !import.meta.env.DEV) return
@@ -81,7 +96,6 @@ export function PersonalAssistant({ close }: { close: () => void }) {
 
   function save(next: PersonalChats) {
     try {
-      if (next.language !== chats.language) sessionStorage.setItem('atoms.language', next.language)
       localStorage.setItem(personalChatKey, JSON.stringify(next))
       temporary = undefined
     } catch { temporary = next }
@@ -130,7 +144,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
         <strong>{title}</strong>
         <button className="pa-language" disabled={pending} lang={vi ? 'en' : 'vi'}
           aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
-          onClick={() => save({ ...chats, language: vi ? 'en' : 'vi' })}>{vi ? 'EN' : 'VI'}</button>
+          onClick={() => setLanguage(vi ? 'en' : 'vi')}><Globe />{vi ? 'EN' : 'VI'}</button>
         <button onClick={close} aria-label={t('Đóng trợ lý', 'Close assistant')}><X /></button>
       </div>
       {confirming ? (
@@ -143,35 +157,37 @@ export function PersonalAssistant({ close }: { close: () => void }) {
         </div>
       ) : (
         <div className="pa-tools" inert={pending}>
-          <button className="pa-new" aria-label={blank} title={blank} onClick={() => switchChat(newChat(chats))}>
-            <SquarePen /><span>{blank}</span>
-          </button>
           <label>
             <History />
-            <select className="pa-history" aria-label={t('Lịch sử trò chuyện', 'Chat history')}
+            <select className="pa-history" aria-label={history} title={history}
               value={chat.id} onChange={event => switchChat({ ...chats, selected: Number(event.target.value) })}>
               {chats.history.map(item => (
-                <option key={item.id} value={item.id}>{item.id} · {(item.turns[0]?.prompt || item.draft || blank).slice(0, 55)}</option>
+                <option key={item.id} value={item.id}>
+                  {chats.history.length > 1 && item.id + ' · '}
+                  {(item.turns[0]?.prompt || item.draft || (chats.history.length === 1 ? history : blank)).slice(0, 55)}
+                </option>
               ))}
             </select>
             <ChevronDown />
           </label>
           <button className="pa-delete" aria-label={remove} title={remove} disabled={!chat.turns.length && !draft}
             onClick={() => confirm(true)}><Trash2 /></button>
+          <button className="pa-new" aria-label={blank} title={blank} onClick={() => switchChat(newChat(chats))}>
+            <Plus /><span>{blank}</span>
+          </button>
         </div>
       )}
       <div className="pa-log" ref={log} role="log" aria-label={title} tabIndex={0}>
         {enterpriseEnabled && <EvidenceLookup vi={vi}/>}
         {!last && (
           <div className="pa-welcome">
-            <img src="/vnpt-ai.svg#symbol" alt="" />
-            <h2>{t('Hôm nay bạn cần gì?', 'How can I help?')}</h2>
-            <p>{t('Trò chuyện riêng tại đây. Nội dung không chuyển sang Query.',
-              'Your personal chats stay separate from Query and your agents.')}</p>
+            <h2>{t('Mình có thể giúp gì?', 'How can I help?')}</h2>
+            <p>{t('Cuộc trò chuyện này tách biệt với Query và các agent của bạn.',
+              'This chat stays separate from Query and your agents.')}</p>
             <div className="pa-start" inert={confirming || pending}>
-              {starters.map(([Icon, vn, en]) => (
-                <button key={en} onClick={() => send(t(vn, en))}>
-                  <Icon /><span>{t(vn, en)}</span><ArrowUpRight />
+              {starters.map(({ icon: Icon, label, prompt }) => (
+                <button key={label[1]} title={t(...prompt)} onClick={() => send(t(...prompt))}>
+                  <Icon /><span>{t(...label)}</span><ArrowUpRight />
                 </button>
               ))}
             </div>
@@ -199,7 +215,7 @@ export function PersonalAssistant({ close }: { close: () => void }) {
           </div>
         )}
         <div className="pa-field">
-          <textarea className="pa-input" ref={input} rows={2} maxLength={promptLimit} readOnly={confirming || pending}
+          <textarea className="pa-input" ref={input} rows={1} maxLength={promptLimit} readOnly={confirming || pending}
             aria-label={t('Nhắn trợ lý cá nhân', 'Message personal assistant')}
             placeholder={t('Nhắn trợ lý cá nhân…', 'Message your assistant…')}
             value={draft} onChange={event => save(updateDraft(chats, event.target.value))}

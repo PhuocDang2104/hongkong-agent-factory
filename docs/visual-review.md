@@ -8,7 +8,7 @@ Mở trang chủ ở 1440 × 832, 390 × 844 và 320 × 690. Kiểm tra tiếng 
 
 Xem [trang chủ](images/atoms-landing.png), [tab VNPT](images/atoms-vnpt-library.png) và [bản nháp SmartBot](images/atoms-channel-preview.png) của ATOMS. Các đường dẫn `evidence/` trong nhật ký phiên bản cũ là tệp cục bộ, nằm ngoài Git.
 
-Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và Anh rồi thu hẹp tới 320 px. Tại **Skills/Tools → VNPT** kiểm tra logo VNPT AI và biểu tượng chức năng trên cả 11 thẻ. Mở OCR, thử sao chép với quy tắc `Limit to 1`. Chọn **Create skill set**, thêm các bước, lưu rồi mở lại bộ. Vào Query bằng **Use in Query**, tạo công cụ, sửa kênh của Reply, chạy thử và xác nhận bản nháp không lặp lại mã hồ sơ.
+Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và Anh rồi thu hẹp tới 320 px. Tại **Skills/Tools → VNPT** kiểm tra logo VNPT AI ở tiêu đề nhóm và một biểu tượng chức năng trên mỗi thẻ. Đổi ngôn ngữ trên thanh điều hướng và kiểm tra tên, mô tả của cả 11 thẻ. Mở OCR, thử sao chép với quy tắc `Limit to 1`. Chọn **Create skill set**, thêm các bước, lưu rồi mở lại bộ. Vào Query bằng **Use in Query**, tạo công cụ, sửa kênh của Reply, chạy thử và xác nhận bản nháp không lặp lại mã hồ sơ.
 
 ## Sảnh và thanh điều hướng
 

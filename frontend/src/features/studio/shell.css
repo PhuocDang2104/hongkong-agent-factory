@@ -54,6 +54,47 @@
   padding-inline: 16px;
   gap: 8px;
 }
+.studio header .languages {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-radius: 999px;
+  background: #f0f1f3;
+  padding: 3px;
+  height: 36px;
+}
+.studio .languages .thumb {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: var(--surface);
+  border-radius: inherit;
+  box-shadow: 0 2px 7px #07112714;
+  transform: translateX(100%);
+}
+html[lang=vi] .studio .languages .thumb { transform: none }
+.studio header .languages button {
+  position: relative;
+  padding-inline: 12px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 540;
+  border-radius: inherit;
+}
+.studio header .languages button:is([aria-pressed=true], :hover) { color: var(--ink) }
+.studio.evening header .languages { background: var(--surface2) }
+.studio.evening .languages .thumb { background: #353535 }
+.studio.evening header .languages button:hover { background: transparent }
+@media (max-width: 1050px) {
+  .studio header .languages button span { display: none }
+  .studio header .languages button::after { content: attr(data-lang); text-transform: uppercase }
+  .studio header .languages button { padding-inline: 10px; font-size: 12px }
+}
+@media (max-width: 400px) {
+  .studio header .languages button { padding-inline: 7px; min-width: 31px }
+}
 .studio .brand {
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);
@@ -221,7 +262,7 @@
   height: 20px;
   display: block;
 }
-.rail button[aria-label="Archive"] {
+.rail button[data-page="Archive"] {
   margin-top: auto;
 }
 .studio .assistant-float {
@@ -241,7 +282,9 @@
   box-shadow: 0 0 0 3px #3367fc40, 0 6px 24px #004e9929;
 }
 .work-window:has(.map-foot) .assistant-float { bottom: 58px }
-.work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px }
+@media (min-width: 701px) {
+  .work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px; scroll-padding-bottom: 86px }
+}
 .page-archive .archive-views { margin-right: 8px }
 @container workspace (max-width: 540px) {
   .page-archive .archive-views { margin-right: 0 }
@@ -604,13 +647,6 @@
 .agent-record[open] summary > .out {
   transform: rotate(180deg);
 }
-.preferences {
-  padding: 18px;
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  box-shadow: var(--paper);
-}
 .box-icon {
   height: 41px;
   width: 41px;
@@ -625,31 +661,6 @@
 .box-icon svg {
   height: 22px;
   width: 22px;
-}
-.studio .preferences {
-  width: min(760px, 100%);
-  padding: 26px;
-  max-height: none;
-  margin: auto;
-}
-.preferences h3 {
-  font-size: 16px;
-  color: var(--ink);
-  margin: 0 0 15px;
-}
-.preferences p + h3 {
-  margin-top: 22px;
-}
-.preferences label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-}
-.preferences p {
-  line-height: 1.65;
-  font-size: 13px;
-  color: var(--sub);
 }
 .studio.still * {
   animation: none !important;
@@ -673,7 +684,6 @@
     .pin:after,
     .query-select,
     .compose-area,
-    .preferences,
     .query-actions,
     .stream-bar,
     .conversation,
@@ -685,8 +695,7 @@
     .team-controls input,
     .studio select,
     textarea,
-    input:not([type='checkbox']),
-    .studio .render-quality select
+    input:not([type='checkbox'])
   ) {
   background: var(--surface);
   color: var(--ink);
@@ -844,7 +853,7 @@
     width: 28px;
     height: 28px;
   }
-  .studio header .icon[aria-label$='full screen' i] {
+  .studio header .icon.fullscreen {
     display: none;
   }
   .switch-mode button {
@@ -901,13 +910,22 @@
     z-index: 6;
     border-top: 1px solid var(--edge);
   }
-  .rail button[aria-label="Archive"] {
+  .rail button[data-page="Archive"] {
     margin-top: 0;
   }
-  .studio .assistant-float { bottom: 12px; right: 12px; width: 46px; height: 46px }
-  .assistant-float img { width: 30px; height: 30px }
+  /* Dock the launcher beside the mobile navigation, clear of forms and cards. */
+  .studio:not(.with-drawer) .rail { padding-right: 54px }
+  .studio .work-window .assistant-float {
+    position: fixed;
+    right: 7px;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    z-index: 7;
+    width: 42px;
+    height: 42px;
+    box-shadow: none;
+  }
+  .assistant-float img { width: 28px; height: 28px }
   .studio .enter { left: 12px; transform: none }
-  .work-window:has(.bay-controls small) .assistant-float { bottom: 70px }
   .studio {
     padding-bottom: calc(54px + env(safe-area-inset-bottom));
   }
@@ -923,9 +941,6 @@
   }
   .studio .work-drawer {
     max-width: 100%;
-  }
-  .preferences {
-    padding: 16px;
   }
   .agent-history {
     padding: 0 10px 12px;
@@ -960,6 +975,7 @@
   .with-drawer .assistant-float { display: none }
 }
 @media (max-width: 370px) {
+  .studio:not(.with-drawer) .rail .account-face { display: none }
   .studio header { gap: 2px; padding-inline: 5px }
   .studio header .switch-mode button { padding-inline: 5px }
   .studio header .brand { margin-right: 0 }
@@ -994,7 +1010,7 @@
   font-size: 12px;
   margin: 14px 0 4px;
 }
-.evening :is(.team-list, .stream, .preferences, .agent-record, .team-member, .island, .tag) {
+.evening :is(.team-list, .stream, .agent-record, .team-member, .island, .tag) {
   background-color: #0e0e0e;
 }
 .evening .switch-mode [aria-pressed='true'] {
@@ -1009,7 +1025,6 @@
   :is(
     .entry,
     .agent-record,
-    .preferences,
     .team-list,
     .stream,
     .stream-bar,

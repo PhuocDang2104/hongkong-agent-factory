@@ -347,7 +347,13 @@ function setLanguage(value){
  setTask(taskText);
  menu(false);setReview();force=true;
 }
-all('[data-lang]').forEach(el=>el.addEventListener('click',()=>setLanguage(el.dataset.lang)));
+all('[data-lang]').forEach(el=>el.addEventListener('click',()=>{
+ setLanguage(el.dataset.lang);
+ const url=new URL(location.href);
+ if(vi)url.searchParams.set('lang','vi');
+ else url.searchParams.delete('lang');
+ history.replaceState(history.state,'',url);
+}));
 // Local preview only. A run animates the card without scheduling jobs or
 // reading any connected service. Both selectors share the same repeat rule.
 function setReview(){

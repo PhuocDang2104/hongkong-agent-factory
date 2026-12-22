@@ -1,5 +1,5 @@
 .studio .personal-assistant {
-  --pa-pad: clamp(14px, 3vw, 25px);
+  --pa-pad: clamp(16px, 4.5vw, 24px);
   width: min(100vw, clamp(450px, 36vw, 540px));
   inset: 0 0 0 auto;
   height: 100dvh;
@@ -8,14 +8,14 @@
   padding: 0;
   margin: 0 0 0 auto;
   overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 0;
+  border: 0;
+  border-radius: 20px 0 0 20px;
   color: var(--ink);
   background: var(--surface);
   font: inherit;
-  box-shadow: 0 20px 90px #001a3944, 0 4px 18px #011e3826;
+  box-shadow: -8px 0 48px #001a3929, 0 0 0 1px var(--edge);
 }
-.personal-assistant::backdrop { background: #061e3c45; backdrop-filter: blur(2px) }
+.personal-assistant::backdrop { background: #091d3938; backdrop-filter: blur(3px) }
 .personal-assistant[open] {
   display: grid;
   grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
@@ -25,10 +25,10 @@
   align-items: center;
   gap: 8px;
 }
-.personal-assistant .pa-top { justify-content: flex-start; text-align: left; padding: 12px var(--pa-pad) 12px 12px }
-.pa-top img { height: 42px; width: auto; margin: 0 4px 0 0 }
+.pa-top { padding: max(16px, env(safe-area-inset-top)) var(--pa-pad) 14px }
+.pa-top img { height: 34px; width: auto; margin-right: 4px }
 .evening .personal-assistant img { filter: brightness(1.45) }
-.pa-top strong { margin: 0; font-weight: 680; font-size: 17px; letter-spacing: -.04em }
+.pa-top strong { font-weight: 650; font-size: 16px; letter-spacing: -.035em }
 .pa-top button, .pa-tools button {
   flex: none;
   min-width: 36px;
@@ -37,25 +37,34 @@
   font-size: 13px;
   font-weight: 600;
 }
-.pa-top .pa-language { margin-left: auto; font-size: 12px; border: 1px solid var(--edge) }
-.pa-tools { padding: 0 var(--pa-pad) 12px; border-bottom: 1px solid var(--edge) }
-.pa-tools .pa-new { color: var(--primary); background: var(--hover); padding: 0 11px }
+.pa-top .pa-language { margin-left: auto; font-size: 12px; padding: 0 8px; gap: 6px }
+.pa-top .pa-language svg { width: 16px; height: 16px }
+.pa-tools { padding: 0 var(--pa-pad) 16px; border-bottom: 1px solid var(--edge) }
+.pa-tools .pa-new { color: var(--primary); background: var(--surface2); padding: 0 12px; gap: 5px }
+.pa-tools .pa-new:hover { background: var(--hover) }
+.pa-tools .pa-delete:disabled { display: none }
 .pa-tools label { position: relative; flex: 1; min-width: 0 }
-.pa-tools label svg { position: absolute; left: 10px; pointer-events: none; color: var(--sub) }
-.pa-tools label svg:last-child { right: 10px; left: auto }
+.pa-tools label svg { position: absolute; left: 0; pointer-events: none; color: var(--sub) }
+.pa-tools label svg:last-child { right: 6px; left: auto; width: 15px }
 .studio .personal-assistant .pa-history {
   text-overflow: ellipsis;
   appearance: none;
   width: 100%;
   height: 36px;
-  border: 1px solid var(--edge);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 0 34px;
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  padding: 0 26px;
   font-size: 13px;
+  font-weight: 550;
 }
+.studio .personal-assistant .pa-history:hover { color: var(--primary) }
+.pa-history option { background: var(--surface); color: var(--ink) }
 .pa-tools strong { margin-right: auto; font-weight: 600; font-size: 13px }
-.pa-tools .pa-confirm, .pa-tools .pa-delete:enabled:hover { color: #c13239; background: #fff1f3 }
+.studio .personal-assistant .pa-confirm, .studio .personal-assistant .pa-delete:hover {
+  color: light-dark(#b63341, #ff8a97);
+  background: light-dark(#fff1f3, #341e25);
+}
 .pa-tools .pa-confirm { padding-inline: 10px }
 .pa-log {
   padding: 18px var(--pa-pad);
@@ -67,31 +76,39 @@
 .pa-welcome {
   display: flex;
   min-height: 100%;
+  max-width: 414px;
+  margin: auto;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  text-align: center;
 }
-.pa-welcome img { width: 54px; height: 54px; margin-bottom: 14px }
-.pa-welcome h2 { letter-spacing: -.045em; font-size: clamp(21px, 4vw, 26px); font-weight: 680 }
-.pa-welcome p { font-size: 13px; color: var(--sub); margin: 7px auto 22px; max-width: 34ch }
-.pa-start { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.pa-welcome h2 { margin: 0; letter-spacing: -.05em; font-size: clamp(25px, 6vw, 30px); font-weight: 660 }
+.pa-welcome p { font-size: 14px; line-height: 1.55; color: var(--sub); margin: 8px 0 24px; max-width: 39ch; text-wrap: pretty }
+.pa-start { display: grid; gap: 4px; margin-inline: -10px }
 .pa-start button {
-  position: relative;
-  flex-direction: column;
-  align-items: flex-start;
+  justify-content: flex-start;
   text-align: left;
-  padding: 15px;
-  border: 1px solid var(--edge);
-  background: var(--page);
-  gap: 10px;
-  border-radius: 14px;
-  font-weight: 530;
-  font-size: 13px;
+  padding: 10px;
+  gap: 12px;
+  border-radius: 12px;
+  font-weight: 510;
+  font-size: 14px;
+  letter-spacing: -.015em;
+  line-height: 1.45;
 }
-.pa-start button:hover { border-color: var(--primary); background: var(--hover) }
-.pa-start svg { color: var(--primary); height: 19px; width: 19px }
-.pa-start svg:last-child { position: absolute; top: 14px; right: 14px; width: 15px; color: var(--sub) }
+.pa-start button:is(:hover, :focus-visible) { background: var(--surface2); color: var(--ink) }
+.pa-start svg:first-child {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 10px;
+  color: var(--primary);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pa-start button:nth-child(2) svg:first-child { color: var(--green) }
+.pa-start button:nth-child(3) svg:first-child { color: light-dark(#9254cc, #cda5fa) }
+.pa-start button:nth-child(4) svg:first-child { color: light-dark(#ac6113, #ffc77c) }
+.pa-start svg:last-child { margin-left: auto; width: 16px; color: var(--sub) }
+.pa-start button:is(:hover, :focus-visible) svg:last-child { color: var(--primary) }
 .pa-turn p { white-space: pre-wrap; line-height: 1.6 }
 .pa-turn > p {
   margin: 0 0 18px auto;
@@ -105,22 +122,28 @@
 .pa-turn > div { gap: 11px; align-items: flex-start }
 .pa-turn img { width: 24px; height: 24px; flex-shrink: 0 }
 .pa-turn + .pa-turn { margin-top: 24px }
-.pa-composer { padding: 10px var(--pa-pad) 14px }
+.pa-composer { padding: 10px var(--pa-pad) max(16px, env(safe-area-inset-bottom)) }
 .pa-classifier { display: flex; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 10px }
 .pa-follow { margin-bottom: 10px; gap: 6px; flex-wrap: wrap }
 .pa-follow button { padding: 6px 10px; font-size: 12px; color: var(--primary); border: 1px solid var(--edge); border-radius: 18px }
 .pa-field {
-  border: 1px solid var(--grip);
+  border: 1px solid var(--edge);
   background: var(--surface);
-  border-radius: 17px;
-  padding: 11px 12px 11px 15px;
+  border-radius: 20px;
+  padding: 9px 10px 9px 16px;
   align-items: flex-end;
-  box-shadow: var(--paper);
+  box-shadow: 0 4px 16px #172a510d;
 }
-.pa-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px #137ecd16 }
+.pa-field:focus-within {
+  border-color: color-mix(in srgb, var(--primary) 64%, var(--edge));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+}
 .studio .personal-assistant .pa-input {
   flex: 1;
-  padding: 0;
+  field-sizing: content;
+  min-height: 36px;
+  max-height: min(24dvh, 156px);
+  padding: 7px 0;
   margin: 0;
   border: 0;
   outline: 0;
@@ -131,31 +154,46 @@
   resize: none;
 }
 .pa-input::placeholder { color: var(--sub) }
-.personal-assistant .pa-send { width: 36px; height: 36px; border-radius: 50%; background: var(--action-fill); color: #fff }
+.personal-assistant .pa-send { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--action-fill); color: #fff }
+.personal-assistant .pa-send:disabled { background: var(--surface2); color: var(--sub); opacity: 1 }
 .studio .personal-assistant .pa-send:enabled:hover { background: var(--accent-deep); color: #fff }
 .pa-send svg { width: 21px; height: 21px; stroke-width: 2.1 }
 .pa-composer small { display: block; text-align: center; margin-top: 10px; color: var(--sub); font-size: 11px }
 @media (max-width: 560px) {
   .studio .personal-assistant { width: 100%; height: 100dvh; border-radius: 0; border: 0 }
-  .pa-top { padding-top: max(10px, env(safe-area-inset-top)) }
   .pa-top strong { font-size: 15px }
-  .pa-top img { height: 34px; margin-right: 4px }
-  .pa-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)) }
+  .pa-top img { height: 30px; margin-right: 0 }
+  .pa-follow button { font-size: 11px; padding-inline: 8px }
+  .studio .personal-assistant .pa-input { font-size: 16px; padding-block: 6px }
+}
+@media (max-width: 370px) {
+  .pa-top { gap: 5px }
+  .pa-top .pa-language svg { display: none }
   .pa-tools .pa-new { padding: 0 }
   .pa-new span { display: none }
-  .pa-start { grid-template-columns: 1fr; gap: 7px }
-  .pa-start button { flex-direction: row; padding: 11px; align-items: center; justify-content: flex-start }
-  .pa-start svg:last-child { position: static; margin-left: auto }
-  .pa-follow button { font-size: 11px; padding-inline: 8px }
-  .pa-field .pa-input { font-size: 16px }
+  .pa-start button { gap: 9px; font-size: 13px }
 }
 @media (max-height: 540px) {
   .studio .personal-assistant { height: 100dvh; border-radius: 0 }
   .pa-top { padding-block: 3px }
   .pa-top img { height: 30px }
   .pa-tools, .pa-composer { padding-block: 4px }
+  .pa-welcome p { margin-bottom: 12px }
+  .pa-start button { padding-block: 5px }
   .pa-field { padding-block: 5px }
-  .pa-field textarea { height: 36px }
   .pa-follow { display: none }
   .pa-composer small { margin-top: 4px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio:not(.still) .personal-assistant[open] { animation: pa-open .23s cubic-bezier(.2,.7,.3,1) }
+  .studio:not(.still) .personal-assistant[open]::backdrop { animation: pa-fade .2s ease-out }
+  .studio:not(.still) .pa-turn:last-child { animation: pa-fade .18s ease-out }
+  .studio:not(.still) .pa-start svg:last-child { transition: transform .16s ease }
+  .studio:not(.still) .pa-start button:hover svg:last-child { transform: translate(2px, -2px) }
+}
+@keyframes pa-open {
+  from { opacity: 0; transform: translateX(18px) }
+}
+@keyframes pa-fade {
+  from { opacity: 0 }
 }

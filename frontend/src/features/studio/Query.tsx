@@ -28,6 +28,7 @@ import {
 import { download, starter } from './factory'
 import { ChatLive, LiveButton } from './ChatLive'
 import { SkillShelf, pickName } from './SkillShelf'
+import { useLanguage } from './language'
 import { VnptInput } from './VnptInput'
 import { symbol } from './Brand'
 import { SessionSelect } from './Workspace'
@@ -242,6 +243,7 @@ function SampleThread() {
 }
 
 export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: string) => void }) {
+  const { vi, t } = useLanguage()
   const { run, busy, draft, send, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
@@ -272,8 +274,8 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
         } }} compact />
         <button
           className="light-button"
-          title="New agent"
-          aria-label="New agent"
+          title={t('Tạo agent', 'New agent')}
+          aria-label={t('Tạo agent', 'New agent')}
           onClick={() => {
             design(false)
             voice(false)
@@ -282,14 +284,14 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
           }}
         >
           <Plus />
-          New agent
+          {t('Tạo agent', 'New agent')}
         </button>
       </div>
       {blank && !live && !edit && (
-        <div className="query-modes" role="group" aria-label="Query tools">
-          <button aria-pressed={!skills} onClick={() => browse(false)}>Message</button>
-          <button aria-label="Query skills" aria-pressed={skills} onClick={() => browse(true)}>
-            <Shapes />Skills{planned.length ? ' · ' + planned.length : ''}
+        <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>
+          <button aria-pressed={!skills} onClick={() => browse(false)}>{t('Tin nhắn', 'Message')}</button>
+          <button aria-label={t('Kỹ năng trong Query', 'Query skills')} aria-pressed={skills} onClick={() => browse(true)}>
+            <Shapes />{t('Kỹ năng', 'Skills')}{planned.length ? ' · ' + planned.length : ''}
           </button>
         </div>
       )}
@@ -303,22 +305,22 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
         <Designer work={work} close={() => design(false)} />
       ) : (
         <>
-          <div className="conversation" ref={feed} role="log" aria-label="Query conversation">
+          <div className="conversation" ref={feed} role="log" aria-label={t('Cuộc trò chuyện trong Query', 'Query conversation')}>
             {run.demo ? (
               <SampleThread />
             ) : (
               <div className="query-intro">
                 {!blank && <img alt="" className="atoms-mark" src={symbol} width="32" height="32" />}
-                <h2>{blank ? 'What would you like to automate?' : run.revision.spec.title}</h2>
+                <h2>{blank ? t('Bạn muốn tự động hóa việc gì?', 'What would you like to automate?') : run.revision.spec.title}</h2>
                 {blank && planned.length > 0 && (
-                  <div className="query-plan" aria-label="Planned skills">
+                  <div className="query-plan" aria-label={t('Kỹ năng đã chọn', 'Planned skills')}>
                     {planned.map((choice, i) => (
-                      <button key={i} aria-label={'Remove ' + pickName(choice) + ' from build'}
-                        onClick={() => work.selectSkill(choice)}>{pickName(choice)} <X /></button>
+                      <button key={i} aria-label={t('Bỏ ' + pickName(choice, true) + ' khỏi quy trình', 'Remove ' + pickName(choice) + ' from build')}
+                        onClick={() => work.selectSkill(choice)}>{pickName(choice, vi)} <X /></button>
                     ))}
                   </div>
                 )}
-                {!blank && <p>Ask about this workflow or request changes to build a new version.</p>}
+                {!blank && <p>{t('Hỏi về quy trình này hoặc yêu cầu chỉnh sửa để tạo phiên bản mới.', 'Ask about this workflow or request changes to build a new version.')}</p>}
               </div>
             )}
             {messages.map((m, i) => (
@@ -352,13 +354,13 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             (run.session.deskSince === undefined ? (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
                 <Bot />
-                Restore desk
+                {t('Khôi phục bàn', 'Restore desk')}
                 <ChevronRight />
               </button>
             ) : (
               <button className="desk-link" onClick={() => openDesk(run.session.id)}>
                 <Bot />
-                Inspect in Agents
+                {t('Xem trong Agents', 'Inspect in Agents')}
                 <ChevronRight />
               </button>
             ))}
@@ -380,7 +382,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             >
               <textarea
                 ref={input}
-                aria-label="Message Query"
+                aria-label={t('Nhắn cho Query', 'Message Query')}
                 rows={3}
                 maxLength={700}
                 value={draft}
@@ -392,26 +394,27 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                 }}
                 onChange={(e) => write(e.target.value)}
                 placeholder={
-                  blank ? 'Describe your automation…' : 'Ask about this workflow or request a change…'
+                  blank ? t('Mô tả việc bạn muốn tự động hóa…', 'Describe your automation…')
+                    : t('Hỏi về quy trình này hoặc yêu cầu chỉnh sửa…', 'Ask about this workflow or request a change…')
                 }
               />
               <div className="row query-inputs">
                 <button
                   type="button"
                   className="link-button"
-                  title={blank ? 'Use a template' : 'Edit settings'}
+                  title={blank ? t('Dùng mẫu', 'Use a template') : t('Chỉnh cài đặt', 'Edit settings')}
                   disabled={busy}
                   onClick={() => design(true)}
                 >
                   {blank ? <LayoutTemplate /> : <FileSliders />}
-                  {blank ? 'Use a template' : 'Edit settings'}
+                  {blank ? t('Dùng mẫu', 'Use a template') : t('Chỉnh cài đặt', 'Edit settings')}
                 </button>
                 <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy} title="VNPT AI"
                   onClick={() => openVnpt(run.session.id)}>
                   <img src="/vnpt-ai.svg#letters" width="54" height="12" alt="VNPT AI" />
                 </button>
                 <LiveButton start={() => voice(true)} disabled={busy} />
-                <button className="send" aria-label="Send message" disabled={!draft.trim() || busy}>
+                <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
                   <ArrowUp />
                 </button>
               </div>
@@ -427,10 +430,10 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             )}
             <small role="status">
               {work.saved
-                ? 'Local simulation · Saved in this browser'
-                : 'Storage unavailable · This tab only'}
+                ? t('Mô phỏng trên máy · Đã lưu trong trình duyệt', 'Local simulation · Saved in this browser')
+                : t('Không thể lưu · Chỉ dùng trong thẻ này', 'Storage unavailable · This tab only')}
               <br />
-              Use sample data only.
+              {t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}
             </small>
           </div>
         </>

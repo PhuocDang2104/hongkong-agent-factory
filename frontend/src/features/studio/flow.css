@@ -419,36 +419,7 @@
   width: 30px;
   height: 30px;
 }
-.network-letter {
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  line-height: 1;
-  font-weight: bold;
-  font-size: 32px;
-  font-family: Arial, sans-serif;
-}
-.x-logo {
-  background: #121317;
-  color: white;
-  border-radius: 10px;
-  font-size: 24px;
-  font-family: 'Segoe UI Symbol', sans-serif;
-}
-.facebook-logo {
-  color: white;
-  background: #1877ec;
-  border-radius: 50%;
-  align-items: end;
-  font-size: 35px;
-}
-.linkedin-logo {
-  color: white;
-  background: #0a66c2;
-  border-radius: 7px;
-  font-size: 28px;
-}
+.skill-block .network-logo { --logo-size: 38px }
 .workflow-editor .react-flow__handle {
   width: 11px;
   height: 11px;
@@ -753,13 +724,6 @@
   margin-left: auto;
   color: var(--sub);
   cursor: grab;
-}
-.flow-scroll .network-letter {
-  width: 18px;
-  height: 18px;
-  font-size: 14px;
-  border-radius: 4px;
-  flex: none;
 }
 .flow-result-head strong {
   font-size: 15px;

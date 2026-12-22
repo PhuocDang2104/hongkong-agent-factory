@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Giao diện Factory và lựa chọn ngôn ngữ
+
+- Đã kiểm tra bản xem thử độc lập trên máy cục bộ bằng Chrome ở các chiều rộng từ 320 đến 1440 px. Kiểm tra lựa chọn tiếng Việt và tiếng Anh từ trang giới thiệu qua màn hình đăng nhập, lối vào dành cho khách và thanh điều hướng Factory.
+- Đã kiểm tra logo X, Facebook và LinkedIn, nội dung hai ngôn ngữ của 11 thẻ VNPT, cửa sổ chi tiết, phần cài đặt và trợ lý cá nhân. Đã thử giao diện tối và giảm chuyển động theo cài đặt của ứng dụng và hệ điều hành.
+- Đã kiểm tra phản hồi khi nhấn, mở lại Query trong lúc đóng, thu gọn Trợ giúp và đóng hộp thoại bằng nút hoặc phím Esc ở 390 và 1440 px. Đã kiểm tra trả lại tiêu điểm cho nút trợ lý và bỏ hiệu ứng khi giảm chuyển động.
+- TypeScript, ESLint cho Studio và 12 bài kiểm thử giao diện Playwright đã đạt. Chưa kiểm tra tích hợp trên `phuoc-web-vm`. Bản xem thử dùng dữ liệu mẫu, chưa triển khai.
+
 ## Phần mở đầu và bốn trụ cột bằng tiếng Việt
 
 - Trên bản xem trước độc lập bằng Chrome, tiêu đề mở đầu giữ hai dòng và đoạn mô tả có ba dòng ở 1440 × 832. Đã xem thêm ở 1280 × 720, 1024 × 768, 768 × 1024, 390 × 844, 375 × 667, 320 × 690 và 320 × 568. Không có cuộn ngang.

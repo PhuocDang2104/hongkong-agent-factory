@@ -1,15 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, LayoutGrid, Network, Table2 } from 'lucide-react'
+import { useLanguage } from './language'
+import { usePresence } from './factoryMotion'
 
 const views = { Cards: LayoutGrid, Table: Table2, Graph: Network }
 export type AgentView = keyof typeof views
 const choices = Object.keys(views) as AgentView[]
 
 export function AgentViewPicker({ view, change }: { view: AgentView; change: (value: AgentView) => void }) {
+  const { t } = useLanguage()
+  const labels = { Cards: t('Thẻ', 'Cards'), Table: t('Bảng', 'Table'), Graph: t('Sơ đồ', 'Graph') }
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const options = useRef<HTMLDivElement>(null)
+  const showMenu = usePresence(open, options)
   const id = useId()
   const Icon = views[view]
   useEffect(() => {
@@ -40,17 +45,17 @@ export function AgentViewPicker({ view, change }: { view: AgentView; change: (va
         : (index + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length
       items[next].focus()
     }}>
-    <button className="agent-view-trigger" ref={trigger} aria-label={'Agent view · ' + view}
+    <button className="agent-view-trigger" ref={trigger} aria-label={t('Chế độ xem agent', 'Agent view') + ' · ' + labels[view]}
       aria-expanded={open} aria-haspopup="menu" aria-controls={open ? id : undefined}
       onClick={() => setOpen(!open)}>
-      <Icon/>{view}<ChevronDown/>
+      <Icon/>{labels[view]}<ChevronDown/>
     </button>
-    {open && <div id={id} ref={options} role="menu" aria-label="Agent views">
+    {showMenu && <div id={id} ref={options} role="menu" aria-label={t('Chế độ xem agent', 'Agent views')}>
       {choices.map(name => {
         const Symbol = views[name]
         return <button key={name} role="menuitemradio" aria-checked={view === name} tabIndex={-1}
           onClick={() => { change(name); close() }}>
-          <Symbol/>{name}{view === name && <Check/>}
+          <Symbol/>{labels[name]}{view === name && <Check/>}
         </button>
       })}
     </div>}

@@ -7,13 +7,18 @@ import {
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
-import { description, glyphName, pickName, sameChoice, skillGroups, skillLimit, type Tool } from './skillCatalog'
+import { glyphName, groupLabel, pickName, sameChoice, skillGroups, skillLimit, skillSummary, vnptNote, type Tool } from './skillCatalog'
 import type { Workshop } from './useWorkshop'
+import { useLanguage } from './language'
 import { isVnpt } from './vnptSkills'
+import facebookLogo from './logos/facebook.png'
+import linkedinLogo from './logos/linkedin.png'
+import xLogo from './logos/x.svg'
 import './skills.css'
 export { glyphName, pickName } from './skillCatalog'
 
 const icons = {
+  x: xLogo, facebook: facebookLogo, linkedin: linkedinLogo,
   stt: AudioLines, tts: Volume2, conversationSummary: MessagesSquare, ocr: ScanText,
   informationExtraction: FileSearch, documentSummary: FileCheck2, vnSocial: TrendingUp,
   sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotReply: Reply, smartbotNotify: BellRing,
@@ -21,13 +26,13 @@ const icons = {
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
   operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks,
 }
-export function Glyph({ skill }: { skill: Skill }) {
-  if (skill === 'x') return <span className="network-letter x-logo">𝕏</span>
-  if (skill === 'facebook') return <span className="network-letter facebook-logo">f</span>
-  if (skill === 'linkedin') return <span className="network-letter linkedin-logo">in</span>
+export function Glyph({ skill, branded = true }: { skill: Skill; branded?: boolean }) {
   const Icon = icons[skill]
+  if (typeof Icon === 'string') {
+    return <img className="network-logo" data-network={skill} src={Icon} alt="" draggable={false} />
+  }
   const icon = <Icon style={{ color: catalog[skill][2] }} />
-  return isVnpt(skill)
+  return branded && isVnpt(skill)
     ? <span className="vnpt-glyph"><img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />{icon}</span>
     : icon
 }
@@ -43,6 +48,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   saved: (item: Recipe) => void
   preview?: boolean
 }) {
+  const { t } = useLanguage()
   const [request, describe] = useState(() => previous ? recipePrompt(previous) : '')
   const [name, rename] = useState(previous?.name ?? '')
   const [error, fail] = useState('')
@@ -50,7 +56,7 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   let output = ''
   if (preview && request.trim()) {
     try {
-      output = runRecipe(craftRecipe(request, name), sample.split('\n')).join('\n') || 'No matches'
+      output = runRecipe(craftRecipe(request, name), sample.split('\n')).join('\n') || t('Không có kết quả', 'No matches')
     } catch (e) { output = (e as Error).message }
   }
   return (
@@ -59,20 +65,21 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
       try { saved(work.craft(request, name, previous)) }
       catch (e) { fail((e as Error).message) }
     }}>
-      {!preview && <strong><Sparkles /> Ask Factory</strong>}
-      <input placeholder="Skill name (optional)" aria-label="Skill name" value={name}
+      {!preview && <strong><Sparkles /> {t('Hỏi Factory', 'Ask Factory')}</strong>}
+      <input placeholder={t('Tên kỹ năng (không bắt buộc)', 'Skill name (optional)')} aria-label={t('Tên kỹ năng', 'Skill name')} value={name}
         maxLength={48} onChange={e => rename(e.target.value)} />
-      <textarea aria-label="Describe a skill" required rows={3} maxLength={420} value={request}
-        placeholder="Keep only robotics, remove duplicates, then limit to 3"
+      <textarea aria-label={t('Mô tả kỹ năng', 'Describe a skill')} required rows={3} maxLength={420} value={request}
+        placeholder={t('Chỉ giữ robotics, xóa trùng, lấy 3 dòng', 'Keep only robotics, remove duplicates, then limit to 3')}
         onChange={e => describe(e.target.value)} />
-      <small>Combine filters, limits, sorting, deduplication, text cleanup or email extraction.</small>
+      <small>{t('Kết hợp lọc, giới hạn, sắp xếp, xóa trùng, làm sạch văn bản hoặc trích xuất email.',
+        'Combine filters, limits, sorting, deduplication, text cleanup or email extraction.')}</small>
       {preview && <details>
-        <summary>Test with sample rows</summary>
-        <textarea aria-label="Sample rows" rows={3} maxLength={1200} value={sample}
+        <summary>{t('Thử với dữ liệu mẫu', 'Test with sample rows')}</summary>
+        <textarea aria-label={t('Dữ liệu mẫu', 'Sample rows')} rows={3} maxLength={1200} value={sample}
           onChange={e => change(e.target.value)} />
-        <output>{output || 'Describe the skill to preview its output.'}</output>
+        <output>{output || t('Mô tả kỹ năng để xem trước kết quả.', 'Describe the skill to preview its output.')}</output>
       </details>}
-      {previous && <small>Saved sets and existing workflows keep their copies.</small>}
+      {previous && <small>{t('Các bộ đã lưu và quy trình hiện tại vẫn giữ bản sao cũ.', 'Saved sets and existing workflows keep their copies.')}</small>}
       {error && <p role="alert">{error}</p>}
       <button disabled={!request.trim()} className="primary">{submit}</button>
     </form>
@@ -85,54 +92,56 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
   add: (choice: Choice) => void
   planning?: boolean
 }) {
+  const { vi, t } = useLanguage()
   const [search, find] = useState('')
-  const [tip, highlight] = useState('')
+  const [tip, highlight] = useState<Tool>()
   const [creating, toggle] = useState(false)
   const [error, fail] = useState('')
   const options = available(work, rulesOnly)
   const selected = work.run.session.skills ?? []
-  const hint = planning ? 'Select skills for the next build. The factory connects them when you send your goal.' :
-    'Click a skill to insert it, or drag its icon onto the canvas.'
+  const hint = planning
+    ? t('Chọn kỹ năng cho lần tạo tiếp theo. Factory sẽ kết nối các kỹ năng khi bạn gửi mục tiêu.',
+      'Select skills for the next build. The factory connects them when you send your goal.')
+    : t('Chọn một kỹ năng hoặc kéo biểu tượng vào Canvas.', 'Click a skill to insert it, or drag its icon onto the canvas.')
   function group(title: string, items: Tool[]) {
     if (!items.length) return null
     return (
       <section key={title}>
-        <h3>{title}</h3>
-        {title === 'VNPT' && <p className="vnpt-note">Local previews · Sample data only. No files or messages leave this workflow.</p>}
+        <h3>{title === 'VNPT' && <img width="18" height="18" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(title, vi)}</h3>
+        {title === 'VNPT' && <p className="vnpt-note">{vnptNote(vi)}</p>}
         <div className="skill-tiles">
           {items.map(item => {
-            const label = pickName(item)
-            const detail = description(item)
+            const label = pickName(item, vi)
             const picked = planning && selected.some(s => sameChoice(s, item))
             return (
-              <div key={label} className="skill-choice">
+              <div key={typeof item === 'string' ? item : item.name} className="skill-choice">
                 <button
                   className="flow-library-item"
                   draggable={!planning}
                   aria-label={label}
-                  aria-description={detail}
+                  aria-description={skillSummary(item, vi)}
                   aria-pressed={planning ? picked : undefined}
                   disabled={planning && !picked && selected.length >= skillLimit}
-                  onPointerEnter={() => highlight(detail)}
-                  onFocus={() => highlight(detail)}
-                  onBlur={() => highlight('')}
-                  onPointerLeave={() => highlight('')}
+                  onPointerEnter={() => highlight(item)}
+                  onFocus={() => highlight(item)}
+                  onBlur={() => highlight(undefined)}
+                  onPointerLeave={() => highlight(undefined)}
                   onDragStart={e => {
                     e.dataTransfer.setData('application/atomix', String(options.indexOf(item)))
                     e.dataTransfer.effectAllowed = 'copy'
                   }}
                   onClick={() => add(item)}
                 >
-                  <Glyph skill={glyphName(item)} />
+                  <Glyph skill={glyphName(item)} branded={false} />
                   <span>{label}</span>
                   {picked && <Check className="skill-tick" />}
                 </button>
                 {typeof item !== 'string' && (
-                  <button className="forget-skill" aria-label={'Remove ' + label + ' from library'}
-                    title="Remove from library. Existing workflows keep their copy."
+                  <button className="forget-skill" aria-label={t('Xóa ' + label + ' khỏi thư viện', 'Remove ' + label + ' from library')}
+                    title={t('Xóa khỏi thư viện. Các quy trình hiện tại vẫn giữ bản sao.', 'Remove from library. Existing workflows keep their copy.')}
                     onClick={() => {
-                      try { work.forget(item); highlight('') }
-                      catch { fail('The library could not be updated in this browser.') }
+                      try { work.forget(item); highlight(undefined) }
+                      catch { fail(t('Không thể cập nhật thư viện trong trình duyệt này.', 'The library could not be updated in this browser.')) }
                     }}><Trash2 /></button>
                 )}
               </div>
@@ -146,33 +155,33 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
   return (
     <div className="skill-shelf">
       <div className="skill-controls">
-        <label><Search /><input aria-label="Find a skill" placeholder="Search skills" type="search"
+        <label><Search /><input aria-label={t('Tìm kỹ năng', 'Find a skill')} placeholder={t('Tìm kỹ năng', 'Search skills')} type="search"
           value={search} onChange={e => find(e.target.value)} /></label>
-        <button aria-label="Create skill" aria-expanded={creating} disabled={planning && selected.length >= skillLimit}
+        <button aria-label={t('Tạo kỹ năng', 'Create skill')} aria-expanded={creating} disabled={planning && selected.length >= skillLimit}
           onClick={() => { toggle(!creating); fail('') }}>
-          {creating ? <X /> : <Plus />} {creating ? 'Close' : 'Create'}
+          {creating ? <X /> : <Plus />} {creating ? t('Đóng', 'Close') : t('Tạo', 'Create')}
         </button>
       </div>
       <div className="skill-list">
         {planning && work.skillSets.length > 0 && (
-          <select className="skill-presets" aria-label="Load skill set" value="" onChange={event => {
+          <select className="skill-presets" aria-label={t('Mở bộ kỹ năng', 'Load skill set')} value="" onChange={event => {
             const set = work.skillSets.find(item => item.name === event.target.value)
             if (set) work.planSkills(set.skills)
           }}>
-            <option value="" disabled>Load saved set</option>
+            <option value="" disabled>{t('Mở bộ đã lưu', 'Load saved set')}</option>
             {work.skillSets.map(set => <option key={set.name}>{set.name}</option>)}
           </select>
         )}
         {creating && (
-          <SkillForm work={work} submit="Create and add" saved={recipe => {
-            fail(''); toggle(false); find(''); highlight('')
+          <SkillForm work={work} submit={t('Tạo và thêm', 'Create and add')} saved={recipe => {
+            fail(''); toggle(false); find(''); highlight(undefined)
             if (!planning || !selected.some(item => sameChoice(item, recipe))) add(recipe)
           }} />
         )}
         {error && <p role="alert">{error}</p>}
-        {groups.some(Boolean) ? groups : <p>No matches. Ask Factory to create a skill.</p>}
+        {groups.some(Boolean) ? groups : <p>{t('Không có kết quả. Hãy nhờ Factory tạo kỹ năng mới.', 'No matches. Ask Factory to create a skill.')}</p>}
       </div>
-      <div className="skill-explanation" role="status">{tip || hint}</div>
+      <div className="skill-explanation" role="status">{tip ? skillSummary(tip, vi) : hint}</div>
     </div>
   )
 }

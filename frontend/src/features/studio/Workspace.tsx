@@ -22,6 +22,7 @@ import { mascots } from '@/plugins/office3d/atomix/Mascots'
 import { Portrait } from './Portrait'
 import { download, starter, titleOf, type Run, type Person } from './factory'
 import type { Workshop } from './useWorkshop'
+import { useLanguage } from './language'
 import { stamp } from './model'
 
 const departments = {
@@ -53,18 +54,19 @@ export function Status({ state }: { state: string }) {
   )
 }
 export function SessionSelect({ work, compact = false }: { work: Workshop; compact?: boolean }) {
+  const { t } = useLanguage()
   const { sessions, run, pick } = work
   return (
     <div className="session-select">
       <label>
         <Bot />
-        <select aria-label="Build session" value={run.session.id} onChange={(e) => pick(e.target.value)}>
+        <select aria-label={t('Phiên làm việc', 'Build session')} value={run.session.id} onChange={(e) => pick(e.target.value)}>
           <option disabled value="">
-            Choose a session
+            {t('Chọn phiên làm việc', 'Choose a session')}
           </option>
           {sessions.map((s, i) => (
             <option key={s.id} value={s.id}>
-              {titleOf(s)}
+              {s.versions.length ? titleOf(s) : t('Agent mới', 'New agent')}
               {s.id === starter.id
                 ? ' · Demo'
                 : sessions.some((other, j) => j !== i && titleOf(other) === titleOf(s))
@@ -78,7 +80,7 @@ export function SessionSelect({ work, compact = false }: { work: Workshop; compa
       {!compact && !!run.version && (
         <label className="version">
           <select
-            aria-label="Version"
+            aria-label={t('Phiên bản', 'Version')}
             value={run.version}
             onChange={(e) => pick(run.session.id, Number(e.target.value))}
           >
@@ -95,16 +97,18 @@ export function SessionSelect({ work, compact = false }: { work: Workshop; compa
   )
 }
 export function DownloadTool({ run }: { run: Run }) {
+  const { t } = useLanguage()
+  const label = t('Tải công cụ', 'Download tool')
   return (
     <button
       className="light-button download"
-      title="Download tool"
-      aria-label="Download tool"
+      title={label}
+      aria-label={label}
       disabled={!run.ready}
       onClick={() => run.revision && download(run.revision.spec, run.session.id, run.version)}
     >
       <Download />
-      <span>Download tool</span>
+      <span>{label}</span>
     </button>
   )
 }

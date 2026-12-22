@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { usePresence } from './factoryMotion'
 import { ArrowUpRight, Bot, ChevronDown, Shapes, X, Minus, Plus, Radio, Scan, Workflow } from 'lucide-react'
 import { SkillShelf, Glyph, glyphName, pickName } from './SkillShelf'
 import { titleOf } from './factory'
+import { useLanguage } from './language'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
 
@@ -17,14 +19,15 @@ export function WorkflowPicker({
   scope = '',
   heading,
 }: Selection & { scope?: string; heading?: string }) {
+  const { t } = useLanguage()
   const deskOptions = ops.desks.map((d) => (
       <option key={d.id} value={'desk:' + d.id}>
-        {d.title} · Desk {String(d.index + 1).padStart(2, '0')}
+        {d.title} · {t('Bàn', 'Desk')} {String(d.index + 1).padStart(2, '0')}
       </option>
     ))
   const select = (
-    <select aria-label="Agent workflow" value={scope} onChange={(e) => choose(e.target.value)}>
-      {!scope && <option hidden disabled value="">Open workflow</option>}
+    <select aria-label={t('Quy trình của agent', 'Agent workflow')} value={scope} onChange={(e) => choose(e.target.value)}>
+      {!scope && <option hidden disabled value="">{t('Mở quy trình', 'Open workflow')}</option>}
       <optgroup label="Agents">{deskOptions}</optgroup>
     </select>
   )
@@ -55,31 +58,34 @@ export function CanvasStart({
   activity: () => void
   query: () => void
 }) {
+  const { vi, t } = useLanguage()
   const [scale, zoom] = useState(100)
   const { run } = work
   const [skills, browse] = useState(false)
+  const popover = useRef<HTMLElement>(null)
+  const showSkills = usePresence(skills, popover)
   const choices = run.session.skills ?? []
   const archived = !!run.revision && run.session.deskSince === undefined
   return (
-    <section className="map" aria-label="Agent workflow canvas">
+    <section className="map" aria-label={t('Sơ đồ quy trình của agent', 'Agent workflow canvas')}>
       <div className="map-bar">
         <span className="map-title">
           <Workflow />
-          Agent workflow
+          {t('Quy trình của agent', 'Agent workflow')}
         </span>
         <WorkflowPicker work={work} ops={ops} choose={choose} />
         <span className="flex" />
         <div className="zoom-set">
-          <button aria-label="Zoom out canvas" disabled={scale <= 60} onClick={() => zoom(scale - 10)}>
+          <button aria-label={t('Thu nhỏ Canvas', 'Zoom out canvas')} disabled={scale <= 60} onClick={() => zoom(scale - 10)}>
             <Minus />
           </button>
-          <button aria-label="Reset canvas zoom" onClick={() => zoom(100)}>
+          <button aria-label={t('Đặt lại mức thu phóng', 'Reset canvas zoom')} onClick={() => zoom(100)}>
             {scale}%
           </button>
-          <button aria-label="Zoom in canvas" disabled={scale >= 160} onClick={() => zoom(scale + 10)}>
+          <button aria-label={t('Phóng to Canvas', 'Zoom in canvas')} disabled={scale >= 160} onClick={() => zoom(scale + 10)}>
             <Plus />
           </button>
-          <button aria-label="Fit canvas" onClick={() => zoom(100)}>
+          <button aria-label={t('Vừa với Canvas', 'Fit canvas')} onClick={() => zoom(100)}>
             <Scan />
           </button>
         </div>
@@ -90,26 +96,26 @@ export function CanvasStart({
       >
         <div className="empty-tool" style={{ zoom: scale / 100 }}>
           <Bot />
-          <h2>{archived ? titleOf(run.session) : 'Build an agent'}</h2>
+          <h2>{archived ? titleOf(run.session) : t('Tạo agent', 'Build an agent')}</h2>
           <p>
             {archived
-              ? 'Restore this desk to open its workflow.'
-              : 'Start with a goal or pick skills for your workflow.'}
+              ? t('Khôi phục bàn này để mở quy trình.', 'Restore this desk to open its workflow.')
+              : t('Nhập mục tiêu hoặc chọn kỹ năng cho quy trình.', 'Start with a goal or pick skills for your workflow.')}
           </p>
           {archived ? (
             <button className="primary" onClick={() => work.restoreDesk(run.session.id)}>
-              Restore desk
+              {t('Khôi phục bàn', 'Restore desk')}
             </button>
           ) : (
             <>
               <div className="skill-start">
-                <button className="primary" onClick={query}>Open Query</button>
-                <button className="light-button" onClick={() => browse(true)}><Shapes />Skills</button>
+                <button className="primary" onClick={query}>{t('Mở Query', 'Open Query')}</button>
+                <button className="light-button" onClick={() => browse(true)}><Shapes />{t('Kỹ năng', 'Skills')}</button>
               </div>
               <div className="skill-plan">
                 {choices.map((choice, i) => (
-                  <button key={i} title="Remove from build" onClick={() => work.selectSkill(choice)}>
-                    <Glyph skill={glyphName(choice)} />{pickName(choice)}<X />
+                  <button key={i} title={t('Bỏ khỏi quy trình', 'Remove from build')} onClick={() => work.selectSkill(choice)}>
+                    <Glyph skill={glyphName(choice)} branded={false} />{pickName(choice, vi)}<X />
                   </button>
                 ))}
               </div>
@@ -117,17 +123,17 @@ export function CanvasStart({
           )}
         </div>
       </div>
-      {skills && (
-        <aside className="skill-popover" aria-label="Skills">
-          <div><Shapes /> Skills <span className="flex" />
-            <button aria-label="Close skills" onClick={() => browse(false)}><X /></button>
+      {showSkills && (
+        <aside ref={popover} className="skill-popover" aria-label={t('Kỹ năng', 'Skills')}>
+          <div><Shapes /> {t('Kỹ năng', 'Skills')} <span className="flex" />
+            <button aria-label={t('Đóng danh sách kỹ năng', 'Close skills')} onClick={() => browse(false)}><X /></button>
           </div>
           <SkillShelf work={work} planning add={work.selectSkill} />
         </aside>
       )}
       <button className="map-foot" onClick={activity}>
         <Radio />
-        <b>{run.done}/10 done</b>
+        <b>{run.done}/10 {t('hoàn tất', 'done')}</b>
         <ArrowUpRight />
       </button>
     </section>
