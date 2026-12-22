@@ -1,0 +1,121 @@
+export type Sign = 'invoice_minus_po' | 'po_minus_invoice'
+export type Scope = 'exceptions' | 'all'
+export type Action = 'open' | 'map_po' | 'map_amount' | 'lookup' | 'zero' | 'formula_plus' | 'formula_minus' | 'save' | Sign | Scope
+export type Source = 'practice' | 'sample' | 'day'
+export type Trace = { source: Source; actions: Action[]; title: string }
+export type Order = { code: string; invoice: string; vendor: string; amount: number; billed: number; accepted: number | null; receipt: string | null }
+export type Row = Pick<Order, 'code'|'invoice'|'vendor'|'billed'> & {
+  amount: number | null; delta: number | null; visible: boolean; reasons: string[]
+}
+export type Phase = 'CONFIRM' | 'PROPOSE' | 'BUILD' | 'TESTED' | 'APPROVED' | 'APPLIED' | 'BLOCKED'
+export type Job = {
+  id: string; version: number; phase: Phase; trace: Trace
+  spec: { sign: Sign; scope: Scope; digest: string; skills: string[]; keys: string[]; evidence: Record<string, number> }
+  report?: { passed: boolean; rows: Row[]; checks: Record<string, boolean> }
+  events: {role: string; artifact: string}[]
+  result?: {code: string; rows: Row[]; receipt: string | null; repeat: boolean}
+}
+export type Context = {orders: Order[]; policy: {vi: string; en: string}; model: string; job: Job | null}
+export type Suggestion = {reply: string; sign: Sign | null; scope: Scope | null; model?: string}
+export type Step = 'ready' | 'map' | 'lookup' | 'calculate' | 'sign' | 'scope' | 'save' | 'review' | 'factory' | 'run'
+export const sample: Action[] = ['open', 'map_po', 'map_amount', 'lookup', 'zero']
+export const money = (value: number) => value.toLocaleString('vi-VN')
+export const signed = (n: number) => (n > 0 ? '+' : '') + money(n)
+
+export function readTrace(actions: Action[]) {
+  let sign: Sign | null = null, scope: Scope | null = null
+  for (const a of actions) {
+    if (a === 'invoice_minus_po' || a === 'formula_plus') sign = 'invoice_minus_po'
+    if (a === 'po_minus_invoice' || a === 'formula_minus') sign = 'po_minus_invoice'
+    if (a === 'all' || a === 'exceptions') scope = a
+  }
+  const po = actions.includes('map_po'), billed = actions.includes('map_amount')
+  const looked = actions.includes('lookup')
+  const calculated = actions.some(a => ['zero', 'formula_plus', 'formula_minus'].includes(a))
+  const step: Step = !actions.includes('open') ? 'ready' : !po || !billed ? 'map' : !looked ? 'lookup'
+    : !calculated ? 'calculate' : !sign ? 'sign' : !scope ? 'scope' : !actions.includes('save') ? 'save' : 'review'
+  return {sign, scope, step, po, billed, looked, calculated}
+}
+
+export const labels: Record<Action, [string,string]> = {
+  open: ['Mở HD-010','Open HD-010'], map_po: ['Chép mã PO','Copy PO number'],
+  map_amount: ['Chép số tiền','Copy amount'], lookup: ['Tra PO','Look up PO'],
+  zero: ['Nhập 0','Enter 0'], formula_plus: ['Hóa đơn − PO','Invoice − PO'],
+  formula_minus: ['PO − hóa đơn','PO − invoice'], invoice_minus_po: ['Hóa đơn − PO','Invoice − PO'],
+  po_minus_invoice: ['PO − hóa đơn','PO − invoice'], all: ['Tất cả các dòng','All rows'],
+  exceptions: ['Chỉ ngoại lệ','Exceptions only'], save: ['Lưu dòng','Save row'],
+}
+export const prompts: Record<Step,[string,string]> = {
+  ready: ['Bạn làm mẫu một lần trên HD-010 nhé. Mình sẽ hỏi khi có hai cách hiểu dẫn đến kết quả khác nhau.',
+    'Show me how you handle HD-010. I’ll ask when two interpretations lead to different results.'],
+  map: ['Chọn mã PO và số tiền trong tin nhắn để chuyển vào sổ. Mình chỉ ghi thao tác trong vùng thực hành.',
+    'Select the PO and amount in the message to copy them to the ledger. I only record this practice area.'],
+  lookup: ['Tra đơn theo cả mã PO và nhà cung cấp để tránh nhầm hóa đơn giữa hai đối tác.',
+    'Match both PO number and supplier so invoices from different vendors don’t get mixed up.'],
+  calculate: ['Hai số tiền bằng nhau. Bạn có thể nhập 0 vào cột Chênh lệch hoặc chọn công thức.',
+    'The amounts match. Enter 0 in Difference or choose a formula.'],
+  sign: ['Cả hai cách trừ đều ra 0. Nếu hóa đơn cao hơn PO một đồng, bạn muốn thấy +1 hay −1?',
+    'Both ways give zero. If the invoice is one đồng higher than the PO, should I show +1 or −1?'],
+  scope: ['Bạn muốn giữ cả những dòng khớp hay chỉ xem ngoại lệ? Theo DC-04, thiếu nghiệm thu vẫn cần kiểm tra.',
+    'Keep all rows or only exceptions? DC-04 requires review when acceptance is missing, even if the totals match.'],
+  save: ['Đã rõ cách tính và lọc. Lưu dòng mẫu rồi mình sẽ tổng hợp các bước cho bạn kiểm tra.',
+    'Got the formula and filter. Save your sample row and I’ll summarize the steps.'],
+  review: ['Kiểm tra công thức, phạm vi và tên sổ. Bạn có thể đổi ý trước khi gửi bản nháp đến Factory.',
+    'Check the formula, row selection and ledger name. You can still change them before sending the draft to Factory.'],
+  factory: ['Factory đang chờ bạn xác nhận bước tiếp theo. Bạn có thể sửa bản ghi để thử một quy tắc khác.',
+    'Factory is waiting for your decision. Edit the recording to try a different rule.'],
+  run: ['Thử PO-008 hoặc sửa số tiền của một hóa đơn. Mình có thể giải thích từng ngoại lệ trong bảng.',
+    'Try PO-008 or change the amount on an invoice. I can explain the exceptions in the ledger.'],
+}
+
+export function fallback(text: string, step: Step, vi: boolean): Suggestion {
+  const clean = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ','d').replaceAll('−','-')
+  const answer: Suggestion = { reply: prompts[step][vi ? 0 : 1], sign: null, scope: null }
+  if (/email|gui thu|tu duyet|auto.approve|password|mat khau|bo qua quy|bo qua nghiem thu/.test(clean)) {
+    answer.reply = vi ? 'Mình chỉ có thể tạo bảng mẫu theo DC-04. Việc duyệt vẫn do bạn quyết định.' : 'I can prepare a sandbox ledger under DC-04. Approval stays with you.'
+  } else if (/tai sao|vi sao|giai thich|why|explain|dc-04|\?$/.test(clean)) {
+    answer.reply = vi ? 'DC-04 yêu cầu kiểm tra mọi chênh lệch, cả khi chỉ lệch 1 đồng, thiếu nghiệm thu hoặc trùng hóa đơn cùng nhà cung cấp.' : 'DC-04 flags any variance, missing acceptance or a duplicate invoice from the same supplier.'
+  } else if (step !== 'run' && step !== 'factory') {
+    const plus = /\+1|cong (mot|1)|hoa don tru (gia )?po|invoice minus po/.test(clean)
+    const minus = /-1|am (mot|1)|tru (mot|1)|po tru (tien )?hoa don|po minus invoice/.test(clean)
+    if (plus !== minus) answer.sign = plus ? 'invoice_minus_po' : 'po_minus_invoice'
+    if (/chi (giu |lay |xem |hien )?(.*(ngoai le|lech|van de|can kiem tra))|exceptions only|only exceptions/.test(clean))
+      answer.scope = 'exceptions'
+    else if (/tat ca|ca (nhung )?dong khop|all rows/.test(clean)) answer.scope = 'all'
+    if (answer.sign || answer.scope) answer.reply = (vi ? 'Mình đã ghi nhận ' : 'Selected ') +
+      [answer.sign, answer.scope].map(key => key && labels[key][vi ? 0 : 1]).filter(Boolean).join(' · ') + '.'
+  }
+  return answer
+}
+
+// A replay is a trace, not a predetermined answer. Count distinct completed tasks only.
+export function dayPattern(history: {ref:string; actions:Action[]}[]) {
+  const refs = new Set<string>()
+  for (const {ref, actions} of history) {
+    const sequence = actions.filter(a => !['all','exceptions','invoice_minus_po','po_minus_invoice'].includes(a))
+    if (sequence.join() === [...sample, 'save'].join()) refs.add(ref)
+  }
+  return refs.size
+}
+
+let transient = ''
+function session() {
+  if (!transient) transient = crypto.randomUUID()
+  try {
+    const key = 'atoms.recorder.browser.v1'
+    const existing = localStorage.getItem(key)
+    if (existing) return existing
+    localStorage.setItem(key, transient)
+  } catch { /* use an isolated tab */ }
+  return transient
+}
+
+export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
+  const res = await fetch('/api/pa/' + path, {
+    method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal,
+    headers: {'Content-Type': 'application/json', 'X-Recorder-Session': session()},
+    credentials: 'omit', cache:'no-store',
+  })
+  if (!res.ok) throw Error(String(res.status))
+  return res.json()
+}

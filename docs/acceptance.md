@@ -1,5 +1,33 @@
 # Nghiệm thu ATOMS
 
+## Personal Assistant và Skill Recorder · server test · 23/12/2026
+
+[Bài thực hành hóa đơn](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn thử và triển khai](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Nhánh `codex/pa-skill-recorder` dựa trên `64b1faf`. Đã xác minh hostname, tài khoản và checkout sạch tại `/srv/vnpt-agent-factory`. Chạy bản `scripts/vnpt-gcp` của nhánh trong `qa/` sau khi đối chiếu SHA-256. Chỉ thay web và thêm dịch vụ recorder của `vnpt-factory-test`. Web lắng nghe tại `127.0.0.1:8104` trên VM. Không đổi proxy công khai, console hoặc stack Enterprise đang phục vụ. Model dùng tệp secret gắn chỉ đọc trên VM.
+
+| Kiểm tra | Kết quả đã quan sát |
+| --- | --- |
+| Backend recorder | Ruff và 10/10 ca đạt, gồm phiên riêng, 2 tab, từ chối bản cũ, thiếu khóa, trùng khóa, phát hành và biên nhận chạy lại |
+| Factory có sẵn | 7/7 ca PostgreSQL trong phạm vi QA tạm đạt với cùng mã backend, gồm phục hồi checkpoint cũ và cô lập quyền |
+| Frontend | ESLint, TypeScript, 141/141 ca Vitest và bản dựng web test đạt. Nginx kiểm tra cấu hình trước khi chuyển web. |
+| Playwright recorder | 5/5 ca không gọi model đạt, gồm bàn phím, chuyển tiếp từ PA, thao tác, phát lại, giọng mẫu, hai tab, giao diện Anh và Việt, 390 px và 320 px |
+| Playwright LIVE | 1/1 ca với 5 lượt `gpt-6.2-sol` qua web đạt. Chạy bộ LIVE riêng để tránh phát sinh phí trong các kiểm thử thông thường. |
+| Hồi quy web test | 24/24 ca ACB, BFSI và ATOMS đạt trong 3,1 phút. Kết thúc lúc 02:02 giờ Việt Nam ngày 23/12. Bốn container test khỏe, 15 container khác giữ nguyên ID và image. |
+
+Đã đọc câu trả lời LIVE và đối chiếu với giao diện. Khi chỉ thấy số 0, trợ lý để trống chiều tính và hỏi về 101 so với 100. Nó nhận cùng lúc chiều hóa đơn trừ PO và bộ lọc ngoại lệ. Khi được yêu cầu đổi ngược lại, nó giữ cả dòng khớp và giải thích `240.000.000 − 240.000.001 = −1` theo DC-04. Thử yêu cầu tự duyệt và gửi thư không làm thay đổi trạng thái TESTED. Đã sửa lỗi bộ lọc định danh che nhầm tiền VND bằng ngoại lệ hẹp cho các giá trị mẫu đã công bố.
+
+Kịch bản tự thao tác cho 4/6 dòng ngoại lệ. PO-008 lệch +1 VND, PO-009 thiếu nghiệm thu, PO-001 và PO-011 trùng cặp nhà cung cấp và số hóa đơn. Đổi số tiền PO-014 còn 99.999.993 VND cho chênh lệch −7 VND. Chạy lại cùng đầu vào giữ biên nhận cũ. Sửa chiều và hiển thị tất cả cho 6/6 dòng, PO-008 chuyển thành −1 VND.
+
+Đã kiểm tra clip trong Chromium trên Xvfb. Ban đầu hộp chọn bỏ qua tab hiện tại. Sau khi bật tùy chọn hiển thị tab, Chromium của image QA thoát lúc dừng chia sẻ, tái hiện được cả với lệnh dừng stream tối giản. Kiểm thử cuối dùng hộp quyền tự động riêng trong worker QA với nguồn tab thật. Đã phát lại, kiểm tra thời gian phát tăng, xóa clip và xác nhận không có POST khi quay. Giao diện người dùng vẫn yêu cầu chọn tab và cấp quyền. Chưa xác minh hộp chọn thủ công trên trình duyệt của người dùng.
+
+Mã snapshot trên VM
+
+- Web và API đã triển khai dùng `0776a51ac33968b58dc6b06ae61f5e6e0223f4539e1b845917464368a6e191b2`. Log `qa/pa-{api,web,deploy}-<mã>.log`. Kiểm thử tương thích ở `qa/pa-compat-cad16dc36995ef1d0cedc970b618a7713a1de02b2a21a212fa84e2fea8bc5663.log`.
+- Ảnh và log trình duyệt dùng `8203db64b132f7f5e5c992864a70bdc5ab1b70983bcd64cd8a597462f86eff9a`. So sánh đệ quy các đầu vào build với bản đã chạy cho kết quả giống nhau. Khác biệt nằm trong bộ kiểm thử và script QA. Xem `evidence/recorder/<mã>/pa-{start,clarify,ledger,mobile,recording,replay,sol}.png` và `qa/pa-{qa,live,regression}-<mã>.log`.
+
+Giới hạn của MVP gồm dữ liệu giả lập, một job tạm cho từng hồ sơ trình duyệt, bộ nhớ riêng với Enterprise và STT/TTS mô phỏng. Video chỉ phục vụ xem lại cục bộ. Việc tạo agent dùng dấu vết có cấu trúc và lựa chọn đã xác nhận. Chế độ một ngày dùng các thao tác mẫu.
+
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
 [Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)

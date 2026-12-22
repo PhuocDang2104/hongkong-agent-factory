@@ -105,3 +105,10 @@ def studio_generation():
     """Opt-in staging only. Production console has no dependency on the Graph extra."""
     from .sovereign.model import Generation
     return Generation()
+
+
+def recorder_services():
+    from .adapters.models.recorder import SolAdvisor
+    from .application.services.recorder import Assistant
+    from .sovereign.recorder import Workshops
+    return Workshops(), Assistant(SolAdvisor())

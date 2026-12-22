@@ -4,13 +4,12 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, Protocol, TypedDict
+from threading import Lock
 
-from langgraph.checkpoint.postgres import PostgresSaver
 from pydantic import BaseModel, Field
 
 from factory.domain.workflow import digest
-from .db import Store
 
 
 DEPARTMENTS = {
@@ -45,12 +44,20 @@ class Artifact(BaseModel):
     checksum: str = Field(min_length=64, max_length=64)
 
 
+class Events(Protocol):
+    def event(self, job, role, status, artifact, /): ...
+
+
+class CheckpointLock(Protocol):
+    lock: Lock
+
+
 @dataclass(frozen=True)
 class DepartmentAgent:
     key: str
     tasks: dict[str, Callable[[BuildState], dict]]
-    db: Store
-    saver: PostgresSaver
+    db: Events
+    saver: CheckpointLock
 
     def __post_init__(self):
         if list(self.tasks) != list(DEPARTMENTS[self.key]["tasks"]):

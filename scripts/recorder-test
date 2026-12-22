@@ -1,0 +1,82 @@
+# Sourced by scripts/vnpt-gcp with the main read lock and identity checks held.
+# A reviewed branch snapshot lives in qa, outside the auto-released checkout.
+test "$PWD" = "$root/qa/recorder-$2"
+test "$(cat ../recorder-$2.base)" = "$(git -C "$root" rev-parse HEAD)"
+out="$root/evidence/recorder/$2"
+mkdir -p "$out"
+state="$root/deploy/vnpt-factory-test"
+test -f "$state/initialized" && test ! -L "$state"
+case "$1" in
+  recorder-api|recorder-web|recorder-compat) exec 8>>"$out/build.lock" ;;
+  *) exec 8>>"$state/lock" ;;
+esac
+flock -w 240 8
+export RECORDER_API="atoms-recorder-api:$2" RECORDER_WEB="atoms-recorder-web:$2"
+export STUDIO_SECRETS="$state/secrets"
+export STUDIO_API="vnpt-factory-api:$(cat "$state/current")" STUDIO_WEB="vnpt-factory-web:$(cat "$state/current")"
+stack() {
+  docker compose --env-file /dev/null -p vnpt-factory-test -f "$state/compose.yaml" -f "$state/web.yaml" \
+    -f "$PWD/infra/atomix/recorder.yaml" "$@"
+}
+case "$1" in
+  recorder-api)
+    build backend --target sovereign -t "$RECORDER_API"
+    isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder.py'
+    ;;
+  recorder-compat)
+    # Existing integration tests use a fresh, synthetic QA scope for every case.
+    export STAGE="$root/deploy/sovereign" STAGE_WEB="$RECORDER_WEB" STAGE_API="$RECORDER_API"
+    docker compose -p atoms-staging -f "$root/infra/sovereign/compose.yaml" run --rm -T --no-deps --pull never api \
+      pytest -q -p no:cacheprovider tests/sovereign/test_factory.py
+    ;;
+  recorder-web)
+    build frontend --target test -t "atoms-recorder-test:$2"
+    isolated "atoms-recorder-test:$2" sh -ec 'pnpm lint; pnpm exec tsc --noEmit; pnpm test'
+    build frontend -t "$RECORDER_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=true
+    ;;
+  recorder-deploy)
+    test -s "$root/deploy/sovereign/secrets/openai"
+    isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$RECORDER_WEB" -t
+    test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
+    stack config --quiet
+    # Explicit services only. The read-only office API, data volume and all other projects stay in place.
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 recorder
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 web
+    stack exec -T web nginx -s reload
+    test -z "$(docker port vnpt-factory-test-recorder-1)"
+    test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
+    curl -fsS --retry 4 --retry-all-errors --max-time 8 -H 'Sec-Fetch-Site: same-origin' \
+      -H 'X-Recorder-Session: 34921182-71fc-440c-8a27-452d3f72a28d' http://127.0.0.1:8104/api/pa/context |
+      python3 -c 'import json,sys; value=json.load(sys.stdin); assert len(value["orders"])==6; print(value["model"])'
+    echo "$2" > "$state/recorder"
+    ;;
+  recorder-qa|recorder-live|recorder-regression|recorder-clip)
+    running=$(cat "$state/recorder")
+    [[ "$running" =~ ^[0-9a-f]{64}$ ]]
+    if [[ "$running" != "$2" ]]; then
+      # A browser-test-only change should not discard the user's running sandbox.
+      for input in .dockerignore backend frontend assets fixtures infra contracts; do
+        diff -qr "$PWD/$input" "$root/qa/recorder-$running/$input"
+      done
+    fi
+    web=$(stack ps -q web)
+    test "$(docker inspect -f '{{.Config.Image}}' "$web")" = "atoms-recorder-web:$running"
+    test "$(docker inspect -f '{{.Config.Image}}' "$(stack ps -q recorder)")" = "atoms-recorder-api:$running"
+    suite=recorder.spec
+    live=0
+    if [[ "$1" == recorder-live ]]; then live=1; fi
+    if [[ "$1" == recorder-clip ]]; then suite="recorder.spec --grep local.clip"; fi
+    if [[ "$1" == recorder-regression ]]; then suite="acb.spec bfsi.spec atoms.spec"; fi
+    docker run --rm --pull never --network "container:$web" --user "$(id -u):$(id -g)" \
+      --cpus=2 --memory=3g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
+      -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e SUITE="$suite" \
+      -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$out:/evidence" atomix-qa:1.57 sh -ec '
+        export DISPLAY=:44
+        Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+        sleep 1
+        pnpm exec playwright test $SUITE --grep-invert "Private ATOMS|private deployment|private intent contract" --reporter=list'
+    ;;
+  *) exit 64 ;;
+esac

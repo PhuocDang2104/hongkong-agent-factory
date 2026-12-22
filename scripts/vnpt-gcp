@@ -45,6 +45,13 @@ build() {
 isolated() {
   docker run --rm --network none --cpus=2 --memory=3g --cap-drop ALL --security-opt no-new-privileges "$@"
 }
+if [[ ${1:-} == recorder-* ]]; then
+  [[ ${2:-} =~ ^[0-9a-f]{64}$ ]]
+  cd "$root/qa/recorder-$2"
+  test "$(pwd -P)" = "$root/qa/recorder-$2"
+  source scripts/recorder-test
+  exit 0
+fi
 case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)

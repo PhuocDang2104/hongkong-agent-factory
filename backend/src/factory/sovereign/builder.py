@@ -69,12 +69,6 @@ def build_graph(db):
     def department(key, **tasks):
         g.add_node(key, DepartmentAgent(key, tasks, db, saver))
 
-    def pause(phase):
-        def wait(state):
-            response = interrupt({"phase": phase, "job_id": state["job"]["id"]})
-            return {"answer": response}
-        g.add_node(phase, wait)
-
     def data_contract(s):
         key, sources, fields, _ = CONTRACTS[s["job"]["kind"]]
         return {"key": key, "sources": sources, "fields": fields,
@@ -122,6 +116,17 @@ def build_graph(db):
                Nova=lambda s: s["compiled"]["workflow"])
     department("quality_risk", Theo=verify_assembly, Zara=submission)
     department("operations", Jude=seal)
+    return connect_departments(g, saver)
+
+
+def connect_departments(g, saver):
+    """Keep the same handoffs and checkpoints for each deployment's registered departments."""
+    def pause(phase):
+        def wait(state):
+            response = interrupt({"phase": phase, "job_id": state["job"]["id"]})
+            return {"answer": response}
+        g.add_node(phase, wait)
+
     for phase in ("CONFIRM", "PROPOSE", "BUILD", "TESTED"):
         pause(phase)
     g.add_conditional_edges(START, lambda s: "architecture" if s["revise"] else "product_business",
