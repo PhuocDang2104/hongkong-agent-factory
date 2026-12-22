@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CirclePlus, FlaskConical, PanelRight, Play, Send, ShieldCheck } from 'lucide-react'
-import { useServer, type Job, type Kind, type Workflow } from './enterprise'
+import { useServer, type Fields, type Job, type Kind, type Workflow } from './enterprise'
 import { Feedback, mask, Summary } from './EnterpriseDetails'
 import { Portrait } from './Portrait'
 
@@ -17,6 +17,7 @@ function Learn() {
   const [without, restrict] = useState(false)
   const [offline, isolate] = useState(false)
   const [live, optIn] = useState(false)
+  const [answer, setAnswer] = useState<Fields>()
   const [observing, record] = useState(false)
   const [steps, describe] = useState('')
   const [scope, permit] = useState('Sample board')
@@ -25,6 +26,10 @@ function Learn() {
   const masked = mask(input).trim()
   const notes = mask(steps).split('\n').filter(Boolean)
   const excessive = notes.length>29 || notes.some(line=>line.length>600)
+  async function assist(action:string) {
+    setAnswer(undefined)
+    setAnswer(await mutate<Fields>('/assist',{action,query:masked,live:true}))
+  }
   async function send() {
     const proposal = await mutate('/proposals', {
       query:masked, ...(kind && {kind}), without_llm:without, live:useModel,
@@ -72,8 +77,18 @@ function Learn() {
     </label>
     {gateway?.mode === 'LIVE' ? <label className="sv-check">
       <input type="checkbox" disabled={without || offline} checked={live} onChange={e => optIn(e.target.checked)}/>
-      Use OpenAI · LIVE · {gateway.model} for the predefined sample objective
+      Use OpenAI · LIVE · {gateway.model} for the sample objective, design, code advice and test review
     </label> : <p>OpenAI · {gateway?.mode ?? 'Checking…'}</p>}
+    {useModel && <div className="sv-box">
+      <strong>Sample assistant</strong>
+      <p>Describe a sample task or enter a policy code such as MS-01. Only predefined topics and synthetic policies go to OpenAI.</p>
+      <div className="sv-row">
+        {Object.entries({personal_assistant:'Ask Luna',document:'Read PDF · Terra',graphrag:'GraphRAG · Sol'}).map(([id,label]) =>
+          <button key={id} disabled={locked || !masked || masked.length>1024} onClick={()=>assist(id)}>{label}</button>)}
+      </div>
+      {answer && <div role="status"><p>{String(answer.summary)}</p>
+        <details><summary>Sources &amp; model usage</summary><Summary value={answer}/></details></div>}
+    </div>}
     <button className="primary" disabled={locked || !masked || observing || excessive} onClick={send}>Send query <Send/></button>
   </>
 }

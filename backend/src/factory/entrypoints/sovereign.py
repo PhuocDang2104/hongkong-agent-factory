@@ -13,6 +13,7 @@ from factory.bootstrap import studio_generation
 from factory.domain.errors import Rejected, require
 from factory.sovereign import builder, catalog, knowledge, runtime
 from factory.sovereign.db import ACTOR, transaction
+from factory.sovereign.model import assist
 from .atomix import app
 
 router = APIRouter(prefix="/api/v1")
@@ -84,6 +85,7 @@ class Desk(Payload):
 
 class Run(Payload):
     desk_id: str
+    live: bool = False
     idempotency_key: str = Field(min_length=8, max_length=120)
     scenario: Literal["default", "no_change", "b_offline", "conflict"] = "default"
 
@@ -146,7 +148,7 @@ def propose(body: Proposal):
 @router.post("/jobs/{key}/decisions")
 def decide(key: str, body: Decide):
     with transaction(ACTOR) as db:
-        return builder.decide(db, key, **body.model_dump())
+        return builder.decide(db, key, gateway=generation, **body.model_dump())
 
 
 @router.put("/workflows/{key}/draft")
@@ -160,7 +162,7 @@ def revise(key: str, body: Revision, if_match: Annotated[str, Header()]):
 @router.post("/workflows/{key}/tests")
 def sandbox(key: str, body: Version):
     with transaction(ACTOR) as db:
-        return builder.decide(db, key, body.version, "TEST")
+        return builder.decide(db, key, body.version, "TEST", gateway=generation)
 
 
 @router.post("/workflows/{key}/deploy")
@@ -178,7 +180,19 @@ def configure(key: str, body: Desk):
 @router.post("/runs")
 def run(body: Run):
     with transaction(ACTOR) as db:
-        return runtime.run(db, **body.model_dump())
+        return runtime.run(db, gateway=generation, **body.model_dump())
+
+
+class Assistance(Payload):
+    query: str = Field(min_length=1, max_length=1024)
+    action: Literal["personal_assistant", "document", "graphrag"]
+    live: Literal[True]
+
+
+@router.post("/assist")
+def assistant(body: Assistance):
+    with transaction(ACTOR, write=False) as db:
+        return assist(db, generation, body.query, body.action)
 
 
 @router.post("/approvals/{key}/decisions")

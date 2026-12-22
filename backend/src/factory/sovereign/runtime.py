@@ -109,18 +109,22 @@ def issue(db, run, draft):
     return db.put("approval", item)
 
 
-def run(db, desk_id, idempotency_key, scenario="default", trigger="manual"):
+def run(db, desk_id, idempotency_key, scenario="default", trigger="manual", live=False, gateway=None):
     require(db.can("run"))
     request = digest([trigger, desk_id, idempotency_key])
     existing = db.find("request", request)
     desk = db.get("desk", desk_id)
     if existing:
         prior = db.get("run", existing["run_id"])
-        require(prior["scenario"] == scenario, "IDEMPOTENCY_MISMATCH", 409)
+        require(prior["scenario"] == scenario and (prior["mode"] == "LIVE") == live,
+                "IDEMPOTENCY_MISMATCH", 409)
         pin(db, desk, prior["release_id"])
         return prior
     require(desk["kind"] == "web" or scenario == "default", "UNSUPPORTED_SCENARIO", 422)
     chain = validate_link(db, desk)
+    if live:
+        require(gateway is not None and db.can("generate") and trigger == "manual"
+                and not chain[0]["offline"] and not chain[0]["without_llm"], "LLM_FORBIDDEN")
     previous = None
     ids = [uid() for release in chain]
     for i, release in enumerate(chain):
@@ -138,6 +142,11 @@ def run(db, desk_id, idempotency_key, scenario="default", trigger="manual"):
                   "next_run_id": ids[i+1] if i+1 < len(ids) else None, "scenario": selected,
                   "baseline": source.get("baseline"), "mode": "FIXTURE", "model_calls": 0, "cost": 0,
                   "latency_ms": round((monotonic() - started) * 1000)}
+        if live and i == 0:
+            note = gateway.summarize(child["kind"], "runtime", rows=len(result.get("rows", [])),
+                                     drafts=len(result["drafts"]))
+            record.update(mode="LIVE", model_calls=1, model=note, cost=None,
+                          latency_ms=round((monotonic() - started) * 1000))
         db.put("run", record)
         knowledge.index_run(db.conn, db.scope, record)
         for draft in result["drafts"]:

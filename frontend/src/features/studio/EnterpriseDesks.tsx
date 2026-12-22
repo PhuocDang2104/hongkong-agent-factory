@@ -136,14 +136,16 @@ function Settings({desk}:{desk:Desk}) {
 function DeskCard({desk}:{desk:Desk}) {
   const {data,locked,mutate,review,reviewRun,open,reload} = useServer()
   const [scenario,pick] = useState('default')
-  const pending = useRef<{scenario:string; key:string}|null>(null)
+  const [live, setLive] = useState(false)
+  const pending = useRef<{scenario:string; live:boolean; key:string}|null>(null)
   const runs = data?.runs.filter(r => r.desk_id===desk.id) ?? []
   const job = data?.jobs.find(j => j.desk_id===desk.id)
   const current = runs.find(r => r.id===review) ?? runs[0]
   const active = desk.releases.find(r => r.id===desk.active_release_id)
   async function run() {
-    if (!pending.current || pending.current.scenario!==scenario) pending.current = {scenario,key:crypto.randomUUID()}
-    const result=await mutate<Run>('/runs',{desk_id:desk.id,scenario,idempotency_key:pending.current.key})
+    if (!pending.current || pending.current.scenario!==scenario || pending.current.live!==live)
+      pending.current = {scenario,live,key:crypto.randomUUID()}
+    const result=await mutate<Run>('/runs',{desk_id:desk.id,scenario,live,idempotency_key:pending.current.key})
     if (result) {
       pending.current=null
       reviewRun(result.id)
@@ -155,6 +157,9 @@ function DeskCard({desk}:{desk:Desk}) {
       <small>{active?'v'+active.version:'Detached'} {desk.schedule && '· '+desk.schedule}</small>
       <span className="flex"/>
       {job && <button onClick={() => open(job.id)}>Canvas <ArrowUpRight/></button>}
+      {data?.gateway.mode==='LIVE' && !job?.offline && !job?.without_llm &&
+        <label className="sv-check"><input type="checkbox" checked={live} disabled={locked}
+          onChange={e=>setLive(e.target.checked)}/>Explain counts with Luna</label>}
       {desk.kind==='web' && <select aria-label="Test scenario" value={scenario} onChange={e => pick(e.target.value)}>
         <option value="default">Default</option>
         <option value="no_change">No change</option>
@@ -170,6 +175,7 @@ function DeskCard({desk}:{desk:Desk}) {
         </select>
         <button disabled={locked} onClick={() => reload()}><RefreshCw/> Refresh</button>
       </div>
+      {current.model && <p>{current.model.summary} · {current.model.model}</p>}
       <RunReport run={current} key={current.id}/>
     </>}
   </div>

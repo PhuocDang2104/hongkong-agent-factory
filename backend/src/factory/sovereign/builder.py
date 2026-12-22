@@ -225,7 +225,7 @@ def current(db, key, version):
     return job
 
 
-def decide(db, key, version, decision):
+def decide(db, key, version, decision, gateway=None):
     job = current(db, key, version)
     require(db.can("release.approve" if decision == "APPROVE" else "build"))
     phase = job["phase"]
@@ -238,6 +238,10 @@ def decide(db, key, version, decision):
     compiled = compile_job(job)
     if phase in {"PROPOSE", "BUILD", "TESTED"}:
         authorize(db, compiled)
+    role = {"CONFIRM": "architecture", "PROPOSE": "engineering", "BUILD": "quality_risk"}.get(phase)
+    if role and job["model"].get("role") == "product_business" and not job["without_llm"] and not job["offline"]:
+        require(db.can("generate") and gateway is not None, "LLM_FORBIDDEN")
+        job["model"][role] = gateway.summarize(job["kind"], role)
     answer = {"decision": decision, "actor": db.scope["user"], "digest": compiled["digest"],
               "at": now().isoformat(), "version": version}
     db.put("audit", answer | {"id": uid(), "job_id": key})
