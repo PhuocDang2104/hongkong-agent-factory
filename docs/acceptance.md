@@ -1,5 +1,40 @@
 # Nghiệm thu ATOMS
 
+## ACB · Vận hành hạ tầng, 22/12/2026
+
+[Kịch bản và nguồn tham khảo](acb-workspace.md) · [Đăng nhập tiếng Việt](https://atoms-vnpt.duckdns.org/login?lang=vi)
+
+### Giao diện và tác vụ
+
+- Bản `8ad41be` đạt 84/84 bài frontend. Playwright qua HTTPS đạt 15 bài, bỏ qua một bài chỉ dành cho console riêng. Cả 5 tình huống ACB đều đạt ở cấu hình chuẩn, một worker, giới hạn 90 giây mỗi bài, không thử lại.
+- Một phép thử chẩn đoán chạy song song với bộ khác đã quá 55 giây khi mở 3D. Trước khi sửa, thử ba lần nhập nguồn tin trong bài chuẩn mất 43,7 giây. Sau khi giữ bảng cấu hình ngay trong danh sách Agent và kiểm tra không dựng canvas 3D, cùng bài mất 5,0 giây. Đây là thời gian của cả bài kiểm thử. Với bài chờ mô hình, tăng thời gian đợi tiến độ từ 5 lên 30 giây, giữ điều kiện trên 50% khi mô hình chưa tải xong và kiểm tra khung hình đầu.
+- Bản API `7b855d8` đạt 30/30 kiểm thử hợp đồng, bổ sung kiểm tra xuất RSS và HTML từ PostgreSQL. Trên `bf2b0e8`, ESLint, TypeScript và Vite đạt, Vitest đạt 85/85 bài, gồm 29 bài về ACB. Đã kiểm tra đọc lại lịch sau khi tải nguồn, giữ nguyên cấu hình và bỏ qua việc tải khi người dùng cung cấp nội dung.
+- Đã triển khai cả API và web `bf2b0e8` với PostgreSQL 16. So lại cả 11 mã RSS và 10 mã HTML với dữ liệu xuất bản. URL nguồn ngoài danh sách và API knowledge riêng đều trả 404 trên tên miền công khai.
+- Bộ Playwright HTTPS cuối trên `bf2b0e8` đạt 16 bài trong 2,6 phút, gồm 6/6 bài ACB. Bỏ qua một bài dành riêng cho console nội bộ. Đã chạy ba agent trong trình duyệt, kiểm tra lịch sử sau khi tải lại, chuyển sang khách, tra cứu tại trợ lý, truy vết DC-04 và tạo một bàn P1 trong phiên thử riêng. Khi giả lập nguồn trả 503, kết quả trước vẫn tồn tại. Bấm Retry lấy đúng bài thay thế NEWS-AI-32. Đã thử thêm Atom, HTML và JSON, xác nhận bài riêng tư bị loại.
+- Ngoài bộ trên, chạy thêm 2/2 bài Playwright với câu Query tiếng Việt trên hai phiên mới (`qa/bf2b0e8-extra.log`). Cả hai bắt đầu với ba agent, sau đó tạo và chạy agent thứ tư. Với HT-05, DB vượt RTO (72/60 phút), S3 vượt RPO (18/15 phút), DR đúng ngưỡng nên không có trong danh sách. Với LO-10, lô 02 thiếu một dòng, lô 03 thiếu 1 VND, lô 04 thừa một dòng và 8 triệu VND. Lô 01 đối soát khớp.
+- Đã xem ảnh desktop tiếng Anh 1440 × 832 và điện thoại tiếng Việt 390 × 844. Ảnh trên VM ở `evidence/07c717431d37ec7beaa3351cdb0fe3089f6be347/acb-{desks,results,graph,requests,mobile}.png`. Nhật ký ở `qa/7b855d8-test-api.log` và `qa/bf2b0e8-{test-web,build,deploy,smoke}.log`.
+
+### Dữ liệu và phân quyền
+
+- Trên `phuoc-web-vm`, bản công khai `4e3e520` qua Ruff và 28 kiểm thử hợp đồng API. Đã triển khai API và web với PostgreSQL 16, kiểm đếm 115 bản ghi, 12 PDF và 12 DOCX. Đã kiểm tra nội dung trích xuất của cả hai định dạng theo từng mã chính sách. Trang khách không yêu cầu trường bank. API phát hành dữ liệu diễn tập là công khai.
+- Đã nạp lại ấn bản `ACB-20261222-v1` trên Enterprise và kiểm tra 139 đối tượng riêng biệt, 160 đoạn văn bản có vector, 263 quan hệ đi ra từ nguồn của ấn bản. Neo4j xác nhận bản chiếu, outbox còn 0. Đối chiếu thực tế từ PO-008 đến PR-26-008, SUP-02 và DC-04, từ MS-01 đến cả hai định dạng tài liệu.
+- API và index Enterprise chạy mã `998f0a9`. Bộ `sovereign-test` đạt 166 bài, bao gồm kiểm thử hợp đồng VNPT dùng chung với bộ API. Không cộng hai tổng. Sau khi API khởi động, kiểm tra lại qua socket riêng cho workspace, graph và knowledge thành công. Cùng đường dẫn knowledge trên tên miền công khai trả 404. Đọc 24 bản trích xuất với kiểm tra SHA-256 thành công, thu hẹp quyền về rỗng thì cả 24 đều bị từ chối. Một tenant mới không tìm thấy MS-01 ở cả bốn chế độ.
+
+### Truy vấn tài liệu
+
+Đo trên 12 câu hỏi cố định trong [acb_edition.py](../backend/src/factory/sovereign/acb_edition.py), mỗi câu có một họ tài liệu đúng. Hit@5 tính một lần nếu năm kết quả đầu chứa bản ghi chính sách hoặc bản PDF/DOCX cùng mã của đúng ấn bản. Mỗi chế độ có 12 lượt, p95 theo hạng gần nhất là giá trị lớn nhất. Đo phần truy xuất trong tiến trình, không gồm trình duyệt hay sinh câu trả lời.
+
+| Cách tìm | Hit@5 | p95 trước điều chỉnh | p95 lần nghiệm thu |
+| --- | ---: | ---: | ---: |
+| SQL và từ khóa | 12/12 | 33,60 ms | 51,30 ms |
+| Thêm vector | 12/12 | 51,79 ms | 46,11 ms |
+| Thêm KG | 12/12 | 6.748,12 ms | 304,72 ms |
+| GraphRAG | 12/12 | 6.647,07 ms | 316,83 ms |
+
+Ở phiên dùng lại câu lệnh, PostgreSQL chọn kế hoạch chung sau nhiều lượt truy vấn danh sách ID lớn. Biến thể lập kế hoạch theo từng truy vấn giảm thời gian đọc cạnh từ khoảng 6,3 giây còn khoảng 40–60 ms trên tập này. Chỉ tắt prepare ở truy vấn lọc cạnh, giữ kiểm quyền cả hai đầu. Mẫu nhỏ, khác tải giữa các lần đo. Chưa dùng số liệu này làm SLA hoặc kết luận về chất lượng trả lời của mô hình.
+
+Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f0a9-sovereign-acb.log`, `qa/998f0a9-sovereign-test.log` và `qa/4e3e520-test-api.log`.
+
 ## Tải lại trang giới thiệu ATOMS
 
 - Đã tái hiện lỗi phần bốn trụ cột chồng lên màn hình chờ khi trình duyệt chưa chạy `app.js`. Sau khi sửa, phần này nằm dưới khung nhìn đầu tiên và tiêu đề chỉ hiện khi đã chọn ngôn ngữ và tính xong vị trí.

@@ -62,7 +62,16 @@ Bộ [dữ liệu nguồn](../backend/src/factory/acb.py) có 115 bản ghi. M�
 
 ### Đọc bản tin
 
-Ở thẻ agent, chọn **… → Inspect desk → Configure**. Để trống nguồn để dùng lại ấn bản PostgreSQL. Có thể nhập RSS, Atom, HTML đã xuất và JSON cho bài mạng xã hội. Giới hạn 100 mục và 32.000 ký tự. Chỉ dùng dữ liệu diễn tập được phép. Bộ lọc kiểm tra ngày, từ khóa và tiêu đề trùng trong cùng lượt chạy. Tin RSS thiếu ngày được gán ngày ấn bản. Không có crawler đăng nhập, token mạng xã hội hoặc gọi trực tiếp tới tài khoản cá nhân. Trường xác nhận quyền là khai báo trên tệp và không thay thế việc kiểm tra quyền ở nguồn.
+Ở thẻ agent, chọn **… → Inspect desk → Configure**. Để trống nguồn để sử dụng bản tin của ATOMS. Mỗi lần chạy, trình duyệt tải một trong hai nguồn lấy từ PostgreSQL cùng tên miền.
+
+| Agent | Nguồn mặc định | Đối chiếu khi trình bày |
+| --- | --- | --- |
+| Banking & finance watch | [RSS ngân hàng](https://atoms-vnpt.duckdns.org/api/v1/acb/feeds/banking.rss) | Đọc mã từ `guid`, ngày phát hành và chuyên mục. Tìm `NEWS-BANK-01` ở mục Nguồn tin |
+| Agentic AI signals | [Trang tin công nghệ](https://atoms-vnpt.duckdns.org/api/v1/acb/feeds/signals.html) | Bóc tách từng `article` theo kênh, ngày, tiêu đề và quyền công bố. Dò `NEWS-AI-01` trong lịch sử chạy |
+
+Lịch tự động chạy khi mở ứng dụng. Đóng hết tab sẽ tạm ngưng lịch. Khi tải lỗi, agent giữ kết quả đã lưu. Chọn **Thử lại** để lấy bản tin mới. Không truyền nội dung truy vấn hoặc cookie đăng nhập trong lần tải.
+
+Có thể thay nguồn cho một bàn bằng RSS, Atom, HTML đã xuất hoặc JSON cho bài mạng xã hội. Khi có nội dung thay thế, agent xử lý ngay trong trình duyệt, bỏ qua bước tải. Giới hạn 100 mục và 32.000 ký tự. Chỉ dùng dữ liệu diễn tập được phép. Bộ lọc kiểm tra ngày, từ khóa và tiêu đề trùng trong cùng lượt chạy. Tin RSS thiếu ngày được gán ngày ấn bản. Không có crawler đăng nhập, token mạng xã hội hoặc gọi trực tiếp tới tài khoản cá nhân. Trường xác nhận quyền là khai báo trên tệp và không thay thế việc kiểm tra quyền ở nguồn.
 
 ```json
 [{"channel":"X","visibility":"public","authorized":true,"date":"2026-12-21","text":"MCP tool approval tests"}]
