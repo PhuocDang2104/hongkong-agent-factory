@@ -1,5 +1,7 @@
 # ATOMS · Vận hành hạ tầng ACB
 
+[Xem cả ba vị trí, 14 tác vụ và ma trận nghiệm thu BFSI](bfsi-roles.md). Phần bên dưới dành cho tài khoản hạ tầng và mua sắm của Trần Minh An.
+
 [Đăng nhập](https://atoms-vnpt.duckdns.org/login?lang=vi) · [Danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&lang=vi) · [Nghiệm thu](acceptance.md) · [Kiến trúc Enterprise](langgraph-factory.md)
 
 **Kịch bản ngày 22/12/2026, giờ Việt Nam.** Trần Minh An, mã IT-042, thuộc nhóm Hạ tầng và Vận hành. An rà soát chi phí, độ sẵn sàng dịch vụ và thay đổi công nghệ trước cuộc họp đầu ngày. An chuyển ngoại lệ cho người kiểm soát. ATOMS không có quyền mua hàng, ra quyết định tín dụng, gửi thư hay phát lệnh thanh toán.

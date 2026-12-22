@@ -10,7 +10,48 @@ Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạ
 
 Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `vnpt-agent-factory.34-87-189-25.sslip.io` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
-## Lấy bản phát hành từ GitHub
+## Tự động phát hành từ main
+
+Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml). Đội dự án chỉ cần đẩy code lên đúng nhánh. Không chạy `gcp-pull` song song khi bộ tự động đang triển khai.
+
+1. [Timer](../../infra/deploy/gcp/atoms-main.timer) trên VM kiểm tra GitHub sau mỗi lần bộ xử lý nghỉ khoảng 45 giây. Service chạy dưới tài khoản `dev-phuoc`. Máy chủ tự nhận thay đổi sau khi bật lại. Khi có nhiều commit liên tiếp, ưu tiên đầu nhánh mới nhất, bao gồm thay đổi của các commit trước.
+2. [Bộ triển khai](../../scripts/atoms-main) dùng khóa riêng chỉ đọc của repo, ghim khóa máy chủ GitHub, xác minh tên VM, người dùng, đường dẫn, nhánh, lịch sử và checkout sạch. Khóa job ngăn chạy trùng. Khóa pull bảo vệ checkout. Chỉ cập nhật bằng fast-forward. Quét các đường dẫn bị cấm trước khi đổi cây mã nguồn.
+3. [vnpt-gcp](../../scripts/vnpt-gcp) chạy kiểm thử API, tài liệu, frontend, TypeScript và build. Khi thay backend hoặc phần Enterprise liên quan, nạp các ấn bản độc lập và kiểm thử thêm trên staging. Kiểm tra lại đầu nhánh trước khi phát hành. Nếu có commit mới, vòng tiếp theo nhận bản mới.
+4. Triển khai web và API công khai, cập nhật PostgreSQL bằng giao dịch, chờ container khỏe rồi chạy Playwright qua HTTPS. Sau đó cập nhật API và index ACB trên staging nếu có thay đổi liên quan. Không thay console riêng hay dịch vụ của dự án khác. Các thay đổi schema riêng hoặc dịch vụ ngoài luồng này cần theo [runbook Enterprise](sovereign.md).
+5. Sau khi đạt, ghi SHA commit và mã cây đang phục vụ tại `deploy/ci/approved`. Nếu chỉ đổi tài liệu hoặc metadata GitHub, giữ image cũ và xác minh trực tiếp API. Vì thế `deploy/current` có thể khác cây của commit tài liệu mới nhất.
+
+[Workflow GitHub](../../.github/workflows/atoms-main.yml) theo dõi trạng thái HTTPS của từng SHA, không checkout code, giữ khóa SSH hay mở cổng điều khiển. Đường dẫn `/.well-known/atoms/<sha256-của-commit-hex>` chỉ trả một trạng thái ngắn từ thư mục gắn chỉ đọc. Không xem mã băm là kiểm soát quyền. Tắt Actions, hủy theo dõi hoặc hết phút Actions không dừng timer trên VM. Chạy lại workflow chỉ đọc lại trạng thái.
+
+### Theo dõi và phục hồi
+
+```bash
+cd /srv/vnpt-agent-factory
+systemctl list-timers --all atoms-main.timer
+systemctl show atoms-main.service -p ActiveState -p Result
+cat deploy/ci/approved
+tail -60 "qa/main-$(git rev-parse HEAD).log"
+docker ps --filter name=vnpt-factory
+df -h /srv
+```
+
+Trước khi chuyển container, lỗi kiểm thử sẽ giữ nguyên dịch vụ công khai. Nếu triển khai hoặc smoke thất bại, bộ xử lý thử dùng lại ba image web, API và test của cây trước, nạp lại seed và bộ dữ liệu công khai từ phiên bản tương ứng. Dấu `deploy/ci/switching` còn tồn tại sau khi bị ngắt sẽ kích hoạt phục hồi ở vòng sau. Đây là cơ chế dành cho bộ dữ liệu diễn tập có thể tái tạo. Không tự đảo DDL tùy ý, cập nhật staging hoặc mất dữ liệu ngoài bộ xuất bản. Bảo lưu các image của bản đang chạy và bản trước. Theo dõi dung lượng Docker cùng log và ảnh trong `qa/`, `evidence/`.
+
+Khi có `failed`, xem log và đẩy commit sửa lỗi. Nếu nguyên nhân tạm thời đã hết, dùng lệnh sau trên VM để thử lại SHA thất bại. Với `recovery-required`, kiểm tra trực tiếp container, DB và bản phục hồi trước khi thử lại.
+
+```bash
+touch deploy/ci/retry
+sudo systemctl start --no-block atoms-main.service
+```
+
+Tạm dừng nhận phiên mới bằng `sudo systemctl stop atoms-main.timer`. Lệnh này không ngắt lần triển khai đang chạy. Bật lại bằng `sudo systemctl start atoms-main.timer`. Muốn hoàn tác phiên bản đã nghiệm thu, dùng commit revert trên GitHub.
+
+### Cài lại bộ theo dõi
+
+Tài khoản VM đã có khóa riêng tại `~/.ssh/atoms-main/pull`. Khi đổi máy, tạo khóa riêng mới trên VM, chỉ đăng ký phần công khai trong [Deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) của đúng repo, tắt quyền ghi. Ghi khóa máy chủ Ed25519 của GitHub vào `~/.ssh/atoms-main/known_hosts`, đối chiếu [dấu vân tay chính thức](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). Kiểm tra checkout đã đồng bộ và có bản công khai khỏe. Chạy `bash scripts/install-atoms-main` một lần khi khởi tạo hoặc khi cập nhật chính bộ điều khiển và unit. Phiên bản đã cài ở `~/.local/libexec/atoms-main` độc lập với checkout.
+
+Quyền ghi vào `main` cho phép thay đổi mã dùng để build và triển khai với Docker trên VM. Chỉ cấp cho thành viên tin cậy. Nên bật bảo vệ nhánh và duyệt thay đổi phần triển khai. Hai workflow thủ công kế thừa dành cho môi trường khác không thuộc luồng này.
+
+## Đồng bộ thủ công từ GitHub khi khởi tạo hoặc phục hồi
 
 Repo riêng là `https://github.com/PhuocDang2104/vnpt-agent-factory.git`. Từ Git Bash trên máy làm việc, thực hiện khi đã kiểm tra nội dung commit.
 

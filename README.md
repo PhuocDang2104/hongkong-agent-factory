@@ -10,6 +10,8 @@
 
 ## Bản triển khai
 
+[Ba vị trí ACB và 14 tác vụ BFSI](docs/bfsi-roles.md) · [CI/CD trên phuoc-web-vm](docs/runbooks/gcp.md) · [Theo dõi bản phát hành main](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml)
+
 [Kịch bản nhân viên hạ tầng ACB](docs/acb-workspace.md) · [Đăng nhập tiếng Việt](https://atoms-vnpt.duckdns.org/login?lang=vi) · [Hướng dẫn mua sắm PDF](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.pdf) · [Phiếu kiểm soát DOCX](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.docx)
 
 | Môi trường | Phạm vi |

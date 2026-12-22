@@ -1,5 +1,60 @@
 # Nghiệm thu ATOMS
 
+## BFSI · Ba vị trí ACB và triển khai main · 22/12/2026
+
+[14 tác vụ từ cơ bản đến nâng cao](bfsi-roles.md) · [Đăng nhập ATM](https://atoms-vnpt.duckdns.org/login?lang=vi&role=atm) · [Đăng nhập tuân thủ](https://atoms-vnpt.duckdns.org/login?lang=vi&role=compliance) · [Quy trình phát hành](runbooks/gcp.md)
+
+### Kết quả nghiệp vụ
+
+Trên `phuoc-web-vm`, bản `c3cd2b9` có ba hồ sơ, chín bàn mặc định và năm tác vụ bổ sung tạo qua Query. Mỗi bài tạo thêm bàn dùng phiên thử riêng. Dữ liệu công khai là dữ liệu diễn tập, phép chọn vị trí chỉ tách trải nghiệm. Báo cáo dùng quy tắc và phép tính trong trình duyệt. Số liệu không đo khả năng tổng quát hóa của LLM.
+
+| Vị trí | Bản ghi | PDF + DOCX | Đối tượng Enterprise | Đoạn có vector | Cạnh từ nguồn hiện hành |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hạ tầng và mua sắm | 115 | 24 | 139 | 160 | 263 |
+| Vận hành ATM | 185 | 8 | 193 | 194 | 360 |
+| Giám sát tuân thủ | 105 | 8 | 113 | 113 | 156 |
+| **Tổng** | **405** | **40** | **445** | **467** | **779** |
+
+- **ATM** phát hiện bốn kỳ cân quỹ có vấn đề, mười giao dịch cần kiểm tra và sáu phiếu ưu tiên. Đã thử lệch 1 VND, thiếu kiểm đếm, ghi nợ hai lần, giao dịch hoàn đủ, cuối tuần, thiếu log và thiếu dữ liệu dự báo. So độc lập với API cho thấy hai máy dự kiến thiếu 6 và 7 triệu VND. Bốn máy có số liệu chưa khớp được tách ra thay vì tính dự báo.
+- **Tuân thủ** có sáu kiến nghị mở quá hạn, chín hồ sơ cần xem lại bằng chứng và sáu cảnh báo quyền. Đã thử hạn đúng ngày chốt, tự kiểm tra, sai phiên bản, thu hồi quyền, cùng người khác hệ thống và cùng phát hiện trong một kỳ. Có bảy nhóm tái diễn qua nhiều kỳ còn hành động mở.
+- **Hạ tầng** giữ ba bàn đã có. Các tình huống P1, đối soát lô và phục hồi nay nằm trong bộ Playwright chạy tự động. Các tác vụ chỉ đưa ra thông tin để kiểm soát viên xử lý.
+
+### Kiểm thử máy chủ
+
+| Bộ | Kết quả | Nội dung |
+| --- | ---: | --- |
+| API | 42/42 | Ruff, mã tham chiếu, thứ tự ngày giao dịch và tra soát, trích xuất nội dung 20 cặp tài liệu, hợp đồng VNPT |
+| Frontend | 111/111 | ESLint, TypeScript, Vite và Vitest. Có 29 bài ACB cũ và 26 bài mới về tác vụ BFSI |
+| Enterprise | 166/166 | Kiểm quyền, giao dịch, checkpoint, runtime và kho tri thức. Một phần hợp đồng VNPT trùng với bộ API |
+| Playwright trên HTTPS | 22 đạt, 1 bỏ qua | 6 bài ACB, 6 bài BFSI, 10 bài chung. Một bài chỉ chạy với console riêng. Thời gian 3,5 phút, không thử lại |
+
+Đã xem ảnh đăng nhập, kết quả ba agent của từng vị trí và tra cứu EVD-03 trên màn hình 390 × 844. Ảnh trên VM ở `evidence/344eb8bfc3287a5a7b606697088a58bbd53ad9b6/`, gồm `atm-desks.png`, `atm-forecast.png`, `compliance-desks.png`, `compliance-mobile.png` và `staff-login-*.png`. Nhật ký tại `qa/c3cd2b9-*.log`. API staging trả 502 tạm thời khi khởi động lại, sau đó bước thử lại tự động đã đọc được MS-01 và phép kiểm riêng đọc được TM-13.
+
+### Truy xuất theo quyền
+
+Ấn bản hạ tầng giữ nguyên. Hai nguồn mới là `ACB-ATM-20261222-v2` và `ACB-CMP-20261222-v1`. Đã sửa lỗi một số ngày giao dịch đến sau ngày mở phiếu và loại 193 đối tượng của bản nháp ATM đầu tiên khỏi truy xuất. Không tính bản nháp trong bảng trên. Neo4j đã đồng bộ với hàng đợi còn 0.
+
+Mỗi câu có một mã quy định mong đợi. Một lần tìm được tính đạt nếu có đúng mã hoặc tài liệu cùng mã của đúng nguồn trong năm kết quả đầu. Mỗi nhóm có bộ câu hỏi và quyền đọc riêng. p95 theo hạng gần nhất bằng giá trị lớn nhất trên từng nhóm nhỏ, đơn vị ms. Đo thời gian tìm trong tiến trình, không đo thời gian tạo câu trả lời, tải trang hay chạy workflow.
+
+| Cách tìm | Hit@5 tổng | p95 hạ tầng · 12 câu | p95 ATM · 4 câu | p95 tuân thủ · 4 câu |
+| --- | ---: | ---: | ---: | ---: |
+| SQL và từ khóa | 20/20 | 13,73 | 13,28 | 19,96 |
+| Thêm vector | 20/20 | 72,03 | 14,47 | 20,61 |
+| Thêm KG | 20/20 | 107,05 | 118,96 | 154,65 |
+| GraphRAG | 20/20 | 84,25 | 129,95 | 103,01 |
+
+Từ khóa đã đủ để tìm các mã quy định trên tập này. Chưa có bằng chứng về mức tăng Hit@5 khi thêm graph. Giá trị được kiểm tra thêm là khả năng lần theo quan hệ hồ sơ, quy tắc và tài liệu. Cần bộ câu hỏi độc lập với cách diễn đạt đa dạng hơn để so chất lượng ở quy mô sản xuất.
+
+Qua hàm đọc đối tượng riêng trên staging, kiểm đúng mã và SHA-256 của 40/40 trích xuất, 80/80 lượt đọc chéo quyền bị từ chối, quyền rỗng bị từ chối 40/40. Một tenant trống trả rỗng 12/12 phép thử, ba mã theo bốn chế độ. Quyền này áp dụng cho kho Enterprise. Các tài liệu diễn tập tương ứng được công bố riêng trên web. Xem `qa/c3cd2b9-role-checks.log` và `qa/c3cd2b9-sovereign-acb.log`.
+
+### CI/CD trên main
+
+[Lần phát hành e420d7f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/50991743885) đã thành công sau khi đẩy lên `main`. VM tự lấy mã nguồn, kiểm tra từ 13:37:13, bắt đầu triển khai lúc 13:38:03 và hoàn thành lúc 13:41:52 giờ Việt Nam. Tổng thời gian từ khi bắt đầu kiểm tra là 4 phút 39 giây. Lần chạy của `42a511a` trước đó nhường chỗ cho commit mới hơn.
+
+API đạt 42/42, Vitest đạt 111/111, Playwright đạt 22 và bỏ qua một bài riêng cho console. Web, API và PostgreSQL đều báo khỏe. GitHub Actions nhận trạng thái `passed` qua HTTPS đúng commit. Lần phát hành này không thay đổi backend nên dùng kết quả Enterprise của `c3cd2b9`. Nhật ký VM ở `qa/main-e420d7fe08766aec6aeb4f1f550bb5de537ab289.log`.
+
+Đã thử riêng bộ điều khiển với ba lỗi mô phỏng trên VM. Kiểm thử web lỗi chặn triển khai. Smoke test lỗi sau triển khai gọi khôi phục. Khôi phục lỗi phát tín hiệu `recovery-required`. Cả ba trường hợp đều tránh lặp lại cùng commit lỗi ở vòng kế tiếp. Kết quả ở `qa/e420d7f-gates.log`. Các bước triển khai và khôi phục trong ba phép thử này được thay bằng lệnh mô phỏng. Chưa diễn tập hoàn tác trên dịch vụ đang chạy.
+
 ## Form đăng nhập và lựa chọn Microsoft
 
 - Đã kiểm tra bản xem trước local trên Chrome ở 13 kích thước màn hình, với cả tiếng Việt và tiếng Anh. Câu giới thiệu tài khoản demo đã được khôi phục. Hai nút Microsoft và Google đều bị vô hiệu hóa và có nhãn “Sắp có” hoặc “Coming soon”.
