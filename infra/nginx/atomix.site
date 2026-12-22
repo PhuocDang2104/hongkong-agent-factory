@@ -10,6 +10,14 @@ server {
     add_header X-Frame-Options DENY always;
     add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; font-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'" always;
     add_header Cache-Control "no-cache" always;
+    # Read-only state for the GitHub monitor. No commit IDs, logs or control endpoints.
+    location ~ "^/\.well-known/atoms/([0-9a-f]{64})$" {
+        limit_req zone=office burst=10 nodelay;
+        alias /var/run/atoms-ci/$1;
+        default_type text/plain;
+        disable_symlinks on;
+        open_file_cache off;
+    }
     location ~ ^/api/v1/(office|acb/documents/[A-Z]+-[0-9]+\.(pdf|docx)|acb/feeds/(banking\.rss|signals\.html))$ {
         limit_req zone=office burst=60 nodelay;
         proxy_set_header Connection "";

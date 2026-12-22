@@ -133,10 +133,21 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test atoms.spec workspace-nav.spec --reporter=list'
     ;;
-  deploy|web)
+  deploy|web|rollback)
     exec 9>"$root/deploy/lock"
     flock -w 20 9
-    if [[ "$1" == web ]]; then
+    mkdir -p "$root/deploy/ci/status"
+    chmod 755 "$root/deploy/ci/status"
+    if [[ "$1" == rollback ]]; then
+      rev=${2:?Supply a previously deployed tree}
+      [[ "$rev" =~ ^[0-9a-f]{40}$ && "$(git cat-file -t "$rev")" == tree ]]
+      export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
+      docker image inspect "$STUDIO_API" "$STUDIO_WEB" "vnpt-factory-test:$rev" >/dev/null
+      git show "$rev:infra/atomix/seed.sql" | compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
+      isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
+        compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
+      compose up --pull never --wait --wait-timeout 100 -d web
+    elif [[ "$1" == web ]]; then
       previous=$(cat "$root/deploy/current")
       [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
       git diff --quiet "$previous" "$rev" -- backend fixtures/calendars infra/atomix infra/deploy/gcp
@@ -179,7 +190,7 @@ case "${1:-}" in
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test acb.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
+        pnpm exec playwright test acb.spec bfsi.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
   *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac

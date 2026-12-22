@@ -22,6 +22,9 @@ def test_linked_registers(role):
     assert len(projection(rows)["profile"]) == 1
     if role != "procurement":
         assert not projection(rows)["requests"]
+    if role == "atm":
+        dates = {r["code"]: r["date"] for r in rows["journals"]}
+        assert all(dates[t["transaction"]] <= t["opened"] for t in rows["disputes"])
 
 
 def test_role_edition_keys():

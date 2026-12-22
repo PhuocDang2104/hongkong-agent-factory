@@ -11,7 +11,7 @@ from .knowledge_store import ingest, link, node
 
 EDITIONS = {
     "procurement": ("ACB-20261222-v1", "acb.training.read"),
-    "atm": ("ACB-ATM-20261222-v1", "acb.atm.read"),
+    "atm": ("ACB-ATM-20261222-v2", "acb.atm.read"),
     "compliance": ("ACB-CMP-20261222-v1", "acb.compliance.read"),
 }
 
@@ -20,6 +20,10 @@ def seed(conn, scope, role):
     edition, grant = EDITIONS[role]
     sources = {}
     data = LIBRARIES[role]()
+    if role == "atm":
+        # Prior draft contained withdrawals later than their tickets. Preserve its audit trail.
+        conn.execute("""UPDATE kg_node n SET retired=true FROM kg_document d
+            WHERE (n.scope,n.id)=(d.scope,d.id) AND NOT n.retired AND d.source='ACB-ATM-20261222-v1'""")
     for kind, rows in data.items():
         for row in rows:
             code = row["code"]

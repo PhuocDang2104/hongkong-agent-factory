@@ -67,7 +67,7 @@ def atm_records():
         for j in range(10):
             n = (i-1)*10+j+1
             amount = (1 + n % 8) * 200_000
-            item = dict(code=f"TX-{n:03}", terminal=machine, date=day(-n % 7 - 7),
+            item = dict(code=f"TX-{n:03}", terminal=machine, date=day(-7 - n % 7),
                         journal=amount, switch=amount, debit=amount, reversed=0, postings=1, policy="GD-14")
             if n in (3, 26, 47):
                 item.update(journal=0)
