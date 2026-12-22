@@ -260,8 +260,8 @@ repeat.replaceChildren(...Array.from(schedule.options,o=>o.cloneNode(true)));
 let vi=false,paused=false,runState='ready',runTimer,runs=0;
 const copy=(en,vn)=>vi?vn:en;
 const templates=[
- ['.intro h2','AI agent hiểu cách bạn làm việc<br>và chủ động hỗ trợ.'],
- ['.intro p','ATOMS nhận biết những công việc bạn thường lặp lại và đề xuất workflow phù hợp trước khi bạn yêu cầu.'],
+ ['.intro h2','AI agent hiểu cách bạn <br>làm việc và chủ động hỗ trợ.'],
+ ['.intro p','ATOMS nhận biết những công&nbsp;việc bạn thường lặp&nbsp;lại và đề xuất workflow phù&nbsp;hợp trước khi bạn yêu cầu.'],
  ['#connect-title','Kết nối với <br>ATOMS.'],
  ['.connect-copy .lead','ATOMS hiểu vai trò, trách nhiệm của bạn và quy định của công ty.'],
  ['.services strong','Ứng dụng đã kết nối'],
@@ -289,6 +289,10 @@ const templates=[
  ['.repeat-row label','Lặp lại'],['#agent-tools [data-go]','Sửa workflow'],['#reset-preview','Đặt lại bản thử'],
  ['.end-links button','Tìm hiểu ATOMS '],['.outro p','Tạo AI agent đầu tiên.'],
  ['#bank-heading','Bốn trụ cột<br>chủ quyền số.'],
+ ['#data-sovereignty','Chủ quyền <br>dữ liệu'],
+ ['#infrastructure-sovereignty','Chủ quyền <br>hạ tầng'],
+ ['#ai-sovereignty','Chủ quyền <br>AI'],
+ ['#software-sovereignty','Chủ quyền <br>phần mềm'],
  ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
  ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','Phát triển cho'],
  ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']

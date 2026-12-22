@@ -107,7 +107,7 @@ html[lang=vi] .bank h2{line-height:1.08}
 header .languages button{height:100%;font-size:.95em;transition:background .32s,box-shadow .32s}
 header .languages button[aria-pressed=false]{color:#636875}
 html[lang=vi] body:where(.signin-page),html[lang=vi] :where(.signin-page) :is(button,select,a){font-family:Arial,sans-serif}
-html[lang=vi] .intro h2{line-height:1.12}
+html[lang=vi] .pillars h3{line-height:1.16;letter-spacing:-.032em}
 html[lang=vi] .node{font-size:1.52cqw}
 html[lang=vi] .caption p{width:28em}
 @media(max-width:720px){
@@ -447,10 +447,18 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
  .opening #loader{display:none}
  .opening .intro h2{transform:none}
 }
-html[lang=vi] .home .intro h2{font-size:min(2.12vw,4.25svh)}
+html[lang=vi] .home .intro h2{font-size:min(2.12vw,4.25svh);line-height:1.2;letter-spacing:-.035em}
+html[lang=vi] .home .ticker{bottom:calc(100% + 1.25em)}
+html[lang=vi] .home .intro p{margin-top:.85em;line-height:1.44;letter-spacing:-.015em;width:20em;max-width:28vw}
+@media(min-height:561px) and (min-width:661px){
+ html[lang=vi] .home .intro p{font-size:clamp(14px,min(1.26vw,2.4svh),32px)}
+}
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
  html[lang=vi] .home .intro h2{font-size:2.47vw}
+ html[lang=vi] .home .intro p{font-size:max(14px,1.55vw);max-width:32vw}
 }
 @media(max-aspect-ratio:4/5),(max-width:660px) and (orientation:portrait){
- html[lang=vi] .home .intro h2{font-size:min(6.45vw,3.65svh)}
+ html[lang=vi] .home .intro{top:max(10.5svh,calc(var(--vert) + var(--nav) + 12px))}
+ html[lang=vi] .home .intro h2{font-size:min(6.45vw,3.35svh);line-height:1.16}
+ html[lang=vi] .home .intro p{width:100%;max-width:none;font-size:clamp(12px,min(3.72vw,1.93svh),20px);line-height:1.36;letter-spacing:-.025em;margin-top:.68em}
 }

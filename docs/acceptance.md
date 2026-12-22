@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Phần mở đầu và bốn trụ cột bằng tiếng Việt
+
+- Trên bản xem trước độc lập bằng Chrome, tiêu đề mở đầu giữ hai dòng và đoạn mô tả có ba dòng ở 1440 × 832. Đã xem thêm ở 1280 × 720, 1024 × 768, 768 × 1024, 390 × 844, 375 × 667, 320 × 690 và 320 × 568. Không có cuộn ngang.
+- Cả bốn tiêu đề trụ cột hiện đúng hai dòng ở 1440, 390 và 320 px. Đã chuyển từ tiếng Anh sang tiếng Việt rồi quay lại bằng bàn phím, kiểm tra ảnh mở đầu với cả hai chế độ chuyển động, sửa yêu cầu mẫu, đổi lịch, chạy thử Bob, cuộn ngược và về đầu trang.
+- Đã bổ sung kiểm tra bốn tiêu đề khi chuyển ngôn ngữ trong [bộ kiểm thử trang công khai](../tests/e2e/atoms.spec.ts). Chưa chạy kiểm thử tích hợp trên `phuoc-web-vm` vì chưa có khóa SSH đã xác minh của máy chủ.
+
 ## Sơ đồ kiến trúc nền tảng · 22/12/2026
 
 - [Sơ đồ bốn tầng](atoms-platform.md) đối chiếu mã ứng dụng tại `9c98053`. Các thành phần đề xuất có viền cam nét đứt. Không thay đổi hạ tầng đang chạy.

@@ -34,6 +34,9 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(button(page, 'English')).toHaveAttribute('aria-pressed', 'true')
   const section = page.locator('#sovereignty')
   await expect(section.locator('.pillars article')).toHaveCount(4)
+  const titles = section.locator('.pillars h3')
+  const englishTitles = ['Data Sovereignty', 'Infrastructure Sovereignty', 'AI Sovereignty', 'Software Sovereignty']
+  await expect(titles).toHaveText(englishTitles)
   await expect(section).toContainText('ATOMS is an AI agent factory')
   await expect(section).toContainText('Your bank controls its data')
   await expect(section.locator('.event-credit')).toContainText('Built for the VNPT AI Hackathon 2026')
@@ -59,6 +62,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(section.locator('h2')).toBeInViewport()
   await shot(page, 'atoms-pillars')
   await button(page, 'Tiếng Việt').press('Space')
+  await expect(titles).toHaveText(['Chủ quyền dữ liệu', 'Chủ quyền hạ tầng', 'Chủ quyền AI', 'Chủ quyền phần mềm'])
   await expect(section).toContainText('Ngân hàng kiểm soát dữ liệu')
   await expect(section.locator('.event-intro')).toHaveText('Phát triển cho')
   await expect(page.locator('.privacy')).toContainText('ATOMS bảo vệ dữ liệu')
@@ -84,6 +88,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   }
   await button(page, 'English').press('Enter')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(titles).toHaveText(englishTitles)
   await backToTop.press('Enter')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
