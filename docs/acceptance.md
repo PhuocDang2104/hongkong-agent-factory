@@ -6,6 +6,10 @@
 - Cả bốn tiêu đề trụ cột hiện đúng hai dòng ở 1440, 390 và 320 px. Đã chuyển từ tiếng Anh sang tiếng Việt rồi quay lại bằng bàn phím, kiểm tra ảnh mở đầu với cả hai chế độ chuyển động, sửa yêu cầu mẫu, đổi lịch, chạy thử Bob, cuộn ngược và về đầu trang.
 - Đã bổ sung kiểm tra bốn tiêu đề khi chuyển ngôn ngữ trong [bộ kiểm thử trang công khai](../tests/e2e/atoms.spec.ts). Chưa chạy kiểm thử tích hợp trên `phuoc-web-vm` vì chưa có khóa SSH đã xác minh của máy chủ.
 
+## Sơ đồ ngang về luồng tạo agent
+
+Đã dựng [sơ đồ năm bước](diagrams/atoms-factory-flow.pdf) trên `phuoc-web-vm` theo khung 1158 × 472. PNG đạt 4632 × 1888, PDF có một trang. Chromium không phát hiện nhãn chồng nhau hoặc đè lên đường nối trong SVG. Đã mở bản draw.io bằng trình xem diagrams.net ngoại tuyến và kiểm tra bố cục năm hàng.
+
 ## Sơ đồ kiến trúc nền tảng · 22/12/2026
 
 - [Sơ đồ bốn tầng](atoms-platform.md) đối chiếu mã ứng dụng tại `9c98053`. Các thành phần đề xuất có viền cam nét đứt. Không thay đổi hạ tầng đang chạy.

@@ -1,0 +1,149 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1158 472" width="1158" height="472" role="img">
+  <title>ATOMS | Agent Factory Flow</title>
+  <desc>A user request moves through five departments. The team tests the workflow, revises any failed draft, and releases the approved agent to a desk.</desc>
+  <defs>
+    <marker id="line" markerWidth="5" markerHeight="5" viewBox="0 0 7 7" orient="auto-start-reverse" refX="6.8" refY="3.5" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#5B073E" />
+    </marker>
+    <marker id="data" markerWidth="5" markerHeight="5" viewBox="0 0 7 7" orient="auto-start-reverse" refX="6.8" refY="3.5" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#15A264" />
+    </marker>
+    <marker id="orange" markerWidth="5" markerHeight="5" viewBox="0 0 7 7" orient="auto-start-reverse" refX="6.8" refY="3.5" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#D62B55" />
+    </marker>
+    <marker id="core" markerWidth="5" markerHeight="5" viewBox="0 0 7 7" orient="auto-start-reverse" refX="6.8" refY="3.5" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#204FCE" />
+    </marker>
+  </defs>
+  <g>
+    <rect width="1158" height="472" fill="#FFFFFF" />
+    <rect x="138" y="38" width="272" height="401" rx="5" fill="#FFF4F7" stroke="none" stroke-width="1" />
+    <rect x="150" y="80.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#B42CDB" stroke-width="1.1" />
+    <rect x="360" y="71.0" width="60" height="18" rx="4" fill="#B42CDB" stroke="none" stroke-width="0" />
+    <rect x="435" y="17" width="646" height="74" rx="5" fill="#FCF0FF" stroke="none" stroke-width="1" />
+    <rect x="435" y="17" width="76" height="74" rx="5" fill="#EFD5FC" stroke="none" stroke-width="1" />
+    <rect x="150" y="151.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#C50073" stroke-width="1.1" />
+    <rect x="360" y="142.5" width="60" height="18" rx="4" fill="#C50073" stroke="none" stroke-width="0" />
+    <rect x="435" y="105" width="646" height="74" rx="5" fill="#FEEFF6" stroke="none" stroke-width="1" />
+    <rect x="435" y="105" width="76" height="74" rx="5" fill="#FCC4E4" stroke="none" stroke-width="1" />
+    <rect x="150" y="223.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#D42145" stroke-width="1.1" />
+    <rect x="360" y="214.0" width="60" height="18" rx="4" fill="#D42145" stroke="none" stroke-width="0" />
+    <rect x="435" y="194" width="646" height="74" rx="5" fill="#FFF0F4" stroke="none" stroke-width="1" />
+    <rect x="435" y="194" width="76" height="74" rx="5" fill="#FFDAE4" stroke="none" stroke-width="1" />
+    <rect x="150" y="294.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#6135D4" stroke-width="1.1" />
+    <rect x="360" y="285.5" width="60" height="18" rx="4" fill="#6135D4" stroke="none" stroke-width="0" />
+    <rect x="435" y="282" width="646" height="74" rx="5" fill="#F4EFFF" stroke="none" stroke-width="1" />
+    <rect x="435" y="282" width="76" height="74" rx="5" fill="#E4D5F9" stroke="none" stroke-width="1" />
+    <rect x="150" y="366.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#0087BC" stroke-width="1.1" />
+    <rect x="360" y="357.0" width="60" height="18" rx="4" fill="#0087BC" stroke="none" stroke-width="0" />
+    <rect x="435" y="375" width="646" height="74" rx="5" fill="#EEF7FF" stroke="none" stroke-width="1" />
+    <rect x="435" y="375" width="76" height="74" rx="5" fill="#D8EAFF" stroke="none" stroke-width="1" />
+    <rect x="22" y="100" width="86" height="184" rx="13" fill="#FFF5FB" stroke="#EC358A" stroke-width="1.8" />
+    <rect x="32" y="251" width="66" height="21" rx="10" fill="#BA116A" stroke="none" stroke-width="0" />
+    <rect x="526" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#B42CDB" stroke-width="1.2" />
+    <rect x="702" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#B42CDB" stroke-width="1.2" />
+    <rect x="898" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#10B970" stroke-width="1.2" />
+    <rect x="526" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#C50073" stroke-width="1.2" />
+    <rect x="702" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#C50073" stroke-width="1.2" />
+    <rect x="898" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#C50073" stroke-width="1.2" />
+    <rect x="526" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#10B970" stroke-width="1.2" />
+    <rect x="702" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#D42145" stroke-width="1.2" />
+    <rect x="898" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#D42145" stroke-width="1.2" />
+    <rect x="527" y="290" width="103" height="58" rx="7" fill="#FFFFFF" stroke="#6135D4" stroke-width="1.2" />
+    <rect x="661" y="290" width="120" height="58" rx="7" fill="#FFFFFF" stroke="#6135D4" stroke-width="1.2" />
+    <polygon points="809,319.0 858.0,290 907,319.0 858.0,348" fill="#FFFFFF" stroke="#6135D4" stroke-width="1.2" />
+    <rect x="951" y="290" width="115" height="58" rx="7" fill="#FFFFFF" stroke="#6135D4" stroke-width="1.2" />
+    <rect x="528" y="382" width="133" height="60" rx="7" fill="#FFFFFF" stroke="#10B970" stroke-width="1.2" />
+    <rect x="702" y="382" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#0087BC" stroke-width="1.2" />
+    <rect x="898" y="382" width="144" height="60" rx="7" fill="#FFFFFF" stroke="#0087BC" stroke-width="1.2" />
+    <rect x="1086" y="399" width="58" height="26" rx="13" fill="#E5FCF1" stroke="#10B970" stroke-width="1.2" />
+  </g>
+  <g>
+    <polyline points="113,221 138,221" stroke="#5B073E" stroke-width="3.2" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="658,54.0 702,54.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="834,54.0 898,54.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="658,142.0 702,142.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="834,142.0 898,142.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="658,231.0 702,231.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="834,231.0 898,231.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="964.0,84 964.0,98 592.0,98 592.0,112" stroke="#5B073E" stroke-width="1.5" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="964.0,172 964.0,186.5 592.0,186.5 592.0,201" stroke="#5B073E" stroke-width="1.5" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="964.0,261 964.0,271.5 578.5,271.5 578.5,290" stroke="#5B073E" stroke-width="1.5" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="630,319.0 661,319.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="781,319.0 809,319.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="907,319.0 951,319.0" stroke="#D62B55" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#orange)" stroke-dasharray="4 3" />
+    <polyline points="1066,319 1127,319 1127,142 1030,142" stroke="#D62B55" stroke-width="1.5" fill="none" stroke-linejoin="round" marker-end="url(#orange)" stroke-dasharray="4 3" />
+    <polyline points="858.0,348 858.0,366 594.5,366 594.5,382" stroke="#657792" stroke-width="1.5" fill="none" stroke-linejoin="round" marker-end="url(#data)" />
+    <polyline points="661,412.0 702,412.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="834,412.0 898,412.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+    <polyline points="1042,412.0 1086,412.0" stroke="#5B073E" stroke-width="1.65" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
+  </g>
+  <g>
+    <text x="274" y="57.459" fill="#101D35" font-size="13" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="258">ATOMS | Agent Factory</text>
+    <text x="161" y="107.2875" fill="#101D35" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Product &amp; Business</text>
+    <text x="161" y="124.773" fill="#384B68" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Define the task</text>
+    <text x="390.0" y="83.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 01</text>
+    <text x="473.0" y="58.0131" fill="#1B236D" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Define</text>
+    <text x="161" y="178.7875" fill="#101D35" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Solution Architecture</text>
+    <text x="161" y="196.273" fill="#384B68" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Plan the solution</text>
+    <text x="390.0" y="155.1701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 02</text>
+    <text x="473.0" y="146.0131" fill="#1B236D" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Plan</text>
+    <text x="161" y="250.2875" fill="#101D35" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Software Engineering</text>
+    <text x="161" y="267.773" fill="#384B68" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Build the agent</text>
+    <text x="390.0" y="226.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 03</text>
+    <text x="473.0" y="235.0131" fill="#1B236D" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Build</text>
+    <text x="161" y="321.7875" fill="#101D35" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Quality &amp; Risk</text>
+    <text x="161" y="339.273" fill="#384B68" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Verify the workflow</text>
+    <text x="390.0" y="298.1701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 04</text>
+    <text x="473.0" y="323.0131" fill="#1B236D" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Test</text>
+    <text x="161" y="393.2875" fill="#101D35" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Platform Operations</text>
+    <text x="161" y="410.773" fill="#384B68" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Release the agent</text>
+    <text x="390.0" y="369.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 05</text>
+    <text x="473.0" y="416.0131" fill="#1B236D" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Release</text>
+    <text x="20" y="72.459" fill="#101D35" font-size="13" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="102">User</text>
+    <text x="20" y="88.459" fill="#101D35" font-size="13" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="102">Request</text>
+    <text x="65" y="125.116" fill="#971650" font-size="12" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="72">Query</text>
+    <text x="65" y="179.6015" fill="#101D35" font-size="10.5" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="78">“Check each</text>
+    <text x="65" y="193.6015" fill="#101D35" font-size="10.5" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="78">invoice and</text>
+    <text x="65" y="207.6015" fill="#101D35" font-size="10.5" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="78">flag missing</text>
+    <text x="65" y="221.6015" fill="#101D35" font-size="10.5" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="78">fields.”</text>
+    <text x="65.0" y="264.93" fill="#FFFFFF" font-size="10" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="60">Submit</text>
+    <text x="592.0" y="50.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Understand</text>
+    <text x="592.0" y="64.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">the request</text>
+    <text x="768.0" y="50.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Define success</text>
+    <text x="768.0" y="64.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">criteria</text>
+    <text x="964.0" y="50.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Confirm scope</text>
+    <text x="964.0" y="64.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">with the user</text>
+    <text x="592.0" y="138.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Identify data</text>
+    <text x="592.0" y="152.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">sources</text>
+    <text x="768.0" y="138.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Find reusable</text>
+    <text x="768.0" y="152.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">skills &amp; workflows</text>
+    <text x="964.0" y="138.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Check access</text>
+    <text x="964.0" y="152.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">and dependencies</text>
+    <text x="592.0" y="227.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Use the approved</text>
+    <text x="592.0" y="241.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">build plan</text>
+    <text x="768.0" y="227.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Build UI, logic</text>
+    <text x="768.0" y="241.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">and skill links</text>
+    <text x="964.0" y="227.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Assemble the</text>
+    <text x="964.0" y="241.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">workflow</text>
+    <text x="578.5" y="315.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="97">Run sandbox</text>
+    <text x="578.5" y="329.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="97">tests</text>
+    <text x="721.0" y="315.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="114">Verify rules</text>
+    <text x="721.0" y="329.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="114">and permissions</text>
+    <text x="858.0" y="315.2242" fill="#18111D" font-size="9.4" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="92">All checks</text>
+    <text x="858.0" y="329.2242" fill="#18111D" font-size="9.4" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="92">pass?</text>
+    <text x="1008.5" y="315.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="109">Revise</text>
+    <text x="1008.5" y="329.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="109">the draft</text>
+    <text x="929" y="313.43" fill="#B4103D" font-size="10" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="28">No</text>
+    <text x="1103" y="224.2585" fill="#BA2345" font-size="9.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="52">Recheck</text>
+    <text x="594.5" y="408.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="127">Approve the</text>
+    <text x="594.5" y="422.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="127">tested version</text>
+    <text x="768.0" y="408.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">Package the</text>
+    <text x="768.0" y="422.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="126">release</text>
+    <text x="970.0" y="408.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="138">Apply to an</text>
+    <text x="970.0" y="422.773" fill="#18111D" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="138">agent desk</text>
+    <text x="877" y="368.43" fill="#057B77" font-size="10" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="29">Yes</text>
+    <text x="1115.0" y="415.773" fill="#006545" font-size="11" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="52">Ready</text>
+  </g>
+</svg>

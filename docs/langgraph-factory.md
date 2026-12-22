@@ -12,6 +12,12 @@
 
 ## Luồng nhà máy
 
+**Tổng quan năm bước** · [PDF ngang](diagrams/atoms-factory-flow.pdf) · [PNG](diagrams/atoms-factory-flow.png) · [SVG](diagrams/atoms-factory-flow.svg) · [Chỉnh sửa trong draw.io](diagrams/atoms-factory-flow.drawio)
+
+[![Từ yêu cầu kiểm tra hóa đơn đến agent sẵn sàng chạy tại bàn](diagrams/atoms-factory-flow.png)](diagrams/atoms-factory-flow.pdf)
+
+Ví dụ minh họa yêu cầu kiểm tra hóa đơn. Khi kiểm thử chưa đạt, người dùng sửa nháp rồi kiểm tra lại. **Ready** nghĩa là agent đã được gắn vào bàn và sẵn sàng chạy.
+
 [Kiến trúc nền tảng bốn tầng](atoms-platform.md) trình bày vị trí của Factory Graph trong ATOMS, các kho dữ liệu và phương án triển khai AWS.
 
 [Phóng to sơ đồ SVG](diagrams/langgraph-factory.svg) · [Lấy mã Mermaid](diagrams/langgraph-factory.mmd) · [Chỉnh từng khối bằng draw.io](diagrams/langgraph-factory.drawio) · [Đối chiếu thiết kế gốc](#luong-goc)
