@@ -156,19 +156,22 @@ html[lang=vi] .caption p{width:28em}
 .connect-copy .lead{color:#414753;font-size:min(1.53vw,2.87svh);letter-spacing:-.028em;line-height:1.25;margin-top:.86em;max-width:22em;text-wrap:balance}
 .connect-copy:before{content:"";position:absolute;z-index:-1;inset:-5% -9%;background:radial-gradient(ellipse closest-side,#fff 50%,#ffffffe0 75%,transparent 100%);pointer-events:none}
 .connect-details{font-size:min(1.27vw,2.09svh)}
-.connections{
- width:100%;max-width:31.4em;margin:1.56em 0 1.4em;
- border:1px solid #dbe4f0;border-radius:1.44em;overflow:hidden;
- background:#fff;box-shadow:0 1em 3.8em -1em #1b416b1b,0 .12em .5em #234a8708;
+.connections{--signal-blue:#1558ec;width:100%;max-width:31.4em;margin:1.55em 0 1.5em}
+.signals{list-style:none;padding:0;margin:0;display:grid;gap:1.05em;text-align:left}
+.signals li{display:flex;align-items:center;gap:1.28em;line-height:1.32}
+.signals svg{
+ flex:none;width:5.35em;fill:none;stroke:#151d2c;stroke-width:1.85;
+ stroke-linecap:round;stroke-linejoin:round;
 }
-.signals{list-style:none;padding:0 1.32em;margin:0;text-align:left}
-.signals li{position:relative;display:flex;gap:1em;align-items:center;padding:1.09em 0;line-height:1.26}
-.signals li+li:before{content:"";position:absolute;top:0;left:3.83em;right:0;height:1px;background:#e6ebf2}
-.signals svg{flex:none;width:2.83em;height:2.83em;padding:.48em;border-radius:.88em;background:linear-gradient(145deg,#f5faff,#e5efff);box-shadow:inset 0 0 0 1px #427cef13}
-.signals strong{display:block;color:#111923;font-size:1.2em;font-weight:500;line-height:1.12;letter-spacing:-.031em}
-.signals span{display:block;color:#546073;margin-top:.29em;letter-spacing:-.016em;text-wrap:pretty}
-.privacy{display:flex;align-items:center;gap:.74em;color:#34507c;font-size:.95em;line-height:1.26;letter-spacing:-.014em;padding:1em 1.5em;background:linear-gradient(110deg,#eff5ff,#f6f9ff);box-shadow:inset 0 1px #e3ecfb}
-.privacy svg{flex:none;width:1.35em;height:1.35em;fill:none;stroke:#225fe6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.signals .signal-accent{stroke:var(--signal-blue)}
+.signals strong{display:block;font-size:1.19em;font-weight:530;line-height:1.18;letter-spacing:-.034em}
+.signals span{display:block;color:#505765;margin-top:.24em;letter-spacing:-.02em;text-wrap:balance}
+.privacy{
+ display:flex;align-items:center;gap:.6em;text-align:left;color:#4d5562;
+ font-size:.89em;line-height:1.4;letter-spacing:-.013em;text-wrap:balance;
+ margin-top:1.45em;padding-top:1.15em;border-top:1px solid #1923332e;
+}
+.privacy svg{flex:none;width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .context:not([inert]) .next{pointer-events:auto}
 .next{gap:1.05em;padding:.95em 1.37em;background:#191b21;color:#fff;font-size:min(1.18vw,2.14svh)}
 .next:hover{background:#244fb0}
@@ -178,7 +181,20 @@ html[lang=vi] .caption p{width:28em}
  .connect-copy h2{font-size:6.2vw}
  .connect-copy .lead{font-size:2.29vw}
  .connect-details{font-size:1.7vw}
+ .signals li{gap:1.05em}
+ .signals svg{width:4.8em}
+ .privacy{max-width:84%}
  .next{font-size:1.8vw}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .connect-copy{top:55%}
+ .connect-copy h2{font-size:min(3.9vw,6.9svh)}
+ .connect-copy h2 br{display:none}
+ .connect-details{font-size:min(1.52vw,2.45svh)}
+ .connections{margin:1.15em 0;max-width:none}
+ .signals{gap:.92em}
+ .privacy{margin-top:1em;padding-top:.9em}
+ .next{font-size:2.55svh}
 }
 @media(max-aspect-ratio:4/5),(max-width:660px) and (orientation:portrait){
 
@@ -191,17 +207,20 @@ html[lang=vi] .caption p{width:28em}
  .connect-copy h2 br{display:none}
  .connect-copy .lead{position:absolute;top:17.2%;max-width:88vw;left:50%;width:24em;translate:-50% 0;margin:0;text-wrap:balance;font-size:min(3.93vw,2.15svh)}
  .connect-copy:before{display:none}
- .connect-details{position:absolute;inset:51.5% 0 3.5%;width:min(86vw,61svh);margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(2.22svh,5vw);font-size:min(3.4vw,1.88svh)}
- .connections{max-width:none;margin:0;flex:none}
- .signals{padding:0 1em}
- .signals li{gap:.88em;padding:.87em 0}
- .signals li+li:before{left:3.5em}
- .signals strong{font-size:1.11em}
- .privacy span{max-width:100%;text-wrap:balance}
- .signals span{margin-top:.2em;line-height:1.18;text-wrap:balance}
- .signals svg{width:2.63em;height:2.63em}
+ .connect-details{position:absolute;inset:55% 0 2.6%;width:min(86vw,61svh);margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(2.05svh,5vw);font-size:min(3.4vw,1.88svh)}
+ .connections{position:relative;max-width:none;margin:0;flex:none}
+ .connections::before{
+  content:"";position:absolute;inset:-4.5svh auto -6svh 50%;width:100vw;translate:-50% 0;z-index:-1;
+  background:linear-gradient(transparent,#fff 4.5svh,#fffd 80%,transparent);
+ }
+ .signals{gap:min(1.15em,1.72svh)}
+ .signals li{gap:1em}
+ .signals svg{width:4.55em;stroke-width:2.1}
+ .signals strong{font-size:1.14em}
+ .signals span{margin-top:.21em;line-height:1.26}
+ .privacy{font-size:.94em;max-width:none;margin-top:1.8svh;padding-top:1.45svh;line-height:1.3;display:block;text-align:center}
+ .privacy svg{vertical-align:-.23em;margin-right:.12em}
  .rail:has([data-go="0.5"][aria-current]){right:1vw}
- .privacy{text-align:left;text-wrap:balance;gap:.7em;font-size:.94em;padding:.87em 1.17em}
  .next{font-size:min(3.7vw,2.05svh);padding:.86em 1.34em}
 }
 @media(min-aspect-ratio:62/100) and (max-aspect-ratio:4/5){

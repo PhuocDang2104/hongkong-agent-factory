@@ -42,8 +42,24 @@
   </div>
   <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="signal-blue" x2=".45" y2="1"><stop stop-color="#65aaff"/><stop offset=".55" stop-color="#367dff"/><stop offset="1" stop-color="#1552e7"/></linearGradient>
-      <linearGradient id="signal-ice" x2=".75" y2="1"><stop stop-color="#cee7ff"/><stop offset="1" stop-color="#80b2ff"/></linearGradient>
+      <pattern id="signal-hatch" width="3" height="3" patternUnits="userSpaceOnUse">
+        <path d="M0 3 3 0" stroke="#697f9d" stroke-width=".9"/>
+      </pattern>
+      <!-- Shared 2:1 projection. Only the vertical offset changes between layers. -->
+      <path id="signal-tile-edge" d="M-21.5 0v5q0 1.25 2.5 2.5l14 7q5 2.5 10 0l14-7q2.5-1.25 2.5-2.5V0"/>
+      <g id="signal-tile" stroke-width="1.6">
+        <use href="#signal-tile-edge" fill="white" stroke="none"/>
+        <path d="M0 10.75v5q2.5 0 5-1.25l14-7q2.5-1.25 2.5-2.5V0Z" fill="url(#signal-hatch)" stroke="none"/>
+        <use href="#signal-tile-edge" fill="none"/>
+        <path d="M-19-2.5-5-9.5Q0-12 5-9.5L19-2.5Q24 0 19 2.5L5 9.5Q0 12-5 9.5L-19 2.5Q-24 0-19-2.5Z"/>
+      </g>
+      <path id="signal-sheet-edge" d="M10 33.5V37q0 1 2 2l30 15q4 2 8 0l50-25q2-1 2-2v-3.5"/>
+      <g id="signal-sheet" stroke-width="1.45">
+        <use href="#signal-sheet-edge" fill="#edf2fa" stroke="none"/>
+        <path d="M46 51.5V55q2 0 4-1l50-25q2-1 2-2v-3.5Z" fill="url(#signal-hatch)" stroke="none"/>
+        <use href="#signal-sheet-edge" fill="none"/>
+        <path d="M12 31.5 62 6.5Q66 4.5 70 6.5L100 21.5Q104 23.5 100 25.5L50 50.5Q46 52.5 42 50.5L12 35.5Q8 33.5 12 31.5Z" fill="#fff"/>
+      </g>
     </defs>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -151,30 +167,76 @@
               <div class="connections">
                 <ul class="signals" role="list">
                   <li class="services">
-                    <svg viewBox="0 0 40 40" aria-hidden="true" fill="none">
-                      <path d="M16 26.5a8 8 0 0 1 0-11.3l6.2-6.3a8 8 0 0 1 11.3 11.3l-3.2 3.2" stroke="url(#signal-ice)" stroke-width="5" stroke-linecap="round"/>
-                      <path d="M24 13.5a8 8 0 0 1 0 11.3l-6.2 6.3A8 8 0 0 1 6.5 19.8l3.2-3.2" stroke="url(#signal-blue)" stroke-width="5" stroke-linecap="round"/>
+                    <svg viewBox="0 0 112 80" aria-hidden="true">
+                      <path d="M3 30 56 3.5 109 30M3 43l53 26.5L109 43" stroke="#95a9c8" stroke-width="1" stroke-dasharray="2 4"/>
+                      <path d="M24 26 56 42 88 26M56 42v16" class="signal-accent" stroke-width="2.2"/>
+                      <circle cx="56" cy="42" r="3.2" fill="white" class="signal-accent" stroke-width="2.1"/>
+                      <g transform="translate(24 21.5)">
+                        <use href="#signal-tile" fill="white"/>
+                        <g transform="matrix(1 -.5 1 .5 0 0)" stroke-width="1.5">
+                          <rect x="-8" y="-5.5" width="16" height="11" rx="1.25"/>
+                          <path d="m-7.5-5 6.6 5.9q.9.8 1.8 0L7.5-5"/>
+                        </g>
+                      </g>
+                      <g transform="translate(88 21.5)">
+                        <use href="#signal-tile" fill="white"/>
+                        <g transform="matrix(1 -.5 1 .5 0 0)" stroke-width="1.45">
+                          <rect x="-7" y="-6" width="14" height="13" rx="1.5"/>
+                          <path d="M-7-2H7M-3.5-7.5v3m7-3v3"/>
+                          <path d="M-3.5 1h7.1M-3.5 4h3.6" stroke-dasharray=".1 3.4" stroke-width="1.8"/>
+                        </g>
+                      </g>
+                      <g transform="translate(56 59.5)">
+                        <use href="#signal-tile" class="signal-accent" fill="var(--signal-blue)"/>
+                        <path transform="matrix(1 -.5 1 .5 0 0)" d="M-8-5.5H8v11H-8ZM-8 0H8M-2.7-5.5v11M2.7-5.5v11" stroke="white" stroke-width="1.4"/>
+                      </g>
                     </svg>
                     <div><strong>Connected apps</strong><span>What you work on and who you work with.</span></div>
                   </li>
                   <li class="activity">
-                    <svg viewBox="0 0 40 40" aria-hidden="true">
-                      <circle cx="20" cy="20" r="16" fill="url(#signal-ice)"/>
-                      <path d="M20 4a16 16 0 1 1-13.85 24L20 20Z" fill="url(#signal-blue)"/>
-                      <path d="M20 10.8V20l6.2 3.8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <svg viewBox="0 0 112 80" aria-hidden="true">
+                      <path d="M4 56.5 46 77.5l62-31M4 35.5 72 1.5M60 1.5l48 24" stroke="#95a9c8" stroke-width="1" stroke-dasharray="2 4"/>
+                      <use href="#signal-sheet" y="18"/>
+                      <use href="#signal-sheet" y="9"/>
+                      <use href="#signal-sheet"/>
+                      <g transform="matrix(1 -.5 1 .5 8 33.5)">
+                        <path d="M9 1v36M19 1v36M29 1v36M39 1v36M49 1v36M1 9.5h56M1 19h56M1 28.5h56" stroke="#c4d0e3" stroke-width=".85"/>
+                        <path d="M4 19h8l4-6 7 12 6-18 7 23 6-16 5 5h7" class="signal-accent" stroke-width="2.6"/>
+                      </g>
                     </svg>
                     <div><strong>Device activity logs</strong><span>Which steps you repeat and how often.</span></div>
                   </li>
                   <li class="screen">
-                    <svg viewBox="0 0 40 40" aria-hidden="true">
-                      <path fill="url(#signal-ice)" d="M16 24h8l1 7 3 1v2H12v-2l3-1Z"/>
-                      <rect x="2" y="5" width="36" height="23.5" rx="5" fill="url(#signal-blue)"/>
-                      <path d="M21 17l16 7.5-6.9 2.3-2.9 7.4Z" fill="#1554cc" stroke="white" stroke-width="2.4" stroke-linejoin="round"/>
+                    <svg viewBox="0 0 112 80" aria-hidden="true">
+                      <path d="M7 58 48 78.5l56-28M10 67 78 33" stroke="#95a9c8" stroke-width="1" stroke-dasharray="2 4"/>
+                      <!-- Both panels measure 48 by 28. Their common x-axis is the hinge.
+                           In the 2:1 projection, the open lid rises 1.3 units per 0.2 units of tilt. -->
+                      <g transform="translate(20 62)" stroke-width="1.6">
+                        <path d="M0 0 48-24 76-10v2.5q0 1-2 2L31 16q-3 1.5-6 0L2 4.5q-2-1-2-2Z" fill="white"/>
+                        <path d="M28 13.25v2.5q1.5 0 3-.75L74-6.5q2-1 2-2V-10Z" fill="url(#signal-hatch)" stroke="none"/>
+                        <path d="M0 0 25 12.5q3 1.5 6 0L76-10"/>
+                        <g transform="matrix(1 -.5 1 .5 0 0)">
+                          <path d="M4 4h40M4 7.5h40M4 11h40" stroke-width="2.25" stroke-dasharray="2.65 1.5" stroke-linecap="butt"/>
+                          <path d="M4 14.5h10m2 0h16m2 0h10" stroke-width="2.25" stroke-linecap="butt"/>
+                          <rect x="16" y="18.5" width="16" height="7" rx="1" stroke-width="1.05"/>
+                        </g>
+                        <path d="m0 0-1.8-.9-5.1-33.15q-.5-3.25 2-4.5l43-21.5q2-1 3.8.05L48-24Z" fill="#dae4f1" stroke-width="1.1"/>
+                        <g transform="matrix(1 -.5 .2 1.3 0 0) translate(0 -28)" stroke-width="1.45">
+                          <path d="M0 28V2.5Q0 0 2.5 0h43Q48 0 48 2.5V28Z" fill="white"/>
+                          <path d="M1 5.5h46M12 5.5V28M3 9h6m-6 3h6m-6 3h4" stroke-width="1.05"/>
+                          <path d="M3.5 2.8h6.1" stroke-dasharray=".1 2.9" stroke-width="1.45"/>
+                          <rect x="16" y="9" width="28" height="15" rx="1.5" fill="#e7efff" class="signal-accent" stroke-width="1.2" stroke-dasharray="2 2.3"/>
+                          <path d="m24 11 16 8-7 1 4 5.25h-5l-3.5-4.75-4.5 4Z" fill="var(--signal-blue)" stroke="white" stroke-width="1.2"/>
+                        </g>
+                      </g>
                     </svg>
                     <div><strong>Screen access</strong><span>What’s on your screen and where you need help.</span></div>
                   </li>
                 </ul>
-                <div class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c2.4 1.7 5.3 2.7 8 3v5.5c0 5.2-3.7 8.8-8 10.7-4.3-1.9-8-5.5-8-10.7V5.4c2.7-.3 5.6-1.3 8-3Z"/><path d="m8.4 11.6 2.4 2.5 4.9-5"/></svg><span>ATOMS protects your data and accesses only what you allow.</span></div>
+                <div class="privacy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+                  <span>ATOMS protects your data and accesses only what you allow.</span>
+                </div>
               </div>
               <button class="glass next" data-go="1">See suggestions <svg><use href="#arrow"/></svg></button>
             </div>

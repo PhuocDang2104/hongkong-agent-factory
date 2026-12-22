@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Hình minh họa trong phần Kết nối với ATOMS
+
+- Đã đối chiếu góc nghiêng 3D của ba hình, các cạnh của chồng nhật ký và vị trí con trỏ trong màn hình laptop ở mức hiển thị thường và gấp đôi.
+- Trên bản xem trước local, đã kiểm tra ba hình SVG, ghi chú quyền riêng tư và nút chuyển bước bằng Chrome ở 16 kích thước từ 320 × 568 đến 1920 × 1080, với cả tiếng Anh và tiếng Việt. Đã kiểm tra cả điện thoại xoay ngang.
+- Đã thử chuyển đến gợi ý và quay lại bằng bàn phím khi bật và tắt chế độ giảm chuyển động. Chưa kiểm tra trên máy chủ và chưa triển khai.
+
 ## Giao diện Factory và lựa chọn ngôn ngữ
 
 - Đã kiểm tra bản xem thử độc lập trên máy cục bộ bằng Chrome ở các chiều rộng từ 320 đến 1440 px. Kiểm tra lựa chọn tiếng Việt và tiếng Anh từ trang giới thiệu qua màn hình đăng nhập, lối vào dành cho khách và thanh điều hướng Factory.
