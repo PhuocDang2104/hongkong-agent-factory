@@ -27,7 +27,7 @@ Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi b�
 | Thời gian | Thao tác | Điểm cần quan sát |
 | --- | --- | --- |
 | 0–15 giây | Mở **Office** | Camera lùi khỏi sảnh, người đi bộ di chuyển trên vỉa hè và bậc thềm. Phiên mẫu tự chạy. |
-| 15–35 giây | Chọn **Go to Agentic Factory** | Query tự mở với **Industry Radar**. Xem yêu cầu mẫu, phép tính và nút tải. |
+| 15–35 giây | Chọn **Go to Agentic Factory** | Query tự mở với **Industry Radar**. Xem yêu cầu mẫu, câu tóm tắt kết quả và nút tải. |
 | 35–50 giây | Chọn một phòng ban rồi một robot | Camera phóng gần, khung bên tóm tắt vai trò cùng đầu vào và đầu ra. Mở **Archive → Workers** để xem nhiệm vụ và nhật ký. |
 | 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** | Lúc đầu Canvas mở **Build an agent** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Archive → Activity** để theo dõi tiến độ của phiên. |
 | 70–90 giây | Mở **Query**, chọn **Download example tool** | Mở tệp HTML đã tải để thử nhập dữ liệu giả lập. |

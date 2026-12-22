@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Download,
   Bot,
@@ -26,6 +26,7 @@ import {
   type Field,
 } from './composer'
 import { download, starter } from './factory'
+import { evaluate, radar } from './pipeline'
 import { ChatLive, LiveButton } from './ChatLive'
 import { SkillShelf, pickName } from './SkillShelf'
 import { useLanguage } from './language'
@@ -192,7 +193,9 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
 }
 // The sample belongs to the built-in session. Edits create a separate personal tool.
 function SampleThread() {
+  const { t } = useLanguage()
   const { request, spec } = starter.versions[0]
+  const [storyCount] = useState(() => evaluate(radar()).lines.length)
   return (
     <div className="sample-thread">
       <div className="sample-question">
@@ -216,19 +219,12 @@ function SampleThread() {
             <strong>Review</strong> the brief in Agents. The offline tracker stores your notes.
           </li>
         </ul>
-        <div className="sample-math">
-          <span>New stories</span>
-          {createElement(
-            'math',
-            {
-              display: 'inline',
-              'aria-label': 'Eight items minus two duplicates and one known story equals five',
-            },
-            ...['8', '−', '2', '−', '1', '=', '5'].map((part, i) =>
-              createElement(i % 2 ? 'mo' : 'mn', { key: i }, part),
-            ),
+        <p className="sample-summary">
+          {t(
+            `Bản tin hôm nay có ${storyCount} tin mới.`,
+            `Today’s brief includes ${storyCount} new ${storyCount === 1 ? 'story' : 'stories'}.`,
           )}
-        </div>
+        </p>
         <button className="sample-download" onClick={() => download(spec, starter.id, 1)}>
           <FileCode2 />
           <span>

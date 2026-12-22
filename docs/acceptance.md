@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Tóm tắt kết quả Industry Radar trong Query
+
+- Đã đối chiếu mã nguồn. Câu tóm tắt tiếng Việt và tiếng Anh lấy số tin từ kết quả của workflow mẫu. Ba bước và nút tải HTML vẫn giữ nguyên.
+- Đã kiểm tra bản xem trước local bằng Chrome trên desktop (1440 × 900, tiếng Anh) và điện thoại (390 × 844, tiếng Việt). Câu tóm tắt hiển thị trên một dòng, có 5 tin mới và nằm ngay trên nút tải. Cả hai bản đều giữ ba gạch đầu dòng và không còn phép tính.
+- Đã cập nhật bài kiểm thử Playwright của Query. Chưa chạy bộ kiểm thử trên `phuoc-web-vm` vì máy làm việc chưa có khóa SSH đã xác minh của máy chủ này.
+
 ## Hình minh họa trong phần Kết nối với ATOMS
 
 - Đã đối chiếu góc nghiêng 3D của ba hình, các cạnh của chồng nhật ký và vị trí con trỏ trong màn hình laptop ở mức hiển thị thường và gấp đôi.

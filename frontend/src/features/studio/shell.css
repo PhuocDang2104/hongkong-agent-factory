@@ -1071,7 +1071,6 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   margin-bottom: 3px;
 }
 .answer-by,
-.sample-math,
 .sample-download {
   display: flex;
   align-items: center;
@@ -1110,17 +1109,12 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   display: inline;
   font-weight: 670;
 }
-.sample-math {
+.sample-summary {
+  margin: 0;
   background: var(--surface2);
   border-radius: 9px;
   padding: 8px 14px;
-  justify-content: space-between;
   font-weight: 600;
-  font-size: 12px;
-}
-.sample-math math {
-  font-size: 16px;
-  font-family: 'Cambria Math', math;
 }
 .sample-download {
   margin-top: 12px;
@@ -1164,7 +1158,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   .sample-answer ul {
     margin-block: 5px 9px;
   }
-  .sample-math {
+  .sample-summary {
     padding-block: 6px;
   }
   .sample-download {
@@ -1183,9 +1177,6 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   }
   .sample-answer li {
     margin-block: 4px;
-  }
-  .sample-math math {
-    font-size: 14px;
   }
   .sample-download {
     padding-block: 7px;
