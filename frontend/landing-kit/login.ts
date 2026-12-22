@@ -1,3 +1,5 @@
+import { staff, roles, type StaffRole } from '../src/features/studio/employee'
+import { privateWorkspace } from '../src/features/studio/deployment'
 import { clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
 import { guestNavigation } from '../src/features/studio/factoryLoader'
 
@@ -15,6 +17,32 @@ export function setupLogin() {
     element => ({ element, en: element.textContent, vi: element.dataset.vi! }))
   let language: 'en' | 'vi' = 'en'
   let error: ReturnType<typeof enterDemo>
+
+  const roleField = form.querySelector<HTMLElement>('#role-field')!
+  const select = form.querySelector<HTMLSelectElement>('#staff-role')!
+  const caption = form.querySelector<HTMLElement>('#staff-caption')!
+  const requested = new URLSearchParams(location.search).get('role')
+  const selectedRole = () => staff[select.value as StaffRole] ?? staff.procurement
+  function showRole() {
+    for (const choice of select.options) choice.textContent = staff[choice.value as StaffRole][language]
+    caption.textContent = privateWorkspace ? 'ATOMS · Private workspace' :
+      selectedRole().name + (language === 'vi' ? ' · Tài khoản diễn tập' : ' · Training account')
+  }
+  if (!privateWorkspace) {
+    for (const role of roles) {
+      const option = new Option(staff[role].en, role)
+      option.defaultSelected = role === requested
+      select.add(option)
+    }
+    roleField.hidden = false
+    if (requested && Object.hasOwn(staff, requested)) select.value = requested
+    select.addEventListener('change', () => {
+      showRole()
+      username.defaultValue = username.value = selectedRole().username
+      password.value = demo.password
+      clearError()
+    })
+  }
 
   function showPassword(show: boolean) {
     const vi = language === 'vi'
@@ -38,6 +66,7 @@ export function setupLogin() {
     home.setAttribute('aria-label', vi ? 'Trang chủ ATOMS' : 'ATOMS home')
     home.href = vi ? '/?lang=vi' : '/'
     guest.href = vi ? '/?view=building&lang=vi' : '/?view=building'
+    showRole()
     showPassword(password.type === 'text')
     if (error) alert.textContent = error[language]
   }
@@ -51,7 +80,7 @@ export function setupLogin() {
     }
   }
 
-  username.defaultValue = demo.username
+  username.defaultValue = privateWorkspace ? demo.username : selectedRole().username
   password.defaultValue = demo.password
   guest.addEventListener('click', event => {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) clearDemo()
@@ -60,11 +89,15 @@ export function setupLogin() {
   setLanguage(new URLSearchParams(location.search).get('lang'))
   for (const button of choices) button.addEventListener('click', () => {
     setLanguage(button.dataset.lang!)
-    history.replaceState(history.state, '', language === 'vi' ? '/login?lang=vi' : '/login')
+    const url = new URL(location.href)
+    url.searchParams.set('lang',language)
+    if (!privateWorkspace) url.searchParams.set('role', select.value)
+    history.replaceState(history.state, '', url)
   })
   reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
   form.querySelector('#restore')!.addEventListener('click', () => {
-    form.reset()
+    username.value = username.defaultValue
+    password.value = demo.password
     clearError()
     showPassword(false)
     form.querySelector<HTMLButtonElement>('[type="submit"]')!.focus({ preventScroll: true })

@@ -6,6 +6,7 @@ import { review, vnd, type Bank } from './bank'
 import './bank.css'
 
 function register(bank: Bank, vi: boolean) {
+  const date = bank.profile[0].asOf
   return {
     policies: bank.policies.map(p => ({ code: p.code, title: vi ? p.title : p.en,
       meta: p.owner + ' · v' + p.version, note: vi ? p.rule : p.english, terms: p.terms })),
@@ -21,6 +22,23 @@ function register(bank: Bank, vi: boolean) {
           ...orders.map(o => [o.code, o.receipt ?? 'GRN —', o.invoice, vnd(o.billed)].join(' · ')),
         ].join('\n'), terms: '' }
     }),
+    terminals: (bank.terminals ?? []).map(r=>({ code:r.code,title:r.zone,meta:r.owner,note:r.policy,terms:'' })),
+    balances: (bank.balances ?? []).map(r=>({code:r.code,title:r.terminal,meta:r.date,terms:r.policy,
+      note:[r.policy,vnd(r.opening)+' + '+vnd(r.load)+' − '+vnd(r.dispensed)+' = '+vnd(r.opening+r.load-r.dispensed),
+        (vi?'Kiểm đếm ':'Counted ')+(r.counted === null?'—':vnd(r.counted))].join('\n')})),
+    journals: (bank.journals ?? []).map(r=>({code:r.code,title:r.terminal,meta:r.date,terms:r.policy,
+      note:[r.policy,'ATM '+ (r.journal===null?'—':vnd(r.journal)), 'Switch '+vnd(r.switch),
+        'GL '+vnd(r.debit)+' − '+vnd(r.reversed)+' · '+r.postings+(vi?' bút toán':' postings')].join(' · ')})),
+    disputes: (bank.disputes ?? []).map(r=>({code:r.code,title:r.transaction,meta:r.opened+' · '+r.state,terms:'',
+      note:[r.policy,r.owner,r.evidence ? (vi?'Đã nhận chứng từ':'Evidence received'):(vi?'Thiếu chứng từ':'Missing evidence')].join(' · ')})),
+    findings: (bank.findings ?? []).map(r=>({code:r.code,title:r.unit+' · '+r.control,meta:r.cycle,terms:'',
+      note:[r.policy,r.severity,bank.actions?.find(a=>a.finding===r.code)?.code].join(' · ')})),
+    actions: (bank.actions ?? []).map(r=>({code:r.code,title:r.finding,meta:r.owner+' · '+r.state,terms:'',
+      note:[r.policy,'v'+r.revision,(vi?'Hạn ':'Due ')+r.due,...bank.proofs?.filter(p=>p.action===r.code).map(p=>p.code) ?? []].join(' · ')})),
+    proofs: (bank.proofs ?? []).map(r=>({code:r.code,title:r.action,meta:r.reviewer,terms:'',
+      note:[r.policy,'v'+r.revision,(vi?'Hiệu lực đến ':'Valid to ')+r.validTo].join(' · ')})),
+    grants: (bank.grants ?? []).map(r=>({code:r.code,title:r.holder+' · '+r.system,meta:r.duty,terms:'',
+      note:[r.policy,r.unit+' → '+r.scope,r.validTo,r.revoked?(vi?'Đã thu hồi':'Revoked'):r.validTo<date?(vi?'Quá hạn':'Expired'):''].filter(Boolean).join(' · ')})),
     vendors: bank.vendors.map(v => ({ code: v.code, title: v.name, meta: v.review,
       note: 'NCC-02 · v' + v.revision + ' · ' + v.validTo, terms: '' })),
     services: bank.services.map(s => ({ code: s.code, title: s.title, meta: s.owner + ' · Tier ' + s.tier,
@@ -40,12 +58,15 @@ function Records({ bank }: { bank: Bank }) {
   const [query, type] = useState('')
   const tables = register(bank, vi)
   const labels = { policies: t('Quy định', 'Policies'), requests: t('Mua sắm', 'Requests'),
+    terminals:t('Máy ATM','Terminals'),balances:t('Cân quỹ','Cash proof'),journals:t('Nhật ký','Journals'),
+    disputes:t('Tra soát','Disputes'),findings:t('Phát hiện','Findings'),actions:t('Khắc phục','Actions'),
+    proofs:t('Bằng chứng','Evidence'),grants:t('Quyền','Grants'),
     vendors: t('Nhà cung cấp', 'Suppliers'), services: t('Dịch vụ', 'Services'),
     incidents: t('Sự cố', 'Incidents'), batches: t('Đối soát', 'Batches'), feeds: t('Nguồn tin', 'Feeds') }
   const matches = tables[tab].filter(r => clean(Object.values(r).join(' ')).includes(clean(query.trim())))
   return <div className="bank-body">
     <div className="bank-groups">
-      {(Object.keys(tables) as (keyof typeof tables)[]).map(k =>
+      {(Object.keys(tables) as (keyof typeof tables)[]).filter(k=>tables[k].length).map(k =>
         <button key={k} aria-pressed={k === tab} onClick={() => { select(k); type('') }}>{labels[k]} · {tables[k].length}</button>)}
     </div>
     <label><Search size={16}/><input type="search" value={query} onChange={e => type(e.target.value)}
@@ -75,7 +96,7 @@ export function BankLibrary({ bank }: { bank: Bank }) {
         <circle fill="#00aeef" cx="132" cy="51" r="13"/>
         <path fill="#203f96" d="M171 2H222C256 2 263 35 245 47C270 59 262 100 228 100H171V82H225C243 82 243 60 225 60H188V41H221C235 41 235 20 221 20H171Z"/>
       </svg>
-      <span><strong>{profile.name}</strong><small>{vi ? profile.team : 'Infrastructure Operations'} · {profile.platform}</small></span>
+      <span><strong>{profile.name}</strong><small>{vi ? profile.team : profile.code === 'IT-042' ? 'Infrastructure Operations' : profile.role} · {profile.platform}</small></span>
       <span className="bank-open">{t('Hồ sơ và quy định', 'Records & policies')}<small>{profile.asOf}</small></span>
       <ChevronDown size={17}/>
     </button>

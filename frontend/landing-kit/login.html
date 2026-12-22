@@ -37,7 +37,11 @@
     <div class="account-content">
       <form id="sign-in" aria-labelledby="sign-title" autocomplete="off">
         <h1 id="sign-title" data-vi="Mừng bạn trở lại.">Welcome back.</h1>
-        <p class="sign-caption" data-vi="Trải nghiệm ATOMS bằng tài khoản demo bên dưới.">Use the demo account below to explore ATOMS.</p>
+        <div id="role-field" hidden>
+          <label for="staff-role" data-vi="Vị trí tại ACB">Role at ACB</label>
+          <select id="staff-role"></select>
+        </div>
+        <p class="sign-caption"><span id="staff-caption"></span></p>
         <div class="field-heading">
           <label for="username" data-vi="Tên đăng nhập">Username</label>
           <button type="button" id="restore">

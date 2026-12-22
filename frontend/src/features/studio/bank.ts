@@ -1,11 +1,12 @@
 import { clean } from './composer'
+import { classify, duties, extraReports, runReport, type Registers } from './bfsi'
 
 type Coded = { code: string }
 type Policy = Coded & { title: string; en: string; rule: string; english: string; owner: string; terms: string; version: number }
 type Request = Coded & { title: string; service: string; vendor: string; amount: number; budget: number; maker: string;
   checker: string; revision: number; dataAccess: boolean; nda: boolean; scope: boolean; expense: string; costCentre: string }
 type Feed = Coded & { title: string; topic: string; channel: string; date: string; publisher: string; policy: string }
-export type Bank = {
+export type Bank = Partial<Registers> & {
   profile: (Coded & { name: string; asOf: string; role: string; platform: string; team: string })[]
   policies: Policy[]
   vendors: (Coded & { name: string; review: string; validTo: string; revision: number })[]
@@ -29,6 +30,7 @@ export function bankAction(id: string): BankAction | undefined {
   return (Object.keys(bankActions) as BankAction[]).find(a => id === 'acb-' + a)
 }
 export const reports = {
+  ...extraReports,
   recovery: ['HT-05', 'Recovery exceptions', 'RTO / RPO'],
   batch: ['LO-10', 'Batch reconciliation', 'Batch register'],
   incident: ['SC-11', 'P1 incident review', 'Service desk'],
@@ -36,6 +38,8 @@ export const reports = {
 export type Report = keyof typeof reports
 export function reportFor(prompt: string): Report | undefined {
   const key = clean(prompt)
+  const extra = classify(key)
+  if (extra) return extra
   if (/\b(rto|rpo|phuc hoi dich vu|service recovery)\b/.test(key)) return 'recovery'
   if (/\b(lo giao dich|doi soat lo|batch reconciliation|reconcile batches|chi luong)\b/.test(key)) return 'batch'
   if (/\b(p1|su co|incidents?)\b/.test(key)) return 'incident'
@@ -54,6 +58,7 @@ export function exceptions(bank: Bank, report: Report, vi: boolean) {
       .filter(i => i.impact === 'outage' && bank.services.some(s => s.code === i.service && s.tier === 1))
       .map(i => i.code + ' · ' + i.service + ' · ' + i.acknowledged + ' min' +
         (i.acknowledged > 15 ? vi ? ' · Quá hạn 15 phút' : ' · SLA > 15 min' : '')) }
+    default: return { summary, lines: runReport(bank,report,vi) }
   }
 }
 export const vnd = (amount: number) => amount.toLocaleString('vi-VN') + ' VND'
@@ -213,6 +218,24 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
   const key = normal(prompt)
   const match = (code: string) => (' ' + key + ' ').includes(' ' + normal(code) + ' ')
   const cited = bank.policies.find(p => match(p.code))
+  const extra = classify(key)
+  const allowed = duties(bank)
+  if (!cited && extra && !allowed.includes(extra)) return vi ? 'Cần chọn vị trí phù hợp.' : 'Select the corresponding role.'
+  if (!cited && allowed.length) {
+    const row = Object.values(bank).flat().find(r => match(r.code))
+    if (row) {
+      const related = allowed.flatMap(action=>runReport(bank,action,vi).filter(l=>l.includes(row.code))
+        .map(l=>extraReports[action][0]+' · '+l))
+      return [row.code,...Object.entries(row).filter(([k])=>k!=='code').map(([k,v])=>k+' · '+(v??'—')),...related].join('\n')
+    }
+    if (extra) {
+      const result = exceptions(bank,extra,vi)
+      return [result.summary,...result.lines].join('\n')
+    }
+    const policy = bank.policies.find(p => [p.title,p.en,...p.terms.split(',')].some(term=>match(term)))
+    if (policy) return policy.code + ' · ' + (vi ? policy.rule : policy.english)
+    return
+  }
   const reference = [...bank.quotes, ...bank.orders].find(r => match(r.code))
   const request = bank.requests.find(r => match(r.code) || r.code === reference?.request)
   if (request) {

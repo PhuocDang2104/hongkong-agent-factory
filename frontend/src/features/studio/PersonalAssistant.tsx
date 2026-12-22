@@ -14,6 +14,7 @@ import {
 } from './personalChat'
 import './personal-assistant.css'
 import type { Bank } from './bank'
+import { briefs, duties } from './bfsi'
 
 const starters: { icon: LucideIcon; label: [string, string]; prompt: [string, string] }[] = [
   {
@@ -197,7 +198,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
             <p>{t('Cuộc trò chuyện này tách biệt với Query và các agent của bạn.',
               'This chat stays separate from Query and your agents.')}</p>
             <div className="pa-start" inert={confirming || pending}>
-              {(bank ? employeeStarters : starters).map(({ icon: Icon, label, prompt }) => (
+              {(bank ? duties(bank).length ? duties(bank).map(key=>({ icon:ListChecks, label:briefs[key], prompt:briefs[key] })) : employeeStarters : starters).map(({ icon: Icon, label, prompt }) => (
                 <button key={label[1]} title={t(...prompt)} onClick={() => send(t(...prompt))}>
                   <Icon /><span>{t(...label)}</span><ArrowUpRight />
                 </button>

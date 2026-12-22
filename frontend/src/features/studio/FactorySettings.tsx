@@ -5,6 +5,7 @@ import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
 import { endDemo, signedIn } from './DemoAccount'
 import { privateWorkspace } from './deployment'
+import { employeeSession, staff } from './employee'
 import { localizedPath, useLanguage } from './language'
 import './factory-settings.css'
 
@@ -24,6 +25,7 @@ function Credit({ href, children }: { href: string; children: string }) {
 export function FactorySettings({ evening, night, motion, animate, quality, setQuality }: Props) {
   const { language, t } = useLanguage()
   const loggedIn = signedIn()
+  const member = staff[employeeSession() ?? 'procurement']
   const qualityHint = {
     auto: t('Tự điều chỉnh độ chi tiết 3D theo thiết bị và kích thước màn hình.',
       'Adapts 3D detail to your device and screen size.'),
@@ -73,9 +75,9 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               <div className="settings-row">
                 <CircleUserRound aria-hidden />
                 <div>
-                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? 'Trần Minh An · ACB' : t('Khách', 'Guest')}
+                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? member.name + ' · ACB' : t('Khách', 'Guest')}
                   <small>{privateWorkspace ? t('Dữ liệu mô phỏng', 'Synthetic data') : loggedIn
-                    ? t('Hạ tầng và Vận hành · VNPT Cloud', 'Infrastructure Operations · VNPT Cloud') : t('Bản demo công khai', 'Public demo')}</small>
+                    ? t(member.vi, member.en) + ' · VNPT Cloud' : t('Bản demo công khai', 'Public demo')}</small>
                 </div>
                 <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign(localizedPath('/login', language))}>
                   {loggedIn ? t('Đăng xuất', 'Sign out') : t('Đăng nhập', 'Log in')}

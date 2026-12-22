@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { clean } from './composer'
 import { reportFor, reports } from './bank'
+import { briefs, extraReports, type Extra } from './bfsi'
 import { pickName, skillName } from './skillCatalog'
 import { useLanguage } from './language'
 import { deskNumber } from './DeskPanel'
@@ -26,6 +27,12 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if (action === 'signals') return { from: Rss, to: NotebookText, hue: 262, description: vi
     ? 'Lọc bài về LLM, RAG và agent từ X, Facebook và RSS để xác minh.'
     : 'Find LLM, RAG and agent updates in X, Facebook and RSS exports.' }
+  const job = action === 'report' && reportFor(session.versions[0].request)
+  if (job && Object.hasOwn(extraReports,job)) {
+    const index = Object.keys(extraReports).indexOf(job) % 4
+    return { from:[Landmark,ReceiptText,FileText,Database][index], to:[Table2,ListChecks,NotebookText,Activity][index],
+      hue:[215,172,262,28][index], description:briefs[job as Extra][vi ? 0 : 1] }
+  }
   const spec = session.versions.at(-1)!.spec
   const skills = session.skills ?? []
   const text = clean([spec.title, ...skills.map(skill => pickName(skill)), ...(record?.workflow?.nodes.map(n => n.data.skill) ?? [])].join(' '))
@@ -185,6 +192,9 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       const report = desk.bank && record.settings.action === 'report' && reportFor(session.versions[0].request)
       const policyCodes = report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
         : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : []
+      if (report === 'disputes') policyCodes.push('GD-14')
+      if (report === 'forecast') policyCodes.push('TM-13')
+      if (report === 'recurrence') policyCodes.push('KN-17')
       for (const policy of desk.bank?.policies ?? []) {
         if (!policyCodes.includes(policy.code)) continue
         const ref = 'Source:' + policy.code

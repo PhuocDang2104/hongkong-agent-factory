@@ -4,6 +4,7 @@ import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet 
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { bankActions, reportFor, reports, type BankAction } from './bank'
+import { briefs, duties, extraReports, type Extra } from './bfsi'
 import {
   advance,
   count,
@@ -45,17 +46,21 @@ function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], sto
 function emptyDraft(sessions: Session[]) {
   return sessions.find((s) => !s.versions.length && !s.messages.length)
 }
-function provision(sessions: Session[]) {
+function provision(sessions: Session[], tasks: readonly Extra[]) {
   const brief = {
     sourcing: 'Review PR, supplier contracts, quotes, PO, GRN and invoices. Flag exceptions for independent review.',
     banking: 'Collect banking, procurement and finance headlines from approved RSS feeds. Cite each source.',
     signals: 'Track agentic AI, LLM, RAG and MCP posts from public X, Facebook and RSS exports. Flag social claims for verification.',
   }
-  for (const [i, action] of (Object.keys(bankActions) as BankAction[]).entries()) {
+  const deskList = tasks.length ? tasks.slice(0,3).map(action => ({
+    action, title: extraReports[action][1], request: briefs[action][1],
+  })) : (Object.keys(bankActions) as BankAction[]).map(action => ({
+    action, title: bankActions[action], request: brief[action],
+  }))
+  for (const [i, { action, title, request }] of deskList.entries()) {
     const id = 'acb-' + action
     if (sessions.some(s => s.id === id)) continue
-    const request = brief[action]
-    const spec = { ...template(request), title: bankActions[action] }
+    const spec = { ...template(request), title }
     const started = Date.now() / 1000 - 3600 + i * 60
     let s: Session = { id, kind: 'agent', deskSince: i + 1,
       messages: [{ role: 'You', text: request, version: 1, time: started }],
@@ -65,11 +70,13 @@ function provision(sessions: Session[]) {
   }
 }
 export function useWorkshop(data: Studio, now: number, startBlank = false) {
+  const tasks = data.bank ? duties(data.bank) : []
+  const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
   const [w, set] = useState(() => {
     const { sessions } = loadWorkspace()
     if (data.bank) {
-      provision(sessions)
-      if (!startBlank) return { sessions, current: 'acb-sourcing', version: 1 }
+      provision(sessions,tasks)
+      if (!startBlank) return { sessions, current: firstDesk, version: 1 }
     }
     if (!startBlank) return { sessions, current: starter.id, version: 1 }
     const draft = emptyDraft(sessions) ?? newSession()
@@ -126,7 +133,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
         // Keep a second tab on its chosen version while refreshing its thread.
         const copy = {
           sessions: newer.sessions,
-          current: selected?.id ?? (data.bank ? 'acb-sourcing' : starter.id),
+          current: selected?.id ?? (data.bank ? firstDesk : starter.id),
           version: selected ? Math.min(selected.versions.length, Math.max(old.version, 1)) : 1,
         }
         last.current = JSON.stringify(copy)
@@ -230,6 +237,14 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     const spec = reply.draft
     let text = reply.text
     const report = data.bank && spec && (!run.revision || fresh) && reportFor(prompt)
+    if (report && data.bank && !data.bank.policies.some(p=>p.code===reports[report][0])) {
+      const time = Date.now()/1000
+      const version = session.versions.length
+      push({ ...session, messages:[...session.messages, {role:'You',text:prompt,time,version},
+        {role:'Query',text:'Choose the corresponding ACB role at sign in to use this register.',time,version}] })
+      draft((prev) => ({ ...prev, [session.id]: '' }))
+      return
+    }
     if (report && spec) {
       const [code, name, source] = reports[report]
       spec.title = name
@@ -296,6 +311,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   }
   return {
     bank: data.bank,
+    firstDesk,
     sessions,
     run,
     busy,

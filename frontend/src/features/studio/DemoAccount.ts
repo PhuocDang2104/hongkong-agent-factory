@@ -1,5 +1,5 @@
 import { showFactoryLoader } from './factoryLoader'
-import { employee, sessionKey as session } from './employee'
+import { employee, roleFor, sessionKey as session } from './employee'
 import { privateWorkspace } from './deployment'
 
 // The public office is a simulation. This marker only changes the demo navigation.
@@ -18,16 +18,17 @@ export function clearDemo() {
   try { sessionStorage.removeItem(session) } catch { /* Guest access does not need storage. */ }
 }
 export function signedIn() {
-  try { return sessionStorage.getItem(session) === demo.username }
+  try { return privateWorkspace ? sessionStorage.getItem(session) === demo.username : !!roleFor(sessionStorage.getItem(session)) }
   catch { return false }
 }
 type DemoError = { en: string, vi: string, field?: 'username' | 'password' }
 export function enterDemo(user: string, password: string): DemoError | undefined {
-  if (user.trim().toLowerCase() !== demo.username)
+  const username = user.trim().toLowerCase()
+  if (privateWorkspace ? username !== demo.username : !roleFor(username))
     return { ...demoErrors.invalid, field: 'username' }
   if (password !== demo.password)
     return { ...demoErrors.invalid, field: 'password' }
-  try { sessionStorage.setItem(session, demo.username) }
+  try { sessionStorage.setItem(session, username) }
   catch { return demoErrors.storage }
   showFactoryLoader()
   location.assign(document.documentElement.lang === 'vi' ? '/?view=building&lang=vi' : '/?view=building')

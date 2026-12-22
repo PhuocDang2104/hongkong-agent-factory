@@ -28,7 +28,7 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { employeeSession } from './employee'
+import { employeeSession, staff } from './employee'
 import {
   dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
 } from './factoryLoader'
@@ -111,12 +111,13 @@ function FactoryOffice() {
     let handle = 0
     async function sync() {
       try {
-        const r = await fetch(employeeSession() ? '/api/v1/office?workspace=acb' : '/api/v1/office', {
+        const role = employeeSession()
+        const r = await fetch(role ? '/api/v1/office?workspace=acb&role=' + role : '/api/v1/office', {
           signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10000)]),
         })
         if (!r.ok) throw Error()
         const studio: Studio = await r.json()
-        if (employeeSession() && !studio.bank?.profile[0]) throw Error()
+        if (role && studio.bank?.profile[0]?.code !== staff[role].id) throw Error()
         if (studio.schema_version !== 1 || !studio.rooms.length || !studio.agents.length) throw Error()
         if (!stop.signal.aborted) {
           setData(studio)
@@ -404,7 +405,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       if (server.active) return openCanvas()
       return create()
     }
-    if (!server.active && !run.revision && !run.session.messages.length) work.pick(data.bank ? 'acb-sourcing' : starter.id)
+    if (!server.active && !run.revision && !run.session.messages.length) work.pick(data.bank ? work.firstDesk : starter.id)
     const destination = page === 'Agents' || editor ? 'library' : 'floor'
     overview(destination)
     if (preview) show('')
@@ -656,7 +657,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </button>
           ))}
           <span className="account-face" title={data.bank ? 'ACB · ' + data.bank.profile[0].name : signedIn() ? 'Builder · Demo' : t('Khách', 'Guest')} aria-label={data.bank?.profile[0].name ?? (signedIn() ? 'Builder' : t('Khách', 'Guest'))} role="img">
-            {data.bank ? 'MA' : signedIn() ? 'B' : 'G'}
+            {data.bank ? staff[employeeSession() ?? 'procurement'].initials : signedIn() ? 'B' : 'G'}
           </span>
           {signedIn() ? (
             <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /></button>
