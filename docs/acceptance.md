@@ -35,6 +35,11 @@
 
 Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f0a9-sovereign-acb.log`, `qa/998f0a9-sovereign-test.log` và `qa/4e3e520-test-api.log`.
 
+## Thẻ ứng dụng quanh nhân vật
+
+- Đã kiểm tra hai vòng thẻ trên bản xem trước local bằng Chrome. Mỗi vòng có ba ứng dụng Microsoft 365 xen kẽ với ba thẻ cũ. Cả 12 thẻ có tên khác nhau và dải chữ trên desktop có cùng danh sách, gồm Teams, Outlook và OneDrive.
+- Đã xem bản tiếng Anh và tiếng Việt ở 1440 × 832, 390 × 844 và 320 × 690, gồm cả trường hợp tắt WebGL. Nội dung thẻ vừa khung, dải chữ nối liền khi chạy hết một vòng. Dải chữ vẫn ẩn trên điện thoại dọc theo bố cục ban đầu. Chưa kiểm tra trên máy chủ và chưa triển khai.
+
 ## Tải lại trang giới thiệu ATOMS
 
 - Đã tái hiện lỗi phần bốn trụ cột chồng lên màn hình chờ khi trình duyệt chưa chạy `app.js`. Sau khi sửa, phần này nằm dưới khung nhìn đầu tiên và tiêu đề chỉ hiện khi đã chọn ngôn ngữ và tính xong vị trí.

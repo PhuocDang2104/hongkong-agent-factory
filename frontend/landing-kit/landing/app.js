@@ -307,8 +307,9 @@ const viCards={
  'Team inbox':'Hộp thư nhóm','Draft ready':'Bản nháp','Shared files':'Tệp đã chia sẻ','Recent activity':'Hoạt động gần đây',
  'Recurring tasks':'Việc định kỳ','Every weekday':'Ngày làm việc','Documents':'Tài liệu','Ready for review':'Chờ bạn duyệt',
  'Task status':'Tiến độ','In progress':'Đang xử lý','Work notes':'Ghi chú','Summary ready':'Đã tóm tắt',
- 'Your schedule':'Lịch làm việc','Daily':'Hằng ngày','Team activity':'Hoạt động nhóm','Updated':'Đã cập nhật',
- 'Conversations':'Trao đổi','New replies':'Phản hồi mới'
+ 'Team chat':'Chat nhóm','3 new replies':'3 phản hồi mới','Sales deck':'Bài trình bày','12 slides':'12 trang chiếu',
+ 'Project brief':'Mô tả dự án','2 edits pending':'2 chỉnh sửa chờ duyệt','Follow-up':'Thư nhắc','Send at 9 AM':'Gửi lúc 9 giờ',
+ 'Project files':'Tệp dự án','Just synced':'Vừa đồng bộ','Monthly budget':'Ngân sách tháng','Totals updated':'Đã cập nhật tổng'
 };
 function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;

@@ -1,4 +1,5 @@
 // App emblems and individual examples on the orbiting panes.
+const officeTile=(letter,color)=>'<rect x="1" y="8" width="16" height="16" rx="1.8" fill="'+color+'"/><text x="9" y="20" font-family="Arial" font-size="11" font-weight="700" text-anchor="middle" fill="white">'+letter+'</text>';
 const icons={
  source:'<path d="M2 8q0-3 3-3h8l3 4h11q3 0 3 3v13q0 2-3 2H5q-3 0-3-3Z" fill="#1856dd"/><path fill="#4e93ff" d="M2 12h28v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z"/><path fill="none" stroke="#fff" stroke-width="2" d="M8 18h12M8 22h8"/>',
  task:'<path fill="#7556ef" d="M19 2 4 18h10l-2 12 16-18H17Z"/><path fill="#a07fff" d="M19 2 4 18h10Z"/>',
@@ -7,7 +8,13 @@ const icons={
  calendar:'<path fill="#4285f4" d="M3 3h26v20H3z"/><path fill="#34a853" d="M3 23h20v6H3z"/><path fill="#fbbc05" d="M23 3h6v20h-6z"/><path fill="#ea4335" d="M23 23h6l-6 6z"/><path fill="#fff" d="M9 9h14v14H9z"/><text x="16" y="20" font-size="11" font-weight="600" fill="#4285f4" font-family="Arial" text-anchor="middle">31</text>',
  sheets:'<path fill="#0f9d58" d="M6 2h13l7 7v21H6z"/><path fill="#87d2a5" d="M19 2v7h7z"/><path fill="none" stroke="#fff" stroke-width="1.4" d="M10 13h12v11H10zM10 17h12m-12 3.5h12m-7-7v10"/>',
  docs:'<path fill="#4487f7" d="M6 2h13l7 7v21H6z"/><path fill="#bdd3ff" d="M19 2v7h7z"/><path fill="none" stroke="#fff" stroke-width="1.5" d="M10 14h12m-12 4h12m-12 4h8"/>',
- pdf:'<rect x="3" y="3" width="26" height="26" rx="5" fill="#ed393b"/><path d="M16 9c2 2-3 12-5 13-6 2 8-8 12-3 2 3-5 1-7-6-2-6 0-6 0-4Z" fill="none" stroke="white" stroke-width="1.3"/>'
+ pdf:'<rect x="3" y="3" width="26" height="26" rx="5" fill="#ed393b"/><path d="M16 9c2 2-3 12-5 13-6 2 8-8 12-3 2 3-5 1-7-6-2-6 0-6 0-4Z" fill="none" stroke="white" stroke-width="1.3"/>',
+ teams:'<path fill="#5059c9" d="M31 9a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0M21 14h10v7a5 5 0 0 1-10 0Z"/><path fill="#7b83eb" d="M22 6.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M10 13h15v9a7.5 7.5 0 0 1-15 0Z"/>'+officeTile('T','#464eb8'),
+ outlook:'<rect x="9" y="3" width="20" height="24" rx="2" fill="#0364b8"/><path fill="#41a5ee" d="M9 8h20v11H9z"/><path fill="#0078d4" d="M16 8h7v6h-7zm7 6h6v6h-6z"/><path fill="#0a438a" d="m8 14 12 6 11-6v13H8Z"/><path fill="#1490df" d="m8 14 22 13H8Z"/><path fill="#28b0f3" d="M31 14v12q0 2-2 2H8Z"/>'+officeTile('O','#0755a5'),
+ word:'<rect x="9" y="3" width="21" height="26" rx="2" fill="#103f91"/><path fill="#41a5ee" d="M9 10V5q0-2 2-2h17q2 0 2 2v5Z"/><path fill="#2b7cd3" d="M9 10h21v6H9Z"/><path fill="#185abd" d="M9 16h21v7H9Z"/>'+officeTile('W','#164da7'),
+ excel:'<rect x="9" y="3" width="21" height="26" rx="2" fill="#185c37"/><path fill="#21a366" d="M9 5q0-2 2-2h17q2 0 2 2v11H9Z"/><path fill="#33c481" d="M20 3h8q2 0 2 2v5H20Z"/><path fill="#107c41" d="M9 10h11v6h10v7H9Z"/>'+officeTile('X','#0e6537'),
+ powerpoint:'<path fill="#d35230" d="M31 16a13 13 0 1 1-26 0 13 13 0 1 1 26 0"/><path fill="#ff8f6b" d="M5 16A13 13 0 0 1 18 3v13Z"/><path fill="#ed6c47" d="M18 3a13 13 0 0 1 13 13H18Z"/>'+officeTile('P','#b7472a'),
+ onedrive:'<path fill="#0364b8" d="M5 16a10 10 0 0 1 19.8-2L16 20Z"/><path fill="#0078d4" d="M4 25A8 8 0 1 1 14 12l14 10-4 4H9Z"/><path fill="#28a8ea" d="M5 25 22 14a6.6 6.6 0 1 1 3 12H9Z"/><path fill="#1490df" d="m5 25 11-7 12 7q-1 1-4 1H9q-3 0-4-1Z"/>'
 };
 
 // Canvas text is cached. Start loading both languages before the first draw.
@@ -56,20 +63,20 @@ const orbit=document.querySelector('#orbit');
 // Z controls perspective, foreshortening and which side of the subject is visible.
 const rings=[
  [
-   ['gmail','Gmail','Team inbox','Draft ready'],
+   ['teams','Teams','Team chat','3 new replies'],
    ['drive','Google Drive','Shared files','Recent activity'],
+   ['powerpoint','PowerPoint','Sales deck','12 slides'],
    ['calendar','Calendar','Recurring tasks','Every weekday'],
-   ['docs','Google Docs','Work notes','Summary ready'],
-   ['sheets','Google Sheets','Task status','In progress'],
-   ['pdf','PDF','Documents','Ready for review']
+   ['word','Word','Project brief','2 edits pending'],
+   ['gmail','Gmail','Team inbox','Draft ready']
  ],
  [
-   ['pdf','PDF','Documents','Ready for review'],
-   ['calendar','Calendar','Your schedule','Daily'],
-   ['sheets','Google Sheets','Team activity','Updated'],
-   ['gmail','Gmail','Conversations','New replies'],
+   ['sheets','Google Sheets','Task status','In progress'],
+   ['outlook','Outlook','Follow-up','Send at 9 AM'],
    ['docs','Google Docs','Work notes','Summary ready'],
-   ['drive','Google Drive','Shared files','Recent activity']
+   ['onedrive','OneDrive','Project files','Just synced'],
+   ['pdf','PDF','Documents','Ready for review'],
+   ['excel','Excel','Monthly budget','Totals updated']
  ]
 ];
 const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
@@ -85,7 +92,10 @@ const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
 function drawPanel(texture,{card,key,name,angle}){
  const c=texture.getContext('2d');
  c.clearRect(0,0,512,336);
- const tone={gmail:'#e05846',drive:'#1465f6',calendar:'#316ffa',pdf:'#e45949',sheets:'#089c75',docs:'#2676ec'}[key];
+ const tone={
+   gmail:'#e05846',drive:'#1465f6',calendar:'#316ffa',pdf:'#e45949',sheets:'#089c75',docs:'#2676ec',
+   teams:'#5b5fc7',outlook:'#0078d4',word:'#185abd',excel:'#107c41',powerpoint:'#d35230',onedrive:'#1490df'
+ }[key];
  c.fillStyle='#ffffff';c.beginPath();c.roundRect(27,26,66,66,18);c.fill();
  drawAppIcon(c,key,33,32,54);
  c.font='500 28px '+cardFont;c.fillStyle='#384863';c.fillText(name,109,69);
@@ -104,9 +114,27 @@ function drawPanel(texture,{card,key,name,angle}){
       c.fillStyle=i<5?tone:'#727982';c.fillText(d,x,273);
     });
     c.textAlign='left';
- }else if(key==='sheets'){
+ }else if(key==='excel'){
+    [32,48,26,45,59,40,54,73,48,68,58,80].forEach((h,i)=>{
+      c.fillStyle=i===11?tone:tone+'99';
+      c.beginPath();c.roundRect(30+i*38,304-h,26,h,5);c.fill();
+    });
+ }else if(key==='powerpoint'){
+    for(let i=0;i<6;i++){
+      const x=30+i*77;
+      c.fillStyle=i===0?tone:tone+'26';
+      c.beginPath();c.roundRect(x,242,68,48,5);c.fill();
+      c.fillStyle=i===0?'white':tone;
+      c.fillRect(x+10,254,27,5);c.fillRect(x+10,266,46,3);c.fillRect(x+10,274,38,3);
+    }
+ }else if(key==='word'){
+    [320,435,238].forEach((w,i)=>{
+      c.fillStyle=i===1?tone:tone+'55';
+      c.beginPath();c.roundRect(30,232+i*25,w,10,5);c.fill();
+    });
+ }else if(key==='sheets'||key==='onedrive'){
     for(let i=0;i<24;i++){
-      c.fillStyle=i<18?tone:'#7f8ca52c';c.beginPath();
+      c.fillStyle=key==='onedrive'||i<18?tone:'#7f8ca52c';c.beginPath();
       c.roundRect(30+i*19,247,13,46,5);c.fill();
     }
  }else if(key==='pdf'){

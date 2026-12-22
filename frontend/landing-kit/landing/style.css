@@ -63,7 +63,7 @@ header>*{height:var(--nav);pointer-events:auto}
 .intro h2,.caption h2{font-size:clamp(27px,min(2.57vw,4.65svh),86px);letter-spacing:-.046em;line-height:1.065}
 .intro p,.caption p{font-size:clamp(15px,min(1.4vw,2.56svh),32px);line-height:1.23;letter-spacing:-.025em;color:var(--muted);margin-top:1.18em}
 .ticker{position:absolute;width:19vw;left:0;bottom:calc(100% + 1.75em);font-size:clamp(11px,1vw,21px);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 15%,black 85%,transparent);color:#858992;white-space:nowrap;display:flex}
-.ticker div{display:flex;gap:.95em;align-items:center;padding-right:.95em;animation:ticker 21s linear infinite}
+.ticker div{display:flex;gap:.95em;align-items:center;padding-right:.95em;animation:ticker 44s linear infinite}
 .ticker span{padding:.25em .6em;background:#f5f5f5;border-radius:1em}
 @keyframes ticker{to{transform:translateX(-100%)}}
 .wordmark{display:flex;align-items:center;bottom:7.65%;gap:2.3vw}
