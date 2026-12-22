@@ -1,6 +1,8 @@
 import { systemCopy } from './systemCopy'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
 import { sessionTitle } from './presets'
+import type { AgentView } from './agentGuide'
+import type { Graph } from './pipeline'
 import './office.css'
 import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import {
@@ -237,6 +239,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const server = useEnterprise(() => openCanvas(), () => show(''), () => directory())
   const editor = !!scope && !server.active
+  const visibleGraph = useRef<{id:string; graph:Graph} | undefined>(undefined)
+  function agentView(): AgentView | undefined {
+    if (server.active) return server.job ? {job:server.job} : undefined
+    if (!assigned || !run.revision) return
+    const graph = visibleGraph.current?.id === assigned.id ? visibleGraph.current.graph : undefined
+    return {desk:assigned, record:ops.records[assigned.id], graph, version:run.version}
+  }
   const preview = editor && surface === 'docked'
   const view = preview ? 'library' : officeView
   const beforeDock = useRef<DOMRect | null>(null)
@@ -504,7 +513,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       create,
       send: (prompt: string) => {
         if (!prompt.trim() || work.busy) return
-        work.send(prompt)
+        work.send(prompt, agentView())
         openCanvas()
       },
       compose: (spec: Parameters<typeof work.compose>[0]) => {
@@ -857,6 +866,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           </div>
           {page === 'Office' && editor && (
             <Workflows
+              visibleGraph={visibleGraph}
               scope={scope}
               choose={workflow}
               preview={preview}
@@ -920,7 +930,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
         )}
       </main>
-      {assistant && <PersonalAssistant bank={data.bank} close={() => openAssistant(false)} />}
+      {assistant && <PersonalAssistant bank={data.bank} agentView={agentView} close={() => openAssistant(false)} />}
     </div>
     </Enterprise.Provider>
   )

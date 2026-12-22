@@ -6,6 +6,7 @@ import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
 import { deskPresets } from './presets'
+import { agentGuide, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
 import {
   advance,
@@ -204,7 +205,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     build(spec, request.trim() || 'Copy ' + latest.spec.title, answer.text || modules(spec),
       copy ? { ...newSession(tool.kind), skills: tool.skills } : tool)
   }
-  function send(value: string) {
+  function send(value: string, view?: AgentView) {
     const prompt = value.trim()
     if (!prompt || busy) return
     const key = clean(prompt)
@@ -216,9 +217,10 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       ((start && (run.demo || !!requested || rulesOnly)) ||
         /^(?:new |a |an )?(?:agent|worker|service worker|tool)\b/.test(key))
 
-    const reply = skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
+    const guide = agentGuide(prompt, view, vi)
+    const reply = guide ? { text: guide } : skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
     let created: Recipe | undefined
-    if (skillRequest(prompt)) {
+    if (!guide && skillRequest(prompt)) {
       try {
         created = craft(prompt)
         const link = !run.revision && (session.skills?.length ?? 0) < skillLimit
@@ -243,7 +245,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       spec.title = name
       text += ' ACB · ' + code + ' · ' + source + '.'
     }
-    if (!spec && run.revision && !skillRequest(prompt)) {
+    if (!guide && !spec && run.revision && !skillRequest(prompt)) {
       if (/progress|working|who is|tien do|ai dang|trang thai/.test(key)) {
         const current = run.active.map((agent) => agent.name + ' · ' + agent.task?.title).join('\n')
         text =

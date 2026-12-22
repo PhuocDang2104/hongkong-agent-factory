@@ -1,4 +1,5 @@
 import { systemCopy } from './systemCopy'
+import { ChatReply } from './ChatReply'
 import { useLanguage } from './language'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, AudioLines, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react'
@@ -108,7 +109,8 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
     if (muted) return
     try {
       say(true)
-      speaker.current = speech.speak(reply, error => {
+      const spoken = reply.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$/g, '').replace(/[#|*]/g, ' ')
+      speaker.current = speech.speak(spoken, error => {
         say(false)
         if (error) { mute(true); notify(error) }
       }, language)
@@ -137,7 +139,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
         {partial || question || answer ? (
           <div className="live-caption" aria-live="polite">
             {(partial || question) && <div>{partial || question}</div>}
-            {answer && !partial && <p>{answer}</p>}
+            {answer && !partial && <ChatReply text={answer}/>}
             {busy && progress && <small>{progress}</small>}
           </div>
         ) : (

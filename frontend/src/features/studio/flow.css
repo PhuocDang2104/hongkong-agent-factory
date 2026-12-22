@@ -622,7 +622,7 @@
 .flow-exchange {
   margin-top: 19px;
 }
-.flow-exchange div {
+.flow-exchange > .flow-question {
   background: var(--hover);
   max-width: 90%;
   padding: 9px 12px;

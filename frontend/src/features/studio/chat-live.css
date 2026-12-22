@@ -96,7 +96,7 @@
 .studio .live-feed .live-note { color: var(--primary); font-size: 12px }
 .live-name { max-width: 100%; overflow-wrap: anywhere }
 .live-caption { margin: 10px 0; width: 100%; text-align: left; font-size: 13px; overflow-wrap: anywhere }
-.live-caption div { background: var(--surface2); padding: 8px 13px; border-radius: 12px; margin: 0 0 10px auto; width: fit-content }
+.live-caption > div { background: var(--surface2); padding: 8px 13px; border-radius: 12px; margin: 0 0 10px auto; width: fit-content }
 .live-caption small { display: block; margin-top: 7px; color: var(--primary) }
 .live-footer { flex: none; padding: 11px 15px 15px }
 .live-actions { justify-content: center; gap: 14px; margin-bottom: 16px }

@@ -1,5 +1,6 @@
 import { localIntent, type Intent } from './smartbotIntent'
 import { lookup, type Bank } from './bank'
+import { agentGuide, type AgentView } from './agentGuide'
 
 export type Language = 'vi' | 'en'
 type Task = 'checklist' | 'email' | 'summary'
@@ -52,12 +53,13 @@ export function updateDraft(chats: PersonalChats, draft: string): PersonalChats 
   return { ...chats, history }
 }
 
-export function postMessage(chats: PersonalChats, input: string, predicted?: Intent, bank?: Bank): PersonalChats {
+export function postMessage(chats: PersonalChats, input: string, predicted?: Intent, bank?: Bank, view?: AgentView): PersonalChats {
   const prompt = input.trim()
   if (!prompt || prompt.length > promptLimit) return chats
   const history = chats.history.map(chat => {
     if (chat.id !== chats.selected) return chat
-    const text = bank && !chat.turns.at(-1)?.reply.waiting && lookup(bank, prompt, chats.language === 'vi')
+    const text = agentGuide(prompt, view, chats.language === 'vi')
+      || (bank && !chat.turns.at(-1)?.reply.waiting && lookup(bank, prompt, chats.language === 'vi'))
     const reply = text ? { language: chats.language, text } :
       respond(prompt, chats.language, chat.turns, predicted ?? localIntent(prompt))
     return { ...chat, draft: chat.draft === input ? '' : chat.draft, turns: [...chat.turns, { prompt, reply }] }

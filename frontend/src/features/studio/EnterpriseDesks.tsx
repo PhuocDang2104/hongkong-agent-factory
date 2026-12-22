@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ChatReply } from './ChatReply'
 import { ArrowUpRight, Building2, CalendarClock, Check, ChevronDown, Clock, FileText, History, Pencil, Play, RefreshCw, Send, Unlink, X } from 'lucide-react'
 import { useServer, type Desk, type Approval, type Run } from './enterprise'
 import { Feedback, mask, Summary } from './EnterpriseDetails'
@@ -175,7 +176,7 @@ function DeskCard({desk}:{desk:Desk}) {
         </select>
         <button disabled={locked} onClick={() => reload()}><RefreshCw/> Refresh</button>
       </div>
-      {current.model && <p>{current.model.summary} · {current.model.model}</p>}
+      {current.model && <ChatReply text={current.model.summary + ' · ' + current.model.model}/>}
       <RunReport run={current} key={current.id}/>
     </>}
   </div>

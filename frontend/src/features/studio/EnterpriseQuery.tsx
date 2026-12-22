@@ -3,6 +3,8 @@ import { ArrowRight, Check, CirclePlus, FlaskConical, PanelRight, Play, Send, Sh
 import { useServer, type Fields, type Job, type Kind, type Workflow } from './enterprise'
 import { Feedback, mask, Summary } from './EnterpriseDetails'
 import { Portrait } from './Portrait'
+import { ChatReply } from './ChatReply'
+import { agentGuide, guideQuestion } from './agentGuide'
 
 const examples:Record<Kind,[string,string]> = {
   web:['Web Knowledge Monitor','Mỗi sáng tìm tin mới về robot bệnh viện trên các trang tôi chọn. Cập nhật kho tri thức cá nhân và soạn bản tin để tôi gửi qua Gmail hoặc Telegram.'],
@@ -31,6 +33,10 @@ function Learn() {
     setAnswer(await mutate<Fields>('/assist',{action,query:masked,live:true}))
   }
   async function send() {
+    if (guideQuestion(masked)) {
+      setAnswer({summary:agentGuide(masked, undefined, false)})
+      return
+    }
     const proposal = await mutate('/proposals', {
       query:masked, ...(kind && {kind}), without_llm:without, live:useModel,
       offline, observations:steps.trim() ? [scope,...notes] : [],
@@ -86,9 +92,9 @@ function Learn() {
         {Object.entries({personal_assistant:'Ask Luna',document:'Read PDF · Terra',graphrag:'GraphRAG · Sol'}).map(([id,label]) =>
           <button key={id} disabled={locked || !masked || masked.length>1024} onClick={()=>assist(id)}>{label}</button>)}
       </div>
-      {answer && <div role="status"><p>{String(answer.summary)}</p>
-        <details><summary>Sources &amp; model usage</summary><Summary value={answer}/></details></div>}
     </div>}
+    {answer && <div role="status"><ChatReply text={String(answer.summary)}/>
+      {useModel && <details><summary>Sources &amp; model usage</summary><Summary value={answer}/></details>}</div>}
     <button className="primary" disabled={locked || !masked || observing || excessive} onClick={send}>Send query <Send/></button>
   </>
 }
@@ -144,8 +150,12 @@ export function JobCard({job}:{job:Job}) {
 
 function Revise({job}:{job:Job}) {
   const {input, write, mutate, locked, draft, edit, showCanvas} = useServer()
+  const [answer, setAnswer] = useState<string>()
   async function preview() {
     const query = mask(input.trim())
+    const response = agentGuide(query,{job},false)
+    setAnswer(response)
+    if (response) return
     const updated = await mutate<{workflow:Workflow}>('/workflows/'+job.id+'/draft',{query,preview:true}, job.version)
     if (updated) {
       edit({job:job.id, version:job.version, workflow:updated.workflow, query})
@@ -157,7 +167,10 @@ function Revise({job}:{job:Job}) {
       <textarea rows={3} placeholder="Describe a change to this draft…" value={input}
         onChange={e => write(e.target.value)} maxLength={900} disabled={!!draft}/>
     </label>
-    <button disabled={!!draft || !input.trim() || locked} onClick={preview}>Preview changes</button>
+    <button disabled={!!draft || !input.trim() || locked} onClick={preview}>
+      {guideQuestion(input) ? 'Explain agent' : 'Preview changes'}
+    </button>
+    {answer && <ChatReply text={answer}/>}
   </div>
 }
 
@@ -187,7 +200,7 @@ export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
       <StageActions job={job} showAgents={showAgents}/>
       <JobCard job={job}/>
       {job.phase==='REVIEW' && <ResolveIntent job={job}/>}
-      {job.workflow && ['BUILD','TESTED','APPLIED','APPROVED','BLOCKED'].includes(job.phase) && <Revise job={job}/>}
+      {job.workflow && ['BUILD','TESTED','APPLIED','APPROVED','BLOCKED'].includes(job.phase) && <Revise key={job.id} job={job}/>}
       <button onClick={showCanvas}><PanelRight/> View enterprise canvas</button>
     </>}
   </div>

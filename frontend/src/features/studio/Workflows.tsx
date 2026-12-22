@@ -1,7 +1,9 @@
 import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { agentGuide } from './agentGuide'
+import { ChatReply, showTurn } from './ChatReply'
 import {
   ReactFlow,
   Background,
@@ -109,6 +111,7 @@ const nodeTypes = { skill: SkillNode }
 type Tab = 'Assistant' | 'Skills' | 'Inspector' | 'Results' | 'Live'
 type Message = { question: string; reply: string }
 type Props = {
+  visibleGraph: RefObject<{id:string; graph:Graph} | undefined>
   work: Workshop
   ops: Operations
   scope: string
@@ -137,6 +140,7 @@ function snapshot(graph: Graph): Graph {
 }
 
 function Editor({
+  visibleGraph,
   ops,
   work,
   desk,
@@ -173,6 +177,10 @@ function Editor({
     return { graph: record?.workflow ?? defaults(), messages: [] as Message[] }
   })
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded.graph) : loaded.graph)
+  useLayoutEffect(() => {
+    visibleGraph.current = { id: desk.id, graph }
+    return () => { visibleGraph.current = undefined }
+  }, [visibleGraph, graph, desk.id])
   const [messages, chat] = useState<Message[]>(loaded.messages)
   const [prompt, write] = useState('')
   const [tab, show] = useState<Tab>('Assistant')
@@ -249,7 +257,7 @@ function Editor({
     }
   }, [graph, messages, key])
   useEffect(() => {
-    if (thread.current) thread.current.scrollTop = messages.length ? thread.current.scrollHeight : 0
+    showTurn(thread.current, '.flow-exchange')
   }, [messages, tab])
   useEffect(() => {
     if (!running) return
@@ -304,17 +312,19 @@ function Editor({
   }
   function send(question: string) {
     if (!question.trim()) return
-    let reply
-    try {
-      const recipe = skillRequest(question) ? work.craft(question) : undefined
-      const [next, text] = recipe
-        ? [insertChoice(graph, recipe), 'Saved and added “' + recipe.name + '”. Run the workflow to check the output.'] as const
-        : promptChange(graph, question)
-      if (rulesOnly) checkWorker(next)
-      replace(next)
-      reply = text
-    } catch (e) {
-      reply = (e as Error).message
+    let reply = agentGuide(question, {desk, record, graph}, vi)
+    if (!reply) {
+      try {
+        const recipe = skillRequest(question) ? work.craft(question) : undefined
+        const [next, text] = recipe
+          ? [insertChoice(graph, recipe), 'Saved and added “' + recipe.name + '”. Run the workflow to check the output.'] as const
+          : promptChange(graph, question)
+        if (rulesOnly) checkWorker(next)
+        replace(next)
+        reply = text
+      } catch (e) {
+        reply = (e as Error).message
+      }
     }
     chat([...messages.slice(-29), { question, reply }])
     write('')
@@ -589,7 +599,10 @@ function Editor({
                   </div>
                   {!messages.length && (
                     <div className="flow-prompts">
-                      <small>{t('Gợi ý chỉnh sửa', 'Suggested edits')}</small>
+                      <small>{t('Gợi ý', 'Suggestions')}</small>
+                      <button onClick={() => send(t('Giải thích agent này', 'Explain this agent'))}>
+                        <Sparkles/>{t('Giải thích agent này', 'Explain this agent')}
+                      </button>
                       {hints.map((hint) => (
                         <button key={hint} onClick={() => send(hint)}>
                           <Plus />
@@ -600,8 +613,8 @@ function Editor({
                   )}
                   {messages.map((message, i) => (
                     <div className="flow-exchange" key={i}>
-                      <div>{message.question}</div>
-                      <p>{systemCopy(message.reply, vi)}</p>
+                      <div className="flow-question">{message.question}</div>
+                      <ChatReply text={systemCopy(message.reply, vi)}/>
                     </div>
                   ))}
                   {desk && (
@@ -619,7 +632,7 @@ function Editor({
                 >
                   <textarea
                     aria-label={t('Chỉnh sửa workflow', 'Edit workflow')}
-                    placeholder={t('Yêu cầu chỉnh sửa workflow…', 'Ask for a workflow change…')}
+                    placeholder={t('Hỏi về agent hoặc yêu cầu chỉnh sửa…', 'Ask about this agent or request a change…')}
                     value={prompt}
                     rows={2}
                     maxLength={420}

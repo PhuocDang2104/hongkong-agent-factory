@@ -36,6 +36,7 @@ import { VnptInput } from './VnptInput'
 import { symbol } from './Brand'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
+import { ChatReply, showTurn } from './ChatReply'
 
 const optionsVi: Record<string, string> = {
   'Industry news digest': 'Bản tin ngành', 'Purchase requests': 'Yêu cầu mua sắm',
@@ -269,7 +270,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   const messages = run.session.messages
   const suggestions = [t('Workflow này làm gì?', 'What does this workflow do?'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Chuyển sang bảng trạng thái', 'Switch to a board'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = messages.length ? feed.current.scrollHeight : 0
+    showTurn(feed.current, '.bubble')
   }, [messages.length, edit, live, skills])
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
@@ -341,7 +342,8 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                   {m.role === 'You' ? t('Bạn', 'You') : m.role}
                   {m.version > 0 ? ' · v' + m.version : ''}
                 </small>
-                <p>{sessionMessage(run.session, m, vi)}</p>
+                {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
+                  : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
                 {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
                   <button onClick={() => work.pick(run.session.id, m.version)}>
                     {t('Mở v', 'Open v')}{m.version}

@@ -13,6 +13,8 @@ import {
   restoreChats, updateDraft, type PersonalChats,
 } from './personalChat'
 import './personal-assistant.css'
+import type { AgentView } from './agentGuide'
+import { ChatReply, showTurn } from './ChatReply'
 import type { Bank } from './bank'
 import { briefs, duties } from './bfsi'
 
@@ -54,7 +56,9 @@ function load(language: PersonalChats['language']) {
   catch { return temporary = emptyChats(language) }
 }
 
-export function PersonalAssistant({ close: onClose, bank }: { close: () => void; bank?: Bank }) {
+export function PersonalAssistant({ close: onClose, bank, agentView }: {
+  close: () => void; bank?: Bank; agentView: () => AgentView | undefined
+}) {
   const { language, vi, t, setLanguage } = useLanguage()
   const modal = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -101,7 +105,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
     }
   }, [])
   useLayoutEffect(() => {
-    if (log.current) log.current.scrollTop = chat.turns.length ? log.current.scrollHeight : 0
+    showTurn(log.current, '.pa-turn')
   }, [chat.id, chat.turns])
   useLayoutEffect(() => {
     if (confirming) cancel.current?.focus()
@@ -132,7 +136,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
       request.current = null
       wait(false)
     }
-    const next = postMessage(chats, text, intent, bank)
+    const next = postMessage(chats, text, intent, bank, agentView())
     if (next === chats) return
     save(next)
     input.current?.focus()
@@ -209,9 +213,9 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
         {chat.turns.map(({ prompt, reply }, index) => (
           <div className="pa-turn" key={index}>
             <p>{prompt}</p>
-            <div>
+            <div lang={reply.language}>
               <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />
-              <p lang={reply.language}>{reply.text}</p>
+              <ChatReply text={reply.text}/>
             </div>
           </div>
         ))}
@@ -223,7 +227,9 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
         </label>}
         {!!last && !last.waiting && !draft && (
           <div className="pa-follow">
-            {[t('Ngắn hơn', 'Shorter'), t('Danh sách', 'Checklist'), t('Soạn email', 'Draft an email')].map(text =>
+            {(last.text.startsWith('### ') ?
+              [t('Các bước', 'Show steps'), t('Sơ đồ', 'Diagram'), t('Công thức', 'Formula')] :
+              [t('Ngắn hơn', 'Shorter'), t('Danh sách', 'Checklist'), t('Soạn email', 'Draft an email')]).map(text =>
               <button type="button" key={text} disabled={confirming || pending} onClick={() => send(text)}>{text}</button>)}
           </div>
         )}
