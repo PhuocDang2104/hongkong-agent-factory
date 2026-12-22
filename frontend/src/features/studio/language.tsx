@@ -3,7 +3,7 @@ import type { Language } from './personalChat'
 
 const LanguageContext = createContext<{ language: Language; setLanguage: (next: Language) => void } | null>(null)
 
-function initialLanguage(): Language {
+export function initialLanguage(): Language {
   const selected = new URLSearchParams(location.search).get('lang')
   if (selected === 'vi' || selected === 'en') return selected
   try { return sessionStorage.getItem('atoms.language') === 'vi' ? 'vi' : 'en' }

@@ -28,7 +28,12 @@ type Mode = {
   activity: string
   links: string
 }
-type Hooks = { enter: (id: string) => void; error: () => void; move: (from: number, to: number) => void }
+type Hooks = {
+  enter: (id: string) => void
+  error: () => void
+  ready: () => Promise<void>
+  move: (from: number, to: number) => void
+}
 const rad = Math.PI / 180
 const home: Pose = { x: 0, z: 0, span: 48.5, yaw: -14, tilt: 36 }
 const clamp = T.MathUtils.clamp
@@ -228,7 +233,16 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     resumeAfter = 0
   let previousFrame = 0,
     sceneSeconds = 0,
-    painted = false
+    painted = false,
+    revealed = false
+  function firstFrame() {
+    if (painted) return
+    painted = true
+    void hooks.ready().then(() => {
+      revealed = true
+      previousFrame = 0
+    }, hooks.error)
+  }
   function takeControl() {
     if (mode.view !== 'building') return
     intro = false
@@ -339,9 +353,18 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     }
   }
 
-  function render(t: number) {
+  function frame(t: number) {
     if (ended) return
-    raf = requestAnimationFrame(render)
+    try {
+      render(t)
+    } catch (error) {
+      console.error(error)
+      hooks.error()
+      return
+    }
+    raf = requestAnimationFrame(frame)
+  }
+  function render(t: number) {
     if (host.dataset.docking) {
       then = previousFrame = t
       return
@@ -354,15 +377,13 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       if (gpu.clientWaitSync(inFlight, 0, 0) === gpu.TIMEOUT_EXPIRED) return
       gpu.deleteSync(inFlight)
       inFlight = null
-      if (!painted) {
-        painted = true
-        previousFrame = t
-      }
+      firstFrame()
     }
+    // Avoid queuing more heavy frames while the splash is still covering the first one.
+    if (painted && !revealed) return
     const elapsed = t - then
     const frameSeconds = painted && previousFrame ? Math.max(0, (t - previousFrame) * 0.001) : 0
     previousFrame = t
-    // Start the two-second hold only after the first rendered frame, never during GLB loading.
     direct(frameSeconds)
     if (mode.motion) sceneSeconds += frameSeconds
     if (!cpu && mode.motion && elapsed < 240) {
@@ -604,10 +625,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       inFlight = gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE, 0)
       gpu.flush()
     }
-    if (!painted && !inFlight) {
-      painted = true
-      previousFrame = performance.now()
-    }
+    if (!painted && !inFlight) firstFrame()
     then = t
     dirty = false
   }
@@ -813,7 +831,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     },
     { ...opt, passive: false },
   )
-  raf = requestAnimationFrame(render)
+  raf = requestAnimationFrame(frame)
   return {
     fit,
     update(next: Mode) {

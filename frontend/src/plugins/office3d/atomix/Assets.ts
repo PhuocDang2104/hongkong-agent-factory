@@ -22,7 +22,7 @@ type Bucket = {
   casts: boolean
 }
 
-export async function acquire() {
+export async function acquire(onProgress?: (loaded: number, total: number) => void) {
   await MeshoptDecoder.ready
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const tex = new T.TextureLoader()
@@ -37,8 +37,7 @@ export async function acquire() {
     t.wrapS = t.wrapT = T.RepeatWrapping
     maps.set(name, t)
   }
-  const [hdr] = await Promise.all([
-    new HDRLoader().loadAsync(folder + 'harbour.hdr'),
+  const assets = [
     get('sky'),
     get('irradiance'),
     ...surfaces.flatMap((s) => [get(s), get(s + '-n')]),
@@ -134,6 +133,16 @@ export async function acquire() {
         }
       })
     }),
+  ]
+  let loaded = 0
+  async function track<T>(asset: Promise<T>) {
+    const result = await asset
+    onProgress?.(++loaded, assets.length + 1)
+    return result
+  }
+  const [hdr] = await Promise.all([
+    track(new HDRLoader().loadAsync(folder + 'harbour.hdr')),
+    ...assets.map(track),
   ])
   hdr.mapping = T.EquirectangularReflectionMapping
   return new Assets(templates, maps, hdr, wind)

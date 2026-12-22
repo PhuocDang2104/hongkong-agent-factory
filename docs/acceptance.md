@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Màn hình chờ từ đăng nhập vào Factory
+
+- Đã kiểm tra trên bản xem trước local bằng Chrome ở 1280 × 760 và 390 × 844, với tài khoản demo và khách, tiếng Việt và tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Nhập sai mật khẩu hoặc quay lại trang đăng nhập đều không để lại màn hình chờ.
+- Đã đo chiều rộng thanh tiến độ khi tải nhanh và khi giữ lại một mô hình. Mốc tối thiểu 1,5 giây tính từ lúc chuyển trang. Thanh chỉ đầy sau khi có khung hình 3D đầu tiên. Khi máy bận, thời gian thực tế có thể dài hơn, gồm cả 240 ms mờ dần nếu bật chuyển động.
+- Đã thử lỗi tải mô hình và tải mã giao diện. Nút thử lại hiện khi lỗi và lần thử lại 3D mở được tòa nhà. TypeScript, ESLint và hai bài kiểm thử Playwright cho luồng này đã đạt trên bản xem trước. Chưa kiểm tra trên máy chủ và chưa triển khai.
+
 ## Tóm tắt kết quả Industry Radar trong Query
 
 - Đã đối chiếu mã nguồn. Câu tóm tắt tiếng Việt và tiếng Anh lấy số tin từ kết quả của workflow mẫu. Ba bước và nút tải HTML vẫn giữ nguyên.

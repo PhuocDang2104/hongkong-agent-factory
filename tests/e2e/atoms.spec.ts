@@ -26,6 +26,46 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
+test('Factory loading advances while a model is pending and closes after the first draw', async ({ page }) => {
+  test.skip(privateBuild, 'Public demo login')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/district/studio.glb', async route => {
+    await pending
+    await route.continue()
+  })
+  await page.goto('/login?lang=vi')
+  const loader = page.locator('dialog.factory-loader[open]')
+  try {
+    await page.locator('#sign-in button[type=submit]').press('Enter')
+    await expect(loader.getByRole('status')).toHaveText('Đang tải mô hình 3D…')
+    const fill = loader.locator('.factory-fill')
+    await expect.poll(() => fill.evaluate(bar =>
+      bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
+    )).toBeGreaterThan(0.5)
+    await expect(page.locator('.world canvas')).toHaveCount(0)
+    await expect(loader).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(loader).toHaveCount(0, { timeout: 35000 })
+  await expect(page.locator('.world canvas')).toHaveAttribute('data-draws', /^[1-9]/)
+  expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(1500)
+})
+
+test('Factory loading leaves guest retry accessible on a failed model download', async ({ page }) => {
+  test.skip(privateBuild, 'Public guest login')
+  await page.route('**/district/studio.glb', route => route.abort())
+  await page.goto('/login')
+  await page.locator('.guest-action').press('Enter')
+  await expect(button(page, 'Retry 3D')).toBeVisible()
+  await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('.guest-action')).toBeVisible()
+  await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
+})
+
 test('Public ATOMS tour opens in English and keeps both languages and all four pillars on mobile', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.goto('/')

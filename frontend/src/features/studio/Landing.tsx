@@ -6,6 +6,7 @@ import {
 import type { showroom } from '@/plugins/office3d/atomix/Showroom'
 import { Wordmark, eventName, product, fullName, tagline } from './Brand'
 import { demo, enterDemo, signedIn } from './DemoAccount'
+import { guestNavigation } from './factoryLoader'
 import { privateWorkspace } from './deployment'
 import { Portrait } from './Portrait'
 import { evaluate, radar } from './pipeline'
@@ -38,7 +39,9 @@ function Top({ login }: { login: boolean }) {
       </nav>
       <div className="top-actions">
         {login ? <a href="/">Back to tour</a> : !signedIn() && <a href="/login"><LogIn />Log in</a>}
-        <a className="blue-cta" href={building}>{login ? 'Try as guest' : 'Open factory'}<ArrowUpRight /></a>
+        <a className="blue-cta" href={building} onClick={event => guestNavigation(event.nativeEvent)}>
+          {login ? 'Try as guest' : 'Open factory'}<ArrowUpRight />
+        </a>
       </div>
       <button className="mobile-links" aria-expanded={menu} aria-label="Menu" onClick={() => show(!menu)}>
         {menu ? <X /> : <Menu />}

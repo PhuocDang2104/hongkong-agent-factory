@@ -28,6 +28,9 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
+import {
+  dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
+} from './factoryLoader'
 import { Wordmark, product, symbol, tagline } from './Brand'
 import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from './language'
 import { FactorySettings } from './FactorySettings'
@@ -132,6 +135,9 @@ function FactoryOffice() {
       clearTimeout(handle)
     }
   }, [reload])
+  useEffect(() => {
+    if (!connected && !data) dismissFactoryLoader()
+  }, [connected, data])
   if (!data)
     return (
       <main className="loading">
@@ -145,6 +151,7 @@ function FactoryOffice() {
             <button
               className="primary"
               onClick={() => {
+                if (new URLSearchParams(location.search).get('view') === 'building') showFactoryLoader()
                 online(true)
                 retry((n) => n + 1)
               }}
@@ -505,12 +512,19 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const initial = useRef(mode)
   initial.current = mode
   useEffect(() => {
-    if (failed || !started3d) return
+    if (failed) {
+      dismissFactoryLoader()
+      return
+    }
+    if (!started3d) return
     let cancelled = false
     import('@/plugins/office3d/atomix/Studio')
       .then(async ({ mount, acquire }) => {
         if (cancelled) return
-        const art = await acquire()
+        const art = await acquire((loaded, total) => {
+          if (!cancelled) reportFactoryAssets(loaded, total)
+        })
+        if (!cancelled) await paintFactoryProgress()
         if (cancelled) {
           art.dispose()
           return
@@ -520,6 +534,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {
             enter: (id) => hit.current(id),
             move: (from, to) => move.current(from, to),
+            ready: finishFactoryLoading,
             error: () => fallback(true),
           },
           initial.current,
@@ -738,6 +753,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   <button
                     className="primary"
                     onClick={() => {
+                      if (view === 'building') showFactoryLoader()
                       fallback(false)
                       retry((n) => n + 1)
                     }}

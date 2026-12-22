@@ -1,3 +1,5 @@
+import { showFactoryLoader } from './factoryLoader'
+
 // The public office is a simulation. This marker only changes the demo navigation.
 export const demo = { username: 'builder', password: 'vnpt-demo' }
 const demoErrors = {
@@ -23,6 +25,7 @@ export function enterDemo(user: string, password: string): DemoError | undefined
     return { ...demoErrors.invalid, field: 'password' }
   try { sessionStorage.setItem(session, demo.username) }
   catch { return demoErrors.storage }
+  showFactoryLoader()
   location.assign(document.documentElement.lang === 'vi' ? '/?view=building&lang=vi' : '/?view=building')
 }
 export function endDemo() {
