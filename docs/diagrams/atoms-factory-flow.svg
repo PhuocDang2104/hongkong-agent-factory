@@ -19,45 +19,45 @@
   <g>
     <rect width="1158" height="472" fill="#FFFFFF" />
     <rect x="138" y="38" width="272" height="401" rx="5" fill="#F3F6FD" stroke="none" stroke-width="1" />
-    <rect x="150" y="80.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#92B4FF" stroke-width="1.1" />
-    <rect x="360" y="71.0" width="60" height="18" rx="4" fill="#3569F6" stroke="none" stroke-width="0" />
-    <rect x="435" y="17" width="646" height="74" rx="5" fill="#F4F7FB" stroke="none" stroke-width="1" />
-    <rect x="435" y="17" width="76" height="74" rx="5" fill="#E1EBFF" stroke="none" stroke-width="1" />
-    <rect x="150" y="151.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#92B4FF" stroke-width="1.1" />
-    <rect x="360" y="142.5" width="60" height="18" rx="4" fill="#2C60F0" stroke="none" stroke-width="0" />
-    <rect x="435" y="105" width="646" height="74" rx="5" fill="#F3F6FD" stroke="none" stroke-width="1" />
-    <rect x="435" y="105" width="76" height="74" rx="5" fill="#DAE6FF" stroke="none" stroke-width="1" />
-    <rect x="150" y="223.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#92B4FF" stroke-width="1.1" />
-    <rect x="360" y="214.0" width="60" height="18" rx="4" fill="#2459E8" stroke="none" stroke-width="0" />
-    <rect x="435" y="194" width="646" height="74" rx="5" fill="#F0F5FF" stroke="none" stroke-width="1" />
-    <rect x="435" y="194" width="76" height="74" rx="5" fill="#D3E1FF" stroke="none" stroke-width="1" />
-    <rect x="150" y="294.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#92B4FF" stroke-width="1.1" />
-    <rect x="360" y="285.5" width="60" height="18" rx="4" fill="#2054ED" stroke="none" stroke-width="0" />
-    <rect x="435" y="282" width="646" height="74" rx="5" fill="#EDF2FC" stroke="none" stroke-width="1" />
-    <rect x="435" y="282" width="76" height="74" rx="5" fill="#CCDCFF" stroke="none" stroke-width="1" />
-    <rect x="150" y="366.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#92B4FF" stroke-width="1.1" />
-    <rect x="360" y="357.0" width="60" height="18" rx="4" fill="#1946C8" stroke="none" stroke-width="0" />
-    <rect x="435" y="375" width="646" height="74" rx="5" fill="#E8F0FF" stroke="none" stroke-width="1" />
-    <rect x="435" y="375" width="76" height="74" rx="5" fill="#C4D7FF" stroke="none" stroke-width="1" />
+    <rect x="150" y="80.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#076CA9" stroke-width="1.1" />
+    <rect x="360" y="71.0" width="60" height="18" rx="4" fill="#076CA9" stroke="none" stroke-width="0" />
+    <rect x="435" y="17" width="646" height="74" rx="5" fill="#EBF8FF" stroke="none" stroke-width="1" />
+    <rect x="435" y="17" width="76" height="74" rx="5" fill="#BDE8FF" stroke="none" stroke-width="1" />
+    <rect x="150" y="151.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.1" />
+    <rect x="360" y="142.5" width="60" height="18" rx="4" fill="#2459E8" stroke="none" stroke-width="0" />
+    <rect x="435" y="105" width="646" height="74" rx="5" fill="#EAF1FF" stroke="none" stroke-width="1" />
+    <rect x="435" y="105" width="76" height="74" rx="5" fill="#AFCFFF" stroke="none" stroke-width="1" />
+    <rect x="150" y="223.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#173C9D" stroke-width="1.1" />
+    <rect x="360" y="214.0" width="60" height="18" rx="4" fill="#173C9D" stroke="none" stroke-width="0" />
+    <rect x="435" y="194" width="646" height="74" rx="5" fill="#DFE8FA" stroke="none" stroke-width="1" />
+    <rect x="435" y="194" width="76" height="74" rx="5" fill="#173C9D" stroke="none" stroke-width="1" />
+    <rect x="150" y="294.5" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#4846C8" stroke-width="1.1" />
+    <rect x="360" y="285.5" width="60" height="18" rx="4" fill="#4846C8" stroke="none" stroke-width="0" />
+    <rect x="435" y="282" width="646" height="74" rx="5" fill="#ECEBFF" stroke="none" stroke-width="1" />
+    <rect x="435" y="282" width="76" height="74" rx="5" fill="#4846C8" stroke="none" stroke-width="1" />
+    <rect x="150" y="366.0" width="246" height="60" rx="7" fill="#FFFFFF" stroke="#7537BC" stroke-width="1.1" />
+    <rect x="360" y="357.0" width="60" height="18" rx="4" fill="#7537BC" stroke="none" stroke-width="0" />
+    <rect x="435" y="375" width="646" height="74" rx="5" fill="#F5ECFF" stroke="none" stroke-width="1" />
+    <rect x="435" y="375" width="76" height="74" rx="5" fill="#7537BC" stroke="none" stroke-width="1" />
     <rect x="22" y="100" width="86" height="184" rx="13" fill="#EDF2FC" stroke="#2459E8" stroke-width="1.8" />
     <rect x="32" y="251" width="66" height="21" rx="10" fill="#2054ED" stroke="none" stroke-width="0" />
-    <rect x="526" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#3569F6" stroke-width="1.2" />
-    <rect x="702" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#3569F6" stroke-width="1.2" />
-    <rect x="898" y="24" width="132" height="60" rx="7" fill="#E1EBFF" stroke="#1946C8" stroke-width="1.2" />
-    <rect x="526" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2C60F0" stroke-width="1.2" />
-    <rect x="702" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2C60F0" stroke-width="1.2" />
-    <rect x="898" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2C60F0" stroke-width="1.2" />
-    <rect x="526" y="201" width="132" height="60" rx="7" fill="#E1EBFF" stroke="#1946C8" stroke-width="1.2" />
-    <rect x="702" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.2" />
-    <rect x="898" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.2" />
-    <rect x="527" y="290" width="103" height="58" rx="7" fill="#FFFFFF" stroke="#2054ED" stroke-width="1.2" />
-    <rect x="661" y="290" width="120" height="58" rx="7" fill="#FFFFFF" stroke="#2054ED" stroke-width="1.2" />
-    <polygon points="809,319.0 858.0,290 907,319.0 858.0,348" fill="#E1EBFF" stroke="#2054ED" stroke-width="1.2" />
-    <rect x="951" y="290" width="115" height="58" rx="7" fill="#FFFFFF" stroke="#2054ED" stroke-width="1.2" />
-    <rect x="528" y="382" width="133" height="60" rx="7" fill="#E1EBFF" stroke="#1946C8" stroke-width="1.2" />
-    <rect x="702" y="382" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#1946C8" stroke-width="1.2" />
-    <rect x="898" y="382" width="144" height="60" rx="7" fill="#FFFFFF" stroke="#1946C8" stroke-width="1.2" />
-    <rect x="1086" y="399" width="58" height="26" rx="13" fill="#2459E8" stroke="#1946C8" stroke-width="1.2" />
+    <rect x="526" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#076CA9" stroke-width="1.2" />
+    <rect x="702" y="24" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#076CA9" stroke-width="1.2" />
+    <rect x="898" y="24" width="132" height="60" rx="7" fill="#D0F0FF" stroke="#076CA9" stroke-width="1.2" />
+    <rect x="526" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.2" />
+    <rect x="702" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.2" />
+    <rect x="898" y="112" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.2" />
+    <rect x="526" y="201" width="132" height="60" rx="7" fill="#C7DAFF" stroke="#173C9D" stroke-width="1.2" />
+    <rect x="702" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#173C9D" stroke-width="1.2" />
+    <rect x="898" y="201" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#173C9D" stroke-width="1.2" />
+    <rect x="527" y="290" width="103" height="58" rx="7" fill="#FFFFFF" stroke="#4846C8" stroke-width="1.2" />
+    <rect x="661" y="290" width="120" height="58" rx="7" fill="#FFFFFF" stroke="#4846C8" stroke-width="1.2" />
+    <polygon points="809,319.0 858.0,290 907,319.0 858.0,348" fill="#D9D8FF" stroke="#4846C8" stroke-width="1.2" />
+    <rect x="951" y="290" width="115" height="58" rx="7" fill="#FFFFFF" stroke="#4846C8" stroke-width="1.2" />
+    <rect x="528" y="382" width="133" height="60" rx="7" fill="#EAD7FF" stroke="#7537BC" stroke-width="1.2" />
+    <rect x="702" y="382" width="132" height="60" rx="7" fill="#FFFFFF" stroke="#7537BC" stroke-width="1.2" />
+    <rect x="898" y="382" width="144" height="60" rx="7" fill="#FFFFFF" stroke="#7537BC" stroke-width="1.2" />
+    <rect x="1086" y="399" width="58" height="26" rx="13" fill="#7537BC" stroke="#7537BC" stroke-width="1.2" />
   </g>
   <g>
     <polyline points="113,221 138,221" stroke="#1946C8" stroke-width="3.2" fill="none" stroke-linejoin="round" marker-end="url(#line)" />
@@ -84,23 +84,23 @@
     <text x="161" y="107.2875" fill="#17233E" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Product &amp; Business</text>
     <text x="161" y="124.773" fill="#52617C" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Define the task</text>
     <text x="390.0" y="83.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 01</text>
-    <text x="473.0" y="58.0131" fill="#1946C8" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Define</text>
+    <text x="473.0" y="58.0131" fill="#064D7C" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Define</text>
     <text x="161" y="178.7875" fill="#17233E" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Solution Architecture</text>
     <text x="161" y="196.273" fill="#52617C" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Plan the solution</text>
     <text x="390.0" y="155.1701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 02</text>
-    <text x="473.0" y="146.0131" fill="#1946C8" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Plan</text>
+    <text x="473.0" y="146.0131" fill="#103A99" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Plan</text>
     <text x="161" y="250.2875" fill="#17233E" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Software Engineering</text>
     <text x="161" y="267.773" fill="#52617C" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Build the agent</text>
     <text x="390.0" y="226.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 03</text>
-    <text x="473.0" y="235.0131" fill="#1946C8" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Build</text>
+    <text x="473.0" y="235.0131" fill="#FFFFFF" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Build</text>
     <text x="161" y="321.7875" fill="#17233E" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Quality &amp; Risk</text>
     <text x="161" y="339.273" fill="#52617C" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Verify the workflow</text>
     <text x="390.0" y="298.1701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 04</text>
-    <text x="473.0" y="323.0131" fill="#1946C8" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Test</text>
+    <text x="473.0" y="323.0131" fill="#FFFFFF" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Test</text>
     <text x="161" y="393.2875" fill="#17233E" font-size="12.5" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Platform Operations</text>
     <text x="161" y="410.773" fill="#52617C" font-size="11" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="222">Release the agent</text>
     <text x="390.0" y="369.6701" fill="#FFFFFF" font-size="10.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="54">Dept. 05</text>
-    <text x="473.0" y="416.0131" fill="#1946C8" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Release</text>
+    <text x="473.0" y="416.0131" fill="#FFFFFF" font-size="11.7" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="70">Release</text>
     <text x="20" y="72.459" fill="#17233E" font-size="13" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="102">User</text>
     <text x="20" y="88.459" fill="#17233E" font-size="13" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" data-limit="102">Request</text>
     <text x="65" y="125.116" fill="#1946C8" font-size="12" font-weight="700" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" data-limit="72">Query</text>

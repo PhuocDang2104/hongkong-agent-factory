@@ -8,7 +8,7 @@
 
 ## Sơ đồ ngang về luồng tạo agent
 
-Đã đồng bộ bốn định dạng với bảng màu sáng của ATOMS Studio. Dùng xanh chủ đạo `#2459E8`, xanh đậm `#1946C8` và chữ `#17233E`. Nét đứt màu xanh xám đánh dấu nhánh sửa và kiểm tra lại.
+Đã kiểm tra bốn định dạng với năm sắc độ từ xanh da trời, xanh ATOMS `#2459E8`, xanh đậm đến chàm và tím. Mỗi phòng ban dùng màu của bước tương ứng. Nhánh sửa và kiểm tra lại dùng nét đứt xanh xám. Bố cục và nội dung của SVG và draw.io được giữ nguyên.
 
 Đã dựng [sơ đồ năm bước](diagrams/atoms-factory-flow.pdf) trên `phuoc-web-vm` theo khung 1158 × 472. PNG đạt 4632 × 1888, PDF có một trang. Chromium không phát hiện nhãn chồng nhau hoặc đè lên đường nối trong SVG. Đã mở bản draw.io bằng trình xem diagrams.net ngoại tuyến và kiểm tra bố cục năm hàng.
 
