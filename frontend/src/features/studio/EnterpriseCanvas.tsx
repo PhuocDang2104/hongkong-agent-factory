@@ -321,6 +321,7 @@ export function EnterpriseCanvas({query,activity,panel}:{query:()=>void;activity
       {job && <small>{job.phase} · v{job.version}</small>}
       <span className="flex"/>
       {job && <button onClick={activity}><Activity/> Activity</button>}
+      {!panel && job && <button onClick={query} className="primary"><Sparkles/> Workflow Assistant</button>}
     </div>
     <div className="sv sv-toolbar">
       <Feedback/>

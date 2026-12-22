@@ -9,6 +9,11 @@
 
 ## API
 
+Factory có năm agent phòng ban. Mỗi agent là một node LangGraph và có một ngữ cảnh cho toàn bộ đầu việc của nó trong một lượt dựng. Bốn điểm dừng CONFIRM, PROPOSE, BUILD, TESTED vẫn giữ nguyên. Worker là nhãn công việc để đối chiếu đầu ra, không có phiên riêng. Runtime tiếp tục chạy workflow của bản đã phát hành.
+
+- GET `/workspace` bổ sung `departments` theo mã phòng ban, gồm tên và các đầu việc. Sự kiện lịch sử và SSE giữ trường `role` để khớp worker 3D, thêm `department` theo mã phòng ban.
+- Artifact mới bổ sung `department` và `context_id`. Các đầu việc cùng phòng và cùng lượt nhận một mã chung. Khi sửa, chỉ mang theo hai kết quả Product & Business. Các đầu việc còn lại nhận ngữ cảnh mới. Artifact cũ không bắt buộc có hai trường này.
+
 Các đường dẫn nằm dưới `/api/v1` trên origin SSH thử được cấp quyền. Nginx xác thực kênh bằng socket riêng và ghi đè danh tính cho người dùng mô phỏng. Máy chủ đặt phạm vi RLS theo tài khoản. Không nhận tenant, quyền hoặc thread từ JSON.
 
 - GET `/workspace` lấy jobs, desks, runs, approvals, events, skills, catalog, gateway. GET `/jobs/{id}/events` là SSE chứa metadata có thứ tự.

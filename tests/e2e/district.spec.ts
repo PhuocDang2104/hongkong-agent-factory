@@ -30,7 +30,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   }
   const go = (name: string) =>
     page.getByRole('button', { name, exact: true }).first().click({ timeout: 25000 })
-  await go('Go to Agentic Factory')
+  await go('Archive')
   await shot('floor')
   await expect(canvas).toHaveAttribute('data-structure', 'section')
   await go('ATOMS home')
@@ -39,10 +39,9 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   await canvas.press('e')
   await expect(canvas).toHaveAttribute('data-elevation', '159', { timeout: 35000 })
   await shot('height')
-  await go('Agentic Factory')
-  await go('Activity panel')
-  await go('Workers panel')
-  await page.locator('.mini-person').filter({ hasText: 'Mia' }).click()
+  await go('Archive')
+  await page.locator('.tag[data-anchor="engineering"]').click()
+  await page.locator('.tag[data-anchor="mia"]').click()
   await shot('mia')
   await go('Close panel')
   await go('Dark mode')

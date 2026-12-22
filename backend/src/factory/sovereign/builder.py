@@ -1,19 +1,17 @@
 """Factory Graph. All durable writes share a PostgreSQL transaction with the checkpoint."""
 
-import operator
 from copy import deepcopy
-from typing import Annotated, TypedDict
 
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
-from pydantic import BaseModel, Field
 
 from factory.domain.errors import require
 from factory.domain.workflow import digest
 from . import compiler, examples, execution, knowledge
 from .db import now, uid
 from .decision import DecisionModel, classify, gate, normalize
+from .departments import BuildState, DepartmentAgent, OUTPUTS as OUTPUTS
 from .knowledge_store import mask
 
 TITLES = {"web": "Web Knowledge Monitor", "tracker": "Supplier Status Tracker",
@@ -28,29 +26,11 @@ CONTRACTS = {
     "documents": ("document_id", ["SmartReader fixture", "checklist"],
                   ["case_ref", "decision", "reason_code"], "complete, missing, uncertain"),
 }
-OUTPUTS = dict(zip("Iris Ava Owen Atlas Mia Kai Nova Theo Zara Jude".split(),
-                   ("RequirementSpec AcceptanceSpec DataContract BuildPlan UISpec ToolSpec "
-                    "WorkflowSpec EvalReport PolicyReport ReleaseManifest").split(), strict=True))
 STRATEGY = DecisionModel("atlas.select", 1, (
     ("denied", "BLOCKED", "PERMISSION_REQUIRED"), ("unknown", "EXTEND", "UNREGISTERED_CAPABILITY"),
     ("same", "REUSE", "EXACT_TESTED_LOCK"), ("similar", "CONFIGURE", "COMPATIBLE_LOCK"),
     ("available", "COMPOSE", "REGISTERED_SKILLS"),
 ))
-
-
-class Artifact(BaseModel):
-    name: str = Field(min_length=4)
-    version: int = Field(gt=0)
-    value: dict = Field(min_length=1)
-    checksum: str = Field(min_length=64, max_length=64)
-
-
-class BuildState(TypedDict, total=False):
-    job: dict
-    compiled: dict
-    artifacts: Annotated[dict, operator.or_]
-    answer: dict
-    revise: bool
 
 
 def authorize(db, compiled):
@@ -78,6 +58,7 @@ def plan(db, state):
                        "permissions": compiled["required_permissions"],
                        "missing": missing, "reuse": same["id"] if same else None,
                        "sources": [x.get("id") for x in matches], "sample": preview["rows"][:4],
+                       "contract": state["artifacts"]["Owen"]["value"],
                        "acceptance": state["artifacts"]["Ava"]["value"]}
 
 
@@ -85,23 +66,8 @@ def build_graph(db):
     g = StateGraph(BuildState)
     saver = PostgresSaver(db.conn)
 
-    def role(name, compute):
-        def run(state):
-            job = state["job"]
-            # Saver pipelines on a background thread. Guard business SQL on the same
-            # transaction with the same lock, leaving pure role computation parallel.
-            with saver.lock:
-                db.event(job["id"], name, "RUNNING", OUTPUTS[name])
-            if name in {"Atlas", "Zara"}:
-                with saver.lock:
-                    value = compute(state)
-            else:
-                value = compute(state)
-            record = Artifact(name=OUTPUTS[name], version=job["version"], value=value, checksum=digest(value))
-            with saver.lock:
-                db.event(job["id"], name, "DONE", OUTPUTS[name])
-            return {"artifacts": {name: record.model_dump()}}
-        g.add_node(name, run)
+    def department(key, **tasks):
+        g.add_node(key, DepartmentAgent(key, tasks, db, saver))
 
     def pause(phase):
         def wait(state):
@@ -132,38 +98,46 @@ def build_graph(db):
                 "persona": s["job"]["persona"], "approved": s["answer"],
                 "checksums": {k: v["checksum"] for k, v in s["artifacts"].items()}}
 
-    role("Iris", lambda s: {"objective": s["job"]["query"], "constraints": s["job"]["persona"],
-                            "observations": s["job"]["observations"]})
-    role("Ava", lambda s: {"cases": CONTRACTS[s["job"]["kind"]][3], "expect": "verified sources",
-                           "forbid": ["external delivery", "signature", "bypass approval"]})
-    role("Owen", data_contract)
-    role("Atlas", lambda s: plan(db, s))
-    role("Mia", lambda s: {"columns": CONTRACTS[s["job"]["kind"]][2], "drilldown": "evidence_refs"})
-    role("Kai", lambda s: {"locks": s["compiled"]["skill_lock"], "model": s["compiled"]["decision_model"]})
-    role("Nova", lambda s: s["compiled"]["workflow"])
-    role("Theo", lambda s: execution.sandbox(s["compiled"]))
-    role("Zara", submission)
-    role("Jude", seal)
+    def verify_assembly(s):
+        outputs = s["artifacts"]
+        compiled = s["compiled"]
+        require(outputs["Nova"]["value"] == compiled["workflow"]
+                and outputs["Kai"]["value"]["locks"] == compiled["skill_lock"]
+                and outputs["Kai"]["value"]["model"] == compiled["decision_model"]
+                and outputs["Mia"]["value"]["columns"] == outputs["Owen"]["value"]["fields"],
+                "ASSEMBLY_MISMATCH")
+        return execution.sandbox(compiled)
+
+    department("product_business",
+               Iris=lambda s: {"objective": s["job"]["query"], "constraints": s["job"]["persona"],
+                               "observations": s["job"]["observations"]},
+               Ava=lambda s: {"cases": CONTRACTS[s["job"]["kind"]][3], "expect": "verified sources",
+                              "requirements": s["artifacts"]["Iris"]["checksum"],
+                              "forbid": ["external delivery", "signature", "bypass approval"]})
+    department("architecture", Owen=data_contract, Atlas=lambda s: plan(db, s))
+    department("engineering",
+               Mia=lambda s: {"columns": s["artifacts"]["Owen"]["value"]["fields"],
+                              "drilldown": "evidence_refs"},
+               Kai=lambda s: {"locks": s["compiled"]["skill_lock"], "model": s["compiled"]["decision_model"]},
+               Nova=lambda s: s["compiled"]["workflow"])
+    department("quality_risk", Theo=verify_assembly, Zara=submission)
+    department("operations", Jude=seal)
     for phase in ("CONFIRM", "PROPOSE", "BUILD", "TESTED"):
         pause(phase)
-    g.add_conditional_edges(START, lambda s: "revision" if s["revise"] else "Iris")
-    g.add_node("revision", lambda s: {"answer": {"decision": "REVISE_TOOL"}})
-    g.add_edge("revision", "Owen")
-    for a, b in (("Iris", "Ava"), ("Ava", "CONFIRM"), ("CONFIRM", "Owen"), ("Owen", "Atlas"),
-                 ("BUILD", "Theo"), ("Theo", "Zara"), ("Zara", "TESTED"), ("Jude", END)):
+    g.add_conditional_edges(START, lambda s: "architecture" if s["revise"] else "product_business",
+                            ["architecture", "product_business"])
+    for a, b in (("product_business", "CONFIRM"), ("CONFIRM", "architecture"),
+                 ("PROPOSE", "engineering"), ("engineering", "BUILD"),
+                 ("BUILD", "quality_risk"), ("quality_risk", "TESTED"), ("operations", END)):
         g.add_edge(a, b)
 
     def route(s):
         if s["artifacts"]["Atlas"]["value"]["decision"] == "BLOCKED":
             return END
-        return "assemble" if s["revise"] else "PROPOSE"
-    g.add_conditional_edges("Atlas", route)
-    g.add_node("assemble", lambda s: {"revise": False})
-    g.add_edge("PROPOSE", "assemble")
-    for name in ("Mia", "Kai", "Nova"):
-        g.add_edge("assemble", name)
-    g.add_edge(["Mia", "Kai", "Nova"], "BUILD")
-    g.add_conditional_edges("TESTED", lambda s: "Jude" if s["answer"]["decision"] == "APPROVE" else END)
+        return "engineering" if s["revise"] else "PROPOSE"
+    g.add_conditional_edges("architecture", route, ["engineering", "PROPOSE", END])
+    g.add_conditional_edges("TESTED", lambda s: "operations" if s["answer"]["decision"] == "APPROVE" else END,
+                            ["operations", END])
     return g.compile(checkpointer=saver)
 
 
@@ -171,15 +145,32 @@ def compile_job(job):
     return compiler.compile_workflow(job["workflow"], without_llm=job["without_llm"], offline=job["offline"])
 
 
-def advance(db, job, command=None, revise=False):
+def advance(db, job, answer=None, revise=False):
     job["version"] += 1
-    if not command:
+    if answer is None:
         job["thread"] = uid()
-        command = {"job": {k: v for k, v in job.items() if k not in ("reports", "artifacts")},
-                   "compiled": compile_job(job), "revise": revise,
+    # Refresh version and model guidance at each gate without replacing the
+    # checkpoint's compiled workflow or the preceding departments' results.
+    current_job = {k: v for k, v in job.items() if k not in ("reports", "artifacts", "plan")}
+    if answer is None:
+        command = {"job": current_job, "compiled": compile_job(job), "revise": revise,
                    "artifacts": {k: v for k, v in job["artifacts"].items() if k in ("Iris", "Ava")}}
+    else:
+        command = Command(resume=answer, update={"job": current_job})
     config = db.thread("factory", job["thread"])
     graph = build_graph(db)
+    if answer and job["phase"] == "BUILD" and "department" not in job["artifacts"]["Nova"]:
+        # Older checkpoints waited on a three-worker join. Restore its BUILD
+        # interrupt on the same thread before processing the user's test request.
+        saved = graph.get_state(config)
+        if not saved.next:
+            require(saved.values.get("job", {}).get("id") == job["id"]
+                    and saved.values["compiled"]["digest"] == answer["digest"]
+                    and saved.values["artifacts"] == job["artifacts"], "CHECKPOINT_MISMATCH", 409)
+            graph.update_state(config, {"artifacts": {}}, as_node="engineering")
+            parked = graph.invoke(None, config, durability="sync")
+            require([i.value["phase"] for i in parked.get("__interrupt__", [])] == ["BUILD"],
+                    "CHECKPOINT_MISMATCH", 409)
     state = graph.invoke(command, config, durability="sync")
     waiting = state.get("__interrupt__", [])
     artifacts = job["artifacts"] = state["artifacts"]
@@ -245,7 +236,7 @@ def decide(db, key, version, decision, gateway=None):
     answer = {"decision": decision, "actor": db.scope["user"], "digest": compiled["digest"],
               "at": now().isoformat(), "version": version}
     db.put("audit", answer | {"id": uid(), "job_id": key})
-    return advance(db, job, Command(resume=answer))
+    return advance(db, job, answer)
 
 
 def patch_query(spec, query):
@@ -288,7 +279,12 @@ def revise(db, key, version, workflow=None, query=None, preview=False):
     require(workflow.get("kind") == job["kind"], "DIFFERENT_CAPABILITY", 422)
     job["workflow"] = workflow
     authorize(db, compile_job(job))
-    return job if preview else advance(db, job, revise=True)
+    if preview:
+        return job
+    # Earlier design and test advice belonged to the previous draft.
+    for role in ("architecture", "engineering", "quality_risk"):
+        job["model"].pop(role, None)
+    return advance(db, job, revise=True)
 
 
 def deploy(db, key, version):

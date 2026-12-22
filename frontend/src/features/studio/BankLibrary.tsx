@@ -1,6 +1,6 @@
 import { requestLabel, recordLabel } from './recordCopy'
 import { staff, roles } from './employee'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, FileText, Search } from 'lucide-react'
 import { useLanguage } from './language'
 import { clean } from './composer'
@@ -89,9 +89,24 @@ function Records({ bank }: { bank: Bank }) {
 export function BankLibrary({ bank }: { bank: Bank }) {
   const { t, vi } = useLanguage()
   const [open, toggle] = useState(false)
+  const library = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    function outside(e:PointerEvent) {
+      if (!library.current?.contains(e.target as Node)) toggle(false)
+    }
+    document.addEventListener('pointerdown',outside)
+    return () => document.removeEventListener('pointerdown',outside)
+  },[open])
   const profile = bank.profile[0]
   const role = roles.find(key => staff[key].id === profile.code)
-  return <section className="bank-library">
+  return <section className="bank-library" ref={library} onKeyDown={e=>{
+    if (open && e.key === 'Escape') {
+      e.stopPropagation()
+      toggle(false)
+      library.current?.querySelector('button')?.focus()
+    }
+  }}>
     <button className="bank-toggle" aria-expanded={open} onClick={() => toggle(!open)}>
       <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
         <path fill="#203f96" fillRule="evenodd" d="M1 97 33 7Q35 2 39 2H58Q62 2 64 7L97 97Q99 100 95 100H79Q76 100 75 97L69 78H29L22 98Q21 100 18 100H4Q0 100 1 97M36 60H62L49 24Z"/>

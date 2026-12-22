@@ -4,22 +4,19 @@ import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
 import type { Graph } from './pipeline'
 import './office.css'
-import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
+import { useEffect, useState, useRef, type ReactNode } from 'react'
 import {
   Archive,
   ArrowRight,
-  Box,
   Bot,
   ChevronLeft,
   ChevronRight,
   List,
   Building2,
-  Home,
   Layers,
   LogOut,
   LogIn,
   Maximize,
-  MessageSquare,
   Move,
   Moon,
   Plus,
@@ -46,12 +43,13 @@ import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
-import { Sidebar, DirectoryPage, Finder, type Mode } from './Panels'
+import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
 import { Workflows } from './Workflows'
 import { CanvasStart } from './CanvasStart'
 import { Enterprise, useEnterprise } from './enterprise'
 import { EnterpriseCanvas } from './EnterpriseCanvas'
-import { starter } from './factory'
+import { AgentDimensions, type AgentView as ListView } from './AgentViewPicker'
+import { Notifications } from './Notifications'
 import type { mount, View, Quality } from '@/plugins/office3d/atomix/Studio'
 import { type Studio } from './model'
 import sample from './sample.json'
@@ -62,9 +60,9 @@ import './operations.css'
 import './agent-cards.css'
 import './enterprise.css'
 import './factory-motion.css'
+import './workspace-navigation.css'
 const standalone = import.meta.env.MODE === 'standalone'
 const views = [
-  ['Office', Home, 'Văn phòng'],
   ['Agents', Bot, 'Agent'],
   ['Skills/Tools', Blocks, 'Kỹ năng và công cụ'],
   ['Archive', Archive, 'Kho lưu trữ'],
@@ -173,44 +171,17 @@ function FactoryOffice() {
   return <StudioView data={data} now={connected ? (time + offset) / 1000 : data.now} connected={connected} />
 }
 
-// Move the mounted scene between the office and its corner in the graph.
-// Animate only the clipped frame. Resizing WebGL on every frame stalls slower devices.
-function moveScene(host: HTMLElement, bounds: DOMRect, expand = false) {
-  const frame = host.closest<HTMLElement>('.flow-preview')!
-  const dock = frame.getBoundingClientRect()
-  const large = {
-    width: bounds.width + 'px',
-    height: bounds.height + 'px',
-    transform: `translate(${bounds.right - dock.right}px, ${bounds.bottom - dock.bottom}px)`,
-    borderRadius: '0px',
-  }
-  const small = {
-    width: dock.width + 'px',
-    height: dock.height + 'px',
-    transform: 'translate(0,0)',
-    borderRadius: getComputedStyle(frame).borderRadius,
-  }
-  host.dataset.docking = 'true'
-  const animation = frame.animate(expand ? [small, large] : [large, small], {
-    duration: expand ? 410 : 560,
-    easing: 'cubic-bezier(.28,.02,.16,1)',
-    fill: expand ? 'forwards' : 'none',
-  })
-  const done = () => {
-    delete host.dataset.docking
-  }
-  animation.addEventListener('finish', done, { once: true })
-  animation.addEventListener('cancel', done, { once: true })
-  return animation
-}
-
 function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
   const { language, vi, t } = useLanguage()
   const host = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof mount> | null>(null)
 
-  const entry = new URLSearchParams(location.search).get('view')
-  const [officeView, change] = useState<View>(entry === 'agents' ? 'library' : 'building')
+  const params = new URLSearchParams(location.search)
+  const entry = params.get('view')
+  const [view, change] = useState<View>(entry === 'agents' ? 'library' : entry === 'archive' ? 'floor' : 'building')
+  const [archiveView, setArchive] = useState<ArchiveView>('Factory')
+  const [listView, setList] = useState<ListView>('Canvas')
+  const [fromDesks, returnToDesks] = useState(false)
   const [lobby, setLobby] = useState(entry === 'lobby')
   const [page, navigate] = useState<Page>(
     entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools'
@@ -223,12 +194,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     window.dispatchEvent(new Event('studio:suspend-audio'))
     openAssistant(true)
   }
-  const [surface, setSurface] = useState<'office' | 'canvas' | 'docked'>(() =>
-    entry === 'canvas' || page !== 'Office' ? 'canvas' : 'office',
-  )
-  const flat = surface !== 'office'
-  const inStudio = page === 'Office' || page === 'Agents'
-  const sceneVisible = inStudio && !flat
+  const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') !== '3d'
+    : page !== 'Archive' && (entry === 'canvas' || page !== 'Office'))
+  const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
   const work = useWorkshop(data, now, entry === 'canvas')
   const { run } = work
   const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
@@ -237,7 +205,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   })) } : operations
   const assigned = ops.desks.find((d) => d.id === run.session.id)
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
-  const server = useEnterprise(() => openCanvas(), () => show(''), () => directory())
+  const server = useEnterprise((query) => openCanvas(query), () => show(''), () => directory())
   const editor = !!scope && !server.active
   const visibleGraph = useRef<{id:string; graph:Graph} | undefined>(undefined)
   function agentView(): AgentView | undefined {
@@ -246,20 +214,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const graph = visibleGraph.current?.id === assigned.id ? visibleGraph.current.graph : undefined
     return {desk:assigned, record:ops.records[assigned.id], graph, version:run.version}
   }
-  const preview = editor && surface === 'docked'
-  const view = preview ? 'library' : officeView
-  const beforeDock = useRef<DOMRect | null>(null)
-  const transition = useRef<Animation | null>(null)
-  useLayoutEffect(() => {
-    if (!preview || !host.current) return
-    const before = beforeDock.current
-    beforeDock.current = null
-    if (before) transition.current = moveScene(host.current, before)
-    return () => {
-      transition.current?.cancel()
-      transition.current = null
-    }
-  }, [preview])
   const [started3d, start3d] = useState(!flat)
   const [selected, select] = useState('')
   const [utility, setUtility] = useState<Utility>('database')
@@ -323,8 +277,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const mode = {
     view,
     lobby: lobby && view === 'building',
-    preview,
-    selected: sceneVisible || preview ? focus : '',
+    preview: false,
+    selected: sceneVisible ? focus : '',
     evening,
     motion,
     quality,
@@ -367,96 +321,82 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'lobby' | 'settings') => {
-    setLobby(next === 'lobby')
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings', three = false) => {
+    setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
+    if (three) url.searchParams.set('mode', '3d')
+    else url.searchParams.delete('mode')
     history.replaceState(null, '', url)
   }
   const overview = (next: View) => {
-    navigate(next === 'library' ? 'Agents' : 'Office')
-    setSurface('office')
+    navigate(next === 'library' ? 'Agents' : next === 'floor' ? 'Archive' : 'Office')
+    if (next === 'floor') setArchive('Factory')
+    setFlat(false)
     start3d(true)
-
-    route('building')
-    show(next === 'floor' && innerWidth > 1040 ? 'Query' : next === 'library' && (innerWidth > 1040 || failed) ? 'Desks' : '')
+    route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next === 'library')
+    show('')
     change(next)
     if (sceneVisible && view === next) engine.current?.fit()
   }
-  const openCanvas = () => {
+  const openCanvas = (query = true) => {
     navigate('Office')
-    setSurface('canvas')
-
+    setFlat(true)
     route('canvas')
-    show('Query')
+    show(query ? 'Query' : '')
   }
   const create: typeof work.create = () => {
-    server.close()
+    returnToDesks(false)
+    if (server.active) return server.open()
     work.create()
     openCanvas()
   }
   const directory = () => {
-    filterAgents('')
     navigate('Agents')
     change('library')
-    setSurface('canvas')
-
+    setFlat(true)
     show('')
     route('agents')
   }
+  const archive = (index: ArchiveView) => {
+    if (index === 'Factory') return overview('floor')
+    navigate('Archive')
+    setArchive(index)
+    setFlat(true)
+    show('')
+    route('archive')
+  }
+  const dimension = (three: boolean) => three ? overview('library') : directory()
   const visit = (next: Page) => {
-    if (next === 'Agents') return directory()
-    if (next === 'Office') return overview('floor')
+    if (next === 'Agents') {
+      filterAgents('')
+      setList('Canvas')
+      return directory()
+    }
+    if (next === 'Archive') return archive('Factory')
+    if (next === 'Office') return overview('building')
     if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
-    if (next === 'Archive') route('archive')
     if (next === 'Settings') route('settings')
     navigate(next)
-    if (preview) setSurface('canvas')
+    setFlat(true)
     show('')
   }
-  const switchView = (canvas: boolean) => {
-    if (canvas) {
-      if (page === 'Agents') return directory()
-      if (server.active) return openCanvas()
-      return create()
-    }
-    if (!server.active && !run.revision && !run.session.messages.length) work.pick(data.bank ? work.firstDesk : starter.id)
-    const destination = page === 'Agents' || editor ? 'library' : 'floor'
-    overview(destination)
-    if (preview) show('')
-  }
-  const expandOffice = () => {
-    const box = host.current?.closest('.work-window')
-    if (!motion || !preview || !box || !host.current) return switchView(false)
-    if (transition.current?.playState === 'running') return
-    transition.current = moveScene(host.current, box.getBoundingClientRect(), true)
-    transition.current.onfinish = () => switchView(false)
-  }
   const workflow = (id: string) => {
-    if (!id) return switchView(true)
+    if (!id) return create()
     const desk = ops.desks.find((d) => 'desk:' + d.id === id)
-    const fromScene = (sceneVisible || preview) && !failed
     if (!desk) return
     server.close()
     work.pick(desk.id)
-    if (fromScene) {
-      setBay(Math.floor(desk.index / baySize))
-      change('library')
-    }
-    if (fromScene && !preview && motion && host.current?.clientWidth)
-      beforeDock.current = host.current.getBoundingClientRect()
-    navigate('Office')
-    setSurface(fromScene ? 'docked' : 'canvas')
-    if (fromScene) start3d(true)
-    show('')
+    returnToDesks(sceneVisible && view === 'library')
+    setBay(Math.floor(desk.index / baySize))
+    openCanvas(false)
     ops.dismiss()
-    route(fromScene ? 'building' : 'canvas')
   }
   const canvas = (id: string) => {
     server.close()
     if (ops.desks.some((d) => d.id === id)) return workflow('desk:' + id)
     work.pick(id)
-    openCanvas()
+    openCanvas(false)
   }
   const inspect = (id: string) => {
     show('Workers')
@@ -495,7 +435,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const hit = useRef<(id: string) => void>(() => {})
   hit.current = (id) => {
     if (id === 'database' || id === 'runtime') openUtility(id)
-    else if (id === 'floor') overview('floor')
+    else if (id === 'floor') visit('Agents')
     else if (id.startsWith('desk-')) {
       const desk = desks[Number(id.slice(5))]
       if (desk) workflow('desk:' + desk.id)
@@ -507,7 +447,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       ...work,
       pick: (id: string, version?: number) => {
         server.close()
-        if (preview && id !== run.session.id) change('library')
         work.pick(id, version)
       },
       create,
@@ -580,8 +519,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
         if (side || selected) show('')
-        else if (preview) expandOffice()
-        else if (page !== 'Office') visit('Office')
+        else if (page !== 'Office') overview('building')
       }
     }
     const fs = () => expand(!!document.fullscreenElement)
@@ -610,27 +548,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         >
           <Wordmark />
         </button>
-        <div className="switch-mode" role="group" aria-label={t('Chế độ xem', 'Office view')}>
-          <button aria-label={t('Chế độ 3D', '3D view')} aria-pressed={sceneVisible} onClick={() => { if (!sceneVisible) expandOffice() }}>
-            <Box />
-            3D
-          </button>
-          <button
-            aria-label="Canvas"
-            aria-pressed={inStudio && flat}
-            onClick={() => switchView(true)}
-          >
-            <Layers />
-            Canvas
-          </button>
-        </div>
         <Finder {...actions}
           filter={page === 'Skills/Tools' ? skillFilter : page === 'Agents' && flat ? agentFilter : undefined}
           label={page === 'Skills/Tools' ? t('Tìm kỹ năng và công cụ', 'Search skills and tools') : t('Tìm agent', 'Search agents')}
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
-        <LanguageSwitch />
+        <LanguageSwitch compact />
+        <Notifications work={work} ops={ops} inspect={openDesk} activity={() => archive('Activity')} />
         <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>
@@ -649,12 +574,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         )}
         <button
           className="query-trigger primary"
-          aria-label="Query"
-          aria-expanded={side === 'Query'}
-          onClick={() => show(side === 'Query' ? '' : 'Query')}
+          aria-label={t('Tạo agent', 'New Agent')}
+          title={t('Tạo agent', 'New Agent')}
+          disabled={server.busy}
+          onClick={create}
         >
-          <MessageSquare />
-          <span>Query</span>
+          <Plus />
+          <span>{t('Tạo agent', 'New Agent')}</span>
         </button>
       </header>
       <main ref={main}>
@@ -665,7 +591,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               data-page={name}
               title={t(vietnamese, name)}
               aria-label={t(vietnamese, name)}
-              aria-current={page === name ? 'page' : undefined}
+              aria-current={page === name || (name === 'Agents' && page === 'Office' && flat) ? 'page' : undefined}
               onClick={() => visit(name)}
             >
               <Symbol />
@@ -681,25 +607,21 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
         </nav>
         <div className="work-window">
-          {(sceneVisible || (page === 'Office' && !editor && !server.active)) && (
+          {page === 'Office' && flat && !editor && !server.active && (
             <button
               className="island peek"
               aria-label={t('Mở hoặc đóng bảng bên', 'Toggle workspace panel')}
               title={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
               aria-expanded={!!side}
-              onClick={() => show(side ? '' : !flat && view === 'library' ? 'Desks' : lastPanel)}
+              onClick={() => show(side ? '' : lastPanel)}
             >
               <PanelRightOpen />
             </button>
           )}
-          <div
-            className={'scene-shell' + (preview ? ' flow-preview' : '')}
-            hidden={!sceneVisible && !preview}
-          >
+          <div className="scene-shell" hidden={!sceneVisible}>
             <section className="viewport" aria-label={t('Văn phòng ảo', 'Virtual office')}>
               <div
                 className="world"
-                inert={preview}
                 ref={host}
                 data-working={active.map((a) => a.id).join(',')}
               >
@@ -781,21 +703,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </button>
                 </div>
               )}
-              <div className="tools top">
-                {!failed && (
-                  <div className="island toggle floor-tabs">
-                    <button aria-pressed={view === 'floor'} onClick={() => overview('floor')}>
-                      <Layers />
-                      Agentic Factory
-                    </button>
-                    <button aria-pressed={view === 'library'} onClick={() => overview('library')}>
-                      <Bot />
-                      {t('Agent', 'Agents')}
-                    </button>
-                  </div>
-                )}
-              </div>
-              {notice && !preview && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
+              {view !== 'building' && <div className="tools top scene-views">
+                {view === 'floor'
+                  ? <ArchiveTabs index="Factory" change={archive}/>
+                  : <AgentDimensions three change={dimension}/>}
+              </div>}
+              {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && (
                 <div className="island bay-controls">
                   <button onClick={() => choose('')} aria-label={t('Danh sách agent', 'Agent list')}>
@@ -842,24 +755,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                 </div>
               )}
               {!failed && view === 'building' && (
-                <button className="island enter" onClick={() => overview('floor')}>
+                <button className="island enter" onClick={() => visit('Agents')}>
                   <Building2 />
-                  <span>{t('Vào Agentic Factory', 'Go to Agentic Factory')}</span>
+                  <span>{t('Mở danh sách agent', 'Go to Agents List')}</span>
                   <ArrowRight />
-                </button>
-              )}
-              {preview && (
-                <button
-                  className="expand-scene"
-                  aria-label={t('Trở về 3D', 'Back to 3D')}
-                  title={t('Trở về 3D', 'Back to 3D')}
-                  onClick={expandOffice}
-                >
-                  <span className="stream-state">{failed ? t('Không khả dụng', 'Unavailable') : '3D'}</span>
-                  <span className="stream-caption">
-                    <strong>{focused?.title ?? agents.find((a) => a.id === focus)?.name}</strong>
-                    <Maximize />
-                  </span>
                 </button>
               )}
             </section>
@@ -868,8 +767,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             <Workflows
               visibleGraph={visibleGraph}
               scope={scope}
-              choose={workflow}
-              preview={preview}
+              backToList={() => dimension(fromDesks)}
               dismissPanel={() => show('')}
               work={work}
               ops={ops}
@@ -902,7 +800,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />
           ) : (
-            !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter} />
+            !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
+              view={listView} setView={setList} index={archiveView} archive={archive} dimension={dimension} />
           )}
           <button
             className="assistant-float"

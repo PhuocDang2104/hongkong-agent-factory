@@ -268,20 +268,6 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
           design(false)
           work.pick(id, version)
         } }} compact />
-        <button
-          className="light-button"
-          title={t('Tạo agent', 'New agent')}
-          aria-label={t('Tạo agent', 'New agent')}
-          onClick={() => {
-            design(false)
-            voice(false)
-            browse(false)
-            work.create()
-          }}
-        >
-          <Plus />
-          {t('Tạo agent', 'New agent')}
-        </button>
       </div>
       {blank && !live && !edit && (
         <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>

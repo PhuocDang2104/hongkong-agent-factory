@@ -24,12 +24,13 @@ export type Approval = {
   id:string; run_id:string; status:string; channel:string; target:string; subject:string; body:string
   case_ref:string; revision:string
 }
-type FactoryEvent = { id:number; job_id:string; role:string; status:string; artifact:unknown; at:string }
+type FactoryEvent = { id:number; job_id:string; department?:string; role:string; status:string; artifact:unknown; at:string }
 export type CatalogSkill = {
   skill:string; title:string; tool:string; inputs:string[]; output:string; model:string; mode:string; config:Fields
   provider?:string; can_derive?:boolean
 }
 type Snapshot = {
+  departments?:Record<string,{name:string;tasks:Record<string,string>}>
   jobs:Job[]; desks:Desk[]; runs:Run[]; approvals:Approval[]; events:FactoryEvent[]
   receipts?:{id:string;mode:string;at:string}[]
   skills:{id:string; skill:string; title:string; config:Fields}[]; catalog:CatalogSkill[]; gateway:{mode:string; model:string}
@@ -51,7 +52,7 @@ const byRecency = (a:FactoryEvent, b:FactoryEvent) => b.id - a.id
 
 /** One server-side workspace and one active stream for Query, Canvas, Activity and 3D.
  * No browser storage and no fallback to local studio mutations. */
-export function useEnterprise(openCanvas:() => void, closePanel:() => void, showAgents:()=>void) {
+export function useEnterprise(openCanvas:(query?:boolean) => void, closePanel:() => void, showAgents:()=>void) {
   const [data, load] = useState<Snapshot>()
   const [selected, select] = useState<string>()
   const [error, report] = useState('')
@@ -119,14 +120,14 @@ export function useEnterprise(openCanvas:() => void, closePanel:() => void, show
     return () => source.close()
   }, [watch])
 
-  function open(id?:string, focusCanvas=true) {
+  function open(id?:string, focusCanvas=true, query=true) {
     if (draft && draft.job !== id && !window.confirm('Discard the unsaved workflow preview?')) return
     if (draft?.job !== id) edit(undefined)
     select(id)
     write('')
     report('')
     activate(true)
-    if (focusCanvas) openCanvas()
+    if (focusCanvas) openCanvas(query)
   }
   async function mutate<T = Job>(path:string, body:Fields, version?:number):Promise<T | undefined> {
     if (inflight.current || !data || offline) return

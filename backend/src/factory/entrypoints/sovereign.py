@@ -13,6 +13,7 @@ from factory.bootstrap import studio_generation
 from factory.domain.errors import Rejected, require
 from factory.sovereign import builder, catalog, knowledge, runtime
 from factory.sovereign.db import ACTOR, transaction
+from factory.sovereign.departments import DEPARTMENTS, OWNER
 from factory.sovereign.model import assist
 from .atomix import app
 
@@ -102,6 +103,10 @@ class Copy(Payload):
     config: dict
 
 
+def task_event(row):
+    return row | {"department": OWNER.get(row["role"])}
+
+
 @router.get("/workspace")
 def workspace():
     with transaction(ACTOR, write=False) as db:
@@ -115,7 +120,8 @@ def workspace():
         tickets = [a for a in db.all("approval", 300) if a["release_id"] in visible]
         return {"jobs": jobs, "desks": desks, "runs": runs, "approvals": tickets,
                 "receipts": [db.get("receipt", t["id"]) for t in tickets if t["status"] == "SENT"],
-                "events": db.events(), "gateway": generation.status(),
+                "departments": DEPARTMENTS, "events": [task_event(e) for e in db.events()],
+                "gateway": generation.status(),
                 "skills": [c for c in db.all("skill") if c["tool"] not in denied],
                 "catalog": [c for c in catalog.catalog() if c["tool"] not in denied]}
 
@@ -132,7 +138,7 @@ def events(key: str, last_event_id: Annotated[int, Header()] = 0):
                 batch = reader.events(key, cursor)
             for row in batch:
                 cursor = row["id"]
-                yield f"id: {cursor}\ndata: {json.dumps(row)}\n\n"
+                yield f"id: {cursor}\ndata: {json.dumps(task_event(row))}\n\n"
             if i % 10 == 0:
                 yield ": heartbeat\n\n"
             time.sleep(0.8)

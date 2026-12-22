@@ -1,22 +1,29 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, LayoutGrid, Network, Table2 } from 'lucide-react'
+import { Box, Check, EllipsisVertical, Layers, LayoutGrid, Network, Table2 } from 'lucide-react'
 import { useLanguage } from './language'
 import { usePresence } from './factoryMotion'
 
-const views = { Cards: LayoutGrid, Table: Table2, Graph: Network }
+const views = { Canvas: LayoutGrid, Table: Table2, Graph: Network }
 export type AgentView = keyof typeof views
 const choices = Object.keys(views) as AgentView[]
 
+export function AgentDimensions({three, change}: {three:boolean; change: (three:boolean) => void}) {
+  const {t} = useLanguage()
+  return <div className="switch-mode agent-dimensions" role="group" aria-label={t('Không gian agent','Agent display')}>
+    <button aria-pressed={three} onClick={() => change(true)}><Box/>3D</button>
+    <button aria-pressed={!three} onClick={() => change(false)}><Layers/>2D</button>
+  </div>
+}
+
 export function AgentViewPicker({ view, change }: { view: AgentView; change: (value: AgentView) => void }) {
   const { t } = useLanguage()
-  const labels = { Cards: t('Thẻ', 'Cards'), Table: t('Bảng', 'Table'), Graph: t('Sơ đồ', 'Graph') }
+  const labels = { Canvas: 'Canvas', Table: t('Bảng', 'Table'), Graph: t('Sơ đồ', 'Graph') }
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const options = useRef<HTMLDivElement>(null)
   const showMenu = usePresence(open, options)
   const id = useId()
-  const Icon = views[view]
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
@@ -46,9 +53,10 @@ export function AgentViewPicker({ view, change }: { view: AgentView; change: (va
       items[next].focus()
     }}>
     <button className="agent-view-trigger" ref={trigger} aria-label={t('Chế độ xem agent', 'Agent view') + ' · ' + labels[view]}
+      title={t('Đổi cách hiển thị', 'Change layout') + ' · ' + labels[view]}
       aria-expanded={open} aria-haspopup="menu" aria-controls={open ? id : undefined}
       onClick={() => setOpen(!open)}>
-      <Icon/>{labels[view]}<ChevronDown/>
+      <EllipsisVertical/>
     </button>
     {showMenu && <div id={id} ref={options} role="menu" aria-label={t('Chế độ xem agent', 'Agent views')}>
       {choices.map(name => {

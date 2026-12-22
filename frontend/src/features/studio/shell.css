@@ -90,7 +90,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
 .studio.evening header .languages button:hover { background: transparent }
 @media (max-width: 1050px) {
   .studio header .languages button span { display: none }
-  .studio header .languages button::after { content: attr(data-lang); text-transform: uppercase }
+  .studio header .languages button::after { content: attr(data-short) }
   .studio header .languages button { padding-inline: 10px; font-size: 12px }
 }
 @media (max-width: 400px) {

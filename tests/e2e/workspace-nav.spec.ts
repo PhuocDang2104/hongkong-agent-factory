@@ -47,13 +47,10 @@ test('Factory controls animate on press and dismiss without blocking a quick reo
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(() => localStorage.setItem('atomix.motion', 'true'))
   await page.reload()
-  const query = page.locator('.query-trigger')
-  await expect(query).toHaveAttribute('aria-expanded', 'true')
-  await query.evaluate(async (el: HTMLButtonElement) => {
-    el.click()
-    await new Promise(requestAnimationFrame)
-    el.click()
-  })
+  const query = button(page, 'New Agent')
+  await expect(query).toBeEnabled()
+  await button(page,'Close panel').click()
+  await query.click()
   await expect(page.getByLabel('Message Query')).toBeEditable()
   const launcher = page.locator('.assistant-float')
   const panel = page.locator('.personal-assistant')
@@ -75,7 +72,7 @@ test('Factory controls animate on press and dismiss without blocking a quick reo
     expect(fading).toBe(!reduced)
     await expect(panel).toHaveCount(0)
     await expect(launcher).toBeFocused()
-    await expect(query).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByLabel('Message Query')).toBeEditable()
   }
 })
 
@@ -134,13 +131,15 @@ test('the personal chat launcher preserves history without changing the Query se
   expect(await saved(page, buildKey)).toContain('test inventory tool')
 })
 
-test('Archive contains both views and keeps the selected build', async ({ page }) => {
+test('Archive opens the factory, lists workers and activity and keeps the selected build', async ({ page }) => {
   const rail = page.locator('.rail')
-  await expect(rail.locator('button')).toHaveCount(6)
+  await expect(rail.locator('button')).toHaveCount(5)
   await expect(rail.locator('[aria-label="Archive"] + button')).toHaveAccessibleName('Settings')
   await expect(rail.locator('[aria-label="Workers"],[aria-label="Activity"]')).toHaveCount(0)
   await button(page, 'Archive').click()
   await expect(page).toHaveURL(/view=archive/)
+  await expect(button(page,'Agentic Factory')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Workers').click()
   const session = page.getByLabel('Build session', { exact: true })
   await session.selectOption('industry-radar')
   await expect(page.locator('.team-member')).toHaveCount(10)
@@ -256,7 +255,7 @@ test('agent cards search, run and open history using actual desk data', async ({
   const tap = (name: string) => button(page, name).click()
   await page.getByLabel('Message Query').fill('Build an expense tracker')
   await tap('Send message')
-  await expect(page.locator('.flow-title strong')).toBeVisible()
+  await expect(page.locator('.workflow-editor')).toBeVisible()
   await page.evaluate(key => {
     const existing = JSON.parse(localStorage.getItem(key)!)
     const spec = existing.sessions.find((s: { versions: unknown[] }) => s.versions.length).versions[0].spec
@@ -320,6 +319,6 @@ test('agent cards search, run and open history using actual desk data', async ({
   await expect(picker).toBeInViewport()
   await expect(page.locator('.agent-row').last()).toBeInViewport()
   await picker.click()
-  await page.getByRole('menuitemradio', {name:'Cards'}).click()
+  await page.getByRole('menuitemradio', {name:'Canvas'}).click()
   await expect(page.locator('.agent-card')).toHaveCount(4)
 })

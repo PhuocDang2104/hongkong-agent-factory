@@ -6,7 +6,7 @@
 
 [Nguyên lý ATOMS từ tạo agent đến vận hành](docs/nguyen-ly-atoms.md) · [Đặc tả sản phẩm và kiến trúc](ATOMS.md) · [Bốn trụ cột](https://atoms-vnpt.duckdns.org/#sovereignty) · [Giao diện BFSI](docs/ATOMS-BFSI.pdf)
 
-**[Đặc tả kỹ thuật LangGraph Factory](docs/langgraph-factory.md)** · [Query và 10 vai trò](docs/langgraph-factory.md#factory) · [Decision Model](docs/langgraph-factory.md#decision) · [Neo4j](docs/langgraph-factory.md#data) · [API](docs/langgraph-factory.md#api) · [Nghiệm thu 40 câu](docs/langgraph-factory.md#tests)
+**[Đặc tả kỹ thuật LangGraph Factory](docs/langgraph-factory.md)** · [Query và 5 agent phòng ban](docs/langgraph-factory.md#factory) · [Decision Model](docs/langgraph-factory.md#decision) · [Neo4j](docs/langgraph-factory.md#data) · [API](docs/langgraph-factory.md#api) · [Nghiệm thu 40 câu](docs/langgraph-factory.md#tests)
 
 ## Bản triển khai
 

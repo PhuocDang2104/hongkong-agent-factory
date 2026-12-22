@@ -207,7 +207,7 @@ export function EnterpriseQuery({showAgents}:{showAgents:()=>void}) {
 }
 
 export function EnterpriseActivity({agent}:{agent?:string}) {
-  const {job, events,stream} = useServer()
+  const {job, events,stream,data} = useServer()
   const completed = new Map<string, number>()
   for (const event of events) {
     if (event.status==='DONE' && !completed.has(event.role)) completed.set(event.role,event.id)
@@ -218,7 +218,8 @@ export function EnterpriseActivity({agent}:{agent?:string}) {
     {job && <small>{stream?'Connected':'Snapshot'} · {job.phase} · v{job.version}</small>}
     {events.filter(e => !agent || e.role.toLowerCase()===agent).map(e =>
       <details key={e.id}>
-        <summary><Portrait id={e.role.toLowerCase()}/> {e.role} · {e.status}
+        <summary><Portrait id={e.role.toLowerCase()}/>
+          {e.department && data?.departments?.[e.department]?.name} · {e.role} · {e.status}
           <small>{new Date(e.at).toLocaleTimeString()}</small>
         </summary>
         <Summary value={e.artifact}/>

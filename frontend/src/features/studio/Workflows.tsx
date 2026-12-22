@@ -22,6 +22,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   CirclePlay,
   SlidersHorizontal,
   Maximize,
@@ -59,7 +60,6 @@ import {
   type Choice,
 } from './pipeline'
 import { ChatLive, LiveButton } from './ChatLive'
-import { WorkflowPicker } from './CanvasStart'
 import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
@@ -115,8 +115,7 @@ type Props = {
   work: Workshop
   ops: Operations
   scope: string
-  choose: (id: string) => void
-  preview: boolean
+  backToList: () => void
   dismissPanel: () => void
   inspect: (id: string) => void
   editTool: () => void
@@ -145,9 +144,7 @@ function Editor({
   work,
   desk,
   identity,
-  scope,
-  choose,
-  preview,
+  backToList,
   dismissPanel,
   inspect,
   editTool,
@@ -184,7 +181,7 @@ function Editor({
   const [messages, chat] = useState<Message[]>(loaded.messages)
   const [prompt, write] = useState('')
   const [tab, show] = useState<Tab>('Assistant')
-  const [panel, toggle] = useState(innerWidth > 900)
+  const [panel, toggle] = useState(false)
   const [selected, select] = useState('')
   const [error, fail] = useState('')
   const [saved, save] = useState(true)
@@ -210,21 +207,12 @@ function Editor({
     toggle(true)
   }
   const fitted = () => requestFit((n) => n + 1)
-  // React Flow measures the blocks, but the captions and the floating camera
-  // extend beyond those bounds. Keep them clear when fitting a new graph.
+  // Allow room for the node captions and the floating test button.
   const onFit = () => {
     if (!stage.current) return
     const mobile = innerWidth <= 700
     const compact = mobile && stage.current.clientHeight < innerHeight / 2
-    const reserved = !preview
-      ? compact
-        ? 28
-        : 130
-      : mobile
-        ? compact
-          ? 28
-          : 165
-        : Math.min(255, Math.max(193, innerHeight * 0.18 + 90))
+    const reserved = compact ? 28 : 130
     const bottom = Math.min(reserved, stage.current.clientHeight * 0.38)
     void api?.fitView({
       padding: { x: 0.15, top: compact ? '68px' : '52px', bottom: `${bottom}px` },
@@ -246,7 +234,7 @@ function Editor({
       size.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [api, fit, preview])
+  }, [api, fit])
   useEffect(() => {
     if (beforeDrag.current) return
     try {
@@ -381,45 +369,35 @@ function Editor({
       labelBgStyle: { fill: '#ecfdf5' },
     }
   })
+  const apply = (
+    <button className="apply-draft" type="button"
+      disabled={!ops.ready || publishing || !desk.version || running}
+      title={published
+        ? t('Dùng lại workflow mặc định và giữ bản nháp.', 'Use the default workflow again and keep this draft.')
+        : t('Dùng bản nháp này cho các lần chạy tiếp theo.', 'Use this draft for future runs.')}
+      onClick={async () => {
+        publish(true)
+        const ok = await ops.publish(desk, edit, published ? undefined : snapshot(graph))
+        publish(false)
+        if (ok) {
+          revision(edit + 1)
+          fail('')
+        }
+      }}>
+      <CheckCircle2 />{published ? t('Dùng mặc định', 'Use default') : t('Áp dụng workflow', 'Apply workflow')}
+    </button>
+  )
   return (
-    <section className="workflow-editor" aria-label={t('Trình chỉnh sửa workflow', 'Workflow editor')}>
+    <section className="workflow-editor" aria-label={t('Trình chỉnh sửa workflow', 'Workflow editor') + ' · ' + heading}>
       <div className="flow-bar">
-        <span className="flow-logo">
-          <Workflow />
-        </span>
-        <WorkflowPicker work={work} ops={ops} choose={choose} heading={heading} scope={scope} />
+        <button className="flow-back" onClick={backToList} title={t('Về danh sách agent', 'Back to agent list')}>
+          <ChevronLeft /><span>{t('Về danh sách agent', 'Back to agent list')}</span>
+        </button>
         <span className="flow-saved" role="status">
           {published || saved ? <Check /> : null}
           {published ? t('Đã áp dụng', 'Applied') : saved ? t('Đã lưu bản nháp', 'Draft saved') : t('Chưa lưu bản nháp', 'Draft not saved')}
         </span>
         <span className="flex" />
-        {desk && (
-          <>
-            <button className="flow-action" onClick={() => inspect(desk.id)}
-              title={t('Chạy agent, đặt lịch và xem lịch sử', 'Run this agent, set a schedule or view its history')}>
-              <SlidersHorizontal />
-              {t('Quản lý agent', 'Manage agent')}
-            </button>
-            <button
-              className="flow-action"
-              title={published
-                ? t('Agent sẽ dùng lại workflow mặc định. Bạn vẫn giữ bản nháp này.', 'Use the default workflow again and keep this draft.')
-                : t('Agent sẽ dùng workflow này từ lần chạy tiếp theo.', 'Use this workflow the next time the agent runs.')}
-              disabled={!ops.ready || publishing || !desk.version}
-              onClick={async () => {
-                publish(true)
-                const ok = await ops.publish(desk, edit, published ? undefined : snapshot(graph))
-                publish(false)
-                if (ok) {
-                  revision(edit + 1)
-                  fail('')
-                }
-              }}
-            >
-              {published ? t('Dùng mặc định', 'Use default') : t('Áp dụng workflow', 'Apply workflow')}
-            </button>
-          </>
-        )}
         <button aria-label={t('Hoàn tác', 'Undo')} title={t('Hoàn tác', 'Undo')} disabled={!undo.length} onClick={() => history(true)}>
           <Undo2 />
         </button>
@@ -432,7 +410,7 @@ function Editor({
           onClick={() => {
             replace(defaults())
             select('')
-            show('Assistant')
+            if (tab !== 'Assistant') toggle(false)
           }}
         >
           <RotateCcw />
@@ -451,7 +429,7 @@ function Editor({
             else open('Assistant')
           }}
         >
-          <MessageCircle />
+          <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
         </button>
       </div>
       <div className="flow-layout">
@@ -500,7 +478,7 @@ function Editor({
             onNodeClick={(_, node) => inspectNode(node.id)}
             onPaneClick={() => {
               select('')
-              if (tab === 'Inspector') show('Assistant')
+              if (tab === 'Inspector') toggle(false)
             }}
             onEdgeDoubleClick={(_, edge) =>
               replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
@@ -519,6 +497,7 @@ function Editor({
           </ReactFlow>
           <div className="flow-hint">
             <i />
+            {!panel && !hiddenPanel && <strong>{heading}</strong>}
             {count} {t('bước ·', 'nodes ·')} {graph.edges.length} {t('kết nối', 'connections')}
           </div>
           {(error || (desk && ops.problem)) && (
@@ -590,8 +569,8 @@ function Editor({
                       {published
                         ? t('Agent sẽ dùng workflow này khi bạn chạy ngay hoặc đặt lịch.',
                           'The agent uses this workflow for manual and scheduled runs.')
-                        : t('Chọn “Chạy thử” để xem kết quả. Chọn “Áp dụng workflow” để dùng bản này cho các lần chạy sau.',
-                          'Test this draft to preview the results. Choose “Apply workflow” to use it on the next run.')}
+                        : t('Chọn “Chạy thử” để xem trước kết quả của bản nháp.',
+                          'Select “Test workflow” to preview the results of this draft.')}
                     </p>
                   </div>
                   <div className="flow-disclosure">
@@ -617,11 +596,16 @@ function Editor({
                       <ChatReply text={systemCopy(message.reply, vi)}/>
                     </div>
                   ))}
-                  {desk && (
+                  <details className="workflow-actions">
+                    <summary>{t('Sửa agent', 'Edit agent')} <ChevronDown /></summary>
                     <button className="flow-upgrade" onClick={editTool}>
-                      {t('Sửa trong Query', 'Edit in Query')} <ChevronDown />
+                      <MessageCircle/>{t('Sửa trong Query', 'Edit in Query')}
                     </button>
-                  )}
+                    <button onClick={() => inspect(desk.id)}>
+                      <SlidersHorizontal />{t('Quản lý agent', 'Manage agent')}
+                    </button>
+                    {apply}
+                  </details>
                 </div>
                 <form
                   className="flow-compose"
@@ -665,6 +649,7 @@ function Editor({
                       </small>
                     </div>
                     <progress max={result.order.length} value={step} />
+                    {!running && apply}
                     {!running && (
                       <div className="flow-items">
                         <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>

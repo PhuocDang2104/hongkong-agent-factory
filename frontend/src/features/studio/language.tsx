@@ -39,7 +39,7 @@ export function useLanguage() {
   return { ...context, vi, t: (vietnamese: string, english: string) => vi ? vietnamese : english }
 }
 
-export function LanguageSwitch() {
+export function LanguageSwitch({compact = false}: {compact?:boolean}) {
   const { language, setLanguage, t } = useLanguage()
   return (
     <div className="languages" role="group" aria-label={t('Ngôn ngữ', 'Language')}>
@@ -47,9 +47,9 @@ export function LanguageSwitch() {
       {(['vi', 'en'] as const).map(code => {
         const name = code === 'vi' ? 'Tiếng Việt' : 'English'
         return (
-          <button key={code} lang={code} data-lang={code} aria-label={name}
+          <button key={code} lang={code} data-lang={code} data-short={code === 'vi' ? 'VN' : 'EN'} aria-label={name}
             aria-pressed={language === code} onClick={() => setLanguage(code)}>
-            <span>{name}</span>
+            <span>{compact ? code === 'vi' ? 'VN' : 'EN' : name}</span>
           </button>
         )
       })}

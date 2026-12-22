@@ -157,7 +157,7 @@ function DeskCard({desk}:{desk:Desk}) {
       <strong>{desk.title}</strong>
       <small>{active?'v'+active.version:'Detached'} {desk.schedule && '· '+desk.schedule}</small>
       <span className="flex"/>
-      {job && <button onClick={() => open(job.id)}>Canvas <ArrowUpRight/></button>}
+      {job && <button onClick={() => open(job.id,true,false)}>Canvas <ArrowUpRight/></button>}
       {data?.gateway.mode==='LIVE' && !job?.offline && !job?.without_llm &&
         <label className="sv-check"><input type="checkbox" checked={live} disabled={locked}
           onChange={e=>setLive(e.target.checked)}/>Explain counts with Luna</label>}

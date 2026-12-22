@@ -174,8 +174,8 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     return say('Mở Kỹ năng và công cụ → VNPT. Thêm SmartBot · Nhận tin, chọn Zalo rồi thêm SmartBot · Trả lời để xem trước tin nhắn. Bản demo không gửi tin thật.',
       'Open Skills/Tools → VNPT for SmartVoice, SmartReader, vnSocial and SmartBot. Add SmartBot · Ingest, select Zalo and add SmartBot · Reply to preview a response. File recognition is off in the public demo.')
   if (intent === 'office')
-    return say('Mở chế độ 3D. Chọn Agentic Factory để gặp nhóm phát triển hoặc Agent để xem các agent của bạn. Nhấn Home để đặt lại góc nhìn.',
-      'Open 3D view. Choose Agentic Factory to meet the team or Agents to see your agents. Press Home to reset the view.')
+    return say('Mở Kho lưu trữ để xem nhà máy 3D. Trong mục Agent, chọn 3D để xem các bàn làm việc. Nhấn logo ATOMS để về tòa nhà.',
+      'Open Archive for the 3D factory. In Agents, choose 3D to see the desks. Select the ATOMS logo to return to the building.')
   if (intent === 'builder')
     return say('Mở Query, chọn Tạo agent và nhập “Tạo công cụ theo dõi chi phí”. Vào Canvas và chọn Chạy thử để kiểm tra. Trò chuyện ở đây không thay đổi agent.',
       'Open Query, choose New agent and enter “Build an expense tracker”. Open Canvas and select Test workflow. This chat leaves your agents unchanged.')

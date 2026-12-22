@@ -63,7 +63,7 @@ test('Enterprise Canvas shows real skill pins and sandbox state on each branch',
   await expect(button('Enterprise desks')).toHaveCount(0)
   await expect(page.locator('.agent-card').first()).toBeInViewport()
   await shot(page,'upgrade-desks-mobile')
-  await button('Query').click()
+  await button('New Agent').click()
   await button('Enterprise').click()
   await button('Close panel').click()
   await button('Agents').click()

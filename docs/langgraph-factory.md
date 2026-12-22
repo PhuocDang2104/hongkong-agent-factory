@@ -197,7 +197,7 @@ flowchart TD
 |---|---|---|
 | Demo công khai | [Landing](https://atoms-vnpt.duckdns.org/) → [Agents](https://atoms-vnpt.duckdns.org/?view=agents) | Studio lưu phiên tại trình duyệt. API văn phòng chỉ đọc dữ liệu mô phỏng. Đăng nhập demo chỉ thay đổi điều hướng của tab. |
 | Bản riêng tiêu chuẩn | Socket riêng của `atoms-private` qua SSH | Web có cờ `VITE_ATOMS_PRIVATE`, API và PostgreSQL riêng. Giữ tour văn phòng. |
-| Enterprise trên staging | [Mở đường hầm và vào Studio](runbooks/sovereign.md) → Query → Enterprise | Bật thêm `VITE_ATOMS_UPGRADE`. FastAPI, LangGraph, PostgreSQL, pgvector, Neo4j, S3, gateway và worker chạy trong `atoms-staging`. |
+| Enterprise trên staging | [Mở đường hầm và vào Studio](runbooks/sovereign.md) → **+ New Agent** → Enterprise | Bật thêm `VITE_ATOMS_UPGRADE`. FastAPI, LangGraph, PostgreSQL, pgvector, Neo4j, S3, gateway và worker chạy trong `atoms-staging`. |
 | Mục tiêu tại ngân hàng | VPC do ngân hàng quản lý hoặc triển khai tại chỗ | Phải xác nhận IAM, mạng, chính sách lưu trữ, quyền theo nguồn và quy trình vận hành trước khi dùng dữ liệu thực. |
 
 Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [điều kiện build](../frontend/src/features/studio/deployment.ts), nguồn dữ liệu của màn hình và sự hiện diện của `job.id` trong `GET /api/v1/workspace`. Một phiên trong trình duyệt và một job Enterprise có thể cùng tiêu đề nhưng có vòng đời riêng.
@@ -246,10 +246,16 @@ Bảng dùng tên lệnh ở cấp sản phẩm. Schema `Proposal.command` hiệ
 | **Quality & Risk** | Chạy sandbox và kiểm tra chính sách | `EvalReport`, `PolicyReport` |
 | **Platform Operations** | Đóng gói đúng bản được duyệt | `ReleaseManifest` |
 
-<details>
-<summary>Tra cứu mười tên nút trong mã nguồn và hợp đồng đầu ra</summary>
+Trong [Factory Graph](../backend/src/factory/sovereign/builder.py), mỗi phòng ban là **một agent LangGraph**. [DepartmentAgent](../backend/src/factory/sovereign/departments.py) nhận `BuildState` của lượt dựng. Năm node `product_business`, `architecture`, `engineering`, `quality_risk` và `operations` bàn giao kết quả qua cùng một thread. Bốn điểm xác nhận nằm giữa các phòng ban. Xem [sơ đồ chuyển trạng thái](#engine).
 
-[Danh mục phòng ban](../infra/atomix/seed.sql) gắn tên người với vai trò hiển thị. Trong [Factory Graph](../backend/src/factory/sovereign/builder.py), mỗi vai trò là một hàm có đầu ra kiểm tra được. Một lượt dựng không đòi hỏi mười lần gọi mô hình.
+- Mỗi lần phòng ban xử lý, mọi đầu việc cùng đọc job, bản biên dịch, kết quả đã bàn giao và quyết định ở bước trước. Mã `context_id` của phòng được tính từ thread, phiên bản, digest workflow và checksum đầu vào. Các phiên dựng và đơn vị được cô lập.
+- Tác vụ tuần tự có thể đọc kết quả vừa tạo trong cùng phòng. Ví dụ, tiêu chí nghiệm thu tham chiếu checksum yêu cầu. Ba tác vụ Engineering đọc song song cùng một bản trạng thái. Chỉ sau khi đủ cả ba đầu ra, Engineering mới bàn giao cho Quality & Risk đối chiếu và chạy thử.
+- Tên worker trên tầng 3D biểu thị đầu việc. Sự kiện giữ `role` để giao diện biết tác vụ nào đang chạy và `department` để biết agent phụ trách. Worker không tạo phiên chat, bộ nhớ hay lần gọi mô hình riêng. Khi sửa draft, thread mới giữ phần yêu cầu đã xác nhận và tính lại từ Solution Architecture.
+
+<details>
+<summary>Đối chiếu 10 đầu việc trong mô hình 3D với đầu ra của 5 agent</summary>
+
+[Danh mục phòng ban](../infra/atomix/seed.sql) gắn tên worker với vai trò hiển thị.
 
 | Phòng ban | Vai trò | Đầu ra | Dữ liệu cần kiểm tra |
 |---|---|---|---|
@@ -266,7 +272,7 @@ Bảng dùng tên lệnh ở cấp sản phẩm. Schema `Proposal.command` hiệ
 
 </details>
 
-Mỗi `Artifact` có `name`, `version`, `value` và `checksum`. Pydantic kiểm tra lớp bao gồm phiên bản dương, giá trị khác rỗng và checksum 64 ký tự. Hợp đồng chi tiết nằm trong hàm sinh, bộ biên dịch và kiểm thử từng loại. Không giả định cả mười loại đã có mười JSON Schema độc lập.
+Mỗi `Artifact` mới có `department`, `context_id`, `name`, `version`, `value` và `checksum`. Pydantic kiểm tra lớp bao gồm phiên bản dương, giá trị khác rỗng và checksum 64 ký tự. Hợp đồng chi tiết nằm trong hàm sinh, bộ biên dịch và kiểm thử từng loại. Không giả định cả mười loại đã có mười JSON Schema độc lập.
 
 ### 2.4. Cách chọn chiến lược dựng
 
@@ -314,12 +320,12 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 
 | Vị trí | Thao tác | Ý nghĩa |
 |---|---|---|
-| [Agents](images/agent-views/header-menu.png) | Menu cạnh tiêu đề → Cards, [Table](images/agent-views/header-table.png) hoặc [Graph](images/agent-views/header-graph-mobile.png) | Cards là mặc định. Cards và Table dùng chung dữ liệu, tìm kiếm và lịch sử. Graph chỉ ở danh sách tổng. |
-| [Canvas của một agent](images/agent-views/workflow.png) | Chọn agent từ thẻ hoặc bảng. Chọn từng nút để xem chi tiết. | Skill hình vuông có nhãn dưới biểu tượng. Agent là khối dài. Trên [Canvas Enterprise](images/langgraph/canvas-light.png), nút tròn nét đứt biểu diễn Decision Model được ghim trong `ToolSpec`. Cạnh này không tính vào DAG. |
+| Agents | Chọn **Go to Agents List** trên tòa nhà hoặc **Agents** ở thanh bên. Ở 2D, mở ⋮ để chọn Canvas, Table hoặc Graph. | Canvas hiển thị thẻ mặc định. Table dùng cùng dữ liệu, tìm kiếm và lịch sử. Graph chỉ có ở danh sách tổng. Chọn 3D để xem các bàn. |
+| Workflow của một agent | Mở từ thẻ, bảng hoặc bàn 3D. Chọn nút để xem chi tiết. Bấm **Workflow Assistant** khi cần trợ giúp. | Skill hình vuông có nhãn dưới biểu tượng. Agent là khối dài. Trên [Canvas Enterprise](images/langgraph/canvas-light.png), nút tròn nét đứt biểu diễn Decision Model được ghim trong `ToolSpec`. Cạnh này không tính vào DAG. |
 | [Knowledge Graph](../frontend/src/features/studio/KnowledgeGraph.tsx) | Kéo nền hoặc nút, thu phóng, tìm tên, lọc loại, chọn nút, mở Local Graph rồi đổi độ sâu | Agent tím, Skill xanh ngọc, Tool cam, Workflow xanh dương. Có chú giải, biểu tượng, chiều liên kết, phiên bản, nơi sử dụng và tác động. Nền trắng khi ở chế độ sáng. |
-| 3D Factory và Activity | Theo dõi từng vai trò và đầu ra | Các vai trò nhà máy là bước cố định. Người dùng cấu hình agent do nhà máy tạo. |
+| Archive | Xem Agentic Factory 3D, Workers và Activity | Năm phòng ban thực hiện các đầu việc cố định. Người dùng cấu hình agent do nhà máy tạo. |
 
-[Graph của bản độc lập](../frontend/src/features/studio/knowledgeMap.ts) dựng từ workflow trong trình duyệt. Graph Enterprise lấy dữ liệu đã lọc qua API. Để quản lý bàn Enterprise, vào **Query → Enterprise**, đóng khung Query rồi chọn **Agents**, hoặc chọn **Open Agents** sau Apply.
+[Graph của bản độc lập](../frontend/src/features/studio/knowledgeMap.ts) dựng từ workflow trong trình duyệt. Graph Enterprise lấy dữ liệu đã lọc qua API. Để quản lý bàn Enterprise, vào **+ New Agent → Enterprise**, đóng khung Query rồi chọn **Agents**, hoặc chọn **Open Agents** sau Apply.
 
 <a id="engine"></a>
 
@@ -363,7 +369,7 @@ Bốn hình thoi màu vàng là các điểm `interrupt()` của [Factory Graph]
 
 | Trạng thái | Dữ liệu điều phối | Cách hợp nhất |
 |---|---|---|
-| `BuildState` | `job`, `compiled`, `artifacts`, `answer`, `revise` | Reducer `operator.or_` cho từ điển artifact theo vai trò. `add_edge(["Mia", "Kai", "Nova"], "BUILD")` đợi đủ ba kết quả. |
+| `BuildState` | `job`, `compiled`, `artifacts`, `answer`, `revise` | Mỗi agent bàn giao một tập artifact. Reducer `operator.or_` ghép các tập theo khóa đầu việc. Cạnh `engineering → BUILD` chỉ chạy sau khi đã hợp nhất UI, logic và workflow. |
 | `RunState` | `run_id`, `release_id`, `source`, `values`, `parts`, `result` | Hợp nhất từ điển theo ID nút, cộng danh sách kết quả thành phần rồi đối chiếu khóa nghiệp vụ. |
 | Thread duyệt | Phiếu hành động và câu trả lời của người duyệt | Từng phiếu có điểm dừng riêng. Một phiếu chưa duyệt không giữ toàn bộ đồ thị chạy ở trạng thái chờ. |
 

@@ -22,6 +22,78 @@ def scope():
     return ACTOR | {"tenant": "qa-" + str(uuid4())}
 
 
+def test_five_department_agents_share_one_job_and_handoff(scope):
+    from factory.sovereign.departments import DEPARTMENTS, OWNER
+
+    with transaction(scope) as db:
+        graph = builder.build_graph(db)
+        assert set(graph.nodes) - {"__start__", "__end__", "CONFIRM", "PROPOSE", "BUILD", "TESTED"} == {
+            "product_business", "architecture", "engineering", "quality_risk", "operations"}
+        job = builder.propose(db, None, "web without an LLM")
+        thread = job["thread"]
+
+    for action in ("CONFIRM", "PROPOSE", "TEST", "APPROVE"):
+        with transaction(scope) as db:
+            job = builder.decide(db, job["id"], job["version"], action)
+            assert job["thread"] == thread
+    artifacts = job["artifacts"]
+    assert len({a["context_id"] for a in artifacts.values()}) == 5
+    for version, (department, spec) in enumerate(DEPARTMENTS.items(), 1):
+        group = [artifacts[role] for role in spec["tasks"]]
+        assert {a["version"] for a in group} == {version}
+        assert {a["department"] for a in group} == {department}
+        assert len({a["context_id"] for a in group}) == 1
+    assert artifacts["Ava"]["value"]["requirements"] == artifacts["Iris"]["checksum"]
+    assert job["plan"]["contract"] == artifacts["Owen"]["value"]
+    assert artifacts["Mia"]["value"]["columns"] == job["plan"]["contract"]["fields"]
+    assert set(artifacts["Jude"]["value"]["checksums"]) == set(OWNER) - {"Jude"}
+    with transaction(scope) as db:
+        events = [api.task_event(e) for e in db.events(job["id"]) if e["status"] == "DONE"]
+        assert [e["role"] for e in events] == list(OWNER)
+        assert all(e["department"] == OWNER[e["role"]] for e in events)
+        revised = builder.revise(db, job["id"], job["version"], query="Only universities")
+        assert revised["thread"] != thread and revised["phase"] == "BUILD"
+        assert set(revised["artifacts"]) == set(OWNER) - {"Theo", "Zara", "Jude"}
+        for name, row in revised["artifacts"].items():
+            assert (row["context_id"] == artifacts[name]["context_id"]) == (name in ("Iris", "Ava"))
+
+
+def test_resume_legacy_parallel_workers_at_build(scope):
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from langgraph.graph import START, StateGraph
+    from langgraph.types import interrupt
+    from factory.sovereign.departments import BuildState
+
+    with transaction(scope) as db:
+        job = builder.propose(db, None, "web without an LLM")
+        builder.decide(db, job["id"], 1, "CONFIRM")
+        job = builder.decide(db, job["id"], 2, "PROPOSE")
+        # Recreate the old join channel on a separate thread. No copy of the old
+        # builder is needed to exercise its interrupted checkpoint format.
+        job["thread"] = str(uuid4())
+        for row in job["artifacts"].values():
+            row.pop("department")
+            row.pop("context_id")
+        db.put("job", job, replace=True)
+        legacy = StateGraph(BuildState)
+        workers = ["Mia", "Kai", "Nova"]
+        for name in workers:
+            legacy.add_node(name, lambda state: {"artifacts": {}})
+            legacy.add_edge(START, name)
+        legacy.add_node("BUILD", lambda state: {"answer": interrupt({"phase": "BUILD"})})
+        legacy.add_edge(workers, "BUILD")
+        graph = legacy.compile(checkpointer=PostgresSaver(db.conn))
+        state = graph.invoke({"job": job, "artifacts": job["artifacts"], "compiled": builder.compile_job(job)},
+                             db.thread("factory", job["thread"]), durability="sync")
+        assert state["__interrupt__"][0].value["phase"] == "BUILD"
+
+    with transaction(scope) as db:
+        tested = builder.decide(db, job["id"], 3, "TEST")
+        assert tested["thread"] == job["thread"] and tested["phase"] == "TESTED"
+        assert tested["reports"]["Theo"]["passed"] and "Jude" not in tested["artifacts"]
+        assert builder.decide(db, job["id"], 4, "APPROVE")["phase"] == "APPROVED"
+
+
 def test_checkpoint_scope_and_two_tabs(scope):
     with transaction(scope) as db:
         job = builder.propose(db, None, "web without an LLM")

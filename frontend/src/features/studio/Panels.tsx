@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
   Bot,
   ChevronRight,
-  CirclePlus,
+  Factory,
   Layers,
   LockKeyhole,
   FileInput,
@@ -36,7 +36,7 @@ import { Portrait } from './Portrait'
 import { Query } from './Query'
 import { enterpriseEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
-import { AgentViewPicker, type AgentView } from './AgentViewPicker'
+import { AgentDimensions, AgentViewPicker, type AgentView } from './AgentViewPicker'
 import { BankLibrary } from './BankLibrary'
 import { useServer } from './enterprise'
 import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
@@ -146,7 +146,7 @@ export function Finder({
           type="search"
           value={filter ?? q}
           aria-label={filter === undefined ? t('Tìm kiếm trong Factory', 'Search workspace') : label}
-          placeholder={filter === undefined ? t('Tìm agent, nhân sự và công việc', 'Search agents, workers and tasks') : label}
+          placeholder={label}
           onFocus={() => open(true)}
           onChange={(e) => {
             if (filter !== undefined) return onFilter(e.target.value)
@@ -211,35 +211,45 @@ export function Finder({
   )
 }
 
-export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'Agents' | 'Archive'; filter: string }) {
+export type ArchiveView = 'Factory' | 'Workers' | 'Activity'
+
+export function ArchiveTabs({index, change}: {index:ArchiveView; change:(view:ArchiveView)=>void}) {
+  const {t} = useLanguage()
+  return <div role="group" className="switch-mode archive-views" aria-label={t('Chế độ xem kho lưu trữ', 'Archive views')}>
+    <button aria-pressed={index === 'Factory'} onClick={() => change('Factory')}>
+      <Factory /> Agentic Factory
+    </button>
+    <button aria-pressed={index === 'Workers'} onClick={() => change('Workers')}>
+      <UsersRound /> {t('Nhân sự', 'Workers')}
+    </button>
+    <button aria-pressed={index === 'Activity'} onClick={() => change('Activity')}>
+      <Activity /> {t('Hoạt động', 'Activity')}
+    </button>
+  </div>
+}
+
+export function DirectoryPage({ page, filter, view, setView, index, archive, dimension, ...actions }: Actions & {
+  page:'Agents'|'Archive'; filter:string; view:AgentView; setView:(view:AgentView)=>void
+  index:ArchiveView; archive:(index:ArchiveView)=>void; dimension:(three:boolean)=>void
+}) {
   const { vi, t } = useLanguage()
-  const [view, setView] = useState<AgentView>('Cards')
   const server = useServer()
-  const [index, setIndex] = useState<'Workers' | 'Activity'>('Workers')
   const { work, inspect } = actions
   const { run } = work
   return (
     <section className={'workspace page-' + page.toLowerCase()} aria-label={t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page + ' workspace')}>
       <div className="work-tools">
-        <h2>{t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page)}</h2>
         {page === 'Agents' ? <>
+          <AgentDimensions three={false} change={dimension}/>
           <AgentViewPicker view={view} change={setView}/>
-          {view !== 'Cards' && <small>{actions.ops.desks.length} {t('agent', actions.ops.desks.length === 1 ? 'agent' : 'agents')}</small>}
         </> : (
           <>
-            <div role="group" className="switch-mode archive-views" aria-label={t('Chế độ xem kho lưu trữ', 'Archive views')}>
-              <button aria-pressed={index === 'Workers'} onClick={() => setIndex('Workers')}>
-                <UsersRound /> {t('Nhân sự', 'Workers')}
-              </button>
-              <button aria-pressed={index === 'Activity'} onClick={() => setIndex('Activity')}>
-                <Activity /> {t('Hoạt động', 'Activity')}
-              </button>
-            </div>
+            <ArchiveTabs index={index} change={archive}/>
             {!server.active && <SessionSelect work={work} />}
           </>
         )}
         <span className="flex" />
-        {page === 'Agents' && <button className="primary new-agent" onClick={() => work.create()}><CirclePlus /> {t('Tạo agent', 'New agent')}</button>}
+        {page === 'Agents' && work.bank && <BankLibrary bank={work.bank} />}
         {page === 'Archive' && index === 'Activity' && !server.active && run.ready && <DownloadTool run={run} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (
@@ -248,7 +258,6 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
         {page === 'Agents' ? (
           <>
             {server.active && <EnterpriseDesks filter={filter} inline/>}
-            {work.bank && <BankLibrary bank={work.bank} />}
             <Library {...actions} filter={filter} table={view === 'Table'} />
           </>
         ) : server.active && index==='Activity' ? (
@@ -313,7 +322,8 @@ function FactoryProfile({ run, person }: { run: Run; person: Person }) {
         <span><strong>{person.name}</strong><small>{person.role}</small></span>
         <Status state={person.state} />
       </div>
-      <div className="profile-lock"><LockKeyhole /> {t('Mẫu có sẵn · Chỉ đọc', 'Factory preset · Read only')}</div>
+      <div className="profile-lock"><LockKeyhole /> {run.stages.find(s=>s.id===person.room)?.name}
+        {t(' · Đầu việc chỉ đọc', ' · Read-only task')}</div>
       <p>{vi ? workerDuties[person.id] : duties[person.id] ?? person.task?.detail}</p>
       <div className="profile-flow" role="group" aria-label={t('Đầu vào và đầu ra', 'Input and output')}>
         <div><FileInput /><small>{t('Đầu vào', 'Input')}</small><b>{input}</b></div>
@@ -390,7 +400,7 @@ export function Sidebar({
           {person && <EnterpriseActivity agent={person.id}/>}
         </div>
       ) : mode === 'Query' ? (
-        <Query work={work} openDesk={actions.openDesk} />
+        <Query key={run.session.id} work={work} openDesk={actions.openDesk} />
       ) : (
         <>
           {mode !== 'Agents' && (

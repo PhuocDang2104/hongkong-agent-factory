@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', async ({ page }) => {
+test('A 3D desk opens the chosen workflow and returns to the same floor', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -8,36 +8,29 @@ test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', a
   test.setTimeout(180000)
   await page.goto('/?view=building')
   const enter = async () => {
-    await expect(page.locator('.enter')).toBeVisible()
+    if (await page.locator('.enter').count()) {
+      await button('Go to Agents List').click()
+      await button('3D').click()
+    }
+    const scene = page.locator('.world canvas')
+    await expect(scene).toHaveAttribute('data-view','library',{timeout:45000})
+    await expect(scene).toHaveAttribute('data-occupied','1')
     await expect(page.locator('.workflow-editor')).toHaveCount(0)
-    await page.locator('.floor-tabs').getByRole('button', { name: 'Agents', exact: true }).click()
-    await expect(page.locator('.desk-item')).toHaveCount(1)
-    await expect(page.locator('.workflow-editor')).toHaveCount(0)
-    await page.locator('.desk-item').filter({ hasText: 'Industry Radar' }).click()
-    await expect(page.locator('.flow-title strong')).toHaveText('Industry Radar')
-    await expect(page.locator('.flow-preview')).toBeVisible()
+    await button('Inspect Industry Radar at desk 01').click()
+    await expect(page.locator('.workflow-editor')).toHaveAccessibleName(/Industry Radar/)
+    await expect(page.locator('.flow-side, .work-drawer, .flow-preview')).toHaveCount(0)
+    await expect(scene).toBeHidden()
   }
-  await button('Canvas').click()
+  await button('New Agent').click()
   await expect(page.getByRole('heading', {name:'Build an agent'})).toBeVisible()
   await expect(page.getByLabel('Message Query')).toBeVisible()
   await button('ATOMS home').click()
   await enter()
   await expect(page.locator('.skill-block')).toHaveCount(11)
-  const preview = page.locator('.flow-preview .world canvas')
-  await expect(preview).toHaveAttribute('data-view', 'library', { timeout: 45000 })
-  await expect(preview).toHaveAttribute('data-occupied', '1')
-  const box = (await preview.boundingBox())!
-  const graph = (await page.locator('.flow-stage').boundingBox())!
-  expect(box.width).toBeLessThan(300)
-  expect(box.height).toBeGreaterThan(90)
-  expect(Math.abs(graph.y + graph.height - box.y - box.height - 21)).toBeLessThan(2)
-  expect(Math.abs(graph.x + graph.width - box.x - box.width - 20)).toBeLessThan(2)
-  await expect(page.locator('.stream-caption')).toHaveText('Industry Radar')
-  const caption = page.locator('.kind-model .skill-caption')
-  await expect.poll(async () => {
-    const label = (await caption.boundingBox())!
-    return label.y + label.height
-  }).toBeLessThan(box.y)
+  await expect(page.locator('.kind-model .skill-caption')).toBeInViewport()
+  await button('Workflow assistant').click()
+  await expect(page.getByLabel('Edit workflow',{exact:true})).toBeVisible()
+  await button('Close workflow panel').click()
   await button('Test workflow').click()
   await expect(page.locator('.flow-items p')).toHaveCount(5)
   await button('Return to chat').click()
@@ -52,13 +45,14 @@ test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', a
   await expect(page.locator('.flow-items p')).toHaveCount(4)
   await button('Apply workflow').click()
   await expect(button('Use default')).toBeVisible()
-  await button('Back to 3D').click()
+  await button('Back to agent list').click()
   await expect(page.locator('.workflow-editor')).toHaveCount(0)
-  await expect(page.locator('.floor-tabs button').last()).toHaveAttribute('aria-pressed', 'true')
+  await expect(button('3D')).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
   await enter()
   await expect(page.locator('.kind-linkedin')).toHaveCount(1)
   await button('Archive').click()
+  await button('Workers').click()
   await page.locator('.team-member').filter({ hasText: 'Business Analyst' }).click()
   await button('View profile').click()
   await expect(page.locator('.factory-profile')).toContainText('Business Analyst')
@@ -70,7 +64,7 @@ test('Selecting a desk docks 3D and opens only the chosen agent’s workflow', a
   await expect(page.locator('.kind-filter')).toHaveCount(1)
   await button('Dark mode').click()
   await page.setViewportSize({ width: 390, height: 844 })
-  await button('Close workflow panel').click()
+  await expect(page.locator('.flow-side')).toHaveCount(0)
   await button('Test workflow').click()
   await expect(page.locator('.flow-items p')).toHaveCount(4)
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)

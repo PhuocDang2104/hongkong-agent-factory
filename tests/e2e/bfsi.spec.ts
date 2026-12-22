@@ -26,7 +26,7 @@ async function runCards(page:Page, samples:string[]) {
   }
 }
 async function build(page:Page, prompt:string, title:string, expected:string) {
-  await page.locator('.new-agent').click()
+  await page.getByRole('button',{name:'New Agent',exact:true}).click()
   const input = page.getByLabel('Message Query')
   await input.fill(prompt)
   await input.press('Enter')
@@ -78,7 +78,7 @@ test('Compliance reviews remediation, evidence, grants, recurrence and separate 
   await page.locator('[data-node="Source:BC-18"]').press('Enter')
   await expect(page.locator('.kg-view')).toContainText('Closure evidence')
   await page.locator('.agent-view-trigger').click()
-  await page.getByRole('menuitemradio',{name:'Cards',exact:true}).click()
+  await page.getByRole('menuitemradio',{name:'Canvas',exact:true}).click()
   await build(page,'Tạo agent tìm lỗi tái diễn qua các kỳ kiểm tra','Recurring findings','2026-Q4')
   await page.locator('.rail [aria-label="Log out"]').click()
   await page.waitForURL(/\/$/)
