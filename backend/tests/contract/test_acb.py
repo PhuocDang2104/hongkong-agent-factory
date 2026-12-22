@@ -1,9 +1,32 @@
 from collections import Counter
+from email.utils import parsedate_to_datetime
+from xml.etree import ElementTree as ET
 
 import pytest
 
 from factory.acb import records
-from factory.acb_publication import documents
+from factory.acb_publication import banking_rss, documents, signals_html
+
+
+def test_rss_publication():
+    rows = records()["feeds"]
+    rows[0]["title"] = "Banking & finance <news>"
+    items = ET.fromstring(banking_rss(rows)).findall("channel/item")
+    assert len(items) == 11
+    for item, record in zip(items, [r for r in rows if r["policy"] == "TT-07"], strict=True):
+        assert item.findtext("guid") == record["code"]
+        assert item.findtext("title") == record["title"]
+        assert parsedate_to_datetime(item.findtext("pubDate")).date().isoformat() == record["date"]
+
+
+def test_ai_publication_escapes_content_and_hides_other_channels():
+    rows = records()["feeds"]
+    rows[-1]["title"] = "</h2><script>private</script>"
+    rows.append({**rows[-1], "channel": "Internal", "title": "Internal agenda"})
+    page = signals_html(rows)
+    assert page.count('<article ') == page.count('data-authorized="true"') == 10
+    assert "NEWS-AI-01" in page and "NEWS-BANK-" not in page and "Internal agenda" not in page
+    assert "<script>" not in page and "&lt;script&gt;" in page
 
 
 def test_references_and_totals():

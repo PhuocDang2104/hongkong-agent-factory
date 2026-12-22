@@ -1,5 +1,8 @@
 """Build the public exercise on the VM, offline. The web runtime needs no PDF authoring library."""
 import base64
+from datetime import date, datetime, time, timedelta, timezone
+from email.utils import format_datetime
+from html import escape as html_escape
 from io import BytesIO
 import json
 import textwrap
@@ -8,6 +11,42 @@ from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from .acb import records
+
+
+def banking_rss(items):
+    root = ET.Element("rss", version="2.0")
+    channel = ET.SubElement(root, "channel")
+    ET.SubElement(channel, "title").text = "ATOMS · Banking & finance"
+    ET.SubElement(channel, "link").text = "https://atoms-vnpt.duckdns.org/"
+    ET.SubElement(channel, "description").text = "ATOMS training edition"
+    zone = timezone(timedelta(hours=7))
+    for row in items:
+        if row["policy"] != "TT-07" or row["channel"] != "RSS":
+            continue
+        item = ET.SubElement(channel, "item")
+        ET.SubElement(item, "guid", isPermaLink="false").text = row["code"]
+        ET.SubElement(item, "title").text = row["title"]
+        ET.SubElement(item, "category").text = row["topic"]
+        stamp = datetime.combine(date.fromisoformat(row["date"]), time(8), zone)
+        ET.SubElement(item, "pubDate").text = format_datetime(stamp)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def signals_html(items):
+    # Only the locally authored AI bulletin can be marked for public syndication.
+    parts = ['<!doctype html><html lang="vi"><meta charset="utf-8">',
+             '<title>ATOMS · Agentic AI</title><main><h1>ATOMS · Agentic AI</h1>']
+    for row in items:
+        if row["policy"] != "AI-08" or row["channel"] not in {"X", "Facebook", "RSS"}:
+            continue
+        r = {k: html_escape(v) for k, v in row.items()}
+        parts.append(
+            f'<article data-code="{r["code"]}" data-channel="{r["channel"]}" '
+            f'data-topic="{r["topic"]}" data-visibility="public" data-authorized="true">'
+            f'<h2>{r["title"]}</h2>{r["channel"]} · {r["publisher"]} · {r["code"]} · '
+            f'<time datetime="{r["date"]}">{r["date"]}</time></article>'
+        )
+    return "".join(parts) + "</main><footer>ATOMS · Bản tin diễn tập</footer></html>"
 
 
 def pdf(row):

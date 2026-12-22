@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from factory.acb_publication import banking_rss, signals_html
+
 
 class Room(BaseModel):
     id: str
@@ -84,6 +86,23 @@ def office(response: Response, workspace: str = "") -> Office:
             return Office.model_validate(dict(row))
     except (SQLAlchemyError, ValueError):
         raise HTTPException(503, "Office temporarily unavailable") from None
+
+
+@app.get("/api/v1/acb/feeds/{name}")
+def feed(name: str) -> Response:
+    if name not in {"banking.rss", "signals.html"}:
+        raise HTTPException(404)
+    try:
+        with app.state.engine.connect() as conn:
+            items = conn.scalar(text("SELECT bank->'feeds' FROM acb_publication"))
+    except SQLAlchemyError:
+        raise HTTPException(503, "Feed unavailable") from None
+    if not items:
+        raise HTTPException(503, "Feed unavailable")
+    headers = {"Cache-Control": "no-store"}
+    if name == "banking.rss":
+        return Response(banking_rss(items), media_type="application/rss+xml", headers=headers)
+    return Response(signals_html(items), media_type="text/html", headers=headers)
 
 
 @app.get("/api/v1/acb/documents/{name}")

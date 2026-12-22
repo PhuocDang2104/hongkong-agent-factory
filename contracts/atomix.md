@@ -8,7 +8,11 @@ Every row has a stable code. Amounts are integer VND, dates ISO, and times use A
 GET `/api/v1/acb/documents/{code}.{pdf|docx}` serves only published synthetic policy attachments.
 Guests keep Industry Radar. The employee starts with procurement, banking news and AI signals.
 Separate browser stores hold their sessions, workflows, schedules, runs, skills and assistant history.
-Runs read a dated edition, or locally supplied feed text. No outbound collection, bank access, payment or mail.
+For each manual or scheduled news run the browser reads GET `/api/v1/acb/feeds/banking.rss`
+or GET `/api/v1/acb/feeds/signals.html` on the same origin. These two publications expose only
+the dated synthetic edition. RSS items carry the source code as guid. HTML articles carry it as
+data-code, alongside channel, visibility and permission. A local text override bypasses the fetch.
+Source failure leaves prior receipts intact. No external collection, bank access, payment or mail.
 The private knowledge worker independently indexes the same edition under its existing scoped identity.
 No public route reads its database, graph, objects, documents or user history.
 
