@@ -1,5 +1,18 @@
 # Nghiệm thu ATOMS
 
+## Thu gọn Query trên Canvas · 22/12/2026
+
+[Thay đổi c448019](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](vnpt-ai.md)
+
+Web công khai và giao diện Enterprise staging dùng cây mã `9bb4d069b252a6e0c975fbcd42ae830119e6724d`. Kết quả đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca trình duyệt công khai, 6 ca Enterprise và 2 ca riêng cho tính năng nhập tệp. Bộ công khai bỏ qua 1 ca dành cho trang nội bộ.
+
+Trên `phuoc-web-vm`, kiểm tra [Canvas công khai](https://atoms-vnpt.duckdns.org/?view=canvas) bằng Chromium với chế độ giảm chuyển động. Ảnh chụp tại `qa/query-c448019/shots/` gồm `query-en.png` (1917 × 906) và `query-vi.png` (390 × 844).
+
+- Thanh điều hướng khi mở Query chỉ còn Activity và Query. Workers vẫn truy cập được từ Activity. Thanh điều hướng chính và trợ lý cá nhân giữ nguyên.
+- Khi tạo agent, hàng nút soạn tin chỉ còn Chat Live và Gửi. Đã bỏ nút mẫu, nút VNPT AI và hai dòng ghi chú mặc định. Cảnh báo lỗi lưu vẫn được giữ.
+- Cả hai ngôn ngữ đều không tràn ngang. Nhập bản nháp, mở Skills bằng bàn phím, mở hộp nhập tệp rồi nhấn Esc, trở lại Message và chuyển qua Activity. Nội dung vẫn còn, không phát sinh POST hay lỗi JavaScript.
+- Kiểm thử riêng với dữ liệu tổng hợp xác nhận SmartVoice và SmartReader chỉ gửi tệp sau khi người dùng đồng ý. Trình duyệt giả lập phản hồi nhận dạng. Kiểm tra trên Enterprise staging xác nhận vẫn chặn đường dẫn tải tệp, liên kết GoMeet và micro Chat Live của bản nội bộ.
+
 ## Giải thích agent và hiển thị câu trả lời · 22/12/2026
 
 [Bản sửa chat](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51018878476)
