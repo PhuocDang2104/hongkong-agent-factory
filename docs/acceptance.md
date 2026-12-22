@@ -1,5 +1,20 @@
 # Nghiệm thu ATOMS
 
+## Triển khai landing và ba môi trường trên Google Cloud · 22/12/2026
+
+[Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.
+
+| Phạm vi | Kết quả |
+|---|---|
+| Kiểm thử và build | Ruff, 15 kiểm thử hợp đồng API, ESLint, 56 kiểm thử frontend, TypeScript và build độc lập đều đạt. Đã build lại web và API cho cả ba môi trường. |
+| [Demo công khai](https://atoms-vnpt.duckdns.org/) | `deploy` và `smoke` qua HTTPS. 7 ca đạt, bỏ qua 1 ca chỉ dành cho bản riêng. Kiểm tra thêm luồng giới thiệu và đăng nhập ở 360 × 780 khi tắt WebGL và dịch vụ giọng nói cũng đạt. |
+| Landing | SHA-256 của `finale.js` tải qua HTTPS khớp mã nguồn. Kiểm tra FAQ, liên kết đăng nhập và cảnh cuối ở 1440 × 832 tiếng Anh, 390 × 844 và 320 × 690 tiếng Việt. Không tràn chiều ngang. Ảnh nằm trong `faq-*.png` và `finale-*.png`. |
+| Bản riêng | `private` và `verify-private` qua socket. 11 ca đạt, bỏ qua 5 ca riêng cho landing công khai. |
+| Enterprise staging | `sovereign-api` và `sovereign-web` hoàn tất. 9 dịch vụ hoạt động. Khi kiểm tra, Graph trả `NEO4J` và `pending=0`. Bộ `sovereign-test` đạt 166 ca, gồm các ca hợp đồng VNPT. 6 ca `sovereign-qa` đạt với dữ liệu mô phỏng. |
+| Hồi quy và kiểm tra khóa | `sovereign-regression` đạt 11 ca, bỏ qua 5 ca chỉ áp dụng cho landing công khai. `sovereign-audit` không phát hiện khóa gateway trong tệp Git, bản web staging, log staging và bằng chứng của bản triển khai. |
+
+Ba volume PostgreSQL riêng được giữ nguyên. Các kiểm tra tích hợp trên máy chủ trong mục này cập nhật kết quả của những bản xem trước landing bên dưới. Ảnh `horizon-lake.webp` đang được dùng ở cảnh cuối. Quyền sử dụng ảnh khi phát hành công khai vẫn chưa được xác nhận trong repo.
+
 ## Luồng nhà máy theo phòng ban · 22/12/2026
 
 - Đối chiếu [luồng hiện tại](langgraph-factory.md#so-do-tong) với `builder.py` và `compiler.py`. Bản sửa đi thẳng tới Solution Architecture. Dùng lại release vẫn phải qua thử và duyệt. Apply được tách khỏi đóng gói manifest.
