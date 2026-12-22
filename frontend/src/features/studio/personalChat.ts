@@ -1,4 +1,5 @@
 import { localIntent, type Intent } from './smartbotIntent'
+import { lookup, type Bank } from './bank'
 
 export type Language = 'vi' | 'en'
 type Task = 'checklist' | 'email' | 'summary'
@@ -7,7 +8,8 @@ type Turn = { prompt: string; reply: Reply }
 type Conversation = { id: number; turns: Turn[]; draft: string }
 export type PersonalChats = { language: Language; selected: number; history: Conversation[] }
 
-export const personalChatKey = 'vnpt.personal-assistant.v1'
+import { scoped } from './employee'
+export const personalChatKey = scoped('vnpt.personal-assistant.v1')
 export const promptLimit = 2000
 
 export function emptyChats(language: Language): PersonalChats {
@@ -50,12 +52,14 @@ export function updateDraft(chats: PersonalChats, draft: string): PersonalChats 
   return { ...chats, history }
 }
 
-export function postMessage(chats: PersonalChats, input: string, predicted?: Intent): PersonalChats {
+export function postMessage(chats: PersonalChats, input: string, predicted?: Intent, bank?: Bank): PersonalChats {
   const prompt = input.trim()
   if (!prompt || prompt.length > promptLimit) return chats
   const history = chats.history.map(chat => {
     if (chat.id !== chats.selected) return chat
-    const reply = respond(prompt, chats.language, chat.turns, predicted ?? localIntent(prompt))
+    const text = bank && !chat.turns.at(-1)?.reply.waiting && lookup(bank, prompt, chats.language === 'vi')
+    const reply = text ? { language: chats.language, text } :
+      respond(prompt, chats.language, chat.turns, predicted ?? localIntent(prompt))
     return { ...chat, draft: chat.draft === input ? '' : chat.draft, turns: [...chat.turns, { prompt, reply }] }
   })
   return { ...chats, history }

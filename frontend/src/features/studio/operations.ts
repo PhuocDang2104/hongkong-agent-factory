@@ -1,9 +1,12 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
+import { bankAction, bankActions, procurement, watch, type Bank } from './bank'
+import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
 import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
 
 export const actions = {
+  ...bankActions,
   radar: 'Industry Radar workflow',
   digest: 'Find new headlines',
   summary: 'Summarize by topic',
@@ -43,6 +46,7 @@ export type RecordState = {
 }
 export type Registry = Record<string, RecordState>
 export type Desk = {
+  bank?: Bank
   id: string
   index: number
   session: Session
@@ -82,9 +86,9 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report',
+      action: bankAction(desk.id) ?? (desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
-      source: sampleFeed,
+      source: bankAction(desk.id) ? '' : sampleFeed,
       next: '',
       frequency: 'off',
       clock: '09:00',
@@ -98,6 +102,13 @@ export function initialRecord(desk: Desk): RecordState {
 export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (desk.id === starter.id) return radar()
   const action = record.settings.action
+  if (action === 'sourcing' || action === 'banking' || action === 'signals') {
+    const source = { sourcing: 'PR · RFQ · PO', banking: 'Banking RSS', signals: 'X · Facebook · RSS' }[action]
+    const output = { sourcing: 'Review queue', banking: 'Banking brief', signals: 'AI digest' }[action]
+    const nodes = [block('operation', 0, 140, source), block('parse', 210, 140),
+      block('unique', 420, 140), block('output', 630, 140, output)]
+    return { nodes, edges: [wire('operation', 'parse'), wire('parse', 'unique'), wire('unique', 'output')] }
+  }
   const base = deskGraph(actions[action], action)
   let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
   // A selected VNPT source replaces the example record totals in a new build.
@@ -179,6 +190,7 @@ export function configure(
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
     !Object.hasOwn(actions, settings.action) ||
+    (bankAction(id) ? bankAction(id) !== settings.action : Object.hasOwn(bankActions, settings.action)) ||
     (settings.action === 'radar') !== (id === starter.id) ||
     !Object.hasOwn(frequencies, settings.frequency) ||
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.clock) ||
@@ -187,6 +199,7 @@ export function configure(
     throw Error('Check the operation, time and keyword settings.')
   }
   if (settings.action === 'summary' || settings.action === 'digest') headlines(settings.source)
+  if (bankAction(id)) operationResult(desk, { ...old, settings })
   const sameClock = settings.frequency === old.settings.frequency && settings.clock === old.settings.clock
   const result = {
     ...records,
@@ -316,6 +329,13 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
   const { settings } = state
   const { action } = settings
   let output
+  if (action === 'sourcing' || action === 'banking' || action === 'signals') {
+    if (!desk.bank) throw Error('ACB edition unavailable.')
+    const vi = typeof document !== 'undefined' && document.documentElement.lang === 'vi'
+    const result = action === 'sourcing' ? procurement(desk.bank, vi)
+      : watch(desk.bank, action === 'signals', settings.source, settings.keywords, vi)
+    return { ...result, seen: state.seen }
+  }
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
   }

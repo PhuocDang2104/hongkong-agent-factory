@@ -13,6 +13,7 @@ import {
   restoreChats, updateDraft, type PersonalChats,
 } from './personalChat'
 import './personal-assistant.css'
+import type { Bank } from './bank'
 
 const starters: { icon: LucideIcon; label: [string, string]; prompt: [string, string] }[] = [
   {
@@ -33,6 +34,17 @@ const starters: { icon: LucideIcon; label: [string, string]; prompt: [string, st
   },
 ]
 
+const employeeStarters: typeof starters = [
+  { icon: ListChecks, label: ['Kiểm tra yêu cầu mua sắm', 'Review a purchase request'],
+    prompt: ['PR-26-003 còn thiếu gì?', 'What is missing on PR-26-003?'] },
+  { icon: CalendarClock, label: ['Rà soát phục hồi dịch vụ', 'Review service recovery'],
+    prompt: ['Dịch vụ nào vượt RTO hoặc RPO?', 'Which services missed RTO or RPO?'] },
+  { icon: PanelsTopLeft, label: ['Đối soát lô giao dịch', 'Reconcile batches'],
+    prompt: ['Lô giao dịch nào bị lệch?', 'Show batch exceptions'] },
+  { icon: Mail, label: ['Điểm tin AI', 'Read AI signals'],
+    prompt: ['Bản tin AI tuần này', 'AI signals this week'] },
+]
+
 // When browser storage is blocked, reopening the dialog still works in this tab.
 let temporary: PersonalChats | undefined
 function load(language: PersonalChats['language']) {
@@ -41,7 +53,7 @@ function load(language: PersonalChats['language']) {
   catch { return temporary = emptyChats(language) }
 }
 
-export function PersonalAssistant({ close: onClose }: { close: () => void }) {
+export function PersonalAssistant({ close: onClose, bank }: { close: () => void; bank?: Bank }) {
   const { language, vi, t, setLanguage } = useLanguage()
   const modal = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -119,7 +131,7 @@ export function PersonalAssistant({ close: onClose }: { close: () => void }) {
       request.current = null
       wait(false)
     }
-    const next = postMessage(chats, text, intent)
+    const next = postMessage(chats, text, intent, bank)
     if (next === chats) return
     save(next)
     input.current?.focus()
@@ -185,7 +197,7 @@ export function PersonalAssistant({ close: onClose }: { close: () => void }) {
             <p>{t('Cuộc trò chuyện này tách biệt với Query và các agent của bạn.',
               'This chat stays separate from Query and your agents.')}</p>
             <div className="pa-start" inert={confirming || pending}>
-              {starters.map(({ icon: Icon, label, prompt }) => (
+              {(bank ? employeeStarters : starters).map(({ icon: Icon, label, prompt }) => (
                 <button key={label[1]} title={t(...prompt)} onClick={() => send(t(...prompt))}>
                   <Icon /><span>{t(...label)}</span><ArrowUpRight />
                 </button>

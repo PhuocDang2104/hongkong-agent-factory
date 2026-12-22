@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react'
 import { actions, defaultWorkflow, initialRecord, operationResult, type Desk } from './operations'
+import { scoped } from './employee'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
 import { lockedRules, starter } from './factory'
@@ -151,7 +152,7 @@ function Editor({
   const rulesOnly = lockedRules(desk.session)
   const skills = available(work, rulesOnly)
   const defaults = () => defaultWorkflow(desk, record)
-  const key = 'atomix.flow.v1.' + identity
+  const key = scoped('atomix.flow.v1.' + identity)
   const [loaded] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null')

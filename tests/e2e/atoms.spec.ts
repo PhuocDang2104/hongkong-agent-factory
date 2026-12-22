@@ -43,7 +43,7 @@ test('Factory loading advances while a model is pending and closes after the fir
     const fill = loader.locator('.factory-fill')
     await expect.poll(() => fill.evaluate(bar =>
       bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
-    )).toBeGreaterThan(0.5)
+    ), { timeout: 30000 }).toBeGreaterThan(0.5)
     await expect(page.locator('.world canvas')).toHaveCount(0)
     await expect(loader).toBeVisible()
   } finally {

@@ -45,6 +45,11 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
     { label: 'Departments', rows: data.rooms.map(r => [r.name, r.responsibility]) },
     { label: 'Workers', rows: data.agents.map(a => [a.name, a.role]) },
     { label: 'Tasks', rows: data.tasks.map(t => [t.title, t.detail]) },
+    ...(data.bank ? [
+      { label: 'ACB · Policies', rows: data.bank.policies.map(p => [p.code + ' · ' + p.title, p.rule]) },
+      { label: 'VNPT Cloud', rows: data.bank.services.map(s => [s.title, s.owner + ' · Tier ' + s.tier]) },
+      { label: 'Procurement', rows: data.bank.requests.map(r => [r.code + ' · ' + r.title, r.costCentre + ' · ' + r.vendor]) },
+    ] : []),
   ]
   const assigned = ops.desks.filter(d => !!ops.records[d.id]?.due)
   const entries = ops.desks.reduce((sum, d) => sum + (ops.records[d.id]?.history.length ?? 0), 0)
@@ -101,7 +106,7 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
                 <div className="service-stats">
                   <strong><Activity /> {sample ? 'Bundled sample' : connected ? 'Office API connected' : 'Offline · Last snapshot'}</strong>
                   {!sample && <small>Last sync · {new Date(data.now * 1000).toLocaleTimeString('en-GB')}</small>}
-                  <small>Simulation data only</small>
+                  <small>{data.bank ? 'ACB · ' + data.bank.profile[0].asOf : 'Simulation data only'}</small>
                 </div>
                 <h3>Explore records</h3>
                 <div className="service-tables">

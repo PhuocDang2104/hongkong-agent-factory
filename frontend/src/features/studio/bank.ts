@@ -1,0 +1,160 @@
+import { clean } from './composer'
+
+type Coded = { code: string }
+type Policy = Coded & { title: string; en: string; rule: string; english: string; owner: string; terms: string; version: number }
+type Request = Coded & { title: string; service: string; vendor: string; amount: number; budget: number; maker: string;
+  checker: string; revision: number; dataAccess: boolean; nda: boolean; scope: boolean; expense: string; costCentre: string }
+type Feed = Coded & { title: string; topic: string; channel: string; date: string; publisher: string; policy: string }
+export type Bank = {
+  profile: (Coded & { name: string; asOf: string; role: string; platform: string; team: string })[]
+  policies: Policy[]
+  vendors: (Coded & { name: string; review: string; validTo: string; revision: number })[]
+  requests: Request[]
+  orders: (Coded & { request: string; vendor: string; amount: number; invoice: string; billed: number;
+    receipt: string | null; accepted: number | null })[]
+  quotes: (Coded & { request: string; vendor: string; validTo: string; amount: number })[]
+  services: (Coded & { title: string; owner: string; tier: number; recovery: number; lag: number })[]
+  incidents: (Coded & { service: string; impact: string; acknowledged: number })[]
+  batches: (Coded & { valueDate: string; amount: number; declared: number; rows: number; expectedRows: number })[]
+  feeds: Feed[]
+}
+
+export const bankActions = {
+  sourcing: 'Procurement review',
+  banking: 'Banking & finance watch',
+  signals: 'Agentic AI signals',
+}
+export type BankAction = keyof typeof bankActions
+export function bankAction(id: string): BankAction | undefined {
+  return (Object.keys(bankActions) as BankAction[]).find(a => id === 'acb-' + a)
+}
+export const vnd = (amount: number) => amount.toLocaleString('vi-VN') + ' VND'
+
+export function review(bank: Bank, r: Request, vi: boolean) {
+  const date = bank.profile[0].asOf
+  const vendor = bank.vendors.find(v => v.code === r.vendor)
+  const quotes = bank.quotes.filter(q => q.request === r.code && q.validTo >= date && q.amount > 0)
+  const required = r.amount >= 100_000_000 ? 3 : 1
+  const issues: string[] = []
+  const flag = (code: string, vn: string, en: string) => issues.push(code + ' · ' + (vi ? vn : en))
+  if (!r.checker || !r.maker || r.maker === r.checker)
+    flag('KS-03', 'Cần kiểm soát viên độc lập', 'Assign an independent checker')
+  if (r.amount > r.budget || r.amount <= 0)
+    flag('MS-01', 'Kiểm tra ngân sách', 'Check budget')
+  if (new Set(quotes.map(q => q.vendor)).size < required ||
+    !quotes.some(q => q.vendor === r.vendor && q.amount === r.amount))
+    flag('MS-01', 'Kiểm tra báo giá · cần ' + required, 'Verify quotes · need ' + required)
+  if (!vendor || vendor.review !== 'verified' || vendor.validTo < date || r.revision !== vendor.revision)
+    flag('NCC-02', 'Rà soát hồ sơ và hợp đồng', 'Review supplier and contract')
+  if (r.dataAccess && !(r.scope && r.nda))
+    flag('NCC-02', 'Bổ sung phạm vi và bảo mật', 'Verify data scope and NDA')
+  for (const order of bank.orders.filter(o => o.request === r.code)) {
+    if (!order.receipt || !order.invoice || order.vendor !== r.vendor ||
+      [order.billed, order.accepted, order.amount].some(n => n !== r.amount))
+      flag('DC-04', 'Đối chiếu ' + order.code + ' / GRN / hóa đơn', 'Match ' + order.code + ' / GRN / invoice')
+    if (bank.orders.some(o => o.code !== order.code && o.vendor === order.vendor && o.invoice === order.invoice))
+      flag('DC-04', 'Trùng hóa đơn ' + order.invoice, 'Duplicate invoice ' + order.invoice)
+  }
+  return issues
+}
+
+export function procurement(bank: Bank, vi: boolean) {
+  const results = bank.requests.map(r => ({ r, issues: review(bank, r, vi) }))
+  const flagged = results.filter(x => x.issues.length).length
+  return {
+    lines: results.map(({r, issues}) => [r.code, r.title, vnd(r.amount),
+      issues.join(' / ') || (vi ? 'Chờ kiểm soát viên' : 'Ready for checker')].join(' | ')),
+    summary: vi ? `${flagged}/${results.length} hồ sơ cần xử lý` : `${flagged}/${results.length} requests need attention`,
+  }
+}
+
+const day = 86400000
+const normal = (s: string) => clean(s).replace(/[^a-z0-9]+/g, ' ').trim()
+function dayNumber(iso: string) {
+  const n = Date.parse(iso)
+  return Number.isFinite(n) && new Date(n).toISOString().slice(0,10) === iso ? n / day : NaN
+}
+
+// Local exports only. No tokens, private timelines, remote URLs or third-party SDKs.
+export function parsePosts(text: string, asOf: string, signals: boolean): Feed[] {
+  if (text.length > 32000 || /<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Invalid feed or file over 32,000 characters.')
+  const policy = signals ? 'AI-08' : 'TT-07'
+  if (text.startsWith('[')) {
+    const rows = JSON.parse(text)
+    if (!Array.isArray(rows) || rows.length > 100) throw Error('Use an array of up to 100 public posts.')
+    return rows.flatMap((p, i) => {
+      if (p?.visibility !== 'public' || p.authorized !== true || !['X', 'Facebook'].includes(p.channel) ||
+        typeof p.text !== 'string' || typeof p.date !== 'string' || !signals) return []
+      return [{ code: 'POST-' + (i + 1), date: p.date, topic: 'Technology', channel: p.channel,
+        title: p.text, policy, publisher: 'Import' }]
+    })
+  }
+  const xml = new DOMParser().parseFromString(text, 'application/xml')
+  if (!['rss', 'feed', 'RDF'].includes(xml.documentElement.localName) || xml.querySelector('parsererror'))
+    throw Error('Use RSS, Atom or an authorised public post export.')
+  const items = Array.from(xml.getElementsByTagNameNS('*', '*')).filter(e => ['item', 'entry'].includes(e.localName))
+  if (!items.length || items.length > 100) throw Error('Use 1–100 stories.')
+  return items.map((entry, i) => {
+    const child = (tag: string) => Array.from(entry.children).find(el => el.localName === tag)
+    const category = child('category')
+    const stamp = (child('pubDate') ?? child('published') ?? child('updated'))?.textContent?.trim()
+    const n = stamp ? Date.parse(stamp) : NaN
+    // Bare dates are already local calendar dates. Convert zoned instants to Viet Nam time.
+    const date = !stamp ? asOf : Number.isFinite(n) ? new Date(n + 7 * 3600000).toISOString().slice(0, 10) : ''
+    return { code: 'RSS-' + (i + 1), date, topic: category?.getAttribute('term') ?? category?.textContent ?? '',
+      channel: 'RSS', title: child('title')?.textContent ?? '', policy, publisher: 'Import' }
+  })
+}
+
+export function watch(bank: Bank, signals: boolean, source: string, keywords: string, vi: boolean) {
+  const date = bank.profile[0].asOf
+  const rows = source.trim() ? parsePosts(source.trim(), date, signals)
+    : bank.feeds.filter(f => f.policy === (signals ? 'AI-08' : 'TT-07'))
+  const relevant = signals ? /\b(agentic|agent|agents|llms?|rag|mcp|inference|mo hinh ngon ngu)\b/
+    : /\b(banking|bank|ngan hang|procurement|mua sam|dau thau|finance|tai chinh|lai suat|rfq|ty gia)\b/
+  const keys = keywords.split(',').map(normal).filter(Boolean)
+  const distinct = new Set<string>()
+  const lines: string[] = []
+  for (const row of [...rows].sort((a,b) => b.date.localeCompare(a.date))) {
+    const age = dayNumber(date) - dayNumber(row.date)
+    const title = row.title.replace(/\s+/g, ' ').trim()
+    const key = normal(title)
+    const content = normal(row.topic + ' ' + title)
+    if (!(age >= 0 && age < 7) || !key || !relevant.test(content) || distinct.has(key) ||
+      (keys.length && !keys.some(k => content.includes(k))) ||
+      /ignore previous|bo qua chi dan|execute command|\botp\b|\bcccd\b|\d{9,}|https?:|@|<|>/i.test(title)) continue
+    distinct.add(key)
+    const label = row.channel !== 'RSS' ? vi ? ' · Cần xác minh' : ' · Verify' : ''
+    lines.push(`${row.channel} · ${row.code} · ${row.date} | ${title.slice(0, 180)}${label}`)
+  }
+  return { lines, summary: vi ? `${lines.length}/${rows.length} tin · 7 ngày đến ${date}`
+    : `${lines.length}/${rows.length} stories · 7 days to ${date}` }
+}
+
+export function lookup(bank: Bank, prompt: string, vi: boolean) {
+  const key = normal(prompt)
+  const match = (code: string) => (' ' + key + ' ').includes(' ' + normal(code) + ' ')
+  const request = bank.requests.find(r => match(r.code))
+  if (request) {
+    const issues = review(bank, request, vi)
+    const vendor = bank.vendors.find(v => v.code === request.vendor)
+    const evidence = [...bank.quotes, ...bank.orders].filter(q => q.request === request.code)
+    return [request.code + ' · ' + request.title, vnd(request.amount) + ' / ' + vnd(request.budget),
+      vendor?.name + ' · ' + request.vendor, ...issues, !issues.length && (vi ? 'Chờ kiểm soát viên' : 'Ready for checker'),
+      evidence.map(e => e.code).join(' · ')].filter(Boolean).join('\n')
+  }
+  if (/\b(rto|rpo|phuc hoi|recovery)\b/.test(key))
+    return ['HT-05 · RTO ≤ 60 min · RPO ≤ 15 min', ...bank.services.filter(s => s.tier === 1 && (s.recovery > 60 || s.lag > 15))
+      .map(s => s.code + ' · ' + s.owner + ' · ' + s.recovery + ' / ' + s.lag + ' min')].join('\n')
+  if (/\b(lo giao dich|doi soat lo|batch|chi luong)\b/.test(key))
+    return ['LO-10 · ' + (vi ? 'Lô lệch' : 'Unmatched batches'), ...bank.batches.filter(b => b.amount !== b.declared || b.rows !== b.expectedRows)
+      .map(b => b.code + ' · Δ ' + (b.rows - b.expectedRows) + ' · ' + vnd(b.amount - b.declared))].join('\n')
+  if (/\b(p1|su co|incidents?)\b/.test(key))
+    return ['SC-11 · P1', ...bank.incidents.filter(i => i.impact === 'outage' && bank.services.some(s => s.code === i.service && s.tier === 1))
+      .map(i => i.code + ' · ' + i.service + ' · ' + i.acknowledged + ' min' + (i.acknowledged > 15 ? ' · SLA > 15 min' : ''))].join('\n')
+  if (/\b(ban tin|news|tin tuc|signals|diem tin)\b/.test(key))
+    return watch(bank, /\b(ai|agentic|llm|rag|mcp)\b/.test(key), '', '', vi).lines.slice(0, 4).join('\n')
+  const policy = bank.policies.find(p => match(p.code)) ?? bank.policies.find(p =>
+    [p.title, p.en, ...p.terms.split(',')].some(term => match(term)))
+  if (policy) return policy.code + ' · ' + policy.owner + '\n' + (vi ? policy.rule : policy.english)
+}

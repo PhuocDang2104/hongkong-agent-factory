@@ -73,9 +73,9 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               <div className="settings-row">
                 <CircleUserRound aria-hidden />
                 <div>
-                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? 'Builder' : t('Khách', 'Guest')}
+                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? 'Trần Minh An · ACB' : t('Khách', 'Guest')}
                   <small>{privateWorkspace ? t('Dữ liệu mô phỏng', 'Synthetic data') : loggedIn
-                    ? t('Tài khoản demo', 'Demo account') : t('Bản demo công khai', 'Public demo')}</small>
+                    ? t('Hạ tầng và Vận hành · VNPT Cloud', 'Infrastructure Operations · VNPT Cloud') : t('Bản demo công khai', 'Public demo')}</small>
                 </div>
                 <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign(localizedPath('/login', language))}>
                   {loggedIn ? t('Đăng xuất', 'Sign out') : t('Đăng nhập', 'Log in')}

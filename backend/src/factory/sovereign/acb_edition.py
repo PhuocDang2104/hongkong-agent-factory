@@ -70,12 +70,12 @@ def verify():
     print(state, "edition edges", sum(EDITION in src for src, _, _ in edges))
     with transaction(ACTOR, write=False) as db:
         count = db.conn.execute(
-            """SELECT count(*) AS n, count(c.embedding) AS vectors, count(d.artifact_id) AS objects
+            """SELECT count(*) AS n, count(c.embedding) AS vectors, count(DISTINCT d.artifact_id) AS objects
             FROM kg_document d LEFT JOIN kg_chunk c USING (scope,id) WHERE d.source=%s""", (EDITION,)
         ).fetchone()
         print(count)
-        assert count["n"] == count["vectors"] == count["objects"]
-        assert count["n"] >= sum(map(len, records().values())) + 24
+        assert count["n"] == count["vectors"]
+        assert count["objects"] == sum(map(len, records().values())) + 24
         for mode in MODES:
             times, misses = [], []
             for text, expected in QUERIES:

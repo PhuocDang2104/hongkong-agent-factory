@@ -28,6 +28,7 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
+import { employeeSession } from './employee'
 import {
   dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
 } from './factoryLoader'
@@ -110,11 +111,12 @@ function FactoryOffice() {
     let handle = 0
     async function sync() {
       try {
-        const r = await fetch('/api/v1/office', {
+        const r = await fetch(employeeSession() ? '/api/v1/office?workspace=acb' : '/api/v1/office', {
           signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10000)]),
         })
         if (!r.ok) throw Error()
         const studio: Studio = await r.json()
+        if (employeeSession() && !studio.bank?.profile[0]) throw Error()
         if (studio.schema_version !== 1 || !studio.rooms.length || !studio.agents.length) throw Error()
         if (!stop.signal.aborted) {
           setData(studio)
@@ -223,7 +225,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const sceneVisible = inStudio && !flat
   const work = useWorkshop(data, now, entry === 'canvas')
   const { run } = work
-  const ops = useOperations(work.sessions.filter((s) => s.deskSince !== undefined))
+  const ops = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
   const assigned = ops.desks.find((d) => d.id === run.session.id)
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const server = useEnterprise(() => openCanvas(), () => show(''), () => directory())
@@ -402,7 +404,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       if (server.active) return openCanvas()
       return create()
     }
-    if (!server.active && !run.revision && !run.session.messages.length) work.pick(starter.id)
+    if (!server.active && !run.revision && !run.session.messages.length) work.pick(data.bank ? 'acb-sourcing' : starter.id)
     const destination = page === 'Agents' || editor ? 'library' : 'floor'
     overview(destination)
     if (preview) show('')
@@ -652,8 +654,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               <Symbol />
             </button>
           ))}
-          <span className="account-face" title={signedIn() ? 'Builder · Demo' : t('Khách', 'Guest')} aria-label={signedIn() ? 'Builder' : t('Khách', 'Guest')} role="img">
-            {signedIn() ? 'B' : 'G'}
+          <span className="account-face" title={data.bank ? 'ACB · ' + data.bank.profile[0].name : signedIn() ? 'Builder · Demo' : t('Khách', 'Guest')} aria-label={data.bank?.profile[0].name ?? (signedIn() ? 'Builder' : t('Khách', 'Guest'))} role="img">
+            {data.bank ? 'TA' : signedIn() ? 'B' : 'G'}
           </span>
           {signedIn() ? (
             <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /></button>
@@ -910,7 +912,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
         )}
       </main>
-      {assistant && <PersonalAssistant close={() => openAssistant(false)} />}
+      {assistant && <PersonalAssistant bank={data.bank} close={() => openAssistant(false)} />}
     </div>
     </Enterprise.Provider>
   )

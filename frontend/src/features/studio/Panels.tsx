@@ -35,6 +35,7 @@ import { Query } from './Query'
 import { enterpriseEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
 import { AgentViewPicker, type AgentView } from './AgentViewPicker'
+import { BankLibrary } from './BankLibrary'
 import { useServer } from './enterprise'
 import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
 import { EnterpriseDesks } from './EnterpriseDesks'
@@ -245,6 +246,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
         {page === 'Agents' ? (
           <>
             {server.active && <EnterpriseDesks filter={filter} inline/>}
+            {work.bank && <BankLibrary bank={work.bank} />}
             <Library {...actions} filter={filter} table={view === 'Table'} />
           </>
         ) : server.active && index==='Activity' ? (

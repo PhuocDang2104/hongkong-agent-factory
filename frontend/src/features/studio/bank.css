@@ -1,0 +1,29 @@
+.studio .bank-library {
+  background:var(--surface); border:1px solid var(--edge); border-radius:16px; margin-bottom:18px;
+  color:var(--ink); font-size:14px; overflow:hidden;
+}
+.studio .bank-toggle { width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:14px 18px; color:inherit; background:transparent; height:auto }
+.bank-toggle:hover { background:var(--surface2) }
+.studio .bank-toggle .acb-word { width:63px; height:auto; flex:none; padding:4px; background:#fff; border-radius:7px; stroke:none }
+.bank-library small { color:var(--sub); font-size:12px; display:block; margin-top:3px; font-weight:400 }
+.bank-open { margin-left:auto; color:var(--primary); text-align:right; font-weight:600 }
+.bank-toggle[aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
+.bank-body { padding:10px 18px 16px; border-top:1px solid var(--edge) }
+.bank-groups { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px }
+.studio .bank-groups button { font-size:13px; color:var(--sub); background:transparent; padding:7px 10px; border-radius:8px }
+.studio .bank-groups button:is(:hover,[aria-pressed=true]) { background:var(--surface2); color:var(--primary) }
+.bank-body label { display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--edge); border-radius:9px; color:var(--sub) }
+.studio .bank-body input { width:100%; min-width:0; background:transparent; color:var(--ink); border:0; font-size:14px }
+.bank-list { max-height:min(42vh,480px); overflow:auto; margin-top:10px }
+.bank-entry { border-bottom:1px solid var(--edge); padding:12px 6px; line-height:1.55; overflow-wrap:anywhere }
+.bank-entry b { color:var(--primary); margin-right:8px }
+.bank-entry p { white-space:pre-line; margin:6px 0; color:var(--sub) }
+.bank-entry a { display:inline-flex; gap:5px; align-items:center; font-size:13px; margin-right:18px; color:var(--primary); font-weight:600; text-decoration:none }
+.bank-entry a:hover { text-decoration:underline }
+@media (max-width:600px) {
+ .studio .bank-toggle { padding:10px; gap:8px; font-size:12px; flex-wrap:wrap }
+ .bank-open { margin:0; text-align:left; flex:1 0 60% }
+ .bank-open small { display:inline; margin-left:8px }
+ .bank-body { padding:8px }
+ .bank-groups { gap:1px }
+}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { building, download, starter } from './factory'
+import { bankAction, bankActions } from './bank'
 import {
   actions,
   frequencies,
@@ -338,9 +339,11 @@ function Config({
         Operation
         <select
           value={draft.action}
+          disabled={!!bankAction(desk.id)}
           onChange={(e) => patch({ action: e.target.value as Settings['action'] })}
         >
           {Object.entries(actions)
+            .filter(([key]) => bankAction(desk.id) ? key === bankAction(desk.id) : !Object.hasOwn(bankActions, key))
             .filter(([key]) => (key === 'radar') === (desk.id === starter.id))
             .map(([value, label]) => (
               <option key={value} value={value}>
@@ -349,7 +352,9 @@ function Config({
             ))}
         </select>
       </label>
-      {draft.action === 'radar' ? (
+      {draft.action === 'sourcing' ? (
+        <p>ACB · PostgreSQL · {desk.bank?.profile[0].asOf}<br/>MS-01 · NCC-02 · KS-03 · DC-04</p>
+      ) : draft.action === 'radar' ? (
         <p>
           Edit sources and filters in the workflow. Choose Apply to desk to use your changes for manual and
           scheduled runs.
@@ -364,28 +369,31 @@ function Config({
       ) : (
         <>
           <label>
-            Sample input
+            {desk.bank && bankAction(desk.id) ? 'Feed override · RSS / Atom' : 'Sample input'}
             <textarea
               rows={6}
-              required
+              required={!bankAction(desk.id)}
               maxLength={32000}
               value={draft.source}
               onChange={(e) => patch({ source: e.target.value })}
             />
           </label>
-          <p>
+          {bankAction(desk.id) ? <p>
+            Leave blank for the ACB edition ending {desk.bank?.profile[0].asOf}. Use authorised exports only.
+            {draft.action === 'signals' && ' JSON: [{"channel":"X","date":"2026-12-22","text":"LLM news","visibility":"public","authorized":true}]'}
+          </p> : <><p>
             Paste synthetic RSS, Atom or one “Topic | Headline” per line. Up to 100 items. No live network
             access.
           </p>
           <button type="button" className="desk-next" onClick={() => patch({ source: sampleFeed })}>
             Restore sample headlines
-          </button>
+          </button></>}
           <label>
             Keywords
             <input
               maxLength={160}
               value={draft.keywords}
-              placeholder="Robotics, energy"
+              placeholder={bankAction(desk.id) ? 'LLM, RAG, SLA' : 'Robotics, energy'}
               onChange={(e) => patch({ keywords: e.target.value })}
             />
           </label>

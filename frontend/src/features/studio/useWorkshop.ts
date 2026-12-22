@@ -2,9 +2,11 @@ import { useEffect, useState, useRef } from 'react'
 import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
 import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet } from './skillCatalog'
 import type { Choice } from './pipeline'
-import { clean, issue, modules, query, type Definition } from './composer'
+import { clean, issue, modules, query, template, type Definition } from './composer'
+import { bankActions, type BankAction } from './bank'
 import {
   advance,
+  count,
   building,
   loadWorkspace,
   newSession,
@@ -43,9 +45,32 @@ function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], sto
 function emptyDraft(sessions: Session[]) {
   return sessions.find((s) => !s.versions.length && !s.messages.length)
 }
+function provision(sessions: Session[]) {
+  const brief = {
+    sourcing: 'Review PR, supplier contracts, quotes, PO, GRN and invoices. Flag exceptions for independent review.',
+    banking: 'Collect banking, procurement and finance headlines from approved RSS feeds. Cite each source.',
+    signals: 'Track agentic AI, LLM, RAG and MCP posts from public X, Facebook and RSS exports. Flag social claims for verification.',
+  }
+  for (const [i, action] of (Object.keys(bankActions) as BankAction[]).entries()) {
+    const id = 'acb-' + action
+    if (sessions.some(s => s.id === id)) continue
+    const request = brief[action]
+    const spec = { ...template(request), title: bankActions[action] }
+    const started = Date.now() / 1000 - 3600 + i * 60
+    let s: Session = { id, kind: 'agent', deskSince: i + 1,
+      messages: [{ role: 'You', text: request, version: 1, time: started }],
+      versions: [{ request, spec, started, checkpoints: [] }] }
+    for (let step = 1; step <= count; step++) s = advance(s, started + step)
+    sessions.push(s)
+  }
+}
 export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const [w, set] = useState(() => {
     const { sessions } = loadWorkspace()
+    if (data.bank) {
+      provision(sessions)
+      if (!startBlank) return { sessions, current: 'acb-sourcing', version: 1 }
+    }
     if (!startBlank) return { sessions, current: starter.id, version: 1 }
     const draft = emptyDraft(sessions) ?? newSession()
     return {
@@ -74,7 +99,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const [drafts, draft] = useState<Record<string, string>>({})
   const [example, chat] = useState<Message[]>([])
   const [saved, persist] = useState(true)
-  const sessions = [...w.sessions, { ...starter, messages: example }]
+  const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]
   const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
   const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000)
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
@@ -101,7 +126,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
         // Keep a second tab on its chosen version while refreshing its thread.
         const copy = {
           sessions: newer.sessions,
-          current: selected?.id ?? starter.id,
+          current: selected?.id ?? (data.bank ? 'acb-sourcing' : starter.id),
           version: selected ? Math.min(selected.versions.length, Math.max(old.version, 1)) : 1,
         }
         last.current = JSON.stringify(copy)
@@ -110,7 +135,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }
     addEventListener('storage', sync)
     return () => removeEventListener('storage', sync)
-  }, [])
+  }, [data.bank])
   useEffect(() => {
     if (!pending) return
     const tick = setInterval(() => {
@@ -264,6 +289,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }
   }
   return {
+    bank: data.bank,
     sessions,
     run,
     busy,

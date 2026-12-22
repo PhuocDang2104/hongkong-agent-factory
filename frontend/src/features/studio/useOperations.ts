@@ -12,7 +12,10 @@ import {
   type Settings,
 } from './operations'
 
-const name = 'atomix.operations.v1'
+import { scoped } from './employee'
+import type { Bank } from './bank'
+
+const name = scoped('atomix.operations.v1')
 type Update = (current: Registry) => Registry
 
 // Read the latest configuration and consume deadlines inside the same transaction.
@@ -45,14 +48,14 @@ function transaction(update?: Update): Promise<Registry> {
   })
 }
 
-export function useOperations(sessions: Session[]) {
-  const layoutKey = 'atomix.desks.v1'
+export function useOperations(sessions: Session[], bank?: Bank) {
+  const layoutKey = scoped('atomix.desks.v1')
   const readLayout = (): Layout => {
     try { return JSON.parse(localStorage.getItem(layoutKey) || '{}') ?? {} }
     catch { return {} }
   }
   const [layout, place] = useState(readLayout)
-  const desks = arrange(desksFor(sessions), layout)
+  const desks = arrange(desksFor(sessions), layout).map(d => ({ ...d, bank }))
   useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (event.key === layoutKey) place(readLayout())

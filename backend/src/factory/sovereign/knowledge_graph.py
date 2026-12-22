@@ -95,9 +95,11 @@ def _nodes(conn, scope):
 
 def _edges(conn, nodes):
     ids = list(nodes)
+    # A generic plan assumes a small array even with thousands of allowed IDs.
+    # Plan against the actual scope on each call, keeping both endpoint checks.
     return {(r["src"], r["rel"], r["dst"]) for r in conn.execute(
         "SELECT * FROM (SELECT src,rel,dst FROM kg_edge UNION " + HANDOFF_DEPENDENCIES +
-        ") rels WHERE src=ANY(%s::text[]) AND dst=ANY(%s::text[])", (ids, ids)
+        ") rels WHERE src=ANY(%s::text[]) AND dst=ANY(%s::text[])", (ids, ids), prepare=False
     )}
 
 

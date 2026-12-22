@@ -121,7 +121,8 @@ export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
 }
 
 export const skillLimit = 16
-export const setKey = 'vnpt.skill-sets.v1'
+import { scoped } from './employee'
+export const setKey = scoped('vnpt.skill-sets.v1')
 export type SkillSet = { name: string; skills: Choice[] }
 
 export function validSet(value: SkillSet): boolean {

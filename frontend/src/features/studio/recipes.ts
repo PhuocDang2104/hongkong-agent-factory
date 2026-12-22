@@ -10,7 +10,8 @@ const native = new Set<string>([...sources, ...processing, ...intelligence])
 type Action = 'unique' | 'upper' | 'lower' | 'sort' | 'clean' | 'email' | 'keep' | 'exclude' | 'limit'
 type Step = { op: Action; value?: string }
 export type Recipe = { name: string; base?: NativeSkill; steps: Step[] }
-export const recipeKey = 'atomix.recipes.v1'
+import { scoped } from './employee'
+export const recipeKey = scoped('atomix.recipes.v1')
 
 const names: Record<Action, string> = {
   unique: 'Remove duplicates', upper: 'Uppercase', lower: 'Lowercase', sort: 'Sort A–Z',

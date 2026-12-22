@@ -1,4 +1,4 @@
-import { demo, enterDemo } from '../src/features/studio/DemoAccount'
+import { clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
 import { guestNavigation } from '../src/features/studio/factoryLoader'
 
 export function setupLogin() {
@@ -53,7 +53,10 @@ export function setupLogin() {
 
   username.defaultValue = demo.username
   password.defaultValue = demo.password
-  guest.addEventListener('click', guestNavigation)
+  guest.addEventListener('click', event => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) clearDemo()
+    guestNavigation(event)
+  })
   setLanguage(new URLSearchParams(location.search).get('lang'))
   for (const button of choices) button.addEventListener('click', () => {
     setLanguage(button.dataset.lang!)

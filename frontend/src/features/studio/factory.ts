@@ -1,4 +1,5 @@
 import { catalog, modelSkill, type Choice } from './pipeline'
+import { scoped } from './employee'
 import { validRecipe } from './recipes'
 import toolSource from './tool.html?raw'
 import runtime from './tool-runtime.js?raw'
@@ -28,7 +29,7 @@ export function routeRequest(request: string, skills: Choice[] = []) {
   return { kind, automatic: !explicitRules, skills: explicitRules ? skills.filter(s => !requiresModel(s)) : skills }
 }
 export type Workspace = { sessions: Session[]; current: string; version: number }
-export const storageKey = 'atomix.workspace.v1'
+export const storageKey = scoped('atomix.workspace.v1')
 export const starter: Session = {
   id: 'industry-radar',
   deskSince: 0,

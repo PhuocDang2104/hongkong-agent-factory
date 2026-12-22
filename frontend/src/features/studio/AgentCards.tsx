@@ -16,6 +16,15 @@ import type { Actions } from './Panels'
 
 function identity(session: Session, record: RecordState | undefined, vi: boolean) {
   const action = record?.settings.action
+  if (action === 'sourcing') return { from: ReceiptText, to: ListChecks, hue: 216, description: vi
+    ? 'Kiểm tra báo giá, ngân sách và đối chiếu PO, nghiệm thu, hóa đơn.'
+    : 'Check quotes and budgets, then match orders, receipts and invoices.' }
+  if (action === 'banking') return { from: Landmark, to: Newspaper, hue: 172, description: vi
+    ? 'Tổng hợp tin ngân hàng, mua sắm và tài chính trong 7 ngày.'
+    : 'Collect seven days of banking, procurement and finance news from RSS.' }
+  if (action === 'signals') return { from: Rss, to: NotebookText, hue: 262, description: vi
+    ? 'Lọc bài về LLM, RAG và agent từ X, Facebook và RSS để xác minh.'
+    : 'Find LLM, RAG and agent updates in X, Facebook and RSS exports.' }
   const spec = session.versions.at(-1)!.spec
   const skills = session.skills ?? []
   const text = clean([spec.title, ...skills.map(skill => pickName(skill)), ...(record?.workflow?.nodes.map(n => n.data.skill) ?? [])].join(' '))

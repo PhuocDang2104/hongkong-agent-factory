@@ -19,6 +19,7 @@ export interface Task {
   end: number
 }
 export interface Studio {
+  bank?: import('./bank').Bank
   schema_version: 1
   project: string
   started: number
