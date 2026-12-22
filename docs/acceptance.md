@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Form đăng nhập và lựa chọn Microsoft
+
+- Đã kiểm tra bản xem trước local trên Chrome ở 13 kích thước màn hình, với cả tiếng Việt và tiếng Anh. Câu giới thiệu tài khoản demo đã được khôi phục. Hai nút Microsoft và Google đều bị vô hiệu hóa và có nhãn “Sắp có” hoặc “Coming soon”.
+- Đã đo vị trí tiêu đề, các ô nhập và các nút trước khi báo lỗi, khi nhập sai tên hoặc mật khẩu và khi điền lại tài khoản. Không có dịch chuyển ở cả 26 trường hợp. Trên màn hình rất thấp như 320 × 568 và điện thoại nằm ngang, có thể cuộn để xem hết form.
+- TypeScript, ESLint cho mã đăng nhập và ba bài Playwright về đăng nhập, vào bằng tài khoản khách và tải Factory đều đạt trên bản local. Chưa chạy bộ kiểm thử HTTPS trên máy chủ và chưa triển khai.
+
 ## ACB · Vận hành hạ tầng, 22/12/2026
 
 [Kịch bản và nguồn tham khảo](acb-workspace.md) · [Đăng nhập tiếng Việt](https://atoms-vnpt.duckdns.org/login?lang=vi)

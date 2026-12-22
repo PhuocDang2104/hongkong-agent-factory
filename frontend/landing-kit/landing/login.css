@@ -16,7 +16,7 @@
   background:radial-gradient(circle,#99b1d076 1px,transparent 1.15px) center/15px 15px;
   mask-image:radial-gradient(ellipse 34% 62% at 74% 51%,transparent 32%,#0002 69%,#000b 100%)
 }
-.signin-page :where(button,a):not(.google-option) svg,
+.signin-page :where(button,a):not(.provider-option) svg,
 .signin-page .input-row>svg{
   fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round
 }
@@ -47,8 +47,8 @@
   background:radial-gradient(ellipse,#3666ca2c,transparent 68%);filter:blur(5px)
 }
 .account-content{
-  --base:clamp(16px,1.15vw,20px);
-  width:min(33vw,490px);min-width:min(375px,100%);justify-self:center;
+  --base:clamp(16px,1.08vw,18px);
+  width:min(32vw,450px);min-width:min(375px,100%);justify-self:center;
   margin-right:14%;font-size:var(--base);letter-spacing:-.02em
 }
 .account-content [hidden]{display:none}
@@ -56,14 +56,14 @@
 .account-content form{animation:arrive-in .62s .04s cubic-bezier(.18,.75,.25,1) both}
 @keyframes arrive-in{from{opacity:0;transform:translateY(14px)}}
 .account-content h1{
-  font-size:clamp(44px,4.05vw,66px);letter-spacing:-.062em;line-height:1.08;margin:0 0 0 -.045em;text-wrap:balance
+  font-size:clamp(42px,3.56vw,56px);letter-spacing:-.062em;line-height:1.08;margin:0 0 0 -.045em;text-wrap:balance
 }
-html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.067em;font-size:clamp(39px,3.7vw,62px)}
+html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.067em;font-size:clamp(36px,3.25vw,52px)}
 .sign-caption{
-  font-size:1.06em;color:#626975;line-height:1.48;letter-spacing:-.02em;
-  margin:.63em 0 1.85em;max-width:28em;text-wrap:pretty
+  font-size:.96em;color:#626975;line-height:1.4;letter-spacing:-.02em;
+  margin:.55em 0 1.25em;max-width:28em;text-wrap:pretty
 }
-.field-heading{display:flex;align-items:center;justify-content:space-between;min-height:1.7em;margin-bottom:.34em}
+.field-heading{display:flex;align-items:center;justify-content:space-between;min-height:1.45em;margin-bottom:.3em}
 .field-heading label{color:var(--label);font-size:.94em}
 .field-heading #restore{font-size:.87em;gap:.36em;color:var(--blue);position:relative}
 #restore::after{content:"";position:absolute;inset:-10px -2px}
@@ -71,11 +71,11 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
 #restore svg{width:1.05em;height:1.05em;transition:transform .42s ease}
 #restore:hover svg{transform:rotate(-45deg)}
 .input-row{
-  display:flex;align-items:center;height:3.32em;padding-left:1.04em;border-radius:1.06em;
+  display:flex;align-items:center;height:2.95em;padding-left:1em;border-radius:.9em;
   border:1px solid #dfe3eb;background:#fff;color:#737c8b;box-shadow:0 2px 4px #02133c04;
   transition:box-shadow .2s,border-color .2s
 }
-.input-row+.field-heading{margin-top:1.08em}
+.input-row+.field-heading{margin-top:.83em}
 .input-row:hover{border-color:#bcc6d5}
 .input-row:focus-within{color:var(--blue);border-color:#5885ff;box-shadow:0 0 0 4px #2860ff12}
 .input-row:has([aria-invalid=true]){border-color:#d36160}
@@ -88,30 +88,34 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
 #reveal{width:3.1em;height:100%;border-radius:1em;color:#78808c}
 #reveal:hover{color:#151924}
 #reveal[aria-pressed=false] .strike{display:none}
-#sign-error{font-size:.9em;line-height:1.4;color:#b5262a;margin:.82em .1em 0}
-.account-content :is(.primary-action,.guest-action,.google-option){
-  width:100%;border-radius:999px;height:3.22em;gap:.68em;font-size:1.03em
+.input-row:has([aria-invalid=true]):focus-within{box-shadow:0 0 0 4px #d3616012}
+/* Reserve the same two lines even while the alert is hidden. */
+.sign-feedback{display:grid;align-items:center;font-size:.84em;line-height:1.25;min-height:2.5em;color:#b5262a;padding-inline:.12em}
+.account-content :is(.primary-action,.guest-action,.provider-option){
+  width:100%;border-radius:999px;height:2.95em;gap:.68em
 }
 .account-content .primary-action{
-  color:#fff;background:#111318;margin-top:1.5em;
+  color:#fff;background:#111318;
   box-shadow:0 4px 10px #0d12210b;transition:background .24s,box-shadow .24s,scale .24s
 }
 :is(.primary-action,.guest-action) svg{width:1.28em;height:1.28em;transition:translate .25s}
 .primary-action:hover{background:#2358e6;box-shadow:0 7px 22px #1d59fb2b}
 .account-content .guest-action{
-  margin-top:.68em;color:#161a22;background:#fff;border:1px solid #d8dee8
+  margin-top:.55em;color:#161a22;background:#fff;border:1px solid #d8dee8
 }
 .guest-action:is(:hover,:focus-visible){color:var(--blue);border-color:#9fb8ff;background:#f6f9ff}
 :is(.primary-action,.guest-action):hover svg{translate:.23em}
-.separator{display:flex;align-items:center;gap:1em;color:#777e8a;font-size:.9em;margin:1.12em 0}
+.separator{display:flex;align-items:center;gap:1em;color:#777e8a;font-size:.86em;margin:.75em 0}
 .separator::before,.separator::after{content:"";height:1px;background:#e6e8ef;flex:1}
-.account-content .google-option{
+.account-content .provider-option{
+  display:grid;grid-template-columns:18px 1fr auto;padding-inline:1.4em;text-align:left;
   cursor:not-allowed;color:#656b76;border:1px solid #e1e5ec;background:#fafbfc;
-  opacity:1;scale:1;font:400 clamp(14px,1.03vw,18px)/1.2 Arial,sans-serif;
-  letter-spacing:-.015em;height:calc(var(--base) * 3.32);gap:.7em
+  opacity:1;scale:1;font:400 clamp(14px,1vw,16px)/1.2 Arial,sans-serif;
+  letter-spacing:-.015em;height:calc(var(--base) * 2.75);gap:.72em
 }
-.google-option svg{width:19px;height:19px}
-#google-availability{color:#626b7a;background:#edf0f4;padding:.32em .64em;border-radius:999px;font-size:.82em}
+.provider-option+.provider-option{margin-top:.55em}
+.provider-option svg{width:18px;height:18px}
+.provider-option .availability{color:#626b7a;background:#edf0f4;padding:.32em .64em;border-radius:999px;font-size:.82em;white-space:nowrap}
 @media(max-width:1000px){
   .account-layout{grid-template-columns:50% 50%}
   .orbit-art{width:min(52vw,78svh)}
@@ -127,12 +131,11 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
     display:flex;flex-direction:column;justify-content:center;align-items:center;
     padding:calc(2 * var(--vert) + 34px) 22px max(32px,env(safe-area-inset-bottom))
   }
-  .orbit-art{width:clamp(90px,18svh,165px);margin:0 auto 1.1em}
+  .orbit-art{width:clamp(90px,16svh,155px);margin:0 auto .7em}
   .orbit-shadow{bottom:0}
   .account-content{margin:0;width:min(100%,410px)}
   .account-content h1,html[lang=vi] .account-content h1{font-size:clamp(34px,9.4vw,46px);text-align:center}
-  .sign-caption{font-size:1em;text-align:center;text-wrap:balance;margin:.58em auto 1.52em}
-  .account-content .google-option{height:3.5em}
+  .sign-caption{font-size:.93em;text-align:center;text-wrap:balance;margin:.48em auto 1.1em}
 }
 @media(max-width:530px){
   .signin-page header{--edge:17px;--vert:18px}
@@ -141,19 +144,18 @@ html[lang=vi] .account-content h1{font-family:Arial,sans-serif;letter-spacing:-.
 }
 @media(max-width:360px){
   .account-layout{padding-inline:16px}
-  .account-content .google-option{font-size:13px;gap:.46em}
+  .account-content .provider-option{font-size:13px;gap:.55em;padding-inline:1em}
   .field-heading #restore{font-size:.78em}
 }
 @media(max-height:715px),(max-width:780px) and (max-height:810px){
   .sign-caption{margin-bottom:1.05em}
   .input-row+.field-heading{margin-top:.68em}
-  .account-content .primary-action{margin-top:1.13em}
-  .separator{margin-block:.85em}
+  .separator{margin-block:.58em}
 }
 @media(max-width:780px) and (max-height:810px){
   .account-layout{padding-bottom:max(16px,env(safe-area-inset-bottom))}
   .orbit-art{width:clamp(68px,100svh - 38rem,18svh);margin-bottom:.55em}
-  .account-content :is(.input-row,.primary-action,.guest-action,.google-option){height:48px}
+  .account-content :is(.input-row,.primary-action,.guest-action){height:44px}
 }
 @media(prefers-reduced-motion:reduce){
   .signin-page *{transition:none!important;animation:none!important}

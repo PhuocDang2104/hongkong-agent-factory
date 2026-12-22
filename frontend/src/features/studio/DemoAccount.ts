@@ -6,12 +6,12 @@ import { privateWorkspace } from './deployment'
 export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
 const demoErrors = {
   invalid: {
-    en: 'Use the sample account. Select Restore demo to refill both fields.',
-    vi: 'Chọn “Điền lại tài khoản demo” rồi đăng nhập bằng thông tin có sẵn.',
+    en: 'Incorrect details. Select Restore demo.',
+    vi: 'Sai thông tin. Chọn “Điền lại tài khoản demo”.',
   },
   storage: {
-    en: 'This tab blocks storage. Open the guest workspace instead.',
-    vi: 'Trình duyệt đang chặn lưu phiên đăng nhập. Bạn có thể vào Factory với tư cách khách.',
+    en: 'Storage blocked. Select Try as guest.',
+    vi: 'Không lưu được phiên. Hãy vào với tư cách khách.',
   },
 }
 export function clearDemo() {
