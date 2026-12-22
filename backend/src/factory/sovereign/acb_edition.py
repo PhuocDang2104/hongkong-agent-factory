@@ -1,5 +1,4 @@
 """Import the published training edition into the existing, isolated knowledge service."""
-import json
 import time
 
 from factory.acb import records

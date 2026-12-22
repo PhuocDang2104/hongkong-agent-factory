@@ -168,8 +168,8 @@ def records():
         vendors=[dict(code=f"NCC-{i:02}", name=name, review=state, validTo=valid, revision=2)
                  for i, (name, state, valid) in enumerate(VENDORS, 1)],
         requests=requests, quotes=quotes, orders=orders,
-        services=[dict(code=c, title=t, owner=o, tier=n, recovery=r, lag=l, platform="VNPT Cloud")
-                  for c, t, o, n, r, l in SERVICES],
+        services=[dict(code=c, title=t, owner=o, tier=n, recovery=r, lag=lag, platform="VNPT Cloud")
+                  for c, t, o, n, r, lag in SERVICES],
         incidents=[dict(code=f"INC-{i:03}", service=c, impact=impact, acknowledged=minutes, policy="SC-11")
                    for i, (c, impact, minutes) in enumerate([
                        ("DB", "outage", 17), ("VPC", "degraded", 6), ("IAM", "outage", 10),
