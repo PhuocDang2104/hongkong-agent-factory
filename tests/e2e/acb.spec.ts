@@ -57,7 +57,7 @@ test('ACB employee runs all three desks, reopens history and switches to guest',
   await shot(page, 'acb-requests')
   await page.locator('.bank-toggle').click()
   await page.locator('.assistant-float').click()
-  for (const [prompt, evidence] of [['PR-26-003','MS-01'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
+  for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 1 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
     await page.locator('.pa-input').fill(prompt)
     await page.locator('.pa-input').press('Enter')
     await expect(page.locator('.pa-log')).toContainText(evidence)
@@ -105,7 +105,8 @@ test('ACB tech watch parses Atom and excludes unauthorised social posts', async 
     await panel.getByRole('button',{name:'Save configuration'}).click()
     await expect(panel.locator('.desk-summary')).toBeVisible()
     await panel.getByRole('button',{name:'Close panel'}).click()
-    await page.locator('.rail [data-page="Agents"]').click()
+    await expect(page).toHaveURL(/view=agents/)
+    await expect(page.locator('.world canvas')).toHaveCount(0)
     await card.locator('.agent-cta').click()
     await expect(card.locator('.agent-result')).toContainText(expected)
     await expect(card.locator('.agent-result')).not.toContainText('RAG closed')

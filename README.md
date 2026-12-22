@@ -10,6 +10,8 @@
 
 ## Bản triển khai
 
+[Kịch bản nhân viên hạ tầng ACB](docs/acb-workspace.md) · [Đăng nhập tiếng Việt](https://atoms-vnpt.duckdns.org/login?lang=vi) · [Hướng dẫn mua sắm PDF](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.pdf) · [Phiếu kiểm soát DOCX](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.docx)
+
 | Môi trường | Phạm vi |
 | --- | --- |
 | Studio Enterprise trên staging | [LangGraph Factory](docs/langgraph-factory.md) · [Hướng dẫn mở và chạy thử](docs/runbooks/sovereign.md) · [Canvas, Graph và nghiệm thu](docs/acceptance.md). LangGraph, checkpoint PostgreSQL, Neo4j và S3 trên stack riêng. Dữ liệu nghiệp vụ giả lập. |

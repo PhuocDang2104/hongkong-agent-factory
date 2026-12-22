@@ -1,5 +1,7 @@
 # ATOMS trên Google Cloud
 
+[Tài khoản diễn tập ACB](../acb-workspace.md) dùng ấn bản PostgreSQL công khai, tách biệt với [kho Enterprise](sovereign.md). Khi thay đổi nguồn `backend/src/factory/acb.py` hoặc trình tạo tài liệu, dùng `deploy` để cập nhật cả bản ghi và tệp đính kèm. Lệnh `web` chỉ dành cho thay đổi giao diện. Bộ smoke HTTPS kiểm tra cả hồ sơ nhân viên và khách.
+
 [Website](https://atoms-vnpt.duckdns.org/) · [Tòa nhà](https://atoms-vnpt.duckdns.org/?view=building) · [Dịch vụ nhận dạng](../vnpt-ai.md)
 
 Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, API FastAPI chỉ đọc và PostgreSQL 16 riêng. Dữ liệu công khai là dữ liệu mô phỏng. Các phiên làm việc, quy trình, lịch và vị trí bàn được lưu ở trình duyệt.

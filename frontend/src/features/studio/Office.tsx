@@ -455,7 +455,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     server.close()
     const desk = ops.desks.find((d) => d.id === id)
     if (!desk) return
-    overview('library')
+    // Inspect the record beside the employee's filtered list without starting WebGL.
+    if (!data.bank || page !== 'Agents' || !flat) overview('library')
     work.pick(id)
     setBay(Math.floor(desk.index / baySize))
     if (ops.ready) ops.dismiss()

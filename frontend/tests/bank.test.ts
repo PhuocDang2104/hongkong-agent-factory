@@ -71,6 +71,14 @@ describe('Infrastructure desk controls', () => {
     b.quotes = [{ ...b.quotes[0], amount:b.requests[0].amount }]
     expect(review(b,b.requests[0],true)).toEqual([])
   })
+  it('follows an order back to its PR and reports an exact amount variance', () => {
+    const b = sample()
+    b.orders[0].billed++
+    const reply = lookup(b,'Vì sao PO-01 có ngoại lệ?',true)
+    expect(reply).toContain('PR-26-001')
+    expect(reply).toContain('Δ 1 VND')
+    expect(lookup(b,'PR-26-999',false)).toContain('not found')
+  })
   it('ignores restricted, stale, duplicate, irrelevant, future and unsafe rows', () => {
     const row = { visibility:'public', authorized:true, channel:'X', date, text:'LLM agentic tooling' }
     const posts = [row, {...row,channel:'Facebook'}, {...row,text:'MCP',visibility:'private'},

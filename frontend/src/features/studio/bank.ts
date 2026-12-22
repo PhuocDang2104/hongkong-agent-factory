@@ -69,17 +69,22 @@ export function review(bank: Bank, r: Request, vi: boolean) {
     flag('KS-03', 'Cần kiểm soát viên độc lập', 'Assign an independent checker')
   if (r.amount > r.budget || r.amount <= 0)
     flag('MS-01', 'Kiểm tra ngân sách', 'Check budget')
-  if (new Set(quotes.map(q => q.vendor)).size < required ||
+  const distinct = new Set(quotes.map(q => q.vendor)).size
+  if (distinct < required ||
     !quotes.some(q => q.vendor === r.vendor && q.amount === r.amount))
-    flag('MS-01', 'Kiểm tra báo giá · cần ' + required, 'Verify quotes · need ' + required)
+    flag('MS-01', `Kiểm tra báo giá · ${distinct}/${required} nhà cung cấp`, `Verify quotes · ${distinct}/${required} suppliers`)
   if (!vendor || vendor.review !== 'verified' || vendor.validTo < date || r.revision !== vendor.revision)
     flag('NCC-02', 'Rà soát hồ sơ và hợp đồng', 'Review supplier and contract')
   if (r.dataAccess && !(r.scope && r.nda))
     flag('NCC-02', 'Bổ sung phạm vi và bảo mật', 'Verify data scope and NDA')
   for (const order of bank.orders.filter(o => o.request === r.code)) {
     if (!order.receipt || !order.invoice || order.vendor !== r.vendor ||
-      [order.billed, order.accepted, order.amount].some(n => n !== r.amount))
+      [order.accepted, order.amount].some(n => n !== r.amount))
       flag('DC-04', 'Đối chiếu ' + order.code + ' / GRN / hóa đơn', 'Match ' + order.code + ' / GRN / invoice')
+    if (order.billed !== r.amount) {
+      const delta = order.invoice + ' · Δ ' + vnd(order.billed - r.amount)
+      flag('DC-04', delta + ' so với đề nghị', delta + ' vs request')
+    }
     if (bank.orders.some(o => o.code !== order.code && o.vendor === order.vendor && o.invoice === order.invoice))
       flag('DC-04', 'Trùng hóa đơn ' + order.invoice, 'Duplicate invoice ' + order.invoice)
   }
@@ -185,7 +190,9 @@ export function watch(bank: Bank, signals: boolean, source: string, keywords: st
 export function lookup(bank: Bank, prompt: string, vi: boolean) {
   const key = normal(prompt)
   const match = (code: string) => (' ' + key + ' ').includes(' ' + normal(code) + ' ')
-  const request = bank.requests.find(r => match(r.code))
+  const cited = bank.policies.find(p => match(p.code))
+  const reference = [...bank.quotes, ...bank.orders].find(r => match(r.code))
+  const request = bank.requests.find(r => match(r.code) || r.code === reference?.request)
   if (request) {
     const issues = review(bank, request, vi)
     const vendor = bank.vendors.find(v => v.code === request.vendor)
@@ -194,6 +201,8 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
       vendor?.name + ' · ' + request.vendor, ...issues, !issues.length && (vi ? 'Chờ kiểm soát viên' : 'Ready for checker'),
       evidence.map(e => e.code).join(' · ')].filter(Boolean).join('\n')
   }
+  if (cited) return cited.code + ' · ' + cited.owner + '\n' + (vi ? cited.rule : cited.english)
+  if (/\bpr 26 \d+\b/.test(key)) return vi ? 'Không tìm thấy mã đề nghị trong kỳ.' : 'Request not found in this edition.'
   const report = reportFor(key) ?? (/\bbatch\b/.test(key) ? 'batch' : undefined)
   if (report) {
     const result = exceptions(bank, report, vi)
@@ -201,7 +210,11 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
   }
   if (/\b(ban tin|news|tin tuc|signals|diem tin)\b/.test(key))
     return watch(bank, /\b(ai|agentic|llm|rag|mcp)\b/.test(key), '', '', vi).lines.slice(0, 4).join('\n')
-  const policy = bank.policies.find(p => match(p.code)) ?? bank.policies.find(p =>
+  const topic = /\b(mua sam|bao gia|sourcing|quotations?)\b/.test(key) ? 'MS-01' :
+    /\b(hoa don|invoice|nghiem thu)\b/.test(key) ? 'DC-04' :
+    /\b(phan quyen|duyet lenh|checker|maker)\b/.test(key) ? 'KS-03' :
+    /\b(nha cung cap|supplier|vendor)\b/.test(key) ? 'NCC-02' : undefined
+  const policy = bank.policies.find(p => p.code === topic) ?? bank.policies.find(p =>
     [p.title, p.en, ...p.terms.split(',')].some(term => match(term)))
   if (policy) return policy.code + ' · ' + policy.owner + '\n' + (vi ? policy.rule : policy.english)
 }

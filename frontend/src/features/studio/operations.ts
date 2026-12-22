@@ -106,7 +106,7 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     const source = { sourcing: 'PR · RFQ · PO', banking: 'Banking RSS', signals: 'X · Facebook · RSS' }[action]
     const output = { sourcing: 'Review queue', banking: 'Banking brief', signals: 'AI digest' }[action]
-    const nodes = [block('operation', 0, 140, source), block('parse', 210, 140),
+    const nodes = [block('operation', 0, 140, source), block('parse', 210, 140, action === 'sourcing' ? 'Format checks' : 'Format stories'),
       block('unique', 420, 140), block('output', 630, 140, output)]
     return { nodes, edges: [wire('operation', 'parse'), wire('parse', 'unique'), wire('unique', 'output')] }
   }
@@ -319,7 +319,7 @@ export function execute(
       action,
       next,
       lines: input,
-      summary: output.summary + (flow ? ' · Workflow output ' + input.length : ''),
+      summary: output.summary + (flow && !bankAction(desk.id) ? ' · Workflow output ' + input.length : ''),
     }
     result[desk.id] = {
       ...state,
