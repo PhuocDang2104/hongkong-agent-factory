@@ -1,6 +1,6 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
-import { bankAction, bankActions, procurement, watch, type Bank } from './bank'
+import { bankAction, bankActions, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
 import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
@@ -86,7 +86,8 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: bankAction(desk.id) ?? (desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
+      action: bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+        desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
       next: '',
@@ -110,6 +111,12 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
     return { nodes, edges: [wire('operation', 'parse'), wire('parse', 'unique'), wire('unique', 'output')] }
   }
   const base = deskGraph(actions[action], action)
+  const report = desk.bank && action === 'report' && reportFor(desk.session.versions[0].request)
+  if (report) {
+    const [policy, name, source] = reports[report]
+    base.nodes.find(n => n.id === 'operation')!.data.label = policy + ' · ' + source
+    base.nodes.find(n => n.id === 'output')!.data.label = name
+  }
   let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
   // A selected VNPT source replaces the example record totals in a new build.
   if (desk.session.skills?.some(c => vnptSource(typeof c === 'string' ? c : c.base))) {
@@ -329,9 +336,9 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
   const { settings } = state
   const { action } = settings
   let output
+  const vi = typeof document !== 'undefined' && document.documentElement.lang === 'vi'
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     if (!desk.bank) throw Error('ACB edition unavailable.')
-    const vi = typeof document !== 'undefined' && document.documentElement.lang === 'vi'
     const result = action === 'sourcing' ? procurement(desk.bank, vi)
       : watch(desk.bank, action === 'signals', settings.source, settings.keywords, vi)
     return { ...result, seen: state.seen }
@@ -340,6 +347,8 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
   }
   if (action === 'report') {
+    const report = desk.bank && reportFor(desk.session.versions[0].request)
+    if (report && desk.bank) return { ...exceptions(desk.bank, report, vi), seen: state.seen }
     const key = 'atomix.tool.' + desk.id + '.' + desk.version
     const rows: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
     output = { ...summarizeRecords(desk, rows), seen: state.seen }

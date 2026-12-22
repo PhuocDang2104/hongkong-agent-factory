@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { building, download, starter } from './factory'
-import { bankAction, bankActions } from './bank'
+import { bankAction, bankActions, reportFor, reports } from './bank'
 import {
   actions,
   frequencies,
@@ -239,7 +239,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
           {rev && (
             <a
               className="open-tool"
-              target="_blank"
+              target={desk.bank ? '_self' : '_blank'}
               rel="noopener noreferrer"
               href={'?tool=' + encodeURIComponent(desk.id) + '&version=' + desk.version}
             >
@@ -322,6 +322,7 @@ function Config({
 }) {
   const [edit] = useState(record.edit)
   const [draft, change] = useState(record.settings)
+  const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
   const patch = (part: Partial<Settings>) => change((prev) => ({ ...prev, ...part }))
   return (
@@ -359,6 +360,8 @@ function Config({
           Edit sources and filters in the workflow. Choose Apply to desk to use your changes for manual and
           scheduled runs.
         </p>
+      ) : draft.action === 'report' && report ? (
+        <p>ACB · {reports[report].join(' · ')} · {desk.bank?.profile[0].asOf}</p>
       ) : draft.action === 'report' ? (
         <p>
           Count entries and total numeric fields in this browser. Use Open tool to add synthetic records.
@@ -369,7 +372,7 @@ function Config({
       ) : (
         <>
           <label>
-            {desk.bank && bankAction(desk.id) ? 'Feed override · RSS / Atom' : 'Sample input'}
+            {desk.bank && bankAction(desk.id) ? 'Feed override · RSS / Atom / HTML' : 'Sample input'}
             <textarea
               rows={6}
               required={!bankAction(desk.id)}
@@ -446,7 +449,7 @@ function Config({
         </select>
       </label>
       <p>
-        The next desk receives these results as input. Reports and HTML builders always use their own tool.
+        The next desk receives these results as input. Reports, HTML builders and ACB desks use their own sources.
       </p>
       <button className="desk-primary" disabled={!ops.ready || !desk.version || saving}>
         <Check />

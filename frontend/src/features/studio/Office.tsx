@@ -655,7 +655,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </button>
           ))}
           <span className="account-face" title={data.bank ? 'ACB · ' + data.bank.profile[0].name : signedIn() ? 'Builder · Demo' : t('Khách', 'Guest')} aria-label={data.bank?.profile[0].name ?? (signedIn() ? 'Builder' : t('Khách', 'Guest'))} role="img">
-            {data.bank ? 'TA' : signedIn() ? 'B' : 'G'}
+            {data.bank ? 'MA' : signedIn() ? 'B' : 'G'}
           </span>
           {signedIn() ? (
             <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /></button>

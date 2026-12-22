@@ -93,13 +93,14 @@ test('ACB tech watch parses Atom and excludes unauthorised social posts', async 
   const card = page.locator('.agent-card').last()
   for (const [input,expected] of [
     ['<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>LLM evaluation</title><updated>2026-12-21T19:00:00Z</updated></entry></feed>', 'LLM evaluation'],
+    ['<article data-visibility="public" data-channel="Facebook" data-authorized="true"><time datetime="2026-12-21"></time><h2>Agentic AI test</h2></article><article data-visibility="private"><h2>RAG closed</h2></article>', 'Agentic AI test'],
     [JSON.stringify([{channel:'X',date:'2026-12-20',text:'MCP lab',visibility:'public',authorized:true},
       {channel:'Facebook',date:'2026-12-20',text:'RAG closed',visibility:'private',authorized:true}]), 'MCP lab'],
   ]) {
     await card.locator('summary').click()
     await card.getByRole('button',{name:/Inspect desk/}).click()
     const panel = page.locator('.desk-panel')
-    await panel.getByRole('button',{name:'Configure'}).click()
+    await panel.getByRole('button',{name:'Configure',exact:true}).click()
     await panel.locator('textarea').fill(input)
     await panel.getByRole('button',{name:'Save configuration'}).click()
     await expect(panel.locator('.desk-summary')).toBeVisible()
@@ -109,4 +110,24 @@ test('ACB tech watch parses Atom and excludes unauthorised social posts', async 
     await expect(card.locator('.agent-result')).toContainText(expected)
     await expect(card.locator('.agent-result')).not.toContainText('RAG closed')
   }
+})
+
+test('ACB agent graph links policies and a fresh Query can build an incident desk', async ({page}) => {
+  await employee(page)
+  await page.locator('.agent-view-trigger').click()
+  await page.getByRole('menuitemradio',{name:'Graph'}).click()
+  await expect(page.locator('[data-node^="Source:"]')).toHaveCount(6)
+  await page.locator('[data-node="Source:DC-04"]').press('Enter')
+  await expect(page.locator('.kg-view')).toContainText('Match the order')
+  await shot(page,'acb-graph')
+  await page.locator('.new-agent').click()
+  const query = page.getByLabel('Message Query')
+  await query.fill('Create an agent to review P1 incidents')
+  await query.press('Enter')
+  await expect(page.locator('.side-tabs .download')).toBeEnabled({timeout:35000})
+  await page.locator('.rail [data-page="Agents"]').click()
+  const extra = page.locator('.agent-card').filter({hasText:'P1 incident review'})
+  await extra.locator('.agent-cta').click()
+  await expect(extra.locator('.agent-result')).toContainText('INC-001')
+  await expect(extra.locator('.agent-result')).not.toContainText('INC-002')
 })

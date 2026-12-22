@@ -244,6 +244,7 @@ export function PersonalAssistant({ close: onClose, bank }: { close: () => void;
           {pending ? t('Đang phân loại ý định…', 'Classifying intent…') : temporary
             ? t('Bộ nhớ trình duyệt bị chặn. Tải lại trang sẽ mất trò chuyện.', 'Storage unavailable. Reloading this page will clear unsaved chats.')
             : classify ? t('SmartBot chỉ phân loại ý định · Dữ liệu mẫu', 'SmartBot classifies intent only · Sample data')
+            : bank ? 'ACB · ' + bank.profile[0].asOf + ' · ' + t('Tra cứu tại thiết bị', 'On-device lookup')
             : t('Demo trên trình duyệt · Chỉ dùng dữ liệu mẫu', 'On-device demo · Use sample data only')}
         </small>
       </form>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lookup, parsePosts, review, watch, type Bank } from '../src/features/studio/bank'
+import { exceptions, lookup, parsePosts, reportFor, review, watch, type Bank } from '../src/features/studio/bank'
 import { defaultWorkflow, execute, initialRecord, type Desk } from '../src/features/studio/operations'
 import { checkGraph } from '../src/features/studio/pipeline'
 import { template } from '../src/features/studio/composer'
@@ -19,6 +19,23 @@ function sample(): Bank {
 }
 
 describe('Infrastructure desk controls', () => {
+  it.each([
+    ['Tạo agent đối soát lô giao dịch','batch'], ['Create an agent to check RPO','recovery'],
+    ['Tạo agent kiểm tra sự cố P1','incident'], ['Create a birthday calendar',undefined],
+  ])('routes %s to the requested report only', (request,expected) => {
+    expect(reportFor(request!)).toBe(expected)
+  })
+  it('checks recovery, escalation and reconciliation at exact boundaries', () => {
+    const b = sample()
+    b.services = [60,61,35].map((recovery,i) => ({ code:'S'+i,title:'Service',tier:1,
+      owner:'OPS',recovery,lag:i === 2 ? 16 : 15,platform:'VNPT Cloud' }))
+    b.incidents = ['outage','outage','degraded'].map((impact,i) =>
+      ({ code:'I'+i,service:'S'+i,acknowledged:15+i,impact }))
+    b.batches = [0,1].map(i => ({code:'B'+i,amount:100+i,declared:100,rows:1,expectedRows:1,valueDate:date}))
+    expect(exceptions(b,'recovery',false).lines).toHaveLength(2)
+    expect(exceptions(b,'incident',false).lines.filter(s => s.includes('SLA'))).toHaveLength(1)
+    expect(exceptions(b,'batch',true).lines).toHaveLength(1)
+  })
   it('accepts exact budget, expiry today and three current quotes for independent review', () => {
     const b = sample()
     expect(review(b,b.requests[0],true)).toEqual([])

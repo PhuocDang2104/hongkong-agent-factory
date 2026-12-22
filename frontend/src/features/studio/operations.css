@@ -466,7 +466,7 @@
   border: 1px solid var(--edge);
 }
 .service-stats strong { color: var(--green) }
-.service-tables { display: flex; gap: 6px; margin: 12px 0 }
+.service-tables { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin: 12px 0 }
 .service-tables button {
   flex: 1;
   font-size: 11px;

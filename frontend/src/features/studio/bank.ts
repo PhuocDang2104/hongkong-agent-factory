@@ -28,6 +28,34 @@ export type BankAction = keyof typeof bankActions
 export function bankAction(id: string): BankAction | undefined {
   return (Object.keys(bankActions) as BankAction[]).find(a => id === 'acb-' + a)
 }
+export const reports = {
+  recovery: ['HT-05', 'Recovery exceptions', 'RTO / RPO'],
+  batch: ['LO-10', 'Batch reconciliation', 'Batch register'],
+  incident: ['SC-11', 'P1 incident review', 'Service desk'],
+} as const
+export type Report = keyof typeof reports
+export function reportFor(prompt: string): Report | undefined {
+  const key = clean(prompt)
+  if (/\b(rto|rpo|phuc hoi dich vu|service recovery)\b/.test(key)) return 'recovery'
+  if (/\b(lo giao dich|doi soat lo|batch reconciliation|reconcile batches|chi luong)\b/.test(key)) return 'batch'
+  if (/\b(p1|su co|incidents?)\b/.test(key)) return 'incident'
+}
+
+export function exceptions(bank: Bank, report: Report, vi: boolean) {
+  const summary = reports[report][0] + ' · ' + reports[report][1]
+  switch (report) {
+    case 'recovery': return { summary, lines: bank.services
+      .filter(s => s.tier === 1 && (s.recovery > 60 || s.lag > 15))
+      .map(s => s.code + ' · ' + s.owner + ' · RTO ' + s.recovery + '/60 min · RPO ' + s.lag + '/15 min') }
+    case 'batch': return { summary, lines: bank.batches
+      .filter(b => b.amount !== b.declared || b.rows !== b.expectedRows || b.valueDate !== bank.profile[0].asOf)
+      .map(b => b.code + ' · ' + b.valueDate + ' · ' + b.rows + '/' + b.expectedRows + ' · Δ ' + vnd(b.amount - b.declared)) }
+    case 'incident': return { summary, lines: bank.incidents
+      .filter(i => i.impact === 'outage' && bank.services.some(s => s.code === i.service && s.tier === 1))
+      .map(i => i.code + ' · ' + i.service + ' · ' + i.acknowledged + ' min' +
+        (i.acknowledged > 15 ? vi ? ' · Quá hạn 15 phút' : ' · SLA > 15 min' : '')) }
+  }
+}
 export const vnd = (amount: number) => amount.toLocaleString('vi-VN') + ' VND'
 
 export function review(bank: Bank, r: Request, vi: boolean) {
@@ -77,15 +105,32 @@ function dayNumber(iso: string) {
 
 // Local exports only. No tokens, private timelines, remote URLs or third-party SDKs.
 export function parsePosts(text: string, asOf: string, signals: boolean): Feed[] {
-  if (text.length > 32000 || /<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Invalid feed or file over 32,000 characters.')
+  if (text.length > 32000 || /<!DOCTYPE(?! html>)|<!ENTITY/i.test(text)) throw Error('Invalid feed or file over 32,000 characters.')
   const policy = signals ? 'AI-08' : 'TT-07'
+  if (/^<(?:!doctype html|html\b|article\b|main\b)/i.test(text)) {
+    // Keep author-supplied markup in an inert template. Never mount it or follow a link.
+    const snapshot = document.createElement('template')
+    snapshot.innerHTML = text
+    const articles = Array.from(snapshot.content.querySelectorAll('article'))
+    if (!articles.length || articles.length > 100) throw Error('Use 1–100 article elements.')
+    return articles.flatMap((post,i) => {
+      const channel = post.dataset.channel || 'Web'
+      if (post.dataset.visibility !== 'public' || post.dataset.authorized !== 'true' ||
+        !(signals ? ['Facebook','X','Web'] : ['Web']).includes(channel)) return []
+      const title = post.querySelector('h1,h2,h3,[data-post-text]')?.textContent
+      const date = post.querySelector('time')?.dateTime
+      if (!title || !date) return []
+      return [{ code:'WEB-' + (i+1), date:localDate(date), topic:post.dataset.topic || '',
+        title, channel, policy, publisher:'Import' }]
+    })
+  }
   if (text.startsWith('[')) {
     const rows = JSON.parse(text)
     if (!Array.isArray(rows) || rows.length > 100) throw Error('Use an array of up to 100 public posts.')
     return rows.flatMap((p, i) => {
       if (p?.visibility !== 'public' || p.authorized !== true || !['X', 'Facebook'].includes(p.channel) ||
         typeof p.text !== 'string' || typeof p.date !== 'string' || !signals) return []
-      return [{ code: 'POST-' + (i + 1), date: p.date, topic: 'Technology', channel: p.channel,
+      return [{ code: 'POST-' + (i + 1), date: localDate(p.date), topic: 'Technology', channel: p.channel,
         title: p.text, policy, publisher: 'Import' }]
     })
   }
@@ -98,12 +143,18 @@ export function parsePosts(text: string, asOf: string, signals: boolean): Feed[]
     const child = (tag: string) => Array.from(entry.children).find(el => el.localName === tag)
     const category = child('category')
     const stamp = (child('pubDate') ?? child('published') ?? child('updated'))?.textContent?.trim()
-    const n = stamp ? Date.parse(stamp) : NaN
-    // Bare dates are already local calendar dates. Convert zoned instants to Viet Nam time.
-    const date = !stamp ? asOf : Number.isFinite(n) ? new Date(n + 7 * 3600000).toISOString().slice(0, 10) : ''
+    const date = !stamp ? asOf : localDate(stamp)
     return { code: 'RSS-' + (i + 1), date, topic: category?.getAttribute('term') ?? category?.textContent ?? '',
       channel: 'RSS', title: child('title')?.textContent ?? '', policy, publisher: 'Import' }
   })
+}
+
+function localDate(value: string) {
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) return value
+  // Zoned instants are compared to a Vietnam calendar day, independent of the browser timezone.
+  if (!/(?:Z|GMT|UTC|[+-]\d\d:?\d\d)$/i.test(value)) return ''
+  const n = Date.parse(value)
+  return Number.isFinite(n) ? new Date(n + 7 * 3600000).toISOString().slice(0,10) : ''
 }
 
 export function watch(bank: Bank, signals: boolean, source: string, keywords: string, vi: boolean) {
@@ -143,15 +194,11 @@ export function lookup(bank: Bank, prompt: string, vi: boolean) {
       vendor?.name + ' · ' + request.vendor, ...issues, !issues.length && (vi ? 'Chờ kiểm soát viên' : 'Ready for checker'),
       evidence.map(e => e.code).join(' · ')].filter(Boolean).join('\n')
   }
-  if (/\b(rto|rpo|phuc hoi|recovery)\b/.test(key))
-    return ['HT-05 · RTO ≤ 60 min · RPO ≤ 15 min', ...bank.services.filter(s => s.tier === 1 && (s.recovery > 60 || s.lag > 15))
-      .map(s => s.code + ' · ' + s.owner + ' · ' + s.recovery + ' / ' + s.lag + ' min')].join('\n')
-  if (/\b(lo giao dich|doi soat lo|batch|chi luong)\b/.test(key))
-    return ['LO-10 · ' + (vi ? 'Lô lệch' : 'Unmatched batches'), ...bank.batches.filter(b => b.amount !== b.declared || b.rows !== b.expectedRows)
-      .map(b => b.code + ' · Δ ' + (b.rows - b.expectedRows) + ' · ' + vnd(b.amount - b.declared))].join('\n')
-  if (/\b(p1|su co|incidents?)\b/.test(key))
-    return ['SC-11 · P1', ...bank.incidents.filter(i => i.impact === 'outage' && bank.services.some(s => s.code === i.service && s.tier === 1))
-      .map(i => i.code + ' · ' + i.service + ' · ' + i.acknowledged + ' min' + (i.acknowledged > 15 ? ' · SLA > 15 min' : ''))].join('\n')
+  const report = reportFor(key) ?? (/\bbatch\b/.test(key) ? 'batch' : undefined)
+  if (report) {
+    const result = exceptions(bank, report, vi)
+    return [result.summary, ...result.lines].join('\n')
+  }
   if (/\b(ban tin|news|tin tuc|signals|diem tin)\b/.test(key))
     return watch(bank, /\b(ai|agentic|llm|rag|mcp)\b/.test(key), '', '', vi).lines.slice(0, 4).join('\n')
   const policy = bank.policies.find(p => match(p.code)) ?? bank.policies.find(p =>

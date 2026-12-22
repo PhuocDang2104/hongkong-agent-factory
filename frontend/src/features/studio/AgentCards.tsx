@@ -5,6 +5,7 @@ import {
   Play, Rss, ReceiptText, Table2, AudioLines, Workflow,
 } from 'lucide-react'
 import { clean } from './composer'
+import { reportFor, reports } from './bank'
 import { pickName, skillName } from './skillCatalog'
 import { useLanguage } from './language'
 import { deskNumber } from './DeskPanel'
@@ -179,6 +180,18 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       const desk = desks.find(d => d.id === session.id)
       if (!desk) continue
       const record = records[desk.id] ?? initialRecord(desk)
+      const report = desk.bank && record.settings.action === 'report' && reportFor(session.versions[0].request)
+      const policyCodes = report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
+        : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : []
+      for (const policy of desk.bank?.policies ?? []) {
+        if (!policyCodes.includes(policy.code)) continue
+        const ref = 'Source:' + policy.code
+        if (!result.nodes.some(n => n.id === ref)) result.nodes.push({
+          id:ref, kind:'Source', label:policy.code, version:policy.version,
+          description:policy.owner + ' · ' + (vi ? policy.rule : policy.english),
+        })
+        result.edges.push({source:id, target:ref, type:'REQUIRES'})
+      }
       const workflow = record.workflow ?? defaultWorkflow(desk, record)
       const deskId = 'Desk:' + desk.id
       result.nodes.push({ id:deskId, kind:'Desk', label:(vi ? 'Bàn ' : 'Desk ') + deskNumber(desk.index) })

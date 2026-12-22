@@ -114,7 +114,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.getByLabel('Describe a skill').fill('Remove duplicates, then limit to 3')
   await page.getByRole('button', { name: 'Create and add' }).click()
   await expect(page.locator('.kind-recipe')).toHaveCount(1)
-  await expect(page.locator('.rail .account-face')).toHaveText('TA')
+  await expect(page.locator('.rail .account-face')).toHaveText('MA')
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page.locator('header .try[href="/login"]')).toBeVisible()
   expect(faults).toEqual([])

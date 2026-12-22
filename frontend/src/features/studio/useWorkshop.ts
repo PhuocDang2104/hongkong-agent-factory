@@ -3,7 +3,7 @@ import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from '
 import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet } from './skillCatalog'
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
-import { bankActions, type BankAction } from './bank'
+import { bankActions, reportFor, reports, type BankAction } from './bank'
 import {
   advance,
   count,
@@ -229,6 +229,12 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }
     const spec = reply.draft
     let text = reply.text
+    const report = data.bank && spec && (!run.revision || fresh) && reportFor(prompt)
+    if (report && spec) {
+      const [code, name, source] = reports[report]
+      spec.title = name
+      text += ' ACB · ' + code + ' · ' + source + '.'
+    }
     if (!spec && run.revision && !skillRequest(prompt)) {
       if (/progress|working|who is|tien do|ai dang|trang thai/.test(key)) {
         const current = run.active.map((agent) => agent.name + ' · ' + agent.task?.title).join('\n')

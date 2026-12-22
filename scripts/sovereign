@@ -42,6 +42,15 @@ case "$1" in
     build backend --target sovereign -t "$STAGE_API"
     stage run --rm --no-deps -T api python -m factory.sovereign.acb_edition
     ;;
+  sovereign-acb-api)
+    # Reuse the tested edition image. No change to the UI, gateway, scheduling or delivery.
+    stage up --pull never --no-deps -d api index
+    stage exec -T web nginx -s reload
+    curl --retry 8 --retry-all-errors --retry-delay 2 -fsS --unix-socket "$STAGE/run/web.sock" \
+      'http://localhost/api/v1/knowledge?q=MS-01&mode=graphrag' |
+      python3 -c 'import json,sys; assert any(r["record_key"]=="MS-01" for r in json.load(sys.stdin)["results"])'
+    echo "$rev" > "$STAGE/acb-api"
+    ;;
   sovereign-db|sovereign-api)
     build backend --target sovereign -t "$STAGE_API"
     prepare_stage
