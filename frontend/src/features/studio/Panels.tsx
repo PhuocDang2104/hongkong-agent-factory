@@ -351,7 +351,7 @@ export function Sidebar({
   return (
     <aside className="work-drawer" aria-label={t('Bảng làm việc', 'Workspace panel')}>
       <div className="side-tabs">
-        {modes.map(([name, Symbol]) => (
+        {modes.filter(([name]) => mode !== 'Query' || name === 'Activity' || name === 'Query').map(([name, Symbol]) => (
           <button
             key={name}
             title={t(labels[name], name)}

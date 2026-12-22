@@ -4,7 +4,7 @@ Gateway FastAPI là một tiến trình riêng. API công khai của văn phòng
 
 ## Dùng trong Query
 
-1. Mở **Query → VNPT AI**. Khi chưa kết nối gateway hoặc hết hạn mức, hai nút nhận dạng bị khóa. Bản công khai có thể mở **GoMeet** trong thẻ mới. Bản nội bộ ẩn liên kết này và vô hiệu hóa nhận dạng giọng nói qua trình duyệt.
+1. Khi tạo agent mới, mở **Query → Skills → VNPT → Import audio or document**. Khi chưa kết nối gateway hoặc hết hạn mức, hai nút nhận dạng bị khóa. Bản công khai có thể mở **GoMeet** trong thẻ mới. Bản nội bộ ẩn liên kết này và vô hiệu hóa nhận dạng giọng nói qua trình duyệt.
 2. Chọn **SmartVoice** hoặc **SmartReader** rồi chọn tệp mẫu dưới 10 MB. Tệp chỉ được tải lên sau khi bấm **Send to SmartVoice** hoặc **Send to SmartReader**.
 3. Kiểm tra và sửa phần chữ nhận được. **Add to draft** nối nội dung vào bản nháp của phiên đang mở. Tổng độ dài tối đa 700 ký tự. Nếu vượt giới hạn, cần rút gọn trước khi thêm.
 4. Có thể đóng bằng Esc để bỏ kết quả. Đóng sau khi tải lên sẽ dừng chờ phản hồi, không thu hồi tệp đã gửi. Chỉ gửi yêu cầu vào Query khi bấm nút gửi hoặc nhấn Enter trong ô soạn thảo.

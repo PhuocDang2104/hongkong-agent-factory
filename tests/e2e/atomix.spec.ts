@@ -45,6 +45,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-elevation', '134', { timeout: 35000 })
   await tap('Go to Agentic Factory')
   await expect(page.locator('.query-body')).toBeVisible()
+  await tap('Activity panel')
   await tap('Workers panel')
   await expect(page.locator('.mini-person')).toHaveCount(10)
   for (const [id, room] of [
@@ -83,6 +84,7 @@ test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await capture('mobile')
   await expect(page.locator('.query-body')).toBeVisible()
+  await tap('Activity panel')
   await tap('Workers panel')
   await page.locator('.mini-person').filter({ hasText: 'Jude' }).click()
   await capture('mobile-agent')

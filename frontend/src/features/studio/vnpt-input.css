@@ -1,10 +1,10 @@
 .studio .compose .query-inputs {
+  justify-content: flex-end;
   gap: 6px;
   flex: none;
   white-space: nowrap;
 }
 .studio .query-inputs .link-button { margin: 0 auto 0 0 }
-.studio .query-inputs .vnpt-entry,
 .studio .compose .query-inputs .live-entry {
   margin: 0;
   height: 32px;
@@ -15,11 +15,6 @@
   background: var(--hover);
   color: var(--primary);
 }
-.studio .query-inputs .vnpt-entry:enabled:hover {
-  background: white;
-  box-shadow: 0 0 0 1px var(--primary);
-}
-.studio.evening .vnpt-entry { background: #e9f5ff }
 .studio.evening #vnpt-input-title { background: #fff; padding: 8px; border-radius: 10px }
 .studio .compose .query-inputs .live-entry:enabled:hover,
 .studio .vnpt-input .vnpt-confirm {
@@ -90,7 +85,7 @@
 .vnpt-meet strong { display: block; font-size: 14px; color: var(--ink) }
 .vnpt-meet:hover strong { color: var(--primary); text-decoration: underline }
 @media (max-width: 470px) {
-  .studio .query-inputs .vnpt-entry, .studio .compose .query-inputs .live-entry { font-size: 11px }
+  .studio .compose .query-inputs .live-entry { font-size: 11px }
   .studio .vnpt-input { padding: 14px }
   .vnpt-input textarea { font-size: 16px }
 }

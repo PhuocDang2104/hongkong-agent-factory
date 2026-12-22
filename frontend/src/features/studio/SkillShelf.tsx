@@ -87,8 +87,9 @@ export function SkillForm({ work, previous, submit, saved, preview = false }: {
   )
 }
 
-export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
+export function SkillShelf({ work, rulesOnly = false, add, planning = false, importFile }: {
   work: Workshop
+  importFile?: () => void
   rulesOnly?: boolean
   add: (choice: Choice) => void
   planning?: boolean
@@ -110,6 +111,11 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false }: {
       <section key={title}>
         <h3>{title === 'VNPT' && <img width="18" height="18" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(title, vi)}</h3>
         {title === 'VNPT' && <p className="vnpt-note">{vnptNote(vi)}</p>}
+        {title === 'VNPT' && importFile && (
+          <button type="button" className="light-button" aria-haspopup="dialog" onClick={importFile}>
+            <FileText />{t('Nhập âm thanh hoặc tài liệu', 'Import audio or document')}
+          </button>
+        )}
         <div className="skill-tiles">
           {items.map(item => {
             const label = pickName(item, vi)

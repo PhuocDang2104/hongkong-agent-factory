@@ -40,6 +40,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-elevation', '159', { timeout: 35000 })
   await shot('height')
   await go('Agentic Factory')
+  await go('Activity panel')
   await go('Workers panel')
   await page.locator('.mini-person').filter({ hasText: 'Mia' }).click()
   await shot('mia')

@@ -9,7 +9,6 @@ import {
   Check,
   ChevronRight,
   FileSliders,
-  LayoutTemplate,
   Plus,
   Shapes,
   Trash2,
@@ -21,8 +20,6 @@ import {
   formulas,
   issue,
   layouts,
-  starters,
-  template,
   types,
   type Definition,
   type Field,
@@ -50,9 +47,9 @@ const optionsVi: Record<string, string> = {
 }
 const optionLabel = (name: string, vi: boolean) => vi ? optionsVi[name] ?? name : name
 
-function Designer({ work, close }: { work: Workshop; close: () => void }) {
+function Designer({ work, initial, close }: { work: Workshop; initial: Definition; close: () => void }) {
   const { vi, t } = useLanguage()
-  const [spec, update] = useState<Definition>(() => work.run.revision?.spec ?? template('Task manager'))
+  const [spec, update] = useState(initial)
   const patch = (d: Partial<Definition>) => update((old) => ({ ...old, ...d }))
   const change = (i: number, value: Partial<Field>) =>
     patch({ fields: spec.fields.map((f, k) => (i === k ? { ...f, ...value } : f)) })
@@ -74,20 +71,6 @@ function Designer({ work, close }: { work: Workshop; close: () => void }) {
           <X />
         </button>
       </div>
-      {!work.run.revision && (
-        <label>
-          {t('Bắt đầu từ', 'Start with')}
-          <select
-            aria-label={t('Mẫu workflow', 'Workflow template')}
-            defaultValue="Task manager"
-            onChange={(e) => update(template(e.target.value))}
-          >
-            {starters.map((title) => (
-              <option key={title} value={title}>{optionLabel(title, vi)}</option>
-            ))}
-          </select>
-        </label>
-      )}
       <label>
         {t('Tên', 'Name')}
         <input
@@ -309,13 +292,25 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
         </div>
       )}
       {blank && skills ? (
-        <SkillShelf work={work} planning add={work.selectSkill} />
+        <>
+          <SkillShelf work={work} planning add={work.selectSkill}
+            importFile={busy ? undefined : () => openVnpt(run.session.id)} />
+          {vnpt === run.session.id && !busy && (
+            <VnptInput draft={draft} close={(value) => {
+              openVnpt(undefined)
+              if (value !== undefined) {
+                write(value)
+                browse(false)
+              }
+            }} />
+          )}
+        </>
       ) : live ? (
         <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={700}
           receipt={messages.at(-1)} reply={messages.length ? sessionMessage(run.session, messages.at(-1)!, vi) : undefined} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />
-      ) : edit ? (
-        <Designer work={work} close={() => design(false)} />
+      ) : edit && run.revision ? (
+        <Designer work={work} initial={run.revision.spec} close={() => design(false)} />
       ) : (
         <>
           <div className="conversation" ref={feed} role="log" aria-label={t('Cuộc trò chuyện trong Query', 'Query conversation')}>
@@ -413,42 +408,24 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                 }
               />
               <div className="row query-inputs">
-                <button
+                {!blank && <button
                   type="button"
                   className="link-button"
-                  title={blank ? t('Dùng mẫu', 'Use a template') : t('Tùy chỉnh công cụ', 'Edit settings')}
+                  title={t('Tùy chỉnh công cụ', 'Edit settings')}
                   disabled={busy}
                   onClick={() => design(true)}
                 >
-                  {blank ? <LayoutTemplate /> : <FileSliders />}
-                  {blank ? t('Dùng mẫu', 'Use a template') : t('Tùy chỉnh công cụ', 'Edit settings')}
-                </button>
-                <button type="button" className="vnpt-entry" aria-haspopup="dialog" disabled={busy} title="VNPT AI"
-                  onClick={() => openVnpt(run.session.id)}>
-                  <img src="/vnpt-ai.svg#letters" width="54" height="12" alt="VNPT AI" />
-                </button>
+                  <FileSliders />{t('Tùy chỉnh công cụ', 'Edit settings')}
+                </button>}
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
                   <ArrowUp />
                 </button>
               </div>
             </form>
-            {vnpt === run.session.id && !busy && (
-              <VnptInput draft={draft} close={(value) => {
-                openVnpt(undefined)
-                if (value !== undefined) {
-                  write(value)
-                  input.current?.focus()
-                }
-              }} />
-            )}
-            <small role="status">
-              {work.saved
-                ? t('Bản demo · Đã lưu trong trình duyệt', 'Local simulation · Saved in this browser')
-                : t('Không thể lưu. Dữ liệu chỉ có trong tab này.', 'Storage unavailable · This tab only')}
-              <br />
-              {t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}
-            </small>
+            {!work.saved && <small role="status">
+              {t('Không thể lưu. Dữ liệu chỉ có trong tab này.', 'Storage unavailable · This tab only')}
+            </small>}
           </div>
         </>
       )}

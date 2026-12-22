@@ -366,18 +366,22 @@ test('VNPT AI asks before upload and only adds reviewed text to the draft', asyn
   })
   await page.goto('/?view=canvas')
   const draft = page.getByLabel('Message Query')
-  const open = page.getByRole('button', { name: 'VNPT AI', exact: true })
+  const open = async () => {
+    await page.getByRole('button', { name: 'Query skills', exact: true }).click()
+    await page.getByRole('button', { name: 'Import audio or document' }).click()
+  }
   const panel = page.getByRole('dialog', { name: 'VNPT AI' })
   await draft.fill('Build')
-  await open.click()
+  await open()
   await expect(panel).toContainText('File recognition is off')
   await expect(panel.getByRole('link')).toHaveAttribute('href', 'https://gomeet.vnpt.vn/')
   await expect(panel.getByRole('button', { name: /SmartVoice/ })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
+  await page.getByRole('button', { name: 'Message', exact: true }).click()
   await expect(draft).toHaveValue('Build')
   available = true
-  await open.click()
+  await open()
   await panel.getByLabel('SmartVoice sample').setInputFiles({
     name: 'sample.wav', mimeType: 'audio/wav', buffer: Buffer.from('RIFF....WAVE'),
   })
@@ -393,7 +397,7 @@ test('VNPT AI asks before upload and only adds reviewed text to the draft', asyn
   await preview.fill('a report')
   await add.click()
   await expect(draft).toHaveValue('Build\na report')
-  await open.click()
+  await open()
   await panel.getByRole('button', { name: /SmartReader/ }).click()
   await panel.getByLabel('SmartReader sample').setInputFiles({
     name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4'),
@@ -401,6 +405,7 @@ test('VNPT AI asks before upload and only adds reviewed text to the draft', asyn
   await panel.getByRole('button', { name: 'Send to SmartReader' }).click()
   await expect(preview).toHaveValue('Tạo báo cáo')
   await panel.getByRole('button', { name: 'Close VNPT AI' }).click()
+  await page.getByRole('button', { name: 'Message', exact: true }).click()
   await expect(draft).toHaveValue('Build\na report')
   await expect(page.locator('.bubble.you')).toHaveCount(0)
   expect(uploads).toEqual(['/api/vnpt/stt', '/api/vnpt/ocr'])
