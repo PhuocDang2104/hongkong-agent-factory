@@ -13,7 +13,7 @@ server {
     # Read-only state for the GitHub monitor. No commit IDs, logs or control endpoints.
     location ~ "^/\.well-known/atoms/([0-9a-f]{64})$" {
         limit_req zone=office burst=10 nodelay;
-        alias /var/run/atoms-ci/$1;
+        alias /run/atoms-ci/$1;
         default_type text/plain;
         disable_symlinks on;
         open_file_cache off;

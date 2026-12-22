@@ -4,6 +4,6 @@ services:
     networks: [office, proxy]
     ports: ["127.0.0.1:8103:8080"]
     volumes:
-      - /srv/vnpt-agent-factory/deploy/ci/status:/var/run/atoms-ci:ro
+      - /srv/vnpt-agent-factory/deploy/ci/status:/run/atoms-ci:ro
 networks:
   proxy: {}

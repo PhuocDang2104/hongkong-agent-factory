@@ -179,6 +179,10 @@ case "${1:-}" in
     test "$(cat "$root/deploy/current")" = "$rev"
     origin=https://atoms-vnpt.duckdns.org
     curl --fail --silent "$origin/" | grep -q 'ATOMS'
+    digest=$(printf %s "$(git rev-parse HEAD)" | sha256sum | cut -d' ' -f1)
+    if [[ -s "$root/deploy/ci/status/$digest" ]]; then
+      test "$(curl -fsS --max-time 10 "$origin/.well-known/atoms/$digest")" = "$(cat "$root/deploy/ci/status/$digest")"
+    fi
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
