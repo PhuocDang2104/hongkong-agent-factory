@@ -108,7 +108,7 @@ def purchasing():
     requests, quotes, orders = [], [], []
     for i, (item, service, gross, budget, vendor, case) in enumerate(REQUESTS, 1):
         code = f"PR-26-{i:03}"
-        supplier = f"NCC-{vendor:02}"
+        supplier = f"SUP-{vendor:02}"
         amount = gross * 1_000_000
         checker = {"same-user": "IT-042", "no-checker": ""}.get(case, "KS-016")
         requests.append(dict(code=code, title=item, service=service, vendor=supplier,
@@ -120,7 +120,7 @@ def purchasing():
         pool = [vendor, others[0], others[0] if case == "duplicate-quote" else others[1]]
         for j, n in enumerate(pool[:3 if gross >= 100 else 0 if case == "no-quote" else 1]):
             expiry = "2026-12-21" if j == 2 and case == "expired-quote" else "2027-01-20"
-            quotes.append(dict(code=f"RFQ-{i:03}-{j+1}", request=code, vendor=f"NCC-{n:02}",
+            quotes.append(dict(code=f"RFQ-{i:03}-{j+1}", request=code, vendor=f"SUP-{n:02}",
                                validTo=expiry, amount=amount + j * 2_000_000))
         if case in {"variance", "no-grn", "duplicate-invoice", "complete"}:
             orders.append(dict(code=f"PO-{i:03}", request=code, vendor=supplier, amount=amount,
@@ -165,7 +165,7 @@ def records():
         profile=[PROFILE],
         policies=[dict(code=c, title=t, en=e, owner=o, terms=k, rule=r, english=a, version=1)
                   for c, t, e, o, k, r, a in POLICIES],
-        vendors=[dict(code=f"NCC-{i:02}", name=name, review=state, validTo=valid, revision=2)
+        vendors=[dict(code=f"SUP-{i:02}", name=name, review=state, validTo=valid, revision=2)
                  for i, (name, state, valid) in enumerate(VENDORS, 1)],
         requests=requests, quotes=quotes, orders=orders,
         services=[dict(code=c, title=t, owner=o, tier=n, recovery=r, lag=lag, platform="VNPT Cloud")
@@ -178,7 +178,7 @@ def records():
                       amount=amount, declared=320_000_000, maker="VH-024", checker="KS-016", policy="LO-10")
                  for i, (rows, amount) in enumerate([(40, 320_000_000), (39, 320_000_000),
                                                       (40, 319_999_999), (41, 328_000_000)], 1)],
-        feeds=[dict(code=f"{key}-{i:02}", channel=source if key == "AI" else "RSS",
+        feeds=[dict(code=f"NEWS-{key}-{i:02}", channel=source if key == "AI" else "RSS",
                     topic=source if key == "BANK" else "Technology", title=title,
                     date=(AS_OF - timedelta(days=9 if i == len(items) else (i-1)//2)).isoformat(),
                     publisher=(f"Lab {i % 4 + 1}" if key == "AI" else f"Desk {source}"),
