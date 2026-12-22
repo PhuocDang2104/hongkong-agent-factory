@@ -224,7 +224,7 @@ export function DirectoryPage({ page, filter, ...actions }: Actions & { page: 'A
         <h2>{t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page)}</h2>
         {page === 'Agents' ? <>
           <AgentViewPicker view={view} change={setView}/>
-          <small>{actions.ops.desks.length} {t('agent', actions.ops.desks.length === 1 ? 'agent' : 'agents')}</small>
+          {view !== 'Cards' && <small>{actions.ops.desks.length} {t('agent', actions.ops.desks.length === 1 ? 'agent' : 'agents')}</small>}
         </> : (
           <>
             <div role="group" className="switch-mode archive-views" aria-label={t('Chế độ xem kho lưu trữ', 'Archive views')}>
