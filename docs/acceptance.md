@@ -1,5 +1,27 @@
 # Nghiệm thu ATOMS
 
+## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
+
+[Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)
+
+Trên `phuoc-web-vm`, cây mã ứng dụng `28ff8d101e2db09988481da5ca39f76abadeb2e8` vượt qua 42 kiểm thử hợp đồng API, 138 kiểm thử frontend và 171 kiểm thử của bộ Enterprise. Chỉ dùng dữ liệu tổng hợp.
+
+- [Factory Graph](../backend/tests/sovereign/test_factory.py) có 5 node phòng ban và 4 điểm dừng. Đã kiểm tra 10 đầu ra thuộc đúng 5 ngữ cảnh, chia sẻ đầu ra giữa các tác vụ, một thread xuyên các bước duyệt, xung đột hai tab và phân tách quyền. Khi sửa nháp, thread mới chỉ thừa kế yêu cầu và tiêu chí nghiệm thu.
+- Đã tạo 4 phiên bằng builder của `047f7fc`, mỗi phiên dừng tại một trong các bước `CONFIRM`, `PROPOSE`, `BUILD`, `TESTED`. Lần đầu, phiên `BUILD` mất điểm chờ do thay đổi cách hợp nhất ba tác vụ. Sau khi bổ sung kiểm tra và khôi phục trên cùng thread, cả 4/4 phiên đều tiếp tục được đến `APPROVED`. Kiểm thử hồi quy dùng cấu trúc checkpoint cũ.
+- Trên bản dựng trước phát hành, 7/7 ca Playwright kiểm tra chuyển chế độ, mở và quay lại bàn 3D, chỉnh sửa workflow, thông báo, bàn phím, đổi ngôn ngữ, Archive và bố cục màn hình nhỏ đều đạt. Đã sửa lỗi mất tiêu điểm sau khi đánh dấu đã đọc và giữ mã ngôn ngữ `vi` khi nhãn rút gọn là VN.
+- Trên tên miền công khai, 25 ca trình duyệt đạt, một ca dành cho giao diện nội bộ được bỏ qua. [Ảnh chụp điều hướng](images/agent-views/navigation/) gồm các màn hình đã kiểm tra trên Chromium. Tại 320 px, chuông và thanh đầu trang nằm trong chiều rộng màn hình. Nhật ký trình duyệt của lượt chụp 10 màn hình không ghi nhận lỗi JavaScript.
+- Trên staging, kết quả `GET /workspace` gồm 5 phòng với số nhiệm vụ lần lượt là 2, 2, 3, 2 và 1. Toàn bộ 500 sự kiện được trả về ở lần kiểm tra có mã phòng. Trong lần chạy đầu, thanh công cụ Enterprise chiếm hai hàng ở 390 px, khiến node hẹp hơn 85 px. [Bản sửa e29ec95](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) đưa hai nút về cùng hàng. [Kiểm thử 390 px](../tests/e2e/upgrade-canvas.spec.ts) giữ ngưỡng kích thước cũ và kiểm tra thêm thao tác mở lại báo cáo sandbox bằng Workflow Assistant. [Ảnh kết quả](images/agent-views/navigation/enterprise-mobile.png).
+
+[Triển khai bản sửa trên Google Cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51123253070) dùng cây mã `544c5baeb6572529792e555da7c71918068cdd07` cho web công khai và web Enterprise. API Enterprise giữ bản `28ff8d101e2db09988481da5ca39f76abadeb2e8` vì thay đổi cuối chỉ liên quan đến giao diện và kiểm thử. Kiểm tra lại 42 ca API công khai và 138 ca frontend đều đạt.
+
+| Bộ kiểm thử trình duyệt | Đạt | Bỏ qua theo môi trường | Phạm vi |
+|---|---:|---:|---|
+| Công khai | 25 | 1 | Đăng nhập, tòa nhà, 3D, Archive, Query, thông báo, mua sắm, ATM, tuân thủ |
+| Enterprise | 6 | 0 | Sandbox, duyệt, Apply, chạy và chuyển bàn, rollback, Neo4j, skill và menu 2D |
+| Hồi quy Enterprise | 13 | 8 | Cô lập phiên trợ lý, bảo vệ kênh riêng, ngôn ngữ, bàn phím, kỹ năng, lịch sử và màn hình nhỏ |
+
+Các bài chạy Enterprise dùng cấu hình kiểm thử, không gọi mô hình trả phí. Nhật ký nằm tại `qa/department-ui.yjMqev/` và `qa/main-e29ec95c28f52e0dde15a428d877db34e7b2ab8a.log` trên VM. Các ảnh màn hình cuối nằm trong `evidence/544c5baeb6572529792e555da7c71918068cdd07/`.
+
 ## Thu gọn Query trên Canvas · 22/12/2026
 
 [Thay đổi c448019](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](vnpt-ai.md)

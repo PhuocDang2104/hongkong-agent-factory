@@ -21,7 +21,7 @@
 | On-Premises | [Tải gói Linux x86_64 và SHA-256](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291). [Hướng dẫn cài đặt ngoại tuyến](ATOMS.md#83-cài-tại-chỗ-khi-máy-đích-không-có-internet) dùng cùng web riêng, FastAPI và PostgreSQL 16. |
 | VNPT AI Hackathon 2026 | Demo công khai dùng dữ liệu mẫu, cơ sở dữ liệu và mạng riêng biệt với bản nội bộ. Không dùng hồ sơ thật. |
 
-Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create skill set** và thêm **SmartBot · Reply**. Lưu bộ, mở lại từ **My skills** rồi bấm **Use in Query**. Thử **Build an expense tracker**. Trong Canvas, chọn kênh ở từng bước và chạy **Run workflow**. Kết quả là bản nháp cục bộ. Bộ kỹ năng cũng có SmartVoice, SmartReader và vnSocial. Trợ lý chính chỉ được phép nhận nhãn ý định từ SmartBot khi bật gateway riêng.
+Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create skill set** và thêm **SmartBot · Reply**. Lưu bộ, mở lại từ **My skills** rồi bấm **Use in Query**. Thử **Build an expense tracker**. Trong Canvas, chọn kênh ở từng bước và chạy **Test workflow**. Kết quả là bản nháp cục bộ. Bộ kỹ năng cũng có SmartVoice, SmartReader và vnSocial. Trợ lý chính chỉ được phép nhận nhãn ý định từ SmartBot khi bật gateway riêng.
 
 ## Văn phòng và công cụ
 
@@ -29,13 +29,13 @@ Bản demo chính nằm tại [atoms-vnpt.duckdns.org](https://atoms-vnpt.duckdn
 
 [Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
-Mở **3D** để xem mô hình tháp VNPT. Thân tháp tròn, kính phản xạ, dải ốp trắng và mái cong được dựng từ ảnh tham chiếu. Cả hai tầng làm việc dùng bán kính 18,4 m, với chiều cao tầng 4,25 m trong mô hình. Kích thước là ước lượng để giữ không gian thao tác trong ứng dụng.
+Bấm logo **ATOMS** ở đầu trang để trở về tháp VNPT. Thân tháp tròn, kính phản xạ, dải ốp trắng và mái cong được dựng từ ảnh tham chiếu. Cả hai tầng làm việc dùng bán kính 18,4 m, với chiều cao tầng 4,25 m trong mô hình. Kích thước là ước lượng để giữ không gian thao tác trong ứng dụng.
 
-Trong **Agentic Factory**, bấm một nhân sự mặc định để phóng gần và xem hồ sơ chỉ đọc với nhiệm vụ, đầu vào và đầu ra. Chọn logo ATOMS để trở về toàn cảnh. Nút VNPT AI ở góc dưới bên phải mở trợ lý cá nhân cao hết màn hình. Trợ lý mặc định dùng tiếng Anh và theo lựa chọn ngôn ngữ trên landing hoặc trang đăng nhập. Trợ lý dùng quy tắc cục bộ, hỗ trợ tiếng Việt và tiếng Anh. Lịch sử và bản nháp của từng cuộc trò chuyện được lưu riêng trong trình duyệt. Chỉ dùng dữ liệu mẫu, nhất là trên máy dùng chung.
+Tại [Archive → Agentic Factory](https://atoms-vnpt.duckdns.org/?view=archive), bấm một nhân sự mặc định để phóng gần và xem hồ sơ chỉ đọc với nhiệm vụ, đầu vào và đầu ra. Chọn logo ATOMS để trở về toàn cảnh. Nút VNPT AI ở góc dưới bên phải mở trợ lý cá nhân cao hết màn hình. Trợ lý mặc định dùng tiếng Anh và theo lựa chọn ngôn ngữ trên landing hoặc trang đăng nhập. Trợ lý dùng quy tắc cục bộ, hỗ trợ tiếng Việt và tiếng Anh. Lịch sử và bản nháp của từng cuộc trò chuyện được lưu riêng trong trình duyệt. Chỉ dùng dữ liệu mẫu, nhất là trên máy dùng chung.
 
 [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills) dùng chung danh mục với **New agent → Skills** trong Query. Bấm một thẻ để xem định nghĩa, đầu vào và đầu ra. Dùng **Edit with Query** để sửa quy tắc hoặc tạo bản sao. **Create skill set** mở hộp chọn và xếp thứ tự. Dùng **Save set** để lưu, mở bộ đã lưu rồi chọn **Use in Query**. Mục **My skills** gồm cả công cụ đã dựng. Trong [Archive](https://atoms-vnpt.duckdns.org/?view=archive), chọn phiên và phiên bản rồi chuyển giữa **Workers** và **Activity**.
 
-Bấm **Agentic Factory** để thăm 5 phòng ban hoặc **Agents** để sắp xếp bàn làm việc. Tại **Query → VNPT AI**, có thể mở GoMeet. Bản demo công khai chỉ đọc dữ liệu mẫu. Gateway riêng hỗ trợ nhận dạng giọng nói từ tệp bằng SmartVoice và có cấu hình thử nghiệm cho SmartReader OCR. Cần khóa dịch vụ và tài liệu OCR của đội để chạy thật.
+Chọn **Go to Agents List** để mở thẻ agent. Trên thanh công cụ 2D, bấm **⋮** để chọn **Canvas**, **Table** hoặc **Graph**. Chuyển sang [3D](https://atoms-vnpt.duckdns.org/?view=agents&mode=3d) để sắp xếp bàn. Chọn một agent để xem workflow, rồi bấm **Workflow Assistant** nếu cần trao đổi. Bấm **+ New Agent** để tạo agent khác. Chuông cạnh **VN/EN** hiển thị các lần tạo và chạy gần đây.
 
 Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` trên máy làm việc. Các tên nội bộ như `atomix`, khóa lưu trữ và cấu trúc thư mục được giữ để tương thích với phần mềm gốc. Console Trade Finance nằm ngoài dịch vụ công khai.
 
@@ -69,7 +69,7 @@ The private build disables browser speech recognition and external GoMeet links.
 
 The standalone target is a development and demo build. Use the private stack for a VPC or on-premises workspace. The legacy static hosting manifests are outside the ATOMS private release path.
 
-The standalone entry uses a [bundled sample](frontend/src/features/studio/sample.json) with five departments and ten simulated agents. The PostgreSQL publication and private console are separate build targets. The previous VNPT deployment is historical.
+The standalone entry uses a [bundled sample](frontend/src/features/studio/sample.json) with five departments and ten simulated tasks. The PostgreSQL publication and private console are separate build targets. The previous VNPT deployment is historical.
 
 ## Standalone preview on an isolated build host
 
@@ -86,16 +86,16 @@ Open [the tour](http://127.0.0.1:4173/), [3D Office](http://127.0.0.1:4173/?view
 
 ## Explore Industry Radar
 
-The home view opens at **Building**. Select the **Agents** floor and click the robot, its name tag or its directory entry. **Industry Radar** is the single built-in agent at desk 01. Its workflow opens in the main workspace, with a live 3D view of the selected desk in a corner of the canvas. Click the preview to go **Back to 3D** or press **Esc** to return to the floor. **Desk** opens the run controls, schedule and history. Open **Archive → Activity** to follow the build tasks.
+For a guest, **Go to Agents List** opens the 2D directory with **Industry Radar** at desk 01. Select its card or switch to **3D** and select the robot. The workflow opens with chat closed. Use **Workflow Assistant** to ask about it or request an edit. Choose **Back to agent list** to return to the previous view. The agent card menu provides **Manage agent** for configuration and history.
 
-1. Press **Run workflow**. The three simulated feeds supply eight items. The workflow merges them, removes two duplicates, checks six headlines against a known story and returns five new items.
+1. Press **Test workflow**. The three simulated feeds supply eight items. The workflow merges them, removes two duplicates, checks six headlines against a known story and returns five new items.
 2. Click **Computer Vision** or **Novelty agent** to inspect intermediate data. The vision node reads sample image labels. The model node chooses a deterministic response format. No social account or live inference endpoint is connected.
 3. Send **Keep only robotics** in the workflow assistant. Drag **LinkedIn** from **Add skill** onto the canvas. Run again to get four robotics items. Drag nodes to arrange them, double-click an edge to disconnect it and drag between compatible ports to reconnect. Use Undo or Reset to restore a working graph.
-4. Open a worker from **Archive → Workers → View profile** to inspect its read-only assignment and handoff. Choose a desk to test changes to its output. **Apply to desk** attaches the graph to subsequent runs, including scheduled runs and handoffs. **Detach** removes the applied graph. Query edits the tool definition separately.
+4. Open a worker from **Archive → Workers → View profile** to inspect its read-only assignment and handoff. Choose a desk to test changes to its output. **Apply workflow** attaches the graph to subsequent runs, including scheduled runs and handoffs. **Use default** restores the original graph. Query edits the tool definition separately.
 
 ## Run an agent from its desk
 
-Open **Agentic Factory** and ask Query to **Build an industry news agent for robotics**. Select **Inspect in Agents** once the build finishes. A session gets a numbered desk when its first build starts. Later versions use that same desk. The ten factory workers stay on the original floor.
+Select **+ New Agent** and ask Query to **Build an industry news agent for robotics**. Select **Inspect in Agents** once the build finishes. A session gets a numbered desk when its first build starts. Later versions use that same desk. The ten factory workers stay on the original floor.
 
 1. **Run now** filters the local sample. The first run returns two robotics headlines. Repeat the run to see zero new matches. In **Configure**, append a synthetic headline such as `Robotics | Cedar tests a new gripper`, save and run again. Pasted RSS and Atom XML are supported. The agent makes no network requests.
 2. For a handoff, create a second session with **Build an agent to summarize by topic**. On the first desk, select the second agent under **Configure → Call after success**. Add a new headline before rerunning. Follow the arrow to inspect the receiving desk’s **History**. The 3D floor draws links within each bay. The directory tracks all bays.
@@ -104,9 +104,9 @@ Open **Agentic Factory** and ask Query to **Build an industry news agent for rob
 
 ## Use the factory
 
-1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agentic Factory** to enter the office and open **Query** automatically.
-2. Each page load selects **Industry Radar**. The four-minute simulation loops automatically. Choose a saved session in Query to resume personal work. Its worked example shows how eight inputs become five new stories and includes a **Download example tool** button. To start another session, choose **New agent**. Try “Build an expense tracker”, “Add fields: Project, Budget:number”, “Rename to Travel expenses” and “What changed?”. For exact control, use **Edit settings**. Query uses a built-in template assistant for record tables, boards and calculators. It does not call an external model or run user code.
-3. Switch between **3D** and **Canvas** in the header. Canvas shows the inputs, skills, model and output of the selected desk agent. The icon rail opens **Office**, **Agents**, **Skills/Tools**, **Archive** and **Settings**. The right panel provides quick access to activity, agents, workers and Query. Sending a build request opens its workflow in Canvas. Select a department or agent for the assignment and event log. Use **Ctrl K** or **Cmd K** to search. Personal builds progress through local assembly and validation steps.
+1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agents List** to open the 2D agent directory.
+2. Use **+ New Agent** to open Query. Its session picker lets you resume a build. On an ACB demo account the directory shows the three agents assigned to that role.
+3. Open **Archive** for the 3D factory, **Workers** and **Activity**. Its five departments share the selected build. The ten workers represent tasks in those departments. Select a department and a worker to inspect its assignment. Use **Ctrl K** or **Cmd K** for search.
 4. Use **Download tool** after the build. Open the standalone HTML file in a browser to enter, edit and export sample records. Each version has its own storage key. Chat history and records are excluded from the file. Sessions stay in local browser storage, so changing browsers, clearing site data or changing the site origin will change what you see.
 
 Use the sun or moon in the header to switch between light and true black. Each department has one pixel animal on the 3D floor and in **Workers**. Product uses foxes, Architecture owls, Software Engineering cats, Quality raccoons and Operations a penguin. Coat and jacket colors identify the ten workers. Search by name, animal, role or task. Expand a worker to inspect its log. **View profile** opens the read-only input, role and output summary. In **Settings**, enable **Reduce motion** for a static tower overview and seated agents. Preferences are saved in the browser.

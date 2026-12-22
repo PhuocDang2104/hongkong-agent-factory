@@ -7,7 +7,7 @@
 | 0–15 giây | Mở [Sovereignty](https://atoms-vnpt.duckdns.org/#sovereignty) | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
 | 15–35 giây | Mở [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), mở VNPT → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
 | 35–55 giây | Chọn **Use in Query**, nhập `Build a support ticket tracker` | Trong lúc dựng, xem tiến độ theo nhóm. Trợ lý chính giữ lịch sử cá nhân riêng. |
-| 55–80 giây | Đóng Query, chọn nút Reply, xem kênh và sửa nội dung, chạy **Run workflow** | Kiểm tra kết quả từng bước. Bản thử dừng ở nháp, không gửi tin ra ngoài. |
+| 55–80 giây | Đóng Query, chọn nút Reply, xem kênh và sửa nội dung, chạy **Test workflow** | Kiểm tra kết quả từng bước. Bản thử dừng ở nháp, không gửi tin ra ngoài. |
 | 80–90 giây | Mở **Archive → Activity** | Đối chiếu đúng phiên và phiên bản. Giới thiệu lựa chọn VPC nội bộ hoặc gói cài tại chỗ. |
 
 ## Các kịch bản mở rộng
@@ -16,31 +16,31 @@ Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi b�
 
 ## Industry Radar · Mở workflow từ bàn 01
 
-1. Từ **Building**, chọn **Agents** rồi bấm robot **Industry Radar** ở bàn 01. Cảnh 3D thu nhỏ vào góc dưới bên phải canvas. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Run workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
+1. Với tài khoản khách, chọn **Go to Agents List → 3D** rồi bấm robot **Industry Radar** ở bàn 01. Workflow mở ra với ba nguồn mẫu. Bấm **Computer Vision** để xem nhãn ảnh giả lập. Bấm **Test workflow** và đối chiếu số mục qua từng đường nối. Tám đầu vào cho năm tin mới sau khi bỏ hai bản trùng và một tin đã biết.
 2. Nhập **Keep only robotics** vào **Workflow assistant**. Mở **Add skill**, kéo LinkedIn vào vùng trống rồi chạy lại. Kết quả có bốn tin về robotics.
-3. Bấm khung 3D nhỏ hoặc nhấn **Esc** để trở về văn phòng. Mở **Archive → Workers**, mở rộng một nhân sự và chọn **View profile**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
-4. Trong **Query**, nhập **Build an industry news agent for robotics**. Mở bàn của agent, chọn **Open workflow** và thử **Limit to 3**. Sau khi kiểm tra đầu ra, chọn **Apply to desk**.
+3. Bấm **Back to agent list** để trở về tầng làm việc. Mở **Archive → Workers**, mở rộng một nhân sự và chọn **View profile**. Đối chiếu đầu vào, nhiệm vụ và kết quả với phiên đang chọn.
+4. Chọn **+ New Agent** rồi nhập **Build an industry news agent for robotics**. Mở bàn của agent, chọn **Open workflow** và thử **Limit to 3**. Sau khi kiểm tra đầu ra, chọn **Apply workflow**.
 5. Trở lại **Desk**. Trong **Configure**, đặt lịch theo giờ rồi lưu và chọn **Run now**. Kiểm tra kết quả và lịch sử. Lịch chạy cần tab ứng dụng đang mở.
 
 ## Văn phòng 3D và Canvas
 
 | Thời gian | Thao tác | Điểm cần quan sát |
 | --- | --- | --- |
-| 0–15 giây | Mở **Office** | Camera lùi khỏi sảnh, người đi bộ di chuyển trên vỉa hè và bậc thềm. Phiên mẫu tự chạy. |
-| 15–35 giây | Chọn **Go to Agentic Factory** | Query tự mở với **Industry Radar**. Xem yêu cầu mẫu, câu tóm tắt kết quả và nút tải. |
-| 35–50 giây | Chọn một phòng ban rồi một robot | Camera phóng gần, khung bên tóm tắt vai trò cùng đầu vào và đầu ra. Mở **Archive → Workers** để xem nhiệm vụ và nhật ký. |
-| 50–70 giây | Chuyển sang **Canvas** rồi chọn **Industry Radar** | Lúc đầu Canvas mở **Build an agent** và Query. Chọn một agent để xem các bước xử lý riêng. Mở **Archive → Activity** để theo dõi tiến độ của phiên. |
-| 70–90 giây | Mở **Query**, chọn **Download example tool** | Mở tệp HTML đã tải để thử nhập dữ liệu giả lập. |
+| 0–15 giây | Bấm logo **ATOMS** | Toàn cảnh tòa nhà VNPT. |
+| 15–30 giây | Bấm **Go to Agents List** | Mặc định là thẻ 2D. Bấm **⋮** để chuyển giữa Canvas, Table và Graph. |
+| 30–50 giây | Chuyển sang **3D** rồi chọn một bàn | Workflow mở với khung chat đóng. Bấm **Workflow Assistant**, chọn **Explain this agent** để xem đầu vào và đầu ra. |
+| 50–70 giây | Chọn **Archive** rồi chọn một phòng ban và một worker | Năm agent phòng ban, mỗi worker biểu thị một đầu việc. Xem hồ sơ chỉ đọc và lịch sử trong **Workers** và **Activity**. |
+| 70–90 giây | Bấm **+ New Agent**, nhập `Build an expense tracker` | Xem quá trình dựng và thử mở chuông thông báo khi agent hoàn tất. |
 
 ## Khi cần trình diễn riêng từng tính năng
 
 - Trong **Agentic Factory**, chọn một nhân sự và xem đầu vào, vai trò, đầu ra ở khung bên. Bấm logo ATOMS để trở lại toàn cảnh.
 - Trong **Skills/Tools**, bấm **Create skill set**, chọn **Deduplicate** và **Limit**, đặt tên bộ kỹ năng và bấm **Save set**. Mở lại bộ vừa lưu, bấm **Use in Query** và kiểm tra lại trong **Skills**.
-- Nhập một mục tiêu vào ô Query và giữ nguyên bản nháp. Chọn biểu tượng VNPT AI trên thanh đầu trang, nhập “Lập kế hoạch 15 phút tập thuyết trình”. Đóng trợ lý, kiểm tra bản nháp Query rồi mở lại trợ lý bằng biểu tượng nổi để cho thấy lịch sử riêng. Các câu trả lời minh họa dùng quy tắc chạy trong trình duyệt.
+- Nhập một mục tiêu vào ô Query và giữ nguyên bản nháp. Chọn biểu tượng VNPT AI ở góc dưới bên phải, nhập “Lập kế hoạch 15 phút tập thuyết trình”. Đóng trợ lý, kiểm tra bản nháp Query rồi mở lại trợ lý bằng biểu tượng nổi để cho thấy lịch sử riêng. Các câu trả lời minh họa dùng quy tắc chạy trong trình duyệt.
 
 ## Dịch vụ VNPT AI
 
-Trong **Query**, chọn **VNPT AI**. Bản công khai hiển thị trạng thái tắt của SmartVoice, SmartReader và liên kết mở GoMeet. Chỉ trình diễn chuyển giọng nói, đọc tài liệu hoặc gọi dịch vụ thật khi có [gateway riêng](vnpt-ai.md) đã được cấp quyền. Dùng đoạn thu âm mẫu hoặc ảnh giả lập. Xem lại văn bản, chỉnh sửa rồi chọn **Add to draft** trước khi gửi.
+Mở **Skills/Tools → VNPT** để trình bày đầu vào và đầu ra của từng kỹ năng. Bản công khai dùng dữ liệu mẫu. Xem [hướng dẫn gateway riêng](vnpt-ai.md) về điều kiện tích hợp dịch vụ.
 
 ## Kịch bản riêng cho Trade Finance trên VNPT
 

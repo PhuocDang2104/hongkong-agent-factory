@@ -2,7 +2,7 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`57b6f3f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/57b6f3f65958bd9e03fde6fce81abf3cc3cb46e5) ngày 22/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Một chuyên viên Procurement cần biết mỗi sáng hồ sơ nào đang chờ, vướng ở đâu, ai phụ trách và bằng chứng nào xác nhận điều đó. ATOMS dựng một bàn theo dõi và một bàn soạn nhắc việc. Khi hồ sơ thay đổi sau khi soạn, hệ thống phải chặn phiếu cũ, kể cả khi người dùng vẫn đang mở nó ở tab khác.
 
@@ -22,7 +22,7 @@ Ví dụ minh họa yêu cầu kiểm tra hóa đơn. Khi kiểm thử chưa đ�
 
 [Phóng to sơ đồ SVG](diagrams/langgraph-factory.svg) · [Lấy mã Mermaid](diagrams/langgraph-factory.mmd) · [Chỉnh từng khối bằng draw.io](diagrams/langgraph-factory.drawio) · [Đối chiếu thiết kế gốc](#luong-goc)
 
-**Đọc từ trên xuống.** Năm phòng ban nhận yêu cầu, chọn phương án, dựng ba thành phần song song, kiểm thử và đóng gói. Chỉ khi Apply thành công, bàn mới chuyển sang release mới.
+**Đọc từ trên xuống.** Mỗi phòng ban trong năm phòng là một agent LangGraph. Ba nhánh UI, logic và kết nối skill là tác vụ song song trong cùng agent Software Engineering. Quality & Risk nhận đủ ba kết quả để kiểm thử trước khi chuyển sang đóng gói. Chỉ khi Apply thành công, bàn mới chuyển sang release mới.
 
 [![Luồng nhà máy ATOMS từ Query qua năm phòng ban đến Apply. Hai nhánh bên thể hiện chỗ cần bổ sung thông tin, xử lý quyền hoặc sửa bản thử.](diagrams/langgraph-factory.svg)](diagrams/langgraph-factory.svg)
 
@@ -250,6 +250,7 @@ Trong [Factory Graph](../backend/src/factory/sovereign/builder.py), mỗi phòng
 
 - Mỗi lần phòng ban xử lý, mọi đầu việc cùng đọc job, bản biên dịch, kết quả đã bàn giao và quyết định ở bước trước. Mã `context_id` của phòng được tính từ thread, phiên bản, digest workflow và checksum đầu vào. Các phiên dựng và đơn vị được cô lập.
 - Tác vụ tuần tự có thể đọc kết quả vừa tạo trong cùng phòng. Ví dụ, tiêu chí nghiệm thu tham chiếu checksum yêu cầu. Ba tác vụ Engineering đọc song song cùng một bản trạng thái. Chỉ sau khi đủ cả ba đầu ra, Engineering mới bàn giao cho Quality & Risk đối chiếu và chạy thử.
+- Khi bật tạo nội dung qua gateway, bốn phòng đầu có thể nhận đề xuất theo chức năng trong `job.model`. Mô hình chỉ nhận dữ kiện cho phép. Quyền, kết quả sandbox và quyết định phát hành vẫn do mã phía máy chủ kiểm tra. Platform Operations đóng gói theo kết quả đã duyệt.
 - Tên worker trên tầng 3D biểu thị đầu việc. Sự kiện giữ `role` để giao diện biết tác vụ nào đang chạy và `department` để biết agent phụ trách. Worker không tạo phiên chat, bộ nhớ hay lần gọi mô hình riêng. Khi sửa draft, thread mới giữ phần yêu cầu đã xác nhận và tính lại từ Solution Architecture.
 
 <details>
@@ -318,6 +319,16 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 
 ### 3.3. Cách đọc giao diện
 
+Ảnh chụp ATOMS trên cloud với tài khoản diễn tập mua sắm
+
+| [Danh sách 2D](images/agent-views/navigation/agents-2d.png) | [Bàn làm việc 3D](images/agent-views/navigation/agents-3d.png) |
+|---|---|
+| [![Ba agent của nhân viên mua sắm](images/agent-views/navigation/agents-2d.png)](images/agent-views/navigation/agents-2d.png) | [![Các bàn agent trong mô hình tòa nhà VNPT](images/agent-views/navigation/agents-3d.png)](images/agent-views/navigation/agents-3d.png) |
+| [Workflow khi vừa mở agent](images/agent-views/navigation/workflow.png) | [Workflow Assistant sau khi bật](images/agent-views/navigation/workflow-assistant.png) |
+| [![Workflow đối chiếu mua sắm trên toàn màn hình](images/agent-views/navigation/workflow.png)](images/agent-views/navigation/workflow.png) | [![Khung trợ lý workflow bên phải](images/agent-views/navigation/workflow-assistant.png)](images/agent-views/navigation/workflow-assistant.png) |
+
+[Menu chọn cách hiển thị](images/agent-views/navigation/layouts.png) · [Archive và năm phòng ban](images/agent-views/navigation/factory-archive.png) · [Agents trên điện thoại](images/agent-views/navigation/agents-mobile.png) · [Canvas Enterprise trên điện thoại](images/agent-views/navigation/enterprise-mobile.png)
+
 | Vị trí | Thao tác | Ý nghĩa |
 |---|---|---|
 | Agents | Chọn **Go to Agents List** trên tòa nhà hoặc **Agents** ở thanh bên. Ở 2D, mở ⋮ để chọn Canvas, Table hoặc Graph. | Canvas hiển thị thẻ mặc định. Table dùng cùng dữ liệu, tìm kiếm và lịch sử. Graph chỉ có ở danh sách tổng. Chọn 3D để xem các bàn. |
@@ -378,13 +389,14 @@ Bốn hình thoi màu vàng là các điểm `interrupt()` của [Factory Graph]
 [db.py](../backend/src/factory/sovereign/db.py) xây `thread_id` bằng digest của bộ tenant, team, user, role, sau đó ghép loại và khóa. Thread Factory lấy UUID mới khi sửa, Runtime dùng ID lần chạy, duyệt dùng ID phiếu. Máy chủ chọn khóa từ bản ghi đã xác thực. Giới hạn điều phối là `recursion_limit=90` và `max_concurrency=4`.
 
 - `PostgresSaver` dùng cùng kết nối và giao dịch với thao tác nghiệp vụ. Gọi graph với `durability="sync"`. Các bước ghi SQL dùng chung kết nối phải phối hợp với khóa saver để tránh chồng thao tác ghi checkpoint.
-- Nút chờ trả thông tin pha và job. Khi tiếp tục, API kiểm tra người dùng, phiên bản, pha, quyền và digest. Máy chủ ghi quyết định hợp lệ và gọi `Command(resume=answer)`. Phần đầu của nút chứa interrupt có thể chạy lại, nên không đặt thao tác gửi tại đó.
+- Nút chờ trả thông tin pha và job. Khi tiếp tục, API kiểm tra người dùng, phiên bản, pha, quyền và digest. Máy chủ ghi quyết định hợp lệ và gọi `Command(resume=answer, update={"job": current_job})` để chuyển phiên bản và đề xuất hiện tại vào cùng thread. Bản biên dịch và kết quả phòng trước vẫn lấy từ checkpoint. Phần đầu của nút chứa interrupt có thể chạy lại, nên không đặt thao tác gửi tại đó.
+- Với phiên cũ đang dừng tại `BUILD`, checkpoint có thể trỏ tới bước hợp nhất ba worker đã bỏ. Nếu không còn tác vụ chờ tương ứng, máy chủ đối chiếu job, digest và toàn bộ artifact, rồi khôi phục `BUILD` trong cùng giao dịch. Nếu không khớp, API trả `CHECKPOINT_MISMATCH` (409). Xem [kiểm thử chuyển phiên bản](../backend/tests/sovereign/test_factory.py).
 - Sau restart, đọc `workspace` và tiếp tục đúng job hoặc phiếu. Khi mất phản hồi ngay sau ghi, kiểm tra trạng thái đã commit trước khi thử lại. Với Run, dùng lại đúng khóa chống trùng.
 - Quyền `build` phục vụ dựng và thử, `release.approve` duyệt phát hành, `deploy` thay bản hoạt động. Quyền `run`, `schedule`, `review` và `send` được xét cho các thao tác tương ứng. Xác nhận persona không cấp các quyền này.
 
 ### 4.3. Từ sự kiện đến 3D
 
-Máy chủ ghi `af_event` theo thứ tự ID, kèm job, vai trò, trạng thái, artifact và thời điểm. Giao diện [enterprise.ts](../frontend/src/features/studio/enterprise.ts) dùng EventSource khi phiên và job đang hoạt động. Query, Activity và Office dùng chung dữ liệu. Sự kiện chỉ hiển thị sau commit, vì vậy nhiều bước có thể hiện cùng lúc.
+Máy chủ ghi `af_event` theo thứ tự ID, kèm job, vai trò, trạng thái, artifact và thời điểm. Giao diện [enterprise.ts](../frontend/src/features/studio/enterprise.ts) dùng EventSource khi phiên và job đang hoạt động. `GET /workspace` trả danh mục `departments`. API gắn `department` theo `role` vào lịch sử và luồng SSE. Query, Activity và tầng 3D trong Archive dùng chung dữ liệu. Sự kiện chỉ hiển thị sau commit, vì vậy nhiều bước có thể hiện cùng lúc.
 
 `GET /jobs/{id}/events` tiếp tục sau `Last-Event-ID`, tối đa 500 dòng mỗi đợt. Kết nối đọc 40 vòng cách nhau khoảng 0,8 giây, có heartbeat mỗi 10 vòng rồi để trình duyệt nối lại. Studio còn tải lại workspace khi có mạng và định kỳ 30 giây nếu tab đang hiển thị và không bận. Khi cần đối chiếu, dùng ID và artifact trong job thay cho thời gian hiệu ứng trên màn hình.
 
@@ -683,8 +695,8 @@ Xem [entrypoint FastAPI](../backend/src/factory/entrypoints/sovereign.py) và [t
 
 | Endpoint | Tham số và kết quả |
 |---|---|
-| `GET /workspace` | Jobs, desks, runs, approvals, receipts, events, skills, catalog và gateway. Giới hạn đọc trong handler là 100 job, 100 run và 300 phiếu trước khi lọc. |
-| `GET /jobs/J/events` | SSE với `Last-Event-ID`. Xem [mục 4](#engine). |
+| `GET /workspace` | Jobs, desks, runs, approvals, receipts, departments, events, skills, catalog và gateway. Giới hạn đọc trong handler là 100 job, 100 run và 300 phiếu trước khi lọc. |
+| `GET /jobs/J/events` | SSE với `Last-Event-ID`, `department` xác định phòng ban và `role` xác định tác vụ. Xem [mục 4](#engine). |
 | `POST /skills/derive` | `{"skill":"eligibility@2","title":"Nhắc sau 6 ngày","config":{"wait_days":6,"repeat_days":3}}`. Lưu preset riêng. |
 | `PUT /workflows/J/draft` | `If-Match` và `workflow` hoặc `query` tối đa 1.000 ký tự. Bỏ `preview` hoặc đặt false để lưu. |
 | `POST /desks/D` | `SCHEDULE` kèm `schedule`, `timezone`. Đặt `schedule=null` để dừng. `HANDOFF` kèm `next_desk_id` hoặc null. `ROLLBACK` kèm `release_id`. `DETACH` để tháo. |
