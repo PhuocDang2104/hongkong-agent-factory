@@ -320,8 +320,12 @@ export function EnterpriseCanvas({query,activity,panel}:{query:()=>void;activity
       <h2>{job?.title ?? 'Enterprise'}</h2>
       {job && <small>{job.phase} · v{job.version}</small>}
       <span className="flex"/>
-      {job && <button onClick={activity}><Activity/> Activity</button>}
-      {!panel && job && <button onClick={query} className="primary"><Sparkles/> Workflow Assistant</button>}
+      {job && <button onClick={activity} aria-label="Activity" title="Activity">
+        <Activity/><span>Activity</span>
+      </button>}
+      {!panel && job && <button onClick={query} className="primary" aria-label="Workflow Assistant" title="Workflow Assistant">
+        <Sparkles/><span>Workflow Assistant</span>
+      </button>}
     </div>
     <div className="sv sv-toolbar">
       <Feedback/>
