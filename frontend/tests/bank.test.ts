@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lookup, parsePosts, review, watch, type Bank } from '../src/features/studio/bank'
 import { defaultWorkflow, execute, initialRecord, type Desk } from '../src/features/studio/operations'
 import { checkGraph } from '../src/features/studio/pipeline'
+import { template } from '../src/features/studio/composer'
 
 const date = '2026-12-22'
 function sample(): Bank {
@@ -70,8 +71,10 @@ describe('Infrastructure desk controls', () => {
     const bank = sample()
     bank.feeds = [{ code:'N1', title:'LLM Banking', topic:'Banking', channel:'RSS', date, publisher:'IT',
       policy:action === 'signals' ? 'AI-08' : 'TT-07' }]
-    const desk = { bank, id:'acb-' + action, title:action, index:0, version:1,
-      session:{id:'acb-' + action,kind:'agent',versions:[{request:action}],messages:[]} } as Desk
+    const desk: Desk = { bank, id:'acb-' + action, title:action, index:0, version:1,
+      session:{id:'acb-' + action,kind:'agent',versions:[
+        {request:action, spec:template(action), started:1, checkpoints:[]}
+      ],messages:[]} }
     const graph = defaultWorkflow(desk,initialRecord(desk))
     expect(checkGraph(graph).at(-1)).toBe('output')
     expect(execute([desk],{},desk.id,1)[desk.id].history[0].lines).toHaveLength(1)

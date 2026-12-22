@@ -13,7 +13,7 @@ export type Bank = {
   orders: (Coded & { request: string; vendor: string; amount: number; invoice: string; billed: number;
     receipt: string | null; accepted: number | null })[]
   quotes: (Coded & { request: string; vendor: string; validTo: string; amount: number })[]
-  services: (Coded & { title: string; owner: string; tier: number; recovery: number; lag: number })[]
+  services: (Coded & { title: string; owner: string; tier: number; recovery: number; lag: number; platform: string })[]
   incidents: (Coded & { service: string; impact: string; acknowledged: number })[]
   batches: (Coded & { valueDate: string; amount: number; declared: number; rows: number; expectedRows: number })[]
   feeds: Feed[]

@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test'
+import { shot } from './session'
+
+async function employee(page: Page, vi = false) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/login' + (vi ? '?lang=vi' : ''))
+  await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
+  await page.locator('#sign-in button[type=submit]').press('Enter')
+  await page.waitForURL(/view=building/)
+  await page.goto('/?view=agents' + (vi ? '&lang=vi' : ''))
+  await expect(page.locator('.agent-card')).toHaveCount(3)
+}
+
+test('ACB public edition has only synthetic records, matching documents and a separate guest projection', async ({request}) => {
+  const office = '/api/v1/office'
+  expect((await (await request.get(office)).json()).bank).toBeUndefined()
+  const { bank } = await (await request.get(office + '?workspace=acb')).json()
+  expect(bank.requests).toHaveLength(16)
+  expect(bank.policies).toHaveLength(12)
+  expect(bank.services).toHaveLength(8)
+  expect(bank.profile[0].platform).toBe('VNPT Cloud')
+  for (const p of bank.policies) {
+    for (const ext of ['pdf','docx']) {
+      const file = await request.get('/api/v1/acb/documents/' + p.code + '.' + ext)
+      expect(file.status()).toBe(200)
+      expect((await file.body()).subarray(0,2).toString()).toBe(ext === 'pdf' ? '%P' : 'PK')
+    }
+  }
+  expect((await request.get('/api/v1/acb/documents/ZZ-00.pdf')).status()).toBe(404)
+})
+
+test('ACB employee runs all three desks, reopens history and switches to guest', async ({page}) => {
+  const faults: string[] = []
+  page.on('pageerror', error => faults.push(error.message))
+  await employee(page)
+  const cards = page.locator('.agent-card')
+  await expect(page.locator('.bank-toggle')).toContainText('Trần Minh An')
+  await shot(page, 'acb-desks')
+  for (const [i, expected] of ['DC-04', '8/11', '7/10'].entries()) {
+    const card = cards.nth(i)
+    await card.locator('.agent-cta').click()
+    await expect(card.locator('.agent-result')).toContainText(expected)
+  }
+  await shot(page, 'acb-results')
+  await page.reload()
+  await expect(page.locator('.agent-time[aria-expanded]')).toHaveCount(3)
+  await page.locator('.bank-toggle').press('Enter')
+  await page.getByRole('searchbox', {name:'Search records'}).fill('NCC-02')
+  await expect(page.locator('.bank-entry')).toHaveCount(1)
+  await expect(page.locator('.bank-entry')).toContainText('Supplier checks')
+  const download = page.waitForEvent('download')
+  await page.getByLabel('NCC-02 docx').click()
+  expect((await download).suggestedFilename()).toBe('NCC-02.docx')
+  await page.locator('.bank-groups button').filter({hasText:'Requests'}).click()
+  await page.getByRole('searchbox',{name:'Search records'}).fill('PR-26-008')
+  await expect(page.locator('.bank-entry')).toContainText('240.000.001')
+  await shot(page, 'acb-requests')
+  await page.locator('.bank-toggle').click()
+  await page.locator('.assistant-float').click()
+  for (const [prompt, evidence] of [['PR-26-003','MS-01'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
+    await page.locator('.pa-input').fill(prompt)
+    await page.locator('.pa-input').press('Enter')
+    await expect(page.locator('.pa-log')).toContainText(evidence)
+  }
+  await page.keyboard.press('Escape')
+  await page.locator('.rail [aria-label="Log out"]').click()
+  await page.waitForURL(/\/$/)
+  await page.goto('/?view=agents')
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('Industry Radar')
+  await expect(page.locator('.bank-toggle')).toHaveCount(0)
+  expect(faults).toEqual([])
+})
+
+test('ACB mobile Vietnamese policy search, run and table', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await employee(page,true)
+  await page.locator('.bank-toggle').click()
+  await page.getByRole('searchbox',{name:'Tìm hồ sơ'}).fill('doi chieu ba ben')
+  await expect(page.locator('.bank-entry')).toContainText('DC-04')
+  await shot(page,'acb-mobile')
+  expect(await page.locator('.work-scroll').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await page.locator('.bank-toggle').click()
+  await page.locator('.agent-cta').first().click()
+  await expect(page.locator('.agent-result')).toContainText('hồ sơ cần xử lý')
+  await page.locator('.agent-view-trigger').click()
+  await page.getByRole('menuitemradio',{name:'Bảng'}).click()
+  await expect(page.locator('.agent-table tbody tr')).toHaveCount(3)
+})
+
+test('ACB tech watch parses Atom and excludes unauthorised social posts', async ({page}) => {
+  await employee(page)
+  const card = page.locator('.agent-card').last()
+  for (const [input,expected] of [
+    ['<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>LLM evaluation</title><updated>2026-12-21T19:00:00Z</updated></entry></feed>', 'LLM evaluation'],
+    [JSON.stringify([{channel:'X',date:'2026-12-20',text:'MCP lab',visibility:'public',authorized:true},
+      {channel:'Facebook',date:'2026-12-20',text:'RAG closed',visibility:'private',authorized:true}]), 'MCP lab'],
+  ]) {
+    await card.locator('summary').click()
+    await card.getByRole('button',{name:/Inspect desk/}).click()
+    const panel = page.locator('.desk-panel')
+    await panel.getByRole('button',{name:'Configure'}).click()
+    await panel.locator('textarea').fill(input)
+    await panel.getByRole('button',{name:'Save configuration'}).click()
+    await expect(panel.locator('.desk-summary')).toBeVisible()
+    await panel.getByRole('button',{name:'Close panel'}).click()
+    await page.locator('.rail [data-page="Agents"]').click()
+    await card.locator('.agent-cta').click()
+    await expect(card.locator('.agent-result')).toContainText(expected)
+    await expect(card.locator('.agent-result')).not.toContainText('RAG closed')
+  }
+})

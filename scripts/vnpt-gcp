@@ -179,7 +179,7 @@ case "${1:-}" in
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
+        pnpm exec playwright test acb.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
   *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac
