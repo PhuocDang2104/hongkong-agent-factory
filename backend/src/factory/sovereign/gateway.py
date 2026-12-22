@@ -10,9 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from factory.domain.workflow import digest
 from factory.settings import secret
+from factory.sovereign.model_config import MODEL
 
 app = FastAPI(openapi_url=None)
-MODEL = "gpt-4.1-mini"
 TASKS = {
     "web": "Monitor synthetic hospital robotics news, verify sources and draft a digest for approval.",
     "tracker": "Reconcile synthetic procurement cases with current supplier and risk assessments.",
@@ -47,6 +47,7 @@ def normalize(request: Request):
             "https://api.openai.com/v1/responses", timeout=12, trust_env=False,
             headers={"Authorization": "Bearer " + key},
             json={"model": MODEL, "store": False, "max_output_tokens": 100,
+                  "reasoning": {"effort": "none"},
                   "instructions": "Paraphrase this demo objective in one sentence, under 240 characters.",
                   "input": TASKS[request.kind],
                   "text": {"format": {"type": "json_schema", "name": "objective", "strict": True,

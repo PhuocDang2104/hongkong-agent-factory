@@ -2,6 +2,7 @@ import httpx
 
 from factory.domain.errors import Rejected
 from .knowledge_store import mask
+from .model_config import MODEL
 
 
 class Generation:
@@ -9,7 +10,7 @@ class Generation:
         try:
             return httpx.get("http://gateway:8000/status", timeout=1, trust_env=False).raise_for_status().json()
         except httpx.HTTPError:
-            return {"mode": "UNAVAILABLE", "model": "gpt-4.1-mini"}
+            return {"mode": "UNAVAILABLE", "model": MODEL}
 
     def summarize(self, kind):
         try:

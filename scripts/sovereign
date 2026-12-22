@@ -43,12 +43,20 @@ case "$1" in
     stage run --rm --no-deps -T api python -m factory.sovereign.acb_edition
     ;;
   sovereign-acb-api)
-    # Reuse the tested edition image. No change to the UI, gateway, scheduling or delivery.
-    stage up --pull never --no-deps -d api index
+    # Keep the API and its isolated generation gateway on the same tested image.
+    stage up --pull never --no-deps -d gateway api index
     stage exec -T web nginx -s reload
     curl --retry 8 --retry-all-errors --retry-delay 2 -fsS --unix-socket "$STAGE/run/web.sock" \
       'http://localhost/api/v1/knowledge?q=MS-01&mode=graphrag' |
       python3 -c 'import json,sys; assert any(r["record_key"]=="MS-01" for r in json.load(sys.stdin)["results"])'
+    stage exec -T api python - <<'PY'
+from factory.sovereign.model_config import MODEL
+import httpx
+with httpx.Client(transport=httpx.HTTPTransport(retries=4), trust_env=False) as client:
+    status = client.get("http://gateway:8000/status").raise_for_status().json()
+    assert status["model"] == MODEL, status
+    print(status)
+PY
     echo "$rev" > "$STAGE/acb-api"
     ;;
   sovereign-db|sovereign-api)
