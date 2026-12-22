@@ -152,6 +152,8 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       }}
       onKeyDown={event => event.stopPropagation()}
       onCancel={event => {
+        // React also delivers the cancel event from the diagram's nested dialog.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         if (confirming) { confirm(false); input.current?.focus() }
         else close()
