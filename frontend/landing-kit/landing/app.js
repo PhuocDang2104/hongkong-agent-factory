@@ -469,6 +469,7 @@ function finishOpening(skip){
  document.body.classList.remove('opening');
  pageContent.forEach(el=>el.inert=false);
  loader.hidden=true;
+ heading.classList.remove('placed');
  heading.style.removeProperty('--lift');
  for(const name of ['--cover','--ready','--arrival'])document.body.style.removeProperty(name);
  if(skip)start=performance.now()-3000;
@@ -500,6 +501,7 @@ function showOpening(now,dt){
  loader.style.setProperty('--symbol',1-fade);
  loader.style.setProperty('--counter',1-ramp(80,400,age));
  heading.style.setProperty('--lift',headlineShift*(1-ramp(180,1310,age))+'px');
+ if(elapsed===0)heading.classList.add('placed');
  document.body.style.setProperty('--cover',1-ramp(95,1120,age));
  document.body.style.setProperty('--arrival',ramp(170,780,age));
  document.body.style.setProperty('--ready',ramp(840,1600,age));

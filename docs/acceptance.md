@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Tải lại trang giới thiệu ATOMS
+
+- Đã tái hiện lỗi phần bốn trụ cột chồng lên màn hình chờ khi trình duyệt chưa chạy `app.js`. Sau khi sửa, phần này nằm dưới khung nhìn đầu tiên và tiêu đề chỉ hiện khi đã chọn ngôn ngữ và tính xong vị trí.
+- Đã kiểm tra F5 trên Chrome local ở 1440 × 832, 390 × 844 và 320 × 690 bằng cả tiếng Việt và tiếng Anh. Đã thử trì hoãn `app.js` 800 ms, bật giảm chuyển động và tải lại trực tiếp ở `#connect` và `#sovereignty`.
+- Bảy bài kiểm thử Playwright về tải lại, điều hướng, đổi ngôn ngữ, chuyển cảnh và đăng nhập trên bản xem trước đều đạt. Chưa kiểm tra trên máy chủ và chưa triển khai.
+
 ## Màn hình chờ từ đăng nhập vào Factory
 
 - Đã kiểm tra trên bản xem trước local bằng Chrome ở 1280 × 760 và 390 × 844, với tài khoản demo và khách, tiếng Việt và tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Nhập sai mật khẩu hoặc quay lại trang đăng nhập đều không để lại màn hình chờ.

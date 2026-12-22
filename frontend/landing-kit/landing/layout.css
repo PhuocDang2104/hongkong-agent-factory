@@ -443,11 +443,14 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
 /* The headline on the loading screen is the actual homepage heading. */
 #loader{display:none}
 @media(scripting:enabled){
+ /* The stage is fixed. Keep the next section below it until layout() sizes the track. */
+ .opening .scroll-track{height:100vh}
  .opening #loader{display:grid;place-items:center;position:fixed;inset:0;z-index:20;color:#111822;pointer-events:auto;cursor:progress}
  .opening #loader::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 49% 95% at 50% 62%,transparent 68%,#739dff09 84%,transparent 99%);opacity:var(--cover,1);pointer-events:none}
  .opening :is(header,.rail,.intro p,.intro .ticker){opacity:var(--ready,0)}
  .opening .home .wordmark>*{opacity:var(--ready,0)!important}
- .opening .intro h2{transform:translate3d(0,var(--lift,20svh),0);will-change:transform;animation:load-in .75s .11s cubic-bezier(.2,.7,.2,1) both}
+ .opening .intro h2:not(.placed){visibility:hidden}
+ .opening .intro h2.placed{transform:translate3d(0,var(--lift),0);will-change:transform;animation:load-in .75s .11s cubic-bezier(.2,.7,.2,1) both}
  .opening #photo{opacity:var(--arrival,0)!important}
  .opening .theater::before{opacity:calc(1 - .93 * var(--cover,1))}
  .opening :is(#light-field,#haze){opacity:calc(1 - .52 * var(--cover,1))}
@@ -456,7 +459,7 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
  .loading-mark svg{width:100%;height:100%;stroke:#d7e0ef;display:block;animation:load-emerge .72s cubic-bezier(.2,.72,.26,1) both}
  .loading-mark path{stroke-width:1.45}
  .loading-line{stroke:#2c68fa}
- .loading-atom{rotate:var(--turn,0deg);transform-origin:60px 60px}
+ .loading-atom{rotate:var(--turn,-10deg);transform-origin:60px 60px}
  .loading-name{right:var(--edge);font-size:clamp(26px,2.52vw,58px);letter-spacing:-.068em;-webkit-text-stroke:.029em;opacity:var(--symbol,1);filter:blur(var(--vapor,0px));translate:0 var(--float,0px)}
  .loading-percent{bottom:clamp(38px,9.7svh,88px);color:#455672;font-size:clamp(14px,1.19vw,21px);font-variant-numeric:tabular-nums;letter-spacing:0;opacity:var(--counter,1)}
  .loading-name,.loading-percent{animation:load-emerge .64s .15s cubic-bezier(.18,.73,.3,1) backwards}
@@ -464,7 +467,6 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
  @keyframes load-in{from{clip-path:inset(0 0 100%);opacity:0;filter:blur(5px);translate:0 15px}to{clip-path:inset(-18%);opacity:1;filter:blur(0);translate:0 0}}
 }
 @media (max-aspect-ratio:4/5),(max-width:660px) and (orientation:portrait){
- .opening .intro h2{--lift:11svh}
  .loading-name{right:auto;top:66%;font-size:min(7.2vw,4.4svh)}
  .loading-mark{width:clamp(76px,min(26vw,16svh),144px)}
 }

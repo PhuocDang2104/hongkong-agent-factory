@@ -66,6 +66,36 @@ test('Factory loading leaves guest retry accessible on a failed model download',
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
 })
 
+test('Reload keeps later sections and untranslated copy out of the landing loader', async ({ page }) => {
+  test.skip(privateBuild, 'Public landing page')
+  await page.goto('/?lang=vi')
+  const heading = page.locator('.intro h2')
+  await expect(heading).toContainText('AI agent hiểu cách bạn')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  // Reproduce a paint between the template being inserted and the first timeline frame.
+  let resume!: () => void
+  const pending = new Promise<void>(resolve => { resume = resolve })
+  await page.route('**/landing/app.js', async route => {
+    await pending
+    await route.continue()
+  })
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('#loader')).toBeVisible()
+    await expect(page.locator('#sovereignty')).not.toBeInViewport()
+    await expect(heading).toBeHidden()
+  } finally {
+    resume()
+  }
+  await expect(heading).toContainText('AI agent hiểu cách bạn')
+  await expect(heading).toBeVisible()
+  await expect(heading).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#loader')).toBeHidden()
+  await expect(page.locator('header .try')).toHaveAttribute('href', '/login?lang=vi')
+})
+
 test('Public ATOMS tour opens in English and keeps both languages and all four pillars on mobile', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.goto('/')
