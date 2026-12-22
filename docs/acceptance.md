@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Sơ đồ kiến trúc nền tảng · 22/12/2026
+
+- [Sơ đồ bốn tầng](atoms-platform.md) đối chiếu mã ứng dụng tại `9c98053`. Các thành phần đề xuất có viền cam nét đứt. Không thay đổi hạ tầng đang chạy.
+- Trên `phuoc-web-vm`, Chromium dựng SVG và mở tệp draw.io bằng trình xem diagrams.net chạy ngoại tuyến. Đã kiểm tra 144 nhãn, 45 biểu tượng và 36 đường kẻ, đường nối ở hai định dạng. Kiểm tra SVG không phát hiện nhãn chồng nhau, vượt khung hoặc giao với đường nối.
+- Đã xác nhận PNG 3800 × 4060 và PDF một trang. Ảnh đối chiếu ở `qa/atoms-platform-9c98/` trên VM.
+
 ## Triển khai landing và ba môi trường trên Google Cloud · 22/12/2026
 
 [Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.

@@ -12,6 +12,8 @@
 
 ## Luồng nhà máy
 
+[Kiến trúc nền tảng bốn tầng](atoms-platform.md) trình bày vị trí của Factory Graph trong ATOMS, các kho dữ liệu và phương án triển khai AWS.
+
 [Phóng to sơ đồ SVG](diagrams/langgraph-factory.svg) · [Lấy mã Mermaid](diagrams/langgraph-factory.mmd) · [Chỉnh từng khối bằng draw.io](diagrams/langgraph-factory.drawio) · [Đối chiếu thiết kế gốc](#luong-goc)
 
 **Đọc từ trên xuống.** Năm phòng ban nhận yêu cầu, chọn phương án, dựng ba thành phần song song, kiểm thử và đóng gói. Chỉ khi Apply thành công, bàn mới chuyển sang release mới.
