@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Bản xem trước đăng nhập ACB trên máy cá nhân
+
+Danh sách vai trò hiển thị tên nhân viên, chữ cái đầu và dấu chọn ở trình duyệt hỗ trợ `base-select`. Trình duyệt khác dùng danh sách mặc định. Đã thử mở, chọn và đóng danh sách bằng chuột, bàn phím và cảm ứng mô phỏng. Nút khách có viền và cùng kích thước với nút đăng nhập. Google và Microsoft giữ hai nút riêng, mỗi nút có nhãn trạng thái.
+
+Đã kiểm tra riêng `/login` bằng Chrome với Vite standalone, trên mã nguồn `20c0888` có chỉnh sửa cục bộ. Cả ba vị trí đều hiển thị đúng tên, avatar và tài khoản mẫu trong 78 tổ hợp gồm 13 kích thước màn hình và hai ngôn ngữ. Không phát hiện tràn ngang hoặc xuống dòng ở tên và vị trí.
+
+Đã thử chọn vị trí bằng bàn phím, chuyển ngôn ngữ, hiện và ẩn mật khẩu, nhập sai, khôi phục tài khoản, kiểm tra trạng thái tắt của Google và Microsoft. Đã xác nhận cả đăng nhập và truy cập với tư cách khách đều chuyển sang đường dẫn tòa nhà. TypeScript và ESLint cho mã đăng nhập đều đạt. Chưa kiểm tra dữ liệu trong tòa nhà, chạy bộ kiểm thử đám mây hay phát hành thay đổi này.
+
 ## BFSI · Ba vị trí ACB và triển khai main · 22/12/2026
 
 [14 tác vụ từ cơ bản đến nâng cao](bfsi-roles.md) · [Đăng nhập ATM](https://atoms-vnpt.duckdns.org/login?lang=vi&role=atm) · [Đăng nhập tuân thủ](https://atoms-vnpt.duckdns.org/login?lang=vi&role=compliance) · [Quy trình phát hành](runbooks/gcp.md)

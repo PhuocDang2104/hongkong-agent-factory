@@ -20,20 +20,48 @@ export function setupLogin() {
 
   const roleField = form.querySelector<HTMLElement>('#role-field')!
   const select = form.querySelector<HTMLSelectElement>('#staff-role')!
-  const caption = form.querySelector<HTMLElement>('#staff-caption')!
+  const avatar = form.querySelector<HTMLElement>('#staff-avatar')!
+  const title = form.querySelector<HTMLElement>('#staff-title')!
+  const name = form.querySelector<HTMLElement>('#staff-name')!
   const requested = new URLSearchParams(location.search).get('role')
   const selectedRole = () => staff[select.value as StaffRole] ?? staff.procurement
+  const richPicker = CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))')
+
+  function makeOption(key: StaffRole) {
+    const person = staff[key]
+    const option = new Option(person.en, key, requested === key, requested === key)
+    if (richPicker) {
+      const badge = document.createElement('span')
+      badge.className = 'role-badge'
+      badge.textContent = person.initials
+      badge.setAttribute('aria-hidden', 'true')
+      const details = document.createElement('span')
+      details.className = 'staff-details'
+      const job = document.createElement('span')
+      job.className = 'role-title'
+      const holder = document.createElement('span')
+      holder.className = 'role-name'
+      holder.textContent = person.name
+      details.append(job, holder)
+      option.replaceChildren(badge, details)
+    }
+    return option
+  }
+
   function showRole() {
-    for (const choice of select.options) choice.textContent = staff[choice.value as StaffRole][language]
-    caption.textContent = privateWorkspace ? 'ATOMS · Private workspace' :
-      selectedRole().name + (language === 'vi' ? ' · Tài khoản diễn tập' : ' · Training account')
+    if (privateWorkspace) return
+    for (const choice of select.options) {
+      const job = choice.querySelector('.role-title') ?? choice
+      job.textContent = staff[choice.value as StaffRole][language]
+    }
+    const role = selectedRole()
+    roleField.dataset.role = select.value
+    avatar.textContent = role.initials
+    title.textContent = role[language]
+    name.textContent = role.name
   }
   if (!privateWorkspace) {
-    for (const role of roles) {
-      const option = new Option(staff[role].en, role)
-      option.defaultSelected = role === requested
-      select.add(option)
-    }
+    for (const role of roles) select.add(makeOption(role))
     roleField.hidden = false
     if (requested && Object.hasOwn(staff, requested)) select.value = requested
     select.addEventListener('change', () => {
