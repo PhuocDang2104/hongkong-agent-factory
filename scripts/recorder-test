@@ -1,0 +1,194 @@
+# Sourced by scripts/vnpt-gcp with the main read lock and identity checks held.
+# A reviewed branch snapshot lives in qa, outside the auto-released checkout.
+test "$PWD" = "$root/qa/recorder-$2"
+test "$(cat ../recorder-$2.base)" = "$(git -C "$root" rev-parse HEAD)"
+out="$root/evidence/recorder/$2"
+mkdir -p "$out"
+state="$root/deploy/vnpt-factory-test"
+test -f "$state/initialized" && test ! -L "$state"
+case "$1" in
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck) exec 8>>"$out/build.lock" ;;
+  *) exec 8>>"$state/lock" ;;
+esac
+flock -w 240 8
+export RECORDER_API="atoms-recorder-api:$2" RECORDER_WEB="atoms-recorder-web:$2"
+export STUDIO_SECRETS="$state/secrets"
+export STUDIO_API="vnpt-factory-api:$(cat "$state/current")" STUDIO_WEB="vnpt-factory-web:$(cat "$state/current")"
+stack() {
+  local sources=()
+  if [[ -s "$STUDIO_SECRETS/browser_sources" && ! -L "$STUDIO_SECRETS/browser_sources" ]]; then
+    sources=(-f "$PWD/infra/atomix/recorder.sources.yaml")
+  fi
+  docker compose --env-file /dev/null -p vnpt-factory-test -f "$state/compose.yaml" -f "$state/web.yaml" \
+    -f "$PWD/infra/atomix/recorder.yaml" "${sources[@]}" "$@"
+}
+case "$1" in
+  recorder-display-tools)
+    # Xvfb alone has no window manager, so Chromium cannot enumerate desktop windows.
+    docker build --pull=false --progress=plain -t atoms-recorder-qa:display-1.57 - <<'DOCKER'
+FROM atomix-qa:1.57
+USER root
+RUN apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=12 update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openbox curl unzip
+# Headed browser exercising a real source picker and tab sharing under X11.
+RUN curl --fail --location --retry 2 --max-time 100 --output /tmp/cft.zip \
+      https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip && \
+    unzip -q /tmp/cft.zip -d /opt && rm /tmp/cft.zip && /opt/chrome-linux64/chrome --version
+ENV PA_CHROME=/opt/chrome-linux64/chrome
+DOCKER
+    ;;
+  recorder-api)
+    build backend --target sovereign -t "$RECORDER_API"
+    isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder*.py'
+    isolated -v "$root/deploy/sovereign/run:/run/edition:ro" "$RECORDER_API" python -c '
+from factory.adapters.training_graph import query_graph
+from factory.adapters.browser_sources import records
+from factory.application.services.browser import checked_rows
+from factory.entrypoints import pa_graph
+c = query_graph()
+for kind in ("rest", "sheets", "excel"):
+    rows = records(kind, pa_graph.sample(kind))
+    print(kind, len(rows), checked_rows(rows, sample_currency=kind != "rest"))
+print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
+assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
+    ;;
+  recorder-speech|recorder-voicecheck|recorder-livecheck)
+    probe=pa_voice.py
+    if [[ "$1" == recorder-livecheck ]]; then probe=pa_livecheck.py; fi
+    if [[ "$1" == recorder-voicecheck ]]; then probe=pa_voicecheck.py; fi
+    docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \
+      --cpus=1 --memory=384m --security-opt no-new-privileges --cap-drop ALL --read-only --tmpfs /tmp \
+      -e HOME=/tmp -e ATOMIX_EVIDENCE=/evidence -e OPENAI_API_KEY_FILE=/run/secrets/pa_model \
+      -v "$root/deploy/sovereign/secrets/openai:/run/secrets/pa_model:ro" -v "$out:/evidence" \
+      -v "$PWD/tests/e2e/$probe:/probe.py:ro" "$RECORDER_API" python /probe.py
+    ;;
+  recorder-compat)
+    # Existing integration tests use a fresh, synthetic QA scope for every case.
+    export STAGE="$root/deploy/sovereign" STAGE_WEB="$RECORDER_WEB" STAGE_API="$RECORDER_API"
+    docker compose -p atoms-staging -f "$root/infra/sovereign/compose.yaml" run --rm -T --no-deps --pull never api \
+      pytest -q -p no:cacheprovider tests/sovereign/test_factory.py
+    ;;
+  recorder-web)
+    build frontend --target test -t "atoms-recorder-test:$2"
+    isolated "atoms-recorder-test:$2" sh -ec 'pnpm lint; pnpm exec tsc --noEmit; pnpm test'
+    build frontend -t "$RECORDER_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=true
+    ;;
+  recorder-deploy)
+    test -s "$root/deploy/sovereign/secrets/openai"
+    test ! -L "$state/examples"
+    install -d -m 755 "$state/examples"
+    isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$RECORDER_WEB" -t
+    test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
+    stack config --quiet
+    # Explicit services only. The read-only office API, data volume and all other projects stay in place.
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 pa_graph
+    test -z "$(docker port vnpt-factory-test-pa_graph-1)"
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 recorder
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 web
+    stack exec -T web nginx -s reload
+    test -z "$(docker port vnpt-factory-test-recorder-1)"
+    test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
+    curl -fsS --retry 4 --retry-all-errors --max-time 8 -H 'Sec-Fetch-Site: same-origin' \
+      -H 'X-Recorder-Session: 34921182-71fc-440c-8a27-452d3f72a28d' http://127.0.0.1:8104/api/pa/context |
+      python3 -c 'import json,sys; value=json.load(sys.stdin); assert len(value["orders"])==6; print(value["model"])'
+    curl -fsS --retry 3 --retry-all-errors --max-time 16 -H 'Sec-Fetch-Site: same-origin' \
+      -H 'X-Recorder-Session: 34921182-71fc-440c-8a27-452d3f72a28d' http://127.0.0.1:8104/api/pa/learn/context |
+      python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
+    echo "$2" > "$state/recorder"
+    ;;
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected)
+    running=$(cat "$state/recorder")
+    [[ "$running" =~ ^[0-9a-f]{64}$ ]]
+    if [[ "$running" != "$2" ]]; then
+      # A browser-test-only change should not discard the user's running sandbox.
+      for input in .dockerignore backend frontend assets fixtures infra contracts; do
+        diff -qr "$PWD/$input" "$root/qa/recorder-$running/$input"
+      done
+    fi
+    web=$(stack ps -q web)
+    test "$(docker inspect -f '{{.Config.Image}}' "$web")" = "atoms-recorder-web:$running"
+    test "$(docker inspect -f '{{.Config.Image}}' "$(stack ps -q recorder)")" = "atoms-recorder-api:$running"
+    suite=recorder.spec
+    live=0
+    examples=0
+    if [[ "$1" == recorder-examples ]]; then suite=pa-examples.spec; examples=1; fi
+    if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
+    qa_image=atomix-qa:1.57
+    case "$1" in
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+    esac
+    if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-conversation ]]; then suite=pa-conversation.spec; live=1; fi
+    if [[ "$1" == recorder-chatcheck ]]; then suite=pa-conversation.spec; fi
+    if [[ "$1" == recorder-extension ]]; then suite="pa-extension.spec --grep install.actual"; fi
+    if [[ "$1" == recorder-extensionlive ]]; then suite="pa-extension.spec --grep outside.Studio"; live=1; fi
+    if [[ "$1" == recorder-rtc || "$1" == recorder-compare || "$1" == recorder-digits || "$1" == recorder-parallel || "$1" == recorder-triad || "$1" == recorder-default || "$1" == recorder-corrected ]]; then
+      test "$qa_image" = atoms-recorder-qa:display-1.57
+      suite="pa-webrtc.spec --grep paired"; live=1
+      if [[ "$1" == recorder-digits ]]; then suite="pa-webrtc.spec --grep digits"; fi
+      if [[ "$1" == recorder-triad ]]; then suite="pa-webrtc.spec --grep triad"; fi
+      if [[ "$1" == recorder-default ]]; then suite="pa-webrtc.spec --grep default"; fi
+      if [[ "$1" == recorder-corrected ]]; then
+        suite="pa-webrtc.spec --grep corrected"
+        test -s "$out/voice-answer.wav"
+      fi
+      if [[ "$1" == recorder-parallel ]]; then
+        suite="pa-webrtc.spec --grep parallel"
+        test -s "$out/voice-answer.wav"
+      fi
+      if [[ "$1" == recorder-rtc ]]; then
+        suite="pa-webrtc.spec --grep pilot"
+        test -s "$out/voice-answer.wav"
+      fi
+    fi
+    if [[ "$1" == recorder-sight ]]; then
+      suite=pa-sight.spec; live=1
+      test -s "$out/voice-answer.wav"
+    fi
+    if [[ "$1" == recorder-realtime || "$1" == recorder-devices || "$1" == recorder-dialogue ]]; then
+      suite=pa-realtime.spec
+      if [[ "$1" == recorder-dialogue ]]; then suite="pa-realtime.spec --grep two.real.Vietnamese"; fi
+      if [[ "$1" == recorder-devices ]]; then suite="pa-realtime.spec --grep screen.recording|native.Chromium|cancel.a.pending"; fi
+      live=1
+      for name in answer vi vi-order en; do test -s "$out/voice-$name.wav"; done
+    fi
+    if [[ "$1" == recorder-learnlive ]]; then
+      suite=pa-learning.spec
+      live=1
+      if [[ "$running" != "$2" && ! -s "$out/voice-vi.wav" ]]; then
+        install -m 600 "$root/evidence/recorder/$running/voice-vi.wav" "$out/voice-vi.wav"
+      fi
+      test -s "$out/voice-vi.wav"
+    fi
+    if [[ "$1" == recorder-adversarial ]]; then suite=pa-independent.spec; live=1; fi
+    if [[ "$1" == recorder-dictation ]]; then
+      suite=pa-dictation.spec
+      live=1
+      for name in vi vi-order vi-limit en; do test -s "$out/voice-$name.wav"; done
+    fi
+    if [[ "$1" == recorder-live ]]; then live=1; fi
+    if [[ "$1" == recorder-clip ]]; then suite="recorder.spec --grep local.clip"; fi
+    if [[ "$1" == recorder-regression ]]; then suite="acb.spec bfsi.spec atoms.spec"; fi
+    docker run --rm --pull never --network "container:$web" --user "$(id -u):$(id -g)" \
+      --cpus=2 --memory=3g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
+      -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
+      -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$out:/evidence" "$qa_image" sh -ec '
+        export DISPLAY=:44
+        Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+        sleep 1
+        if [ -n "${PA_CHROME:-}" ]; then openbox --sm-disable >/tmp/wm.log 2>&1 & sleep 1; fi
+        pnpm exec playwright test $SUITE --grep-invert "Private ATOMS|private deployment|private intent contract" --reporter=list'
+    if [[ "$1" == recorder-examples ]]; then
+      for clip in one two three; do
+        test -s "$out/$clip.webm" && test ! -L "$out/$clip.webm"
+        install -m 644 "$out/$clip.webm" "$state/examples/$clip.webm"
+      done
+      for clip in one two three; do
+        curl -fsS "http://127.0.0.1:8104/practice-video/$clip.webm" | cmp "$out/$clip.webm" -
+      done
+    fi
+    ;;
+  *) exit 64 ;;
+esac

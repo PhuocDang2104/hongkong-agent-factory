@@ -1,0 +1,264 @@
+"""Exposed only through the SSH-only recorder web build."""
+import asyncio
+import re
+from contextlib import suppress
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from pydantic import Field
+
+from factory.application.ports.live_voice import Hello, VoiceRequest
+from factory.application.ports.recorder import Turn
+from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
+from factory.application.services.teaching import Busy, Unavailable
+from factory.adapters.browser_package import extension_archive
+from factory.bootstrap import browser_agents, pa_conversation, recorder_services, teaching_service, voice_sessions
+from factory.domain.conversation import Adoption, Chat
+from factory.domain.browser import Feed, Prepare
+from factory.domain.invoices import Strict, Trace
+from factory.domain.sheets import Edit, Program, execute
+from factory.sovereign.model_config import MODEL
+from factory.sovereign.recorder import Conflict, ORDERS, RULE
+
+app = FastAPI(openapi_url=None)
+workshops, assistant = recorder_services()
+learning = teaching_service()
+live = voice_sessions(learning)
+browser = browser_agents(learning)
+conversation = pa_conversation(learning)
+Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
+
+
+class Revision(Strict):
+    job_id: str | None = Field(default=None, max_length=40)
+    version: int = Field(ge=0, le=10000)
+
+
+class Proposal(Revision):
+    trace: Trace
+
+
+class Decide(Revision):
+    action: Literal["CONFIRM", "PROPOSE", "TEST", "APPROVE", "APPLY"]
+
+
+class Run(Revision):
+    code: str = Field(max_length=12)
+    billed: int | None = Field(default=None, ge=0, le=999999999999)
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
+        return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
+    if request.method == "POST":
+        limit = {"/api/pa/learn/chat": 235_000,
+                 "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
+        if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
+            return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+@app.exception_handler(ValueError)
+async def invalid(request, exc):
+    return JSONResponse({"detail": "INVALID_INPUT"}, status_code=422)
+
+
+@app.exception_handler(Conflict)
+async def stale(request, exc):
+    return JSONResponse({"detail": "REFRESH_REQUIRED"}, status_code=409)
+
+
+@app.get("/healthy")
+def health():
+    return {"ok": True}
+
+
+@app.get("/api/pa/context")
+def context(session: Session):
+    return {"orders": ORDERS, "policy": {"vi": RULE[5], "en": RULE[6]},
+            "job": workshops.read(session), "model": MODEL}
+
+
+@app.post("/api/pa/turn")
+def turn(session: Session, body: Turn):
+    try:
+        response = assistant.reply(session, body, workshops.read(session))
+    except Exception as exc:
+        print("Advisor unavailable", type(exc).__name__)
+        raise HTTPException(503, "ADVISOR_UNAVAILABLE") from None
+    if response is None:
+        raise HTTPException(429, "BUDGET_LIMIT")
+    return response
+
+
+@app.post("/api/pa/propose")
+def propose(session: Session, body: Proposal):
+    return workshops.change(session, body.job_id, body.version, trace=body.trace)
+
+
+@app.post("/api/pa/advance")
+def advance(session: Session, body: Decide):
+    return workshops.change(session, **body.model_dump())
+
+
+@app.post("/api/pa/run")
+def run(session: Session, body: Run):
+    return workshops.change(session, **body.model_dump())
+
+
+class Submit(Strict):
+    draft: Expected
+    job: Expected
+
+
+class Review(Strict):
+    job: Expected
+    action: Literal["CONFIRM", "PROPOSE", "TEST", "APPROVE", "APPLY"]
+
+
+class Batch(Strict):
+    job: Expected
+    batch: Literal["sample", "changed"]
+    edit: Edit | None = None
+
+
+@app.exception_handler(Busy)
+async def busy(request, exc):
+    return JSONResponse({"detail": "BUDGET_LIMIT"}, status_code=429)
+
+
+@app.exception_handler(Unavailable)
+async def unavailable(request, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
+@app.head("/extension.zip")
+@app.get("/extension.zip")
+def extension():
+    return Response(extension_archive(), media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="atoms-recorder.zip"',
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@app.get("/api/pa/learn/browser/sources/{kind}")
+def browser_source(kind: Feed, session: Session):
+    return browser.source(session, kind)
+
+
+@app.post("/api/pa/learn/browser/prepare")
+def prepare_browser(session: Session, body: Prepare):
+    return browser.prepare(session, body)
+
+
+@app.get("/api/pa/learn/context")
+def catalog(session: Session):
+    return {**learning.context(session), "model": MODEL}
+
+
+@app.post("/api/pa/learn/chat")
+def chat(session: Session, body: Chat):
+    return conversation.reply(session, body)
+
+
+@app.post("/api/pa/learn/adopt")
+def adopt(session: Session, body: Adoption):
+    return conversation.adopt(session, body.ticket)
+
+
+@app.post("/api/pa/learn/preview")
+def preview(session: Session, body: Program):
+    return execute(learning.catalog(), body).view()
+
+
+@app.post("/api/pa/learn/interpret")
+def teach(session: Session, body: Demo):
+    return learning.interpret(session, body)
+
+
+@app.post("/api/pa/learn/forget")
+def forget(session: Session, body: Expected):
+    return learning.forget(session, body)
+
+
+@app.post("/api/pa/learn/submit")
+def submit(session: Session, body: Submit):
+    return learning.submit(session, body.draft, body.job)
+
+
+@app.post("/api/pa/learn/advance")
+def review(session: Session, body: Review):
+    return learning.change(session, body.job, action=body.action)
+
+
+@app.post("/api/pa/learn/run")
+def execute_batch(session: Session, body: Batch):
+    return learning.change(session, body.job, batch=body.batch, edit=body.edit)
+
+
+@app.post("/api/pa/learn/listen")
+def listen(session: Session, body: Audio):
+    return learning.audio(session, body)
+
+
+@app.post("/api/pa/learn/speak")
+def speak(session: Session, body: Speech):
+    return learning.audio(session, body)
+
+
+@app.post("/api/pa/learn/voice-ticket")
+async def voice_ticket(session: Session, body: VoiceRequest):
+    return {"ticket": live.issue(session, body)}
+
+
+class BrowserAudio:
+    def __init__(self, socket: WebSocket):
+        self.socket = socket
+
+    async def read(self):
+        frame = await self.socket.receive()
+        return frame.get("bytes", frame.get("text"))
+
+    async def send(self, data):
+        if isinstance(data, bytes):
+            await self.socket.send_bytes(data)
+        else:
+            await self.socket.send_json(data)
+
+
+@app.websocket("/api/pa/learn/realtime")
+async def realtime(socket: WebSocket):
+    host = socket.headers.get("host", "")
+    if (not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+            or socket.headers.get("origin") != "http://" + host or socket.url.query):
+        await socket.close(code=1008)
+        return
+    await socket.accept()
+    code = 1000
+    try:
+        client = BrowserAudio(socket)
+        first = await asyncio.wait_for(client.read(), timeout=5)
+        if not isinstance(first, str) or len(first) > 128:
+            raise ValueError("INVALID_HELLO")
+        await live.start(Hello.model_validate_json(first).ticket, client)
+    except WebSocketDisconnect:
+        return
+    except Busy:
+        code = 4429
+    except ValueError:
+        code = 1008
+    except TimeoutError:
+        code = 4408
+    except Exception as exc:
+        print("Live conversation unavailable", type(exc).__name__, flush=True)
+        code = 1011
+    finally:
+        with suppress(WebSocketDisconnect, RuntimeError):
+            await socket.close(code=code)

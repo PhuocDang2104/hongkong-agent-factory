@@ -78,6 +78,8 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   const history = t('Lịch sử trò chuyện', 'Chat history')
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
+  const teachingTask = (request:string) => import.meta.env.VITE_ATOMS_RECORDER === 'true'
+    && /tạo (?:một )?(?:agent|quy trình)|dạy (?:mình|bạn|trợ lý)|làm mẫu|ghi thao tác|tự động|workflow|automate|record a task|build an agent/i.test(request)
 
   function close() {
     request.current?.abort()
@@ -197,6 +199,12 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         </div>
       )}
       <div className="pa-log" ref={log} role="log" aria-label={title} tabIndex={0}>
+        {import.meta.env.VITE_ATOMS_RECORDER === 'true' && !teachingTask(chat.turns.at(-1)?.prompt ?? '') && (
+          <a className="pa-recorder-link" href={'/?view=recorder&lang=' + language}>
+            <PanelsTopLeft size={18}/>{t('Dạy trợ lý từ video hoặc thao tác', 'Teach from video or actions')}
+            <ArrowUpRight size={17}/>
+          </a>
+        )}
         {enterpriseEnabled && <EvidenceLookup vi={vi}/>}
         {!last && (
           <div className="pa-welcome">
@@ -217,7 +225,14 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
             <p>{prompt}</p>
             <div lang={reply.language}>
               <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />
-              <ChatReply text={reply.text}/>
+              {teachingTask(prompt) ? <>
+                <p>{t('Mở Skill Recorder để kiểm tra yêu cầu này hoặc làm mẫu bằng video. Mình sẽ tra graph và hỏi lại nếu có bước chưa rõ.',
+                  'Open Skill Recorder to review this request or show me a video. I’ll check the graph and ask about unclear steps.')}</p>
+                <a className="pa-recorder-link" href={'/?view=recorder&lang='+language}
+                  onClick={()=>{
+                    try { sessionStorage.setItem('atoms.recorder.handoff',prompt.slice(0,550)) } catch { /* typing is still available */ }
+                  }}>{t('Mở bản nháp trong Skill Recorder','Open draft in Skill Recorder')}<ArrowUpRight size={17}/></a>
+              </> : <ChatReply text={reply.text}/>}
             </div>
           </div>
         ))}

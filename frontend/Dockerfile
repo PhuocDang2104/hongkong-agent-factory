@@ -11,6 +11,7 @@ COPY assets/three /app/assets/three
 ARG PRODUCT=console
 ARG VITE_ATOMS_PRIVATE=false
 ARG VITE_ATOMS_UPGRADE=false
+ARG VITE_ATOMS_RECORDER=false
 RUN if [ "$PRODUCT" = atomix ]; then pnpm build --mode atomix; else pnpm build; fi
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
 USER 0
@@ -23,6 +24,13 @@ RUN if [ "$PRODUCT" = atomix ]; then cp /tmp/sites/atomix.site /etc/nginx/conf.d
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 ARG VITE_ATOMS_PRIVATE=false
 LABEL io.atoms.private=$VITE_ATOMS_PRIVATE
+ARG VITE_ATOMS_RECORDER=false
+RUN if [ "$VITE_ATOMS_RECORDER" = true ]; then \
+    test "$PRODUCT" = atomix && test "$VITE_ATOMS_PRIVATE" = false && \
+    cp /tmp/sites/recorder.inc /etc/nginx/recorder.inc && chmod 644 /etc/nginx/recorder.inc && \
+    sed -i '/^    listen 8080;/a\    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(self), display-capture=(self)" always;' /etc/nginx/conf.d/default.conf && \
+    sed -i '/^    location \/api\/ {/i\    include /etc/nginx/recorder.inc;' /etc/nginx/conf.d/default.conf && \
+    sed -i "s/default-src 'self';/default-src 'self'; media-src 'self' blob:;/" /etc/nginx/conf.d/default.conf; fi
 RUN if [ "$VITE_ATOMS_PRIVATE" = true ]; then sed -i 's|listen 8080;|listen 127.0.0.1:8080;\n    listen unix:/run/atoms/web.sock;\n    add_header Permissions-Policy "microphone=(), camera=(), geolocation=()" always;|' /etc/nginx/conf.d/default.conf; fi
 USER 101
 ENTRYPOINT ["nginx","-g","daemon off;"]

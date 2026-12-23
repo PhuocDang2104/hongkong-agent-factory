@@ -1,0 +1,232 @@
+"""Read-only conversation, validated previews and a separate, user-driven draft adoption."""
+import re
+from collections import OrderedDict
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from time import monotonic
+from uuid import uuid4
+
+from factory.application.ports.browser import Sources
+from factory.application.ports.conversation import ConversationalModel
+from factory.application.ports.teaching import Findings, Suggestion
+from factory.application.services.browser import checked_rows
+from factory.application.services.teaching import Learning, training_message, validated
+from factory.domain.conversation import Chat, Note, Preview, View
+from factory.domain.sheets import OPERATORS, Program, ensure, execute
+from factory.domain.training_graph import MEANINGS, planner_context
+from factory.domain.workflow import digest
+from factory.sovereign.knowledge_store import mask
+from factory.sovereign.recorder import Conflict
+
+
+def ref(item):
+    return {"id": item["id"], "version": item["version"]} if item else None
+
+
+def stamp(draft, job):
+    return digest([ref(draft), ref(job), job and job["phase"], job and job["result"]])
+
+
+def selection(view: View, draft, job):
+    """Resolve exactly what Review.tsx renders, including a changed batch or an unsaved edit."""
+    if view.page == "review":
+        if not job or not view.job or view.job.model_dump() != ref(job):
+            raise Conflict
+        batch = view.batch or "changed"
+        edit = view.edit.model_dump() if view.edit else None
+        result = job["result"]
+        if result and result["code"] == batch and result.get("edit") == edit:
+            return {"label": "run", "batch": batch, "rows": result["rows"], "saved": bool(result["receipt"])}
+        if edit:
+            return {"label": "edit_not_run", "batch": batch}
+        if job["report"]:
+            return {"label": "tested", "batch": batch,
+                    "rows": job["report"]["rows" if batch == "sample" else "changed"]}
+        return {"label": "no_test_yet"}
+    if view.page == "proposal" and (not draft or not view.draft or view.draft.model_dump() != ref(draft)):
+        raise Conflict
+    if view.page == "canvas" and job and job["result"]:
+        return {"label": "last_recorder_run", "batch": job["result"]["code"], "rows": job["result"]["rows"]}
+    if draft and draft["preview"] and view.page in ("proposal", "canvas", "home", "catalog"):
+        return {"label": "draft_preview", "rows": draft["preview"]["rows"]}
+    return {"label": "no_visible_rows"}
+
+
+def program_snapshot(draft):
+    if not draft:
+        return None
+    plan = draft["suggestion"]
+    return {"title": plan["title"], "state": plan["state"], "source": plan["source"],
+            "steps": plan["steps"], "last_question": plan["reply"] if plan["state"] == "clarify" else "",
+            "observations": [r["fact"] for r in draft["findings"]["observations"][-8:]]}
+
+
+def context(request: Chat, catalog, draft, job, visible):
+    def clean(value):
+        return training_message(value, catalog)
+
+    view = request.view
+    return {
+        "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
+        "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
+                      "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
+                      "recorder_draft": program_snapshot(draft),
+                      "review": {"phase": job["phase"], "title": job["trace"]["title"],
+                                 "program": job["spec"]["program"]} if job else None,
+                      "result": {k: v for k, v in visible.items() if k != "rows"},
+                      "row_count": len(visible["rows"]) if "rows" in visible else None},
+        "graph": {"tables": {k: {"columns": list(t["fields"]), "meaning": MEANINGS.get(k, k)}
+                             for k, t in catalog["tables"].items()},
+                  "operators": {k: v for k, v in OPERATORS.items() if k in catalog["skills"]},
+                  "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
+        "preferences": [clean(note) for note in request.preferences],
+        "conversation": [{"user": clean(t.user), "assistant": clean(t.assistant)} for t in request.history],
+        "latest_user_message": clean(request.message),
+    }
+
+
+def preview_plan(catalog, proposal, old, message):
+    if proposal.intent == "revise" and old is None:
+        raise ValueError("NO_DRAFT_TO_REVISE")
+    prior = old if proposal.intent == "revise" else None
+    program = {"source": proposal.source, "steps": [step.model_dump() for step in proposal.steps]}
+    if old and old["spec"] and old["spec"]["program"] == program:
+        raise ValueError("UNCHANGED")
+    refs = deepcopy(prior["refs"]) if prior else {}
+    number = max((int(k[1:]) for k in refs if k.startswith("U")), default=0) + 1
+    ensure(number <= 99, "NEW_DRAFT_REQUIRED")
+    key = f"U{number}"
+    refs[key] = {"user": message}
+    findings = prior["findings"] if prior else Findings(observations=[], unclear=[], candidates=[]).model_dump()
+    evidence = []
+    for step in program["steps"]:
+        citations = [key]
+        if prior and prior["suggestion"]["source"] == proposal.source:
+            before = prior["suggestion"]
+            if step in before["steps"]:
+                citations = before["evidence"][before["steps"].index(step)]
+        evidence.append(citations)
+    suggestion = Suggestion(state="ready", title=proposal.title, reply=proposal.title, choices=[],
+                            source=proposal.source, steps=proposal.steps, evidence=evidence)
+    spec, preview = validated(catalog, suggestion, refs, findings, None)
+    return {"id": prior["id"] if prior else str(uuid4()), "version": prior["version"] + 1 if prior else 1,
+            "refs": refs, "turns": [*(prior["turns"][-15:] if prior else []),
+                                    {"message": message, "reply": proposal.title}],
+            "findings": findings, "suggestion": suggestion.model_dump(), "usage": [],
+            "revision": catalog["revision"], "graph": catalog["source"], "spec": spec, "preview": preview}
+
+
+class Tools:
+    def __init__(self, catalog, draft, visible, data, sources):
+        self.catalog, self.draft, self.visible = catalog, draft, visible
+        self.data, self.sources = data, sources
+        self.plan = self.note = None
+        self.used = []
+
+    def invoke(self, name, args):
+        try:
+            result = self.read(name, args)
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError) as error:
+            code = str(error) if type(error) is ValueError and str(error).isupper() else "INVALID_ARGUMENTS"
+            return {"error": code[:48]}
+        self.used.append({"name": name, "source": args.get("source", args.get("name", "")),
+                          "count": len(result["rows"]) if "rows" in result else None})
+        return result
+
+    def read(self, name, args):
+        if name == "read_results" and not args:
+            return self.visible
+        if name == "query_table":
+            program = Program.model_validate(args)
+            return execute(self.catalog, program).view()
+        if name == "graph_details" and set(args) == {"source"}:
+            key = args["source"]
+            details = planner_context(self.catalog, self.data["language"], [key])
+            return {"source": details["tables"][key], "rules": details["rules_for_context_only"],
+                    "joins": details["lookup_paths"], "skills": details["skills"]}
+        if name == "read_connector" and set(args) == {"name"} and args["name"] in ("rest", "excel", "sheets"):
+            try:
+                rows, _, demo = self.sources.read(args["name"], sample_only=True)
+                ensure(demo, "PRIVATE_CONNECTOR")
+                checked_rows(rows, sample_currency=args["name"] != "rest")
+            except Exception:
+                raise ValueError("SAMPLE_UNAVAILABLE") from None
+            return {"simulated": True, "rows": rows}
+        if name == "suggest_memory":
+            note = Note.model_validate(args)
+            ensure(mask(note.text) == note.text and "[masked]" not in note.text
+                   and not re.search(r"password|passcode|mật khẩu|api.?key|token|secret|mã pin|otp\b|số tài khoản|"
+                                     r"https?://|cccd|[A-Za-z0-9_-]{32,}", note.text, re.I), "PRIVATE_NOTE")
+            ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
+            self.note = note.model_dump()
+            return {"awaiting_user_button": True, "preference": self.note}
+        if name == "propose_workflow":
+            proposed = Preview.model_validate(args)
+            self.plan = preview_plan(self.catalog, proposed, self.draft, self.data["latest_user_message"])
+            return {"awaiting_user_button": True, "title": proposed.title, "rows": self.plan["preview"]["rows"]}
+        raise ValueError("INVALID_TOOL")
+
+
+@dataclass
+class Pending:
+    expires: float
+    session: object
+    expected: str
+    draft: dict
+
+
+class Conversation:
+    def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources):
+        self.learning, self.model, self.sources = learning, model, sources
+        self.pending = OrderedDict()
+
+    def expire(self):
+        while self.pending and next(iter(self.pending.values())).expires <= monotonic():
+            self.pending.popitem(last=False)
+
+    def reply(self, session, request: Chat):
+        learning = self.learning
+        with learning.budget(session):
+            snapshot = learning.context(session)
+            catalog, draft, job = (snapshot[k] for k in ("catalog", "draft", "job"))
+            visible = selection(request.view, draft, job)
+            data = context(request, catalog, draft, job, visible)
+            tools = Tools(catalog, draft, visible, data, self.sources)
+            answer = learning.provider(self.model.reply, data, tools.invoke)
+            result = {"reply": training_message(answer, catalog), "tools": tools.used,
+                      "memory": tools.note, "proposal": None}
+            with learning.lock:
+                space = learning.current(session)
+                expected = stamp(draft, job)
+                if stamp(space.draft, space.job.view() if space.job else None) != expected:
+                    raise Conflict
+                self.expire()
+                if tools.plan:
+                    ticket = str(uuid4())
+                    self.pending[ticket] = Pending(monotonic() + 600, session, expected, tools.plan)
+                    while len(self.pending) > 64:
+                        self.pending.popitem(last=False)
+                    result["proposal"] = {"ticket": ticket, "title": tools.plan["suggestion"]["title"],
+                                          "program": tools.plan["spec"]["program"],
+                                          "count": len(tools.plan["preview"]["rows"]),
+                                          "replaces": bool(draft or job), "phase": job and job["phase"]}
+            return result
+
+    def adopt(self, session, ticket):
+        learning = self.learning
+        catalog = learning.catalog()
+        with learning.lock:
+            self.expire()
+            pending = self.pending.get(ticket)
+            if not pending or pending.session != session:
+                raise Conflict
+            space = learning.current(session)
+            current = stamp(space.draft, space.job.view() if space.job else None)
+            if (current != pending.expected or pending.expires <= monotonic()
+                    or pending.draft["revision"] != catalog["revision"]):
+                raise Conflict
+            self.pending.pop(ticket)
+            space.draft = pending.draft
+            space.job = None
+            return space.draft

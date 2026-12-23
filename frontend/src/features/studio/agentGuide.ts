@@ -46,7 +46,7 @@ const calculations = {
   Percentage: '\\frac{x_1}{x_2}\\times 100\\%',
 }
 
-function describeView(view: AgentView, vi: boolean) {
+export function describeView(view: AgentView, vi: boolean) {
   const t = (vn: string, en: string) => vi ? vn : en
   if ('job' in view) {
     const {job} = view

@@ -1,0 +1,17 @@
+// Only the loopback Studio may prepare a task. Only the extension popup can start it.
+(() => {
+  const here = new URL(location.href)
+  if (!['8104','8080'].includes(here.port) || here.pathname !== '/' ||
+      here.searchParams.get('view') !== 'recorder' || here.searchParams.has('sheet') ||
+      here.searchParams.has('demo') || here.searchParams.has('recipe') || globalThis.atomsBridge) return
+  globalThis.atomsBridge = true
+  addEventListener('message', async event => {
+    const msg = event.data
+    if (event.source !== window || event.origin !== location.origin ||
+        msg?.channel !== 'atoms.web.1' || typeof msg.id !== 'string' || msg.id.length > 64) return
+    try {
+      const reply = await chrome.runtime.sendMessage({from:'studio', request:msg.request})
+      window.postMessage({channel:'atoms.extension.1', id:msg.id, reply}, location.origin)
+    } catch { /* A missing or reloaded extension fails the next heartbeat. */ }
+  })
+})()

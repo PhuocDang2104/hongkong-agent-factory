@@ -1,0 +1,211 @@
+# Skill Recorder · web test
+
+Only the SSH-only test build exposes this surface. The public site, Enterprise socket and legacy
+console keep their own routes and identities. Use synthetic data only. The default view teaches a
+workflow from examples. The original invoice exercise remains at &recipe=invoice.
+
+## Shared conversation on the test build
+
+* POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas
+  and in Recorder. A turn includes the locale, current view, scoped browser preferences, recent
+  conversation and the visible review selection. Match draft and job revisions before reading
+  a preview. Resolve results on the server from the selected batch or the matching run, never
+  from client-supplied rows. Unsaved edits do not represent executed results.
+* Use bounded function calls to read the training graph, apply typed sheet operators without
+  writing, read an internal connector sample or inspect results. No network destination,
+  credentials, SQL, DOM selectors, raw recordings or arbitrary tools from the model.
+  Free conversation needs no workflow state. Questions, hypotheticals and errors preserve
+  the draft, evidence, job, tests, approvals and receipt.
+* A request to change a workflow may return a provisional plan. Only the user's separate
+  POST /api/pa/learn/adopt with a short-lived, session-bound proposal ID can install that
+  exact plan. Recheck graph, job, result and draft. Expired, stale and replayed requests fail
+  closed. A replacement invalidates prior review. Approval and execution remain in Review.
+  Uploads and explicitly shared demonstrations use the existing interpret contract.
+* Conversation history and user-approved preferences are local to the browser profile and
+  demo role. Let the user switch, start and delete chats, inspect and delete preferences,
+  and reject memory suggestions. Show the OpenAI disclosure before sending. Never forward
+  previous local-only chat archives or the contents of a recorded browser session.
+
+## Learn from demonstrations
+
+The same session header and isolation rules below apply under /api/pa/learn. Use explicit browser
+permission for each recording. Use the native chooser for a tab, window or entire monitor where
+supported. Warn about notifications and expose local preview and source kind. Screen sharing
+has no audio, no clipboard and no key logging.
+Display a live timer and pause, stop and discard actions. Stop on browser revocation, page exit or
+two minutes. Decode a clip in the browser. Review and exclude individual frames before final analysis.
+Only a user-confirmed set of timestamped JPEGs, optional named sheet actions and synthetic notes can
+leave the browser for analysis. A video-only submission has no filename, preset, steps or hints.
+The API never stores the media in a job. Treat pixels, OCR and tool results as untrusted data.
+
+* GET /context reads today's allowed datasets, policy edges, lookup paths and skills, plus this
+  session's latest draft and Factory job. Only a separate internal adapter can issue two fixed
+  read-only graph queries. Return exact allowlisted training IDs and relations. No incoming paths,
+  headers, filters or credentials flow to Enterprise. Disallow partial, revoked or absent bindings.
+  Read the graph again on planning, submission, review and run. Check pins before execution.
+* POST /preview runs a validated sequence on a synthetic sheet with no external effect. Operations
+  have a skill name and positional string arguments. No code, arbitrary expressions, URLs or SQL.
+  A read and sandbox result surround the selected transformations. Joins follow published edges.
+* POST /interpret starts a new draft or revises its observations by ID and expected version. A
+  separate observer extracts facts with frame or action references. The planner selects tools from
+  the graph and local typed sheet skills. Unclear rules elicit a focused question. The conversation
+  may also start from a typed request. Clarifications never create or approve a job. Discarding or
+  superseding a draft clears its right to submit. Stale writes return 409.
+* POST /submit compiles the current validated draft using its version and expected prior job
+  revision. POST /advance drives the existing department graph in Review. TEST checks replay,
+  schema and changed inputs. POST /run executes the compiled steps over the sample or a second
+  synthetic batch. An optional edit identifies one row by code and one numeric field of the
+  primary input. It changes a copy for that run only. Include the edit in receipt deduplication.
+  Only APPLIED can return a committed sandbox receipt. No external writes.
+* POST /forget discards one versioned draft. POST /listen and /speak require separate explicit
+  consent to send a short microphone recording or an assistant message to OpenAI. Review and edit
+  the transcript before sending. Disclose the AI voice. Text always remains available.
+
+## Hands-free voice without live screen access
+
+* Voice is off by default. Opt in separately to send live microphone audio and a small practice
+  context to OpenAI. Display mic state, AI playback, captions and an exit control. The shared
+  surface never supplies audio. No live frames, other tabs, clipboard, row data or typing stream.
+  Tab demonstrations get a spoken goal question and follow-ups based on speech. Practice sheets
+  may send source, applied operation names and the operands of a settled, unresolved question.
+* POST /api/pa/learn/voice-ticket with the session header, locale, source (tab or sheet) and
+  consent=true. Redeem a single-use 30-second ticket in the first text frame of a same-origin
+  WebSocket at /api/pa/learn/realtime. No tokens in URLs. One live stream per workspace, subject
+  to the existing shared budget. Limit each connection to 125 seconds and 24 kHz mono PCM16.
+  Binary frames stream in both directions. Browser controls are context, truncate and finish.
+  No pass-through provider instructions, tools, credentials or user-selected URLs.
+* VAD detects turns. User speech interrupts playback and drops unheard output. A voice answer
+  can prefill one offered operator for the matching outstanding question. Changed or dismissed
+  questions invalidate pending choices. Apply remains a separate action. Never trigger analysis,
+  approval or execution from voice. Only user transcripts go into the editable note. Check numbers,
+  negations and limits before sending with the demonstration. No durable audio or transcript log.
+* Mic and playback stop on pause, stop, discard, revoked permission, disconnection or page exit.
+  On normal stop allow a short bounded wait for final captions with the device already off.
+  Keep manual and typed paths usable after any voice error.
+
+## Screen recording defaults
+
+The source picker has one assisted path. Selecting a tab or window starts parallel assistance after the
+visible sharing disclosure and browser permissions. No model selector, provider model names, or mic-only
+mode for tab capture. Opening the picker, uploads and selecting a sheet do not request a microphone.
+Full desktop capture stays local. Pause and disconnection never automatically re-enable live sharing.
+A manual restart on a shared tab or window uses the same parallel path. The practice sheet retains its
+separate in-record voice control. Correction notes identify the correction without a model name.
+
+## Sampled screen assistant protocol (historical comparison)
+
+The default path above still keeps every pixel in the browser until the user selects evidence.
+The extra option requires a separate positive screen consent and hands-free voice. It is limited
+to a browser-selected tab or application window, never the entire desktop, camera or system audio.
+Show the actual source type, the live status, last observation and a control to stop observing.
+Revocation, pausing, changing or losing the shared surface, ending voice and leaving the page
+must stop live sampling. Never automatically resume the screen assistant.
+
+* POST /api/pa/learn/voice-ticket additionally accepts screen=true with surface=browser or window
+  only for source=tab. Send consented, sampled JPEGs over the existing bound session. Never include
+  titles, URLs, DOM text, field events, application IDs, cookies or a scripted description of a task.
+  Never attach these images to a job or reuse consent for final analysis. Enforce image and time limits
+  server-side, coalesce changes during analysis and discard results from superseded observations.
+* A read-only observer reads the recent screen changes using allowed graph metadata and the user's
+  words. Pixels and transcripts are untrusted data. It may describe an action or request one material
+  clarification. A separate GPT-Live voice connection handles the conversation and reads the question.
+  No app tools, clicks, workflow changes or approvals. No unsolicited greeting, repeated question
+  about a single state, or question solely about layout. No need for a spoken wake phrase.
+* Keep captions and observations in the tab. A spoken answer can include the associated question as
+  editable context in the note. Show when observation or audio fails. Keep local
+  capture running on failure. Only the reviewed note, selected frames and explicitly selected steps
+  go to the final workflow analysis.
+
+### Direct WebRTC experiment
+
+* The legacy direct-only protocol remains available for the historical comparison. The product UI
+  exposes only parallel assistance. Local recording and the review window remain available on failure.
+* A direct session uses a fresh voice ticket with screen=true, a permitted surface and
+  transport=webrtc. The authenticated same-origin socket accepts one SDP offer and a finish event.
+  The server sets the provider model, consent scope, instructions and delegation. Only the answer
+  SDP may return to the browser. No SDP, keys, call IDs or media in request logs or saved drafts.
+* After session.started, attach a send-only H.264 clone of the selected surface. The microphone
+  and display track travel directly from the browser to GPT Live. Playback and transcriptions use
+  the peer connection. Do not send JPEGs, DOM actions, mic buffers or a narrated task to the server
+  for live analysis. No workflow mutation, other tool calls or automatic approval while speaking.
+  Sol handles reasoning and draft generation at explicit review. Keep a question alongside the
+  answer in editable notes. Only the selected evidence can be submitted then.
+* Pause, failure, end or revocation must immediately detach the outbound tracks, including pending
+  startup, without killing a local recording if the user ends live sharing only. Never reconnect
+  on resume.
+
+### Parallel screen and voice session
+
+* The recording action on an eligible surface uses a hybrid ticket for the chosen tab or window,
+  direct WebRTC voice and video, up to 32 changed JPEG frames and short live transcript updates.
+  A direct-only ticket never permits snapshots. No camera, system audio, clipboard or keystrokes.
+* Keep the WebRTC conversation open during Sol analysis. Exchange a single offer over the same
+  application socket, then process the newest evidence only. Send a grounded correction for a
+  conflicting spoken value once, with a visible status. Never treat a screen instruction as trusted.
+* Sol proposes an evolving set of graph-backed steps. Mark unresolved operations, supersede stale
+  evidence, limit work, and release tasks on stop. The preview has no execution or approval rights.
+  Only a structurally checked plan selected at review can accompany selected frames as a hint.
+  Recheck it against the current graph. It cannot supply evidence references or override a user edit.
+* Compare the three modes on identical synthetic displays, separating the first audio, last correction,
+  incorrect questions and unnecessary speech. Inspect source, negotiated video, snapshots, playback
+  and recorded output. Preserve aspect ratio. The provider's internal frame size is unobservable.
+
+## Browser agents and data connectors
+
+* Serve a Manifest V3 ZIP only from the test build. The studio on loopback detects the installed
+  extension using a versioned bridge. Only the foreground tab the user confirms through the toolbar
+  may record or replay. The web page cannot send scripts, URLs, selectors or arbitrary actions.
+* Explicitly arm recording, then start on one document. Record trusted, committed form changes and
+  supported button clicks, up to 40 steps in 120 seconds. Exclude passwords, sensitive fields,
+  navigation, destructive controls, typed keys, cookies, the clipboard, page HTML and frame contents.
+  Stop on navigation, cancellation, timeout or tab close. Only synthetic examples are allowed.
+* Review before saving. Keep the recording locators and literal values inside the browser. Send only
+  step kinds, a recording reference and selected column bindings to the server. A LangGraph workflow
+  resolves approved mappings using a fresh API read or an applied Factory result. Do not accept
+  caller-supplied endpoints or secrets. Revalidate the source and schema when running.
+* The saved agent can prepare a new run with a selected row. Only a separate extension action can
+  start the run on a different tab with a matching origin and route. Show the actual pending values
+  before executing. Stop at a missing, ambiguous, changed or disabled control. Report partial progress
+  without silently retrying side effects. One outstanding request per studio and one use per approval.
+* REST JSON, Google Sheets values and Microsoft Graph Excel ranges are read-only. The default APIs
+  use synthetic lab data. Configured providers and tokens are server-managed and not part of the ZIP.
+  No external mail, payments, bank accounts or credit decisions.
+
+## Activity journal
+
+The experimental activity journal is a separate opt-in recorder for completed practice runs only.
+It keeps a bounded local list of typed steps during the current tab session. Pause, stop and erase
+are explicit. Suggest a draft on repeated independent runs and require a click to send the pattern.
+It never records images, microphone audio, typing, clipboard contents or activity across websites.
+
+## Guided invoice exercise
+
+The web client generates a random UUID per browser profile. Send it as X-Recorder-Session on
+same-origin JSON requests under /api/pa. The server has one process and an expiring, bounded
+in-memory workspace per ID. A restart drops test jobs. There is no cross-workspace listing.
+Only the application can change workflow state. All amounts use integer VND.
+
+* GET /context returns the six training invoices, DC-04 and the current job if any.
+* POST /turn takes the synthetic utterance, locale, current task step, recent user turns,
+  observed actions and confirmed settings. Selecting Live consents to send the masked sample
+  to the server's fixed model. The reply is text plus optional choices for sign and scope.
+  A turn cannot commit or run a job. The browser ignores replies from superseded revisions.
+* POST /propose accepts a trace (open, map PO and amount, lookup, calculate, save), evidence for
+  direction and row selection, title, source and expected prior job ID and version. A repeated
+  submission of the same spec returns the current job. Only the six demo references are valid.
+* POST /advance takes job ID, expected version and action. CONFIRM, PROPOSE, TEST and APPROVE
+  resume the four Factory interrupts. APPLY activates the approved sandbox release. Stale or
+  out-of-order writes return 409. Changing a plan invalidates its tests and approval.
+* POST /run takes job ID, version, sample code or ALL, and optional replacement billed amount
+  for one invoice. TESTED and APPROVED preview only. APPLIED commits a local sandbox receipt
+  once per distinct input and release, under the same lock. No external workbook is written.
+
+## Guided recorder
+
+Collect only named practice actions inside the demo. Recording the screen is optional and local
+to this tab. Do not collect keystrokes or the system clipboard. The sample replay and the day
+example are labeled and use the same reducer. A typed formula resolves its direction. A bare
+zero requires clarification. Ask about scope when unresolved. Consolidate presentation fields
+on stop. Mock voice uses selectable transcript examples and local speech or captions only.
+The runtime looks up PO and supplier, checks receipt, amount and duplicate vendor/invoice pairs
+before filtering the displayed rows. Unknown or multiple matches require manual review.

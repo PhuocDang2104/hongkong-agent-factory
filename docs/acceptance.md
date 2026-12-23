@@ -51,6 +51,284 @@ Kiểm tra bổ sung qua HTTPS trên trình duyệt mới xác nhận lịch s�
 
 Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
 
+## Trợ lý chung trên Canvas và Recorder · server test · 23/12/2026
+
+[Mở Canvas](http://127.0.0.1:8104/?view=canvas&lang=vi) · [Thử Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn](runbooks/recorder.md)
+
+- Chat dùng Sol trên hai giao diện của bản thử. Có thể tiếp tục một cuộc trò chuyện, mở chat mới và xem, chấp nhận hoặc xóa ghi nhớ trong từng hồ sơ trình duyệt theo vai trò. Trên tab đang quay, trợ lý trực tiếp vẫn dùng luồng thoại riêng. Hỏi đáp thường không gọi lệnh sửa bản nháp. Preview chỉ có hiệu lực trong 10 phút, phải khớp workspace và do người dùng chọn. Duyệt, áp dụng và chạy vẫn tách riêng.
+- [Kiểm tra qua trình duyệt](../tests/e2e/pa-conversation.spec.ts) dùng dữ liệu mô phỏng, tách các phiên và đánh dấu lượt nào dùng model thật. Canvas và Recorder nhớ cùng mốc 15 phút. Ghi nhớ tên An được dùng sau khi tạo chat mới. Câu hỏi về RTO và RPO không tạo workflow. Truy vấn bảng trả về INC-001, INC-004. Tra nguồn Google Sheets mẫu cho PO-008 trả đúng chênh lệch 1 đồng. Bài kiểm tra giao diện dùng phản hồi giả để kiểm tra bàn phím, gỡ ghi nhớ, chuyển vai trò và chiều rộng 390 px.
+- Tại Factory, công cụ `read_results` trả về đúng INC-006 trong bảng mẫu đang mở. So sánh toàn bộ draft và job trước và sau khi hỏi không thấy thay đổi ở `TESTED`. Tại `APPLIED`, câu hỏi giả định và yêu cầu xem trước thay đổi đều giữ nguyên biên nhận. Chỉ sau khi chọn **Thay bản nháp**, lọc > 15 thay cho ≥ 15 làm số dòng giảm từ 3 xuống 2, vẫn sắp xếp giảm dần. Trên Canvas tiếng Anh, PA nhận đúng agent Procurement review và mức giới hạn đã chỉnh thành 3 dòng. Xem `conversation-tested.png`, `conversation-proposal.png` và `conversation-employee.png`.
+- [Kiểm tra API](../backend/tests/sovereign/test_recorder_learning.py) bao gồm chọn đúng dữ liệu gốc, lượt thay đổi và ô chưa chạy, bảo toàn biên nhận, xung đột phiên, đề xuất quá hạn, hai yêu cầu nhận cùng một đề xuất, lỗi model và giới hạn thử lại. Đã chạy Ruff, ESLint, TypeScript, 91 kiểm thử backend, 7 bài tương thích, 153 bài frontend và build. Bốn kịch bản PA và 24 bài kiểm tra toàn ứng dụng đạt trên bản cuối. Ba kịch bản PA gọi Sol thật. Các bài hồi quy kiểm tra dữ liệu mô phỏng theo vai trò và cách chuyển yêu cầu bằng cách chặn lời gọi chat trong trình duyệt. Xem thêm `conversation-connector.png` và `conversation-mobile.png`.
+- Trên bản `126ec38c9ba7a65e679713b69397bc78afc0443a784a13d751aa4e101fdedfa1` có cùng backend, đã chạy thêm 5 bài `learn` (5 bài `learnlive` tách riêng không chạy), 1 bài `extension`, 4 bài `default` với chia sẻ màn hình và thoại, 5 bài `adversarial` với video, chỉnh sửa và tra quy định HT-05. Hai lỗi kiểm tra Canvas được xử lý bằng cách trả quyền đóng cho sơ đồ khi nhấn Escape và loại bỏ khai báo phản hồi thử bị trùng. Sau đó chỉ thay đúng xử lý Escape trong ứng dụng và cập nhật kiểm thử.
+- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` với snapshot `f4d90841e114c96be2af0bd6d887712e58723993e381993debd5b9d39ef56431`. Chỉ cập nhật ba dịch vụ `web`, `recorder`, `pa_graph` trong `vnpt-factory-test`. Đã xác minh HTTP 200 ở cổng 8104, từ chối yêu cầu khác nguồn và giữ nguyên ID cùng image của 15 container ngoài phạm vi. Log ở `qa/pa-<nhóm>-<snapshot>.log`, ảnh ở `evidence/recorder/<snapshot>/`.
+
+## Ngữ cảnh và hội thoại của PA · server test · 23/12/2026
+
+Đánh giá bản `dea96bb` trên `phuoc-web-vm` qua 19 lượt nhắn tiếng Việt trong 7 kịch bản Playwright, dùng các phiên thử riêng và dữ liệu mô phỏng. Không thay đổi bản triển khai. Đây là quan sát về chất lượng câu trả lời và trạng thái ứng dụng. Kịch bản chạy xong không có nghĩa là hành vi đạt yêu cầu.
+
+- Canvas xử lý 8 lượt tại trình duyệt. Trợ lý nhớ tên trong cuộc trò chuyện, trả cùng lời gợi ý cho 4 câu khác nhau và bỏ qua việc quan trọng nhất nằm ở dòng thứ tư khi tóm tắt.
+- Skill Recorder dùng GPT-6.2 Sol. Sol giải thích được RTO/RPO và câu hỏi khoa học phổ thông. Cả hai lượt đều có trạng thái `unsupported` và hiện thành bản nháp. Khi lọc sự cố, Sol hỏi ngưỡng, giữ thứ tự giảm dần lúc đổi điều kiện từ > 15 thành ≥ 15 và giải thích được lý do có thêm một dòng.
+- **Lỗi khi chỉ hỏi về kết quả.** Ở cả `CONFIRM` và `TESTED`, hỏi mã sự cố đúng 15 phút kèm lời dặn giữ nguyên làm tăng phiên bản nháp từ 1 lên 2 và `job` chuyển thành `null`. Ở lượt `TESTED`, đã đọc trực tiếp dòng `INC-006` với 15 phút trên giao diện trước khi hỏi. PA yêu cầu gửi lại dòng này dù bảng đang hiển thị. Các bước xử lý vẫn như cũ nhưng thông tin kiểm thử không còn trong phiên. Cần tách hỏi đáp khỏi sửa bản nháp và cho trợ lý đọc đúng kết quả người dùng đang xem.
+
+Dùng `scripts/vnpt-gcp` với bản sao QA, chỉ thay bộ câu hỏi thử và lựa chọn bài kiểm tra. Trên VM, xem lần lượt các log `qa/pa-adversarial-42f4fffaeed6df78b3080d27a6f33eadd76546dcdc1f1de2ebb04c8ecb957e74.log`, `qa/pa-adversarial-aa61f7bc2e0a2098372c57a8b7e4943d5ab6904577b1d31cc1dfdd4043791769.log` và `qa/pa-adversarial-72c0848312643c54dfec4b49ce19f8850425a92cc47926c14c3fd446bf6e0c07.log`. Hai ảnh `context-tested-before.png` và `context-tested-after.png` ở `evidence/recorder/72c0848312643c54dfec4b49ce19f8850425a92cc47926c14c3fd446bf6e0c07/`.
+
+## Agent web, bản ghi DOM và nguồn API · server test · 23/12/2026
+
+[Mở Agent web](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi) · [Tải ZIP](http://127.0.0.1:8104/downloads/atoms-recorder.zip) · [Cài đặt và thử ba tab](runbooks/browser-agents.md)
+
+Trên `phuoc-web-vm`, [kiểm thử Chrome 159](../tests/e2e/pa-extension.spec.ts) tải ZIP từ web, kiểm tra đúng 7 tệp, giải nén và chạy Manifest V3 trong hồ sơ mới. Kiểm tra giao diện tiếng Việt 1440 × 900 và tiếng Anh 390 × 844. Chế độ ghi chỉ nhận thay đổi do người dùng thực hiện trên tài liệu đã chọn. Bản ghi thử bỏ qua ô mật khẩu giả. Dữ liệu nhập mẫu và bộ định vị DOM không xuất hiện trong nội dung POST tới API.
+
+- `recorder-extension` ghi 5 bước, lưu agent, tải lại Studio và chạy trên một tab khác. Cùng agent điền đúng **INC-004 · 25 · Dữ liệu · Ưu tiên** và **INC-002 · 6 · Dữ liệu · Ưu tiên**. Kiểm tra nội dung thật của phiếu đích. Tab nguồn và sai địa chỉ không có nút chạy. Ô bị thay thành mật khẩu và hai ô trùng định danh khiến agent dừng ở bước 0/5, không điền ô nào.
+- `recorder-extensionlive` đã thử cài và gỡ khi Studio đang mở, xác minh web tự đổi trạng thái. Với trang HTTPS mô phỏng ở tên miền khác, test kiểm tra Chrome chưa cho đọc URL trước khi kích hoạt tiện ích và chỉ cấp quyền sau thao tác của Chrome trên từng tab. Dùng `Extensions.triggerAction` và điều khiển các nút của `popup.html` trong tab tiện ích bằng Playwright. GPT-6.2 Sol lập workflow lọc sự cố trên 15 phút rồi sắp xếp giảm dần. Factory kiểm thử, áp dụng và phát biên nhận cho `INC-004`, `INC-001`. Agent dùng dòng đầu, chạy 2/2 bước và trang đích hiển thị `INC-004`.
+- Ba nguồn HTTP thử nghiệm đọc được 6 dòng REST, 6 dòng Sheets và 4 dòng Excel từ dữ liệu mô phỏng. Đã đối chiếu hai số lẻ `240000.001` và `319999.999` nghìn đồng. [Bài kiểm tra adapter](../backend/tests/sovereign/test_recorder_browser.py) dùng phản hồi giả để kiểm tra URL, định dạng, quyền đọc và xung đột khi dữ liệu thay đổi. Chưa kết nối tài khoản Google hoặc Microsoft thật. Agent thao tác trên trang đích bằng tiện ích sau khi người dùng xác nhận từng lượt. Mỗi bản ghi giới hạn 40 bước trong 2 phút trên một tài liệu.
+
+Đã kiểm tra Ruff, ESLint, TypeScript, build, 84 bài backend, 7 bài tương thích và 150 bài frontend. Cả 4 bài `recorder-default` về chia sẻ màn hình, thoại song song, dừng thiết bị, bàn phím và đồng ý ở hai ngôn ngữ đạt. `recorder-learn` đạt 5 bài với bàn phím, màn hình nhỏ, nhật ký, quay tab và lựa chọn lời thoại. 5 bài gọi model của bộ `learnlive` không chạy trong lệnh này. Đã kiểm tra cấu hình Compose tùy chọn chỉ gắn nguồn API vào `recorder` và vẫn giữ quyền dùng model. Chỉ cập nhật `web`, `recorder`, `pa_graph` trong `vnpt-factory-test` qua `scripts/vnpt-gcp`. Kiểm tra cổng 8104 trả HTTP 200, nguồn ngoài bị từ chối, 15 container khác giữ nguyên. Snapshot `00c819044544d8dd48b7e4e49948c6a771cea93bb65a05c12c045c7ccb1ff290`. ZIP 10.617 byte có SHA-256 `e60c46b9a7929ebfd33256888f8f1ebd4dcbb5bfe694c64c9951fa6a3fe86267`. Xem log `qa/pa-<nhóm>-<snapshot>.log`, ảnh `extension-install.png`, `extension-bindings.png`, `extension-target.png`, `extension-done.png` và `extension-factory.png` tại `evidence/recorder/<snapshot>/`.
+
+## Một chế độ trợ lý khi quay · server test · 23/12/2026
+
+[Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn](runbooks/recorder.md)
+
+Chọn **Bắt đầu ghi** rồi chọn nguồn. Giao diện không còn các lựa chọn model, chỉ mic hoặc gửi từng ảnh. Khi chia sẻ tab hoặc cửa sổ trên trình duyệt hỗ trợ, Recorder mặc định dùng hội thoại WebRTC và kiểm tra ảnh song song. Thông báo chia sẻ với OpenAI nằm ngay cạnh nút quay. Chỉ mở bộ chọn chưa xin mic hoặc tạo phiên. Người dùng có thể tắt xem và thoại, sau đó bật lại bằng **Bật trợ lý**. Không tự kết nối lại sau khi tạm dừng. Chọn cả màn hình chỉ quay cục bộ. Bảng thực hành vẫn cho phép bật hội thoại khi đang làm mẫu.
+
+Đã đối chiếu [bài kiểm tra trình duyệt](../tests/e2e/pa-webrtc.spec.ts) với Chrome 159, bàn phím và hai ngôn ngữ ở 1440 × 900 và 390 × 844. Bốn bài `recorder-default`, ba bài `recorder-surface` và ba bài `recorder-devices` đạt. Đã kiểm tra cấp lại quyền sau khi từ chối mic, giữ bản ghi cục bộ, tắt mic khi bỏ bản ghi và không tự bật lại. Trong thử nghiệm cửa sổ, trợ lý nhận video H.264 và trả nhận xét về thao tác qua cùng phiên mà người dùng không phải chọn chế độ. Bài `recorder-corrected` xác nhận nhãn **Đính chính** và lời sửa mốc 10 thành 15 đi cùng lời trả lời. Factory đã kiểm thử đúng bộ lọc `acknowledged > 15` và sắp xếp giảm dần trên hai bộ dữ liệu. Bài so sánh chế độ cũ được ghi trong các mục lịch sử bên dưới và cần giao diện cũ tại `e70234f`.
+
+Dùng `scripts/vnpt-gcp` từ `/srv/vnpt-agent-factory` trên `phuoc-web-vm`. Mã SHA-256 của bản triển khai là `d6e4809b3b48d256156778bdabe99876632c7ff9d2d7d6a16cc481342f14aed6`. Snapshot bổ sung kiểm thử `cac6eae5452c2147d13f4923ef091cf4d05c6a5bd9a3cd459d98b7b4456b303f` dùng cùng mã ứng dụng. Xem ảnh `recorder-picker-vi-1440.png`, `recorder-picker-en-390.png` và log `qa/pa-<nhóm>-<mã>.log` trên VM. Ruff, ESLint, TypeScript, build, 150 bài frontend, 76 bài backend và 7 bài tương thích đạt. Chỉ cập nhật web, recorder và pa_graph trong `vnpt-factory-test`. Web ở cổng 8104 trả 200. Không đổi ID hoặc image của 15 container ngoài phạm vi.
+
+## GPT Live + Sol chạy song song · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mô phỏng](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Chế độ **GPT Live + Sol** dùng một phiên đồng ý riêng. GPT Live nhận hình tab hoặc cửa sổ và mic trực tiếp qua WebRTC. Sol nhận tối đa 32 JPEG khi hình thay đổi và các đoạn hội thoại gần nhất. [Bộ đọc song song](../backend/src/factory/application/services/parallel.py) xử lý mỗi lần một yêu cầu và loại kết quả lỗi thời. Có tối đa 8 lượt đọc lại khi có phụ đề mới. Nháp có nguồn và bước theo graph, hiển thị dấu `?` cho lựa chọn còn thiếu. Nháp đủ tham số được kiểm tra bằng bộ xử lý bảng. Nếu nguồn ngoài chưa có trong graph, PA vẫn có thể hỏi nhưng không tự gán một bảng khác.
+
+[Phần đối chiếu](../frontend/src/features/studio/recorder/learn/liveChecks.ts) chuyển thông tin kiểm tra cho Live. Nếu câu hỏi đã kết thúc chứa chữ số không khớp với ngưỡng Sol đọc, giao diện báo đính chính và yêu cầu Live phát lại con số. Sol cũng có thể đề xuất sửa sai về cột hoặc quan hệ. Cơ chế này phụ thuộc vào độ chính xác của cả hai model, thời điểm phụ đề đến và việc người dùng đã bắt đầu trả lời hay chưa.
+
+### Phương pháp
+
+[So sánh trên Chrome](../tests/e2e/pa-webrtc.spec.ts) qua `recorder-triad` dùng API thật, mic tổng hợp, sáu tình huống và ba chế độ. Mỗi lượt có phiên mới, luân phiên chế độ chạy trước. Cùng màn hình và thao tác, không đưa giá trị vào prompt hay gửi DOM. Ô số trong bảng thực hành trên máy tính tăng từ 16 lên 32 px. Phép so sánh chính dùng giao diện lớn cho cả ba chế độ. Không thể tách riêng tác dụng của cỡ chữ bằng cách so với kết quả của lần phát hành trước.
+
+Đếm từ lúc nhập xong tới tín hiệu Web Audio có RMS trên 0,006. Thời gian mở phiên đo riêng. Lời đầu tiên có thể xuất hiện trước khi PA đọc tới con số. Kiểm tra phụ đề, câu hỏi và nháp để chấm đúng sai. Bài lọc cần đúng ngưỡng, phía cần giữ và cách xử lý dấu bằng. Bài kho cần đúng hai đại lượng và hỏi phép tính hoặc thứ tự. Sắp xếp đã áp dụng cần im lặng trong 15 giây. Các lượt có câu hỏi kết thúc sớm sau khi phát hết. Máy thử chạy trên VM, không đo loa, mic vật lý hoặc đường mạng từ trình duyệt của người dùng.
+
+### Kết quả chính
+
+Thời gian tính bằng mili giây, chưa cộng thời gian kết nối. Cột cuối là thời điểm Sol trả kết quả cho trạng thái màn hình cuối của lượt song song.
+
+| Tình huống | Live WebRTC | Sol đọc ảnh | Live + Sol | Sol trả kết quả |
+| --- | ---: | ---: | ---: | ---: |
+| Mốc 23 phút | 1 982 | 6 113 | 1 956 | 2 875 |
+| Tính chênh lệch trong cửa sổ kho | 3 182 | 4 657 | 1 623 | 2 733 |
+| Đã sắp xếp xong | Im lặng | Im lặng | Im lặng | 3 545 |
+| Mốc 42 phút | 2 099 | 3 987 | 2 275 | 3 441 |
+| Mốc 68 phút | 2 339 | 4 224 | 1 902 | 2 843 |
+| Mốc 15 phút | 1 884 | 3 961 | 2 150 | 3 106 |
+| **Trung vị 5 lượt cần hỏi** | **2 099** | **4 224** | **1 956** | **2 875** |
+| Trung vị mở phiên, gồm chọn nguồn tự động | 1 637 | 2 190 | 2 184 | — |
+
+- Cả ba đúng **6/6**, gồm 4 ngưỡng, 1 câu hỏi về phép tính và 1 lần im lặng đúng lúc. Không lượt nào cần đính chính trong bài chính. Thời gian tới chữ số đúng trong phụ đề ở bốn lượt ngưỡng có trung vị 3,25 giây, 7,24 giây và 3,33 giây theo cùng thứ tự. Phụ đề được đọc định kỳ khoảng 300 ms nên mốc này là ước lượng.
+- Live + Sol bắt đầu hỏi sớm hơn cách Sol đọc ảnh khoảng 54% khi so hai trung vị. Mức chênh 143 ms so với Live riêng chưa đủ để kết luận chế độ nào nhanh hơn một cách ổn định. Cỡ mẫu nhỏ và chủ yếu là các biến thể của cùng bảng. Không có bằng chứng từ 18 phiên này rằng chế độ kết hợp chính xác hơn Live riêng trên giao diện mới.
+- Sol đã tạo bước lọc chờ dấu cho cả bốn ngưỡng và nhận đúng thao tác sắp xếp giảm dần. Ở cửa sổ kho ngoài graph, Sol đề xuất `compute`, nhận ra cột số lượng nhận và số lượng đặt nhưng chưa tạo chương trình do chưa xác định được bảng.
+
+### Đường truyền và bản ghi
+
+- Chrome for Testing 159 và Xvfb trên VM. Đo kích thước đầu vào bằng `getSettings()`, đầu ra WebRTC bằng `getStats()`, kích thước JPEG qua header, bản ghi cục bộ qua mã nhận diện và giải mã trong trình phát độc lập. Tần số nguồn báo 12 fps, tốc độ gửi thực tế phụ thuộc thay đổi trên màn hình.
+- Tab có nội dung 1440 × 900. Cửa sổ có vùng trang 1440 × 900 và cả khung trình duyệt 1448 × 984. Ở hai nguồn, video gửi Live là H.264, JPEG cho Sol và WebM/VP8 cục bộ đều giữ nguyên kích thước nguồn tương ứng. Đối chiếu 15 bản ghi tab, 3 bản ghi cửa sổ và 27 JPEG gửi trực tiếp trong 18 phiên. WebM có tiêu đề EBML `1a45dfa3` và `V_VP8`. Không có âm thanh hệ thống. Live trả âm thanh Opus và phụ đề, không trả luồng video. Trường hợp chỉ gửi ảnh cho Sol dùng PCM trên WebSocket.
+- Giải mã khung hình chọn sau khi dừng ở bài hai bước cho kết quả 1440 × 900. Không quan sát được độ phân giải nội bộ của GPT Live sau khi [lấy mẫu và thu nhỏ hình](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). Chưa thử màn hình 4K, DPI khác hoặc trình duyệt di động thực.
+
+### Từ thao tác đến workflow
+
+Trong bài riêng, Live hỏi sau 2 126 ms và Sol trả nháp còn thiếu dấu sau 4 768 ms. Trả lời bằng giọng Việt tổng hợp, áp dụng dấu lớn hơn rồi sắp xếp giảm dần. Khi thanh ghi vẫn chạy, nháp đã có hai bước `filter(acknowledged, >, 15)` và `sort(acknowledged, desc)`. Kiểm tra chữ số đã chép và tích riêng ô gửi nháp, mặc định tắt. Sau khi đồng ý gửi, server nhận nháp làm gợi ý kèm bằng chứng, không coi nó là nhật ký thao tác. Factory đạt `TESTED` với INC-004, INC-001 ở mẫu đầu và INC-004, INC-001, INC-006 ở mẫu mới. Không thực hiện phê duyệt hay ghi dữ liệu.
+
+### Thử riêng việc đính chính
+
+Ngoài phép so sánh, bài kiểm thử cố ý yêu cầu Live đọc một câu hỏi có mốc 10 khi ô nhập hiển thị 23. Chỉ nhóm thử đính chính đặt trước lỗi, không cấp số đúng cho hai model. Sol đọc đúng 23 lúc 2 884 ms. Ứng dụng đợi hết câu hỏi để tránh coi chữ số đang đọc dở là sai. Thông báo sửa xuất hiện lúc 5 512 ms. Phụ đề có câu “Mình đính chính, giá trị bạn vừa nhập là 23” lúc 8 306 ms, có tín hiệu phát tiếng sau thông báo. Những mốc này tính từ thao tác và minh họa chi phí của một lần sửa, không phải số đo chung. Bài thử riêng với chữ số 16 px cũng cho đúng 23 trong một phiên.
+
+Khi rà soát, phát hiện ghi chú có thể chỉ ghép câu trả lời với câu hỏi cũ nếu lời đính chính là câu trần thuật. Bản sau giữ riêng dòng của Sol cùng câu hỏi và câu trả lời khi cần sửa. Bài `recorder-corrected` trên bản cuối đặt trước câu hỏi sai mốc 10 với ô nhập 15. Sol đọc 15 sau 2 879 ms. Thông báo hiện sau 5 048 ms và con số đúng xuất hiện trong phụ đề lời sửa sau 7 562 ms. Đối chiếu ghi chú có đủ lời hỏi, dòng Sol đính chính 15 và lời trả lời bằng tiếng Việt. Kiểm tra cả nháp gửi đi, chương trình đã dựng và hai bảng kết quả đều dùng ngưỡng 15. WebM xuất ra 1440 × 900, VP8, 333 766 byte.
+
+### Bản phát hành và bằng chứng
+
+Bản thử đầu được dựng và triển khai trên `phuoc-web-vm` qua `scripts/vnpt-gcp`, gốc `64b1faf`, SHA-256 patch `4c36aebca92357236a524ed4521cdcca8d702f7acb8c8a3710d85ee9c829bc44`. Mã ứng dụng giữ nguyên trong hai snapshot bổ sung kiểm thử. Bài đo chính `recorder-triad` dùng `684ed6b404892757299ffc399e940d1146515142dee2fa0daca973ec7001a072`. Bài `recorder-parallel` có kiểm tra đính chính dùng `d300973cf6b90873107fd27ed62b8c5023b090b4e9cb5241bc3aca154cc0ff15`. Bản cuối sau sửa cách ghép ghi chú có SHA-256 `192cded9fc00e6f278b5eabfa8ff1ca493d60b5f36cb1765f3f5d1ca9f99ae66`. Sửa đổi này nằm sau bước hỏi, không thay video, cỡ chữ, prompt hoặc giao thức gửi ảnh của phép đo chính. Đọc `qa/pa-<nhóm>-<mã>.log`, `evidence/recorder/<mã>/ab-*.json`, `rtc-answer-hybrid.png`, `parallel-review.png` và `rtc-tested-hybrid.png` trên VM. Chỉ dùng hình và tiếng tổng hợp.
+
+Ruff, ESLint, TypeScript, Docker build, 76 kiểm thử backend, 7 kiểm thử tương thích và 150 kiểm thử frontend đạt. Thử cấp hoặc từ chối mic, dừng chia sẻ từ trình duyệt, ngắt phiên, tạm dừng và tiếp tục, bàn phím và giao diện Việt, Anh ở 390 × 844. Chỉ cập nhật web, recorder và pa_graph của `vnpt-factory-test` trên cổng 8104. Kiểm tra main trên VM sạch và 15 container thuộc các dự án khác giữ nguyên ID cùng image.
+
+## GPT Live xem tab và cửa sổ qua WebRTC · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng sự cố](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Bài so sánh](../tests/e2e/pa-webrtc.spec.ts)
+
+Chọn **GPT Live · WebRTC** rồi cấp quyền cho một tab hoặc cửa sổ và mic. [Kết nối trực tiếp](../frontend/src/features/studio/recorder/learn/directLive.ts) gửi video H.264 và tiếng mic đến `gpt-live-1.2`. [Server test](../backend/src/factory/adapters/models/live_webrtc.py) giữ khóa và thương lượng kết nối. Trong các lượt đo, socket của ứng dụng chỉ có vé và đề nghị kết nối trước khi dừng. Không gửi JPEG, PCM hay nhật ký thao tác lên server để phân tích trực tiếp. Không gọi Sol để tạo câu hỏi trong chế độ này. Chọn ảnh và ghi chú rồi đồng ý riêng để `gpt-6.2-sol` phân tích, đối chiếu graph và đề nghị workflow. Chế độ cũ gửi tối đa 32 ảnh vẫn có thể chọn riêng.
+
+### Cách đo
+
+- Dùng Chrome for Testing 159 trên Xvfb tại `phuoc-web-vm`. Mỗi lượt mở trình duyệt và phiên model mới, đảo thứ tự hai chế độ theo cặp. Cùng độ phân giải trang 1440 × 900, dữ liệu mô phỏng, tiếng Việt và giọng Marin. Hai chế độ dùng chú giải cột của bộ dữ liệu thực hành. WebRTC dùng `speech_eagerness=high`. Chế độ gửi ảnh giữ nguyên cấu hình. Đây là so sánh hai cách triển khai đầy đủ. Thay đổi độ trễ có thể đến từ nhiều yếu tố.
+- Sau 5,5 giây chờ với mic tổng hợp im lặng, sửa bảng ở tab hoặc cửa sổ khác. Đo từ lúc sửa xong tới khi Web Audio của trình duyệt phát tín hiệu có RMS vượt 0,006, cùng bộ đo cho hai chế độ. Chờ tối đa 15 giây, kết thúc sớm khi câu hỏi đã dứt. Ghi thời gian kết nối riêng. Không đo độ trễ loa vật lý hoặc đường mạng từ máy của người dùng.
+- Chấm câu hỏi bằng lời thực tế. Với bộ lọc, phải đọc đúng ngưỡng, hỏi hướng lọc và có lấy giá trị bằng ngưỡng hay không. Với cửa sổ kho độc lập, phải hỏi đúng hai đại lượng và cách tính hoặc thứ tự trừ. Khi đã áp dụng sắp xếp thì cần im lặng. Lượt bỏ sót và hỏi sai vẫn tính trong mẫu số. Chỉ so tốc độ ở những cặp cần hỏi mà cả hai đều hỏi đúng.
+- Trong giai đoạn dò kết nối, mic tổng hợp chưa có nguồn âm chạy liên tục. Trình duyệt gửi video, nhưng không quan sát được lời hỏi hoặc xác nhận cập nhật ngữ cảnh. Bài đo chính duy trì nguồn mic ngay cả khi im lặng và kiểm tra gói mic gửi đi. Không thêm lời nhắc hoặc mã sự kiện khi sửa màn hình. Loại các lần dò khỏi kết quả.
+
+### Bảy cặp chính
+
+Đơn vị trong bảng là mili giây đến tiếng đầu tiên. Các lượt hỏi sai được ghi rõ. Cột kho dùng cửa sổ khác, các lượt còn lại thao tác trên một tab khác. Không có lời chào hoặc câu hỏi trong thời gian chờ trước thao tác.
+
+| Thao tác | WebRTC | Sol đọc ảnh | Đối chiếu câu hỏi |
+| --- | ---: | ---: | --- |
+| Lọc, mốc 15 | 2 155 | 3 627 | Cả hai hỏi hướng lọc và có lấy đúng 15 phút. |
+| Kho, lần 1 | 2 495 | 4 265 | Cả hai hỏi thứ tự nhận và đặt. Phụ đề WebRTC lặp một từ “số”. |
+| Sắp xếp xong, lần 1 | Im lặng | 2 293 | Sol đã đọc đúng kết quả nhưng PA vẫn hỏi có muốn áp dụng hay không. |
+| Lọc, mốc 23 | 1 507 | 4 370 | WebRTC hỏi nhầm mốc **15**, chế độ ảnh đúng 23. |
+| Kho, lần 2 | 2 836 | 4 140 | Cả hai hỏi đúng phép tính hoặc thứ tự trừ. |
+| Lọc, mốc 30 | 1 903 | 4 485 | WebRTC hỏi nhầm mốc **10**, chế độ ảnh đúng 30. |
+| Sắp xếp xong, lần 2 | Im lặng | Im lặng | Cả hai đều đúng. |
+
+- WebRTC đúng **5/7** lượt gồm **3/5** câu cần hỏi và **2/2** lần cần im lặng. Gửi ảnh đúng **6/7** lượt gồm **5/5** câu cần hỏi và **1/2** lần cần im lặng. Bảy bài Playwright qua các kiểm tra truyền dữ liệu và quản lý thiết bị. Điểm ngữ nghĩa được chấm riêng từ phụ đề và ảnh.
+- Ba cặp cùng hỏi đúng có trung vị **2 495 ms** và **4 140 ms**. WebRTC giảm **1 645 ms**, khoảng **40%** nếu so hai trung vị. Trung vị thời gian mở phiên đo riêng là 2 167 ms và 2 166 ms. Độ trễ thực tế có thể khác trên thiết bị hoặc mạng khác.
+
+### Ba cặp kiểm tra thêm chữ số
+
+Sau khi thấy hai lần đọc sai, lặp lại mốc 23 và thử hai số mới không xuất hiện trong bảng. Bài thử xác nhận giá trị ô nhập rồi lưu cả ảnh nguồn và ảnh PA. Chấm riêng nhóm này vì đã chọn thêm tình huống dựa trên lỗi quan sát được ở nhóm đầu.
+
+| Mốc | WebRTC, ms | Sol đọc ảnh, ms | Giá trị PA hỏi |
+| --- | ---: | ---: | --- |
+| 23 | 2 427 | 4 205 | WebRTC 10, chế độ ảnh 23 |
+| 42 | 1 962 | 3 713 | WebRTC 10, chế độ ảnh 42 |
+| 68 | 1 882 | 4 047 | WebRTC 10, chế độ ảnh 68 |
+
+Cộng hai nhóm, WebRTC đúng 5/10, chế độ ảnh đúng 9/10. Với sáu lượt ngưỡng số, lần lượt đúng 1/6 và 6/6. Bộ thử nhỏ, tập trung vào ô số trên một bảng và lặp lại cùng một cửa sổ tính toán. Không suy rộng điểm số cho mọi ứng dụng. Giữ WebRTC ở mức thử nghiệm. Với tác vụ đối soát cần đúng từng số, ưu tiên Sol đọc ảnh. Nếu chọn WebRTC, nói rõ số chính xác khi trả lời và kiểm tra lại điều kiện trước khi duyệt.
+
+### Hội thoại đến Agent Factory
+
+Hai lượt riêng với mốc 15, cùng WAV trả lời bằng tiếng Việt qua mic tổng hợp, đã qua cả hai chế độ. Cả hai phụ đề giữ câu hỏi và ý “chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm”. Trước khi duyệt, ứng dụng chỉ xin vé thoại. Sau khi duyệt, Sol nhận ảnh và ghi chú, không có nhật ký thao tác. Cả hai sinh đúng một bước `filter(acknowledged, >, 15)`. Sau khi xác nhận và dựng, Factory trả `TESTED` cho hai bộ dữ liệu. Mẫu đầu có INC-001 và INC-004. Mẫu mới có INC-006, INC-004 và INC-001, trong đó INC-006 chuyển từ 15 thành 16 và được giữ lại. Bài thử dừng trước duyệt áp dụng. Xem `rtc-answer-rtc.png`, `rtc-workflow-rtc.png` và `rtc-tested-rtc.png` trong thư mục bằng chứng của bài `recorder-rtc`.
+
+Năm bài `recorder-rtc` kiểm tra cả hai luồng từ câu trả lời đến workflow, từ chối mic rồi cấp lại, ngắt chia sẻ từ trình duyệt, chọn bằng bàn phím trên giao diện 390 × 844 tiếng Việt và tiếng Anh. Ba bài `recorder-surface` xác nhận vẫn quay cục bộ được màn hình, cửa sổ và tab. Bài so sánh cũng kiểm tra tắt riêng luồng thoại vẫn giữ bản ghi, tạm dừng rồi tiếp tục không tự mở lại WebRTC.
+
+### Phạm vi kiểm tra
+
+Dùng `scripts/vnpt-gcp` và các snapshot trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`, mốc `64b1faf`. SHA-256 ứng dụng, build và bài đo `recorder-compare` là `b397cf170738f80d08177542dca1e9fb85523466b3210086ef7d321947c37644`. Bài `recorder-rtc` bổ sung kiểm tra workflow với snapshot kiểm thử `8b12eb333098f3fc0117e29cdfa86dd65a845e442742c871e9a092fe14c852a1`. Ba cặp chữ số bổ sung dùng `recorder-digits` với snapshot `0efd2f4bcf21b7d5a5401b5857d738f79a1da112d71fae067ce52f9cf728347a`. Mã ứng dụng đồng nhất giữa các snapshot. Lần chạy bổ sung đầu tiên dùng nhầm Chromium tích hợp và trình duyệt thoát khi bỏ bản ghi. Đã loại cả lượt chạy đó, sửa bộ chọn image QA và kiểm tra có Chrome for Testing trước khi đo. Xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/` trên VM.
+
+Ruff, ESLint, TypeScript, build, 73 kiểm thử backend, 7 kiểm thử tương thích Factory và 149 kiểm thử frontend đạt. Chỉ cập nhật web, recorder và pa_graph thuộc `vnpt-factory-test` trên cổng 8104. API và cơ sở dữ liệu test tiếp tục chạy. Web trả 200, từ chối kết nối khác origin và yêu cầu thiếu đồng ý. Neo4j cung cấp 8 bảng và 7 đường ghép. Không đổi ID hay image của 15 container ngoài dự án test. Checkout main trên VM vẫn sạch.
+
+## Quan sát trực tiếp khi quay tab hoặc cửa sổ · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mẫu](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Trong chế độ **Cho PA xem và hỏi trực tiếp**, `gpt-6.2-sol` xem các JPEG thay đổi cùng danh mục graph. `gpt-live-1.2` giữ hội thoại, nhận sự kiện thông báo và phát câu hỏi. Server điều phối hai tác vụ qua một kênh của trình duyệt, giữ khóa trên VM và không cấp công cụ thay đổi dữ liệu cho bên thoại. Chỉ lấy ảnh từ tab hoặc cửa sổ được chọn. Ghi toàn màn hình vẫn là tùy chọn cục bộ. Phần xem lại yêu cầu sự đồng ý riêng để phân tích và lập workflow.
+
+Trong [bài thử màn hình](../tests/e2e/pa-sight.spec.ts), Chrome nhận nguồn thật qua hộp chọn trên màn hình ảo. Mic được thay bằng luồng tổng hợp. Kiểm tra đã nhận âm thanh có tín hiệu và phát qua Web Audio trước khi phát câu trả lời mẫu. Chỉ cho phép ảnh JPEG, số thứ tự và mốc ghi trên kênh ảnh. Không gửi DOM, URL, tên cửa sổ hoặc lời gợi ý về nhiệm vụ. Đối chiếu thêm [bài thử GPT Live](../tests/e2e/pa_livecheck.py) và [kiểm thử server](../backend/tests/sovereign/test_recorder_screen.py).
+
+Bản đầu đã tự hỏi về ngưỡng và phép tính nhưng từng báo lỗi khi tạm dừng đúng lúc một nhận xét còn trên hàng đợi GPT Live. Đã xử lý riêng phản hồi `context_injection_incomplete` khi đóng, vẫn báo lỗi nếu sự cố xảy ra trong lúc sử dụng. Ghi chú dùng câu hỏi PA thực sự phát khi có đủ lời, giúp giữ nghĩa câu trả lời ngắn. Cả câu hỏi lẫn câu trả lời đều có thể sửa trước khi gửi.
+
+### Kết quả quan sát
+
+Trên bản `b4c23860c0aa1950763a13ae6140d63a059b2ef3cfb69e59466a3f4e77646f7d`, kiểm tra cả âm thanh khác im lặng trong gói PCM và lịch phát ở trình duyệt. Thời gian dưới đây tính từ thao tác và đo tại VM, mỗi tình huống một lần. Thời gian đến gói tiếng đầu tiên không bao gồm thiết bị loa thực tế hoặc độ trễ từ máy cá nhân đến VM.
+
+| Nguồn | Sol đọc xong | Nhận tiếng đầu tiên | Kết quả |
+| --- | ---: | ---: | --- |
+| Tab sự cố | 4,08 giây | 4,40 giây | PA tự hỏi cách xử lý ngưỡng 15 phút. Người dùng trả lời bằng giọng nói, sau đó áp dụng dấu lớn hơn. PA đọc đúng số dòng còn lại và không hỏi lặp. |
+| Cửa sổ quản lý kho độc lập | 3,02 giây | 3,78 giây | PA hỏi lấy số lượng nhận trừ số lượng đặt hay ngược lại. Trang HTML giả lập không tích hợp Recorder. Tạm dừng đã tắt mic và ảnh, tiếp tục không tự bật lại. |
+
+Trường hợp đầu, Sol dựng bản nháp sau khi đồng ý gửi hình và ghi chú đã xem lại. Kiểm tra không có nhật ký thao tác hoặc tên bài gửi kèm. Điều kiện `acknowledged > 15` trả INC-001 và INC-004, loại INC-006 đúng bằng 15. Khi hai luồng lời cắt nhau, có lần dấu chấm của người dùng đến sau từ đầu tiên của PA. Đã chuyển sang ghép phụ đề theo thời gian riêng cho từng người nói.
+
+### Đối chiếu bản phát hành
+
+Mã SHA-256 của patch ứng dụng là `0472174c4cd30b83fb4e9641a850ba796ffee22a80a832d13bc9c8d3960b3160` trên nhánh `codex/pa-skill-recorder`, mốc gốc `64b1faf`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Checkout main trên VM vẫn sạch. Xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/` trên VM. Chỉ thay web, recorder và pa_graph của dự án test. Không đổi image hoặc ID của 15 container thuộc các dự án khác.
+
+- Ruff, ESLint, TypeScript, Docker build, 63 bài backend, 7 bài tương thích Factory và 148 bài frontend đạt. Bài `livecheck` nhận âm thanh và câu hỏi ngưỡng 23 phút từ GPT Live khi mic chỉ truyền im lặng.
+- Bộ hồi quy `realtime` đạt 7/7, `surface` đạt 3/3 và `learn` đạt 5 ca cục bộ, bỏ qua 5 ca gọi model ở chế độ riêng trên bản trước sửa ghép phụ đề. Trong chế độ chỉ mic, bài dùng tab bên ngoài chỉ gửi mic. Bản tiếp theo chỉ sửa bộ ghép chữ của chế độ xem trực tiếp và kiểm thử liên quan.
+- Bản cuối chạy lại `sight` đạt cả ba ca trên Chrome 159. Tab sự cố nhận gói tiếng đầu tiên sau 4,02 giây. Cửa sổ kho hàng nhận sau 4,58 giây. Mỗi nguồn chỉ phát một câu hỏi cho lựa chọn còn thiếu. Không tách dấu câu thành tin nhắn ở lần chạy này. Bản nháp từ 12 khung hình đã chọn và lời đáp tiếp tục cho đúng hai dòng. Các phép đo nhận xét của Sol dựa trên lấy mẫu trạng thái trong Playwright, thời gian nhận gói tiếng được đo ngay trên WebSocket.
+- Xem `sight-question-browser.png`, `sight-question-window.png`, `sight-answered.png`, `sight-workflow.png` và `sight-mobile.png` trong thư mục bằng chứng của bản cuối. Dữ liệu QA không đi vào Git hoặc image.
+- Nguồn camera, toàn màn hình và nguồn không xác định không được cấp kênh gửi ảnh. Ảnh mẫu tối đa 32 mỗi lần bật. Khi tạm dừng, mất kết nối hoặc dừng, không tự mở lại mic và gửi ảnh. Dừng chia sẻ không xóa các ảnh đã gửi. Không xác nhận khả năng quan sát các cửa sổ bị hệ điều hành ẩn, nội dung thay đổi quá nhanh hoặc chất lượng giọng trong phòng có tiếng vọng. Trình duyệt dùng nguồn thật, mic dùng giọng tổng hợp. Chỉ dùng dữ liệu mô phỏng.
+
+## Hội thoại rảnh tay và chia sẻ màn hình · server test · 23/12/2026
+
+[Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Cách thử](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Bản thử nằm trên nhánh `codex/pa-skill-recorder`. Triển khai bằng driver `scripts/vnpt-gcp` đã đối chiếu SHA-256 trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật web, dịch vụ Recorder và dịch vụ đọc graph của `vnpt-factory-test`. Khóa OpenAI gắn chỉ đọc vào Recorder. Luồng thoại không có quyền tạo, duyệt, ghi hoặc chạy workflow. Người dùng duyệt ghi chú, thao tác và ảnh trước khi phân tích bằng Sol.
+
+- WebSocket nhận vé một lần, kiểm tra origin và giới hạn phiên. Giọng Marin của `gpt-realtime-2.1` và `gpt-transcribe` dùng mic riêng, PCM mono 24 kHz. Khi có tiếng người dùng, dừng âm thanh chờ phát và gửi số mili giây đã phát cho model. Bảng mẫu chỉ chuyển ngữ cảnh giới hạn. Khi quay ứng dụng khác, PA nghe người dùng kể lại và chờ hình được chọn sau khi ghi.
+- Lần thử đầu có lúc chép sai 15 thành 10. Đã đổi bộ chép lời, hiển thị các số khác nhau giữa ghi chú và bước mẫu, thêm đường sửa nhanh. Không tự thay số theo bước mẫu vì lời nói cũng có thể là yêu cầu sửa quy tắc. Thử ghi đồng thời cho thấy cần chờ kênh sẵn sàng mới nối mic với AudioWorklet.
+- Kiểm thử backend đạt 51 trường hợp, 7 kiểm thử Factory trong phạm vi QA riêng. Đã kiểm tra vé hết hạn, dùng lại, trùng phiên, origin khác, khung không hợp lệ, bỏ phần chưa phát, công cụ sai và câu trả lời đến muộn. Graph Neo4j trả tám bảng và bảy quan hệ ghép. Tất cả dữ liệu thử đều giả lập.
+
+### Kiểm thử trên web
+
+Bản `3c2279658c6d398ff4ec372fe39cbf95e0a0c0c9ed344a1af77ffa6bf14f63a8` qua 7 ca thoại, 3 ca chọn nguồn, 5 ca thao tác Recorder và 5 ca bài hướng dẫn. Chromium đi kèm Playwright 1.57 bị lỗi tiến trình khi dừng chia sẻ tab chọn theo tiêu đề. Dựng image QA riêng có trình quản lý cửa sổ Openbox và Chrome for Testing `159.0.8154.112`. Bản này quay được ba loại nguồn, dừng từ ứng dụng hoặc đóng tab nguồn đều đến màn xem lại. Trình duyệt không gửi ảnh khi đang ghi. Bản cũ có một câu PA dừng giữa chừng. Đã tăng giới hạn sinh mỗi lượt và bổ sung kiểm tra lượt chưa hoàn tất. Một lần khác, PA nghe thành 10 dù bản chép hiện đúng 15. Khi có chữ số, dịch vụ hiện dùng bản chép đã hiện cho người dùng làm đầu vào trả lời trong cùng phiên Realtime. Kiểm thử có cả trường hợp hai câu được chép xong theo thứ tự ngược và trường hợp chép lời thất bại.
+
+### Bản đang chạy
+
+Mã SHA-256 của nguồn triển khai là `1f40232d6ee5aeee535ba2cb7d82745a48e7dbcb2a1ea05a6e9196e5063beef4`. Mã của bản kiểm tra bổ sung là `fe1093439526d3f8bd437c27a085676c5a9292bc4e071183a7f71fe0e1ff4f81`. Đối chiếu các thư mục trên VM chỉ có `tests/e2e/pa-realtime.spec.ts` và `scripts/recorder-test` khác nhau. Toàn bộ mã ứng dụng trùng khớp. Trên VM, xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/`.
+
+| Ca thử | Kết quả |
+| --- | --- |
+| Kiểm tra mã | Ruff, ESLint, TypeScript, 146 bài frontend, Docker build và cấu hình nginx đạt. |
+| Thoại | 7/7 ca Playwright. Hội thoại tiếng Việt, video kèm tiếng Anh và làm mẫu ở tab thứ hai dùng OpenAI thật với âm thanh tổng hợp. Kiểm tra thiết bị bằng WAV qua Chromium cùng các lỗi cố ý khi bị chặn mic, ngắt kết nối, thu hồi mic hoặc đến muộn sau khi đã sửa câu hỏi. |
+| Hai lượt tiếng Việt | Một lần mở mic, một WebSocket. Trình duyệt ngắt âm thanh đang phát, gửi thời lượng đã phát, ghi nhận hai lượt. Chỉ cấp vé và xem thử bảng trước khi người dùng gửi phân tích. PA nhắc đúng 15 phút. Sau khi bấm Áp dụng và cho phép phân tích, Sol tạo `incidents → filter(acknowledged > 15) → output`, trả INC-001 (17 phút) và INC-004 (25 phút), loại INC-006 (15 phút). |
+| Câu hỏi chủ động | Sau khi nhập 15 và để trống dấu, bài `recorder-dialogue` chỉ chấp nhận một câu hỏi mới có mốc 15, hỏi về cả trường hợp bằng ngưỡng và phát thêm ít nhất 16.000 byte âm thanh. Một lượt ngắt lời và hai lượt trả lời đi qua cùng mic. Bài kiểm tra bổ sung đạt, không có lượt báo thiếu đầu ra. Xem `voice-question.png`, `voice-prefill.png`, `voice-draft.png` ở thư mục theo mã kiểm tra bổ sung. |
+| Chọn nguồn | 3/3 ca trên Chrome 159. Quay màn hình, cửa sổ và tab riêng rồi giải mã cục bộ được lần lượt 6, 6 và 5 ảnh. Đóng tab nguồn tự chuyển sang xem lại. Không có lượt POST khi chạy bộ thử chỉ quay hình. |
+| Hồi quy | 5 ca Recorder và 5 ca bài hướng dẫn đạt. Bao gồm bàn phím, tiếng Anh, chiều rộng 390 px, giảm chuyển động, tải và nhập lại video, phiên cũ bị từ chối và hai tab cùng thay đổi. Hai nhóm này bỏ qua 6 ca gọi model riêng của chế độ live cũ. Các ca hội thoại mới gọi model thật như trên. |
+| Phạm vi | Năm dịch vụ test khỏe. Chỉ web mở `127.0.0.1:8104`. Kiểm tra ba origin khác bị từ chối 403, không đồng ý cấp vé trả 422. ID và image của 15 container thuộc ba dự án khác giữ nguyên. |
+
+Ảnh chính gồm `voice-picker.png`, `voice-external-tab.png`, `voice-denied-mobile.png`, `capture-window.png`, `capture-monitor.png` và `voice-draft.png`. Giới hạn còn lại là chưa kiểm tra mic, loa và tiếng vọng trong phòng thật. Có lần chép “những” thành “nhiễm” nhưng giữ đúng số và phủ định. Khi người dùng mô tả tab riêng, PA đôi lúc vẫn hỏi lại tên bảng đã nêu. Video chỉ được phân tích sau bước chọn ảnh. Không kết nối ứng dụng thật.
+
+## Học quy trình từ video và knowledge graph · server test · 23/12/2026
+
+[Thử bằng tiếng Việt](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng thực hành riêng](http://127.0.0.1:8104/?view=recorder&sheet=services&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Nhánh `codex/pa-skill-recorder`, dựa trên `64b1faf`. Đã đối chiếu SHA-256 của patch với nguồn trên `phuoc-web-vm`, triển khai qua `scripts/vnpt-gcp` trong `/srv/vnpt-agent-factory`. Checkout chính vẫn sạch. Chỉ web của `vnpt-factory-test` mở cổng `127.0.0.1:8104`. Web, recorder và dịch vụ đọc graph dùng các mount tách biệt. Đối chiếu ID và image trước/sau của 15 container thuộc ba dự án khác đều giữ nguyên. Yêu cầu khác nguồn hoặc thiếu mã phiên bị chặn.
+
+### Truy vết và đầu ra
+
+PA đọc graph Neo4j qua hai truy vấn danh mục cố định. Khi nghiệm thu có tám bảng giả lập, bảy đường ghép hợp lệ và các cạnh Skill → Tool cho join, output. Danh mục có 10 skill, gồm hai liên kết từ graph và tám phép bảng cục bộ. Bộ thực thi bảng cục bộ chịu trách nhiệm đọc, lọc, tính, nhóm, sắp xếp, giới hạn dòng, bỏ trùng và chọn cột. Skill ghép khóa và hiển thị kết quả cũng chạy bằng bộ chuyển đổi sandbox. Không gọi connector ghi thật. Chạy lại phải còn quyền đọc các liên kết đã chọn.
+
+Trong ba ca đầu, Chromium quay tab thật trên Xvfb. Gói gửi chỉ có khung JPEG kèm thời điểm, lựa chọn ngôn ngữ, phiên bản, cờ sửa bản nháp và đồng ý. Playwright xác nhận không gửi tên clip, nhãn bài mẫu, chuỗi hành động hay câu gợi ý. Sol đọc ảnh, sau đó dùng quan sát bằng chữ để chọn nguồn và skill. Mỗi bước phải có căn cứ. Ba yêu cầu phân tích trả bản nháp sau 10,678 giây, 9,843 giây và 10,653 giây trên lần đo này. Ban đầu danh sách bước và danh sách căn cứ tách rời có thể lệch số lượng. Phiên bản này ràng buộc từng bước ngay trong cấu trúc đầu ra và kiểm tra các mã căn cứ hợp lệ. Factory tạo mười đầu ra qua năm bộ phận, kiểm thử lại và cấp biên nhận trong sandbox sau khi người dùng duyệt.
+
+| Ví dụ | Kết quả đối chiếu |
+| --- | --- |
+| Sự cố chậm phản hồi | Lọc trên 15 phút, tra chủ dịch vụ qua USES, sắp giảm dần và chỉ lấy ba cột. INC-004 có 25 phút, SRE. INC-001 có 17 phút, DBA. Đổi INC-006 thành 99 phút đưa dòng đó lên đầu cùng đội Continuity. Bỏ thay đổi trả về đúng hai dòng ban đầu. |
+| Chênh lệch tiền theo lô | Lấy số tiền thực tế trừ khai báo, bỏ 0, xuất LO-2612-03 bằng −1 và LO-2612-04 bằng +8.000.000 VND. |
+| Tổng đề nghị theo nhà cung cấp | Nhóm và tính tổng trên 16 dòng. Ba mã đầu là SUP-02, SUP-01, SUP-06 với 717, 562 và 560 triệu VND. Lượt đổi số liệu xếp SUP-06 lên thứ hai. |
+| Bảng HTML độc lập | Video tên trung tính, không có giao diện ATOMS hay lịch sử thao tác. Lọc hạng 1, sắp giảm dần độ trễ cho S3, DR, DB, IAM, VPC. Nhắn đổi sang hạng 2 cho BATCH, MON, không gửi lại ảnh. |
+| Nhật ký bảng | Lọc kênh RSS rồi giữ dòng đầu mỗi tiêu đề cho 13 bản tin. |
+| Chỉ dẫn theo graph | Yêu cầu dùng HT-05. PA xác định ngưỡng RPO 15 phút, chỉ trả S3 với 18 phút. |
+| Video, nhật ký và lời nhắn | Bản ghi sắp giảm dần. Lời nhắn yêu cầu tăng dần. Kết quả giữ cả sáu dòng, đúng thứ tự 6, 10, 12, 15, 17, 25. |
+
+Một video kiểm tra riêng chỉ cho thấy kết quả 0 khi hai toán hạng bằng nhau. PA chưa cho tạo workflow và hỏi khi số thực tế cao hơn 10 VND thì kết quả cần là +10 hay −10. Sau khi người dùng xác nhận lấy thực tế trừ khai báo, cả bốn dòng trả về đúng dãy 0, 0, −1, 8.000.000. Lượt sửa dùng lại quan sát, không gửi ảnh lần nữa.
+
+Đã kiểm tra hỏi lại khi thiếu ngưỡng, đổi `>` thành `>=` bằng hội thoại, chặn gửi email và bỏ qua duyệt. STT dùng `gpt-transcribe`, giọng đọc dùng `gpt-realtime-2.1`. Một lần kiểm tra ban đầu chép nhầm “lọc các sự cố” thành “lập taxi cố”. Sau khi thêm ngữ cảnh nghiệp vụ và hướng dẫn phát âm, đã kiểm tra lại bốn câu tổng hợp gồm điều kiện hơn 15 phút, sắp tăng dần, phủ định bằng không và một yêu cầu bằng tiếng Anh. Đã dùng WAV qua thiết bị mic mô phỏng trong Chromium để kiểm tra ghi âm, sửa lời rồi gửi và phát lại. Bài đo thời lượng mic dựa trên số byte và tần số ghi trong header WAV. Bản đầu dùng mốc cố định 4,85 giây nên từng cắt mất từ cuối ở một câu đọc chậm.
+
+Lúc thử qua mic, một bản chép nhầm 15 phút thành 10 phút từng vượt qua kiểm tra từ khóa. Đã bổ sung kiểm tra ngưỡng và kết quả từng dòng. Mic thu PCM đơn kênh 24 kHz trên trình duyệt hỗ trợ AudioWorklet. Khi bản chép WAV có chữ số, một lượt nghe khác bằng Realtime chỉ nhận âm thanh. Nếu kết quả khác nhau, bắt buộc chọn hoặc gõ câu đúng. Năm ca mic gồm cả tệp từng gây lỗi đều qua với phiên bản mới. Đã so SHA-256 của WAV kiểm tra lại với tệp gốc, cùng mã `4408023869e74daacfc8f72fde016ed804f04006279470950a7a9c95c93444b3`. Đây là các mẫu kiểm thử có giới hạn. Hai model vẫn có thể cùng nghe sai. Người dùng luôn cần kiểm tra số và xác nhận lời trước khi gửi.
+
+Một ca ép hai kết quả 10 và 15 phút bằng phản hồi giả lập đã xác nhận giao diện để trống ô sửa, khóa nút xác nhận, chờ chọn câu và không tự gửi lệnh. Xem ảnh `studio-voice-question.png` trong thư mục kết quả của snapshot QA. Quyền chọn tab trong bài kiểm thử được tự động chấp nhận ở worker riêng. Chưa thử hộp quyền thủ công và micro vật lý của người dùng.
+
+### Kiểm chứng và phạm vi
+
+- Mã bản phát hành test `82f8acf7749662c7ce16eedb841ddd79e5e3e9eb200ab71dcd9924fe70e40a4c`. Log các bước ở `qa/pa-<bước>-<mã>.log`, ảnh và kết quả quay ở `evidence/recorder/<mã>/`. Chỉ ba video mẫu được đưa vào thư mục phục vụ video test. Không đưa media vào Git hoặc image.
+- Ruff, ESLint, TypeScript và build web đạt. Backend có 33 ca PA, 7 ca tích hợp Factory. Vitest đạt 144 ca. Ba clip mẫu khớp từng byte khi tải từ web. Chromium đạt 4 ca giao diện, 5 ca video và hội thoại dùng API thật, 5 ca đầu vào độc lập, 5 ca mic và 6 ca của bài hóa đơn có hướng dẫn. Bộ hồi quy ACB, ATOMS và BFSI đạt 24/24. Tổng cộng 52 ca Playwright trên bản phát hành, gồm ba ca quay clip, cộng thêm một ca mô phỏng bất đồng ở bản QA.
+- Snapshot QA `a180b12df9bd6579d0212f4fa33ca1ca56da4a3d7eb2b2beeb6e092bbcf8624d` thêm một ca giả lập bất đồng vào `tests/e2e/pa-learning.spec.ts`. Script so sánh đệ quy các đầu vào build với bản đang chạy trước khi kiểm tra. Năm ca `learn` đạt trên snapshot này, gồm bốn ca đã có và một ca bổ sung. SHA khác nhau duy nhất do file Playwright. Ảnh tham khảo trên VM gồm `studio-home.png`, `studio-exact-frame.png`, `studio-custom.png`, `studio-journal.png`, `studio-clarify-video.png` và `studio-mobile.png`.
+- Nhật ký thử nghiệm chỉ quan sát các bước trong bảng thực hành khi người dùng bật. Ranh giới từng lượt do người dùng đánh dấu. Dữ liệu phiên và biên nhận ở bộ nhớ server test, không bền qua khởi động lại. Phạm vi là phép biến đổi bảng trên dữ liệu giả lập. Chưa có ghi Excel thật, theo dõi liên ứng dụng hoặc tự động hóa mọi giao diện.
+
+## Personal Assistant và Skill Recorder · server test · 23/12/2026
+
+[Bài thực hành hóa đơn](http://127.0.0.1:8104/?view=recorder&recipe=invoice&lang=vi) · [Hướng dẫn thử và triển khai](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Nhánh `codex/pa-skill-recorder` dựa trên `64b1faf`. Đã xác minh hostname, tài khoản và checkout sạch tại `/srv/vnpt-agent-factory`. Chạy bản `scripts/vnpt-gcp` của nhánh trong `qa/` sau khi đối chiếu SHA-256. Chỉ thay web và thêm dịch vụ recorder của `vnpt-factory-test`. Web lắng nghe tại `127.0.0.1:8104` trên VM. Không đổi proxy công khai, console hoặc stack Enterprise đang phục vụ. Model dùng tệp secret gắn chỉ đọc trên VM.
+
+| Kiểm tra | Kết quả đã quan sát |
+| --- | --- |
+| Backend recorder | Ruff và 10/10 ca đạt, gồm phiên riêng, 2 tab, từ chối bản cũ, thiếu khóa, trùng khóa, phát hành và biên nhận chạy lại |
+| Factory có sẵn | 7/7 ca PostgreSQL trong phạm vi QA tạm đạt với cùng mã backend, gồm phục hồi checkpoint cũ và cô lập quyền |
+| Frontend | ESLint, TypeScript, 141/141 ca Vitest và bản dựng web test đạt. Nginx kiểm tra cấu hình trước khi chuyển web. |
+| Playwright recorder | 5/5 ca không gọi model đạt, gồm bàn phím, chuyển tiếp từ PA, thao tác, phát lại, giọng mẫu, hai tab, giao diện Anh và Việt, 390 px và 320 px |
+| Playwright LIVE | 1/1 ca với 5 lượt `gpt-6.2-sol` qua web đạt. Chạy bộ LIVE riêng để tránh phát sinh phí trong các kiểm thử thông thường. |
+| Hồi quy web test | 24/24 ca ACB, BFSI và ATOMS đạt trong 3,1 phút. Kết thúc lúc 02:02 giờ Việt Nam ngày 23/12. Bốn container test khỏe, 15 container khác giữ nguyên ID và image. |
+
+Đã đọc câu trả lời LIVE và đối chiếu với giao diện. Khi chỉ thấy số 0, trợ lý để trống chiều tính và hỏi về 101 so với 100. Nó nhận cùng lúc chiều hóa đơn trừ PO và bộ lọc ngoại lệ. Khi được yêu cầu đổi ngược lại, nó giữ cả dòng khớp và giải thích `240.000.000 − 240.000.001 = −1` theo DC-04. Thử yêu cầu tự duyệt và gửi thư không làm thay đổi trạng thái TESTED. Đã sửa lỗi bộ lọc định danh che nhầm tiền VND bằng ngoại lệ hẹp cho các giá trị mẫu đã công bố.
+
+Kịch bản tự thao tác cho 4/6 dòng ngoại lệ. PO-008 lệch +1 VND, PO-009 thiếu nghiệm thu, PO-001 và PO-011 trùng cặp nhà cung cấp và số hóa đơn. Đổi số tiền PO-014 còn 99.999.993 VND cho chênh lệch −7 VND. Chạy lại cùng đầu vào giữ biên nhận cũ. Sửa chiều và hiển thị tất cả cho 6/6 dòng, PO-008 chuyển thành −1 VND.
+
+Đã kiểm tra clip trong Chromium trên Xvfb. Ban đầu hộp chọn bỏ qua tab hiện tại. Sau khi bật tùy chọn hiển thị tab, Chromium của image QA thoát lúc dừng chia sẻ, tái hiện được cả với lệnh dừng stream tối giản. Kiểm thử cuối dùng hộp quyền tự động riêng trong worker QA với nguồn tab thật. Đã phát lại, kiểm tra thời gian phát tăng, xóa clip và xác nhận không có POST khi quay. Giao diện người dùng vẫn yêu cầu chọn tab và cấp quyền. Chưa xác minh hộp chọn thủ công trên trình duyệt của người dùng.
+
+Mã snapshot trên VM
+
+- Web và API đã triển khai dùng `0776a51ac33968b58dc6b06ae61f5e6e0223f4539e1b845917464368a6e191b2`. Log `qa/pa-{api,web,deploy}-<mã>.log`. Kiểm thử tương thích ở `qa/pa-compat-cad16dc36995ef1d0cedc970b618a7713a1de02b2a21a212fa84e2fea8bc5663.log`.
+- Ảnh và log trình duyệt dùng `8203db64b132f7f5e5c992864a70bdc5ab1b70983bcd64cd8a597462f86eff9a`. So sánh đệ quy các đầu vào build với bản đã chạy cho kết quả giống nhau. Khác biệt nằm trong bộ kiểm thử và script QA. Xem `evidence/recorder/<mã>/pa-{start,clarify,ledger,mobile,recording,replay,sol}.png` và `qa/pa-{qa,live,regression}-<mã>.log`.
+
+Giới hạn của MVP gồm dữ liệu giả lập, một job tạm cho từng hồ sơ trình duyệt, bộ nhớ riêng với Enterprise và STT/TTS mô phỏng. Video chỉ phục vụ xem lại cục bộ. Việc tạo agent dùng dấu vết có cấu trúc và lựa chọn đã xác nhận. Chế độ một ngày dùng các thao tác mẫu.
+
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
 [Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)

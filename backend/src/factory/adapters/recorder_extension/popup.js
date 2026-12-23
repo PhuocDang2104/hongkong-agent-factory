@@ -1,0 +1,56 @@
+const field=selector=>document.querySelector(selector)
+const action=field('#action')
+let vi=true
+const t=(a,b)=>vi?a:b
+const api=async(op,tab,id)=>{
+  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id})
+  if(!response?.ok)throw Error('unavailable')
+  return response.value
+}
+const label=kind=>({
+  fill:t('Điền','Fill'),check:t('Đánh dấu','Check'),select:t('Chọn','Select'),click:t('Bấm','Click')
+})[kind]
+function problem(){
+  action.hidden=true
+  field('#info').textContent=t('Không thực hiện được. Mở lại tiện ích trên tab bạn muốn dùng.',
+    'Could not continue. Reopen the extension on the intended tab.')
+}
+async function show(){
+  const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true})
+  const state=await api('state',tab.id)
+  const waiting=state.phase==='armed', run=state.phase==='queued'
+  const active=['recording','running'].includes(state.phase)
+  field('html').lang=vi?'vi':'en'
+  field('#lang').textContent=vi?'EN':'VI'
+  field('h1').textContent=waiting?t('Ghi thao tác trên tab này?','Record actions in this tab?'):
+    run?state.name:active?t('Phiên đang hoạt động','Active session'):t('Mở Skill Recorder','Open Skill Recorder')
+  field('#site').textContent=run||waiting?state.current||'':state.origin||''
+  const reason=state.reason==='source'?t('Chọn một tab khác với tab đã ghi.','Choose a different tab from the recorded one.'):
+    state.reason==='route'?t('Cần cùng trang trên ','Open the same page on ')+state.origin:
+    state.reason?t('Tab này không được hỗ trợ.','This tab is not supported.'):''
+  field('#description').textContent=run||waiting?reason||(waiting?
+    t('Chỉ ghi các ô đã chỉnh xong, lựa chọn và nút đã bấm trong hai phút. Dừng bằng nút nổi trên trang.',
+      'Record completed field edits, selections and button clicks for two minutes. Stop from the floating control.'):
+    t('Kiểm tra từng bước. Agent sẽ thực hiện ngay trên tab này.','Review each step. The agent will act on this tab immediately.')):
+    active?t('Bạn có thể dừng tại đây hoặc trên trang.','You can stop here or on the page.'):
+      t('Vào mục Agent trình duyệt trên web để ghi hoặc chạy một tác vụ.','Use Browser agents in the web app to prepare a recording or a run.')
+  const steps=field('ol')
+  steps.replaceChildren()
+  if(run&&!reason)for(const step of state.steps){
+    const li=document.createElement('li')
+    li.textContent=label(step.kind)+' · '+step.label+(step.kind==='click'?'':' → '+step.value)
+    steps.append(li)
+  }
+  field('#info').textContent=waiting||run?t('Chỉ dùng dữ liệu giả lập. Không mở trang nhạy cảm.','Synthetic data only. Avoid sensitive pages.'):''
+  action.hidden=!(active||((waiting||run)&&!reason))
+  action.textContent=active?t('Dừng','Stop'):run?t('Chạy trên tab này','Run on this tab'):t('Ghi trên tab này','Record this tab')
+  action.onclick=async()=>{
+    action.disabled=true
+    try{
+      await api(active?'stop':'start',tab.id,state.id)
+      window.close()
+    }catch{problem()}
+  }
+}
+field('#lang').onclick=()=>{vi=!vi;show().catch(problem)}
+show().catch(problem)

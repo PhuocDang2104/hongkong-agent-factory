@@ -1,0 +1,52 @@
+# Overlay only for the existing SSH-only vnpt-factory-test project.
+services:
+  web:
+    image: ${RECORDER_WEB:?}
+    volumes:
+      - /srv/vnpt-agent-factory/deploy/vnpt-factory-test/examples:/run/pa-examples:ro
+    depends_on:
+      recorder: {condition: service_healthy}
+  pa_graph:
+    image: ${RECORDER_API:?}
+    command: [uvicorn, factory.entrypoints.pa_graph:app, --host, "0.0.0.0", --port, "8000", --no-access-log]
+    networks: [pa_catalog]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 180m
+    cpus: 0.5
+    pids_limit: 50
+    volumes:
+      - /srv/vnpt-agent-factory/deploy/sovereign/run:/run/edition:ro
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
+      interval: 4s
+      timeout: 5s
+      retries: 15
+  recorder:
+    image: ${RECORDER_API:?}
+    command: [uvicorn, factory.entrypoints.recorder:app, --host, "0.0.0.0", --port, "8000", --no-access-log,
+              --ws-max-size, "340000", --ws-max-queue, "6", --ws-per-message-deflate, "false"]
+    networks: [office, recorder_out, pa_catalog]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 640m
+    cpus: 1
+    pids_limit: 100
+    environment: {OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    secrets: [pa_model]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
+      interval: 4s
+      timeout: 5s
+      retries: 15
+networks:
+  recorder_out: {}
+  pa_catalog: {internal: true}
+secrets:
+  pa_model: {file: /srv/vnpt-agent-factory/deploy/sovereign/secrets/openai}

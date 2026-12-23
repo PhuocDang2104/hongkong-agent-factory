@@ -1,3 +1,14 @@
+.pa-recorder-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px;
+  background: #eaf2ff;
+  color: #144bba;
+  border-radius: 12px;
+  font-weight: 620;
+  text-decoration: none;
+}
 .studio .personal-assistant {
   --pa-pad: clamp(16px, 4.5vw, 24px);
   width: min(100vw, clamp(450px, 36vw, 540px));

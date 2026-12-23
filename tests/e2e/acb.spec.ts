@@ -63,13 +63,18 @@ test('Workflow assistant uses one Query history, separate from personal chat', a
   await page.getByRole('button',{name:'Close panel'}).click()
   await expect(chat).toHaveCount(0)
   await page.getByRole('button',{name:'Chat with personal assistant'}).click()
+  const shared=await page.locator('.sol-chat').count()>0
+  if(shared)await page.route('**/learn/chat',r=>{
+    const {view}=r.request().postDataJSON()
+    return r.fulfill({json:{reply:view.agent,tools:[],memory:null,proposal:null}})
+  })
   await page.locator('.pa-input').fill(prompt)
   await page.locator('.pa-input').press('Enter')
-  await expect(page.locator('.pa-turn table')).toContainText('Input')
-  await expect(page.locator('.pa-turn')).toContainText('Keep up to 3 rows')
-  const follow = page.locator('.pa-follow')
+  if(!shared)await expect(page.locator('.pa-turn table')).toContainText('Input')
+  await expect(page.locator(shared?'.sol-turn':'.pa-turn')).toContainText('Keep up to 3 rows')
+  const follow = page.locator(shared?'.sol-inspect':'.pa-follow')
   await follow.getByRole('button',{name:'Show steps'}).click()
-  const lastTurn = page.locator('.pa-turn').last()
+  const lastTurn = page.locator(shared?'.sol-inspect':'.pa-turn').last()
   await expect(lastTurn.locator('tbody tr')).toHaveCount(5)
   await follow.getByRole('button',{name:'Diagram'}).click()
   await lastTurn.locator('.reply-preview').click()
@@ -193,10 +198,12 @@ test('ACB employee runs all three desks, reopens history and switches to guest',
   await expect(library).toHaveCount(0)
   await expect(page.locator('.bank-toggle')).toBeFocused()
   await page.locator('.assistant-float').click()
+  if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
+    r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
   for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 1 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
     await page.locator('.pa-input').fill(prompt)
     await page.locator('.pa-input').press('Enter')
-    await expect(page.locator('.pa-log')).toContainText(evidence)
+    await expect(page.locator('.pa-log, .sol-feed')).toContainText(evidence)
   }
   await page.keyboard.press('Escape')
   await page.locator('.rail [aria-label="Log out"]').click()

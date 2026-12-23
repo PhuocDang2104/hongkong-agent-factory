@@ -77,9 +77,11 @@ test('ATM operator runs three desks, checks the journal and builds a cash foreca
   await expect(page.locator('.bank-entry')).toContainText('2 postings')
   await page.locator('.bank-close').click()
   await page.locator('.assistant-float').click()
+  if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
+    r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
   await page.locator('.pa-input').fill('Why TX-008?')
   await page.locator('.pa-input').press('Enter')
-  await expect(page.locator('.pa-log')).toContainText('Duplicate posting')
+  await expect(page.locator('.pa-log, .sol-feed')).toContainText('Duplicate posting')
   await page.keyboard.press('Escape')
   await build(page,'Tạo agent dự báo tiếp quỹ ATM','ATM cash forecast','TMN-01')
   await shot(page,'atm-forecast')

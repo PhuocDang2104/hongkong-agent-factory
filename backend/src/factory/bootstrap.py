@@ -110,3 +110,46 @@ def studio_generation():
     """Opt-in staging only. Production console has no dependency on the Graph extra."""
     from .sovereign.model import Generation
     return Generation()
+
+
+def recorder_services():
+    from .adapters.models.recorder import SolAdvisor
+    from .application.services.recorder import Assistant
+    from .sovereign.recorder import Workshops
+    return Workshops(), Assistant(SolAdvisor())
+
+
+def teaching_service():
+    from .adapters.models.speech import OpenAIVoice
+    from .adapters.models.teaching import SolTeacher
+    from .adapters.training_graph import GraphCatalog
+    from .application.services.teaching import Learning
+    from .sovereign.teaching import SheetWorkshop
+    return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
+
+
+def pa_conversation(learning):
+    from .adapters.browser_sources import HttpSources
+    from .adapters.models.conversation import SolConversation
+    from .application.services.conversation import Conversation
+    return Conversation(learning, SolConversation(), HttpSources())
+
+
+def browser_agents(learning):
+    from .adapters.browser_sources import HttpSources
+    from .application.services.browser import BrowserAgents
+    from .sovereign.browser import BrowserWorkshop
+    return BrowserAgents(HttpSources(), BrowserWorkshop(), learning)
+
+
+def voice_sessions(learning):
+    from .adapters.models.live_voice import OpenAIConversation
+    from .adapters.models.live_screen import GPTLive
+    from .adapters.models.live_webrtc import DirectSession
+    from .adapters.models.screen_reader import SolScreenReader
+    from .application.services.live_voice import VoiceSessions
+    from .application.services.parallel import ParallelScreen
+
+    reader = SolScreenReader()
+    return VoiceSessions(learning, OpenAIConversation(), GPTLive(reader), DirectSession(),
+                         DirectSession(ParallelScreen(reader)))
