@@ -439,3 +439,63 @@ def test_pa_bounded_retries(monkeypatch, status, count):
     with pytest.raises(httpx.HTTPStatusError):
         adapter.respond(monotonic() + 60)
     assert len(attempted) == count
+
+
+def work_sample(catalog):
+    return {"revision": catalog["revision"],
+            "steps": ["read", "search", "lookup", "price", "invoice", "po", "billed", "amount", "forward", "save"],
+            "message": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000},
+            "row": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000, "amount": 240000000, "delta": -6000000}}
+
+
+def test_workspace_rebind_reorder_reverse_and_isolation(catalog):
+    client = pa_client()
+    before = client.get(BASE + "context").json()
+    source = client.get(BASE + "workspace/orders").json()
+    assert len(source["orders"]) == 6 and source["revision"] == catalog["revision"]
+    assert not any("email" in row or "token" in row for row in source["orders"])
+    data = work_sample(catalog)
+    def check():
+        response = client.post(BASE + "workspace/check", json=data)
+        assert response.status_code == 200
+        return response.json()
+    first = check()
+    assert first["row"] == data["row"] and first == check()
+    data["steps"] = ["read", "billed", "po", "invoice", "search", "lookup", "price", "amount", "reverse", "save"]
+    data["row"]["delta"] = 6000000
+    assert check()["fingerprint"] != first["fingerprint"]
+    data["message"].update(invoice="DEMO-32", code="PO-009", billed=80000001)
+    data["row"] = data["message"] | {"amount": 80000000, "delta": -1}
+    assert check()["row"] == data["row"]
+    assert client.get(BASE + "context").json() == before
+
+
+@pytest.mark.parametrize("bad", ["revision", "steps", "duplicate", "script", "invoice", "negative", "amount",
+                                 "missing", "formula", "foreign", "injection"])
+def test_workspace_refuses_unverified_rows(catalog, bad):
+    client = pa_client()
+    data = work_sample(catalog)
+    if bad == "revision":
+        data["revision"] = "f" * 64
+    elif bad == "steps":
+        data["steps"][1:3] = ["lookup", "search"]
+    elif bad == "duplicate":
+        data["steps"][2] = "search"
+    elif bad == "script":
+        data["steps"][-1] = "submit"
+    elif bad == "invoice":
+        data["row"]["invoice"] = "HD-999"
+    elif bad == "negative":
+        data["message"]["billed"] = -100
+    elif bad == "amount":
+        data["row"]["amount"] = 0
+    elif bad == "missing":
+        data["message"]["code"] = "PO-776"
+    elif bad == "formula":
+        data["steps"][-2] = "reverse"
+    elif bad == "foreign":
+        data["url"] = "example"
+    else:
+        data["message"]["invoice"] = "=1+2"
+    response = client.post(BASE + "workspace/check", json=data)
+    assert response.status_code == (409 if bad == "revision" else 422)

@@ -23,6 +23,10 @@ agent and the Recorder draft are different objects. On Canvas, Query manages the
 Skill Recorder is for teaching from a recording or building a sheet draft. Its Review tab is where
 the person confirms, builds, tests, approves and applies a draft. Browser agents require installing
 the ATOMS ZIP, recording a sample, mapping fields, then confirming on another tab on the same page.
+In the interactive workspace, the workspace summary in canvas_agent is the authoritative sample.
+Explain the active step and visible values from it. Do not confuse the local workspace row with a
+Recorder result or published job. Users can take control, return control to PA, or challenge it
+with a new synthetic invoice. No extension is needed inside Messages, Database and Sheets.
 For VNPT channel demos use Skills/Tools → VNPT, SmartBot Ingest then SmartBot Reply. No real sends.
 The side panel can see a summary of the open
 agent, not arbitrary tabs or the desktop. For a question about the visible output, call read_results.

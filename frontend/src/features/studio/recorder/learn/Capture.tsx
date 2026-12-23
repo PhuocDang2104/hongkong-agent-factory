@@ -41,6 +41,10 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
     <h1>{t('Làm mẫu cho trợ lý','Teach your assistant')}</h1>
     <p>{t('Thực hiện công việc một lần. Mình sẽ đọc thao tác, hỏi lại chỗ chưa rõ và dựng quy trình để bạn chạy lại.',
       'Show me a task once. I’ll check the steps with you and build a workflow you can run again.')}</p>
+    {!picker&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
+      <MonitorPlay/><span><b>{t('Xem PA làm việc trong Workspace','Watch PA in Workspace')}</b>
+        <small>{t('Tự chạy từ Messages qua Database đến Sheets. Bạn có thể tiếp quản bất cứ lúc nào.',
+          'Follow a task across Messages, Database and Sheets. Take over at any time.')}</small></span><ChevronRight/></a>}
     <div className={'lr-drop'+(drag?' lr-hover':'')} onDragOver={e=>{e.preventDefault();hover(true)}}
       onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);file(e.dataTransfer.files[0])}}>
       {!picker?<div className="lr-dropmain">

@@ -8,7 +8,10 @@ import '@fontsource/dm-mono/400.css'
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
-if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && params.get('view') === 'recorder') {
+if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && !privateWorkspace && params.get('view') === 'workspace') {
+  void import('./features/studio/recorder/workspace/Workspace').then(
+    ({ Workspace }) => createRoot(root).render(<Workspace />))
+} else if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(
       ({ Recorder }) => createRoot(root).render(<Recorder />))

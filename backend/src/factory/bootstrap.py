@@ -123,6 +123,12 @@ def teaching_service():
     return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
 
 
+def interactive_workspace(learning):
+    from .application.services.workspace import Workspace
+    from .sovereign.teaching import SheetWorkshop
+    return Workspace(learning, SheetWorkshop())
+
+
 def pa_conversation(learning):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation

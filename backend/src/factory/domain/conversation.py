@@ -12,7 +12,7 @@ class ViewRef(Strict):
 
 
 class View(Strict):
-    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser"]
+    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser", "workspace"]
     section: str = Field(default="", max_length=64)
     agent: str = Field(default="", max_length=1600)
     role: str = Field(default="", max_length=80)

@@ -4,6 +4,28 @@ Only the SSH-only test build exposes this surface. The public site, Enterprise s
 console keep their own routes and identities. Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
+## Interactive workspace · /?view=workspace
+
+* Only the Recorder test build serves this experience. Opening it starts a captioned demonstration
+  in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
+  The walkthrough activates the same controls as the participant. A second message is processed using
+  the demonstrated field bindings. Playback can pause, step, resume, restart or yield to manual control.
+  Keep text available when sound is off. Provide keyboard operation and honor reduced motion.
+* The main workspace owns a private room. Detached Messages, Database and Sheets tabs of the same
+  origin receive the same state and can send user actions through a room-specific channel. Only one
+  owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.
+  Record only named operations inside the sample apps. No clipboard snooping, external sites or DOM data.
+* GET /api/pa/learn/workspace/orders reads the graph-bound sample purchase orders. Each check uses
+  POST /api/pa/learn/workspace/check with that graph revision, a synthetic invoice, recorded steps
+  and the visible row. Compile typed actions, verify their dependencies and run the sign rule in
+  LangGraph. No arbitrary formulas, scripts or links. The server does not write to a source or a job.
+  A successful check permits one local sheet row per invoice. Mismatches, unknown POs and duplicates
+  must be visible. Keep the graph version and result fingerprint with each local row.
+* Challenges can change the PO, amount, invoice code and row ordering. A replay resolves values from
+  the new message and current database. PA chat may explain the workspace through a synthetic summary,
+  but cannot commit a row or change a Factory approval. Recording or replay never alters the user's
+  active Recorder draft or live agent.
+
 ## Shared conversation on the test build
 
 * POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas

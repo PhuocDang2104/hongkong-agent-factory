@@ -5,7 +5,7 @@ import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
 export type AppView = {
-  page:Mode|'canvas'
+  page:Mode|'canvas'|'workspace'
   section?:string
   agent?:string
   draft?:Revision|null

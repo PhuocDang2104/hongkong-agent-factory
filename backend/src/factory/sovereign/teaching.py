@@ -117,5 +117,8 @@ class TaughtJob(Job):
 
 
 class SheetWorkshop:
+    def run(self, catalog: dict, program: Program, edit: Edit) -> list[dict]:
+        return executable(program, catalog, edit).invoke({"batch": "sample"})["sheet"]["rows"]
+
     def build(self, trace: dict, spec: dict, catalog: dict) -> TaughtJob:
         return TaughtJob(trace, spec, catalog)

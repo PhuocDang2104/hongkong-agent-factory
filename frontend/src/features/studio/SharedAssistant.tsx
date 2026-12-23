@@ -110,6 +110,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {extra}
       {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
         {t('Mở Skill Recorder','Open Skill Recorder')}<ArrowUpRight/></a>}
+      {canvas&&<a href={'/?view=workspace&lang='+language} className="sol-link">
+        {t('Xem PA thao tác trong Workspace','Watch PA in Workspace')}<ArrowUpRight/></a>}
       {!turns.length&&!draftHint&&<div className="sol-welcome">
         <h2>{greeting}</h2>
         <p>{t('Bạn có thể hỏi chuyện, tra dữ liệu hoặc cùng mình xây một quy trình.',

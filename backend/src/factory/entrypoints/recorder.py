@@ -15,7 +15,10 @@ from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
 from factory.adapters.browser_package import extension_archive
-from factory.bootstrap import browser_agents, pa_conversation, recorder_services, teaching_service, voice_sessions
+from factory.bootstrap import (
+    browser_agents, interactive_workspace, pa_conversation, recorder_services, teaching_service, voice_sessions,
+)
+from factory.domain.workspace import Check
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -29,6 +32,7 @@ learning = teaching_service()
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 conversation = pa_conversation(learning)
+workspace = interactive_workspace(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -161,6 +165,16 @@ def prepare_browser(session: Session, body: Prepare):
 @app.get("/api/pa/learn/context")
 def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
+
+
+@app.get("/api/pa/learn/workspace/orders")
+def workspace_orders(session: Session):
+    return workspace.sources()
+
+
+@app.post("/api/pa/learn/workspace/check")
+def workspace_check(session: Session, body: Check):
+    return workspace.check(body)
 
 
 @app.post("/api/pa/learn/chat")
