@@ -1,3 +1,6 @@
+import {applyChange,blankWork,emptyRow,sampleSource,type Change,type Work} from './work'
+import {rowCount} from './formula'
+
 // Reducer shared by the guided run, the person at the keyboard and the replay agent.
 // A recipe stores field bindings, never typed literals, UI coordinates or executable strings.
 export const apps=['messages','database','sheets'] as const
@@ -16,7 +19,7 @@ export type Entry={op:Command;actor:Actor;tab:App|'main'}
 export type Control='play'|'pause'|'manual'
 export type Round='lesson'|'teach'|'replay'|'challenge'
 export type Status='working'|'checking'|'finished'|'blocked'
-export type Issue='duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'
+export type Issue='duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'|'edited'
 export const fields:Field[]=['invoice','po','billed','amount']
 export const standard:Op[]=['read','search','lookup','price',...fields,'forward','save']
 export const appOf:Record<Op,App>={
@@ -24,12 +27,14 @@ export const appOf:Record<Op,App>={
   invoice:'sheets',po:'sheets',billed:'sheets',amount:'sheets',forward:'sheets',reverse:'sheets',save:'sheets'
 }
 export type State={
-  source:Source;revision:number;epoch:number;control:Control;speed:number;round:Round;status:Status;
+  work:Work;guide:boolean;line:number;source:Source;revision:number;epoch:number;control:Control;speed:number;round:Round;status:Status;
   app:App;message:Message;steps:Op[];recipe:Op[];entries:Entry[];query:string;
-  cells:Partial<Record<Field,string>>;rows:(Verified&{entries:Entry[];steps:Op[]})[];issue?:Issue;
+  cells:Partial<Record<Field,string>>;rows:(Verified&{line:number;entries:Entry[];steps:Op[]})[];issue?:Issue;
   previous?:Message;practice:Message[]
 }
 export type Action=
+  | {kind:'guide';enabled:boolean;source?:Source}
+  | {kind:'work';change:Change;tab:Entry['tab']}
   | {kind:'do';op:Command;actor:Actor;tab:Entry['tab'];text?:string}
   | {kind:'control';value:Control}
   | {kind:'speed';value:number}
@@ -51,12 +56,12 @@ export function samples(source:Source):Message[]{
 }
 export const fresh=(source:Source):State=>{
   const practice=samples(source)
-  return {source,practice,app:'messages',epoch:1,revision:0,control:'play',speed:1,round:'lesson',
+  return {work:{...blankWork(),sheet:'ledger'},guide:true,line:2,source,practice,app:'messages',epoch:1,revision:0,control:'play',speed:1,round:'lesson',
     status:'working',message:practice[0],steps:[],recipe:[],entries:[],query:'',cells:{},rows:[]}
 }
 export const sign=(s:State)=>s.steps.find((x):x is Sign=>x==='forward'||x==='reverse')
 export function formula(s:State,op:Sign){
-  const i=s.rows.length+2
+  const i=s.line
   return op==='forward'?'=C'+i+'-D'+i:'=D'+i+'-C'+i
 }
 export const selected=(s:State)=>s.source.orders.find(r=>r.code===s.query)
@@ -76,11 +81,15 @@ export function expected(s:State):Row{
 }
 export const another=(s:State)=>s.practice.find(m=>m.invoice!==s.message.invoice&&!s.rows.some(r=>r.row.invoice===m.invoice))
 export function next(s:State):Command|undefined{
+  if(!s.guide)return
   if(s.status==='finished')return s.round==='lesson'&&another(s)?'another':undefined
   if(s.status!=='working')return
   const plan=s.recipe.length?s.recipe:standard
   const op=plan.find(k=>k==='forward'||k==='reverse'?!sign(s):!s.steps.includes(k))
   if(!op)return
+  if(op==='read'&&s.work.thread&&s.work.thread!==s.message.invoice)return 'messages'
+  if(appOf[op]==='sheets'&&s.work.sheet!=='ledger')return 'sheets'
+  if((op==='lookup'||op==='price')&&(s.work.db.ran!==undefined||s.work.db.filter!==s.query||s.work.db.table!=='orders'))return 'database'
   return appOf[op]===s.app?op:appOf[op]
 }
 export const isApp=(v:string):v is App=>apps.some(a=>v===a)
@@ -96,7 +105,10 @@ export function ready(s:State,op:Op){
   return op==='save'&&fields.every(f=>s.cells[f]!==undefined)&&delta(s)!==undefined
 }
 function begin(s:State,message:Message,round:Round):State{
-  return {...s,app:'messages',message,previous:s.message,round,epoch:s.epoch+1,
+  const line=emptyRow(s.work.ledger,Math.max(2,(s.rows.at(-1)?.line??1)+1))
+  if(line>rowCount)return {...s,status:'blocked',issue:'limit'}
+  return {...s,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,editor:false,filter:''}},
+    line,app:'messages',message,previous:s.message,round,epoch:s.epoch+1,
     status:'working',control:round==='teach'?'manual':'play',steps:[],entries:[],
     recipe:round==='teach'||round==='lesson'?[]:s.recipe,issue:undefined,query:'',cells:{}}
 }
@@ -104,9 +116,63 @@ export function valid(m:Message){
   return !!m&&/^[A-Z]{1,6}-[0-9]{1,6}$/.test(m.invoice)&&/^PO-[0-9]{1,6}$/.test(m.code)
     &&Number.isSafeInteger(m.billed)&&m.billed>=0&&m.billed<1e12
 }
+// Observe edits after the app accepts them. The tutorial is allowed to reject a
+// recording for verification, never the user's change to a chat, query or cell.
+function edit(s:State,change:Change,tab:Entry['tab']):State{
+  const work=applyChange(s.work,change)
+  let view:State={...s,work,control:'manual'}
+  if(!s.guide||s.status!=='working')return view
+  if(change.type==='cells'&&change.sheet==='ledger'){
+    for(const [key,raw] of Object.entries(change.values)){
+      if(+key.slice(1)!==s.line)continue
+      const col='ABCDE'.indexOf(key[0])
+      if(col<0)continue
+      const op=col===4?(raw.toUpperCase().replace(/\s/g,'').startsWith('=D')?'reverse':'forward'):fields[col]
+      const saved=raw.trim()&&ready(view,op)?act(view,{kind:'do',op,actor:'user',tab,text:raw}):undefined
+      if(saved&&!saved.issue){
+        view=saved
+      }else{
+        const cells={...view.cells}
+        if(isField(op))delete cells[op]
+        const steps=view.steps.filter(x=>col===4?x!=='forward'&&x!=='reverse':x!==op)
+        view={...view,cells,steps,issue:raw?'edited':undefined}
+      }
+    }
+  }
+  return view
+}
+function cellFor(s:State,op:Op){
+  if(isField(op))return 'ABCD'[fields.indexOf(op)]+s.line
+  if(op==='forward'||op==='reverse')return 'E'+s.line
+}
+function guidedWork(s:State,op:Op):Work{
+  const w=s.work
+  const key=cellFor(s,op)
+  if(key){
+    const raw=isField(op)?valueFor(s,op):op==='forward'||op==='reverse'?formula(s,op):undefined
+    if(raw!==undefined)return {...w,sheet:'ledger',ledger:{...w.ledger,[key]:raw}}
+  }
+  if(op==='search')return {...w,db:{...w.db,filter:s.message.code,table:'orders',ran:undefined,editor:false}}
+  return w
+}
+export function recorded(s:State,n:number){
+  const verified=s.rows.find(r=>r.line===n)
+  if(!verified)return
+  const {row,steps}=verified
+  const raw=s.work.ledger
+  const rule=steps.includes('forward')?'=C'+n+'-D'+n:'=D'+n+'-C'+n
+  const values=[row.invoice,row.code,String(row.billed),String(row.amount),rule]
+  const changed=values.some((v,i)=>v!==raw['ABCDE'[i]+n])||!!raw['F'+n]
+  return {verified,changed}
+}
+export function independent(work=blankWork(),app:App='messages'):State{
+  return {...fresh(sampleSource),app,work,control:'manual',guide:false,line:emptyRow(work.ledger)}
+}
+
 function act(s:State,event:Extract<Action,{kind:'do'}>):State{
   const {op,actor,tab,text}=event
   if(!isApp(op)&&op!=='another'&&!Object.hasOwn(appOf,op))return s
+  if(!s.guide)return isApp(op)&&actor==='user'?{...s,app:op}:s
   if(actor!=='user'&&op!==next(s))return s
   if(op==='another'){
     const msg=another(s)
@@ -118,7 +184,15 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
   const entry={op,actor,tab}
   const entries=[...s.entries.slice(-79),entry]
   const control=actor==='user'?'manual':s.control
-  if(isApp(op))return {...s,control,app:op,entries,issue:s.status==='working'?undefined:s.issue}
+  if(isApp(op)){
+    const work={...s.work}
+    if(actor!=='user'){
+      if(op==='messages')work.thread=''
+      if(op==='sheets')work.sheet='ledger'
+      if(op==='database')work.db={...work.db,ran:undefined,editor:false,table:'orders',filter:s.query}
+    }
+    return {...s,work,control,app:op,entries,issue:s.status==='working'?undefined:s.issue}
+  }
   if(s.status!=='working')return s
   const view={...s,control,app:appOf[op],issue:undefined}
   if(!ready(s,op))return {...view,issue:'earlier'}
@@ -132,7 +206,9 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
       return {...view,issue:op==='forward'||op==='reverse'?'formula':'wrong'}
     }
   }
-  const step:State={...view,entries,steps:s.steps.includes(op)?s.steps:[...s.steps,op]}
+  const cell=cellFor(s,op)
+  if(actor!=='user'&&cell&&s.work.ledger[cell])return {...view,control:'manual',issue:'edited'}
+  const step:State={...view,work:guidedWork(view,op),entries,steps:s.steps.includes(op)?s.steps:[...s.steps,op]}
   if(op==='read'&&s.rows.some(r=>r.row.invoice===s.message.invoice)){
     return {...step,status:'blocked',issue:'duplicate'}
   }
@@ -149,9 +225,31 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
 
 function reduce(s:State,a:Action):State{
   switch(a.kind){
-    case 'reset':return {...fresh(s.source),epoch:s.epoch+1,speed:s.speed}
+    case 'work':return edit(s,a.change,a.tab)
+    case 'guide':{
+      if(s.status==='checking')return s
+      if(!a.enabled)return {...s,guide:false,control:'manual',epoch:s.epoch+1}
+      if(s.guide)return s
+      if(s.source.revision==='local'&&!a.source)return s
+      const base=a.source?{...fresh(a.source),work:s.work,app:s.app,epoch:s.epoch}:s
+      const line=emptyRow(s.work.ledger,(base.rows.at(-1)?.line??1)+1)
+      if(line>rowCount)return {...base,guide:true,control:'manual',status:'blocked',issue:'limit'}
+      const message=base.practice.find(m=>!base.rows.some(r=>r.row.invoice===m.invoice))
+      if(!message)return {...base,guide:true,control:'pause',status:'finished'}
+      return {...base,guide:true,control:'pause',epoch:s.epoch+1,line,message,issue:undefined,
+        status:'working',steps:[],entries:[],recipe:[],cells:{},query:'',round:'lesson'}
+    }
+    case 'reset':{
+      const clean=fresh(s.source)
+      return {...clean,epoch:s.epoch+1,speed:s.speed,work:{...s.work,ledger:{},sheet:'ledger',thread:'',db:clean.work.db}}
+    }
     case 'start':return valid(a.message)&&s.status!=='checking'?begin(s,a.message,a.round):s
-    case 'control':return s.status==='checking'?s:{...s,control:a.value,issue:s.status==='working'?undefined:s.issue}
+    case 'control':{
+      if(!s.guide||s.status==='checking')return s
+      const work=a.value==='play'?{...s.work,sheet:'ledger' as const,thread:'',
+        db:{...s.work.db,ran:undefined,editor:false,table:'orders' as const,filter:s.query}}:s.work
+      return {...s,work,control:a.value,issue:s.status==='working'?undefined:s.issue}
+    }
     case 'speed':return [0.75,1,2,4].includes(a.value)?{...s,speed:a.value}:s
     case 'do':return act(s,a)
     case 'retry':return s.status==='blocked'&&s.issue==='network'?{...s,status:'checking',issue:undefined}:s
@@ -163,7 +261,7 @@ function reduce(s:State,a:Action):State{
         (Object.keys(row) as (keyof Row)[]).some(k=>row[k]!==a.value.row[k]))return {...s,status:'blocked',issue:'mismatch'}
       if(s.rows.some(r=>r.row.invoice===row.invoice))return {...s,status:'blocked',issue:'duplicate'}
       return {...s,status:'finished',recipe:s.steps,issue:undefined,
-        rows:[...s.rows,{...a.value,entries:s.entries,steps:s.steps}]}
+        rows:[...s.rows,{...a.value,line:s.line,entries:s.entries,steps:s.steps}]}
     }
     default:return s
   }

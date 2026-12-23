@@ -166,3 +166,4 @@ body:has(.lr-app){margin:0;background:#f4f6fa}
 .lr-workspace-link small{font-size:13px;color:var(--muted)}
 .lr-app .lr-workspace-link svg{width:21px;height:21px;color:#1e56d8}
 .lr-app .lr-workspace-link:hover{background:#eaf2ff;border-color:#95b5f8}
+.lr-app .lr-workspace-free{display:block;width:fit-content;margin:-7px 0 16px;color:#1549ac;font-size:13px;text-underline-offset:3px}

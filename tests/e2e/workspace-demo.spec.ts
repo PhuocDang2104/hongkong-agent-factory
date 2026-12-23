@@ -50,8 +50,8 @@ test('browser switches tools through its address bar, keyboard, history and tab 
   await box.press('Enter')
   await step(p,'lookup')
   await tap(p,'SQL')
-  await expect(p.locator('.db-editor pre')).toContainText("code = 'PO-001'")
-  await p.locator('.db-editor th button').click()
+  await expect(p.locator('.db-sql textarea')).toHaveValue(/code = 'PO-001'/)
+  await p.locator('.db-editor th button').last().click()
   await step(p,'price')
   await expect(p.locator('.wk-buffer')).toContainText('PO · 186.000.000')
   await p.getByTitle('Quay lại',{exact:true}).click()
@@ -155,8 +155,10 @@ test('takeover pauses the timer, allows a manual step, resumes and handles chall
   const search=p.locator('[data-entry=search]')
   await search.fill('PO-123')
   await search.press('Enter')
-  await expect(p.locator('.wk-caption')).toHaveClass(/blocked/)
-  await expect(p.locator('[data-work=lookup]')).toBeDisabled()
+  await expect(search).toHaveValue('PO-123')
+  await expect(p.locator('.db-empty')).toContainText('PO-123')
+  await expect(p.locator('[data-work=lookup]')).toBeEnabled()
+  await expect(p.locator('[data-work=price]')).toHaveCount(0)
   await search.fill('PO-001')
   await search.press('Enter')
   await step(p,'lookup')
@@ -194,9 +196,15 @@ async function pane(p:Page,name:string){
   await state(tab,'control','manual')
   await expect(tab).toHaveTitle(name+' · ATOMS Workspace')
   await tab.evaluate(()=>{
+    // Buttons disappear when the walkthrough yields to ordinary app controls.
+    // Record the real dispatch in this tab before the component unmounts.
+    const events:string[]=[]
     document.addEventListener('click',event=>{
       const node=(event.target as Element).closest<HTMLElement>('[data-work]')
-      if(node&&!event.isTrusted)node.dataset.driven='yes'
+      if(node?.dataset.work&&!event.isTrusted){
+        events.push(node.dataset.work)
+        document.documentElement.dataset.actions=events.join(',')
+      }
     },true)
   })
   return tab
@@ -246,8 +254,8 @@ test('tabs record a keyboard demonstration then replay inside three real tabs',a
   await expect(g.locator('[data-entry=rule]')).toHaveValue('=D3-C3')
   const newOrder=['read','billed','invoice','po','search','lookup','price','amount','reverse','save']
   expect(plans).toEqual([newOrder,newOrder])
-  for(const [tab,op] of [[m,'read'],[d,'lookup'],[g,'save']] as const){
-    await expect(tab.locator('[data-work='+op+']')).toHaveAttribute('data-driven','yes')
+  for(const [tab,ops] of [[m,'read'],[d,'search,lookup,price'],[g,'billed,invoice,po,amount,reverse,save']] as const){
+    await expect(tab.locator('html')).toHaveAttribute('data-actions',ops)
   }
   await p.locator('.wk-tape').click()
   await expect(p.locator('.wk-trace li small').filter({hasText:/PA · .+ · tab riêng/})).toHaveCount(10)

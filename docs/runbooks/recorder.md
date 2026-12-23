@@ -18,13 +18,30 @@ Ba ứng dụng chạy trong trình duyệt mô phỏng. Phần hội thoại th
 
 1. Để trang tự chạy. Con trỏ chỉ vào điều khiển sắp dùng. Thanh phát bên dưới giải thích nguồn dữ liệu và mục đích từng bước. Sau khi ghi HD-001, PA dùng các bước vừa ghi để xử lý HD-008. Mở **Bản ghi** để đối chiếu hai lượt và xem bước nào do bạn hoặc PA làm.
 2. Nhấn phím cách khi tiêu điểm ở vùng trống để tạm dừng hoặc tiếp tục. Dùng nút **Bước tiếp theo** để đi từng thao tác. Chọn **Tôi tự làm** hoặc thao tác trực tiếp. Chọn **Giao lại cho PA** để chạy tiếp từ phần còn thiếu. **Hỏi PA** dừng trình diễn và mở chat. Đóng khung và nhấn tiếp tục khi xem xong.
-3. Để ghi quy trình của bạn, chọn **Tự ghi** rồi **Bắt đầu ghi**. Có thể nhấn ↗ cạnh tên ứng dụng hoặc ở cuối thanh địa chỉ để mở tab con. Các địa chỉ đuôi `.atoms.test` là địa chỉ nội bộ mô phỏng. Nhập `messages`, `database` hoặc `sheets` rồi nhấn Enter để đổi ứng dụng. Quay lại và tiến tới chỉ di chuyển giữa các ứng dụng trong bài thực hành. Giữ tab chính mở. Trong Messages chọn **Sao chép thông tin** dưới tin nhắn. Sang Database dán mã PO, tra cứu rồi sao chép ngay trên dòng kết quả. Bạn cũng có thể chọn mã PO trong tin nhắn, nhấn Ctrl+C rồi dán vào ô lọc bằng Ctrl+V và nhấn Enter. Điền các ô Sheets theo thứ tự bạn muốn. Có thể gõ giá trị rồi nhấn Enter hoặc dùng nút dán. Công thức hỗ trợ hai chiều trừ trên cùng dòng, ví dụ `=C2-D2` và `=D2-C2`. Chọn **Ghi vào bảng**. Dùng nút chạy hóa đơn kế tiếp hoặc đổi dữ liệu để thử lại.
+3. Để ghi quy trình của bạn, chọn **Tự ghi** rồi **Bắt đầu ghi**. Có thể nhấn ↗ cạnh tên ứng dụng hoặc ở cuối thanh địa chỉ để mở tab con. Các địa chỉ đuôi `.atoms.test` là địa chỉ nội bộ mô phỏng. Nhập `messages`, `database` hoặc `sheets` rồi nhấn Enter để đổi ứng dụng. Quay lại và tiến tới chỉ di chuyển giữa các ứng dụng trong bài thực hành. Giữ tab chính mở. Trong Messages chọn **Sao chép thông tin** dưới tin nhắn. Sang Database dán mã PO, tra cứu rồi sao chép ngay trên dòng kết quả. Bạn cũng có thể chọn mã PO trong tin nhắn, nhấn Ctrl+C rồi dán vào ô lọc bằng Ctrl+V và nhấn Enter. Điền các ô Sheets theo thứ tự bạn muốn. Có thể gõ giá trị rồi nhấn Enter hoặc dùng nút dán. Bài đối soát chỉ xác nhận một trong hai chiều trừ trên cùng dòng, ví dụ `=C2-D2` và `=D2-C2`. Chọn **Ghi vào bảng**. Dùng nút chạy hóa đơn kế tiếp hoặc đổi dữ liệu để thử lại.
 4. Chọn **Thử thách PA**. Nhập HD-341, PO-009 và 80000017. Khi lấy hóa đơn trừ PO, kết quả phải là +17 đồng. Khi đảo chiều phép trừ, kết quả phải là −17 đồng. Thử **Thiếu PO** hoặc **Trùng hóa đơn** để xem PA dừng và giữ nguyên bảng.
 5. Chọn biểu tượng loa **Thuyết minh bằng OpenAI** để gửi lời giải thích đến OpenAI đọc thành tiếng. Khi không phát được âm thanh, có thể tiếp tục xem lời giải thích trên màn hình. Nếu hỏi PA giữa câu, âm thanh dừng ngay, ô chat sẽ nhận tin khi yêu cầu giọng đọc đang xử lý kết thúc.
 
-Bản ghi chứa các thao tác trong ba ứng dụng mẫu của cùng phiên. Tab chính điều phối qua BroadcastChannel. Nếu trình duyệt tạm ngưng một tab con, trang chính có thể thực hiện bước đó bằng cùng điều khiển. Phiên không theo dõi tab ngoài. Khi hoàn tất mỗi dòng, dịch vụ kiểm tra dữ liệu và phép tính bằng LangGraph trên bản sao của dữ liệu PO, không ghi về nguồn. Các dòng và bản ghi chỉ nằm trong bộ nhớ của trang chính. Tải lại, đóng trang chính hoặc xác nhận **Xem lại từ đầu** sẽ xóa phiên. Lịch sử trò chuyện PA dùng cơ chế lưu riêng của Canvas và Recorder.
+Bản ghi chứa các thao tác trong ba ứng dụng mẫu của cùng phiên. Tab chính điều phối qua BroadcastChannel. Nếu trình duyệt tạm ngưng một tab con, trang chính có thể thực hiện bước đó bằng cùng điều khiển. Phiên không theo dõi tab ngoài. Khi hoàn tất mỗi dòng, dịch vụ kiểm tra dữ liệu và phép tính bằng LangGraph trên bản sao của dữ liệu PO, không ghi về nguồn. Bản ghi hướng dẫn và biên nhận chỉ có hiệu lực trong phiên đang mở. Sau khi tải lại, các ô tự lưu không mang trạng thái đã xác nhận. **Xem lại từ đầu** xóa trang Đối soát và bản ghi hướng dẫn sau khi xác nhận, giữ lại Sheet1 và tin nhắn. Lịch sử trò chuyện PA dùng cơ chế lưu riêng của Canvas và Recorder.
 
-Để kiểm tra trên VM, dùng các đích `recorder-workspace` và `recorder-workvoice` của trình chạy bản thử bên dưới. Đích thứ hai gọi thuyết minh và chat thật trên dữ liệu mẫu.
+Chạy `recorder-workspace` để kiểm tra hướng dẫn, `recorder-free` để kiểm tra ba ứng dụng độc lập và `recorder-workvoice` để thử thuyết minh và chat thật trên dữ liệu mẫu.
+
+### Dùng độc lập khi tắt PA
+
+[Mở thẳng chế độ tự do](http://127.0.0.1:8104/?view=workspace&mode=free&lang=vi). Ba ứng dụng dùng dữ liệu mẫu trong trình duyệt và không gọi API trợ lý khi vào bằng liên kết này. Nếu đang xem hướng dẫn, chọn **Tắt PA** ở tab chính. Khi cần xem lại, chọn **Bật PA**, sau đó **Tiếp tục**. Có thể chọn **Tôi tự làm** để giữ lời hướng dẫn trên màn hình.
+
+- **Messages** — Chọn hội thoại và nhập tin. Enter hoặc nút Gửi thêm tin vào hội thoại cục bộ. Có thể tìm theo nội dung, tên hoặc mã PO. Chỉ dùng nội dung mẫu. Không có gửi ra ngoài hay trả lời tự động.
+- **Database** — Chọn `orders` hoặc `invoices`, dùng ô lọc hoặc mở **SQL** rồi chạy bằng Ctrl+Enter. Truy vấn chỉ đọc trên dữ liệu mẫu hỗ trợ chọn cột, tên thay thế với AS, WHERE, AND, LIKE, ORDER BY, LIMIT và COUNT, SUM, AVG, MIN, MAX. Bấm **Sao chép bảng** để lấy tiêu đề và các dòng kết quả.
+- **Sheets** — Chọn **Sheet1** cho bảng trắng hoặc **Đối soát** cho mẫu. Nhấp một ô trong A1:P100 để nhập, sửa hoặc xóa. Nhấn Enter để chốt, Escape để hủy, Tab để chuyển ô. Có thể gõ vào thanh công thức, dán nhiều ô bằng Ctrl+V và hoàn tác. Hỗ trợ các phép tính số học, tham chiếu ô và vùng, SUM, AVERAGE, MIN, MAX, COUNT, ROUND, ABS. Lỗi vòng tham chiếu và chia cho 0 hiện ngay trong ô.
+
+Thử chạy đoạn sau trong Database. Dán bảng vào B3 của Sheet1 rồi gõ `=SUM(D4:D6)` tại D7. Với dữ liệu ban đầu, tổng là 626.000.000 đồng.
+
+```sql
+SELECT code, vendor, amount FROM orders
+WHERE amount > 80000000 ORDER BY amount DESC LIMIT 3
+```
+
+Tab chính giữ dữ liệu tự do trong bộ nhớ phiên của trình duyệt nếu được phép. Tải lại tab chính ở chế độ tự do sẽ đọc lại phiên. Các tab tách riêng cần được mở lại từ tab chính sau khi tải lại. Không dùng để lưu dữ liệu dài hạn. Bảng tính, tin nhắn và truy vấn tự do không tạo biên nhận đối soát. Bản ghi hướng dẫn vẫn chỉ hỗ trợ quy trình hóa đơn mẫu.
 
 ## Một cuộc trò chuyện trên Canvas và Recorder
 
@@ -114,8 +131,13 @@ Riêng bài hóa đơn, mỗi hồ sơ trình duyệt giữ một mã phiên c�
 [Hợp đồng HTTP](../../contracts/recorder.md) · [Mã điều phối](../../backend/src/factory/sovereign/recorder.py) · [Cấu hình mẫu](../../infra/atomix/recorder.yaml)
 
 - Dùng checkout đã xác minh tại `/srv/vnpt-agent-factory` trên `phuoc-web-vm`. Tài khoản triển khai là `dev-phuoc`. Giữ checkout trên `main` sạch. Các build nhánh thử dùng snapshot trong `qa/recorder-<sha256>`, không đổi nhánh đang được timer theo dõi.
-- Với phiên bản này, trên branch làm việc xuất bản chênh lệch bằng Git, chỉ lấy đường dẫn của tính năng. Mốc được dùng khi triển khai là `76746204bd45c5f41e412daa2dc97363855258da`. Nếu main thay đổi, rà soát và đồng bộ lại mốc trước khi phát hành. Với main từ `d6845c2`, thêm `scripts/recorder-test` vào danh sách của `git archive` vì tệp này đã có ở mốc gốc. Khi chỉ đổi mốc để chạy QA, đối chiếu đầy đủ thư mục snapshot với bản đang chạy bằng `diff -qr` trước khi thử. Chuyển patch qua SSH đã xác minh vào `qa/pa-<sha256>.patch`. Giữ tài liệu, tệp người dùng, khóa và tệp môi trường ngoài patch.
-- Sau khi kiểm tra danh sách file trong commit, có thể xuất lại patch qua `git diff --binary --output=recorder.patch 7674620 HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/atomix/recorder.sources.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e`. Đặt tệp tạm bên ngoài repo khi thực hiện. Dùng SHA-256 của nội dung patch để đối chiếu trên VM.
+- Với phiên bản này, trên branch làm việc xuất bản chênh lệch bằng Git, chỉ lấy đường dẫn của tính năng. Mốc của bản trình duyệt đầu tiên là `76746204bd45c5f41e412daa2dc97363855258da`. Bản tự do dùng checkout `66c9a4b` và giữ cấu hình test tại `7674620`. Nếu main thay đổi, rà soát và đồng bộ lại mốc trước khi phát hành. Với main từ `d6845c2`, thêm `scripts/recorder-test` vào danh sách của `git archive` vì tệp này đã có ở mốc gốc. Khi chỉ đổi mốc để chạy QA, đối chiếu đầy đủ thư mục snapshot với bản đang chạy bằng `diff -qr` trước khi thử. Chuyển patch qua SSH đã xác minh vào `qa/pa-<sha256>.patch`. Giữ tài liệu, tệp người dùng, khóa và tệp môi trường ngoài patch.
+- Kiểm tra danh sách tệp rồi xuất patch cho lần chạy lại bản tự do bằng Git. Đặt thư mục tạm bên ngoài repo. Phần thứ hai khôi phục các tệp nền của riêng snapshot test để tách thay đổi ở bản công khai. Dùng SHA-256 của nội dung đã ghép để đối chiếu trên VM.
+
+```bash
+git diff --binary 66c9a4b HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/atomix/recorder.sources.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e > "$tmp/recorder.patch"
+git diff --binary 66c9a4b 7674620 -- .dockerignore assets fixtures/calendars contracts infra ':!contracts/recorder.md' ':!infra/atomix/recorder.yaml' ':!infra/atomix/recorder.sources.yaml' ':!infra/nginx/recorder.inc' >> "$tmp/recorder.patch"
+```
 - Các lệnh dưới đây chạy trên VM trong thư mục dự án sau khi đặt `h` bằng SHA-256 của patch đã duyệt. Chỉ dùng với nguồn đã rà soát, đích snapshot mới và bộ test 8104 đã khởi tạo. Dùng lại image cùng nguồn nếu hash phần thực thi không đổi. Chỉ container recorder và bài thử âm thanh được cấp khóa qua tệp trên VM. Không truyền giá trị qua CLI.
 
 ```bash
@@ -124,16 +146,16 @@ umask 077
 test "$(hostname -s)" = phuoc-web-vm
 test "$(id -un)" = dev-phuoc
 test "$(pwd -P)" = /srv/vnpt-agent-factory
-test "$(git rev-parse HEAD)" = 76746204bd45c5f41e412daa2dc97363855258da
+test "$(git rev-parse HEAD)" = 66c9a4bb78bc657781ca512a58aa92ad8065f416
 [[ "$h" =~ ^[a-f0-9]{64}$ ]]
 echo "$h  qa/pa-$h.patch" | sha256sum --check -
 path="qa/recorder-$h"
 mkdir -m 700 "$path"
-git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtures/calendars tests scripts/vnpt-gcp | tar -xf - -C "$path"
+git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtures/calendars tests scripts/vnpt-gcp scripts/recorder-test | tar -xf - -C "$path"
 git apply --directory="$path" "qa/pa-$h.patch"
 install -m 700 "$path/scripts/vnpt-gcp" "qa/vnpt-gcp-$h"
 git rev-parse HEAD > "$path.base"
-for step in api compat web display-tools deploy workspace chatcheck extension examples surface learn qa regression; do
+for step in api compat web display-tools deploy free workspace chatcheck extension examples surface learn qa regression; do
   bash "qa/vnpt-gcp-$h" "recorder-$step" "$h"
 done
 ```

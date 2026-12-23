@@ -12,6 +12,7 @@ import {cue,label} from './story'
 import './workspace.css'
 import './apps.css'
 import './player.css'
+import './work.css'
 
 function Caption({s,room,open}:Desk&{open:(p:Panel)=>void}){
   const {t}=useLanguage()
@@ -52,7 +53,7 @@ function Caption({s,room,open}:Desk&{open:(p:Panel)=>void}){
 function Experience({s,room}:Desk){
   const {t}=useLanguage()
   const [panel,show]=useState<Panel>()
-  const pageTitle=room.pane?label(room.pane,t):t('Đối soát hóa đơn','Invoice reconciliation')
+  const pageTitle=room.pane?label(room.pane,t):!s.guide?label(s.app,t):t('Đối soát hóa đơn','Invoice reconciliation')
   useEffect(()=>{
     document.title=pageTitle+' · ATOMS Workspace'
   },[pageTitle])
@@ -60,7 +61,7 @@ function Experience({s,room}:Desk){
   const op=next(s)
   const manual=s.control==='manual',playing=s.control==='play'&&!!op
   const busy=s.status==='checking'
-  const canDrive=s.status==='working'||op==='another'
+  const canDrive=s.guide&&(s.status==='working'||op==='another')
   const root=useRef<HTMLDivElement>(null)
   const play=()=>room.send({kind:'control',value:playing?'pause':'play'})
   function open(name:Panel){
@@ -83,8 +84,9 @@ function Experience({s,room}:Desk){
   },[room,playing,canDrive,panel])
   const visible=!room.pane||room.pane===s.app
   const target=visible&&op&&!(room.pane&&isApp(op))?op:undefined
-  return <div className="wk" ref={root} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round}>
+  return <div className="wk" ref={root} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round}>
     <Browser s={s} room={room} open={open}/>
+    {s.guide&&<>
     {failed&&<div className="wk-notice" role="status">{t('Chưa phát được giọng đọc. Lời hướng dẫn vẫn tiếp tục bằng chữ.',
       'Narration is unavailable. The walkthrough continues with captions.')}</div>}
     <footer className="wk-player">
@@ -118,21 +120,21 @@ function Experience({s,room}:Desk){
       </div>
     </footer>
     <Pointer key={s.epoch} op={target} active={playing&&!panel} person={s.round==='lesson'?t('Mẫu','Demo'):'PA'}/>
-    {panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
+    </>}
+    {s.guide&&panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
   </div>
 }
 
 function Connect(){
   const {t,language}=useLanguage()
   const [room]=useState(()=>new Room())
-  const {state,lost,failed}=useSyncExternalStore(room.subscribe,room.snapshot)
+  const {state,lost}=useSyncExternalStore(room.subscribe,room.snapshot)
   useEffect(room.start,[room])
-  if(lost||failed)return <div className="wk wk-loading" role="alert"><CircleAlert/>
-    {lost?t('Đã mất liên kết với cửa sổ chính.','Disconnected from the main workspace.'):
-      t('Chưa đọc được bảng đơn mua.','The order table is unavailable.')}
+  if(lost)return <div className="wk wk-loading" role="alert"><CircleAlert/>
+    {t('Đã mất liên kết với cửa sổ chính.','Disconnected from the main workspace.')}
     <a href={'/?view=workspace&lang='+language}>{t('Mở Workspace mới','Open new workspace')}</a></div>
   if(!state)return <div className="wk wk-loading" role="status"><LoaderCircle/>{t('Đang mở bàn làm việc…','Opening workspace…')}</div>
-  return <Experience room={room} s={state}/>
+  return <Experience key={String(state.guide)} room={room} s={state}/>
 }
 export function Workspace(){
   return <LanguageProvider><Connect/></LanguageProvider>

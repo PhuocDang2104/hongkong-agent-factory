@@ -1,5 +1,6 @@
 import {request} from '../flow'
-import {apps,expected,fresh,isApp,next,transition,type Action,type App,type Command,type Source,type State,type Verified} from './model'
+import {remember,restore,type Change} from './work'
+import {apps,expected,fresh,independent,isApp,next,transition,type Action,type App,type Command,type Source,type State,type Verified} from './model'
 
 type Packet=
   | {type:'hello';id:string;app:App}
@@ -9,7 +10,7 @@ type Packet=
   | {type:'action';id:string;epoch:number;revision:number;action:Action}
   | {type:'drive';id:string;revision:number;command:Command}
 
-type Snapshot={state?:State;panes:App[];lost:boolean;failed:boolean;single:boolean}
+type Snapshot={savingFailed?:boolean;loadingGuide?:boolean;state?:State;panes:App[];lost:boolean;failed:boolean;single:boolean}
 
 export function roomAddress(){
   const params=new URLSearchParams(location.search)
@@ -87,7 +88,9 @@ export class Room {
     const child=this.children.get(p.id),s=this.snap.state
     if(!child||!s||p.epoch!==s.epoch)return
     const a=p.action
-    if(a.kind==='do'){
+    if(a.kind==='work'){
+      this.commit({...a,tab:child.app})
+    }else if(a.kind==='do'){
       if(a.actor!=='user'&&(this.pending?.id!==p.id||p.revision!==s.revision||this.pending.command!==a.op))return
       this.commit({...a,tab:child.app})
     }else if(['start','control','speed','reset','retry'].includes(a.kind)&&p.revision===s.revision){
@@ -103,7 +106,13 @@ export class Room {
     }catch{this.show({single:true,lost:!!this.pane})}
     window.addEventListener('pagehide',this.quit)
     if(this.pane)this.announce()
-    else if(!this.snap.state)this.load()
+    else if(!this.snap.state){
+      if(new URLSearchParams(location.search).get('mode')==='free'){
+        const last=restore()
+        this.show({state:independent(last?.work,last?.app)})
+        this.announce()
+      }else this.load()
+    }
     this.timer=window.setInterval(()=>{
       if(this.pane){
         if(Date.now()-this.last>8500)this.show({lost:true})
@@ -121,15 +130,30 @@ export class Room {
       this.channel?.close();this.request?.abort()
     }
   }
+  toggleGuide=()=>{
+    if(this.pane||this.snap.loadingGuide)return
+    const s=this.snap.state
+    if(!s||s.status==='checking')return
+    if(!s.guide&&s.source.revision==='local'){this.load();return}
+    this.commit({kind:'guide',enabled:!s.guide})
+  }
+  work=(change:Change)=>this.send({kind:'work',tab:this.pane??'main',change})
   private load(){
+    this.show({loadingGuide:true,failed:false})
     const task=new AbortController()
     this.request=task
     void request<Source>('learn/workspace/orders',undefined,task.signal).then(source=>{
       if(task.signal.aborted)return
       if(source.orders.length<2)throw Error('Insufficient samples')
-      this.show({state:fresh(source)})
+      this.show({loadingGuide:false})
+      if(this.snap.state)this.commit({kind:'guide',enabled:true,source})
+      else this.show({state:fresh(source)})
       this.announce()
-    }).catch(()=>{if(!task.signal.aborted)this.show({failed:true})})
+    }).catch(()=>{
+      if(task.signal.aborted)return
+      this.show({state:this.snap.state??independent(),failed:true,loadingGuide:false})
+      this.announce()
+    })
   }
   url(app:App){
     const url=new URL(location.href)
@@ -138,7 +162,7 @@ export class Room {
   }
   send=(a:Action)=>{
     const s=this.snap.state
-    if(!s||this.snap.lost)return
+    if(!s||this.snap.lost||(!s.guide&&!['work','guide','do'].includes(a.kind)))return
     if(this.pane)this.post({type:'action',id:this.id,epoch:s.epoch,revision:s.revision,action:a})
     else this.commit(a)
   }
@@ -148,7 +172,15 @@ export class Room {
     const state=transition(current,action)
     if(state===current)return
     window.clearTimeout(this.fallback);this.pending=undefined
-    this.show({state});this.announce()
+    if(state.guide!==current.guide){
+      const url=new URL(location.href)
+      if(state.guide)url.searchParams.delete('mode')
+      else url.searchParams.set('mode','free')
+      history.replaceState(history.state,'',url)
+    }
+    const savingFailed=(!state.guide||action.kind==='work'||action.kind==='reset')?
+      !remember(state.work,state.app):this.snap.savingFailed
+    this.show({state,savingFailed});this.announce()
     if(state.status==='checking'&&current.status!=='checking')void this.check(state)
     if(state.epoch!==current.epoch)this.request?.abort()
   }

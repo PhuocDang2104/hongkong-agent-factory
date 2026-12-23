@@ -17,7 +17,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const {body,ms}=cue(s,t)
   const op=next(s)
   const last=!op&&(s.status==='finished'||s.status==='blocked')
-  const playing=s.control==='play'&&!room.pane&&!modalOpen&&(!!op||audio&&last)
+  const playing=s.guide&&s.control==='play'&&!room.pane&&!modalOpen&&(!!op||audio&&last)
   const {revision,speed}=s
   useEffect(()=>{
     if(!playing)return
@@ -92,7 +92,7 @@ export function Pointer({op,active,person}:{op?:Command;active:boolean;person:st
       node.dataset.flip=String(x>innerWidth-98)
       node.style.visibility=y>0&&y<innerHeight&&x>0&&x<innerWidth?'visible':'hidden'
     }
-    const scroll=control.closest<HTMLElement>('.wk-scroll')
+    const scroll=control.closest<HTMLElement>('.wk-scroll,.msg-log')
     if(scroll){
       const r=control.getBoundingClientRect(),viewport=scroll.getBoundingClientRect()
       if(r.right>viewport.right-5||r.left<viewport.left+5)scroll.scrollLeft+=r.left-viewport.left-26

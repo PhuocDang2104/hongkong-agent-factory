@@ -11,6 +11,16 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   The walkthrough activates the same controls as the participant. A second message is processed using
   the demonstrated field bindings. Playback can pause, step, resume, restart or yield to manual control.
   Keep text available when sound is off. Provide keyboard operation and honor reduced motion.
+* Messages, Sheets and Database also work independently. With &mode=free the page starts with
+  local synthetic fixtures, no PA requests, microphone, replay, logging of tutorial steps, or
+  guidance. Switching the guide on or off keeps conversations, query and workbook state. The
+  same inputs remain editable during manual takeover. Only the guided save uses workflow checks.
+  A manual change never changes a previously verified receipt or silently becomes a verified row.
+* Messages are local to the room. No outbound delivery. The query editor interprets a read-only
+  subset of SELECT over sample tables in memory. Formulas use a bounded arithmetic and range
+  grammar. Neither editor runs JavaScript, arbitrary SQL or external calls. Never forward manual
+  messages, SQL or free-form sheet contents to the assistant. The owner may keep app state in
+  tab-scoped session storage. Closed rooms cannot receive new writes from detached tabs.
 * The main workspace owns a private room. Detached Messages, Database and Sheets tabs of the same
   origin receive the same state and can send user actions through a room-specific channel. Only one
   owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.

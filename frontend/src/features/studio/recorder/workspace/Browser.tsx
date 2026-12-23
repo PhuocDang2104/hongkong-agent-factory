@@ -21,8 +21,10 @@ export function Browser({s,room,open}:Props){
   const address=useRef<HTMLInputElement>(null)
   const busy=s.status==='checking'
   const target=next(s)
-  const title={messages:t('Tin nhắn','Chat'),database:'orders',sheets:t('Đối soát hóa đơn','Invoice ledger')}
-  const paths={messages:'chat/'+s.message.invoice.toLowerCase(),database:'finance/public/orders',sheets:'workbooks/reconciliation'}
+  const {loadingGuide,savingFailed,failed}=room.snapshot()
+  const sheet=s.work.sheet==='blank'?'Sheet1':t('Đối soát hóa đơn','Invoice ledger')
+  const title={messages:t('Tin nhắn','Chat'),database:s.work.db.table,sheets:s.work.title||sheet}
+  const paths={messages:'chat/'+(s.work.thread||s.message.invoice).toLowerCase(),database:'finance/public/'+s.work.db.table,sheets:'workbooks/'+s.work.sheet}
   const url=(app:App)=>app+'.atoms.test/'+paths[app]
   const openName=(app:App)=>t('Mở tab riêng','Open separate tab')+' · '+label(app,t)
   const visible=room.pane?[room.pane]:apps.filter(app=>app===current||app===target||!closed.includes(app))
@@ -112,11 +114,15 @@ export function Browser({s,room,open}:Props){
         {!room.pane&&!room.snapshot().single&&<a href={room.url(current)} title={t('Tách tab hiện tại','Detach current app')}
           target="_blank" rel="noopener noreferrer"><ExternalLink/></a>}
       </form>
-      <button className="wk-tape" onClick={()=>open('trace')} disabled={busy}>
+      {(failed||savingFailed)&&<span className="wk-warning" role="alert">{savingFailed?t('Chưa lưu vào phiên','Session storage unavailable'):
+        t('Chưa kết nối được PA','PA unavailable')}</span>}
+      {!room.pane&&<button className="wk-toggle" aria-pressed={s.guide} onClick={room.toggleGuide} disabled={loadingGuide||busy}>
+        <i/>{loadingGuide?t('Đang mở…','Loading…'):s.guide?t('Tắt PA','Turn off PA'):t('Bật PA','Turn on PA')}</button>}
+      {s.guide&&<><button className="wk-tape" onClick={()=>open('trace')} disabled={busy}>
         <CircleDot/><span>{t('Bản ghi','Log')}</span> {s.entries.length}</button>
       <button className="wk-teach" disabled={busy} onClick={()=>open('teach')}><Radio/><span>{t('Tự ghi','Record my own')}</span></button>
       <button className="wk-challenge" disabled={busy} onClick={()=>open('challenge')}>
-        <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button>
+        <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button></>}
     </div>
     <div className="wk-view" key={s.epoch+'-'+current+'-'+reload}>
       <AppBody s={s} room={room} app={current}/>

@@ -28,6 +28,8 @@ export function cue(s:State,t:Localize){
       wrong:t('Giá trị chưa khớp với nguồn. Dùng nút dán ở ô đang chọn để lấy đúng dữ liệu.','This does not match the source. Use the paste control to copy the original value.'),
       earlier:t('Chọn bước đang được đánh dấu trước nhé.','Complete the highlighted step first.'),
       formula:t(`Thử nhập ${formula(s,'forward')} hoặc ${formula(s,'reverse')}.`,`Try ${formula(s,'forward')} or ${formula(s,'reverse')}.`),
+      edited:t('Mình đã giữ nội dung bạn nhập. Để tiếp tục bài mẫu, hãy sửa ô đang chọn hoặc dùng nút dán của ô đó.',
+        'Your edit is saved. To continue the walkthrough, edit the selected cell or use its paste button.'),
       limit:t('Bảng mẫu đã đủ 40 dòng. Hãy bắt đầu lại.','This practice sheet holds 40 rows. Start again.')
     }
     return text(t('Cần bạn kiểm tra','Needs your attention'),descriptions[s.issue])
@@ -41,8 +43,8 @@ export function cue(s:State,t:Localize){
   if(!step){
     const d=delta(s)??0
     return text(d?t('Đã phát hiện chênh lệch','Difference found'):t('Số tiền trùng khớp','Amounts match'),
-      t(`${invoice} đã được ghi vào dòng ${s.rows.length+1}. ${d?'Chênh lệch là '+signed(d)+' đồng.':'Hai số tiền bằng nhau.'} Thử thay dữ liệu để kiểm tra lại nhé.`,
-        `${invoice} is in row ${s.rows.length+1}. ${d?'The difference is '+signed(d)+' VND.':'The amounts match.'} Try your own figures next.`))
+      t(`${invoice} đã được ghi vào dòng ${s.line}. ${d?'Chênh lệch là '+signed(d)+' đồng.':'Hai số tiền bằng nhau.'} Thử thay dữ liệu để kiểm tra lại nhé.`,
+        `${invoice} is in row ${s.line}. ${d?'The difference is '+signed(d)+' VND.':'The amounts match.'} Try your own figures next.`))
   }
   const title=label(step,t)
   switch(step){

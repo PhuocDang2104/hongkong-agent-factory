@@ -127,8 +127,8 @@ export function Panels({panel,close,room,s,waiting}:Props){
           recent_rows:s.rows.slice(-4).map(r=>r.row)
         }).slice(0,1600)}} adopt={()=>location.assign('/?view=recorder&tool=proposal&lang='+language)}/>:
       <section>
-        <p>{panel==='reset'?t('Các dòng và bản ghi của phiên này sẽ được xóa. Mình sẽ làm mẫu lại từ tin nhắn đầu tiên.',
-          'This clears the current practice sheet and recordings and restarts the walkthrough.'):
+        <p>{panel==='reset'?t('Mình sẽ xóa toàn bộ trang Đối soát, kể cả các ô bạn tự nhập, và bản ghi hướng dẫn. Sheet1 và tin nhắn vẫn được giữ.',
+          'This clears the Reconciliation sheet, including your own edits, and the walkthrough recordings. Sheet1 and messages are kept.'):
           t('Bạn sẽ làm mẫu trên hóa đơn mới. Có thể đổi thứ tự điền ô hoặc đảo chiều phép trừ. Khi ghi xong, PA sẽ dùng đúng bản ghi đó cho lượt kế tiếp.',
           'Demonstrate on a new invoice. Change field order or reverse the subtraction. Once the row is saved, PA uses those steps on the next invoice.')}</p>
         <button className="wk-primary" onClick={()=>{

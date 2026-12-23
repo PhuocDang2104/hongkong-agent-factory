@@ -45,6 +45,8 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       <MonitorPlay/><span><b>{t('Xem PA làm việc trong Workspace','Watch PA in Workspace')}</b>
         <small>{t('Tự chạy từ Messages qua Database đến Sheets. Bạn có thể tiếp quản bất cứ lúc nào.',
           'Follow a task across Messages, Database and Sheets. Take over at any time.')}</small></span><ChevronRight/></a>}
+    {!picker&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
+      {t('Tự dùng Messages, Database và Sheets · Tắt PA','Open Messages, Database and Sheets without PA')} →</a>}
     <div className={'lr-drop'+(drag?' lr-hover':'')} onDragOver={e=>{e.preventDefault();hover(true)}}
       onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);file(e.dataTransfer.files[0])}}>
       {!picker?<div className="lr-dropmain">
