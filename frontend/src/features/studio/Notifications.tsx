@@ -43,9 +43,12 @@ export function Notifications({work,ops,inspect,activity}:Props) {
   }
   if (server.active && server.job) {
     const event = server.events[0]
-    if (event) items.push({at:Date.parse(event.at), title:server.job.title,
+    const last = server.data?.runs.find(run => run.desk_id === server.job?.desk_id)
+    if (last) items.push({at:Date.parse(last.at), title:server.job.title,
+      text:t('Kết quả chạy', 'Run result') + ' · ' + last.status, review:last.status === 'REVIEW', open:activity})
+    if (event && event.artifact !== last?.id) items.push({at:Date.parse(event.at), title:server.job.title,
       text:[server.data?.departments?.[event.department ?? '']?.name,event.status].filter(Boolean).join(' · '),
-      review:event.status==='WAITING', open:activity})
+      review:event.status==='WAITING', open:server.showCanvas})
   }
   const latest = items.sort((a,b)=>b.at-a.at).slice(0,10)
   const unread = latest.filter(item=>item.at>seen).length

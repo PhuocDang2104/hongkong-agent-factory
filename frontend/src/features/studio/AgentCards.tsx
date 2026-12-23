@@ -82,7 +82,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const pending = building(rev) && id !== starter.id
   const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed ? 'Review' : 'Ready'
   const { from: Input, to: Output, hue, description } = identity(session, record, vi)
-  const query = () => { work.pick(id); show('Query') }
+  const query = () => { canvas(id); show('Query') }
   async function run() {
     const ok = await ops.run(id)
     fail(!ok)

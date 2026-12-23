@@ -4,7 +4,7 @@
 
 ## Cách trình diễn
 
-Bấm **Đăng nhập** bằng tài khoản điền sẵn. Chọn **Agent** trên thanh bên. Mỗi vị trí có ba agent dựng sẵn. Chọn **Chạy** để xem ba dòng đầu, **Xem lịch sử** để xem hết kết quả. Mở **Hồ sơ và quy định** để tìm mã chứng từ, tải PDF tiếng Anh hoặc DOCX tiếng Việt. Chuyển sang **Sơ đồ** để xem quy định liên quan. Đổi vị trí bằng cách đăng xuất rồi chọn tài khoản khác.
+Trang đăng nhập điền sẵn tài khoản mua sắm. Hai liên kết ATM và tuân thủ ở trên mở tài khoản dành cho kiểm thử. Đăng xuất trước khi đổi tài khoản. Mỗi vị trí có ba agent dựng sẵn. Sau khi vào tầng Agents, chọn **2D → Chạy** để xem tóm tắt và **Xem lịch sử** để đọc kết quả. Mở **Cơ sở dữ liệu và hạ tầng** để chọn nhóm hồ sơ, tìm mã chứng từ và tải PDF tiếng Anh hoặc DOCX tiếng Việt.
 
 | Vị trí | Nhân sự diễn tập | Đăng nhập | Hồ sơ nghiệp vụ |
 | --- | --- | --- | ---: |

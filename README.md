@@ -35,7 +35,7 @@ Tại [Archive → Agentic Factory](https://atoms-vnpt.duckdns.org/?view=archive
 
 [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills) dùng chung danh mục với **New agent → Skills** trong Query. Bấm một thẻ để xem định nghĩa, đầu vào và đầu ra. Dùng **Edit with Query** để sửa quy tắc hoặc tạo bản sao. **Create skill set** mở hộp chọn và xếp thứ tự. Dùng **Save set** để lưu, mở bộ đã lưu rồi chọn **Use in Query**. Mục **My skills** gồm cả công cụ đã dựng. Trong [Archive](https://atoms-vnpt.duckdns.org/?view=archive), chọn phiên và phiên bản rồi chuyển giữa **Workers** và **Activity**.
 
-Chọn **Go to Agents List** để mở thẻ agent. Trên thanh công cụ 2D, bấm **⋮** để chọn **Canvas**, **Table** hoặc **Graph**. Chuyển sang [3D](https://atoms-vnpt.duckdns.org/?view=agents&mode=3d) để sắp xếp bàn. Chọn một agent để xem workflow, rồi bấm **Workflow Assistant** nếu cần trao đổi. Bấm **+ New Agent** để tạo agent khác. Chuông cạnh **VN/EN** hiển thị các lần tạo và chạy gần đây.
+Sau khi đăng nhập, camera đi từ tòa nhà vào tầng **Agents** một lần. Chọn **2D** để mở thẻ agent. Trên thanh công cụ 2D, bấm **⋮** để chọn **Canvas**, **Table** hoặc **Graph**. Chuyển sang [3D](https://atoms-vnpt.duckdns.org/?view=agents&mode=3d) để sắp xếp bàn. Chọn agent để xem workflow. **Workflow Assistant** mở Query của agent đó. **Activity** hiển thị từng lần chạy, thời gian và kết quả có thể mở rộng. **+ New Agent** chuyển đến phiên trống. Tại bàn ACB, mở **Company DB** hoặc **Database and infrastructure** để duyệt chứng từ và quy định theo đồ thị. Chuông cạnh **VN/EN** hiển thị các lần tạo và chạy gần đây.
 
 Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` trên máy làm việc. Các tên nội bộ như `atomix`, khóa lưu trữ và cấu trúc thư mục được giữ để tương thích với phần mềm gốc. Console Trade Finance nằm ngoài dịch vụ công khai.
 
@@ -53,7 +53,7 @@ Choose **Open factory** to enter as a guest, or use the prefilled demo account o
 
 ## Chat Live
 
-Open **Chat Live** beside the text prompt in **Query** or in an individual workflow's assistant. Choose English or Vietnamese, then **Start mic**. Partial speech appears as a preview. Each finished phrase goes directly to the same builder or workflow editor as a typed request. Try “Build an expense tracker” in Query, then “Limit to 2” in the workflow assistant.
+Open **Chat Live** beside the text prompt in **Query**. **Workflow Assistant** opens that same conversation for the selected agent. Choose English or Vietnamese, then **Start mic**. Partial speech appears as a preview. Each finished phrase goes directly to the same builder or workflow editor as a typed request. Try “Build an expense tracker” in Query, then “Limit to 2” in the workflow assistant.
 
 The private build disables browser speech recognition and external GoMeet links. On the public demo, voice input requires a supported browser, a secure context and microphone permission. The browser may process speech online. ATOMS keeps the resulting text in the conversation and does not store audio. Speech playback reads English replies and can be muted. Use the text field if voice is unavailable. **End live chat** returns to the conversation.
 
@@ -86,7 +86,7 @@ Open [the tour](http://127.0.0.1:4173/), [3D Office](http://127.0.0.1:4173/?view
 
 ## Explore Industry Radar
 
-For a guest, **Go to Agents List** opens the 2D directory with **Industry Radar** at desk 01. Select its card or switch to **3D** and select the robot. The workflow opens with chat closed. Use **Workflow Assistant** to ask about it or request an edit. Choose **Back to agent list** to return to the previous view. The agent card menu provides **Manage agent** for configuration and history.
+Guests arrive in the 3D Agents office with **Industry Radar** at desk 01. Choose **2D** for the directory. Select its card or switch to **3D** and select the robot. The workflow opens with chat closed. Use **Workflow Assistant** to ask about it or request an edit. Choose **Back to agent list** to return to the previous view. The agent card menu provides **Manage agent** for configuration and history.
 
 1. Press **Test workflow**. The three simulated feeds supply eight items. The workflow merges them, removes two duplicates, checks six headlines against a known story and returns five new items.
 2. Click **Computer Vision** or **Novelty agent** to inspect intermediate data. The vision node reads sample image labels. The model node chooses a deterministic response format. No social account or live inference endpoint is connected.
@@ -104,7 +104,7 @@ Select **+ New Agent** and ask Query to **Build an industry news agent for robot
 
 ## Use the factory
 
-1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Go to Agents List** to open the 2D agent directory.
+1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Agents** to return to the 3D desks. The lower floor opens from **Archive**.
 2. Use **+ New Agent** to open Query. Its session picker lets you resume a build. On an ACB demo account the directory shows the three agents assigned to that role.
 3. Open **Archive** for the 3D factory, **Workers** and **Activity**. Its five departments share the selected build. The ten workers represent tasks in those departments. Select a department and a worker to inspect its assignment. Use **Ctrl K** or **Cmd K** for search.
 4. Use **Download tool** after the build. Open the standalone HTML file in a browser to enter, edit and export sample records. Each version has its own storage key. Chat history and records are excluded from the file. Sessions stay in local browser storage, so changing browsers, clearing site data or changing the site origin will change what you see.

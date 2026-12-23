@@ -786,6 +786,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Office' && flat && !editor && !server.active && (
             <CanvasStart
+              key={queryVisit}
               work={work}
               ops={ops}
               choose={workflow}
