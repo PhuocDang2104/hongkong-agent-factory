@@ -48,7 +48,7 @@ function Preview() {
       </> : <p>{t('Không tìm thấy nguồn.','Source not found.')}</p>}
     </article>
   }
-  return <SheetTable state={data} label={t('Chạy thử','Preview')}/>
+  return <SheetTable state={data} label={t('Chạy thử','Preview')} sample/>
 }
 
 export function SampleSheet() {

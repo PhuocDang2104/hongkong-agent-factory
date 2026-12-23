@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  Background, Handle, MarkerType, Position, ReactFlow,
-  type Edge, type Node, type NodeProps, type ReactFlowInstance, type XYPosition,
+  Background, BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
+  type Edge, type EdgeProps, type Node, type NodeProps, type ReactFlowInstance, type XYPosition,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
@@ -21,6 +21,7 @@ type Props = {
   onPositions: (p: NodePositions) => void
   state: Tracker
   busy: boolean
+  reading: boolean
   onCommand: (c: Command) => void
   onSheet: () => void
   onGmail: () => void
@@ -31,12 +32,12 @@ type Props = {
 
 type Tile = Node<{
   id: NodeId; block: Block; stacked: boolean; pill: boolean
-  input: boolean; output: boolean; done: boolean; current: boolean
+  inputs: NodeId[]; output: boolean; done: boolean; current: boolean
   notice: string; order: number; pulse: boolean; open: () => void
 }, 'supplier'>
 
 function SupplierTile({ data, dragging }: NodeProps<Tile>) {
-  const { id, block, stacked, pill, input, output, current, done, notice } = data
+  const { id, block, stacked, pill, inputs, output, current, done, notice } = data
   const accent = {
     ariba: '#0578ca', risk: '#8654e6', suppliers: '#009686', mail: '#2477e7',
     extract: '#107cdf', join: '#01938c', filter: '#3260de', sheet: '#089a60',
@@ -56,7 +57,11 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
       }
     }}
   >
-    {input && <Handle type="target" position={stacked ? Position.Top : Position.Left}/>}
+    {inputs.map((source,i)=>{
+      const offset = (i+1)*100/(inputs.length+1)+'%'
+      return <Handle key={source} id={source} type="target" position={stacked ? Position.Top : Position.Left}
+        style={stacked ? {left:offset} : {top:offset}}/>
+    })}
     <span className="supplier-symbol">
       <SymbolIcon id={id}/>
       {block.skill && <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" draggable={false}/>}
@@ -72,6 +77,16 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
 }
 
 const nodeTypes = { supplier: SupplierTile }
+// Keep the arrow on a solid path. Only the overlay moves, so the head stays
+// the same size and direction during playback and while dragging.
+function SupplierEdge(props: EdgeProps) {
+  const [path] = getBezierPath(props)
+  return <>
+    <BaseEdge path={path} markerEnd={props.markerEnd} style={props.style}/>
+    <path className="supplier-signal" d={path} style={{animationDelay:props.style?.animationDelay}}/>
+  </>
+}
+const edgeTypes = { supplier: SupplierEdge }
 type Board = ReactFlowInstance<Tile, Edge>
 function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
   const left = Math.min(...nodes.map(n => n.position.x)) - (stacked ? 34 : 54)
@@ -83,7 +98,7 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
 }
 
 export function SupplierCanvas({
-  config, onConfig, state, busy, locked, onCommand, onSheet, onGmail,
+  config, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
   onActivity, onSettings, positions, onPositions,
 }: Props) {
   const { t } = useLanguage()
@@ -149,7 +164,7 @@ export function SupplierCanvas({
     else select(inspect === id ? undefined : id)
   }
 
-  const nodes: Tile[] = spots.map(({ id, order, position, input, output, pill }) => {
+  const nodes: Tile[] = spots.map(({ id, order, position, output, pill }) => {
     const current = (id === 'sheet' && (preview || review)) || (drafting && (
       (id === 'gmail' && pending > 0) || (id === 'send' && approved > 0)
     ))
@@ -162,7 +177,8 @@ export function SupplierCanvas({
       height: stacked ? 54 : 78,
       zIndex: current ? 3 : 1,
       data: {
-        id, block: labels[id], stacked, pill, input, output, current, done: !current && completed(id), notice, order,
+        id, block: labels[id], stacked, pill, inputs:links.filter(link=>link[1]===id).map(link=>link[0]),
+        output, current, done: !current && completed(id), notice, order,
         pulse: pulse && reached(id), open: () => open(id),
       },
     }
@@ -172,10 +188,10 @@ export function SupplierCanvas({
     const lit = reached(target)
     const stroke = lit ? '#537cfa' : '#97aac5'
     return {
-      id: source + '-' + target, source, target, type: 'default', selectable: false,
-      className: lit && pulse ? 'supplier-trail' : '',
+      id: source + '-' + target, source, target, targetHandle:source, type: 'supplier', selectable: false,
+      className: reading && order<=4 ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
       style: { stroke, strokeWidth: 1.9, animationDelay: (order - 1) * 125 + 'ms' },
-      markerEnd: { type: MarkerType.ArrowClosed, width: 13, height: 13, color: stroke },
+      markerEnd: { type: MarkerType.ArrowClosed, markerUnits:'userSpaceOnUse', width: 21, height: 21, color: stroke },
     }
   })
   const viewport = frame(nodes, size.width, size.height, stacked)
@@ -211,8 +227,8 @@ export function SupplierCanvas({
     onKeyDown={e => { if (e.key === 'Escape') select(undefined) }}>
     <div className="supplier-board" ref={board}>
       <ReactFlow<Tile, Edge>
-        key={stacked ? 'vertical' : 'horizontal'}
-        nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={setApi}
+        key={(stacked ? 'vertical' : 'horizontal')+structure}
+        nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onInit={setApi}
         minZoom={0.15} maxZoom={2.5} defaultViewport={viewport}
         nodesConnectable={false} nodesFocusable={false} edgesFocusable={false}
         nodesDraggable={!busy && !stacked} elementsSelectable={false}

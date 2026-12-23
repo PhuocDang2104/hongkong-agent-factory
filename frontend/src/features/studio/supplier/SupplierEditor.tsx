@@ -47,7 +47,8 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
   const [modal,setModal] = useState({name:'' as Panel,revision:0})
   const open = (name:Panel)=>setModal({name,revision:state.revision})
   const panel = modal.name
-  const [working,change] = useState(false)
+  const [action,change] = useState<Command['action']>()
+  const working = !!action
   const [error,warn] = useState('')
   const busy = working || status === 'saving'
   const locked = equal(config,state.config)
@@ -73,7 +74,7 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
     if (c.action === 'preview' && (pending || state.scheduled) && panel !== 'replace') return open('replace')
     if (c.action === 'run' && !locked) return
     warn('')
-    change(true)
+    change(c.action)
     try {
       const next = await store.tracker(['preview','run'].includes(c.action) ? {...c,config} : c,state.revision)
       setLocal(next)
@@ -82,7 +83,7 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
       close()
       warn(t('Chưa xác nhận được. Kiểm tra kết nối và tải lại trạng thái trước khi thử lại.',
         'Could not confirm this change. Check sync and reload the latest state before retrying.'))
-    } finally { change(false) }
+    } finally { change(undefined) }
   }
   const labels = {
     sheet:t('Bảng trạng thái','Supplier status'), gmail:'Gmail', settings:t('Cài đặt quy trình','Workflow settings'),
@@ -102,7 +103,7 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
         aria-label={t('Trợ lý workflow','Workflow Assistant')}><Sparkles/><span>{t('Trợ lý workflow','Workflow Assistant')}</span></button>
     </header>
     {error && <div className="sd-warning" role="alert">{error}<button onClick={()=>warn('')}><X/></button></div>}
-    <SupplierCanvas {...review} config={config} positions={positions} onConfig={save}
+    <SupplierCanvas {...review} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
       onPositions={p=>void store.write({supplierPositions:p})} onActivity={showActivity}
       onSheet={()=>open('sheet')} onGmail={()=>open('gmail')} onSettings={()=>open('settings')}/>
     {panel && <Window name={panel} title={labels[panel]} close={close} busy={working}>
