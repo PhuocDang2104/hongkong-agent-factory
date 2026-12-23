@@ -134,7 +134,8 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     await expect(same.locator('#description')).toContainText('Chọn một tab khác')
     await expect(same.locator('#action')).toBeHidden()
     await same.close()
-    await dest.goto(base+'/?view=recorder&demo=dispatch&lang=vi')
+    // On HTTPS, test a different view on the same origin. Loopback also covers a different host.
+    await dest.goto(base+(base.startsWith('https:')?'/?view=recorder&sheet=incidents&lang=vi':'/?view=recorder&demo=dispatch&lang=vi'))
     const wrong=await popup(context,worker,dest)
     await expect(wrong.locator('#description')).toContainText('Cần cùng trang')
     await expect(wrong.locator('#action')).toBeHidden()

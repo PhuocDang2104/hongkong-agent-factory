@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { privateWorkspace, enterpriseEnabled } from './deployment'
+import { privateWorkspace, enterpriseEnabled, recorderEnabled } from './deployment'
 import { EvidenceLookup } from './EnterpriseDetails'
 import { useLanguage } from './language'
 import { dismissDialog } from './factoryMotion'
@@ -78,7 +78,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   const history = t('Lịch sử trò chuyện', 'Chat history')
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
-  const teachingTask = (request:string) => import.meta.env.VITE_ATOMS_RECORDER === 'true'
+  const teachingTask = (request:string) => recorderEnabled
     && /tạo (?:một )?(?:agent|quy trình)|dạy (?:mình|bạn|trợ lý)|làm mẫu|ghi thao tác|tự động|workflow|automate|record a task|build an agent/i.test(request)
 
   function close() {
@@ -199,7 +199,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         </div>
       )}
       <div className="pa-log" ref={log} role="log" aria-label={title} tabIndex={0}>
-        {import.meta.env.VITE_ATOMS_RECORDER === 'true' && !teachingTask(chat.turns.at(-1)?.prompt ?? '') && (
+        {recorderEnabled && !teachingTask(chat.turns.at(-1)?.prompt ?? '') && (
           <a className="pa-recorder-link" href={'/?view=recorder&lang=' + language}>
             <PanelsTopLeft size={18}/>{t('Dạy trợ lý từ video hoặc thao tác', 'Teach from video or actions')}
             <ArrowUpRight size={17}/>

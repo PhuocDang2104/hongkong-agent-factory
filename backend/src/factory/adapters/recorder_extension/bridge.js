@@ -1,7 +1,7 @@
-// Only the loopback Studio may prepare a task. Only the extension popup can start it.
+// Only the packaged Studio may prepare a task. Only the extension popup can start it.
 (() => {
   const here = new URL(location.href)
-  if (!['8104','8080'].includes(here.port) || here.pathname !== '/' ||
+  if ((here.protocol==='https:' ? here.port!=='' : !['8104','8080'].includes(here.port)) || here.pathname !== '/' ||
       here.searchParams.get('view') !== 'recorder' || here.searchParams.has('sheet') ||
       here.searchParams.has('demo') || here.searchParams.has('recipe') || globalThis.atomsBridge) return
   globalThis.atomsBridge = true

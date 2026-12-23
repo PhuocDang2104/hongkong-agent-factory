@@ -1,17 +1,27 @@
 """Build a deterministic unpacked MV3 download using an explicit list of source files."""
+import json
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+PUBLIC_HOST = "atoms-vnpt.duckdns.org"
 FILES = ("manifest.json", "worker.js", "bridge.js", "page.js", "popup.html", "popup.css", "popup.js")
 
 
-@lru_cache(maxsize=1)
-def extension_archive():
+@lru_cache(maxsize=2)
+def extension_archive(public: bool = False):
     folder = Path(__file__).with_name("recorder_extension")
     output = BytesIO()
     with ZipFile(output, "w") as archive:
         for name in FILES:
-            archive.writestr(ZipInfo(name), (folder / name).read_bytes(), compress_type=ZIP_DEFLATED)
+            data = (folder / name).read_bytes()
+            if public and name == "manifest.json":
+                manifest = json.loads(data)
+                matches = [f"https://{PUBLIC_HOST}/*"]
+                manifest["host_permissions"] = matches
+                manifest["content_scripts"][0]["matches"] = matches
+                manifest["version"] = "1.0.1"
+                data = json.dumps(manifest, indent=2).encode()
+            archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
     return output.getvalue()

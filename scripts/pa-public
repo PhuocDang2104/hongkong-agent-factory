@@ -1,0 +1,93 @@
+# Sourced only by scripts/vnpt-gcp on the verified host.
+pa_build() {
+  local state="$root/deploy/pa/$rev" image="vnpt-factory-pa:$rev"
+  test -s "$root/deploy/sovereign/secrets/openai"
+  test ! -L "$state"
+  mkdir -p "$state"
+  if ! test -s "$state/catalog.json"; then
+    install -d -m 755 "$state/examples"
+    install -m 644 "$root/deploy/pa/fixtures/"{one,two,three}.webm "$state/examples/"
+    (cd "$state/examples" && sha256sum -c - <<'HASH'
+a1f33c7dc40b886f8adc67c1e5ca6dc7d7eb80a1e4ab32acafc48a5b973a390c  one.webm
+e79cb3486256ba850073f9f7313603b993da0a19c56849011d4378e1f0760d17  two.webm
+1132558e14702fdc67fe20cb2a6b730945df411f0b88b123fe1f413b5f4fe744  three.webm
+HASH
+    )
+  fi
+  build backend --target sovereign -t "$image"
+  cp "$out/backend.log" "$out/public-pa.log"
+  if ! test -s "$state/catalog.json"; then
+    # Two fixed reads in a temporary container without network or model credentials.
+    isolated --pull never -v "$root/deploy/sovereign/run:/run/edition:ro" "$image" python -c '
+import json
+from factory.adapters.training_graph import query_graph
+from factory.domain.training_graph import TABLES
+c = query_graph()
+assert set(c["tables"]) == set(TABLES) and len(c["paths"]) >= 5 and "join" in c["skills"]
+print(json.dumps(c))' > "$state/catalog.tmp"
+    chmod 444 "$state/catalog.tmp"
+    mv "$state/catalog.tmp" "$state/catalog.json"
+  fi
+  isolated --pull never -e PA_PUBLIC=1 -v "$state/catalog.json:/run/training/catalog.json:ro" "$image" python -c '
+from factory.entrypoints.pa_graph import catalog, sample
+c = catalog()
+assert len(c["tables"]) == 8 and all(sample(kind) for kind in ("rest", "sheets", "excel"))
+print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
+  build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=public
+  cp "$out/frontend.log" "$out/public-web.log"
+  isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
+  compose config --quiet
+}
+
+pa_smoke() {
+  local base=https://atoms-vnpt.duckdns.org sid
+  sid=$(cat /proc/sys/kernel/random/uuid)
+  local headers=(-H 'Sec-Fetch-Site: same-origin' -H "X-Recorder-Session: $sid")
+  test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/pa/learn/context")" = 403
+  test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "${headers[@]}" -H 'Origin: https://foreign.invalid' \
+    -H 'Content-Type: application/json' --data '{}' "$base/api/pa/learn/chat")" = 403
+  curl -fsS --max-time 18 "${headers[@]}" "$base/api/pa/learn/context" | python3 -c '
+import sys, json
+r = json.load(sys.stdin)
+assert len(r["catalog"]["tables"]) == 8 and r["model"] == "gpt-6.2-sol"
+assert r["draft"] is None and r["job"] is None
+print("Public PA", r["model"], r["catalog"]["edition"])'
+  curl -fsS --max-time 10 "$base/downloads/atoms-recorder.zip" | python3 -c '
+from io import BytesIO
+from zipfile import ZipFile
+import json, sys
+with ZipFile(BytesIO(sys.stdin.buffer.read())) as z:
+    assert not z.testzip()
+    assert json.loads(z.read("manifest.json"))["host_permissions"] == ["https://atoms-vnpt.duckdns.org/*"]'
+  local clip
+  for clip in one two three; do
+    curl -fsS --max-time 15 "$base/practice-video/$clip.webm" | cmp - "$root/deploy/pa/$rev/examples/$clip.webm"
+  done
+}
+
+pa_check() {
+  local suite live=1 dir
+  case "$1" in
+    chat) suite=pa-conversation.spec ;;
+    extension) suite=pa-extension.spec ;;
+    screen) suite=pa-surface.spec; live=0 ;;
+    video) suite=pa-independent.spec ;;
+    voice) suite="pa-webrtc.spec --grep default|parallel.review.with.spoken" ;;
+    *) echo 'Expected chat | extension | screen | video | voice' >&2; return 64 ;;
+  esac
+  dir=$(mktemp -d "$out/pa-$1.XXXXXX")
+  echo "Evidence $dir"
+  if [[ "$1" = voice ]]; then install -m 600 "$root/deploy/pa/fixtures/voice-answer.wav" "$dir/"; fi
+  docker run --rm --pull never --user "$(id -u):$(id -g)" --cpus=2 --memory=3g --shm-size=512m \
+    --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
+    -e VNPT_FACTORY_PUBLIC_URL=https://atoms-vnpt.duckdns.org -e VNPT_MESA=1 \
+    -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e SUITE="$suite" \
+    -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+    -v "$dir:/evidence" atoms-recorder-qa:display-1.57 sh -ec '
+      export DISPLAY=:44
+      Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
+      sleep 1
+      openbox --sm-disable >/tmp/wm.log 2>&1 &
+      sleep 1
+      pnpm exec playwright test $SUITE --reporter=list' | tee "$dir/run.log"
+}

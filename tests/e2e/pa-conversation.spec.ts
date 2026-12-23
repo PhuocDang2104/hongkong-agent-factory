@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
 import {shot} from './session'
 
 const live=process.env.PA_LIVE==='1'
@@ -9,6 +10,7 @@ const recorder='/?view=recorder&lang=vi'
 const canvas='/?view=canvas&lang=vi'
 test.use({actionTimeout:14000,launchOptions:{executablePath:process.env.PA_CHROME,headless:false,args:['--disable-dev-shm-usage']}})
 test.beforeEach(async({page})=>{
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
   test.setTimeout(245000)
   await page.emulateMedia({reducedMotion:'reduce'})
   page.on('pageerror',e=>{throw e})
@@ -164,15 +166,16 @@ test('agent understands the selected employee desk, workflow and visible limits'
   test.skip(!live)
   await p.goto('/login')
   await p.locator('#sign-in button[type=submit]').press('Enter')
-  await p.waitForURL(/view=building/)
-  await p.goto('/?view=agents')
+  await p.waitForURL(/view=agents/,{waitUntil:'commit'})
+  await p.goto('/?view=agents&mode=2d')
   await p.locator('.agent-card .tool-info').first().click()
   await tap(p,'Workflow assistant')
-  const input=p.getByLabel('Edit workflow',{exact:true})
+  const input=p.locator('.query-body').getByLabel('Message Query')
   await input.fill('Limit to 3')
   await input.press('Enter')
   const nodes=p.locator('.react-flow__node')
   await expect(nodes).toHaveCount(5)
+  await tap(p,'Close panel')
   await tap(p,'Chat with personal assistant')
   const info=await ask(p,'What does the agent I have open do, and how many rows does its limit keep?')
   expect(info.reply).toMatch(/3|three/i)

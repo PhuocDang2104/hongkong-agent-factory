@@ -1,0 +1,48 @@
+# Public PA has no listener on the host and no route to the office database.
+x-pa: &pa
+  image: ${PA_IMAGE:?}
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+  pids_limit: 96
+  logging: {driver: json-file, options: {max-size: "3m", max-file: "2"}}
+  healthcheck:
+    test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
+    interval: 5s
+    timeout: 4s
+    retries: 12
+services:
+  web:
+    networks: [pa_web]
+    volumes:
+      - ${PA_STATE:?}/examples:/run/pa-examples:ro
+    depends_on:
+      recorder: {condition: service_healthy}
+  pa_graph:
+    <<: *pa
+    command: [uvicorn, factory.entrypoints.pa_graph:app, --host, "0.0.0.0", --port, "8000", --no-access-log]
+    networks: [pa_catalog]
+    mem_limit: 180m
+    cpus: 0.5
+    environment: {PA_PUBLIC: "1"}
+    volumes:
+      - ${PA_STATE:?}/catalog.json:/run/training/catalog.json:ro
+  recorder:
+    <<: *pa
+    command: [uvicorn, factory.entrypoints.recorder:app, --host, "0.0.0.0", --port, "8000", --no-access-log,
+              --limit-concurrency, "36", --ws-max-size, "340000", --ws-max-queue, "6", --ws-per-message-deflate, "false"]
+    networks: [pa_web, pa_catalog, recorder_out]
+    mem_limit: 640m
+    cpus: 1
+    depends_on:
+      pa_graph: {condition: service_healthy}
+    environment: {PA_PUBLIC: "1", OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    secrets: [pa_model]
+networks:
+  pa_web: {internal: true}
+  pa_catalog: {internal: true}
+  recorder_out: {}
+secrets:
+  pa_model: {file: /srv/vnpt-agent-factory/deploy/sovereign/secrets/openai}

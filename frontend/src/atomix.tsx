@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { privateWorkspace } from './features/studio/deployment'
+import { privateWorkspace, recorderEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
 import '@fontsource-variable/inter'
@@ -8,7 +8,7 @@ import '@fontsource/dm-mono/400.css'
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
-if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && params.get('view') === 'recorder') {
+if (recorderEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(
       ({ Recorder }) => createRoot(root).render(<Recorder />))

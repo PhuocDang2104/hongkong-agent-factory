@@ -36,7 +36,7 @@ server {
         proxy_read_timeout 8s;
         proxy_pass http://api:8000;
     }
-    # The public demo never accepts uploads or forwards a paid recognition request.
+    # The legacy VNPT upload and recognition endpoints remain disabled.
     location = /api/vnpt/capabilities {
         default_type application/json;
         return 200 '{"stt":false,"ocr":false}';

@@ -16,7 +16,7 @@ rev=$(git rev-parse 'HEAD^{tree}')
 # Documentation commits do not change the running images or the test suite.
 current=
 case "${1:-}" in
-  smoke) current="$root/deploy/current" ;;
+  smoke|pa-check) current="$root/deploy/current" ;;
   verify-private|package-private|verify-package) current="$root/deploy/private/current" ;;
 esac
 if [[ -n "$current" ]]; then
@@ -31,7 +31,13 @@ export STUDIO_SECRETS="$root/deploy/secrets"
 export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
 private_web="atoms-private-web:$rev"
 compose() {
-  docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "$@"
+  local overlay=()
+  if git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
+    export PA_STATE="$root/deploy/pa/$rev" PA_IMAGE="vnpt-factory-pa:$rev"
+    test -s "$PA_STATE/catalog.json"
+    overlay=(-f infra/deploy/gcp/pa.yaml)
+  fi
+  docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "${overlay[@]}" "$@"
 }
 build() {
   # Same base digests and frozen lockfiles. Alpine drops older patch packages from the index.
@@ -52,6 +58,7 @@ if [[ ${1:-} == recorder-* ]]; then
   source scripts/recorder-test
   exit 0
 fi
+source scripts/pa-public
 case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)
@@ -64,8 +71,7 @@ case "${1:-}" in
     ;;
   build)
     build backend -t "$STUDIO_API"
-    build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix
-    cp "$out/frontend.log" "$out/public-web.log"
+    pa_build
     build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
     ;;
   private)
@@ -154,6 +160,13 @@ case "${1:-}" in
       isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --pull never --wait --wait-timeout 100 -d web
+      if ! git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
+        # A pre-PA rollback must also retire the two unreferenced public workers.
+        for service in recorder pa_graph; do
+          id=$(docker ps -q --filter label=com.docker.compose.project=vnpt-factory --filter "label=com.docker.compose.service=$service")
+          if [[ "$id" =~ ^[a-f0-9]{12}$ ]]; then docker stop "$id"; fi
+        done
+      fi
     elif [[ "$1" == web ]]; then
       previous=$(cat "$root/deploy/current")
       [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
@@ -186,6 +199,10 @@ case "${1:-}" in
     echo "$rev" > "$root/deploy/current"
     compose ps
     ;;
+  pa-check)
+    test "$(cat "$root/deploy/current")" = "$rev"
+    pa_check "${2:-}"
+    ;;
   smoke)
     test "$(cat "$root/deploy/current")" = "$rev"
     origin=https://atoms-vnpt.duckdns.org
@@ -197,6 +214,7 @@ case "${1:-}" in
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
+    pa_smoke
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
       -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \

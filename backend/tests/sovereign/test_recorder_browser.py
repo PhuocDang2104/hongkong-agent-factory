@@ -29,6 +29,15 @@ def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
     assert zipped == extension_archive()
 
 
+def test_public_download_has_only_the_canonical_https_studio():
+    with ZipFile(BytesIO(extension_archive(True))) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["host_permissions"] == ["https://atoms-vnpt.duckdns.org/*"]
+        assert manifest["content_scripts"][0]["matches"] == manifest["host_permissions"]
+        assert manifest["permissions"] == ["activeTab", "scripting", "storage", "alarms"]
+    assert extension_archive() != extension_archive(True)
+
+
 @pytest.mark.parametrize("kind", ["rest", "sheets", "excel"])
 def test_real_provider_adapters_with_synthetic_responses_and_refresh(tmp_path, kind):
     settings = tmp_path / "config.json"

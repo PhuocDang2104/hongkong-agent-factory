@@ -25,8 +25,10 @@ COPY --from=build /app/frontend/dist /usr/share/nginx/html
 ARG VITE_ATOMS_PRIVATE=false
 LABEL io.atoms.private=$VITE_ATOMS_PRIVATE
 ARG VITE_ATOMS_RECORDER=false
-RUN if [ "$VITE_ATOMS_RECORDER" = true ]; then \
+RUN if [ "$VITE_ATOMS_RECORDER" = true ] || [ "$VITE_ATOMS_RECORDER" = public ]; then \
     test "$PRODUCT" = atomix && test "$VITE_ATOMS_PRIVATE" = false && \
+    mode=local && if [ "$VITE_ATOMS_RECORDER" = public ]; then mode=public; fi && \
+    cp /tmp/sites/recorder.$mode /etc/nginx/conf.d/00-recorder.conf && chmod 644 /etc/nginx/conf.d/00-recorder.conf && \
     cp /tmp/sites/recorder.inc /etc/nginx/recorder.inc && chmod 644 /etc/nginx/recorder.inc && \
     sed -i '/^    listen 8080;/a\    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(self), display-capture=(self)" always;' /etc/nginx/conf.d/default.conf && \
     sed -i '/^    location \/api\/ {/i\    include /etc/nginx/recorder.inc;' /etc/nginx/conf.d/default.conf && \

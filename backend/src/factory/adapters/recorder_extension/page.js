@@ -18,7 +18,9 @@
     const button=tag==='button'||el.getAttribute('role')==='button'
     const check=['checkbox','radio'].includes(type)
     if(button){
-      const practice=['127.0.0.1','localhost'].includes(location.hostname)&&el.form?.classList.contains('lr-config')
+      const practice=chrome.runtime.getManifest().host_permissions.includes(location.protocol+'//'+location.hostname+'/*')&&
+        (location.protocol==='https:' ? !location.port : ['8104','8080'].includes(location.port))&&
+        new URL(location.href).searchParams.get('view')==='recorder'&&el.form?.classList.contains('lr-config')
       if((el.form&&type==='submit'&&!practice)||type==='reset'||el.hasAttribute('formaction'))return
     }else if(!(tag==='select'&&!el.multiple)&&tag!=='textarea'&&
       !(tag==='input'&&(check||['text','number','search','date','time'].includes(type))))return

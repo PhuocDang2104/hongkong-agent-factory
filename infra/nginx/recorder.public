@@ -1,0 +1,5 @@
+# Caddy terminates TLS and sets X-Forwarded-Proto. The mirror has no PA routes.
+map "$http_x_forwarded_proto:$http_host" $pa_origin {
+    default "";
+    "https:atoms-vnpt.duckdns.org" "https://atoms-vnpt.duckdns.org";
+}
