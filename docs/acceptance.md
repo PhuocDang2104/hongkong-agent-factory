@@ -1,5 +1,32 @@
 # Nghiệm thu ATOMS
 
+## Workflow Assistant, lịch sử chạy và đồ thị ACB · 23/12/2026
+
+Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51310810949).
+
+| Bộ kiểm thử | Kết quả | Phạm vi |
+|---|---:|---|
+| API công khai | 42/42 | Hợp đồng VNPT và các hồ sơ ACB |
+| Frontend | 141/141 | 17 tệp kiểm thử, lint, TypeScript và build |
+| Enterprise | 171/171 | PostgreSQL, RLS, lịch sử, phòng ban, phê duyệt và đăng ký kỹ năng |
+| HTTPS công khai | 26/26 | [Đăng nhập và chuyển cảnh](../tests/e2e/atoms.spec.ts), [phòng làm việc](../tests/e2e/public-office.spec.ts), [mua sắm](../tests/e2e/acb.spec.ts), [ATM và tuân thủ](../tests/e2e/bfsi.spec.ts) |
+| Enterprise trên trình duyệt | 6/6 | [Canvas](../tests/e2e/upgrade-canvas.spec.ts), [Quy trình và đồ thị](../tests/e2e/upgrade.spec.ts) |
+| Hồi quy giao diện nội bộ | 14/14 | [Hội thoại, lịch sử và điều hướng](../tests/e2e/workspace-nav.spec.ts) cùng các tình huống áp dụng cho bản nội bộ |
+
+Chỉ tính các bài áp dụng cho môi trường tương ứng. Bộ công khai bỏ qua một bài dành cho bản nội bộ, bộ nội bộ bỏ qua tám bài dành cho bản công khai. Các bộ có thể dùng chung tình huống. Khi khởi động lại API Enterprise, ba lần kiểm tra đầu trả HTTP 502. Lần thử lại thành công và truy vấn GraphRAG qua socket staging trả đúng `MS-01`. Các bài trình duyệt Enterprise dùng dữ liệu diễn tập và chế độ `FIXTURE`.
+
+Lần đầu chạy `sovereign-qa`, một bài vượt thời gian chờ 5 giây khi chuyển Canvas từ desktop xuống 390 px. Trình duyệt nhận đủ sáu nút nhưng chưa tìm thấy bảy đường nối. Tám lần đổi qua lại giữa 390 và 1440 px trên cùng bản dựng sau đó đều hiện đủ bảy cạnh và một liên kết Decision Model. [Kiểm tra Canvas điện thoại](images/agent-views/unified/upgrade-canvas-mobile.png) đạt khi chạy lại nguyên bộ với cùng điều kiện và thời gian chờ. Chưa xác định được nguyên nhân của lần đầu.
+
+Kiểm tra bổ sung qua HTTPS trên trình duyệt mới xác nhận lịch sử từ trình chỉnh sửa cũ chỉ nhập một lần sau khi tải lại. Hỏi `What does this workflow do?` rồi gửi `Limit to 3` cập nhật đúng Canvas đang mở. Thẻ Activity của lần chạy mua sắm mở được chi tiết `DC-04`. Chuyển sang New Agent hai lần từ tab Skills vẫn cho một phiên trống. Đồ thị hồ sơ không tràn ngang ở 320 px.
+
+### Đối chiếu từng yêu cầu
+
+- [Đăng nhập](https://atoms-vnpt.duckdns.org/login?lang=vi) điền sẵn tài khoản mua sắm. Hai tài khoản bổ sung dùng [liên kết kiểm thử](bfsi-roles.md). Camera hiện lối vào, lùi ra để thấy toàn tháp rồi tiến vào [tầng Agents](images/agent-views/unified/arrival-agents.png) một lần. Mở lại Agents hoặc tải lại trang vào thẳng bàn làm việc. Khi giảm chuyển động, cảnh vào thẳng tầng. **Archive** mở tầng Agentic Factory.
+- [Workflow Assistant](images/agent-views/unified/workflow-query.png) và **Edit in Query** dùng hội thoại của cùng agent. Có thể đặt câu hỏi, chỉnh bộ lọc và giới hạn trên đồ thị. [+ New Agent](images/agent-views/unified/workflow-new.png) mở Canvas và Query trống. Lịch sử cá nhân lưu riêng.
+- [Activity](images/agent-views/unified/workflow-activity.png) hiển thị thẻ thời gian, trạng thái, phiên bản và nguồn kích hoạt. Mở thẻ bằng chuột hoặc Enter để đọc kết quả. Bản công khai giữ 15 lần chạy thành công gần nhất cho mỗi bàn trong trình duyệt. Enterprise lọc release theo quyền trước khi lấy 100 lượt chạy gần nhất của workspace và hiển thị theo bàn. Chạy thử trên Canvas chỉ tạo kết quả kiểm thử.
+- [Database and infrastructure](images/agent-views/unified/bank-graph.png) mở từ Company DB trên tầng 3D hoặc từ danh sách 2D. Biểu tượng khối ngân hàng và cơ sở dữ liệu dùng SVG phối cảnh. Tìm `RFQ-003-2` để đọc lý do yêu cầu `PR-26-003` có ba báo giá nhưng chỉ hai nhà cung cấp. Mở `MS-01` để đối chiếu tại chỗ. [Tra cứu DC-04 trên điện thoại](images/agent-views/unified/acb-mobile.png).
+- [Thư viện VNPT](images/agent-views/unified/vnpt-tools.png) có 12 lựa chọn. [SmartBOT RAG](images/agent-views/unified/smartbot-rag.png) tra cứu cục bộ theo mã hoặc chủ đề, trích quy định từ phạm vi tài khoản hoặc yêu cầu làm rõ khi thiếu căn cứ. Đăng ký Enterprise là `vnpt.smartbotRag@1` ở chế độ `FIXTURE`. Chưa gọi API RAG của VNPT. [Giới hạn tích hợp](vnpt-ai.md).
+
 ## Hồ sơ và quy định · 23/12/2026
 
 Đã bổ sung [kiểm thử thư viện](../tests/e2e/acb.spec.ts), [chọn bằng chứng trên điện thoại](../tests/e2e/bfsi.spec.ts) và [đối chiếu báo giá](../frontend/tests/bank.test.ts). Với dữ liệu mô phỏng, tìm `RFQ-003-2` trong Mua sắm phải mở `PR-26-003`, giải thích vì sao ba báo giá từ hai nhà cung cấp chưa đạt yêu cầu và cho đọc `MS-01` tại chỗ. Kiểm tra cả tìm kiếm không dấu, tải tài liệu, phím Escape và tiêu điểm sau khi đóng.

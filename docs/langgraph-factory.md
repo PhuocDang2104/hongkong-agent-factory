@@ -321,13 +321,15 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 
 Ảnh chụp ATOMS trên cloud với tài khoản diễn tập mua sắm
 
-| [Danh sách 2D](images/agent-views/navigation/agents-2d.png) | [Bàn làm việc 3D](images/agent-views/navigation/agents-3d.png) |
+| [Danh sách 2D](images/agent-views/navigation/agents-2d.png) | [Bàn làm việc 3D](images/agent-views/unified/arrival-agents.png) |
 |---|---|
-| [![Ba agent của nhân viên mua sắm](images/agent-views/navigation/agents-2d.png)](images/agent-views/navigation/agents-2d.png) | [![Các bàn agent trong mô hình tòa nhà VNPT](images/agent-views/navigation/agents-3d.png)](images/agent-views/navigation/agents-3d.png) |
-| [Workflow khi vừa mở agent](images/agent-views/navigation/workflow.png) | [Workflow Assistant sau khi bật](images/agent-views/navigation/workflow-assistant.png) |
-| [![Workflow đối chiếu mua sắm trên toàn màn hình](images/agent-views/navigation/workflow.png)](images/agent-views/navigation/workflow.png) | [![Khung trợ lý workflow bên phải](images/agent-views/navigation/workflow-assistant.png)](images/agent-views/navigation/workflow-assistant.png) |
+| [![Ba agent của nhân viên mua sắm](images/agent-views/navigation/agents-2d.png)](images/agent-views/navigation/agents-2d.png) | [![Các bàn agent trong mô hình tòa nhà VNPT](images/agent-views/unified/arrival-agents.png)](images/agent-views/unified/arrival-agents.png) |
+| [Workflow khi vừa mở agent](images/agent-views/unified/workflow.png) | [Workflow Assistant mở Query của agent](images/agent-views/unified/workflow-query.png) |
+| [![Workflow đối chiếu mua sắm trên toàn màn hình](images/agent-views/unified/workflow.png)](images/agent-views/unified/workflow.png) | [![Khung trợ lý workflow bên phải](images/agent-views/unified/workflow-query.png)](images/agent-views/unified/workflow-query.png) |
 
-[Menu chọn cách hiển thị](images/agent-views/navigation/layouts.png) · [Archive và năm phòng ban](images/agent-views/navigation/factory-archive.png) · [Agents trên điện thoại](images/agent-views/navigation/agents-mobile.png) · [Canvas Enterprise trên điện thoại](images/agent-views/navigation/enterprise-mobile.png)
+[Activity và kết quả chạy](images/agent-views/unified/workflow-activity.png) · [Phiên tạo agent](images/agent-views/unified/workflow-new.png) · [Đồ thị hồ sơ ACB](images/agent-views/unified/bank-graph.png)
+
+[Menu chọn cách hiển thị](images/agent-views/navigation/layouts.png) · [Archive và năm phòng ban](images/agent-views/navigation/factory-archive.png) · [Agents trên điện thoại](images/agent-views/navigation/agents-mobile.png) · [Canvas Enterprise trên điện thoại](images/agent-views/unified/upgrade-canvas-mobile.png)
 
 | Vị trí | Thao tác | Ý nghĩa |
 |---|---|---|
@@ -336,7 +338,7 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 | [Knowledge Graph](../frontend/src/features/studio/KnowledgeGraph.tsx) | Kéo nền hoặc nút, thu phóng, tìm tên, lọc loại, chọn nút, mở Local Graph rồi đổi độ sâu | Agent tím, Skill xanh ngọc, Tool cam, Workflow xanh dương. Có chú giải, biểu tượng, chiều liên kết, phiên bản, nơi sử dụng và tác động. Nền trắng khi ở chế độ sáng. |
 | Archive | Xem Agentic Factory 3D, Workers và Activity | Năm phòng ban thực hiện các đầu việc cố định. Người dùng cấu hình agent do nhà máy tạo. |
 
-[Graph của bản độc lập](../frontend/src/features/studio/knowledgeMap.ts) dựng từ workflow trong trình duyệt. Graph Enterprise lấy dữ liệu đã lọc qua API. Để quản lý bàn Enterprise, vào **+ New Agent → Enterprise**, đóng khung Query rồi chọn **Agents**, hoặc chọn **Open Agents** sau Apply.
+[Graph của bản độc lập](../frontend/src/features/studio/knowledgeMap.ts) dựng từ workflow trong trình duyệt. Graph Enterprise lấy dữ liệu đã lọc qua API. Để quản lý bàn Enterprise, vào **+ New Agent → Enterprise**, đóng khung Query rồi chọn **Agents → 2D**, hoặc chọn **Open Agents** sau Apply.
 
 <a id="engine"></a>
 
