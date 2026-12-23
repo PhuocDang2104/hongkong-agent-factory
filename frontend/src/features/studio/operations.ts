@@ -1,5 +1,6 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
+import { account, rowsKey } from './shared'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
@@ -307,7 +308,7 @@ export function summarizeRecords(desk: Desk, saved: unknown) {
   return {
     lines,
     summary: rows.length
-      ? 'Local report · v' + desk.version
+      ? (account ? 'Workspace report · v' : 'Local report · v') + desk.version
       : 'No entries yet. Open tool to add sample data.',
   }
 }
@@ -390,7 +391,8 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
     const report = desk.bank && reportFor(desk.session.versions[0].request)
     if (report && desk.bank) return { ...exceptions(desk.bank, report, vi), seen: state.seen }
     const key = 'atomix.tool.' + desk.id + '.' + desk.version
-    const rows: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    const rows: unknown = account ? account.read(rowsKey(desk.id,desk.version)) ?? []
+      : JSON.parse(localStorage.getItem(key) ?? '[]')
     output = { ...summarizeRecords(desk, rows), seen: state.seen }
   } else if (action === 'package') {
     const spec = desk.session.versions[desk.version - 1].spec

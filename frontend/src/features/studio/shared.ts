@@ -5,6 +5,7 @@ import type { Receipt, Registry } from './operations'
 type Items = Record<string, unknown>
 type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
 export type RunEntry = { desk: string; receipt: Receipt }
+export const rowsKey = (desk: string, version: number) => 'rows:'+desk+':'+version
 type Patch = { items: Items; runs: RunEntry[] }
 type Listener = (changed: Set<string>) => void
 type Status = 'saved' | 'saving' | 'offline' | 'conflict' | 'rejected' | 'expired'
@@ -99,6 +100,7 @@ export class AccountStore {
         p.runs.some(({desk,receipt}) => {
           const config = 'desk:'+desk
           return rejected.has(config) || keys.has('session:'+desk) ||
+            (receipt.action === 'report' && keys.has(rowsKey(desk,receipt.version))) ||
             (keys.has(config) && (receipt.trigger === 'Scheduled' || !equal(p.items[config],remote.items[config]))) ||
             (receipt.trigger === 'Canvas' && keys.has('flow:'+desk))
         })
@@ -206,8 +208,7 @@ export class AccountStore {
 
 export let account: AccountStore | undefined
 let opening: Promise<void> | undefined
-export async function connectAccount() {
-  const role = employeeSession()
+export async function connectAccount(role = employeeSession()) {
   if (!role || account) return
   if (!opening) {
     const store = new AccountStore(staff[role].username)

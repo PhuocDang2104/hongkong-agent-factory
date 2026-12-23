@@ -24,7 +24,7 @@ function RunCard({ at, label, trigger, version, status, children }: RunCardProps
   const ok = !status || ['OK', 'COMPLETED'].includes(status)
   const Icon = ok ? CircleCheck : CircleAlert
   return (
-    <details className="run-card" data-review={!ok}>
+    <details className="run-card" data-review={!ok} data-failed={status === 'FAILED'}>
       <summary>
         <Icon />
         <span>

@@ -6,6 +6,8 @@
 .run-card { border-radius: 15px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--paper); --status-color: #078264 }
 .evening .run-card { --status-color: #50d6ad }
 .run-card[data-review=true] { --status-color: #ca7b07 }
+.run-card[data-failed=true] { --status-color: #c13448 }
+.evening .run-card[data-failed=true] { --status-color: #ff92a3 }
 .run-card:is(:hover,[open]) { border-color: color-mix(in srgb, var(--primary) 40%, var(--edge)) }
 .run-card summary { display: flex; align-items: start; gap: 10px; cursor: pointer; padding: 16px; list-style: none; font-size: 14px }
 .run-card summary::-webkit-details-marker { display: none }
@@ -14,7 +16,13 @@
 .run-card summary > span { flex: 1; min-width: 0 }
 .run-card summary small, .run-card time { color: var(--sub); font-size: 12px }
 .run-card summary small { margin-left: 9px }
-.run-card time { display: block; font-variant-numeric: tabular-nums; margin: 4px 0 9px }
+.run-card time { display: block; font-variant-numeric: tabular-nums; margin: 5px 0 9px; padding: 0; border: 0 }
+.run-card > summary { border-radius: 14px; outline-offset: -2px }
+.run-card[open] > summary { border-radius: 14px 14px 0 0 }
+.run-card[open] > summary time { margin-bottom: 0 }
+.run-card[open] > summary > span > span { display: none }
+.run-detail > p:first-child { margin: 0 0 6px }
+.run-detail > strong { font-weight: 600 }
 .run-card summary span span { display: block; line-height: 1.5 }
 .run-card[open] > summary > svg:last-child { transform: rotate(180deg) }
 .run-detail { padding: 14px 18px; border-top: 1px solid var(--edge); font-size: 14px; line-height: 1.6; overflow: auto }

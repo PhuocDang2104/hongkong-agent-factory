@@ -155,6 +155,8 @@ class Run(Model):
     receipt: Receipt
 
 
+Row = Annotated[list[Annotated[str, Field(max_length=512)]], Field(min_length=1, max_length=65)]
+Rows = TypeAdapter(Annotated[list[Row], Field(max_length=5000)])
 kinds = {key: TypeAdapter(schema) for key, schema in {
     "session": Session, "flow": Graph, "desk": Desk, "layout": dict[Key, int],
     "recipes": list[Recipe], "sets": list[Bundle],
@@ -173,6 +175,9 @@ class Change(BaseModel):
         if not self.items and not self.runs:
             raise ValueError("Empty write")
         for key, body in self.items.items():
+            if re.fullmatch(r"rows:[a-z0-9][a-z0-9_-]{0,99}:[1-9][0-9]{0,5}", key):
+                Rows.validate_python(body, strict=True)
+                continue
             kind, _, desk = key.partition(":")
             if kind not in kinds or (kind in {"session", "desk", "flow"}) != bool(desk):
                 raise ValueError("Invalid item")

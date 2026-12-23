@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { Cloud, CloudOff } from 'lucide-react'
 import { useLanguage } from './language'
 import { scoped } from './employee'
-import { loadWorkspace } from './factory'
+import { building, loadWorkspace, type Session } from './factory'
 import { recipeKey, validRecipe, type Recipe } from './recipes'
 import { setKey, validSet, type SkillSet } from './skillCatalog'
 import { withLegacyChat } from './useWorkshop'
 import { localRegistry } from './useOperations'
-import { account, type AccountStore, type RunEntry } from './shared'
+import { account, equal, rowsKey, type AccountStore, type RunEntry } from './shared'
 import './account-sync.css'
 
 function useSync(store: AccountStore) {
@@ -43,7 +43,15 @@ async function importLocal(store: AccountStore) {
   for (const s of loadWorkspace(true).sessions.map(withLegacyChat)) {
     if (!s.versions.length && !s.messages.length && !s.skills?.length) continue
     const id = s.id
-    if (!store.read('session:'+id)) items['session:'+id] = s
+    const original = store.read<Session>('session:'+id)
+    if (!original) items['session:'+id] = s
+    s.versions.forEach((revision,index) => {
+      const key = rowsKey(id,index+1)
+      if (revision.error || building(revision) || store.read(key) ||
+          (original && !equal(original.versions[index]?.spec,revision.spec))) return
+      const rows = read('atomix.tool.'+id+'.'+(index+1))
+      if (Array.isArray(rows) && rows.length) items[key] = rows
+    })
     const graph = read(scoped('atomix.flow.v1.desk:'+id))?.graph
     if (graph && !store.read('flow:'+id)) items['flow:'+id] = graph
     if (legacy[id] && !store.read('desk:'+id)) {
@@ -75,8 +83,8 @@ export function AccountStorage({store}: {store: AccountStore}) {
   const [notice,report] = useState('')
   const sync = async () => {
     if (!window.confirm(t(
-      'Chia sẻ agent, tin nhắn Query, workflow, cấu hình, lịch sử chạy và kỹ năng cũ với mọi người dùng tài khoản demo này? Chỉ nhập dữ liệu mẫu. Các mục trùng được giữ theo bản trên máy chủ.',
-      'Share old agents, Query messages, workflows, settings, run history and skills with everyone using this demo account? Import synthetic data only. Existing account items take precedence.'))) return
+      'Chia sẻ agent, tin nhắn Query, workflow, cấu hình, lịch sử chạy, dữ liệu công cụ và kỹ năng cũ với mọi người dùng tài khoản demo này? Chỉ nhập dữ liệu mẫu. Các mục trùng được giữ theo bản trên máy chủ.',
+      'Share old agents, Query messages, workflows, settings, run history, tool entries and skills with everyone using this demo account? Import synthetic data only. Existing account items take precedence.'))) return
     wait(true)
     try {
       if (!await importLocal(store)) report(t('Không có mục mới trên máy này.', 'No new items on this device.'))

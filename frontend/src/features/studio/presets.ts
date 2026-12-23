@@ -155,6 +155,7 @@ export function receiptSummary(summary: string, vi: boolean) {
     .replace(/^(\d+\/\d+) stories · 7 days to /, '$1 tin · 7 ngày đến ')
     .replace(/^Daily brief\b/, 'Bản tin hằng ngày')
     .replace(/^Local report · v/, 'Báo cáo trên máy · v')
+    .replace(/^Workspace report\b/, 'Báo cáo chung')
     .replace(/^HTML built · ([\d,]+) bytes/, 'Đã tạo tệp HTML · $1 byte')
     .replace(/^(\d+) new · (\d+) matches · (\d+) scanned$/, '$1 mới · $2 khớp · $3 đã quét')
     .replace(/^(\d+) unique items · (\d+) topics$/, '$1 mục riêng biệt · $2 chủ đề')

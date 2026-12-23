@@ -102,6 +102,7 @@ test('Inspect infrastructure, move a desk and keep its new position after reload
   await expect(button('Inspect Industry Radar at desk 15')).toBeVisible()
   await page.locator('.rail').getByRole('button', { name: 'Agents', exact: true }).click()
   await page.reload()
+  await button('2D').click()
   await expect(page.locator('.agent-title')).toHaveText('Industry Radar')
   await expect(page.locator('.agent-title')).not.toContainText('Desk')
   await button('3D').click()

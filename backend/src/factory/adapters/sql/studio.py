@@ -85,6 +85,25 @@ class PgStudio:
                 return previous.version
             if version != change.base:
                 raise Conflict()
+            # Hosted files share rows only for a completed revision in this workspace.
+            # An import can include a definition and rows in either order.
+            for key, rows in change.items.items():
+                if not key.startswith("rows:"):
+                    continue
+                _, agent, number = key.split(":")
+                session = "session:" + agent
+                data = change.items.get(session) or db.scalar(text("""
+                    SELECT body FROM shared.item WHERE account=:account AND key=:key
+                """), {**p, "key": session})
+                if not data or int(number) > len(data["versions"]):
+                    raise Conflict()
+                revision = data["versions"][int(number)-1]
+                if revision.get("error") or len(revision["checkpoints"]) != 10:
+                    raise Conflict()
+                spec = revision["spec"]
+                width = len(spec["fields"]) + int(spec["layout"] == "Calculator")
+                if any(len(row) != width for row in rows):
+                    raise Conflict()
             for key, value in change.items.items():
                 db.execute(text("""
                     INSERT INTO shared.item(account,key,body,version)

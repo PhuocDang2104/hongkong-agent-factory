@@ -8,15 +8,22 @@
 
 ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, điều khoản và ngưỡng dưới đây đều do ATOMS tạo. VNPT Cloud là hạ tầng trong tình huống. Máy phục vụ ứng dụng thuộc Google Cloud. Không suy ra quan hệ triển khai thực tế của ACB với nhà cung cấp nào.
 
+## Cộng tác bằng tài khoản diễn tập
+
+- Mỗi thành viên đăng nhập cùng địa chỉ trên [trang đăng nhập](https://atoms-vnpt.duckdns.org/login). Mở **Agents → 2D**, chọn một agent rồi mở **Workflow Assistant**. Query, bản nháp Canvas, lịch chạy, bố cục bàn, kỹ năng, bộ kỹ năng và các dòng nhập qua **Open tool** dùng chung theo tài khoản. Mỗi phiên bản công cụ có dữ liệu riêng. Tab đang xem kiểm tra thay đổi mỗi 3,5 giây và khi lấy lại tiêu điểm.
+- **Run** chạy bản nháp trên Canvas. Mở **Workflow Assistant → Activity** để xem giờ, trạng thái và kết quả. **Agent settings** nằm bên trái **Close panel**. Để thay đổi quy trình dùng cho lịch chạy và chuyển tiếp, cần áp dụng workflow.
+- **Dữ liệu tạo trước khi nâng cấp** vẫn ở đúng trình duyệt và tên miền cũ. Đăng nhập đúng tài khoản trên máy đó, mở **Settings → Workspace → Import from browser**, kiểm tra tài khoản rồi xác nhận. Hãy lặp lại trên từng máy có dữ liệu riêng. Chỉ nhập dữ liệu mô phỏng mà mọi người dùng chung tài khoản được phép xem. Hệ thống bỏ qua mục đã có cùng khóa và kỹ năng trùng tên, giữ nguyên bản trên máy chủ lẫn dữ liệu cũ trong trình duyệt. Tin nhắn khác nhau của cùng phiên cũ không tự ghép. Dữ liệu của công cụ trên web chỉ nhập vào phiên bản có cùng định nghĩa và chưa có dữ liệu.
+- Khi có cảnh báo xung đột, kiểm tra bản mới nhất trước khi sửa lại. Nếu mất mạng, giữ tab mở để gửi lại. Trợ lý cá nhân, nội dung chưa gửi, dữ liệu khách và bản ghi trong tệp HTML ngoại tuyến lưu riêng trên thiết bị. Lịch diễn tập cần ít nhất một tab đang hoạt động.
+
 ## Kịch bản trình bày trong 5 phút
 
-1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Trong một trình duyệt mới có ba bàn. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
+1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Tài khoản có ba bàn mặc định và các agent đã được người dùng tài khoản này tạo trên bất kỳ máy nào. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
 2. Chạy **Procurement review**. Mở **Cơ sở dữ liệu và hạ tầng → Mua sắm**, tìm `PR-26-003`. Yêu cầu trị giá đúng 100 triệu có ba báo giá nhưng chỉ đến từ hai đơn vị. Mở **Quy định** và tìm `MS-01`. Tải [hướng dẫn PDF](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.pdf) và [phiếu kiểm soát Word](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.docx).
 3. Chạy **Banking & finance watch**. Trong 11 mục có một tin phát hành lại, một tin ngoài chủ đề và một tin cũ. Tám tin còn lại gồm phân quyền giao dịch, điều kiện dịch vụ, chi phí, ngân hàng số và đối soát.
 4. Chạy **Agentic AI signals**. Bảy tin trong mười mục liên quan đến mô hình ngôn ngữ, RAG, MCP và điều phối agent. Dòng từ X hoặc Facebook cần xác minh. Chọn **Xem lịch sử** để xem đầy đủ thay vì ba dòng đầu trên thẻ.
 5. Chuyển **Thẻ → Sơ đồ**. Chọn nút `DC-04` để xem quy tắc và quan hệ với bàn mua sắm. Trở về **Thẻ**, mở trợ lý cá nhân và hỏi “PR-26-008 lệch gì?”, “Dịch vụ nào vượt RPO?”, “Đối soát lô giao dịch” hoặc “Sự cố P1”. Bấm **+ New Agent** để chuyển sang phiên Query trống. Trong workflow có sẵn, **Workflow Assistant** mở lại Query của chính agent đó. Chuyển sang **Hoạt động** và mở từng thẻ để xem kết quả chạy.
 
-Ba yêu cầu sau tạo **thêm** bàn khi người dùng chủ động gửi. Các bài kiểm thử dùng hồ sơ trình duyệt tách biệt.
+Ba yêu cầu sau tạo **thêm** bàn khi người dùng chủ động gửi. Các bài kiểm thử có vùng dữ liệu tạm riêng trong PostgreSQL.
 
 | Nhập trong Query | Nguồn và quy tắc | Kết quả mong đợi |
 | --- | --- | --- |
@@ -64,7 +71,7 @@ Bộ [dữ liệu nguồn](../backend/src/factory/acb.py) có 115 bản ghi. M�
 
 ### Đọc bản tin
 
-Ở thẻ agent, chọn **… → Inspect desk → Configure**. Để trống nguồn để sử dụng bản tin của ATOMS. Mỗi lần chạy, trình duyệt tải một trong hai nguồn lấy từ PostgreSQL cùng tên miền.
+Trong Canvas, chọn **Workflow Assistant → Agent settings** hoặc từ thẻ agent mở **… → Agent details → Configure**. Để trống nguồn để sử dụng bản tin của ATOMS. Mỗi lần chạy, trình duyệt tải một trong hai nguồn lấy từ PostgreSQL cùng tên miền.
 
 | Agent | Nguồn mặc định | Đối chiếu khi trình bày |
 | --- | --- | --- |
@@ -87,7 +94,7 @@ Có thể thay nguồn cho một bàn bằng RSS, Atom, HTML đã xuất hoặc 
 
 ## Dữ liệu công khai và Enterprise
 
-- **Public**. [Trình xuất bản](../backend/src/factory/acb_publication.py) chạy ngoại tuyến trên VM, sinh 12 PDF tiếng Anh và 12 DOCX tiếng Việt. Giao dịch PostgreSQL chỉ làm mới bảng acb_record và acb_file thuộc bộ diễn tập. API đọc qua acb_publication, không cấp quyền ghi cho trình duyệt. Đăng nhập là chọn hồ sơ theo tab, không phải xác thực tài khoản ngân hàng. Dữ liệu công bố truy cập được mà không cần đăng nhập.
-- **Trình duyệt**. Kho theo hồ sơ giữ phiên Query, định nghĩa, cấu hình, lịch, 15 kết quả gần nhất mỗi bàn và lịch sử trợ lý. Trợ lý tra cứu quy tắc và số liệu bằng [logic cục bộ](../frontend/src/features/studio/bank.ts). Graph công khai biểu diễn quan hệ bàn, workflow và chính sách. Không truyền yêu cầu người dùng từ đây tới Enterprise.
+- **Public**. [Trình xuất bản](../backend/src/factory/acb_publication.py) chạy ngoại tuyến trên VM, sinh 12 PDF tiếng Anh và 12 DOCX tiếng Việt. Giao dịch PostgreSQL chỉ làm mới bảng acb_record và acb_file thuộc bộ diễn tập. API văn phòng chỉ đọc bộ dữ liệu công bố. Trang đăng nhập dùng danh tính diễn tập do máy chủ xác nhận. Người biết thông tin đăng nhập mẫu có thể xem và sửa phần dùng chung của tài khoản.
+- **Studio** lưu dữ liệu tài khoản và tối đa 15 kết quả mỗi bàn trong [schema shared](../infra/deploy/gcp/studio.sql). Xem [hợp đồng API](../contracts/atomix.md) và [bài kiểm thử hai trình duyệt](../tests/e2e/shared.spec.ts). Trợ lý tra cứu quy tắc và số liệu bằng [logic cục bộ](../frontend/src/features/studio/bank.ts). Graph công khai biểu diễn quan hệ bàn, workflow và chính sách. Không truyền yêu cầu người dùng từ đây tới Enterprise.
 - **Enterprise**. [Bộ nạp](../backend/src/factory/sovereign/acb_edition.py) đưa văn bản trích xuất từ hai định dạng và bản ghi vào lớp tri thức có RLS của môi trường thử. Định danh nội bộ của stack thử được giữ nguyên. Phạm vi đọc yêu cầu acb.training.read hoặc quyền tổng của người vận hành. Dữ liệu đã lọc được lưu trong kho đối tượng có phiên bản. PostgreSQL quản lý metadata, FTS, vector đặc trưng cục bộ 256 chiều và outbox. Neo4j giữ bản chiếu đã kiểm quyền. Bản gốc nhị phân do PostgreSQL công khai phục vụ. Không có kết nối từ web công khai đến mạng riêng.
 - **Vận hành**. Theo [runbook GCP](runbooks/gcp.md) và [runbook Enterprise](runbooks/sovereign.md). Trên máy chủ đã đồng bộ GitHub, chạy `bash scripts/vnpt-gcp sovereign-acb` để lập chỉ mục và đo truy vấn. Chạy lại cùng ấn bản không nhân bản hồ sơ. Khi thay đổi nội dung đã lập chỉ mục cần tăng định danh ấn bản. Sau `sovereign-test`, dùng `sovereign-acb-api` để thay API và index trên stack thử. Bản công khai dùng `test-api`, `test-web`, `build`, `deploy`, `smoke`. Bản console riêng dùng volume độc lập và không nhận bộ hồ sơ này.

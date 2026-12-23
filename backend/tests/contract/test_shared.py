@@ -51,6 +51,8 @@ def test_account_boundaries(monkeypatch):
     {}, {"session:other": {"id": "acb-sourcing", "messages": [], "versions": []}},
     {"desk:test": {"history": []}}, {"account": {}}, {"flow:abc": {"nodes": "no", "edges": []}},
     {"layout": {"__proto__": 0}}, {"recipes": [{"name": "x", "steps": [{"op": "execute"}]}]},
+    {"rows:acb-sourcing:0": []}, {"rows:acb-sourcing:1": [[{"field": "data"}]]},
+    {"rows:acb-sourcing:1": [["x" * 513]]},
 ])
 def test_invalid_items(items):
     with pytest.raises(ValidationError):

@@ -195,12 +195,12 @@ flowchart TD
 
 | Bề mặt | Trạng thái và cách mở | Phạm vi |
 |---|---|---|
-| Demo công khai | [Landing](https://atoms-vnpt.duckdns.org/) → [Agents](https://atoms-vnpt.duckdns.org/?view=agents) | Studio lưu phiên tại trình duyệt. API văn phòng chỉ đọc dữ liệu mô phỏng. Đăng nhập demo chỉ thay đổi điều hướng của tab. |
+| Demo công khai | [Landing](https://atoms-vnpt.duckdns.org/) → [Agents](https://atoms-vnpt.duckdns.org/?view=agents) | API văn phòng đọc bộ dữ liệu mô phỏng. Studio đồng bộ agent, Query, kỹ năng, cấu hình và lịch sử chạy qua PostgreSQL theo tài khoản. Khách lưu trên thiết bị. |
 | Bản riêng tiêu chuẩn | Socket riêng của `atoms-private` qua SSH | Web có cờ `VITE_ATOMS_PRIVATE`, API và PostgreSQL riêng. Giữ tour văn phòng. |
 | Enterprise trên staging | [Mở đường hầm và vào Studio](runbooks/sovereign.md) → **+ New Agent** → Enterprise | Bật thêm `VITE_ATOMS_UPGRADE`. FastAPI, LangGraph, PostgreSQL, pgvector, Neo4j, S3, gateway và worker chạy trong `atoms-staging`. |
 | Mục tiêu tại ngân hàng | VPC do ngân hàng quản lý hoặc triển khai tại chỗ | Phải xác nhận IAM, mạng, chính sách lưu trữ, quyền theo nguồn và quy trình vận hành trước khi dùng dữ liệu thực. |
 
-Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [điều kiện build](../frontend/src/features/studio/deployment.ts), nguồn dữ liệu của màn hình và sự hiện diện của `job.id` trong `GET /api/v1/workspace`. Một phiên trong trình duyệt và một job Enterprise có thể cùng tiêu đề nhưng có vòng đời riêng.
+Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [điều kiện build](../frontend/src/features/studio/deployment.ts), nguồn dữ liệu của màn hình và sự hiện diện của `job.id` trong `GET /api/v1/workspace`. Một phiên Studio và một job Enterprise có thể cùng tiêu đề nhưng có vòng đời riêng.
 
 ### 1.2. Bốn quyền kiểm soát trong thiết kế ngân hàng
 
@@ -400,7 +400,7 @@ Bốn hình thoi màu vàng là các điểm `interrupt()` của [Factory Graph]
 
 Máy chủ ghi `af_event` theo thứ tự ID, kèm job, vai trò, trạng thái, artifact và thời điểm. Giao diện [enterprise.ts](../frontend/src/features/studio/enterprise.ts) dùng EventSource khi phiên và job đang hoạt động. `GET /workspace` trả danh mục `departments`. API gắn `department` theo `role` vào lịch sử và luồng SSE. Query và tầng 3D trong Archive dùng chung luồng sự kiện này. Sự kiện chỉ hiển thị sau commit, vì vậy nhiều bước có thể hiện cùng lúc.
 
-**Activity** đọc kết quả thực thi của agent. Mỗi thẻ hiển thị thời gian, nguồn kích hoạt và trạng thái. Mở thẻ để xem dữ liệu đầu ra. Bản public lưu tối đa 15 lần chạy gần nhất cho mỗi bàn trong trình duyệt. Enterprise lấy 100 lượt chạy gần nhất từ `GET /workspace` sau khi lọc quyền và release, rồi chọn theo `desk_id`. Sandbox, lịch sử dựng và thao tác chuyển phiên không tạo lượt chạy. Xem [RunHistory](../frontend/src/features/studio/RunHistory.tsx) và [Store.recent_runs](../backend/src/factory/sovereign/db.py).
+**Activity** đọc kết quả thực thi của agent. Mỗi thẻ hiển thị thời gian, nguồn kích hoạt và trạng thái. Mở thẻ để xem dữ liệu đầu ra. Bản public lưu tối đa 15 lần chạy gần nhất mỗi bàn trong PostgreSQL theo tài khoản, hoặc trên thiết bị với khách. **Run** trên Canvas chạy bản nháp hiện tại, ghi nguồn `Canvas` và kết quả thành công hoặc thất bại. Chỉ thao tác áp dụng workflow mới thay đổi đồ thị dùng cho lịch chạy. Xem [đồng bộ giữa các máy](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập). Enterprise lấy 100 lượt chạy gần nhất từ `GET /workspace` sau khi lọc quyền và release, rồi chọn theo `desk_id`. Trong Enterprise, kiểm thử sandbox, lịch sử dựng và thao tác chuyển phiên không tạo lượt chạy. Xem [RunHistory](../frontend/src/features/studio/RunHistory.tsx) và [Store.recent_runs](../backend/src/factory/sovereign/db.py).
 
 `GET /jobs/{id}/events` tiếp tục sau `Last-Event-ID`, tối đa 500 dòng mỗi đợt. Kết nối đọc 40 vòng cách nhau khoảng 0,8 giây, có heartbeat mỗi 10 vòng rồi để trình duyệt nối lại. Studio còn tải lại workspace khi có mạng và định kỳ 30 giây nếu tab đang hiển thị và không bận. Khi cần đối chiếu, dùng ID và artifact trong job thay cho thời gian hiệu ứng trên màn hình.
 

@@ -67,7 +67,7 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 1. Trên trang chủ công khai, chọn **How it works** để xem ATOMS kết nối với công việc của bạn. Tại gợi ý trên laptop, **View workflow** mở phần xác nhận yêu cầu. Chọn **Yes, preview** để xem workflow. **Menu → Sovereignty** mở phần bảo mật. **Open Factory** mở trang đăng nhập. Sau khi đăng nhập, camera đi từ tháp vào văn phòng tròn trên tầng Agents. Tầng Agentic Factory mở từ **Archive**. Bạn cũng có thể vào thẳng [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas).
 2. Bấm **+ New Agent** để mở Canvas trống và mô tả mục tiêu trong Query. Ví dụ `Build a support ticket tracker` tạo công cụ quản lý yêu cầu hỗ trợ. Trình dựng dùng mẫu và quy tắc cục bộ. Mỗi lần sửa sinh phiên bản mới trong phiên hiện tại.
 3. Trong [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), chọn một thẻ để xem định nghĩa và cặp đầu vào, đầu ra. **Edit with Query** nhận quy tắc xử lý văn bản. **Create a copy** giữ nguyên bản gốc. Mở **Agents** để xem các agent đã dựng. Chọn **Create skill set** để ghép các kỹ năng theo thứ tự, đặt tên rồi bấm **Save set**. Mở bộ đã lưu và chọn **Use in Query**. Bản sao trong bộ và quy trình đã lưu vẫn giữ cấu hình cũ khi kỹ năng gốc thay đổi.
-4. Trong **Canvas**, chọn nút để xem đầu vào, cấu hình và đầu ra. Chạy **Test workflow** trước khi **Apply workflow**. **Use default** khôi phục quy trình mặc định tại bàn. Lịch và lịch sử di chuyển theo agent khi đổi bàn.
+4. Trong **Canvas**, chọn nút để xem đầu vào, cấu hình và đầu ra. Bấm **Run** để chạy bản nháp, rồi mở **Workflow Assistant → Activity** xem kết quả. Chọn biểu tượng **Agent settings** cạnh **Close panel** để đặt lịch. Dùng **Apply workflow** khi muốn áp dụng bản nháp cho các lượt chạy tiếp theo. **Use default** khôi phục quy trình mặc định tại bàn. Lịch và lịch sử di chuyển theo agent khi đổi bàn.
 5. Trong [Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d), lọc theo tên từ thanh trên, bấm **Run** để chạy và bấm thời điểm chạy để xem kết quả gần nhất. Mở Canvas từ tiêu đề thẻ. Menu **…** cho phép mở bàn làm việc 3D, đặt lịch tại bàn, sửa trong Query hoặc tải công cụ. **Archive → Workers** hiển thị người thực hiện, **Activity** hiển thị từng lượt chạy theo thời gian, nguồn kích hoạt và phiên bản. Bấm thẻ để đọc kết quả.
 6. Khi bấm vào một nhân sự mặc định trong **Agentic Factory**, camera tiến đến chỗ ngồi và khung bên trình bày chức năng, đầu vào, đầu ra, nhiệm vụ cùng nhật ký. Hồ sơ này chỉ cho phép xem. Danh sách trong Canvas chỉ chứa agent được gán bàn.
 7. Tải tệp HTML nếu cần dùng công cụ ngoài văn phòng. Tệp chứa định nghĩa công cụ và mã chạy cố định. Lịch, bản ghi trong trình duyệt, lịch sử chat và kết nối nhà cung cấp không đi kèm tệp.
@@ -82,7 +82,7 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 
 ![Giao diện Agents ở chế độ tối với bốn agent dùng dữ liệu kiểm thử](docs/images/atoms-agents.png)
 
-Mỗi thẻ hiển thị trạng thái theo phiên và kết quả gần nhất của bàn. **Never run** cho biết chưa có lượt chạy trong trình duyệt này. Ba agent bổ sung trong ảnh dùng dữ liệu kiểm thử. Hồ sơ mới có sẵn **Industry Radar**.
+Mỗi thẻ hiển thị trạng thái theo phiên và kết quả gần nhất của bàn. **Never run** cho biết chưa có lượt chạy trong không gian đang mở. Ba agent bổ sung trong ảnh dùng dữ liệu kiểm thử. Khách có sẵn **Industry Radar**. Tài khoản nhân viên ACB có ba agent mặc định.
 
 [Hồ sơ Iris trên máy tính](docs/images/factory-profile.png) · [Hồ sơ trên điện thoại](docs/images/factory-profile-mobile.png) · [Chỉnh bản sao OCR](docs/images/atoms-skill-detail.png) · [Trợ lý cá nhân](docs/images/assistant-vietnamese.png)
 
@@ -161,9 +161,9 @@ Danh mục được khai báo tại [vnptSkills.ts](frontend/src/features/studio
 1. Vào **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create skill set** rồi thêm **SmartBot · Reply**. Dùng **Save set** lưu tên `Zalo inbox`.
 2. Mở **Zalo inbox** trong **Skill sets**, chọn **Use in Query**, gửi `Build a support ticket tracker`. Chờ bản dựng hoàn thành rồi đóng khung Query.
 3. Chọn nút **Ingest**, đặt **SmartBot channel** là **Zalo**. Dùng câu hỏi mẫu về TF-1041.
-4. Chọn nút **Reply**, chọn **Telegram**, sửa **Draft template** thành “Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.” Chọn **Run workflow**.
+4. Chọn nút **Reply**, chọn **Telegram**, sửa **Draft template** thành “Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.” Chọn **Run**.
 5. Mở kết quả và nhật ký thực thi. Kiểm tra có nhãn `Draft`, đúng kênh và không lặp mã hồ sơ trong câu trả lời. Thử thêm **Notify** để có hai nhánh đầu ra từ cùng kết quả.
-6. **Apply to desk** gắn đồ thị vào bàn. Kiểm tra lại kết quả bằng **Run now**. Chỉ dùng dữ liệu mẫu vì trình duyệt giữ bản nháp, kết quả và lịch sử.
+6. **Apply to desk** gắn đồ thị vào bàn. Kiểm tra lại kết quả bằng **Run now**. Chỉ dùng dữ liệu mẫu. Người dùng chung tài khoản xem được bản nháp, kết quả và lịch sử.
 
 ![Bản chạy thử nhận tin Zalo và xem trước bản nháp trả lời trên Telegram. Hai kênh được chọn độc lập](docs/images/atoms-channel-preview.png)
 
@@ -233,8 +233,8 @@ flowchart TB
     subgraph vm["phuoc-web-vm · VPC mặc định"]
         subgraph pub["vnpt-factory · demo"]
             tls -->|127.0.0.1:8103| w["Nginx + Web"]
-            w --> a["FastAPI chỉ đọc"]
-            a --> d[("PostgreSQL 16 · mẫu công khai")]
+            w --> a["FastAPI · Office và Studio"]
+            a --> d[("PostgreSQL 16 · dữ liệu mẫu và workspace theo tài khoản")]
         end
         subgraph prv["atoms-private · nội bộ"]
             sock --> pw["Nginx + Web riêng"]
@@ -262,13 +262,14 @@ Hai dự án Compose có bộ mật khẩu, mạng ứng dụng và volume Postg
 | Dữ liệu | Vị trí ở bản hiện tại | Hệ quả vận hành |
 | --- | --- | --- |
 | Phòng, agent và nhiệm vụ mẫu | PostgreSQL qua API chỉ đọc, hoặc JSON đi cùng bản standalone | Dựng lại được từ seed. Không có hồ sơ khách hàng |
-| Query, phiên bản, đồ thị, kỹ năng và bố cục | Trình duyệt, các khóa `atomix.workspace.v1`, `atomix.flow.v1.*`, `atomix.recipes.v1`, `atomix.desks.v1` | Không tự chuyển sang máy khác. Giữ tên khóa cũ khi đổi thương hiệu |
-| Lịch sử trợ lý và bộ kỹ năng | Các khóa `vnpt.personal-assistant.v1` và `vnpt.skill-sets.v1` | Tách theo chức năng. Các tab cùng hồ sơ trình duyệt có thể dùng chung dữ liệu của một origin |
-| Lịch và lần chạy | IndexedDB `atomix.operations.v1` | Phụ thuộc vòng đời trình duyệt. Đóng ứng dụng ảnh hưởng đến việc chạy theo lịch |
+| Query, phiên bản, đồ thị, kỹ năng và bố cục | `shared.item` qua [Studio API](contracts/atomix.md). Khách dùng bộ nhớ trình duyệt | Ghi theo phiên bản. Khi hai máy cùng sửa một mục, Studio báo xung đột và tải lại bản trên máy chủ |
+| Lịch sử trợ lý cá nhân | Trình duyệt theo hồ sơ | Lưu tách khỏi Query |
+| Lịch và lần chạy | Cấu hình trong `shared.item`, tối đa 15 lượt mỗi bàn trong `shared.run`. Khách dùng IndexedDB | Web demo cần một tab đang mở để kích hoạt lịch |
+| Công cụ mở trên web | `shared.item` theo mã agent và phiên bản trong tài khoản | Ghi cho phiên bản đã dựng xong. Từng dòng phải có đúng số cột, kể cả cột kết quả của máy tính |
 | HTML xuất ra | Tệp do người dùng lưu | Quản lý như một bản sao độc lập. Kiểm tra nội dung trước khi chia sẻ |
 | Dữ liệu console, sự kiện, biên nhận | Kho nghiệp vụ riêng của console khi được triển khai | Không thể suy ra kết quả nghiệp vụ từ trạng thái hiển thị trên web demo |
 
-Đăng xuất tài khoản demo chỉ thay đổi trạng thái truy cập ở tab hiện tại. Khi trình diễn trên máy dùng chung, dùng hồ sơ trình duyệt tạm và xóa dữ liệu riêng của trang sau buổi thử. Việc sao lưu PostgreSQL của web demo không bao gồm các phiên trên máy người dùng.
+Đăng xuất thu hồi phiên máy chủ đang dùng. Dữ liệu đã lưu theo tài khoản vẫn có trên các máy đăng nhập cùng tài khoản. Trên máy dùng chung, chọn hồ sơ trình duyệt tạm. [Cách nhập dữ liệu cũ và giới hạn của tài khoản diễn tập](docs/acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
 
 ### 6.3. Mô hình đích cho ngân hàng
 
