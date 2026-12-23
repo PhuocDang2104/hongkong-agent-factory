@@ -4,8 +4,10 @@ import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
 import type { Graph } from './pipeline'
 import './office.css'
+import { privateWorkspace } from './deployment'
 import { useEffect, useState, useRef, type ReactNode } from 'react'
 import {
+  Activity,
   Archive,
   ArrowRight,
   Bot,
@@ -94,11 +96,11 @@ function Icon({
     </button>
   )
 }
-export function Office() {
-  return <LanguageProvider><FactoryOffice /></LanguageProvider>
+export function Office({ reviewDraft = '' }: { reviewDraft?: string } = {}) {
+  return <LanguageProvider><FactoryOffice reviewDraft={reviewDraft} /></LanguageProvider>
 }
 
-function FactoryOffice() {
+function FactoryOffice({ reviewDraft }: { reviewDraft: string }) {
   const { t } = useLanguage()
   const [data, setData] = useState<Studio | undefined>(() =>
     standalone
@@ -168,10 +170,10 @@ function FactoryOffice() {
         )}
       </main>
     )
-  return <StudioView data={data} now={connected ? (time + offset) / 1000 : data.now} connected={connected} />
+  return <StudioView reviewDraft={reviewDraft} data={data} now={connected ? (time + offset) / 1000 : data.now} connected={connected} />
 }
 
-function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
+function StudioView({ data, now, connected, reviewDraft }: { reviewDraft: string; data: Studio; now: number; connected: boolean }) {
   const { language, vi, t } = useLanguage()
   const host = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof mount> | null>(null)
@@ -197,7 +199,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') !== '3d'
     : page !== 'Archive' && (entry === 'canvas' || page !== 'Office'))
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
-  const work = useWorkshop(data, now, entry === 'canvas')
+  const work = useWorkshop(data, now, entry === 'canvas', reviewDraft)
   const { run } = work
   const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
   const ops = vi ? { ...operations, problem: systemCopy(operations.problem, vi), desks: operations.desks.map(d => ({
@@ -554,6 +556,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
+        {!privateWorkspace && (
+          <a className="mirror-nav" href={'/?view=mirror&lang=' + language} target="_blank" rel="noopener"
+            aria-label="Mirror" title={t('Mirror · Tổng kết ca làm việc', 'Mirror · Review a workday')}>
+            <Activity aria-hidden="true" /><span>Mirror</span>
+          </a>
+        )}
         <LanguageSwitch compact />
         <Notifications work={work} ops={ops} inspect={openDesk} activity={() => archive('Activity')} />
         <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>

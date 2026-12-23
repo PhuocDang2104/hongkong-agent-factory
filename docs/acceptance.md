@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Mirror · Nhánh thử VNPT · 23/12/2026
+
+Chuyển phần web từ ATOMIX `df24fbd` lên nền ATOMS `64b1faf`. Bản công khai mở Mirror từ thanh trên cùng hoặc `/?view=mirror&lang=vi`. Duyệt phạm vi rồi mở Query để sửa bản nháp. Không ghi ca, không tự gửi. Dùng tệp mẫu `frontend/tests/fixtures/mirror-synthetic.json`. Video tùy chọn nằm ngoài Git và mặc định tắt.
+
+Đã đối chiếu mã nguồn với luồng Guest và Query. Chưa build, chạy thử hay triển khai trên máy chủ VNPT vì phiên chuyển mã không kết nối được SSH. Trên bản thử riêng của máy dự án, kiểm tra TypeScript, lint, Vitest, build chế độ atomix rồi chạy `pnpm exec playwright test --config playwright.mirror.config.ts` trong frontend. Kiểm tra hai ngôn ngữ, bàn phím, giảm chuyển động, màn hình 320, 390 và 1280 px, đổi báo cáo sau khi duyệt và xác nhận Query vẫn chờ người dùng gửi.
+
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
 [Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)

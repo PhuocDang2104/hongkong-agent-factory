@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.270 --> 00:00:03.940
+Một hóa đơn, hai ứng dụng. Sao phải nhập số tiền hai lần?
+
+00:00:05.020 --> 00:00:08.420
+Lan cho phép Mirror quan sát cách cô đối chiếu hóa đơn.
+
+00:00:09.350 --> 00:00:12.740
+Cô sao chép số tiền từ Vela, chuyển sang Excel,
+
+00:00:13.300 --> 00:00:15.410
+dán vào dòng có cùng mã hóa đơn,
+
+00:00:16.890 --> 00:00:19.010
+rồi quay lại Vela, bấm lưu.
+
+00:00:20.580 --> 00:00:24.130
+Mười giờ mười lăm. Hóa đơn mới, vẫn từng ấy bước.
+
+00:00:24.840 --> 00:00:27.632
+Sau giờ nghỉ trưa, Lan làm lại lần thứ ba.
+
+00:00:29.360 --> 00:00:30.750
+Đến hóa đơn thứ tư…
+
+00:00:31.910 --> 00:00:33.141
+Vela báo lỗi.
+
+00:00:34.030 --> 00:00:36.820
+Cuối ca, Mirror tách riêng lượt lỗi.
+
+00:00:37.450 --> 00:00:41.800
+Cả ba lần lưu thành công đều lặp lại bước chép số tiền sang Excel.
+
+00:00:43.430 --> 00:00:45.367
+Liệu có thể tự động hóa bước này?
+
+00:00:46.630 --> 00:00:50.205
+Mirror đề xuất một trợ lý lập bảng đối chiếu nháp.
+
+00:00:50.650 --> 00:00:53.333
+Trợ lý so sánh số tiền và đánh dấu chỗ lệch.
+
+00:00:54.220 --> 00:00:56.775
+Lan duyệt phạm vi, rồi gửi đề xuất.
+
+00:00:57.570 --> 00:01:01.580
+Factory nhận đề xuất. Lan vẫn duyệt từng ngoại lệ.

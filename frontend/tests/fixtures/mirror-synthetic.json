@@ -1,0 +1,85 @@
+{
+  "state": "stopped",
+  "from": "08:00",
+  "to": "17:00",
+  "deadline": "17:00",
+  "evidence": [
+    "08:42",
+    "15:36"
+  ],
+  "quiet": [
+    [
+      "08:00",
+      "08:42"
+    ],
+    [
+      "08:42",
+      "10:15"
+    ],
+    [
+      "10:15",
+      "13:20"
+    ],
+    [
+      "13:20",
+      "15:36"
+    ],
+    [
+      "15:36",
+      "17:00"
+    ]
+  ],
+  "macIntervals": 4,
+  "macChanges": 4,
+  "webMarks": 16,
+  "tabs": 1,
+  "macSeconds": [
+    [
+      "Excel",
+      24
+    ]
+  ],
+  "switches": [],
+  "signals": [
+    [
+      "Chrome · Hóa đơn · Mở chi tiết",
+      4
+    ],
+    [
+      "Chrome · Hóa đơn · Sao chép",
+      4
+    ],
+    [
+      "Chrome · Hóa đơn · Bấm lưu",
+      4
+    ],
+    [
+      "Excel · Ô thay đổi",
+      4
+    ],
+    [
+      "Chrome · Hóa đơn · Trang báo đã lưu",
+      3
+    ],
+    [
+      "Chrome · Hóa đơn · Trang báo lỗi",
+      1
+    ]
+  ],
+  "errors": 1,
+  "linked": [
+    {
+      "n": 3,
+      "steps": "Chrome · Hóa đơn · Mở chi tiết → Chrome · Hóa đơn · Sao chép → Excel · Ô thay đổi → Chrome · Hóa đơn · Bấm lưu → Chrome · Hóa đơn · Trang báo đã lưu"
+    }
+  ],
+  "proposals": [
+    {
+      "agent": "Đối chiếu hồ sơ giữa các ứng dụng",
+      "n": 3,
+      "source": "Theo mã hồ sơ trong ca",
+      "steps": "Chrome · Hóa đơn · Mở chi tiết → Chrome · Hóa đơn · Sao chép · Số tiền → Excel · Ô thay đổi · Số tiền → Chrome · Hóa đơn · Bấm lưu → Chrome · Hóa đơn · Trang báo đã lưu",
+      "scope": "Tạo bản đối chiếu Số tiền để người làm duyệt. Chưa xác nhận kết quả nghiệp vụ."
+    }
+  ]
+}

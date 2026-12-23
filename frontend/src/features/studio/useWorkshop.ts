@@ -62,7 +62,7 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
     sessions.push(s)
   }
 }
-export function useWorkshop(data: Studio, now: number, startBlank = false) {
+export function useWorkshop(data: Studio, now: number, startBlank = false, reviewDraft = '') {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
@@ -73,7 +73,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       if (!startBlank) return { sessions, current: firstDesk, version: 1 }
     }
     if (!startBlank) return { sessions, current: starter.id, version: 1 }
-    const draft = emptyDraft(sessions) ?? newSession()
+    const draft = reviewDraft ? newSession() : emptyDraft(sessions) ?? newSession()
     return {
       sessions: sessions.includes(draft) ? sessions : [draft, ...sessions],
       current: draft.id,
@@ -97,7 +97,9 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     if (next && !validSet(next)) throw Error('Name the set and choose 1–16 distinct skills.')
     saveItems(setKey, skillSets, updateLibrary(skillSets, next, previous), readSets, storeSets)
   }
-  const [drafts, draft] = useState<Record<string, string>>({})
+  const [drafts, draft] = useState<Record<string, string>>(() =>
+    reviewDraft ? { [w.current]: reviewDraft } : {},
+  )
   const [example, chat] = useState<Message[]>([])
   const [saved, persist] = useState(true)
   const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]

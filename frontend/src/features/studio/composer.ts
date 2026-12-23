@@ -1,3 +1,5 @@
+import { privateWorkspace } from './deployment'
+import { cases, requestFor, type Kind } from './mirror/review'
 // Query's closed set of data-only modules. Prompts and records stay in the browser.
 export const types = ['text', 'number', 'date', 'status', 'email', 'note', 'priority'] as const
 export type Field = { name: string; type: (typeof types)[number] }
@@ -172,6 +174,21 @@ export function query(prompt: string, current?: Definition): Reply {
   const p = prompt.trim()
   const q = clean(p)
   if (!p || p.length > 700) return { text: 'Enter a request of up to 700 characters.' }
+  // Match only a complete public demo template. Edits go through the usual Query path.
+  if (!privateWorkspace && !current) {
+    const kind = (Object.keys(cases) as Kind[]).find(k => p === requestFor(k))
+    if (kind) {
+      const spec = template(kind === 'invoices' ? 'Calculator' : 'Task manager')
+      spec.title = cases[kind][0]
+      spec.fields = fieldsFor(cases[kind][4])
+      if (kind === 'invoices') spec.formula = 'Difference'
+      const problem = issue(spec)
+      return problem ? { text: problem } : {
+        draft: spec,
+        text: 'Mirror · Local draft for human review. Enter sample values manually. No external actions.',
+      }
+    }
+  }
   const question =
     /^(?:what|how|which|why|where|when|who|does|is |explain|help|tell me|goi y|huong dan|tai sao|lam sao|cach |mo ta|co the lam gi|hello|hi\b)/.test(
       q,
