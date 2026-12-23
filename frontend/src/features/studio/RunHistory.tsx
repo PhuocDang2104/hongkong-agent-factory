@@ -8,6 +8,7 @@ import { Result } from './DeskPanel'
 import { receiptSummary, sessionTitle } from './presets'
 import { stateLabel } from './factoryCopy'
 import './run-history.css'
+import { supplierId } from './supplier/types'
 
 type RunCardProps = {
   at: number
@@ -60,7 +61,9 @@ export function RunHistory({work, ops, openDesk}: Pick<Actions,'work'|'ops'|'ope
     : desk && record?.history.map((entry,index) => (
       <RunCard key={entry.at + ':' + entry.version + ':' + index} at={entry.at} status={entry.status} trigger={entry.trigger}
         version={entry.version} label={receiptSummary(entry.summary,vi)}>
-        <Result ops={ops} desk={desk} record={record} index={index} choose={openDesk} />
+        {desk.id === supplierId
+          ? <p>{entry.lines.join(' · ') || t('Mở các bước trên Canvas để xem chi tiết.', 'Open the nodes on the canvas to inspect the current run.')}</p>
+          : <Result ops={ops} desk={desk} record={record} index={index} choose={openDesk} />}
       </RunCard>
     ))
   return (

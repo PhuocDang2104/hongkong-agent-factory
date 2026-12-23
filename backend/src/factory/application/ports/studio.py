@@ -53,6 +53,55 @@ class Position(Model):
     y: float
 
 
+SUPPLIER = "acb-supplier"
+PROCUREMENT = "an.tm@acb.example"
+SupplierNode = Literal[
+    "ariba", "risk", "suppliers", "mail", "extract", "join", "filter", "sheet", "ready",
+    "gmail", "approve", "send",
+]
+
+
+class SupplierConfig(Model):
+    minDays: int = Field(default=0, ge=0, le=365)
+    limit: int = Field(default=50, ge=1, le=100)
+    activeOnly: bool = False
+    owner: str = Field(default="", max_length=80, pattern=r"^[^\x00-\x1F]*$")
+    readyOnly: bool = False
+    reminderDays: int = Field(default=7, ge=0, le=365)
+    language: Literal["en", "vi"] = "en"
+    hour: int = Field(default=8, ge=0, le=23)
+    sort: Literal["age", "supplier"] = "age"
+    mail: bool = True
+    extract: bool = True
+    gmail: bool = True
+
+
+class TrackerCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mutation: UUID
+    revision: int = Field(ge=0, strict=True)
+    action: Literal["preview", "run", "review", "approve", "reject", "send", "schedule", "pause"]
+    config: SupplierConfig | None = None
+    id: str | None = Field(default=None, pattern=r"^AR-[0-9]{5}$")
+    body: str | None = Field(default=None, max_length=4000, pattern=r"^[^\x00]*$")
+
+    @model_validator(mode="after")
+    def payload(self):
+        if self.action == "preview" and self.config is None:
+            raise ValueError("Preview requires a configuration")
+        if self.config and self.action not in {"preview", "run"}:
+            raise ValueError("Cannot change an approved run")
+        if (self.action in {"approve", "reject", "send"}) != bool(self.id):
+            raise ValueError("Select exactly one draft")
+        if self.body is not None and (self.action != "approve" or not self.body.strip()):
+            raise ValueError("Only a nonempty draft can be approved")
+        return self
+
+
+class SupplierInsights(Protocol):
+    def summarize(self, include_mail: bool) -> dict[str, str]: ...
+
+
 class Node(Model):
     id: Key
     position: Position
@@ -161,6 +210,8 @@ kinds = {key: TypeAdapter(schema) for key, schema in {
     "session": Session, "flow": Graph, "desk": Desk, "layout": dict[Key, int],
     "recipes": list[Recipe], "sets": list[Bundle],
 }.items()}
+supplier_items = {"supplierConfig": TypeAdapter(SupplierConfig),
+                  "supplierPositions": TypeAdapter(dict[SupplierNode, Position])}
 
 
 class Change(BaseModel):
@@ -174,7 +225,16 @@ class Change(BaseModel):
     def validate_items(self):
         if not self.items and not self.runs:
             raise ValueError("Empty write")
+        if any(r.desk == SUPPLIER or r.receipt.next == SUPPLIER for r in self.runs):
+            raise ValueError("Use the tracker endpoint")
         for key, body in self.items.items():
+            if key in supplier_items:
+                value = supplier_items[key].validate_python(body, strict=True)
+                if key == "supplierConfig" and value.model_fields_set != SupplierConfig.model_fields.keys():
+                    raise ValueError("Incomplete supplier configuration")
+                continue
+            if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):
+                raise ValueError("Protected workflow")
             if re.fullmatch(r"rows:[a-z0-9][a-z0-9_-]{0,99}:[1-9][0-9]{0,5}", key):
                 Rows.validate_python(body, strict=True)
                 continue
@@ -184,6 +244,8 @@ class Change(BaseModel):
             if not re.fullmatch(r"[a-z]+(:[a-z0-9][a-z0-9_-]{0,99})?", key):
                 raise ValueError("Bad key")
             obj = kinds[kind].validate_python(body, strict=True)
+            if kind == "desk" and obj.settings.next == SUPPLIER:
+                raise ValueError("Cannot bypass supplier review")
             if kind == "session" and (desk != obj.id or desk == "industry-radar"):
                 raise ValueError("Mismatched agent")
         if len(json.dumps(self.model_dump(mode="json"), ensure_ascii=False).encode()) > 1_900_000:
@@ -208,3 +270,5 @@ class StudioStore(Protocol):
     def revoke(self, token: str) -> None: ...
     def read(self, username: str, token: str, since: int) -> dict | None: ...
     def commit(self, username: str, token: str, change: Change) -> int: ...
+    def tracker(self, username: str, token: str, command: TrackerCommand | None = None) -> dict: ...
+    def tick(self) -> None: ...

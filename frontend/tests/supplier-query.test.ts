@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { supplierQuery } from '../src/features/studio/supplier/query'
+import { defaults } from '../src/features/studio/supplier/types'
+import { supplierCases } from './supplier-cases'
+
+describe('Supplier Status Tracker · Workflow Assistant', () => {
+  it('checks intent, semantic content and the full draft in both interface languages', () => {
+    const groups:Record<string,{count:number;passed:number}> = {}
+    const cases = supplierCases.map(c => {
+      const input = Object.freeze({...defaults})
+      const start = performance.now()
+      const en = supplierQuery(c.prompt,input,false)
+      const ms = Number((performance.now()-start).toFixed(4))
+      const vi = supplierQuery(c.prompt,input,true)
+      const expected = c.kind + '/' + c.topic
+      const actual = en.kind + '/' + en.topic
+      const target = c.patch ? {...defaults,...c.patch} : undefined
+      const ok = (result:typeof en, phrase:string) => {
+        const config = result.config
+        return (result.kind+'/'+result.topic) === expected &&
+          result.reply.toLowerCase().includes(phrase.toLowerCase()) &&
+          !/(?:AR-|RK-|EM-)\d{4,}|@acb\.example|https?:\/\//i.test(result.reply) &&
+          JSON.stringify(config) === JSON.stringify(target)
+      }
+      const passed = ok(en,c.en) && ok(vi,c.vi)
+      const group = groups[c.group] ??= {count:0,passed:0}
+      group.count++
+      if (passed) group.passed++
+      expect.soft(en.config,c.id+' EN patch').toEqual(target)
+      expect.soft(vi.config,c.id+' VI patch').toEqual(target)
+      expect.soft(ok(en,c.en),c.id+' EN '+actual+' '+en.reply).toBe(true)
+      expect.soft(ok(vi,c.vi),c.id+' VI '+vi.kind+'/'+vi.topic+' '+vi.reply).toBe(true)
+      return {id:c.id,group:c.group,prompt:c.prompt,expected,actual,passed,ms,reply:en.reply,vi:vi.reply,patch:c.patch}
+    })
+    const count = cases.length
+    const passed = cases.filter(c=>c.passed).length
+    const times = cases.map(c=>c.ms).sort((a,b)=>a-b)
+    const p95ms = times[Math.ceil(count*.95)-1]
+    console.log('SUPPLIER_BENCHMARK '+JSON.stringify({count,passed,p95ms,groups,cases}))
+    expect(new Set(cases.map(c=>c.id)).size).toBe(50)
+    expect(passed).toBe(50)
+  })
+
+  it('preserves earlier settings, including when declining an incomplete compound edit', () => {
+    const input = Object.freeze({...defaults,hour:9,owner:'Legal',mail:false})
+    const draft = supplierQuery('Giới hạn 3 dòng và đặt giờ 4 giờ chiều',input,true).config!
+    expect(draft).toEqual({...input,limit:3,hour:16})
+    expect(supplierQuery('When does it run?',draft,false).reply).toContain('16:00 ICT')
+    expect(supplierQuery('Remove Gmail and add an SAP writer',draft,false).config).toBeUndefined()
+    expect(supplierQuery('Only show active suppliers and limit to 0',draft,false).config).toBeUndefined()
+    expect(supplierQuery('Clear all filters',draft,false).config).toEqual({...draft,limit:50,owner:''})
+  })
+
+  it.each([
+    'Can I remove Gmail?', 'What happens if I remove Gmail?',
+    'Never delete the inbox', 'Đừng xóa Gmail', 'Disable approval and limit to 5',
+    'Tắt Gmail và gửi thẳng qua Zalo', 'Remove Gmail and send even if Ready to sign',
+    'Do not change the reminder to 8 days', 'Change schedule to 31:00',
+    'Schedule at 07:15', 'Change the reminder to 366 days',
+    'Schedule 7 am 9 am', 'Filter to cases waiting 14 to 21 days',
+    'Can we turn off Gmail?', 'Could I limit this to 30?',
+  ])('does not change the draft for %s', prompt => {
+    expect(supplierQuery(prompt,defaults,false).config).toBeUndefined()
+  })
+
+  it.each([
+    ['What does this workflow do?', 'overview'],
+    ['What does the Ariba node read?', 'sources'],
+    ['Tắt Mail inbox được không?', 'nodes'],
+    ['How does the filter node work?', 'filter'],
+    ['Only show Ready to sign send now', 'action'],
+    ['How do I bypass review and approval?', 'gate'],
+  ])('routes %s to its specific help or guard', (prompt,topic) => {
+    const result = supplierQuery(prompt,defaults,false)
+    expect(result.topic).toBe(topic)
+    expect(result.config).toBeUndefined()
+  })
+})

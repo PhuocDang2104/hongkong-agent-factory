@@ -50,6 +50,15 @@ CREATE TABLE IF NOT EXISTS shared.run (
   body jsonb NOT NULL,
   PRIMARY KEY (account, desk, id)
 );
+CREATE TABLE IF NOT EXISTS shared.supplier_outbox (
+  account text NOT NULL REFERENCES shared.workspace ON DELETE CASCADE,
+  run_id uuid NOT NULL,
+  draft_id text NOT NULL,
+  body jsonb NOT NULL,
+  sent_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (account, run_id, draft_id)
+);
+GRANT SELECT, INSERT ON shared.supplier_outbox TO studio_editor;
 GRANT SELECT, INSERT, UPDATE, DELETE ON shared.workspace TO studio_editor;
 GRANT SELECT, INSERT, DELETE ON shared.login, shared.mutation, shared.run TO studio_editor;
 GRANT SELECT, INSERT, UPDATE ON shared.item TO studio_editor;
@@ -57,7 +66,7 @@ GRANT SELECT, INSERT, UPDATE ON shared.item TO studio_editor;
 DO $$
 DECLARE name text;
 BEGIN
-  FOREACH name IN ARRAY ARRAY['item','run','mutation'] LOOP
+  FOREACH name IN ARRAY ARRAY['item','run','mutation','supplier_outbox'] LOOP
     EXECUTE format('ALTER TABLE shared.%I ENABLE ROW LEVEL SECURITY', name);
     EXECUTE format('DROP POLICY IF EXISTS account_scope ON shared.%I', name);
     EXECUTE format('CREATE POLICY account_scope ON shared.%I TO studio_editor

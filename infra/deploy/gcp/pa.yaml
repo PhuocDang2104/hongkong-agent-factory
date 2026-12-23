@@ -14,6 +14,10 @@ x-pa: &pa
     timeout: 4s
     retries: 12
 services:
+  api:
+    networks: [supplier_out]
+    environment: {OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    secrets: [pa_model]
   web:
     networks: [pa_web]
     volumes:
@@ -41,6 +45,7 @@ services:
     environment: {PA_PUBLIC: "1", OPENAI_API_KEY_FILE: /run/secrets/pa_model}
     secrets: [pa_model]
 networks:
+  supplier_out: {}
   pa_web: {internal: true}
   pa_catalog: {internal: true}
   recorder_out: {}

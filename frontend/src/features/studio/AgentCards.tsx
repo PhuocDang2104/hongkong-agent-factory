@@ -17,8 +17,14 @@ import { BrowserGraph } from './KnowledgeGraph'
 import type { GraphPage } from './knowledgeMap'
 import { defaultWorkflow, initialRecord, type RecordState } from './operations'
 import type { Actions } from './Panels'
+import { defaults, supplierId, type Config, type Tracker } from './supplier/types'
+import { supplierBlocks, supplierLayout } from './supplier/flow'
+import { account } from './shared'
 
 function identity(session: Session, record: RecordState | undefined, vi: boolean) {
+  if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
+    ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
+    : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
   const action = record?.settings.action
   if (action === 'sourcing') return { from: ReceiptText, to: ListChecks, hue: 216, description: vi
     ? 'Kiểm tra báo giá và ngân sách, đối chiếu PO, GRN và hóa đơn.'
@@ -73,6 +79,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const [expanded, expand] = useState(false)
   const [failed, fail] = useState(false)
   const { id, versions } = session
+  const tracker = id === supplierId
+  const current = tracker ? account?.read<Tracker>('tracker') : undefined
   const rev = versions.at(-1)!
   const title = sessionTitle(session, vi)
   const desk = ops.desks.find(d => d.id === id)
@@ -80,7 +88,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const last = record?.history[0]
   const running = ops.working === id
   const pending = building(rev) && id !== starter.id
-  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed ? 'Review' : 'Ready'
+  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed || last?.status === 'REVIEW' ? 'Review' : 'Ready'
   const { from: Input, to: Output, hue, description } = identity(session, record, vi)
   const query = () => { canvas(id); show('Query') }
   async function run() {
@@ -93,7 +101,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const badge = <span className="agent-state" data-state={status}>{t(stateVi[status], status)}</span>
   const time = last ? <button className="agent-time" aria-label={t('Kết quả gần nhất của ', 'Last result for ') + title}
     title={new Date(last.at).toLocaleString(vi ? 'vi-VN' : 'en-GB') + ' · ' + receiptSummary(last.summary, vi)}
-    aria-expanded={expanded} onClick={() => expand(!expanded)}>{elapsed(last.at, now, vi)}</button>
+    aria-expanded={expanded} onClick={() => { if (tracker) { canvas(id); show('Activity') } else expand(!expanded) }}>{elapsed(last.at, now, vi)}</button>
     : <span className="agent-time">{running ? t('Vừa xong', 'Just now') : t('Chưa chạy', 'Never run')}</span>
   const more = <details className="agent-more" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
@@ -104,13 +112,15 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
-      {desk && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
-      <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
-        onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>
+      {desk && !tracker && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
+      {tracker ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
+        : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
+          onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>}
     </div>
   </details>
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
+    : tracker ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Mở', 'Open')}</button>
     : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
     : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
       ? <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Thử lại', 'Retry')}</button>
@@ -133,7 +143,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
           <span><strong>{title}</strong><small title={description}>{description}</small></span>
         </button>
       </th>
-      <td>{!desk ? '—' : record?.settings.frequency === 'daily'
+      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + current.config.hour + ':00 ICT' : record?.settings.frequency === 'daily'
         ? record.settings.clock + t(' mỗi ngày', ' daily')
         : record?.settings.frequency === 'hourly' ? t('Mỗi giờ', 'Hourly')
         : record?.settings.frequency === 'five' ? t('Mỗi 5 phút', 'Every 5 min') : t('Thủ công', 'Manual')}</td>
@@ -179,13 +189,14 @@ function directory(actions: Actions, filter: string) {
 }
 
 export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter: string }) {
-  const { vi } = useLanguage()
+  const { vi, t } = useLanguage()
   const { visible } = directory(actions, filter)
   const { desks, records } = actions.ops
+  const supplierConfig = account?.read<Config>('supplierConfig') ?? defaults
   // Desk objects are recreated on each clock tick. Keep the diagram stable until its inputs change.
   const key = JSON.stringify(visible.map(s => {
     const desk = desks.find(d => d.id === s.id)
-    return [s.id, titleOf(s), s.versions.length, desk?.index, desk?.version, records[s.id]?.edit]
+    return [s.id, titleOf(s), s.versions.length, desk?.index, desk?.version, s.id === supplierId ? supplierConfig : records[s.id]?.edit]
   }))
   const page = useMemo(() => {
     const result: GraphPage = {nodes:[],edges:[],usage:[],impact:[],pending:0,more:false,source:'Browser',as_of:''}
@@ -194,6 +205,26 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       result.nodes.push({ id, kind:'Agent', label:sessionTitle(session, vi), version:session.versions.length })
       const desk = desks.find(d => d.id === session.id)
       if (!desk) continue
+      const deskId = 'Desk:' + desk.id
+      result.nodes.push({ id:deskId, kind:'Desk', label:(vi ? 'Vị trí 3D · ' : '3D position · ') + deskNumber(desk.index) })
+      result.edges.push({ source:id, target:deskId, type:'ASSIGNED_TO' })
+      const stepId = (step:string) => 'Skill:' + session.id + ':' + step
+      if (session.id === supplierId) {
+        const { spots, links } = supplierLayout(supplierConfig)
+        const labels = supplierBlocks(supplierConfig, t)
+        for (const step of spots) {
+          const block = labels[step.id]
+          result.nodes.push({
+            id:stepId(step.id), kind:step.input ? 'Skill' : 'Source', label:block.title,
+            description:(block.skill ? 'VNPT ' + block.skill + ' · ' : '') + block.detail,
+          })
+          if (!step.input) result.edges.push({source:id, target:stepId(step.id), type:'REQUIRES'})
+        }
+        for (const [from, to] of links) {
+          result.edges.push({source:stepId(from), target:stepId(to), type:'FEEDS'})
+        }
+        continue
+      }
       const record = records[desk.id] ?? initialRecord(desk)
       const report = desk.bank && record.settings.action === 'report' && reportFor(session.versions[0].request)
       const policyCodes = report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
@@ -211,10 +242,6 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
         result.edges.push({source:id, target:ref, type:'REQUIRES'})
       }
       const workflow = record.workflow ?? defaultWorkflow(desk, record)
-      const deskId = 'Desk:' + desk.id
-      result.nodes.push({ id:deskId, kind:'Desk', label:(vi ? 'Vị trí 3D · ' : '3D position · ') + deskNumber(desk.index) })
-      result.edges.push({ source:id, target:deskId, type:'ASSIGNED_TO' })
-      const stepId = (step:string) => 'Skill:' + session.id + ':' + step
       for (const node of workflow.nodes) {
         result.nodes.push({ id:stepId(node.id), kind:'Skill', label:node.data.label ? builtInLabel(node.data.label, vi && !node.data.recipe) : skillName(node.data.skill, vi) })
         if (!workflow.edges.some(e => e.target === node.id)) {

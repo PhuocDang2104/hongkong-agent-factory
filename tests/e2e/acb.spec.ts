@@ -23,7 +23,7 @@ async function employee(page: Page, vi = false) {
   // Entry and floor transitions have dedicated WebGL coverage in public-office.
   await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
   await page.goto('/?view=agents&mode=2d' + (vi ? '&lang=vi' : ''))
-  await expect(page.locator('.agent-card')).toHaveCount(3)
+  await expect(page.locator('.agent-card')).toHaveCount(4)
 }
 
 test('Workflow assistant uses one Query history, separate from personal chat', async ({page}) => {
@@ -151,7 +151,7 @@ test('Records explain a flagged request and keep its policy in context', async (
   await expect(panel).toHaveCount(0)
 })
 
-test('ACB employee runs all three desks, reopens history and switches to guest', async ({page}) => {
+test('ACB employee runs the three existing desks, reopens history and switches to guest', async ({page}) => {
   const faults: string[] = []
   page.on('pageerror', error => faults.push(error.message))
   await employee(page)
@@ -217,7 +217,7 @@ test('ACB employee runs all three desks, reopens history and switches to guest',
 
 test('ACB source failure retains the receipt and Retry scrapes the updated bulletin', async ({page}) => {
   await employee(page)
-  const card = page.locator('.agent-card').last()
+  const card = page.locator('.agent-card').filter({hasText:'Agentic AI signals'})
   const button = card.locator('.agent-cta')
   const receipt = card.locator('.agent-time')
   await button.click()
@@ -258,7 +258,7 @@ test('New Agent, header notifications and 2D switch work without opening chat', 
   await expect(notices.locator('[data-unread=true]')).toHaveCount(0)
   await expect(notices.locator('.notification-row').first()).toBeVisible()
   await page.reload()
-  await expect(page.locator('.agent-card')).toHaveCount(3)
+  await expect(page.locator('.agent-card')).toHaveCount(4)
   await expect(bell.locator('i')).toHaveCount(0)
   await bell.click()
   await notices.locator('button').filter({hasText:'requests need attention'}).first().click()
@@ -273,7 +273,7 @@ test('New Agent, header notifications and 2D switch work without opening chat', 
   await page.getByRole('menuitemradio',{name:'Table'}).click()
   await page.locator('.rail [data-page="Agents"]').click()
   await showCards(page)
-  await expect(page.locator('.agent-card')).toHaveCount(3)
+  await expect(page.locator('.agent-card')).toHaveCount(4)
   await expect(page.locator('.work-drawer')).toHaveCount(0)
 })
 
@@ -336,12 +336,12 @@ test('ACB mobile Vietnamese policy search, run and table', async ({page}) => {
   await expect(page.locator('.agent-result')).toContainText('hồ sơ cần xử lý')
   await page.locator('.agent-view-trigger').click()
   await page.getByRole('menuitemradio',{name:'Bảng'}).click()
-  await expect(page.locator('.agent-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.agent-table tbody tr')).toHaveCount(4)
 })
 
 test('ACB tech watch parses Atom and excludes unauthorised social posts', async ({page}) => {
   await employee(page)
-  const card = page.locator('.agent-card').last()
+  const card = page.locator('.agent-card').filter({hasText:'Agentic AI signals'})
   for (const [input,expected] of [
     ['<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>LLM evaluation</title><updated>2026-12-21T19:00:00Z</updated></entry></feed>', 'LLM evaluation'],
     ['<article data-visibility="public" data-channel="Facebook" data-authorized="true"><time datetime="2026-12-21"></time><h2>Agentic AI test</h2></article><article data-visibility="private"><h2>RAG closed</h2></article>', 'Agentic AI test'],

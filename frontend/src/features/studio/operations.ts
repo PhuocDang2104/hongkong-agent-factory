@@ -1,6 +1,7 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
 import { account, rowsKey } from './shared'
+import { supplierId } from './supplier/types'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
@@ -30,7 +31,7 @@ export type Settings = {
 }
 export type Receipt = {
   at: number
-  status?: 'COMPLETED' | 'FAILED'
+  status?: 'COMPLETED' | 'FAILED' | 'REVIEW'
   version: number
   trigger: string
   action: Settings['action']
@@ -194,6 +195,7 @@ function pathFor(desks: Desk[], records: Registry, start: string) {
   const path: Desk[] = []
   let id = start
   while (id) {
+    if (id === supplierId) throw Error('Open Supplier Status Tracker to preview and approve this workflow.')
     if (path.some((d) => d.id === id)) throw Error('This handoff would create a loop.')
     if (path.length === 8) throw Error('You can link up to eight agents.')
     const desk = desks.find((entry) => entry.id === id)

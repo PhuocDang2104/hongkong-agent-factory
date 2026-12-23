@@ -1,5 +1,8 @@
 import { scoped } from './employee'
 import { account, equal } from './shared'
+import { supplierId, defaults, type Config } from './supplier/types'
+import { supplierQuery } from './supplier/query'
+import { maskLocal } from './supplier/privacy'
 import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
 import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
@@ -88,6 +91,14 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
       versions: [{ request, spec, started, checkpoints: [] }] }
     for (let step = 1; step <= count; step++) s = advance(s, started + step)
     sessions.push(s)
+  }
+  if (account && !tasks.length && !sessions.some(s => s.id === supplierId)) {
+    const request = 'Track supplier status and prepare reminders for human review'
+    const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:'Supplier Status Tracker' }
+    // Identical initial revision even if two employees open the account at once.
+    const started = 1797984000
+    sessions.push({id:supplierId,kind:'agent',deskSince:4,messages:[],
+      versions:[{spec,request,started,checkpoints:Array.from({length:count},(_,i)=>started+i+1)}]})
   }
 }
 export function useWorkshop(data: Studio, now: number, startBlank = false) {
@@ -261,6 +272,17 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
     const prompt = value.trim()
     if (!prompt || busy) return
+    if (account && session.id === supplierId) {
+      const safe = maskLocal(prompt)
+      const result = supplierQuery(safe,account.read<Config>('supplierConfig') ?? defaults,vi)
+      const time = Date.now()/1000
+      const next: Session = {...session, messages:[...session.messages,
+        {role:'You',text:safe,time,version:1},{role:'Query',text:result.reply,time,version:1}]}
+      void account.write({['session:'+supplierId]:next,...(result.config ? {supplierConfig:result.config} : {})})
+      push(next)
+      draft(prev => ({...prev,[session.id]:''}))
+      return
+    }
     const key = clean(prompt)
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]

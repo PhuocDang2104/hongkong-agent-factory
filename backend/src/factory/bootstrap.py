@@ -102,8 +102,9 @@ def vnpt_recognizers() -> dict[str, Recognizer]:
 
 
 def shared_studio(engine):
+    from .adapters.models.supplier import OpenAISupplier
     from .adapters.sql.studio import PgStudio
-    return PgStudio(engine)
+    return PgStudio(engine, OpenAISupplier())
 
 
 def studio_generation():

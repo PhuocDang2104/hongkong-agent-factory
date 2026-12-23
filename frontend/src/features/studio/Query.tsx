@@ -1,5 +1,6 @@
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
+import { supplierId } from './supplier/types'
 import { useEffect, useRef, useState } from 'react'
 import {
   Download,
@@ -251,7 +252,10 @@ export function Query({ work }: { work: Workshop }) {
   const blank = !run.revision
   const planned = run.session.skills ?? []
   const messages = run.session.messages
-  const suggestions = [t('Workflow này làm gì?', 'What does this workflow do?'), t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
+  const tracker = run.session.id === supplierId
+  const suggestions = tracker
+    ? [t('Agent này là gì?', 'Explain this agent for me'), t('Chỉ lấy nhà cung cấp đang hoạt động', 'Only active suppliers'), t('Khi nào sẵn sàng ký?', 'When is a contract ready to sign?')]
+    : [t('Workflow này làm gì?', 'What does this workflow do?'), t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
   useEffect(() => {
     showTurn(feed.current, '.bubble')
   }, [messages.length, edit, live, skills])
@@ -388,7 +392,7 @@ export function Query({ work }: { work: Workshop }) {
                   className="link-button"
                   title={t('Tùy chỉnh công cụ', 'Edit settings')}
                   disabled={busy}
-                  onClick={() => design(true)}
+                  onClick={() => tracker ? window.dispatchEvent(new Event('atoms:supplier-settings')) : design(true)}
                 >
                   <FileSliders />{t('Tùy chỉnh công cụ', 'Edit settings')}
                 </button>}

@@ -1,6 +1,7 @@
 import { employeeSession, staff } from './employee'
 import type { Session } from './factory'
 import type { Receipt, Registry } from './operations'
+import { supplierId, type Tracker, type Command } from './supplier/types'
 
 type Items = Record<string, unknown>
 type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
@@ -74,12 +75,26 @@ export class AccountStore {
       const id = key.slice(5)
       records[id] = {...value as Registry[string], history:this.base.history[id] ?? []}
     }
+    const history = this.base.history[supplierId]
+    if (history && !records[supplierId]) records[supplierId] = {
+      edit:0, history, due:0, seen:[],
+      settings:{action:'report',keywords:'',source:'',next:'',frequency:'off',clock:'08:00'},
+    }
     return records
+  }
+  async tracker(command: Command, revision: number): Promise<Tracker> {
+    if (this.pending.length || this.state !== 'saved') throw Error('sync')
+    const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
+    try {
+      return await this.request('tracker','POST',body)
+    } finally {
+      this.refresh()
+    }
   }
   private async request(url: string, method = 'GET', body?: string) {
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
-      cache:'no-store', signal: AbortSignal.timeout(10000),
+      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : 10000),
       keepalive: !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)

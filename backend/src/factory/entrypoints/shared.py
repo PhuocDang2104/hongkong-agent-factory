@@ -1,11 +1,14 @@
 """Only the synthetic demo write service. The console and its credentials are unrelated."""
 
+from html import escape
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from factory.application.ports.studio import Change, StudioStore
+from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
+from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
     "an.tm@acb.example": "procurement",
@@ -75,4 +78,49 @@ def read(since: int = -1, db: StudioStore = Depends(store), auth=Depends(identit
 
 @router.put("/workspace")
 def modify(change: Change, db: StudioStore = Depends(store), auth=Depends(identity)):
+    if auth[0] != PROCUREMENT and (supplier_items.keys() & change.items.keys() or "session:" + SUPPLIER in change.items):
+        raise HTTPException(403)
     return {"version": db.commit(*auth, change)}
+
+
+def procurement(auth=Depends(identity)):
+    if auth[0] != PROCUREMENT:
+        raise HTTPException(403)
+    return auth
+
+
+@router.get("/tracker")
+def tracker(db: StudioStore = Depends(store), auth=Depends(procurement)):
+    return db.tracker(*auth)
+
+
+@router.post("/tracker")
+def transition(command: TrackerCommand, db: StudioStore = Depends(store), auth=Depends(procurement)):
+    return db.tracker(*auth, command)
+
+
+@router.get("/tracker/source/{reference}", response_class=HTMLResponse)
+def source(reference: str, request: Request):
+    # New-tab browser navigation cannot include the custom Studio headers. Check the HttpOnly
+    # procurement cookie and limit reads to references in this exact account's current snapshot.
+    token = request.cookies.get(cookie(PROCUREMENT))
+    if not token:
+        raise HTTPException(401)
+    if not hasattr(request.app.state, "studio"):
+        raise HTTPException(404)
+    state = request.app.state.studio.tracker(PROCUREMENT, token)
+    item = next((s for row in state["rows"] for s in row["sources"] if s["id"] == reference), None)
+    if not item:
+        raise HTTPException(404)
+    title, summary = escape(item["system"]), escape(item["summary"])
+    original = escape(excerpt(reference))
+    details = f"<p>{original}</p><hr>" if original and original != summary else ""
+    return HTMLResponse(f"""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{title} · {escape(reference)}</title>
+        <body style="background:#f4f7fd;color:#142745;font:17px/1.6 system-ui;margin:8vh auto;max-width:640px">
+        <main style="background:white;border:1px solid #d8e1f1;border-radius:20px;padding:2rem">
+        <strong style="color:#2354df">ATOMS · Supplier Status Tracker</strong>
+        <h1>{title}</h1><code>{escape(reference)}</code>{details}<p>{summary}</p>
+        <small>Procurement · Read only</small></main></body></html>""",
+        headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"})

@@ -40,6 +40,7 @@ import { recorderEnabled } from './deployment'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { account, connectAccount } from './shared'
+import { supplierId } from './supplier/types'
 import { AccountSync } from './AccountSync'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
@@ -421,6 +422,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     select(id)
   }
   const openDesk = (id: string) => {
+    if (id === supplierId) return canvas(id)
     server.close()
     const desk = ops.desks.find((d) => d.id === id)
     if (!desk) return
@@ -750,6 +752,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {page === 'Office' && editor && (
             <Workflows
               visibleGraph={visibleGraph}
+              showActivity={() => show('Activity')}
               scope={scope}
               backToList={() => dimension(fromDesks)}
               dismissPanel={() => show('')}
@@ -816,7 +819,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           />
         ) : (
           drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')}
-            openDesk={editor ? id => { show('Desks'); select(id) } : openDesk} />
+            openDesk={editor ? id => {
+              if (id === supplierId && assigned?.id === id) window.dispatchEvent(new Event('atoms:supplier-settings'))
+              else if (id === supplierId) canvas(id)
+              else { show('Desks'); select(id) }
+            } : openDesk} />
         )}
       </main>
       {assistant && (recorderEnabled

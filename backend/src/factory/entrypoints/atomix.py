@@ -1,6 +1,8 @@
 """Synthetic Studio data, isolated from the trade API."""
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
+import logging
 from pathlib import Path
 import re
 
@@ -52,6 +54,15 @@ class Office(BaseModel):
     bank: dict[str, list[dict]] | None = None
 
 
+async def supplier_schedule(studio):
+    while True:
+        try:
+            await asyncio.to_thread(studio.tick)
+        except Exception as error:
+            logging.getLogger(__name__).warning("Supplier schedule tick failed (%s)", type(error).__name__)
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def pool(app: FastAPI):
     url = URL.create(
@@ -71,6 +82,7 @@ async def pool(app: FastAPI):
     )
     app.state.engine = engine
     editor = None
+    schedule = None
     credential = Path("/run/secrets/editor")
     try:
         if credential.is_file():
@@ -79,8 +91,13 @@ async def pool(app: FastAPI):
                                    pool_pre_ping=True, pool_size=4, max_overflow=3, pool_timeout=4,
                                    hide_parameters=True, connect_args={"connect_timeout": 3})
             app.state.studio = shared_studio(editor)
+            schedule = asyncio.create_task(supplier_schedule(app.state.studio))
         yield
     finally:
+        if schedule is not None:
+            schedule.cancel()
+            with suppress(asyncio.CancelledError):
+                await schedule
         if editor is not None:
             editor.dispose()
         engine.dispose()

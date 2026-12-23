@@ -103,7 +103,11 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
 const nodeTypes = { skill: SkillNode }
 type Tab = 'Skills' | 'Inspector' | 'Results'
 export type WorkflowDraft = { id: string; graph: Graph; editGraph: (prompt: string) => string | undefined }
+import { SupplierEditor } from './supplier/SupplierEditor'
+import { supplierId } from './supplier/types'
+
 type Props = {
+  showActivity: () => void
   visibleGraph: RefObject<WorkflowDraft | undefined>
   work: Workshop
   ops: Operations
@@ -119,6 +123,7 @@ export function Workflows(props: Props) {
   const { scope, ops } = props
   const desk = ops.desks.find((d) => 'desk:' + d.id === scope)
   if (!desk) return null
+  if (desk.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
   const id = desk.id === starter.id ? 'radar' : scope
   return <Editor {...props} key={id} identity={id} desk={desk} />

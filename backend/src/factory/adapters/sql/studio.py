@@ -1,12 +1,16 @@
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from hashlib import sha256
 import json
 import secrets
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, text
 
-from factory.application.ports.studio import Capacity, Change, Conflict, Expired
+from factory.application.ports.studio import (
+    PROCUREMENT, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierInsights, TrackerCommand,
+)
+from factory.application.services.supplier import advance, due, idle
 
 
 def fingerprint(value: str) -> str:
@@ -14,8 +18,9 @@ def fingerprint(value: str) -> str:
 
 
 class PgStudio:
-    def __init__(self, engine: Engine):
+    def __init__(self, engine: Engine, insights: SupplierInsights | None = None):
         self.engine = engine
+        self.insights = insights
 
     def issue(self, username: str, sandbox: UUID | None) -> str:
         token = secrets.token_urlsafe(32)
@@ -144,3 +149,100 @@ class PgStudio:
                 DELETE FROM shared.mutation WHERE account=:account AND created_at < now()-interval '24 hours'
             """), p)
             return version + 1
+
+    @staticmethod
+    def _state(db, account):
+        return db.scalar(text("""
+            SELECT body FROM shared.item WHERE account=:account AND key='tracker'
+        """), {"account": account}) or idle()
+
+    def tracker(self, username: str, token: str, command: TrackerCommand | None = None):
+        if username != PROCUREMENT:
+            raise Expired()
+        notes = {}
+        # Authenticate before enrichment. Never hold a database connection during network calls.
+        if command is None or command.action == "preview":
+            with self.transaction(username, token) as (db, account, _):
+                current = self._state(db, account)
+                if command is None:
+                    return current
+            if (account == PROCUREMENT and command.config.extract and self.insights
+                    and current["revision"] == command.revision):
+                notes = self.insights.summarize(command.config.mail)
+        with self.transaction(username, token, write=True) as (db, account, version):
+            state = self._state(db, account)
+            return self._transition(db, account, version, state, command, notes, datetime.now(UTC))
+
+    @staticmethod
+    def _transition(db, account, version, state, command, notes, now, automatic=False):
+        p = {"account": account, "id": command.mutation, "version": version + 1,
+             "fingerprint": fingerprint("tracker:" + command.model_dump_json()), "desk": SUPPLIER}
+        previous = db.scalar(text("""
+            SELECT fingerprint FROM shared.mutation WHERE account=:account AND id=:id
+        """), p)
+        if previous:
+            if previous != p["fingerprint"]:
+                raise Conflict()
+            return state
+        if command.action == "run" and not automatic:
+            draft = db.scalar(text("""
+                SELECT body FROM shared.item WHERE account=:account AND key='supplierConfig'
+            """), p)
+            if draft is not None and draft != state["config"]:
+                raise Conflict()
+        new, receipt = advance(state, command, now, notes, automatic=automatic)
+        p["run_id"] = UUID(new["runId"])
+        if command.action == "send":
+            draft = next(d for d in new["drafts"] if d["id"] == command.id)
+            db.execute(text("""
+                INSERT INTO shared.supplier_outbox(account,run_id,draft_id,body)
+                VALUES (:account,:run_id,:draft_id,CAST(:body AS jsonb))
+            """), {**p, "draft_id": command.id, "body": json.dumps(draft)})
+        db.execute(text("""
+            INSERT INTO shared.item(account,key,version,body) VALUES (:account,'tracker',:version,CAST(:body AS jsonb))
+            ON CONFLICT (account,key) DO UPDATE
+            SET version=excluded.version, body=excluded.body, updated_at=now()
+        """), {**p, "body": json.dumps(new)})
+        # Keep exactly one activity card per run across preview, review and individual decisions.
+        db.execute(text("""
+            DELETE FROM shared.run WHERE account=:account AND desk=:desk AND mutation=:run_id
+        """), p)
+        db.execute(text("""
+            INSERT INTO shared.run(account,desk,mutation,body) VALUES (:account,:desk,:run_id,CAST(:body AS jsonb))
+        """), {**p, "body": json.dumps(receipt)})
+        db.execute(text("""
+            DELETE FROM shared.run WHERE account=:account AND desk=:desk AND id IN (
+                SELECT id FROM shared.run WHERE account=:account AND desk=:desk ORDER BY id DESC OFFSET 15
+            )
+        """), p)
+        db.execute(text("UPDATE shared.workspace SET version=:version WHERE account=:account"), p)
+        db.execute(text("""
+            INSERT INTO shared.mutation(account,id,fingerprint,version) VALUES (:account,:id,:fingerprint,:version)
+        """), p)
+        db.execute(text("""
+            DELETE FROM shared.mutation WHERE account=:account AND created_at < now()-interval '24 hours'
+        """), p)
+        return new
+
+    def tick(self):
+        """No QA scheduler. The same workspace row serializes manual and scheduled transitions."""
+        p = {"account": PROCUREMENT}
+        scope = text("SELECT set_config('atoms.account',:account,true)")
+        with self.engine.begin() as db:
+            db.execute(scope, p)
+            state = self._state(db, PROCUREMENT)
+        now = datetime.now(UTC)
+        if not due(state, now):
+            return
+        cfg = state["config"]
+        notes = self.insights.summarize(cfg["mail"]) if cfg["extract"] and self.insights else {}
+        with self.engine.begin() as db:
+            db.execute(scope, p)
+            version = db.scalar(text("""
+                SELECT version FROM shared.workspace WHERE account=:account AND expires_at IS NULL
+                FOR UPDATE SKIP LOCKED
+            """), p)
+            if version is None or self._state(db, PROCUREMENT)["revision"] != state["revision"]:
+                return
+            cmd = TrackerCommand(mutation=uuid4(), revision=state["revision"], action="run")
+            self._transition(db, PROCUREMENT, version, state, cmd, notes, now, automatic=True)
