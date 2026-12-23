@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ATOMS · Mirror | Diễn tập</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#142844;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1024px;margin:auto;padding:24px}nav,section{display:flex;align-items:center;justify-content:space-between;gap:16px}nav b{letter-spacing:-.04em;font-size:21px}span,small{color:#506587}small{font-weight:650;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+h1{letter-spacing:-.05em;font-size:clamp(38px,6vw,62px);line-height:1.1;margin:42px 0 14px}h2{letter-spacing:-.035em;font-size:24px;margin:4px 0 14px}p{margin:10px 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:28px 0}
+article{background:white;border:1px solid #dae4f2;padding:24px;border-radius:20px;min-width:0}
+li+li{margin-top:12px}ol{padding-left:20px}code{font-size:14px;color:#15499e;overflow-wrap:anywhere}button,a{display:inline-block;text-align:center;background:#204edf;color:white;font:600 15px system-ui;border:0;border-radius:12px;padding:13px 18px;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}input[type=file]{width:100%;margin:12px 0 22px}input::file-selector-button{background:#e6edff;color:#1639a8;border:0;border-radius:9px;padding:12px;font-weight:600;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:8px;padding:10px 8px;background:#f2f6fd;border-bottom:1px solid white;font-size:14px}.row b{color:#066141}
+label{display:block;font-weight:600;margin:16px 0}textarea{width:100%;height:170px;color:inherit;padding:14px;line-height:1.55;border:1px solid #a7bad5;border-radius:12px;font-size:15px}
+#status{font-size:17px;font-weight:600;color:#194ca7}footer{color:#526580;font-size:14px}#export{margin-top:12px}
+@media(max-width:730px){.grid{grid-template-columns:1fr}main{padding:14px}article{padding:17px}nav{flex-wrap:wrap}nav b{font-size:18px}.row{font-size:12px}}
+</style>
+<main>
+<nav><b>ATOMS &nbsp; / &nbsp; Mirror</b><small>Bản diễn tập tại máy</small></nav>
+<h1>Zalo → Excel</h1>
+<p>Từ ba tin nhắn mẫu đến một đề xuất tự động hóa do bạn duyệt.</p>
+<div class="grid">
+<article><small>01 &nbsp; Cài đặt</small>
+<h2>Chuẩn bị Mirror</h2>
+<p>Cài Python 3.13 kèm Tk, mở Zalo PC và Excel desktop. Bật tính tự động trong Excel. Dùng bộ cài trong thư mục chứa trang này.</p>
+<a href="README.txt">Xem hướng dẫn Mac và Windows</a>
+<ol>
+<li><b>Windows</b> mở <code>Mirror.cmd</code> với Python Launcher đã cài. <b>Mac</b> mở Terminal tại thư mục đã giải nén, chạy <code>zsh Mirror.command</code>. Lần đầu cần mạng để cài thư viện.</li>
+<li>Chuẩn bị ba tin riêng trong chat thử. Chọn <b>Đồng ý và bắt đầu</b>. Trên Mac, cho phép kết nối Excel khi được hỏi.</li>
+<li>Sao chép một tin trong Zalo, chờ Mirror báo nhận, chuyển thẳng sang Excel và dán vào ô xanh trong 45 giây. Đợi bộ đếm tăng trước lượt tiếp theo.</li>
+</ol>
+<div class="row">DEMO-01 | An | 120000 <b>B2</b></div>
+<div class="row">DEMO-02 | Binh | 340000 <b>B3</b></div>
+<div class="row">DEMO-03 | Chi | 560000 <b>B4</b></div>
+<p>Không sửa D2 hoặc đổi tên sổ. Dùng ô mới trong B2–B13 nếu cần thử lại. Bấm <b>Dừng → Lưu báo cáo JSON</b>.</p>
+</article>
+<article><small>02 &nbsp; Tổng kết</small>
+<h2>Xem lại lượt lặp</h2>
+<p>Chọn báo cáo đã dừng. Tệp chỉ được đọc trên máy. Không có phiên nào tự khởi động.</p>
+<label for="report">Mở báo cáo ca</label>
+<input id="report" type="file" accept=".json,application/json">
+<div id="status" role="status">Đang chờ Mirror-summary.json</div>
+<p id="stats"></p>
+<div id="review" hidden>
+<h2>Nhập yêu cầu từ Zalo vào Excel</h2>
+<p>Tạo bảng nháp, kiểm tra mã, số tiền và các dòng trùng trước khi xuất CSV. Thao tác lặp không chứng minh nội dung đã khớp.</p>
+<label><input type="checkbox" id="agree"> Tôi xác nhận phạm vi bản nháp.</label>
+<label for="draft">Nội dung để đưa vào Query</label>
+<textarea id="draft" disabled></textarea>
+<button id="export" disabled>Tải bản nháp</button>
+<p>Đây là bản diễn tập ngoại tuyến. Bản nháp không tự gửi đến Factory.</p>
+</div>
+</article></div>
+<footer>Phiên tối đa 10 phút. Chỉ dùng dữ liệu giả. Module kiểm tra ứng dụng đang dùng, số lần clipboard thay đổi và một ô công thức trong sổ mới. Không thu nội dung chat, clipboard, ảnh hoặc phím gõ. Đóng cửa sổ để hủy. Xóa thư mục đã giải nén để gỡ.</footer>
+</main>
+<script>
+const pick=id=>document.getElementById(id)
+const report=pick('report'), agree=pick('agree'), draft=pick('draft'), save=pick('export'), summary=pick('status'), stats=pick('stats'), review=pick('review')
+let generation=0
+const promptText='Build a draft Zalo to Excel intake tool. Turn sample messages into a table. Check IDs, amounts and duplicates before exporting CSV for Excel. Use sample records only. No payments or ledger writes. Fields: Request ID,Sender,Amount:number,Review status:status,Notes:note'
+report.onchange=async()=>{
+  const current=++generation
+  agree.checked=false
+  draft.value=''
+  review.hidden=draft.disabled=save.disabled=true
+  stats.textContent=''
+  summary.textContent='Đang chờ Mirror-summary.json'
+  const f=report.files[0]
+  if(!f)return
+  try{
+    if(f.size>131072)throw Error()
+    const data=JSON.parse(await f.text())
+    if(current!==generation)return
+    const {copies,rows,matches,from,to}=data
+    if(data.schema!=='mirror.zalo-excel/1'||data.state!=='stopped'||
+      ![copies,rows,matches].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000)||
+      ![from,to].every(t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))||
+      rows>12||matches>Math.min(copies,rows))throw Error()
+    stats.textContent=from+' – '+to+' · '+copies+' lần sao chép · '+rows+' dòng Excel · '+(rows+copies-2*matches)+' thao tác lẻ'
+    summary.textContent=matches+' lượt khớp'+(matches<2?' · Cần ít nhất hai lượt để đề xuất.':'')
+    review.hidden=matches<2
+  }catch{if(current===generation)summary.textContent='Báo cáo không hợp lệ. Hãy chọn JSON từ phiên Zalo đã dừng.'}
+}
+agree.onchange=()=>{
+  const ok=agree.checked&&!review.hidden
+  draft.disabled=save.disabled=!ok
+  draft.value=ok?promptText:''
+}
+save.onclick=()=>{
+  if(!agree.checked||review.hidden||!draft.value.trim())return
+  const link=document.createElement('a')
+  link.download='Mirror-Query.txt'
+  link.href=URL.createObjectURL(new Blob([draft.value],{type:'text/plain'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+</script></html>

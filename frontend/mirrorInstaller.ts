@@ -3,7 +3,7 @@ import { zipSync } from 'three/addons/libs/fflate.module.js'
 import type { Plugin } from 'vite'
 
 const name = 'mirror/ATOMS-Mirror.zip'
-const files = ['Mirror.command', 'Mirror.cmd', 'mirror.py', 'README.txt', 'requirements.txt']
+const files = ['Mirror.command', 'Mirror.cmd', 'mirror.py', 'Mirror-Demo.html', 'README.txt', 'requirements.txt']
 function archive() {
   return zipSync(Object.fromEntries(files.map(file => {
     const data = readFileSync('mirror-desktop/' + file)

@@ -1,5 +1,11 @@
 ATOMS Mirror • Demo Zalo PC → Microsoft Excel / Windows and macOS
 
+Khi chưa có bản production
+- Tải ZIP của nhánh feat/mirror-zalo-install trên GitHub, giải nén, vào frontend/mirror-desktop.
+- Mở Mirror-Demo.html trong trình duyệt để có trang hướng dẫn và đọc báo cáo sau khi chạy.
+- Bản ngoại tuyến cho phép duyệt và tải nội dung Query. Chưa kết nối máy chủ hoặc tự tạo agent.
+- Trên bản web được build từ nhánh này, vào Cài Mirror → Mở Mirror để đưa bản nháp vào Factory.
+
 Cài Python 3.13 từ python.org với Tk và Python Launcher trên Windows. Giải nén toàn bộ vào thư mục có quyền ghi.
 Mở Excel và Zalo PC. Chạy Mirror.cmd (Windows) hoặc mở Terminal tại thư mục này và chạy zsh Mirror.command (Mac).
 Lần đầu cần mạng để cài thư viện vào .venv. Không cần quyền quản trị.
