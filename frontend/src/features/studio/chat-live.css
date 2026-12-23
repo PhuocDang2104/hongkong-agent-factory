@@ -145,3 +145,8 @@
 @media (prefers-reduced-motion: reduce) {
   .studio .chat-live .live-orb::after, .studio .chat-live .live-orb i { animation: none }
 }
+
+.chat-live .live-interrupt {
+  background: var(--hover); color: var(--primary); border-radius: 20px;
+  font-size: 13px; padding: 8px 14px; min-height: 36px;
+}

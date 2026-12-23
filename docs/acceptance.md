@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Hội thoại và giọng nói · Nhánh thử VNPT · 23/12/2026
+
+- Trợ lý cá nhân có **Đọc tin nhắn** để sửa trước khi gửi và **Chat Live** để hỏi đáp qua trợ lý mẫu. **Hỏi Mirror Live** giải thích ca hiện tại theo quy tắc. Chỉ dùng dữ liệu giả. Trình duyệt có thể xử lý giọng nói trực tuyến.
+- **Qwen Live** là tùy chọn thử nghiệm trên `phuoc-web-vm`. Cần Ollama có sẵn `qwen3:4b` tại `127.0.0.1:11434`. Trong bản thử riêng, chạy `VITE_ATOMS_QWEN_LIVE=1 pnpm exec vite --mode standalone --host 127.0.0.1 --port 4173 --strictPort` từ frontend. Dùng đường hầm SSH theo [hướng dẫn](runbooks/gcp.md). Mở `http://127.0.0.1:4173/?view=canvas&lang=vi`, chọn Trợ lý cá nhân, Qwen Live rồi bật mic. Thử hai câu liên tiếp về cùng tình huống giả. Kết thúc và mở lại để kiểm tra ngữ cảnh được xóa. Không đưa cờ thử nghiệm vào image production. Máy chủ tĩnh không có middleware này.
+- Đã thêm kiểm thử Vitest cho lời giải thích và giới hạn dữ liệu của Qwen. Cấu hình Playwright Mirror có ca giả lập nhận dạng, ngắt lời, từ chối quyền, bảo toàn bản nháp và chặn kết quả cũ. Với Qwen, đặt cùng cờ khi build, preview và chạy bộ kiểm thử để bật ca giả lập riêng. Kiểm tra thêm mic thật trên HTTPS hoặc loopback, phím Esc, đổi tab và ngắt kết nối.
+- Đã rà soát mã nguồn. Chưa chạy các bài trên, build, kết nối model hay triển khai vì phiên làm việc không truy cập được máy chủ kiểm thử qua SSH.
+
 ## Mirror · Nhánh thử VNPT · 23/12/2026
 
 Chuyển phần web từ ATOMIX `df24fbd` lên nền ATOMS `64b1faf`. Bản công khai mở Mirror từ thanh trên cùng hoặc `/?view=mirror&lang=vi`. Duyệt phạm vi rồi mở Query để sửa bản nháp. Không ghi ca, không tự gửi. Dùng tệp mẫu `frontend/tests/fixtures/mirror-synthetic.json`. Video tùy chọn nằm ngoài Git và mặc định tắt.

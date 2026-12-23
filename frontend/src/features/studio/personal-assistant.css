@@ -197,3 +197,18 @@
 @keyframes pa-fade {
   from { opacity: 0 }
 }
+
+.personal-assistant > .chat-live { grid-row: 2 / -1; min-width: 0 }
+.pa-voice { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-bottom: 9px }
+.pa-voice .pa-dictate {
+  font-size: 12px; font-weight: 600; padding: 0 10px; height: 32px;
+  border: 1px solid var(--edge); border-radius: 20px; color: var(--ink);
+}
+.pa-voice .pa-dictate[aria-pressed=true] { background: var(--ink); color: var(--surface) }
+.pa-voice [role=status] {
+  flex-basis: 100%; color: var(--sub); font-size: 11px;
+  overflow-wrap: anywhere; max-height: 4em; overflow: auto;
+}
+@media (max-height: 560px) {
+  .personal-assistant .pa-composer { max-height: 45dvh; overflow: auto }
+}

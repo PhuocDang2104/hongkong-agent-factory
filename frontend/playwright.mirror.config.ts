@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
-  testMatch: 'mirror.spec.ts',
+  testMatch: ['mirror.spec.ts', 'voice-live.spec.ts'],
   workers: 1,
   timeout: 65000,
   use: {

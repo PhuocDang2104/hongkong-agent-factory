@@ -1,3 +1,4 @@
+import { qwenLive } from './qwenLive'
 import { defineConfig } from 'vitest/config'
 import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -39,6 +40,7 @@ export default defineConfig(({ mode }) => ({
   publicDir: mode === 'atomix' || mode === 'standalone' ? 'studio-public' : 'public',
   plugins: [
     react(),
+    process.env.VITE_ATOMS_QWEN_LIVE === '1' && process.env.VITE_ATOMS_PRIVATE !== 'true' && qwenLive(),
     landingAssets(),
     {
       name: 'atomix-entry',

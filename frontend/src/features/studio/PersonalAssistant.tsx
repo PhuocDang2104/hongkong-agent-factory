@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { privateWorkspace, enterpriseEnabled } from './deployment'
 import { EvidenceLookup } from './EnterpriseDetails'
 import { useLanguage } from './language'
@@ -6,12 +6,16 @@ import { dismissDialog } from './factoryMotion'
 import { smartbotIntent } from './smartbotIntent'
 import {
   ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, Globe, History, ListChecks,
-  Mail, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
+  Mail, Mic, MicOff, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
 } from 'lucide-react'
 import {
   deleteChat, emptyChats, newChat, personalChatKey, postMessage, promptLimit,
   restoreChats, updateDraft, type PersonalChats,
 } from './personalChat'
+import { QwenLive } from './QwenLive'
+import { ChatLive, LiveButton } from './ChatLive'
+import { speech } from './speech'
+import { systemCopy as voiceNotice } from './systemCopy'
 import './personal-assistant.css'
 import type { AgentView } from './agentGuide'
 import { ChatReply, showTurn } from './ChatReply'
@@ -70,6 +74,20 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   const [available, enable] = useState(false)
   const [classify, optIn] = useState(false)
   const [pending, wait] = useState(false)
+  const [live, setLive] = useState<false | 'demo' | 'qwen'>(false)
+  const endLive = useCallback(() => setLive(false), [])
+  const qwenAvailable = !privateWorkspace && import.meta.env.VITE_ATOMS_QWEN_LIVE === '1'
+  const [voiceLanguage, setVoiceLanguage] = useState(language)
+  const [dictating, setDictating] = useState(false)
+  const [caption, setCaption] = useState('')
+  const recording = useRef<(() => void) | undefined>(undefined)
+  const voiceBar = useRef<HTMLDivElement>(null)
+  const wasLive = useRef(false)
+  useLayoutEffect(() => {
+    if (live) modal.current?.querySelector<HTMLButtonElement>('.live-mic:enabled, .end-live')?.focus()
+    else if (wasLive.current) voiceBar.current?.querySelector('button')?.focus()
+    wasLive.current = live
+  }, [live])
   const request = useRef<AbortController | null>(null)
   const chat = chats.history.find(item => item.id === chats.selected)!
   const { draft } = chat
@@ -79,7 +97,50 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
 
+  function stopDictation() {
+    recording.current?.()
+    recording.current = undefined
+    setDictating(false)
+    setCaption('')
+  }
+  function dictate() {
+    if (dictating) return stopDictation()
+    if (pending || confirming || live || !speech.input || recording.current) return
+    setCaption('')
+    setDictating(true)
+    try {
+      recording.current = speech.listen(vi ? 'vi-VN' : 'en-US', setCaption, text => {
+        stopDictation()
+        const updated = draft ? draft.trimEnd() + ' ' + text : text
+        if (updated.length > promptLimit) {
+          setCaption(t('Bản nháp quá dài. Hãy đọc lại câu ngắn hơn.', 'Draft too long. Try a shorter phrase.'))
+          return
+        }
+        save(updateDraft(chats, updated))
+        input.current?.focus()
+      }, reason => {
+        stopDictation()
+        setCaption(voiceNotice(reason, vi))
+      })
+    } catch {
+      stopDictation()
+      setCaption(t('Không thể bật micrô. Bạn có thể nhập tin nhắn.', 'Microphone unavailable. You can type instead.'))
+    }
+  }
+  useLayoutEffect(() => {
+    const hidden = () => { if (document.hidden) stopDictation() }
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', stopDictation)
+    window.addEventListener('studio:suspend-audio', stopDictation)
+    return () => {
+      recording.current?.()
+      window.removeEventListener('studio:suspend-audio', stopDictation)
+      window.removeEventListener('pagehide', stopDictation)
+      document.removeEventListener('visibilitychange', hidden)
+    }
+  }, [language, chat.id])
   function close() {
+    window.dispatchEvent(new Event('studio:suspend-audio'))
     request.current?.abort()
     dismissDialog(modal.current, onClose)
   }
@@ -106,7 +167,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   }, [])
   useLayoutEffect(() => {
     showTurn(log.current, '.pa-turn')
-  }, [chat.id, chat.turns])
+  }, [chat.id, chat.turns, live])
   useLayoutEffect(() => {
     if (confirming) cancel.current?.focus()
   }, [confirming])
@@ -119,13 +180,14 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
     setChats(next)
   }
   function switchChat(next: PersonalChats) {
+    stopDictation()
     optIn(false)
     save(next)
     confirm(false)
     input.current?.focus()
   }
   async function send(text: string) {
-    if (request.current || !text.trim() || text.length > promptLimit) return
+    if (recording.current || dictating || live || request.current || !text.trim() || text.length > promptLimit) return
     let intent
     if (classify && available && !last?.waiting) {
       const controller = new AbortController()
@@ -155,17 +217,28 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         // React also delivers the cancel event from the diagram's nested dialog.
         if (event.target !== event.currentTarget) return
         event.preventDefault()
+        if (live) { setLive(false); return }
+        if (dictating) { stopDictation(); return }
         if (confirming) { confirm(false); input.current?.focus() }
         else close()
       }}>
       <div className="pa-top">
         <img src="/vnpt-ai.svg" alt="VNPT AI" />
         <strong>{title}</strong>
-        <button className="pa-language" disabled={pending} lang={vi ? 'en' : 'vi'}
+        <button className="pa-language" disabled={pending || dictating || live} lang={vi ? 'en' : 'vi'}
           aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
           onClick={() => setLanguage(vi ? 'en' : 'vi')}><Globe />{vi ? 'EN' : 'VI'}</button>
         <button onClick={close} aria-label={t('Đóng trợ lý', 'Close assistant')}><X /></button>
       </div>
+      {live === 'qwen' && qwenAvailable ? <QwenLive close={endLive} /> : live ? (
+        <ChatLive name={title} receipt={last} reply={last?.text} replyLanguage={last?.language}
+          limit={promptLimit} onSpeechLanguage={setVoiceLanguage} close={() => setLive(false)}
+          send={text => {
+            // Live turns stay local. The ordinary text draft belongs to the composer.
+            const next = postMessage({ ...chats, language: voiceLanguage }, text, undefined, bank, agentView())
+            save(updateDraft(next, draft))
+          }} />
+      ) : <>
       {confirming ? (
         <div className="pa-tools">
           <strong role="alert">{t('Xóa cuộc trò chuyện này?', 'Delete this chat?')}</strong>
@@ -175,7 +248,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
           </button>
         </div>
       ) : (
-        <div className="pa-tools" inert={pending}>
+        <div className="pa-tools" inert={pending || dictating}>
           <label>
             <History />
             <select className="pa-history" aria-label={history} title={history}
@@ -203,7 +276,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
             <h2>{t('Mình có thể giúp gì?', 'How can I help?')}</h2>
             <p>{t('Cuộc trò chuyện này không thay đổi agent hay nội dung trong Query.',
               'This chat stays separate from Query and your agents.')}</p>
-            <div className="pa-start" inert={confirming || pending}>
+            <div className="pa-start" inert={confirming || pending || dictating}>
               {(bank ? duties(bank).length ? duties(bank).map(key=>({ icon:ListChecks, label:briefs[key], prompt:briefs[key] })) : employeeStarters : starters).map(({ icon: Icon, label, prompt }) => (
                 <button key={label[1]} title={t(...prompt)} onClick={() => send(t(...prompt))}>
                   <Icon /><span>{t(...label)}</span><ArrowUpRight />
@@ -232,11 +305,27 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
             {(last.text.startsWith('### ') ?
               [t('Các bước', 'Show steps'), t('Sơ đồ', 'Diagram'), t('Công thức', 'Formula')] :
               [t('Ngắn hơn', 'Shorter'), t('Danh sách', 'Checklist'), t('Soạn email', 'Draft an email')]).map(text =>
-              <button type="button" key={text} disabled={confirming || pending} onClick={() => send(text)}>{text}</button>)}
+              <button type="button" key={text} disabled={confirming || pending || dictating} onClick={() => send(text)}>{text}</button>)}
+          </div>
+        )}
+        {!privateWorkspace && !confirming && (
+          <div className="pa-voice" ref={voiceBar}>
+            <LiveButton start={() => { setCaption(''); setVoiceLanguage(language); setLive('demo') }} disabled={pending || dictating} />
+            {qwenAvailable && <button type="button" className="pa-dictate" disabled={pending || dictating}
+              onClick={() => setLive('qwen')}>Qwen Live</button>}
+            {speech.input && <button type="button" className="pa-dictate" aria-pressed={dictating}
+              disabled={pending} onClick={dictate}>
+              {dictating ? <MicOff /> : <Mic />}
+              {dictating ? t('Dừng đọc', 'Cancel dictation') : t('Đọc tin nhắn', 'Dictate')}
+            </button>}
+            <span role="status">{caption || (dictating ? t('Đang nghe…', 'Listening…') : speech.input
+              ? t('Bạn có thể sửa trước khi gửi. Trình duyệt có thể xử lý giọng nói trực tuyến.',
+                  'Review dictation before sending. Your browser may process speech online.')
+              : t('Bạn có thể gõ trong Chat Live.', 'Typing is available in Chat Live.'))}</span>
           </div>
         )}
         <div className="pa-field">
-          <textarea className="pa-input" ref={input} rows={1} maxLength={promptLimit} readOnly={confirming || pending}
+          <textarea className="pa-input" ref={input} rows={1} maxLength={promptLimit} readOnly={confirming || pending || dictating}
             aria-label={t('Nhắn trợ lý cá nhân', 'Message personal assistant')}
             placeholder={t('Nhắn trợ lý cá nhân…', 'Message your assistant…')}
             value={draft} onChange={event => save(updateDraft(chats, event.target.value))}
@@ -246,7 +335,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
                 if (!confirming) send(draft)
               }
             }} />
-          <button className="pa-send" type="submit" disabled={!draft.trim() || confirming || pending}
+          <button className="pa-send" type="submit" disabled={!draft.trim() || confirming || pending || dictating}
             aria-label={t('Gửi tin nhắn', 'Send message')}><ArrowUp /></button>
         </div>
         <small role="status">
@@ -257,6 +346,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
             : t('Demo trên trình duyệt · Chỉ dùng dữ liệu mẫu', 'On-device demo · Use sample data only')}
         </small>
       </form>
+      </>}
     </dialog>
   )
 }

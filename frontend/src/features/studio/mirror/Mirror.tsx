@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  AudioLines,
   ArrowLeft,
   ArrowRight,
   FileUp,
@@ -20,6 +21,7 @@ import {
 import { brief, cases, readDay, sampleDay, rows, maxSize, type Day } from './review'
 import { initialLanguage } from '../language'
 import { product, symbol } from '../Brand'
+import { MirrorLive } from './MirrorLive'
 import './mirror.css'
 
 type Props = { onReview: (request: string, language: 'en' | 'vi') => Promise<void> }
@@ -27,6 +29,7 @@ const media = import.meta.env.VITE_MIRROR_MEDIA === '1'
 export function Mirror({ onReview }: Props) {
   const [vi, language] = useState(() => initialLanguage() === 'vi')
   const l = (en: string, vn: string) => (vi ? vn : en)
+  const [live, setLive] = useState(false)
   const [report, setReport] = useState<Day>()
   const [selected, select] = useState([true, true, true])
   const [choice, pick] = useState(0)
@@ -97,11 +100,13 @@ export function Mirror({ onReview }: Props) {
     }
   }
   return (
+    <>
+    {live && <MirrorLive day={day} idea={idea} vi={vi} close={() => setLive(false)} />}
     <div className="mir">
       <header>
         <div className="mir-wrap mir-bar">
           <a className="mir-brand" href={'/?view=canvas&lang=' + lang} aria-label="Factory">
-            <img src={symbol} alt="" />
+            <img className="atoms-mark" src={symbol} alt="" />
             {product}
           </a>
           <span className="mir-slash">/</span>
@@ -143,6 +148,10 @@ export function Mirror({ onReview }: Props) {
             </p>
           </div>
           <div className="mir-import">
+            <button className="mir-talk" disabled={busy || waiting || error} aria-haspopup="dialog"
+              onClick={() => { video.current?.pause(); setLive(true) }}>
+              <AudioLines /> {l('Ask Mirror Live', 'Hỏi Mirror Live')}
+            </button>
             <input
               ref={file}
               type="file"
@@ -416,5 +425,6 @@ export function Mirror({ onReview }: Props) {
         </div>
       </main>
     </div>
+    </>
   )
 }

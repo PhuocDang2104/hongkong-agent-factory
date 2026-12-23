@@ -102,3 +102,11 @@ Open `/?view=mirror&lang=vi` or `/?view=mirror&lang=en` to review a synthetic wo
 The reviewer selects a suggestion with at least two reported matches. Counts are indicative. They cannot establish an actual match between amounts, permission to act, or the identity of an operator. A change of report, evidence selection or language clears approval. The optional `mirror.design/1` export contains a fixed template, aggregate counts, sample or summary origin and draft-only permissions.
 
 On explicit confirmation, the reviewer can open the fixed template as an editable, unsent draft in a new local Query session. The report itself is discarded. Sending is a separate action. Exact templates use local tool definitions and edited text follows the existing Query path. No private service, live bank records, payments or outbound messages are involved.
+
+### Personal voice and Mirror Live
+
+On the public demo, Dictate appends one final phrase to the editable personal draft. Live chat instead submits completed phrases to the selected personal conversation and preserves that draft. Playback pauses listening. The user may interrupt, mute, end, or type. Browser speech services may process speech online. ATOMS does not store audio. The ordinary personal conversation stores text in the existing browser history. No voice capture starts on entry.
+
+Mirror Live is a separate, ephemeral explanation of the selected synthetic proposal using local rules and counts. It cannot change selection, confirm, invoke Query or perform work. The browser may process spoken output as well as input. Use synthetic examples only.
+
+An optional Qwen Live session in the personal assistant uses a dedicated, loopback-only preview endpoint. The browser sends the current utterance as text plus at most three preceding question and answer pairs from that same call. The server accepts only alternating user and assistant text, fixes the model to Qwen3 4B and provides no tools. The browser displays plain text. Closing the session or hiding the tab cancels pending work and drops context. No automatic forwarding of drafts, stored conversations, bank data or Mirror reports. No new production or private API is enabled.

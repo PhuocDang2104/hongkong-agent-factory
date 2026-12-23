@@ -1,7 +1,7 @@
 import { systemCopy } from './systemCopy'
 import { ChatReply } from './ChatReply'
 import { useLanguage } from './language'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, AudioLines, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react'
 import { speech } from './speech'
 import { privateWorkspace } from './deployment'
@@ -11,6 +11,9 @@ type LiveProps = {
   name: string
   receipt?: object
   reply?: string
+  plain?: boolean
+  replyLanguage?: 'vi' | 'en'
+  onSpeechLanguage?: (locale: 'vi' | 'en') => void
   busy?: boolean
   progress?: string
   limit: number
@@ -24,7 +27,7 @@ export function LiveButton({ start, disabled }: { start: () => void; disabled?: 
   </button>
 }
 
-export function ChatLive({ name, receipt, reply, busy = false, progress, limit, send, close }: LiveProps) {
+export function ChatLive({ name, receipt, reply, plain, replyLanguage, onSpeechLanguage, busy = false, progress, limit, send, close }: LiveProps) {
   const { vi, t } = useLanguage()
   const [speechLanguage, languageFor] = useState<string>()
   const language = speechLanguage ?? (vi ? 'vi-VN' : 'en-US')
@@ -40,6 +43,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
   const mic = useRef<(() => void) | undefined>(undefined)
   const speaker = useRef<(() => void) | undefined>(undefined)
   const previous = useRef(receipt)
+  const received = useRef(false)
   const active = useRef(false)
   const latest = useRef(send)
   latest.current = send
@@ -64,6 +68,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
       write(text)
       return
     }
+    received.current = false
     active.current = true
     mic.current?.()
     stopOutput()
@@ -75,7 +80,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
     write('')
     latest.current(text)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const suspend = () => { stopInput(); stopOutput(); mute(true) }
     const visibility = () => { if (document.hidden) suspend() }
     document.addEventListener('visibilitychange', visibility)
@@ -100,9 +105,16 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
     return () => { mic.current?.(); mic.current = undefined }
   }, [language, listening])
   useEffect(() => {
-    if (receipt === previous.current) return
+    if (receipt === previous.current) {
+      if (received.current && active.current && !busy) {
+        active.current = false
+        wait(false)
+      }
+      return
+    }
     previous.current = receipt
     if (!reply || !active.current) return
+    received.current = true
     respond(reply)
     if (!busy) { active.current = false; wait(false) }
     stopOutput()
@@ -113,18 +125,21 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
       speaker.current = speech.speak(spoken, error => {
         say(false)
         if (error) { mute(true); notify(error) }
-      }, language)
+      }, replyLanguage ? (replyLanguage === 'vi' ? 'vi-VN' : 'en-US') : language)
     } catch {
       say(false)
       mute(true)
       notify(t('Không phát được âm thanh. Bạn có thể đọc câu trả lời tại đây.', 'Audio unavailable. You can read the response here.'))
     }
-  }, [receipt, reply, busy, muted, language])
+  }, [receipt, reply, busy, muted, language, replyLanguage])
   const status = speaking ? 'Speaking' : busy ? 'Building' : waiting ? 'Processing' : listening ? 'Listening' : 'Ready'
   return (
     <section className="chat-live" aria-label="Chat Live" data-status={status}>
       <div className="live-bar"><strong><AudioLines /> Chat Live</strong>
-        <select aria-label={t('Ngôn ngữ nói', 'Speech language')} disabled={armed} value={language} onChange={e => languageFor(e.target.value)}>
+        <select aria-label={t('Ngôn ngữ nói', 'Speech language')} disabled={armed || speaking || waiting} value={language} onChange={e => {
+          languageFor(e.target.value)
+          onSpeechLanguage?.(e.target.value === 'vi-VN' ? 'vi' : 'en')
+        }}>
           <option value="en-US">{t('Tiếng Anh', 'English')}</option>
           <option value="vi-VN">{t('Tiếng Việt', 'Vietnamese')}</option>
         </select>
@@ -139,7 +154,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
         {partial || question || answer ? (
           <div className="live-caption" aria-live="polite">
             {(partial || question) && <div>{partial || question}</div>}
-            {answer && !partial && <ChatReply text={answer}/>}
+            {answer && !partial && (plain ? <p className="live-plain">{answer}</p> : <ChatReply text={answer}/>)}
             {busy && progress && <small>{progress}</small>}
           </div>
         ) : (
@@ -147,6 +162,9 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
             ? t('Bật micrô để nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói. Trình duyệt có thể xử lý giọng nói trực tuyến.', 'Start the mic to talk. Each finished phrase is sent automatically. Your browser may process speech online.')
             : t('Trình duyệt này không hỗ trợ nhận dạng giọng nói. Nhập tin nhắn bên dưới để tiếp tục.', 'Speech input is unavailable in this browser. Type below to keep chatting.')} {t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}</p>
         )}
+        {speaking && <button type="button" className="live-interrupt" onClick={stopOutput}>
+          {armed ? t('Ngắt lời để nói', 'Interrupt and speak') : t('Dừng phát', 'Stop playback')}
+        </button>}
         {notice && <p role="status" className="live-note">{systemCopy(notice, vi)}</p>}
       </div>
       <div className="live-footer">
@@ -161,7 +179,7 @@ export function ChatLive({ name, receipt, reply, busy = false, progress, limit, 
               if (armed) stopInput()
               else { stopOutput(); notify(''); arm(true) }
             }}>{armed ? <MicOff /> : <Mic />}{armed ? t('Tắt micrô', 'Stop mic') : t('Bật micrô', 'Start mic')}</button>
-          <button aria-label={t('Kết thúc trò chuyện', 'End live chat')} className="end-live" title={t('Kết thúc trò chuyện', 'End live chat')} onClick={close}><PhoneOff /></button>
+          <button aria-label={t('Kết thúc trò chuyện', 'End live chat')} className="end-live" title={t('Kết thúc trò chuyện', 'End live chat')} onClick={() => { stopInput(); stopOutput(); close() }}><PhoneOff /></button>
         </div>
         <form onSubmit={e => { e.preventDefault(); if (!busy) submit(draft) }}>
           <input value={draft} aria-label={t('Tin nhắn', 'Live message')} placeholder={t('Nhập tin nhắn…', 'Type a message…')} maxLength={limit}
