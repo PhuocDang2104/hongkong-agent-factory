@@ -37,16 +37,22 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       'Query chỉ hỗ trợ giải thích và sửa bản nháp. Bạn tự duyệt chạy trên canvas, duyệt từng thư và bấm **Gửi** riêng vào hộp thư nội bộ. Việc chấm thầu và ký do người có thẩm quyền thực hiện.',
       'Query can explain or edit the draft. Run approval stays on the canvas. Review each draft, then choose **Send** separately for internal delivery. Bid scoring and signing stay with authorized staff.', 'guard')
 
+  // "Lịch sử" is history, even when the request doesn't look like a question.
+  if (has(/\b(activity|history|previous run|last run|audit|lich su|lan truoc|nhat ky)\b/))
+    return answer('activity',
+      'Mở **Activity** và chọn thẻ theo thời gian để xem tóm tắt lần chạy. Xem từng hồ sơ trên bảng trạng thái của canvas.',
+      'Open **Activity** and select the timestamped card for a run summary. Inspect individual records on the canvas.')
+  if (has(/\b(?:\d{1,2}\s*(?:gio|h)\s*ruoi|half past \w+)\b/))
+    return answer('time',
+      'Lịch chỉ hỗ trợ giờ tròn theo giờ Việt Nam. Hãy chọn một giờ tròn để chạy, chẳng hạn 08:00 hoặc 09:00 ICT.',
+      'The schedule supports a whole hour in Vietnam. Choose a time such as 08:00 or 09:00 ICT.', 'clarify')
+
   if (!question) {
     if (has(/\b(do not|don['’]?t|never|dung|khong duoc|khoan|or|hoac|except|tru khi|khong thay doi|khong xoa|khong tat|khong bo)\b/)) return ask()
     const edit = editSupplier(q, config, vi)
     if (edit) return edit
     if (remove || has(/^(please |hay )?(add|enable|set|change|them|doi|chinh|gan)\b/)) return ask()
   }
-  if (has(/\b(activity|history|previous run|last run|audit|lich su|lan truoc|nhat ky)\b/))
-    return answer('activity',
-      'Mở **Activity** và chọn thẻ theo thời gian để xem tóm tắt lần chạy. Xem từng hồ sơ trên bảng trạng thái của canvas.',
-      'Open **Activity** and select the timestamped card for a run summary. Inspect individual records on the canvas.')
 
   if (has(/\b(walk me|steps|flow|stages|end to end|how (?:do i|to) run|run this|preview|quy trinh|thu tu|luong|cac buoc|chay thu|cach chay)\b/))
     return answer('flow',

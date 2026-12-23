@@ -94,12 +94,15 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
       if (reminder) set('reminder',{reminderDays:value},t('Soạn lời nhắc từ ngày chờ thứ ','Draft reminders starting at day ')+value+'.')
       else set('filter',{minDays:value},t('Lọc hồ sơ chờ ít nhất ','Minimum wait is ')+value+t(' ngày.',' days.'))
     }
-    const limit = part.match(/\b(?:limit(?: (?:the )?(?:sheet|output))?(?: to)?|top|first|maximum|max|toi da|gioi han(?: con)?|chi lay|giu lai)\s+(-?\d+(?:\.\d+)?)(?![\d.]|\s*(?:ngay|days?|hours?|gio)\b)/)
+    const oldest = part.match(/\b(?:cho (?:toi|minh)|lay|hien thi|giu|show(?: me)?|list)\s+(-?\d+)\s+(?:ho so (?:dang )?(?:cho )?lau nhat|oldest (?:contracts|cases|records))\b/)
+    const limit = oldest ?? part.match(/\b(?:limit(?: (?:the )?(?:sheet|output))?(?: to)?|top|first|maximum|max|toi da|gioi han(?: con)?|chi lay|giu lai)\s+(-?\d+(?:\.\d+)?)(?![\d.]|\s*(?:ngay|days?|hours?|gio)\b)/)
     if (limit) {
       const value = Number(limit[1])
       if (!Number.isInteger(value) || value < 1 || value > 100)
         return clarify('range',t('Chọn giới hạn từ 1 đến 100 dòng.', 'Set a limit from 1 to 100 rows.'))
-      set('filter',{limit:value},t('Giới hạn bảng ở ','Sheet limit is ')+value+t(' dòng.',' rows.'))
+      if (oldest) set('filter',{limit:value,sort:'age'},
+        t('Giữ '+value+' hồ sơ chờ lâu nhất.', 'Keep the '+value+' longest waiting cases.'))
+      else set('filter',{limit:value},t('Giới hạn bảng ở ','Sheet limit is ')+value+t(' dòng.',' rows.'))
     }
     if (/\b(sort|order by|oldest first|sap xep|xep theo|uu tien)\b/.test(part)) {
       if (/\b(supplier|vendor|nha cung cap|alphabetically)\b/.test(part))
