@@ -2,6 +2,40 @@ import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { shot } from './session'
 
+test('Supplier status · standalone training sheet without a Studio session',async({page})=>{
+  const studio:string[] = []
+  page.on('request',request=>{if (request.url().includes('/api/v1/studio/')) studio.push(request.url())})
+  const path = '/supplier-status-test'
+  await page.goto(path)
+  const rows = page.locator('.sd-grid tbody tr')
+  await expect(rows).toHaveCount(10)
+  await expect(page.getByRole('button',{name:'Approve & run'})).toHaveCount(0)
+  await shot(page,'supplier-status-test')
+  await page.getByRole('button',{name:/Ready to sign/}).press('Enter')
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('button',{name:/Follow up/}).click()
+  await expect(rows).toHaveCount(7)
+  await page.getByRole('searchbox').fill('Lotus')
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('button',{name:'Sources for AR-26001'}).click()
+  await expect(page.locator('.sd-sources a')).toHaveCount(4)
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('link',{name:'AR-26001',exact:true}).click()
+  const source = await popup
+  await expect(source.getByRole('heading')).toHaveText('SAP Ariba · AR-26001')
+  await expect(source.locator('article')).toContainText('Storage maintenance')
+  await source.close()
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto(path+'?lang=vi')
+  await expect(page.getByRole('heading',{name:'Theo dõi nhà cung cấp'})).toBeVisible()
+  await expect(rows).toHaveCount(10)
+  await shot(page,'supplier-status-test-mobile')
+  await page.reload()
+  await expect(rows).toHaveCount(10)
+  expect(studio).toEqual([])
+})
+
 async function openTracker(page:Page, sandbox:string) {
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':sandbox})
   await page.goto('/login?lang=en')
@@ -29,6 +63,7 @@ test('Procurement · signed-off sheet, individual reminders, activity, shared st
   await shot(page,'supplier-canvas')
   await node('sheet').click()
   const sheet=page.locator('.sd-sheet')
+  await expect(sheet.getByRole('link',{name:'Open sample sheet in new tab'})).toHaveAttribute('href','/supplier-status-test')
   await expect(sheet.locator('tbody tr')).toHaveCount(10)
   await expect(sheet.locator('tbody tr td:nth-child(3) a')).toHaveCount(10)
   await expect(sheet.locator('[data-tone=green]')).toHaveCount(3)

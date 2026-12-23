@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, Check, CheckCheck, CircleCheck, Inbox, Link2, LockKeyhole, Search, Send, ShieldCheck, Trash2 } from 'lucide-react'
-import { useLanguage } from '../language'
-import { SymbolIcon } from './SupplierCanvas'
+import { localizedPath, useLanguage } from '../language'
+import { recorderEnabled } from '../deployment'
+import { SymbolIcon } from './SymbolIcon'
 import { maskLocal } from './privacy'
 import type { Command, Row, Tracker } from './types'
 
@@ -18,7 +19,9 @@ function Links({row}:{row:Row}) {
   </div>
 }
 
-export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>void}) {
+export function SheetTable({state,label,action}:{
+  state:Pick<Tracker,'rows'|'at'>; label:string; action?:ReactNode
+}) {
   const {t,vi} = useLanguage()
   const [query,search] = useState('')
   const [filter,choose] = useState('all')
@@ -26,14 +29,11 @@ export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>voi
   const ready = state.rows.filter(r=>r.ready).length
   const visible = state.rows.filter(r=>(filter === 'all' || r.ready === (filter === 'ready')) &&
     [r.id,r.contract,r.supplier,r.owner,r.status,r.risk].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
-  const review = state.phase === 'review'
-  const preview = state.phase === 'preview'
-  const draftCount = state.rows.filter(row=>!row.ready && row.days >= state.config.reminderDays && state.config.gmail).length
   return <>
     <header><SymbolIcon id="sheet"/><div>
       <h2>{t('Theo dõi nhà cung cấp','Supplier status')}</h2>
-      <small>{new Date(state.at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'})} ICT · {preview?t('Chạy thử','Preview'):t('Đã chạy','Run')}</small>
-    </div></header>
+      <small>{new Date(state.at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'})} ICT · {label}</small>
+    </div>{action}</header>
     <div className="sd-toolbar">
       {([['all',t('Tất cả','All'),state.rows.length],['ready','Ready to sign',ready],['waiting',t('Chờ xử lý','Follow up'),state.rows.length-ready]] as const)
         .map(([key,label,count])=><button key={key} aria-pressed={filter===key} onClick={()=>choose(key)}>{label} <b>{count}</b></button>)}
@@ -64,6 +64,19 @@ export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>voi
       </table>
       {!visible.length && <p className="sd-empty">{t('Không tìm thấy hồ sơ.','No matching contracts.')}</p>}
     </div>
+  </>
+}
+
+export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>void}) {
+  const {t,language} = useLanguage()
+  const review = state.phase === 'review'
+  const preview = state.phase === 'preview'
+  const draftCount = state.rows.filter(row=>!row.ready && row.days >= state.config.reminderDays && state.config.gmail).length
+  const openSample = t('Mở bảng mẫu trong tab mới','Open sample sheet in new tab')
+  return <>
+    <SheetTable state={state} label={preview?t('Chạy thử','Preview'):t('Đã chạy','Run')}
+      action={recorderEnabled && <a className="sd-sample-link" href={localizedPath('/supplier-status-test',language)}
+        target="_blank" rel="noopener noreferrer" title={openSample} aria-label={openSample}><ArrowUpRight/></a>}/>
     <footer>
       <span><ShieldCheck/>{t('Xác nhận toàn bộ bảng. Việc ký vẫn do người có thẩm quyền thực hiện.', 'Review covers the full sheet. Signing remains a human decision.')}</span>
       {locked && (preview || review) ? <button className="sd-blue" disabled={busy} onClick={()=>onCommand({action:preview?'run':'review'})}>

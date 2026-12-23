@@ -4,7 +4,7 @@
 .supplier-editor .flow-bar svg,.supplier-dialog svg,.sd-warning svg { width:17px; height:17px; flex:none }
 .supplier-editor .flow-bar .sd-back { color:var(--primary); background:var(--hover) }
 .supplier-editor .sd-warning { display:flex; align-items:center; justify-content:center; gap:14px; background:#fff0d9; color:#92470c; padding:8px 12px; font-size:13px }
-dialog.supplier-dialog {
+dialog.supplier-dialog,.supplier-dialog.sd-standalone {
   --soft:color-mix(in srgb,var(--board) 72%,var(--surface));
   --safe: #087d52;
   width:min(1140px,94vw); max-height:90dvh; padding:0; margin:auto; border:1px solid var(--edge);
@@ -31,6 +31,8 @@ dialog.supplier-dialog {
 .supplier-dialog>header,.supplier-dialog footer,.sd-toolbar,.sd-decisions { display:flex; align-items:center; gap:12px; padding:15px 24px; flex:none }
 .supplier-dialog>header { padding-right:58px; border-bottom:1px solid var(--edge); background:var(--surface); box-shadow:none; z-index:0 }
 .supplier-dialog>header>svg { width:35px; height:35px }
+.sd-sample-link { display:flex; margin-left:auto; padding:9px; border-radius:9px; color:var(--primary); background:var(--hover) }
+.sd-sheet .sd-sample-link svg { width:17px; height:17px }
 .supplier-dialog>header>span { border-left:1px solid var(--edge); padding-left:16px; color:var(--sub) }
 .supplier-dialog footer { justify-content:space-between; color:var(--sub); border-top:1px solid var(--edge); font-size:12px }
 .supplier-dialog footer span svg,.sd-protect { color:var(--safe) }

@@ -8,7 +8,10 @@ import '@fontsource/dm-mono/400.css'
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
-if (recorderEnabled && params.get('view') === 'recorder') {
+if (recorderEnabled && location.pathname === '/supplier-status-test') {
+  void import('./features/studio/supplier/SampleSheet').then(
+    ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
+} else if (recorderEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(
       ({ Recorder }) => createRoot(root).render(<Recorder />))

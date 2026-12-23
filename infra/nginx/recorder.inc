@@ -1,4 +1,12 @@
 # Included by the recorder-enabled builds only.
+location = /supplier-status-test {
+    if ($pa_origin = "") { return 403; }
+    try_files /index.html =404;
+}
+location = /supplier-status-test.json {
+    if ($pa_origin = "") { return 403; }
+    alias /run/pa-examples/supplier.json;
+}
 location = /downloads/atoms-recorder.zip {
     if ($pa_origin = "") { return 403; }
     limit_req zone=office burst=4 nodelay;

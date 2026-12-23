@@ -16,6 +16,19 @@ HASH
   fi
   build backend --target sovereign -t "$image"
   cp "$out/backend.log" "$out/public-pa.log"
+  # Export only the built-in training cases, without workspace, network or model access.
+  isolated --pull never "$image" python -c '
+import json, time
+from factory.application.ports.studio import SupplierConfig
+from factory.domain.supplier import excerpt, reconcile
+rows = reconcile(SupplierConfig(), {})
+for row in rows:
+    for source in row["sources"]:
+        source["url"] = "/supplier-status-test?source=" + source["id"]
+        source["detail"] = excerpt(source["id"])
+print(json.dumps({"at": int(time.time()*1000), "rows": rows}))' > "$state/supplier.tmp"
+  chmod 444 "$state/supplier.tmp"
+  mv "$state/supplier.tmp" "$state/examples/supplier.json"
   if ! test -s "$state/catalog.json"; then
     # Two fixed reads in a temporary container without network or model credentials.
     isolated --pull never -v "$root/deploy/sovereign/run:/run/edition:ro" "$image" python -c '
