@@ -176,7 +176,9 @@ test('Procurement · draggable blocks, draft changes reset approval, empty match
   await openTracker(page,randomUUID())
   const node=page.locator('.supplier-canvas [data-node=ariba]')
   const primary=page.locator('.supplier-primary')
-  await expect(node).toBeVisible()
+  // Wait for the initial fit before calculating pointer coordinates.
+  await expect(page.locator('.supplier-canvas path.react-flow__edge-path[marker-end]')).toHaveCount(11)
+  await node.hover()
   const box=(await node.boundingBox())!
   const x=box.x+box.width/2,y=box.y+box.height/2
   const saved=page.waitForResponse(r=>r.url().endsWith('/studio/workspace') && r.request().method()==='PUT' && !!r.request().postDataJSON().items.supplierPositions)
