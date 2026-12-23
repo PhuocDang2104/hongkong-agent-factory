@@ -8,6 +8,59 @@ Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose 
 
 Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạng thái `deploy/`, `qa/` và `evidence/` nằm ngoài Git và ngữ cảnh dựng image. Không dùng `git clean -x` trên máy chủ.
 
+<a id="workspace-test"></a>
+## Workspace trên server test
+
+[Server test](https://studio-test.atoms-vnpt.duckdns.org/) · [Mở Sheets tiếng Việt](https://studio-test.atoms-vnpt.duckdns.org/sheet-test) · [English](https://studio-test.atoms-vnpt.duckdns.org/sheet-test?lang=en)
+
+Tên miền test dùng HTTPS qua [Caddy](../../infra/deploy/gcp/test-site/Caddyfile). Máy khách không cần SSH.
+
+| Đường dẫn | Đích trên VM | Phiên và dữ liệu |
+|---|---|---|
+| `/`, `/login`, Agents, Canvas, API Studio | `127.0.0.1:8014` | Web và API từ bản production đã nghiệm thu. Compose project `vnpt-studio-test` có PostgreSQL, volume, mạng và bộ khóa riêng. |
+| `/supplier-status-test` | `8014` | Bảng chỉ đọc lấy từ ấn bản mẫu cùng phiên bản web. |
+| `/sheet-test` | Tệp tĩnh, rồi `/?view=workspace&mode=free` trên `8104` | Sheets của nhóm Recorder, dữ liệu trong phiên tab. Không ghi vào Studio. |
+| `/assets/*` | `8014`, nếu 404 mới tìm ở `8104` | Chỉ chuyển GET và HEAD tới web Workspace. Bỏ cookie và thông tin xác thực. |
+
+Web production ở `8103`. Trên test, API Recorder, PA, dịch vụ mô hình có tính phí, video thực hành và trạng thái CI đều tắt. Xem [hướng dẫn Recorder](recorder.md) để kiểm tra riêng qua SSH. Tài khoản demo giống tên giữa hai môi trường nhưng lịch sử và nội dung đã lưu độc lập.
+
+### Đồng bộ sau nghiệm thu
+
+Khi CI ghi `deploy/ci/approved`, [systemd.path](../../infra/deploy/gcp/test-site/atoms-studio-test.path) kích hoạt [dịch vụ đồng bộ](../../infra/deploy/gcp/test-site/atoms-studio-test.service). Lệnh `studio-test` đối chiếu commit với `main`, mã cây với `deploy/current` và trạng thái chuyển phiên bản. [Compose](../../infra/deploy/gcp/test-site/web.yaml) dùng lại image đã kiểm thử, nạp dữ liệu ACB mô phỏng, kiểm tra trang chính và API trước khi ghi `deploy/studio-test-site/current`. Trong lúc production chạy smoke test, domain test vẫn phục vụ phiên bản đã đạt gần nhất. Nếu bản mới bị rollback, test không nhận bản lỗi.
+
+Cài bộ đồng bộ trên `phuoc-web-vm` từ thư mục gốc sau khi CI đã nghiệm thu. Khi cần chạy lại, dùng `bash scripts/vnpt-gcp studio-test` rồi đối chiếu hai mã cây.
+
+```bash
+sudo install -m 644 infra/deploy/gcp/test-site/atoms-studio-test.{service,path} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now atoms-studio-test.path
+sudo systemctl start atoms-studio-test.service
+systemctl status atoms-studio-test.path --no-pager
+cmp deploy/current deploy/studio-test-site/current
+curl -fsS https://studio-test.atoms-vnpt.duckdns.org/api/v1/office >/dev/null
+```
+
+### HTTPS và Sheets
+
+- Trên VM, `/etc/caddy/Caddyfile` dùng `import /etc/caddy/atoms-test.caddy` cho site này. Khi cập nhật, chỉ cài đoạn cấu hình của site test. Giữ nguyên các site khác, kiểm tra `sudo caddy validate --config /etc/caddy/Caddyfile` trước khi chạy `sudo systemctl reload caddy`.
+- Hai tệp [HTML](../../infra/deploy/gcp/test-site/sheet-test.html) và [JavaScript](../../infra/deploy/gcp/test-site/sheet-test.js) nằm trong `/etc/caddy/atoms-sheet/` cùng `sheet-data.json`. Cấu hình ở máy chủ độc lập với các lần deploy web chính. Bản thử trên 8104 phải hỗ trợ `?view=workspace&mode=free` và khóa phiên `atoms.workspace.free.v1`. Kiểm tra lại khi thay bản Recorder.
+- Bảng khởi tạo từ ấn bản mô phỏng, không có lịch sử đăng nhập. Khi cần làm mới bảng, chạy các lệnh sau tại thư mục gốc dự án trên VM rồi mở một tab mới. Không lấy dữ liệu từ một lượt chạy của nhân viên.
+
+```bash
+python3 - "deploy/pa/$(cat deploy/current)/examples/supplier.json" > deploy/studio-test-site/sheet-data.json <<'PY'
+import json, sys
+rows = json.load(open(sys.argv[1]))["rows"]
+assert len(rows) == 10 and all(r["id"].startswith("AR-26") for r in rows)
+grid = [["Supplier", "Contract", "Risk", "Waiting (days)", "Owner", "Status", "Active", "Next step"]]
+for r in rows:
+    grid.append([r["supplier"], r["id"], r["risk"], r["days"], r["owner"], r["status"],
+                 "Yes" if r["active"] else "No", r["next"]])
+assert all(not str(value).startswith("=") for row in grid for value in row)
+print(json.dumps(grid))
+PY
+sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-sheet/
+```
+
 ## PA và Skill Recorder công khai
 
 [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi) và [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) dùng chung trợ lý trên tên miền chính. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền phụ không mở API này.

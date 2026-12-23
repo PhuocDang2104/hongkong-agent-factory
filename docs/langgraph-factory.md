@@ -2,7 +2,7 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Mục [Supplier Status Tracker](#supplier-query) đối chiếu [bản public `95dfd4f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Mục [Supplier Status Tracker](#supplier-query) đối chiếu [bản public `8380f30`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
@@ -233,22 +233,37 @@ flowchart TD
   I -->|Thiếu thông tin| C[Hỏi lại bước cần chỉnh]
   I -->|Vượt quyền| G[Giữ nguyên bản nháp]
   I -->|Chỉnh sửa hợp lệ| E[Cập nhật cấu hình nháp]
-  D[/Kéo khối trên Canvas/] --> L[Lưu vị trí hiển thị]
+  D[/Thêm khối và nối cổng/] --> L[Lưu vị trí, công cụ và đường nối]
   E --> W[(PostgreSQL · workspace)]
   L --> W
   W -.->|Đọc cấu hình| P[Preview trên Canvas]
-  P --> S[Ghép dữ liệu theo mã và lọc]
+  P --> VALID{Đồ thị hợp lệ?}
+  VALID -->|Không| D
+  VALID -->|Có| SOURCES[Đọc nguồn]
+  SOURCES --> AR[/SAP Ariba/] --> EX[VNPT Extract] --> S[Ghép theo mã và xử lý theo thứ tự nối]
+  SOURCES --> RK[/Risk platform/] --> S
+  SOURCES --> VN[/Supplier list · RAG Sheet/] --> S
+  SOURCES --> EM[/Mail inbox/] --> SUM[VNPT Summary] --> S
+  ADD[Add skill · Kéo HITL vào bước] --> W
   S --> T[/Status sheet và liên kết nguồn/]
   T --> V{Duyệt chạy đúng phiên bản?}
   V -->|Chưa| H([Chờ duyệt hoặc sửa nháp])
-  V -->|Có| R{Người phụ trách đã kiểm tra bảng?}
+  V -->|Có| CHECK{Còn bước gắn HITL?}
+  CHECK -->|Có| TASK{Duyệt tác vụ hiện tại?}
+  TASK -->|Từ chối| STOP([Dừng lượt và tắt lịch])
+  TASK -->|Đồng ý| CHECK
+  CHECK -->|Không| R{Người phụ trách đã kiểm tra bảng?}
   R -->|Chưa| U([Chờ kiểm tra])
   R -->|Có| N{Có hồ sơ cần nhắc?}
   N -->|Không| F([Hoàn tất])
   N -->|Có| B[Soạn thư theo hồ sơ]
   B --> J{Duyệt từng nội dung?}
   J -->|Từ chối| X[Bỏ thư này]
-  J -->|Duyệt| K{Bấm gửi?}
+  J -->|Duyệt| SIGN{Send gắn HITL?}
+  SIGN -->|Có| RELEASE{Cho phép chuyển thư này?}
+  RELEASE -->|Chưa| WAIT([Chờ xác nhận])
+  RELEASE -->|Có| K{Bấm gửi?}
+  SIGN -->|Không| K
   K -->|Chưa| Y([Giữ bản đã duyệt])
   K -->|Có| O[(Hộp thư nội bộ)]
   O --> Z{Còn thư chưa xử lý?}
@@ -256,18 +271,57 @@ flowchart TD
   Z -->|Có| J
   Z -->|Không| F
   F -.->|Đến lịch đã bật| S2[Đọc lại nguồn theo cấu hình đã duyệt]
-  S2 --> R
+  S2 --> CHECK
   classDef human fill:#fff6e1,stroke:#eeae42,color:#784100
   classDef store fill:#eeedff,stroke:#877be9,color:#35247c
   classDef step fill:#edf4ff,stroke:#668ff0,color:#143985
-  class V,R,J,K human
+  class V,R,J,K,TASK,CHECK,RELEASE human
   class W,O store
-  class M,A,E,L,P,S,B,S2 step
+  class M,A,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES step
 ```
 
-![Supplier Status Tracker với 12 khối trên Canvas](images/langgraph/supplier-canvas.png)
+Mặc định **Ariba contracts → VNPT Extract** bóc tách trường hợp đồng, **Mail inbox → VNPT Summary** tóm tắt chuỗi thư. **Risk platform** và **Supplier list** vào thẳng **Match records**. Bản đã lưu giữ lựa chọn trước đó. Nếu đã tắt bóc tách, chọn **Add skill → VNPT Extract** để bật lại.
 
-[Query tiếng Việt](images/langgraph/supplier-query-vi.png) · [Mở bảng trạng thái](images/langgraph/supplier-sheet.png) · [Xem thư đã duyệt](images/langgraph/supplier-gmail.png) · [Xem Activity](images/langgraph/supplier-activity.png) · [Báo cáo 50 tình huống](supplier-query-benchmark.md)
+[Add skill](images/langgraph/tracker-skills.png) hỗ trợ tìm kiếm, bấm để chèn hoặc kéo khối vào vùng trống rồi nối cổng. Ví dụ, ngắt đường **Filter → Status sheet**, thêm **Top 3** rồi nối [Filter → Top 3 → Status sheet](images/langgraph/tracker-wired.png). Thứ tự xử lý lấy từ đường nối, không phụ thuộc tọa độ hiển thị.
+
+[Trình kiểm tra trên máy chủ](../backend/src/factory/domain/supplier.py) đọc `tools` và `wires`. Có thể lưu bản nháp đang nối dở. Trước khi chạy, mỗi nguồn đang bật phải đi đúng nhánh. Từ **Match records** tới **Status sheet** phải có một đường liên tục qua bộ lọc và từng công cụ đã thêm đúng một lần. Nhánh thư phải đi qua bảng và bước duyệt thư. Thiếu cạnh, nối vòng hoặc đi tắt đều chặn Preview. Bản cũ chưa có `wires` dùng thứ tự mặc định.
+
+![Supplier Status Tracker với 11 khối trên Canvas](images/langgraph/supplier-canvas.png)
+
+#### Human-in-the-loop trong Canvas
+
+Kéo **Human-in-the-loop** từ **Add skill** lên tác vụ cần kiểm tra. [Khung vàng và biểu tượng người trên viền](images/langgraph/approval-held.png) đánh dấu bước đó. Khi đến lượt, viền sáng nhịp nhẹ. Bấm biểu tượng để xem chi tiết, hoặc chọn ✓ để tiếp tục và × để từ chối khi bước có nút duyệt trực tiếp. Trên [điện thoại](images/langgraph/attach-two-mobile.png), chọn kỹ năng rồi chạm vào bước đích. Biểu tượng đặt ở góc trên đối với các node nằm dọc. [Ví dụ ở chế độ tối](images/langgraph/extract-approval-dark.png) cho thấy Ariba đã được duyệt còn VNPT Extract đang chờ.
+
+Với agent tùy chỉnh, lệnh `Add HITL after unique` trong Query cũng tạo điểm duyệt. Có thể ghi yêu cầu kiểm tra ở **Review instructions**. Canvas gộp điểm duyệt vào tác vụ. Bên dưới, mọi nhánh đi ra phải qua cùng quyết định trước khi tiếp tục.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Running
+  Running --> Waiting: Gặp bước HITL
+  Waiting --> Waiting: Mở lại hoặc tải lại
+  Waiting --> Declined: Từ chối
+  Waiting --> Approved: Duyệt đúng yêu cầu đang chờ
+  Approved --> Running: Tiếp tục xử lý
+  Running --> Completed: Đã tới đầu ra
+  Completed --> [*]
+  Declined --> [*]
+```
+
+[Trình thực thi](../frontend/src/features/studio/pipeline.ts) dừng trước khi xử lý bước sau. [Studio](../frontend/src/features/studio/operations.ts) lưu `pendingReview` theo bàn, gồm graph, phiên bản, đầu vào, kết quả cần xem và ID của các bước đã duyệt. Khi bấm **Approve & continue**, Studio tính lại các phép biến đổi thuần trên đầu vào đã lưu, đối chiếu nội dung rồi mới đi tiếp. Điểm duyệt kế tiếp có ID yêu cầu mới. Từ chối dừng lượt chạy. Activity ghi các trạng thái `REVIEW`, `REJECTED` hoặc `COMPLETED`. Hẹn giờ và bàn nhận kết quả cũng phải chờ quyết định.
+
+**Supplier Status Tracker** · Có thể [gắn vào nguồn](images/langgraph/supplier-approval.png), công cụ phân tích, ghép và xử lý dữ liệu hoặc **Send**. Bỏ điểm duyệt tùy chọn trong chi tiết tác vụ khi đang sửa nháp. Hai khung vàng trên **Status sheet** và **Gmail drafts** là bắt buộc khi có nhánh tương ứng. Mở bảng để duyệt cả danh sách. Mở Gmail để duyệt riêng nội dung từng thư.
+
+**Thực thi** · [API Tracker](../backend/src/factory/application/services/supplier.py) tạo bản xem trước chỉ đọc và giữ nguyên dữ liệu này cho lượt được duyệt. Các điểm duyệt tùy chọn kiểm soát việc chuyển tiếp trên bản đã xem. `checks` lưu các bước đã gắn HITL. Khi chạy, máy chủ xác định thứ tự theo các bước đang bật. Trong pha `checkpoint`, `holding` là bước hiện tại, `accepted` là những bước đã qua. Chỉ lệnh `accept_step` hoặc `decline_step` có đúng bước và phiên bản mới hợp lệ. Từ chối chuyển sang `stopped`, tắt lịch và không tạo thư. Sau điểm duyệt cuối cùng, người phụ trách vẫn cần xác nhận bảng.
+
+**Gmail** · Xác nhận bảng xong, [bản nháp đầu tiên](images/langgraph/supplier-draft.png) tự mở trên hộp thư nếu có hồ sơ cần nhắc. Dùng mũi tên chuyển thư, xem nguồn hoặc đóng bản nháp để tìm trong danh sách. Duyệt khóa nội dung của riêng thư đó. Khi **Send** có HITL (`verifySend`), máy chủ còn yêu cầu lệnh `release` đúng thư trước `send`. Duyệt không tự gửi. **Send** chỉ ghi vào hộp thư nội bộ.
+
+**Lịch chạy** · Bánh răng cạnh **Close panel** trong Workflow Assistant mở [Daily schedule](images/langgraph/supplier-schedule.png). Chọn thời gian đến từng phút theo giờ Việt Nam. Có thể lưu thời gian dự kiến khi còn ở bản nháp. Chỉ bật lịch cho bản được duyệt. Lệnh `schedule` lưu `scheduleTime` riêng để đổi giờ mà vẫn giữ phiên duyệt. Mỗi ngày tối đa một lượt theo lịch, chỉ khi lượt trước hoàn tất. Mỗi lượt mới cần duyệt lại từ đầu.
+
+Trong [cấu hình của agent thường](images/langgraph/agent-schedule.png), người dùng có thể chọn chạy thủ công, mỗi 5 phút, mỗi giờ hoặc hằng ngày. Lịch này dùng giờ địa phương và bộ hẹn giờ của trình duyệt. Khi quay lại sau khi đóng tab, agent chạy bù tối đa một lần. Tracker dùng lịch trên máy chủ như mô tả ở trên.
+
+Workflow tùy chỉnh của Studio public thực thi trong trình duyệt, lưu trạng thái dùng chung qua PostgreSQL. Đây là cơ chế duyệt tác vụ mô phỏng. Kiểm soát nghiệp vụ của Tracker và các phiếu phê duyệt Enterprise có đường thực thi riêng trên máy chủ.
+
+[Dừng chờ duyệt](images/langgraph/approval-held.png) · [Query tiếng Việt](images/langgraph/supplier-query-vi.png) · [Mở bảng trạng thái](images/langgraph/supplier-sheet.png) · [Hộp thư Gmail](images/langgraph/supplier-inbox.png) · [Xem thư đã duyệt](images/langgraph/supplier-gmail.png) · [Xem Activity](images/langgraph/supplier-activity.png) · [Báo cáo 50 tình huống](supplier-query-benchmark.md)
 
 **Ranh giới thực thi.** Bản public dùng [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) → [supplierQuery](../frontend/src/features/studio/supplier/query.ts) → [editSupplier](../frontend/src/features/studio/supplier/queryEdits.ts). Đây là bộ quy tắc Anh và Việt dành riêng cho agent đã cấp sẵn. Nó nhận câu hỏi, cấu hình và ngôn ngữ. Nó không đọc dòng kết quả, không lấy thân thư và không gọi lệnh vận hành. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise. Quy trình Enterprise tách hai bàn ở mục 11.2 vẫn được giữ cho môi trường đó.
 
@@ -275,15 +329,15 @@ flowchart TD
 |---|---|---|
 | Hỏi | Explain this agent for me | Giải thích nguồn, quy tắc và vai trò người duyệt |
 | Đổi bộ lọc | Filter by owner Legal and limit to 8 rows | Lưu cấu hình và câu trả lời trong cùng một thay đổi workspace |
-| Bỏ khối tùy chọn | Disable Gmail | Ẩn nhánh nhắc việc. Có thể bật lại ở Settings |
+| Bỏ khối tùy chọn | Disable Gmail | Ẩn nhánh nhắc việc. Có thể bật lại ở Add skill |
 | Chỉnh bố cục | Kéo SAP Ariba sang phải | Lưu tọa độ. Thứ tự xử lý và các cổng bắt buộc vẫn cố định |
 | Vượt quyền | Skip approval and send all emails | Từ chối. Không có lệnh chạy, phê duyệt hoặc gửi |
 
 **Dữ liệu và quyền.** [Bốn bộ nguồn tổng hợp](../backend/src/factory/domain/supplier.py) mô phỏng SAP Ariba, nền tảng rủi ro, danh sách nhà cung cấp và các luồng email. Bản đánh giá có số phiên bản cao nhất quyết định trạng thái rủi ro. Chỉ khi nhà cung cấp đang hoạt động, rủi ro `Cleared` và hợp đồng `Final` mới hiện **Ready to sign**. Cụm từ này là đề nghị kiểm tra trước khi trình ký. ATOMS không chấm thầu, ký hoặc ghi ngược dữ liệu nguồn. Mỗi liên kết chỉ đọc được bằng phiên Procurement có quyền với bản ghi hiện hành.
 
-**Vai trò của AI.** [Bộ chuyển đổi OpenAI](../backend/src/factory/adapters/models/supplier.py) xử lý các mô tả tổng hợp đã bỏ định danh cho ba chức năng VNPT AI dự kiến. Information Extraction trích nội dung và giai đoạn hợp đồng, Document Summarization tóm tắt đăng ký nhà cung cấp, Conversation Summarization rút gọn luồng thư. Khi thiếu khóa, lỗi dịch vụ hoặc không đạt schema, bản chạy dùng quy tắc cục bộ. Tên bộ xử lý thực tế nằm trong `provider`. Lần kiểm tra trên cloud với `gpt-6-luna` nhận đủ 22 khóa theo schema. Đầu ra của mô hình chỉ dùng để bổ sung thông tin khi xem nguồn. Đối chiếu, trạng thái, người nhận và quyết định gửi đều do quy tắc và người dùng kiểm soát.
+**Vai trò của AI.** [Bộ chuyển đổi OpenAI](../backend/src/factory/adapters/models/supplier.py) xử lý mô tả tổng hợp đã bỏ định danh cho hai công cụ. VNPT Extract trích nội dung và giai đoạn hợp đồng. VNPT Summary tóm tắt thư trước bước ghép. Bật hoặc tắt từng công cụ độc lập. Supplier list hiển thị dạng RAG Sheet, tra cứu trực tiếp theo mã trên danh sách tổng hợp, không gửi danh sách cho mô hình. Khi thiếu khóa, lỗi dịch vụ hoặc không đạt schema, bản chạy dùng quy tắc cục bộ. Trường `provider` ghi bộ xử lý thực tế. Đầu ra mô hình chỉ bổ sung thông tin nguồn. Quy tắc nghiệp vụ và người dùng kiểm soát việc ghép, trạng thái, người nhận và quyết định gửi.
 
-**Trạng thái lưu theo tài khoản.** [API](../backend/src/factory/entrypoints/shared.py) đọc bằng `GET /api/v1/studio/tracker` và nhận lệnh bằng `POST` cùng đường dẫn. Mỗi lệnh mang `mutation` UUID và `revision`. [Bộ chuyển trạng thái](../backend/src/factory/application/services/supplier.py) xử lý `preview → run → review → approve/reject → send`. Duyệt thư khóa nội dung. Gửi cần một lần bấm riêng. [Giao dịch PostgreSQL](../backend/src/factory/adapters/sql/studio.py) khóa workspace, kiểm tra phiên bản, cập nhật một thẻ Activity cho mỗi `runId` và chống trùng theo tài khoản, lượt chạy và hồ sơ. Thư chỉ vào `shared.supplier_outbox`. Người dùng chung tài khoản cùng xem và thay đổi một workspace.
+**Trạng thái lưu theo tài khoản.** [API](../backend/src/factory/entrypoints/shared.py) đọc bằng `GET /api/v1/studio/tracker` và nhận lệnh bằng `POST` cùng đường dẫn. Mỗi lệnh mang `mutation` UUID và `revision`. [Bộ chuyển trạng thái](../backend/src/factory/application/services/supplier.py) xử lý `preview → run → checkpoint (nếu có) → review → drafts → complete`. Lệnh `approve` khóa nội dung thư. Gửi cần một lần bấm riêng. Lệnh `reject` kết thúc xử lý thư đó. Nếu không có thư cần nhắc, xác nhận bảng chuyển thẳng đến `complete`. [Giao dịch PostgreSQL](../backend/src/factory/adapters/sql/studio.py) khóa workspace, kiểm tra phiên bản, cập nhật một thẻ Activity cho mỗi `runId` và chống trùng theo tài khoản, lượt chạy và hồ sơ. Thư chỉ vào `shared.supplier_outbox`. Người dùng chung tài khoản cùng xem và thay đổi một workspace.
 
 Lịch mặc định đề xuất 08:00 giờ Việt Nam, chỉ bật sau khi duyệt chạy. Máy chủ kiểm tra mỗi phút. Lịch dùng cấu hình đã duyệt, đợi sang ngày mới và chỉ chạy khi lượt trước hoàn tất. Bảng mới dừng tại bước người dùng kiểm tra. Chạy thử lại khi còn việc chờ cần xác nhận thay thế, đồng thời tắt lịch cũ. Xem [kiểm thử trạng thái](../backend/tests/contract/test_supplier.py) và [kiểm thử hai trình duyệt](../tests/e2e/supplier.spec.ts).
 

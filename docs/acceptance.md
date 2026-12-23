@@ -1,5 +1,71 @@
 # Nghiệm thu ATOMS
 
+## Human-in-the-loop, Gmail và Supplier Status Tracker · 24/12/2026
+
+[Studio test](https://studio-test.atoms-vnpt.duckdns.org/login) · [Studio chính](https://atoms-vnpt.duckdns.org/login) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
+
+| Tình huống | Kết quả trên cloud |
+|---|---|
+| [Gắn HITL vào Deduplicate](images/langgraph/approval-held.png) | Khung vàng và biểu tượng người nằm ngay trên tác vụ. Sau khi lọc trùng, 8 dòng tin chờ duyệt. Đầu ra vẫn khóa sau khi tải lại. Duyệt để tiếp tục hoặc từ chối để dừng và ghi Activity. |
+| [Gắn HITL vào Supplier list](images/langgraph/supplier-approval.png) | Kéo **Human-in-the-loop** từ **Add skill** lên nguồn. Khi chạy, bấm biểu tượng người để mở chi tiết, hoặc chọn ✓ hay × ngay trên khung. Duyệt nguồn chỉ mở bước kế tiếp. Máy chủ vẫn yêu cầu duyệt bảng và từ chối lệnh sai phiên bản hoặc sai bước. |
+| [Luồng mặc định](images/langgraph/supplier-canvas.png) | 11 nút, 10 mũi tên. **Ariba contracts → VNPT Extract** và **Mail inbox → VNPT Summary** trước **Match records**. Risk và Supplier list vào thẳng Match records. |
+| [Add skill](images/langgraph/tracker-skills.png) và [nối cổng](images/langgraph/tracker-wired.png) | Kéo **Top 3** ra Canvas, nối sau bộ lọc, tải lại và chạy. Bảng còn đúng 3 dòng. Máy chủ chặn đường nối thiếu bước hoặc đi tắt qua bước duyệt. |
+| Danh sách Procurement | Ba agent mặc định gồm Banking & finance watch, Agentic AI signals và Supplier Status Tracker. Studio ngừng trả về bàn cũ `acb-sourcing`. Giữ lịch sử chạy và agent do người dùng tạo. |
+| [Duyệt bảng](images/langgraph/supplier-canvas.png) | Xem trước, bấm **Approve & run**, mở **Status sheet**. Xác nhận bảng để tạo 6 thư nháp và mở [thư đầu tiên trên hộp thư](images/langgraph/supplier-draft.png). Trạng thái của hai điểm HITL thay đổi độc lập. |
+| [Hộp thư](images/langgraph/supplier-inbox.png) và [duyệt từng thư](images/langgraph/supplier-gmail.png) | Tìm thư theo nhà cung cấp, sửa nội dung, chuyển qua lại giữa các thư, che chuỗi số dài. Mỗi thư có quyết định riêng. Duyệt khóa nội dung thư. Khi gắn HITL vào **Send**, từng thư cần thêm quyết định cho phép gửi. Chỉ ghi vào hộp thư nội bộ. |
+| [Activity](images/langgraph/supplier-activity.png) | Hai trình duyệt trong cùng tài khoản và vùng thử nghiệm thấy cùng quyết định. Một thư đã gửi nội bộ và 5 thư bị từ chối. Kết quả chạy nằm trong Activity, Query chỉ dành cho hội thoại. |
+| Điều khiển | **Add skill** ở góc phải thanh tiêu đề. **Workflow Assistant** ẩn khi bảng chat mở. Query đã bỏ **Edit settings** và thẻ gợi ý. |
+| [Lịch hằng ngày](images/langgraph/supplier-schedule.png) | Mở bánh răng cạnh nút đóng bảng chat. Đặt giờ đến từng phút, chọn 09:15 ICT, bật lịch, kiểm tra lần chạy kế tiếp và tạm dừng. Không chạy đè lượt đang chờ duyệt. |
+| [Lịch của agent thường](images/langgraph/agent-schedule.png) | Chọn hằng ngày, bấm 14:00, kiểm tra giờ dự kiến theo thiết bị rồi đổi sang mỗi giờ. Giao diện thông báo lần chạy đầu sau khi lưu một giờ. |
+
+**Phạm vi** · Workflow tùy chỉnh trong Studio public chạy trên trình duyệt và lưu yêu cầu chờ qua API dùng chung. Tracker kiểm tra các điểm duyệt bắt buộc và tùy chọn tại máy chủ trên dữ liệu đã xem trước. Supplier list tra cứu theo mã trên bảng tổng hợp. Hai công cụ VNPT dùng bộ chuyển đổi OpenAI khi có cấu hình hoặc quay về quy tắc cục bộ. Dữ liệu tổng hợp, không dùng tài khoản Gmail, không gửi email ra ngoài và không thực hiện ký hợp đồng.
+
+### Kiểm thử lại sau khi thay đổi HITL
+
+CI ghi `passed` lúc 02:13:05 ICT ngày 24/12/2026. Hai môi trường cùng dùng cây ứng dụng `b96a9a666ce0fd669f38826be9f56a91197bce6c`. Cơ sở dữ liệu hai môi trường vẫn độc lập.
+
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| API public | 79 đạt |
+| Frontend | 193 đạt trên 22 tệp |
+| Staging | 264 đạt |
+| Chromium qua HTTPS | 35 đạt. Bỏ qua một ca dành riêng cho trang private. |
+| [Duyệt trực tiếp](images/langgraph/inline-cleared.png) | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
+| [SAP Ariba và VNPT Extract ở chế độ tối](images/langgraph/extract-approval-dark.png) | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
+| [Hai bước trên điện thoại](images/langgraph/attach-two-mobile.png) | Trên màn hình 390 × 844, duyệt Summary, mở [chi tiết Filter](images/langgraph/task-modal-mobile.png), tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
+
+
+Mã `8380f30` trên `phuoc-web-vm`. [Kịch bản Query](supplier-query-benchmark.md) chạy trên dữ liệu tổng hợp. Độ trễ Chromium đo từ Enter đến khi đọc được phản hồi, trước khi đợi xác nhận ghi. Đây là thời gian phản hồi của Query theo quy tắc trên Studio public, không đo độ trễ mô hình hay thời gian chạy workflow.
+
+| Mức đo | Đạt | p50 | p95 |
+|---|---:|---:|---:|
+| Trình xử lý Query trên Vitest | 50/50 | 0,0421 ms | 0,6523 ms |
+| Nhập liên tiếp trên Chromium qua HTTPS | 50/50 | 137,17 ms | 278,35 ms |
+
+Bộ câu hỏi gồm 10 câu về luồng, 6 câu về phê duyệt, 9 câu lọc, 9 chỉnh sửa, 6 tình huống cần hỏi lại và 10 giới hạn quyền. Hai trình duyệt độc lập xác nhận cùng cấu hình, hội thoại và ba lượt chạy, kể cả hai lượt tạo đồng thời. API nhận lại cùng một yêu cầu chỉ ghi một lần.
+
+Sau phát hành, **13/13 tình huống bổ sung** chạy đạt trên Chromium ở bản test, gồm đối chiếu giao diện với production. Cả hai tải cùng HTML, JavaScript và CSS, có 11 node mặc định. Kiểm tra kho dữ liệu bằng hai phiên cô lập. Hai bước duyệt liên tiếp chặn đúng đầu ra khi đổi trình duyệt và từ chối ở bước sau.
+
+- Tracker giữ đủ 10 mũi tên, với 8 hiệu ứng chuyển động trong lúc chạy thử. Workflow thường giữ các đường nối trong 22 khung hình ở 1440 px và 69 khung hình ở 390 px.
+- Bài kiểm tra giao diện tối đầu tiên mở Studio với giảm chuyển động, nên ứng dụng giữ hiệu ứng ở trạng thái tắt. Chạy lại khi cho phép chuyển động từ đầu phiên, xác nhận viền sáng chuyển sang đứng yên khi bật giảm chuyển động rồi hoạt động lại khi tắt.
+- Kiểm tra thêm lịch chạy, chuyển thư, thu nhỏ cửa sổ soạn, 40 đường dẫn nguồn và công thức trong Sheets. Không có thư nào được gửi tới dịch vụ ngoài.
+
+### Hai cửa sổ Sheets
+
+[Sheets có thể chỉnh sửa](https://studio-test.atoms-vnpt.duckdns.org/sheet-test) · [Bảng chỉ đọc](https://atoms-vnpt.duckdns.org/supplier-status-test)
+
+| Điểm vào | Dữ liệu và quyền |
+|---|---|
+| **Agents → Supplier Status Tracker → Preview → Status sheet** | Mở Sheet của lượt chạy trong Canvas. Nút duyệt gắn với phiên bản đang xem. Mũi tên ↗ mở cửa sổ chứa bộ mẫu cố định, kể cả khi người dùng đã lọc lượt chạy. |
+| **`/supplier-status-test`** | Bảng chỉ đọc, mở được khi chưa đăng nhập. Pipeline gọi `reconcile(SupplierConfig(), {})` trong container không có mạng để tạo 10 hồ sơ, gồm 3 hồ sơ sẵn sàng ký, 7 hồ sơ chờ và 40 liên kết nguồn. Ví dụ [AR-26001](https://atoms-vnpt.duckdns.org/supplier-status-test?source=AR-26001). Không đọc cookie Studio hoặc sao chép nội dung phiên Procurement. |
+| **File → ATOMS Workspace · Test** | Mở `/sheet-test` trên domain test với lưới Sheets của Workspace. Lượt đầu nạp 10 hồ sơ mẫu, các lần mở sau trong cùng tab giữ nội dung đã sửa. Không ghi trở lại Tracker. |
+
+Chromium trên `phuoc-web-vm` mở thẳng Sheets, 100 hàng × 16 cột, ô B2 hiển thị `AR-26001`. Nhập `=SUM(D2:D11)` vào D12 cho kết quả 176. Tab tách riêng hiển thị cùng kết quả, mở lại đường dẫn bằng tiếng Anh trong phiên đó vẫn giữ giá trị. Không có yêu cầu đến `/api/` trong bài thử Sheets.
+
+### Đồng bộ môi trường
+
+Trước đây toàn bộ [domain test](runbooks/gcp.md#workspace-test) trỏ vào bản Workspace riêng trên cổng 8104, nên UI cũ và thiếu API lưu phiên của Studio. Nay trang chính của domain test chạy Studio trên cổng nội bộ 8014, lấy bản đã qua nghiệm thu từ `deploy/ci/approved`. Workspace trên 8104 tiếp tục phục vụ Sheets. Hai Studio dùng kho dữ liệu và khóa độc lập. API PA và tải Recorder bị tắt trên domain test.
+
 ## Procurement · Supplier Status Tracker · 23/12/2026
 
 [Hướng dẫn Query và sơ đồ](langgraph-factory.md#supplier-query) · [Benchmark và 50 câu](supplier-query-benchmark.md) · [Ảnh Canvas](images/langgraph/supplier-canvas.png) · [Bảng tổng hợp](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png)
