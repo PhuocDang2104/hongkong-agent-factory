@@ -1,5 +1,25 @@
 # Nghiệm thu ATOMS
 
+## Procurement · Supplier Status Tracker · 23/12/2026
+
+[Hướng dẫn Query và sơ đồ](langgraph-factory.md#supplier-query) · [Benchmark và 50 câu](supplier-query-benchmark.md) · [Ảnh Canvas](images/langgraph/supplier-canvas.png) · [Bảng tổng hợp](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png)
+
+Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đầu b829f09](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51377454770) bổ sung một agent gồm theo dõi và nhắc việc vào tài khoản Procurement. Giữ ba bàn nghiệp vụ cũ và dữ liệu do người dùng tạo. [Bản 95dfd4f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51379612475) sửa ba cách diễn đạt tiếng Việt, thêm 12 bài hồi quy. GitHub hủy lượt theo dõi đầu khi có commit kế tiếp theo cấu hình `cancel-in-progress`. Máy chủ vẫn hoàn tất lượt đầu lúc 16:22:41 UTC và ghi `passed` trong `qa/main-b829f0944becc7320575c399d845b4a5e3746d64.log`. Cây ứng dụng cuối `00453f448d2078fc0103ce1378ff0e34821b3a74`.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| API Studio | 72 đạt. Kiểm tra quyền, dữ liệu thiếu hoặc hết hạn, phiên bản và thứ tự duyệt. Một cảnh báo thư viện kiểm thử |
+| Web | ESLint, TypeScript, Vitest, Vite. Bản đầu 179 bài đạt, bản sau 191 bài đạt |
+| Studio Enterprise | 264 bài đạt ở bản thay đổi backend. Kiểm tra lại dữ liệu và API staging sau khi triển khai |
+| Trình duyệt HTTPS | 31 đạt, 1 bỏ qua do chỉ áp dụng cho bản private. Hai trình duyệt chia sẻ trạng thái, mỗi lượt chạy có một thẻ Activity |
+| Workflow Assistant | 50/50 tình huống đạt trên giao diện tiếng Anh và tại hàm xử lý với hai ngôn ngữ. p95 giao diện 134,75 ms. Thêm 12 câu tiếng Việt, từ 9/12 lên 12/12 đúng ý định và chủ đề. 12/12 câu cũng qua kiểm tra hiển thị và ghi workspace trên HTTPS |
+| Kiểm tra ngoài pipeline | Giao diện tối tiếng Việt, phím Enter và Escape, thao tác sửa giới hạn, xem bảng và nguồn của thư. Yêu cầu gửi trùng mã chỉ tạo một bản ghi trong hộp thư của sandbox |
+| Kiểm tra OpenAI | Một lần gọi bằng bộ mô tả tổng hợp đã bỏ định danh trả 22/22 khóa. Không dùng mô hình để quyết định trạng thái, người nhận hay duyệt gửi |
+
+**Lỗi đã xử lý.** Lượt chạy thử đầu phát hiện cửa sổ Gmail tự đóng khi trình duyệt nhận cập nhật đồng thời với thao tác từ chối. Hộp thoại hiện gắn với phiên bản được mở và chỉ chuyển sang phiên bản do chính thao tác xác nhận trả về. Bài kiểm tra hai trình duyệt và bài kiểm tra kéo khối đều đạt hai lượt liên tiếp trên máy chủ sau sửa. Lần chạy song song bị gián đoạn khi hai phiên dùng chung màn hình Xvfb đã được chạy lại trên màn hình riêng.
+
+**Giới hạn.** Bốn nguồn và địa chỉ người nhận là dữ liệu tổng hợp. Luồng chỉ ghi hộp thư nội bộ. Không gửi thư ngoài, không kết nối ngân hàng, không ra quyết định chấm thầu hay ký. Lịch được kiểm tra bằng giờ giả lập và bật/tạm dừng trên giao diện. Bộ Query public là quy tắc có cấu trúc. Studio Enterprise giữ nguyên hai release độc lập trong kịch bản bàn giao.
+
 ## PA Sol và Skill Recorder trên HTTPS · 23/12/2026
 
 [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi) · [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) · [Tiện ích Chrome](runbooks/browser-agents.md) · [Triển khai](runbooks/gcp.md#pa-và-skill-recorder-công-khai)

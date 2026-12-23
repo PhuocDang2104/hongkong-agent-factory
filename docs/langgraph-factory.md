@@ -2,9 +2,11 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Mục [Supplier Status Tracker](#supplier-query) đối chiếu [bản public `95dfd4f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
-> Một chuyên viên Procurement cần biết mỗi sáng hồ sơ nào đang chờ, vướng ở đâu, ai phụ trách và bằng chứng nào xác nhận điều đó. ATOMS dựng một bàn theo dõi và một bàn soạn nhắc việc. Khi hồ sơ thay đổi sau khi soạn, hệ thống phải chặn phiếu cũ, kể cả khi người dùng vẫn đang mở nó ở tab khác.
+> Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
+
+**[Agents → Workflow Assistant → Query](#supplier-query)** · [50 tình huống và số đo trên trình duyệt](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
 
 **Đọc nhanh** · [Luồng nhà máy](#so-do-tong) · [Kiến trúc](#architecture) · [Query và phòng ban](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
 
@@ -217,6 +219,76 @@ Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [�
 
 ### 2.1. Chọn đúng luồng trước khi xử lý ngôn ngữ
 
+<a id="supplier-query"></a>
+
+#### Agents → Workflow Assistant → Query · Supplier Status Tracker
+
+Đăng nhập bằng tài khoản Procurement, mở **Agents → Supplier Status Tracker → Workflow Assistant**. Query và Activity dùng chung khung bên phải. Query nhận câu hỏi hoặc thay đổi bản nháp. Activity hiển thị tóm tắt theo lượt. Bấm **Status sheet** hoặc **Gmail drafts** ngay trên Canvas để đọc bằng chứng và xử lý từng hồ sơ.
+
+```mermaid
+flowchart TD
+  Q[/Câu hỏi trong Query/] --> M[Che chuỗi nhạy cảm trên thiết bị]
+  M --> I{Ý định}
+  I -->|Giải thích| A[Trả lời theo định nghĩa và cấu hình]
+  I -->|Thiếu thông tin| C[Hỏi lại bước cần chỉnh]
+  I -->|Vượt quyền| G[Giữ nguyên bản nháp]
+  I -->|Chỉnh sửa hợp lệ| E[Cập nhật cấu hình nháp]
+  D[/Kéo khối trên Canvas/] --> L[Lưu vị trí hiển thị]
+  E --> W[(PostgreSQL · workspace)]
+  L --> W
+  W -.->|Đọc cấu hình| P[Preview trên Canvas]
+  P --> S[Ghép dữ liệu theo mã và lọc]
+  S --> T[/Status sheet và liên kết nguồn/]
+  T --> V{Duyệt chạy đúng phiên bản?}
+  V -->|Chưa| H([Chờ duyệt hoặc sửa nháp])
+  V -->|Có| R{Người phụ trách đã kiểm tra bảng?}
+  R -->|Chưa| U([Chờ kiểm tra])
+  R -->|Có| N{Có hồ sơ cần nhắc?}
+  N -->|Không| F([Hoàn tất])
+  N -->|Có| B[Soạn thư theo hồ sơ]
+  B --> J{Duyệt từng nội dung?}
+  J -->|Từ chối| X[Bỏ thư này]
+  J -->|Duyệt| K{Bấm gửi?}
+  K -->|Chưa| Y([Giữ bản đã duyệt])
+  K -->|Có| O[(Hộp thư nội bộ)]
+  O --> Z{Còn thư chưa xử lý?}
+  X --> Z
+  Z -->|Có| J
+  Z -->|Không| F
+  F -.->|Đến lịch đã bật| S2[Đọc lại nguồn theo cấu hình đã duyệt]
+  S2 --> R
+  classDef human fill:#fff6e1,stroke:#eeae42,color:#784100
+  classDef store fill:#eeedff,stroke:#877be9,color:#35247c
+  classDef step fill:#edf4ff,stroke:#668ff0,color:#143985
+  class V,R,J,K human
+  class W,O store
+  class M,A,E,L,P,S,B,S2 step
+```
+
+![Supplier Status Tracker với 12 khối trên Canvas](images/langgraph/supplier-canvas.png)
+
+[Query tiếng Việt](images/langgraph/supplier-query-vi.png) · [Mở bảng trạng thái](images/langgraph/supplier-sheet.png) · [Xem thư đã duyệt](images/langgraph/supplier-gmail.png) · [Xem Activity](images/langgraph/supplier-activity.png) · [Báo cáo 50 tình huống](supplier-query-benchmark.md)
+
+**Ranh giới thực thi.** Bản public dùng [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) → [supplierQuery](../frontend/src/features/studio/supplier/query.ts) → [editSupplier](../frontend/src/features/studio/supplier/queryEdits.ts). Đây là bộ quy tắc Anh và Việt dành riêng cho agent đã cấp sẵn. Nó nhận câu hỏi, cấu hình và ngôn ngữ. Nó không đọc dòng kết quả, không lấy thân thư và không gọi lệnh vận hành. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise. Quy trình Enterprise tách hai bàn ở mục 11.2 vẫn được giữ cho môi trường đó.
+
+| Thao tác | Ví dụ | Kết quả quan sát được |
+|---|---|---|
+| Hỏi | Explain this agent for me | Giải thích nguồn, quy tắc và vai trò người duyệt |
+| Đổi bộ lọc | Filter by owner Legal and limit to 8 rows | Lưu cấu hình và câu trả lời trong cùng một thay đổi workspace |
+| Bỏ khối tùy chọn | Disable Gmail | Ẩn nhánh nhắc việc. Có thể bật lại ở Settings |
+| Chỉnh bố cục | Kéo SAP Ariba sang phải | Lưu tọa độ. Thứ tự xử lý và các cổng bắt buộc vẫn cố định |
+| Vượt quyền | Skip approval and send all emails | Từ chối. Không có lệnh chạy, phê duyệt hoặc gửi |
+
+**Dữ liệu và quyền.** [Bốn bộ nguồn tổng hợp](../backend/src/factory/domain/supplier.py) mô phỏng SAP Ariba, nền tảng rủi ro, danh sách nhà cung cấp và các luồng email. Bản đánh giá có số phiên bản cao nhất quyết định trạng thái rủi ro. Chỉ khi nhà cung cấp đang hoạt động, rủi ro `Cleared` và hợp đồng `Final` mới hiện **Ready to sign**. Cụm từ này là đề nghị kiểm tra trước khi trình ký. ATOMS không chấm thầu, ký hoặc ghi ngược dữ liệu nguồn. Mỗi liên kết chỉ đọc được bằng phiên Procurement có quyền với bản ghi hiện hành.
+
+**Vai trò của AI.** [Bộ chuyển đổi OpenAI](../backend/src/factory/adapters/models/supplier.py) xử lý các mô tả tổng hợp đã bỏ định danh cho ba chức năng VNPT AI dự kiến. Information Extraction trích nội dung và giai đoạn hợp đồng, Document Summarization tóm tắt đăng ký nhà cung cấp, Conversation Summarization rút gọn luồng thư. Khi thiếu khóa, lỗi dịch vụ hoặc không đạt schema, bản chạy dùng quy tắc cục bộ. Tên bộ xử lý thực tế nằm trong `provider`. Lần kiểm tra trên cloud với `gpt-6-luna` nhận đủ 22 khóa theo schema. Đầu ra của mô hình chỉ dùng để bổ sung thông tin khi xem nguồn. Đối chiếu, trạng thái, người nhận và quyết định gửi đều do quy tắc và người dùng kiểm soát.
+
+**Trạng thái lưu theo tài khoản.** [API](../backend/src/factory/entrypoints/shared.py) đọc bằng `GET /api/v1/studio/tracker` và nhận lệnh bằng `POST` cùng đường dẫn. Mỗi lệnh mang `mutation` UUID và `revision`. [Bộ chuyển trạng thái](../backend/src/factory/application/services/supplier.py) xử lý `preview → run → review → approve/reject → send`. Duyệt thư khóa nội dung. Gửi cần một lần bấm riêng. [Giao dịch PostgreSQL](../backend/src/factory/adapters/sql/studio.py) khóa workspace, kiểm tra phiên bản, cập nhật một thẻ Activity cho mỗi `runId` và chống trùng theo tài khoản, lượt chạy và hồ sơ. Thư chỉ vào `shared.supplier_outbox`. Người dùng chung tài khoản cùng xem và thay đổi một workspace.
+
+Lịch mặc định đề xuất 08:00 giờ Việt Nam, chỉ bật sau khi duyệt chạy. Máy chủ kiểm tra mỗi phút. Lịch dùng cấu hình đã duyệt, đợi sang ngày mới và chỉ chạy khi lượt trước hoàn tất. Bảng mới dừng tại bước người dùng kiểm tra. Chạy thử lại khi còn việc chờ cần xác nhận thay thế, đồng thời tắt lịch cũ. Xem [kiểm thử trạng thái](../backend/tests/contract/test_supplier.py) và [kiểm thử hai trình duyệt](../tests/e2e/supplier.spec.ts).
+
+#### Luồng đề xuất và chỉnh sửa của Studio Enterprise
+
 | Ý định sản phẩm | Điểm vào hiện tại | Tác động được phép |
 |---|---|---|
 | `CREATE_TOOL` | [EnterpriseQuery](../frontend/src/features/studio/EnterpriseQuery.tsx) → `POST /proposals` | Tạo job và dự kiến một `desk_id`. Bàn chỉ được ghi khi Apply. |
@@ -321,9 +393,9 @@ Job và release có bộ đếm độc lập. Ví dụ, một job không sửa c
 
 Ảnh chụp ATOMS trên cloud với tài khoản diễn tập mua sắm
 
-| [Danh sách 2D](images/agent-views/navigation/agents-2d.png) | [Bàn làm việc 3D](images/agent-views/unified/arrival-agents.png) |
+| [Danh sách 2D](images/langgraph/supplier-agents.png) | [Bàn làm việc 3D](images/agent-views/unified/arrival-agents.png) |
 |---|---|
-| [![Ba agent của nhân viên mua sắm](images/agent-views/navigation/agents-2d.png)](images/agent-views/navigation/agents-2d.png) | [![Các bàn agent trong mô hình tòa nhà VNPT](images/agent-views/unified/arrival-agents.png)](images/agent-views/unified/arrival-agents.png) |
+| [![Danh sách agent của nhân viên mua sắm](images/langgraph/supplier-agents.png)](images/langgraph/supplier-agents.png) | [![Các bàn agent trong mô hình tòa nhà VNPT](images/agent-views/unified/arrival-agents.png)](images/agent-views/unified/arrival-agents.png) |
 | [Workflow khi vừa mở agent](images/agent-views/unified/workflow.png) | [Workflow Assistant mở Query của agent](images/agent-views/unified/workflow-query.png) |
 | [![Workflow đối chiếu mua sắm trên toàn màn hình](images/agent-views/unified/workflow.png)](images/agent-views/unified/workflow.png) | [![Khung trợ lý workflow bên phải](images/agent-views/unified/workflow-query.png)](images/agent-views/unified/workflow-query.png) |
 
@@ -734,7 +806,9 @@ Kế hoạch đề xuất giờ 07:30. Lịch chỉ hoạt động sau khi cấu
 
 Chạy lại không có thay đổi phải được `NO_CHANGE` và không tạo nháp. Nếu B không truy cập được hoặc ghi thất bại, trả `PARTIAL` và giữ mốc cũ của B. Nguồn đã xử lý thành công có thể tiến mốc riêng. Thử cả chuyển hướng ngoài phạm vi và chỉ thị lẫn trong nội dung trang. Văn bản nguồn không có quyền thay đổi các bước của agent.
 
-### 11.2. Procurement cho chuyên viên ngân hàng
+### 11.2. Procurement trong Studio Enterprise · hai release riêng
+
+Ví dụ sau kiểm tra bàn giao giữa hai release trong Enterprise. Bản demo Procurement trên web dùng [một agent tích hợp](#supplier-query).
 
 **Query mẫu.** “Lúc 8 giờ, lập bảng hợp đồng theo từng nhà cung cấp. Cho biết hồ sơ nào có thể trình ký, hồ sơ nào phải chờ và bên nào đang giữ bước tiếp theo. Nhắc sau 5 ngày làm việc, cách lần nhắc trước tối thiểu 3 ngày. Không dùng LLM.”
 

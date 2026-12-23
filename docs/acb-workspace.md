@@ -17,7 +17,10 @@ ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, �
 
 ## Kịch bản trình bày trong 5 phút
 
-1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Tài khoản có ba bàn mặc định và các agent đã được người dùng tài khoản này tạo trên bất kỳ máy nào. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
+**Luồng Procurement mới** · [Một agent, bốn nguồn và hai bước kiểm tra của con người](langgraph-factory.md#supplier-query) · [Nghiệm thu Query](supplier-query-benchmark.md)
+
+1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Tài khoản có bốn bàn mặc định và các agent đã được người dùng tài khoản này tạo trên bất kỳ máy nào. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
+   - Mở **Supplier Status Tracker**. Chạy thử, bấm biểu tượng bảng tính để kiểm tra nguồn, duyệt chạy và xác nhận đã rà soát. Nhánh Gmail tạo thư nhắc trong chính agent này. Duyệt nội dung rồi bấm gửi riêng để ghi vào hộp thư nội bộ. Xem [hướng dẫn và 50 tình huống Query](supplier-query-benchmark.md).
 2. Chạy **Procurement review**. Mở **Cơ sở dữ liệu và hạ tầng → Mua sắm**, tìm `PR-26-003`. Yêu cầu trị giá đúng 100 triệu có ba báo giá nhưng chỉ đến từ hai đơn vị. Mở **Quy định** và tìm `MS-01`. Tải [hướng dẫn PDF](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.pdf) và [phiếu kiểm soát Word](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.docx).
 3. Chạy **Banking & finance watch**. Trong 11 mục có một tin phát hành lại, một tin ngoài chủ đề và một tin cũ. Tám tin còn lại gồm phân quyền giao dịch, điều kiện dịch vụ, chi phí, ngân hàng số và đối soát.
 4. Chạy **Agentic AI signals**. Bảy tin trong mười mục liên quan đến mô hình ngôn ngữ, RAG, MCP và điều phối agent. Dòng từ X hoặc Facebook cần xác minh. Chọn **Xem lịch sử** để xem đầy đủ thay vì ba dòng đầu trên thẻ.
