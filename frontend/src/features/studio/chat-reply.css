@@ -136,5 +136,4 @@
 .studio .chat-reply dialog header button ~ button { margin: 0; }
 .studio .chat-reply dialog header button:disabled { opacity: .4; }
 .studio .bubble.query { width: 100%; max-width: 100%; }
-.studio .flow-exchange > .chat-reply { margin-top: 13px; }
 .studio .flow-exchange > .flow-question { white-space: pre-wrap; }

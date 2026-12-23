@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { Copy, ShieldCheck } from 'lucide-react'
 import { type Fields, useServer } from './enterprise'
 import { Feedback, Summary, mask } from './EnterpriseDetails'
+import type { Bank } from './bank'
+import { isVnpt } from './vnptSkills'
+import { Glyph } from './SkillShelf'
+import { RagPreview } from './RagPreview'
 
 export function ConfigFields({config, save, disabled}:{config:Fields; save:(config:Fields)=>void; disabled:boolean}) {
   return Object.entries(config).map(([key,value]) => {
@@ -14,7 +18,7 @@ export function ConfigFields({config, save, disabled}:{config:Fields; save:(conf
   })
 }
 
-export function EnterpriseSkills({filter}:{filter:string}) {
+export function EnterpriseSkills({filter,policies}:{filter:string;policies?:Bank['policies']}) {
   const {data,locked,mutate} = useServer()
   const [chosen, pick] = useState('')
   const [title,name] = useState('')
@@ -40,8 +44,11 @@ export function EnterpriseSkills({filter}:{filter:string}) {
           {catalog.map(s => <option key={s.skill} value={s.skill}>{s.title} · {s.skill}</option>)}
         </select>
       </label>
-      {skill.provider==='VNPT' && <img src="/vnpt-ai.svg" width="49" alt="VNPT AI"/>}
+      {skill.provider==='VNPT' && (isVnpt(skill.adapter)
+        ? <Glyph skill={skill.adapter}/>
+        : <img src="/vnpt-ai.svg" width="49" alt="VNPT AI"/>)}
       <Summary value={{inputs:skill.inputs,output:skill.output,tool:skill.tool,model:skill.model,mode:skill.mode}}/>
+      {skill.adapter==='smartbotRag' && skill.mode==='FIXTURE' && <RagPreview policies={policies}/>}
       {skill.can_derive!==false && <>
       <ConfigFields disabled={locked} config={current} save={next => {pick(skill.skill);set(next)}}/>
       <label>Copy name<input value={title} maxLength={80} onChange={e => name(e.target.value)}/></label>

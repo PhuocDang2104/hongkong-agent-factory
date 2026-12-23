@@ -115,7 +115,7 @@ export function CanvasStart({
               <div className="skill-plan">
                 {choices.map((choice, i) => (
                   <button key={i} title={t('Bỏ khỏi quy trình', 'Remove from build')} onClick={() => work.selectSkill(choice)}>
-                    <Glyph skill={glyphName(choice)} branded={false} />{pickName(choice, vi)}<X />
+                    <Glyph skill={glyphName(choice)} />{pickName(choice, vi)}<X />
                   </button>
                 ))}
               </div>

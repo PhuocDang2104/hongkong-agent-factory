@@ -111,7 +111,8 @@ test('Procurement · two pinned desks, evidence, Query revision and approval iso
   await expect(page.locator('.sv-model')).toContainText('status')
   await shot(page,'upgrade-tracker-canvas')
   await button(page,'Activity panel').click()
-  await expect(page.locator('.sv-activity')).toContainText(/Iris/i)
+  await expect(page.locator('.run-history')).toContainText('Supplier Status Tracker')
+  await expect(page.locator('.sv-activity')).toHaveCount(0)
   await shot(page,'upgrade-activity')
   await button(page,'Query panel').click()
   await apply(page,id)
@@ -158,7 +159,7 @@ test('Procurement · two pinned desks, evidence, Query revision and approval iso
 })
 
 test('Graph · same permission-filtered view, depth, search, keyboard and small screens', async ({page}) => {
-  await page.goto('/?view=agents')
+  await page.goto('/?view=agents&mode=2d')
   await expect(page.locator('.kg-space')).toHaveCount(0)
   await button(page,'Agent view · Canvas').press('Enter')
   await page.getByRole('menuitemradio',{name:'Graph',exact:true}).press('Enter')
@@ -230,6 +231,7 @@ test('Graph · same permission-filtered view, depth, search, keyboard and small 
   await expect(button(page,'Graph')).toHaveCount(0)
   await expect(page.locator('.agent-views')).toHaveCount(0)
   await button(page,'Agents').click()
+  await button(page,'2D').click()
   await button(page,'Agent view · Canvas').click()
   await page.getByRole('menuitemradio',{name:'Graph',exact:true}).click()
   await page.getByLabel('Node type').selectOption('Tool')
@@ -264,7 +266,7 @@ test('Enterprise skills · derive a private copy and preview the configuration o
 })
 
 test('Agents · picker beside 2D preserves search, results and mobile actions', async ({page}) => {
-  await page.goto('/?view=agents')
+  await page.goto('/?view=agents&mode=2d')
   const agents=page.getByRole('region',{name:'Agents workspace'})
   const picker=agents.getByRole('button',{name:/Agent view ·/})
   const option=(name:string)=>agents.getByRole('menuitemradio',{name,exact:true})
@@ -346,6 +348,7 @@ test('Agents · picker beside 2D preserves search, results and mobile actions', 
   await expect(page.locator('.agent-views, .kg-view')).toHaveCount(0)
   await shot(page,'agent-workflow')
   await button(page,'Agents').click()
+  await button(page,'2D').click()
   await picker.click()
   await option('Table').click()
   await table.getByRole('button',{name:'Open workflow for Industry Radar'}).click()

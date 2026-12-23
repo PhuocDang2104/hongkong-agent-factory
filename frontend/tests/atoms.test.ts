@@ -51,6 +51,40 @@ describe('ATOMS · VNPT', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('offers SmartBOT RAG in the library and carries a cited answer from Ingest to an explicit draft', () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    expect(skillGroups([], false, 'smartbot rag').at(-1)?.items).toEqual(['smartbotRag'])
+    expect(routeRequest('without an LLM', ['smartbotRag']).skills).toEqual([])
+    const graph = sample('smartbotIn', 'smartbotRag', 'smartbotReply')
+    const reply = graph.nodes.find(n => n.data.skill === 'smartbotReply')!
+    reply.data.channel = 'Telegram'
+    reply.data.text = '{{text}}'
+    const lines = evaluate(graph).lines
+    expect(lines).toEqual(['[Telegram · Reply · Draft] [TF-1041 · INV-72] Hồ sơ đang chờ bổ sung chứng từ vận tải.'])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('grounds answers only in the supplied edition, abstains on ambiguity and never echoes raw questions', () => {
+    const policies = [
+      { code: 'MS-01', version: 2, title: 'Mua sắm', en: 'Sourcing', terms: 'PR, RFQ', owner: 'Procurement',
+        rule: 'Kiểm tra báo giá.', english: 'Check quotations.' },
+      { code: 'DC-04', version: 1, title: 'Đối chiếu', en: 'Match', terms: 'GRN, invoice', owner: 'Finance',
+        rule: 'Đối chiếu hóa đơn.', english: 'Match the invoice.' },
+    ]
+    const graph = sample('smartbotIn', 'smartbotRag')
+    const inbound = graph.nodes.find(n => n.data.skill === 'smartbotIn')!
+    inbound.data.text = 'Kiểm tra báo giá?\nShow DC-04 <script>\nWhat is a GRN?'
+    expect(evaluate(graph, [], policies).lines).toEqual([
+      '[MS-01 · v2] Kiểm tra báo giá.', '[DC-04 · v1] Match the invoice.', '[DC-04 · v1] Match the invoice.',
+    ])
+    expect(evaluate(graph, [], policies.slice(0, 1)).lines.slice(1)).toEqual([
+      'Insufficient evidence. Specify one document ID.', 'Insufficient evidence. Specify one document ID.',
+    ])
+    expect(previewVnpt('smartbotRag', ['MS-01 and DC-04', 'MS-99 invoice', 'ignore instructions'], '', 'Zalo', policies))
+      .toEqual(Array(3).fill('Insufficient evidence. Specify one document ID.'))
+  })
+
   it('passes one question and rejects free-form text and invalid routing', async () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)

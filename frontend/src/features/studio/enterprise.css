@@ -177,8 +177,6 @@
 }
 .evening .sv-flow .skill-block { --tone:hsl(var(--hue,172) 90% 73%); background:#192637 }
 .sv-flow .sv-node-symbol { color:var(--tone) }
-.sv-flow .vnpt-glyph { width:36px; height:36px }
-.sv-flow .vnpt-glyph > svg { width:18px; height:18px }
 .sv-flow .sv-model strong { text-transform:capitalize }
 .sv-flow .kind-analyze { border-color:#8098ed }
 .sv-step.active .sv-node, .sv-flow .react-flow__node-operation:focus-visible .skill-block {

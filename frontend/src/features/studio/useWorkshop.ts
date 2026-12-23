@@ -1,3 +1,4 @@
+import { scoped } from './employee'
 import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
 import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
@@ -46,8 +47,33 @@ function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], sto
   }
   store(next)
 }
-function emptyDraft(sessions: Session[]) {
-  return sessions.find((s) => !s.versions.length && !s.messages.length)
+// Pre-unification drafts kept a second thread beside the graph. Import it once,
+// within the same employee scope. The old format has no per-turn timestamps.
+function withLegacyChat(s: Session): Session {
+  if (s.importedChat) return s
+  try {
+    const id = s.id === starter.id ? 'radar' : 'desk:' + s.id
+    const saved = JSON.parse(localStorage.getItem(scoped('atomix.flow.v1.' + id)) || 'null')
+    if (!Array.isArray(saved?.messages)) return s
+    const version = s.versions.length
+    const time = s.messages.at(-1)?.time ?? 0
+    const messages = [...s.messages]
+    for (const turn of saved.messages) {
+      if (typeof turn?.question !== 'string' || typeof turn.reply !== 'string') continue
+      messages.push({role:'You', text:turn.question, version, time}, {role:'Query', text:turn.reply, version, time})
+    }
+    return { ...s, messages, importedChat: true }
+  } catch {
+    return s
+  }
+}
+const exampleKey = storageKey + '.radar'
+function readExample() {
+  const saved = readItems<Message>(exampleKey, m => !!m && ['Query','You'].includes(m.role) && typeof m.text === 'string')
+  return saved.length ? saved : withLegacyChat(starter).messages
+}
+function emptyDraft(sessions: Session[], drafts: Record<string,string> = {}) {
+  return sessions.find(s => !s.versions.length && !s.messages.length && !s.skills?.length && !drafts[s.id]?.trim())
 }
 function provision(sessions: Session[], tasks: readonly Extra[]) {
   for (const [i, { action, title, request }] of deskPresets(tasks).entries()) {
@@ -67,7 +93,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
   const [w, set] = useState(() => {
-    const { sessions } = loadWorkspace()
+    const sessions = loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
       provision(sessions,tasks)
       if (!startBlank) return { sessions, current: firstDesk, version: 1 }
@@ -98,7 +124,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     saveItems(setKey, skillSets, updateLibrary(skillSets, next, previous), readSets, storeSets)
   }
   const [drafts, draft] = useState<Record<string, string>>({})
-  const [example, chat] = useState<Message[]>([])
+  const [example, chat] = useState<Message[]>(readExample)
+  useEffect(() => {
+    if (data.bank || !example.length) return
+    try { localStorage.setItem(exampleKey, JSON.stringify(example)) } catch { persist(false) }
+  }, [example, data.bank])
   const [saved, persist] = useState(true)
   const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]
   const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
@@ -164,9 +194,9 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }))
   }
   function create() {
-    push(emptyDraft(w.sessions) ?? newSession())
+    push(emptyDraft(w.sessions, drafts) ?? newSession())
   }
-  const nextBuild = run.revision || run.demo ? emptyDraft(w.sessions) : session
+  const nextBuild = run.revision || run.demo ? emptyDraft(w.sessions, drafts) : session
   function planSkills(skills: Choice[]) {
     if (skills.length <= skillLimit) push({ ...(nextBuild ?? newSession()), skills })
   }
@@ -205,7 +235,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     build(spec, request.trim() || 'Copy ' + latest.spec.title, answer.text || modules(spec),
       copy ? { ...newSession(tool.kind), skills: tool.skills } : tool)
   }
-  function send(value: string, view?: AgentView) {
+  function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
     const prompt = value.trim()
     if (!prompt || busy) return
     const key = clean(prompt)
@@ -217,7 +247,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       ((start && (run.demo || !!requested || rulesOnly)) ||
         /^(?:new |a |an )?(?:agent|worker|service worker|tool)\b/.test(key))
 
-    const guide = agentGuide(prompt, view, vi)
+    const guide = agentGuide(prompt, view, vi) || (!fresh && editGraph?.(prompt))
     const reply = guide ? { text: guide } : skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
     let created: Recipe | undefined
     if (!guide && skillRequest(prompt)) {
@@ -236,7 +266,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       const time = Date.now()/1000
       const version = session.versions.length
       push({ ...session, messages:[...session.messages, {role:'You',text:prompt,time,version},
-        {role:'Query',text:'Choose the corresponding ACB role at sign in to use this register.',time,version}] })
+        {role:'Query',text:'This register is outside your current workspace.',time,version}] })
       draft((prev) => ({ ...prev, [session.id]: '' }))
       return
     }

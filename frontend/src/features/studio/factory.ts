@@ -17,7 +17,7 @@ export type Revision = {
   error?: string
 }
 export type Kind = 'agent' | 'worker'
-export type Session = { id: string; kind?: Kind; automatic?: boolean; skills?: Choice[]; deskSince?: number; versions: Revision[]; messages: Message[] }
+export type Session = { id: string; importedChat?: boolean; kind?: Kind; automatic?: boolean; skills?: Choice[]; deskSince?: number; versions: Revision[]; messages: Message[] }
 export const kindOf = (session: Session) => session.kind === 'worker' ? 'worker' : 'agent'
 export const lockedRules = (s: Session) => kindOf(s) === 'worker' && !s.automatic
 export function routeRequest(request: string, skills: Choice[] = []) {

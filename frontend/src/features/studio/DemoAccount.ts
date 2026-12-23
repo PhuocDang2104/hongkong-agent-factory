@@ -4,6 +4,10 @@ import { privateWorkspace } from './deployment'
 
 // The public office is a simulation. This marker only changes the demo navigation.
 export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
+export function arrivalLink(vi: boolean) {
+  const path = privateWorkspace ? '/?view=building' : '/?view=agents&intro=1'
+  return vi ? path + '&lang=vi' : path
+}
 const demoErrors = {
   invalid: {
     en: 'Incorrect details. Select Restore demo.',
@@ -31,7 +35,7 @@ export function enterDemo(user: string, password: string): DemoError | undefined
   try { sessionStorage.setItem(session, username) }
   catch { return demoErrors.storage }
   showFactoryLoader()
-  location.assign(document.documentElement.lang === 'vi' ? '/?view=building&lang=vi' : '/?view=building')
+  location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }
 export function endDemo() {
   try { clearDemo() }

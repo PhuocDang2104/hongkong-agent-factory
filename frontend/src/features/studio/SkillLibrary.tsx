@@ -21,6 +21,7 @@ import { isVnpt } from './vnptSkills'
 import { useLanguage } from './language'
 import { enterpriseEnabled } from './deployment'
 import { EnterpriseSkills } from './EnterpriseSkills'
+import { RagPreview } from './RagPreview'
 import './skill-library.css'
 
 type Props = {
@@ -50,7 +51,7 @@ function entryInfo(item: Entry, vi: boolean, expanded = false) {
   }
   const key = glyphName(item)
   return {
-    title: pickName(item, vi), icon: <Glyph skill={key} branded={expanded} />,
+    title: pickName(item, vi), icon: <Glyph skill={key} />,
     detail: description(item, vi), io: skillIO(item, vi),
     family: expanded && isVnpt(key) ? skillFamily(key, vi) : undefined,
   }
@@ -108,6 +109,7 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
         <ArrowRight />
         <div><dt><FileOutput /> {t('Đầu ra', 'Output')}</dt><dd>{io[1]}</dd></div>
       </dl>
+      {item === 'smartbotRag' && <RagPreview policies={work.bank?.policies} />}
       <div className="skill-actions">
         {isApp(item) ? <>
           <button className="primary" onClick={() => openCanvas(item.id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
@@ -168,7 +170,7 @@ function SetEditor({ work, set, initial, saved, openQuery, remove }: {
       {selection.length ? <ol>{selection.map((item, i) => {
         const title = pickName(item, vi)
         return <li key={i}>
-          <Glyph skill={glyphName(item)} branded={false} /><span>{title}</span>
+          <Glyph skill={glyphName(item)} /><span>{title}</span>
           <button aria-label={t('Đưa ' + title + ' lên', 'Move ' + title + ' up')} disabled={!i} onClick={() => move(i, -1)}><ArrowUp /></button>
           <button aria-label={t('Đưa ' + title + ' xuống', 'Move ' + title + ' down')} disabled={i === selection.length - 1} onClick={() => move(i, 1)}><ArrowDown /></button>
           <button aria-label={t('Bỏ ' + title + ' khỏi bộ', 'Remove ' + title + ' from set')} onClick={() => toggle(item)}><X /></button>
@@ -182,7 +184,7 @@ function SetEditor({ work, set, initial, saved, openQuery, remove }: {
         const title = pickName(item, vi)
         return <button key={i} aria-pressed={picked} aria-label={title} onClick={() => toggle(item)}
           disabled={!picked && selection.length >= skillLimit}>
-          <Glyph skill={glyphName(item)} branded={false} /><span>{title}</span>{picked && <Check />}
+          <Glyph skill={glyphName(item)} /><span>{title}</span>{picked && <Check />}
         </button>
       })}{!options.length && <p>{t('Không tìm thấy kỹ năng.', 'No matching skills.')}</p>}</div>
       {error && <p role="alert">{systemCopy(error, vi)}</p>}
@@ -263,7 +265,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
             <button key={label} aria-pressed={label === group} onClick={() => filter(label)}>{groupLabel(label, vi)}</button>
           ))}
         </div>
-        {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search}/>}
+        {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
         {showMine && sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
           <h3>{t('Bộ kỹ năng', 'Skill sets')} <span>{sets.length}</span></h3>
           <div className="tool-options">

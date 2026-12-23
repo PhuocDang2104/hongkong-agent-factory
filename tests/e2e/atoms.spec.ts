@@ -26,8 +26,9 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
-test('Factory loading advances while a model is pending and closes after the first draw', async ({ page }) => {
+test('Sign-in loads the tower, pulls back and flies once to Agents without exposing Archive', async ({ page }) => {
   test.skip(privateBuild, 'Public demo login')
+  test.setTimeout(120000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
@@ -36,7 +37,12 @@ test('Factory loading advances while a model is pending and closes after the fir
     await route.continue()
   })
   await page.goto('/login?lang=vi')
+  await expect(page.locator('#staff-role, #role-field')).toHaveCount(0)
+  await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
+  await expect(page.locator('.guest-action')).toHaveAttribute('href', '/?view=agents&intro=1&lang=vi')
   const loader = page.locator('dialog.factory-loader[open]')
+  const canvas = page.locator('.world canvas')
+  let trace
   try {
     await page.locator('#sign-in button[type=submit]').press('Enter')
     await expect(loader.getByRole('status')).toHaveText('Đang tải mô hình 3D…')
@@ -44,14 +50,44 @@ test('Factory loading advances while a model is pending and closes after the fir
     await expect.poll(() => fill.evaluate(bar =>
       bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
     ), { timeout: 30000 }).toBeGreaterThan(0.5)
-    await expect(page.locator('.world canvas')).toHaveCount(0)
+    await expect(canvas).toHaveCount(0)
     await expect(loader).toBeVisible()
+    // Track every painted phase, including short frames that Playwright polling could miss.
+    trace = await page.locator('.world').evaluateHandle(world => {
+      const phases: string[] = []
+      let sawFactory = false
+      const observer = new MutationObserver(() => {
+        const frame = world.querySelector('canvas')?.dataset
+        if (!frame?.view) return
+        const phase = frame.view + '/' + frame.cameraMotion
+        if (phases.at(-1) !== phase) phases.push(phase)
+        if (frame.factoryVisible === 'true' || frame.view === 'floor') sawFactory = true
+      })
+      observer.observe(world, {
+        subtree: true, attributes: true, attributeFilter: ['data-view', 'data-camera-motion', 'data-factory-visible'],
+      })
+      return () => { observer.disconnect(); return { phases, sawFactory } }
+    })
   } finally {
     release()
   }
-  await expect(loader).toHaveCount(0, { timeout: 35000 })
-  await expect(page.locator('.world canvas')).toHaveAttribute('data-draws', /^[1-9]/)
+  await expect(loader).toHaveCount(0, { timeout: 60000 })
+  await expect(canvas).toHaveAttribute('data-draws', /^[1-9]/)
   expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(1500)
+  await expect(page).toHaveURL(/\?view=agents&lang=vi$/)
+  await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 35000 })
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
+  const { phases, sawFactory } = await trace.evaluate(read => read())
+  expect(sawFactory).toBe(false)
+  expect(phases.slice(0, 2)).toEqual(['building/entrance', 'building/reveal'])
+  expect(phases.filter(phase => phase === 'library/flight')).toHaveLength(1)
+  await expect(page.locator('.rail [data-page="Agents"]')).toHaveAttribute('aria-current', 'page')
+  await expect(button(page, '3D')).toHaveAttribute('aria-pressed', 'true')
+  await shot(page, 'arrival-agents')
+  await page.reload()
+  await expect(canvas).toHaveAttribute('data-draws', /^[1-9]/, { timeout: 35000 })
+  await expect(canvas).toHaveAttribute('data-camera-motion', 'off')
+  await expect(canvas).toHaveAttribute('data-view', 'library')
 })
 
 test('Factory loading leaves guest retry accessible on a failed model download', async ({ page }) => {
@@ -60,6 +96,8 @@ test('Factory loading leaves guest retry accessible on a failed model download',
   await page.goto('/login')
   await page.locator('.guest-action').press('Enter')
   await expect(button(page, 'Retry 3D')).toBeVisible()
+  await expect(page).toHaveURL(/\?view=agents$/)
+  await expect(page.locator('.rail .account-face')).toHaveText('G')
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
   await page.goBack()
   await expect(page.locator('.guest-action')).toBeVisible()
@@ -271,18 +309,28 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
     images.every(img => img instanceof HTMLImageElement && img.naturalWidth > 0 && new URL(img.src).origin === location.origin),
   )).toBe(true)
   await button(page, 'VNPT').press('Enter')
-  await expect(page.locator('.choose-tool')).toHaveCount(11)
+  await expect(page.locator('.choose-tool')).toHaveCount(12)
   await expect(page.locator('.skill-browser h3 img')).toHaveAttribute('src', '/vnpt-ai.svg#symbol')
-  await expect(page.locator('.choose-tool .tool-glyph > svg')).toHaveCount(11)
-  await expect(page.locator('.choose-tool .tile-head :is(img, small)')).toHaveCount(0)
+  await expect(page.locator('.choose-tool .tool-glyph .vnpt-glyph > svg')).toHaveCount(12)
+  await expect(page.locator('.choose-tool .vnpt-glyph > img[src="/vnpt-ai.svg#symbol"]')).toHaveCount(12)
+  await expect(page.locator('.choose-tool .tile-head small')).toHaveCount(0)
   await expect(page.locator('.skill-browser .vnpt-note')).toContainText('sample data')
   await button(page, 'Tiếng Việt').press('Enter')
   await expect(page.locator('.skill-browser .vnpt-note')).toContainText('dữ liệu mẫu')
   await expect(button(page, 'SmartBot · Nhận tin')).toContainText('Đưa tin nhắn mẫu')
   await button(page, 'English').press('Enter')
   await shot(page, 'atoms-vnpt-library')
-  await click('SmartBot · Ingest')
   const dialog = page.getByRole('dialog')
+  await click('SmartBOT RAG')
+  const preview = dialog.locator('.rag-preview')
+  await preview.getByRole('button', { name: 'Preview' }).click()
+  await expect(preview.locator('output')).toContainText('[TF-1041 · INV-72]')
+  await expect(preview.locator('output')).toContainText('transport document')
+  await preview.getByRole('textbox').fill('Check case TF-9999')
+  await preview.getByRole('button', { name: 'Preview' }).click()
+  await expect(preview.locator('output')).toContainText('Insufficient evidence')
+  await click('Close dialog')
+  await click('SmartBot · Ingest')
   await expect(dialog.getByRole('img', { name: 'VNPT AI' })).toBeVisible()
   await expect(dialog.locator('.skill-io')).toContainText('Message text')
   await dialog.getByRole('button', { name: 'Create skill set' }).click()
@@ -295,7 +343,8 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.query-plan')).toContainText('SmartBot · Reply')
   await click('Query skills')
   await page.getByLabel('Find a skill').fill('vnpt')
-  await expect(page.locator('.skill-shelf .skill-choice')).toHaveCount(11)
+  await expect(page.locator('.skill-shelf .skill-choice')).toHaveCount(12)
+  await expect(page.locator('.skill-shelf .skill-choice .vnpt-glyph > img')).toHaveCount(12)
   await expect(button(page, 'Import audio or document')).toBeVisible()
   await shot(page, 'atoms-query-skills')
   await click('Message')

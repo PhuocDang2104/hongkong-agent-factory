@@ -33,13 +33,13 @@ export function Notifications({work,ops,inspect,activity}:Props) {
   for (const desk of ops.desks) {
     const last = ops.records[desk.id]?.history[0]
     if (last) items.push({at:last.at, title:desk.title, text:receiptSummary(last.summary,vi),
-      open:()=>inspect(desk.id)})
+      open:()=>{ server.close(); work.pick(desk.id); activity() }})
     const revision = desk.session.versions.at(-1)
     if (!revision || desk.id === starter.id || building(revision)) continue
     items.push({at:(revision.checkpoints.at(-1) ?? revision.started)*1000,
       title:sessionTitle(desk.session,vi), review:!!revision.error,
       text:revision.error ? t('Cần kiểm tra bản dựng','Build needs review') : t('Agent sẵn sàng','Agent ready'),
-      open:()=>{ server.close(); work.pick(desk.id); activity() }})
+      open:()=>inspect(desk.id)})
   }
   if (server.active && server.job) {
     const event = server.events[0]

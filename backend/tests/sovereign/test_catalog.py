@@ -22,12 +22,17 @@ class MemoryStore:
 
 def test_metadata_does_not_enable_private_services_or_replace_compiler():
     entries = catalog.catalog()
-    assert len(entries) == len(compiler.CATALOG) + 12
+    assert len(entries) == len(compiler.CATALOG) + 13
     assert len({entry["skill"] for entry in entries}) == len(entries)
     provider = {r["adapter"]: r for r in entries if r["provider"] == "VNPT"}
-    assert len(provider) == 12 and all(r["remote_quota"] == 0 for r in provider.values())
+    assert len(provider) == 13 and all(r["remote_quota"] == 0 for r in provider.values())
     assert all(r["mode"] != "LIVE" and not r["can_derive"] for r in provider.values())
     assert provider["smartbotIntent"]["consent_required"]
+    rag = provider["smartbotRag"]
+    assert rag["skill"] == "vnpt.smartbotRag@1" and rag["tool"] == "smartbot.rag@1"
+    assert rag["inputs"] == ["question", "scoped.documents"] and rag["output"] == "cited.answer"
+    assert rag["uses_llm"] and rag["mode"] == "FIXTURE" and rag["private_adapter"] is None
+    assert rag["skill"] not in compiler.CATALOG
     assert all(provider[k]["draft_only"] for k in ("smartbotReply", "smartbotNotify"))
     next(r for r in entries if r["skill"] == "eligibility@2")["config"]["wait_days"] = -1
     assert compiler.FIELDS["eligibility@2"]["wait_days"] == 5

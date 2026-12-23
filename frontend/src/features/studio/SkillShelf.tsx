@@ -4,7 +4,7 @@ import {
   Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
   Rss, ScanEye, Search, Sparkles, Trash2, Workflow, X,
   AudioLines, Volume2, MessagesSquare, ScanText, FileSearch, FileCheck2, TrendingUp,
-  ChartNoAxesCombined, Inbox, Reply, BellRing,
+  ChartNoAxesCombined, Inbox, Reply, BellRing, BookOpenText,
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
@@ -22,20 +22,23 @@ const icons = {
   x: xLogo, facebook: facebookLogo, linkedin: linkedinLogo,
   stt: AudioLines, tts: Volume2, conversationSummary: MessagesSquare, ocr: ScanText,
   informationExtraction: FileSearch, documentSummary: FileCheck2, vnSocial: TrendingUp,
-  sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotReply: Reply, smartbotNotify: BellRing,
+  sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotRag: BookOpenText, smartbotReply: Reply, smartbotNotify: BellRing,
   rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
   operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks,
 }
-export function Glyph({ skill, branded = true }: { skill: Skill; branded?: boolean }) {
+export function Glyph({ skill }: { skill: Skill }) {
   const Icon = icons[skill]
   if (typeof Icon === 'string') {
     return <img className="network-logo" data-network={skill} src={Icon} alt="" draggable={false} />
   }
-  const icon = <Icon style={{ color: catalog[skill][2] }} />
-  return branded && isVnpt(skill)
-    ? <span className="vnpt-glyph"><img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />{icon}</span>
-    : icon
+  if (isVnpt(skill)) {
+    return <span className="vnpt-glyph">
+      <Icon aria-hidden="true" />
+      <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" draggable={false} />
+    </span>
+  }
+  return <Icon style={{ color: catalog[skill][2] }} />
 }
 
 export function available(work: Workshop, rulesOnly: boolean) {
@@ -139,7 +142,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
                   }}
                   onClick={() => add(item)}
                 >
-                  <Glyph skill={glyphName(item)} branded={false} />
+                  <Glyph skill={glyphName(item)} />
                   <span>{label}</span>
                   {picked && <Check className="skill-tick" />}
                 </button>

@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  BookOpen, Building2, CalendarDays, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Download,
+  BookOpen, Building2, Database, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Download,
   FileCheck2, FileSearch, KeyRound, Layers, ListChecks, Logs, MessagesSquare, Rss, Search, SearchX,
   Server, ShoppingCart, Wallet, X,
 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { BankVault } from './BankVault'
 import { staff, roles } from './employee'
 import { useLanguage } from './language'
 import { clean } from './composer'
@@ -75,11 +77,11 @@ function RecordDetail({ row, bank }: { row: RecordRow; bank: Bank }) {
 
 function RecordList({ rows, name, bank, reset }: { rows: RecordRow[]; name: string; bank: Bank; reset: () => void }) {
   const { t } = useLanguage()
-  const [expanded, expand] = useState<string | null>(rows[0]?.code ?? null)
-  const active = useRef<HTMLDivElement>(null)
+  const [expanded, expand] = useState<string | null>(rows.length === 1 ? rows[0].code : null)
+  const active = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
     const item = active.current
-    const list = item?.parentElement
+    const list = item?.closest<HTMLElement>('.bank-list')
     if (!item || !list) return
     const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top
     if (top < 0 || top + item.offsetHeight > list.clientHeight) list.scrollTop += top
@@ -89,19 +91,19 @@ function RecordList({ rows, name, bank, reset }: { rows: RecordRow[]; name: stri
       <SearchX/><strong>{t('Không tìm thấy hồ sơ.', 'No matching records.')}</strong>
       <button onClick={reset}>{t('Xóa tìm kiếm', 'Clear search')}</button>
     </div>}
-    {rows.map(row => {
+    {!!rows.length && <ul>{rows.map(row => {
       const open = row.code === expanded
-      return <div className="bank-entry" key={row.code} ref={open ? active : null}>
+      return <li className="bank-entry" key={row.code} ref={open ? active : null}>
         <button className="bank-summary" aria-expanded={open} onClick={() => expand(open ? null : row.code)}>
           <span>
-            <span className="bank-title"><strong>{row.title}</strong><span>{row.code}</span></span>
+            <b>{row.code}</b> {row.title}
             <span className="bank-description">{row.summary}</span>
           </span>
           <ChevronDown aria-hidden="true"/>
         </button>
         {open && <div className="bank-detail"><RecordDetail row={row} bank={bank}/></div>}
-      </div>
-    })}
+      </li>
+    })}</ul>}
   </div>
 }
 
@@ -114,86 +116,104 @@ function matches(row: RecordRow, term: string) {
   ].join(' ')).includes(term)
 }
 
-function Records({ bank, close }: { bank: Bank; close: () => void }) {
+function BankWordmark() {
+  return <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
+    <path fill="#203f96" fillRule="evenodd" d="M1 97 33 7Q35 2 39 2H58Q62 2 64 7L97 97Q99 100 95 100H79Q76 100 75 97L69 78H29L22 98Q21 100 18 100H4Q0 100 1 97M36 60H62L49 24Z"/>
+    <path fill="#203f96" d="M166 95A51 51 0 1 1 166 7L154 23A32 32 0 1 0 154 79Z"/>
+    <circle fill="#00aeef" cx="132" cy="51" r="13"/>
+    <path fill="#203f96" d="M171 2H222C256 2 263 35 245 47C270 59 262 100 228 100H171V82H225C243 82 243 60 225 60H188V41H221C235 41 235 20 221 20H171Z"/>
+  </svg>
+}
+
+export function BankGraph({ bank, onClose }: { bank: Bank, onClose: () => void }) {
   const { t, vi } = useLanguage()
-  const [tab, select] = useState<RecordGroup>('policies')
-  const [query, type] = useState('')
+  const modal = useRef<HTMLDialogElement>(null)
+  const title = useId()
   const input = useRef<HTMLInputElement>(null)
-  const groups = useMemo(() => recordGroups(bank, vi), [bank, vi])
-  const keys = (Object.keys(groups) as RecordGroup[]).filter(k => groups[k].rows.length)
-  const { name, hint, rows } = groups[tab]
-  const term = clean(query.trim())
-  const filtered = rows.filter(r => matches(r, term))
-  const category = t('Danh mục', 'Categories')
-  const change = (key: RecordGroup) => { select(key); type('') }
+  const tables = useMemo(() => recordGroups(bank, vi), [bank, vi])
+  const groups = (Object.keys(tables) as RecordGroup[]).filter(key => tables[key].rows.length)
+  const [selected, select] = useState<RecordGroup>('policies')
+  const [query, type] = useState('')
+  const tab = tables[selected].rows.length ? selected : groups[0] ?? 'policies'
+  const Icon = icons[tab]
+  const { name, hint, rows } = tables[tab]
   const reset = () => { type(''); input.current?.focus() }
-  return <div className="bank-body" role="region" aria-label={t('Hồ sơ và quy định','Records & policies')}>
-    <div className="bank-groups" role="group" aria-label={category}>
-      <strong>{category}</strong>
-      {keys.map(key => {
-        const Icon = icons[key]
-        return <button key={key} aria-pressed={key === tab} onClick={() => change(key)}>
-          <Icon aria-hidden="true"/>{groups[key].name}<span>{groups[key].rows.length}</span>
-        </button>
-      })}
-      <div className="bank-date"><CalendarDays/>{t('Dữ liệu mẫu','Sample data')} · {bank.profile[0].asOf}</div>
-    </div>
-    <div className="bank-content">
-      <div className="bank-heading">
-        <h3>{name}</h3>
-        <select aria-label={category} value={tab} onChange={e => change(e.target.value as RecordGroup)}>
-          {keys.map(key => <option key={key} value={key}>{groups[key].name} ({groups[key].rows.length})</option>)}
-        </select>
-        <button onClick={close} aria-label={t('Đóng hồ sơ','Close records')}><X/></button>
+  const term = clean(query.trim())
+  const filtered = rows.filter(row => matches(row, term))
+  const nodes = groups.map((key, i) => {
+    const angle = i * Math.PI * 2 / groups.length
+    return { key, Glyph: icons[key], x: 50 + 35 * Math.sin(angle), y: 50 - 36 * Math.cos(angle) }
+  })
+  useLayoutEffect(() => {
+    const dialog = modal.current!
+    const opener = document.activeElement
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return createPortal(<dialog className="bank-dialog" ref={modal} aria-labelledby={title}
+    onCancel={event => { event.preventDefault(); onClose() }}
+    onKeyDown={event => {
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }}
+    onClick={event => { if (event.target === event.currentTarget) onClose() }}>
+    <div className="bank-title">
+      <BankWordmark/>
+      <div>
+        <h2 id={title}>{t('Cơ sở dữ liệu và hạ tầng', 'Database and infrastructure')}</h2>
+        <small>{bank.profile[0].platform} · {bank.profile[0].asOf}</small>
       </div>
-      <p className="bank-hint">{hint}</p>
-      <label className="bank-search"><Search aria-hidden="true"/>
-        <input ref={input} type="search" value={query} onChange={e => type(e.target.value)}
-          placeholder={t('Tìm theo tên, mã hoặc từ khóa', 'Search by name, code or keyword')}
-          aria-label={t('Tìm hồ sơ', 'Search records')} />
-        <span role="status">{term && filtered.length + ' / ' + rows.length}</span>
-      </label>
-      <RecordList key={tab + ':' + term} rows={filtered} name={name} bank={bank} reset={reset}/>
+      <button className="bank-close" onClick={onClose} aria-label={t('Đóng', 'Close')}><X/></button>
     </div>
-  </div>
+    <div className="bank-body">
+      <div className="bank-groups" role="group" aria-label={t('Danh mục', 'Categories')}>
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="bank-links">
+          {nodes.map(({ key, x, y }) => <line key={key} x1="50" y1="50" x2={x} y2={y}
+            vectorEffect="non-scaling-stroke" className={key === tab ? 'selected' : ''}/>)}
+        </svg>
+        <BankVault/>
+        {nodes.map(({ key, Glyph, x, y }) =>
+          <button key={key} data-group={key} aria-pressed={key === tab} style={{ left: x + '%', top: y + '%' }}
+            onClick={() => { select(key); type('') }}>
+            <span><Glyph aria-hidden="true"/><small>{tables[key].rows.length}</small></span>
+            <strong>{tables[key].name}</strong>
+          </button>)}
+      </div>
+      <div className="bank-browser">
+        <div>
+          <h3 aria-live="polite"><Icon aria-hidden="true"/>{name}<small>{term ? filtered.length + ' / ' : ''}{rows.length}</small></h3>
+          <p className="bank-hint">{hint}</p>
+        </div>
+        <label><Search aria-hidden="true"/><input ref={input} type="search" value={query} onChange={e => type(e.target.value)}
+          placeholder={t('Tìm theo tên, mã hoặc từ khóa', 'Search by name, code or keyword')}
+          aria-label={t('Tìm hồ sơ', 'Search records')} /></label>
+        <RecordList key={tab + ':' + term} rows={filtered} name={name} bank={bank} reset={reset}/>
+      </div>
+    </div>
+  </dialog>, document.querySelector('.studio') ?? document.body)
 }
 
 export function BankLibrary({ bank }: { bank: Bank }) {
   const { t, vi } = useLanguage()
   const [open, toggle] = useState(false)
-  const library = useRef<HTMLElement>(null)
-  function close() {
-    toggle(false)
-    library.current?.querySelector('button')?.focus()
-  }
-  useEffect(() => {
-    if (!open) return
-    function outside(e:PointerEvent) {
-      if (!library.current?.contains(e.target as Node)) toggle(false)
-    }
-    document.addEventListener('pointerdown',outside)
-    return () => document.removeEventListener('pointerdown',outside)
-  },[open])
   const profile = bank.profile[0]
   const role = roles.find(key => staff[key].id === profile.code)
-  return <section className="bank-library" ref={library} onKeyDown={e=>{
-    if (open && e.key === 'Escape') {
-      e.stopPropagation()
-      close()
-    }
-  }}>
-    <button className="bank-toggle" aria-label={t('Hồ sơ và quy định', 'Records & policies')}
-      aria-expanded={open} onClick={() => toggle(!open)}>
-      <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
-        <path fill="#203f96" fillRule="evenodd" d="M1 97 33 7Q35 2 39 2H58Q62 2 64 7L97 97Q99 100 95 100H79Q76 100 75 97L69 78H29L22 98Q21 100 18 100H4Q0 100 1 97M36 60H62L49 24Z"/>
-        <path fill="#203f96" d="M166 95A51 51 0 1 1 166 7L154 23A32 32 0 1 0 154 79Z"/>
-        <circle fill="#00aeef" cx="132" cy="51" r="13"/>
-        <path fill="#203f96" d="M171 2H222C256 2 263 35 245 47C270 59 262 100 228 100H171V82H225C243 82 243 60 225 60H188V41H221C235 41 235 20 221 20H171Z"/>
-      </svg>
+  const label = t('Cơ sở dữ liệu và hạ tầng', 'Database and infrastructure')
+  return <section className="bank-library">
+    <button className="bank-toggle" aria-expanded={open} aria-haspopup="dialog" aria-label={label} title={label}
+      onClick={() => toggle(true)}>
+      <BankWordmark/>
       <span><strong>{profile.name}</strong><small>{role ? staff[role][vi ? 'vi' : 'en'] : vi ? profile.team : profile.role} · {profile.platform}</small></span>
-      <span className="bank-open">{t('Hồ sơ và quy định', 'Records & policies')}<small>{profile.asOf}</small></span>
-      <ChevronDown size={17}/>
+      <span className="bank-open">{label}<small>{profile.asOf}</small></span>
+      <Database aria-hidden="true"/>
     </button>
-    {open && <Records bank={bank} close={close}/>}
+    {open && <BankGraph bank={bank} onClose={() => toggle(false)}/>}
   </section>
 }

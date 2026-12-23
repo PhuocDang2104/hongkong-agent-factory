@@ -1,4 +1,5 @@
 import { runRecipe, validRecipe, type Recipe } from './recipes'
+import type { Bank } from './bank'
 import type { Edge, Node } from '@xyflow/react'
 import { clean, describe, modules } from './composer'
 import type { Person, Run } from './factory'
@@ -219,7 +220,7 @@ export function checkGraph(graph: Graph) {
   return order
 }
 
-export function evaluate(graph: Graph, context: string[] = []): Execution {
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies']): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -231,7 +232,7 @@ export function evaluate(graph: Graph, context: string[] = []): Execution {
     const model = parents.find((n) => n.data.skill === 'model')
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
     let result = rows
-    if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel)
+    if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context') result = context
     else if (isSource(skill))
       result = text
@@ -394,6 +395,7 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
   return next
 }
 
+export class UnknownGraphEdit extends Error {}
 export function promptChange(graph: Graph, value: string): [Graph, string] {
   const key = clean(value.trim())
   const format =
@@ -433,7 +435,7 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
             ? 'filter'
             : (source ??
               (/duplicates?|trung lap/.test(key) ? 'unique' : /chatgpt/.test(key) ? 'model' : undefined))
-  if (!skill) throw Error('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
+  if (!skill) throw new UnknownGraphEdit('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
   const current = graph.nodes.find((n) => n.data.skill === skill)
   if (remove && skill !== 'unique') {
     if (!current) throw Error('That step is not on the canvas.')

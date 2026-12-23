@@ -1,20 +1,24 @@
 import { test, expect, type Page } from '@playwright/test'
 import { shot } from './session'
 
+async function showCards(page: Page) {
+  const views = page.locator('.scene-views')
+  await expect(views.getByRole('button', { name: '3D' })).toHaveAttribute('aria-pressed', 'true')
+  await views.getByRole('button', { name: '2D' }).click()
+  await expect(page).toHaveURL(/view=agents.*mode=2d/)
+}
+
 async function openStaff(page:Page,role:'atm'|'compliance', vi=false) {
   const lang = vi ? 'vi' : 'en'
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/login?lang='+lang+'&role='+role)
-  const select = page.locator('#staff-role')
-  await expect(select).toHaveValue(role)
-  await select.selectOption('procurement')
-  await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
-  await select.selectOption(role)
+  await expect(page.locator('#sign-in select, #staff-role')).toHaveCount(0)
   await expect(page.locator('#username')).toHaveValue(role==='atm' ? 'linh.nn@acb.example' : 'vy.lt@acb.example')
   await shot(page,'staff-login-'+role)
   await page.locator('#sign-in button[type=submit]').press('Enter')
-  await page.waitForURL(/view=building/)
-  await page.goto('/?view=agents&lang='+lang)
+  // Entry and floor transitions have dedicated WebGL coverage in public-office.
+  await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
+  await page.goto('/?view=agents&mode=2d' + (vi ? '&lang=vi' : ''))
   await expect(page.locator('.agent-card')).toHaveCount(3)
   await expect(page.locator('.bank-toggle')).toContainText(role==='atm'?'Nguyễn Ngọc Linh':'Lê Thanh Vy')
 }
@@ -32,6 +36,7 @@ async function build(page:Page, prompt:string, title:string, expected:string) {
   await input.press('Enter')
   await expect(page.locator('.side-tabs .download')).toBeEnabled({timeout:35000})
   await page.locator('.rail [data-page="Agents"]').click()
+  await showCards(page)
   const card=page.locator('.agent-card').filter({hasText:title})
   await card.locator('.agent-cta').click()
   await expect(card.locator('.agent-result')).toContainText(expected)
@@ -57,10 +62,14 @@ test('ATM operator runs three desks, checks the journal and builds a cash foreca
   await runCards(page,['CASH-03-3','TX-003','TSO-01'])
   await shot(page,'atm-desks')
   await page.locator('.bank-toggle').click()
+  await expect(page.getByRole('dialog',{name:'Database and infrastructure'})).toBeVisible()
+  await expect(page.locator('.bank-groups button')).toHaveCount(5)
+  await expect(page.locator('.bank-groups [data-group="requests"]')).toHaveCount(0)
   await page.locator('.bank-groups button').filter({hasText:'Journals'}).click()
+  await expect(page.locator('.bank-entry')).toHaveCount(120)
   await page.locator('.bank-body input').fill('TX-008')
   await expect(page.locator('.bank-entry')).toContainText('2 postings')
-  await page.locator('.bank-toggle').click()
+  await page.locator('.bank-close').click()
   await page.locator('.assistant-float').click()
   await page.locator('.pa-input').fill('Why TX-008?')
   await page.locator('.pa-input').press('Enter')
@@ -90,7 +99,9 @@ test('Vietnamese mobile record and reviewer lookup',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await openStaff(page,'compliance',true)
   await page.locator('.bank-toggle').press('Enter')
-  await page.getByRole('combobox', {name:'Danh mục'}).selectOption('proofs')
+  await expect(page.getByRole('dialog',{name:'Cơ sở dữ liệu và hạ tầng'})).toBeVisible()
+  await expect(page.locator('.bank-groups [data-group="journals"]')).toHaveCount(0)
+  await page.locator('.bank-groups button').filter({hasText:'Bằng chứng'}).click()
   await page.locator('.bank-body input').fill('EVD-03')
   await expect(page.locator('.bank-entry')).toContainText('ACT-03')
   expect(await page.locator('.work-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
@@ -102,8 +113,9 @@ for(const [prompt,name,hit] of [
 ]) test('Infrastructure Query · '+name,async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/login')
+  await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
   await page.locator('#sign-in button[type=submit]').press('Enter')
-  await page.waitForURL(/view=building/)
-  await page.goto('/?view=agents')
+  await page.waitForURL(/view=agents/)
+  await page.goto('/?view=agents&mode=2d')
   await build(page,prompt,name,hit)
 })

@@ -35,6 +35,7 @@ const tips: Record<BuiltIn, string> = {
   vnSocial: 'Find trending topics in a sample vnSocial feed.',
   sentiment: 'Classify posts and comments as positive, neutral or negative.',
   smartbotIn: 'Import sample messages from Zalo, Facebook, Viber or Telegram.',
+  smartbotRag: 'Answer questions using accessible policies or the TF-1041 sample. Cite the source or request a document ID.',
   smartbotReply: 'Preview an agent’s reply on Zalo, Facebook, Viber or Telegram.',
   smartbotNotify: 'Draft a notification for Zalo, Facebook, Viber or Telegram.',
 }
@@ -50,6 +51,7 @@ const namesVi: Record<Skill, string> = {
   informationExtraction: 'Trích xuất thông tin', documentSummary: 'Tóm tắt tài liệu',
   vnSocial: 'Tài khoản vnSocial', sentiment: 'API phân tích cảm xúc',
   smartbotIn: 'SmartBot · Nhận tin', smartbotReply: 'SmartBot · Trả lời', smartbotNotify: 'SmartBot · Thông báo',
+  smartbotRag: 'SmartBOT RAG',
 }
 
 const tipsVi: Record<BuiltIn, string> = {
@@ -76,6 +78,7 @@ const tipsVi: Record<BuiltIn, string> = {
   vnSocial: 'Tìm chủ đề thịnh hành từ nguồn dữ liệu mẫu của vnSocial.',
   sentiment: 'Phân loại bài đăng và bình luận theo cảm xúc tích cực, trung lập hoặc tiêu cực.',
   smartbotIn: 'Đưa tin nhắn mẫu từ Zalo, Facebook, Viber hoặc Telegram vào quy trình.',
+  smartbotRag: 'Tra cứu quy định được phép xem hoặc hồ sơ mẫu TF-1041. Trả lời kèm nguồn hoặc yêu cầu mã tài liệu.',
   smartbotReply: 'Xem trước phản hồi của agent trên Zalo, Facebook, Viber hoặc Telegram.',
   smartbotNotify: 'Soạn thông báo nháp cho Zalo, Facebook, Viber hoặc Telegram.',
 }
@@ -86,6 +89,7 @@ const groupsVi: Record<string, string> = {
 export const groupLabel = (name: string, vi: boolean) => vi ? groupsVi[name] ?? name : name
 export const skillName = (key: Skill, vi: boolean) => vi ? namesVi[key] : catalog[key][0]
 export function skillFamily(key: VnptSkill, vi: boolean) {
+  if (vi && key === 'smartbotRag') return 'SmartBot · Tri thức'
   if (vi && (key === 'vnSocial' || key === 'sentiment')) return 'vnSocial · Phân tích mạng xã hội'
   if (vi && key.startsWith('smartbot')) return 'SmartBot · Kênh liên lạc'
   return details[key].family

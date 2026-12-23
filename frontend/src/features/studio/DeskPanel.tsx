@@ -281,7 +281,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
 }
 
 type ResultProps = Pick<PanelProps, 'ops' | 'choose'> & { desk: Desk; record: RecordState; index: number }
-function Result({ ops, desk, record, index, choose }: ResultProps) {
+export function Result({ ops, desk, record, index, choose }: ResultProps) {
   const { vi, t } = useLanguage()
   const item = record.history[index]
   const next = ops.desks.find((d) => d.id === item.next)

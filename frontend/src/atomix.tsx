@@ -12,7 +12,9 @@ if (params.has('tool')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
-  if (params.get('view') === 'building') showFactoryLoader(initialLanguage(), 0)
+  const arrival = params.get('view') === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d'
+  if (params.get('view') === 'building' || arrival)
+    showFactoryLoader(initialLanguage(), 0)
   void import('./features/studio/Office').then(
     ({ Office }) => createRoot(root).render(<Office />),
     () => {

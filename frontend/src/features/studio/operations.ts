@@ -331,7 +331,7 @@ export function execute(
     const output = operationResult(resolved, state, input)
     const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
-    input = flow ? evaluate(flow, output.lines).lines : output.lines
+    input = flow ? evaluate(flow, output.lines, desk.bank?.policies).lines : output.lines
     const receipt: Receipt = {
       at: now,
       version: desk.version,
@@ -394,7 +394,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
     if (lockedRules(desk.session)) checkWorker(workflow)
     if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || vnptSource(n.data.skill)))
       throw Error('Connect the agent’s data source.')
-    evaluate(workflow, operationResult(desk, state).lines)
+    evaluate(workflow, operationResult(desk, state).lines, desk.bank?.policies)
   }
   return { ...records, [desk.id]: { ...state, workflow, edit: edit + 1 } }
 }

@@ -19,6 +19,7 @@ export type Quality = 'auto' | 'enhanced' | 'standard'
 type Mode = {
   quality: Quality
   view: View
+  arrival?: boolean
   lobby: boolean
   selected: string
   preview: boolean
@@ -141,6 +142,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   )
 
   let mode = { ...initial }
+  // The workspace already belongs to Agents. Only its first camera shot is outside.
+  let arriving = !!initial.arrival && initial.motion && initial.view === 'library' && !initial.selected
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   const regions = seats.map(
@@ -194,8 +197,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const indexOf = new Map(seats.map((s, i) => [s.id, i]))
   // Store the last painted camera so reversing a flight starts at the current position.
   const aim = new T.Vector3()
-  let cutaway = mode.view === 'building' ? 0 : 1
-  let deck = mode.view === 'library' ? 1 : 0
+  let cutaway = arriving || mode.view === 'building' ? 0 : 1
+  let deck = !arriving && mode.view === 'library' ? 1 : 0
   function departure(next: View) {
     return {
       eye: camera.position.clone(),
@@ -206,7 +209,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       cutaway,
       deck,
       elapsed: 0,
-      duration: next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
+      duration: arriving || next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
     }
   }
   let flight: ReturnType<typeof departure> | undefined
@@ -227,8 +230,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     fog.near = lerp(flight.near, fog.near, progress)
     fog.far = lerp(flight.far, fog.far, progress)
   }
-  let intro = initial.motion && initial.view === 'building' && !initial.lobby
-  let introTime = 0,
+  let intro = arriving || (initial.motion && initial.view === 'building' && !initial.lobby)
+  let introTime = arriving ? entranceHold - 0.28 : 0,
     orbitTime = 0,
     resumeAfter = 0
   let previousFrame = 0,
@@ -243,25 +246,34 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       previousFrame = 0
     }, hooks.error)
   }
+  function enterAgents() {
+    flight = departure('library')
+    arriving = intro = false
+    dirty = true
+  }
   function takeControl() {
+    if (arriving) return enterAgents()
     if (mode.view !== 'building') return
     intro = false
     orbitTime = 0
     resumeAfter = 8
   }
   function direct(dt: number) {
+    if (arriving && !intro) enterAgents()
     if (flight) {
       canvas.dataset.cameraMotion = 'flight'
       return
     }
-    if (mode.lobby || !mode.motion || mode.view !== 'building') {
+    if (mode.lobby || !mode.motion || (!arriving && mode.view !== 'building')) {
       canvas.dataset.cameraMotion = 'off'
       return
     }
     if (intro) {
       // A long shader compilation or a slow graphics driver must not skip the reveal.
-      introTime =
-        introTime < entranceHold ? Math.min(entranceHold, introTime + dt) : introTime + Math.min(0.32, dt)
+      const speed = arriving ? revealDuration / 1.65 : 1
+      introTime = introTime < entranceHold
+        ? Math.min(entranceHold, introTime + dt)
+        : introTime + Math.min(0.32, dt) * speed
       const shot = entranceShot(introTime)
       destination.rise = city.rise = overview * (1 - shot.close)
       destination.yaw = city.yaw = shot.yaw
@@ -337,7 +349,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         y = (height * (1 - marker.y)) / 2
       const w = el.offsetWidth || 116
       const hide =
-        !!flight ||
+        arriving || !!flight ||
         mode.view === 'building' ||
         x < w / 2 + 4 ||
         y < 37 ||
@@ -400,8 +412,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     }
     const dt = Math.min(Math.max(elapsed, 0) / 1000, cpu ? 0.36 : 0.105)
     const ease = mode.motion ? 1 - Math.exp(-9 * dt) : 1
-    const inLibrary = mode.view === 'library'
-    const interior = mode.view !== 'building'
+    const view = arriving ? 'building' : mode.view
+    const inLibrary = view === 'library'
+    const interior = view !== 'building'
     const seconds = mode.motion ? sceneSeconds : 0
     const focusIndex = indexOf.get(mode.selected)
     let reposition = false
@@ -466,7 +479,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       dirty = true
       changing = false
     }
-    const moving = changing || pointers.size !== 0
+    const moving = arriving || changing || pointers.size !== 0
     if (moving) idle = t
     const adaptive = cpu && mode.motion && (moving || t - idle < 175)
     const enhance =
@@ -496,7 +509,10 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     district.visible = !mode.preview || !inLibrary || pose.span > 10
     lower.visible = true
     canvas.dataset.structure = upper.visible ? 'whole' : 'section'
-    floor.visible = cutaway > 0 && deck < 1
+    // The factory is revealed only when opening Archive. The Agents plate includes
+    // the glazed storey below it and stays seated on the tower during the flight.
+    floor.visible = cutaway > 0 && deck < 1 && (view === 'floor' || (view === 'building' && deck === 0))
+    canvas.dataset.factoryVisible = String(floor.visible)
     floor.position.y = -levelHeight * deck
     if (inLibrary && !operations) {
       operations = agentFloor(art, glazing)
@@ -505,11 +521,11 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     }
     district.position.y = floor.position.y
     if (operations) {
-      operations.group.visible = cutaway > 0 && deck > 0
-      operations.group.position.y = (1 - deck) * 56
+      operations.group.visible = cutaway > 0 && (inLibrary || deck > 0)
+      operations.group.position.y = (1 - deck) * (view === 'floor' ? 56 : levelHeight)
       operations.lighting.visible = pose.span > 22
     }
-    canvas.dataset.view = mode.view
+    canvas.dataset.view = view
     canvas.dataset.settled = String(!moving && !adaptive)
     camera.aspect = width / height
     const mobile = width < 680
@@ -649,7 +665,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     dirty = true
   }
   function hit(e: PointerEvent) {
-    if (flight) return ''
+    if (arriving || flight) return ''
     const box = canvas.getBoundingClientRect()
     pointer.set(((e.clientX - box.left) * 2) / width - 1, 1 - ((e.clientY - box.top) * 2) / height)
     ray.setFromCamera(pointer, camera)
@@ -748,7 +764,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     opt,
   )
   deskInteraction(host, canvas, camera,
-    () => mode.view === 'library' && !mode.selected && !mode.preview && !flight,
+    () => mode.view === 'library' && !mode.selected && !mode.preview && !arriving && !flight,
     hit, hooks.enter, hooks.move, abort.signal)
   const pointers = new Map<number, T.Vector2>()
   let dragged = false,
@@ -835,6 +851,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   return {
     fit,
     update(next: Mode) {
+      if (arriving && (!next.arrival || !next.motion || next.view !== 'library' || next.selected || next.preview))
+        arriving = intro = false
       const change = next.view !== mode.view,
         refocus = next.lobby !== mode.lobby,
         focus = next.selected !== mode.selected

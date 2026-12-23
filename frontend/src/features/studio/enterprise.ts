@@ -15,6 +15,7 @@ export type Desk = {
   releases:{id:string; version:number; digest:string}[]; schedule:string|null; next_desk_id:string|null; timezone:string
 }
 export type Run = {
+  at:string; trigger:string; job_id:string
   id:string; desk_id:string; release_id:string; kind:Kind; status:string
   mode:string; model_calls:number; latency_ms:number; next_run_id?:string; parent_id?:string
   model?:{model:string;summary:string}
@@ -27,7 +28,7 @@ export type Approval = {
 type FactoryEvent = { id:number; job_id:string; department?:string; role:string; status:string; artifact:unknown; at:string }
 export type CatalogSkill = {
   skill:string; title:string; tool:string; inputs:string[]; output:string; model:string; mode:string; config:Fields
-  provider?:string; can_derive?:boolean
+  provider?:string; adapter?:string; can_derive?:boolean
 }
 type Snapshot = {
   departments?:Record<string,{name:string;tasks:Record<string,string>}>

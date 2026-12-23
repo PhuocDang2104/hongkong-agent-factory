@@ -141,12 +141,13 @@ Danh mục được khai báo tại [vnptSkills.ts](frontend/src/features/studio
 | vnSocial — Social Intelligence | **vnSocial Account** | Tài khoản theo dõi → Chủ đề thịnh hành | Nạp danh sách chủ đề và bài đăng tổng hợp. Không đăng nhập mạng xã hội |
 | vnSocial — Social Intelligence | **Sentiment Analysis API** | Bài đăng, bình luận → Nhãn cảm xúc | Gắn nhãn tích cực, trung lập, tiêu cực theo từ khóa mẫu |
 | SmartBot | **Ingest** | Tin nhắn đầu vào → Các dòng của luồng chính | Kênh mặc định Zalo, có thể chọn lại và sửa nội dung mẫu |
+| SmartBot | **SmartBOT RAG** | Câu hỏi → Câu trả lời kèm nguồn | Tra cứu quy định theo vị trí hoặc hồ sơ mẫu TF-1041. Yêu cầu mã tài liệu nếu thiếu căn cứ |
 | SmartBot | **Reply** | Kết quả agent → Bản nháp trả lời | Mặc định xác nhận đã tiếp nhận, tránh lặp lại nguyên văn tin đến |
 | SmartBot | **Notify** | Sự kiện hoặc kết quả → Bản nháp thông báo | Cấu hình kênh và mẫu độc lập với Reply |
 
 **Mô phỏng trên Canvas và tải tệp là hai đường xử lý riêng.** Chọn nút OCR hoặc STT trong thư viện không tải bất kỳ tệp nào. Hộp **Query → VNPT AI** chỉ cho gửi tệp khi gateway thông báo sẵn sàng và người dùng xác nhận. Kích thước phải dưới 10.000.000 byte. Nội dung đã nhận dạng cần được kiểm tra trước khi đưa vào bản nháp tối đa 700 ký tự. Chi tiết ở [VNPT AI](docs/vnpt-ai.md).
 
-![Danh mục VNPT gồm 11 kỹ năng trong Skills/Tools](docs/images/atoms-vnpt-library.png)
+![Danh mục VNPT trong Skills/Tools](docs/images/atoms-vnpt-library.png)
 
 ### Ba bộ mẫu có thể tạo ngay
 
@@ -390,7 +391,7 @@ Mỗi lần nâng cấp cần giữ bản cài trước, sao lưu phù hợp và
 | --- | --- |
 | Tên sản phẩm và bốn trụ cột | Hero đúng tên, trụ cột ở mục kế tiếp, hỗ trợ hai ngôn ngữ, bàn phím và màn hình 320, 390 px |
 | Trợ lý | Hai nút mở cùng lịch sử cá nhân. Không làm mất bản nháp Query. Kiểm tra cả từ chối chia sẻ, đồng ý chia sẻ và nhãn không hợp lệ |
-| Kỹ năng VNPT | 11 lựa chọn, lưu bộ qua tải lại, đưa vào Query, chọn kênh độc lập, nhận bản nháp đúng và không có lệnh gửi ra ngoài |
+| Kỹ năng VNPT | 12 lựa chọn, lưu bộ qua tải lại, đưa vào Query, kiểm tra nguồn của SmartBOT RAG, chọn kênh độc lập và nhận bản nháp không gửi ra ngoài |
 | Môi trường nội bộ | Không có cổng host, hai mạng nội bộ, không mở GoMeet và nhận dạng qua trình duyệt, chặn route ghi của console và gateway |
 | Bộ cài | So tổng kiểm, nạp đủ ba image, cài trên volume mới trong môi trường tạm, chạy lại với cùng volume và đối chiếu dữ liệu |
 | Nghiệp vụ trước thí điểm | Chạy lại console riêng với chứng từ đến muộn, duyệt đồng thời, sai người, mất kết nối và gửi lệnh trùng. Đối chiếu biên nhận ở máy chủ |

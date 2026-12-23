@@ -583,7 +583,7 @@ Người có quyền `tool.revoke` hoặc toàn quyền có thể tiếp tục t
 
 ## 8. Danh mục VNPT AI và đường tích hợp
 
-[Registry](../backend/src/factory/sovereign/catalog.py) hiển thị các ID dạng `vnpt.<khóa>@1`. Mười một mục có dữ liệu xem trước `FIXTURE`. Riêng `smartbotIntent` có trạng thái `UNAVAILABLE` trong danh mục Enterprise. Registry và danh sách skill có thể biên dịch là hai tập khác nhau. Ví dụ workflow chứng từ dùng `ocr@1` ghim vào `smartreader.ocr@1`.
+[Registry](../backend/src/factory/sovereign/catalog.py) hiển thị các ID dạng `vnpt.<khóa>@1`. Mười hai mục có dữ liệu xem trước `FIXTURE`. Riêng `smartbotIntent` có trạng thái `UNAVAILABLE` trong danh mục Enterprise. Registry và danh sách skill có thể biên dịch là hai tập khác nhau. Ví dụ workflow chứng từ dùng `ocr@1` ghim vào `smartreader.ocr@1`.
 
 | Nhóm | Khóa | Đầu vào → đầu ra của hợp đồng trong Studio |
 |---|---|---|
@@ -596,13 +596,14 @@ Người có quyền `tool.revoke` hoặc toàn quyền có thể tiếp tục t
 | vnSocial | `vnSocial` | Dữ liệu chủ đề xuất sẵn → danh sách chủ đề |
 | vnSocial | `sentiment` | Bài viết hoặc bình luận → nhãn cảm xúc |
 | SmartBot | `smartbotIn` | Kênh và tin nhắn → sự kiện đầu vào workflow |
+| SmartBot | `smartbotRag` | Câu hỏi và quy định được xem → trích dẫn hoặc yêu cầu mã tài liệu. Chạy cục bộ với mẫu TF-1041 và quy định theo vị trí |
 | SmartBot | `smartbotIntent` | Đồng ý chia sẻ và câu hỏi → nhãn ý định |
 | SmartBot | `smartbotReply` | Kênh và đầu ra agent → nháp trả lời |
 | SmartBot | `smartbotNotify` | Kênh và sự kiện → nháp thông báo |
 
 **Trợ lý cá nhân** có lịch sử riêng. Trên bản nội bộ đã cấu hình và khi người dùng đồng ý, chỉ câu hỏi mới đi tới adapter phân loại ý định SmartBot. Nếu nhãn không hợp lệ hoặc dịch vụ lỗi, dùng quy tắc cục bộ. Query dựng agent dùng `intent.lexical@1`. Kênh Zalo, Facebook, Telegram hoặc Viber chỉ minh họa tiếp nhận và phản hồi, không cấp lệnh tạo agent hoặc quyền phát hành.
 
-**Điều kiện mở một tích hợp.** Đối chiếu [adapter và cấu hình VNPT](vnpt-ai.md), xác nhận schema, loại dữ liệu, vùng xử lý, quota và timeout. Đăng ký đúng phiên bản skill và tool, khai báo `remote`, `uses_llm`, quyền, skill con và fallback. Bổ sung test cho lỗi nguồn, thiếu đồng ý, hết hạn, offline và cấm LLM rồi mới bật riêng adapter được duyệt. STT và OCR có adapter riêng. GoMeet hiện là liên kết mở cổng họp. Không có bằng chứng cả 12 mục đã kết nối dịch vụ thật.
+**Điều kiện mở một tích hợp.** Đối chiếu [adapter và cấu hình VNPT](vnpt-ai.md), xác nhận schema, loại dữ liệu, vùng xử lý, quota và timeout. Đăng ký đúng phiên bản skill và tool, khai báo `remote`, `uses_llm`, quyền, skill con và fallback. Bổ sung test cho lỗi nguồn, thiếu đồng ý, hết hạn, offline và cấm LLM rồi mới bật riêng adapter được duyệt. STT và OCR có adapter riêng. GoMeet hiện là liên kết mở cổng họp. Trạng thái trong danh mục chỉ phản ánh khả năng xem trước.
 
 <a id="runtime"></a>
 

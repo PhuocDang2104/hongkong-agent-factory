@@ -1,6 +1,5 @@
-import { staff, roles, type StaffRole } from '../src/features/studio/employee'
-import { privateWorkspace } from '../src/features/studio/deployment'
-import { clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
+import { staff } from '../src/features/studio/employee'
+import { arrivalLink, clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
 import { guestNavigation } from '../src/features/studio/factoryLoader'
 
 export function setupLogin() {
@@ -18,59 +17,9 @@ export function setupLogin() {
   let language: 'en' | 'vi' = 'en'
   let error: ReturnType<typeof enterDemo>
 
-  const roleField = form.querySelector<HTMLElement>('#role-field')!
-  const select = form.querySelector<HTMLSelectElement>('#staff-role')!
-  const avatar = form.querySelector<HTMLElement>('#staff-avatar')!
-  const title = form.querySelector<HTMLElement>('#staff-title')!
-  const name = form.querySelector<HTMLElement>('#staff-name')!
+  // Backtests can prefill another synthetic account. Sign-in still validates both fields.
   const requested = new URLSearchParams(location.search).get('role')
-  const selectedRole = () => staff[select.value as StaffRole] ?? staff.procurement
-  const richPicker = CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))')
-
-  function makeOption(key: StaffRole) {
-    const person = staff[key]
-    const option = new Option(person.en, key, requested === key, requested === key)
-    if (richPicker) {
-      const badge = document.createElement('span')
-      badge.className = 'role-badge'
-      badge.textContent = person.initials
-      badge.setAttribute('aria-hidden', 'true')
-      const details = document.createElement('span')
-      details.className = 'staff-details'
-      const job = document.createElement('span')
-      job.className = 'role-title'
-      const holder = document.createElement('span')
-      holder.className = 'role-name'
-      holder.textContent = person.name
-      details.append(job, holder)
-      option.replaceChildren(badge, details)
-    }
-    return option
-  }
-
-  function showRole() {
-    if (privateWorkspace) return
-    for (const choice of select.options) {
-      const job = choice.querySelector('.role-title') ?? choice
-      job.textContent = staff[choice.value as StaffRole][language]
-    }
-    const role = selectedRole()
-    roleField.dataset.role = select.value
-    avatar.textContent = role.initials
-    title.textContent = role[language]
-    name.textContent = role.name
-  }
-  if (!privateWorkspace) {
-    for (const role of roles) select.add(makeOption(role))
-    roleField.hidden = false
-    if (requested && Object.hasOwn(staff, requested)) select.value = requested
-    select.addEventListener('change', () => {
-      showRole()
-      username.defaultValue = username.value = selectedRole().username
-      password.value = demo.password
-      clearError()
-    })
-  }
+  const account = requested === 'atm' || requested === 'compliance' ? staff[requested].username : demo.username
 
   function showPassword(show: boolean) {
     const vi = language === 'vi'
@@ -93,8 +42,7 @@ export function setupLogin() {
     languages.setAttribute('aria-label', vi ? 'Ngôn ngữ' : 'Language')
     home.setAttribute('aria-label', vi ? 'Trang chủ ATOMS' : 'ATOMS home')
     home.href = vi ? '/?lang=vi' : '/'
-    guest.href = vi ? '/?view=building&lang=vi' : '/?view=building'
-    showRole()
+    guest.href = arrivalLink(vi)
     showPassword(password.type === 'text')
     if (error) alert.textContent = error[language]
   }
@@ -108,7 +56,7 @@ export function setupLogin() {
     }
   }
 
-  username.defaultValue = privateWorkspace ? demo.username : selectedRole().username
+  username.defaultValue = account
   password.defaultValue = demo.password
   guest.addEventListener('click', event => {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) clearDemo()
@@ -119,7 +67,6 @@ export function setupLogin() {
     setLanguage(button.dataset.lang!)
     const url = new URL(location.href)
     url.searchParams.set('lang',language)
-    if (!privateWorkspace) url.searchParams.set('role', select.value)
     history.replaceState(history.state, '', url)
   })
   reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
