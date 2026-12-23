@@ -291,6 +291,13 @@ test('Human approval holds the task across reloads and only resumes on an explic
   await expect(review).toContainText('Awaiting your approval')
   await expect(page.locator('.step-done .kind-output')).toHaveCount(0)
   await expect(page.locator('.step-review .kind-hitl')).toHaveCount(1)
+  await expect.poll(()=>page.locator('.flow-stage').evaluate(stage=>{
+    const bounds=stage.getBoundingClientRect()
+    return [...stage.querySelectorAll('.skill-block')].every(el=>{
+      const rect=el.getBoundingClientRect()
+      return rect.left>=bounds.left && rect.right<=bounds.right
+    })
+  })).toBe(true)
   await shot(page,'approval-held')
   await page.goto('/?view=agents&mode=2d&lang=en')
   await open()

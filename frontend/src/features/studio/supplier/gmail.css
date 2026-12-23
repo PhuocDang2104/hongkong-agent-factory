@@ -19,7 +19,7 @@ dialog.supplier-dialog.sd-gmail {
 .gm-app .gm-brand>svg { width:34px; height:34px }
 .gm-search { flex:1; max-width:770px; min-width:0; height:48px; border-radius:27px; background:#e9eef6; padding:0 9px 0 18px; gap:13px }
 .gm-search:focus-within { background:white; box-shadow:0 1px 5px #2537513d }
-.gm-search input { background:transparent; color:var(--ink); border:0; outline:none; box-shadow:none; padding:0; font:inherit; font-size:16px; flex:1; min-width:0 }
+.studio .gm-app .gm-search input[type=search] { background:transparent; color:var(--ink); border:0; outline:none; box-shadow:none; padding:0; font:inherit; font-size:16px; flex:1; min-width:0 }
 .gm-search input::placeholder { color:#4b5059 }
 .gm-avatar { margin-left:auto; width:33px; height:33px; border:2px solid white; box-shadow:0 0 0 2px #487adb; border-radius:50%; background:#244c9f; color:white; display:grid; place-items:center; font-weight:600; font-size:12px }
 .gm-body { flex:1; min-height:0; align-items:stretch; gap:12px; padding-right:16px }
@@ -29,7 +29,7 @@ dialog.supplier-dialog.sd-gmail {
 .gm-app .gm-side .gm-compose:hover { background:#b8e2ff; box-shadow:0 2px 6px #10346e31 }
 .gm-side small { margin-left:auto; color:inherit }
 .gm-app .gm-side [aria-pressed=true] { background:#d3e3fd; color:#001d35; font-weight:bold }
-.gm-side h3 { margin:26px 0 12px 24px; font-size:16px }
+.sd-gmail .gm-side h3 { margin:26px 0 12px 24px; font-size:16px }
 .gm-label { padding-left:25px; gap:15px }
 .gm-label i { background:#71a2e8; width:16px; height:12px; clip-path:polygon(0 0,72% 0,100% 50%,72% 100%,0 100%) }
 .gm-app[data-compact=true] .gm-side :is(span,small,h3),.gm-app[data-compact=true] .gm-brand>svg { display:none }
@@ -55,9 +55,9 @@ dialog.supplier-dialog.sd-gmail {
 .gm-app .gm-row .gm-letter:hover { background:none }
 .gm-letter :is(strong,b,time) { font-weight:400 }
 .gm-letter strong,.gm-subject,.gm-title strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.gm-letter time { text-align:right; font-size:12px }
+.sd-gmail .gm-app .gm-letter time { text-align:right; font:12px Arial,sans-serif; white-space:nowrap; width:auto; border:0; padding:0; color:inherit }
 .gm-subject span { color:#626974 }
-.gm-subject small { background:#e3e8ef; color:#4b5460; border-radius:5px; padding:2px 6px; margin-right:9px; font-size:11px }
+.gm-app .gm-letter .gm-subject small { display:inline-block; vertical-align:middle; line-height:15px; width:auto; border-radius:5px; padding:1px 6px; margin:0 8px 1px 0; font-size:11px }
 .gm-subject [data-status=pending] { color:#b3261e; background:#fce8e6 }
 .gm-subject [data-status=approved] { background:#ceefdf; color:#006946 }
 .gm-outbox { flex:none; min-height:32px; padding:6px 17px; color:#59616b; font-size:12px; gap:7px }
@@ -81,7 +81,9 @@ dialog.supplier-dialog.sd-gmail {
 .gm-draft .sd-decisions { margin:0; padding:8px 0 16px; justify-content:flex-start; position:sticky; bottom:0; background:white }
 .gm-draft button.sd-blue { background:#0b57d0; border-radius:25px; box-shadow:none }
 @media(min-width:821px){
-  .gm-app:has(.gm-draft[data-mini=false]) .gm-rows { padding-right:min(565px,54%) }
+  .gm-app:has(.gm-draft[data-mini=false]) .gm-rows { padding-right:calc(min(550px,56vw) + 4vw) }
+  .gm-app:has(.gm-draft[data-mini=false]) .gm-side { width:68px }
+  .gm-app:has(.gm-draft[data-mini=false]) .gm-side :is(span,small,h3) { display:none }
   .gm-app:has(.gm-draft[data-mini=false]) .gm-row .gm-letter { grid-template-columns:minmax(0,1fr) auto; gap:3px }
   .gm-app:has(.gm-draft[data-mini=false]) .gm-subject { grid-column:1/-1; grid-row:2 }
 }
@@ -91,7 +93,7 @@ dialog.supplier-dialog.sd-gmail {
   .gm-app .gm-brand>svg { display:block; width:28px }
   .gm-app .gm-body { padding:0 6px }
   .gm-app .gm-search { height:42px; gap:6px; padding:0 6px 0 12px }
-  .gm-app .gm-search input { font-size:14px }
+  .studio .gm-app .gm-search input[type=search] { font-size:14px }
   .gm-app .gm-tabs button { padding:0 9px; gap:4px; height:42px; font-size:12px }
   .gm-tabs svg { display:none }
   .gm-app .gm-row .gm-letter { grid-template-columns:1fr auto; gap:3px }

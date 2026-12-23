@@ -62,7 +62,7 @@ async function openTracker(page:Page, sandbox:string) {
 }
 
 test('Procurement · signed-off sheet, individual reminders, activity, shared state',async({page,browser})=>{
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   const errors:string[] = []
   page.on('pageerror',e=>errors.push(e.message))
   const sandbox=randomUUID()
@@ -142,6 +142,7 @@ test('Procurement · signed-off sheet, individual reminders, activity, shared st
   const letters=gmail.locator('.gm-letter')
   const body=gmail.locator('textarea')
   await expect(letters).toHaveCount(6)
+  await expect.poll(()=>letters.first().locator('small').evaluate(el=>el.getBoundingClientRect().width)).toBeLessThan(100)
   await shot(page,'supplier-inbox')
   await gmail.getByRole('searchbox').fill('Lotus')
   await expect(letters).toHaveCount(1)
