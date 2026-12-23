@@ -5,8 +5,8 @@ studio-test.atoms-vnpt.duckdns.org {
         Strict-Transport-Security "max-age=2592000"
     }
 
-    # Keep the isolated recorder, credentials and write APIs on loopback.
-    @private path /api/pa/* /api/v1/studio/* /downloads/* /.well-known/atoms/* /practice-video/*
+    # Studio has its own database. No recorder, paid API or CI routes here.
+    @private path /api/pa/* /downloads/* /.well-known/atoms/* /practice-video/*
     handle @private {
         respond 404
     }
@@ -23,11 +23,39 @@ studio-test.atoms-vnpt.duckdns.org {
         }
         file_server
     }
-    handle {
+    # Only the native Workspace shell and its hashed chunks use the QA image.
+    @workspace {
+        path /
+        query view=workspace
+        method GET HEAD
+    }
+    handle @workspace {
         reverse_proxy 127.0.0.1:8104 {
             header_up -Cookie
             header_up -Authorization
             header_down -Set-Cookie
         }
+    }
+    @chunks {
+        path /assets/*
+        method GET HEAD
+    }
+    handle @chunks {
+        reverse_proxy 127.0.0.1:8014 {
+            header_up -Cookie
+            header_up -Authorization
+            @missing status 404
+            handle_response @missing {
+                reverse_proxy 127.0.0.1:8104 {
+                    header_up -Cookie
+                    header_up -Authorization
+                    header_down -Set-Cookie
+                }
+            }
+        }
+    }
+    handle {
+        rewrite /supplier-status-test /index.html
+        reverse_proxy 127.0.0.1:8014
     }
 }

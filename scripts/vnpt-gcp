@@ -16,13 +16,13 @@ rev=$(git rev-parse 'HEAD^{tree}')
 # Documentation commits do not change the running images or the test suite.
 current=
 case "${1:-}" in
-  smoke|pa-check) current="$root/deploy/current" ;;
+  smoke|pa-check|studio-test) current="$root/deploy/current" ;;
   verify-private|package-private|verify-package) current="$root/deploy/private/current" ;;
 esac
 if [[ -n "$current" ]]; then
   active=$(cat "$current")
   [[ "$active" =~ ^[a-f0-9]{40}$ ]]
-  git diff --quiet "$active" "$rev" -- . ':!docs' ':!README.md' ':!ATOMS.md'
+  git diff --quiet "$active" "$rev" -- . ':!docs' ':!README.md' ':!ATOMS.md' ':!.github'
   rev=$active
 fi
 mkdir -p "$root/evidence/$rev" "$root/deploy/secrets"
@@ -30,7 +30,12 @@ out="$root/evidence/$rev"
 export STUDIO_SECRETS="$root/deploy/secrets"
 export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
 private_web="atoms-private-web:$rev"
+target_site=${1:-}
 compose() {
+  if [[ "$target_site" == studio-test ]]; then
+    docker compose --project-name vnpt-studio-test -f infra/atomix/compose.yaml -f infra/deploy/gcp/test-site/web.yaml "$@"
+    return
+  fi
   local overlay=()
   if git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
     export PA_STATE="$root/deploy/pa/$rev" PA_IMAGE="vnpt-factory-pa:$rev"
@@ -146,11 +151,31 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test atoms.spec workspace-nav.spec --reporter=list'
     ;;
-  deploy|web|rollback)
+  deploy|web|rollback|studio-test)
     exec 9>"$root/deploy/lock"
     flock -w 20 9
-    mkdir -p "$root/deploy/ci/status"
-    chmod 755 "$root/deploy/ci/status"
+    if [[ "$target_site" == studio-test ]]; then
+      # Reuse only accepted images. No PA overlay, production secrets or data mounts.
+      test ! -s deploy/ci/switching
+      test "$(cat deploy/ci/approved)" = "$(git rev-parse HEAD) $rev"
+      test "$(cat deploy/current)" = "$rev"
+      export TEST_SITE="$root/deploy/studio-test-site"
+      export STUDIO_SECRETS="$TEST_SITE/secrets"
+      mkdir -p "$STUDIO_SECRETS"
+      if [[ -s "$TEST_SITE/current" && "$(cat "$TEST_SITE/current")" == "$rev" ]] &&
+         curl -fsS --max-time 5 http://127.0.0.1:8014/api/v1/office >/dev/null; then
+        echo "Studio test is already running $rev"
+        exit 0
+      fi
+      docker image inspect "$STUDIO_WEB" "$STUDIO_API" "vnpt-factory-test:$rev" >/dev/null
+      install -m 644 infra/nginx/atomix.site "$TEST_SITE/atomix.site.new"
+      install -m 644 "$root/deploy/pa/$rev/examples/supplier.json" "$TEST_SITE/supplier.json.new"
+      mv -f "$TEST_SITE/atomix.site.new" "$TEST_SITE/atomix.site"
+      mv -f "$TEST_SITE/supplier.json.new" "$TEST_SITE/supplier.json"
+    else
+      mkdir -p "$root/deploy/ci/status"
+      chmod 755 "$root/deploy/ci/status"
+    fi
     if [[ "$1" == rollback ]]; then
       rev=${2:?Supply a previously deployed tree}
       [[ "$rev" =~ ^[0-9a-f]{40}$ && "$(git cat-file -t "$rev")" == tree ]]
@@ -174,7 +199,9 @@ case "${1:-}" in
       test "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)")" = healthy
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
-      build backend --target test -t "vnpt-factory-test:$rev"
+      if [[ "$target_site" != studio-test ]]; then
+        build backend --target test -t "vnpt-factory-test:$rev"
+      fi
       for item in admin reader editor; do
         file="$STUDIO_SECRETS/$item"
         if ! test -e "$file"; then
@@ -194,9 +221,18 @@ case "${1:-}" in
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --wait --wait-timeout 100 -d web
     fi
-    curl --fail --silent http://127.0.0.1:8103/ | grep -q 'ATOMS'
-    curl --fail --silent http://127.0.0.1:8103/api/v1/office | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
-    echo "$rev" > "$root/deploy/current"
+    port=8103
+    if [[ "$target_site" == studio-test ]]; then
+      port=8014
+      cmp <(curl -fsS http://127.0.0.1:8103/) <(curl -fsS http://127.0.0.1:8014/)
+    fi
+    curl --fail --silent "http://127.0.0.1:$port/" | grep -q 'ATOMS'
+    curl --fail --silent "http://127.0.0.1:$port/api/v1/office" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
+    if [[ "$target_site" == studio-test ]]; then
+      echo "$rev" > "$TEST_SITE/current"
+    else
+      echo "$rev" > "$root/deploy/current"
+    fi
     compose ps
     ;;
   pa-check)
@@ -226,5 +262,5 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test supplier.spec supplier-prompts.spec acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | studio-test | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac
