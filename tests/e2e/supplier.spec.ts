@@ -11,7 +11,7 @@ test('Supplier status · standalone training sheet without a Studio session',asy
   await expect(rows).toHaveCount(10)
   await expect(page.getByRole('button',{name:'Approve & run'})).toHaveCount(0)
   await page.getByRole('button',{name:'File',exact:true}).click()
-  await expect(page.getByRole('link',{name:/ATOMS Workspace/})).toHaveAttribute('href','http://127.0.0.1:8104/?view=workspace&mode=free&lang=en')
+  await expect(page.getByRole('link',{name:/ATOMS Workspace/})).toHaveAttribute('href','https://studio-test.atoms-vnpt.duckdns.org/sheet-test?lang=en')
   await page.keyboard.press('Escape')
   await page.locator('[data-cell="D2"]').click()
   await expect(page.getByLabel('Cell value')).toHaveValue('39')

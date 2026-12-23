@@ -55,8 +55,8 @@ export function SheetWindow({state,label,sample,sources}:Props) {
   const title = t('Theo dõi nhà cung cấp','Supplier status')
   const sampleName = t('Mở bảng mẫu trong cửa sổ mới','Open sample sheet in new window')
   const sampleLink = localizedPath('/supplier-status-test',language)
-  const workspace = 'http://127.0.0.1:8104/?view=workspace&mode=free&lang='+language
-  const workspaceName = t('Mở Workspace cục bộ','Open local Workspace')+' · 8104'
+  const workspace = 'https://studio-test.atoms-vnpt.duckdns.org/sheet-test?lang='+language
+  const workspaceName = t('Mở Sheets trên máy chủ thử nghiệm','Open Sheets on the test server')
   const row = visible[Number(cell.slice(1))-2]
   const value = (row ? [row.supplier,row.id+' · '+row.contract,row.risk,row.days,row.owner,row.status,
     row.sources.map(s=>s.id).join(', ')] : labels)[columns.indexOf(cell[0])]
@@ -96,7 +96,7 @@ export function SheetWindow({state,label,sample,sources}:Props) {
           {([
             [t('Tệp','File'),<>
               {recorderEnabled && <a href={sampleLink} onClick={popOut} target="_blank" rel="noopener noreferrer">{sampleName}<ArrowUpRight/></a>}
-              {recorderEnabled && <a href={workspace} onClick={popOut} target="_blank" rel="noopener noreferrer">ATOMS Workspace · 8104<ArrowUpRight/></a>}
+              {recorderEnabled && <a href={workspace} onClick={popOut} target="_blank" rel="noopener noreferrer">ATOMS Workspace · Test<ArrowUpRight/></a>}
               <button onClick={()=>star(!starred)}>{t('Đánh dấu sao','Star file')}</button>
             </>],
             [t('Xem','View'),<><button onClick={()=>zoom(100)}>100%</button><button onClick={()=>toggle('grid')}>{actions[4]}</button></>],
