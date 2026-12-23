@@ -87,9 +87,99 @@ const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
  return {card,key,name,angle:i*Math.PI*2/ring.length+(band?.37:-.096),band};
 }));
 
+// Pairs emerge from behind the portrait, ending with the two lapel cards.
+const vnptLogo=document.querySelector('.brand-vnpt');
+const products=[
+ ['face','vnFace','Face check-in','Điểm danh'],
+ ['ux','SmartUX','Personalised UI','Tùy biến giao diện'],
+ ['reader','SmartReader','Read documents','Đọc văn bản'],
+ ['bot','SmartBot','Document Q&A','Hỏi đáp tài liệu'],
+ ['social','vnSocial','Social trends','Xu hướng mạng xã hội'],
+ ['vision','SmartVision','Object detection','Nhận diện vật thể'],
+ ['voice','SmartVoice','Speech to text','Giọng nói thành chữ'],
+ ['id','VNPT eKYC','Verify identity','Xác thực danh tính']
+];
+const productCards=products.map(([key,name,en,vi],i)=>{
+ const card=document.createElement('canvas');
+ card.className='holo product-pane';
+ card.width=512;card.height=336;
+ card.dataset.product=name;
+ orbit.append(card);
+ return {card,key,name,en,vi,side:i%2?1:-1,row:Math.floor(i/2),product:true,opacity:0,leanX:0,leanY:0,focus:0};
+});
+// An SVG can have dimensions before its embedded artwork is decoded.
+// Refresh the fallback once, even if reduced motion has stopped the frame loop.
+const brandReady=vnptLogo.decode().catch(()=>{});
+Promise.all([brandReady,document.fonts.ready]).then(()=>{
+ if(!orbit.classList.contains('has-gl')){
+   for(const item of productCards)drawProduct(item.card,item);
+ }
+});
+
+function productArt(c,key){
+ const blue='#195eef',sky='#3eaffd',pale='#accdfd';
+ c.lineCap='round';c.lineJoin='round';
+ function line(d,color=blue,w=7){c.lineWidth=w;c.strokeStyle=color;c.stroke(new Path2D(d))}
+ function box(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+ if(key==='voice'){
+  for(let i=0;i<39;i++){
+   const h=9+64*Math.abs(Math.cos(i*.63)*Math.sin(i*.197))*(.62+.38*Math.sin(i*1.67));
+   box(31+i*11.7,268-h/2,6.5,h,4,i<23?blue:sky);
+  }
+ }else if(key==='bot'){
+  box(31,234,270,54,24,'#c7deff');box(245,255,234,53,26,blue);
+  line('M60 260h114 M194 260h16',blue,8);
+  for(let i=0;i<3;i++)box(330+26*i,276,11,11,6,'white');
+ }else if(key==='reader'){
+  [405,314,378,247].forEach((w,i)=>box(48,232+i*22,w,9,5,i===1?blue:pale));
+  line('M30 270H480',sky,4);box(394,247,71,21,6,'#529ef34d');
+ }else if(key==='social'){
+  const trace='M30 294 C91 300 95 241 153 260 S233 288 275 249 S353 298 413 256 L477 227';
+  const wash=c.createLinearGradient(0,233,0,323);
+  wash.addColorStop(0,'#2184ff77');wash.addColorStop(1,'#2184ff00');
+  c.fillStyle=wash;c.fill(new Path2D(trace+'V325H30Z'));line(trace);
+  line('M445 225L478 226L477 257');
+ }else if(key==='ux'){
+  box(31,239,425,60,30,'#c5e0ff');box(31,239,193,60,30,blue);
+  line('M75 269H180','white',8);line('M278 269H397',sky,8);
+  const cursor=new Path2D('M321 258L330 319L345 298L367 289Z');
+  c.fillStyle='#1542af';c.fill(cursor);c.strokeStyle='white';c.lineWidth=5;c.stroke(cursor);
+ }else{
+  const focus=key==='vision'?2:key==='face'?1:0;
+  for(let i=0;i<4;i++){
+   const x=34+i*115,color=i===focus?blue:pale;
+   if(key==='id'){
+    box(x,238,94,60,9,i===focus?blue:pale);box(x+12,253,24,28,5,'white');
+    line('M'+(x+49)+' 261h31m-31 15h20','white',5);
+   } else {
+    c.save();c.translate(x+48,268);
+    line('M-40 -13V-32H-21 M21 -32H40V-13 M40 13V32H21 M-21 32H-40V13',color,6);
+    if(key==='face')line('M-17 19Q0 -1 17 19M0 -18a10 10 0 1 0 .1 0',color,6);
+    else {box(-15,-15,30,30,7,color);if(i===focus)line('M-5 0l4 5 8-11','white',4)}
+    c.restore();
+   }
+  }
+ }
+}
+function drawProduct(texture,item){
+ const c=texture.getContext('2d');
+ c.clearRect(0,0,512,336);
+ if(vnptLogo.naturalWidth)c.drawImage(vnptLogo,31,24,232,60);
+ else {c.fillStyle='#233961';c.font='600 43px '+cardFont;c.fillText('VNPT AI',31,70)}
+ for(let i=0;i<3;i++){c.fillStyle=['#a6c6ff','#579bfc','#135df5'][i];c.beginPath();c.arc(440+i*18,54,5,0,Math.PI*2);c.fill()}
+ c.letterSpacing='-2.4px';c.fillStyle='#0b1a34';c.font='600 60px '+cardFont;
+ c.fillText(item.name,28,155,456);
+ c.letterSpacing='-.7px';c.fillStyle='#354966';c.font='450 36px '+cardFont;
+ c.fillText(document.documentElement.lang==='vi'?item.vi:item.en,31,201,450);
+ c.letterSpacing='0px';
+ productArt(c,item.key);
+}
+
 // Only redraw the text and small activity traces on a language change.
 // The moving glass, highlights and depth of field are shaded on the GPU.
-function drawPanel(texture,{card,key,name,angle}){
+function drawPanel(texture,item){
+ if(item.product){drawProduct(texture,item);return}
+ const {card,key,name,angle}=item;
  const c=texture.getContext('2d');
  c.clearRect(0,0,512,336);
  const tone={
@@ -153,6 +243,77 @@ function drawPanel(texture,{card,key,name,angle}){
     }
     c.lineWidth=4.3;c.lineJoin='round';c.strokeStyle=tone;c.stroke();
     c.lineTo(512,338);c.lineTo(0,338);c.closePath();c.fillStyle=wash;c.fill();
+ }
+}
+
+// Normalised portrait coordinates. Each row has a different reach, height
+// and roll so the silhouette opens out, then curves in over the jacket.
+const fan=[
+ // reach, height, roll, scale, mobile reach, mobile height, yaw, pitch
+ [.261,.150,.284,.86,.272,.158,.39,-.13],
+ [.296,.377,.156,.98,.327,.359,.335,-.055],
+ [.282,.604,-.162,.95,.323,.562,.375,.105],
+ [.128,.908,-.225,1.12,.143,.752,.285,.14]
+];
+function moveProducts(slide,p,small,webgl,restSpan,dt){
+ // The page driver eases its scroll with a half cosine. Invert it here
+ // to give each card the same time to land, even near the end of a swipe.
+ const clock=Math.acos(1-2*clamp(slide*2))/Math.PI;
+ const exit=ramp(.012,.25,p);
+ const scale=width/restSpan;
+ const unit=small?Math.min(.164,.188*scale):Math.min(.153,.108*scale);
+ const limit=(small?.47:.241)*scale;
+ // Use the projected card centre, not the changing edge, for a stable tilt.
+ const [left,top,w,h]=lightField.bounds;
+ const cursorX=((pointerX+1)*.5-left)/w,cursorY=((pointerY+1)*.5-top)/h;
+ const follow=reduced()?1:1-Math.exp(-dt*.014);
+ for(const item of productCards){
+   const {card,side,row}=item;
+   const delay=.492+row*.054+(side>0?.023:0);
+   const u=clamp((clock-delay)/.308)*(1-exit);
+   if(!u){
+     if(item.opacity){item.opacity=0;card.style.opacity=0;item.leanX=item.leanY=item.focus=0}
+     continue;
+   }
+   const [reach,level,roll,weight,phoneReach,phoneLevel,turn,rake]=fan[row];
+   const lapel=row===3;
+   const open=1-(1-u)**2.45;
+   const settle=ramp(.035,1,u);
+   const lift=4*open*(1-open);
+   const arc=16*u*u*(1-u)*(1-u);
+   const targetWidth=unit*weight;
+   const distance=Math.min(small?phoneReach:reach,limit-targetWidth*.55)*(lapel?Math.min(1,scale):1);
+   const levelY=(small?phoneLevel:level)+side*(small?.006:.012)*(row%2?1:-1);
+   // Leave the card edge-on behind the face until it clears the outline.
+   // The last pair passes around the shoulders before sliding inwards.
+   const x=.5+side*(distance*open+(lapel?.106:.008)*arc);
+   const y=lapel?lerp(small?.56:.664,levelY,ramp(.05,.96,u)):lerp((small?.32:.35)+.074*row,levelY,open)-lift*.048;
+   const front=ramp(.27,.87,u);
+   const endDepth=.035+.04*row;
+   const depth=lerp(-.205,endDepth,ramp(.18,.74,u));
+   const perspective=1/(1-depth/1.18);
+   const size=targetWidth*(.58+.42*(lapel?settle:open)+.032*arc)*(1-endDepth/1.18);
+   const mx=(cursorX-x)/targetWidth,my=(cursorY-y)/(targetWidth*.984375);
+   const near=pointerInside&&!reduced()?(1-ramp(.36,.9,Math.hypot(mx,my)))*ramp(.64,.96,u):0;
+   item.focus=lerp(item.focus,near,follow);
+   item.leanX=lerp(item.leanX,mx*near,follow);
+   item.leanY=lerp(item.leanY,my*near,follow);
+   // Bank as the card comes out, then ease back once. Resting angles are
+   // fixed until a pointer approaches; the centre never drifts.
+   const bank=ramp(.15,.53,u)*(1-ramp(.53,1,u));
+   const tilt=side*roll*((small?.72:1)+1.45*(1-open)-.52*bank-.35*item.focus)+.09*item.leanX;
+   const pitch=rake*(1-.65*item.focus)+.44*(1-settle)-.17*bank-.59*item.leanY;
+   const yaw=side*(turn*(1-.56*item.focus)+.9*(1-open)-.21*bank)-.64*item.leanX;
+   const opacity=ramp(0,.24,u);
+   const shine=ramp(.3,.955,u);
+   Object.assign(item,{x,y,depth,size,tilt,pitch,yaw,opacity,front,shine});
+   if(webgl)continue;
+   if(card.lang!==document.documentElement.lang||card.dataset.logo!==vnptLogo.currentSrc){
+     drawProduct(card,item);card.lang=document.documentElement.lang;card.dataset.logo=vnptLogo.currentSrc;
+   }
+   card.style.opacity=opacity;
+   card.style.zIndex=String(depth>=0?21+row:11+row);
+   card.style.transform='translate3d('+x*100+'cqw,'+y*100*2/3+'cqw,0) translate(-50%,-50%) perspective(118cqw) rotateZ('+tilt+'rad) rotateX('+pitch+'rad) rotateY('+yaw+'rad) scale('+size*perspective/.207+')';
  }
 }
 

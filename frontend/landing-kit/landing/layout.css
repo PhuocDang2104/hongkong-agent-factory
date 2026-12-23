@@ -152,8 +152,8 @@ html[lang=vi] .caption p{width:28em}
 .wordmark .tour:hover{background:#515151}
 .context{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none}
 .connect-copy{position:absolute;left:clamp(52px,8vw,240px);top:52%;translate:0 -50%;width:38vw;max-width:73svh}
-.connect-copy h2{font-size:min(5.12vw,8.75svh);letter-spacing:-.062em;line-height:.98}
-.connect-copy .lead{color:#414753;font-size:min(1.53vw,2.87svh);letter-spacing:-.028em;line-height:1.25;margin-top:.86em;max-width:22em;text-wrap:balance}
+.connect-copy h2{font-size:min(4.72vw,8.05svh);letter-spacing:-.062em;line-height:.98}
+.connect-copy .lead{color:#414753;font-size:min(1.44vw,2.7svh);letter-spacing:-.028em;line-height:1.25;margin-top:.86em;max-width:22em;text-wrap:balance}
 .connect-copy:before{content:"";position:absolute;z-index:-1;inset:-5% -9%;background:radial-gradient(ellipse closest-side,#fff 50%,#ffffffe0 75%,transparent 100%);pointer-events:none}
 .connect-details{font-size:min(1.27vw,2.09svh)}
 .connections{--signal-blue:#1558ec;width:100%;max-width:31.4em;margin:1.55em 0 1.5em}
@@ -164,11 +164,12 @@ html[lang=vi] .caption p{width:28em}
  stroke-linecap:round;stroke-linejoin:round;
 }
 .signals .signal-accent{stroke:var(--signal-blue)}
+.signals li>div{font-size:.95em}
 .signals strong{display:block;font-size:1.19em;font-weight:530;line-height:1.18;letter-spacing:-.034em}
 .signals span{display:block;color:#505765;margin-top:.24em;letter-spacing:-.02em;text-wrap:balance}
 .privacy{
  display:flex;align-items:center;gap:.6em;text-align:left;color:#4d5562;
- font-size:.89em;line-height:1.4;letter-spacing:-.013em;text-wrap:balance;
+ font-size:.85em;line-height:1.4;letter-spacing:-.013em;text-wrap:balance;
  margin-top:1.45em;padding-top:1.15em;border-top:1px solid #1923332e;
 }
 .privacy svg{flex:none;width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
@@ -178,8 +179,8 @@ html[lang=vi] .caption p{width:28em}
 .next svg{rotate:90deg}
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
  .connect-copy{left:5.8vw;width:40vw}
- .connect-copy h2{font-size:6.2vw}
- .connect-copy .lead{font-size:2.29vw}
+ .connect-copy h2{font-size:5.72vw}
+ .connect-copy .lead{font-size:2.16vw}
  .connect-details{font-size:1.7vw}
  .signals li{gap:1.05em}
  .signals svg{width:4.8em}
@@ -188,7 +189,7 @@ html[lang=vi] .caption p{width:28em}
 }
 @media(max-height:560px) and (orientation:landscape){
  .connect-copy{top:55%}
- .connect-copy h2{font-size:min(3.9vw,6.9svh)}
+ .connect-copy h2{font-size:min(3.6vw,6.35svh)}
  .connect-copy h2 br{display:none}
  .connect-details{font-size:min(1.52vw,2.45svh)}
  .connections{margin:1.15em 0;max-width:none}
@@ -203,9 +204,9 @@ html[lang=vi] .caption p{width:28em}
  .wordmark{bottom:5.5%;gap:2.4svh}
  .wordmark h1{font-size:min(22.7vw,11.4svh)}
  .connect-copy{inset:0;translate:none;width:100%;max-width:none;text-align:center}
- .connect-copy h2{position:absolute;top:11.5%;width:100%;font-size:min(8vw,4.43svh);line-height:1;letter-spacing:-.05em}
+ .connect-copy h2{position:absolute;top:11.5%;width:100%;font-size:min(7.5vw,4.15svh);line-height:1;letter-spacing:-.05em}
  .connect-copy h2 br{display:none}
- .connect-copy .lead{position:absolute;top:17.2%;max-width:88vw;left:50%;width:24em;translate:-50% 0;margin:0;text-wrap:balance;font-size:min(3.93vw,2.15svh)}
+ .connect-copy .lead{position:absolute;top:17.2%;max-width:88vw;left:50%;width:24em;translate:-50% 0;margin:0;text-wrap:balance;font-size:min(3.78vw,2.07svh)}
  .connect-copy:before{display:none}
  .connect-details{position:absolute;inset:55% 0 2.6%;width:min(86vw,61svh);margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(2.05svh,5vw);font-size:min(3.4vw,1.88svh)}
  .connections{position:relative;max-width:none;margin:0;flex:none}
@@ -215,6 +216,7 @@ html[lang=vi] .caption p{width:28em}
  }
  .signals{gap:min(1.15em,1.72svh)}
  .signals li{gap:1em}
+ .signals li>div{font-size:1em}
  .signals svg{width:4.55em;stroke-width:2.1}
  .signals strong{font-size:1.14em}
  .signals span{margin-top:.21em;line-height:1.26}
@@ -431,7 +433,10 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
 @keyframes paper-drift{to{transform:translate3d(0,calc(-1 * var(--pitch)),0)}}
 #portrait{height:115%}
 #orbit.has-gl .holo{display:none}
-#orbit:not(.has-gl) .fallback{mask-image:radial-gradient(ellipse 32% 101% at 50% 75%,black 67%,transparent 100%)}
+#orbit:not(.has-gl) .fallback{
+ mask-image:radial-gradient(ellipse 32% 101% at 50% 75%,black 67%,transparent 100%),linear-gradient(black 78%,transparent 100%);
+ mask-composite:intersect;
+}
 #orbit:not(.has-gl) .holo::before{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(#4977ad66 1.3px,transparent 1.9px) center / 5px 5px;

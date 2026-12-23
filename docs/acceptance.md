@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Thẻ VNPT AI trong phần Kết nối với ATOMS · 23/12/2026
+
+Trên bản xem trước độc lập, tám thẻ xuất hiện lần lượt từ sau nhân vật khi cuộn xuống, dừng ở hai bên và trước vai, rồi thu lại khi cuộn lên. Đã kiểm tra hiệu ứng nghiêng khi rê chuột, điều hướng bằng bàn phím, chuyển ngôn ngữ Anh và Việt, chế độ giảm chuyển động và phương án hiển thị khi tắt WebGL. Đã xem lại bố cục và cỡ chữ trên màn hình máy tính và điện thoại.
+
+Phạm vi kiểm tra là trang giới thiệu với dữ liệu mô phỏng. Kết quả kiểm thử bản tích hợp và phát hành được theo dõi riêng trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Workflow Assistant, lịch sử chạy và đồ thị ACB · 23/12/2026
 
 Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51310810949).
