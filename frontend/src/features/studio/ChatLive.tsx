@@ -95,7 +95,7 @@ export function ChatLive({ name, receipt, reply, plain, replyLanguage, onSpeechL
     }
   }, [])
   useEffect(() => {
-    if (!listening) return
+    if (!listening || document.hidden) return
     try {
       mic.current = speech.listen(language, hear, submit, reason => { stopInput(); notify(reason) })
     } catch {
@@ -118,7 +118,7 @@ export function ChatLive({ name, receipt, reply, plain, replyLanguage, onSpeechL
     respond(reply)
     if (!busy) { active.current = false; wait(false) }
     stopOutput()
-    if (muted) return
+    if (muted || document.hidden) return
     try {
       say(true)
       const spoken = reply.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$/g, '').replace(/[#|*]/g, ' ')

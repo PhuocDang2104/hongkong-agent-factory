@@ -139,6 +139,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
 }
 .studio .personal-assistant .pa-input {
+  min-width: 0;
   flex: 1;
   field-sizing: content;
   min-height: 36px;
