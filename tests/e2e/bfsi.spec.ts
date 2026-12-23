@@ -90,7 +90,7 @@ test('Vietnamese mobile record and reviewer lookup',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await openStaff(page,'compliance',true)
   await page.locator('.bank-toggle').press('Enter')
-  await page.locator('.bank-groups button').filter({hasText:'Bằng chứng'}).click()
+  await page.getByRole('combobox', {name:'Danh mục'}).selectOption('proofs')
   await page.locator('.bank-body input').fill('EVD-03')
   await expect(page.locator('.bank-entry')).toContainText('ACT-03')
   expect(await page.locator('.work-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)

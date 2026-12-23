@@ -1,29 +1,169 @@
 .studio .bank-library {
-  background:var(--surface); border:1px solid var(--edge); border-radius:16px; margin-bottom:18px;
-  color:var(--ink); font-size:14px; overflow:hidden;
+  background:var(--surface); border:1px solid var(--edge); color:var(--ink); font-size:14px;
 }
-.studio .bank-toggle { width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:14px 18px; color:inherit; background:transparent; height:auto }
+.studio .bank-toggle { display:flex; align-items:center; font-weight:600 }
 .bank-toggle:hover { background:var(--surface2) }
-.studio .bank-toggle .acb-word { width:63px; height:auto; flex:none; padding:4px; background:#fff; border-radius:7px; stroke:none }
-.bank-library small { color:var(--sub); font-size:12px; display:block; margin-top:3px; font-weight:400 }
-.bank-open { margin-left:auto; color:var(--primary); text-align:right; font-weight:600 }
-.bank-toggle[aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
-.bank-body { padding:10px 18px 16px; border-top:1px solid var(--edge) }
-.bank-groups { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px }
-.studio .bank-groups button { font-size:13px; color:var(--sub); background:transparent; padding:7px 10px; border-radius:8px }
-.studio .bank-groups button:is(:hover,[aria-pressed=true]) { background:var(--surface2); color:var(--primary) }
-.bank-body label { display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--edge); border-radius:9px; color:var(--sub) }
-.studio .bank-body input { width:100%; min-width:0; background:transparent; color:var(--ink); border:0; font-size:14px }
-.bank-list { max-height:min(42vh,480px); overflow:auto; margin-top:10px }
-.bank-entry { border-bottom:1px solid var(--edge); padding:12px 6px; line-height:1.55; overflow-wrap:anywhere }
-.bank-entry b { color:var(--primary); margin-right:8px }
-.bank-entry p { white-space:pre-line; margin:6px 0; color:var(--sub) }
-.bank-entry a { display:inline-flex; gap:5px; align-items:center; font-size:13px; margin-right:18px; color:var(--primary); font-weight:600; text-decoration:none }
-.bank-entry a:hover { text-decoration:underline }
-@media (max-width:600px) {
- .studio .bank-toggle { padding:10px; gap:8px; font-size:12px; flex-wrap:wrap }
- .bank-open { margin:0; text-align:left; flex:1 0 60% }
- .bank-open small { display:inline; margin-left:8px }
- .bank-body { padding:8px }
- .bank-groups { gap:1px }
+.studio .bank-toggle .acb-word { padding:4px; background:#fff; border-radius:7px; stroke:none }
+.bank-open { color:var(--primary) }
+.bank-toggle[aria-expanded=true] > svg:last-child,
+.bank-summary[aria-expanded=true] > svg,
+.bank-related[open] summary svg:last-child { transform:rotate(180deg) }
+
+.studio .bank-body {
+  --gutter:clamp(12px,2.5vw,42px);
+  position:absolute; z-index:9; right:var(--gutter); top:calc(100% - 7px);
+  width:min(880px,100% - 2 * var(--gutter)); height:min(610px,100dvh - 158px);
+  display:grid; grid-template-columns:220px minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+  background:var(--surface); color:var(--ink); border:1px solid var(--edge);
+  box-shadow:var(--lift); border-radius:16px; overflow:hidden; text-align:left;
+  font-size:14px; font-weight:400; line-height:1.5; white-space:normal;
+}
+.bank-groups, .bank-list { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--grip) transparent }
+.bank-groups {
+  display:flex; flex-direction:column; gap:4px; padding:20px 10px 14px;
+  background:color-mix(in srgb,var(--surface2) 52%,var(--surface)); border-right:1px solid var(--edge);
+}
+.bank-groups > strong {
+  color:var(--sub); font-size:11px; font-weight:680; text-transform:uppercase;
+  letter-spacing:.08em; padding:6px 12px 10px;
+}
+.studio .bank-groups button {
+  flex:none; gap:9px; min-height:42px; height:auto; padding:9px 11px; justify-content:flex-start;
+  color:var(--sub); font-size:13px; font-weight:520; text-align:left;
+}
+.bank-groups button span { margin-left:auto; font-size:12px; font-variant-numeric:tabular-nums }
+.studio .bank-groups button:hover { background:var(--surface2); color:var(--ink) }
+.studio .bank-groups button[aria-pressed=true] { background:var(--hover); color:var(--primary); font-weight:650 }
+.bank-date { margin-top:auto; display:flex; align-items:center; gap:6px; color:var(--sub); font-size:11px; padding:16px 9px 4px }
+.bank-date svg { width:15px; height:15px }
+
+.bank-content { display:flex; flex-direction:column; min-width:0; min-height:0; --inset:22px }
+.bank-heading { display:flex; align-items:center; gap:8px; margin:17px var(--inset) 0 }
+.bank-heading h3 {
+  margin:0; text-transform:none; color:var(--ink);
+  font-size:21px; letter-spacing:-.035em; font-weight:680; line-height:1.3;
+}
+.bank-heading select { display:none }
+.studio .bank-heading button {
+  width:34px; height:34px; flex:none; margin-left:auto; margin-right:-6px; color:var(--sub); padding:0;
+}
+.studio .bank-heading button:hover { background:var(--surface2); color:var(--ink) }
+.bank-hint { color:var(--sub); margin:2px var(--inset) 0; font-size:13px }
+.bank-search {
+  display:flex; align-items:center; gap:9px; color:var(--sub); padding:0 12px;
+  margin:15px var(--inset) 12px; border:1px solid var(--edge); border-radius:10px;
+  background:color-mix(in srgb,var(--surface2) 35%,var(--surface)); flex:none;
+}
+.bank-search:focus-within { border-color:var(--primary); box-shadow:0 0 0 2px var(--hover) }
+.studio .bank-search input[type=search] {
+  min-width:0; flex:1; padding:0; height:39px; background:none; border:0; color:var(--ink); font-size:13px; outline:none;
+}
+.bank-search input::placeholder { color:var(--sub); opacity:1 }
+.bank-search span { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.bank-search span:empty { display:none }
+
+.bank-list { flex:1; min-height:0; padding:2px var(--inset) 16px; overflow-anchor:none }
+.bank-list:focus-visible { outline:2px solid var(--primary); outline-offset:-3px }
+.bank-entry { position:relative; border:1px solid transparent; border-bottom-color:var(--edge); overflow-wrap:anywhere }
+.bank-entry:has(+ .bank-entry .bank-detail), .bank-entry:last-child { border-bottom-color:transparent }
+.bank-entry:has(.bank-detail) {
+  border-radius:12px; border-color:color-mix(in srgb,var(--primary) 22%,var(--edge));
+  background:color-mix(in srgb,var(--primary) 3%,var(--surface)); margin-bottom:4px;
+}
+.studio .bank-summary {
+  width:100%; height:auto; gap:10px; text-align:left; justify-content:space-between;
+  padding:15px 16px; color:var(--ink); border-radius:11px; font-size:14px; line-height:1.45;
+}
+.studio .bank-summary:hover { color:var(--primary); background:var(--surface2) }
+.bank-summary > svg { color:var(--sub); align-self:flex-start; margin-top:2px }
+.bank-summary[aria-expanded=true] > svg { color:var(--primary) }
+.bank-summary > span { min-width:0 }
+.bank-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px }
+.bank-title strong { font-size:15px; font-weight:660; letter-spacing:-.015em }
+.bank-title > span {
+  color:var(--sub); font:500 11px/1.6 'DM Mono',monospace; background:var(--surface2);
+  padding:1px 6px; border-radius:5px; white-space:nowrap;
+}
+.bank-summary[aria-expanded=true] .bank-title > span { color:var(--primary); background:var(--hover) }
+.bank-description { display:block; margin-top:4px; color:var(--sub); font-size:13px }
+.bank-detail { padding:0 16px 14px; font-size:13px }
+.bank-rules { margin:0; padding:0 0 0 18px; line-height:1.55 }
+.bank-rules li { padding-left:3px }
+.bank-rules li + li { margin-top:6px }
+.bank-rules li::marker { color:var(--primary) }
+.bank-documents {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:14px;
+  border-top:1px solid var(--edge); padding-top:12px; color:var(--sub); font-size:12px;
+}
+.bank-documents > span { margin-right:auto; padding-right:6px }
+.bank-documents a {
+  background:var(--surface); border:1px solid var(--edge); border-radius:7px; display:inline-flex; gap:6px;
+  align-items:center; font-weight:580; color:var(--primary); text-decoration:none; padding:6px 9px;
+}
+.bank-documents a svg { width:14px; height:14px }
+.bank-documents a:hover { background:var(--hover); border-color:var(--primary) }
+.bank-empty { text-align:center; color:var(--sub); padding:30px 0 }
+.bank-empty > svg { margin:0 auto 12px; width:28px; height:28px }
+.bank-empty strong { display:block; color:var(--ink) }
+.studio .bank-empty button { margin-top:6px; padding:6px 12px; color:var(--primary) }
+.bank-body :is(button, summary, a):focus-visible { outline:2px solid var(--primary); outline-offset:-2px }
+
+.bank-check { display:flex; gap:9px; padding:10px 12px; border-radius:8px; background:var(--surface2); color:var(--ink) }
+.bank-check.flagged { background:color-mix(in srgb,#f1a10d 12%,var(--surface)); color:#885000 }
+.evening .bank-check.flagged { color:#ffd799 }
+.bank-check > svg { margin-top:2px }
+.bank-related { margin:0 0 8px }
+.bank-check + .bank-related { margin-top:8px }
+.bank-related summary {
+  display:flex; align-items:center; gap:7px; min-height:34px; list-style:none;
+  color:var(--primary); font-weight:600; cursor:pointer; border-radius:6px;
+}
+.bank-related summary::-webkit-details-marker { display:none }
+.bank-related summary svg:last-child { margin-left:auto }
+.bank-related summary:hover { text-decoration:underline }
+.bank-related[open] { padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--edge) }
+.bank-related .bank-rules { margin-top:6px }
+.bank-fields { display:grid; grid-template-columns:1fr 1fr; margin:0; gap:12px 16px }
+.bank-fields > div { min-width:0 }
+.bank-fields dt, .bank-quotes span span { display:block; color:var(--sub); font-size:12px }
+.bank-fields dt::first-letter { text-transform:uppercase }
+.bank-fields dd { margin:2px 0 0; font-weight:550 }
+.bank-fields > div:last-child:nth-child(odd) { grid-column:1/-1 }
+.bank-quotes, .bank-quotes ~ .bank-fields { margin-top:14px; border-top:1px solid var(--edge); padding-top:12px }
+.bank-quotes > div { display:flex; justify-content:space-between; gap:12px; margin-top:10px }
+.bank-quotes > div > span:last-child { text-align:right }
+
+@container workspace (max-width:710px) {
+  .studio .bank-body { --gutter:10px; grid-template-columns:minmax(0,1fr); height:min(610px,100dvh - 185px) }
+  .bank-groups, .bank-heading h3 { display:none }
+  .bank-content { --inset:13px }
+  .bank-heading { margin-top:12px }
+  .bank-heading select {
+    display:block; flex:1; min-width:0; background:var(--surface2); color:var(--ink);
+    border-color:var(--edge); font-size:16px; font-weight:620; height:41px;
+  }
+  .bank-hint { margin-top:9px }
+  .bank-search { margin-block:10px; gap:7px; padding-inline:9px }
+  .studio .bank-search input[type=search] { font-size:16px }
+  .bank-search input::placeholder { font-size:13px }
+  .studio .bank-summary { padding:13px 12px; gap:5px }
+  .bank-detail { padding:0 12px 12px }
+  .bank-documents > span { width:100% }
+  .bank-documents a { min-height:36px }
+  .bank-fields { gap:10px }
+}
+@container workspace (max-width:370px) {
+  .bank-content { --inset:10px }
+  .bank-documents { gap:5px }
+  .bank-documents a { padding:6px; font-size:11px; gap:4px }
+  .bank-quotes > div { flex-direction:column; gap:2px; padding-bottom:6px }
+  .bank-quotes > div > span:last-child { text-align:left }
+}
+@media(max-height:540px) {
+  .bank-hint, .bank-date { display:none }
+  .bank-heading { margin-top:6px }
+  .bank-search { margin-block:6px }
+}
+@media(max-height:375px) {
+  .studio .bank-body { top:0; height:calc(100dvh - 85px) }
 }

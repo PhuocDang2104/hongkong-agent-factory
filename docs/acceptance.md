@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Hồ sơ và quy định · 23/12/2026
+
+Đã bổ sung [kiểm thử thư viện](../tests/e2e/acb.spec.ts), [chọn bằng chứng trên điện thoại](../tests/e2e/bfsi.spec.ts) và [đối chiếu báo giá](../frontend/tests/bank.test.ts). Với dữ liệu mô phỏng, tìm `RFQ-003-2` trong Mua sắm phải mở `PR-26-003`, giải thích vì sao ba báo giá từ hai nhà cung cấp chưa đạt yêu cầu và cho đọc `MS-01` tại chỗ. Kiểm tra cả tìm kiếm không dấu, tải tài liệu, phím Escape và tiêu điểm sau khi đóng.
+
+Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
 [Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)

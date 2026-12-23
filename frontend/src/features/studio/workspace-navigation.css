@@ -7,7 +7,7 @@
   position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
   background:var(--primary); box-shadow:0 0 0 2px var(--surface);
 }
-.studio .notification-list, .studio .bank-library .bank-body {
+.studio .notification-list {
   position:absolute; z-index:9; background:var(--surface); color:var(--ink); overflow:auto;
   border:1px solid var(--edge); border-radius:15px; box-shadow:var(--lift);
   overscroll-behavior:contain; max-height:min(70dvh,560px);
@@ -47,12 +47,6 @@
 .studio .work-tools .bank-toggle .acb-word { width:47px; height:24px }
 .studio .work-tools .bank-toggle span:first-of-type,
 .studio .work-tools .bank-toggle small { display:none }
-.studio .bank-library .bank-body {
-  right:clamp(12px,2.5vw,42px); top:calc(100% - 7px); width:min(760px,100% - 24px);
-  padding:16px; white-space:normal; text-align:left;
-}
-.studio .bank-library .bank-entry small { display:block }
-.studio .bank-library .bank-entry { font-weight:400 }
 .studio .page-archive .work-tools { display:flex; flex-wrap:wrap; gap:10px; padding-block:13px }
 .studio .page-archive .work-tools .archive-views { margin:0 }
 .studio .agent-dimensions button:focus-visible,.studio .archive-views button:focus-visible {

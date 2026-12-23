@@ -1,87 +1,159 @@
-import { requestLabel, recordLabel } from './recordCopy'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  BookOpen, Building2, CalendarDays, ChevronDown, CircleAlert, ClipboardCheck, CreditCard, Download,
+  FileCheck2, FileSearch, KeyRound, Layers, ListChecks, Logs, MessagesSquare, Rss, Search, SearchX,
+  Server, ShoppingCart, Wallet, X,
+} from 'lucide-react'
 import { staff, roles } from './employee'
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, FileText, Search } from 'lucide-react'
 import { useLanguage } from './language'
 import { clean } from './composer'
-import { review, vnd, type Bank } from './bank'
+import { vnd, type Bank } from './bank'
+import { recordGroups, type RecordGroup, type RecordRow, type Policy } from './bankRecords'
 import './bank.css'
 
-function register(bank: Bank, vi: boolean) {
-  const date = bank.profile[0].asOf
-  return {
-    policies: bank.policies.map(p => ({ code: p.code, title: vi ? p.title : p.en,
-      meta: p.owner + ' · v' + p.version, note: vi ? p.rule : p.english, terms: p.terms })),
-    requests: bank.requests.map(r => {
-      const exceptions = review(bank, r, vi)
-      const quotes = bank.quotes.filter(q => q.request === r.code)
-      const orders = bank.orders.filter(o => o.request === r.code)
-      return { code: r.code, title: requestLabel(r.title, vi), meta: vnd(r.amount) + ' · ' + r.expense,
-        note: [
-          r.costCentre + ' · ' + r.vendor + ' · ' + bank.vendors.find(v => v.code === r.vendor)?.name,
-          (vi ? 'Ngân sách ' : 'Budget ') + vnd(r.budget) + ' · ' + r.maker + ' → ' + (r.checker || '—'),
-          ...exceptions, ...quotes.map(q => [q.code, q.vendor, vnd(q.amount), q.validTo].join(' · ')),
-          ...orders.map(o => [o.code, o.receipt ?? 'GRN —', o.invoice, vnd(o.billed)].join(' · ')),
-        ].join('\n'), terms: '' }
-    }),
-    terminals: (bank.terminals ?? []).map(r=>({ code:r.code,title:r.zone,meta:r.owner,note:r.policy,terms:'' })),
-    balances: (bank.balances ?? []).map(r=>({code:r.code,title:r.terminal,meta:r.date,terms:r.policy,
-      note:[r.policy,vnd(r.opening)+' + '+vnd(r.load)+' − '+vnd(r.dispensed)+' = '+vnd(r.opening+r.load-r.dispensed),
-        (vi?'Kiểm đếm ':'Counted ')+(r.counted === null?'—':vnd(r.counted))].join('\n')})),
-    journals: (bank.journals ?? []).map(r=>({code:r.code,title:r.terminal,meta:r.date,terms:r.policy,
-      note:[r.policy,'ATM '+ (r.journal===null?'—':vnd(r.journal)), 'Switch '+vnd(r.switch),
-        'GL '+vnd(r.debit)+' − '+vnd(r.reversed)+' · '+r.postings+(vi?' bút toán':' postings')].join(' · ')})),
-    disputes: (bank.disputes ?? []).map(r=>({code:r.code,title:r.transaction,meta:r.opened+' · '+recordLabel(r.state, vi),terms:'',
-      note:[r.policy,r.owner,r.evidence ? (vi?'Đã nhận chứng từ':'Evidence received'):(vi?'Thiếu chứng từ':'Missing evidence')].join(' · ')})),
-    findings: (bank.findings ?? []).map(r=>({code:r.code,title:r.unit+' · '+r.control,meta:r.cycle,terms:'',
-      note:[r.policy,recordLabel(r.severity, vi),bank.actions?.find(a=>a.finding===r.code)?.code].join(' · ')})),
-    actions: (bank.actions ?? []).map(r=>({code:r.code,title:r.finding,meta:r.owner+' · '+recordLabel(r.state, vi),terms:'',
-      note:[r.policy,'v'+r.revision,(vi?'Hạn ':'Due ')+r.due,...bank.proofs?.filter(p=>p.action===r.code).map(p=>p.code) ?? []].join(' · ')})),
-    proofs: (bank.proofs ?? []).map(r=>({code:r.code,title:r.action,meta:r.reviewer,terms:'',
-      note:[r.policy,'v'+r.revision,(vi?'Hiệu lực đến ':'Valid to ')+r.validTo].join(' · ')})),
-    grants: (bank.grants ?? []).map(r=>({code:r.code,title:r.holder+' · '+r.system,meta:r.duty,terms:'',
-      note:[r.policy,r.unit+' → '+r.scope,r.validTo,r.revoked?(vi?'Đã thu hồi':'Revoked'):r.validTo<date?(vi?'Quá hạn':'Expired'):''].filter(Boolean).join(' · ')})),
-    vendors: bank.vendors.map(v => ({ code: v.code, title: v.name, meta: recordLabel(v.review, vi),
-      note: 'NCC-02 · v' + v.revision + ' · ' + v.validTo, terms: '' })),
-    services: bank.services.map(s => ({ code: s.code, title: s.title, meta: s.owner + ' · Tier ' + s.tier,
-      note: 'HT-05 · ' + s.recovery + ' min / ' + s.lag + ' min · ' + s.platform, terms: 'RTO RPO' })),
-    incidents: bank.incidents.map(i => ({ code: i.code, title: i.service + ' · ' + recordLabel(i.impact, vi), meta: 'SC-11',
-      note: (vi ? 'Tiếp nhận sau ' : 'Acknowledged after ') + i.acknowledged + ' min', terms: 'SLA' })),
-    batches: bank.batches.map(b => ({ code: b.code, title: vnd(b.amount), meta: b.valueDate,
-      note: 'LO-10 · ' + b.rows + '/' + b.expectedRows + (vi ? ' dòng · Kê khai ' : ' rows · Declared ') + vnd(b.declared), terms: '' })),
-    feeds: bank.feeds.map(f => ({ code: f.code, title: f.title, meta: f.channel + ' · ' + f.date,
-      note: f.policy + ' · ' + f.topic + ' · ' + f.publisher, terms: '' })),
-  }
+const icons = {
+  policies:BookOpen, requests:ShoppingCart, vendors:Building2, services:Server, incidents:CircleAlert,
+  batches:Layers, feeds:Rss, terminals:CreditCard, balances:Wallet, journals:Logs, disputes:MessagesSquare,
+  findings:FileSearch, actions:ListChecks, proofs:FileCheck2, grants:KeyRound,
 }
 
-function Records({ bank }: { bank: Bank }) {
+function PolicyDetail({ policy }: { policy: Policy }) {
   const { t, vi } = useLanguage()
-  const [tab, select] = useState<keyof ReturnType<typeof register>>('policies')
-  const [query, type] = useState('')
-  const tables = register(bank, vi)
-  const labels = { policies: t('Quy định', 'Policies'), requests: t('Mua sắm', 'Purchase requests'),
-    terminals:t('Máy ATM','Terminals'),balances:t('Cân quỹ','Cash proof'),journals:t('Nhật ký','Journals'),
-    disputes:t('Tra soát','Disputes'),findings:t('Phát hiện','Findings'),actions:t('Khắc phục','Actions'),
-    proofs:t('Bằng chứng','Evidence'),grants:t('Quyền','Grants'),
-    vendors: t('Nhà cung cấp', 'Suppliers'), services: t('Dịch vụ', 'Services'),
-    incidents: t('Sự cố', 'Incidents'), batches: t('Đối soát', 'Batches'), feeds: t('Nguồn tin', 'Feeds') }
-  const matches = tables[tab].filter(r => clean(Object.values(r).join(' ')).includes(clean(query.trim())))
-  return <div className="bank-body">
-    <div className="bank-groups">
-      {(Object.keys(tables) as (keyof typeof tables)[]).filter(k=>tables[k].length).map(k =>
-        <button key={k} aria-pressed={k === tab} onClick={() => { select(k); type('') }}>{labels[k]} · {tables[k].length}</button>)}
+  const rules = (vi ? policy.rule : policy.english).trim().split(/(?<=[.!?])\s+/)
+  return <>
+    <ul className="bank-rules">
+      {rules.map((rule, index) => <li key={index}>{rule}</li>)}
+    </ul>
+    <div className="bank-documents">
+      <span>{policy.owner} · v{policy.version}</span>
+      {['pdf','docx'].map(ext =>
+        <a key={ext} href={'/api/v1/acb/documents/' + policy.code + '.' + ext} download
+          aria-label={t('Tải xuống', 'Download') + ' ' + policy.code + ' ' + ext + (ext === 'pdf' ? ' English' : ' Tiếng Việt')}
+          title={t('Tải xuống', 'Download') + ' ' + policy.code + '.' + ext}>
+          <Download aria-hidden="true"/>{ext === 'pdf' ? 'English PDF' : 'Tiếng Việt DOCX'}
+        </a>)}
     </div>
-    <label><Search size={16}/><input type="search" value={query} onChange={e => type(e.target.value)}
-      placeholder={t('Tìm theo mã hoặc nội dung', 'Search references or text')} aria-label={t('Tìm hồ sơ', 'Search records')} /></label>
-    <div className="bank-list" tabIndex={0} role="region" aria-label={labels[tab]}>
-      {!matches.length && <p>{t('Không tìm thấy hồ sơ.', 'No matching records.')}</p>}
-      {matches.map(r => <div className="bank-entry" key={r.code}>
-        <div><b>{r.code}</b> {r.title}<small>{r.meta}</small></div>
-        <p>{r.note}</p>
-        {tab === 'policies' && <div>{['pdf','docx'].map(ext =>
-          <a key={ext} href={'/api/v1/acb/documents/' + r.code + '.' + ext} download aria-label={r.code + ' ' + ext}>
-            <FileText size={14}/>{ext === 'pdf' ? 'PDF · EN' : 'DOCX · VI'}</a>)}</div>}
+  </>
+}
+
+function RecordDetail({ row, bank }: { row: RecordRow; bank: Bank }) {
+  const { vi, t } = useLanguage()
+  if (row.policy) return <PolicyDetail policy={row.policy}/>
+  return <>
+    {row.issues && <div className={'bank-check ' + (row.issues.length ? 'flagged' : '')}>
+      {row.issues.length ? <CircleAlert/> : <ClipboardCheck/>}
+      <div>{row.issues.length ? <><strong>{t('Cần kiểm tra', 'Needs review')}</strong>
+        {row.issues.map((message,i) => <p key={i}>{message}</p>)}</> :
+        t('Chờ kiểm soát viên', 'Ready for checker')}</div>
+    </div>}
+    {row.related?.map(code => {
+      const policy = bank.policies.find(p => p.code === code)
+      return policy ? <details className="bank-related" key={code}>
+        <summary><BookOpen/>{code} · {vi ? policy.title : policy.en}<ChevronDown/></summary>
+        <PolicyDetail policy={policy}/>
+      </details> : <span key={code}>{code}</span>
+    })}
+    <dl className="bank-fields">
+      {row.fields?.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {row.quotes && <div className="bank-quotes">
+      <strong>{t('Báo giá', 'Quotes')} ({row.quotes.length})</strong>
+      {row.quotes.map(q => <div key={q.code}>
+        <span>{bank.vendors.find(v => v.code === q.vendor)?.name ?? q.vendor}
+          <span>{q.code} · {q.vendor}</span></span>
+        <span>{vnd(q.amount)}<span>{t('Hạn ', 'Valid until ')}{q.validTo}</span></span>
       </div>)}
+    </div>}
+    {row.orders?.map(o => <dl className="bank-fields" key={o.code}>
+      <div><dt>{t('Đơn hàng', 'Order')}</dt><dd>{o.code}</dd></div>
+      <div><dt>{t('Nghiệm thu', 'Acceptance record')}</dt><dd>{o.receipt || t('Còn thiếu', 'Missing')}</dd></div>
+      <div><dt>{t('Hóa đơn', 'Invoice')}</dt><dd>{o.invoice || t('Còn thiếu', 'Missing')}</dd></div>
+      <div><dt>{t('Tiền trên hóa đơn', 'Billed amount')}</dt><dd>{vnd(o.billed)}</dd></div>
+    </dl>)}
+  </>
+}
+
+function RecordList({ rows, name, bank, reset }: { rows: RecordRow[]; name: string; bank: Bank; reset: () => void }) {
+  const { t } = useLanguage()
+  const [expanded, expand] = useState<string | null>(rows[0]?.code ?? null)
+  const active = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const item = active.current
+    const list = item?.parentElement
+    if (!item || !list) return
+    const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (top < 0 || top + item.offsetHeight > list.clientHeight) list.scrollTop += top
+  }, [expanded])
+  return <div className="bank-list" tabIndex={0} role="region" aria-label={name}>
+    {!rows.length && <div className="bank-empty">
+      <SearchX/><strong>{t('Không tìm thấy hồ sơ.', 'No matching records.')}</strong>
+      <button onClick={reset}>{t('Xóa tìm kiếm', 'Clear search')}</button>
+    </div>}
+    {rows.map(row => {
+      const open = row.code === expanded
+      return <div className="bank-entry" key={row.code} ref={open ? active : null}>
+        <button className="bank-summary" aria-expanded={open} onClick={() => expand(open ? null : row.code)}>
+          <span>
+            <span className="bank-title"><strong>{row.title}</strong><span>{row.code}</span></span>
+            <span className="bank-description">{row.summary}</span>
+          </span>
+          <ChevronDown aria-hidden="true"/>
+        </button>
+        {open && <div className="bank-detail"><RecordDetail row={row} bank={bank}/></div>}
+      </div>
+    })}
+  </div>
+}
+
+function matches(row: RecordRow, term: string) {
+  if (!term) return true
+  return clean([row.code, row.title, row.summary, row.terms, ...Object.values(row.policy ?? {}),
+    ...(row.related ?? []), ...(row.issues ?? []), ...(row.fields?.flat() ?? []),
+    ...(row.quotes?.flatMap(q => [q.code, q.vendor, q.validTo, vnd(q.amount)]) ?? []),
+    ...(row.orders?.flatMap(o => [o.code, o.receipt ?? 'GRN', o.invoice, vnd(o.billed)]) ?? []),
+  ].join(' ')).includes(term)
+}
+
+function Records({ bank, close }: { bank: Bank; close: () => void }) {
+  const { t, vi } = useLanguage()
+  const [tab, select] = useState<RecordGroup>('policies')
+  const [query, type] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const groups = useMemo(() => recordGroups(bank, vi), [bank, vi])
+  const keys = (Object.keys(groups) as RecordGroup[]).filter(k => groups[k].rows.length)
+  const { name, hint, rows } = groups[tab]
+  const term = clean(query.trim())
+  const filtered = rows.filter(r => matches(r, term))
+  const category = t('Danh mục', 'Categories')
+  const change = (key: RecordGroup) => { select(key); type('') }
+  const reset = () => { type(''); input.current?.focus() }
+  return <div className="bank-body" role="region" aria-label={t('Hồ sơ và quy định','Records & policies')}>
+    <div className="bank-groups" role="group" aria-label={category}>
+      <strong>{category}</strong>
+      {keys.map(key => {
+        const Icon = icons[key]
+        return <button key={key} aria-pressed={key === tab} onClick={() => change(key)}>
+          <Icon aria-hidden="true"/>{groups[key].name}<span>{groups[key].rows.length}</span>
+        </button>
+      })}
+      <div className="bank-date"><CalendarDays/>{t('Dữ liệu mẫu','Sample data')} · {bank.profile[0].asOf}</div>
+    </div>
+    <div className="bank-content">
+      <div className="bank-heading">
+        <h3>{name}</h3>
+        <select aria-label={category} value={tab} onChange={e => change(e.target.value as RecordGroup)}>
+          {keys.map(key => <option key={key} value={key}>{groups[key].name} ({groups[key].rows.length})</option>)}
+        </select>
+        <button onClick={close} aria-label={t('Đóng hồ sơ','Close records')}><X/></button>
+      </div>
+      <p className="bank-hint">{hint}</p>
+      <label className="bank-search"><Search aria-hidden="true"/>
+        <input ref={input} type="search" value={query} onChange={e => type(e.target.value)}
+          placeholder={t('Tìm theo tên, mã hoặc từ khóa', 'Search by name, code or keyword')}
+          aria-label={t('Tìm hồ sơ', 'Search records')} />
+        <span role="status">{term && filtered.length + ' / ' + rows.length}</span>
+      </label>
+      <RecordList key={tab + ':' + term} rows={filtered} name={name} bank={bank} reset={reset}/>
     </div>
   </div>
 }
@@ -90,6 +162,10 @@ export function BankLibrary({ bank }: { bank: Bank }) {
   const { t, vi } = useLanguage()
   const [open, toggle] = useState(false)
   const library = useRef<HTMLElement>(null)
+  function close() {
+    toggle(false)
+    library.current?.querySelector('button')?.focus()
+  }
   useEffect(() => {
     if (!open) return
     function outside(e:PointerEvent) {
@@ -103,11 +179,11 @@ export function BankLibrary({ bank }: { bank: Bank }) {
   return <section className="bank-library" ref={library} onKeyDown={e=>{
     if (open && e.key === 'Escape') {
       e.stopPropagation()
-      toggle(false)
-      library.current?.querySelector('button')?.focus()
+      close()
     }
   }}>
-    <button className="bank-toggle" aria-expanded={open} onClick={() => toggle(!open)}>
+    <button className="bank-toggle" aria-label={t('Hồ sơ và quy định', 'Records & policies')}
+      aria-expanded={open} onClick={() => toggle(!open)}>
       <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
         <path fill="#203f96" fillRule="evenodd" d="M1 97 33 7Q35 2 39 2H58Q62 2 64 7L97 97Q99 100 95 100H79Q76 100 75 97L69 78H29L22 98Q21 100 18 100H4Q0 100 1 97M36 60H62L49 24Z"/>
         <path fill="#203f96" d="M166 95A51 51 0 1 1 166 7L154 23A32 32 0 1 0 154 79Z"/>
@@ -118,6 +194,6 @@ export function BankLibrary({ bank }: { bank: Bank }) {
       <span className="bank-open">{t('Hồ sơ và quy định', 'Records & policies')}<small>{profile.asOf}</small></span>
       <ChevronDown size={17}/>
     </button>
-    {open && <Records bank={bank}/>}
+    {open && <Records bank={bank} close={close}/>}
   </section>
 }
