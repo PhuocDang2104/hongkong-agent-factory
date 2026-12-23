@@ -1,5 +1,35 @@
 # Nghiệm thu ATOMS
 
+## Đồng bộ Studio và lịch sử chạy Canvas · 23/12/2026
+
+Bản [d6845c2](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d6845c2b08086f39d160b6933c2aafe49a1e3062) tích hợp [đồng bộ phiên và lịch sử chạy](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/33533f5ee3e8c0ccc2f8d782232c669edb18a6d4) cùng [đồng bộ dữ liệu công cụ](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/bffe0402388e6ea55cc6746eddd316710fe595b5) cho các tài khoản nhân viên diễn tập trên [ATOMS](https://atoms-vnpt.duckdns.org/login). Mọi bước dựng ứng dụng, kiểm thử và chụp ảnh đều thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. [CI trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51325954663) · [Hợp đồng Studio](../contracts/atomix.md#shared-studio-contract) · [Cách chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
+
+**Trước khi sửa**, hai máy cùng tài khoản đọc cùng bộ nghiệp vụ ACB từ máy chủ, nhưng trước đây mỗi máy tự giữ phiên và đồ thị trong localStorage, lịch và lần chạy trong IndexedDB. Nút Test workflow chỉ tính kết quả để xem trên Canvas. Lần chạy đó không đi qua nơi ghi lịch sử của bàn.
+
+**Khi đăng nhập**, trình duyệt nhận một phiên máy chủ riêng. Các phiên có cùng tài khoản cùng đọc một workspace. **Run** chạy bản nháp đang nhìn thấy, ghi thời gian, phiên bản, trạng thái và kết quả, giữ nguyên cấu hình áp dụng cho lịch chạy. **Workflow Assistant → Activity** hiển thị các thẻ kết quả. Nút cài đặt nằm cạnh nút đóng bảng. Đã bỏ nhãn phiên bản trên từng tin nhắn và các nút quản lý, tải tệp trong khung Query.
+
+| Kiểm tra | Kết quả | Phạm vi |
+| --- | ---: | --- |
+| API | 53 đạt | Tài khoản, quyền truy cập, dữ liệu đầu vào, ACB và VNPT |
+| Frontend | 156 đạt | 20 tệp kiểm thử, lint, TypeScript và build |
+| Enterprise | 262 đạt | Kiểm thử hồi quy trên môi trường riêng |
+| HTTPS công khai | 28 đạt, 1 bỏ qua | Không chạy ca chỉ dành cho bản nội bộ trong bộ kiểm thử công khai |
+| Bổ sung trước tích hợp | 5 đạt | Bản bffe040 trên cụm tạm. Hai ca Studio cũng chạy lại trong bộ HTTPS. Ba ca còn lại kiểm tra cấu hình và lịch sử bàn, di chuyển bàn, Canvas 3D, bàn phím, màn hình hẹp và chế độ tối |
+
+[Kiểm thử hai trình duyệt](../tests/e2e/shared.spec.ts) dùng hai phiên độc lập cùng tài khoản trong một vùng QA tạm. Máy thứ hai thấy tin nhắn Query, bước lọc mới, ba dòng kết quả và agent do máy thứ nhất tạo. Hai lần bấm đồng thời tạo hai lượt chạy. Gửi lại cùng mã thao tác chỉ ghi một lần. Bản ghi cũ hơn bị từ chối. Khi nhập dữ liệu cũ, agent chưa có được thêm và agent trùng mã giữ phiên bản máy chủ. Một trình duyệt nhập khoản chi mẫu 42.000 bằng Open tool. Tab mới của trình duyệt thứ hai nhận dữ liệu, tải lại vẫn thấy một dòng và chạy agent tính tổng đúng 42.000.
+
+Trên HTTPS, đã kiểm tra một workflow thiếu nút đầu ra ở màn hình 390 × 844 bằng tiếng Việt. Thẻ thất bại vẫn mở được bằng bàn phím. Sau 17 lượt, máy chủ trả đúng 15 lượt mới nhất. Đăng xuất một phiên trả 401 cho phiên đó, phiên còn lại vẫn thấy các lượt chạy. Tài khoản tuân thủ đăng nhập cùng vùng QA không thấy workspace của mua sắm.
+
+[Query và cài đặt](images/agent-views/shared-query.png) · [Kết quả trong Activity](images/agent-views/shared-activity.png) · [Thẻ lỗi trên điện thoại](images/agent-views/shared-mobile-vi.png)
+
+Các tài khoản có sẵn thông tin đăng nhập. **Chỉ dùng dữ liệu mô phỏng.** Người dùng chung tài khoản đều xem và sửa được nội dung đã đồng bộ. Dữ liệu khách, trợ lý cá nhân, nội dung chưa gửi và dữ liệu nhập trong tệp HTML tải về nằm trên máy. Lịch demo cần một tab hoạt động. Dữ liệu cũ chỉ nhập khi người dùng xác nhận, không tự gộp hai phiên trùng mã.
+
+**Dung lượng và dữ liệu giữ lại**
+
+Máy phát triển và VM đều chỉ có một worktree chính. Đã bỏ 216 thẻ image ATOMS không sử dụng, 117 mục cache build cũ và hai tệp images.tar đã đối chiếu với gói lưu trữ. Giữ nguyên volume, bản đang phục vụ, image dự phòng, môi trường riêng, gói cài đặt và dữ liệu làm việc của thành viên khác. Cụm kiểm tra tạm và các tệp tạm của đợt này đã được dọn. Sau các lượt build, dung lượng trống trên phân vùng 59 GiB tăng từ 0,99 GiB lên 12,44 GiB. PostgreSQL giữ 405 bản ghi và 40 tệp ACB. Vai trò ghi Studio không có quyền cập nhật bảng nghiệp vụ. Vai trò đọc văn phòng không có quyền ghi lịch sử chạy.
+
+Bộ API có một cảnh báo thư viện thử nghiệm. Lúc khởi động lại staging, gateway tạm trả 502 rồi qua kiểm tra sẵn sàng. Web, API và PostgreSQL công khai đều báo healthy. Trang đăng nhập trả 200, còn API workspace trả 401 nếu thiếu phiên. Máy chủ duyệt commit `d6845c2` lúc 12:08:50 UTC.
+
 ## Tách agent khỏi danh mục kỹ năng · 23/12/2026
 
 Skills/Tools chỉ liệt kê kỹ năng và bộ kỹ năng. Agent vẫn nằm trong Agents. Kỹ năng xử lý văn bản tự tạo nằm trong Processing, còn bản sao nằm cùng nhóm với kỹ năng gốc.
