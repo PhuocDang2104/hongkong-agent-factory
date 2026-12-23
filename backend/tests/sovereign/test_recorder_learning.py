@@ -12,7 +12,7 @@ from factory.application.ports.teaching import Suggestion
 from factory.application.services.teaching import training_message
 from factory.domain.sheets import Program, compile_sheet, execute
 from factory.domain.training_graph import BINDINGS, LINKS, TABLES, identifier, project
-from factory.entrypoints.recorder import app, learning
+from factory.entrypoints.recorder import app, conversation, learning
 from factory.sovereign.teaching import executable
 
 BASE = "/api/pa/learn/"
@@ -267,3 +267,175 @@ def test_a_second_audio_read_never_sees_the_first_number(monkeypatch):
     monkeypatch.setattr(speech, "second_read", timeout)
     draft = speech.OpenAIVoice().listen(data)
     assert draft["check_failed"] and draft["uncertain"] and "verified_by" not in draft
+
+def pa_client():
+    client = TestClient(app)
+    client.headers["X-Recorder-Session"] = str(uuid4())
+    return client
+
+
+def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
+    client = pa_client()
+    chat = {"locale": "vi", "message": "Lọc sự cố trên 15 phút", "view": {"page": "canvas"}}
+    program = {"source": "incidents", "steps": [{"skill": "filter", "args": ["acknowledged", ">", "15"]}]}
+
+    def propose(data, invoke):
+        assert invoke("query_table", program)["rows"][0]["code"] == "INC-001"
+        assert invoke("graph_details", {"source": "incidents"})["rules"]
+        assert "error" in invoke("arbitrary", {"command": "noop"})
+        assert "error" in invoke("read_connector", {"name": "rest", "url": "unauthorized"})
+        assert "error" in invoke("suggest_memory", {"action": "remember", "text": "password: test"})
+        assert invoke("suggest_memory", {"action": "remember", "text": "Gọi mình là Lan"})["awaiting_user_button"]
+        assert invoke("propose_workflow", program | {"title": "Sự cố", "intent": "create"})["awaiting_user_button"]
+        return "Đã chuẩn bị"
+
+    monkeypatch.setattr(conversation.model, "reply", propose)
+    result = client.post(BASE + "chat", json=chat).json()
+    assert result["proposal"]["count"] == 2 and result["memory"]["text"] == "Gọi mình là Lan"
+    assert client.get(BASE + "context").json()["draft"] is None
+    adopt = {"ticket": result["proposal"]["ticket"]}
+    assert pa_client().post(BASE + "adopt", json=adopt).status_code == 409
+    sibling = client.post(BASE + "chat", json=chat).json()["proposal"]
+    draft = client.post(BASE + "adopt", json=adopt).json()
+    assert client.post(BASE + "adopt", json=adopt).status_code == 409
+    assert client.post(BASE + "adopt", json={"ticket": sibling["ticket"]}).status_code == 409
+    current = {"id": draft["id"], "version": 1}
+    job = client.post(BASE + "submit", json={"draft": current, "job": NEW}).json()
+    for action in ("CONFIRM", "PROPOSE", "TEST", "APPROVE", "APPLY"):
+        command = {"job": {"id": job["id"], "version": job["version"]}, "action": action}
+        job = client.post(BASE + "advance", json=command).json()
+    j = {"id": job["id"], "version": job["version"]}
+    view = {"page": "review", "draft": current, "job": j, "batch": "sample"}
+    question = dict(chat, view=view, message="Mã nào?", preferences=["Gọi mình là Lan"])
+    edit = {"field": "acknowledged", "code": "INC-006", "value": 99}
+    run = {"job": j, "batch": "sample", "edit": edit}
+    receipt = client.post(BASE + "run", json=run).json()["result"]["receipt"]
+    assert receipt
+    before = client.get(BASE + "context").json()
+
+    def ask(data, invoke):
+        assert data["preferences"] == ["Gọi mình là Lan"]
+        table = invoke("read_results", {})
+        assert table["label"] == "tested" and len(table["rows"]) == 2
+        return "INC-001 và INC-004"
+
+    monkeypatch.setattr(conversation.model, "reply", ask)
+    assert client.post(BASE + "chat", json=question).json()["proposal"] is None
+
+    def edited(data, invoke):
+        rows = invoke("read_results", {})
+        assert rows["saved"] and any(r["acknowledged"] == 99 for r in rows["rows"])
+        return "99"
+
+    monkeypatch.setattr(conversation.model, "reply", edited)
+    assert client.post(BASE + "chat", json=dict(question, view=view | {"edit": edit})).json()["reply"] == "99"
+    assert client.get(BASE + "context").json() == before
+    assert pa_client().post(BASE + "chat", json=question).status_code == 409
+    assert client.post(BASE + "chat", json=dict(question, view=view | {"rows": []})).status_code == 422
+
+
+def test_pa_model_tool_loop_stays_stateless(monkeypatch):
+    from factory.adapters.models import conversation as adapter
+
+    calls = []
+
+    def answer(path, **payload):
+        assert path == "responses" and payload["store"] is False
+        calls.append(payload["tool_choice"])
+        if len(calls) == 1:
+            out = [{"type": "function_call", "name": "read_results", "arguments": "{}", "call_id": "test"}]
+        else:
+            assert payload["input"][-1]["call_id"] == "test"
+            out = [{"type": "message", "content": [{"type": "output_text", "text": "Chào bạn"}]}]
+        return {"status": "completed", "output": out}, {}
+
+    monkeypatch.setattr(adapter, "call", answer)
+    data = {"graph": {"tables": {"incidents": {}}}}
+    assert adapter.SolConversation().reply(data, lambda name, args: {"rows": []}) == "Chào bạn"
+    assert len(calls) == 2
+
+
+def test_pa_proposal_expires_and_adopts_at_most_once(monkeypatch, catalog):
+    from factory.application.ports.teaching import Revision
+    from factory.domain.conversation import Chat
+    from factory.sovereign.recorder import Conflict
+
+    sid = uuid4()
+    chat = Chat(locale="en", message="Create a workflow", view={"page": "home"})
+
+    def propose(data, invoke):
+        step = {"source": "incidents", "intent": "create", "title": "Top", "steps": [{"skill": "take", "args": ["2"]}]}
+        assert invoke("propose_workflow", step)["awaiting_user_button"]
+        return "Review the preview"
+
+    monkeypatch.setattr(conversation.model, "reply", propose)
+    def ticket():
+        return conversation.reply(sid, chat)["proposal"]["ticket"]
+
+    expired = ticket()
+    conversation.pending[expired].expires = 0
+    with pytest.raises(Conflict):
+        conversation.adopt(sid, expired)
+    stale = ticket()
+    current = ticket()
+    def apply(_):
+        try:
+            return conversation.adopt(sid, current)["id"]
+        except Conflict:
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        result = list(pool.map(apply, range(2)))
+    assert sum(r is not None for r in result) == 1
+    with pytest.raises(Conflict):
+        conversation.adopt(sid, stale)
+    draft = learning.context(sid)["draft"]
+    learning.forget(sid, Revision(id=draft["id"], version=1))
+    assert learning.context(sid)["draft"] is None
+
+
+def test_pa_failed_response_keeps_existing_draft(catalog, monkeypatch):
+    from factory.application.services.conversation import selection
+    from factory.domain.conversation import View
+
+    j = {"id": "active", "version": 1}
+    job = j | {"result": None, "report": {"rows": ["old"], "changed": ["new"]}}
+    page = View(page="review", job=j, batch="changed")
+    assert selection(page, None, job)["rows"] == ["new"]
+    changed = View(page="review", job=j, edit={"code": "case", "field": "lag", "value": 123})
+    assert selection(changed, None, job) == {"label": "edit_not_run", "batch": "changed"}
+    client = pa_client()
+    message = {"message": "Show top 2", "view": {"page": "home"}, "locale": "en"}
+    def create(data, invoke):
+        invoke("propose_workflow", {"source": "incidents", "intent": "create", "title": "Top",
+                                    "steps": [{"skill": "take", "args": ["2"]}]})
+        return "Preview"
+
+    monkeypatch.setattr(conversation.model, "reply", create)
+    proposal = client.post(BASE + "chat", json=message).json()["proposal"]
+    client.post(BASE + "adopt", json={"ticket": proposal["ticket"]}).raise_for_status()
+    before = client.get(BASE + "context").json()
+    def broken(data, invoke):
+        raise TimeoutError
+    monkeypatch.setattr(conversation.model, "reply", broken)
+    assert client.post(BASE + "chat", json=message).status_code == 503
+    assert client.get(BASE + "context").json() == before
+
+
+@pytest.mark.parametrize(("status", "count"), [(429, 2), (503, 2), (400, 1)])
+def test_pa_bounded_retries(monkeypatch, status, count):
+    from time import monotonic
+
+    import httpx
+
+    from factory.adapters.models import conversation as adapter
+
+    attempted = []
+    def reject(*args, **kwargs):
+        attempted.append(1)
+        httpx.Response(status, request=httpx.Request("POST", "https://example.test")).raise_for_status()
+    monkeypatch.setattr(adapter, "call", reject)
+    monkeypatch.setattr(adapter, "sleep", lambda _: None)
+    with pytest.raises(httpx.HTTPStatusError):
+        adapter.respond(monotonic() + 60)
+    assert len(attempted) == count

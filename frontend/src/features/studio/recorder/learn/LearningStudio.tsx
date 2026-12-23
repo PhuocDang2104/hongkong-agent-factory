@@ -43,7 +43,7 @@ function Content({studio:s}:{studio:Teaching}) {
       <details className="lr-forget"><summary>{t('Quản lý bản nháp','Manage draft')}</summary>
         <button disabled={s.busy} onClick={s.forget}><Trash2/>{t('Xóa bản nháp và chat','Erase draft and chat')}</button></details>
     </>
-    case 'review':return job&&<Review job={job} catalog={catalog} advance={s.advance} run={s.run} busy={s.busy||s.previousChanged}
+    case 'review':return job&&<Review selection={s.selection} selectResult={s.selectResult} job={job} catalog={catalog} advance={s.advance} run={s.run} busy={s.busy||s.previousChanged}
       edit={sameRevision(draft,job.trace.draft)?()=>s.go('proposal'):undefined}/>
   }
 }
@@ -99,7 +99,7 @@ function Studio({context}:{context:Context}) {
             <AudioLines/>{t('Bài hướng dẫn hóa đơn','Guided invoice exercise')}<ArrowUpRight/></a>
         </footer>}
       </div>
-      <Assistant studio={s}/>
+      <Assistant studio={s} extension={extension.status}/>
     </div>
   </>
 }

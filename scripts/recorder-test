@@ -96,7 +96,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -115,9 +115,11 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
     qa_image=atomix-qa:1.57
     case "$1" in
-      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
     esac
     if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-conversation ]]; then suite=pa-conversation.spec; live=1; fi
+    if [[ "$1" == recorder-chatcheck ]]; then suite=pa-conversation.spec; fi
     if [[ "$1" == recorder-extension ]]; then suite="pa-extension.spec --grep install.actual"; fi
     if [[ "$1" == recorder-extensionlive ]]; then suite="pa-extension.spec --grep outside.Studio"; live=1; fi
     if [[ "$1" == recorder-rtc || "$1" == recorder-compare || "$1" == recorder-digits || "$1" == recorder-parallel || "$1" == recorder-triad || "$1" == recorder-default || "$1" == recorder-corrected ]]; then

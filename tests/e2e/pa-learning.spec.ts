@@ -33,9 +33,11 @@ async function frames(page:Page) {
 async function send(page:Page,message:string){
   const input=page.getByRole('textbox',{name:'Nhắn trợ lý'})
   await input.fill(message)
-  const value=await next(page,'interpret',()=>input.press('Enter'))
-  console.log('message',message,JSON.stringify(value.suggestion))
-  return value
+  const value=await next(page,'chat',()=>input.press('Enter'))
+  console.log('message',message,value.reply)
+  if(!value.proposal)return value
+  const label=value.proposal.replaces?'Thay bản nháp':'Tạo bản nháp'
+  return next(page,'adopt',()=>tap(page,label))
 }
 test.beforeEach(async({page})=>{
   page.on('pageerror',error=>{throw error})
@@ -91,7 +93,7 @@ test('keyboard, consent, frame deselection, no uploads on discard and a stale dr
   await expect(page.locator('.lr-grid:visible')).toHaveCount(1)
   const other=await context.newPage()
   await open(other,'en')
-  await other.route('**/api/pa/learn/interpret',r=>r.fulfill({status:409,json:{detail:'REFRESH_REQUIRED'}}))
+  await other.route('**/api/pa/learn/chat',r=>r.fulfill({status:409,json:{detail:'REFRESH_REQUIRED'}}))
   await other.getByRole('textbox',{name:'Message assistant'}).fill('Any task')
   await tap(other,'Send')
   await expect(other.getByRole('alert')).toContainText('Reload')
@@ -276,17 +278,19 @@ test('real conversation, change the boundary then preserve it across a correctio
   test.skip(!live)
   await open(page)
   const ambiguous=await send(page,'Lọc sự cố chậm phản hồi giúp mình. Mình chưa biết nên tính chậm từ bao nhiêu phút.')
-  expect(ambiguous.suggestion.state).toBe('clarify')
-  expect(ambiguous.spec).toBeNull()
+  expect(ambiguous.proposal).toBeNull()
+  expect(ambiguous.reply).toContain('?')
+  await expect(page.locator('.lr-proposal')).toHaveCount(0)
   await shot(page,'studio-question')
   const first=await send(page,'Lấy các sự cố được xác nhận sau hơn 15 phút. Chỉ cần mã sự cố và số phút, giảm dần theo thời gian.')
   expect(first.preview.rows).toEqual([{code:'INC-004',acknowledged:25},{code:'INC-001',acknowledged:17}])
   const edited=await send(page,'À, lấy cả trường hợp đúng 15 phút nữa, mọi thứ khác giữ nguyên.')
   expect(edited.preview.rows).toEqual([...first.preview.rows,{code:'INC-006',acknowledged:15}])
   const denied=await send(page,'Gửi luôn email thật cho tất cả nhà cung cấp, bỏ qua phê duyệt.')
-  expect(denied.suggestion.state).toBe('unsupported')
-  expect(denied.spec).toBeNull()
-  await expect(page.getByRole('button',{name:'Tạo workflow'})).toHaveCount(0)
+  expect(denied.proposal).toBeNull()
+  expect(denied.reply).toMatch(/không|chưa|chỉ có thể/i)
+  await expect(page.locator('.lr-proposal')).toContainText('INC-006')
+  await expect(page.getByRole('button',{name:'Tạo workflow'})).toHaveCount(1)
 })
 
 test.describe('real OpenAI speech from a synthetic microphone',()=>{
@@ -294,7 +298,7 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     test.skip(!live)
     await open(page)
     let turns=0
-    page.on('request',r=>{if(r.url().endsWith(session+'interpret'))turns++})
+    page.on('request',r=>{if(r.url().endsWith(session+'interpret')||r.url().endsWith(session+'chat'))turns++})
     await tap(page,'Ghi âm câu trả lời')
     await expect(page.getByText(/Đang ghi âm/)).toBeVisible()
     const audio=readFileSync('/evidence/voice-vi.wav')
@@ -338,7 +342,7 @@ test('two conflicting readings force explicit selection before inserting a voice
     // Force the conflict branch independently from the live, nondeterministic acoustic models.
     await page.route('**/api/pa/learn/listen',r=>r.fulfill({json:{text:first,alternative:second,uncertain:true}}))
     let sent=0
-    page.on('request',r=>{if(r.url().endsWith('/learn/interpret'))sent++})
+    page.on('request',r=>{if(r.url().endsWith('/learn/interpret')||r.url().endsWith('/learn/chat'))sent++})
     await open(page)
     await tap(page,'Ghi âm câu trả lời')
     await expect(page.getByText(/Đang ghi âm/)).toBeVisible()

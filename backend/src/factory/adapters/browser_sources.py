@@ -51,10 +51,11 @@ class HttpSources:
         self.settings = settings
         self.transport = transport
 
-    def read(self, kind):
+    def read(self, kind, *, sample_only=False):
         ensure(kind in {"rest", "sheets", "excel"}, "UNKNOWN_FEED")
         config = json.loads(self.settings.read_text()) if self.settings.is_file() else {}
         demo = kind not in config
+        ensure(not sample_only or demo, "PRIVATE_CONNECTOR")
         item = {} if demo else config[kind]
         url = f"http://pa_graph:8000/samples/{kind}" if demo else endpoint(kind, item)
         headers = {"Accept": "application/json"}

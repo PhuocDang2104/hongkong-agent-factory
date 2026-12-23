@@ -18,7 +18,7 @@ for(const {name,locale,terms} of cases)test('PCM microphone '+name,async({baseUR
     const page=await browser.newPage({baseURL})
     page.setDefaultTimeout(18000)
     let submitted=0
-    page.on('request',r=>{if(r.url().endsWith('/learn/interpret'))submitted++})
+    page.on('request',r=>{if(r.url().endsWith('/learn/interpret')||r.url().endsWith('/learn/chat'))submitted++})
     page.on('pageerror',error=>{throw error})
     await page.goto('/?view=recorder&lang='+locale)
     const lang=(vi:string,en:string)=>locale==='vi'?vi:en

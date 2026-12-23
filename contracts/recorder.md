@@ -4,6 +4,28 @@ Only the SSH-only test build exposes this surface. The public site, Enterprise s
 console keep their own routes and identities. Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
+## Shared conversation on the test build
+
+* POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas
+  and in Recorder. A turn includes the locale, current view, scoped browser preferences, recent
+  conversation and the visible review selection. Match draft and job revisions before reading
+  a preview. Resolve results on the server from the selected batch or the matching run, never
+  from client-supplied rows. Unsaved edits do not represent executed results.
+* Use bounded function calls to read the training graph, apply typed sheet operators without
+  writing, read an internal connector sample or inspect results. No network destination,
+  credentials, SQL, DOM selectors, raw recordings or arbitrary tools from the model.
+  Free conversation needs no workflow state. Questions, hypotheticals and errors preserve
+  the draft, evidence, job, tests, approvals and receipt.
+* A request to change a workflow may return a provisional plan. Only the user's separate
+  POST /api/pa/learn/adopt with a short-lived, session-bound proposal ID can install that
+  exact plan. Recheck graph, job, result and draft. Expired, stale and replayed requests fail
+  closed. A replacement invalidates prior review. Approval and execution remain in Review.
+  Uploads and explicitly shared demonstrations use the existing interpret contract.
+* Conversation history and user-approved preferences are local to the browser profile and
+  demo role. Let the user switch, start and delete chats, inspect and delete preferences,
+  and reject memory suggestions. Show the OpenAI disclosure before sending. Never forward
+  previous local-only chat archives or the contents of a recorded browser session.
+
 ## Learn from demonstrations
 
 The same session header and isolation rules below apply under /api/pa/learn. Use explicit browser

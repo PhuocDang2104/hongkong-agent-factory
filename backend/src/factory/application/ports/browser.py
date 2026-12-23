@@ -5,7 +5,7 @@ from factory.domain.browser import Feed, Recipe
 
 
 class Sources(Protocol):
-    def read(self, kind: Feed) -> tuple[list[dict], str, bool]: ...
+    def read(self, kind: Feed, *, sample_only: bool = False) -> tuple[list[dict], str, bool]: ...
 
 
 class BrowserCompiler(Protocol):

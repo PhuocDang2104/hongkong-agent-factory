@@ -39,6 +39,8 @@ import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from './
 import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
+import { CanvasAssistant } from './SharedAssistant'
+import { enterpriseEnabled, privateWorkspace } from './deployment'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { useWorkshop } from './useWorkshop'
@@ -829,7 +831,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
         )}
       </main>
-      {assistant && <PersonalAssistant bank={data.bank} agentView={agentView} close={() => openAssistant(false)} />}
+      {assistant && (import.meta.env.VITE_ATOMS_RECORDER==='true'&&!privateWorkspace&&!enterpriseEnabled
+        ? <CanvasAssistant close={()=>openAssistant(false)} view={agentView()} bank={data.bank}
+            section={page==='Office'&&flat?'Canvas':page}
+            summary={run.revision?[run.revision.spec.title,'v'+run.version,run.revision.spec.layout,
+              run.revision.spec.fields.map(f=>f.name).join(', '),run.revision.spec.formula].join(' · '):''}/>
+        : <PersonalAssistant bank={data.bank} agentView={agentView} close={()=>openAssistant(false)} />)}
     </div>
     </Enterprise.Provider>
   )

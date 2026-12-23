@@ -312,11 +312,22 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.flow-items')).not.toContainText('TF-1041')
   await shot(page, 'atoms-channel-preview')
   await click('Chat with personal assistant')
+  expect(sends).toEqual([])
+  const shared=await page.locator('.sol-chat').count()>0
+  if(shared)await page.route('**/learn/chat',r=>{
+    // Echo the request to verify the test-only chat transport. No real channel action.
+    return r.fulfill({json:{reply:r.request().postDataJSON().message,tools:[],memory:null,proposal:null}})
+  })
   await page.locator('.pa-input').fill('Dùng SmartBot cho Zalo thế nào?')
   await page.locator('.pa-input').press('Enter')
-  await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → VNPT')
-  await expect(page.locator('.pa-turn')).toContainText('SmartBot · Trả lời')
-  expect(sends).toEqual([])
+  if(shared){
+    await expect(page.locator('.sol-answer')).toContainText('Dùng SmartBot cho Zalo thế nào?')
+    expect(sends.map(url=>new URL(url).pathname)).toEqual(['/api/pa/learn/chat'])
+  }else{
+    await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → VNPT')
+    await expect(page.locator('.pa-turn')).toContainText('SmartBot · Trả lời')
+    expect(sends).toEqual([])
+  }
 })
 
 test('private deployment disables external links, voice and upload routes', async ({ page, request }) => {

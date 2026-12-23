@@ -10,12 +10,28 @@ Khi máy đã có alias SSH được cấp quyền và cổng 8104 đang trống
 ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8104:127.0.0.1:8104 gcloud_phuoc
 ```
 
+## Một cuộc trò chuyện trên Canvas và Recorder
+
+Mở [Canvas](http://127.0.0.1:8104/?view=canvas&lang=vi), bấm biểu tượng **Trợ lý cá nhân** rồi thử các câu dưới đây với dữ liệu mô phỏng. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) bằng liên kết trong khung chat để tiếp tục với cùng hồ sơ và địa chỉ truy cập.
+
+1. Nhắn “Mình hơi đuối, còn 15 phút trước buổi demo. Nên làm gì đầu tiên?” rồi chuyển sang Recorder và hỏi “Mình còn bao nhiêu phút?”. Cả hai lượt chỉ là hội thoại.
+2. Thử “Hãy nhớ gọi mình là An”. Xem đúng nội dung rồi bấm **Lưu ghi nhớ**. Tạo cuộc trò chuyện mới bằng nút **+** và hỏi “Bạn nhớ mình muốn được gọi là gì không?”. Mở **Ghi nhớ** để xem hoặc xóa. Xóa một ghi nhớ vẫn giữ tin nhắn gốc trong lịch sử. Có thể xóa cuộc trò chuyện riêng qua nút thùng rác trên thanh lịch sử.
+3. Thử “Tra Google Sheets mẫu, hóa đơn của PO-008 chênh bao nhiêu đồng?”. Nhãn trên câu trả lời cho biết PA đã dùng nguồn nào. REST, Sheets và Excel chỉ cho chat đọc API mô phỏng. Nếu quản trị viên chuyển nguồn sang tài khoản riêng, công cụ chat sẽ từ chối nguồn đó.
+4. Thử “Tạo workflow lọc sự cố có thời gian xác nhận từ 15 phút trở lên kể cả đúng 15, sắp xếp giảm dần, giữ đủ cột”. Kiểm tra các bước và bấm **Tạo bản nháp**. Tiếp tục theo các nút duyệt đến **Kiểm thử hai bộ dữ liệu**. Chọn **Mẫu ban đầu** và hỏi “Mã sự cố nào mất đúng 15 phút?”. Kỳ vọng trả lời INC-006 và giữ nguyên kết quả kiểm thử.
+5. Thử “Nếu bỏ mốc đúng 15 thì bớt dòng nào?” rồi “Sửa bản nháp để chỉ lấy trên 15 phút, giữ nguyên thứ tự”. Câu hỏi đầu chỉ để thảo luận. Khi thực sự muốn sửa, kiểm tra đề xuất và chọn **Thay bản nháp**. Đây là thao tác bỏ lượt kiểm thử và duyệt trước đó. Khi cần giữ nguyên, bấm **Bỏ qua**. Đề xuất hết hạn sau 10 phút hoặc khi trạng thái liên quan thay đổi.
+
+Lịch sử dùng tối đa 40 lượt mỗi cuộc trò chuyện trong bộ nhớ trình duyệt. Mỗi lần gửi câu hỏi, PA gửi cho OpenAI tối đa 12 lượt gần đây, 12 sở thích đã lưu và thông tin của màn hình hiện tại. Chỉ dùng dữ liệu mô phỏng. Canvas gửi tóm tắt agent và mẫu nghiệp vụ khớp theo vai trò nếu có. Dữ liệu bảng kết quả được lấy qua công cụ khóa theo phiên và lựa chọn hiện tại. Chế độ Agent web chỉ chia sẻ trạng thái và số bước. Chat không nhận bộ định vị DOM, giá trị đã ghi, video hoặc quyền thao tác trên tab khác. Lịch sử của giao diện cũ vốn chỉ lưu cục bộ không được chuyển sang model.
+
+Chọn chat mới chỉ đặt lại cuộc trò chuyện. Bản nháp và trạng thái Factory vẫn thuộc không gian làm việc. Mỗi vai trò mô phỏng có vùng lưu riêng trong trình duyệt. Dùng cùng tab khi đăng nhập theo vai trò. Bản nháp, workflow và đề xuất trên VM nằm trong RAM, có thể mất sau khi dịch vụ khởi động lại. Trò chuyện và ghi nhớ trình duyệt không đồng bộ qua thiết bị.
+
+Cách viết [prompt và vòng gọi công cụ](../../backend/src/factory/adapters/models/conversation.py) tham khảo việc điều chỉnh cách trả lời theo tình huống trong [Codex](https://github.com/openai/codex/blob/main/codex-rs/models-manager/prompt.md) và tách câu hỏi khỏi yêu cầu thao tác trong [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/prompts/snippets.ts). Vòng [function calling](https://developers.openai.com/api/docs/guides/function-calling) của Sol giới hạn 3 lần gọi công cụ mỗi lượt, không ghi nội dung suy luận vào lịch sử. Server kiểm tra từng tham số, kiểm thử bản nháp trên bộ dữ liệu thứ hai và xác nhận đúng phiên trước khi chấp nhận đề xuất. Việc gửi ra ngoài, duyệt, áp dụng và thực thi không nằm trong danh sách công cụ của chat.
+
 ## Thử bằng video có sẵn
 
 1. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
 2. Xem video, bỏ những khung hình không cần gửi. Nhấn vào ảnh để tua. Muốn thêm ảnh, dừng video tại vị trí mong muốn rồi bấm **Thêm khung hiện tại**. Khi đã chọn 12 ảnh, bỏ một ảnh trước khi thêm. Để trống phần ghi chú nếu muốn thử chỉ bằng hình.
 3. Kiểm tra tóm tắt phần sẽ gửi, tích ô đồng ý rồi bấm **Phân tích bản ghi**. Mở **PA đã thấy gì trong video?** để xem nhận xét và các mốc thời gian. Kiểm tra cột, điều kiện, nguồn và đầu ra ở cuối bản nháp. Với video này, cần chọn đúng INC-004 và INC-001 theo thứ tự giảm dần, có đội SRE và DBA.
-4. Thử nhắn “Lấy cả trường hợp đúng 15 phút, giữ nguyên thứ tự và các cột.” Kiểm tra có thêm INC-006. Nếu chưa rõ nên dùng mốc nào, bắt đầu một chat mới với “Lọc các sự cố chậm phản hồi, mình chưa rõ ngưỡng.” Trợ lý sẽ hỏi lại.
+4. Thử nhắn “Lấy cả trường hợp đúng 15 phút, giữ nguyên thứ tự và các cột.” Xem lại các bước rồi chọn **Thay bản nháp**. Kiểm tra có thêm INC-006. Nếu chưa rõ nên dùng mốc nào, bắt đầu một chat mới với “Lọc các sự cố chậm phản hồi, mình chưa rõ ngưỡng.” Trợ lý sẽ hỏi lại.
 5. Bấm **Tạo workflow → Xác nhận nhiệm vụ → Dựng workflow → Kiểm thử hai bộ dữ liệu**. Kiểm tra **Mẫu ban đầu** và **Lượt mới**. Mở **Thử đổi một ô**, đổi thời gian của INC-006 thành 99 rồi chạy lại. Chọn **Bỏ thay đổi** để trở về số liệu gốc.
 6. Chỉ **Duyệt bản thử → Áp dụng trong sandbox → Chạy và ghi bảng mẫu** mới sinh biên nhận. Chạy lại cùng dữ liệu và bản phát hành phải trả lại biên nhận trước đó. Sửa yêu cầu tạo phiên bản mới và loại bỏ kết quả kiểm thử, duyệt và biên nhận của phiên bản cũ.
 
@@ -101,10 +117,12 @@ git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtur
 git apply --directory="$path" "qa/pa-$h.patch"
 install -m 700 "$path/scripts/vnpt-gcp" "qa/vnpt-gcp-$h"
 git rev-parse HEAD > "$path.base"
-for step in api compat web display-tools deploy extension examples surface learn qa regression; do
+for step in api compat web display-tools deploy chatcheck extension examples surface learn qa regression; do
   bash "qa/vnpt-gcp-$h" "recorder-$step" "$h"
 done
 ```
+
+`recorder-chatcheck` kiểm tra giao diện và bộ nhớ bằng phản hồi giả trong Chrome. `recorder-conversation` chạy thêm các kịch bản dùng Sol thật trên Canvas, Recorder và màn hình Duyệt với dữ liệu mô phỏng.
 
 `recorder-extension` kiểm tra tệp ZIP tải từ web, ghi biểu mẫu và chạy lại với hai dòng dữ liệu. Khi được phép gọi model thật, chạy thêm `recorder-extensionlive` để kiểm tra quyền tạm thời trên hai tab HTTPS mô phỏng và ghép kết quả Factory đã có biên nhận. Bộ kiểm thử dùng hồ sơ Chrome tạm trên VM và lệnh [Extensions.triggerAction](https://chromedevtools.github.io/devtools-protocol/tot/Extensions/#method-triggerAction).
 

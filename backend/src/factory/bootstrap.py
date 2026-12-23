@@ -123,6 +123,13 @@ def teaching_service():
     return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
 
 
+def pa_conversation(learning):
+    from .adapters.browser_sources import HttpSources
+    from .adapters.models.conversation import SolConversation
+    from .application.services.conversation import Conversation
+    return Conversation(learning, SolConversation(), HttpSources())
+
+
 def browser_agents(learning):
     from .adapters.browser_sources import HttpSources
     from .application.services.browser import BrowserAgents

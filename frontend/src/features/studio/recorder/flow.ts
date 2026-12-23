@@ -1,3 +1,5 @@
+import {scoped} from '../employee'
+
 export type Sign = 'invoice_minus_po' | 'po_minus_invoice'
 export type Scope = 'exceptions' | 'all'
 export type Action = 'open' | 'map_po' | 'map_amount' | 'lookup' | 'zero' | 'formula_plus' | 'formula_minus' | 'save' | Sign | Scope
@@ -102,7 +104,7 @@ let transient = ''
 function session() {
   if (!transient) transient = crypto.randomUUID()
   try {
-    const key = 'atoms.recorder.browser.v1'
+    const key = scoped('atoms.recorder.browser.v1')
     const existing = localStorage.getItem(key)
     if (existing) return existing
     localStorage.setItem(key, transient)

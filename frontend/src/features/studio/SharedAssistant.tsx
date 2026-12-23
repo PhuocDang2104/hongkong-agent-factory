@@ -1,0 +1,189 @@
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
+import {ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, History, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
+import {useLanguage} from './language'
+import {ChatReply} from './ChatReply'
+import type {Bank} from './bank'
+import {useConversation, type AppView, type ChatTurn} from './conversation'
+import {nameOf, describe, type Draft} from './recorder/learn/contracts'
+import {Dictation, ReadAloud} from './recorder/learn/Voice'
+import {agentGuide, describeView, type AgentView} from './agentGuide'
+import {dismissDialog} from './factoryMotion'
+import './shared-assistant.css'
+
+type Talk=ReturnType<typeof useConversation>
+type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean
+  lock?:(busy:boolean)=>void;extra?:ReactNode;draft?:Draft|null;intro?:string;close?:()=>void;bank?:Bank}
+
+function Controls({chat}:{chat:Talk}){
+  const {t}=useLanguage()
+  const [open,show]=useState(false)
+  const {lib,busy}=chat
+  const memory=t('Ghi nhớ','Memory')
+  return <div className="sol-controls">
+    <div className="sol-row">
+      <label className="sol-history"><History/>
+        <select aria-label={t('Lịch sử trò chuyện','Chat history')} value={lib.selected} disabled={busy}
+          onChange={e=>chat.choose(e.target.value)}>
+          {lib.threads.map(x=><option key={x.id} value={x.id}>
+            {x.turns[0]?.user.slice(0,50)||t('Trò chuyện mới','New chat')}</option>)}
+        </select><ChevronDown/></label>
+      <button disabled={busy} className="sol-memory" aria-expanded={open} onClick={()=>show(!open)}>
+        <Bookmark/>{memory}{lib.notes.length?' · '+lib.notes.length:''}</button>
+      <button disabled={busy} aria-label={t('Trò chuyện mới','New chat')} title={t('Trò chuyện mới','New chat')} onClick={chat.start}><Plus/></button>
+      {!!chat.turns.length&&<button disabled={busy} aria-label={t('Xóa cuộc trò chuyện','Delete chat')}
+        onClick={chat.discard}><Trash2/></button>}
+    </div>
+    {open&&<section className="sol-notes" aria-label={memory}>
+      <strong>{t('Những điều bạn đã lưu','Saved preferences')}</strong>
+      <p>{t('Mình dùng các ghi nhớ này trong mọi cuộc trò chuyện trên trình duyệt này. Xóa ghi nhớ vẫn giữ nội dung chat cũ.',
+        'These preferences apply across chats in this browser. Removing an item keeps past conversations.')}</p>
+      {lib.notes.map(note=><div key={note} className="sol-row"><span>{note}</span>
+        <button disabled={busy} aria-label={t('Quên ','Forget ')+note} onClick={()=>chat.forget(note)}><Trash2/></button></div>)}
+      {!lib.notes.length&&<p>{t('Thử nói “Nhớ gọi mình là An nhé”. Mình sẽ hỏi trước khi lưu.',
+        'Try “Remember to call me Sam”. I’ll ask before saving.')}</p>}
+    </section>}
+  </div>
+}
+
+function Options({turn,chat,disabled}:{turn:ChatTurn;chat:Talk;disabled:boolean}){
+  const {t}=useLanguage()
+  const action=turn.proposal, note=turn.memory
+  return <>
+    {note&&<section className="sol-offer">
+      <b>{note.action==='remember'?t('Lưu cho lần sau?','Remember for later?'):t('Quên điều này?','Forget this?')}</b>
+      <p>{note.text}</p>
+      <div className="sol-row">
+        <button className="sol-accept" disabled={disabled} onClick={()=>chat.remember(turn,true)}>
+          {note.action==='remember'?t('Lưu ghi nhớ','Save memory'):t('Quên ghi nhớ','Forget preference')}</button>
+        <button disabled={disabled} onClick={()=>chat.remember(turn,false)}>{t('Bỏ qua','Dismiss')}</button>
+      </div>
+    </section>}
+    {action&&<section className="sol-offer">
+      <small>{t('Xem trước','Preview')} · {nameOf(t,action.program.source)} · {action.count} {t('dòng','rows')}</small>
+      <strong>{action.title}</strong>
+      <ol>{action.program.steps.map((s,i)=><li key={i}>{nameOf(t,s.skill)} · {describe(s,t)}</li>)}</ol>
+      {action.replaces&&<p>{action.phase?
+        t('Thay bản nháp sẽ đặt lại lượt duyệt và kiểm thử hiện tại.','Replacing this draft resets its review and test results.'):
+        t('Thao tác này thay bản nháp hiện tại.','This will replace your current draft.')}</p>}
+      <div className="sol-row">
+        <button className="sol-accept" disabled={disabled} onClick={()=>void chat.adopt(turn)}>
+          {action.replaces?t('Thay bản nháp','Replace draft'):t('Tạo bản nháp','Create draft')}</button>
+        <button disabled={disabled} onClick={()=>chat.dismiss(turn)}>{t('Bỏ qua','Dismiss')}</button>
+      </div>
+    </section>}
+    {turn.applied&&<small className="sol-done"><Check/>{t('Đã áp dụng vào bản nháp','Applied to draft')}</small>}
+  </>
+}
+
+function ToolUse({turn}:{turn:ChatTurn}){
+  const {t}=useLanguage()
+  const tools=turn.tools.filter(tool=>tool.name!=='suggest_memory')
+  if(!tools.length)return null
+  const labels:Record<string,string>={
+    read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
+    graph_details:t('Tra graph','Graph lookup'),read_connector:t('API mẫu','Sample API'),
+    propose_workflow:t('Kiểm tra bản nháp','Draft check')}
+  return <div className="sol-sources">{tools.map((tool,i)=><small key={i}>
+    {labels[tool.name]}{tool.source?' · '+tool.source:''}
+    {tool.count!==null?' · '+tool.count+' '+t('dòng','rows'):''}</small>)}</div>
+}
+
+export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank}:Props){
+  const {t,language,vi,setLanguage}=useLanguage()
+  const chat=useConversation(language,t,view,adopt,lock,bank)
+  const {thread,turns,problem,text,write,ask,pending}=chat
+  const busy=!!disabled||chat.busy||chat.stale
+  const canvas=view.page==='canvas'
+  const title=t('Trợ lý cá nhân','Personal assistant')
+  const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
+  const draftHint=draft?.suggestion
+  return <div className="sol-chat">
+    <div className="sol-heading">
+      <span className="sol-spark"><Sparkles/></span>
+      <div><b>{title}</b><small>{context}</small></div>
+      {close&&<><button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
+        aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
+        <button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button></>}
+    </div>
+    <Controls chat={chat}/>
+    <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>
+      {extra}
+      {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
+        {t('Mở Skill Recorder','Open Skill Recorder')}<ArrowUpRight/></a>}
+      {!turns.length&&!draftHint&&<div className="sol-welcome">
+        <h2>{greeting}</h2>
+        <p>{t('Bạn có thể hỏi chuyện, tra dữ liệu hoặc cùng mình xây một quy trình.',
+          'Ask me a question, look up data or work through a new workflow.')}</p>
+        {[t('Mình đang ở đâu trong ứng dụng?','Where am I in the app?'),
+          t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
+          t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')].map(q=>
+          <button key={q} disabled={busy} onClick={()=>{write(q);chat.input.current?.focus()}}>{q}<ArrowUpRight/></button>)}
+      </div>}
+      {draftHint&&<div className="sol-context">
+        <small>{t('Bản nháp đang mở','Open draft')}</small>
+        <p>{draftHint.reply}</p>
+        {draftHint.choices.map(choice=><button key={choice} disabled={busy} onClick={()=>void ask(choice)}>{choice}</button>)}
+        {!turns.length&&<ReadAloud disabled={busy} text={draftHint.reply}/>}
+      </div>}
+      {turns.map((item,i)=><div className="sol-turn" key={item.id}>
+        <p className="sol-user">{item.user}</p>
+        <ToolUse turn={item}/>
+        <div className="sol-answer"><ChatReply text={item.reply}/></div>
+        {i===turns.length-1&&<>
+          <Options turn={item} chat={chat} disabled={busy}/>
+          {!canvas&&item.reply.length<=750&&<ReadAloud disabled={busy} text={item.reply}/>}
+        </>}
+      </div>)}
+      {pending&&<div role="status" className="sol-wait"><span/>{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
+      {problem&&<p role="alert">{problem}</p>}
+      {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
+    </div>
+    <div className="sol-compose">
+      <form onSubmit={e=>{e.preventDefault();void ask()}}>
+        <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
+          value={text} maxLength={2000} readOnly={busy} autoComplete="off"
+          aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
+          placeholder={t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
+        <div className="sol-row">
+          {!canvas&&<Dictation key={thread.id} disabled={busy} insert={words=>{write((text+' '+words).trim().slice(0,2000));chat.input.current?.focus()}}/>}
+          {pending==='chat'?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
+            <button type="submit" className="sol-send" disabled={busy||!text.trim()}
+              aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
+        </div>
+      </form>
+      <small>{chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
+        t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho OpenAI.','Chats saved locally. Send only synthetic data to OpenAI.')}</small>
+    </div>
+  </div>
+}
+
+export function CanvasAssistant({close,section,view,summary,bank}:{
+  close:()=>void;section:string;view?:AgentView;summary:string;bank?:Bank
+}){
+  const {vi,t,language}=useLanguage()
+  const modal=useRef<HTMLDialogElement>(null)
+  const description=view&&describeView(view,vi)
+  const [detail,show]=useState('')
+  const agent=description?[description.name,description.purpose,description.note,
+    description.nodes.map(n=>n.name+' '+n.detail).join(' → ')].join(' · '):summary
+  useLayoutEffect(()=>{
+    const panel=modal.current!,opener=document.activeElement
+    panel.showModal()
+    panel.querySelector('textarea')?.focus()
+    return ()=>{panel.close();if(opener instanceof HTMLElement)opener.focus({preventScroll:true})}
+  },[])
+  function dismiss(){dismissDialog(modal.current,close)}
+  return <dialog className="personal-assistant sol-dialog" lang={language} ref={modal}
+    aria-label={t('Trợ lý cá nhân','Personal assistant')} onCancel={e=>{if(e.currentTarget===e.target){e.preventDefault();dismiss()}}}
+    onClick={e=>{if(e.target===e.currentTarget)dismiss()}} onKeyDown={e=>e.stopPropagation()}>
+    <SharedAssistant bank={bank} close={dismiss} view={{page:'canvas',section,agent:agent.slice(0,1600)}}
+      context={description?.name||section}
+      extra={view&&<div className="sol-inspect">
+        <div className="sol-row">{[t('Các bước','Show steps'),t('Sơ đồ','Diagram'),t('Công thức','Formula')].map(item=>
+          <button key={item} aria-pressed={detail===item} onClick={()=>show(detail===item?'':item)}>{item}</button>)}</div>
+        {detail&&<ChatReply text={agentGuide(detail,view,vi)??''}/>}
+      </div>}
+      adopt={()=>location.assign('/?view=recorder&tool=proposal&lang='+language)}/>
+  </dialog>
+}

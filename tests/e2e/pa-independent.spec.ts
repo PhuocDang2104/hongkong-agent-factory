@@ -13,6 +13,15 @@ async function open(page:Page) {
 async function tap(page:Page,name:string|RegExp) {
   await page.getByRole('button',{name,exact:typeof name==='string'}).click()
 }
+async function chatPlan(page:Page){
+  const response=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:96000})
+  await tap(page,'Send')
+  const answer=await (await response).json()
+  expect(answer.proposal,answer.reply).toBeTruthy()
+  const adopted=page.waitForResponse(r=>r.url().endsWith('/learn/adopt'))
+  await tap(page,answer.proposal.replaces?'Replace draft':'Create draft')
+  return {data:await (await adopted).json(),answer}
+}
 async function interpret(page:Page,button:string) {
   const wait=page.waitForResponse(r=>r.url().endsWith('/learn/interpret'),{timeout:110000})
   await tap(page,button)
@@ -95,10 +104,11 @@ test('unfamiliar native sheet, neutral filename, no recorder UI, action trace or
   expect(data.spec.program.steps).toEqual([{skill:'filter',args:['tier','=','1']},{skill:'sort',args:['lag','desc']}])
   await shot(page,'unfamiliar-plan')
   await page.getByRole('textbox',{name:'Message assistant'}).fill('Use tier 2 instead, keep the same sort order.')
-  const revised=(await interpret(page,'Send')).data
+  const revised=(await chatPlan(page)).data
   expect(revised.preview.rows.map((row:{code:string})=>row.code)).toEqual(['BATCH','MON'])
   expect(revised.version).toBe(2)
-  expect(revised.usage).toHaveLength(1)
+  expect(revised.findings).toEqual(data.findings)
+  expect(revised.usage).toHaveLength(0)
 })
 
 test('video with equal operands prompts clarification before any workflow is built',async({page})=>{
@@ -115,7 +125,7 @@ test('video with equal operands prompts clarification before any workflow is bui
   await shot(page,'studio-clarify-video')
   await page.getByRole('textbox',{name:'Message assistant'}).fill(
     'For every row calculate amount minus declared, alias difference. Show only code and difference in original order.')
-  const result=(await interpret(page,'Send')).data
+  const result=(await chatPlan(page)).data
   expect(result.usage.map((v:{stage:string})=>v.stage)).not.toContain('observe')
   expect(result.preview.rows).toEqual([
     {code:'LO-2612-01',difference:0},{code:'LO-2612-02',difference:0},
@@ -152,10 +162,11 @@ test('practice action log and live prompt for a novel task',async({page})=>{
 test('a graph-linked recovery policy supplies the threshold on explicit request',async({page})=>{
   await open(page)
   const box=page.getByRole('textbox',{name:'Message assistant'})
-  await box.fill('Use policy HT-05. List tier one services whose replica delay exceeds its allowed RPO. Return code and lag only.')
-  const {data}=await interpret(page,'Send')
+  await box.fill('Build a workflow. Use policy HT-05. List tier one services whose replica delay exceeds its allowed RPO. Return code and lag only.')
+  const {data,answer}=await chatPlan(page)
   expect(data.suggestion.state).toBe('ready')
-  expect(data.suggestion.reply).toContain('HT-05')
+  expect(answer.tools.map((tool:{name:string})=>tool.name)).toContain('graph_details')
+  expect(answer.reply).toContain('HT-05')
   expect(data.preview.rows).toEqual([{code:'S3',lag:18}])
   expect(data.spec.bindings.services.policies).toContain('HT-05')
   await shot(page,'studio-policy')

@@ -11,7 +11,14 @@ export function useTeaching(initial:Context) {
   const {language,t}=useLanguage()
   const [draft,replace]=useState(initial.draft)
   const [job,build]=useState(initial.job)
-  const [mode,show]=useState<Mode>(()=>new URLSearchParams(location.search).get('tool')==='browser'?'browser':'home')
+  const [mode,show]=useState<Mode>(()=>{
+    const route=new URLSearchParams(location.search).get('tool')
+    if(route==='proposal'&&initial.draft)return 'proposal'
+    if(route==='review'&&initial.job)return 'review'
+    return route==='browser'?'browser':'home'
+  })
+  const [chatBusy,lockChat]=useState(false)
+  const [selection,selectResult]=useState<{batch:Batch;edit?:Edit}>({batch:initial.job?.result?.code??'changed',edit:initial.job?.result?.edit})
   const [text,write]=useState('')
   const [extra,attach]=useState<Program>()
   const [pending,setPending]=useState('')
@@ -22,7 +29,7 @@ export function useTeaching(initial:Context) {
   const log=useJournal()
   const book=useWorkbook(initial.catalog,t,mode==='journal'&&log.active)
   const voice=useDialogue(capture,book,write)
-  const busy=!!pending||stale||voice.finishing
+  const busy=!!pending||stale||voice.finishing||chatBusy
   const editing=mode==='proposal'||mode==='review'&&sameRevision(draft,job?.trace.draft)
   const workspace=mode==='record'&&capture.phase==='ready'?'evidence':mode
   const recording=workspace==='record'||workspace==='evidence'
@@ -53,7 +60,7 @@ export function useTeaching(initial:Context) {
     }
   }
   function go(next:Mode) {
-    if(task.current||recording)return
+    if(task.current||recording||chatBusy)return
     if(next!=='record')voice.clear()
     if(mode==='journal'&&log.active)log.status('paused')
     if(next==='journal'||mode==='journal')book.reset()
@@ -71,14 +78,16 @@ export function useTeaching(initial:Context) {
     if(!stale)fail('')
     show('home')
   }
-  function interpret(message:string,proof?:Proof) {
-    if(!message.trim()&&!proof)return
-    const revise=!!(draft&&editing&&!proof)
+  function adopt(next:Draft){
+    replace(next);build(null);attach(undefined);write('');fail('');show('proposal')
+    selectResult({batch:'changed'})
+  }
+  function interpret(message:string,proof:Proof) {
+    if(!proof.frames?.length&&!proof.actions)return
     return command<Draft>('interpret',{
-      previous:revision(draft),locale:language,revise,consent:true,...proof,
+      previous:revision(draft),locale:language,revise:false,consent:true,...proof,
       ...(message.trim()?{message:message.trim()}:{}),
     },value=>{
-      if(revise&&job?.trace.draft.id===value.id)build(null)
       replace(value)
       write('');attach(undefined)
       show('proposal')
@@ -87,7 +96,7 @@ export function useTeaching(initial:Context) {
   }
   function submit() {
     if(draft?.spec)void command<Workflow>('submit',{draft:revision(draft),job:revision(job)},value=>{
-      build(value);show('review')
+      build(value);selectResult({batch:'changed'});show('review')
     })
   }
   function forget(){
@@ -101,6 +110,6 @@ export function useTeaching(initial:Context) {
     || workspace==='journal'&&log.active ? book.guide:undefined
   return {catalog:initial.catalog,model:initial.model,mode:workspace,recording,busy,pending,error,stale,
     go,discard,capture,book,voice,log,choose,draft,job,editing,previousChanged,text,write,guide,forget,
-    submit,advance,run,evidence,interpret}
+    submit,advance,run,evidence,interpret,adopt,selection,selectResult,lockChat}
 }
 export type Teaching=ReturnType<typeof useTeaching>

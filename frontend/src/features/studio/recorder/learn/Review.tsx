@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowRight, Check, CheckCircle2, ChevronRight, Database, FileCheck2, GitBranch, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { describe, nameOf, stamp, type Batch, type Catalog, type Draft, type Edit, type Spec, type Workflow } from './contracts'
@@ -91,11 +90,12 @@ const phases={
   APPROVED:['Áp dụng trong sandbox','Apply to sandbox','APPLY'],
 } as const
 
-export function Review({job,catalog,busy,advance,run,edit}:{job:Workflow;catalog:Catalog;busy:boolean;
+export function Review({job,catalog,busy,advance,run,edit,selection,selectResult}:{job:Workflow;catalog:Catalog;busy:boolean;
+  selection:{batch:Batch;edit?:Edit};selectResult:(next:{batch:Batch;edit?:Edit})=>void;
   advance:(action:string)=>void;run:(batch:Batch,change?:Edit)=>void;edit?:()=>void}) {
   const {t}=useLanguage()
-  const [batch,pick]=useState<Batch>(job.result?.code??'changed')
-  const [custom,enter]=useState<Edit|undefined>(job.result?.edit)
+  const {batch,edit:custom}=selection
+  const enter=(edit?:Edit)=>selectResult({batch,edit})
   const active=job.phase==='APPLIED'
   const action=job.phase!=='APPLIED'&&job.phase!=='BLOCKED'?phases[job.phase]:undefined
   const rows=job.report?.[batch==='sample'?'rows':'changed']??[]
@@ -123,7 +123,7 @@ export function Review({job,catalog,busy,advance,run,edit}:{job:Workflow;catalog
       <p className="lr-small">{t('Đã kiểm tra liên kết skill, phát lại, thay số liệu và thứ tự dòng, cấu trúc cột và giới hạn ghi.',
         'Checked skill bindings, replay, changed values and order, output schema and write scope.')}</p>
       <div className="lr-bar">
-        <label className="lr-choice">{t('Dữ liệu','Data')}<select disabled={busy} value={batch} onChange={e=>{pick(e.target.value as Batch);enter(undefined)}}>
+        <label className="lr-choice">{t('Dữ liệu','Data')}<select disabled={busy} value={batch} onChange={e=>selectResult({batch:e.target.value as Batch})}>
           <option value="changed">{t('Lượt mới','Changed batch')}</option><option value="sample">{t('Mẫu ban đầu','Original sample')}</option>
         </select></label>
         {numeric.length>0&&<button disabled={busy} onClick={()=>custom?enter(undefined):setField(String(input.rows[0].code),numeric[0])}>

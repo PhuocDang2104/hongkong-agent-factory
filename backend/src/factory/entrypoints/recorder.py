@@ -15,7 +15,8 @@ from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
 from factory.adapters.browser_package import extension_archive
-from factory.bootstrap import browser_agents, recorder_services, teaching_service, voice_sessions
+from factory.bootstrap import browser_agents, pa_conversation, recorder_services, teaching_service, voice_sessions
+from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
 from factory.domain.sheets import Edit, Program, execute
@@ -27,6 +28,7 @@ workshops, assistant = recorder_services()
 learning = teaching_service()
 live = voice_sessions(learning)
 browser = browser_agents(learning)
+conversation = pa_conversation(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -53,7 +55,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
+        limit = {"/api/pa/learn/chat": 235_000,
+                 "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
     response = await call_next(request)
@@ -158,6 +161,16 @@ def prepare_browser(session: Session, body: Prepare):
 @app.get("/api/pa/learn/context")
 def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
+
+
+@app.post("/api/pa/learn/chat")
+def chat(session: Session, body: Chat):
+    return conversation.reply(session, body)
+
+
+@app.post("/api/pa/learn/adopt")
+def adopt(session: Session, body: Adoption):
+    return conversation.adopt(session, body.ticket)
 
 
 @app.post("/api/pa/learn/preview")
