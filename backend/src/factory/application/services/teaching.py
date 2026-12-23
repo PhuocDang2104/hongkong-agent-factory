@@ -144,6 +144,8 @@ class Learning:
             catalog = self.catalog()
             if demo.actions:
                 execute(catalog, demo.actions)
+            if demo.live_draft:
+                execute(catalog, demo.live_draft)
             result = self.infer(catalog, demo, old)
             with self.lock:
                 space = self.current(session)
@@ -183,6 +185,9 @@ class Learning:
         context = {"locale": demo.locale, "catalog": planner_context(catalog, demo.locale, hint),
                    "report": findings, "evidence": refs, "conversation": turns, "previous": prior,
                    "latest_user_message": message}
+        if demo.live_draft:
+            # A reviewed hint is never an action log or an evidence reference.
+            context["live_draft"] = demo.live_draft.model_dump()
         spec = preview = None
         for attempt in range(2):
             suggestion, meta = self.provider(self.teacher.plan, context)

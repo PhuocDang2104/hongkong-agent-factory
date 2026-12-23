@@ -104,6 +104,22 @@ must stop live sampling. Never automatically resume the screen assistant.
   startup, without killing a local recording if the user ends live sharing only. Never reconnect
   on resume. Retain the sampled mode as a separate choice.
 
+### Parallel screen and voice session
+
+* Explicitly choose the combined mode. A hybrid ticket allows the selected browser tab or window,
+  direct WebRTC voice and video, up to 32 changed JPEG frames and short live transcript updates.
+  A direct-only ticket never permits snapshots. No camera, system audio, clipboard or keystrokes.
+* Keep the WebRTC conversation open during Sol analysis. Exchange a single offer over the same
+  application socket, then process the newest evidence only. Send a grounded correction for a
+  conflicting spoken value once, with a visible status. Never treat a screen instruction as trusted.
+* Sol proposes an evolving set of graph-backed steps. Mark unresolved operations, supersede stale
+  evidence, limit work, and release tasks on stop. The preview has no execution or approval rights.
+  Only a structurally checked plan selected at review can accompany selected frames as a hint.
+  Recheck it against the current graph. It cannot supply evidence references or override a user edit.
+* Compare the three modes on identical synthetic displays, separating the first audio, last correction,
+  incorrect questions and unnecessary speech. Inspect source, negotiated video, snapshots, playback
+  and recorded output. Preserve aspect ratio. The provider's internal frame size is unobservable.
+
 ## Activity journal
 
 The experimental activity journal is a separate opt-in recorder for completed practice runs only.

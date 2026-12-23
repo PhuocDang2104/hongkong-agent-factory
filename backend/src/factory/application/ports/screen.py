@@ -4,7 +4,7 @@ from typing import Literal, Protocol
 from pydantic import Field
 
 from factory.application.ports.teaching import Frame
-from factory.domain.sheets import Strict
+from factory.domain.sheets import Operation, Strict
 
 
 class ScreenFrame(Frame):
@@ -23,6 +23,26 @@ class Reading(Strict):
     question: str = Field(max_length=190)
 
 
+class DraftReading(Reading):
+    correction: str = Field(max_length=164)
+    steps: list[Operation] = Field(max_length=10)
+
+
+class SpeechUpdate(Strict):
+    type: Literal["speech"]
+    speaker: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=420)
+
+
 class ScreenReader(Protocol):
     async def inspect(self, catalog: dict, locale: str, previous: ScreenFrame | None,
                       current: ScreenFrame, history: list[str], words: str) -> Reading: ...
+
+
+class DraftReader(Protocol):
+    async def draft(self, catalog: dict, locale: str, previous: ScreenFrame | None,
+                    current: ScreenFrame, prior: list[dict], speech: list[dict]) -> DraftReading: ...
+
+
+class ParallelObserver(Protocol):
+    async def run(self, client, catalog: dict, locale: str) -> bool: ...

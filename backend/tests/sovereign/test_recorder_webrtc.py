@@ -50,7 +50,7 @@ def test_offer_requires_one_h264_sender_and_data_channel():
 def test_signaling_cannot_carry_media_and_abandoned_peers_are_closed(monkeypatch, terminal):
     releases = []
 
-    async def exchange(locale, offer):
+    async def exchange(locale, offer, hybrid=False):
         return "opaque", "answer"
 
     async def release(key):

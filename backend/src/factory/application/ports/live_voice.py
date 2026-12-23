@@ -12,12 +12,12 @@ class VoiceRequest(Strict):
     locale: Language
     source: Literal["sheet", "tab"]
     screen: bool = False
-    transport: Literal["socket", "webrtc"] = "socket"
+    transport: Literal["socket", "webrtc", "hybrid"] = "socket"
     surface: Literal["browser", "window"] | None = None
 
     @model_validator(mode="after")
     def scope(self):
-        ensure(self.transport != "webrtc" or self.screen, "SCREEN_CONSENT_REQUIRED")
+        ensure(self.transport == "socket" or self.screen, "SCREEN_CONSENT_REQUIRED")
         ensure(self.screen == (self.surface is not None) and (not self.screen or self.source == "tab"),
                "SCREEN_CONSENT_REQUIRED")
         return self

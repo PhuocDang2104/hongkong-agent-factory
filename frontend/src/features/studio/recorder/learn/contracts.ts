@@ -57,7 +57,7 @@ export type Workflow = Revision & {
 }
 export type Context = {model:string; catalog:Catalog; draft:Draft|null; job:Workflow|null}
 export type ImageFrame = {ms:number;jpeg:string}
-export type Proof = {frames?:ImageFrame[];actions?:Program}
+export type Proof = {frames?:ImageFrame[];actions?:Program;live_draft?:Program}
 export type Guidance = {text:string;answers:{label:string;apply:()=>void}[]}
 export const revision = (item?:Revision | null) => ({id:item?.id ?? null,version:item?.version ?? 0})
 export const sameRevision = (a?:Revision|null,b?:Revision|null)=>!!a && !!b && a.id===b.id && a.version===b.version

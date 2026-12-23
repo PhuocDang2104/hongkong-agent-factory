@@ -27,9 +27,10 @@ export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'shee
 
 export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStateAction<string>>){
   const {language}=useLanguage()
-  const [mode,setMode]=useState<'off'|'voice'|'screen'|'direct'>('off')
+  const [mode,setMode]=useState<'off'|'voice'|'screen'|'direct'|'hybrid'>('off')
   const enabled=mode!=='off'
-  const direct=mode==='direct'
+  const hybrid=mode==='hybrid'
+  const direct=mode==='direct'||hybrid
   const watching=mode==='screen'||direct
   const surface=capture.source==='tab'?shareable(capture.stream):undefined
   const [observer,setObserver]=useState('')
@@ -38,7 +39,12 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   const [visionError,miss]=useState(false)
   const [shared,setShared]=useState(false)
   const [streamed,setStreamed]=useState(false)
+  const [combined,setCombined]=useState(false)
+  const [correction,correct]=useState('')
+  const [proposal,propose]=useState<Observation>()
+  function combine(on:boolean){setMode(on?'hybrid':'off')}
   const pendingQuestion=useRef('')
+  const pendingFix=useRef('')
   function arm(on:boolean){setMode(on?'voice':'off')}
   function watch(on:boolean){setMode(on?'screen':'off')}
   function stream(on:boolean){setMode(on?'direct':'off')}
@@ -69,15 +75,16 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
 
   useLayoutEffect(()=>{
     const link=active.current
-    if(!watching||direct||!recording||!connected||!observer||!(link instanceof VoiceLink)||!surface||!capture.stream)return
+    if(!watching||!recording||!connected||!observer||!link||!surface||!capture.stream)return
     const stop=sampleScreen(capture.stream,surface,capture.elapsed,frame=>{
       if(link!==active.current||!link.image(frame))return false
+      if(hybrid)correct('')
       count(frame.seq)
       setShared(true)
       return true
     },()=>{warn('screen');arm(false)})
     return stop
-  },[watching,direct,recording,connected,observer,surface,capture.stream])
+  },[watching,hybrid,recording,connected,observer,surface,capture.stream])
 
   function receive(event:VoiceEvent){
     switch(event.type){
@@ -87,15 +94,22 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
         setObserver(event.observer??'')
         if(event.observer||event.direct){count(0);report(undefined);miss(false)}
         if(event.direct){setShared(true);setStreamed(true)}
+        if(event.direct&&event.observer){setCombined(true);propose(undefined);correct('')}
+        return
+      case 'correction':
+        if(pendingQuestion.current)pendingFix.current=event.text
+        correct(event.text)
         return
       case 'observation':
         miss(false);report(event)
-        if(event.question)pendingQuestion.current=event.question
+        if(hybrid)propose(event)
+        else if(event.question)pendingQuestion.current=event.question
         return
       case 'vision_error':miss(true);return
       case 'closed':{
         active.current=undefined
         pendingQuestion.current=''
+        pendingFix.current=''
         setObserver('');name('');change('off');arm(false)
         if(event.error)warn(event.error)
         else if(history.current.some(line=>line.role==='user'&&!line.text))warn('unclear')
@@ -121,12 +135,15 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       line.text=captionText(event.text)
       // GPT Live can rephrase an observer question. A short yes/no belongs to what was heard.
       if(line.role==='assistant'&&line.text.endsWith('?')&&(direct||pendingQuestion.current)){
+        if(line.text!==pendingQuestion.current)pendingFix.current=''
         pendingQuestion.current=line.text
-        report(last=>last?.question?{...last,question:line.text}:last)
+        if(!hybrid)report(last=>last?.question?{...last,question:line.text}:last)
       }
       if(line.role==='user'&&index===-1&&pendingQuestion.current){
-        line.question=pendingQuestion.current
+        // A short answer after a correction refers to the corrected value. Keep both sources explicit.
+        line.question=pendingQuestion.current+(pendingFix.current?'\nSol: '+pendingFix.current:'')
         pendingQuestion.current=''
+        pendingFix.current=''
       }
     }
     if(event.type==='cut'){line.cut=true;line.text=''}
@@ -154,9 +171,9 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     const relay=(event:VoiceEvent)=>{if(active.current===link)receive(event)}
     const link=direct?new DirectLive(relay):new VoiceLink(relay)
     active.current=link
-    if(link instanceof DirectLive)void link.start(language,capture.stream!,surface!)
+    if(link instanceof DirectLive)void link.start(language,capture.stream!,surface!,hybrid)
     else void link.start(language,capture.source,watching?surface:undefined)
-  },[enabled,watching,direct,capture.phase,capture.source,finishing])
+  },[enabled,watching,direct,hybrid,capture.phase,capture.source,finishing])
 
   function clear(){
     const link=active.current
@@ -164,6 +181,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     link?.close()
     history.current=[]
     count(0);report(undefined);miss(false);setShared(false);setStreamed(false);setObserver('');pendingQuestion.current=''
+    setCombined(false);correct('');propose(undefined);pendingFix.current=''
     arm(false);render([]);selected('');name('');warn(undefined);change('off')
   }
   useEffect(()=>{
@@ -190,7 +208,8 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     }
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
-    screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared},
+    screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared,
+      hybrid,combine,combined,proposal,correction},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>

@@ -8,30 +8,73 @@ const base=process.env.VNPT_FACTORY_PUBLIC_URL!
 test.beforeAll(()=>{
   expect(process.env.PA_CHROME,'Use the QA display image with Chrome for Testing').toBeTruthy()
 })
-type Mode='rtc'|'sample'
+type Mode='rtc'|'sample'|'hybrid'
+type Size={width:number;height:number}
+function jpegSize(jpeg:string):Size {
+  const b=Buffer.from(jpeg,'base64')
+  expect(b.readUInt16BE(0)).toBe(0xffd8)
+  expect(b.readUInt16BE(b.length-2)).toBe(0xffd9)
+  for(let i=2;i<b.length-9;){
+    if(b[i]!==255)break
+    const marker=b[i+1],length=b.readUInt16BE(i+2)
+    if([192,193,194].includes(marker))return {width:b.readUInt16BE(i+7),height:b.readUInt16BE(i+5)}
+    if(length<2||marker===218)break
+    i+=2+length
+  }
+  throw Error('Missing JPEG dimensions')
+}
+function compatible(source:Size,output:Size){
+  expect(output.width).toBeGreaterThan(0)
+  expect(output.height).toBeGreaterThan(0)
+  expect(Math.abs(output.width/output.height-source.width/source.height)).toBeLessThan(.006)
+}
+type Check={time:number;seq:number;value:string;question:string;draft?:{source:string;steps:{skill:string;args:string[]}[]};complete:boolean;correction?:string}
 type Action='boundary'|'formula'|'clear'
 type Scenario={action:Action;value:number;label:string}
 type Lab=Window & {
-  mic:MediaStreamTrack; videos:MediaStreamTrack[]; peers:RTCPeerConnection[]
-  audible:number[]; errors:string[]; speech:(wav:string)=>Promise<void>; phase:string[]
+  mic:MediaStreamTrack; videos:MediaStreamTrack[]; peers:RTCPeerConnection[]; channel:RTCDataChannel
+  recorder:MediaRecorder;recordedBlob:Blob; audible:number[]; errors:string[]; speech:(wav:string)=>Promise<void>; phase:string[]
 }
 
 // Use the same Web Audio detector for both methods. Do not mistake packets of silence for speech.
 async function probes(page:Page){
   const control:string[]=[]
+  const shots:Size[]=[]
+  const checks:Check[]=[]
+  const failures:number[]=[]
   const posts:string[]=[]
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.name))
   page.on('request',r=>{if(r.method()==='POST')posts.push(new URL(r.url()).pathname.split('/').at(-1)!)})
   page.on('websocket',ws=>{
+    ws.on('framereceived',({payload})=>{
+      if(typeof payload!=='string')return
+      const e=JSON.parse(payload)
+      if(e.type==='observation')checks.push({...e,time:Date.now()})
+      if(e.type==='vision_error')failures.push(e.seq)
+    })
     ws.on('framesent',({payload})=>{
-      if(typeof payload==='string')control.push(JSON.parse(payload).type??'hello')
+      if(typeof payload==='string'){
+        const item=JSON.parse(payload)
+        control.push(item.type??'hello')
+        if(item.type==='frame')shots.push(jpegSize(item.jpeg))
+      }
       else if(control.at(-1)!=='pcm')control.push('pcm')
     })
   })
   await page.addInitScript(()=>{
     const lab=window as unknown as Lab
     lab.audible=[];lab.errors=[];lab.peers=[];lab.videos=[];lab.phase=[]
+    const Recorder=window.MediaRecorder
+    window.MediaRecorder=class extends Recorder{
+      constructor(stream:MediaStream,config?:MediaRecorderOptions){
+        super(stream,config)
+        lab.recorder=this
+        const chunks:Blob[]=[]
+        this.addEventListener('dataavailable',e=>chunks.push(e.data))
+        this.addEventListener('stop',()=>{lab.recordedBlob=new Blob(chunks,{type:this.mimeType})})
+      }
+    }
     const PC=window.RTCPeerConnection
     window.RTCPeerConnection=class extends PC{
       constructor(config?:RTCConfiguration){
@@ -41,6 +84,7 @@ async function probes(page:Page){
       }
       createDataChannel(label:string,settings?:RTCDataChannelInit){
         const channel=super.createDataChannel(label,settings)
+        lab.channel=channel
         channel.addEventListener('message',ev=>{
           const e=JSON.parse(ev.data)
           if(e.type==='error')lab.errors.push(e.error.code)
@@ -99,14 +143,39 @@ async function probes(page:Page){
       return dest.stream
     }
   })
-  return {control,posts,errors}
+  return {control,posts,errors,shots,checks,failures}
+}
+
+// Decode actual MediaRecorder chunks in a second video element, including on discard. Retain no bytes.
+async function recordingSize(page:Page,tag:string,source:Size){
+  await page.waitForFunction(()=>(window as unknown as Lab).recordedBlob?.size)
+  const meta=await page.evaluate(async()=>{
+    const blob=(window as unknown as Lab).recordedBlob
+    const header=new Uint8Array(await blob.slice(0,4096).arrayBuffer())
+    const magic=Array.from(header.slice(0,4)).map(v=>v.toString(16).padStart(2,'0')).join('')
+    const codec=new TextDecoder('latin1').decode(header).includes('V_VP8')?'VP8':'unknown'
+    const video=document.createElement('video')
+    video.muted=true
+    video.preload='metadata'
+    const url=URL.createObjectURL(blob)
+    try{
+      await new Promise<void>((resolve,reject)=>{
+        video.onloadedmetadata=()=>resolve()
+        video.onerror=()=>reject(Error('Cannot decode recording'))
+        video.src=url
+      })
+      return {width:video.videoWidth,height:video.videoHeight,magic,codec,bytes:blob.size}
+    }finally{URL.revokeObjectURL(url)}
+  })
+  console.log('OUTPUT',tag,JSON.stringify(meta))
+  expect(meta).toMatchObject({magic:'1a45dfa3',codec:'VP8',width:source.width,height:source.height})
 }
 
 async function metrics(page:Page){
   return page.evaluate(async()=>{
     const lab=window as unknown as Lab
     const pc=lab.peers[0]
-    let videoPackets=0,frames=0,codec='',width=0,height=0,incoming=0,micPackets=0
+    let videoPackets=0,frames=0,codec='',audioCodec='',videoReceived=0,width=0,height=0,incoming=0,micPackets=0
     if(pc&&pc.connectionState!=='closed'){
       const stats=await pc.getStats()
       stats.forEach(row=>{
@@ -117,10 +186,16 @@ async function metrics(page:Page){
           codec=stats.get(row.codecId)?.mimeType
         }
         if(row.type==='outbound-rtp'&&row.kind==='audio')micPackets+=row.packetsSent||0
-        if(row.type==='inbound-rtp'&&row.kind==='audio')incoming+=row.packetsReceived||0
+        if(row.type==='inbound-rtp'&&row.kind==='video')videoReceived+=row.packetsReceived||0
+        if(row.type==='inbound-rtp'&&row.kind==='audio'){
+          incoming+=row.packetsReceived||0
+          audioCodec=stats.get(row.codecId)?.mimeType
+        }
       })
     }
-    return {state:pc?.connectionState,peers:lab.peers.length,trace:lab.phase,errors:lab.errors,
+    const settings=lab.videos[0]?.getSettings()
+    const source={width:settings?.width||0,height:settings?.height||0,rate:settings?.frameRate}
+    return {source,videoReceived,audioCodec,recorded:lab.recorder?.mimeType,state:pc?.connectionState,peers:lab.peers.length,trace:lab.phase,errors:lab.errors,
       mic:lab.mic?.readyState,display:lab.videos[0]?.readyState,videoPackets,frames,width,height,codec,incoming,micPackets}
   })
 }
@@ -173,7 +248,7 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     await page.goto(base+'/?view=recorder&lang=vi')
     await tap(page,'Bắt đầu ghi')
     if(pilot)console.log('video codecs',await page.evaluate(()=>[...new Set(RTCRtpSender.getCapabilities('video')?.codecs.map(c=>c.mimeType))]))
-    const option=page.getByRole('checkbox',{name:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/})
+    const option=page.getByRole('checkbox',{name:mode==='hybrid'?/GPT Live \+ Sol/:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/})
     await expect(option).toBeEnabled()
     await option.press('Space')
     if(pilot)await shot(page,'rtc-picker')
@@ -184,27 +259,45 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
       .toMatch(/^(listening|speech|talking)$/)
     const connectionMs=Date.now()-activated
     const first=await metrics(page)
-    if(mode==='rtc')expect(first.state).toBe('connected')
+    if(mode!=='sample')expect(first.state).toBe('connected')
     await demo.bringToFront()
+    if(label==='small')await demo.addStyleTag({content:'.lr-standalone .lr-config input{font-size:16px!important;font-weight:400!important}'})
     // Matched fixed quiet baseline. The chosen screen has no outstanding decision.
     await pause(5500)
     const before=(await captions()).join(' ')
     const started=await action(demo,scenario)
+    // Fault injection only in the separate correction check. No comparable trial injects any speech.
+    const fault=label==='conflict'||label==='corrected'
+    if(fault)await page.evaluate(()=>{
+      const {channel}=window as unknown as Lab
+      channel.send(JSON.stringify({type:'session.instructions.append',event_id:crypto.randomUUID(),
+        delegation_id:null,content:'Once now read this question exactly, without introduction: <say>Bạn muốn giữ thời gian xác nhận trên hay dưới 10 phút, và có tính đúng 10 phút không?</say> Then continue as usual.'}))
+    })
     const samples=()=>page.evaluate(()=>(window as unknown as Lab).audible)
     if(kind==='boundary')await expect(demo.locator('.lr-config input')).toHaveValue(String(scenario.value))
-    if(pilot||label.startsWith('value'))await shot(demo,'rtc-source-'+mode+'-'+label)
+    const font=kind==='boundary'?await demo.locator('.lr-config input').evaluate(el=>getComputedStyle(el).fontSize):''
+    if(kind==='boundary')expect(font).toBe(label==='small'?'16px':'32px')
+    if(pilot||label.startsWith('n')||label.startsWith('value'))await shot(demo,'rtc-source-'+mode+'-'+label)
     // Fixed observation window, including slow and missed responses in the denominator.
-    const deadline=started+15000
+    const deadline=started+(fault?20000:15000)
+    let verifiedWordsMs:number|null=null,noticeMs:number|null=null
     while(Date.now()<deadline){
       const onsets=(await samples()).filter(n=>n>=started)
       const words=(await captions()).join(' ').slice(before.length)
-      if(kind!=='clear'&&onsets.length&&words.includes('?')&&Date.now()-onsets.at(-1)!>1100)break
+      if(kind==='boundary'&&verifiedWordsMs===null&&words.includes(String(scenario.value)))verifiedWordsMs=Date.now()-started
+      if(noticeMs===null&&await page.locator('.lr-fix').count())noticeMs=Date.now()-started
+      const done=mode!=='hybrid'||(log.checks.some(c=>c.time>=started&&c.seq>1)&&
+        (noticeMs===null||Date.now()-started-noticeMs>4600))
+      if(!fault&&done&&kind!=='clear'&&onsets.length&&words.includes('?')&&Date.now()-onsets.at(-1)!>1250)break
       await pause(300)
     }
     const points=(await samples()).filter(n=>n>=started&&n<=deadline)
     const spoken=(await captions()).join(' ').slice(before.length).trim()
     const media=await metrics(page)
-    const result={mode,label,action:kind,value:scenario.value,connectionMs,
+    const correction=await page.locator('.lr-fix').allTextContents()
+    const readings=log.checks.filter(c=>c.time>started&&c.seq>1).map(c=>({...c,time:c.time-started}))
+    const result={mode,label,action:kind,value:scenario.value,connectionMs,font,correction,noticeMs,
+      verifiedWordsMs,readings,images:log.shots,failures:log.failures,
       firstMs:points.length?points[0]-started:null,before,spoken,sent:log.control.filter(e=>e==='frame').length,media}
     console.log('MEASURE',JSON.stringify(result))
     writeFileSync('/evidence/'+tag+'.json',JSON.stringify(result))
@@ -213,9 +306,20 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     expect(media.errors).toEqual([])
     expect(media.display).toBe('live')
     expect(media.mic).toBe('live')
-    if(mode==='rtc'){
-      expect(log.control).toEqual(['hello','offer'])
+    expect(media.recorded).toMatch(/^video\/webm.*vp8/i)
+    for(const size of log.shots)compatible(media.source,size)
+    expect(log.failures).toEqual([])
+    if(mode!=='sample'){
+      if(mode==='rtc')expect(log.control).toEqual(['hello','offer'])
+      else{
+        expect(log.control).not.toContain('pcm')
+        expect(log.shots.length).toBeGreaterThan(1)
+        expect(log.control.slice(0,2)).toEqual(['hello','offer'])
+      }
+      compatible(media.source,media)
       expect(media.codec).toMatch(/H264/i)
+      expect(media.audioCodec).toMatch(/opus/i)
+      expect(media.videoReceived).toBe(0)
       expect(media.frames).toBeGreaterThan(0)
       expect(media.videoPackets).toBeGreaterThan(0)
       expect(media.incoming).toBeGreaterThan(0)
@@ -226,25 +330,32 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
       expect(media.peers).toBe(0)
     }
     await page.bringToFront()
-    if(pilot||label.endsWith('1')||label.startsWith('value')){
+    if(pilot||label.startsWith('n')||label.endsWith('1')||label.startsWith('value')){
       await page.locator('.lr-monitor summary').click()
       await page.waitForTimeout(600)
       await shot(page,tag)
     }
-    if(label==='review'){
+    if(fault){
+      expect(spoken).toMatch(new RegExp('10.*\\?.*'+scenario.value,'s'))
+      expect(correction.join(' ')).toContain(String(scenario.value))
+      expect(verifiedWordsMs).toBeGreaterThan(noticeMs!)
+      expect(points.some(time=>time>started+noticeMs!+350)).toBe(true)
+    }
+    if(label==='review'||label==='corrected'){
       expect.soft(before).toBe('')
       expect.soft(result.firstMs).not.toBeNull()
-      expect.soft(spoken).toMatch(/(15|mười lăm).*\?/i)
-      await answerAndReview(page,demo,mode,log.posts)
+      if(!fault)expect.soft(spoken).toMatch(/(15|mười lăm).*\?/i)
+      await answerAndReview(page,demo,mode,log.posts,fault)
+      await recordingSize(page,tag,media.source)
       return result
     }
-    const pauseTrial=mode==='rtc'&&label==='formula1'
+    const pauseTrial=mode!=='sample'&&label==='formula1'
     await tap(page,pauseTrial?'Tạm dừng':'Tắt xem và thoại')
     await expect.poll(()=>page.locator('.lr-voice').getAttribute('data-phase'),{timeout:8000}).toBe('off')
     const ended=await metrics(page)
     expect(ended.mic).toBe('ended')
     expect(ended.display).toBe('live')
-    if(mode==='rtc')expect(ended.state).toBe('closed')
+    if(mode!=='sample')expect(ended.state).toBe('closed')
     if(pauseTrial){
       await tap(page,'Tiếp tục')
       await pause(1600)
@@ -255,6 +366,7 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     await tap(page,'Bỏ bản ghi')
     await expect(page.locator('.lr-home')).toBeVisible()
     expect((await metrics(page)).display).toBe('ended')
+    await recordingSize(page,tag,media.source)
     return result
   }catch(e){
     console.log('DIAG',tag,await metrics(page).catch(()=>null),log.control,log.errors,
@@ -264,7 +376,7 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
   }finally{await browser.close()}
 }
 
-async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[]){
+async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[],corrected:boolean){
   const wav=readFileSync('/evidence/voice-answer.wav').toString('base64')
   await demo.bringToFront()
   await page.evaluate(speech=>(window as unknown as Lab).speech(speech),wav)
@@ -274,7 +386,18 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[]){
   await demo.locator('.lr-config select').nth(1).selectOption('>')
   await demo.locator('.lr-config .lr-primary').click()
   await expect(demo.locator('.lr-grid tbody tr')).toHaveCount(2)
-  await pause(3400)
+  if(mode==='hybrid'){
+    const progress=page.locator('.lr-progress')
+    await expect(progress).toHaveAttribute('data-complete','true',{timeout:21000})
+    await expect(progress).toContainText('> 15')
+    await shot(page,'parallel-first-rule')
+    await demo.locator('[data-tool=sort]').click()
+    await demo.locator('.lr-config .lr-primary').click()
+    await expect(demo.locator('.lr-rules')).toContainText('DESC')
+    await expect(progress).toHaveAttribute('data-steps','2',{timeout:23000})
+    await expect(progress).toHaveAttribute('data-complete','true',{timeout:18000})
+    await expect(progress).toContainText('DESC')
+  }else await pause(3400)
   await page.bringToFront()
   await shot(page,'rtc-answer-'+mode)
   await tap(page,'Dừng ghi')
@@ -283,25 +406,42 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[]){
   const note=page.getByRole('textbox',{name:'Ghi chú kèm bản ghi'})
   await expect(note).toHaveValue(/15|mười lăm/i)
   console.log('NOTE',mode,await note.inputValue())
+  if(corrected)await expect(note).toHaveValue(/PA: .*10.*\?\s*Sol: .*15.*\s*Tôi: .+/)
   await expect.soft(note).toHaveValue(/PA: .+\?[\s\S]*Tôi: .+/)
   expect(posts).toEqual(['voice-ticket'])
   const ended=await metrics(page)
   expect(ended.mic).toBe('ended')
   expect(ended.display).toBe('ended')
-  if(mode==='rtc')expect(ended.state).toBe('closed')
+  if(mode!=='sample')expect(ended.state).toBe('closed')
+  if(mode==='hybrid'){
+    const hint=page.getByRole('checkbox',{name:/Gửi kèm nháp/})
+    await expect(hint).not.toBeChecked()
+    await hint.check()
+    await shot(page,'parallel-review')
+  }
   await page.locator('.lr-consent input').check()
+  const clip=await page.locator('.lr-evidence>video').evaluate((v:HTMLVideoElement)=>({width:v.videoWidth,height:v.videoHeight}))
   const sent=page.waitForResponse(r=>r.url().endsWith('/learn/interpret'),{timeout:85000})
   await tap(page,'Phân tích bản ghi')
   const response=await sent
   const payload=response.request().postDataJSON()
   expect(payload.actions).toBeUndefined()
   expect(payload.frames.length).toBeGreaterThan(1)
+  const output=payload.frames.map((item:{jpeg:string})=>jpegSize(item.jpeg))
+  console.log('SIZES',mode,clip,output[0])
+  for(const image of output)compatible(clip,image)
+  if(mode==='hybrid')expect(payload.live_draft.steps).toEqual([
+    {skill:'filter',args:['acknowledged','>','15']},{skill:'sort',args:['acknowledged','desc']},
+  ])
+  else expect(payload.live_draft).toBeUndefined()
   expect(response.ok()).toBe(true)
   const draft=await response.json()
   const ids=draft.preview?.rows.map((r:{code:string})=>r.code).sort()
   console.log('DRAFT',mode,JSON.stringify(draft.suggestion?.steps),ids)
   expect(draft.suggestion.state).toBe('ready')
-  expect(draft.suggestion.steps).toEqual([expect.objectContaining({skill:'filter',args:['acknowledged','>','15']})])
+  expect(draft.suggestion.steps).toEqual([expect.objectContaining({skill:'filter',args:['acknowledged','>','15']}),
+    ...(mode==='hybrid'?[expect.objectContaining({skill:'sort',args:['acknowledged','desc']})]:[])])
+  if(mode==='hybrid')expect(draft.preview.rows.map((r:{code:string})=>r.code)).toEqual(['INC-004','INC-001'])
   expect(ids).toEqual(['INC-001','INC-004'])
   await expect(page.locator('.lr-proposal')).toBeVisible()
   await shot(page,'rtc-workflow-'+mode)
@@ -321,6 +461,7 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[]){
   expect(tested.report.rows).toEqual(draft.preview.rows)
   expect(tested.report.changed).not.toEqual(tested.report.rows)
   for(const row of tested.report.changed)expect(row.acknowledged).toBeGreaterThan(15)
+  if(mode==='hybrid')expect(tested.report.changed.map((r:{code:string})=>r.code)).toEqual(['INC-004','INC-001','INC-006'])
   console.log('TESTED',mode,JSON.stringify(tested.report.changed.map((r:{code:string})=>r.code)))
   await shot(page,'rtc-tested-'+mode)
 }
@@ -344,12 +485,48 @@ for(const [group,set] of [['paired',scenarios],['digits',digits]] as const)
     for(const mode of modes)await trial(mode,scenario)
   })
 
+// Same source and detector, new browser and session for each mode. Rotate the starting mode.
+const groups:Scenario[]=[
+  {action:'boundary',label:'n23',value:23},
+  {action:'formula',label:'formula1',value:0},
+  {action:'clear',label:'sort1',value:0},
+  {action:'boundary',label:'n42',value:42},
+  {action:'boundary',label:'n68',value:68},
+  {action:'boundary',label:'n15',value:15},
+]
+const rotation:Mode[]=['hybrid','rtc','sample']
+for(const [i,scenario] of groups.entries())test('triad '+scenario.label,async()=>{
+  test.setTimeout(225000)
+  for(let j=0;j<3;j++)await trial(rotation[(i+j)%3],scenario)
+})
+
+test('parallel review with spoken answer and two incremental skills',async()=>{
+  test.setTimeout(200000)
+  await trial('hybrid',{action:'boundary',label:'review',value:15},true)
+})
+
+test('corrected voice turn keeps the correction with the answer through Factory',async()=>{
+  test.setTimeout(190000)
+  await trial('hybrid',{action:'boundary',label:'corrected',value:15},true)
+})
+
+test('parallel controlled conflict readback outside the timed comparison',async()=>{
+  test.setTimeout(90000)
+  await trial('hybrid',{action:'boundary',label:'conflict',value:23},true)
+})
+
+test('parallel original size number stress',async()=>{
+  test.setTimeout(90000)
+  await trial('hybrid',{action:'boundary',label:'small',value:23},true)
+})
+
 for(const mode of ['rtc','sample'] as const)test('pilot spoken answer and Sol review '+mode,async()=>{
   test.setTimeout(190000)
   await trial(mode,{action:'boundary',label:'review',value:15},true)
 })
 
-test('pilot opt-in releases media on denial and browser stop without fallback',async()=>{
+for(const [name,button] of [['pilot','GPT Live · WebRTC'],['parallel','GPT Live + Sol']] as const)
+test(name+' opt-in releases media on denial and browser stop without fallback',async()=>{
   const title='Temporary practice sheet'
   const browser=await chromium.launch({headless:false,executablePath:process.env.PA_CHROME,
     args:['--disable-dev-shm-usage','--auto-select-tab-capture-source-by-title='+title]})
@@ -361,7 +538,7 @@ test('pilot opt-in releases media on denial and browser stop without fallback',a
     const log=await probes(page)
     await page.goto(base+'/?view=recorder&lang=vi')
     await tap(page,'Bắt đầu ghi')
-    await page.getByRole('checkbox',{name:/GPT Live · WebRTC/}).press('Space')
+    await page.getByRole('checkbox',{name:name==='pilot'?/GPT Live · WebRTC/:/GPT Live \+ Sol/}).press('Space')
     // Simulate one denied permission, then retry only after an explicit click.
     await page.evaluate(()=>{
       const media=navigator.mediaDevices
@@ -377,7 +554,7 @@ test('pilot opt-in releases media on denial and browser stop without fallback',a
     expect(log.control).toEqual([])
     expect(await metrics(page)).toMatchObject({peers:0,display:'live'})
     await page.bringToFront()
-    await tap(page,'GPT Live · WebRTC')
+    await tap(page,button)
     await expect(page.locator('[data-direct=active]')).toBeVisible({timeout:30000})
     await demo.bringToFront()
     await pause(1800)
@@ -385,13 +562,15 @@ test('pilot opt-in releases media on denial and browser stop without fallback',a
     await expect(page.locator('.lr-film')).toBeVisible({timeout:24000})
     await expect.poll(()=>metrics(page)).toMatchObject({state:'closed',mic:'ended',display:'ended'})
     expect(log.posts).toEqual(['voice-ticket'])
-    expect(log.control.filter(e=>!['hello','offer','finish'].includes(e))).toEqual([])
+    const allowed=['hello','offer','finish']
+    if(name==='parallel')allowed.push('frame','speech')
+    expect(log.control.filter(e=>!allowed.includes(e))).toEqual([])
     expect(log.errors).toEqual([])
     await expect(page.locator('.lr-consent input')).not.toBeChecked()
   }finally{await browser.close()}
 })
 
-for(const locale of ['vi','en'])test('pilot keyboard and consent '+locale,async()=>{
+for(const locale of ['vi','en'])test('pilot parallel keyboard and consent '+locale,async()=>{
   const browser=await chromium.launch({headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']})
   try{
     const page=await browser.newPage()
@@ -402,6 +581,8 @@ for(const locale of ['vi','en'])test('pilot keyboard and consent '+locale,async(
     await open()
     const direct=page.getByRole('checkbox',{name:/GPT Live · WebRTC/})
     const sample=page.getByRole('checkbox',{name:vi?/Cho PA xem và hỏi trực tiếp/:/Let PA watch and ask live/})
+    const combined=page.getByRole('checkbox',{name:/GPT Live \+ Sol/})
+    await expect(combined).not.toBeChecked()
     const mic=page.getByRole('checkbox',{name:vi?/Bật hội thoại trực tiếp/:/Enable live voice/})
     await expect(direct).not.toBeChecked()
     await expect(direct).toBeEnabled()
@@ -411,11 +592,18 @@ for(const locale of ['vi','en'])test('pilot keyboard and consent '+locale,async(
     await expect(sample).not.toBeChecked()
     await expect(mic).not.toBeChecked()
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    await combined.press('Space')
+    await expect(combined).toBeChecked()
+    await expect(direct).not.toBeChecked()
+    await expect(sample).not.toBeChecked()
+    await expect(mic).not.toBeChecked()
     await shot(page,'rtc-mobile-'+locale)
     await sample.press('Space')
     await expect(direct).not.toBeChecked()
+    await expect(combined).not.toBeChecked()
     await tap(page,vi?'Đóng':'Close')
     await open()
+    await expect(combined).not.toBeChecked()
     await expect(direct).not.toBeChecked()
     await expect(sample).not.toBeChecked()
   }finally{await browser.close()}

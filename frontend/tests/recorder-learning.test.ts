@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { mismatchedThreshold } from '../src/features/studio/recorder/learn/liveChecks'
 import { DirectCaptions } from '../src/features/studio/recorder/learn/directLive'
 import { changed, shareable } from '../src/features/studio/recorder/learn/screenSampler'
 import { keyframes } from '../src/features/studio/recorder/learn/media'
@@ -8,6 +9,17 @@ import { compareNoteNumbers, describe } from '../src/features/studio/recorder/le
 import { captionText, sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
 
 const en=(_:string,english:string)=>english
+
+it('only corrects a complete conflicting spoken threshold on the active screen',()=>{
+  const read={type:'observation' as const,seq:2,ms:3000,text:'',question:'',table:'',skill:'filter',
+    issue:'boundary',value:'23'}
+  expect(mismatchedThreshold(read,'Trên 15 phút hay dưới?')).toBe(true)
+  for(const text of ['Có tính đúng 23 phút không?','Trên 2','Giữ dòng nào?','Đúng 23,0?']){
+    expect(mismatchedThreshold(read,text)).toBe(false)
+  }
+  expect(mismatchedThreshold({...read,issue:'none'},'Giữ 10?')).toBe(false)
+  expect(mismatchedThreshold({...read,value:'untrusted'},'Giữ 10?')).toBe(false)
+})
 
 it('keeps simultaneous Live captions separate, even when punctuation comes late',()=>{
   const transcript=new DirectCaptions()

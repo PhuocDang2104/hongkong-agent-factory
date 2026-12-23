@@ -1,6 +1,7 @@
 import { request } from '../flow'
 import { shutdown } from './media'
-import { shareable, type Surface } from './screenSampler'
+import { LiveChecks } from './liveChecks'
+import { shareable, type Sample, type Surface } from './screenSampler'
 import type { MicPhase, VoiceError, VoiceEvent } from './voiceLink'
 
 type Speaker='assistant'|'user'
@@ -51,7 +52,7 @@ export async function gather(pc:RTCPeerConnection,signal:AbortSignal){
   })
 }
 
-// The application socket negotiates SDP only. Media and live captions use one browser peer.
+// Direct sessions only negotiate SDP. Hybrid sessions also carry selected JPEGs and short captions.
 export class DirectLive {
   private task=new AbortController()
   private mic?:MediaStream
@@ -65,6 +66,7 @@ export class DirectLive {
   private timer?:number
   private quiet?:number
   private captions=new DirectCaptions()
+  private checks?:LiveChecks
   private started=false
   private finishing=false
   private notify:(event:VoiceEvent)=>void
@@ -96,7 +98,7 @@ export class DirectLive {
       this.started=true
       this.limit(120000,'incomplete')
       this.state('listening')
-      this.notify({type:'ready',model:'gpt-live-1.2',direct:true})
+      this.notify({type:'ready',model:'gpt-live-1.2',direct:true,observer:this.checks?'gpt-6.2-sol':undefined})
     }else if(event.type==='session.input_transcript.delta'||event.type==='session.output_transcript.delta'){
       const user=event.type==='session.input_transcript.delta'
       const words=this.captions.append(user?'user':'assistant',event)
@@ -106,7 +108,9 @@ export class DirectLive {
         clearTimeout(this.quiet)
         this.quiet=window.setTimeout(()=>this.state('listening'),1150)
       }
+      // Register the question before a synchronous correction can arrive for this word.
       this.notify(words)
+      this.checks?.transcript(words)
     }
   }
 
@@ -121,7 +125,16 @@ export class DirectLive {
     this.audio.createMediaStreamSource(remote).connect(this.audio.destination)
   }
 
-  async start(locale:string,stream:MediaStream,surface:Surface){
+  image(frame:Sample){
+    const ws=this.ws
+    if(!this.checks||!this.started||this.aborted||this.finishing||
+        ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>24000)return false
+    ws.send(JSON.stringify(frame))
+    this.checks.frame(frame.seq)
+    return true
+  }
+
+  async start(locale:string,stream:MediaStream,surface:Surface,hybrid=false){
     if(!directSupported()){this.close('codec');return}
     const {signal}=this.task
     try {
@@ -154,6 +167,13 @@ export class DirectLive {
       pc.addTrack(track,mic)
       this.video=pc.addTransceiver('video',{direction:'sendonly'})
       const channel=this.events=pc.createDataChannel('oai-events')
+      if(hybrid)this.checks=new LiveChecks(locale,(kind,content)=>{
+        if(this.finishing||this.aborted||channel.readyState!=='open')return
+        channel.send(JSON.stringify({type:'session.'+kind+'.append',delegation_id:null,
+          event_id:crypto.randomUUID(),content}))
+      },data=>{
+        if(!this.finishing&&!this.aborted&&this.ws?.readyState===WebSocket.OPEN)this.ws.send(JSON.stringify(data))
+      },this.notify)
       channel.onmessage=e=>void this.receive(e.data).catch(lost)
       channel.onclose=()=>{if(!this.aborted&&!this.finishing)lost()}
       await gather(pc,signal)
@@ -161,7 +181,7 @@ export class DirectLive {
       const sdp=pc.localDescription?.sdp
       if(!sdp||!sdp.includes('H264/90000')){this.close('codec');return}
       const {ticket}=await request<{ticket:string}>('learn/voice-ticket',{
-        locale,source:'tab',consent:true,screen:true,surface,transport:'webrtc',
+        locale,source:'tab',consent:true,screen:true,surface,transport:hybrid?'hybrid':'webrtc',
       },signal)
       if(this.aborted)return
       const url=new URL('/api/pa/learn/realtime',location.href)
@@ -176,6 +196,11 @@ export class DirectLive {
         if(this.aborted)return
         try{
           const reply=JSON.parse(e.data)
+          if(this.finishing)return
+          if(this.checks&&this.started){
+            if(reply.type==='observation'){this.checks.receive(reply);return}
+            if(reply.type==='vision_error'){this.notify(reply);return}
+          }
           if(reply.type!=='answer'||typeof reply.sdp!=='string')throw Error('Answer expected')
           void pc.setRemoteDescription({type:'answer',sdp:reply.sdp}).catch(lost)
         }catch{lost()}
@@ -189,6 +214,8 @@ export class DirectLive {
 
   private stopMedia(){
     clearTimeout(this.quiet)
+    this.checks?.stop()
+    this.checks=undefined
     shutdown(this.mic)
     this.display?.stop()
     void this.video?.sender.replaceTrack(null).catch(()=>{})

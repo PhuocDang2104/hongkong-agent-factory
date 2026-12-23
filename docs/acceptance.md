@@ -1,5 +1,60 @@
 # Nghiệm thu ATOMS
 
+## GPT Live + Sol chạy song song · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mô phỏng](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Chế độ **GPT Live + Sol** dùng một phiên đồng ý riêng. GPT Live nhận hình tab hoặc cửa sổ và mic trực tiếp qua WebRTC. Sol nhận tối đa 32 JPEG khi hình thay đổi và các đoạn hội thoại gần nhất. [Bộ đọc song song](../backend/src/factory/application/services/parallel.py) xử lý mỗi lần một yêu cầu và loại kết quả lỗi thời. Có tối đa 8 lượt đọc lại khi có phụ đề mới. Nháp có nguồn và bước theo graph, hiển thị dấu `?` cho lựa chọn còn thiếu. Nháp đủ tham số được kiểm tra bằng bộ xử lý bảng. Nếu nguồn ngoài chưa có trong graph, PA vẫn có thể hỏi nhưng không tự gán một bảng khác.
+
+[Phần đối chiếu](../frontend/src/features/studio/recorder/learn/liveChecks.ts) chuyển thông tin kiểm tra cho Live. Nếu câu hỏi đã kết thúc chứa chữ số không khớp với ngưỡng Sol đọc, giao diện báo đính chính và yêu cầu Live phát lại con số. Sol cũng có thể đề xuất sửa sai về cột hoặc quan hệ. Cơ chế này phụ thuộc vào độ chính xác của cả hai model, thời điểm phụ đề đến và việc người dùng đã bắt đầu trả lời hay chưa.
+
+### Phương pháp
+
+[So sánh trên Chrome](../tests/e2e/pa-webrtc.spec.ts) qua `recorder-triad` dùng API thật, mic tổng hợp, sáu tình huống và ba chế độ. Mỗi lượt có phiên mới, luân phiên chế độ chạy trước. Cùng màn hình và thao tác, không đưa giá trị vào prompt hay gửi DOM. Ô số trong bảng thực hành trên máy tính tăng từ 16 lên 32 px. Phép so sánh chính dùng giao diện lớn cho cả ba chế độ. Không thể tách riêng tác dụng của cỡ chữ bằng cách so với kết quả của lần phát hành trước.
+
+Đếm từ lúc nhập xong tới tín hiệu Web Audio có RMS trên 0,006. Thời gian mở phiên đo riêng. Lời đầu tiên có thể xuất hiện trước khi PA đọc tới con số. Kiểm tra phụ đề, câu hỏi và nháp để chấm đúng sai. Bài lọc cần đúng ngưỡng, phía cần giữ và cách xử lý dấu bằng. Bài kho cần đúng hai đại lượng và hỏi phép tính hoặc thứ tự. Sắp xếp đã áp dụng cần im lặng trong 15 giây. Các lượt có câu hỏi kết thúc sớm sau khi phát hết. Máy thử chạy trên VM, không đo loa, mic vật lý hoặc đường mạng từ trình duyệt của người dùng.
+
+### Kết quả chính
+
+Thời gian tính bằng mili giây, chưa cộng thời gian kết nối. Cột cuối là thời điểm Sol trả kết quả cho trạng thái màn hình cuối của lượt song song.
+
+| Tình huống | Live WebRTC | Sol đọc ảnh | Live + Sol | Sol trả kết quả |
+| --- | ---: | ---: | ---: | ---: |
+| Mốc 23 phút | 1 982 | 6 113 | 1 956 | 2 875 |
+| Tính chênh lệch trong cửa sổ kho | 3 182 | 4 657 | 1 623 | 2 733 |
+| Đã sắp xếp xong | Im lặng | Im lặng | Im lặng | 3 545 |
+| Mốc 42 phút | 2 099 | 3 987 | 2 275 | 3 441 |
+| Mốc 68 phút | 2 339 | 4 224 | 1 902 | 2 843 |
+| Mốc 15 phút | 1 884 | 3 961 | 2 150 | 3 106 |
+| **Trung vị 5 lượt cần hỏi** | **2 099** | **4 224** | **1 956** | **2 875** |
+| Trung vị mở phiên, gồm chọn nguồn tự động | 1 637 | 2 190 | 2 184 | — |
+
+- Cả ba đúng **6/6**, gồm 4 ngưỡng, 1 câu hỏi về phép tính và 1 lần im lặng đúng lúc. Không lượt nào cần đính chính trong bài chính. Thời gian tới chữ số đúng trong phụ đề ở bốn lượt ngưỡng có trung vị 3,25 giây, 7,24 giây và 3,33 giây theo cùng thứ tự. Phụ đề được đọc định kỳ khoảng 300 ms nên mốc này là ước lượng.
+- Live + Sol bắt đầu hỏi sớm hơn cách Sol đọc ảnh khoảng 54% khi so hai trung vị. Mức chênh 143 ms so với Live riêng chưa đủ để kết luận chế độ nào nhanh hơn một cách ổn định. Cỡ mẫu nhỏ và chủ yếu là các biến thể của cùng bảng. Không có bằng chứng từ 18 phiên này rằng chế độ kết hợp chính xác hơn Live riêng trên giao diện mới.
+- Sol đã tạo bước lọc chờ dấu cho cả bốn ngưỡng và nhận đúng thao tác sắp xếp giảm dần. Ở cửa sổ kho ngoài graph, Sol đề xuất `compute`, nhận ra cột số lượng nhận và số lượng đặt nhưng chưa tạo chương trình do chưa xác định được bảng.
+
+### Đường truyền và bản ghi
+
+- Chrome for Testing 159 và Xvfb trên VM. Đo kích thước đầu vào bằng `getSettings()`, đầu ra WebRTC bằng `getStats()`, kích thước JPEG qua header, bản ghi cục bộ qua mã nhận diện và giải mã trong trình phát độc lập. Tần số nguồn báo 12 fps, tốc độ gửi thực tế phụ thuộc thay đổi trên màn hình.
+- Tab có nội dung 1440 × 900. Cửa sổ có vùng trang 1440 × 900 và cả khung trình duyệt 1448 × 984. Ở hai nguồn, video gửi Live là H.264, JPEG cho Sol và WebM/VP8 cục bộ đều giữ nguyên kích thước nguồn tương ứng. Đối chiếu 15 bản ghi tab, 3 bản ghi cửa sổ và 27 JPEG gửi trực tiếp trong 18 phiên. WebM có tiêu đề EBML `1a45dfa3` và `V_VP8`. Không có âm thanh hệ thống. Live trả âm thanh Opus và phụ đề, không trả luồng video. Trường hợp chỉ gửi ảnh cho Sol dùng PCM trên WebSocket.
+- Giải mã khung hình chọn sau khi dừng ở bài hai bước cho kết quả 1440 × 900. Không quan sát được độ phân giải nội bộ của GPT Live sau khi [lấy mẫu và thu nhỏ hình](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). Chưa thử màn hình 4K, DPI khác hoặc trình duyệt di động thực.
+
+### Từ thao tác đến workflow
+
+Trong bài riêng, Live hỏi sau 2 126 ms và Sol trả nháp còn thiếu dấu sau 4 768 ms. Trả lời bằng giọng Việt tổng hợp, áp dụng dấu lớn hơn rồi sắp xếp giảm dần. Khi thanh ghi vẫn chạy, nháp đã có hai bước `filter(acknowledged, >, 15)` và `sort(acknowledged, desc)`. Kiểm tra chữ số đã chép và tích riêng ô gửi nháp, mặc định tắt. Sau khi đồng ý gửi, server nhận nháp làm gợi ý kèm bằng chứng, không coi nó là nhật ký thao tác. Factory đạt `TESTED` với INC-004, INC-001 ở mẫu đầu và INC-004, INC-001, INC-006 ở mẫu mới. Không thực hiện phê duyệt hay ghi dữ liệu.
+
+### Thử riêng việc đính chính
+
+Ngoài phép so sánh, bài kiểm thử cố ý yêu cầu Live đọc một câu hỏi có mốc 10 khi ô nhập hiển thị 23. Chỉ nhóm thử đính chính đặt trước lỗi, không cấp số đúng cho hai model. Sol đọc đúng 23 lúc 2 884 ms. Ứng dụng đợi hết câu hỏi để tránh coi chữ số đang đọc dở là sai. Thông báo sửa xuất hiện lúc 5 512 ms. Phụ đề có câu “Mình đính chính, giá trị bạn vừa nhập là 23” lúc 8 306 ms, có tín hiệu phát tiếng sau thông báo. Những mốc này tính từ thao tác và minh họa chi phí của một lần sửa, không phải số đo chung. Bài thử riêng với chữ số 16 px cũng cho đúng 23 trong một phiên.
+
+Khi rà soát, phát hiện ghi chú có thể chỉ ghép câu trả lời với câu hỏi cũ nếu lời đính chính là câu trần thuật. Bản sau giữ riêng dòng của Sol cùng câu hỏi và câu trả lời khi cần sửa. Bài `recorder-corrected` trên bản cuối đặt trước câu hỏi sai mốc 10 với ô nhập 15. Sol đọc 15 sau 2 879 ms. Thông báo hiện sau 5 048 ms và con số đúng xuất hiện trong phụ đề lời sửa sau 7 562 ms. Đối chiếu ghi chú có đủ lời hỏi, dòng Sol đính chính 15 và lời trả lời bằng tiếng Việt. Kiểm tra cả nháp gửi đi, chương trình đã dựng và hai bảng kết quả đều dùng ngưỡng 15. WebM xuất ra 1440 × 900, VP8, 333 766 byte.
+
+### Bản phát hành và bằng chứng
+
+Bản thử đầu được dựng và triển khai trên `phuoc-web-vm` qua `scripts/vnpt-gcp`, gốc `64b1faf`, SHA-256 patch `4c36aebca92357236a524ed4521cdcca8d702f7acb8c8a3710d85ee9c829bc44`. Mã ứng dụng giữ nguyên trong hai snapshot bổ sung kiểm thử. Bài đo chính `recorder-triad` dùng `684ed6b404892757299ffc399e940d1146515142dee2fa0daca973ec7001a072`. Bài `recorder-parallel` có kiểm tra đính chính dùng `d300973cf6b90873107fd27ed62b8c5023b090b4e9cb5241bc3aca154cc0ff15`. Bản cuối sau sửa cách ghép ghi chú có SHA-256 `192cded9fc00e6f278b5eabfa8ff1ca493d60b5f36cb1765f3f5d1ca9f99ae66`. Sửa đổi này nằm sau bước hỏi, không thay video, cỡ chữ, prompt hoặc giao thức gửi ảnh của phép đo chính. Đọc `qa/pa-<nhóm>-<mã>.log`, `evidence/recorder/<mã>/ab-*.json`, `rtc-answer-hybrid.png`, `parallel-review.png` và `rtc-tested-hybrid.png` trên VM. Chỉ dùng hình và tiếng tổng hợp.
+
+Ruff, ESLint, TypeScript, Docker build, 76 kiểm thử backend, 7 kiểm thử tương thích và 150 kiểm thử frontend đạt. Thử cấp hoặc từ chối mic, dừng chia sẻ từ trình duyệt, ngắt phiên, tạm dừng và tiếp tục, bàn phím và giao diện Việt, Anh ở 390 × 844. Chỉ cập nhật web, recorder và pa_graph của `vnpt-factory-test` trên cổng 8104. Kiểm tra main trên VM sạch và 15 container thuộc các dự án khác giữ nguyên ID cùng image.
+
 ## GPT Live xem tab và cửa sổ qua WebRTC · server test · 23/12/2026
 
 [Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng sự cố](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Bài so sánh](../tests/e2e/pa-webrtc.spec.ts)

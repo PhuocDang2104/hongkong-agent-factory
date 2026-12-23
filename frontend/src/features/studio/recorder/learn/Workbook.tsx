@@ -32,7 +32,7 @@ function ToolInputs({book}: {book:Workbook}) {
     </select></label>
   }
   function text(n:number,name:string,suggestion='',list?:string){
-    return <label>{name}<input value={args[n]} placeholder={suggestion} maxLength={100} list={list}
+    return <label>{name}<input data-literal={n===2||skill==='take'} value={args[n]} placeholder={suggestion} maxLength={100} list={list}
       onChange={e=>change(n,e.target.value)}/></label>
   }
   const alias=text(3,t('Tên cột mới','New column'),'result')

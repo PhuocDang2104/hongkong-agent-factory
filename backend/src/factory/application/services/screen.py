@@ -15,19 +15,10 @@ def safe_phrase(value):
     return text
 
 
-class ObservationBuffer:
-    """At most two stored images plus one in flight. Never queue a backlog of obsolete screens."""
-
-    def __init__(self, reader: ScreenReader, catalog: dict, locale: str):
-        self.reader, self.catalog, self.locale = reader, catalog, locale
-        self.previous: ScreenFrame | None = None
+class FrameWindow:
+    def __init__(self):
         self.latest: ScreenFrame | None = None
-        self.actions: list[str] = []
-        self.asked = set()
-        self.last_request = -100.0
         self.last_frame = -100.0
-        self.words = ""
-        self.revision = 0
 
     def accept(self, frame: ScreenFrame):
         now = monotonic()
@@ -38,6 +29,20 @@ class ObservationBuffer:
         if not index:
             self.last_frame = now
         self.latest = frame
+
+
+class ObservationBuffer(FrameWindow):
+    """At most two stored images plus one in flight. Never queue a backlog of obsolete screens."""
+
+    def __init__(self, reader: ScreenReader, catalog: dict, locale: str):
+        super().__init__()
+        self.reader, self.catalog, self.locale = reader, catalog, locale
+        self.previous: ScreenFrame | None = None
+        self.actions: list[str] = []
+        self.asked = set()
+        self.last_request = -100.0
+        self.words = ""
+        self.revision = 0
 
     def hear(self, delta: str):
         self.words = (self.words + delta)[-420:]

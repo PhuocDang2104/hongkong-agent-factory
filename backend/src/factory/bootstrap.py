@@ -129,4 +129,8 @@ def voice_sessions(learning):
     from .adapters.models.live_webrtc import DirectSession
     from .adapters.models.screen_reader import SolScreenReader
     from .application.services.live_voice import VoiceSessions
-    return VoiceSessions(learning, OpenAIConversation(), GPTLive(SolScreenReader()), DirectSession())
+    from .application.services.parallel import ParallelScreen
+
+    reader = SolScreenReader()
+    return VoiceSessions(learning, OpenAIConversation(), GPTLive(reader), DirectSession(),
+                         DirectSession(ParallelScreen(reader)))

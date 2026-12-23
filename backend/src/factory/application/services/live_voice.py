@@ -10,11 +10,12 @@ from factory.application.services.teaching import Busy, Learning
 
 class VoiceSessions:
     def __init__(self, learning: Learning, provider: Conversation, screen: Conversation | None = None,
-                 direct: Conversation | None = None):
+                 direct: Conversation | None = None, hybrid: Conversation | None = None):
         self.learning = learning
         self.provider = provider
         self.screen = screen
         self.direct = direct
+        self.hybrid = hybrid
         self.grants: dict[str, tuple[float, UUID, VoiceRequest]] = {}
 
     def issue(self, session: UUID, request: VoiceRequest) -> str:
@@ -41,6 +42,8 @@ class VoiceSessions:
                     return
                 catalog = await asyncio.to_thread(self.learning.catalog)
                 provider = self.screen if request.screen else self.provider
+                if request.transport == "hybrid":
+                    provider = self.hybrid
                 if provider is None:
                     raise ValueError("SCREEN_UNAVAILABLE")
                 await provider.run(request, catalog, client)

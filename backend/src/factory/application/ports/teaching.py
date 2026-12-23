@@ -35,10 +35,13 @@ class Demo(Strict):
     message: str = Field(default="", max_length=900)
     frames: list[Frame] = Field(default_factory=list, max_length=12)
     actions: Program | None = None
+    live_draft: Program | None = None
 
     @model_validator(mode="after")
     def check_trace(self):
         ensure(self.consent is True and (self.frames or self.actions or self.message), "EMPTY_INPUT")
+        ensure(not self.live_draft or (self.frames and not self.actions and self.live_draft.steps),
+               "DRAFT_REQUIRES_FRAMES")
         ensure(not self.revise or (self.previous.id and not self.frames and not self.actions), "NEW_MEDIA")
         ensure(all(a.ms < b.ms for a, b in zip(self.frames, self.frames[1:])), "FRAME_ORDER")
         return self

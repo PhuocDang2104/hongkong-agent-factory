@@ -8,7 +8,7 @@ import { WorkbookView } from './Workbook'
 import type { Workbook } from './workbook'
 import type { Dialogue } from './useDialogue'
 import { VoiceControl, VoiceIssue, VoiceOption } from './DialogueView'
-import { ScreenOption, ScreenStatus, SharedReminder } from './ScreenView'
+import { ProgressSteps, ScreenOption, ScreenStatus, SharedReminder } from './ScreenView'
 
 const examples = [
   {id:'one',title:['Sự cố chậm phản hồi','Late incident responses'],icon:MonitorPlay},
@@ -155,6 +155,11 @@ export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture
   const {url,frames,omitted,included}=capture
   const [log,include]=useState(!!actions?.steps.length)
   const [consent,allow]=useState(false)
+  const [attach,setAttach]=useState(false)
+  const {proposal,sent,visionError}=voice.screen
+  const checked=proposal?.complete&&proposal.seq===sent&&!visionError&&included.length>0&&!actions
+    ?proposal.draft:undefined
+  const liveDraft=attach&&checked?checked:undefined
   useEffect(()=>allow(false),[note])
   const [focus,current]=useState<number>()
   const [zoom,magnify]=useState(false)
@@ -163,7 +168,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture
   const index=frames.findIndex(frame=>frame.ms===focus)
   const selected=frames[index]
   const hasLog=log&&!!actions?.steps.length
-  const differences=hasLog?compareNoteNumbers(note,actions):undefined
+  const differences=compareNoteNumbers(note,hasLog?actions:liveDraft)
   const ready=consent && !busy && (!!included.length||hasLog)
   function view(ms:number) {
     current(ms)
@@ -234,6 +239,12 @@ export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture
         {t('Gửi kèm thao tác','Include action log')} · {nameOf(t,actions.source)}</label>
       <ol>{actions.steps.map((step,i)=><li key={i}>{nameOf(t,step.skill)} · {describe(step,t)}</li>)}</ol>
     </div>}
+    {proposal?.draft&&<div className="lr-trace">
+      <ProgressSteps voice={voice}/>
+      {checked&&<label><input type="checkbox" checked={attach} disabled={busy}
+        onChange={e=>{setAttach(e.target.checked);allow(false)}}/>
+        {t('Gửi kèm nháp để Sol đối chiếu với ảnh đã chọn','Include draft for Sol to verify against selected frames')}</label>}
+    </div>}
     {differences&&<div className="lr-voice-warning" role="status">
       <b>{t('Kiểm tra lại số trước khi gửi','Check the numbers before sending')}</b>
       <p>{t('Thao tác dùng ','Applied steps use ')}<strong>{differences.steps}</strong>
@@ -247,10 +258,11 @@ export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture
         <span>{t('Đây là dữ liệu giả lập. Cho phép gửi cho OpenAI.',
           'This is synthetic data. Allow sharing with OpenAI.')}
         <small>{[url?included.length+t(' khung hình',' frames'):'',
+          liveDraft?t('Kèm nháp','Includes draft'):'',
           hasLog?actions!.steps.length+t(' thao tác',' steps'):'',
           note.trim()?t('Kèm ghi chú','Includes note'):''].filter(Boolean).join(' · ')}</small></span></label>
       <button className="lr-primary" disabled={!ready}
-        onClick={()=>send({...(included.length?{frames:included}:{}),...(hasLog?{actions}:{})})}>
+        onClick={()=>send({...(included.length?{frames:included}:{}),...(hasLog?{actions}:{}),...(liveDraft?{live_draft:liveDraft}:{})})}>
         {busy&&<LoaderCircle className="lr-spin"/>}
         {busy?t('PA đang phân tích…','Analyzing…'):t('Phân tích bản ghi','Analyze recording')}<ArrowRight/></button>
     </div>
