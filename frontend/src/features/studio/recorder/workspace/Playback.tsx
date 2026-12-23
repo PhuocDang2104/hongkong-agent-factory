@@ -5,7 +5,8 @@ import {request} from '../flow'
 import {waveBlob} from '../learn/media'
 import type {Desk} from './Apps'
 import {next,type Command} from './model'
-import {cue} from './story'
+import {cue,explains} from './story'
+import {Pip} from './Pip'
 
 export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const {t,language}=useLanguage()
@@ -16,6 +17,8 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const cache=useRef(new Map<string,Blob>())
   const {body,ms}=cue(s,t)
   const op=next(s)
+  const explain=explains(s)
+  const narrate=audio&&explain
   const last=!op&&(s.status==='finished'||s.status==='blocked')
   const playing=s.guide&&s.control==='play'&&!room.pane&&!modalOpen&&(!!op||audio&&last)
   const {revision,speed}=s
@@ -23,7 +26,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
     if(!playing)return
     const controller=new AbortController()
     const {signal}=controller
-    const duration=ms/speed
+    const duration=(s.plan&&!explain?1050:ms)/speed
     const advance=()=>{if(!signal.aborted)room.advance(revision)}
     let timer=0,limit=0
     let player:HTMLAudioElement|undefined
@@ -62,7 +65,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
       player.onerror=fallback
       await player.play()
     }
-    if(audio){
+    if(narrate){
       limit=window.setTimeout(fallback,22000)
       void speak().catch(fallback)
     }else timer=window.setTimeout(advance,duration)
@@ -71,11 +74,11 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
       window.clearTimeout(timer);window.clearTimeout(limit)
       if(player){player.onended=null;player.onerror=null;player.pause();URL.revokeObjectURL(player.src)}
     }
-  },[playing,op,room,revision,speed,ms,body,language,audio])
+  },[playing,op,room,revision,speed,ms,body,language,narrate,s.plan,explain])
   return {audio,failed,waiting,toggle:()=>{setFailed(false);setAudio(!audio)}}
 }
 
-export function Pointer({op,active,person}:{op?:Command;active:boolean;person:string}){
+export function Pointer({op,active,agent}:{op?:Command;active:boolean;agent:boolean}){
   const ref=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const node=ref.current
@@ -89,7 +92,7 @@ export function Pointer({op,active,person}:{op?:Command;active:boolean;person:st
       const x=rect.left+rect.width*.64,y=rect.top+rect.height*.74
       node.style.left=x+'px'
       node.style.top=y+'px'
-      node.dataset.flip=String(x>innerWidth-98)
+      node.dataset.flip=String(x>innerWidth-120)
       node.style.visibility=y>0&&y<innerHeight&&x>0&&x<innerWidth?'visible':'hidden'
     }
     const scroll=control.closest<HTMLElement>('.wk-scroll,.msg-log')
@@ -112,6 +115,6 @@ export function Pointer({op,active,person}:{op?:Command;active:boolean;person:st
     }
   },[op,active])
   return <div ref={ref} className={'wk-pointer'+(active?'':' off')} aria-hidden="true">
-    <MousePointer2 fill="currentColor"/><span>{person}</span>
+    <MousePointer2 fill="currentColor"/>{agent&&<span><Pip motion={active?'working':'idle'}/>ATOMS</span>}
   </div>
 }

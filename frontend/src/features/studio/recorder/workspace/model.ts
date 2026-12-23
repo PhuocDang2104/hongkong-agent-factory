@@ -18,8 +18,10 @@ export type Actor='tour'|'user'|'pa'
 export type Entry={op:Command;actor:Actor;tab:App|'main'}
 export type Control='play'|'pause'|'manual'
 export type Round='lesson'|'teach'|'replay'|'challenge'
-export type Status='working'|'checking'|'finished'|'blocked'
-export type Issue='duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'|'edited'
+export type Status='planning'|'working'|'checking'|'finished'|'blocked'
+export type Plan={actions:(Op|'database'|'sheets')[];revision:string;model:string;requestId:string;
+  outcome:'match'|'review'|'missing'|'duplicate';order:string;delta:number|null}
+export type Issue='planner'|'duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'|'edited'
 export const fields:Field[]=['invoice','po','billed','amount']
 export const standard:Op[]=['read','search','lookup','price',...fields,'forward','save']
 export const appOf:Record<Op,App>={
@@ -28,7 +30,7 @@ export const appOf:Record<Op,App>={
 }
 export type State={
   work:Work;guide:boolean;line:number;source:Source;revision:number;epoch:number;control:Control;speed:number;round:Round;status:Status;
-  app:App;message:Message;steps:Op[];recipe:Op[];entries:Entry[];query:string;
+  app:App;message:Message;plan?:Plan;steps:Op[];recipe:Op[];entries:Entry[];query:string;
   cells:Partial<Record<Field,string>>;rows:(Verified&{line:number;entries:Entry[];steps:Op[]})[];issue?:Issue;
   previous?:Message;practice:Message[]
 }
@@ -40,6 +42,7 @@ export type Action=
   | {kind:'speed';value:number}
   | {kind:'start';round:Round;message:Message}
   | {kind:'reset'}
+  | {kind:'planned';epoch:number;value:Plan}
   | {kind:'checked';value:Verified}
   | {kind:'error';reason:Issue}
   | {kind:'retry'}
@@ -84,8 +87,11 @@ export function next(s:State):Command|undefined{
   if(!s.guide)return
   if(s.status==='finished')return s.round==='lesson'&&another(s)?'another':undefined
   if(s.status!=='working')return
-  const plan=s.recipe.length?s.recipe:standard
-  const op=plan.find(k=>k==='forward'||k==='reverse'?!sign(s):!s.steps.includes(k))
+  // A live run may only use the tools returned by the verified plan for this message.
+  const agent=s.round==='replay'||s.round==='challenge'
+  if(agent&&!s.plan)return
+  const actions=s.plan?.actions??standard
+  const op=actions.find((k):k is Op=>!isApp(k)&&(k==='forward'||k==='reverse'?!sign(s):!s.steps.includes(k)))
   if(!op)return
   if(op==='read'&&s.work.thread&&s.work.thread!==s.message.invoice)return 'messages'
   if(appOf[op]==='sheets'&&s.work.sheet!=='ledger')return 'sheets'
@@ -109,7 +115,7 @@ function begin(s:State,message:Message,round:Round):State{
   if(line>rowCount)return {...s,status:'blocked',issue:'limit'}
   return {...s,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,editor:false,filter:''}},
     line,app:'messages',message,previous:s.message,round,epoch:s.epoch+1,
-    status:'working',control:round==='teach'?'manual':'play',steps:[],entries:[],
+    plan:undefined,status:round==='challenge'||round==='replay'?'planning':'working',control:round==='teach'?'manual':'play',steps:[],entries:[],
     recipe:round==='teach'||round==='lesson'?[]:s.recipe,issue:undefined,query:'',cells:{}}
 }
 export function valid(m:Message){
@@ -180,7 +186,7 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
     const replay=begin(s,msg,'replay')
     return actor!=='user'&&s.control==='pause'?{...replay,control:'pause'}:replay
   }
-  if(s.status==='checking')return s
+  if(s.status==='checking'||s.status==='planning')return s
   const entry={op,actor,tab}
   const entries=[...s.entries.slice(-79),entry]
   const control=actor==='user'?'manual':s.control
@@ -217,6 +223,8 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
   if(isField(op))step.cells={...s.cells,[op]:valueFor(s,op)}
   if(op==='forward'||op==='reverse')step.steps=[...s.steps.filter(k=>k!=='forward'&&k!=='reverse'),op]
   if(op==='save'){
+    if(actor==='pa'&&s.plan&&(s.plan.order!==s.query||s.plan.delta!==delta(s)))
+      return {...s,status:'blocked',issue:'mismatch'}
     if(s.rows.length>=40)return {...s,status:'blocked',issue:'limit'}
     return {...step,status:'checking'}
   }
@@ -228,7 +236,7 @@ function reduce(s:State,a:Action):State{
     case 'work':return edit(s,a.change,a.tab)
     case 'guide':{
       if(s.status==='checking')return s
-      if(!a.enabled)return {...s,guide:false,control:'manual',epoch:s.epoch+1}
+      if(!a.enabled)return {...s,guide:false,plan:undefined,control:'manual',epoch:s.epoch+1}
       if(s.guide)return s
       if(s.source.revision==='local'&&!a.source)return s
       const base=a.source?{...fresh(a.source),work:s.work,app:s.app,epoch:s.epoch}:s
@@ -236,7 +244,7 @@ function reduce(s:State,a:Action):State{
       if(line>rowCount)return {...base,guide:true,control:'manual',status:'blocked',issue:'limit'}
       const message=base.practice.find(m=>!base.rows.some(r=>r.row.invoice===m.invoice))
       if(!message)return {...base,guide:true,control:'pause',status:'finished'}
-      return {...base,guide:true,control:'pause',epoch:s.epoch+1,line,message,issue:undefined,
+      return {...base,guide:true,control:'pause',epoch:s.epoch+1,line,message,issue:undefined,plan:undefined,
         status:'working',steps:[],entries:[],recipe:[],cells:{},query:'',round:'lesson'}
     }
     case 'reset':{
@@ -252,7 +260,16 @@ function reduce(s:State,a:Action):State{
     }
     case 'speed':return [0.75,1,2,4].includes(a.value)?{...s,speed:a.value}:s
     case 'do':return act(s,a)
-    case 'retry':return s.status==='blocked'&&s.issue==='network'?{...s,status:'checking',issue:undefined}:s
+    case 'planned':
+      if(!s.guide||s.epoch!==a.epoch||s.status!=='planning')return s
+      if(a.value.revision!==s.source.revision||!a.value.requestId||a.value.actions[0]!=='read'
+        ||a.value.actions.some(k=>!['database','sheets'].includes(k)&&!Object.hasOwn(appOf,k)))
+        return {...s,status:'blocked',issue:'planner'}
+      return {...s,status:'working',plan:a.value}
+    case 'retry':
+      if(s.status!=='blocked')return s
+      if(s.issue==='planner')return {...s,status:'planning',issue:undefined}
+      return s.issue==='network'?{...s,status:'checking',issue:undefined}:s
     case 'error':return {...s,status:'blocked',issue:a.reason}
     case 'checked':{
       if(s.status!=='checking')return s

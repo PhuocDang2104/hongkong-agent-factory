@@ -1,6 +1,6 @@
 import {request} from '../flow'
 import {remember,restore,type Change} from './work'
-import {apps,expected,fresh,independent,isApp,next,transition,type Action,type App,type Command,type Source,type State,type Verified} from './model'
+import {apps,expected,fresh,independent,isApp,next,standard,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
 
 type Packet=
   | {type:'hello';id:string;app:App}
@@ -181,8 +181,25 @@ export class Room {
     const savingFailed=(!state.guide||action.kind==='work'||action.kind==='reset')?
       !remember(state.work,state.app):this.snap.savingFailed
     this.show({state,savingFailed});this.announce()
-    if(state.status==='checking'&&current.status!=='checking')void this.check(state)
     if(state.epoch!==current.epoch)this.request?.abort()
+    if(state.guide&&state.status==='planning'&&(current.status!=='planning'||state.epoch!==current.epoch))
+      void this.plan(state)
+    if(state.status==='checking'&&current.status!=='checking')void this.check(state)
+  }
+  private async plan(s:State){
+    // Only the owner requests one bounded plan. Arbitrary text, SQL and sheet edits stay in this room.
+    const task=new AbortController()
+    this.request=task
+    try{
+      const value=await request<Plan>('learn/workspace/plan',{
+        revision:s.source.revision,message:s.message,demonstration:s.recipe.length?s.recipe:standard,
+        duplicate:s.rows.some(r=>r.row.invoice===s.message.invoice)
+      },task.signal)
+      if(!task.signal.aborted)this.commit({kind:'planned',value,epoch:s.epoch})
+    }catch(e){
+      if(!task.signal.aborted&&s.epoch===this.snap.state?.epoch)
+        this.commit({kind:'error',reason:(e as Error).message==='409'?'stale':'planner'})
+    }
   }
   private async check(s:State){
     const task=new AbortController()

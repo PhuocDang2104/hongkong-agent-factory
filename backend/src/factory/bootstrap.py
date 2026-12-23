@@ -124,9 +124,10 @@ def teaching_service():
 
 
 def interactive_workspace(learning):
+    from .adapters.models.workspace import ActionPlanner
     from .application.services.workspace import Workspace
     from .sovereign.teaching import SheetWorkshop
-    return Workspace(learning, SheetWorkshop())
+    return Workspace(learning, SheetWorkshop(), ActionPlanner())
 
 
 def pa_conversation(learning):

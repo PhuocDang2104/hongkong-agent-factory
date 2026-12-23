@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck) exec 8>>"$out/build.lock" ;;
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -52,8 +52,9 @@ for kind in ("rest", "sheets", "excel"):
 print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
 assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     ;;
-  recorder-speech|recorder-voicecheck|recorder-livecheck)
+  recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench)
     probe=pa_voice.py
+    if [[ "$1" == recorder-planbench ]]; then probe=workspace_benchmark.py; fi
     if [[ "$1" == recorder-livecheck ]]; then probe=pa_livecheck.py; fi
     if [[ "$1" == recorder-voicecheck ]]; then probe=pa_voicecheck.py; fi
     docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \

@@ -499,3 +499,39 @@ def test_workspace_refuses_unverified_rows(catalog, bad):
         data["message"]["invoice"] = "=1+2"
     response = client.post(BASE + "workspace/check", json=data)
     assert response.status_code == (409 if bad == "revision" else 422)
+
+
+def test_workspace_planner_binds_order_and_denies_wrong_actions(catalog, monkeypatch):
+    from factory.domain.workspace import Plan
+    from factory.entrypoints.recorder import workspace
+
+    client = pa_client()
+    task = work_sample(catalog)
+    body = dict(revision=task["revision"], demonstration=task["steps"], message=task["message"], duplicate=False)
+    proposal = dict(actions=["read", "database", "search", "lookup", "price", "sheets", *task["steps"][4:]],
+                    order="PO-008", outcome="review", delta=-6000000)
+    calls = []
+
+    def planner(value, orders):
+        calls.append(value)
+        return Plan(**proposal), {"model": "test", "request_id": "demo"}
+
+    monkeypatch.setattr(workspace.planner, "plan", planner)
+    path = BASE + "workspace/plan"
+    sample = client.get(BASE + "workspace/orders").json()
+    assert next(row["billed"] for row in sample["orders"] if row["code"] == "PO-008") == 240080000
+    assert client.post(path, json=body | {"selector": "body"}).status_code == 422
+    assert client.post(path, json=body | {"revision": "3" * 64}).status_code == 409
+    assert not calls
+    response = client.post(path, json=body)
+    assert response.status_code == 200 and response.json()["requestId"] == "demo"
+    for key, bad in [("outcome", "match"), ("delta", 0), ("order", "PO-001"), ("actions", ["read", "save"])]:
+        previous = proposal[key]
+        proposal[key] = bad
+        assert client.post(path, json=body).status_code == 503
+        proposal[key] = previous
+    proposal.update(actions=["read"], order="", outcome="duplicate", delta=None)
+    assert client.post(path, json=body | {"duplicate": True}).status_code == 200
+    body["message"]["code"] = "PO-999"
+    proposal.update(actions=["read", "database", "search", "lookup"], outcome="missing")
+    assert client.post(path, json=body).status_code == 200

@@ -20,7 +20,7 @@ export type Change=
 
 export const sampleSource:Source={revision:'local',source:'Workspace',orders:[
   {code:'PO-001',request:'PR-26-001',vendor:'SUP-01',amount:186000000,invoice:'HD-001',billed:186000000},
-  {code:'PO-008',request:'PR-26-008',vendor:'SUP-02',amount:240000000,invoice:'HD-008',billed:240000001},
+  {code:'PO-008',request:'PR-26-008',vendor:'SUP-02',amount:240000000,invoice:'HD-008',billed:240080000},
   {code:'PO-009',request:'PR-26-009',vendor:'SUP-05',amount:80000000,invoice:'HD-009',billed:80000000},
   {code:'PO-010',request:'PR-26-010',vendor:'SUP-01',amount:56000000,invoice:'HD-010',billed:56000000},
   {code:'PO-011',request:'PR-26-011',vendor:'SUP-01',amount:200000000,invoice:'HD-001',billed:200000000},

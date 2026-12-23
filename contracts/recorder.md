@@ -25,6 +25,19 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   origin receive the same state and can send user actions through a room-specific channel. Only one
   owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.
   Record only named operations inside the sample apps. No clipboard snooping, external sites or DOM data.
+* Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
+  The guide speaks in the third person. Only after verification does ATOMS take over, with a
+  distinct pointer and narration for decisions, results or exceptions. The HD-008 practice
+  message bills 240,080,000 VND against PO-008 for 240,000,000 VND. Do not modify graph records.
+* POST /api/pa/learn/workspace/plan accepts a catalog revision, ten validated demonstration
+  operations, one synthetic message and a duplicate flag. Only the room owner requests a plan.
+  The model selects named operations, tab changes, order key, signed difference and outcome
+  (match, review, missing, duplicate). Validate the plan against the demonstration, current
+  order and expected stop conditions. Reject stale revisions, malformed plans and provider
+  failures before playback. No screenshots, selectors, scripts, SQL, coordinates, manual
+  messages or arbitrary workbook data enter the request. Execution stays within the synthetic
+  room. Do not fall back to a scripted agent if the model is unavailable. Manual control and
+  the independent server-side verification of saved rows still apply.
 * GET /api/pa/learn/workspace/orders reads the graph-bound sample purchase orders. Each check uses
   POST /api/pa/learn/workspace/check with that graph revision, a synthetic invoice, recorded steps
   and the visible row. Compile typed actions, verify their dependencies and run the sign rule in

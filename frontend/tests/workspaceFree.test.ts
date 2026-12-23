@@ -30,7 +30,7 @@ describe('Independent workspace',()=>{
   })
   it('aggregates projected numeric data',()=>{
     expect(sql('SELECT count(*) AS n, sum(delta) AS diff, max(amount) AS peak FROM invoices WHERE delta > 0').rows)
-      .toEqual([{n:1,diff:1,peak:240000000}])
+      .toEqual([{n:1,diff:80000,peak:240000000}])
   })
   it.each(['UPDATE orders SET amount = 0','SELECT * FROM orders; SELECT * FROM orders',
     'SELECT missing FROM orders','SELECT * FROM elsewhere','SELECT * FROM orders LIMIT -1',

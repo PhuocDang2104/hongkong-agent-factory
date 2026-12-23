@@ -56,7 +56,7 @@ body:has(.wk){margin:0;background:white}
 .wk-picker>div button{justify-content:start;gap:10px}
 .wk-picker small{margin-left:auto}
 .wk-nav{gap:4px;padding:5px 11px;border-bottom:1px solid #c8ced8;background:white;min-width:0}
-.wk-nav button{height:33px;font-weight:520;font-size:12.5px;color:#354252;flex-shrink:0}
+.wk-nav>button{height:33px;font-weight:520;font-size:12.5px;color:#354252;flex-shrink:0}
 .wk-nav>button:not([class]){padding:6px;border-radius:50%}
 .wk-address{flex:1;gap:10px;min-width:0;margin:0 6px;background:#eff3f8;height:33px;border-radius:20px;padding:0 10px 0 5px}
 .wk-address>svg{background:#fff;border-radius:20px;width:23px;height:23px;padding:5px;stroke-width:2}
@@ -87,7 +87,7 @@ body:has(.wk){margin:0;background:white}
  .wk-tabs .wk-tab-slot .wk-close,.wk .wk-plus,.wk-nav :is(.wk-teach,.wk-tape) span{display:none}
  .wk-picker{margin-right:1px}
  .wk-nav{padding:4px 6px;gap:1px}
- .wk-nav button{font-size:11.5px;gap:4px;padding:4px 6px}
+ .wk-nav>button{font-size:11.5px;gap:4px;padding:4px 6px}
  .wk-address{margin-inline:4px;gap:3px;padding-right:5px}
  .wk-address input{font-size:12px}
 }
@@ -95,7 +95,7 @@ body:has(.wk){margin:0;background:white}
  .wk-stage{grid-template-rows:36px 39px minmax(0,1fr)}
  .wk-tabs{gap:0;padding:3px 3px 0}
  .wk .wk-tab-slot{padding-inline:4px}
- .wk .wk-tab-slot .wk-pop,.wk-nav>button:not([class]),.wk-address>svg,.wk-nav button.wk-challenge svg{display:none}
+ .wk .wk-tab-slot .wk-pop,.wk-nav>button:not([class]),.wk-address>svg,.wk-nav>button.wk-challenge svg{display:none}
  .wk-tabs button:not(.wk-tab),.wk-tabs a,.wk-picker summary{padding:4px}
  .wk-tabs .wk-tab{font-size:11px}
  .wk-tab svg{width:13px;height:13px}

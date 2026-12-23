@@ -18,7 +18,7 @@ from factory.adapters.browser_package import extension_archive
 from factory.bootstrap import (
     browser_agents, interactive_workspace, pa_conversation, recorder_services, teaching_service, voice_sessions,
 )
-from factory.domain.workspace import Check
+from factory.domain.workspace import Check, PlanInput
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -170,6 +170,11 @@ def catalog(session: Session):
 @app.get("/api/pa/learn/workspace/orders")
 def workspace_orders(session: Session):
     return workspace.sources()
+
+
+@app.post("/api/pa/learn/workspace/plan")
+def workspace_plan(session: Session, body: PlanInput):
+    return workspace.plan(session, body)
 
 
 @app.post("/api/pa/learn/workspace/check")

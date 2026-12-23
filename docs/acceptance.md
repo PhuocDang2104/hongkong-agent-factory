@@ -1,5 +1,43 @@
 # Nghiệm thu ATOMS
 
+## Pip · Workspace trên server test · 23/12/2026
+
+- Mẫu E thay biểu tượng A trong thanh địa chỉ, chú thích và nhãn con trỏ của ATOMS. Pip nghiêng đầu, đảo mắt khi lập kế hoạch hoặc kiểm tra, vỗ cánh nhẹ khi thao tác và đứng yên khi tạm dừng hoặc kết thúc. Chế độ giảm chuyển động giữ nguyên hình tĩnh. Bản ghi mẫu của người dùng vẫn dùng mũi tên đen.
+- [Workspace](http://127.0.0.1:8104/?view=workspace&lang=vi) chạy tại `127.0.0.1:8104` trong `vnpt-factory-test` trên `phuoc-web-vm`. Dùng `scripts/vnpt-gcp` với mã `dc9b2d793a17c660c16ae232a49768ebea7ff9ff9176d11c539f3e6a9974da75` trên mốc VM `006b329`. ESLint, TypeScript, Ruff, 173 bài frontend, 104 bài backend và build đều đạt.
+- 9 bài Chrome Workspace đạt, gồm tiếng Việt và tiếng Anh, bàn phím, giảm chuyển động, chiều rộng 390 px và chạy lại qua ba tab riêng. Con trỏ khớp 12/12 mục tiêu trong lượt tự chạy. Đã giữ tạm phản hồi lập kế hoạch để kiểm tra lúc chờ và giả lập lỗi 503. Lượt tự chạy dùng Sol thật. Không chạy lại bài thuyết minh riêng cho thay đổi icon này.
+- Ảnh `pip-thinking.png`, `atoms-agent.png`, `atoms-decision.png` và `pip-mobile.png` nằm trong `evidence/recorder/dc9b2d793a17c660c16ae232a49768ebea7ff9ff9176d11c539f3e6a9974da75/`. Bản xem chuyển động lặp dùng đúng SVG và CSS từ giao diện, đã kiểm tra riêng trong Chrome, tại `evidence/recorder/f31c76d310401875dfaaaad298af3ae3166ea1d66785047c92a9dacabd82e8bc/pip-motion.svg`.
+
+## Workspace · người dùng làm mẫu và ATOMS thực hiện · 23/12/2026
+
+[Mở Workspace](http://127.0.0.1:8104/?view=workspace&lang=vi) · [Benchmark](workspace-benchmark.md)
+
+- Bỏ Orb. Khi vào từ Skill Recorder, người xem thấy thông báo trước bản ghi mẫu, có thể dừng đếm ngược hoặc xem ngay. Con trỏ đen đi kèm chú thích ngôi thứ ba. Khi đối soát xong HD-001, màn hình chuyển sang phần hai. ATOMS dùng tạm biểu tượng A, con trỏ xanh và ghi chú tại các quyết định quan trọng. Dữ liệu mẫu HD-008 là 240.080.000 ₫ so với PO-008 là 240.000.000 ₫. Không sửa đơn mua trên đồ thị.
+- GPT-6.2 Sol Ultrafast lập một kế hoạch có cấu trúc cho mỗi hóa đơn mới. Chỉ cửa sổ chính yêu cầu kế hoạch. Máy chủ xác minh mã PO, dấu, giá trị, kết quả và thứ tự thao tác. Trình duyệt bấm nút trong ba ứng dụng mô phỏng. Khi nhà cung cấp lỗi, không chạy kịch bản thay thế. Bước kiểm tra LangGraph độc lập vẫn chạy trước khi ghi kết quả.
+- Bản `e611b3887deffaf8e60dc45d5d907e9533388f883df5795c2c637acb8049cf3f` dựa trên mốc VM `b829f09` đã qua ESLint, TypeScript, 173 bài frontend, Ruff, 104 bài backend và build. Triển khai bằng `scripts/vnpt-gcp` trên `phuoc-web-vm`, riêng project `vnpt-factory-test`, cổng loopback 8104. Bản Playwright `372296cf300388d8b32aa09536b300377e8cf48e94567e85ff597c7bedee0f1d` dùng mốc VM `95dfd4f`, có cùng đầu vào build, đã đối chiếu bằng `diff -qr`.
+- Ảnh kiểm tra nằm trong `evidence/recorder/372296cf300388d8b32aa09536b300377e8cf48e94567e85ff597c7bedee0f1d/` trên VM. Xem `atoms-intro.png`, `workspace-start.png`, `workspace-handoff.png`, `atoms-agent.png`, `atoms-decision.png`, `guide-grid-phone.png`. Năm mẫu icon tương tác độc lập đã qua kiểm tra phím 1–5, Escape và giảm chuyển động trong `evidence/recorder/16599ffe33f8cb5f28a4ac32c66f04e621d6de3540a12f6489c69e1aa18aaf9c/`.
+- Chrome đạt 9 bài luồng chính, 6 bài dùng tự do và 1 bài âm thanh, hỏi đáp thật chạy riêng. Đã xác minh từ nút vào Workspace, bàn phím, giảm chuyển động, hai ngôn ngữ, vị trí cụm nút ở 390 × 844, tiếp quản, ghi và chạy lại trên ba tab, PO thiếu, trùng hóa đơn, API lỗi, thử lại sau khi kiểm tra thất bại. Thuyết minh nhận âm thanh sau 7,24 giây. Câu trả lời khi tạm dừng xác định đúng HD-001 và PO-001.
+- Mặc định không bật tiếng, toàn bộ lượt xem mất 72,57 giây. Quan sát hành động đầu sau 4,31 giây kể từ chuyển lượt. Từ bấm đọc đến bấm lưu mất 17,10 giây. Con trỏ ở đúng 12/12 mục tiêu, chú thích hiện ở bước lấy giá trị đơn mua và bước lưu. HD-001 khớp, HD-008 chênh +80.000 ₫, đổi công thức cho −80.000 ₫. Trong ba cấu hình đã đo, Sol Ultrafast đúng 16/16, Terra 14/16 và Luna 10/16. Đây là đo lập kế hoạch theo thao tác có tên và thực thi DOM trong Workspace, không đo khả năng điều khiển chuột theo điểm ảnh bên ngoài ứng dụng.
+
+## Orb trong Workspace · server test · 23/12/2026
+
+[Mở Workspace](http://127.0.0.1:8104/?view=workspace&lang=vi) · [Dùng tự do](http://127.0.0.1:8104/?view=workspace&mode=free&lang=vi)
+
+- Đã tích hợp mẫu 02 với tên Orb. Thanh địa chỉ giữ nút phát và menu tốc độ, thuyết minh, chạy lại, dữ liệu đã lấy. Orb giải thích bên cạnh thao tác. Rê chuột hoặc bấm vào Orb để điều khiển. Chọn “Tôi tự làm” để thu gọn. Tắt PA vẫn sử dụng được ba ứng dụng.
+- Đã chạy `scripts/vnpt-gcp` trên `phuoc-web-vm` cho `vnpt-factory-test` tại `127.0.0.1:8104`. Bản `f49ad3337d2e21eb96db2a93e6275c593d92c0625cc7c7c4f2b1f6574914bfb7` trên mốc VM `ba97066` qua lint, TypeScript, 172 bài frontend, Ruff và 103 bài backend. Đã kiểm tra năm dịch vụ khỏe và mã bản demo công khai không đổi.
+- Chrome qua 8 bài hướng dẫn và tùy chọn Orb. Kiểm tra bàn phím, rê chuột đến nút tiếp quản, đổi kích thước từ 1366 × 768 sang 390 × 844, tiếng Việt, tiếng Anh và chế độ giảm chuyển động. Bản cuối giữ ô E2 trong vùng nhìn khi thu nhỏ. Tự chạy HD-001 và HD-008 trong 84,6 giây, chênh lần lượt 0 và +1 đồng. Thử thách HD-341 cho +17 đồng.
+- Lượt thử bản đầu khi VM đang build ghi 9/10 bước tại tab riêng. Cửa sổ chính nhận bước dán PO theo cơ chế dự phòng. Trên bản cuối, không chạy build đồng thời, giữ nguyên điều kiện kiểm tra và đạt 10/10 ở ba tab, đảo công thức cho −1 đồng. Chưa loại trừ khả năng dự phòng khi tab phản hồi chậm.
+- Chạy riêng bài thuyết minh OpenAI và hỏi PA. Nhận âm thanh sau 7,14 giây, trả lời đúng HD-001 và PO-001, không đề xuất đổi quy trình. Chế độ tự do qua 6 bài, gồm giữ dữ liệu tự nhập khi bật lại PA. Tổng cộng 15 bài Chrome. Ảnh `orb-hover.png`, `orb-dock.png`, `orb-grid.png`, `orb-grid-phone.png`, `workspace-three-tabs.png` và `workspace-ask.png` nằm tại `evidence/recorder/f49ad3337d2e21eb96db2a93e6275c593d92c0625cc7c7c4f2b1f6574914bfb7/`.
+
+## Năm tạo hình Mây · 23/12/2026
+
+Bản mẫu độc lập kết hợp linh vật với thanh địa chỉ. Chrome trên `phuoc-web-vm` đã kiểm tra Bông, Quỹ Đạo, Cáo Giấy, Mầm và Cú Đêm bằng dữ liệu tổng hợp HD-008. Từng mẫu giữ nguyên vị trí và kích thước nút trên thanh địa chỉ khi bay ra, không che ô E3 ở 1366 × 768. Đã kiểm tra rê chuột, tạm dừng, giải thích, trả quyền, gọi lại, đổi tab, phím 1–5, xem lần lượt và Mầm trên khung 390 × 844 khi giảm chuyển động.
+
+`may-prototypes.html` và `may-motion.svg` nằm trong `evidence/recorder/1fd27b0195d4129dba05d4e5ca8b8f06b3590f700dd8b477bd49fd438f1af4ff/` trên VM. HTML dùng ảnh chụp DOM của ba tab, mô phỏng thao tác PA cục bộ và không gửi yêu cầu mạng. Đã so sánh mã frontend và backend với bản test đang chạy. Không thay đổi bản triển khai.
+
+## Ba mẫu điều khiển PA · 23/12/2026
+
+Chrome trên `phuoc-web-vm` đã kiểm tra nút nổi, linh vật Mây và điều khiển cạnh thanh địa chỉ với cùng dữ liệu tổng hợp HD-008. Tệp HTML độc lập cho phép chọn A/B/C, xem chuyển động, rê chuột, bấm, kéo mẫu A và dùng bàn phím. Đã kiểm tra vùng nút khi mở ở 390 × 844 và ô E3 không bị che khi mở ở 1440 × 880. Bản mẫu không gọi mạng, âm thanh và trả lời chỉ minh họa trạng thái. Không đổi frontend đang chạy và không triển khai. Xem `atoms-pa-controls.html`, `pa-comparison.png` và các ảnh trên VM trong `evidence/recorder/ff8c4ffeab9fbba6a3f2fa243d9f465bd697f512731005e8b4e70efffada421b/`.
+
 ## Workspace dùng độc lập · server test · 23/12/2026
 
 [Mở khi tắt PA](http://127.0.0.1:8104/?view=workspace&mode=free&lang=vi) · [Xem hướng dẫn](http://127.0.0.1:8104/?view=workspace&lang=vi) · [Cách thử](runbooks/recorder.md#dùng-độc-lập-khi-tắt-pa)

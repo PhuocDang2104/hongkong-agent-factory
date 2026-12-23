@@ -42,11 +42,19 @@ export function useTableFocus(selector:string,revision:string){
     const box=ref.current
     const target=box?.querySelector<HTMLElement>(selector)
     if(!box||!target)return
-    const r=target.getBoundingClientRect(),viewport=box.getBoundingClientRect()
-    const header=box.querySelector('thead')?.offsetHeight??0
-    if(r.top<viewport.top+header||r.bottom>viewport.bottom)
-      box.scrollTop+=r.top-viewport.top-header-6
-    if(r.right>viewport.right||r.left<viewport.left)box.scrollLeft+=r.right-viewport.right+12
+    const reveal=()=>{
+      const r=target.getBoundingClientRect(),viewport=box.getBoundingClientRect()
+      const header=box.querySelector('thead')?.offsetHeight??0
+      if(r.top<viewport.top+header||r.bottom>viewport.bottom)
+        box.scrollTop+=r.top-viewport.top-header-6
+      if(r.right>viewport.right||r.left<viewport.left)
+        box.scrollLeft+=r.left-viewport.left+(r.width-box.clientWidth)/2
+    }
+    reveal()
+    // A narrower viewport can hide the result while its explanation is visible.
+    const resize=()=>{if(!box.contains(document.activeElement))reveal()}
+    window.addEventListener('resize',resize)
+    return ()=>window.removeEventListener('resize',resize)
   },[selector,revision])
   return ref
 }

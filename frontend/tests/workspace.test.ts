@@ -1,11 +1,15 @@
 import {describe,expect,it} from 'vitest'
-import {expected,fresh,next,transition,valid,type Command,type Source,type State} from '../src/features/studio/recorder/workspace/model'
+import {expected,fresh,next,transition,valid,type Command,type Plan,type Source,type State} from '../src/features/studio/recorder/workspace/model'
 
 const source:Source={source:'test',revision:'one',orders:[
   {invoice:'A-1',code:'PO-1',request:'R1',vendor:'V',amount:3000,billed:3000},
   {invoice:'B-2',code:'PO-2',request:'R2',vendor:'V',amount:5000,billed:5001}
 ]}
 const run=(s:State,op:Command,text?:string)=>transition(s,{kind:'do',op,actor:'user',tab:'main',text})
+const planned=(s:State,changes:Partial<Plan>={})=>transition(s,{kind:'planned',epoch:s.epoch,
+  value:{model:'test',revision:s.source.revision,requestId:'test-request',order:s.message.code,delta:-1,outcome:'review',
+    actions:['read','sheets','billed','database','search','lookup','price','sheets','amount','reverse','po','invoice','save'],
+    ...changes}})
 const advance=(s:State)=>transition(s,{kind:'do',op:next(s)!,actor:'pa',tab:'main'})
 function finish(s:State){
   for(let i=0;i<30&&s.status==='working';i++)s=advance(s)
@@ -23,7 +27,12 @@ describe('Workspace actor and recording',()=>{
     }
     const checked=verify(lesson)
     expect(checked.recipe).toEqual(['read','billed','search','lookup','price','amount','reverse','po','invoice','save'])
-    const replay=finish(run(checked,'another'))
+    const awaiting=run(checked,'another')
+    expect(awaiting.status).toBe('planning')
+    expect(next(awaiting)).toBeUndefined()
+    expect(run(awaiting,'read')).toBe(awaiting)
+    expect(finish(planned(awaiting)).plan?.outcome).toBe('review')
+    const replay=finish(planned(awaiting))
     expect(replay.steps).toEqual(checked.recipe)
     expect(expected(replay)).toEqual({invoice:'B-2',code:'PO-2',billed:5001,amount:5000,delta:-1})
   })
@@ -41,9 +50,18 @@ describe('Workspace actor and recording',()=>{
     const done=verify(attempt)
     expect(verify(done)).toBe(done)
     const duplicate=transition(done,{kind:'start',message:done.message,round:'challenge'})
-    expect(advance(duplicate)).toMatchObject({issue:'duplicate',rows:done.rows})
+    expect(advance(planned(duplicate,{actions:['read'],outcome:'duplicate',order:'',delta:null}))).toMatchObject({issue:'duplicate',rows:done.rows})
     const reset=transition(attempt,{kind:'reset'})
     expect(verify(reset)).toBe(reset)
+  })
+  it('stops on invalid plans and ignores plans from a previous round',()=>{
+    const waiting=run(verify(finish(fresh(source))),'another')
+    expect(planned(waiting,{revision:'old'})).toMatchObject({issue:'planner',status:'blocked'})
+    const reset=transition(waiting,{kind:'reset'})
+    expect(planned(reset)).toBe(reset)
+    const retry=transition(transition(waiting,{kind:'error',reason:'planner'}),{kind:'retry'})
+    expect(retry.status).toBe('planning')
+    expect(next(retry)).toBeUndefined()
   })
   it('requires source values, a valid grouping of digits and a typed expression',()=>{
     const start=run(fresh(source),'read')

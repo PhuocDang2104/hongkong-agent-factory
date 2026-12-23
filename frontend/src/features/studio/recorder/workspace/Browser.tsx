@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef,useState} from 'react'
+import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,CircleDot,ExternalLink,FlaskConical,Maximize,Minimize,
   Plus,Radio,RotateCw,SlidersHorizontal,X} from 'lucide-react'
 import {symbol} from '../../Brand'
@@ -8,8 +8,8 @@ import {AppBody,SpaceTab,icons,type Desk} from './Apps'
 import type {Panel} from './Panels'
 import {label} from './story'
 
-type Props=Desk&{open:(p:Panel)=>void}
-export function Browser({s,room,open}:Props){
+type Props=Desk&{open:(p:Panel)=>void;children?:ReactNode}
+export function Browser({s,room,open,children}:Props){
   const {language,vi,setLanguage,t}=useLanguage()
   const current=room.pane??s.app
   const [closed,hide]=useState<App[]>([])
@@ -114,13 +114,14 @@ export function Browser({s,room,open}:Props){
         {!room.pane&&!room.snapshot().single&&<a href={room.url(current)} title={t('Tách tab hiện tại','Detach current app')}
           target="_blank" rel="noopener noreferrer"><ExternalLink/></a>}
       </form>
+      {children}
       {(failed||savingFailed)&&<span className="wk-warning" role="alert">{savingFailed?t('Chưa lưu vào phiên','Session storage unavailable'):
         t('Chưa kết nối được PA','PA unavailable')}</span>}
       {!room.pane&&<button className="wk-toggle" aria-pressed={s.guide} onClick={room.toggleGuide} disabled={loadingGuide||busy}>
         <i/>{loadingGuide?t('Đang mở…','Loading…'):s.guide?t('Tắt PA','Turn off PA'):t('Bật PA','Turn on PA')}</button>}
-      {s.guide&&<><button className="wk-tape" onClick={()=>open('trace')} disabled={busy}>
+      {s.guide&&<><button className="wk-tape" aria-label={t('Bản ghi','Log')+' · '+s.entries.length} onClick={()=>open('trace')} disabled={busy}>
         <CircleDot/><span>{t('Bản ghi','Log')}</span> {s.entries.length}</button>
-      <button className="wk-teach" disabled={busy} onClick={()=>open('teach')}><Radio/><span>{t('Tự ghi','Record my own')}</span></button>
+      <button className="wk-teach" aria-label={t('Tự ghi','Record my own')} disabled={busy} onClick={()=>open('teach')}><Radio/><span>{t('Tự ghi','Record my own')}</span></button>
       <button className="wk-challenge" disabled={busy} onClick={()=>open('challenge')}>
         <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button></>}
     </div>

@@ -58,9 +58,9 @@ function Challenge({s,room,close}:{close:()=>void}&Desk){
     if(!cost||!valid(bill))return
     room.send({kind:'start',round:'challenge',message:bill});close()
   }}>
-    <p>{s.recipe.length?t('Mình sẽ chạy bản ghi trên tin nhắn mới và đảo thứ tự đơn mua để kiểm tra cách tra cứu.',
-      'I’ll replay the recording on a new message and reverse the order of the database rows.'):
-      t('Chưa có bản ghi hoàn chỉnh. PA sẽ dùng quy trình mẫu.','No complete recording yet. PA will use the sample workflow.')}</p>
+    <p>{s.recipe.length?t('ATOMS sẽ áp dụng các bước đã học cho tin nhắn mới. Thứ tự đơn mua sẽ được đảo để kiểm tra cách tra cứu.',
+      'ATOMS will use the learned steps on a new message with the order list reversed.'):
+      t('Chưa có bản ghi hoàn chỉnh. ATOMS sẽ dùng quy trình mẫu.','No complete recording yet. PA will use the sample workflow.')}</p>
     <div className="wk-presets">
       <button type="button" onClick={()=>pick('large')}>{t('Lệch 5,2 triệu','5.2M over')}</button>
       <button type="button" onClick={()=>pick('missing')}>{t('Thiếu PO','Missing PO')}</button>
@@ -107,7 +107,7 @@ function Recording({s}:Desk){
     <h3>{t('Nhật ký','Activity')} · {list.length}</h3>
     {!list.length&&<p>{t('Chưa có thao tác.','No actions yet.')}</p>}
     <ol>{list.map((entry,j)=><li key={j}><b>{label(entry.op,t)}</b>
-      <small>{entry.actor==='tour'?t('Làm mẫu','Demo'):entry.actor==='user'?t('Bạn','You'):'PA'}
+      <small>{entry.actor==='tour'?t('Người dùng mẫu','Sample user'):entry.actor==='user'?t('Bạn','You'):'ATOMS'}
         {' · '}{label(origin(entry.op),t)}{entry.tab!=='main'&&t(' · tab riêng',' · separate tab')}</small></li>)}</ol>
   </section>
 }
