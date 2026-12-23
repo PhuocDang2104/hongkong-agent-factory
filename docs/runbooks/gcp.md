@@ -12,10 +12,10 @@ Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạ
 
 [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi) và [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) dùng chung trợ lý trên tên miền chính. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền phụ không mở API này.
 
-- Trước lần build đầu, đặt ba clip thực hành đã duyệt vào `deploy/pa/fixtures/{one,two,three}.webm`. Tổng kiểm nằm trong `scripts/pa-public`. Tệp `voice-answer.wav` cùng thư mục là giọng tổng hợp cho bài kiểm thử, không được phục vụ trên web. Các tệp này nằm ngoài Git và ngữ cảnh build.
+- Trước lần build đầu, đặt ba clip thực hành đã duyệt vào `deploy/pa/fixtures/{one,two,three}.webm`. Tổng kiểm nằm trong `scripts/pa-public`. Hai tệp `voice-answer.wav` và `voice-vi.wav` cùng thư mục là giọng tổng hợp cho bài kiểm thử, không được phục vụ trên web. Các tệp này nằm ngoài Git và ngữ cảnh build.
 - `bash scripts/vnpt-gcp build` kiểm tra model secret có sẵn, dùng container tạm không có mạng để đọc ấn bản đồ thị mô phỏng, rồi lưu bản chiếu vào `deploy/pa/<tree>/catalog.json` cùng bản sao các clip. Giữ thư mục và image PA của cả bản hiện tại lẫn bản trước để có thể khôi phục. Lần phát hành mới lấy lại dữ liệu từ đồ thị.
 - Dịch vụ `pa_graph` chỉ đọc bản chiếu. Chỉ `recorder` nhận model secret lúc chạy. Không gắn socket Enterprise, tài khoản DB, nguồn API doanh nghiệp hoặc ổ đĩa của stack SSH vào hai dịch vụ. Các phiên nháp hết hạn sau 6 giờ không dùng và mất khi khởi động lại. Giới hạn dùng chung của PA là 120 lượt mỗi giờ, tối đa 3 lượt đồng thời. Bài hóa đơn cũ có giới hạn riêng.
-- `smoke` kiểm tra HTTPS, phân quyền theo origin, gói ZIP và ba clip. Trên VM, chạy thêm `bash scripts/vnpt-gcp pa-check screen` cho chia sẻ màn hình hoặc thay `screen` bằng `chat`, `voice`, `video`, `extension` để kiểm thử có dùng model thật. Xem bằng chứng trong `evidence/<tree>/pa-*`.
+- `smoke` kiểm tra HTTPS, phân quyền theo origin, gói ZIP và ba clip. Trên VM, chạy thêm `bash scripts/vnpt-gcp pa-check screen` cho chia sẻ màn hình, `invoice` cho thực hành hóa đơn hoặc thay `screen` bằng `chat`, `voice`, `speech`, `video`, `extension`, `invoice-chat` để kiểm thử có dùng model thật. Xem bằng chứng trong `evidence/<tree>/pa-*`.
 
 ## Dữ liệu dùng chung của Studio
 

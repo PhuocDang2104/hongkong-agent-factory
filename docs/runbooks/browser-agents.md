@@ -1,10 +1,10 @@
 # Ghi và chạy agent trên trình duyệt
 
-Dùng Chrome máy tính phiên bản 116 trở lên và [tunnel thử nghiệm cổng 8104](recorder.md). Mọi ví dụ đều dùng dữ liệu mô phỏng. Chỉ mở các biểu mẫu thử nghiệm mà bạn có quyền thao tác.
+Dùng Chrome máy tính phiên bản 116 trở lên. Tải đúng bản cho địa chỉ Studio đang mở. Tiện ích cài từ máy thử cổng 8104 chỉ hoạt động với bản SSH. Mọi ví dụ đều dùng dữ liệu mô phỏng. Chỉ mở các biểu mẫu thử nghiệm mà bạn có quyền thao tác.
 
 ## Cài một lần trên mỗi hồ sơ Chrome
 
-1. Mở [Agent web](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi). Tải [atoms-recorder.zip](http://127.0.0.1:8104/downloads/atoms-recorder.zip) ngay trên trang và giải nén vào thư mục cố định.
+1. Mở [Agent web](https://atoms-vnpt.duckdns.org/?view=recorder&tool=browser&lang=vi). Tải [atoms-recorder.zip](https://atoms-vnpt.duckdns.org/downloads/atoms-recorder.zip) ngay trên trang và giải nén vào thư mục cố định.
 2. Mở `chrome://extensions`, bật **Developer mode**, bấm **Load unpacked** và chọn thư mục chứa `manifest.json`. Ghim **ATOMS Skill Recorder** lên thanh công cụ. Xem [hướng dẫn cài bản giải nén của Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
 3. Trở lại tab Agent web. Chờ trạng thái **Đã kết nối tiện ích**. Nếu chưa kết nối, bấm **Kiểm tra lại**. Xác nhận tab này và tiện ích ở cùng hồ sơ Chrome. Khi cập nhật thủ công, thay nội dung thư mục cũ, bấm nút tải lại tiện ích trong Chrome rồi làm mới các tab liên quan.
 
@@ -26,7 +26,7 @@ Các bước DOM đến từ bản ghi người dùng duyệt. LangGraph chuẩn
 
 ## Nguồn API chỉ đọc
 
-| Nguồn | Dữ liệu có sẵn trên server test | Hợp đồng nếu quản trị viên cấu hình |
+| Nguồn | Dữ liệu mô phỏng có sẵn | Hợp đồng nếu quản trị viên cấu hình |
 | --- | --- | --- |
 | REST JSON | Sự cố dịch vụ | GET HTTPS trả mảng bản ghi phẳng hoặc đối tượng có trường `items` |
 | Google Sheets | Đơn mua và hóa đơn | [Sheets API values.get](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get) trả ma trận `values` có hàng tiêu đề |
@@ -34,7 +34,7 @@ Các bước DOM đến từ bản ghi người dùng duyệt. LangGraph chuẩn
 
 Các cột mẫu có hậu tố `_kVND` dùng đơn vị nghìn đồng. Chẳng hạn `240000.001` tương ứng 240.000.001 đồng. Tên cột không được trùng. Giới hạn mỗi lần đọc là 50 dòng dữ liệu, 40 cột, 160 ký tự mỗi ô và 256 KiB mỗi phản hồi. Chuỗi giống thông tin xác thực hay mã cá nhân có thể bị từ chối. Nguồn REST nhận chuỗi, số hoặc giá trị logic đơn giản. Không dùng đối tượng lồng nhau hoặc ô null. Dùng số hoặc chuỗi cho cột sẽ ghép.
 
-Mặc định ba nguồn lấy dữ liệu từ API nội bộ `pa_graph` và hiện nhãn **API mô phỏng**. Để thử với một dịch vụ đã được cấp phép chứa dữ liệu giả, quản trị viên có thể đặt JSON ngoài Git tại `/srv/vnpt-agent-factory/deploy/vnpt-factory-test/secrets/browser_sources` trước khi chạy `recorder-deploy`. Chỉ tài khoản triển khai và tiến trình recorder cần đọc tệp này. Dùng tệp thường, có nội dung và quyền đọc tối thiểu. Overlay [recorder.sources.yaml](../../infra/atomix/recorder.sources.yaml) chỉ gắn tệp vào recorder ở `/run/secrets/browser_sources`.
+Trên domain công khai, cả ba nguồn chỉ dùng API nội bộ `pa_graph` và hiện nhãn **API mô phỏng**. Riêng trên bản SSH, để thử với một dịch vụ đã được cấp phép chứa dữ liệu giả, quản trị viên có thể đặt JSON ngoài Git tại `/srv/vnpt-agent-factory/deploy/vnpt-factory-test/secrets/browser_sources` trước khi chạy `recorder-deploy`. Chỉ tài khoản triển khai và tiến trình recorder cần đọc tệp này. Dùng tệp thường, có nội dung và quyền đọc tối thiểu. Overlay [recorder.sources.yaml](../../infra/atomix/recorder.sources.yaml) chỉ gắn tệp vào recorder ở `/run/secrets/browser_sources`.
 
 - Khóa `rest` chứa `url` HTTPS cố định và trường `bearer` nếu cần. Không đặt thông tin xác thực trong URL. Không theo chuyển hướng.
 - Khóa `sheets` hoặc `excel` chứa `document` (spreadsheet ID hoặc drive item ID), `sheet` (tên trang), `range` (ví dụ `A1:D7`) và `bearer` chỉ có quyền đọc. Excel dùng đường dẫn `/me/drive`.
@@ -42,7 +42,7 @@ Mặc định ba nguồn lấy dữ liệu từ API nội bộ `pa_graph` và hi
 
 ## Quyền và giới hạn
 
-Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Cầu nối Studio chỉ hoạt động ở trang Recorder trên localhost hoặc 127.0.0.1 tại cổng 8104 và 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Tab đích phải khác tab nguồn, cùng giao thức, máy chủ, cổng và đường dẫn. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
+Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://atoms-vnpt.duckdns.org`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Tab đích phải khác tab nguồn, cùng giao thức, máy chủ, cổng và đường dẫn. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
 
 - Mỗi lần ghi tối đa 40 bước trong 2 phút trên một tài liệu. Hỗ trợ ô nhập, chọn đơn, checkbox, radio và nút thông thường có tên nhận diện được. Không đi xuyên iframe, canvas, shadow DOM hay ứng dụng desktop. Điều hướng sẽ dừng phiên.
 - Bản ghi chờ duyệt ở bộ nhớ phiên. Tối đa 12 agent cho mỗi địa chỉ Studio trong bộ nhớ cục bộ của tiện ích. Tránh đổi qua lại giữa `localhost` và `127.0.0.1`. Không ghi phím, mật khẩu hay toàn bộ nội dung trang. Bộ lọc trường nhạy cảm có giới hạn, chỉ dùng dữ liệu giả. Tên ô và giá trị được hiển thị trên web để duyệt. API chuẩn bị chỉ nhận loại thao tác, cột đã ghép, số dòng và các mã tham chiếu.

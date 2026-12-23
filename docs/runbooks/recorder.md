@@ -2,9 +2,11 @@
 
 Xem [cài tiện ích và chạy agent trên tab khác](browser-agents.md) để thử ghi thao tác DOM và dùng các nguồn API.
 
-Bản này chỉ dành cho dự án Docker Compose `vnpt-factory-test` qua SSH. Mở tunnel [theo runbook GCP](gcp.md) đến cổng 8104 và vào [bài thực hành tiếng Việt](http://127.0.0.1:8104/?view=recorder&lang=vi). Cũng có thể mở từ Personal Assistant trong Canvas. Chỉ dùng dữ liệu mô phỏng. Bản công khai và console riêng không bật cờ recorder.
+Mở [Skill Recorder công khai](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) hoặc chọn **Mở Skill Recorder** trong trợ lý trên [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi). Chỉ dùng dữ liệu mô phỏng. Không cần tunnel hoặc tiện ích để thử video. Chọn một tab, cửa sổ hoặc màn hình trong hộp thoại của trình duyệt. Nếu bật hội thoại trực tiếp, cho phép dùng micro và chỉ chia sẻ nội dung được phép gửi cho OpenAI.
 
-Khi máy đã có alias SSH được cấp quyền và cổng 8104 đang trống, chạy lệnh sau rồi giữ kết nối. Nếu tunnel đang hoạt động, vào thẳng liên kết trên.
+Bản SSH dùng dịch vụ riêng tại [cổng 8104](http://127.0.0.1:8104/?view=recorder&lang=vi). Các liên kết bên dưới dùng tên miền công khai. Khi thử qua SSH, giữ nguyên đường dẫn và tham số rồi thay tên miền bằng `http://127.0.0.1:8104`. Hai bản có lịch sử và tiện ích riêng. Console nội bộ không có Recorder.
+
+Riêng với bản SSH, khi máy đã có alias SSH được cấp quyền và cổng 8104 đang trống, chạy lệnh sau rồi giữ kết nối. Nếu tunnel đang hoạt động, vào thẳng liên kết cổng 8104 ở trên.
 
 ```powershell
 ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8104:127.0.0.1:8104 gcloud_phuoc
@@ -12,7 +14,7 @@ ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:
 
 ## Một cuộc trò chuyện trên Canvas và Recorder
 
-Mở [Canvas](http://127.0.0.1:8104/?view=canvas&lang=vi), bấm biểu tượng **Trợ lý cá nhân** rồi thử các câu dưới đây với dữ liệu mô phỏng. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) bằng liên kết trong khung chat để tiếp tục với cùng hồ sơ và địa chỉ truy cập.
+Mở [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi), bấm biểu tượng **Trợ lý cá nhân** rồi thử các câu dưới đây với dữ liệu mô phỏng. Mở [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) bằng liên kết trong khung chat để tiếp tục với cùng hồ sơ và địa chỉ truy cập.
 
 1. Nhắn “Mình hơi đuối, còn 15 phút trước buổi demo. Nên làm gì đầu tiên?” rồi chuyển sang Recorder và hỏi “Mình còn bao nhiêu phút?”. Cả hai lượt chỉ là hội thoại.
 2. Thử “Hãy nhớ gọi mình là An”. Xem đúng nội dung rồi bấm **Lưu ghi nhớ**. Tạo cuộc trò chuyện mới bằng nút **+** và hỏi “Bạn nhớ mình muốn được gọi là gì không?”. Mở **Ghi nhớ** để xem hoặc xóa. Xóa một ghi nhớ vẫn giữ tin nhắn gốc trong lịch sử. Có thể xóa cuộc trò chuyện riêng qua nút thùng rác trên thanh lịch sử.
@@ -28,7 +30,7 @@ Cách viết [prompt và vòng gọi công cụ](../../backend/src/factory/adapt
 
 ## Thử bằng video có sẵn
 
-1. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
+1. Mở [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
 2. Xem video, bỏ những khung hình không cần gửi. Nhấn vào ảnh để tua. Muốn thêm ảnh, dừng video tại vị trí mong muốn rồi bấm **Thêm khung hiện tại**. Khi đã chọn 12 ảnh, bỏ một ảnh trước khi thêm. Để trống phần ghi chú nếu muốn thử chỉ bằng hình.
 3. Kiểm tra tóm tắt phần sẽ gửi, tích ô đồng ý rồi bấm **Phân tích bản ghi**. Mở **PA đã thấy gì trong video?** để xem nhận xét và các mốc thời gian. Kiểm tra cột, điều kiện, nguồn và đầu ra ở cuối bản nháp. Với video này, cần chọn đúng INC-004 và INC-001 theo thứ tự giảm dần, có đội SRE và DBA.
 4. Thử nhắn “Lấy cả trường hợp đúng 15 phút, giữ nguyên thứ tự và các cột.” Xem lại các bước rồi chọn **Thay bản nháp**. Kiểm tra có thêm INC-006. Nếu chưa rõ nên dùng mốc nào, bắt đầu một chat mới với “Lọc các sự cố chậm phản hồi, mình chưa rõ ngưỡng.” Trợ lý sẽ hỏi lại.
@@ -39,7 +41,7 @@ Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nh�
 
 ## Vừa nói chuyện vừa dựng nháp
 
-1. Trên Chrome máy tính, mở [Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) và [bảng thực hành](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) ở hai tab. Chỉ dùng dữ liệu giả lập.
+1. Trên Chrome máy tính, mở [Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và [bảng thực hành](https://atoms-vnpt.duckdns.org/?view=recorder&sheet=incidents&lang=vi) ở hai tab. Chỉ dùng dữ liệu giả lập.
 2. Chọn **Bắt đầu ghi → Quay một tab, cửa sổ hoặc toàn màn hình**. Chia sẻ đúng tab bảng thực hành, cho phép mic và đợi **Đang truyền màn hình và mic**. Có thể thao tác ở cửa sổ khác mà không quay lại bấm mic từng lượt.
 3. Trên bảng, chọn **Lọc**, nhập `15`, để trống dấu. Trong Recorder, kiểm tra **Bản nháp quy trình**. Khi chọn đúng nguồn và nhận ra thao tác, Sol hiện điều kiện còn thiếu dấu. PA có thể hỏi ngay trong lúc Sol đọc ảnh.
 4. Trả lời “Chỉ lấy những dòng lớn hơn mười lăm phút, bỏ dòng bằng mười lăm”. Nếu PA đọc sai, nói rõ cả dấu và số. Khi có đính chính, xem lại cả dòng đính chính trước khi gửi. Chọn dấu `>`, bấm **Áp dụng**. Sau đó chọn **Sắp xếp**, giữ thứ tự giảm dần và bấm **Áp dụng**. Kiểm tra nháp có hai bước, lọc trước và sắp xếp sau. Nháp cập nhật bất đồng bộ nên có thể chậm vài giây so với tiếng nói.
@@ -48,25 +50,25 @@ Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nh�
 
 ### Dữ liệu và giới hạn khi chạy song song
 
-- [WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) gửi trực tiếp video của một tab hoặc cửa sổ và tiếng mic đến GPT Live. Đồng thời trình duyệt chuyển tối đa 32 JPEG theo thay đổi cùng các đoạn phụ đề gần nhất qua server test để Sol kiểm tra. Chỉ dùng nguồn bạn được phép chia sẻ. Không thu âm hệ thống, lịch sử phím hay clipboard. Bỏ chọn ảnh sau khi dừng không thu hồi được dữ liệu đã gửi trực tiếp.
+- [WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) gửi trực tiếp video của một tab hoặc cửa sổ và tiếng mic đến GPT Live. Đồng thời trình duyệt chuyển tối đa 32 JPEG theo thay đổi cùng các đoạn phụ đề gần nhất qua dịch vụ Recorder để Sol kiểm tra. Chỉ dùng nguồn bạn được phép chia sẻ. Không thu âm hệ thống, lịch sử phím hay clipboard. Bỏ chọn ảnh sau khi dừng không thu hồi được dữ liệu đã gửi trực tiếp.
 - Sol đọc ảnh rõ hơn, đối chiếu cột và skill với graph, cập nhật nháp, kiểm tra tham số và quan hệ ghép. Nó có thể đọc lại ảnh gần nhất sau lời trả lời. Khi có thay đổi mới, bộ kiểm tra loại phản hồi cũ. Nếu hết lượt ảnh, Live vẫn nhận video. Chọn lại các ảnh cần thiết khi xem lại.
 - PA dùng [ngữ cảnh GPT Live](https://developers.openai.com/api/docs/guides/live-conversations) để báo giá trị Sol thấy. Với câu hỏi có chữ số khác giá trị Sol đọc, ứng dụng hiển thị thông báo và yêu cầu Live nói lại giá trị. Với sai sót về cột hoặc phép tính, Sol có thể gửi câu sửa theo ngữ nghĩa. Không đảm bảo phát hiện mọi trường hợp, đặc biệt nếu Live đọc số bằng chữ, người dùng ngắt lời hoặc đổi bước quá nhanh. So sánh ghi chú và điều kiện cuối với bảng nguồn.
 - Nháp trực tiếp chỉ là gợi ý. Dịch vụ kiểm tra lại bằng chứng và graph tại thời điểm gửi. Nháp không đóng vai trò nhật ký thao tác, không được tự duyệt hay ghi kết quả.
 
 ## Hội thoại khi làm trên bảng mẫu
 
-1. Trong [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi), chọn **Bắt đầu ghi → Làm trên bảng mẫu**. Bấm **Bật hội thoại** trong lúc ghi và cho phép dùng mic. Bạn có thể trả lời hoặc ngắt lời PA mà không phải bấm mic ở từng lượt.
+1. Trong [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi), chọn **Bắt đầu ghi → Làm trên bảng mẫu**. Bấm **Bật hội thoại** trong lúc ghi và cho phép dùng mic. Bạn có thể trả lời hoặc ngắt lời PA mà không phải bấm mic ở từng lượt.
 2. Với **Làm trên bảng mẫu**, vào bảng sự cố, chọn **Lọc** và nhập `15` vào ô giá trị trước khi chọn dấu. Đợi PA hỏi cách xử lý mốc 15 phút. Thử nói “Chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm.” Kiểm tra dấu `>` rồi bấm **Áp dụng**. Hai dòng đúng là INC-001 và INC-004. Nếu lấy cả mốc 15 phút, cần dùng `>=` và có thêm INC-006.
 3. **Tắt hội thoại** kết thúc riêng phần thoại. **Tạm dừng** tắt mic, giữ nguồn chia sẻ để tiếp tục ghi. Bấm **Bật hội thoại** nếu muốn trò chuyện lại sau khi tiếp tục. **Dừng ghi**, dừng chia sẻ từ trình duyệt hoặc bỏ bản ghi đều tắt mic và loa PA. Không tự kết nối lại khi mất mạng.
 4. Kiểm tra phần **Ghi chú kèm bản ghi** trước khi đồng ý phân tích. Chỉ lời bạn nói được chép vào ghi chú. Có thể sửa hoặc xóa. Chú ý số, đơn vị, dấu và từ phủ định. Nếu ghi chú có số khác với số dùng khi lọc, tính toán hoặc giới hạn dòng, trang xem lại sẽ nêu cả hai và cho phép sửa. Phần này dùng một lượt chép trực tiếp, khác với kiểm tra âm thanh hai lượt của ghi âm từng câu. Chỉ các bước đã **Áp dụng** mới có trong nhật ký.
 
-Với bảng mẫu, mic mặc định tắt. Bật hội thoại cho phép chuyển tiếng mic theo thời gian thực đến OpenAI qua server test. Với bảng mẫu, PA nhận tên nguồn, loại thao tác đã áp dụng, tên cột và các giá trị của câu hỏi sau khi bạn ngừng nhập. Không gửi các dòng dữ liệu, video, âm thanh hệ thống hoặc nội dung clipboard trong phiên thoại. Dịch vụ không ghi tệp mic. Bản chat và ghi chú ở trong tab cho tới khi bạn gửi phân tích hoặc bỏ bản ghi. Giới hạn quay 2 phút. Dùng dữ liệu giả lập.
+Với bảng mẫu, mic mặc định tắt. Bật hội thoại cho phép chuyển tiếng mic theo thời gian thực đến OpenAI qua dịch vụ Recorder. Với bảng mẫu, PA nhận tên nguồn, loại thao tác đã áp dụng, tên cột và các giá trị của câu hỏi sau khi bạn ngừng nhập. Không gửi các dòng dữ liệu, video, âm thanh hệ thống hoặc nội dung clipboard trong phiên thoại. Dịch vụ không ghi tệp mic. Bản chat và ghi chú ở trong tab cho tới khi bạn gửi phân tích hoặc bỏ bản ghi. Giới hạn quay 2 phút. Dùng dữ liệu giả lập.
 
 Kênh thoại dùng [OpenAI Realtime](https://developers.openai.com/api/docs/guides/realtime-conversations) qua WebSocket với `gpt-realtime-2.1`, giọng AI Marin, chép lời [`gpt-transcribe`](https://developers.openai.com/api/reference/resources/realtime/subresources/sessions/methods/create). [Phát hiện giọng nói](https://developers.openai.com/api/docs/guides/realtime-vad) quyết định ranh giới lượt. Trước khi trả lời, PA đợi chép xong câu vừa nghe. Nếu có chữ số, PA dùng đúng văn bản hiện trên màn hình thay cho lần tự nghe âm thanh đó. Khi không chép được lời, PA hỏi lại. Cách này giúp giảm sai lệch giữa câu PA nói và ghi chú. Bản chép vẫn có thể sai. Xem [hướng dẫn viết chỉ dẫn hội thoại](https://developers.openai.com/api/docs/guides/voice-prompting). Khi bạn nói xen vào, trình duyệt ngắt phát và báo phần đã phát để bỏ âm thanh còn lại khỏi ngữ cảnh. Mỗi mã mở kênh dùng một lần trong 30 giây và chỉ dành cho cùng nguồn web trên máy cục bộ.
 
 ## Tự ghi thao tác
 
-- **Quay tab khác.** Mở [bảng thực hành](http://127.0.0.1:8104/?view=recorder&sheet=services&lang=vi) ở tab thứ hai hoặc chuẩn bị bảng dữ liệu giả lập. Quay về Skill Recorder, chọn **Bắt đầu ghi → Quay một tab, cửa sổ hoặc toàn màn hình**. Chọn đúng tab cần quay trong hộp thoại trình duyệt, thực hiện các thao tác, sau đó dừng chia sẻ hoặc bấm **Dừng ghi**. [Trình duyệt yêu cầu cấp quyền cho từng lần quay](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia). Các nguồn có sẵn và [chuyển tab đang chia sẻ](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) tùy thuộc trình duyệt và hệ điều hành.
+- **Quay tab khác.** Mở [bảng thực hành](https://atoms-vnpt.duckdns.org/?view=recorder&sheet=services&lang=vi) ở tab thứ hai hoặc chuẩn bị bảng dữ liệu giả lập. Quay về Skill Recorder, chọn **Bắt đầu ghi → Quay một tab, cửa sổ hoặc toàn màn hình**. Chọn đúng tab cần quay trong hộp thoại trình duyệt, thực hiện các thao tác, sau đó dừng chia sẻ hoặc bấm **Dừng ghi**. [Trình duyệt yêu cầu cấp quyền cho từng lần quay](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia). Các nguồn có sẵn và [chuyển tab đang chia sẻ](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) tùy thuộc trình duyệt và hệ điều hành.
 - **Ghi kèm nhật ký.** Chọn **Bắt đầu ghi → Làm trên bảng mẫu**. Tích tùy chọn quay video trước khi bắt đầu nếu muốn lưu cả hai. Chọn đúng tab Skill Recorder. Chỉ các bước đã bấm **Áp dụng** mới vào nhật ký. Với ngưỡng số, thử nhập giá trị trước khi chọn dấu. PA hỏi cách xử lý dòng bằng ngưỡng. Bỏ chọn **Gửi kèm thao tác** để kiểm tra riêng video.
 - **Dùng file.** Kéo hoặc chọn video MP4 hay WebM mà trình duyệt giải mã được, tối đa 50 MB và 2 phút. Chọn khung có cả tiêu đề bảng, công thức, điều kiện và kết quả. Có thể giữ video trên thiết bị bằng **Lưu video** trước khi gửi. Khi đã phân tích thành công hoặc hủy, bản video trong bộ nhớ tab được giải phóng.
 - **Giọng nói.** Bấm mic để ghi tối đa 25 giây, dừng, nghe lại và chọn **Gửi OpenAI để chép lời**. Kiểm tra số và từ phủ định, sửa nội dung rồi chọn **Dùng lời đã kiểm tra** trước khi gửi vào chat hoặc kèm bản ghi. **Đọc bằng giọng AI** gửi câu trả lời cho OpenAI để tạo tiếng nói. Không dùng hội thoại để duyệt thay người dùng.
@@ -76,7 +78,7 @@ Kênh thoại dùng [OpenAI Realtime](https://developers.openai.com/api/docs/gui
 
 Chỉ dùng dữ liệu giả lập. Video quay màn hình không kèm âm thanh. [Responses API](https://developers.openai.com/api/docs/guides/images-vision) nhận tối đa 12 ảnh JPEG đã chọn, nhật ký tùy chọn và lời nhắn. Model đọc hình độc lập trước khi lập kế hoạch. [Chép lời](https://developers.openai.com/api/docs/guides/speech-to-text) dùng `gpt-transcribe`. [Đọc bằng giọng AI](https://developers.openai.com/api/docs/guides/realtime-conversations) dùng `gpt-realtime-2.1`. Dùng khóa trên VM. Máy khách không nhận khóa. Khi trình duyệt hỗ trợ AudioWorklet, mic tạo WAV mono 24 kHz ngay trên thiết bị. Trình duyệt khác có thể dùng MediaRecorder. Khi bản chép WAV có chữ số, Realtime nghe lại âm thanh độc lập. Model này không nhận ngưỡng gợi ý hoặc bản chép đầu tiên. Nếu hai bên đọc số khác nhau, hộp sửa lời để trống cho đến khi bạn chọn một câu hoặc tự gõ. Khi dịch vụ kiểm tra không khả dụng, bạn vẫn có thể nghe lại và sửa thủ công. Hai lượt nghe cùng kết quả vẫn có thể sai. Điểm tin cậy của từ trong [kết quả chép lời](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) chỉ dùng để gợi ý nghe lại. Người dùng luôn có câu trả lời dạng chữ trong chat.
 
-Mỗi lần lập, nộp, duyệt hoặc chạy quy trình đều đọc lại graph qua dịch vụ riêng chỉ nhận yêu cầu lấy danh mục. Dịch vụ này gọi hai đường GET cố định qua socket staging, tách khỏi tiến trình có khóa model. Chỉ đối chiếu node và cạnh đã cho phép với bản dữ liệu mô phỏng `ACB-20261222-v1`. API graph trả Neo4j khi khớp với phạm vi PostgreSQL, có thể trả PostgreSQL khi bản chiếu chưa đồng bộ. Xem **Nguồn và skill** để biết nguồn thực tế. Không chuyển tài liệu riêng cho model.
+Mỗi lần lập, nộp, duyệt hoặc chạy quy trình đều đọc lại graph qua dịch vụ riêng chỉ nhận yêu cầu lấy danh mục. Bản công khai đọc bản chiếu cố định theo từng lần phát hành. Chỉ bước chuẩn bị khi phát hành và bộ đọc của bản SSH dùng hai truy vấn GET qua socket staging, tách khỏi tiến trình có khóa model. Chỉ đối chiếu node và cạnh đã cho phép với bản dữ liệu mô phỏng `ACB-20261222-v1`. API graph trả Neo4j khi khớp với phạm vi PostgreSQL, có thể trả PostgreSQL khi bản chiếu chưa đồng bộ. Xem **Nguồn và skill** để biết nguồn thực tế. Không chuyển tài liệu riêng cho model.
 
 Phép ghép dùng liên kết `Skill:join@1 → Tool:join.keys@1` và quan hệ giữa bản ghi. Đầu ra yêu cầu `Skill:output@1 → Tool:results.show@1`. Các phép bảng `sheet.*` là các hàm được đăng ký trong sandbox. Dữ liệu ngoài tám bảng hoặc dịch vụ chưa cấp quyền cần connector riêng. Video chỉ giúp suy ra quy tắc. Không có thao tác bấm thay người dùng trên website khác. Factory dùng các bộ phận và điểm dừng LangGraph hiện có. Mỗi bước hợp lệ trở thành một nút trong đồ thị chạy bảng.
 
@@ -84,7 +86,7 @@ Mã phiên trình duyệt tách dữ liệu thử nghiệm. Server giữ tối �
 
 ## Bài hóa đơn có hướng dẫn
 
-Mở [bài hóa đơn](http://127.0.0.1:8104/?view=recorder&recipe=invoice&lang=vi) từ cuối trang. Đây là bài cũ có giao diện chuyên biệt và bộ kiểm thử riêng.
+Mở [bài hóa đơn](https://atoms-vnpt.duckdns.org/?view=recorder&recipe=invoice&lang=vi) từ cuối trang. Đây là bài cũ có giao diện chuyên biệt và bộ kiểm thử riêng.
 
 1. Chọn **Bắt đầu ghi**, nhấn mã PO và số tiền trong tin nhắn HD-010, chọn **Tra PO** rồi nhập 0. Hoặc chọn **Dùng bản ghi mẫu** để phát lại đúng chuỗi thao tác này.
 2. Khi trợ lý hỏi chiều tính, gõ “Hóa đơn cao hơn thì ghi cộng một, chỉ lấy ngoại lệ.” Với **Sol · LIVE**, bấm gửi sẽ gọi model ở server bằng câu mẫu, tối đa ba câu trước đã che định danh và ngữ cảnh mô phỏng. Bấm **Sol · LIVE** để chuyển sang cục bộ. **Giọng mẫu** đưa lời thoại mẫu vào ô nhập mà không cần mic.
@@ -93,7 +95,11 @@ Mở [bài hóa đơn](http://127.0.0.1:8104/?view=recorder&recipe=invoice&lang=
 
 Riêng bài hóa đơn, mỗi hồ sơ trình duyệt giữ một mã phiên cục bộ, gắn với một job test ở bộ nhớ server. Dữ liệu job bị thay khi gửi bản nháp mới, sau sáu giờ không hoạt động, khi vượt giới hạn 96 phiên hoặc khi tiến trình khởi động lại. Các thao tác chưa gửi và lịch sử hội thoại trên trang recorder chỉ ở trong bộ nhớ của tab. Nút quay video tùy chọn chỉ nhận một tab, không âm thanh, tự dừng sau 90 giây. Không có tải video lên, không phân tích hình ảnh hoặc chạy nền ngoài vùng thực hành. Gợi ý theo ngày lấy từ tập sự kiện mô phỏng.
 
-## Ranh giới triển khai
+## Triển khai
+
+Bản công khai theo [runbook GCP](gcp.md#pa-và-skill-recorder-công-khai). Các bước sau dành riêng cho bản thử qua SSH.
+
+### Bản SSH
 
 [Hợp đồng HTTP](../../contracts/recorder.md) · [Mã điều phối](../../backend/src/factory/sovereign/recorder.py) · [Cấu hình mẫu](../../infra/atomix/recorder.yaml)
 
