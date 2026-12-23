@@ -75,7 +75,7 @@ class SupplierConfig(Model):
     hour: int = Field(default=8, ge=0, le=23)
     sort: Literal["age", "supplier"] = "age"
     mail: bool = True
-    extract: bool = True
+    extract: bool = False
     gmail: bool = True
     minute: int = Field(default=0, ge=0, le=59)
     mailSummary: bool = True

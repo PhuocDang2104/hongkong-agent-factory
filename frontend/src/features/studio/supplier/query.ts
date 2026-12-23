@@ -73,8 +73,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       'The tracker reads only authorized sources. Sensitive details are masked. Check source links in the sheet before approval.')
   if (has(/\b(vnpt|openai|models?|skills?|llm|mo hinh)\b/))
     return answer('vnpt',
-      '**VNPT Information Extraction** bóc tách hợp đồng. **Supplier list** tra cứu trực tiếp trên bảng theo mã nhà cung cấp. **VNPT Summary** tóm tắt chuỗi thư trước khi ghép hồ sơ. Hiện OpenAI đảm nhiệm các tác vụ này khi được cấu hình. Quy tắc nghiệp vụ quyết định trạng thái ký.',
-      '**VNPT Information Extraction** reads contract fields. **Supplier list** retrieves sheet rows by ID. **VNPT Summary** (Conversation Summarization) condenses email threads before Match records. OpenAI currently handles these tasks when configured. Business rules determine signing readiness.')
+      `**VNPT Summary** ${config.mail && config.mailSummary !== false ? 'tóm tắt thư trước bước ghép hồ sơ' : 'đang tắt'}. **Supplier list** tra cứu trực tiếp theo mã. **VNPT Information Extraction** ${config.extract ? 'đang bật cho hợp đồng' : 'là tùy chọn cho hợp đồng trong Add skill'}. OpenAI xử lý công cụ đang bật khi được cấu hình. Quy tắc nghiệp vụ quyết định trạng thái ký.`,
+      `**VNPT Summary** ${config.mail && config.mailSummary !== false ? 'condenses email threads before Match records' : 'is off'}. **Supplier list** retrieves sheet rows by ID. **VNPT Information Extraction** ${config.extract ? 'is on for contracts' : 'is an optional contract tool under Add skill'}. OpenAI handles enabled tools when configured. Business rules determine signing readiness.`)
   if (has(/\b(match|join|reconcile|disagree|duplicates?|ghep|doi chieu|mau thuan|trung lap)\b/))
     return answer('match',
       '**Ghép hồ sơ** dùng mã hợp đồng và mã nhà cung cấp để nối các nguồn. Bản thẩm định có phiên bản mới nhất được dùng. Nếu thiếu, kiểm tra lại liên kết nguồn trước khi tiếp tục.',

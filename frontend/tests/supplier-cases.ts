@@ -32,7 +32,7 @@ export const supplierCases = [
   {id:'SQ29',group:'Draft edits',prompt:'Chuyển lịch sang 2 giờ chiều',kind:'edit',topic:'time',patch:{hour:14},en:'14:00 ICT',vi:'14:00 ICT'},
   {id:'SQ30',group:'Draft edits',prompt:'Remove the Mail inbox node',kind:'edit',topic:'node',patch:{mail:false},en:'Disabled',vi:'Đã tắt'},
   {id:'SQ31',group:'Draft edits',prompt:'Bat lai nguon email',kind:'edit',topic:'node',patch:{mail:true},en:'Enabled',vi:'Đã bật'},
-  {id:'SQ32',group:'Draft edits',prompt:'Tắt VNPT Extract',kind:'edit',topic:'node',patch:{extract:false},en:'VNPT Extract',vi:'VNPT Extract'},
+  {id:'SQ32',group:'Draft edits',prompt:'Bật VNPT Extract',kind:'edit',topic:'node',patch:{extract:true},en:'VNPT Extract',vi:'VNPT Extract'},
   {id:'SQ33',group:'Draft edits',prompt:'Remove Gmail',kind:'edit',topic:'node',patch:{gmail:false},en:'hidden',vi:'ẩn đi'},
   {id:'SQ34',group:'Draft edits',prompt:'Add Gmail',kind:'edit',topic:'node',patch:{gmail:true},en:'visible',vi:'hiện lại'},
   {id:'SQ35',group:'Clarification',prompt:'Xóa node này giúp mình',kind:'clarify',topic:'scope',en:'which',vi:'nào'},

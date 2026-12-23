@@ -7,7 +7,7 @@ export type Config = {
   reminderDays:number; language:'en'|'vi'; hour:number; sort:'age'|'supplier'
   mail:boolean; extract:boolean; gmail:boolean; minute?:number; checks?:ReviewStep[]; mailSummary?:boolean
 }
-export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:true,gmail:true,minute:0,checks:[],mailSummary:true}
+export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:false,gmail:true,minute:0,checks:[],mailSummary:true}
 export type Source = {system:string; id:string; url:string; summary:string}
 export type Row = {
   id:string; supplier:string; contract:string; risk:string; active:boolean; days:number; owner:string

@@ -184,6 +184,16 @@ def test_generic_workspace_protection():
             "lines": [], "next": "", "status": "COMPLETED"}}])
 
 
+def test_only_mail_uses_a_model_until_contract_extraction_is_added():
+    cfg = SupplierConfig()
+    assert cfg.mail and cfg.mailSummary and not cfg.extract
+    context = documents(cfg.mail and cfg.mailSummary, cfg.extract)
+    assert context and all(key.startswith("EM-") for key in context)
+    assert not documents(False, False)
+    contracts = documents(False, True)
+    assert contracts and all(key.startswith("AR-") for key in contracts)
+
+
 def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):
     model = OpenAISupplier()
     calls = []

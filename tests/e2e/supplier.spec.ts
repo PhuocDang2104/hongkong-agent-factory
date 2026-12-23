@@ -70,18 +70,22 @@ test('Procurement · signed-off sheet, individual reminders, activity, shared st
   const board=page.locator('.supplier-canvas')
   const node=(id:string)=>board.locator('[data-node="'+id+'"]')
   const primary=board.locator('.supplier-primary')
-  await expect(board.locator('[data-node]')).toHaveCount(13)
+  await expect(board.locator('[data-node]')).toHaveCount(12)
+  await expect(node('extract')).toHaveCount(0)
+  for(const id of ['ariba','risk','suppliers']) {
+    await expect(board.locator('[data-testid="rf__edge-'+id+'-join"]')).toHaveCount(1,{timeout:15000})
+  }
   await expect(node('suppliers')).toContainText('RAG · Sheet')
   await expect(node('suppliers').locator('img')).toHaveCount(0)
   await expect(node('mail').locator('img')).toHaveCount(0)
   await expect(node('summary').locator('img')).toHaveCount(1)
   await expect(board.locator('[data-testid="rf__edge-mail-summary"],[data-testid="rf__edge-summary-join"]')).toHaveCount(2)
   await expect(board.locator('[data-node="join"] .react-flow__handle.target')).toHaveCount(4)
-  await expect(board.locator('path.react-flow__edge-path[marker-end]')).toHaveCount(12,{timeout:15000})
+  await expect(board.locator('path.react-flow__edge-path[marker-end]')).toHaveCount(11,{timeout:15000})
   // A phase change must not detach the paths even for a single rendered frame.
   await board.evaluate(canvas=>{
     const observer = new MutationObserver(()=>{
-      if (canvas.querySelectorAll('path.react-flow__edge-path[marker-end]').length!==12) {
+      if (canvas.querySelectorAll('path.react-flow__edge-path[marker-end]').length!==11) {
         canvas.setAttribute('data-edge-drop','true')
       }
     })
@@ -90,7 +94,7 @@ test('Procurement · signed-off sheet, individual reminders, activity, shared st
   })
   await primary.click()
   await expect(primary).toHaveText('Approve & run')
-  await expect(board.locator('.supplier-signal')).toHaveCount(12)
+  await expect(board.locator('.supplier-signal')).toHaveCount(11)
   await expect(board.locator('marker[markerUnits="userSpaceOnUse"]').first()).toBeAttached()
   await shot(page,'supplier-canvas')
   await node('sheet').click()
@@ -218,7 +222,7 @@ test('Drag HITL to a Tracker task and release only that step', async({page})=>{
   const board=page.locator('.supplier-canvas')
   const start=board.locator('.supplier-primary')
   const task=board.locator('[data-node="suppliers"]')
-  await expect(board.locator('.react-flow__edge-path')).toHaveCount(12,{timeout:15000})
+  await expect(board.locator('.react-flow__edge-path')).toHaveCount(11,{timeout:15000})
   await page.getByRole('button',{name:'Add skill',exact:true}).click()
   await page.locator('.drag-check').dragTo(task)
   await expect(task.locator('.supplier-gate')).toHaveAttribute('data-state','locked')
@@ -241,7 +245,7 @@ test('Procurement · draggable blocks, draft changes reset approval, empty match
   const node=page.locator('.supplier-canvas [data-node=ariba]')
   const primary=page.locator('.supplier-primary')
   // Wait for the initial fit before calculating pointer coordinates.
-  await expect(page.locator('.supplier-canvas path.react-flow__edge-path[marker-end]')).toHaveCount(12)
+  await expect(page.locator('.supplier-canvas path.react-flow__edge-path[marker-end]')).toHaveCount(11)
   await node.hover()
   const box=(await node.boundingBox())!
   const x=box.x+box.width/2,y=box.y+box.height/2
@@ -268,6 +272,13 @@ test('Procurement · draggable blocks, draft changes reset approval, empty match
   await expect(primary).toHaveText('Activity')
   await page.setViewportSize({width:390,height:844})
   await expect(primary).toBeInViewport()
-  await expect(page.locator('.supplier-canvas[data-stacked=true] path.react-flow__edge-path[marker-end]')).toHaveCount(12)
+  await expect(page.locator('.supplier-canvas[data-stacked=true] path.react-flow__edge-path[marker-end]')).toHaveCount(11)
   await shot(page,'supplier-mobile')
+  // Adding the optional contract extractor must not reroute the mail or supplier branches.
+  await page.getByRole('button',{name:'Add skill',exact:true}).click()
+  await page.locator('.tracker-skills').getByRole('button',{name:'VNPT Extract'}).click()
+  await expect(page.locator('[data-testid="rf__edge-ariba-join"]')).toHaveCount(0)
+  for(const edge of ['ariba-extract','extract-join','suppliers-join','mail-summary','summary-join']) {
+    await expect(page.locator('[data-testid="rf__edge-'+edge+'"]')).toHaveCount(1)
+  }
 })
