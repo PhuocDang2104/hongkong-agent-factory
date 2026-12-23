@@ -116,7 +116,7 @@ export function useCapture() {
     return ()=>window.clearInterval(timer)
   },[phase])
 
-  async function start(kind:'sheet'|'tab',withVideo:boolean,liveScreen=false) {
+  async function start(kind:'sheet'|'tab',withVideo:boolean) {
     clear()
     setSource(kind)
     const token=current.current
@@ -124,7 +124,7 @@ export function useCapture() {
       setPhase('choosing')
       let media:MediaStream|undefined
       try {
-        media=await startDisplay(kind==='sheet',liveScreen)
+        media=await startDisplay(kind==='sheet')
         if(token!==current.current) {shutdown(media);return}
         active.current=createCapture(media,'video',blob=>void processVideo(blob,token),
           ()=>{if(token===current.current)abort('CAPTURE')})

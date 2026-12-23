@@ -17,7 +17,7 @@ const open=async(page:Page,lang='vi')=>{
 // Use the actual recorder worklet, browser capture, WebSocket, graph and provider.
 // Only the physical microphone is replaced with a controllable stream of synthetic Vietnamese WAVs.
 type Lab=Window & {track:MediaStreamTrack; speak:(wav:string)=>Promise<void>;count:number; played:number}
-async function input(page:Page){
+async function input(page:Page,screen=false){
   const events={sockets:0,posts:[] as string[],controls:[] as string[],bytes:0,outbound:0,closed:0,incomplete:0}
   page.on('pageerror',e=>console.warn('browser',e.name,e.message.slice(0,100)))
   page.on('console',e=>{if(e.type()==='error')console.warn(e.text().slice(0,140))})
@@ -29,6 +29,10 @@ async function input(page:Page){
       if(typeof payload!=='string'){events.outbound+=payload.byteLength;return}
       const frame=JSON.parse(payload)
       events.controls.push(frame.type??'hello')
+      if(screen&&frame.type==='frame'){
+        expect(Object.keys(frame).sort()).toEqual(['jpeg','ms','seq','type'])
+        return
+      }
       expect(JSON.stringify(frame)).not.toMatch(/jpeg|data:image|base64,|consent|rows|filename/)
       if(frame.type==='truncate')console.log('interrupted after',frame.played,'ms')
     })
@@ -78,8 +82,8 @@ test('two real Vietnamese turns, barge in, proactive boundary, reviewed note and
   test.setTimeout(160000)
   const events=await input(page)
   await open(page)
-  await page.getByRole('checkbox',{name:'Bật hội thoại trực tiếp'}).press('Space')
   await tap(page,/Làm trên bảng mẫu/)
+  await tap(page,'Bật hội thoại')
   await status(page,'talking',23000)
   await say(page,'vi')
   await expect(page.locator('[data-speaker=user]').first()).toContainText(/sự cố|xác nhận/i,{timeout:17000})
@@ -156,12 +160,12 @@ test('screen recording plus English hands-free voice, pause releases mic, resume
     const page=await browser.newPage()
     const events=await input(page)
     await open(page,'en')
-    await page.getByRole('checkbox',{name:'Enable live voice'}).check()
     await page.getByRole('checkbox',{name:'Also capture video when using the practice sheet'}).check()
     await tap(page,/Use the practice sheet/)
     await expect(page.locator('.lr-recordbar')).toContainText('Recording video',{timeout:12000}).catch(async err=>{
       console.log('screen state',await page.locator('main').innerText());throw err
     })
+    await tap(page,'Start voice')
     await status(page,'talking')
     await status(page,'listening')
     await say(page,'en')
@@ -255,7 +259,7 @@ test('cancel a pending permission, socket loss, retry and discard release tracks
   expect(events.posts.every(name=>name==='voice-ticket')).toBe(true)
 })
 
-test('real external tab, voice follows the user across tabs and sends no screen or sheet context',async()=>{
+test('real external tab uses the screen assistant without sending the workbook log',async()=>{
   const title='Service Practice Board'
   const browser=await chromium.launch({headless:false,executablePath:process.env.PA_CHROME,args:['--auto-select-tab-capture-source-by-title='+title]})
   try{
@@ -265,13 +269,11 @@ test('real external tab, voice follows the user across tabs and sends no screen 
     await expect(demo.locator('.lr-grid')).toBeVisible({timeout:16000})
     await demo.evaluate(name=>{document.title=name},title)
     const page=await context.newPage()
-    const events=await input(page)
+    const events=await input(page,true)
     await open(page)
-    await page.getByRole('checkbox',{name:'Bật hội thoại trực tiếp'}).check()
     await tap(page,/Quay một tab/)
     await expect(page.locator('.lr-monitor')).toHaveAttribute('data-surface','browser',{timeout:14000})
-    await status(page,'talking')
-    await status(page,'listening')
+    await expect(page.locator('.lr-combined[data-direct=active]')).toBeVisible({timeout:32000})
     await demo.bringToFront()
     await demo.locator('[data-tool=sort]').click()
     await demo.locator('.lr-config select').first().selectOption('lag')
@@ -280,7 +282,7 @@ test('real external tab, voice follows the user across tabs and sends no screen 
     await say(page,'vi-order')
     await expect(page.locator('[data-speaker=user]').last()).toContainText(/dịch vụ|độ trễ|tăng dần/i,{timeout:17000})
     await page.bringToFront()
-    await expect(page.locator('[data-speaker=assistant]').nth(1)).toBeVisible({timeout:17000})
+    await expect(page.locator('[data-speaker=assistant]').first()).toBeVisible({timeout:17000})
     await status(page,'listening',24000)
     await page.locator('.lr-monitor summary').click()
     await shot(page,'voice-external-tab')
@@ -290,6 +292,7 @@ test('real external tab, voice follows the user across tabs and sends no screen 
     await expect(note(page)).toHaveValue(/dịch vụ|độ trễ|tăng dần/i)
     expect(events.posts).toEqual(['voice-ticket'])
     expect(events.incomplete).toBe(0)
+    expect(events.controls).toContain('frame')
     expect(events.controls).not.toContain('context')
     expect(events.sockets).toBe(1)
     expect(events.closed).toBe(1)

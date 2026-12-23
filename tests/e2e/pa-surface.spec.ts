@@ -24,14 +24,18 @@ for(const [surface,selector] of [
       page.on('request',r=>{if(r.method()==='POST')posted.push(r.url())})
       await page.goto(root+'/?view=recorder&lang=vi')
       await page.getByRole('button',{name:'Bắt đầu ghi'}).click()
-      const option=page.getByRole('checkbox',{name:'Bật hội thoại trực tiếp'})
-      await expect(option).not.toBeChecked()
+      await expect(page.locator('#lr-share-notice')).toBeVisible()
+      await page.evaluate(()=>{
+        navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
+      })
       if(surface==='monitor')await shot(page,'voice-picker')
       await page.getByRole('button',{name:/Quay một tab/}).click()
       const video=page.locator('.lr-monitor video')
       await expect(page.locator('.lr-monitor')).toHaveAttribute('data-surface',surface,{timeout:10000}).catch(async err=>{
         console.log('picker',await page.locator('main').innerText()); throw err
       })
+      if(surface==='monitor')await expect(page.locator('.lr-voice')).toHaveCount(0)
+      else await expect(page.locator('.lr-voice-warning')).toContainText('Mic bị chặn')
       await page.locator('.lr-monitor summary').click()
       await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.videoWidth)).toBeGreaterThan(400)
       expect(await video.evaluate((v:HTMLVideoElement)=>(v.srcObject as MediaStream).getAudioTracks().length)).toBe(0)

@@ -248,9 +248,14 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     await page.goto(base+'/?view=recorder&lang=vi')
     await tap(page,'Bắt đầu ghi')
     if(pilot)console.log('video codecs',await page.evaluate(()=>[...new Set(RTCRtpSender.getCapabilities('video')?.codecs.map(c=>c.mimeType))]))
-    const option=page.getByRole('checkbox',{name:mode==='hybrid'?/GPT Live \+ Sol/:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/})
-    await expect(option).toBeEnabled()
-    await option.press('Space')
+    if(mode==='hybrid'){
+      await expect(page.locator('#lr-share-notice')).toContainText('OpenAI')
+      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+      expect(log.posts).toEqual([])
+    }else{
+      // Historical comparison builds have explicit choices for the legacy transports.
+      await page.getByRole('checkbox',{name:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/}).press('Space')
+    }
     if(pilot)await shot(page,'rtc-picker')
     const activated=Date.now()
     await tap(page,/Quay một tab/)
@@ -260,6 +265,10 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     const connectionMs=Date.now()-activated
     const first=await metrics(page)
     if(mode!=='sample')expect(first.state).toBe('connected')
+    if(mode==='hybrid'){
+      await expect(page.locator('.lr-combined[data-direct=active]')).toBeVisible()
+      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+    }
     await demo.bringToFront()
     if(label==='small')await demo.addStyleTag({content:'.lr-standalone .lr-config input{font-size:16px!important;font-weight:400!important}'})
     // Matched fixed quiet baseline. The chosen screen has no outstanding decision.
@@ -399,6 +408,7 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[],corr
     await expect(progress).toContainText('DESC')
   }else await pause(3400)
   await page.bringToFront()
+  await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
   await shot(page,'rtc-answer-'+mode)
   await tap(page,'Dừng ghi')
   await expect(page.locator('.lr-film')).toBeVisible({timeout:27000})
@@ -406,7 +416,7 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[],corr
   const note=page.getByRole('textbox',{name:'Ghi chú kèm bản ghi'})
   await expect(note).toHaveValue(/15|mười lăm/i)
   console.log('NOTE',mode,await note.inputValue())
-  if(corrected)await expect(note).toHaveValue(/PA: .*10.*\?\s*Sol: .*15.*\s*Tôi: .+/)
+  if(corrected)await expect(note).toHaveValue(/PA: .*10.*\?\s*Đính chính: .*15.*\s*Tôi: .+/)
   await expect.soft(note).toHaveValue(/PA: .+\?[\s\S]*Tôi: .+/)
   expect(posts).toEqual(['voice-ticket'])
   const ended=await metrics(page)
@@ -500,6 +510,11 @@ for(const [i,scenario] of groups.entries())test('triad '+scenario.label,async()=
   for(let j=0;j<3;j++)await trial(rotation[(i+j)%3],scenario)
 })
 
+test('default window uses parallel assistance and requires a click after pause',async()=>{
+  test.setTimeout(100000)
+  await trial('hybrid',{action:'formula',label:'formula1',value:0})
+})
+
 test('parallel review with spoken answer and two incremental skills',async()=>{
   test.setTimeout(200000)
   await trial('hybrid',{action:'boundary',label:'review',value:15},true)
@@ -525,8 +540,7 @@ for(const mode of ['rtc','sample'] as const)test('pilot spoken answer and Sol re
   await trial(mode,{action:'boundary',label:'review',value:15},true)
 })
 
-for(const [name,button] of [['pilot','GPT Live · WebRTC'],['parallel','GPT Live + Sol']] as const)
-test(name+' opt-in releases media on denial and browser stop without fallback',async()=>{
+test('default parallel opt-in releases media on denial and browser stop without fallback',async()=>{
   const title='Temporary practice sheet'
   const browser=await chromium.launch({headless:false,executablePath:process.env.PA_CHROME,
     args:['--disable-dev-shm-usage','--auto-select-tab-capture-source-by-title='+title]})
@@ -538,7 +552,7 @@ test(name+' opt-in releases media on denial and browser stop without fallback',a
     const log=await probes(page)
     await page.goto(base+'/?view=recorder&lang=vi')
     await tap(page,'Bắt đầu ghi')
-    await page.getByRole('checkbox',{name:name==='pilot'?/GPT Live · WebRTC/:/GPT Live \+ Sol/}).press('Space')
+    await expect(page.locator('#lr-share-notice')).toBeVisible()
     // Simulate one denied permission, then retry only after an explicit click.
     await page.evaluate(()=>{
       const media=navigator.mediaDevices
@@ -554,7 +568,8 @@ test(name+' opt-in releases media on denial and browser stop without fallback',a
     expect(log.control).toEqual([])
     expect(await metrics(page)).toMatchObject({peers:0,display:'live'})
     await page.bringToFront()
-    await tap(page,button)
+    await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+    await tap(page,'Bật trợ lý')
     await expect(page.locator('[data-direct=active]')).toBeVisible({timeout:30000})
     await demo.bringToFront()
     await pause(1800)
@@ -562,49 +577,44 @@ test(name+' opt-in releases media on denial and browser stop without fallback',a
     await expect(page.locator('.lr-film')).toBeVisible({timeout:24000})
     await expect.poll(()=>metrics(page)).toMatchObject({state:'closed',mic:'ended',display:'ended'})
     expect(log.posts).toEqual(['voice-ticket'])
-    const allowed=['hello','offer','finish']
-    if(name==='parallel')allowed.push('frame','speech')
+    const allowed=['hello','offer','finish','frame','speech']
     expect(log.control.filter(e=>!allowed.includes(e))).toEqual([])
     expect(log.errors).toEqual([])
     await expect(page.locator('.lr-consent input')).not.toBeChecked()
   }finally{await browser.close()}
 })
 
-for(const locale of ['vi','en'])test('pilot parallel keyboard and consent '+locale,async()=>{
+for(const locale of ['vi','en'])test('default parallel keyboard and consent '+locale,async()=>{
   const browser=await chromium.launch({headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']})
   try{
-    const page=await browser.newPage()
-    await page.setViewportSize({width:390,height:844})
+    const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'})
+    const log=await probes(page)
     await page.goto(base+'/?view=recorder&lang='+locale)
     const vi=locale==='vi'
-    const open=async()=>tap(page,vi?'Bắt đầu ghi':/Start recording/i)
+    const open=()=>page.getByRole('button',{name:vi?'Bắt đầu ghi':'Start recording'}).press('Enter')
+    const capture=page.getByRole('button',{name:vi?/Quay một tab/:/Record a tab/})
+    const practice=page.getByRole('button',{name:vi?/Làm trên bảng mẫu/:/Use the practice sheet/})
+    for(const [width,height] of [[1440,900],[390,844]]){
+      await page.setViewportSize({width,height})
+      await open()
+      await expect(capture).toBeEnabled()
+      await expect(practice).toBeEnabled()
+      await expect(capture).toHaveAccessibleDescription(/OpenAI/)
+      await expect(page.locator('.lr-pick input[type=checkbox]')).toHaveCount(1)
+      await expect(page.getByRole('checkbox',{name:vi?/Quay thêm video/:/Also capture video/})).not.toBeChecked()
+      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d|chỉ mic|mic only/i)
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+      await capture.focus()
+      await shot(page,'recorder-picker-'+locale+'-'+width)
+      await page.getByRole('button',{name:vi?'Đóng':'Close'}).press('Enter')
+    }
+    expect(log.posts).toEqual([])
+    expect(log.control).toEqual([])
+    expect(await page.evaluate(()=>(window as unknown as Lab).mic)).toBeUndefined()
     await open()
-    const direct=page.getByRole('checkbox',{name:/GPT Live · WebRTC/})
-    const sample=page.getByRole('checkbox',{name:vi?/Cho PA xem và hỏi trực tiếp/:/Let PA watch and ask live/})
-    const combined=page.getByRole('checkbox',{name:/GPT Live \+ Sol/})
-    await expect(combined).not.toBeChecked()
-    const mic=page.getByRole('checkbox',{name:vi?/Bật hội thoại trực tiếp/:/Enable live voice/})
-    await expect(direct).not.toBeChecked()
-    await expect(direct).toBeEnabled()
-    await mic.press('Space')
-    await direct.press('Space')
-    await expect(direct).toBeChecked()
-    await expect(sample).not.toBeChecked()
-    await expect(mic).not.toBeChecked()
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
-    await combined.press('Space')
-    await expect(combined).toBeChecked()
-    await expect(direct).not.toBeChecked()
-    await expect(sample).not.toBeChecked()
-    await expect(mic).not.toBeChecked()
-    await shot(page,'rtc-mobile-'+locale)
-    await sample.press('Space')
-    await expect(direct).not.toBeChecked()
-    await expect(combined).not.toBeChecked()
-    await tap(page,vi?'Đóng':'Close')
-    await open()
-    await expect(combined).not.toBeChecked()
-    await expect(direct).not.toBeChecked()
-    await expect(sample).not.toBeChecked()
+    await practice.press('Enter')
+    await expect(page.locator('.lr-voice')).toHaveAttribute('data-phase','off')
+    expect(log.posts).toEqual([])
+    await tap(page,vi?'Bỏ bản ghi':'Discard recording')
   }finally{await browser.close()}
 })

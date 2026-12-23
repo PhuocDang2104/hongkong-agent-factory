@@ -61,7 +61,16 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
   On normal stop allow a short bounded wait for final captions with the device already off.
   Keep manual and typed paths usable after any voice error.
 
-## Optional live screen assistant for a shared tab or window
+## Screen recording defaults
+
+The source picker has one assisted path. Selecting a tab or window starts parallel assistance after the
+visible sharing disclosure and browser permissions. No model selector, provider model names, or mic-only
+mode for tab capture. Opening the picker, uploads and selecting a sheet do not request a microphone.
+Full desktop capture stays local. Pause and disconnection never automatically re-enable live sharing.
+A manual restart on a shared tab or window uses the same parallel path. The practice sheet retains its
+separate in-record voice control. Correction notes identify the correction without a model name.
+
+## Sampled screen assistant protocol (historical comparison)
 
 The default path above still keeps every pixel in the browser until the user selects evidence.
 The extra option requires a separate positive screen consent and hands-free voice. It is limited
@@ -87,9 +96,8 @@ must stop live sampling. Never automatically resume the screen assistant.
 
 ### Direct WebRTC experiment
 
-* Both live screen choices are opt-in and limited to the chosen tab or window. The two paths are
-  mutually exclusive. Explain continuous video separately from the bounded JPEG option above.
-  Never auto-switch between them. Local recording and the review window remain available on failure.
+* The legacy direct-only protocol remains available for the historical comparison. The product UI
+  exposes only parallel assistance. Local recording and the review window remain available on failure.
 * A direct session uses a fresh voice ticket with screen=true, a permitted surface and
   transport=webrtc. The authenticated same-origin socket accepts one SDP offer and a finish event.
   The server sets the provider model, consent scope, instructions and delegation. Only the answer
@@ -102,11 +110,11 @@ must stop live sampling. Never automatically resume the screen assistant.
   answer in editable notes. Only the selected evidence can be submitted then.
 * Pause, failure, end or revocation must immediately detach the outbound tracks, including pending
   startup, without killing a local recording if the user ends live sharing only. Never reconnect
-  on resume. Retain the sampled mode as a separate choice.
+  on resume.
 
 ### Parallel screen and voice session
 
-* Explicitly choose the combined mode. A hybrid ticket allows the selected browser tab or window,
+* The recording action on an eligible surface uses a hybrid ticket for the chosen tab or window,
   direct WebRTC voice and video, up to 32 changed JPEG frames and short live transcript updates.
   A direct-only ticket never permits snapshots. No camera, system audio, clipboard or keystrokes.
 * Keep the WebRTC conversation open during Sol analysis. Exchange a single offer over the same

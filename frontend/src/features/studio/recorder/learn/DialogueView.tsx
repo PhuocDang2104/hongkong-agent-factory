@@ -1,5 +1,6 @@
 import { AudioLines, Mic, MicOff, Volume2 } from 'lucide-react'
 import { useLanguage } from '../../language'
+import { SharingNotice } from './ScreenView'
 import type { Dialogue } from './useDialogue'
 
 function Disclosure(){
@@ -8,23 +9,14 @@ function Disclosure(){
     'Stream mic audio and practice context to OpenAI while recording. AI voice. Video stays local.')}</small>
 }
 
-export function VoiceOption({voice:v}:{voice:Dialogue}){
-  const {t}=useLanguage()
-  if(!v.available)return null
-  return <label className="lr-voice-option">
-    <input type="checkbox" checked={v.enabled&&!v.screen.watching} onChange={e=>v.arm(e.target.checked)}/>
-    <span><b>{t('Bật hội thoại trực tiếp','Enable live voice')} · {t('chỉ mic','mic only')}</b><Disclosure/></span>
-  </label>
-}
-
 export function VoiceIssue({voice:v}:{voice:Dialogue}){
   const {t}=useLanguage()
   if(!v.issue)return null
   const message={
-    rtc:t('Kết nối WebRTC bị ngắt. Mic và luồng trực tiếp đã tắt. Bạn vẫn có thể ghi cục bộ hoặc chọn chia sẻ ảnh với Sol.',
-      'WebRTC disconnected. Mic and streaming are off. Continue locally or choose Sol snapshots.'),
-    codec:t('Cần trình duyệt hỗ trợ WebRTC với H.264. Hãy thử Chrome trên máy tính.',
-      'WebRTC with H.264 is required. Try desktop Chrome.'),
+    rtc:t('Đã ngắt kết nối và tắt mic. Bạn vẫn có thể quay trên máy hoặc bật lại trợ lý.',
+      'Disconnected and mic off. Keep recording locally or turn the assistant back on.'),
+    codec:t('Trình duyệt chưa hỗ trợ chia sẻ trực tiếp. Hãy thử Chrome trên máy tính.',
+      'Live sharing is unavailable. Try desktop Chrome.'),
     blocked:t('PA chỉ xem trực tiếp được tab hoặc cửa sổ. Ghi hình cục bộ vẫn hoạt động.', 'Live analysis needs a tab or window. Local recording is still available.'),
     screen:t('Đã tắt mic và gửi ảnh vì nguồn chia sẻ bị gián đoạn. Bạn vẫn có thể xem lại video.', 'Sharing interrupted. Mic and frame sharing stopped. You can still review the video.'),
     permission:t('Mic bị chặn. Cho phép mic trên trình duyệt rồi bật lại.','Microphone blocked. Allow access in your browser and try again.'),
@@ -38,9 +30,9 @@ export function VoiceIssue({voice:v}:{voice:Dialogue}){
   return <p role="alert" className="lr-voice-warning">{message[v.issue]}</p>
 }
 
-export function VoiceControl({voice:v,paused}:{voice:Dialogue;paused:boolean}){
+export function VoiceControl({voice:v,paused,onSheet}:{voice:Dialogue;paused:boolean;onSheet:boolean}){
   const {t}=useLanguage()
-  if(!v.available)return null
+  if(!v.available||(!onSheet&&(!v.screen.available||!v.screen.surface)))return null
   const status={
     off:t('Mic tắt','Mic off'),opening:t('Chờ quyền mic…','Allow microphone…'),
     connecting:t('Đang kết nối…','Connecting…'),listening:t('PA đang nghe','Listening'),
@@ -54,10 +46,10 @@ export function VoiceControl({voice:v,paused}:{voice:Dialogue;paused:boolean}){
       {on?<Icon/>:<MicOff/>}
       <div><b>{status[v.phase]}</b>
         {on?<small>{t('Bạn có thể ngắt lời PA','Speak to interrupt')}</small>:
-          !paused&&!v.finishing?<Disclosure/>:null}</div>
+          !paused&&!v.finishing?(onSheet?<Disclosure/>:<small><SharingNotice/></small>):null}</div>
     </div>
-    {!paused&&<button type="button" aria-pressed={on} disabled={v.finishing} onClick={()=>v.arm(!on)}>
-      {on?<MicOff/>:<AudioLines/>}{on?(v.screen.watching?t('Tắt xem và thoại','End live sharing'):t('Tắt hội thoại','End voice')):t('Bật hội thoại','Start voice')}</button>}
+    {!paused&&<button type="button" aria-pressed={on} disabled={v.finishing} onClick={()=>onSheet?v.arm(!on):v.screen.combine(!on)}>
+      {on?<MicOff/>:<AudioLines/>}{on?(v.screen.watching?t('Tắt xem và thoại','End live sharing'):t('Tắt hội thoại','End voice')):onSheet?t('Bật hội thoại','Start voice'):t('Bật trợ lý','Enable assistant')}</button>}
   </div>
 }
 

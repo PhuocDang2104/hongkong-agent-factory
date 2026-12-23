@@ -170,7 +170,10 @@ test.describe('real tab capture',()=>{
     const requests:string[]=[]
     page.on('request',r=>{if(r.method()==='POST')requests.push(r.url())})
     await tap(page,'Bắt đầu ghi')
-    await page.evaluate(()=>{document.title='ATOMS Test Capture'})
+    await page.evaluate(()=>{
+      document.title='ATOMS Test Capture'
+      navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
+    })
     await tap(page,/Quay một tab/)
     await expect(page.locator('.lr-monitor')).toBeVisible()
     await page.waitForTimeout(1050)

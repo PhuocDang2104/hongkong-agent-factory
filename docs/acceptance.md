@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## Một chế độ trợ lý khi quay · server test · 23/12/2026
+
+[Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn](runbooks/recorder.md)
+
+Chọn **Bắt đầu ghi** rồi chọn nguồn. Giao diện không còn các lựa chọn model, chỉ mic hoặc gửi từng ảnh. Khi chia sẻ tab hoặc cửa sổ trên trình duyệt hỗ trợ, Recorder mặc định dùng hội thoại WebRTC và kiểm tra ảnh song song. Thông báo chia sẻ với OpenAI nằm ngay cạnh nút quay. Chỉ mở bộ chọn chưa xin mic hoặc tạo phiên. Người dùng có thể tắt xem và thoại, sau đó bật lại bằng **Bật trợ lý**. Không tự kết nối lại sau khi tạm dừng. Chọn cả màn hình chỉ quay cục bộ. Bảng thực hành vẫn cho phép bật hội thoại khi đang làm mẫu.
+
+Đã đối chiếu [bài kiểm tra trình duyệt](../tests/e2e/pa-webrtc.spec.ts) với Chrome 159, bàn phím và hai ngôn ngữ ở 1440 × 900 và 390 × 844. Bốn bài `recorder-default`, ba bài `recorder-surface` và ba bài `recorder-devices` đạt. Đã kiểm tra cấp lại quyền sau khi từ chối mic, giữ bản ghi cục bộ, tắt mic khi bỏ bản ghi và không tự bật lại. Trong thử nghiệm cửa sổ, trợ lý nhận video H.264 và trả nhận xét về thao tác qua cùng phiên mà người dùng không phải chọn chế độ. Bài `recorder-corrected` xác nhận nhãn **Đính chính** và lời sửa mốc 10 thành 15 đi cùng lời trả lời. Factory đã kiểm thử đúng bộ lọc `acknowledged > 15` và sắp xếp giảm dần trên hai bộ dữ liệu. Bài so sánh chế độ cũ được ghi trong các mục lịch sử bên dưới và cần giao diện cũ tại `e70234f`.
+
+Dùng `scripts/vnpt-gcp` từ `/srv/vnpt-agent-factory` trên `phuoc-web-vm`. Mã SHA-256 của bản triển khai là `d6e4809b3b48d256156778bdabe99876632c7ff9d2d7d6a16cc481342f14aed6`. Snapshot bổ sung kiểm thử `cac6eae5452c2147d13f4923ef091cf4d05c6a5bd9a3cd459d98b7b4456b303f` dùng cùng mã ứng dụng. Xem ảnh `recorder-picker-vi-1440.png`, `recorder-picker-en-390.png` và log `qa/pa-<nhóm>-<mã>.log` trên VM. Ruff, ESLint, TypeScript, build, 150 bài frontend, 76 bài backend và 7 bài tương thích đạt. Chỉ cập nhật web, recorder và pa_graph trong `vnpt-factory-test`. Web ở cổng 8104 trả 200. Không đổi ID hoặc image của 15 container ngoài phạm vi.
+
 ## GPT Live + Sol chạy song song · server test · 23/12/2026
 
 [Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mô phỏng](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)

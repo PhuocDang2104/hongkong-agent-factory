@@ -7,7 +7,7 @@ import type { Teaching } from './session'
 
 export function Assistant({studio:s}:{studio:Teaching}) {
   const {t}=useLanguage()
-  const {mode,text,write,guide,recording,editing,interpret,draft,catalog,model,busy}=s
+  const {mode,text,write,guide,recording,editing,interpret,draft,catalog,busy}=s
   const feed=useRef<HTMLDivElement>(null)
   const input=useRef<HTMLTextAreaElement>(null)
   const pending=s.pending==='interpret'
@@ -34,7 +34,7 @@ export function Assistant({studio:s}:{studio:Teaching}) {
     if(!lock&&!recording)void interpret(value)
   }
   return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
-    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{voice.screen.observer?'GPT Live · '+voice.screen.observer:voice.model||model}</small></div></header>
+    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{voice.connected?t('Đã kết nối','Connected'):t('Sẵn sàng','Ready')}</small></div></header>
     <div className="lr-chat" role="log" ref={feed} tabIndex={0}>
       {!active && <>
         {!voice.enabled&&!voice.lines.length&&<div className="lr-response"><p>{intro}</p>

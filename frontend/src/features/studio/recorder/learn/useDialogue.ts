@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLanguage } from '../../language'
-import { DirectLive } from './directLive'
+import { DirectLive, directSupported } from './directLive'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
 import { VoiceLink, type MicPhase, type VoiceError, type VoiceEvent, type Observation } from './voiceLink'
@@ -141,7 +141,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       }
       if(line.role==='user'&&index===-1&&pendingQuestion.current){
         // A short answer after a correction refers to the corrected value. Keep both sources explicit.
-        line.question=pendingQuestion.current+(pendingFix.current?'\nSol: '+pendingFix.current:'')
+        line.question=pendingQuestion.current+(pendingFix.current?'\n'+(language==='vi'?'Đính chính: ':'Correction: ')+pendingFix.current:'')
         pendingQuestion.current=''
         pendingFix.current=''
       }
@@ -164,7 +164,11 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       return
     }
     if(active.current||finishing)return
-    if(watching&&!surface){arm(false);warn('blocked');return}
+    if(watching&&!surface){
+      arm(false)
+      if(capture.stream?.getVideoTracks()[0]?.getSettings().displaySurface!=='monitor')warn('blocked')
+      return
+    }
     if(!supportsDialogue()){warn('unsupported');arm(false);return}
     warn(undefined)
     change('opening')
@@ -209,7 +213,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
     screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared,
-      hybrid,combine,combined,proposal,correction},
+      hybrid,combine,combined,proposal,correction,available:supportsDialogue()&&directSupported()},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>
