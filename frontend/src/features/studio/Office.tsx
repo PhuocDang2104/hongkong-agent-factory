@@ -10,12 +10,10 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
-  List,
   Layers,
   LogOut,
   LogIn,
   Maximize,
-  Move,
   Moon,
   Plus,
   Settings,
@@ -225,7 +223,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }
   const [started3d, start3d] = useState(!flat)
   const [selected, select] = useState('')
-  const [utility, setUtility] = useState<Utility>('database')
+  const [{utility, movingDesk}, setUtility] = useState<{utility: Utility; movingDesk: string}>({utility:'database', movingDesk:''})
   const [notice, notify] = useState('')
   useEffect(() => {
     if (!notice) return
@@ -311,8 +309,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     select('')
     if (next && next !== 'Desks') remember(next)
   }
-  function openUtility(id: Utility) {
-    setUtility(id)
+  function openUtility(id: Utility, deskId = '') {
+    setUtility({utility:id, movingDesk:deskId})
     select('')
     panel('Services')
   }
@@ -651,8 +649,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       data-slot={slot}
                       data-anchor={'desk-' + slot}
                       onClick={() => workflow('desk:' + desk.id)}
+                      aria-keyshortcuts="Shift+Enter"
+                      onKeyDown={event => {
+                        if (event.key !== 'Enter' || !event.shiftKey) return
+                        event.preventDefault()
+                        openUtility('arrange', desk.id)
+                      }}
                       aria-label={t('Xem ' + desk.title + ' tại bàn ', 'Inspect ' + desk.title + ' at desk ') + deskNumber(desk.index)}
-                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo để di chuyển', ' · Drag to move')}
+                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo hoặc nhấn Shift+Enter để chuyển bàn', ' · Drag or press Shift+Enter to move')}
                     >
                       <span style={{ background: '#' + slots[slot].color.toString(16).padStart(6, '0') }}>
                         {deskNumber(desk.index)}
@@ -726,48 +730,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   : <AgentDimensions three change={dimension}/>}
               </div>}
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
-              {!failed && view === 'library' && (
+              {!failed && view === 'library' && pages > 1 && (
                 <div className="island bay-controls">
-                  <button onClick={() => choose('')} aria-label={t('Danh sách agent', 'Agent list')}>
-                    <List />
-                    {t('Danh sách', 'Agent list')} · {ops.desks.length}
+                  <button aria-label={t('Khu trước', 'Previous bay')} disabled={!currentBay}
+                    onClick={() => { setBay(currentBay - 1); show('') }}>
+                    <ChevronLeft />
                   </button>
-                  {pages > 1 && (
-                    <>
-                      <button
-                        aria-label={t('Khu trước', 'Previous bay')}
-                        disabled={!currentBay}
-                        onClick={() => {
-                          setBay(currentBay - 1)
-                          show('')
-                        }}
-                      >
-                        <ChevronLeft />
-                      </button>
-                      <small>
-                        {t('Khu', 'Bay')} {currentBay + 1} / {pages}
-                      </small>
-                      <button
-                        aria-label={t('Khu tiếp theo', 'Next bay')}
-                        disabled={currentBay + 1 === pages}
-                        onClick={() => {
-                          setBay(currentBay + 1)
-                          show('')
-                        }}
-                      >
-                        <ChevronRight />
-                      </button>
-                    </>
-                  )}
-                  <button aria-label={t('Sắp xếp bàn', 'Arrange desks')} title={t('Sắp xếp bàn', 'Arrange desks')} onClick={() => openUtility('arrange')}>
-                    <Move />
-                  </button>
-                  <button
-                    className="create-desk"
-                    aria-label={t('Tạo agent trong Factory', 'Create in Agentic Factory')}
-                    onClick={() => queryDesk()}
-                  >
-                    <Plus />
+                  <small>{t('Khu', 'Bay')} {currentBay + 1} / {pages}</small>
+                  <button aria-label={t('Khu tiếp theo', 'Next bay')} disabled={currentBay + 1 === pages}
+                    onClick={() => { setBay(currentBay + 1); show('') }}>
+                    <ChevronRight />
                   </button>
                 </div>
               )}
@@ -828,7 +800,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         {drawer === 'Services' && utility === 'database' && data.bank ? (
           <BankGraph bank={data.bank} onClose={() => show('')} />
         ) : drawer === 'Services' ? (
-          <Infrastructure {...services} active={utility} back={() => choose('')} close={() => show('')} move={moveAgent} />
+          <Infrastructure key={movingDesk} {...services} active={utility} initialAgent={movingDesk}
+            back={() => choose('')} close={() => show('')} move={moveAgent} />
         ) : drawer === 'Desks' ? (
           <DeskPanel
             configure={editor}

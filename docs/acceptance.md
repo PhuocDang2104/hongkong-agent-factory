@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Bảng thông báo, bàn agent và cài đặt · 23/12/2026
+
+Bảng thông báo nhóm theo ngày, đánh dấu các mục chưa đọc và giữ thao tác đọc tất cả ở đầu bảng. Trong Agents 3D, người dùng có thể kéo thả để đổi bàn hoặc nhấn **Shift+Enter** trên tên agent để chọn bàn bằng bàn phím. Cụm nút góc dưới đã được gỡ. Điều hướng chuyển khu chỉ xuất hiện khi có nhiều khu. Cài đặt không còn liên kết **Factory tour**.
+
+Đã cập nhật các tình huống Playwright trong `acb.spec.ts`, `agent-library.spec.ts` và `workspace-nav.spec.ts`. Chưa chạy bộ kiểm thử tích hợp trên máy chủ dự án do máy làm việc chưa xác minh được khóa SSH của máy chủ.
+
 ## Thẻ VNPT AI trong phần Kết nối với ATOMS · 23/12/2026
 
 Trên bản xem trước độc lập, tám thẻ xuất hiện lần lượt từ sau nhân vật khi cuộn xuống, dừng ở hai bên và trước vai, rồi thu lại khi cuộn lên. Đã kiểm tra hiệu ứng nghiêng khi rê chuột, điều hướng bằng bàn phím, chuyển ngôn ngữ Anh và Việt, chế độ giảm chuyển động và phương án hiển thị khi tắt WebGL. Đã xem lại bố cục và cỡ chữ trên màn hình máy tính và điện thoại.

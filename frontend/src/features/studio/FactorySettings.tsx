@@ -1,5 +1,5 @@
 import {
-  ArrowUpRight, BookOpen, Box, ChevronDown, CircleUserRound, Compass, FileText, Info, Moon, Waves,
+  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Waves,
 } from 'lucide-react'
 import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
@@ -85,11 +85,6 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </button>
               </div>
               <SharedSettings />
-              <a className="settings-row" href={localizedPath('/', language)}>
-                <Compass aria-hidden />
-                <span>{t('Khám phá Factory', 'Factory tour')}</span>
-                <ArrowUpRight aria-hidden />
-              </a>
             </div>
           </section>
 

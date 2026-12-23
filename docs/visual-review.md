@@ -28,7 +28,7 @@ Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và 
 
 - Từ Building, chọn **Agents**. Kiểm tra mặt cắt tầng phía trên, mặt dựng phía dưới, mặt bằng tròn với ba dãy, mỗi dãy năm bàn và hai cụm máy chủ sau vách kính bên phải. Đối chiếu số bàn, màu robot và tên phiên giữa nhãn 3D với danh sách.
 - Tạo phiên trong Query và chọn **Inspect in Agents**. Kiểm tra camera tập trung đúng robot. Tạo phiên bản tiếp theo để xác nhận robot giữ bàn. Khi có mười sáu phiên được gán bàn, kiểm tra chuyển khu.
-- Kéo tên hoặc robot sang ô trống rồi đổi chỗ với một robot khác. Dùng **Arrange desks** để chuyển khu bằng bàn phím. Tải lại và kiểm tra vị trí, lịch chạy, workflow và lịch sử vẫn khớp từng phiên.
+- Kéo tên hoặc robot sang ô trống rồi đổi chỗ với một robot khác. Đặt tiêu điểm vào tên agent, nhấn **Shift+Enter** và chọn bàn ở khu khác bằng bàn phím. Tải lại và kiểm tra vị trí, lịch chạy, workflow và lịch sử vẫn khớp từng phiên.
 - Rê chuột và nhấp vào **Company DB**. Đối chiếu phòng ban, worker và nhiệm vụ với dữ liệu chỉ đọc. **Runtime** hiển thị lịch chạy và số lượt chạy của trình duyệt.
 - Cấu hình hai bàn cùng khu gọi nhau theo một chiều. Kiểm tra mũi tên, kết quả ở bàn đích, cảnh báo khi cấu hình vòng lặp và lịch sau khi tải lại trang.
 - Kiểm tra điều hướng bàn phím, kích thước 390 × 844, giao diện đen và Reduce motion. Trên điện thoại, bảng chi tiết nằm dưới góc nhìn 3D.

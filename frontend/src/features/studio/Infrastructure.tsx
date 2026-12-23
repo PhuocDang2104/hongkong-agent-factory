@@ -34,14 +34,15 @@ export function RackMarkers({ data, ops, sample, connected, open }: Props) {
   ))
 }
 
-export function Infrastructure({ data, connected, sample, ops, active, open, back, close, move }: Props & {
+export function Infrastructure({ data, connected, sample, ops, active, initialAgent, open, back, close, move }: Props & {
   active: Utility
+  initialAgent: string
   back: () => void
   close: () => void
   move: (id: string, index: number) => void
 }) {
   const { vi, t } = useLanguage()
-  const [agent, selectAgent] = useState(ops.desks[0]?.id)
+  const [agent, selectAgent] = useState(initialAgent || ops.desks[0]?.id)
   const [target, choose] = useState('')
   const [table, selectTable] = useState(0)
   const source = ops.desks.find(d => d.id === agent)
@@ -77,7 +78,7 @@ export function Infrastructure({ data, connected, sample, ops, active, open, bac
               </select>
             </label>
             <label>{t('Chuyển đến bàn', 'Destination')}
-              <select value={target} onChange={e => choose(e.target.value)}>
+              <select autoFocus value={target} onChange={e => choose(e.target.value)}>
                 <option value="">{t('Chọn bàn', 'Choose a desk')}</option>
                 {Array.from({ length: Math.ceil(ops.desks.length / baySize) }, (_, i) =>
                   <optgroup key={i} label={t('Khu ', 'Bay ') + (i + 1)}>
