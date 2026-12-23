@@ -3,6 +3,7 @@ import { ChevronLeft, LoaderCircle, Shapes, Sparkles, X } from 'lucide-react'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
 import { defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
+import { retarget } from './flow'
 import { SupplierCanvas } from './SupplierCanvas'
 import { Schedule } from './Schedule'
 import { TaskReview } from './TaskReview'
@@ -78,7 +79,7 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
     }
   },[state.revision,modal.revision,working,panel,t])
 
-  const save = (next:Config) => { void store.write({supplierConfig:next}) }
+  const save = (next:Config) => { void store.write({supplierConfig:retarget(config,next)}) }
   const command = async (c:Command) => {
     if (busy || (panel && modal.revision !== state.revision)) return
     if (c.action === 'preview' && (pending || state.scheduled) && panel !== 'replace') return open('replace')
@@ -89,8 +90,7 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
       const next = await store.tracker(['preview','run'].includes(c.action) ? {...c,config} : c,state.revision)
       setLocal(next)
       const showDraft=c.action==='review' && next.phase==='drafts'
-      const showTask=next.phase==='checkpoint' && (c.action==='run'||c.action==='accept_step')
-      setModal({name:showTask?'task':showDraft||panel==='gmail'?'gmail':'',revision:next.revision})
+      setModal({name:showDraft||panel==='gmail'?'gmail':'',revision:next.revision})
     } catch {
       close()
       warn(t('Chưa xác nhận được. Kiểm tra kết nối và tải lại trạng thái trước khi thử lại.',

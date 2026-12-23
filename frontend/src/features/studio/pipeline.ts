@@ -298,21 +298,26 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
 
 export function requireApproval(graph:Graph, source:string):Graph {
   const task=graph.nodes.find(n=>n.id===source)
-  const next=graph.edges.filter(e=>e.source===source)
-  if(!task || !next.length || task.data.skill==='model') throw Error('Select a task with an outgoing connection.')
+  if(!task || task.data.skill==='hitl'||task.data.skill==='model') throw Error('Select a task that produces rows.')
+  const terminal=task.data.skill==='output'
+  const next=graph.edges.filter(e=>terminal?e.target===source:e.source===source)
+  if(next.some(edge=>graph.nodes.some(n=>n.id===(terminal?edge.source:edge.target)&&n.data.skill==='hitl'&&n.id.startsWith(terminal?'final-':'hitl-'))))
+    throw Error('This task already requires approval.')
   if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
   const {x,y}=task.position
   const gate=block('hitl',x+(task.data.skill==='analyze'?260:195),y)
-  gate.id='hitl-'+crypto.randomUUID()
-  const nodes=graph.nodes.map(n=>n.position.x>x?{...n,position:{...n.position,x:n.position.x+195}}:n)
-  const edges=graph.edges.map(e=>e.source===source?wire(gate.id,e.target):e)
-  return {nodes:[...nodes,gate],edges:[...edges,wire(source,gate.id)]}
+  gate.id=(terminal?'final-':'hitl-')+crypto.randomUUID()
+  const edges=graph.edges.map(e=>!next.includes(e)?e:terminal?wire(e.source,gate.id):wire(gate.id,e.target))
+  edges.push(terminal?wire(gate.id,source):wire(source,gate.id))
+  return {nodes:[...graph.nodes,gate],edges}
 }
 
 export function removeSkill(graph: Graph, id: string): Graph {
   const node = graph.nodes.find((n) => n.id === id)!
   if (['output', 'operation', 'context'].includes(node.data.skill))
     throw Error('This step belongs to the workflow.')
+  const linked=graph.edges.find(e=>e.source===id&&e.target.startsWith('hitl-')&&graph.nodes.some(n=>n.id===e.target&&n.data.skill==='hitl'))
+  if(linked) return removeSkill(removeSkill(graph,linked.target),id)
   const incoming = graph.edges.filter(
     (e) => e.target === id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )

@@ -8,11 +8,12 @@ import {
   Activity, ArrowUpRight, Check, CirclePlay, FileCheck2, LoaderCircle, MailOpen,
   Maximize, Minus, Plus, RotateCcw, Settings2, Table2, X,
 } from 'lucide-react'
-import { approvalType, SkillPicker } from './SkillPicker'
+import { approvalType, toolType, optionalTools, type Choice, SkillPicker } from './SkillPicker'
+import { ReviewBoundary, type Boundary } from '../ReviewBoundary'
 import { SymbolIcon } from './SymbolIcon'
 import { useLanguage } from '../language'
-import { supplierBlocks, supplierLayout, type Block } from './flow'
-import type { Command, Config, NodeId, NodePositions, ReviewStep, Tracker } from './types'
+import { isProcessor, rowStep, validPath, supplierBlocks, supplierLayout, type Block } from './flow'
+import type { Link, Processor, Command, Config, NodeId, NodePositions, ReviewStep, Tracker } from './types'
 import './SupplierCanvas.css'
 
 type Props = {
@@ -39,7 +40,7 @@ type Tile = Node<{
   inputs: NodeId[]; output: boolean; done: boolean; current: boolean
   notice: string; order: number; pulse: boolean; open: () => void
   attach?:()=>void; choosing:boolean; attached:boolean
-  gate?: {status:'locked'|'waiting'|'approved'|'declined'; label:string}
+  gate?: Boundary
 }, 'supplier'>
 
 function SupplierTile({ data, dragging }: NodeProps<Tile>) {
@@ -47,7 +48,7 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
   const accent = {
     ariba: '#0578ca', risk: '#8654e6', suppliers: '#009686', mail: '#2477e7',
     summary:'#0962df', extract: '#107cdf', join: '#01938c', filter: '#3260de', sheet: '#089a60',
-    ready: '#cb7100', gmail: '#dd4735', approve: '#7351db', send: '#2854e9',
+    active:'#009077', waiting:'#ce7a1a', byName:'#605ce5', oldest:'#2961d6', top3:'#1272cb', dedupe:'#02906d', gmail: '#dd4735', send: '#2854e9',
   }[id]
   return <div
     className={'supplier-tile' + (pill ? ' pill' : '') + (current ? ' current' : '') +
@@ -61,12 +62,13 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
     }}
     onDragLeave={e=>{if(!(e.relatedTarget instanceof Element && e.currentTarget.contains(e.relatedTarget)))e.currentTarget.classList.remove('drop-hitl')}}
     onDrop={e=>{
-      e.preventDefault()
+      if(!e.dataTransfer.types.includes(approvalType))return
+      e.preventDefault();e.stopPropagation()
       e.currentTarget.classList.remove('drop-hitl')
       if(e.dataTransfer.getData(approvalType)==='hitl')data.attach?.()
     }}
     style={{ '--tint': accent, '--lag': data.order * 125 + 'ms' } as CSSProperties}
-    role="button" tabIndex={0}
+    tabIndex={0} role="group"
     aria-label={[block.title, block.subtitle, notice,data.gate && 'HITL '+data.gate.label].filter(Boolean).join(' · ')}
     onKeyDown={event => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -89,9 +91,7 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
       <small>{block.subtitle}</small>
     </span>
     {done && <span className="supplier-tick"><Check strokeWidth={3}/></span>}
-    {data.gate && <span className="supplier-gate" data-state={data.gate.status}>
-      <Plus/> HITL · {data.gate.label}
-    </span>}
+    {data.gate && <ReviewBoundary gate={data.gate} name={block.title}/>}
     {notice && <span className="supplier-notice"><SymbolIcon id={id}/>{notice}<ArrowUpRight/></span>}
     {output && <Handle type="source" position={stacked ? Position.Bottom : Position.Right}/>}
   </div>
@@ -112,7 +112,7 @@ type Board = ReactFlowInstance<Tile, Edge>
 function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
   const left = Math.min(...nodes.map(n => n.position.x)) - (stacked ? 34 : 54)
   const right = Math.max(...nodes.map(n => n.position.x + (n.width || 0))) + (stacked ? 34 : 54)
-  const top = Math.min(...nodes.map(n => n.position.y)) - 14
+  const top = Math.min(...nodes.map(n => n.position.y)) - (nodes.some(n=>n.data.gate&&n.data.order===0)?48:18)
   const bottom = Math.max(...nodes.map(n => n.position.y + (n.height || 0))) + (stacked ? 14 : 68)
   const zoom = Math.max(0.15, Math.min(1.24, width / (right - left), height / (bottom - top)))
   return { x: (width - (right + left) * zoom) / 2, y: (height - (bottom + top) * zoom) / 2, zoom }
@@ -133,14 +133,19 @@ export function SupplierCanvas({
   const [choosing,choose]=useState(false)
   const checking=phase==='checkpoint'
   const stopped=phase==='stopped'
+  const [wireError,setWireError]=useState('')
   const checks=config.checks??[]
   const blockedEdit=busy||['checkpoint','review','drafts'].includes(state.phase)
-  const editable=(key:NodeId):key is ReviewStep=>!['ready','sheet','approve','gmail','send'].includes(key)
-  const attach=(step:ReviewStep,remove=false)=>{
+  const editable=(key:NodeId):key is ReviewStep=>!['sheet','gmail','send'].includes(key)
+  const attach=(step:NodeId,remove=false)=>{
     if(blockedEdit)return
-    const next=checks.filter(k=>k!==step)
-    onConfig({...config,checks:remove?next:[...next,step]})
-    choose(false);closeSkills();select(undefined)
+    if(editable(step)){
+      const next=checks.filter(k=>k!==step)
+      onConfig({...config,checks:remove?next:[...next,step]})
+    } else if(step==='send')onConfig({...config,verifySend:!remove})
+    else select(step)
+    choose(false);closeSkills()
+    if(editable(step)||step==='send')select(undefined)
   }
   const preview = phase === 'preview'
   const review = phase === 'review'
@@ -148,38 +153,92 @@ export function SupplierCanvas({
   const complete = phase === 'complete'
   const hasSheet = preview||review||drafting||complete
   const hasEmail = (drafting || complete) && state.drafts.length > 0
-  const approved = state.drafts.filter(d => d.status === 'approved').length
+  const approved = state.drafts.filter(d => d.status === 'approved' && (!config.verifySend||d.released)).length
   const pending = state.drafts.filter(d => d.status === 'pending').length
   const accepted = state.drafts.filter(d=>d.status==='approved'||d.status==='sent').length
   const approvedGate = {status:'approved',label:t('Đã duyệt','Approved')} as const
-  const lockedGate = {status:'locked',label:t('Đang khóa','Locked')} as const
-  const waitingGate = {status:'waiting',label:t('Chờ duyệt','Review')} as const
-  const gates:Partial<Record<NodeId,Tile['data']['gate']>> = {
-    ready: drafting || complete ? approvedGate : review ? waitingGate : lockedGate,
-    approve: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
+  const lockedGate = {status:'locked',label:'HITL'} as const
+  const waitingGate = {status:'waiting',label:t('Duyệt','Review')} as const
+  const gates:Partial<Record<NodeId,Pick<Boundary,'status'|'label'>>> = {
+    sheet: drafting || complete ? approvedGate : review ? waitingGate : lockedGate,
+    gmail: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
       : accepted ? approvedGate : {status:'declined',label:t('Từ chối','Declined')},
   }
   const sent = state.drafts.some(d => d.status === 'sent')
+  if(config.verifySend)gates.send=!hasEmail?lockedGate:state.drafts.some(d=>d.status==='approved'&&!d.released)
+    ? waitingGate : approved||sent ? approvedGate : lockedGate
   for(const step of checks)gates[step]=locked&&state.accepted?.includes(step)?approvedGate:
     locked&&state.holding===step?stopped?{status:'declined',label:t('Đã dừng','Declined')}:waitingGate:lockedGate
   const stacked = size.width < 720 && size.height > size.width * 0.88
-  const { spots, links } = supplierLayout(config, stacked)
+  const { spots, links, standard } = supplierLayout(config, stacked)
   const labels = supplierBlocks(config, t)
-  const reached = (id: NodeId) => {
-    if(checking||stopped){
-      const order=spots.findIndex(s=>s.id===state.holding)
-      return spots.findIndex(s=>s.id===id)<=order
+  const wired=validPath(config)
+  const pathHint=t('Nối đủ các bước trước khi chạy.','Connect all steps before preview.')
+  const storeWires=(wires:Link[])=>{
+    if(blockedEdit)return
+    setWireError('')
+    onConfig({...config,wires})
+  }
+  const connect=(source:NodeId,target:NodeId,old?:string)=>{
+    if(blockedEdit)return
+    const possible=standard.some(([a,b])=>a===source&&b===target)
+      || ((rowStep(source)||source==='join')&&(rowStep(target)||target==='sheet'))
+    const keep=links.filter(([a,b])=>a+'-'+b!==old)
+    if(!possible||source===target){
+      setWireError(t('Cổng không tương thích. Nối khối xử lý từ Ghép hồ sơ tới Bảng trạng thái.','Connect compatible ports. Row tools run between Match records and Status sheet.'))
+      return
     }
+    if(keep.some(([a,b])=>a===source&&b===target))return
+    const wire=keep.filter(([a,b])=>a!==source&&(b!==target||target==='join'))
+    const seen=new Set<NodeId>([source])
+    let current:NodeId|undefined=target
+    while(current){
+      if(seen.has(current)){
+        setWireError(t('Không thể nối thành vòng lặp.','This connection would create a loop.'))
+        return
+      }
+      seen.add(current)
+      current=wire.find(([a])=>a===current)?.[1]
+    }
+    storeWires([...wire,[source,target]])
+  }
+  const pick=(id:Choice,at?:XYPosition,edge?:string)=>{
+    if(blockedEdit)return
+    closeSkills();select(undefined);setWireError('')
+    if(id==='hitl'){choose(true);return}
+    if(spots.some(s=>s.id===id))return
+    let next:Config
+    if(isProcessor(id)){
+      const tools=[...(config.tools??[]),id]
+      const insert=links.find(([a,b])=>edge ? a+'-'+b===edge&&(rowStep(a)||a==='join') : !at&&b==='sheet')
+      const wires=insert?[...links.filter(l=>l!==insert),[insert[0],id] as Link,[id,insert[1]] as Link]:links
+      next={...config,tools,wires}
+    }else if(id==='summary') next={...config,mail:true,mailSummary:true}
+    else next={...config,[id]:true}
+    onConfig(next)
+    if(at&&!edge&&!stacked)onPositions({...positions,[id]:{x:at.x-39,y:at.y-39}})
+  }
+  const removeTool=(id:Processor)=>{
+    const before=links.find(([,b])=>b===id)?.[0]
+    const after=links.find(([a])=>a===id)?.[1]
+    const wires=links.filter(([a,b])=>a!==id&&b!==id)
+    if(before&&after)wires.push([before,after])
+    onConfig({...config,wires,tools:config.tools?.filter(k=>k!==id),checks:checks.filter(k=>k!==id)})
+    const next={...positions}
+    delete next[id]
+    onPositions(next);select(undefined)
+  }
+  const reached = (id: NodeId) => {
+    if(checking||stopped)return spots.findIndex(s=>s.id===id)<=spots.findIndex(s=>s.id===state.holding)
     if (id === 'send') return hasEmail && (approved > 0 || sent)
-    if (id === 'approve' || id === 'gmail') return hasEmail
-    if (id === 'ready') return hasSheet && !preview
+    if (id === 'gmail') return hasEmail
     return hasSheet
   }
   const completed = (id: NodeId) => {
     if (id === 'send') return complete && sent
-    if (id === 'approve') return hasEmail && !pending && accepted>0
-    if (id === 'ready') return drafting || complete
-    return reached(id)
+    if (id === 'gmail') return hasEmail && !pending && accepted>0
+    if (id === 'sheet') return drafting || complete
+    return reached(id)&&gates[id]?.status!=='waiting'&&gates[id]?.status!=='declined'
   }
   const last = useRef({ phase, runId: state.runId })
   const motion = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !board.current?.closest('.still')
@@ -206,11 +265,11 @@ export function SupplierCanvas({
 
   const open = (id: NodeId) => {
     if (busy) return
-    if(choosing && editable(id))return attach(id)
+    if(choosing)return attach(id)
     if(checking&&state.holding===id)return onTask()
     select(undefined)
-    if (hasSheet && (id === 'sheet' || id === 'ready')) onSheet()
-    else if (hasEmail && (id === 'gmail' || id === 'approve' || id === 'send')) onGmail()
+    if (hasSheet && id === 'sheet') onSheet()
+    else if (hasEmail && (id === 'gmail' || id === 'send')) onGmail()
     else select(inspect === id ? undefined : id)
   }
 
@@ -223,30 +282,31 @@ export function SupplierCanvas({
       : t('Nháp', 'Drafts') + ' · ' + pending
     // These tiles have fixed dimensions. Preserve React Flow's measured handle
     // bounds when run status changes without a resize or all edges disappear.
-    const small=id==='ready'||id==='approve'
-    const measured = small ? {width:pill?166:50,height:pill?38:50} :
-      {width:pill?212:stacked?54:78,height:stacked?54:78}
-    const home=small?{x:position.x+(pill?23:14),y:position.y+(pill?8:14)}:position
+    const gate=gates[id]
+    const measured={width:pill?212:stacked?54:78,height:stacked?54:78}
+    const home=position
     return {
       id, type: 'supplier', position: drag?.id === id ? drag.position : (!stacked && positions[id]) || home,
       ...measured, measured,
       zIndex: current ? 3 : 1,
       data: {
-        id, block: labels[id], stacked, pill, inputs:links.filter(link=>link[1]===id).map(link=>link[0]),
+        id, block: labels[id], stacked, pill, inputs:standard.filter(link=>link[1]===id).map(link=>link[0]),
         output, current, done: !current && completed(id), notice, order,
-        attach:editable(id)&&!blockedEdit ? ()=>attach(id) : undefined, choosing, attached:editable(id)&&checks.includes(id),
-        gate:gates[id],pulse: pulse && reached(id), open: () => open(id),
+        attach:!blockedEdit ? ()=>attach(id) : undefined, choosing, attached:!!gates[id],
+        gate:gate?{...gate,open:()=>open(id),disabled:busy,blocked:!locked,
+          decide:checking&&id===state.holding&&editable(id)?allow=>onCommand({action:allow?'accept_step':'decline_step',step:id}):undefined
+        }:undefined,pulse: pulse && reached(id), open: () => open(id),
       },
     }
   })
   const edges: Edge[] = links.map(([source, target]) => {
     const order = spots.find(spot => spot.id === target)!.order
     const lit = reached(target)
-    const blocked = gates[source]?.status==='waiting' && source!=='approve' || (source==='ready' ? !drafting && !complete : source==='approve' && (!hasEmail || !accepted))
+    const blocked = source==='gmail' ? !hasEmail || (!approved&&!sent) : !!gates[source] && gates[source]?.status!=='approved'
     const stroke = blocked && gates[source]?.status==='waiting' ? '#cb8518' : lit ? '#537cfa' : '#97aac5'
     return {
-      id: source + '-' + target, source, target, targetHandle:source, type: 'supplier', selectable: false,
-      className: reading && order<=4 ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
+      id: source + '-' + target, source, target, targetHandle:target==='join'?source:standard.find(([,b])=>b===target)?.[0], type: 'supplier', selectable: false,
+      className: reading && !['gmail','send'].includes(target) ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
       style: { stroke, strokeWidth: 1.9, strokeDasharray:blocked?'5 5':undefined, animationDelay: (order - 1) * 125 + 'ms' },
       markerEnd: { type: MarkerType.ArrowClosed, markerUnits:'userSpaceOnUse', width: 21, height: 21, color: stroke },
     }
@@ -282,18 +342,31 @@ export function SupplierCanvas({
   const reset = t('Đặt lại bố cục', 'Reset layout')
   const fitLabel = t('Vừa màn hình', 'Fit workflow')
 
-  return <div className="supplier-canvas" data-phase={phase} data-stacked={stacked}
+  return <div className="supplier-canvas" data-phase={phase} data-stacked={stacked} data-skills={skills}
+    onDragOver={e=>{if(e.dataTransfer.types.includes(toolType)){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
+    onDrop={e=>{
+      const id=optionalTools.find(k=>k===e.dataTransfer.getData(toolType))
+      if(!id||!api)return
+      e.preventDefault()
+      const edge=(e.target as Element).closest('.react-flow__edge')?.getAttribute('data-testid')?.replace('rf__edge-','')
+      pick(id,api.screenToFlowPosition({x:e.clientX,y:e.clientY}),edge)
+    }}
     onKeyDown={e => { if (e.key === 'Escape') {select(undefined);choose(false);closeSkills()} }}>
     <div className="supplier-board" ref={board}>
       <ReactFlow<Tile, Edge>
         key={(stacked ? 'vertical' : 'horizontal')+structure}
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onInit={setApi}
         minZoom={0.15} maxZoom={2.5} defaultViewport={viewport}
-        nodesConnectable={false} nodesFocusable={false} edgesFocusable={false}
+        nodesConnectable={!blockedEdit} nodesFocusable={false} edgesFocusable={!blockedEdit}
+        edgesReconnectable={!blockedEdit}
+        onConnect={({source,target})=>connect(source as NodeId,target as NodeId)}
+        onReconnect={(old,{source,target})=>connect(source as NodeId,target as NodeId,old.id)}
+        onEdgeDoubleClick={(_,edge)=>storeWires(links.filter(([a,b])=>a+'-'+b!==edge.id))}
+        onEdgeClick={(_,edge)=>{if(!blockedEdit)setWireError(edge.id)}}
         nodesDraggable={!busy && !stacked} elementsSelectable={false}
         onNodeClick={(_, node) => node.data.open()}
         deleteKeyCode={null} zoomOnDoubleClick={false}
-        onPaneClick={() => select(undefined)}
+        onPaneClick={() => {select(undefined);setWireError('')}}
         onNodeDragStart={() => select(undefined)}
         onNodeDrag={(_, node) => move({ id: node.data.id, position: node.position })}
         onNodeDragStop={(_, node) => {
@@ -307,8 +380,14 @@ export function SupplierCanvas({
     <div className="supplier-stage-info" role="status">
       <span/>{status}<small>·</small>{spots.length} {t('bước', 'nodes')}
     </div>
-    {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} save={onConfig}
-      select={()=>{closeSkills();choose(true);select(undefined)}}/>}
+    {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} select={pick}/>}
+    {(!wired||wireError)&&<div className="wire-warning" role="status">
+      {edges.some(edge=>edge.id===wireError)?
+        <button onClick={()=>storeWires(links.filter(([a,b])=>a+'-'+b!==wireError))}>{t('Gỡ kết nối','Disconnect')}</button>
+        :<span>{wireError||pathHint}</span>}
+      {!wired&&<button onClick={()=>storeWires(standard)}>{t('Nối lại','Auto-connect')}</button>}
+      {wireError&&<button aria-label={t('Đóng','Dismiss')} onClick={()=>setWireError('')}><X size={15}/></button>}
+    </div>}
     {choosing && !skills && <button className="pick-target" onClick={()=>choose(false)}>
       {t('Chọn bước cần duyệt', 'Select a task for approval')} <X/></button>}
     {!skills && info && inspect && <aside className="supplier-inspector" aria-label={info.title}>
@@ -325,6 +404,8 @@ export function SupplierCanvas({
         <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
         {editable(inspect) && <button disabled={blockedEdit} onClick={()=>attach(inspect,checks.includes(inspect))}>
           {checks.includes(inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>}
+        {inspect==='send' && <button disabled={blockedEdit} onClick={()=>attach('send',config.verifySend)}>{config.verifySend?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>}
+        {isProcessor(inspect)&&<button disabled={blockedEdit} onClick={()=>removeTool(inspect)}>{t('Xóa bước','Remove step')}</button>}
         {optional && <button disabled={blockedEdit} onClick={() => {
           onConfig({ ...config, [optional]: false })
           select(undefined)
@@ -342,7 +423,7 @@ export function SupplierCanvas({
         onClick={() => onCommand({ action: 'preview', config })}>
         <RotateCcw/>{t('Chạy thử lại', 'Preview again')}
       </button>}
-      <button className="supplier-primary" disabled={busy} onClick={action.run}>
+      <button className="supplier-primary" disabled={busy||!wired} onClick={action.run}>
         {busy ? <LoaderCircle className="supplier-spinner"/> : <action.icon/>}{action.label}
       </button>
     </div>

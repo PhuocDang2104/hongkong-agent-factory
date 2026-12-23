@@ -68,7 +68,10 @@ class PgStudio:
                 return None
             params = {"account": account}
             items = dict(db.execute(text("""
-                SELECT key,body FROM shared.item WHERE account=:account ORDER BY key
+                SELECT key,body FROM shared.item
+                WHERE account=:account
+                  AND key NOT IN ('session:acb-sourcing', 'desk:acb-sourcing', 'flow:acb-sourcing')
+                ORDER BY key
             """), params).all())
             history = {}
             for desk, receipt in db.execute(text("""

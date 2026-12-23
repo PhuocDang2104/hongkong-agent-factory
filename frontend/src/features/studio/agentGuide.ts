@@ -98,6 +98,9 @@ export function describeView(view: AgentView, vi: boolean) {
   } else if (hasOperation && action === 'banking') {
     purpose = t('Chọn tin ngân hàng, tài chính và mua sắm từ nguồn được duyệt, lọc trùng và ghi nguồn.',
       'Filters approved feeds for banking, finance and procurement news, removes duplicates and cites sources.')
+    formula = '0 \\leq N_{brief} \\leq N_{feed}'
+    meaning = t('Số tin còn lại sau khi lọc và loại trùng không vượt quá số tin đầu vào.',
+      'Filtering and deduplication leave at most one story per input headline.')
   } else if (hasOperation && action === 'signals') {
     purpose = t('Theo dõi Agentic AI, LLM, RAG và MCP. Đánh dấu thông tin mạng xã hội cần xác minh.',
       'Tracks agentic AI, LLMs, RAG and MCP. Flags social posts for verification.')

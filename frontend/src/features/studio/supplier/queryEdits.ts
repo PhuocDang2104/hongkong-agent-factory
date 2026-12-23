@@ -1,3 +1,4 @@
+import { retarget } from './flow'
 import { defaults, type Config } from './types'
 
 export type SupplierReply = {
@@ -26,7 +27,7 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
   const summaries:string[] = []
   const patch: Partial<Config> = {}
   const describe = (topic:string, change:Partial<Config>, note:string):SupplierReply => ({
-    kind:'edit', topic, config:{...config,...change},
+    kind:'edit', topic, config:retarget(config,{...config,...change}),
     reply: t('**Bản nháp** · ', '**Draft** · ') + note + '\n\n' +
       t('Chọn **Chạy thử** để kiểm tra trước khi duyệt chạy.', 'Select **Preview** to check the changes before approving a run.'),
   })

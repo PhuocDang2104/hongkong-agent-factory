@@ -81,7 +81,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await shot(page, 'public-agents')
   await page.getByRole('button', {name:'2D', exact:true}).click()
   await expect(page.getByRole('button', {name:'2D', exact:true})).toHaveAttribute('aria-pressed','true')
-  await expect(page.locator('.agent-card')).toHaveCount(4)
+  await expect(page.locator('.agent-card')).toHaveCount(3)
   await page.getByRole('button', { name: 'Archive', exact:true }).click()
   await expect(canvas).toHaveAttribute('data-view', 'floor', { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-factory-visible', 'true')

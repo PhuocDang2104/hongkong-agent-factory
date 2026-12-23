@@ -1,4 +1,4 @@
-import { MessagesSquare, GitMerge, ListFilter, MailOpen, ScanText, Send, ShieldCheck, Stamp, UserRoundCheck } from 'lucide-react'
+import { MessagesSquare, GitMerge, ListFilter, MailOpen, ScanText, Send, ShieldCheck, BadgeCheck, Clock3, ArrowDownWideNarrow, ArrowDownAZ, CopyCheck, ListOrdered } from 'lucide-react'
 import type { NodeId } from './types'
 
 export function SymbolIcon({ id }: { id: NodeId }) {
@@ -27,7 +27,7 @@ export function SymbolIcon({ id }: { id: NodeId }) {
   )
   const Icon = {
     risk: ShieldCheck, summary: MessagesSquare, mail: MailOpen, extract: ScanText,
-    join: GitMerge, filter: ListFilter, ready: UserRoundCheck, approve: Stamp, send: Send,
+    join: GitMerge, filter: ListFilter, active:BadgeCheck, waiting:Clock3, oldest:ArrowDownWideNarrow, byName:ArrowDownAZ, dedupe:CopyCheck, top3:ListOrdered, send: Send,
   }[id]
   return <Icon aria-hidden="true" strokeWidth={1.85}/>
 }

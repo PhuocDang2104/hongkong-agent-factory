@@ -88,7 +88,67 @@ def excerpt(reference):
     return THREADS.get(key, "") if kind == "EM" else ""
 
 
-def reconcile(config, notes):
+def execution_order(cfg):
+    """Compile the saved draft. Only connected, type-compatible paths are executable."""
+    sources = ["ariba", "risk", "suppliers"] + (["mail"] if cfg.mail else [])
+    stages = sources.copy()
+    fixed = set()
+    for source in sources:
+        branch = source
+        if source == "ariba" and cfg.extract:
+            branch = "extract"
+        if source == "mail" and cfg.mailSummary:
+            branch = "summary"
+        if branch != source:
+            fixed.add((source, branch))
+            stages.append(branch)
+        fixed.add((branch, "join"))
+    if cfg.gmail:
+        fixed.update({("sheet", "gmail"), ("gmail", "send")})
+    processors = ["filter", *cfg.tools]
+    if cfg.wires is not None:
+        wires = {tuple(link) for link in cfg.wires}
+        if not fixed <= wires or len(wires) != len(cfg.wires):
+            raise ValueError("Reconnect all enabled sources and mandatory approvals")
+        remaining = wires - fixed
+        cursor = "join"
+        order = []
+        for _ in range(len(processors) + 1):
+            following = [to for start, to in remaining if start == cursor]
+            if len(following) != 1:
+                raise ValueError("Expected one connected path to the sheet")
+            dest = following[0]
+            remaining.remove((cursor, dest))
+            cursor = dest
+            order.append(dest)
+        if remaining or cursor != "sheet" or set(order[:-1]) != set(processors):
+            raise ValueError("Invalid or disconnected tracker steps")
+        processors = order[:-1]
+    return [*stages, "join", *processors]
+
+
+def process_rows(rows, key, config):
+    if key == "filter":
+        rows = [r for r in rows if r["days"] >= config.minDays and (not config.activeOnly or r["active"])
+                and (not config.readyOnly or r["ready"]) and config.owner.strip().casefold() in r["owner"].casefold()]
+        rows.sort(key=lambda r: r["supplier"].casefold() if config.sort == "supplier" else -r["days"])
+        return rows[:config.limit]
+    if key == "active":
+        return [r for r in rows if r["active"]]
+    if key == "waiting":
+        return [r for r in rows if not r["ready"]]
+    if key == "byName":
+        return sorted(rows, key=lambda r: r["supplier"].casefold())
+    if key == "oldest":
+        return sorted(rows, key=lambda r: -r["days"])
+    if key == "dedupe":
+        return list({r["id"]: r for r in rows}.values())
+    if key == "top3":
+        return rows[:3]
+    raise ValueError("Unknown row operation")
+
+
+def reconcile(config, notes, evidence=None):
     rows = []
     for key, (supplier_id, topic, stage, days) in ARIBA.items():
         version, risk = max(((v, state) for ref, v, state in ASSESSMENTS if ref == key),
@@ -97,9 +157,6 @@ def reconcile(config, notes):
         status, team, step = gate(active, risk, stage)
         owner = f"{CONTACTS[team][0]} · {team}"
         ready = status == "Ready to sign"
-        if (days < config.minDays or (config.activeOnly and not active)
-                or (config.readyOnly and not ready) or config.owner.strip().casefold() not in owner.casefold()):
-            continue
         ref = "AR-" + key
         registry = "Active" if active else "Inactive"
         sources = [
@@ -114,8 +171,15 @@ def reconcile(config, notes):
         rows.append({"id": ref, "supplier": supplier, "contract": f"{topic} · {stage}", "risk": risk,
                      "active": active, "days": days, "owner": owner, "status": status, "ready": ready,
                      "next": step, "sources": sources})
-    rows.sort(key=lambda row: row["supplier"].casefold() if config.sort == "supplier" else -row["days"])
-    return rows[:config.limit]
+    matched = False
+    for key in execution_order(config):
+        if matched:
+            rows = process_rows(rows, key, config)
+        if evidence is not None and key in config.checks:
+            evidence[key] = rows
+        if key == "join":
+            matched = True
+    return rows
 
 
 def reminder(row, language):

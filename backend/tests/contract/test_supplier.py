@@ -184,14 +184,39 @@ def test_generic_workspace_protection():
             "lines": [], "next": "", "status": "COMPLETED"}}])
 
 
-def test_only_mail_uses_a_model_until_contract_extraction_is_added():
+def test_contract_and_mail_tools_receive_separate_inputs():
     cfg = SupplierConfig()
-    assert cfg.mail and cfg.mailSummary and not cfg.extract
-    context = documents(cfg.mail and cfg.mailSummary, cfg.extract)
-    assert context and all(key.startswith("EM-") for key in context)
+    assert cfg.mail and cfg.mailSummary and cfg.extract
     assert not documents(False, False)
-    contracts = documents(False, True)
-    assert contracts and all(key.startswith("AR-") for key in contracts)
+    assert all(key.startswith("EM-") for key in documents(True, False))
+    assert all(key.startswith("AR-") for key in documents(False, True))
+
+
+def test_tracker_wires_execute_saved_order_and_review_exact_step():
+    fixed = [["ariba", "extract"], ["extract", "join"], ["risk", "join"], ["suppliers", "join"],
+             ["mail", "summary"], ["summary", "join"], ["sheet", "gmail"], ["gmail", "send"]]
+    steps = ["join", "filter", "byName", "top3", "sheet"]
+    wires = fixed + [[a, b] for a, b in zip(steps, steps[1:])]
+    state = preview(tools=["top3", "byName"], wires=wires, checks=["top3", "byName"])
+    assert [r["supplier"] for r in state["rows"]] == sorted(r["supplier"] for r in state["evidence"]["byName"])[:3]
+    assert len(state["evidence"]["byName"]) == 10 and len(state["evidence"]["top3"]) == 3
+    assert step(state, "run")["holding"] == "byName"
+    for invalid in [wires[:-1], wires + [["join", "sheet"]], wires + [["sheet", "send"]],
+                    wires + [["filter", "join"]], wires[1:], []]:
+        with pytest.raises(ValidationError):
+            preview(tools=["top3", "byName"], wires=invalid)
+
+
+def test_send_wrapper_is_bound_to_each_approved_draft():
+    state = step(step(preview(verifySend=True), "run"), "review")
+    key, other = [d["id"] for d in state["drafts"][:2]]
+    state = step(state, "approve", id=key)
+    with pytest.raises(Conflict):
+        step(state, "send", id=key)
+    with pytest.raises(Conflict):
+        step(state, "release", id=other)
+    state = step(state, "release", id=key)
+    assert step(state, "send", id=key)["drafts"][0]["status"] == "sent"
 
 
 def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):

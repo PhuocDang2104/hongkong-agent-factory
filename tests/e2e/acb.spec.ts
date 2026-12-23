@@ -23,7 +23,7 @@ async function employee(page: Page, vi = false) {
   // Entry and floor transitions have dedicated WebGL coverage in public-office.
   await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
   await page.goto('/?view=agents&mode=2d' + (vi ? '&lang=vi' : ''))
-  await expect(page.locator('.agent-card')).toHaveCount(4)
+  await expect(page.locator('.agent-card')).toHaveCount(3)
 }
 
 test('Workflow assistant uses one Query history, separate from personal chat', async ({page}) => {
@@ -45,8 +45,8 @@ test('Workflow assistant uses one Query history, separate from personal chat', a
   await input.fill(prompt)
   await chat.getByRole('button',{name:'Send message'}).click()
   const reply = chat.locator('.bubble.query .chat-reply').last()
-  await expect(reply.getByRole('heading')).toHaveText('Procurement review')
-  await expect(reply.locator('table')).toContainText('Review queue')
+  await expect(reply.getByRole('heading')).toHaveText('Banking & finance watch')
+  await expect(reply.locator('table')).toContainText('Banking brief')
   await expect(reply.locator('.katex-display')).toHaveCount(1)
   const figure = reply.locator('.reply-diagram')
   await figure.scrollIntoViewIfNeeded()
@@ -152,28 +152,30 @@ test('Records explain a flagged request and keep its policy in context', async (
   await expect(panel).toHaveCount(0)
 })
 
-test('ACB employee runs the three existing desks, reopens history and switches to guest', async ({page}) => {
+test('ACB employee runs the two news desks, reopens history and switches to guest', async ({page}) => {
   const faults: string[] = []
   page.on('pageerror', error => faults.push(error.message))
   await employee(page)
   const cards = page.locator('.agent-card')
+  await expect(cards.filter({hasText:'Procurement review'})).toHaveCount(0)
+  await expect(cards.filter({hasText:'Supplier Status Tracker'})).toHaveCount(1)
   await expect(page.locator('.bank-toggle')).toContainText('Trần Minh An')
   await shot(page, 'acb-desks')
   const feeds: string[] = []
   page.on('response', r => {
     if (r.url().includes('/api/v1/acb/feeds/') && r.ok()) feeds.push(new URL(r.url()).pathname)
   })
-  for (const [i, expected] of ['DC-04', '8/11', '7/10'].entries()) {
+  for (const [i, expected] of ['8/11', '7/10'].entries()) {
     const card = cards.nth(i)
     await card.locator('.agent-cta').click()
     await expect(card.locator('.agent-result')).toContainText(expected)
   }
   expect(feeds).toEqual(['/api/v1/acb/feeds/banking.rss', '/api/v1/acb/feeds/signals.html'])
-  await expect(cards.nth(1).locator('.agent-result')).toContainText('NEWS-BANK-01')
-  await expect(cards.nth(2).locator('.agent-result')).toContainText('NEWS-AI-01')
+  await expect(cards.nth(0).locator('.agent-result')).toContainText('NEWS-BANK-01')
+  await expect(cards.nth(1).locator('.agent-result')).toContainText('NEWS-AI-01')
   await shot(page, 'acb-results')
   await page.reload()
-  await expect(page.locator('.agent-time[aria-expanded]')).toHaveCount(3)
+  await expect(page.locator('.agent-time[aria-expanded]')).toHaveCount(2)
   await page.locator('.bank-toggle').press('Enter')
   const library = page.getByRole('dialog', {name:'Database and infrastructure'})
   await expect(library).toBeVisible()
@@ -251,7 +253,7 @@ test('New Agent, header notifications and 2D switch work without opening chat', 
   await expect(bell.locator('i')).toHaveCount(1)
   await bell.click()
   const notices = header.locator('.notification-list')
-  await expect(notices.locator('[data-unread=true]')).toContainText('Procurement review')
+  await expect(notices.locator('[data-unread=true]')).toContainText('Banking & finance watch')
   await expect(notices.locator('.notification-head h2 span')).toHaveText('1')
   await expect(notices.locator('.notification-day h3').first()).toBeVisible()
   await expect(notices.locator('[data-unread=true] time')).toHaveText(/^\d{2}:\d{2}$/)
@@ -259,14 +261,14 @@ test('New Agent, header notifications and 2D switch work without opening chat', 
   await expect(notices.locator('[data-unread=true]')).toHaveCount(0)
   await expect(notices.locator('.notification-row').first()).toBeVisible()
   await page.reload()
-  await expect(page.locator('.agent-card')).toHaveCount(4)
+  await expect(page.locator('.agent-card')).toHaveCount(3)
   await expect(bell.locator('i')).toHaveCount(0)
   await bell.click()
-  await notices.locator('button').filter({hasText:'requests need attention'}).first().click()
+  await notices.locator('button').filter({hasText:'8/11'}).first().click()
   const receipt = page.locator('.run-history .run-card')
   await expect(receipt).toHaveCount(1)
   await receipt.locator('summary').click()
-  await expect(receipt.locator('.run-detail')).toContainText('DC-04')
+  await expect(receipt.locator('.run-detail')).toContainText('NEWS-BANK-01')
   await shot(page, 'acb-activity')
   await page.getByRole('button',{name:'Close panel'}).click()
   await page.locator('.agent-view-trigger').click()
@@ -274,7 +276,7 @@ test('New Agent, header notifications and 2D switch work without opening chat', 
   await page.getByRole('menuitemradio',{name:'Table'}).click()
   await page.locator('.rail [data-page="Agents"]').click()
   await showCards(page)
-  await expect(page.locator('.agent-card')).toHaveCount(4)
+  await expect(page.locator('.agent-card')).toHaveCount(3)
   await expect(page.locator('.work-drawer')).toHaveCount(0)
 })
 
@@ -284,13 +286,13 @@ test('Human approval holds the task across reloads and only resumes on an explic
   await open()
   await page.locator('.kind-unique').click()
   await page.getByRole('button',{name:'+ Human-in-the-loop',exact:true}).click()
-  await expect(page.locator('.kind-hitl')).toHaveCount(1)
+  await expect(page.locator('.kind-unique .task-approval')).toHaveCount(1)
   await page.getByRole('button',{name:'Close workflow panel'}).click()
   await page.locator('.flow-run').click()
   const review=page.locator('.hitl-review')
   await expect(review).toContainText('Awaiting your approval')
   await expect(page.locator('.step-done .kind-output')).toHaveCount(0)
-  await expect(page.locator('.step-review .kind-hitl')).toHaveCount(1)
+  await expect(page.locator('.step-review .kind-unique .task-approval')).toHaveCount(1)
   await expect.poll(()=>page.locator('.flow-stage').evaluate(stage=>{
     const bounds=stage.getBoundingClientRect()
     return [...stage.querySelectorAll('.skill-block')].every(el=>{
@@ -302,7 +304,7 @@ test('Human approval holds the task across reloads and only resumes on an explic
   await page.goto('/?view=agents&mode=2d&lang=en')
   await open()
   await expect(review).toContainText('Awaiting your approval')
-  await expect(page.locator('.step-done .kind-unique')).toHaveCount(1)
+  await expect(page.locator('.step-review .kind-unique')).toHaveCount(1)
   await review.getByRole('button',{name:'Approve & continue'}).click()
   await expect(page.locator('.step-done .kind-output')).toHaveCount(1)
   await expect(page.locator('.flow-result-head')).toContainText('Run complete')
@@ -384,10 +386,10 @@ test('ACB mobile Vietnamese policy search, run and table', async ({page}) => {
   await dialog.locator('.bank-close').click()
   await expect(dialog).toHaveCount(0)
   await page.locator('.agent-cta').first().click()
-  await expect(page.locator('.agent-result')).toContainText('hồ sơ cần xử lý')
+  await expect(page.locator('.agent-result')).toContainText('8/11')
   await page.locator('.agent-view-trigger').click()
   await page.getByRole('menuitemradio',{name:'Bảng'}).click()
-  await expect(page.locator('.agent-table tbody tr')).toHaveCount(4)
+  await expect(page.locator('.agent-table tbody tr')).toHaveCount(3)
 })
 
 test('ACB tech watch parses Atom and excludes unauthorised social posts', async ({page}) => {
@@ -419,9 +421,9 @@ test('ACB agent graph links policies and a fresh Query can build an incident des
   await employee(page)
   await page.locator('.agent-view-trigger').click()
   await page.getByRole('menuitemradio',{name:'Graph'}).click()
-  await expect(page.locator('[data-node^="Source:"]')).toHaveCount(6)
-  await page.locator('[data-node="Source:DC-04"]').press('Enter')
-  await expect(page.locator('.kg-view')).toContainText('Match the order')
+  await expect(page.locator('[data-node^="Source:"]')).toHaveCount(2)
+  await page.locator('[data-node="Source:TT-07"]').press('Enter')
+  await expect(page.locator('.kg-view')).toContainText('TT-07')
   await shot(page,'acb-graph')
   await page.getByRole('button',{name:'New Agent',exact:true}).click()
   const query = page.getByLabel('Message Query')

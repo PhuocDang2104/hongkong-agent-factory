@@ -9,19 +9,20 @@ export function TaskReview({state,locked,busy,onCommand}:{
   const {t}=useLanguage()
   const step=state.holding
   if(!step || state.phase!=='checkpoint')return null
-  const source={ariba:'AR',extract:'AR',risk:'RK',suppliers:'VN',mail:'EM',summary:'EM',join:'',filter:''}[step]
+  const rows=state.evidence?.[step] ?? state.rows
+  const source: string | undefined = ({ariba:'AR',extract:'AR',risk:'RK',suppliers:'VN',mail:'EM',summary:'EM',} as Record<string,string>)[step]
   const block=supplierBlocks(state.config,t)[step]
   return <>
     <header><UserRoundCheck/><div><small>Human-in-the-loop</small><h2>{block.title}</h2></div></header>
     <div className="task-evidence">
       <p>{t('Kiểm tra dữ liệu của bước này trước khi tiếp tục.', 'Review the output of this step before continuing.')}</p>
-      {state.rows.map(row=>{
+      {rows.map(row=>{
         const entry=source && row.sources.find(s=>s.id.startsWith(source+'-'))
         return <div key={row.id}><b>{row.id} · {row.supplier}</b>
           {entry ? <a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.summary} ↗</a>
             : <span>{row.contract} · {row.status}</span>}</div>
       })}
-      {!state.rows.length && <small>{t('Không có hồ sơ phù hợp.', 'No matching records.')}</small>}
+      {!rows.length && <small>{t('Không có hồ sơ phù hợp.', 'No matching records.')}</small>}
     </div>
     <footer>
       <button className="sd-alt" disabled={busy} onClick={()=>onCommand({action:'decline_step',step})}>{t('Từ chối','Decline')}</button>

@@ -6,7 +6,7 @@ import re
 from uuid import uuid4
 
 from factory.application.ports.studio import Conflict, SupplierConfig, TrackerCommand
-from factory.domain.supplier import reconcile, reminder
+from factory.domain.supplier import execution_order, reconcile, reminder
 
 
 ICT = timezone(timedelta(hours=7), "Asia/Ho_Chi_Minh")
@@ -30,14 +30,7 @@ def due(state, now):
 def next_check(state):
     """Release the immutable preview in workflow order, regardless of drag order."""
     cfg = SupplierConfig.model_validate(state["config"])
-    tasks = ["ariba", "risk", "suppliers"]
-    if cfg.mail:
-        tasks.append("mail")
-    if cfg.extract:
-        tasks.append("extract")
-    if cfg.mail and cfg.mailSummary:
-        tasks.append("summary")
-    tasks.extend(["join", "filter"])
+    tasks = execution_order(cfg)
     step = next((key for key in tasks if key in cfg.checks and key not in state["accepted"]), None)
     state.update(holding=step, phase="checkpoint" if step else "review")
 
@@ -52,7 +45,13 @@ def record_draft(state, cmd):
     target = next((d for d in state["drafts"] if d["id"] == cmd.id), None)
     if state["phase"] != "drafts" or not target:
         raise Conflict()
-    if cmd.action == "send" and target["status"] == "approved":
+    if cmd.action == "release" and target["status"] == "approved" and state["config"].get("verifySend"):
+        if target.get("released"):
+            raise Conflict()
+        target["released"] = True
+    elif cmd.action == "send" and target["status"] == "approved":
+        if state["config"].get("verifySend") and not target.get("released"):
+            raise Conflict()
         target["status"] = "sent"
     elif cmd.action == "reject" and target["status"] in {"pending", "approved"}:
         target["status"] = "rejected"
@@ -73,16 +72,18 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
     state = deepcopy(previous)
     ms = int(now.timestamp() * 1000)
     action = cmd.action
+    if automatic or action == "preview":
+        state["evidence"] = {}
     if automatic:
         if action != "run" or not due(previous, now):
             raise Conflict()
         cfg = SupplierConfig.model_validate(previous["config"])
-        state.update(phase="review", runId=str(uuid4()), at=ms, rows=reconcile(cfg, notes or {}),
+        state.update(phase="review", runId=str(uuid4()), at=ms, rows=reconcile(cfg, notes or {}, state["evidence"]),
                      drafts=[], provider="OpenAI · gpt-6-luna" if notes else "Local rules")
     elif action == "preview":
         cfg = cmd.config
         state.update(phase="preview", runId=str(uuid4()), at=ms, config=cfg.model_dump(),
-                     rows=reconcile(cfg, notes or {}), drafts=[], scheduled=False,
+                     rows=reconcile(cfg, notes or {}, state["evidence"]), drafts=[], scheduled=False,
                      provider="OpenAI · gpt-6-luna" if notes else "Local rules")
     elif action == "run":
         if phase != "preview" or (cmd.config and cmd.config != SupplierConfig.model_validate(state["config"])):
@@ -127,7 +128,7 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
 
 def receipt(state, action, ms):
     label = {"preview": "Preview", "run": "Run", "daily": "Daily run", "review": "Sheet reviewed",
-             "approve": "Draft approved", "reject": "Draft declined", "send": "Sent to local outbox",
+             "approve": "Draft approved", "release": "Delivery approved", "reject": "Draft declined", "send": "Sent to local outbox",
              "accept_step": "Task approved", "decline_step": "Task declined",
              "schedule": "Schedule enabled", "pause": "Schedule paused"}[action]
     ready = sum(r["ready"] for r in state["rows"])
@@ -140,7 +141,7 @@ def receipt(state, action, ms):
         label += " · " + (state.get("scheduleTime") or f"{state['config']['hour']:02d}:00") + " ICT"
     rows = f"{len(state['rows'])} contracts · {ready} ready"
     reminders = f"{pending} reminders open · {sent} in local outbox"
-    detail = reminders if action in {"approve", "reject", "send", "review"} else rows
+    detail = reminders if action in {"approve", "release", "reject", "send", "review"} else rows
     return {"at": ms, "version": 1, "trigger": label, "action": "sourcing",
             "summary": f"{label} · {detail}", "lines": [rows, reminders], "next": "",
             "status": {"complete": "COMPLETED", "stopped": "REJECTED"}.get(state["phase"], "REVIEW")}

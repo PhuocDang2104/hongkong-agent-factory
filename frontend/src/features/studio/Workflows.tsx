@@ -81,7 +81,9 @@ const hintsVi: Record<Block['data']['skill'], string> = {
 
 const nodeHint = (skill: Block['data']['skill'], vi: boolean) => vi ? hintsVi[skill] : catalog[skill][1]
 
-function SkillNode({ data, selected }: NodeProps<Block>) {
+import { ReviewBoundary, type Boundary } from './ReviewBoundary'
+type DisplayBlock = Block & {data:Block['data'] & {gate?:Boundary}}
+function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const { vi, t } = useLanguage()
   const { skill, label, text } = data
   const wide = skill === 'analyze'
@@ -92,6 +94,7 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {!isSource(skill) && <Handle type="target" id="in" position={Position.Left} />}
       {wide && <Handle type="target" id="model" position={Position.Bottom} />}
+      {data.gate && <ReviewBoundary gate={data.gate} name={name}/>}
       <Glyph skill={skill} />
       <div className="skill-caption">
         <strong>{name}</strong>
@@ -230,7 +233,7 @@ function Editor({
   const running = !!result && step < result.order.length
   const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
-  const count = graph.nodes.length
+
   const open = (name: Tab) => {
     if (hiddenPanel) dismissPanel()
     show(name)
@@ -343,6 +346,10 @@ function Editor({
   }
   function add(skill: Choice, position?: { x: number; y: number }) {
     try {
+      if(skill==='hitl'){
+        const target=graph.nodes.find(n=>n.id===selected&&n.data.skill!=='hitl')??graph.nodes.find(n=>n.data.skill==='output')
+        if(target)return attachApproval(target.id)
+      }
       const next = insertChoice(graph, skill, position)
       replace(next, !position)
       select(next.nodes.at(-1)!.id)
@@ -392,7 +399,7 @@ function Editor({
   }
   const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
   function inspectNode(id: string) {
-    if (review?.node === id) return open('Results')
+    if (review?.node === id || review?.node && wrappers.get(id)===review.node) return open('Results')
     select(id)
     open('Inspector')
   }
@@ -405,7 +412,29 @@ function Editor({
       open('Inspector')
     } catch(error){fail((error as Error).message)}
   }
-  const nodes = graph.nodes.map((n) => {
+  // Project runtime checkpoints onto their owners without changing the persisted execution graph.
+  const wrappers = new Map<string,string>()
+  const hosts = new Map<string,string>()
+  for (const gate of graph.nodes.filter(n=>n.data.skill==='hitl')) {
+    const end=gate.id.startsWith('final-')
+    const adjacent=graph.edges.filter(e=>end?e.source===gate.id:e.target===gate.id)
+    if(adjacent.length!==1)continue
+    const owner=end?adjacent[0].target:adjacent[0].source
+    const task=graph.nodes.find(n=>n.id===owner)
+    if(!task||task.data.skill==='hitl'||wrappers.has(owner))continue
+    wrappers.set(owner,gate.id)
+    hosts.set(gate.id,owner)
+  }
+  const nodes = graph.nodes.filter(n=>!hosts.has(n.id)).map((n) => {
+    const gate=wrappers.get(n.id)
+    const held=!!gate&&gate===review?.node
+    const badge:Boundary|undefined=gate?{
+      label:held?t('Duyệt','Review'):complete(gate)?t('Đã duyệt','Approved'):'HITL',
+      status:held?'waiting':complete(gate)?'approved':'locked',
+      open:()=>inspectNode(gate),
+      disabled:!!ops.working,blocked:reviewChanged||review?.version!==desk.version,
+      decide:held?(allow)=>void decide(allow):undefined,
+    }:undefined
     const active = result?.order[step] === n.id
     // Saved drafts have no renderer metadata. Preserve React Flow handle bounds
     // across rehydration, undo and execution without saving them in the graph.
@@ -415,17 +444,20 @@ function Editor({
       ...n,
       position:skill==='hitl' ? {x:n.position.x+17,y:n.position.y+17}:n.position,
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
-      selected: n.id === selected,
-      className: review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(n.id) ? 'step-done' : '',
+      data:badge?{...n.data,gate:badge}:n.data,
+      selected: n.id === selected || (gate!==undefined&&gate===selected),
+      className: held || review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(gate??n.id)&&complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
     }
   })
-  const edges = graph.edges.map((edge) => {
+  const edges = graph.edges.filter(e=>(hosts.get(e.source)??e.source)!==(hosts.get(e.target)??e.target)).map((edge) => {
     const model = graph.nodes.some((n) => n.id === edge.source && n.data.skill === 'model')
     const waiting = review?.node===edge.source
     const color = waiting ? '#bc862a' : complete(edge.source) ? '#10a27a' : '#93a3b9'
     return {
       ...edge,
+      source:hosts.get(edge.source)??edge.source,
+      target:hosts.get(edge.target)??edge.target,
       sourceHandle: 'out',
       targetHandle: model ? 'model' : 'in',
       type: 'workflow',
@@ -562,8 +594,10 @@ function Editor({
                 fail(t('Chọn đầu vào tương thích.', 'Choose a compatible input.'))
                 return
               }
-              if (!graph.edges.some((e) => e.source === source && e.target === target))
-                replace({ ...graph, edges: [...graph.edges, wire(source, target)] }, false)
+              const from=wrappers.get(source)??source
+              const to=wrappers.get(target)?.startsWith('final-')?wrappers.get(target)!:target
+              if (!graph.edges.some((e) => e.source === from && e.target === to))
+                replace({ ...graph, edges: [...graph.edges, wire(from, to)] }, false)
             }}
           >
             <Background gap={22} size={1.3} color="var(--flow-dot)" />
@@ -571,7 +605,7 @@ function Editor({
           <div className="flow-hint">
             <i />
             {!panel && !hiddenPanel && <strong>{heading}</strong>}
-            {count} {t('bước ·', 'nodes ·')} {graph.edges.length} {t('kết nối', 'connections')}
+            {nodes.length} {t('bước ·', 'nodes ·')} {edges.length} {t('kết nối', 'connections')}
           </div>
           {(error || (desk && ops.problem)) && (
             <div className="flow-error" role="alert">
@@ -793,7 +827,7 @@ function Editor({
                         {t('Nhật ký chạy', 'Execution log')}
                       </button>
                     )}
-                    {!['model','hitl','output'].includes(current.data.skill) && <button className="flow-upgrade"
+                    {!['model','hitl'].includes(current.data.skill)&&!wrappers.has(current.id) && <button className="flow-upgrade"
                       disabled={!!review||running} onClick={()=>attachApproval(current.id)}>+ Human-in-the-loop</button>}
                     {!['context', 'operation', 'output'].includes(current.data.skill) && (
                       <button

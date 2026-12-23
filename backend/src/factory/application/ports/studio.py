@@ -57,11 +57,12 @@ SUPPLIER = "acb-supplier"
 PROCUREMENT = "an.tm@acb.example"
 SupplierNode = Literal[
     "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter", "sheet", "ready",
-    "gmail", "approve", "send",
+    "gmail", "approve", "send", "active", "waiting", "oldest", "byName", "dedupe", "top3",
 ]
 
 
-ReviewStep = Literal["ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter"]
+Processor = Literal["active", "waiting", "oldest", "byName", "dedupe", "top3"]
+ReviewStep = Literal[Processor, "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter"]
 
 
 class SupplierConfig(Model):
@@ -75,18 +76,29 @@ class SupplierConfig(Model):
     hour: int = Field(default=8, ge=0, le=23)
     sort: Literal["age", "supplier"] = "age"
     mail: bool = True
-    extract: bool = False
+    extract: bool = True
     gmail: bool = True
     minute: int = Field(default=0, ge=0, le=59)
     mailSummary: bool = True
-    checks: list[ReviewStep] = Field(default_factory=list, max_length=8)
+    checks: list[ReviewStep] = Field(default_factory=list, max_length=14)
+    tools: list[Processor] = Field(default_factory=list, max_length=6)
+    wires: list[list[SupplierNode]] | None = Field(default=None, max_length=40)
+    verifySend: bool = False
+
+    @model_validator(mode="after")
+    def wiring(self):
+        if len(set(self.tools)) != len(self.tools) or len(set(self.checks)) != len(self.checks):
+            raise ValueError("Repeated skill")
+        if self.wires and any(len(edge) != 2 or edge[0] == edge[1] for edge in self.wires):
+            raise ValueError("Invalid wire")
+        return self
 
 
 class TrackerCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mutation: UUID
     revision: int = Field(ge=0, strict=True)
-    action: Literal["preview", "run", "review", "approve", "reject", "send", "schedule", "pause", "accept_step", "decline_step"]
+    action: Literal["preview", "run", "review", "approve", "release", "reject", "send", "schedule", "pause", "accept_step", "decline_step"]
     config: SupplierConfig | None = None
     step: ReviewStep | None = None
     time: str | None = Field(default=None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -101,9 +113,12 @@ class TrackerCommand(BaseModel):
             raise ValueError("Only scheduling can set the time")
         if self.action == "preview" and self.config is None:
             raise ValueError("Preview requires a configuration")
+        if self.config:
+            from factory.domain.supplier import execution_order
+            execution_order(self.config)
         if self.config and self.action not in {"preview", "run"}:
             raise ValueError("Cannot change an approved run")
-        if (self.action in {"approve", "reject", "send"}) != bool(self.id):
+        if (self.action in {"approve", "release", "reject", "send"}) != bool(self.id):
             raise ValueError("Select exactly one draft")
         if self.body is not None and (self.action != "approve" or not self.body.strip()):
             raise ValueError("Only a nonempty draft can be approved")
@@ -263,7 +278,7 @@ class Change(BaseModel):
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
                 if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
-                        "checks", "mailSummary", "minute"}:
+                        "checks", "mailSummary", "minute", "verifySend", "tools", "wires"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

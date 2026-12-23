@@ -172,6 +172,9 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
         <div className="sd-decisions">
           {pending ? <button disabled={busy||!safe.trim()||!locked} className="sd-blue" onClick={()=>onCommand({action:'approve',id,body:safe})}>
             <Check/>{t('Duyệt thư','Approve draft')}</button>
+            : approved && state.config.verifySend && !draft.released
+              ? <button disabled={busy||!locked} className="sd-blue" onClick={()=>onCommand({action:'release',id})}>
+                <Check/>{t('Duyệt chuyển thư','Approve delivery')}</button>
             : approved ? <button disabled={busy||!locked} className="sd-blue" onClick={()=>onCommand({action:'send',id})}>
               <Send/>{t('Gửi','Send')}</button>
             : <span data-tone={draft.status==='sent'?'green':'red'} className="sd-tag"><CircleCheck/>{labels[draft.status]}</span>}

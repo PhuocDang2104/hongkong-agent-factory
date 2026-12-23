@@ -81,7 +81,10 @@ function emptyDraft(sessions: Session[], drafts: Record<string,string> = {}) {
   return sessions.find(s => !s.versions.length && !s.messages.length && !s.skills?.length && !drafts[s.id]?.trim())
 }
 function provision(sessions: Session[], tasks: readonly Extra[]) {
-  for (const [i, { action, title, request }] of deskPresets(tasks).entries()) {
+  // Retire only the old built-in desk. Retain receipts and user-built workflows.
+  const retired = sessions.findIndex(s => s.id === 'acb-sourcing')
+  if (retired >= 0) sessions.splice(retired, 1)
+  for (const [i, { action, title, request }] of deskPresets(tasks).filter(p => p.action !== 'sourcing').entries()) {
     const id = 'acb-' + action
     if (sessions.some(s => s.id === id)) continue
     const spec = { ...template(request), title }
@@ -97,14 +100,14 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
     const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:'Supplier Status Tracker' }
     // Identical initial revision even if two employees open the account at once.
     const started = 1797984000
-    sessions.push({id:supplierId,kind:'agent',deskSince:4,messages:[],
+    sessions.push({id:supplierId,kind:'agent',deskSince:3,messages:[],
       versions:[{spec,request,started,checkpoints:Array.from({length:count},(_,i)=>started+i+1)}]})
   }
 }
 export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
-  const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
+  const firstDesk = 'acb-' + (tasks[0] ?? 'banking')
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
