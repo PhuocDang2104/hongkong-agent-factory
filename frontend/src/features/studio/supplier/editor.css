@@ -1,6 +1,6 @@
 .supplier-editor .flow-bar { gap:6px; padding:0 16px }
 .supplier-editor .flow-bar strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px }
-.supplier-editor .flow-bar .sd-time { width:auto; padding:0 10px; gap:7px; margin-left:auto }
+.supplier-editor .flow-bar .flow-chat-toggle { margin-left:auto }
 .supplier-editor .flow-bar svg,.supplier-dialog svg,.sd-warning svg { width:17px; height:17px; flex:none }
 .supplier-editor .flow-bar .sd-back { color:var(--primary); background:var(--hover) }
 .supplier-editor .sd-warning { display:flex; align-items:center; justify-content:center; gap:14px; background:#fff0d9; color:#92470c; padding:8px 12px; font-size:13px }
@@ -94,7 +94,7 @@ dialog.sd-settings,dialog.sd-replace,dialog.sd-schedule { width:min(570px,94vw) 
 @container workflow (max-width:770px) {
   .supplier-editor .flow-bar span { display:none }
   .supplier-editor .flow-bar { padding:0 5px; gap:2px }
-  .supplier-editor .flow-bar .sd-time,.supplier-editor .flow-bar .flow-chat-toggle { width:32px; padding:0; justify-content:center }
+  .supplier-editor .flow-bar .flow-chat-toggle { width:32px; padding:0; justify-content:center }
   .supplier-editor .flow-bar strong { font-size:13px }
 }
 @media (max-width:700px) {

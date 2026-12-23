@@ -157,6 +157,7 @@ function arrange(flow:Workflow, selected:string, positions:Coordinates, locks:Se
     const modelSide=compact?Right:Bottom
     cards.push({
       id:n.id,type:'operation',position,
+      measured:{width,height:compact?86:82},
       data:{skill:n.skill,pinned:locks.has(n.skill),passed,preview,disabled:n.config.enabled===false,
         modelSide:agent && model?modelSide:undefined},
       ariaLabel:'Step '+n.id,className:n.id===selected?'sv-step active':'sv-step',
@@ -167,6 +168,7 @@ function arrange(flow:Workflow, selected:string, positions:Coordinates, locks:Se
       const id='model:'+n.id
       cards.push({
         id,type:'operation',className:'sv-model',ariaLabel:'Decision model '+model,connectable:false,
+        measured:{width:compact?64:74,height:compact?64:74},
         data:{skill:model,parent:n.id,pinned:false,passed:false,preview:false,disabled:false},
         position:positions[id] ?? (compact?{x:position.x+width+29,y:position.y+10}
           :{x:position.x+width/2-37,y:position.y+176}),

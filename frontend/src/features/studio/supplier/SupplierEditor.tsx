@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { CalendarClock, ChevronLeft, History, LoaderCircle, Pause, Settings2, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, LoaderCircle, Pause, Sparkles, X } from 'lucide-react'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
 import { defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
@@ -13,7 +13,7 @@ const emptyPositions:NodePositions = {}
 const subscribe = (listener:()=>void) => account!.subscribe(listener)
 type Panel = 'sheet'|'gmail'|'settings'|'replace'|'schedule'|''
 type Props = {
-  backToList:()=>void; showActivity:()=>void; queryOpen:boolean; toggleQuery:()=>void
+  backToList:()=>void; showActivity:()=>void; hiddenPanel:boolean; openQuery:()=>void
 }
 const clock = (hour:number) => String(hour).padStart(2,'0') + ':00 ICT'
 
@@ -35,7 +35,7 @@ function Window({name, title, close, children, busy}:{
   </dialog>
 }
 
-export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:Props) {
+export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:Props) {
   const { t } = useLanguage()
   const store = account!
   const synced = useSyncExternalStore(subscribe,()=>store.read<Tracker>('tracker') ?? empty)
@@ -55,10 +55,15 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
   const pending = ['review','drafts'].includes(state.phase)
   const close = () => open('')
   useEffect(()=>{
-    const settings = () => setModal({name:'settings',revision:0})
+    const settings = () => setModal({name:'settings',revision:state.revision})
+    const schedule = () => setModal({name:'schedule',revision:state.revision})
     window.addEventListener('atoms:supplier-settings',settings)
-    return ()=>window.removeEventListener('atoms:supplier-settings',settings)
-  },[])
+    window.addEventListener('atoms:supplier-schedule',schedule)
+    return ()=>{
+      window.removeEventListener('atoms:supplier-settings',settings)
+      window.removeEventListener('atoms:supplier-schedule',schedule)
+    }
+  },[state.revision])
   // A modal is an approval of the exact revision that was opened. Never carry a
   // stale edit over to a new run or a decision taken by a second browser.
   useEffect(()=>{
@@ -94,13 +99,8 @@ export function SupplierEditor({backToList,showActivity,queryOpen,toggleQuery}:P
     <header className="flow-bar">
       <button className="sd-back" onClick={backToList} aria-label={t('Danh sách agent','Back to agent list')}><ChevronLeft/></button>
       <strong>Supplier Status Tracker</strong>
-      <button className="sd-time" title={labels.schedule} aria-label={labels.schedule} aria-pressed={state.scheduled} onClick={()=>open('schedule')}>
-        <CalendarClock/><span>{state.scheduled ? clock(state.config.hour) : t('Đặt lịch','Schedule')}</span>
-      </button>
-      <button title={labels.settings} aria-label={labels.settings} onClick={()=>open('settings')}><Settings2/></button>
-      <button title={t('Hoạt động','Activity')} aria-label={t('Hoạt động','Activity')} onClick={showActivity}><History/></button>
-      <button className="flow-chat-toggle" onClick={toggleQuery} aria-pressed={queryOpen}
-        aria-label={t('Trợ lý workflow','Workflow Assistant')}><Sparkles/><span>{t('Trợ lý workflow','Workflow Assistant')}</span></button>
+      {!hiddenPanel && <button className="flow-chat-toggle" onClick={openQuery}
+        aria-label={t('Trợ lý workflow','Workflow Assistant')}><Sparkles/><span>{t('Trợ lý workflow','Workflow Assistant')}</span></button>}
     </header>
     {error && <div className="sd-warning" role="alert">{error}<button onClick={()=>warn('')}><X/></button></div>}
     <SupplierCanvas {...review} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}

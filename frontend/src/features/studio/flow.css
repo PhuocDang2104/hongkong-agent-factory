@@ -175,6 +175,21 @@
 .workflow-editor .react-flow__edges svg {
   overflow: visible;
 }
+.flow-stage .flow-signal {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 13;
+  animation: flow-progress 560ms linear infinite;
+}
+@keyframes flow-progress {
+  to { stroke-dashoffset: -57 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-stage .flow-signal { animation: none }
+}
 .workflow-editor .react-flow__attribution {
   font-size: 9px;
   background: none;

@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import {
   ReactFlow,
   Background,
+  BaseEdge,
+  getBezierPath,
   Handle,
   Position,
   MarkerType,
@@ -12,6 +14,7 @@ import {
   type NodeProps,
   type ReactFlowInstance,
   type Edge,
+  type EdgeProps,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
@@ -101,6 +104,18 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
   )
 }
 const nodeTypes = { skill: SkillNode }
+// Animate a second stroke. The actual connection, its arrow and the row count
+// stay visible throughout playback, even on very short connections.
+function WorkflowEdge(props: EdgeProps) {
+  const [path, labelX, labelY] = getBezierPath(props)
+  return <>
+    <BaseEdge path={path} markerEnd={props.markerEnd} style={props.style}
+      labelX={labelX} labelY={labelY} label={props.label}
+      labelStyle={props.labelStyle} labelBgStyle={props.labelBgStyle}/>
+    {props.data?.running === true && <path className="flow-signal" d={path} aria-hidden="true"/>}
+  </>
+}
+const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector' | 'Results'
 export type WorkflowDraft = { id: string; graph: Graph; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
@@ -114,8 +129,7 @@ type Props = {
   scope: string
   backToList: () => void
   dismissPanel: () => void
-  queryOpen: boolean
-  toggleQuery: () => void
+  openQuery: () => void
   hiddenPanel: boolean
 }
 
@@ -144,8 +158,7 @@ function Editor({
   identity,
   backToList,
   dismissPanel,
-  queryOpen,
-  toggleQuery,
+  openQuery,
   hiddenPanel,
 }: Props & { desk: Desk; identity: string }) {
   const { vi, t } = useLanguage()
@@ -355,8 +368,13 @@ function Editor({
   }
   const nodes = graph.nodes.map((n) => {
     const active = result?.order[step] === n.id
+    // Saved drafts have no renderer metadata. Preserve React Flow handle bounds
+    // across rehydration, undo and execution without saving them in the graph.
+    const {skill} = n.data
+    const size = skill === 'model' ? 74 : 82
     return {
       ...n,
+      measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
       selected: n.id === selected,
       className: active ? 'step-active' : complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
@@ -369,7 +387,8 @@ function Editor({
       ...edge,
       sourceHandle: 'out',
       targetHandle: model ? 'model' : 'in',
-      animated: running && complete(edge.source) && !complete(edge.target),
+      type: 'workflow',
+      data: { running: running && complete(edge.source) && !complete(edge.target) },
       style: { stroke: color, strokeWidth: 1.85, strokeDasharray: model ? '5 5' : undefined },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
       label: complete(edge.source) ? String(result!.values[edge.source].length) : undefined,
@@ -427,15 +446,14 @@ function Editor({
           <Shapes />
           {t('Thêm kỹ năng', 'Add skill')}
         </button>
-        <button
+        {!hiddenPanel && <button
           className="flow-chat-toggle"
           title={t('Trợ lý workflow', 'Workflow assistant')}
           aria-label={t('Trợ lý workflow', 'Workflow assistant')}
-          aria-pressed={queryOpen}
-          onClick={() => { toggle(false); toggleQuery() }}
+          onClick={() => { toggle(false); openQuery() }}
         >
           <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
-        </button>
+        </button>}
       </div>
       <div className="flow-layout">
         <div
@@ -456,6 +474,7 @@ function Editor({
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onInit={ready}
             fitView
             fitViewOptions={{ padding: 0.15, maxZoom: 1.25 }}
@@ -546,7 +565,7 @@ function Editor({
               )}
               <strong>{tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
               <span className="flex" />
-              <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); toggleQuery() }}>
+              <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); openQuery() }}>
                 <MessageCircle />
               </button>
               <button aria-label={t('Đóng bảng workflow', 'Close workflow panel')} onClick={() => toggle(false)}>

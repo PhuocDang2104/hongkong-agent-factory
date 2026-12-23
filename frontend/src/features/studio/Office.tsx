@@ -759,8 +759,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               work={work}
               ops={ops}
               hiddenPanel={!!side}
-              queryOpen={side === 'Query'}
-              toggleQuery={() => show(side === 'Query' ? '' : 'Query')}
+              openQuery={() => show('Query')}
             />
           )}
           {page === 'Office' && flat && server.active &&
@@ -819,9 +818,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           />
         ) : (
           drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')}
+            schedule={editor && assigned?.id === supplierId ? () => window.dispatchEvent(new Event('atoms:supplier-schedule')) : undefined}
             openDesk={editor ? id => {
-              if (id === supplierId && assigned?.id === id) window.dispatchEvent(new Event('atoms:supplier-settings'))
-              else if (id === supplierId) canvas(id)
+              if (id === supplierId) canvas(id)
               else { show('Desks'); select(id) }
             } : openDesk} />
         )}
