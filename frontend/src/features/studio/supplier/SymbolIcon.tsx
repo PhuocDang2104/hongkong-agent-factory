@@ -1,8 +1,8 @@
-import { Building2, GitMerge, ListFilter, MailOpen, ScanText, Send, ShieldCheck, Stamp, UserRoundCheck } from 'lucide-react'
+import { MessagesSquare, GitMerge, ListFilter, MailOpen, ScanText, Send, ShieldCheck, Stamp, UserRoundCheck } from 'lucide-react'
 import type { NodeId } from './types'
 
 export function SymbolIcon({ id }: { id: NodeId }) {
-  if (id === 'sheet') return (
+  if (id === 'sheet' || id === 'suppliers') return (
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <path fill="#0f9d58" d="M9 1h16l10 10v25a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/>
       <path fill="#87d3ad" d="M25 1v8q0 2 2 2h8Z"/>
@@ -26,7 +26,7 @@ export function SymbolIcon({ id }: { id: NodeId }) {
     </svg>
   )
   const Icon = {
-    risk: ShieldCheck, suppliers: Building2, mail: MailOpen, extract: ScanText,
+    risk: ShieldCheck, summary: MessagesSquare, mail: MailOpen, extract: ScanText,
     join: GitMerge, filter: ListFilter, ready: UserRoundCheck, approve: Stamp, send: Send,
   }[id]
   return <Icon aria-hidden="true" strokeWidth={1.85}/>

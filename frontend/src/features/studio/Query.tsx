@@ -9,7 +9,6 @@ import {
   ArrowUp,
   Check,
   ChevronRight,
-  FileSliders,
   Plus,
   Shapes,
   Trash2,
@@ -253,9 +252,13 @@ export function Query({ work }: { work: Workshop }) {
   const planned = run.session.skills ?? []
   const messages = run.session.messages
   const tracker = run.session.id === supplierId
-  const suggestions = tracker
-    ? [t('Agent này là gì?', 'Explain this agent for me'), t('Chỉ lấy nhà cung cấp đang hoạt động', 'Only active suppliers'), t('Khi nào sẵn sàng ký?', 'When is a contract ready to sign?')]
-    : [t('Workflow này làm gì?', 'What does this workflow do?'), t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
+  const submit = () => {
+    if (!blank && draft.trim() === '/settings') {
+      write('')
+      if (tracker) window.dispatchEvent(new Event('atoms:supplier-settings'))
+      else design(true)
+    } else send(draft)
+  }
   useEffect(() => {
     showTurn(feed.current, '.bubble')
   }, [messages.length, edit, live, skills])
@@ -334,16 +337,6 @@ export function Query({ work }: { work: Workshop }) {
                 )}
               </div>
             ))}
-            {!blank && !busy && run.session.deskSince !== undefined && (
-              <div className="suggestions">
-                {suggestions.slice(0, messages.length ? 3 : 4).map((s) => (
-                  <button key={s} onClick={() => send(s)}>
-                    {s}
-                    <ChevronRight />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
           {!blank && !busy && run.session.deskSince === undefined && (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
@@ -365,7 +358,7 @@ export function Query({ work }: { work: Workshop }) {
               className="compose"
               onSubmit={(e) => {
                 e.preventDefault()
-                send(draft)
+                submit()
               }}
             >
               <textarea
@@ -377,7 +370,7 @@ export function Query({ work }: { work: Workshop }) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault()
-                    send(draft)
+                    submit()
                   }
                 }}
                 onChange={(e) => write(e.target.value)}
@@ -387,15 +380,6 @@ export function Query({ work }: { work: Workshop }) {
                 }
               />
               <div className="row query-inputs">
-                {!blank && <button
-                  type="button"
-                  className="link-button"
-                  title={t('Tùy chỉnh công cụ', 'Edit settings')}
-                  disabled={busy}
-                  onClick={() => tracker ? window.dispatchEvent(new Event('atoms:supplier-settings')) : design(true)}
-                >
-                  <FileSliders />{t('Tùy chỉnh công cụ', 'Edit settings')}
-                </button>}
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
                   <ArrowUp />

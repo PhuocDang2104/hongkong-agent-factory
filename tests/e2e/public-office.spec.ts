@@ -141,7 +141,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.getByRole('button', { name: 'Send live message' }).click()
   await page.getByRole('button', { name: 'End live chat' }).click()
   await expect(page.locator('.workflow-editor')).toHaveAccessibleName(/Expense tracker/)
-  await expect(drawer.getByRole('button', { name: 'Edit settings' })).toBeVisible()
+  await expect(drawer.getByRole('button', { name: 'Edit settings' })).toHaveCount(0)
   await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   await expect(page.locator('.kind-analyze, .kind-model')).toHaveCount(0)
   await shot(page, 'public-query')

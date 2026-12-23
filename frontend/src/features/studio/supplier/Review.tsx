@@ -1,5 +1,5 @@
 import './gmail.css'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDownUp, BadgeCheck, ChevronLeft, ChevronRight, CircleX, File, Menu, Minus, Pencil, Search, SlidersHorizontal, Star, X, ArrowUpRight, Check, CheckCheck, CircleCheck, Inbox, Link2, LockKeyhole, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { useLanguage } from '../language'
 import { SheetWindow } from './SheetWindow'
@@ -46,7 +46,8 @@ export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>voi
 
 export function Gmail({state,busy,locked,onCommand}:Props) {
   const {t,vi} = useLanguage()
-  const [id,select] = useState('')
+  const [id,select] = useState(()=>state.drafts.find(d=>d.status==='pending'||d.status==='approved')?.id ?? '')
+  const composer = useRef<HTMLDialogElement>(null)
   const [edits,write] = useState<Record<string,string>>({})
   const [query,search] = useState('')
   const [starred,star] = useState<string[]>([])
@@ -55,6 +56,13 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
   const [compact,collapse] = useState(false)
   const [minimized,minimize] = useState(false)
   const [reverse,sort] = useState(false)
+  useLayoutEffect(()=>{
+    const box=composer.current
+    if (!box) return
+    if (minimized) box.show()
+    else box.showModal()
+    return ()=>box.close()
+  },[id,minimized])
   const labels = {pending:t('Thư nháp','Draft'),approved:t('Đã duyệt','Approved'),rejected:t('Từ chối','Declined'),sent:t('Đã gửi nội bộ','Sent internally')}
   const folders = [
     ['all',Inbox,t('Hộp thư đến','Inbox')], ['starred',Star,t('Có gắn dấu sao','Starred')],
@@ -131,7 +139,7 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
               <button className="gm-letter" onClick={()=>open(d.id)} aria-pressed={id===d.id}>
                 <strong>{row.supplier}</strong>
                 <span className="gm-subject"><small data-status={d.status}>{labels[d.status]}</small>
-                  <b>{d.subject}</b> <span>– {d.body}</span></span>
+                  <b>{d.subject}</b> <span>– {d.status==='pending' && edits[d.id] ? maskLocal(edits[d.id]) : d.body}</span></span>
                 <time>{at}</time>
               </button>
             </div>
@@ -140,8 +148,14 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
         </div>
       </section>
     </div>
-    {draft && <article key={id} className="gm-draft" data-mini={minimized}>
+    {draft && <dialog ref={composer} key={id} className="gm-draft" data-mini={minimized}
+      aria-label={draft.subject} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)select('')}}>
       <div className="gm-title"><strong>{labels[draft.status]} · {rowFor(id).supplier}</strong>
+        {!minimized && count>1 && <>
+          <span>{index+1} / {count}</span>
+          <button disabled={busy} aria-label={t('Bản nháp trước','Previous draft')} onClick={()=>open(list[(index+count-1)%count].id)}><ChevronLeft/></button>
+          <button disabled={busy} aria-label={t('Bản nháp tiếp','Next draft')} onClick={()=>open(list[(index+1)%count].id)}><ChevronRight/></button>
+        </>}
         <button onClick={()=>minimize(!minimized)} aria-label={minimized?t('Mở rộng','Restore draft'):t('Thu nhỏ','Minimize draft')}><Minus/></button>
         <button onClick={()=>select('')} aria-label={t('Đóng thư','Close draft')}><X/></button>
       </div>
@@ -154,6 +168,7 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
           <summary><Link2/>{t('Xem nguồn','Review sources')} · {rowFor(id).sources.length}</summary>
           <Links row={rowFor(id)}/>
         </details>
+        <small className="gm-safe"><LockKeyhole/>{t('Chỉ gửi nội bộ sau khi duyệt từng thư.', 'Internal delivery only. Each draft needs approval.')}</small>
         <div className="sd-decisions">
           {pending ? <button disabled={busy||!safe.trim()||!locked} className="sd-blue" onClick={()=>onCommand({action:'approve',id,body:safe})}>
             <Check/>{t('Duyệt thư','Approve draft')}</button>
@@ -164,7 +179,7 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
             <Trash2/>{t('Từ chối','Decline')}</button>}
         </div>
       </>}
-    </article>}
+    </dialog>}
     <div className="gm-outbox"><LockKeyhole/>{t('Hộp thư nội bộ. Duyệt và gửi riêng từng thư.', 'Internal outbox only. Approve and send each reminder separately.')}</div>
   </div>
 }

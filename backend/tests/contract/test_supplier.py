@@ -57,6 +57,49 @@ def test_preview_filters_and_optional_nodes():
         assert end["phase"] == "complete" and end["drafts"] == []
 
 
+def test_step_approval_holds_release_and_never_skips_sheet_review():
+    frozen = preview(checks=["filter", "summary", "suppliers"])
+    first = step(frozen, "run")
+    assert first["phase"] == "checkpoint" and first["holding"] == "suppliers"
+    for action, args in [("review", {}), ("accept_step", {"step": "summary"}), ("send", {"id": "AR-26001"})]:
+        with pytest.raises(Conflict):
+            step(first, action, **args)
+    second = step(first, "accept_step", step="suppliers")
+    assert second["holding"] == "summary" and second["accepted"] == ["suppliers"]
+    denied = step(second, "decline_step", step="summary")
+    assert denied["phase"] == "stopped" and not denied["drafts"]
+    with pytest.raises(Conflict):
+        step(denied, "review")
+    third = step(second, "accept_step", step="summary")
+    done = step(third, "accept_step", step="filter")
+    assert done["phase"] == "review" and not done["drafts"] and done["rows"] == frozen["rows"]
+    assert step(done, "review")["phase"] == "drafts"
+    assert step(preview(mail=False, checks=["summary", "mail"]), "run")["phase"] == "review"
+
+
+def test_schedule_time_does_not_replace_an_approved_workflow():
+    reviewing = step(preview(checks=["filter"], gmail=False), "run")
+    clock = step(reviewing, "schedule", time="09:15")
+    assert clock["holding"] == "filter" and clock["config"] == reviewing["config"]
+    assert not due(clock, NOW + timedelta(days=1, hours=4))
+    complete = step(step(clock, "accept_step", step="filter"), "review")
+    tomorrow = NOW + timedelta(days=1, hours=1, minutes=15)
+    assert not due(complete, tomorrow - timedelta(seconds=1))
+    assert due(complete, tomorrow)
+    scheduled, _ = advance(complete, command(complete, "run"), tomorrow, automatic=True)
+    assert scheduled["phase"] == "checkpoint" and scheduled["holding"] == "filter"
+    assert not scheduled["accepted"]
+    assert step(complete, "schedule", time="08:10")["scheduleTime"] == "08:10"
+    with pytest.raises(ValidationError):
+        command(complete, "schedule", time="24:05")
+
+
+def test_supplier_register_is_a_direct_lookup():
+    assert set(documents(True, False)) and all(key.startswith("EM-") for key in documents(True, False))
+    assert all(key.startswith("AR-") for key in documents(False))
+    assert documents(False, False) == {}
+
+
 def test_only_separate_per_draft_actions_can_deliver():
     start = preview(language="vi")
     with pytest.raises(Conflict):

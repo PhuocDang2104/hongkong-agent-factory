@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Engine, text
 
 from factory.application.ports.studio import (
-    PROCUREMENT, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierInsights, TrackerCommand,
+    PROCUREMENT, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
 )
 from factory.application.services.supplier import advance, due, idle
 
@@ -166,9 +166,10 @@ class PgStudio:
                 current = self._state(db, account)
                 if command is None:
                     return current
-            if (account == PROCUREMENT and command.config.extract and self.insights
-                    and current["revision"] == command.revision):
-                notes = self.insights.summarize(command.config.mail)
+            if account == PROCUREMENT and self.insights and current["revision"] == command.revision:
+                cfg = command.config
+                if cfg.extract or (cfg.mail and cfg.mailSummary):
+                    notes = self.insights.summarize(cfg.mail and cfg.mailSummary, cfg.extract)
         with self.transaction(username, token, write=True) as (db, account, version):
             state = self._state(db, account)
             return self._transition(db, account, version, state, command, notes, datetime.now(UTC))
@@ -188,7 +189,7 @@ class PgStudio:
             draft = db.scalar(text("""
                 SELECT body FROM shared.item WHERE account=:account AND key='supplierConfig'
             """), p)
-            if draft is not None and draft != state["config"]:
+            if draft is not None and SupplierConfig.model_validate(draft) != SupplierConfig.model_validate(state["config"]):
                 raise Conflict()
         new, receipt = advance(state, command, now, notes, automatic=automatic)
         p["run_id"] = UUID(new["runId"])
@@ -234,8 +235,10 @@ class PgStudio:
         now = datetime.now(UTC)
         if not due(state, now):
             return
-        cfg = state["config"]
-        notes = self.insights.summarize(cfg["mail"]) if cfg["extract"] and self.insights else {}
+        cfg = SupplierConfig.model_validate(state["config"])
+        notes = {}
+        if self.insights and (cfg.extract or (cfg.mail and cfg.mailSummary)):
+            notes = self.insights.summarize(cfg.mail and cfg.mailSummary, cfg.extract)
         with self.engine.begin() as db:
             db.execute(scope, p)
             version = db.scalar(text("""

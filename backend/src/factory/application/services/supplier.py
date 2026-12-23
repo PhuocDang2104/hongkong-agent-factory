@@ -23,7 +23,23 @@ def due(state, now):
         return False
     local = now.astimezone(ICT)
     last = datetime.fromtimestamp(state["at"] / 1000, ICT)
-    return local.hour >= state["config"]["hour"] and last.date() < local.date()
+    clock = state.get("scheduleTime") or f"{state['config']['hour']:02d}:00"
+    return local.strftime("%H:%M") >= clock and last.date() < local.date()
+
+
+def next_check(state):
+    """Release the immutable preview in workflow order, regardless of drag order."""
+    cfg = SupplierConfig.model_validate(state["config"])
+    tasks = ["ariba", "risk", "suppliers"]
+    if cfg.mail:
+        tasks.append("mail")
+    if cfg.extract:
+        tasks.append("extract")
+    if cfg.mail and cfg.mailSummary:
+        tasks.append("summary")
+    tasks.extend(["join", "filter"])
+    step = next((key for key in tasks if key in cfg.checks and key not in state["accepted"]), None)
+    state.update(holding=step, phase="checkpoint" if step else "review")
 
 
 def protect(body):
@@ -69,10 +85,18 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
                      rows=reconcile(cfg, notes or {}), drafts=[], scheduled=False,
                      provider="OpenAI · gpt-6-luna" if notes else "Local rules")
     elif action == "run":
-        if phase != "preview" or (cmd.config and cmd.config.model_dump() != state["config"]):
+        if phase != "preview" or (cmd.config and cmd.config != SupplierConfig.model_validate(state["config"])):
             raise Conflict()
         # Release exactly the reviewed snapshot, including any source annotations.
         state.update(phase="review", at=ms)
+    elif action in {"accept_step", "decline_step"}:
+        if phase != "checkpoint" or state.get("holding") != cmd.step:
+            raise Conflict()
+        if action == "accept_step":
+            state["accepted"].append(cmd.step)
+            next_check(state)
+        else:
+            state.update(phase="stopped", scheduled=False)
     elif action == "review":
         if phase != "review":
             raise Conflict()
@@ -82,11 +106,21 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
         state["phase"] = "drafts" if state["drafts"] else "complete"
     elif action in {"schedule", "pause"}:
         enable = action == "schedule"
-        if phase not in {"review", "drafts", "complete"} or state["scheduled"] == enable:
+        if phase not in {"checkpoint", "review", "drafts", "complete"}:
             raise Conflict()
+        if state["scheduled"] == enable and (not enable or not cmd.time or cmd.time == state.get("scheduleTime")):
+            raise Conflict()
+        if cmd.time:
+            state["scheduleTime"] = cmd.time
         state["scheduled"] = enable
     else:
         record_draft(state, cmd)
+    if action in {"run", "preview"}:
+        state.update(holding=None, accepted=[])
+        if action == "preview":
+            state["scheduleTime"] = f"{state['config']['hour']:02d}:{state['config']['minute']:02d}"
+        else:
+            next_check(state)
     state["revision"] += 1
     return state, receipt(state, "daily" if automatic else action, ms)
 
@@ -94,13 +128,19 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
 def receipt(state, action, ms):
     label = {"preview": "Preview", "run": "Run", "daily": "Daily run", "review": "Sheet reviewed",
              "approve": "Draft approved", "reject": "Draft declined", "send": "Sent to local outbox",
+             "accept_step": "Task approved", "decline_step": "Task declined",
              "schedule": "Schedule enabled", "pause": "Schedule paused"}[action]
     ready = sum(r["ready"] for r in state["rows"])
     pending = sum(d["status"] in {"pending", "approved"} for d in state["drafts"])
     sent = sum(d["status"] == "sent" for d in state["drafts"])
+    if action in {"accept_step", "decline_step"}:
+        step = state["holding"] if action == "decline_step" else state["accepted"][-1]
+        label += f" · {step}"
+    if action == "schedule":
+        label += " · " + (state.get("scheduleTime") or f"{state['config']['hour']:02d}:00") + " ICT"
     rows = f"{len(state['rows'])} contracts · {ready} ready"
     reminders = f"{pending} reminders open · {sent} in local outbox"
     detail = reminders if action in {"approve", "reject", "send", "review"} else rows
     return {"at": ms, "version": 1, "trigger": label, "action": "sourcing",
             "summary": f"{label} · {detail}", "lines": [rows, reminders], "next": "",
-            "status": "COMPLETED" if state["phase"] == "complete" else "REVIEW"}
+            "status": {"complete": "COMPLETED", "stopped": "REJECTED"}.get(state["phase"], "REVIEW")}

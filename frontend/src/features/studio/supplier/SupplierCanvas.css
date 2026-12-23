@@ -289,6 +289,32 @@
   .supplier-actions { bottom: 7px; left: auto; right: 9px; translate: none }
   .supplier-actions button { height: 34px; padding: 0 10px; font-size: 12px }
 }
+.supplier-tile:is([data-node=ready],[data-node=approve]):not(.pill) { border-radius:50%; border-style:dashed }
+.supplier-tile:is([data-node=ready],[data-node=approve]) .supplier-symbol>svg { width:23px; height:23px }
+.supplier-tile:is([data-node=ready],[data-node=approve]):not(.pill) .supplier-caption { top:calc(100% + 25px) }
+.supplier-tile:has(.supplier-gate[data-state=waiting]) { border-style:solid }
+.supplier-tile[data-attached=true] .supplier-gate { left:55%; bottom:calc(100% - 9px); box-shadow:0 2px 6px #20335b24; border:2px solid var(--surface) }
+.supplier-tile[data-attached=true] .supplier-gate[data-state=locked] { background:#eef3ff; color:var(--primary) }
+.supplier-tile:is([data-target=true],.drop-hitl) { border:2px dashed var(--primary); box-shadow:0 0 0 6px var(--hover); cursor:crosshair }
+.supplier-tile.drop-hitl { background:var(--hover) }
+.supplier-inspector-actions { flex-wrap:wrap }
+.tracker-skills,.pick-target { position:absolute; z-index:6; top:12px; right:14px; background:var(--surface); box-shadow:var(--lift); border:1px solid var(--edge); border-radius:16px; padding:14px }
+.tracker-skills { display:grid; gap:6px; width:min(314px,94%); max-height:calc(100% - 24px); overflow:auto }
+.tracker-skills div,.tracker-skills button,.tracker-skills small,.supplier-canvas .pick-target { display:flex; align-items:center; gap:10px; font-size:14px }
+.tracker-skills div { justify-content:space-between; padding-left:8px }
+.tracker-skills button { padding:10px; justify-content:flex-start; color:var(--ink); border-radius:10px; font-weight:550 }
+.tracker-skills button:hover { background:var(--hover) }
+.tracker-skills button svg,.supplier-canvas .pick-target svg { width:20px; height:20px; color:var(--primary) }
+.tracker-skills button svg:last-child { margin-left:auto; width:16px; height:16px }
+.tracker-skills .drag-check { cursor:grab; background:var(--hover); color:var(--primary); border:1px dashed var(--primary) }
+.tracker-skills small { font-size:12px; color:var(--sub); line-height:1.45; padding:4px 10px 10px; border-bottom:1px solid var(--edge) }
+.tracker-skills small svg { flex:none; width:15px }
+.tracker-skills button:disabled { opacity:.63; cursor:default }
+@container tracker (width<720px) {
+  .supplier-tile[data-attached=true] .supplier-gate { left:50%; translate:-50% 0; bottom:calc(100% - 5px); font-size:10px; padding:3px 5px }
+  .supplier-board:has([data-attached=true]) { top:58px }
+  .supplier-canvas .pick-target { right:8px; top:4px; font-size:12px; padding:8px }
+}
 @keyframes tracker-line {
   from { stroke-dashoffset: 57; opacity: 0 }
   18%, 82% { opacity: 1 }

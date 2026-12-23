@@ -45,12 +45,10 @@ CONTACTS = {
 }
 
 
-def documents(include_mail: bool) -> dict[str, str]:
+def documents(include_mail: bool, include_contracts: bool = True) -> dict[str, str]:
     """Provider input is limited to fixed, de-identified annotations. No user or supplier values."""
     docs = {f"AR-{key}": f"Agreement covers {topic.lower()}. Document stage is {stage.lower()}."
-            for key, (_, topic, stage, _) in ARIBA.items()}
-    docs.update({"active": "Supplier register confirms current registration.",
-                 "inactive": "Supplier registration inactive. Renewal pending."})
+            for key, (_, topic, stage, _) in ARIBA.items() if include_contracts}
     if include_mail:
         docs.update({"EM-" + key: value for key, value in THREADS.items()})
     return docs
@@ -108,12 +106,11 @@ def reconcile(config, notes):
             source("SAP Ariba", ref, f"{topic} · {stage}. " + notes.get(ref, f"Supplier VN-{supplier_id}.")),
             source("Risk platform", "RK-" + key,
                    f"{risk} · assessment v{version} for {ref}" if version else f"No assessment found for {ref}"),
-            source("Supplier register", "VN-" + supplier_id,
-                   f"{supplier} · {registry}. " + notes.get(registry.lower(), "Account •••• masked.")),
+            source("Supplier register", "VN-" + supplier_id, f"{supplier} · {registry}. Account •••• masked."),
         ]
         mail = "EM-" + key
         if config.mail and key in THREADS:
-            sources.append(source("Email", mail, notes.get(mail, THREADS[key])))
+            sources.append(source("Email", mail, notes.get(mail, THREADS[key]) if config.mailSummary else THREADS[key]))
         rows.append({"id": ref, "supplier": supplier, "contract": f"{topic} · {stage}", "risk": risk,
                      "active": active, "days": days, "owner": owner, "status": status, "ready": ready,
                      "next": step, "sources": sources})

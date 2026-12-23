@@ -56,9 +56,12 @@ class Position(Model):
 SUPPLIER = "acb-supplier"
 PROCUREMENT = "an.tm@acb.example"
 SupplierNode = Literal[
-    "ariba", "risk", "suppliers", "mail", "extract", "join", "filter", "sheet", "ready",
+    "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter", "sheet", "ready",
     "gmail", "approve", "send",
 ]
+
+
+ReviewStep = Literal["ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter"]
 
 
 class SupplierConfig(Model):
@@ -74,19 +77,28 @@ class SupplierConfig(Model):
     mail: bool = True
     extract: bool = True
     gmail: bool = True
+    minute: int = Field(default=0, ge=0, le=59)
+    mailSummary: bool = True
+    checks: list[ReviewStep] = Field(default_factory=list, max_length=8)
 
 
 class TrackerCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mutation: UUID
     revision: int = Field(ge=0, strict=True)
-    action: Literal["preview", "run", "review", "approve", "reject", "send", "schedule", "pause"]
+    action: Literal["preview", "run", "review", "approve", "reject", "send", "schedule", "pause", "accept_step", "decline_step"]
     config: SupplierConfig | None = None
+    step: ReviewStep | None = None
+    time: str | None = Field(default=None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     id: str | None = Field(default=None, pattern=r"^AR-[0-9]{5}$")
     body: str | None = Field(default=None, max_length=4000, pattern=r"^[^\x00]*$")
 
     @model_validator(mode="after")
     def payload(self):
+        if (self.action in {"accept_step", "decline_step"}) != (self.step is not None):
+            raise ValueError("Select exactly the current task")
+        if self.time is not None and self.action != "schedule":
+            raise ValueError("Only scheduling can set the time")
         if self.action == "preview" and self.config is None:
             raise ValueError("Preview requires a configuration")
         if self.config and self.action not in {"preview", "run"}:
@@ -99,7 +111,7 @@ class TrackerCommand(BaseModel):
 
 
 class SupplierInsights(Protocol):
-    def summarize(self, include_mail: bool) -> dict[str, str]: ...
+    def summarize(self, include_mail: bool, include_contracts: bool = True) -> dict[str, str]: ...
 
 
 class Node(Model):
@@ -250,7 +262,8 @@ class Change(BaseModel):
         for key, body in self.items.items():
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
-                if key == "supplierConfig" and value.model_fields_set != SupplierConfig.model_fields.keys():
+                if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
+                        "checks", "mailSummary", "minute"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

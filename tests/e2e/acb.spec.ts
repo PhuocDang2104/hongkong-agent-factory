@@ -302,6 +302,7 @@ test('Human approval holds the task across reloads and only resumes on an explic
   await page.goto('/?view=agents&mode=2d&lang=en')
   await open()
   await expect(review).toContainText('Awaiting your approval')
+  await expect(page.locator('.step-done .kind-unique')).toHaveCount(1)
   await review.getByRole('button',{name:'Approve & continue'}).click()
   await expect(page.locator('.step-done .kind-output')).toHaveCount(1)
   await expect(page.locator('.flow-result-head')).toContainText('Run complete')

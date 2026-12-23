@@ -143,7 +143,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
                   onClick={() => add(item)}
                 >
                   <Glyph skill={glyphName(item)} />
-                  <span>{label}</span>
+                  <span>{!planning && item==='hitl'?'+ ':''}{label}</span>
                   {picked && <Check className="skill-tick" />}
                 </button>
                 {typeof item !== 'string' && (

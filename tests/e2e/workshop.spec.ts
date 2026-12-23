@@ -59,7 +59,7 @@ test('Query makes versioned, usable offline software in private sessions', async
   await expect(page.locator('.workflow-editor')).toHaveAccessibleName(/Expense tracker/)
   await expect(page.locator('.kind-operation')).toHaveCount(1)
   await expect(page.getByRole('log')).toContainText('Version 2 is ready')
-  await tap('Edit settings')
+  await ask('/settings')
   await page.getByLabel('Name', { exact: true }).fill('Sample costs')
   await tap('Build version')
   await ready()

@@ -144,7 +144,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
           <span><strong>{title}</strong><small title={description}>{description}</small></span>
         </button>
       </th>
-      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + current.config.hour + ':00 ICT' : record?.settings.frequency === 'daily'
+      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + (current.scheduleTime ?? (String(current.config.hour).padStart(2,'0') + ':00')) + ' ICT' : record?.settings.frequency === 'daily'
         ? record.settings.clock + t(' mỗi ngày', ' daily')
         : record?.settings.frequency === 'hourly' ? t('Mỗi giờ', 'Hourly')
         : record?.settings.frequency === 'five' ? t('Mỗi 5 phút', 'Every 5 min') : t('Thủ công', 'Manual')}</td>

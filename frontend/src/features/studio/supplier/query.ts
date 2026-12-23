@@ -73,8 +73,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       'The tracker reads only authorized sources. Sensitive details are masked. Check source links in the sheet before approval.')
   if (has(/\b(vnpt|openai|models?|skills?|llm|mo hinh)\b/))
     return answer('vnpt',
-      '**VNPT Information Extraction** bóc tách hợp đồng. **Document Summarization** tóm tắt trạng thái nhà cung cấp. **Conversation Summarization** tóm tắt chuỗi thư. Hiện OpenAI đảm nhiệm các tác vụ này khi được cấu hình. Quy tắc nghiệp vụ quyết định trạng thái ký.',
-      '**VNPT Information Extraction** reads contract fields. **Document Summarization** summarizes supplier status. **Conversation Summarization** condenses email threads. OpenAI currently handles these tasks when configured. Business rules determine signing readiness.')
+      '**VNPT Information Extraction** bóc tách hợp đồng. **Supplier list** tra cứu trực tiếp trên bảng theo mã nhà cung cấp. **VNPT Summary** tóm tắt chuỗi thư trước khi ghép hồ sơ. Hiện OpenAI đảm nhiệm các tác vụ này khi được cấu hình. Quy tắc nghiệp vụ quyết định trạng thái ký.',
+      '**VNPT Information Extraction** reads contract fields. **Supplier list** retrieves sheet rows by ID. **VNPT Summary** (Conversation Summarization) condenses email threads before Match records. OpenAI currently handles these tasks when configured. Business rules determine signing readiness.')
   if (has(/\b(match|join|reconcile|disagree|duplicates?|ghep|doi chieu|mau thuan|trung lap)\b/))
     return answer('match',
       '**Ghép hồ sơ** dùng mã hợp đồng và mã nhà cung cấp để nối các nguồn. Bản thẩm định có phiên bản mới nhất được dùng. Nếu thiếu, kiểm tra lại liên kết nguồn trước khi tiếp tục.',
@@ -84,8 +84,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       !has(/\b(filters?|gmail|inbox|ariba|risk|ready|status sheet|bo loc|hop thu|rui ro|bang trang thai)\b/)) ||
       (question && remove))
     return answer('nodes',
-      'Kéo khối để sắp xếp canvas. Bạn có thể bật hoặc tắt **Mail inbox** (thư đến), **VNPT Extract** và **Gmail** (thư nhắc). Các cổng duyệt luôn đi cùng thao tác tương ứng.',
-      'Drag blocks to arrange the canvas. You can toggle **Mail inbox** (incoming mail), **VNPT Extract** and **Gmail** (reminders). Approval gates stay attached to their actions.')
+      'Kéo khối để sắp xếp canvas. Bạn có thể bật hoặc tắt **Mail inbox** (thư đến), **VNPT Extract**, **VNPT Summary** và **Gmail** (thư nhắc). Các cổng duyệt luôn đi cùng thao tác tương ứng.',
+      'Drag blocks to arrange the canvas. You can toggle **Mail inbox** (incoming mail), **VNPT Extract**, **VNPT Summary** and **Gmail** (reminders). Approval gates stay attached to their actions.')
 
   if (has(/\b(systems?|data sources?|ariba|sources|inbox|nguon|he thong|du lieu tu dau|hop thu)\b/) &&
       !has(/\b(url|link|sheet|bang|show|paste)\b/))
@@ -98,8 +98,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
   if (has(/\b(schedule|daily|morning|when does|what time|gio chay|may gio|moi sang|hang ngay|lich)\b/) &&
       !has(/\b(list|danh sach|latest|show me)\b/))
     return answer('time',
-      'Giờ trong bản nháp là **'+timeText(config.hour)+'**. Duyệt chạy rồi tự bật lịch trên canvas. Lịch không tự duyệt hay gửi thư.',
-      'The draft specifies **'+timeText(config.hour)+'** daily. Approve the run and enable scheduling on the canvas. Scheduling never approves or sends mail.')
+      'Giờ trong bản nháp là **'+timeText(config.hour,config.minute)+'**. Duyệt chạy rồi tự bật lịch trên canvas. Lịch không tự duyệt hay gửi thư.',
+      'The draft specifies **'+timeText(config.hour,config.minute)+'** daily. Approve the run and enable scheduling on the canvas. Scheduling never approves or sends mail.')
   if (has(/\b(filters?|limit|sort|bo loc|gioi han|sap xep|loc theo)\b/)) {
     const extra = [
       config.owner && t('Phụ trách ','Owner ') + config.owner.replace(/[^a-zA-Z -]/g,''),

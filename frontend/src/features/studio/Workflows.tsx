@@ -43,6 +43,7 @@ import type { Workshop } from './useWorkshop'
 import { lockedRules, starter } from './factory'
 import {
   insertChoice,
+  evaluate,
   catalog,
   checkWorker,
   isSource,
@@ -212,6 +213,20 @@ function Editor({
   const stage = useRef<HTMLDivElement>(null)
   const beforeDrag = useRef<Graph | null>(null)
   const current = graph.nodes.find((n) => n.id === selected)
+  // A restored review has no animation cursor. Recover the approved prefix from the saved input.
+  useEffect(()=>{
+    if(!review || reviewChanged){
+      if(result?.waiting)finish(undefined)
+      return
+    }
+    if(result?.waiting===review.node)return
+    try {
+      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved)
+      if(restored.waiting!==review.node)return
+      finish(restored)
+      advance(restored.order.length)
+    } catch { fail(t('Không thể mở lại tác vụ.', 'Unable to restore this review.')) }
+  },[review?.id,reviewChanged])
   const running = !!result && step < result.order.length
   const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
@@ -381,14 +396,24 @@ function Editor({
     select(id)
     open('Inspector')
   }
+  function attachApproval(id:string) {
+    if(review||running)return
+    try {
+      const next=requireApproval(graph,id)
+      replace(next)
+      select(next.nodes.at(-1)!.id)
+      open('Inspector')
+    } catch(error){fail((error as Error).message)}
+  }
   const nodes = graph.nodes.map((n) => {
     const active = result?.order[step] === n.id
     // Saved drafts have no renderer metadata. Preserve React Flow handle bounds
     // across rehydration, undo and execution without saving them in the graph.
     const {skill} = n.data
-    const size = skill === 'model' ? 74 : 82
+    const size = skill === 'hitl' ? 48 : skill === 'model' ? 74 : 82
     return {
       ...n,
+      position:skill==='hitl' ? {x:n.position.x+17,y:n.position.y+17}:n.position,
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
       selected: n.id === selected,
       className: review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(n.id) ? 'step-done' : '',
@@ -482,6 +507,10 @@ function Editor({
           onDrop={(e) => {
             e.preventDefault()
             const id = e.dataTransfer.getData('application/atomix')
+            if (skills[Number(id)]==='hitl'){
+              const target=(e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
+              if(target)return attachApproval(target)
+            }
             if (/^\d+$/.test(id) && skills[Number(id)] && api)
               add(skills[Number(id)], api.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
           }}
@@ -499,7 +528,10 @@ function Editor({
             deleteKeyCode={null}
             nodesConnectable={!running}
             onNodesChange={(changes) =>
-              set((old) => ({ ...old, nodes: applyNodeChanges(changes, old.nodes) }))
+              set((old) => ({ ...old, nodes: applyNodeChanges(changes.map(change=>
+                change.type==='position' && change.position && old.nodes.some(n=>n.id===change.id && n.data.skill==='hitl')
+                  ? {...change,position:{x:change.position.x-17,y:change.position.y-17}} : change
+              ), old.nodes) }))
             }
             onNodeDragStart={() => {
               beforeDrag.current = snapshot(graph)
@@ -512,7 +544,8 @@ function Editor({
               beforeDrag.current = null
               set((old) => ({
                 ...old,
-                nodes: old.nodes.map((n) => (n.id === node.id ? { ...n, position: node.position } : n)),
+                nodes: old.nodes.map((n) => (n.id === node.id ? { ...n, position: node.data.skill==='hitl'?
+                  {x:node.position.x-17,y:node.position.y-17}:node.position } : n)),
               }))
             }}
             onNodeClick={(_, node) => inspectNode(node.id)}
@@ -761,13 +794,7 @@ function Editor({
                       </button>
                     )}
                     {!['model','hitl','output'].includes(current.data.skill) && <button className="flow-upgrade"
-                      disabled={!!review||running} onClick={()=>{
-                        try {
-                          const next=requireApproval(graph,current.id)
-                          replace(next)
-                          select(next.nodes.at(-1)!.id)
-                        } catch(error){fail((error as Error).message)}
-                      }}>+ Human-in-the-loop</button>}
+                      disabled={!!review||running} onClick={()=>attachApproval(current.id)}>+ Human-in-the-loop</button>}
                     {!['context', 'operation', 'output'].includes(current.data.skill) && (
                       <button
                         className="flow-remove"
