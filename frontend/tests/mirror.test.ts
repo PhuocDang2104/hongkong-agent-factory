@@ -102,3 +102,17 @@ it('does not allow a truncated or re-ordered cross-app path to qualify', () => {
     expect(readDay({ ...report, linked: [{ steps: step, n: 3 }] }).ideas).toEqual([])
   }
 })
+
+it('checks stopped Zalo counts and never lets a free-text proposal create a desktop report', () => {
+  const sample = {schema:'mirror.zalo-excel/1',state:'stopped',from:'10:00',to:'10:02',copies:3,rows:3,matches:3}
+  for (const change of [{state:'active'},{rows:13},{copies:2},{matches:4},{matches:-1},{matches:2.1}])
+    expect(()=>readDay({...sample,...change})).toThrow()
+  expect(readDay({...sample,matches:1}).ideas).toHaveLength(0)
+  const result = readDay({...sample,private:'chat-secret'})
+  expect(result.ideas).toEqual([{kind:'zalo',repeats:3}])
+  expect(readDay({...report,proposals:[{n:3,agent:cases.zalo[1]}]}).ideas).toHaveLength(0)
+  expect(()=>brief(result,result.ideas[0],false)).toThrow()
+  const output = brief(result,result.ideas[0],true)
+  expect(JSON.stringify(output)).not.toContain('chat-secret')
+  expect(query(output.request).draft?.title).toBe('Zalo to Excel intake')
+})

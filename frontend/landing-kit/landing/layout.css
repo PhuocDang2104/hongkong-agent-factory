@@ -489,3 +489,12 @@ html[lang=vi] .home .intro p{margin-top:.85em;line-height:1.44;letter-spacing:-.
  html[lang=vi] .home .intro h2{font-size:min(6.45vw,3.35svh);line-height:1.16}
  html[lang=vi] .home .intro p{width:100%;max-width:none;font-size:clamp(12px,min(3.72vw,1.93svh),20px);line-height:1.36;letter-spacing:-.025em;margin-top:.68em}
 }
+
+
+header .install-mirror {padding:0 1.1em;gap:.6em}
+header .install-mirror:before {content:'↓';font-weight:600}
+#directory .install-mirror {width:100%;justify-content:space-between;padding:.9em 1em;border-radius:.95em;font-size:1.1em;color:#2354df}
+#directory .install-mirror:after {content:'↓'}
+#directory .install-mirror:hover {background:#eceef1}
+.faq .install-mirror {color:#2354df;text-decoration:underline;text-underline-offset:.2em;font:inherit}
+@media(max-width:850px) {header .install-mirror{display:none}}

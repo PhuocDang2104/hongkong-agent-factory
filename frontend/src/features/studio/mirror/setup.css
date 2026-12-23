@@ -1,0 +1,31 @@
+.msetup .mir-wrap{max-width:1060px}
+.msetup .ms-back{margin:24px 0;font-size:14px;color:#48618a}
+.ms-layout{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:6%;line-height:1.55}
+.ms-layout section{min-width:0}
+.msetup h1{margin:10px 0 12px;font-size:clamp(36px,4vw,52px)}
+.ms-os{display:flex;margin:24px 0 12px;border-bottom:1px solid #d5dfec;gap:24px}
+.ms-os button{color:#526781;padding:10px 0;border-bottom:3px solid transparent;border-radius:0}
+.ms-os [aria-pressed=true]{color:#2354df;border-color:currentColor}
+.msetup .ms-get,.msetup .ms-open{display:flex;justify-content:center;color:white;background:#204fe0;padding:13px 10px;border-radius:12px}
+.msetup .ms-get:hover,.msetup .ms-open:hover{background:#15399f}
+.msetup ol{list-style:none;padding:0;counter-reset:step}
+.msetup li{counter-increment:step;position:relative;padding-left:42px;margin-top:21px}
+.msetup li:before{content:counter(step);position:absolute;left:0;background:#dfe9fc;color:#1846b7;font-weight:700;border-radius:50%;width:29px;text-align:center;line-height:29px}
+.msetup li p,.ms-demo p,.ms-privacy p,.ms-note{font-size:14px;margin-top:5px}
+.msetup li a{color:#204fe0;text-decoration:underline}
+.msetup code{padding:2px 5px;background:#e4ebf7;border-radius:4px;overflow-wrap:anywhere}
+.ms-demo{background:white;padding:clamp(18px,3vw,34px);border:1px solid #dbe4f0;border-radius:21px;box-shadow:0 14px 36px #18386609}
+.ms-demo h2{display:flex;align-items:center;gap:10px;margin:18px 0 12px}
+.ms-demo h2 svg:first-child{color:#2354df}
+.ms-demo h2 svg:last-child{color:#008359}
+.ms-grid{margin:20px 0;border:1px solid #dce6f4;border-radius:12px;overflow:hidden}
+.ms-grid div{display:flex;align-items:center;gap:8px;justify-content:space-between;font:clamp(10px,2.7vw,13px)/1.35 'DM Mono',monospace;background:#f6f9ff;padding-left:12px}
+.ms-grid div+div{border-top:1px solid #dce6f4}
+.ms-grid b{padding:13px;background:#e2f6ec;color:#066445}
+.ms-note,.ms-privacy{display:flex;align-items:flex-start;gap:10px}
+.ms-note{margin:19px 0}
+.ms-note svg,.ms-privacy svg{flex-shrink:0;color:#087553;margin-top:3px}
+.ms-demo details{margin-top:18px}
+.ms-demo summary{font-size:14px;color:#37517b}
+.ms-privacy{padding-top:16px;margin-top:30px;border-top:1px solid #dbe4f0}
+@media(max-width:780px){.ms-layout{grid-template-columns:1fr;gap:20px}.msetup .mir-wrap{width:calc(100% - 32px)}.ms-demo h2{gap:6px;font-size:20px}.ms-grid div{gap:3px;padding-left:6px}.ms-grid b{padding:12px 9px}}

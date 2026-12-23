@@ -314,6 +314,10 @@ const viCards={
 function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;
  try { sessionStorage.setItem('atoms.language',value) } catch { /* Storage is optional. */ }
+ all('a.install-mirror').forEach(link=>{
+   link.href='/?view=mirror-setup&lang='+value;
+   link.textContent=copy('Install Mirror','Cài Mirror');
+ });
  all('a.try, a.agent-open').forEach(link=>link.href=vi?'/login?lang=vi':'/login');
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));

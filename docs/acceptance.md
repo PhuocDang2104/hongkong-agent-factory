@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Mirror Zalo → Excel · 23/12/2026 · Bản để diễn tập
+
+Trên landing page, chọn **Cài Mirror** (trên điện thoại ở Menu) hoặc xem câu hỏi thường gặp. Đường dẫn sau khi build là `/?view=mirror-setup&lang=vi`. Bản QA dùng [hướng dẫn trong bộ cài](../frontend/mirror-desktop/README.txt). Tải source nhánh này và giải nén, mở `frontend/mirror-desktop` nếu chưa có bản web. Chạy thử bằng ba tin mẫu trong Zalo PC và Excel desktop. Chờ từng lượt tăng, dừng, xuất JSON rồi xem đề xuất. Không dùng dữ liệu khách hàng, không nhập nội dung chat vào hệ thống.
+
+Kiểm tra logic đọc báo cáo và duyệt bản nháp trong JS sau khi loại cú pháp kiểu TypeScript. 15 điều kiện đạt, gồm dữ liệu không hợp lệ, ngưỡng hai lượt, sai số đếm, chặn đề xuất không có bằng chứng và không chuyển nội dung tùy ý. Mẫu test không xác minh được nguồn ứng dụng hay nội dung tin nhắn. Bộ đếm dùng tín hiệu clipboard thay đổi khi Zalo có tiêu điểm, sau đó ghi nhận một ô mới trong sổ mẫu khi Excel có tiêu điểm. Không coi tín hiệu này là bằng chứng hai giá trị trùng nhau.
+
+Còn phải chạy `python3 -m unittest discover -s frontend/mirror-desktop`, TypeScript, ESLint, Vitest, build atomix và Playwright với `playwright.mirror.config.ts` trên bản mới. Cần diễn tập trên máy đích có Zalo PC, Excel và Python 3.13. Giữ kết quả của nhánh Mirror cũ tách riêng. Chưa triển khai production.
+
 ## Hội thoại và giọng nói · Nhánh thử VNPT · 23/12/2026
 
 - Trợ lý cá nhân có **Đọc tin nhắn** để sửa trước khi gửi và **Chat Live** để hỏi đáp qua trợ lý mẫu. **Hỏi Mirror Live** giải thích ca hiện tại theo quy tắc. Chỉ dùng dữ liệu giả. Trình duyệt có thể xử lý giọng nói trực tuyến.

@@ -86,7 +86,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   useLayoutEffect(() => {
     if (live) modal.current?.querySelector<HTMLButtonElement>('.live-mic:enabled, .end-live')?.focus()
     else if (wasLive.current) voiceBar.current?.querySelector('button')?.focus()
-    wasLive.current = live
+    wasLive.current = Boolean(live)
   }, [live])
   const request = useRef<AbortController | null>(null)
   const chat = chats.history.find(item => item.id === chats.selected)!
@@ -225,7 +225,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       <div className="pa-top">
         <img src="/vnpt-ai.svg" alt="VNPT AI" />
         <strong>{title}</strong>
-        <button className="pa-language" disabled={pending || dictating || live} lang={vi ? 'en' : 'vi'}
+        <button className="pa-language" disabled={pending || dictating || Boolean(live)} lang={vi ? 'en' : 'vi'}
           aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
           onClick={() => setLanguage(vi ? 'en' : 'vi')}><Globe />{vi ? 'EN' : 'VI'}</button>
         <button onClick={close} aria-label={t('Đóng trợ lý', 'Close assistant')}><X /></button>

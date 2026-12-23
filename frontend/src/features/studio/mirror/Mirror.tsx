@@ -30,6 +30,7 @@ export function Mirror({ onReview }: Props) {
   const [vi, language] = useState(() => initialLanguage() === 'vi')
   const l = (en: string, vn: string) => (vi ? vn : en)
   const [live, setLive] = useState(false)
+  const [zaloMode] = useState(() => new URLSearchParams(location.search).get('source') === 'zalo')
   const [report, setReport] = useState<Day>()
   const [selected, select] = useState([true, true, true])
   const [choice, pick] = useState(0)
@@ -42,7 +43,10 @@ export function Mirror({ onReview }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const lang = vi ? 'vi' : 'en'
-  const day = report ?? sampleDay(selected)
+  const day: Day = report ?? (zaloMode ? {
+    sample: false, from: '–', to: '–', web: 0, mac: 0, errors: 0, gaps: 0, ideas: [],
+    zalo: { copies: 0, rows: 0, matches: 0 },
+  } : sampleDay(selected))
   const idea = day.ideas[choice]
   const title = idea && cases[idea.kind][vi ? 1 : 0]
   const goal = idea && cases[idea.kind][vi ? 3 : 2]
@@ -50,8 +54,8 @@ export function Mirror({ onReview }: Props) {
   useEffect(() => {
     document.title = 'Mirror | ' + product
     document.documentElement.lang = lang
-    history.replaceState(null, '', '/?view=mirror&lang=' + lang)
-  }, [vi, lang])
+    history.replaceState(null, '', '/?view=mirror&lang=' + lang + (zaloMode ? '&source=zalo' : ''))
+  }, [vi, lang, zaloMode])
   function reset() {
     order.current++
     confirm(false)
@@ -168,6 +172,9 @@ export function Mirror({ onReview }: Props) {
               <FileUp />
               {l('Open shift summary', 'Mở báo cáo ca')}
             </button>
+            <a className="mir-setup-link" href={'/?view=mirror-setup&lang=' + lang}>
+              <Download /> {l('Install Mirror', 'Cài Mirror')}
+            </a>
             <small>
               <LockKeyhole />
               {l('Sample data only · Read in this tab', 'Chỉ dùng dữ liệu mẫu · Đọc trong tab này')}
@@ -226,22 +233,22 @@ export function Mirror({ onReview }: Props) {
           </section>
         )}
         <div className="mir-row">
-          <h2>{day.sample ? l('Sample shift', 'Ca minh họa') : l('Your shift', 'Ca đã chọn')}</h2>
+          <h2>{zaloMode && !report ? l('Open Mirror-summary.json', 'Mở Mirror-summary.json') : day.sample ? l('Sample shift', 'Ca minh họa') : l('Your shift', 'Ca đã chọn')}</h2>
           <span>
             {day.from} – {day.to}
           </span>
           {(report || !selected.every(Boolean) || error || waiting) && (
             <button className="mir-reset" onClick={reset} disabled={busy}>
               <RotateCcw />
-              {l('Reset sample', 'Đặt lại mẫu')}
+              {zaloMode ? l('Clear report', 'Bỏ báo cáo') : l('Reset sample', 'Đặt lại mẫu')}
             </button>
           )}
         </div>
         {error && (
           <p role="alert" className="mir-alert">
             {l(
-              'Cannot open this report. Choose summary.json from a stopped shift, up to 128 KB. The sample below is locked until reset.',
-              'Không đọc được tệp. Hãy chọn summary.json của ca đã dừng, tối đa 128 KB. Mẫu bên dưới bị khóa đến khi đặt lại.',
+              'Cannot open this report. Choose summary.json from a stopped shift, up to 128 KB.',
+              'Không đọc được tệp. Hãy chọn summary.json của ca đã dừng, tối đa 128 KB.',
             )}
           </p>
         )}
@@ -250,12 +257,17 @@ export function Mirror({ onReview }: Props) {
           <section>
             <div className="mir-card">
               <div className="mir-stats">
-                {[
+                {(day.zalo ? [
+                  [day.zalo.copies, l('Zalo copies', 'Sao chép ở Zalo')],
+                  [day.zalo.rows, l('New Excel rows', 'Dòng Excel mới')],
+                  [day.zalo.matches, l('Matched pairs', 'Lượt khớp')],
+                  [day.errors, l('Unpaired actions', 'Thao tác lẻ')],
+                ] : [
                   [day.web, l('Chrome events', 'Mốc Chrome')],
                   [day.mac, l('App changes', 'Thay đổi trên máy')],
                   [idea?.repeats ?? 0, l('Repeated runs', 'Lượt lặp')],
                   [day.errors, l('Error signals', 'Tín hiệu lỗi')],
-                ].map(([n, label]) => (
+                ]).map(([n, label]) => (
                   <div key={label}>
                     <b>{n}</b>
                     <span>{label}</span>
@@ -315,6 +327,9 @@ export function Mirror({ onReview }: Props) {
                 </>
               ) : (
                 <>
+                  {day.zalo && <div className="mir-route">
+                    <Copy /> Zalo <ChevronRight /><FileSpreadsheet /> Excel
+                  </div>}
                   <div className="mir-note">{l('Suggested tasks', 'Công việc đề xuất')}</div>
                   {day.ideas.map((i, j) => (
                     <button
@@ -332,12 +347,15 @@ export function Mirror({ onReview }: Props) {
                     </button>
                   ))}
                   <p className="mir-note">
-                    {l('Observation gaps of at least 30 minutes', 'Khoảng trống từ 30 phút')} · {day.gaps}
+                    {day.zalo ? l('One copy followed by one new row within 45 seconds. Use a different empty cell each time.',
+                      'Mỗi lượt gồm một lần sao chép rồi thêm một dòng trong 45 giây. Mỗi lần dùng một ô trống mới.') :
+                    <>{l('Observation gaps of at least 30 minutes', 'Khoảng trống từ 30 phút')} · {day.gaps}</>}
                   </p>
                 </>
               )}
               <p className="mir-fine">
-                {l(
+                {day.zalo ? l('These counts cannot verify the pasted text. Review the rows in Excel.',
+                  'Số lượt không xác nhận nội dung đã dán. Hãy đối chiếu các dòng trong Excel.') : l(
                   'Error signals are kept separate. Activity patterns alone cannot prove that the amounts match.',
                   'Tách riêng tín hiệu lỗi. Thao tác lặp chưa chứng minh số tiền hai bên khớp nhau.',
                 )}
@@ -347,8 +365,8 @@ export function Mirror({ onReview }: Props) {
               <summary>{l('What can Mirror see?', 'Mirror thấy được gì?')}</summary>
               <p>
                 {l(
-                  'This page does not record your desktop. End a shift in the Mac companion, then choose its summary.json. Only explicitly enabled Chrome tabs and supported apps can contribute. Coverage depends on app permissions.',
-                  'Trang này không ghi màn hình. Hãy kết thúc ca trên ứng dụng Mac rồi chọn summary.json. Chỉ tab Chrome đã bật và ứng dụng được hỗ trợ mới cung cấp tín hiệu, tùy quyền đã cấp.',
+                  'Stop Mirror and open the JSON report. The Zalo module checks which app is active, clipboard change counts and a counter in its new Excel workbook. It does not read clipboard contents.',
+                  'Dừng Mirror rồi mở báo cáo JSON. Module Zalo kiểm tra ứng dụng đang dùng, tín hiệu clipboard thay đổi và bộ đếm trong sổ Excel mẫu mới. Module không đọc nội dung clipboard.',
                 )}
               </p>
               <p>

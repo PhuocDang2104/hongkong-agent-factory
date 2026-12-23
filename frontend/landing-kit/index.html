@@ -72,6 +72,7 @@
       <img class="brand-vnpt" width="208" height="54" src="/landing/assets/event-vnpt-ai.svg" alt="VNPT AI">
     </button>
     <button id="menu-toggle" aria-label="Menu" class="glass" aria-controls="directory" aria-expanded="false"><span class="bars"></span><span>Menu</span></button>
+    <a class="glass install-mirror" href="/?view=mirror-setup">Install Mirror</a>
     <div class="languages" role="group" aria-label="Language">
       <span class="thumb" aria-hidden="true"></span>
       <button aria-pressed="false" lang="vi" data-lang="vi" aria-label="Tiếng Việt"><span>Tiếng Việt</span></button>
@@ -82,6 +83,7 @@
   <nav id="directory" aria-label="Menu" hidden>
     <button data-go="0.5" data-vi="Cách hoạt động">How it works</button>
     <button data-go="4" data-vi="Chủ quyền số">Sovereignty</button>
+    <a class="install-mirror" href="/?view=mirror-setup">Install Mirror</a>
   </nav>
 
   <main>
@@ -382,6 +384,12 @@
         <h2 id="faq-title"><span data-vi="Câu hỏi">Frequently asked</span> <span data-vi="thường gặp.">questions.</span></h2>
       </div>
       <div class="faq-list">
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-mirror" data-vi="Cài Mirror để thử Zalo và Excel thế nào?">How do I install Mirror for Zalo and Excel?</button></h3>
+          <div class="faq-answer" id="faq-mirror" aria-hidden="true">
+            <p><span data-vi="Cài Python 3.13, mở Zalo PC và Excel, rồi giải nén gói Mirror. Chạy Mirror.cmd trên Windows hoặc zsh Mirror.command trên Mac. Chỉ dùng tin mẫu. Chọn Đồng ý và bắt đầu, dán lần lượt vào B2, B3, B4 của sổ mới, rồi dừng và mở báo cáo JSON trong Mirror.">Install Python 3.13, open Zalo desktop and Excel, then extract Mirror. Run Mirror.cmd on Windows or zsh Mirror.command on Mac. Start a session, copy three sample messages into B2, B3 and B4 of the new workbook, then stop and open the JSON report in Mirror.</span> <a class="install-mirror" href="/?view=mirror-setup">Install Mirror</a></p>
+          </div>
+        </div>
         <div class="faq-item">
           <h3><button type="button" aria-expanded="false" aria-controls="faq-create" data-vi="Làm sao để tạo AI agent đầu tiên?">How do I create my first AI agent?</button></h3>
           <div class="faq-answer" id="faq-create" aria-hidden="true">

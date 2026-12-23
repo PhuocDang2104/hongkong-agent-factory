@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import sample from '../src/features/studio/sample.json'
+import { readFileSync } from 'node:fs'
+const sample = JSON.parse(readFileSync('src/features/studio/sample.json', 'utf8'))
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/*', route => {
@@ -82,7 +83,7 @@ test('dictation stays editable, live replies preserve unsent text and ignore lat
   const pane = page.locator('.personal-assistant')
   const draft = pane.locator('.pa-input')
   await draft.fill('Draft')
-  await pane.locator('.pa-dictate').click()
+  await pane.getByRole('button', { name: 'Dictate', exact: true }).click()
   const say = (text: string) => page.evaluate(text => {
     window.dispatchEvent(new CustomEvent('mock-transcript', { detail: { text, final: true } }))
   }, text)

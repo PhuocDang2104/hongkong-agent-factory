@@ -1,3 +1,4 @@
+import { mirrorInstaller } from './mirrorInstaller'
 import { qwenLive } from './qwenLive'
 import { defineConfig } from 'vitest/config'
 import type { ProxyOptions } from 'vite'
@@ -42,6 +43,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     process.env.VITE_ATOMS_QWEN_LIVE === '1' && process.env.VITE_ATOMS_PRIVATE !== 'true' && qwenLive(),
     landingAssets(),
+    mirrorInstaller(),
     {
       name: 'atomix-entry',
       transformIndexHtml: {

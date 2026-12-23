@@ -16,6 +16,9 @@ export function explainReview(day: Day, idea: Idea | undefined, question: string
     return say('scope',
       'Mình chỉ giải thích. Bạn tự duyệt phạm vi trên màn hình rồi kiểm tra bản nháp trong Query. Không có thao tác thanh toán hoặc ghi sổ.',
       'I can only explain. Review the scope on screen, then check the draft in Query. No payments or ledger writes are available.')
+  if (day.zalo && /\b(error|errors|loi|ngoai le|bat thuong)\b/.test(q))
+    return say('errors', 'Có ' + day.errors + ' thao tác lẻ. Kiểm tra lại các dòng Excel trước khi duyệt.',
+      day.errors + ' actions were not paired. Check the Excel rows before review.')
   if (/\b(error\w*|exception\w*|fail\w*|loi|ngoai le|that bai|bat thuong)\b/.test(q))
     return say('errors',
       'Số tín hiệu lỗi là ' + day.errors + '. Hãy đối chiếu kết quả lưu trên ứng dụng gốc trước khi thử lại. Không tự động xử lý ngoại lệ.',
@@ -35,6 +38,9 @@ export function explainReview(day: Day, idea: Idea | undefined, question: string
       name + ' has ' + idea.repeats + ' matching runs. The minimum is two. Repeated actions alone cannot establish that the data is correct.')
   if (/\b(scope|agent|tool|automate|pham vi|cong cu|tu dong|de xuat)\b/.test(q))
     return say('scope', vn + '. ' + goal, name + '. ' + purpose)
+  if (day.zalo) return say('summary',
+    'Có ' + idea.repeats + ' lượt sao chép từ Zalo rồi thêm dòng vào Excel. Mình có thể giúp tạo bảng nháp để bạn kiểm tra.',
+    'There were ' + idea.repeats + ' Zalo copies followed by new Excel rows. You can review a draft table in Query.')
   return say('summary',
     'Ca từ ' + day.from + ' đến ' + day.to + ' có ' + idea.repeats + ' lượt phù hợp với đề xuất ' + vn +
     '. Số tín hiệu lỗi là ' + day.errors + '. Bạn muốn nghe bằng chứng hay bước tiếp theo?',

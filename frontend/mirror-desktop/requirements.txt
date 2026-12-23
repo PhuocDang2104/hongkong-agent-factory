@@ -1,0 +1,3 @@
+xlwings==0.37.17
+pyobjc-framework-Cocoa==13.1; sys_platform == 'darwin'
+psutil==7.2.2; sys_platform == 'win32'

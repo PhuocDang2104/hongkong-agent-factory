@@ -566,3 +566,6 @@ body:has(.mir) {
 @media (prefers-reduced-motion: reduce) {
   .mirror-call .live-orb::after, .mirror-call .live-orb i { animation: none }
 }
+
+.mir a.mir-setup-link{padding:10px 12px;color:#204fbe;font-size:14px}
+.mir-setup-link svg{width:16px;height:16px}

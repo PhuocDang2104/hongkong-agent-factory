@@ -10,6 +10,8 @@ const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
 if (params.has('tool')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
+} else if (!privateWorkspace && params.get('view') === 'mirror-setup') {
+  void import('./features/studio/mirror/Setup').then(({ Setup }) => createRoot(root).render(<Setup />))
 } else if (!privateWorkspace && params.get('view') === 'mirror') {
   const app = createRoot(root)
   void import('./features/studio/mirror/Mirror').then(

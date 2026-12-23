@@ -1,5 +1,12 @@
 // Only these fixed templates can leave Mirror. The report itself stays in memory.
 export const cases = {
+  zalo: [
+    'Zalo to Excel intake',
+    'Nhập yêu cầu từ Zalo vào Excel',
+    'Turn sample messages into a table. Check IDs, amounts and duplicates before exporting CSV for Excel.',
+    'Tạo bảng nháp từ tin mẫu. Kiểm tra mã, số tiền và dòng trùng trước khi xuất CSV cho Excel.',
+    'Request ID,Sender,Amount:number,Review status:status,Notes:note',
+  ],
   invoices: [
     'Invoice reconciliation',
     'Đối chiếu hóa đơn',
@@ -61,6 +68,7 @@ export type Kind = keyof typeof cases
 export type Idea = { kind: Kind; repeats: number }
 export type Day = {
   sample: boolean
+  zalo?: { copies: number; rows: number; matches: number }
   from: string
   to: string
   web: number
@@ -89,6 +97,15 @@ function time(h: unknown) {
 }
 export function readDay(input: unknown): Day {
   const r = record(input)
+  if (r.schema === 'mirror.zalo-excel/1') {
+    const copies = count(r.copies), rows = count(r.rows), matches = count(r.matches)
+    if (r.state !== 'stopped' || rows > 12 || matches > Math.min(copies, rows)) throw Error('session')
+    return {
+      sample: false, from: time(r.from), to: time(r.to), web: 0, mac: rows,
+      zalo: { copies, rows, matches }, gaps: 0, errors: copies + rows - 2 * matches,
+      ideas: matches >= 2 ? [{ kind: 'zalo', repeats: matches }] : [],
+    }
+  }
   if (
     r.state !== 'stopped' ||
     !Array.isArray(r.proposals) ||
@@ -128,7 +145,7 @@ export function readDay(input: unknown): Day {
       } else kind = 'transfer'
     } else {
       kind = (Object.keys(cases) as Kind[]).find(
-        (k) => k !== 'invoices' && k !== 'transfer' && cases[k][1] === row.agent,
+        (k) => k !== 'zalo' && k !== 'invoices' && k !== 'transfer' && cases[k][1] === row.agent,
       )
     }
     if (kind && !ideas.some((i) => i.kind === kind)) ideas.push({ kind, repeats: n })
