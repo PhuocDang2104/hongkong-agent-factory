@@ -73,11 +73,23 @@ test('Procurement · signed-off sheet, individual reminders, activity, shared st
   await expect(board.locator('[data-node]')).toHaveCount(12)
   await expect(board.locator('[data-node="join"] .react-flow__handle.target')).toHaveCount(4)
   await expect(board.locator('path.react-flow__edge-path[marker-end]')).toHaveCount(11)
+  // A phase change must not detach the paths even for a single rendered frame.
+  await board.evaluate(canvas=>{
+    const observer = new MutationObserver(()=>{
+      if (canvas.querySelectorAll('path.react-flow__edge-path[marker-end]').length!==11) {
+        canvas.setAttribute('data-edge-drop','true')
+      }
+    })
+    observer.observe(canvas,{subtree:true,childList:true})
+    canvas.addEventListener('end-edge-check',()=>observer.disconnect(),{once:true})
+  })
   await primary.click()
   await expect(primary).toHaveText('Approve & run')
   await expect(board.locator('.supplier-signal')).toHaveCount(11)
   await expect(board.locator('marker[markerUnits="userSpaceOnUse"]').first()).toBeAttached()
   await shot(page,'supplier-canvas')
+  await board.dispatchEvent('end-edge-check')
+  expect(await board.getAttribute('data-edge-drop')).toBeNull()
   await node('sheet').click()
   const sheet=page.locator('.sd-sheet')
   const sample = sheet.getByRole('link',{name:'Open sample sheet in new window'})

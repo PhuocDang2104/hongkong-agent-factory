@@ -171,10 +171,12 @@ export function SupplierCanvas({
     const notice = !current ? '' : id === 'sheet' ? t('Mở bảng', 'Open sheet')
       : id === 'send' ? t('Đã duyệt', 'Approved') + ' · ' + approved
       : t('Nháp', 'Drafts') + ' · ' + pending
+    // These tiles have fixed dimensions. Preserve React Flow's measured handle
+    // bounds when run status changes without a resize or all edges disappear.
+    const measured = { width: pill ? 212 : stacked ? 54 : 78, height: stacked ? 54 : 78 }
     return {
       id, type: 'supplier', position: drag?.id === id ? drag.position : (!stacked && positions[id]) || position,
-      width: pill ? 212 : stacked ? 54 : 78,
-      height: stacked ? 54 : 78,
+      ...measured, measured,
       zIndex: current ? 3 : 1,
       data: {
         id, block: labels[id], stacked, pill, inputs:links.filter(link=>link[1]===id).map(link=>link[0]),
