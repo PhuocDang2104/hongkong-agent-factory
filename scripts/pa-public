@@ -73,11 +73,15 @@ pa_check() {
     screen) suite=pa-surface.spec; live=0 ;;
     video) suite=pa-independent.spec ;;
     voice) suite="pa-webrtc.spec --grep default|parallel.review.with.spoken" ;;
-    *) echo 'Expected chat | extension | screen | video | voice' >&2; return 64 ;;
+    speech) suite="pa-learning.spec --grep push.to.talk" ;;
+    invoice) suite="recorder.spec --grep manual.practice|replay,.mock|English.keyboard|local.clip"; live=0 ;;
+    invoice-chat) suite="recorder.spec --grep Sol.makes.real" ;;
+    *) echo 'Expected chat | extension | screen | video | voice | speech | invoice | invoice-chat' >&2; return 64 ;;
   esac
   dir=$(mktemp -d "$out/pa-$1.XXXXXX")
   echo "Evidence $dir"
   if [[ "$1" = voice ]]; then install -m 600 "$root/deploy/pa/fixtures/voice-answer.wav" "$dir/"; fi
+  if [[ "$1" = speech ]]; then install -m 600 "$root/deploy/pa/fixtures/voice-vi.wav" "$dir/"; fi
   docker run --rm --pull never --user "$(id -u):$(id -g)" --cpus=2 --memory=3g --shm-size=512m \
     --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
     -e VNPT_FACTORY_PUBLIC_URL=https://atoms-vnpt.duckdns.org -e VNPT_MESA=1 \
