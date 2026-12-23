@@ -1,0 +1,114 @@
+.supplier-editor .flow-bar { gap:6px; padding:0 16px }
+.supplier-editor .flow-bar strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px }
+.supplier-editor .flow-bar .sd-time { width:auto; padding:0 10px; gap:7px; margin-left:auto }
+.supplier-editor .flow-bar svg,.supplier-dialog svg,.sd-warning svg { width:17px; height:17px; flex:none }
+.supplier-editor .flow-bar .sd-back { color:var(--primary); background:var(--hover) }
+.supplier-editor .sd-warning { display:flex; align-items:center; justify-content:center; gap:14px; background:#fff0d9; color:#92470c; padding:8px 12px; font-size:13px }
+dialog.supplier-dialog,.supplier-dialog.sd-standalone {
+  --soft:color-mix(in srgb,var(--board) 72%,var(--surface));
+  --safe: #087d52;
+  width:min(1140px,94vw); max-height:90dvh; padding:0; margin:auto; border:1px solid var(--edge);
+  background:var(--surface); color:var(--ink); border-radius:21px; box-shadow:0 32px 95px #10276033,0 4px 25px #111e4014;
+  font:inherit; font-size:13px; overscroll-behavior:contain; overflow:auto;
+}
+.supplier-dialog[open] { display:flex; flex-direction:column; animation:sd-enter .28s cubic-bezier(.2,.76,.19,1) }
+.supplier-dialog::backdrop { background:#11254d4d; backdrop-filter:blur(5px) }
+.evening .supplier-dialog { --safe:#7ed9be; --soft:#141b27 }
+.supplier-dialog h2,.supplier-dialog h3,.supplier-dialog p { margin:0 }
+.supplier-dialog h2 { font-size:19px; line-height:1.4; letter-spacing:-.035em; font-weight:680 }
+.supplier-dialog h3 { font-size:14px; text-transform:none; color:var(--ink); letter-spacing:normal }
+.supplier-dialog small { font-size:12px; line-height:1.5; color:var(--sub) }
+.supplier-dialog button,.sd-tag,.sd-to,.sd-protect,.sd-sources span,.sd-mail summary,.sd-mail h3,.supplier-dialog footer span {
+  display:inline-flex; align-items:center; justify-content:flex-start; gap:7px
+}
+.supplier-dialog button { padding:8px 10px; height:auto; width:auto; border:0; color:var(--ink); border-radius:9px; background:transparent; font:inherit; font-weight:560; cursor:pointer }
+.supplier-dialog button:disabled { opacity:.55; cursor:wait }
+.supplier-dialog button.sd-close { position:absolute; right:15px; top:16px; color:var(--sub); background:var(--soft); z-index:2 }
+.supplier-dialog button.sd-blue,.supplier-dialog button.sd-alt { padding:11px 17px; flex-shrink:0; justify-content:center }
+.supplier-dialog button.sd-blue { background:#2455ef; color:white; box-shadow:0 3px 8px #2455ef26 }
+.supplier-dialog button.sd-blue:hover { background:#1840c3; color:white }
+.supplier-dialog button.sd-alt { color:var(--sub); margin-inline:4px }
+.supplier-dialog>header,.supplier-dialog footer,.sd-decisions { display:flex; align-items:center; gap:12px; padding:15px 24px; flex:none }
+.supplier-dialog>header { padding-right:58px; border-bottom:1px solid var(--edge); background:var(--surface); box-shadow:none; z-index:0 }
+.supplier-dialog>header>svg { width:35px; height:35px }
+.sd-sample-link { display:flex; margin-left:auto; padding:9px; border-radius:9px; color:var(--primary); background:var(--hover) }
+.sd-sheet .sd-sample-link svg { width:17px; height:17px }
+.supplier-dialog>header>span { border-left:1px solid var(--edge); padding-left:16px; color:var(--sub) }
+.supplier-dialog footer { justify-content:space-between; color:var(--sub); border-top:1px solid var(--edge); font-size:12px }
+.supplier-dialog footer span svg,.sd-protect { color:var(--safe) }
+.sd-mail nav h3 b { font-size:11px; font-variant-numeric:tabular-nums; background:var(--soft); border-radius:8px; padding:2px 6px }
+.sd-grid { overflow:auto; border-top:1px solid var(--edge); overscroll-behavior:contain }
+.sd-sheet table { border-spacing:0; width:100%; text-align:left; font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.sd-sheet th,.sd-sheet td { text-align:left; border-bottom:1px solid var(--edge); padding:9px 12px }
+.sd-sheet th { position:sticky; top:0; z-index:1; background:var(--board); font-size:11px; color:var(--sub); font-weight:600; line-height:18px }
+.sd-sheet tr:hover,.sd-sheet tr[data-expanded=true] { background:var(--soft) }
+.sd-sheet td:first-child:not([colspan]),.sd-sheet th:first-child { padding-left:22px; color:var(--sub); width:34px }
+.sd-sheet td:nth-child(2) button { flex-direction:column; align-items:start; gap:0; padding:0; font-weight:400 }
+.sd-sheet td:nth-child(2) button:hover { background:transparent }
+.sd-sheet td:last-child button { padding:6px 9px; color:var(--primary); background:var(--hover) }
+.sd-sheet td small { display:block; font-size:11px; font-weight:400 }
+.sd-sheet td a,.sd-sources a { text-decoration:none; color:var(--primary); font-weight:550 }
+.sd-sheet a svg,.sd-sources a svg { width:13px; height:13px; vertical-align:middle }
+.sd-sheet td>a { display:inline-flex; align-items:center; gap:3px }
+.sd-sheet a:hover { text-decoration:underline }
+.sd-tag { font-size:11px; font-weight:600; padding:5px 9px; gap:4px; border-radius:6px }
+.sd-tag svg { width:14px; height:14px }
+.sd-tag[data-tone=green] { color:#047953; background:#ddf8ed }
+.sd-tag[data-tone=orange] { color:#8a5306; background:#fff1cf }
+.sd-tag[data-tone=red] { color:#b53643; background:#ffe7ea }
+.sd-sheet [data-aged=true],.sd-sheet small[data-inactive=true] { color:#db5362; font-weight:600 }
+.sd-empty { padding:40px; text-align:center }
+.sd-sources { padding:10px; display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); white-space:normal; gap:10px; animation:sd-enter .24s }
+.sd-sources h3,.sd-protect { grid-column:1/-1; display:flex; align-items:center; gap:8px; font-size:12px }
+.sd-sources a { display:grid; gap:5px; align-content:start; font-size:12px; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--surface); overflow-wrap:anywhere }
+.sd-sources a:hover { border-color:var(--primary); text-decoration:none }
+.sd-sources a small { font-weight:400 }
+.sd-mail { display:grid; grid-template-columns:245px 1fr; overflow:auto; min-height:0; background:var(--board); padding:15px; gap:14px }
+dialog.sd-gmail { width:min(960px,94vw) }
+.sd-mail nav { display:flex; flex-direction:column; gap:4px; padding:0; height:auto; max-height:60dvh; overflow:auto }
+.sd-mail nav h3 { padding:10px; color:var(--sub); font-size:13px }
+.sd-mail nav button { display:grid; text-align:left; padding:14px 16px; gap:4px; border-radius:14px }
+.sd-mail nav button[aria-pressed=true] { background:var(--hover); color:var(--primary) }
+.sd-mail article { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--edge); border-radius:14px; padding:24px; animation:sd-enter .18s; min-width:0; overflow:auto; max-height:64dvh }
+.sd-mail article h3 { font-size:18px; letter-spacing:-.025em; padding-bottom:14px }
+.sd-to { color:var(--sub); font-size:12px; padding:10px 0; border-block:1px solid var(--edge); overflow-wrap:anywhere }
+.sd-to b { color:var(--ink); font-weight:500; padding:5px 10px; border-radius:18px; background:var(--soft) }
+.sd-to svg { margin-left:auto; width:14px }
+.sd-mail textarea { resize:vertical; background:transparent; border:none; color:var(--ink); font:inherit; font-size:14px; line-height:1.65; padding:14px 4px; min-height:175px; flex:auto; border-radius:6px }
+.sd-mail details { border-top:1px solid var(--edge); margin:8px 0 }
+.sd-mail summary { cursor:pointer; color:var(--primary); font-weight:550; padding:12px 0 }
+.sd-decisions { padding:0; justify-content:flex-end; margin-top:auto }
+.sd-decisions button.sd-blue { border-radius:25px; padding:12px 21px }
+dialog.sd-settings,dialog.sd-replace,dialog.sd-schedule { width:min(570px,94vw) }
+.sd-pad { padding:26px; line-height:1.6 }
+.sd-pad h2 { margin-right:35px }
+.sd-pad p { margin:12px 0 20px; color:var(--sub) }
+.sd-fields,.sd-checks { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:24px 0 }
+.sd-fields label { display:grid; font-weight:550; gap:5px; min-width:0 }
+.sd-fields input,.sd-fields select { font:inherit; background:var(--soft); color:var(--ink); width:100%; min-width:0; padding:9px; border:1px solid var(--edge); border-radius:8px }
+.sd-checks label { display:flex; align-items:center; gap:6px; cursor:pointer }
+.sd-checks input { accent-color:var(--primary) }
+.sd-spin { position:absolute; right:27px; bottom:22px; animation:sd-spin 1s linear infinite; color:var(--sub) }
+@keyframes sd-enter { from { transform:translateY(12px) scale(.98); opacity:0 } }
+@keyframes sd-spin { to { transform:rotate(1turn) } }
+@container workflow (max-width:770px) {
+  .supplier-editor .flow-bar span { display:none }
+  .supplier-editor .flow-bar { padding:0 5px; gap:2px }
+  .supplier-editor .flow-bar .sd-time,.supplier-editor .flow-bar .flow-chat-toggle { width:32px; padding:0; justify-content:center }
+  .supplier-editor .flow-bar strong { font-size:13px }
+}
+@media (max-width:700px) {
+  .supplier-dialog>header,.supplier-dialog footer { padding:12px; flex-wrap:wrap; gap:6px }
+  .supplier-dialog>header { padding-right:50px }
+  .sd-mail { display:flex; flex-direction:column; padding:8px }
+  .sd-mail nav { flex-direction:row; flex:none; white-space:nowrap }
+  .sd-mail nav h3 { display:none }
+  .sd-mail nav button,.sd-mail article { padding:12px }
+  .sd-mail article { max-height:none; overflow:visible }
+  .sd-mail article h3 { font-size:15px }
+  .sd-fields,.sd-checks { gap:8px; font-size:12px }
+  .sd-pad { padding:20px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .supplier-dialog,.supplier-dialog * { animation:none!important }
+}

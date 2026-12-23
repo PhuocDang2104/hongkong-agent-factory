@@ -1,4 +1,7 @@
 """Internal, keyless training projection. Not a proxy. No user-controlled inputs."""
+import json
+import os
+from pathlib import Path
 from threading import Lock
 from typing import Literal
 
@@ -8,6 +11,8 @@ from factory.adapters.training_graph import query_graph
 
 app = FastAPI(openapi_url=None)
 reader = Lock()
+# Public runtime receives an allowlisted snapshot and has no Enterprise socket.
+snapshot = json.loads(Path("/run/training/catalog.json").read_bytes()) if os.getenv("PA_PUBLIC") == "1" else None
 
 
 @app.get("/healthy")
@@ -39,6 +44,8 @@ def sample(kind: Literal["rest", "sheets", "excel"]):
 
 @app.get("/catalog")
 def catalog():
+    if snapshot is not None:
+        return snapshot
     if not reader.acquire(timeout=8):
         raise HTTPException(503, "GRAPH_BUSY")
     try:

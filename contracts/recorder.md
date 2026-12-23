@@ -1,7 +1,9 @@
-# Skill Recorder · web test
+# Skill Recorder
 
-Only the SSH-only test build exposes this surface. The public site, Enterprise socket and legacy
-console keep their own routes and identities. Use synthetic data only. The default view teaches a
+The public HTTPS demo on atoms-vnpt.duckdns.org and the SSH test stack run independent instances.
+The public graph is a read-only release snapshot of the allowlisted synthetic edition. The public
+workers have no Enterprise socket or database credentials. Private builds have no Recorder route.
+Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
 ## Interactive workspace · /?view=workspace
@@ -49,7 +51,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   but cannot commit a row or change a Factory approval. Recording or replay never alters the user's
   active Recorder draft or live agent.
 
-## Shared conversation on the test build
+## Shared conversation
 
 * POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas
   and in Recorder. A turn includes the locale, current view, scoped browser preferences, recent
@@ -197,7 +199,8 @@ must stop live sampling. Never automatically resume the screen assistant.
 
 ## Browser agents and data connectors
 
-* Serve a Manifest V3 ZIP only from the test build. The studio on loopback detects the installed
+* Serve a Manifest V3 ZIP scoped to the canonical HTTPS host or to loopback for the SSH build.
+  Each Studio detects its installed
   extension using a versioned bridge. Only the foreground tab the user confirms through the toolbar
   may record or replay. The web page cannot send scripts, URLs, selectors or arbitrary actions.
 * Explicitly arm recording, then start on one document. Record trusted, committed form changes and

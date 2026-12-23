@@ -161,6 +161,12 @@ def test_protocol_preserves_immutable_history_and_rollback(scope, monkeypatch):
     desk, release = first["desk_id"], first["release_id"]
     run = client.post("runs", json={"desk_id": desk, "idempotency_key": "manual-v1"}).json()
     assert run["release_id"] == release and run["result"]["rows"][0]["case_ref"] == "TF-1041"
+    history = client.get("workspace").json()["runs"]
+    assert history[0]["id"] == run["id"] and history[0]["at"] == run["at"]
+    assert history[0]["trigger"] == "manual" and history[0]["desk_id"] == desk
+    with transaction(scope, write=False) as db:
+        assert db.recent_runs(set()) == db.recent_runs({"other-release"}) == []
+        assert db.recent_runs({release}) == [run]
     amend = {"query": "read only"}
     assert client.put(steps + "draft", json=amend, headers={"If-Match": "4"}).status_code == 412
     preview = client.put(steps + "draft", json=amend | {"preview": True}, headers={"If-Match": "6"})

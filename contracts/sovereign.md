@@ -16,7 +16,8 @@ Factory có năm agent phòng ban. Mỗi agent là một node LangGraph và có 
 
 Các đường dẫn nằm dưới `/api/v1` trên origin SSH thử được cấp quyền. Nginx xác thực kênh bằng socket riêng và ghi đè danh tính cho người dùng mô phỏng. Máy chủ đặt phạm vi RLS theo tài khoản. Không nhận tenant, quyền hoặc thread từ JSON.
 
-- GET `/workspace` lấy jobs, desks, runs, approvals, events, skills, catalog, gateway. GET `/jobs/{id}/events` là SSE chứa metadata có thứ tự.
+- GET `/workspace` lấy jobs, desks, runs, approvals, events, skills, catalog, gateway.
+- Activity lấy tối đa 100 lần chạy gần nhất trong phạm vi RLS, lọc các release được phép trước khi giới hạn và sắp theo thời gian thực thi `at` giảm dần. Giao diện chọn theo `desk_id`, giữ `release_id`, `trigger`, kết quả và trạng thái của từng lần chạy. Các mốc dựng từ `events` dùng cho tiến trình nhà máy. GET `/jobs/{id}/events` là SSE chứa metadata có thứ tự.
 - POST `/proposals` tạo Learn. POST `/jobs/{id}/decisions` với version và CONFIRM, PROPOSE, APPROVE hoặc REJECT. PUT `/workflows/{id}/draft` có If-Match để sửa bằng workflow hoặc query. POST `/workflows/{id}/tests` và `/workflows/{id}/deploy` cùng kiểm tra version.
 - POST `/desks/{id}` điều khiển lịch, bàn giao, tháo hoặc quay lại bản đã thử. POST `/runs` có desk_id và idempotency_key. POST `/approvals/{id}/decisions` duyệt từng bản nháp vào kênh thử nội bộ.
 - GET `/graph` nhận focus, depth, kind, q, offset, limit. GET `/knowledge` tìm bằng chứng. PostgreSQL là nơi xác minh quyền và phiên bản cuối.

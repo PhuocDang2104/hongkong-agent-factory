@@ -1,5 +1,6 @@
-"""Exposed only through the SSH-only recorder web build."""
+"""One isolated Recorder process per enabled deployment."""
 import asyncio
+import os
 import re
 from contextlib import suppress
 from typing import Annotated, Literal
@@ -14,7 +15,7 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.adapters.browser_package import extension_archive
+from factory.adapters.browser_package import PUBLIC_HOST, extension_archive
 from factory.bootstrap import (
     browser_agents, interactive_workspace, pa_conversation, recorder_services, teaching_service, voice_sessions,
 )
@@ -26,13 +27,13 @@ from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
 from factory.sovereign.recorder import Conflict, ORDERS, RULE
 
+PUBLIC = os.getenv("PA_PUBLIC") == "1"
 app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
 learning = teaching_service()
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 conversation = pa_conversation(learning)
-workspace = interactive_workspace(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -146,7 +147,7 @@ async def unavailable(request, exc):
 @app.head("/extension.zip")
 @app.get("/extension.zip")
 def extension():
-    return Response(extension_archive(), media_type="application/zip", headers={
+    return Response(extension_archive(PUBLIC), media_type="application/zip", headers={
         "Content-Disposition": 'attachment; filename="atoms-recorder.zip"',
         "X-Content-Type-Options": "nosniff",
     })
@@ -167,19 +168,20 @@ def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
 
 
-@app.get("/api/pa/learn/workspace/orders")
-def workspace_orders(session: Session):
-    return workspace.sources()
+if not PUBLIC:
+    workspace = interactive_workspace(learning)
 
+    @app.get("/api/pa/learn/workspace/orders")
+    def workspace_orders(session: Session):
+        return workspace.sources()
 
-@app.post("/api/pa/learn/workspace/plan")
-def workspace_plan(session: Session, body: PlanInput):
-    return workspace.plan(session, body)
+    @app.post("/api/pa/learn/workspace/plan")
+    def workspace_plan(session: Session, body: PlanInput):
+        return workspace.plan(session, body)
 
-
-@app.post("/api/pa/learn/workspace/check")
-def workspace_check(session: Session, body: Check):
-    return workspace.check(body)
+    @app.post("/api/pa/learn/workspace/check")
+    def workspace_check(session: Session, body: Check):
+        return workspace.check(body)
 
 
 @app.post("/api/pa/learn/chat")
@@ -255,8 +257,9 @@ class BrowserAudio:
 @app.websocket("/api/pa/learn/realtime")
 async def realtime(socket: WebSocket):
     host = socket.headers.get("host", "")
-    if (not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
-            or socket.headers.get("origin") != "http://" + host or socket.url.query):
+    allowed = host == PUBLIC_HOST if PUBLIC else re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+    origin = ("https://" if PUBLIC else "http://") + host
+    if not allowed or socket.headers.get("origin") != origin or socket.url.query:
         await socket.close(code=1008)
         return
     await socket.accept()

@@ -7,27 +7,74 @@
   position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
   background:var(--primary); box-shadow:0 0 0 2px var(--surface);
 }
-.studio .notification-list, .studio .bank-library .bank-body {
-  position:absolute; z-index:9; background:var(--surface); color:var(--ink); overflow:auto;
-  border:1px solid var(--edge); border-radius:15px; box-shadow:var(--lift);
-  overscroll-behavior:contain; max-height:min(70dvh,560px);
+.notification-center > button[aria-expanded=true] { color:var(--primary); background:var(--surface2) }
+.studio .notification-list {
+  --gutter:18px;
+  position:absolute; top:calc(100% + 12px); right:-60px; z-index:9;
+  display:flex; flex-direction:column; overflow:hidden;
+  width:min(392px,calc(100vw - 20px)); max-height:min(560px,calc(100dvh - 88px));
+  color:var(--ink); background:var(--surface); text-align:left;
+  border:1px solid var(--edge); border-radius:18px;
+  box-shadow:0 15px 44px -12px #101e4433,0 3px 10px #101e440a;
 }
-.notification-list { width:min(360px,calc(100vw - 20px)); top:calc(100% + 12px); right:-60px; padding:6px }
-.notification-list > div { display:flex; align-items:center; padding:7px 5px 9px 10px; gap:6px }
-.notification-list > div strong { margin-right:auto; font-size:15px }
-.notification-list > div button { gap:4px; font-size:12px; color:var(--primary); padding:6px }
-.notification-list p { font-size:13px; line-height:1.6; padding:10px 14px 16px; color:var(--sub); margin:0 }
-.studio .notification-list > button {
-  display:flex; padding:12px; gap:10px; width:100%; height:auto; text-align:left;
-  font-size:12px; line-height:1.5; color:var(--sub); white-space:normal;
+.notification-head {
+  display:flex; align-items:center; gap:5px; flex:none; padding:12px 11px 12px var(--gutter);
+  border-bottom:1px solid var(--edge);
 }
-.notification-list > button:hover,.notification-list > button[data-unread=true] { background:var(--hover) }
-.notification-list button svg { width:16px; height:16px; flex:none }
-.notification-list > button svg:first-child { color:var(--primary) }
-.notification-list > button span { flex:1; min-width:0; overflow-wrap:anywhere }
-.notification-list b,.notification-list small { display:block }
-.notification-list b { color:var(--ink); font-size:13px }
-.notification-list small { margin-top:4px; font-size:11px }
+.notification-head h2 {
+  display:flex; align-items:center; gap:8px; font-size:16px; font-weight:660;
+  line-height:1.25; letter-spacing:-.035em; margin:0 auto 0 0;
+}
+.notification-head h2 span {
+  min-width:20px; padding:0 6px; border-radius:10px; text-align:center;
+  color:var(--primary); background:var(--hover); font-size:11px; line-height:20px; letter-spacing:0;
+}
+.notification-head button { min-height:32px; color:var(--sub); flex:none }
+.notification-head .notification-read { gap:5px; font-size:12px; font-weight:550; color:var(--primary); padding:0 7px }
+.notification-head .notification-close { width:32px; border-radius:50% }
+.notification-head button:hover { color:var(--primary); background:var(--surface2) }
+.notification-head svg { width:16px; height:16px }
+.notification-feed { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--grip) transparent; padding-bottom:6px }
+.notification-day h3 {
+  padding:15px var(--gutter) 4px; margin:0; color:var(--sub); font-size:12px;
+  line-height:18px; font-weight:600; letter-spacing:.005em; text-transform:none;
+}
+.notification-day + .notification-day { margin-top:5px; border-top:1px solid var(--edge) }
+.studio .notification-row {
+  position:relative; display:grid; grid-template-columns:36px minmax(0,1fr) auto;
+  width:100%; align-items:start; gap:12px; padding:13px var(--gutter);
+  text-align:left; white-space:normal; color:var(--ink); border-radius:0;
+}
+.notification-row + .notification-row::before {
+  content:""; position:absolute; inset:0 var(--gutter) auto calc(var(--gutter) + 48px);
+  height:1px; background:color-mix(in srgb,var(--edge) 70%,transparent);
+}
+.studio .notification-row:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--hover) 54%,var(--surface)) }
+.studio .notification-row:focus-visible { outline:2px solid var(--primary); outline-offset:-3px }
+.notification-symbol {
+  display:grid; place-items:center; width:36px; height:36px; margin-top:1px; color:var(--primary);
+  border-radius:50%; background:color-mix(in srgb,currentColor 10%,var(--surface));
+}
+.notification-symbol[data-status=ready] { color:var(--green) }
+.notification-symbol[data-status=review] { color:#af5b06 }
+.evening .notification-symbol[data-status=review] { color:#ffc171 }
+.notification-symbol svg { width:18px; height:18px; stroke-width:2 }
+.notification-copy { display:grid; gap:3px; overflow-wrap:anywhere; font-size:12.5px; line-height:1.45; color:var(--sub) }
+.notification-copy b { font-size:13.5px; font-weight:510; letter-spacing:-.015em; color:var(--ink) }
+.notification-row[data-unread=true] b { font-weight:650 }
+.notification-meta { display:grid; justify-items:end; gap:8px; padding-top:1px; color:var(--sub); font-size:11.5px; line-height:18px; font-variant-numeric:tabular-nums }
+.notification-meta time { display:block; margin:0; padding:0; border:0; font:inherit; color:inherit }
+.notification-meta i { width:7px; height:7px; border-radius:50%; background:var(--primary) }
+.notification-empty { padding:34px 24px; text-align:center; overflow:auto }
+.notification-empty svg { display:block; width:26px; height:26px; margin:0 auto 12px; color:var(--sub) }
+.notification-empty p { color:var(--sub); font-size:13px; max-width:28ch; margin:6px auto 0 }
+@media(max-width:385px) {
+  .studio .notification-list { --gutter:12px }
+  .notification-head { padding-right:6px; gap:1px }
+  .notification-head h2 { font-size:15px; gap:5px }
+  .notification-head .notification-read { padding:0 4px }
+  .notification-head .notification-read svg { display:none }
+}
 .studio .scene-views { inset:18px auto auto 22px; transform:none; width:auto; pointer-events:auto }
 .scene-views .switch-mode { box-shadow:0 3px 13px #00193426 }
 .studio .page-agents .work-tools {
@@ -47,12 +94,6 @@
 .studio .work-tools .bank-toggle .acb-word { width:47px; height:24px }
 .studio .work-tools .bank-toggle span:first-of-type,
 .studio .work-tools .bank-toggle small { display:none }
-.studio .bank-library .bank-body {
-  right:clamp(12px,2.5vw,42px); top:calc(100% - 7px); width:min(760px,100% - 24px);
-  padding:16px; white-space:normal; text-align:left;
-}
-.studio .bank-library .bank-entry small { display:block }
-.studio .bank-library .bank-entry { font-weight:400 }
 .studio .page-archive .work-tools { display:flex; flex-wrap:wrap; gap:10px; padding-block:13px }
 .studio .page-archive .work-tools .archive-views { margin:0 }
 .studio .agent-dimensions button:focus-visible,.studio .archive-views button:focus-visible {
@@ -72,20 +113,12 @@
 .studio .flow-bar .flow-chat-toggle:is(:hover,[aria-pressed=true]) {
   background:var(--accent); color:white; border-color:transparent; box-shadow:0 3px 9px #2058f328;
 }
-.studio .workflow-actions { padding:14px 0; color:var(--primary); font-size:13px }
-.studio .workflow-actions summary {
-  cursor:pointer; display:flex; gap:6px; align-items:center; width:fit-content;
-  padding:7px 9px; border-radius:8px; font-weight:600;
-}
-.workflow-actions summary::-webkit-details-marker { display:none }
-.studio .workflow-actions summary:hover { background:var(--hover) }
-.workflow-actions[open] summary svg { transform:rotate(180deg) }
-.studio .workflow-actions button,.studio .flow-scroll .apply-draft {
+.studio .flow-scroll .apply-draft {
   width:100%; justify-content:flex-start; font-size:13px; gap:9px; margin-top:5px;
   background:var(--surface2); color:var(--ink); padding:10px 12px;
 }
-.studio .workflow-actions button:hover,.studio .flow-scroll .apply-draft:hover { color:var(--primary); background:var(--hover) }
-.studio .workflow-actions svg,.studio .flow-scroll .apply-draft svg { width:16px; height:16px }
+.studio .flow-scroll .apply-draft:hover { color:var(--primary); background:var(--hover) }
+.studio .flow-scroll .apply-draft svg { width:16px; height:16px }
 .studio .flow-scroll .apply-draft { color:var(--primary); font-weight:650 }
 .studio .flow-scroll .apply-draft:disabled { opacity:.5; cursor:default }
 @container workflow (max-width:785px) {

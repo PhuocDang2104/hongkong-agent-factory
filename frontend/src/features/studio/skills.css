@@ -231,10 +231,68 @@
 @media(max-width:700px) {
   .skill-explanation { min-height: 44px; padding: 8px 14px }
 }
-.studio .vnpt-glyph { display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; width: 25px; height: 25px }
-.vnpt-glyph img { width: 100%; height: 100%; object-fit: contain }
-.studio .vnpt-glyph > svg { width: 15px; height: 15px; position: absolute; bottom: -4px; right: -6px; background: #fff; border-radius: 5px; padding: 1px }
-.studio .skill-lead .vnpt-glyph { gap: 9px; width: auto; height: auto }
-.studio .skill-lead .vnpt-glyph img { width: 26px; height: 28px }
-.studio .skill-lead .vnpt-glyph > svg { position: static; width: 29px; height: 21px; padding: 0 0 0 8px; border-radius: 0; border-left: 1px solid var(--edge); background: transparent }
-.evening .vnpt-glyph { filter: brightness(1.45) }
+.studio .vnpt-glyph {
+  --tile: 24px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  margin: calc(var(--tile) * .14) calc(var(--tile) * .18) 0 0;
+  border-radius: 24%;
+  background: #ecf2fc;
+  color: #0879c8;
+}
+.studio .vnpt-glyph > svg { width: 57%; height: 57%; stroke-width: 2.1 }
+.studio .vnpt-glyph > img {
+  position: absolute;
+  top: -30%;
+  right: -27%;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.studio .tool-glyph:has(> .vnpt-glyph) { padding: 0; background: none }
+.studio :is(.tool-glyph, .skill-lead, .sv-skill-bank) .vnpt-glyph { --tile: 39px }
+.studio .flow-library-item .vnpt-glyph { --tile: 32px }
+.studio .skill-block .vnpt-glyph { --tile: 44px }
+.studio.evening .vnpt-glyph { color: #69caff; background: #193350 }
+.evening .vnpt-glyph > img { filter: brightness(1.55) }
+.rag-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.rag-preview label { display: grid; gap: 7px; font-weight: 600 }
+.studio .rag-preview input {
+  font: inherit;
+  font-weight: 400;
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 10px;
+}
+.studio .rag-preview button {
+  color: var(--primary);
+  background: var(--hover);
+  height: 36px;
+  gap: 5px;
+  padding: 0 10px;
+  font-weight: 600;
+}
+.rag-preview output {
+  grid-column: 1 / -1;
+  line-height: 1.55;
+  background: var(--surface2);
+  padding: 10px 12px;
+  border-radius: 9px;
+}

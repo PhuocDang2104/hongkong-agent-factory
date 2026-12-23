@@ -11,7 +11,11 @@ Gateway FastAPI là một tiến trình riêng. API công khai của văn phòng
 
 ## Skills/Tools và trợ lý chính
 
-[Danh mục VNPT và kịch bản Zalo](../ATOMS.md#4-vnpt-trong-skillstools-query-và-canvas) có 11 kỹ năng chạy với dữ liệu mẫu. Ingest đưa tin mẫu vào quy trình. Reply và Notify tạo bản nháp riêng cho từng kênh Facebook, Zalo, Viber hoặc Telegram. Không có webhook hay lệnh phát tin thật. Chọn kỹ năng trong thư viện không bật gateway.
+[Danh mục VNPT và kịch bản Zalo](../ATOMS.md#4-vnpt-trong-skillstools-query-và-canvas) có 12 kỹ năng chạy với dữ liệu mẫu. Ingest đưa tin mẫu vào quy trình. Reply và Notify tạo bản nháp riêng cho từng kênh Facebook, Zalo, Viber hoặc Telegram. Không có webhook hay lệnh phát tin thật. Chọn kỹ năng trong thư viện không bật gateway.
+
+Mở **Skills/Tools → VNPT → SmartBOT RAG** và chọn **Preview** để thử câu hỏi về hồ sơ TF-1041. Với tài khoản mua sắm, thử thêm `MS-01 cần mấy báo giá?`. Bản xem trước tìm theo mã hoặc chủ đề trong các quy định mà vị trí hiện tại được xem. Khi có đúng một nguồn, kết quả hiển thị mã, phiên bản quy định và nội dung trích dẫn. Nếu chưa xác định được nguồn, công cụ đề nghị cung cấp một mã tài liệu.
+
+Để thử trên Canvas, chọn **SmartBot · Ingest → SmartBOT RAG → SmartBot · Reply** trong Query. Nhập từng câu hỏi trên một dòng ở Ingest. Đặt mẫu Reply là `{{text}}` để đưa câu trả lời kèm nguồn vào bản nháp. Nếu giữ mẫu mặc định, Reply chỉ xác nhận đã nhận yêu cầu. Bộ truy xuất chạy cục bộ, chưa gọi API RAG của nhà cung cấp.
 
 Chỉ **trợ lý cá nhân** có thể hỏi SmartBot để phân loại ý định. Trong bản nội bộ hoặc môi trường phát triển đã cấu hình gateway, mở trợ lý và chọn cho phép chia sẻ câu hỏi mới. Mỗi lượt chỉ gửi trường `text`. ATOMS tạo câu trả lời cục bộ. Khi không có quyền, gặp lỗi hoặc nhận nhãn lạ, ứng dụng dùng quy tắc tại máy. Không gọi bộ phân loại từ Query, trợ lý workflow hay các nút SmartBot.
 

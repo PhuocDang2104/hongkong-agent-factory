@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CloudUpload, Download, FileSpreadsheet, FileVideo, ImagePlus, LoaderCircle, MonitorPlay, MousePointer2, Pause, Play, Plus, ScanLine, Square, Trash2, Video, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useLanguage } from '../../language'
+import { recorderWorkspaceEnabled } from '../../deployment'
 import { clock, compareNoteNumbers, describe, nameOf, stamp, type Catalog, type Program, type Proof } from './contracts'
 import { canShare, MAX_FRAMES } from './media'
 import type { Capture } from './useCapture'
@@ -41,11 +42,11 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
     <h1>{t('Làm mẫu cho trợ lý','Teach your assistant')}</h1>
     <p>{t('Thực hiện công việc một lần. Mình sẽ đọc thao tác, hỏi lại chỗ chưa rõ và dựng quy trình để bạn chạy lại.',
       'Show me a task once. I’ll check the steps with you and build a workflow you can run again.')}</p>
-    {!picker&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
+    {!picker&&recorderWorkspaceEnabled&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
       <MonitorPlay/><span><b>{t('Xem PA làm việc trong Workspace','Watch PA in Workspace')}</b>
         <small>{t('Xem người dùng làm mẫu, rồi xem ATOMS tự đối soát một hóa đơn mới.',
           'Watch a user demonstrate the task, then see ATOMS reconcile a different invoice.')}</small></span><ChevronRight/></a>}
-    {!picker&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
+    {!picker&&recorderWorkspaceEnabled&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
       {t('Tự dùng Messages, Database và Sheets · Tắt PA','Open Messages, Database and Sheets without PA')} →</a>}
     <div className={'lr-drop'+(drag?' lr-hover':'')} onDragOver={e=>{e.preventDefault();hover(true)}}
       onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);file(e.dataTransfer.files[0])}}>

@@ -53,10 +53,10 @@
   font-weight: 430;
   letter-spacing: 0;
 }
-.settings-row:is(label, a, summary) { cursor: pointer; list-style: none }
+.settings-row:is(label, summary) { cursor: pointer; list-style: none }
 .settings-row::-webkit-details-marker { display: none }
-.settings-row:is(label, a, summary):hover,
-.settings-row:is(label, a, summary):hover > svg,
+.settings-row:is(label, summary):hover,
+.settings-row:is(label, summary):hover > svg,
 .settings-row:focus-visible { color: var(--primary) }
 .settings-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 8px }
 .settings-row input[role='switch'] {

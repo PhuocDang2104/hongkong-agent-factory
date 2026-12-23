@@ -19,9 +19,9 @@ const notices = new Map([
   ['A board needs a status field.', 'Thêm một trường “Trạng thái” để dùng bố cục này.'],
   ['Add at least two numeric fields for the calculation.', 'Thêm ít nhất hai trường số để tính toán.'],
   ['Select Download tool, then open the HTML file in a browser. It runs offline and saves entries in that browser when storage is available.', 'Chọn “Tải công cụ” rồi mở tệp HTML trong trình duyệt. Bạn có thể dùng công cụ khi không có mạng.'],
-  ['Open Agents to run a workflow or Workers to see factory assignments. Activity lists checkpoints for the selected version.', 'Mở mục Agent để chạy workflow hoặc Nhân sự để xem phân công. Mục Hoạt động hiển thị tiến độ của phiên bản đã chọn.'],
+  ['Open an agent and select Run. In Activity, expand a run to see its time, status and output.', 'Mở agent và chọn Chạy. Trong Hoạt động, mở một lần chạy để xem thời gian, trạng thái và kết quả.'],
   ['Try “Add a priority field”, “Switch to a board”, “Add fields: Owner, Deadline:date” or “Change the theme to teal”. Edit settings lets you fine-tune types and modules.', 'Thử “Thêm trường ưu tiên” hoặc “Chuyển sang bảng trạng thái”. Bạn cũng có thể chọn “Tùy chỉnh công cụ” để sửa từng trường.'],
-  ['Sessions are saved in this browser. Each download contains its definition only. It stores records locally and makes no network requests.', 'Các phiên được lưu trong trình duyệt này. Tệp tải xuống chỉ chứa cấu hình, lưu bản ghi trên máy và không gửi yêu cầu qua mạng.'],
+  ['Signed-in users share agents, Query and Activity on the same account. Guest sessions and downloaded tools keep their data on this device.', 'Người dùng chung tài khoản chia sẻ agent, Query và Hoạt động. Dữ liệu khách và công cụ tải xuống được lưu trên máy này.'],
   ['Enter a request of up to 700 characters.', 'Nhập yêu cầu dài tối đa 700 ký tự.'],
   ['Describe what you want to automate. The factory will choose the steps for you.', 'Mô tả việc bạn muốn tự động hóa. Factory sẽ chọn các bước phù hợp.'],
   ['This builder runs workflows on local sample data. Connected services, authentication and live deployments are unavailable. You can add a field to track the information manually.', 'Workflow chạy trên dữ liệu mẫu tại máy. Bản demo chưa hỗ trợ kết nối dịch vụ, xác thực hay triển khai thực tế. Bạn có thể thêm trường để theo dõi thủ công.'],
@@ -81,6 +81,7 @@ const notices = new Map([
   ['Feed settings changed. Please run again.', 'Cài đặt nguồn tin đã thay đổi. Hãy chạy lại.'],
   ['ACB edition unavailable.', 'Dữ liệu ACB không khả dụng.'],
   ['Agent settings changed. Reopen Canvas.', 'Cài đặt agent đã thay đổi. Hãy mở lại Canvas.'],
+  ['Run or settings not confirmed. Check sync status.', 'Chưa xác nhận được lần chạy hoặc cài đặt. Hãy kiểm tra đồng bộ.'],
   ['Wait for the first build to finish.', 'Chờ tạo xong phiên bản đầu tiên.'],
   ['Connect the agent’s data source.', 'Kết nối nguồn dữ liệu của agent.'],
   ['Try “Keep only robotics, remove duplicates, then limit to 3”. You can also clean text, sort A–Z, change case or extract emails.', 'Thử “Chỉ giữ robotics, xóa trùng lặp, tối đa 3”. Bạn cũng có thể làm sạch văn bản, sắp xếp A–Z, đổi chữ hoa và chữ thường hoặc trích xuất email.'],
@@ -112,9 +113,9 @@ export function systemCopy(value: string, vi: boolean) {
     .replace(/^Check the input of (.+)\.$/, (_, item) => 'Kiểm tra đầu vào của ' + stepLabel(item) + '.')
     .replace(/^(.+) is already connected\.$/, (_, item) => stepLabel(item) + ' đã được kết nối.')
     .replace(/^Changed the model output to (.+)\. Run the workflow to see the result\.$/, (_, mode) =>
-      'Đã đổi cách hiển thị sang “' + (outputModes.get(mode) ?? mode) + '”. Chọn “Chạy thử” để xem.')
+      'Đã đổi cách hiển thị sang “' + (outputModes.get(mode) ?? mode) + '”. Chọn “Chạy” để xem.')
     .replace(/^(Added|Updated) (.+)\. Run the workflow to inspect the result\.$/, (_, verb, item) =>
-      (verb === 'Added' ? 'Đã thêm bước “' : 'Đã cập nhật bước “') + stepLabel(item) + '”. Chọn “Chạy thử” để xem kết quả.')
+      (verb === 'Added' ? 'Đã thêm bước “' : 'Đã cập nhật bước “') + stepLabel(item) + '”. Chọn “Chạy” để xem kết quả.')
     .replace(/^Removed (.+)\.$/, (_, item) => 'Đã xóa bước “' + stepLabel(item) + '”.')
-    .replace(/^Saved and added “(.+)”\. Run the workflow to check the output\.$/, 'Đã lưu và thêm “$1”. Chọn “Chạy thử” để kiểm tra kết quả.')
+    .replace(/^Saved and added “(.+)”\. Run the workflow to check the output\.$/, 'Đã lưu và thêm “$1”. Chọn “Chạy” để kiểm tra kết quả.')
 }

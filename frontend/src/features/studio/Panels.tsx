@@ -15,24 +15,24 @@ import {
   FileOutput,
   MessageSquare,
   PanelRightClose,
+  Settings2,
   Search,
   UsersRound,
   X,
 } from 'lucide-react'
 import {
   AgentLog,
-  DownloadTool,
   RoomIcon,
   RunSummary,
   SessionSelect,
   Status,
-  Stream,
   TaskRow,
   Team,
 } from './Workspace'
 import { type Run, type Person } from './factory'
 import { stamp } from './model'
 import { Portrait } from './Portrait'
+import { RunHistory } from './RunHistory'
 import { Query } from './Query'
 import { enterpriseEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
@@ -50,6 +50,7 @@ import type { Workshop } from './useWorkshop'
 
 export type Mode = 'Activity' | 'Agents' | 'Workers' | 'Query'
 export type Actions = {
+  queryVisit: number
   work: Workshop
   ops: Operations
   inspect: (id: string) => void
@@ -250,7 +251,6 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
         )}
         <span className="flex" />
         {page === 'Agents' && work.bank && <BankLibrary bank={work.bank} />}
-        {page === 'Archive' && index === 'Activity' && !server.active && run.ready && <DownloadTool run={run} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (
         enterpriseEnabled ? <KnowledgeGraph filter={filter}/> : <LocalAgentGraph actions={actions} filter={filter}/>
@@ -260,8 +260,8 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
             {server.active && <EnterpriseDesks filter={filter} inline/>}
             <Library {...actions} filter={filter} table={view === 'Table'} />
           </>
-        ) : server.active && index==='Activity' ? (
-          <EnterpriseActivity/>
+        ) : index === 'Activity' ? (
+          <RunHistory {...actions} />
         ) : (
           <>
             <div className="work-intro">
@@ -271,11 +271,7 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
               </div>
               <RunSummary run={run} />
             </div>
-            {index === 'Workers' ? (
-              <Team key={run.session.id} run={run} onAgent={inspect} />
-            ) : (
-              <Stream key={run.session.id + run.version} run={run} full onAgent={inspect} />
-            )}
+            <Team key={run.session.id} run={run} onAgent={inspect} />
           </>
         )}
       </div>}
@@ -361,7 +357,7 @@ export function Sidebar({
   return (
     <aside className="work-drawer" aria-label={t('Bảng làm việc', 'Workspace panel')}>
       <div className="side-tabs">
-        {modes.filter(([name]) => mode !== 'Query' || name === 'Activity' || name === 'Query').map(([name, Symbol]) => (
+        {modes.filter(([name]) => (mode !== 'Query' && mode !== 'Activity') || name === 'Activity' || name === 'Query').map(([name, Symbol]) => (
           <button
             key={name}
             title={t(labels[name], name)}
@@ -379,15 +375,23 @@ export function Sidebar({
             onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
             {server.active?'Studio':'Enterprise'}
           </button>}
-        {mode === 'Query' && !server.active && !run.demo && run.revision && <DownloadTool run={run} />}
+        {(mode === 'Query' || mode === 'Activity') && !server.active && run.revision && run.session.deskSince !== undefined &&
+          <button className="agent-settings" title={t('Cài đặt agent', 'Agent settings')}
+            aria-label={t('Cài đặt agent', 'Agent settings')} disabled={!run.ready}
+            onClick={() => actions.openDesk(run.session.id)}>
+            <Settings2 />
+          </button>}
         <button title={t('Đóng bảng', 'Close panel')} aria-label={t('Đóng bảng', 'Close panel')} onClick={close}>
           <PanelRightClose />
         </button>
       </div>
       {mode === 'Query' && server.active ? (
         <EnterpriseQuery showAgents={server.showAgents}/>
-      ) : server.active && mode==='Activity' ? (
-        <EnterpriseActivity/>
+      ) : mode === 'Activity' ? (
+        <>
+          {!server.active && <div className="row query-select"><SessionSelect work={work} compact /></div>}
+          <div className="side-scroll"><RunHistory {...actions} /></div>
+        </>
       ) : server.active && mode==='Workers' ? (
         <div className="sv sv-workers">
           {selected && <button onClick={() => show('Workers')}><ArrowLeft/> {t('Tất cả nhân sự', 'All workers')}</button>}
@@ -400,7 +404,7 @@ export function Sidebar({
           {person && <EnterpriseActivity agent={person.id}/>}
         </div>
       ) : mode === 'Query' ? (
-        <Query key={run.session.id} work={work} openDesk={actions.openDesk} />
+        <Query key={run.session.id + ':' + actions.queryVisit} work={work} />
       ) : (
         <>
           {mode !== 'Agents' && (
@@ -414,22 +418,6 @@ export function Sidebar({
               <>
                 {enterpriseEnabled && <EnterpriseDesks filter=""/>}
                 <Library {...actions} compact />
-              </>
-            ) : mode === 'Activity' ? (
-              <>
-                <RunSummary run={run} />
-                <div className="mini-jobs">
-                  {run.active.map((p) => (
-                    <button key={p.id} onClick={() => inspect(p.id)}>
-                      <Portrait id={p.id} />
-                      <span>
-                        <b>{p.name}</b> {t('· Đang làm', '· Working')}<small>{p.task?.title}</small>
-                      </span>
-                      <ArrowUpRight />
-                    </button>
-                  ))}
-                </div>
-                <Stream run={run} onAgent={inspect} />
               </>
             ) : department ? (
               <>

@@ -1,10 +1,11 @@
 import {
-  ArrowUpRight, BookOpen, Box, ChevronDown, CircleUserRound, Compass, FileText, Info, Moon, Waves,
+  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Waves,
 } from 'lucide-react'
 import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
 import { endDemo, signedIn } from './DemoAccount'
 import { privateWorkspace } from './deployment'
+import { SharedSettings } from './AccountSync'
 import { employeeSession, staff } from './employee'
 import { localizedPath, useLanguage } from './language'
 import './factory-settings.css'
@@ -83,11 +84,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                   {loggedIn ? t('Đăng xuất', 'Sign out') : t('Đăng nhập', 'Log in')}
                 </button>
               </div>
-              <a className="settings-row" href={localizedPath('/', language)}>
-                <Compass aria-hidden />
-                <span>{t('Khám phá Factory', 'Factory tour')}</span>
-                <ArrowUpRight aria-hidden />
-              </a>
+              <SharedSettings />
             </div>
           </section>
 
@@ -100,8 +97,8 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </summary>
                 <div className="settings-copy">
                   <p>{t(
-                    'Mô tả việc cần làm trong Query. Kiểm tra workflow trên Canvas, rồi chọn “Quản lý agent” để chạy ngay hoặc đặt lịch. Phiên làm việc được lưu trong trình duyệt này.',
-                    'Describe your task in Query. Review the workflow in Canvas, then choose “Manage agent” to run it or set a schedule. Sessions are saved in this browser.',
+                    'Mô tả việc cần làm trong Query. Chọn Chạy trên Canvas để xem kết quả trong Hoạt động. Mở Cài đặt agent để đặt lịch.',
+                    'Describe your task in Query. Select Run on Canvas to record a result in Activity. Open Agent settings to schedule runs.',
                   )}</p>
                   <p>{t(
                     'Trong Agentic Factory, kéo để di chuyển hoặc giữ Shift và kéo để xoay góc nhìn. Ở chế độ tòa nhà, kéo dọc để bay, kéo bằng chuột phải để di chuyển hoặc dùng WASD và Q/E. Cuộn để thu phóng. Nhấn Home để trở về góc nhìn ban đầu.',

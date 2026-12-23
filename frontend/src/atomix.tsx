@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { privateWorkspace } from './features/studio/deployment'
+import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
 import '@fontsource-variable/inter'
@@ -8,10 +8,13 @@ import '@fontsource/dm-mono/400.css'
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
-if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && !privateWorkspace && params.get('view') === 'workspace') {
+if (recorderEnabled && location.pathname === '/supplier-status-test') {
+  void import('./features/studio/supplier/SampleSheet').then(
+    ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
+} else if (recorderWorkspaceEnabled && params.get('view') === 'workspace') {
   void import('./features/studio/recorder/workspace/Workspace').then(
     ({ Workspace }) => createRoot(root).render(<Workspace />))
-} else if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && params.get('view') === 'recorder') {
+} else if (recorderEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(
       ({ Recorder }) => createRoot(root).render(<Recorder />))
@@ -23,7 +26,9 @@ if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && !privateWorkspace && param
   void import('./features/studio/launch').then(({ launch }) => launch(params))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
-  if (params.get('view') === 'building') showFactoryLoader(initialLanguage(), 0)
+  const arrival = params.get('view') === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d'
+  if (params.get('view') === 'building' || arrival)
+    showFactoryLoader(initialLanguage(), 0)
   void import('./features/studio/Office').then(
     ({ Office }) => createRoot(root).render(<Office />),
     () => {

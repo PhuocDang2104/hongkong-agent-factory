@@ -53,7 +53,7 @@
   min-height: 34px;
   min-width: 32px;
 }
-.bay-controls .create-desk, .desk-link, .desk-tabs button[aria-pressed='true'] {
+.desk-link, .desk-tabs button[aria-pressed='true'] {
   background: var(--hover);
   color: var(--primary);
 }

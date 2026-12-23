@@ -31,7 +31,6 @@
 .tool-glyph .network-logo, .skill-lead .network-logo { --logo-size: 27px }
 .studio .choose-tool strong { font-size: 15px; letter-spacing: -.02em; font-weight: 650 }
 .tool-detail { font-size: 13px; color: var(--sub); line-height: 1.5; font-weight: 400; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
-[data-group="My skills"] .tool-detail { -webkit-line-clamp: 5 }
 .library-dialog .row { justify-content: space-between }
 .library-dialog .row h2 { font-size: 20px; letter-spacing: -.04em; overflow-wrap: anywhere }
 .library-dialog .row button { flex: none }

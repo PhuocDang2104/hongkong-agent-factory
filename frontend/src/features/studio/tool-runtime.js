@@ -37,13 +37,28 @@ $('csv').hidden=!spec.csv
 $('stats').hidden=!spec.summary
 options($('filter'),['All statuses',...states])
 let records=[],editing=null
+const shared=$('editor').studioRecords
 function temporary(){ $('memory').textContent='Temporary storage · keep a CSV copy' }
-try{
+if(shared){
+ records=shared.read()
+ shared.subscribe(next=>{
+  const inEdit=editing!==null
+  records=next
+  if(inEdit)clear()
+  render()
+  $('feedback').textContent=inEdit?'Entries changed. Select a row to edit again.':'Entries refreshed'
+ })
+}else try{
  const saved=JSON.parse(localStorage.getItem(store)||'[]')
  if(Array.isArray(saved))records=saved.filter(row=>Array.isArray(row)&&row.length===labels.length&&row.every(x=>typeof x==='string'))
 }catch{temporary()}
-function persist(){
- try{localStorage.setItem(store,JSON.stringify(records))}catch{temporary()}
+async function persist(message){
+ if(shared){
+  const ok=await shared.save(records)
+  $('feedback').textContent=ok?message:'Save not confirmed. Check sync status.'
+  return
+ }
+ try{localStorage.setItem(store,JSON.stringify(records));$('feedback').textContent=message}catch{temporary()}
 }
 function calculate(values){
  const a=nums.map(i=>Number(values[i]))
@@ -76,8 +91,7 @@ $('editor').onsubmit=e=>{
  }
  if(editing===null)records.unshift(row)
  else records[editing]=row
- clear();persist();render()
- $('feedback').textContent='Entry saved'
+ clear();persist('Entry saved');render()
 }
 function actions(parent,row){
  el('button',parent,'Edit').onclick=()=>{
@@ -90,7 +104,7 @@ function actions(parent,row){
  }
  el('button',parent,'Delete','remove').onclick=()=>{
    if(!confirm('Delete this entry?'))return
-   records.splice(records.indexOf(row),1);clear();persist();render()
+   records.splice(records.indexOf(row),1);clear();persist('Entry deleted');render()
  }
 }
 function visible(){

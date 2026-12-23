@@ -2,17 +2,20 @@
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
+const hosts=chrome.runtime.getManifest().host_permissions
+const studioOrigin=u=>hosts.includes(u.protocol+'//'+u.hostname+'/*') &&
+  (u.protocol==='https:' ? !u.port : ['8104','8080'].includes(u.port))
 const ready=local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})
 const studio=url=>{
   try{
     const u=new URL(url)
-    return ['http://127.0.0.1:8104','http://localhost:8104','http://127.0.0.1:8080','http://localhost:8080'].includes(u.origin)
+    return studioOrigin(u)
       && u.pathname==='/' && u.searchParams.get('view')==='recorder'
       && !['sheet','demo','recipe'].some(k=>u.searchParams.has(k)) && u.origin
   }catch{return false}
 }
 chrome.runtime.onInstalled.addListener(async()=>{
-  for(const tab of await chrome.tabs.query({url:['http://localhost/*','http://127.0.0.1/*']})){
+  for(const tab of await chrome.tabs.query({url:hosts})){
     if(studio(tab.url))await chrome.scripting.executeScript({target:{tabId:tab.id},files:['bridge.js']}).catch(()=>{})
   }
 })
@@ -59,7 +62,7 @@ function targetInfo(tab,s){
     return {reason:'restricted'}
   // The local demo and workbook use the same pathname. Keep just their non-sensitive view type.
   let view=''
-  if(['localhost','127.0.0.1'].includes(u.hostname)&&u.searchParams.get('view')==='recorder'){
+  if(studioOrigin(u)&&u.searchParams.get('view')==='recorder'){
     view=['demo','sheet','recipe'].find(k=>u.searchParams.has(k))||'recorder'
   }
   if(s.phase==='queued'){

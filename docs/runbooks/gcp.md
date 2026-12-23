@@ -4,9 +4,25 @@
 
 [Website](https://atoms-vnpt.duckdns.org/) · [Tòa nhà](https://atoms-vnpt.duckdns.org/?view=building) · [Dịch vụ nhận dạng](../vnpt-ai.md)
 
-Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, API FastAPI chỉ đọc và PostgreSQL 16 riêng. Dữ liệu công khai là dữ liệu mô phỏng. Các phiên làm việc, quy trình, lịch và vị trí bàn được lưu ở trình duyệt.
+Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, FastAPI và PostgreSQL 16 riêng. API văn phòng chỉ đọc dữ liệu mô phỏng. API Studio ghi vào schema `shared` theo tài khoản diễn tập.
 
 Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạng thái `deploy/`, `qa/` và `evidence/` nằm ngoài Git và ngữ cảnh dựng image. Không dùng `git clean -x` trên máy chủ.
+
+## PA và Skill Recorder công khai
+
+[Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi) và [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) dùng chung trợ lý trên tên miền chính. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền phụ không mở API này.
+
+- Trước lần build đầu, đặt ba clip thực hành đã duyệt vào `deploy/pa/fixtures/{one,two,three}.webm`. Tổng kiểm nằm trong `scripts/pa-public`. Hai tệp `voice-answer.wav` và `voice-vi.wav` cùng thư mục là giọng tổng hợp cho bài kiểm thử, không được phục vụ trên web. Các tệp này nằm ngoài Git và ngữ cảnh build.
+- `bash scripts/vnpt-gcp build` kiểm tra model secret có sẵn, dùng container tạm không có mạng để đọc ấn bản đồ thị mô phỏng, rồi lưu bản chiếu vào `deploy/pa/<tree>/catalog.json` cùng bản sao các clip. Giữ thư mục và image PA của cả bản hiện tại lẫn bản trước để có thể khôi phục. Lần phát hành mới lấy lại dữ liệu từ đồ thị.
+- Dịch vụ `pa_graph` chỉ đọc bản chiếu. Chỉ `recorder` nhận model secret lúc chạy. Không gắn socket Enterprise, tài khoản DB, nguồn API doanh nghiệp hoặc ổ đĩa của stack SSH vào hai dịch vụ. Các phiên nháp hết hạn sau 6 giờ không dùng và mất khi khởi động lại. Giới hạn dùng chung của PA là 120 lượt mỗi giờ, tối đa 3 lượt đồng thời. Bài hóa đơn cũ có giới hạn riêng.
+- `smoke` kiểm tra HTTPS, phân quyền theo origin, gói ZIP và ba clip. Trên VM, chạy thêm `bash scripts/vnpt-gcp pa-check screen` cho chia sẻ màn hình, `invoice` cho thực hành hóa đơn hoặc thay `screen` bằng `chat`, `voice`, `speech`, `video`, `extension`, `invoice-chat` để kiểm thử có dùng model thật. Xem bằng chứng trong `evidence/<tree>/pa-*`.
+
+## Dữ liệu dùng chung của Studio
+
+- Khi chạy `deploy`, [script](../../scripts/vnpt-gcp) tạo mật khẩu cho `studio_editor` nếu chưa có, nạp [schema](../../infra/deploy/gcp/studio.sql) trong giao dịch, rồi mới bật API và web. Tài khoản đọc dữ liệu công bố vẫn là `studio_reader`. Việc nạp lại ACB không tạo lại workspace. Chỉ dùng `web` khi schema, backend và cấu hình triển khai đã tương thích.
+- Giữ volume PostgreSQL và thư mục bí mật khi dọn Docker. Bản sao lưu workspace phải được bảo vệ như dữ liệu người dùng. Không đưa bảng đăng nhập, token, bản xuất nội dung hay tệp mật khẩu vào Git, log hoặc ảnh nghiệm thu. Đổi phiên bản ứng dụng không hoàn tác schema hoặc khôi phục dữ liệu đã bị xóa.
+- Kiểm tra qua [shared.spec.ts](../../tests/e2e/shared.spec.ts). Mỗi lần chạy dùng mã UUID riêng cho vùng QA khi đăng nhập. Máy chủ dọn vùng QA hết hạn sau 24 giờ vào lần đăng nhập tiếp theo. Để xác minh vận hành, chỉ lấy số lượng theo nhóm, tách QA bằng `expires_at IS NOT NULL` trên `shared.workspace`. Các lần gửi lại cùng mã ghi chỉ thêm một kết quả. Trình duyệt khác nhận thay đổi khi lấy lại tiêu điểm hoặc trong chu kỳ 3,5 giây.
+- Khi người dùng báo thiếu agent, kiểm tra cùng tên miền và tài khoản, cảnh báo đồng bộ và [dữ liệu cũ trong trình duyệt](../acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập). Mã 401 cần đăng nhập lại. Mã 409 cần lấy trạng thái mới trước khi áp dụng lại thay đổi. Kiểm tra giới hạn hoặc cấu trúc yêu cầu khi gặp 413 hoặc 422.
 
 Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `vnpt-agent-factory.34-87-189-25.sslip.io` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
@@ -65,7 +81,7 @@ ssh -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25
 
 ## Bản nội bộ và bản demo
 
-Trên VM, dùng checkout đã đồng bộ với GitHub. Các lệnh sau xây dựng cả hai image web. Bản riêng được đánh dấu bằng nhãn image `io.atoms.private=true`. Hai môi trường dùng chung mã API chỉ đọc và có container, mạng, mật khẩu và volume PostgreSQL khác nhau.
+Trên VM, dùng checkout đã đồng bộ với GitHub. Các lệnh sau xây dựng cả hai image web. Bản riêng được đánh dấu bằng nhãn image `io.atoms.private=true`. Hai môi trường có container, mạng, mật khẩu và volume PostgreSQL khác nhau. Chỉ bản public gắn thông tin xác thực `editor`. API nội bộ vẫn chỉ đọc.
 
 ```bash
 cd /srv/vnpt-agent-factory

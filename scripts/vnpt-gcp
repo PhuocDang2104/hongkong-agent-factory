@@ -16,7 +16,7 @@ rev=$(git rev-parse 'HEAD^{tree}')
 # Documentation commits do not change the running images or the test suite.
 current=
 case "${1:-}" in
-  smoke) current="$root/deploy/current" ;;
+  smoke|pa-check) current="$root/deploy/current" ;;
   verify-private|package-private|verify-package) current="$root/deploy/private/current" ;;
 esac
 if [[ -n "$current" ]]; then
@@ -31,7 +31,13 @@ export STUDIO_SECRETS="$root/deploy/secrets"
 export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
 private_web="atoms-private-web:$rev"
 compose() {
-  docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "$@"
+  local overlay=()
+  if git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
+    export PA_STATE="$root/deploy/pa/$rev" PA_IMAGE="vnpt-factory-pa:$rev"
+    test -s "$PA_STATE/catalog.json"
+    overlay=(-f infra/deploy/gcp/pa.yaml)
+  fi
+  docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "${overlay[@]}" "$@"
 }
 build() {
   # Same base digests and frozen lockfiles. Alpine drops older patch packages from the index.
@@ -52,11 +58,12 @@ if [[ ${1:-} == recorder-* ]]; then
   source scripts/recorder-test
   exit 0
 fi
+source scripts/pa-public
 case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)
     build backend --target test -t "vnpt-factory-test:$rev"
-    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py'
+    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py tests/contract/test_shared.py tests/contract/test_supplier.py'
     ;;
   test-web)
     build frontend --target test -t "vnpt-factory-test-web:$rev"
@@ -64,8 +71,7 @@ case "${1:-}" in
     ;;
   build)
     build backend -t "$STUDIO_API"
-    build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix
-    cp "$out/frontend.log" "$out/public-web.log"
+    pa_build
     build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
     ;;
   private)
@@ -154,6 +160,13 @@ case "${1:-}" in
       isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --pull never --wait --wait-timeout 100 -d web
+      if ! git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
+        # A pre-PA rollback must also retire the two unreferenced public workers.
+        for service in recorder pa_graph; do
+          id=$(docker ps -q --filter label=com.docker.compose.project=vnpt-factory --filter "label=com.docker.compose.service=$service")
+          if [[ "$id" =~ ^[a-f0-9]{12}$ ]]; then docker stop "$id"; fi
+        done
+      fi
     elif [[ "$1" == web ]]; then
       previous=$(cat "$root/deploy/current")
       [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
@@ -162,7 +175,7 @@ case "${1:-}" in
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
       build backend --target test -t "vnpt-factory-test:$rev"
-      for item in admin reader; do
+      for item in admin reader editor; do
         file="$STUDIO_SECRETS/$item"
         if ! test -e "$file"; then
           openssl rand -hex 32 | tr -d '\n' > "$file"
@@ -173,6 +186,10 @@ case "${1:-}" in
       compose config --quiet
       compose up --wait --wait-timeout 100 -d db
       compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+      # Pass the dedicated writer credential only on stdin. Keep it out of argv and logs.
+      grep -qxE '[[:xdigit:]]{64}' "$STUDIO_SECRETS/editor"
+      { printf '\\set editor %s\n' "$(cat "$STUDIO_SECRETS/editor")"; cat infra/deploy/gcp/studio.sql; } |
+        compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --wait --wait-timeout 100 -d web
@@ -181,6 +198,10 @@ case "${1:-}" in
     curl --fail --silent http://127.0.0.1:8103/api/v1/office | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["schema_version"]==1 and len(d["rooms"])==5 and len(d["agents"])==len(d["tasks"])==10'
     echo "$rev" > "$root/deploy/current"
     compose ps
+    ;;
+  pa-check)
+    test "$(cat "$root/deploy/current")" = "$rev"
+    pa_check "${2:-}"
     ;;
   smoke)
     test "$(cat "$root/deploy/current")" = "$rev"
@@ -193,15 +214,17 @@ case "${1:-}" in
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
+    pa_smoke
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
       -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
+      -v "$PWD/frontend/tests/supplier-cases.ts:/app/frontend/tests/supplier-cases.ts:ro" \
       -v "$out:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test acb.spec bfsi.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
+        pnpm exec playwright test supplier.spec supplier-prompts.spec acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
   *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac

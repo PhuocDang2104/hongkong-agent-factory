@@ -25,6 +25,7 @@ const formats: Record<NativeSkill, [string, string]> = {
   vnSocial: ['Sample vnSocial topic feed', 'Trending topics'],
   sentiment: ['Social posts and comments', 'Positive, neutral or negative labels'],
   smartbotIn: ['Sample message from a selected channel', 'Message text for the workflow'],
+  smartbotRag: ['Question with a policy code or topic, one per line', 'Cited answer or request for a document ID'],
   smartbotReply: ['Agent output and reply template', 'Channel reply preview'],
   smartbotNotify: ['Event or agent result', 'Notification draft'],
 }
@@ -53,6 +54,7 @@ const formatsVi: Record<NativeSkill, [string, string]> = {
   vnSocial: ['Nguồn chủ đề mẫu của vnSocial', 'Chủ đề thịnh hành'],
   sentiment: ['Bài đăng và bình luận', 'Nhãn tích cực, trung lập hoặc tiêu cực'],
   smartbotIn: ['Tin nhắn mẫu từ kênh đã chọn', 'Nội dung tin nhắn cho quy trình'],
+  smartbotRag: ['Mỗi dòng một câu hỏi kèm mã hoặc chủ đề', 'Câu trả lời có trích dẫn hoặc yêu cầu mã tài liệu'],
   smartbotReply: ['Kết quả của agent và mẫu trả lời', 'Bản xem trước phản hồi trên kênh'],
   smartbotNotify: ['Sự kiện hoặc kết quả của agent', 'Thông báo nháp'],
 }

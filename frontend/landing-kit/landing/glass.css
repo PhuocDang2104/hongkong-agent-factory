@@ -1,6 +1,7 @@
 .holo{position:absolute;left:0;top:0;width:20.7cqw;line-height:1.12;font-size:1.39cqw;padding:.86em 1.05em 1.08em;letter-spacing:-.016em;border-radius:.94em;color:#161821;background:linear-gradient(124deg,#ffffffef,#edf1f7e6 69%,#fffffff0);box-shadow:0 10px 21px #2e3c531c,0 1px 2px #23346115,inset 0 1px 1px #fff;border:1px solid #6068782b;will-change:transform;overflow:hidden}
 .holo:after{content:'';position:absolute;inset:0;background:linear-gradient(114deg,transparent 25%,#fff8,transparent 70%);translate:-110%;animation:glint 9s ease-in-out infinite}
 @keyframes glint{0%,72%{translate:-110%}100%{translate:110%}}
+.holo.product-pane{opacity:0;padding:0;aspect-ratio:512/336}
 .holo-top{display:flex;align-items:center;gap:.64em;font-size:.98em;color:#454850}
 .holo-top b{margin-left:auto;color:#8d96a4;font:normal .8em var(--tour-font);letter-spacing:.15em}
 .holo .app-icon{background:#fff;width:2.24em;height:2.24em}

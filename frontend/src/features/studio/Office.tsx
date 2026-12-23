@@ -2,22 +2,18 @@ import { systemCopy } from './systemCopy'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
 import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
-import type { Graph } from './pipeline'
+import { BankGraph } from './BankLibrary'
 import './office.css'
 import { useEffect, useState, useRef, type ReactNode } from 'react'
 import {
   Archive,
-  ArrowRight,
   Bot,
   ChevronLeft,
   ChevronRight,
-  List,
-  Building2,
   Layers,
   LogOut,
   LogIn,
   Maximize,
-  Move,
   Moon,
   Plus,
   Settings,
@@ -40,13 +36,16 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { enterpriseEnabled, privateWorkspace } from './deployment'
+import { recorderEnabled } from './deployment'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
+import { account, connectAccount } from './shared'
+import { supplierId } from './supplier/types'
+import { AccountSync } from './AccountSync'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
-import { Workflows } from './Workflows'
+import { Workflows, type WorkflowDraft } from './Workflows'
 import { CanvasStart } from './CanvasStart'
 import { Enterprise, useEnterprise } from './enterprise'
 import { EnterpriseCanvas } from './EnterpriseCanvas'
@@ -117,6 +116,7 @@ function FactoryOffice() {
     async function sync() {
       try {
         const role = employeeSession()
+        if (role) await connectAccount()
         const r = await fetch(role ? '/api/v1/office?workspace=acb&role=' + role : '/api/v1/office', {
           signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10000)]),
         })
@@ -180,6 +180,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   const params = new URLSearchParams(location.search)
   const entry = params.get('view')
+  const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d')
+  const [queryVisit, newVisit] = useState(0)
+  useEffect(() => {
+    if (!arrival) return
+    const url = new URL(location.href)
+    url.searchParams.delete('intro')
+    history.replaceState(null, '', url)
+  }, [arrival])
   const [view, change] = useState<View>(entry === 'agents' ? 'library' : entry === 'archive' ? 'floor' : 'building')
   const [archiveView, setArchive] = useState<ArchiveView>('Factory')
   const [listView, setList] = useState<ListView>('Canvas')
@@ -196,7 +204,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     window.dispatchEvent(new Event('studio:suspend-audio'))
     openAssistant(true)
   }
-  const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') !== '3d'
+  const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') === '2d'
     : page !== 'Archive' && (entry === 'canvas' || page !== 'Office'))
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
   const work = useWorkshop(data, now, entry === 'canvas')
@@ -209,7 +217,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const server = useEnterprise((query) => openCanvas(query), () => show(''), () => directory())
   const editor = !!scope && !server.active
-  const visibleGraph = useRef<{id:string; graph:Graph} | undefined>(undefined)
+  const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
   function agentView(): AgentView | undefined {
     if (server.active) return server.job ? {job:server.job} : undefined
     if (!assigned || !run.revision) return
@@ -218,7 +226,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }
   const [started3d, start3d] = useState(!flat)
   const [selected, select] = useState('')
-  const [utility, setUtility] = useState<Utility>('database')
+  const [{utility, movingDesk}, setUtility] = useState<{utility: Utility; movingDesk: string}>({utility:'database', movingDesk:''})
   const [notice, notify] = useState('')
   useEffect(() => {
     if (!notice) return
@@ -278,6 +286,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
   const mode = {
     view,
+    arrival,
     lobby: lobby && view === 'building',
     preview: false,
     selected: sceneVisible ? focus : '',
@@ -303,8 +312,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     select('')
     if (next && next !== 'Desks') remember(next)
   }
-  function openUtility(id: Utility) {
-    setUtility(id)
+  function openUtility(id: Utility, deskId = '') {
+    setUtility({utility:id, movingDesk:deskId})
     select('')
     panel('Services')
   }
@@ -324,10 +333,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
   const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings', three = false) => {
+    setArrival(false)
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
-    if (three) url.searchParams.set('mode', '3d')
+    url.searchParams.delete('intro')
+    if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
     else url.searchParams.delete('mode')
     history.replaceState(null, '', url)
   }
@@ -349,7 +360,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }
   const create: typeof work.create = () => {
     returnToDesks(false)
-    if (server.active) return server.open()
+    server.close()
+    newVisit(n => n + 1)
     work.create()
     openCanvas()
   }
@@ -373,7 +385,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (next === 'Agents') {
       filterAgents('')
       setList('Canvas')
-      return directory()
+      return overview('library')
     }
     if (next === 'Archive') return archive('Factory')
     if (next === 'Office') return overview('building')
@@ -410,6 +422,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     select(id)
   }
   const openDesk = (id: string) => {
+    if (id === supplierId) return canvas(id)
     server.close()
     const desk = ops.desks.find((d) => d.id === id)
     if (!desk) return
@@ -432,7 +445,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     server.close()
     if (!id) return create()
     work.pick(id)
-    show('Query')
+    returnToDesks(sceneVisible && view === 'library')
+    openCanvas()
   }
   const hit = useRef<(id: string) => void>(() => {})
   hit.current = (id) => {
@@ -445,6 +459,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }
   const actions = {
     ops,
+    queryVisit,
     work: {
       ...work,
       pick: (id: string, version?: number) => {
@@ -454,7 +469,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       create,
       send: (prompt: string) => {
         if (!prompt.trim() || work.busy) return
-        work.send(prompt, agentView())
+        const draft = visibleGraph.current
+        work.send(prompt, agentView(), editor && draft?.id === run.session.id ? draft.editGraph : undefined)
         openCanvas()
       },
       compose: (spec: Parameters<typeof work.compose>[0]) => {
@@ -516,7 +532,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   useEffect(() => {
     engine.current?.update(initial.current)
-  }, [page, flat, editor, view, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
+  }, [page, flat, editor, view, arrival, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
@@ -541,6 +557,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         'studio' + (sceneVisible && view === 'floor' && agent && side === 'Workers' ? ' inspecting-worker' : '') + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
       }
     >
+      {account && <AccountSync store={account} />}
       <header>
         <button
           className="brand"
@@ -557,7 +574,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         <span className="flex" />
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
         <LanguageSwitch compact />
-        <Notifications work={work} ops={ops} inspect={openDesk} activity={() => archive('Activity')} />
+        <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')} />
         <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>
@@ -636,8 +653,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       data-slot={slot}
                       data-anchor={'desk-' + slot}
                       onClick={() => workflow('desk:' + desk.id)}
+                      aria-keyshortcuts="Shift+Enter"
+                      onKeyDown={event => {
+                        if (event.key !== 'Enter' || !event.shiftKey) return
+                        event.preventDefault()
+                        openUtility('arrange', desk.id)
+                      }}
                       aria-label={t('Xem ' + desk.title + ' tại bàn ', 'Inspect ' + desk.title + ' at desk ') + deskNumber(desk.index)}
-                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo để di chuyển', ' · Drag to move')}
+                      title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo hoặc nhấn Shift+Enter để chuyển bàn', ' · Drag or press Shift+Enter to move')}
                     >
                       <span style={{ background: '#' + slots[slot].color.toString(16).padStart(6, '0') }}>
                         {deskNumber(desk.index)}
@@ -711,77 +734,40 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   : <AgentDimensions three change={dimension}/>}
               </div>}
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
-              {!failed && view === 'library' && (
+              {!failed && view === 'library' && pages > 1 && (
                 <div className="island bay-controls">
-                  <button onClick={() => choose('')} aria-label={t('Danh sách agent', 'Agent list')}>
-                    <List />
-                    {t('Danh sách', 'Agent list')} · {ops.desks.length}
+                  <button aria-label={t('Khu trước', 'Previous bay')} disabled={!currentBay}
+                    onClick={() => { setBay(currentBay - 1); show('') }}>
+                    <ChevronLeft />
                   </button>
-                  {pages > 1 && (
-                    <>
-                      <button
-                        aria-label={t('Khu trước', 'Previous bay')}
-                        disabled={!currentBay}
-                        onClick={() => {
-                          setBay(currentBay - 1)
-                          show('')
-                        }}
-                      >
-                        <ChevronLeft />
-                      </button>
-                      <small>
-                        {t('Khu', 'Bay')} {currentBay + 1} / {pages}
-                      </small>
-                      <button
-                        aria-label={t('Khu tiếp theo', 'Next bay')}
-                        disabled={currentBay + 1 === pages}
-                        onClick={() => {
-                          setBay(currentBay + 1)
-                          show('')
-                        }}
-                      >
-                        <ChevronRight />
-                      </button>
-                    </>
-                  )}
-                  <button aria-label={t('Sắp xếp bàn', 'Arrange desks')} title={t('Sắp xếp bàn', 'Arrange desks')} onClick={() => openUtility('arrange')}>
-                    <Move />
-                  </button>
-                  <button
-                    className="create-desk"
-                    aria-label={t('Tạo agent trong Factory', 'Create in Agentic Factory')}
-                    onClick={() => queryDesk()}
-                  >
-                    <Plus />
+                  <small>{t('Khu', 'Bay')} {currentBay + 1} / {pages}</small>
+                  <button aria-label={t('Khu tiếp theo', 'Next bay')} disabled={currentBay + 1 === pages}
+                    onClick={() => { setBay(currentBay + 1); show('') }}>
+                    <ChevronRight />
                   </button>
                 </div>
-              )}
-              {!failed && view === 'building' && (
-                <button className="island enter" onClick={() => visit('Agents')}>
-                  <Building2 />
-                  <span>{t('Mở danh sách agent', 'Go to Agents List')}</span>
-                  <ArrowRight />
-                </button>
               )}
             </section>
           </div>
           {page === 'Office' && editor && (
             <Workflows
               visibleGraph={visibleGraph}
+              showActivity={() => show('Activity')}
               scope={scope}
               backToList={() => dimension(fromDesks)}
               dismissPanel={() => show('')}
               work={work}
               ops={ops}
-              inspect={openDesk}
               hiddenPanel={!!side}
-              editTool={() => show('Query')}
+              queryOpen={side === 'Query'}
+              toggleQuery={() => show(side === 'Query' ? '' : 'Query')}
             />
           )}
           {page === 'Office' && flat && server.active &&
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Office' && flat && !editor && !server.active && (
             <CanvasStart
+              key={queryVisit}
               work={work}
               ops={ops}
               choose={workflow}
@@ -797,7 +783,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             />
           )}
           {page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} openCanvas={canvas} />
+            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} />
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />
@@ -816,10 +802,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
           </button>
         </div>
-        {drawer === 'Services' ? (
-          <Infrastructure {...services} active={utility} back={() => choose('')} close={() => show('')} move={moveAgent} />
+        {drawer === 'Services' && utility === 'database' && data.bank ? (
+          <BankGraph bank={data.bank} onClose={() => show('')} />
+        ) : drawer === 'Services' ? (
+          <Infrastructure key={movingDesk} {...services} active={utility} initialAgent={movingDesk}
+            back={() => choose('')} close={() => show('')} move={moveAgent} />
         ) : drawer === 'Desks' ? (
           <DeskPanel
+            configure={editor}
             workflow={workflow}
             ops={ops}
             selected={selected}
@@ -828,10 +818,15 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             close={() => show('')}
           />
         ) : (
-          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
+          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')}
+            openDesk={editor ? id => {
+              if (id === supplierId && assigned?.id === id) window.dispatchEvent(new Event('atoms:supplier-settings'))
+              else if (id === supplierId) canvas(id)
+              else { show('Desks'); select(id) }
+            } : openDesk} />
         )}
       </main>
-      {assistant && (import.meta.env.VITE_ATOMS_RECORDER==='true'&&!privateWorkspace&&!enterpriseEnabled
+      {assistant && (recorderEnabled
         ? <CanvasAssistant close={()=>openAssistant(false)} view={agentView()} bank={data.bank}
             section={page==='Office'&&flat?'Canvas':page}
             summary={run.revision?[run.revision.spec.title,'v'+run.version,run.revision.spec.layout,

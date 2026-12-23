@@ -1,5 +1,7 @@
 import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
+import { account, rowsKey } from './shared'
+import { supplierId } from './supplier/types'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
 import { vnptSource } from './vnptSkills'
@@ -29,6 +31,7 @@ export type Settings = {
 }
 export type Receipt = {
   at: number
+  status?: 'COMPLETED' | 'FAILED' | 'REVIEW'
   version: number
   trigger: string
   action: Settings['action']
@@ -45,6 +48,25 @@ export type RecordState = {
   history: Receipt[]
 }
 export type Registry = Record<string, RecordState>
+
+// Running the visible draft writes one receipt. Only Apply changes the graph
+// used for scheduled execution and handoffs.
+export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number) {
+  const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
+  try {
+    if (lockedRules(desk.session)) checkWorker(graph)
+    const output = operationResult(desk,state)
+    const result = evaluate(graph, output.lines, desk.bank?.policies)
+    const receipt: Receipt = {
+      ...base, lines: result.lines, status:'COMPLETED',
+      summary: output.summary + ' · Workflow output ' + result.lines.length,
+    }
+    return {result,receipt}
+  } catch (e) {
+    const receipt: Receipt = {...base, status:'FAILED', summary:(e as Error).message, lines:[]}
+    return {result:undefined,receipt}
+  }
+}
 export type Desk = {
   bank?: Bank
   id: string
@@ -173,6 +195,7 @@ function pathFor(desks: Desk[], records: Registry, start: string) {
   const path: Desk[] = []
   let id = start
   while (id) {
+    if (id === supplierId) throw Error('Open Supplier Status Tracker to preview and approve this workflow.')
     if (path.some((d) => d.id === id)) throw Error('This handoff would create a loop.')
     if (path.length === 8) throw Error('You can link up to eight agents.')
     const desk = desks.find((entry) => entry.id === id)
@@ -287,7 +310,7 @@ export function summarizeRecords(desk: Desk, saved: unknown) {
   return {
     lines,
     summary: rows.length
-      ? 'Local report · v' + desk.version
+      ? (account ? 'Workspace report · v' : 'Local report · v') + desk.version
       : 'No entries yet. Open tool to add sample data.',
   }
 }
@@ -331,7 +354,7 @@ export function execute(
     const output = operationResult(resolved, state, input)
     const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
-    input = flow ? evaluate(flow, output.lines).lines : output.lines
+    input = flow ? evaluate(flow, output.lines, desk.bank?.policies).lines : output.lines
     const receipt: Receipt = {
       at: now,
       version: desk.version,
@@ -370,7 +393,8 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
     const report = desk.bank && reportFor(desk.session.versions[0].request)
     if (report && desk.bank) return { ...exceptions(desk.bank, report, vi), seen: state.seen }
     const key = 'atomix.tool.' + desk.id + '.' + desk.version
-    const rows: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    const rows: unknown = account ? account.read(rowsKey(desk.id,desk.version)) ?? []
+      : JSON.parse(localStorage.getItem(key) ?? '[]')
     output = { ...summarizeRecords(desk, rows), seen: state.seen }
   } else if (action === 'package') {
     const spec = desk.session.versions[desk.version - 1].spec
@@ -394,7 +418,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
     if (lockedRules(desk.session)) checkWorker(workflow)
     if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || vnptSource(n.data.skill)))
       throw Error('Connect the agent’s data source.')
-    evaluate(workflow, operationResult(desk, state).lines)
+    evaluate(workflow, operationResult(desk, state).lines, desk.bank?.policies)
   }
   return { ...records, [desk.id]: { ...state, workflow, edit: edit + 1 } }
 }

@@ -548,7 +548,7 @@ function direct(p,intro,small){
  if(small){
     const compact=ramp(.04,.475,slide)*(1-ramp(.018,.38,p));
     photo.style.setProperty('--top',(21-compact*.7-22*ramp(.455,.619,p))+'%');
-    photo.style.setProperty('--base',(62-compact*20.6)+'%');
+    photo.style.setProperty('--base',(62-compact*14.5)+'%');
  }
  const depart=ramp(.018,.24,slide);
  const headingLift=rise(-depart*height*.11+17*(1-intro));
@@ -658,15 +658,19 @@ function tick(now){
     const pan=ramp(.468,.736,p);
     const shoulder=ramp(.565,.69,p);
     const rest=approach*(1-ramp(.04,.425,p));
-    const zoom=1+.032*(1-ramp(0,1510,elapsed))+.358*ramp(.376,.54,p)+pan*.565+.19*shoulder-rest*(small?.224:.034);
+    // Keep a clear strip on either side of the face for the Connect reveal.
+    const restSpan=small?pictureWidth*.776:Math.min(pictureWidth*.966,width*.854);
+    const zoom=1+.032*(1-ramp(0,1510,elapsed))+.358*ramp(.376,.54,p)+pan*.565+.19*shoulder-rest*(1-restSpan/pictureWidth);
     const baseX=small?.5:.546+.088*clamp((1.68-width/height)/.67);
     const firstX=opening?lerp(.5,baseX,ramp(370,1440,elapsed)):baseX;
-    const cx=lerp(firstX,small?.5:.693,approach*(1-ramp(.34,.674,p)));
+    const cx=lerp(firstX,small?.5:.714,approach*(1-ramp(.34,.674,p)));
     // Move the camera as one unit. The parallax eases out before the turn.
     const travel=pictureWidth*cameraGain*(1-ramp(.045,.32,p));
     const dx=(cx-.5)*width-pan*width*(small?.938:.442)-px*travel*.012;
-    const baseY=small?height*(.019-.095*rest):height*.51-pictureWidth*13/30+2+rest*.023*height;
-    const dy=baseY+(.044*ramp(.38,.481,p)-pan*.211+shoulder*(small?.08:.155))*height+py*travel*.008;
+    const compact=small?0:rest*(1-ramp(1.04,1.42,width/height));
+    const baseY=small?height*(.019-.095*rest):height*.51-pictureWidth*13/30+2+rest*(.023*height+(pictureWidth*.966-restSpan)*13/30);
+    if(dirty)portraitCanvas.style.maskImage=compact>0?'linear-gradient(black '+(100-20*compact)+'%,rgba(0,0,0,'+(1-compact)+') 99%)':'';
+    const dy=lerp(baseY,height*.023,compact)+(.044*ramp(.38,.481,p)-pan*.211+shoulder*(small?.08:.155))*height+py*travel*.008;
     actor.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+zoom+')';
     const span=pictureWidth*zoom;
     const bounds=lightField.bounds;
@@ -674,6 +678,7 @@ function tick(now){
     bounds[2]=span/width;bounds[3]=span*2/3/height;
     if((!opening||elapsed>120)&&(dirty||!still&&p<.31)){
       if(slide<.4||oldP<.4||force)moveCards(still?0:time-start,px*.52,py*.52,opening?ramp(720,1610,elapsed):ramp(55,1280,elapsed),p,small,cx,!!portrait,approach);
+      if(dirty||(!still&&slide>.24&&p<.25))moveProducts(slide,p,small,actor.classList.contains('has-gl'),restSpan,dt);
       if(!portrait?.(p,pictureWidth,dpr,approach,time,small))portraitImage.style.opacity=1;
     }
  }

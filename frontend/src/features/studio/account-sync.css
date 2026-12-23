@@ -1,0 +1,15 @@
+.studio .chat-speaker {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+.studio .account-warning {
+  position:fixed; top:78px; z-index:65; left:50%; transform:translateX(-50%); max-width:min(560px,93vw);
+  width:max-content; display:flex; align-items:center; gap:10px; padding:10px 14px;
+  color:var(--ink); background:var(--surface); border:1px solid #da913c; border-radius:14px;
+  box-shadow:0 6px 22px #13235120; font-size:14px;
+}
+.studio .account-warning svg {width:18px; flex:none; color:#da913c}
+.studio .account-warning button {color:var(--primary);white-space:nowrap;font-weight:600}
+.studio .side-tabs button.agent-settings {color:var(--sub);border:1px solid var(--line);border-radius:9px}
+.studio .side-tabs button.agent-settings:hover {color:var(--primary);background:#326cf318}
+@media(max-width:600px) {
+  .studio .settings .settings-row.account-storage {flex-wrap:wrap}
+  .studio .settings .account-storage div {flex:1 0 75%}
+}

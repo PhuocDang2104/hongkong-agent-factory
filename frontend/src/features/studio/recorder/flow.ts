@@ -116,7 +116,7 @@ export async function request<T>(path: string, body?: object, signal?: AbortSign
   const res = await fetch('/api/pa/' + path, {
     method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal,
     headers: {'Content-Type': 'application/json', 'X-Recorder-Session': session()},
-    credentials: 'omit', cache:'no-store',
+    credentials: 'omit', cache:'no-store', mode:'same-origin', redirect:'error', referrerPolicy:'origin',
   })
   if (!res.ok) {
     const detail=await res.json().catch(()=>null) as {detail?:string}|null

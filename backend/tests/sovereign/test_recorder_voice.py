@@ -58,6 +58,20 @@ def test_origin_before_accept(headers):
             pytest.fail("accepted cross-origin")
 
 
+def test_public_origin_is_exact_and_does_not_accept_loopback(monkeypatch):
+    monkeypatch.setattr("factory.entrypoints.recorder.PUBLIC", True)
+    host = "atoms-vnpt.duckdns.org"
+    client = TestClient(app)
+    for headers in [AUTH, {"host": host, "origin": "http://" + host},
+                    {"host": host, "origin": "https://" + host + ".invalid"}]:
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect(ROOT + "realtime", headers=headers):
+                pytest.fail("accepted a foreign origin")
+    with client.websocket_connect(ROOT + "realtime", headers={"host": host, "origin": "https://" + host}) as ws:
+        ws.send_json({"ticket": "unissued"})
+        assert ws.receive()["code"] == 1008
+
+
 def test_expired_ticket_collision_and_release(monkeypatch):
     learning = Learning(None, None, None, None)
     monkeypatch.setattr(learning, "catalog", lambda: CATALOG)

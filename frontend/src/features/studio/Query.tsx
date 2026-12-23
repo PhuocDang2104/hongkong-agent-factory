@@ -1,5 +1,6 @@
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
+import { supplierId } from './supplier/types'
 import { useEffect, useRef, useState } from 'react'
 import {
   Download,
@@ -238,7 +239,7 @@ function SampleThread() {
   )
 }
 
-export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: string) => void }) {
+export function Query({ work }: { work: Workshop }) {
   const { vi, t } = useLanguage()
   const { run, busy, draft, send, write } = work
   const [edit, design] = useState(false)
@@ -251,7 +252,10 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
   const blank = !run.revision
   const planned = run.session.skills ?? []
   const messages = run.session.messages
-  const suggestions = [t('Workflow này làm gì?', 'What does this workflow do?'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Chuyển sang bảng trạng thái', 'Switch to a board'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
+  const tracker = run.session.id === supplierId
+  const suggestions = tracker
+    ? [t('Agent này là gì?', 'Explain this agent for me'), t('Chỉ lấy nhà cung cấp đang hoạt động', 'Only active suppliers'), t('Khi nào sẵn sàng ký?', 'When is a contract ready to sign?')]
+    : [t('Workflow này làm gì?', 'What does this workflow do?'), t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
   useEffect(() => {
     showTurn(feed.current, '.bubble')
   }, [messages.length, edit, live, skills])
@@ -319,10 +323,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
             )}
             {messages.map((m, i) => (
               <div className={'bubble ' + m.role.toLowerCase()} key={i}>
-                <small>
-                  {m.role === 'You' ? t('Bạn', 'You') : m.role}
-                  {m.version > 0 ? ' · v' + m.version : ''}
-                </small>
+                <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : 'ATOMS'}</span>
                 {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
                   : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
                 {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
@@ -333,9 +334,9 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                 )}
               </div>
             ))}
-            {!blank && !busy && !run.demo && (
+            {!blank && !busy && run.session.deskSince !== undefined && (
               <div className="suggestions">
-                {suggestions.slice(0, messages.length ? 2 : 4).map((s) => (
+                {suggestions.slice(0, messages.length ? 3 : 4).map((s) => (
                   <button key={s} onClick={() => send(s)}>
                     {s}
                     <ChevronRight />
@@ -344,21 +345,13 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
               </div>
             )}
           </div>
-          {!blank &&
-            !busy &&
-            (run.session.deskSince === undefined ? (
+          {!blank && !busy && run.session.deskSince === undefined && (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
                 <Bot />
                 {t('Khôi phục agent', 'Restore agent')}
                 <ChevronRight />
               </button>
-            ) : (
-              <button className="desk-link" onClick={() => openDesk(run.session.id)}>
-                <Bot />
-                {t('Quản lý agent', 'Manage agent')}
-                <ChevronRight />
-              </button>
-            ))}
+            )}
           {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
           {busy && (
             <div className="run-link" role="status">
@@ -399,7 +392,7 @@ export function Query({ work, openDesk }: { work: Workshop; openDesk: (id: strin
                   className="link-button"
                   title={t('Tùy chỉnh công cụ', 'Edit settings')}
                   disabled={busy}
-                  onClick={() => design(true)}
+                  onClick={() => tracker ? window.dispatchEvent(new Event('atoms:supplier-settings')) : design(true)}
                 >
                   <FileSliders />{t('Tùy chỉnh công cụ', 'Edit settings')}
                 </button>}

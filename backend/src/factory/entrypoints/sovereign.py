@@ -116,7 +116,7 @@ def workspace():
         desks = db.all("desk")
         visible = {r["id"] for d in desks for r in d["releases"]
                    if not denied or not knowledge.release_blocked(db.conn, db.scope, r["id"])}
-        runs = [r for r in db.all("run", 100) if r["release_id"] in visible]
+        runs = db.recent_runs(visible)
         tickets = [a for a in db.all("approval", 300) if a["release_id"] in visible]
         return {"jobs": jobs, "desks": desks, "runs": runs, "approvals": tickets,
                 "receipts": [db.get("receipt", t["id"]) for t in tickets if t["status"] == "SENT"],

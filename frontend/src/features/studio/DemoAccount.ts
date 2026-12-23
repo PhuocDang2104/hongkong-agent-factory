@@ -1,9 +1,14 @@
 import { showFactoryLoader } from './factoryLoader'
 import { employee, roleFor, sessionKey as session } from './employee'
+import { account } from './shared'
 import { privateWorkspace } from './deployment'
 
 // The public office is a simulation. This marker only changes the demo navigation.
 export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
+export function arrivalLink(vi: boolean) {
+  const path = privateWorkspace ? '/?view=building' : '/?view=agents&intro=1'
+  return vi ? path + '&lang=vi' : path
+}
 const demoErrors = {
   invalid: {
     en: 'Incorrect details. Select Restore demo.',
@@ -31,9 +36,16 @@ export function enterDemo(user: string, password: string): DemoError | undefined
   try { sessionStorage.setItem(session, username) }
   catch { return demoErrors.storage }
   showFactoryLoader()
-  location.assign(document.documentElement.lang === 'vi' ? '/?view=building&lang=vi' : '/?view=building')
+  location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }
-export function endDemo() {
-  try { clearDemo() }
-  finally { location.replace(document.documentElement.lang === 'vi' ? '/?lang=vi' : '/') }
+export async function endDemo() {
+  const vi = document.documentElement.lang === 'vi'
+  try {
+    if (account && !await account.logout()) throw Error()
+  } catch {
+    window.alert(vi ? 'Chưa thể đăng xuất. Kiểm tra kết nối và thử lại.' : 'Could not sign out. Check your connection and retry.')
+    return
+  }
+  clearDemo()
+  location.replace(vi ? '/?lang=vi' : '/')
 }

@@ -75,7 +75,7 @@ Khi muốn biến thể riêng, mở [chi tiết OCR](images/atoms-skill-detail.
 **Mục tiêu** là tạo một bản tóm tắt để chuyên viên biết giấy tờ nào cần xem lại. Toàn bộ ví dụ dùng dữ liệu giả lập.
 
 1. Trong **Skills/Tools**, bấm **Create skill set**, lần lượt chọn **OCR**, **Information Extraction**, **Document Summarization**. Đặt tên `Đọc chứng từ` và bấm **Save set**.
-2. Mở bộ trong **My skills**, chọn **Use in Query**, gửi `Build a document tracker with fields: Case ID, Invoice number, Transport document`. Sau khi dựng xong, kiểm tra các bước trên Canvas.
+2. Mở bộ trong **Skill sets**, chọn **Use in Query**, gửi `Build a document tracker with fields: Case ID, Invoice number, Transport document`. Sau khi dựng xong, kiểm tra các bước trên Canvas.
 3. Bấm **Run workflow**. Mở từng nút và đối chiếu kết quả với bảng dưới.
 4. Khi kết quả đúng, chọn **Apply to desk**. Vào [Agents](https://atoms-vnpt.duckdns.org/?view=agents), bấm **Run** rồi bấm thời điểm chạy gần nhất để xem lại kết quả.
 

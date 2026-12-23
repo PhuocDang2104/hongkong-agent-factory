@@ -69,6 +69,17 @@ class Store:
             "SELECT payload FROM af_record WHERE kind=%s ORDER BY touched DESC LIMIT %s", (kind, limit))
         return [row["payload"] for row in rows]
 
+    def recent_runs(self, visible_releases):
+        """Apply release visibility before limiting the RLS-scoped activity feed."""
+        if not visible_releases:
+            return []
+        rows = self.conn.execute(
+            "SELECT payload FROM af_record WHERE kind='run' "
+            "AND payload->>'release_id' = ANY(%s::text[]) "
+            "ORDER BY (payload->>'at')::timestamptz DESC NULLS LAST, id DESC LIMIT 100",
+            (sorted(visible_releases),))
+        return [row["payload"] for row in rows]
+
     def put(self, kind, item, *, replace=False):
         if replace:
             updated = self.conn.execute(

@@ -66,6 +66,7 @@ export function sessionMessage(s: Session, m: Message, vi: boolean) {
   const text = m.text
     .replace('A desk is reserved in Agents. Run it there or set a schedule.', 'Open Manage agent to run it or set a schedule.')
     .replace('Open the desk to run it or set a schedule.', 'Open Manage agent to run it or set a schedule.')
+    .replace('Open Manage agent to run it or set a schedule.', 'Select Run or open Agent settings to schedule it.')
   const current = s.versions[m.version - 1]
   if (current && m.text.startsWith(current.spec.title + ' uses ') && m.text.includes('. Its fields are ')) {
     if (m.version === 1 && (bankAction(s.id) || extraFor(s.id))) return sessionRequest(s, vi, current)
@@ -91,7 +92,7 @@ export function sessionMessage(s: Session, m: Message, vi: boolean) {
       report && reportLabelsFor(report, vi).join(' · ')].filter(Boolean).join(' ')
   }
   return systemCopy(text, vi)
-    .replace('Open Manage agent to run it or set a schedule.', 'Chọn “Quản lý agent” để chạy ngay hoặc đặt lịch.')
+    .replace('Select Run or open Agent settings to schedule it.', 'Chọn Chạy hoặc mở Cài đặt agent để đặt lịch.')
     .replace(/ It compares sample RSS, Atom or pasted headlines locally\./, ' Công cụ đối chiếu RSS, Atom mẫu hoặc các tiêu đề bạn dán trên máy.')
     .replace(/^(\d+) of 10 tasks complete for /, 'Đã hoàn tất $1/10 việc cho ')
     .replace(/The package is ready to download\.$/, 'Gói đã sẵn sàng để tải xuống.')
@@ -154,6 +155,7 @@ export function receiptSummary(summary: string, vi: boolean) {
     .replace(/^(\d+\/\d+) stories · 7 days to /, '$1 tin · 7 ngày đến ')
     .replace(/^Daily brief\b/, 'Bản tin hằng ngày')
     .replace(/^Local report · v/, 'Báo cáo trên máy · v')
+    .replace(/^Workspace report\b/, 'Báo cáo chung')
     .replace(/^HTML built · ([\d,]+) bytes/, 'Đã tạo tệp HTML · $1 byte')
     .replace(/^(\d+) new · (\d+) matches · (\d+) scanned$/, '$1 mới · $2 khớp · $3 đã quét')
     .replace(/^(\d+) unique items · (\d+) topics$/, '$1 mục riêng biệt · $2 chủ đề')

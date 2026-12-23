@@ -1,0 +1,248 @@
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from hashlib import sha256
+import json
+import secrets
+from uuid import UUID, uuid4
+
+from sqlalchemy import Engine, text
+
+from factory.application.ports.studio import (
+    PROCUREMENT, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierInsights, TrackerCommand,
+)
+from factory.application.services.supplier import advance, due, idle
+
+
+def fingerprint(value: str) -> str:
+    return sha256(value.encode()).hexdigest()
+
+
+class PgStudio:
+    def __init__(self, engine: Engine, insights: SupplierInsights | None = None):
+        self.engine = engine
+        self.insights = insights
+
+    def issue(self, username: str, sandbox: UUID | None) -> str:
+        token = secrets.token_urlsafe(32)
+        account = f"qa:{sandbox}:{username}" if sandbox else username
+        with self.engine.begin() as db:
+            db.execute(text("DELETE FROM shared.login WHERE expires_at <= now()"))
+            db.execute(text("DELETE FROM shared.workspace WHERE expires_at <= now()"))
+            db.execute(text("""
+                INSERT INTO shared.workspace(account, expires_at)
+                VALUES (:account, CASE WHEN :qa THEN now()+interval '24 hours' END)
+                ON CONFLICT (account) DO NOTHING
+            """), {"account": account, "qa": bool(sandbox)})
+            db.execute(text("""
+                INSERT INTO shared.login(fingerprint,account,username,expires_at)
+                VALUES (:key,:account,:name,now()+interval '12 hours')
+            """), {"key": fingerprint(token), "account": account, "name": username})
+        return token
+
+    def revoke(self, token: str):
+        with self.engine.begin() as db:
+            db.execute(text("DELETE FROM shared.login WHERE fingerprint=:key"), {"key": fingerprint(token)})
+
+    @contextmanager
+    def transaction(self, username: str, token: str, *, write=False):
+        with self.engine.begin() as db:
+            account = db.scalar(text("""
+                SELECT account FROM shared.login
+                WHERE fingerprint=:key AND username=:name AND expires_at>now()
+            """), {"key": fingerprint(token), "name": username})
+            if not account:
+                raise Expired()
+            db.execute(text("SELECT set_config('atoms.account',:account,true)"), {"account": account})
+            lock = " FOR UPDATE" if write else " FOR SHARE"
+            version = db.scalar(text("""
+                SELECT version FROM shared.workspace
+                WHERE account=:account AND (expires_at IS NULL OR expires_at>now())
+            """ + lock), {"account": account})
+            if version is None:
+                raise Expired()
+            yield db, account, version
+
+    def read(self, username: str, token: str, since: int):
+        with self.transaction(username, token) as (db, account, version):
+            if since == version:
+                return None
+            params = {"account": account}
+            items = dict(db.execute(text("""
+                SELECT key,body FROM shared.item WHERE account=:account ORDER BY key
+            """), params).all())
+            history = {}
+            for desk, receipt in db.execute(text("""
+                SELECT desk,body FROM shared.run WHERE account=:account ORDER BY id DESC
+            """), params):
+                history.setdefault(desk, []).append(receipt)
+            return {"version": version, "items": items, "history": history}
+
+    def commit(self, username: str, token: str, change: Change) -> int:
+        body_hash = fingerprint(change.model_dump_json())
+        with self.transaction(username, token, write=True) as (db, account, version):
+            p = {"account": account, "id": change.id, "fingerprint": body_hash, "version": version + 1}
+            previous = db.execute(text("""
+                SELECT version,fingerprint FROM shared.mutation WHERE account=:account AND id=:id
+            """), p).first()
+            if previous:
+                if previous.fingerprint != body_hash:
+                    raise Conflict()
+                return previous.version
+            if version != change.base:
+                raise Conflict()
+            # Hosted files share rows only for a completed revision in this workspace.
+            # An import can include a definition and rows in either order.
+            for key, rows in change.items.items():
+                if not key.startswith("rows:"):
+                    continue
+                _, agent, number = key.split(":")
+                session = "session:" + agent
+                data = change.items.get(session) or db.scalar(text("""
+                    SELECT body FROM shared.item WHERE account=:account AND key=:key
+                """), {**p, "key": session})
+                if not data or int(number) > len(data["versions"]):
+                    raise Conflict()
+                revision = data["versions"][int(number)-1]
+                if revision.get("error") or len(revision["checkpoints"]) != 10:
+                    raise Conflict()
+                spec = revision["spec"]
+                width = len(spec["fields"]) + int(spec["layout"] == "Calculator")
+                if any(len(row) != width for row in rows):
+                    raise Conflict()
+            for key, value in change.items.items():
+                db.execute(text("""
+                    INSERT INTO shared.item(account,key,body,version)
+                    VALUES (:account,:key,CAST(:body AS jsonb),:version)
+                    ON CONFLICT (account,key) DO UPDATE
+                      SET body=excluded.body, version=excluded.version, updated_at=now()
+                """), {**p, "key": key, "body": json.dumps(value)})
+            affected = set()
+            for run in change.runs:
+                if run.desk not in affected:
+                    affected.add(run.desk)
+                    if not db.scalar(text("""
+                        SELECT EXISTS(SELECT 1 FROM shared.item WHERE account=:account AND key=:key)
+                    """), {**p, "key": "desk:" + run.desk}):
+                        raise Conflict()
+                db.execute(text("""
+                    INSERT INTO shared.run(account,desk,mutation,body)
+                    VALUES (:account,:desk,:id,CAST(:body AS jsonb))
+                """), {**p, "desk": run.desk, "body": run.receipt.model_dump_json()})
+            for desk in affected:
+                db.execute(text("""
+                    DELETE FROM shared.run WHERE account=:account AND desk=:desk AND id IN (
+                        SELECT id FROM shared.run WHERE account=:account AND desk=:desk ORDER BY id DESC OFFSET 15
+                    )
+                """), {**p, "desk": desk})
+            if db.scalar(text("""
+                SELECT (SELECT coalesce(sum(octet_length(body::text)),0) FROM shared.item WHERE account=:account)
+                     + (SELECT coalesce(sum(octet_length(body::text)),0) FROM shared.run WHERE account=:account)
+                     > 12582912
+            """), p):
+                raise Capacity()
+            db.execute(text("UPDATE shared.workspace SET version=:version WHERE account=:account"), p)
+            db.execute(text("""
+                INSERT INTO shared.mutation(account,id,fingerprint,version)
+                VALUES (:account,:id,:fingerprint,:version)
+            """), p)
+            db.execute(text("""
+                DELETE FROM shared.mutation WHERE account=:account AND created_at < now()-interval '24 hours'
+            """), p)
+            return version + 1
+
+    @staticmethod
+    def _state(db, account):
+        return db.scalar(text("""
+            SELECT body FROM shared.item WHERE account=:account AND key='tracker'
+        """), {"account": account}) or idle()
+
+    def tracker(self, username: str, token: str, command: TrackerCommand | None = None):
+        if username != PROCUREMENT:
+            raise Expired()
+        notes = {}
+        # Authenticate before enrichment. Never hold a database connection during network calls.
+        if command is None or command.action == "preview":
+            with self.transaction(username, token) as (db, account, _):
+                current = self._state(db, account)
+                if command is None:
+                    return current
+            if (account == PROCUREMENT and command.config.extract and self.insights
+                    and current["revision"] == command.revision):
+                notes = self.insights.summarize(command.config.mail)
+        with self.transaction(username, token, write=True) as (db, account, version):
+            state = self._state(db, account)
+            return self._transition(db, account, version, state, command, notes, datetime.now(UTC))
+
+    @staticmethod
+    def _transition(db, account, version, state, command, notes, now, automatic=False):
+        p = {"account": account, "id": command.mutation, "version": version + 1,
+             "fingerprint": fingerprint("tracker:" + command.model_dump_json()), "desk": SUPPLIER}
+        previous = db.scalar(text("""
+            SELECT fingerprint FROM shared.mutation WHERE account=:account AND id=:id
+        """), p)
+        if previous:
+            if previous != p["fingerprint"]:
+                raise Conflict()
+            return state
+        if command.action == "run" and not automatic:
+            draft = db.scalar(text("""
+                SELECT body FROM shared.item WHERE account=:account AND key='supplierConfig'
+            """), p)
+            if draft is not None and draft != state["config"]:
+                raise Conflict()
+        new, receipt = advance(state, command, now, notes, automatic=automatic)
+        p["run_id"] = UUID(new["runId"])
+        if command.action == "send":
+            draft = next(d for d in new["drafts"] if d["id"] == command.id)
+            db.execute(text("""
+                INSERT INTO shared.supplier_outbox(account,run_id,draft_id,body)
+                VALUES (:account,:run_id,:draft_id,CAST(:body AS jsonb))
+            """), {**p, "draft_id": command.id, "body": json.dumps(draft)})
+        db.execute(text("""
+            INSERT INTO shared.item(account,key,version,body) VALUES (:account,'tracker',:version,CAST(:body AS jsonb))
+            ON CONFLICT (account,key) DO UPDATE
+            SET version=excluded.version, body=excluded.body, updated_at=now()
+        """), {**p, "body": json.dumps(new)})
+        # Keep exactly one activity card per run across preview, review and individual decisions.
+        db.execute(text("""
+            DELETE FROM shared.run WHERE account=:account AND desk=:desk AND mutation=:run_id
+        """), p)
+        db.execute(text("""
+            INSERT INTO shared.run(account,desk,mutation,body) VALUES (:account,:desk,:run_id,CAST(:body AS jsonb))
+        """), {**p, "body": json.dumps(receipt)})
+        db.execute(text("""
+            DELETE FROM shared.run WHERE account=:account AND desk=:desk AND id IN (
+                SELECT id FROM shared.run WHERE account=:account AND desk=:desk ORDER BY id DESC OFFSET 15
+            )
+        """), p)
+        db.execute(text("UPDATE shared.workspace SET version=:version WHERE account=:account"), p)
+        db.execute(text("""
+            INSERT INTO shared.mutation(account,id,fingerprint,version) VALUES (:account,:id,:fingerprint,:version)
+        """), p)
+        db.execute(text("""
+            DELETE FROM shared.mutation WHERE account=:account AND created_at < now()-interval '24 hours'
+        """), p)
+        return new
+
+    def tick(self):
+        """No QA scheduler. The same workspace row serializes manual and scheduled transitions."""
+        p = {"account": PROCUREMENT}
+        scope = text("SELECT set_config('atoms.account',:account,true)")
+        with self.engine.begin() as db:
+            db.execute(scope, p)
+            state = self._state(db, PROCUREMENT)
+        now = datetime.now(UTC)
+        if not due(state, now):
+            return
+        cfg = state["config"]
+        notes = self.insights.summarize(cfg["mail"]) if cfg["extract"] and self.insights else {}
+        with self.engine.begin() as db:
+            db.execute(scope, p)
+            version = db.scalar(text("""
+                SELECT version FROM shared.workspace WHERE account=:account AND expires_at IS NULL
+                FOR UPDATE SKIP LOCKED
+            """), p)
+            if version is None or self._state(db, PROCUREMENT)["revision"] != state["revision"]:
+                return
+            cmd = TrackerCommand(mutation=uuid4(), revision=state["revision"], action="run")
+            self._transition(db, PROCUREMENT, version, state, cmd, notes, now, automatic=True)

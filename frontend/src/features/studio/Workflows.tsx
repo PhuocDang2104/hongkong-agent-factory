@@ -2,8 +2,6 @@ import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { agentGuide } from './agentGuide'
-import { ChatReply, showTurn } from './ChatReply'
 import {
   ReactFlow,
   Background,
@@ -17,14 +15,10 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
-  ArrowUp,
-  Bot,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   CirclePlay,
-  SlidersHorizontal,
   Maximize,
   MessageCircle,
   Minus,
@@ -38,7 +32,8 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { actions, defaultWorkflow, initialRecord, operationResult, type Desk } from './operations'
+import { actions, defaultWorkflow, initialRecord, type Desk } from './operations'
+import { account, equal } from './shared'
 import { scoped } from './employee'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
@@ -47,10 +42,9 @@ import {
   insertChoice,
   catalog,
   checkWorker,
-  modelSkill,
-  evaluate,
   isSource,
   promptChange,
+  UnknownGraphEdit,
   workerSteps,
   removeSkill,
   wire,
@@ -59,7 +53,6 @@ import {
   type Graph,
   type Choice,
 } from './pipeline'
-import { ChatLive, LiveButton } from './ChatLive'
 import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
@@ -77,7 +70,7 @@ const hintsVi: Record<Block['data']['skill'], string> = {
   stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
   ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
   vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',
-  smartbotIn: 'Nhận tin', smartbotReply: 'Xem trước phản hồi', smartbotNotify: 'Xem trước thông báo',
+  smartbotRag: 'Hỏi đáp có trích dẫn', smartbotIn: 'Nhận tin', smartbotReply: 'Xem trước phản hồi', smartbotNotify: 'Xem trước thông báo',
 }
 
 const nodeHint = (skill: Block['data']['skill'], vi: boolean) => vi ? hintsVi[skill] : catalog[skill][1]
@@ -108,17 +101,21 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
   )
 }
 const nodeTypes = { skill: SkillNode }
-type Tab = 'Assistant' | 'Skills' | 'Inspector' | 'Results' | 'Live'
-type Message = { question: string; reply: string }
+type Tab = 'Skills' | 'Inspector' | 'Results'
+export type WorkflowDraft = { id: string; graph: Graph; editGraph: (prompt: string) => string | undefined }
+import { SupplierEditor } from './supplier/SupplierEditor'
+import { supplierId } from './supplier/types'
+
 type Props = {
-  visibleGraph: RefObject<{id:string; graph:Graph} | undefined>
+  showActivity: () => void
+  visibleGraph: RefObject<WorkflowDraft | undefined>
   work: Workshop
   ops: Operations
   scope: string
   backToList: () => void
   dismissPanel: () => void
-  inspect: (id: string) => void
-  editTool: () => void
+  queryOpen: boolean
+  toggleQuery: () => void
   hiddenPanel: boolean
 }
 
@@ -126,6 +123,7 @@ export function Workflows(props: Props) {
   const { scope, ops } = props
   const desk = ops.desks.find((d) => 'desk:' + d.id === scope)
   if (!desk) return null
+  if (desk.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
   const id = desk.id === starter.id ? 'radar' : scope
   return <Editor {...props} key={id} identity={id} desk={desk} />
@@ -146,8 +144,8 @@ function Editor({
   identity,
   backToList,
   dismissPanel,
-  inspect,
-  editTool,
+  queryOpen,
+  toggleQuery,
   hiddenPanel,
 }: Props & { desk: Desk; identity: string }) {
   const { vi, t } = useLanguage()
@@ -157,7 +155,9 @@ function Editor({
   const skills = available(work, rulesOnly)
   const defaults = () => defaultWorkflow(desk, record)
   const key = scoped('atomix.flow.v1.' + identity)
+  const flowKey = 'flow:' + desk.id
   const [loaded] = useState(() => {
+    if (account) return account.read<Graph>(flowKey) ?? record.workflow ?? defaults()
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null')
       if (
@@ -167,20 +167,19 @@ function Editor({
         saved.graph.nodes.every((n: Block) => Object.hasOwn(catalog, n.data.skill) &&
           (n.data.skill !== 'recipe' || validRecipe(n.data.recipe)))
       )
-        return saved as { graph: Graph; messages: Message[] }
+        return saved.graph as Graph
     } catch {
       /* Start from a clean template. */
     }
-    return { graph: record?.workflow ?? defaults(), messages: [] as Message[] }
+    return record?.workflow ?? defaults()
   })
-  const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded.graph) : loaded.graph)
+  const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
+  const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
-    visibleGraph.current = { id: desk.id, graph }
+    visibleGraph.current = { id: desk.id, graph, editGraph }
     return () => { visibleGraph.current = undefined }
-  }, [visibleGraph, graph, desk.id])
-  const [messages, chat] = useState<Message[]>(loaded.messages)
-  const [prompt, write] = useState('')
-  const [tab, show] = useState<Tab>('Assistant')
+  })
+  const [tab, show] = useState<Tab>('Skills')
   const [panel, toggle] = useState(false)
   const [selected, select] = useState('')
   const [error, fail] = useState('')
@@ -195,10 +194,9 @@ function Editor({
   const [edit, revision] = useState(record?.edit ?? 0)
   const stage = useRef<HTMLDivElement>(null)
   const beforeDrag = useRef<Graph | null>(null)
-  const thread = useRef<HTMLDivElement>(null)
   const current = graph.nodes.find((n) => n.id === selected)
   const running = !!result && step < result.order.length
-  const published = !!record?.workflow && JSON.stringify(snapshot(graph)) === JSON.stringify(record.workflow)
+  const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
   const count = graph.nodes.length
   const open = (name: Tab) => {
@@ -236,17 +234,40 @@ function Editor({
     }
   }, [api, fit])
   useEffect(() => {
+    const store = account
+    if (!store) return
+    return store.subscribe(keys => {
+      if (keys.has('desk:'+desk.id)) revision(store.registry()[desk.id]?.edit ?? 0)
+      if (!keys.has(flowKey)) return
+      const next = store.read<Graph>(flowKey) ?? defaults()
+      previousGraph.current = snapshot(next)
+      set(next)
+      save(true)
+      back([])
+      forward([])
+      finish(undefined)
+      fitted()
+    })
+  }, [flowKey])
+  useEffect(() => {
     if (beforeDrag.current) return
+    if (account) {
+      const next = snapshot(graph)
+      if (equal(previousGraph.current,next)) return
+      previousGraph.current = next
+      save(false)
+      void account.write({[flowKey]:next}).then(ok => {
+        if (previousGraph.current === next) save(ok)
+      })
+      return
+    }
     try {
-      localStorage.setItem(key, JSON.stringify({ graph: snapshot(graph), messages }))
+      localStorage.setItem(key, JSON.stringify({ graph: snapshot(graph) }))
       save(true)
     } catch {
       save(false)
     }
-  }, [graph, messages, key])
-  useEffect(() => {
-    showTurn(thread.current, '.flow-exchange')
-  }, [messages, tab])
+  }, [graph, key])
   useEffect(() => {
     if (!running) return
     const timer = window.setTimeout(() => advance((n) => n + 1), 240)
@@ -298,53 +319,40 @@ function Editor({
       fail((e as Error).message)
     }
   }
-  function send(question: string) {
-    if (!question.trim()) return
-    let reply = agentGuide(question, {desk, record, graph}, vi)
-    if (!reply) {
-      try {
-        const recipe = skillRequest(question) ? work.craft(question) : undefined
-        const [next, text] = recipe
-          ? [insertChoice(graph, recipe), 'Saved and added “' + recipe.name + '”. Run the workflow to check the output.'] as const
-          : promptChange(graph, question)
-        if (rulesOnly) checkWorker(next)
-        replace(next)
-        reply = text
-      } catch (e) {
-        reply = (e as Error).message
-      }
-    }
-    chat([...messages.slice(-29), { question, reply }])
-    write('')
-  }
-  function execute() {
+  // The shared Query owns the conversation. Only explicit node edits belong to this draft.
+  function editGraph(question: string) {
+    const recipeRequest = skillRequest(question)
+    if (!recipeRequest && !/^(?:(?:please|hãy)\s+)?(?:top|limit|first|tối đa|only|filter|keep only|chỉ giữ|lọc|add|thêm|remove|delete|drop|bỏ|xóa|show original text|group by topic|use brief format|hiện văn bản gốc|nhóm theo chủ đề|tóm tắt)(?:\s|$)/iu.test(question)) return
     try {
-      const context = operationResult(desk, record).lines
-      if (rulesOnly) checkWorker(graph)
-      const output = evaluate(graph, context)
-      fail('')
-      select('')
-      advance(document.querySelector('.studio.still') ? output.order.length : 0)
-      finish(output)
-      open('Results')
+      const recipe = recipeRequest ? work.craft(question) : undefined
+      const [next, text] = recipe
+        ? [insertChoice(graph, recipe), 'Saved and added “' + recipe.name + '”. Run the workflow to check the output.'] as const
+        : promptChange(graph, question)
+      if (rulesOnly) checkWorker(next)
+      replace(next)
+      return text
     } catch (e) {
-      fail((e as Error).message)
+      if (e instanceof UnknownGraphEdit) return
+      return (e as Error).message
     }
+  }
+  async function execute() {
+    if (!ops.ready || ops.working) return
+    const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
+    if (!outcome) return
+    const output = outcome.result
+    finish(output)
+    if (!output) { fail(outcome.receipt.summary); return }
+    fail('')
+    select('')
+    advance(document.querySelector('.studio.still') ? output.order.length : 0)
+    open('Results')
   }
   const complete = (id: string) => !!result && result.order.indexOf(id) < step
   function inspectNode(id: string) {
     select(id)
     open('Inspector')
   }
-  const filterTerms: Record<string, string[]> = {
-    sourcing: ['MS-01', 'GRN'], banking: ['RSS', 'ACB'], signals: ['LLM', 'RAG'],
-  }
-  const terms = filterTerms[record.settings.action]
-  const hints = terms ? [t('Tối đa 3 dòng', 'Limit to 3'), ...terms.map(term => t('Chỉ giữ ', 'Keep only ') + term)] :
-    !graph.nodes.some(n => modelSkill(n.data.skill)) ? [t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm RSS', 'Add RSS'), t('Chỉ giữ robotics', 'Keep only robotics')] :
-    desk?.id === starter.id
-      ? [t('Thêm LinkedIn', 'Add LinkedIn'), t('Chỉ giữ robotics', 'Keep only robotics'), t('Tối đa 3 dòng', 'Limit to 3')]
-      : [t('Tối đa 3 dòng', 'Limit to 3'), t('Hiện văn bản gốc', 'Show original text'), t('Nhóm theo chủ đề', 'Group by topic')]
   const nodes = graph.nodes.map((n) => {
     const active = result?.order[step] === n.id
     return {
@@ -410,7 +418,7 @@ function Editor({
           onClick={() => {
             replace(defaults())
             select('')
-            if (tab !== 'Assistant') toggle(false)
+            toggle(false)
           }}
         >
           <RotateCcw />
@@ -423,11 +431,8 @@ function Editor({
           className="flow-chat-toggle"
           title={t('Trợ lý workflow', 'Workflow assistant')}
           aria-label={t('Trợ lý workflow', 'Workflow assistant')}
-          aria-pressed={panel && !hiddenPanel && tab === 'Assistant'}
-          onClick={() => {
-            if (panel && !hiddenPanel && tab === 'Assistant') toggle(false)
-            else open('Assistant')
-          }}
+          aria-pressed={queryOpen}
+          onClick={() => { toggle(false); toggleQuery() }}
         >
           <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
         </button>
@@ -524,126 +529,38 @@ function Editor({
               <Maximize />
             </button>
           </div>
-          <button className="flow-run" onClick={execute} disabled={running || (!!desk && !desk.version)}>
+          <button className="flow-run" onClick={execute} disabled={!ops.ready || !!ops.working || running || !desk.version}>
             <CirclePlay />
-            {running ? t('Đang chạy…', 'Running…') : t('Chạy thử', 'Test workflow')}
+            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : t('Chạy', 'Run')}
           </button>
         </div>
         {panel && !hiddenPanel && (
           <aside className="flow-side" aria-label={t('Bảng workflow', 'Workflow panel')}>
             <div className="flow-panel-head">
-              {tab === 'Assistant' ? (
-                <Sparkles />
-              ) : tab === 'Skills' ? (
+              {tab === 'Skills' ? (
                 <Shapes />
               ) : tab === 'Results' ? (
                 <CheckCircle2 />
               ) : (
                 <Workflow />
               )}
-              <strong>{tab === 'Assistant' || tab === 'Live' ? t('Trợ lý workflow', 'Workflow assistant')
-                : tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
+              <strong>{tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
               <span className="flex" />
-              {tab !== 'Assistant' && (
-                <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => open('Assistant')}>
-                  <MessageCircle />
-                </button>
-              )}
+              <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); toggleQuery() }}>
+                <MessageCircle />
+              </button>
               <button aria-label={t('Đóng bảng workflow', 'Close workflow panel')} onClick={() => toggle(false)}>
                 <X />
               </button>
             </div>
-            {tab === 'Live' ? (
-              <ChatLive name={heading ?? t('Trợ lý workflow', 'Workflow assistant')} limit={420}
-                receipt={messages.at(-1)} reply={messages.length ? systemCopy(messages.at(-1)!.reply, vi) : undefined}
-                send={send} close={() => open('Assistant')} />
-            ) : tab === 'Assistant' ? (
-              <>
-                <div className="flow-scroll" ref={thread}>
-                  <div className="assistant-intro">
-                    <span>
-                      <Bot />
-                    </span>
-                    <h2>{heading}</h2>
-                    <p>
-                      {published
-                        ? t('Agent sẽ dùng workflow này khi bạn chạy ngay hoặc đặt lịch.',
-                          'The agent uses this workflow for manual and scheduled runs.')
-                        : t('Chọn “Chạy thử” để xem trước kết quả của bản nháp.',
-                          'Select “Test workflow” to preview the results of this draft.')}
-                    </p>
-                  </div>
-                  <div className="flow-disclosure">
-                    {graph.nodes.some(n => modelSkill(n.data.skill)) ? t('Dữ liệu mẫu · Phản hồi mô phỏng', 'Sample data · Simulated model responses') : t('Chạy trên máy với dữ liệu mẫu', 'Local run with sample data')}
-                  </div>
-                  {!messages.length && (
-                    <div className="flow-prompts">
-                      <small>{t('Gợi ý', 'Suggestions')}</small>
-                      <button onClick={() => send(t('Giải thích agent này', 'Explain this agent'))}>
-                        <Sparkles/>{t('Giải thích agent này', 'Explain this agent')}
-                      </button>
-                      {hints.map((hint) => (
-                        <button key={hint} onClick={() => send(hint)}>
-                          <Plus />
-                          {hint}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {messages.map((message, i) => (
-                    <div className="flow-exchange" key={i}>
-                      <div className="flow-question">{message.question}</div>
-                      <ChatReply text={systemCopy(message.reply, vi)}/>
-                    </div>
-                  ))}
-                  <details className="workflow-actions">
-                    <summary>{t('Sửa agent', 'Edit agent')} <ChevronDown /></summary>
-                    <button className="flow-upgrade" onClick={editTool}>
-                      <MessageCircle/>{t('Sửa trong Query', 'Edit in Query')}
-                    </button>
-                    <button onClick={() => inspect(desk.id)}>
-                      <SlidersHorizontal />{t('Quản lý agent', 'Manage agent')}
-                    </button>
-                    {apply}
-                  </details>
-                </div>
-                <form
-                  className="flow-compose"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    send(prompt)
-                  }}
-                >
-                  <textarea
-                    aria-label={t('Chỉnh sửa workflow', 'Edit workflow')}
-                    placeholder={t('Hỏi về agent hoặc yêu cầu chỉnh sửa…', 'Ask about this agent or request a change…')}
-                    value={prompt}
-                    rows={2}
-                    maxLength={420}
-                    onChange={(e) => write(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault()
-                        send(prompt)
-                      }
-                    }}
-                  />
-                  <div>
-                    <LiveButton start={() => open('Live')} />
-                    <button disabled={!prompt.trim()} aria-label={t('Gửi yêu cầu chỉnh sửa', 'Send workflow prompt')}>
-                      <ArrowUp />
-                    </button>
-                  </div>
-                </form>
-              </>
-            ) : tab === 'Skills' ? (
+            {tab === 'Skills' ? (
               <SkillShelf work={work} rulesOnly={rulesOnly} add={add} />
             ) : tab === 'Results' ? (
               <div className="flow-scroll">
                 {result ? (
                   <>
                     <div className="flow-result-head">
-                      <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy thử xong', 'Test complete')}</strong>
+                      <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy xong', 'Run complete')}</strong>
                       <small>
                         {step} / {result.order.length} {t('bước', 'nodes')}
                       </small>

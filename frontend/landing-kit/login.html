@@ -37,20 +37,7 @@
     <div class="account-content">
       <form id="sign-in" aria-labelledby="sign-title" autocomplete="off">
         <h1 id="sign-title" data-vi="Mừng bạn trở lại.">Welcome back.</h1>
-        <div id="role-field" hidden>
-          <label class="sr-only" for="staff-role" data-vi="Vị trí tại ACB">Role at ACB</label>
-          <span id="staff-avatar" aria-hidden="true"></span>
-          <div class="staff-details">
-            <span id="staff-title" aria-hidden="true"></span>
-            <span id="staff-caption">
-              <span id="staff-name"></span> ·
-              <span class="full-account" data-vi="Tài khoản demo ACB">ACB training account</span>
-              <span class="short-account" data-vi="Demo ACB">ACB demo</span>
-            </span>
-          </div>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
-          <select id="staff-role" aria-describedby="staff-caption"></select>
-        </div>
+        <p class="shared-account-note" data-vi="Tài khoản demo dùng chung. Chỉ nhập dữ liệu mẫu.">Shared demo account. Use sample data only.</p>
         <div class="field-heading">
           <label for="username" data-vi="Tên đăng nhập">Username</label>
           <button type="button" id="restore">
@@ -76,7 +63,7 @@
         <button class="primary-action" type="submit">
           <span data-vi="Đăng nhập">Sign in</span><svg aria-hidden="true"><use href="#forward"/></svg>
         </button>
-        <a class="guest-action" href="/?view=building">
+        <a class="guest-action" href="/?view=agents&amp;intro=1">
           <span data-vi="Vào với tư cách khách">Try as guest</span><svg aria-hidden="true"><use href="#forward"/></svg>
         </a>
         <div class="separator"><span data-vi="hoặc">or</span></div>

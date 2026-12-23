@@ -81,37 +81,76 @@ export function exceptions(bank: Bank, report: Report, vi: boolean) {
 }
 export const vnd = (amount: number) => amount.toLocaleString('vi-VN') + ' VND'
 
-export function review(bank: Bank, r: Request, vi: boolean) {
+export function purchaseChecks(bank: Bank, r: Request, vi: boolean) {
   const date = bank.profile[0].asOf
   const vendor = bank.vendors.find(v => v.code === r.vendor)
-  const quotes = bank.quotes.filter(q => q.request === r.code && q.validTo >= date && q.amount > 0)
+  const received = bank.quotes.filter(q => q.request === r.code)
+  const quotes = received.filter(q => q.validTo >= date && q.amount > 0)
   const required = r.amount >= 100_000_000 ? 3 : 1
-  const issues: string[] = []
-  const flag = (code: string, vn: string, en: string) => issues.push(code + ' · ' + (vi ? vn : en))
+  const issues: { code: string; message: string; explanation: string }[] = []
+  const flag = (code: string, vn: string, en: string, explanation?: string) => {
+    const message = vi ? vn : en
+    issues.push({ code, message, explanation: explanation ?? message })
+  }
   if (!r.checker || !r.maker || r.maker === r.checker)
-    flag('KS-03', 'Cần kiểm soát viên độc lập', 'Assign an independent checker')
-  if (r.amount > r.budget || r.amount <= 0)
-    flag('MS-01', 'Kiểm tra ngân sách', 'Check budget')
+    flag('KS-03', 'Cần kiểm soát viên độc lập', 'Assign an independent checker',
+      r.maker && r.maker === r.checker
+        ? (vi ? 'Người lập cũng là người kiểm soát. Cần phân công người khác kiểm tra.' : 'The requester is also the checker. Assign a different checker.')
+        : undefined)
+  if (r.amount > r.budget || r.amount <= 0) {
+    const over = vnd(r.amount - r.budget)
+    flag('MS-01', 'Kiểm tra ngân sách', 'Check budget', r.amount > r.budget
+      ? (vi ? 'Đề nghị vượt ngân sách ' + over + '.' : 'The request exceeds the budget by ' + over + '.')
+      : (vi ? 'Số tiền đề nghị phải lớn hơn 0.' : 'The requested amount must be positive.'))
+  }
   const distinct = new Set(quotes.map(q => q.vendor)).size
-  if (distinct < required ||
-    !quotes.some(q => q.vendor === r.vendor && q.amount === r.amount))
-    flag('MS-01', `Kiểm tra báo giá · ${distinct}/${required} nhà cung cấp`, `Verify quotes · ${distinct}/${required} suppliers`)
-  if (!vendor || vendor.review !== 'verified' || vendor.validTo < date || r.revision !== vendor.revision)
-    flag('NCC-02', 'Rà soát hồ sơ và hợp đồng', 'Review supplier and contract')
+  if (distinct < required || !quotes.some(q => q.vendor === r.vendor && q.amount === r.amount)) {
+    let explanation = vi ? 'Không có báo giá hợp lệ khớp với nhà cung cấp và số tiền đề nghị.'
+      : 'No valid quote matches both the selected supplier and the requested amount.'
+    if (distinct < required) {
+      const expired = received.filter(q => q.validTo < date).length
+      const reason = expired ? (vi ? `Có ${expired} báo giá hết hạn. ` : `${expired} ${expired === 1 ? 'quote has' : 'quotes have'} expired. `) : ''
+      explanation = reason + (vi
+        ? `Có ${quotes.length} báo giá hợp lệ từ ${distinct} nhà cung cấp. Cần ít nhất ${required} nhà cung cấp khác nhau.`
+        : `${quotes.length} valid ${quotes.length === 1 ? 'quote' : 'quotes'} from ${distinct} of ${required} required suppliers.`)
+      if (!received.length) explanation = vi ? `Chưa có báo giá. Cần báo giá từ ít nhất ${required} nhà cung cấp.`
+        : `No quotes received. Request quotes from at least ${required} ${required === 1 ? 'supplier' : 'suppliers'}.`
+    }
+    flag('MS-01', `Kiểm tra báo giá · ${distinct}/${required} nhà cung cấp`, `Verify quotes · ${distinct}/${required} suppliers`, explanation)
+  }
+  const supplierIssues: string[] = []
+  if (!vendor) supplierIssues.push(vi ? 'Thiếu hồ sơ nhà cung cấp.' : 'The supplier record is missing.')
+  else {
+    if (vendor.review !== 'verified') supplierIssues.push(vi ? 'Nhà cung cấp chưa được xác minh.' : 'The supplier has not been verified.')
+    if (vendor.validTo < date) supplierIssues.push(vi ? 'Đánh giá nhà cung cấp đã hết hạn.' : 'The supplier review has expired.')
+    if (r.revision !== vendor.revision) supplierIssues.push(vi
+      ? `Đề nghị dùng hợp đồng v${r.revision}. Nhà cung cấp đang dùng v${vendor.revision}.`
+      : `The request lists contract v${r.revision}. The supplier record lists v${vendor.revision}.`)
+  }
+  if (supplierIssues.length)
+    flag('NCC-02', 'Rà soát hồ sơ và hợp đồng', 'Review supplier and contract', supplierIssues.join(' '))
   if (r.dataAccess && !(r.scope && r.nda))
     flag('NCC-02', 'Bổ sung phạm vi và bảo mật', 'Verify data scope and NDA')
   for (const order of bank.orders.filter(o => o.request === r.code)) {
     if (!order.receipt || !order.invoice || order.vendor !== r.vendor ||
       [order.accepted, order.amount].some(n => n !== r.amount))
-      flag('DC-04', 'Đối chiếu ' + order.code + ' / GRN / hóa đơn', 'Match ' + order.code + ' / GRN / invoice')
+      flag('DC-04', 'Đối chiếu ' + order.code + ' / GRN / hóa đơn', 'Match ' + order.code + ' / GRN / invoice',
+        order.receipt ? undefined : vi ? 'Đơn hàng ' + order.code + ' thiếu biên bản nghiệm thu.' : order.code + ' is missing the acceptance record.')
     if (order.billed !== r.amount) {
       const delta = order.invoice + ' · Δ ' + vnd(order.billed - r.amount)
-      flag('DC-04', delta + ' so với đề nghị', delta + ' vs request')
+      const amount = vnd(Math.abs(order.billed - r.amount))
+      flag('DC-04', delta + ' so với đề nghị', delta + ' vs request', vi
+        ? `Hóa đơn ${order.invoice} lệch ${amount} so với đề nghị.`
+        : `Invoice ${order.invoice} differs from the requested amount by ${amount}.`)
     }
     if (bank.orders.some(o => o.code !== order.code && o.vendor === order.vendor && o.invoice === order.invoice))
       flag('DC-04', 'Trùng hóa đơn ' + order.invoice, 'Duplicate invoice ' + order.invoice)
   }
   return issues
+}
+
+export function review(bank: Bank, r: Request, vi: boolean) {
+  return purchaseChecks(bank, r, vi).map(issue => issue.code + ' · ' + issue.message)
 }
 
 export function procurement(bank: Bank, vi: boolean) {

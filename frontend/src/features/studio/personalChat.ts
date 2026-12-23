@@ -105,11 +105,11 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
       : say('Bạn chưa chọn tên trong cuộc trò chuyện này.', 'You haven’t chosen a name in this conversation.')
   }
   if (intent === 'archive')
-    return say('Mở Kho lưu trữ rồi chọn phiên bản cần xem. Vào Nhân sự để xem phân công hoặc Hoạt động để xem tiến độ và tải công cụ.',
-      'Open Archive in the sidebar and select a session and version. Workers lists the team by role. Activity shows the build timeline and lets you download the finished tool.')
+    return say('Mở Kho lưu trữ để xem phân công. Trong Trợ lý workflow, mở Hoạt động rồi chọn một lần chạy để xem kết quả.',
+      'Open Archive to see factory assignments. In the workflow assistant, open Activity and select a run to see its results.')
   if (intent === 'skills')
-    return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Để dùng lại, mở mục Của tôi và chọn Dùng trong Query.',
-      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set in My skills and select Use in Query.')
+    return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Mở kỹ năng vừa lưu trong nhóm Xử lý và chọn Dùng trong Query.',
+      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set under Skill sets and select Use in Query.')
   const task: Task | undefined = intent === 'summary' || intent === 'checklist' || intent === 'email' ? intent
     : previous?.waiting
   if (task) {
@@ -177,8 +177,8 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     return say('Mở Kho lưu trữ để xem nhà máy 3D. Trong mục Agent, chọn 3D để xem các bàn làm việc. Nhấn logo ATOMS để về tòa nhà.',
       'Open Archive for the 3D factory. In Agents, choose 3D to see the desks. Select the ATOMS logo to return to the building.')
   if (intent === 'builder')
-    return say('Mở Query, chọn Tạo agent và nhập “Tạo công cụ theo dõi chi phí”. Vào Canvas và chọn Chạy thử để kiểm tra. Trò chuyện ở đây không thay đổi agent.',
-      'Open Query, choose New agent and enter “Build an expense tracker”. Open Canvas and select Test workflow. This chat leaves your agents unchanged.')
+    return say('Mở Query, chọn Tạo agent và nhập “Tạo công cụ theo dõi chi phí”. Vào Canvas và chọn Chạy để kiểm tra. Trò chuyện ở đây không thay đổi agent.',
+      'Open Query, choose New agent and enter “Build an expense tracker”. Open Canvas and select Run. This chat leaves your agents unchanged.')
   if (intent === 'reminder')
     return say('Mình có thể soạn lời nhắc để bạn chép vào lịch. Bản demo không gửi thông báo.\n\n' + prompt,
       'Here is a reminder for your calendar. This demo cannot send notifications.\n\n' + prompt)

@@ -2,6 +2,7 @@ import { resultLine } from './recordCopy'
 import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
 import { useLanguage } from './language'
+import { employeeSession } from './employee'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -61,6 +62,7 @@ export function deskStatus(desk: Desk, record?: RecordState, vi = false) {
 }
 
 type PanelProps = {
+  configure?: boolean
   ops: Operations
   workflow: (id: string) => void
   selected: string
@@ -87,7 +89,7 @@ export function DeskPanel(props: PanelProps) {
         ) : (
           <Layers />
         )}
-        <strong>{current ? t('Quản lý agent', 'Manage agent') : t('Danh sách agent', 'Agents')}</strong>
+        <strong>{current ? t('Chi tiết agent', 'Agent details') : t('Danh sách agent', 'Agents')}</strong>
         <span className="flex" />
         <button onClick={close} aria-label={t('Đóng bảng', 'Close panel')}>
           <X />
@@ -146,9 +148,10 @@ export function DeskPanel(props: PanelProps) {
   )
 }
 
-function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: Desk }) {
+function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps & { desk: Desk }) {
+  const profile = employeeSession()
   const { vi, t } = useLanguage()
-  const [tab, switchTab] = useState<'Overview' | 'Configure' | 'History'>('Overview')
+  const [tab, switchTab] = useState<'Overview' | 'Configure' | 'History'>(configure ? 'Configure' : 'Overview')
   const record = ops.records[desk.id] ?? initialRecord(desk)
   const { settings, history, due } = record
   const rev = desk.session.versions[desk.version - 1]
@@ -246,7 +249,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
               className="open-tool"
               target={desk.bank ? '_self' : '_blank'}
               rel="noopener noreferrer"
-              href={'?tool=' + encodeURIComponent(desk.id) + '&version=' + desk.version}
+              href={'?tool=' + encodeURIComponent(desk.id) + '&version=' + desk.version + (profile ? '&profile='+profile : '')}
             >
               <ArrowUpRight />
               {t('Mở công cụ · v', 'Open tool · v')}{desk.version}
@@ -281,7 +284,7 @@ function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: 
 }
 
 type ResultProps = Pick<PanelProps, 'ops' | 'choose'> & { desk: Desk; record: RecordState; index: number }
-function Result({ ops, desk, record, index, choose }: ResultProps) {
+export function Result({ ops, desk, record, index, choose }: ResultProps) {
   const { vi, t } = useLanguage()
   const item = record.history[index]
   const next = ops.desks.find((d) => d.id === item.next)
@@ -370,7 +373,7 @@ function Config({
         <p>ACB · {reportLabelsFor(report, vi).join(' · ')} · {desk.bank?.profile[0].asOf}</p>
       ) : draft.action === 'report' ? (
         <p>
-          {t('Đếm số bản ghi và tính tổng từng cột số. Chọn “Mở công cụ” để thêm dữ liệu mẫu. Mỗi bản tải xuống lưu dữ liệu riêng.', 'Count entries and total numeric fields in this browser. Use Open tool to add synthetic records. Downloaded copies have separate storage.')}
+          {t('Đếm số bản ghi và tính tổng từng cột số. Chọn “Mở công cụ” để thêm dữ liệu mẫu. Mỗi bản tải xuống lưu dữ liệu riêng.', 'Count entries and total numeric fields for this version. Use Open tool to add synthetic records. Downloaded copies have separate storage.')}
         </p>
       ) : draft.action === 'package' ? (
         <p>{t('Tạo tệp HTML từ phiên bản mới nhất đã hoàn tất. Vào Lịch sử để tải tệp.', 'Build the latest successful version as standalone HTML. Download from the run history.')}</p>

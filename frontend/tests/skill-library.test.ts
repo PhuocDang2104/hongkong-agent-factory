@@ -12,16 +12,16 @@ describe('Skills/Tools and Query', () => {
 
   it('uses the same categories for planning and rules-only tools', () => {
     const groups = skillGroups([recipe])
-    expect(groups.map(group => group.name)).toEqual(['My skills', 'Sources', 'Processing', 'Intelligence', 'VNPT'])
+    expect(groups.map(group => group.name)).toEqual(['Sources', 'Processing', 'Intelligence', 'VNPT'])
     const items = groups.flatMap(group => group.items)
-    expect(items[0]).toBe(recipe)
-    expect(items.slice(1).sort()).toEqual(
+    expect(items.filter(item => typeof item !== 'string')).toEqual([recipe])
+    expect(items.filter(item => typeof item === 'string').sort()).toEqual(
       Object.keys(catalog).filter(key => !['recipe', 'context', 'operation', 'output'].includes(key)).sort(),
     )
-    expect(skillGroups([recipe], true)[3].items).toEqual(['vision'])
+    expect(skillGroups([recipe], true)[2].items).toEqual(['vision'])
     expect(skillGroups([recipe], true).at(-1)?.items).toEqual(['smartbotIn', 'smartbotReply', 'smartbotNotify'])
-    expect(skillGroups([recipe], false, 'tin noi bat')[0].items).toEqual([recipe])
-    expect(skillGroups([recipe], false, 'repeated rows')[2].items).toEqual(['unique'])
+    expect(skillGroups([recipe], false, 'tin noi bat')[1].items).toEqual([recipe])
+    expect(skillGroups([recipe], false, 'repeated rows')[1].items).toEqual(['unique'])
   })
 
   it('rejects stale changes, conflicting names and invalid stored sets', () => {
@@ -38,6 +38,8 @@ describe('Skills/Tools and Query', () => {
 
   it('copies a source with its data and executes new rules without bypassing model restrictions', () => {
     const copy = { ...craftRecipe('limit to 1', 'One line'), base: 'ocr' as const }
+    expect(skillGroups([copy], false, 'one line').at(-1)?.items).toEqual([copy])
+    expect(skillGroups([copy], true).flatMap(group => group.items)).not.toContain(copy)
     const output = block('output', 400, 0)
     const original = { nodes: [output], edges: [] }
     const graph = insertChoice(original, copy, undefined, 'scan')

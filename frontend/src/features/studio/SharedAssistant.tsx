@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, History, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from './language'
+import {recorderWorkspaceEnabled} from './deployment'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {useConversation, type AppView, type ChatTurn} from './conversation'
@@ -110,7 +111,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {extra}
       {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
         {t('Mở Skill Recorder','Open Skill Recorder')}<ArrowUpRight/></a>}
-      {canvas&&<a href={'/?view=workspace&lang='+language} className="sol-link">
+      {canvas&&recorderWorkspaceEnabled&&<a href={'/?view=workspace&lang='+language} className="sol-link">
         {t('Xem PA thao tác trong Workspace','Watch PA in Workspace')}<ArrowUpRight/></a>}
       {!turns.length&&!draftHint&&<div className="sol-welcome">
         <h2>{greeting}</h2>

@@ -1,0 +1,181 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+import pytest
+
+from factory.adapters.models.supplier import OpenAISupplier
+from factory.application.ports.studio import (
+    PROCUREMENT, SUPPLIER, Change, Conflict, SupplierConfig, TrackerCommand,
+)
+from factory.application.services.supplier import advance, due, idle
+from factory.domain.supplier import documents
+from factory.entrypoints.atomix import app
+
+
+NOW = datetime(2026, 12, 22, 1, tzinfo=UTC)
+
+
+def command(state, action, **kwargs):
+    return TrackerCommand(mutation=uuid4(), revision=state["revision"], action=action, **kwargs)
+
+
+def step(state, action, **kwargs):
+    return advance(state, command(state, action, **kwargs), NOW)[0]
+
+
+def preview(**kwargs):
+    return step(idle(), "preview", config=SupplierConfig(**kwargs))
+
+
+def test_join_uses_latest_review_and_keeps_source_links():
+    state = preview()
+    rows = state["rows"]
+    assert len(rows) == 10
+    assert [r["id"] for r in rows if r["ready"]] == ["AR-26002", "AR-26009", "AR-26010"]
+    assert rows[0]["risk"] == "In review"
+    assert rows[2]["status"] == "On hold" and not rows[2]["active"]
+    assert rows[3]["status"] == "Awaiting terms"
+    assert rows[4]["risk"] == "Expired"
+    assert rows[5]["status"] == "Missing data"
+    assert rows[6]["risk"] == "Blocked"
+    for row in rows:
+        assert len(row["sources"]) == 4
+        assert all(s["url"].endswith("/" + s["id"]) for s in row["sources"])
+
+
+def test_preview_filters_and_optional_nodes():
+    rows = preview(mail=False, minDays=7, limit=2, owner="rISK")["rows"]
+    assert [r["id"] for r in rows] == ["AR-26001", "AR-26005"]
+    assert all(len(r["sources"]) == 3 for r in rows)
+    rows = preview(activeOnly=True, sort="supplier")["rows"]
+    assert len(rows) == 9 and all(r["active"] for r in rows)
+    assert rows == sorted(rows, key=lambda r: r["supplier"])
+    for cfg in ({"gmail": False}, {"readyOnly": True}, {"minDays": 100}, {"reminderDays": 365}):
+        end = step(step(preview(**cfg), "run"), "review")
+        assert end["phase"] == "complete" and end["drafts"] == []
+
+
+def test_only_separate_per_draft_actions_can_deliver():
+    start = preview(language="vi")
+    with pytest.raises(Conflict):
+        step(start, "run", config=SupplierConfig(limit=5))
+    review = step(start, "run")
+    assert review["rows"] == start["rows"] and not review["drafts"]
+    state = step(review, "review")
+    assert len(state["drafts"]) == 6
+    first = state["drafts"][0]
+    assert first["to"].endswith("@acb.example") and "Chào" in first["body"]
+    key = first["id"]
+    with pytest.raises(Conflict):
+        step(state, "send", id=key)
+    approved = step(state, "approve", id=key, body="Please review 01234567890 test@test.example")
+    assert approved["drafts"][0]["body"] == "Please review [masked] [email]"
+    assert first["status"] == "pending"
+    with pytest.raises(Conflict):
+        step(approved, "send", id=state["drafts"][1]["id"])
+    sent = step(approved, "send", id=key)
+    assert sent["drafts"][0]["status"] == "sent"
+    with pytest.raises(Conflict):
+        step(sent, "send", id=key)
+    for draft in sent["drafts"][1:]:
+        sent = step(sent, "reject", id=draft["id"])
+    assert sent["phase"] == "complete"
+
+
+def test_stale_or_out_of_order_actions():
+    state = preview()
+    with pytest.raises(Conflict):
+        advance(state, command(idle(), "run"), NOW)
+    for action in ["run", "review", "schedule", "pause"]:
+        with pytest.raises(Conflict):
+            step(idle(), action)
+    with pytest.raises(Conflict):
+        step(state, "review")
+    with pytest.raises(Conflict):
+        step(step(state, "run"), "approve", id="AR-26001")
+
+
+def test_ict_schedule_guard_and_receipts():
+    tomorrow = NOW + timedelta(days=1)
+    reviewing = step(step(preview(), "run"), "schedule")
+    assert not due(reviewing, tomorrow)
+    assert not due(step(reviewing, "review"), tomorrow)
+    done = step(step(step(preview(gmail=False), "run"), "review"), "schedule")
+    assert not due(done, NOW)
+    assert not due(done, tomorrow - timedelta(seconds=1))
+    assert due(done, tomorrow)
+    assert not due(step(done, "pause"), tomorrow)
+    next_run, receipt = advance(done, command(done, "run"), tomorrow, automatic=True)
+    assert next_run["runId"] != done["runId"]
+    assert next_run["phase"] == "review" and not due(next_run, tomorrow)
+    assert receipt["status"] == "REVIEW" and receipt["trigger"] == "Daily run"
+    assert all(r["supplier"] not in str(receipt) for r in done["rows"])
+
+
+@pytest.mark.parametrize("payload", [
+    {"action": "preview"}, {"action": "approve"}, {"action": "approve", "id": "AR-26001", "body": " "},
+    {"action": "send", "id": "AR-26001", "body": "changed"}, {"action": "sign"},
+    {"action": "run", "rows": []}, {"action": "review", "config": {}},
+    {"action": "preview", "config": {"limit": 0}}, {"action": "preview", "config": {"hour": 24}},
+    {"action": "preview", "config": {"reminderDays": -1}}, {"action": "preview", "config": {"minDays": 366}},
+])
+def test_invalid_command(payload):
+    with pytest.raises(ValidationError):
+        command(idle(), **payload)
+
+
+def test_generic_workspace_protection():
+    Change(id=uuid4(), base=1, items={"supplierConfig": SupplierConfig().model_dump(),
+                                     "supplierPositions": {"sheet": {"x": 15, "y": 30}},
+                                     "session:" + SUPPLIER: {"id": SUPPLIER, "messages": [], "versions": []}})
+    for key, body in [("tracker", idle()), ("supplierConfig", {"readyOnly": "false"}), ("supplierConfig", {}),
+                      ("supplierPositions", {"bogus": {"x": 0, "y": 0}}),
+                      ("flow:" + SUPPLIER, {"nodes": [], "edges": []}), ("rows:" + SUPPLIER + ":1", [])]:
+        with pytest.raises(ValidationError):
+            Change(id=uuid4(), base=1, items={key: body})
+    with pytest.raises(ValidationError):
+        Change(id=uuid4(), base=1, items={}, runs=[{"desk": SUPPLIER, "receipt": {
+            "at": 1, "version": 1, "trigger": "Run", "action": "sourcing", "summary": "ok",
+            "lines": [], "next": "", "status": "COMPLETED"}}])
+
+
+def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):
+    model = OpenAISupplier()
+    calls = []
+
+    def request(docs):
+        calls.append(docs)
+        if len(calls) == 1:
+            raise ValueError("unavailable")
+        return docs
+
+    monkeypatch.setattr(model, "request", request)
+    assert model.summarize(False) == model.summarize(False) == {}
+    assert len(calls) == 1 and not any(k.startswith("EM-") for k in calls[0])
+    assert model.summarize(True) == documents(True)
+    assert "Lotus Storage" not in str(calls) and "Mai Linh" not in str(calls)
+
+
+def test_authorized_source_and_tracker_api(monkeypatch):
+    class Store:
+        def tracker(self, user, token, cmd=None):
+            assert user == PROCUREMENT and token == "ok"
+            return preview()
+
+    monkeypatch.setattr(app.state, "studio", Store(), raising=False)
+    c = TestClient(app, base_url="https://testserver")
+    path = "/api/v1/studio/tracker"
+    link = path + "/source/AR-26001"
+    assert c.get(link).status_code == 401
+    c.cookies.set("__Host-atoms-procurement", "ok")
+    c.cookies.set("__Host-atoms-atm", "other")
+    assert c.get(link).status_code == 200
+    assert c.get(path + "/source/AR-00000").status_code == 404
+    assert c.get(path).status_code == 403
+    c.headers.update({"X-Atoms-Client": "studio", "X-Atoms-Account": "linh.nn@acb.example"})
+    assert c.get(path).status_code == 403
+    c.headers.update({"X-Atoms-Account": PROCUREMENT})
+    assert c.get(path).status_code == 200
+    assert c.post(path, json=command(idle(), "preview", config={}).model_dump(mode="json")).status_code == 200

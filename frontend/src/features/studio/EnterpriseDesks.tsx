@@ -41,7 +41,7 @@ function Review({item}:{item:Approval}) {
   </section>
 }
 
-function RunReport({run}:{run:Run}) {
+export function RunReport({run}:{run:Run}) {
   const {data} = useServer()
   const [selected,inspect] = useState<number>()
   const {rows=[],evidence=[],...rest} = run.result

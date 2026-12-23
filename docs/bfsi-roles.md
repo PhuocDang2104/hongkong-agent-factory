@@ -4,7 +4,7 @@
 
 ## Cách trình diễn
 
-Bấm **Đăng nhập** bằng tài khoản điền sẵn. Chọn **Agent** trên thanh bên. Mỗi vị trí có ba agent dựng sẵn. Chọn **Chạy** để xem ba dòng đầu, **Xem lịch sử** để xem hết kết quả. Mở **Hồ sơ và quy định** để tìm mã chứng từ, tải PDF tiếng Anh hoặc DOCX tiếng Việt. Chuyển sang **Sơ đồ** để xem quy định liên quan. Đổi vị trí bằng cách đăng xuất rồi chọn tài khoản khác.
+Trang đăng nhập điền sẵn tài khoản mua sắm. Hai liên kết ATM và tuân thủ ở trên mở tài khoản dành cho kiểm thử. Đăng xuất trước khi đổi tài khoản. Mỗi vị trí có ba agent dựng sẵn. Sau khi vào tầng Agents, chọn **2D → Chạy** để xem tóm tắt và **Xem lịch sử** để đọc kết quả. Mở **Cơ sở dữ liệu và hạ tầng** để chọn nhóm hồ sơ, tìm mã chứng từ và tải PDF tiếng Anh hoặc DOCX tiếng Việt.
 
 | Vị trí | Nhân sự diễn tập | Đăng nhập | Hồ sơ nghiệp vụ |
 | --- | --- | --- | ---: |
@@ -12,7 +12,7 @@ Bấm **Đăng nhập** bằng tài khoản điền sẵn. Chọn **Agent** trê
 | Vận hành ATM | Nguyễn Ngọc Linh · ATM-021 | `linh.nn@acb.example` | 185 |
 | Giám sát tuân thủ | Lê Thanh Vy · CMP-008 | `vy.lt@acb.example` | 105 |
 
-Với hai vị trí mới, chọn **Tạo agent** để thử bài nâng cao. Gửi câu mẫu trong bảng bên dưới, đợi hoàn tất và mở Agent để chạy bàn mới. Phiên đăng nhập và lịch sử thuộc trình duyệt. Bộ kiểm thử dựng bàn bổ sung trong phiên riêng.
+Với hai vị trí mới, chọn **Tạo agent** để thử bài nâng cao. Gửi câu mẫu trong bảng bên dưới, đợi hoàn tất và mở Agent để chạy bàn mới. Cùng một tài khoản thấy chung agent, Query và lịch sử chạy trên các máy. [Hướng dẫn chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập). Bộ kiểm thử dùng vùng dữ liệu tạm riêng.
 
 ## Vì sao chọn hai vị trí này
 
@@ -66,6 +66,6 @@ Nguồn gồm 24 phát hiện, 24 hành động khắc phục, 20 bằng chứng
 ## Dữ liệu và giới hạn
 
 - Các báo cáo thực thi quy tắc xác định trong trình duyệt. Câu Query khớp nhóm tác vụ hỗ trợ. Kết quả cần người kiểm soát quyết định. Không có chuyển tiền, hoàn tiền, gửi thư, thay đổi quyền hay quyết định tín dụng.
-- API công khai trả bộ dữ liệu diễn tập theo vai trò. Tham số chọn vị trí và việc tách bộ nhớ trình duyệt chỉ phục vụ trình diễn. Không nhập tài liệu thật. Kho riêng có kiểm quyền, chỉ mục vector và Neo4j được kiểm thử qua môi trường Enterprise riêng biệt.
+- API công khai trả bộ dữ liệu diễn tập theo vai trò. Phiên đăng nhập do máy chủ cấp quyết định tài khoản được đọc và ghi trong Studio. Thông tin đăng nhập diễn tập được điền sẵn. Không nhập tài liệu thật. Kho riêng có kiểm quyền, chỉ mục vector và Neo4j được kiểm thử qua môi trường Enterprise riêng biệt.
 - Phép tính dùng VND nguyên, so theo ngày chốt. Quy tắc tuổi phiếu đếm các ngày thứ Hai đến thứ Sáu sau ngày tiếp nhận trong kỳ mẫu. Dự báo tiếp quỹ là phép tính bình quân ngắn hạn. Chưa hiệu chỉnh bằng lịch nghỉ, mùa vụ hoặc dữ liệu sản xuất.
 - [Nguồn dữ liệu mới](../backend/src/factory/bfsi.py) · [Quy tắc xử lý](../frontend/src/features/studio/bfsi.ts) · [Ca biên](../frontend/tests/bfsi.test.ts) · [Kịch bản trình duyệt](../tests/e2e/bfsi.spec.ts) · [Đánh giá kho tri thức](../backend/src/factory/sovereign/acb_edition.py).

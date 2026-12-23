@@ -198,9 +198,9 @@ const fragmentShader=`${lightShader}
 
 // The drifting light breaks glass detail into screen-aligned samples.
 const glassFragment=`${lightShader}
- uniform sampler2D artwork;
+ uniform sampler2D artwork,portraitMask;
  uniform vec2 resolution;
- uniform float opacity,front,pitch;
+ uniform float opacity,front,pitch,product,shine,lean;
  varying vec2 vUv;
  float spot(vec2 p,vec2 center,vec2 size){
     vec2 v=(p-center)/size;
@@ -220,8 +220,8 @@ const glassFragment=`${lightShader}
     float area=illumination(samplePoint);
     float eyes=spot(screen,vec2(.414,.309),vec2(.125,.104))*front;
     float face=spot(screen,vec2(.455,.374),vec2(.187,.294))*front;
-    area*=1.-.74*eyes;
-    float blur=-.38+(1.-front)*1.18+.68*area;
+    area*=(1.-.74*eyes)*(1.-product*.82);
+    float blur=mix(-.38+(1.-front)*1.18+.68*area,-.49+(1.-front)*.56,product);
     vec4 ink=texture2D(artwork,uv,blur);
     vec4 blocks=texture2D(artwork,quantized,.58);
     ink=mix(ink,blocks,smoothstep(.26,.945,area)*.83);
@@ -230,28 +230,42 @@ const glassFragment=`${lightShader}
     float radius=.025+area*.275;
     float holes=1.-smoothstep(radius-.086,radius+.086,hole);
     float melt=1.-holes*smoothstep(.05,.42,area)*.96;
-    float reflection=.49+.28*look.x+.12*look.y;
+    float reflection=.49+mix(.28*look.x+.12*look.y,lean,product);
     float gleam=pow(max(0.,1.-abs(.8*uv.x+.27*uv.y-reflection)*2.2),3.);
+    // A single reflection passes over the glass as the card turns forward.
+    float sweep=product*(1.-smoothstep(.01,.185,abs(uv.x+.32*uv.y-mix(-.2,1.52,shine))));
     vec3 glassColor=mix(vec3(.752,.826,.932),vec3(1.),.36+.41*gleam+.15*(1.-uv.y));
     float glassAlpha=mix(.92,.50,face)*(.99-.45*eyes);
     float rim=1.-smoothstep(.001,.007+edge,abs(dist));
     glassColor=mix(glassColor,vec3(1.),rim*.89);
+    glassColor=mix(glassColor,vec3(1.),.78*sweep);
     float detail=ink.a*(1.-eyes*.64)*(1.-face*.08);
     float alpha=detail+glassAlpha*(1.-detail);
-    vec3 color=ink.rgb*detail+glassColor*glassAlpha*(1.-detail);
+    vec3 color=mix(ink.rgb,vec3(1.),.21*sweep)*detail+glassColor*glassAlpha*(1.-detail);
     float shadow=.179*exp(-max(0.,dist)*36.)*(.42+.58*uv.y);
     vec4 outColor=mix(vec4(vec3(.055,.12,.235)*shadow,shadow),vec4(color,alpha),windowMask);
+    // Wrap the outer edge around the shoulder first. Sorting the whole
+    // rectangle across the portrait in one frame would make it pop.
+    if(product>.5 && front>0. && front<1.){
+       vec2 at=screen;
+       at.y-=.15*smoothstep(.65,1.15,at.y);
+       vec3 plate=textureLod(portraitMask,at,0.).rgb;
+       float body=smoothstep(.005,.055,1.-dot(plate,vec3(.27,.62,.11)));
+       float outside=screen.x<.5?1.-uv.x:uv.x;
+       float wrap=smoothstep(.0,.52,front+.42*outside-.43);
+       outColor*=1.-body*(1.-wrap);
+    }
     gl_FragColor=outColor*opacity*melt;
  }`;
 
-function addPanes(stage,cards,drawPanel,lighting){
+function addPanes(stage,cards,drawPanel,lighting,portraitMask){
  const plane=new T.PlaneGeometry(1.22,1.22);
  const resolution=new T.Vector2();
  const panes=cards.map(item=>{
    const texture=document.createElement('canvas');texture.width=512;texture.height=336;
    const art=new T.CanvasTexture(texture);
    art.flipY=false;art.premultiplyAlpha=true;art.minFilter=T.LinearMipmapLinearFilter;
-   const uniforms={...lighting,artwork:{value:art},resolution:{value:resolution},pitch:{value:5},opacity:{value:0},front:{value:0}};
+   const uniforms={...lighting,portraitMask,artwork:{value:art},resolution:{value:resolution},pitch:{value:5},opacity:{value:0},front:{value:0},product:{value:item.product?1:0},shine:{value:0},lean:{value:0}};
    const material=new T.ShaderMaterial({
      uniforms,fragmentShader:glassFragment,depthWrite:false,depthTest:false,
      transparent:true,premultipliedAlpha:true,side:T.DoubleSide,forceSinglePass:true,
@@ -276,21 +290,23 @@ function addPanes(stage,cards,drawPanel,lighting){
     }
     lang=initialLanguage;
  }
- function update(w,visible){
+ function update(w,approach){
    resolution.set(w,w*2/3);
    const langNow=document.documentElement.lang;
    for(const {mesh,item,texture,art,uniforms} of panes){
       if(lang!==langNow){drawPanel(texture,item);art.needsUpdate=true}
       const {x,y,depth,size,yaw,pitch,tilt,front,opacity}=item;
-      mesh.visible=visible&&opacity>.001;
+      mesh.visible=(item.product||approach<.84)&&opacity>.001;
       if(!mesh.visible)continue;
       const unit=1-depth/1.18;
       mesh.position.set((x-.5)*unit,(.5-y)*unit*2/3,depth);
       mesh.rotation.set(pitch,yaw,-tilt,'ZXY');
       mesh.scale.set(size,size*.65625,1);
-      mesh.renderOrder=depth;
+      mesh.renderOrder=item.product&&front>0?1+depth:depth;
       uniforms.opacity.value=opacity;
       uniforms.front.value=front;
+      uniforms.shine.value=item.shine??0;
+      if(item.product)uniforms.lean.value=.72*item.leanX+.42*item.leanY;
       uniforms.pitch.value=Math.max(5,w/224);
    }
    lang=langNow;
@@ -340,13 +356,14 @@ function addMark(stage){
  }
  group.renderOrder=2;
  stage.add(group);
- return function update(amount,time,small){
+ return function update(amount,time,small,span){
    group.visible=amount>.001;
    if(!group.visible)return;
    material.uniforms.fade.value=amount;
    const t=time*.001;
-   group.position.set(small?-.144:-.132,-.108+.003*Math.sin(t*1.15),.238);
-   group.scale.setScalar((small?.061:.063)*(.37+amount*.63));
+   const fit=Math.min(1,innerWidth/(span*1.39));
+   group.position.set(small?-.156:-.098*fit,(small?.009:-.099)+.003*Math.sin(t*1.15),.238);
+   group.scale.setScalar((small?.029:.043*fit)*(.37+amount*.63));
    group.rotation.set(.15*Math.sin(t*.9),.26*Math.cos(t*.83)+(1-amount)*2.7,.088*Math.sin(t*.61));
  };
 }
@@ -363,7 +380,7 @@ export async function makeFigure(canvas,image,cards,drawPanel,field){
  lightTexture.minFilter=lightTexture.magFilter=T.LinearFilter;
  const lighting={lightMapField:{value:lightTexture},bounds:{value:field.bounds},look:{value:field.mouse}};
  let lastLight=-1;
- const panes=addPanes(stage,cards,drawPanel,lighting),updateMark=addMark(stage);
+ const updateMark=addMark(stage);
  const map=img=>{
     const texture=new T.Texture(img);
     texture.flipY=false;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
@@ -382,6 +399,7 @@ export async function makeFigure(canvas,image,cards,drawPanel,field){
     [391,390,118,343,230,391,120,347,389,458,339,381]
  ];
  const uniforms={...lighting,profile:{value:new T.Vector4()},travel:{value:new T.Vector4()},jacket:{value:new T.Vector4()},mandible:{value:new T.Vector2()},front:map(image),turn:map(reverse),reveal:{value:1},progress:{value:0},connect:{value:0}};
+ const panes=addPanes(stage,cards,drawPanel,lighting,uniforms.front);
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    uniforms,fragmentShader,depthWrite:false,depthTest:false,transparent:true,premultipliedAlpha:true,
    vertexShader:'varying vec2 coord; void main(){coord=vec2(uv.x,(1.-uv.y)*1.15);gl_Position=vec4(position,1.);}'
@@ -407,9 +425,9 @@ export async function makeFigure(canvas,image,cards,drawPanel,field){
     uniforms.connect.value=approach;
     uniforms.reveal.value=field.reveal;
     if(lastLight!==field.version){lightTexture.needsUpdate=true;lastLight=field.version}
-    panes.update(w,approach<.84);
+    panes.update(w,approach);
     const amount=T.MathUtils.smoothstep(approach,.31,.91)*(1-T.MathUtils.smoothstep(p,.018,.251));
-    updateMark(amount,time,small);
+    updateMark(amount,time,small,width);
     last=frame;uniforms.progress.value=frame;gl.render(stage,camera);
     canvas.parentNode.classList.add('has-gl');
     canvas.style.opacity=1;image.style.opacity=0;return true;

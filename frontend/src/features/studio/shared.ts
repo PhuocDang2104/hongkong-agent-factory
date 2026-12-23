@@ -1,0 +1,237 @@
+import { employeeSession, staff } from './employee'
+import type { Session } from './factory'
+import type { Receipt, Registry } from './operations'
+import { supplierId, type Tracker, type Command } from './supplier/types'
+
+type Items = Record<string, unknown>
+type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
+export type RunEntry = { desk: string; receipt: Receipt }
+export const rowsKey = (desk: string, version: number) => 'rows:'+desk+':'+version
+type Patch = { items: Items; runs: RunEntry[] }
+type Listener = (changed: Set<string>) => void
+type Status = 'saved' | 'saving' | 'offline' | 'conflict' | 'rejected' | 'expired'
+const path = '/api/v1/studio/'
+const headers = { 'X-Atoms-Client': 'studio', 'Content-Type': 'application/json' }
+
+export async function signIn(username: string, password: string) {
+  const res = await fetch(path+'login', {
+    method: 'POST', headers, body: JSON.stringify({username,password}), signal: AbortSignal.timeout(10000),
+  })
+  if (res.status === 401) return false
+  if (!res.ok) throw Error('Sign in failed')
+  return true
+}
+
+function canonical(value: unknown) {
+  return JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k,v[k]])) : v)
+}
+export function equal(a: unknown, b: unknown) {
+  return a === b || canonical(a) === canonical(b)
+}
+
+function apply(state: Snapshot, patch: Patch): Snapshot {
+  const history = {...state.history}
+  for (const {desk,receipt} of patch.runs)
+    history[desk] = [receipt, ...(history[desk] ?? [])].slice(0,15)
+  return {version:state.version, items:{...state.items, ...patch.items}, history}
+}
+
+class ApiError extends Error {
+  constructor(readonly code: number) { super('Studio request failed') }
+}
+
+type Pending = Patch & { id: string; resolve: (ok: boolean) => void }
+
+// Never mix an account snapshot with localStorage. Only unsent edits are optimistic.
+// Polls and commits share one queue. A lost response retries the same mutation ID.
+export class AccountStore {
+  private base: Snapshot = {version:-1, items:{}, history:{}}
+  private staged = this.base
+  private pending: Pending[] = []
+  private listeners = new Set<Listener>()
+  private busy = false
+  private timer = 0
+  private state: Status = 'saved'
+  constructor(private username: string) {}
+  get status() { return this.state }
+  private notify(keys = new Set<string>()) {
+    for (const fn of this.listeners) fn(keys)
+  }
+  subscribe(fn: Listener) {
+    this.listeners.add(fn)
+    return () => { this.listeners.delete(fn) }
+  }
+  read<T>(key: string) { return this.staged.items[key] as T | undefined }
+  sessions() {
+    return Object.entries(this.staged.items).filter(([key]) => key.startsWith('session:'))
+      .map(([,value]) => value as Session)
+      .sort((a,b) => (b.messages.at(-1)?.time ?? 0) - (a.messages.at(-1)?.time ?? 0))
+  }
+  registry(): Registry {
+    const records: Registry = {}
+    for (const [key,value] of Object.entries(this.base.items)) {
+      if (!key.startsWith('desk:')) continue
+      const id = key.slice(5)
+      records[id] = {...value as Registry[string], history:this.base.history[id] ?? []}
+    }
+    const history = this.base.history[supplierId]
+    if (history && !records[supplierId]) records[supplierId] = {
+      edit:0, history, due:0, seen:[],
+      settings:{action:'report',keywords:'',source:'',next:'',frequency:'off',clock:'08:00'},
+    }
+    return records
+  }
+  async tracker(command: Command, revision: number): Promise<Tracker> {
+    if (this.pending.length || this.state !== 'saved') throw Error('sync')
+    const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
+    try {
+      return await this.request('tracker','POST',body)
+    } finally {
+      this.refresh()
+    }
+  }
+  private async request(url: string, method = 'GET', body?: string) {
+    const r = await fetch(path + url, {
+      method, body, headers: {...headers, 'X-Atoms-Account':this.username},
+      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : 10000),
+      keepalive: !!body && body.length < 16000,
+    })
+    if (!r.ok) throw new ApiError(r.status)
+    return r.status === 204 ? undefined : r.json()
+  }
+  private async fetchState() {
+    const remote: Snapshot | undefined = await this.request('workspace?since=' + this.base.version)
+    if (!remote) return
+    const keys = new Set(Object.keys(remote.items).filter(key => !equal(this.base.items[key],remote.items[key])))
+    if (!equal(this.base.history,remote.history)) keys.add('runs')
+    // A request arriving during a poll must still be checked against its original base.
+    // Reject dependent edits together, but keep unrelated work queued. Two manual
+    // runs can initialize the same desk. A scheduled tick must never run twice.
+    const rejected = new Set<string>()
+    this.pending = this.pending.filter(p => {
+      const conflict = Object.keys(p.items).some(key => rejected.has(key) ||
+        (keys.has(key) && !equal(p.items[key],remote.items[key]))) ||
+        p.runs.some(({desk,receipt}) => {
+          const config = 'desk:'+desk
+          return rejected.has(config) || keys.has('session:'+desk) ||
+            (receipt.action === 'report' && keys.has(rowsKey(desk,receipt.version))) ||
+            (keys.has(config) && (receipt.trigger === 'Scheduled' || !equal(p.items[config],remote.items[config]))) ||
+            (receipt.trigger === 'Canvas' && keys.has('flow:'+desk))
+        })
+      if (!conflict) return true
+      for (const key of Object.keys(p.items)) {
+        rejected.add(key)
+        keys.add(key)
+      }
+      p.resolve(false)
+      this.state = 'conflict'
+      return false
+    })
+    this.base = remote
+    this.staged = this.pending.reduce<Snapshot>(apply,remote)
+    this.notify(keys)
+  }
+  private drop(status: Status, keys: Set<string>) {
+    for (const change of this.pending) {
+      for (const key of Object.keys(change.items)) keys.add(key)
+      change.resolve(false)
+    }
+    this.pending = []
+    this.staged = this.base
+    this.state = status
+  }
+  private async drain() {
+    if (this.busy || this.state === 'expired') return
+    this.busy = true
+    try {
+      if (!this.pending.length) await this.fetchState()
+      let attempts = 0
+      while (this.pending.length) {
+        const p = this.pending[0]
+        const body = JSON.stringify({id:p.id,base:this.base.version,items:p.items,runs:p.runs})
+        try {
+          const {version} = await this.request('workspace','PUT',body)
+          this.base = {...apply(this.base,p),version}
+          this.pending.shift()
+          this.staged = this.pending.reduce<Snapshot>(apply,this.base)
+          p.resolve(true)
+          if (p.runs.length || Object.keys(p.items).some(key=>key.startsWith('desk:'))) this.notify(new Set(['runs']))
+          attempts = 0
+        } catch (e) {
+          if (!(e instanceof ApiError)) throw e
+          if (e.code === 409 && attempts++ < 3) {
+            await this.fetchState()
+            continue
+          }
+          if (![409,413,422].includes(e.code)) throw e
+          const keys = new Set<string>()
+          this.drop(e.code === 409 ? 'conflict' : 'rejected',keys)
+          this.notify(keys)
+          break
+        }
+      }
+      if (this.state === 'saving' || this.state === 'offline') this.state = 'saved'
+    } catch (e) {
+      this.state = e instanceof ApiError && e.code === 401 ? 'expired' : 'offline'
+      // Actions must never report success on a transport error. Keep edits for retry.
+      for (const pending of this.pending) pending.resolve(false)
+    } finally {
+      this.busy = false
+      this.notify()
+    }
+  }
+  write(changes: Items, runs: RunEntry[] = []) {
+    const items = Object.fromEntries(Object.entries(changes).filter(([k,v])=>!equal(this.staged.items[k],v)))
+    if (!Object.keys(items).length && !runs.length) return Promise.resolve(true)
+    if (this.state === 'expired') return Promise.resolve(false)
+    const result = new Promise<boolean>(resolve => {
+      const patch = {items,runs,id:crypto.randomUUID(),resolve}
+      this.staged = apply(this.staged,patch)
+      this.pending.push(patch)
+    })
+    this.state = 'saving'
+    this.notify()
+    queueMicrotask(this.refresh)
+    return result
+  }
+  refresh = () => { void this.drain() }
+  dismiss() { this.state = 'saved'; this.notify() }
+  private onUnload = (e: BeforeUnloadEvent) => {
+    if (this.pending.length) { e.preventDefault(); e.returnValue = true }
+  }
+  async start() {
+    await this.fetchState()
+    this.timer = window.setInterval(() => {
+      if (!document.hidden || this.pending.length) this.refresh()
+    },3500)
+    window.addEventListener('focus',this.refresh)
+    window.addEventListener('pageshow',this.refresh)
+    window.addEventListener('beforeunload',this.onUnload)
+  }
+  async logout() {
+    if (this.pending.length) {
+      this.refresh()
+      for (let i=0;i<100 && this.pending.length;i++) await new Promise(r=>setTimeout(r,50))
+      if (this.pending.length && this.state !== 'expired') return false
+    }
+    if (this.state !== 'expired') await this.request('logout','POST')
+    clearInterval(this.timer)
+    return true
+  }
+}
+
+export let account: AccountStore | undefined
+let opening: Promise<void> | undefined
+export async function connectAccount(role = employeeSession()) {
+  if (!role || account) return
+  if (!opening) {
+    const store = new AccountStore(staff[role].username)
+    opening = store.start().then(()=>{ account = store }).catch(e=>{
+      opening = undefined
+      if (e instanceof ApiError && e.code === 401) location.replace('/login?role='+role)
+      throw e
+    })
+  }
+  await opening
+}

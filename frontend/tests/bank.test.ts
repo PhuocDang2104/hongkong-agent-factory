@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exceptions, lookup, parsePosts, reportFor, review, watch, type Bank } from '../src/features/studio/bank'
+import { recordGroups } from '../src/features/studio/bankRecords'
 import { collectForRun, defaultWorkflow, execute, initialRecord, type Desk } from '../src/features/studio/operations'
 import { checkGraph } from '../src/features/studio/pipeline'
 import { template } from '../src/features/studio/composer'
@@ -40,6 +41,19 @@ describe('Infrastructure desk controls', () => {
     const b = sample()
     expect(review(b,b.requests[0],true)).toEqual([])
     expect(lookup(b,'Kiểm tra PR-26-001',true)).toContain('Chờ kiểm soát')
+  })
+  it('explains duplicate and expired quotes while retaining the desk receipt format', () => {
+    const b = sample()
+    b.quotes[1].vendor = 'SUP-01'
+    const row = recordGroups(b, false).requests.rows[0]
+    expect(row.related).toEqual(['MS-01'])
+    expect(row.issues).toEqual(['3 valid quotes from 2 of 3 required suppliers.'])
+    expect(review(b, b.requests[0], false)).toEqual(['MS-01 · Verify quotes · 2/3 suppliers'])
+    b.quotes[1].vendor = 'SUP-02'
+    b.quotes[1].validTo = '2026-12-21'
+    const expired = recordGroups(b, true).requests.rows[0]
+    expect(expired.issues?.[0]).toContain('1 báo giá hết hạn')
+    expect(expired.quotes).toHaveLength(3)
   })
   const cases: [string, string, (b:Bank) => void][] = [
     ['same maker', 'KS-03', b => b.requests[0].checker='A'],

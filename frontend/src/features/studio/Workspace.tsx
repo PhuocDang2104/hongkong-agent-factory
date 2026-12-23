@@ -14,7 +14,6 @@ import {
   ClipboardList,
   CodeXml,
   Compass,
-  Download,
   LoaderCircle,
   MessageSquare,
   MonitorCog,
@@ -23,7 +22,7 @@ import {
 } from 'lucide-react'
 import { mascots } from '@/plugins/office3d/atomix/Mascots'
 import { Portrait } from './Portrait'
-import { download, starter, type Run, type Person } from './factory'
+import { starter, type Run, type Person } from './factory'
 import type { Workshop } from './useWorkshop'
 import { useLanguage } from './language'
 import { stamp } from './model'
@@ -98,22 +97,6 @@ export function SessionSelect({ work, compact = false }: { work: Workshop; compa
         </label>
       )}
     </div>
-  )
-}
-export function DownloadTool({ run }: { run: Run }) {
-  const { t } = useLanguage()
-  const label = t('Tải công cụ', 'Download tool')
-  return (
-    <button
-      className="light-button download"
-      title={label}
-      aria-label={label}
-      disabled={!run.ready}
-      onClick={() => run.revision && download(run.revision.spec, run.session.id, run.version)}
-    >
-      <Download />
-      <span>{label}</span>
-    </button>
   )
 }
 function timeFor(run: Run, t: number) {

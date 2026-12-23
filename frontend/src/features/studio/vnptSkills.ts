@@ -1,4 +1,6 @@
 import { clean } from './composer'
+import type { Bank } from './bank'
+import { previewRag } from './smartbotRag'
 
 export const channels = ['Zalo', 'Facebook', 'Viber', 'Telegram'] as const
 export type Channel = typeof channels[number]
@@ -17,6 +19,7 @@ export const vnptSkills = {
   vnSocial: ['vnSocial Account', 'Trending topics', '#7754cd'],
   sentiment: ['Sentiment Analysis API', 'Post → Sentiment', '#7754cd'],
   smartbotIn: ['SmartBot · Ingest', 'Message → Flow', '#1260b7'],
+  smartbotRag: ['SmartBOT RAG', 'Question → Cited answer', '#1260b7'],
   smartbotReply: ['SmartBot · Reply', 'Response preview', '#1260b7'],
   smartbotNotify: ['SmartBot · Notify', 'Notification preview', '#1260b7'],
 } as const
@@ -47,6 +50,9 @@ export const details: Record<VnptSkill, { family: string; help: string; sample?:
     family: bot, help: 'Đưa tin nhắn mẫu từ Zalo, Facebook, Viber hoặc Telegram vào luồng chính.',
     sample: 'Tôi cần kiểm tra tình trạng hồ sơ mẫu TF-1041.',
   },
+  smartbotRag: {
+    family: 'SmartBot · Knowledge', help: 'Tra cứu câu hỏi theo mã hoặc chủ đề. Trả lời kèm nguồn tài liệu được phép xem.',
+  },
   smartbotReply: { family: bot, help: 'Xem trước phản hồi của agent trên Zalo, Facebook, Viber hoặc Telegram.' },
   smartbotNotify: { family: bot, help: 'Tạo bản nháp thông báo cho Zalo, Facebook, Viber hoặc Telegram.' },
 }
@@ -64,7 +70,8 @@ export function skillInfo(key: VnptSkill) {
 }
 
 // Deterministic previews only. Never dereference a file, URL, contact or provider account.
-export function previewVnpt(key: VnptSkill, rows: string[], sample = '', channel: Channel = 'Zalo'): string[] {
+export function previewVnpt(key: VnptSkill, rows: string[], sample = '', channel: Channel = 'Zalo',
+  policies?: Bank['policies']): string[] {
   if (channelSkill(key) && !isChannel(channel)) throw Error('Choose a SmartBot channel.')
   const input = vnptSource(key) ? sample.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : rows
   if (vnptSource(key) && !input.length) throw Error('Add sample data to ' + vnptSkills[key][0] + '.')
@@ -96,6 +103,8 @@ export function previewVnpt(key: VnptSkill, rows: string[], sample = '', channel
       })
     case 'smartbotIn':
       return input.map(line => '[' + channel + ' · Inbound] ' + line)
+    case 'smartbotRag':
+      return previewRag(input, policies)
     case 'smartbotReply':
     case 'smartbotNotify': {
       const action = key === 'smartbotReply' ? 'Reply' : 'Notify'

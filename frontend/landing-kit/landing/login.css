@@ -18,7 +18,7 @@
   mask-image:radial-gradient(ellipse 34% 62% at 74% 51%,transparent 42%,#0001 74%,#0009 100%)
 }
 .signin-page :where(button,a):not(.provider-option) svg,
-.signin-page .input-row>svg,.signin-page #role-field>svg{
+.signin-page .input-row>svg{
   fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round
 }
 .signin-page header{
@@ -53,7 +53,7 @@
   font:400 16px/1.4 var(--tour-font);letter-spacing:-.02em
 }
 .account-content [hidden]{display:none}
-.account-content :is(button,input,a,select){font:inherit;letter-spacing:inherit}
+.account-content :is(button,input,a){font:inherit;letter-spacing:inherit}
 .account-content form{animation:arrive-in .62s .04s cubic-bezier(.18,.75,.25,1) both}
 @keyframes arrive-in{from{opacity:0;transform:translateY(14px)}}
 .account-content h1{
@@ -61,69 +61,7 @@
   margin:0 0 28px -.045em;text-wrap:balance
 }
 html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
-#role-field{
-  position:relative;display:flex;gap:13px;align-items:center;
-  padding:15px 16px;margin-bottom:24px;border-radius:17px;
-  background:#f3f6fc;transition:background .2s,box-shadow .2s
-}
-#role-field:hover{background:#ebf1fc}
-#staff-avatar,.role-badge{
-  flex:none;width:42px;aspect-ratio:1;display:grid;place-items:center;
-  font-size:15px;font-weight:600;letter-spacing:-.035em;
-  background:#dde8ff;color:#2454c7;border-radius:50%
-}
-:is(#role-field[data-role=procurement] #staff-avatar,option[value=procurement] .role-badge){
-  background:#eee9ff;color:#6542bc
-}
-:is(#role-field[data-role=atm] #staff-avatar,option[value=atm] .role-badge){
-  background:#d9f4eb;color:#14775c
-}
-.staff-details{display:grid;gap:2px;min-width:0}
-#staff-title{font-size:15.5px;font-weight:570;line-height:1.35}
-#staff-caption{font-size:13px;line-height:1.45;color:#626c7c;letter-spacing:-.012em}
-.short-account{display:none}
-#role-field>svg{width:21px;height:21px;flex:none;margin-left:auto;color:#4f5c72;transition:rotate .18s}
-/* Preserve the native select's keyboard, touch and screen reader behaviour. */
-#staff-role{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
-#role-field:has(#staff-role:focus-visible){box-shadow:0 0 0 2px #7b9ff4}
-@supports (appearance:base-select) and selector(::picker(select)){
-  #staff-role,#staff-role::picker(select){appearance:base-select}
-  #role-field:has(#staff-role:open){background:#f1f5ff;box-shadow:inset 0 0 0 1px #c9d9fa}
-  #role-field:has(#staff-role:open)>svg{rotate:180deg;color:var(--blue)}
-  #staff-role::picker(select){
-    width:anchor-size(width);max-height:min(290px,60svh);margin-block:8px;
-    border:1px solid #101f4114;border-radius:19px;padding:6px;
-    background:#fff;box-shadow:0 12px 36px #1b304517,0 3px 8px #1b304508;
-    color:var(--label);font:400 15px/1.35 var(--tour-font);letter-spacing:-.016em;
-    transition:opacity .15s,translate .15s
-  }
-  @starting-style{
-    #staff-role:open::picker(select){opacity:0;translate:0 -4px}
-  }
-  #staff-role option{
-    display:flex;align-items:center;gap:13px;padding:11px 12px;
-    cursor:pointer;background:none;color:var(--label);border-radius:13px;
-    white-space:normal;transition:background-color .14s
-  }
-  #staff-role option+option{margin-top:2px}
-  #staff-role .role-badge{width:38px;font-size:13px}
-  #staff-role .role-title{font-weight:560;letter-spacing:-.02em}
-  #staff-role .role-name{font-size:13px;color:#657082}
-  #staff-role option:hover{background:#f5f6f9}
-  #staff-role option:checked{background:#eef4ff}
-  #staff-role option:checked .role-title{color:#184dcc}
-  #staff-role option:focus-visible{outline:2px solid #7598e5;outline-offset:-2px}
-  #staff-role option::checkmark{display:none}
-  #staff-role option:checked::after{
-    content:"";margin-left:auto;margin-right:5px;flex:none;width:6px;height:12px;
-    border:solid var(--blue);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px
-  }
-  @media(max-width:370px){
-    #staff-role option{gap:8px;padding:9px 8px;font-size:14px}
-    #staff-role .role-badge{width:32px;font-size:12px}
-    #staff-role .role-name{font-size:12px}
-  }
-}
+.shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px}
 .field-heading{display:flex;align-items:center;justify-content:space-between;min-height:22px;margin-bottom:7px}
 .field-heading label{font-size:14px;font-weight:520;color:var(--label)}
 .field-heading #restore{font-size:13px;gap:5px;color:var(--blue);font-weight:470;position:relative}
@@ -178,10 +116,6 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   .orbit-art{width:min(52vw,78svh)}
   .account-content{margin-right:7%;width:88%;min-width:0}
 }
-@media(max-width:389px),(min-width:781px) and (max-width:860px){
-  .full-account{display:none}
-  .short-account{display:inline}
-}
 @media(max-width:780px),(max-aspect-ratio:4/5){
   .signin-page::before{background:radial-gradient(ellipse 61% 27% at 50% 16%,#e9f2ff,transparent)}
   .signin-page::after{mask-image:linear-gradient(#0009,transparent 40%,#0001)}
@@ -203,21 +137,14 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   .signin-page header{--edge:17px}
   .signin-page header .languages button span{display:none}
   .signin-page header .languages button::after{content:attr(data-lang);text-transform:uppercase}
-  #role-field{gap:11px;padding:14px 12px}
-  #staff-avatar{width:38px}
-  #staff-caption{font-size:12px}
 }
 @media(max-width:370px){
   .account-layout{padding-inline:16px}
   .field-heading #restore{font-size:12px}
   .account-content .provider-option{font-size:13px;gap:.55em;padding-inline:1em}
-  #staff-title{font-size:14px}
-  #role-field{gap:8px}
-  #staff-avatar{width:34px;font-size:13px}
 }
 @media(max-height:768px),(max-width:780px) and (max-height:825px){
   .account-content h1{margin-bottom:18px}
-  #role-field{margin-bottom:16px}
   .input-row+.field-heading{margin-top:12px}
   .separator{margin-block:.58em}
   .account-content :is(.input-row,.primary-action,.guest-action){height:46px}
@@ -225,7 +152,6 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
 @media(max-width:780px) and (max-height:825px){
   .account-layout{padding-bottom:max(14px,env(safe-area-inset-bottom))}
   .orbit-art{width:clamp(52px,100svh - 644px,16svh);margin-bottom:6px}
-  #role-field{padding-block:11px}
   .field-heading{margin-bottom:5px}
   .account-content .guest-action{margin-top:8px}
   .separator{margin-block:.34em}

@@ -1,0 +1,33 @@
+studio-test.atoms-vnpt.duckdns.org {
+    encode zstd gzip
+    header {
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        Strict-Transport-Security "max-age=2592000"
+    }
+
+    # Keep the isolated recorder, credentials and write APIs on loopback.
+    @private path /api/pa/* /api/v1/studio/* /downloads/* /.well-known/atoms/* /practice-video/*
+    handle @private {
+        respond 404
+    }
+
+    @sheet path /sheet-test /sheet-test.js /sheet-data.json
+    handle @sheet {
+        root * /etc/caddy/atoms-sheet
+        rewrite /sheet-test /sheet-test.html
+        header {
+            Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+            Referrer-Policy "no-referrer"
+            Cache-Control "no-store"
+            X-Content-Type-Options "nosniff"
+        }
+        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8104 {
+            header_up -Cookie
+            header_up -Authorization
+            header_down -Set-Cookie
+        }
+    }
+}
