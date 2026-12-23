@@ -1,5 +1,6 @@
+import './gmail.css'
 import { useState } from 'react'
-import { ArrowUpRight, Check, CheckCheck, CircleCheck, Inbox, Link2, LockKeyhole, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowDownUp, BadgeCheck, ChevronLeft, ChevronRight, CircleX, File, Menu, Minus, Pencil, Search, SlidersHorizontal, Star, X, ArrowUpRight, Check, CheckCheck, CircleCheck, Inbox, Link2, LockKeyhole, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { useLanguage } from '../language'
 import { SheetWindow } from './SheetWindow'
 import { SymbolIcon } from './SymbolIcon'
@@ -44,48 +45,126 @@ export function Sheet({state,busy,locked,onCommand,close}:Props & {close:()=>voi
 }
 
 export function Gmail({state,busy,locked,onCommand}:Props) {
-  const {t} = useLanguage()
-  const first = state.drafts.find(d=>d.status==='pending'||d.status==='approved') ?? state.drafts[0]
-  const [id,select] = useState(first?.id)
+  const {t,vi} = useLanguage()
+  const [id,select] = useState('')
   const [edits,write] = useState<Record<string,string>>({})
-  const draft = state.drafts.find(d=>d.id===id)
-  const row = state.rows.find(r=>r.id===id)
+  const [query,search] = useState('')
+  const [starred,star] = useState<string[]>([])
+  const [read,mark] = useState<string[]>([])
+  const [folder,show] = useState('all')
+  const [compact,collapse] = useState(false)
+  const [minimized,minimize] = useState(false)
+  const [reverse,sort] = useState(false)
   const labels = {pending:t('Thư nháp','Draft'),approved:t('Đã duyệt','Approved'),rejected:t('Từ chối','Declined'),sent:t('Đã gửi nội bộ','Sent internally')}
-  if (!row || !draft) return <div className="sd-pad">{t('Không có thư cần nhắc.', 'No reminders due.')}</div>
-  const pending = draft.status==='pending'
-  const approved = draft.status==='approved'
-  const body = (pending ? edits[id] : undefined) ?? draft.body
-  const safe = maskLocal(body)
-  return <>
-    <header><SymbolIcon id="gmail"/><h2>Gmail</h2><span>{t('Nhắc việc nhà cung cấp','Supplier follow-ups')}</span></header>
-    <div className="sd-mail">
-      <nav aria-label={t('Thư nhắc','Reminders')}>
-        <h3><Inbox/>{t('Thư nhắc','Reminders')} <b>{state.drafts.length}</b></h3>
-        {state.drafts.map(d=><button key={d.id} onClick={()=>select(d.id)} aria-pressed={id===d.id}>
-          <b>{state.rows.find(r=>r.id===d.id)?.supplier}</b>
-          <small>{d.id} · {labels[d.status]}</small>
+  const folders = [
+    ['all',Inbox,t('Hộp thư đến','Inbox')], ['starred',Star,t('Có gắn dấu sao','Starred')],
+    ['sent',Send,t('Đã gửi','Sent')], ['pending',File,t('Thư nháp','Drafts')],
+    ['approved',BadgeCheck,labels.approved], ['rejected',CircleX,labels.rejected],
+  ] as const
+  const rowFor=(key:string)=>state.rows.find(r=>r.id===key)!
+  const match=(key:string)=>state.drafts.filter(d=>key==='all'||(key==='starred'?starred.includes(d.id):key===d.status))
+  const list=match(folder).filter(d=>[d.subject,edits[d.id]??d.body,d.to,d.id,rowFor(d.id).supplier,labels[d.status]]
+    .join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  if(reverse) list.reverse()
+  const draft=state.drafts.find(d=>d.id===id)
+  const first=match('pending')[0]
+  const index=list.findIndex(d=>d.id===id)
+  const pending=draft?.status==='pending'
+  const approved=draft?.status==='approved'
+  const body=(pending ? edits[id] : undefined) ?? draft?.body ?? ''
+  const safe=maskLocal(body)
+  const open=(key:string)=>{
+    select(key)
+    minimize(false)
+    mark(prev=>prev.includes(key)?prev:[...prev,key])
+  }
+  const switchTo=(key:string)=>{show(key);select('');search('')}
+  const at=new Intl.DateTimeFormat(vi?'vi-VN':'en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(state.at)
+  const count=list.length
+  const toggleStar=(key:string)=>star(prev=>prev.includes(key)?prev.filter(k=>k!==key):[...prev,key])
+  return <div className="gm-app" data-compact={compact}>
+    <div className="gm-top">
+      <div className="gm-brand">
+        <button onClick={()=>collapse(!compact)} aria-label={t('Thu gọn menu','Toggle navigation')}><Menu/></button>
+        <SymbolIcon id="gmail"/>Gmail
+      </div>
+      <label className="gm-search"><Search/>
+        <input type="search" value={query} placeholder={t('Tìm trong thư','Search mail')} aria-label={t('Tìm trong thư','Search mail')}
+          onChange={e=>{search(e.target.value);select('')}}/>
+        <button type="button" aria-label={t('Chỉ xem thư nháp','Filter drafts')} aria-pressed={folder==='pending'}
+          onClick={()=>show(folder==='pending'?'all':'pending')}><SlidersHorizontal/></button>
+      </label>
+      <div className="gm-avatar" aria-label="Procurement">MA</div>
+    </div>
+    <div className="gm-body">
+      <aside className="gm-side">
+        <button className="gm-compose" disabled={!first} onClick={()=>{if(first){switchTo('all');open(first.id)}}}
+          aria-label={t('Soạn thư nhắc','Compose reminder')}><Pencil/><span>{t('Soạn thư','Compose')}</span></button>
+        {folders.map(([key,Icon,name])=><button key={key} aria-pressed={folder===key} aria-label={name} onClick={()=>switchTo(key)}>
+          <Icon/><span>{name}</span><small>{match(key).length||''}</small>
         </button>)}
-      </nav>
-      <article key={id}>
-        <h3>{draft.subject}</h3>
+        <h3>{t('Nhãn','Labels')}</h3>
+        <span className="gm-label"><i/>Procurement</span>
+      </aside>
+      <section className="gm-list">
+        <div className="gm-tools">
+          <button title={t('Đảo thứ tự','Reverse order')} aria-pressed={reverse} onClick={()=>sort(!reverse)}><ArrowDownUp/></button>
+          <span>{count?'1–'+count:'0'} {t('trong','of')} {state.drafts.length}</span>
+          <button disabled={!count} aria-label={t('Thư trước','Previous reminder')} onClick={()=>open(list[index<=0?count-1:index-1].id)}><ChevronLeft/></button>
+          <button disabled={!count} aria-label={t('Thư tiếp','Next reminder')} onClick={()=>open(list[(index+1)%count].id)}><ChevronRight/></button>
+        </div>
+        <div className="gm-tabs">
+          {folders.filter(([key])=>['all','pending','approved','sent'].includes(key)).map(([key,Icon,name])=>
+            <button key={key} aria-pressed={folder===key} onClick={()=>switchTo(key)}><Icon/>
+              {key==='all'?t('Chính','Primary'):name}
+              {key!=='all' && match(key).length>0 && <b>{match(key).length}</b>}
+            </button>)}
+        </div>
+        <div className="gm-rows" aria-label={t('Thư nhắc','Reminders')}>
+          {list.map(d=>{
+            const row=rowFor(d.id)
+            const favorite=starred.includes(d.id)
+            return <div className="gm-row" key={d.id} data-selected={id===d.id}
+              data-unread={d.status==='pending'&&!read.includes(d.id)}>
+              <button className="gm-star" aria-pressed={favorite} aria-label={t('Gắn sao ','Star ')+d.id}
+                onClick={()=>toggleStar(d.id)}><Star fill={favorite?'currentColor':'none'}/></button>
+              <button className="gm-letter" onClick={()=>open(d.id)} aria-pressed={id===d.id}>
+                <strong>{row.supplier}</strong>
+                <span className="gm-subject"><small data-status={d.status}>{labels[d.status]}</small>
+                  <b>{d.subject}</b> <span>– {d.body}</span></span>
+                <time>{at}</time>
+              </button>
+            </div>
+          })}
+          {!count&&<p>{t('Không có thư phù hợp.', 'No matching messages.')}</p>}
+        </div>
+      </section>
+    </div>
+    {draft && <article key={id} className="gm-draft" data-mini={minimized}>
+      <div className="gm-title"><strong>{labels[draft.status]} · {rowFor(id).supplier}</strong>
+        <button onClick={()=>minimize(!minimized)} aria-label={minimized?t('Mở rộng','Restore draft'):t('Thu nhỏ','Minimize draft')}><Minus/></button>
+        <button onClick={()=>select('')} aria-label={t('Đóng thư','Close draft')}><X/></button>
+      </div>
+      {!minimized && <>
         <div className="sd-to"><span>{t('Tới','To')}</span><b>{draft.to}</b><LockKeyhole/></div>
+        <h3>{draft.subject}</h3>
         <textarea value={body} aria-label={t('Nội dung thư','Email body')} maxLength={4000} readOnly={!pending||busy||!locked}
           onChange={e=>write({...edits,[id]:e.target.value})} onBlur={()=>{if(pending&&body!==safe) write({...edits,[id]:safe})}}/>
         <details>
-          <summary><Link2/>{t('Xem nguồn','Review sources')} · {row.sources.length}</summary>
-          <Links row={row}/>
+          <summary><Link2/>{t('Xem nguồn','Review sources')} · {rowFor(id).sources.length}</summary>
+          <Links row={rowFor(id)}/>
         </details>
         <div className="sd-decisions">
-          {(pending || approved) && <button className="sd-alt" disabled={busy||!locked} onClick={()=>onCommand({action:'reject',id})}>
-            <Trash2/>{t('Từ chối','Decline')}</button>}
           {pending ? <button disabled={busy||!safe.trim()||!locked} className="sd-blue" onClick={()=>onCommand({action:'approve',id,body:safe})}>
             <Check/>{t('Duyệt thư','Approve draft')}</button>
             : approved ? <button disabled={busy||!locked} className="sd-blue" onClick={()=>onCommand({action:'send',id})}>
               <Send/>{t('Gửi','Send')}</button>
             : <span data-tone={draft.status==='sent'?'green':'red'} className="sd-tag"><CircleCheck/>{labels[draft.status]}</span>}
+          {(pending||approved) && <button className="sd-alt" disabled={busy||!locked} onClick={()=>onCommand({action:'reject',id})}>
+            <Trash2/>{t('Từ chối','Decline')}</button>}
         </div>
-      </article>
-    </div>
-    <footer><span><LockKeyhole/>{t('Hộp thư nội bộ. Mỗi email cần được duyệt và gửi riêng.', 'Internal outbox only. Approve and send each reminder separately.')}</span></footer>
-  </>
+      </>}
+    </article>}
+    <div className="gm-outbox"><LockKeyhole/>{t('Hộp thư nội bộ. Duyệt và gửi riêng từng thư.', 'Internal outbox only. Approve and send each reminder separately.')}</div>
+  </div>
 }

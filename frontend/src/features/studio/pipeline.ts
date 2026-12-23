@@ -10,6 +10,7 @@ import {
 
 export const catalog = {
   ...vnptSkills,
+  hitl: ['Human-in-the-loop', 'Human approval', '#b46205'],
   x: ['X', 'Sample posts', '#121823'],
   facebook: ['Facebook', 'Sample posts', '#1877ec'],
   rss: ['RSS feed', 'Sample stories', '#e77412'],
@@ -33,7 +34,7 @@ export type Skill = keyof typeof catalog
 export type Choice = Exclude<Skill, 'recipe'> | Recipe
 export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string; channel?: Channel }, 'skill'>
 export type Graph = { nodes: Block[]; edges: Edge[] }
-export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[] }
+export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[]; waiting?: string }
 const samples: Partial<Record<Skill, string>> = {
   x: '#Robotics | Cedar unveils a tactile gripper\n#Energy | North Pier pilots salt batteries\n#Robotics | Orion releases a warehouse rover',
   facebook:
@@ -220,7 +221,7 @@ export function checkGraph(graph: Graph) {
   return order
 }
 
-export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies']): Execution {
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = []): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -231,6 +232,12 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       .map((e) => graph.nodes.find((n) => n.id === e.source)!)
     const model = parents.find((n) => n.data.skill === 'model')
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
+    if (skill === 'hitl' && !approved.includes(id)) {
+      // A review has input, but no outgoing value until explicitly approved.
+      if (rows.length > 500) throw Error('Too many items. Add a limit before review.')
+      values[id] = rows
+      return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
+    }
     let result = rows
     if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context') result = context
@@ -287,6 +294,19 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     values[id] = result
   }
   return { order, values, lines: values[order[order.length - 1]] }
+}
+
+export function requireApproval(graph:Graph, source:string):Graph {
+  const task=graph.nodes.find(n=>n.id===source)
+  const next=graph.edges.filter(e=>e.source===source)
+  if(!task || !next.length || task.data.skill==='model') throw Error('Select a task with an outgoing connection.')
+  if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
+  const {x,y}=task.position
+  const gate=block('hitl',x+(task.data.skill==='analyze'?260:195),y)
+  gate.id='hitl-'+crypto.randomUUID()
+  const nodes=graph.nodes.map(n=>n.position.x>x?{...n,position:{...n.position,x:n.position.x+195}}:n)
+  const edges=graph.edges.map(e=>e.source===source?wire(gate.id,e.target):e)
+  return {nodes:[...nodes,gate],edges:[...edges,wire(source,gate.id)]}
 }
 
 export function removeSkill(graph: Graph, id: string): Graph {
@@ -398,6 +418,17 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
 export class UnknownGraphEdit extends Error {}
 export function promptChange(graph: Graph, value: string): [Graph, string] {
   const key = clean(value.trim())
+  if (/\b(hitl|human[ -]in[ -]the[ -]loop|human approval|phe duyet thu cong)\b/.test(key)) {
+    const previous = graph.nodes.find(n => n.data.skill === 'hitl')
+    if (/^(remove|delete|drop|bo |xoa)/.test(key)) {
+      if (!previous) throw Error('That step is not on the canvas.')
+      return [removeSkill(graph,previous.id),'Removed the approval step from this draft.']
+    }
+    const after=key.split(/\b(?:after|sau)\s+/)[1]?.replace(/\s*[.!?]$/,'').trim()
+    const task=after && graph.nodes.find(n=>[n.id,n.data.skill,title(n)].some(name=>clean(name.toLowerCase())===after))
+    if(after&&!task) throw Error('Choose a task on this canvas for human review.')
+    return [task?requireApproval(graph,task.id):insertChoice(graph,'hitl'),'Added Human-in-the-loop. Run the workflow to review the preceding task.']
+  }
   const format =
     key === 'show original text' || key === 'hien van ban goc'
       ? 'Original'

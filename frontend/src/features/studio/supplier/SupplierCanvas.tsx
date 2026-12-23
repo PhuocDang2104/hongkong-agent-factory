@@ -34,6 +34,7 @@ type Tile = Node<{
   id: NodeId; block: Block; stacked: boolean; pill: boolean
   inputs: NodeId[]; output: boolean; done: boolean; current: boolean
   notice: string; order: number; pulse: boolean; open: () => void
+  gate?: {status:'locked'|'waiting'|'approved'|'declined'; label:string}
 }, 'supplier'>
 
 function SupplierTile({ data, dragging }: NodeProps<Tile>) {
@@ -71,6 +72,9 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
       <small>{block.subtitle}</small>
     </span>
     {done && <span className="supplier-tick"><Check strokeWidth={3}/></span>}
+    {data.gate && <span className="supplier-gate" data-state={data.gate.status}>
+      <Plus/> HITL · {data.gate.label}
+    </span>}
     {notice && <span className="supplier-notice"><SymbolIcon id={id}/>{notice}<ArrowUpRight/></span>}
     {output && <Handle type="source" position={stacked ? Position.Bottom : Position.Right}/>}
   </div>
@@ -117,6 +121,15 @@ export function SupplierCanvas({
   const hasEmail = (drafting || complete) && state.drafts.length > 0
   const approved = state.drafts.filter(d => d.status === 'approved').length
   const pending = state.drafts.filter(d => d.status === 'pending').length
+  const accepted = state.drafts.filter(d=>d.status==='approved'||d.status==='sent').length
+  const approvedGate = {status:'approved',label:t('Đã duyệt','Approved')} as const
+  const lockedGate = {status:'locked',label:t('Đang khóa','Locked')} as const
+  const waitingGate = {status:'waiting',label:t('Chờ duyệt','Review')} as const
+  const gates:Partial<Record<NodeId,Tile['data']['gate']>> = {
+    ready: drafting || complete ? approvedGate : review ? waitingGate : lockedGate,
+    approve: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
+      : accepted ? approvedGate : {status:'declined',label:t('Từ chối','Declined')},
+  }
   const sent = state.drafts.some(d => d.status === 'sent')
   const stacked = size.width < 720 && size.height > size.width * 0.88
   const { spots, links } = supplierLayout(config, stacked)
@@ -129,7 +142,7 @@ export function SupplierCanvas({
   }
   const completed = (id: NodeId) => {
     if (id === 'send') return complete && sent
-    if (id === 'approve') return hasEmail && !pending
+    if (id === 'approve') return hasEmail && !pending && accepted>0
     if (id === 'ready') return drafting || complete
     return reached(id)
   }
@@ -181,18 +194,19 @@ export function SupplierCanvas({
       data: {
         id, block: labels[id], stacked, pill, inputs:links.filter(link=>link[1]===id).map(link=>link[0]),
         output, current, done: !current && completed(id), notice, order,
-        pulse: pulse && reached(id), open: () => open(id),
+        gate:gates[id],pulse: pulse && reached(id), open: () => open(id),
       },
     }
   })
   const edges: Edge[] = links.map(([source, target]) => {
     const order = spots.find(spot => spot.id === target)!.order
     const lit = reached(target)
-    const stroke = lit ? '#537cfa' : '#97aac5'
+    const blocked = source==='ready' ? !drafting && !complete : source==='approve' && (!hasEmail || !accepted)
+    const stroke = blocked && gates[source]?.status==='waiting' ? '#cb8518' : lit ? '#537cfa' : '#97aac5'
     return {
       id: source + '-' + target, source, target, targetHandle:source, type: 'supplier', selectable: false,
       className: reading && order<=4 ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
-      style: { stroke, strokeWidth: 1.9, animationDelay: (order - 1) * 125 + 'ms' },
+      style: { stroke, strokeWidth: 1.9, strokeDasharray:blocked?'5 5':undefined, animationDelay: (order - 1) * 125 + 'ms' },
       markerEnd: { type: MarkerType.ArrowClosed, markerUnits:'userSpaceOnUse', width: 21, height: 21, color: stroke },
     }
   })

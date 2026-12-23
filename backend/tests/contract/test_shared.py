@@ -2,8 +2,21 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from factory.application.ports.studio import Change, Conflict, Expired
+from factory.application.ports.studio import Change, Conflict, Expired, PendingReview
 from factory.entrypoints.atomix import app
+
+
+def test_human_review_requires_a_distinct_approval_node():
+    graph = {"nodes": [{"id": key, "type": "skill", "position": {"x": 0, "y": 0},
+                        "data": {"skill": key}} for key in ("input", "hitl", "output")],
+             "edges": [{"id": a + ">" + b, "source": a, "target": b}
+                       for a, b in (("input", "hitl"), ("hitl", "output"))]}
+    review = dict(id="r-1", version=1, graph=graph, node="hitl", context=[], rows=["Demo"],
+                  trigger="Canvas", seen=[], approved=[])
+    assert PendingReview(**review).node == "hitl"
+    for invalid in ({"node": "output"}, {"approved": ["hitl"]}, {"approved": ["unknown"]}):
+        with pytest.raises(ValidationError):
+            PendingReview(**(review | invalid))
 
 
 USER = "an.tm@acb.example"

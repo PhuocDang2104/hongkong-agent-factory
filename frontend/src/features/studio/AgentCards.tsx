@@ -121,6 +121,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
     : tracker ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Mở', 'Open')}</button>
+    : record?.pendingReview ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Duyệt', 'Review')}</button>
     : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
     : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
       ? <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Thử lại', 'Retry')}</button>

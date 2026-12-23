@@ -116,7 +116,9 @@ export class AccountStore {
           const config = 'desk:'+desk
           return rejected.has(config) || keys.has('session:'+desk) ||
             (receipt.action === 'report' && keys.has(rowsKey(desk,receipt.version))) ||
-            (keys.has(config) && (receipt.trigger === 'Scheduled' || !equal(p.items[config],remote.items[config]))) ||
+            (keys.has(config) && (receipt.trigger === 'Scheduled' ||
+              !!(this.base.items[config] as Registry[string] | undefined)?.pendingReview ||
+              !equal(p.items[config],remote.items[config]))) ||
             (receipt.trigger === 'Canvas' && keys.has('flow:'+desk))
         })
       if (!conflict) return true

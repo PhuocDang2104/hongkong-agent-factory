@@ -50,6 +50,7 @@ import {
   UnknownGraphEdit,
   workerSteps,
   removeSkill,
+  requireApproval,
   wire,
   type Block,
   type Execution,
@@ -70,6 +71,7 @@ const hintsVi: Record<Block['data']['skill'], string> = {
   extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dữ liệu', vision: 'Nhãn ảnh mẫu',
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
+  hitl: 'Cần phê duyệt',
   stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
   ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
   vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',
@@ -192,8 +194,10 @@ function Editor({
     visibleGraph.current = { id: desk.id, graph, editGraph }
     return () => { visibleGraph.current = undefined }
   })
-  const [tab, show] = useState<Tab>('Skills')
-  const [panel, toggle] = useState(false)
+  const review = record.pendingReview
+  const reviewChanged = review && review.trigger==='Canvas' && !equal(review.graph,snapshot(graph))
+  const [tab, show] = useState<Tab>(review ? 'Results' : 'Skills')
+  const [panel, toggle] = useState(!!review)
   const [selected, select] = useState('')
   const [error, fail] = useState('')
   const [saved, save] = useState(true)
@@ -351,6 +355,7 @@ function Editor({
   }
   async function execute() {
     if (!ops.ready || ops.working) return
+    if (review) return open('Results')
     const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
     if (!outcome) return
     const output = outcome.result
@@ -361,8 +366,18 @@ function Editor({
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     open('Results')
   }
-  const complete = (id: string) => !!result && result.order.indexOf(id) < step
+  async function decide(approve:boolean) {
+    if (!review || ops.working) return
+    const outcome=await ops.decide(desk.id,review.id,approve)
+    if (!outcome) return
+    const next=outcome.result
+    finish(next)
+    advance(next ? next.order.indexOf(review.node)+1 : 0)
+    if(!approve) toggle(false)
+  }
+  const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
   function inspectNode(id: string) {
+    if (review?.node === id) return open('Results')
     select(id)
     open('Inspector')
   }
@@ -376,20 +391,21 @@ function Editor({
       ...n,
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
       selected: n.id === selected,
-      className: active ? 'step-active' : complete(n.id) ? 'step-done' : '',
+      className: review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
     }
   })
   const edges = graph.edges.map((edge) => {
     const model = graph.nodes.some((n) => n.id === edge.source && n.data.skill === 'model')
-    const color = complete(edge.source) ? '#10a27a' : '#93a3b9'
+    const waiting = review?.node===edge.source
+    const color = waiting ? '#bc862a' : complete(edge.source) ? '#10a27a' : '#93a3b9'
     return {
       ...edge,
       sourceHandle: 'out',
       targetHandle: model ? 'model' : 'in',
       type: 'workflow',
       data: { running: running && complete(edge.source) && !complete(edge.target) },
-      style: { stroke: color, strokeWidth: 1.85, strokeDasharray: model ? '5 5' : undefined },
+      style: { stroke: color, strokeWidth: 1.85, strokeDasharray: model || waiting ? '5 5' : undefined },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
       label: complete(edge.source) ? String(result!.values[edge.source].length) : undefined,
       labelStyle: { fill: '#008861', fontWeight: 650, fontSize: 12 },
@@ -550,7 +566,7 @@ function Editor({
           </div>
           <button className="flow-run" onClick={execute} disabled={!ops.ready || !!ops.working || running || !desk.version}>
             <CirclePlay />
-            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : t('Chạy', 'Run')}
+            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : review ? t('Kiểm tra','Review task') : t('Chạy', 'Run')}
           </button>
         </div>
         {panel && !hiddenPanel && (
@@ -576,7 +592,28 @@ function Editor({
               <SkillShelf work={work} rulesOnly={rulesOnly} add={add} />
             ) : tab === 'Results' ? (
               <div className="flow-scroll">
-                {result ? (
+                {review ? <div className="hitl-review">
+                  <Glyph skill="hitl"/>
+                  <h3>Human-in-the-loop</h3>
+                  <strong>{t('Chờ bạn duyệt', 'Awaiting your approval')}</strong>
+                  <p>{review.graph.edges.filter(e=>e.target===review.node)
+                    .map(e=>title(review.graph.nodes.find(n=>n.id===e.source)!)).join(' + ')}
+                    {' → '}{t('Phê duyệt','Approval')} · {review.rows.length}</p>
+                  {review.graph.nodes.find(n=>n.id===review.node)?.data.text}
+                  {(reviewChanged || review.version!==desk.version) && <p role="alert">
+                    {t('Bản nháp đã thay đổi. Từ chối yêu cầu này rồi chạy lại.', 'The draft changed. Decline this request and run again.')}
+                  </p>}
+                  <div className="flow-items">
+                    {review.rows.map((line,i)=><p key={i}>{line}</p>)}
+                    {!review.rows.length && <p>{t('Không có dữ liệu.', 'No matching rows.')}</p>}
+                  </div>
+                  <div className="hitl-actions">
+                    <button disabled={!!ops.working} onClick={()=>void decide(false)}>{t('Từ chối','Decline')}</button>
+                    <button disabled={!!ops.working || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
+                      {t('Duyệt và tiếp tục','Approve & continue')}
+                    </button>
+                  </div>
+                </div> : result && !result.waiting ? (
                   <>
                     <div className="flow-result-head">
                       <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy xong', 'Run complete')}</strong>
@@ -643,6 +680,9 @@ function Editor({
                         }}>{channels.map(name => <option key={name}>{name}</option>)}</select>
                       </label>
                     )}
+                    {current.data.skill === 'hitl' && <label>{t('Hướng dẫn duyệt','Review instructions')}
+                      <textarea rows={3} maxLength={500} value={current.data.text ?? ''} onChange={e=>changeText(e.target.value)}/>
+                    </label>}
                     {current.data.skill === 'operation' && desk && record && (
                       <div className="flow-items">
                         <h3>{builtInLabel(actions[record.settings.action], vi)}</h3>
@@ -670,7 +710,7 @@ function Editor({
                         </select>
                       </label>
                     ) : (
-                      current.data.text !== undefined && (
+                      current.data.skill !== 'hitl' && current.data.text !== undefined && (
                         <label>
                           {current.data.skill === 'filter'
                             ? t('Từ khóa', 'Keywords')
@@ -720,6 +760,14 @@ function Editor({
                         {t('Nhật ký chạy', 'Execution log')}
                       </button>
                     )}
+                    {!['model','hitl','output'].includes(current.data.skill) && <button className="flow-upgrade"
+                      disabled={!!review||running} onClick={()=>{
+                        try {
+                          const next=requireApproval(graph,current.id)
+                          replace(next)
+                          select(next.nodes.at(-1)!.id)
+                        } catch(error){fail((error as Error).message)}
+                      }}>+ Human-in-the-loop</button>}
                     {!['context', 'operation', 'output'].includes(current.data.skill) && (
                       <button
                         className="flow-remove"

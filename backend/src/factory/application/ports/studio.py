@@ -20,7 +20,7 @@ Native = Literal[
     "x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge", "filter", "unique",
     "limit", "vision", "analyze", "model", "stt", "tts", "conversationSummary", "ocr",
     "informationExtraction", "documentSummary", "vnSocial", "sentiment", "smartbotIn",
-    "smartbotRag", "smartbotReply", "smartbotNotify",
+    "smartbotRag", "smartbotReply", "smartbotNotify", "hitl",
 ]
 
 
@@ -180,7 +180,27 @@ class Settings(Model):
     clock: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class PendingReview(Model):
+    id: Key
+    graph: Graph
+    node: Key
+    version: int = Field(gt=0)
+    approved: list[Key] = Field(max_length=31)
+    context: list[Content] = Field(max_length=500)
+    rows: list[Content] = Field(max_length=500)
+    trigger: Name
+    seen: list[str] = Field(max_length=300)
+
+    @model_validator(mode="after")
+    def check_gate(self):
+        gates = {n.id for n in self.graph.nodes if n.data.skill == "hitl"}
+        if self.node not in gates or set(self.approved) - (gates - {self.node}):
+            raise ValueError("Unknown approval step")
+        return self
+
+
 class Desk(Model):
+    pendingReview: PendingReview | None = None
     edit: int = Field(ge=0)
     workflow: Graph | None = None
     settings: Settings
@@ -196,7 +216,7 @@ class Receipt(Model):
     summary: Content
     lines: list[Content] = Field(max_length=1000)
     next: Key | Literal[""]
-    status: Literal["COMPLETED", "FAILED"] = "COMPLETED"
+    status: Literal["COMPLETED", "FAILED", "REVIEW", "REJECTED"] = "COMPLETED"
 
 
 class Run(Model):

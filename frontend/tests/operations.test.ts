@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { query } from '../src/features/studio/composer'
+import { evaluate, requireApproval, promptChange } from '../src/features/studio/pipeline'
 import { loadWorkspace, starter, type Session } from '../src/features/studio/factory'
 import {
-  configure, desksFor, execute, initialRecord, nextTime, summarizeRecords,
+  configure, desksFor, execute, initialRecord, nextTime, summarizeRecords, decideReview, defaultWorkflow,
 } from '../src/features/studio/operations'
 
 function built(id: string, request: string, started: number): Session {
@@ -22,6 +23,46 @@ const config = initialRecord(desks[1]).settings
 const second = initialRecord(desks[2]).settings
 
 describe('Agent and worker desks', () => {
+  it('pauses at each human decision, survives serialization and never reuses a decision',()=>{
+    const desk=desks[1]
+    const state=initialRecord(desk)
+    const first=requireApproval(defaultWorkflow(desk,state),'operation')
+    const graph=requireApproval(first,'unique')
+    const held=evaluate(graph,['Test input'])
+    expect(held.lines).toEqual([])
+    expect(held.values.unique).toBeUndefined()
+    const configured=configure(desks,{},desk.id,0,{...config,next:summary.id,frequency:'five'},10)
+    configured[desk.id].workflow=graph
+    const registry=JSON.parse(JSON.stringify(execute(desks,configured,desk.id,300010,true)))
+    const review=registry[desk.id].pendingReview
+    expect(review.rows).toHaveLength(2)
+    expect(registry[desk.id].history[0]).toMatchObject({status:'REVIEW',lines:[],next:''})
+    expect(registry[summary.id]).toBeUndefined()
+    expect(()=>execute(desks,registry,desk.id,300011)).toThrow(/approval/)
+    const denied=decideReview(desks,registry,desk.id,review.id,false,300012)
+    expect(denied.records[desk.id].history[0].status).toBe('REJECTED')
+    expect(denied.records[summary.id]).toBeUndefined()
+    const hold=decideReview(desks,registry,desk.id,review.id,true,300013).records
+    const second=hold[desk.id].pendingReview!
+    expect(second.id).not.toEqual(review.id)
+    expect(hold[summary.id]).toBeUndefined()
+    expect(()=>decideReview(desks,hold,desk.id,review.id,true,300014)).toThrow(/current/)
+    const final=decideReview(desks,hold,desk.id,second.id,true,300015)
+    expect(final.records[desk.id].pendingReview).toBeUndefined()
+    expect(final.records[summary.id].history).toHaveLength(1)
+    expect(()=>decideReview(desks,final.records,desk.id,second.id,true,300016)).toThrow(/current/)
+  })
+
+  it('supports an approval request after a named step and blocks changed review content',()=>{
+    const desk=desks[1]
+    const state=initialRecord(desk)
+    const [workflow]=promptChange(defaultWorkflow(desk,state),'Add HITL after unique')
+    const registry=execute(desks,{[desk.id]:{...state,workflow}},desk.id,20)
+    const review=registry[desk.id].pendingReview!
+    expect(review.graph.edges).toContainEqual(expect.objectContaining({source:'unique',target:review.node}))
+    review.rows=['Changed']
+    expect(()=>decideReview(desks,registry,desk.id,review.id,true,22)).toThrow(/changed/)
+  })
   it('reserves one stable seat per session and falls back to the last successful version', () => {
     expect(desks.map((d) => d.id)).toEqual([starter.id, 'source', 'brief'])
     const pending = { ...news.versions[0], started: 35, checkpoints: [] }

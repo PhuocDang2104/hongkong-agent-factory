@@ -611,3 +611,19 @@
     margin-right: 0;
   }
 }
+.step-review .skill-block {
+  border-color:#d49721;
+  box-shadow:0 0 0 5px #efa71825;
+}
+.skill-block.kind-hitl::before {
+  content:"+ HITL"; position:absolute; bottom:calc(100% + 8px); white-space:nowrap;
+  border-radius:18px; color:#85510d; background:#fff0c6; padding:4px 9px; font-size:12px; font-weight:650;
+}
+.step-review .kind-hitl::before { background:#ffdc8d }
+.step-done .kind-hitl::before { background:#dcfaed; color:#006c48 }
+.hitl-review { display:grid; gap:12px; font-size:14px; overflow-wrap:anywhere }
+.hitl-review > svg { width:32px; height:32px }
+.hitl-review > strong { color:#ad650a }
+.hitl-actions { display:flex; gap:8px; position:sticky; bottom:0; padding:12px 0; background:var(--surface) }
+.hitl-actions button { background:var(--hover); border-radius:12px; color:var(--ink); padding:11px; font-weight:600 }
+.hitl-actions button:last-child { background:var(--primary); color:white; flex:1 }
