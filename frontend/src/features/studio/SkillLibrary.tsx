@@ -1,13 +1,11 @@
 import { systemCopy } from './systemCopy'
-import { presetIO, sessionRequest, sessionTitle } from './presets'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { dismissDialog } from './factoryMotion'
 import {
-  ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, ClipboardList, Copy, Download, FileInput,
-  FileOutput, Layers, MessageSquare, Plus, Search, Trash2, Workflow, X,
+  ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, ClipboardList, Copy, FileInput,
+  FileOutput, Layers, MessageSquare, Plus, Search, Trash2, X,
 } from 'lucide-react'
-import { clean, describe, modules } from './composer'
-import { building, download, starter, type Session } from './factory'
+import { clean } from './composer'
 import { type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, type Recipe } from './recipes'
 import {
@@ -29,26 +27,10 @@ type Props = {
   search: string
   clear: () => void
   openQuery: () => void
-  openCanvas: (id: string) => void
 }
-type Entry = Tool | Session
-type View = { type: 'new' } | { type: 'detail'; item: Entry } | { type: 'set'; set?: SkillSet; skills: Choice[] }
+type View = { type: 'new' } | { type: 'detail'; item: Tool } | { type: 'set'; set?: SkillSet; skills: Choice[] }
 
-function isApp(item: Entry): item is Session {
-  return typeof item !== 'string' && 'versions' in item
-}
-function entryInfo(item: Entry, vi: boolean, expanded = false) {
-  if (isApp(item)) {
-    const rev = item.versions.at(-1)!
-    return {
-      title: sessionTitle(item, vi), icon: <Workflow />, detail: item.id === starter.id
-        ? (vi ? 'Tổng hợp tin ngành hằng ngày từ mạng xã hội và RSS.' : 'Turns social posts and RSS feeds into a daily industry brief.')
-        : sessionRequest(item, vi, rev),
-      io: item.id === starter.id ? (vi ? ['X, Facebook và RSS', 'Bản tin hằng ngày'] : ['X, Facebook and RSS', 'Daily brief'])
-        : presetIO(item, vi) ?? [describe(rev.spec), modules(rev.spec)],
-      family: (vi ? 'Không gian làm việc · v' : 'Workspace · v') + item.versions.length,
-    }
-  }
+function entryInfo(item: Tool, vi: boolean, expanded = false) {
   const key = glyphName(item)
   return {
     title: pickName(item, vi), icon: <Glyph skill={key} />,
@@ -69,29 +51,22 @@ function Tile({ icon, title, family, detail, onClick }: {
   )
 }
 
-function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: Pick<Props, 'work' | 'openQuery' | 'openCanvas'> & {
-  item: Entry
+function Detail({ item, work, saved, openQuery, addToSet, remove }: Pick<Props, 'work' | 'openQuery'> & {
+  item: Tool
   saved: () => void
   addToSet: (choice: Tool) => void
   remove: (item: Recipe) => void
 }) {
   const { vi, t } = useLanguage()
-  const app = isApp(item)
-  const recipe = typeof item === 'string' || app ? undefined : item
+  const recipe = typeof item === 'string' ? undefined : item
   const { title, icon, family, detail, io } = entryInfo(item, vi, true)
   const copyName = (original: string) => vi ? 'Bản sao ' + original.slice(0, 40) : original.slice(0, 43) + ' copy'
   const [name, rename] = useState(recipe?.name ?? copyName(title))
   const [request, edit] = useState(recipe ? recipePrompt(recipe) : '')
   const [error, warn] = useState('')
-  const builtIn = typeof item === 'string' || (app && item.id === starter.id)
   const base = typeof item === 'string' ? item : recipe?.base
   function submit(copy: boolean) {
     try {
-      if (isApp(item)) {
-        work.refineTool(item, request, copy)
-        openQuery()
-        return
-      }
       const target = copy && name.trim() === recipe?.name ? copyName(name.trim()) : name.trim()
       if (!target) throw Error(t('Nhập tên kỹ năng.', 'Enter a skill name.'))
       const steps = request.trim() ? craftRecipe(request, target).steps : []
@@ -101,7 +76,7 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
   }
   return (
     <>
-      <div className="skill-lead">{icon}<strong>{family ?? (recipe ? t('Của tôi', 'My skills') : t('Có sẵn', 'Built-in'))}</strong></div>
+      <div className="skill-lead">{icon}<strong>{family ?? (recipe ? t('Kỹ năng tùy chỉnh', 'Custom skill') : t('Có sẵn', 'Built-in'))}</strong></div>
       <p>{detail}</p>
       {isVnpt(base) && <small className="vnpt-note">{t('Xem trước với dữ liệu mẫu', 'Local preview · Sample data only')}</small>}
       <dl className="skill-io">
@@ -111,34 +86,27 @@ function Detail({ item, work, saved, openQuery, openCanvas, addToSet, remove }: 
       </dl>
       {item === 'smartbotRag' && <RagPreview policies={work.bank?.policies} />}
       <div className="skill-actions">
-        {isApp(item) ? <>
-          <button className="primary" onClick={() => openCanvas(item.id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
-          <button disabled={!builtIn && (building(item.versions.at(-1)) || !!item.versions.at(-1)?.error)}
-            onClick={() => download(item.versions.at(-1)!.spec, item.id, item.versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>
-        </> : <>
-          <button className="primary" onClick={() => { work.planSkills([item]); openQuery() }}>
-            <MessageSquare /> {t('Dùng trong Query', 'Use in Query')}
-          </button>
-          <button onClick={() => addToSet(item)}><Layers /> {t('Tạo bộ kỹ năng', 'Create skill set')}</button>
-        </>}
+        <button className="primary" onClick={() => { work.planSkills([item]); openQuery() }}>
+          <MessageSquare /> {t('Dùng trong Query', 'Use in Query')}
+        </button>
+        <button onClick={() => addToSet(item)}><Layers /> {t('Tạo bộ kỹ năng', 'Create skill set')}</button>
       </div>
-      <form className="skill-maker skill-adjust" onSubmit={e => { e.preventDefault(); submit(builtIn) }}>
+      <form className="skill-maker skill-adjust" onSubmit={e => { e.preventDefault(); submit(!recipe) }}>
         <label htmlFor="edit-skill"><MessageSquare /> {t('Chỉnh sửa trong Query', 'Edit with Query')}</label>
-        {!app && <input value={name} onChange={e => rename(e.target.value)} aria-label={t('Tên kỹ năng', 'Skill name')} maxLength={48} />}
-        <textarea id="edit-skill" rows={2} maxLength={app ? 700 : 420} value={request} onChange={e => edit(e.target.value)}
-          placeholder={app ? t('Thêm trường ghi chú và bật xuất CSV', 'Add a Notes field and enable CSV export')
-            : t('Xóa trùng, lấy 5 dòng', 'Remove duplicates, then limit to 5')} />
-        <small>{app ? t('Mô tả trường, bố cục hoặc cách xuất tệp bạn muốn thay đổi.', 'Describe changes to fields, layout or export.') : base
+        <input value={name} onChange={e => rename(e.target.value)} aria-label={t('Tên kỹ năng', 'Skill name')} maxLength={48} />
+        <textarea id="edit-skill" rows={2} maxLength={420} value={request} onChange={e => edit(e.target.value)}
+          placeholder={t('Xóa trùng, lấy 5 dòng', 'Remove duplicates, then limit to 5')} />
+        <small>{base
           ? t('Áp dụng quy tắc sau bước ' + pickName(base, true) + '. Để trống nếu muốn sao chép nguyên bản.',
             'Apply rules after ' + pickName(base) + '. Leave blank for an unchanged copy.')
           : t('Kết hợp lọc, giới hạn, sắp xếp, đổi kiểu chữ hoặc trích xuất email.', 'Combine filters, limits, sorting, case changes or email extraction.')}
-          {' '}{builtIn ? t('Bản gốc không thay đổi.', 'The original stays unchanged.')
+          {' '}{!recipe ? t('Bản gốc không thay đổi.', 'The original stays unchanged.')
             : t('Thay đổi này không ảnh hưởng đến các phiên bản và bộ kỹ năng đã lưu.', 'Existing versions and saved sets keep their copies.')}</small>
         {error && <p role="alert">{systemCopy(error, vi)}</p>}
         <div className="skill-actions">
           {recipe && <button type="button" className="delete-skill" aria-label={t('Xóa kỹ năng', 'Delete skill')} onClick={() => remove(recipe)}><Trash2 /></button>}
           <button type="button" onClick={() => submit(true)}><Copy /> {t('Tạo bản sao', 'Create a copy')}</button>
-          {!builtIn && <button className="primary" disabled={!request.trim() && !base}>{app ? t('Tạo phiên bản', 'Build version') : t('Lưu thay đổi', 'Save changes')}</button>}
+          {recipe && <button className="primary" disabled={!request.trim() && !base}>{t('Lưu thay đổi', 'Save changes')}</button>}
         </div>
       </form>
     </>
@@ -227,23 +195,19 @@ function LibraryDialog({ title, dismiss, children }: {
   )
 }
 
-export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Props) {
+export function SkillLibrary({ work, openQuery, search, clear }: Props) {
   const { vi, t } = useLanguage()
   const [group, filter] = useState('All')
   const [view, setView] = useState<View>()
   const [removing, remove] = useState<Recipe | SkillSet>()
   const [error, warn] = useState('')
   const groups = skillGroups(work.recipes, false, search)
-  const matches = (text: string) => clean(text).includes(clean(search.trim()))
-  const apps = work.sessions.filter(s => s.versions.length && [vi, !vi].some(lang =>
-    matches(sessionTitle(s, lang) + ' ' + sessionRequest(s, lang, s.versions.at(-1)!))))
-  const sets = work.skillSets.filter(s => matches(s.name + ' ' + s.skills.map(item => pickName(item, vi)).join(' ')))
-  const showMine = group === 'All' || group === 'My skills'
-  const visible = groups.map(({ name, items }) => ({
-    name, items: name === 'My skills' ? [...items, ...apps] : items,
-  })).filter(g => g.items.length && (group === 'All' || group === g.name))
+  const query = clean(search.trim())
+  const sets = group === 'All' ? work.skillSets.filter(set =>
+    clean([set.name, ...set.skills.map(item => pickName(item, vi))].join(' ')).includes(query)) : []
+  const visible = groups.filter(g => g.items.length && (group === 'All' || group === g.name))
   const close = () => { setView(undefined); remove(undefined); warn('') }
-  function saved() { close(); clear(); filter('My skills') }
+  function saved() { close(); clear(); filter('All') }
   function createSet(item?: Tool) { setView({ type: 'set', skills: item ? [item] : [] }) }
   function confirmDelete(item: Recipe | SkillSet) {
     try {
@@ -266,7 +230,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
           ))}
         </div>
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
-        {showMine && sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
+        {sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
           <h3>{t('Bộ kỹ năng', 'Skill sets')} <span>{sets.length}</span></h3>
           <div className="tool-options">
             {sets.map(set => <Tile key={set.name} title={set.name} icon={<ClipboardList />}
@@ -274,7 +238,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
               onClick={() => setView({ type: 'set', set, skills: set.skills })} />)}
           </div>
         </section>}
-        {!visible.length && !(showMine && sets.length) && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
+        {!visible.length && !sets.length && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
         {visible.map(({ name, items }) => (
           <section key={name} data-group={name} aria-label={groupLabel(name, vi)}>
             <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
@@ -289,7 +253,7 @@ export function SkillLibrary({ work, openQuery, openCanvas, search, clear }: Pro
         <SkillForm work={work} preview submit={t('Lưu kỹ năng', 'Save skill')} saved={saved} />
       </LibraryDialog>}
       {view?.type === 'detail' && <LibraryDialog title={entryInfo(view.item, vi).title} dismiss={close}>
-        <Detail item={view.item} work={work} saved={saved} openQuery={openQuery} openCanvas={openCanvas}
+        <Detail item={view.item} work={work} saved={saved} openQuery={openQuery}
           addToSet={createSet} remove={remove} />
       </LibraryDialog>}
       {view?.type === 'set' && <LibraryDialog title={view.set ? t('Chỉnh sửa bộ kỹ năng', 'Edit skill set') : t('Tạo bộ kỹ năng', 'Create skill set')} dismiss={close}>

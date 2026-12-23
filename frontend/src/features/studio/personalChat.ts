@@ -108,8 +108,8 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     return say('Mở Kho lưu trữ để xem phân công. Trong Trợ lý workflow, mở Hoạt động rồi chọn một lần chạy để xem kết quả.',
       'Open Archive to see factory assignments. In the workflow assistant, open Activity and select a run to see its results.')
   if (intent === 'skills')
-    return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Để dùng lại, mở mục Của tôi và chọn Dùng trong Query.',
-      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set in My skills and select Use in Query.')
+    return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Mở kỹ năng vừa lưu trong nhóm Xử lý và chọn Dùng trong Query.',
+      'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set under Skill sets and select Use in Query.')
   const task: Task | undefined = intent === 'summary' || intent === 'checklist' || intent === 'email' ? intent
     : previous?.waiting
   if (task) {

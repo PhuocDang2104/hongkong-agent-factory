@@ -84,7 +84,7 @@ const tipsVi: Record<BuiltIn, string> = {
 }
 
 const groupsVi: Record<string, string> = {
-  All: 'Tất cả', 'My skills': 'Của tôi', Sources: 'Nguồn dữ liệu', Processing: 'Xử lý', Intelligence: 'Trí tuệ nhân tạo',
+  All: 'Tất cả', Sources: 'Nguồn dữ liệu', Processing: 'Xử lý', Intelligence: 'Trí tuệ nhân tạo',
 }
 export const groupLabel = (name: string, vi: boolean) => vi ? groupsVi[name] ?? name : name
 export const skillName = (key: Skill, vi: boolean) => vi ? namesVi[key] : catalog[key][0]
@@ -121,7 +121,11 @@ export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
       (!rulesOnly || !modelSkill(glyphName(item))) &&
       (!query || clean([pickName(item), skillSummary(item), pickName(item, true), skillSummary(item, true)].join(' ')).includes(query))),
   })
-  return [group('My skills', recipes), ...sections.map(([name, items]) => group(name, items))]
+  return sections.map(([name, items]) => {
+    const custom = recipes.filter(recipe =>
+      recipe.base ? items.some(key => key === recipe.base) : name === 'Processing')
+    return group(name, [...custom, ...items])
+  })
 }
 
 export const skillLimit = 16

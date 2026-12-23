@@ -778,7 +778,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             />
           )}
           {page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} openCanvas={canvas} />
+            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} />
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />

@@ -14,7 +14,7 @@ Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và 
 
 - Mở [góc cận sảnh](https://atoms-vnpt.duckdns.org/?view=lobby) bằng liên kết trực tiếp. Kiểm tra chữ nổi đủ dấu, năm lá cờ, mái đua, cột, hàng cây và kính tối hơn trong bóng râm. Chọn logo ATOMS để xem thân kính và logo trên mái. Kiểm tra thanh điều khiển không còn nút Lobby.
 - Nhập một bản nháp ở Query. Dùng biểu tượng VNPT AI trên thanh trên để lập kế hoạch, đổi ngôn ngữ và mở cuộc trò chuyện mới. Nhấn Escape, kiểm tra bản nháp Query, rồi dùng nút góc dưới bên phải để mở lại lịch sử cá nhân. Thử đổi và xóa một cuộc trò chuyện.
-- Trong **Skills/Tools**, chọn **Create skill**, kiểm tra bằng dữ liệu mẫu, lưu rồi dùng **Create skill set** để ghép với một kỹ năng ở Processing. Lưu bộ bằng **Save set**, mở lại và chọn **Use in Query**. Mở **Skills** ở Query để kiểm tra danh mục và tải lại bộ đã lưu. Mở công cụ có sẵn từ **My skills**.
+- Trong **Skills/Tools**, chọn **Create skill**, kiểm tra bằng dữ liệu mẫu, lưu rồi dùng **Create skill set** để ghép với một kỹ năng ở Processing. Lưu bộ bằng **Save set**, mở lại và chọn **Use in Query**. Mở **Skills** ở Query để kiểm tra danh mục và tải lại bộ đã lưu. Kiểm tra kỹ năng mới trong **Processing** và xác nhận tìm tên agent trong **Skills/Tools** không trả về thẻ agent.
 - Trong **Archive** ngay trên Settings, chuyển **Workers** sang **Activity**. Xác nhận phiên và phiên bản vẫn giữ nguyên. Thử cả hai giao diện sáng và tối, bàn phím và điện thoại.
 
 ## Trang chủ, đăng nhập và giọng nói

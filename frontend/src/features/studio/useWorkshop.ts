@@ -258,17 +258,6 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       ],
     })
   }
-  function refineTool(tool: Session, request: string, copy: boolean) {
-    const latest = tool.versions.at(-1)
-    if (!latest || busy || (building(latest) && tool.id !== starter.id)) throw Error('Wait for the current build to finish.')
-    const answer = request.trim() ? query(request, latest.spec) : { draft: latest.spec, text: '' }
-    if (!answer.draft) throw Error(answer.text)
-    const spec = copy ? { ...answer.draft, title: latest.spec.title.slice(0, 40) + ' copy' } : answer.draft
-    const problem = issue(spec)
-    if (problem) throw Error(problem)
-    build(spec, request.trim() || 'Copy ' + latest.spec.title, answer.text || modules(spec),
-      copy ? { ...newSession(tool.kind), skills: tool.skills } : tool)
-  }
   function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
     const prompt = value.trim()
     if (!prompt || busy) return
@@ -380,7 +369,6 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     restoreDesk,
     recipes,
     saveRecipe,
-    refineTool,
     craft,
     forget: (recipe: Recipe) => saveRecipe(undefined, recipe),
     skillSets,

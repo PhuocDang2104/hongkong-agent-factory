@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Tách agent khỏi danh mục kỹ năng · 23/12/2026
+
+Skills/Tools chỉ liệt kê kỹ năng và bộ kỹ năng. Agent vẫn nằm trong Agents. Kỹ năng xử lý văn bản tự tạo nằm trong Processing, còn bản sao nằm cùng nhóm với kỹ năng gốc.
+
+Đã cập nhật kiểm thử phân nhóm, tìm kiếm và chuyển ngôn ngữ trong `skill-library.test.ts` và `workspace-nav.spec.ts`. Chờ kết quả kiểm thử tích hợp trên máy chủ dự án.
+
 ## Bảng thông báo, bàn agent và cài đặt · 23/12/2026
 
 Bảng thông báo nhóm theo ngày, đánh dấu các mục chưa đọc và giữ thao tác đọc tất cả ở đầu bảng. Trong Agents 3D, người dùng có thể kéo thả để đổi bàn hoặc nhấn **Shift+Enter** trên tên agent để chọn bàn bằng bàn phím. Cụm nút góc dưới đã được gỡ. Điều hướng chuyển khu chỉ xuất hiện khi có nhiều khu. Cài đặt không còn liên kết **Factory tour**.
