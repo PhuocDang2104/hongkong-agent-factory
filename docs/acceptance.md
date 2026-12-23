@@ -1,5 +1,35 @@
 # Nghiệm thu ATOMS
 
+## Hội thoại rảnh tay và chia sẻ màn hình · server test · 23/12/2026
+
+[Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Cách thử](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Bản thử nằm trên nhánh `codex/pa-skill-recorder`. Triển khai bằng driver `scripts/vnpt-gcp` đã đối chiếu SHA-256 trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật web, dịch vụ Recorder và dịch vụ đọc graph của `vnpt-factory-test`. Khóa OpenAI gắn chỉ đọc vào Recorder. Luồng thoại không có quyền tạo, duyệt, ghi hoặc chạy workflow. Người dùng duyệt ghi chú, thao tác và ảnh trước khi phân tích bằng Sol.
+
+- WebSocket nhận vé một lần, kiểm tra origin và giới hạn phiên. Giọng Marin của `gpt-realtime-2.1` và `gpt-transcribe` dùng mic riêng, PCM mono 24 kHz. Khi có tiếng người dùng, dừng âm thanh chờ phát và gửi số mili giây đã phát cho model. Bảng mẫu chỉ chuyển ngữ cảnh giới hạn. Khi quay ứng dụng khác, PA nghe người dùng kể lại và chờ hình được chọn sau khi ghi.
+- Lần thử đầu có lúc chép sai 15 thành 10. Đã đổi bộ chép lời, hiển thị các số khác nhau giữa ghi chú và bước mẫu, thêm đường sửa nhanh. Không tự thay số theo bước mẫu vì lời nói cũng có thể là yêu cầu sửa quy tắc. Thử ghi đồng thời cho thấy cần chờ kênh sẵn sàng mới nối mic với AudioWorklet.
+- Kiểm thử backend đạt 51 trường hợp, 7 kiểm thử Factory trong phạm vi QA riêng. Đã kiểm tra vé hết hạn, dùng lại, trùng phiên, origin khác, khung không hợp lệ, bỏ phần chưa phát, công cụ sai và câu trả lời đến muộn. Graph Neo4j trả tám bảng và bảy quan hệ ghép. Tất cả dữ liệu thử đều giả lập.
+
+### Kiểm thử trên web
+
+Bản `3c2279658c6d398ff4ec372fe39cbf95e0a0c0c9ed344a1af77ffa6bf14f63a8` qua 7 ca thoại, 3 ca chọn nguồn, 5 ca thao tác Recorder và 5 ca bài hướng dẫn. Chromium đi kèm Playwright 1.57 bị lỗi tiến trình khi dừng chia sẻ tab chọn theo tiêu đề. Dựng image QA riêng có trình quản lý cửa sổ Openbox và Chrome for Testing `159.0.8154.112`. Bản này quay được ba loại nguồn, dừng từ ứng dụng hoặc đóng tab nguồn đều đến màn xem lại. Trình duyệt không gửi ảnh khi đang ghi. Bản cũ có một câu PA dừng giữa chừng. Đã tăng giới hạn sinh mỗi lượt và bổ sung kiểm tra lượt chưa hoàn tất. Một lần khác, PA nghe thành 10 dù bản chép hiện đúng 15. Khi có chữ số, dịch vụ hiện dùng bản chép đã hiện cho người dùng làm đầu vào trả lời trong cùng phiên Realtime. Kiểm thử có cả trường hợp hai câu được chép xong theo thứ tự ngược và trường hợp chép lời thất bại.
+
+### Bản đang chạy
+
+Mã SHA-256 của nguồn triển khai là `1f40232d6ee5aeee535ba2cb7d82745a48e7dbcb2a1ea05a6e9196e5063beef4`. Mã của bản kiểm tra bổ sung là `fe1093439526d3f8bd437c27a085676c5a9292bc4e071183a7f71fe0e1ff4f81`. Đối chiếu các thư mục trên VM chỉ có `tests/e2e/pa-realtime.spec.ts` và `scripts/recorder-test` khác nhau. Toàn bộ mã ứng dụng trùng khớp. Trên VM, xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/`.
+
+| Ca thử | Kết quả |
+| --- | --- |
+| Kiểm tra mã | Ruff, ESLint, TypeScript, 146 bài frontend, Docker build và cấu hình nginx đạt. |
+| Thoại | 7/7 ca Playwright. Hội thoại tiếng Việt, video kèm tiếng Anh và làm mẫu ở tab thứ hai dùng OpenAI thật với âm thanh tổng hợp. Kiểm tra thiết bị bằng WAV qua Chromium cùng các lỗi cố ý khi bị chặn mic, ngắt kết nối, thu hồi mic hoặc đến muộn sau khi đã sửa câu hỏi. |
+| Hai lượt tiếng Việt | Một lần mở mic, một WebSocket. Trình duyệt ngắt âm thanh đang phát, gửi thời lượng đã phát, ghi nhận hai lượt. Chỉ cấp vé và xem thử bảng trước khi người dùng gửi phân tích. PA nhắc đúng 15 phút. Sau khi bấm Áp dụng và cho phép phân tích, Sol tạo `incidents → filter(acknowledged > 15) → output`, trả INC-001 (17 phút) và INC-004 (25 phút), loại INC-006 (15 phút). |
+| Câu hỏi chủ động | Sau khi nhập 15 và để trống dấu, bài `recorder-dialogue` chỉ chấp nhận một câu hỏi mới có mốc 15, hỏi về cả trường hợp bằng ngưỡng và phát thêm ít nhất 16.000 byte âm thanh. Một lượt ngắt lời và hai lượt trả lời đi qua cùng mic. Bài kiểm tra bổ sung đạt, không có lượt báo thiếu đầu ra. Xem `voice-question.png`, `voice-prefill.png`, `voice-draft.png` ở thư mục theo mã kiểm tra bổ sung. |
+| Chọn nguồn | 3/3 ca trên Chrome 159. Quay màn hình, cửa sổ và tab riêng rồi giải mã cục bộ được lần lượt 6, 6 và 5 ảnh. Đóng tab nguồn tự chuyển sang xem lại. Không có lượt POST khi chạy bộ thử chỉ quay hình. |
+| Hồi quy | 5 ca Recorder và 5 ca bài hướng dẫn đạt. Bao gồm bàn phím, tiếng Anh, chiều rộng 390 px, giảm chuyển động, tải và nhập lại video, phiên cũ bị từ chối và hai tab cùng thay đổi. Hai nhóm này bỏ qua 6 ca gọi model riêng của chế độ live cũ. Các ca hội thoại mới gọi model thật như trên. |
+| Phạm vi | Năm dịch vụ test khỏe. Chỉ web mở `127.0.0.1:8104`. Kiểm tra ba origin khác bị từ chối 403, không đồng ý cấp vé trả 422. ID và image của 15 container thuộc ba dự án khác giữ nguyên. |
+
+Ảnh chính gồm `voice-picker.png`, `voice-external-tab.png`, `voice-denied-mobile.png`, `capture-window.png`, `capture-monitor.png` và `voice-draft.png`. Giới hạn còn lại là chưa kiểm tra mic, loa và tiếng vọng trong phòng thật. Có lần chép “những” thành “nhiễm” nhưng giữ đúng số và phủ định. Khi người dùng mô tả tab riêng, PA đôi lúc vẫn hỏi lại tên bảng đã nêu. Video chỉ được phân tích sau bước chọn ảnh. Không kết nối ứng dụng thật.
+
 ## Học quy trình từ video và knowledge graph · server test · 23/12/2026
 
 [Thử bằng tiếng Việt](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng thực hành riêng](http://127.0.0.1:8104/?view=recorder&sheet=services&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)

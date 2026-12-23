@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-api|recorder-web|recorder-compat|recorder-speech) exec 8>>"$out/build.lock" ;;
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -19,6 +19,20 @@ stack() {
     -f "$PWD/infra/atomix/recorder.yaml" "$@"
 }
 case "$1" in
+  recorder-display-tools)
+    # Xvfb alone has no window manager, so Chromium cannot enumerate desktop windows.
+    docker build --pull=false --progress=plain -t atoms-recorder-qa:display-1.57 - <<'DOCKER'
+FROM atomix-qa:1.57
+USER root
+RUN apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=12 update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openbox curl unzip
+# Headed browser exercising a real source picker and tab sharing under X11.
+RUN curl --fail --location --retry 2 --max-time 100 --output /tmp/cft.zip \
+      https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip && \
+    unzip -q /tmp/cft.zip -d /opt && rm /tmp/cft.zip && /opt/chrome-linux64/chrome --version
+ENV PA_CHROME=/opt/chrome-linux64/chrome
+DOCKER
+    ;;
   recorder-api)
     build backend --target sovereign -t "$RECORDER_API"
     isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder*.py'
@@ -28,12 +42,14 @@ c = query_graph()
 print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
 assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     ;;
-  recorder-speech)
+  recorder-speech|recorder-voicecheck)
+    probe=pa_voice.py
+    if [[ "$1" == recorder-voicecheck ]]; then probe=pa_voicecheck.py; fi
     docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \
       --cpus=1 --memory=384m --security-opt no-new-privileges --cap-drop ALL --read-only --tmpfs /tmp \
       -e HOME=/tmp -e ATOMIX_EVIDENCE=/evidence -e OPENAI_API_KEY_FILE=/run/secrets/pa_model \
       -v "$root/deploy/sovereign/secrets/openai:/run/secrets/pa_model:ro" -v "$out:/evidence" \
-      -v "$PWD/tests/e2e/pa_voice.py:/probe.py:ro" "$RECORDER_API" python /probe.py
+      -v "$PWD/tests/e2e/$probe:/probe.py:ro" "$RECORDER_API" python /probe.py
     ;;
   recorder-compat)
     # Existing integration tests use a fresh, synthetic QA scope for every case.
@@ -69,7 +85,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -86,6 +102,18 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     examples=0
     if [[ "$1" == recorder-examples ]]; then suite=pa-examples.spec; examples=1; fi
     if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
+    qa_image=atomix-qa:1.57
+    case "$1" in
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+    esac
+    if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-realtime || "$1" == recorder-devices || "$1" == recorder-dialogue ]]; then
+      suite=pa-realtime.spec
+      if [[ "$1" == recorder-dialogue ]]; then suite="pa-realtime.spec --grep two.real.Vietnamese"; fi
+      if [[ "$1" == recorder-devices ]]; then suite="pa-realtime.spec --grep screen.recording|native.Chromium|cancel.a.pending"; fi
+      live=1
+      for name in answer vi vi-order en; do test -s "$out/voice-$name.wav"; done
+    fi
     if [[ "$1" == recorder-learnlive ]]; then
       suite=pa-learning.spec
       live=1
@@ -108,10 +136,11 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
       -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
-      -v "$out:/evidence" atomix-qa:1.57 sh -ec '
+      -v "$out:/evidence" "$qa_image" sh -ec '
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
+        if [ -n "${PA_CHROME:-}" ]; then openbox --sm-disable >/tmp/wm.log 2>&1 & sleep 1; fi
         pnpm exec playwright test $SUITE --grep-invert "Private ATOMS|private deployment|private intent contract" --reporter=list'
     if [[ "$1" == recorder-examples ]]; then
       for clip in one two three; do

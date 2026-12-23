@@ -3,9 +3,9 @@ import { shot } from './session'
 import { readFileSync } from 'node:fs'
 
 const live=process.env.PA_LIVE==='1'
-test.use({actionTimeout:16000, launchOptions:{headless:false,args:['--disable-dev-shm-usage','--use-fake-ui-for-media-stream',
-  ...(live?['--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture=/evidence/voice-vi.wav%noloop']
-    :['--auto-accept-this-tab-capture'])]}})
+test.use({actionTimeout:16000, launchOptions:{headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage',
+  ...(live?['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture=/evidence/voice-vi.wav%noloop']
+    :['--auto-select-tab-capture-source-by-title=ATOMS Test Capture'])]}})
 const session='/api/pa/learn/'
 const tap=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click()
 async function open(page:Page,lang='vi') {
@@ -170,6 +170,7 @@ test.describe('real tab capture',()=>{
     const requests:string[]=[]
     page.on('request',r=>{if(r.method()==='POST')requests.push(r.url())})
     await tap(page,'Bắt đầu ghi')
+    await page.evaluate(()=>{document.title='ATOMS Test Capture'})
     await tap(page,/Quay một tab/)
     await expect(page.locator('.lr-monitor')).toBeVisible()
     await page.waitForTimeout(1050)

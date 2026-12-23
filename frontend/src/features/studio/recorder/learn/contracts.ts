@@ -7,6 +7,18 @@ export type Sheet = {fields: Record<string,'number'|'text'>; rows: Row[]}
 export type Binding = {example:string; count:number; policies:string[]; fingerprint:string}
 export type Step = {skill:string; args:string[]}
 export type Program = {source:string; steps:Step[]}
+
+// Highlight discrepancies for review, without interpreting a spoken correction as an edit.
+export function compareNoteNumbers(note:string,program?:Program){
+  const literals=new Set<string>()
+  for(const {skill,args} of program?.steps??[]){
+    const value=skill==='filter'||skill==='compute'?args[2]:skill==='take'?args[0]:undefined
+    if(value&&/^-?\d+(\.\d+)?$/.test(value))literals.add(value)
+  }
+  if(!literals.size)return
+  const outside=new Set((note.match(/-?\d+(?:[.,]\d+)?/g)??[]).filter(v=>!literals.has(v)))
+  if(outside.size)return {steps:Array.from(literals).join(' · '),note:Array.from(outside).join(' · ')}
+}
 export type Pin = {id:string; tool:string; origin:'graph'|'sandbox'}
 export type Path = {from:string; key:string; to:string; relation:string; example:string[]; count:number}
 export type Catalog = {

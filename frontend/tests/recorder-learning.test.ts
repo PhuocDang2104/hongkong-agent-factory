@@ -2,9 +2,25 @@ import { expect, it } from 'vitest'
 import { keyframes } from '../src/features/studio/recorder/learn/media'
 import { guidance } from '../src/features/studio/recorder/learn/workbook'
 import { remember,patterns,type Episode,type Journal } from '../src/features/studio/recorder/learn/journal'
-import { describe } from '../src/features/studio/recorder/learn/contracts'
+import { compareNoteNumbers, describe } from '../src/features/studio/recorder/learn/contracts'
+import { sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
 
 const en=(_:string,english:string)=>english
+it('flags a misheard number for review without overwriting a spoken correction',()=>{
+  const {program}=example('filter')
+  expect(compareNoteNumbers('Hơn 10 phút. Đúng 15 thì bỏ.',program)).toEqual({steps:'15',note:'10'})
+  expect(compareNoteNumbers('Hơn 15 phút',program)).toBeUndefined()
+  expect(compareNoteNumbers('Hơn 10 phút')).toBeUndefined()
+})
+it('sends the numeric question, never row data, text inputs or applied step arguments',()=>{
+  const state={program:{source:'incidents',steps:[{skill:'sort',args:['hidden','asc']}]},
+    sheet:{fields:{acknowledged:'number' as const},rows:[{code:'hidden'}]},
+    action:{skill:'filter',args:['acknowledged','','15']},guide:{text:'local',answers:[]}}
+  expect(JSON.parse(sheetContext(state))).toEqual({table:'incidents',steps:['sort'],
+    question:{skill:'filter',left:'acknowledged',right:'15'}})
+  state.action.args[2]='private note'
+  expect(JSON.parse(sheetContext(state))).toEqual({table:'incidents',steps:['sort'],question:null})
+})
 function example(id:string,op='>'):Episode {
   return {id,time:10,program:{source:'incidents',steps:[{skill:'filter',args:['acknowledged',op,'15']}]}}
 }

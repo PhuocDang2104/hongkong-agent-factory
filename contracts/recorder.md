@@ -7,7 +7,9 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 ## Learn from demonstrations
 
 The same session header and isolation rules below apply under /api/pa/learn. Use explicit browser
-permission for each recording. Screen sharing has no audio, no clipboard and no key logging.
+permission for each recording. Use the native chooser for a tab, window or entire monitor where
+supported. Warn about notifications and expose local preview and source kind. Screen sharing
+has no audio, no clipboard and no key logging.
 Display a live timer and pause, stop and discard actions. Stop on browser revocation, page exit or
 two minutes. Decode a clip in the browser. Review and exclude individual frames before sending.
 Only a user-confirmed set of timestamped JPEGs, optional named sheet actions and synthetic notes can
@@ -36,6 +38,30 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
 * POST /forget discards one versioned draft. POST /listen and /speak require separate explicit
   consent to send a short microphone recording or an assistant message to OpenAI. Review and edit
   the transcript before sending. Disclose the AI voice. Text always remains available.
+
+## Hands-free voice while recording
+
+* Voice is off by default. Opt in separately to send live microphone audio and a small practice
+  context to OpenAI. Display mic state, AI playback, captions and an exit control. The shared
+  surface never supplies audio. No live frames, other tabs, clipboard, row data or typing stream.
+  Tab demonstrations get a spoken goal question and follow-ups based on speech. Practice sheets
+  may send source, applied operation names and the operands of a settled, unresolved question.
+* POST /api/pa/learn/voice-ticket with the session header, locale, source (tab or sheet) and
+  consent=true. Redeem a single-use 30-second ticket in the first text frame of a same-origin
+  WebSocket at /api/pa/learn/realtime. No tokens in URLs. One live stream per workspace, subject
+  to the existing shared budget. Limit each connection to 125 seconds and 24 kHz mono PCM16.
+  Binary frames stream in both directions. Browser controls are context, truncate and finish.
+  No pass-through provider instructions, tools, credentials or user-selected URLs.
+* VAD detects turns. User speech interrupts playback and drops unheard output. A voice answer
+  can prefill one offered operator for the matching outstanding question. Changed or dismissed
+  questions invalidate pending choices. Apply remains a separate action. Never trigger analysis,
+  approval or execution from voice. Only user transcripts go into the editable note. Check numbers,
+  negations and limits before sending with the demonstration. No durable audio or transcript log.
+* Mic and playback stop on pause, stop, discard, revoked permission, disconnection or page exit.
+  On normal stop allow a short bounded wait for final captions with the device already off.
+  Keep manual and typed paths usable after any voice error.
+
+## Activity journal
 
 The experimental activity journal is a separate opt-in recorder for completed practice runs only.
 It keeps a bounded local list of typed steps during the current tab session. Pause, stop and erase

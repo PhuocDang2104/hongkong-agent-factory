@@ -3,6 +3,7 @@ import { useLanguage } from '../../language'
 import { request } from '../flow'
 import { messageFor, revision, sameRevision, type Batch, type Context, type Draft, type Edit, type Mode, type Program, type Proof, type Workflow } from './contracts'
 import { useCapture } from './useCapture'
+import { useDialogue } from './useDialogue'
 import { useWorkbook } from './workbook'
 import { useJournal } from './journal'
 
@@ -20,7 +21,8 @@ export function useTeaching(initial:Context) {
   const capture=useCapture()
   const log=useJournal()
   const book=useWorkbook(initial.catalog,t,mode==='journal'&&log.active)
-  const busy=!!pending||stale
+  const voice=useDialogue(capture,book,write)
+  const busy=!!pending||stale||voice.finishing
   const editing=mode==='proposal'||mode==='review'&&sameRevision(draft,job?.trace.draft)
   const workspace=mode==='record'&&capture.phase==='ready'?'evidence':mode
   const recording=workspace==='record'||workspace==='evidence'
@@ -52,6 +54,7 @@ export function useTeaching(initial:Context) {
   }
   function go(next:Mode) {
     if(task.current||recording)return
+    if(next!=='record')voice.clear()
     if(mode==='journal'&&log.active)log.status('paused')
     if(next==='journal'||mode==='journal')book.reset()
     if(next!==mode&&next!=='record')write('')
@@ -60,6 +63,7 @@ export function useTeaching(initial:Context) {
   }
   function discard() {
     if(task.current)return
+    voice.clear()
     capture.clear()
     book.reset()
     attach(undefined)
@@ -78,7 +82,7 @@ export function useTeaching(initial:Context) {
       replace(value)
       write('');attach(undefined)
       show('proposal')
-      if(proof) {capture.clear();book.reset()}
+      if(proof) {voice.clear();capture.clear();book.reset()}
     })
   }
   function submit() {
@@ -96,7 +100,7 @@ export function useTeaching(initial:Context) {
   const guide=workspace==='record'&&capture.phase==='recording'&&capture.source==='sheet'
     || workspace==='journal'&&log.active ? book.guide:undefined
   return {catalog:initial.catalog,model:initial.model,mode:workspace,recording,busy,pending,error,stale,
-    go,discard,capture,book,log,choose,draft,job,editing,previousChanged,text,write,guide,forget,
+    go,discard,capture,book,voice,log,choose,draft,job,editing,previousChanged,text,write,guide,forget,
     submit,advance,run,evidence,interpret}
 }
 export type Teaching=ReturnType<typeof useTeaching>

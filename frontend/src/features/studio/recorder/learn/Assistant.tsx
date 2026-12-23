@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowUp, Check, GitBranch, LoaderCircle, MessageSquareText, Sparkles } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { Dictation, ReadAloud } from './Voice'
+import { VoiceIssue, VoiceTranscript } from './DialogueView'
 import type { Teaching } from './session'
 
 export function Assistant({studio:s}:{studio:Teaching}) {
@@ -11,6 +12,7 @@ export function Assistant({studio:s}:{studio:Teaching}) {
   const input=useRef<HTMLTextAreaElement>(null)
   const pending=s.pending==='interpret'
   const notes=mode==='evidence'
+  const voice=s.voice
   const active=editing&&draft
   const lock=busy||mode==='record'||mode==='journal'
   let start=t('Bạn có thể quay cách mình làm việc hoặc mô tả ngay ở đây. Mình sẽ tra nguồn và chọn các bước phù hợp.',
@@ -24,15 +26,19 @@ export function Assistant({studio:s}:{studio:Teaching}) {
   if(mode==='review'&&!active)start=t('Bạn đang xem kết quả của một quy trình đã tạo. Nếu gửi yêu cầu mới, mình sẽ lập bản nháp riêng.',
     'You are reviewing an existing workflow. A new message will start a separate draft.')
   const intro=guide?.text??start
-  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[mode,draft,pending,guide?.text])
+  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[mode,draft,pending,guide?.text,voice.lines,voice.choice])
   function send(value=text) {
     if(!lock&&!recording)void interpret(value)
   }
   return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
-    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{model}</small></div></header>
+    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{voice.model||model}</small></div></header>
     <div className="lr-chat" role="log" ref={feed} tabIndex={0}>
       {!active && <>
-        <div className="lr-response"><p>{intro}</p><ReadAloud text={intro} disabled={lock&&mode!=='record'}/></div>
+        {!voice.enabled&&!voice.lines.length&&<div className="lr-response"><p>{intro}</p>
+          <ReadAloud text={intro} disabled={lock&&mode!=='record'}/></div>}
+        {recording&&<VoiceTranscript voice={voice} review={notes}/>}
+        {notes&&<VoiceIssue voice={voice}/>}
+        {guide&&(voice.enabled||!!voice.lines.length)&&<p className="lr-guide">{guide.text}</p>}
         {guide&&<div className="lr-prompts">{guide.answers.map(choice=>
           <button disabled={s.book.busy} key={choice.label} onClick={choice.apply}>{choice.label}</button>)}</div>}
         {mode==='home'&&<div className="lr-source">
@@ -54,7 +60,7 @@ export function Assistant({studio:s}:{studio:Teaching}) {
     </div>
     {mode!=='record'&&mode!=='journal'&&<footer>
       <form onSubmit={e=>{e.preventDefault();send()}}>
-        <textarea ref={input} disabled={lock} maxLength={900} aria-label={notes?t('Ghi chú kèm bản ghi','Recording note'):t('Nhắn trợ lý','Message assistant')}
+        <textarea ref={input} id="lr-message" rows={notes&&voice.lines.length?5:2} disabled={lock} maxLength={900} aria-label={notes?t('Ghi chú kèm bản ghi','Recording note'):t('Nhắn trợ lý','Message assistant')}
           placeholder={notes?t('Thêm ghi chú nếu cần…','Optional note…'):t('Nhắn trợ lý…','Message your assistant…')}
           value={text} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(!notes&&e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}/>

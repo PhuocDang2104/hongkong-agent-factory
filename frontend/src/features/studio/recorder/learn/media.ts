@@ -6,15 +6,19 @@ export const canShare = () => typeof navigator.mediaDevices?.getDisplayMedia==='
 export const canSpeak = () => typeof navigator.mediaDevices?.getUserMedia==='function' && typeof window.MediaRecorder==='function'
 export const shutdown = (stream?: MediaStream) => stream?.getTracks().forEach(track=>track.stop())
 
-export async function startTab() {
-  const options = {audio:false, video:{displaySurface:'browser',frameRate:{ideal:12,max:20}},
-    preferCurrentTab:true, selfBrowserSurface:'include', monitorTypeSurfaces:'exclude',
-    surfaceSwitching:'exclude'} as const
+export async function startDisplay(practice:boolean) {
+  const frameRate={ideal:12,max:20}
+  // The optional practice video targets this tab. The general picker offers all display surfaces.
+  const options = practice
+    ? {audio:false,video:{displaySurface:'browser',frameRate},preferCurrentTab:true,
+        selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'} as const
+    : {audio:false,video:{frameRate,width:{ideal:1920},height:{ideal:1080}},
+        selfBrowserSurface:'include',monitorTypeSurfaces:'include',surfaceSwitching:'exclude'} as const
   const stream = await navigator.mediaDevices.getDisplayMedia(options)
   const track = stream.getVideoTracks()[0]
-  if (!track || track.getSettings().displaySurface==='monitor') {
+  if (!track || track.readyState!=='live' || stream.getAudioTracks().length) {
     shutdown(stream)
-    throw Error('TAB_REQUIRED')
+    throw Error('VIDEO_ONLY')
   }
   return stream
 }

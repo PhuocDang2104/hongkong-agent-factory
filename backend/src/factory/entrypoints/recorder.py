@@ -1,16 +1,20 @@
 """Exposed only through the SSH-only recorder web build."""
+import asyncio
+import re
+from contextlib import suppress
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
+from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.bootstrap import recorder_services, teaching_service
+from factory.bootstrap import recorder_services, teaching_service, voice_sessions
 from factory.domain.invoices import Strict, Trace
 from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
@@ -19,6 +23,7 @@ from factory.sovereign.recorder import Conflict, ORDERS, RULE
 app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
 learning = teaching_service()
+live = voice_sessions(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -171,3 +176,54 @@ def listen(session: Session, body: Audio):
 @app.post("/api/pa/learn/speak")
 def speak(session: Session, body: Speech):
     return learning.audio(session, body)
+
+
+@app.post("/api/pa/learn/voice-ticket")
+async def voice_ticket(session: Session, body: VoiceRequest):
+    return {"ticket": live.issue(session, body)}
+
+
+class BrowserAudio:
+    def __init__(self, socket: WebSocket):
+        self.socket = socket
+
+    async def read(self):
+        frame = await self.socket.receive()
+        return frame.get("bytes", frame.get("text"))
+
+    async def send(self, data):
+        if isinstance(data, bytes):
+            await self.socket.send_bytes(data)
+        else:
+            await self.socket.send_json(data)
+
+
+@app.websocket("/api/pa/learn/realtime")
+async def realtime(socket: WebSocket):
+    host = socket.headers.get("host", "")
+    if (not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+            or socket.headers.get("origin") != "http://" + host or socket.url.query):
+        await socket.close(code=1008)
+        return
+    await socket.accept()
+    code = 1000
+    try:
+        client = BrowserAudio(socket)
+        first = await asyncio.wait_for(client.read(), timeout=5)
+        if not isinstance(first, str) or len(first) > 128:
+            raise ValueError("INVALID_HELLO")
+        await live.start(Hello.model_validate_json(first).ticket, client)
+    except WebSocketDisconnect:
+        return
+    except Busy:
+        code = 4429
+    except ValueError:
+        code = 1008
+    except TimeoutError:
+        code = 4408
+    except Exception as exc:
+        print("Live conversation unavailable", type(exc).__name__, flush=True)
+        code = 1011
+    finally:
+        with suppress(WebSocketDisconnect, RuntimeError):
+            await socket.close(code=code)

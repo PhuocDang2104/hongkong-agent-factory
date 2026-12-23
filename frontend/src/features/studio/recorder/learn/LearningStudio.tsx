@@ -29,9 +29,9 @@ function Content({studio:s}:{studio:Teaching}) {
   const {mode,capture,catalog,draft,job,book,log}=s
   const {t}=useLanguage()
   switch(mode){
-    case 'home':return <Home capture={capture} book={book} open={()=>s.go('record')} disabled={s.busy}/>
+    case 'home':return <Home capture={capture} book={book} voice={s.voice} open={()=>s.go('record')} disabled={s.busy}/>
     case 'catalog':return <CatalogView catalog={catalog}/>
-    case 'record':return <Recording capture={capture} catalog={catalog} book={book} discard={s.discard}/>
+    case 'record':return <Recording capture={capture} catalog={catalog} book={book} voice={s.voice} discard={s.discard}/>
     case 'evidence':return <Evidence capture={capture} actions={s.evidence} note={s.text}
       send={proof=>void s.interpret(s.text,proof)} discard={s.discard} busy={s.busy}/>
     case 'journal':return <JournalView book={book} log={log} catalog={catalog} choose={s.choose}/>
@@ -65,7 +65,7 @@ function Studio({context}:{context:Context}) {
         <span className="lr-test">{t('Thử nghiệm','Test')}</span>
         <div className="lr-header-end">
           {!recording&&<a className="lr-agents" href={'/?view=agents&lang='+language}><ArrowLeft/>{t('Về Agent','Agents')}</a>}
-          <button aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
+          <button disabled={s.voice.enabled} aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         </div>
       </div>
     </header>

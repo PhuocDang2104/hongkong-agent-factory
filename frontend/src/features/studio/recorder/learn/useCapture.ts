@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startTab } from './media'
+import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startDisplay } from './media'
 import type { ImageFrame } from './contracts'
 
 type Phase='idle'|'choosing'|'recording'|'paused'|'finishing'|'decoding'|'ready'|'error'
@@ -124,7 +124,7 @@ export function useCapture() {
       setPhase('choosing')
       let media:MediaStream|undefined
       try {
-        media=await startTab()
+        media=await startDisplay(kind==='sheet')
         if(token!==current.current) {shutdown(media);return}
         active.current=createCapture(media,'video',blob=>void processVideo(blob,token),
           ()=>{if(token===current.current)abort('CAPTURE')})

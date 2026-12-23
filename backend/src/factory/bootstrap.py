@@ -121,3 +121,9 @@ def teaching_service():
     from .application.services.teaching import Learning
     from .sovereign.teaching import SheetWorkshop
     return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
+
+
+def voice_sessions(learning):
+    from .adapters.models.live_voice import OpenAIConversation
+    from .application.services.live_voice import VoiceSessions
+    return VoiceSessions(learning, OpenAIConversation())
