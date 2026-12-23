@@ -1,15 +1,19 @@
-"""Read-only publication of a synthetic software studio, isolated from the trade API."""
+"""Synthetic Studio data, isolated from the trade API."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
 import re
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from factory.acb_publication import banking_rss, signals_html
+from factory.application.ports.studio import Capacity, Conflict, Expired
+from factory.entrypoints.shared import router
 from factory.bfsi import LIBRARIES, projection
 
 
@@ -66,13 +70,36 @@ async def pool(app: FastAPI):
         connect_args={"connect_timeout": 3},
     )
     app.state.engine = engine
+    editor = None
+    credential = Path("/run/secrets/editor")
     try:
+        if credential.is_file():
+            from factory.bootstrap import shared_studio
+            editor = create_engine(url.set(username="studio_editor", password=credential.read_text().strip()),
+                                   pool_pre_ping=True, pool_size=4, max_overflow=3, pool_timeout=4,
+                                   hide_parameters=True, connect_args={"connect_timeout": 3})
+            app.state.studio = shared_studio(editor)
         yield
     finally:
+        if editor is not None:
+            editor.dispose()
         engine.dispose()
 
 
 app = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
+
+
+app.include_router(router)
+
+
+@app.exception_handler(Expired)
+@app.exception_handler(Conflict)
+@app.exception_handler(Capacity)
+@app.exception_handler(SQLAlchemyError)
+@app.exception_handler(RequestValidationError)
+async def studio_error(request: Request, exc: Exception):
+    code = {Expired: 401, Conflict: 409, Capacity: 413, RequestValidationError: 422}.get(type(exc), 503)
+    return JSONResponse({"status": code}, status_code=code, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/v1/office", response_model_exclude_none=True)

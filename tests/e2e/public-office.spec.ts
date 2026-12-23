@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test'
 import { shot } from './session'
+import { randomUUID } from 'node:crypto'
+
+// Never persist browser test data in the shared employee workspace.
+test.beforeEach(async ({page}) => {
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+})
 
 test('production ATOMS over trusted HTTPS', async ({ page }) => {
   test.setTimeout(220000)
@@ -136,7 +142,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.getByRole('button', { name: 'End live chat' }).click()
   await expect(page.locator('.workflow-editor')).toHaveAccessibleName(/Expense tracker/)
   await expect(drawer.getByRole('button', { name: 'Edit settings' })).toBeVisible()
-  await expect(page.locator('.side-tabs .download')).toBeEnabled({ timeout: 35000 })
+  await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   await expect(page.locator('.kind-analyze, .kind-model')).toHaveCount(0)
   await shot(page, 'public-query')
   await page.getByRole('button', { name: 'Close panel', exact: true }).click()

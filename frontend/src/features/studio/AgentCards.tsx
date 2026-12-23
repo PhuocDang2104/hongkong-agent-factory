@@ -104,7 +104,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
-      {desk && <button aria-label={t('Quản lý agent ', 'Manage agent ') + title} onClick={() => openDesk(id)}><Layers /> {t('Quản lý agent', 'Manage agent')}</button>}
+      {desk && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
       <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
         onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>
     </div>

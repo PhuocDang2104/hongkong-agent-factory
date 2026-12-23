@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { shot } from './session'
+import { randomUUID } from 'node:crypto'
+
+// Never persist browser test data in the shared employee workspace.
+test.beforeEach(async ({page}) => {
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+})
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
@@ -351,12 +357,12 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await page.getByLabel('Message Query').fill('Build a support ticket tracker')
   await click('Send message')
   await expect(page.locator('.kind-smartbotIn')).toBeVisible()
-  await expect(page.locator('.side-tabs .download')).toBeEnabled({ timeout: 35000 })
+  await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   await click('Close panel')
   await page.locator('.kind-smartbotReply').click()
   await page.getByLabel('SmartBot channel').selectOption('Telegram')
   await page.getByLabel('Draft template').fill('Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.')
-  await click('Test workflow')
+  await click('Run')
   await expect(page.locator('.flow-items')).toContainText('[Telegram · Reply · Draft] Đã nhận tin mẫu.')
   await expect(page.locator('.flow-items')).not.toContainText('TF-1041')
   await shot(page, 'atoms-channel-preview')

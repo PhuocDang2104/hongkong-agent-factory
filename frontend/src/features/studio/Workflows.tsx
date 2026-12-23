@@ -32,7 +32,8 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { actions, defaultWorkflow, initialRecord, operationResult, type Desk } from './operations'
+import { actions, defaultWorkflow, initialRecord, type Desk } from './operations'
+import { account, equal } from './shared'
 import { scoped } from './employee'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
@@ -41,7 +42,6 @@ import {
   insertChoice,
   catalog,
   checkWorker,
-  evaluate,
   isSource,
   promptChange,
   UnknownGraphEdit,
@@ -150,7 +150,9 @@ function Editor({
   const skills = available(work, rulesOnly)
   const defaults = () => defaultWorkflow(desk, record)
   const key = scoped('atomix.flow.v1.' + identity)
+  const flowKey = 'flow:' + desk.id
   const [loaded] = useState(() => {
+    if (account) return account.read<Graph>(flowKey) ?? record.workflow ?? defaults()
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null')
       if (
@@ -167,6 +169,7 @@ function Editor({
     return record?.workflow ?? defaults()
   })
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
+  const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
     visibleGraph.current = { id: desk.id, graph, editGraph }
     return () => { visibleGraph.current = undefined }
@@ -188,7 +191,7 @@ function Editor({
   const beforeDrag = useRef<Graph | null>(null)
   const current = graph.nodes.find((n) => n.id === selected)
   const running = !!result && step < result.order.length
-  const published = !!record?.workflow && JSON.stringify(snapshot(graph)) === JSON.stringify(record.workflow)
+  const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
   const count = graph.nodes.length
   const open = (name: Tab) => {
@@ -226,7 +229,33 @@ function Editor({
     }
   }, [api, fit])
   useEffect(() => {
+    const store = account
+    if (!store) return
+    return store.subscribe(keys => {
+      if (keys.has('desk:'+desk.id)) revision(store.registry()[desk.id]?.edit ?? 0)
+      if (!keys.has(flowKey)) return
+      const next = store.read<Graph>(flowKey) ?? defaults()
+      previousGraph.current = snapshot(next)
+      set(next)
+      save(true)
+      back([])
+      forward([])
+      finish(undefined)
+      fitted()
+    })
+  }, [flowKey])
+  useEffect(() => {
     if (beforeDrag.current) return
+    if (account) {
+      const next = snapshot(graph)
+      if (equal(previousGraph.current,next)) return
+      previousGraph.current = next
+      save(false)
+      void account.write({[flowKey]:next}).then(ok => {
+        if (previousGraph.current === next) save(ok)
+      })
+      return
+    }
     try {
       localStorage.setItem(key, JSON.stringify({ graph: snapshot(graph) }))
       save(true)
@@ -302,19 +331,17 @@ function Editor({
       return (e as Error).message
     }
   }
-  function execute() {
-    try {
-      const context = operationResult(desk, record).lines
-      if (rulesOnly) checkWorker(graph)
-      const output = evaluate(graph, context, desk.bank?.policies)
-      fail('')
-      select('')
-      advance(document.querySelector('.studio.still') ? output.order.length : 0)
-      finish(output)
-      open('Results')
-    } catch (e) {
-      fail((e as Error).message)
-    }
+  async function execute() {
+    if (!ops.ready || ops.working) return
+    const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
+    if (!outcome) return
+    const output = outcome.result
+    finish(output)
+    if (!output) { fail(outcome.receipt.summary); return }
+    fail('')
+    select('')
+    advance(document.querySelector('.studio.still') ? output.order.length : 0)
+    open('Results')
   }
   const complete = (id: string) => !!result && result.order.indexOf(id) < step
   function inspectNode(id: string) {
@@ -497,9 +524,9 @@ function Editor({
               <Maximize />
             </button>
           </div>
-          <button className="flow-run" onClick={execute} disabled={running || (!!desk && !desk.version)}>
+          <button className="flow-run" onClick={execute} disabled={!ops.ready || !!ops.working || running || !desk.version}>
             <CirclePlay />
-            {running ? t('Đang chạy…', 'Running…') : t('Chạy thử', 'Test workflow')}
+            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : t('Chạy', 'Run')}
           </button>
         </div>
         {panel && !hiddenPanel && (
@@ -528,7 +555,7 @@ function Editor({
                 {result ? (
                   <>
                     <div className="flow-result-head">
-                      <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy thử xong', 'Test complete')}</strong>
+                      <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy xong', 'Run complete')}</strong>
                       <small>
                         {step} / {result.order.length} {t('bước', 'nodes')}
                       </small>

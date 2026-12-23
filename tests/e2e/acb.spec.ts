@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { shot } from './session'
+import { randomUUID } from 'node:crypto'
+
+// Never persist browser test data in the shared employee workspace.
+test.beforeEach(async ({page}) => {
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+})
 
 async function showCards(page: Page) {
   const views = page.locator('.scene-views')
@@ -267,10 +273,11 @@ test('ACB Canvas keeps agent controls visible in both languages', async ({ page 
   await expect(assistant).toHaveAccessibleName('Trợ lý workflow')
   await expect(toolbar.locator('.flow-action')).toHaveText('Thêm kỹ năng')
   await assistant.click()
-  await expect(page.locator('.query-body .desk-link')).toHaveText('Quản lý agent')
+  await expect(page.locator('.query-body .desk-link, .side-tabs .download')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Cài đặt agent',exact:true})).toBeEnabled()
   await expect(page.locator('.apply-draft')).toHaveCount(0)
   await page.getByRole('button',{name:'Đóng bảng',exact:true}).click()
-  await page.getByRole('button',{name:'Chạy thử',exact:true}).click()
+  await page.getByRole('button',{name:'Chạy',exact:true}).click()
   const apply = page.locator('.flow-scroll .apply-draft')
   await expect(apply).toHaveText('Áp dụng workflow')
   await apply.click()
@@ -330,7 +337,7 @@ test('ACB tech watch parses Atom and excludes unauthorised social posts', async 
       {channel:'Facebook',date:'2026-12-20',text:'RAG closed',visibility:'private',authorized:true}]), 'MCP lab'],
   ]) {
     await card.locator('summary').click()
-    await card.getByRole('button',{name:/Manage agent/}).click()
+    await card.getByRole('button',{name:/Agent details/}).click()
     const panel = page.locator('.desk-panel')
     await panel.getByRole('button',{name:'Configure',exact:true}).click()
     await panel.locator('textarea').fill(input)
@@ -357,7 +364,7 @@ test('ACB agent graph links policies and a fresh Query can build an incident des
   const query = page.getByLabel('Message Query')
   await query.fill('Create an agent to review P1 incidents')
   await query.press('Enter')
-  await expect(page.locator('.side-tabs .download')).toBeEnabled({timeout:35000})
+  await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({timeout:35000})
   await page.locator('.rail [data-page="Agents"]').click()
   await showCards(page)
   const extra = page.locator('.agent-card').filter({hasText:'P1 incident review'})

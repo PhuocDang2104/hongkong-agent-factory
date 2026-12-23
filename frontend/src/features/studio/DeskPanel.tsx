@@ -61,6 +61,7 @@ export function deskStatus(desk: Desk, record?: RecordState, vi = false) {
 }
 
 type PanelProps = {
+  configure?: boolean
   ops: Operations
   workflow: (id: string) => void
   selected: string
@@ -87,7 +88,7 @@ export function DeskPanel(props: PanelProps) {
         ) : (
           <Layers />
         )}
-        <strong>{current ? t('Quản lý agent', 'Manage agent') : t('Danh sách agent', 'Agents')}</strong>
+        <strong>{current ? t('Chi tiết agent', 'Agent details') : t('Danh sách agent', 'Agents')}</strong>
         <span className="flex" />
         <button onClick={close} aria-label={t('Đóng bảng', 'Close panel')}>
           <X />
@@ -146,9 +147,9 @@ export function DeskPanel(props: PanelProps) {
   )
 }
 
-function Inspector({ desk, ops, choose, query, workflow }: PanelProps & { desk: Desk }) {
+function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps & { desk: Desk }) {
   const { vi, t } = useLanguage()
-  const [tab, switchTab] = useState<'Overview' | 'Configure' | 'History'>('Overview')
+  const [tab, switchTab] = useState<'Overview' | 'Configure' | 'History'>(configure ? 'Configure' : 'Overview')
   const record = ops.records[desk.id] ?? initialRecord(desk)
   const { settings, history, due } = record
   const rev = desk.session.versions[desk.version - 1]

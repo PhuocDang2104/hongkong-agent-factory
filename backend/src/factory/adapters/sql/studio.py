@@ -1,0 +1,127 @@
+from contextlib import contextmanager
+from hashlib import sha256
+import json
+import secrets
+from uuid import UUID
+
+from sqlalchemy import Engine, text
+
+from factory.application.ports.studio import Capacity, Change, Conflict, Expired
+
+
+def fingerprint(value: str) -> str:
+    return sha256(value.encode()).hexdigest()
+
+
+class PgStudio:
+    def __init__(self, engine: Engine):
+        self.engine = engine
+
+    def issue(self, username: str, sandbox: UUID | None) -> str:
+        token = secrets.token_urlsafe(32)
+        account = f"qa:{sandbox}:{username}" if sandbox else username
+        with self.engine.begin() as db:
+            db.execute(text("DELETE FROM shared.login WHERE expires_at <= now()"))
+            db.execute(text("DELETE FROM shared.workspace WHERE expires_at <= now()"))
+            db.execute(text("""
+                INSERT INTO shared.workspace(account, expires_at)
+                VALUES (:account, CASE WHEN :qa THEN now()+interval '24 hours' END)
+                ON CONFLICT (account) DO NOTHING
+            """), {"account": account, "qa": bool(sandbox)})
+            db.execute(text("""
+                INSERT INTO shared.login(fingerprint,account,username,expires_at)
+                VALUES (:key,:account,:name,now()+interval '12 hours')
+            """), {"key": fingerprint(token), "account": account, "name": username})
+        return token
+
+    def revoke(self, token: str):
+        with self.engine.begin() as db:
+            db.execute(text("DELETE FROM shared.login WHERE fingerprint=:key"), {"key": fingerprint(token)})
+
+    @contextmanager
+    def transaction(self, username: str, token: str, *, write=False):
+        with self.engine.begin() as db:
+            account = db.scalar(text("""
+                SELECT account FROM shared.login
+                WHERE fingerprint=:key AND username=:name AND expires_at>now()
+            """), {"key": fingerprint(token), "name": username})
+            if not account:
+                raise Expired()
+            db.execute(text("SELECT set_config('atoms.account',:account,true)"), {"account": account})
+            lock = " FOR UPDATE" if write else " FOR SHARE"
+            version = db.scalar(text("""
+                SELECT version FROM shared.workspace
+                WHERE account=:account AND (expires_at IS NULL OR expires_at>now())
+            """ + lock), {"account": account})
+            if version is None:
+                raise Expired()
+            yield db, account, version
+
+    def read(self, username: str, token: str, since: int):
+        with self.transaction(username, token) as (db, account, version):
+            if since == version:
+                return None
+            params = {"account": account}
+            items = dict(db.execute(text("""
+                SELECT key,body FROM shared.item WHERE account=:account ORDER BY key
+            """), params).all())
+            history = {}
+            for desk, receipt in db.execute(text("""
+                SELECT desk,body FROM shared.run WHERE account=:account ORDER BY id DESC
+            """), params):
+                history.setdefault(desk, []).append(receipt)
+            return {"version": version, "items": items, "history": history}
+
+    def commit(self, username: str, token: str, change: Change) -> int:
+        body_hash = fingerprint(change.model_dump_json())
+        with self.transaction(username, token, write=True) as (db, account, version):
+            p = {"account": account, "id": change.id, "fingerprint": body_hash, "version": version + 1}
+            previous = db.execute(text("""
+                SELECT version,fingerprint FROM shared.mutation WHERE account=:account AND id=:id
+            """), p).first()
+            if previous:
+                if previous.fingerprint != body_hash:
+                    raise Conflict()
+                return previous.version
+            if version != change.base:
+                raise Conflict()
+            for key, value in change.items.items():
+                db.execute(text("""
+                    INSERT INTO shared.item(account,key,body,version)
+                    VALUES (:account,:key,CAST(:body AS jsonb),:version)
+                    ON CONFLICT (account,key) DO UPDATE
+                      SET body=excluded.body, version=excluded.version, updated_at=now()
+                """), {**p, "key": key, "body": json.dumps(value)})
+            affected = set()
+            for run in change.runs:
+                if run.desk not in affected:
+                    affected.add(run.desk)
+                    if not db.scalar(text("""
+                        SELECT EXISTS(SELECT 1 FROM shared.item WHERE account=:account AND key=:key)
+                    """), {**p, "key": "desk:" + run.desk}):
+                        raise Conflict()
+                db.execute(text("""
+                    INSERT INTO shared.run(account,desk,mutation,body)
+                    VALUES (:account,:desk,:id,CAST(:body AS jsonb))
+                """), {**p, "desk": run.desk, "body": run.receipt.model_dump_json()})
+            for desk in affected:
+                db.execute(text("""
+                    DELETE FROM shared.run WHERE account=:account AND desk=:desk AND id IN (
+                        SELECT id FROM shared.run WHERE account=:account AND desk=:desk ORDER BY id DESC OFFSET 15
+                    )
+                """), {**p, "desk": desk})
+            if db.scalar(text("""
+                SELECT (SELECT coalesce(sum(octet_length(body::text)),0) FROM shared.item WHERE account=:account)
+                     + (SELECT coalesce(sum(octet_length(body::text)),0) FROM shared.run WHERE account=:account)
+                     > 12582912
+            """), p):
+                raise Capacity()
+            db.execute(text("UPDATE shared.workspace SET version=:version WHERE account=:account"), p)
+            db.execute(text("""
+                INSERT INTO shared.mutation(account,id,fingerprint,version)
+                VALUES (:account,:id,:fingerprint,:version)
+            """), p)
+            db.execute(text("""
+                DELETE FROM shared.mutation WHERE account=:account AND created_at < now()-interval '24 hours'
+            """), p)
+            return version + 1

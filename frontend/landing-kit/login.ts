@@ -1,3 +1,4 @@
+import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
 import { arrivalLink, clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
 import { guestNavigation } from '../src/features/studio/factoryLoader'
@@ -78,9 +79,18 @@ export function setupLogin() {
     form.querySelector<HTMLButtonElement>('[type="submit"]')!.focus({ preventScroll: true })
   })
   form.addEventListener('input', clearError)
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault()
-    error = enterDemo(username.value, password.value)
+    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!
+    if (submit.disabled) return
+    const user = username.value, key = password.value
+    submit.disabled = true
+    try {
+      if (await signIn(user, key)) error = enterDemo(user, key)
+      else error = {en:'Incorrect details. Select Restore demo.', vi:'Sai thông tin. Chọn “Điền lại tài khoản demo”.', field:'password'}
+    } catch {
+      error = {en:'Cannot reach Studio. Please try again.', vi:'Không kết nối được Studio. Vui lòng thử lại.'}
+    } finally { submit.disabled = false }
     if (!error) return
     alert.hidden = false
     alert.textContent = error[language]

@@ -49,7 +49,7 @@ case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)
     build backend --target test -t "vnpt-factory-test:$rev"
-    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py'
+    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py tests/contract/test_shared.py'
     ;;
   test-web)
     build frontend --target test -t "vnpt-factory-test-web:$rev"
@@ -155,7 +155,7 @@ case "${1:-}" in
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
       build backend --target test -t "vnpt-factory-test:$rev"
-      for item in admin reader; do
+      for item in admin reader editor; do
         file="$STUDIO_SECRETS/$item"
         if ! test -e "$file"; then
           openssl rand -hex 32 | tr -d '\n' > "$file"
@@ -166,6 +166,10 @@ case "${1:-}" in
       compose config --quiet
       compose up --wait --wait-timeout 100 -d db
       compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio < infra/atomix/seed.sql
+      # Pass the dedicated writer credential only on stdin. Keep it out of argv and logs.
+      grep -qxE '[[:xdigit:]]{64}' "$STUDIO_SECRETS/editor"
+      { printf '\\set editor %s\n' "$(cat "$STUDIO_SECRETS/editor")"; cat infra/deploy/gcp/studio.sql; } |
+        compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --wait --wait-timeout 100 -d web
@@ -194,7 +198,7 @@ case "${1:-}" in
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test acb.spec bfsi.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
+        pnpm exec playwright test acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
   *) echo 'Expected test-api | test-web | build | deploy | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
 esac

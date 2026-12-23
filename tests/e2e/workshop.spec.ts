@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { shot } from './session'
+import { randomUUID } from 'node:crypto'
+
+// Never persist browser test data in the shared employee workspace.
+test.beforeEach(async ({page}) => {
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+})
 test('Query makes versioned, usable offline software in private sessions', async ({ page, context }) => {
   test.setTimeout(480000)
   const errors: string[] = []
@@ -17,7 +23,7 @@ test('Query makes versioned, usable offline software in private sessions', async
     await page.getByLabel('Message Query').fill(text)
     await tap('Send message')
   }
-  const ready = () => expect(page.locator('.side-tabs .download')).toBeEnabled({ timeout: 35000 })
+  const ready = () => expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   const agent = page.getByLabel('Agent workflow', { exact: true })
   await expect(page.getByRole('button', { name: 'Canvas', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: 'Build an agent' })).toBeVisible()
@@ -28,7 +34,7 @@ test('Query makes versioned, usable offline software in private sessions', async
   await agent.selectOption('desk:industry-radar')
   await expect(page.locator('.kind-x')).toHaveCount(1)
   await expect(page.locator('.kind-facebook')).toHaveCount(1)
-  await tap('Test workflow')
+  await tap('Run')
   await expect(page.locator('.flow-items p')).toHaveCount(5)
   await expect(agent.locator('option[value^="worker:"]')).toHaveCount(0)
   await tap('New Agent')
@@ -59,8 +65,10 @@ test('Query makes versioned, usable offline software in private sessions', async
   await ready()
   await expect(page.locator('header .status')).toHaveCount(0)
   await shot(page, 'factory-query')
+  await page.locator('.side-tabs .agent-settings').click()
+  await tap('Overview')
   const getFile = page.waitForEvent('download')
-  await page.locator('.side-tabs .download').click()
+  await tap('Download HTML')
   const file = await getFile
   expect(file.suggestedFilename()).toBe('sample-costs-v3.html')
   const output = test.info().outputPath('sample-tool.html')
@@ -188,13 +196,13 @@ test('Skills can be created before a build, reused and extended through workflow
   await saved.focus()
   await expect(page.locator('.skill-explanation')).toContainText('Limit to 2')
   await saved.click()
-  await button('Test workflow').click()
+  await button('Run').click()
   await expect(page.locator('.flow-items p')).toHaveCount(2)
   await button('Return to chat').click()
   await page.getByLabel('Message Query').fill('Create a skill to uppercase')
   await button('Send message').click()
   await expect(page.locator('.kind-recipe')).toHaveCount(2)
-  await button('Test workflow').click()
+  await button('Run').click()
   await expect(page.locator('.flow-items p')).toHaveCount(2)
   for (const line of await page.locator('.flow-items p').allTextContents()) {
     expect(line).toMatch(/^ROBOTICS/)

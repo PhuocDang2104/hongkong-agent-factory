@@ -15,13 +15,13 @@ import {
   FileOutput,
   MessageSquare,
   PanelRightClose,
+  Settings2,
   Search,
   UsersRound,
   X,
 } from 'lucide-react'
 import {
   AgentLog,
-  DownloadTool,
   RoomIcon,
   RunSummary,
   SessionSelect,
@@ -375,7 +375,12 @@ export function Sidebar({
             onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
             {server.active?'Studio':'Enterprise'}
           </button>}
-        {mode === 'Query' && !server.active && !run.demo && run.revision && <DownloadTool run={run} />}
+        {(mode === 'Query' || mode === 'Activity') && !server.active && run.revision && run.session.deskSince !== undefined &&
+          <button className="agent-settings" title={t('Cài đặt agent', 'Agent settings')}
+            aria-label={t('Cài đặt agent', 'Agent settings')} disabled={!run.ready}
+            onClick={() => actions.openDesk(run.session.id)}>
+            <Settings2 />
+          </button>}
         <button title={t('Đóng bảng', 'Close panel')} aria-label={t('Đóng bảng', 'Close panel')} onClick={close}>
           <PanelRightClose />
         </button>
@@ -399,7 +404,7 @@ export function Sidebar({
           {person && <EnterpriseActivity agent={person.id}/>}
         </div>
       ) : mode === 'Query' ? (
-        <Query key={run.session.id + ':' + actions.queryVisit} work={work} openDesk={actions.openDesk} />
+        <Query key={run.session.id + ':' + actions.queryVisit} work={work} />
       ) : (
         <>
           {mode !== 'Agents' && (

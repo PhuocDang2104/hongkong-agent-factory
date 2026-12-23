@@ -1,5 +1,6 @@
 import { showFactoryLoader } from './factoryLoader'
 import { employee, roleFor, sessionKey as session } from './employee'
+import { account } from './shared'
 import { privateWorkspace } from './deployment'
 
 // The public office is a simulation. This marker only changes the demo navigation.
@@ -37,7 +38,14 @@ export function enterDemo(user: string, password: string): DemoError | undefined
   showFactoryLoader()
   location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }
-export function endDemo() {
-  try { clearDemo() }
-  finally { location.replace(document.documentElement.lang === 'vi' ? '/?lang=vi' : '/') }
+export async function endDemo() {
+  const vi = document.documentElement.lang === 'vi'
+  try {
+    if (account && !await account.logout()) throw Error()
+  } catch {
+    window.alert(vi ? 'Chưa thể đăng xuất. Kiểm tra kết nối và thử lại.' : 'Could not sign out. Check your connection and retry.')
+    return
+  }
+  clearDemo()
+  location.replace(vi ? '/?lang=vi' : '/')
 }

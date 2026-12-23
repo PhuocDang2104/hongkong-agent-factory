@@ -91,8 +91,8 @@ describe('ACB workspace localization', () => {
     const s = seed(deskPresets([])[0])
     const text = 'Version 1 is ready. Open the desk to run it or set a schedule.'
     const reply = { ...s.messages[0], role: 'Query' as const, text }
-    expect(sessionMessage(s, reply, true)).toBe('Phiên bản 1 đã sẵn sàng. Chọn “Quản lý agent” để chạy ngay hoặc đặt lịch.')
-    expect(sessionMessage(s, reply, false)).toBe('Version 1 is ready. Open Manage agent to run it or set a schedule.')
+    expect(sessionMessage(s, reply, true)).toBe('Phiên bản 1 đã sẵn sàng. Chọn Chạy hoặc mở Cài đặt agent để đặt lịch.')
+    expect(sessionMessage(s, reply, false)).toBe('Version 1 is ready. Select Run or open Agent settings to schedule it.')
     expect(sessionMessage(s, { ...reply, role: 'You' }, true)).toBe(text)
     expect(reply.text).toBe(text)
   })

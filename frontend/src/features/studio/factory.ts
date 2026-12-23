@@ -1,5 +1,6 @@
 import { buildCopy, lessonCopy, positionLabel, roomCopy } from './factoryCopy'
 import { catalog, modelSkill, type Choice } from './pipeline'
+import { account } from './shared'
 import { scoped } from './employee'
 import { validRecipe } from './recipes'
 import toolSource from './tool.html?raw'
@@ -54,10 +55,11 @@ export const newSession = (kind: Kind = 'agent'): Session => ({
 export const titleOf = (s: Session) => s.versions.at(-1)?.spec.title ?? 'New agent'
 export const count = 10
 export const building = (v?: Revision) => !!v && v.checkpoints.length < count && !v.error
-export function loadWorkspace(): Workspace {
+export function loadWorkspace(legacy = false): Workspace {
   const base: Workspace = { sessions: [], current: starter.id, version: 1 }
   try {
-    const w = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Workspace | null
+    const w = account && !legacy ? {...base, sessions:account.sessions()}
+      : JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Workspace | null
     if (!w || !Array.isArray(w.sessions)) return base
     const sessions = w.sessions.filter(
       (s) =>
@@ -187,7 +189,7 @@ export function advance(session: Session, now: number): Session {
   const reply =
     next.error ||
     (next.checkpoints.length === count
-      ? 'Version ' + n + ' is ready. Open Manage agent to run it or set a schedule.'
+      ? 'Version ' + n + ' is ready. Select Run or open Agent settings to schedule it.'
       : '')
   const messages: Message[] = reply
     ? [...session.messages, { role: 'Query', text: reply, version: n, time: now }]

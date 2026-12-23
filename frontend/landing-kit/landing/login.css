@@ -61,6 +61,7 @@
   margin:0 0 28px -.045em;text-wrap:balance
 }
 html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
+.shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px}
 .field-heading{display:flex;align-items:center;justify-content:space-between;min-height:22px;margin-bottom:7px}
 .field-heading label{font-size:14px;font-weight:520;color:var(--label)}
 .field-heading #restore{font-size:13px;gap:5px;color:var(--blue);font-weight:470;position:relative}

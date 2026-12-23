@@ -1,5 +1,9 @@
 # Overlay for the VM's HTTPS reverse proxy. Only web gets a loopback port.
+secrets:
+  editor: {file: "${STUDIO_SECRETS:?}/editor"}
 services:
+  api:
+    secrets: [editor]
   web:
     networks: [office, proxy]
     ports: ["127.0.0.1:8103:8080"]

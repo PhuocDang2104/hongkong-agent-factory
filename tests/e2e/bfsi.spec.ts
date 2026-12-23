@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
 import { shot } from './session'
+import { randomUUID } from 'node:crypto'
+
+// Never persist browser test data in the shared employee workspace.
+test.beforeEach(async ({page}) => {
+  await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+})
 
 async function showCards(page: Page) {
   const views = page.locator('.scene-views')
@@ -34,7 +40,7 @@ async function build(page:Page, prompt:string, title:string, expected:string) {
   const input = page.getByLabel('Message Query')
   await input.fill(prompt)
   await input.press('Enter')
-  await expect(page.locator('.side-tabs .download')).toBeEnabled({timeout:35000})
+  await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({timeout:35000})
   await page.locator('.rail [data-page="Agents"]').click()
   await showCards(page)
   const card=page.locator('.agent-card').filter({hasText:title})

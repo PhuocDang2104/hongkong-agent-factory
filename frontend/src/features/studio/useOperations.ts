@@ -1,12 +1,15 @@
 import { arrange, relocate, type Layout } from '@/plugins/office3d/atomix/Bays'
 import type { Graph } from './pipeline'
 import { useEffect, useRef, useState } from 'react'
+import { account, type RunEntry } from './shared'
 import type { Session } from './factory'
 import {
   collectForRun,
   configure,
   desksFor,
   execute,
+  executeCanvas,
+  initialRecord,
   publishWorkflow,
   type Desk,
   type Registry,
@@ -21,7 +24,7 @@ type Update = (current: Registry) => Registry
 
 // Read the latest configuration and consume deadlines inside the same transaction.
 // Competing tabs can observe a completed run, but cannot spend its deadline twice.
-function transaction(update?: Update): Promise<Registry> {
+export function localRegistry(update?: Update): Promise<Registry> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(name, 1)
     open.onupgradeneeded = () => open.result.createObjectStore('library')
@@ -49,15 +52,36 @@ function transaction(update?: Update): Promise<Registry> {
   })
 }
 
+async function transaction(update?: Update): Promise<Registry> {
+  const store = account
+  if (!store) return localRegistry(update)
+  const current = store.registry()
+  if (!update) return current
+  const next = update(current)
+  const changes: Record<string,unknown> = {}
+  const runs: RunEntry[] = []
+  for (const [desk,state] of Object.entries(next)) {
+    if (current[desk] === state) continue
+    const {history,...config} = state
+    changes['desk:'+desk] = config
+    if (history.length && history[0] !== current[desk]?.history[0])
+      runs.push({desk,receipt:history[0]})
+  }
+  if (!await store.write(changes,runs)) throw Error('Run or settings not confirmed. Check sync status.')
+  return store.registry()
+}
+
 export function useOperations(sessions: Session[], bank?: Bank) {
   const layoutKey = scoped('atomix.desks.v1')
   const readLayout = (): Layout => {
+    if (account) return account.read<Layout>('layout') ?? {}
     try { return JSON.parse(localStorage.getItem(layoutKey) || '{}') ?? {} }
     catch { return {} }
   }
   const [layout, place] = useState(readLayout)
   const desks = arrange(desksFor(sessions), layout).map(d => ({ ...d, bank }))
   useEffect(() => {
+    if (account) return account.subscribe(keys => { if (keys.has('layout')) place(readLayout()) })
     const sync = (event: StorageEvent) => {
       if (event.key === layoutKey) place(readLayout())
     }
@@ -66,12 +90,16 @@ export function useOperations(sessions: Session[], bank?: Bank) {
   }, [])
   const latest = useRef(desks)
   latest.current = desks
-  const [records, set] = useState<Registry>({})
+  const [records, set] = useState<Registry>(()=>account?.registry() ?? {})
   const [problem, report] = useState('')
-  const [ready, loaded] = useState(false)
+  const [ready, loaded] = useState(!!account)
   const [working, mark] = useState('')
   const channel = useRef<BroadcastChannel | null>(null)
   useEffect(() => {
+    const shared = account
+    if (shared) return shared.subscribe(keys => {
+      if (keys.has('runs') || [...keys].some(k=>k.startsWith('desk:'))) set(shared.registry())
+    })
     let closed = false
     const refresh = () => {
       void transaction()
@@ -167,7 +195,8 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       }
       try {
         const updated = relocate(desks, id, to)
-        localStorage.setItem(layoutKey, JSON.stringify(updated))
+        if (account) void account.write({layout:updated})
+        else localStorage.setItem(layoutKey, JSON.stringify(updated))
         place(updated)
         report('')
         return true
@@ -180,6 +209,20 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       commit((current) => publishWorkflow(desk, current, edit, graph)),
     save: (id: string, edit: number, settings: Settings) =>
       commit((current) => configure(latest.current, current, id, edit, settings, Date.now())),
+    runCanvas: async (desk: Desk, graph: Graph, edit: number) => {
+      mark(desk.id)
+      let output: ReturnType<typeof executeCanvas> | undefined
+      try {
+        const now = Date.now()
+        const ok = await commit(current => {
+          const state = current[desk.id] ?? initialRecord(desk)
+          if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
+          output = executeCanvas(desk,state,graph,now)
+          return {...current,[desk.id]:{...state,history:[output.receipt,...state.history].slice(0,15)}}
+        })
+        if (ok) return output
+      } finally { mark('') }
+    },
     run: async (id: string) => {
       mark(id)
       const ok = await runDesk(id, Date.now(), false)

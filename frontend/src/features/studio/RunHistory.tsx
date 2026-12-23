@@ -28,7 +28,7 @@ function RunCard({ at, label, trigger, version, status, children }: RunCardProps
       <summary>
         <Icon />
         <span>
-          <b>{ok ? t('Hoàn thành', 'Completed') : status === 'REVIEW' ? t('Cần kiểm tra', 'Review') : status}</b>
+          <b>{ok ? t('Hoàn thành', 'Completed') : status === 'REVIEW' ? t('Cần kiểm tra', 'Review') : status === 'FAILED' ? t('Thất bại', 'Failed') : status}</b>
           <small>{stateLabel(trigger, vi)}{version ? ' · v' + version : ''}</small>
           <time dateTime={date.toISOString()}>{date.toLocaleString(vi ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium' })}</time>
           <span>{label}</span>
@@ -58,7 +58,7 @@ export function RunHistory({work, ops, openDesk}: Pick<Actions,'work'|'ops'|'ope
       </RunCard>
     ))
     : desk && record?.history.map((entry,index) => (
-      <RunCard key={entry.at + ':' + entry.version} at={entry.at} trigger={entry.trigger}
+      <RunCard key={entry.at + ':' + entry.version + ':' + index} at={entry.at} status={entry.status} trigger={entry.trigger}
         version={entry.version} label={receiptSummary(entry.summary,vi)}>
         <Result ops={ops} desk={desk} record={record} index={index} choose={openDesk} />
       </RunCard>
@@ -72,7 +72,6 @@ export function RunHistory({work, ops, openDesk}: Pick<Actions,'work'|'ops'|'ope
           <History />
           <strong>{t('Chưa có lần chạy nào','No runs yet')}</strong>
           <p>{t('Kết quả sẽ xuất hiện ở đây sau khi agent chạy.', 'Results will appear here after the agent runs.')}</p>
-          {!active && desk && <button onClick={() => openDesk(desk.id)}>{t('Quản lý agent','Manage agent')}</button>}
         </div>
       )}
     </section>

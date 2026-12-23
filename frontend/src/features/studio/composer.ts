@@ -1,4 +1,4 @@
-// Query's closed set of data-only modules. Prompts and records stay in the browser.
+// Query's closed set of data-only modules. Downloaded tools contain definitions only.
 export const types = ['text', 'number', 'date', 'status', 'email', 'note', 'priority'] as const
 export type Field = { name: string; type: (typeof types)[number] }
 export const colors = {
@@ -148,7 +148,7 @@ function explain(d: Definition, q: string): Reply {
     }
   if (/progress|working|task|ready|tien do/.test(q))
     return {
-      text: 'Open Agents to run a workflow or Workers to see factory assignments. Activity lists checkpoints for the selected version.',
+      text: 'Open an agent and select Run. In Activity, expand a run to see its time, status and output.',
     }
   if (/upgrade|improve|suggest|nang cap|de xuat/.test(q))
     return {
@@ -156,7 +156,7 @@ function explain(d: Definition, q: string): Reply {
     }
   if (/data|safe|database|privacy|du lieu/.test(q))
     return {
-      text: 'Sessions are saved in this browser. Each download contains its definition only. It stores records locally and makes no network requests.',
+      text: 'Signed-in users share agents, Query and Activity on the same account. Guest sessions and downloaded tools keep their data on this device.',
     }
   return {
     text:

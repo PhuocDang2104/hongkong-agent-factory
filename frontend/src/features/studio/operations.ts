@@ -29,6 +29,7 @@ export type Settings = {
 }
 export type Receipt = {
   at: number
+  status?: 'COMPLETED' | 'FAILED'
   version: number
   trigger: string
   action: Settings['action']
@@ -45,6 +46,25 @@ export type RecordState = {
   history: Receipt[]
 }
 export type Registry = Record<string, RecordState>
+
+// Running the visible draft writes one receipt. Only Apply changes the graph
+// used for scheduled execution and handoffs.
+export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number) {
+  const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
+  try {
+    if (lockedRules(desk.session)) checkWorker(graph)
+    const output = operationResult(desk,state)
+    const result = evaluate(graph, output.lines, desk.bank?.policies)
+    const receipt: Receipt = {
+      ...base, lines: result.lines, status:'COMPLETED',
+      summary: output.summary + ' · Workflow output ' + result.lines.length,
+    }
+    return {result,receipt}
+  } catch (e) {
+    const receipt: Receipt = {...base, status:'FAILED', summary:(e as Error).message, lines:[]}
+    return {result:undefined,receipt}
+  }
+}
 export type Desk = {
   bank?: Bank
   id: string

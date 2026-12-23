@@ -1,4 +1,5 @@
 import { scoped } from './employee'
+import { account, equal } from './shared'
 import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
 import { craftRecipe, recipeKey, skillRequest, validRecipe, type Recipe } from './recipes'
@@ -31,17 +32,18 @@ function readItems<T>(key: string, validate: (item: T) => boolean): T[] {
     return []
   }
 }
-const readRecipes = () => readItems<Recipe>(recipeKey, validRecipe)
-const readSets = () => readItems<SkillSet>(setKey, validSet)
+const readRecipes = () => account ? account.read<Recipe[]>('recipes') ?? [] : readItems<Recipe>(recipeKey, validRecipe)
+const readSets = () => account ? account.read<SkillSet[]>('sets') ?? [] : readItems<SkillSet>(setKey, validSet)
 
 function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], store: (items: T[]) => void) {
   const latest = read()
-  if (JSON.stringify(latest) !== JSON.stringify(current)) {
+  if (!equal(latest,current)) {
     store(latest)
     throw Error('The library changed in another tab. Check your changes and try again.')
   }
   try {
-    localStorage.setItem(key, JSON.stringify(next))
+    if (account) void account.write({[key === recipeKey ? 'recipes' : 'sets']:next})
+    else localStorage.setItem(key, JSON.stringify(next))
   } catch {
     throw Error('The library could not be saved in this browser.')
   }
@@ -49,7 +51,7 @@ function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], sto
 }
 // Pre-unification drafts kept a second thread beside the graph. Import it once,
 // within the same employee scope. The old format has no per-turn timestamps.
-function withLegacyChat(s: Session): Session {
+export function withLegacyChat(s: Session): Session {
   if (s.importedChat) return s
   try {
     const id = s.id === starter.id ? 'radar' : 'desk:' + s.id
@@ -93,7 +95,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
   const [w, set] = useState(() => {
-    const sessions = loadWorkspace().sessions.map(withLegacyChat)
+    const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
       provision(sessions,tasks)
       if (!startBlank) return { sessions, current: firstDesk, version: 1 }
@@ -136,7 +138,19 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
   const busy = building(session.versions.at(-1)) && !run.demo
   const last = useRef<string | undefined>(undefined)
+  const previous = useRef(new Map<string,Session>())
   useEffect(() => {
+    if (account) {
+      const changes: Record<string,Session> = {}
+      for (const s of w.sessions) {
+        if (previous.current.get(s.id) === s) continue
+        previous.current.set(s.id,s)
+        if (s.versions.length || s.messages.length || s.skills?.length || account.read('session:'+s.id))
+          changes['session:'+s.id] = s
+      }
+      if (Object.keys(changes).length) void account.write(changes).then(persist)
+      return
+    }
     try {
       const raw = JSON.stringify(w)
       if (last.current !== raw) localStorage.setItem(storageKey, raw)
@@ -147,6 +161,22 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     }
   }, [w])
   useEffect(() => {
+    if (account) return account.subscribe(keys => {
+      if (keys.has('recipes')) storeRecipes(readRecipes())
+      if (keys.has('sets')) storeSets(readSets())
+      if (![...keys].some(key => key.startsWith('session:'))) return
+      const incoming = loadWorkspace().sessions
+      provision(incoming,tasks)
+      set(old => {
+        const sessions = [...incoming,...old.sessions.filter(s => !keys.has('session:'+s.id)
+          && !incoming.some(next=>next.id===s.id))]
+        const selected = sessions.find(s=>s.id===old.current)
+        const previous = old.sessions.find(s=>s.id===old.current)
+        const version = selected && old.version === previous?.versions.length
+          ? selected.versions.length : Math.min(old.version,selected?.versions.length ?? 1)
+        return {sessions,current:selected?.id ?? firstDesk,version}
+      })
+    })
     const sync = (e: StorageEvent) => {
       if (e.key === recipeKey) storeRecipes(readRecipes())
       if (e.key === setKey) storeSets(readSets())
@@ -171,7 +201,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     if (!pending) return
     const tick = setInterval(() => {
       const time = Date.now() / 1000
-      set((old) => ({ ...old, sessions: old.sessions.map((s) => advance(s, time)) }))
+      set((old) => ({ ...old, sessions: old.sessions.map((s) => {
+        const v = s.versions.at(-1)
+        // Replicas advancing the same synthetic checkpoint produce identical data.
+        return advance(s, account && v ? v.started + .7 * (v.checkpoints.length + 1) : time)
+      }) }))
     }, 700)
     return () => clearInterval(tick)
   }, [pending])
@@ -308,7 +342,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     draft((prev) => ({ ...prev, [session.id]: '' }))
     if (spec) {
       if (!run.revision || fresh) {
-        text += ' Open Manage agent to run it or set a schedule.'
+        text += ' Select Run or open Agent settings to schedule it.'
         if (/news|headlines?|novelty|rss|tin tuc|tin moi|diem tin|scrape/.test(key)) {
           text +=
             ' It compares sample RSS, Atom or pasted headlines locally.'
@@ -340,7 +374,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     sessions,
     run,
     busy,
-    saved,
+    // Signed-in users get the live status and retry controls from AccountSync.
+    saved: !!account || saved,
     pick,
     restoreDesk,
     recipes,

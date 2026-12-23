@@ -39,6 +39,8 @@ import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
+import { account, connectAccount } from './shared'
+import { AccountSync } from './AccountSync'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
@@ -113,6 +115,7 @@ function FactoryOffice() {
     async function sync() {
       try {
         const role = employeeSession()
+        if (role) await connectAccount()
         const r = await fetch(role ? '/api/v1/office?workspace=acb&role=' + role : '/api/v1/office', {
           signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10000)]),
         })
@@ -552,6 +555,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         'studio' + (sceneVisible && view === 'floor' && agent && side === 'Workers' ? ' inspecting-worker' : '') + (side ? ' with-drawer' : '') + (evening ? ' evening' : '') + (!motion ? ' still' : '')
       }
     >
+      {account && <AccountSync store={account} />}
       <header>
         <button
           className="brand"
@@ -827,6 +831,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           <Infrastructure {...services} active={utility} back={() => choose('')} close={() => show('')} move={moveAgent} />
         ) : drawer === 'Desks' ? (
           <DeskPanel
+            configure={editor}
             workflow={workflow}
             ops={ops}
             selected={selected}
@@ -835,7 +840,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             close={() => show('')}
           />
         ) : (
-          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')} />
+          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')}
+            openDesk={editor ? id => { show('Desks'); select(id) } : openDesk} />
         )}
       </main>
       {assistant && <PersonalAssistant bank={data.bank} agentView={agentView} close={() => openAssistant(false)} />}

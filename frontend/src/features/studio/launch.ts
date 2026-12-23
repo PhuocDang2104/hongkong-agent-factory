@@ -1,8 +1,13 @@
+import { connectAccount } from './shared'
 import runtimeUrl from './tool-runtime.js?url'
 import { building, loadWorkspace, packageTool, starter } from './factory'
 
 // Only resolve existing local revisions. The URL never supplies executable content.
-export function launch(params: URLSearchParams) {
+export async function launch(params: URLSearchParams) {
+  try { await connectAccount() } catch {
+    document.body.textContent = 'Could not load your workspace. Reconnect and try again.'
+    return
+  }
   const id = params.get('tool')
   const version = Number(params.get('version'))
   const session = id === starter.id ? starter : loadWorkspace().sessions.find((s) => s.id === id)
