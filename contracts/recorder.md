@@ -128,6 +128,27 @@ must stop live sampling. Never automatically resume the screen assistant.
   incorrect questions and unnecessary speech. Inspect source, negotiated video, snapshots, playback
   and recorded output. Preserve aspect ratio. The provider's internal frame size is unobservable.
 
+## Browser agents and data connectors
+
+* Serve a Manifest V3 ZIP only from the test build. The studio on loopback detects the installed
+  extension using a versioned bridge. Only the foreground tab the user confirms through the toolbar
+  may record or replay. The web page cannot send scripts, URLs, selectors or arbitrary actions.
+* Explicitly arm recording, then start on one document. Record trusted, committed form changes and
+  supported button clicks, up to 40 steps in 120 seconds. Exclude passwords, sensitive fields,
+  navigation, destructive controls, typed keys, cookies, the clipboard, page HTML and frame contents.
+  Stop on navigation, cancellation, timeout or tab close. Only synthetic examples are allowed.
+* Review before saving. Keep the recording locators and literal values inside the browser. Send only
+  step kinds, a recording reference and selected column bindings to the server. A LangGraph workflow
+  resolves approved mappings using a fresh API read or an applied Factory result. Do not accept
+  caller-supplied endpoints or secrets. Revalidate the source and schema when running.
+* The saved agent can prepare a new run with a selected row. Only a separate extension action can
+  start the run on a different tab with a matching origin and route. Show the actual pending values
+  before executing. Stop at a missing, ambiguous, changed or disabled control. Report partial progress
+  without silently retrying side effects. One outstanding request per studio and one use per approval.
+* REST JSON, Google Sheets values and Microsoft Graph Excel ranges are read-only. The default APIs
+  use synthetic lab data. Configured providers and tokens are server-managed and not part of the ZIP.
+  No external mail, payments, bank accounts or credit decisions.
+
 ## Activity journal
 
 The experimental activity journal is a separate opt-in recorder for completed practice runs only.

@@ -123,6 +123,13 @@ def teaching_service():
     return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
 
 
+def browser_agents(learning):
+    from .adapters.browser_sources import HttpSources
+    from .application.services.browser import BrowserAgents
+    from .sovereign.browser import BrowserWorkshop
+    return BrowserAgents(HttpSources(), BrowserWorkshop(), learning)
+
+
 def voice_sessions(learning):
     from .adapters.models.live_voice import OpenAIConversation
     from .adapters.models.live_screen import GPTLive

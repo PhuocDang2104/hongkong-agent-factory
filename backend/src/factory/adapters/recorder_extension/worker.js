@@ -1,0 +1,197 @@
+// The page can request a review. Only a click in the trusted toolbar popup grants execution.
+const session=chrome.storage.session
+const local=chrome.storage.local
+const version=chrome.runtime.getManifest().version
+const ready=local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})
+const studio=url=>{
+  try{
+    const u=new URL(url)
+    return ['http://127.0.0.1:8104','http://localhost:8104','http://127.0.0.1:8080','http://localhost:8080'].includes(u.origin)
+      && u.pathname==='/' && u.searchParams.get('view')==='recorder'
+      && !['sheet','demo','recipe'].some(k=>u.searchParams.has(k)) && u.origin
+  }catch{return false}
+}
+chrome.runtime.onInstalled.addListener(async()=>{
+  for(const tab of await chrome.tabs.query({url:['http://localhost/*','http://127.0.0.1/*']})){
+    if(studio(tab.url))await chrome.scripting.executeScript({target:{tabId:tab.id},files:['bridge.js']}).catch(()=>{})
+  }
+})
+const idle=()=>({phase:'idle',steps:[],done:0})
+const requireOk=(ok,reason='stale')=>{if(!ok)throw Error(reason)}
+const agentKey=origin=>'agents.'+origin
+async function agents(origin){
+  const key=agentKey(origin)
+  return (await local.get(key))[key]||[]
+}
+const active=s=>['armed','recording','queued','running'].includes(s.phase)
+const safeStep=({kind,label,value,column})=>({kind,label,value,column})
+function publicState(s,saved){
+  return {version,phase:s.phase,id:s.id,origin:s.origin,done:s.done,reason:s.reason,
+    steps:s.steps.map(safeStep),agents:saved.map(a=>({id:a.id,name:a.name,origin:a.origin,
+      recipe:a.recipe,steps:a.steps.map(safeStep)}))}
+}
+async function update(s){
+  if(!active(s)&&s.phase!=='review')s.steps=s.steps.map(({kind,label})=>({kind,label}))
+  await session.set({task:s})
+  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN'})[s.phase]||''})
+  await chrome.action.setBadgeBackgroundColor({color:s.phase==='recording'?'#cc3434':'#224aba'})
+  if(active(s))await chrome.alarms.create('expire',{when:s.until})
+  else await chrome.alarms.clear('expire')
+}
+async function task(){
+  await ready
+  const s=(await session.get('task')).task||idle()
+  if(active(s)&&Date.now()>=s.until)await stop(s,'expired')
+  return s
+}
+async function stop(s,reason){
+  if(s.tab&&s.doc)await chrome.tabs.sendMessage(s.tab,{type:'stop',id:s.id},{documentId:s.doc}).catch(()=>{})
+  if(s.phase==='recording'&&s.steps.length)s.phase='review'
+  else s.phase=reason?'error':'idle'
+  s.reason=reason
+  await update(s)
+}
+function targetInfo(tab,s){
+  let u
+  try{u=new URL(tab.url)}catch{return {reason:'restricted'}}
+  if(!['https:','http:'].includes(u.protocol)||u.username||u.password||studio(u.href)||
+     /(?:^|[/.-])(login|signin|checkout|payment|billing|auth|banking|password)(?:[/.-]|$)/i.test(u.host+u.pathname))
+    return {reason:'restricted'}
+  // The local demo and workbook use the same pathname. Keep just their non-sensitive view type.
+  let view=''
+  if(['localhost','127.0.0.1'].includes(u.hostname)&&u.searchParams.get('view')==='recorder'){
+    view=['demo','sheet','recipe'].find(k=>u.searchParams.has(k))||'recorder'
+  }
+  if(s.phase==='queued'){
+    if(tab.id===s.sourceTab)return {reason:'source'}
+    if(s.origin!==u.origin||s.path!==u.pathname||s.view!==view)return {reason:'route'}
+  }
+  return {origin:u.origin,path:u.pathname,view}
+}
+const short=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\x00-\x1f]/.test(v)
+async function fromStudio(s,origin,tab,request){
+  const op=request?.op
+  if(op==='ping')return {version}
+  const saved=await agents(origin)
+  if(s.owner&&s.owner!==origin){
+    requireOk(!active(s),'busy')
+    s=idle()
+  }
+  if(active(s)&&s.controller!==tab)throw Error('busy')
+  if(op==='status')return publicState(s,saved)
+  if(op==='cancel'){
+    requireOk(s.id===request.id)
+    await stop(s)
+    if(s.phase!=='review')await update(idle())
+    return
+  }
+  if(op==='finish'){
+    requireOk(s.id===request.id&&s.phase==='recording')
+    await stop(s)
+    return
+  }
+  if(op==='reset'){
+    requireOk(!active(s)&&s.id===request.id)
+    return update(idle())
+  }
+  if(op==='arm'){
+    requireOk(!active(s)&&s.phase!=='review','busy')
+    return update({...idle(),owner:origin,controller:tab,phase:'armed',id:crypto.randomUUID(),until:Date.now()+120000})
+  }
+  if(op==='save'){
+    requireOk(s.phase==='review'&&s.id===request.id&&s.steps.length)
+    const recipe=request.recipe
+    requireOk(short(request.name,64)&&request.name.trim()&&saved.length<12,'limit')
+    requireOk(recipe?.recording===s.id&&recipe.steps?.length===s.steps.length)
+    const steps=s.steps.map((step,i)=>{
+      const binding=recipe.steps[i]
+      requireOk(binding.kind===step.kind)
+      if(binding.column===null)return step
+      requireOk(['fill','select'].includes(step.kind)&&short(binding.column,64)&&binding.column)
+      return {...step,column:binding.column,value:undefined}
+    })
+    const agent={id:s.id,name:request.name.trim(),recipe,steps,origin:s.origin,path:s.path,view:s.view,sourceTab:s.tab}
+    await local.set({[agentKey(origin)]:[agent,...saved.filter(a=>a.id!==s.id)]})
+    return update(idle())
+  }
+  if(op==='remove'){
+    requireOk(!active(s))
+    return local.set({[agentKey(origin)]:saved.filter(a=>a.id!==request.id)})
+  }
+  requireOk(op==='queue'&&!active(s)&&s.phase!=='review','busy')
+  const agent=saved.find(a=>a.id===request.id)
+  requireOk(agent&&Array.isArray(request.values)&&request.values.length===agent.steps.length)
+  const steps=agent.steps.map((step,i)=>{
+    const value=request.values[i]
+    if(!step.column){requireOk(value===null);return step}
+    requireOk(short(value,160)&&value.length>0,'invalid')
+    return {...step,value}
+  })
+  await update({...idle(),owner:origin,controller:tab,phase:'queued',id:crypto.randomUUID(),
+    sourceTab:agent.sourceTab,origin:agent.origin,path:agent.path,view:agent.view,name:agent.name,steps,until:Date.now()+120000})
+}
+async function fromPopup(s,msg){
+  const tab=await chrome.tabs.get(msg.tab)
+  const target=targetInfo(tab,s)
+  if(msg.op==='state')return {phase:s.phase,id:s.id,origin:s.origin,reason:target.reason,
+    current:target.origin,name:s.name,done:s.done,steps:s.steps.map(safeStep)}
+  requireOk(s.id===msg.id)
+  if(msg.op==='stop'&&active(s))return stop(s)
+  requireOk(!target.reason,target.reason)
+  requireOk(tab.active,'restricted')
+  const run=s.phase==='queued'
+  requireOk(msg.op==='start'&&(s.phase==='armed'||run))
+  const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['page.js']})
+  requireOk(injected?.documentId,'restricted')
+  Object.assign(s,{phase:run?'running':'recording',tab:tab.id,doc:injected.documentId,
+    origin:target.origin,path:target.path,view:target.view,until:Date.now()+120000})
+  await update(s)
+  try{
+    const answer=await chrome.tabs.sendMessage(tab.id,{type:run?'run':'record',id:s.id,origin:s.origin,
+      path:s.path,current:tab.url,steps:run?s.steps:[],until:s.until},{documentId:s.doc})
+    requireOk(answer?.ok,'restricted')
+  }catch{await stop(s,'restricted');throw Error('restricted')}
+}
+async function handle(msg,sender){
+  const s=await task()
+  if(msg.from==='studio'){
+    const origin=studio(sender.url)
+    requireOk(origin&&sender.frameId===0&&sender.tab)
+    return fromStudio(s,origin,sender.tab.id,msg.request)
+  }
+  if(msg.from==='popup'&&sender.url===chrome.runtime.getURL('popup.html'))return fromPopup(s,msg)
+  requireOk(msg.from==='page'&&s.id===msg.id&&sender.tab?.id===s.tab&&sender.documentId===s.doc&&sender.frameId===0)
+  if(msg.type==='stop'&&active(s))return stop(s,msg.reason)
+  if(msg.type==='step'&&s.phase==='recording'){
+    const step=msg.step
+    requireOk(['click','check','select','fill'].includes(step.kind)&&short(step.label,100)&&short(step.value,160))
+    requireOk(JSON.stringify(step.target).length<=1024)
+    s.steps.push(step)
+    if(s.steps.length>=40)return stop(s,'limit')
+    return update(s)
+  }
+  requireOk(s.phase==='running'&&msg.type==='progress'&&s.done===msg.index)
+  if(msg.reason){s.phase='error';s.reason=msg.reason}
+  else if(++s.done===s.steps.length)s.phase='finished'
+  await update(s)
+}
+let chain=Promise.resolve()
+function serial(fn){
+  const work=chain.then(fn)
+  chain=work.catch(()=>{})
+  return work
+}
+chrome.runtime.onMessage.addListener((msg,sender,answer)=>{
+  serial(()=>handle(msg,sender)).then(value=>answer({ok:true,value}),error=>answer({ok:false,reason:
+    ['busy','limit','source','route','invalid','restricted'].includes(error.message)?error.message:'stale'}))
+  return true
+})
+chrome.alarms.onAlarm.addListener(()=>{void serial(task)})
+function closing(tab){
+  void serial(async()=>{
+    const s=await task()
+    if(active(s)&&(s.tab===tab||s.controller===tab))await stop(s,'navigation')
+  })
+}
+chrome.tabs.onRemoved.addListener(closing)
+chrome.tabs.onUpdated.addListener((id,change)=>{if(change.status==='loading')closing(id)})

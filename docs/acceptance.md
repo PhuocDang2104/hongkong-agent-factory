@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Agent web, bản ghi DOM và nguồn API · server test · 23/12/2026
+
+[Mở Agent web](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi) · [Tải ZIP](http://127.0.0.1:8104/downloads/atoms-recorder.zip) · [Cài đặt và thử ba tab](runbooks/browser-agents.md)
+
+Trên `phuoc-web-vm`, [kiểm thử Chrome 159](../tests/e2e/pa-extension.spec.ts) tải ZIP từ web, kiểm tra đúng 7 tệp, giải nén và chạy Manifest V3 trong hồ sơ mới. Kiểm tra giao diện tiếng Việt 1440 × 900 và tiếng Anh 390 × 844. Chế độ ghi chỉ nhận thay đổi do người dùng thực hiện trên tài liệu đã chọn. Bản ghi thử bỏ qua ô mật khẩu giả. Dữ liệu nhập mẫu và bộ định vị DOM không xuất hiện trong nội dung POST tới API.
+
+- `recorder-extension` ghi 5 bước, lưu agent, tải lại Studio và chạy trên một tab khác. Cùng agent điền đúng **INC-004 · 25 · Dữ liệu · Ưu tiên** và **INC-002 · 6 · Dữ liệu · Ưu tiên**. Kiểm tra nội dung thật của phiếu đích. Tab nguồn và sai địa chỉ không có nút chạy. Ô bị thay thành mật khẩu và hai ô trùng định danh khiến agent dừng ở bước 0/5, không điền ô nào.
+- `recorder-extensionlive` đã thử cài và gỡ khi Studio đang mở, xác minh web tự đổi trạng thái. Với trang HTTPS mô phỏng ở tên miền khác, test kiểm tra Chrome chưa cho đọc URL trước khi kích hoạt tiện ích và chỉ cấp quyền sau thao tác của Chrome trên từng tab. Dùng `Extensions.triggerAction` và điều khiển các nút của `popup.html` trong tab tiện ích bằng Playwright. GPT-6.2 Sol lập workflow lọc sự cố trên 15 phút rồi sắp xếp giảm dần. Factory kiểm thử, áp dụng và phát biên nhận cho `INC-004`, `INC-001`. Agent dùng dòng đầu, chạy 2/2 bước và trang đích hiển thị `INC-004`.
+- Ba nguồn HTTP thử nghiệm đọc được 6 dòng REST, 6 dòng Sheets và 4 dòng Excel từ dữ liệu mô phỏng. Đã đối chiếu hai số lẻ `240000.001` và `319999.999` nghìn đồng. [Bài kiểm tra adapter](../backend/tests/sovereign/test_recorder_browser.py) dùng phản hồi giả để kiểm tra URL, định dạng, quyền đọc và xung đột khi dữ liệu thay đổi. Chưa kết nối tài khoản Google hoặc Microsoft thật. Agent thao tác trên trang đích bằng tiện ích sau khi người dùng xác nhận từng lượt. Mỗi bản ghi giới hạn 40 bước trong 2 phút trên một tài liệu.
+
+Đã kiểm tra Ruff, ESLint, TypeScript, build, 84 bài backend, 7 bài tương thích và 150 bài frontend. Cả 4 bài `recorder-default` về chia sẻ màn hình, thoại song song, dừng thiết bị, bàn phím và đồng ý ở hai ngôn ngữ đạt. `recorder-learn` đạt 5 bài với bàn phím, màn hình nhỏ, nhật ký, quay tab và lựa chọn lời thoại. 5 bài gọi model của bộ `learnlive` không chạy trong lệnh này. Đã kiểm tra cấu hình Compose tùy chọn chỉ gắn nguồn API vào `recorder` và vẫn giữ quyền dùng model. Chỉ cập nhật `web`, `recorder`, `pa_graph` trong `vnpt-factory-test` qua `scripts/vnpt-gcp`. Kiểm tra cổng 8104 trả HTTP 200, nguồn ngoài bị từ chối, 15 container khác giữ nguyên. Snapshot `00c819044544d8dd48b7e4e49948c6a771cea93bb65a05c12c045c7ccb1ff290`. ZIP 10.617 byte có SHA-256 `e60c46b9a7929ebfd33256888f8f1ebd4dcbb5bfe694c64c9951fa6a3fe86267`. Xem log `qa/pa-<nhóm>-<snapshot>.log`, ảnh `extension-install.png`, `extension-bindings.png`, `extension-target.png`, `extension-done.png` và `extension-factory.png` tại `evidence/recorder/<snapshot>/`.
+
 ## Một chế độ trợ lý khi quay · server test · 23/12/2026
 
 [Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn](runbooks/recorder.md)

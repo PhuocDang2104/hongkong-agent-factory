@@ -1,5 +1,6 @@
 """Internal, keyless training projection. Not a proxy. No user-controlled inputs."""
 from threading import Lock
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 
@@ -12,6 +13,28 @@ reader = Lock()
 @app.get("/healthy")
 def health():
     return {"ok": True}
+
+
+@app.get("/samples/{kind}")
+def sample(kind: Literal["rest", "sheets", "excel"]):
+    # Serve the provider's response shape from the reviewed synthetic edition only.
+    source, fields = {
+        "rest": ("incidents", ["code", "service", "acknowledged", "impact"]),
+        "sheets": ("orders", ["code", "invoice", "vendor", "amount", "billed"]),
+        "excel": ("batches", ["code", "rows", "expectedRows", "amount", "declared"]),
+    }[kind]
+    rows = catalog()["tables"][source]["rows"]
+    if kind == "rest":
+        return {"items": [{k: r[k] for k in fields} for r in rows]}
+    # Express sample currency in thousands. Long digit strings stay blocked as potential identifiers.
+    money = {"amount", "billed", "declared"}
+    header = [f"{k}_kVND" if k in money else k for k in fields]
+
+    def thousands(value):
+        return value / 1000 if value % 1000 else value // 1000
+
+    matrix = [[thousands(r[k]) if k in money else r[k] for k in fields] for r in rows]
+    return {"values": [header, *matrix]}
 
 
 @app.get("/catalog")

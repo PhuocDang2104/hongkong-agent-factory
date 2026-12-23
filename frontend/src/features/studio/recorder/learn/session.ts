@@ -11,7 +11,7 @@ export function useTeaching(initial:Context) {
   const {language,t}=useLanguage()
   const [draft,replace]=useState(initial.draft)
   const [job,build]=useState(initial.job)
-  const [mode,show]=useState<Mode>('home')
+  const [mode,show]=useState<Mode>(()=>new URLSearchParams(location.search).get('tool')==='browser'?'browser':'home')
   const [text,write]=useState('')
   const [extra,attach]=useState<Program>()
   const [pending,setPending]=useState('')

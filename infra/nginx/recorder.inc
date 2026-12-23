@@ -1,4 +1,11 @@
 # Included by the isolated recorder build only.
+location = /downloads/atoms-recorder.zip {
+    if ($host !~ ^(localhost|127\.0\.0\.1)$) { return 403; }
+    limit_req zone=office burst=4 nodelay;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_pass http://recorder:8000/extension.zip;
+}
 location ~ "^/practice-video/(?<sample_id>one|two|three)\.webm$" {
     if ($host !~ ^(localhost|127\.0\.0\.1)$) { return 403; }
     alias /run/pa-examples/$sample_id.webm;

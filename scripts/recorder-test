@@ -15,8 +15,12 @@ export RECORDER_API="atoms-recorder-api:$2" RECORDER_WEB="atoms-recorder-web:$2"
 export STUDIO_SECRETS="$state/secrets"
 export STUDIO_API="vnpt-factory-api:$(cat "$state/current")" STUDIO_WEB="vnpt-factory-web:$(cat "$state/current")"
 stack() {
+  local sources=()
+  if [[ -s "$STUDIO_SECRETS/browser_sources" && ! -L "$STUDIO_SECRETS/browser_sources" ]]; then
+    sources=(-f "$PWD/infra/atomix/recorder.sources.yaml")
+  fi
   docker compose --env-file /dev/null -p vnpt-factory-test -f "$state/compose.yaml" -f "$state/web.yaml" \
-    -f "$PWD/infra/atomix/recorder.yaml" "$@"
+    -f "$PWD/infra/atomix/recorder.yaml" "${sources[@]}" "$@"
 }
 case "$1" in
   recorder-display-tools)
@@ -38,7 +42,13 @@ DOCKER
     isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder*.py'
     isolated -v "$root/deploy/sovereign/run:/run/edition:ro" "$RECORDER_API" python -c '
 from factory.adapters.training_graph import query_graph
+from factory.adapters.browser_sources import records
+from factory.application.services.browser import checked_rows
+from factory.entrypoints import pa_graph
 c = query_graph()
+for kind in ("rest", "sheets", "excel"):
+    rows = records(kind, pa_graph.sample(kind))
+    print(kind, len(rows), checked_rows(rows, sample_currency=kind != "rest"))
 print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
 assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     ;;
@@ -86,7 +96,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-default|recorder-corrected)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -105,9 +115,11 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
     qa_image=atomix-qa:1.57
     case "$1" in
-      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
     esac
     if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-extension ]]; then suite="pa-extension.spec --grep install.actual"; fi
+    if [[ "$1" == recorder-extensionlive ]]; then suite="pa-extension.spec --grep outside.Studio"; live=1; fi
     if [[ "$1" == recorder-rtc || "$1" == recorder-compare || "$1" == recorder-digits || "$1" == recorder-parallel || "$1" == recorder-triad || "$1" == recorder-default || "$1" == recorder-corrected ]]; then
       test "$qa_image" = atoms-recorder-qa:display-1.57
       suite="pa-webrtc.spec --grep paired"; live=1

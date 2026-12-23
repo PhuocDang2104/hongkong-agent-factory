@@ -1,7 +1,7 @@
 import type { Phase } from '../flow'
 
 export type Localize = (vi: string, en: string) => string
-export type Mode = 'home' | 'review' | 'journal' | 'record' | 'evidence' | 'proposal' | 'catalog'
+export type Mode = 'home' | 'browser' | 'review' | 'journal' | 'record' | 'evidence' | 'proposal' | 'catalog'
 export type Row = Record<string,string|number>
 export type Sheet = {fields: Record<string,'number'|'text'>; rows: Row[]}
 export type Binding = {example:string; count:number; policies:string[]; fingerprint:string}

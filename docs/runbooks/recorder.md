@@ -1,5 +1,7 @@
 # Chạy thử Skill Recorder
 
+Xem [cài tiện ích và chạy agent trên tab khác](browser-agents.md) để thử ghi thao tác DOM và dùng các nguồn API.
+
 Bản này chỉ dành cho dự án Docker Compose `vnpt-factory-test` qua SSH. Mở tunnel [theo runbook GCP](gcp.md) đến cổng 8104 và vào [bài thực hành tiếng Việt](http://127.0.0.1:8104/?view=recorder&lang=vi). Cũng có thể mở từ Personal Assistant trong Canvas. Chỉ dùng dữ liệu mô phỏng. Bản công khai và console riêng không bật cờ recorder.
 
 Khi máy đã có alias SSH được cấp quyền và cổng 8104 đang trống, chạy lệnh sau rồi giữ kết nối. Nếu tunnel đang hoạt động, vào thẳng liên kết trên.
@@ -81,7 +83,7 @@ Riêng bài hóa đơn, mỗi hồ sơ trình duyệt giữ một mã phiên c�
 
 - Dùng checkout đã xác minh tại `/srv/vnpt-agent-factory` trên `phuoc-web-vm`. Tài khoản triển khai là `dev-phuoc`. Giữ checkout trên `main` sạch. Các build nhánh thử dùng snapshot trong `qa/recorder-<sha256>`, không đổi nhánh đang được timer theo dõi.
 - Với phiên bản này, trên branch làm việc xuất bản chênh lệch bằng Git, chỉ lấy đường dẫn của tính năng. Mốc được dùng khi triển khai là `64b1fafcc2ee492dc85e506afe5da31bebbe3875`. Nếu main thay đổi, rà soát và đồng bộ lại mốc trước khi phát hành. Chuyển patch qua SSH đã xác minh vào `qa/pa-<sha256>.patch`. Giữ tài liệu, tệp người dùng, khóa và tệp môi trường ngoài patch.
-- Sau khi kiểm tra danh sách file trong commit, có thể xuất lại patch qua `git diff --binary --output=recorder.patch 64b1faf HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e`. Đặt tệp tạm bên ngoài repo khi thực hiện. Dùng SHA-256 của nội dung patch để đối chiếu trên VM.
+- Sau khi kiểm tra danh sách file trong commit, có thể xuất lại patch qua `git diff --binary --output=recorder.patch 64b1faf HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/atomix/recorder.sources.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e`. Đặt tệp tạm bên ngoài repo khi thực hiện. Dùng SHA-256 của nội dung patch để đối chiếu trên VM.
 - Các lệnh dưới đây chạy trên VM trong thư mục dự án sau khi đặt `h` bằng SHA-256 của patch đã duyệt. Chỉ dùng với nguồn đã rà soát, đích snapshot mới và bộ test 8104 đã khởi tạo. Dùng lại image cùng nguồn nếu hash phần thực thi không đổi. Chỉ container recorder và bài thử âm thanh được cấp khóa qua tệp trên VM. Không truyền giá trị qua CLI.
 
 ```bash
@@ -99,10 +101,12 @@ git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtur
 git apply --directory="$path" "qa/pa-$h.patch"
 install -m 700 "$path/scripts/vnpt-gcp" "qa/vnpt-gcp-$h"
 git rev-parse HEAD > "$path.base"
-for step in api compat web display-tools deploy examples surface learn qa regression; do
+for step in api compat web display-tools deploy extension examples surface learn qa regression; do
   bash "qa/vnpt-gcp-$h" "recorder-$step" "$h"
 done
 ```
+
+`recorder-extension` kiểm tra tệp ZIP tải từ web, ghi biểu mẫu và chạy lại với hai dòng dữ liệu. Khi được phép gọi model thật, chạy thêm `recorder-extensionlive` để kiểm tra quyền tạm thời trên hai tab HTTPS mô phỏng và ghép kết quả Factory đã có biên nhận. Bộ kiểm thử dùng hồ sơ Chrome tạm trên VM và lệnh [Extensions.triggerAction](https://chromedevtools.github.io/devtools-protocol/tot/Extensions/#method-triggerAction).
 
 `recorder-examples` quay 3 clip từ thao tác thật trên dữ liệu giả lập trong Chromium ở VM và kiểm tra byte tải xuống. Các video ở thư mục test trên VM, nằm ngoài Git và image. Khi được phép gọi model thật, chạy thêm các bước `speech`, `dictation`, `learnlive`, `adversarial`, `live` theo thứ tự bằng cùng lệnh. Bước speech tạo các WAV tiếng Việt và tiếng Anh tổng hợp. Bước dictation phát lại từng tệp qua thiết bị mic thử của Chromium. Nếu cần kiểm tra lại một tệp mô phỏng từng gây lỗi, đặt bản sao đã đối chiếu SHA-256 ở `evidence/recorder/<mã>/voice-repro.wav`. Bước learnlive còn kiểm tra ngưỡng nhận dạng qua các dòng kết quả thực tế. Kiểm tra log và ảnh trong `evidence/recorder/<sha256>`. Khi quay về phiên bản recorder trước, dùng lệnh `recorder-deploy` với snapshot cũ còn đủ image đã kiểm tra và cùng mốc main. Khi quay về demo test tiêu chuẩn, dùng `test-stack` theo runbook GCP rồi dừng riêng dịch vụ recorder và pa_graph của test. Không chạm vào dữ liệu hoặc container của dự án khác.
 

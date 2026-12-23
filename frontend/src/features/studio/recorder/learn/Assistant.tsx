@@ -17,6 +17,8 @@ export function Assistant({studio:s}:{studio:Teaching}) {
   const lock=busy||mode==='record'||mode==='journal'
   let start=t('Bạn có thể quay cách mình làm việc hoặc mô tả ngay ở đây. Mình sẽ tra nguồn và chọn các bước phù hợp.',
     'Show me how you work, or describe the task here. I’ll check the sources and choose the right steps.')
+  if(mode==='browser')start=t('Mở phiếu mẫu ở một tab, ghi cách bạn điền phiếu rồi chọn cột dữ liệu cho từng ô. Mở thêm một phiếu để chạy thử. Bạn xác nhận trước khi agent thao tác.',
+    'Record a sample form, then map data columns to the fields. Open another copy to try a run. You approve it before the agent acts.')
   if(mode==='record')start=t('Mình đang chờ bạn làm mẫu. Khi xong, bấm Dừng ghi để xem lại trước khi chia sẻ.',
     'I’ll wait while you demonstrate. Stop recording to review before sharing.')
   if(mode==='journal')start=t('Nhật ký được giữ trong tab này. Khi có việc lặp lại, bạn có thể chọn gửi riêng các bước đó cho mình.',
@@ -61,7 +63,7 @@ export function Assistant({studio:s}:{studio:Teaching}) {
       {pending&&<p role="status"><LoaderCircle className="lr-spin"/>{notes?t('Đang đọc bằng chứng và tra graph…','Checking evidence and graph…'):
         t('Đang kiểm tra các bước…','Checking steps…')}</p>}
     </div>
-    {mode!=='record'&&mode!=='journal'&&<footer>
+    {mode!=='record'&&mode!=='journal'&&mode!=='browser'&&<footer>
       <form onSubmit={e=>{e.preventDefault();send()}}>
         <textarea ref={input} id="lr-message" rows={notes&&voice.lines.length?5:2} disabled={lock} maxLength={900} aria-label={notes?t('Ghi chú kèm bản ghi','Recording note'):t('Nhắn trợ lý','Message assistant')}
           placeholder={notes?t('Thêm ghi chú nếu cần…','Optional note…'):t('Nhắn trợ lý…','Message your assistant…')}

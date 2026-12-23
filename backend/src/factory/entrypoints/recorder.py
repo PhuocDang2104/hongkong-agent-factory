@@ -7,14 +7,16 @@ from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.bootstrap import recorder_services, teaching_service, voice_sessions
+from factory.adapters.browser_package import extension_archive
+from factory.bootstrap import browser_agents, recorder_services, teaching_service, voice_sessions
+from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
 from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
@@ -24,6 +26,7 @@ app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
 learning = teaching_service()
 live = voice_sessions(learning)
+browser = browser_agents(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -131,6 +134,25 @@ async def busy(request, exc):
 @app.exception_handler(Unavailable)
 async def unavailable(request, exc):
     return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
+@app.head("/extension.zip")
+@app.get("/extension.zip")
+def extension():
+    return Response(extension_archive(), media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="atoms-recorder.zip"',
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@app.get("/api/pa/learn/browser/sources/{kind}")
+def browser_source(kind: Feed, session: Session):
+    return browser.source(session, kind)
+
+
+@app.post("/api/pa/learn/browser/prepare")
+def prepare_browser(session: Session, body: Prepare):
+    return browser.prepare(session, body)
 
 
 @app.get("/api/pa/learn/context")

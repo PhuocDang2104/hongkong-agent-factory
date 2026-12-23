@@ -1,0 +1,7 @@
+# Optional. Mounted only when the operator provides this file outside source and builds.
+services:
+  recorder:
+    secrets: [browser_sources]
+secrets:
+  browser_sources:
+    file: ${STUDIO_SECRETS}/browser_sources

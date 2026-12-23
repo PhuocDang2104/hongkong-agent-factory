@@ -1,0 +1,167 @@
+// Isolated world, main frame of the single tab the user selected. No global keystroke listeners.
+(() => {
+  if(globalThis.atomsActions)return
+  globalThis.atomsActions=true
+  const clean=value=>String(value||'').replace(/\s+/g,' ').trim()
+  const sensitive=/pass(word|code)?|secret|otp|token|key|login|user.?name|pin\b|cc-|card|cvv|cvc|credit|bank|payment|email|phone|address|mật khẩu|mã xác|tài khoản|thẻ|điện thoại|địa chỉ/i
+  const blocked=/delete|remove|pay\b|sign.?in|send|transfer|order now|purchase|buy\b|charge|publish|approve|submit|confirm|xóa|xoá|gửi|chuyển tiền|mua|đăng nhập|thanh toán|phê duyệt|đặt hàng|xác nhận giao dịch/i
+  const selector='input,select,textarea,button,[role="button"]'
+  const publicText=s=>s.length<=160&&!/[\x00-\x1f]|@|https?:|bearer\s|sk-|(?:\d[ -]?){9,}|[a-z0-9+/=_-]{32,}/i.test(s)
+  // Guard in-memory navigation without retaining query parameters in the saved target.
+  const route=()=>location.href
+  let job
+  function inspect(el){
+    if(!(el instanceof HTMLElement)||el.isContentEditable||el.closest('a,[contenteditable=true]')||
+       el.closest('form')?.querySelector('input[type=password]')||el.hidden||el.closest('[inert]'))return
+    const tag=el.localName
+    const type=el.type||''
+    const button=tag==='button'||el.getAttribute('role')==='button'
+    const check=['checkbox','radio'].includes(type)
+    if(button){
+      const practice=['127.0.0.1','localhost'].includes(location.hostname)&&el.form?.classList.contains('lr-config')
+      if((el.form&&type==='submit'&&!practice)||type==='reset'||el.hasAttribute('formaction'))return
+    }else if(!(tag==='select'&&!el.multiple)&&tag!=='textarea'&&
+      !(tag==='input'&&(check||['text','number','search','date','time'].includes(type))))return
+    const caption=el.labels?.[0]
+    const label=clean(el.getAttribute('aria-label')||(button?el.innerText:'')||
+      (caption?[...caption.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '):'')||
+      el.placeholder||el.name||el.id)
+    if(!label||label.length>100||!publicText(label))return
+    const meta=[label,el.id,el.name,el.autocomplete,el.placeholder,el.title,el.dataset.testid,el.dataset.tool].join(' ')
+    if(sensitive.test(meta)||button&&blocked.test(meta))return
+    const kind=button?'click':check?'check':tag==='select'?'select':'fill'
+    const identity={tag,type,label,kind}
+    for(const name of ['data-testid','data-tool','id','name']){
+      const value=el.getAttribute(name)
+      if(value&&value.length<=90&&publicText(value)){
+        identity.key=[name,value]
+        break
+      }
+    }
+    return identity
+  }
+  function find(target){
+    // Chrome storage can reorder object keys. Compare the observed fields, including the optional identifier.
+    return [...document.querySelectorAll(selector)].filter(el=>{
+      if(!el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return false
+      const now=inspect(el)
+      return now&&now.kind===target.kind&&now.tag===target.tag&&now.type===target.type&&
+        now.label===target.label&&now.key?.[0]===target.key?.[0]&&now.key?.[1]===target.key?.[1]
+    })
+  }
+  const notify=(state,body)=>chrome.runtime.sendMessage({from:'page',id:state.id,...body})
+  function end(state){
+    if(state!==job)return
+    state.cancel.abort()
+    state.banner.remove()
+    clearTimeout(state.timer)
+    job=null
+  }
+  function stop(state,reason){
+    if(state!==job)return
+    end(state)
+    void notify(state,{type:'stop',reason}).catch(()=>{})
+  }
+  function start(data){
+    const banner=document.createElement('div')
+    banner.style.cssText='position:fixed;z-index:2147483647;right:18px;bottom:16px;max-width:95vw'
+    const shadow=banner.attachShadow({mode:'closed'})
+    const button=document.createElement('button')
+    button.style.cssText='background:#16325a;color:white;font:600 14px sans-serif;padding:12px 16px;border:none;border-radius:10px;box-shadow:0 2px 14px #1233;cursor:pointer'
+    shadow.append(button)
+    document.documentElement.append(banner)
+    const state=job={id:data.id,steps:data.steps,until:data.until,cancel:new AbortController(),banner,button,route:route(),count:0}
+    button.textContent=data.type==='record'?'● ATOMS · Ghi thao tác · Dừng':'▶ ATOMS · Đang chạy · Dừng'
+    button.onclick=e=>{if(e.isTrusted)stop(state,'stopped')}
+    const options={capture:true,signal:state.cancel.signal}
+    state.timer=setTimeout(()=>stop(state,'expired'),Math.max(0,state.until-Date.now()))
+    addEventListener('pagehide',()=>stop(state,'navigation'),options)
+    if(data.type==='run'){void replay(state);return}
+    function record(event){
+      if(!event.isTrusted||job!==state||state.count>=40||state.banner.contains(event.target))return
+      if(route()!==state.route||Date.now()>=state.until){stop(state,'navigation');return}
+      const el=event.target.closest?.(selector)
+      const target=inspect(el)
+      if(!target||(event.type==='click')!==(target.kind==='click'))return
+      if(find(target).length!==1){
+        button.textContent='ATOMS · Bỏ qua ô trùng tên · Dừng'
+        return
+      }
+      const value=target.kind==='click'?'':target.kind==='check'?String(el.checked):el.value
+      if(!publicText(value)){button.textContent='ATOMS · Bỏ qua dữ liệu riêng tư · Dừng';return}
+      const step={kind:target.kind,label:target.label,value,target}
+      button.textContent='● ATOMS · '+(++state.count)+'/40 · Dừng'
+      notify(state,{type:'step',step}).then(ack=>{if(!ack?.ok)end(state)}).catch(()=>end(state))
+    }
+    document.addEventListener('change',record,options)
+    document.addEventListener('click',record,options)
+  }
+  function guard(state){
+    if(state!==job||state.cancel.signal.aborted||Date.now()>=state.until||state.route!==route())throw Error('navigation')
+  }
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  async function apply(state,step){
+    const until=Date.now()+4200
+    let el
+    do{
+      guard(state)
+      const candidates=find(step.target)
+      if(candidates.length>1)throw Error('ambiguous')
+      el=candidates[0]
+      if(el&&!el.matches(':disabled,[aria-disabled=true],[readonly]'))break
+      if(Date.now()>=until)throw Error(el?'disabled':'missing')
+      await sleep(120)
+    }while(true)
+    guard(state)
+    const {kind,value}=step
+    if(!publicText(value)||inspect(el)?.kind!==kind)throw Error('invalid')
+    el.scrollIntoView({block:'nearest'})
+    if(kind==='click')el.click()
+    else{
+      if(kind==='check'){
+        if(el.checked!==(value==='true'))el.click()
+      }else{
+        if(kind==='select'&&![...el.options].some(o=>!o.disabled&&o.value===value))throw Error('invalid')
+        if(el.maxLength>=0&&value.length>el.maxLength)throw Error('invalid')
+        const proto=el instanceof HTMLSelectElement?HTMLSelectElement.prototype:
+          el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype
+        Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)
+        el.dispatchEvent(new Event('input',{bubbles:true}))
+        el.dispatchEvent(new Event('change',{bubbles:true}))
+      }
+      await sleep(90)
+      guard(state)
+      const [after,...others]=find(step.target)
+      if(others.length||!after||(kind==='check'?String(after.checked):after.value)!==value||
+         after.validity?.valid===false)throw Error('rejected')
+    }
+    await sleep(230)
+    guard(state)
+  }
+  async function replay(state){
+    let index=0
+    try{
+      for(const step of state.steps){
+        state.button.textContent='▶ ATOMS · '+(index+1)+'/'+state.steps.length+' · Dừng'
+        await apply(state,step)
+        const ack=await notify(state,{type:'progress',index})
+        if(!ack?.ok)return
+        index++
+      }
+    }catch(e){
+      const reason=['ambiguous','missing','disabled','navigation','invalid','rejected'].includes(e.message)?e.message:'failed'
+      if(job===state)await notify(state,{type:'progress',index,reason}).catch(()=>{})
+    }finally{end(state)}
+  }
+  chrome.runtime.onMessage.addListener((msg,sender,answer)=>{
+    if(sender.id!==chrome.runtime.id)return
+    if(msg.type==='stop'){
+      if(job?.id===msg.id)end(job)
+      answer({ok:true});return
+    }
+    if(!job&&['record','run'].includes(msg.type)&&msg.origin===location.origin&&msg.path===location.pathname&&msg.current===location.href){
+      start(msg)
+      answer({ok:true})
+    }else answer({ok:false})
+  })
+})()

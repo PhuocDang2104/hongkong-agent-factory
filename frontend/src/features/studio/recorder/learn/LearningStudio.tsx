@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
 import { LanguageProvider, useLanguage } from '../../language'
 import { request } from '../flow'
@@ -11,6 +11,9 @@ import { Home, Recording, Evidence } from './Capture'
 import { CatalogView, Proposal, Review } from './Review'
 import { JournalView } from './Journal'
 import { Assistant } from './Assistant'
+import { BrowserAgents, BrowserShortcut } from './BrowserAgents'
+import { BrowserPractice } from './BrowserPractice'
+import { useExtension } from './browserBridge'
 import './studio.css'
 import './work.css'
 
@@ -49,6 +52,7 @@ function Studio({context}:{context:Context}) {
   const s=useTeaching(context)
   const {t,language,setLanguage,vi}=useLanguage()
   const {mode,recording}=s
+  const extension=useExtension(mode==='browser')
   function nav(modeId:Mode,label:string,icon:React.ReactNode) {
     return <button aria-current={mode===modeId?'page':undefined} disabled={recording||s.busy} onClick={()=>s.go(modeId)}>{icon}{label}</button>
   }
@@ -73,6 +77,7 @@ function Studio({context}:{context:Context}) {
       <div className="lr-left">
         <nav aria-label={t('Công cụ','Tools')}>
           {nav('home',t('Ghi thao tác','Record'),<CircleDot/>)}
+          {nav('browser',t('Agent web','Browser agents'),<Puzzle/>)}
           {nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
           {nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
           {s.draft&&nav('proposal',t('Bản nháp','Draft'),<NotebookPen/>)}
@@ -83,7 +88,9 @@ function Studio({context}:{context:Context}) {
         <main aria-busy={s.busy}>
           {mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
             <ChevronLeft/>{t('Ghi mới','New recording')}</button>}
-          <Content studio={s}/>
+          {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s}/>}
+          {(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&
+            <BrowserShortcut link={extension} open={()=>s.go('browser')}/>}
         </main>
         {!recording&&<footer className="lr-links">
           <a href={'/?view=recorder&sheet=incidents&lang='+language} target="_blank" rel="noopener noreferrer">
@@ -118,5 +125,6 @@ function Entry() {
 }
 
 export function LearningStudio() {
-  return <LanguageProvider><Entry/></LanguageProvider>
+  const demo=new URLSearchParams(location.search).get('demo')==='dispatch'
+  return <LanguageProvider>{demo?<div className="lr-app"><BrowserPractice/></div>:<Entry/>}</LanguageProvider>
 }
