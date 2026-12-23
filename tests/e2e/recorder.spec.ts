@@ -9,7 +9,7 @@ test.use({launchOptions:{headless:false,args:['--disable-dev-shm-usage',
 const tap = (page:Page, name:string|RegExp) => page.getByRole('button',{name,exact:typeof name==='string'}).click()
 async function open(page:Page, lang='vi') {
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('/?view=recorder&lang='+lang)
+  await page.goto('/?view=recorder&recipe=invoice&lang='+lang)
   await expect(page.locator('.rec-app h1')).toBeVisible()
 }
 async function launch(page:Page) {
@@ -40,13 +40,15 @@ test('personal chat hands off the chosen message without sending it to Sol',asyn
   page.on('request',req=>{ if (req.url().endsWith('/api/pa/turn')) submitted++ })
   await page.goto('/?view=canvas&lang=vi')
   await page.locator('.assistant-float').click()
-  const request = 'Tạo agent đối soát hóa đơn, chỉ lấy ngoại lệ.'
+  const request = 'Tạo agent theo dõi sự cố, chỉ lấy các dòng trên 15 phút.'
   await page.locator('.pa-input').fill(request)
   await page.locator('.pa-input').press('Enter')
   await page.getByRole('link',{name:'Mở bản nháp trong Skill Recorder'}).click()
   await expect(page.getByRole('textbox',{name:'Nhắn trợ lý'})).toHaveValue(request)
   expect(submitted).toBe(0)
+  await page.getByRole('link',{name:'Bài hướng dẫn hóa đơn'}).click()
   await tap(page,'Sol · LIVE')
+  await page.getByRole('textbox',{name:'Nhắn trợ lý'}).fill('Đối soát hóa đơn, chỉ lấy ngoại lệ.')
   await tap(page,'Gửi')
   await expect(page.getByText('Bắt đầu ghi')).toBeEnabled()
   await tap(page,'Dùng bản ghi mẫu')

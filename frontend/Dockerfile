@@ -28,6 +28,7 @@ ARG VITE_ATOMS_RECORDER=false
 RUN if [ "$VITE_ATOMS_RECORDER" = true ]; then \
     test "$PRODUCT" = atomix && test "$VITE_ATOMS_PRIVATE" = false && \
     cp /tmp/sites/recorder.inc /etc/nginx/recorder.inc && chmod 644 /etc/nginx/recorder.inc && \
+    sed -i '/^    listen 8080;/a\    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(self), display-capture=(self)" always;' /etc/nginx/conf.d/default.conf && \
     sed -i '/^    location \/api\/ {/i\    include /etc/nginx/recorder.inc;' /etc/nginx/conf.d/default.conf && \
     sed -i "s/default-src 'self';/default-src 'self'; media-src 'self' blob:;/" /etc/nginx/conf.d/default.conf; fi
 RUN if [ "$VITE_ATOMS_PRIVATE" = true ]; then sed -i 's|listen 8080;|listen 127.0.0.1:8080;\n    listen unix:/run/atoms/web.sock;\n    add_header Permissions-Policy "microphone=(), camera=(), geolocation=()" always;|' /etc/nginx/conf.d/default.conf; fi

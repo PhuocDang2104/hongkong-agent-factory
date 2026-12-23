@@ -1,8 +1,45 @@
 # Nghiệm thu ATOMS
 
+## Học quy trình từ video và knowledge graph · server test · 23/12/2026
+
+[Thử bằng tiếng Việt](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng thực hành riêng](http://127.0.0.1:8104/?view=recorder&sheet=services&lang=vi) · [Hướng dẫn](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Nhánh `codex/pa-skill-recorder`, dựa trên `64b1faf`. Đã đối chiếu SHA-256 của patch với nguồn trên `phuoc-web-vm`, triển khai qua `scripts/vnpt-gcp` trong `/srv/vnpt-agent-factory`. Checkout chính vẫn sạch. Chỉ web của `vnpt-factory-test` mở cổng `127.0.0.1:8104`. Web, recorder và dịch vụ đọc graph dùng các mount tách biệt. Đối chiếu ID và image trước/sau của 15 container thuộc ba dự án khác đều giữ nguyên. Yêu cầu khác nguồn hoặc thiếu mã phiên bị chặn.
+
+### Truy vết và đầu ra
+
+PA đọc graph Neo4j qua hai truy vấn danh mục cố định. Khi nghiệm thu có tám bảng giả lập, bảy đường ghép hợp lệ và các cạnh Skill → Tool cho join, output. Danh mục có 10 skill, gồm hai liên kết từ graph và tám phép bảng cục bộ. Bộ thực thi bảng cục bộ chịu trách nhiệm đọc, lọc, tính, nhóm, sắp xếp, giới hạn dòng, bỏ trùng và chọn cột. Skill ghép khóa và hiển thị kết quả cũng chạy bằng bộ chuyển đổi sandbox. Không gọi connector ghi thật. Chạy lại phải còn quyền đọc các liên kết đã chọn.
+
+Trong ba ca đầu, Chromium quay tab thật trên Xvfb. Gói gửi chỉ có khung JPEG kèm thời điểm, lựa chọn ngôn ngữ, phiên bản, cờ sửa bản nháp và đồng ý. Playwright xác nhận không gửi tên clip, nhãn bài mẫu, chuỗi hành động hay câu gợi ý. Sol đọc ảnh, sau đó dùng quan sát bằng chữ để chọn nguồn và skill. Mỗi bước phải có căn cứ. Ba yêu cầu phân tích trả bản nháp sau 10,678 giây, 9,843 giây và 10,653 giây trên lần đo này. Ban đầu danh sách bước và danh sách căn cứ tách rời có thể lệch số lượng. Phiên bản này ràng buộc từng bước ngay trong cấu trúc đầu ra và kiểm tra các mã căn cứ hợp lệ. Factory tạo mười đầu ra qua năm bộ phận, kiểm thử lại và cấp biên nhận trong sandbox sau khi người dùng duyệt.
+
+| Ví dụ | Kết quả đối chiếu |
+| --- | --- |
+| Sự cố chậm phản hồi | Lọc trên 15 phút, tra chủ dịch vụ qua USES, sắp giảm dần và chỉ lấy ba cột. INC-004 có 25 phút, SRE. INC-001 có 17 phút, DBA. Đổi INC-006 thành 99 phút đưa dòng đó lên đầu cùng đội Continuity. Bỏ thay đổi trả về đúng hai dòng ban đầu. |
+| Chênh lệch tiền theo lô | Lấy số tiền thực tế trừ khai báo, bỏ 0, xuất LO-2612-03 bằng −1 và LO-2612-04 bằng +8.000.000 VND. |
+| Tổng đề nghị theo nhà cung cấp | Nhóm và tính tổng trên 16 dòng. Ba mã đầu là SUP-02, SUP-01, SUP-06 với 717, 562 và 560 triệu VND. Lượt đổi số liệu xếp SUP-06 lên thứ hai. |
+| Bảng HTML độc lập | Video tên trung tính, không có giao diện ATOMS hay lịch sử thao tác. Lọc hạng 1, sắp giảm dần độ trễ cho S3, DR, DB, IAM, VPC. Nhắn đổi sang hạng 2 cho BATCH, MON, không gửi lại ảnh. |
+| Nhật ký bảng | Lọc kênh RSS rồi giữ dòng đầu mỗi tiêu đề cho 13 bản tin. |
+| Chỉ dẫn theo graph | Yêu cầu dùng HT-05. PA xác định ngưỡng RPO 15 phút, chỉ trả S3 với 18 phút. |
+| Video, nhật ký và lời nhắn | Bản ghi sắp giảm dần. Lời nhắn yêu cầu tăng dần. Kết quả giữ cả sáu dòng, đúng thứ tự 6, 10, 12, 15, 17, 25. |
+
+Một video kiểm tra riêng chỉ cho thấy kết quả 0 khi hai toán hạng bằng nhau. PA chưa cho tạo workflow và hỏi khi số thực tế cao hơn 10 VND thì kết quả cần là +10 hay −10. Sau khi người dùng xác nhận lấy thực tế trừ khai báo, cả bốn dòng trả về đúng dãy 0, 0, −1, 8.000.000. Lượt sửa dùng lại quan sát, không gửi ảnh lần nữa.
+
+Đã kiểm tra hỏi lại khi thiếu ngưỡng, đổi `>` thành `>=` bằng hội thoại, chặn gửi email và bỏ qua duyệt. STT dùng `gpt-transcribe`, giọng đọc dùng `gpt-realtime-2.1`. Một lần kiểm tra ban đầu chép nhầm “lọc các sự cố” thành “lập taxi cố”. Sau khi thêm ngữ cảnh nghiệp vụ và hướng dẫn phát âm, đã kiểm tra lại bốn câu tổng hợp gồm điều kiện hơn 15 phút, sắp tăng dần, phủ định bằng không và một yêu cầu bằng tiếng Anh. Đã dùng WAV qua thiết bị mic mô phỏng trong Chromium để kiểm tra ghi âm, sửa lời rồi gửi và phát lại. Bài đo thời lượng mic dựa trên số byte và tần số ghi trong header WAV. Bản đầu dùng mốc cố định 4,85 giây nên từng cắt mất từ cuối ở một câu đọc chậm.
+
+Lúc thử qua mic, một bản chép nhầm 15 phút thành 10 phút từng vượt qua kiểm tra từ khóa. Đã bổ sung kiểm tra ngưỡng và kết quả từng dòng. Mic thu PCM đơn kênh 24 kHz trên trình duyệt hỗ trợ AudioWorklet. Khi bản chép WAV có chữ số, một lượt nghe khác bằng Realtime chỉ nhận âm thanh. Nếu kết quả khác nhau, bắt buộc chọn hoặc gõ câu đúng. Năm ca mic gồm cả tệp từng gây lỗi đều qua với phiên bản mới. Đã so SHA-256 của WAV kiểm tra lại với tệp gốc, cùng mã `4408023869e74daacfc8f72fde016ed804f04006279470950a7a9c95c93444b3`. Đây là các mẫu kiểm thử có giới hạn. Hai model vẫn có thể cùng nghe sai. Người dùng luôn cần kiểm tra số và xác nhận lời trước khi gửi.
+
+Một ca ép hai kết quả 10 và 15 phút bằng phản hồi giả lập đã xác nhận giao diện để trống ô sửa, khóa nút xác nhận, chờ chọn câu và không tự gửi lệnh. Xem ảnh `studio-voice-question.png` trong thư mục kết quả của snapshot QA. Quyền chọn tab trong bài kiểm thử được tự động chấp nhận ở worker riêng. Chưa thử hộp quyền thủ công và micro vật lý của người dùng.
+
+### Kiểm chứng và phạm vi
+
+- Mã bản phát hành test `82f8acf7749662c7ce16eedb841ddd79e5e3e9eb200ab71dcd9924fe70e40a4c`. Log các bước ở `qa/pa-<bước>-<mã>.log`, ảnh và kết quả quay ở `evidence/recorder/<mã>/`. Chỉ ba video mẫu được đưa vào thư mục phục vụ video test. Không đưa media vào Git hoặc image.
+- Ruff, ESLint, TypeScript và build web đạt. Backend có 33 ca PA, 7 ca tích hợp Factory. Vitest đạt 144 ca. Ba clip mẫu khớp từng byte khi tải từ web. Chromium đạt 4 ca giao diện, 5 ca video và hội thoại dùng API thật, 5 ca đầu vào độc lập, 5 ca mic và 6 ca của bài hóa đơn có hướng dẫn. Bộ hồi quy ACB, ATOMS và BFSI đạt 24/24. Tổng cộng 52 ca Playwright trên bản phát hành, gồm ba ca quay clip, cộng thêm một ca mô phỏng bất đồng ở bản QA.
+- Snapshot QA `a180b12df9bd6579d0212f4fa33ca1ca56da4a3d7eb2b2beeb6e092bbcf8624d` thêm một ca giả lập bất đồng vào `tests/e2e/pa-learning.spec.ts`. Script so sánh đệ quy các đầu vào build với bản đang chạy trước khi kiểm tra. Năm ca `learn` đạt trên snapshot này, gồm bốn ca đã có và một ca bổ sung. SHA khác nhau duy nhất do file Playwright. Ảnh tham khảo trên VM gồm `studio-home.png`, `studio-exact-frame.png`, `studio-custom.png`, `studio-journal.png`, `studio-clarify-video.png` và `studio-mobile.png`.
+- Nhật ký thử nghiệm chỉ quan sát các bước trong bảng thực hành khi người dùng bật. Ranh giới từng lượt do người dùng đánh dấu. Dữ liệu phiên và biên nhận ở bộ nhớ server test, không bền qua khởi động lại. Phạm vi là phép biến đổi bảng trên dữ liệu giả lập. Chưa có ghi Excel thật, theo dõi liên ứng dụng hoặc tự động hóa mọi giao diện.
+
 ## Personal Assistant và Skill Recorder · server test · 23/12/2026
 
-[Bài thực hành hóa đơn](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn thử và triển khai](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+[Bài thực hành hóa đơn](http://127.0.0.1:8104/?view=recorder&recipe=invoice&lang=vi) · [Hướng dẫn thử và triển khai](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
 
 Nhánh `codex/pa-skill-recorder` dựa trên `64b1faf`. Đã xác minh hostname, tài khoản và checkout sạch tại `/srv/vnpt-agent-factory`. Chạy bản `scripts/vnpt-gcp` của nhánh trong `qa/` sau khi đối chiếu SHA-256. Chỉ thay web và thêm dịch vụ recorder của `vnpt-factory-test`. Web lắng nghe tại `127.0.0.1:8104` trên VM. Không đổi proxy công khai, console hoặc stack Enterprise đang phục vụ. Model dùng tệp secret gắn chỉ đọc trên VM.
 

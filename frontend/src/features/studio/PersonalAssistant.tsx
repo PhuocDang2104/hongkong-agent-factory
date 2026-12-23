@@ -78,9 +78,8 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   const history = t('Lịch sử trò chuyện', 'Chat history')
   const remove = t('Xóa cuộc trò chuyện', 'Delete chat')
   const last = chat.turns.at(-1)?.reply
-  const invoiceTask = (request:string) => import.meta.env.VITE_ATOMS_RECORDER === 'true'
-    && /hóa đơn|hoá đơn|hoa don|invoice/i.test(request)
-    && /đối (soát|chiếu)|doi (soat|chieu)|tạo|tự động|reconcil|automat|workflow|agent/i.test(request)
+  const teachingTask = (request:string) => import.meta.env.VITE_ATOMS_RECORDER === 'true'
+    && /tạo (?:một )?(?:agent|quy trình)|dạy (?:mình|bạn|trợ lý)|làm mẫu|ghi thao tác|tự động|workflow|automate|record a task|build an agent/i.test(request)
 
   function close() {
     request.current?.abort()
@@ -200,9 +199,9 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         </div>
       )}
       <div className="pa-log" ref={log} role="log" aria-label={title} tabIndex={0}>
-        {import.meta.env.VITE_ATOMS_RECORDER === 'true' && !invoiceTask(chat.turns.at(-1)?.prompt ?? '') && (
+        {import.meta.env.VITE_ATOMS_RECORDER === 'true' && !teachingTask(chat.turns.at(-1)?.prompt ?? '') && (
           <a className="pa-recorder-link" href={'/?view=recorder&lang=' + language}>
-            <PanelsTopLeft size={18}/>{t('Dạy trợ lý đối soát hóa đơn', 'Teach invoice reconciliation')}
+            <PanelsTopLeft size={18}/>{t('Dạy trợ lý từ video hoặc thao tác', 'Teach from video or actions')}
             <ArrowUpRight size={17}/>
           </a>
         )}
@@ -226,9 +225,9 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
             <p>{prompt}</p>
             <div lang={reply.language}>
               <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />
-              {invoiceTask(prompt) ? <>
-                <p>{t('Bạn có thể làm mẫu bằng HD-010. Mình sẽ hỏi lại cách tính chênh lệch và các dòng bạn muốn giữ.',
-                  'Show me how you handle HD-010. I’ll ask about the difference and the rows you want to keep.')}</p>
+              {teachingTask(prompt) ? <>
+                <p>{t('Mở Skill Recorder để kiểm tra yêu cầu này hoặc làm mẫu bằng video. Mình sẽ tra graph và hỏi lại nếu có bước chưa rõ.',
+                  'Open Skill Recorder to review this request or show me a video. I’ll check the graph and ask about unclear steps.')}</p>
                 <a className="pa-recorder-link" href={'/?view=recorder&lang='+language}
                   onClick={()=>{
                     try { sessionStorage.setItem('atoms.recorder.handoff',prompt.slice(0,550)) } catch { /* typing is still available */ }

@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState } from 'react'
+import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startTab } from './media'
+import type { ImageFrame } from './contracts'
+
+type Phase='idle'|'choosing'|'recording'|'paused'|'finishing'|'decoding'|'ready'|'error'
+type Source='tab'|'sheet'|'upload'|'sample'
+export function useCapture() {
+  const [phase,setPhase]=useState<Phase>('idle')
+  const [source,setSource]=useState<Source>('tab')
+  const [elapsed,time]=useState(0)
+  const [stream,connect]=useState<MediaStream>()
+  const [url,setUrl]=useState('')
+  const [extension,format]=useState('webm')
+  const [frames,update]=useState<ImageFrame[]>([])
+  const [omitted,exclude]=useState<number[]>([])
+  const [progress,report]=useState(0)
+  const [error,fail]=useState('')
+  const active=useRef<ReturnType<typeof createCapture>|undefined>(undefined)
+  const current=useRef(0)
+  const local=useRef('')
+  const task=useRef<AbortController|undefined>(undefined)
+  const started=useRef(0)
+  const accumulated=useRef(0)
+  const live=phase==='recording'||phase==='paused'
+  const included=frames.filter(f=>!omitted.includes(f.ms))
+
+  function release() {
+    current.current++
+    active.current?.stop(true)
+    active.current=undefined
+    task.current?.abort()
+    if(local.current) URL.revokeObjectURL(local.current)
+    local.current=''
+  }
+  function clear() {
+    release()
+    setPhase('idle');time(0);fail('');report(0);connect(undefined)
+    setUrl('');update([]);exclude([])
+    accumulated.current=0
+  }
+  useEffect(()=>{
+    window.addEventListener('pagehide',clear)
+    return ()=>{window.removeEventListener('pagehide',clear);release()}
+  },[])
+
+  function abort(reason:string) {
+    release()
+    connect(undefined)
+    setPhase('error')
+    fail(reason)
+  }
+  async function processVideo(file:Blob,token:number) {
+    if(token!==current.current)return
+    if(file.size>50_000_000 || !file.type.startsWith('video/')) {abort('FORMAT');return}
+    active.current=undefined
+    connect(undefined)
+    setPhase('decoding')
+    local.current=URL.createObjectURL(file)
+    format(file.type.includes('mp4')?'mp4':'webm')
+    const controller=new AbortController()
+    task.current=controller
+    try {
+      const result=await decode(local.current,controller.signal,report)
+      if(token!==current.current)return
+      setUrl(local.current)
+      update(result.frames)
+      time(result.length)
+      setPhase('ready')
+    } catch(reason) {
+      if(current.current===token) abort((reason as Error).message)
+    }
+  }
+  function upload(file:File) {
+    clear()
+    setSource('upload')
+    void processVideo(file,current.current)
+  }
+  async function sample(id:string) {
+    clear()
+    const token=current.current
+    setSource('sample')
+    setPhase('decoding')
+    task.current=new AbortController()
+    try {
+      const response=await fetch('/practice-video/'+id+'.webm',{signal:task.current.signal,credentials:'omit'})
+      if(!response.ok) throw Error()
+      await processVideo(await response.blob(),token)
+    } catch {if(token===current.current) abort('SAMPLE')}
+  }
+
+  function stop() {
+    if(!live)return
+    if(phase==='recording')time(accumulated.current+performance.now()-started.current)
+    if(active.current) {
+      setPhase('finishing')
+      active.current.stop()
+    } else setPhase('ready')
+  }
+  function pause() {
+    if(!live)return
+    const next=phase==='recording'
+    if(next) {
+      accumulated.current+=performance.now()-started.current
+      time(accumulated.current)
+    } else started.current=performance.now()
+    active.current?.pause(next)
+    setPhase(next?'paused':'recording')
+  }
+  useEffect(()=>{
+    if(phase!=='recording')return
+    const timer=window.setInterval(()=>{
+      const duration=accumulated.current+performance.now()-started.current
+      time(duration)
+      if(duration>=MAX_MS-300)stop()
+    },240)
+    return ()=>window.clearInterval(timer)
+  },[phase])
+
+  async function start(kind:'sheet'|'tab',withVideo:boolean) {
+    clear()
+    setSource(kind)
+    const token=current.current
+    if(withVideo || kind==='tab') {
+      setPhase('choosing')
+      let media:MediaStream|undefined
+      try {
+        media=await startTab()
+        if(token!==current.current) {shutdown(media);return}
+        active.current=createCapture(media,'video',blob=>void processVideo(blob,token),
+          ()=>{if(token===current.current)abort('CAPTURE')})
+        connect(media)
+      } catch {
+        shutdown(media)
+        if(token===current.current)abort('PERMISSION')
+        return
+      }
+    }
+    started.current=performance.now()
+    setPhase('recording')
+  }
+  function toggle(ms:number) {
+    exclude(list=>list.includes(ms)?(included.length<MAX_FRAMES?list.filter(n=>n!==ms):list):[...list,ms])
+  }
+  function addFrame(video:HTMLVideoElement) {
+    if(included.length>=MAX_FRAMES || frames.length>=30)return
+    const frame=snapshot(video)
+    if(frames.some(f=>f.ms===frame.ms)) {
+      exclude(list=>list.filter(ms=>ms!==frame.ms))
+    } else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
+  }
+  return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,
+    start,upload,sample,stop,clear,pause,toggle,addFrame}
+}
+export type Capture=ReturnType<typeof useCapture>

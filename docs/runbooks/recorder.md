@@ -8,14 +8,45 @@ Khi máy đã có alias SSH được cấp quyền và cổng 8104 đang trống
 ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8104:127.0.0.1:8104 gcloud_phuoc
 ```
 
-## Dùng thử trong một phút
+## Thử bằng video có sẵn
+
+1. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
+2. Xem video, bỏ những khung hình không cần gửi. Nhấn vào ảnh để tua. Muốn thêm ảnh, dừng video tại vị trí mong muốn rồi bấm **Thêm khung hiện tại**. Khi đã chọn 12 ảnh, bỏ một ảnh trước khi thêm. Để trống phần ghi chú nếu muốn thử chỉ bằng hình.
+3. Kiểm tra tóm tắt phần sẽ gửi, tích ô đồng ý rồi bấm **Phân tích bản ghi**. Mở **PA đã thấy gì trong video?** để xem nhận xét và các mốc thời gian. Kiểm tra cột, điều kiện, nguồn và đầu ra ở cuối bản nháp. Với video này, cần chọn đúng INC-004 và INC-001 theo thứ tự giảm dần, có đội SRE và DBA.
+4. Thử nhắn “Lấy cả trường hợp đúng 15 phút, giữ nguyên thứ tự và các cột.” Kiểm tra có thêm INC-006. Nếu chưa rõ nên dùng mốc nào, bắt đầu một chat mới với “Lọc các sự cố chậm phản hồi, mình chưa rõ ngưỡng.” Trợ lý sẽ hỏi lại.
+5. Bấm **Tạo workflow → Xác nhận nhiệm vụ → Dựng workflow → Kiểm thử hai bộ dữ liệu**. Kiểm tra **Mẫu ban đầu** và **Lượt mới**. Mở **Thử đổi một ô**, đổi thời gian của INC-006 thành 99 rồi chạy lại. Chọn **Bỏ thay đổi** để trở về số liệu gốc.
+6. Chỉ **Duyệt bản thử → Áp dụng trong sandbox → Chạy và ghi bảng mẫu** mới sinh biên nhận. Chạy lại cùng dữ liệu và bản phát hành phải trả lại biên nhận trước đó. Sửa yêu cầu tạo phiên bản mới và loại bỏ kết quả kiểm thử, duyệt và biên nhận của phiên bản cũ.
+
+Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nhà cung cấp có tổng đề nghị lớn nhất. Phần phân tích nhận ảnh và mốc thời gian. Tên file, tên ví dụ, mã kịch bản và kết quả kỳ vọng chỉ dùng ở phía giao diện và bài kiểm thử.
+
+## Tự ghi thao tác
+
+- **Quay tab khác.** Mở [bảng thực hành](http://127.0.0.1:8104/?view=recorder&sheet=services&lang=vi) ở tab thứ hai hoặc chuẩn bị bảng dữ liệu giả lập. Quay về Skill Recorder, chọn **Bắt đầu ghi → Quay một tab hoặc cửa sổ**. Chọn đúng tab cần quay trong hộp thoại trình duyệt, thực hiện các thao tác, sau đó dừng chia sẻ hoặc bấm **Dừng ghi**. [Trình duyệt yêu cầu cấp quyền cho từng lần quay](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia).
+- **Ghi kèm nhật ký.** Chọn **Bắt đầu ghi → Làm trên bảng mẫu**. Tích tùy chọn quay video trước khi bắt đầu nếu muốn lưu cả hai. Chọn đúng tab Skill Recorder. Chỉ các bước đã bấm **Áp dụng** mới vào nhật ký. Với ngưỡng số, thử nhập giá trị trước khi chọn dấu. PA hỏi cách xử lý dòng bằng ngưỡng. Bỏ chọn **Gửi kèm thao tác** để kiểm tra riêng video.
+- **Dùng file.** Kéo hoặc chọn video MP4 hay WebM mà trình duyệt giải mã được, tối đa 50 MB và 2 phút. Chọn khung có cả tiêu đề bảng, công thức, điều kiện và kết quả. Có thể giữ video trên thiết bị bằng **Lưu video** trước khi gửi. Khi đã phân tích thành công hoặc hủy, bản video trong bộ nhớ tab được giải phóng.
+- **Giọng nói.** Bấm mic để ghi tối đa 25 giây, dừng, nghe lại và chọn **Gửi OpenAI để chép lời**. Kiểm tra số và từ phủ định, sửa nội dung rồi chọn **Dùng lời đã kiểm tra** trước khi gửi vào chat hoặc kèm bản ghi. **Đọc bằng giọng AI** gửi câu trả lời cho OpenAI để tạo tiếng nói. Không dùng hội thoại để duyệt thay người dùng.
+- **Việc lặp lại.** Chọn **Bật nhật ký**, thao tác trên bảng của mục này và chọn **Xong một lượt**. Lặp lại cùng bộ thao tác, kể cả tham số, để nhận gợi ý. Mở **Xem lại trước khi gửi** nếu muốn dạy trợ lý. Nhật ký lưu tối đa 40 lượt trong tab, tạm dừng khi tải lại. Có thể dừng và xóa. Bản thử nghiệm chưa quan sát hoạt động trong ngày ở ứng dụng khác.
+
+### Dữ liệu, graph và giới hạn
+
+Chỉ dùng dữ liệu giả lập. Video quay màn hình không kèm âm thanh. [Responses API](https://developers.openai.com/api/docs/guides/images-vision) nhận tối đa 12 ảnh JPEG đã chọn, nhật ký tùy chọn và lời nhắn. Model đọc hình độc lập trước khi lập kế hoạch. [Chép lời](https://developers.openai.com/api/docs/guides/speech-to-text) dùng `gpt-transcribe`. [Đọc bằng giọng AI](https://developers.openai.com/api/docs/guides/realtime-conversations) dùng `gpt-realtime-2.1`. Dùng khóa trên VM. Máy khách không nhận khóa. Khi trình duyệt hỗ trợ AudioWorklet, mic tạo WAV mono 24 kHz ngay trên thiết bị. Trình duyệt khác có thể dùng MediaRecorder. Khi bản chép WAV có chữ số, Realtime nghe lại âm thanh độc lập. Model này không nhận ngưỡng gợi ý hoặc bản chép đầu tiên. Nếu hai bên đọc số khác nhau, hộp sửa lời để trống cho đến khi bạn chọn một câu hoặc tự gõ. Khi dịch vụ kiểm tra không khả dụng, bạn vẫn có thể nghe lại và sửa thủ công. Hai lượt nghe cùng kết quả vẫn có thể sai. Điểm tin cậy của từ trong [kết quả chép lời](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) chỉ dùng để gợi ý nghe lại. Người dùng luôn có câu trả lời dạng chữ trong chat.
+
+Mỗi lần lập, nộp, duyệt hoặc chạy quy trình đều đọc lại graph qua dịch vụ riêng chỉ nhận yêu cầu lấy danh mục. Dịch vụ này gọi hai đường GET cố định qua socket staging, tách khỏi tiến trình có khóa model. Chỉ đối chiếu node và cạnh đã cho phép với bản dữ liệu mô phỏng `ACB-20261222-v1`. API graph trả Neo4j khi khớp với phạm vi PostgreSQL, có thể trả PostgreSQL khi bản chiếu chưa đồng bộ. Xem **Nguồn và skill** để biết nguồn thực tế. Không chuyển tài liệu riêng cho model.
+
+Phép ghép dùng liên kết `Skill:join@1 → Tool:join.keys@1` và quan hệ giữa bản ghi. Đầu ra yêu cầu `Skill:output@1 → Tool:results.show@1`. Các phép bảng `sheet.*` là các hàm được đăng ký trong sandbox. Dữ liệu ngoài tám bảng hoặc dịch vụ chưa cấp quyền cần connector riêng. Video chỉ giúp suy ra quy tắc. Không có thao tác bấm thay người dùng trên website khác. Factory dùng các bộ phận và điểm dừng LangGraph hiện có. Mỗi bước hợp lệ trở thành một nút trong đồ thị chạy bảng.
+
+Mã phiên trình duyệt tách dữ liệu thử nghiệm. Server giữ tối đa 64 phiên chung, xóa sau sáu giờ không hoạt động hoặc khi khởi động lại. Chỉ giữ một bản nháp và một workflow mỗi phiên. Gõ tin nhắn mới từ trang ghi sẽ bắt đầu bản nháp mới. Mở **Bản nháp** để sửa tiếp. Khi hai tab cùng thao tác, tải lại nếu thấy cảnh báo phiên cũ. Bản nháp chỉ giữ quan sát, nội dung trao đổi, tham chiếu và thông số, không lưu video, ảnh hay bản ghi âm.
+
+## Bài hóa đơn có hướng dẫn
+
+Mở [bài hóa đơn](http://127.0.0.1:8104/?view=recorder&recipe=invoice&lang=vi) từ cuối trang. Đây là bài cũ có giao diện chuyên biệt và bộ kiểm thử riêng.
 
 1. Chọn **Bắt đầu ghi**, nhấn mã PO và số tiền trong tin nhắn HD-010, chọn **Tra PO** rồi nhập 0. Hoặc chọn **Dùng bản ghi mẫu** để phát lại đúng chuỗi thao tác này.
-2. Khi trợ lý hỏi chiều tính, gõ “Hóa đơn cao hơn thì ghi cộng một, chỉ lấy ngoại lệ.” Với **Sol · LIVE**, bấm gửi sẽ gọi model ở server bằng câu mẫu, tối đa ba câu trước đã che định danh và ngữ cảnh mô phỏng. Có thể bấm **Sol · LIVE** để chuyển sang cục bộ. **Giọng mẫu** đưa lời thoại mẫu vào ô nhập. Nút loa dùng giọng có sẵn trên máy hoặc phụ đề. Không yêu cầu mic.
+2. Khi trợ lý hỏi chiều tính, gõ “Hóa đơn cao hơn thì ghi cộng một, chỉ lấy ngoại lệ.” Với **Sol · LIVE**, bấm gửi sẽ gọi model ở server bằng câu mẫu, tối đa ba câu trước đã che định danh và ngữ cảnh mô phỏng. Bấm **Sol · LIVE** để chuyển sang cục bộ. **Giọng mẫu** đưa lời thoại mẫu vào ô nhập mà không cần mic.
 3. Chọn **Lưu dòng và dừng ghi** rồi xem lại quy tắc. Chọn **Tạo bản nháp → Xác nhận nhiệm vụ → Dựng workflow → Kiểm thử 6 hồ sơ**. Xem từng dòng, thử PO-008 hoặc đổi số tiền PO-014. Kết quả chỉ là bản thử đến khi bấm **Duyệt bản thử → Áp dụng tại bàn mẫu → Chạy agent**.
 4. Chọn **Sửa bản ghi**, đổi chiều và giữ mọi dòng. Sau khi thử lại, PO-008 chuyển từ +1 sang −1. Phải duyệt lại trước khi áp dụng. Dùng **Ghi mới** để bắt đầu ví dụ khác.
 
-Mỗi hồ sơ trình duyệt giữ một mã phiên cục bộ, gắn với một job test ở bộ nhớ server. Dữ liệu job bị thay khi gửi bản nháp mới, sau sáu giờ không hoạt động, khi vượt giới hạn 96 phiên hoặc khi tiến trình khởi động lại. Các thao tác chưa gửi và lịch sử hội thoại trên trang recorder chỉ ở trong bộ nhớ của tab. Nút quay video tùy chọn chỉ nhận một tab, không âm thanh, tự dừng sau 90 giây. Không có tải video lên, không phân tích hình ảnh hoặc chạy nền ngoài vùng thực hành. Gợi ý theo ngày lấy từ tập sự kiện mô phỏng.
+Riêng bài hóa đơn, mỗi hồ sơ trình duyệt giữ một mã phiên cục bộ, gắn với một job test ở bộ nhớ server. Dữ liệu job bị thay khi gửi bản nháp mới, sau sáu giờ không hoạt động, khi vượt giới hạn 96 phiên hoặc khi tiến trình khởi động lại. Các thao tác chưa gửi và lịch sử hội thoại trên trang recorder chỉ ở trong bộ nhớ của tab. Nút quay video tùy chọn chỉ nhận một tab, không âm thanh, tự dừng sau 90 giây. Không có tải video lên, không phân tích hình ảnh hoặc chạy nền ngoài vùng thực hành. Gợi ý theo ngày lấy từ tập sự kiện mô phỏng.
 
 ## Ranh giới triển khai
 
@@ -23,8 +54,8 @@ Mỗi hồ sơ trình duyệt giữ một mã phiên cục bộ, gắn với m�
 
 - Dùng checkout đã xác minh tại `/srv/vnpt-agent-factory` trên `phuoc-web-vm`. Tài khoản triển khai là `dev-phuoc`. Giữ checkout trên `main` sạch. Các build nhánh thử dùng snapshot trong `qa/recorder-<sha256>`, không đổi nhánh đang được timer theo dõi.
 - Với phiên bản này, trên branch làm việc xuất bản chênh lệch bằng Git, chỉ lấy đường dẫn của tính năng. Mốc được dùng khi triển khai là `64b1fafcc2ee492dc85e506afe5da31bebbe3875`. Nếu main thay đổi, rà soát và đồng bộ lại mốc trước khi phát hành. Chuyển patch qua SSH đã xác minh vào `qa/pa-<sha256>.patch`. Giữ tài liệu, tệp người dùng, khóa và tệp môi trường ngoài patch.
-- Sau khi kiểm tra danh sách file trong commit, có thể xuất lại patch qua `git diff --binary --output=recorder.patch 64b1faf HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e/recorder.spec.ts`. Đặt tệp tạm bên ngoài repo khi thực hiện. Dùng SHA-256 của nội dung patch để đối chiếu trên VM.
-- Các lệnh dưới đây chạy trên VM trong thư mục dự án sau khi đặt `h` bằng SHA-256 của patch đã duyệt. Chỉ dùng với nguồn đã rà soát, đích snapshot mới và bộ test 8104 đã khởi tạo. Dùng lại image cùng nguồn nếu hash phần thực thi không đổi. Đường dẫn secret chỉ xuất hiện ở phần mount của container recorder trên VM. Không truyền giá trị qua CLI.
+- Sau khi kiểm tra danh sách file trong commit, có thể xuất lại patch qua `git diff --binary --output=recorder.patch 64b1faf HEAD -- backend frontend contracts/recorder.md infra/atomix/recorder.yaml infra/nginx/recorder.inc scripts/vnpt-gcp scripts/recorder-test tests/e2e`. Đặt tệp tạm bên ngoài repo khi thực hiện. Dùng SHA-256 của nội dung patch để đối chiếu trên VM.
+- Các lệnh dưới đây chạy trên VM trong thư mục dự án sau khi đặt `h` bằng SHA-256 của patch đã duyệt. Chỉ dùng với nguồn đã rà soát, đích snapshot mới và bộ test 8104 đã khởi tạo. Dùng lại image cùng nguồn nếu hash phần thực thi không đổi. Chỉ container recorder và bài thử âm thanh được cấp khóa qua tệp trên VM. Không truyền giá trị qua CLI.
 
 ```bash
 set -euo pipefail
@@ -41,15 +72,15 @@ git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtur
 git apply --directory="$path" "qa/pa-$h.patch"
 install -m 700 "$path/scripts/vnpt-gcp" "qa/vnpt-gcp-$h"
 git rev-parse HEAD > "$path.base"
-for step in api compat web deploy qa regression; do
+for step in api compat web deploy examples learn qa regression; do
   bash "qa/vnpt-gcp-$h" "recorder-$step" "$h"
 done
 ```
 
-Dùng `recorder-live` khi được phép gọi model thật. Kiểm tra log và ảnh trong `evidence/recorder/<sha256>`. Khi quay về phiên bản recorder trước, dùng lệnh `recorder-deploy` với snapshot cũ còn đủ image đã kiểm tra và cùng mốc main. Khi quay về demo test tiêu chuẩn, dùng `test-stack` theo runbook GCP rồi dừng riêng dịch vụ recorder của test. Không chạm vào dữ liệu hoặc container của dự án khác.
+`recorder-examples` quay 3 clip từ thao tác thật trên dữ liệu giả lập trong Chromium ở VM và kiểm tra byte tải xuống. Các video ở thư mục test trên VM, nằm ngoài Git và image. Khi được phép gọi model thật, chạy thêm các bước `speech`, `dictation`, `learnlive`, `adversarial`, `live` theo thứ tự bằng cùng lệnh. Bước speech tạo các WAV tiếng Việt và tiếng Anh tổng hợp. Bước dictation phát lại từng tệp qua thiết bị mic thử của Chromium. Nếu cần kiểm tra lại một tệp mô phỏng từng gây lỗi, đặt bản sao đã đối chiếu SHA-256 ở `evidence/recorder/<mã>/voice-repro.wav`. Bước learnlive còn kiểm tra ngưỡng nhận dạng qua các dòng kết quả thực tế. Kiểm tra log và ảnh trong `evidence/recorder/<sha256>`. Khi quay về phiên bản recorder trước, dùng lệnh `recorder-deploy` với snapshot cũ còn đủ image đã kiểm tra và cùng mốc main. Khi quay về demo test tiêu chuẩn, dùng `test-stack` theo runbook GCP rồi dừng riêng dịch vụ recorder và pa_graph của test. Không chạm vào dữ liệu hoặc container của dự án khác.
 
 ## Cách kiểm tra phần hội thoại
 
 [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/handoffs/) và [ví dụ lọc ngữ cảnh](https://github.com/openai/openai-agents-python/blob/main/examples/handoffs/message_filter.py) gợi ý giới hạn dữ kiện chuyển sang tác vụ tiếp theo. [Browser Use](https://docs.browser-use.com/open-source/all-parameters) và [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) là tham chiếu cho hợp đồng đầu ra. [Prompt của Aider](https://github.com/Aider-AI/aider/blob/main/aider/coders/base_prompts.py) và [Harness engineering](https://openai.com/index/harness-engineering/) giúp tách phạm vi đề nghị của model khỏi quyền thay đổi trạng thái của phần mềm.
 
-Trong bản test, model chỉ đề xuất câu nói, chiều trừ và bộ lọc. Hãy kiểm tra câu trả lời trong [bộ Playwright](../../tests/e2e/recorder.spec.ts) cùng các cột mà Factory thực sự xuất ra. Một câu nghe tự nhiên vẫn có thể chọn nhầm dấu hoặc loại mất dòng cần kiểm tra.
+Kiểm tra câu trả lời cùng đầu ra từng dòng qua [video, hội thoại và giọng nói](../../tests/e2e/pa-learning.spec.ts), [bảng độc lập và bằng chứng kết hợp](../../tests/e2e/pa-independent.spec.ts) và [bài hóa đơn](../../tests/e2e/recorder.spec.ts). Model chỉ đề nghị thao tác trong danh mục. Máy chủ kiểm tra bằng chứng, tham số, kiểu cột, đường ghép và phiên bản trước khi dựng đồ thị. Một câu nghe tự nhiên vẫn có thể chọn nhầm dấu hoặc loại mất dòng cần kiểm tra.

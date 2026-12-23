@@ -8,13 +8,17 @@ from fastapi.responses import JSONResponse
 from pydantic import Field
 
 from factory.application.ports.recorder import Turn
-from factory.bootstrap import recorder_services
+from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
+from factory.application.services.teaching import Busy, Unavailable
+from factory.bootstrap import recorder_services, teaching_service
 from factory.domain.invoices import Strict, Trace
+from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
 from factory.sovereign.recorder import Conflict, ORDERS, RULE
 
 app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
+learning = teaching_service()
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -40,6 +44,10 @@ class Run(Revision):
 async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
+    if request.method == "POST":
+        limit = {"/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
+        if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
+            return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -92,3 +100,74 @@ def advance(session: Session, body: Decide):
 @app.post("/api/pa/run")
 def run(session: Session, body: Run):
     return workshops.change(session, **body.model_dump())
+
+
+class Submit(Strict):
+    draft: Expected
+    job: Expected
+
+
+class Review(Strict):
+    job: Expected
+    action: Literal["CONFIRM", "PROPOSE", "TEST", "APPROVE", "APPLY"]
+
+
+class Batch(Strict):
+    job: Expected
+    batch: Literal["sample", "changed"]
+    edit: Edit | None = None
+
+
+@app.exception_handler(Busy)
+async def busy(request, exc):
+    return JSONResponse({"detail": "BUDGET_LIMIT"}, status_code=429)
+
+
+@app.exception_handler(Unavailable)
+async def unavailable(request, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
+@app.get("/api/pa/learn/context")
+def catalog(session: Session):
+    return {**learning.context(session), "model": MODEL}
+
+
+@app.post("/api/pa/learn/preview")
+def preview(session: Session, body: Program):
+    return execute(learning.catalog(), body).view()
+
+
+@app.post("/api/pa/learn/interpret")
+def teach(session: Session, body: Demo):
+    return learning.interpret(session, body)
+
+
+@app.post("/api/pa/learn/forget")
+def forget(session: Session, body: Expected):
+    return learning.forget(session, body)
+
+
+@app.post("/api/pa/learn/submit")
+def submit(session: Session, body: Submit):
+    return learning.submit(session, body.draft, body.job)
+
+
+@app.post("/api/pa/learn/advance")
+def review(session: Session, body: Review):
+    return learning.change(session, body.job, action=body.action)
+
+
+@app.post("/api/pa/learn/run")
+def execute_batch(session: Session, body: Batch):
+    return learning.change(session, body.job, batch=body.batch, edit=body.edit)
+
+
+@app.post("/api/pa/learn/listen")
+def listen(session: Session, body: Audio):
+    return learning.audio(session, body)
+
+
+@app.post("/api/pa/learn/speak")
+def speak(session: Session, body: Speech):
+    return learning.audio(session, body)

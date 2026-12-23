@@ -112,3 +112,12 @@ def recorder_services():
     from .application.services.recorder import Assistant
     from .sovereign.recorder import Workshops
     return Workshops(), Assistant(SolAdvisor())
+
+
+def teaching_service():
+    from .adapters.models.speech import OpenAIVoice
+    from .adapters.models.teaching import SolTeacher
+    from .adapters.training_graph import GraphCatalog
+    from .application.services.teaching import Learning
+    from .sovereign.teaching import SheetWorkshop
+    return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())

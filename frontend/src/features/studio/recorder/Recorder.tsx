@@ -4,6 +4,7 @@ import { Wordmark } from '../Brand'
 import { LanguageProvider, useLanguage } from '../language'
 import { Desk } from './Desk'
 import { Practice } from './Practice'
+import { Dictation, ReadAloud } from './learn/Voice'
 import {
   fallback, labels, prompts, readTrace, request, sample, type Action, type Context,
   type Job, type Source, type Step, type Suggestion, type Trace,
@@ -199,7 +200,7 @@ function RecorderPage() {
   return <div className="rec-app">
     <header className="rec-nav">
       <a href={'/?view=agents&lang='+language}><Wordmark/></a>
-      <strong>Skill Recorder</strong>
+      <a href={'/?view=recorder&lang='+language}><strong>Skill Recorder</strong></a>
       <div className="rec-buttons"><a href={'/?view=agents&lang='+language}><ArrowLeft/>{t('Agent','Agents')}</a>
         <button onClick={()=>setLanguage(vi?'en':'vi')} aria-label={vi?'English':'Tiếng Việt'}>{vi?'EN':'VI'}</button>
         <button disabled={busy} onClick={()=>ask(true)}><Plus/>{t('Ghi mới','New recording')}</button></div>
@@ -259,10 +260,12 @@ function RecorderPage() {
               onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
             <div className="rec-buttons">
               <button type="button" onClick={()=>mock(!voice)} aria-pressed={voice}><Mic/>{t('Giọng mẫu','Mock voice')}</button>
-              <button type="button" onClick={speak} title={t('Đọc bằng giọng máy hoặc hiện phụ đề mẫu','Local speech or sample captions')}><Volume2/></button>
+              {live?<Dictation disabled={blocked||advising} insert={value=>{write(value.slice(0,550));prompt.current?.focus()}}/>:
+                <button type="button" onClick={speak} title={t('Đọc bằng giọng máy hoặc hiện phụ đề mẫu','Local speech or sample captions')}><Volume2/></button>}
               <button className="solid" disabled={!draft.trim()||blocked} aria-label={t('Gửi','Send')}><ArrowUp/></button>
             </div>
           </form>
+          {live&&<ReadAloud text={(question?coach:history.at(-1)?.answer||coach).slice(0,750)} disabled={blocked||advising}/>}
           <small>{live?t('Gửi lời nhắn mẫu và ngữ cảnh cho Sol. Không nhập dữ liệu thật.','Sample messages and context go to Sol. Use synthetic data only.'):
             t('Trả lời theo quy tắc cục bộ.','Using local rules.')}</small>
         </div>

@@ -64,16 +64,19 @@ def graph_for(events, checkpoint):
 
 class Job:
     def __init__(self, trace: Trace):
+        self.start(trace.model_dump(), compile_invoice(trace), graph_for)
+
+    def start(self, trace, spec, build_graph):
         self.id = str(uuid4())
         self.version = 1
-        self.trace = trace.model_dump()
-        self.spec = compile_invoice(trace)
+        self.trace = trace
+        self.spec = spec
         self.events = []
         self.lock = Lock()
         self.receipts = OrderedDict()
         self.result = None
         self.config = {"configurable": {"thread_id": self.id}}
-        self.graph = graph_for(self, InMemorySaver())
+        self.graph = build_graph(self, InMemorySaver())
         self.updated = monotonic()
         self.invoke({"job": {"id": self.id, "thread": self.id, "version": 1, "trace": self.trace},
                      "revise": False, "compiled": self.spec, "artifacts": {}})
@@ -117,8 +120,11 @@ class Job:
             raise ValueError("INVALID_SAMPLE")
         source = [r | {"billed": billed} if r["code"] == code and billed is not None else r for r in INVOICES]
         rows = [row for row in execute_invoice(self.spec, source, ORDERS) if code in ("ALL", row["code"])]
+        return self.record(code, rows)
+
+    def record(self, code, rows, edit=None):
         stored = self.phase == "APPLIED"
-        key = digest([self.id, rows])
+        key = digest([self.id, code, rows, edit])
         repeated = key in self.receipts
         if stored and not repeated:
             self.receipts[key] = str(uuid4())
@@ -126,6 +132,8 @@ class Job:
                 self.receipts.popitem(last=False)
         # Each view replaces the workbook projection, it never appends another copy on retry.
         self.result = {"code": code, "rows": rows, "receipt": self.receipts.get(key), "repeat": repeated}
+        if edit is not None:
+            self.result["edit"] = edit
         return self.view()
 
 

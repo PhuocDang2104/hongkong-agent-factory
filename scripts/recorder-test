@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-api|recorder-web|recorder-compat) exec 8>>"$out/build.lock" ;;
+  recorder-api|recorder-web|recorder-compat|recorder-speech) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -21,7 +21,19 @@ stack() {
 case "$1" in
   recorder-api)
     build backend --target sovereign -t "$RECORDER_API"
-    isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder.py'
+    isolated "$RECORDER_API" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/sovereign/test_recorder*.py'
+    isolated -v "$root/deploy/sovereign/run:/run/edition:ro" "$RECORDER_API" python -c '
+from factory.adapters.training_graph import query_graph
+c = query_graph()
+print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
+assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
+    ;;
+  recorder-speech)
+    docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \
+      --cpus=1 --memory=384m --security-opt no-new-privileges --cap-drop ALL --read-only --tmpfs /tmp \
+      -e HOME=/tmp -e ATOMIX_EVIDENCE=/evidence -e OPENAI_API_KEY_FILE=/run/secrets/pa_model \
+      -v "$root/deploy/sovereign/secrets/openai:/run/secrets/pa_model:ro" -v "$out:/evidence" \
+      -v "$PWD/tests/e2e/pa_voice.py:/probe.py:ro" "$RECORDER_API" python /probe.py
     ;;
   recorder-compat)
     # Existing integration tests use a fresh, synthetic QA scope for every case.
@@ -36,10 +48,14 @@ case "$1" in
     ;;
   recorder-deploy)
     test -s "$root/deploy/sovereign/secrets/openai"
+    test ! -L "$state/examples"
+    install -d -m 755 "$state/examples"
     isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$RECORDER_WEB" -t
     test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
     stack config --quiet
     # Explicit services only. The read-only office API, data volume and all other projects stay in place.
+    stack up -d --no-deps --pull never --wait --wait-timeout 90 pa_graph
+    test -z "$(docker port vnpt-factory-test-pa_graph-1)"
     stack up -d --no-deps --pull never --wait --wait-timeout 90 recorder
     stack up -d --no-deps --pull never --wait --wait-timeout 90 web
     stack exec -T web nginx -s reload
@@ -48,9 +64,12 @@ case "$1" in
     curl -fsS --retry 4 --retry-all-errors --max-time 8 -H 'Sec-Fetch-Site: same-origin' \
       -H 'X-Recorder-Session: 34921182-71fc-440c-8a27-452d3f72a28d' http://127.0.0.1:8104/api/pa/context |
       python3 -c 'import json,sys; value=json.load(sys.stdin); assert len(value["orders"])==6; print(value["model"])'
+    curl -fsS --retry 3 --retry-all-errors --max-time 16 -H 'Sec-Fetch-Site: same-origin' \
+      -H 'X-Recorder-Session: 34921182-71fc-440c-8a27-452d3f72a28d' http://127.0.0.1:8104/api/pa/learn/context |
+      python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -64,19 +83,45 @@ case "$1" in
     test "$(docker inspect -f '{{.Config.Image}}' "$(stack ps -q recorder)")" = "atoms-recorder-api:$running"
     suite=recorder.spec
     live=0
+    examples=0
+    if [[ "$1" == recorder-examples ]]; then suite=pa-examples.spec; examples=1; fi
+    if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
+    if [[ "$1" == recorder-learnlive ]]; then
+      suite=pa-learning.spec
+      live=1
+      if [[ "$running" != "$2" && ! -s "$out/voice-vi.wav" ]]; then
+        install -m 600 "$root/evidence/recorder/$running/voice-vi.wav" "$out/voice-vi.wav"
+      fi
+      test -s "$out/voice-vi.wav"
+    fi
+    if [[ "$1" == recorder-adversarial ]]; then suite=pa-independent.spec; live=1; fi
+    if [[ "$1" == recorder-dictation ]]; then
+      suite=pa-dictation.spec
+      live=1
+      for name in vi vi-order vi-limit en; do test -s "$out/voice-$name.wav"; done
+    fi
     if [[ "$1" == recorder-live ]]; then live=1; fi
     if [[ "$1" == recorder-clip ]]; then suite="recorder.spec --grep local.clip"; fi
     if [[ "$1" == recorder-regression ]]; then suite="acb.spec bfsi.spec atoms.spec"; fi
     docker run --rm --pull never --network "container:$web" --user "$(id -u):$(id -g)" \
       --cpus=2 --memory=3g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
       -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
-      -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e SUITE="$suite" \
+      -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
         pnpm exec playwright test $SUITE --grep-invert "Private ATOMS|private deployment|private intent contract" --reporter=list'
+    if [[ "$1" == recorder-examples ]]; then
+      for clip in one two three; do
+        test -s "$out/$clip.webm" && test ! -L "$out/$clip.webm"
+        install -m 644 "$out/$clip.webm" "$state/examples/$clip.webm"
+      done
+      for clip in one two three; do
+        curl -fsS "http://127.0.0.1:8104/practice-video/$clip.webm" | cmp "$out/$clip.webm" -
+      done
+    fi
     ;;
   *) exit 64 ;;
 esac

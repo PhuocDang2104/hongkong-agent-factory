@@ -9,8 +9,13 @@ const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 const login = location.pathname.replace(/\/$/, '') === '/login'
 if (import.meta.env.VITE_ATOMS_RECORDER === 'true' && params.get('view') === 'recorder') {
-  void import('./features/studio/recorder/Recorder').then(
-    ({ Recorder }) => createRoot(root).render(<Recorder />))
+  if (params.get('recipe') === 'invoice') {
+    void import('./features/studio/recorder/Recorder').then(
+      ({ Recorder }) => createRoot(root).render(<Recorder />))
+  } else {
+    void import('./features/studio/recorder/learn/LearningStudio').then(
+      ({ LearningStudio }) => createRoot(root).render(<LearningStudio />))
+  }
 } else if (params.has('tool')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
 } else if (params.has('view')) {
