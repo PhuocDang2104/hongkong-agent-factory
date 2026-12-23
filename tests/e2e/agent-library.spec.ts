@@ -25,7 +25,14 @@ test('Build, inspect, configure and run a desk on the second office floor', asyn
   await page.getByLabel('Sample input').fill(
     '<rss><channel><item><title>Robotics trial</title></item><item><title>Energy trial</title></item></channel></rss>',
   )
-  await page.getByLabel('Schedule', { exact: true }).selectOption('hourly')
+  const schedule = page.getByLabel('Schedule', { exact: true })
+  await schedule.selectOption('daily')
+  await click('14:00')
+  await expect(page.getByLabel('Local time')).toHaveValue('14:00')
+  await expect(page.locator('.desk-forecast strong')).toContainText('14:00')
+  await shot(page, 'agent-schedule')
+  await schedule.selectOption('hourly')
+  await expect(page.locator('.desk-forecast strong')).toHaveText('1 hour after saving')
   await click('Save configuration')
   await click('Run now')
   await expect(page.locator('.desk-receipt li')).toHaveText('Robotics trial')

@@ -28,6 +28,7 @@ import {
   actions,
   frequencies,
   initialRecord,
+  nextTime,
   sampleFeed,
   type Desk,
   type RecordState,
@@ -332,6 +333,10 @@ function Config({
   const { vi, t } = useLanguage()
   const [edit] = useState(record.edit)
   const [draft, change] = useState(record.settings)
+  const [openedAt] = useState(() => Date.now())
+  const unchanged = draft.frequency === record.settings.frequency && draft.clock === record.settings.clock
+  const nextRun = unchanged ? record.due : nextTime(draft, openedAt)
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
   const patch = (part: Partial<Settings>) => change((prev) => ({ ...prev, ...part }))
@@ -416,34 +421,41 @@ function Config({
           </p>
         </>
       )}
-      <label>
-        {t('Lịch chạy', 'Schedule')}
-        <select
-          aria-label={t('Lịch chạy', 'Schedule')}
-          value={draft.frequency}
-          onChange={(e) => patch({ frequency: e.target.value as Settings['frequency'] })}
-        >
-          {Object.entries(frequencies).map(([value, label]) => (
-            <option key={value} value={value}>
-              {vi ? ({ off: 'Chỉ chạy thủ công', five: 'Mỗi 5 phút', hourly: 'Mỗi giờ', daily: 'Hằng ngày' })[value as Settings['frequency']] : label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {draft.frequency === 'daily' && (
+      <section className="desk-schedule">
         <label>
-          {t('Giờ chạy trên thiết bị', 'Local time')}
-          <input
-            type="time"
-            required
-            value={draft.clock}
-            onChange={(e) => patch({ clock: e.target.value })}
-          />
+          <span><Clock3 size={16}/>{t('Lịch chạy', 'Schedule')}</span>
+          <select
+            aria-label={t('Lịch chạy', 'Schedule')}
+            value={draft.frequency}
+            onChange={(e) => patch({ frequency: e.target.value as Settings['frequency'], clock: draft.clock || record.settings.clock })}
+          >
+            {Object.entries(frequencies).map(([value, label]) => (
+              <option key={value} value={value}>
+                {vi ? ({ off: 'Chỉ chạy thủ công', five: 'Mỗi 5 phút', hourly: 'Mỗi giờ', daily: 'Hằng ngày' })[value as Settings['frequency']] : label}
+              </option>
+            ))}
+          </select>
         </label>
-      )}
-      <p>
-        {t('Giữ tab này mở để agent chạy đúng lịch. Nếu lỡ lịch, agent sẽ chạy bù một lần khi bạn quay lại.', 'Keep this tab open for scheduled runs. If the browser sleeps or closes, one missed run resumes on return.')}
-      </p>
+        {draft.frequency === 'daily' && <>
+          <label>{t('Giờ chạy trên thiết bị', 'Local time')}
+            <input type="time" required step={60} value={draft.clock} onChange={(e) => patch({ clock: e.target.value })}/>
+          </label>
+          <div className="desk-hours">
+            {['07:00', '08:00', '09:00', '14:00'].map(clock => (
+              <button key={clock} type="button" aria-pressed={draft.clock === clock} onClick={() => patch({clock})}>{clock}</button>
+            ))}
+          </div>
+        </>}
+        {draft.frequency !== 'off' && <>
+          <div className="desk-forecast" aria-live="polite">
+            <small>{t('Lần chạy dự kiến', 'Next scheduled run')} · {zone}</small>
+            {nextRun > 0 && <strong>{unchanged || draft.frequency === 'daily'
+              ? new Date(nextRun).toLocaleString(vi ? 'vi-VN' : 'en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+              : draft.frequency === 'hourly' ? t('1 giờ sau khi lưu', '1 hour after saving') : t('5 phút sau khi lưu', '5 minutes after saving')}</strong>}
+          </div>
+          <p>{t('Giữ tab này mở để chạy đúng lịch. Nếu lỡ lịch, agent chạy bù một lần khi bạn quay lại.', 'Keep this tab open. If you miss a run, the agent catches up once when you return.')}</p>
+        </>}
+      </section>
       <label>
         {t('Agent tiếp theo', 'Run next on success')}
         <select value={draft.next} onChange={(e) => patch({ next: e.target.value })}>
