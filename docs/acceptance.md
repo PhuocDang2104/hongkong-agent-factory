@@ -1,5 +1,59 @@
 # Nghiệm thu ATOMS
 
+## GPT Live xem tab và cửa sổ qua WebRTC · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng sự cố](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Bài so sánh](../tests/e2e/pa-webrtc.spec.ts)
+
+Chọn **GPT Live · WebRTC** rồi cấp quyền cho một tab hoặc cửa sổ và mic. [Kết nối trực tiếp](../frontend/src/features/studio/recorder/learn/directLive.ts) gửi video H.264 và tiếng mic đến `gpt-live-1.2`. [Server test](../backend/src/factory/adapters/models/live_webrtc.py) giữ khóa và thương lượng kết nối. Trong các lượt đo, socket của ứng dụng chỉ có vé và đề nghị kết nối trước khi dừng. Không gửi JPEG, PCM hay nhật ký thao tác lên server để phân tích trực tiếp. Không gọi Sol để tạo câu hỏi trong chế độ này. Chọn ảnh và ghi chú rồi đồng ý riêng để `gpt-6.2-sol` phân tích, đối chiếu graph và đề nghị workflow. Chế độ cũ gửi tối đa 32 ảnh vẫn có thể chọn riêng.
+
+### Cách đo
+
+- Dùng Chrome for Testing 159 trên Xvfb tại `phuoc-web-vm`. Mỗi lượt mở trình duyệt và phiên model mới, đảo thứ tự hai chế độ theo cặp. Cùng độ phân giải trang 1440 × 900, dữ liệu mô phỏng, tiếng Việt và giọng Marin. Hai chế độ dùng chú giải cột của bộ dữ liệu thực hành. WebRTC dùng `speech_eagerness=high`. Chế độ gửi ảnh giữ nguyên cấu hình. Đây là so sánh hai cách triển khai đầy đủ. Thay đổi độ trễ có thể đến từ nhiều yếu tố.
+- Sau 5,5 giây chờ với mic tổng hợp im lặng, sửa bảng ở tab hoặc cửa sổ khác. Đo từ lúc sửa xong tới khi Web Audio của trình duyệt phát tín hiệu có RMS vượt 0,006, cùng bộ đo cho hai chế độ. Chờ tối đa 15 giây, kết thúc sớm khi câu hỏi đã dứt. Ghi thời gian kết nối riêng. Không đo độ trễ loa vật lý hoặc đường mạng từ máy của người dùng.
+- Chấm câu hỏi bằng lời thực tế. Với bộ lọc, phải đọc đúng ngưỡng, hỏi hướng lọc và có lấy giá trị bằng ngưỡng hay không. Với cửa sổ kho độc lập, phải hỏi đúng hai đại lượng và cách tính hoặc thứ tự trừ. Khi đã áp dụng sắp xếp thì cần im lặng. Lượt bỏ sót và hỏi sai vẫn tính trong mẫu số. Chỉ so tốc độ ở những cặp cần hỏi mà cả hai đều hỏi đúng.
+- Trong giai đoạn dò kết nối, mic tổng hợp chưa có nguồn âm chạy liên tục. Trình duyệt gửi video, nhưng không quan sát được lời hỏi hoặc xác nhận cập nhật ngữ cảnh. Bài đo chính duy trì nguồn mic ngay cả khi im lặng và kiểm tra gói mic gửi đi. Không thêm lời nhắc hoặc mã sự kiện khi sửa màn hình. Loại các lần dò khỏi kết quả.
+
+### Bảy cặp chính
+
+Đơn vị trong bảng là mili giây đến tiếng đầu tiên. Các lượt hỏi sai được ghi rõ. Cột kho dùng cửa sổ khác, các lượt còn lại thao tác trên một tab khác. Không có lời chào hoặc câu hỏi trong thời gian chờ trước thao tác.
+
+| Thao tác | WebRTC | Sol đọc ảnh | Đối chiếu câu hỏi |
+| --- | ---: | ---: | --- |
+| Lọc, mốc 15 | 2 155 | 3 627 | Cả hai hỏi hướng lọc và có lấy đúng 15 phút. |
+| Kho, lần 1 | 2 495 | 4 265 | Cả hai hỏi thứ tự nhận và đặt. Phụ đề WebRTC lặp một từ “số”. |
+| Sắp xếp xong, lần 1 | Im lặng | 2 293 | Sol đã đọc đúng kết quả nhưng PA vẫn hỏi có muốn áp dụng hay không. |
+| Lọc, mốc 23 | 1 507 | 4 370 | WebRTC hỏi nhầm mốc **15**, chế độ ảnh đúng 23. |
+| Kho, lần 2 | 2 836 | 4 140 | Cả hai hỏi đúng phép tính hoặc thứ tự trừ. |
+| Lọc, mốc 30 | 1 903 | 4 485 | WebRTC hỏi nhầm mốc **10**, chế độ ảnh đúng 30. |
+| Sắp xếp xong, lần 2 | Im lặng | Im lặng | Cả hai đều đúng. |
+
+- WebRTC đúng **5/7** lượt gồm **3/5** câu cần hỏi và **2/2** lần cần im lặng. Gửi ảnh đúng **6/7** lượt gồm **5/5** câu cần hỏi và **1/2** lần cần im lặng. Bảy bài Playwright qua các kiểm tra truyền dữ liệu và quản lý thiết bị. Điểm ngữ nghĩa được chấm riêng từ phụ đề và ảnh.
+- Ba cặp cùng hỏi đúng có trung vị **2 495 ms** và **4 140 ms**. WebRTC giảm **1 645 ms**, khoảng **40%** nếu so hai trung vị. Trung vị thời gian mở phiên đo riêng là 2 167 ms và 2 166 ms. Độ trễ thực tế có thể khác trên thiết bị hoặc mạng khác.
+
+### Ba cặp kiểm tra thêm chữ số
+
+Sau khi thấy hai lần đọc sai, lặp lại mốc 23 và thử hai số mới không xuất hiện trong bảng. Bài thử xác nhận giá trị ô nhập rồi lưu cả ảnh nguồn và ảnh PA. Chấm riêng nhóm này vì đã chọn thêm tình huống dựa trên lỗi quan sát được ở nhóm đầu.
+
+| Mốc | WebRTC, ms | Sol đọc ảnh, ms | Giá trị PA hỏi |
+| --- | ---: | ---: | --- |
+| 23 | 2 427 | 4 205 | WebRTC 10, chế độ ảnh 23 |
+| 42 | 1 962 | 3 713 | WebRTC 10, chế độ ảnh 42 |
+| 68 | 1 882 | 4 047 | WebRTC 10, chế độ ảnh 68 |
+
+Cộng hai nhóm, WebRTC đúng 5/10, chế độ ảnh đúng 9/10. Với sáu lượt ngưỡng số, lần lượt đúng 1/6 và 6/6. Bộ thử nhỏ, tập trung vào ô số trên một bảng và lặp lại cùng một cửa sổ tính toán. Không suy rộng điểm số cho mọi ứng dụng. Giữ WebRTC ở mức thử nghiệm. Với tác vụ đối soát cần đúng từng số, ưu tiên Sol đọc ảnh. Nếu chọn WebRTC, nói rõ số chính xác khi trả lời và kiểm tra lại điều kiện trước khi duyệt.
+
+### Hội thoại đến Agent Factory
+
+Hai lượt riêng với mốc 15, cùng WAV trả lời bằng tiếng Việt qua mic tổng hợp, đã qua cả hai chế độ. Cả hai phụ đề giữ câu hỏi và ý “chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm”. Trước khi duyệt, ứng dụng chỉ xin vé thoại. Sau khi duyệt, Sol nhận ảnh và ghi chú, không có nhật ký thao tác. Cả hai sinh đúng một bước `filter(acknowledged, >, 15)`. Sau khi xác nhận và dựng, Factory trả `TESTED` cho hai bộ dữ liệu. Mẫu đầu có INC-001 và INC-004. Mẫu mới có INC-006, INC-004 và INC-001, trong đó INC-006 chuyển từ 15 thành 16 và được giữ lại. Bài thử dừng trước duyệt áp dụng. Xem `rtc-answer-rtc.png`, `rtc-workflow-rtc.png` và `rtc-tested-rtc.png` trong thư mục bằng chứng của bài `recorder-rtc`.
+
+Năm bài `recorder-rtc` kiểm tra cả hai luồng từ câu trả lời đến workflow, từ chối mic rồi cấp lại, ngắt chia sẻ từ trình duyệt, chọn bằng bàn phím trên giao diện 390 × 844 tiếng Việt và tiếng Anh. Ba bài `recorder-surface` xác nhận vẫn quay cục bộ được màn hình, cửa sổ và tab. Bài so sánh cũng kiểm tra tắt riêng luồng thoại vẫn giữ bản ghi, tạm dừng rồi tiếp tục không tự mở lại WebRTC.
+
+### Phạm vi kiểm tra
+
+Dùng `scripts/vnpt-gcp` và các snapshot trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`, mốc `64b1faf`. SHA-256 ứng dụng, build và bài đo `recorder-compare` là `b397cf170738f80d08177542dca1e9fb85523466b3210086ef7d321947c37644`. Bài `recorder-rtc` bổ sung kiểm tra workflow với snapshot kiểm thử `8b12eb333098f3fc0117e29cdfa86dd65a845e442742c871e9a092fe14c852a1`. Ba cặp chữ số bổ sung dùng `recorder-digits` với snapshot `0efd2f4bcf21b7d5a5401b5857d738f79a1da112d71fae067ce52f9cf728347a`. Mã ứng dụng đồng nhất giữa các snapshot. Lần chạy bổ sung đầu tiên dùng nhầm Chromium tích hợp và trình duyệt thoát khi bỏ bản ghi. Đã loại cả lượt chạy đó, sửa bộ chọn image QA và kiểm tra có Chrome for Testing trước khi đo. Xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/` trên VM.
+
+Ruff, ESLint, TypeScript, build, 73 kiểm thử backend, 7 kiểm thử tương thích Factory và 149 kiểm thử frontend đạt. Chỉ cập nhật web, recorder và pa_graph thuộc `vnpt-factory-test` trên cổng 8104. API và cơ sở dữ liệu test tiếp tục chạy. Web trả 200, từ chối kết nối khác origin và yêu cầu thiếu đồng ý. Neo4j cung cấp 8 bảng và 7 đường ghép. Không đổi ID hay image của 15 container ngoài dự án test. Checkout main trên VM vẫn sạch.
+
 ## Quan sát trực tiếp khi quay tab hoặc cửa sổ · server test · 23/12/2026
 
 [Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mẫu](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)

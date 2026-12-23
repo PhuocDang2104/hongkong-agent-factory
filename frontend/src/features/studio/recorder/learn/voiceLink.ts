@@ -5,10 +5,10 @@ import type { Sample, Surface } from './screenSampler'
 export type Observation={type:'observation';seq:number;ms:number;table:string;skill:string;text:string;question:string}
 
 export type MicPhase='off'|'opening'|'connecting'|'listening'|'speech'|'thinking'|'talking'|'finishing'
-export type VoiceError='permission'|'failed'|'busy'|'incomplete'|'unsupported'
+export type VoiceError='permission'|'failed'|'busy'|'incomplete'|'unsupported'|'rtc'|'codec'
 export type VoiceEvent=
   | {type:'state';phase:MicPhase}
-  | {type:'ready';model:string;observer?:string}
+  | {type:'ready';model:string;observer?:string;direct?:boolean}
   | Observation
   | {type:'vision_error';seq:number}
   | {type:'words';id:string;speaker:'assistant'|'user';text:string}

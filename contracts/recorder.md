@@ -85,6 +85,25 @@ must stop live sampling. Never automatically resume the screen assistant.
   capture running on failure. Only the reviewed note, selected frames and explicitly selected steps
   go to the final workflow analysis.
 
+### Direct WebRTC experiment
+
+* Both live screen choices are opt-in and limited to the chosen tab or window. The two paths are
+  mutually exclusive. Explain continuous video separately from the bounded JPEG option above.
+  Never auto-switch between them. Local recording and the review window remain available on failure.
+* A direct session uses a fresh voice ticket with screen=true, a permitted surface and
+  transport=webrtc. The authenticated same-origin socket accepts one SDP offer and a finish event.
+  The server sets the provider model, consent scope, instructions and delegation. Only the answer
+  SDP may return to the browser. No SDP, keys, call IDs or media in request logs or saved drafts.
+* After session.started, attach a send-only H.264 clone of the selected surface. The microphone
+  and display track travel directly from the browser to GPT Live. Playback and transcriptions use
+  the peer connection. Do not send JPEGs, DOM actions, mic buffers or a narrated task to the server
+  for live analysis. No workflow mutation, other tool calls or automatic approval while speaking.
+  Sol handles reasoning and draft generation at explicit review. Keep a question alongside the
+  answer in editable notes. Only the selected evidence can be submitted then.
+* Pause, failure, end or revocation must immediately detach the outbound tracks, including pending
+  startup, without killing a local recording if the user ends live sharing only. Never reconnect
+  on resume. Retain the sampled mode as a separate choice.
+
 ## Activity journal
 
 The experimental activity journal is a separate opt-in recorder for completed practice runs only.

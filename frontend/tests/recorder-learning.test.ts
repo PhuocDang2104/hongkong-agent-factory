@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { DirectCaptions } from '../src/features/studio/recorder/learn/directLive'
 import { changed, shareable } from '../src/features/studio/recorder/learn/screenSampler'
 import { keyframes } from '../src/features/studio/recorder/learn/media'
 import { guidance } from '../src/features/studio/recorder/learn/workbook'
@@ -7,6 +8,21 @@ import { compareNoteNumbers, describe } from '../src/features/studio/recorder/le
 import { captionText, sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
 
 const en=(_:string,english:string)=>english
+
+it('keeps simultaneous Live captions separate, even when punctuation comes late',()=>{
+  const transcript=new DirectCaptions()
+  function word(speaker:'assistant'|'user',delta:string,start:number){
+    return transcript.append(speaker,{delta,start_ms:start,end_ms:start+100})
+  }
+  expect(word('assistant','?',50)).toBeUndefined()
+  const question=word('assistant','Tính bằng 15',100)
+  const answer=word('user','Không',400)
+  expect(answer?.id).not.toBe(question?.id)
+  expect(word('assistant','?',450)).toMatchObject({id:question?.id,text:'Tính bằng 15?'})
+  expect(word('user',' tính',700)).toMatchObject({id:answer?.id,text:'Không tính'})
+  expect(word('assistant','Đã rõ',2300)?.id).not.toBe(question?.id)
+})
+
 it('normalizes live word boundaries without changing decimal values in the note',()=>{
   expect(captionText(' 15,5 phút ,không tính bằng 15,5 phút ? ')).toBe('15,5 phút, không tính bằng 15,5 phút?')
 })

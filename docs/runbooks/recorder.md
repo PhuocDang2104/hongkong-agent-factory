@@ -19,7 +19,21 @@ ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:
 
 Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nhà cung cấp có tổng đề nghị lớn nhất. Phần phân tích nhận ảnh và mốc thời gian. Tên file, tên ví dụ, mã kịch bản và kết quả kỳ vọng chỉ dùng ở phía giao diện và bài kiểm thử.
 
-## Để PA quan sát tab hoặc cửa sổ và tự hỏi
+## Xem màn hình trực tiếp bằng GPT Live qua WebRTC
+
+1. Dùng Chrome máy tính có H.264. Mở [Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) và [bảng sự cố](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) ở hai tab. Chỉ dùng dữ liệu giả lập.
+2. Bấm **Bắt đầu ghi**, chọn **GPT Live · WebRTC**, bấm **Quay một tab hoặc cửa sổ**. Chọn tab bảng sự cố và cho phép mic. Đợi dòng **Đang truyền màn hình và mic**. Giữ âm thanh của Recorder mở.
+3. Sang tab bảng sự cố, bấm **Lọc**, nhập `15` và để trống dấu. Không cần nói trước. Khi PA hỏi về mốc 15, nói “Chỉ giữ dòng lớn hơn mười lăm, bỏ dòng bằng mười lăm”. Chọn `>` và bấm **Áp dụng** trên bảng. Người làm mẫu giữ quyền điều khiển tab.
+4. Quay lại Recorder và bấm **Dừng ghi**. Xem lại phụ đề, sửa ghi chú và chọn các ảnh cần gửi. Đồng ý rồi bấm **Phân tích bản ghi**. Bản nháp đúng có điều kiện `acknowledged > 15` và hai dòng INC-001, INC-004.
+5. Để so sánh, làm lại với **Cho PA xem và hỏi trực tiếp · Sol**. Nếu mạng chặn kết nối ngang hàng hoặc thiếu H.264, bạn vẫn có thể quay cục bộ và tự chọn chế độ gửi ảnh.
+
+Cả hai lựa chọn đều tắt mặc định. Bật WebRTC cho phép truyền liên tục nội dung hiển thị của tab hoặc cửa sổ đã chọn cùng mic đến OpenAI trong lúc ghi. Không gửi âm thanh hệ thống. Màn hình máy tính chỉ hỗ trợ ghi cục bộ. **Tắt xem và thoại** dừng riêng phiên trực tiếp. **Tạm dừng** cũng tắt mic và luồng trực tiếp. Tiếp tục quay không tự chia sẻ lại. Bỏ chọn ảnh lúc xem lại không thu hồi được dữ liệu đã truyền.
+
+[GPT Live qua WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live) nhận video H.264, âm thanh và trả tiếng nói cùng phụ đề. Ứng dụng dùng [chỉ dẫn cho video](https://developers.openai.com/api/docs/guides/live-prompting) và chú giải tên trường của bộ dữ liệu giả lập. GPT Live lấy mẫu và thu nhỏ hình. Khi thử trên VM, PA có lần nhìn mốc 23 thành 15. Với thao tác quan trọng về số, ưu tiên chế độ Sol đọc ảnh. Nếu PA đọc nhầm, nói rõ giá trị đúng và kiểm tra ghi chú, điều kiện cùng các dòng kết quả trước khi duyệt. Chế độ này không có bộ đếm JPEG hay phần diễn giải từng ảnh bằng Sol.
+
+Server test giữ khóa, kiểm tra quyền cho mỗi phiên và chuyển tiếp phần thương lượng kết nối. Mic và video đi từ trình duyệt đến GPT Live qua WebRTC, không đi qua tunnel SSH. Phần thoại không có công cụ sửa dữ liệu. `gpt-6.2-sol` chỉ phân tích bằng chứng đã chọn, đối chiếu graph, chọn skill và đề nghị workflow sau khi bạn gửi. Quy trình duyệt và chạy trong sandbox giữ nguyên.
+
+## Để PA quan sát qua ảnh bằng Sol và đặt câu hỏi
 
 1. Mở [Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) và [bảng sự cố giả lập](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) ở hai tab trên Chrome máy tính. Chỉ dùng dữ liệu giả lập. Đóng nội dung riêng tư và tắt thông báo trong cửa sổ cần quay.
 2. Trên Recorder, bấm **Bắt đầu ghi** rồi chọn **Cho PA xem và hỏi trực tiếp**. Lựa chọn này bao gồm mic. Chọn **Quay một tab hoặc cửa sổ**, chia sẻ đúng tab bảng sự cố và cấp quyền mic. Nếu trình duyệt đưa bạn đến tab khác khi đang hỏi quyền, trở lại Recorder để cho phép mic. Khi chưa bật tính năng, hình ảnh chỉ được lưu ở trình duyệt.
@@ -27,7 +41,7 @@ Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nh�
 4. Kiểm tra bộ đếm ảnh và nhận xét gần nhất ở Recorder. **Tắt xem và thoại** ngắt cả mic và phân tích trực tiếp, giữ bản quay cục bộ. **Tạm dừng** cũng ngắt hai luồng này. Khi tiếp tục, bấm **Cho PA xem và hỏi** nếu muốn bật lại. Nếu đang dùng chế độ chỉ nói, tắt hội thoại trước khi chuyển chế độ. Khi bị từ chối quyền mic, bạn vẫn có thể quay cục bộ.
 5. Bấm **Dừng ghi**. Xem lại khung hình và sửa phần ghi chú nếu cần. Khi có câu trả lời cho câu hỏi về màn hình, ghi chú kèm nguyên câu hỏi để giữ ngữ cảnh cho các câu trả lời ngắn. Bạn có thể xóa hoặc sửa chúng. Chỉ khi đồng ý lần nữa và bấm **Phân tích bản ghi** thì PA mới lập bản nháp.
 
-### Dữ liệu được gửi trong lúc ghi
+### Dữ liệu được gửi khi bật chế độ ảnh
 
 - Mặc định cả hai kênh đều tắt. Khi bật quan sát, các ảnh đã gửi trước khi dừng không thể thu hồi bằng cách bỏ chọn khung hình lúc xem lại. Chỉ dùng tab hoặc cửa sổ mà bạn có quyền chia sẻ. Có thể quay toàn màn hình cục bộ khi tắt chế độ này.
 - Trình duyệt so sánh các ảnh thu nhỏ, gửi JPEG khi có thay đổi, tối đa 32 ảnh mỗi lần bật trong bản quay hai phút. Ảnh có thể chứa bất kỳ nội dung nào đang hiển thị trong nguồn đã chọn. Không thu âm hệ thống, DOM, lịch sử phím, URL hay clipboard. Nguồn mic gửi riêng và không nằm trong tệp video tải về.
@@ -109,6 +123,12 @@ done
 ## Cách kiểm tra phần hội thoại
 
 Chạy `recorder-display-tools` để dựng image QA riêng có Openbox và [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) trên màn hình ảo. Sau đó chạy `recorder-surface` để kiểm tra tab, cửa sổ và toàn màn hình. Dùng cùng image QA khi chạy `recorder-learn` và `recorder-realtime`. Để kiểm tra thoại cần cho phép gọi OpenAI với dữ liệu giả lập. Chạy `recorder-speech` tạo WAV mẫu, `recorder-voicecheck` tạo câu trả lời và thử hội thoại với model, rồi `recorder-realtime` để thử trong trình duyệt. Dùng `recorder-dialogue` để thử riêng luồng tiếng Việt có ngắt lời, yêu cầu câu hỏi và tiếng nói mới sau khi nhập ngưỡng. Dùng `recorder-devices` để kiểm tra riêng vòng đời thiết bị. Tất cả dùng cùng đối số SHA-256 qua driver như trên. Với chế độ quan sát, chạy `recorder-livecheck` để thử GPT Live với luồng mic im lặng. Chạy `recorder-sight` với image QA có Chrome, các ảnh chụp và dữ liệu giả lập trên VM, sau khi đã có `voice-answer.wav` của `recorder-voicecheck`. Khi cần so sánh chính xác nhiều build, dùng cùng bộ WAV tổng hợp đã kiểm chứng trong thư mục bằng chứng trên VM.
+
+### So sánh WebRTC và chế độ gửi ảnh
+
+Trên VM đã xác minh và cùng snapshot, chạy `recorder-compare` để đo từng cặp bằng Chrome. Chạy `recorder-digits` để thử riêng các ngưỡng 23, 42, 68 với ảnh đối chứng ô nhập. Chạy `recorder-rtc` với WAV của `recorder-voicecheck` để thử thêm phần trả lời bằng tiếng Việt và dựng bản nháp ở cả hai chế độ. Các lệnh này gọi model thật và có tính phí. Chỉ dùng màn hình và tiếng nói giả lập của [bài thử](../../tests/e2e/pa-webrtc.spec.ts).
+
+Đọc các dòng `MEASURE` và tệp `ab-*.json` trong thư mục bằng chứng. Đối chiếu câu nói với màn hình, kiểm tra cả lần im lặng sai và lần nói thừa. `firstMs` tính từ lúc sửa xong đến khi Web Audio nhận tiếng vượt ngưỡng. `connectionMs` đo riêng từ nút quay đến khi kết nối sẵn sàng, gồm cả thời gian trình duyệt tự chọn nguồn. Kiểm tra `micPackets` và `videoPackets` trên WebRTC. Mic giả lập cần nguồn âm chạy liên tục kể cả trước lúc phát câu trả lời. Không dùng số gói nhận làm mốc bắt đầu nghe tiếng.
 
 [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/handoffs/) và [ví dụ lọc ngữ cảnh](https://github.com/openai/openai-agents-python/blob/main/examples/handoffs/message_filter.py) gợi ý giới hạn dữ kiện chuyển sang tác vụ tiếp theo. [Browser Use](https://docs.browser-use.com/open-source/all-parameters) và [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) là tham chiếu cho hợp đồng đầu ra. [Prompt của Aider](https://github.com/Aider-AI/aider/blob/main/aider/coders/base_prompts.py) và [Harness engineering](https://openai.com/index/harness-engineering/) giúp tách phạm vi đề nghị của model khỏi quyền thay đổi trạng thái của phần mềm.
 

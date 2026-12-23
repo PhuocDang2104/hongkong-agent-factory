@@ -9,10 +9,12 @@ from factory.application.services.teaching import Busy, Learning
 
 
 class VoiceSessions:
-    def __init__(self, learning: Learning, provider: Conversation, screen: Conversation | None = None):
+    def __init__(self, learning: Learning, provider: Conversation, screen: Conversation | None = None,
+                 direct: Conversation | None = None):
         self.learning = learning
         self.provider = provider
         self.screen = screen
+        self.direct = direct
         self.grants: dict[str, tuple[float, UUID, VoiceRequest]] = {}
 
     def issue(self, session: UUID, request: VoiceRequest) -> str:
@@ -31,6 +33,12 @@ class VoiceSessions:
         _, session, request = grant
         with self.learning.budget(session):
             async with asyncio.timeout(125):
+                if request.transport == "webrtc":
+                    if self.direct is None:
+                        raise ValueError("DIRECT_UNAVAILABLE")
+                    # Negotiation never needs to read rows or wait for a graph request.
+                    await self.direct.run(request, {}, client)
+                    return
                 catalog = await asyncio.to_thread(self.learning.catalog)
                 provider = self.screen if request.screen else self.provider
                 if provider is None:

@@ -86,7 +86,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -105,9 +105,18 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
     qa_image=atomix-qa:1.57
     case "$1" in
-      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
     esac
     if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-rtc || "$1" == recorder-compare || "$1" == recorder-digits ]]; then
+      test "$qa_image" = atoms-recorder-qa:display-1.57
+      suite="pa-webrtc.spec --grep paired"; live=1
+      if [[ "$1" == recorder-digits ]]; then suite="pa-webrtc.spec --grep digits"; fi
+      if [[ "$1" == recorder-rtc ]]; then
+        suite="pa-webrtc.spec --grep pilot"
+        test -s "$out/voice-answer.wav"
+      fi
+    fi
     if [[ "$1" == recorder-sight ]]; then
       suite=pa-sight.spec; live=1
       test -s "$out/voice-answer.wav"

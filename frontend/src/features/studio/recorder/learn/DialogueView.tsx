@@ -21,6 +21,10 @@ export function VoiceIssue({voice:v}:{voice:Dialogue}){
   const {t}=useLanguage()
   if(!v.issue)return null
   const message={
+    rtc:t('Kết nối WebRTC bị ngắt. Mic và luồng trực tiếp đã tắt. Bạn vẫn có thể ghi cục bộ hoặc chọn chia sẻ ảnh với Sol.',
+      'WebRTC disconnected. Mic and streaming are off. Continue locally or choose Sol snapshots.'),
+    codec:t('Cần trình duyệt hỗ trợ WebRTC với H.264. Hãy thử Chrome trên máy tính.',
+      'WebRTC with H.264 is required. Try desktop Chrome.'),
     blocked:t('PA chỉ xem trực tiếp được tab hoặc cửa sổ. Ghi hình cục bộ vẫn hoạt động.', 'Live analysis needs a tab or window. Local recording is still available.'),
     screen:t('Đã tắt mic và gửi ảnh vì nguồn chia sẻ bị gián đoạn. Bạn vẫn có thể xem lại video.', 'Sharing interrupted. Mic and frame sharing stopped. You can still review the video.'),
     permission:t('Mic bị chặn. Cho phép mic trên trình duyệt rồi bật lại.','Microphone blocked. Allow access in your browser and try again.'),

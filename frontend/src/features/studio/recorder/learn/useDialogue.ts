@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLanguage } from '../../language'
+import { DirectLive } from './directLive'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
 import { VoiceLink, type MicPhase, type VoiceError, type VoiceEvent, type Observation } from './voiceLink'
@@ -10,7 +11,7 @@ type Line={id:string;role:'user'|'assistant';text:string;cut?:boolean;question?:
 type Issue=VoiceError|'full'|'unclear'|'screen'|'blocked'
 
 export function captionText(text:string){
-  return text.trim().replace(/\s+([,?!])/g,'$1').replace(/,(?=\p{L})/gu,', ')
+  return text.trim().replace(/\s+([,.?!])/g,'$1').replace(/,(?=\p{L})/gu,', ')
 }
 
 export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'sheet'>){
@@ -26,24 +27,27 @@ export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'shee
 
 export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStateAction<string>>){
   const {language}=useLanguage()
-  const [mode,setMode]=useState<'off'|'voice'|'screen'>('off')
+  const [mode,setMode]=useState<'off'|'voice'|'screen'|'direct'>('off')
   const enabled=mode!=='off'
-  const watching=mode==='screen'
+  const direct=mode==='direct'
+  const watching=mode==='screen'||direct
   const surface=capture.source==='tab'?shareable(capture.stream):undefined
   const [observer,setObserver]=useState('')
   const [sent,count]=useState(0)
   const [seen,report]=useState<Observation>()
   const [visionError,miss]=useState(false)
   const [shared,setShared]=useState(false)
+  const [streamed,setStreamed]=useState(false)
   const pendingQuestion=useRef('')
   function arm(on:boolean){setMode(on?'voice':'off')}
   function watch(on:boolean){setMode(on?'screen':'off')}
+  function stream(on:boolean){setMode(on?'direct':'off')}
   const [phase,change]=useState<MicPhase>('off')
   const [model,name]=useState('')
   const [issue,warn]=useState<Issue>()
   const [lines,render]=useState<Line[]>([])
   const [choice,selected]=useState('')
-  const active=useRef<VoiceLink|undefined>(undefined)
+  const active=useRef<VoiceLink|DirectLive|undefined>(undefined)
   const current=useRef(book)
   const history=useRef<Line[]>([])
   const revision=useRef(0)
@@ -56,7 +60,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   useLayoutEffect(()=>{
     const link=active.current
     const seq=++revision.current
-    if(!connected||!link||!question||!recording)return
+    if(!connected||!(link instanceof VoiceLink)||!question||!recording)return
     // Invalidate immediately on edit. Give the user time to finish typing a threshold.
     const timer=window.setTimeout(()=>link.context(seq,question),JSON.parse(question).question?720:0)
     return ()=>window.clearTimeout(timer)
@@ -65,7 +69,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
 
   useLayoutEffect(()=>{
     const link=active.current
-    if(!watching||!recording||!connected||!observer||!link||!surface||!capture.stream)return
+    if(!watching||direct||!recording||!connected||!observer||!(link instanceof VoiceLink)||!surface||!capture.stream)return
     const stop=sampleScreen(capture.stream,surface,capture.elapsed,frame=>{
       if(link!==active.current||!link.image(frame))return false
       count(frame.seq)
@@ -73,7 +77,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       return true
     },()=>{warn('screen');arm(false)})
     return stop
-  },[watching,recording,connected,observer,surface,capture.stream])
+  },[watching,direct,recording,connected,observer,surface,capture.stream])
 
   function receive(event:VoiceEvent){
     switch(event.type){
@@ -81,7 +85,8 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       case 'ready':
         name(event.model)
         setObserver(event.observer??'')
-        if(event.observer){count(0);report(undefined);miss(false)}
+        if(event.observer||event.direct){count(0);report(undefined);miss(false)}
+        if(event.direct){setShared(true);setStreamed(true)}
         return
       case 'observation':
         miss(false);report(event)
@@ -115,7 +120,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       line.role=event.speaker
       line.text=captionText(event.text)
       // GPT Live can rephrase an observer question. A short yes/no belongs to what was heard.
-      if(line.role==='assistant'&&line.text.endsWith('?')&&pendingQuestion.current){
+      if(line.role==='assistant'&&line.text.endsWith('?')&&(direct||pendingQuestion.current)){
         pendingQuestion.current=line.text
         report(last=>last?.question?{...last,question:line.text}:last)
       }
@@ -146,19 +151,19 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     if(!supportsDialogue()){warn('unsupported');arm(false);return}
     warn(undefined)
     change('opening')
-    const link=new VoiceLink(event=>{
-      if(active.current===link)receive(event)
-    })
+    const relay=(event:VoiceEvent)=>{if(active.current===link)receive(event)}
+    const link=direct?new DirectLive(relay):new VoiceLink(relay)
     active.current=link
-    void link.start(language,capture.source,watching?surface:undefined)
-  },[enabled,watching,capture.phase,capture.source,finishing])
+    if(link instanceof DirectLive)void link.start(language,capture.stream!,surface!)
+    else void link.start(language,capture.source,watching?surface:undefined)
+  },[enabled,watching,direct,capture.phase,capture.source,finishing])
 
   function clear(){
     const link=active.current
     active.current=undefined
     link?.close()
     history.current=[]
-    count(0);report(undefined);miss(false);setShared(false);setObserver('');pendingQuestion.current=''
+    count(0);report(undefined);miss(false);setShared(false);setStreamed(false);setObserver('');pendingQuestion.current=''
     arm(false);render([]);selected('');name('');warn(undefined);change('off')
   }
   useEffect(()=>{
@@ -185,7 +190,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     }
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
-    screen:{watching,watch,surface,observer,sent,seen,visionError,shared},
+    screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>
