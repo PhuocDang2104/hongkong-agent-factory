@@ -9,9 +9,10 @@ from factory.application.services.teaching import Busy, Learning
 
 
 class VoiceSessions:
-    def __init__(self, learning: Learning, provider: Conversation):
+    def __init__(self, learning: Learning, provider: Conversation, screen: Conversation | None = None):
         self.learning = learning
         self.provider = provider
+        self.screen = screen
         self.grants: dict[str, tuple[float, UUID, VoiceRequest]] = {}
 
     def issue(self, session: UUID, request: VoiceRequest) -> str:
@@ -31,4 +32,7 @@ class VoiceSessions:
         with self.learning.budget(session):
             async with asyncio.timeout(125):
                 catalog = await asyncio.to_thread(self.learning.catalog)
-                await self.provider.run(request, catalog, client)
+                provider = self.screen if request.screen else self.provider
+                if provider is None:
+                    raise ValueError("SCREEN_UNAVAILABLE")
+                await provider.run(request, catalog, client)

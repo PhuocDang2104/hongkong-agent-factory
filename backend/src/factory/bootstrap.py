@@ -125,5 +125,7 @@ def teaching_service():
 
 def voice_sessions(learning):
     from .adapters.models.live_voice import OpenAIConversation
+    from .adapters.models.live_screen import GPTLive
+    from .adapters.models.screen_reader import SolScreenReader
     from .application.services.live_voice import VoiceSessions
-    return VoiceSessions(learning, OpenAIConversation())
+    return VoiceSessions(learning, OpenAIConversation(), GPTLive(SolScreenReader()))

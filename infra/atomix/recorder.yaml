@@ -28,7 +28,7 @@ services:
   recorder:
     image: ${RECORDER_API:?}
     command: [uvicorn, factory.entrypoints.recorder:app, --host, "0.0.0.0", --port, "8000", --no-access-log,
-              --ws-max-size, "16384", --ws-max-queue, "12", --ws-per-message-deflate, "false"]
+              --ws-max-size, "340000", --ws-max-queue, "6", --ws-per-message-deflate, "false"]
     networks: [office, recorder_out, pa_catalog]
     restart: unless-stopped
     cap_drop: [ALL]

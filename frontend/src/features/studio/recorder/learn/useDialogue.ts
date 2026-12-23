@@ -2,11 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetSt
 import { useLanguage } from '../../language'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
-import { VoiceLink, type MicPhase, type VoiceError, type VoiceEvent } from './voiceLink'
+import { VoiceLink, type MicPhase, type VoiceError, type VoiceEvent, type Observation } from './voiceLink'
+import { shareable, sampleScreen } from './screenSampler'
 import type { Workbook } from './workbook'
 
-type Line={id:string;role:'user'|'assistant';text:string;cut?:boolean}
-type Issue=VoiceError|'full'|'unclear'
+type Line={id:string;role:'user'|'assistant';text:string;cut?:boolean;question?:string}
+type Issue=VoiceError|'full'|'unclear'|'screen'|'blocked'
+
+export function captionText(text:string){
+  return text.trim().replace(/\s+([,?!])/g,'$1').replace(/,(?=\p{L})/gu,', ')
+}
 
 export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'sheet'>){
   const {action,program,guide,sheet}=book
@@ -21,7 +26,18 @@ export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'shee
 
 export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStateAction<string>>){
   const {language}=useLanguage()
-  const [enabled,arm]=useState(false)
+  const [mode,setMode]=useState<'off'|'voice'|'screen'>('off')
+  const enabled=mode!=='off'
+  const watching=mode==='screen'
+  const surface=capture.source==='tab'?shareable(capture.stream):undefined
+  const [observer,setObserver]=useState('')
+  const [sent,count]=useState(0)
+  const [seen,report]=useState<Observation>()
+  const [visionError,miss]=useState(false)
+  const [shared,setShared]=useState(false)
+  const pendingQuestion=useRef('')
+  function arm(on:boolean){setMode(on?'voice':'off')}
+  function watch(on:boolean){setMode(on?'screen':'off')}
   const [phase,change]=useState<MicPhase>('off')
   const [model,name]=useState('')
   const [issue,warn]=useState<Issue>()
@@ -47,13 +63,35 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   },[question,connected,recording])
   useEffect(()=>{selected('')},[book.program,book.action.skill,book.action.args[0],book.action.args[2]])
 
+  useLayoutEffect(()=>{
+    const link=active.current
+    if(!watching||!recording||!connected||!observer||!link||!surface||!capture.stream)return
+    const stop=sampleScreen(capture.stream,surface,capture.elapsed,frame=>{
+      if(link!==active.current||!link.image(frame))return false
+      count(frame.seq)
+      setShared(true)
+      return true
+    },()=>{warn('screen');arm(false)})
+    return stop
+  },[watching,recording,connected,observer,surface,capture.stream])
+
   function receive(event:VoiceEvent){
     switch(event.type){
       case 'state':change(event.phase);return
-      case 'ready':name(event.model);return
+      case 'ready':
+        name(event.model)
+        setObserver(event.observer??'')
+        if(event.observer){count(0);report(undefined);miss(false)}
+        return
+      case 'observation':
+        miss(false);report(event)
+        if(event.question)pendingQuestion.current=event.question
+        return
+      case 'vision_error':miss(true);return
       case 'closed':{
         active.current=undefined
-        name('');change('off');arm(false)
+        pendingQuestion.current=''
+        setObserver('');name('');change('off');arm(false)
         if(event.error)warn(event.error)
         else if(history.current.some(line=>line.role==='user'&&!line.text))warn('unclear')
         return
@@ -73,6 +111,19 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     const index=previous.findIndex(line=>line.id===event.id)
     const line:Line=index>=0?{...previous[index]}:{id:event.id,text:'',
       role:event.type==='speech'||event.type==='heard'?'user':'assistant'}
+    if(event.type==='words'){
+      line.role=event.speaker
+      line.text=captionText(event.text)
+      // GPT Live can rephrase an observer question. A short yes/no belongs to what was heard.
+      if(line.role==='assistant'&&line.text.endsWith('?')&&pendingQuestion.current){
+        pendingQuestion.current=line.text
+        report(last=>last?.question?{...last,question:line.text}:last)
+      }
+      if(line.role==='user'&&index===-1&&pendingQuestion.current){
+        line.question=pendingQuestion.current
+        pendingQuestion.current=''
+      }
+    }
     if(event.type==='cut'){line.cut=true;line.text=''}
     if(event.type==='caption'&&!line.cut)line.text+=event.text
     if(event.type==='heard'){
@@ -91,6 +142,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       return
     }
     if(active.current||finishing)return
+    if(watching&&!surface){arm(false);warn('blocked');return}
     if(!supportsDialogue()){warn('unsupported');arm(false);return}
     warn(undefined)
     change('opening')
@@ -98,14 +150,15 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       if(active.current===link)receive(event)
     })
     active.current=link
-    void link.start(language,capture.source)
-  },[enabled,capture.phase,capture.source,finishing])
+    void link.start(language,capture.source,watching?surface:undefined)
+  },[enabled,watching,capture.phase,capture.source,finishing])
 
   function clear(){
     const link=active.current
     active.current=undefined
     link?.close()
     history.current=[]
+    count(0);report(undefined);miss(false);setShared(false);setObserver('');pendingQuestion.current=''
     arm(false);render([]);selected('');name('');warn(undefined);change('off')
   }
   useEffect(()=>{
@@ -118,19 +171,21 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     }
   },[])
 
-  // STT results can finish out of order. Copy only completed user turns in speech-start order.
+  // Include a screen question only to disambiguate its user's answer. Never copy model narration.
   const copied=useRef(false)
   useLayoutEffect(()=>{
     if(capture.phase!=='ready'){copied.current=false;return}
     if(phase!=='off'||copied.current)return
     copied.current=true
-    const words=history.current.filter(line=>line.role==='user'&&line.text).map(line=>line.text).join('\n')
+    const words=history.current.filter(line=>line.role==='user'&&line.text).map(line=>line.question?
+      'PA: '+line.question+'\n'+(language==='vi'?'Tôi: ':'Me: ')+line.text:line.text).join('\n')
     if(words){
       if(words.length>900)warn('full')
       write(value=>[value,words].filter(Boolean).join('\n').slice(0,900))
     }
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
+    screen:{watching,watch,surface,observer,sent,seen,visionError,shared},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>

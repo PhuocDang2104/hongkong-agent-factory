@@ -8,6 +8,7 @@ import { WorkbookView } from './Workbook'
 import type { Workbook } from './workbook'
 import type { Dialogue } from './useDialogue'
 import { VoiceControl, VoiceIssue, VoiceOption } from './DialogueView'
+import { ScreenOption, ScreenStatus, SharedReminder } from './ScreenView'
 
 const examples = [
   {id:'one',title:['Sự cố chậm phản hồi','Late incident responses'],icon:MonitorPlay},
@@ -31,7 +32,8 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
   function start(kind:'tab'|'sheet') {
     book.reset()
     open()
-    void capture.start(kind,kind==='tab'||video)
+    if(kind==='sheet'&&voice.screen.watching)voice.arm(false)
+    void capture.start(kind,kind==='tab'||video,kind==='tab'&&voice.screen.watching)
   }
   return <div className="lr-home">
     <p className="lr-kicker"><MousePointer2/> Skill Recorder</p>
@@ -55,10 +57,13 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       </div>:<div className="lr-pick">
         <div className="lr-bar"><h2 tabIndex={-1} ref={heading}>{t('Bạn muốn ghi ở đâu?','Where will you demonstrate?')}</h2>
           <button aria-label={t('Đóng','Close')} className="lr-icon" onClick={()=>{voice.arm(false);choose(false)}}><X/></button></div>
+        {canShare()&&<ScreenOption voice={voice}/>}
         <VoiceOption voice={voice}/>
         <button disabled={disabled||!canShare()} onClick={()=>start('tab')}><MonitorPlay/><div>
-          <b>{t('Quay một tab, cửa sổ hoặc toàn màn hình','Record a tab, window or entire screen')}</b>
-          <span>{canShare()?t('Chọn nguồn trong trình duyệt. Chỉ quay hình. Nếu chia sẻ cả màn hình, hãy ẩn thông báo và nội dung riêng tư.',
+          <b>{voice.screen.watching?t('Quay một tab hoặc cửa sổ','Record a tab or window'):
+            t('Quay một tab, cửa sổ hoặc toàn màn hình','Record a tab, window or entire screen')}</b>
+          <span>{voice.screen.watching?t('Chỉ chọn vùng làm việc cần chia sẻ. Khi được hỏi, hãy cấp quyền mic để trò chuyện.',
+            'Choose the work surface to share, then allow microphone access when prompted.'):canShare()?t('Chọn nguồn trong trình duyệt. Chỉ quay hình. Nếu chia sẻ cả màn hình, hãy ẩn thông báo và nội dung riêng tư.',
             'Choose a surface in the browser. Video only. Hide notifications and private content before sharing a screen.'):
             t('Trình duyệt chưa hỗ trợ. Hãy tải video hoặc dùng bảng mẫu.',
             'Screen capture unavailable. Upload a video or use the sheet.')}</span></div><ChevronRight/></button>
@@ -71,7 +76,9 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       </div>}
       <input type="file" hidden ref={input} accept="video/webm,video/mp4,.mp4,.webm" onChange={e=>file(e.target.files?.[0])}/>
     </div>
-    <p className="lr-privacy">{t('Chỉ dùng dữ liệu giả lập. Video ở lại trình duyệt. Bạn chọn khung hình trước khi gửi cho OpenAI.',
+    <p className="lr-privacy">{voice.screen.watching?t('Chế độ xem trực tiếp chỉ dùng cho tab hoặc cửa sổ. Bảng mẫu vẫn ghi cục bộ.',
+      'Live sharing applies to tabs and windows only. Practice sheet recording stays local.'):
+      t('Chỉ dùng dữ liệu giả lập. Video ở lại trình duyệt. Bạn chọn khung hình trước khi gửi cho OpenAI.',
       'Use synthetic data only. The video stays in your browser. You choose which frames go to OpenAI.')}</p>
     <div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
     <div className="lr-examples">
@@ -135,6 +142,7 @@ export function Recording({capture,book,catalog,voice,discard}:{capture:Capture;
     <VoiceControl voice={voice} paused={paused}/>
     </div>
     <VoiceIssue voice={voice}/>
+    {!onSheet&&<ScreenStatus voice={voice} paused={paused}/>}
     {onSheet?<><h1>{t('Thực hiện công việc trên bảng','Demonstrate a sheet task')}</h1>
       <p>{t('Chọn bảng, áp dụng từng thao tác rồi dừng ghi. Chỉ những bước đã áp dụng mới được lưu.',
         'Choose a table, apply steps, then stop. Only applied steps are logged.')}</p>
@@ -142,7 +150,7 @@ export function Recording({capture,book,catalog,voice,discard}:{capture:Capture;
   </div>
 }
 
-export function Evidence({capture,actions,note,send,discard,busy}:{capture:Capture;actions?:Program;note:string;send:(value:Proof)=>void;discard:()=>void;busy:boolean}) {
+export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture:Capture;voice:Dialogue;actions?:Program;note:string;send:(value:Proof)=>void;discard:()=>void;busy:boolean}) {
   const {t}=useLanguage()
   const {url,frames,omitted,included}=capture
   const [log,include]=useState(!!actions?.steps.length)
@@ -171,6 +179,7 @@ export function Evidence({capture,actions,note,send,discard,busy}:{capture:Captu
     <div className="lr-bar"><h1>{t('Xem lại bản ghi','Review recording')}</h1>
       <button className="lr-subtle" disabled={busy} onClick={discard}><Trash2/>{t('Bỏ bản ghi','Discard recording')}</button>
     </div>
+    <SharedReminder voice={voice}/>
     {url && <>
       <video ref={video} controls playsInline muted src={url} onPlay={()=>current(undefined)}/>
       <div className="lr-bar lr-evidence-bar">

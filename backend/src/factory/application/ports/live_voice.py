@@ -1,7 +1,7 @@
 """Small, closed protocol for the opt-in microphone. No raw provider events from the browser."""
 from typing import Annotated, Literal, Protocol
 
-from pydantic import Field, TypeAdapter
+from pydantic import Field, TypeAdapter, model_validator
 
 from factory.application.ports.teaching import Language
 from factory.domain.sheets import Strict, ensure
@@ -11,6 +11,14 @@ class VoiceRequest(Strict):
     consent: Literal[True]
     locale: Language
     source: Literal["sheet", "tab"]
+    screen: bool = False
+    surface: Literal["browser", "window"] | None = None
+
+    @model_validator(mode="after")
+    def scope(self):
+        ensure(self.screen == (self.surface is not None) and (not self.screen or self.source == "tab"),
+               "SCREEN_CONSENT_REQUIRED")
+        return self
 
 
 class Hello(Strict):

@@ -32,7 +32,7 @@ function Content({studio:s}:{studio:Teaching}) {
     case 'home':return <Home capture={capture} book={book} voice={s.voice} open={()=>s.go('record')} disabled={s.busy}/>
     case 'catalog':return <CatalogView catalog={catalog}/>
     case 'record':return <Recording capture={capture} catalog={catalog} book={book} voice={s.voice} discard={s.discard}/>
-    case 'evidence':return <Evidence capture={capture} actions={s.evidence} note={s.text}
+    case 'evidence':return <Evidence voice={s.voice} capture={capture} actions={s.evidence} note={s.text}
       send={proof=>void s.interpret(s.text,proof)} discard={s.discard} busy={s.busy}/>
     case 'journal':return <JournalView book={book} log={log} catalog={catalog} choose={s.choose}/>
     case 'proposal':return draft&&<>

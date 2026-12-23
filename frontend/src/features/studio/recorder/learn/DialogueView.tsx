@@ -12,8 +12,8 @@ export function VoiceOption({voice:v}:{voice:Dialogue}){
   const {t}=useLanguage()
   if(!v.available)return null
   return <label className="lr-voice-option">
-    <input type="checkbox" checked={v.enabled} onChange={e=>v.arm(e.target.checked)}/>
-    <span><b>{t('Bật hội thoại trực tiếp','Enable live voice')}</b><Disclosure/></span>
+    <input type="checkbox" checked={v.enabled&&!v.screen.watching} onChange={e=>v.arm(e.target.checked)}/>
+    <span><b>{t('Bật hội thoại trực tiếp','Enable live voice')} · {t('chỉ mic','mic only')}</b><Disclosure/></span>
   </label>
 }
 
@@ -21,6 +21,8 @@ export function VoiceIssue({voice:v}:{voice:Dialogue}){
   const {t}=useLanguage()
   if(!v.issue)return null
   const message={
+    blocked:t('PA chỉ xem trực tiếp được tab hoặc cửa sổ. Ghi hình cục bộ vẫn hoạt động.', 'Live analysis needs a tab or window. Local recording is still available.'),
+    screen:t('Đã tắt mic và gửi ảnh vì nguồn chia sẻ bị gián đoạn. Bạn vẫn có thể xem lại video.', 'Sharing interrupted. Mic and frame sharing stopped. You can still review the video.'),
     permission:t('Mic bị chặn. Cho phép mic trên trình duyệt rồi bật lại.','Microphone blocked. Allow access in your browser and try again.'),
     busy:t('Đang có phiên khác hoặc đã hết lượt. Thử lại sau nhé.','Voice is busy or at capacity. Try again later.'),
     failed:t('Hội thoại bị ngắt. Mic đã tắt, bạn vẫn có thể ghi tiếp.','Voice disconnected. Mic off. You can keep recording.'),
@@ -51,7 +53,7 @@ export function VoiceControl({voice:v,paused}:{voice:Dialogue;paused:boolean}){
           !paused&&!v.finishing?<Disclosure/>:null}</div>
     </div>
     {!paused&&<button type="button" aria-pressed={on} disabled={v.finishing} onClick={()=>v.arm(!on)}>
-      {on?<MicOff/>:<AudioLines/>}{on?t('Tắt hội thoại','End voice'):t('Bật hội thoại','Start voice')}</button>}
+      {on?<MicOff/>:<AudioLines/>}{on?(v.screen.watching?t('Tắt xem và thoại','End live sharing'):t('Tắt hội thoại','End voice')):t('Bật hội thoại','Start voice')}</button>}
   </div>
 }
 
@@ -66,6 +68,8 @@ export function VoiceTranscript({voice:v,review}:{voice:Dialogue;review:boolean}
     {v.choice&&!review&&<p className="lr-prefill" role="status">
       {t('Đã điền dấu ','Prefilled ')}<strong>{v.choice}</strong>{t('. Kiểm tra rồi bấm Áp dụng.','. Check it, then select Apply.')}</p>}
     {review&&<p className="lr-prefill">{v.finishing?t('Đang hoàn tất ghi chú…','Finishing notes…'):
+      v.screen.shared?t('Kiểm tra ghi chú. Câu hỏi được giữ cùng lời bạn trả lời để làm rõ ngữ cảnh.',
+        'Review the note. Screen questions are paired with your answers for context.'):
       t('Kiểm tra số và điều kiện trong ghi chú. Chỉ lời của bạn được thêm vào.','Check the numbers and conditions in your note. Only your words were added.')}</p>}
   </div>
 }

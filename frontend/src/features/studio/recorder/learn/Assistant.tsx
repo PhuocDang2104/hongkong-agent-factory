@@ -25,13 +25,16 @@ export function Assistant({studio:s}:{studio:Teaching}) {
     'I haven’t received the recording yet. Add a typed or spoken note for anything hard to see, then select Analyze recording.')
   if(mode==='review'&&!active)start=t('Bạn đang xem kết quả của một quy trình đã tạo. Nếu gửi yêu cầu mới, mình sẽ lập bản nháp riêng.',
     'You are reviewing an existing workflow. A new message will start a separate draft.')
+  if(voice.screen.watching&&mode==='record')start=t('Mình chờ thao tác trên tab hay cửa sổ bạn chọn.','I’ll wait for actions on the shared tab or window.')
+  if(voice.screen.shared&&notes)start=t('Phiên trực tiếp đã kết thúc. Bạn xem lại trước khi gửi phân tích nhé.',
+    'Live sharing has ended. Review the recording before analysis.')
   const intro=guide?.text??start
   useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[mode,draft,pending,guide?.text,voice.lines,voice.choice])
   function send(value=text) {
     if(!lock&&!recording)void interpret(value)
   }
   return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
-    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{voice.model||model}</small></div></header>
+    <header><span className="lr-star"><Sparkles/></span><div><b>Personal Assistant</b><small><i/>{voice.screen.observer?'GPT Live · '+voice.screen.observer:voice.model||model}</small></div></header>
     <div className="lr-chat" role="log" ref={feed} tabIndex={0}>
       {!active && <>
         {!voice.enabled&&!voice.lines.length&&<div className="lr-response"><p>{intro}</p>

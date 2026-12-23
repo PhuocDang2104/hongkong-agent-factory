@@ -1,5 +1,36 @@
 # Nghiệm thu ATOMS
 
+## Quan sát trực tiếp khi quay tab hoặc cửa sổ · server test · 23/12/2026
+
+[Mở Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Bảng mẫu](http://127.0.0.1:8104/?view=recorder&sheet=incidents&lang=vi) · [Cách thử và quyền](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
+
+Trong chế độ **Cho PA xem và hỏi trực tiếp**, `gpt-6.2-sol` xem các JPEG thay đổi cùng danh mục graph. `gpt-live-1.2` giữ hội thoại, nhận sự kiện thông báo và phát câu hỏi. Server điều phối hai tác vụ qua một kênh của trình duyệt, giữ khóa trên VM và không cấp công cụ thay đổi dữ liệu cho bên thoại. Chỉ lấy ảnh từ tab hoặc cửa sổ được chọn. Ghi toàn màn hình vẫn là tùy chọn cục bộ. Phần xem lại yêu cầu sự đồng ý riêng để phân tích và lập workflow.
+
+Trong [bài thử màn hình](../tests/e2e/pa-sight.spec.ts), Chrome nhận nguồn thật qua hộp chọn trên màn hình ảo. Mic được thay bằng luồng tổng hợp. Kiểm tra đã nhận âm thanh có tín hiệu và phát qua Web Audio trước khi phát câu trả lời mẫu. Chỉ cho phép ảnh JPEG, số thứ tự và mốc ghi trên kênh ảnh. Không gửi DOM, URL, tên cửa sổ hoặc lời gợi ý về nhiệm vụ. Đối chiếu thêm [bài thử GPT Live](../tests/e2e/pa_livecheck.py) và [kiểm thử server](../backend/tests/sovereign/test_recorder_screen.py).
+
+Bản đầu đã tự hỏi về ngưỡng và phép tính nhưng từng báo lỗi khi tạm dừng đúng lúc một nhận xét còn trên hàng đợi GPT Live. Đã xử lý riêng phản hồi `context_injection_incomplete` khi đóng, vẫn báo lỗi nếu sự cố xảy ra trong lúc sử dụng. Ghi chú dùng câu hỏi PA thực sự phát khi có đủ lời, giúp giữ nghĩa câu trả lời ngắn. Cả câu hỏi lẫn câu trả lời đều có thể sửa trước khi gửi.
+
+### Kết quả quan sát
+
+Trên bản `b4c23860c0aa1950763a13ae6140d63a059b2ef3cfb69e59466a3f4e77646f7d`, kiểm tra cả âm thanh khác im lặng trong gói PCM và lịch phát ở trình duyệt. Thời gian dưới đây tính từ thao tác và đo tại VM, mỗi tình huống một lần. Thời gian đến gói tiếng đầu tiên không bao gồm thiết bị loa thực tế hoặc độ trễ từ máy cá nhân đến VM.
+
+| Nguồn | Sol đọc xong | Nhận tiếng đầu tiên | Kết quả |
+| --- | ---: | ---: | --- |
+| Tab sự cố | 4,08 giây | 4,40 giây | PA tự hỏi cách xử lý ngưỡng 15 phút. Người dùng trả lời bằng giọng nói, sau đó áp dụng dấu lớn hơn. PA đọc đúng số dòng còn lại và không hỏi lặp. |
+| Cửa sổ quản lý kho độc lập | 3,02 giây | 3,78 giây | PA hỏi lấy số lượng nhận trừ số lượng đặt hay ngược lại. Trang HTML giả lập không tích hợp Recorder. Tạm dừng đã tắt mic và ảnh, tiếp tục không tự bật lại. |
+
+Trường hợp đầu, Sol dựng bản nháp sau khi đồng ý gửi hình và ghi chú đã xem lại. Kiểm tra không có nhật ký thao tác hoặc tên bài gửi kèm. Điều kiện `acknowledged > 15` trả INC-001 và INC-004, loại INC-006 đúng bằng 15. Khi hai luồng lời cắt nhau, có lần dấu chấm của người dùng đến sau từ đầu tiên của PA. Đã chuyển sang ghép phụ đề theo thời gian riêng cho từng người nói.
+
+### Đối chiếu bản phát hành
+
+Mã SHA-256 của patch ứng dụng là `0472174c4cd30b83fb4e9641a850ba796ffee22a80a832d13bc9c8d3960b3160` trên nhánh `codex/pa-skill-recorder`, mốc gốc `64b1faf`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Checkout main trên VM vẫn sạch. Xem `qa/pa-<nhóm>-<mã>.log` và `evidence/recorder/<mã>/` trên VM. Chỉ thay web, recorder và pa_graph của dự án test. Không đổi image hoặc ID của 15 container thuộc các dự án khác.
+
+- Ruff, ESLint, TypeScript, Docker build, 63 bài backend, 7 bài tương thích Factory và 148 bài frontend đạt. Bài `livecheck` nhận âm thanh và câu hỏi ngưỡng 23 phút từ GPT Live khi mic chỉ truyền im lặng.
+- Bộ hồi quy `realtime` đạt 7/7, `surface` đạt 3/3 và `learn` đạt 5 ca cục bộ, bỏ qua 5 ca gọi model ở chế độ riêng trên bản trước sửa ghép phụ đề. Trong chế độ chỉ mic, bài dùng tab bên ngoài chỉ gửi mic. Bản tiếp theo chỉ sửa bộ ghép chữ của chế độ xem trực tiếp và kiểm thử liên quan.
+- Bản cuối chạy lại `sight` đạt cả ba ca trên Chrome 159. Tab sự cố nhận gói tiếng đầu tiên sau 4,02 giây. Cửa sổ kho hàng nhận sau 4,58 giây. Mỗi nguồn chỉ phát một câu hỏi cho lựa chọn còn thiếu. Không tách dấu câu thành tin nhắn ở lần chạy này. Bản nháp từ 12 khung hình đã chọn và lời đáp tiếp tục cho đúng hai dòng. Các phép đo nhận xét của Sol dựa trên lấy mẫu trạng thái trong Playwright, thời gian nhận gói tiếng được đo ngay trên WebSocket.
+- Xem `sight-question-browser.png`, `sight-question-window.png`, `sight-answered.png`, `sight-workflow.png` và `sight-mobile.png` trong thư mục bằng chứng của bản cuối. Dữ liệu QA không đi vào Git hoặc image.
+- Nguồn camera, toàn màn hình và nguồn không xác định không được cấp kênh gửi ảnh. Ảnh mẫu tối đa 32 mỗi lần bật. Khi tạm dừng, mất kết nối hoặc dừng, không tự mở lại mic và gửi ảnh. Dừng chia sẻ không xóa các ảnh đã gửi. Không xác nhận khả năng quan sát các cửa sổ bị hệ điều hành ẩn, nội dung thay đổi quá nhanh hoặc chất lượng giọng trong phòng có tiếng vọng. Trình duyệt dùng nguồn thật, mic dùng giọng tổng hợp. Chỉ dùng dữ liệu mô phỏng.
+
 ## Hội thoại rảnh tay và chia sẻ màn hình · server test · 23/12/2026
 
 [Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Cách thử](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)

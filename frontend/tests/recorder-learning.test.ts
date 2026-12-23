@@ -1,11 +1,27 @@
 import { expect, it } from 'vitest'
+import { changed, shareable } from '../src/features/studio/recorder/learn/screenSampler'
 import { keyframes } from '../src/features/studio/recorder/learn/media'
 import { guidance } from '../src/features/studio/recorder/learn/workbook'
 import { remember,patterns,type Episode,type Journal } from '../src/features/studio/recorder/learn/journal'
 import { compareNoteNumbers, describe } from '../src/features/studio/recorder/learn/contracts'
-import { sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
+import { captionText, sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
 
 const en=(_:string,english:string)=>english
+it('normalizes live word boundaries without changing decimal values in the note',()=>{
+  expect(captionText(' 15,5 phút ,không tính bằng 15,5 phút ? ')).toBe('15,5 phút, không tính bằng 15,5 phút?')
+})
+it('samples a changed field, suppresses noise and never accepts a desktop or an unknown surface',()=>{
+  const first=new Uint8ClampedArray(4000)
+  expect(changed(undefined,first)).toBe(true)
+  expect(changed(first,first.slice().fill(1))).toBe(false)
+  expect(changed(first,first.slice().fill(250,56,80))).toBe(true)
+  const stream=(surface:string)=>({getVideoTracks:()=>[
+    {readyState:'live',getSettings:()=>({displaySurface:surface})},
+  ]}) as unknown as MediaStream
+  for(const kind of ['window','browser'])expect(shareable(stream(kind))).toBe(kind)
+  for(const kind of ['unknown','monitor','camera'])expect(shareable(stream(kind))).toBeUndefined()
+  expect(shareable()).toBeUndefined()
+})
 it('flags a misheard number for review without overwriting a spoken correction',()=>{
   const {program}=example('filter')
   expect(compareNoteNumbers('Hơn 10 phút. Đúng 15 thì bỏ.',program)).toEqual({steps:'15',note:'10'})

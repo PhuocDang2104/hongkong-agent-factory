@@ -1,11 +1,17 @@
 import { request } from '../flow'
 import { LiveAudio } from './liveAudio'
+import type { Sample, Surface } from './screenSampler'
+
+export type Observation={type:'observation';seq:number;ms:number;table:string;skill:string;text:string;question:string}
 
 export type MicPhase='off'|'opening'|'connecting'|'listening'|'speech'|'thinking'|'talking'|'finishing'
 export type VoiceError='permission'|'failed'|'busy'|'incomplete'|'unsupported'
 export type VoiceEvent=
   | {type:'state';phase:MicPhase}
-  | {type:'ready';model:string}
+  | {type:'ready';model:string;observer?:string}
+  | Observation
+  | {type:'vision_error';seq:number}
+  | {type:'words';id:string;speaker:'assistant'|'user';text:string}
   | {type:'choice';operator:string;revision:number}
   | {type:'speech'|'cut'|'audio';id:string}
   | {type:'heard'|'caption';id:string;text:string}
@@ -21,6 +27,8 @@ export class VoiceLink {
   private phase:MicPhase='opening'
   private item=''
   private generating=false
+  private duplex=false
+  private quiet?:number
   private notify:(event:VoiceEvent)=>void
 
   constructor(notify:(event:VoiceEvent)=>void){this.notify=notify}
@@ -37,7 +45,7 @@ export class VoiceLink {
   private send(data:object){
     const ws=this.socket
     if(ws?.readyState===WebSocket.OPEN){
-      if(ws.bufferedAmount>96000){this.close('failed');return}
+      if(ws.bufferedAmount>(this.duplex?480000:96000)){this.close('failed');return}
       ws.send(data instanceof ArrayBuffer?data:JSON.stringify(data))
     }
   }
@@ -45,7 +53,14 @@ export class VoiceLink {
     this.send({type:'context',revision,...JSON.parse(value)})
   }
 
-  async start(locale:string,source:string){
+  image(frame:Sample){
+    if(!this.duplex||this.phase==='finishing'||this.socket?.readyState!==WebSocket.OPEN||
+      this.socket.bufferedAmount>24000)return false
+    this.send(frame)
+    return true
+  }
+
+  async start(locale:string,source:string,surface?:Surface){
     const {signal}=this.task
     try {
       this.device=new LiveAudio()
@@ -53,7 +68,9 @@ export class VoiceLink {
       if(signal.aborted)return
       this.status('connecting')
       this.limit(16000)
-      const {ticket}=await request<{ticket:string}>('learn/voice-ticket',{locale,source,consent:true},signal)
+      const {ticket}=await request<{ticket:string}>('learn/voice-ticket',{
+        locale,source,consent:true,...(surface?{screen:true,surface}:{}),
+      },signal)
       if(signal.aborted)return
       const url=new URL('/api/pa/learn/realtime',location.href)
       url.protocol=location.protocol==='https:'?'wss:':'ws:'
@@ -77,7 +94,10 @@ export class VoiceLink {
   private receive(data:string|ArrayBuffer){
     const device=this.device!
     if(data instanceof ArrayBuffer){
-      if(this.phase==='finishing'||!this.item)return
+      if(this.phase==='finishing')return
+      // Live streams a continuous PCM timeline, including silence. Captions indicate the active speaker.
+      if(this.duplex){device.play('live',data,()=>{});return}
+      if(!this.item)return
       this.status('talking')
       this.generating=true
       device.play(this.item,data,()=>{
@@ -86,9 +106,19 @@ export class VoiceLink {
       return
     }
     const event:Incoming=JSON.parse(data)
-    if(this.phase==='finishing'&&event.type!=='heard')return
+    if(this.phase==='finishing'&&event.type!=='heard'&&event.type!=='words')return
     switch(event.type){
+      case 'words':
+        if(this.phase!=='finishing'){
+          this.status(event.speaker==='user'?'speech':'talking')
+          window.clearTimeout(this.quiet)
+          this.quiet=window.setTimeout(()=>this.status('listening'),1150)
+        }
+        this.notify(event)
+        break
+      case 'observation':case 'vision_error':this.notify(event);break
       case 'ready':
+        this.duplex=!!event.observer
         this.limit(125000)
         this.status('listening')
         device.listen(pcm=>this.send(pcm))
@@ -119,6 +149,7 @@ export class VoiceLink {
     if(this.socket?.readyState!==WebSocket.OPEN||this.phase==='connecting'){this.close();return}
     // Stop the physical mic and speakers now. Only already captured captions may still arrive.
     this.device?.close()
+    window.clearTimeout(this.quiet)
     this.status('finishing')
     this.limit(4200)
     this.send({type:'finish'})
@@ -127,6 +158,7 @@ export class VoiceLink {
   close(error?:VoiceError){
     if(this.task.signal.aborted)return
     this.task.abort()
+    window.clearTimeout(this.quiet)
     window.clearTimeout(this.timeout)
     this.device?.close()
     this.socket?.close()

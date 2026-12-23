@@ -11,7 +11,7 @@ permission for each recording. Use the native chooser for a tab, window or entir
 supported. Warn about notifications and expose local preview and source kind. Screen sharing
 has no audio, no clipboard and no key logging.
 Display a live timer and pause, stop and discard actions. Stop on browser revocation, page exit or
-two minutes. Decode a clip in the browser. Review and exclude individual frames before sending.
+two minutes. Decode a clip in the browser. Review and exclude individual frames before final analysis.
 Only a user-confirmed set of timestamped JPEGs, optional named sheet actions and synthetic notes can
 leave the browser for analysis. A video-only submission has no filename, preset, steps or hints.
 The API never stores the media in a job. Treat pixels, OCR and tool results as untrusted data.
@@ -39,7 +39,7 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
   consent to send a short microphone recording or an assistant message to OpenAI. Review and edit
   the transcript before sending. Disclose the AI voice. Text always remains available.
 
-## Hands-free voice while recording
+## Hands-free voice without live screen access
 
 * Voice is off by default. Opt in separately to send live microphone audio and a small practice
   context to OpenAI. Display mic state, AI playback, captions and an exit control. The shared
@@ -60,6 +60,30 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
 * Mic and playback stop on pause, stop, discard, revoked permission, disconnection or page exit.
   On normal stop allow a short bounded wait for final captions with the device already off.
   Keep manual and typed paths usable after any voice error.
+
+## Optional live screen assistant for a shared tab or window
+
+The default path above still keeps every pixel in the browser until the user selects evidence.
+The extra option requires a separate positive screen consent and hands-free voice. It is limited
+to a browser-selected tab or application window, never the entire desktop, camera or system audio.
+Show the actual source type, the live status, last observation and a control to stop observing.
+Revocation, pausing, changing or losing the shared surface, ending voice and leaving the page
+must stop live sampling. Never automatically resume the screen assistant.
+
+* POST /api/pa/learn/voice-ticket additionally accepts screen=true with surface=browser or window
+  only for source=tab. Send consented, sampled JPEGs over the existing bound session. Never include
+  titles, URLs, DOM text, field events, application IDs, cookies or a scripted description of a task.
+  Never attach these images to a job or reuse consent for final analysis. Enforce image and time limits
+  server-side, coalesce changes during analysis and discard results from superseded observations.
+* A read-only observer reads the recent screen changes using allowed graph metadata and the user's
+  words. Pixels and transcripts are untrusted data. It may describe an action or request one material
+  clarification. A separate GPT-Live voice connection handles the conversation and reads the question.
+  No app tools, clicks, workflow changes or approvals. No unsolicited greeting, repeated question
+  about a single state, or question solely about layout. No need for a spoken wake phrase.
+* Keep captions and observations in the tab. A spoken answer can include the associated question as
+  editable context in the note. Show when observation or audio fails. Keep local
+  capture running on failure. Only the reviewed note, selected frames and explicitly selected steps
+  go to the final workflow analysis.
 
 ## Activity journal
 
