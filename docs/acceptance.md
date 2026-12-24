@@ -64,6 +64,12 @@ CI của `d5dbb06` hoàn tất lúc 14 giờ 50 ngày 24/12/2026 theo giờ Vi�
 
 Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ngữ. Đã gỡ liên kết vào với tư cách khách và cập nhật kiểm thử giao diện, chuyển ngôn ngữ và thử lại khi tải cảnh 3D thất bại. Đã kiểm tra mã nguồn. Chưa chạy Playwright trên máy chủ dự án do chưa xác minh được khóa SSH.
 
+## Viền khung 3D · 24/12/2026
+
+Trước khi sửa, Opera hiển thị viền xanh `#0066cc` khi dùng Shift+Tab quay lại khung 3D. Nhấp vào khoảng trống trên thanh đầu trang đã xóa viền mà không đổi góc nhìn.
+
+Khung 3D giữ trạng thái chọn bằng chuột khi cửa sổ mất tiêu điểm nhưng khung vẫn là phần tử đang chọn. Tab và Shift+Tab dùng viền 2 px theo màu chữ của giao diện. [Kiểm thử trên trình duyệt](../tests/e2e/agent-library.spec.ts) mô phỏng mất tiêu điểm, kéo chuột, nhấn Home và điều hướng hai chiều. Kết quả kiểm thử trên máy chủ được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Viền khung 3D · 23/12/2026
 
 Khi nhấp hoặc kéo trên khung 3D, khung vẫn nhận phím điều khiển camera nhưng không hiện viền xanh. Khi quay lại khung bằng Tab hoặc Shift+Tab, viền báo vị trí bàn phím vẫn hiển thị. Đã bổ sung tình huống này vào `agent-library.spec.ts`. Chưa chạy Playwright trên máy chủ dự án vì máy làm việc chưa có khóa SSH máy chủ đã xác minh.

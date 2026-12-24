@@ -11,8 +11,8 @@
   flex-shrink: 0;
 }
 .world canvas:focus-visible:not([data-pointer-focus]) {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 header nav {
   padding-left: clamp(10px, 3.4vw, 64px);

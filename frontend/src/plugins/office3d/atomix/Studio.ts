@@ -79,7 +79,10 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   host.addEventListener('pointerdown', (e) => {
     if (e.target === canvas) canvas.dataset.pointerFocus = 'true'
   }, { ...opt, capture: true })
-  canvas.addEventListener('blur', () => { delete canvas.dataset.pointerFocus }, opt)
+  canvas.addEventListener('blur', () => {
+    // Switching windows blurs the canvas without moving focus to another element.
+    if (document.activeElement !== canvas) delete canvas.dataset.pointerFocus
+  }, opt)
   canvas.addEventListener(
     'webglcontextlost',
     (e) => {
