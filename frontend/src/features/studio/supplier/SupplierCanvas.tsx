@@ -402,7 +402,7 @@ export function SupplierCanvas({
         deleteKeyCode={null} zoomOnDoubleClick={false}
         onPaneClick={clear}
         onPaneContextMenu={context.show}
-        onMoveStart={context.close}
+        onMoveStart={event=>{if(event)context.close()}}
         onNodeDragStart={() => select(undefined)}
         onNodeDrag={(_, node) => move({ id: node.data.id, position: node.position })}
         onNodeDragStop={(_, node) => {

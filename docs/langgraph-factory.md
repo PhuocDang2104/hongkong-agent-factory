@@ -274,6 +274,12 @@ flowchart TD
 
 <a id="policy-query"></a>
 
+#### Studio public · Báo cáo từ ảnh hoặc văn bản
+
+Query đề xuất cột theo mục tiêu và các kỹ năng nhận dữ liệu khi chạy. Khi xác nhận, Studio dựng nhánh `imageInput` hoặc `textInput` → `tableReport` → `hitl` nếu có → `output`. Khi có hai nguồn, mỗi lượt chọn một nguồn. Canvas yêu cầu văn bản mới và chặn lịch tự chạy. Xem [cách dùng và giới hạn](input-workflows.md).
+
+Ảnh được đọc trong browser bằng Tesseract.js. Sau khi người dùng sửa và xác nhận, `POST /api/v1/studio/report` lấy danh sách cột từ phiên bản đã hoàn tất trong tài khoản. Mô hình tài liệu OpenAI nhận văn bản giả lập qua bộ lọc, mục tiêu và các cột. API kiểm tra độ rộng, giá trị và trích dẫn trước khi trả bảng. Nếu có HITL, bảng được giữ ở `pendingReview` đến khi duyệt. Activity lưu kết quả đã hoàn tất để mở lại dưới dạng HTML. Mô hình ở bước này không có quyền gọi công cụ.
+
 #### Studio public · Yêu cầu tổng hợp chính sách ACB
 
 Query lưu `session.intake` cùng hội thoại trong workspace theo tài khoản. Trước khi xác nhận, yêu cầu còn ở bước làm rõ, chưa có phiên bản chạy. Người dùng chọn phạm vi chính sách được cấp, độ chi tiết và ngôn ngữ. Một yêu cầu đã đủ thông tin đi thẳng đến bước xem lại. Khi xác nhận, `revision.policy` lưu danh sách mã đã chốt, kiểu trình bày và ngôn ngữ. Mỗi lần chạy kiểm tra lại quyền trên ấn bản hiện hành. Không mở rộng phạm vi khi danh mục thay đổi.

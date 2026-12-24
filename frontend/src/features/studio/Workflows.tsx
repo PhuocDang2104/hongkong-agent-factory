@@ -635,7 +635,7 @@ function Editor({
               const badge=(event.target as Element).closest('.task-approval')
               inspectNode(badge ? wrappers.get(node.id)??node.id : node.id)
             }}
-            onMoveStart={context.close}
+            onMoveStart={event=>{if(event)context.close()}}
             onEdgeClick={()=>{if(tab==='Inspector'){select('');toggle(false)}}}
             onEdgeContextMenu={(event,edge)=>{
               event.preventDefault()

@@ -1,20 +1,20 @@
 .report-input{box-sizing:border-box;margin:auto;border:1px solid #d5e0f0;padding:0;overflow:hidden;width:min(580px,95vw);max-height:94dvh;box-shadow:0 24px 100px #091e4840;border-radius:20px;color:#142546;background:#fff;font:14px/1.4 Inter,system-ui,sans-serif}
 .report-input[open]{display:flex;flex-direction:column}
 .report-input::backdrop{background:#0a193e66;backdrop-filter:blur(4px)}
-.report-input :is(header,footer,.review-label,nav){display:flex;align-items:center;gap:12px}
-.report-input :is(header,footer){padding:16px 22px;flex-shrink:0}
-.report-input header{border-bottom:1px solid #e3e9f4}
-.report-input header span{color:#2454ec;background:#eaf1ff;padding:11px;border-radius:13px;display:flex}
-.report-input header small{font-size:10px;font-weight:700;color:#405d91;letter-spacing:.13em}
+.report-input :is(.report-heading,.report-actions,.review-label,.report-switch){display:flex;align-items:center;gap:12px}
+.report-input :is(.report-heading,.report-actions){padding:16px 22px;flex-shrink:0}
+.report-input .report-heading{border-bottom:1px solid #e3e9f4}
+.report-input .report-heading span{color:#2454ec;background:#eaf1ff;padding:11px;border-radius:13px;display:flex}
+.report-input .report-heading small{font-size:10px;font-weight:700;color:#405d91;letter-spacing:.13em}
 .report-input h2{font-size:18px;letter-spacing:-.02em;margin:1px 0;overflow-wrap:anywhere}
 .report-input button{border:0;border-radius:10px;background:#f1f5fb;color:#385177;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
 .report-input button:hover{filter:brightness(.96)}
-.report-input header button{margin-left:auto;background:none;padding:7px}
-.report-input main{padding:18px 22px;overflow:auto}
+.report-input .report-heading button{margin-left:auto;background:none;padding:7px}
+.report-input .report-body{padding:18px 22px;overflow:auto}
 .report-columns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .report-columns span{padding:4px 9px;border-radius:6px;background:#f1f5fb;color:#40567c;font-size:12px}
-.report-input nav{margin-bottom:12px;gap:4px}
-.report-input nav button{font-size:13px;padding:7px 13px;background:white}
+.report-input .report-switch{margin-bottom:12px;gap:4px}
+.report-input .report-switch button{font-size:13px;padding:7px 13px;background:white}
 .report-input button[aria-pressed=true]{background:#e7efff;color:#144bdf}
 .report-drop{background:#f6f9ff;border-radius:14px;border:1px dashed #92b0f4;padding:20px 12px;display:flex;position:relative;justify-content:center;align-items:center;color:#2454e6;gap:10px;overflow-wrap:anywhere;flex-wrap:wrap}
 .report-drop small,.report-input p,.report-input .review-label span{color:#556886;font-size:12px;font-weight:400}
@@ -26,7 +26,7 @@
 .report-consent input{accent-color:#2454ec;width:16px;height:16px;margin:0;flex-shrink:0}
 .report-input p{margin:4px 0 0 25px;line-height:1.55}
 .report-input .invalid{color:#bc2437!important}
-.report-input footer{justify-content:flex-end;border-top:1px solid #e3e9f4}
-.report-input footer button:last-child{background:#2454ec;color:white}
+.report-input .report-actions{justify-content:flex-end;border-top:1px solid #e3e9f4}
+.report-input .report-actions button:last-child{background:#2454ec;color:white}
 .report-input button:disabled{opacity:.55;cursor:default}
-@media(max-width:550px){.report-input :is(main,header,footer){padding:14px}.report-input button{padding:10px;font-size:13px}.report-drop{padding:12px}}
+@media(max-width:550px){.report-input :is(.report-body,.report-heading,.report-actions){padding:14px}.report-input button{padding:10px;font-size:13px}.report-drop{padding:12px}}

@@ -65,12 +65,12 @@ export function InputDialog({desk,kinds,close,finish}:Props) {
     } finally {setProgress('')}
   }
   return createPortal(<dialog ref={dialog} aria-labelledby="report-heading" className="report-input" onCancel={close}>
-    <header><span><Table2 size={21}/></span><div><small>{t('ĐẦU VÀO','RUN INPUT')}</small><h2 id="report-heading">{desk.title}</h2></div>
-      <button onClick={close} aria-label={t('Đóng','Close')}><X size={19}/></button></header>
-    <main>
+    <div className="report-heading"><span><Table2 size={21}/></span><div><small>{t('ĐẦU VÀO','RUN INPUT')}</small><h2 id="report-heading">{desk.title}</h2></div>
+      <button onClick={close} aria-label={t('Đóng','Close')}><X size={19}/></button></div>
+    <div className="report-body">
       <div className="report-columns">{fields.map(f=><span key={f.name}>{f.name}</span>)}</div>
-      {kinds.length>1&&<nav>{[true,false].map(img=><button key={String(img)} disabled={busy} aria-pressed={image===img}
-        onClick={()=>{if(img!==image){setImage(img);change('');setFile('')}}}>{img?t('Ảnh','Image'):t('Văn bản / CSV','Text / CSV')}</button>)}</nav>}
+      {kinds.length>1&&<div className="report-switch" role="group" aria-label={t('Nguồn dữ liệu','Input type')}>{[true,false].map(img=><button key={String(img)} disabled={busy} aria-pressed={image===img}
+        onClick={()=>{if(img!==image){setImage(img);change('');setFile('')}}}>{img?t('Ảnh','Image'):t('Văn bản / CSV','Text / CSV')}</button>)}</div>}
       <label className="report-drop" onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0])}} onDragOver={e=>e.preventDefault()}>
         <FileUp size={24}/>
         <strong>{file||(image?t('Mở hoặc thả ảnh','Choose or drop an image'):t('Mở hoặc thả tệp','Choose or drop a file'))}</strong>
@@ -88,9 +88,9 @@ export function InputDialog({desk,kinds,close,finish}:Props) {
       <p>{t('Tệp ở lại trên máy. Văn bản được gửi tới OpenAI. Báo cáo và trích dẫn lưu trong Hoạt động của tài khoản. Tối đa 20 dòng.',
         'Files stay on this device. Reviewed text goes to OpenAI. Shared Activity saves the report and excerpts. Up to 20 rows.')}</p>
       {error&&<p className="invalid" role="alert">{error}</p>}
-    </main>
-    <footer><button onClick={close}>{t('Hủy','Cancel')}</button>
+    </div>
+    <div className="report-actions"><button onClick={close}>{t('Hủy','Cancel')}</button>
       <button disabled={busy||limit||!ready||!text.trim()} onClick={()=>void submit()} aria-live="polite">
-        {busy?<><LoaderCircle size={17}/>{progress}</>:<>{t('Tạo báo cáo','Generate report')}<ArrowRight size={16}/></>}</button></footer>
+        {busy?<><LoaderCircle size={17}/>{progress}</>:<>{t('Tạo báo cáo','Generate report')}<ArrowRight size={16}/></>}</button></div>
   </dialog>,document.body)
 }
