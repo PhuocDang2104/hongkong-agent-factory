@@ -52,7 +52,7 @@ import { Workflows, type WorkflowDraft } from './Workflows'
 import { CanvasStart } from './CanvasStart'
 import { Enterprise, useEnterprise } from './enterprise'
 import { EnterpriseCanvas } from './EnterpriseCanvas'
-import { AgentDimensions, type AgentView as ListView } from './AgentViewPicker'
+import { AgentDimensions, AgentViewPicker, type AgentView as ListView } from './AgentViewPicker'
 import { Notifications } from './Notifications'
 import type { mount, View, Quality } from '@/plugins/office3d/atomix/Studio'
 import { type Studio } from './model'
@@ -636,6 +636,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
         </nav>
         <div className="work-window">
+          {page === 'Agents' && (
+            <div className="tools top scene-views">
+              <AgentDimensions three={!flat} change={dimension}/>
+              {flat && <AgentViewPicker view={listView} change={setList}/>}
+            </div>
+          )}
           {page === 'Office' && flat && !editor && !server.active && (
             <button
               className="island peek"
@@ -741,10 +747,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </button>
                 </div>
               )}
-              {view !== 'building' && <div className="tools top scene-views">
-                {view === 'floor'
-                  ? <ArchiveTabs index="Factory" change={archive}/>
-                  : <AgentDimensions three change={dimension}/>}
+              {view === 'floor' && <div className="tools top scene-views">
+                <ArchiveTabs index="Factory" change={archive}/>
               </div>}
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && !side && !notice && ops.desks.length > 0 && (
@@ -813,7 +817,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               quality={quality} setQuality={setQuality} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
-              view={listView} setView={setList} index={archiveView} archive={archive} dimension={dimension} />
+              view={listView} index={archiveView} archive={archive} />
           )}
           {!recorderWorkspaceEnabled && <button
             className="assistant-float"

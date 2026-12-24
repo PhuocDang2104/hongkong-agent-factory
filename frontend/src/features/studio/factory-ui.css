@@ -138,6 +138,19 @@
   box-shadow: 0 3px 18px #10182814;
 }
 .studio .scene-views .switch-mode button { padding-inline: 15px }
+/* The same control stays in the first grid cell. Only the 3D scene extends behind it. */
+.work-window:has(> .scene-views) {
+  display: grid;
+  grid-template: max-content minmax(0, 1fr) / minmax(0, 1fr);
+}
+.work-window > .scene-views {
+  position: relative;
+  grid-area: 1 / 1;
+  place-self: start;
+  z-index: 4;
+}
+.scene-views ~ .scene-shell { grid-area: 1 / 1 / -1 }
+.scene-views ~ .page-agents { grid-area: 2 / 1 }
 .studio .world .tag {
   border-radius: 999px;
   box-shadow: 0 2px 5px #16181d16, 0 5px 14px #16181d15;
@@ -270,6 +283,7 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
   .studio .settings-row small { font-size: 12px }
 }
 @media (max-width: 700px) {
+  .work-window > .scene-views { margin-left: 8px }
   .studio .rail {
     height: calc(62px + env(safe-area-inset-bottom));
     width: 100%;
@@ -299,15 +313,12 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
   .studio .scene-views .archive-views button { white-space: nowrap }
 }
 @container workspace (max-width: 630px) {
-  .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools h2 { flex-basis: 100% }
+  .studio :is(.skill-library, .page-archive) > .work-tools h2 { flex-basis: 100% }
   .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools { row-gap: 13px }
   .studio :is(.page-agents, .page-archive) > .work-tools > .flex { display: none }
   .studio .page-agents .work-tools .bank-library { margin-left: auto }
-  .studio .work-tools .agent-view-trigger { min-width: 0; padding-inline: 10px }
-  .studio .agent-views [role=menu] { right: auto; left: clamp(-100px, 100vw - 355px, 0px) }
 }
 @media (max-width: 380px) {
   .studio > header .brand .wordmark { display: none }
   .studio .scene-views .archive-views button, .studio .page-archive .archive-views button { padding-inline: 5px; font-size: 10.5px }
-  .studio .work-tools:has(.bank-library) .agent-view-trigger span { display: none }
 }

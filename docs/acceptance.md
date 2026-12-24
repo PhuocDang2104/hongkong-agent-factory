@@ -6,6 +6,12 @@ Với hai cột “Mã hồ sơ” và “Hạn xử lý”, bản EN hiển th�
 
 Thẻ và bảng dùng chung phần mô tả. [Kiểm thử chuyển ngôn ngữ](../frontend/tests/acb-localization.test.ts) kiểm tra cả hai chiều dịch, tên cột tùy chỉnh và giới hạn ba cột trong mô tả.
 
+## Vị trí nút 3D/2D trong Agents · 24/12/2026
+
+Nút 3D/2D giữ nguyên vị trí ở góc trên trái và kích thước của nút 3D cũ khi đổi chế độ. Ở chế độ 2D, menu chọn Canvas, Bảng hoặc Sơ đồ nằm bên phải nút.
+
+Đã đo trên Chrome ở bản xem trước local với dữ liệu mẫu. Tọa độ và kích thước trùng khớp trước và sau khi đổi chế độ ở các chiều rộng 320, 390, 700, 750, 768, 1440 và 1536 px. Đã thử chuyển bằng Enter và phím cách, đổi ngôn ngữ VN/EN và cuộn danh sách. [Kiểm thử giao diện công khai](../tests/e2e/public-office.spec.ts) so sánh vị trí và kích thước của nút trước và sau khi chuyển từ 3D sang 2D.
+
 ## Thông báo song ngữ · 24/12/2026
 
 Thông báo dùng ngôn ngữ đang chọn để hiển thị tên mẫu, trạng thái và kết quả đã lưu. Chuyển VN/EN khi đang mở bảng giữ nguyên số chưa đọc và tên do người dùng đặt. Mỗi mẫu thông báo cần cả hai bản dịch. Nếu máy chủ gửi loại kết quả mới, bảng hiển thị câu ngắn theo trạng thái. Người dùng có thể mở lịch sử để xem chi tiết gốc.

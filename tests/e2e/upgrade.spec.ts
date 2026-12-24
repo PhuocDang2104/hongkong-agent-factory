@@ -268,16 +268,17 @@ test('Enterprise skills · derive a private copy and preview the configuration o
 test('Agents · picker beside 2D preserves search, results and mobile actions', async ({page}) => {
   await page.goto('/?view=agents&mode=2d')
   const agents=page.getByRole('region',{name:'Agents workspace'})
-  const picker=agents.getByRole('button',{name:/Agent view ·/})
-  const option=(name:string)=>agents.getByRole('menuitemradio',{name,exact:true})
+  const views=page.locator('.work-window > .scene-views')
+  const picker=views.getByRole('button',{name:/Agent view ·/})
+  const option=(name:string)=>views.getByRole('menuitemradio',{name,exact:true})
   const card=agents.locator('.agent-card').first()
   await expect(card).toContainText('Industry Radar')
-  await expect(agents.locator('.work-tools .agent-dimensions + .agent-views')).toHaveCount(1)
+  await expect(views.locator('.agent-dimensions + .agent-views')).toHaveCount(1)
   await expect(button(page,'Enterprise desks')).toHaveCount(0)
   await expect(picker).toHaveAccessibleName('Agent view · Canvas')
   await expect(button(page,'2D')).toHaveAttribute('aria-pressed','true')
   const beside2D=async()=>{
-    const title=await agents.locator('.agent-dimensions').boundingBox(),control=await picker.boundingBox()
+    const title=await views.locator('.agent-dimensions').boundingBox(),control=await picker.boundingBox()
     const create=await button(page,'New Agent').boundingBox()
     const gap=control!.x-title!.x-title!.width
     expect(gap).toBeGreaterThanOrEqual(0)

@@ -36,7 +36,7 @@ import { RunHistory } from './RunHistory'
 import { Query } from './Query'
 import { enterpriseEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
-import { AgentDimensions, AgentViewPicker, type AgentView } from './AgentViewPicker'
+import type { AgentView } from './AgentViewPicker'
 import { BankLibrary } from './BankLibrary'
 import { useServer } from './enterprise'
 import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
@@ -229,9 +229,9 @@ export function ArchiveTabs({index, change}: {index:ArchiveView; change:(view:Ar
   </div>
 }
 
-export function DirectoryPage({ page, filter, view, setView, index, archive, dimension, ...actions }: Actions & {
-  page:'Agents'|'Archive'; filter:string; view:AgentView; setView:(view:AgentView)=>void
-  index:ArchiveView; archive:(index:ArchiveView)=>void; dimension:(three:boolean)=>void
+export function DirectoryPage({ page, filter, view, index, archive, ...actions }: Actions & {
+  page:'Agents'|'Archive'; filter:string; view:AgentView
+  index:ArchiveView; archive:(index:ArchiveView)=>void
 }) {
   const { vi, t } = useLanguage()
   const server = useServer()
@@ -242,10 +242,7 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
       <div className="work-tools">
         <h2>{page === 'Agents' ? t('Agent của tôi', 'My agents') : t('Kho lưu trữ', 'Archive')}</h2>
         <span className="flex" />
-        {page === 'Agents' ? <>
-          <AgentDimensions three={false} change={dimension}/>
-          <AgentViewPicker view={view} change={setView}/>
-        </> : (
+        {page === 'Archive' && (
           <>
             <ArchiveTabs index={index} change={archive}/>
             {!server.active && <SessionSelect work={work} />}
