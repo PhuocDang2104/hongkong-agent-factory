@@ -440,6 +440,48 @@ test('ACB agent graph links policies and a fresh Query can build an incident des
   await expect(extra.locator('.agent-result')).not.toContainText('INC-002')
 })
 
+test('New Agent discusses before committing a draft and keeps history on the correct thread',async({page})=>{
+  const requests:string[]=[]
+  const plan={kind:'proposal',lang:'en',request:'Monitor quote expiry',skills:['hitl'],
+    spec:{title:'Quote deadlines',layout:'Table',accent:'blue',formula:'Sum',csv:true,search:true,summary:true,
+      fields:[{name:'Quote',type:'text'},{name:'Due',type:'date'}]}}
+  await page.route('**/studio/assist',async route=>{
+    const {prompt,mode,canvas}=route.request().postDataJSON()
+    expect(mode).toBe('discover')
+    expect(canvas).toBeUndefined()
+    requests.push(prompt)
+    return route.fulfill({json:requests.length===1?{reply:'Compare **quotes** against requests first.'}
+      :requests.length===2?{reply:'Review the proposed fields.',intake:plan}
+      :{reply:'Blue light scatters more than red.'}})
+  })
+  await employee(page)
+  const start=page.getByRole('button',{name:'New Agent',exact:true})
+  await start.click()
+  const input=page.getByLabel('Message Query')
+  const send=async(text:string)=>{
+    await input.fill(text)
+    await input.press('Enter')
+  }
+  const select=page.getByLabel('Build session')
+  const first=await select.inputValue()
+  await send('Can we brainstorm a supplier tracker before building?')
+  await expect(page.locator('.bubble.query strong')).toHaveText('quotes')
+  await expect(page.locator('.intake-actions')).toHaveCount(0)
+  await send('Use a manual table with human review')
+  await expect(page.locator('.query-draft-preview')).toContainText('Quote deadlines')
+  await send('Wait, why is the sky blue?')
+  await expect(page.locator('.bubble.query').last()).toContainText('Blue light')
+  expect(requests).toHaveLength(3)
+  await start.click()
+  await expect(page.locator('.query-draft-preview,.bubble')).toHaveCount(0)
+  await select.selectOption(first)
+  await expect(page.locator('.bubble.query')).toHaveCount(3)
+  await page.getByRole('button',{name:'Confirm build'}).press('Enter')
+  await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({timeout:35000})
+  await expect(page.locator('.query-draft-preview')).toHaveCount(0)
+  expect(requests).toHaveLength(3)
+})
+
 test('Policy agent clarifies scope before build and opens a cited HTML checklist from Run and Activity', async ({page})=>{
   test.setTimeout(120000)
   await page.route('**/studio/assist',route=>route.fulfill({json:{reply:null}}))

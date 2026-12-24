@@ -31,13 +31,15 @@ class Question(Model):
     desk: Key
     prompt: str = Field(min_length=1, max_length=700)
     lang: Literal["en", "vi"]
-    mode: Literal["ask", "scope", "suggest"] = "ask"
+    mode: Literal["ask", "scope", "suggest", "discover"] = "ask"
     canvas: CanvasOutline | None = None
     proactive: bool = False
     focus: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def suggestion_scope(self):
+        if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
+            raise ValueError("Discovery has no canvas")
         if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
             raise ValueError("Suggestions require an open Proactive canvas")
         return self

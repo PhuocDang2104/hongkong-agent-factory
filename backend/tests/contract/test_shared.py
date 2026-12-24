@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -162,6 +164,103 @@ def test_draft_context_only_includes_labels_and_links_for_visible_agent():
     for ids in [["a"], ["a", "a"]]:
         with pytest.raises(ValidationError):
             Question(**{**body, "canvas": {**canvas, "ids": ids}}, proactive=True)
+
+
+def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypatch):
+    class Workspace(Stub):
+        def read(self, *args):
+            return {"items": {"session:other": {
+                "versions": [{"spec": {"title": "Monthly ledger"}}],
+                "messages": [{"role": "You", "text": "unrelated message"}]},
+                "deleted:old": True, "rows:other:1": [["private record"]]}}
+
+    class Advisor:
+        def discover(self, view):
+            assert not view["recent_conversation"] and view["workspace"]["agents"] == ["Monthly ledger"]
+            assert view["latest_question"] == "Hi [email]"
+            assert not any(x in str(view) for x in ("unrelated message", "private record", "example.com"))
+            return {"reply": "Hello"}
+
+    monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    c = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    ask = dict(desk="blank", mode="discover", lang="en", prompt="Hi user@example.com")
+    assert c.post(URL+"assist", json=ask).status_code == 401
+    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"assist", json=ask).json() == {"reply": "Hello"}
+    for desk in ["acb-supplier", "other", "old"]:
+        assert c.post(URL+"assist", json=dict(ask, desk=desk)).status_code == 409
+    for extra in [dict(proactive=True), dict(focus="a"), dict(role="atm"), dict(action="run")]:
+        assert c.post(URL+"assist", json=ask | extra).status_code == 422
+
+
+def discovery_view(role="procurement"):
+    from factory.application.services.discovery import discovery_context
+    thread = dict(messages=[{"role": "You", "text": "Token=hidden quotes"}], versions=[], skills=["unique"])
+    view = discovery_context(Question(desk="new", mode="discover", prompt="What about risks?", lang="en"),
+                             role, {"session:new": thread, "tracker": {"rows": ["unrelated"]}})
+    assert "hidden" not in str(view) and "unrelated" not in str(view)
+    assert view["selected_skills"] == ["unique"] and "quotes" in view["recent_conversation"][0]["message"]
+    return view
+
+
+def test_discovery_routes_only_requested_departments_and_preserves_scope(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+    calls = []
+
+    def response(payload, timeout):
+        calls.append(payload)
+        assert not payload["store"] and not payload["parallel_tool_calls"] and 0 < timeout <= 24
+        view = json.loads(payload["input"])
+        if len(calls) == 1:
+            assert "department_findings" not in view
+            args = dict(departments=["quality_risk", "architecture", "quality_risk"], pattern="tracker",
+                        registers=["quotes", "requests", "grants"], goal="Review", skills=["hitl"],
+                        policies=["MS-01", "PQ-19"])
+            return {"status": "completed", "output": [
+                {"type": "function_call", "name": "consult_factory", "arguments": json.dumps(args)}]}
+        assert "consult_factory" not in {t["name"] for t in payload["tools"]}
+        found = view["department_findings"]
+        assert found["architecture"]["joins"] == {"quotes.request": "requests.code"}
+        assert found["architecture"]["suggested_strategy"]["decision"] == "EXTEND"
+        assert found["architecture"]["unavailable"] == ["grants"]
+        assert found["architecture"]["reference_only"]["sources"][0] == "Ariba"
+        assert [p["code"] for p in found["quality_risk"]["controls"]] == ["MS-01"]
+        return {"status": "completed", "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "Review quotes"}]}]}
+
+    monkeypatch.setattr(model, "_response", response)
+    result = model.WorkflowAdvisor().discover(discovery_view())
+    assert len(calls) == 2 and result["reply"] == "Review quotes"
+    assert result["departments"] == ["architecture", "quality_risk"] and "intake" not in result
+    assert "requests" not in discovery_view("atm")["workspace"]["registers"]
+    assert "quotes" not in discovery_view("compliance")["workspace"]["registers"]
+
+
+def test_discovery_one_call_chat_and_proposals_are_data_only(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+    advisor = model.WorkflowAdvisor()
+    output = [{"type": "message", "content": [{"type": "output_text", "text": "Blue light scatters."}]}]
+    monkeypatch.setattr(model, "_response", lambda *_: {"status": "completed", "output": output})
+    context = discovery_view()
+    assert advisor.discover(context)["departments"] == []
+
+    def ask(name, **args):
+        args.update(reply="Check this plan", lang="en", goal="Quotation tracker")
+        output[:] = [{"type": "function_call", "name": name, "arguments": json.dumps(args)}]
+        return advisor.discover(context)
+
+    draft = dict(title="Quote deadlines", layout="Board", skills=["unique", "hitl"],
+                 fields=[{"name": "Deadline", "type": "date"}, {"name": "Stage", "type": "status"}])
+    result = ask("propose_draft", **draft)
+    assert result["intake"]["skills"] == ["hitl"] and result["intake"]["kind"] == "proposal"
+    assert result["intake"]["spec"]["fields"] == draft["fields"]
+    for bad in [dict(skills=["send"]), dict(fields=draft["fields"][:1]), dict(fields=draft["fields"]*2),
+                dict(title="x"*65), dict(layout="SQL")]:
+        assert ask("propose_draft", **(draft | bad)) is None
+    assert ask("plan_policy", codes=["MS-01"], depth="brief")["intake"]["codes"] == ["MS-01"]
+    assert ask("plan_policy", codes=["PQ-19"], depth="brief") is None
+    assert ask("run") is None and ask("send") is None
 
 
 def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):

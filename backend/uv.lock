@@ -12,6 +12,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "itsdangerous" },
+    { name = "langgraph" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pypdf" },
@@ -22,7 +23,6 @@ dependencies = [
 [package.optional-dependencies]
 sovereign = [
     { name = "boto3" },
-    { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
 ]
 
@@ -41,7 +41,7 @@ requires-dist = [
     { name = "fastapi", specifier = "==0.168.1" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "itsdangerous", specifier = "==2.2.0" },
-    { name = "langgraph", marker = "extra == 'sovereign'", specifier = ">=1.0,<2" },
+    { name = "langgraph", specifier = ">=1.0,<2" },
     { name = "langgraph-checkpoint-postgres", marker = "extra == 'sovereign'", specifier = ">=3,<4" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.2" },
     { name = "pydantic", specifier = "==2.12.5" },

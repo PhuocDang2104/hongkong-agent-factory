@@ -15,6 +15,7 @@ import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet 
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
+import { confirmBuild, directCommand, disconnected, policyAction } from './discovery'
 import { deskPresets } from './presets'
 import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
@@ -358,20 +359,22 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     recordTurn(prompt,stale)
   }
   // A slow answer belongs to the originating conversation, even after changing tabs.
-  function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView) {
+  function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView,discover=false) {
     const store=account
     const id=base.id
     const safe=maskLocal(prompt)
     const version=base.versions.length
-    const scope=intake?.kind==='policy'
-    const before=scope?undefined:readCanvas()
+    const scope=!discover && intake?.kind==='policy'
+    const before=scope||discover?undefined:readCanvas()
     const initial=store?.read<Session>('session:'+id)
     draft(prev=>({...prev,[session.id]:''}))
     if(id!==session.id)push(base)
     wait(previous=>({...previous,[id]:safe}))
     void (async()=>{
       try {
-        const response=await store?.assist(id,safe,intake?.lang??(vi?'vi':'en'),scope?'scope':'ask',canvasOutline(view,id,vi))
+        const lang=scope && intake ? intake.lang : vi?'vi':'en'
+        const response=await store?.assist(id,safe,lang,discover?'discover':scope?'scope':'ask',
+          discover?undefined:canvasOutline(view,id,vi))
         if(response?.edits && before && !scope){
           if(!equal(readCanvas(),before)||!equal(initial?.messages,store?.read<Session>('session:'+id)?.messages))text=stale
           else try{
@@ -380,6 +383,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
             text=t('Mình đề xuất','Proposed change')+' · **'+proposal.text+'**. '+t('Bấm Áp dụng để sửa bản nháp.','Select Apply to update the draft.')
           }catch(e){text=(e as Error).message}
         }else if(response?.reply){
+          if(discover)intake=response.intake??base.intake
           if(scope&&intake&&response.codes){
             intake={...intake,codes:response.codes.length?response.codes:undefined,depth:response.depth??undefined}
           }
@@ -391,7 +395,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       set(old=>{
         const latest=old.sessions.find(s=>s.id===id)
         if(!latest || latest.versions.length!==version || !equal(latest.messages,base.messages))return old
-        if(initial && !equal(initial.messages,store?.read<Session>('session:'+id)?.messages))return old
+        if(discover && (!equal(latest.skills,base.skills)||!equal(latest.intake,base.intake)))return old
+        if(initial && !equal(initial,store?.read<Session>('session:'+id)))return old
         const updated:Session={...latest,intake,messages:[...latest.messages,
           {role:'You',text:safe,version,time},{role:'Query',text,version,time}]}
         return {...old,sessions:old.sessions.map(s=>s.id===id?updated:s)}
@@ -403,7 +408,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (!prompt || busy) return
     const key = clean(prompt)
     clearOffer()
-    const before=readCanvas()
+    const before=run.revision?readCanvas():undefined
     if(before&&!session.intake){
       if(undos[id]&&/^(undo|hoan tac)[.!]?$/.test(key))return undoEdit(prompt)
       if(offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
@@ -438,6 +443,26 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       const time=Date.now()/1000, version=base.versions.length
       push({...base,intake,messages:[...base.messages,{role:'You',text:maskLocal(prompt),version,time},{role:'Query',text,version,time}]})
       draft(prev=>({...prev,[session.id]:''}))
+    }
+    if (account && data.bank && !run.revision) {
+      if(pending && cancelIntake(prompt))return clarify(t('Đã hủy đề xuất. Chưa tạo agent.','Proposal cancelled. No agent was created.'))
+      if(pending?.kind==='proposal' && pending.spec && confirmBuild(prompt)){
+        const problem=issue(pending.spec)
+        if(problem)return clarify(problem)
+        const skills=[...(session.skills??[]),...(pending.skills??[]).filter(skill=>!session.skills?.includes(skill))]
+        if(skills.length>skillLimit)return clarify(t('Hãy bớt kỹ năng trước khi tạo agent.','Remove a skill before building.'),pending)
+        const report=reportFor(pending.request)
+        if(report && !data.bank.policies.some(p=>p.code===reports[report][0]))
+          return clarify(t('Tài khoản chưa có quyền xem nguồn này.','This register is outside your current workspace.'))
+        build(pending.spec,pending.request,pending.spec.title,{...session,skills},undefined,maskLocal(prompt))
+        draft(prev=>({...prev,[session.id]:''}))
+        return
+      }
+      const shortcut=!pending && !session.messages.length && directCommand(prompt,!!session.skills?.length)
+      if(!shortcut && !policyAction(prompt,data.bank,pending)){
+        const offline=disconnected(prompt,data.bank,vi,pending)
+        return consult(session,prompt,offline.text,offline.intake,undefined,true)
+      }
     }
     const launching = policyRequest(prompt) && (!run.revision || fresh || start)
     const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)

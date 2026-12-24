@@ -1,10 +1,14 @@
 import type { Bank } from './bank'
 import { clean, fieldsFor, template, type Definition } from './composer'
 import { maskLocal } from './supplier/privacy'
+import type { Choice } from './pipeline'
 
 type Depth = 'brief'|'detail'|'checklist'
 export type PolicyPlan = { codes:string[]; depth:Depth; lang:'vi'|'en' }
-export type Intake = Partial<PolicyPlan> & { kind:'policy'|'fields'; request:string; lang:PolicyPlan['lang'] }
+export type Intake = Partial<PolicyPlan> & {
+  kind:'policy'|'fields'|'proposal'; request:string; lang:PolicyPlan['lang']
+  spec?:Definition; skills?:Extract<Choice,string>[]
+}
 type Turn = { intake?:Intake; text:string; plan?:PolicyPlan }
 type Policies = Bank['policies']
 
@@ -41,6 +45,7 @@ export function policySpec(plan:PolicyPlan):Definition {
 export function intakeChoices(state:Intake,policies:Policies) {
   const lang=state.lang
   if(state.kind==='fields')return []
+  if(state.kind==='proposal')return lang==='vi'?['Xác nhận tạo agent','Hủy']:['Confirm build','Cancel']
   if(!state.codes)return [lang==='vi'?'Tất cả':'All available',...groups.filter(g=>policies.some(p=>g.ids.includes(p.code))).slice(0,3).map(g=>g[lang])]
   if(!state.depth)return Object.values(modes).map(d=>d[lang])
   return lang==='vi'?['Xác nhận tạo agent','Đổi phạm vi','Hủy']:['Confirm build','Change scope','Cancel']

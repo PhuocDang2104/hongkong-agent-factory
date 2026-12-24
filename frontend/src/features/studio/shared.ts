@@ -43,7 +43,7 @@ class ApiError extends Error {
 }
 
 type TrackerDraft = { supplierConfig:Config; supplierPositions:NodePositions }
-type Pending = Patch & { id: string; resolve: (ok: boolean) => void }
+type Pending = Patch & { id: string; resolve: (ok: boolean) => void; done: Promise<boolean> }
 
 // Never mix an account snapshot with localStorage. Only unsent edits are optimistic.
 // Polls and commits share one queue. A lost response retries the same mutation ID.
@@ -139,11 +139,17 @@ export class AccountStore {
       if(this.pending.length)this.refresh()
     }
   }
-  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope'|'suggest',canvas?:ReturnType<typeof canvasOutline>,
+  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope'|'suggest'|'discover',canvas?:ReturnType<typeof canvasOutline>,
     partner?:{focus:string;signal:AbortSignal}) {
+    // The model reads the previous turns from this account's committed thread.
+    if(mode==='discover') {
+      const writes=this.pending.filter(p=>Object.hasOwn(p.items,'session:'+desk))
+      if((await Promise.all(writes.map(p=>p.done))).includes(false))throw Error('sync')
+    }
     return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
       ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
       reply?:string|null; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
+      intake?:import('./policyBrief').Intake
     }>
   }
   async tracker(command: Command, revision: number): Promise<Tracker> {
@@ -265,11 +271,11 @@ export class AccountStore {
       this.past=[...this.past.slice(-49),this.trackerDraft()]
       this.future=[]
     }
-    const result = new Promise<boolean>(resolve => {
-      const patch = {items,runs,id:crypto.randomUUID(),resolve}
-      this.staged = apply(this.staged,patch)
-      this.pending.push(patch)
-    })
+    let resolve!:(ok:boolean)=>void
+    const result = new Promise<boolean>(done => {resolve=done})
+    const patch = {items,runs,id:crypto.randomUUID(),resolve,done:result}
+    this.staged = apply(this.staged,patch)
+    this.pending.push(patch)
     this.state = 'saving'
     this.notify()
     queueMicrotask(this.refresh)

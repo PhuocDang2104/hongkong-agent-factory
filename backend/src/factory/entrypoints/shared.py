@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
 from factory.application.services.workflow_assistant import Question, context
+from factory.application.services.discovery import discovery_context
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -75,12 +76,21 @@ def assist(body: Question, request: Request, db: StudioStore = Depends(store), a
     if not snapshot or (body.desk == SUPPLIER and auth[0] != PROCUREMENT):
         raise HTTPException(403)
     items = snapshot["items"]
+    advisor = getattr(request.app.state, "advisor", None)
+    if body.mode == "discover":
+        if (body.desk == SUPPLIER or items.get("deleted:" + body.desk)
+                or items.get("session:" + body.desk, {}).get("versions")):
+            raise HTTPException(409)
+        if advisor:
+            result = advisor.discover(discovery_context(body, ACCOUNTS[auth[0]], items))
+            if result:
+                return result
+        return {"reply": None}
     if body.mode != "scope" and not items.get("session:" + body.desk, {}).get("versions"):
         raise HTTPException(404)
     if body.mode == "suggest" and body.desk == SUPPLIER:
         if items.get("tracker", {}).get("phase") in {"checkpoint", "review", "drafts"}:
             return {"reply": None}
-    advisor = getattr(request.app.state, "advisor", None)
     if advisor:
         answer = advisor.answer(context(body, ACCOUNTS[auth[0]], items), body.mode == "scope")
         if answer:

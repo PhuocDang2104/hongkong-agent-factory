@@ -5,6 +5,7 @@ import httpx
 
 from factory.settings import secret
 from factory.sovereign.model_config import ROUTES
+from .discovery import discover
 
 INSTRUCTIONS = """You are ATOMS Workflow Assistant, the colleague who knows this particular workflow.
 Understand the newest question in context. Use prior turns to resolve references, not to repeat your last answer.
@@ -129,9 +130,35 @@ PLAN = {"type": "object", "additionalProperties": False, "required": ["reply", "
                        "depth": {"enum": ["brief", "detail", "checklist", None], "type": ["string", "null"]}}}
 
 
+def _response(payload, timeout=22):
+    response = httpx.post("https://api.openai.com/v1/responses", trust_env=False,
+                          timeout=httpx.Timeout(timeout, connect=3), json=payload,
+                          headers={"Authorization": "Bearer " + secret("OPENAI_API_KEY")})
+    response.raise_for_status()
+    return response.json()
+
+
 class WorkflowAdvisor:
     def __init__(self):
         self.slots = BoundedSemaphore(3)
+
+    def discover(self, context: dict) -> dict | None:
+        if not self.slots.acquire(blocking=False):
+            return None
+        model = ROUTES["product_business"]
+
+        def complete(view, instructions, tools, timeout):
+            return _response(dict(model=model, store=False, reasoning={"effort": "low"},
+                                  instructions=instructions, input=json.dumps(view, ensure_ascii=False),
+                                  max_output_tokens=1800, tools=tools, parallel_tool_calls=False), timeout)
+
+        try:
+            result = discover(context, complete)
+            return result | {"model": model} if result else None
+        except (KeyError, OSError, TypeError, ValueError, AttributeError, httpx.HTTPError):
+            return None
+        finally:
+            self.slots.release()
 
     def answer(self, context: dict, scope: bool) -> dict | None:
         if not self.slots.acquire(blocking=False):
@@ -153,11 +180,7 @@ class WorkflowAdvisor:
             elif "edit_targets" in workflow or "visible_canvas" in workflow:
                 ops = EDIT_OPS + CURSOR_OPS if proactive else EDIT_OPS
                 payload.update(tools=[edit_tool(SUGGEST_OPS if suggest else ops)], parallel_tool_calls=False)
-            response = httpx.post("https://api.openai.com/v1/responses", trust_env=False,
-                                  timeout=httpx.Timeout(22, connect=3), json=payload,
-                                  headers={"Authorization": "Bearer " + secret("OPENAI_API_KEY")})
-            response.raise_for_status()
-            data = response.json()
+            data = _response(payload)
             if data["status"] != "completed":
                 return None
             if payload.get("tools") and (edits := proposal(

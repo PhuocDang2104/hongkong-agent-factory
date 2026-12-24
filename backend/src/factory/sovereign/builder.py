@@ -10,27 +10,11 @@ from factory.domain.errors import require
 from factory.domain.workflow import digest
 from . import compiler, examples, execution, knowledge
 from .db import now, uid
-from .decision import DecisionModel, classify, gate, normalize
+from .decision import classify, gate, normalize
+from .design import CONTRACTS, STRATEGY, TITLES, acceptance, contract
 from .departments import BuildState, DepartmentAgent, OUTPUTS as OUTPUTS
 from .knowledge_store import mask
 
-TITLES = {"web": "Web Knowledge Monitor", "tracker": "Supplier Status Tracker",
-          "nudger": "Next-Step Nudger", "documents": "Document Checklist"}
-CONTRACTS = {
-    "web": ("article_id", ["approved feeds", "canonical articles", "last successful baseline"],
-            ["case_ref", "decision", "evidence_refs"], "changed, duplicate, conflict, source down"),
-    "tracker": ("contract_id + supplier_id + risk_id", ["Ariba", "Risk", "Supplier", "Mail"],
-                ["case_ref", "status", "step_id", "owner_ref", "revision"], "ready, waiting, hold, unknown"),
-    "nudger": ("case_ref + step_id", ["Waiting handoff", "Directory", "Calendar", "Mail"],
-               ["case_ref", "owner_ref", "decision"], "due, early, reply, stale assessment"),
-    "documents": ("document_id", ["SmartReader fixture", "checklist"],
-                  ["case_ref", "decision", "reason_code"], "complete, missing, uncertain"),
-}
-STRATEGY = DecisionModel("atlas.select", 1, (
-    ("denied", "BLOCKED", "PERMISSION_REQUIRED"), ("unknown", "EXTEND", "UNREGISTERED_CAPABILITY"),
-    ("same", "REUSE", "EXACT_TESTED_LOCK"), ("similar", "CONFIGURE", "COMPATIBLE_LOCK"),
-    ("available", "COMPOSE", "REGISTERED_SKILLS"),
-))
 
 
 def authorize(db, compiled):
@@ -70,9 +54,7 @@ def build_graph(db):
         g.add_node(key, DepartmentAgent(key, tasks, db, saver))
 
     def data_contract(s):
-        key, sources, fields, _ = CONTRACTS[s["job"]["kind"]]
-        return {"key": key, "sources": sources, "fields": fields,
-                "validity": "Read current revisions on run, review and delivery", "sensitive": "masked"}
+        return contract(s["job"]["kind"])
 
     def submission(s):
         compiled = s["compiled"]
@@ -105,9 +87,7 @@ def build_graph(db):
     department("product_business",
                Iris=lambda s: {"objective": s["job"]["query"], "constraints": s["job"]["persona"],
                                "observations": s["job"]["observations"]},
-               Ava=lambda s: {"cases": CONTRACTS[s["job"]["kind"]][3], "expect": "verified sources",
-                              "requirements": s["artifacts"]["Iris"]["checksum"],
-                              "forbid": ["external delivery", "signature", "bypass approval"]})
+               Ava=lambda s: acceptance(s["job"]["kind"]) | {"requirements": s["artifacts"]["Iris"]["checksum"]})
     department("architecture", Owen=data_contract, Atlas=lambda s: plan(db, s))
     department("engineering",
                Mia=lambda s: {"columns": s["artifacts"]["Owen"]["value"]["fields"],

@@ -341,7 +341,13 @@ export function Query({ work }: { work: Workshop }) {
                 <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : 'ATOMS'}</span>
                 {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
                   : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
-                {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.codes&&intake.depth)}>
+                {intake?.kind==='proposal' && intake.spec && m.role==='Query' && i===messages.length-1 &&
+                  <div className="query-draft-preview">
+                    <strong>{intake.spec.title} · {intake.spec.layout}</strong>
+                    <span>{intake.spec.fields.map(f=>f.name).join(' · ')}</span>
+                    {!!intake.skills?.length && <span>{intake.skills.map(s=>pickName(s,vi)).join(' → ')}</span>}
+                  </div>}
+                {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.spec||intake.codes&&intake.depth)}>
                   {intakeChoices(intake,work.bank?.policies??[]).map(value=>
                     <button key={value} type="button" disabled={busy} onClick={()=>send(value)}>{value}</button>)}
                 </div>}
