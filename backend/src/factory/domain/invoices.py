@@ -105,7 +105,7 @@ def validate_invoice(spec, invoices, orders):
     checks = {}
     for row in rows:
         code = row["code"]
-        delta = (1 if spec["sign"] == SIGNS[0] else -1) if code == "PO-008" else 0
+        delta = (80_000 if spec["sign"] == SIGNS[0] else -80_000) if code == "PO-008" else 0
         checks[code] = (row["reasons"] == expected.get(code) and row["delta"] == delta
                         and row["visible"] == (bool(expected.get(code)) or spec["scope"] == "all"))
     return {"passed": set(checks) == set(expected) and all(checks.values()), "checks": checks, "rows": rows}

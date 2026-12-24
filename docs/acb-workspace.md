@@ -69,7 +69,7 @@ Bộ [dữ liệu nguồn](../backend/src/factory/acb.py) có 115 bản ghi. M�
 | 004, 005, 015 | NCC-02 | Đang đánh giá, đã hết hạn, sai phiên bản hợp đồng |
 | 006 và 013 | KS-03 | Tự kiểm soát hoặc thiếu người kiểm soát |
 | 007 | NCC-02 | Thiếu xác nhận phạm vi truy cập dữ liệu |
-| 008 và 009 | DC-04 | Hóa đơn chênh 1 VND hoặc thiếu GRN |
+| 008 và 009 | DC-04 | Hóa đơn HD-008 cao hơn PO-008 80.000 VND, PO-009 thiếu GRN |
 | 010 và 014 | MS-01, KS-03, NCC-02, DC-04 | Sẵn sàng cho người kiểm soát. Chưa phê duyệt |
 
 ### Đọc bản tin

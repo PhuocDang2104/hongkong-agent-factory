@@ -14,7 +14,7 @@ ACTIONS = ["open", "map_amount", "map_po", "lookup", "zero", "invoice_minus_po",
 
 
 def test_currency_is_not_a_phone_number():
-    assert display_answer("240.000.001 VND và 0901234567") == "240.000.001 VND và [masked]"
+    assert display_answer("240.080.000 VND và 0901234567") == "240.080.000 VND và [masked]"
 
 
 def studio():
@@ -57,7 +57,7 @@ def test_end_to_end():
     run = rev(job) | {"code": "ALL"}
     first = post(c, "run", run)["result"]
     assert [r["code"] for r in first["rows"] if r["visible"]] == ["PO-001","PO-008","PO-009","PO-011"]
-    assert first["rows"][1]["delta"] == 1
+    assert first["rows"][1]["delta"] == 80_000
     assert first["receipt"] and not first["repeat"]
     second = post(c, "run", run)["result"]
     assert second["repeat"] and second["receipt"] == first["receipt"]
@@ -88,7 +88,7 @@ def test_formula_and_holdout():
     spec = compile_invoice(Trace(**proposal(actions)["trace"]))
     rows = execute_invoice(spec, INVOICES, ORDERS)
     assert all(row["visible"] for row in rows)
-    assert rows[1]["delta"] == -1 and rows[1]["reasons"] == ["amount_mismatch"]
+    assert rows[1]["delta"] == -80_000 and rows[1]["reasons"] == ["amount_mismatch"]
     assert rows[2]["reasons"] == ["missing_acceptance"]
     assert execute_invoice(spec, INVOICES, ORDERS[1:])[0]["reasons"][0] == "missing_order"
     assert execute_invoice(spec, INVOICES, [*ORDERS, ORDERS[0]])[0]["reasons"][0] == "multiple_orders"

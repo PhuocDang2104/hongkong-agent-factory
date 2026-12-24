@@ -127,7 +127,7 @@ def purchasing():
                                receipt=None if case == "no-grn" else f"GRN-{i:03}",
                                accepted=None if case == "no-grn" else amount,
                                invoice="HD-001" if case == "duplicate-invoice" else f"HD-{i:03}",
-                               billed=amount + int(case == "variance")))
+                               billed=amount + (80_000 if case == "variance" else 0)))
     return requests, quotes, orders
 
 

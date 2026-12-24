@@ -32,10 +32,6 @@ class Check(Strict):
 def orders(catalog):
     rows = [{k: row[k] for k in ("code", "invoice", "request", "vendor", "amount", "billed")}
             for row in catalog["tables"]["orders"]["rows"]]
-    # The practice message is independent of the source PO and other graph exercises.
-    for row in rows:
-        if row["invoice"] == "HD-008" and row["code"] == "PO-008" and row["amount"] == 240_000_000:
-            row["billed"] = 240_080_000
     return {"revision": catalog["revision"], "source": catalog["source"], "orders": rows}
 
 

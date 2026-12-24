@@ -19,6 +19,25 @@ BASE = "/api/pa/learn/"
 NEW = {"id": None, "version": 0}
 
 
+def test_invoice_sample_agrees_across_graph_recorder_workspace_and_sheets(catalog, monkeypatch):
+    from factory.domain.workspace import orders
+    from factory.entrypoints import pa_graph
+    from factory.sovereign.recorder import ORDERS
+
+    monkeypatch.setattr(pa_graph, "catalog", lambda: catalog)
+    header, *rows = pa_graph.sample("sheets")["values"]
+    sheet = next(dict(zip(header, row, strict=True)) for row in rows if row[0] == "PO-008")
+    assert (sheet["invoice"], sheet["amount_kVND"], sheet["billed_kVND"]) == ("HD-008", 240_000, 240_080)
+    for source in (catalog["tables"]["orders"]["rows"], ORDERS, orders(catalog)["orders"]):
+        row = next(r for r in source if r["code"] == "PO-008")
+        assert (row["invoice"], row["amount"], row["billed"]) == ("HD-008", 240_000_000, 240_080_000)
+
+    # The workspace must also follow a different training edition without replacing its values.
+    changed = deepcopy(catalog)
+    next(r for r in changed["tables"]["orders"]["rows"] if r["code"] == "PO-008")["billed"] = 239_500_000
+    assert next(r for r in orders(changed)["orders"] if r["code"] == "PO-008")["billed"] == 239_500_000
+
+
 def test_each_model_step_must_have_its_own_evidence():
     step = {"skill": "take", "args": ["2"]}
     proposal = {"state": "ready", "title": "Top", "reply": "OK", "choices": [], "source": "feeds"}

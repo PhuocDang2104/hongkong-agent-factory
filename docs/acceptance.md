@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Đồng bộ hóa đơn HD-008 · 23/12/2026 UTC
+
+- Đơn PO-008 giữ nguyên 240.000.000 ₫. HD-008 là 240.080.000 ₫ từ bộ dữ liệu mua sắm mô phỏng. Đã bỏ phần ghi đè riêng ở Workspace. Khoản chênh là +80.000 ₫ khi lấy hóa đơn trừ PO và −80.000 ₫ khi đảo chiều. Connector Google Sheets mẫu trả 240080 và 240000 theo đơn vị nghìn đồng. Bài kiểm tra một đồng của lô LO-2612-03 vẫn độc lập.
+- Trên `phuoc-web-vm`, snapshot `2eeb9eae860ec40e6ae667ca1010ba7ba64db4bb7dc5bc79c15d6de7ca7ae66d` của nhánh PA trên mốc `9ca021a` dùng checkout QA `e200a66`. Đã chạy Ruff, ESLint, TypeScript, build, 107 bài backend Recorder, 27 bài hợp đồng ACB và 211 bài frontend. Cả ba bộ kiểm thử đều đạt. So khớp đơn mua qua Neo4j, Recorder, Workspace và connector, kể cả khi đổi giá trị mẫu trong một bản sao để kiểm tra Workspace không tự sửa số.
+- Đã chạy thử giao dịch rồi hoàn tác trước khi đồng bộ một trường `billed` duy nhất của hàng `procurement_orders/PO-008` trong database test. Đối chiếu các trường còn lại với dữ liệu sinh từ source trước khi cập nhật. Không nạp lại seed, sửa đồ thị hoặc thay đổi bản công khai. Các API Office, Recorder và Workspace ở 8104 đều trả chênh lệch 80.000 ₫.
+- Đạt 10 bài E2E sau triển khai. Chrome đăng nhập và mở đúng các lối vào, đọc hồ sơ PR-26-008, hỏi PA trong cùng hội thoại về Google Sheets mẫu rồi Workspace và thử ZIP extension trên tab khác. Cả hai câu trả lời PA đều cho +80.000 ₫. Năm bài Chromium kiểm tra bài hướng dẫn, ghi hình, xử lý xung đột và chạy lại. Một bài dùng Sol thật kiểm tra đổi chiều tính và giải thích −80.000 ₫. Phần chuyển tiếp chat trong bài hướng dẫn và phần tra hồ sơ ACB dùng phản hồi giả để kiểm tra dữ liệu đầu vào. Không thay đổi giao diện tổng thể trong lần này.
+- Xem `qa/pa-billed-*.log` và `evidence/recorder/3dbad25913810d7fcdbb4b18d813b48cab271afdbf1a5afadceaf29ecb1b33be/` trên VM với `pa-ledger.png` và `acb-requests.png`. Sau khi checkout VM cập nhật sang `35a14ac`, đã đối chiếu toàn bộ mã ứng dụng và bài kiểm thử với bản chạy trước khi thử extension qua snapshot `9a4c9aea88838eb90b49adb31059817f1a3b70ed4b46ff21a75c97135d7f9f7f`. Cả năm dịch vụ của server test đều khỏe.
+
 ## Đồng bộ main vào nhánh PA · 23/12/2026
 
 - Gộp `main` đến `bb63af0` vào `codex/pa-skill-recorder` sau mốc Pip `0b7ed22`. Giữ màn hình Supplier, liên kết Sheets qua HTTPS và Workspace có Pip trên bản test.

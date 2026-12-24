@@ -113,7 +113,7 @@ test('install actual ZIP, record the source and execute approved mappings on a d
       if(name!=='rest'){
         const index=name==='sheets'?1:2
         await web.getByLabel('Dòng dữ liệu').selectOption({index})
-        await expect(web.locator('.br-feed')).toContainText(name==='sheets'?'240000.001':'319999.999')
+        await expect(web.locator('.br-feed')).toContainText(name==='sheets'?'240080':'319999.999')
       }
       console.log('API',name,await web.locator('.br-feed').innerText())
     }

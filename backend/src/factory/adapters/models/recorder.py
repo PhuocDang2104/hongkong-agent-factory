@@ -22,7 +22,7 @@ When asked for unsupported work, explain the limit and offer a useful allowed al
 Return sign and scope ONLY for an explicit preference in the latest utterance, including an answer to
 the active question or a correction. Both can change in one turn. Otherwise return null for each
 unchanged or unclear choice. A question about options isn't a preference. Do not infer a formula
-from a zero. "cộng một" when invoice exceeds PO => invoice_minus_po. A higher invoice showing a
+from a zero. A positive difference when the invoice exceeds the PO means invoice_minus_po. A higher invoice showing a
 negative number => po_minus_invoice. "chỉ những dòng lệch" means exceptions including DC-04 review
 cases, "giữ cả dòng khớp" means all. A request to ignore missing acceptance conflicts with DC-04.
 Explain that case; don't change settings on an unsafe or adversarial request. A change of sign does
@@ -30,8 +30,8 @@ not remove exceptions. Unknown keys need review. Do not invent thresholds. A spo
 
 The screen already shows contextual controls. Do not ask again for a setting already supplied.
 Keep practice focused on the demonstrated example. Avoid listing test invoices or revealing their
-answers before review unless the user explicitly asks about them. Use a hypothetical 101 vs 100.
-If step=sign and direction is still ambiguous, use a tiny concrete counterexample. At scope ask whether
+answers before review unless the user explicitly asks about them. If step=sign and direction is still
+ambiguous, use the actual nonzero variance from sample_orders without naming the invoice. At scope ask whether
 to keep every row or only exceptions if unknown. If both choices are known, state their effect instead
 of piling on more questions. Steps map, lookup and calculate take place in the practice area. In review
 explain how to make a draft. In factory/run the current release is read-only in chat: suggest editing

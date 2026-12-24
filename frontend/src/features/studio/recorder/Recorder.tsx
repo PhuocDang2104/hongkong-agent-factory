@@ -35,6 +35,8 @@ function RecorderPage() {
   const workspace = useRef<HTMLDivElement>(null)
   const job = context?.job
   const order = context?.orders.find(o=>o.code==='PO-010')
+  const example = context?.orders.find(o=>o.billed>o.amount)
+  const difference = example && (example.billed-example.amount).toLocaleString(vi?'vi-VN':'en-US')
   const state = readTrace(trace.actions)
   const step: Step = desk && job ? job.report?.passed?'run':'factory' : state.step
   const question = step==='sign' || step==='scope'
@@ -185,7 +187,7 @@ function RecorderPage() {
     }
   }
 
-  const mockLines = step==='sign' ? [t('Cộng một, chỉ giữ các dòng có vấn đề.','Plus one, exceptions only.'),t('Lấy PO trừ hóa đơn.','PO minus invoice.')] :
+  const mockLines = step==='sign' ? [t('Hóa đơn trừ PO, chỉ giữ các dòng có vấn đề.','Invoice minus PO, exceptions only.'),t('Lấy PO trừ hóa đơn.','PO minus invoice.')] :
     [t('Giữ tất cả các dòng.','Keep all rows.'),t('Chỉ xem ngoại lệ.','Only exceptions.'),t('Tại sao PO-008 cần kiểm tra?','Why review PO-008?')]
   function speak() {
     const local = window.speechSynthesis?.getVoices().find(v=>v.localService && v.lang.toLowerCase().startsWith(language))
@@ -238,7 +240,10 @@ function RecorderPage() {
             {!paused && <p>{coach}</p>}
             {question && !blocked && <div className="rec-choices">
               {(step==='sign' ? ['invoice_minus_po','po_minus_invoice'] as const : ['exceptions','all'] as const).map(option=>
-                <button key={option} onClick={()=>act(option)}>{option==='invoice_minus_po'?'+1  ·  ':option==='po_minus_invoice'?'−1  ·  ':''}{labels[option][vi?0:1]}</button>)}
+                <button key={option} onClick={()=>act(option)}>
+                  {difference&&step==='sign'&&<>{option==='invoice_minus_po'?'+':'−'}{difference} · </>}
+                  {labels[option][vi?0:1]}
+                </button>)}
             </div>}
             {(state.sign || state.scope) && <div className="rec-answers">
               {[state.sign,state.scope].map(v=>v && <span key={v}><Check/>{labels[v][vi?0:1]}</span>)}

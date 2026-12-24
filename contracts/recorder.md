@@ -30,7 +30,9 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
   The guide speaks in the third person. Only after verification does ATOMS take over, with a
   distinct pointer and narration for decisions, results or exceptions. The HD-008 practice
-  message bills 240,080,000 VND against PO-008 for 240,000,000 VND. Do not modify graph records.
+  message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
+  Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
+  expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.
 * POST /api/pa/learn/workspace/plan accepts a catalog revision, ten validated demonstration
   operations, one synthetic message and a duplicate flag. Only the room owner requests a plan.
   The model selects named operations, tab changes, order key, signed difference and outcome
