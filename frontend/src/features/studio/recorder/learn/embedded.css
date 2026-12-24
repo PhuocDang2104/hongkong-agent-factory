@@ -41,6 +41,18 @@
   letter-spacing: -.045em;
   font-weight: 630;
 }
+.lr-app .lr-title .lr-back-assistant {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  box-shadow: var(--paper);
+  color: var(--ink);
+}
+.lr-app .lr-title .lr-back-assistant svg { width: 21px; height: 21px }
+.lr-app .lr-title .lr-back-assistant:hover { background: var(--surface2); border-color: var(--grip) }
 .lr-title .lr-test {
   color: var(--sub);
   background: var(--surface2);
@@ -198,7 +210,8 @@
 }
 @media (max-width: 640px) {
   .studio .lr-toolbar, .studio .lr-layout { margin-inline: 12px }
-  .lr-title { font-size: 25px; padding-inline: 3px }
+  .lr-title { font-size: 25px; gap: 10px }
+  .lr-app .lr-title .lr-back-assistant { width: 44px; height: 44px }
   .lr-tabs { width: 100%; gap: 2px; border-radius: 16px }
   .lr-tabs:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .lr-app .lr-tabs button { padding-inline: 6px; flex: 1 0 auto; min-height: 36px }

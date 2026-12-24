@@ -858,7 +858,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             <StudioAssistant key={pipVisit} dark={evening} openQuery={createQuery} openRecorder={openRecorder}/>
           ) : page === 'Recorder' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở Skill Recorder…', 'Opening Skill Recorder…')}</p>}>
-              {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio embedded/>}
+              {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}
             </Suspense>
           ) : page === 'Skills/Tools' ? (
             <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} />

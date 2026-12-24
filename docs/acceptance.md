@@ -2,6 +2,7 @@
 
 ## Skill Recorder và điều hướng Studio · 24/12/2026
 
+- Nút mũi tên bên trái tiêu đề **Skill Recorder** quay lại cuộc trò chuyện Pip hiện tại trong Studio. Khi còn bản ghi đang mở, nút này hỏi trước khi bỏ bản ghi. Kiểm tra bằng Enter ở tiếng Anh và bằng nút **Quay lại Trợ lý** trên màn hình 320 px ở tiếng Việt.
 - Kiểm tra trực tiếp trên production với `aedc3d5` từ Agents 3D, mở New Agent rồi chọn Skill Recorder. Thanh Studio hiển thị xuyên suốt. Trên bảng thực hành, lấy 3 dòng đầu từ 6 dòng và kiểm tra đúng một bước ở màn xem lại, sau đó bỏ bản ghi. Không bật mic, quay màn hình hoặc gửi phân tích.
 - Rà giao diện VN/EN ở 320, 390, 1024, 1280 và 1440 px. Ở 1280 × 720 khung trò chuyện mới tự cuộn qua lời chào. Ở 320 px tab thứ tư xuống hàng riêng. Bản chỉnh giữ lời chào ở đầu khung, căn phần ghi và chat theo cùng hàng và xếp bốn tab thành hai cặp ở màn hình hẹp. Kiểm tra lại các trường hợp này bằng Playwright trên VM.
 - Mốc ban đầu `e9ae472` đã qua kiểm thử trên VM. Trên production, mở trực tiếp Recorder khi đó chỉ hiện văn phòng 3D. Đối chiếu với demo thấy thẻ ghi thao tác, nút tải video và ba video mẫu.

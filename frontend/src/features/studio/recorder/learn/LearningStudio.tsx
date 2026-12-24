@@ -21,9 +21,9 @@ import './studio.css'
 import './work.css'
 import './embedded.css'
 
-type EntryProps = {embedded?: boolean}
+type EntryProps = {onBack?: () => void}
 
-function Practice({context,embedded}:EntryProps & {context:Context}) {
+function Practice({context,embedded}:{context:Context;embedded:boolean}) {
   const {t,language}=useLanguage()
   const book=useWorkbook(context.catalog,t)
   return <div className="lr-standalone">
@@ -64,7 +64,8 @@ function Content({studio:s}:{studio:Teaching}) {
   }
 }
 
-function Studio({context,embedded}:EntryProps & {context:Context}) {
+function Studio({context,onBack}:EntryProps & {context:Context}) {
+  const embedded=!!onBack
   const s=useTeaching(context)
   const {t,language,setLanguage,vi}=useLanguage()
   const {mode,recording}=s
@@ -103,8 +104,16 @@ function Studio({context,embedded}:EntryProps & {context:Context}) {
   </>
   const Panel=embedded?'div':'main'
   return <>
-    {embedded?<div className="lr-toolbar">
-      <div className="lr-title">Skill Recorder <span className="lr-test">{t('Thử nghiệm','Test')}</span></div>
+    {onBack?<div className="lr-toolbar">
+      <div className="lr-title">
+        <button type="button" className="lr-back-assistant"
+          aria-label={t('Quay lại Trợ lý','Back to Assistant')} title={t('Quay lại Trợ lý','Back to Assistant')}
+          onClick={()=>{
+            if(recording&&!window.confirm(t('Bỏ bản ghi hiện tại và quay lại Trợ lý?','Discard this recording and go back to Assistant?')))return
+            onBack()
+          }}><ArrowLeft aria-hidden="true"/></button>
+        Skill Recorder <span className="lr-test">{t('Thử nghiệm','Test')}</span>
+      </div>
       <div className="lr-tabs" role="navigation" aria-label={t('Công cụ ghi thao tác','Recorder tools')}>{tools}</div>
     </div>:<header className="lr-header">
       <div>
@@ -141,7 +150,7 @@ function Studio({context,embedded}:EntryProps & {context:Context}) {
   </>
 }
 
-function Entry({embedded}:EntryProps) {
+function Entry({onBack}:EntryProps) {
   const [context,load]=useState<Context>()
   const [failed,fail]=useState(false)
   const {t}=useLanguage()
@@ -154,15 +163,15 @@ function Entry({embedded}:EntryProps) {
     return ()=>task.abort()
   },[])
   return <div className="lr-app">
-    {context?(standalone?<Practice context={context} embedded={embedded}/>:<Studio context={context} embedded={embedded}/>):<div className="lr-empty">
-      {!embedded&&<Wordmark/>}{failed?<><p role="alert">{t('Chưa đọc được knowledge graph.','Cannot read the knowledge graph.')}</p>
+    {context?(standalone?<Practice context={context} embedded={!!onBack}/>:<Studio context={context} onBack={onBack}/>):<div className="lr-empty">
+      {!onBack&&<Wordmark/>}{failed?<><p role="alert">{t('Chưa đọc được knowledge graph.','Cannot read the knowledge graph.')}</p>
         <button onClick={()=>location.reload()}>{t('Thử lại','Retry')}</button></>:
         <p role="status"><LoaderCircle className="lr-spin"/>{t('Đang đọc graph và skill…','Reading graph and skills…')}</p>}</div>}
   </div>
 }
 
-export function LearningStudio({embedded=false}:EntryProps) {
+export function LearningStudio({onBack}:EntryProps) {
   const demo=new URLSearchParams(location.search).get('demo')==='dispatch'
-  const content=demo?<div className="lr-app"><BrowserPractice embedded={embedded}/></div>:<Entry embedded={embedded}/>
-  return embedded?content:<LanguageProvider>{content}</LanguageProvider>
+  const content=demo?<div className="lr-app"><BrowserPractice embedded={!!onBack}/></div>:<Entry onBack={onBack}/>
+  return onBack?content:<LanguageProvider>{content}</LanguageProvider>
 }
