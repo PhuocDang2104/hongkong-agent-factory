@@ -7,7 +7,7 @@ import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
 import {employeeSession,staff} from '../employee'
-import {Pip} from '../recorder/workspace/Pip'
+import {Welcome} from './StudioAssistant'
 import {sameRevision} from '../recorder/learn/contracts'
 import {detail,draftCanvas,home,library,openTool,workspace,type Library} from './agents'
 import {ActivityList,AgentList,Recent} from './Library'
@@ -78,32 +78,8 @@ function Header({tab,dark,toggleTheme}:{tab:Tab;dark:boolean;toggleTheme:()=>voi
   </header>
 }
 
-function Welcome(){
-  const {t}=useLanguage()
-  return <div className="pa-greeting">
-    <Pip motion="idle"/>
-    <h1>{t('Hôm nay bạn muốn làm gì?','What would you like to do today?')}</h1>
-  </div>
-}
-
 function Shortcuts(){
   const {t,language}=useLanguage()
-  if(!recorderWorkspaceEnabled)return <div className="pa-shortcuts">
-    <a href={'/?view=canvas&lang='+language} aria-label={t('Mở Query','Open Query')}>
-      <i><MessageCircle/></i>
-      <span><b>{t('Mở Query','Open Query')}</b><small>{t('Tự viết yêu cầu trong dự án mới','Start a blank project in Studio')}</small></span>
-      <ArrowUpRight/>
-    </a>
-    {recorderEnabled?<a href={'/?view=recorder&lang='+language}>
-      <i><MonitorUp/></i>
-      <span><b>Skill Recorder</b><small>{t('Dạy agent bằng thao tác mẫu','Teach an agent by example')}</small></span>
-      <ArrowUpRight/>
-    </a>:<a href={'/?view=skills&lang='+language}>
-      <i><Puzzle/></i>
-      <span><b>{t('Kỹ năng và công cụ','Skills and tools')}</b><small>{t('Chọn kỹ năng cho agent','Choose skills for your agent')}</small></span>
-      <ArrowUpRight/>
-    </a>}
-  </div>
   return <div className="pa-shortcuts">
     <a className="pa-demo" href={workspace(language)}>
       <i><Play fill="currentColor"/></i>
@@ -189,7 +165,6 @@ function Hub({tab}:{tab:Tab}){
 }
 
 export function Assistant(){
-  if(!recorderWorkspaceEnabled)return <LanguageProvider><Hub tab="home"/></LanguageProvider>
   const params=new URLSearchParams(location.search)
   const id=params.get('agent')
   const tab=params.get('tab')

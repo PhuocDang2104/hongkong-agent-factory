@@ -1,4 +1,4 @@
-body:has(.lr-app){margin:0;background:#f4f6fa}
+body:has(#root>.lr-app){margin:0;background:#f4f6fa}
 .lr-app{
   --ink:#172641;--muted:#546780;--border:#d9e1ec;--soft:#f5f7fb;--primary:#1e56d8;--shade:#eaf1ff;
   --green:#087456;--mono:'DM Mono',monospace;--light:#eff4fb;
@@ -62,9 +62,9 @@ body:has(.lr-app){margin:0;background:#f4f6fa}
 .lr-left nav{display:flex;align-items:center;gap:5px;margin-bottom:15px;flex-wrap:wrap}
 .lr-left nav button{border:0;background:none;color:var(--muted);padding:8px 13px;min-height:36px}
 .lr-left nav button[aria-current],.lr-left nav button:not(:disabled):hover{background:#e4ecfd;color:#154dbe}
-.lr-left main,.lr-assistant,.lr-standalone .lr-book{
+.lr-left .lr-content,.lr-assistant,.lr-standalone .lr-book{
   background:#fff;box-shadow:0 2px 4px #24356504,0 10px 32px #10276604;border-radius:18px;border:1px solid var(--border)}
-.lr-left main{padding:clamp(20px,2.6vw,40px)}
+.lr-left .lr-content{padding:clamp(20px,2.6vw,40px)}
 .lr-app button.lr-back{margin:-12px 0 16px -7px;font-size:12px}
 .lr-links{display:flex;gap:18px;margin:15px 2px;align-items:center;flex-wrap:wrap}
 .lr-links a{font-size:12px}

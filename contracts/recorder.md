@@ -1,6 +1,7 @@
 # Skill Recorder
 
-The public HTTPS demo on atoms-vnpt.duckdns.org and the SSH test stack run independent instances.
+Production Studio and the public HTTPS demo share a public Recorder service. The SSH test stack
+runs an independent instance.
 The public graph is a read-only release snapshot of the allowlisted synthetic edition. The public
 workers have no Enterprise socket or database credentials. Private builds have no Recorder route.
 Use synthetic data only. The default view teaches a
@@ -96,8 +97,11 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   the create tile open a fresh PA chat. Existing projects keep their Query thread and revisions.
   On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
   (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
-  Open Query goes directly to a blank Canvas. Production Studio exposes only Pip chat,
-  dictation and read-aloud under /api/pa/learn. The demo also offers Skill Recorder.
+  On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
+  stay available, including Skills/Tools. Open Query goes directly to a blank Canvas.
+  Skill Recorder opens /?view=recorder inside the same Studio shell, with the practice clips,
+  browser extension and voice controls. Leaving the recorder releases captured media.
+  POST and live voice origins must match the specific HTTPS host.
   Workspace, saved Recorder agents and their activity remain exclusive to the isolated build.
   Private, Enterprise and other origins keep their existing entry points.
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
@@ -261,7 +265,8 @@ must stop live sampling. Never automatically resume the screen assistant.
 
 ## Browser agents and data connectors
 
-* Serve a Manifest V3 ZIP scoped to the canonical HTTPS host or to loopback for the SSH build.
+* Serve a Manifest V3 ZIP scoped only to the requesting allowlisted HTTPS host or to loopback
+  for the SSH build. A public download must never grant access to both sites.
   Each Studio detects its installed
   extension using a versioned bridge. Only the foreground tab the user confirms through the toolbar
   may record or replay. The web page cannot send scripts, URLs, selectors or arbitrary actions.

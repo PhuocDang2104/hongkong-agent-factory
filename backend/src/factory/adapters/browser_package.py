@@ -5,20 +5,22 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-PUBLIC_HOST = "atoms-vnpt.duckdns.org"
+PUBLIC_HOSTS = frozenset({"atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"})
 FILES = ("manifest.json", "worker.js", "bridge.js", "page.js", "popup.html", "popup.css", "popup.js")
 
 
-@lru_cache(maxsize=2)
-def extension_archive(public: bool = False):
+@lru_cache(maxsize=3)
+def extension_archive(public_host: str | None = None):
+    if public_host is not None and public_host not in PUBLIC_HOSTS:
+        raise ValueError("UNKNOWN_STUDIO")
     folder = Path(__file__).with_name("recorder_extension")
     output = BytesIO()
     with ZipFile(output, "w") as archive:
         for name in FILES:
             data = (folder / name).read_bytes()
-            if public and name == "manifest.json":
+            if public_host and name == "manifest.json":
                 manifest = json.loads(data)
-                matches = [f"https://{PUBLIC_HOST}/*"]
+                matches = [f"https://{public_host}/*"]
                 manifest["host_permissions"] = matches
                 manifest["content_scripts"][0]["matches"] = matches
                 manifest["version"] = "1.0.1"

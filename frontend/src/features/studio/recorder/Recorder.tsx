@@ -12,7 +12,7 @@ import {
 import './recorder.css'
 
 type Message = {sent: string; answer: string; by: string}
-function RecorderPage() {
+function RecorderPage({embedded=false}:{embedded?:boolean}) {
   const {vi, t, language, setLanguage} = useLanguage()
   const [context, setContext] = useState<Context>()
   const [desk, showDesk] = useState(false)
@@ -199,20 +199,24 @@ function RecorderPage() {
     } else mock(true)
   }
 
+  const Layout = embedded ? 'div' : 'main'
   return <div className="rec-app">
-    <header className="rec-nav">
+    {embedded?<div className="rec-nav">
+      <a href={'/?view=recorder&lang='+language}><ArrowLeft/>Skill Recorder</a>
+      <button disabled={busy} onClick={()=>ask(true)}><Plus/>{t('Ghi mới','New recording')}</button>
+    </div>:<header className="rec-nav">
       <a href={'/?view=agents&lang='+language}><Wordmark/></a>
       <a href={'/?view=recorder&lang='+language}><strong>Skill Recorder</strong></a>
       <div className="rec-buttons"><a href={'/?view=agents&lang='+language}><ArrowLeft/>{t('Agent','Agents')}</a>
         <button onClick={()=>setLanguage(vi?'en':'vi')} aria-label={vi?'English':'Tiếng Việt'}>{vi?'EN':'VI'}</button>
         <button disabled={busy} onClick={()=>ask(true)}><Plus/>{t('Ghi mới','New recording')}</button></div>
-    </header>
+    </header>}
     {confirm && <div className="rec-banner" role="alert">{t('Bỏ thao tác và trò chuyện đang mở? Bàn đã dựng vẫn còn đến khi bạn tạo nháp khác.',
       'Clear these actions and messages? The existing desk remains until you create a different draft.')}
       <button onClick={reset}>{t('Bắt đầu lại','Start over')}</button><button onClick={()=>ask(false)}>{t('Hủy','Cancel')}</button></div>}
     {(error || stale) && <div className="rec-banner" role="alert">{stale?t('Bản nháp đã thay đổi ở phiên khác.','Another session changed this draft.'):error}
       <button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button></div>}
-    {context && order ? <main className="rec-layout">
+    {context && order ? <Layout className="rec-layout">
       <div className="rec-work" ref={workspace}>
         {desk && job ? <Desk job={job} orders={context.orders} busy={busy||stale}
           advance={action=>void update('advance',{action})} run={(code,billed)=>void update('run',{code,billed})}
@@ -275,9 +279,10 @@ function RecorderPage() {
             t('Trả lời theo quy tắc cục bộ.','Using local rules.')}</small>
         </div>
       </aside>
-    </main> : !error && <p className="rec-loading">{t('Đang mở sổ mẫu…','Opening practice ledger…')}</p>}
+    </Layout> : !error && <p className="rec-loading">{t('Đang mở sổ mẫu…','Opening practice ledger…')}</p>}
   </div>
 }
-export function Recorder() {
+export function Recorder({embedded=false}:{embedded?:boolean}) {
+  if(embedded)return <RecorderPage embedded/>
   return <LanguageProvider><RecorderPage/></LanguageProvider>
 }

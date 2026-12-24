@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Skill Recorder và điều hướng Studio · 24/12/2026
+
+- Mốc ban đầu `e9ae472` đã qua kiểm thử trên VM. Trên production, mở trực tiếp Recorder khi đó chỉ hiện văn phòng 3D. Đối chiếu với demo thấy thẻ ghi thao tác, nút tải video và ba video mẫu.
+- Bản mới đưa Pip và [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) vào vùng làm việc của Studio. Thanh điều hướng cho phép mở lại trò chuyện hoặc vào Skills/Tools. Màn ghi thao tác chỉ có một thanh công cụ Studio và một bộ chọn ngôn ngữ.
+- Bổ sung [kiểm tra giao diện trên VM](../tests/e2e/public-office.spec.ts) cho liên kết trực tiếp, điều hướng bằng bàn phím, chế độ tối, bố cục di động, đổi ngôn ngữ và ghi một thao tác trên bảng mẫu. Bỏ bản ghi sau khi kiểm tra màn xem lại. Không gửi bản ghi cho mô hình.
+- [Kiểm tra HTTPS](../scripts/pa-public) đối chiếu danh mục, ba video và quyền của gói ZIP riêng trên từng tên miền. Kiểm tra trước phát hành bằng `git diff --check`. Kết quả kiểm thử và phát hành được ghi trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Pip và Query trên web công khai · 24/12/2026
 
 - Trên `atoms-vnpt.duckdns.org` với mã `63a9520`, thử bằng phiên khách và phản hồi thật bằng tiếng Việt. Pip soạn yêu cầu theo dõi báo giá. Sau khi sửa và gửi, Query hiển thị đúng Mã hàng, Hạn trả lời và Đơn giá. Tải lại giữ một tin nhắn và cùng mã dự án. Dừng trước khi xác nhận tạo agent.

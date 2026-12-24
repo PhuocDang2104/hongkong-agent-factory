@@ -4,7 +4,7 @@ import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
 import { BankGraph } from './BankLibrary'
 import './office.css'
-import { useEffect, useState, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, useRef, type ReactNode } from 'react'
 import {
   Archive,
   Bot,
@@ -38,6 +38,7 @@ import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
 import { paQueryEnabled, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
+import { StudioAssistant } from './assistant/StudioAssistant'
 import { preference, savePreference } from './preference'
 import { Pip } from './recorder/workspace/Pip'
 import { SkillLibrary } from './SkillLibrary'
@@ -67,6 +68,8 @@ import './factory-motion.css'
 import './workspace-navigation.css'
 import './factory-ui.css'
 const standalone = import.meta.env.MODE === 'standalone'
+const LearningStudio = lazy(() => import('./recorder/learn/LearningStudio').then(m => ({default:m.LearningStudio})))
+const InvoiceRecorder = lazy(() => import('./recorder/Recorder').then(m => ({default:m.Recorder})))
 const views = [
   ['Agents', Bot, 'Agent', 'Agents', 'Agent'],
   ['Skills/Tools', Blocks, 'Kỹ năng và công cụ', 'Skills', 'Kỹ năng'],
@@ -193,10 +196,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const [listView, setList] = useState<ListView>('Canvas')
   const [fromDesks, returnToDesks] = useState(false)
   const [lobby, setLobby] = useState(entry === 'lobby')
-  const [page, navigate] = useState<Page>(
-    entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools'
+  const [pipVisit, newPipVisit] = useState(0)
+  const [page, navigate] = useState<Page | 'Assistant' | 'Recorder'>(
+    recorderEnabled && entry === 'recorder' ? 'Recorder'
+      : paQueryEnabled && (entry === 'pa' || entry === 'assistant') ? 'Assistant'
+      : entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools'
       : entry === 'archive' ? 'Archive' : entry === 'settings' ? 'Settings' : 'Office',
   )
+  const inAssistant = page === 'Assistant' || page === 'Recorder'
   const [assistant, openAssistant] = useState(false)
   const [agentFilter, filterAgents] = useState('')
   const [skillFilter, filterSkills] = useState('')
@@ -328,13 +335,21 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings', three = false) => {
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
+    three = false, option?: 'new' | 'proposal') => {
     setArrival(false)
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
     url.searchParams.delete('project')
     url.searchParams.delete('intro')
+    if (inAssistant) {
+      for (const key of ['new', 'from', 'tool', 'recipe', 'sheet', 'demo', 'tab', 'agent', 'draft', 'run']) {
+        url.searchParams.delete(key)
+      }
+    }
+    if (option === 'new') url.searchParams.set('new', '1')
+    if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
     else url.searchParams.delete('mode')
     history.replaceState(null, '', url)
@@ -356,21 +371,31 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     show(query ? 'Query' : '')
   }
   const visitPip = async (fresh: boolean) => {
-    // Pip opens a new document. Let the current project's queued changes finish first.
     if (account && !await account.waitForWrites()) return
-    location.assign(home(language) + (fresh ? '&new=1' : ''))
-  }
-  const create: typeof work.create = () => {
-    if (paQueryEnabled) {
-      void visitPip(true)
+    if (recorderWorkspaceEnabled) {
+      location.assign(home(language) + (fresh ? '&new=1' : ''))
       return
     }
+    if (fresh) newPipVisit(n => n + 1)
+    navigate('Assistant')
+    setFlat(true)
+    show('')
+    route('pa', false, fresh ? 'new' : undefined)
+  }
+  const openRecorder = (tool?: 'proposal') => {
+    navigate('Recorder')
+    setFlat(true)
+    show('')
+    route('recorder', false, tool)
+  }
+  const createQuery = () => {
     returnToDesks(false)
     server.close()
     newVisit(n => n + 1)
     work.create()
     openCanvas()
   }
+  const create: typeof work.create = () => paQueryEnabled ? void visitPip(true) : createQuery()
   const directory = () => {
     navigate('Agents')
     change('library')
@@ -544,7 +569,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
         if (side || selected) show('')
-        else if (page !== 'Office') overview('building')
+        else if (page !== 'Office' && !inAssistant) overview('building')
       }
     }
     const fs = () => expand(!!document.fullscreenElement)
@@ -613,6 +638,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         <nav className="rail" aria-label="Studio">
           {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
             paQueryEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
+              aria-label={t(vietnamese, name)} aria-current={inAssistant ? 'page' : undefined}
               onClick={() => void visitPip(false)}>
               <Pip motion="idle" />
               <span>{t(captionVi, caption)}</span>
@@ -818,7 +844,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               }}
             />
           )}
-          {page === 'Skills/Tools' ? (
+          {page === 'Assistant' ? (
+            <StudioAssistant key={pipVisit} dark={evening} openQuery={createQuery} openRecorder={openRecorder}/>
+          ) : page === 'Recorder' ? (
+            <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở Skill Recorder…', 'Opening Skill Recorder…')}</p>}>
+              {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio embedded/>}
+            </Suspense>
+          ) : page === 'Skills/Tools' ? (
             <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} />
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
@@ -827,7 +859,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} index={archiveView} />
           )}
-          {!recorderWorkspaceEnabled && <button
+          {!inAssistant && !recorderWorkspaceEnabled && <button
             className="assistant-float"
             aria-label={t('Trò chuyện với trợ lý cá nhân', 'Chat with personal assistant')}
             aria-haspopup="dialog"

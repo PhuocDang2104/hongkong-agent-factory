@@ -5,12 +5,13 @@ from zipfile import ZipFile
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from factory.adapters.browser_package import FILES, extension_archive
 from factory.adapters.browser_sources import HttpSources, endpoint, records
 from factory.application.services.browser import BrowserAgents, checked_rows
 from factory.domain.browser import Prepare
-from factory.entrypoints import pa_graph
+from factory.entrypoints import pa_graph, recorder
 from factory.sovereign.browser import BrowserWorkshop
 from factory.sovereign.recorder import Conflict
 
@@ -29,13 +30,25 @@ def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
     assert zipped == extension_archive()
 
 
-def test_public_download_has_only_the_canonical_https_studio():
-    with ZipFile(BytesIO(extension_archive(True))) as archive:
+@pytest.mark.parametrize("host", ["atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"])
+def test_public_download_has_only_the_requesting_https_studio(monkeypatch, host):
+    monkeypatch.setattr(recorder, "PUBLIC", True)
+    response = TestClient(recorder.app).get("/extension.zip", headers={"host": host})
+    assert response.status_code == 200
+    assert response.content == extension_archive(host) != extension_archive()
+    with ZipFile(BytesIO(response.content)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        assert manifest["host_permissions"] == ["https://atoms-vnpt.duckdns.org/*"]
+        assert manifest["host_permissions"] == [f"https://{host}/*"]
         assert manifest["content_scripts"][0]["matches"] == manifest["host_permissions"]
         assert manifest["permissions"] == ["activeTab", "scripting", "storage", "alarms"]
-    assert extension_archive() != extension_archive(True)
+
+
+def test_public_download_rejects_other_hosts(monkeypatch):
+    monkeypatch.setattr(recorder, "PUBLIC", True)
+    for host in ("localhost", "studio-test.atoms-vnpt.duckdns.org", "atoms-vnpt.duckdns.org.invalid"):
+        assert TestClient(recorder.app).get("/extension.zip", headers={"host": host}).status_code == 403
+        with pytest.raises(ValueError):
+            extension_archive(host)
 
 
 @pytest.mark.parametrize("kind", ["rest", "sheets", "excel"])

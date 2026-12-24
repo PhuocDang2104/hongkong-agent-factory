@@ -15,7 +15,7 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.adapters.browser_package import PUBLIC_HOST, extension_archive
+from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.bootstrap import (
     browser_agents, interactive_workspace, pa_conversation, recorder_services, saved_agents, teaching_service, voice_sessions,
 )
@@ -149,8 +149,11 @@ async def unavailable(request, exc):
 
 @app.head("/extension.zip")
 @app.get("/extension.zip")
-def extension():
-    return Response(extension_archive(PUBLIC), media_type="application/zip", headers={
+def extension(request: Request):
+    host = request.headers.get("host", "") if PUBLIC else None
+    if PUBLIC and host not in PUBLIC_HOSTS:
+        raise HTTPException(403, "UNKNOWN_STUDIO")
+    return Response(extension_archive(host), media_type="application/zip", headers={
         "Content-Disposition": 'attachment; filename="atoms-recorder.zip"',
         "X-Content-Type-Options": "nosniff",
     })
@@ -288,7 +291,7 @@ class BrowserAudio:
 @app.websocket("/api/pa/learn/realtime")
 async def realtime(socket: WebSocket):
     host = socket.headers.get("host", "")
-    allowed = host == PUBLIC_HOST if PUBLIC else re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+    allowed = host in PUBLIC_HOSTS if PUBLIC else re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
     origin = ("https://" if PUBLIC else "http://") + host
     if not allowed or socket.headers.get("origin") != origin or socket.url.query:
         await socket.close(code=1008)

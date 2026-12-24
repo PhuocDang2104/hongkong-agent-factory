@@ -1,4 +1,6 @@
-body:has(.rec-app) {margin:0;background:#f3f6fb}
+body:has(#root>.rec-app) {margin:0;background:#f3f6fb}
+.work-window>.rec-app {min-height:0;width:100%;overflow:auto;color-scheme:light}
+.work-window>.rec-app .rec-nav {justify-content:space-between;height:56px;padding-inline:3.5%;background:transparent}
 .rec-compose .lr-dictation {position:relative}
 .rec-compose .lr-mic-review {position:absolute;z-index:5;bottom:44px;right:-54px;width:min(280px,75vw);padding:12px;border-radius:13px;background:white;border:1px solid #ccd9ea;box-shadow:0 6px 20px #13386726}
 .rec-compose .lr-mic-review audio{display:block;width:100%;height:36px;margin:8px 0}

@@ -1,0 +1,184 @@
+/* The Studio shell owns the viewport, navigation and theme. */
+.work-window > .lr-app {
+  --ink: inherit;
+  --muted: var(--sub);
+  --border: var(--edge);
+  --soft: var(--page);
+  --primary: inherit;
+  --card: var(--surface);
+  --contrast: #fff;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--page);
+  scrollbar-width: thin;
+  scrollbar-color: var(--grip) transparent;
+}
+.studio.evening .work-window > .lr-app {
+  --card: #111113;
+  --contrast: #151517;
+}
+.studio .lr-toolbar, .studio .lr-layout {
+  width: auto;
+  margin-inline: var(--gutter);
+}
+.lr-toolbar, .lr-title, .lr-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lr-toolbar {
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding-block: clamp(20px, 3.8vh, 36px) 22px;
+}
+.lr-title {
+  gap: 12px;
+  font-size: var(--title);
+  line-height: 1.18;
+  letter-spacing: -.045em;
+  font-weight: 630;
+}
+.lr-title .lr-test {
+  color: var(--sub);
+  background: var(--surface2);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  letter-spacing: 0;
+  font-weight: 540;
+}
+.lr-tabs { gap: 3px; background: var(--surface2); border-radius: 24px; padding: 4px }
+.lr-app .lr-tabs button {
+  font-size: 13px;
+  font-weight: 530;
+  letter-spacing: -.012em;
+  border: 0;
+  border-radius: 20px;
+  gap: 6px;
+  padding: 8px 13px;
+  min-height: 35px;
+  color: var(--sub);
+  background: transparent;
+}
+.lr-app .lr-tabs button:not(:disabled):hover { color: var(--ink); background: var(--page) }
+.lr-app .lr-tabs button[aria-current] {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--paper);
+  font-weight: 610;
+}
+.studio .lr-layout { padding: 0 0 28px; gap: 20px }
+.studio .lr-left .lr-content, .studio .lr-assistant, .studio .br-shortcut {
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--paper);
+}
+.studio .lr-left .lr-content { padding: clamp(20px, 2vw, 32px) }
+.studio .lr-home > .lr-kicker { display: none }
+.studio .lr-home h1 { font-size: clamp(22px, 1.9vw, 28px); font-weight: 620; letter-spacing: -.038em }
+.studio .lr-home h1 + p { margin-top: 7px; text-wrap: pretty }
+.studio .lr-home .lr-drop {
+  border-color: var(--grip);
+  border-radius: 16px;
+  background: var(--page);
+  margin-block: 20px 10px;
+}
+.studio .lr-home .lr-drop.lr-hover { border-color: var(--primary); background: var(--hover) }
+.studio .lr-home .lr-dropmain { background: none; padding: 22px 14px; min-height: 220px; gap: 12px }
+.studio .lr-home .lr-art { scale: .86; margin: -5px 0 0 }
+.studio .lr-home .lr-actions button, .studio .br-shortcut > div :is(a,button) {
+  min-height: 40px;
+  border-radius: 24px;
+  font-weight: 540;
+  padding: 10px 17px;
+}
+.studio .lr-app .lr-home button:not(.lr-primary), .studio .br-shortcut > div button {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--edge);
+}
+.studio .lr-app .lr-home button:not(.lr-primary):hover, .studio .br-shortcut > div button:hover {
+  border-color: var(--grip);
+  box-shadow: var(--paper);
+}
+.studio .lr-app .lr-actions .lr-primary, .studio .br-shortcut .br-download {
+  background: var(--ink);
+  color: var(--contrast);
+  border: 0;
+  box-shadow: none;
+}
+.studio .lr-app .lr-actions .lr-primary:not(:disabled):hover, .studio .br-shortcut .br-download:hover {
+  background: color-mix(in srgb, var(--ink) 84%, var(--card));
+  color: var(--contrast);
+}
+.studio .lr-exhead { margin-block: 22px 10px }
+.studio .lr-exhead h2 { font-weight: 610; font-size: 16px }
+.studio .lr-examples button { border-radius: 14px; min-height: 72px; padding-block: 12px }
+.studio .br-shortcut { margin-top: 16px; padding: 14px 18px; border-radius: 16px }
+.studio .br-shortcut > div { gap: 8px }
+.studio .lr-links a { color: var(--sub); font-weight: 490 }
+.studio .lr-links a:hover { color: var(--primary) }
+.studio .lr-app header { background: transparent; box-shadow: none; z-index: auto }
+.studio .lr-app .lr-assistant { --surface: var(--card) }
+.studio .lr-assistant .sol-spark { background: var(--surface2); color: var(--ink) }
+.studio .lr-assistant .sol-chat .sol-welcome button {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  padding: 10px 12px;
+}
+.studio .lr-assistant .sol-chat .sol-welcome button:hover { background: var(--surface2) }
+.studio .lr-assistant .sol-chat .sol-controls button,
+.studio .lr-assistant .sol-chat .lr-dictation button,
+.studio .lr-assistant .sol-chat .sol-link { color: var(--sub); background: transparent; border: 0 }
+.studio .lr-assistant .sol-chat form { border-color: var(--grip); border-radius: 16px }
+.studio .lr-assistant .sol-chat form:focus-within { border-color: var(--ink); box-shadow: none }
+.studio .lr-assistant .sol-chat .sol-send { background: var(--ink); color: var(--contrast); border: 0; padding: 0; min-height: 34px }
+.studio .lr-assistant .sol-chat .sol-send:disabled { color: var(--sub); background: var(--surface2); opacity: 1 }
+.studio .lr-assistant .sol-chat .sol-send:hover:enabled { background: var(--primary); color: var(--contrast) }
+/* The practice grids and evidence viewer use the same light document palette as the samples. */
+.studio.evening .lr-app :is(.lr-content:not(:has(.lr-home)),.lr-assistant:not(:has(.sol-chat)),.lr-standalone,.br-demo) {
+  color-scheme: light;
+  --ink: #1d1d1f;
+  --muted: #646469;
+  --primary: #0066cc;
+  --border: #e4e4e8;
+  --soft: #f6f6f8;
+  color: var(--ink);
+  background: #fff;
+}
+@media (min-width: 901px) {
+  .studio .lr-layout { grid-template-columns: minmax(0,1fr) clamp(316px,28vw,398px) }
+  .studio .lr-assistant { top: 18px; height: clamp(500px, calc(100dvh - 186px), 830px) }
+}
+@media (max-width: 1120px) {
+  .studio .lr-layout { gap: 14px }
+  .lr-app .lr-tabs button { padding-inline: 10px; font-size: 12px }
+  .studio .lr-examples button { min-height: 54px }
+  .studio .lr-home .lr-actions { flex-wrap: wrap; justify-content: center; gap: 8px }
+  .studio .lr-home .lr-actions button { padding-inline: 12px; font-size: 13px }
+}
+@media (max-width: 900px) {
+  .studio .lr-toolbar, .studio .lr-layout { margin-inline: 16px }
+  .lr-toolbar { padding-block: 20px 16px; gap: 13px }
+  .studio .lr-layout { padding-bottom: 18px }
+}
+@media (max-width: 640px) {
+  .studio .lr-toolbar, .studio .lr-layout { margin-inline: 12px }
+  .lr-title { font-size: 25px; padding-inline: 3px }
+  .lr-tabs { width: 100%; gap: 2px; border-radius: 16px }
+  .lr-app .lr-tabs button { padding-inline: 6px; flex: 1 0 auto; min-height: 36px }
+  .lr-app .lr-tabs button svg { display: none }
+  .studio .lr-left .lr-content, .studio .br-shortcut { padding: 16px; border-radius: 16px }
+  .studio .br-shortcut > div { flex: 1 1 100% }
+  .studio .br-shortcut > div :is(a,button) { flex: 1; font-size: 12px; padding-inline: 8px }
+  .studio .lr-home .lr-actions { display: grid; justify-items: stretch }
+  .studio .lr-home .lr-dropmain { padding: 16px 12px }
+  .studio .lr-home h1 { font-size: 21px }
+  .studio .lr-home h1 + p { font-size: 13px }
+  .studio .lr-assistant .sol-chat .sol-compose form textarea { font-size: 16px }
+}

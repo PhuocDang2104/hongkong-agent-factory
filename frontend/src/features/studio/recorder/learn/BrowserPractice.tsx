@@ -3,11 +3,11 @@ import {ClipboardCheck, PackageOpen} from 'lucide-react'
 import {useLanguage} from '../../language'
 import {Wordmark} from '../../Brand'
 
-export function BrowserPractice(){
+export function BrowserPractice({embedded=false}:{embedded?:boolean}){
   const {t}=useLanguage()
   const [preview,show]=useState<string[]>()
   return <div className="br-demo">
-    <header><div><Wordmark/></div><span>{t('Dữ liệu mô phỏng','Synthetic data')}</span></header>
+    <header>{!embedded&&<div><Wordmark/></div>}<span>{t('Dữ liệu mô phỏng','Synthetic data')}</span></header>
     <article>
       <p className="lr-kicker"><PackageOpen/>{t('Điều phối nội bộ','Internal operations')}</p>
       <h1>{t('Phiếu công việc','Work order')}</h1>

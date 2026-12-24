@@ -63,9 +63,9 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 
 ## PA và Skill Recorder công khai
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. Nginx chỉ cho phép ba đường dẫn PA trên tên miền này là `learn/chat`, `learn/listen` và `learn/speak`. Các yêu cầu POST phải có cùng origin, kể cả khi hai tên miền dùng chung máy chủ.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên cạnh **Open Query**. Cả hai trang sử dụng thanh điều hướng và thanh công cụ của Studio.
 
-Bản demo có thêm [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi). Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
+[Bản demo](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và production dùng chung dịch vụ PA. Nginx kiểm tra đúng origin của từng tên miền khi nhận POST và kết nối WebSocket. Gói tiện ích tải từ trang nào chỉ có quyền trên tên miền của trang đó. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
 
 - Trước lần build đầu, đặt ba clip thực hành đã duyệt vào `deploy/pa/fixtures/{one,two,three}.webm`. Tổng kiểm nằm trong `scripts/pa-public`. Hai tệp `voice-answer.wav` và `voice-vi.wav` cùng thư mục là giọng tổng hợp cho bài kiểm thử, không được phục vụ trên web. Các tệp này nằm ngoài Git và ngữ cảnh build.
 - `bash scripts/vnpt-gcp build` kiểm tra model secret có sẵn, dùng container tạm không có mạng để đọc ấn bản đồ thị mô phỏng, rồi lưu bản chiếu vào `deploy/pa/<tree>/catalog.json` cùng bản sao các clip. Giữ thư mục và image PA của cả bản hiện tại lẫn bản trước để có thể khôi phục. Lần phát hành mới lấy lại dữ liệu từ đồ thị.

@@ -25,7 +25,7 @@ Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create sk
 
 ## Văn phòng và công cụ
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Chọn **Open Query** để viết yêu cầu hoặc [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) để làm mẫu bằng bảng thực hành, bản ghi hoặc video. Cả hai màn hình giữ thanh điều hướng Studio. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
 
 [Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 

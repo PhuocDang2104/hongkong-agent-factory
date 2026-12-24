@@ -58,11 +58,13 @@ def test_origin_before_accept(headers):
             pytest.fail("accepted cross-origin")
 
 
-def test_public_origin_is_exact_and_does_not_accept_loopback(monkeypatch):
+@pytest.mark.parametrize("host", ["atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"])
+def test_public_origin_is_exact_and_does_not_accept_loopback(monkeypatch, host):
     monkeypatch.setattr("factory.entrypoints.recorder.PUBLIC", True)
-    host = "atoms-vnpt.duckdns.org"
+    other = ({"atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"} - {host}).pop()
     client = TestClient(app)
-    for headers in [AUTH, {"host": host, "origin": "http://" + host},
+    for headers in [AUTH, {"host": host, "origin": "https://" + other},
+                    {"host": host, "origin": "http://" + host},
                     {"host": host, "origin": "https://" + host + ".invalid"}]:
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect(ROOT + "realtime", headers=headers):

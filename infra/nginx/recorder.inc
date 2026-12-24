@@ -10,6 +10,7 @@ location = /supplier-status-test.json {
 location = /downloads/atoms-recorder.zip {
     if ($pa_origin = "") { return 403; }
     limit_req zone=office burst=4 nodelay;
+    proxy_set_header Host $http_host;
     proxy_set_header Cookie "";
     proxy_set_header Authorization "";
     proxy_pass http://recorder:8000/extension.zip;

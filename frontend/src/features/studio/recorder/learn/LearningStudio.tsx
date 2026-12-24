@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
 import { recorderWorkspaceEnabled } from '../../deployment'
@@ -19,12 +19,15 @@ import { BrowserPractice } from './BrowserPractice'
 import { useExtension } from './browserBridge'
 import './studio.css'
 import './work.css'
+import './embedded.css'
 
-function Practice({context}:{context:Context}) {
+type EntryProps = {embedded?: boolean}
+
+function Practice({context,embedded}:EntryProps & {context:Context}) {
   const {t,language}=useLanguage()
   const book=useWorkbook(context.catalog,t)
   return <div className="lr-standalone">
-    <header><Wordmark/><span>/</span><b>{t('Bảng thực hành','Practice sheet')}</b>
+    <header>{!embedded&&<><Wordmark/><span>/</span></>}<b>{t('Bảng thực hành','Practice sheet')}</b>
       <a href={'/?view=recorder&lang='+language}><ArrowLeft/>Skill Recorder</a></header>
     <WorkbookView book={book} catalog={context.catalog}/>
     <footer>{t('Dữ liệu mô phỏng','Synthetic data')} · {context.catalog.edition}</footer>
@@ -61,10 +64,14 @@ function Content({studio:s}:{studio:Teaching}) {
   }
 }
 
-function Studio({context}:{context:Context}) {
+function Studio({context,embedded}:EntryProps & {context:Context}) {
   const s=useTeaching(context)
   const {t,language,setLanguage,vi}=useLanguage()
   const {mode,recording}=s
+  const layout=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(embedded)layout.current?.closest('.lr-app')?.scrollTo(0,0)
+  },[embedded,mode])
   const extension=useExtension(mode==='browser')
   const options=new URLSearchParams(location.search)
   const fromAssistant=recorderWorkspaceEnabled&&options.get('from')==='pa'
@@ -86,8 +93,20 @@ function Studio({context}:{context:Context}) {
   },[handoff,language,s.draft])
   if(handoff)return <div className="lr-empty" role="status"><LoaderCircle className="lr-spin"/>
     {t('Đang mở bản nháp…','Opening draft…')}</div>
+  const tools=<>
+    {nav('home',t('Ghi thao tác','Record'),<CircleDot/>)}
+    {nav('browser',t('Agent web','Browser agents'),<Puzzle/>)}
+    {nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
+    {nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
+    {s.draft&&nav('proposal',t('Bản nháp','Draft'),<NotebookPen/>)}
+    {s.job&&!s.previousChanged&&nav('review',t('Duyệt','Review'),<FileStack/>)}
+  </>
+  const Panel=embedded?'div':'main'
   return <>
-    <header className="lr-header">
+    {embedded?<div className="lr-toolbar">
+      <div className="lr-title">Skill Recorder <span className="lr-test">{t('Thử nghiệm','Test')}</span></div>
+      <div className="lr-tabs" role="navigation" aria-label={t('Công cụ ghi thao tác','Recorder tools')}>{tools}</div>
+    </div>:<header className="lr-header">
       <div>
         <a href={recording?undefined:back} className="lr-brand"><Wordmark/></a>
         <span className="lr-divider"/><b>Skill Recorder</b>
@@ -97,26 +116,19 @@ function Studio({context}:{context:Context}) {
           <button disabled={s.voice.enabled} aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         </div>
       </div>
-    </header>
-    <div className="lr-layout" data-focus={compact}>
+    </header>}
+    <div className="lr-layout" data-focus={compact} ref={layout}>
       <div className="lr-left">
-        {!fromAssistant&&<nav aria-label={t('Công cụ','Tools')}>
-          {nav('home',t('Ghi thao tác','Record'),<CircleDot/>)}
-          {nav('browser',t('Agent web','Browser agents'),<Puzzle/>)}
-          {nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
-          {nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
-          {s.draft&&nav('proposal',t('Bản nháp','Draft'),<NotebookPen/>)}
-          {s.job&&!s.previousChanged&&nav('review',t('Duyệt','Review'),<FileStack/>)}
-        </nav>}
+        {!embedded&&!fromAssistant&&<nav aria-label={t('Công cụ','Tools')}>{tools}</nav>}
         {s.error && <div className="lr-error" role="alert">{s.error}
           {s.stale&&<button onClick={()=>location.reload()}><RefreshCcw/>{t('Tải lại','Reload')}</button>}</div>}
-        <main aria-busy={s.busy}>
+        <Panel className="lr-content" aria-busy={s.busy}>
           {!fromAssistant&&mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
             <ChevronLeft/>{t('Ghi mới','New recording')}</button>}
           {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s}/>}
           {!fromAssistant&&(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&
             <BrowserShortcut link={extension} open={()=>s.go('browser')}/>}
-        </main>
+        </Panel>
         {!fromAssistant&&!recording&&<footer className="lr-links">
           <a href={'/?view=recorder&sheet=incidents&lang='+language} target="_blank" rel="noopener noreferrer">
             <BookOpen/>{t('Mở bảng mẫu ở tab khác','Open practice in a new tab')}<ArrowUpRight/></a>
@@ -129,7 +141,7 @@ function Studio({context}:{context:Context}) {
   </>
 }
 
-function Entry() {
+function Entry({embedded}:EntryProps) {
   const [context,load]=useState<Context>()
   const [failed,fail]=useState(false)
   const {t}=useLanguage()
@@ -142,14 +154,15 @@ function Entry() {
     return ()=>task.abort()
   },[])
   return <div className="lr-app">
-    {context?(standalone?<Practice context={context}/>:<Studio context={context}/>):<div className="lr-empty">
-      <Wordmark/>{failed?<><p role="alert">{t('Chưa đọc được knowledge graph.','Cannot read the knowledge graph.')}</p>
+    {context?(standalone?<Practice context={context} embedded={embedded}/>:<Studio context={context} embedded={embedded}/>):<div className="lr-empty">
+      {!embedded&&<Wordmark/>}{failed?<><p role="alert">{t('Chưa đọc được knowledge graph.','Cannot read the knowledge graph.')}</p>
         <button onClick={()=>location.reload()}>{t('Thử lại','Retry')}</button></>:
         <p role="status"><LoaderCircle className="lr-spin"/>{t('Đang đọc graph và skill…','Reading graph and skills…')}</p>}</div>}
   </div>
 }
 
-export function LearningStudio() {
+export function LearningStudio({embedded=false}:EntryProps) {
   const demo=new URLSearchParams(location.search).get('demo')==='dispatch'
-  return <LanguageProvider>{demo?<div className="lr-app"><BrowserPractice/></div>:<Entry/>}</LanguageProvider>
+  const content=demo?<div className="lr-app"><BrowserPractice embedded={embedded}/></div>:<Entry embedded={embedded}/>
+  return embedded?content:<LanguageProvider>{content}</LanguageProvider>
 }

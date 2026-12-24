@@ -53,7 +53,12 @@ print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
 }
 
 pa_smoke() {
-  local base=https://atoms-vnpt.duckdns.org sid
+  pa_origin_smoke https://atoms-vnpt.duckdns.org
+  pa_origin_smoke https://vnpt-agent-factory.34-87-189-25.sslip.io
+}
+
+pa_origin_smoke() {
+  local base="$1" sid
   sid=$(cat /proc/sys/kernel/random/uuid)
   local headers=(-H 'Sec-Fetch-Site: same-origin' -H "X-Recorder-Session: $sid")
   test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/pa/learn/context")" = 403
@@ -71,7 +76,8 @@ from zipfile import ZipFile
 import json, sys
 with ZipFile(BytesIO(sys.stdin.buffer.read())) as z:
     assert not z.testzip()
-    assert json.loads(z.read("manifest.json"))["host_permissions"] == ["https://atoms-vnpt.duckdns.org/*"]'
+    manifest = json.loads(z.read("manifest.json"))
+    assert manifest["host_permissions"] == manifest["content_scripts"][0]["matches"] == [sys.argv[1] + "/*"]' "$base"
   local clip
   for clip in one two three; do
     curl -fsS --max-time 15 "$base/practice-video/$clip.webm" | cmp - "$root/deploy/pa/$rev/examples/$clip.webm"

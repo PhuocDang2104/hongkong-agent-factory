@@ -183,7 +183,7 @@
 .lr-forget button{color:#a53331}
 @media(max-width:1160px){
   .lr-layout{gap:16px;grid-template-columns:minmax(0,1fr) 332px}
-  .lr-left main{padding:24px}
+  .lr-left .lr-content{padding:24px}
   .lr-examples{grid-template-columns:1fr;gap:8px}
   .lr-examples button{min-height:60px;padding:10px 13px}
   .lr-examples button>span:nth-child(2){flex:1;display:flex;align-items:center;justify-content:space-between;gap:9px}
@@ -214,7 +214,7 @@
   .lr-app .lr-brand{gap:5px}
   .lr-app .lr-brand img{width:28px;height:28px;padding:4px}
   .lr-app .lr-header button{min-height:34px}
-  .lr-left main{padding:18px 15px;border-radius:14px}
+  .lr-left .lr-content{padding:18px 15px;border-radius:14px}
   .lr-left nav{gap:2px}
   .lr-left nav button{padding:8px;gap:5px}
   .lr-app h1{font-size:24px}
@@ -273,7 +273,7 @@
 
 .lr-layout[data-focus=true]{display:block;width:min(1000px,94%);padding:clamp(20px,5vh,64px) 0 96px}
 .lr-layout[data-focus=true] .lr-home>.lr-kicker{display:none}
-.lr-layout[data-focus=true] .lr-left main{border:0;background:transparent;box-shadow:none;padding:0}
+.lr-layout[data-focus=true] .lr-left .lr-content{border:0;background:transparent;box-shadow:none;padding:0}
 .lr-layout[data-focus=true] .lr-home>h1{font-size:clamp(26px,3vw,34px)}
 .lr-layout[data-focus=true] .lr-home :is(.lr-drop,.lr-examples button){background-color:white}
 .lr-layout[data-focus=true] .lr-home .lr-drop{border:1px dashed #a3bbe6}

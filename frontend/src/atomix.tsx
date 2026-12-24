@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
+import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
 import '@fontsource-variable/inter'
@@ -11,13 +11,13 @@ const login = location.pathname.replace(/\/$/, '') === '/login'
 if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   void import('./features/studio/supplier/SampleSheet').then(
     ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
-} else if (paQueryEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
+} else if (recorderWorkspaceEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
   void import('./features/studio/assistant/Assistant').then(
     ({ Assistant }) => createRoot(root).render(<Assistant />))
 } else if (recorderWorkspaceEnabled && params.get('view') === 'workspace') {
   void import('./features/studio/recorder/workspace/Workspace').then(
     ({ Workspace }) => createRoot(root).render(<Workspace />))
-} else if (recorderEnabled && params.get('view') === 'recorder') {
+} else if (recorderWorkspaceEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(
       ({ Recorder }) => createRoot(root).render(<Recorder />))
@@ -25,7 +25,7 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
     void import('./features/studio/recorder/learn/LearningStudio').then(
       ({ LearningStudio }) => createRoot(root).render(<LearningStudio />))
   }
-} else if (params.has('tool')) {
+} else if (params.has('tool') && !(recorderEnabled && params.get('view') === 'recorder')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
