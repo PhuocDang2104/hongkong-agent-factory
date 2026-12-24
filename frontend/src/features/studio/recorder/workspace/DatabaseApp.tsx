@@ -5,8 +5,9 @@ import {useLanguage} from '../../language'
 import {money,next,ready} from './model'
 import {label} from './story'
 import {Cmd,Copyable,CopyButton,type Desk,useTableFocus} from './Controls'
-import {example,query,records,tables,type Table,type RecordRow} from './query'
+import {compare,example,query,records,tables,type Table} from './query'
 import type {QueryView} from './work'
+import {businessTable} from './training'
 
 function display(value:string|number){
   return typeof value==='number'?money(value):value
@@ -28,7 +29,7 @@ export function DatabaseApp({s,room}:Desk){
   const db=s.work.db
   const [picked,pick]=useState<number>()
   const [tree,toggle]=useState(true)
-  const [order,sort]=useState<{name:string;direction:number}>()
+  const {order}=db
   const [input,type]=useState<string>()
   const [draft,edit]=useState<string>()
   const {table,rows,columns,error}=view(db,s.source,s.round==='challenge')
@@ -50,8 +51,8 @@ export function DatabaseApp({s,room}:Desk){
   }
   const sql=draft??db.sql
   function patch(values:Partial<QueryView>){
-    pick(undefined);sort(undefined)
-    room.work({type:'database',patch:values})
+    pick(undefined)
+    room.work({type:'database',patch:{order:undefined,...values}})
   }
   function run(){
     type(undefined)
@@ -69,14 +70,9 @@ export function DatabaseApp({s,room}:Desk){
     type(undefined);edit(undefined)
     patch({table:item,filter:'',ran:undefined,editor:false})
   }
-  if(order&&columns.includes(order.name)){
-    const compare=(a:RecordRow,b:RecordRow)=>{
-      const x=a[order.name],y=b[order.name]
-      return typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'vi',{numeric:true})
-    }
-    rows.sort((a,b)=>order.direction*compare(a,b))
-  }
+  if(order&&columns.includes(order.name))rows.sort((a,b)=>order.direction*compare(a[order.name],b[order.name]))
   const active=picked===undefined?(matched?rows[0]:undefined):rows[picked]
+  const exportable=s.teaching?.active&&businessTable(db,s.source.orders)
   const data=[columns.join('\t'),...rows.map(row=>columns.map(c=>row[c]).join('\t'))].join('\n')
   return <div className="wk-db" data-tree={tree}>
     <div className="db-toolbar">
@@ -111,12 +107,12 @@ export function DatabaseApp({s,room}:Desk){
         }}><CodeXml/>SQL</button>
         <small>{rows.length} {t('bản ghi','records')}</small></div>
       {db.editor&&<div className="db-sql">
-        <textarea aria-label={t('Câu truy vấn SQL','SQL query')} value={sql} maxLength={2048} spellCheck={false}
+        <textarea aria-label={t('Câu truy vấn SQL','SQL query')} placeholder={'SELECT * FROM '+table+' LIMIT 10'} value={sql} maxLength={2048} spellCheck={false}
           onFocus={pause} onChange={e=>edit(e.target.value)} onBlur={()=>{if(draft!==undefined){patch({sql:draft});edit(undefined)}}}
           onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}}}/>
         <div><button onClick={run} disabled={!sql.trim()}><Play/>{t('Chạy SQL','Run SQL')}</button>
           <small>Ctrl + Enter</small>
-          <button onClick={()=>edit('SELECT * FROM '+table+' LIMIT 10')}>{t('Ví dụ','Example')}</button>
+          <button onClick={()=>edit(s.teaching?.active?'SELECT code, billed, amount FROM '+table+'\nWHERE amount > 80000000 ORDER BY amount DESC LIMIT 3':'SELECT * FROM '+table+' LIMIT 10')}>{t('Ví dụ','Example')}</button>
           <span>SELECT · WHERE · AND · LIKE · ORDER BY · LIMIT · COUNT · SUM · AVG · MIN · MAX</span></div>
       </div>}
       <div className="wk-search">
@@ -135,8 +131,8 @@ export function DatabaseApp({s,room}:Desk){
         'Check the SELECT syntax or choose Example.')}</div>}
       <div ref={focus} className="wk-scroll">
         {!!columns.length&&<table aria-label={t('Kết quả truy vấn','Query results')}><thead><tr><th>#</th>
-          {columns.map(col=><th key={col}><button onClick={()=>{pause();pick(undefined);sort({name:col,
-            direction:order?.name===col?-order.direction:1})}}>
+          {columns.map(col=><th key={col} aria-sort={order?.name!==col?undefined:order.direction===1?'ascending':'descending'}>
+            <button onClick={()=>{pause();patch({order:{name:col,direction:order?.name===col&&order.direction===1?-1:1}})}}>
             {col==='code'?<KeyRound/>:typeof rows[0]?.[col]==='number'?<Hash/>:<Type/>}{col}
             {order?.name===col&&(order.direction===1?<ArrowUp/>:<ArrowDown/>)}</button></th>)}
         </tr></thead><tbody>{rows.map((row,i)=>{
@@ -160,6 +156,10 @@ export function DatabaseApp({s,room}:Desk){
       </div>
       <div className="db-status"><span className="db-live"/>{s.source.source}
         <span>{rows.length} {t('dòng','rows')}</span>
+        {s.teaching?.active&&<button className="wk-export" disabled={!exportable||!!Object.keys(s.work.blank).length}
+          title={!exportable?t('Thử SELECT, WHERE, ORDER BY hoặc LIMIT.','Try SELECT, WHERE, ORDER BY or LIMIT.'):
+            Object.keys(s.work.blank).length?t('Cần Sheet1 trống.','Sheet1 must be empty.'):undefined}
+          onClick={()=>room.send({kind:'transfer'})}>{t('Đưa sang Sheets','Send to Sheets')}</button>}
         {!!rows.length&&<CopyButton value={data} title={t('Sao chép bảng','Copy results')}/>}</div>
     </section>
   </div>

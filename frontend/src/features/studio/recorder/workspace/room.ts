@@ -1,6 +1,7 @@
 import {request} from '../flow'
+import {agent,run,type Agent} from '../../assistant/agents'
 import {remember,restore,type Change} from './work'
-import {apps,expected,fresh,independent,isApp,next,standard,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
+import {apps,beginTeaching,expected,fresh,independent,isApp,next,standard,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
 
 type Packet=
   | {type:'hello';id:string;app:App}
@@ -10,7 +11,7 @@ type Packet=
   | {type:'action';id:string;epoch:number;revision:number;action:Action}
   | {type:'drive';id:string;revision:number;command:Command}
 
-type Snapshot={savingFailed?:boolean;loadingGuide?:boolean;state?:State;panes:App[];lost:boolean;failed:boolean;single:boolean}
+type Snapshot={invalidAgent?:boolean;savingFailed?:boolean;loadingGuide?:boolean;state?:State;panes:App[];lost:boolean;failed:boolean;single:boolean}
 
 export function roomAddress(){
   const params=new URLSearchParams(location.search)
@@ -24,6 +25,7 @@ export function roomAddress(){
 // A child can send typed operations. It never sends a replacement snapshot.
 export class Room {
   private key:string
+  private readonly scratch:boolean
   readonly pane?:App
   private id=crypto.randomUUID()
   private channel?:BroadcastChannel
@@ -35,10 +37,14 @@ export class Room {
   private fallback?:number
   private request?:AbortController
   private alive=false
+  private replay?:Agent
+  private runId?:{key:string;id:string}
   private pressing?:Command
   private pending?:{revision:number;id:string;command:Command}
   constructor(){
     const {pane,key}=roomAddress()
+    const params=new URLSearchParams(location.search)
+    this.scratch=params.get('mode')!=='free'||params.has('scratch')
     this.pane=pane
     this.key=key
   }
@@ -93,7 +99,9 @@ export class Room {
     }else if(a.kind==='do'){
       if(a.actor!=='user'&&(this.pending?.id!==p.id||p.revision!==s.revision||this.pending.command!==a.op))return
       this.commit({...a,tab:child.app})
-    }else if(['start','control','speed','reset','retry'].includes(a.kind)&&p.revision===s.revision){
+    }else if(['invoice','transfer'].includes(a.kind)&&p.revision===s.revision&&s.teaching?.active){
+      this.commit(a)
+    }else if(['start','control','speed','reset','retry'].includes(a.kind)&&p.revision===s.revision&&s.guide){
       this.commit(a)
     }
   }
@@ -107,8 +115,12 @@ export class Room {
     window.addEventListener('pagehide',this.quit)
     if(this.pane)this.announce()
     else if(!this.snap.state){
-      if(new URLSearchParams(location.search).get('mode')==='free'){
-        const last=restore()
+      const mode=new URLSearchParams(location.search).get('mode')
+      if(mode==='teach'){
+        this.show({state:beginTeaching()})
+        this.announce()
+      }else if(mode==='free'){
+        const last=restore(this.scratch)
         this.show({state:independent(last?.work,last?.app)})
         this.announce()
       }else this.load()
@@ -138,20 +150,39 @@ export class Room {
     this.commit({kind:'guide',enabled:!s.guide})
   }
   work=(change:Change)=>this.send({kind:'work',tab:this.pane??'main',change})
-  private load(){
+  capture=(app?:'database'|'messages')=>{
+    if(this.pane||this.snap.loadingGuide)return
+    this.load(true,app)
+  }
+  private load(teaching=false,app?:'database'|'messages'){
     this.show({loadingGuide:true,failed:false})
     const task=new AbortController()
     this.request=task
-    void request<Source>('learn/workspace/orders',undefined,task.signal).then(source=>{
+    const saved=new URLSearchParams(location.search).get('agent')
+    void request<Source>('learn/workspace/orders',undefined,task.signal).then(async source=>{
       if(task.signal.aborted)return
       if(source.orders.length<2)throw Error('Insufficient samples')
+      if(saved&&!this.snap.state){
+        const current=await agent(saved,task.signal)
+        if(task.signal.aborted)return
+        if(!current.recipe||current.revision!==source.revision)throw Error('409')
+        this.replay=current
+        this.show({state:{...fresh(source),agentId:current.id,recipe:current.recipe,round:'challenge',
+          status:'ready',control:'pause'},loadingGuide:false})
+        this.announce()
+        return
+      }
       this.show({loadingGuide:false})
-      if(this.snap.state)this.commit({kind:'guide',enabled:true,source})
+      if(teaching){
+        this.commit({kind:'capture',source})
+        if(app)this.perform(app)
+      }
+      else if(this.snap.state)this.commit({kind:'guide',enabled:true,source})
       else this.show({state:fresh(source)})
       this.announce()
     }).catch(()=>{
       if(task.signal.aborted)return
-      this.show({state:this.snap.state??independent(),failed:true,loadingGuide:false})
+      this.show({state:this.snap.state??independent(),failed:true,invalidAgent:!!saved,loadingGuide:false})
       this.announce()
     })
   }
@@ -162,9 +193,14 @@ export class Room {
   }
   send=(a:Action)=>{
     const s=this.snap.state
-    if(!s||this.snap.lost||(!s.guide&&!['work','guide','do'].includes(a.kind)))return
+    if(!s||this.snap.lost||(!s.guide&&!['work','guide','do','transfer','invoice','finishTeaching'].includes(a.kind)))return
     if(this.pane)this.post({type:'action',id:this.id,epoch:s.epoch,revision:s.revision,action:a})
     else this.commit(a)
+  }
+  attach=(item:Agent,fingerprint:string)=>{
+    if(this.pane||!item.recipe)return
+    this.commit({kind:'bind',id:item.id,fingerprint,source:item.revision,recipe:item.recipe})
+    if(this.snap.state?.agentId===item.id)this.replay=item
   }
   private commit(action:Action){
     const current=this.snap.state
@@ -172,14 +208,22 @@ export class Room {
     const state=transition(current,action)
     if(state===current)return
     window.clearTimeout(this.fallback);this.pending=undefined
-    if(state.guide!==current.guide){
+    if(state.guide!==current.guide||state.agentId!==current.agentId){
       const url=new URL(location.href)
+      if(state.agentId)url.searchParams.set('agent',state.agentId)
+      else {
+        url.searchParams.delete('agent')
+        this.replay=undefined
+      }
       if(state.guide)url.searchParams.delete('mode')
-      else url.searchParams.set('mode','free')
+      else {
+        url.searchParams.set('mode','free')
+        if(this.scratch)url.searchParams.set('scratch','1')
+      }
       history.replaceState(history.state,'',url)
     }
-    const savingFailed=(!state.guide||action.kind==='work'||action.kind==='reset')?
-      !remember(state.work,state.app):this.snap.savingFailed
+    const savingFailed=!state.teaching&&(!state.guide||action.kind==='work'||action.kind==='reset')?
+      !remember(state.work,state.app,this.scratch):this.snap.savingFailed
     this.show({state,savingFailed});this.announce()
     if(state.epoch!==current.epoch)this.request?.abort()
     if(state.guide&&state.status==='planning'&&(current.status!=='planning'||state.epoch!==current.epoch))
@@ -208,6 +252,13 @@ export class Room {
       const verified=await request<Verified>('learn/workspace/check',{
         revision:s.source.revision,steps:s.steps,message:s.message,row:expected(s)
       },task.signal)
+      if(s.agentId&&!task.signal.aborted){
+        if(this.replay?.id!==s.agentId||s.steps.join(',')!==this.replay.recipe?.join(','))throw Error('422')
+        const key=s.epoch+':'+verified.fingerprint
+        if(this.runId?.key!==key)this.runId={key,id:crypto.randomUUID()}
+        const result=await run(this.replay,{batch:'sample',message:s.message},this.runId.id)
+        if(!result.receipt||result.rows.length!==1||result.rows[0].delta!==verified.row.delta)throw Error('422')
+      }
       if(!task.signal.aborted&&s.epoch===this.snap.state?.epoch)this.commit({kind:'checked',value:verified})
     }catch(e){
       if(!task.signal.aborted&&s.epoch===this.snap.state?.epoch){

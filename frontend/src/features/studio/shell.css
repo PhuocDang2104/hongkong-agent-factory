@@ -1183,3 +1183,11 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     padding-block: 7px;
   }
 }
+
+.studio .assistant-float .wk-pip{width:72%;height:72%;stroke:none;overflow:visible;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .studio:not(.still) .assistant-float:hover .pip-wing{animation:pip-flap .75s ease-in-out 2}
+}
+.studio header .brand .pa-office-back{color:var(--primary);font-size:14px;font-weight:600;white-space:nowrap}
+.studio header .brand:has(.pa-office-back){gap:4px}
+.studio header .brand:has(.pa-office-back) svg{width:17px;height:17px}

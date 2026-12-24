@@ -25,9 +25,16 @@ class Workspace:
         return {**plan.model_dump(), "revision": task.revision, "model": usage["model"],
                 "requestId": usage["request_id"]}
 
-    def check(self, check: Check):
+    def check(self, session, check: Check):
         catalog = self.learning.catalog()
         if catalog["revision"] != check.revision:
             raise Conflict
         program, edit, plan = compile_recording(catalog, check)
-        return checked_row(check, self.runner.run(catalog, program, edit), plan)
+        result = checked_row(check, self.runner.run(catalog, program, edit), plan)
+        with self.learning.lock:
+            verified = self.learning.current(session).verified
+            verified[result["fingerprint"]] = check
+            verified.move_to_end(result["fingerprint"])
+            if len(verified) > 128:
+                verified.popitem(last=False)
+        return result

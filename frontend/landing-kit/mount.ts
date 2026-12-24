@@ -1,12 +1,14 @@
 import tourMarkup from './index.html?raw'
 import loginMarkup from './login.html?raw'
 import { setupLogin } from './login'
+import { recorderWorkspaceEnabled } from '../src/features/studio/deployment'
 import { arrivalLink } from '../src/features/studio/DemoAccount'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
 export async function mountLanding(login: boolean) {
   const page = new DOMParser().parseFromString(login ? loginMarkup : tourMarkup, 'text/html')
+  if (!login && recorderWorkspaceEnabled) page.body.dataset.paEntry = 'true'
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')
@@ -54,6 +56,9 @@ export async function mountLanding(login: boolean) {
     if (login) {
       factory.href = arrivalLink(vi)
       factory.textContent = vi ? 'Vào với tư cách khách' : 'Try as guest'
+    } else if (recorderWorkspaceEnabled) {
+      factory.href = '/?view=pa&lang=' + (vi ? 'vi' : 'en')
+      factory.textContent = vi ? 'Trải nghiệm ngay' : 'Try now'
     } else {
       factory.href = vi ? '/login?lang=vi' : '/login'
       factory.textContent = vi ? 'Mở Factory' : 'Open Factory'

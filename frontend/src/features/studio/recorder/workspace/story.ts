@@ -43,6 +43,8 @@ export function cue(s:State,t:Localize){
     }
     return text(t('Cần kiểm tra','Needs attention'),descriptions[s.issue])
   }
+  if(s.status==='ready')return text(t('Sẵn sàng','Ready'),t('Chọn một hóa đơn mới để chạy agent đã lưu.',
+    'Choose a new invoice to run your saved agent.'))
   if(s.status==='planning')return text(t('ATOMS đang chuẩn bị','Preparing actions'),
     t(`Đang áp dụng các bước đã học cho ${invoice}.`,`Applying the learned steps to ${invoice}.`))
   if(s.status==='checking')return text(t('Kiểm tra kết quả','Checking the result'),

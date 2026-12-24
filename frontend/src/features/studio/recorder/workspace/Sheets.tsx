@@ -186,7 +186,7 @@ function Workbook({s,room}:Desk){
           </div>)}
         </nav>
       </div>
-      {target?<Cmd s={s} room={room} op="save" style="sheet-save"><Check/>{label('save',t)}</Cmd>:<small className="wk-local">{t('Tự lưu trong phiên','Autosaved in session')}</small>}
+      {target?<Cmd s={s} room={room} op="save" style="sheet-save"><Check/>{label('save',t)}</Cmd>:<small className="wk-local">{s.teaching?t('Bảng thực hành','Practice sheet'):t('Tự lưu trong phiên','Autosaved in session')}</small>}
       <i className="msg-avatar self">AN</i>
     </div>
     <div className="sheet-tools">

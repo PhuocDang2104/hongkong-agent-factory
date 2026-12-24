@@ -1,6 +1,10 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,CircleDot,ExternalLink,FlaskConical,Maximize,Minimize,
   Plus,Radio,RotateCw,SlidersHorizontal,X} from 'lucide-react'
+import {home,detail} from '../../assistant/agents'
+import {Pip} from './Pip'
+import {TeachingHint,TeachingTools} from './TeachingTools'
+import {MessageCircleQuestion} from 'lucide-react'
 import {symbol} from '../../Brand'
 import {useLanguage} from '../../language'
 import {apps,isApp,next,type App} from './model'
@@ -81,8 +85,13 @@ export function Browser({s,room,open,children}:Props){
         if(menu){menu.open=true;menu.querySelector('button')?.focus()}
       }}><Plus/></button>}
       <div className="wk-window">
-        <a className="wk-return" href={'/?view=recorder&lang='+language} title="Skill Recorder"><img src={symbol} alt="ATOMS"/> Skill Recorder</a>
+        <a className="wk-return" href={s.agentId?detail(language,s.agentId):home(language)}
+          aria-label={s.agentId?t('Về agent','Back to agent'):t('Về trợ lý','Back to assistant')}>
+          <img src={symbol} alt=""/>{s.agentId?t('Về agent','Back to agent'):t('Trợ lý','Assistant')}</a>
         <span>{room.pane?t('Tab liên kết','Linked tab'):t('Dữ liệu mẫu','Sample data')}</span>
+        {(s.guide||s.teaching)&&<button className="wk-ask" aria-label={t('Mở trợ lý','Open assistant')}
+          title={t('Hỏi về công việc đang làm','Ask about this work')} disabled={busy||s.status==='planning'}
+          onClick={()=>open('assistant')}>{s.teaching||s.plan||s.agentId?<Pip motion="idle"/>:<MessageCircleQuestion/>}</button>}
         <button className="wk-lang" onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         {document.fullscreenEnabled&&<button title={t('Toàn màn hình','Full screen')} onClick={()=>{
           void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>undefined)
@@ -117,7 +126,8 @@ export function Browser({s,room,open,children}:Props){
       {children}
       {(failed||savingFailed)&&<span className="wk-warning" role="alert">{savingFailed?t('Chưa lưu vào phiên','Session storage unavailable'):
         t('Chưa kết nối được PA','PA unavailable')}</span>}
-      {!room.pane&&<button className="wk-toggle" aria-pressed={s.guide} onClick={room.toggleGuide} disabled={loadingGuide||busy}>
+      {s.teaching&&<TeachingTools s={s} room={room} open={open}/>}
+      {!room.pane&&!s.teaching&&<button className="wk-toggle" aria-pressed={s.guide} onClick={room.toggleGuide} disabled={loadingGuide||busy}>
         <i/>{loadingGuide?t('Đang mở…','Loading…'):s.guide?t('Tắt PA','Turn off PA'):t('Bật PA','Turn on PA')}</button>}
       {s.guide&&<><button className="wk-tape" aria-label={t('Bản ghi','Log')+' · '+s.entries.length} onClick={()=>open('trace')} disabled={busy}>
         <CircleDot/><span>{t('Bản ghi','Log')}</span> {s.entries.length}</button>
@@ -127,6 +137,7 @@ export function Browser({s,room,open,children}:Props){
     </div>
     <div className="wk-view" key={s.epoch+'-'+current+'-'+reload}>
       <AppBody s={s} room={room} app={current}/>
+      {s.teaching&&<TeachingHint s={s} room={room}/>}
     </div>
   </main>
 }

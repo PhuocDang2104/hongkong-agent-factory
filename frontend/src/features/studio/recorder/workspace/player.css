@@ -29,31 +29,6 @@
 .wk-player[data-agent=true]{--agent:#184cc1;--mist:#edf4ff;--tint:#cbdfff}
 /* Only move the artwork, so neither the hit point nor the label moves. */
 .wk .wk-pip{width:24px;height:24px;overflow:visible;pointer-events:none;stroke:none}
-.wk-pip .pip-body,.wk-pip .pip-eyes,.wk-pip .pip-wing{transform-box:fill-box;transform-origin:center}
-.wk-pip .pip-wing{transform-origin:15% 65%}
-
-@media(prefers-reduced-motion:no-preference){
-  .wk-pip[data-motion=thinking] .pip-body{animation:pip-pause 1.85s ease-in-out infinite}
-  .wk-pip[data-motion=thinking] .pip-eyes{animation:pip-glance 1.85s ease-in-out infinite}
-  .wk-pip[data-motion=working] .pip-body{animation:pip-glide 1.5s ease-in-out infinite}
-  .wk-pip[data-motion=working] .pip-wing{animation:pip-flap 1.05s ease-in-out infinite}
-}
-@keyframes pip-pause{
-  45%,60%{transform:translateY(-5%) rotate(5deg)}
-}
-@keyframes pip-glance{
-  0%,12%,85%,100%{transform:translate(0,0)}
-  38%,58%{transform:translate(8%,-14%)}
-  66%{transform:translate(5%,-7%) scaleY(.14)}
-  72%{transform:translate(3%,-4%)}
-}
-@keyframes pip-glide{
-  50%{transform:translate(-3%,-4%) rotate(-4deg)}
-}
-@keyframes pip-flap{
-  25%{transform:rotate(-14deg)}
-  58%{transform:rotate(7deg)}
-}
 .guide-home b{font-size:12.5px;font-weight:650}
 .guide-source{display:block;padding:9px}
 .wk-coach{position:fixed;z-index:16;top:0;left:0;color:var(--text);width:min(280px,calc(100vw - 24px));pointer-events:none}
@@ -179,7 +154,6 @@
 .wk-trace details{background:#f4f7fc;padding:10px;border-radius:9px}
 .wk-trace summary{cursor:pointer;color:var(--blue)}
 .wk-trace h3{margin-top:20px}
-.wk-modal.wk-help>div{height:min(89dvh,840px);display:flex;flex-direction:column;padding:13px}
 .wk-loading{display:flex;gap:10px;align-items:center;justify-content:center}
 .wk-loading a{color:var(--blue)}
 @media(max-width:600px){

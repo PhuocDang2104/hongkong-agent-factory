@@ -1,5 +1,6 @@
 import {applyChange,blankWork,emptyRow,sampleSource,type Change,type Work} from './work'
 import {rowCount} from './formula'
+import {businessTable,exportCells,type Teaching} from './training'
 
 // Reducer shared by the guided run, the person at the keyboard and the replay agent.
 // A recipe stores field bindings, never typed literals, UI coordinates or executable strings.
@@ -18,7 +19,7 @@ export type Actor='tour'|'user'|'pa'
 export type Entry={op:Command;actor:Actor;tab:App|'main'}
 export type Control='play'|'pause'|'manual'
 export type Round='lesson'|'teach'|'replay'|'challenge'
-export type Status='planning'|'working'|'checking'|'finished'|'blocked'
+export type Status='ready'|'planning'|'working'|'checking'|'finished'|'blocked'
 export type Plan={actions:(Op|'database'|'sheets')[];revision:string;model:string;requestId:string;
   outcome:'match'|'review'|'missing'|'duplicate';order:string;delta:number|null}
 export type Issue='planner'|'duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'|'edited'
@@ -32,9 +33,13 @@ export type State={
   work:Work;guide:boolean;line:number;source:Source;revision:number;epoch:number;control:Control;speed:number;round:Round;status:Status;
   app:App;message:Message;plan?:Plan;steps:Op[];recipe:Op[];entries:Entry[];query:string;
   cells:Partial<Record<Field,string>>;rows:(Verified&{line:number;entries:Entry[];steps:Op[]})[];issue?:Issue;
-  previous?:Message;practice:Message[]
+  previous?:Message;practice:Message[];teaching?:Teaching;agentId?:string
 }
 export type Action=
+  | {kind:'capture';source:Source}
+  | {kind:'finishTeaching'}
+  | {kind:'transfer'}
+  | {kind:'invoice';message:Message}
   | {kind:'guide';enabled:boolean;source?:Source}
   | {kind:'work';change:Change;tab:Entry['tab']}
   | {kind:'do';op:Command;actor:Actor;tab:Entry['tab'];text?:string}
@@ -42,6 +47,7 @@ export type Action=
   | {kind:'speed';value:number}
   | {kind:'start';round:Round;message:Message}
   | {kind:'reset'}
+  | {kind:'bind';id:string;fingerprint:string;source:string;recipe:Op[]}
   | {kind:'planned';epoch:number;value:Plan}
   | {kind:'checked';value:Verified}
   | {kind:'error';reason:Issue}
@@ -113,7 +119,7 @@ export function ready(s:State,op:Op){
 function begin(s:State,message:Message,round:Round):State{
   const line=emptyRow(s.work.ledger,Math.max(2,(s.rows.at(-1)?.line??1)+1))
   if(line>rowCount)return {...s,status:'blocked',issue:'limit'}
-  return {...s,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,editor:false,filter:''}},
+  return {...s,agentId:round==='teach'||round==='lesson'?undefined:s.agentId,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,order:undefined,editor:false,filter:''}},
     line,app:'messages',message,previous:s.message,round,epoch:s.epoch+1,
     plan:undefined,status:round==='challenge'||round==='replay'?'planning':'working',control:round==='teach'?'manual':'play',steps:[],entries:[],
     recipe:round==='teach'||round==='lesson'?[]:s.recipe,issue:undefined,query:'',cells:{}}
@@ -127,6 +133,20 @@ export function valid(m:Message){
 function edit(s:State,change:Change,tab:Entry['tab']):State{
   const work=applyChange(s.work,change)
   let view:State={...s,work,control:'manual'}
+  if(s.teaching?.active){
+    const c=s.teaching
+    if(change.type==='database'&&('ran' in change.patch||'table' in change.patch||
+      'filter' in change.patch||'order' in change.patch||'sql' in change.patch)){
+      const table=businessTable(work.db,s.source.orders)
+      view.teaching={active:true,table,unsupported:!table,changed:c.changed||c.transferred}
+    }else if(change.type==='cells'||change.type==='message'){
+      view.teaching={...c,changed:true}
+      if(change.type==='cells'&&change.sheet==='blank'&&c.table&&!c.transferred){
+        const entries=Object.entries(exportCells(c.table))
+        if(entries.every(([key,value])=>work.blank[key]===value))view.teaching.transferred=true
+      }
+    }
+  }
   if(!s.guide||s.status!=='working')return view
   if(change.type==='cells'&&change.sheet==='ledger'){
     for(const [key,raw] of Object.entries(change.values)){
@@ -158,7 +178,7 @@ function guidedWork(s:State,op:Op):Work{
     const raw=isField(op)?valueFor(s,op):op==='forward'||op==='reverse'?formula(s,op):undefined
     if(raw!==undefined)return {...w,sheet:'ledger',ledger:{...w.ledger,[key]:raw}}
   }
-  if(op==='search')return {...w,db:{...w.db,filter:s.message.code,table:'orders',ran:undefined,editor:false}}
+  if(op==='search')return {...w,db:{...w.db,filter:s.message.code,table:'orders',ran:undefined,order:undefined,editor:false}}
   return w
 }
 export function recorded(s:State,n:number){
@@ -173,6 +193,12 @@ export function recorded(s:State,n:number){
 }
 export function independent(work=blankWork(),app:App='messages'):State{
   return {...fresh(sampleSource),app,work,control:'manual',guide:false,line:emptyRow(work.ledger)}
+}
+
+export function beginTeaching():State{
+  const work=blankWork()
+  work.db.sql=''
+  return {...independent(work,'sheets'),teaching:{active:false}}
 }
 
 function act(s:State,event:Extract<Action,{kind:'do'}>):State{
@@ -195,7 +221,7 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
     if(actor!=='user'){
       if(op==='messages')work.thread=''
       if(op==='sheets')work.sheet='ledger'
-      if(op==='database')work.db={...work.db,ran:undefined,editor:false,table:'orders',filter:s.query}
+      if(op==='database')work.db={...work.db,ran:undefined,order:undefined,editor:false,table:'orders',filter:s.query}
     }
     return {...s,work,control,app:op,entries,issue:s.status==='working'?undefined:s.issue}
   }
@@ -234,9 +260,27 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
 function reduce(s:State,a:Action):State{
   switch(a.kind){
     case 'work':return edit(s,a.change,a.tab)
+    case 'capture':{
+      if(s.guide||s.teaching?.active||a.source.revision==='local')return s
+      const practice=samples(a.source)
+      return {...s,practice,source:a.source,teaching:{active:true},message:practice[0]}
+    }
+    case 'finishTeaching':return s.teaching?{...s,teaching:{active:false}}:s
+    case 'transfer':{
+      if(!s.teaching?.active||Object.keys(s.work.blank).length)return s
+      const table=businessTable(s.work.db,s.source.orders)
+      if(!table)return s
+      return {...s,app:'sheets',teaching:{active:true,table,transferred:true},
+        work:{...s.work,blank:exportCells(table),sheet:'blank'}}
+    }
+    case 'invoice':{
+      if(!s.teaching?.active||!s.practice.some(m=>m.code===a.message.code&&m.invoice===a.message.invoice&&m.billed===a.message.billed))return s
+      const started=begin({...s,teaching:undefined,guide:true},a.message,'teach')
+      return act(started,{kind:'do',op:'read',actor:'user',tab:'main'})
+    }
     case 'guide':{
       if(s.status==='checking')return s
-      if(!a.enabled)return {...s,guide:false,plan:undefined,control:'manual',epoch:s.epoch+1}
+      if(!a.enabled)return {...s,guide:false,plan:undefined,agentId:undefined,teaching:undefined,control:'manual',epoch:s.epoch+1}
       if(s.guide)return s
       if(s.source.revision==='local'&&!a.source)return s
       const base=a.source?{...fresh(a.source),work:s.work,app:s.app,epoch:s.epoch}:s
@@ -251,15 +295,20 @@ function reduce(s:State,a:Action):State{
       const clean=fresh(s.source)
       return {...clean,epoch:s.epoch+1,speed:s.speed,work:{...s.work,ledger:{},sheet:'ledger',thread:'',db:clean.work.db}}
     }
-    case 'start':return valid(a.message)&&s.status!=='checking'?begin(s,a.message,a.round):s
+    case 'start':return valid(a.message)&&s.status!=='checking'?begin({...s,teaching:undefined,guide:true},a.message,a.round):s
     case 'control':{
       if(!s.guide||s.status==='checking')return s
       const work=a.value==='play'?{...s.work,sheet:'ledger' as const,thread:'',
-        db:{...s.work.db,ran:undefined,editor:false,table:'orders' as const,filter:s.query}}:s.work
+        db:{...s.work.db,ran:undefined,order:undefined,editor:false,table:'orders' as const,filter:s.query}}:s.work
       return {...s,work,control:a.value,issue:s.status==='working'?undefined:s.issue}
     }
     case 'speed':return [0.75,1,2,4].includes(a.value)?{...s,speed:a.value}:s
     case 'do':return act(s,a)
+    case 'bind':
+      // An approval belongs only to the exact row and recipe that Factory tested.
+      if(!s.guide||s.agentId||s.status!=='finished'||!a.id||s.source.revision!==a.source||
+        s.rows.at(-1)?.fingerprint!==a.fingerprint||!a.recipe.length||s.recipe.join()!==a.recipe.join())return s
+      return {...s,agentId:a.id}
     case 'planned':
       if(!s.guide||s.epoch!==a.epoch||s.status!=='planning')return s
       if(a.value.revision!==s.source.revision||!a.value.requestId||a.value.actions[0]!=='read'

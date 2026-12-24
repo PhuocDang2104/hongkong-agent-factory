@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
+import { recorderWorkspaceEnabled } from '../../deployment'
+import { draftCanvas,home,reviewDraft } from '../../assistant/agents'
+import { ReviewAgent } from '../../assistant/ReviewAgent'
 import { LanguageProvider, useLanguage } from '../../language'
 import { request } from '../flow'
 import { useTeaching, type Teaching } from './session'
@@ -31,6 +34,14 @@ function Practice({context}:{context:Context}) {
 function Content({studio:s}:{studio:Teaching}) {
   const {mode,capture,catalog,draft,job,book,log}=s
   const {t}=useLanguage()
+  const [review,show]=useState(false)
+  const save=recorderWorkspaceEnabled&&draft?.spec&&<>
+    <button className="lr-primary" onClick={()=>show(true)} disabled={s.busy}>
+      {t('Lưu thành agent','Save as agent')}<ArrowUpRight/>
+    </button>
+    {review&&<ReviewAgent source={reviewDraft(draft)} initialTitle={draft.suggestion.title}
+      close={()=>show(false)}/>}
+  </>
   switch(mode){
     case 'home':return <Home capture={capture} book={book} voice={s.voice} open={()=>s.go('record')} disabled={s.busy}/>
     case 'catalog':return <CatalogView catalog={catalog}/>
@@ -39,12 +50,14 @@ function Content({studio:s}:{studio:Teaching}) {
       send={proof=>void s.interpret(s.text,proof)} discard={s.discard} busy={s.busy}/>
     case 'journal':return <JournalView book={book} log={log} catalog={catalog} choose={s.choose}/>
     case 'proposal':return draft&&<>
-      <Proposal draft={draft} catalog={catalog} submit={s.submit} busy={s.busy}/>
+      <Proposal draft={draft} catalog={catalog} submit={s.submit} busy={s.busy} save={save}/>
       <details className="lr-forget"><summary>{t('Quản lý bản nháp','Manage draft')}</summary>
         <button disabled={s.busy} onClick={s.forget}><Trash2/>{t('Xóa bản nháp và chat','Erase draft and chat')}</button></details>
     </>
-    case 'review':return job&&<Review selection={s.selection} selectResult={s.selectResult} job={job} catalog={catalog} advance={s.advance} run={s.run} busy={s.busy||s.previousChanged}
+    case 'review':return job&&<><Review selection={s.selection} selectResult={s.selectResult} job={job} catalog={catalog} advance={s.advance} run={s.run} busy={s.busy||s.previousChanged}
       edit={sameRevision(draft,job.trace.draft)?()=>s.go('proposal'):undefined}/>
+      {sameRevision(draft,job.trace.draft)&&save&&<div className="lr-submit">{save}</div>}
+    </>
   }
 }
 
@@ -53,6 +66,13 @@ function Studio({context}:{context:Context}) {
   const {t,language,setLanguage,vi}=useLanguage()
   const {mode,recording}=s
   const extension=useExtension(mode==='browser')
+  const options=new URLSearchParams(location.search)
+  const fromAssistant=recorderWorkspaceEnabled&&options.get('from')==='pa'
+  const handoff=fromAssistant&&mode==='proposal'&&!!s.draft?.spec&&
+    !['proposal','review'].includes(options.get('tool')??'')
+  const compact=fromAssistant&&!recording&&!(mode==='journal'&&s.log.active)&&
+    !(mode==='proposal'&&s.draft?.suggestion.state==='clarify')
+  const back=recorderWorkspaceEnabled?home(language):'/?view=agents&lang='+language
   function nav(modeId:Mode,label:string,icon:React.ReactNode) {
     return <button aria-current={mode===modeId?'page':undefined} disabled={recording||s.busy} onClick={()=>s.go(modeId)}>{icon}{label}</button>
   }
@@ -61,45 +81,50 @@ function Studio({context}:{context:Context}) {
       document.querySelector('.lr-assistant')?.scrollIntoView({block:'start'})
     }
   },[mode,s.draft])
+  useEffect(()=>{
+    if(handoff)location.replace(draftCanvas(language,s.draft))
+  },[handoff,language,s.draft])
+  if(handoff)return <div className="lr-empty" role="status"><LoaderCircle className="lr-spin"/>
+    {t('Đang mở bản nháp…','Opening draft…')}</div>
   return <>
     <header className="lr-header">
       <div>
-        <a href={recording?undefined:'/?view=agents&lang='+language} className="lr-brand"><Wordmark/></a>
+        <a href={recording?undefined:back} className="lr-brand"><Wordmark/></a>
         <span className="lr-divider"/><b>Skill Recorder</b>
         <span className="lr-test">{t('Thử nghiệm','Test')}</span>
         <div className="lr-header-end">
-          {!recording&&<a className="lr-agents" href={'/?view=agents&lang='+language}><ArrowLeft/>{t('Về Agent','Agents')}</a>}
+          {!recording&&<a className={fromAssistant?'lr-pa-back':'lr-agents'} href={back}><ArrowLeft/>{recorderWorkspaceEnabled?t('Trợ lý','Assistant'):t('Về Agent','Agents')}</a>}
           <button disabled={s.voice.enabled} aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         </div>
       </div>
     </header>
-    <div className="lr-layout">
+    <div className="lr-layout" data-focus={compact}>
       <div className="lr-left">
-        <nav aria-label={t('Công cụ','Tools')}>
+        {!fromAssistant&&<nav aria-label={t('Công cụ','Tools')}>
           {nav('home',t('Ghi thao tác','Record'),<CircleDot/>)}
           {nav('browser',t('Agent web','Browser agents'),<Puzzle/>)}
           {nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
           {nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
           {s.draft&&nav('proposal',t('Bản nháp','Draft'),<NotebookPen/>)}
           {s.job&&!s.previousChanged&&nav('review',t('Duyệt','Review'),<FileStack/>)}
-        </nav>
+        </nav>}
         {s.error && <div className="lr-error" role="alert">{s.error}
           {s.stale&&<button onClick={()=>location.reload()}><RefreshCcw/>{t('Tải lại','Reload')}</button>}</div>}
         <main aria-busy={s.busy}>
-          {mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
+          {!fromAssistant&&mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
             <ChevronLeft/>{t('Ghi mới','New recording')}</button>}
           {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s}/>}
-          {(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&
+          {!fromAssistant&&(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&
             <BrowserShortcut link={extension} open={()=>s.go('browser')}/>}
         </main>
-        {!recording&&<footer className="lr-links">
+        {!fromAssistant&&!recording&&<footer className="lr-links">
           <a href={'/?view=recorder&sheet=incidents&lang='+language} target="_blank" rel="noopener noreferrer">
             <BookOpen/>{t('Mở bảng mẫu ở tab khác','Open practice in a new tab')}<ArrowUpRight/></a>
           <a href={'/?view=recorder&recipe=invoice&lang='+language}>
             <AudioLines/>{t('Bài hướng dẫn hóa đơn','Guided invoice exercise')}<ArrowUpRight/></a>
         </footer>}
       </div>
-      <Assistant studio={s} extension={extension.status}/>
+      <Assistant studio={s} compact={compact} extension={extension.status}/>
     </div>
   </>
 }

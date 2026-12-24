@@ -5,7 +5,10 @@ import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
 export type AppView = {
-  page:Mode|'canvas'|'workspace'
+  page:Mode|'canvas'|'workspace'|'assistant'|'agent'
+  saved?:string
+  receipt?:string
+  history_run?:boolean
   section?:string
   agent?:string
   draft?:Revision|null
@@ -19,7 +22,7 @@ type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
   memory:Note|null;proposal:Offer|null
 }
-export type ChatTurn = Response & {id:string;user:string;applied?:boolean}
+export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision}
 type Thread = {id:string;turns:ChatTurn[]}
 type Library = {selected:string;threads:Thread[];notes:string[]}
 const blank=():Thread=>({id:crypto.randomUUID(),turns:[]})
@@ -33,7 +36,10 @@ function load(key:string):Library {
   const fallback=temporary.get(key)
   if(fallback)return fallback
   try {
-    const value=JSON.parse(localStorage.getItem(key)??'null')
+    let raw:string|null
+    try{raw=localStorage.getItem(key)}
+    catch{raw=sessionStorage.getItem(key)}
+    const value=JSON.parse(raw??'null')
     if(value&&Array.isArray(value.threads)&&value.threads.some((x:Thread)=>x.id===value.selected)
        &&value.threads.every((x:Thread)=>typeof x.id==='string'&&Array.isArray(x.turns)
          &&x.turns.every(t=>typeof t.user==='string'&&typeof t.reply==='string'&&Array.isArray(t.tools)))
@@ -81,7 +87,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     try {
       localStorage.setItem(key,JSON.stringify(next))
       temporary.delete(key);warn(false)
-    } catch {temporary.set(key,next);warn(true)}
+    } catch {
+      temporary.set(key,next)
+      try{sessionStorage.setItem(key,JSON.stringify(next))}catch{ /* Memory only */ }
+      warn(true)
+    }
     update(next)
   }
   function switchTo(next:Library){
@@ -148,7 +158,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     return command('adopt',async signal=>{
       const draft=await request<Draft>('learn/adopt',{ticket:proposal.ticket},signal)
       if(signal.aborted||key!==conversationKey())return
-      change(turns.map(item=>item===turn?{...item,proposal:null,applied:true}:item))
+      change(turns.map(item=>item===turn?{...item,proposal:null,applied:true,adopted:{id:draft.id,version:draft.version}}:item))
       onAdopt(draft)
     })
   }

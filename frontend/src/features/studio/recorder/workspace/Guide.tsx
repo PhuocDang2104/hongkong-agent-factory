@@ -5,10 +5,11 @@ import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import type {Panel} from './Panels'
 import type {usePlayback} from './Playback'
-import {another,money,next,selected,signed,type Command} from './model'
+import {another,money,next,recorded,selected,type Command} from './model'
 import {cue,explains,label} from './story'
 import {useGuidePosition} from './useGuidePosition'
 import {Pip} from './Pip'
+import {detail} from '../../assistant/agents'
 
 type Props=Desk&{open:(panel:Panel)=>void;playback:ReturnType<typeof usePlayback>;target?:Command}
 
@@ -41,6 +42,9 @@ function Options({s,room,open,playback}:Props){
         if(menu.current)menu.current.open=false
         open('reset')
       }}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>
+      {s.round==='teach'&&s.status==='finished'&&another(s)&&
+        <button onClick={()=>{if(menu.current)menu.current.open=false;room.perform('another')}}>
+          <ArrowRight/>{t('Thử hóa đơn tiếp theo','Try the next invoice')}</button>}
       {s.plan&&<small className="guide-source">ATOMS · {s.plan.model}</small>}
       <div className="wk-buffer">{s.steps.includes('read')&&<>
         <span>{s.message.invoice} · {s.message.code}</span><span>{money(s.message.billed)} ₫</span>
@@ -52,7 +56,8 @@ function Options({s,room,open,playback}:Props){
 
 export function Guide(props:Props){
   const {s,room,open,target}=props
-  const {t}=useLanguage()
+  const saved=s.agentId
+  const {t,language}=useLanguage()
   const op=next(s)
   const story=cue(s,t)
   const planning=s.status==='planning'
@@ -61,24 +66,27 @@ export function Guide(props:Props){
   const canDrive=s.status==='working'||op==='another'
   const playing=s.control==='play'&&canDrive
   const result=s.rows.at(-1)
+  const edited=result&&recorded(s,result.line)?.changed
+  const final=finished&&result&&op!=='another'
   const step=Math.min(10,s.steps.length+Number(!finished&&!s.issue&&!busy))
   const handoff=op==='another'
-  const agent=!manual&&(!!s.plan||planning||s.issue==='planner'||handoff)
+  const agent=!manual&&(s.status==='ready'||!!s.plan||planning||s.issue==='planner'||handoff)
   const motion=busy?'thinking':playing&&target&&!handoff?'working':'idle'
   const stage=s.issue??(finished?'result':manual?'manual':agent?op:'example')
   const [override,setOverride]=useState<{stage?:string;show:boolean}>()
   const [pinned,pin]=useState(false)
   const [hover,over]=useState(false)
   const visible=handoff||(override&&override.stage===stage?override.show:
-    (!room.pane||room.pane===s.app)&&(!manual||!!s.issue)&&explains(s))
+    (!room.pane||room.pane===s.app)&&(!manual||!!s.issue||s.round==='teach')&&explains(s))
   const expanded=visible&&(pinned||hover)
   const home=useRef<HTMLButtonElement>(null)
   const coach=useRef<HTMLDivElement>(null)
   const toggle=useRef<HTMLButtonElement>(null)
-  useGuidePosition({coach,visible,target,line:s.line,app:room.pane??s.app,human:!agent})
+  useGuidePosition({coach,visible,target,line:s.line,app:room.pane??s.app,human:!agent&&!finished})
   const controls=t('Điều khiển phát','Playback controls')
   const fold=t('Thu gọn hướng dẫn','Hide guidance')
-  const who=agent?'ATOMS':manual?t('Bạn tự làm','Your turn'):t('Người dùng','User demo')
+  const who=agent?'ATOMS':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
+    manual?t('Bạn tự làm','Your turn'):t('Người dùng','User demo')
   const transport=manual?t('Giao lại cho PA','Let PA continue'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
   function display(show:boolean){
     setOverride({stage,show})
@@ -94,7 +102,7 @@ export function Guide(props:Props){
     <button className="guide-home" ref={home} aria-expanded={handoff?expanded:visible} aria-controls={handoff?'guide-actions':'guide-content'}
       aria-label={handoff?controls+' · ATOMS':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
       title={handoff?controls:visible?fold:t('Hiện hướng dẫn','Show guidance')} onClick={()=>handoff?toggle.current?.click():display(!visible)}>
-      {agent?<Pip motion={motion}/>:<UserRound/>}<b>{who}</b><small>{planning?'…':step+'/10'}</small>
+      {agent?<Pip motion={motion}/>:<UserRound/>}<b>{who}</b><small>{s.status==='ready'?'':planning?'…':step+'/10'}</small>
     </button>
     <button className="wk-play" disabled={!canDrive} aria-label={transport} title={transport+' · '+t('Phím cách','Space')} onClick={play}>
       {icon}{manual&&<span>{t('Giao lại','Hand back')}</span>}
@@ -120,9 +128,11 @@ export function Guide(props:Props){
         </div>
         <div className="wk-caption" aria-live="polite" aria-atomic="true">
           {handoff&&<h2>{story.title}</h2>}
-          <p>{story.body} {manual&&op&&op!=='another'&&<em>{t('Chọn','Select')} “{label(op,t)}”</em>}</p>
-          {finished&&result&&!handoff&&<small>{result.row.invoice} · {signed(result.row.delta)} ₫</small>}
+          <p>{final&&edited?t('Dòng đã sửa thủ công. Hãy thử lại để kiểm tra trước khi lưu.','This row has manual edits. Run a new challenge to verify it before saving.'):story.body} {manual&&op&&op!=='another'&&<em>{t('Chọn','Select')} “{label(op,t)}”</em>}</p>
+          {final&&!edited&&s.round==='teach'&&<small>{t('Đã ghi','Recorded')} · {result.steps.length} {t('thao tác','actions')}</small>}
         </div>
+          {s.status==='ready'&&<button className="wk-primary" onClick={()=>open('challenge')}>
+            {t('Nhập hóa đơn mới','Enter an invoice')}<ArrowRight/></button>}
           {s.status==='blocked'&&<button className="wk-primary" onClick={()=>{
             if(s.issue==='network'||s.issue==='planner')room.send({kind:'retry'})
             else if(s.issue==='stale')location.reload()
@@ -130,8 +140,15 @@ export function Guide(props:Props){
             else open('challenge')
           }}>{s.issue==='network'||s.issue==='planner'?t('Thử lại','Retry'):s.issue==='stale'||s.issue==='limit'?t('Bắt đầu lại','Restart'):
             t('Thay dữ liệu','Edit input')}<ArrowRight/></button>}
-          {finished&&another(s)&&<button className="wk-primary" data-work="another" onClick={()=>room.perform('another')}>
-            {s.round==='lesson'?t('Xem ATOMS làm việc','Watch ATOMS work'):t('Hóa đơn tiếp theo','Next invoice')}<ArrowRight/></button>}
+          {final&&!room.pane&&<div className="wk-finale" data-saved-agent={!!saved}>
+            <button className={s.round==='challenge'&&!edited&&!saved?'wk-quiet':'wk-primary'} onClick={()=>open('challenge')}>
+              <FlaskConical/>{s.round==='challenge'?t('Thử dữ liệu khác','Try other data'):t('Thử thách ATOMS','Challenge ATOMS')}</button>
+            {saved?<a href={detail(language,saved)}>{t('Mở agent','Open agent')}<ArrowRight/></a>:
+              <button className={s.round==='challenge'?'wk-primary':'wk-quiet'} disabled={edited}
+                onClick={()=>open('save')}>{t('Lưu thành agent','Save as agent')}<ArrowRight/></button>}
+          </div>}
+          {finished&&handoff&&another(s)&&<button className="wk-primary" data-work="another" onClick={()=>room.perform('another')}>
+            {t('Xem ATOMS làm việc','Watch ATOMS work')}<ArrowRight/></button>}
         </div>
         <div id="guide-actions" className="guide-actions" hidden={!expanded}>
           {canDrive&&<button aria-label={transport+' · '+t('Hướng dẫn','Guide')} title={transport} onClick={play}>{icon}</button>}

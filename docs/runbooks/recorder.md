@@ -12,6 +12,19 @@ Riêng với bản SSH, khi máy đã có alias SSH được cấp quyền và c
 ssh -N -T -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:8104:127.0.0.1:8104 gcloud_phuoc
 ```
 
+## Thử từ trợ lý trên 8104
+
+Mở [trang giới thiệu](http://127.0.0.1:8104/?lang=vi) và bấm **Trải nghiệm ngay**. Khách đi thẳng vào [Trợ lý](http://127.0.0.1:8104/?view=pa&lang=vi). Đăng nhập vẫn ở trong menu. Dùng cùng trình duyệt, hồ sơ, địa chỉ và cổng để mở lại agent đã lưu.
+
+1. **Xem demo** phát phần người dùng làm mẫu với HD-001, rồi ATOMS tra PO-008 cho HD-008. Mức chênh là +80.000 ₫. Bấm **Thử thách ATOMS** tại bảng, nhập HD-422, PO-009 và 80550000. Với chiều Hóa đơn − Giá trị PO, dòng mới phải chênh +550.000 ₫. Có thể tạm dừng và tự thao tác.
+2. **Dạy bằng thao tác** mở Sheet1 trống. Chỉ bắt đầu thu các bước mẫu khi bấm ghi. Chọn **Ghi từ hóa đơn** để sao chép thông tin từ Messages và làm lần lượt đến lúc ghi dòng. Hoặc chọn **Ghi từ Database**, mở **SQL**, bấm **Ví dụ**, **Chạy SQL** rồi **Đưa sang Sheets**. Trong D2 nhập `=B2-C2`, nhấn Enter và bấm **Dừng và xem**. Một công thức cùng hàng ở cột liền kề sẽ được áp dụng cho cả bảng. Có thể dùng Workspace mà không ghi.
+3. Có thể nhập “Tạo quy trình lọc sự cố được xác nhận từ 15 phút trở lên, sắp xếp giảm dần theo thời gian xác nhận, giữ đủ cột”. Bấm **Tạo bản nháp** để xem Canvas. Dấu cộng dưới ô chat mở các công cụ ghi màn hình, video, tiện ích và nguồn dữ liệu. Pip trên Canvas và Workspace mở lại cuộc trò chuyện.
+4. **Lưu thành agent** yêu cầu Factory kiểm thử trên hai bộ dữ liệu. Xem quy tắc, kết quả, đặt tên rồi **Xác nhận và lưu**. **Agent của tôi** cho phép chạy lại, thử dữ liệu khác và chỉnh một bản sao. Với agent đối soát hóa đơn, chọn **Ở lại đây** sau khi lưu để giữ nguyên bảng rồi thử hóa đơn khác. Mỗi lượt xác minh thành công được ghi vào lịch sử của agent vừa lưu. Từ **Agent của tôi** cũng có thể mở lại Workspace để thử trên bảng mới. Từ Canvas, **Lịch sử** mở các hoạt động gần đây của riêng agent này. Chọn **Lượt chạy** để xem một kết quả cũ và hỏi PA. Dùng **Mở bản hiện tại** nếu muốn chạy lại hoặc chỉnh bản sao. Chọn dấu × cạnh tên agent để xem chung trong **Hoạt động**.
+
+Các thao tác trong Workspace chỉ chạy trên dữ liệu mô phỏng. Trình ghi bảng nhận các bước đơn giản trên orders và invoices, gồm điều kiện lọc, sắp xếp, giới hạn dòng, chọn cột và công thức số học hai cột. Những thao tác khác vẫn dùng được trong giới hạn của từng ứng dụng. Xem lại các bước và kết quả trước khi duyệt. Dữ liệu tự nhập, SQL thô và nội dung tin nhắn tự gõ không được gửi tự động làm bằng chứng. Chỉ dùng dữ liệu giả lập khi tự nhắn PA hoặc chia sẻ màn hình.
+
+Agent đã duyệt và lịch sử chạy nằm trong volume riêng `pa_agents` của `vnpt-factory-test`. Trình duyệt giữ mã phiên theo vai trò. Xóa dữ liệu trang hoặc đổi trình duyệt sẽ mất đường truy cập của khách. Lịch sử chat ở phía trình duyệt. Bản nháp chưa lưu và lần kiểm thử đang chờ duyệt chỉ ở bộ nhớ của dịch vụ. Chạy agent tạo biên nhận trong môi trường thử, không ghi ra bảng hay hệ thống bên ngoài. Không mở các API thư viện này trên bản công khai.
+
 ## Workspace tương tác
 
 [Mở Workspace](http://127.0.0.1:8104/?view=workspace&lang=vi) trên server test. Có thể vào từ **Xem PA làm việc trong Workspace** trên trang Skill Recorder. Chỉ dùng dữ liệu mô phỏng. Bấm **Xem thao tác mẫu** hoặc đợi hết đếm ngược. Không cần cài tiện ích, bật mic hay chia sẻ màn hình.
@@ -161,10 +174,14 @@ git archive HEAD -- .dockerignore backend frontend assets infra contracts fixtur
 git apply --directory="$path" "qa/pa-$h.patch"
 install -m 700 "$path/scripts/vnpt-gcp" "qa/vnpt-gcp-$h"
 git rev-parse HEAD > "$path.base"
-for step in api compat web display-tools deploy free workspace chatcheck extension examples surface learn qa regression; do
+for step in api compat web display-tools deploy ux free workspace chatcheck extension examples surface learn qa regression; do
   bash "qa/vnpt-gcp-$h" "recorder-$step" "$h"
 done
 ```
+
+`recorder-ux` kiểm tra đường vào cho khách, Workspace trống, dạy bằng bảng và công thức, phiên riêng, duyệt và lịch sử của nhiều agent. Khi được phép dùng model thật với dữ liệu mô phỏng, `recorder-uxlive` kiểm tra thêm đường đi từ demo, hội thoại, video và thao tác thủ công qua Factory, lưu, chạy và xem lại kết quả.
+
+Khi chỉ thay giao diện, sau khi build và kiểm thử cả hai image, dùng bước `refresh-web` thay cho `deploy` trên 8104. Lệnh kiểm tra phiên bản web đang chạy, mã backend, hai tệp cấu hình Recorder, tình trạng dịch vụ, từng lớp và cấu hình image API. Nếu có sai khác, bước này dừng trước khi thay web. Cách cập nhật này giữ nguyên dịch vụ Recorder và đồ thị, nên phiên ghi và bản nháp đang mở vẫn còn trên server. Tải lại web sau khi hoàn tất lượt thao tác đang dở để nhận giao diện mới.
 
 `recorder-chatcheck` kiểm tra giao diện và bộ nhớ bằng phản hồi giả trong Chrome. `recorder-conversation` chạy thêm các kịch bản dùng Sol thật trên Canvas, Recorder và màn hình Duyệt với dữ liệu mô phỏng.
 

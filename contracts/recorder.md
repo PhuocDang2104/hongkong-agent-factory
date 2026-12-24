@@ -53,6 +53,43 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   but cannot commit a row or change a Factory approval. Recording or replay never alters the user's
   active Recorder draft or live agent.
 
+## Assistant, recordings and saved agents on the isolated test site
+
+* The existing tour remains the root page. Try now opens /?view=pa in the guest scope. Sign-in
+  is optional. The assistant, My agents and Activity share a shell. The library retains only
+  approved sandbox programs for the active browser session key and employee partition.
+  Switching roles must not disclose other agents, chat or receipts.
+* Watch demo enters the existing guided Workspace. Teach by doing opens /?view=workspace&mode=teach
+  with fresh local work, no countdown and no media acquisition. Recording starts by explicit action.
+  A recording can use the existing ten invoice bindings or bounded table operations on synthetic
+  data. Do not send arbitrary SQL, message text, clipboard contents or arbitrary cell values.
+  Manual edits invalidate the corresponding visible proof until rechecked. Free mode remains local.
+* POST /api/pa/learn/agents/review takes a verified Workspace fingerprint from this session,
+  a structured table demonstration, a specific Recorder draft revision or an edit to a saved
+  program. Compile against the current catalog, use the existing Factory department graph to
+  test two batches, and stop at TESTED. The invoice transform captures the demonstrated
+  subtraction direction, without pinning one PO or invoice amount. Never replace the active
+  Recorder draft on this path.
+* POST /api/pa/learn/agents/save accepts a short-lived review ID, exact digest, name and explicit
+  approval. Verify session, revision, catalog and test report again before release. A successful
+  transaction returns the persisted agent. A retry cannot create a second copy. Agent definitions
+  are immutable. Changes need fresh testing and approval before saving a separate copy.
+* GET /api/pa/learn/agents and GET /api/pa/learn/agents/{id} return only the current session's
+  library, a draft summary when available, latest runs and up to 100 recent activities.
+  GET /api/pa/learn/agents/{id}?receipt={run} retrieves exactly the selected run. Its rows
+  supply the assistant's read_results tool for the selected activity. Other sessions cannot
+  resolve the agent or run. Draft links pin both ID and version. Reject changes to the current
+  run while answering unless the user explicitly opened a historical receipt.
+  POST /api/pa/learn/agents/{id}/run accepts the digest and
+  request ID, with sample/changed data or a new synthetic invoice for a recorded invoice rule.
+  Recompile pins, run the LangGraph executable, and commit a sandbox receipt. A retry returns
+  the same result. Unknown orders, stale bindings and foreign IDs never produce a receipt.
+  Removal requires the exact saved revision and a separate user action. Store neither raw
+  media, chat, session IDs in logs nor user-edited arbitrary data. No live connector writes.
+* The private console, Enterprise and public HTTPS build do not expose these routes. The test
+  library survives service restarts in a dedicated Docker volume. Clearing browser storage
+  loses the session key. Agent state never shares the public Studio database.
+
 ## Shared conversation
 
 * POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas

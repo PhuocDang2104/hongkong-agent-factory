@@ -15,7 +15,7 @@ export function useTeaching(initial:Context) {
     const route=new URLSearchParams(location.search).get('tool')
     if(route==='proposal'&&initial.draft)return 'proposal'
     if(route==='review'&&initial.job)return 'review'
-    return route==='browser'?'browser':'home'
+    return route==='browser'||route==='catalog'||route==='journal'?route:'home'
   })
   const [chatBusy,lockChat]=useState(false)
   const [selection,selectResult]=useState<{batch:Batch;edit?:Edit}>({batch:initial.job?.result?.code??'changed',edit:initial.job?.result?.edit})

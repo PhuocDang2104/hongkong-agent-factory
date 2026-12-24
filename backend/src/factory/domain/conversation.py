@@ -12,7 +12,10 @@ class ViewRef(Strict):
 
 
 class View(Strict):
-    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser", "workspace"]
+    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser", "workspace", "assistant", "agent"]
+    history_run: bool = False
+    saved: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+    receipt: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     section: str = Field(default="", max_length=64)
     agent: str = Field(default="", max_length=1600)
     role: str = Field(default="", max_length=80)

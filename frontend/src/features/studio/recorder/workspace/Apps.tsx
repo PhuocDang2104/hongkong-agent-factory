@@ -107,7 +107,8 @@ function Messages({s,room}:Desk){
                 <button className="msg-attachment" onClick={()=>{pause();show(!details)}}>
                   <FileText/><span>{m.invoice}_{supplier}.pdf<small>PDF · {t('Xem trước','Preview')}</small></span><ChevronRight/>
                 </button>
-                {guide?<Cmd room={room} s={s} op="read" style="msg-copy">
+                {s.teaching?.active?<button className="msg-copy" onClick={()=>room.send({kind:'invoice',message:m})}>
+                  <Copy/>{t('Sao chép thông tin','Copy details')}</button>:guide?<Cmd room={room} s={s} op="read" style="msg-copy">
                   {copied?<Check/>:<Copy/>}{copied?t('Đã sao chép','Copied'):t('Sao chép thông tin','Copy details')}</Cmd>:
                   <CopyButton style="msg-copy" title={t('Sao chép thông tin','Copy details')} value={[m.invoice,m.code,m.billed].join('\t')}/>}
                 {s.guide&&m!==s.message&&<button onClick={()=>room.send({kind:'start',round:'teach',message:m})}>

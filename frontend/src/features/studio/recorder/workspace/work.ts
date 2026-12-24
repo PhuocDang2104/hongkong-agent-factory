@@ -1,10 +1,11 @@
+import {scoped} from '../../employee'
 import {columns,rowCount,maxText,type Cells} from './formula'
 import type {Source,App} from './model'
 import {example,type Table} from './query'
 
 export type Sheet='blank'|'ledger'
 export type Chat={thread:string;text:string;at:number;id:string}
-export type QueryView={table:Table;filter:string;sql:string;ran?:string;editor:boolean}
+export type QueryView={table:Table;filter:string;sql:string;ran?:string;editor:boolean;order?:{name:string;direction:1|-1}}
 export type Work={
   blank:Cells;ledger:Cells;sheet:Sheet;title:string;thread:string;sent:Chat[];drafts:Record<string,string>
   db:QueryView
@@ -63,13 +64,13 @@ export function applyChange(w:Work,c:Change):Work{
 
 // Only the owner stores work. Guide steps, provider state and graph receipts are never
 // restored as trusted inputs. Other tabs always join the live room.
-const key='atoms.workspace.free.v1'
-export function remember(work:Work,app:App){
-  try{sessionStorage.setItem(key,JSON.stringify({work,app}));return true}catch{return false}
+const workKey=(scratch:boolean)=>scoped(scratch?'atoms.workspace.practice.v1':'atoms.workspace.free.v1')
+export function remember(work:Work,app:App,scratch=false){
+  try{sessionStorage.setItem(workKey(scratch),JSON.stringify({work,app}));return true}catch{return false}
 }
-export function restore():{work:Work;app:App}|undefined{
+export function restore(scratch=false):{work:Work;app:App}|undefined{
   try{
-    const data=JSON.parse(sessionStorage.getItem(key)??'null')
+    const data=JSON.parse(sessionStorage.getItem(workKey(scratch))??'null')
     const w=data?.work
     if(!w||!['messages','sheets','database'].includes(data.app)||!['blank','ledger'].includes(w.sheet)||
       !w.db||!['orders','invoices'].includes(w.db.table)||!w.drafts||!Array.isArray(w.sent))return

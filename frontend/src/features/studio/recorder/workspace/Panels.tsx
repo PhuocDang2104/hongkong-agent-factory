@@ -1,19 +1,23 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowRight, CircleAlert, Dices, FlaskConical, X} from 'lucide-react'
 import {useLanguage} from '../../language'
-import {SharedAssistant} from '../../SharedAssistant'
-import {another,appOf,isApp,money,sign,signed,valid,type Command,type Message,type State} from './model'
+import {AssistantDrawer} from '../../assistant/AssistantDrawer'
+import {draftCanvas} from '../../assistant/agents'
+import {ReviewAgent} from '../../assistant/ReviewAgent'
+import {programForTable} from './training'
+import {TeachingHelp} from './TeachingTools'
+import {another,appOf,isApp,money,recorded,sign,signed,valid,type Command,type Message,type State} from './model'
 import {label,cue} from './story'
 import type {Desk} from './Apps'
 
-export type Panel='challenge'|'trace'|'assistant'|'reset'|'teach'
+export type Panel='challenge'|'trace'|'assistant'|'reset'|'teach'|'save'|'finish'
 export function newInvoice(s:State):Message{
   const base=another(s)??s.practice[0]
   let n=100+s.rows.length
   while(s.rows.some(r=>r.row.invoice==='HD-'+n))n++
   return {...base,invoice:'HD-'+n}
 }
-function Modal({title,children,close,chat=false}:{title:string;children:ReactNode;close:()=>void;chat?:boolean}){
+function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const {t}=useLanguage()
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
@@ -22,7 +26,7 @@ function Modal({title,children,close,chat=false}:{title:string;children:ReactNod
     dialog.showModal()
     return ()=>{dialog.close();if(before instanceof HTMLElement)before.focus({preventScroll:true})}
   },[])
-  return <dialog ref={ref} className={'wk-modal'+(chat?' wk-help':'')} aria-label={title}
+  return <dialog ref={ref} className="wk-modal" aria-label={title}
     onClick={e=>{if(e.currentTarget===e.target)close()}}
     onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();close()}}}>
     <div>
@@ -60,7 +64,8 @@ function Challenge({s,room,close}:{close:()=>void}&Desk){
   }}>
     <p>{s.recipe.length?t('ATOMS sẽ áp dụng các bước đã học cho tin nhắn mới. Thứ tự đơn mua sẽ được đảo để kiểm tra cách tra cứu.',
       'ATOMS will use the learned steps on a new message with the order list reversed.'):
-      t('Chưa có bản ghi hoàn chỉnh. ATOMS sẽ dùng quy trình mẫu.','No complete recording yet. PA will use the sample workflow.')}</p>
+      t('Chưa có bản ghi hoàn chỉnh. ATOMS sẽ dùng quy trình mẫu.','No complete recording yet. PA will use the sample workflow.')}
+      {s.agentId&&t(' Kết quả đã xác minh sẽ được lưu trong Hoạt động.',' Verified results will appear in Activity.')}</p>
     <div className="wk-presets">
       <button type="button" onClick={()=>pick('large')}>{t('Lệch 5,2 triệu','5.2M over')}</button>
       <button type="button" onClick={()=>pick('missing')}>{t('Thiếu PO','Missing PO')}</button>
@@ -114,18 +119,45 @@ function Recording({s}:Desk){
 type Props=Desk & {panel:Panel;close:()=>void;waiting:boolean}
 export function Panels({panel,close,room,s,waiting}:Props){
   const {t,language}=useLanguage()
+  const tableSaved=useRef(false)
+  if(panel==='save'){
+    const row=s.rows.at(-1)
+    if(!row||s.status!=='finished'||room.pane||recorded(s,row.line)?.changed){
+      return <Modal title={t('Dữ liệu đã thay đổi','Data has changed')} close={close}>
+        <p>{t('Hãy chạy lại một lượt để xác minh dòng vừa sửa.','Run another challenge to verify the edited row.')}</p></Modal>
+    }
+    return <ReviewAgent key={row.fingerprint} source={{kind:'workspace',fingerprint:row.fingerprint}}
+      initialTitle={t('Đối soát hóa đơn','Invoice reconciliation')} close={close} onSaved={agent=>room.attach(agent,row.fingerprint)}
+      hint={t('Vừa kiểm tra','Just verified')+' · '+row.row.invoice+' / '+row.row.code+' · '+signed(row.row.delta)+' ₫'}/>
+  }
+  if(panel==='finish'){
+    const program=programForTable(s)
+    if(!program||room.pane)return <TeachingHelp s={s} room={room} close={close}/>
+    return <ReviewAgent key={JSON.stringify(program)} source={{kind:'table',revision:s.source.revision,program}}
+      initialTitle={t('Tổng hợp đơn mua','Purchase order report')} close={()=>{
+        if(tableSaved.current)room.send({kind:'finishTeaching'})
+        close()
+      }} onSaved={()=>{tableSaved.current=true}}/>
+  }
   const titles={challenge:t('Thử thách PA','Challenge PA'),trace:t('Bản ghi thao tác','Recording'),
     assistant:t('Hỏi trợ lý','Ask PA'),reset:t('Xem lại từ đầu?','Start over?'),teach:t('Tự ghi một quy trình','Record a workflow')}
   const m=s.message
-  return <Modal title={titles[panel]} close={close} chat={panel==='assistant'}>
-    {panel==='challenge'?<Challenge s={s} room={room} close={close}/>:
-      panel==='trace'?<Recording s={s} room={room}/>:
-      panel==='assistant'?<SharedAssistant disabled={waiting} intro={waiting?t('Mình đang dừng thuyết minh…','Pausing narration…'):t('Bạn muốn hỏi về bước đang xem hay kết quả đối soát?', 'Ask about this step or the reconciliation result.')} context={'Workspace · '+label(room.pane??s.app,t)}
-        view={{page:'workspace',section:room.pane??s.app,agent:JSON.stringify({
+  if(panel==='assistant')return <AssistantDrawer close={close} disabled={waiting}
+        intro={waiting?t('Mình đang dừng thuyết minh…','Pausing narration…'):s.teaching?
+          t('Bạn muốn làm mẫu công việc nào?','Which task would you like to demonstrate?'):
+          t('Bạn muốn hỏi về bước đang xem hay kết quả đối soát?', 'Ask about this step or the reconciliation result.')}
+        context={'Workspace · '+label(room.pane??s.app,t)}
+        view={{page:'workspace',section:room.pane??s.app,agent:JSON.stringify(s.teaching?{
+          activeRecording:s.teaching.active,source:s.teaching.table?.table,program:programForTable(s),
+          sheet:s.work.sheet
+        }:{
           message:m,step:cue(s,t).title,completed:s.steps,rule:sign(s),issue:s.issue,
           current_cells:s.cells,matched:s.source.orders.find(r=>r.code===s.query)?.amount,
-          recent_rows:s.rows.slice(-4).map(r=>r.row)
-        }).slice(0,1600)}} adopt={()=>location.assign('/?view=recorder&tool=proposal&lang='+language)}/>:
+          recent_rows:s.rows.filter(r=>!recorded(s,r.line)?.changed).slice(-4).map(r=>r.row)
+        }).slice(0,1600)}} adopt={next=>location.assign(draftCanvas(language,next))}/>
+  return <Modal title={titles[panel]} close={close}>
+    {panel==='challenge'?<Challenge s={s} room={room} close={close}/>:
+      panel==='trace'?<Recording s={s} room={room}/>:
       <section>
         <p>{panel==='reset'?t('Mình sẽ xóa toàn bộ trang Đối soát, kể cả các ô bạn tự nhập, và bản ghi hướng dẫn. Sheet1 và tin nhắn vẫn được giữ.',
           'This clears the Reconciliation sheet, including your own edits, and the walkthrough recordings. Sheet1 and messages are kept.'):

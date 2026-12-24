@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {CircleAlert,LoaderCircle} from 'lucide-react'
+import {home} from '../../assistant/agents'
 import {LanguageProvider,useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import {Browser} from './Browser'
@@ -14,10 +15,11 @@ import './workspace.css'
 import './apps.css'
 import './player.css'
 import './work.css'
+import './teach.css'
 
 function Experience({s,room}:Desk){
   const {t}=useLanguage()
-  const [panel,show]=useState<Panel>()
+  const [panel,show]=useState<Panel|undefined>(s.agentId&&!room.pane&&!s.rows.length?'challenge':undefined)
   const pageTitle=room.pane?label(room.pane,t):!s.guide?label(s.app,t):t('Đối soát hóa đơn','Invoice reconciliation')
   useEffect(()=>{
     document.title=pageTitle+' · ATOMS Workspace'
@@ -60,15 +62,18 @@ function Experience({s,room}:Desk){
       'Narration is unavailable. The walkthrough continues with captions.')}</div>}
     {!intro&&target!=='another'&&<Pointer key={s.epoch} op={target} active={playing&&!panel} agent={!!s.plan}/>}
     </>}
-    {s.guide&&panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
+    {(s.guide||s.teaching)&&panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
   </div>
 }
 
 function Connect(){
   const {t,language}=useLanguage()
   const [room]=useState(()=>new Room())
-  const {state,lost}=useSyncExternalStore(room.subscribe,room.snapshot)
+  const {state,lost,invalidAgent}=useSyncExternalStore(room.subscribe,room.snapshot)
   useEffect(room.start,[room])
+  if(invalidAgent)return <div className="wk wk-loading" role="alert"><CircleAlert/>
+    {t('Không mở được lượt chạy. Hãy kiểm tra lại phiên bản agent.','Unable to start this run. Check the agent version.')}
+    <a href={home(language,'agents')}>{t('Agent của tôi','My agents')}</a></div>
   if(lost)return <div className="wk wk-loading" role="alert"><CircleAlert/>
     {t('Đã mất liên kết với cửa sổ chính.','Disconnected from the main workspace.')}
     <a href={'/?view=workspace&lang='+language}>{t('Mở Workspace mới','Open new workspace')}</a></div>

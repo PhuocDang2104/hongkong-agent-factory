@@ -1,3 +1,5 @@
+import './pip.css'
+
 type Motion='idle'|'thinking'|'working'
 
 export function Pip({motion}: {motion:Motion}){

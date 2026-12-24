@@ -100,16 +100,21 @@ export function dayPattern(history: {ref:string; actions:Action[]}[]) {
   return refs.size
 }
 
-let transient = ''
+const transient = new Map<string, string>()
 function session() {
-  if (!transient) transient = crypto.randomUUID()
-  try {
-    const key = scoped('atoms.recorder.browser.v1')
-    const existing = localStorage.getItem(key)
-    if (existing) return existing
-    localStorage.setItem(key, transient)
-  } catch { /* use an isolated tab */ }
-  return transient
+  const key = scoped('atoms.recorder.browser.v1')
+  for (const area of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const storage = window[area]
+      const existing = storage.getItem(key)
+      if (existing && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(existing)) return existing
+      const id = crypto.randomUUID()
+      storage.setItem(key, id)
+      return id
+    } catch { /* Storage may be restricted. Try the narrower scope. */ }
+  }
+  if (!transient.has(key)) transient.set(key, crypto.randomUUID())
+  return transient.get(key)!
 }
 
 export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {

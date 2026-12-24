@@ -1,4 +1,5 @@
 import type {Order} from './model'
+import type {Step} from '../learn/contracts'
 
 export type RecordRow=Record<string,string|number>
 export const tables={
@@ -20,7 +21,7 @@ export function records(orders:Order[],table:Table):RecordRow[]{
   })
 }
 type Projection={field:string;aggregate?:string;alias:string}
-const compare=(a:string|number,b:string|number)=>typeof a==='number'&&typeof b==='number'?a-b:
+export const compare=(a:string|number,b:string|number)=>typeof a==='number'&&typeof b==='number'?a-b:
   String(a).localeCompare(String(b),'vi',{sensitivity:'accent',numeric:true})
 function like(text:string,pattern:string){
   // SQL wildcards without interpolating user strings into regular expressions.
@@ -35,7 +36,9 @@ function like(text:string,pattern:string){
 }
 
 // Only a SELECT grammar over two in-memory relations. No connection, mutation or SQL forwarding.
-export function query(input:string,orders:Order[]):QueryResult{
+export function query(input:string,orders:Order[],observe?:(steps:Step[])=>void):QueryResult{
+  const steps:Step[]=[]
+  let supported=true
   if(input.length>2048)throw Error('size')
   const tokens=input.match(/'(?:[^']|'')*'|[a-zA-Z_]\w*|-?\d+(?:\.\d+)?|<>|!=|<=|>=|\S/g)??[]
   let index=0
@@ -69,6 +72,7 @@ export function query(input:string,orders:Order[]):QueryResult{
   const table=ident()
   if(table!=='orders'&&table!=='invoices')throw Error('table')
   const columns=tables[table]
+  if(table==='invoices')steps.push({skill:'compute',args:['billed','-','$amount','delta']})
   function check(name:string){
     if(!columns.includes(name))throw Error('column')
     return name
@@ -83,6 +87,11 @@ export function query(input:string,orders:Order[]):QueryResult{
       const raw=tokens[index++]??''
       const value=/^'(?:[^']|'')*'$/.test(raw)?raw.slice(1,-1).replaceAll("''","'"):Number(raw)
       if(!raw||typeof value==='number'&&!Number.isFinite(value))throw Error('value')
+      // Record typed comparisons only. Text must be an exact identifier from this synthetic table.
+      const numeric=['amount','billed','delta'].includes(key)
+      const known=orders.some(row=>row[key as keyof Order]===value)
+      if(op==='like'||op==='<>'||key==='vendor'||(numeric?typeof value!=='number':!known))supported=false
+      else steps.push({skill:'filter',args:[key,op,String(value)]})
       rows=rows.filter(row=>{
         const result=compare(row[key],value)
         switch(op){
@@ -103,6 +112,8 @@ export function query(input:string,orders:Order[]):QueryResult{
     const name=check(projection.find(p=>p.alias===key)?.field??key)
     const desc=take('desc')
     if(!desc)take('asc')
+    if(name==='vendor')supported=false
+    steps.push({skill:'sort',args:[name,desc?'desc':'asc']})
     rows.sort((a,b)=>(desc?-1:1)*compare(a[name],b[name]))
   }
   let limit=rows.length+1
@@ -110,6 +121,8 @@ export function query(input:string,orders:Order[]):QueryResult{
     const token=tokens[index++]??''
     if(!/^\d{1,6}$/.test(token))throw Error('limit')
     limit=Number(token)
+    if(limit<1||limit>500)supported=false
+    steps.push({skill:'take',args:[String(limit)]})
   }
   take(';')
   if(index!==tokens.length)throw Error('syntax')
@@ -128,5 +141,6 @@ export function query(input:string,orders:Order[]):QueryResult{
   }else if(projection.length){
     rows=rows.map(row=>Object.fromEntries(projection.map(p=>[p.alias,row[p.field]])))
   }
+  if(supported&&!projection.some(p=>p.aggregate||p.field!==p.alias))observe?.(steps)
   return {table,columns:projection.length?projection.map(p=>p.alias):columns,rows:rows.slice(0,limit)}
 }

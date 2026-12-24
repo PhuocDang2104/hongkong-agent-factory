@@ -11,6 +11,9 @@ const login = location.pathname.replace(/\/$/, '') === '/login'
 if (recorderEnabled && location.pathname === '/supplier-status-test') {
   void import('./features/studio/supplier/SampleSheet').then(
     ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
+} else if (recorderWorkspaceEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
+  void import('./features/studio/assistant/Assistant').then(
+    ({ Assistant }) => createRoot(root).render(<Assistant />))
 } else if (recorderWorkspaceEnabled && params.get('view') === 'workspace') {
   void import('./features/studio/recorder/workspace/Workspace').then(
     ({ Workspace }) => createRoot(root).render(<Workspace />))
