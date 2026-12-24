@@ -141,7 +141,7 @@ Tên “Nhà Sách” trên JPEG chữ nhỏ bị mất dấu thành “Nha Sach
 
 ## 4. Kiểm thử đầu cuối và cách chạy lại
 
-Đã chạy trên Chromium với bản `4a40c1d`, dùng hai kịch bản Playwright sau khi tách riêng hai khai báo test. Cả hai đạt. Kịch bản tiếng Việt bổ sung dùng ảnh [HD-982](../examples/report/HD-982.png). Sửa tiêu đề OCR làm mất dấu chọn xác nhận, văn bản chưa được gửi. Sau xác nhận, báo cáo trả đúng mã HD-982, Bút Màu, 21/12/2026, 1.250.000 và VND. Yêu cầu sai phiên bản nhận 409, yêu cầu chưa xác nhận nhận 422. Mở lại bằng bàn phím cho ô trống, Escape đóng cửa sổ.
+Hai kịch bản Playwright trên Chromium đều đạt khi kiểm tra bản `4a40c1d` và khi chạy lại trên bản `91d24d1`. Kịch bản tiếng Việt bổ sung dùng ảnh [HD-982](../examples/report/HD-982.png). Sửa tiêu đề OCR làm mất dấu chọn xác nhận, văn bản chưa được gửi. Sau xác nhận, báo cáo trả đúng mã HD-982, Bút Màu, 21/12/2026, 1.250.000 và VND. Yêu cầu sai phiên bản nhận 409, yêu cầu chưa xác nhận nhận 422. Mở lại bằng bàn phím cho ô trống, Escape đóng cửa sổ.
 
 Kiểm tra trực quan xác định bản đầu dùng chung CSS của khung Studio khiến form bị ép ngang. Sau khi tách CSS, Playwright kiểm tra độ rộng thật của vùng nhập và vị trí bộ chọn nguồn ở 1.440 × 832 và 390 × 844. Có [ảnh chụp màn hình minh họa](../input-workflows.md#giao-diện-đã-kiểm-tra-trên-cloud).
 

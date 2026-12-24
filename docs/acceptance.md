@@ -1,5 +1,18 @@
 # Nghiệm thu ATOMS
 
+## Agent nhận ảnh, văn bản và tạo báo cáo · 25/12/2026
+
+[Hướng dẫn và tệp mẫu](input-workflows.md) · [Kết quả đầy đủ của 48 câu Query, 20 báo cáo và 10 ảnh](benchmarks/studio-inputs.md) · [Luồng kỹ thuật](langgraph-factory.md#studio-public--báo-cáo-từ-ảnh-hoặc-văn-bản)
+
+- **Phạm vi.** Studio public trên Google Cloud, HTTPS, dữ liệu tổng hợp trong các tài khoản sandbox. Tạo đề xuất trên Query, xác nhận dựng, nhập liệu khi bấm Run, kiểm tra văn bản, trích xuất, duyệt nếu cần và mở lại tài liệu trong Activity. Không thay dữ liệu của tài khoản trình diễn.
+- **Query.** Trước nâng cấp 20/48. Sau nâng cấp 48/48 về nhánh hội thoại và kỹ năng cần gọi. p95 tăng từ 5.271 lên 6.069 ms. Bộ câu hỏi bao gồm công việc hằng ngày, mua sắm, bàn giao, hỗ trợ, học tập và thảo luận chưa cần tạo agent.
+- **Dữ liệu.** 19/20 bảng trùng hoàn toàn, 81/83 ô khớp, 20/20 bảng có đoạn trích xuất hiện trong nguồn. Hai ô giữ thêm từ “trước” trong hạn xử lý. OCR đọc đúng 39/40 trường trên 10 ảnh chữ in. JPEG chữ nhỏ mất dấu tên nhà cung cấp. Cần đối chiếu thủ công khi sử dụng.
+- **Trình duyệt.** Đã kiểm tra bước sửa OCR, xác nhận lại sau khi sửa, hai dòng CSV, tóm tắt HTML, chờ duyệt, duyệt, lưu dữ liệu chung, mở lại sau khi tải trang và chặn phiên bản sai. Bản đầu có lỗi CSS ở hộp thoại. Bản sửa đã kiểm tra lại ở 1.440 × 832 và 390 × 844, bao gồm độ rộng vùng nhập thực tế.
+- **Terra và Sol.** Query dùng GPT-6.2 Sol. Tạo báo cáo dùng GPT-6.1 Terra. Ảnh được OCR trên máy bằng Tesseract.js. Chỉ dùng chứng từ giả lập vì văn bản sau khi xác nhận được xử lý qua OpenAI. Chưa hỗ trợ PDF, nhiều tệp đồng thời, lịch chạy và chuyển tiếp tự động cho loại agent này.
+- **Mốc triển khai.** `89050f2` bổ sung kỹ năng và qua 294 bài Sovereign trên VM. `4a40c1d` cập nhật giao diện, kiểm thử và giữ các thay đổi mới của nhóm trên Canvas. Kết quả kiểm tra web công khai ở mốc này là 51 đạt, 1 bài nội bộ được bỏ qua.
+- **Bản ứng dụng cuối.** `91d24d1` được CI chấp nhận ngày 25/12/2026 lúc 01:03 ICT. 109 bài API và 289 bài frontend đạt. Playwright công khai đạt 51, bỏ qua 1 bài chỉ dành cho triển khai nội bộ. Bộ kiểm tra Supplier Status Tracker đạt 50/50 ở cả logic và UI. Các bộ này có phần giao nhau, không cộng thành một tổng chung.
+- **Kiểm tra bổ sung.** Chạy lại hai kịch bản có mô hình thật trên phiên bản cuối, cả hai đạt. Ca cấu hình bổ sung xác nhận chỉ chạy thủ công, không hiển thị lịch hoặc tải gói nhập tay và mở được ô nhận dữ liệu từ chi tiết agent. Production và Studio Test cùng chạy cây `bf66829257dbefb8eb8bea3f8130d56ad279a4cb`. Sau đồng bộ, trang đăng nhập hai bên trả 200, workspace chưa đăng nhập trả 401. Các bài có gọi mô hình được chạy trên production trong sandbox tách biệt.
+
 ## Lưới chấm workflow · Kiểm tra local 24/12/2026
 
 - Chrome hiển thị nền `#efeff2` trên Skills & tools và canvas. Lưới chấm dùng `#a4a8b2` ở chế độ sáng. Chế độ tối giữ nền `#060606` và màu chấm `#323238`.
