@@ -52,6 +52,12 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     expect(()=>compileEdits(initial,[{op:'add_review',target:'send'},{op:'add_step',target:'unsupported'}],false)).toThrow()
     expect(initial.config?.verifySend).toBe(false)
   })
+  it('retains the inbox and Gmail branch commands alongside individual node deletion',()=>{
+    for(const name of ['the Mail inbox node','Gmail']){
+      expect(directEdit('Remove '+name,true)).toBeUndefined()
+      expect(directEdit('Delete '+name,true)?.op).toBe('remove_step')
+    }
+  })
   it('deletes exactly the selected step and supports a completely empty tracker',()=>{
     let config=defaults
     const ids=supplierLayout(config).spots.map(n=>n.id)

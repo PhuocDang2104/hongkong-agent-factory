@@ -43,7 +43,10 @@ export function directEdit(value:string,tracker:boolean):Edit|undefined{
   if(!tracker)return
   const [target,after]=match[2].replace(/^(?:skill|node|step) /,'').split(/ (?:after|sau) /)
   const key=trackerKey(target)
-  if(key&&!after&&/^(remove|delete|drop|xoa)$/.test(match[1]))return {op:'remove_step',target:key}
+  // Keep the existing "Remove Gmail / Mail inbox" branch commands in supplierQuery.
+  // "Delete" and the node menu always remove just the selected task.
+  if(key&&!after&&(/^(delete|drop|xoa)$/.test(match[1])||
+    match[1]==='remove'&&key!=='mail'&&key!=='gmail'))return {op:'remove_step',target:key}
   if(!key||!isProcessor(key)||after&&!trackerKey(after))return
   return {op:remove?'remove_step':'add_step',target:key,after}
 }
