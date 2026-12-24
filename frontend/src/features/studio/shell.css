@@ -19,7 +19,7 @@
   --muted: var(--sub);
   --paper-bg: var(--surface);
   --paper: 0 2px 6px #14172205, 0 1px 2px #14172206;
-  background: var(--page);
+  background: var(--workspace-bg);
   color: var(--ink);
 }
 .studio.evening {
@@ -53,7 +53,7 @@
   background: var(--surface);
 }
 .studio .workspace {
-  background: var(--page);
+  background: var(--workspace-bg);
 }
 .studio main {
   overflow: hidden;
@@ -337,7 +337,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
 }
 .studio .map {
   flex-direction: column;
-  background: var(--page);
+  background: var(--workspace-bg);
   container: map/inline-size;
 }
 .map-bar {
@@ -390,7 +390,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
 }
 .map .empty-tool {
   gap: 12px;
-  background: radial-gradient(ellipse 320px 220px, var(--page) 30%, transparent);
+  background: radial-gradient(ellipse 320px 220px, var(--workspace-bg) 30%, transparent);
 }
 .map .empty-tool h2 { font-size: clamp(25px, 4cqi, 35px); font-weight: 610; line-height: 1.2; letter-spacing: -.045em }
 .map .empty-tool p { font-size: 15px; max-width: 37ch; text-wrap: balance; margin: 0 0 9px }

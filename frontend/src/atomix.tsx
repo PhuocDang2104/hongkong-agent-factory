@@ -4,6 +4,7 @@ import { dismissFactoryLoader, showFactoryLoader } from './features/studio/facto
 import { initialLanguage } from './features/studio/language'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
+import './features/studio/workspace-theme.css'
 
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!

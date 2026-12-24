@@ -13,7 +13,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   --lift:0 10px 34px #14172214,0 2px 6px #1417220a;
   --paper:0 2px 6px #14172205,0 1px 2px #14172206;
   --ag-ink:var(--ink);--ag-blue:var(--primary);--ag-note:var(--sub);--ag-edge:var(--edge);--ag-soft:var(--surface2);
-  color-scheme:light;color:var(--ink);background:var(--page);letter-spacing:-.014em
+  color-scheme:light;color:var(--ink);background:var(--workspace-bg);letter-spacing:-.014em
 }
 .pa-shell[data-theme=dark]{
   --ink:#f4f4f5;--sub:#b1b1b6;--surface:#101011;--page:#000;--surface2:#1c1c1e;

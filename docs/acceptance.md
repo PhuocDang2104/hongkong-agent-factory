@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Màu nền Studio · Bản xem local 24/12/2026
+
+- Kiểm tra nền sáng `#ebebee` trên Skills & tools, Agents 2D, Settings, Canvas, Assistant và Skill Recorder. Bản xem Recorder dùng dữ liệu mẫu tại máy.
+- Trên Skills & tools, kiểm tra tiếng Anh ở 1645 × 925 và tiếng Việt ở 390 × 844. Thẻ vẫn trắng, nền icon và ô tìm kiếm vẫn là `#f6f6f8`. Phím Tab và Enter chọn được Sources. Chuyển sang chế độ tối vẫn cho nền đen và thẻ `#1c1c1e`.
+
 ## Skill Recorder và điều hướng Studio · 24/12/2026
 
 - Nút mũi tên bên trái tiêu đề **Skill Recorder** quay lại cuộc trò chuyện Pip hiện tại trong Studio. Khi còn bản ghi đang mở, nút này hỏi trước khi bỏ bản ghi. Kiểm tra bằng Enter ở tiếng Anh và bằng nút **Quay lại Trợ lý** trên màn hình 320 px ở tiếng Việt.
