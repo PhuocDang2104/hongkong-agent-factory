@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import type { WorkflowDraft } from './Workflows'
 import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
-import type { Tracker } from './supplier/types'
+import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
@@ -302,7 +302,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const stale=t('Canvas đã thay đổi. Hãy kiểm tra lại trước khi sửa.','The canvas changed. Review the current draft and try again.')
   const clearOffer=()=>offer(old=>({...old,[id]:undefined}))
   function readCanvas():Canvas|undefined{
-    if(account && id===supplierId)return {config:account.read<Config>('supplierConfig')??defaults}
+    if(account && id===supplierId)return {config:account.read<Config>('supplierConfig')??defaults,
+      positions:account.read<NodePositions>('supplierPositions')??{}}
     const graph=canvas?.current
     if(graph?.id===id)return {graph:graph.graph}
   }
@@ -310,13 +311,15 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const time=Date.now()/1000,version=session.versions.length
     const next:Session={...session,messages:[...session.messages,
       {role:'You',text:maskLocal(prompt),time,version},{role:'Query',text,version,time}]}
-    if(account)void account.write({...changes,['session:'+id]:next}).then(persist)
+    const saved=account?.write({...changes,['session:'+id]:next})
+    if(saved)void saved.then(persist)
     if(run.demo)chat(next.messages)
     else push(next)
-    draft(old=>({...old,[id]:''}))
+    draft(old=>maskLocal((old[id]??'').trim())===prompt?{...old,[id]:''}:old)
+    return saved??Promise.resolve(true)
   }
   function applyDraft(change:ChangeSet,prompt:string,reply?:string){
-    if(busy)return
+    if(busy)return Promise.resolve(false)
     const {before,after,text}=change
     clearOffer()
     try{
@@ -328,14 +331,16 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         if(phase&&['checkpoint','review','drafts'].includes(phase))
           throw Error(t('Hoàn tất lượt duyệt trước khi sửa bản nháp.','Finish the current review before editing the draft.'))
         changes.supplierConfig=after.config
+        if(after.positions)changes.supplierPositions=after.positions
       }else{
         if(!canvas?.current||canvas.current.id!==id)throw Error(stale)
         canvas.current.apply(after.graph)
         changes['flow:'+id]=after.graph
       }
-      recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
+      const saved=recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
       remember(old=>({...old,[id]:{before:after,after:before,text}}))
-    }catch(error){recordTurn(prompt,(error as Error).message)}
+      return saved
+    }catch(error){void recordTurn(prompt,(error as Error).message);return Promise.resolve(false)}
   }
   function undoEdit(prompt=t('Hoàn tác','Undo')){
     const change=undos[id]
@@ -417,7 +422,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       const safe=maskLocal(prompt)
       const result=supplierQuery(safe,before.config,vi)
       if(!result.config)return consult(session,safe,result.reply)
-      return applyDraft({before,after:{config:result.config},text:safe},safe,result.reply)
+      return applyDraft({before,after:{...before,config:result.config},text:safe},safe,result.reply)
     }
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]
@@ -573,7 +578,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     run,
     busy,
     answering,
-    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id]},
+    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,
+      getView:undefined as (()=>AgentView|undefined)|undefined,
+      travel:(redo:boolean)=>id===supplierId?account?.travelTracker(redo):
+        canvas?.current?.id===id&&(redo?canvas.current.redo():canvas.current.undo()),
+      propose:(change:ChangeSet)=>offer(old=>({...old,[id]:change}))},
     // Signed-in users get the live status and retry controls from AccountSync.
     saved: !!account || saved,
     pick,

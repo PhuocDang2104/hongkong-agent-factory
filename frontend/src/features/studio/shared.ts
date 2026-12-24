@@ -139,8 +139,10 @@ export class AccountStore {
       if(this.pending.length)this.refresh()
     }
   }
-  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope',canvas?:ReturnType<typeof canvasOutline>) {
-    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas})) as Promise<{
+  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope'|'suggest',canvas?:ReturnType<typeof canvasOutline>,
+    partner?:{focus:string;signal:AbortSignal}) {
+    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
+      ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
       reply?:string|null; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
     }>
   }
@@ -153,10 +155,11 @@ export class AccountStore {
       this.refresh()
     }
   }
-  private async request(url: string, method = 'GET', body?: string) {
+  private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
+    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : url === 'assist'?29000:10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
-      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : url === 'assist'?29000:10000),
+      cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,
       keepalive: !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)

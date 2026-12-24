@@ -2,7 +2,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfig
 from factory.bfsi import LIBRARIES
@@ -18,14 +18,29 @@ class CanvasOutline(Model):
     output: Caption
     steps: list[Annotated[str, Field(max_length=80)]] = Field(max_length=40)
     links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=60)
+    ids: list[Key] | None = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def stable_ids(self):
+        if self.ids is not None and (len(self.ids) != len(self.steps) or len(set(self.ids)) != len(self.ids)):
+            raise ValueError("Provide one distinct ID per visible step")
+        return self
 
 
 class Question(Model):
     desk: Key
     prompt: str = Field(min_length=1, max_length=700)
     lang: Literal["en", "vi"]
-    mode: Literal["ask", "scope"] = "ask"
+    mode: Literal["ask", "scope", "suggest"] = "ask"
     canvas: CanvasOutline | None = None
+    proactive: bool = False
+    focus: str = Field(default="", max_length=80)
+
+    @model_validator(mode="after")
+    def suggestion_scope(self):
+        if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
+            raise ValueError("Suggestions require an open Proactive canvas")
+        return self
 
 
 def mask(text: str) -> str:
@@ -82,6 +97,25 @@ def supplier_view(config: SupplierConfig):
     }
 
 
+def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
+    """Show the current draft, including a deliberately disconnected or empty canvas."""
+    inputs = [["ariba"], ["risk"], ["suppliers"]]
+    if config.extract:
+        inputs[0].append("extract")
+    if config.mail:
+        inputs.append(["mail", "summary"] if config.mailSummary else ["mail"])
+    path = ["join", "filter", *config.tools, "sheet"]
+    if config.gmail:
+        path.extend(["gmail", "send"])
+    nodes = [step for branch in [*inputs, path] for step in branch if step not in config.removed]
+    links = config.wires
+    if links is None:
+        paths = [branch + ["join"] for branch in inputs] + [path]
+        links = [[a, b] for branch in paths for a, b in zip(branch, branch[1:])]
+    return {"steps": [{"id": step, "label": labels[step]} for step in nodes],
+            "links": [[a, b] for a, b in links if a in nodes and b in nodes]}
+
+
 def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
     history = [{"speaker": row["role"], "message": mask(row["text"][:800])}
@@ -91,7 +125,11 @@ def context(question: Question, role: str, items: dict):
                                        for p in LIBRARIES[role]()["policies"]],
                     "selection": {k: v for k, v in (session.get("intake") or {}).items() if k != "request"}}
     elif question.desk == SUPPLIER:
-        workflow = supplier_view(SupplierConfig.model_validate(items.get("supplierConfig", {})))
+        config = SupplierConfig.model_validate(items.get("supplierConfig", {}))
+        workflow = supplier_view(config)
+        if question.proactive:
+            workflow["visible_canvas"] = tracker_outline(config, workflow["edit_targets"])
+            workflow["phase"] = items.get("tracker", {}).get("phase", "idle")
     else:
         revision = session["versions"][-1]
         record = items.get("desk:" + question.desk, {})
@@ -110,12 +148,20 @@ def context(question: Question, role: str, items: dict):
                                    "filter", "unique", "limit", "vision", "analyze", "model", "stt", "tts",
                                    "conversationSummary", "ocr", "informationExtraction", "documentSummary",
                                    "vnSocial", "sentiment", "smartbotIn", "smartbotRag", "smartbotReply", "smartbotNotify"]
+            indices = list(range(1, len(canvas.steps) + 1))
+            ids = (canvas.ids or [str(i) for i in indices]) if question.proactive else indices
             workflow["visible_canvas"] = {
                 "purpose": mask(canvas.purpose), "source": mask(canvas.source), "output": mask(canvas.output),
-                "steps": [{"id": i, "label": mask(label)} for i, label in enumerate(canvas.steps, 1)],
-                "links": [[a, b] for a, b in canvas.links if max(a, b) <= len(canvas.steps)],
+                "steps": [{"id": i, "label": mask(label)} for i, label in zip(ids, canvas.steps)],
+                "links": [[ids[a - 1], ids[b - 1]] for a, b in canvas.links if max(a, b) <= len(ids)],
             }
         if revision.get("policy"):
             workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
-    return {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang,
-            "latest_question": mask(question.prompt)}
+    view = {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang}
+    if question.proactive and "visible_canvas" in workflow:
+        # A pointer is a hint for resolving pronouns, never a lookup key or grant of authority.
+        visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}
+        view["proactive"] = {"focus": question.focus if question.focus in visible else None}
+    key = "observed_edit" if question.mode == "suggest" else "latest_question"
+    view[key] = mask(question.prompt)
+    return view

@@ -40,6 +40,68 @@ def test_model_can_only_propose_known_operations():
     for bad in [[], [dict(edit, op="approve")], [dict(edit, action="send")], [edit]*7]:
         assert proposal([call(bad)]) is None
 
+    workflow = context(Question(desk="acb-supplier", prompt="Show Send", lang="en", proactive=True),
+                       "procurement", {})["workflow"]
+    chain = [dict(edit, op="focus_step"), dict(edit, op="position", after="up"),
+             dict(edit, op="disconnect", target="gmail", after="send"),
+             dict(edit, op="connect", target="gmail", after="send")]
+    assert proposal([call(chain)], workflow) == chain
+    for step in chain:
+        assert proposal([call([step])]) is None
+        assert proposal([call([dict(step, target="other")])], workflow) is None
+    for op, after in [("connect", "send"), ("disconnect", "private"), ("position", "far"), ("focus_step", "x")]:
+        assert proposal([call([dict(edit, op=op, after=after)])], workflow) is None
+    assert proposal([call([edit])], workflow, suggest=True) == [edit]
+    for rejected in [[edit, edit], [dict(edit, op="remove_review")], [dict(edit, target="sheet")],
+                     [dict(edit, op="add_step", target="gmail")], chain[:1]]:
+        assert proposal([call(rejected)], workflow, suggest=True) is None
+
+
+def test_proactive_uses_current_tracker_steps_without_rows_or_hidden_focus():
+    body = dict(desk="acb-supplier", lang="vi", prompt="Chỉ bước này", focus="risk")
+    plain = context(Question(**body), "procurement", {})
+    assert "proactive" not in plain and "visible_canvas" not in plain["workflow"]
+    question = Question(**body, proactive=True)
+    view = context(question, "procurement", {})
+    assert view["proactive"] == {"focus": "risk"}
+    canvas = view["workflow"]["visible_canvas"]
+    assert len(canvas["steps"]) == 11 and len(canvas["links"]) == 10
+    assert ["gmail", "send"] in canvas["links"]
+    items = {"supplierConfig": {"removed": ["risk"], "wires": []},
+             "tracker": {"phase": "review", "rows": ["private record"]}}
+    view = context(question, "procurement", items)
+    assert "private record" not in str(view)
+    assert view["proactive"]["focus"] is None
+    assert view["workflow"]["visible_canvas"]["links"] == []
+    assert view["workflow"]["phase"] == "review"
+
+
+def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+
+    schemas = []
+
+    def respond(url, *, json, **kwargs):
+        schema = json["tools"][0]["parameters"]["properties"]["edits"]["items"]
+        schemas.append(schema["properties"]["op"]["enum"])
+        output = [{"content": [{"type": "output_text", "text": "SKIP"}]}]
+        return model.httpx.Response(200, request=model.httpx.Request("POST", url),
+                                    json={"status": "completed", "output": output})
+
+    monkeypatch.setattr(model, "secret", lambda key: "unused")
+    monkeypatch.setattr(model.httpx, "post", respond)
+    advisor = model.WorkflowAdvisor()
+    body = dict(desk="acb-supplier", lang="en", prompt="Where is Send?")
+    for opts in [{}, {"proactive": True}, {"proactive": True, "mode": "suggest"}]:
+        view = context(Question(**body, **opts), "procurement", {})
+        result = advisor.answer(view, scope=False)
+        if "mode" in opts:
+            assert result is None
+        else:
+            assert result["reply"] == "SKIP"
+    assert "position" not in schemas[0] and "position" in schemas[1]
+    assert set(schemas[2]) == {"add_review", "add_step"}
+
 
 def test_human_review_requires_a_distinct_approval_node():
     graph = {"nodes": [{"id": key, "type": "skill", "position": {"x": 0, "y": 0},
@@ -87,6 +149,19 @@ def test_draft_context_only_includes_labels_and_links_for_visible_agent():
     assert view["steps"] == [{"id": 1, "label": "Feed"}, {"id": 2, "label": "[email]"}]
     with pytest.raises(ValidationError):
         Question(**{**body, "canvas": {**canvas, "rows": ["private"]}})
+    canvas["ids"] = ["rss-1", "digest"]
+    query = Question(**body, proactive=True, focus="digest", mode="suggest")
+    observation = context(query, "procurement", items)
+    assert observation["proactive"] == {"focus": "digest"}
+    assert observation["observed_edit"] == body["prompt"] and "latest_question" not in observation
+    assert observation["workflow"]["visible_canvas"]["links"] == [["rss-1", "digest"]]
+    with pytest.raises(ValidationError):
+        Question(**body, mode="suggest")
+    with pytest.raises(ValidationError):
+        Question(**body, proactive=True, focus="x" * 81)
+    for ids in [["a"], ["a", "a"]]:
+        with pytest.raises(ValidationError):
+            Question(**{**body, "canvas": {**canvas, "ids": ids}}, proactive=True)
 
 
 def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
@@ -113,6 +188,7 @@ def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
     assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
     assert c.post(URL+"assist", json=data).json()["reply"] == "Three sources"
     assert c.post(URL+"assist", json={**data, "desk": "missing"}).status_code == 404
+    assert c.post(URL+"assist", json={**data, "mode": "suggest"}).status_code == 422
     assert c.post(URL+"assist", json={**data, "action": "send"}).status_code == 422
 
 

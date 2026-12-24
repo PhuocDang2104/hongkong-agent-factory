@@ -1,4 +1,4 @@
-import { CanvasCoach } from './CanvasCoach'
+import { useCanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { supplierId } from './supplier/types'
@@ -243,7 +243,7 @@ function SampleThread() {
 
 export function Query({ work }: { work: Workshop }) {
   const { vi, t } = useLanguage()
-  const { run, busy, draft, send, write } = work
+  const { run, busy, draft, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
   const [skills, browse] = useState(false)
@@ -252,6 +252,8 @@ export function Query({ work }: { work: Workshop }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const active = run.active[0]
   const blank = !run.revision
+  const coach=useCanvasCoach(work,!blank&&!edit)
+  const {send}=coach
   const planned = run.session.skills ?? []
   const messages = run.session.messages
   const tracker = run.session.id === supplierId
@@ -273,7 +275,7 @@ export function Query({ work }: { work: Workshop }) {
   useEffect(() => { browse(false) }, [run.session.id, blank])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   return (
-    <div className="query-body">
+    <div className={blank||edit?'query-body':'query-body canvas-coach'}>
       <div className="row query-select">
         <SessionSelect work={{ ...work, pick: (id, version) => {
           voice(false)
@@ -281,7 +283,8 @@ export function Query({ work }: { work: Workshop }) {
           work.pick(id, version)
         } }} compact />
       </div>
-      {!blank&&!edit&&!live&&<CanvasCoach key={run.session.id} work={work}/>}
+      {coach.cursor}
+      {coach.card}
       {blank && !live && !edit && (
         <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>
           <button aria-pressed={!skills} onClick={() => browse(false)}>{t('Tin nhắn', 'Message')}</button>
@@ -306,6 +309,7 @@ export function Query({ work }: { work: Workshop }) {
         </>
       ) : live ? (
         <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={700}
+          proactiveControl={coach.controls} proactive={coach.on} performing={coach.performing} interrupt={coach.interrupt}
           receipt={messages.at(-1)} reply={messages.length ? sessionMessage(run.session, messages.at(-1)!, vi) : undefined} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />
       ) : edit && run.revision ? (
@@ -394,6 +398,7 @@ export function Query({ work }: { work: Workshop }) {
                 }
               />
               <div className="row query-inputs">
+                {coach.controls}
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
                   <ArrowUp />

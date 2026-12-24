@@ -124,7 +124,7 @@ function WorkflowEdge(props: EdgeProps) {
 }
 const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector' | 'Results'
-export type WorkflowDraft = { id: string; graph: Graph; undo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
+export type WorkflowDraft = { id: string; graph: Graph; undo:()=>boolean; redo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
@@ -196,7 +196,7 @@ function Editor({
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
   const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
-    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, undo:()=>history(true), apply(next) {
+    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, undo:()=>history(true), redo:()=>history(false), apply(next) {
       if (beforeDrag.current || running || ops.working || record.pendingReview)
         throw Error(t('Hoàn tất thao tác hoặc lượt duyệt hiện tại trước.','Finish the current action or review first.'))
       if (rulesOnly) checkWorker(next)

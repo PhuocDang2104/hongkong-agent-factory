@@ -75,8 +75,11 @@ def assist(body: Question, request: Request, db: StudioStore = Depends(store), a
     if not snapshot or (body.desk == SUPPLIER and auth[0] != PROCUREMENT):
         raise HTTPException(403)
     items = snapshot["items"]
-    if body.mode == "ask" and not items.get("session:" + body.desk, {}).get("versions"):
+    if body.mode != "scope" and not items.get("session:" + body.desk, {}).get("versions"):
         raise HTTPException(404)
+    if body.mode == "suggest" and body.desk == SUPPLIER:
+        if items.get("tracker", {}).get("phase") in {"checkpoint", "review", "drafts"}:
+            return {"reply": None}
     advisor = getattr(request.app.state, "advisor", None)
     if advisor:
         answer = advisor.answer(context(body, ACCOUNTS[auth[0]], items), body.mode == "scope")

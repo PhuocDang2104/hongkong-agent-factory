@@ -1,15 +1,16 @@
 import { clean } from './composer'
 import { addSkill, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
 import { deleteTrackerNode, restoreTrackerNode, hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
-import { defaults, type Config, type NodeId, type Link } from './supplier/types'
+import { defaults, type Config, type NodeId, type Link, type NodePositions } from './supplier/types'
 
 export type Edit = {
   op:'add_review'|'remove_review'|'add_step'|'remove_step'|'move_step'|'limit'|'repair'
+    |'focus_step'|'position'|'connect'|'disconnect'
   target:string
   after?:string
 }
-export type Canvas = {config:Config; graph?:never}|{graph:Graph; config?:never}
-export type ChangeSet = {before:Canvas;after:Canvas;text:string}
+export type Canvas = {config:Config; graph?:never;positions?:NodePositions}|{graph:Graph; config?:never}
+export type ChangeSet = {before:Canvas;after:Canvas;text:string;edits?:Edit[]}
 const norm=(value:string)=>clean(value).replace(/[-_–]+/g,' ').replace(/\s+/g,' ').trim()
 const aliases:Record<string,string>={
   'gmail drafts':'gmail','gmail draft':'gmail','drafts':'gmail','gmail nhap':'gmail','nhap gmail':'gmail',
@@ -21,7 +22,7 @@ const aliases:Record<string,string>={
   'sort a z':'byName','loai trung':'dedupe','thu nhap':'gmail',
 }
 const label=(text:string)=>norm(text.replace(/^(?:the |a )?(?:node |step |nut |buoc )?| (?:node|step)$/g,''))
-function trackerKey(value:string):NodeId|undefined{
+export function trackerKey(value:string):NodeId|undefined{
   const key=label(value)
   const blocks=supplierBlocks(defaults,v=>v)
   return (Object.keys(blocks) as NodeId[]).find(k=>k===aliases[key]||norm(k)===key||norm(blocks[k].title)===key)
@@ -149,15 +150,70 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
   throw Error(t('Không thể thay đổi riêng bước này.','This step cannot be changed in isolation.'))
 }
 
+function arrange(canvas:Canvas,edit:Edit,vi:boolean):{canvas:Canvas;text:string}{
+  const invalid=()=>Error(vi?'Kiểm tra lại bước và đường nối.':'Check the target step and connection.')
+  const layout=canvas.config?supplierLayout(canvas.config):undefined
+  const find=(value:string)=>{
+    if(canvas.graph){
+      const n=task(canvas.graph,value,vi)
+      return {id:n.id,label:title(n),point:n.position}
+    }
+    const step=layout!.spots.find(s=>s.id===trackerKey(value))
+    if(!step)throw invalid()
+    return {id:step.id,label:supplierBlocks(canvas.config,(v,e)=>vi?v:e)[step.id].title,
+      point:canvas.positions?.[step.id]??step.position}
+  }
+  const source=find(edit.target)
+  if(edit.op==='focus_step')return {canvas,text:source.label}
+  if(edit.op==='position'){
+    const direction=edit.after
+    if(!direction||!['left','right','up','down'].includes(direction))throw invalid()
+    const position={x:source.point.x+(direction==='left'?-100:direction==='right'?100:0),
+      y:source.point.y+(direction==='up'?-100:direction==='down'?100:0)}
+    const text=(vi?'Di chuyển ':'Move ')+source.label+' · '+(vi?({left:'trái',right:'phải',up:'lên',down:'xuống'} as Record<string,string>)[direction]:direction)
+    if(canvas.graph)return {canvas:{graph:{...canvas.graph,nodes:canvas.graph.nodes.map(n=>n.id===source.id?{...n,position}:n)}},text}
+    return {canvas:{...canvas,positions:{...canvas.positions,[source.id]:position}},text}
+  }
+  const dest=find(edit.after??'')
+  const a=source.id,b=dest.id
+  const remove=edit.op==='disconnect'
+  if(!['connect','disconnect'].includes(edit.op)||a===b)throw invalid()
+  const text=(remove?(vi?'Ngắt ':'Disconnect '):(vi?'Nối ':'Connect '))+source.label+' → '+dest.label
+  if(canvas.graph){
+    const {nodes,edges}=canvas.graph
+    const from=nodes.find(n=>n.id===a)!,to=nodes.find(n=>n.id===b)!
+    if(attachedGate(canvas.graph,from)||attachedGate(canvas.graph,to)||from.data.skill==='hitl'||to.data.skill==='hitl')throw invalid()
+    const kept=edges.filter(e=>e.source!==a||e.target!==b)
+    if((kept.length<edges.length)!==remove)throw invalid()
+    if(!remove)kept.push(wire(a,b))
+    return {canvas:{graph:{nodes,edges:kept}},text}
+  }
+  const kept=layout!.links.filter(([x,y])=>x!==a||y!==b)
+  if((kept.length<layout!.links.length)!==remove)throw invalid()
+  if(!remove){
+    const link=layout!.standard.find(([x,y])=>x===a&&y===b)
+    if(!link)throw invalid()
+    kept.push(link)
+  }
+  return {canvas:{...canvas,config:{...canvas.config,wires:kept}},text}
+}
+
 // Pure, all-or-nothing compilation. Never call a workflow, outbox or approval API from an edit.
 export function compileEdits(before:Canvas,edits:Edit[],vi:boolean):ChangeSet{
   if(!edits.length||edits.length>6)throw Error('Use 1–6 changes at a time.')
   let after=before
   const lines:string[]=[]
   for(const edit of edits){
-    if(after.config){
+    if(['focus_step','connect','disconnect','position'].includes(edit.op)){
+      const result=arrange(after,edit,vi)
+      after=result.canvas
+      lines.push(result.text)
+    }else if(after.config){
       const result=editTracker(after.config,edit,vi)
-      after={config:result.next}
+      const positions=after.positions?{...after.positions}:undefined
+      const removed=edit.op==='remove_step'&&trackerKey(edit.target)
+      if(positions&&removed)delete positions[removed]
+      after={...after,config:result.next,...(positions?{positions}:{})}
       lines.push(result.text)
     }else{
       const result=editGraph(after.graph,edit,vi)
@@ -165,8 +221,9 @@ export function compileEdits(before:Canvas,edits:Edit[],vi:boolean):ChangeSet{
       lines.push(result.text)
     }
   }
-  const deleting=edits.some(e=>e.op==='remove_step')
+  const deleting=edits.some(e=>e.op==='remove_step'||e.op==='disconnect')||
+    edits.every(e=>e.op==='position'||e.op==='focus_step')
   if(after.graph&&!deleting)checkGraph(after.graph)
   if(after.config&&!deleting&&!after.config.removed?.length&&!validPath(after.config))throw Error(vi?'Cần sửa đường nối trước.':'Repair disconnected steps first.')
-  return {before,after,text:lines.join(' · ')}
+  return {before,after,text:lines.join(' · '),edits}
 }

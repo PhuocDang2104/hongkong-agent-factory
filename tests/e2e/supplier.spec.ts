@@ -530,3 +530,110 @@ test('All Tracker steps can be deleted individually, saved empty and restored',a
   await expect(page.locator('.supplier-board .react-flow__edge')).toHaveCount(10)
   await expect(page.locator('.supplier-primary')).toBeEnabled()
 })
+
+test('Proactive voice adds one HITL gate and accepts a spoken interruption on the canvas',async({page})=>{
+  test.setTimeout(90000)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.addInitScript(`
+    window.SpeechRecognition = class {
+      start() { window.trackerMic = this }
+      abort() { window.trackerMic = null; this.onend() }
+      give(transcript, isFinal = true) {
+        this.onresult({results:[{0:{transcript}, isFinal}]})
+      }
+    }
+    Object.defineProperty(window, 'speechSynthesis', {value:undefined})
+  `)
+  type MicWindow = Window & {trackerMic?: {give(text:string, final?:boolean):void}}
+  await openTracker(page,randomUUID())
+  const board=page.locator('.supplier-canvas')
+  const sendGate=board.locator('[data-node="send"] .supplier-gate')
+  const gates=board.locator('.supplier-gate')
+  await expect(gates).toHaveCount(2)
+  await expect(sendGate).toHaveCount(0)
+  await page.locator('.flow-chat-toggle').click()
+  const proactive=page.locator('.canvas-coach').getByRole('switch')
+  await proactive.click()
+  await expect(proactive).toHaveAttribute('aria-checked','true')
+  await page.getByRole('button',{name:'Chat Live',exact:true}).click()
+  const live=page.locator('.chat-live')
+  await expect(live.getByRole('switch')).toHaveAttribute('aria-checked','true')
+  expect(await page.evaluate(()=>!!(window as MicWindow).trackerMic)).toBe(false)
+  await live.getByRole('button',{name:'Start microphone'}).click()
+  await page.waitForFunction(()=>!!(window as MicWindow).trackerMic)
+  await page.evaluate(()=>(window as MicWindow).trackerMic!.give('Add HITL',false))
+  await expect(live.locator('.live-caption')).toContainText('Add HITL')
+  await expect(sendGate).toHaveCount(0)
+  await page.evaluate(()=>{
+    const mic=(window as MicWindow).trackerMic!
+    mic.give('Add HITL to Send')
+    mic.give('Add HITL to Send') // A stale result from the same recognizer must be ignored.
+  })
+  await expect(sendGate).toHaveCount(1,{timeout:30000})
+  await expect(gates).toHaveCount(3)
+  await expect(live).toHaveAttribute('data-status','Listening')
+  await shot(page,'proactive-voice')
+  // Interrupt on the first frame where the new cursor action is receptive.
+  await page.evaluate(()=>(window as MicWindow).trackerMic!.give('Add HITL to Filter'))
+  await page.waitForFunction(()=>{
+    const mic=(window as MicWindow).trackerMic
+    if (!mic || !document.querySelector('.chat-live[data-status="Editing"]')) return false
+    mic.give('Stop')
+    return true
+  })
+  await expect(live.locator('.live-note')).toHaveText('Canvas action stopped.')
+  await expect(live).toHaveAttribute('data-status','Listening')
+  await live.getByRole('button',{name:'End live chat'}).click()
+  await expect(proactive).toHaveAttribute('aria-checked','true')
+  expect(await page.evaluate(()=>!!(window as MicWindow).trackerMic)).toBe(false)
+  await expect(board.locator('[data-node="filter"] .supplier-gate')).toHaveCount(0)
+  await expect(sendGate).toHaveCount(1)
+  await expect(gates).toHaveCount(3)
+})
+
+async function openProactiveTracker(page:Page) {
+  await openTracker(page,randomUUID())
+  await page.locator('.flow-chat-toggle').click()
+  await page.locator('.canvas-coach').getByRole('switch').click()
+  await expect(page.locator('.canvas-pointer')).toBeVisible()
+  const query=page.getByLabel('Message Query')
+  return async(text:string)=>{ await query.fill(text); await query.press('Enter') }
+}
+
+test('Proactive text resolves this node to the hovered Filter and supports Undo',async({page})=>{
+  test.setTimeout(60000)
+  const ask=await openProactiveTracker(page)
+  const filter=page.locator('[data-node="filter"]')
+  const gate=filter.locator('.supplier-gate')
+  await filter.hover()
+  await ask('Add HITL to this node')
+  await expect(gate).toHaveCount(1,{timeout:15000})
+  await expect(page.locator('.supplier-gate')).toHaveCount(3)
+  await page.locator('.canvas-coach').getByRole('button',{name:'Undo'}).click()
+  await expect(gate).toHaveCount(0)
+  await expect(page.locator('.supplier-gate')).toHaveCount(2)
+})
+
+test('Proactive text cancels a pending edit, retries it and requires confirmation to delete',async({page})=>{
+  test.setTimeout(90000)
+  const ask=await openProactiveTracker(page)
+  const add='Add Deduplicate after Match records'
+  const pending=page.locator('.canvas-pointer').getByRole('button',{name:/Stop action/})
+  const dedupe=page.locator('[data-node="dedupe"]')
+  await ask(add)
+  await expect(pending).toBeVisible({timeout:15000})
+  await page.keyboard.press('Escape')
+  await expect(pending).toHaveCount(0)
+  await expect(dedupe).toHaveCount(0)
+  await expect(page.getByTestId('rf__edge-join-filter')).toHaveCount(1)
+  await ask(add)
+  await expect(dedupe).toHaveCount(1,{timeout:15000})
+  await expect(page.getByTestId('rf__edge-dedupe-filter')).toHaveCount(1)
+  await ask('Delete Deduplicate')
+  const proposal=page.locator('.coach-card').filter({hasText:/Deduplicate/i})
+  await expect(proposal).toBeVisible({timeout:15000})
+  await expect(dedupe).toHaveCount(1)
+  await proposal.getByRole('button',{name:'Dismiss'}).click()
+  await expect(proposal).toHaveCount(0)
+  await expect(dedupe).toHaveCount(1)
+})

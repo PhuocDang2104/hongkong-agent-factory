@@ -49,13 +49,14 @@ const calculations = {
 
 // A new or edited canvas may not yet have a saved graph. Send the visible
 // labels and topology, never node text, recipe bodies, records or results.
-export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolean) {
+export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolean, proactive=false) {
   if (!view || !('desk' in view) || view.desk.id!==deskId) return
   const {nodes,edges,purpose,source,output}=describeView(view,vi)
   const ids=new Map(nodes.slice(0,40).map((node,i)=>[node.id,i+1]))
   const label=(value:string)=>maskLocal(value).slice(0,240)
   return {
     purpose:label(purpose),source:label(source),output:label(output),
+    ...(proactive?{ids:[...ids.keys()]}:{}),
     steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
     links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,60)
       .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),

@@ -462,6 +462,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     queryVisit,
     work: {
       ...work,
+      assistant:{...work.assistant,getView:agentView},
       pick: (id: string, version?: number) => {
         server.close()
         work.pick(id, version)

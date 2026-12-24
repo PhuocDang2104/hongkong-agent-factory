@@ -2,11 +2,11 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Các mục [Workflow Assistant](#supplier-query) và [tổng hợp chính sách](#policy-query) đối chiếu [bản public `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo mã nguồn trong nhánh này. Mục [tổng hợp chính sách](#policy-query) đối chiếu [bản public `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
-**[Agents → Workflow Assistant → Query](#supplier-query)** · [50 tình huống và số đo trên trình duyệt](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
+**[Agents → Workflow Assistant → Query](#supplier-query)** · [Proactive trên Canvas](#proactive) · [50 tình huống và số đo trên trình duyệt](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
 
 **Đọc nhanh** · [Luồng nhà máy](#so-do-tong) · [Kiến trúc](#architecture) · [Query và phòng ban](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
 
@@ -247,14 +247,18 @@ flowchart TD
   ASK -->|Giải thích hoặc hỏi rõ| A[Trả lời theo ngữ cảnh]
   ASK -->|Không có phản hồi| LOCAL[Giải thích dự phòng theo cấu hình]
   ASK -->|Đề xuất thao tác| PLAN[Kiểm tra bước và mô phỏng thay đổi]
-  PRO[Proactive · Gợi ý trên bản nháp] -.-> PLAN
-  PLAN --> APPLY{Người dùng chọn Apply?}
+  PRO[Proactive · Bước đang trỏ và thay đổi trên Canvas] -.-> CTX
+  ASK -->|Chỉ vị trí| POINT[Con trỏ ATOMS chỉ vào bước trên Canvas]
+  ASK -->|Không có gợi ý phù hợp| G
+  PLAN --> CONFIRM_EDIT{Cần xác nhận thay đổi?}
+  CONFIRM_EDIT -->|Có| APPLY{Người dùng chọn Apply?}
+  CONFIRM_EDIT -->|Không| SAFE
   APPLY -->|Bỏ qua| G
   APPLY -->|Có| SAFE{Đúng bản nháp và cho phép sửa?}
   A --> CHAT[/Query/]
   LOCAL --> CHAT
   I -->|Vượt quyền| G[Giữ nguyên bản nháp]
-  I -->|Lệnh rõ| SAFE
+  I -->|Lệnh rõ| PLAN
   HIST[Undo · Redo] --> SAFE
   SAFE -->|Không| G
   SAFE -->|Có| E[Cập nhật cấu hình hoặc đồ thị nháp]
@@ -309,7 +313,7 @@ flowchart TD
   classDef step fill:#edf4ff,stroke:#668ff0,color:#143985
   class V,R,J,JS,K,TASK,CHECK,RELEASE,APPLY human
   class W,O store
-  class M,CTX,A,LOCAL,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES,PRO,PLAN,HIST step
+  class M,CTX,A,LOCAL,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES,PRO,PLAN,HIST,POINT step
 ```
 
 Mặc định **Ariba contracts → VNPT Extract** bóc tách trường hợp đồng, **Mail inbox → VNPT Summary** tóm tắt chuỗi thư. **Risk platform** và **Supplier list** vào thẳng **Match records**. Bản đã lưu giữ lựa chọn trước đó. Nếu đã tắt bóc tách, chọn **Add skill → VNPT Extract** để bật lại.
@@ -369,10 +373,30 @@ Workflow tùy chỉnh của Studio public thực thi trong trình duyệt, lưu 
 **Sửa workflow trong Query**
 
 - Lệnh trực tiếp như `add hitl skill in the Send node` và `delete hitl in the Gmail drafts` sửa bản nháp đang mở. [Bộ xử lý Canvas](../frontend/src/features/studio/canvasEdits.ts) tìm bước theo tên, giữ lại node Gmail và nối lại luồng khi chèn công cụ. [Bộ lọc của Tracker](../frontend/src/features/studio/supplier/queryEdits.ts) xử lý các lệnh cấu hình quen thuộc.
-- Với yêu cầu tự nhiên, model có thể trả về `propose_canvas_edits`. [Bộ chuyển đổi](../backend/src/factory/adapters/models/workflow_assistant.py) chỉ nhận một đề xuất gồm 1–6 thao tác có kiểu xác định. Trình duyệt kiểm tra các bước và kết nối trên một bản sao. Người dùng xem trước rồi chọn **Apply** hoặc bỏ qua. Nếu một thao tác sai, toàn bộ đề xuất bị loại. Khả năng di chuyển, nối lại và giới hạn số dòng phụ thuộc loại workflow.
+- Với yêu cầu tự nhiên, model có thể trả về `propose_canvas_edits`. [Bộ chuyển đổi](../backend/src/factory/adapters/models/workflow_assistant.py) chỉ nhận một đề xuất gồm 1–6 thao tác có kiểu xác định. Trình duyệt kiểm tra các bước và kết nối trên một bản sao. Query mặc định chờ người dùng chọn **Apply** hoặc bỏ qua đề xuất của model. Nếu một thao tác sai, toàn bộ đề xuất bị loại. Khả năng di chuyển, nối lại và giới hạn số dòng phụ thuộc loại workflow.
 - [Hoàn tác trên Canvas](#canvas-history) dùng chung lịch sử với các thay đổi do trợ lý áp dụng. Đề xuất cũ mất hiệu lực khi bản nháp đã thay đổi. Máy chủ khóa cấu hình Tracker trong các pha `checkpoint`, `review`, `drafts`.
-- **Proactive / Chủ động** mặc định tắt. Khi mở Query và bật chế độ này, [CanvasCoach](../frontend/src/features/studio/CanvasCoach.tsx) đọc bản nháp và pha hiện tại. [Các quy tắc gợi ý](../frontend/src/features/studio/proactive.ts) ưu tiên đường nối bị thiếu, bước xử lý nguồn và điểm duyệt. Gợi ý chỉ sửa khi bấm **Apply**. Trình duyệt nhớ lựa chọn theo agent. Chế độ này không ghi màn hình, thu âm hay tự gửi dữ liệu cho model.
 - **Agents → 2D → … → Delete agent** yêu cầu xác nhận. [Giao dịch PostgreSQL](../backend/src/factory/adapters/sql/studio.py) xóa hội thoại, workflow, dữ liệu nhập, lịch và lịch sử chạy của agent trong tài khoản, đồng thời gỡ liên kết tới nó. Dấu xóa chặn tab cũ ghi lại agent và ngăn tạo lại agent mẫu khi đăng nhập. Thao tác bị từ chối nếu có lượt chờ duyệt hoặc phiên bản đã đổi. Chứng từ gửi đã ghi vào hộp thư nội bộ được giữ riêng.
+
+<a id="proactive"></a>
+
+#### Proactive · Cùng chỉnh bản nháp trên Canvas
+
+Trong **Workflow Assistant → Query**, bật **Proactive** cạnh **Chat Live**. Con trỏ ATOMS hoạt động trong Canvas đang mở. Nhập lệnh hoặc bật mic riêng để nói. Ví dụ, trỏ vào **Gmail drafts** rồi nói “Kéo bước này sang trái”. Trợ lý ưu tiên tên bước được nói rõ, dùng vị trí trỏ để hiểu “bước này” và hỏi lại khi thiếu thông tin.
+
+- [Bộ xử lý lệnh](../frontend/src/features/studio/collaboration/commands.ts) nhận diện các câu quen thuộc ngay trong trình duyệt. Lệnh rõ như dịch bước hoặc thêm HITL có thể được áp dụng trực tiếp sau khi kiểm tra. Xóa bước, gỡ HITL, ngắt kết nối, sửa lại đường nối bằng `repair` và các gợi ý đều chờ xác nhận.
+- [Bộ điều khiển con trỏ](../frontend/src/features/studio/collaboration/usePartner.ts) đối chiếu tài khoản, bản nháp và hội thoại trước khi ghi. Nhấn **Esc**, thao tác trực tiếp trên Canvas hoặc nói “Dừng” để ngắt trước khi lưu. Dùng [Undo](#canvas-history) để hoàn tác thay đổi đã ghi.
+
+**Luồng dữ liệu.** [Chat Live](../frontend/src/features/studio/ChatLive.tsx) chuyển lời nói thành văn bản. [API Studio](../backend/src/factory/entrypoints/shared.py) nhận `POST /api/v1/studio/assist` với `desk`, `lang`, `prompt`, `mode`, `proactive` (mặc định `false`) và `focus` (ID bước, tối đa 80 ký tự). Máy chủ chỉ dùng `focus` nếu ID có trên sơ đồ. Với Tracker, máy chủ dựng lại các bước và đường nối từ `supplierConfig`. Với workflow tùy chỉnh, `canvas.ids` nếu có phải chứa một ID duy nhất cho mỗi phần tử `steps` theo cùng thứ tự. `links` dùng chỉ số bắt đầu từ 1.
+
+| Chế độ | Đầu vào và phản hồi |
+|---|---|
+| `ask` | Câu hỏi hoặc lệnh. Trả lời bằng văn bản hoặc đề xuất 1–6 thao tác `{op, target, after}` theo thứ tự. |
+| `suggest` | Khi Proactive bật, `prompt` mô tả thao tác vừa xảy ra. Model có thể đề xuất một điểm duyệt (`add_review`) hoặc bước loại trùng (`add_step` với `dedupe` trên Tracker, `unique` trên workflow thường). Gợi ý chờ **Apply**. Khi không có gợi ý, API trả `{"reply":null}`. |
+| `scope` | Làm rõ phạm vi tổng hợp chính sách. Không cấp công cụ sửa Canvas. |
+
+Khi Proactive bật, `ask` có thêm bốn thao tác. `focus_step` chỉ vào `target`. `position` dịch bước theo `after` (`left`, `right`, `up`, `down`) và giữ thứ tự xử lý. `connect` và `disconnect` dùng `target` làm ID nguồn, `after` làm ID đích. Tracker chỉ nối lại các cạnh hợp lệ của luồng chuẩn. [Bộ biên dịch](../frontend/src/features/studio/canvasEdits.ts) kiểm tra cả nhóm trên bản sao trước khi sửa bản nháp.
+
+**Giới hạn.** Khi bật Proactive, mô tả thay đổi trên Canvas có thể được gửi cho model cùng ngữ cảnh Query. Studio không tự đính kèm ảnh màn hình, âm thanh, dòng kết quả hay nội dung thư vào `assist`. Con trỏ không điều khiển ứng dụng khác. Chỉnh điểm HITL chỉ thay đổi cấu hình. Quyền chạy, duyệt, ký và gửi vẫn thuộc người dùng.
 
 <a id="canvas-history"></a>
 
