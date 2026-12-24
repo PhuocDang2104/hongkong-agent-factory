@@ -204,6 +204,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       : entry === 'archive' ? 'Archive' : entry === 'settings' ? 'Settings' : 'Office',
   )
   const inAssistant = page === 'Assistant' || page === 'Recorder'
+  const pageChatShortcut = !inAssistant && !recorderWorkspaceEnabled
   const [assistant, openAssistant] = useState(false)
   const [agentFilter, filterAgents] = useState('')
   const [skillFilter, filterSkills] = useState('')
@@ -637,8 +638,17 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
           {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
-            paQueryEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
+            paQueryEnabled && <button key={name} data-page={name}
               aria-label={t(vietnamese, name)} aria-current={inAssistant ? 'page' : undefined}
+              title={pageChatShortcut
+                ? t('Trợ lý · Shift+Enter để hỏi về trang hiện tại', 'Assistant · Shift+Enter for page chat')
+                : t(vietnamese, name)}
+              aria-keyshortcuts={pageChatShortcut ? 'Shift+Enter' : undefined}
+              onKeyDown={event => {
+                if (!pageChatShortcut || event.key !== 'Enter' || !event.shiftKey) return
+                event.preventDefault()
+                startChat()
+              }}
               onClick={() => void visitPip(false)}>
               <Pip motion="idle" />
               <span>{t(captionVi, caption)}</span>
@@ -859,7 +869,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} index={archiveView} />
           )}
-          {!inAssistant && !recorderWorkspaceEnabled && <button
+          {!paQueryEnabled && <button
             className="assistant-float"
             aria-label={t('Trò chuyện với trợ lý cá nhân', 'Chat with personal assistant')}
             aria-haspopup="dialog"
@@ -868,7 +878,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             onClick={startChat}
           >
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
-            <span>{paQueryEnabled ? t('Hỏi về trang này', 'Ask about this page') : t('Trợ lý', 'Assistant')}</span>
+            <span>{t('Trợ lý', 'Assistant')}</span>
           </button>}
         </div>
         {drawer === 'Services' && utility === 'database' && data.bank ? (

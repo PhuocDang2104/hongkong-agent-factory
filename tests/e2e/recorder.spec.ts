@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { shot } from './session'
+import { openPageChat, shot } from './session'
 
 const live = process.env.PA_LIVE === '1'
 // Only the permission UI is automated in this throwaway Chromium/Xvfb worker.
@@ -42,7 +42,7 @@ test('Canvas keeps the chat in Recorder without submitting a separate invoice tu
     reply:'Bạn có thể mở bài hướng dẫn hóa đơn.',tools:[],memory:null,proposal:null,
   }}))
   await page.goto('/?view=canvas&lang=vi')
-  await page.locator('.assistant-float').click()
+  await openPageChat(page)
   const request = 'Mình muốn thử đối soát hóa đơn.'
   await page.locator('.pa-input').fill(request)
   await page.locator('.pa-input').press('Enter')

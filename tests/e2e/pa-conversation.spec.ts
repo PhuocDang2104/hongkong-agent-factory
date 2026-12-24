@@ -1,6 +1,6 @@
 import {expect,test,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
-import {shot} from './session'
+import {openPageChat,shot} from './session'
 
 const live=process.env.PA_LIVE==='1'
 const api='/api/pa/learn/'
@@ -56,7 +56,7 @@ test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>
       memory:{action:'remember',text:'Call me Jun'}}})
   })
   await p.goto(canvas)
-  await button(p,'Trò chuyện với trợ lý cá nhân').press('Enter')
+  await openPageChat(p)
   await expect(p.locator('.pa-input')).toBeFocused()
   await shot(p,'conversation-canvas')
   await ask(p,'Gọi mình là Jun')
@@ -88,7 +88,7 @@ test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>
 test('general real Canvas dialogue, knowledge and tools through Recorder',async({page:p})=>{
   test.skip(!live)
   await p.goto(canvas)
-  await tap(p,'Trò chuyện với trợ lý cá nhân')
+  await openPageChat(p)
   const daily=await ask(p,'Mình hơi đuối, chỉ còn 15 phút đến demo. Chọn giúp mình đúng một việc nên làm ngay, đừng hỏi thêm.')
   expect(daily.proposal).toBeNull()
   expect(daily.reply).not.toContain('Thử nhập')
@@ -121,7 +121,7 @@ test('general real Canvas dialogue, knowledge and tools through Recorder',async(
 test('review reading exactly 15 minutes preserves tests, receipt and explicit edit guard',async({page:p})=>{
   test.skip(!live)
   await p.goto(canvas)
-  await tap(p,'Trò chuyện với trợ lý cá nhân')
+  await openPageChat(p)
   const propose=await ask(p,'Tạo workflow lọc sự cố có thời gian xác nhận từ 15 phút trở lên, kể cả đúng 15, giảm dần theo thời gian xác nhận. Giữ đủ cột.')
   expect(propose.proposal.count).toBe(3)
   expect(await workspace(p)).toEqual({draft:null,job:null})
@@ -176,7 +176,7 @@ test('agent understands the selected employee desk, workflow and visible limits'
   const nodes=p.locator('.react-flow__node')
   await expect(nodes).toHaveCount(5)
   await tap(p,'Close panel')
-  await tap(p,'Chat with personal assistant')
+  await openPageChat(p)
   const info=await ask(p,'What does the agent I have open do, and how many rows does its limit keep?')
   expect(info.reply).toMatch(/3|three/i)
   expect(info.reply).toMatch(/procurement|purchas|supplier|quote|quotation|requisition/i)

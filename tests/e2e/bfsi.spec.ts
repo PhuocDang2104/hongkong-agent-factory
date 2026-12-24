@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { newQuery, shot } from './session'
+import { newQuery, openPageChat, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -76,7 +76,7 @@ test('ATM operator runs three desks, checks the journal and builds a cash foreca
   await page.locator('.bank-body input').fill('TX-008')
   await expect(page.locator('.bank-entry')).toContainText('2 postings')
   await page.locator('.bank-close').click()
-  await page.locator('.assistant-float').click()
+  await openPageChat(page)
   if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
     r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
   await page.locator('.pa-input').fill('Why TX-008?')
