@@ -2,11 +2,11 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo mã nguồn trong nhánh này. Mục [tổng hợp chính sách](#policy-query) đối chiếu [bản public `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [New Agent](#new-agent), [tổng hợp chính sách](#policy-query), [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo [mã ứng dụng ngày 24/12/2026](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93). Phần còn lại mô tả **Studio Enterprise** trừ khi ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
-**[Agents → Workflow Assistant → Query](#supplier-query)** · [Proactive trên Canvas](#proactive) · [50 tình huống và số đo trên trình duyệt](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
+**[New Agent → Trao đổi với ATOMS](#new-agent)** · [Workflow Assistant](#supplier-query) · [Proactive trên Canvas](#proactive) · [50 tình huống với Tracker](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
 
 **Đọc nhanh** · [Luồng nhà máy](#so-do-tong) · [Kiến trúc](#architecture) · [Query và phòng ban](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
 
@@ -217,7 +217,60 @@ Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [�
 
 ## 2. Từ Query tới kế hoạch tạo agent
 
-### 2.1. Chọn đúng luồng trước khi xử lý ngôn ngữ
+### 2.1. Trao đổi, lập kế hoạch và xác nhận
+
+<a id="new-agent"></a>
+
+#### Studio public · New Agent
+
+Sau khi đăng nhập, mở **+ New Agent → Query**. Bạn có thể hỏi hệ thống có gì, mô tả khó khăn hoặc cùng ATOMS so sánh giải pháp trước khi chọn thứ cần xây. Khi đổi chủ đề, trợ lý trả lời câu hỏi hiện tại. Bạn có thể quay lại đề xuất cũ, sửa bằng lời và xác nhận trong cùng phiên.
+
+[Ba hội thoại nghiệm thu trên production](acceptance.md#new-agent-query) · [Xem ví dụ tham vấn hai phòng](images/langgraph/discovery-design.png) · [Xem bước xác nhận](images/langgraph/discovery-question.png)
+
+```mermaid
+flowchart TD
+  Q[/"New Agent · Văn bản hoặc Chat Live"/] --> C["Xác thực tài khoản và phiên"]
+  DB[("PostgreSQL · Phiên Query")] -.-> C
+  D[("Danh mục theo vai trò")] -.-> C
+  C --> M{"ATOMS cần tham vấn?"}
+  M -->|Không| A["Trả lời hoặc làm rõ mục tiêu"]
+  M -->|Có| G[["LangGraph · Các phòng được chọn"]]
+  G --> S["Tổng hợp phương án và giới hạn"]
+  A --> P{"Có đề xuất cụ thể?"}
+  S --> P
+  P -->|Chưa| T[/"Trao đổi tiếp"/]
+  P -->|Có| V["Xem phạm vi, trường và kỹ năng"]
+  V --> H{"Người dùng xác nhận?"}
+  H -->|Sửa| T
+  T -.-> Q
+  H -->|Hủy| X(["Bỏ đề xuất"])
+  H -->|Xác nhận| B["Kiểm tra đặc tả và tạo phiên bản"]
+  B --> W(["Canvas · Chờ Run"])
+  classDef gate fill:#FFF5DF,stroke:#CD8A31,color:#703A05
+  classDef data fill:#F2EDFF,stroke:#AA8DE6,color:#462587
+  class M,P,H gate
+  class DB,D data
+```
+
+**Cách chọn phòng.** [Bộ điều phối](../backend/src/factory/adapters/models/discovery.py) gọi model của tuyến `product_business` với `store=false`. Câu hỏi thông thường cần một lần gọi. Khi cần, model gọi `consult_factory` với danh sách phòng và nguồn cần xem. [Đồ thị tư vấn](../backend/src/factory/application/services/discovery.py) đi qua mỗi phòng được yêu cầu tối đa một lần theo thứ tự dưới đây. Lần gọi model thứ hai tổng hợp kết quả. Trường `departments` của phản hồi ghi các node thực sự đã chạy.
+
+| Phòng | Câu hỏi ví dụ | Dữ kiện dùng để tư vấn |
+|---|---|---|
+| Product & Business | Khi nào coi là đạt? | Mục tiêu, đề xuất hiện có và ca nghiệm thu |
+| Solution Architecture | Nối báo giá với yêu cầu mua sắm thế nào? | Trường dữ liệu, khóa nối, nguồn còn thiếu và chiến lược dự kiến |
+| Software Engineering | Canvas cần những bước gì? | Skill người dùng chọn, bước bổ sung và kiểu đầu ra |
+| Quality & Risk | Ai cần duyệt, phải thử những lỗi nào? | Quy định đúng phạm vi, tình huống ngoại lệ và HITL |
+| Platform Operations | Chạy thử và xem kết quả ở đâu? | Trạng thái đề xuất, chạy thủ công, Activity và cài lịch |
+
+**Ví dụ xuyên suốt.** Khi nhân viên Procurement hỏi về báo giá sắp hết hạn, Solution Architecture có thể xác định `quotes.request → requests.code` và `quotes.vendor → vendors.code`. Hạn báo giá ở `quotes.validTo`, hạn đánh giá nhà cung cấp ở `vendors.validTo`. Quality & Risk đối chiếu quy tắc mua sắm MS-01. Nếu người dùng chọn một bảng nhập tay, ATOMS đề xuất các cột và điểm duyệt. Hai phép nối trên vẫn là phương án thiết kế cho tới khi có kết nối thực thi tương ứng.
+
+**Chức năng của skill.** Model nhận mô tả cách xử lý của từng skill trong danh mục. Ví dụ, `merge` ghép các dòng, `filter` lọc từ khóa, `analyze` bỏ nội dung đã biết, `hitl` chờ con người quyết định. Trong bảng nhập tay, trường ngày lưu mốc thời gian. Muốn cảnh báo trước ba ngày cần bổ sung phép so ngày, quy tắc nhắc và kênh gửi được phép.
+
+**Phạm vi dữ liệu.** [API](../backend/src/factory/entrypoints/shared.py) nhận `mode=discover` trước phiên bản đầu tiên. Máy chủ tra vai trò từ tài khoản đã xác thực, lấy tối đa 16 tin nhắn gần đây của phiên, đề xuất đang chờ, tên agent, mô tả mẫu gốc nếu có, chức năng skill, tên bộ kỹ năng, nội dung quy tắc mẫu, tên trường và số bản ghi theo sổ. Bộ lọc che các mẫu email, số dài và chuỗi bí mật thông dụng. API không tự đính kèm dòng nghiệp vụ, nội dung thư, kết quả chạy hay hội thoại của agent khác. Chỉ nhập dữ liệu tổng hợp.
+
+**Điểm ghi.** Tư vấn dùng chung [hợp đồng dữ liệu, tiêu chí nghiệm thu và Decision Model](../backend/src/factory/sovereign/design.py) với Factory Enterprise. Đồ thị tư vấn chỉ tồn tại trong lượt hỏi. Nó không mở job hoặc checkpoint phát hành. [Studio](../frontend/src/features/studio/useWorkshop.ts) lưu hội thoại và đề xuất vào phiên đang hỏi. `propose_draft` hỗ trợ Table hoặc Board, tối đa 14 trường và 16 kỹ năng tính cả lựa chọn cũ. `plan_policy` lập phạm vi cho tài liệu HTML. Người dùng xác nhận mới tạo phiên bản. **Run** là thao tác riêng.
+
+**Ngoại lệ.** [Một số lệnh tạo mẫu trực tiếp](../frontend/src/features/studio/discovery.ts) ở lượt đầu như “Build an expense tracker” vẫn tạo ngay. Khi model không phản hồi, Studio thông báo tình trạng hoặc dùng bộ chọn chính sách có sẵn. Phiên đã có phiên bản sử dụng Workflow Assistant bên dưới.
 
 <a id="policy-query"></a>
 
@@ -225,7 +278,7 @@ Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [�
 
 Query lưu `session.intake` cùng hội thoại trong workspace theo tài khoản. Trước khi xác nhận, yêu cầu còn ở bước làm rõ, chưa có phiên bản chạy. Người dùng chọn phạm vi chính sách được cấp, độ chi tiết và ngôn ngữ. Một yêu cầu đã đủ thông tin đi thẳng đến bước xem lại. Khi xác nhận, `revision.policy` lưu danh sách mã đã chốt, kiểu trình bày và ngôn ngữ. Mỗi lần chạy kiểm tra lại quyền trên ấn bản hiện hành. Không mở rộng phạm vi khi danh mục thay đổi.
 
-Ví dụ, nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”, chọn **Mua sắm → Checklist → Xác nhận tạo agent**. Có thể mô tả phạm vi bằng lời hoặc nhập mã cụ thể. Với lựa chọn trên, phạm vi là MS-01, NCC-02, KS-03 và DC-04. API chỉ chấp nhận mã trong danh mục của tài khoản. Phản hồi có cấu trúc của model gồm `reply`, `codes` và `depth`, không có lệnh tạo agent. [Phần xử lý yêu cầu](../frontend/src/features/studio/policyBrief.ts) kiểm tra mã và bước xác nhận.
+Ví dụ, nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”, chọn **Mua sắm → Checklist → Xác nhận tạo agent** khi các lựa chọn xuất hiện. Có thể mô tả phạm vi bằng lời hoặc nhập mã cụ thể. Với lựa chọn trên, phạm vi là MS-01, NCC-02, KS-03 và DC-04. API chỉ chấp nhận mã trong danh mục của tài khoản. Trong New Agent, `intake` chứa phạm vi `codes` và mức chi tiết `depth` đã xác định. [Phần xử lý yêu cầu](../frontend/src/features/studio/policyBrief.ts) kiểm tra mã và bước xác nhận.
 
 **Run** đọc quy định có sẵn trong danh mục, bỏ trùng, rồi trình bày câu đầu, toàn bộ quy định hoặc từng câu dạng checklist. PDF tiếng Anh và DOCX tiếng Việt là liên kết đối chiếu. Phần tổng hợp này chưa phân tích toàn văn tệp đính kèm.
 
@@ -392,7 +445,8 @@ Trong **Workflow Assistant → Query**, bật **Proactive** cạnh **Chat Live**
 |---|---|
 | `ask` | Câu hỏi hoặc lệnh. Trả lời bằng văn bản hoặc đề xuất 1–6 thao tác `{op, target, after}` theo thứ tự. |
 | `suggest` | Khi Proactive bật, `prompt` mô tả thao tác vừa xảy ra. Model có thể đề xuất một điểm duyệt (`add_review`) hoặc bước loại trùng (`add_step` với `dedupe` trên Tracker, `unique` trên workflow thường). Gợi ý chờ **Apply**. Khi không có gợi ý, API trả `{"reply":null}`. |
-| `scope` | Làm rõ phạm vi tổng hợp chính sách. Không cấp công cụ sửa Canvas. |
+| `scope` | Làm rõ phạm vi tổng hợp chính sách khi chỉnh phiên bản. Không cấp công cụ sửa Canvas. |
+| `discover` | [New Agent](#new-agent) trước khi có phiên bản. Nhận câu trả lời, danh sách phòng đã tham vấn và đề xuất tùy chọn. Không nhận Canvas hay lệnh Proactive. |
 
 Khi Proactive bật, `ask` có thêm bốn thao tác. `focus_step` chỉ vào `target`. `position` dịch bước theo `after` (`left`, `right`, `up`, `down`) và giữ thứ tự xử lý. `connect` và `disconnect` dùng `target` làm ID nguồn, `after` làm ID đích. Tracker chỉ nối lại các cạnh hợp lệ của luồng chuẩn. [Bộ biên dịch](../frontend/src/features/studio/canvasEdits.ts) kiểm tra cả nhóm trên bản sao trước khi sửa bản nháp.
 

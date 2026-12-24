@@ -10,6 +10,36 @@ Màn chờ giữ logo ATOMS gốc đứng yên. Thanh tiến độ và dòng tr�
 
 Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên thiết bị. Hai component Recorder đổi tên thành WorkbookView.tsx và JournalView.tsx để tránh việc Windows phân giải nhầm sang workbook.ts và journal.ts. Chưa kiểm tra đồng bộ tài khoản, Enterprise hoặc máy chủ dự án. Chưa triển khai.
 
+<a id="new-agent-query"></a>
+
+## New Agent · Trao đổi với nhà máy trước khi tạo phiên bản · 24/12/2026
+
+[Mở Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
+
+Chạy Playwright trên `phuoc-web-vm` qua HTTPS của production. Mỗi kịch bản đăng nhập bằng một sandbox riêng, dùng dữ liệu tổng hợp. Cả ba hội thoại dùng `gpt-6.2-sol` thật. Trình duyệt ghi lại tên các node mà API trả về và kiểm tra thay đổi trên giao diện. Cả 12 lượt đều nhận phản hồi của model.
+
+| Vai trò | Lượt hỏi | Phòng ban được gọi | Kết quả quan sát |
+|---|---:|---|---|
+| Procurement | 6 | Solution Architecture, Quality & Risk | Nêu nguồn và khóa nối báo giá, chuyển sang câu hỏi về màu bầu trời rồi trở lại việc cũ. Thêm Ghi chú, giữ cột ngày và HITL. Tải lại trang, chọn đúng phiên, nhấn Enter để xác nhận tạo agent. |
+| ATM | 2 | Software Engineering, Platform Operations | Trả lời câu hỏi tiếng Anh về sổ ATM, xác định báo giá mua sắm ngoài phạm vi. Chuyển sang tiếng Việt để bàn cách rà soát lệch quỹ. Không tự dựng workflow. Màn hình 390 × 844 không tràn ngang. |
+| Compliance | 4 | Product & Business | Đề xuất tiêu chí nghiệm thu, hỏi thêm khi phạm vi chính sách còn rộng, giải thích lựa chọn định dạng. Chọn checklist riêng KN-17 rồi hủy trước khi tạo. |
+
+**Kết quả sửa sau lần thử đầu.** Tên `analyze` khiến model từng suy diễn rằng bước này tự kiểm tra hạn báo giá. Sau khi bổ sung mô tả chức năng thực, bản nháp nhập tay chỉ đề xuất `hitl`. Khi hỏi về nhắc trước ba ngày, trợ lý nêu đúng các phần cần bổ sung gồm tính hạn, đặt lịch và kênh thông báo. Câu hỏi này giữ nguyên bản nháp.
+
+| Loại phản hồi | Lượt | Trung vị | p95 |
+|---|---:|---:|---:|
+| Trực tiếp | 9 | 2,734 giây | 4,689 giây |
+| Có tham vấn phòng ban | 3 | 5,992 giây | 6,021 giây |
+| Tất cả | 12 | 3,510 giây | 6,021 giây |
+
+Đo từ lúc gửi bằng Enter đến khi trình duyệt nhận JSON của `/api/v1/studio/assist`. Chọn hạng `ceil(0.95 × n)` sau khi sắp xếp tăng dần. Mẫu nhỏ nên p95 bằng giá trị lớn nhất của mỗi nhóm. Kết quả chỉ mô tả lần chạy này. Chưa đánh giá tải đồng thời hay so sánh chất lượng với ChatGPT hoặc Codex.
+
+[Tư vấn giải pháp](images/langgraph/discovery-design.png) · [Giữ bản nháp khi hỏi thêm](images/langgraph/discovery-question.png) · [Trao đổi trên điện thoại](images/langgraph/discovery-mobile.png)
+
+**Kiểm thử hồi quy.** [API](../backend/tests/contract/test_shared.py) kiểm tra quyền, cách ly phiên, giới hạn dữ liệu và định tuyến. [Frontend](../frontend/tests/discovery.test.ts) kiểm tra lệnh trực tiếp, câu hỏi mở và xác nhận. [Playwright](../tests/e2e/acb.spec.ts) thay phản hồi model bằng dữ liệu cố định để kiểm tra vòng đời đề xuất độc lập với cách diễn đạt của model.
+
+CI của `d5dbb06` hoàn tất lúc 14 giờ 50 ngày 24/12/2026 theo giờ Việt Nam. Có 102 kiểm thử API, 245 kiểm thử frontend, 264 kiểm thử Enterprise và 47 kiểm thử Playwright đạt. Bộ public bỏ qua một ca giao diện trên bản private. Các hội thoại với model thật được chạy riêng, ngoài 658 kiểm thử trên. Trang đăng nhập production trả HTTP 200, API workspace thiếu phiên đăng nhập trả HTTP 401.
+
 ## Đăng nhập công khai · 23/12/2026
 
 Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ngữ. Đã gỡ liên kết vào với tư cách khách và cập nhật kiểm thử giao diện, chuyển ngôn ngữ và thử lại khi tải cảnh 3D thất bại. Đã kiểm tra mã nguồn. Chưa chạy Playwright trên máy chủ dự án do chưa xác minh được khóa SSH.
