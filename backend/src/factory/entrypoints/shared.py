@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
+from factory.application.services.workflow_assistant import Question, context
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -66,6 +67,22 @@ def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(id
     db.revoke(token)
     response.delete_cookie(cookie(name), secure=True, httponly=True, samesite="strict")
     return {"signedOut": True}
+
+
+@router.post("/assist")
+def assist(body: Question, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    snapshot = db.read(*auth, -1)
+    if not snapshot or (body.desk == SUPPLIER and auth[0] != PROCUREMENT):
+        raise HTTPException(403)
+    items = snapshot["items"]
+    if body.mode == "ask" and not items.get("session:" + body.desk, {}).get("versions"):
+        raise HTTPException(404)
+    advisor = getattr(request.app.state, "advisor", None)
+    if advisor:
+        answer = advisor.answer(context(body, ACCOUNTS[auth[0]], items), body.mode == "scope")
+        if answer:
+            return answer
+    return {"reply": None}
 
 
 @router.get("/workspace")

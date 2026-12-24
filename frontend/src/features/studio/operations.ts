@@ -1,4 +1,5 @@
-import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
+import { policyInput } from './policyBrief'
+import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
 import { account, equal, rowsKey } from './shared'
 import { supplierId } from './supplier/types'
@@ -125,7 +126,7 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+      action: desk.session.versions.at(-1)?.policy ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
         desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
@@ -141,6 +142,8 @@ export function initialRecord(desk: Desk): RecordState {
 
 export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (desk.id === starter.id) return radar()
+  const plan=desk.session.versions[(desk.version||desk.session.versions.length)-1]?.policy
+  if(plan)return policyWorkflow(plan)
   const action = record.settings.action
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     const source = { sourcing: 'PR · RFQ · PO', banking: 'Banking RSS', signals: 'X · Facebook · RSS' }[action]
@@ -238,6 +241,7 @@ export function configure(
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
     !Object.hasOwn(actions, settings.action) ||
+    (desk.session.versions.at(-1)?.policy && settings.action!=='report') ||
     (bankAction(id) ? bankAction(id) !== settings.action : Object.hasOwn(bankActions, settings.action)) ||
     (settings.action === 'radar') !== (id === starter.id) ||
     !Object.hasOwn(frequencies, settings.frequency) ||
@@ -442,6 +446,8 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
   }
+  const policy=desk.session.versions[desk.version-1]?.policy
+  if(policy)return {...policyInput(desk.bank,policy),seen:state.seen}
   if (action === 'report') {
     const report = desk.bank && reportFor(desk.session.versions[0].request)
     if (report && desk.bank) return { ...exceptions(desk.bank, report, vi), seen: state.seen }

@@ -82,6 +82,11 @@ export class AccountStore {
     }
     return records
   }
+  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope') {
+    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode})) as Promise<{
+      reply:string|null; model?:string; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
+    }>
+  }
   async tracker(command: Command, revision: number): Promise<Tracker> {
     if (this.pending.length || this.state !== 'saved') throw Error('sync')
     const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
@@ -94,7 +99,7 @@ export class AccountStore {
   private async request(url: string, method = 'GET', body?: string) {
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
-      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : 10000),
+      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : url === 'assist'?29000:10000),
       keepalive: !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)

@@ -1,5 +1,6 @@
 import { buildCopy, lessonCopy, positionLabel, roomCopy } from './factoryCopy'
-import { catalog, modelSkill, type Choice } from './pipeline'
+import { policyInput, type PolicyPlan, type Intake } from './policyBrief'
+import { catalog, evaluate, policyWorkflow, modelSkill, type Choice } from './pipeline'
 import { account } from './shared'
 import { scoped } from './employee'
 import { validRecipe } from './recipes'
@@ -11,6 +12,7 @@ import { snapshot, state, type Studio, type Task } from './model'
 
 export type Message = { role: 'You' | 'Query'; text: string; version: number; time: number }
 export type Revision = {
+  policy?: PolicyPlan
   spec: Definition
   request: string
   started: number
@@ -18,7 +20,7 @@ export type Revision = {
   error?: string
 }
 export type Kind = 'agent' | 'worker'
-export type Session = { id: string; importedChat?: boolean; kind?: Kind; automatic?: boolean; skills?: Choice[]; deskSince?: number; versions: Revision[]; messages: Message[] }
+export type Session = { intake?: Intake; id: string; importedChat?: boolean; kind?: Kind; automatic?: boolean; skills?: Choice[]; deskSince?: number; versions: Revision[]; messages: Message[] }
 export const kindOf = (session: Session) => session.kind === 'worker' ? 'worker' : 'agent'
 export const lockedRules = (s: Session) => kindOf(s) === 'worker' && !s.automatic
 export function routeRequest(request: string, skills: Choice[] = []) {
@@ -152,16 +154,41 @@ function plan(spec: Definition, request: string, version: number) {
   ] as const
 }
 
+function briefChecks(v:Revision, policy:PolicyPlan, bank?:Studio['bank']) {
+  const graph=policyWorkflow(policy)
+  const read=()=>policyInput(bank,policy).lines
+  const output=()=>evaluate(graph,read(),bank?.policies).lines
+  return [
+    ()=>!!v.request.trim(),
+    ()=>policy.codes.length>0&&new Set(policy.codes).size===policy.codes.length,
+    ()=>read().length===policy.codes.length,
+    ()=>['vi','en'].includes(policy.lang),
+    ()=>['brief','detail','checklist'].includes(policy.depth),
+    ()=>graph.nodes.at(-1)?.data.skill==='output',
+    ()=>output().length===policy.codes.length,
+    ()=>output().every((line,i)=>line.startsWith(policy.codes[i]+' · ')),
+    ()=>output().every(line=>line.split('\n')[1]?.trim()),
+    ()=>!issue(v.spec)&&!!v.spec.summary,
+  ]
+}
+
+function briefTasks(v:Revision, policy:PolicyPlan,vi:boolean) {
+  const labels=vi
+    ? ['Tiếp nhận yêu cầu','Chốt phạm vi','Kiểm tra quyền đọc','Chọn ngôn ngữ','Chọn mức chi tiết','Nối luồng tài liệu','Kiểm tra số chính sách','Đối chiếu mã nguồn','Kiểm tra nội dung','Hoàn tất agent']
+    : ['Capture request','Confirm scope','Check access','Select language','Select depth','Connect document flow','Verify coverage','Check citations','Check content','Publish agent']
+  return plan(v.spec,v.request,1).map(([agent],i)=>[agent,labels[i],i===0?v.request:policy.codes.join(', ')] as const)
+}
+
 // Each checkpoint runs a bounded check against the actual output, in assignment order.
 // The page spaces checkpoints for legibility and resumes incomplete builds after reload.
-export function advance(session: Session, now: number): Session {
+export function advance(session: Session, now: number, bank?:Studio['bank']): Session {
   const n = session.versions.length
   const v = session.versions[n - 1]
   if (session.id === starter.id || !building(v)) return session
   const spec = v.spec
-  const html = packageTool(spec, session.id, n)
+  const html = v.policy ? '' : packageTool(spec, session.id, n)
   const step = v.checkpoints.length
-  const tests = [
+  const tests = v.policy ? briefChecks(v,v.policy,bank) : [
     () => !!spec.title.trim() && !!v.request.trim(),
     () => !issue(spec),
     () => spec.fields.every((f) => f.name.trim().length > 0),
@@ -178,18 +205,23 @@ export function advance(session: Session, now: number): Session {
       !html.includes('<script src='),
     () => html.trimEnd().endsWith('</html>'),
   ]
-  const passed = tests[step]()
+  let passed
+  try { passed = tests[step]() } catch { passed = false }
   const next = passed
     ? { ...v, checkpoints: [...v.checkpoints, Math.max(now, v.checkpoints.at(-1) ?? v.started)] }
     : {
         ...v,
         error:
+          v.policy ? (v.policy.lang==='vi'?'Không thể xác minh phạm vi. Hãy kiểm tra lại nguồn.':'Could not verify the policy scope. Review the sources.') :
           'Packaging stopped at ' + plan(spec, v.request, n)[step][1] + '. Edit the definition to try again.',
       }
   const reply =
     next.error ||
     (next.checkpoints.length === count
-      ? 'Version ' + n + ' is ready. Select Run or open Agent settings to schedule it.'
+      ? v.policy ? (v.policy.lang==='vi'
+        ? 'Agent đã sẵn sàng. Chọn **Chạy** để đọc tài liệu HTML hoặc mở lại từ **Hoạt động**.'
+        : 'Your agent is ready. Select **Run** to read the HTML document or reopen it from **Activity**.')
+      : 'Version ' + n + ' is ready. Select Run or open Agent settings to schedule it.'
       : '')
   const messages: Message[] = reply
     ? [...session.messages, { role: 'Query', text: reply, version: n, time: now }]
@@ -208,7 +240,7 @@ export function project(data: Studio, s: Session, version: number, now: number, 
     })
     : !v
       ? []
-      : (vi ? buildCopy(s, v, version) : plan(v.spec, v.request, version)).map(([agent, title, detail], i) => ({
+      : (v.policy ? briefTasks(v,v.policy,vi) : vi ? buildCopy(s, v, version) : plan(v.spec, v.request, version)).map(([agent, title, detail], i) => ({
           id: 'v' + version + '-' + (i + 1),
           title,
           agent,

@@ -31,6 +31,8 @@ import { SkillShelf, pickName } from './SkillShelf'
 import { useLanguage } from './language'
 import { VnptInput } from './VnptInput'
 import { symbol } from './Brand'
+import { intakeChoices, policyRequest } from './policyBrief'
+import './intake.css'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
 import { ChatReply, showTurn } from './ChatReply'
@@ -252,8 +254,10 @@ export function Query({ work }: { work: Workshop }) {
   const planned = run.session.skills ?? []
   const messages = run.session.messages
   const tracker = run.session.id === supplierId
+  const intake=run.session.intake
+  const legacy=run.revision&&!run.revision.policy&&policyRequest(run.revision.request)&&run.revision.spec.fields.map(f=>f.name).join(',')==='Name,Owner,Date,Status,Notes'
   const submit = () => {
-    if (!blank && draft.trim() === '/settings') {
+    if (!blank && draft.trim() === '/settings' && !run.revision?.policy) {
       write('')
       if (tracker) window.dispatchEvent(new Event('atoms:supplier-settings'))
       else design(true)
@@ -261,7 +265,7 @@ export function Query({ work }: { work: Workshop }) {
   }
   useEffect(() => {
     showTurn(feed.current, '.bubble')
-  }, [messages.length, edit, live, skills])
+  }, [messages.length, edit, live, skills, work.answering])
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
   }, [run.session.id, edit, live, skills])
@@ -322,6 +326,8 @@ export function Query({ work }: { work: Workshop }) {
                   </div>
                 )}
                 {!blank && <p>{t('Đặt câu hỏi hoặc mô tả thay đổi bạn muốn.', 'Ask about this workflow or request changes to build a new version.')}</p>}
+                {legacy && !intake && <button className="clarify-legacy" disabled={busy}
+                  onClick={()=>send('Tạo agent tổng hợp chính sách ACB')}>{t('Chọn phạm vi chính sách cho agent mới','Set up a new policy brief')}</button>}
               </div>
             )}
             {messages.map((m, i) => (
@@ -329,6 +335,10 @@ export function Query({ work }: { work: Workshop }) {
                 <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : 'ATOMS'}</span>
                 {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
                   : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
+                {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.codes&&intake.depth)}>
+                  {intakeChoices(intake,work.bank?.policies??[]).map(value=>
+                    <button key={value} type="button" disabled={busy} onClick={()=>send(value)}>{value}</button>)}
+                </div>}
                 {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
                   <button onClick={() => work.pick(run.session.id, m.version)}>
                     {t('Mở v', 'Open v')}{m.version}
@@ -337,6 +347,7 @@ export function Query({ work }: { work: Workshop }) {
                 )}
               </div>
             ))}
+            {work.answering&&<div className="bubble you"><span className="chat-speaker">{t('Bạn','You')}</span><p>{work.answering}</p></div>}
           </div>
           {!blank && !busy && run.session.deskSince === undefined && (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
@@ -346,7 +357,8 @@ export function Query({ work }: { work: Workshop }) {
               </button>
             )}
           {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
-          {busy && (
+          {work.answering && <div className="run-link" role="status">ATOMS · {t('Đang trả lời…','Thinking…')}</div>}
+          {busy && !work.answering && (
             <div className="run-link" role="status">
               <span>
                 {active?.name ?? t('Tạo phiên bản', 'Build')} · {active?.task?.title ?? t('Đang chuẩn bị phiên bản mới nhất', 'Preparing the latest version')}

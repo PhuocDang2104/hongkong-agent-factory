@@ -1,3 +1,4 @@
+import { policyDigest, type PolicyPlan } from './policyBrief'
 import { runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Bank } from './bank'
 import type { Edge, Node } from '@xyflow/react'
@@ -221,6 +222,17 @@ export function checkGraph(graph: Graph) {
   return order
 }
 
+export function policyWorkflow(plan:PolicyPlan):Graph {
+  const vi=plan.lang==='vi'
+  const nodes=[
+    block('operation',0,140,vi?'Chính sách ACB':'ACB policies'),
+    block('unique',215,140,vi?'Loại trùng':'Deduplicate'),
+    {...block('documentSummary',430,140,vi?'Tổng hợp quy định':'Summarise policies',plan.depth),id:'policy-digest'},
+    block('output',645,140,vi?'Tài liệu HTML':'HTML document'),
+  ]
+  return {nodes,edges:nodes.slice(1).map((n,i)=>wire(nodes[i].id,n.id))}
+}
+
 export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = []): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
@@ -239,7 +251,8 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
-    if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
+    if(skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
+    else if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context') result = context
     else if (isSource(skill))
       result = text

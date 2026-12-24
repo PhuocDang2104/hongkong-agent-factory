@@ -69,7 +69,7 @@ export function SessionSelect({ work, compact = false }: { work: Workshop; compa
           </option>
           {sessions.map((s, i) => (
             <option key={s.id} value={s.id}>
-              {s.versions.length ? sessionTitle(s, vi) : t('Agent mới', 'New agent')}
+              {s.versions.length ? sessionTitle(s, vi) : s.intake?.kind==='policy' ? t('Chính sách ACB · Nháp','ACB policies · Draft') : s.intake?.request.slice(0,45) || t('Agent mới', 'New agent')}
               {s.id === starter.id
                 ? ' · Demo'
                 : sessions.some((other, j) => j !== i && sessionTitle(other, vi) === sessionTitle(s, vi))

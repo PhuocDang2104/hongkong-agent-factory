@@ -61,6 +61,14 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       '1. **Preview** the sheet and verify its sources.\n2. **Approve & run** the reviewed configuration. Confirm your review of the sheet.' +
       (config.gmail ? '\n3. Open **Gmail**, edit or reject each draft. After approving one, choose **Send** separately.' : '\n3. Gmail is disabled. Check **Activity** for a summary.'))
 
+  if(has(/\b(inputs?|where.*(?:data|get it|come from)|dau vao|lay.*tu dau)\b/)&&!remove)
+    return answer('sources',
+      '**SAP Ariba** cung cấp hợp đồng, **Risk platform** cung cấp bản thẩm định mới nhất và **Supplier list** tra trạng thái hoạt động theo mã trên bảng tính.'+
+      (config.mail?' **Mail inbox** bổ sung trao đổi về bước đang chờ.':' Nguồn thư đến đang tắt.')+
+      '\n\nMatch records ghép theo mã hợp đồng và nhà cung cấp. Mở cột Sources trên Status sheet để kiểm tra từng nguồn. Đây là dữ liệu của workspace diễn tập.',
+      '**SAP Ariba** supplies contract records, **Risk platform** supplies the latest assessments and **Supplier list** looks up active status by ID in a sheet.'+
+      (config.mail?' **Mail inbox** adds context from email threads about the pending task.':' The inbox source is disabled.')+
+      '\n\nMatch records joins the contract and supplier IDs. Use Sources in the Status sheet to trace each record to its workspace snapshot.')
   if (has(/\b(this agent|the agent|this workflow|the workflow|agent nay|agent la gi|con nay|tracker|tong quan|muc dich|overview|purpose|workflow nay)\b/) &&
       !has(/\b(filters?|skills?|schedule|nodes?|gmail|risk|ariba|vnpt|ready|sign|nguon|sources|lich|rui ro|duyet|ky)\b/))
     return answer('overview',

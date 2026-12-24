@@ -1,3 +1,4 @@
+import { RunDocument } from './RunDocument'
 import { resultLine } from './recordCopy'
 import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
@@ -245,7 +246,7 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
               <Settings2 />
             </button>
           </div>
-          {rev && (
+          {rev && !rev.policy && (
             <a
               className="open-tool"
               target={desk.bank ? '_self' : '_blank'}
@@ -273,10 +274,10 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
               <MessageSquare />
               Query
             </button>
-            <button disabled={!rev} onClick={open}>
+            {!rev?.policy && <button disabled={!rev} onClick={open}>
               <Download />
               {t('Tải tệp HTML', 'Download HTML')}
-            </button>
+            </button>}
           </div>
         </>
       )}
@@ -293,7 +294,8 @@ export function Result({ ops, desk, record, index, choose }: ResultProps) {
     <>
       <p>{builtInLabel(actions[item.action], vi)}</p>
       <strong>{receiptSummary(item.summary, vi)}</strong>
-      {item.lines.length > 0 && (
+      <RunDocument desk={desk} entry={item}/>
+      {!desk.session.versions[item.version-1]?.policy && item.lines.length > 0 && (
         <ul>
           {item.lines.map((line, i) => (
             <li key={i}>{desk.bank ? resultLine(line, item.action, vi) : line}</li>
@@ -337,6 +339,7 @@ function Config({
   const unchanged = draft.frequency === record.settings.frequency && draft.clock === record.settings.clock
   const nextRun = unchanged ? record.due : nextTime(draft, openedAt)
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const policy=desk.session.versions.at(-1)?.policy
   const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
   const patch = (part: Partial<Settings>) => change((prev) => ({ ...prev, ...part }))
@@ -355,7 +358,7 @@ function Config({
         {t('Công việc của agent', 'Operation')}
         <select
           value={draft.action}
-          disabled={!!bankAction(desk.id)}
+          disabled={!!bankAction(desk.id)||!!policy}
           onChange={(e) => patch({ action: e.target.value as Settings['action'] })}
         >
           {Object.entries(actions)
@@ -368,7 +371,7 @@ function Config({
             ))}
         </select>
       </label>
-      {draft.action === 'sourcing' ? (
+      {policy ? <p>ACB · {policy.codes.join(', ')} · HTML</p> : draft.action === 'sourcing' ? (
         <p>ACB · PostgreSQL · {desk.bank?.profile[0].asOf}<br/>MS-01 · NCC-02 · KS-03 · DC-04</p>
       ) : draft.action === 'radar' ? (
         <p>

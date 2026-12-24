@@ -1,3 +1,5 @@
+import { RunDocument } from './RunDocument'
+import type { Receipt } from './operations'
 import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
@@ -146,7 +148,7 @@ export function Workflows(props: Props) {
   if (desk.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
   const id = desk.id === starter.id ? 'radar' : scope
-  return <Editor {...props} key={id} identity={id} desk={desk} />
+  return <Editor {...props} key={desk.session.versions.at(-1)?.policy ? id+'-'+desk.version:id} identity={id} desk={desk} />
 }
 
 function snapshot(graph: Graph): Graph {
@@ -208,6 +210,7 @@ function Editor({
   const [undo, back] = useState<Graph[]>([])
   const [redo, forward] = useState<Graph[]>([])
   const [result, finish] = useState<Execution>()
+  const [documentRun,showDocument]=useState<Receipt>()
   const [step, advance] = useState(0)
   const [fit, requestFit] = useState(0)
   const [api, ready] = useState<ReactFlowInstance<Block, Edge>>()
@@ -381,6 +384,7 @@ function Editor({
     const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
     if (!outcome) return
     const output = outcome.result
+    showDocument(outcome.receipt)
     finish(output)
     if (!output) { fail(outcome.receipt.summary); return }
     fail('')
@@ -393,12 +397,14 @@ function Editor({
     const outcome=await ops.decide(desk.id,review.id,approve)
     if (!outcome) return
     const next=outcome.result
+    showDocument(outcome.records[desk.id]?.history[0])
     finish(next)
     advance(next ? next.order.indexOf(review.node)+1 : 0)
     if(!approve) toggle(false)
   }
   const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
   function inspectNode(id: string) {
+    if(result && !result.waiting && documentRun && graph.nodes.some(n=>n.id===id&&n.data.skill==='output'))return open('Results')
     if (review?.node === id || review?.node && wrappers.get(id)===review.node) return open('Results')
     select(id)
     open('Inspector')
@@ -690,7 +696,9 @@ function Editor({
                     </div>
                     <progress max={result.order.length} value={step} />
                     {!running && apply}
-                    {!running && (
+                    {!running && documentRun && <RunDocument key={documentRun.at} desk={desk} entry={documentRun}
+                      auto={!!desk.session.versions[documentRun.version-1]?.policy}/>}
+                    {!running && !desk.session.versions[desk.version-1]?.policy && (
                       <div className="flow-items">
                         <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>
                         {result.lines.length ? (

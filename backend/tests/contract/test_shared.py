@@ -42,6 +42,33 @@ class Stub:
         assert token == "test-session"
 
 
+def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
+    class Workspace(Stub):
+        def read(self, username, token, since):
+            return {"items": {"session:acb-supplier": {
+                "versions": [{}], "messages": [{"role": "You", "text": "my@acb.example"}]},
+                "supplierConfig": {"mail": False, "owner": "Private name"},
+                "tracker": {"rows": ["unrelated record"]}}}
+
+    class Advisor:
+        def answer(self, view, scope):
+            assert not scope
+            assert "unrelated record" not in str(view) and "Private name" not in str(view)
+            assert "my@acb.example" not in str(view) and "123456789" not in str(view)
+            assert "Mail inbox" not in view["workflow"]["inputs"]
+            return {"reply": "Three sources", "model": "test"}
+
+    monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    c = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    data = {"desk": "acb-supplier", "lang": "en", "prompt": "What are the sources? 123456789"}
+    assert c.post(URL+"assist", json=data).status_code == 401
+    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"assist", json=data).json()["reply"] == "Three sources"
+    assert c.post(URL+"assist", json={**data, "desk": "missing"}).status_code == 404
+    assert c.post(URL+"assist", json={**data, "action": "send"}).status_code == 422
+
+
 def test_account_boundaries(monkeypatch):
     monkeypatch.setattr(app.state, "studio", Stub(), raising=False)
     c = TestClient(app, base_url="https://testserver")

@@ -172,7 +172,27 @@ class Definition(Model):
     summary: bool
 
 
+PolicyCodes = Annotated[list[Annotated[str, Field(pattern=r"^[A-Z]{2,8}-[0-9]{2,4}$")]],
+                        Field(min_length=1, max_length=128)]
+Depth = Literal["brief", "detail", "checklist"]
+
+
+class PolicyPlan(Model):
+    codes: PolicyCodes
+    depth: Depth
+    lang: Literal["vi", "en"]
+
+
+class Intake(Model):
+    kind: Literal["policy", "fields"]
+    request: str = Field(min_length=1, max_length=700)
+    lang: Literal["vi", "en"]
+    codes: PolicyCodes | None = None
+    depth: Depth | None = None
+
+
 class Revision(Model):
+    policy: PolicyPlan | None = None
     spec: Definition
     request: Content
     started: float
@@ -189,6 +209,7 @@ class Message(Model):
 
 class Session(Model):
     id: Key
+    intake: Intake | None = None
     messages: list[Message]
     versions: list[Revision]
     importedChat: bool | None = None

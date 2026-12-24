@@ -340,3 +340,24 @@ test('Tracker · drop a row tool, draw ports, persist it and protect delivery',a
   await page.getByRole('button',{name:'Approve delivery'}).click()
   await expect(page.locator('.gm-draft').getByRole('button',{name:'Send',exact:true})).toBeEnabled()
 })
+
+test('Tracker sends follow-ups to Workflow Assistant without changing the workflow',async({page})=>{
+  const prompts:string[]=[]
+  await page.route('**/studio/assist',route=>{
+    const {prompt,mode}=route.request().postDataJSON()
+    expect(mode).toBe('ask')
+    prompts.push(prompt)
+    return route.fulfill({json:{reply:prompts.length===1?'It checks supplier readiness.':'The four inputs include **Ariba**.'}})
+  })
+  await openTracker(page,randomUUID())
+  await page.locator('.flow-chat-toggle').click()
+  const query=page.getByLabel('Message Query')
+  const questions=['what does this agent do','what are the data inputs? and where does the agent get it']
+  for (const [i,question] of questions.entries()){
+    await query.fill(question)
+    await query.press('Enter')
+    await expect(page.locator('.query-body')).toContainText(i?'The four inputs include Ariba':'It checks supplier readiness.')
+  }
+  expect(prompts).toEqual(questions)
+  await expect(page.locator('.query-body strong').filter({hasText:'Ariba'})).toBeVisible()
+})

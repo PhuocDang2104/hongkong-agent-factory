@@ -1,3 +1,4 @@
+import { RunDocument } from './RunDocument'
 import { resultLine } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -25,6 +26,10 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
+  const plan=session.versions.at(-1)?.policy
+  if(plan)return {from:Landmark,to:FileText,hue:217,description:vi
+    ? 'Tổng hợp '+plan.codes.length+' chính sách, kèm mã, phiên bản và liên kết đến tài liệu gốc.'
+    : 'Summarise '+plan.codes.length+' policies with IDs, versions and links to source documents.'}
   const action = record?.settings.action
   if (action === 'sourcing') return { from: ReceiptText, to: ListChecks, hue: 216, description: vi
     ? 'Kiểm tra báo giá và ngân sách, đối chiếu PO, GRN và hóa đơn.'
@@ -113,7 +118,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
       {desk && !tracker && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
-      {tracker ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
+      {tracker || rev.policy ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
         : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
           onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>}
     </div>
@@ -131,7 +136,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <button onClick={() => expand(false)}>{t('Đóng', 'Close')}</button>
     {failed ? ops.problem || t('Kiểm tra cài đặt agent rồi thử lại.', 'Check the agent settings and try again.') : last && <>
       <b>{receiptSummary(last.summary, vi)}</b>
-      {last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
+      {desk&&<RunDocument desk={desk} entry={last}/>}
+      {!rev.policy && last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
       <button onClick={() => openDesk(id)}>{t('Xem chi tiết', 'View details')} <ArrowUpRight /></button>
     </>}
   </div>
@@ -228,8 +234,8 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       }
       const record = records[desk.id] ?? initialRecord(desk)
       const report = desk.bank && record.settings.action === 'report' && reportFor(session.versions[0].request)
-      const policyCodes = report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
-        : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : []
+      const policyCodes = session.versions.at(-1)?.policy?.codes.slice() ?? (report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
+        : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : [])
       if (report === 'disputes') policyCodes.push('GD-14')
       if (report === 'forecast') policyCodes.push('TM-13')
       if (report === 'recurrence') policyCodes.push('KN-17')
