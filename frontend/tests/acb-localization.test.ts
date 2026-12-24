@@ -3,6 +3,8 @@ import { reportFor, reportLabelsFor, reports, type Report } from '../src/feature
 import { templates } from '../src/features/studio/bfsi'
 import { template } from '../src/features/studio/composer'
 import type { Session } from '../src/features/studio/factory'
+import { agentName, runNotice, serverNotice } from '../src/features/studio/notificationCopy'
+import { supplierId } from '../src/features/studio/supplier/types'
 import { defaultWorkflow, initialRecord, type Desk } from '../src/features/studio/operations'
 import { builtInLabel, deskPresets, presetIO, receiptSummary, sessionMessage, sessionRequest, sessionTitle } from '../src/features/studio/presets'
 import { requestLabel, resultLine } from '../src/features/studio/recordCopy'
@@ -70,6 +72,47 @@ describe('ACB workspace localization', () => {
       expect(localized).toBe(id + ' · ' + vi + ' · 4 kết quả')
       expect(receiptSummary(id + ' · ' + vi + ' · Workflow output 4', false)).toBe(english)
     }
+  })
+
+  it('translates a saved message before formatting its workflow count', () => {
+    const saved = 'No entries yet. Open tool to add sample data. · Workflow output 1'
+    expect(receiptSummary(saved, true)).toBe('Chưa có bản ghi. Mở công cụ để thêm dữ liệu mẫu. · 1 kết quả')
+    expect(receiptSummary(saved, false)).toBe(saved)
+    expect(runNotice({summary:saved})).toEqual({
+      vi:'Bạn có thể thêm dữ liệu mẫu vào công cụ để chạy thử agent.', en:'Add sample data to the tool to try out your agent.',
+    })
+  })
+
+  it('shows both languages for supplier counts, schedules and approvals without changing saved text', () => {
+    const summary = 'Sent to local outbox · 0 reminders open · 5 in local outbox'
+    expect(runNotice({summary})).toEqual({
+      vi:'Đã chuyển cả 5 thư nhắc vào hộp thư đi nội bộ.',
+      en:'All 5 reminders are in the internal outbox.',
+    })
+    expect(runNotice({summary:'Sent to local outbox · 1 reminders open · 2 in local outbox'}).vi).toContain('còn 1 thư chờ xử lý')
+    expect(runNotice({summary:'Schedule enabled · 08:15 ICT · 10 contracts · 3 ready'}).vi).toContain('08:15 hằng ngày theo giờ Việt Nam')
+    expect(runNotice({summary:'Task approved · suppliers · 10 contracts · 3 ready'}).vi).toBe('Bước “Nhà cung cấp” đã được duyệt.')
+    expect(runNotice({summary:'Human approval required · 1 items', status:'REVIEW'}).en).toBe('1 item needs your approval.')
+  })
+
+  it('preserves agent names chosen by users, even when they match a built-in name', () => {
+    const s = seed(deskPresets([])[0])
+    s.id = supplierId
+    s.versions[0].spec.title = 'Supplier Status Tracker'
+    expect(agentName(s)).toEqual({vi:'Theo dõi nhà cung cấp', en:'Supplier Status Tracker'})
+    expect(agentName({...s,id:'custom'}).vi).toBe('Supplier Status Tracker')
+    s.versions[0].spec.title = 'Theo dõi đơn hàng'
+    expect(agentName(s).en).toBe('Theo dõi đơn hàng')
+  })
+
+  it('never echoes unrecognized technical messages into the bell', () => {
+    const summary = 'NEXT_PROVIDER_UNKNOWN_CODE'
+    expect(runNotice({summary, status:'REVIEW'}).vi).toBe('Kết quả đang chờ bạn kiểm tra.')
+    expect(runNotice({summary, status:'FAILED'}).en).toContain('couldn’t finish')
+    expect(runNotice({summary})).toEqual({vi:'Bấm để xem cập nhật mới của agent.', en:'Open this notification to see what’s new.'})
+    expect(serverNotice(summary)).toEqual(runNotice({summary}))
+    expect(serverNotice('WAITING','quality_risk','Quality & Risk').vi).toContain('Chất lượng và rủi ro')
+    expect(runNotice({summary:'8/11 tin · 7 ngày đến 2026-12-22'}).en).toContain('8 of 11 stories')
   })
 
   it('keeps edits, later requests and matching user-authored content untouched', () => {

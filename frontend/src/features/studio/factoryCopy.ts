@@ -10,7 +10,7 @@ const teams: Record<string, [string, string, string, string]> = {
   operations: ['Vận hành nền tảng', 'Vận hành', 'Phát hành', 'Đóng gói, triển khai, giám sát, quản lý phiên bản và bảo trì công cụ trên hạ tầng doanh nghiệp.'],
 }
 
-export const teamLabel = (id: string, part: 1 | 2, fallback: string, vi: boolean) =>
+export const teamLabel = (id: string, part: 0 | 1 | 2, fallback: string, vi: boolean) =>
   vi ? teams[id]?.[part] ?? fallback : fallback
 
 export function roomCopy<R extends Studio['rooms'][number]>(r: R, vi: boolean) {

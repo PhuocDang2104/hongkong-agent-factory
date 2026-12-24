@@ -139,18 +139,29 @@ for (const key of Object.keys(reports) as Report[]) {
   labels.set(name, reportLabelsFor(key, true)[1])
   labels.set(code + ' · ' + source, code + ' · ' + reportLabelsFor(key, true)[2])
 }
+
 export function receiptSummary(summary: string, vi: boolean) {
-  const code = summary.split(' · ')[0]
+  // Translate the original message before attaching the workflow count. Exact
+  // messages and end-anchored patterns must also match saved Canvas receipts.
+  const output = / · Workflow output (\d+)$/.exec(summary)
+  const body = output ? summary.slice(0, output.index) : summary
+  const suffix = output ? (vi ? ' · ' + output[1] + ' kết quả' : output[0]) : ''
+  return receiptBody(body, vi) + suffix
+}
+
+function receiptBody(summary: string, vi: boolean) {
+  const [code, label] = summary.split(' · ')
   const report = (Object.keys(reports) as Report[]).find(key => reports[key][0] === code)
   if (report) {
     const title = reportLabelsFor(report, vi)[1]
-    const label = summary.split(' · ')[1]
     if (label === reports[report][1] || label === reportLabelsFor(report, true)[1]) {
       summary = summary.replace(code + ' · ' + label, code + ' · ' + title)
     }
   }
   return vi ? systemCopy(summary, vi)
-    .replace(/ · Workflow output (\d+)$/, ' · $1 kết quả')
+    .replace(/^Human approval required · (\d+) items$/, 'Cần phê duyệt · $1 mục')
+    .replace(/^Human approval recorded · (\d+) items$/, 'Đã phê duyệt · $1 mục')
+    .replace(/^Human review declined$/, 'Đã từ chối phê duyệt')
     .replace(/^(\d+\/\d+) requests need attention$/, '$1 hồ sơ cần xử lý')
     .replace(/^(\d+\/\d+) stories · 7 days to /, '$1 tin · 7 ngày đến ')
     .replace(/^Daily brief\b/, 'Bản tin hằng ngày')

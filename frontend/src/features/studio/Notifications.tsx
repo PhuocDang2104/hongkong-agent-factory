@@ -3,20 +3,20 @@ import { Activity, Bell, CheckCheck, CircleCheck, ClipboardCheck, X } from 'luci
 import { scoped } from './employee'
 import { useServer } from './enterprise'
 import { building, starter } from './factory'
-import { useLanguage } from './language'
-import { receiptSummary, sessionTitle } from './presets'
+import { LanguageSwitch, useLanguage } from './language'
+import { agentName, jobName, runNotice, serverNotice, type NoticeCopy } from './notificationCopy'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
 
 type Props = {work:Workshop; ops:Operations; inspect:(id:string)=>void; activity:()=>void}
-type Notice = {at:number; title:string; text:string; review?:boolean; build?:boolean; open:()=>void}
+type Notice = {at:number; title:NoticeCopy; text:NoticeCopy; review?:boolean; build?:boolean; open:()=>void}
 
 function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close:()=>void}) {
-  const {vi,t} = useLanguage()
+  const {language,vi,t} = useLanguage()
   if (!items.length) return <div className="notification-empty">
     <Bell aria-hidden="true"/>
     <strong>{t('Chưa có thông báo','No notifications yet')}</strong>
-    <p>{t('Kết quả tạo và chạy agent sẽ xuất hiện tại đây.', 'Agent builds and run results will appear here.')}</p>
+    <p>{t('Bạn sẽ nhận thông báo khi agent sẵn sàng hoặc chạy xong.', 'You’ll see updates here when your agent is ready or finishes a run.')}</p>
   </div>
 
   const locale = vi ? 'vi-VN' : 'en-GB'
@@ -46,7 +46,7 @@ function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close
           return <button className="notification-row" key={item.at+'-'+i} data-unread={unread}
             onClick={()=>{ close(); item.open() }}>
             <span className="notification-symbol" data-status={status}><Icon aria-hidden="true"/></span>
-            <span className="notification-copy"><b>{item.title}</b><span>{item.text}</span></span>
+            <span className="notification-copy"><b>{item.title[language]}</b><span>{item.text[language]}</span></span>
             <span className="notification-meta">
               <time dateTime={new Date(item.at).toISOString()} title={date+' · '+time}>{time}</time>
               {unread && <i role="img" aria-label={t('Chưa đọc','Unread')}/>}
@@ -59,7 +59,7 @@ function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close
 }
 
 export function Notifications({work,ops,inspect,activity}:Props) {
-  const {vi,t} = useLanguage()
+  const {t} = useLanguage()
   const server = useServer()
   const box = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -79,23 +79,30 @@ export function Notifications({work,ops,inspect,activity}:Props) {
   const items:Notice[] = []
   for (const desk of ops.desks) {
     const last = ops.records[desk.id]?.history[0]
-    if (last) items.push({at:last.at, title:desk.title, text:receiptSummary(last.summary,vi),
+    if (last) items.push({at:last.at, title:agentName(desk.session,desk.session.versions[desk.version-1]),
+      text:runNotice(last), review:last.status==='REVIEW' || last.status==='FAILED',
       open:()=>{ server.close(); work.pick(desk.id); activity() }})
     const revision = desk.session.versions.at(-1)
     if (!revision || desk.id === starter.id || building(revision)) continue
     items.push({at:(revision.checkpoints.at(-1) ?? revision.started)*1000,
-      title:sessionTitle(desk.session,vi), build:true, review:!!revision.error,
-      text:revision.error ? t('Cần kiểm tra bản dựng','Build needs review') : t('Agent sẵn sàng','Agent ready'),
+      title:agentName(desk.session,revision), build:true, review:!!revision.error,
+      text:revision.error
+        ? {vi:'Mở để xem vì sao chưa tạo được agent.', en:'See why your agent couldn’t be created.'}
+        : {vi:'Agent đã sẵn sàng để bạn chạy thử.', en:'Your agent is ready for a test run.'},
       open:()=>inspect(desk.id)})
   }
   if (server.active && server.job) {
+    const title = jobName(server.job.title)
     const event = server.events[0]
     const last = server.data?.runs.find(run => run.desk_id === server.job?.desk_id)
-    if (last) items.push({at:Date.parse(last.at), title:server.job.title,
-      text:t('Kết quả chạy', 'Run result') + ' · ' + last.status, review:last.status === 'REVIEW', open:activity})
-    if (event && event.artifact !== last?.id) items.push({at:Date.parse(event.at), title:server.job.title,
-      text:[server.data?.departments?.[event.department ?? '']?.name,event.status].filter(Boolean).join(' · '),
-      review:event.status==='WAITING', open:server.showCanvas})
+    if (last) items.push({at:Date.parse(last.at), title,
+      text:serverNotice(last.status), review:last.status === 'REVIEW', open:activity})
+    if (event && event.artifact !== last?.id) {
+      const id = event.department ?? ''
+      items.push({at:Date.parse(event.at), title,
+        text:serverNotice(event.status,id,server.data?.departments?.[id]?.name),
+        review:event.status==='WAITING', open:server.showCanvas})
+    }
   }
   const latest = items.filter(item=>Number.isFinite(item.at)).sort((a,b)=>b.at-a.at).slice(0,10)
   const unread = latest.filter(item=>item.at>seen).length
@@ -110,7 +117,8 @@ export function Notifications({work,ops,inspect,activity}:Props) {
   const title = t('Thông báo','Notifications')
   return <div className="notification-center" ref={box}
     onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) toggle(false) }}
-    onKeyDown={e=>{ if (e.key==='Escape') { e.stopPropagation(); close() } }}>
+    onKeyDown={e=>{ if (open && e.key==='Escape') { e.stopPropagation(); close() } }}>
+    <LanguageSwitch compact />
     <button className="icon" ref={trigger} onClick={()=>toggle(!open)}
       aria-label={title} aria-expanded={open} title={title}>
       <Bell/>{unread>0 && <i aria-hidden="true"/>}

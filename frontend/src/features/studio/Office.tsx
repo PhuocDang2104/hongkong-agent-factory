@@ -31,7 +31,7 @@ import {
   dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
 } from './factoryLoader'
 import { Wordmark, product, symbol, tagline } from './Brand'
-import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from './language'
+import { LanguageProvider, localizedPath, useLanguage } from './language'
 import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
@@ -576,7 +576,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
-        <LanguageSwitch compact />
         <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')} />
         <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}

@@ -2,7 +2,8 @@
 .studio > header .languages button { min-width:36px; padding-inline:9px; font-size:12px }
 .studio > header .query-trigger { white-space:nowrap; padding-inline:15px; gap:6px }
 .studio > header .query-trigger svg { width:17px; height:17px }
-.notification-center, .notification-center > button { position:relative }
+.notification-center { position:relative; display:flex; align-items:center; gap:inherit }
+.notification-center > button { position:relative }
 .notification-center > button i {
   position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
   background:var(--primary); box-shadow:0 0 0 2px var(--surface);

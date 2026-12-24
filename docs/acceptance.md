@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Thông báo song ngữ · 24/12/2026
+
+Thông báo dùng ngôn ngữ đang chọn để hiển thị tên mẫu, trạng thái và kết quả đã lưu. Chuyển VN/EN khi đang mở bảng giữ nguyên số chưa đọc và tên do người dùng đặt. Mỗi mẫu thông báo cần cả hai bản dịch. Nếu máy chủ gửi loại kết quả mới, bảng hiển thị câu ngắn theo trạng thái. Người dùng có thể mở lịch sử để xem chi tiết gốc.
+
+[Kiểm thử bản dịch](../frontend/tests/acb-localization.test.ts) dùng các trường hợp hộp thư đi nội bộ, công cụ chưa có bản ghi kèm số kết quả, lịch chạy và phê duyệt. [Kiểm thử trên trình duyệt](../tests/e2e/acb.spec.ts) chuyển EN → VN → EN khi bảng đang mở, kiểm tra số chưa đọc, dùng bàn phím và mở lại kết quả. Ảnh của hai trạng thái được lưu trên máy chủ với tên `acb-notifications-vi.png` và `acb-notifications-en.png`.
+
 <a id="factory-ui-query"></a>
 
 ## Giao diện Factory và Query trên Google Cloud · 24/12/2026
