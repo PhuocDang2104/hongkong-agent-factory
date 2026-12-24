@@ -10,6 +10,7 @@ import {cue,explains,label} from './story'
 import {useGuidePosition} from './useGuidePosition'
 import {Pip} from './Pip'
 import {detail} from '../../assistant/agents'
+import {recorderWorkspaceEnabled} from '../../deployment'
 
 type Props=Desk&{open:(panel:Panel)=>void;playback:ReturnType<typeof usePlayback>;target?:Command}
 
@@ -141,11 +142,11 @@ export function Guide(props:Props){
           }}>{s.issue==='network'||s.issue==='planner'?t('Thử lại','Retry'):s.issue==='stale'||s.issue==='limit'?t('Bắt đầu lại','Restart'):
             t('Thay dữ liệu','Edit input')}<ArrowRight/></button>}
           {final&&!room.pane&&<div className="wk-finale" data-saved-agent={!!saved}>
-            <button className={s.round==='challenge'&&!edited&&!saved?'wk-quiet':'wk-primary'} onClick={()=>open('challenge')}>
+            <button className={recorderWorkspaceEnabled&&s.round==='challenge'&&!edited&&!saved?'wk-quiet':'wk-primary'} onClick={()=>open('challenge')}>
               <FlaskConical/>{s.round==='challenge'?t('Thử dữ liệu khác','Try other data'):t('Thử thách ATOMS','Challenge ATOMS')}</button>
-            {saved?<a href={detail(language,saved)}>{t('Mở agent','Open agent')}<ArrowRight/></a>:
+            {recorderWorkspaceEnabled&&(saved?<a href={detail(language,saved)}>{t('Mở agent','Open agent')}<ArrowRight/></a>:
               <button className={s.round==='challenge'?'wk-primary':'wk-quiet'} disabled={edited}
-                onClick={()=>open('save')}>{t('Lưu thành agent','Save as agent')}<ArrowRight/></button>}
+                onClick={()=>open('save')}>{t('Lưu thành agent','Save as agent')}<ArrowRight/></button>)}
           </div>}
           {finished&&handoff&&another(s)&&<button className="wk-primary" data-work="another" onClick={()=>room.perform('another')}>
             {t('Xem ATOMS làm việc','Watch ATOMS work')}<ArrowRight/></button>}

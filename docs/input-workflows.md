@@ -2,7 +2,7 @@
 
 ## Thử trên Studio
 
-Đăng nhập [ATOMS](https://atoms-vnpt.duckdns.org/login?lang=vi), chọn **New Agent → Open Query**. Trong Query, chọn **Lập bảng từ hóa đơn** hoặc nhập yêu cầu dưới đây.
+Đăng nhập [ATOMS](https://atoms-vnpt.duckdns.org/login?lang=vi), mở [Canvas với Query](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi). Trong Query, chọn **Lập bảng từ hóa đơn** hoặc nhập yêu cầu dưới đây.
 
 > Tạo agent nhận ảnh hóa đơn hoặc văn bản, tóm tắt và lập bảng mã hóa đơn, nhà cung cấp, ngày, tổng tiền và đơn vị tiền tệ. Dừng để tôi kiểm tra báo cáo trước khi hoàn tất.
 

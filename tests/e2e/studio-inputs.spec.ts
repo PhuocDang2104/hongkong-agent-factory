@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
+import {newQuery} from './session'
 // Live model + synthetic documents. Opt in on the public demo QA host only.
 test.skip(process.env.VNPT_FACTORY_PUBLIC_URL!=='https://atoms-vnpt.duckdns.org'||process.env.ATOMS_LIVE_INPUTS!=='1','Live input benchmark')
 const path='/api/v1/studio/'
@@ -28,8 +29,7 @@ async function start(page:Page) {
 }
 async function build(page:Page,prompt:string){
  const tag=prompt.includes("approval")?"review-":"input-"
- await page.getByRole('button',{name:'New Agent',exact:true}).click()
- await page.getByRole('link',{name:'Open Query',exact:true}).click({timeout:18000})
+ await newQuery(page)
  const box=page.getByLabel('Message Query',{exact:true})
  await box.fill(prompt)
  const pending=page.waitForResponse(r=>r.url().endsWith('/studio/assist'),{timeout:36000})

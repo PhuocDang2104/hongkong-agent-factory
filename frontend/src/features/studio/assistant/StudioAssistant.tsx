@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
-import { ArrowUpRight, MessageCircle, MonitorUp } from 'lucide-react'
+import { ArrowUpRight, MonitorUp, Play } from 'lucide-react'
+import { workspace } from './agents'
 import { useLanguage } from '../language'
 import { SharedAssistant } from '../SharedAssistant'
 import { Pip } from '../recorder/workspace/Pip'
@@ -13,24 +14,28 @@ export function Welcome() {
   </div>
 }
 
-type Actions = { openQuery: () => void; openRecorder: (tool?: 'proposal') => void }
-
-function Shortcuts({ openQuery, openRecorder }: Actions) {
+export function WatchDemo() {
   const { t, language } = useLanguage()
-  function follow(event: MouseEvent<HTMLAnchorElement>, open: () => void) {
+  const title = t('Xem demo', 'Watch demo')
+  return <a className="pa-demo" href={workspace(language)} aria-label={title}>
+    <i><Play fill="currentColor"/></i>
+    <span><b>{title}</b><small>{t('Đối soát hóa đơn · khoảng 1 phút', 'Invoice reconciliation · about 1 min')}</small></span>
+    <ArrowUpRight/>
+  </a>
+}
+
+type Actions = { openRecorder: (tool?: 'proposal') => void }
+
+function Shortcuts({ openRecorder }: Actions) {
+  const { t, language } = useLanguage()
+  function follow(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    open()
+    openRecorder()
   }
   return <div className="pa-shortcuts">
-    <a href={'/?view=canvas&from=assistant&lang=' + language} aria-label={t('Mở Query', 'Open Query')}
-      onClick={event => follow(event, openQuery)}>
-      <i><MessageCircle/></i>
-      <span><b>{t('Mở Query', 'Open Query')}</b><small>{t('Viết yêu cầu cho dự án mới', 'Start a blank project in Studio')}</small></span>
-      <ArrowUpRight/>
-    </a>
-    <a href={'/?view=recorder&lang=' + language} aria-label="Skill Recorder"
-      onClick={event => follow(event, openRecorder)}>
+    <WatchDemo/>
+    <a href={'/?view=recorder&lang=' + language} aria-label="Skill Recorder" onClick={follow}>
       <i><MonitorUp/></i>
       <span><b>Skill Recorder</b><small>{t('Dạy agent bằng thao tác mẫu', 'Teach an agent by example')}</small></span>
       <ArrowUpRight/>

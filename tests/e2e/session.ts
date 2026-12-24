@@ -14,12 +14,13 @@ export async function openPageChat(page: Page) {
   await expect(page.locator('dialog.personal-assistant')).toBeVisible()
 }
 
-// Public Studio offers both guided creation with Pip and a direct blank Query.
+// Public Studio starts at Pip. Tests of the blank editor use the existing Canvas deep link.
 export async function newQuery(page: Page) {
   await page.getByRole('button', { name: 'New Agent', exact: true }).click()
   if (['https://atoms-vnpt.duckdns.org','https://vnpt-agent-factory.34-87-189-25.sslip.io'].includes(new URL(page.url()).origin)) {
     await expect(page.locator('.pa-greeting')).toBeVisible({timeout:15000})
-    await page.getByRole('link', { name: 'Open Query', exact: true }).click()
+    await expect(page.getByRole('link', { name: 'Watch demo', exact: true })).toBeVisible()
+    await page.goto(new URL('/?view=canvas&from=assistant&lang=en', page.url()).href)
   }
   await expect(page.getByLabel('Message Query')).toBeVisible()
 }

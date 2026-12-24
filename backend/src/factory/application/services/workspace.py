@@ -25,12 +25,15 @@ class Workspace:
         return {**plan.model_dump(), "revision": task.revision, "model": usage["model"],
                 "requestId": usage["request_id"]}
 
-    def check(self, session, check: Check):
+    def check(self, session, check: Check, *, retain: bool = True):
         catalog = self.learning.catalog()
         if catalog["revision"] != check.revision:
             raise Conflict
         program, edit, plan = compile_recording(catalog, check)
         result = checked_row(check, self.runner.run(catalog, program, edit), plan)
+        # Only the isolated agent library can use a retained demonstration.
+        if not retain:
+            return result
         with self.learning.lock:
             verified = self.learning.current(session).verified
             verified[result["fingerprint"]] = check

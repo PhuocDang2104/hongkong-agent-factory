@@ -8,6 +8,9 @@ import './features/studio/workspace-theme.css'
 
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
+// Public sites allow the walkthrough and its scratch tabs, without the saved-agent or teaching routes.
+const demo = recorderEnabled && !params.has('agent') &&
+  (!params.has('mode') || (params.get('mode') === 'free' && params.has('scratch')))
 const login = location.pathname.replace(/\/$/, '') === '/login'
 if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   void import('./features/studio/supplier/SampleSheet').then(
@@ -15,7 +18,7 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
 } else if (recorderWorkspaceEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
   void import('./features/studio/assistant/Assistant').then(
     ({ Assistant }) => createRoot(root).render(<Assistant />))
-} else if (recorderWorkspaceEnabled && params.get('view') === 'workspace') {
+} else if ((recorderWorkspaceEnabled || demo) && params.get('view') === 'workspace') {
   void import('./features/studio/recorder/workspace/Workspace').then(
     ({ Workspace }) => createRoot(root).render(<Workspace />))
 } else if (recorderWorkspaceEnabled && params.get('view') === 'recorder') {

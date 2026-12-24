@@ -334,7 +334,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
   const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
-    three = false, option?: 'new' | 'proposal' | 'assistant') => {
+    three = false, option?: 'new' | 'proposal') => {
     setArrival(false)
     setLobby(false)
     const url = new URL(location.href)
@@ -346,9 +346,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         url.searchParams.delete(key)
       }
     }
-    // Keep the shortcut's return destination through builds and edits, only for this canvas visit.
-    if (option === 'assistant') url.searchParams.set('from', 'assistant')
-    else if (next !== 'canvas' && url.searchParams.get('from') === 'assistant') url.searchParams.delete('from')
+    // Preserve the return target of existing Canvas links only during that visit.
+    if (next !== 'canvas' && url.searchParams.get('from') === 'assistant') url.searchParams.delete('from')
     if (option === 'new') url.searchParams.set('new', '1')
     if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
@@ -365,10 +364,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     change(next)
     if (sceneVisible && view === next) engine.current?.fit()
   }
-  const openCanvas = (query = true, source?: 'assistant') => {
+  const openCanvas = (query = true) => {
     navigate('Office')
     setFlat(true)
-    route('canvas', false, source)
+    route('canvas')
     show(query ? 'Query' : '')
   }
   const visitPip = async (fresh: boolean) => {
@@ -389,14 +388,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     show('')
     route('recorder', false, tool)
   }
-  const createQuery = (source?: 'assistant') => {
+  const create: typeof work.create = () => {
+    if (paQueryEnabled) return void visitPip(true)
     returnToDesks(false)
     server.close()
     newVisit(n => n + 1)
     work.create()
-    openCanvas(true, source)
+    openCanvas()
   }
-  const create: typeof work.create = () => paQueryEnabled ? void visitPip(true) : createQuery()
   const directory = () => {
     navigate('Agents')
     change('library')
@@ -832,7 +831,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {page === 'Office' && flat && server.active &&
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Assistant' ? (
-            <StudioAssistant key={pipVisit} dark={evening} openQuery={() => createQuery('assistant')} openRecorder={openRecorder}/>
+            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder}/>
           ) : page === 'Recorder' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở Skill Recorder…', 'Opening Skill Recorder…')}</p>}>
               {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}

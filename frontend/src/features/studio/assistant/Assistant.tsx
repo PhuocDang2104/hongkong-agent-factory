@@ -1,13 +1,13 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Activity,ArrowLeft,ArrowUpRight,Bot,CircleDot,Database,FileVideo,LogIn,MessageCircle,
-  MonitorUp,Moon,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
+  MonitorUp,Moon,MousePointer2,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
 import {LanguageProvider,LanguageSwitch,useLanguage} from '../language'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
 import {employeeSession,staff} from '../employee'
-import {Welcome} from './StudioAssistant'
+import {WatchDemo,Welcome} from './StudioAssistant'
 import {sameRevision} from '../recorder/learn/contracts'
 import {detail,draftCanvas,home,library,openTool,workspace,type Library} from './agents'
 import {ActivityList,AgentList,Recent} from './Library'
@@ -81,11 +81,7 @@ function Header({tab,dark,toggleTheme}:{tab:Tab;dark:boolean;toggleTheme:()=>voi
 function Shortcuts(){
   const {t,language}=useLanguage()
   return <div className="pa-shortcuts">
-    <a className="pa-demo" href={workspace(language)}>
-      <i><Play fill="currentColor"/></i>
-      <span><b>{t('Xem demo','Watch demo')}</b><small>{t('Đối soát hóa đơn · khoảng 1 phút','Invoice reconciliation · about 1 min')}</small></span>
-      <ArrowUpRight/>
-    </a>
+    <WatchDemo/>
     <a className="pa-teach" href={workspace(language,'teach')}>
       <i><MousePointer2 fill="currentColor"/><CircleDot/></i>
       <span><b>{t('Dạy bằng thao tác','Teach by doing')}</b><small>{t('Làm mẫu trong Workspace trống','Demonstrate in a blank Workspace')}</small></span>

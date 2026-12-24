@@ -33,6 +33,7 @@ PUBLIC = os.getenv("PA_PUBLIC") == "1"
 app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
 learning = teaching_service()
+workspace = interactive_workspace(learning)
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
@@ -174,21 +175,22 @@ def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
 
 
+@app.get("/api/pa/learn/workspace/orders")
+def workspace_orders(session: Session):
+    return workspace.sources()
+
+
+@app.post("/api/pa/learn/workspace/plan")
+def workspace_plan(session: Session, body: PlanInput):
+    return workspace.plan(session, body)
+
+
+@app.post("/api/pa/learn/workspace/check")
+def workspace_check(session: Session, body: Check):
+    return workspace.check(session, body, retain=not PUBLIC)
+
+
 if not PUBLIC:
-    workspace = interactive_workspace(learning)
-
-    @app.get("/api/pa/learn/workspace/orders")
-    def workspace_orders(session: Session):
-        return workspace.sources()
-
-    @app.post("/api/pa/learn/workspace/plan")
-    def workspace_plan(session: Session, body: PlanInput):
-        return workspace.plan(session, body)
-
-    @app.post("/api/pa/learn/workspace/check")
-    def workspace_check(session: Session, body: Check):
-        return workspace.check(session, body)
-
     @app.exception_handler(Missing)
     async def agent_missing(request, exc):
         return JSONResponse({"detail": "AGENT_NOT_FOUND"}, status_code=404)

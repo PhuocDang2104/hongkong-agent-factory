@@ -2,7 +2,8 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowRight, CircleAlert, Dices, FlaskConical, X} from 'lucide-react'
 import {useLanguage} from '../../language'
 import {AssistantDrawer} from '../../assistant/AssistantDrawer'
-import {draftCanvas} from '../../assistant/agents'
+import {draftCanvas,openTool} from '../../assistant/agents'
+import {recorderWorkspaceEnabled} from '../../deployment'
 import {ReviewAgent} from '../../assistant/ReviewAgent'
 import {programForTable} from './training'
 import {TeachingHelp} from './TeachingTools'
@@ -154,7 +155,7 @@ export function Panels({panel,close,room,s,waiting}:Props){
           message:m,step:cue(s,t).title,completed:s.steps,rule:sign(s),issue:s.issue,
           current_cells:s.cells,matched:s.source.orders.find(r=>r.code===s.query)?.amount,
           recent_rows:s.rows.filter(r=>!recorded(s,r.line)?.changed).slice(-4).map(r=>r.row)
-        }).slice(0,1600)}} adopt={next=>location.assign(draftCanvas(language,next))}/>
+        }).slice(0,1600)}} adopt={next=>location.assign(recorderWorkspaceEnabled?draftCanvas(language,next):openTool(language,'proposal'))}/>
   return <Modal title={titles[panel]} close={close}>
     {panel==='challenge'?<Challenge s={s} room={room} close={close}/>:
       panel==='trace'?<Recording s={s} room={room}/>:

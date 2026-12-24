@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Xem demo và Skill Recorder trên bản web public · 25/12/2026
+
+- Đồng bộ `codex/pa-query` với `origin/main` tại `d15938c`. Bản `VITE_ATOMS_RECORDER=public` giữ Pip trong Studio. Hai lối tắt dưới ô chat là **Xem demo** và **Skill Recorder**. Vẫn gửi được yêu cầu đã duyệt sang Query. Bản riêng và Enterprise giữ nguyên cách truy cập.
+- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` để build và kiểm thử riêng với `PA_PUBLIC=1`, danh mục mô phỏng chỉ đọc, HTTPS nội bộ cho cả hai tên miền được phép và không mở cổng ra host. Chỉ dùng API Office của cụm test để lấy giao diện và dữ liệu mẫu. Không triển khai lên môi trường đang phục vụ. Đã qua lint, TypeScript, 289 test frontend, 124 test backend Recorder và kiểm tra nginx.
+- Chrome mở demo bằng bàn phím, quay lại đúng PA, giữ Skill Recorder trong Studio và chuyển đúng một lần yêu cầu đã sửa từ PA sang Query. Bài chuyển yêu cầu dùng phản hồi chat giả lập. Đã kiểm tra tiếng Anh, tiếng Việt, desktop, màn hình nhỏ và chế độ giảm chuyển động. API public chỉ cung cấp dữ liệu, lập kế hoạch và kiểm tra của Workspace. Thư viện agent đã lưu vẫn thuộc bản test.
+- Đạt 4/4 bài Chrome. Bản demo chạy tự động trong 68,5 giây. Qua bước **Đến lượt ATOMS**, Pip bắt đầu thao tác sau 3,28 giây. Cả 12 lần nhấn trúng mục tiêu. Bộ kiểm tra xác nhận HD-001 khớp và HD-008 lệch +80.000 ₫. Nút **Thử thách ATOMS** hiển thị ở cuối. Ảnh trên VM trong `evidence/recorder/2df2affd91bb2e1974a23638ae31c5186bbb7d0eb639f194647660c6c9de3bce/watch-live/`, gồm `public-pip.png`, `production-pip-vi-mobile.png`, `workspace-handoff.png` và `workspace-finish.png`.
+
 ## Agent nhận ảnh, văn bản và tạo báo cáo · 25/12/2026
 
 [Hướng dẫn và tệp mẫu](input-workflows.md) · [Kết quả đầy đủ của 48 câu Query, 20 báo cáo và 10 ảnh](benchmarks/studio-inputs.md) · [Luồng kỹ thuật](langgraph-factory.md#studio-public--báo-cáo-từ-ảnh-hoặc-văn-bản)

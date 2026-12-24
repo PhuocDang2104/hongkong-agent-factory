@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -568,6 +568,18 @@ def work_sample(catalog):
             "steps": ["read", "search", "lookup", "price", "invoice", "po", "billed", "amount", "forward", "save"],
             "message": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000},
             "row": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000, "amount": 240000000, "delta": -6000000}}
+
+
+def test_public_walkthrough_checks_rows_without_retaining_agent_training(catalog, monkeypatch):
+    client = pa_client()
+    session = UUID(client.headers["X-Recorder-Session"])
+    data = work_sample(catalog)
+    monkeypatch.setattr("factory.entrypoints.recorder.PUBLIC", True)
+    result = client.post(BASE + "workspace/check", json=data)
+    assert result.status_code == 200 and result.json()["row"] == data["row"]
+    assert not learning.current(session).verified
+    data["row"]["delta"] += 1
+    assert client.post(BASE + "workspace/check", json=data).status_code == 422
 
 
 def test_workspace_rebind_reorder_reverse_and_isolation(catalog):

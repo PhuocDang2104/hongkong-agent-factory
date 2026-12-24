@@ -25,7 +25,7 @@ Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create sk
 
 ## Văn phòng và công cụ
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Chọn **Open Query** để viết yêu cầu hoặc [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) để làm mẫu bằng bảng thực hành, bản ghi hoặc video. Cả hai màn hình giữ thanh điều hướng Studio. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Chọn **Xem demo** để xem Pip đối soát hóa đơn hoặc [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) để làm mẫu bằng bảng thực hành, bản ghi hoặc video. PA và Skill Recorder giữ thanh điều hướng Studio. Demo mở Workspace toàn màn hình. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
 
 [Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
@@ -35,7 +35,7 @@ Tại [Archive → Agentic Factory](https://atoms-vnpt.duckdns.org/?view=archive
 
 [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills) dùng chung danh mục với **New agent → Skills** trong Query. Bấm một thẻ để xem định nghĩa, đầu vào và đầu ra. Dùng **Edit with Query** để sửa quy tắc hoặc tạo bản sao. **Create skill set** mở hộp chọn và xếp thứ tự. Dùng **Save set** để lưu, mở bộ đã lưu rồi chọn **Use in Query**. Các agent đã dựng nằm trong **Agents**. Trong [Archive](https://atoms-vnpt.duckdns.org/?view=archive), chọn phiên và phiên bản rồi chuyển giữa **Workers** và **Activity**.
 
-Sau khi đăng nhập, camera đi từ tòa nhà vào tầng **Agents** một lần. Chọn **2D** để mở thẻ agent. Trên thanh công cụ 2D, bấm **⋮** để chọn **Canvas**, **Table** hoặc **Graph**. Chuyển sang [3D](https://atoms-vnpt.duckdns.org/?view=agents&mode=3d) để sắp xếp bàn. Chọn agent để xem workflow. **Workflow Assistant** mở Query của agent đó. **Activity** hiển thị từng lần chạy, thời gian và kết quả có thể mở rộng. **+ New Agent** mở cuộc trò chuyện mới với [Pip](https://atoms-vnpt.duckdns.org/?view=pa&lang=vi). Xem lại yêu cầu rồi chọn **Gửi sang Query**, hoặc chọn **Mở Query** để viết trực tiếp. Tại bàn ACB, mở **Company DB** hoặc **Database and infrastructure** để duyệt chứng từ và quy định theo đồ thị. Chuông cạnh **VN/EN** hiển thị các lần tạo và chạy gần đây.
+Sau khi đăng nhập, camera đi từ tòa nhà vào tầng **Agents** một lần. Chọn **2D** để mở thẻ agent. Trên thanh công cụ 2D, bấm **⋮** để chọn **Canvas**, **Table** hoặc **Graph**. Chuyển sang [3D](https://atoms-vnpt.duckdns.org/?view=agents&mode=3d) để sắp xếp bàn. Chọn agent để xem workflow. **Workflow Assistant** mở Query của agent đó. **Activity** hiển thị từng lần chạy, thời gian và kết quả có thể mở rộng. **+ New Agent** mở cuộc trò chuyện mới với [Pip](https://atoms-vnpt.duckdns.org/?view=pa&lang=vi). Xem lại yêu cầu rồi chọn **Gửi sang Query**. Tại bàn ACB, mở **Company DB** hoặc **Database and infrastructure** để duyệt chứng từ và quy định theo đồ thị. Chuông cạnh **VN/EN** hiển thị các lần tạo và chạy gần đây.
 
 Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` trên máy làm việc. Các tên nội bộ như `atomix`, khóa lưu trữ và cấu trúc thư mục được giữ để tương thích với phần mềm gốc. Console Trade Finance nằm ngoài dịch vụ công khai.
 
@@ -59,7 +59,7 @@ The private build disables browser speech recognition and external GoMeet links.
 
 ## Build an automation
 
-1. On the public demo, choose **New Agent → Open Query**. Answer **What would you like to automate?** The factory chooses rules for calculations and record keeping. Requests for analysis can add simulated model steps. Include “without an LLM” to restrict a build to fixed rules.
+1. On the public demo, choose **New Agent**, describe your task to Pip and review the brief before clicking **Send to Query**. The factory chooses rules for calculations and record keeping. Requests for analysis can add simulated model steps. Include “without an LLM” to restrict a build to fixed rules.
 2. Open **Skills** on the empty canvas or **Add skill** on a workflow. Search by name or function. Hover over a tile or focus it with the keyboard to read its description. Choose skills before a build, or drag one onto an open graph.
 3. Choose **Create**, name a skill **Robotics brief** and enter “Keep only robotics, remove duplicates, then limit to 2”. You can also send “Create a skill to uppercase” in the workflow assistant. Factory supports filtering, limits, sorting, deduplication, text cleanup, case conversion and email extraction. New text skills appear under **Processing**. Copies stay in the original skill’s category. Each workflow retains a copy of the steps it uses.
 4. In **Agents**, switch between the card directory and the 3D floor. Each bay holds 15 desks. Drag a robot or name tag to an empty desk or swap two occupants. To move between bays or use the keyboard, focus the agent’s name tag and press **Shift+Enter** to choose a destination. Schedules and history move with the agent.
@@ -95,7 +95,7 @@ Guests arrive in the 3D Agents office with **Industry Radar** at desk 01. Choose
 
 ## Run an agent from its desk
 
-Select **+ New Agent → Open Query** on the public demo and ask Query to **Build an industry news agent for robotics**. Select **Inspect in Agents** once the build finishes. A session gets a numbered desk when its first build starts. Later versions use that same desk. The ten factory workers stay on the original floor.
+Select **+ New Agent** on the public demo and ask Pip to **Build an industry news agent for robotics**. Review the brief and choose **Send to Query**. Select **Inspect in Agents** once the build finishes. A session gets a numbered desk when its first build starts. Later versions use that same desk. The ten factory workers stay on the original floor.
 
 1. **Run now** filters the local sample. The first run returns two robotics headlines. Repeat the run to see zero new matches. In **Configure**, append a synthetic headline such as `Robotics | Cedar tests a new gripper`, save and run again. Pasted RSS and Atom XML are supported. The agent makes no network requests.
 2. For a handoff, create a second session with **Build an agent to summarize by topic**. On the first desk, select the second agent under **Configure → Call after success**. Add a new headline before rerunning. Follow the arrow to inspect the receiving desk’s **History**. The 3D floor draws links within each bay. The directory tracks all bays.
@@ -105,7 +105,7 @@ Select **+ New Agent → Open Query** on the public demo and ask Query to **Buil
 ## Use the factory
 
 1. **3D** starts at the VNPT Tower entrance. After two seconds the camera pulls back to an elevated overview and begins a slow orbit. Camera input suspends automatic rotation for eight seconds. In **Building**, drag horizontally to orbit, vertically to change elevation, or right-drag to pan. Click the scene to focus the camera controls. Use WASD, Q/E, the wheel and Home. Pedestrians walk along the pavement and use the entrance steps. Click the tower or **Agents** to return to the 3D desks. The lower floor opens from **Archive**.
-2. On the public demo, **+ New Agent** opens Pip. Review the brief and choose **Send to Query**, or go directly to **Open Query**. Its session picker lets you resume a build. On an ACB demo account the directory shows the three agents assigned to that role.
+2. On the public demo, **+ New Agent** opens Pip. Choose **Watch demo** to see a worked example or describe a task, review the brief and choose **Send to Query**. Query’s session picker lets you resume a build. On an ACB demo account the directory shows the three agents assigned to that role.
 3. Open **Archive** for the 3D factory, **Workers** and **Activity**. Its five departments share the selected build. The ten workers represent tasks in those departments. Select a department and a worker to inspect its assignment. Use **Ctrl K** or **Cmd K** for search.
 4. Use the **…** menu on the Agents card to download the tool after the build. Open the standalone HTML file in a browser to enter, edit and export sample records. Each version has its own storage key. Chat history and records are excluded from the file. Open tool in Studio to share records within an employee account and version. Saving a record in the downloaded tool affects only that browser.
 

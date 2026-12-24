@@ -63,7 +63,7 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 
 ## PA và Skill Recorder công khai
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên cạnh **Open Query**. Cả hai trang sử dụng thanh điều hướng và thanh công cụ của Studio.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên cạnh **Watch demo**. Skill Recorder giữ thanh điều hướng của Studio. **Xem demo** mở Workspace đối soát hóa đơn toàn màn hình. Sau khi người dùng làm mẫu, Pip đối soát HD-008 và cho thử dữ liệu mới. Nút **Trợ lý** quay lại PA. Để tạo dự án, mô tả yêu cầu trong PA và chọn **Gửi sang Query**.
 
 [Bản demo](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và production dùng chung dịch vụ PA. Nginx kiểm tra đúng origin của từng tên miền khi nhận POST và kết nối WebSocket. Gói tiện ích tải từ trang nào chỉ có quyền trên tên miền của trang đó. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
 

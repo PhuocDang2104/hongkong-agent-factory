@@ -9,7 +9,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 
 ## Interactive workspace · /?view=workspace
 
-* Only the Recorder test build serves this experience. Opening it starts a captioned demonstration
+* The two public Studio origins and the isolated test build serve this captioned demonstration
   in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
   The walkthrough activates the same controls as the participant. A second message is processed using
   the demonstrated field bindings. Playback can pause, step, resume, restart or yield to manual control.
@@ -98,11 +98,16 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
   (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
   On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
-  stay available, including Skills/Tools. Open Query goes directly to a blank Canvas.
+  stay available, including Skills/Tools. Watch demo opens the invoice walkthrough in a full
+  browser workspace. Back to assistant returns to the Studio conversation. No planning request
+  runs when opening Pip or before the prepared human example completes.
   Skill Recorder opens /?view=recorder inside the same Studio shell, with the practice clips,
   browser extension and voice controls. Leaving the recorder releases captured media.
   POST and live voice origins must match the specific HTTPS host.
-  Workspace, saved Recorder agents and their activity remain exclusive to the isolated build.
+  The public demo uses the read-only synthetic catalog for orders, planning and verification.
+  It supports taking control and challenging Pip. No verified recording is retained for later
+  agent creation. The standalone teaching view, saved Recorder agents and their activity
+  remain exclusive to the isolated build.
   Private, Enterprise and other origins keep their existing entry points.
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
   The response and each history entry may carry `discovery`. A clarify turn has up to three
