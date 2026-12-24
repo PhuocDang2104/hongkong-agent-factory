@@ -4,7 +4,7 @@
 
 Đối chiếu trang chủ với văn phòng 3D, Agent 2D, Query, workflow, thư viện kỹ năng, kho lưu trữ và cài đặt. Giữ cảnh 3D, dùng lại logo và kiểu chữ trang chủ, thêm nhãn điều hướng và giảm số nút trùng nhau. Trên điện thoại có lối mở agent theo tên bàn và tùy chọn phóng to từng bước trong sơ đồ. Gợi ý Query chỉ điền bản nháp.
 
-Màn chờ chỉ hiện logo ATOMS gốc và một dòng thông báo cố định. Khi cảnh 3D sẵn sàng, ứng dụng chuyển thẳng vào Factory. Trình đọc màn hình vẫn nhận được tiến độ và trạng thái tải bằng tiếng Việt hoặc tiếng Anh. Khi tải lâu, người dùng có thể mở Canvas. Nếu xảy ra lỗi, người dùng có thể thử lại.
+Màn chờ giữ logo ATOMS gốc đứng yên. Thanh tiến độ và dòng trạng thái bên dưới cập nhật theo quá trình tải tài nguyên và dựng cảnh 3D. Trình đọc màn hình nhận được tiến độ và trạng thái bằng tiếng Việt hoặc tiếng Anh. Khi tải lâu, người dùng có thể mở Canvas. Nếu xảy ra lỗi, người dùng có thể thử lại.
 
 Đã kiểm tra trên Chrome local bằng dữ liệu mẫu. TypeScript, ESLint, build standalone, 245 kiểm thử Vitest và 17 kiểm thử Playwright đều đạt. Phạm vi Playwright gồm agent-library, workspace-nav và ba trường hợp vào Factory trong atoms.spec.ts. Kiểm tra thêm đăng nhập demo từ trang chủ, từ chối mật khẩu sai, chuyển sang 2D khi thiếu WebGL, bàn phím, giao diện tối và 72 tổ hợp bố cục gồm 9 kích thước từ 320 đến 1440 px, 2 ngôn ngữ và 4 màn hình. Các nhóm điều khiển chính đều nằm trong chiều rộng màn hình.
 
