@@ -38,6 +38,11 @@ const identities:Record<string,[LucideIcon,number,string,string]> = {
   receive:[Download,213,'Read handoff','Waiting cases'],
   eligibility:[Bot,235,'Reminder agent','Decision model'],
   nudge:[Bell,28,'Draft reminder','Internal email'],
+  message:[MessageSquare,216,'Read invoice','Messages'],
+  deduplicate:[FileSearch,163,'Check duplicate','Invoice ID'],
+  'lookup.po':[Database,216,'Find order','PO number'],
+  subtract:[GitCompare,263,'Calculate delta','Invoice and PO'],
+  'ledger.row':[Bot,235,'Reconcile','Review differences'],
   ocr:[ScanText,216,'Read documents','SmartReader · OCR'],
   check:[Bot,235,'Checklist agent','Decision model'],
   request:[MessageSquare,263,'Request details','Missing documents'],
@@ -104,7 +109,7 @@ function placement(kind:Workflow['kind'],compact:boolean,i:number,index:number,s
     y=166*i
     target=Top
     source=Bottom
-    if (kind==='documents' || kind==='nudger') {
+    if (kind==='documents' || kind==='nudger' || kind==='ledger') {
       y=156*Math.max(i-1,0)
       if (i===0) { x=-128; source=Right }
       if (i===1) { x=18; target=Left }

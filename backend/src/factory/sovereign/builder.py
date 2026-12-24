@@ -46,19 +46,23 @@ def plan(db, state):
                        "acceptance": state["artifacts"]["Ava"]["value"]}
 
 
-def build_graph(db):
+def build_graph(db, *, recording=None, checkpoint=None):
+    """One assembly line. A Recorder session supplies its own sandbox, never a console connection."""
     g = StateGraph(BuildState)
-    saver = PostgresSaver(db.conn)
+    saver = checkpoint if recording is not None else PostgresSaver(db.conn)
 
     def department(key, **tasks):
-        g.add_node(key, DepartmentAgent(key, tasks, db, saver))
+        g.add_node(key, DepartmentAgent(key, tasks, db, db if recording is not None else saver))
 
     def data_contract(s):
-        return contract(s["job"]["kind"])
+        return recording.contract() if recording is not None else contract(s["job"]["kind"])
 
     def submission(s):
         compiled = s["compiled"]
-        authorize(db, compiled)
+        if recording is not None:
+            recording.verify_assembly(compiled)
+        else:
+            authorize(db, compiled)
         return gate("release.policy", s["artifacts"]["Theo"]["value"]["passed"], [compiled["digest"]]) | {
             "policy": compiled["policy_version"], "without_llm": compiled["without_llm"],
             "required_permissions": compiled["required_permissions"], "providers": ["FIXTURE"],
@@ -82,13 +86,17 @@ def build_graph(db):
                 and outputs["Kai"]["value"]["model"] == compiled["decision_model"]
                 and outputs["Mia"]["value"]["columns"] == outputs["Owen"]["value"]["fields"],
                 "ASSEMBLY_MISMATCH")
+        if recording is not None:
+            return recording.test(compiled)
         return execution.sandbox(compiled)
 
     department("product_business",
                Iris=lambda s: {"objective": s["job"]["query"], "constraints": s["job"]["persona"],
                                "observations": s["job"]["observations"]},
-               Ava=lambda s: acceptance(s["job"]["kind"]) | {"requirements": s["artifacts"]["Iris"]["checksum"]})
-    department("architecture", Owen=data_contract, Atlas=lambda s: plan(db, s))
+               Ava=lambda s: (recording.acceptance() if recording is not None else acceptance(s["job"]["kind"]))
+               | {"requirements": s["artifacts"]["Iris"]["checksum"]})
+    department("architecture", Owen=data_contract,
+               Atlas=recording.plan if recording is not None else lambda s: plan(db, s))
     department("engineering",
                Mia=lambda s: {"columns": s["artifacts"]["Owen"]["value"]["fields"],
                               "drilldown": "evidence_refs"},
@@ -170,12 +178,19 @@ def advance(db, job, answer=None, revise=False):
     return db.put("job", job, replace=True)
 
 
-def propose(db, gateway, query, kind=None, without_llm=False, live=False, observations=None, offline=False):
-    require(db.can("build"), "BUILD_FORBIDDEN")
+def query_design(query, kind=None):
+    """Resolve the same Query whether building a release or looking one up for replay."""
     clean = mask(query.strip())
     require(clean, "QUERY_REQUIRED", 422)
     intent = classify(clean)
     kind = kind or intent["decision"]
+    spec = compiler.workflow(kind, examples.query_config(clean, kind)) if kind in TITLES else None
+    return clean, intent, kind, spec
+
+
+def propose(db, gateway, query, kind=None, without_llm=False, live=False, observations=None, offline=False):
+    require(db.can("build"), "BUILD_FORBIDDEN")
+    clean, intent, kind, spec = query_design(query, kind)
     forbidden = without_llm or examples.no_llm(clean)
     require(not live or (not forbidden and not offline and db.can("generate")), "LLM_FORBIDDEN")
     common = dict(id=uid(), desk_id=uid(), query=clean, kind=kind, version=0, intent=intent,
@@ -191,7 +206,6 @@ def propose(db, gateway, query, kind=None, without_llm=False, live=False, observ
     persona = {"version": 1, "role": TITLES[kind], "goal": common["model"].get("summary", clean),
                "inputs": CONTRACTS[kind][1], "held_by_operator": ["authorization", "delivery", "signing"],
                "limits": "Synthetic data only. Each action requires separate review.", "grants": []}
-    spec = compiler.workflow(kind, examples.query_config(clean, kind))
     return advance(db, common | {"title": TITLES[kind], "workflow": spec, "persona": persona})
 
 

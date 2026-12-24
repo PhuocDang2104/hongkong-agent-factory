@@ -30,6 +30,7 @@ class Workspace:
     draft: dict | None = None
     job: object | None = None
     verified: OrderedDict = field(default_factory=OrderedDict)
+    playback: OrderedDict = field(default_factory=OrderedDict)
 
 
 def revision(record: dict | None, expected: Revision):
@@ -216,7 +217,7 @@ class Learning:
             space.draft = None
             return {"forgotten": True}
 
-    def submit(self, session, expected: Revision, previous: Revision) -> dict:
+    def submit(self, session, expected: Revision, previous: Revision, project=None) -> dict:
         catalog = self.catalog()
         with self.lock:
             space = self.current(session)
@@ -226,6 +227,10 @@ class Learning:
                 raise Conflict
             trace = {"draft": expected.model_dump(), "title": draft["suggestion"]["title"],
                      "evidence": draft["suggestion"]["evidence"]}
+            if project:
+                if project["digest"] != draft["spec"]["digest"]:
+                    raise Conflict
+                trace["project"] = project["id"]
             if space.job and space.job.trace == trace:
                 space.job.verify(catalog)
                 return space.job.view()

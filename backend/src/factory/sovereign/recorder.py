@@ -1,18 +1,17 @@
-"""Scoped, short-lived LangGraph jobs for the SSH-only invoice demo."""
+"""Session-scoped Factory projects with in-memory checkpoints and no external writes."""
 from collections import OrderedDict
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph import StateGraph
 from langgraph.types import Command
 
 from factory.acb import POLICIES, purchasing
 from factory.domain.invoices import Trace, compile_invoice, execute_invoice, validate_invoice
 from factory.domain.workflow import digest
-from .builder import connect_departments
-from .departments import BuildState, DepartmentAgent
+from . import builder, compiler
+from .workspace import invoice_query, resolve, run_invoice
 
 ORDERS = purchasing()[2]
 INVOICES = [{key: row[key] for key in ("code", "invoice", "vendor", "billed")} for row in ORDERS]
@@ -25,48 +24,17 @@ class Conflict(Exception):
     pass
 
 
-def graph_for(events, checkpoint):
-    """Use the production department runners, with demo-specific contracts and isolated checkpoints."""
-    graph = StateGraph(BuildState)
-
-    def add(name, **tasks):
-        graph.add_node(name, DepartmentAgent(name, tasks, events, events))
-
-    def test(state):
-        if state["artifacts"]["Nova"]["value"] != state["compiled"]:
-            raise Conflict
-        return validate_invoice(state["compiled"], INVOICES, ORDERS)
-
-    def release(state):
-        if not state["artifacts"]["Zara"]["value"]["passed"] or (
-            state["answer"]["decision"] != "APPROVE"
-            or state["answer"]["digest"] != state["compiled"]["digest"]
-        ):
-            raise Conflict
-        return {"digest": state["compiled"]["digest"], "policy": "DC-04@1", "mode": "sandbox"}
-
-    add("product_business",
-        Iris=lambda s: {"trace": s["job"]["trace"], "evidence": s["compiled"]["evidence"]},
-        Ava=lambda s: {"requirement": s["artifacts"]["Iris"]["checksum"],
-                       "cases": ["match", "missing_acceptance", "amount_mismatch", "duplicate_invoice"]})
-    add("architecture",
-        Owen=lambda s: {"keys": s["compiled"]["keys"], "columns": s["compiled"]["columns"]},
-        Atlas=lambda s: {"decision": "COMPOSE", "contract": s["artifacts"]["Owen"]["checksum"],
-                         "skills": s["compiled"]["skills"]})
-    add("engineering", Mia=lambda s: {"columns": s["compiled"]["columns"], "scope": s["compiled"]["scope"]},
-        Kai=lambda s: {"locks": s["artifacts"]["Atlas"]["value"]["skills"]}, Nova=lambda s: s["compiled"])
-    add("quality_risk", Theo=test,
-        Zara=lambda s: {"passed": s["artifacts"]["Theo"]["value"]["passed"]
-                        and s["compiled"]["target"] == "sample_ledger", "external_writes": 0})
-    add("operations", Jude=release)
-    return connect_departments(graph, checkpoint)
-
-
 class Job:
-    def __init__(self, trace: Trace):
-        self.start(trace.model_dump(), compile_invoice(trace), graph_for)
+    """Ephemeral Query project. Only the checkpoint and sandbox contracts differ from Enterprise."""
 
-    def start(self, trace, spec, build_graph):
+    @staticmethod
+    def pin(spec, compiled):
+        return compiled | {"digest": digest([spec["digest"], compiled])}
+
+    def start(self, trace, spec, compiled, persona, observations):
+        self.compiled = self.pin(spec, compiled)
+        self.request = {"kind": compiled["kind"], "query": compiled["query"], "persona": persona,
+                        "observations": observations}
         self.id = str(uuid4())
         self.version = 1
         self.trace = trace
@@ -76,10 +44,16 @@ class Job:
         self.receipts = OrderedDict()
         self.result = None
         self.config = {"configurable": {"thread_id": self.id}}
-        self.graph = build_graph(self, InMemorySaver())
+        self.graph = builder.build_graph(self, recording=self, checkpoint=InMemorySaver())
         self.updated = monotonic()
-        self.invoke({"job": {"id": self.id, "thread": self.id, "version": 1, "trace": self.trace},
-                     "revise": False, "compiled": self.spec, "artifacts": {}})
+        self.invoke({"job": self._job(1), "revise": False, "compiled": self.compiled, "artifacts": {}})
+
+    def plan(self, state):
+        return {"decision": "COMPOSE", "nodes": state["compiled"]["workflow"]["nodes"],
+                "contract": state["artifacts"]["Owen"]["value"], "acceptance": state["artifacts"]["Ava"]["value"]}
+
+    def _job(self, version):
+        return self.request | {"id": self.id, "thread": self.id, "version": version, "trace": self.trace}
 
     def event(self, job, role, status, artifact):
         if status == "DONE":
@@ -90,37 +64,41 @@ class Job:
         self.artifacts = result["artifacts"]
         interrupts = result.get("__interrupt__", [])
         self.phase = interrupts[0].value["phase"] if interrupts else "APPROVED"
-        if self.phase == "TESTED" and not self.artifacts["Zara"]["value"]["passed"]:
+        if self.phase == "TESTED" and self.artifacts["Zara"]["value"]["decision"] != "ALLOW":
             self.phase = "BLOCKED"
 
     def view(self):
         return {"id": self.id, "version": self.version, "phase": self.phase,
-                "spec": self.spec, "events": list(self.events), "trace": self.trace,
+                "spec": self.spec, "query": self.compiled["query"], "events": list(self.events), "trace": self.trace,
                 "report": self.artifacts.get("Theo", {}).get("value"), "result": self.result}
+
+    def verify_run(self):
+        if self.phase not in ("TESTED", "APPROVED", "APPLIED"):
+            raise Conflict
+        self.verify_assembly(self.compiled)
+        if (self.artifacts["Nova"]["value"] != self.compiled["workflow"]
+                or not self.artifacts["Theo"]["value"]["passed"]
+                or self.artifacts["Zara"]["value"]["decision"] != "ALLOW"):
+            raise Conflict
+        if self.phase in ("APPROVED", "APPLIED"):
+            manifest = self.artifacts["Jude"]["value"]
+            if (manifest["digest"] != self.compiled["digest"] or manifest["skill_lock"] != self.compiled["skill_lock"]
+                    or any(digest(self.artifacts[k]["value"]) != manifest["checksums"][k]
+                           for k in ("Nova", "Theo", "Zara"))):
+                raise Conflict
 
     def advance(self, action):
         if action == "APPLY" and self.phase == "APPROVED":
-            if self.artifacts["Jude"]["value"]["digest"] != self.spec["digest"]:
-                raise Conflict
+            self.verify_run()
             self.phase = "APPLIED"
         elif TRANSITIONS.get(self.phase) == action:
-            self.invoke(Command(resume={"decision": action, "digest": self.spec["digest"]},
-                                update={"job": {"id": self.id, "thread": self.id, "version": self.version + 1,
-                                                "trace": self.trace}}))
+            self.invoke(Command(resume={"decision": action, "digest": self.compiled["digest"]},
+                                update={"job": self._job(self.version + 1)}))
         else:
             raise Conflict
         self.version += 1
         self.result = None
         return self.view()
-
-    def run(self, code, billed):
-        if self.phase not in ("TESTED", "APPROVED", "APPLIED"):
-            raise Conflict
-        if code not in CODES and (code != "ALL" or billed is not None):
-            raise ValueError("INVALID_SAMPLE")
-        source = [r | {"billed": billed} if r["code"] == code and billed is not None else r for r in INVOICES]
-        rows = [row for row in execute_invoice(self.spec, source, ORDERS) if code in ("ALL", row["code"])]
-        return self.record(code, rows)
 
     def record(self, code, rows, edit=None):
         stored = self.phase == "APPLIED"
@@ -135,6 +113,58 @@ class Job:
         if edit is not None:
             self.result["edit"] = edit
         return self.view()
+
+
+class InvoiceQuery(Job):
+    """The guided exercise adds DC-04 checks to the same invoice calculation as Workspace."""
+    def __init__(self, trace: Trace):
+        spec = compile_invoice(trace)
+        query = invoice_query(spec["sign"] == "po_minus_invoice")
+        self.meta, self.runner = resolve(query)
+        nodes = [{"id": "invoice", "release": self.meta["release"], "digest": self.meta["digest"]},
+                 {"id": "output", "policy": spec["policy"], "scope": spec["scope"]}]
+        workflow = {"nodes": nodes, "edges": [compiler.edge("invoice", "output")]}
+        compiled = {"workflow": workflow, "query": query, "kind": spec["kind"],
+                    "skill_lock": [nodes[0], {"policy": spec["policy"]}], "policy_version": spec["policy"],
+                    "decision_model": spec["policy"], "required_permissions": [], "without_llm": True}
+        self.start(trace.model_dump(), spec, compiled, {"target": spec["target"], "scope": spec["scope"]},
+                   spec["evidence"])
+
+    def contract(self):
+        return {"sources": self.spec["keys"], "fields": self.spec["columns"]}
+
+    def acceptance(self):
+        return {"cases": ["match", "missing_acceptance", "amount_mismatch", "duplicate_invoice"]}
+
+    def verify_assembly(self, compiled):
+        if (compiled != self.compiled or self.spec["target"] != "sample_ledger"
+                or compile_invoice(Trace.model_validate(self.trace)) != self.spec):
+            raise Conflict
+
+    def calculate(self, invoice, orders):
+        message = {k: invoice[k] for k in ("invoice", "code", "billed")}
+        result = run_invoice(self.runner, self.meta, message, orders, [], uuid4().hex)
+        if not result["updates"].get("row"):
+            raise Conflict
+        return result["updates"]["row"]["delta"]
+
+    def test(self, compiled):
+        self.verify_assembly(compiled)
+        report = validate_invoice(self.spec, INVOICES, ORDERS)
+        actual = execute_invoice(self.spec, INVOICES, ORDERS, calculate=self.calculate)
+        return report | {"passed": report["passed"] and actual == report["rows"], "rows": actual}
+
+    def view(self):
+        return super().view() | {"factory": {"release": self.meta["release"], "digest": self.meta["digest"]}}
+
+    def run(self, code, billed):
+        self.verify_run()
+        if code not in CODES and (code != "ALL" or billed is not None):
+            raise ValueError("INVALID_SAMPLE")
+        source = [r | {"billed": billed} if r["code"] == code and billed is not None else r for r in INVOICES]
+        rows = [row for row in execute_invoice(self.spec, source, ORDERS, calculate=self.calculate)
+                if code in ("ALL", row["code"])]
+        return self.record(code, rows)
 
 
 class Workshops:
@@ -165,7 +195,7 @@ class Workshops:
             if (job_id, version) != ((job.id, job.version) if job else (None, 0)):
                 raise Conflict
             if trace is not None:
-                job = Job(trace)
+                job = InvoiceQuery(trace)
                 self.jobs[session] = job
                 if len(self.jobs) > 96:
                     self.jobs.popitem(last=False)

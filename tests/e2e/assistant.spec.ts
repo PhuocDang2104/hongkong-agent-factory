@@ -240,7 +240,7 @@ test('demo @real observe a prepared human then live agent, challenge, save, run 
   await expect(saved(p,'HD-001')).toContainText('Khớp',{timeout:33000})
   await expect(saved(p,'HD-008')).toContainText('+80.000',{timeout:65000})
   expect(plans.length).toBe(1)
-  expect(plans[0]).toMatch(/gpt|sol|terra|luna/i)
+  expect(plans[0]).toBe('Factory · v1')
   await shot(p,'pa-demo-result')
   await tap(p,'Thử thách ATOMS')
   await challenge(p,'HD-422','80550000')

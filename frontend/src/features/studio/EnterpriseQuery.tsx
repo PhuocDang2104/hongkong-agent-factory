@@ -11,6 +11,7 @@ const examples:Record<Kind,[string,string]> = {
   tracker:['Supplier Status Tracker','Tôi phụ trách Procurement. Mỗi sáng tôi cần biết hợp đồng nào có thể trình ký, hồ sơ nào còn chờ, ai đang xử lý và căn cứ ở đâu. Tôi tự kiểm tra và duyệt từng email.'],
   nudger:['Next-Step Nudger','Nhận các dòng đang chờ từ Supplier Status Tracker. Chỉ nhắc sau 5 ngày làm việc và không nhắc lại trong 3 ngày làm việc. Soạn thư nội bộ để tôi duyệt.'],
   documents:['Document checklist','Đối chiếu hồ sơ mẫu theo danh mục. Soạn yêu cầu bổ sung nếu thiếu hoặc chuyển chuyên viên khi đủ thông tin.'],
+  ledger:['Invoice reconciliation','Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính tiền hóa đơn trừ giá trị PO, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.'],
 }
 
 function Learn() {

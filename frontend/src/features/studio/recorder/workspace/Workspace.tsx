@@ -57,7 +57,8 @@ function Experience({s,room}:Desk){
   },[room,playing,canDrive,panel,intro])
   const visible=!room.pane||room.pane===s.app
   const target=visible&&op&&!(room.pane&&isApp(op))?op:undefined
-  return <div className="wk" ref={root} data-theme={theme} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round} data-model={s.plan?.model} data-plan-id={s.plan?.requestId}>
+  return <div className="wk" ref={root} data-theme={theme} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round} data-model={s.plan?.model} data-plan-id={s.plan?.requestId}
+    data-factory-release={s.plan?.factory.release} data-factory-digest={s.plan?.factory.digest}>
     {intro&&<WalkthroughIntro invoice={s.message.invoice} start={start}/>}
     <Browser s={s} room={room} open={open}>
       {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={target}/>}

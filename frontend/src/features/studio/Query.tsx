@@ -2,7 +2,7 @@ import { useCanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { supplierId } from './supplier/types'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Download,
   Bot,
@@ -244,6 +244,8 @@ function SampleThread() {
   )
 }
 
+const RecordingThread=lazy(()=>import('./recorder/learn/RecordingProject').then(m=>({default:m.RecordingThread})))
+
 export function Query({ work, skills, returnToChat }: { work: Workshop; skills: boolean; returnToChat: () => void }) {
   const { vi, t } = useLanguage()
   const { run, busy, draft, write } = work
@@ -276,6 +278,10 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
   }, [run.session.id, edit, live, skills])
   useEffect(() => { if (skills) voice(false) }, [skills])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
+  if(work.recording)return <div className="query-body">
+    <div className="row query-select"><SessionSelect work={work} compact/></div>
+    <Suspense><RecordingThread project={work.recording}/></Suspense>
+  </div>
   return (
     <div className={blank||edit?'query-body':'query-body canvas-coach'}>
       <div className="row query-select">

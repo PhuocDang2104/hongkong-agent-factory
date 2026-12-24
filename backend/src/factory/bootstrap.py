@@ -144,10 +144,9 @@ def saved_agents(learning):
 
 
 def interactive_workspace(learning):
-    from .adapters.models.workspace import ActionPlanner
     from .application.services.workspace import Workspace
-    from .sovereign.teaching import SheetWorkshop
-    return Workspace(learning, SheetWorkshop(), ActionPlanner())
+    from .sovereign.workspace import FactoryReplay
+    return Workspace(learning, FactoryReplay())
 
 
 def pa_conversation(learning, agents=None):

@@ -43,9 +43,20 @@ def normalize(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in folded if not unicodedata.combining(c))))
 
 
-# Small bilingual nearest-prototype classifier. Multi-token anchors carry more
-# weight; a tie or a low score falls back to an explicit choice in Query.
+LEDGER = DecisionModel("ledger.reconcile", 1, (
+    ("duplicate", "DUPLICATE", "INVOICE_ALREADY_POSTED"),
+    ("missing", "MISSING", "PO_NOT_UNIQUE"),
+    ("balanced", "MATCH", "TOTALS_EQUAL"),
+    ("difference", "REVIEW", "AMOUNT_MISMATCH"),
+))
+
+
+# Multi-token anchors carry more weight. A tie or a low score asks for a choice in Query.
 PROTOTYPES = {
+    "ledger": ("ledger", "doi soat hoa don", "doi chieu hoa don", "hoa don voi po",
+               "invoice reconciliation", "reconcile invoices", "reconcile invoice", "invoice against",
+               "invoice to po", "invoice and purchase order", "invoice and po",
+               "invoice minus po", "po minus invoice"),
     "web": ("web knowledge monitor", "robot benh vien", "hospital robot", "ban tin",
             "web", "rss", "website", "websites", "tin moi", "digest", "news", "theo doi tin"),
     "tracker": ("supplier status tracker", "supplier", "procurement", "ariba", "trinh ky",

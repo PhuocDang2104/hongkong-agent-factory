@@ -46,7 +46,7 @@ function Options({s,room,open,playback}:Props){
       {s.round==='teach'&&s.status==='finished'&&another(s)&&
         <button onClick={()=>{if(menu.current)menu.current.open=false;room.perform('another')}}>
           <ArrowRight/>{t('Thử hóa đơn tiếp theo','Try the next invoice')}</button>}
-      {s.plan&&<small className="guide-source">ATOMS · {s.plan.model}</small>}
+      {s.plan&&<small className="guide-source" title={s.plan.factory.release}>{s.plan.model} · {s.plan.factory.release.slice(0,8)}</small>}
       <div className="wk-buffer">{s.steps.includes('read')&&<>
         <span>{s.message.invoice} · {s.message.code}</span><span>{money(s.message.billed)} ₫</span>
         {order&&s.steps.includes('price')&&<span>PO · {money(order.amount)} ₫</span>}

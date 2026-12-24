@@ -20,6 +20,7 @@ ROUTES = {
     "embedding": "text-embedding-3-large",
 }
 TASKS = {
+    "ledger": "Match a synthetic invoice to one PO and flag differences. Do not issue a payment or send mail.",
     "web": "Monitor synthetic hospital robotics news, verify sources and draft a digest for approval.",
     "tracker": "Reconcile synthetic procurement cases with current supplier and risk assessments.",
     "nudger": "Draft a synthetic internal follow-up for delayed cases. A human approves each draft.",

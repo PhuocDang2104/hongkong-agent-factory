@@ -76,8 +76,8 @@ export function Proposal({draft,catalog,submit,busy,save}:{draft:Draft;catalog:C
       <Plan spec={spec} draft={draft} catalog={catalog}/>
       <h2>{t('Xem trước','Preview')} · {preview.rows.length} {t('dòng','rows')}</h2>
       <Grid data={preview}/>
-      <div className="lr-submit"><span>{t('Cần đổi quy tắc? Nhắn mình trong chat.',
-        'Want a different rule? Tell me in chat.')}</span>
+      <div className="lr-submit"><span>{t('Query sẽ mở dự án mới với các bước đã xác nhận. Video không được chuyển sang dự án.',
+        'Query opens a new project with the confirmed steps. The video stays out of the project.')}</span>
         <button disabled={busy} className={save?'lr-subtle':'lr-primary'} onClick={submit}>{t('Tạo workflow','Create workflow')}<ArrowRight/></button>
         {save}
       </div>
@@ -85,13 +85,13 @@ export function Proposal({draft,catalog,submit,busy,save}:{draft:Draft;catalog:C
   </div>
 }
 
-const phases={
+export const phases={
   CONFIRM:['Xác nhận nhiệm vụ','Confirm task','CONFIRM'], PROPOSE:['Dựng workflow','Build workflow','PROPOSE'],
   BUILD:['Kiểm thử hai bộ dữ liệu','Test both batches','TEST'],TESTED:['Duyệt bản thử','Approve test release','APPROVE'],
   APPROVED:['Áp dụng trong sandbox','Apply to sandbox','APPLY'],
 } as const
 
-export function Review({job,catalog,busy,advance,run,edit,selection,selectResult}:{job:Workflow;catalog:Catalog;busy:boolean;
+export function Review({job,catalog,busy,advance,run,edit,selection,selectResult,hideGate}:{job:Workflow;catalog:Catalog;busy:boolean;hideGate?:boolean;
   selection:{batch:Batch;edit?:Edit};selectResult:(next:{batch:Batch;edit?:Edit})=>void;
   advance:(action:string)=>void;run:(batch:Batch,change?:Edit)=>void;edit?:()=>void}) {
   const {t}=useLanguage()
@@ -111,7 +111,7 @@ export function Review({job,catalog,busy,advance,run,edit,selection,selectResult
     <div className="lr-kicker"><ShieldCheck/>{t('Duyệt tại Factory','Factory review')} · {job.phase}</div>
     <h1>{job.trace.title}</h1>
     <div className="lr-bar">
-      {action && <button className="lr-primary" disabled={busy} onClick={()=>advance(action[2])}>{t(action[0],action[1])}<ChevronRight/></button>}
+      {action && !hideGate && <button className="lr-primary" disabled={busy} onClick={()=>advance(action[2])}>{t(action[0],action[1])}<ChevronRight/></button>}
       {active&&<b className="lr-pass"><CheckCircle2/>{t('Đang dùng trong sandbox','Active in sandbox')}</b>}
       {edit&&<button disabled={busy} onClick={edit}><RotateCcw/>{t('Xem bản nháp','View draft')}</button>}
     </div>

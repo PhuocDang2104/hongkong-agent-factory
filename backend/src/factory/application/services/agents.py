@@ -10,9 +10,9 @@ from factory.application.ports.agents import BatchRunner, Library
 from factory.application.services.teaching import Learning
 from factory.domain.saved_agents import (
     Approval, Draft, Execution, Recording, Review, TableDemo, Variant,
-    checked_table, ledger_program, revised_recipe, select_invoice,
+    checked_table, ledger_program, revised_recipe,
 )
-from factory.domain.sheets import Edit, Program, compile_sheet, ensure
+from factory.domain.sheets import Program, compile_sheet, ensure
 from factory.domain.workflow import digest
 from factory.sovereign.knowledge_store import mask
 from factory.sovereign.recorder import Conflict
@@ -153,6 +153,8 @@ class SavedAgents:
                 "spec": job.spec, "recipe": recipe, "events": view["events"],
                 "tests": view["report"]["checks"], "receipt": str(uuid4()),
             }
+            if view.get("factory"):
+                record["factory"] = view["factory"]
             if isinstance(item.request, Draft):
                 record["fromDraft"] = {"id": item.request.id, "version": item.request.version}
             saved = self.store.save(scope, record)
@@ -170,10 +172,9 @@ class SavedAgents:
         edit, message = request.edit, request.message
         if message:
             ensure(item["recipe"] and program == ledger_program(item["recipe"]), "INVOICE_AGENT_REQUIRED")
-            edit = Edit(code=message.code, field="billed", value=message.billed)
-        rows = self.runner.execute(catalog, program, request.batch, edit)
-        if message:
-            rows = select_invoice(message, rows)
+            rows = self.runner.invoice(catalog, item["recipe"], message, item.get("factory"))
+        else:
+            rows = self.runner.execute(catalog, program, request.batch, edit)
         result = {"receipt": str(uuid4()), "at": timestamp(), "rows": rows,
                   "batch": "invoice" if message else "edit" if edit else request.batch}
         return self.store.record(owner(session), key, request.request, digest(request.model_dump()), result)

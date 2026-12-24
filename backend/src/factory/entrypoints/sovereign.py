@@ -59,7 +59,7 @@ class Version(Payload):
 class Proposal(Payload):
     command: Literal["CREATE_TOOL"] = "CREATE_TOOL"
     query: str = Field(min_length=1, max_length=1600)
-    kind: Literal["tracker", "nudger", "documents", "web"] | None = None
+    kind: Literal["tracker", "nudger", "documents", "web", "ledger"] | None = None
     observations: list[Annotated[str, Field(max_length=600)]] = Field(default_factory=list, max_length=30)
     without_llm: bool = False
     offline: bool = False

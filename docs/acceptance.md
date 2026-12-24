@@ -1,5 +1,33 @@
 # Nghiệm thu ATOMS
 
+## Factory tạo agent đối soát cho Workspace · QA ngày 25/12/2026
+
+Nhánh `codex/factory-workspace-replay` tách từ `main` tại `7178735`. Bài kiểm chứng dùng dữ liệu giả lập trên `phuoc-web-vm`, qua `scripts/vnpt-gcp`. Các bản xem thử chạy trong mạng nội bộ, không mở cổng và không phát hành lên production hay 8104.
+
+### Factory tự làm được gì?
+
+Yêu cầu gửi vào Query là “Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính tiền hóa đơn trừ giá trị PO, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.”
+
+* **Đối chứng trên main.** Chỉ gửi `query` vào `POST /api/v1/proposals`. Tác vụ `0796ac28-984c-47f6-9283-bc4964cd9136` nhận diện nhầm thành `documents` và chọn Document Checklist. Bộ tư vấn Studio public với cùng câu hỏi chỉ đề xuất trích xuất dữ liệu. Bằng chứng trên VM nằm trong `evidence/replay-query/original-enterprise.txt` và `original-studio.txt`.
+* **Sau khi bổ sung khả năng đối soát.** Factory có thêm mẫu quy trình `ledger`, quy tắc nhận diện yêu cầu và năm kỹ năng đọc tin, kiểm tra trùng, tra PO, tính hiệu và lập dòng kết quả. Mẫu quy trình và quy tắc nghiệp vụ do nhóm phát triển khai báo. Query phân loại và chọn cấu hình, gồm chiều phép trừ. Factory lắp ghép, kiểm thử và phát hành qua các bước duyệt. Bài kiểm chứng không giả định mô hình tự viết kỹ năng hay tự khám phá thuật toán từ hai hóa đơn.
+* **Phép thử độc lập.** [Chương trình kiểm chứng](../backend/tests/sovereign/export_workspace.py) chạy trong image QA của API, dùng TestClient và PostgreSQL staging trong một tenant mới. Chương trình chỉ truyền câu hỏi vào API đề xuất, thực hiện các bước CONFIRM, PROPOSE, TEST, APPROVE, DEPLOY và gọi `POST /api/v1/runs` với desk vừa tạo. 10 đầu ra đủ, Theo đạt, Zara cho phép, Jude đóng gói. Mỗi bản được thử thêm với sáu đầu vào trên cả graph có checkpoint PostgreSQL và graph độc lập. Cả hai trả cùng kết quả. Việc duyệt ở đây được tự động hóa trong bài thử QA.
+* **Dùng lại.** [Hai bản xuất](../backend/src/factory/sovereign/workspace_releases.json) lưu workflow đã duyệt cùng mã tác vụ, phép thử và phiên bản kỹ năng. Khi chạy, [bộ nạp](../backend/src/factory/sovereign/workspace.py) kiểm tra nội dung bản xuất, biên dịch lại, so khớp kết quả Query và chạy graph của Factory với tin nhắn và PO hiện tại. Dựng lại từ đầu sau khi tích hợp cho cùng workflow, định danh nội dung và danh sách kỹ năng. Public không cần quyền truy cập Enterprise. Con trỏ và các lần chuyển tab phản ánh thao tác mẫu trên giao diện. Agent quyết định dữ liệu ghi và khi nào phải dừng.
+
+| Chiều trừ | Bản phát hành | Lượt chạy trong Factory | HD-008 | INV-662 |
+| --- | --- | --- | ---: | ---: |
+| Hóa đơn trừ PO | `d19d10af-bf21-4aaf-ba78-cb532e264139` | `8c64d37c-af66-40bb-949a-ceb477b33429` | +80.000 ₫ | −1.804 ₫ |
+| PO trừ hóa đơn | `a0e7a27e-1982-4011-95a6-34976cd03446` | `db19d49a-54b2-49ac-bf8d-8173f8dc47c5` | −80.000 ₫ | +1.804 ₫ |
+
+Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO, có hai PO trùng mã hoặc hóa đơn đã vào sổ.
+
+### Trải nghiệm và giới hạn
+
+* [Bài thử trên trình duyệt](../tests/e2e/recording-query.spec.ts) ghi thao tác tính `billed - amount` trên bảng orders, phân tích thật qua Recorder, mở dự án Query theo mã bản nháp và duyệt đến APPLIED. Query nhận các bước đã kiểm tra từ bản nháp qua `learn/submit`. Bản ghi sử dụng graph dựng agent chung với Enterprise và checkpoint trong phiên. Dữ liệu video không đi vào lịch sử dự án. Bài hướng dẫn hóa đơn cũ cũng dùng phép tính từ Factory, kèm điều kiện nghiệm thu DC-04.
+* Trong bản build public qua HTTPS nội bộ, dự án Recorder tạo tác vụ `9fb116c2-0926-4b30-875f-f378f71e68d0`. Chọn **Chạy trong Workspace** rồi nhập TEST-92, PO-009 và 79.350.000 ₫. Lượt chạy `27a4712300ae45f7ae0311cf2b24c3bd` dùng bản `d19d10af` và trả −650.000 ₫ với PO 80.000.000 ₫. Mã lượt chạy trên yêu cầu ghi khớp mã lúc chạy và mã nội dung khớp bản phát hành.
+* Workspace hỗ trợ phát lại thao tác đối soát đầy đủ với hai chiều trừ. Các thao tác bảng khác, kể cả lọc bớt dòng, vẫn chạy trong bảng thử của Query. Nút **Xem demo** dùng bản chuẩn bị sẵn. HD-001 khớp, HD-008 lệch +80.000 ₫. Trong một lượt Chromium không bấm chuột, 12 thao tác trúng mục tiêu, Pip bắt đầu sau 1,058 giây kể từ lúc chuyển lượt, cả hai phần mất 67,192 giây. Đây là số đo một lượt, không phải phân vị độ trễ.
+* Video mẫu “Chênh lệch theo lô” được gửi vào Recorder chỉ với 12 khung hình. GPT-6.2 Sol đọc được phép tính `amount - declared`, lọc `delta != 0` và lấy hai cột `code, delta`. Query qua đủ các bước duyệt, chạy dữ liệu đã đổi và trả cùng biên nhận khi thử lại. Đã kiểm tra thêm giao diện mobile tiếng Anh với tùy chọn giảm chuyển động. Ảnh nằm trong thư mục `video/` cạnh `public/`.
+* Ruff và 302 kiểm thử backend đạt, TypeScript, ESLint và 289 kiểm thử frontend đạt. Playwright đã kiểm tra điều hướng public, PA chuyển yêu cầu sang Query, bản ghi qua Query, demo không cần bấm, tiếp quản và phát lại trên ba tab. Ảnh và kết quả dựng lại nằm trong `evidence/replay-query/015833b7795a8fe94fc336b381394e8d0140ae1b990fec8dfac2017a6e953f3c/` trên VM. Bản public này được kiểm tra trước khi thêm nhãn các nút và mục chọn mẫu riêng cho Enterprise. Các thay đổi giao diện Enterprise đã được kiểm tra kiểu dữ liệu và kiểm thử frontend. Thư mục `public/` có `query-recording.png`, `query-approved.png`, `query-workspace.png` và `workspace-finish.png`.
+
 ## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
 
 - GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.

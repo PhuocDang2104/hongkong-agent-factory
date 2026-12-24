@@ -34,25 +34,48 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
   Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
   expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.
-* POST /api/pa/learn/workspace/plan accepts a catalog revision, ten validated demonstration
-  operations, one synthetic message and a duplicate flag. Only the room owner requests a plan.
-  The model selects named operations, tab changes, order key, signed difference and outcome
-  (match, review, missing, duplicate). Validate the plan against the demonstration, current
-  order and expected stop conditions. Reject stale revisions, malformed plans and provider
-  failures before playback. No screenshots, selectors, scripts, SQL, coordinates, manual
-  messages or arbitrary workbook data enter the request. Execution stays within the synthetic
-  room. Do not fall back to a scripted agent if the model is unavailable. Manual control and
-  the independent server-side verification of saved rows still apply.
-* GET /api/pa/learn/workspace/orders reads the graph-bound sample purchase orders. Each check uses
-  POST /api/pa/learn/workspace/check with that graph revision, a synthetic invoice, recorded steps
-  and the visible row. Compile typed actions, verify their dependencies and run the sign rule in
-  LangGraph. No arbitrary formulas, scripts or links. The server does not write to a source or a job.
-  A successful check permits one local sheet row per invoice. Mismatches, unknown POs and duplicates
-  must be visible. Keep the graph version and result fingerprint with each local row.
+* GET /api/pa/learn/workspace/orders reads graph-bound synthetic purchase orders.
+  POST /api/pa/learn/workspace/plan accepts the catalog revision, ten validated demonstration
+  operations, one synthetic message, a duplicate flag and an optional applied Recorder job ID.
+  The room owner requests one run. Resolve the direction of the demonstrated formula through
+  Factory Query and match the compiled digest to a reviewed release in workspace_releases.json.
+  The service verifies the export, approval, workflow, skill pins and digest before using
+  Factory's LangGraph runner. Each run reads the current message and order data. A missing or
+  ambiguous PO or duplicate invoice must produce no row. A valid order produces an exact row
+  and a match or review decision. The presentation layer maps this result onto the demonstrated
+  order of controls. No selectors, screenshots, coordinates, free-form SQL or workbook content
+  enter the request. No model or scripted fallback may supply a replacement result.
+* The response includes a run ID, release ID, digest, proof run, bound row and allowed controls.
+  For automatic playback POST /api/pa/learn/workspace/check includes the run ID in addition to
+  the revision, message, visible row and steps. Verify the session-bound fingerprint before writing.
+  A human demonstration or manual takeover is independently checked against the same approved
+  graph. Public playback stores at most 128 temporary run hashes per session, without training
+  records. No write occurs in the order source or the Enterprise console.
 * Challenges can change the PO, amount, invoice code and row ordering. A replay resolves values from
   the new message and current database. PA chat may explain the workspace through a synthetic summary,
   but cannot commit a row or change a Factory approval. Recording or replay never alters the user's
   active Recorder draft or live agent.
+
+## Skill Recorder to Query
+
+* The reviewed workflow action opens a dedicated Studio Query project. Session storage contains
+  the draft and prior job revisions, a digest and a short description of the operations. The URL
+  carries a project ID. Only the originating browser session can resolve its draft.
+  POST /api/pa/learn/submit accepts the two revisions and optionally project {id, digest}.
+  Reject stale revisions and changed digests. Submit only validated table operations. Do not send
+  video, raw prompts, table data or screenshots to shared Query history.
+* Query uses the same Factory department graph, assembly checks, risk gate and release manifest
+  with in-memory checkpoints and a restricted sheet runtime. Confirm, propose, test, approve and
+  apply remain separate. The operator can preview the original and changed batch before approval.
+  An applied orders workflow computing billed minus amount or its reverse can open Workspace when
+  all rows and required fields are preserved. The server checks the job, release, digest and recipe.
+  Other table transformations run in the sheet sandbox. The guided invoice exercise uses the same
+  calculation with its own DC-04 acceptance and visibility policy.
+* Reproduce the two synthetic releases by running backend/tests/sovereign/export_workspace.py
+  inside the isolated QA API image with its staging database. The harness submits only query
+  text, walks approval gates under a fresh QA tenant, runs a deployed desk, then compares the
+  checkpointed and portable graphs on six cases per direction. Review regenerated metadata and
+  pins before adopting a new export. Public clients cannot upload a release or access staging.
 
 ## Assistant, recordings and saved agents on the isolated test site
 

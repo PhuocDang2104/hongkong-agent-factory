@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { enterpriseEnabled } from './deployment'
 
 export type Fields = Record<string, unknown>
-export type Kind = 'web' | 'tracker' | 'nudger' | 'documents'
+export type Kind = 'web' | 'tracker' | 'nudger' | 'documents' | 'ledger'
 export type Step = { id: string; skill: string; config: Fields }
 export type Workflow = { kind: Kind; nodes: Step[]; edges: {source:string; target:string; port:string}[] }
 export type Job = {

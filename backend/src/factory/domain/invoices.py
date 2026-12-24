@@ -64,7 +64,7 @@ def compile_invoice(trace: Trace) -> dict:
     return spec | {"digest": digest(spec)}
 
 
-def execute_invoice(spec, invoices, orders):
+def execute_invoice(spec, invoices, orders, *, calculate=None):
     """Compute exceptions before selecting rows. A single-row view still sees the full register."""
     if (spec["skills"] != list(SKILLS) or spec["sign"] not in SIGNS or spec["scope"] not in SCOPES
             or spec["digest"] != digest({k: v for k, v in spec.items() if k != "digest"})):
@@ -80,9 +80,12 @@ def execute_invoice(spec, invoices, orders):
         else:
             order = matches[0]
             amount = order["amount"]
-            delta = invoice["billed"] - amount
-            if spec["sign"] == SIGNS[1]:
-                delta = -delta
+            if calculate is not None:
+                delta = calculate(invoice, matches)
+            else:
+                delta = invoice["billed"] - amount
+                if spec["sign"] == SIGNS[1]:
+                    delta = -delta
             if delta:
                 reasons.append("amount_mismatch")
             if order["accepted"] is None or not order["receipt"]:

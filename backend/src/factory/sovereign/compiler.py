@@ -8,7 +8,7 @@ import re
 
 from factory.domain.errors import Rejected, require
 from factory.domain.workflow import digest
-from .decision import ARTICLE, DOCUMENT, NUDGE, SUPPLIER
+from .decision import ARTICLE, DOCUMENT, LEDGER, NUDGE, SUPPLIER
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,11 @@ def reader(schema, tool):
 # Port types are identifiers of complete contracts, not storage primitives.
 # In particular, risk and supplier identifiers are *not* interchangeable.
 CATALOG = {
+    "message@1": Skill((), "sheet.message", "sample.message@1"),
+    "deduplicate@1": Skill(("sheet.message",), "sheet.unique", "invoice.unique@1"),
+    "lookup.po@1": Skill(("sheet.unique",), "sheet.amounts", "sample.lookup@1"),
+    "subtract@1": Skill(("sheet.amounts",), "sheet.delta", "amount.subtract@1"),
+    "ledger.row@1": Skill(("sheet.delta",), "observation", "sandbox.row@1"),
     "discover@1": reader("web.feeds", "feeds.read@1"),
     "fetch@1": Skill(("web.feeds",), "web.articles", "pages.read@1", permissions=("pages.read@1",)),
     "extract@1": Skill(("web.articles",), "web.excerpts", "text.extract@1"),
@@ -74,6 +79,7 @@ CATALOG = {
 }
 
 FIELDS = {
+    "subtract@1": {"reverse": False},
     "discover@1": {"university_only": False},
     "gmail.draft@1": {"enabled": True},
     "telegram.draft@1": {"enabled": True},
@@ -82,12 +88,15 @@ FIELDS = {
     "check@1": {"compare": True},
 }
 DEFAULTS = {
+    "ledger": {"reverse": False},
     "web": {"university_only": False, "gmail": True, "telegram": True},
     "tracker": {"rules_confirmed": True},
     "nudger": {"wait_days": 5, "repeat_days": 3},
     "documents": {"compare": True},
 }
 SKILLS = {
+    "ledger": {"message": "message@1", "unique": "deduplicate@1", "lookup": "lookup.po@1",
+               "difference": "subtract@1", "row": "ledger.row@1"},
     "web": {
         "discover": "discover@1", "fetch": "fetch@1", "extract": "extract@1", "compare": "compare@1",
         "verify": "verify@1", "update": "update@1", "digest": "digest@1", "gmail": "gmail.draft@1",
@@ -106,7 +115,7 @@ SKILLS = {
 CONTROL = ("approval@1", "recheck@1", "queue@1")
 DIGESTS = ("digest@1", "smart.digest@1", "backup.digest@1", "summarize@1")
 DOC_PORTS = {"request@1": "missing", "referral@1": "complete", "observed@1": "review"}
-DECISIONS = {"web": ARTICLE, "tracker": SUPPLIER, "nudger": NUDGE, "documents": DOCUMENT}
+DECISIONS = {"ledger": LEDGER, "web": ARTICLE, "tracker": SUPPLIER, "nudger": NUDGE, "documents": DOCUMENT}
 
 
 def edge(source, target, port="next"):
@@ -124,7 +133,9 @@ def workflow(kind: str, config: dict | None = None) -> dict:
         if key in {"gmail", "telegram"}:
             local["enabled"] = cfg[key]
         nodes.append({"id": key, "skill": skill, "config": local})
-    if kind == "web":
+    if kind == "ledger":
+        edges = [edge(a["id"], b["id"]) for a, b in zip(nodes, nodes[1:])]
+    elif kind == "web":
         keys = list(SKILLS[kind])[:-2]
         edges = [edge(a, b) for a, b in zip(keys, keys[1:])]
         for name in ("gmail", "telegram"):
@@ -177,6 +188,8 @@ def _validate(spec: dict, controls: bool):
         validate_config(skill, cfg, key)
         by_id[key] = skill
     require("output" in by_id, "MISSING_OUTPUT", 422)
+    if kind == "ledger":
+        require(set(by_id.values()) == allowed - set(CONTROL), "INCOMPLETE_LEDGER", 422)
     parents = {key: [] for key in by_id}
     outgoing = defaultdict(set)
     targets = defaultdict(list)

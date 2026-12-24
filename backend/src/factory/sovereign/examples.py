@@ -32,6 +32,10 @@ def query_config(query: str, kind: str) -> dict:
     require(kind in DEFAULTS, "UNKNOWN_CAPABILITY", 422)
     result = DEFAULTS[kind].copy()
     text = normalize(query)
+    if kind == "ledger":
+        result["reverse"] = bool(re.search(
+            r"\b(?:po|don mua|purchase order) (?:amount |total )?(?:tru|minus) (?:tien |gia tri )?(?:hoa don|invoice)\b"
+            r"|\b(?:reverse delta|d tru c)\b", text))
     if kind == "web":
         result["university_only"] = "dai hoc" in text or "universit" in text
         for channel in ("gmail", "telegram"):
@@ -188,7 +192,21 @@ def _documents(scenario):
     }
 
 
+def _ledger(scenario):
+    # Held apart from the Workspace walkthrough, including a second PO and a credit.
+    require(scenario in {"default", "equal", "lower", "missing", "duplicate", "ambiguous"}, "INVALID_SCENARIO", 422)
+    orders = [{"code": "PO-730", "amount": 8319000}, {"code": "PO-731", "amount": 530000}]
+    message = {"invoice": "INV-340", "code": "PO-730",
+               "billed": {"equal": 8319000, "lower": 8314000}.get(scenario, 8391000)}
+    if scenario == "missing":
+        message["code"] = "PO-999"
+    if scenario == "ambiguous":
+        orders.append(dict(orders[0]))
+    return {"clock": NOW, "message": message, "orders": orders,
+            "seen": [message["invoice"]] if scenario == "duplicate" else []}
+
+
 def snapshot(kind: str, scenario: str = "default") -> dict:
-    sources = {"web": _web, "tracker": _tracker, "nudger": _nudger, "documents": _documents}
+    sources = {"ledger": _ledger, "web": _web, "tracker": _tracker, "nudger": _nudger, "documents": _documents}
     require(kind in sources and isinstance(scenario, str), "INVALID_SCENARIO", 422)
     return sources[kind](scenario)

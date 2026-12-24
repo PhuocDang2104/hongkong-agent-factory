@@ -2,7 +2,10 @@ import { scoped } from '../employee'
 import { maskLocal } from '../supplier/privacy'
 
 export type Discovery = {stage:'clarify'|'ready';choices:string[];brief:string}
-export type QueryProject = {id:string;brief?:string}
+type Ref = {id:string|null;version:number}
+export type Recording = {draft:Ref;job:Ref;digest:string}
+export type QueryProject = {id:string;brief?:string;recording?:Recording}
+const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 
 const key = () => scoped('atoms.pa.query.pending')
 const lifetime = 30 * 60 * 1000
@@ -12,11 +15,13 @@ export const projectUrl = (language:string,id:string) =>
 
 // Nothing in a shared URL authorizes a prompt. A tab can have one outstanding
 // transfer, created only after the person has reviewed the text.
-export function prepareProject(value:string) {
+export function prepareProject(value:string, recording?:Recording) {
   const brief = maskLocal(value.trim())
   if(!brief || brief.length>700) throw Error('Invalid brief')
   const id = crypto.randomUUID()
-  sessionStorage.setItem(key(),JSON.stringify({id,brief,expires:Date.now()+lifetime}))
+  // The project receives only references. Media, transcript and table data stay out of Query history.
+  if(recording) sessionStorage.setItem(recordingKey(id),JSON.stringify({recording,brief,expires:Date.now()+lifetime*12}))
+  else sessionStorage.setItem(key(),JSON.stringify({id,brief,expires:Date.now()+lifetime}))
   return {id,brief}
 }
 
@@ -24,6 +29,11 @@ export function projectFromRoute(): QueryProject | undefined {
   const id = new URLSearchParams(location.search).get('project')
   if(!id || !validId.test(id))return
   try {
+    const project = JSON.parse(sessionStorage.getItem(recordingKey(id))??'null')
+    if(project?.expires>Date.now() && validId.test(project.recording?.draft?.id)
+      && /^[a-f0-9]{64}$/.test(project.recording?.digest) && typeof project.brief==='string')
+      return {id,brief:project.brief,recording:project.recording}
+    if(project)sessionStorage.removeItem(recordingKey(id))
     const pending = JSON.parse(sessionStorage.getItem(key())??'null')
     if(pending?.id===id && pending.expires>Date.now() && typeof pending.brief==='string'
       && pending.brief.trim() && pending.brief.length<=700) return {id,brief:pending.brief}
