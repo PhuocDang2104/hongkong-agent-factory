@@ -1,5 +1,25 @@
 # Nghiệm thu ATOMS
 
+<a id="factory-ui-query"></a>
+
+## Giao diện Factory và Query trên Google Cloud · 24/12/2026
+
+[Bản hợp nhất](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d5ac06bc2fe9f4810163a3b22f22b35f23e80895) · [Agents 2D](images/langgraph/merged-2d.png) · [New Agent trên desktop](images/langgraph/merged-query.png) · [Điện thoại](images/langgraph/merged-mobile.png)
+
+Nhánh `feat/factory-ui-refresh` đã chứa `689df86`. Git cập nhật `main` bằng fast-forward, giữ nguyên phần điều phối [Query/LangGraph](langgraph-factory.md#new-agent). Kiểm tra trên `phuoc-web-vm` qua HTTPS với dữ liệu tổng hợp và sandbox riêng cho từng ca.
+
+| Kiểm tra bổ sung trên production | Kết quả |
+|---|---|
+| Tiếng Anh, 1440 × 832 | Nhấn Enter trên Track expenses đưa nội dung vào ô nhập và giữ tiêu điểm. Xóa nội dung làm hiện lại ba gợi ý. |
+| Hội thoại về hạn báo giá | `gpt-6.2-sol` trả lời trực tiếp lượt đầu trong 3,963 giây. Lượt tiếp theo giữ ngữ cảnh và gọi Solution Architecture cùng Quality & Risk trong 6,588 giây. Cả hai lượt ở chế độ `discover`, chưa tạo workflow. |
+| Tiếng Việt, 390 × 844 | Chọn Quản lý tồn kho điền bản nháp để sửa. Không tự gửi tin nhắn. Trang vừa chiều rộng màn hình. |
+
+Thời gian đo từ lúc nhấn Enter đến khi trình duyệt nhận JSON. Các số đo thuộc một hội thoại hai lượt.
+
+**CI và triển khai.** `atoms-main.service` đạt 102 kiểm thử API, 245 kiểm thử frontend và 48 kiểm thử Playwright. Một ca mobile chỉ áp dụng cho bản private được bỏ qua. Bộ Playwright bao gồm kiểm tra đăng nhập vào tầng Agents, chia sẻ workspace trên hai trình duyệt, duyệt thủ công, lịch sử và hoàn tác. Riêng Supplier Status Tracker đạt 50/50 truy vấn ở chế độ dự phòng, p95 là 449,82 ms.
+
+**Studio Test.** Khi xác minh sau triển khai, domain test trả 502 vì thiếu dịch vụ trên cổng 8014 và bộ đồng bộ systemd. Đã cài lại `atoms-studio-test.path` và `atoms-studio-test.service` theo [runbook](runbooks/gcp.md#workspace-test), khởi tạo PostgreSQL test riêng bằng dữ liệu tổng hợp và giữ nguyên Recorder trên 8104. Web và API của hai môi trường cùng dùng mã cây `f3f8414fc2e366ea59d7cd4f910eaedb52deecaa`. Cả hai trả 200 cho trang đăng nhập và 401 khi đọc workspace chưa đăng nhập.
+
 ## Giao diện Factory · bản xem trước local ngày 24/12/2026
 
 Đối chiếu trang chủ với văn phòng 3D, Agent 2D, Query, workflow, thư viện kỹ năng, kho lưu trữ và cài đặt. Giữ cảnh 3D, dùng lại logo và kiểu chữ trang chủ, thêm nhãn điều hướng và giảm số nút trùng nhau. Trên điện thoại có lối mở agent theo tên bàn và tùy chọn phóng to từng bước trong sơ đồ. Gợi ý Query chỉ điền bản nháp.
