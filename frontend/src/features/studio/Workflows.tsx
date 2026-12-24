@@ -1,3 +1,4 @@
+import { HistoryControls, useCanvasActions } from './CanvasActions'
 import { RunDocument } from './RunDocument'
 import type { Receipt } from './operations'
 import { resultLine } from './recordCopy'
@@ -28,12 +29,10 @@ import {
   MessageCircle,
   Minus,
   Plus,
-  Redo2,
   RotateCcw,
   Shapes,
   Sparkles,
   Trash2,
-  Undo2,
   Workflow,
   X,
 } from 'lucide-react'
@@ -125,7 +124,7 @@ function WorkflowEdge(props: EdgeProps) {
 }
 const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector' | 'Results'
-export type WorkflowDraft = { id: string; graph: Graph; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
+export type WorkflowDraft = { id: string; graph: Graph; undo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
@@ -197,7 +196,7 @@ function Editor({
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
   const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
-    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, apply(next) {
+    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, undo:()=>history(true), apply(next) {
       if (beforeDrag.current || running || ops.working || record.pendingReview)
         throw Error(t('Hoàn tất thao tác hoặc lượt duyệt hiện tại trước.','Finish the current action or review first.'))
       if (rulesOnly) checkWorker(next)
@@ -317,7 +316,7 @@ function Editor({
     return () => clearTimeout(timer)
   }, [step, running])
   function replace(next: Graph, autoFit = true) {
-    back((list) => [...list.slice(-24), snapshot(graph)])
+    back((list) => [...list.slice(-49), snapshot(graph)])
     forward([])
     set(next)
     fail('')
@@ -326,7 +325,9 @@ function Editor({
   }
   function history(reverse: boolean) {
     const list = reverse ? undo : redo
-    if (!list.length) return
+    if (!list.length||beforeDrag.current||running||ops.working||review) return false
+    select('')
+    if(tab==='Inspector')toggle(false)
     const previous = list.at(-1)!
     if (reverse) {
       back(list.slice(0, -1))
@@ -339,6 +340,7 @@ function Editor({
     fail('')
     finish(undefined)
     fitted()
+    return true
   }
   function changeText(text: string) {
     changeNode({ text })
@@ -480,6 +482,26 @@ function Editor({
       labelBgStyle: { fill: '#ecfdf5' },
     }
   })
+  const blocked=!!review||running||!!ops.working||publishing
+  const canRemove=current&&!['context','operation','output'].includes(current.data.skill)
+  function remove(id:string){
+    if(blocked)return
+    try{
+      replace(removeSkill(graph,id))
+      select('')
+      toggle(false)
+    }catch(error){fail((error as Error).message)}
+  }
+  const travel={
+    undo:!blocked&&undo.length?()=>history(true):undefined,
+    redo:!blocked&&redo.length?()=>history(false):undefined
+  }
+  const context=useCanvasActions(stage,{
+    ...travel,fit:onFit,add:blocked?undefined:()=>open('Skills'),
+    restore:blocked?undefined:()=>replace(defaults()),
+    remove:!blocked&&panel&&tab==='Inspector'&&canRemove?()=>remove(selected):undefined,
+    clear:()=>{select('');if(tab==='Inspector')toggle(false)}
+  })
   const apply = (
     <button className="apply-draft" type="button"
       disabled={!ops.ready || publishing || !desk.version || running}
@@ -509,12 +531,7 @@ function Editor({
           {published ? t('Đã áp dụng', 'Applied') : saved ? t('Đã lưu bản nháp', 'Draft saved') : t('Chưa lưu bản nháp', 'Draft not saved')}
         </span>
         <span className="flex" />
-        <button aria-label={t('Hoàn tác', 'Undo')} title={t('Hoàn tác', 'Undo')} disabled={!undo.length} onClick={() => history(true)}>
-          <Undo2 />
-        </button>
-        <button aria-label={t('Làm lại', 'Redo')} title={t('Làm lại', 'Redo')} disabled={!redo.length} onClick={() => history(false)}>
-          <Redo2 />
-        </button>
+        <HistoryControls {...travel}/>
         <button
           aria-label={t('Đặt lại bản nháp', 'Reset draft')}
           title={t('Đặt lại bản nháp', 'Reset draft')}
@@ -581,7 +598,7 @@ function Editor({
             }}
             onNodeDragStop={(_, node) => {
               if (beforeDrag.current) {
-                back([...undo.slice(-24), beforeDrag.current])
+                back([...undo.slice(-49), beforeDrag.current])
                 forward([])
               }
               beforeDrag.current = null
@@ -592,10 +609,13 @@ function Editor({
               }))
             }}
             onNodeClick={(_, node) => inspectNode(node.id)}
-            onPaneClick={() => {
-              select('')
-              if (tab === 'Inspector') toggle(false)
+            onPaneClick={event=>{
+              if(panel&&tab==='Inspector'){select('');toggle(false)}
+              else context.show(event)
             }}
+            onPaneContextMenu={context.show}
+            onNodeContextMenu={(event,node)=>{event.preventDefault();inspectNode(node.id)}}
+            onMoveStart={context.close}
             onEdgeDoubleClick={(_, edge) =>
               replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
             }
@@ -613,6 +633,7 @@ function Editor({
           >
             <Background gap={22} size={1.3} color="var(--flow-dot)" />
           </ReactFlow>
+          {context.popup}
           <div className="flow-hint">
             <i />
             {!panel && !hiddenPanel && <strong>{heading}</strong>}
@@ -842,17 +863,12 @@ function Editor({
                     )}
                     {!['model','hitl'].includes(current.data.skill)&&!wrappers.has(current.id) && <button className="flow-upgrade"
                       disabled={!!review||running} onClick={()=>attachApproval(current.id)}>+ Human-in-the-loop</button>}
-                    {!['context', 'operation', 'output'].includes(current.data.skill) && (
-                      <button
-                        className="flow-remove"
-                        onClick={() => {
-                          replace(removeSkill(graph, current.id))
-                          select('')
-                          open('Skills')
-                        }}
-                      >
+                    {wrappers.has(current.id)&&<button className="flow-upgrade" disabled={blocked}
+                      onClick={()=>remove(wrappers.get(current.id)!)}>{t('Bỏ HITL','Remove HITL')}</button>}
+                    {canRemove && (
+                      <button disabled={blocked} className="flow-remove" onClick={()=>remove(current.id)}>
                         <Trash2 />
-                        {t('Xóa kỹ năng', 'Remove skill')}
+                        {current.data.skill==='hitl'?t('Bỏ HITL','Remove HITL'):t('Xóa kỹ năng', 'Remove skill')}
                       </button>
                     )}
                   </>

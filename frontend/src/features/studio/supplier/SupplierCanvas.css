@@ -281,6 +281,15 @@
 .supplier-tile:is([data-target=true],.drop-hitl) { border:2px dashed var(--primary); box-shadow:0 0 0 7px var(--hover); cursor:crosshair }
 .supplier-tile.drop-hitl { background:var(--hover) }
 .supplier-inspector-actions { flex-wrap:wrap }
+.supplier-inspector .supplier-inspector-actions button {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:540;min-height:34px}
+.supplier-inspector-actions svg {width:15px;height:15px}
+.supplier-inspector .sd-node-controls {border-top:1px solid var(--edge);padding-top:10px;gap:6px}
+.supplier-inspector .supplier-inspector-actions .sd-delete-node {color:var(--danger,#d63c52);margin-left:auto}
+.supplier-inspector kbd {font:11px system-ui;opacity:.72}
+.supplier-inspector small {color:var(--sub);font-size:12px}
+.supplier-inspector[data-focus=gate] .sd-hitl-toggle {color:#84510a;background:#fff5d7;border-color:#f0cd72}
+.supplier-inspector-actions button:hover:enabled {background:var(--hover)}
+.supplier-inspector-actions button:disabled {opacity:.48;cursor:default}
 .supplier-tile[data-attached=true] .supplier-caption { top:calc(100% + 16px) }
 .supplier-tile[data-attached=true]:not(.pill) .supplier-notice { bottom:calc(100% + 44px) }
 .supplier-tile .react-flow__handle { z-index:4; cursor:crosshair }

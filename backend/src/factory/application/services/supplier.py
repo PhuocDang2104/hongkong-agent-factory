@@ -27,12 +27,21 @@ def due(state, now):
     return local.strftime("%H:%M") >= clock and last.date() < local.date()
 
 
+def prepare_reminders(state, cfg):
+    state["drafts"] = [reminder(row, cfg.language) for row in state["rows"]
+                       if cfg.gmail and not row["ready"] and row["days"] >= cfg.reminderDays]
+    state["phase"] = "drafts" if state["drafts"] else "complete"
+
+
 def next_check(state):
     """Release the immutable preview in workflow order, regardless of drag order."""
     cfg = SupplierConfig.model_validate(state["config"])
     tasks = execution_order(cfg)
     step = next((key for key in tasks if key in cfg.checks and key not in state["accepted"]), None)
     state.update(holding=step, phase="checkpoint" if step else "review")
+    # Only a manual approval of this exact preview can replace the second sheet check.
+    if not step and not cfg.reviewSheet and state.get("sheetConfirmed"):
+        prepare_reminders(state, cfg)
 
 
 def protect(body):
@@ -61,7 +70,7 @@ def record_draft(state, cmd):
         # Send-only review combines the content lock and release at Send.
         # A distinct manual send command is still required for the internal outbox.
         target["status"] = "approved"
-        if not state["config"].get("reviewDraft", True):
+        if state["config"].get("verifySend") and not state["config"].get("reviewDraft", True):
             target["released"] = True
     else:
         raise Conflict()
@@ -78,6 +87,7 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
     action = cmd.action
     if automatic or action == "preview":
         state["evidence"] = {}
+        state.pop("sheetConfirmed", None)
     if automatic:
         if action != "run" or not due(previous, now):
             raise Conflict()
@@ -93,7 +103,7 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
         if phase != "preview" or (cmd.config and cmd.config != SupplierConfig.model_validate(state["config"])):
             raise Conflict()
         # Release exactly the reviewed snapshot, including any source annotations.
-        state.update(phase="review", at=ms)
+        state.update(phase="review", at=ms, sheetConfirmed=not state["config"].get("reviewSheet", True))
     elif action in {"accept_step", "decline_step"}:
         if phase != "checkpoint" or state.get("holding") != cmd.step:
             raise Conflict()
@@ -106,9 +116,7 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
         if phase != "review":
             raise Conflict()
         cfg = SupplierConfig.model_validate(state["config"])
-        state["drafts"] = [reminder(row, cfg.language) for row in state["rows"]
-                           if cfg.gmail and not row["ready"] and row["days"] >= cfg.reminderDays]
-        state["phase"] = "drafts" if state["drafts"] else "complete"
+        prepare_reminders(state, cfg)
     elif action in {"schedule", "pause"}:
         enable = action == "schedule"
         if phase not in {"checkpoint", "review", "drafts", "complete"}:
@@ -138,7 +146,7 @@ def receipt(state, action, ms):
     ready = sum(r["ready"] for r in state["rows"])
     pending = sum(d["status"] in {"pending", "approved"} for d in state["drafts"])
     sent = sum(d["status"] == "sent" for d in state["drafts"])
-    if action == "approve" and not state["config"].get("reviewDraft", True):
+    if action == "approve" and state["config"].get("verifySend") and not state["config"].get("reviewDraft", True):
         label = "Delivery approved"
     if action in {"accept_step", "decline_step"}:
         step = state["holding"] if action == "decline_step" else state["accepted"][-1]

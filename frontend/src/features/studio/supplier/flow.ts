@@ -69,17 +69,18 @@ export const rowStep = (id:NodeId) => id==='filter'||isProcessor(id)
 export const sourceStep = (id:NodeId) => ['ariba','risk','suppliers','mail'].includes(id)
 
 export function hasReview(c:Config,id:NodeId){
-  if(id==='sheet')return true
+  if(id==='sheet')return c.reviewSheet!==false
   if(id==='gmail')return c.reviewDraft!==false
   if(id==='send')return !!c.verifySend
   return !!c.checks?.includes(id)
 }
 
-// A reminder always needs one human sign-off. A second gate is optional.
+// Attached review steps are independent. Outbox consent is enforced by the API.
 export function setReview(c:Config,id:NodeId,enabled:boolean):Config {
-  if(id==='sheet'||hasReview(c,id)===enabled)return c
-  if(id==='gmail')return {...c,reviewDraft:enabled,verifySend:!enabled||!!c.verifySend}
-  if(id==='send')return {...c,verifySend:enabled,reviewDraft:!enabled||c.reviewDraft!==false}
+  if(hasReview(c,id)===enabled)return c
+  if(id==='sheet')return {...c,reviewSheet:enabled}
+  if(id==='gmail')return {...c,reviewDraft:enabled}
+  if(id==='send')return {...c,verifySend:enabled}
   const rest=(c.checks??[]).filter(k=>k!==id)
   return {...c,checks:enabled?[...rest,id]:rest}
 }

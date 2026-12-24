@@ -18,12 +18,15 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     expect(hasReview(next.config!,'sheet')).toBe(true)
     expect(ask(next,'Thêm HITL vào Nháp Gmail').config?.reviewDraft).toBe(true)
   })
-  it('preserves a human review and the required sheet',()=>{
+  it('removes a gate without creating a hidden attachment on any other node',()=>{
     const c=ask(initial,'Bỏ HITL ở Gmail drafts')
-    expect(c.config?.verifySend).toBe(true)
-    expect(ask(c,'Remove human-in-the-loop from Send').config?.reviewDraft).toBe(true)
-    expect(()=>ask(c,'Remove HITL from Status sheet')).toThrow()
-    expect(()=>ask(c,'Add HITL to Send')).toThrow()
+    expect(c.config).toMatchObject({reviewDraft:false,verifySend:false,reviewSheet:true})
+    const d=ask(c,'Remove HITL from Status sheet')
+    expect(d.config).toMatchObject({reviewSheet:false,gmail:true,reviewDraft:false,verifySend:false})
+    const both=ask(d,'Add HITL to Send')
+    expect(ask(both,'Remove human-in-the-loop from Send').config).toMatchObject({reviewDraft:false,verifySend:false})
+    expect(()=>ask(c,'Remove HITL from Gmail drafts')).toThrow()
+    expect(()=>ask(both,'Add HITL to Send')).toThrow()
   })
   it.each(['What if I remove HITL from Gmail drafts?', 'Remove HITL and send automatically', 'Do not add hitl to send',
     'add hitl in Gmail or Send','Nếu bỏ HITL ở Send thì sao?', 'add HITL to Send?'])('never applies ambiguous text directly: %s',prompt=>{

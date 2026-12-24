@@ -56,7 +56,7 @@ export function CanvasCoach({work}:{work:Workshop}){
         }}>
         <Sparkles size={14}/> {t('Chủ động','Proactive')}<i/>
       </button>
-      {undo&&equal(view.canvas,undo.before)&&!locked&&
+      {undo&&equal(view.canvas,undo.before)&&(!undo.after.config||account?.canUndoTracker(undo.after.config))&&!locked&&
         <button type="button" disabled={busy} onClick={()=>assistant.undoEdit()} title={undo.text}>
           <Undo2 size={15}/>{t('Hoàn tác','Undo')}</button>}
     </div>

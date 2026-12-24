@@ -1,0 +1,21 @@
+.canvas-history { display:flex; align-items:center; gap:2px; flex:none }
+.studio .flow-bar .canvas-history button { padding:0; height:32px; width:32px; justify-content:center; color:var(--sub) }
+.studio .flow-bar .canvas-history button:hover:enabled { background:var(--hover); color:var(--primary) }
+.studio .flow-bar .canvas-history button:disabled { opacity:.36; cursor:default }
+.studio .flow-bar .canvas-history svg { display:block; width:17px; height:17px }
+.canvas-actions {
+  position:absolute; z-index:10; display:grid; padding:7px; width:min(212px,calc(100% - 12px));
+  max-height:calc(100% - 12px); overflow:auto; background:var(--surface); border:1px solid var(--edge);
+  border-radius:15px; color:var(--ink); box-shadow:var(--lift)
+}
+.studio .canvas-actions button {
+  display:flex; justify-content:flex-start; align-items:center; height:36px; padding:0 10px;
+  gap:9px; color:inherit; background:transparent; border-radius:9px; font-size:13px; font-weight:550
+}
+.studio .canvas-actions button:hover:enabled { background:var(--hover); color:var(--primary) }
+.studio .canvas-actions button:disabled { opacity:.44; cursor:default }
+.canvas-actions kbd { color:var(--sub); margin-left:auto; font-weight:500; font-family:inherit; font-size:11px }
+@media(max-width:680px) {
+  .studio .flow-bar .canvas-history button {width:28px;height:30px}
+  .canvas-history {gap:0}
+}

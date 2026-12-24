@@ -67,13 +67,9 @@ function editTracker(cfg:Config,edit:Edit,vi:boolean){
   if(op==='add_review'||op==='remove_review'){
     const on=op==='add_review'
     if(!present)throw Error(invalid)
-    if(id==='sheet')throw Error(t('Bảng trạng thái luôn cần duyệt.','Status sheet always requires review.'))
     if(hasReview(cfg,id)===on)throw Error(name+(on?t(' đã có HITL.',' already has HITL.'):t(' chưa có HITL.',' has no HITL to remove.')))
     const next=setReview(cfg,id,on)
-    const other=id==='gmail'?'send':'gmail'
-    const moved=!on&&(id==='send'||id==='gmail')&&!hasReview(cfg,other)
-    const text=moved?t('Chuyển duyệt từng thư từ ','Move per-message approval from ')+name+' → '+labels[other].title:
-      (on?t('Thêm HITL tại ','Add HITL to '):t('Bỏ HITL tại ','Remove HITL from '))+name
+    const text=(on?t('Thêm HITL tại ','Add HITL to '):t('Bỏ HITL tại ','Remove HITL from '))+name
     return {next,text}
   }
   if(!['add_step','remove_step','move_step'].includes(op))throw Error(invalid)

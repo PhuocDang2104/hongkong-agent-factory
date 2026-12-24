@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ChevronLeft, LoaderCircle, Shapes, Sparkles, X } from 'lucide-react'
+import { HistoryControls } from '../CanvasActions'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
 import { defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
@@ -47,6 +48,8 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
   const config = useSyncExternalStore(subscribe,()=>store.read<Config>('supplierConfig') ?? defaults)
   const positions = useSyncExternalStore(subscribe,()=>store.read<NodePositions>('supplierPositions') ?? emptyPositions)
   const status = useSyncExternalStore(subscribe,()=>store.status)
+  const undo = useSyncExternalStore(subscribe,()=>store.trackerUndo)
+  const redo = useSyncExternalStore(subscribe,()=>store.trackerRedo)
   const [local,setLocal] = useState(empty)
   const state = synced.revision >= local.revision ? synced : local
   const [modal,setModal] = useState({name:'' as Panel,revision:0})
@@ -79,7 +82,10 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
     }
   },[state.revision,modal.revision,working,panel,t])
 
-  const save = (next:Config) => { void store.write({supplierConfig:retarget(config,next)}) }
+  const save = (next:Config, layout?:NodePositions) => {
+    if(pending||working)return
+    void store.write({supplierConfig:retarget(config,next),...(layout?{supplierPositions:layout}:{})})
+  }
   const command = async (c:Command) => {
     if (busy || (panel && modal.revision !== state.revision)) return
     if (c.action === 'preview' && (pending || state.scheduled) && panel !== 'replace') return open('replace')
@@ -89,7 +95,7 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
     try {
       const next = await store.tracker(['preview','run'].includes(c.action) ? {...c,config} : c,state.revision)
       setLocal(next)
-      const showDraft=c.action==='review' && next.phase==='drafts'
+      const showDraft=state.phase!=='drafts' && next.phase==='drafts'
       setModal({name:showDraft||panel==='gmail'?'gmail':'',revision:next.revision})
     } catch {
       close()
@@ -102,17 +108,22 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
     replace:t('Chạy thử lại?','Start another preview?'), schedule:t('Lịch chạy','Daily schedule'),
   }
   const review = {state,busy,locked,onCommand:command}
+  const history={
+    undo:!undo||working||pending?undefined:()=>store.travelTracker(false),
+    redo:!redo||working||pending?undefined:()=>store.travelTracker(true)
+  }
   return <section className="workflow-editor supplier-editor">
     <header className="flow-bar">
       <button className="sd-back" onClick={backToList} aria-label={t('Danh sách agent','Back to agent list')}><ChevronLeft/></button>
       <strong>Supplier Status Tracker</strong>
+      <HistoryControls {...history} />
       <button className="flow-action sd-add" onClick={()=>showSkills(!skills)} aria-expanded={skills}
         aria-label={t('Thêm kỹ năng','Add skill')}><Shapes/><span>{t('Thêm kỹ năng','Add skill')}</span></button>
       {!hiddenPanel && <button className="flow-chat-toggle" onClick={()=>{showSkills(false);openQuery()}}
         aria-label={t('Trợ lý workflow','Workflow Assistant')}><Sparkles/><span>{t('Trợ lý workflow','Workflow Assistant')}</span></button>}
     </header>
     {error && <div className="sd-warning" role="alert">{error}<button onClick={()=>warn('')}><X/></button></div>}
-    <SupplierCanvas {...review} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
+    <SupplierCanvas {...review} history={history} addSkill={()=>showSkills(true)} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
       skills={skills} closeSkills={()=>showSkills(false)} onTask={()=>open('task')}
       onPositions={p=>void store.write({supplierPositions:p})} onActivity={showActivity}
       onSheet={()=>open('sheet')} onGmail={()=>open('gmail')} onSettings={()=>open('settings')}/>

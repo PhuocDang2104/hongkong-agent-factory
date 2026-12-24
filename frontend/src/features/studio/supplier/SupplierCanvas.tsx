@@ -1,4 +1,6 @@
 import { hasReview, setReview } from './flow'
+import { defaults } from './types'
+import { useCanvasActions, type CanvasHistory } from '../CanvasActions'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   Background, BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
@@ -7,7 +9,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import {
   Activity, ArrowUpRight, Check, CirclePlay, FileCheck2, LoaderCircle, MailOpen,
-  Maximize, Minus, Plus, RotateCcw, Settings2, Table2, X,
+  Maximize, Minus, Plus, RotateCcw, Settings2, Table2, X, Trash2, UserRoundCheck, Power,
 } from 'lucide-react'
 import { approvalType, toolType, optionalTools, type Choice, SkillPicker } from './SkillPicker'
 import { ReviewBoundary, type Boundary } from '../ReviewBoundary'
@@ -19,7 +21,9 @@ import './SupplierCanvas.css'
 
 type Props = {
   config: Config
-  onConfig: (c: Config) => void
+  onConfig: (c: Config, positions?:NodePositions) => void
+  history:CanvasHistory
+  addSkill:()=>void
   skills:boolean
   closeSkills:()=>void
   onTask:()=>void
@@ -121,13 +125,14 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
 
 export function SupplierCanvas({
   config, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
-  onActivity, onSettings, positions, onPositions, skills,closeSkills,onTask,
+  onActivity, onSettings, positions, onPositions, skills,closeSkills,onTask,history,addSkill,
 }: Props) {
   const { t } = useLanguage()
   const board = useRef<HTMLDivElement>(null)
   const [api, setApi] = useState<Board>()
   const [size, resize] = useState({ width: 0, height: 0 })
   const [inspect, select] = useState<NodeId>()
+  const [gateFocus,focusGate]=useState(false)
   const [drag, move] = useState<{ id: NodeId; position: XYPosition }>()
   const [pulse, flash] = useState(false)
   const phase = locked ? state.phase : 'idle'
@@ -140,8 +145,9 @@ export function SupplierCanvas({
   const editable=(key:NodeId):key is ReviewStep=>!['sheet','gmail','send'].includes(key)
   const attach=(step:NodeId,remove=false)=>{
     if(blockedEdit)return
-    if(step==='sheet') select(step)
-    else { onConfig(setReview(config,step,!remove));select(undefined) }
+    onConfig(setReview(config,step,!remove))
+    select(undefined)
+    focusGate(false)
     choose(false);closeSkills()
   }
   const preview = phase === 'preview'
@@ -161,8 +167,9 @@ export function SupplierCanvas({
     gmail: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
       : accepted ? approvedGate : {status:'declined',label:t('Từ chối','Declined')},
   }
-  const sendOnly=config.reviewDraft===false
-  if(sendOnly)delete gates.gmail
+  if(!hasReview(config,'sheet'))delete gates.sheet
+  const sendOnly=config.reviewDraft===false&&!!config.verifySend
+  if(!hasReview(config,'gmail'))delete gates.gmail
   const sent = state.drafts.some(d => d.status === 'sent')
   if(config.verifySend)gates.send=!hasEmail?lockedGate:(sendOnly&&pending>0)||state.drafts.some(d=>d.status==='approved'&&!d.released)
     ? waitingGate : approved||sent ? approvedGate : lockedGate
@@ -214,18 +221,17 @@ export function SupplierCanvas({
       next={...config,tools,wires}
     }else if(id==='summary') next={...config,mail:true,mailSummary:true}
     else next={...config,[id]:true}
-    onConfig(next)
-    if(at&&!edge&&!stacked)onPositions({...positions,[id]:{x:at.x-39,y:at.y-39}})
+    onConfig(next,at&&!edge&&!stacked?{...positions,[id]:{x:at.x-39,y:at.y-39}}:undefined)
   }
   const removeTool=(id:Processor)=>{
     const before=links.find(([,b])=>b===id)?.[0]
     const after=links.find(([a])=>a===id)?.[1]
     const wires=links.filter(([a,b])=>a!==id&&b!==id)
     if(before&&after)wires.push([before,after])
-    onConfig({...config,wires,tools:config.tools?.filter(k=>k!==id),checks:checks.filter(k=>k!==id)})
     const next={...positions}
     delete next[id]
-    onPositions(next);select(undefined)
+    onConfig({...config,wires,tools:config.tools?.filter(k=>k!==id),checks:checks.filter(k=>k!==id)},next)
+    select(undefined)
   }
   const reached = (id: NodeId) => {
     if(checking||stopped)return spots.findIndex(s=>s.id===id)<=spots.findIndex(s=>s.id===state.holding)
@@ -262,8 +268,11 @@ export function SupplierCanvas({
     return () => window.clearTimeout(timer)
   }, [phase, state.runId])
 
-  const open = (id: NodeId) => {
+  const open = (id: NodeId, gate=false) => {
     if (busy) return
+    setWireError('')
+    focusGate(gate)
+    if(gate&&!blockedEdit&&!choosing){select(id);return}
     if(choosing)return attach(id)
     if(checking&&state.holding===id)return onTask()
     select(undefined)
@@ -292,7 +301,7 @@ export function SupplierCanvas({
         id, block: labels[id], stacked, pill, inputs:standard.filter(link=>link[1]===id).map(link=>link[0]),
         output, current, done: !current && completed(id), notice, order,
         attach:!blockedEdit ? ()=>attach(id) : undefined, choosing, attached:!!gates[id],
-        gate:gate?{...gate,open:()=>open(id),disabled:busy,blocked:!locked,
+        gate:gate?{...gate,open:()=>open(id,true),disabled:busy,blocked:!locked,
           decide:checking&&id===state.holding&&editable(id)?allow=>onCommand({action:allow?'accept_step':'decline_step',step:id}):undefined
         }:undefined,pulse: pulse && reached(id), open: () => open(id),
       },
@@ -324,6 +333,8 @@ export function SupplierCanvas({
     label:t('Duyệt tác vụ','Review task'),icon:FileCheck2,run:onTask,
   } : phase === 'idle'||stopped ? {
     label: t('Chạy thử', 'Preview'), icon: CirclePlay, run: () => onCommand({ action: 'preview', config }),
+  } : preview && config.reviewSheet===false ? {
+    label: t('Kiểm tra và chạy','Review & run'), icon: FileCheck2, run:onSheet,
   } : preview ? {
     label: t('Duyệt và chạy', 'Approve & run'), icon: FileCheck2, run: () => onCommand({ action: 'run', config }),
   } : review ? {
@@ -337,7 +348,35 @@ export function SupplierCanvas({
     : drafting ? t('Chờ xử lý thư', 'Drafts ready') : review ? t('Chờ kiểm tra', 'Review required')
     : preview ? t('Đã chạy thử', 'Preview ready') : t('Bản nháp', 'Draft')
   const info = inspect && spots.some(s => s.id === inspect) ? labels[inspect] : undefined
-  const optional = inspect === 'summary'?'mailSummary':inspect === 'mail' || inspect === 'extract' || inspect === 'gmail' ? inspect : undefined
+  const optional = inspect==='send'?'gmail':inspect==='summary'?'mailSummary':
+    inspect==='mail'||inspect==='extract'||inspect==='gmail'?inspect:undefined
+  const affected:NodeId[]=optional==='gmail'?['gmail','send']:optional==='mail'?['mail','summary']:inspect?[inspect]:[]
+  const removeNode=(forget=true)=>{
+    if(!inspect||blockedEdit)return
+    if(isProcessor(inspect))return removeTool(inspect)
+    if(!optional)return
+    // Disabling a branch keeps its setup. Deleting also forgets its local overrides.
+    const next={...config,[optional]:false}
+    const layout={...positions}
+    if(forget){
+      next.checks=checks.filter(k=>!affected.includes(k))
+      for(const key of affected)delete layout[key]
+      if(optional==='gmail'){next.reviewDraft=defaults.reviewDraft;next.verifySend=defaults.verifySend}
+      if(optional==='mail')next.mailSummary=true
+    }
+    onConfig(next,forget?layout:undefined)
+    select(undefined)
+  }
+  const clear=()=>{select(undefined);choose(false);focusGate(false);setWireError('');closeSkills()}
+  const pickedEdge=edges.some(edge=>edge.id===wireError)
+  const chosenGate=!!inspect&&gateFocus&&hasReview(config,inspect)
+  const remove=blockedEdit||skills?undefined:pickedEdge?
+    ()=>storeWires(links.filter(([a,b])=>a+'-'+b!==wireError)):
+    inspect&&chosenGate?()=>attach(inspect,true):inspect&&(optional||isProcessor(inspect))?()=>removeNode():undefined
+  const context=useCanvasActions(board,{
+    ...history,fit,clear,remove,add:blockedEdit?undefined:addSkill,
+    restore:blockedEdit?undefined:()=>onConfig(defaults,{}),
+  })
   const reset = t('Đặt lại bố cục', 'Reset layout')
   const fitLabel = t('Vừa màn hình', 'Fit workflow')
 
@@ -361,11 +400,14 @@ export function SupplierCanvas({
         onConnect={({source,target})=>connect(source as NodeId,target as NodeId)}
         onReconnect={(old,{source,target})=>connect(source as NodeId,target as NodeId,old.id)}
         onEdgeDoubleClick={(_,edge)=>storeWires(links.filter(([a,b])=>a+'-'+b!==edge.id))}
-        onEdgeClick={(_,edge)=>{if(!blockedEdit)setWireError(edge.id)}}
-        nodesDraggable={!busy && !stacked} elementsSelectable={false}
+        onEdgeClick={(_,edge)=>{if(!blockedEdit){clear();setWireError(edge.id)}}}
+        nodesDraggable={!blockedEdit && !stacked} elementsSelectable={false}
         onNodeClick={(_, node) => node.data.open()}
+        onNodeContextMenu={(event,node)=>{event.preventDefault();clear();select(node.data.id)}}
         deleteKeyCode={null} zoomOnDoubleClick={false}
-        onPaneClick={() => {select(undefined);setWireError('')}}
+        onPaneClick={event=>{if(inspect||skills||wireError||choosing)clear();else context.show(event)}}
+        onPaneContextMenu={context.show}
+        onMoveStart={context.close}
         onNodeDragStart={() => select(undefined)}
         onNodeDrag={(_, node) => move({ id: node.data.id, position: node.position })}
         onNodeDragStop={(_, node) => {
@@ -375,13 +417,14 @@ export function SupplierCanvas({
       >
         <Background color="var(--flow-dot)" gap={22} size={1}/>
       </ReactFlow>
+      {context.popup}
     </div>
     <div className="supplier-stage-info" role="status">
       <span/>{status}<small>·</small>{spots.length} {t('bước', 'nodes')}
     </div>
     {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} select={pick}/>}
     {(!wired||wireError)&&<div className="wire-warning" role="status">
-      {edges.some(edge=>edge.id===wireError)?
+      {pickedEdge?
         <button onClick={()=>storeWires(links.filter(([a,b])=>a+'-'+b!==wireError))}>{t('Gỡ kết nối','Disconnect')}</button>
         :<span>{wireError||pathHint}</span>}
       {!wired&&<button onClick={()=>storeWires(standard)}>{t('Nối lại','Auto-connect')}</button>}
@@ -389,7 +432,7 @@ export function SupplierCanvas({
     </div>}
     {choosing && !skills && <button className="pick-target" onClick={()=>choose(false)}>
       {t('Chọn bước cần duyệt', 'Select a task for approval')} <X/></button>}
-    {!skills && info && inspect && <aside className="supplier-inspector" aria-label={info.title}>
+    {!skills && info && inspect && <aside className="supplier-inspector" data-focus={chosenGate?'gate':'node'} aria-label={info.title}>
       <div className="supplier-inspector-title">
         <SymbolIcon id={inspect}/><strong>{info.title}</strong>
         <button aria-label={t('Đóng', 'Close')} onClick={() => select(undefined)}><X/></button>
@@ -401,24 +444,25 @@ export function SupplierCanvas({
       </div>}
       <div className="supplier-inspector-actions">
         <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
-        {editable(inspect) && <button disabled={blockedEdit} onClick={()=>attach(inspect,checks.includes(inspect))}>
-          {checks.includes(inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>}
-        {(inspect==='send'||inspect==='gmail') && <button disabled={blockedEdit}
-          onClick={()=>attach(inspect,hasReview(config,inspect))}>
-          {hasReview(config,inspect)?hasReview(config,inspect==='send'?'gmail':'send')?t('Bỏ HITL','Remove HITL'):
-            t('Chuyển HITL sang ','Move HITL to ')+labels[inspect==='send'?'gmail':'send'].title:'+ HITL'}</button>}
-        {isProcessor(inspect)&&<button disabled={blockedEdit} onClick={()=>removeTool(inspect)}>{t('Xóa bước','Remove step')}</button>}
-        {optional && <button disabled={blockedEdit} onClick={() => {
-          onConfig({ ...config, [optional]: false })
-          select(undefined)
-        }}>{t('Tắt bước', 'Disable step')}</button>}
+        <button className="sd-hitl-toggle" disabled={blockedEdit} onClick={()=>attach(inspect,hasReview(config,inspect))}>
+          <UserRoundCheck/>{hasReview(config,inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>
       </div>
+      {(optional||isProcessor(inspect))&&!chosenGate&&<>
+        {optional==='gmail'&&<small>{t('Nhánh thư gồm Nháp Gmail và Gửi.','Email branch includes Gmail drafts and Send.')}</small>}
+        {optional==='mail'&&config.mailSummary!==false&&<small>{t('Bao gồm cả VNPT Tóm tắt.','Includes VNPT Summary.')}</small>}
+        <div className="supplier-inspector-actions sd-node-controls">
+          {optional&&<button disabled={blockedEdit} onClick={()=>removeNode(false)}><Power/>{t('Tắt bước','Disable step')}</button>}
+          <button className="sd-delete-node" disabled={blockedEdit} onClick={()=>removeNode()}>
+            <Trash2/>{t('Xóa bước','Delete step')}<kbd>Del</kbd>
+          </button>
+        </div>
+      </>}
     </aside>}
     <div className="supplier-zoom" role="group" aria-label={t('Điều khiển sơ đồ', 'Workflow controls')}>
       <button aria-label={t('Thu nhỏ', 'Zoom out')} onClick={() => void api?.zoomOut()}><Minus/></button>
       <button aria-label={t('Phóng to', 'Zoom in')} onClick={() => void api?.zoomIn()}><Plus/></button>
       <button aria-label={fitLabel} title={fitLabel} onClick={fit}><Maximize/></button>
-      {moved && !stacked && <button aria-label={reset} title={reset} onClick={() => onPositions({})}><RotateCcw/></button>}
+      {moved && !stacked && <button disabled={blockedEdit} aria-label={reset} title={reset} onClick={() => onPositions({})}><RotateCcw/></button>}
     </div>
     <div className="supplier-actions">
       {complete && <button className="supplier-replay" disabled={busy}

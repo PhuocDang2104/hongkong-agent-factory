@@ -171,7 +171,7 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
         <small className="gm-safe"><LockKeyhole/>{t('Chỉ gửi nội bộ sau khi duyệt từng thư.', 'Internal delivery only. Each draft needs approval.')}</small>
         <div className="sd-decisions">
           {pending ? <button disabled={busy||!safe.trim()||!locked} className="sd-blue" onClick={()=>onCommand({action:'approve',id,body:safe})}>
-            <Check/>{state.config.reviewDraft===false?t('Duyệt tại bước Gửi','Approve at Send'):t('Duyệt thư','Approve draft')}</button>
+            <Check/>{state.config.verifySend&&state.config.reviewDraft===false?t('Duyệt tại bước Gửi','Approve at Send'):t('Duyệt thư','Approve draft')}</button>
             : approved && state.config.verifySend && !draft.released
               ? <button disabled={busy||!locked} className="sd-blue" onClick={()=>onCommand({action:'release',id})}>
                 <Check/>{t('Duyệt chuyển thư','Approve delivery')}</button>

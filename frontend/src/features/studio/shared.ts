@@ -2,7 +2,7 @@ import { employeeSession, staff } from './employee'
 import type { Session } from './factory'
 import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
-import { supplierId, type Tracker, type Command } from './supplier/types'
+import { defaults, supplierId, type Tracker, type Command, type NodePositions, type Config } from './supplier/types'
 
 type Items = Record<string, unknown>
 type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
@@ -42,6 +42,7 @@ class ApiError extends Error {
   constructor(readonly code: number) { super('Studio request failed') }
 }
 
+type TrackerDraft = { supplierConfig:Config; supplierPositions:NodePositions }
 type Pending = Patch & { id: string; resolve: (ok: boolean) => void }
 
 // Never mix an account snapshot with localStorage. Only unsent edits are optimistic.
@@ -52,11 +53,40 @@ export class AccountStore {
   private pending: Pending[] = []
   private listeners = new Set<Listener>()
   private busy = false
+  // Per-tab stacks contain only editable data. A drop or deletion can affect
+  // both topology and coordinates and must be reversible in a single mutation.
+  private past:TrackerDraft[]=[]
+  private future:TrackerDraft[]=[]
+  get trackerUndo(){return this.past.length}
+  get trackerRedo(){return this.future.length}
+  private trackerDraft(): TrackerDraft {
+    return {supplierConfig:this.read<Config>('supplierConfig')??defaults,
+      supplierPositions:this.read<NodePositions>('supplierPositions')??{}}
+  }
+  canUndoTracker(config:Config){
+    const prior=this.past.at(-1)
+    return !!prior&&equal(prior.supplierConfig,config)
+  }
+  travelTracker(redo:boolean) {
+    const from=redo?this.future:this.past
+    const dest=redo?this.past:this.future
+    const phase=this.read<Tracker>('tracker')?.phase
+    if(!from.length || this.state==='expired'||this.read('deleted:'+supplierId)||
+      (phase&&['checkpoint','review','drafts'].includes(phase)))return false
+    dest.push(this.trackerDraft())
+    void this.enqueue(from.pop()!,[],true)
+    return true
+  }
   private timer = 0
   private state: Status = 'saved'
   constructor(private username: string) {}
   get status() { return this.state }
   private notify(keys = new Set<string>()) {
+    // Keyed notifications indicate a remote replacement or a rejected write.
+    if(keys.has('supplierConfig')||keys.has('supplierPositions')||keys.has('deleted:'+supplierId)){
+      this.past=[]
+      this.future=[]
+    }
     for (const fn of this.listeners) fn(keys)
   }
   subscribe(fn: Listener) {
@@ -221,10 +251,17 @@ export class AccountStore {
     return !!id && snapshot.items['deleted:'+id]===true
   }
   write(changes: Items, runs: RunEntry[] = []) {
+    return this.enqueue(changes,runs,false)
+  }
+  private enqueue(changes:Items,runs:RunEntry[],replaying:boolean){
     if(Object.keys(changes).some(key=>this.deleted(this.staged,key)))return Promise.resolve(false)
     const items = Object.fromEntries(Object.entries(changes).filter(([k,v])=>!equal(this.staged.items[k],v)))
     if (!Object.keys(items).length && !runs.length) return Promise.resolve(true)
     if (this.state === 'expired') return Promise.resolve(false)
+    if(!replaying&&(items.supplierConfig||items.supplierPositions)){
+      this.past=[...this.past.slice(-49),this.trackerDraft()]
+      this.future=[]
+    }
     const result = new Promise<boolean>(resolve => {
       const patch = {items,runs,id:crypto.randomUUID(),resolve}
       this.staged = apply(this.staged,patch)

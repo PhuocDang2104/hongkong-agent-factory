@@ -45,9 +45,33 @@ def test_join_uses_latest_review_and_keeps_source_links():
         assert all(s["url"].endswith("/" + s["id"]) for s in row["sources"])
 
 
+def test_unattached_gates_never_deliver_or_approve_by_themselves():
+    state = preview(reviewSheet=False, reviewDraft=False, verifySend=False)
+    assert state["phase"] == "preview" and state["drafts"] == []
+    run = step(state, "run")
+    draft = run["drafts"][0]
+    assert run["phase"] == "drafts" and draft["status"] == "pending"
+    for action in ("release", "send"):
+        with pytest.raises(Conflict):
+            step(run, action, id=draft["id"])
+    approved = step(run, "approve", id=draft["id"])
+    assert approved["drafts"][0]["status"] == "approved"
+    assert not approved["drafts"][0].get("released")
+    assert step(approved, "send", id=draft["id"])["drafts"][0]["status"] == "sent"
+
+
+def test_optional_sheet_review_respects_checkpoints_and_daily_renewal():
+    state = step(preview(reviewSheet=False, checks=["join"], gmail=False), "run")
+    assert state["phase"] == "checkpoint"
+    done = step(state, "accept_step", step="join")
+    assert done["phase"] == "complete"
+    scheduled = step(done, "schedule")
+    new = advance(scheduled, command(scheduled, "run"), NOW + timedelta(days=1), automatic=True)[0]
+    assert new["phase"] == "checkpoint" and not new.get("sheetConfirmed")
+    assert step(new, "accept_step", step="join")["phase"] == "review"
+
+
 def test_send_only_review_locks_content_and_still_needs_manual_delivery():
-    with pytest.raises(ValidationError):
-        SupplierConfig(reviewDraft=False, verifySend=False)
     state = step(step(preview(reviewDraft=False, verifySend=True), "run"), "review")
     draft = state["drafts"][0]
     for action in ("send", "release"):

@@ -315,7 +315,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     else push(next)
     draft(old=>({...old,[id]:''}))
   }
-  function applyDraft(change:ChangeSet,prompt:string,undo=false,reply?:string){
+  function applyDraft(change:ChangeSet,prompt:string,reply?:string){
     if(busy)return
     const {before,after,text}=change
     clearOffer()
@@ -333,13 +333,24 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         canvas.current.apply(after.graph)
         changes['flow:'+id]=after.graph
       }
-      recordTurn(prompt,reply??((undo?t('Đã hoàn tác','Undone'):t('Đã sửa bản nháp','Draft updated'))+' · **'+text+'**.'),changes)
-      remember(old=>({...old,[id]:undo?undefined:{before:after,after:before,text}}))
+      recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
+      remember(old=>({...old,[id]:{before:after,after:before,text}}))
     }catch(error){recordTurn(prompt,(error as Error).message)}
   }
   function undoEdit(prompt=t('Hoàn tác','Undo')){
     const change=undos[id]
-    if(change)applyDraft(change,prompt,true)
+    if(!change)return
+    if(equal(change.before,readCanvas()) && (change.before.config
+        ? change.after.config && account?.canUndoTracker(change.after.config) && account.travelTracker(false)
+        : canvas?.current?.id===id && canvas.current.undo())){
+      clearOffer()
+      remember(old=>({...old,[id]:undefined}))
+      recordTurn(prompt,t('Đã hoàn tác','Undone')+' · **'+change.text+'**.')
+      return
+    }
+    clearOffer()
+    remember(old=>({...old,[id]:undefined}))
+    recordTurn(prompt,stale)
   }
   // A slow answer belongs to the originating conversation, even after changing tabs.
   function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView) {
@@ -406,7 +417,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       const safe=maskLocal(prompt)
       const result=supplierQuery(safe,before.config,vi)
       if(!result.config)return consult(session,safe,result.reply)
-      return applyDraft({before,after:{config:result.config},text:safe},safe,false,result.reply)
+      return applyDraft({before,after:{config:result.config},text:safe},safe,result.reply)
     }
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]

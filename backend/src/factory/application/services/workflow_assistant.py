@@ -51,7 +51,8 @@ def supplier_view(config: SupplierConfig):
             "gmail": "Gmail drafts", "send": "Send", "active": "Active only", "waiting": "Follow up",
             "oldest": "Oldest first", "byName": "Sort A-Z", "dedupe": "Deduplicate", "top3": "Top 3",
         },
-        "required_reviews": ["sheet"] + (["gmail"] if config.gmail and config.reviewDraft else [])
+        "required_reviews": (["sheet"] if config.reviewSheet else [])
+        + (["gmail"] if config.gmail and config.reviewDraft else [])
         + (["send"] if config.gmail and config.verifySend else []) + config.checks,
         "inputs": sources,
         "provenance": "Read-only synthetic ACB workspace snapshots. No live SAP, risk or mail connection.",
@@ -67,8 +68,8 @@ def supplier_view(config: SupplierConfig):
                      "to record delivery in the internal outbox only." if config.gmail else "Disabled",
         "config": config.model_dump(exclude={"owner"}),
         "owner_filter_active": bool(config.owner),
-        "controls": "Preview, Approve & run, review Status sheet. Extra checks pause on their task. "
-                    "Add skill lets a user drop Human-in-the-loop on a task. reviewDraft gates Gmail drafts. verifySend gates Send. Require at least one of them. "
+        "controls": "Approve the preview. Optional reviewSheet pauses again at Status sheet. Scheduled runs require sheet review. "
+                    "Add skill lets a user drop Human-in-the-loop on a task. reviewDraft gates Gmail drafts. verifySend gates Send. All three are independent. Without a sheet gate, review at preview. "
                     "Daily schedule uses ICT in the settings gear. A configured hour does not imply it is enabled.",
     }
 

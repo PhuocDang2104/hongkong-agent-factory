@@ -1,6 +1,7 @@
 .supplier-editor .flow-bar { gap:6px; padding:0 16px }
 .supplier-editor .flow-bar strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px }
-.supplier-editor .flow-bar .sd-add { margin-left:auto; flex:none }
+.supplier-editor .flow-bar .sd-add { flex:none }
+.supplier-editor .flow-bar .canvas-history { margin-left:auto }
 .supplier-editor .flow-bar .sd-add[aria-expanded=true] { background:var(--hover); color:var(--primary) }
 .supplier-editor .flow-bar svg,.supplier-dialog svg,.sd-warning svg { width:17px; height:17px; flex:none }
 .supplier-editor .flow-bar .sd-back { color:var(--primary); background:var(--hover) }
