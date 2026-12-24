@@ -503,6 +503,9 @@ function Editor({
     ...travel,fit:onFit,add:blocked?undefined:()=>open('Skills'),
     restore:blocked?undefined:()=>replace(defaults()),
     remove:!blocked&&panel&&tab==='Inspector'&&canRemove?()=>remove(selected):undefined,
+    disconnect:id=>{
+      if(!blocked&&graph.edges.some(e=>e.id===id))replace({...graph,edges:graph.edges.filter(e=>e.id!==id)},false)
+    },
     clear:()=>{select('');if(tab==='Inspector')toggle(false)}
   })
   const apply = (
@@ -623,10 +626,10 @@ function Editor({
               inspectNode(badge ? wrappers.get(node.id)??node.id : node.id)
             }}
             onMoveStart={context.close}
+            onEdgeClick={()=>{if(tab==='Inspector'){select('');toggle(false)}}}
             onEdgeContextMenu={(event,edge)=>{
               event.preventDefault()
-              const wire=graph.edges.find(e=>e.id===edge.id)
-              if(wire&&!blocked)inspectNode(wire.target)
+              if(!blocked)context.show(event,edge.id)
             }}
             onConnect={({ source, target, targetHandle }) => {
               const model = graph.nodes.find((n) => n.id === source)?.data.skill === 'model'

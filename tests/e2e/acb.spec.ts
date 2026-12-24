@@ -502,6 +502,21 @@ test('Canvas history works for a standard agent too',async({page})=>{
   const gate=target.locator('.task-approval')
   await target.click()
   await expect(page.locator('.flow-remove')).toHaveCount(0)
+  const wires=page.locator('.flow-stage .react-flow__edge')
+  await expect(wires).toHaveCount(3)
+  const edge=wires.first().locator('.react-flow__edge-path')
+  const point=await edge.evaluate((p:SVGPathElement)=>{
+    const a=p.getPointAtLength(p.getTotalLength()/2).matrixTransform(p.getScreenCTM()!)
+    return {x:a.x,y:a.y}
+  })
+  await page.mouse.click(point.x,point.y)
+  await expect(page.locator('.canvas-actions')).toHaveCount(0)
+  await page.mouse.click(point.x,point.y,{button:'right'})
+  await page.locator('.canvas-actions').getByRole('button',{name:/Disconnect/}).click()
+  await expect(wires).toHaveCount(2)
+  await expect(page.locator('.flow-stage .react-flow__node')).toHaveCount(4)
+  await page.keyboard.press('Control+z')
+  await expect(wires).toHaveCount(3)
   for(const kind of ['output','operation']){
     const task=page.locator('.kind-'+kind)
     await task.click({button:'right'})

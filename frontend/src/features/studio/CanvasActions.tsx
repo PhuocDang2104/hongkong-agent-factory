@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Maximize, Redo2, RotateCcw, Shapes, Undo2 } from 'lucide-react'
+import { Maximize, Redo2, RotateCcw, Shapes, Undo2, Unplug } from 'lucide-react'
 import { useLanguage } from './language'
 import './canvas-actions.css'
 
@@ -18,19 +18,22 @@ export function HistoryControls({undo,redo}:CanvasHistory){
 
 type Actions=CanvasHistory & {
   add?:()=>void; fit:()=>void; restore?:()=>void; remove?:()=>void; clear:()=>void
+  disconnect?:(id:string)=>void
 }
 
 export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Actions){
   const {t}=useLanguage()
   const menu=useRef<HTMLDivElement>(null)
-  const [point,setPoint]=useState<{x:number;y:number}>()
+  const [point,setPoint]=useState<{x:number;y:number;wire?:string}>()
   const close=()=>setPoint(undefined)
-  function show(e:{clientX:number;clientY:number;preventDefault:()=>void}){
+  function show(e:{clientX:number;clientY:number;preventDefault:()=>void},wire?:string){
     e.preventDefault()
     actions.clear()
     const rect=stage.current?.getBoundingClientRect()
-    if(rect)setPoint({x:e.clientX-rect.left,y:e.clientY-rect.top})
+    if(rect)setPoint({x:e.clientX-rect.left,y:e.clientY-rect.top,wire})
   }
+  const wire=point?.wire
+  const remove=wire ? ()=>actions.disconnect?.(wire) : actions.remove
   // Touchscreens without a secondary button use a stationary long press.
   useEffect(()=>{
     const root=stage.current
@@ -89,11 +92,11 @@ export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Ac
       }else if(key==='escape'){
         close()
         actions.clear()
-      }else if((key==='delete'||key==='backspace')&&!e.repeat&&actions.remove){
+      }else if((key==='delete'||key==='backspace')&&!e.repeat&&remove){
         if(e.target instanceof Element&&e.target!==document.body&&!e.target.closest('.workflow-editor'))return
         e.preventDefault()
         close()
-        actions.remove()
+        remove()
       }
     }
     const outside=(e:PointerEvent)=>{
@@ -107,7 +110,9 @@ export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Ac
       window.removeEventListener('pointerdown',outside,true)
     }
   })
-  const items=[
+  const items=point?.wire?[
+    [Unplug,t('Gỡ kết nối','Disconnect'),remove,'Del']
+  ] as const:[
     [Shapes,t('Thêm kỹ năng','Add skill'),actions.add,''],
     [Undo2,t('Hoàn tác','Undo'),actions.undo,'Ctrl Z'],
     [Redo2,t('Làm lại','Redo'),actions.redo,'Ctrl ⇧ Z'],

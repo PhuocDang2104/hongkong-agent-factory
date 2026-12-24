@@ -245,6 +245,9 @@ export function SupplierCanvas({
 
   useLayoutEffect(() => {
     const el = board.current!
+    // Mount React Flow with a real viewport even when the first observer tick is delayed.
+    const {clientWidth:width,clientHeight:height}=el
+    if(width&&height)resize({width,height})
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
       if (width && height) resize({ width, height })
@@ -376,7 +379,7 @@ export function SupplierCanvas({
     }}
     onKeyDown={e => { if (e.key === 'Escape') {select(undefined);choose(false);closeSkills()} }}>
     <div className="supplier-board" ref={board}>
-      <ReactFlow<Tile, Edge>
+      {size.width>0&&size.height>0&&<ReactFlow<Tile, Edge>
         key={(stacked ? 'vertical' : 'horizontal')+structure}
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onInit={setApi}
         minZoom={0.15} maxZoom={2.5} defaultViewport={viewport}
@@ -384,6 +387,8 @@ export function SupplierCanvas({
         edgesReconnectable={!blockedEdit}
         onConnect={({source,target})=>connect(source as NodeId,target as NodeId)}
         onReconnect={(old,{source,target})=>connect(source as NodeId,target as NodeId,old.id)}
+        // Without a click handler React Flow marks unselectable edges pointer-inactive.
+        onEdgeClick={clear}
         onEdgeContextMenu={(event,edge)=>{event.preventDefault();clear();if(!blockedEdit)setWireError(edge.id)}}
         nodesDraggable={!blockedEdit && !stacked} elementsSelectable={false}
         onNodeClick={(_, node) => node.data.open()}
@@ -405,7 +410,7 @@ export function SupplierCanvas({
         }}
       >
         <Background color="var(--flow-dot)" gap={22} size={1}/>
-      </ReactFlow>
+      </ReactFlow>}
       {context.popup}
     </div>
     <div className="supplier-stage-info" role="status">
