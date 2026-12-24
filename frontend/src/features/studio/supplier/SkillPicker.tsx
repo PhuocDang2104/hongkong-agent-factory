@@ -7,7 +7,7 @@ import { SymbolIcon } from './SymbolIcon'
 
 export const approvalType='application/x-atoms-approval'
 export const toolType='application/x-atoms-tracker-skill'
-export const optionalTools=['mail','extract','summary','gmail',...processors] as const
+export const optionalTools=['mail','extract','summary','gmail','ariba','risk','suppliers','join','filter','sheet','send',...processors] as const
 export type Tool = typeof optionalTools[number]
 export type Choice = Tool|'hitl'
 
@@ -20,10 +20,11 @@ export function SkillPicker({config,close,select,blocked}:{
   const blocks=supplierBlocks(config,t)
   const present=new Set<NodeId>(supplierLayout(config).spots.map(n=>n.id))
   const groups:[string,Choice[]][]=[
+    [t('Khôi phục bước','Restore steps'),config.removed??[]],
     [t('Kiểm soát','Approval'),['hitl']],
     [t('Xử lý dữ liệu','Processing'),[...processors]],
     ['VNPT AI',['extract','summary']],
-    [t('Email','Email'),['mail','gmail']],
+    [t('Email','Email'),(['mail','gmail'] as const).filter(k=>!config.removed?.includes(k))],
   ]
   const description = (id:Choice)=>id==='hitl'
     ?t('Kéo lên một bước để chờ duyệt trước khi đi tiếp.','Drop on a task to require approval before continuing.')

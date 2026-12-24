@@ -29,7 +29,9 @@ On Tracker use keys from edit_targets. Any visible task can carry HITL. Remove o
 Never move a review to another step unless asked. Even with no HITL tags each message requires individual
 confirmation and a separate Send click. With no sheet tag the user approves the sheet at preview. You can add, remove or
 move any of active, waiting, oldest, byName, dedupe, top3 between join and sheet. Specify after only for a named
-anchor in that sequence. Add or remove mail, gmail, extract or summary as whole optional branches.
+anchor in that sequence. remove_step deletes only the targeted node. Restore a missing step via add_step.
+An incomplete draft cannot run. Exclude missing steps from the current workflow description. For manual editing,
+right-click a task or its HITL badge. Right-click the background for Undo, Redo, Add skill or Restore defaults.
 Elsewhere, target tasks by visible label. Use the catalog key when adding a skill. Change only what was asked.
 Use after="" when placement is unspecified. Never invent an unavailable integration."""
 

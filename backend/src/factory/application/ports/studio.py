@@ -86,9 +86,13 @@ class SupplierConfig(Model):
     verifySend: bool = False
     reviewDraft: bool = True
     reviewSheet: bool = True
+    removed: list[Literal["ariba", "risk", "suppliers", "mail", "join", "filter", "sheet", "gmail", "send"]] = Field(
+        default_factory=list, max_length=9)
 
     @model_validator(mode="after")
     def wiring(self):
+        if len(set(self.removed)) != len(self.removed):
+            raise ValueError("Repeated deleted step")
         if len(set(self.tools)) != len(self.tools) or len(set(self.checks)) != len(self.checks):
             raise ValueError("Repeated skill")
         if self.wires and any(len(edge) != 2 or edge[0] == edge[1] for edge in self.wires):
@@ -306,7 +310,7 @@ class Change(BaseModel):
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
                 if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
-                        "checks", "mailSummary", "minute", "verifySend", "reviewDraft", "reviewSheet", "tools", "wires"}:
+                        "checks", "mailSummary", "minute", "verifySend", "reviewDraft", "reviewSheet", "removed", "tools", "wires"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

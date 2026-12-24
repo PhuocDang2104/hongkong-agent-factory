@@ -249,7 +249,7 @@ function Editor({
   const fitted = () => requestFit((n) => n + 1)
   // Allow room for the node captions and the floating test button.
   const onFit = () => {
-    if (!stage.current) return
+    if (!stage.current || !graph.nodes.length) return
     const mobile = innerWidth <= 700
     const compact = mobile && stage.current.clientHeight < innerHeight / 2
     const reserved = compact ? 28 : 130
@@ -410,9 +410,12 @@ function Editor({
     if(!approve) toggle(false)
   }
   const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
-  function inspectNode(id: string) {
+  function viewResult(id:string){
     if(result && !result.waiting && documentRun && graph.nodes.some(n=>n.id===id&&n.data.skill==='output'))return open('Results')
     if (review?.node === id || review?.node && wrappers.get(id)===review.node) return open('Results')
+    if(tab==='Inspector'){select('');toggle(false)}
+  }
+  function inspectNode(id:string){
     select(id)
     open('Inspector')
   }
@@ -444,7 +447,7 @@ function Editor({
     const badge:Boundary|undefined=gate?{
       label:held?t('Duyệt','Review'):complete(gate)?t('Đã duyệt','Approved'):'HITL',
       status:held?'waiting':complete(gate)?'approved':'locked',
-      open:()=>inspectNode(gate),
+      open:()=>viewResult(gate),
       disabled:!!ops.working,blocked:reviewChanged||review?.version!==desk.version,
       decide:held?(allow)=>void decide(allow):undefined,
     }:undefined
@@ -483,7 +486,7 @@ function Editor({
     }
   })
   const blocked=!!review||running||!!ops.working||publishing
-  const canRemove=current&&!['context','operation','output'].includes(current.data.skill)
+  const canRemove=!!current
   function remove(id:string){
     if(blocked)return
     try{
@@ -586,7 +589,10 @@ function Editor({
             minZoom={0.16}
             maxZoom={2.3}
             deleteKeyCode={null}
-            nodesConnectable={!running}
+            nodesConnectable={!blocked}
+            nodesDraggable={!blocked}
+            elementsSelectable={false}
+            zoomOnDoubleClick={false}
             onNodesChange={(changes) =>
               set((old) => ({ ...old, nodes: applyNodeChanges(changes.map(change=>
                 change.type==='position' && change.position && old.nodes.some(n=>n.id===change.id && n.data.skill==='hitl')
@@ -608,17 +614,20 @@ function Editor({
                   {x:node.position.x-17,y:node.position.y-17}:node.position } : n)),
               }))
             }}
-            onNodeClick={(_, node) => inspectNode(node.id)}
-            onPaneClick={event=>{
-              if(panel&&tab==='Inspector'){select('');toggle(false)}
-              else context.show(event)
-            }}
+            onNodeClick={(_,node)=>viewResult(node.id)}
+            onPaneClick={()=>{if(tab==='Inspector'){select('');toggle(false)}}}
             onPaneContextMenu={context.show}
-            onNodeContextMenu={(event,node)=>{event.preventDefault();inspectNode(node.id)}}
+            onNodeContextMenu={(event,node)=>{
+              event.preventDefault()
+              const badge=(event.target as Element).closest('.task-approval')
+              inspectNode(badge ? wrappers.get(node.id)??node.id : node.id)
+            }}
             onMoveStart={context.close}
-            onEdgeDoubleClick={(_, edge) =>
-              replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
-            }
+            onEdgeContextMenu={(event,edge)=>{
+              event.preventDefault()
+              const wire=graph.edges.find(e=>e.id===edge.id)
+              if(wire&&!blocked)inspectNode(wire.target)
+            }}
             onConnect={({ source, target, targetHandle }) => {
               const model = graph.nodes.find((n) => n.id === source)?.data.skill === 'model'
               if (model !== (targetHandle === 'model') || source === target) {
@@ -838,6 +847,7 @@ function Editor({
                         <button
                           key={edge.id}
                           className="flow-log"
+                          disabled={blocked}
                           title={t('Ngắt kết nối đầu vào', 'Disconnect input')}
                           onClick={() =>
                             replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)

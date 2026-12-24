@@ -1,6 +1,6 @@
 import { clean } from './composer'
 import { addSkill, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
-import { hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
+import { deleteTrackerNode, restoreTrackerNode, hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
 import { defaults, type Config, type NodeId, type Link } from './supplier/types'
 
 export type Edit = {
@@ -43,6 +43,7 @@ export function directEdit(value:string,tracker:boolean):Edit|undefined{
   if(!tracker)return
   const [target,after]=match[2].replace(/^(?:skill|node|step) /,'').split(/ (?:after|sau) /)
   const key=trackerKey(target)
+  if(key&&!after&&/^(remove|delete|drop|xoa)$/.test(match[1]))return {op:'remove_step',target:key}
   if(!key||!isProcessor(key)||after&&!trackerKey(after))return
   return {op:remove?'remove_step':'add_step',target:key,after}
 }
@@ -76,17 +77,18 @@ function editTracker(cfg:Config,edit:Edit,vi:boolean){
   const adding=op==='add_step'
   const remove=op==='remove_step'
   if(adding===present)throw Error(name+(present?t(' đã có trên Canvas.',' is already on the canvas.'):t(' chưa có trên Canvas.',' is not on the canvas.')))
+  const missing=cfg.removed?.find(k=>k===id)
+  if(remove)return {next:deleteTrackerNode(cfg,id),text:t('Xóa ','Remove ')+name}
+  if(adding&&missing&&!after)return {next:restoreTrackerNode(cfg,missing),text:t('Khôi phục ','Restore ')+name}
   let next:Config
   let placement=''
   if(isProcessor(id)){
     if(!validPath(cfg))throw Error(t('Hãy nối lại sơ đồ trước khi chèn bước.','Reconnect this draft before inserting a step.'))
     const chain=resolveChain(cfg).filter(k=>k!==id)
     const anchor=after?trackerKey(after):chain.at(-1)
-    if(!remove){
-      if(!anchor||anchor!=='join'&&!chain.includes(anchor))throw Error(t('Chọn vị trí sau Ghép hồ sơ hoặc bộ lọc.','Insert after Match records or a processing step.'))
-      chain.splice(chain.indexOf(anchor)+1,0,id)
-      placement=t(' sau ',' after ')+labels[anchor].title
-    }
+    if(!anchor||anchor!=='join'&&!chain.includes(anchor))throw Error(t('Chọn vị trí sau Ghép hồ sơ hoặc bộ lọc.','Insert after Match records or a processing step.'))
+    chain.splice(chain.indexOf(anchor)+1,0,id)
+    placement=t(' sau ',' after ')+labels[anchor].title
     const path:NodeId[]=['join',...chain,'sheet']
     const wires:Link[]=layout.links.filter(([a])=>a!=='join'&&!rowStep(a))
     path.slice(1).forEach((to,i)=>wires.push([path[i],to]))
@@ -95,8 +97,7 @@ function editTracker(cfg:Config,edit:Edit,vi:boolean){
     if(!['mail','gmail','summary','extract'].includes(id)||op==='move_step'||after)throw Error(invalid)
     next=retarget(cfg,id==='summary'?{...cfg,mail:true,mailSummary:adding}:{...cfg,[id]:adding})
   }
-  if(remove)next.checks=cfg.checks?.filter(k=>k!==id)
-  return {next,text:(adding?t('Thêm ','Add '):remove?t('Xóa ','Remove '):t('Chuyển ','Move '))+name+placement}
+  return {next,text:(adding?t('Thêm ','Add '):t('Chuyển ','Move '))+name+placement}
 }
 
 function task(graph:Graph,key:string,vi:boolean){
@@ -141,10 +142,7 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
     if(!gate)throw Error(t('Bước này chưa có HITL.','This step has no HITL to remove.'))
     return {next:removeSkill(graph,gate.id),text:t('Bỏ HITL tại ','Remove HITL from ')+title(node)}
   }
-  if(op==='remove_step'&&!attachedGate(graph,node)&&node.data.skill!=='hitl'){
-    const next=removeSkill(graph,node.id)
-    if(next.nodes.length===graph.nodes.length-1)return {next,text:t('Xóa ','Remove ')+title(node)}
-  }
+  if(op==='remove_step')return {next:removeSkill(graph,node.id),text:t('Xóa ','Remove ')+title(node)}
   throw Error(t('Không thể thay đổi riêng bước này.','This step cannot be changed in isolation.'))
 }
 
@@ -164,7 +162,8 @@ export function compileEdits(before:Canvas,edits:Edit[],vi:boolean):ChangeSet{
       lines.push(result.text)
     }
   }
-  if(after.graph)checkGraph(after.graph)
-  if(after.config&&!validPath(after.config))throw Error(vi?'Cần sửa đường nối trước.':'Repair disconnected steps first.')
+  const deleting=edits.some(e=>e.op==='remove_step')
+  if(after.graph&&!deleting)checkGraph(after.graph)
+  if(after.config&&!deleting&&!after.config.removed?.length&&!validPath(after.config))throw Error(vi?'Cần sửa đường nối trước.':'Repair disconnected steps first.')
   return {before,after,text:lines.join(' · ')}
 }

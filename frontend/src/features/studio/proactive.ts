@@ -11,6 +11,7 @@ export function recommend(canvas:Canvas,vi:boolean,phase?:Tracker['phase']){
   const {config:c,graph}=canvas
   if(c){
     if(phase&&['checkpoint','review','drafts'].includes(phase))return
+    if(c.removed?.length)return
     if(!validPath(c))return tip({op:'repair',target:''},t('Có cổng đang ngắt. Nối lại các bước trước khi chạy thử?','A connection is missing. Reconnect the steps before preview?'))
     if(!c.extract)return tip({op:'add_step',target:'extract'},t('Đọc trường hợp đồng ngay sau Ariba?','Extract contract fields directly after Ariba?'))
     if(c.mail&&c.mailSummary===false)return tip({op:'add_step',target:'summary'},t('Tóm tắt thư đến trước khi ghép hồ sơ?','Summarise email threads before matching records?'))

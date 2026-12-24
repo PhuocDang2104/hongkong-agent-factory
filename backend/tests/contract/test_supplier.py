@@ -233,6 +233,17 @@ def test_contract_and_mail_tools_receive_separate_inputs():
     assert all(key.startswith("AR-") for key in documents(False, True))
 
 
+@pytest.mark.parametrize("node", ["ariba", "risk", "suppliers", "mail", "join", "filter", "sheet", "gmail", "send"])
+def test_missing_step_persists_in_draft_only(node):
+    cfg = SupplierConfig(removed=[node])
+    Change(id=uuid4(), base=1, items={"supplierConfig": cfg.model_dump()})
+    for action in ("preview", "run"):
+        with pytest.raises(ValidationError, match="Restore missing"):
+            TrackerCommand(mutation=uuid4(), revision=1, action=action, config=cfg)
+    with pytest.raises(ValidationError):
+        SupplierConfig(removed=[node, node])
+
+
 def test_tracker_wires_execute_saved_order_and_review_exact_step():
     fixed = [["ariba", "extract"], ["extract", "join"], ["risk", "join"], ["suppliers", "join"],
              ["mail", "summary"], ["summary", "join"], ["sheet", "gmail"], ["gmail", "send"]]

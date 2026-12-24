@@ -2,16 +2,17 @@
 export const supplierId = 'acb-supplier'
 export const processors = ['active','waiting','oldest','byName','dedupe','top3'] as const
 export type Processor = typeof processors[number]
+export type Removable='ariba'|'risk'|'suppliers'|'join'|'filter'|'sheet'|'mail'|'gmail'|'send'
 export type ReviewStep = Processor| 'ariba'|'risk'|'suppliers'|'mail'|'extract'|'summary'|'join'|'filter'
 export type NodeId = ReviewStep|'sheet'|'gmail'|'send'
 export type Link = [NodeId,NodeId]
 export type Config = {
   minDays:number; limit:number; activeOnly:boolean; owner:string; readyOnly:boolean
   reminderDays:number; language:'en'|'vi'; hour:number; sort:'age'|'supplier'
-  tools?:Processor[]; wires?:Link[]|null; verifySend?:boolean; reviewDraft?:boolean; reviewSheet?:boolean
+  removed?:Removable[]; tools?:Processor[]; wires?:Link[]|null; verifySend?:boolean; reviewDraft?:boolean; reviewSheet?:boolean
   mail:boolean; extract:boolean; gmail:boolean; minute?:number; checks?:ReviewStep[]; mailSummary?:boolean
 }
-export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:true,gmail:true,minute:0,tools:[],wires:null,verifySend:false,reviewDraft:true,reviewSheet:true,checks:[],mailSummary:true}
+export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:true,gmail:true,minute:0,removed:[],tools:[],wires:null,verifySend:false,reviewDraft:true,reviewSheet:true,checks:[],mailSummary:true}
 export type Source = {system:string; id:string; url:string; summary:string}
 export type Row = {
   id:string; supplier:string; contract:string; risk:string; active:boolean; days:number; owner:string

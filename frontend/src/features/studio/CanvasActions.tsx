@@ -31,6 +31,49 @@ export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Ac
     const rect=stage.current?.getBoundingClientRect()
     if(rect)setPoint({x:e.clientX-rect.left,y:e.clientY-rect.top})
   }
+  // Touchscreens without a secondary button use a stationary long press.
+  useEffect(()=>{
+    const root=stage.current
+    if(!root)return
+    let timer:number|undefined, start:PointerEvent|undefined
+    let suppressClick=false
+    const cancel=()=>{window.clearTimeout(timer);start=undefined}
+    const down=(event:PointerEvent)=>{
+      cancel()
+      suppressClick=false
+      const target=event.target
+      if(event.pointerType!=='touch'||!event.isPrimary||!(target instanceof Element)
+        ||!target.closest('.react-flow__node,.react-flow__edge,.react-flow__pane'))return
+      start=event
+      timer=window.setTimeout(()=>{
+        if(!target.isConnected)return
+        suppressClick=true
+        target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,
+          button:2,clientX:event.clientX,clientY:event.clientY,view:window}))
+      },520)
+    }
+    const move=(e:PointerEvent)=>{
+      if(start&&Math.hypot(start.clientX-e.clientX,start.clientY-e.clientY)>8)cancel()
+    }
+    const click=(event:MouseEvent)=>{
+      if(suppressClick){event.preventDefault();event.stopPropagation();suppressClick=false}
+    }
+    root.addEventListener('pointerdown',down,true)
+    root.addEventListener('pointermove',move,true)
+    root.addEventListener('pointercancel',cancel,true)
+    root.addEventListener('pointerup',cancel,true)
+    root.addEventListener('contextmenu',cancel,true)
+    root.addEventListener('click',click,true)
+    return ()=>{
+      cancel()
+      root.removeEventListener('pointerdown',down,true)
+      root.removeEventListener('pointermove',move,true)
+      root.removeEventListener('pointercancel',cancel,true)
+      root.removeEventListener('pointerup',cancel,true)
+      root.removeEventListener('contextmenu',cancel,true)
+      root.removeEventListener('click',click,true)
+    }
+  },[stage])
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
       if(!stage.current?.getClientRects().length||e.defaultPrevented||e.isComposing||e.altKey||

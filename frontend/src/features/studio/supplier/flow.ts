@@ -1,4 +1,4 @@
-import { processors, type Config, type Link, type NodeId, type Processor } from './types'
+import { processors, type Config, type Link, type NodeId, type Processor, type Removable } from './types'
 
 export type Block = { title: string; subtitle: string; detail: string; skill?: string }
 
@@ -102,12 +102,16 @@ export function samePaths(a:Link[],b:Link[]){
   return a.length===b.length&&a.every(([x,y])=>b.some(([i,j])=>i===x&&j===y))
 }
 export function validPath(config:Config){
+  if(config.removed?.length)return false
   if(!config.wires)return true
   const fixed=supplierLayout(config).standard
   return samePaths(fixed,config.wires)&&samePaths(config.wires,fixed)
 }
 // Preserve a custom row order when a source or a mail action changes.
 export function retarget(previous:Config, next:Config):Config{
+  // Turning off a whole branch also resolves any partial deletions on that branch.
+  if(next.removed?.length)next={...next,removed:next.removed.filter(k=>
+    k==='mail'?next.mail&&next.mailSummary!==false:k==='gmail'||k==='send'?next.gmail:true)}
   if(!previous.wires || next.wires!==previous.wires || (['extract','mail','mailSummary','gmail'] as const).every(k=>previous[k]===next[k]))return next
   const base=supplierLayout(previous)
   const rowWire=([from]:Link)=>from==='join'||rowStep(from)
@@ -151,5 +155,55 @@ export function supplierLayout(config: Config, stacked = false) {
   sources.forEach(id => links.push([id === 'ariba' && config.extract ? 'extract' :
     id === 'mail' && summarize ? 'summary' : id, 'join']))
   chain.slice(1).forEach((id, i) => links.push([chain[i], id]))
-  return { spots, standard:links, links:config.wires??links }
+  const missing=new Set<NodeId>(config.removed)
+  const remaining=spots.filter(n=>!missing.has(n.id))
+  const present=new Set(remaining.map(n=>n.id))
+  const visible=([a,b]:Link)=>present.has(a)&&present.has(b)
+  return {spots:remaining,standard:links.filter(visible),links:(config.wires??links).filter(visible)}
+}
+
+// A missing node is an editable draft, never an instruction to read a missing
+// source or bypass a join. Keep the rest of each branch independently editable.
+export function deleteTrackerNode(c:Config,id:NodeId):Config {
+  const {links}=supplierLayout(c)
+  const checks=c.checks?.filter(k=>k!==id)
+  const next:Config={...c,checks}
+  if(isProcessor(id)){
+    const before=links.find(([,b])=>b===id)?.[0]
+    const after=links.find(([a])=>a===id)?.[1]
+    const wires=links.filter(([a,b])=>a!==id&&b!==id)
+    if(before&&after)wires.push([before,after])
+    return {...next,wires,tools:c.tools?.filter(k=>k!==id)}
+  }
+  const missing=new Set(c.removed)
+  if(id==='extract')next.extract=false
+  else if(id==='summary')next.mailSummary=false
+  else missing.add(id)
+  if(missing.has('mail')&&next.mailSummary===false){
+    missing.delete('mail')
+    next.mail=false
+  }
+  if(missing.has('gmail')&&missing.has('send')){
+    missing.delete('gmail')
+    missing.delete('send')
+    next.gmail=false
+  }
+  next.removed=[...missing]
+  next.tools=resolveChain(c).filter(isProcessor)
+  next.wires=links.filter(([a,b])=>a!==id&&b!==id)
+  if(id==='summary'||id==='extract'){
+    const source=id==='summary'?'mail':'ariba'
+    if(links.some(([a,b])=>a===source&&b===id)&&links.some(([a,b])=>a===id&&b==='join'))
+      next.wires.push([source,'join'])
+  }
+  return next
+}
+
+// Restore only the missing node and its incident edges. Do not silently
+// repair unrelated connections a user disconnected on purpose.
+export function restoreTrackerNode(c:Config,id:Removable):Config {
+  const next={...c,removed:c.removed?.filter(k=>k!==id)}
+  const others=supplierLayout(c).links
+  const incoming=supplierLayout(next).standard.filter(([a,b])=>a===id||b===id)
+  return {...next,wires:[...others,...incoming]}
 }

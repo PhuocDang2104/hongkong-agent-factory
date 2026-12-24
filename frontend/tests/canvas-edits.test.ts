@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { compileEdits, directEdit, attachedGate, type Canvas, type Edit } from '../src/features/studio/canvasEdits'
 import { defaults } from '../src/features/studio/supplier/types'
-import { hasReview, resolveChain, validPath } from '../src/features/studio/supplier/flow'
-import { deskGraph, checkGraph } from '../src/features/studio/pipeline'
+import { supplierLayout, restoreTrackerNode, deleteTrackerNode, hasReview, resolveChain, validPath } from '../src/features/studio/supplier/flow'
+import { removeSkill, addSkill, deskGraph, checkGraph } from '../src/features/studio/pipeline'
 import { recommend } from '../src/features/studio/proactive'
 
 const initial:Canvas={config:defaults}
@@ -51,6 +51,43 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     expect(recommend(initial,false,'drafts')).toBeUndefined()
     expect(()=>compileEdits(initial,[{op:'add_review',target:'send'},{op:'add_step',target:'unsupported'}],false)).toThrow()
     expect(initial.config?.verifySend).toBe(false)
+  })
+  it('deletes exactly the selected step and supports a completely empty tracker',()=>{
+    let config=defaults
+    const ids=supplierLayout(config).spots.map(n=>n.id)
+    expect(ids).toHaveLength(11)
+    for(const id of ids){
+      const before=supplierLayout(config).spots.map(n=>n.id)
+      config=deleteTrackerNode(config,id)
+      const {spots,links}=supplierLayout(config)
+      expect(spots.map(n=>n.id)).toEqual(before.filter(k=>k!==id))
+      expect(links.every(pair=>pair.every(k=>spots.some(n=>n.id===k)))).toBe(true)
+      expect(validPath(config)).toBe(false)
+      expect(recommend({config},false)).toBeUndefined()
+    }
+    expect(supplierLayout(config).spots).toHaveLength(0)
+  })
+  it('restores individual steps and keeps deliberate disconnections',()=>{
+    for(const id of ['ariba','suppliers','risk','filter','mail','join','sheet','gmail','send'] as const){
+      const next=ask(initial,'Delete node '+id).config!
+      expect(supplierLayout(next).spots).toHaveLength(10)
+      expect(validPath(next)).toBe(false)
+      expect(validPath(restoreTrackerNode(next,id))).toBe(true)
+    }
+    const next={...defaults,wires:supplierLayout(defaults).links.filter(([a])=>a!=='risk')}
+    expect(validPath(restoreTrackerNode(deleteTrackerNode(next,'join'),'join'))).toBe(true)
+    expect(validPath(restoreTrackerNode(deleteTrackerNode(next,'filter'),'filter'))).toBe(false)
+  })
+  it('lets any general node go, including the last one, without cascading into adjacent tasks',()=>{
+    const start=deskGraph('banking')
+    const out=start.nodes.find(n=>n.data.skill==='output')!
+    const gated=apply({graph:start},{op:'add_review',target:out.id}).graph!
+    let graph=removeSkill(gated,out.id)
+    expect(graph.nodes.length).toBe(start.nodes.length-1)
+    expect(()=>checkGraph(graph)).toThrow()
+    for(const n of start.nodes)graph=removeSkill(graph,n.id)
+    expect(graph).toEqual({nodes:[],edges:[]})
+    expect(addSkill(graph,'filter',undefined,undefined,'first').nodes).toHaveLength(1)
   })
   it('targets one specific task on a general canvas, preserving earlier approvals',()=>{
     const graph=deskGraph('banking')

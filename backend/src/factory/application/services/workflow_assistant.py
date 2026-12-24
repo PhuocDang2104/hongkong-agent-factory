@@ -40,8 +40,17 @@ def supplier_view(config: SupplierConfig):
         "Risk platform": "Risk assessment, review status and revision. Use the latest assessment.",
         "Supplier list": "Supplier ID and active status looked up directly in a sheet (RAG).",
     }
-    if config.mail:
+    absent = set(config.removed)
+    for node, source in (("ariba", "Ariba contracts"), ("risk", "Risk platform"), ("suppliers", "Supplier list")):
+        if node in absent:
+            del sources[source]
+    if config.mail and "mail" not in absent:
         sources["Mail inbox"] = "Incoming email threads about the contract, pending step and next owner."
+    gates = (["sheet"] if config.reviewSheet else [])
+    if config.gmail and config.reviewDraft:
+        gates.append("gmail")
+    if config.gmail and config.verifySend:
+        gates.append("send")
     return {
         "agent": "Supplier Status Tracker",
         "edit_targets": {
@@ -51,9 +60,8 @@ def supplier_view(config: SupplierConfig):
             "gmail": "Gmail drafts", "send": "Send", "active": "Active only", "waiting": "Follow up",
             "oldest": "Oldest first", "byName": "Sort A-Z", "dedupe": "Deduplicate", "top3": "Top 3",
         },
-        "required_reviews": (["sheet"] if config.reviewSheet else [])
-        + (["gmail"] if config.gmail and config.reviewDraft else [])
-        + (["send"] if config.gmail and config.verifySend else []) + config.checks,
+        "required_reviews": [k for k in gates + config.checks if k not in absent],
+        "missing_steps": config.removed,
         "inputs": sources,
         "provenance": "Read-only synthetic ACB workspace snapshots. No live SAP, risk or mail connection.",
         "tools": {
@@ -61,11 +69,11 @@ def supplier_view(config: SupplierConfig):
             "VNPT Summary after inbox": config.mail and config.mailSummary,
             "implementation": "OpenAI substitute when configured, local rules otherwise. No live VNPT call.",
         },
-        "workflow": "Match records by contract and supplier ID, filter, then produce a Status sheet "
+        "workflow": "Incomplete draft. Restore missing steps before preview." if absent else "Match records by contract and supplier ID, filter, then produce a Status sheet "
                     "with links back to each source record. Ready to sign requires a final contract, "
                     "active supplier and latest risk cleared. A person signs outside ATOMS.",
         "reminders": "Gmail drafts for eligible follow-ups. Review each draft and separately click Send "
-                     "to record delivery in the internal outbox only." if config.gmail else "Disabled",
+                     "to record delivery in the internal outbox only." if config.gmail and not absent.intersection({"gmail", "send"}) else "Disabled",
         "config": config.model_dump(exclude={"owner"}),
         "owner_filter_active": bool(config.owner),
         "controls": "Approve the preview. Optional reviewSheet pauses again at Status sheet. Scheduled runs require sheet review. "

@@ -7,6 +7,17 @@ from factory.application.services.workflow_assistant import Question, context
 from factory.entrypoints.atomix import app
 
 
+def test_assistant_follows_an_incomplete_canvas():
+    from factory.application.ports.studio import SupplierConfig
+    from factory.application.services.workflow_assistant import supplier_view
+
+    view = supplier_view(SupplierConfig(removed=["risk", "sheet", "gmail"]))
+    assert "Risk platform" not in view["inputs"]
+    assert view["required_reviews"] == []
+    assert view["reminders"] == "Disabled"
+    assert "Incomplete" in view["workflow"]
+
+
 def test_delete_uses_its_own_mutation():
     from uuid import uuid4
     valid = {"id": uuid4(), "base": 5, "deleteDesk": "acb-supplier", "items": {}}

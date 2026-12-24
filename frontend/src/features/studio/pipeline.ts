@@ -326,9 +326,9 @@ export function requireApproval(graph:Graph, source:string):Graph {
 }
 
 export function removeSkill(graph: Graph, id: string): Graph {
-  const node = graph.nodes.find((n) => n.id === id)!
-  if (['output', 'operation', 'context'].includes(node.data.skill))
-    throw Error('This step belongs to the workflow.')
+  if(!graph.nodes.some(n=>n.id===id))return graph
+  const final=graph.edges.find(e=>e.target===id&&e.source.startsWith('final-')&&graph.nodes.some(n=>n.id===e.source&&n.data.skill==='hitl'))
+  if(final)return removeSkill(removeSkill(graph,final.source),id)
   const linked=graph.edges.find(e=>e.source===id&&e.target.startsWith('hitl-')&&graph.nodes.some(n=>n.id===e.target&&n.data.skill==='hitl'))
   if(linked) return removeSkill(removeSkill(graph,linked.target),id)
   const incoming = graph.edges.filter(
@@ -341,20 +341,8 @@ export function removeSkill(graph: Graph, id: string): Graph {
       if (!edges.some((e) => e.source === before.source && e.target === after.target))
         edges.push(wire(before.source, after.target))
     }
-  let next = { nodes: graph.nodes.filter((n) => n.id !== id), edges }
-  for (const { target } of outgoing) {
-    const child = next.nodes.find((n) => n.id === target)
-    if (
-      child &&
-      ['extract', 'parse', 'vision'].includes(child.data.skill) &&
-      !next.edges.some((e) => e.target === target)
-    )
-      next = removeSkill(next, target)
-  }
-  return {
-    ...next,
-    nodes: next.nodes.filter((n) => n.data.skill !== 'model' || next.edges.some((e) => e.source === n.id)),
-  }
+  // Leave adjacent skills on the canvas for reconnection, including detached models.
+  return {nodes:graph.nodes.filter(n=>n.id!==id),edges}
 }
 
 export function addSkill(
@@ -371,7 +359,13 @@ export function addSkill(
     graph.nodes.find((n) => !source && vnptOutput(n.data.skill)) ??
     graph.nodes.find((n) => n.data.skill === 'output')!
   const target = skill === 'model' ? graph.nodes.find((n) => n.data.skill === 'analyze') : near
-  if (!target) throw Error('Add an LLM agent before adding a model.')
+  const node = block(skill, 0, 0, undefined, text)
+  node.id = id ?? skill + '-' + crypto.randomUUID()
+  if (!target) {
+    if(skill==='model')throw Error('Add an LLM agent before adding a model.')
+    node.position=position??{x:0,y:graph.nodes.length?Math.max(...graph.nodes.map(n=>n.position.y))+158:0}
+    return {...graph,nodes:[...graph.nodes,node]}
+  }
   if (
     skill === 'model' &&
     graph.edges.some(
@@ -382,8 +376,6 @@ export function addSkill(
   }
   const { x, y } = target.position
   const lowest = Math.max(...graph.nodes.filter((n) => n.position.x < 150).map((n) => n.position.y), 0)
-  const node = block(skill, 0, 0, undefined, text)
-  node.id = id ?? skill + '-' + crypto.randomUUID()
   node.position = position ?? (source ? { x: 0, y: lowest + 158 } : { x, y })
   const parents = graph.edges.filter(
     (e) => e.target === target.id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
@@ -486,7 +478,7 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
               (/duplicates?|trung lap/.test(key) ? 'unique' : /chatgpt/.test(key) ? 'model' : undefined))
   if (!skill) throw new UnknownGraphEdit('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
   const current = graph.nodes.find((n) => n.data.skill === skill)
-  if (remove && skill !== 'unique') {
+  if (remove && (skill !== 'unique' || /\bunique\b/.test(key))) {
     if (!current) throw Error('That step is not on the canvas.')
     return [removeSkill(graph, current.id), 'Removed ' + title(current) + '.']
   }

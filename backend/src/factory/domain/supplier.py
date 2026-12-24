@@ -90,6 +90,8 @@ def excerpt(reference):
 
 def execution_order(cfg):
     """Compile the saved draft. Only connected, type-compatible paths are executable."""
+    if cfg.removed:
+        raise ValueError("Restore missing workflow steps before running")
     sources = ["ariba", "risk", "suppliers"] + (["mail"] if cfg.mail else [])
     stages = sources.copy()
     fixed = set()
