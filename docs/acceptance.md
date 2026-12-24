@@ -6,6 +6,12 @@ Thông báo dùng ngôn ngữ đang chọn để hiển thị tên mẫu, trạn
 
 [Kiểm thử bản dịch](../frontend/tests/acb-localization.test.ts) dùng các trường hợp hộp thư đi nội bộ, công cụ chưa có bản ghi kèm số kết quả, lịch chạy và phê duyệt. [Kiểm thử trên trình duyệt](../tests/e2e/acb.spec.ts) chuyển EN → VN → EN khi bảng đang mở, kiểm tra số chưa đọc, dùng bàn phím và mở lại kết quả. Ảnh của hai trạng thái được lưu trên máy chủ với tên `acb-notifications-vi.png` và `acb-notifications-en.png`.
 
+## Kéo robot trong Agents 3D
+
+Kéo robot hoặc nhãn tên để nhấc robot khỏi ghế. Robot vung tay, đạp chân và nghiêng theo hướng kéo. Thả lên bàn trống để chuyển bàn hoặc lên bàn có người để đổi chỗ. Nhấn Esc hoặc thả ngoài vùng hợp lệ để đưa robot về chỗ cũ. Chế độ giảm chuyển động giữ robot ở tư thế tĩnh trong khi kéo.
+
+Đã thử bản local với dữ liệu mẫu trên Chrome ở màn hình 1500 × 900 tiếng Anh và chế độ giả lập cảm ứng 390 × 844 tiếng Việt. Đã kiểm tra đổi bàn giữa hai robot, tải lại, hủy kéo, mất tiêu điểm, mở workflow bằng cách nhấp và chuyển bàn bằng bàn phím. TypeScript, ESLint cho các tệp đã sửa, 9 bài kiểm tra chuyển động và 2 kịch bản Playwright đều đạt.
+
 <a id="factory-ui-query"></a>
 
 ## Giao diện Factory và Query trên Google Cloud · 24/12/2026

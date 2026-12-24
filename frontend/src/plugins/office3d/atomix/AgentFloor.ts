@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Instances, robot, type Assets } from './Assets'
 import { racks, slots } from './Bays'
+import { liftRobot, type LiftPose } from './RobotLift'
 import { arc, carpets, featureWall, officePlate, pendant } from './RoundOffice'
 import { desk, plant, screen, servers, shelf } from './Furniture'
 import { Kit, Library, frame, cream, ink, oak } from './Kit'
@@ -81,10 +82,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
       m.box(spine, 1.24, z - 2.27, 0.09, 0.038, 0.018, cream)
     }
     pendant(rails, x, z, 3.56)
-    const agent = robot(crew, color, i % 3, true)
-    agent.root.position.set(x, 0, z - 0.937)
-    agent.root.scale.setScalar(1.09)
-    return agent
+    return robot(crew, color, i % 3, true)
   })
   const lighting = rails.build('Suspended desk lights')
   const group = m.build('Agents')
@@ -120,7 +118,8 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     })
     previous = links
   }
-  function update(camera: T.Camera, seconds: number, occupied: string, active: number[], links: string) {
+  function update(camera: T.Camera, seconds: number, occupied: string, active: number[], links: string,
+    held?: LiftPose & { slot: number }) {
     if (links !== previous) connect(links)
     routes.forEach(({ cable, curve, pulse }, i) => {
       pulse.visible = cable.visible && active.includes(i)
@@ -129,7 +128,14 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     robots.forEach((agent, i) => {
       const visible = occupied[i] === '1'
       if (visible !== agent.root.visible) agent.root.traverse((part) => { part.visible = visible })
-      if (visible) agent.pose(seconds * 1.8 + 1 + i * 2.71, active.includes(i))
+      if (!visible) return
+      const { x, z } = slots[i]
+      agent.root.position.set(x, 0, z - 0.937)
+      agent.root.scale.setScalar(1.09)
+      agent.root.quaternion.identity()
+      const pickup = held?.slot === i ? held : undefined
+      agent.pose(seconds * 1.8 + 1 + i * 2.71, active.includes(i), pickup?.lift, 0, pickup)
+      if (pickup) liftRobot(agent.root, pickup, camera)
     })
     crew.tick(camera)
     library.props.tick(camera)

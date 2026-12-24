@@ -499,6 +499,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     const resize = canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)
     if (
       !dirty &&
+      !pickup.needsFrame(mode.motion) &&
       !changing &&
       !resize &&
       canvas.dataset.settled === String(!moving && !adaptive) &&
@@ -604,6 +605,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     art.wind.value = seconds
     if (district.visible) move(seconds, camera, cutaway > 0.55, city.rise > 0.68)
     outline.visible = false
+    const held = pickup.frame(t, mode.motion, width, height)
     if (operations?.group.visible) {
       const index = slots.findIndex((_, i) => mode.selected === 'desk-' + i)
       if (index >= 0) {
@@ -615,6 +617,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       canvas.dataset.occupied = String(mode.occupants.split('1').length - 1)
       operations.update(
         camera, seconds, mode.occupants, mode.activity.split(',').filter(Boolean).map(Number), mode.links,
+        held,
       )
     }
     if (floor.visible) {
@@ -771,7 +774,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     },
     opt,
   )
-  deskInteraction(host, canvas, camera,
+  const pickup = deskInteraction(host, canvas, camera,
     () => mode.view === 'library' && !mode.selected && !mode.preview && !arriving && !flight,
     hit, hooks.enter, hooks.move, abort.signal)
   const pointers = new Map<number, T.Vector2>()

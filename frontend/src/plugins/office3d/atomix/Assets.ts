@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
+import type { LiftPose } from './RobotLift'
 import { radius } from './TowerProfile'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -466,7 +467,7 @@ export function robot(batch: Instances, accent: number, style: number, seated: b
   return {
     root,
     head,
-    pose(phase: number, typing: boolean, stand = seated ? 0 : 1, stride = stand) {
+    pose(phase: number, typing: boolean, stand = seated ? 0 : 1, stride = stand, held?: LiftPose) {
       const sit = 1 - stand
       const swing = Math.sin(phase)
       trunk.rotation.x = (typing ? 0.143 : 0.068) * sit + 0.026 * stand + 0.19 * Math.sin(Math.PI * stand)
@@ -474,6 +475,13 @@ export function robot(batch: Instances, accent: number, style: number, seated: b
       base.position.y = 0.642 * sit + 0.911 * stand + 0.019 * Math.cos(2 * phase) * stride
       head.rotation.y = 0.145 * Math.sin(phase * 0.42)
       head.rotation.x = (typing ? 0.081 : -0.01) + 0.035 * Math.sin(phase)
+      head.rotation.z = 0
+      if (held) {
+        head.rotation.z = -0.52 * held.roll * stand
+        head.rotation.x -= (0.14 + 0.06 * held.kick * Math.cos(held.phase)) * stand
+        head.rotation.y *= sit
+        trunk.rotation.y += 0.18 * held.kick * Math.sin(held.phase) * stand
+      }
       const blink = Math.max(0, Math.cos(phase * 0.24 + style + 0.8)) ** 180
       for (const { arm, sleeve, thigh, calf, s, eye } of limbs) {
         eye.scale.y = 0.144 * (1 - 0.85 * blink)
@@ -487,6 +495,21 @@ export function robot(batch: Instances, accent: number, style: number, seated: b
           0.137 * Math.cos(cycle) * stride
         sleeve.rotation.y = s * 0.36 * sit
         sleeve.rotation.z = -s * 0.15 * sit
+        arm.rotation.z = s * 0.108
+        thigh.rotation.z = 0
+        if (held) {
+          // Opposite arms and legs reach out together. Knees and elbows follow half a beat later.
+          const reach = s * held.kick * Math.sin(held.phase)
+          const bend = s * held.kick * Math.cos(held.phase)
+          arm.rotation.z += s * (0.86 + 0.64 * reach) * stand
+          arm.rotation.x -= (0.21 + 0.4 * bend) * stand
+          sleeve.rotation.z += s * (0.23 + 0.34 * bend) * stand
+          sleeve.rotation.x -= (0.26 + 0.22 * reach) * stand
+          thigh.rotation.x += (0.59 * reach - 0.26) * stand
+          thigh.rotation.z = s * (0.22 - 0.13 * reach) * stand
+          calf.rotation.x += (0.39 + 0.35 * bend) * stand
+          eye.scale.y += 0.025 * stand
+        }
       }
     },
   }
