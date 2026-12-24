@@ -170,6 +170,27 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   expect(faults).toEqual([])
 })
 
+const production = 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
+
+test('Production 3D Studio opens Pip and keeps Query on its own origin', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto(production+'/?view=agents&lang=en&mode=3d')
+  await expect(page.locator('.rail [data-page="Assistant"]')).toBeVisible({timeout:20000})
+  await page.getByRole('button',{name:'New Agent',exact:true}).click()
+  await expect(page.getByLabel('Message assistant',{exact:true})).toBeVisible({timeout:15000})
+  await expect(page.locator('.pa-shell a[href*="view=recorder"], .pa-shell a[href*="view=workspace"]')).toHaveCount(0)
+  await shot(page,'production-pip-en')
+  await page.getByRole('link',{name:'Open Query',exact:true}).click()
+  await expect(page.getByLabel('Message Query')).toBeVisible({timeout:15000})
+  expect(new URL(page.url()).origin).toBe(production)
+  // Invalid JSON payloads reach schema validation without invoking the model.
+  const url=production+'/api/pa/learn/chat'
+  const headers={'X-Recorder-Session':randomUUID(),'Sec-Fetch-Site':'same-origin',Origin:production}
+  expect((await page.request.post(url,{headers,data:{}})).status()).toBe(422)
+  expect((await page.request.post(url,{headers:{...headers,Origin:'https://atoms-vnpt.duckdns.org'},data:{}})).status()).toBe(403)
+  expect((await page.request.get(production+'/api/pa/learn/context',{headers})).status()).toBe(403)
+})
+
 test('Public Pip hands only the edited brief to guest Query, once', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
   const unavailable:string[]=[]

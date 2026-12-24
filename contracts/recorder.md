@@ -94,10 +94,12 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 
 * The blue Pip in Studio navigation opens the current personal conversation. New Agent and
   the create tile open a fresh PA chat. Existing projects keep their Query thread and revisions.
-  On the public demo, /?view=pa and /?view=assistant use the existing public chat API.
-  Open Query goes directly to a blank Canvas. Skill Recorder opens the public recorder.
+  On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
+  (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
+  Open Query goes directly to a blank Canvas. Production Studio exposes only Pip chat,
+  dictation and read-aloud under /api/pa/learn. The demo also offers Skill Recorder.
   Workspace, saved Recorder agents and their activity remain exclusive to the isolated build.
-  Private, Enterprise and secondary origins keep their existing entry points.
+  Private, Enterprise and other origins keep their existing entry points.
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
   The response and each history entry may carry `discovery`. A clarify turn has up to three
   short suggested replies and an empty brief. A ready turn contains a single plain-text brief

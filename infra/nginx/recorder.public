@@ -1,5 +1,12 @@
-# Caddy terminates TLS and sets X-Forwarded-Proto. The mirror has no PA routes.
+# The production Studio origin only serves Pip chat and its voice controls.
+# recorder.inc still checks the session, fetch site and matching POST origin.
+map $uri $pip_origin {
+    default "";
+    ~^/api/pa/learn/(chat|listen|speak)$ "https://vnpt-agent-factory.34-87-189-25.sslip.io";
+}
+# Caddy terminates TLS and sets X-Forwarded-Proto.
 map "$http_x_forwarded_proto:$http_host" $pa_origin {
     default "";
     "https:atoms-vnpt.duckdns.org" "https://atoms-vnpt.duckdns.org";
+    "https:vnpt-agent-factory.34-87-189-25.sslip.io" $pip_origin;
 }

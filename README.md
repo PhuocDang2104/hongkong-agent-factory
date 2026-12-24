@@ -25,7 +25,7 @@ Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create sk
 
 ## Văn phòng và công cụ
 
-Bản demo chính nằm tại [atoms-vnpt.duckdns.org](https://atoms-vnpt.duckdns.org/). Phiên làm việc và lịch sử trên tên miền cũ vẫn nằm trong trình duyệt ở địa chỉ cũ. Mỗi tên miền có vùng lưu trữ riêng.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
 
 [Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 

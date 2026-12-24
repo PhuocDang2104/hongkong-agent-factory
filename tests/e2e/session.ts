@@ -3,8 +3,8 @@ import { expect, type Page } from '@playwright/test'
 // Public Studio offers both guided creation with Pip and a direct blank Query.
 export async function newQuery(page: Page) {
   await page.getByRole('button', { name: 'New Agent', exact: true }).click()
-  if (new URL(page.url()).origin === 'https://atoms-vnpt.duckdns.org') {
-    await expect(page.locator('.pa-greeting')).toBeVisible()
+  if (['https://atoms-vnpt.duckdns.org','https://vnpt-agent-factory.34-87-189-25.sslip.io'].includes(new URL(page.url()).origin)) {
+    await expect(page.locator('.pa-greeting')).toBeVisible({timeout:15000})
     await page.getByRole('link', { name: 'Open Query', exact: true }).click()
   }
   await expect(page.getByLabel('Message Query')).toBeVisible()

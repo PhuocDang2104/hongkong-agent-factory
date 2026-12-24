@@ -2,6 +2,8 @@
 
 ## Pip và Query trên web công khai · 24/12/2026
 
+- Trên `atoms-vnpt.duckdns.org` với mã `63a9520`, thử bằng phiên khách và phản hồi thật bằng tiếng Việt. Pip soạn yêu cầu theo dõi báo giá. Sau khi sửa và gửi, Query hiển thị đúng Mã hàng, Hạn trả lời và Đơn giá. Tải lại giữ một tin nhắn và cùng mã dự án. Dừng trước khi xác nhận tạo agent.
+- Bổ sung đường vào từ [Studio 3D production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d). Bài kiểm tra trên máy chủ mở **New Agent**, **Open Query**, kiểm tra cùng tên miền, xác thực đầu vào, từ chối yêu cầu khác nguồn và chặn đường dẫn Recorder riêng.
 - Bản public dùng API chat hiện có. **Tạo agent** mở hội thoại mới, Pip trong thanh điều hướng mở lại hội thoại đang chọn. **Mở Query** đi thẳng đến Canvas trống. Workspace và kho agent của Recorder vẫn chỉ ở bản thử.
 - Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
 

@@ -3,7 +3,7 @@ import type { WorkflowDraft } from './Workflows'
 import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
-import { recorderEnabled } from './deployment'
+import { paQueryEnabled } from './deployment'
 import { finishTransfer, projectFromRoute } from './assistant/queryProject'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
@@ -125,7 +125,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
     return {sessions,current:target.id,version:target.versions.length}
   }
-  const [projectEntry] = useState(() => startBlank && recorderEnabled ? projectFromRoute() : undefined)
+  const [projectEntry] = useState(() => startBlank && paQueryEnabled ? projectFromRoute() : undefined)
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {

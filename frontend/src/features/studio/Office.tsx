@@ -36,7 +36,7 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { paQueryEnabled, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { preference, savePreference } from './preference'
 import { Pip } from './recorder/workspace/Pip'
@@ -361,7 +361,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     location.assign(home(language) + (fresh ? '&new=1' : ''))
   }
   const create: typeof work.create = () => {
-    if (recorderEnabled) {
+    if (paQueryEnabled) {
       void visitPip(true)
       return
     }
@@ -612,7 +612,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
           {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
-            recorderEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
+            paQueryEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
               onClick={() => void visitPip(false)}>
               <Pip motion="idle" />
               <span>{t(captionVi, caption)}</span>
@@ -836,7 +836,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             onClick={startChat}
           >
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
-            <span>{recorderEnabled ? t('Hỏi về trang này', 'Ask about this page') : t('Trợ lý', 'Assistant')}</span>
+            <span>{paQueryEnabled ? t('Hỏi về trang này', 'Ask about this page') : t('Trợ lý', 'Assistant')}</span>
           </button>}
         </div>
         {drawer === 'Services' && utility === 'database' && data.bank ? (

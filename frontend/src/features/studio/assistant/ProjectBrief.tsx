@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {ArrowRight, CornerDownRight, MousePointer2} from 'lucide-react'
 import {employeeSession} from '../employee'
-import {recorderWorkspaceEnabled} from '../deployment'
+import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {useLanguage} from '../language'
 import {workspace} from './agents'
 import type {Discovery} from './queryProject'
@@ -34,7 +34,7 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
     <div className="pa-methods">
       {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>700}
         type="button" onClick={()=>send(text)}>{t('Gửi sang Query','Send to Query')}<ArrowRight aria-hidden="true"/></button>}
-      {!disabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
+      {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
     </div>
   </section>

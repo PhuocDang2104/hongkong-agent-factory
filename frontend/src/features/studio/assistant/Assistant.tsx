@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Activity,ArrowLeft,ArrowUpRight,Bot,CircleDot,Database,FileVideo,LogIn,MessageCircle,
   MonitorUp,Moon,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
 import {LanguageProvider,LanguageSwitch,useLanguage} from '../language'
-import {recorderWorkspaceEnabled} from '../deployment'
+import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
@@ -41,9 +41,11 @@ function Settings(){
   const role=employeeSession()
   return <Menu icon={<Settings2/>} label={t('Cài đặt và công cụ','Settings and tools')}>
     <strong>{role?staff[role].name:t('Phiên khách','Guest session')}</strong>
-    <a href={openTool(language,'catalog')}><Database/>{t('Nguồn và kỹ năng','Sources and skills')}</a>
-    <a href={openTool(language,'browser')}><Puzzle/>{t('Tiện ích trình duyệt','Browser extension')}</a>
-    <a href={openTool(language,'journal')}><Repeat2/>{t('Việc lặp lại','Recurring tasks')}</a>
+    {recorderEnabled&&<>
+      <a href={openTool(language,'catalog')}><Database/>{t('Nguồn và kỹ năng','Sources and skills')}</a>
+      <a href={openTool(language,'browser')}><Puzzle/>{t('Tiện ích trình duyệt','Browser extension')}</a>
+      <a href={openTool(language,'journal')}><Repeat2/>{t('Việc lặp lại','Recurring tasks')}</a>
+    </>}
     <hr/>
     {role?<a href={'/?view=settings&from=pa&lang='+language}><Settings2/>{t('Tài khoản','Account')}</a>:
       <a href={'/login?lang='+language}><LogIn/>{t('Đăng nhập','Sign in')}</a>}
@@ -92,11 +94,15 @@ function Shortcuts(){
       <span><b>{t('Mở Query','Open Query')}</b><small>{t('Tự viết yêu cầu trong dự án mới','Start a blank project in Studio')}</small></span>
       <ArrowUpRight/>
     </a>
-    <a href={'/?view=recorder&lang='+language}>
+    {recorderEnabled?<a href={'/?view=recorder&lang='+language}>
       <i><MonitorUp/></i>
       <span><b>Skill Recorder</b><small>{t('Dạy agent bằng thao tác mẫu','Teach an agent by example')}</small></span>
       <ArrowUpRight/>
-    </a>
+    </a>:<a href={'/?view=skills&lang='+language}>
+      <i><Puzzle/></i>
+      <span><b>{t('Kỹ năng và công cụ','Skills and tools')}</b><small>{t('Chọn kỹ năng cho agent','Choose skills for your agent')}</small></span>
+      <ArrowUpRight/>
+    </a>}
   </div>
   return <div className="pa-shortcuts">
     <a className="pa-demo" href={workspace(language)}>
