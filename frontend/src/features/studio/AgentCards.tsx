@@ -32,6 +32,12 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
   const plan=session.versions.at(-1)?.policy
+  if(needsInput(session.skills)){
+    const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')
+    return {from:FileText,to:Table2,hue:219,description:sources+(vi
+      ? ' · Kiểm tra văn bản và lập báo cáo kèm trích dẫn.'
+      : ' · Review the text and generate a table with source excerpts.')}
+  }
   if(plan)return {from:Landmark,to:FileText,hue:217,description:vi
     ? 'Tổng hợp '+plan.codes.length+' chính sách, kèm mã, phiên bản và liên kết đến tài liệu gốc.'
     : 'Summarise '+plan.codes.length+' policies with IDs, versions and links to source documents.'}
@@ -155,7 +161,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
       {desk && !tracker && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
-      {tracker || rev.policy ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
+      {tracker || rev.policy || needsInput(session.skills) ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
         : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
           onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>}
       <button className="delete-action" disabled={!!ops.working} onClick={()=>confirmDelete(true)}>

@@ -114,7 +114,9 @@ test('Image receipt and CSV',async({page})=>{
  await card.locator('.agent-time').click()
  await card.locator('.read-brief').click()
  await expect(page.frameLocator('.run-reader iframe').locator('table')).toContainText('Rose Paper')
-})test('Text report waits for approval',async({page})=>{
+})
+
+test('Text report waits for approval',async({page})=>{
  test.setTimeout(125000)
  await start(page)
  await build(page,'Build an agent to turn pasted meeting notes into a summary and a table of owner, task and deadline, and pause for human approval of the report.')

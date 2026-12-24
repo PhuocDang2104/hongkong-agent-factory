@@ -3,6 +3,7 @@ import { resultLine } from './recordCopy'
 import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
 import { useLanguage } from './language'
+import { needsInput } from './inputReport'
 import { employeeSession } from './employee'
 import { useState } from 'react'
 import {
@@ -159,6 +160,7 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
   const rev = desk.session.versions[desk.version - 1]
   const latest = desk.session.versions.at(-1)!
   const target = ops.desks.find((d) => d.id === settings.next)
+  const manualInput = needsInput(desk.session.skills)
   const open = () => {
     if (!rev) return
     download(rev.spec, desk.id, desk.version)
@@ -199,7 +201,8 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
       ) : tab === 'History' ? (
         <>
           <p>{t('15 lần chạy gần nhất', 'Last 15 runs')}</p>
-          {!history.length && <p>{t('Chưa có lần chạy nào. Vào Tổng quan và chọn “Chạy ngay”.', 'No runs yet. Choose Run now in Overview to get started.')}</p>}
+          {!history.length && <p>{manualInput?t('Chọn Chạy trên Canvas để nhập dữ liệu.','Choose Run on Canvas to provide input.'):
+            t('Chưa có lần chạy nào. Vào Tổng quan và chọn “Chạy ngay”.', 'No runs yet. Choose Run now in Overview to get started.')}</p>}
           {history.map((entry, i) => (
             <details key={entry.at + '-' + i} className="desk-receipt" open={i === 0}>
               <summary>
@@ -233,7 +236,7 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
               </button>
             )}
           </div>
-          <div className="desk-buttons">
+          {!manualInput&&<div className="desk-buttons">
             <button
               className="desk-primary"
               disabled={!ops.ready || !rev || !!ops.working}
@@ -245,8 +248,8 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
             <button className="desk-settings" aria-label={t('Cài đặt agent', 'Configure agent')} onClick={() => switchTab('Configure')}>
               <Settings2 />
             </button>
-          </div>
-          {rev && !rev.policy && (
+          </div>}
+          {rev && !rev.policy && !manualInput && (
             <a
               className="open-tool"
               target={desk.bank ? '_self' : '_blank'}
@@ -274,7 +277,7 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
               <MessageSquare />
               Query
             </button>
-            {!rev?.policy && <button disabled={!rev} onClick={open}>
+            {!rev?.policy && !manualInput && <button disabled={!rev} onClick={open}>
               <Download />
               {t('Tải tệp HTML', 'Download HTML')}
             </button>}
@@ -343,6 +346,16 @@ function Config({
   const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
   const patch = (part: Partial<Settings>) => change((prev) => ({ ...prev, ...part }))
+  if(needsInput(desk.session.skills)){
+    const skills=desk.session.skills!
+    return <div className="desk-summary">
+      <h3>{t('Chạy thủ công','Manual runs')}</h3>
+      <p>{t('Mỗi lần chạy cần dữ liệu mới. Mở workflow và chọn Chạy để kiểm tra văn bản trước khi lập báo cáo.',
+        'Each run needs fresh input. Open the workflow and select Run to review the text before generating a report.')}</p>
+      <strong>{[skills.includes('imageInput')?'PNG / JPEG':'',skills.includes('textInput')?t('Văn bản / TXT / CSV','Text / TXT / CSV'):''].filter(Boolean).join(' · ')}</strong>
+      <p>{desk.session.versions.at(-1)?.spec.fields.map(f=>f.name).join(' · ')}</p>
+    </div>
+  }
   return (
     <form
       className="desk-form"

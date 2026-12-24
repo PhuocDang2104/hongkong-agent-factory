@@ -18,6 +18,25 @@ HD-09,Bút Màu,2026-12-19,185000,VND
 HD-10,Giấy Xanh,2026-12-20,320000,VND
 ```
 
+### Tệp mẫu
+
+| Tệp | Dữ liệu cần kiểm tra |
+| --- | --- |
+| [Hóa đơn HD-982 · PNG](examples/report/HD-982.png) | Bút Màu, ngày 21/12/2026, tổng 1.250.000 VND |
+| [Invoice INV-204 · PNG](examples/report/INV-204.png) | Cedar Print, ngày 20/12/2026, tổng 185.50 USD |
+| [Hai hóa đơn · CSV](examples/report/invoices.csv) | Hai dòng riêng cho Rose Paper và Blue Sky |
+| [Ghi chú cuộc họp · TXT](examples/report/notes.txt) | Tạo agent nhận ghi chú và trích hai việc của Emily và Max, kèm hạn chót |
+
+Trên GitHub, chọn tệp rồi dùng **Download raw file**. Mở ảnh bằng **Chạy → Ảnh**. Dùng **Văn bản / CSV** cho hai tệp còn lại. Đây là dữ liệu tổng hợp dành cho thử nghiệm.
+
+Xem thêm [kết quả benchmark, câu hỏi và đáp án](benchmarks/studio-inputs.md).
+
+### Giao diện đã kiểm tra trên cloud
+
+[Canvas sau khi dựng agent](images/langgraph/input-canvas.png) · [Kiểm tra OCR](images/langgraph/input-ocr.png) · [Nhập CSV trên điện thoại](images/langgraph/input-mobile.png) · [Duyệt kết quả](images/langgraph/input-hitl.png) · [Ví dụ hóa đơn tiếng Việt](images/langgraph/vn-flow-output.png)
+
+![Báo cáo hóa đơn với năm cột và bằng chứng](images/langgraph/input-output-Cedar.png)
+
 ### Các yêu cầu khác để thử
 
 | Đầu vào | Ví dụ gửi cho Query |
