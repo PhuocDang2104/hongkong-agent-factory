@@ -86,7 +86,7 @@ export function Guide(props:Props){
   const controls=t('Điều khiển phát','Playback controls')
   const fold=t('Thu gọn hướng dẫn','Hide guidance')
   const who=agent?'ATOMS':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
-    manual?t('Bạn tự làm','Your turn'):t('Người dùng','User demo')
+    manual?t('Bạn tự làm','Your turn'):t('Người dùng mẫu','User demo')
   const transport=manual?t('Giao lại cho PA','Let PA continue'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
   function display(show:boolean){
     setOverride({stage,show})
@@ -102,7 +102,7 @@ export function Guide(props:Props){
     <button className="guide-home" ref={home} aria-expanded={handoff?expanded:visible} aria-controls={handoff?'guide-actions':'guide-content'}
       aria-label={handoff?controls+' · ATOMS':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
       title={handoff?controls:visible?fold:t('Hiện hướng dẫn','Show guidance')} onClick={()=>handoff?toggle.current?.click():display(!visible)}>
-      {agent?<Pip motion={motion}/>:<UserRound/>}<b>{who}</b><small>{s.status==='ready'?'':planning?'…':step+'/10'}</small>
+      {agent?<Pip motion={motion}/>:<UserRound/>}<b>{who}</b><small>{s.status==='ready'?'':planning||handoff?'…':step+'/10'}</small>
     </button>
     <button className="wk-play" disabled={!canDrive} aria-label={transport} title={transport+' · '+t('Phím cách','Space')} onClick={play}>
       {icon}{manual&&<span>{t('Giao lại','Hand back')}</span>}
@@ -122,7 +122,7 @@ export function Guide(props:Props){
           <button className="guide-toggle" ref={toggle} title={controls} aria-label={controls} aria-expanded={expanded}
             aria-controls="guide-actions" onClick={()=>pin(!pinned)}>
             {agent?<Pip motion={motion}/>:<UserRound/>}
-            {handoff?t('Phần 2 / 2  ·  Bàn giao','Part 2 of 2  ·  Handoff'):who}<Ellipsis/>
+            {handoff?t('Phần 2 / 2 · Agent thực hiện','Part 2 of 2 · Agent run'):who}<Ellipsis/>
           </button>
           {!handoff&&<button className="guide-fold" aria-label={fold} title={fold} onClick={()=>display(false)}><ArrowUp/></button>}
         </div>

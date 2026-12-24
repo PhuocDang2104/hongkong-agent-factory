@@ -60,6 +60,8 @@
 }
 .studio .rail button svg { width: 21px; height: 21px; stroke-width: 1.7 }
 .studio .rail button[aria-current]::after { display: none }
+.studio .rail button .wk-pip { width: 30px; height: 23px; overflow: visible }
+.studio .rail button[data-page="Assistant"] { gap: 3px }
 .studio .rail button:hover { color: var(--ink); background: var(--page) }
 .studio .rail button[aria-current] {
   background: var(--surface2);
@@ -286,6 +288,8 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
   .studio .rail button svg { width: 19px; height: 19px }
   .studio .rail .account-face, .studio .rail button:last-child span { display: none }
   .studio .rail button:last-child { max-width: 40px }
+  .studio .rail:has([data-page="Assistant"]) button { flex: 1; padding-inline: 1px }
+  .studio .rail button .wk-pip { width: 25px; height: 21px }
   .studio .rail button:last-child svg { width: 18px; height: 18px }
   .studio .work-window .assistant-float { bottom: calc(10px + env(safe-area-inset-bottom)) }
   .scene-shell { margin: 0 8px; border-radius: 18px }

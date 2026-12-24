@@ -1,9 +1,9 @@
-.wk-nav .wk-toggle{gap:7px;padding-inline:12px;border-radius:18px;color:#1951a4;background:#e9f2ff;flex-shrink:0}
-.wk-toggle[aria-pressed=true]{background:#f0f3f8;color:#253b57}
-.wk-toggle i{display:block;width:23px;height:14px;border-radius:10px;background:#8e9cab;padding:2px}
+.wk-nav .wk-toggle{gap:7px;padding-inline:12px;border-radius:18px;color:var(--ink);background:var(--wk-soft);flex-shrink:0}
+.wk-nav .wk-toggle:hover:not(:disabled){background:var(--wk-hover)}
+.wk-toggle i{display:block;width:23px;height:14px;border-radius:10px;background:#909095;padding:2px}
 .wk-toggle i:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:#fff}
-.wk-toggle[aria-pressed=true] i{background:#2260b6}
-.wk-toggle[aria-pressed=true] i:before{margin-left:auto}
+.wk-toggle[aria-pressed=true] i{background:var(--ink)}
+.wk-toggle[aria-pressed=true] i:before{margin-left:auto;background:var(--wk-surface)}
 .wk-warning{font-size:11px;color:#9d331e}
 .msg-log .sent p{white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg-reply button[type=submit]:not(:disabled){color:#46439b;background:#eeedff}

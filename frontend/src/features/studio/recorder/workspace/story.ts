@@ -50,8 +50,8 @@ export function cue(s:State,t:Localize){
   if(s.status==='checking')return text(t('Kiểm tra kết quả','Checking the result'),
     t('Đối chiếu lại đơn mua và phép tính trước khi lưu.','Checking the order and the calculation before saving.'))
   if(step==='another')return text(t('Đến lượt ATOMS','ATOMS takes over'),
-    t(`ATOMS đã học ${s.recipe.length} thao tác từ ${invoice}. Tiếp theo, ATOMS sẽ tự đối soát ${another(s)?.invoice} với số tiền và mã đơn mua mới.`,
-      `ATOMS learned ${s.recipe.length} actions from ${invoice}. It will now reconcile ${another(s)?.invoice} using a different order and amount.`),5700)
+    t(`ATOMS đã học ${s.recipe.length} thao tác từ ${invoice}. Tiếp theo, con trỏ xanh sẽ cho thấy cách ATOMS tự đối soát ${another(s)?.invoice} với mã đơn mua và số tiền mới.`,
+      `ATOMS learned ${s.recipe.length} actions from ${invoice}. Follow the blue cursor as ATOMS checks ${another(s)?.invoice} using a different order and amount.`),5700)
   if(!step){
     const d=delta(s)??0
     return text(d?t('Cần kiểm tra','Review needed'):t('Khớp','Matched'),

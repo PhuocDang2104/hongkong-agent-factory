@@ -4,6 +4,8 @@ import {useLanguage} from './language'
 import {recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
+import {ProjectBrief} from './assistant/ProjectBrief'
+import {projectUrl} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {useConversation, type AppView, type ChatTurn} from './conversation'
@@ -82,7 +84,7 @@ function Options({turn,chat,disabled}:{turn:ChatTurn;chat:Talk;disabled:boolean}
 
 function ToolUse({turn}:{turn:ChatTurn}){
   const {t}=useLanguage()
-  const tools=turn.tools.filter(tool=>tool.name!=='suggest_memory')
+  const tools=turn.tools.filter(tool=>tool.name!=='suggest_memory'&&tool.name!=='prepare_query')
   if(!tools.length)return null
   const labels:Record<string,string>={
     read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
@@ -95,7 +97,7 @@ function ToolUse({turn}:{turn:ChatTurn}){
 
 export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank,hub}:Props){
   const {t,language,vi,setLanguage}=useLanguage()
-  const chat=useConversation(language,t,view,adopt,lock,bank)
+  const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank)
   const {thread,turns,problem,text,write,ask,pending}=chat
   const busy=!!disabled||chat.busy||chat.stale
   const canvas=view.page==='canvas'
@@ -158,7 +160,11 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         <p className="sol-user">{item.user}</p>
         <ToolUse turn={item}/>
         <div className="sol-answer"><ChatReply text={item.reply}/></div>
+        {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
+          {t('Mở dự án trong Query','Open project in Query')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
+          {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
+            disabled={busy} reply={ask} send={brief=>chat.openQuery(item,brief)}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
             <a className="sol-link pa-reopen" href={hub.resume.href}>

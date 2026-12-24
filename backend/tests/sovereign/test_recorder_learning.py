@@ -353,6 +353,109 @@ def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
     assert client.post(BASE + "chat", json=dict(question, view=view | {"rows": []})).status_code == 422
 
 
+def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
+    client = pa_client()
+    base = {"locale": "en", "message": "List our two most recent incidents.", "view": {"page": "assistant"}}
+    plan = {"source": "incidents", "intent": "create", "title": "Two", "steps": [{"skill": "take", "args": ["2"]}]}
+    question = {"stage": "clarify", "choices": ["Manual entry", "Import CSV"], "brief": ""}
+    reply = "I'd start with manual entry so staff can review each quote. How should quotes come in?"
+
+    def preview(data, invoke):
+        assert "error" in invoke("prepare_query", {**question, "reply": reply})
+        assert invoke("propose_workflow", plan)["awaiting_user_button"]
+        return "Preview"
+
+    monkeypatch.setattr(conversation.model, "reply", preview)
+    old = client.post(BASE + "chat", json=base).json()
+    assert not old.get("discovery")
+    client.post(BASE + "adopt", json={"ticket": old["proposal"]["ticket"]}).raise_for_status()
+    before = client.get(BASE + "context").json()
+    view = {"page": "assistant", "discovery": True}
+
+    def interview(data, invoke):
+        assert data["workspace"]["recorder_draft"] is None
+        assert data["workspace"]["review"] is None
+        assert invoke("read_results", {}) == {"label": "no_visible_rows"}
+        assert "error" in invoke("propose_workflow", plan)
+        assert "error" in invoke("approve", {})
+        assert invoke("prepare_query", {**question, "reply": reply})["reply"] == reply
+        return reply
+
+    monkeypatch.setattr(conversation.model, "reply", interview)
+    message = "Can you help me create an agent to track our suppliers' quote deadlines?"
+    result = client.post(BASE + "chat", json={**base, "message": message, "view": view}).json()
+    assert result["discovery"] == question and result["proposal"] is None
+    assert client.get(BASE + "context").json() == before
+    for page in ("canvas", "agent", "workspace", "review"):
+        assert client.post(BASE + "chat", json={**base, "view": {**view, "page": page}}).status_code == 422
+
+
+def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch):
+    import json
+
+    from factory.adapters.models import conversation as adapter
+
+    client = pa_client()
+    first = "Tạo agent theo dõi các sự cố phản hồi chậm giúp mình."
+    answer = "Mình đề xuất tính cả mốc 15 phút để tránh bỏ sót. Bạn chọn ngưỡng nào?"
+    decision = {"stage": "clarify", "choices": ["Từ 15 phút", "Trên 15 phút"], "brief": ""}
+    brief = ("Tạo agent đọc bảng sự cố mẫu khi chạy thủ công. Giữ các sự cố mất trên 15 phút để xác nhận, "
+             "sắp xếp giảm dần theo thời gian đó. Hiển thị mã sự cố và số phút trong bảng để người dùng rà soát.")
+    offer = {"stage": "ready", "choices": [], "brief": brief}
+    intro = "Mình giữ điều kiện trên 15 phút. Bạn xem lại yêu cầu trước khi mở Query nhé."
+    body = {"view": {"page": "assistant", "discovery": True}, "locale": "vi",
+            "message": "Trên 15 phút, sắp giảm dần. Chạy tay trên dữ liệu mẫu, chỉ cần bảng mã và số phút.",
+            "history": [{"user": first, "assistant": answer, "discovery": decision}]}
+    calls = []
+
+    def complete(endpoint, **payload):
+        assert endpoint == "responses" and not payload["store"]
+        names = {item["name"] for item in payload["tools"]}
+        assert "prepare_query" in names and "propose_workflow" not in names
+        messages = payload["input"]
+        assert json.loads(messages[0]["content"])["conversation"] == body["history"]
+        calls.append(payload["tool_choice"])
+        if len(calls) == 1:
+            name = "query_table"
+            args = {"source": "incidents", "steps": []}
+        else:
+            assert len(json.loads(messages[-1]["output"])["rows"]) > 0
+            name = "prepare_query"
+            args = {**offer, "reply": intro}
+        output = [{"type": "function_call", "name": name, "arguments": json.dumps(args), "call_id": name}]
+        return {"status": "completed", "output": output}, {}
+
+    monkeypatch.setattr(adapter, "call", complete)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["discovery"] == offer and result["reply"] == intro
+    assert result["proposal"] is None and result["memory"] is None
+    assert [t["name"] for t in result["tools"]] == ["query_table", "prepare_query"]
+    assert len(calls) == 2
+    assert client.get(BASE + "context").json()["draft"] is None
+
+
+def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch):
+    client = pa_client()
+    body = {"view": {"page": "assistant", "discovery": True}, "locale": "en",
+            "message": "What is a histogram?",
+            "history": [{"user": "Let's drop that idea.", "assistant": "Sure.",
+                         "discovery": {"stage": "ready", "choices": [], "brief": "Please use test@example.org."}}]}
+
+    def explain(data, invoke):
+        assert "test@example.org" not in str(data["conversation"])
+        valid = {"stage": "ready", "choices": [], "brief": "Create a manual tracker.", "reply": "Review this."}
+        for invalid in ({"brief": ""}, {"brief": "x" * 701}, {"choices": ["auto"]}, {"stage": "clarify"},
+                        {"stage": "clarify", "brief": "", "choices": ["A", "a"]},
+                        {"brief": "Use test@example.org."}, {"desk": "wrong"}, {"approve": True}):
+            assert "error" in invoke("prepare_query", {**valid, **invalid})
+        return "A histogram groups numerical values into ranges and shows their frequencies."
+
+    monkeypatch.setattr(conversation.model, "reply", explain)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["proposal"] is None and result["discovery"] is None
+    assert result["reply"].startswith("A histogram") and not result["tools"]
+
+
 def test_pa_model_tool_loop_stays_stateless(monkeypatch):
     from factory.adapters.models import conversation as adapter
 

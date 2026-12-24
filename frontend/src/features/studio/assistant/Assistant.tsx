@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {Activity,ArrowUpRight,Bot,Boxes,ChevronDown,CircleDot,Database,FileVideo,Globe2,
-  LogIn,MessageCircle,MonitorUp,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2} from 'lucide-react'
-import {LanguageProvider,useLanguage} from '../language'
+import {Activity,ArrowLeft,ArrowUpRight,Bot,CircleDot,Database,FileVideo,LogIn,MessageCircle,
+  MonitorUp,Moon,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
+import {LanguageProvider,LanguageSwitch,useLanguage} from '../language'
+import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
 import {employeeSession,staff} from '../employee'
@@ -35,35 +36,42 @@ function Menu({label,icon,children,side='right'}:{label:string;icon:ReactNode;ch
 }
 
 function Settings(){
-  const {language,t,vi,setLanguage}=useLanguage()
+  const {language,t}=useLanguage()
   const role=employeeSession()
-  return <div className="pa-top-tools">
-    <button type="button" className="pa-lang" aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>
-      <Globe2/>{vi?'VI':'EN'}<ChevronDown/>
-    </button>
-    <Menu icon={<Settings2/>} label={t('Cài đặt và công cụ','Settings and tools')}>
-      <strong>{role?staff[role].name:t('Phiên khách','Guest session')}</strong>
-      <a href={openTool(language,'catalog')}><Database/>{t('Nguồn và kỹ năng','Sources and skills')}</a>
-      <a href={openTool(language,'browser')}><Puzzle/>{t('Tiện ích trình duyệt','Browser extension')}</a>
-      <a href={openTool(language,'journal')}><Repeat2/>{t('Việc lặp lại','Recurring tasks')}</a>
-      <a href={'/?view=agents&mode=2d&from=pa&lang='+language}><Boxes/>{t('Mở Studio','Open Studio')}<ArrowUpRight/></a>
-      <hr/>
-      {role?<a href={'/?view=settings&from=pa&lang='+language}><Settings2/>{t('Tài khoản','Account')}</a>:
-        <a href={'/login?lang='+language}><LogIn/>{t('Đăng nhập','Sign in')}</a>}
-    </Menu>
-  </div>
+  return <Menu icon={<Settings2/>} label={t('Cài đặt và công cụ','Settings and tools')}>
+    <strong>{role?staff[role].name:t('Phiên khách','Guest session')}</strong>
+    <a href={openTool(language,'catalog')}><Database/>{t('Nguồn và kỹ năng','Sources and skills')}</a>
+    <a href={openTool(language,'browser')}><Puzzle/>{t('Tiện ích trình duyệt','Browser extension')}</a>
+    <a href={openTool(language,'journal')}><Repeat2/>{t('Việc lặp lại','Recurring tasks')}</a>
+    <hr/>
+    {role?<a href={'/?view=settings&from=pa&lang='+language}><Settings2/>{t('Tài khoản','Account')}</a>:
+      <a href={'/login?lang='+language}><LogIn/>{t('Đăng nhập','Sign in')}</a>}
+  </Menu>
 }
 
-function Header({tab}:{tab:Tab}){
+function Header({tab,dark,toggleTheme}:{tab:Tab;dark:boolean;toggleTheme:()=>void}){
   const {language,t}=useLanguage()
+  const themeLabel=dark?t('Chế độ sáng','Light mode'):t('Chế độ tối','Dark mode')
+  const studio=t('Mở Studio','Open Studio')
   return <header className="pa-top">
-    <a className="pa-brand" href={'/?lang='+language} aria-label={t('Trang giới thiệu ATOMS','ATOMS landing page')}><Wordmark/></a>
+    <div className="pa-top-start">
+      <a className="pa-brand" href={'/?lang='+language} aria-label={t('Trang giới thiệu ATOMS','ATOMS landing page')}><Wordmark/></a>
+      <a className="pa-studio" href={'/?view=agents&mode=2d&lang='+language} aria-label={studio} title={studio}>
+        <ArrowLeft/>Studio
+      </a>
+    </div>
     <nav aria-label={t('Điều hướng chính','Main navigation')}>
       {([['home',MessageCircle,t('Trợ lý','Assistant')],['agents',Bot,t('Agent của tôi','My agents')],
         ['activity',Activity,t('Hoạt động','Activity')]] as const).map(([id,Icon,text])=>
         <a key={id} href={home(language,id)} aria-current={id===tab?'page':undefined}><Icon/>{text}</a>)}
     </nav>
-    <Settings/>
+    <div className="pa-top-tools">
+      <LanguageSwitch compact/>
+      <button type="button" className="pa-theme" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
+        {dark?<Sun/>:<Moon/>}
+      </button>
+      <Settings/>
+    </div>
   </header>
 }
 
@@ -103,6 +111,17 @@ function TeachMenu(){
 
 function Hub({tab}:{tab:Tab}){
   const {language,t}=useLanguage()
+  const [dark,setDark]=useState(()=>preference('theme')==='dark')
+  function toggleTheme(){
+    setDark(!dark)
+    savePreference('theme',dark?'light':'dark')
+  }
+  useEffect(()=>{
+    const sync=()=>setDark(preference('theme')==='dark')
+    window.addEventListener('pageshow',sync)
+    window.addEventListener('storage',sync)
+    return ()=>{window.removeEventListener('pageshow',sync);window.removeEventListener('storage',sync)}
+  },[])
   const [data,set]=useState<Library>()
   const [failed,fail]=useState(false)
   const [attempt,retry]=useState(0)
@@ -132,8 +151,8 @@ function Hub({tab}:{tab:Tab}){
   const issue=failed?<div className="pa-load-error" role="alert">
     {t('Chưa tải được danh sách agent.','Cannot load your agents yet.')}
     <button onClick={()=>retry(n=>n+1)}>{t('Thử lại','Retry')}</button></div>:null
-  return <div className="pa-shell ag-ui" data-tab={tab}>
-    <Header tab={tab}/>
+  return <div className="pa-shell ag-ui" data-tab={tab} data-theme={dark?'dark':'light'}>
+    <Header tab={tab} dark={dark} toggleTheme={toggleTheme}/>
     {tab==='home'?<main className="pa-desk">
       <SharedAssistant view={{page:'assistant',section:t('Trang trợ lý','Assistant home')}}
         context={t('Trợ lý','Assistant')} adopt={next=>location.assign(draftCanvas(language,next))}

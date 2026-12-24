@@ -329,7 +329,8 @@ test('chat @real natural request to draft, change, save and discuss real run res
   test.skip(process.env.PA_LIVE!=='1')
   test.setTimeout(250000)
   await p.emulateMedia({reducedMotion:'reduce'})
-  await p.goto(pa)
+  await p.goto('/?view=workspace&lang=vi&mode=teach')
+  await tap(p,'Mở trợ lý')
   const q='Tạo workflow lọc sự cố có thời gian xác nhận từ 15 phút trở lên, kể cả đúng 15, giảm dần theo thời gian xác nhận. Giữ đủ cột.'
   const offer=await ask(p,q)
   expect(offer.proposal.count).toBe(3)
@@ -480,7 +481,18 @@ test('video @real PA to sample video to reviewed Factory agent with a different 
   const frames=await p.locator('.lr-pickframe').count()
   expect(frames).toBeGreaterThanOrEqual(3)
   await p.locator('.lr-consent input').check()
-  const draft=await response(p,'/learn/interpret',()=>tap(p,'Phân tích bản ghi'))
+  // Chrome can release the original response as the app opens Canvas. Capture
+  // the real server response before continuing the navigation.
+  const captured=Promise.withResolvers<import('@playwright/test').APIResponse>()
+  await p.route('**/learn/interpret',async route=>{
+    const result=await route.fetch({timeout:95000,maxRedirects:0})
+    captured.resolve(result)
+    await route.fulfill({response:result})
+  },{times:1})
+  await tap(p,'Phân tích bản ghi')
+  const interpretation=await captured.promise
+  expect(interpretation.status()).toBe(200)
+  const draft=await interpretation.json()
   expect(draft.usage[0].model).toBe('gpt-6.2-sol')
   expect(draft.suggestion.state).toBe('ready')
   expect(draft.spec.program.source).toBe('requests')
@@ -523,10 +535,9 @@ test('sort @ux teach by clicking an actual column header without writing SQL',as
 test('office @ux guest can visit Studio then return to PA and My agents',async({page:p})=>{
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.goto(pa)
-  await p.locator('.pa-top-tools summary').click()
   await link(p,'Mở Studio').click()
   await expect(p.locator('.studio .query-trigger')).toBeVisible({timeout:32000})
-  const caption=p.locator('.studio .assistant-float span')
+  const caption=p.locator('.studio .rail [data-page="Assistant"] span')
   await expect(caption).toHaveText('Trợ lý')
   await expect(caption).toBeVisible()
   await p.evaluate(()=>document.fonts.ready)
@@ -542,7 +553,7 @@ test('office @ux guest can visit Studio then return to PA and My agents',async({
   await link(p,'Văn phòng 3D').click()
   await expect(p).toHaveURL(/mode=3d/)
   await expect(p.getByRole('button',{name:'Về Agent của tôi'})).toBeVisible({timeout:32000})
-  await expect(p.locator('.studio .assistant-float .wk-pip')).toBeVisible()
+  await expect(p.locator('.studio .rail [data-page="Assistant"] .wk-pip')).toBeVisible()
   await tap(p,'Về Agent của tôi')
   await expect(p.locator('.pa-list-title h1')).toHaveText('Agent của tôi')
 })

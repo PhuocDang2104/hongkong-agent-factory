@@ -1,5 +1,15 @@
 # Chạy thử Skill Recorder
 
+## Từ trợ lý cá nhân sang Query trên cổng 8104
+
+1. Mở [Studio 2D](http://127.0.0.1:8104/?view=agents&mode=2d&lang=vi). Chọn Pip dưới **Kỹ năng** để tiếp tục cuộc trò chuyện, hoặc **Tạo agent** để bắt đầu cuộc trò chuyện mới. Cũng có thể [vào thẳng PA](http://127.0.0.1:8104/?view=pa&lang=vi).
+2. Thử hỏi “Query dùng để làm gì?” rồi “Mình muốn tạo agent theo dõi hạn báo giá”. Chọn câu trả lời gợi ý hoặc gõ yêu cầu riêng, chẳng hạn “Nhập tay mã nhà cung cấp, số báo giá, hạn và trạng thái. Chạy thủ công, có tìm kiếm và xuất CSV.”
+3. Đọc hoặc sửa **Yêu cầu gửi Query** rồi chọn **Gửi sang Query**. Query mở một dự án mới. Kiểm tra phương án và các trường trước khi xác nhận tạo. Bấm Pip để quay lại hội thoại riêng và mở lại dự án từ liên kết trong chat.
+4. Ở chế độ khách, Query dùng bộ dựng cục bộ với dữ liệu mẫu. Để thử Query có tư vấn bằng mô hình, [đăng nhập tài khoản mẫu](http://127.0.0.1:8104/login?lang=vi) trước khi bắt đầu. Người dùng chung tài khoản thấy yêu cầu đã chuyển sang Query. Chỉ dùng dữ liệu giả lập.
+5. Muốn làm mẫu thay vì mô tả, chọn **Dạy bằng thao tác** để vào Workspace trống và tự bắt đầu ghi. **Xem demo** phát lại thao tác mẫu bằng con trỏ đen, sau đó Pip tiếp quản hóa đơn thứ hai. Có thể dừng đếm ngược hoặc tự thao tác bất cứ lúc nào.
+
+## Mở Skill Recorder
+
 Xem [cài tiện ích và chạy agent trên tab khác](browser-agents.md) để thử ghi thao tác DOM và dùng các nguồn API.
 
 Mở [Skill Recorder công khai](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) hoặc chọn **Mở Skill Recorder** trong trợ lý trên [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi). Chỉ dùng dữ liệu mô phỏng. Không cần tunnel hoặc tiện ích để thử video. Chọn một tab, cửa sổ hoặc màn hình trong hộp thoại của trình duyệt. Nếu bật hội thoại trực tiếp, cho phép dùng micro và chỉ chia sẻ nội dung được phép gửi cho OpenAI.

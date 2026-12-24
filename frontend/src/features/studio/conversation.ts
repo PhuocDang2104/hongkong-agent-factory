@@ -1,11 +1,13 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
+import {prepareProject, projectUrl, type Discovery} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
 export type AppView = {
   page:Mode|'canvas'|'workspace'|'assistant'|'agent'
+  discovery?:boolean
   saved?:string
   receipt?:string
   history_run?:boolean
@@ -20,9 +22,9 @@ type Note = {action:'remember'|'forget';text:string}
 type Offer = {ticket:string;title:string;program:Program;count:number;replaces:boolean;phase:string|null}
 type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
-  memory:Note|null;proposal:Offer|null
+  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null
 }
-export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision}
+export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string}
 type Thread = {id:string;turns:ChatTurn[]}
 type Library = {selected:string;threads:Thread[];notes:string[]}
 const blank=():Thread=>({id:crypto.randomUUID(),turns:[]})
@@ -48,8 +50,10 @@ function load(key:string):Library {
   return fresh()
 }
 
-export function historyForModel(turns:ChatTurn[]){
-  return turns.slice(-12).map(({user,reply})=>({user,assistant:reply.slice(0,2400)}))
+export function historyForModel(turns:ChatTurn[],discovery=false){
+  return turns.slice(-12).map(({user,reply,discovery:spec})=>({
+    user,assistant:reply.slice(0,2400),...(discovery&&spec?{discovery:spec}:{})
+  }))
 }
 
 export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
@@ -144,13 +148,26 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       const answer=await request<Response>('learn/chat',{
         message,locale:language,view:{...view,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
-        preferences:lib.notes,history:historyForModel(turns),
+        preferences:lib.notes,history:historyForModel(turns,view.discovery),
       },signal)
       if(signal.aborted||key!==conversationKey())return
       change([...turns,{...answer,id:crypto.randomUUID(),user:message}])
       write('')
       requestAnimationFrame(()=>input.current?.focus())
     })
+  }
+  function openQuery(turn:ChatTurn,brief:string){
+    if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
+      ||busy||abort.current||key!==conversationKey())return
+    try{
+      const project=prepareProject(brief)
+      change(turns.map(item=>item===turn?{...item,project:project.id,
+        discovery:{stage:'ready' as const,brief:project.brief,choices:[]}}:item))
+      location.assign(projectUrl(language,project.id))
+    }catch{
+      error(t('Không thể chuyển yêu cầu. Cho phép lưu dữ liệu trang web rồi thử lại.',
+        'Could not transfer this brief. Allow site storage and try again.'))
+    }
   }
   function adopt(turn:ChatTurn){
     const proposal=turn.proposal
@@ -162,7 +179,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,openQuery,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

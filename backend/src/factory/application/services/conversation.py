@@ -13,7 +13,7 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, training_message, validated
-from factory.domain.conversation import Chat, Note, Preview, View
+from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
 from factory.domain.workflow import digest
@@ -68,7 +68,15 @@ def context(request: Chat, catalog, draft, job, visible):
         return training_message(value, catalog)
 
     view = request.view
+    turns = []
+    for exchange in request.history:
+        turn = {"user": clean(exchange.user), "assistant": clean(exchange.assistant)}
+        if view.discovery and (prior := exchange.discovery):
+            turn["discovery"] = {"stage": prior.stage, "choices": [clean(c) for c in prior.choices],
+                                 "brief": clean(prior.brief)}
+        turns.append(turn)
     return {
+        "discovery": view.discovery,
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -82,7 +90,7 @@ def context(request: Chat, catalog, draft, job, visible):
                   "operators": {k: v for k, v in OPERATORS.items() if k in catalog["skills"]},
                   "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
         "preferences": [clean(note) for note in request.preferences],
-        "conversation": [{"user": clean(t.user), "assistant": clean(t.assistant)} for t in request.history],
+        "conversation": turns,
         "latest_user_message": clean(request.message),
     }
 
@@ -122,7 +130,7 @@ class Tools:
     def __init__(self, catalog, draft, visible, data, sources):
         self.catalog, self.draft, self.visible = catalog, draft, visible
         self.data, self.sources = data, sources
-        self.plan = self.note = None
+        self.plan = self.note = self.discovery = None
         self.used = []
 
     def invoke(self, name, args):
@@ -162,7 +170,17 @@ class Tools:
             ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
             self.note = note.model_dump()
             return {"awaiting_user_button": True, "preference": self.note}
-        if name == "propose_workflow":
+        if name == "prepare_query" and self.data["discovery"]:
+            turn = QueryTurn.model_validate(args)
+            # Only a person's explicit click can pass the reviewed brief to a new Query session.
+            # Never forward contacts, credentials or external destinations in a handoff or chip.
+            for value in (turn.brief, *turn.choices):
+                clean = training_message(value, self.catalog)
+                ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
+                       "PRIVATE_BRIEF")
+            self.discovery = turn.model_dump(exclude={"reply"})
+            return {"reply": turn.reply}
+        if name == "propose_workflow" and not self.data["discovery"]:
             proposed = Preview.model_validate(args)
             if self.data["workspace"]["page"] == "agent":
                 # A saved agent is immutable. A requested change proposes a fresh draft, never a
@@ -197,7 +215,9 @@ class Conversation:
         with learning.budget(session):
             snapshot = learning.context(session)
             catalog, draft, job = (snapshot[k] for k in ("catalog", "draft", "job"))
-            visible = selection(request.view, draft, job)
+            # A new project is independent of an older Recorder preview in this browser.
+            shown_draft, shown_job = (None, None) if request.view.discovery else (draft, job)
+            visible = selection(request.view, shown_draft, shown_job)
             saved = None
             if request.view.page == "agent":
                 ensure(self.agents and request.view.saved, "NO_SAVED_AGENT")
@@ -208,7 +228,7 @@ class Conversation:
                     raise Conflict
                 visible = ({"label": "saved_run", "batch": result["batch"], "rows": result["rows"], "saved": True}
                            if result else {"label": "not_run"})
-            data = context(request, catalog, draft, job, visible)
+            data = context(request, catalog, shown_draft, shown_job, visible)
             if saved:
                 data["workspace"]["canvas_agent"] = {
                     "title": training_message(saved["title"], catalog), "program": saved["spec"]["program"],
@@ -229,6 +249,8 @@ class Conversation:
                     raise Conflict
             result = {"reply": training_message(answer, catalog), "tools": tools.used,
                       "memory": tools.note, "proposal": None}
+            if request.view.discovery:
+                result["discovery"] = tools.discovery
             with learning.lock:
                 space = learning.current(session)
                 expected = stamp(draft, job)

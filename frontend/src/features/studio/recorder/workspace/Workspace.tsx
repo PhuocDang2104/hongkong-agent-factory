@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState,useSyncExternalStore} from 'react'
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {CircleAlert,LoaderCircle} from 'lucide-react'
 import {home} from '../../assistant/agents'
 import {LanguageProvider,useLanguage} from '../../language'
+import {preference} from '../../preference'
 import type {Desk} from './Apps'
 import {Browser} from './Browser'
 import {Panels,type Panel} from './Panels'
@@ -24,7 +25,11 @@ function Experience({s,room}:Desk){
   useEffect(()=>{
     document.title=pageTitle+' · ATOMS Workspace'
   },[pageTitle])
-  const [intro,start]=useState(s.guide&&!room.pane&&s.round==='lesson'&&s.control==='play'&&!s.steps.length)
+  const [theme]=useState(()=>preference('theme')==='dark'?'dark':'light')
+  // An explicit restart gets its own notice. Turning PA back on in free mode stays paused.
+  const [seen,acknowledge]=useState(s.control==='play'?null:s.epoch)
+  const intro=s.guide&&!room.pane&&s.round==='lesson'&&s.control==='play'&&!s.steps.length&&seen!==s.epoch
+  const start=useCallback(()=>acknowledge(s.epoch),[s.epoch])
   const playback=usePlayback({s,room},!!panel||intro)
   const {failed,waiting}=playback
   const op=next(s)
@@ -52,8 +57,8 @@ function Experience({s,room}:Desk){
   },[room,playing,canDrive,panel,intro])
   const visible=!room.pane||room.pane===s.app
   const target=visible&&op&&!(room.pane&&isApp(op))?op:undefined
-  return <div className="wk" ref={root} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round} data-model={s.plan?.model} data-plan-id={s.plan?.requestId}>
-    {intro&&<WalkthroughIntro start={()=>start(false)}/>}
+  return <div className="wk" ref={root} data-theme={theme} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round} data-model={s.plan?.model} data-plan-id={s.plan?.requestId}>
+    {intro&&<WalkthroughIntro invoice={s.message.invoice} start={start}/>}
     <Browser s={s} room={room} open={open}>
       {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={target}/>}
     </Browser>

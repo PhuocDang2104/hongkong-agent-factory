@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Từ Pip đến dự án Query trên 8104 · 24/12/2026 UTC
+
+- Nhánh `codex/pa-query` trong worktree riêng từ `f0cedee`. Trên `phuoc-web-vm`, triển khai bản chụp `60d71b375f07b19772253360dc690fd814f6373dbf6c49a229b9ec8bfe384846` bằng `scripts/vnpt-gcp` lúc 09:18 UTC. Chỉ cập nhật web, Recorder và đồ thị của `vnpt-factory-test`. Giữ nguyên API Studio, PostgreSQL, hai volume và bản quay lui `f20d051b569fac946002bad02e4215b4bf7534bb223297040d3722f13bc18a5a`. Cả 5 dịch vụ healthy. Các URL Studio, PA, Workspace và Office trả 200. Tunnel SSH tới 127.0.0.1 trên cổng 8104 đang mở.
+- Build, lint, kiểm tra kiểu, 275 test frontend và 120 test backend Recorder đạt. Kiểm tra mô hình thật bằng tiếng Anh và tiếng Việt với dữ liệu giả lập, gồm các câu hỏi thông thường, lựa chọn thời gian xác nhận và yêu cầu nhập tay. Sau khi sửa prompt, PA giữ mục tiêu tạo agent khi người dùng chọn nhập tay.
+- Trước khi đổi bản, Chrome với tài khoản mẫu tách riêng đã đi từ **Tạo agent** tới PA, hỏi làm rõ, chốt ba cột theo dõi đơn, gửi đúng một bản yêu cầu qua `/studio/assist` vào Query và xác nhận tạo. Khách dùng Query cục bộ. Đã thử sửa nội dung trước khi chuyển, tải lại và mở lại dự án mà không tạo phiên trùng. Bản xem trước dùng cùng mã ứng dụng, bộ test ở `evidence/recorder/c3a8c9792bf6e2b444273833171898c608ae13590d6b5d6203ae364e1fe7d585/pq-preview/`, gồm ảnh `pq-real-question.png`, `pq-real-brief.png` và `pq-real-query.png`.
+- Hai kiểm tra giao diện ban đầu dùng nhầm tên lớp sáng/tối và chưa bật giả lập giảm chuyển động. Sửa riêng mã kiểm thử, chạy lại Chrome trên web vừa triển khai, đạt 3/3 bài về Pip và hai lối vào chat mới, chuyển yêu cầu của khách, mở lại hướng dẫn thao tác mẫu trên màn hình nhỏ. Hai bài kiểm tra điều hướng và chuyển yêu cầu của khách dùng phản hồi chat cố định. Ảnh ở `evidence/recorder/a47ce7d97b2c61cef1f9f07272e0dfcaa63d45047557cc754befb308c4cb7787/pq-quick/`. Chưa chạy lại toàn bộ demo đến bước thử thách sau khi đổi giao diện.
+
 ## Đồng bộ giao diện Factory vào nhánh PA · 24/12/2026 UTC
 
 - Gộp `origin/main` tại `d5ac06b` vào `codex/pa-skill-recorder` tại `3ad6450`. Giữ giao diện, điều hướng Studio và cơ chế đăng nhập mới của main, lối vào PA và Workspace trên bản Recorder, cờ riêng của bảng nhà cung cấp và nhật ký nghiệm thu của cả hai nhánh. Không triển khai hoặc thay đổi dịch vụ đang chạy.
