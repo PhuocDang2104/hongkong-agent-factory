@@ -1,0 +1,315 @@
+/* Factory shares the landing wordmark. Inter handles both interface languages. */
+@font-face {
+  font-family: 'ATOMS Grotesk';
+  src: url('../../../landing-kit/landing/assets/grotesk.woff2') format('woff2');
+  font-display: swap;
+}
+.studio {
+  letter-spacing: -.014em;
+  --gutter: max(clamp(22px, 4vw, 64px), (100% - 1320px) / 2);
+  --title: clamp(28px, 2.5vw, 36px);
+}
+.studio > header {
+  padding-inline: 26px;
+  gap: 6px;
+  box-shadow: none;
+  border-color: var(--edge);
+}
+.studio > header .brand { gap: 8px }
+.studio > header .brand .atoms-mark {
+  height: 28px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.studio:not(.evening) > header .brand img { filter: brightness(0) }
+.studio > header .brand .wordmark {
+  font: 400 23px/1 'ATOMS Grotesk', sans-serif;
+  letter-spacing: -.045em;
+  color: var(--ink);
+}
+.studio > header .icon, .studio .search-trigger { color: var(--ink); border-radius: 50% }
+.studio > header .icon:hover, .studio .search-trigger:hover { background: var(--surface2) }
+.studio .finder { max-width: 370px }
+.studio .finder label {
+  background: var(--page);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding-inline: 14px 8px;
+}
+.studio .finder label:focus-within {
+  background: var(--surface);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--hover);
+}
+.studio .finder kbd { border-radius: 7px; font: 500 11px/1.35 'Inter Variable', sans-serif }
+.studio.evening .finder label { background: var(--surface2) }
+.studio .finder section { border-radius: 18px; box-shadow: var(--lift) }
+.studio .rail {
+  padding-block: 16px 12px;
+  width: 88px;
+  gap: 5px;
+  box-shadow: none;
+}
+.studio .rail button {
+  width: 68px;
+  height: 62px;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 16px;
+  font-size: 11px;
+  letter-spacing: -.015em;
+  line-height: 1.2;
+  font-weight: 520;
+  white-space: nowrap;
+}
+.studio .rail button svg { width: 21px; height: 21px; stroke-width: 1.7 }
+.studio .rail button[aria-current]::after { display: none }
+.studio .rail button:hover { color: var(--ink); background: var(--page) }
+.studio .rail button[aria-current] {
+  background: var(--surface2);
+  color: var(--ink);
+  font-weight: 640;
+}
+.studio .rail button[aria-current] svg { stroke-width: 2.05 }
+.studio .account-face {
+  background: var(--surface2);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 560;
+  margin: 9px 0;
+}
+.studio .assistant-float {
+  width: auto;
+  height: 44px;
+  padding: 0 16px 0 11px;
+  gap: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--lift);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.studio .assistant-float img { width: 25px; height: 25px }
+@media (min-width: 701px) {
+  .scene-shell:not([hidden]) ~ .assistant-float { right: 33px; bottom: 33px }
+  .work-window:has(.workflow-editor) .assistant-float { padding: 0; width: 44px }
+  .work-window:has(.workflow-editor) .assistant-float span { display: none }
+}
+.studio .assistant-float:hover {
+  color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--hover), var(--lift);
+}
+.studio :is(.switch-mode, .query-modes) {
+  background: var(--surface2);
+  border: none;
+  border-radius: 999px;
+  padding: 4px;
+}
+.studio :is(.switch-mode, .query-modes) button {
+  font-weight: 520;
+  border-radius: inherit;
+  letter-spacing: -.01em;
+}
+.studio :is(.switch-mode, .query-modes) [aria-pressed=true] {
+  color: var(--ink);
+  box-shadow: 0 1px 5px #17191f18;
+}
+.studio.evening :is(.switch-mode, .query-modes) [aria-pressed=true] { background: #39393d }
+
+/* Keep the city visible around the office while pulling focus toward the desks. */
+.studio main:has(.scene-shell:not([hidden])) { background: var(--surface) }
+.studio:has(.scene-shell:not([hidden])) > header,
+.studio .rail:has(+ .work-window .scene-shell:not([hidden])) { border-color: transparent }
+.scene-shell { margin: 0 15px 15px 0; border-radius: 22px; overflow: hidden }
+.scene-shell[data-view=library] .world:has(canvas)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 64% 83% at center, transparent 46%, color-mix(in srgb, var(--surface) 56%, transparent));
+}
+.studio .scene-views .switch-mode,
+.studio .desk-shortcuts {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid #ffffff4d;
+  box-shadow: 0 3px 18px #10182814;
+}
+.studio .scene-views .switch-mode button { padding-inline: 15px }
+.studio .world .tag {
+  border-radius: 999px;
+  box-shadow: 0 2px 5px #16181d16, 0 5px 14px #16181d15;
+  font-weight: 580;
+}
+.studio .world .tag:not(.rack-tag) { color: var(--ink); background: var(--surface); border-color: transparent }
+.studio .world .tag:is(:hover,:focus-visible) { box-shadow: 0 0 0 2px var(--primary), var(--lift) }
+.studio .world .desk-tag { padding: 4px 9px 4px 4px; gap: 5px }
+.studio .desk-tag strong { font-weight: 550; letter-spacing: -.024em }
+.studio .world:not(.compact-desks) .desk-tag:not(.vacant) strong {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.studio .world:not(.compact-desks) .desk-tag:not(.vacant) {
+  padding-right: 7px;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.studio .desk-tag > span:first-child {
+  border-radius: 50%;
+  padding: 0;
+  font: 650 10px/22px 'Inter Variable', sans-serif;
+  width: 22px;
+  flex: none;
+}
+.studio .world .desk-tag.vacant { padding: 7px 9px; border-style: solid; color: var(--primary) }
+.studio .world.compact-desks .desk-tag { padding: 4px; min-width: 32px; min-height: 32px }
+.studio .world .rack-tag { background: #202329ef; border-color: #ffffff2e; padding: 7px 10px }
+.studio .world .rack-tag > svg { color: #e9f4ff }
+.studio .world .rack-tag:hover { background: #161617 }
+.desk-shortcuts { display: none }
+.world.compact-desks:has(canvas[data-settled=true]) ~ .desk-shortcuts {
+  display: flex;
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 150px);
+  overflow-x: auto;
+  border-radius: 24px;
+  z-index: 2;
+  padding: 4px;
+  gap: 3px;
+  scrollbar-width: thin;
+}
+.desk-shortcuts button {
+  flex: none;
+  max-width: 100%;
+  padding: 6px 10px 6px 6px;
+  font-size: 13px;
+  border-radius: 20px;
+  color: var(--ink);
+}
+.desk-shortcuts button:focus-visible { outline-offset: -2px }
+.desk-shortcuts span { color: var(--sub); font-size: 11px; margin-left: 5px }
+.desk-shortcuts strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560 }
+.viewport:has(.bay-controls) .desk-shortcuts { bottom: 76px }
+html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đang tải văn phòng 3D…' }
+
+/* Align the directory, archive and skill library to a common reading width. */
+.studio :is(.page-agents, .skill-library, .page-archive) > .work-tools {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: clamp(26px, 4vh, 46px) var(--gutter) 23px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studio :is(.page-agents, .skill-library, .page-archive) > .work-tools h2,
+.studio .settings .settings-content h2 {
+  display: block;
+  font-size: var(--title);
+  font-weight: 620;
+  letter-spacing: -.045em;
+  line-height: 1.22;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.studio :is(.page-agents, .skill-library, .page-archive) > .work-scroll {
+  padding-inline: var(--gutter);
+  padding-top: 2px;
+}
+.studio .agent-view-trigger {
+  border-radius: 999px;
+  font-weight: 510;
+  gap: 7px;
+  padding-inline: 12px;
+  height: 38px;
+}
+.studio .agent-views [role=menu] { border-radius: 16px; box-shadow: var(--lift) }
+.studio .agent-views button svg:first-child { color: inherit }
+.studio .agent-view-trigger svg:last-child { width: 14px; margin-left: auto }
+.studio .settings .work-scroll { padding: clamp(26px, 4vh, 46px) var(--gutter) 34px }
+.studio .settings-group { border-radius: 18px }
+.studio .settings-row { min-height: 58px }
+.studio .settings-content h3 { font-size: 16px; font-weight: 590; margin-bottom: 11px }
+.studio .settings-row small { font-size: 13px }
+.studio .settings-content { gap: 26px }
+
+@media (max-width: 1050px), (max-height: 540px) {
+  .studio > header { padding-inline: 15px; gap: 4px }
+  .studio .rail { width: 76px }
+  .studio .assistant-float { padding: 0; width: 44px }
+  .studio .assistant-float span { display: none }
+}
+@media (min-width: 701px) and (max-height: 540px) {
+  .studio .rail { overflow-y: auto; padding-block: 6px; scrollbar-width: thin }
+  .studio .rail button { height: 42px; flex: none }
+  .studio .rail button span { display: none }
+}
+@media (max-width: 750px) {
+  .studio > header { padding-inline: 12px; gap: 3px }
+  .studio > header .brand .atoms-mark { height: 24px }
+  .studio > header .brand .wordmark { display: block; font-size: 19px }
+  .studio .finder.finding label { background: var(--surface) }
+  .studio .finder.finding { max-width: none }
+  .studio .finder input { font-size: 16px }
+  .studio .scene-views .switch-mode button { padding-inline: 10px }
+  .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools { gap: 7px; padding-block: 19px 14px }
+  .studio { --gutter: 16px; --title: 25px }
+  .studio .settings .work-scroll { padding-top: 19px }
+  .studio .settings-content { gap: 19px }
+  .studio .settings-row { min-height: 52px }
+  .studio .settings-row small { font-size: 12px }
+}
+@media (max-width: 700px) {
+  .studio .rail {
+    height: calc(62px + env(safe-area-inset-bottom));
+    width: 100%;
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    gap: 0;
+    border-right: none;
+  }
+  .studio { padding-bottom: calc(62px + env(safe-area-inset-bottom)) }
+  .studio .rail button {
+    min-width: 0;
+    height: 50px;
+    font-size: 10px;
+    border-radius: 13px;
+    gap: 4px;
+  }
+  .studio .rail button svg { width: 19px; height: 19px }
+  .studio .rail .account-face, .studio .rail button:last-child span { display: none }
+  .studio .rail button:last-child { max-width: 40px }
+  .studio .rail button:last-child svg { width: 18px; height: 18px }
+  .studio .work-window .assistant-float { bottom: calc(10px + env(safe-area-inset-bottom)) }
+  .scene-shell { margin: 0 8px; border-radius: 18px }
+  .world.compact-desks:has(canvas[data-settled=true]) ~ .desk-shortcuts { max-width: calc(100% - 24px) }
+  .studio .world .rack-tag { padding: 7px }
+  .studio .scene-views .archive-views { max-width: calc(100vw - 40px) }
+  .studio .scene-views .archive-views button { white-space: nowrap }
+}
+@container workspace (max-width: 630px) {
+  .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools h2 { flex-basis: 100% }
+  .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools { row-gap: 13px }
+  .studio :is(.page-agents, .page-archive) > .work-tools > .flex { display: none }
+  .studio .page-agents .work-tools .bank-library { margin-left: auto }
+  .studio .work-tools .agent-view-trigger { min-width: 0; padding-inline: 10px }
+  .studio .agent-views [role=menu] { right: auto; left: clamp(-100px, 100vw - 355px, 0px) }
+}
+@media (max-width: 380px) {
+  .studio > header .brand .wordmark { display: none }
+  .studio .scene-views .archive-views button, .studio .page-archive .archive-views button { padding-inline: 5px; font-size: 10.5px }
+  .studio .work-tools:has(.bank-library) .agent-view-trigger span { display: none }
+}

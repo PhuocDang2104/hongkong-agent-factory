@@ -1,18 +1,24 @@
 .studio {
   grid-template-columns: minmax(0, 1fr);
-  --ink: #17233e;
-  --sub: #52617c;
+  --ink: #1d1d1f;
+  --sub: #646469;
   --surface: #fff;
-  --page: #f3f6fd;
-  --surface2: #edf2fc;
+  --page: #f6f6f8;
+  --surface2: #f0f0f3;
+  --accent: #0066cc;
+  --accent-deep: #0054ad;
+  --action-fill: var(--accent);
   --primary: var(--accent);
-  --hover: #e1ebff;
-  --green: #008264;
-  --grip: #d6dfed;
-  --edge: #dce4ee;
+  --hover: #e9f2ff;
+  --green: #087950;
+  --grip: #d5d6dc;
+  --edge: #e4e4e8;
+  --line: var(--edge);
+  --dim: var(--sub);
+  --lift: 0 10px 34px #14172214, 0 2px 6px #1417220a;
   --muted: var(--sub);
   --paper-bg: var(--surface);
-  --paper: 0 2px 8px #1f33400a, 0 1px 3px #26375808;
+  --paper: 0 2px 6px #14172205, 0 1px 2px #14172206;
   background: var(--page);
   color: var(--ink);
 }
@@ -21,9 +27,9 @@
   --sub: #b1b1b6;
   --surface: #000000;
   --page: #000000;
-  --surface2: #151515;
-  --hover: #242424;
-  --primary: #92b4ff;
+  --surface2: #1c1c1e;
+  --hover: #202d40;
+  --primary: #71b4ff;
   --green: #54d8ac;
   --grip: #262626;
   --edge: #303030;
@@ -34,7 +40,8 @@
 }
 .studio .workspace,
 .studio .work-drawer {
-  --edge: var(--line);
+  --edge: inherit;
+  --paper: inherit;
   --muted: var(--sub);
   --paper-bg: var(--surface);
   color: var(--ink);
@@ -99,12 +106,6 @@ html[lang=vi] .studio .languages .thumb { transform: none }
 .studio .brand {
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);
-}
-.studio:not(.evening) header {
-  background: linear-gradient(108deg, #fff, #f7faff);
-}
-.studio:not(.evening) .rail {
-  background: linear-gradient(#fff, #f2f6ff);
 }
 .switch-mode,
 .switch-mode button,
@@ -225,7 +226,6 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   margin-left: auto;
 }
 .finder .match,
-.rail button[aria-current],
 .side-tabs [aria-pressed='true'],
 .peek[aria-expanded='true'] {
   color: var(--primary);
@@ -263,7 +263,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   height: 20px;
   display: block;
 }
-.rail button[data-page="Archive"] {
+.rail button[data-page="Settings"] {
   margin-top: auto;
 }
 .studio .assistant-float {
@@ -389,8 +389,65 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  background-image: radial-gradient(var(--grip) 0.85px, transparent 1.05px);
-  background-size: 15px 15px;
+  background-image: radial-gradient(var(--grip) .8px, transparent 1px);
+  background-size: 20px 20px;
+}
+.map .empty-tool {
+  gap: 12px;
+  background: radial-gradient(ellipse 320px 220px, var(--page) 30%, transparent);
+}
+.map .empty-tool h2 { font-size: clamp(25px, 4cqi, 35px); font-weight: 610; line-height: 1.2; letter-spacing: -.045em }
+.map .empty-tool p { font-size: 15px; max-width: 37ch; text-wrap: balance; margin: 0 0 9px }
+.map .empty-tool .skill-start button { height: 39px; border-radius: 999px; padding-inline: 17px; font-weight: 540 }
+.map .empty-tool .light-button { background: var(--surface); color: var(--ink); border-color: var(--edge) }
+.map .empty-tool .light-button:hover { background: var(--surface2) }
+.workflow-preview {
+  display: flex; align-items: center; justify-content: space-between; position: relative;
+  width: min(258px, 78cqi); margin-bottom: 12px; isolation: isolate;
+}
+.workflow-preview::before {
+  content: ''; position: absolute; z-index: -1; inset-inline: 20px;
+  border-top: 1px dashed color-mix(in srgb, var(--sub) 55%, transparent);
+}
+.workflow-preview img {
+  background: #171719; padding: 13px; border-radius: 20px;
+  box-shadow: inset 0 1px 2px #ffffff47, 0 6px 22px #16171a20;
+}
+.workflow-preview svg {
+  width: 46px; height: 46px; padding: 12px; border-radius: 14px;
+  color: var(--sub); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--paper);
+}
+.evening .workflow-preview img { filter: invert(1) }
+.evening .map .empty-tool { background-color: var(--page) }
+.studio .side-tabs button[aria-pressed=true] { color: var(--ink); background: var(--surface2); border-radius: 20px }
+.studio .session-select label { background: var(--page); border-color: var(--edge); border-radius: 11px }
+.studio .session-select select { color: var(--ink); font-weight: 510; background: transparent }
+.studio .session-select label > svg { color: var(--sub) }
+.studio .query-select { border-color: var(--edge) }
+.studio .query-intro.starting { padding: clamp(4px, 3vh, 28px) 6px 5px }
+.studio .query-intro.starting h2 { font-weight: 610; font-size: clamp(21px, 2vw, 25px); line-height: 1.19; letter-spacing: -.04em; text-wrap: balance }
+.studio .query-examples p { margin: 9px 0 18px; line-height: 1.5; font-size: 14px }
+.studio .query-examples button {
+  width: 100%; justify-content: flex-start; padding: 14px 3px;
+  border-top: 1px solid var(--edge); border-radius: 0; text-align: left;
+  font-size: 14px; letter-spacing: -.018em; gap: 12px;
+}
+.studio .query-examples button svg:first-child { color: var(--primary); width: 19px; height: 19px }
+.studio .query-examples button svg:last-child { color: var(--sub); width: 15px; margin-left: auto }
+.studio .query-examples button:hover { color: var(--primary); background: transparent }
+.studio .compose { border-radius: 20px; border-color: var(--edge); box-shadow: var(--paper) }
+.studio .compose:focus-within { border-color: var(--grip); box-shadow: 0 0 0 3px var(--surface2) }
+.studio .compose textarea { color: var(--ink); font-size: 14px; background: transparent }
+.studio .compose textarea::placeholder { color: var(--sub) }
+.studio .compose:has(textarea:focus-visible) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--hover) }
+@media (max-width: 700px) {
+  .studio .compose textarea { font-size: 16px }
+  .studio .query-intro.starting { padding: 10px 1px }
+}
+@media (max-height: 670px) {
+  .studio .query-intro.starting { padding-block: 0 }
+  .studio .query-examples button { padding-block: 9px }
+  .studio .query-examples p { margin-block: 7px 12px }
 }
 .box-icon {
   display: grid;
@@ -911,7 +968,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     z-index: 6;
     border-top: 1px solid var(--edge);
   }
-  .rail button[data-page="Archive"] {
+  .rail button[data-page="Settings"] {
     margin-top: 0;
   }
   /* Dock the launcher beside the mobile navigation, clear of forms and cards. */

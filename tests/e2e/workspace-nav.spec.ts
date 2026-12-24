@@ -24,6 +24,34 @@ test('Studio uses ATOMS and opens the assistant in the site language instead of 
   await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'vi')
 })
 
+test('Query examples leave an editable draft and never send it', async ({ page }) => {
+  const input = page.getByLabel('Message Query', { exact: true })
+  await button(page, 'Track expenses').press('Enter')
+  await expect(input).toHaveValue(/expense tracker/)
+  await expect(input).toBeFocused()
+  await expect(page.locator('.bubble.you, .query-examples')).toHaveCount(0)
+  await input.clear()
+  await button(page, 'Tiếng Việt').click()
+  await button(page, 'Quản lý tồn kho').click()
+  await expect(input.or(page.getByLabel('Nhắn cho Query', { exact: true }))).toHaveValue(/tồn kho/)
+  await expect(page.locator('.bubble.you')).toHaveCount(0)
+})
+
+test('Narrow workflows can zoom to one step and return to the whole graph', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?view=agents&mode=2d')
+  await button(page, 'Open workflow for Industry Radar').click()
+  const source = page.locator('.kind-x')
+  const width = async () => (await source.boundingBox())?.width ?? 0
+  await expect(source).toBeInViewport()
+  await page.getByLabel('Zoom to a step').selectOption({ label: 'X' })
+  await expect.poll(width).toBeGreaterThan(65)
+  await expect(source).toBeInViewport()
+  await button(page, 'Fit workflow').click()
+  await expect.poll(width).toBeLessThan(45)
+  await expect(page.locator('.kind-output')).toBeInViewport()
+})
+
 test('Settings uses the header language and keeps display preferences while switching languages', async ({ page }) => {
   await button(page, 'Settings').click()
   await expect(page).toHaveURL(/view=settings/)
@@ -247,7 +275,7 @@ test('Skills/Tools excludes agents and keeps saved skills and sets in sync with 
   await library.locator('[data-group="Processing"]').getByRole('button', { name: 'Pitch headlines' }).click()
   await expect(page.locator('.skill-io')).toContainText('Processed rows')
   await page.getByRole('dialog').getByRole('button', { name: 'Create skill set' }).click()
-  await tap('Deduplicate')
+  await page.getByRole('dialog', { name: 'Create skill set' }).getByRole('button', { name: 'Deduplicate', exact: true }).click()
   await page.getByLabel('Set name').fill('Demo QA')
   await tap('Save set')
   await tap('Demo QA')

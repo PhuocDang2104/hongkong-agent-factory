@@ -330,7 +330,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     if (mode.view === 'library') {
       // Reserve room for the nearest neighbouring desk even when a long name is scheduled.
       const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
-      const deskWidth = Math.floor(4.35 * pixels)
+      const deskWidth = Math.floor(4.85 * pixels)
       host.style.setProperty('--desk-width', Math.max(38, deskWidth) + 'px')
       host.classList.toggle('compact-desks', deskWidth < 94)
     }

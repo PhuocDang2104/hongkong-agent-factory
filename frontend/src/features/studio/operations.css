@@ -106,7 +106,7 @@
 .desk-scroll p, .desk-scroll small, .desk-totals {
   font-weight: 450;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 13px;
 }
 .desk-scroll p {
   margin: 8px 0;
@@ -191,18 +191,20 @@
 .desk-tabs {
   display: flex;
   background: var(--surface2);
-  border-radius: 11px;
+  border-radius: 999px;
   gap: 3px;
   padding: 4px;
   margin: 17px 0;
 }
 .desk-tabs button {
-  font-size: 12px;
+  font-size: 13px;
+  border-radius: inherit;
   padding: 8px 4px;
   flex: 1;
-  font-weight: 600;
+  font-weight: 520;
 }
 .desk-tabs button[aria-pressed='true'] {
+  color: var(--ink);
   background: var(--surface);
   box-shadow: var(--paper);
   border: 1px solid var(--edge);
@@ -218,7 +220,8 @@
 }
 .desk-primary, .desk-buttons button {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 540;
+  border-radius: 999px;
   height: 41px;
   padding: 0 12px;
   border: 1px solid var(--edge);
@@ -229,13 +232,13 @@
 }
 .desk-panel .desk-primary {
   width: 100%;
-  border-color: var(--accent);
-  color: white;
-  background: var(--accent);
-  box-shadow: 0 3px 7px #2355eb1f;
+  border-color: transparent;
+  color: var(--surface);
+  background: var(--ink);
 }
-.desk-panel .desk-primary:hover {
-  background: #143fcb;
+.studio .desk-panel .desk-primary:enabled:hover {
+  background: color-mix(in srgb, var(--ink) 83%, var(--surface));
+  color: var(--surface);
 }
 .desk-panel button:disabled, .bay-controls button:disabled {
   cursor: not-allowed;
@@ -246,7 +249,9 @@
   font-weight: 600;
 }
 .desk-panel h3 {
-  font-size: 14px;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: -.018em;
   margin: 0 0 5px;
 }
 .desk-next {

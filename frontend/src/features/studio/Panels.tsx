@@ -240,6 +240,8 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
   return (
     <section className={'workspace page-' + page.toLowerCase()} aria-label={t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page + ' workspace')}>
       <div className="work-tools">
+        <h2>{page === 'Agents' ? t('Agent của tôi', 'My agents') : t('Kho lưu trữ', 'Archive')}</h2>
+        <span className="flex" />
         {page === 'Agents' ? <>
           <AgentDimensions three={false} change={dimension}/>
           <AgentViewPicker view={view} change={setView}/>
@@ -249,7 +251,6 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
             {!server.active && <SessionSelect work={work} />}
           </>
         )}
-        <span className="flex" />
         {page === 'Agents' && work.bank && <BankLibrary bank={work.bank} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (

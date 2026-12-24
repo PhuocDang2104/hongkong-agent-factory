@@ -8,9 +8,13 @@ import {
   Bot,
   FileCode2,
   ArrowUp,
+  ArrowUpRight,
   Check,
   ChevronRight,
   Plus,
+  Newspaper,
+  ReceiptText,
+  Package,
   Shapes,
   Trash2,
   X,
@@ -320,9 +324,26 @@ export function Query({ work }: { work: Workshop }) {
             {run.demo ? (
               <SampleThread />
             ) : (
-              <div className="query-intro">
+              <div className={blank ? 'query-intro starting' : 'query-intro'}>
                 {!blank && <img alt="" className="atoms-mark" src={symbol} width="32" height="32" />}
                 <h2>{blank ? t('Bạn muốn tự động hóa việc gì?', 'What would you like to automate?') : sessionTitle(run.session, vi, run.revision)}</h2>
+                {blank && !busy && !messages.length && !planned.length && !draft && !intake && (
+                  <div className="query-examples">
+                    <p>{t('Chọn một gợi ý để chỉnh sửa trước khi gửi.', 'Pick an example to edit before sending.')}</p>
+                    {[
+                      { Icon: Newspaper, label: t('Tổng hợp tin tức công nghệ', 'Summarize tech news'),
+                        prompt: t('Tạo agent tổng hợp tin tức công nghệ từ RSS mỗi ngày.', 'Build an agent that summarizes technology news from RSS feeds every day.') },
+                      { Icon: ReceiptText, label: t('Theo dõi chi phí', 'Track expenses'),
+                        prompt: t('Tạo công cụ theo dõi chi phí theo ngày, danh mục và số tiền.', 'Build an expense tracker with dates, categories and amounts.') },
+                      { Icon: Package, label: t('Quản lý tồn kho', 'Manage inventory'),
+                        prompt: t('Tạo công cụ quản lý tồn kho theo mã hàng, số lượng và vị trí.', 'Build an inventory tracker with SKU, quantity and location.') },
+                    ].map(({Icon, label, prompt}) => (
+                      <button key={label} onClick={() => { write(prompt); input.current?.focus() }}>
+                        <Icon />{label}<ArrowUpRight />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {blank && planned.length > 0 && (
                   <div className="query-plan" aria-label={t('Kỹ năng đã chọn', 'Planned skills')}>
                     {planned.map((choice, i) => (

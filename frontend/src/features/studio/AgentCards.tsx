@@ -8,13 +8,14 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, Eye, FileText,
   Landmark, Layers, ListChecks, MessageSquare, Newspaper, NotebookText, Package,
-  Play, Rss, ReceiptText, Table2, AudioLines, Workflow,
+  Play, Plus, Rss, ReceiptText, Table2, AudioLines, Workflow,
 } from 'lucide-react'
 import { clean } from './composer'
 import { reportFor, reports } from './bank'
 import { briefs, extraReports, type Extra } from './bfsi'
 import { pickName, skillName } from './skillCatalog'
 import { useLanguage } from './language'
+import { useServer } from './enterprise'
 import { deskNumber } from './DeskPanel'
 import { building, download, starter, titleOf, type Session } from './factory'
 import { BrowserGraph } from './KnowledgeGraph'
@@ -315,6 +316,7 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
     return () => clearInterval(timer)
   }, [])
   const {entries, visible} = directory(actions, filter)
+  const server = useServer()
   const agents = visible.map(session =>
     <AgentCard key={session.id} session={session} now={now} actions={actions} table={table} />)
   if (table && visible.length) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
@@ -329,6 +331,13 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
       <div className="tool-grid">
         {agents}
         {!visible.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Mở Query để tạo agent đầu tiên.', 'Open Query to build your first agent.')}</p>}
+        {!compact && !table && !filter.trim() && !server.busy && (
+          <button className="create-agent-tile" onClick={() => actions.work.create()}>
+            <Plus />
+            <strong>{t('Tạo agent mới', 'Create an agent')}</strong>
+            <span>{t('Mô tả một việc bạn thường làm để bắt đầu.', 'Start with a task you do often.')}</span>
+          </button>
+        )}
       </div>
     </div>
   )

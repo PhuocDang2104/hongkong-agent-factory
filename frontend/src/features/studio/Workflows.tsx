@@ -23,6 +23,7 @@ import '@xyflow/react/dist/style.css'
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   CirclePlay,
   Maximize,
@@ -651,6 +652,18 @@ function Editor({
             {!panel && !hiddenPanel && <strong>{heading}</strong>}
             {nodes.length} {t('bước ·', 'nodes ·')} {edges.length} {t('kết nối', 'connections')}
           </div>
+          {!panel && !hiddenPanel && nodes.length > 1 && (
+            <label className="flow-jump">
+              {t('Xem từng bước', 'View a step')} <ChevronDown />
+              <select aria-label={t('Phóng to một bước', 'Zoom to a step')} value="" onChange={event => {
+                const id = event.target.value
+                if (id) void api?.fitView({ nodes: [{ id }], padding: .25, maxZoom: 1.05 })
+              }}>
+                <option value="" disabled>{t('Chọn bước để phóng to', 'Choose a step to zoom in')}</option>
+                {nodes.map(node => <option key={node.id} value={node.id}>{node.ariaLabel}</option>)}
+              </select>
+            </label>
+          )}
           {(error || (desk && ops.problem)) && (
             <div className="flow-error" role="alert">
               {systemCopy(error || ops.problem, vi)}

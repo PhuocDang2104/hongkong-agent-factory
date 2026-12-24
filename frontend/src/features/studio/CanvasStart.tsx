@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePresence } from './factoryMotion'
-import { ArrowUpRight, Bot, ChevronDown, Shapes, X, Minus, Plus, Radio, Scan, Workflow } from 'lucide-react'
+import { ArrowUpRight, Bot, ChevronDown, FileCheck2, MessageSquareText, Shapes, X, Minus, Plus, Radio, Scan, Workflow } from 'lucide-react'
+import { symbol } from './Brand'
 import { SkillShelf, Glyph, glyphName, pickName } from './SkillShelf'
 import { sessionTitle } from './presets'
 import { useLanguage } from './language'
@@ -54,9 +55,11 @@ export function CanvasStart({
   choose,
   activity,
   query,
+  queryOpen,
 }: Selection & {
   activity: () => void
   query: () => void
+  queryOpen: boolean
 }) {
   const { vi, t } = useLanguage()
   const [scale, zoom] = useState(100)
@@ -92,15 +95,19 @@ export function CanvasStart({
       </div>
       <div
         className="map-area"
-        style={{ backgroundSize: (15 * scale) / 100 + 'px ' + (15 * scale) / 100 + 'px' }}
+        style={{ backgroundSize: (20 * scale) / 100 + 'px ' + (20 * scale) / 100 + 'px' }}
       >
         <div className="empty-tool" style={{ zoom: scale / 100 }}>
-          <Bot />
+          <div className="workflow-preview" aria-hidden="true">
+            <MessageSquareText /><img src={symbol} width="64" height="64" alt="" /><FileCheck2 />
+          </div>
           <h2>{archived ? sessionTitle(run.session, vi) : t('Tạo agent', 'Build an agent')}</h2>
           <p>
             {archived
               ? t('Khôi phục agent để mở lại workflow.', 'Restore this agent to open its workflow.')
-              : t('Mô tả việc cần làm hoặc chọn kỹ năng cho agent.', 'Start with a goal or pick skills for your workflow.')}
+              : queryOpen
+                ? t('Mô tả công việc hoặc chọn kỹ năng trong Query. Các bước của agent sẽ hiện ở đây.', 'Describe a task or pick skills in Query. Your workflow will appear here.')
+                : t('Mô tả việc cần làm hoặc chọn kỹ năng cho agent.', 'Start with a goal or pick skills for your workflow.')}
           </p>
           {archived ? (
             <button className="primary" onClick={() => work.restoreDesk(run.session.id)}>
@@ -108,10 +115,10 @@ export function CanvasStart({
             </button>
           ) : (
             <>
-              <div className="skill-start">
+              {!queryOpen && <div className="skill-start">
                 <button className="primary" onClick={query}>{t('Mở Query', 'Open Query')}</button>
                 <button className="light-button" onClick={() => browse(true)}><Shapes />{t('Kỹ năng', 'Skills')}</button>
-              </div>
+              </div>}
               <div className="skill-plan">
                 {choices.map((choice, i) => (
                   <button key={i} title={t('Bỏ khỏi quy trình', 'Remove from build')} onClick={() => work.selectSkill(choice)}>
@@ -133,7 +140,7 @@ export function CanvasStart({
       )}
       <button className="map-foot" onClick={activity}>
         <Radio />
-        <b>{run.done}/10 {t('hoàn tất', 'done')}</b>
+        <b>{run.revision ? run.done + '/10 ' + t('hoàn tất', 'done') : t('Hoạt động', 'Activity')}</b>
         <ArrowUpRight />
       </button>
     </section>

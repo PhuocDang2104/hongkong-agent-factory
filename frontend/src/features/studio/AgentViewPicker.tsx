@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Box, Check, EllipsisVertical, Layers, LayoutGrid, Network, Table2 } from 'lucide-react'
+import { Box, Check, ChevronDown, Layers, LayoutGrid, Network, Table2 } from 'lucide-react'
 import { useLanguage } from './language'
 import { usePresence } from './factoryMotion'
 
@@ -18,6 +18,7 @@ export function AgentDimensions({three, change}: {three:boolean; change: (three:
 export function AgentViewPicker({ view, change }: { view: AgentView; change: (value: AgentView) => void }) {
   const { t } = useLanguage()
   const labels = { Canvas: 'Canvas', Table: t('Bảng', 'Table'), Graph: t('Sơ đồ', 'Graph') }
+  const Layout = views[view]
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -56,7 +57,7 @@ export function AgentViewPicker({ view, change }: { view: AgentView; change: (va
       title={t('Đổi cách hiển thị', 'Change layout') + ' · ' + labels[view]}
       aria-expanded={open} aria-haspopup="menu" aria-controls={open ? id : undefined}
       onClick={() => setOpen(!open)}>
-      <EllipsisVertical/>
+      <Layout/><span>{labels[view]}</span><ChevronDown/>
     </button>
     {showMenu && <div id={id} ref={options} role="menu" aria-label={t('Chế độ xem agent', 'Agent views')}>
       {choices.map(name => {

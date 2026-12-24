@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Giao diện Factory · bản xem trước local ngày 24/12/2026
+
+Đối chiếu trang chủ với văn phòng 3D, Agent 2D, Query, workflow, thư viện kỹ năng, kho lưu trữ và cài đặt. Giữ cảnh 3D, dùng lại logo và kiểu chữ trang chủ, thêm nhãn điều hướng và giảm số nút trùng nhau. Trên điện thoại có lối mở agent theo tên bàn và tùy chọn phóng to từng bước trong sơ đồ. Gợi ý Query chỉ điền bản nháp.
+
+Đã kiểm tra trên Chrome local bằng dữ liệu mẫu. TypeScript, ESLint, build standalone, 229 kiểm thử Vitest và 14 kiểm thử Playwright trong agent-library và workspace-nav đều đạt. Kiểm tra thêm luồng đăng nhập demo từ trang chủ, từ chối mật khẩu sai, chuyển sang 2D khi thiếu WebGL, bàn phím, giảm chuyển động, giao diện tối và 72 tổ hợp bố cục gồm 9 kích thước từ 320 đến 1440 px, 2 ngôn ngữ và 4 màn hình. Các phép đo tràn ngang của nhóm điều khiển chính đều đạt.
+
+Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên thiết bị. Hai component Recorder đổi tên thành WorkbookView.tsx và JournalView.tsx để tránh việc Windows phân giải nhầm sang workbook.ts và journal.ts. Chưa kiểm tra đồng bộ tài khoản, Enterprise hoặc máy chủ dự án. Chưa triển khai.
+
 ## Đăng nhập công khai · 23/12/2026
 
 Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ngữ. Đã gỡ liên kết vào với tư cách khách và cập nhật kiểm thử giao diện, chuyển ngôn ngữ và thử lại khi tải cảnh 3D thất bại. Đã kiểm tra mã nguồn. Chưa chạy Playwright trên máy chủ dự án do chưa xác minh được khóa SSH.
