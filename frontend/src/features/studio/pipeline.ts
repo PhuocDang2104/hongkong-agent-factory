@@ -1,3 +1,4 @@
+import { policyDigest, type PolicyPlan } from './policyBrief'
 import { runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Bank } from './bank'
 import type { Edge, Node } from '@xyflow/react'
@@ -10,6 +11,7 @@ import {
 
 export const catalog = {
   ...vnptSkills,
+  hitl: ['Human-in-the-loop', 'Human approval', '#b46205'],
   x: ['X', 'Sample posts', '#121823'],
   facebook: ['Facebook', 'Sample posts', '#1877ec'],
   rss: ['RSS feed', 'Sample stories', '#e77412'],
@@ -33,7 +35,7 @@ export type Skill = keyof typeof catalog
 export type Choice = Exclude<Skill, 'recipe'> | Recipe
 export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string; channel?: Channel }, 'skill'>
 export type Graph = { nodes: Block[]; edges: Edge[] }
-export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[] }
+export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[]; waiting?: string }
 const samples: Partial<Record<Skill, string>> = {
   x: '#Robotics | Cedar unveils a tactile gripper\n#Energy | North Pier pilots salt batteries\n#Robotics | Orion releases a warehouse rover',
   facebook:
@@ -220,7 +222,18 @@ export function checkGraph(graph: Graph) {
   return order
 }
 
-export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies']): Execution {
+export function policyWorkflow(plan:PolicyPlan):Graph {
+  const vi=plan.lang==='vi'
+  const nodes=[
+    block('operation',0,140,vi?'Chính sách ACB':'ACB policies'),
+    block('unique',215,140,vi?'Loại trùng':'Deduplicate'),
+    {...block('documentSummary',430,140,vi?'Tổng hợp quy định':'Summarise policies',plan.depth),id:'policy-digest'},
+    block('output',645,140,vi?'Tài liệu HTML':'HTML document'),
+  ]
+  return {nodes,edges:nodes.slice(1).map((n,i)=>wire(nodes[i].id,n.id))}
+}
+
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = []): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -231,8 +244,15 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       .map((e) => graph.nodes.find((n) => n.id === e.source)!)
     const model = parents.find((n) => n.data.skill === 'model')
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
+    if (skill === 'hitl' && !approved.includes(id)) {
+      // A review has input, but no outgoing value until explicitly approved.
+      if (rows.length > 500) throw Error('Too many items. Add a limit before review.')
+      values[id] = rows
+      return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
+    }
     let result = rows
-    if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
+    if(skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
+    else if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context') result = context
     else if (isSource(skill))
       result = text
@@ -289,10 +309,28 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
   return { order, values, lines: values[order[order.length - 1]] }
 }
 
+export function requireApproval(graph:Graph, source:string):Graph {
+  const task=graph.nodes.find(n=>n.id===source)
+  if(!task || task.data.skill==='hitl'||task.data.skill==='model') throw Error('Select a task that produces rows.')
+  const terminal=task.data.skill==='output'
+  const next=graph.edges.filter(e=>terminal?e.target===source:e.source===source)
+  if(next.some(edge=>graph.nodes.some(n=>n.id===(terminal?edge.source:edge.target)&&n.data.skill==='hitl'&&n.id.startsWith(terminal?'final-':'hitl-'))))
+    throw Error('This task already requires approval.')
+  if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
+  const {x,y}=task.position
+  const gate=block('hitl',x+(task.data.skill==='analyze'?260:195),y)
+  gate.id=(terminal?'final-':'hitl-')+crypto.randomUUID()
+  const edges=graph.edges.map(e=>!next.includes(e)?e:terminal?wire(e.source,gate.id):wire(gate.id,e.target))
+  edges.push(terminal?wire(gate.id,source):wire(source,gate.id))
+  return {nodes:[...graph.nodes,gate],edges}
+}
+
 export function removeSkill(graph: Graph, id: string): Graph {
-  const node = graph.nodes.find((n) => n.id === id)!
-  if (['output', 'operation', 'context'].includes(node.data.skill))
-    throw Error('This step belongs to the workflow.')
+  if(!graph.nodes.some(n=>n.id===id))return graph
+  const final=graph.edges.find(e=>e.target===id&&e.source.startsWith('final-')&&graph.nodes.some(n=>n.id===e.source&&n.data.skill==='hitl'))
+  if(final)return removeSkill(removeSkill(graph,final.source),id)
+  const linked=graph.edges.find(e=>e.source===id&&e.target.startsWith('hitl-')&&graph.nodes.some(n=>n.id===e.target&&n.data.skill==='hitl'))
+  if(linked) return removeSkill(removeSkill(graph,linked.target),id)
   const incoming = graph.edges.filter(
     (e) => e.target === id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )
@@ -303,20 +341,8 @@ export function removeSkill(graph: Graph, id: string): Graph {
       if (!edges.some((e) => e.source === before.source && e.target === after.target))
         edges.push(wire(before.source, after.target))
     }
-  let next = { nodes: graph.nodes.filter((n) => n.id !== id), edges }
-  for (const { target } of outgoing) {
-    const child = next.nodes.find((n) => n.id === target)
-    if (
-      child &&
-      ['extract', 'parse', 'vision'].includes(child.data.skill) &&
-      !next.edges.some((e) => e.target === target)
-    )
-      next = removeSkill(next, target)
-  }
-  return {
-    ...next,
-    nodes: next.nodes.filter((n) => n.data.skill !== 'model' || next.edges.some((e) => e.source === n.id)),
-  }
+  // Leave adjacent skills on the canvas for reconnection, including detached models.
+  return {nodes:graph.nodes.filter(n=>n.id!==id),edges}
 }
 
 export function addSkill(
@@ -333,7 +359,13 @@ export function addSkill(
     graph.nodes.find((n) => !source && vnptOutput(n.data.skill)) ??
     graph.nodes.find((n) => n.data.skill === 'output')!
   const target = skill === 'model' ? graph.nodes.find((n) => n.data.skill === 'analyze') : near
-  if (!target) throw Error('Add an LLM agent before adding a model.')
+  const node = block(skill, 0, 0, undefined, text)
+  node.id = id ?? skill + '-' + crypto.randomUUID()
+  if (!target) {
+    if(skill==='model')throw Error('Add an LLM agent before adding a model.')
+    node.position=position??{x:0,y:graph.nodes.length?Math.max(...graph.nodes.map(n=>n.position.y))+158:0}
+    return {...graph,nodes:[...graph.nodes,node]}
+  }
   if (
     skill === 'model' &&
     graph.edges.some(
@@ -344,8 +376,6 @@ export function addSkill(
   }
   const { x, y } = target.position
   const lowest = Math.max(...graph.nodes.filter((n) => n.position.x < 150).map((n) => n.position.y), 0)
-  const node = block(skill, 0, 0, undefined, text)
-  node.id = id ?? skill + '-' + crypto.randomUUID()
   node.position = position ?? (source ? { x: 0, y: lowest + 158 } : { x, y })
   const parents = graph.edges.filter(
     (e) => e.target === target.id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
@@ -398,6 +428,17 @@ export function insertChoice(graph: Graph, choice: Choice, position?: { x: numbe
 export class UnknownGraphEdit extends Error {}
 export function promptChange(graph: Graph, value: string): [Graph, string] {
   const key = clean(value.trim())
+  if (/\b(hitl|human[ -]in[ -]the[ -]loop|human approval|phe duyet thu cong)\b/.test(key)) {
+    const previous = graph.nodes.find(n => n.data.skill === 'hitl')
+    if (/^(remove|delete|drop|bo |xoa)/.test(key)) {
+      if (!previous) throw Error('That step is not on the canvas.')
+      return [removeSkill(graph,previous.id),'Removed the approval step from this draft.']
+    }
+    const after=key.split(/\b(?:after|sau)\s+/)[1]?.replace(/\s*[.!?]$/,'').trim()
+    const task=after && graph.nodes.find(n=>[n.id,n.data.skill,title(n)].some(name=>clean(name.toLowerCase())===after))
+    if(after&&!task) throw Error('Choose a task on this canvas for human review.')
+    return [task?requireApproval(graph,task.id):insertChoice(graph,'hitl'),'Added Human-in-the-loop. Run the workflow to review the preceding task.']
+  }
   const format =
     key === 'show original text' || key === 'hien van ban goc'
       ? 'Original'
@@ -437,7 +478,7 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
               (/duplicates?|trung lap/.test(key) ? 'unique' : /chatgpt/.test(key) ? 'model' : undefined))
   if (!skill) throw new UnknownGraphEdit('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
   const current = graph.nodes.find((n) => n.data.skill === skill)
-  if (remove && skill !== 'unique') {
+  if (remove && (skill !== 'unique' || /\bunique\b/.test(key))) {
     if (!current) throw Error('That step is not on the canvas.')
     return [removeSkill(graph, current.id), 'Removed ' + title(current) + '.']
   }

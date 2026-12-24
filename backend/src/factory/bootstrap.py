@@ -101,6 +101,11 @@ def vnpt_recognizers() -> dict[str, Recognizer]:
     return services
 
 
+def workflow_advisor():
+    from .adapters.models.workflow_assistant import WorkflowAdvisor
+    return WorkflowAdvisor()
+
+
 def shared_studio(engine):
     from .adapters.models.supplier import OpenAISupplier
     from .adapters.sql.studio import PgStudio

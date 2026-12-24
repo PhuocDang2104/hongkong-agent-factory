@@ -10,7 +10,7 @@
 .scene-shell .directory {
   flex-shrink: 0;
 }
-.world canvas:focus-visible {
+.world canvas:focus-visible:not([data-pointer-focus]) {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }

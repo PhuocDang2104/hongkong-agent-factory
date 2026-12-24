@@ -526,6 +526,16 @@ test('office @ux guest can visit Studio then return to PA and My agents',async({
   await p.locator('.pa-top-tools summary').click()
   await link(p,'Mở Studio').click()
   await expect(p.locator('.studio .query-trigger')).toBeVisible({timeout:32000})
+  const caption=p.locator('.studio .assistant-float span')
+  await expect(caption).toHaveText('Trợ lý')
+  await expect(caption).toBeVisible()
+  await p.evaluate(()=>document.fonts.ready)
+  const lines=await caption.evaluate(el=>{
+    const range=document.createRange()
+    range.selectNodeContents(el)
+    return range.getClientRects().length
+  })
+  expect(lines).toBe(1)
   await tap(p,'Tạo agent')
   await expect(p.locator('.pa-greeting')).toBeVisible()
   await link(p,'Agent của tôi').click()

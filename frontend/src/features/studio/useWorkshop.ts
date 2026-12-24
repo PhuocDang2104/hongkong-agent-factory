@@ -1,7 +1,12 @@
+import type { RefObject } from 'react'
+import type { WorkflowDraft } from './Workflows'
+import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
+import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
 import { supplierQuery } from './supplier/query'
+import { cancelIntake, intakeChoices, policyRequest, policySpec, policyTurn, promptLanguage, type Intake, type PolicyPlan } from './policyBrief'
 import { maskLocal } from './supplier/privacy'
 import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
@@ -10,8 +15,9 @@ import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet 
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
+import { confirmBuild, directCommand, disconnected, policyAction } from './discovery'
 import { deskPresets } from './presets'
-import { agentGuide, type AgentView } from './agentGuide'
+import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
 import {
   advance,
@@ -73,6 +79,9 @@ export function withLegacyChat(s: Session): Session {
   }
 }
 const exampleKey = storageKey + '.radar'
+function exampleRemoved(){
+  try { return localStorage.getItem(exampleKey+'.removed')==='1' } catch { return false }
+}
 function readExample() {
   const saved = readItems<Message>(exampleKey, m => !!m && ['Query','You'].includes(m.role) && typeof m.text === 'string')
   return saved.length ? saved : withLegacyChat(starter).messages
@@ -81,9 +90,12 @@ function emptyDraft(sessions: Session[], drafts: Record<string,string> = {}) {
   return sessions.find(s => !s.versions.length && !s.messages.length && !s.skills?.length && !drafts[s.id]?.trim())
 }
 function provision(sessions: Session[], tasks: readonly Extra[]) {
-  for (const [i, { action, title, request }] of deskPresets(tasks).entries()) {
+  // Retire only the old built-in desk. Retain receipts and user-built workflows.
+  const retired = sessions.findIndex(s => s.id === 'acb-sourcing')
+  if (retired >= 0) sessions.splice(retired, 1)
+  for (const [i, { action, title, request }] of deskPresets(tasks).filter(p => p.action !== 'sourcing').entries()) {
     const id = 'acb-' + action
-    if (sessions.some(s => s.id === id)) continue
+    if (account?.read('deleted:'+id)||sessions.some(s => s.id === id)) continue
     const spec = { ...template(request), title }
     const started = Date.now() / 1000 - 3600 + i * 60
     let s: Session = { id, kind: 'agent', deskSince: i + 1,
@@ -92,26 +104,32 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
     for (let step = 1; step <= count; step++) s = advance(s, started + step)
     sessions.push(s)
   }
-  if (account && !tasks.length && !sessions.some(s => s.id === supplierId)) {
+  if (account && !account.read('deleted:'+supplierId) && !tasks.length && !sessions.some(s => s.id === supplierId)) {
     const request = 'Track supplier status and prepare reminders for human review'
     const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:'Supplier Status Tracker' }
     // Identical initial revision even if two employees open the account at once.
     const started = 1797984000
-    sessions.push({id:supplierId,kind:'agent',deskSince:4,messages:[],
+    sessions.push({id:supplierId,kind:'agent',deskSince:3,messages:[],
       versions:[{spec,request,started,checkpoints:Array.from({length:count},(_,i)=>started+i+1)}]})
   }
 }
-export function useWorkshop(data: Studio, now: number, startBlank = false) {
+export function useWorkshop(data: Studio, now: number, startBlank = false, canvas?:RefObject<WorkflowDraft|undefined>) {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
-  const firstDesk = 'acb-' + (tasks[0] ?? 'sourcing')
+  const firstDesk = 'acb-' + (tasks[0] ?? 'banking')
+  const [hideDemo,hide]=useState(()=>!account && exampleRemoved())
+  const firstAvailable=(sessions:Session[])=>{
+    if(!sessions.length)sessions.push(newSession())
+    const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
+    return {sessions,current:target.id,version:target.versions.length}
+  }
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
       provision(sessions,tasks)
-      if (!startBlank) return { sessions, current: firstDesk, version: 1 }
+      if (!startBlank) return firstAvailable(sessions)
     }
-    if (!startBlank) return { sessions, current: starter.id, version: 1 }
+    if (!startBlank) return hideDemo?firstAvailable(sessions):{ sessions, current: starter.id, version: 1 }
     const draft = emptyDraft(sessions) ?? newSession()
     return {
       sessions: sessions.includes(draft) ? sessions : [draft, ...sessions],
@@ -143,11 +161,13 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     try { localStorage.setItem(exampleKey, JSON.stringify(example)) } catch { persist(false) }
   }, [example, data.bank])
   const [saved, persist] = useState(true)
-  const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]
+  const sessions = data.bank || hideDemo ? w.sessions : [...w.sessions, { ...starter, messages: example }]
   const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
   const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000, vi)
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
-  const busy = building(session.versions.at(-1)) && !run.demo
+  const [thinking,wait]=useState<Record<string,string>>({})
+  const answering=thinking[session.id]
+  const busy = (building(session.versions.at(-1)) && !run.demo) || !!answering
   const last = useRef<string | undefined>(undefined)
   const previous = useRef(new Map<string,Session>())
   useEffect(() => {
@@ -185,16 +205,21 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
         const previous = old.sessions.find(s=>s.id===old.current)
         const version = selected && old.version === previous?.versions.length
           ? selected.versions.length : Math.min(old.version,selected?.versions.length ?? 1)
-        return {sessions,current:selected?.id ?? firstDesk,version}
+        return selected ? {sessions,current:selected.id,version} : firstAvailable(sessions)
       })
     })
     const sync = (e: StorageEvent) => {
+      if(e.key===exampleKey+'.removed' && e.newValue==='1'){
+        set(old=>old.current===starter.id?firstAvailable([...old.sessions]):old)
+        hide(true)
+      }
       if (e.key === recipeKey) storeRecipes(readRecipes())
       if (e.key === setKey) storeSets(readSets())
       if (e.key !== storageKey || !e.newValue) return
       const newer = loadWorkspace()
       set((old) => {
         const selected = newer.sessions.find((s) => s.id === old.current)
+        if(!selected && exampleRemoved())return firstAvailable(newer.sessions)
         // Keep a second tab on its chosen version while refreshing its thread.
         const copy = {
           sessions: newer.sessions,
@@ -215,7 +240,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       set((old) => ({ ...old, sessions: old.sessions.map((s) => {
         const v = s.versions.at(-1)
         // Replicas advancing the same synthetic checkpoint produce identical data.
-        return advance(s, account && v ? v.started + .7 * (v.checkpoints.length + 1) : time)
+        return advance(s, account && v ? v.started + .7 * (v.checkpoints.length + 1) : time,data.bank)
       }) }))
     }, 700)
     return () => clearInterval(tick)
@@ -252,7 +277,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     const skills = current.some(matches) ? current.filter(s => !matches(s)) : [...current, choice]
     planSkills(skills)
   }
-  function build(spec: Definition, request: string, text: string, base: Session) {
+  function build(spec: Definition, request: string, text: string, base: Session, policy?:PolicyPlan, answer=request) {
     if (issue(spec) || busy) return
     const time = Date.now() / 1000
     const seed = base.id === starter.id ? newSession() : base
@@ -260,30 +285,150 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     const version = s.versions.length + 1
     push({
       ...s,
+      intake:undefined,
+      ...(policy ? {kind:'agent' as const,automatic:true} : {}),
       deskSince: s.versions.length ? (s.deskSince ?? time) : time,
-      versions: [...s.versions, { spec, request, started: time, checkpoints: [] }],
+      versions: [...s.versions, { spec, request, policy, started: time, checkpoints: [] }],
       messages: [
         ...s.messages,
-        { role: 'You', text: request, version, time },
-        { role: 'Query', text: 'Building v' + version + '. ' + text, version, time },
+        { role: 'You', text: answer, version, time },
+        { role: 'Query', text: policy ? text : 'Building v' + version + '. ' + text, version, time },
       ],
     })
+  }
+  const [offers,offer]=useState<Record<string,ChangeSet|undefined>>({})
+  const [undos,remember]=useState<Record<string,ChangeSet|undefined>>({})
+  const id=session.id
+  const t=(v:string,e:string)=>vi?v:e
+  const stale=t('Canvas đã thay đổi. Hãy kiểm tra lại trước khi sửa.','The canvas changed. Review the current draft and try again.')
+  const clearOffer=()=>offer(old=>({...old,[id]:undefined}))
+  function readCanvas():Canvas|undefined{
+    if(account && id===supplierId)return {config:account.read<Config>('supplierConfig')??defaults,
+      positions:account.read<NodePositions>('supplierPositions')??{}}
+    const graph=canvas?.current
+    if(graph?.id===id)return {graph:graph.graph}
+  }
+  function recordTurn(prompt:string,text:string,changes:Record<string,unknown>={}){
+    const time=Date.now()/1000,version=session.versions.length
+    const next:Session={...session,messages:[...session.messages,
+      {role:'You',text:maskLocal(prompt),time,version},{role:'Query',text,version,time}]}
+    const saved=account?.write({...changes,['session:'+id]:next})
+    if(saved)void saved.then(persist)
+    if(run.demo)chat(next.messages)
+    else push(next)
+    draft(old=>maskLocal((old[id]??'').trim())===prompt?{...old,[id]:''}:old)
+    return saved??Promise.resolve(true)
+  }
+  function applyDraft(change:ChangeSet,prompt:string,reply?:string){
+    if(busy)return Promise.resolve(false)
+    const {before,after,text}=change
+    clearOffer()
+    try{
+      if(!equal(before,readCanvas()))throw Error(stale)
+      const store=account
+      const changes:Record<string,unknown>={}
+      if(after.config){
+        const phase=store?.read<Tracker>('tracker')?.phase
+        if(phase&&['checkpoint','review','drafts'].includes(phase))
+          throw Error(t('Hoàn tất lượt duyệt trước khi sửa bản nháp.','Finish the current review before editing the draft.'))
+        changes.supplierConfig=after.config
+        if(after.positions)changes.supplierPositions=after.positions
+      }else{
+        if(!canvas?.current||canvas.current.id!==id)throw Error(stale)
+        canvas.current.apply(after.graph)
+        changes['flow:'+id]=after.graph
+      }
+      const saved=recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
+      remember(old=>({...old,[id]:{before:after,after:before,text}}))
+      return saved
+    }catch(error){void recordTurn(prompt,(error as Error).message);return Promise.resolve(false)}
+  }
+  function undoEdit(prompt=t('Hoàn tác','Undo')){
+    const change=undos[id]
+    if(!change)return
+    if(equal(change.before,readCanvas()) && (change.before.config
+        ? change.after.config && account?.canUndoTracker(change.after.config) && account.travelTracker(false)
+        : canvas?.current?.id===id && canvas.current.undo())){
+      clearOffer()
+      remember(old=>({...old,[id]:undefined}))
+      recordTurn(prompt,t('Đã hoàn tác','Undone')+' · **'+change.text+'**.')
+      return
+    }
+    clearOffer()
+    remember(old=>({...old,[id]:undefined}))
+    recordTurn(prompt,stale)
+  }
+  // A slow answer belongs to the originating conversation, even after changing tabs.
+  function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView,discover=false) {
+    const store=account
+    const id=base.id
+    const safe=maskLocal(prompt)
+    const version=base.versions.length
+    const scope=!discover && intake?.kind==='policy'
+    const before=scope||discover?undefined:readCanvas()
+    const initial=store?.read<Session>('session:'+id)
+    draft(prev=>({...prev,[session.id]:''}))
+    if(id!==session.id)push(base)
+    wait(previous=>({...previous,[id]:safe}))
+    void (async()=>{
+      try {
+        const lang=scope && intake ? intake.lang : vi?'vi':'en'
+        const response=await store?.assist(id,safe,lang,discover?'discover':scope?'scope':'ask',
+          discover?undefined:canvasOutline(view,id,vi))
+        if(response?.edits && before && !scope){
+          if(!equal(readCanvas(),before)||!equal(initial?.messages,store?.read<Session>('session:'+id)?.messages))text=stale
+          else try{
+            const proposal=compileEdits(before,response.edits,vi)
+            offer(prev=>({...prev,[id]:proposal}))
+            text=t('Mình đề xuất','Proposed change')+' · **'+proposal.text+'**. '+t('Bấm Áp dụng để sửa bản nháp.','Select Apply to update the draft.')
+          }catch(e){text=(e as Error).message}
+        }else if(response?.reply){
+          if(discover)intake=response.intake??base.intake
+          if(scope&&intake&&response.codes){
+            intake={...intake,codes:response.codes.length?response.codes:undefined,depth:response.depth??undefined}
+          }
+          text=response.reply
+        }
+      } catch { /* The local explanation remains available on a disconnected Studio. */ }
+      const time=Date.now()/1000
+      wait(previous=>{const next={...previous};delete next[id];return next})
+      set(old=>{
+        const latest=old.sessions.find(s=>s.id===id)
+        if(!latest || latest.versions.length!==version || !equal(latest.messages,base.messages))return old
+        if(discover && (!equal(latest.skills,base.skills)||!equal(latest.intake,base.intake)))return old
+        if(initial && !equal(initial,store?.read<Session>('session:'+id)))return old
+        const updated:Session={...latest,intake,messages:[...latest.messages,
+          {role:'You',text:safe,version,time},{role:'Query',text,version,time}]}
+        return {...old,sessions:old.sessions.map(s=>s.id===id?updated:s)}
+      })
+    })()
   }
   function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
     const prompt = value.trim()
     if (!prompt || busy) return
-    if (account && session.id === supplierId) {
-      const safe = maskLocal(prompt)
-      const result = supplierQuery(safe,account.read<Config>('supplierConfig') ?? defaults,vi)
-      const time = Date.now()/1000
-      const next: Session = {...session, messages:[...session.messages,
-        {role:'You',text:safe,time,version:1},{role:'Query',text:result.reply,time,version:1}]}
-      void account.write({['session:'+supplierId]:next,...(result.config ? {supplierConfig:result.config} : {})})
-      push(next)
-      draft(prev => ({...prev,[session.id]:''}))
-      return
-    }
     const key = clean(prompt)
+    clearOffer()
+    const before=run.revision?readCanvas():undefined
+    if(before&&!session.intake){
+      if(undos[id]&&/^(undo|hoan tac)[.!]?$/.test(key))return undoEdit(prompt)
+      if(offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
+      const op=directEdit(prompt,!!before.config)
+      if(op){
+        try { return applyDraft(compileEdits(before,[op],vi),prompt) }
+        catch(error){
+          if(!account||before.config)return recordTurn(prompt,(error as Error).message)
+          return consult(session,prompt,(error as Error).message,undefined,view)
+        }
+      }
+      if(account && mentionsReview(prompt))return consult(session,prompt,
+        t('Hãy nêu bước cần chỉnh, ví dụ “Thêm HITL vào Send”.','Name the step to edit, for example “Add HITL to Send”.'),undefined,view)
+    }
+    if (account && before?.config) {
+      const safe=maskLocal(prompt)
+      const result=supplierQuery(safe,before.config,vi)
+      if(!result.config)return consult(session,safe,result.reply)
+      return applyDraft({before,after:{...before,config:result.config},text:safe},safe,result.reply)
+    }
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]
     const rulesOnly = /\b(?:no |without |khong (?:can |dung )?)(?:an? )?llm\b/.test(key)
@@ -292,7 +437,62 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       ((start && (run.demo || !!requested || rulesOnly)) ||
         /^(?:new |a |an )?(?:agent|worker|service worker|tool)\b/.test(key))
 
-    const guide = agentGuide(prompt, view, vi) || (!fresh && editGraph?.(prompt))
+    const current = run.revision?.policy
+    const pending = session.intake
+    const clarify = (text:string, intake?:Intake, base=session) => {
+      const time=Date.now()/1000, version=base.versions.length
+      push({...base,intake,messages:[...base.messages,{role:'You',text:maskLocal(prompt),version,time},{role:'Query',text,version,time}]})
+      draft(prev=>({...prev,[session.id]:''}))
+    }
+    if (account && data.bank && !run.revision) {
+      if(pending && cancelIntake(prompt))return clarify(t('Đã hủy đề xuất. Chưa tạo agent.','Proposal cancelled. No agent was created.'))
+      if(pending?.kind==='proposal' && pending.spec && confirmBuild(prompt)){
+        const problem=issue(pending.spec)
+        if(problem)return clarify(problem)
+        const skills=[...(session.skills??[]),...(pending.skills??[]).filter(skill=>!session.skills?.includes(skill))]
+        if(skills.length>skillLimit)return clarify(t('Hãy bớt kỹ năng trước khi tạo agent.','Remove a skill before building.'),pending)
+        const report=reportFor(pending.request)
+        if(report && !data.bank.policies.some(p=>p.code===reports[report][0]))
+          return clarify(t('Tài khoản chưa có quyền xem nguồn này.','This register is outside your current workspace.'))
+        build(pending.spec,pending.request,pending.spec.title,{...session,skills},undefined,maskLocal(prompt))
+        draft(prev=>({...prev,[session.id]:''}))
+        return
+      }
+      const shortcut=!pending && !session.messages.length && directCommand(prompt,!!session.skills?.length)
+      if(!shortcut && !policyAction(prompt,data.bank,pending)){
+        const offline=disconnected(prompt,data.bank,vi,pending)
+        return consult(session,prompt,offline.text,offline.intake,undefined,true)
+      }
+    }
+    const launching = policyRequest(prompt) && (!run.revision || fresh || start)
+    const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)
+    if (pending?.kind==='policy'||launching||revise) {
+      const base=launching&&fresh&&!pending?newSession():session
+      const prior=pending?.kind==='policy'?pending:revise
+        ? {...current,kind:'policy' as const,request:run.revision!.request,lang:current!.lang}:undefined
+      const turn=policyTurn(prompt,data.bank?.policies??[],vi,prior)
+      if(turn.plan && prior){
+        build(policySpec(turn.plan),prior.request,turn.text,base,turn.plan,maskLocal(prompt))
+        draft(prev=>({...prev,[session.id]:''}))
+      } else if(account && turn.intake && !/\b[a-z]{2,8}-\d+\b/.test(key) &&
+        !(prior&&intakeChoices(prior,data.bank?.policies??[]).includes(prompt))){
+        consult(base,prompt,turn.text,turn.intake)
+      } else clarify(turn.text,turn.intake,base)
+      return
+    }
+    if(pending?.kind==='fields'&&!fresh&&!start){
+      const vn=pending.lang==='vi'
+      if(cancelIntake(prompt))return clarify(vn?'Đã hủy yêu cầu.':'Request cancelled.')
+      const fields=prompt.replace(/^(?:các )?(?:trường|cột|fields?|columns?)\s*[:=]?\s*/i,'')
+      if(!/[,;]/.test(fields))return clarify(vn?'Hãy cho mình ít nhất hai cột, cách nhau bằng dấu phẩy. Hoặc nhập “hủy”.':'List at least two fields separated by commas, or type “cancel”.',pending)
+      const result=query(pending.request+' with fields: '+maskLocal(fields))
+      if(!result.draft)return clarify(result.text,pending)
+      build(result.draft,pending.request,result.text,session,undefined,maskLocal(prompt))
+      draft(prev=>({...prev,[session.id]:''}))
+      return
+    }
+    const explanation=agentGuide(prompt,view,vi)
+    const guide = explanation || (!fresh && editGraph?.(prompt))
     const reply = guide ? { text: guide } : skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
     let created: Recipe | undefined
     if (!guide && skillRequest(prompt)) {
@@ -307,6 +507,23 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     const spec = reply.draft
     let text = reply.text
     const report = data.bank && spec && (!run.revision || fresh) && reportFor(prompt)
+    if(account && !fresh && run.revision && !created && (explanation || (!guide&&!spec))) {
+      return consult(session,prompt,text,undefined,view)
+    }
+    if (current && !fresh && !guide && !created) {
+      return clarify(current.lang==='vi'
+        ? 'Agent tổng hợp '+current.codes.join(', ')+'. Bạn có thể nhập “Đổi sang checklist” hoặc “Chỉ lấy MS-01” rồi xác nhận kế hoạch mới.'
+        : 'This agent covers '+current.codes.join(', ')+'. Try “Switch to checklist” or “Only MS-01” and confirm the new plan.')
+    }
+    if (spec && (!run.revision||fresh) && !report && !session.skills?.length &&
+      spec.fields.map(f=>f.name).join(',')==='Name,Owner,Date,Status,Notes' &&
+      !/\b(fields?|columns?|cot|truong|table|board|kanban|tracker|by topic|theo chu de)\b/.test(key)) {
+      const lang=promptLanguage(prompt,vi)
+      return clarify(lang==='vi'
+        ? 'Mình chưa xác định được nguồn cho tác vụ này. Nếu muốn quản lý bằng bảng nhập liệu, bạn cần những cột nào? Ví dụ “Mã hồ sơ, Hạn xử lý, Người phụ trách”. Bạn cũng có thể mô tả lại yêu cầu hoặc nhập “hủy”.'
+        : 'I could not identify a data source. If you want a manual register, which fields should it have? For example “Case ID, Due date, Owner”. You can also rephrase the request or type “cancel”.',
+        {kind:'fields',request:maskLocal(prompt),lang},fresh?newSession():session)
+    }
     if (report && data.bank && !data.bank.policies.some(p=>p.code===reports[report][0])) {
       const time = Date.now()/1000
       const version = session.versions.length
@@ -385,10 +602,30 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     sessions,
     run,
     busy,
+    answering,
+    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,
+      getView:undefined as (()=>AgentView|undefined)|undefined,
+      travel:(redo:boolean)=>id===supplierId?account?.travelTracker(redo):
+        canvas?.current?.id===id&&(redo?canvas.current.redo():canvas.current.undo()),
+      propose:(change:ChangeSet)=>offer(old=>({...old,[id]:change}))},
     // Signed-in users get the live status and retry controls from AccountSync.
     saved: !!account || saved,
     pick,
     restoreDesk,
+    forgetLocalAgent(id:string) {
+      if(account)return
+      if(id===starter.id){
+        try {
+          localStorage.setItem(exampleKey+'.removed','1')
+          localStorage.removeItem(exampleKey)
+        } catch { persist(false) }
+        hide(true)
+      }
+      set(old=>{
+        const sessions=old.sessions.filter(s=>s.id!==id)
+        return old.current===id?firstAvailable(sessions):{...old,sessions}
+      })
+    },
     recipes,
     saveRecipe,
     craft,

@@ -29,7 +29,7 @@ function RunCard({ at, label, trigger, version, status, children }: RunCardProps
       <summary>
         <Icon />
         <span>
-          <b>{ok ? t('Hoàn thành', 'Completed') : status === 'REVIEW' ? t('Cần kiểm tra', 'Review') : status === 'FAILED' ? t('Thất bại', 'Failed') : status}</b>
+          <b>{ok ? t('Hoàn thành', 'Completed') : status === 'REVIEW' ? t('Cần kiểm tra', 'Review') : status === 'REJECTED' ? t('Đã từ chối','Declined') : status === 'FAILED' ? t('Thất bại', 'Failed') : status}</b>
           <small>{stateLabel(trigger, vi)}{version ? ' · v' + version : ''}</small>
           <time dateTime={date.toISOString()}>{date.toLocaleString(vi ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium' })}</time>
           <span>{label}</span>

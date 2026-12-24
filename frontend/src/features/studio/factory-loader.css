@@ -1,11 +1,28 @@
-.factory-loader {
+/* Load the same face before the workspace bundle opens and in the Studio header. */
+@font-face {
+  font-family: 'ATOMS Grotesk';
+  src: url('../../../landing-kit/landing/assets/grotesk.woff2') format('woff2');
+  font-display: swap;
+}
+.factory-loader, .factory-start {
   --paper: #fff;
-  --wash: #eaf3ff;
-  --dots: #c8d9f5;
-  --ink: #10151f;
-  --copy: #515f74;
-  --blue: #215cf4;
-  --track: #dbe6f8;
+  --ink: #1d1d1f;
+  --copy: #646469;
+  --track: #e6e6e9;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/1.5 'Inter Variable', system-ui, sans-serif;
+  letter-spacing: -.014em;
+  overflow: auto;
+}
+.factory-loader.night, .factory-start.night {
+  --paper: #080809;
+  --ink: #f5f5f7;
+  --copy: #afafb4;
+  --track: #343436;
+  color-scheme: dark;
+}
+.factory-loader {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -16,32 +33,10 @@
   border: 0;
   outline: none;
   padding: 0;
-  background: radial-gradient(ellipse 44% 52% at 50% 42%, var(--wash), transparent 85%), var(--paper);
-  color: var(--ink);
-  overflow: auto;
-  font: 400 15px/1.4 'Inter Variable', system-ui, sans-serif;
-  letter-spacing: -.02em;
   cursor: progress;
 }
 .factory-loader::backdrop { background: transparent }
-.factory-loader.night {
-  --paper: #090b10;
-  --wash: #112244;
-  --dots: #364665;
-  --ink: #f7faff;
-  --copy: #b4c4e0;
-  --blue: #6599ff;
-  --track: #25324b;
-}
-.factory-loader::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, var(--dots) 1px, transparent 1.2px) center / 16px 16px;
-  mask-image: radial-gradient(ellipse at center, transparent 18%, #0009 100%);
-  pointer-events: none;
-}
-.factory-arrival {
+.factory-arrival, .factory-start {
   position: relative;
   min-height: 100%;
   display: flex;
@@ -49,77 +44,61 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 16px 16px 9svh;
+  padding: 20px 16px max(60px, 9svh);
   text-align: center;
 }
-.factory-orbits {
-  width: clamp(96px, min(34vw, 21svh), 190px);
-  height: auto;
-  overflow: visible;
-  color: var(--blue);
+.factory-brand {
+  display: flex;
+  align-items: center;
+  gap: .2em;
+  font: 400 clamp(36px, min(11vw, 8svh), 50px)/1 'ATOMS Grotesk', sans-serif;
+  letter-spacing: -.045em;
 }
-.factory-orbits .orbit-track {
-  stroke: currentColor;
-  stroke-width: 4;
-  opacity: .2;
-}
-.factory-orbits .orbit-comet {
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-dasharray: 32 18;
-  stroke-linecap: round;
-}
-.factory-orbits .reverse { stroke-dashoffset: 25 }
-.factory-arrival strong {
-  color: inherit;
-  font-size: clamp(30px, 4.7svh, 46px);
-  font-weight: 590;
-  line-height: 1;
-  letter-spacing: -.065em;
+.factory-brand strong { font: inherit; letter-spacing: inherit; color: inherit }
+.factory-brand img { display: block; width: 1.22em; height: 1.22em }
+.factory-loader:not(.night) .factory-brand img, .factory-start:not(.night) .factory-brand img {
+  filter: brightness(0);
 }
 .factory-meter {
-  width: min(55vw, 216px);
+  width: min(60vw, 234px);
   height: 4px;
-  margin: clamp(22px, 4svh, 38px) 0 14px;
+  margin: clamp(22px, 3.5svh, 30px) 0 14px;
   background: var(--track);
-  border-radius: 3px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .factory-fill {
   height: 100%;
   overflow: hidden;
   border-radius: inherit;
-  background: var(--blue);
+  background: var(--ink);
   transform-origin: left;
   transform: scaleX(var(--loaded, .12));
 }
-.factory-arrival [role=status] { color: var(--copy) }
+.factory-arrival [role=status], .factory-start > span { color: var(--copy) }
 .factory-alternative:not([hidden]) {
   position: absolute;
-  bottom: 5svh;
+  top: calc(100% - max(56px, 9svh));
+  padding: 10px 16px;
   font: inherit;
-  color: var(--blue);
+  color: var(--ink);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-@keyframes factory-orbit { from { stroke-dashoffset: 0 } to { stroke-dashoffset: -50 } }
-@keyframes factory-sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+.factory-start { height: 100dvh; gap: 22px }
+.factory-start button {
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .factory-loader:not(.still) .orbit-comet { animation: factory-orbit 1.6s linear infinite }
-  .factory-loader:not(.still) .reverse { animation-direction: reverse; animation-delay: -.8s }
   .factory-loader:not(.still) .factory-fill {
-    will-change: transform;
     transition: transform var(--fill-time, .35s) cubic-bezier(.2,.55,.5,1);
   }
   @starting-style {
     .factory-loader:not(.still) .factory-fill { transform: scaleX(0) }
-  }
-  .factory-loader:not(.still) .factory-fill::after {
-    content: '';
-    display: block;
-    height: 100%;
-    background: linear-gradient(90deg, transparent 15%, #ffffffad, transparent 85%);
-    animation: factory-sweep 1.05s linear infinite;
   }
 }

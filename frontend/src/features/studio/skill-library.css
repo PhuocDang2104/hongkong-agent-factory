@@ -1,7 +1,7 @@
 .studio .skill-library { container-name: skillspace workspace }
 .skill-library .work-tools { gap: 9px; flex-wrap: wrap }
 .skill-library .work-tools button, .skill-actions button {
-  padding: 7px 12px; gap: 6px; font-weight: 600; font-size: 13px; min-height: 36px;
+  padding: 7px 15px; gap: 6px; font-weight: 520; font-size: 13px; min-height: 36px; border-radius: 999px;
 }
 .skill-library .work-tools .primary { margin-left: auto }
 .skill-library .new-set, .skill-actions button:not(.primary) { border: 1px solid var(--edge); background: var(--surface); color: var(--ink) }
@@ -9,27 +9,37 @@
 .skill-browser h3, .tile-head, .set-heading, .library-dialog .row {
   display: flex; gap: 8px; align-items: center;
 }
-.skill-categories { flex-wrap: wrap; padding-bottom: 6px }
-.studio .skill-categories button { font-size: 13px; font-weight: 550; padding: 8px 15px; background: var(--surface); color: var(--sub); border: 1px solid var(--edge); border-radius: 20px }
-.studio .skill-categories button:is(:hover,[aria-pressed=true]) { background: var(--hover); color: var(--primary); border-color: var(--primary) }
-.skill-browser h3 { color: var(--sub); font-size: 16px; letter-spacing: -.3px; margin: 21px 0 12px }
+.skill-categories {
+  gap: clamp(12px, 2.3cqi, 30px); overflow-x: auto; scrollbar-width: thin;
+  box-shadow: inset 0 -1px var(--edge); margin-bottom: 24px;
+}
+.studio .skill-categories button {
+  flex: none; font-size: 14px; font-weight: 490; padding: 9px 1px 13px; color: var(--sub);
+  border-bottom: 2px solid transparent; border-radius: 0;
+}
+.studio .skill-categories button:focus-visible { outline-offset: -3px }
+.studio .skill-categories button:is(:hover,[aria-pressed=true]) { background: transparent; color: var(--ink) }
+.studio .skill-categories button[aria-pressed=true] { border-color: currentColor; font-weight: 600 }
+.skill-browser h3 { color: var(--ink); text-transform: none; font-weight: 590; font-size: 19px; letter-spacing: -.035em; margin: 29px 0 13px }
 .skill-browser h3 span, .set-heading span { color: var(--sub); font-size: 12px; font-weight: 500 }
-.tool-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(245px,100%), 1fr)); gap: 12px }
+.tool-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(218px,100%), 1fr)); gap: 14px }
 .studio .choose-tool {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; min-width: 0;
-  background: var(--surface); border: 1px solid var(--edge); padding: 15px; gap: 7px;
-  border-radius: 15px; color: var(--ink); box-shadow: 0 2px 6px #19396006; overflow-wrap: anywhere;
+  background: var(--surface); border: 1px solid transparent; padding: 18px; gap: 6px;
+  border-radius: 18px; color: var(--ink); box-shadow: var(--paper); overflow-wrap: anywhere;
+  transition: box-shadow .2s, border-color .2s;
 }
-.studio .choose-tool:is(:hover, :focus-visible) { border-color: var(--primary); background: var(--surface) }
+.studio.evening .choose-tool { background: var(--surface2) }
+.studio .choose-tool:is(:hover, :focus-visible) { border-color: var(--edge); box-shadow: var(--lift) }
 .choose-tool:hover .tile-head > svg { color: var(--primary) }
 .tile-head { width: 100%; margin-bottom: 6px; color: var(--sub) }
 .tile-head > svg { flex: none; width: 16px; margin-left: auto }
 .tile-head small { font-size: 11px; text-align: left; font-weight: 550; line-height: 1.3 }
-.tool-glyph { flex: none; display: inline-grid; place-items: center; height: 42px; min-width: 42px; padding: 0 9px; background: var(--surface2); border-radius: 11px; color: var(--primary) }
+.tool-glyph { flex: none; display: inline-grid; place-items: center; height: 38px; min-width: 38px; padding: 0 8px; background: var(--page); border-radius: 11px; color: var(--primary) }
 .tool-glyph > svg { width: 22px; height: 22px }
-.tool-glyph:has(> .network-logo) { padding: 0 5px }
-.tool-glyph .network-logo, .skill-lead .network-logo { --logo-size: 27px }
-.studio .choose-tool strong { font-size: 15px; letter-spacing: -.02em; font-weight: 650 }
+.tool-glyph:has(> .network-logo) { padding: 0; background: none }
+.tool-glyph .network-logo, .skill-lead .network-logo { --logo-size: 31px }
+.studio .choose-tool strong { font-size: 16px; letter-spacing: -.024em; font-weight: 590 }
 .tool-detail { font-size: 13px; color: var(--sub); line-height: 1.5; font-weight: 400; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 .library-dialog .row { justify-content: space-between }
 .library-dialog .row h2 { font-size: 20px; letter-spacing: -.04em; overflow-wrap: anywhere }
@@ -73,11 +83,11 @@
   margin: auto;
   background: var(--surface);
   border: 1px solid var(--edge);
-  border-radius: 17px;
-  padding: 20px; font-size: 13px;
+  border-radius: 24px;
+  padding: 25px; font-size: 14px;
   box-shadow: var(--lift);
 }
-.library-dialog::backdrop { background: #061e3c70 }
+.library-dialog::backdrop { background: #14141640; backdrop-filter: blur(5px) }
 .library-dialog p { margin: 14px 0 20px; line-height: 1.6; overflow-wrap: anywhere }
 .library-dialog .confirm-delete { background: #c63548 }
 .library-dialog .skill-maker { border: 0; background: none; padding: 0; font-size: 13px }
@@ -99,13 +109,31 @@
 @container skillspace (max-width: 650px) {
   .studio .skill-library .work-tools { display: flex; padding: 10px 14px; gap: 7px }
   .skill-library .work-tools h2 { border: 0; margin: 0; padding: 0; font-size: 15px }
-  .skill-library .work-tools button, .skill-actions button, .studio .skill-categories button { font-size: 12px; padding-inline: 8px; gap: 4px }
-  .skill-categories { gap: 6px }
+  .skill-library .work-tools button, .skill-actions button { font-size: 12px; padding-inline: 8px; gap: 4px }
+  .skill-categories { gap: 18px; margin-bottom: 14px }
+  .studio .skill-categories button { font-size: 13px; padding-bottom: 10px }
+  .skill-browser h3 { margin: 20px 0 10px; font-size: 17px }
   .skill-library .work-tools button svg { display: none }
   .library-dialog input, .library-dialog .skill-maker input, .library-dialog .skill-maker textarea { font-size: 16px }
-  .studio .library-dialog { padding: 14px }
+  .studio .library-dialog { padding: 18px }
   .skill-io { gap: 4px }
   .skill-io > div { padding: 9px }
+}
+@container skillspace (max-width: 490px) {
+  .skill-categories { justify-content: space-between; gap: 6px }
+  .skill-categories button span { display: none }
+  .skill-categories button::after { content: attr(data-short) }
+  .studio .skill-categories button { min-height: 40px; font-size: clamp(12px, 3.7cqi, 13px) }
+  .tool-options { gap: 9px }
+  .studio .choose-tool {
+    display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: start;
+    padding: 14px; gap: 2px 13px;
+  }
+  .studio .choose-tool .tile-head { display: contents }
+  .studio .choose-tool .tile-head > svg { display: none }
+  .studio .choose-tool .tool-glyph { grid-row: 1 / span 3 }
+  .studio .choose-tool :is(strong, small, .tool-detail) { grid-column: 2 }
+  .studio .choose-tool strong { font-size: 15px }
 }
 @container skillspace (max-width: 410px) {
   .studio .skill-library .work-tools h2 { flex-basis: 100% }

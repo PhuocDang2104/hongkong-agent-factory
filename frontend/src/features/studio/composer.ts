@@ -152,7 +152,7 @@ function explain(d: Definition, q: string): Reply {
     }
   if (/upgrade|improve|suggest|nang cap|de xuat/.test(q))
     return {
-      text: 'Try “Add a priority field”, “Switch to a board”, “Add fields: Owner, Deadline:date” or “Change the theme to teal”. Edit settings lets you fine-tune types and modules.',
+      text: 'Try “Add a priority field”, “Switch to a board”, “Add fields: Owner, Deadline:date” or “Change the theme to teal”. Type /settings to fine-tune types and modules.',
     }
   if (/data|safe|database|privacy|du lieu/.test(q))
     return {
@@ -258,7 +258,7 @@ export function query(prompt: string, current?: Definition): Reply {
     }
     if (JSON.stringify(d) === JSON.stringify(current))
       return {
-        text: 'I did not change this version. Try “Add fields: Budget:number, Owner”, “Rename to Release tracker”, “Use a board” or open Edit settings.',
+        text: 'I did not change this version. Try “Add fields: Budget:number, Owner”, “Rename to Release tracker”, “Use a board” or type /settings.',
       }
   }
   const error = issue(d)

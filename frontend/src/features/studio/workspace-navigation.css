@@ -76,19 +76,12 @@
   .notification-head .notification-read svg { display:none }
 }
 .studio .scene-views { inset:18px auto auto 22px; transform:none; width:auto; pointer-events:auto }
-.scene-views .switch-mode { box-shadow:0 3px 13px #00193426 }
 .studio .page-agents .work-tools {
   position:relative; display:flex; align-items:center; gap:6px; padding:16px clamp(16px,2.5vw,42px);
   background:transparent; border:0; box-shadow:none; overflow:visible;
 }
 .studio .page-agents .work-scroll { padding-top:0 }
-.studio .agent-view-trigger {
-  min-width:0; width:35px; height:36px; padding:0; border:1px solid transparent;
-  background:transparent; color:var(--sub);
-}
-.studio .agent-view-trigger svg:first-child { color:inherit; width:19px; height:19px }
-.studio .agent-view-trigger[aria-expanded=true] svg { transform:none }
-.studio .agent-views [role=menu] { left:-6px; z-index:5 }
+.studio .agent-views [role=menu] { left:auto; right:0; z-index:5 }
 .studio .work-tools .bank-library { margin:0; border-radius:10px; overflow:visible; flex:none }
 .studio .work-tools .bank-toggle { gap:8px; padding:5px 10px; font-size:12px; height:36px; flex-wrap:nowrap }
 .studio .work-tools .bank-toggle .acb-word { width:47px; height:24px }
@@ -139,7 +132,6 @@
   .studio .page-agents .work-tools { padding:12px; gap:3px }
   .studio .work-tools .bank-toggle { padding:4px 7px; gap:2px }
   .studio .work-tools .bank-open { display:none }
-  .studio .agent-views [role=menu] { left:clamp(-80px,100vw - 348px,-6px) }
   .studio .scene-views { inset:12px auto auto 12px }
   .studio .scene-views .switch-mode button { padding-inline:9px }
   .studio .page-archive .work-tools { padding-inline:10px }

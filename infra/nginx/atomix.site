@@ -1,4 +1,5 @@
 limit_req_zone $binary_remote_addr zone=office:1m rate=35r/s;
+limit_req_zone $binary_remote_addr zone=assistant:1m rate=30r/m;
 server {
     listen 8080;
     root /usr/share/nginx/html;
@@ -25,6 +26,15 @@ server {
         proxy_set_header Authorization "";
         proxy_connect_timeout 3s;
         proxy_read_timeout 8s;
+        proxy_pass http://api:8000;
+    }
+    location = /api/v1/studio/assist {
+        client_max_body_size 24k;
+        limit_req zone=assistant burst=8 nodelay;
+        proxy_set_header Connection "";
+        proxy_set_header Authorization "";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 30s;
         proxy_pass http://api:8000;
     }
     location ~ ^/api/v1/studio/(login|logout|workspace|tracker|tracker/source/[A-Z0-9-]+)$ {

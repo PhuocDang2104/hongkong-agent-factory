@@ -1,6 +1,8 @@
 .supplier-editor .flow-bar { gap:6px; padding:0 16px }
 .supplier-editor .flow-bar strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px }
-.supplier-editor .flow-bar .sd-time { width:auto; padding:0 10px; gap:7px; margin-left:auto }
+.supplier-editor .flow-bar .sd-add { flex:none }
+.supplier-editor .flow-bar .canvas-history { margin-left:auto }
+.supplier-editor .flow-bar .sd-add[aria-expanded=true] { background:var(--hover); color:var(--primary) }
 .supplier-editor .flow-bar svg,.supplier-dialog svg,.sd-warning svg { width:17px; height:17px; flex:none }
 .supplier-editor .flow-bar .sd-back { color:var(--primary); background:var(--hover) }
 .supplier-editor .sd-warning { display:flex; align-items:center; justify-content:center; gap:14px; background:#fff0d9; color:#92470c; padding:8px 12px; font-size:13px }
@@ -18,7 +20,7 @@ dialog.supplier-dialog,.supplier-dialog.sd-standalone {
 .supplier-dialog h2 { font-size:19px; line-height:1.4; letter-spacing:-.035em; font-weight:680 }
 .supplier-dialog h3 { font-size:14px; text-transform:none; color:var(--ink); letter-spacing:normal }
 .supplier-dialog small { font-size:12px; line-height:1.5; color:var(--sub) }
-.supplier-dialog button,.sd-tag,.sd-to,.sd-protect,.sd-sources span,.sd-mail summary,.sd-mail h3,.supplier-dialog footer span {
+.supplier-dialog button,.sd-tag,.sd-to,.sd-protect,.sd-sources span,.supplier-dialog footer span {
   display:inline-flex; align-items:center; justify-content:flex-start; gap:7px
 }
 .supplier-dialog button { padding:8px 10px; height:auto; width:auto; border:0; color:var(--ink); border-radius:9px; background:transparent; font:inherit; font-weight:560; cursor:pointer }
@@ -36,7 +38,6 @@ dialog.supplier-dialog,.supplier-dialog.sd-standalone {
 .supplier-dialog>header>span { border-left:1px solid var(--edge); padding-left:16px; color:var(--sub) }
 .supplier-dialog footer { justify-content:space-between; color:var(--sub); border-top:1px solid var(--edge); font-size:12px }
 .supplier-dialog footer span svg,.sd-protect { color:var(--safe) }
-.sd-mail nav h3 b { font-size:11px; font-variant-numeric:tabular-nums; background:var(--soft); border-radius:8px; padding:2px 6px }
 .sd-grid { overflow:auto; border-top:1px solid var(--edge); overscroll-behavior:contain }
 .sd-sheet table { border-spacing:0; width:100%; text-align:left; font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums }
 .sd-sheet th,.sd-sheet td { text-align:left; border-bottom:1px solid var(--edge); padding:9px 12px }
@@ -63,20 +64,9 @@ dialog.supplier-dialog,.supplier-dialog.sd-standalone {
 .sd-sources a { display:grid; gap:5px; align-content:start; font-size:12px; padding:12px; border:1px solid var(--edge); border-radius:10px; background:var(--surface); overflow-wrap:anywhere }
 .sd-sources a:hover { border-color:var(--primary); text-decoration:none }
 .sd-sources a small { font-weight:400 }
-.sd-mail { display:grid; grid-template-columns:245px 1fr; overflow:auto; min-height:0; background:var(--board); padding:15px; gap:14px }
-dialog.sd-gmail { width:min(960px,94vw) }
-.sd-mail nav { display:flex; flex-direction:column; gap:4px; padding:0; height:auto; max-height:60dvh; overflow:auto }
-.sd-mail nav h3 { padding:10px; color:var(--sub); font-size:13px }
-.sd-mail nav button { display:grid; text-align:left; padding:14px 16px; gap:4px; border-radius:14px }
-.sd-mail nav button[aria-pressed=true] { background:var(--hover); color:var(--primary) }
-.sd-mail article { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--edge); border-radius:14px; padding:24px; animation:sd-enter .18s; min-width:0; overflow:auto; max-height:64dvh }
-.sd-mail article h3 { font-size:18px; letter-spacing:-.025em; padding-bottom:14px }
 .sd-to { color:var(--sub); font-size:12px; padding:10px 0; border-block:1px solid var(--edge); overflow-wrap:anywhere }
 .sd-to b { color:var(--ink); font-weight:500; padding:5px 10px; border-radius:18px; background:var(--soft) }
 .sd-to svg { margin-left:auto; width:14px }
-.sd-mail textarea { resize:vertical; background:transparent; border:none; color:var(--ink); font:inherit; font-size:14px; line-height:1.65; padding:14px 4px; min-height:175px; flex:auto; border-radius:6px }
-.sd-mail details { border-top:1px solid var(--edge); margin:8px 0 }
-.sd-mail summary { cursor:pointer; color:var(--primary); font-weight:550; padding:12px 0 }
 .sd-decisions { padding:0; justify-content:flex-end; margin-top:auto }
 .sd-decisions button.sd-blue { border-radius:25px; padding:12px 21px }
 dialog.sd-settings,dialog.sd-replace,dialog.sd-schedule { width:min(570px,94vw) }
@@ -94,20 +84,50 @@ dialog.sd-settings,dialog.sd-replace,dialog.sd-schedule { width:min(570px,94vw) 
 @container workflow (max-width:770px) {
   .supplier-editor .flow-bar span { display:none }
   .supplier-editor .flow-bar { padding:0 5px; gap:2px }
-  .supplier-editor .flow-bar .sd-time,.supplier-editor .flow-bar .flow-chat-toggle { width:32px; padding:0; justify-content:center }
+  .supplier-editor .flow-bar .flow-chat-toggle { width:32px; padding:0; justify-content:center }
   .supplier-editor .flow-bar strong { font-size:13px }
 }
 @media (max-width:700px) {
   .supplier-dialog>header,.supplier-dialog footer { padding:12px; flex-wrap:wrap; gap:6px }
   .supplier-dialog>header { padding-right:50px }
-  .sd-mail { display:flex; flex-direction:column; padding:8px }
-  .sd-mail nav { flex-direction:row; flex:none; white-space:nowrap }
-  .sd-mail nav h3 { display:none }
-  .sd-mail nav button,.sd-mail article { padding:12px }
-  .sd-mail article { max-height:none; overflow:visible }
-  .sd-mail article h3 { font-size:15px }
   .sd-fields,.sd-checks { gap:8px; font-size:12px }
   .sd-pad { padding:20px }
+}
+.supplier-dialog.sd-task { width:min(580px,94vw) }
+.task-evidence { overflow:auto; padding:18px 24px; max-height:52vh }
+.task-evidence > div { display:grid; gap:4px; padding:12px 0; border-bottom:1px solid var(--edge) }
+.task-evidence a { text-decoration:none; color:var(--primary); font-size:13px }
+.task-evidence p { color:var(--sub); margin-bottom:12px }
+dialog.sd-schedule { width:min(460px,94vw); border-radius:22px }
+.sc-form { padding:24px 24px 0 }
+.sc-form .sc-heading,.sc-form .sc-time>div,.sc-form small,.sc-form .sc-rule,.sc-form .sc-preview {
+  display:flex; align-items:center; gap:9px
+}
+.sc-form .sc-heading { gap:14px; margin:0 30px 22px 0 }
+.sc-heading>span { display:grid; place-items:center; width:46px; height:46px; border-radius:15px; color:var(--primary); background:var(--hover) }
+.sc-form .sc-heading svg { width:23px; height:23px }
+.sc-time { border:1px solid var(--edge); background:var(--board); padding:17px; border-radius:16px; color:var(--ink) }
+.sc-time label { font-size:14px; font-weight:600 }
+.sc-time span { margin-left:auto; padding:4px 10px; background:var(--hover); color:var(--sub); font-size:12px; border-radius:30px }
+.sc-time [data-on=true] { background:#daf9ee; color:#00765c }
+.sc-form input[type=time] { display:block; margin:14px 0 10px; font-size:29px; letter-spacing:-.03em; border:1px solid var(--edge);
+  font-weight:600; padding:10px 14px; height:auto; width:100%; background:var(--surface); color:var(--ink); border-radius:12px; outline-color:var(--primary) }
+.sc-time .sc-options { margin-top:16px }
+.sc-form .sc-options button { flex:1; font-size:13px; justify-content:center; border:1px solid var(--edge); background:var(--surface); padding:8px 2px }
+.sc-options button:is(:hover,[aria-pressed=true]) { border-color:var(--primary); color:var(--primary); background:var(--hover) }
+.sc-form .sc-preview { margin:20px 0 12px; justify-content:space-between; flex-wrap:wrap; font-size:13px }
+.sc-preview strong { color:var(--primary); font-variant-numeric:tabular-nums }
+.sc-form .sc-rule { margin:16px 0 20px; align-items:start; line-height:1.55; font-size:13px; color:var(--sub) }
+.sc-rule svg { color:var(--safe); margin-top:2px }
+.sc-form footer { margin-inline:-24px; padding:16px; flex-wrap:wrap }
+.sc-form footer button { font-size:13px; cursor:pointer }
+.sc-form button:disabled { cursor:not-allowed }
+@media (max-width:450px) {
+  .sc-form { padding:18px 16px 0 }
+  .sc-form footer { margin-inline:-16px; gap:5px }
+  .sc-form footer button:is(.sd-blue,.sd-alt){padding:11px 8px; margin:0}
+  .supplier-editor .flow-bar .sd-add { padding-inline:6px }
+  .supplier-editor .flow-bar .sd-add svg { display:block }
 }
 @media (prefers-reduced-motion:reduce) {
   .supplier-dialog,.supplier-dialog * { animation:none!important }

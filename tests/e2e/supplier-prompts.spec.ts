@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { supplierCases } from '../../frontend/tests/supplier-cases'
 
-test('Supplier Status Tracker · 50 workflow questions and edits in one isolated employee session', async ({page}) => {
+test('Supplier Status Tracker · 50 offline fallback questions and edits in one isolated employee session', async ({page}) => {
+  // This benchmark compares fixed strings. Live prose has a separate semantic smoke check.
+  await page.route('**/studio/assist',route=>route.fulfill({json:{reply:null}}))
   test.setTimeout(180_000)
   const errors:string[] = []
   const actions:string[] = []

@@ -240,6 +240,8 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
   return (
     <section className={'workspace page-' + page.toLowerCase()} aria-label={t(page === 'Agents' ? 'Agent' : 'Kho lưu trữ', page + ' workspace')}>
       <div className="work-tools">
+        <h2>{page === 'Agents' ? t('Agent của tôi', 'My agents') : t('Kho lưu trữ', 'Archive')}</h2>
+        <span className="flex" />
         {page === 'Agents' ? <>
           <AgentDimensions three={false} change={dimension}/>
           <AgentViewPicker view={view} change={setView}/>
@@ -249,7 +251,6 @@ export function DirectoryPage({ page, filter, view, setView, index, archive, dim
             {!server.active && <SessionSelect work={work} />}
           </>
         )}
-        <span className="flex" />
         {page === 'Agents' && work.bank && <BankLibrary bank={work.bank} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (
@@ -345,9 +346,11 @@ export function Sidebar({
   mode,
   selected,
   close,
+  schedule,
   ...actions
-}: Actions & { mode: Mode; selected: string; close: () => void }) {
+}: Actions & { mode: Mode; selected: string; close: () => void; schedule?: () => void }) {
   const { vi, t } = useLanguage()
+  const settingsLabel = schedule ? t('Lịch chạy', 'Daily schedule') : t('Cài đặt agent', 'Agent settings')
   const labels = { Agents: 'Agent', Workers: 'Nhân sự', Activity: 'Hoạt động', Query: 'Query' }
   const { work, inspect, show, locate } = actions
   const server = useServer()
@@ -375,10 +378,10 @@ export function Sidebar({
             onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
             {server.active?'Studio':'Enterprise'}
           </button>}
-        {(mode === 'Query' || mode === 'Activity') && !server.active && run.revision && run.session.deskSince !== undefined &&
-          <button className="agent-settings" title={t('Cài đặt agent', 'Agent settings')}
-            aria-label={t('Cài đặt agent', 'Agent settings')} disabled={!run.ready}
-            onClick={() => actions.openDesk(run.session.id)}>
+        {(mode === 'Query' || mode === 'Activity') && !server.active && (schedule || (run.revision && run.session.deskSince !== undefined)) &&
+          <button className="agent-settings" title={settingsLabel}
+            aria-label={settingsLabel} disabled={!run.ready} aria-haspopup={schedule ? 'dialog' : undefined}
+            onClick={schedule ?? (() => actions.openDesk(run.session.id))}>
             <Settings2 />
           </button>}
         <button title={t('Đóng bảng', 'Close panel')} aria-label={t('Đóng bảng', 'Close panel')} onClick={close}>

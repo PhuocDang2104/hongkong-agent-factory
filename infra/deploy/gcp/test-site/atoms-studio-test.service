@@ -1,0 +1,15 @@
+[Unit]
+Description=Sync the isolated ATOMS test site to the accepted release
+ConditionHost=phuoc-web-vm
+After=docker.service
+
+[Service]
+Type=oneshot
+User=dev-phuoc
+WorkingDirectory=/srv/vnpt-agent-factory
+ExecStart=/bin/bash scripts/vnpt-gcp studio-test
+UMask=0077
+TimeoutStartSec=5min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full

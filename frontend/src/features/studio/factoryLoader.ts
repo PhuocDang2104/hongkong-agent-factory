@@ -1,3 +1,4 @@
+import mark from '../../../landing-kit/landing/assets/mark.svg'
 import './factory-loader.css'
 
 // Login and the workspace are separate documents. Keep the splash outside React
@@ -13,37 +14,22 @@ export function showFactoryLoader(language = document.documentElement.lang, star
   const panel = document.createElement('dialog')
   panel.className = 'factory-loader'
   panel.lang = vi ? 'vi' : 'en'
-  panel.setAttribute('aria-label', vi ? 'Đang mở Factory' : 'Opening Factory')
+  const label = vi ? 'Đang mở Factory' : 'Opening Factory'
+  panel.setAttribute('aria-label', label)
   try {
     panel.classList.toggle('night', localStorage.getItem('atomix.theme') === 'dark')
     panel.classList.toggle('still', localStorage.getItem('atomix.motion') === 'false')
   } catch { /* The guest view works without storage. */ }
   panel.innerHTML = `
     <div class="factory-arrival">
-      <svg class="factory-orbits" aria-hidden="true" viewBox="-76 -76 152 152" fill="none">
-        <defs>
-          <radialGradient id="factory-core" cx=".34" cy=".23" r=".8">
-            <stop stop-color="#e0f7ff"/><stop offset=".26" stop-color="#72bcff"/>
-            <stop offset=".66" stop-color="#2867ff"/><stop offset="1" stop-color="#103bc5"/>
-          </radialGradient>
-          <ellipse id="factory-ring" rx="68" ry="24" pathLength="100"/>
-        </defs>
-        <g transform="rotate(45)">
-          <use href="#factory-ring" class="orbit-track"/>
-          <use href="#factory-ring" class="orbit-comet"/>
-        </g>
-        <g transform="rotate(-45)">
-          <use href="#factory-ring" class="orbit-track"/>
-          <use href="#factory-ring" class="orbit-comet reverse"/>
-        </g>
-        <circle r="11" fill="url(#factory-core)"/>
-      </svg>
-      <strong>ATOMS</strong>
-      <div class="factory-meter" aria-hidden="true"><div class="factory-fill"></div></div>
+      <div class="factory-brand"><img width="60" height="60" alt=""><strong>ATOMS</strong></div>
+      <div class="factory-meter" role="progressbar" aria-valuenow="12"><div class="factory-fill"></div></div>
       <span role="status"></span>
       <a class="factory-alternative" hidden></a>
     </div>`
-  panel.querySelector('[role=status]')!.textContent = vi ? 'Đang mở Factory…' : 'Opening Factory…'
+  panel.querySelector('img')!.src = mark
+  panel.querySelector('[role=progressbar]')!.setAttribute('aria-label', label)
+  panel.querySelector('[role=status]')!.textContent = label + '…'
   const alternative = panel.querySelector('a')!
   alternative.href = vi ? '/?view=canvas&lang=vi' : '/?view=canvas'
   alternative.textContent = vi ? 'Mở Canvas' : 'Open Canvas'
@@ -72,6 +58,7 @@ function advance(panel: HTMLDialogElement, progress: number) {
   const remaining = Math.max(0, revealAt - performance.now())
   panel.style.setProperty('--fill-time', Math.max(progress === 1 ? 140 : 420, remaining) + 'ms')
   panel.style.setProperty('--loaded', String(progress))
+  panel.querySelector('[role=progressbar]')!.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
   return remaining
 }
 

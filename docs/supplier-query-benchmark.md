@@ -4,13 +4,19 @@
 
 **Phạm vi** · 23/12/2026 · Google Cloud `phuoc-web-vm` · Chromium qua HTTPS · Tài khoản Procurement được cô lập bằng sandbox. Dữ liệu gồm 10 hợp đồng tổng hợp, đánh giá rủi ro theo phiên bản, danh sách nhà cung cấp và trao đổi liên quan. Thư chỉ được ghi vào hộp thư nội bộ.
 
+> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
+
+[Nghiệm thu sửa Canvas và Proactive](acceptance.md#canvas-edits) đo riêng khả năng đề xuất thay đổi của model, thao tác Apply và việc lưu bản nháp dùng chung.
+
 ## Kịch bản trình diễn
+
+Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-factory.md#supplier-query). Bảng số đo bên dưới giữ kết quả ngày 23/12 để đối chiếu. Xem [lần chạy mới nhất](acceptance.md) để biết kết quả sau khi thay đổi HITL.
 
 1. Mở **Agents → Supplier Status Tracker**. Vào Workflow Assistant và hỏi “Agent này là gì?”. Thử “Giới hạn 3 dòng”, sau đó “Clear all filters” để trở về bộ dữ liệu đầy đủ.
 2. Bấm **Preview**. Mở **Status sheet** đang sáng. Xem dòng `AR-26001` được giữ lại dù bản thẩm định trước từng đạt. Mở Sources để đối chiếu phiên bản hiện tại.
-3. Bấm **Approve & run**. Người duyệt xem lại bảng ở bước **Ready to sign** rồi xác nhận soạn thư. Xác nhận này không ký hợp đồng.
-4. Mở **Gmail drafts**, chuyển giữa hai nhà cung cấp, sửa một thư, từ chối một thư. Chỉ sau **Approve draft** mới có nút **Send** cho đúng thư đó.
-5. Xem **Activity** để đối chiếu số hồ sơ, số thư chờ và số thư đã gửi. Mở **Schedule** để bật lịch 08:00 ICT khi đã duyệt chạy. Lịch giữ các lượt còn chờ quyết định.
+3. Bấm **Approve & run**. Nếu có bước chờ duyệt, kiểm tra khung vàng trước khi tiếp tục. Bấm **Status sheet** để xem lại bảng và xác nhận soạn thư. Xác nhận này không ký hợp đồng.
+4. Bản nháp Gmail đầu tiên tự mở. Chuyển giữa hai nhà cung cấp, sửa một thư và từ chối một thư. Mặc định dùng **Approve draft**. Nếu cả hai bước có HITL, cần thêm **Approve delivery**. Khi chỉ gắn HITL ở **Send**, dùng **Approve at Send**. Gỡ cả hai điểm duyệt vẫn yêu cầu xác nhận từng thư trong hộp thư. [Hướng dẫn hoàn tác và gỡ HITL](langgraph-factory.md#canvas-history). Sau khi duyệt vẫn phải bấm **Send** riêng.
+5. Xem **Activity** để đối chiếu số hồ sơ, số thư chờ và số thư đã gửi. Bấm bánh răng trong Workflow Assistant để bật lịch 08:00 ICT khi đã duyệt chạy. Lịch giữ các lượt còn chờ quyết định.
 
 ![Canvas trên cloud với bốn nguồn và bước Status sheet được đánh dấu](images/langgraph/supplier-canvas.png)
 

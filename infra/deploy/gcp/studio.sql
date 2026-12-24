@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS shared.supplier_outbox (
 GRANT SELECT, INSERT ON shared.supplier_outbox TO studio_editor;
 GRANT SELECT, INSERT, UPDATE, DELETE ON shared.workspace TO studio_editor;
 GRANT SELECT, INSERT, DELETE ON shared.login, shared.mutation, shared.run TO studio_editor;
-GRANT SELECT, INSERT, UPDATE ON shared.item TO studio_editor;
+GRANT SELECT, INSERT, UPDATE, DELETE ON shared.item TO studio_editor;
 
 DO $$
 DECLARE name text;

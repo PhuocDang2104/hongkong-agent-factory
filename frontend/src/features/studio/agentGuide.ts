@@ -1,4 +1,5 @@
 import { clean } from './composer'
+import { maskLocal } from './supplier/privacy'
 import { reports, reportFor } from './bank'
 import { defaultWorkflow, initialRecord, type Desk, type RecordState } from './operations'
 import { isSource, type Block, type Graph } from './pipeline'
@@ -46,6 +47,22 @@ const calculations = {
   Percentage: '\\frac{x_1}{x_2}\\times 100\\%',
 }
 
+// A new or edited canvas may not yet have a saved graph. Send the visible
+// labels and topology, never node text, recipe bodies, records or results.
+export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolean, proactive=false) {
+  if (!view || !('desk' in view) || view.desk.id!==deskId) return
+  const {nodes,edges,purpose,source,output}=describeView(view,vi)
+  const ids=new Map(nodes.slice(0,40).map((node,i)=>[node.id,i+1]))
+  const label=(value:string)=>maskLocal(value).slice(0,240)
+  return {
+    purpose:label(purpose),source:label(source),output:label(output),
+    ...(proactive?{ids:[...ids.keys()]}:{}),
+    steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
+    links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,60)
+      .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),
+  }
+}
+
 export function describeView(view: AgentView, vi: boolean) {
   const t = (vn: string, en: string) => vi ? vn : en
   if ('job' in view) {
@@ -85,7 +102,13 @@ export function describeView(view: AgentView, vi: boolean) {
   let note = ''
   let formula = ''
   let meaning = ''
-  if (hasOperation && action === 'sourcing') {
+  if(rev.policy){
+    purpose=t('Tổng hợp chính sách theo phạm vi đã xác nhận thành tài liệu HTML có nguồn đối chiếu.',
+      'Summarise the confirmed policy scope as an HTML document with links to the original sources.')
+    source='ACB · '+rev.policy.codes.join(', ')
+    note=t('Chỉ đọc tài liệu được cấp quyền. Chọn Chạy để mở tệp hoặc tải lại từ Hoạt động.',
+      'Only authorised records are read. Select Run to open the file or reopen it in Activity.')
+  } else if (hasOperation && action === 'sourcing') {
     purpose = t('Kiểm tra từng đề nghị mua sắm và chuyển các ngoại lệ cho kiểm soát viên rà soát.',
       'Checks purchase requests and flags exceptions for an independent reviewer.')
     source = t('Đề nghị, báo giá, hợp đồng, đơn mua, biên nhận và hóa đơn.',
@@ -98,6 +121,9 @@ export function describeView(view: AgentView, vi: boolean) {
   } else if (hasOperation && action === 'banking') {
     purpose = t('Chọn tin ngân hàng, tài chính và mua sắm từ nguồn được duyệt, lọc trùng và ghi nguồn.',
       'Filters approved feeds for banking, finance and procurement news, removes duplicates and cites sources.')
+    formula = '0 \\leq N_{brief} \\leq N_{feed}'
+    meaning = t('Số tin còn lại sau khi lọc và loại trùng không vượt quá số tin đầu vào.',
+      'Filtering and deduplication leave at most one story per input headline.')
   } else if (hasOperation && action === 'signals') {
     purpose = t('Theo dõi Agentic AI, LLM, RAG và MCP. Đánh dấu thông tin mạng xã hội cần xác minh.',
       'Tracks agentic AI, LLMs, RAG and MCP. Flags social posts for verification.')

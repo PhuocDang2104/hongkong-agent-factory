@@ -219,14 +219,18 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
   return (
     <section className="workspace skill-library" aria-label={t('Kỹ năng và công cụ', 'Skills/Tools workspace')}>
       <div className="work-tools">
-        <h2>{t('Kỹ năng và công cụ', 'Skills/Tools')}</h2>
+        <h2>{t('Kỹ năng và công cụ', 'Skills & tools')}</h2>
         <button className="primary" onClick={() => setView({ type: 'new' })}><Plus /> {t('Tạo kỹ năng', 'Create skill')}</button>
         <button className="new-set" onClick={() => createSet()}><Layers /> {t('Tạo bộ kỹ năng', 'Create skill set')}</button>
       </div>
       <div className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label={t('Danh mục kỹ năng', 'Skill categories')}>
           {['All', ...groups.map(g => g.name)].map(label => (
-            <button key={label} aria-pressed={label === group} onClick={() => filter(label)}>{groupLabel(label, vi)}</button>
+            <button key={label} aria-pressed={label === group} onClick={() => filter(label)}
+              aria-label={groupLabel(label, vi)}
+              data-short={label === 'Intelligence' ? 'AI' : label === 'Sources' && vi ? 'Nguồn' : groupLabel(label, vi)}>
+              <span>{groupLabel(label, vi)}</span>
+            </button>
           ))}
         </div>
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}

@@ -1,6 +1,23 @@
 .studio .work-tools .new-agent { padding: 0 14px; gap: 7px; height: 36px; font-size: 13px }
-.studio.evening .page-agents { background: #101925 }
-.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(325px, 100%), 1fr)); gap: 16px; align-items: start }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 20px; align-items: start }
+.studio .create-agent-tile {
+  align-self: stretch; min-height: 245px; padding: 20px; flex-direction: column; gap: 5px;
+  border: 1px dashed color-mix(in srgb, var(--sub) 38%, transparent); border-radius: 21px;
+  text-align: center; color: var(--sub); font-size: 13px;
+}
+.studio .create-agent-tile svg {
+  width: 42px; height: 42px; margin-bottom: 8px; padding: 10px;
+  border-radius: 50%; color: var(--ink); background: var(--surface); box-shadow: var(--paper);
+}
+.studio .create-agent-tile strong { font-size: 16px; color: var(--ink); font-weight: 570; letter-spacing: -.02em }
+.studio .create-agent-tile:hover { border-color: var(--sub); background: var(--surface2) }
+@container workspace (max-width: 710px) {
+  .tool-grid { gap: 14px }
+  .studio .create-agent-tile { min-height: 62px; flex-direction: row; padding: 12px; gap: 7px }
+  .studio .create-agent-tile span { display: none }
+  .studio .create-agent-tile strong { font-size: 14px }
+  .studio .create-agent-tile svg { margin: 0; width: 30px; height: 30px; padding: 6px }
+}
 .compact .tool-grid { grid-template-columns: minmax(0, 1fr) }
 .studio .agent-card {
   --tile: var(--surface);
@@ -10,29 +27,28 @@
   min-width: 0;
   background: var(--tile);
   border: 1px solid var(--rule);
-  border-radius: 17px;
-  box-shadow: 0 3px 8px #082b4906;
-  transition: border-color .15s;
+  border-radius: 21px;
+  box-shadow: var(--paper);
+  transition: border-color .15s, box-shadow .2s;
 }
-.studio.evening .agent-card { --tile: #192533; --rule: #304257; --quiet: #adc2d7; --tone: hsl(var(--hue) 95% 74%) }
-.studio .agent-card:is(:hover,:focus-within) { border-color: color-mix(in srgb, var(--tone) 55%, var(--rule)) }
-.studio.evening .page-agents .work-tools { background: #132030; border-color: #283b51 }
+.studio.evening .agent-card { --tile: var(--surface2); --tone: hsl(var(--hue) 95% 74%) }
+.studio .agent-card:is(:hover,:focus-within) { border-color: var(--grip); box-shadow: var(--lift) }
 .studio .agent-card .tool-info {
   display: block; width: 100%; text-align: left; background: transparent;
-  color: var(--ink); padding: 0; border-radius: 16px 16px 0 0;
+  color: var(--ink); padding: 0; border-radius: 20px 20px 0 0;
 }
 .card-flow {
   background:
     linear-gradient(95deg, transparent, var(--tint) 50%, transparent),
     radial-gradient(circle, color-mix(in srgb, var(--tone) 22%, transparent) 1px, transparent 1.2px) center / 14px 14px,
     var(--tint);
-  --tint: color-mix(in srgb, hsl(var(--hue) 92% 50%) 10%, var(--tile));
+  --tint: color-mix(in srgb, hsl(var(--hue) 92% 50%) 6%, var(--tile));
   border-radius: inherit;
-  height: 84px; padding-inline: 12%;
+  height: 105px; padding-inline: 12%;
   display: flex; justify-content: center; align-items: center;
   color: var(--tone);
 }
-.evening .card-flow { --tint: color-mix(in srgb, hsl(var(--hue) 85% 46%) 14%, #162231) }
+.evening .card-flow { --tint: color-mix(in srgb, hsl(var(--hue) 85% 46%) 14%, var(--tile)) }
 .agent-port {
   flex: none; display: grid; place-items: center; background: var(--tile); border-radius: 12px;
   height: 40px; width: 40px; border: 1px solid color-mix(in srgb, var(--tone) 21%, var(--tile));
@@ -63,12 +79,12 @@
 .agent-bot b::before, .agent-bot b::after { content: ''; width: 5px; height: 11px; border-radius: 9px; background: var(--shine); box-shadow: 0 0 7px var(--shine) }
 .agent-bot[data-style="3"] b::after, .agent-card .tool-info:hover .agent-bot b::after { width: 11px; height: 5px }
 .agent-bot[data-style="4"]::after { width: 16px; border-radius: 6px; top: -9px }
-.agent-title { display: flex; align-items: center; padding: 13px 15px 0; gap: 7px }
-.agent-title strong { font-size: 17px; font-weight: 680; letter-spacing: -.035em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.agent-title { display: flex; align-items: center; padding: 16px 18px 0; gap: 7px }
+.agent-title strong { font-size: 19px; font-weight: 610; letter-spacing: -.035em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .agent-title svg { flex: none; margin-left: auto; color: var(--quiet) }
 .agent-description {
   min-height: 2lh;
-  font-size: 14px; line-height: 20px; font-weight: 400; margin: 4px 15px 11px; display: -webkit-box;
+  font-size: 14px; line-height: 21px; font-weight: 400; margin: 5px 18px 15px; display: -webkit-box;
   color: var(--quiet); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
 .agent-controls { display: flex; align-items: center; padding: 9px 0; margin: 0 15px; border-top: 1px solid var(--rule); gap: 7px }
@@ -90,7 +106,7 @@
   border: 1px solid var(--rule); border-radius: 12px; background: var(--tile); box-shadow: 0 8px 27px #03162936;
 }
 .studio .agent-more button { justify-content: flex-start; width: 100%; font-weight: 500; font-size: 13px; white-space: nowrap; padding: 7px 10px; gap: 8px; color: var(--ink) }
-.studio .agent-cta { padding: 0 12px; height: 34px; color: var(--ink); font-size: 13px; font-weight: 600; border: 1px solid var(--rule); border-radius: 9px; gap: 7px }
+.studio .agent-cta { padding: 0 15px; height: 34px; color: var(--ink); font-size: 13px; font-weight: 560; background: var(--page); border: 1px solid transparent; border-radius: 999px; gap: 6px }
 .studio .agent-cta:enabled:hover { color: var(--tone); border-color: currentColor; background: transparent }
 .agent-result { padding: 12px 15px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; border-top: 1px solid var(--rule) }
 .agent-result p { color: var(--quiet); margin: 5px 0 }
@@ -164,7 +180,7 @@
   --tile:var(--surface); --quiet:var(--sub); --rule:var(--edge);
   background:var(--tile); border:1px solid var(--rule); border-radius:15px; box-shadow:var(--paper);
 }
-.evening .agent-table { --tile:#192533; --quiet:#adc2d7; --rule:#304257 }
+.evening .agent-table { --tile:var(--surface2) }
 .agent-table thead th { font-size:12px; font-weight:600; color:var(--quiet); padding:13px 14px }
 .agent-table thead th:nth-child(2) { width:110px }
 .agent-table thead th:nth-child(3), .agent-table thead th:nth-child(4) { width:115px }
@@ -221,3 +237,18 @@
   .studio .agent-row .agent-cta { padding-inline:6px; font-size:12px }
   .agent-row .agent-cta svg { display:none }
 }
+.studio .agent-more button.delete-action { color:#cf3245; border-radius:7px; margin-top:3px }
+.studio .agent-more button.delete-action:hover { background:#ed506615 }
+.delete-agent { width:min(420px,92vw); padding:26px; border:1px solid #d5e0f4; border-radius:20px;
+  box-shadow:0 22px 80px #09194233; color:#142749; background:white; font:14px/1.6 Inter,system-ui,sans-serif }
+.delete-agent::backdrop { background:#12204066; backdrop-filter:blur(3px) }
+.delete-agent>svg { color:#cd354a }
+.delete-agent h2 { margin:9px 0; font-size:19px; line-height:1.35; overflow-wrap:anywhere }
+.delete-agent p { margin:10px 0; opacity:.86 }
+.delete-agent [role=alert] { color:#db455a }
+.delete-agent footer { margin-top:24px; display:flex; justify-content:flex-end; gap:10px }
+.delete-agent button { display:inline-flex; align-items:center; gap:7px; border-radius:10px; border:1px solid #8399b866;
+  background:transparent; color:inherit; font:inherit; padding:8px 14px; cursor:pointer; font-weight:600 }
+.delete-agent button:last-child { background:#c72840; color:white; border-color:transparent }
+.delete-agent button:disabled { opacity:.52; cursor:default }
+body:has(.studio.evening) .delete-agent { background:#182539; color:#eff5ff; border-color:#354762 }

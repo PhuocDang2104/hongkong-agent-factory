@@ -20,7 +20,7 @@ Native = Literal[
     "x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge", "filter", "unique",
     "limit", "vision", "analyze", "model", "stt", "tts", "conversationSummary", "ocr",
     "informationExtraction", "documentSummary", "vnSocial", "sentiment", "smartbotIn",
-    "smartbotRag", "smartbotReply", "smartbotNotify",
+    "smartbotRag", "smartbotReply", "smartbotNotify", "hitl",
 ]
 
 
@@ -56,9 +56,13 @@ class Position(Model):
 SUPPLIER = "acb-supplier"
 PROCUREMENT = "an.tm@acb.example"
 SupplierNode = Literal[
-    "ariba", "risk", "suppliers", "mail", "extract", "join", "filter", "sheet", "ready",
-    "gmail", "approve", "send",
+    "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter", "sheet", "ready",
+    "gmail", "approve", "send", "active", "waiting", "oldest", "byName", "dedupe", "top3",
 ]
+
+
+Processor = Literal["active", "waiting", "oldest", "byName", "dedupe", "top3"]
+ReviewStep = Literal[Processor, "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter"]
 
 
 class SupplierConfig(Model):
@@ -74,24 +78,53 @@ class SupplierConfig(Model):
     mail: bool = True
     extract: bool = True
     gmail: bool = True
+    minute: int = Field(default=0, ge=0, le=59)
+    mailSummary: bool = True
+    checks: list[ReviewStep] = Field(default_factory=list, max_length=14)
+    tools: list[Processor] = Field(default_factory=list, max_length=6)
+    wires: list[list[SupplierNode]] | None = Field(default=None, max_length=40)
+    verifySend: bool = False
+    reviewDraft: bool = True
+    reviewSheet: bool = True
+    removed: list[Literal["ariba", "risk", "suppliers", "mail", "join", "filter", "sheet", "gmail", "send"]] = Field(
+        default_factory=list, max_length=9)
+
+    @model_validator(mode="after")
+    def wiring(self):
+        if len(set(self.removed)) != len(self.removed):
+            raise ValueError("Repeated deleted step")
+        if len(set(self.tools)) != len(self.tools) or len(set(self.checks)) != len(self.checks):
+            raise ValueError("Repeated skill")
+        if self.wires and any(len(edge) != 2 or edge[0] == edge[1] for edge in self.wires):
+            raise ValueError("Invalid wire")
+        return self
 
 
 class TrackerCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mutation: UUID
     revision: int = Field(ge=0, strict=True)
-    action: Literal["preview", "run", "review", "approve", "reject", "send", "schedule", "pause"]
+    action: Literal["preview", "run", "review", "approve", "release", "reject", "send", "schedule", "pause", "accept_step", "decline_step"]
     config: SupplierConfig | None = None
+    step: ReviewStep | None = None
+    time: str | None = Field(default=None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     id: str | None = Field(default=None, pattern=r"^AR-[0-9]{5}$")
     body: str | None = Field(default=None, max_length=4000, pattern=r"^[^\x00]*$")
 
     @model_validator(mode="after")
     def payload(self):
+        if (self.action in {"accept_step", "decline_step"}) != (self.step is not None):
+            raise ValueError("Select exactly the current task")
+        if self.time is not None and self.action != "schedule":
+            raise ValueError("Only scheduling can set the time")
         if self.action == "preview" and self.config is None:
             raise ValueError("Preview requires a configuration")
+        if self.config:
+            from factory.domain.supplier import execution_order
+            execution_order(self.config)
         if self.config and self.action not in {"preview", "run"}:
             raise ValueError("Cannot change an approved run")
-        if (self.action in {"approve", "reject", "send"}) != bool(self.id):
+        if (self.action in {"approve", "release", "reject", "send"}) != bool(self.id):
             raise ValueError("Select exactly one draft")
         if self.body is not None and (self.action != "approve" or not self.body.strip()):
             raise ValueError("Only a nonempty draft can be approved")
@@ -99,7 +132,7 @@ class TrackerCommand(BaseModel):
 
 
 class SupplierInsights(Protocol):
-    def summarize(self, include_mail: bool) -> dict[str, str]: ...
+    def summarize(self, include_mail: bool, include_contracts: bool = True) -> dict[str, str]: ...
 
 
 class Node(Model):
@@ -145,7 +178,29 @@ class Definition(Model):
     summary: bool
 
 
+PolicyCodes = Annotated[list[Annotated[str, Field(pattern=r"^[A-Z]{2,8}-[0-9]{2,4}$")]],
+                        Field(min_length=1, max_length=128)]
+Depth = Literal["brief", "detail", "checklist"]
+
+
+class PolicyPlan(Model):
+    codes: PolicyCodes
+    depth: Depth
+    lang: Literal["vi", "en"]
+
+
+class Intake(Model):
+    kind: Literal["policy", "fields", "proposal"]
+    spec: Definition | None = None
+    skills: list[Native] | None = Field(None, max_length=16)
+    request: str = Field(min_length=1, max_length=700)
+    lang: Literal["vi", "en"]
+    codes: PolicyCodes | None = None
+    depth: Depth | None = None
+
+
 class Revision(Model):
+    policy: PolicyPlan | None = None
     spec: Definition
     request: Content
     started: float
@@ -162,6 +217,7 @@ class Message(Model):
 
 class Session(Model):
     id: Key
+    intake: Intake | None = None
     messages: list[Message]
     versions: list[Revision]
     importedChat: bool | None = None
@@ -180,7 +236,27 @@ class Settings(Model):
     clock: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class PendingReview(Model):
+    id: Key
+    graph: Graph
+    node: Key
+    version: int = Field(gt=0)
+    approved: list[Key] = Field(max_length=31)
+    context: list[Content] = Field(max_length=500)
+    rows: list[Content] = Field(max_length=500)
+    trigger: Name
+    seen: list[str] = Field(max_length=300)
+
+    @model_validator(mode="after")
+    def check_gate(self):
+        gates = {n.id for n in self.graph.nodes if n.data.skill == "hitl"}
+        if self.node not in gates or set(self.approved) - (gates - {self.node}):
+            raise ValueError("Unknown approval step")
+        return self
+
+
 class Desk(Model):
+    pendingReview: PendingReview | None = None
     edit: int = Field(ge=0)
     workflow: Graph | None = None
     settings: Settings
@@ -196,7 +272,7 @@ class Receipt(Model):
     summary: Content
     lines: list[Content] = Field(max_length=1000)
     next: Key | Literal[""]
-    status: Literal["COMPLETED", "FAILED"] = "COMPLETED"
+    status: Literal["COMPLETED", "FAILED", "REVIEW", "REJECTED"] = "COMPLETED"
 
 
 class Run(Model):
@@ -218,11 +294,16 @@ class Change(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: UUID
     base: int = Field(ge=0, strict=True)
+    deleteDesk: Key | None = None
     items: dict[str, dict | list] = Field(max_length=256)
     runs: list[Run] = Field(default_factory=list, max_length=128)
 
     @model_validator(mode="after")
     def validate_items(self):
+        if self.deleteDesk:
+            if self.items or self.runs or self.deleteDesk == "industry-radar":
+                raise ValueError("Delete one agent in a separate mutation")
+            return self
         if not self.items and not self.runs:
             raise ValueError("Empty write")
         if any(r.desk == SUPPLIER or r.receipt.next == SUPPLIER for r in self.runs):
@@ -230,7 +311,8 @@ class Change(BaseModel):
         for key, body in self.items.items():
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
-                if key == "supplierConfig" and value.model_fields_set != SupplierConfig.model_fields.keys():
+                if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
+                        "checks", "mailSummary", "minute", "verifySend", "reviewDraft", "reviewSheet", "removed", "tools", "wires"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

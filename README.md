@@ -49,7 +49,7 @@ Mã nguồn được sao chép từ cây làm việc `AI_Factory_HongkongBank` t
 
 Scroll through **Build**, **Office** and **Ship** or choose a chapter. Drag the 3D scene or use the arrow keys to turn it. Press Home to center it. Devices without WebGL show still renders of the same stations.
 
-On **Log in**, use the prefilled employee account or choose **Try as guest**. Anyone with the same demo login shares saved agents, Query, Canvas drafts, skills, layouts, schedules and Activity across browsers. Use synthetic data only. Private assistant chats, offline HTML entries and guest sessions stay on the device. To add work created before account sync, sign in on the original browser and select **Settings → Workspace → Import from browser**. Existing account items take precedence. See [Studio storage](contracts/atomix.md).
+On **Log in**, use the prefilled employee account and choose **Sign in**. Anyone with the same demo login shares saved agents, Query, Canvas drafts, skills, layouts, schedules and Activity across browsers. Use synthetic data only. Private assistant chats, offline HTML entries and guest sessions stay on the device. To add work created before account sync, sign in on the original browser and select **Settings → Workspace → Import from browser**. Existing account items take precedence. See [Studio storage](contracts/atomix.md).
 
 ## Chat Live
 

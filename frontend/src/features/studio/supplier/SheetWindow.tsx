@@ -4,7 +4,7 @@ import {
   Link2, Menu, PaintBucket, Search, Sigma, Star, Underline,
 } from 'lucide-react'
 import { localizedPath, useLanguage } from '../language'
-import { recorderEnabled } from '../deployment'
+import { sampleSheetEnabled } from '../deployment'
 import type { Row, Tracker } from './types'
 import './sheetWindow.css'
 
@@ -95,8 +95,8 @@ export function SheetWindow({state,label,sample,sources}:Props) {
           onKeyDown={e=>{if(menu && e.key==='Escape'){e.preventDefault();show('')}}}>
           {([
             [t('Tệp','File'),<>
-              {recorderEnabled && <a href={sampleLink} onClick={popOut} target="_blank" rel="noopener noreferrer">{sampleName}<ArrowUpRight/></a>}
-              {recorderEnabled && <a href={workspace} onClick={popOut} target="_blank" rel="noopener noreferrer">ATOMS Workspace · Test<ArrowUpRight/></a>}
+              {sampleSheetEnabled && <a href={sampleLink} onClick={popOut} target="_blank" rel="noopener noreferrer">{sampleName}<ArrowUpRight/></a>}
+              {sampleSheetEnabled && <a href={workspace} onClick={popOut} target="_blank" rel="noopener noreferrer">ATOMS Workspace · Test<ArrowUpRight/></a>}
               <button onClick={()=>star(!starred)}>{t('Đánh dấu sao','Star file')}</button>
             </>],
             [t('Xem','View'),<><button onClick={()=>zoom(100)}>100%</button><button onClick={()=>toggle('grid')}>{actions[4]}</button></>],
@@ -109,7 +109,7 @@ export function SheetWindow({state,label,sample,sources}:Props) {
         </div>
       </div>
       <small>{new Date(state.at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'})} ICT · {label}</small>
-      {recorderEnabled && <a className="sd-sample-link" href={sample?workspace:sampleLink} onClick={popOut}
+      {sampleSheetEnabled && <a className="sd-sample-link" href={sample?workspace:sampleLink} onClick={popOut}
         target="_blank" rel="noopener noreferrer" title={sample?workspaceName:sampleName}
         aria-label={sample?workspaceName:sampleName}><ArrowUpRight/></a>}
     </div>

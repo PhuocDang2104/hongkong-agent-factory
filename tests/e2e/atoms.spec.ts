@@ -46,14 +46,23 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await page.goto('/login?lang=vi')
   await expect(page.locator('#staff-role, #role-field')).toHaveCount(0)
   await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
-  await expect(page.locator('.guest-action')).toHaveAttribute('href', '/?view=agents&intro=1&lang=vi')
+  await expect(page.getByRole('link', { name: 'Vào với tư cách khách' })).toHaveCount(0)
   const loader = page.locator('dialog.factory-loader[open]')
   const canvas = page.locator('.world canvas')
   let trace
   try {
     await page.locator('#sign-in button[type=submit]').press('Enter')
     await expect(loader.getByRole('status')).toHaveText('Đang tải mô hình 3D…')
-    const fill = loader.locator('.factory-fill')
+    const brand = loader.locator('.factory-brand')
+    await expect(brand.locator('img')).toBeVisible()
+    expect(await brand.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+    const progress = loader.getByRole('progressbar', { name: 'Đang mở Factory' })
+    await expect(progress).toBeInViewport()
+    await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow')), {
+      timeout: 30000,
+    }).toBeGreaterThan(50)
+    expect(Number(await progress.getAttribute('aria-valuenow'))).toBeLessThan(100)
+    const fill = progress.locator('.factory-fill')
     await expect.poll(() => fill.evaluate(bar =>
       bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
     ), { timeout: 30000 }).toBeGreaterThan(0.5)
@@ -97,17 +106,43 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await expect(canvas).toHaveAttribute('data-view', 'library')
 })
 
-test('Factory loading leaves guest retry accessible on a failed model download', async ({ page }) => {
-  test.skip(privateBuild, 'Public guest login')
+test('Factory loading on a small dark screen respects reduced motion and offers Canvas on a slow connection', async ({ page }) => {
+  test.skip(privateBuild, 'Public Factory arrival')
+  await page.setViewportSize({ width: 320, height: 540 })
+  await page.addInitScript(() => localStorage.setItem('atomix.theme', 'dark'))
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/district/studio.glb', async route => {
+    await pending
+    await route.continue()
+  })
+  try {
+    await page.goto('/?view=agents&intro=1')
+    const loader = page.getByRole('dialog', { name: 'Opening Factory' })
+    await expect(loader).toHaveClass(/night/)
+    await expect(loader.getByRole('progressbar')).toBeInViewport()
+    await expect(loader.getByRole('status')).toHaveText('Loading 3D assets…')
+    expect(await loader.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+    const alternative = loader.getByRole('link', { name: 'Open Canvas' })
+    await expect(alternative).toBeInViewport({ timeout: 15000 })
+    await expect(alternative).toHaveAttribute('href', '/?view=canvas')
+    expect(await loader.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  } finally {
+    release()
+  }
+})
+
+test('Factory loading leaves retry accessible after sign-in on a failed model download', async ({ page }) => {
+  test.skip(privateBuild, 'Public sign-in')
   await page.route('**/district/studio.glb', route => route.abort())
   await page.goto('/login')
-  await page.locator('.guest-action').press('Enter')
+  await button(page, 'Sign in').press('Enter')
   await expect(button(page, 'Retry 3D')).toBeVisible()
   await expect(page).toHaveURL(/\?view=agents$/)
-  await expect(page.locator('.rail .account-face')).toHaveText('G')
+  await expect(page.locator('.rail .account-face')).toHaveText('MA')
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
   await page.goBack()
-  await expect(page.locator('.guest-action')).toBeVisible()
+  await expect(button(page, 'Sign in')).toBeVisible()
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
 })
 
@@ -360,7 +395,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.kind-smartbotIn')).toBeVisible()
   await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   await click('Close panel')
-  await page.locator('.kind-smartbotReply').click()
+  await page.locator('.kind-smartbotReply').click({button:'right'})
   await page.getByLabel('SmartBot channel').selectOption('Telegram')
   await page.getByLabel('Draft template').fill('Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.')
   await click('Run')

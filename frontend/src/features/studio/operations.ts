@@ -1,6 +1,7 @@
-import { checkWorker, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
+import { policyInput } from './policyBrief'
+import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
-import { account, rowsKey } from './shared'
+import { account, equal, rowsKey } from './shared'
 import { supplierId } from './supplier/types'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
@@ -31,7 +32,7 @@ export type Settings = {
 }
 export type Receipt = {
   at: number
-  status?: 'COMPLETED' | 'FAILED' | 'REVIEW'
+  status?: 'COMPLETED' | 'FAILED' | 'REVIEW' | 'REJECTED'
   version: number
   trigger: string
   action: Settings['action']
@@ -39,7 +40,12 @@ export type Receipt = {
   lines: string[]
   next: string
 }
+export type PendingReview = {
+  id:string; graph:Graph; node:string; version:number; approved:string[]
+  context:string[]; rows:string[]; trigger:string; seen:string[]
+}
 export type RecordState = {
+  pendingReview?: PendingReview
   workflow?: Graph
   edit: number
   settings: Settings
@@ -49,6 +55,17 @@ export type RecordState = {
 }
 export type Registry = Record<string, RecordState>
 
+function checkpoint(desk:Desk,graph:Graph,context:string[],seen:string[],trigger:string,
+  result:ReturnType<typeof evaluate>,approved:string[]=[]):PendingReview|undefined {
+  const node=result.waiting
+  if(!node) return
+  return {id:crypto.randomUUID(),graph,node,context,version:desk.version,seen,trigger,approved,rows:result.values[node]}
+}
+
+function waitingReceipt(receipt:Receipt, review:PendingReview):Receipt {
+  return {...receipt,status:'REVIEW',summary:'Human approval required · '+review.rows.length+' items',lines:[],next:''}
+}
+
 // Running the visible draft writes one receipt. Only Apply changes the graph
 // used for scheduled execution and handoffs.
 export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number) {
@@ -57,14 +74,15 @@ export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now:
     if (lockedRules(desk.session)) checkWorker(graph)
     const output = operationResult(desk,state)
     const result = evaluate(graph, output.lines, desk.bank?.policies)
+    const pendingReview = checkpoint(desk,graph,output.lines,state.seen,'Canvas',result)
     const receipt: Receipt = {
       ...base, lines: result.lines, status:'COMPLETED',
       summary: output.summary + ' · Workflow output ' + result.lines.length,
     }
-    return {result,receipt}
+    return {result,receipt:pendingReview ? waitingReceipt(receipt,pendingReview) : receipt,pendingReview}
   } catch (e) {
     const receipt: Receipt = {...base, status:'FAILED', summary:(e as Error).message, lines:[]}
-    return {result:undefined,receipt}
+    return {result:undefined,receipt,pendingReview:undefined}
   }
 }
 export type Desk = {
@@ -108,7 +126,7 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+      action: desk.session.versions.at(-1)?.policy ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
         desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
@@ -124,6 +142,8 @@ export function initialRecord(desk: Desk): RecordState {
 
 export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (desk.id === starter.id) return radar()
+  const plan=desk.session.versions[(desk.version||desk.session.versions.length)-1]?.policy
+  if(plan)return policyWorkflow(plan)
   const action = record.settings.action
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     const source = { sourcing: 'PR · RFQ · PO', banking: 'Banking RSS', signals: 'X · Facebook · RSS' }[action]
@@ -217,9 +237,11 @@ export function configure(
   const desk = desks.find((d) => d.id === id)
   if (!desk) throw Error('Agent unavailable. Reopen the agent list.')
   const old = records[id] ?? initialRecord(desk)
+  if (old.pendingReview) throw Error('Resolve the pending approval before changing settings.')
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
     !Object.hasOwn(actions, settings.action) ||
+    (desk.session.versions.at(-1)?.policy && settings.action!=='report') ||
     (bankAction(id) ? bankAction(id) !== settings.action : Object.hasOwn(bankActions, settings.action)) ||
     (settings.action === 'radar') !== (id === starter.id) ||
     !Object.hasOwn(frequencies, settings.frequency) ||
@@ -335,15 +357,17 @@ export function execute(
   now: number,
   scheduled = false,
   editions?: Editions,
+  handoff?: {input:string[];from:string},
 ): Registry {
   const due = records[id]?.due
   if (scheduled && (!due || due > now)) return records
   const result = { ...records }
-  let input: string[] | undefined
-  let trigger = scheduled ? 'Scheduled' : 'Manual'
+  let input = handoff?.input
+  let trigger = handoff ? 'From '+handoff.from : scheduled ? 'Scheduled' : 'Manual'
   for (const desk of pathFor(desks, records, id)) {
     const state = records[desk.id] ?? initialRecord(desk)
     const { settings, history } = state
+    if (state.pendingReview) throw Error('A task is waiting for human approval. Open its canvas to review.')
     const { action, next } = settings
     let resolved = desk
     if (editions && desk.bank && (action === 'signals' || action === 'banking') && !settings.source.trim()) {
@@ -354,7 +378,9 @@ export function execute(
     const output = operationResult(resolved, state, input)
     const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
-    input = flow ? evaluate(flow, output.lines, desk.bank?.policies).lines : output.lines
+    const execution = flow && evaluate(flow, output.lines, desk.bank?.policies)
+    const pendingReview = execution && flow && checkpoint(desk,flow,output.lines,output.seen,trigger,execution)
+    input = execution ? execution.lines : output.lines
     const receipt: Receipt = {
       at: now,
       version: desk.version,
@@ -366,13 +392,44 @@ export function execute(
     }
     result[desk.id] = {
       ...state,
-      seen: output.seen,
-      history: [receipt, ...history].slice(0, 15),
+      pendingReview,
+      seen: pendingReview ? state.seen : output.seen,
+      history: [pendingReview ? waitingReceipt(receipt,pendingReview) : receipt, ...history].slice(0, 15),
       due: scheduled && desk.id === id ? nextTime(settings, now) : state.due,
     }
+    if (pendingReview) break
     trigger = 'From ' + desk.title
   }
   return result
+}
+
+// Re-evaluate the pure steps against the captured input only. A new gate
+// always gets a fresh ID, including two gates in the same graph.
+export function decideReview(desks:Desk[], records:Registry, id:string, token:string, approve:boolean,
+  now:number, editions?:Editions) {
+  const state=records[id], review=state?.pendingReview
+  const desk=desks.find(d=>d.id===id)
+  if(!desk || !review || review.id!==token) throw Error('This review is no longer current.')
+  const {graph,node,context,trigger,version}=review
+  const approved=[...review.approved,node]
+  let result: ReturnType<typeof evaluate>|undefined
+  if(approve){
+    const before=evaluate(graph,context,desk.bank?.policies,review.approved)
+    if(version!==desk.version || before.waiting!==node || !equal(before.values[node],review.rows))
+      throw Error('The task changed. Decline this review and run again.')
+    result=evaluate(graph,context,desk.bank?.policies,approved)
+  }
+  const pendingReview=result && checkpoint(desk,graph,context,review.seen,trigger,result,approved)
+  const next=approve && !pendingReview && trigger!=='Canvas' ? state.settings.next : ''
+  const receipt:Receipt={
+    at:now,version,trigger,action:state.settings.action,next,lines:result?.lines ?? [],
+    status:approve?'COMPLETED':'REJECTED',
+    summary:approve?'Human approval recorded · '+(result?.lines.length ?? 0)+' items':'Human review declined',
+  }
+  const entry=pendingReview ? waitingReceipt(receipt,pendingReview) : receipt
+  const updated={...records,[id]:{...state,pendingReview,
+    seen:approve && !pendingReview ? review.seen : state.seen, history:[entry,...state.history].slice(0,15)}}
+  return {result,records:next ? execute(desks,updated,next,now,false,editions,{input:receipt.lines,from:desk.title}) : updated}
 }
 
 export function operationResult(desk: Desk, state: RecordState, input?: string[]) {
@@ -389,6 +446,8 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
   }
+  const policy=desk.session.versions[desk.version-1]?.policy
+  if(policy)return {...policyInput(desk.bank,policy),seen:state.seen}
   if (action === 'report') {
     const report = desk.bank && reportFor(desk.session.versions[0].request)
     if (report && desk.bank) return { ...exceptions(desk.bank, report, vi), seen: state.seen }
@@ -412,6 +471,7 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
 
 export function publishWorkflow(desk: Desk, records: Registry, edit: number, workflow?: Graph): Registry {
   const state = records[desk.id] ?? initialRecord(desk)
+  if (state.pendingReview) throw Error('Resolve the pending approval before applying another workflow.')
   if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
   if (!desk.version) throw Error('Wait for the first build to finish.')
   if (workflow) {

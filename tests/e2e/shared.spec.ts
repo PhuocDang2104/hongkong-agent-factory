@@ -16,7 +16,7 @@ test('Shared Studio authorizes each session, rejects stale writes and deduplicat
   expect((await request.post(path+'login',{headers,data})).ok()).toBeTruthy()
   const desk = 'acb-sourcing'
   const change = {
-    id:randomUUID(),base:0,items:{['desk:'+desk]:{
+    id:randomUUID(),base:0,items:{['session:'+desk]:{id:desk,messages:[],versions:[]},['desk:'+desk]:{
       settings:{action:'sourcing',keywords:'',source:'',next:'',frequency:'off',clock:'09:00'}, edit:0,due:0,seen:[],
     }},
     runs:[{desk,receipt:{at:Date.now(),version:1,trigger:'Canvas',action:'sourcing',summary:'Review',lines:['PR-26-001'],next:''}}],
@@ -27,6 +27,9 @@ test('Shared Studio authorizes each session, rejects stale writes and deduplicat
   expect((await save({...change,id:randomUUID()})).status()).toBe(409)
   expect((await save({...change,base:1})).status()).toBe(409)
   const state = await (await request.get(url,{headers})).json()
+  // Older clients can still upload the retired seed. Only the audit trail should survive.
+  expect(state.items['session:'+desk]).toBeUndefined()
+  expect(state.items['desk:'+desk]).toBeUndefined()
   expect(state.history[desk]).toHaveLength(1)
   expect(state.version).toBe(1)
   expect((await request.get(url+'?since=1',{headers})).status()).toBe(204)
@@ -50,7 +53,7 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     await button(page,'Sign in').click()
     await page.waitForURL(/view=agents/,{waitUntil:'commit'})
     await page.goto('/?view=agents&mode=2d')
-    await expect(page.locator('.agent-card')).toHaveCount(4)
+    await expect(page.locator('.agent-card')).toHaveCount(3)
     await page.locator('.agent-card .tool-info').first().click()
     await button(page,'Workflow assistant').click()
     await expect(page.locator('.side-tabs .download,.query-body .desk-link')).toHaveCount(0)
@@ -101,14 +104,14 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     await button(a,'Send message').click()
     await expect(a.locator('.agent-settings')).toBeEnabled({timeout:35000})
     await b.goto('/?view=agents&mode=2d')
-    await expect(b.locator('.agent-card')).toHaveCount(5,{timeout:15000})
+    await expect(b.locator('.agent-card')).toHaveCount(4,{timeout:15000})
     await expect(b.locator('.agent-card').last()).toContainText('Expense tracker')
     await a.reload()
     const state = await (await first.request.get(path+'workspace',{headers:fields})).json()
-    expect(state.items['desk:acb-sourcing'].settings.frequency).toBe('hourly')
-    expect(state.items['desk:acb-sourcing'].workflow).toBeUndefined()
-    expect(state.history['acb-sourcing']).toHaveLength(3)
-    expect(state.history['acb-sourcing'][0].trigger).toBe('Canvas')
+    expect(state.items['desk:acb-banking'].settings.frequency).toBe('hourly')
+    expect(state.items['desk:acb-banking'].workflow).toBeUndefined()
+    expect(state.history['acb-banking']).toHaveLength(3)
+    expect(state.history['acb-banking'][0].trigger).toBe('Canvas')
     expect(await b.evaluate(()=>localStorage.getItem('acb.atomix.workspace.v1'))).toBeNull()
     // Import is explicit. It can add an old browser-only agent, never overwrite a shared one.
     await b.evaluate(seed => {
@@ -118,7 +121,7 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
       copy.versions[0].spec.title = 'Legacy workflow'
       original.versions[0].spec.title = 'Stale local title'
       localStorage.setItem('acb.atomix.workspace.v1',JSON.stringify({sessions:[original,copy]}))
-    },state.items['session:acb-sourcing'])
+    },state.items['session:acb-banking'])
     await b.goto('/?view=settings')
     const imported = button(b,'Import from browser')
     await expect(imported).toBeEnabled()
@@ -126,7 +129,7 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     b.once('dialog',dialog=>dialog.accept())
     await Promise.all([b.waitForEvent('load'),imported.click()])
     await a.goto('/?view=agents&mode=2d')
-    await expect(a.locator('.agent-card')).toHaveCount(6)
+    await expect(a.locator('.agent-card')).toHaveCount(5)
     await expect(a.locator('.agent-card').filter({hasText:'Stale local title'})).toHaveCount(0)
     await expect(a.locator('.agent-card').filter({hasText:'Legacy workflow'})).toHaveCount(1)
     // Both the in-place launcher and a fresh tab with no sessionStorage must read
@@ -160,4 +163,42 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     await first.close()
     await second.close()
   }
+})
+
+test('Delete in 2D requires confirmation, propagates to a second browser and survives provisioning',async({browser,baseURL})=>{
+  test.setTimeout(90000)
+  const options = {baseURL,extraHTTPHeaders:sandbox(),reducedMotion:'reduce' as const}
+  const first=await browser.newContext(options)
+  const second=await browser.newContext(options)
+  const open=async(page:Page)=>{
+    await page.goto('/login?lang=en')
+    await page.locator('#sign-in button[type=submit]').press('Enter')
+    await page.waitForURL(/view=agents/,{waitUntil:'commit'})
+    await page.goto('/?view=agents&mode=2d&lang=en')
+    await expect(page.locator('.agent-card')).toHaveCount(3)
+  }
+  try{
+    const a=await first.newPage(), b=await second.newPage()
+    await open(a)
+    await open(b)
+    const target='Supplier Status Tracker'
+    const menu=a.locator('.agent-card').filter({hasText:target}).locator('summary')
+    const remove=()=>a.locator('.agent-more[open]').getByRole('button',{name:'Delete agent'})
+    await menu.press('Enter')
+    await remove().press('Enter')
+    const dialog=a.locator('dialog.delete-agent')
+    await expect(dialog).toContainText(target)
+    await shot(a,'agent-delete')
+    await dialog.getByRole('button',{name:'Cancel'}).click()
+    await expect(a.locator('.agent-card')).toHaveCount(3)
+    await menu.click()
+    await remove().click()
+    await dialog.getByRole('button',{name:'Delete agent'}).click()
+    await expect(a.locator('.agent-card')).toHaveCount(2)
+    await b.bringToFront()
+    await expect(b.locator('.agent-card')).toHaveCount(2,{timeout:14000})
+    await b.reload()
+    await expect(b.locator('.agent-card')).toHaveCount(2)
+    await expect(b.locator('.agent-card').filter({hasText:target})).toHaveCount(0)
+  } finally {await first.close();await second.close()}
 })

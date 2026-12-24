@@ -1,0 +1,9 @@
+[Unit]
+Description=Follow ATOMS accepted releases
+ConditionHost=phuoc-web-vm
+
+[Path]
+PathChanged=/srv/vnpt-agent-factory/deploy/ci/approved
+
+[Install]
+WantedBy=multi-user.target

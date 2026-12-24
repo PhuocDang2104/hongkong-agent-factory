@@ -1,0 +1,169 @@
+"""Build a read-only view for Workflow Assistant. Never include execution rows or mail bodies."""
+import re
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
+
+from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfig
+from factory.bfsi import LIBRARIES
+
+
+StepIndex = Annotated[int, Field(ge=1, le=40)]
+Caption = Annotated[str, Field(max_length=240)]
+
+
+class CanvasOutline(Model):
+    purpose: Caption
+    source: Caption
+    output: Caption
+    steps: list[Annotated[str, Field(max_length=80)]] = Field(max_length=40)
+    links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=60)
+    ids: list[Key] | None = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def stable_ids(self):
+        if self.ids is not None and (len(self.ids) != len(self.steps) or len(set(self.ids)) != len(self.ids)):
+            raise ValueError("Provide one distinct ID per visible step")
+        return self
+
+
+class Question(Model):
+    desk: Key
+    prompt: str = Field(min_length=1, max_length=700)
+    lang: Literal["en", "vi"]
+    mode: Literal["ask", "scope", "suggest", "discover"] = "ask"
+    canvas: CanvasOutline | None = None
+    proactive: bool = False
+    focus: str = Field(default="", max_length=80)
+
+    @model_validator(mode="after")
+    def suggestion_scope(self):
+        if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
+            raise ValueError("Discovery has no canvas")
+        if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
+            raise ValueError("Suggestions require an open Proactive canvas")
+        return self
+
+
+def mask(text: str) -> str:
+    text = re.sub(r"(?i)\b(password|token|secret|api[_ -]?key|mật khẩu)\s*[:=]\s*\S+", "[secret]", text)
+    text = re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[email]", text)
+    return re.sub(r"\+?\d(?:[\s.-]?\d){7,}", "[number]", text)
+
+
+def supplier_view(config: SupplierConfig):
+    sources = {
+        "Ariba contracts": "SAP Ariba contract ID, revision, supplier ID, subject, stage and owner.",
+        "Risk platform": "Risk assessment, review status and revision. Use the latest assessment.",
+        "Supplier list": "Supplier ID and active status looked up directly in a sheet (RAG).",
+    }
+    absent = set(config.removed)
+    for node, source in (("ariba", "Ariba contracts"), ("risk", "Risk platform"), ("suppliers", "Supplier list")):
+        if node in absent:
+            del sources[source]
+    if config.mail and "mail" not in absent:
+        sources["Mail inbox"] = "Incoming email threads about the contract, pending step and next owner."
+    gates = (["sheet"] if config.reviewSheet else [])
+    if config.gmail and config.reviewDraft:
+        gates.append("gmail")
+    if config.gmail and config.verifySend:
+        gates.append("send")
+    return {
+        "agent": "Supplier Status Tracker",
+        "edit_targets": {
+            "ariba": "SAP contracts", "risk": "Risk platform", "suppliers": "Supplier list",
+            "mail": "Mail inbox", "extract": "VNPT Extract", "summary": "VNPT Summary",
+            "join": "Match records", "filter": "Filter", "sheet": "Status sheet",
+            "gmail": "Gmail drafts", "send": "Send", "active": "Active only", "waiting": "Follow up",
+            "oldest": "Oldest first", "byName": "Sort A-Z", "dedupe": "Deduplicate", "top3": "Top 3",
+        },
+        "required_reviews": [k for k in gates + config.checks if k not in absent],
+        "missing_steps": config.removed,
+        "inputs": sources,
+        "provenance": "Read-only synthetic ACB workspace snapshots. No live SAP, risk or mail connection.",
+        "tools": {
+            "VNPT Extract after SAP": config.extract,
+            "VNPT Summary after inbox": config.mail and config.mailSummary,
+            "implementation": "OpenAI substitute when configured, local rules otherwise. No live VNPT call.",
+        },
+        "workflow": "Incomplete draft. Restore missing steps before preview." if absent else "Match records by contract and supplier ID, filter, then produce a Status sheet "
+                    "with links back to each source record. Ready to sign requires a final contract, "
+                    "active supplier and latest risk cleared. A person signs outside ATOMS.",
+        "reminders": "Gmail drafts for eligible follow-ups. Review each draft and separately click Send "
+                     "to record delivery in the internal outbox only." if config.gmail and not absent.intersection({"gmail", "send"}) else "Disabled",
+        "config": config.model_dump(exclude={"owner"}),
+        "owner_filter_active": bool(config.owner),
+        "controls": "Approve the preview. Optional reviewSheet pauses again at Status sheet. Scheduled runs require sheet review. "
+                    "Add skill lets a user drop Human-in-the-loop on a task. reviewDraft gates Gmail drafts. verifySend gates Send. All three are independent. Without a sheet gate, review at preview. "
+                    "Daily schedule uses ICT in the settings gear. A configured hour does not imply it is enabled.",
+    }
+
+
+def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
+    """Show the current draft, including a deliberately disconnected or empty canvas."""
+    inputs = [["ariba"], ["risk"], ["suppliers"]]
+    if config.extract:
+        inputs[0].append("extract")
+    if config.mail:
+        inputs.append(["mail", "summary"] if config.mailSummary else ["mail"])
+    path = ["join", "filter", *config.tools, "sheet"]
+    if config.gmail:
+        path.extend(["gmail", "send"])
+    nodes = [step for branch in [*inputs, path] for step in branch if step not in config.removed]
+    links = config.wires
+    if links is None:
+        paths = [branch + ["join"] for branch in inputs] + [path]
+        links = [[a, b] for branch in paths for a, b in zip(branch, branch[1:])]
+    return {"steps": [{"id": step, "label": labels[step]} for step in nodes],
+            "links": [[a, b] for a, b in links if a in nodes and b in nodes]}
+
+
+def context(question: Question, role: str, items: dict):
+    session = items.get("session:" + question.desk, {})
+    history = [{"speaker": row["role"], "message": mask(row["text"][:800])}
+               for row in session.get("messages", [])[-6:]]
+    if question.mode == "scope":
+        workflow = {"policy_library": [{k: p[k] for k in ("code", "title", "en", "owner", "terms")}
+                                       for p in LIBRARIES[role]()["policies"]],
+                    "selection": {k: v for k, v in (session.get("intake") or {}).items() if k != "request"}}
+    elif question.desk == SUPPLIER:
+        config = SupplierConfig.model_validate(items.get("supplierConfig", {}))
+        workflow = supplier_view(config)
+        if question.proactive:
+            workflow["visible_canvas"] = tracker_outline(config, workflow["edit_targets"])
+            workflow["phase"] = items.get("tracker", {}).get("phase", "idle")
+    else:
+        revision = session["versions"][-1]
+        record = items.get("desk:" + question.desk, {})
+        graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
+        workflow = {
+            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"][:700]),
+            "policy": revision.get("policy"),
+            "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
+            "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}
+                      for n in graph.get("nodes", [])[:40]],
+            "connections": [(e["source"], e["target"]) for e in graph.get("edges", [])[:60]],
+            "operation": record.get("settings", {}).get("action"),
+        }
+        if canvas := question.canvas:
+            workflow["catalog"] = ["x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge",
+                                   "filter", "unique", "limit", "vision", "analyze", "model", "stt", "tts",
+                                   "conversationSummary", "ocr", "informationExtraction", "documentSummary",
+                                   "vnSocial", "sentiment", "smartbotIn", "smartbotRag", "smartbotReply", "smartbotNotify"]
+            indices = list(range(1, len(canvas.steps) + 1))
+            ids = (canvas.ids or [str(i) for i in indices]) if question.proactive else indices
+            workflow["visible_canvas"] = {
+                "purpose": mask(canvas.purpose), "source": mask(canvas.source), "output": mask(canvas.output),
+                "steps": [{"id": i, "label": mask(label)} for i, label in zip(ids, canvas.steps)],
+                "links": [[ids[a - 1], ids[b - 1]] for a, b in canvas.links if max(a, b) <= len(ids)],
+            }
+        if revision.get("policy"):
+            workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
+    view = {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang}
+    if question.proactive and "visible_canvas" in workflow:
+        # A pointer is a hint for resolving pronouns, never a lookup key or grant of authority.
+        visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}
+        view["proactive"] = {"focus": question.focus if question.focus in visible else None}
+    key = "observed_edit" if question.mode == "suggest" else "latest_question"
+    view[key] = mask(question.prompt)
+    return view

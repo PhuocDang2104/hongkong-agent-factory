@@ -1,3 +1,6 @@
+import { HistoryControls, useCanvasActions } from './CanvasActions'
+import { RunDocument } from './RunDocument'
+import type { Receipt } from './operations'
 import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
@@ -5,6 +8,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import {
   ReactFlow,
   Background,
+  BaseEdge,
+  getBezierPath,
   Handle,
   Position,
   MarkerType,
@@ -12,23 +17,23 @@ import {
   type NodeProps,
   type ReactFlowInstance,
   type Edge,
+  type EdgeProps,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   CirclePlay,
   Maximize,
   MessageCircle,
   Minus,
   Plus,
-  Redo2,
   RotateCcw,
   Shapes,
   Sparkles,
   Trash2,
-  Undo2,
   Workflow,
   X,
 } from 'lucide-react'
@@ -40,6 +45,7 @@ import type { Workshop } from './useWorkshop'
 import { lockedRules, starter } from './factory'
 import {
   insertChoice,
+  evaluate,
   catalog,
   checkWorker,
   isSource,
@@ -47,6 +53,7 @@ import {
   UnknownGraphEdit,
   workerSteps,
   removeSkill,
+  requireApproval,
   wire,
   type Block,
   type Execution,
@@ -67,6 +74,7 @@ const hintsVi: Record<Block['data']['skill'], string> = {
   extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dữ liệu', vision: 'Nhãn ảnh mẫu',
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
+  hitl: 'Cần phê duyệt',
   stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
   ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
   vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',
@@ -75,7 +83,9 @@ const hintsVi: Record<Block['data']['skill'], string> = {
 
 const nodeHint = (skill: Block['data']['skill'], vi: boolean) => vi ? hintsVi[skill] : catalog[skill][1]
 
-function SkillNode({ data, selected }: NodeProps<Block>) {
+import { ReviewBoundary, type Boundary } from './ReviewBoundary'
+type DisplayBlock = Block & {data:Block['data'] & {gate?:Boundary}}
+function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const { vi, t } = useLanguage()
   const { skill, label, text } = data
   const wide = skill === 'analyze'
@@ -86,6 +96,7 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {!isSource(skill) && <Handle type="target" id="in" position={Position.Left} />}
       {wide && <Handle type="target" id="model" position={Position.Bottom} />}
+      {data.gate && <ReviewBoundary gate={data.gate} name={name}/>}
       <Glyph skill={skill} />
       <div className="skill-caption">
         <strong>{name}</strong>
@@ -101,8 +112,20 @@ function SkillNode({ data, selected }: NodeProps<Block>) {
   )
 }
 const nodeTypes = { skill: SkillNode }
+// Animate a second stroke. The actual connection, its arrow and the row count
+// stay visible throughout playback, even on very short connections.
+function WorkflowEdge(props: EdgeProps) {
+  const [path, labelX, labelY] = getBezierPath(props)
+  return <>
+    <BaseEdge path={path} markerEnd={props.markerEnd} style={props.style}
+      labelX={labelX} labelY={labelY} label={props.label}
+      labelStyle={props.labelStyle} labelBgStyle={props.labelBgStyle}/>
+    {props.data?.running === true && <path className="flow-signal" d={path} aria-hidden="true"/>}
+  </>
+}
+const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector' | 'Results'
-export type WorkflowDraft = { id: string; graph: Graph; editGraph: (prompt: string) => string | undefined }
+export type WorkflowDraft = { id: string; graph: Graph; undo:()=>boolean; redo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
@@ -114,8 +137,7 @@ type Props = {
   scope: string
   backToList: () => void
   dismissPanel: () => void
-  queryOpen: boolean
-  toggleQuery: () => void
+  openQuery: () => void
   hiddenPanel: boolean
 }
 
@@ -126,7 +148,7 @@ export function Workflows(props: Props) {
   if (desk.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
   const id = desk.id === starter.id ? 'radar' : scope
-  return <Editor {...props} key={id} identity={id} desk={desk} />
+  return <Editor {...props} key={desk.session.versions.at(-1)?.policy ? id+'-'+desk.version:id} identity={id} desk={desk} />
 }
 
 function snapshot(graph: Graph): Graph {
@@ -144,8 +166,7 @@ function Editor({
   identity,
   backToList,
   dismissPanel,
-  queryOpen,
-  toggleQuery,
+  openQuery,
   hiddenPanel,
 }: Props & { desk: Desk; identity: string }) {
   const { vi, t } = useLanguage()
@@ -176,17 +197,25 @@ function Editor({
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
   const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
-    visibleGraph.current = { id: desk.id, graph, editGraph }
+    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, undo:()=>history(true), redo:()=>history(false), apply(next) {
+      if (beforeDrag.current || running || ops.working || record.pendingReview)
+        throw Error(t('Hoàn tất thao tác hoặc lượt duyệt hiện tại trước.','Finish the current action or review first.'))
+      if (rulesOnly) checkWorker(next)
+      replace(next)
+    } }
     return () => { visibleGraph.current = undefined }
   })
-  const [tab, show] = useState<Tab>('Skills')
-  const [panel, toggle] = useState(false)
+  const review = record.pendingReview
+  const reviewChanged = review && review.trigger==='Canvas' && !equal(review.graph,snapshot(graph))
+  const [tab, show] = useState<Tab>(review ? 'Results' : 'Skills')
+  const [panel, toggle] = useState(!!review)
   const [selected, select] = useState('')
   const [error, fail] = useState('')
   const [saved, save] = useState(true)
   const [undo, back] = useState<Graph[]>([])
   const [redo, forward] = useState<Graph[]>([])
   const [result, finish] = useState<Execution>()
+  const [documentRun,showDocument]=useState<Receipt>()
   const [step, advance] = useState(0)
   const [fit, requestFit] = useState(0)
   const [api, ready] = useState<ReactFlowInstance<Block, Edge>>()
@@ -195,10 +224,24 @@ function Editor({
   const stage = useRef<HTMLDivElement>(null)
   const beforeDrag = useRef<Graph | null>(null)
   const current = graph.nodes.find((n) => n.id === selected)
+  // A restored review has no animation cursor. Recover the approved prefix from the saved input.
+  useEffect(()=>{
+    if(!review || reviewChanged){
+      if(result?.waiting)finish(undefined)
+      return
+    }
+    if(result?.waiting===review.node)return
+    try {
+      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved)
+      if(restored.waiting!==review.node)return
+      finish(restored)
+      advance(restored.order.length)
+    } catch { fail(t('Không thể mở lại tác vụ.', 'Unable to restore this review.')) }
+  },[review?.id,reviewChanged])
   const running = !!result && step < result.order.length
   const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
-  const count = graph.nodes.length
+
   const open = (name: Tab) => {
     if (hiddenPanel) dismissPanel()
     show(name)
@@ -207,7 +250,7 @@ function Editor({
   const fitted = () => requestFit((n) => n + 1)
   // Allow room for the node captions and the floating test button.
   const onFit = () => {
-    if (!stage.current) return
+    if (!stage.current || !graph.nodes.length) return
     const mobile = innerWidth <= 700
     const compact = mobile && stage.current.clientHeight < innerHeight / 2
     const reserved = compact ? 28 : 130
@@ -274,7 +317,7 @@ function Editor({
     return () => clearTimeout(timer)
   }, [step, running])
   function replace(next: Graph, autoFit = true) {
-    back((list) => [...list.slice(-24), snapshot(graph)])
+    back((list) => [...list.slice(-49), snapshot(graph)])
     forward([])
     set(next)
     fail('')
@@ -283,7 +326,9 @@ function Editor({
   }
   function history(reverse: boolean) {
     const list = reverse ? undo : redo
-    if (!list.length) return
+    if (!list.length||beforeDrag.current||running||ops.working||review) return false
+    select('')
+    if(tab==='Inspector')toggle(false)
     const previous = list.at(-1)!
     if (reverse) {
       back(list.slice(0, -1))
@@ -296,6 +341,7 @@ function Editor({
     fail('')
     finish(undefined)
     fitted()
+    return true
   }
   function changeText(text: string) {
     changeNode({ text })
@@ -311,6 +357,10 @@ function Editor({
   }
   function add(skill: Choice, position?: { x: number; y: number }) {
     try {
+      if(skill==='hitl'){
+        const target=graph.nodes.find(n=>n.id===selected&&n.data.skill!=='hitl')??graph.nodes.find(n=>n.data.skill==='output')
+        if(target)return attachApproval(target.id)
+      }
       const next = insertChoice(graph, skill, position)
       replace(next, !position)
       select(next.nodes.at(-1)!.id)
@@ -338,9 +388,11 @@ function Editor({
   }
   async function execute() {
     if (!ops.ready || ops.working) return
+    if (review) return open('Results')
     const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
     if (!outcome) return
     const output = outcome.result
+    showDocument(outcome.receipt)
     finish(output)
     if (!output) { fail(outcome.receipt.summary); return }
     fail('')
@@ -348,34 +400,114 @@ function Editor({
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     open('Results')
   }
-  const complete = (id: string) => !!result && result.order.indexOf(id) < step
-  function inspectNode(id: string) {
+  async function decide(approve:boolean) {
+    if (!review || ops.working) return
+    const outcome=await ops.decide(desk.id,review.id,approve)
+    if (!outcome) return
+    const next=outcome.result
+    showDocument(outcome.records[desk.id]?.history[0])
+    finish(next)
+    advance(next ? next.order.indexOf(review.node)+1 : 0)
+    if(!approve) toggle(false)
+  }
+  const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
+  function viewResult(id:string){
+    if(result && !result.waiting && documentRun && graph.nodes.some(n=>n.id===id&&n.data.skill==='output'))return open('Results')
+    if (review?.node === id || review?.node && wrappers.get(id)===review.node) return open('Results')
+    if(tab==='Inspector'){select('');toggle(false)}
+  }
+  function inspectNode(id:string){
     select(id)
     open('Inspector')
   }
-  const nodes = graph.nodes.map((n) => {
+  function attachApproval(id:string) {
+    if(review||running)return
+    try {
+      const next=requireApproval(graph,id)
+      replace(next)
+      select(next.nodes.at(-1)!.id)
+      open('Inspector')
+    } catch(error){fail((error as Error).message)}
+  }
+  // Project runtime checkpoints onto their owners without changing the persisted execution graph.
+  const wrappers = new Map<string,string>()
+  const hosts = new Map<string,string>()
+  for (const gate of graph.nodes.filter(n=>n.data.skill==='hitl')) {
+    const end=gate.id.startsWith('final-')
+    const adjacent=graph.edges.filter(e=>end?e.source===gate.id:e.target===gate.id)
+    if(adjacent.length!==1)continue
+    const owner=end?adjacent[0].target:adjacent[0].source
+    const task=graph.nodes.find(n=>n.id===owner)
+    if(!task||task.data.skill==='hitl'||wrappers.has(owner))continue
+    wrappers.set(owner,gate.id)
+    hosts.set(gate.id,owner)
+  }
+  const nodes = graph.nodes.filter(n=>!hosts.has(n.id)).map((n) => {
+    const gate=wrappers.get(n.id)
+    const held=!!gate&&gate===review?.node
+    const badge:Boundary|undefined=gate?{
+      label:held?t('Duyệt','Review'):complete(gate)?t('Đã duyệt','Approved'):'HITL',
+      status:held?'waiting':complete(gate)?'approved':'locked',
+      open:()=>viewResult(gate),
+      disabled:!!ops.working,blocked:reviewChanged||review?.version!==desk.version,
+      decide:held?(allow)=>void decide(allow):undefined,
+    }:undefined
     const active = result?.order[step] === n.id
+    // Saved drafts have no renderer metadata. Preserve React Flow handle bounds
+    // across rehydration, undo and execution without saving them in the graph.
+    const {skill} = n.data
+    const size = skill === 'hitl' ? 48 : skill === 'model' ? 74 : 82
     return {
       ...n,
-      selected: n.id === selected,
-      className: active ? 'step-active' : complete(n.id) ? 'step-done' : '',
+      position:skill==='hitl' ? {x:n.position.x+17,y:n.position.y+17}:n.position,
+      measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
+      data:badge?{...n.data,gate:badge}:n.data,
+      selected: n.id === selected || (gate!==undefined&&gate===selected),
+      className: held || review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(gate??n.id)&&complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
     }
   })
-  const edges = graph.edges.map((edge) => {
+  const edges = graph.edges.filter(e=>(hosts.get(e.source)??e.source)!==(hosts.get(e.target)??e.target)).map((edge) => {
     const model = graph.nodes.some((n) => n.id === edge.source && n.data.skill === 'model')
-    const color = complete(edge.source) ? '#10a27a' : '#93a3b9'
+    const waiting = review?.node===edge.source
+    const color = waiting ? '#bc862a' : complete(edge.source) ? '#10a27a' : '#93a3b9'
     return {
       ...edge,
+      source:hosts.get(edge.source)??edge.source,
+      target:hosts.get(edge.target)??edge.target,
       sourceHandle: 'out',
       targetHandle: model ? 'model' : 'in',
-      animated: running && complete(edge.source) && !complete(edge.target),
-      style: { stroke: color, strokeWidth: 1.85, strokeDasharray: model ? '5 5' : undefined },
+      type: 'workflow',
+      data: { running: running && complete(edge.source) && !complete(edge.target) },
+      style: { stroke: color, strokeWidth: 1.85, strokeDasharray: model || waiting ? '5 5' : undefined },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
       label: complete(edge.source) ? String(result!.values[edge.source].length) : undefined,
       labelStyle: { fill: '#008861', fontWeight: 650, fontSize: 12 },
       labelBgStyle: { fill: '#ecfdf5' },
     }
+  })
+  const blocked=!!review||running||!!ops.working||publishing
+  const canRemove=!!current
+  function remove(id:string){
+    if(blocked)return
+    try{
+      replace(removeSkill(graph,id))
+      select('')
+      toggle(false)
+    }catch(error){fail((error as Error).message)}
+  }
+  const travel={
+    undo:!blocked&&undo.length?()=>history(true):undefined,
+    redo:!blocked&&redo.length?()=>history(false):undefined
+  }
+  const context=useCanvasActions(stage,{
+    ...travel,fit:onFit,add:blocked?undefined:()=>open('Skills'),
+    restore:blocked?undefined:()=>replace(defaults()),
+    remove:!blocked&&panel&&tab==='Inspector'&&canRemove?()=>remove(selected):undefined,
+    disconnect:id=>{
+      if(!blocked&&graph.edges.some(e=>e.id===id))replace({...graph,edges:graph.edges.filter(e=>e.id!==id)},false)
+    },
+    clear:()=>{select('');if(tab==='Inspector')toggle(false)}
   })
   const apply = (
     <button className="apply-draft" type="button"
@@ -406,12 +538,7 @@ function Editor({
           {published ? t('Đã áp dụng', 'Applied') : saved ? t('Đã lưu bản nháp', 'Draft saved') : t('Chưa lưu bản nháp', 'Draft not saved')}
         </span>
         <span className="flex" />
-        <button aria-label={t('Hoàn tác', 'Undo')} title={t('Hoàn tác', 'Undo')} disabled={!undo.length} onClick={() => history(true)}>
-          <Undo2 />
-        </button>
-        <button aria-label={t('Làm lại', 'Redo')} title={t('Làm lại', 'Redo')} disabled={!redo.length} onClick={() => history(false)}>
-          <Redo2 />
-        </button>
+        <HistoryControls {...travel}/>
         <button
           aria-label={t('Đặt lại bản nháp', 'Reset draft')}
           title={t('Đặt lại bản nháp', 'Reset draft')}
@@ -427,15 +554,14 @@ function Editor({
           <Shapes />
           {t('Thêm kỹ năng', 'Add skill')}
         </button>
-        <button
+        {!hiddenPanel && <button
           className="flow-chat-toggle"
           title={t('Trợ lý workflow', 'Workflow assistant')}
           aria-label={t('Trợ lý workflow', 'Workflow assistant')}
-          aria-pressed={queryOpen}
-          onClick={() => { toggle(false); toggleQuery() }}
+          onClick={() => { toggle(false); openQuery() }}
         >
           <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
-        </button>
+        </button>}
       </div>
       <div className="flow-layout">
         <div
@@ -448,6 +574,10 @@ function Editor({
           onDrop={(e) => {
             e.preventDefault()
             const id = e.dataTransfer.getData('application/atomix')
+            if (skills[Number(id)]==='hitl'){
+              const target=(e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
+              if(target)return attachApproval(target)
+            }
             if (/^\d+$/.test(id) && skills[Number(id)] && api)
               add(skills[Number(id)], api.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
           }}
@@ -456,55 +586,84 @@ function Editor({
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onInit={ready}
             fitView
             fitViewOptions={{ padding: 0.15, maxZoom: 1.25 }}
             minZoom={0.16}
             maxZoom={2.3}
             deleteKeyCode={null}
-            nodesConnectable={!running}
+            nodesConnectable={!blocked}
+            nodesDraggable={!blocked}
+            elementsSelectable={false}
+            zoomOnDoubleClick={false}
             onNodesChange={(changes) =>
-              set((old) => ({ ...old, nodes: applyNodeChanges(changes, old.nodes) }))
+              set((old) => ({ ...old, nodes: applyNodeChanges(changes.map(change=>
+                change.type==='position' && change.position && old.nodes.some(n=>n.id===change.id && n.data.skill==='hitl')
+                  ? {...change,position:{x:change.position.x-17,y:change.position.y-17}} : change
+              ), old.nodes) }))
             }
             onNodeDragStart={() => {
               beforeDrag.current = snapshot(graph)
             }}
             onNodeDragStop={(_, node) => {
               if (beforeDrag.current) {
-                back([...undo.slice(-24), beforeDrag.current])
+                back([...undo.slice(-49), beforeDrag.current])
                 forward([])
               }
               beforeDrag.current = null
               set((old) => ({
                 ...old,
-                nodes: old.nodes.map((n) => (n.id === node.id ? { ...n, position: node.position } : n)),
+                nodes: old.nodes.map((n) => (n.id === node.id ? { ...n, position: node.data.skill==='hitl'?
+                  {x:node.position.x-17,y:node.position.y-17}:node.position } : n)),
               }))
             }}
-            onNodeClick={(_, node) => inspectNode(node.id)}
-            onPaneClick={() => {
-              select('')
-              if (tab === 'Inspector') toggle(false)
+            onNodeClick={(_,node)=>viewResult(node.id)}
+            onPaneClick={()=>{if(tab==='Inspector'){select('');toggle(false)}}}
+            onPaneContextMenu={context.show}
+            onNodeContextMenu={(event,node)=>{
+              event.preventDefault()
+              const badge=(event.target as Element).closest('.task-approval')
+              inspectNode(badge ? wrappers.get(node.id)??node.id : node.id)
             }}
-            onEdgeDoubleClick={(_, edge) =>
-              replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
-            }
+            onMoveStart={context.close}
+            onEdgeClick={()=>{if(tab==='Inspector'){select('');toggle(false)}}}
+            onEdgeContextMenu={(event,edge)=>{
+              event.preventDefault()
+              if(!blocked)context.show(event,edge.id)
+            }}
             onConnect={({ source, target, targetHandle }) => {
               const model = graph.nodes.find((n) => n.id === source)?.data.skill === 'model'
               if (model !== (targetHandle === 'model') || source === target) {
                 fail(t('Chọn đầu vào tương thích.', 'Choose a compatible input.'))
                 return
               }
-              if (!graph.edges.some((e) => e.source === source && e.target === target))
-                replace({ ...graph, edges: [...graph.edges, wire(source, target)] }, false)
+              const from=wrappers.get(source)??source
+              const to=wrappers.get(target)?.startsWith('final-')?wrappers.get(target)!:target
+              if (!graph.edges.some((e) => e.source === from && e.target === to))
+                replace({ ...graph, edges: [...graph.edges, wire(from, to)] }, false)
             }}
           >
             <Background gap={22} size={1.3} color="var(--flow-dot)" />
           </ReactFlow>
+          {context.popup}
           <div className="flow-hint">
             <i />
             {!panel && !hiddenPanel && <strong>{heading}</strong>}
-            {count} {t('bước ·', 'nodes ·')} {graph.edges.length} {t('kết nối', 'connections')}
+            {nodes.length} {t('bước ·', 'nodes ·')} {edges.length} {t('kết nối', 'connections')}
           </div>
+          {!panel && !hiddenPanel && nodes.length > 1 && (
+            <label className="flow-jump">
+              {t('Xem từng bước', 'View a step')} <ChevronDown />
+              <select aria-label={t('Phóng to một bước', 'Zoom to a step')} value="" onChange={event => {
+                const id = event.target.value
+                if (id) void api?.fitView({ nodes: [{ id }], padding: .25, maxZoom: 1.05 })
+              }}>
+                <option value="" disabled>{t('Chọn bước để phóng to', 'Choose a step to zoom in')}</option>
+                {nodes.map(node => <option key={node.id} value={node.id}>{node.ariaLabel}</option>)}
+              </select>
+            </label>
+          )}
           {(error || (desk && ops.problem)) && (
             <div className="flow-error" role="alert">
               {systemCopy(error || ops.problem, vi)}
@@ -531,7 +690,7 @@ function Editor({
           </div>
           <button className="flow-run" onClick={execute} disabled={!ops.ready || !!ops.working || running || !desk.version}>
             <CirclePlay />
-            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : t('Chạy', 'Run')}
+            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : review ? t('Kiểm tra','Review task') : t('Chạy', 'Run')}
           </button>
         </div>
         {panel && !hiddenPanel && (
@@ -546,7 +705,7 @@ function Editor({
               )}
               <strong>{tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
               <span className="flex" />
-              <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); toggleQuery() }}>
+              <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); openQuery() }}>
                 <MessageCircle />
               </button>
               <button aria-label={t('Đóng bảng workflow', 'Close workflow panel')} onClick={() => toggle(false)}>
@@ -557,7 +716,28 @@ function Editor({
               <SkillShelf work={work} rulesOnly={rulesOnly} add={add} />
             ) : tab === 'Results' ? (
               <div className="flow-scroll">
-                {result ? (
+                {review ? <div className="hitl-review">
+                  <Glyph skill="hitl"/>
+                  <h3>Human-in-the-loop</h3>
+                  <strong>{t('Chờ bạn duyệt', 'Awaiting your approval')}</strong>
+                  <p>{review.graph.edges.filter(e=>e.target===review.node)
+                    .map(e=>title(review.graph.nodes.find(n=>n.id===e.source)!)).join(' + ')}
+                    {' → '}{t('Phê duyệt','Approval')} · {review.rows.length}</p>
+                  {review.graph.nodes.find(n=>n.id===review.node)?.data.text}
+                  {(reviewChanged || review.version!==desk.version) && <p role="alert">
+                    {t('Bản nháp đã thay đổi. Từ chối yêu cầu này rồi chạy lại.', 'The draft changed. Decline this request and run again.')}
+                  </p>}
+                  <div className="flow-items">
+                    {review.rows.map((line,i)=><p key={i}>{line}</p>)}
+                    {!review.rows.length && <p>{t('Không có dữ liệu.', 'No matching rows.')}</p>}
+                  </div>
+                  <div className="hitl-actions">
+                    <button disabled={!!ops.working} onClick={()=>void decide(false)}>{t('Từ chối','Decline')}</button>
+                    <button disabled={!!ops.working || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
+                      {t('Duyệt và tiếp tục','Approve & continue')}
+                    </button>
+                  </div>
+                </div> : result && !result.waiting ? (
                   <>
                     <div className="flow-result-head">
                       <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy xong', 'Run complete')}</strong>
@@ -567,7 +747,9 @@ function Editor({
                     </div>
                     <progress max={result.order.length} value={step} />
                     {!running && apply}
-                    {!running && (
+                    {!running && documentRun && <RunDocument key={documentRun.at} desk={desk} entry={documentRun}
+                      auto={!!desk.session.versions[documentRun.version-1]?.policy}/>}
+                    {!running && !desk.session.versions[desk.version-1]?.policy && (
                       <div className="flow-items">
                         <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>
                         {result.lines.length ? (
@@ -624,6 +806,9 @@ function Editor({
                         }}>{channels.map(name => <option key={name}>{name}</option>)}</select>
                       </label>
                     )}
+                    {current.data.skill === 'hitl' && <label>{t('Hướng dẫn duyệt','Review instructions')}
+                      <textarea rows={3} maxLength={500} value={current.data.text ?? ''} onChange={e=>changeText(e.target.value)}/>
+                    </label>}
                     {current.data.skill === 'operation' && desk && record && (
                       <div className="flow-items">
                         <h3>{builtInLabel(actions[record.settings.action], vi)}</h3>
@@ -651,7 +836,7 @@ function Editor({
                         </select>
                       </label>
                     ) : (
-                      current.data.text !== undefined && (
+                      current.data.skill !== 'hitl' && current.data.text !== undefined && (
                         <label>
                           {current.data.skill === 'filter'
                             ? t('Từ khóa', 'Keywords')
@@ -678,6 +863,7 @@ function Editor({
                         <button
                           key={edge.id}
                           className="flow-log"
+                          disabled={blocked}
                           title={t('Ngắt kết nối đầu vào', 'Disconnect input')}
                           onClick={() =>
                             replace({ ...graph, edges: graph.edges.filter((e) => e.id !== edge.id) }, false)
@@ -701,17 +887,14 @@ function Editor({
                         {t('Nhật ký chạy', 'Execution log')}
                       </button>
                     )}
-                    {!['context', 'operation', 'output'].includes(current.data.skill) && (
-                      <button
-                        className="flow-remove"
-                        onClick={() => {
-                          replace(removeSkill(graph, current.id))
-                          select('')
-                          open('Skills')
-                        }}
-                      >
+                    {!['model','hitl'].includes(current.data.skill)&&!wrappers.has(current.id) && <button className="flow-upgrade"
+                      disabled={!!review||running} onClick={()=>attachApproval(current.id)}>+ Human-in-the-loop</button>}
+                    {wrappers.has(current.id)&&<button className="flow-upgrade" disabled={blocked}
+                      onClick={()=>remove(wrappers.get(current.id)!)}>{t('Bỏ HITL','Remove HITL')}</button>}
+                    {canRemove && (
+                      <button disabled={blocked} className="flow-remove" onClick={()=>remove(current.id)}>
                         <Trash2 />
-                        {t('Xóa kỹ năng', 'Remove skill')}
+                        {current.data.skill==='hitl'?t('Bỏ HITL','Remove HITL'):t('Xóa kỹ năng', 'Remove skill')}
                       </button>
                     )}
                   </>

@@ -2,7 +2,7 @@ import { clean } from './composer'
 import { isVnpt, type VnptSkill } from './vnptSkills'
 
 export const sources = ['x', 'facebook', 'linkedin', 'rss', 'input'] as const
-export const processing = ['extract', 'parse', 'merge', 'filter', 'unique', 'limit'] as const
+export const processing = ['extract', 'parse', 'merge', 'filter', 'unique', 'limit', 'hitl'] as const
 export const intelligence = ['vision', 'analyze', 'model'] as const
 export type NativeSkill = VnptSkill | typeof sources[number] | typeof processing[number] | typeof intelligence[number]
 const native = new Set<string>([...sources, ...processing, ...intelligence])

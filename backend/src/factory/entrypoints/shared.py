@@ -8,6 +8,8 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
+from factory.application.services.workflow_assistant import Question, context
+from factory.application.services.discovery import discovery_context
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -68,6 +70,34 @@ def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(id
     return {"signedOut": True}
 
 
+@router.post("/assist")
+def assist(body: Question, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    snapshot = db.read(*auth, -1)
+    if not snapshot or (body.desk == SUPPLIER and auth[0] != PROCUREMENT):
+        raise HTTPException(403)
+    items = snapshot["items"]
+    advisor = getattr(request.app.state, "advisor", None)
+    if body.mode == "discover":
+        if (body.desk == SUPPLIER or items.get("deleted:" + body.desk)
+                or items.get("session:" + body.desk, {}).get("versions")):
+            raise HTTPException(409)
+        if advisor:
+            result = advisor.discover(discovery_context(body, ACCOUNTS[auth[0]], items))
+            if result:
+                return result
+        return {"reply": None}
+    if body.mode != "scope" and not items.get("session:" + body.desk, {}).get("versions"):
+        raise HTTPException(404)
+    if body.mode == "suggest" and body.desk == SUPPLIER:
+        if items.get("tracker", {}).get("phase") in {"checkpoint", "review", "drafts"}:
+            return {"reply": None}
+    if advisor:
+        answer = advisor.answer(context(body, ACCOUNTS[auth[0]], items), body.mode == "scope")
+        if answer:
+            return answer
+    return {"reply": None}
+
+
 @router.get("/workspace")
 def read(since: int = -1, db: StudioStore = Depends(store), auth=Depends(identity)):
     result = db.read(*auth, since)
@@ -78,7 +108,8 @@ def read(since: int = -1, db: StudioStore = Depends(store), auth=Depends(identit
 
 @router.put("/workspace")
 def modify(change: Change, db: StudioStore = Depends(store), auth=Depends(identity)):
-    if auth[0] != PROCUREMENT and (supplier_items.keys() & change.items.keys() or "session:" + SUPPLIER in change.items):
+    if auth[0] != PROCUREMENT and (change.deleteDesk == SUPPLIER or supplier_items.keys() & change.items.keys()
+                                  or "session:" + SUPPLIER in change.items):
         raise HTTPException(403)
     return {"version": db.commit(*auth, change)}
 

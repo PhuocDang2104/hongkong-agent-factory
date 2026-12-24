@@ -12,6 +12,7 @@ const sections = [
 
 type BuiltIn = typeof sections[number][1][number]
 const tips: Record<BuiltIn, string> = {
+  hitl: 'Pause after a task for human approval (HITL). Only approved input can continue to the next step.',
   x: 'Read sample X posts, one per line. Edit the sample text in the inspector.',
   facebook: 'Read sample Facebook posts with image annotations.',
   linkedin: 'Read sample company updates and product announcements.',
@@ -41,6 +42,7 @@ const tips: Record<BuiltIn, string> = {
 }
 
 const namesVi: Record<Skill, string> = {
+  hitl: 'Phê duyệt thủ công',
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
   vision: 'Nhận diện hình ảnh', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa dữ liệu',
   filter: 'Lọc theo từ khóa', unique: 'Xóa dòng trùng', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
@@ -55,6 +57,7 @@ const namesVi: Record<Skill, string> = {
 }
 
 const tipsVi: Record<BuiltIn, string> = {
+  hitl: 'Dừng sau tác vụ để người dùng kiểm tra (HITL). Chỉ chuyển kết quả sang bước tiếp theo khi được duyệt.',
   x: 'Đọc bài đăng mẫu trên X, mỗi dòng một bài. Sửa nội dung trong phần chi tiết.',
   facebook: 'Đọc bài đăng mẫu trên Facebook kèm chú thích ảnh.',
   linkedin: 'Đọc các cập nhật mẫu của doanh nghiệp và thông báo sản phẩm.',

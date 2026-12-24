@@ -21,7 +21,7 @@ Kiểm tra **Sovereignty** ngay sau hero bằng bàn phím, chuyển Việt và 
 
 - Tại [trang chủ](https://atoms-vnpt.duckdns.org/), cuộn qua **Build**, **Office** và **Ship**. Kiểm tra băng chuyền robot trong nhà xưởng, camera lùi qua biển ASSEMBLY của VNPT, toàn cảnh thành phố, camera qua cửa kính phòng làm việc rồi hạ tới khu đóng gói. Theo dõi robot xuống hộp, máy ép nắp, kiện hàng đi vào thùng xe và xe rời bến. Cuộn xuống Product để kiểm tra chữ và thẻ lần lượt xuất hiện. Chuyển chương bằng bàn phím, kéo để xoay rồi nhấn Home để đặt lại góc nhìn. Khi tắt WebGL, mỗi chương vẫn có ảnh dựng riêng.
 - Bật **Robotics only** trong ví dụ Industry Radar. Số dòng giảm từ năm xuống ba. Trong **Meet the team**, so sánh các linh vật với **Archive → Workers**. Product dùng cáo, Architecture dùng cú, Software Engineering dùng mèo, Quality dùng gấu mèo và Operations dùng chim cánh cụt. Mia, Kai và Nova có màu lông riêng.
-- Mở [đăng nhập demo](https://atoms-vnpt.duckdns.org/login). Thử hiện và ẩn mật khẩu, nhập sai, dùng **Restore demo** rồi **Sign in**. Vào **Log out** dưới avatar và kiểm tra phiên làm việc lưu trong trình duyệt vẫn còn khi vào lại. Thử **Try as guest** trên điện thoại.
+- Mở [đăng nhập demo](https://atoms-vnpt.duckdns.org/login). Thử hiện và ẩn mật khẩu, nhập sai, dùng **Restore demo** rồi **Sign in**. Vào **Log out** dưới avatar và kiểm tra phiên làm việc lưu trong trình duyệt vẫn còn khi vào lại. Trên điện thoại, kiểm tra dòng **or** hoặc **hoặc** nằm ngay dưới nút đăng nhập.
 - Trong **Query** và trợ lý của một workflow, chọn **Chat Live**. Chọn ngôn ngữ rồi bấm **Start mic**. Kiểm tra phụ đề tạm, chỉ gửi khi nói xong, tắt tiếng, kết thúc và đổi phiên. Từ chối quyền micro rồi thử gửi bằng bàn phím. Chỉ dùng dữ liệu mẫu.
 
 ## Tầng Agents

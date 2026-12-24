@@ -1,0 +1,14 @@
+# Same release images as the public site, with a separate Compose project.
+secrets:
+  editor: {file: "${STUDIO_SECRETS:?}/editor"}
+services:
+  api:
+    secrets: [editor]
+  web:
+    networks: [office, proxy]
+    ports: ["127.0.0.1:8014:8080"]
+    volumes:
+      - ${TEST_SITE:?}/atomix.site:/etc/nginx/conf.d/default.conf:ro
+      - ${TEST_SITE:?}/supplier.json:/usr/share/nginx/html/supplier-status-test.json:ro
+networks:
+  proxy: {}

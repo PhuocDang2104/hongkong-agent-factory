@@ -1,7 +1,8 @@
 import { employeeSession, staff } from './employee'
 import type { Session } from './factory'
+import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
-import { supplierId, type Tracker, type Command } from './supplier/types'
+import { defaults, supplierId, type Tracker, type Command, type NodePositions, type Config } from './supplier/types'
 
 type Items = Record<string, unknown>
 type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
@@ -41,7 +42,8 @@ class ApiError extends Error {
   constructor(readonly code: number) { super('Studio request failed') }
 }
 
-type Pending = Patch & { id: string; resolve: (ok: boolean) => void }
+type TrackerDraft = { supplierConfig:Config; supplierPositions:NodePositions }
+type Pending = Patch & { id: string; resolve: (ok: boolean) => void; done: Promise<boolean> }
 
 // Never mix an account snapshot with localStorage. Only unsent edits are optimistic.
 // Polls and commits share one queue. A lost response retries the same mutation ID.
@@ -51,11 +53,40 @@ export class AccountStore {
   private pending: Pending[] = []
   private listeners = new Set<Listener>()
   private busy = false
+  // Per-tab stacks contain only editable data. A drop or deletion can affect
+  // both topology and coordinates and must be reversible in a single mutation.
+  private past:TrackerDraft[]=[]
+  private future:TrackerDraft[]=[]
+  get trackerUndo(){return this.past.length}
+  get trackerRedo(){return this.future.length}
+  private trackerDraft(): TrackerDraft {
+    return {supplierConfig:this.read<Config>('supplierConfig')??defaults,
+      supplierPositions:this.read<NodePositions>('supplierPositions')??{}}
+  }
+  canUndoTracker(config:Config){
+    const prior=this.past.at(-1)
+    return !!prior&&equal(prior.supplierConfig,config)
+  }
+  travelTracker(redo:boolean) {
+    const from=redo?this.future:this.past
+    const dest=redo?this.past:this.future
+    const phase=this.read<Tracker>('tracker')?.phase
+    if(!from.length || this.state==='expired'||this.read('deleted:'+supplierId)||
+      (phase&&['checkpoint','review','drafts'].includes(phase)))return false
+    dest.push(this.trackerDraft())
+    void this.enqueue(from.pop()!,[],true)
+    return true
+  }
   private timer = 0
   private state: Status = 'saved'
   constructor(private username: string) {}
   get status() { return this.state }
   private notify(keys = new Set<string>()) {
+    // Keyed notifications indicate a remote replacement or a rejected write.
+    if(keys.has('supplierConfig')||keys.has('supplierPositions')||keys.has('deleted:'+supplierId)){
+      this.past=[]
+      this.future=[]
+    }
     for (const fn of this.listeners) fn(keys)
   }
   subscribe(fn: Listener) {
@@ -82,6 +113,45 @@ export class AccountStore {
     }
     return records
   }
+  get revision(){ return this.base.version }
+  async deleteDesk(desk:string,base:number) {
+    // Opening a dialog can coincide with a background refresh. Wait for it,
+    // but only delete the exact revision the user confirmed.
+    for(let i=0;this.busy && !this.pending.length && i<25;i++)
+      await new Promise(resolve=>window.setTimeout(resolve,40))
+    if (this.pending.length || this.busy || this.state!=='saved'||base!==this.base.version) return false
+    this.busy=true
+    this.state='saving'
+    this.notify()
+    try {
+      const body=JSON.stringify({base,id:crypto.randomUUID(),items:{},deleteDesk:desk})
+      await this.request('workspace','PUT',body)
+      await this.fetchState()
+      return this.read('deleted:'+desk)===true
+    } catch {
+      // A lost acknowledgment can still mean the server committed the deletion.
+      try { await this.fetchState() } catch { return false }
+      return this.read('deleted:'+desk)===true
+    } finally {
+      this.busy=false
+      this.state=this.pending.length?'saving':'saved'
+      this.notify()
+      if(this.pending.length)this.refresh()
+    }
+  }
+  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope'|'suggest'|'discover',canvas?:ReturnType<typeof canvasOutline>,
+    partner?:{focus:string;signal:AbortSignal}) {
+    // The model reads the previous turns from this account's committed thread.
+    if(mode==='discover') {
+      const writes=this.pending.filter(p=>Object.hasOwn(p.items,'session:'+desk))
+      if((await Promise.all(writes.map(p=>p.done))).includes(false))throw Error('sync')
+    }
+    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
+      ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
+      reply?:string|null; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
+      intake?:import('./policyBrief').Intake
+    }>
+  }
   async tracker(command: Command, revision: number): Promise<Tracker> {
     if (this.pending.length || this.state !== 'saved') throw Error('sync')
     const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
@@ -91,10 +161,11 @@ export class AccountStore {
       this.refresh()
     }
   }
-  private async request(url: string, method = 'GET', body?: string) {
+  private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
+    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : url === 'assist'?29000:10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
-      cache:'no-store', signal: AbortSignal.timeout(url === 'tracker' ? 45000 : 10000),
+      cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,
       keepalive: !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)
@@ -103,20 +174,23 @@ export class AccountStore {
   private async fetchState() {
     const remote: Snapshot | undefined = await this.request('workspace?since=' + this.base.version)
     if (!remote) return
-    const keys = new Set(Object.keys(remote.items).filter(key => !equal(this.base.items[key],remote.items[key])))
+    const keys = new Set([...Object.keys(remote.items),...Object.keys(this.base.items)]
+      .filter(key => !equal(this.base.items[key],remote.items[key])))
     if (!equal(this.base.history,remote.history)) keys.add('runs')
     // A request arriving during a poll must still be checked against its original base.
     // Reject dependent edits together, but keep unrelated work queued. Two manual
     // runs can initialize the same desk. A scheduled tick must never run twice.
     const rejected = new Set<string>()
     this.pending = this.pending.filter(p => {
-      const conflict = Object.keys(p.items).some(key => rejected.has(key) ||
+      const conflict = Object.keys(p.items).some(key => rejected.has(key) || this.deleted(remote,key) ||
         (keys.has(key) && !equal(p.items[key],remote.items[key]))) ||
         p.runs.some(({desk,receipt}) => {
           const config = 'desk:'+desk
           return rejected.has(config) || keys.has('session:'+desk) ||
             (receipt.action === 'report' && keys.has(rowsKey(desk,receipt.version))) ||
-            (keys.has(config) && (receipt.trigger === 'Scheduled' || !equal(p.items[config],remote.items[config]))) ||
+            (keys.has(config) && (receipt.trigger === 'Scheduled' ||
+              !!(this.base.items[config] as Registry[string] | undefined)?.pendingReview ||
+              !equal(p.items[config],remote.items[config]))) ||
             (receipt.trigger === 'Canvas' && keys.has('flow:'+desk))
         })
       if (!conflict) return true
@@ -181,15 +255,27 @@ export class AccountStore {
       this.notify()
     }
   }
+  private deleted(snapshot:Snapshot,key:string) {
+    const id=key==='supplierConfig'||key==='supplierPositions'?supplierId:key.split(':')[1]
+    return !!id && snapshot.items['deleted:'+id]===true
+  }
   write(changes: Items, runs: RunEntry[] = []) {
+    return this.enqueue(changes,runs,false)
+  }
+  private enqueue(changes:Items,runs:RunEntry[],replaying:boolean){
+    if(Object.keys(changes).some(key=>this.deleted(this.staged,key)))return Promise.resolve(false)
     const items = Object.fromEntries(Object.entries(changes).filter(([k,v])=>!equal(this.staged.items[k],v)))
     if (!Object.keys(items).length && !runs.length) return Promise.resolve(true)
     if (this.state === 'expired') return Promise.resolve(false)
-    const result = new Promise<boolean>(resolve => {
-      const patch = {items,runs,id:crypto.randomUUID(),resolve}
-      this.staged = apply(this.staged,patch)
-      this.pending.push(patch)
-    })
+    if(!replaying&&(items.supplierConfig||items.supplierPositions)){
+      this.past=[...this.past.slice(-49),this.trackerDraft()]
+      this.future=[]
+    }
+    let resolve!:(ok:boolean)=>void
+    const result = new Promise<boolean>(done => {resolve=done})
+    const patch = {items,runs,id:crypto.randomUUID(),resolve,done:result}
+    this.staged = apply(this.staged,patch)
+    this.pending.push(patch)
     this.state = 'saving'
     this.notify()
     queueMicrotask(this.refresh)

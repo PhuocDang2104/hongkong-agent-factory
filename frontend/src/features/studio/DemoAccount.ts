@@ -15,8 +15,8 @@ const demoErrors = {
     vi: 'Sai thông tin. Chọn “Điền lại tài khoản demo”.',
   },
   storage: {
-    en: 'Storage blocked. Select Try as guest.',
-    vi: 'Không lưu được phiên. Hãy vào với tư cách khách.',
+    en: 'Allow site data in your browser, then try again.',
+    vi: 'Hãy cho phép trình duyệt lưu dữ liệu trang web rồi thử lại.',
   },
 }
 export function clearDemo() {

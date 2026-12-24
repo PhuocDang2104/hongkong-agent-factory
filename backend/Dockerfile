@@ -19,8 +19,8 @@ FROM python:3.12.16-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40
 WORKDIR /app
 ENV PYTHONPATH=/app PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apk add --upgrade --no-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libffi=3.8.3-r0 \
-    xz-libs=5.8.5-r0 krb5-libs=1.22.4-r0 sqlite-libs=3.54.1-r0 zlib=1.4-r0 busybox=1.37.0-r32 \
-    ssl_client=1.37.0-r32 busybox-binsh=1.37.0-r32 libapk=3.0.12-r0 apk-tools=3.0.12-r0
+    xz-libs=5.8.5-r0 krb5-libs=1.22.5-r0 sqlite-libs=3.54.1-r1 zlib=1.4-r0 busybox=1.37.0-r35 \
+    ssl_client=1.37.0-r35 busybox-binsh=1.37.0-r35 libapk=3.0.15-r0 apk-tools=3.0.15-r0
 FROM base AS package
 RUN pip install --no-cache-dir uv==0.13.15
 COPY backend/pyproject.toml backend/uv.lock ./
@@ -28,6 +28,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/src src
 RUN uv sync --frozen --no-dev --no-editable
 FROM base AS runtime
+ENV LANGSMITH_TRACING=false LANGGRAPH_STRICT_MSGPACK=true
 RUN python -m pip uninstall -y pip && addgroup -g 12001 factory && adduser -D -H -u 12001 -G factory factory
 COPY --from=package /app/.venv /app/.venv
 COPY backend/migrations migrations

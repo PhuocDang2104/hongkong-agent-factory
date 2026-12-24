@@ -1,3 +1,4 @@
+import { retarget } from './flow'
 import { defaults, type Config } from './types'
 
 export type SupplierReply = {
@@ -9,13 +10,14 @@ export type SupplierReply = {
 
 const switches = [
   {key:'mail', name:'Mail inbox', match:/\b(inbox|mail source|incoming (?:mail|email)|hop thu|thu den|nguon email)\b/},
+  {key:'mailSummary', name:'VNPT Summary', match:/\b(vnpt summary|conversation summarization|vnpt tom tat)\b/},
   {key:'extract', name:'VNPT Extract', match:/\b(extract(?:ion)?|trich xuat|boc tach)\b/},
   {key:'gmail', name:'Gmail', match:/\b(gmail|drafts?|nudger|soan thu|soan mail|soan email|thu nhac)\b/},
 ] as const
 const disable = /\b(remove|disable|delete|drop|turn off|disconnect|bo(?! loc)|tat(?! ca)|xoa|go(?! to)|ngat)\b/
 const enable = /\b(enable|add|restore|turn on|reconnect|bring back|them|bat|khoi phuc|gan lai|noi lai)\b/
 
-export const timeText = (hour: number) => String(hour).padStart(2,'0') + ':00 ICT'
+export const timeText = (hour: number, minute=0) => String(hour).padStart(2,'0') + ':' + String(minute).padStart(2,'0') + ' ICT'
 
 // Parse edits to the draft only. The caller decides whether to persist one atomic patch.
 // Nothing in this module can approve, send, run, arm a schedule or change access rights.
@@ -25,7 +27,7 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
   const summaries:string[] = []
   const patch: Partial<Config> = {}
   const describe = (topic:string, change:Partial<Config>, note:string):SupplierReply => ({
-    kind:'edit', topic, config:{...config,...change},
+    kind:'edit', topic, config:retarget(config,{...config,...change}),
     reply: t('**Bản nháp** · ', '**Draft** · ') + note + '\n\n' +
       t('Chọn **Chạy thử** để kiểm tra trước khi duyệt chạy.', 'Select **Preview** to check the changes before approving a run.'),
   })
@@ -126,7 +128,7 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
       if (time[4] && (n < 1 || n > 12) || n < 0 || n > 23)
         return clarify('time',t('Giờ chạy hợp lệ từ 00 đến 23 ICT.', 'Choose a daily hour from 00 to 23 ICT.'))
       const hour = time[4] ? n % 12 + (['pm','chieu','toi'].includes(time[4]) ? 12 : 0) : n
-      set('time',{hour},t('Giờ đề xuất là ','Proposed daily time is ')+timeText(hour)+'. '+t('Bạn cần tự bật lịch sau khi duyệt.', 'Enable the schedule yourself after approval.'))
+      set('time',{hour,...(config.minute ? {minute:0} : {})},t('Giờ đề xuất là ','Proposed daily time is ')+timeText(hour)+'. '+t('Bạn cần tự bật lịch sau khi duyệt.', 'Enable the schedule yourself after approval.'))
     }
     if (!Object.keys(changes).length) {
       if (parts.length > 1 && summaries.length) return clarify('scope',t('Một phần yêu cầu chưa rõ. Vui lòng tách từng thay đổi.', 'Part of this request is unclear. Please separate the changes.'))

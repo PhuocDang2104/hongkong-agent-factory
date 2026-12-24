@@ -5,10 +5,10 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
  "fastapi==0.168.1", "uvicorn==0.57.0", "pydantic==2.12.5",
  "SQLAlchemy==2.0.45", "alembic==1.17.2", "psycopg[binary]==3.3.2",
- "httpx==0.28.1", "authlib==1.9.11", "itsdangerous==2.2.0", "pypdf==7.4.0"
+ "httpx==0.28.1", "authlib==1.9.11", "itsdangerous==2.2.0", "pypdf==7.4.0", "langgraph>=1.0,<2"
 ]
 [project.optional-dependencies]
-sovereign = ["langgraph>=1.0,<2", "langgraph-checkpoint-postgres>=3,<4", "boto3>=1.40,<2"]
+sovereign = ["langgraph-checkpoint-postgres>=3,<4", "boto3>=1.40,<2"]
 [dependency-groups]
 dev = ["pytest==9.0.2", "ruff==0.14.10", "reportlab==4.4.7"]
 [build-system]

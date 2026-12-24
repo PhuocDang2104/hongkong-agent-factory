@@ -59,17 +59,12 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     }
   }
 
-  const pods = slots.map(({ x, z }, i) => ({
-    x, z: z - 0.37, color: [0xbcd4ec, 0xb8ddec, 0xb4c8e7][Math.floor(i / 5)],
+  const pods = slots.map(({ x, z }) => ({
+    x, z: z - 0.37, color: 0xced9e8,
   }))
   carpets(m, pods, 2.66)
   const robots = slots.map(({ x, z, color }, i) => {
     const textile = pods[i].color
-    m.at(x, 0, pods[i].z, 0, () => {
-      arc(m, 2.6, Math.PI - 0.78, 1.56, 12, (width) => {
-        m.box(0, 0.015, 0, width + 0.005, 0.013, 0.075, color)
-      })
-    })
     desk(m, x, z, i % 4)
     m.soft(x, 0.68, z + 0.723, 3.05, 0.31, 0.064, ink)
     m.add('glow', x, 0.68, z + 0.759, 2.87, 0.039, 0.022, color)

@@ -1,16 +1,21 @@
+import { createPortal } from 'react-dom'
+import { useRef } from 'react'
+import { Trash2 } from 'lucide-react'
+import { RunDocument } from './RunDocument'
 import { resultLine } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, Eye, FileText,
   Landmark, Layers, ListChecks, MessageSquare, Newspaper, NotebookText, Package,
-  Play, Rss, ReceiptText, Table2, AudioLines, Workflow,
+  Play, Plus, Rss, ReceiptText, Table2, AudioLines, Workflow,
 } from 'lucide-react'
 import { clean } from './composer'
 import { reportFor, reports } from './bank'
 import { briefs, extraReports, type Extra } from './bfsi'
 import { pickName, skillName } from './skillCatalog'
 import { useLanguage } from './language'
+import { useServer } from './enterprise'
 import { deskNumber } from './DeskPanel'
 import { building, download, starter, titleOf, type Session } from './factory'
 import { BrowserGraph } from './KnowledgeGraph'
@@ -25,6 +30,10 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
+  const plan=session.versions.at(-1)?.policy
+  if(plan)return {from:Landmark,to:FileText,hue:217,description:vi
+    ? 'Tổng hợp '+plan.codes.length+' chính sách, kèm mã, phiên bản và liên kết đến tài liệu gốc.'
+    : 'Summarise '+plan.codes.length+' policies with IDs, versions and links to source documents.'}
   const action = record?.settings.action
   if (action === 'sourcing') return { from: ReceiptText, to: ListChecks, hue: 216, description: vi
     ? 'Kiểm tra báo giá và ngân sách, đối chiếu PO, GRN và hóa đơn.'
@@ -73,6 +82,37 @@ function elapsed(at: number, now: number, vi: boolean) {
   return Math.floor(minutes / 1440) + (vi ? ' ngày trước' : 'd ago')
 }
 
+function DeleteAgent({name,id,stop,actions,close}:{name:string;id:string;stop:boolean;actions:Actions;close:()=>void}){
+  const {t}=useLanguage()
+  const ref=useRef<HTMLDialogElement>(null)
+  const [version]=useState(account?.revision)
+  const [waiting,wait]=useState(false)
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    const box=ref.current!
+    box.showModal()
+    return ()=>box.close()
+  },[])
+  async function remove(){
+    wait(true)
+    const ok=account?await account.deleteDesk(id,version!):await actions.ops.removeLocal(id)
+    if(!ok){fail(true);wait(false);return}
+    if(!account)actions.work.forgetLocalAgent(id)
+    close()
+  }
+  return createPortal(<dialog ref={ref} className="delete-agent" aria-labelledby="delete-agent-title"
+    onCancel={e=>{e.preventDefault();if(!waiting)close()}} onKeyDown={e=>e.stopPropagation()}>
+    <Trash2 size={23}/>
+    <h2 id="delete-agent-title">{t('Xóa agent','Delete agent')} “{name}”?</h2>
+    <p>{account?t('Thao tác này áp dụng cho mọi người dùng chung tài khoản.','This affects everyone using this account.'):t('Chỉ trên thiết bị này.','On this device only.')} {t('Lịch chạy sẽ dừng. Workflow, dữ liệu nhập, hội thoại và lịch sử chạy sẽ bị xóa vĩnh viễn.','Schedules will stop. The workflow, saved inputs, chat and run history will be permanently deleted.')}</p>
+    {(stop||failed)&&<p role="alert">{stop?t('Hãy hoàn tất hoặc từ chối lượt duyệt trước khi xóa.','Finish or decline the current review before deleting.'):t('Chưa xác nhận xóa. Kiểm tra đồng bộ rồi mở lại hộp thoại.','Deletion was not confirmed. Check sync and reopen this dialog.')}</p>}
+    <footer>
+      <button disabled={waiting} onClick={close}>{t('Hủy','Cancel')}</button>
+      <button disabled={waiting||stop||failed} onClick={()=>void remove()}><Trash2 size={15}/>{t('Xóa agent','Delete agent')}</button>
+    </footer>
+  </dialog>,document.body)
+}
+
 function AgentCard({ session, now, actions, table }: { table?: boolean; session: Session; now: number; actions: Actions }) {
   const { work, ops, openDesk, canvas, show } = actions
   const { vi, t } = useLanguage()
@@ -103,24 +143,34 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     title={new Date(last.at).toLocaleString(vi ? 'vi-VN' : 'en-GB') + ' · ' + receiptSummary(last.summary, vi)}
     aria-expanded={expanded} onClick={() => { if (tracker) { canvas(id); show('Activity') } else expand(!expanded) }}>{elapsed(last.at, now, vi)}</button>
     : <span className="agent-time">{running ? t('Vừa xong', 'Just now') : t('Chưa chạy', 'Never run')}</span>
-  const more = <details className="agent-more" onBlur={e => {
+  const [deleting,confirmDelete]=useState(false)
+  const menu=useRef<HTMLElement>(null)
+  const more = <><details className="agent-more" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
   }} onKeyDown={e => {
     if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus() }
   }}>
-    <summary aria-label={t('Thao tác khác cho ', 'More actions for ') + title}><Ellipsis /></summary>
+    <summary ref={menu} aria-label={t('Thao tác khác cho ', 'More actions for ') + title}><Ellipsis /></summary>
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
       {desk && !tracker && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
-      {tracker ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
+      {tracker || rev.policy ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
         : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
           onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>}
+      <button className="delete-action" disabled={!!ops.working} onClick={()=>confirmDelete(true)}>
+        <Trash2/> {t('Xóa agent','Delete agent')}
+      </button>
     </div>
   </details>
+    {deleting&&<DeleteAgent name={title} id={id} actions={actions}
+      stop={!!record?.pendingReview||!!current&&['checkpoint','review','drafts'].includes(current.phase)}
+      close={()=>{confirmDelete(false);menu.current?.focus()}}/>}
+  </>
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
     : tracker ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Mở', 'Open')}</button>
+    : record?.pendingReview ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Duyệt', 'Review')}</button>
     : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
     : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
       ? <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Thử lại', 'Retry')}</button>
@@ -130,7 +180,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <button onClick={() => expand(false)}>{t('Đóng', 'Close')}</button>
     {failed ? ops.problem || t('Kiểm tra cài đặt agent rồi thử lại.', 'Check the agent settings and try again.') : last && <>
       <b>{receiptSummary(last.summary, vi)}</b>
-      {last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
+      {desk&&<RunDocument desk={desk} entry={last}/>}
+      {!rev.policy && last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
       <button onClick={() => openDesk(id)}>{t('Xem chi tiết', 'View details')} <ArrowUpRight /></button>
     </>}
   </div>
@@ -143,7 +194,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
           <span><strong>{title}</strong><small title={description}>{description}</small></span>
         </button>
       </th>
-      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + current.config.hour + ':00 ICT' : record?.settings.frequency === 'daily'
+      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + (current.scheduleTime ?? (String(current.config.hour).padStart(2,'0') + ':00')) + ' ICT' : record?.settings.frequency === 'daily'
         ? record.settings.clock + t(' mỗi ngày', ' daily')
         : record?.settings.frequency === 'hourly' ? t('Mỗi giờ', 'Hourly')
         : record?.settings.frequency === 'five' ? t('Mỗi 5 phút', 'Every 5 min') : t('Thủ công', 'Manual')}</td>
@@ -227,8 +278,8 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
       }
       const record = records[desk.id] ?? initialRecord(desk)
       const report = desk.bank && record.settings.action === 'report' && reportFor(session.versions[0].request)
-      const policyCodes = report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
-        : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : []
+      const policyCodes = session.versions.at(-1)?.policy?.codes.slice() ?? (report ? [reports[report][0]] : record.settings.action === 'sourcing' ? ['MS-01','NCC-02','KS-03','DC-04']
+        : record.settings.action === 'banking' ? ['TT-07'] : record.settings.action === 'signals' ? ['AI-08'] : [])
       if (report === 'disputes') policyCodes.push('GD-14')
       if (report === 'forecast') policyCodes.push('TM-13')
       if (report === 'recurrence') policyCodes.push('KN-17')
@@ -265,6 +316,7 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
     return () => clearInterval(timer)
   }, [])
   const {entries, visible} = directory(actions, filter)
+  const server = useServer()
   const agents = visible.map(session =>
     <AgentCard key={session.id} session={session} now={now} actions={actions} table={table} />)
   if (table && visible.length) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
@@ -279,6 +331,13 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
       <div className="tool-grid">
         {agents}
         {!visible.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Mở Query để tạo agent đầu tiên.', 'Open Query to build your first agent.')}</p>}
+        {!compact && !table && !filter.trim() && !server.busy && (
+          <button className="create-agent-tile" onClick={() => actions.work.create()}>
+            <Plus />
+            <strong>{t('Tạo agent mới', 'Create an agent')}</strong>
+            <span>{t('Mô tả một việc bạn thường làm để bắt đầu.', 'Start with a task you do often.')}</span>
+          </button>
+        )}
       </div>
     </div>
   )

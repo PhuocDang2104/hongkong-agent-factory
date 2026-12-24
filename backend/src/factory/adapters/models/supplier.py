@@ -15,20 +15,23 @@ class OpenAISupplier:
         self.cache = {}
         self.lock = Lock()
 
-    def summarize(self, include_mail: bool) -> dict[str, str]:
-        # At most two fixed prompts per process. Never stall concurrent readers on a provider call.
+    def summarize(self, include_mail: bool, include_contracts: bool = True) -> dict[str, str]:
+        # Keep the contract and email projections isolated from the supplier register.
+        scope = (include_mail, include_contracts)
         if not self.lock.acquire(blocking=False):
             return {}
         try:
-            expires, previous = self.cache.get(include_mail, (0, {}))
+            expires, previous = self.cache.get(scope, (0, {}))
             if monotonic() < expires:
                 return previous
-            docs = documents(include_mail)
+            docs = documents(*scope)
+            if not docs:
+                return {}
             try:
                 result = self.request(docs)
             except (KeyError, OSError, ValueError, TypeError, AttributeError, StopIteration, httpx.HTTPError):
                 result = {}
-            self.cache[include_mail] = (monotonic() + (86400 if result else 600), result)
+            self.cache[scope] = (monotonic() + (86400 if result else 600), result)
             return result
         finally:
             self.lock.release()
@@ -41,7 +44,7 @@ class OpenAISupplier:
             headers={"Authorization": "Bearer " + secret("OPENAI_API_KEY")},
             json={"model": "gpt-6-luna", "store": False, "reasoning": {"effort": "low"},
                   "instructions": "Extract agreement subject and stage from each AR document. "
-                  "Summarize each registration document and EM email thread separately. "
+                  "Summarize each EM email thread separately. "
                   "Use up to 9 words per entry. No decisions, names, numbers, URLs or actions.",
                   "input": json.dumps(docs), "max_output_tokens": 1050,
                   "text": {"format": {"type": "json_schema", "name": "source_notes",

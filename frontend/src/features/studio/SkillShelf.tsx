@@ -4,7 +4,7 @@ import {
   Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
   Rss, ScanEye, Search, Sparkles, Trash2, Workflow, X,
   AudioLines, Volume2, MessagesSquare, ScanText, FileSearch, FileCheck2, TrendingUp,
-  ChartNoAxesCombined, Inbox, Reply, BellRing, BookOpenText,
+  ChartNoAxesCombined, Inbox, Reply, BellRing, BookOpenText, UserRoundCheck,
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
@@ -25,7 +25,7 @@ const icons = {
   sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotRag: BookOpenText, smartbotReply: Reply, smartbotNotify: BellRing,
   rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
-  operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks,
+  operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks, hitl: UserRoundCheck,
 }
 export function Glyph({ skill }: { skill: Skill }) {
   const Icon = icons[skill]
@@ -143,7 +143,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
                   onClick={() => add(item)}
                 >
                   <Glyph skill={glyphName(item)} />
-                  <span>{label}</span>
+                  <span>{!planning && item==='hitl'?'+ ':''}{label}</span>
                   {picked && <Check className="skill-tick" />}
                 </button>
                 {typeof item !== 'string' && (

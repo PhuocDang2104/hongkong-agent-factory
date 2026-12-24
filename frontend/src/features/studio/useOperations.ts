@@ -5,6 +5,7 @@ import { account, type RunEntry } from './shared'
 import type { Session } from './factory'
 import {
   collectForRun,
+  decideReview,
   configure,
   desksFor,
   execute,
@@ -160,7 +161,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
     const tick = async () => {
       if (running) return
       const now = Date.now()
-      const due = latest.current.filter((d) => records[d.id]?.due && records[d.id].due <= now)
+      const due = latest.current.filter((d) => records[d.id]?.due && !records[d.id].pendingReview && records[d.id].due <= now)
       if (!due.length) return
       running = true
       for (const desk of due) {
@@ -186,6 +187,26 @@ export function useOperations(sessions: Session[], bank?: Bank) {
     problem,
     working,
     dismiss: () => report(''),
+    async removeLocal(id:string){
+      if(account||working)return false
+      try {
+        const next=await localRegistry(current=>{
+          const updated={...current}
+          delete updated[id]
+          for(const [key,desk] of Object.entries(updated))if(desk.settings.next===id)
+            updated[key]={...desk,settings:{...desk.settings,next:''}}
+          return updated
+        })
+        set(next)
+        const layout={...readLayout()}
+        delete layout[id]
+        localStorage.setItem(layoutKey,JSON.stringify(layout))
+        localStorage.removeItem(scoped('atomix.flow.v1.'+(id==='industry-radar'?'radar':'desk:'+id)))
+        place(layout)
+        channel.current?.postMessage('changed')
+        return true
+      } catch { return false }
+    },
     move: (id: string, to: number) => {
       const saved = readLayout()
       if (JSON.stringify(saved) !== JSON.stringify(layout)) {
@@ -216,11 +237,29 @@ export function useOperations(sessions: Session[], bank?: Bank) {
         const now = Date.now()
         const ok = await commit(current => {
           const state = current[desk.id] ?? initialRecord(desk)
+          if (state.pendingReview) throw Error('Review the pending task before starting a new run.')
           if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
           output = executeCanvas(desk,state,graph,now)
-          return {...current,[desk.id]:{...state,history:[output.receipt,...state.history].slice(0,15)}}
+          return {...current,[desk.id]:{...state,pendingReview:output.pendingReview,history:[output.receipt,...state.history].slice(0,15)}}
         })
         if (ok) return output
+      } finally { mark('') }
+    },
+    decide: async (id:string, token:string, approve:boolean) => {
+      mark(id)
+      let outcome:ReturnType<typeof decideReview>|undefined
+      try {
+        const state=records[id]
+        const next=state?.settings.next
+        const feeds=approve && next && state.pendingReview?.trigger!=='Canvas'
+          ? await collectForRun(latest.current,records,next) : undefined
+        const ok=await commit(current=>{
+          outcome=decideReview(latest.current,current,id,token,approve,Date.now(),feeds)
+          return outcome.records
+        })
+        if(ok) return outcome
+      } catch {
+        report('Could not load the next task. Review again when it is available.')
       } finally { mark('') }
     },
     run: async (id: string) => {

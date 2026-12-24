@@ -1,9 +1,121 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from factory.application.ports.studio import Change, Conflict, Expired
+from factory.application.ports.studio import Change, Conflict, Expired, PendingReview
+from factory.application.services.workflow_assistant import Question, context
 from factory.entrypoints.atomix import app
+
+
+def test_assistant_follows_an_incomplete_canvas():
+    from factory.application.ports.studio import SupplierConfig
+    from factory.application.services.workflow_assistant import supplier_view
+
+    view = supplier_view(SupplierConfig(removed=["risk", "sheet", "gmail"]))
+    assert "Risk platform" not in view["inputs"]
+    assert view["required_reviews"] == []
+    assert view["reminders"] == "Disabled"
+    assert "Incomplete" in view["workflow"]
+
+
+def test_delete_uses_its_own_mutation():
+    from uuid import uuid4
+    valid = {"id": uuid4(), "base": 5, "deleteDesk": "acb-supplier", "items": {}}
+    assert Change(**valid).deleteDesk == "acb-supplier"
+    for extra in [{"items": {"layout": {}}}, {"deleteDesk": "bad:key"}, {"deleteDesk": "industry-radar"}]:
+        with pytest.raises(ValidationError):
+            Change(**{**valid, **extra})
+
+
+def test_model_can_only_propose_known_operations():
+    import json
+    from factory.adapters.models.workflow_assistant import proposal
+    edit = {"op": "add_review", "target": "send", "after": ""}
+
+    def call(edits):
+        return {"type": "function_call", "name": "propose_canvas_edits", "arguments": json.dumps({"edits": edits})}
+
+    assert proposal([call([edit])]) == [edit]
+    assert proposal([call([edit]), call([edit])]) is None
+    for bad in [[], [dict(edit, op="approve")], [dict(edit, action="send")], [edit]*7]:
+        assert proposal([call(bad)]) is None
+
+    workflow = context(Question(desk="acb-supplier", prompt="Show Send", lang="en", proactive=True),
+                       "procurement", {})["workflow"]
+    chain = [dict(edit, op="focus_step"), dict(edit, op="position", after="up"),
+             dict(edit, op="disconnect", target="gmail", after="send"),
+             dict(edit, op="connect", target="gmail", after="send")]
+    assert proposal([call(chain)], workflow) == chain
+    for step in chain:
+        assert proposal([call([step])]) is None
+        assert proposal([call([dict(step, target="other")])], workflow) is None
+    for op, after in [("connect", "send"), ("disconnect", "private"), ("position", "far"), ("focus_step", "x")]:
+        assert proposal([call([dict(edit, op=op, after=after)])], workflow) is None
+    assert proposal([call([edit])], workflow, suggest=True) == [edit]
+    for rejected in [[edit, edit], [dict(edit, op="remove_review")], [dict(edit, target="sheet")],
+                     [dict(edit, op="add_step", target="gmail")], chain[:1]]:
+        assert proposal([call(rejected)], workflow, suggest=True) is None
+
+
+def test_proactive_uses_current_tracker_steps_without_rows_or_hidden_focus():
+    body = dict(desk="acb-supplier", lang="vi", prompt="Chỉ bước này", focus="risk")
+    plain = context(Question(**body), "procurement", {})
+    assert "proactive" not in plain and "visible_canvas" not in plain["workflow"]
+    question = Question(**body, proactive=True)
+    view = context(question, "procurement", {})
+    assert view["proactive"] == {"focus": "risk"}
+    canvas = view["workflow"]["visible_canvas"]
+    assert len(canvas["steps"]) == 11 and len(canvas["links"]) == 10
+    assert ["gmail", "send"] in canvas["links"]
+    items = {"supplierConfig": {"removed": ["risk"], "wires": []},
+             "tracker": {"phase": "review", "rows": ["private record"]}}
+    view = context(question, "procurement", items)
+    assert "private record" not in str(view)
+    assert view["proactive"]["focus"] is None
+    assert view["workflow"]["visible_canvas"]["links"] == []
+    assert view["workflow"]["phase"] == "review"
+
+
+def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+
+    schemas = []
+
+    def respond(url, *, json, **kwargs):
+        schema = json["tools"][0]["parameters"]["properties"]["edits"]["items"]
+        schemas.append(schema["properties"]["op"]["enum"])
+        output = [{"content": [{"type": "output_text", "text": "SKIP"}]}]
+        return model.httpx.Response(200, request=model.httpx.Request("POST", url),
+                                    json={"status": "completed", "output": output})
+
+    monkeypatch.setattr(model, "secret", lambda key: "unused")
+    monkeypatch.setattr(model.httpx, "post", respond)
+    advisor = model.WorkflowAdvisor()
+    body = dict(desk="acb-supplier", lang="en", prompt="Where is Send?")
+    for opts in [{}, {"proactive": True}, {"proactive": True, "mode": "suggest"}]:
+        view = context(Question(**body, **opts), "procurement", {})
+        result = advisor.answer(view, scope=False)
+        if "mode" in opts:
+            assert result is None
+        else:
+            assert result["reply"] == "SKIP"
+    assert "position" not in schemas[0] and "position" in schemas[1]
+    assert set(schemas[2]) == {"add_review", "add_step"}
+
+
+def test_human_review_requires_a_distinct_approval_node():
+    graph = {"nodes": [{"id": key, "type": "skill", "position": {"x": 0, "y": 0},
+                        "data": {"skill": key}} for key in ("input", "hitl", "output")],
+             "edges": [{"id": a + ">" + b, "source": a, "target": b}
+                       for a, b in (("input", "hitl"), ("hitl", "output"))]}
+    review = dict(id="r-1", version=1, graph=graph, node="hitl", context=[], rows=["Demo"],
+                  trigger="Canvas", seen=[], approved=[])
+    assert PendingReview(**review).node == "hitl"
+    for invalid in ({"node": "output"}, {"approved": ["hitl"]}, {"approved": ["unknown"]}):
+        with pytest.raises(ValidationError):
+            PendingReview(**(review | invalid))
 
 
 USER = "an.tm@acb.example"
@@ -27,6 +139,175 @@ class Stub:
 
     def revoke(self, token):
         assert token == "test-session"
+
+
+def test_draft_context_only_includes_labels_and_links_for_visible_agent():
+    canvas = {"source": "RSS", "output": "Report", "purpose": "Brief", "steps": ["Feed", "test@acb.example"],
+              "links": [[1, 2], [2, 3]]}
+    body = {"desk": "news", "lang": "en", "prompt": "Explain this draft", "canvas": canvas}
+    items = {"session:news": {"versions": [{"spec": {"title": "News", "fields": []}, "request": "News"}]}}
+    view = context(Question(**body), "procurement", items)["workflow"]["visible_canvas"]
+    assert view["links"] == [[1, 2]]
+    assert view["steps"] == [{"id": 1, "label": "Feed"}, {"id": 2, "label": "[email]"}]
+    with pytest.raises(ValidationError):
+        Question(**{**body, "canvas": {**canvas, "rows": ["private"]}})
+    canvas["ids"] = ["rss-1", "digest"]
+    query = Question(**body, proactive=True, focus="digest", mode="suggest")
+    observation = context(query, "procurement", items)
+    assert observation["proactive"] == {"focus": "digest"}
+    assert observation["observed_edit"] == body["prompt"] and "latest_question" not in observation
+    assert observation["workflow"]["visible_canvas"]["links"] == [["rss-1", "digest"]]
+    with pytest.raises(ValidationError):
+        Question(**body, mode="suggest")
+    with pytest.raises(ValidationError):
+        Question(**body, proactive=True, focus="x" * 81)
+    for ids in [["a"], ["a", "a"]]:
+        with pytest.raises(ValidationError):
+            Question(**{**body, "canvas": {**canvas, "ids": ids}}, proactive=True)
+
+
+def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypatch):
+    class Workspace(Stub):
+        def read(self, *args):
+            return {"items": {"session:other": {
+                "versions": [{"spec": {"title": "Monthly ledger"}}],
+                "messages": [{"role": "You", "text": "unrelated message"}]},
+                "deleted:old": True, "rows:other:1": [["private record"]]}}
+
+    class Advisor:
+        def discover(self, view):
+            assert not view["recent_conversation"] and view["workspace"]["agents"] == [{"title": "Monthly ledger"}]
+            assert view["latest_question"] == "Hi [email]"
+            assert not any(x in str(view) for x in ("unrelated message", "private record", "example.com"))
+            return {"reply": "Hello"}
+
+    monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    c = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    ask = dict(desk="blank", mode="discover", lang="en", prompt="Hi user@example.com")
+    assert c.post(URL+"assist", json=ask).status_code == 401
+    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"assist", json=ask).json() == {"reply": "Hello"}
+    for desk in ["acb-supplier", "other", "old"]:
+        assert c.post(URL+"assist", json=dict(ask, desk=desk)).status_code == 409
+    for extra in [dict(proactive=True), dict(focus="a"), dict(role="atm"), dict(action="run")]:
+        assert c.post(URL+"assist", json=ask | extra).status_code == 422
+
+
+def discovery_view(role="procurement"):
+    from factory.application.services.discovery import SKILLS, discovery_context
+    thread = dict(messages=[{"role": "You", "text": "Token=hidden quotes"}], versions=[], skills=["unique"])
+    view = discovery_context(Question(desk="new", mode="discover", prompt="What about risks?", lang="en"),
+                             role, {"session:new": thread, "tracker": {"rows": ["unrelated"]}})
+    assert "hidden" not in str(view) and "unrelated" not in str(view)
+    assert set(view["workspace"]["skills"]) == set(SKILLS)
+    assert "Novelty" in view["workspace"]["skills"]["analyze"]
+    assert view["selected_skills"] == ["unique"] and "quotes" in view["recent_conversation"][0]["message"]
+    return view
+
+
+def test_discovery_routes_only_requested_departments_and_preserves_scope(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+    calls = []
+
+    def response(payload, timeout):
+        calls.append(payload)
+        assert not payload["store"] and not payload["parallel_tool_calls"] and 0 < timeout <= 24
+        view = json.loads(payload["input"])
+        if len(calls) == 1:
+            assert "department_findings" not in view
+            args = dict(departments=["quality_risk", "architecture", "quality_risk"], pattern="tracker",
+                        registers=["quotes", "requests", "grants"], goal="Review", skills=["hitl"],
+                        policies=["MS-01", "PQ-19"])
+            return {"status": "completed", "output": [
+                {"type": "function_call", "name": "consult_factory", "arguments": json.dumps(args)}]}
+        assert "consult_factory" not in {t["name"] for t in payload["tools"]}
+        found = view["department_findings"]
+        assert found["architecture"]["joins"] == {"quotes.request": "requests.code"}
+        assert found["architecture"]["suggested_strategy"]["decision"] == "EXTEND"
+        assert found["architecture"]["unavailable"] == ["grants"]
+        assert found["architecture"]["reference_only"]["sources"][0] == "Ariba"
+        assert [p["code"] for p in found["quality_risk"]["controls"]] == ["MS-01"]
+        return {"status": "completed", "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "Review quotes"}]}]}
+
+    monkeypatch.setattr(model, "_response", response)
+    result = model.WorkflowAdvisor().discover(discovery_view())
+    assert len(calls) == 2 and result["reply"] == "Review quotes"
+    assert result["departments"] == ["architecture", "quality_risk"] and "intake" not in result
+    assert "requests" not in discovery_view("atm")["workspace"]["registers"]
+    assert "quotes" not in discovery_view("compliance")["workspace"]["registers"]
+
+
+def test_discovery_one_call_chat_and_proposals_are_data_only(monkeypatch):
+    from factory.adapters.models import workflow_assistant as model
+    advisor = model.WorkflowAdvisor()
+    output = [{"type": "message", "content": [{"type": "output_text", "text": "Blue light scatters."}]}]
+    monkeypatch.setattr(model, "_response", lambda *_: {"status": "completed", "output": output})
+    context = discovery_view()
+    assert advisor.discover(context)["departments"] == []
+
+    def ask(name, **args):
+        args.update(reply="Check this plan", lang="en", goal="Quotation tracker")
+        output[:] = [{"type": "function_call", "name": name, "arguments": json.dumps(args)}]
+        return advisor.discover(context)
+
+    draft = dict(title="Quote deadlines", layout="Board", skills=["unique", "hitl"],
+                 fields=[{"name": "Deadline", "type": "date"}, {"name": "Stage", "type": "status"}])
+    result = ask("propose_draft", **draft)
+    assert result["intake"]["skills"] == ["hitl"] and result["intake"]["kind"] == "proposal"
+    assert result["intake"]["spec"]["fields"] == draft["fields"]
+    for bad in [dict(skills=["send"]), dict(fields=draft["fields"][:1]), dict(fields=draft["fields"]*2),
+                dict(title="x"*65), dict(layout="SQL")]:
+        assert ask("propose_draft", **(draft | bad)) is None
+    assert ask("plan_policy", codes=["MS-01"], depth="brief")["intake"]["codes"] == ["MS-01"]
+    assert ask("plan_policy", codes=["PQ-19"], depth="brief") is None
+    assert ask("run") is None and ask("send") is None
+
+
+def test_discovery_retains_typed_fields_and_only_visible_templates():
+    from factory.application.services.discovery import discovery_context
+    thread = dict(intake=dict(kind="proposal", request="Watch expiry", skills=["hitl"],
+                              spec={"layout": "Table", "title": "Watch",
+                                    "fields": [{"name": "Due", "type": "date"}]}))
+    seeded = dict(versions=[{"spec": {"title": "Quotes"}, "request": "unrelated prompt"}])
+    items = {"session:new": thread, "session:acb-supplier": seeded, "session:acb-signals": seeded,
+             "deleted:acb-signals": True, "tracker": {"rows": ["private record"]}}
+    view = discovery_context(Question(desk="new", mode="discover", prompt="Add owner", lang="en"),
+                             "procurement", items)
+    assert view["pending"]["fields"] == [{"name": "Due", "type": "date"}]
+    assert view["pending"]["skills"] == ["hitl"]
+    agents = view["workspace"]["agents"]
+    assert len(agents) == 1 and "Supplier Status Tracker" in agents[0]["original_template"]
+    assert "unrelated prompt" not in str(view) and "private record" not in str(view)
+
+
+def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
+    class Workspace(Stub):
+        def read(self, username, token, since):
+            return {"items": {"session:acb-supplier": {
+                "versions": [{}], "messages": [{"role": "You", "text": "my@acb.example"}]},
+                "supplierConfig": {"mail": False, "owner": "Private name"},
+                "tracker": {"rows": ["unrelated record"]}}}
+
+    class Advisor:
+        def answer(self, view, scope):
+            assert not scope
+            assert "unrelated record" not in str(view) and "Private name" not in str(view)
+            assert "my@acb.example" not in str(view) and "123456789" not in str(view)
+            assert "Mail inbox" not in view["workflow"]["inputs"]
+            return {"reply": "Three sources", "model": "test"}
+
+    monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    c = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    data = {"desk": "acb-supplier", "lang": "en", "prompt": "What are the sources? 123456789"}
+    assert c.post(URL+"assist", json=data).status_code == 401
+    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"assist", json=data).json()["reply"] == "Three sources"
+    assert c.post(URL+"assist", json={**data, "desk": "missing"}).status_code == 404
+    assert c.post(URL+"assist", json={**data, "mode": "suggest"}).status_code == 422
+    assert c.post(URL+"assist", json={**data, "action": "send"}).status_code == 422
 
 
 def test_account_boundaries(monkeypatch):

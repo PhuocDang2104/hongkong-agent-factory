@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Đồng bộ giao diện Factory vào nhánh PA · 24/12/2026 UTC
+
+- Gộp `origin/main` tại `d5ac06b` vào `codex/pa-skill-recorder` tại `3ad6450`. Giữ giao diện, điều hướng Studio và cơ chế đăng nhập mới của main, lối vào PA và Workspace trên bản Recorder, cờ riêng của bảng nhà cung cấp và nhật ký nghiệm thu của cả hai nhánh. Không triển khai hoặc thay đổi dịch vụ đang chạy.
+- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` với mã nguồn sau khi gộp và môi trường phụ thuộc có sẵn. TypeScript, ESLint, 272 bài Vitest và build Atomix đạt. Ruff và 219 bài backend thuộc Recorder và hợp đồng VNPT, ACB, Shared, Supplier đạt. Snapshot `586f440104f88f219f3a0684b36a364dffb762e9e7ec2c385db677a2345aabac`.
+- Trên Studio mới, kích thước theo phần trăm của Pip làm nhãn **Trợ lý** xuống hai dòng. Tái hiện trên Chrome, thêm kiểm tra số dòng và đổi kích thước icon riêng của nút này sang 30 px. Build lại và kiểm tra giao diện tiếng Việt, tiếng Anh ở 320, 390 và 1440 px. Nhãn vừa một dòng khi hiện, không tràn trang và có thể quay về danh sách của PA bằng bàn phím.
+- Cả 9 ca Chrome `assistant.spec.ts` nhóm `@ux` đạt sau sửa. Phạm vi gồm vào PA, chuyển giữa Studio và PA, học thao tác, lưu agent, giới hạn phiên và xem lại lịch sử. Dùng dịch vụ Recorder của bản gộp với dữ liệu Office và đồ thị mô phỏng trong môi trường tách mạng. Không gọi model, không kiểm tra hệ thống đăng nhập và dữ liệu thật. Ảnh nằm trong `evidence/recorder/972094cefd72148ab144d1d587e9dbc71c1baa02664e19e4873e19c5d38e65a7/`, gồm `merged-vi-1440.png` và `merged-en-390.png` trên VM.
+
 ## Trợ lý, Workspace và Factory · 23/12/2026 UTC
 
 - Phạm vi là bản Recorder của nhánh `codex/pa-skill-recorder` trên `phuoc-web-vm`. Landing vẫn là trang đầu. **Trải nghiệm ngay** mở thẳng PA cho khách. Đường đăng nhập và Studio cũ vẫn dùng được. Hướng dẫn thử nằm trong [runbook](runbooks/recorder.md).
@@ -113,6 +120,336 @@ Chrome trên `phuoc-web-vm` đã kiểm tra nút nổi, linh vật Mây và đi�
 - Với ba tab tách riêng, người dùng nhập tiền trước mã hóa đơn, rồi tra đơn và nhập công thức =D2-C2. Lượt PA chạy lại thực sự kích hoạt nút của cả ba tab và giữ nguyên 10 bước. Công thức chuyển thành =D3-C3 và cho kết quả −1 đồng. Đóng tab chính làm các tab con báo mất kết nối. Xem `workspace-three-tabs.png`.
 - Bài `recorder-workvoice` với API thật phát lời dẫn đầu tiên bằng OpenAI, chờ đọc xong mới chuyển bước. Lần thử đo được 6,22 giây tạo tiếng và 8,895 giây từ khi nhận đến khi chuyển bước. Đã sửa lỗi HTTP 429 khi hỏi PA lúc lời tiếp theo đang được tạo. Mở **Hỏi PA** ngắt trình diễn và chờ yêu cầu đang chạy hoàn tất trước khi gửi chat. Sol trả đúng HD-001 và PO-001, không tạo đề xuất. Xem `workspace-ask.png`.
 - Hồi quy đạt 5 bài `learn`, 1 bài dùng ZIP thật `extension` và 1 bài giao diện với phản hồi giả `chatcheck`. Năm ca `learnlive` và ba ca hội thoại thật của bộ cũ không chạy trong các đích này. Sau khi main tự chuyển sang `d6845c2`, hai bài cuối dùng snapshot QA `f7d5890073dde8cc0e68d7045c390bb2c5aac06ec81b17e4a738def4a24f2b10`. Lệnh `diff -qr` kiểm tra toàn bộ hai thư mục snapshot trước khi chạy không có khác biệt. Không triển khai lại hoặc sửa checkout chính.
+
+## Giao diện Factory · bản xem trước local ngày 24/12/2026
+
+Đối chiếu trang chủ với văn phòng 3D, Agent 2D, Query, workflow, thư viện kỹ năng, kho lưu trữ và cài đặt. Giữ cảnh 3D, dùng lại logo và kiểu chữ trang chủ, thêm nhãn điều hướng và giảm số nút trùng nhau. Trên điện thoại có lối mở agent theo tên bàn và tùy chọn phóng to từng bước trong sơ đồ. Gợi ý Query chỉ điền bản nháp.
+
+Màn chờ giữ logo ATOMS gốc đứng yên. Thanh tiến độ và dòng trạng thái bên dưới cập nhật theo quá trình tải tài nguyên và dựng cảnh 3D. Trình đọc màn hình nhận được tiến độ và trạng thái bằng tiếng Việt hoặc tiếng Anh. Khi tải lâu, người dùng có thể mở Canvas. Nếu xảy ra lỗi, người dùng có thể thử lại.
+
+Đã kiểm tra trên Chrome local bằng dữ liệu mẫu. TypeScript, ESLint, build standalone, 245 kiểm thử Vitest và 17 kiểm thử Playwright đều đạt. Phạm vi Playwright gồm agent-library, workspace-nav và ba trường hợp vào Factory trong atoms.spec.ts. Kiểm tra thêm đăng nhập demo từ trang chủ, từ chối mật khẩu sai, chuyển sang 2D khi thiếu WebGL, bàn phím, giao diện tối và 72 tổ hợp bố cục gồm 9 kích thước từ 320 đến 1440 px, 2 ngôn ngữ và 4 màn hình. Các nhóm điều khiển chính đều nằm trong chiều rộng màn hình.
+
+Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên thiết bị. Hai component Recorder đổi tên thành WorkbookView.tsx và JournalView.tsx để tránh việc Windows phân giải nhầm sang workbook.ts và journal.ts. Chưa kiểm tra đồng bộ tài khoản, Enterprise hoặc máy chủ dự án. Chưa triển khai.
+
+<a id="new-agent-query"></a>
+
+## New Agent · Trao đổi với nhà máy trước khi tạo phiên bản · 24/12/2026
+
+[Mở Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
+
+Chạy Playwright trên `phuoc-web-vm` qua HTTPS của production. Mỗi kịch bản đăng nhập bằng một sandbox riêng, dùng dữ liệu tổng hợp. Cả ba hội thoại dùng `gpt-6.2-sol` thật. Trình duyệt ghi lại tên các node mà API trả về và kiểm tra thay đổi trên giao diện. Cả 12 lượt đều nhận phản hồi của model.
+
+| Vai trò | Lượt hỏi | Phòng ban được gọi | Kết quả quan sát |
+|---|---:|---|---|
+| Procurement | 6 | Solution Architecture, Quality & Risk | Nêu nguồn và khóa nối báo giá, chuyển sang câu hỏi về màu bầu trời rồi trở lại việc cũ. Thêm Ghi chú, giữ cột ngày và HITL. Tải lại trang, chọn đúng phiên, nhấn Enter để xác nhận tạo agent. |
+| ATM | 2 | Software Engineering, Platform Operations | Trả lời câu hỏi tiếng Anh về sổ ATM, xác định báo giá mua sắm ngoài phạm vi. Chuyển sang tiếng Việt để bàn cách rà soát lệch quỹ. Không tự dựng workflow. Màn hình 390 × 844 không tràn ngang. |
+| Compliance | 4 | Product & Business | Đề xuất tiêu chí nghiệm thu, hỏi thêm khi phạm vi chính sách còn rộng, giải thích lựa chọn định dạng. Chọn checklist riêng KN-17 rồi hủy trước khi tạo. |
+
+**Kết quả sửa sau lần thử đầu.** Tên `analyze` khiến model từng suy diễn rằng bước này tự kiểm tra hạn báo giá. Sau khi bổ sung mô tả chức năng thực, bản nháp nhập tay chỉ đề xuất `hitl`. Khi hỏi về nhắc trước ba ngày, trợ lý nêu đúng các phần cần bổ sung gồm tính hạn, đặt lịch và kênh thông báo. Câu hỏi này giữ nguyên bản nháp.
+
+| Loại phản hồi | Lượt | Trung vị | p95 |
+|---|---:|---:|---:|
+| Trực tiếp | 9 | 2,734 giây | 4,689 giây |
+| Có tham vấn phòng ban | 3 | 5,992 giây | 6,021 giây |
+| Tất cả | 12 | 3,510 giây | 6,021 giây |
+
+Đo từ lúc gửi bằng Enter đến khi trình duyệt nhận JSON của `/api/v1/studio/assist`. Chọn hạng `ceil(0.95 × n)` sau khi sắp xếp tăng dần. Mẫu nhỏ nên p95 bằng giá trị lớn nhất của mỗi nhóm. Kết quả chỉ mô tả lần chạy này. Chưa đánh giá tải đồng thời hay so sánh chất lượng với ChatGPT hoặc Codex.
+
+[Tư vấn giải pháp](images/langgraph/discovery-design.png) · [Giữ bản nháp khi hỏi thêm](images/langgraph/discovery-question.png) · [Trao đổi trên điện thoại](images/langgraph/discovery-mobile.png)
+
+**Kiểm thử hồi quy.** [API](../backend/tests/contract/test_shared.py) kiểm tra quyền, cách ly phiên, giới hạn dữ liệu và định tuyến. [Frontend](../frontend/tests/discovery.test.ts) kiểm tra lệnh trực tiếp, câu hỏi mở và xác nhận. [Playwright](../tests/e2e/acb.spec.ts) thay phản hồi model bằng dữ liệu cố định để kiểm tra vòng đời đề xuất độc lập với cách diễn đạt của model.
+
+CI của `d5dbb06` hoàn tất lúc 14 giờ 50 ngày 24/12/2026 theo giờ Việt Nam. Có 102 kiểm thử API, 245 kiểm thử frontend, 264 kiểm thử Enterprise và 47 kiểm thử Playwright đạt. Bộ public bỏ qua một ca giao diện trên bản private. Các hội thoại với model thật được chạy riêng, ngoài 658 kiểm thử trên. Trang đăng nhập production trả HTTP 200, API workspace thiếu phiên đăng nhập trả HTTP 401.
+
+## Đăng nhập công khai · 23/12/2026
+
+Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ngữ. Đã gỡ liên kết vào với tư cách khách và cập nhật kiểm thử giao diện, chuyển ngôn ngữ và thử lại khi tải cảnh 3D thất bại. Đã kiểm tra mã nguồn. Chưa chạy Playwright trên máy chủ dự án do chưa xác minh được khóa SSH.
+
+## Viền khung 3D · 23/12/2026
+
+Khi nhấp hoặc kéo trên khung 3D, khung vẫn nhận phím điều khiển camera nhưng không hiện viền xanh. Khi quay lại khung bằng Tab hoặc Shift+Tab, viền báo vị trí bàn phím vẫn hiển thị. Đã bổ sung tình huống này vào `agent-library.spec.ts`. Chưa chạy Playwright trên máy chủ dự án vì máy làm việc chưa có khóa SSH máy chủ đã xác minh.
+
+<a id="chat-live-waveform"></a>
+
+## Chat Live · Sóng hội thoại và nhận diện VNPT AI · 24/12/2026
+
+[Thử trên ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
+
+Mở **Supplier Status Tracker → Workflow Assistant → Chat Live**. Thanh tiêu đề dùng biểu tượng và chữ từ [SVG của VNPT AI](../frontend/studio-public/vnpt-ai.svg). Chọn ngôn ngữ trước khi bật mic. Chỉ người dùng có thể bắt đầu lắng nghe.
+
+[Sóng SVG](../frontend/src/features/studio/VoiceWave.tsx) biểu diễn trạng thái của [Chat Live](../frontend/src/features/studio/ChatLive.tsx). Sóng đứng yên khi chờ, chuyển động khi nghe, đổi nhịp khi có bản chép lời tạm, khi xử lý, chỉnh Canvas hoặc đọc câu trả lời. Thiết bị bật giảm chuyển động vẫn hiển thị sóng tĩnh và nhãn trạng thái. Giao diện không đo biên độ âm thanh, không mở thêm luồng mic và không thay đổi dịch vụ giọng nói của trình duyệt. Logo VNPT AI là nhận diện giao diện.
+
+| Môi trường | Kiểm tra |
+| --- | --- |
+| [Desktop sáng](images/langgraph/chat-live-ready.png) · [Nền tối](images/langgraph/chat-live-dark.png) | Hiển thị đủ cả hai phần logo, trạng thái chờ và lựa chọn ngôn ngữ. Khi nghe có ba lớp sóng chuyển động |
+| [Điện thoại 390 × 844](images/langgraph/chat-live-phone.png) | Chế độ giảm chuyển động, giao diện tiếng Việt, thẻ Proactive đang mở. Sóng, trạng thái, nút mic và ô nhập hiển thị cùng lúc |
+| [Đang trả lời trên điện thoại](images/langgraph/chat-live-speaking.png) | Phụ đề mẫu, lệnh ngắt lời và hàng điều khiển hiển thị đầy đủ. Nội dung dài hơn vùng hiển thị vẫn có thể cuộn |
+
+Kiểm thử trình duyệt dùng tài khoản tổng hợp trong phiên tách biệt trên `phuoc-web-vm`. Nhận dạng và phát giọng nói được giả lập để kiểm soát thời điểm chuyển trạng thái. Chưa thử bằng micro vật lý.
+
+**Kết quả.** Cloud duyệt bản `bfcb5bb` lúc 13:53:45 ICT. Có 98 kiểm thử API và 229 kiểm thử frontend đạt. Trong 47 ca Playwright, 46 ca đạt và 1 ca giao diện private được bỏ qua. Ba ca bổ sung trên production kiểm tra luồng tiếng Anh, tiếng Việt và trường hợp trình duyệt từ chối quyền mic. Sau khi bị từ chối, sóng dừng, thông báo xuất hiện và người dùng vẫn gửi được lệnh bằng phím Enter.
+
+<a id="proactive-canvas"></a>
+
+## Proactive trên Canvas · 24/12/2026
+
+[Thử trên ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
+
+Trong **Supplier Status Tracker → Workflow Assistant**, bật **Proactive** ở góc trái ô soạn tin. Dùng **Chat Live** để chọn ngôn ngữ và bật mic. Tin nhắn và câu nói đã nhận dạng dùng chung cuộc hội thoại của workflow. Chỉ bật Proactive sẽ không kích hoạt mic.
+
+| Thử trên bản nháp | Kết quả cần thấy |
+| --- | --- |
+| Trỏ vào **Filter**, nhập “Thêm HITL vào node này” | Con trỏ ATOMS đưa HITL tới đúng Filter, xuất hiện viền phê duyệt |
+| “Undo”, sau đó “Add Deduplicate after Match records and add HITL to Send” | Chèn Deduplicate trước Filter và bọc Send. Undo một lần hoàn tác cả hai |
+| “Delete Deduplicate” | Chờ Apply, đóng thẻ đề xuất giữ nguyên sơ đồ |
+| Nhấn Esc hoặc nói “Stop” trong khi con trỏ đang thao tác | Dừng trước khi ghi. Nếu thay đổi đã lưu, dùng Undo |
+
+**Phạm vi.** Các lệnh áp dụng cho bản nháp đang mở. Người dùng cùng tài khoản sẽ thấy thay đổi sau khi đồng bộ. Con trỏ không có quyền duyệt tác vụ, chạy workflow, gửi email hoặc điều khiển ứng dụng ngoài ATOMS. Chỉ cấu trúc bước và liên kết đã thay đổi được dùng làm sự kiện gợi ý. Dữ liệu hàng, nội dung thư và ảnh màn hình không nằm trong sự kiện này.
+
+**Môi trường.** Build và kiểm thử trên `phuoc-web-vm`. Các ca trình duyệt dùng UUID riêng qua `X-Atoms-Sandbox`. Giao diện sản xuất và API thật được kiểm tra độc lập với dữ liệu tài khoản trình diễn. Test Chat Live dùng trình nhận dạng giọng nói giả lập cho transcript tạm, transcript cuối, lệnh lặp và ngắt bằng “Stop”. Chưa đo độ chính xác chuyển giọng nói trên mic vật lý.
+
+### Kết quả CI trên cloud
+
+| Nhóm | Kết quả |
+| --- | --- |
+| API Studio | 98 đạt |
+| Frontend | 229 đạt trong 25 tệp, gồm 15 ca Proactive và 15 ca chỉnh sửa Canvas |
+| Sovereign | 264 đạt |
+| Playwright trên production | 46 đạt trong 8,6 phút. Bỏ qua 1 ca chỉ dành cho giao diện private |
+| Supplier Status Tracker qua giao diện | 50/50 câu hỏi và lệnh khi tắt mô hình, p95 264,44 ms. Đây là một trong các ca Playwright |
+| Kiểm tra bổ sung sau triển khai | 7/7 đạt. Hai ca gọi mô hình để hỏi về một bước trên Canvas, một ca kiểm tra API gợi ý sau thao tác thủ công |
+
+Máy chủ xác nhận bản `a5f4519` đạt lúc 13:09:21 ICT, cây ứng dụng `dde8e6b9dd6059296312d05b1d0b8106b7feabb2`. Kiểm tra Enterprise gặp HTTP 502 tạm thời trong lúc thay container rồi thành công sau khi thử lại. Trang đăng nhập public trả 200, truy cập workspace chưa đăng nhập trả 401.
+
+[Ảnh Chat Live sau lệnh thêm HITL vào Send](images/langgraph/proactive-voice.png) · [Ca kiểm thử trình duyệt](../tests/e2e/supplier.spec.ts) · [Ca kiểm thử lệnh](../frontend/tests/proactive.test.ts)
+
+### Các ca bổ sung trên production
+
+| Ca kiểm tra | Kết quả quan sát |
+| --- | --- |
+| [Lệnh tiếng Việt](images/langgraph/proactive-multiple.png) | Thêm Deduplicate và HITL cùng lượt, hoàn tác và làm lại cả hai. Nhấp vào Canvas chặn lệnh tiếp theo. [Màn hình 390 × 844](images/langgraph/proactive-phone.png) vẫn thấy công tắc và nút gửi |
+| [Hỏi về Match records, sau đó đề nghị thêm cổng duyệt](images/langgraph/proactive-confirm.png) | `gpt-6.2-sol` nhận `focus=join`, mô tả nguồn SAP, rủi ro, danh sách nhà cung cấp và email. Yêu cầu tiếp theo nhắm tới bước giao cuối cùng. Mô hình chọn `add_review(send)`, đợi “Yes” rồi mới cập nhật |
+| Bỏ qua gợi ý, tự xóa VNPT Extract | API nhận thay đổi cấu trúc và trả `reply: null`. Trợ lý giữ im lặng. Undo khôi phục bước, lệnh chỉ vào Gmail drafts không sửa HITL |
+| Dịch bước, ngắt và nối lại | Dịch Send xuống dưới. Đường Filter → Status sheet chỉ mất khi xác nhận. Nối lại thành công, cổng duyệt của Status sheet vẫn còn |
+| [Banking & finance watch](images/langgraph/proactive-finance.png) | Mô hình nhận ID `unique` và giải thích Deduplicate. “Add HITL to this node” đặt cổng tại đó. Undo gỡ đúng cổng vừa thêm |
+| Đổi ý giữa hai lệnh rồi tắt Proactive | Lệnh cho Send thay thế lệnh cho Filter. Tắt công tắc giữa lượt kế tiếp chặn thay đổi. Mở lại Query vẫn có hội thoại của lượt hoàn tất |
+| Sửa thủ công sau khi có đề xuất | Xóa VNPT Extract khi còn đề xuất gỡ cổng Gmail. Thẻ báo bản nháp đã đổi, ẩn Apply và giữ cổng Gmail |
+
+Lần kiểm tra đầu tiên của câu hỏi về bốn nguồn chỉ chấp nhận từ “Ariba”. Câu trả lời thực tế dùng “SAP contracts”. Khi chạy lại, phép kiểm tra chấp nhận cả hai cách gọi, đồng thời kiểm tra ba nguồn còn lại. Các ca tương tác mô hình thật là kiểm tra tại thời điểm phát hành. Kết quả không đo chất lượng chung của mô hình.
+
+<a id="canvas-history"></a>
+
+## Khôi phục Supplier Status Tracker và chỉnh sửa Canvas · 24/12/2026
+
+[Ứng dụng](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Commit `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
+
+### Khôi phục bản nháp dùng chung
+
+Trước khi sửa, nhánh Gmail drafts → Send bị tắt và có thêm bước Follow up sau Filter. [Phục hồi đúng **11 node và 10 kết nối**](images/langgraph/canvas-restored.png) bằng một lần ghi từ phiên bản 79 lên 80 của tài khoản Procurement. Bản cấu hình trở về luồng ban đầu, gồm VNPT Extract sau Ariba, VNPT Summary sau Mail inbox, HITL tại Status sheet và Gmail drafts. Đối chiếu dữ liệu trước và sau ghi xác nhận chỉ hai mục `supplierConfig`, `supplierPositions` thay đổi. Hội thoại, lịch chạy, lịch sử và các agent khác giữ nguyên. Lần kiểm tra lại ở phiên bản 81 giữ nguyên vị trí Filter mà người dùng vừa thay đổi. Không chạy workflow trên tài khoản dùng chung.
+
+### Phạm vi chỉnh sửa
+
+Trước đây, giao diện và hàm xóa khóa các node lõi vì trình chạy yêu cầu đủ dữ liệu và đầu ra. Bản mới tách điều kiện lưu bản nháp khỏi điều kiện chạy. Trên [Tracker](../frontend/src/features/studio/supplier/flow.ts), cờ `removed` ghi nhận các bước bị thiếu. [API](../backend/src/factory/domain/supplier.py) từ chối Preview và Run khi còn thiếu bước, kể cả khi gửi lệnh trực tiếp. Các bản nháp cũ không có trường này vẫn dùng được. Trên [workflow thường](../frontend/src/features/studio/pipeline.ts), chỉ gỡ node được chọn và cổng HITL gắn với nó, giữ các tác vụ lân cận cho người dùng nối lại.
+
+### Thao tác đã kiểm tra
+
+| Tác vụ | Kết quả |
+|---|---|
+| [Bấm chuột phải vào Gmail drafts](images/langgraph/canvas-node-actions.png) | Có Settings, Remove HITL, Disable step và Delete step. Tắt nhánh thư còn 9 node. Ctrl+Z khôi phục đủ 11 node và hai dây của nhánh. Ctrl+Shift+Z hoặc Ctrl+Y làm lại. |
+| Bấm chuột phải vào biểu tượng người rồi nhấn Delete | Chỉ gỡ HITL, không xóa node và không tạo điểm duyệt tại Send. Khi chọn chính node VNPT Extract rồi bấm Delete, Ariba nối trực tiếp sang Match records. Undo khôi phục cả node và các cạnh. |
+| [Bấm chuột phải vào vùng trống](images/langgraph/canvas-actions.png) | Mở Add skill, Undo, Redo, Fit workflow và Restore defaults. Bấm trái vào nền, node hay biểu tượng người đều không mở menu chỉnh sửa. Tạo một chỉnh sửa mới sau khi hoàn tác sẽ xóa nhánh Redo. |
+| Banking & finance watch | Thêm HITL ở Deduplicate, hoàn tác, làm lại, gỡ HITL thủ công. Xóa lần lượt đầu vào, đầu ra và Deduplicate, hoàn tác khôi phục đủ ba dây. |
+| Bảo vệ tác vụ khác | Phím tắt không ghi đè lịch sử trong ô nhập. Undo chỉ áp dụng cho bản nháp. Lịch sử tối đa 50 lần sửa được lưu trong bộ nhớ, mất khi tải lại trang. |
+
+### Kiểm tra tương thích
+
+Trong lần kiểm thử đầu, thanh công cụ có thêm hai nút Undo và Redo nên bài kiểm tra đếm ba nút thất bại. Lần sau, bốn tình huống SQ30, SQ31, SQ33 và SQ34 phát hiện xung đột giữa lệnh xóa một node với lệnh tắt và bật lại cả nhánh. CI tự quay lại bản đã duyệt ở cả hai lần. Bản sửa giữ **Remove Gmail** và **Remove the Mail inbox node** theo hành vi tắt nhánh đã có. **Delete Gmail drafts** hoặc **Delete step** chỉ xóa đúng mục đã chọn. Kỳ vọng của bộ 50 câu hỏi giữ nguyên.
+
+Khi đo trên cloud, chuột phải ban đầu xuyên qua dây và mở menu nền. Bản sửa giữ vùng nhận chuột cho dây, đo kích thước bảng trước khi vẽ và kiểm tra bằng cách bấm đúng trung điểm trên trình duyệt.
+
+### Lưu và đồng bộ
+
+- [Xóa Risk platform](images/langgraph/canvas-restore-risk.png), tải lại và kiểm tra còn đúng 10 node. [Add skill → Restore steps](images/langgraph/canvas-pick-restore.png) trả bước này về và mở lại Preview. Xóa Gmail drafts riêng vẫn giữ Send.
+- Xóa lần lượt cả 11 node của Tracker và cả 4 node của Banking & finance watch trong hai phiên kiểm thử riêng. Mỗi bản nháp trống vẫn mở lại được. **Restore defaults** lấy lại cả hai workflow. Trên Tracker, Undo về 0, Ctrl+Y trở lại 11.
+- [Nhấn giữ trên màn hình 390 × 844](images/langgraph/canvas-mobile-menu.png), tắt nhánh Gmail, Undo, Redo, tải lại và [bật lại qua Add skill](images/langgraph/canvas-mobile-return.png). Chạm ngắn không mở bảng chỉnh sửa.
+- Hai trình duyệt cùng mở một bản nháp. Khi trình duyệt thứ hai thêm Deduplicate, trình duyệt thứ nhất cập nhật và xóa lịch sử cũ. Undo không ghi đè bản sửa của đồng đội.
+- Kéo Top 3 vào Canvas rồi hoàn tác và làm lại theo từng thao tác. Bấm phải vào đường Filter → Status sheet và xóa để khóa Preview, sau đó hoàn tác để khôi phục đường nối. Ở workflow thường, chọn Disconnect trên dây giữ nguyên cả hai đầu.
+- Gỡ HITL ở Status sheet và Gmail drafts, tải lại, kiểm tra 10 hồ sơ và tạo 6 bản nháp nội bộ. Cả 6 đều ở trạng thái chờ duyệt.
+
+**Phê duyệt** · Từ bản này các điểm HITL trên Status sheet, Gmail drafts và Send độc lập. Việc tự chuyển điểm duyệt được ghi nhận ở bản `195c4c6` phía dưới đã được thay thế. Khi gỡ HITL trên bảng, người dùng kiểm tra bảng ngay trong Preview. Mỗi lượt theo lịch vẫn phải kiểm tra bảng mới. Mỗi thư cần người duyệt nội dung và bấm Send riêng trong hộp thư nội bộ. Dữ liệu kiểm thử dùng các phiên cô lập với dữ liệu tổng hợp.
+
+### Kết quả trên phuoc-web-vm
+
+| Phạm vi | Kết quả |
+|---|---|
+| API, frontend, Enterprise | 96, 214 và 264 bài đạt. TypeScript, lint và build thành công. |
+| Playwright công khai | 43 đạt, 0 lỗi. Bỏ qua 1 bài chỉ áp dụng cho trang nội bộ. [Tracker](../tests/e2e/supplier.spec.ts) và [workflow thường](../tests/e2e/acb.spec.ts) đều kiểm tra xóa, nối và hoàn tác. |
+| Query dự phòng | 50/50 ở mức hàm, p95 0,95 ms. 50/50 trong trình duyệt, p95 300,34 ms. [Bài đo](../tests/e2e/supplier-prompts.spec.ts) tắt câu trả lời của mô hình để kiểm tra xử lý lệnh cố định. Số liệu này không đo tốc độ mô hình. |
+| Đối chiếu sau triển khai | 7/7 tình huống đạt, gồm 1 lần đọc tài khoản chung và 6 tình huống cô lập. |
+| Tài liệu | Sơ đồ Mermaid 72 dòng trong phần [Supplier Status Tracker](langgraph-factory.md#supplier-query) dựng được SVG. |
+
+CI xác nhận phiên bản ứng dụng `963656f` lúc 11 giờ 46 phút ngày 24/12/2026 (ICT). [Production](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) và [test](https://studio-test.atoms-vnpt.duckdns.org/?view=agents&mode=2d) chạy cùng bản `33ea79d36706168ffaacf7e32a4ff4fc81a38073`. Cả hai trả HTTP 200 cho trang đăng nhập và danh sách, HTTP 403 khi truy cập workspace chưa đăng nhập. Dữ liệu và phiên đăng nhập vẫn tách riêng.
+
+<a id="canvas-edits"></a>
+
+## Sửa Canvas bằng Workflow Assistant, Proactive và xóa agent · 24/12/2026
+
+[Agents 2D](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã `195c4c6`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
+
+Trước đây trợ lý chỉ mô tả cách kéo HITL. Trong bản này, mở **Supplier Status Tracker → Workflow Assistant → Query**, nhập hai câu sau theo thứ tự và xem viền vàng trên Canvas.
+
+| Câu nhập | Thay đổi sau khi lưu |
+|---|---|
+| `add hitl skill in the Send node` | Thêm HITL ở Send, vẫn giữ lượt duyệt Gmail drafts |
+| `delete hitl in the Gmail drafts` | [Bỏ điểm duyệt ở Gmail drafts](images/langgraph/assistant-gates.png), giữ node soạn thư, duyệt từng thư tại Send |
+| `Add Deduplicate after Match records` | Chèn bước và nối lại Match records → Deduplicate → Filter |
+
+**Điểm kiểm soát.** Preview chỉ tạo bản xem trước. Sau **Approve & run**, người dùng xác nhận Status sheet. Với cấu hình trên, **Approve at Send** khóa một thư và cho phép chuyển thư đó. Nút **Send** vẫn cần một lần bấm riêng và chỉ ghi vào hộp thư nội bộ. Tối thiểu một điểm duyệt từng thư phải được giữ lại. Không có thư gửi ra ngoài hay kết nối thật tới ngân hàng.
+
+### Kiểm tra bổ sung trên production
+
+Cả 8 kịch bản Chromium bổ sung đều đạt khi chạy trên `phuoc-web-vm`, qua HTTPS. Các phiên nhân viên dùng tài khoản Procurement cô lập theo mã sandbox và dữ liệu tổng hợp. Bài kiểm tra xung đột dùng hai trình duyệt chung một sandbox. Năm yêu cầu trực tiếp tới `/api/v1/studio/assist` nhận HTTP 200 từ `gpt-6.2-sol`, gồm bốn đề xuất và một câu trả lời giải thích. Các lệnh trực tiếp và gợi ý Proactive không cần gọi model.
+
+| Kịch bản | Quan sát |
+|---|---|
+| 1. Lưu cấu hình và hỏi tiếp | Nhập hai lệnh HITL, [đề nghị loại hợp đồng trùng](images/langgraph/assistant-model.png). Model chọn `add_step(dedupe, after=join)`. Trước Apply chưa có node. Sau Apply và mở lại, [cả hai cạnh và HITL còn nguyên](images/langgraph/assistant-persisted.png). Khi hỏi giả định về bỏ HITL, model giải thích điểm duyệt sẽ chuyển về Gmail và không đưa ra thao tác sửa. |
+| 2. Agent khác | Trên [Banking & finance watch](images/langgraph/assistant-news.png), yêu cầu kiểm tra tin đã lọc trùng. Model chọn Deduplicate. Apply gắn HITL đúng bước, Undo gỡ lại. |
+| 3. Hai thao tác cùng lúc | [Yêu cầu bằng tiếng Việt](images/langgraph/assistant-batch.png) cho một đề xuất gồm `add_review(send)` và `remove_review(gmail)`. Một lần Apply đổi cả hai, một lần Undo khôi phục cả hai. |
+| 4. Di động | [390 × 844, tiếng Việt](images/langgraph/assistant-mobile.png). Bật Chủ động, kiểm tra gợi ý chưa sửa Canvas, áp dụng rồi gỡ HITL ở Nháp Gmail bằng Query và hoàn tác. Không tràn ngang. |
+| 5. Xóa agent dùng chung | Xóa lần lượt ba agent của tài khoản cô lập. Cả ba lần ghi trả HTTP 200. Sau khi tải lại, danh sách trống và New Agent mở được Query. |
+| 6. Hai người cùng chỉnh | Người thứ hai sửa Canvas trước khi người thứ nhất chọn Apply. Đề xuất cũ mất nút Apply. Lặp lại khi đang mở hộp thoại xóa, ứng dụng từ chối xóa và vẫn còn đủ ba agent. |
+| 7. Khách | Xóa Industry Radar trên thiết bị thử. Tải lại trang vẫn hiển thị danh sách trống. |
+| 8. Đang chờ duyệt | Gỡ điểm duyệt duy nhất ở Gmail, Canvas tự chuyển HITL sang Send. Sau khi duyệt chạy và dừng tại bảng, Query chặn sửa Filter. [Delete agent bị khóa](images/langgraph/assistant-locked.png) cho tới khi kết thúc lượt duyệt. |
+
+**Proactive** mặc định tắt, bật riêng trong Query của từng agent trên trình duyệt. [Gợi ý kiểm tra Match records](images/langgraph/assistant-proactive.png) dựa trên cấu trúc bản nháp và pha hiện tại. Có thể bỏ qua, áp dụng hoặc hoàn tác thay đổi vừa thực hiện. Trợ lý không ghi hình, thu âm hay tự phê duyệt.
+
+**Xóa agent** ở **Agents → 2D → … → Delete agent**. [Hộp thoại xác nhận](images/langgraph/agent-delete.png) nêu rõ phạm vi. Trên tài khoản dùng chung, việc xóa có hiệu lực với mọi người và không thể hoàn tác. Lịch dừng, dữ liệu nhập, phiên Query, workflow và lịch sử chạy bị xóa. Chứng từ hộp thư nội bộ được giữ riêng. Thử nghiệm PostgreSQL cô lập kiểm tra phân quyền theo tài khoản, giao dịch xóa, gửi lại cùng mã yêu cầu, gỡ tác vụ tiếp theo và chặn ghi hoặc chạy lại từ tab cũ.
+
+### Kết quả CI trên Google Cloud
+
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| API | 84 đạt. Một cảnh báo từ Starlette TestClient về `httpx` |
+| Frontend | 210 đạt trong 24 tệp |
+| Enterprise | 264 đạt |
+| Playwright HTTPS | 40 đạt trong 7,8 phút. Bỏ qua một ca dành cho trang private trên thiết bị di động |
+| Query dự phòng | 50/50 trên trình duyệt, p95 185,09 ms. Đây là một phần của Playwright, tắt API hỏi đáp để kiểm tra đường dự phòng |
+| Mermaid | Kết xuất thành công sơ đồ Query và kiểm tra sự hiện diện của Proactive, Apply và Gmail |
+
+CI nghiệm thu lúc 10:46 ICT. Trong lúc khởi động lại API staging, kiểm tra kết nối tạm thời nhận 502 rồi tự thử lại thành công với trạng thái `LIVE`. [Production](https://atoms-vnpt.duckdns.org/login) và [Studio test](https://studio-test.atoms-vnpt.duckdns.org/login) cùng bản ứng dụng `1129138bdca7b12020e1fd542c84177ae058ae18`, dùng hai cơ sở dữ liệu tách biệt. Cả hai trả HTTP 200 cho trang đăng nhập và Agents, HTTP 403 cho yêu cầu đọc workspace ẩn danh.
+
+<a id="workflow-assistant-qa"></a>
+
+## Workflow Assistant và tài liệu chính sách ACB · 24/12/2026
+
+[ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
+
+**Lỗi trước đây.** Hai câu hỏi về chức năng và nguồn dữ liệu cùng nhận đoạn giới thiệu Tracker. Trình tạo agent cũng chấp nhận tên bảng và cột mặc định cho yêu cầu tổng hợp chính sách chưa rõ phạm vi. Trong lần kiểm thử này, mỗi trình duyệt dùng một workspace riêng trên cùng bản triển khai production. Tất cả dữ liệu nghiệp vụ là dữ liệu tổng hợp.
+
+### Kiểm tra trực tiếp qua giao diện
+
+| Tác vụ | Kết quả quan sát |
+|---|---|
+| [Hai câu hỏi liên tiếp](images/langgraph/live-sources.png) | “what does this agent do” nhận giải thích mục tiêu. “what are the data inputs? and where does the agent get it” nhận bốn nguồn cùng trường dữ liệu. Hợp đồng đến từ Ariba, thẩm định từ hệ thống rủi ro, trạng thái hoạt động từ bảng nhà cung cấp, trao đổi về bước còn chờ từ hộp thư đến. |
+| [Câu hỏi tiếp theo bằng tiếng Việt](images/langgraph/live-followup.png) | Nhà cung cấp ngừng hoạt động vẫn chưa đủ điều kiện ký dù đánh giá rủi ro đã được duyệt. Cả ba câu hỏi còn trong đúng phiên sau khi mở lại agent. |
+| [Đổi cấu hình](images/langgraph/live-disabled.png) | Tắt Mail inbox rồi hỏi lại số nguồn. Trợ lý xác định còn ba nguồn và phân biệt hộp thư đến với bước soạn Gmail. |
+| [Làm rõ yêu cầu](images/langgraph/live-intake.png) | Nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”. Agent chưa được dựng. Phản hồi có `codes=[]` và `depth=null`, kèm câu hỏi về phạm vi. |
+| [Bổ sung bằng lời](images/langgraph/live-scope.png) | Mô tả nhu cầu phân tách nhiệm vụ và đối chiếu ba bên, không đưa mã. Trợ lý chọn KS-03 và DC-04, đề xuất checklist và chờ xác nhận. |
+| [Xác nhận phạm vi](images/langgraph/live-confirm.png) và [đọc tài liệu](images/langgraph/live-document.png) | Mua sắm → Checklist → Xác nhận tạo agent → Run. Tài liệu hiển thị bốn mục, lưu được tệp HTML, mở lại từ Activity. Hai liên kết nguồn MS-01 trả HTTP 200 và đúng loại nội dung PDF, DOCX. |
+| [Chuyển sang Banking & finance watch](images/langgraph/live-canvas.png) | Câu hỏi về đầu vào, các bước trung gian và đầu ra nhận đúng chuỗi Banking RSS → Format stories → Deduplicate → Banking brief. Ba đường nối khớp với bản nháp. |
+
+Bốn kịch bản Playwright độc lập trên Chromium đã hoàn tất trong khoảng 1,3 phút. Có 8 yêu cầu hỏi đáp thật nhận HTTP 200 với `model=gpt-6.2-sol`. Thời gian ghi từ khi bắt đầu nhập câu hỏi tự động đến lúc nhận được phần đầu phản hồi HTTP. Số đo gồm cả thời gian của trình duyệt trên máy kiểm thử.
+
+| Kịch bản | Thời gian từng lượt |
+|---|---:|
+| Mục đích, nguồn dữ liệu, điều kiện ký | 5,59 s · 3,89 s · 2,49 s |
+| Tạo báo cáo ACB qua lựa chọn gợi ý | 3,16 s |
+| Tắt hộp thư, tạo mới và chọn hai chính sách bằng lời | 3,34 s · 2,85 s · 2,69 s |
+| Giải thích các bước trên Canvas tin tài chính | 2,42 s |
+
+### Phạm vi và cách đọc kết quả
+
+- Model `gpt-6.2-sol` nhận câu hỏi cùng tối đa sáu tin nhắn gần nhất và thông tin cấu hình của agent. Trong luồng chính sách, model đề xuất mã và cách trình bày. Cần người dùng xác nhận mới bắt đầu dựng agent.
+- Báo cáo sử dụng nội dung quy định đã có trong danh mục theo quyền. PDF và DOCX là liên kết để đối chiếu. Checklist sắp theo mã chính sách, có thông tin đơn vị phụ trách. Trong một câu trả lời model mô tả checklist theo vai trò. Giao diện chưa tách thành danh sách riêng cho mỗi vai trò. Agent không kết nối đến hệ thống ngân hàng hay dịch vụ gửi thư thật.
+- [50 câu hồi quy](supplier-query-benchmark.md) kiểm tra đường dự phòng và lệnh sửa, với `/studio/assist` được chặn riêng trong bài kiểm thử. [Bài kiểm thử Tracker trên trình duyệt](../tests/e2e/supplier.spec.ts) kiểm tra đường đi của hai câu hỏi với câu trả lời cố định. Phần kiểm tra trực tiếp ở trên gọi API thật, xác nhận model trong phản hồi HTTP và đối chiếu giao diện sau khi lưu. Các tình huống này chưa đủ để ước tính độ chính xác hoặc p95 của model.
+
+### Kiểm thử tự động trên Google Cloud
+
+| Nhóm | Kết quả |
+|---|---|
+| API | 81 đạt. Có cảnh báo deprecation từ Starlette TestClient. |
+| Frontend | 199 đạt, TypeScript và build thành công. |
+| Sovereign | 264 đạt. Kiểm tra staging truy cập lại thành công sau HTTP 502 trong lúc khởi động. |
+| Chromium qua HTTPS | 37 đạt, bỏ qua một bài cho giao diện private trên bản public. [Bài chính sách](../tests/e2e/acb.spec.ts) kiểm tra cả khi model không khả dụng. |
+| Tracker dự phòng trên Chromium | 50/50 tình huống trong bộ trình duyệt trên, p95 193,29 ms. |
+
+Pipeline `atoms-main` xác nhận bản `7463d1b` lúc 10:18 ICT. Bài kiểm tra trực tiếp dùng API qua trình duyệt, không gọi hệ thống bên ngoài để thực hiện tác vụ nghiệp vụ.
+
+## Human-in-the-loop, Gmail và Supplier Status Tracker · 24/12/2026
+
+[Studio test](https://studio-test.atoms-vnpt.duckdns.org/login) · [Studio chính](https://atoms-vnpt.duckdns.org/login) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
+
+| Tình huống | Kết quả trên cloud |
+|---|---|
+| [Gắn HITL vào Deduplicate](images/langgraph/approval-held.png) | Khung vàng và biểu tượng người nằm ngay trên tác vụ. Sau khi lọc trùng, 8 dòng tin chờ duyệt. Đầu ra vẫn khóa sau khi tải lại. Duyệt để tiếp tục hoặc từ chối để dừng và ghi Activity. |
+| [Gắn HITL vào Supplier list](images/langgraph/supplier-approval.png) | Kéo **Human-in-the-loop** từ **Add skill** lên nguồn. Khi chạy, bấm biểu tượng người để mở chi tiết, hoặc chọn ✓ hay × ngay trên khung. Duyệt nguồn chỉ mở bước kế tiếp. Máy chủ vẫn yêu cầu duyệt bảng và từ chối lệnh sai phiên bản hoặc sai bước. |
+| [Luồng mặc định](images/langgraph/supplier-canvas.png) | 11 nút, 10 mũi tên. **Ariba contracts → VNPT Extract** và **Mail inbox → VNPT Summary** trước **Match records**. Risk và Supplier list vào thẳng Match records. |
+| [Add skill](images/langgraph/tracker-skills.png) và [nối cổng](images/langgraph/tracker-wired.png) | Kéo **Top 3** ra Canvas, nối sau bộ lọc, tải lại và chạy. Bảng còn đúng 3 dòng. Máy chủ chặn đường nối thiếu bước hoặc đi tắt qua bước duyệt. |
+| Danh sách Procurement | Ba agent mặc định gồm Banking & finance watch, Agentic AI signals và Supplier Status Tracker. Studio ngừng trả về bàn cũ `acb-sourcing`. Giữ lịch sử chạy và agent do người dùng tạo. |
+| [Duyệt bảng](images/langgraph/supplier-canvas.png) | Xem trước, bấm **Approve & run**, mở **Status sheet**. Xác nhận bảng để tạo 6 thư nháp và mở [thư đầu tiên trên hộp thư](images/langgraph/supplier-draft.png). Trạng thái của hai điểm HITL thay đổi độc lập. |
+| [Hộp thư](images/langgraph/supplier-inbox.png) và [duyệt từng thư](images/langgraph/supplier-gmail.png) | Tìm thư theo nhà cung cấp, sửa nội dung, chuyển qua lại giữa các thư, che chuỗi số dài. Mỗi thư có quyết định riêng. Duyệt khóa nội dung thư. Khi gắn HITL vào **Send**, từng thư cần thêm quyết định cho phép gửi. Chỉ ghi vào hộp thư nội bộ. |
+| [Activity](images/langgraph/supplier-activity.png) | Hai trình duyệt trong cùng tài khoản và vùng thử nghiệm thấy cùng quyết định. Một thư đã gửi nội bộ và 5 thư bị từ chối. Kết quả chạy nằm trong Activity, Query chỉ dành cho hội thoại. |
+| Điều khiển | **Add skill** ở góc phải thanh tiêu đề. **Workflow Assistant** ẩn khi bảng chat mở. Query đã bỏ **Edit settings** và thẻ gợi ý. |
+| [Lịch hằng ngày](images/langgraph/supplier-schedule.png) | Mở bánh răng cạnh nút đóng bảng chat. Đặt giờ đến từng phút, chọn 09:15 ICT, bật lịch, kiểm tra lần chạy kế tiếp và tạm dừng. Không chạy đè lượt đang chờ duyệt. |
+| [Lịch của agent thường](images/langgraph/agent-schedule.png) | Chọn hằng ngày, bấm 14:00, kiểm tra giờ dự kiến theo thiết bị rồi đổi sang mỗi giờ. Giao diện thông báo lần chạy đầu sau khi lưu một giờ. |
+
+**Phạm vi** · Workflow tùy chỉnh trong Studio public chạy trên trình duyệt và lưu yêu cầu chờ qua API dùng chung. Tracker kiểm tra các điểm duyệt bắt buộc và tùy chọn tại máy chủ trên dữ liệu đã xem trước. Supplier list tra cứu theo mã trên bảng tổng hợp. Hai công cụ VNPT dùng bộ chuyển đổi OpenAI khi có cấu hình hoặc quay về quy tắc cục bộ. Dữ liệu tổng hợp, không dùng tài khoản Gmail, không gửi email ra ngoài và không thực hiện ký hợp đồng.
+
+### Kiểm thử lại sau khi thay đổi HITL
+
+CI ghi `passed` lúc 02:13:05 ICT ngày 24/12/2026. Hai môi trường cùng dùng cây ứng dụng `b96a9a666ce0fd669f38826be9f56a91197bce6c`. Cơ sở dữ liệu hai môi trường vẫn độc lập.
+
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| API public | 79 đạt |
+| Frontend | 193 đạt trên 22 tệp |
+| Staging | 264 đạt |
+| Chromium qua HTTPS | 35 đạt. Bỏ qua một ca dành riêng cho trang private. |
+| [Duyệt trực tiếp](images/langgraph/inline-cleared.png) | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
+| [SAP Ariba và VNPT Extract ở chế độ tối](images/langgraph/extract-approval-dark.png) | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
+| [Hai bước trên điện thoại](images/langgraph/attach-two-mobile.png) | Trên màn hình 390 × 844, duyệt Summary, mở [chi tiết Filter](images/langgraph/task-modal-mobile.png), tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
+
+
+Mã `8380f30` trên `phuoc-web-vm`. [Kịch bản Query](supplier-query-benchmark.md) chạy trên dữ liệu tổng hợp. Độ trễ Chromium đo từ Enter đến khi đọc được phản hồi, trước khi đợi xác nhận ghi. Đây là thời gian phản hồi của Query theo quy tắc trên Studio public, không đo độ trễ mô hình hay thời gian chạy workflow.
+
+| Mức đo | Đạt | p50 | p95 |
+|---|---:|---:|---:|
+| Trình xử lý Query trên Vitest | 50/50 | 0,0421 ms | 0,6523 ms |
+| Nhập liên tiếp trên Chromium qua HTTPS | 50/50 | 137,17 ms | 278,35 ms |
+
+Bộ câu hỏi gồm 10 câu về luồng, 6 câu về phê duyệt, 9 câu lọc, 9 chỉnh sửa, 6 tình huống cần hỏi lại và 10 giới hạn quyền. Hai trình duyệt độc lập xác nhận cùng cấu hình, hội thoại và ba lượt chạy, kể cả hai lượt tạo đồng thời. API nhận lại cùng một yêu cầu chỉ ghi một lần.
+
+Sau phát hành, **13/13 tình huống bổ sung** chạy đạt trên Chromium ở bản test, gồm đối chiếu giao diện với production. Cả hai tải cùng HTML, JavaScript và CSS, có 11 node mặc định. Kiểm tra kho dữ liệu bằng hai phiên cô lập. Hai bước duyệt liên tiếp chặn đúng đầu ra khi đổi trình duyệt và từ chối ở bước sau.
+
+- Tracker giữ đủ 10 mũi tên, với 8 hiệu ứng chuyển động trong lúc chạy thử. Workflow thường giữ các đường nối trong 22 khung hình ở 1440 px và 69 khung hình ở 390 px.
+- Bài kiểm tra giao diện tối đầu tiên mở Studio với giảm chuyển động, nên ứng dụng giữ hiệu ứng ở trạng thái tắt. Chạy lại khi cho phép chuyển động từ đầu phiên, xác nhận viền sáng chuyển sang đứng yên khi bật giảm chuyển động rồi hoạt động lại khi tắt.
+- Kiểm tra thêm lịch chạy, chuyển thư, thu nhỏ cửa sổ soạn, 40 đường dẫn nguồn và công thức trong Sheets. Không có thư nào được gửi tới dịch vụ ngoài.
+
+### Hai cửa sổ Sheets
+
+[Sheets có thể chỉnh sửa](https://studio-test.atoms-vnpt.duckdns.org/sheet-test) · [Bảng chỉ đọc](https://atoms-vnpt.duckdns.org/supplier-status-test)
+
+| Điểm vào | Dữ liệu và quyền |
+|---|---|
+| **Agents → Supplier Status Tracker → Preview → Status sheet** | Mở Sheet của lượt chạy trong Canvas. Nút duyệt gắn với phiên bản đang xem. Mũi tên ↗ mở cửa sổ chứa bộ mẫu cố định, kể cả khi người dùng đã lọc lượt chạy. |
+| **`/supplier-status-test`** | Bảng chỉ đọc, mở được khi chưa đăng nhập. Pipeline gọi `reconcile(SupplierConfig(), {})` trong container không có mạng để tạo 10 hồ sơ, gồm 3 hồ sơ sẵn sàng ký, 7 hồ sơ chờ và 40 liên kết nguồn. Ví dụ [AR-26001](https://atoms-vnpt.duckdns.org/supplier-status-test?source=AR-26001). Không đọc cookie Studio hoặc sao chép nội dung phiên Procurement. |
+| **File → ATOMS Workspace · Test** | Mở `/sheet-test` trên domain test với lưới Sheets của Workspace. Lượt đầu nạp 10 hồ sơ mẫu, các lần mở sau trong cùng tab giữ nội dung đã sửa. Không ghi trở lại Tracker. |
+
+Chromium trên `phuoc-web-vm` mở thẳng Sheets, 100 hàng × 16 cột, ô B2 hiển thị `AR-26001`. Nhập `=SUM(D2:D11)` vào D12 cho kết quả 176. Tab tách riêng hiển thị cùng kết quả, mở lại đường dẫn bằng tiếng Anh trong phiên đó vẫn giữ giá trị. Không có yêu cầu đến `/api/` trong bài thử Sheets.
+
+### Đồng bộ môi trường
+
+Trước đây toàn bộ [domain test](runbooks/gcp.md#workspace-test) trỏ vào bản Workspace riêng trên cổng 8104, nên UI cũ và thiếu API lưu phiên của Studio. Nay trang chính của domain test chạy Studio trên cổng nội bộ 8014, lấy bản đã qua nghiệm thu từ `deploy/ci/approved`. Workspace trên 8104 tiếp tục phục vụ Sheets. Hai Studio dùng kho dữ liệu và khóa độc lập. API PA và tải Recorder bị tắt trên domain test.
 
 ## Procurement · Supplier Status Tracker · 23/12/2026
 

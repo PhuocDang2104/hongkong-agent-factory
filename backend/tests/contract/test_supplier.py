@@ -45,6 +45,47 @@ def test_join_uses_latest_review_and_keeps_source_links():
         assert all(s["url"].endswith("/" + s["id"]) for s in row["sources"])
 
 
+def test_unattached_gates_never_deliver_or_approve_by_themselves():
+    state = preview(reviewSheet=False, reviewDraft=False, verifySend=False)
+    assert state["phase"] == "preview" and state["drafts"] == []
+    run = step(state, "run")
+    draft = run["drafts"][0]
+    assert run["phase"] == "drafts" and draft["status"] == "pending"
+    for action in ("release", "send"):
+        with pytest.raises(Conflict):
+            step(run, action, id=draft["id"])
+    approved = step(run, "approve", id=draft["id"])
+    assert approved["drafts"][0]["status"] == "approved"
+    assert not approved["drafts"][0].get("released")
+    assert step(approved, "send", id=draft["id"])["drafts"][0]["status"] == "sent"
+
+
+def test_optional_sheet_review_respects_checkpoints_and_daily_renewal():
+    state = step(preview(reviewSheet=False, checks=["join"], gmail=False), "run")
+    assert state["phase"] == "checkpoint"
+    done = step(state, "accept_step", step="join")
+    assert done["phase"] == "complete"
+    scheduled = step(done, "schedule")
+    new = advance(scheduled, command(scheduled, "run"), NOW + timedelta(days=1), automatic=True)[0]
+    assert new["phase"] == "checkpoint" and not new.get("sheetConfirmed")
+    assert step(new, "accept_step", step="join")["phase"] == "review"
+
+
+def test_send_only_review_locks_content_and_still_needs_manual_delivery():
+    state = step(step(preview(reviewDraft=False, verifySend=True), "run"), "review")
+    draft = state["drafts"][0]
+    for action in ("send", "release"):
+        with pytest.raises(Conflict):
+            step(state, action, id=draft["id"])
+    locked = step(state, "approve", id=draft["id"], body="Please check the current terms")
+    assert locked["drafts"][0]["status"] == "approved" and locked["drafts"][0]["released"]
+    assert locked["drafts"][0]["body"] == "Please check the current terms"
+    with pytest.raises(Conflict):
+        step(locked, "approve", id=draft["id"], body="Changed content")
+    sent = step(locked, "send", id=draft["id"])
+    assert sent["drafts"][0]["status"] == "sent" and sent["drafts"][1]["status"] == "pending"
+
+
 def test_preview_filters_and_optional_nodes():
     rows = preview(mail=False, minDays=7, limit=2, owner="rISK")["rows"]
     assert [r["id"] for r in rows] == ["AR-26001", "AR-26005"]
@@ -55,6 +96,49 @@ def test_preview_filters_and_optional_nodes():
     for cfg in ({"gmail": False}, {"readyOnly": True}, {"minDays": 100}, {"reminderDays": 365}):
         end = step(step(preview(**cfg), "run"), "review")
         assert end["phase"] == "complete" and end["drafts"] == []
+
+
+def test_step_approval_holds_release_and_never_skips_sheet_review():
+    frozen = preview(checks=["filter", "summary", "suppliers"])
+    first = step(frozen, "run")
+    assert first["phase"] == "checkpoint" and first["holding"] == "suppliers"
+    for action, args in [("review", {}), ("accept_step", {"step": "summary"}), ("send", {"id": "AR-26001"})]:
+        with pytest.raises(Conflict):
+            step(first, action, **args)
+    second = step(first, "accept_step", step="suppliers")
+    assert second["holding"] == "summary" and second["accepted"] == ["suppliers"]
+    denied = step(second, "decline_step", step="summary")
+    assert denied["phase"] == "stopped" and not denied["drafts"]
+    with pytest.raises(Conflict):
+        step(denied, "review")
+    third = step(second, "accept_step", step="summary")
+    done = step(third, "accept_step", step="filter")
+    assert done["phase"] == "review" and not done["drafts"] and done["rows"] == frozen["rows"]
+    assert step(done, "review")["phase"] == "drafts"
+    assert step(preview(mail=False, checks=["summary", "mail"]), "run")["phase"] == "review"
+
+
+def test_schedule_time_does_not_replace_an_approved_workflow():
+    reviewing = step(preview(checks=["filter"], gmail=False), "run")
+    clock = step(reviewing, "schedule", time="09:15")
+    assert clock["holding"] == "filter" and clock["config"] == reviewing["config"]
+    assert not due(clock, NOW + timedelta(days=1, hours=4))
+    complete = step(step(clock, "accept_step", step="filter"), "review")
+    tomorrow = NOW + timedelta(days=1, hours=1, minutes=15)
+    assert not due(complete, tomorrow - timedelta(seconds=1))
+    assert due(complete, tomorrow)
+    scheduled, _ = advance(complete, command(complete, "run"), tomorrow, automatic=True)
+    assert scheduled["phase"] == "checkpoint" and scheduled["holding"] == "filter"
+    assert not scheduled["accepted"]
+    assert step(complete, "schedule", time="08:10")["scheduleTime"] == "08:10"
+    with pytest.raises(ValidationError):
+        command(complete, "schedule", time="24:05")
+
+
+def test_supplier_register_is_a_direct_lookup():
+    assert set(documents(True, False)) and all(key.startswith("EM-") for key in documents(True, False))
+    assert all(key.startswith("AR-") for key in documents(False))
+    assert documents(False, False) == {}
 
 
 def test_only_separate_per_draft_actions_can_deliver():
@@ -139,6 +223,52 @@ def test_generic_workspace_protection():
         Change(id=uuid4(), base=1, items={}, runs=[{"desk": SUPPLIER, "receipt": {
             "at": 1, "version": 1, "trigger": "Run", "action": "sourcing", "summary": "ok",
             "lines": [], "next": "", "status": "COMPLETED"}}])
+
+
+def test_contract_and_mail_tools_receive_separate_inputs():
+    cfg = SupplierConfig()
+    assert cfg.mail and cfg.mailSummary and cfg.extract
+    assert not documents(False, False)
+    assert all(key.startswith("EM-") for key in documents(True, False))
+    assert all(key.startswith("AR-") for key in documents(False, True))
+
+
+@pytest.mark.parametrize("node", ["ariba", "risk", "suppliers", "mail", "join", "filter", "sheet", "gmail", "send"])
+def test_missing_step_persists_in_draft_only(node):
+    cfg = SupplierConfig(removed=[node])
+    Change(id=uuid4(), base=1, items={"supplierConfig": cfg.model_dump()})
+    for action in ("preview", "run"):
+        with pytest.raises(ValidationError, match="Restore missing"):
+            TrackerCommand(mutation=uuid4(), revision=1, action=action, config=cfg)
+    with pytest.raises(ValidationError):
+        SupplierConfig(removed=[node, node])
+
+
+def test_tracker_wires_execute_saved_order_and_review_exact_step():
+    fixed = [["ariba", "extract"], ["extract", "join"], ["risk", "join"], ["suppliers", "join"],
+             ["mail", "summary"], ["summary", "join"], ["sheet", "gmail"], ["gmail", "send"]]
+    steps = ["join", "filter", "byName", "top3", "sheet"]
+    wires = fixed + [[a, b] for a, b in zip(steps, steps[1:])]
+    state = preview(tools=["top3", "byName"], wires=wires, checks=["top3", "byName"])
+    assert [r["supplier"] for r in state["rows"]] == sorted(r["supplier"] for r in state["evidence"]["byName"])[:3]
+    assert len(state["evidence"]["byName"]) == 10 and len(state["evidence"]["top3"]) == 3
+    assert step(state, "run")["holding"] == "byName"
+    for invalid in [wires[:-1], wires + [["join", "sheet"]], wires + [["sheet", "send"]],
+                    wires + [["filter", "join"]], wires[1:], []]:
+        with pytest.raises(ValidationError):
+            preview(tools=["top3", "byName"], wires=invalid)
+
+
+def test_send_wrapper_is_bound_to_each_approved_draft():
+    state = step(step(preview(verifySend=True), "run"), "review")
+    key, other = [d["id"] for d in state["drafts"][:2]]
+    state = step(state, "approve", id=key)
+    with pytest.raises(Conflict):
+        step(state, "send", id=key)
+    with pytest.raises(Conflict):
+        step(state, "release", id=other)
+    state = step(state, "release", id=key)
+    assert step(state, "send", id=key)["drafts"][0]["status"] == "sent"
 
 
 def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):

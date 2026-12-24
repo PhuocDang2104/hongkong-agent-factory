@@ -1,3 +1,4 @@
+import { useCanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { supplierId } from './supplier/types'
@@ -7,10 +8,13 @@ import {
   Bot,
   FileCode2,
   ArrowUp,
+  ArrowUpRight,
   Check,
   ChevronRight,
-  FileSliders,
   Plus,
+  Newspaper,
+  ReceiptText,
+  Package,
   Shapes,
   Trash2,
   X,
@@ -32,6 +36,8 @@ import { SkillShelf, pickName } from './SkillShelf'
 import { useLanguage } from './language'
 import { VnptInput } from './VnptInput'
 import { symbol } from './Brand'
+import { intakeChoices, policyRequest } from './policyBrief'
+import './intake.css'
 import { SessionSelect } from './Workspace'
 import type { Workshop } from './useWorkshop'
 import { ChatReply, showTurn } from './ChatReply'
@@ -241,7 +247,7 @@ function SampleThread() {
 
 export function Query({ work }: { work: Workshop }) {
   const { vi, t } = useLanguage()
-  const { run, busy, draft, send, write } = work
+  const { run, busy, draft, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
   const [skills, browse] = useState(false)
@@ -250,22 +256,30 @@ export function Query({ work }: { work: Workshop }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const active = run.active[0]
   const blank = !run.revision
+  const coach=useCanvasCoach(work,!blank&&!edit)
+  const {send}=coach
   const planned = run.session.skills ?? []
   const messages = run.session.messages
   const tracker = run.session.id === supplierId
-  const suggestions = tracker
-    ? [t('Agent này là gì?', 'Explain this agent for me'), t('Chỉ lấy nhà cung cấp đang hoạt động', 'Only active suppliers'), t('Khi nào sẵn sàng ký?', 'When is a contract ready to sign?')]
-    : [t('Workflow này làm gì?', 'What does this workflow do?'), t('Tối đa 3 dòng', 'Limit to 3'), t('Thêm trường ưu tiên', 'Add a priority field'), t('Gợi ý cách cải thiện workflow?', 'How can I upgrade it?')]
+  const intake=run.session.intake
+  const legacy=run.revision&&!run.revision.policy&&policyRequest(run.revision.request)&&run.revision.spec.fields.map(f=>f.name).join(',')==='Name,Owner,Date,Status,Notes'
+  const submit = () => {
+    if (!blank && draft.trim() === '/settings' && !run.revision?.policy) {
+      write('')
+      if (tracker) window.dispatchEvent(new Event('atoms:supplier-settings'))
+      else design(true)
+    } else send(draft)
+  }
   useEffect(() => {
     showTurn(feed.current, '.bubble')
-  }, [messages.length, edit, live, skills])
+  }, [messages.length, edit, live, skills, work.answering])
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
   }, [run.session.id, edit, live, skills])
   useEffect(() => { browse(false) }, [run.session.id, blank])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   return (
-    <div className="query-body">
+    <div className={blank||edit?'query-body':'query-body canvas-coach'}>
       <div className="row query-select">
         <SessionSelect work={{ ...work, pick: (id, version) => {
           voice(false)
@@ -273,6 +287,8 @@ export function Query({ work }: { work: Workshop }) {
           work.pick(id, version)
         } }} compact />
       </div>
+      {coach.cursor}
+      {coach.card}
       {blank && !live && !edit && (
         <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>
           <button aria-pressed={!skills} onClick={() => browse(false)}>{t('Tin nhắn', 'Message')}</button>
@@ -297,6 +313,7 @@ export function Query({ work }: { work: Workshop }) {
         </>
       ) : live ? (
         <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={700}
+          proactiveControl={coach.controls} proactive={coach.on} performing={coach.performing} interrupt={coach.interrupt}
           receipt={messages.at(-1)} reply={messages.length ? sessionMessage(run.session, messages.at(-1)!, vi) : undefined} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />
       ) : edit && run.revision ? (
@@ -307,9 +324,26 @@ export function Query({ work }: { work: Workshop }) {
             {run.demo ? (
               <SampleThread />
             ) : (
-              <div className="query-intro">
+              <div className={blank ? 'query-intro starting' : 'query-intro'}>
                 {!blank && <img alt="" className="atoms-mark" src={symbol} width="32" height="32" />}
                 <h2>{blank ? t('Bạn muốn tự động hóa việc gì?', 'What would you like to automate?') : sessionTitle(run.session, vi, run.revision)}</h2>
+                {blank && !busy && !messages.length && !planned.length && !draft && !intake && (
+                  <div className="query-examples">
+                    <p>{t('Chọn một gợi ý để chỉnh sửa trước khi gửi.', 'Pick an example to edit before sending.')}</p>
+                    {[
+                      { Icon: Newspaper, label: t('Tổng hợp tin tức công nghệ', 'Summarize tech news'),
+                        prompt: t('Tạo agent tổng hợp tin tức công nghệ từ RSS mỗi ngày.', 'Build an agent that summarizes technology news from RSS feeds every day.') },
+                      { Icon: ReceiptText, label: t('Theo dõi chi phí', 'Track expenses'),
+                        prompt: t('Tạo công cụ theo dõi chi phí theo ngày, danh mục và số tiền.', 'Build an expense tracker with dates, categories and amounts.') },
+                      { Icon: Package, label: t('Quản lý tồn kho', 'Manage inventory'),
+                        prompt: t('Tạo công cụ quản lý tồn kho theo mã hàng, số lượng và vị trí.', 'Build an inventory tracker with SKU, quantity and location.') },
+                    ].map(({Icon, label, prompt}) => (
+                      <button key={label} onClick={() => { write(prompt); input.current?.focus() }}>
+                        <Icon />{label}<ArrowUpRight />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {blank && planned.length > 0 && (
                   <div className="query-plan" aria-label={t('Kỹ năng đã chọn', 'Planned skills')}>
                     {planned.map((choice, i) => (
@@ -319,6 +353,8 @@ export function Query({ work }: { work: Workshop }) {
                   </div>
                 )}
                 {!blank && <p>{t('Đặt câu hỏi hoặc mô tả thay đổi bạn muốn.', 'Ask about this workflow or request changes to build a new version.')}</p>}
+                {legacy && !intake && <button className="clarify-legacy" disabled={busy}
+                  onClick={()=>send('Tạo agent tổng hợp chính sách ACB')}>{t('Chọn phạm vi chính sách cho agent mới','Set up a new policy brief')}</button>}
               </div>
             )}
             {messages.map((m, i) => (
@@ -326,6 +362,16 @@ export function Query({ work }: { work: Workshop }) {
                 <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : 'ATOMS'}</span>
                 {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
                   : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
+                {intake?.kind==='proposal' && intake.spec && m.role==='Query' && i===messages.length-1 &&
+                  <div className="query-draft-preview">
+                    <strong>{intake.spec.title} · {intake.spec.layout}</strong>
+                    <span>{intake.spec.fields.map(f=>f.name).join(' · ')}</span>
+                    {!!intake.skills?.length && <span>{intake.skills.map(s=>pickName(s,vi)).join(' → ')}</span>}
+                  </div>}
+                {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.spec||intake.codes&&intake.depth)}>
+                  {intakeChoices(intake,work.bank?.policies??[]).map(value=>
+                    <button key={value} type="button" disabled={busy} onClick={()=>send(value)}>{value}</button>)}
+                </div>}
                 {m.version > 0 && m.role === 'Query' && m.version !== run.version && (
                   <button onClick={() => work.pick(run.session.id, m.version)}>
                     {t('Mở v', 'Open v')}{m.version}
@@ -334,16 +380,7 @@ export function Query({ work }: { work: Workshop }) {
                 )}
               </div>
             ))}
-            {!blank && !busy && run.session.deskSince !== undefined && (
-              <div className="suggestions">
-                {suggestions.slice(0, messages.length ? 3 : 4).map((s) => (
-                  <button key={s} onClick={() => send(s)}>
-                    {s}
-                    <ChevronRight />
-                  </button>
-                ))}
-              </div>
-            )}
+            {work.answering&&<div className="bubble you"><span className="chat-speaker">{t('Bạn','You')}</span><p>{work.answering}</p></div>}
           </div>
           {!blank && !busy && run.session.deskSince === undefined && (
               <button className="desk-link" onClick={() => work.restoreDesk(run.session.id)}>
@@ -353,7 +390,8 @@ export function Query({ work }: { work: Workshop }) {
               </button>
             )}
           {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
-          {busy && (
+          {work.answering && <div className="run-link" role="status">ATOMS · {t('Đang trả lời…','Thinking…')}</div>}
+          {busy && !work.answering && (
             <div className="run-link" role="status">
               <span>
                 {active?.name ?? t('Tạo phiên bản', 'Build')} · {active?.task?.title ?? t('Đang chuẩn bị phiên bản mới nhất', 'Preparing the latest version')}
@@ -365,7 +403,7 @@ export function Query({ work }: { work: Workshop }) {
               className="compose"
               onSubmit={(e) => {
                 e.preventDefault()
-                send(draft)
+                submit()
               }}
             >
               <textarea
@@ -377,7 +415,7 @@ export function Query({ work }: { work: Workshop }) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault()
-                    send(draft)
+                    submit()
                   }
                 }}
                 onChange={(e) => write(e.target.value)}
@@ -387,15 +425,7 @@ export function Query({ work }: { work: Workshop }) {
                 }
               />
               <div className="row query-inputs">
-                {!blank && <button
-                  type="button"
-                  className="link-button"
-                  title={t('Tùy chỉnh công cụ', 'Edit settings')}
-                  disabled={busy}
-                  onClick={() => tracker ? window.dispatchEvent(new Event('atoms:supplier-settings')) : design(true)}
-                >
-                  <FileSliders />{t('Tùy chỉnh công cụ', 'Edit settings')}
-                </button>}
+                {coach.controls}
                 <LiveButton start={() => voice(true)} disabled={busy} />
                 <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
                   <ArrowUp />

@@ -30,22 +30,37 @@
   gap: 10px;
 }
 .live-bar {
-  padding: 12px 17px;
+  padding: 13px 17px;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 14px;
+  flex: none;
 }
-.live-bar strong svg { width: 20px; height: 20px; color: var(--primary) }
-.studio .chat-live .live-bar select {
+.live-bar strong { font-weight: 640; letter-spacing: -.025em; white-space: nowrap }
+.live-brand { display: inline-flex; align-items: center; gap: 5px }
+.live-brand::after { content: ''; width: 1px; height: 18px; background: var(--edge); margin-left: 6px }
+.studio.evening .live-brand img { filter: brightness(1.55) saturate(.82) }
+.live-language { display: flex; align-items: center; position: relative; color: var(--sub) }
+.live-language svg { position: absolute; pointer-events: none }
+.live-language svg:first-child { left: 10px }
+.live-language svg:last-child { right: 8px }
+.studio .chat-live .live-language select {
   width: auto;
-  height: 32px;
-  border-radius: 9px;
+  appearance: none;
+  height: 33px;
+  border-radius: 10px;
   font: inherit;
   font-size: 12px;
+  font-weight: 540;
   border: 1px solid var(--edge);
-  background: var(--surface2);
+  background: transparent;
   color: var(--ink);
-  padding: 0 7px;
+  padding: 0 27px 0 32px;
+  cursor: pointer;
 }
+.live-language option { background: var(--surface) }
+.live-language:has(:disabled) { opacity: .72 }
+.studio .chat-live .live-language select:disabled { cursor: default; opacity: 1 }
+.studio .chat-live .live-language select:enabled:hover { border-color: var(--primary) }
 .live-feed {
   min-height: 0;
   flex: 1;
@@ -59,40 +74,41 @@
   padding: 8px 19px;
   scrollbar-width: thin;
 }
-.live-orb {
-  width: clamp(82px, 20cqh, 150px);
-  aspect-ratio: 1;
-  margin: 22px 0 27px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  position: relative;
-  background: radial-gradient(ellipse at 64% 85%, #8f7bff, transparent 50%),
-    radial-gradient(ellipse at 23% 18%, #5be7fa, transparent 58%), #2357ed;
-  box-shadow: inset 0 -4px 10px #1c40bf36, inset 0 3px 8px #ffffff50, 0 11px 30px #235aed25;
+.voice-wave {
+  width: min(100%, 450px);
+  height: clamp(85px, 24cqh, 180px);
+  margin: 0 0 clamp(4px, 2cqh, 16px);
+  background: radial-gradient(ellipse closest-side at 38% 50%, #08b8ff11, transparent),
+    radial-gradient(ellipse closest-side at 63% 50%, #5d54ff14, transparent);
 }
-.live-orb::before, .live-orb::after {
-  content: '';
-  border: 1px solid #578aff52;
-  background: #587eff05;
-  position: absolute;
-  inset: -10px;
-  border-radius: 50%;
+.voice-wave g { transform-origin: center; transform-box: view-box }
+.voice-wave g:first-of-type { opacity: .6 }
+.voice-wave g:nth-of-type(2) { opacity: .8 }
+.live-feed:has(.live-caption) .voice-wave { width: min(100%, 324px); height: clamp(56px, 16cqh, 124px); margin-bottom: 0 }
+.chat-live[data-status="Listening"] { --cycle: 2.3s; --strength: .76 }
+.chat-live[data-status="Listening"][data-transcribing="true"] { --cycle: .84s; --strength: 1.02 }
+.chat-live[data-status="Speaking"] { --cycle: 1.14s; --strength: 1 }
+.chat-live:is([data-status="Processing"],[data-status="Editing"],[data-status="Building"]) {
+  --cycle: 1.55s; --strength: .52;
 }
-.live-orb::after { inset: -20px; border-color: #4e86ff28 }
-.live-orb > div { display: flex; justify-content: center; align-items: center; gap: 4%; width: 81%; height: 90% }
-.live-orb i { width: 4.7%; border-radius: 99px; background: white }
-.chat-live:is([data-status=Listening],[data-status=Speaking]) .live-orb i {
-  animation: voice-wave .74s ease-in-out alternate infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .studio:not(.still) .chat-live:not([data-status="Ready"]) .voice-wave g {
+    animation: live-wave var(--cycle) ease-in-out var(--delay, 0s) infinite;
+  }
+  .studio:not(.still) .voice-wave g:nth-of-type(2) { --delay: calc(var(--cycle) * -.35) }
+  .studio:not(.still) .voice-wave g:last-of-type { --delay: calc(var(--cycle) * -.65) }
 }
-.chat-live:not([data-status=Ready]) .live-orb::after { animation: voice-ring 1.7s ease-in-out infinite }
-@keyframes voice-wave { from { transform: scaleY(.41) } to { transform: scaleY(1.49) } }
-@keyframes voice-ring { 0% { transform: scale(.86) } 100% { transform: scale(1.19); opacity: 0 } }
+@keyframes live-wave {
+  0%, 100% { transform: translateX(-2%) scale(.95, calc(.48 * var(--strength))) }
+  25% { transform: translateX(1%) scale(.98, var(--strength)) }
+  55% { transform: translateX(3%) scale(.93, calc(.63 * var(--strength))) }
+  74% { transform: translateX(0) scale(.99, calc(.87 * var(--strength))) }
+}
 .live-feed > * { flex-shrink: 0 }
-.studio .live-feed h2 { margin: 0; font-size: 21px; font-weight: 670; letter-spacing: -.04em }
-.live-name, .live-note, .live-intro { color: var(--sub); font-size: 12px; line-height: 1.55 }
-.studio .live-feed p { margin: 8px 0 0; font-size: 13px; line-height: 1.56; max-width: 290px }
+.studio .live-feed h2 { margin: 0; font-size: 22px; font-weight: 670; letter-spacing: -.04em }
+.live-name, .live-intro { color: var(--sub); font-size: 12px; line-height: 1.55 }
+.studio .live-feed p { margin: 9px 0 0; font-size: 13px; line-height: 1.55; max-width: 310px; text-wrap: balance }
+.studio .live-feed .live-intro small { display: block; margin-top: 9px; font-size: 11px; color: var(--dim) }
 .studio .live-feed .live-note { color: var(--primary); font-size: 12px }
 .live-name { max-width: 100%; overflow-wrap: anywhere }
 .live-caption { margin: 10px 0; width: 100%; text-align: left; font-size: 13px; overflow-wrap: anywhere }
@@ -119,29 +135,69 @@
   outline: none; color: var(--ink); background: transparent; padding: 0; height: 32px;
 }
 .live-footer .send { flex: none }
+.live-footer form.live-with-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  align-items: center;
+}
+.live-footer .live-with-tools input { grid-column: 1 / -1; width: 100% }
+.live-with-tools > :not(input, .send) { justify-self: start }
+.live-correction { font-size: 12px; color: var(--primary) }
+.live-interruption { display: flex; justify-content: center; margin-bottom: 12px }
+.live-interruption button {
+  background: var(--hover);
+  color: var(--primary);
+  min-height: 32px;
+  padding: 5px 12px;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
+}
+.live-interruption button:hover { background: var(--accent); color: #fff }
 @container (max-height: 520px) {
-  .live-orb { width: 65px; margin: 13px 0 18px }
-  .live-orb::before { inset: -6px }
-  .live-orb::after { inset: -12px }
+  .voice-wave { width: min(100%, 320px); height: 86px; margin: 0 }
   .live-bar { padding: 6px 13px }
   .live-actions { margin-bottom: 8px }
   .live-footer { padding: 6px 10px 9px }
   .studio .live-feed h2 { font-size: 18px }
   .studio .live-feed p { font-size: 12px }
   .live-feed { gap: 2px }
-  .live-feed:has(.live-caption) .live-orb { width: 42px; margin: 9px 0 12px }
+  .live-feed:has(.live-caption) .voice-wave { width: min(95%, 260px); height: 66px }
   .live-feed:has(.live-caption) .live-name { display: none }
   .live-caption { margin: 4px 0 }
 }
 @container (max-height: 370px) {
-  .live-orb { display: none }
+  .voice-wave, .live-feed:has(.live-caption) .voice-wave { width: min(92%, 265px); height: 65px }
+  .live-name { display: none }
+  .live-feed { padding-block: 3px }
+  .live-feed .live-caption > div { margin-bottom: 4px; padding-block: 5px }
+  .live-interruption { margin-bottom: 6px }
+  .studio .live-feed p { margin-top: 3px }
+  .studio .live-feed .live-intro small { margin-top: 3px }
+  .live-footer form.live-with-tools { gap: 2px 6px; padding-block: 3px }
+  .live-actions button { height: 36px; width: 36px }
+  .live-actions .live-mic { width: auto }
+}
+@container (min-width: 350px) and (max-height: 440px) {
+  .live-footer form.live-with-tools { grid-template-columns: auto minmax(0, 1fr) auto }
+  .live-footer .live-with-tools input { grid-column: 2 }
+  .live-with-tools .coach-controls { grid-column: 1; grid-row: 1; border-right: 1px solid var(--edge); padding-right: 5px }
+}
+@container (max-width: 350px) {
+  .live-bar, .live-bar strong { gap: 7px; font-size: 13px }
+  .live-bar { padding-inline: 11px }
+  .live-brand { gap: 3px }
+  .live-brand img:first-child { width: 23px; height: 23px }
+  .live-brand img:last-child { width: 56px; height: auto }
+  .live-language svg:first-child { display: none }
+  .studio .chat-live .live-language select { padding-left: 9px }
+  .live-actions { gap: 10px }
 }
 @media (max-width: 470px) {
   .studio .compose .live-entry { margin-right: 0; padding: 0 7px; font-size: 11px }
   .studio .compose .row { gap: 5px }
   .studio .compose .link-button { font-size: 11px }
   .live-footer form { font-size: 16px }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio .chat-live .live-orb::after, .studio .chat-live .live-orb i { animation: none }
 }

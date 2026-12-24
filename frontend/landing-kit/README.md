@@ -28,7 +28,7 @@ Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwri
 
 Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) nạp tour tại trang chủ và form đăng nhập tại `/login`. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
 
-Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Người dùng có thể bấm **Sign in** hoặc chọn **Try as guest** ngay bên dưới để vào Factory. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. Hai nút Google và Microsoft đều hiển thị “Sắp có” và chưa cho phép đăng nhập.
+Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Bấm **Sign in** để vào Factory. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. Hai nút Google và Microsoft đều hiển thị “Sắp có” và chưa cho phép đăng nhập.
 
 ## Xem riêng và đóng gói
 
@@ -41,7 +41,7 @@ node frontend/landing-kit/scripts/preview.mjs 4173
 node frontend/landing-kit/scripts/pack.mjs qa
 ```
 
-Lệnh đầu phục vụ trang tại `http://127.0.0.1:4173/`. Dừng bằng Ctrl+C. Bản xem riêng chỉ mô phỏng các bước trên trang. Kiểm tra luồng từ **Open Factory** đến **Sign in** và **Try as guest** trong bản tích hợp. Lệnh thứ hai tạo thư mục mới trong `qa/` và in đường dẫn. Nếu bỏ đối số, công cụ dùng thư mục tạm của hệ điều hành. Phục vụ nội dung thư mục đầu ra ở gốc một HTTP origin để các đường dẫn `/landing/` hoạt động.
+Lệnh đầu phục vụ trang tại `http://127.0.0.1:4173/`. Dừng bằng Ctrl+C. Bản xem riêng chỉ mô phỏng các bước trên trang. Kiểm tra luồng từ **Open Factory** đến **Sign in** trong bản tích hợp. Lệnh thứ hai tạo thư mục mới trong `qa/` và in đường dẫn. Nếu bỏ đối số, công cụ dùng thư mục tạm của hệ điều hành. Phục vụ nội dung thư mục đầu ra ở gốc một HTTP origin để các đường dẫn `/landing/` hoạt động.
 
 ## Tài nguyên
 

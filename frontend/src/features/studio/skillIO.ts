@@ -2,6 +2,7 @@ import type { NativeSkill } from './recipes'
 import type { Tool } from './skillCatalog'
 
 const formats: Record<NativeSkill, [string, string]> = {
+  hitl: ['Result from the preceding task', 'Approved result, or stop on rejection'],
   x: ['Sample X posts', 'One row per post'],
   facebook: ['Sample Facebook posts and image captions', 'Posts with image labels'],
   linkedin: ['Sample company posts', 'Company updates'],
@@ -31,6 +32,7 @@ const formats: Record<NativeSkill, [string, string]> = {
 }
 
 const formatsVi: Record<NativeSkill, [string, string]> = {
+  hitl: ['Kết quả của bước trước', 'Kết quả đã duyệt, hoặc dừng nếu bị từ chối'],
   x: ['Bài đăng mẫu trên X', 'Mỗi dòng một bài đăng'],
   facebook: ['Bài đăng mẫu trên Facebook và chú thích ảnh', 'Bài đăng kèm nhãn ảnh'],
   linkedin: ['Bài đăng mẫu của doanh nghiệp', 'Cập nhật của doanh nghiệp'],
