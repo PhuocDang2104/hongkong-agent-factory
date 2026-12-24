@@ -1,7 +1,6 @@
 import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
-import { arrivalLink, clearDemo, demo, enterDemo } from '../src/features/studio/DemoAccount'
-import { guestNavigation } from '../src/features/studio/factoryLoader'
+import { demo, enterDemo } from '../src/features/studio/DemoAccount'
 
 export function setupLogin() {
   const form = document.querySelector<HTMLFormElement>('#sign-in')!
@@ -10,7 +9,6 @@ export function setupLogin() {
   const reveal = form.querySelector<HTMLButtonElement>('#reveal')!
   const alert = form.querySelector<HTMLElement>('#sign-error')!
   const home = document.querySelector<HTMLAnchorElement>('.home-link')!
-  const guest = document.querySelector<HTMLAnchorElement>('.guest-action')!
   const languages = document.querySelector<HTMLElement>('.languages')!
   const choices = languages.querySelectorAll<HTMLButtonElement>('[data-lang]')
   const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-vi]'),
@@ -35,7 +33,7 @@ export function setupLogin() {
     const vi = value === 'vi'
     language = vi ? 'vi' : 'en'
     document.documentElement.lang = language
-    try { sessionStorage.setItem('atoms.language', language) } catch { /* Guest browsing without storage. */ }
+    try { sessionStorage.setItem('atoms.language', language) } catch { /* The URL also carries the language. */ }
     document.title = vi ? 'Đăng nhập · ATOMS' : 'Sign in · ATOMS'
     for (const label of labels) label.element.textContent = label[language]
     for (const button of choices)
@@ -43,7 +41,6 @@ export function setupLogin() {
     languages.setAttribute('aria-label', vi ? 'Ngôn ngữ' : 'Language')
     home.setAttribute('aria-label', vi ? 'Trang chủ ATOMS' : 'ATOMS home')
     home.href = vi ? '/?lang=vi' : '/'
-    guest.href = arrivalLink(vi)
     showPassword(password.type === 'text')
     if (error) alert.textContent = error[language]
   }
@@ -59,10 +56,6 @@ export function setupLogin() {
 
   username.defaultValue = account
   password.defaultValue = demo.password
-  guest.addEventListener('click', event => {
-    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) clearDemo()
-    guestNavigation(event)
-  })
   setLanguage(new URLSearchParams(location.search).get('lang'))
   for (const button of choices) button.addEventListener('click', () => {
     setLanguage(button.dataset.lang!)

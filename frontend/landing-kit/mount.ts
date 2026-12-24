@@ -1,7 +1,6 @@
 import tourMarkup from './index.html?raw'
 import loginMarkup from './login.html?raw'
 import { setupLogin } from './login'
-import { arrivalLink } from '../src/features/studio/DemoAccount'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
@@ -47,13 +46,13 @@ export async function mountLanding(login: boolean) {
       document.head.append(script)
     })))
   } catch {
-    // Keep the workspace accessible if a static file failed to download.
+    // Preserve the selected language when retrying sign-in.
     document.body.className = ''
     const factory = document.createElement('a')
     const vi = new URLSearchParams(location.search).get('lang') === 'vi'
     if (login) {
-      factory.href = arrivalLink(vi)
-      factory.textContent = vi ? 'Vào với tư cách khách' : 'Try as guest'
+      factory.href = location.href
+      factory.textContent = vi ? 'Thử lại' : 'Retry'
     } else {
       factory.href = vi ? '/login?lang=vi' : '/login'
       factory.textContent = vi ? 'Mở Factory' : 'Open Factory'

@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Đăng nhập công khai · 23/12/2026
+
+Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ngữ. Đã gỡ liên kết vào với tư cách khách và cập nhật kiểm thử giao diện, chuyển ngôn ngữ và thử lại khi tải cảnh 3D thất bại. Đã kiểm tra mã nguồn. Chưa chạy Playwright trên máy chủ dự án do chưa xác minh được khóa SSH.
+
+## Viền khung 3D · 23/12/2026
+
+Khi nhấp hoặc kéo trên khung 3D, khung vẫn nhận phím điều khiển camera nhưng không hiện viền xanh. Khi quay lại khung bằng Tab hoặc Shift+Tab, viền báo vị trí bàn phím vẫn hiển thị. Đã bổ sung tình huống này vào `agent-library.spec.ts`. Chưa chạy Playwright trên máy chủ dự án vì máy làm việc chưa có khóa SSH máy chủ đã xác minh.
+
 <a id="chat-live-waveform"></a>
 
 ## Chat Live · Sóng hội thoại và nhận diện VNPT AI · 24/12/2026

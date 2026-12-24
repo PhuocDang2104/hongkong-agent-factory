@@ -45,7 +45,7 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await page.goto('/login?lang=vi')
   await expect(page.locator('#staff-role, #role-field')).toHaveCount(0)
   await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
-  await expect(page.locator('.guest-action')).toHaveAttribute('href', '/?view=agents&intro=1&lang=vi')
+  await expect(page.getByRole('link', { name: 'Vào với tư cách khách' })).toHaveCount(0)
   const loader = page.locator('dialog.factory-loader[open]')
   const canvas = page.locator('.world canvas')
   let trace
@@ -96,17 +96,17 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await expect(canvas).toHaveAttribute('data-view', 'library')
 })
 
-test('Factory loading leaves guest retry accessible on a failed model download', async ({ page }) => {
-  test.skip(privateBuild, 'Public guest login')
+test('Factory loading leaves retry accessible after sign-in on a failed model download', async ({ page }) => {
+  test.skip(privateBuild, 'Public sign-in')
   await page.route('**/district/studio.glb', route => route.abort())
   await page.goto('/login')
-  await page.locator('.guest-action').press('Enter')
+  await button(page, 'Sign in').press('Enter')
   await expect(button(page, 'Retry 3D')).toBeVisible()
   await expect(page).toHaveURL(/\?view=agents$/)
-  await expect(page.locator('.rail .account-face')).toHaveText('G')
+  await expect(page.locator('.rail .account-face')).toHaveText('MA')
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
   await page.goBack()
-  await expect(page.locator('.guest-action')).toBeVisible()
+  await expect(button(page, 'Sign in')).toBeVisible()
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
 })
 

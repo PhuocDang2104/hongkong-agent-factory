@@ -75,6 +75,11 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     'Interactive 3D factory. Drag to explore. Use arrows or WASD to move. Q and E change elevation. Home resets.',
   )
   canvas.tabIndex = 0
+  // Mark pointer focus before desk dragging can capture the event.
+  host.addEventListener('pointerdown', (e) => {
+    if (e.target === canvas) canvas.dataset.pointerFocus = 'true'
+  }, { ...opt, capture: true })
+  canvas.addEventListener('blur', () => { delete canvas.dataset.pointerFocus }, opt)
   canvas.addEventListener(
     'webglcontextlost',
     (e) => {
