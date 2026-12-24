@@ -207,7 +207,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') === '2d'
     : page !== 'Archive' && (entry === 'canvas' || page !== 'Office'))
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
-  const work = useWorkshop(data, now, entry === 'canvas')
+  const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
+  const work = useWorkshop(data, now, entry === 'canvas', visibleGraph)
   const { run } = work
   const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
   const ops = vi ? { ...operations, problem: systemCopy(operations.problem, vi), desks: operations.desks.map(d => ({
@@ -217,7 +218,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const scope = !flat || page !== 'Office' ? '' : assigned ? 'desk:' + assigned.id : ''
   const server = useEnterprise((query) => openCanvas(query), () => show(''), () => directory())
   const editor = !!scope && !server.active
-  const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
   function agentView(): AgentView | undefined {
     if (server.active) return server.job ? {job:server.job} : undefined
     if (!assigned || !run.revision) return

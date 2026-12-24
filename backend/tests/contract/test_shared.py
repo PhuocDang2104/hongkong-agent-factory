@@ -7,6 +7,29 @@ from factory.application.services.workflow_assistant import Question, context
 from factory.entrypoints.atomix import app
 
 
+def test_delete_uses_its_own_mutation():
+    from uuid import uuid4
+    valid = {"id": uuid4(), "base": 5, "deleteDesk": "acb-supplier", "items": {}}
+    assert Change(**valid).deleteDesk == "acb-supplier"
+    for extra in [{"items": {"layout": {}}}, {"deleteDesk": "bad:key"}, {"deleteDesk": "industry-radar"}]:
+        with pytest.raises(ValidationError):
+            Change(**{**valid, **extra})
+
+
+def test_model_can_only_propose_known_operations():
+    import json
+    from factory.adapters.models.workflow_assistant import proposal
+    edit = {"op": "add_review", "target": "send", "after": ""}
+
+    def call(edits):
+        return {"type": "function_call", "name": "propose_canvas_edits", "arguments": json.dumps({"edits": edits})}
+
+    assert proposal([call([edit])]) == [edit]
+    assert proposal([call([edit]), call([edit])]) is None
+    for bad in [[], [dict(edit, op="approve")], [dict(edit, action="send")], [edit]*7]:
+        assert proposal([call(bad)]) is None
+
+
 def test_human_review_requires_a_distinct_approval_node():
     graph = {"nodes": [{"id": key, "type": "skill", "position": {"x": 0, "y": 0},
                         "data": {"skill": key}} for key in ("input", "hitl", "output")],

@@ -1,3 +1,4 @@
+import { CanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { supplierId } from './supplier/types'
@@ -280,6 +281,7 @@ export function Query({ work }: { work: Workshop }) {
           work.pick(id, version)
         } }} compact />
       </div>
+      {!blank&&!edit&&!live&&<CanvasCoach key={run.session.id} work={work}/>}
       {blank && !live && !edit && (
         <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>
           <button aria-pressed={!skills} onClick={() => browse(false)}>{t('Tin nhắn', 'Message')}</button>

@@ -68,6 +68,22 @@ export const isProcessor = (id:NodeId):id is Processor => processors.some(p=>p==
 export const rowStep = (id:NodeId) => id==='filter'||isProcessor(id)
 export const sourceStep = (id:NodeId) => ['ariba','risk','suppliers','mail'].includes(id)
 
+export function hasReview(c:Config,id:NodeId){
+  if(id==='sheet')return true
+  if(id==='gmail')return c.reviewDraft!==false
+  if(id==='send')return !!c.verifySend
+  return !!c.checks?.includes(id)
+}
+
+// A reminder always needs one human sign-off. A second gate is optional.
+export function setReview(c:Config,id:NodeId,enabled:boolean):Config {
+  if(id==='sheet'||hasReview(c,id)===enabled)return c
+  if(id==='gmail')return {...c,reviewDraft:enabled,verifySend:!enabled||!!c.verifySend}
+  if(id==='send')return {...c,verifySend:enabled,reviewDraft:!enabled||c.reviewDraft!==false}
+  const rest=(c.checks??[]).filter(k=>k!==id)
+  return {...c,checks:enabled?[...rest,id]:rest}
+}
+
 export function resolveChain(config:Config) {
   const expected:NodeId[]=['filter',...(config.tools??[])]
   if(!config.wires)return expected

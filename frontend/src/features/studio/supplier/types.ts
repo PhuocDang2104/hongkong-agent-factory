@@ -8,10 +8,10 @@ export type Link = [NodeId,NodeId]
 export type Config = {
   minDays:number; limit:number; activeOnly:boolean; owner:string; readyOnly:boolean
   reminderDays:number; language:'en'|'vi'; hour:number; sort:'age'|'supplier'
-  tools?:Processor[]; wires?:Link[]|null; verifySend?:boolean
+  tools?:Processor[]; wires?:Link[]|null; verifySend?:boolean; reviewDraft?:boolean
   mail:boolean; extract:boolean; gmail:boolean; minute?:number; checks?:ReviewStep[]; mailSummary?:boolean
 }
-export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:true,gmail:true,minute:0,tools:[],wires:null,verifySend:false,checks:[],mailSummary:true}
+export const defaults:Config = {minDays:0,limit:50,activeOnly:false,owner:'',readyOnly:false,reminderDays:7,language:'en',hour:8,sort:'age',mail:true,extract:true,gmail:true,minute:0,tools:[],wires:null,verifySend:false,reviewDraft:true,checks:[],mailSummary:true}
 export type Source = {system:string; id:string; url:string; summary:string}
 export type Row = {
   id:string; supplier:string; contract:string; risk:string; active:boolean; days:number; owner:string

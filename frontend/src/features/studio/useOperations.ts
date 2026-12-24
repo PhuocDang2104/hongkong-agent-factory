@@ -187,6 +187,26 @@ export function useOperations(sessions: Session[], bank?: Bank) {
     problem,
     working,
     dismiss: () => report(''),
+    async removeLocal(id:string){
+      if(account||working)return false
+      try {
+        const next=await localRegistry(current=>{
+          const updated={...current}
+          delete updated[id]
+          for(const [key,desk] of Object.entries(updated))if(desk.settings.next===id)
+            updated[key]={...desk,settings:{...desk.settings,next:''}}
+          return updated
+        })
+        set(next)
+        const layout={...readLayout()}
+        delete layout[id]
+        localStorage.setItem(layoutKey,JSON.stringify(layout))
+        localStorage.removeItem(scoped('atomix.flow.v1.'+(id==='industry-radar'?'radar':'desk:'+id)))
+        place(layout)
+        channel.current?.postMessage('changed')
+        return true
+      } catch { return false }
+    },
     move: (id: string, to: number) => {
       const saved = readLayout()
       if (JSON.stringify(saved) !== JSON.stringify(layout)) {

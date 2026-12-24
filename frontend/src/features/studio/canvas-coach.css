@@ -1,0 +1,28 @@
+.canvas-coach { margin:0 14px 6px; flex-shrink:0; --coach-ink:color-mix(in srgb,var(--primary) 80%,var(--ink)); }
+.coach-controls,.coach-card div { display:flex; justify-content:space-between; gap:8px; align-items:center }
+.studio .canvas-coach button { display:inline-flex;align-items:center;gap:6px; padding:5px 7px; border-radius:9px;
+  color:var(--dim);background:transparent;font-family:inherit;line-height:1.4;font-size:12px;font-weight:600;min-height:29px;cursor:pointer }
+.studio .canvas-coach button:hover { background:var(--surface2);color:var(--primary) }
+.studio .coach-controls button[aria-checked=true],.studio .coach-controls button:last-child:not([role=switch]){color:var(--primary)}
+.coach-controls i{width:24px;height:14px;border-radius:10px;position:relative;background:color-mix(in srgb,var(--dim) 52%,var(--surface))}
+.coach-controls i::before {content:'';position:absolute;width:10px;height:10px;left:2px;top:2px;border-radius:6px;background:white}
+.coach-controls [aria-checked=true] i {background:var(--primary)}
+.coach-controls [aria-checked=true] i::before {transform:translateX(10px)}
+.coach-card {position:relative;padding:11px 12px;margin-top:5px;border-radius:13px;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface));
+  border:1px solid color-mix(in srgb,var(--primary) 24%,var(--edge));color:var(--ink);font-size:13px; line-height:1.42}
+.studio .coach-card p{font:inherit;margin:0;padding-right:22px}
+.studio .coach-card div{margin-top:8px}
+.coach-card span{font-size:12px;font-weight:600;color:var(--coach-ink);max-height:94px;overflow:auto;overflow-wrap:anywhere}
+.studio .coach-card .coach-dismiss{position:absolute;right:4px;top:4px}
+.studio .coach-card div button{background:var(--primary);color:var(--surface);padding:6px 10px;flex:none}
+.studio .coach-card div button:hover{background:var(--primary);color:var(--surface);filter:brightness(1.09)}
+@media(prefers-reduced-motion:no-preference){
+  .coach-controls i::before{transition:transform .17s ease}
+  .coach-card{animation:coach-show .24s ease-out}
+  @keyframes coach-show {from{opacity:0;transform:translateY(-5px)}}
+}
+@media(max-width:700px){
+  .canvas-coach{margin:0 10px}
+  .coach-card{padding:7px 9px;margin:2px 0;font-size:12px}
+}

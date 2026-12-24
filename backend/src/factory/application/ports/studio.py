@@ -84,9 +84,12 @@ class SupplierConfig(Model):
     tools: list[Processor] = Field(default_factory=list, max_length=6)
     wires: list[list[SupplierNode]] | None = Field(default=None, max_length=40)
     verifySend: bool = False
+    reviewDraft: bool = True
 
     @model_validator(mode="after")
     def wiring(self):
+        if not (self.reviewDraft or self.verifySend):
+            raise ValueError("Keep a human review on Gmail drafts or Send")
         if len(set(self.tools)) != len(self.tools) or len(set(self.checks)) != len(self.checks):
             raise ValueError("Repeated skill")
         if self.wires and any(len(edge) != 2 or edge[0] == edge[1] for edge in self.wires):
@@ -286,11 +289,16 @@ class Change(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: UUID
     base: int = Field(ge=0, strict=True)
+    deleteDesk: Key | None = None
     items: dict[str, dict | list] = Field(max_length=256)
     runs: list[Run] = Field(default_factory=list, max_length=128)
 
     @model_validator(mode="after")
     def validate_items(self):
+        if self.deleteDesk:
+            if self.items or self.runs or self.deleteDesk == "industry-radar":
+                raise ValueError("Delete one agent in a separate mutation")
+            return self
         if not self.items and not self.runs:
             raise ValueError("Empty write")
         if any(r.desk == SUPPLIER or r.receipt.next == SUPPLIER for r in self.runs):
@@ -299,7 +307,7 @@ class Change(BaseModel):
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
                 if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
-                        "checks", "mailSummary", "minute", "verifySend", "tools", "wires"}:
+                        "checks", "mailSummary", "minute", "verifySend", "reviewDraft", "tools", "wires"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

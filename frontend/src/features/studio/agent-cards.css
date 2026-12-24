@@ -221,3 +221,18 @@
   .studio .agent-row .agent-cta { padding-inline:6px; font-size:12px }
   .agent-row .agent-cta svg { display:none }
 }
+.studio .agent-more button.delete-action { color:#cf3245; border-radius:7px; margin-top:3px }
+.studio .agent-more button.delete-action:hover { background:#ed506615 }
+.delete-agent { width:min(420px,92vw); padding:26px; border:1px solid #d5e0f4; border-radius:20px;
+  box-shadow:0 22px 80px #09194233; color:#142749; background:white; font:14px/1.6 Inter,system-ui,sans-serif }
+.delete-agent::backdrop { background:#12204066; backdrop-filter:blur(3px) }
+.delete-agent>svg { color:#cd354a }
+.delete-agent h2 { margin:9px 0; font-size:19px; line-height:1.35; overflow-wrap:anywhere }
+.delete-agent p { margin:10px 0; opacity:.86 }
+.delete-agent [role=alert] { color:#db455a }
+.delete-agent footer { margin-top:24px; display:flex; justify-content:flex-end; gap:10px }
+.delete-agent button { display:inline-flex; align-items:center; gap:7px; border-radius:10px; border:1px solid #8399b866;
+  background:transparent; color:inherit; font:inherit; padding:8px 14px; cursor:pointer; font-weight:600 }
+.delete-agent button:last-child { background:#c72840; color:white; border-color:transparent }
+.delete-agent button:disabled { opacity:.52; cursor:default }
+body:has(.studio.evening) .delete-agent { background:#182539; color:#eff5ff; border-color:#354762 }

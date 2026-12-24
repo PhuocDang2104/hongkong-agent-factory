@@ -1,3 +1,4 @@
+import { hasReview, setReview } from './flow'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   Background, BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
@@ -139,13 +140,9 @@ export function SupplierCanvas({
   const editable=(key:NodeId):key is ReviewStep=>!['sheet','gmail','send'].includes(key)
   const attach=(step:NodeId,remove=false)=>{
     if(blockedEdit)return
-    if(editable(step)){
-      const next=checks.filter(k=>k!==step)
-      onConfig({...config,checks:remove?next:[...next,step]})
-    } else if(step==='send')onConfig({...config,verifySend:!remove})
-    else select(step)
+    if(step==='sheet') select(step)
+    else { onConfig(setReview(config,step,!remove));select(undefined) }
     choose(false);closeSkills()
-    if(editable(step)||step==='send')select(undefined)
   }
   const preview = phase === 'preview'
   const review = phase === 'review'
@@ -164,8 +161,10 @@ export function SupplierCanvas({
     gmail: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
       : accepted ? approvedGate : {status:'declined',label:t('Từ chối','Declined')},
   }
+  const sendOnly=config.reviewDraft===false
+  if(sendOnly)delete gates.gmail
   const sent = state.drafts.some(d => d.status === 'sent')
-  if(config.verifySend)gates.send=!hasEmail?lockedGate:state.drafts.some(d=>d.status==='approved'&&!d.released)
+  if(config.verifySend)gates.send=!hasEmail?lockedGate:(sendOnly&&pending>0)||state.drafts.some(d=>d.status==='approved'&&!d.released)
     ? waitingGate : approved||sent ? approvedGate : lockedGate
   for(const step of checks)gates[step]=locked&&state.accepted?.includes(step)?approvedGate:
     locked&&state.holding===step?stopped?{status:'declined',label:t('Đã dừng','Declined')}:waitingGate:lockedGate
@@ -230,7 +229,7 @@ export function SupplierCanvas({
   }
   const reached = (id: NodeId) => {
     if(checking||stopped)return spots.findIndex(s=>s.id===id)<=spots.findIndex(s=>s.id===state.holding)
-    if (id === 'send') return hasEmail && (approved > 0 || sent)
+    if (id === 'send') return hasEmail && (approved > 0 || sent || (sendOnly && pending > 0))
     if (id === 'gmail') return hasEmail
     return hasSheet
   }
@@ -275,10 +274,10 @@ export function SupplierCanvas({
 
   const nodes: Tile[] = spots.map(({ id, order, position, output, pill }) => {
     const current = (id === 'sheet' && (preview || review)) || (drafting && (
-      (id === 'gmail' && pending > 0) || (id === 'send' && approved > 0)
+      (id === 'gmail' && !sendOnly && pending > 0) || (id === 'send' && (approved > 0 || sendOnly&&pending>0))
     ))
     const notice = !current ? '' : id === 'sheet' ? t('Mở bảng', 'Open sheet')
-      : id === 'send' ? t('Đã duyệt', 'Approved') + ' · ' + approved
+      : id === 'send' && approved > 0 ? t('Đã duyệt', 'Approved') + ' · ' + approved
       : t('Nháp', 'Drafts') + ' · ' + pending
     // These tiles have fixed dimensions. Preserve React Flow's measured handle
     // bounds when run status changes without a resize or all edges disappear.
@@ -302,7 +301,7 @@ export function SupplierCanvas({
   const edges: Edge[] = links.map(([source, target]) => {
     const order = spots.find(spot => spot.id === target)!.order
     const lit = reached(target)
-    const blocked = source==='gmail' ? !hasEmail || (!approved&&!sent) : !!gates[source] && gates[source]?.status!=='approved'
+    const blocked = source==='gmail' ? !hasEmail || (!sendOnly&&!approved&&!sent) : !!gates[source] && gates[source]?.status!=='approved'
     const stroke = blocked && gates[source]?.status==='waiting' ? '#cb8518' : lit ? '#537cfa' : '#97aac5'
     return {
       id: source + '-' + target, source, target, targetHandle:target==='join'?source:standard.find(([,b])=>b===target)?.[0], type: 'supplier', selectable: false,
@@ -404,7 +403,10 @@ export function SupplierCanvas({
         <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
         {editable(inspect) && <button disabled={blockedEdit} onClick={()=>attach(inspect,checks.includes(inspect))}>
           {checks.includes(inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>}
-        {inspect==='send' && <button disabled={blockedEdit} onClick={()=>attach('send',config.verifySend)}>{config.verifySend?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>}
+        {(inspect==='send'||inspect==='gmail') && <button disabled={blockedEdit}
+          onClick={()=>attach(inspect,hasReview(config,inspect))}>
+          {hasReview(config,inspect)?hasReview(config,inspect==='send'?'gmail':'send')?t('Bỏ HITL','Remove HITL'):
+            t('Chuyển HITL sang ','Move HITL to ')+labels[inspect==='send'?'gmail':'send'].title:'+ HITL'}</button>}
         {isProcessor(inspect)&&<button disabled={blockedEdit} onClick={()=>removeTool(inspect)}>{t('Xóa bước','Remove step')}</button>}
         {optional && <button disabled={blockedEdit} onClick={() => {
           onConfig({ ...config, [optional]: false })

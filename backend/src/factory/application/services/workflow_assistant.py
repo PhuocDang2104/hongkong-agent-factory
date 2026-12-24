@@ -44,6 +44,15 @@ def supplier_view(config: SupplierConfig):
         sources["Mail inbox"] = "Incoming email threads about the contract, pending step and next owner."
     return {
         "agent": "Supplier Status Tracker",
+        "edit_targets": {
+            "ariba": "SAP contracts", "risk": "Risk platform", "suppliers": "Supplier list",
+            "mail": "Mail inbox", "extract": "VNPT Extract", "summary": "VNPT Summary",
+            "join": "Match records", "filter": "Filter", "sheet": "Status sheet",
+            "gmail": "Gmail drafts", "send": "Send", "active": "Active only", "waiting": "Follow up",
+            "oldest": "Oldest first", "byName": "Sort A-Z", "dedupe": "Deduplicate", "top3": "Top 3",
+        },
+        "required_reviews": ["sheet"] + (["gmail"] if config.gmail and config.reviewDraft else [])
+        + (["send"] if config.gmail and config.verifySend else []) + config.checks,
         "inputs": sources,
         "provenance": "Read-only synthetic ACB workspace snapshots. No live SAP, risk or mail connection.",
         "tools": {
@@ -59,7 +68,7 @@ def supplier_view(config: SupplierConfig):
         "config": config.model_dump(exclude={"owner"}),
         "owner_filter_active": bool(config.owner),
         "controls": "Preview, Approve & run, review Status sheet. Extra checks pause on their task. "
-                    "Add skill lets a user drop Human-in-the-loop on a task. verifySend adds a gate per message. "
+                    "Add skill lets a user drop Human-in-the-loop on a task. reviewDraft gates Gmail drafts. verifySend gates Send. Require at least one of them. "
                     "Daily schedule uses ICT in the settings gear. A configured hour does not imply it is enabled.",
     }
 
@@ -88,6 +97,10 @@ def context(question: Question, role: str, items: dict):
             "operation": record.get("settings", {}).get("action"),
         }
         if canvas := question.canvas:
+            workflow["catalog"] = ["x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge",
+                                   "filter", "unique", "limit", "vision", "analyze", "model", "stt", "tts",
+                                   "conversationSummary", "ocr", "informationExtraction", "documentSummary",
+                                   "vnSocial", "sentiment", "smartbotIn", "smartbotRag", "smartbotReply", "smartbotNotify"]
             workflow["visible_canvas"] = {
                 "purpose": mask(canvas.purpose), "source": mask(canvas.source), "output": mask(canvas.output),
                 "steps": [{"id": i, "label": mask(label)} for i, label in enumerate(canvas.steps, 1)],

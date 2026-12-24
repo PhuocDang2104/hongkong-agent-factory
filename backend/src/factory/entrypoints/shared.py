@@ -95,7 +95,8 @@ def read(since: int = -1, db: StudioStore = Depends(store), auth=Depends(identit
 
 @router.put("/workspace")
 def modify(change: Change, db: StudioStore = Depends(store), auth=Depends(identity)):
-    if auth[0] != PROCUREMENT and (supplier_items.keys() & change.items.keys() or "session:" + SUPPLIER in change.items):
+    if auth[0] != PROCUREMENT and (change.deleteDesk == SUPPLIER or supplier_items.keys() & change.items.keys()
+                                  or "session:" + SUPPLIER in change.items):
         raise HTTPException(403)
     return {"version": db.commit(*auth, change)}
 

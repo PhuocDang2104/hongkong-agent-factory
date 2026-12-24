@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom'
+import { useRef } from 'react'
+import { Trash2 } from 'lucide-react'
 import { RunDocument } from './RunDocument'
 import { resultLine } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
@@ -78,6 +81,37 @@ function elapsed(at: number, now: number, vi: boolean) {
   return Math.floor(minutes / 1440) + (vi ? ' ngày trước' : 'd ago')
 }
 
+function DeleteAgent({name,id,stop,actions,close}:{name:string;id:string;stop:boolean;actions:Actions;close:()=>void}){
+  const {t}=useLanguage()
+  const ref=useRef<HTMLDialogElement>(null)
+  const [version]=useState(account?.revision)
+  const [waiting,wait]=useState(false)
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    const box=ref.current!
+    box.showModal()
+    return ()=>box.close()
+  },[])
+  async function remove(){
+    wait(true)
+    const ok=account?await account.deleteDesk(id,version!):await actions.ops.removeLocal(id)
+    if(!ok){fail(true);wait(false);return}
+    if(!account)actions.work.forgetLocalAgent(id)
+    close()
+  }
+  return createPortal(<dialog ref={ref} className="delete-agent" aria-labelledby="delete-agent-title"
+    onCancel={e=>{e.preventDefault();if(!waiting)close()}} onKeyDown={e=>e.stopPropagation()}>
+    <Trash2 size={23}/>
+    <h2 id="delete-agent-title">{t('Xóa agent','Delete agent')} “{name}”?</h2>
+    <p>{account?t('Thao tác này áp dụng cho mọi người dùng chung tài khoản.','This affects everyone using this account.'):t('Chỉ trên thiết bị này.','On this device only.')} {t('Lịch chạy sẽ dừng. Workflow, dữ liệu nhập, hội thoại và lịch sử chạy sẽ bị xóa vĩnh viễn.','Schedules will stop. The workflow, saved inputs, chat and run history will be permanently deleted.')}</p>
+    {(stop||failed)&&<p role="alert">{stop?t('Hãy hoàn tất hoặc từ chối lượt duyệt trước khi xóa.','Finish or decline the current review before deleting.'):t('Chưa xác nhận xóa. Kiểm tra đồng bộ rồi mở lại hộp thoại.','Deletion was not confirmed. Check sync and reopen this dialog.')}</p>}
+    <footer>
+      <button disabled={waiting} onClick={close}>{t('Hủy','Cancel')}</button>
+      <button disabled={waiting||stop||failed} onClick={()=>void remove()}><Trash2 size={15}/>{t('Xóa agent','Delete agent')}</button>
+    </footer>
+  </dialog>,document.body)
+}
+
 function AgentCard({ session, now, actions, table }: { table?: boolean; session: Session; now: number; actions: Actions }) {
   const { work, ops, openDesk, canvas, show } = actions
   const { vi, t } = useLanguage()
@@ -108,12 +142,14 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     title={new Date(last.at).toLocaleString(vi ? 'vi-VN' : 'en-GB') + ' · ' + receiptSummary(last.summary, vi)}
     aria-expanded={expanded} onClick={() => { if (tracker) { canvas(id); show('Activity') } else expand(!expanded) }}>{elapsed(last.at, now, vi)}</button>
     : <span className="agent-time">{running ? t('Vừa xong', 'Just now') : t('Chưa chạy', 'Never run')}</span>
-  const more = <details className="agent-more" onBlur={e => {
+  const [deleting,confirmDelete]=useState(false)
+  const menu=useRef<HTMLElement>(null)
+  const more = <><details className="agent-more" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
   }} onKeyDown={e => {
     if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus() }
   }}>
-    <summary aria-label={t('Thao tác khác cho ', 'More actions for ') + title}><Ellipsis /></summary>
+    <summary ref={menu} aria-label={t('Thao tác khác cho ', 'More actions for ') + title}><Ellipsis /></summary>
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
       <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
@@ -121,8 +157,15 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
       {tracker || rev.policy ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
         : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
           onClick={() => download(rev.spec, id, versions.length)}><Download /> {t('Tải xuống', 'Download')}</button>}
+      <button className="delete-action" disabled={!!ops.working} onClick={()=>confirmDelete(true)}>
+        <Trash2/> {t('Xóa agent','Delete agent')}
+      </button>
     </div>
   </details>
+    {deleting&&<DeleteAgent name={title} id={id} actions={actions}
+      stop={!!record?.pendingReview||!!current&&['checkpoint','review','drafts'].includes(current.phase)}
+      close={()=>{confirmDelete(false);menu.current?.focus()}}/>}
+  </>
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
     : tracker ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Mở', 'Open')}</button>

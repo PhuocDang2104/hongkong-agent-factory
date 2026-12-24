@@ -125,7 +125,7 @@ function WorkflowEdge(props: EdgeProps) {
 }
 const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector' | 'Results'
-export type WorkflowDraft = { id: string; graph: Graph; editGraph: (prompt: string) => string | undefined }
+export type WorkflowDraft = { id: string; graph: Graph; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
@@ -197,7 +197,12 @@ function Editor({
   const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
   const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
-    visibleGraph.current = { id: desk.id, graph, editGraph }
+    visibleGraph.current = { id: desk.id, graph:snapshot(graph), editGraph, apply(next) {
+      if (beforeDrag.current || running || ops.working || record.pendingReview)
+        throw Error(t('Hoàn tất thao tác hoặc lượt duyệt hiện tại trước.','Finish the current action or review first.'))
+      if (rulesOnly) checkWorker(next)
+      replace(next)
+    } }
     return () => { visibleGraph.current = undefined }
   })
   const review = record.pendingReview

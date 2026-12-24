@@ -10,6 +10,14 @@ The public deployment alone mounts the Studio writer. Sign in via POST `/api/v1/
 
 GET `/api/v1/studio/workspace` returns the account revision, items by key and the last 15 execution receipts per desk. With `?since=N`, return 204 when unchanged. PUT to the same URL accepts a UUID mutation ID, base revision, changed items and optional receipts. One PostgreSQL transaction locks the workspace, rejects stale writes with 409 and appends receipts once. Retry the same mutation on uncertain delivery. The client refreshes after conflicts and retries independent edits only. A browser acknowledges a run after commit. The Canvas Run action uses the visible draft without applying it or starting downstream jobs. Desk Run uses the applied graph and its configured handoffs. Build checkpoints remain separate.
 
+#### Canvas changes and deletion
+
+A standalone PUT workspace mutation may carry `deleteDesk` with a single desk ID, empty items and no runs. Confirm the exact agent name and scope in the UI first. The server validates the base revision and ownership, removes its session, graph, schedule, inputs and receipts, unlinks handoffs and stores a read-only `deleted:<id>` marker. Only the internal outbox audit survives a Tracker deletion. Old tabs must refresh before another change, and deleted IDs cannot be reused. An in-flight reviewer must finish or decline before removal.
+
+Workflow Assistant can request typed edits to the current draft through POST `/studio/assist`. The model has no direct write or delivery capability. Validate targets, connections and the original draft before committing an edit. Proactive mode is opt-in. It uses local Canvas events to offer a change and waits for a user action before applying it. It never records a screen, submits a run or approves a task.
+
+Tracker uses `reviewDraft` (default true) for approval on Gmail drafts and `verifySend` (default false) for approval on Send. At least one review must remain. With Send alone, review and lock the individual draft at Send, then require a separate manual delivery action. Neither mode authorizes external delivery. The sheet check stays mandatory.
+
 Shared items cover sessions with revisions and Query history, workflow drafts, operations, layout, recipes, sets and hosted tool entries. The key `rows:<agent>:<version>` refers to a completed version in the same account. Each row must match the number of fields plus a result column for calculators. The optional URL profile selects the cookie to validate when opening a link in a new tab. Personal assistant, unsent text, device preferences and offline HTML tools stay local. Guests and standalone installations retain device storage. Legacy browser work is never uploaded without explicit import.
 GET `/api/v1/office?workspace=acb` adds a public read-only `bank` projection, grouped by record type.
 Every row has a stable code. Amounts are integer VND, dates ISO, and times use Asia/Ho_Chi_Minh.

@@ -45,6 +45,23 @@ def test_join_uses_latest_review_and_keeps_source_links():
         assert all(s["url"].endswith("/" + s["id"]) for s in row["sources"])
 
 
+def test_send_only_review_locks_content_and_still_needs_manual_delivery():
+    with pytest.raises(ValidationError):
+        SupplierConfig(reviewDraft=False, verifySend=False)
+    state = step(step(preview(reviewDraft=False, verifySend=True), "run"), "review")
+    draft = state["drafts"][0]
+    for action in ("send", "release"):
+        with pytest.raises(Conflict):
+            step(state, action, id=draft["id"])
+    locked = step(state, "approve", id=draft["id"], body="Please check the current terms")
+    assert locked["drafts"][0]["status"] == "approved" and locked["drafts"][0]["released"]
+    assert locked["drafts"][0]["body"] == "Please check the current terms"
+    with pytest.raises(Conflict):
+        step(locked, "approve", id=draft["id"], body="Changed content")
+    sent = step(locked, "send", id=draft["id"])
+    assert sent["drafts"][0]["status"] == "sent" and sent["drafts"][1]["status"] == "pending"
+
+
 def test_preview_filters_and_optional_nodes():
     rows = preview(mail=False, minDays=7, limit=2, owner="rISK")["rows"]
     assert [r["id"] for r in rows] == ["AR-26001", "AR-26005"]

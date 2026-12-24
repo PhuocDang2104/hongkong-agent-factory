@@ -164,3 +164,41 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     await second.close()
   }
 })
+
+test('Delete in 2D requires confirmation, propagates to a second browser and survives provisioning',async({browser,baseURL})=>{
+  test.setTimeout(90000)
+  const options = {baseURL,extraHTTPHeaders:sandbox(),reducedMotion:'reduce' as const}
+  const first=await browser.newContext(options)
+  const second=await browser.newContext(options)
+  const open=async(page:Page)=>{
+    await page.goto('/login?lang=en')
+    await page.locator('#sign-in button[type=submit]').press('Enter')
+    await page.waitForURL(/view=agents/,{waitUntil:'commit'})
+    await page.goto('/?view=agents&mode=2d&lang=en')
+    await expect(page.locator('.agent-card')).toHaveCount(3)
+  }
+  try{
+    const a=await first.newPage(), b=await second.newPage()
+    await open(a)
+    await open(b)
+    const target='Supplier Status Tracker'
+    const menu=a.locator('.agent-card').filter({hasText:target}).locator('summary')
+    const remove=()=>a.locator('.agent-more[open]').getByRole('button',{name:'Delete agent'})
+    await menu.press('Enter')
+    await remove().press('Enter')
+    const dialog=a.locator('dialog.delete-agent')
+    await expect(dialog).toContainText(target)
+    await shot(a,'agent-delete')
+    await dialog.getByRole('button',{name:'Cancel'}).click()
+    await expect(a.locator('.agent-card')).toHaveCount(3)
+    await menu.click()
+    await remove().click()
+    await dialog.getByRole('button',{name:'Delete agent'}).click()
+    await expect(a.locator('.agent-card')).toHaveCount(2)
+    await b.bringToFront()
+    await expect(b.locator('.agent-card')).toHaveCount(2,{timeout:14000})
+    await b.reload()
+    await expect(b.locator('.agent-card')).toHaveCount(2)
+    await expect(b.locator('.agent-card').filter({hasText:target})).toHaveCount(0)
+  } finally {await first.close();await second.close()}
+})

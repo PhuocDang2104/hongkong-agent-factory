@@ -58,7 +58,11 @@ def record_draft(state, cmd):
     elif cmd.action == "approve" and target["status"] == "pending":
         if cmd.body is not None:
             target["body"] = protect(cmd.body)
+        # Send-only review combines the content lock and release at Send.
+        # A distinct manual send command is still required for the internal outbox.
         target["status"] = "approved"
+        if not state["config"].get("reviewDraft", True):
+            target["released"] = True
     else:
         raise Conflict()
     if all(d["status"] in {"sent", "rejected"} for d in state["drafts"]):
@@ -134,6 +138,8 @@ def receipt(state, action, ms):
     ready = sum(r["ready"] for r in state["rows"])
     pending = sum(d["status"] in {"pending", "approved"} for d in state["drafts"])
     sent = sum(d["status"] == "sent" for d in state["drafts"])
+    if action == "approve" and not state["config"].get("reviewDraft", True):
+        label = "Delivery approved"
     if action in {"accept_step", "decline_step"}:
         step = state["holding"] if action == "decline_step" else state["accepted"][-1]
         label += f" · {step}"

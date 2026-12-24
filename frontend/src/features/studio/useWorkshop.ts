@@ -1,3 +1,7 @@
+import type { RefObject } from 'react'
+import type { WorkflowDraft } from './Workflows'
+import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
+import type { Tracker } from './supplier/types'
 import { scoped } from './employee'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
@@ -74,6 +78,9 @@ export function withLegacyChat(s: Session): Session {
   }
 }
 const exampleKey = storageKey + '.radar'
+function exampleRemoved(){
+  try { return localStorage.getItem(exampleKey+'.removed')==='1' } catch { return false }
+}
 function readExample() {
   const saved = readItems<Message>(exampleKey, m => !!m && ['Query','You'].includes(m.role) && typeof m.text === 'string')
   return saved.length ? saved : withLegacyChat(starter).messages
@@ -87,7 +94,7 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
   if (retired >= 0) sessions.splice(retired, 1)
   for (const [i, { action, title, request }] of deskPresets(tasks).filter(p => p.action !== 'sourcing').entries()) {
     const id = 'acb-' + action
-    if (sessions.some(s => s.id === id)) continue
+    if (account?.read('deleted:'+id)||sessions.some(s => s.id === id)) continue
     const spec = { ...template(request), title }
     const started = Date.now() / 1000 - 3600 + i * 60
     let s: Session = { id, kind: 'agent', deskSince: i + 1,
@@ -96,7 +103,7 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
     for (let step = 1; step <= count; step++) s = advance(s, started + step)
     sessions.push(s)
   }
-  if (account && !tasks.length && !sessions.some(s => s.id === supplierId)) {
+  if (account && !account.read('deleted:'+supplierId) && !tasks.length && !sessions.some(s => s.id === supplierId)) {
     const request = 'Track supplier status and prepare reminders for human review'
     const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:'Supplier Status Tracker' }
     // Identical initial revision even if two employees open the account at once.
@@ -105,17 +112,23 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
       versions:[{spec,request,started,checkpoints:Array.from({length:count},(_,i)=>started+i+1)}]})
   }
 }
-export function useWorkshop(data: Studio, now: number, startBlank = false) {
+export function useWorkshop(data: Studio, now: number, startBlank = false, canvas?:RefObject<WorkflowDraft|undefined>) {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = 'acb-' + (tasks[0] ?? 'banking')
+  const [hideDemo,hide]=useState(()=>!account && exampleRemoved())
+  const firstAvailable=(sessions:Session[])=>{
+    if(!sessions.length)sessions.push(newSession())
+    const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
+    return {sessions,current:target.id,version:target.versions.length}
+  }
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
       provision(sessions,tasks)
-      if (!startBlank) return { sessions, current: firstDesk, version: 1 }
+      if (!startBlank) return firstAvailable(sessions)
     }
-    if (!startBlank) return { sessions, current: starter.id, version: 1 }
+    if (!startBlank) return hideDemo?firstAvailable(sessions):{ sessions, current: starter.id, version: 1 }
     const draft = emptyDraft(sessions) ?? newSession()
     return {
       sessions: sessions.includes(draft) ? sessions : [draft, ...sessions],
@@ -147,7 +160,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     try { localStorage.setItem(exampleKey, JSON.stringify(example)) } catch { persist(false) }
   }, [example, data.bank])
   const [saved, persist] = useState(true)
-  const sessions = data.bank ? w.sessions : [...w.sessions, { ...starter, messages: example }]
+  const sessions = data.bank || hideDemo ? w.sessions : [...w.sessions, { ...starter, messages: example }]
   const session = sessions.find((s) => s.id === w.current) ?? sessions[sessions.length - 1]
   const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000, vi)
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
@@ -191,16 +204,21 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
         const previous = old.sessions.find(s=>s.id===old.current)
         const version = selected && old.version === previous?.versions.length
           ? selected.versions.length : Math.min(old.version,selected?.versions.length ?? 1)
-        return {sessions,current:selected?.id ?? firstDesk,version}
+        return selected ? {sessions,current:selected.id,version} : firstAvailable(sessions)
       })
     })
     const sync = (e: StorageEvent) => {
+      if(e.key===exampleKey+'.removed' && e.newValue==='1'){
+        set(old=>old.current===starter.id?firstAvailable([...old.sessions]):old)
+        hide(true)
+      }
       if (e.key === recipeKey) storeRecipes(readRecipes())
       if (e.key === setKey) storeSets(readSets())
       if (e.key !== storageKey || !e.newValue) return
       const newer = loadWorkspace()
       set((old) => {
         const selected = newer.sessions.find((s) => s.id === old.current)
+        if(!selected && exampleRemoved())return firstAvailable(newer.sessions)
         // Keep a second tab on its chosen version while refreshing its thread.
         const copy = {
           sessions: newer.sessions,
@@ -277,6 +295,52 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
       ],
     })
   }
+  const [offers,offer]=useState<Record<string,ChangeSet|undefined>>({})
+  const [undos,remember]=useState<Record<string,ChangeSet|undefined>>({})
+  const id=session.id
+  const t=(v:string,e:string)=>vi?v:e
+  const stale=t('Canvas đã thay đổi. Hãy kiểm tra lại trước khi sửa.','The canvas changed. Review the current draft and try again.')
+  const clearOffer=()=>offer(old=>({...old,[id]:undefined}))
+  function readCanvas():Canvas|undefined{
+    if(account && id===supplierId)return {config:account.read<Config>('supplierConfig')??defaults}
+    const graph=canvas?.current
+    if(graph?.id===id)return {graph:graph.graph}
+  }
+  function recordTurn(prompt:string,text:string,changes:Record<string,unknown>={}){
+    const time=Date.now()/1000,version=session.versions.length
+    const next:Session={...session,messages:[...session.messages,
+      {role:'You',text:maskLocal(prompt),time,version},{role:'Query',text,version,time}]}
+    if(account)void account.write({...changes,['session:'+id]:next}).then(persist)
+    if(run.demo)chat(next.messages)
+    else push(next)
+    draft(old=>({...old,[id]:''}))
+  }
+  function applyDraft(change:ChangeSet,prompt:string,undo=false,reply?:string){
+    if(busy)return
+    const {before,after,text}=change
+    clearOffer()
+    try{
+      if(!equal(before,readCanvas()))throw Error(stale)
+      const store=account
+      const changes:Record<string,unknown>={}
+      if(after.config){
+        const phase=store?.read<Tracker>('tracker')?.phase
+        if(phase&&['checkpoint','review','drafts'].includes(phase))
+          throw Error(t('Hoàn tất lượt duyệt trước khi sửa bản nháp.','Finish the current review before editing the draft.'))
+        changes.supplierConfig=after.config
+      }else{
+        if(!canvas?.current||canvas.current.id!==id)throw Error(stale)
+        canvas.current.apply(after.graph)
+        changes['flow:'+id]=after.graph
+      }
+      recordTurn(prompt,reply??((undo?t('Đã hoàn tác','Undone'):t('Đã sửa bản nháp','Draft updated'))+' · **'+text+'**.'),changes)
+      remember(old=>({...old,[id]:undo?undefined:{before:after,after:before,text}}))
+    }catch(error){recordTurn(prompt,(error as Error).message)}
+  }
+  function undoEdit(prompt=t('Hoàn tác','Undo')){
+    const change=undos[id]
+    if(change)applyDraft(change,prompt,true)
+  }
   // A slow answer belongs to the originating conversation, even after changing tabs.
   function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView) {
     const store=account
@@ -284,6 +348,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     const safe=maskLocal(prompt)
     const version=base.versions.length
     const scope=intake?.kind==='policy'
+    const before=scope?undefined:readCanvas()
     const initial=store?.read<Session>('session:'+id)
     draft(prev=>({...prev,[session.id]:''}))
     if(id!==session.id)push(base)
@@ -291,7 +356,14 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     void (async()=>{
       try {
         const response=await store?.assist(id,safe,intake?.lang??(vi?'vi':'en'),scope?'scope':'ask',canvasOutline(view,id,vi))
-        if(response?.reply){
+        if(response?.edits && before && !scope){
+          if(!equal(readCanvas(),before)||!equal(initial?.messages,store?.read<Session>('session:'+id)?.messages))text=stale
+          else try{
+            const proposal=compileEdits(before,response.edits,vi)
+            offer(prev=>({...prev,[id]:proposal}))
+            text=t('Mình đề xuất','Proposed change')+' · **'+proposal.text+'**. '+t('Bấm Áp dụng để sửa bản nháp.','Select Apply to update the draft.')
+          }catch(e){text=(e as Error).message}
+        }else if(response?.reply){
           if(scope&&intake&&response.codes){
             intake={...intake,codes:response.codes.length?response.codes:undefined,depth:response.depth??undefined}
           }
@@ -313,19 +385,29 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
   function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
     const prompt = value.trim()
     if (!prompt || busy) return
-    if (account && session.id === supplierId) {
-      const safe = maskLocal(prompt)
-      const result = supplierQuery(safe,account.read<Config>('supplierConfig') ?? defaults,vi)
-      if(!result.config)return consult(session,safe,result.reply)
-      const time = Date.now()/1000
-      const next: Session = {...session, messages:[...session.messages,
-        {role:'You',text:safe,time,version:1},{role:'Query',text:result.reply,time,version:1}]}
-      void account.write({['session:'+supplierId]:next,...(result.config ? {supplierConfig:result.config} : {})})
-      push(next)
-      draft(prev => ({...prev,[session.id]:''}))
-      return
-    }
     const key = clean(prompt)
+    clearOffer()
+    const before=readCanvas()
+    if(before&&!session.intake){
+      if(undos[id]&&/^(undo|hoan tac)[.!]?$/.test(key))return undoEdit(prompt)
+      if(offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
+      const op=directEdit(prompt,!!before.config)
+      if(op){
+        try { return applyDraft(compileEdits(before,[op],vi),prompt) }
+        catch(error){
+          if(!account||before.config)return recordTurn(prompt,(error as Error).message)
+          return consult(session,prompt,(error as Error).message,undefined,view)
+        }
+      }
+      if(account && mentionsReview(prompt))return consult(session,prompt,
+        t('Hãy nêu bước cần chỉnh, ví dụ “Thêm HITL vào Send”.','Name the step to edit, for example “Add HITL to Send”.'),undefined,view)
+    }
+    if (account && before?.config) {
+      const safe=maskLocal(prompt)
+      const result=supplierQuery(safe,before.config,vi)
+      if(!result.config)return consult(session,safe,result.reply)
+      return applyDraft({before,after:{config:result.config},text:safe},safe,false,result.reply)
+    }
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]
     const rulesOnly = /\b(?:no |without |khong (?:can |dung )?)(?:an? )?llm\b/.test(key)
@@ -480,10 +562,25 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     run,
     busy,
     answering,
+    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id]},
     // Signed-in users get the live status and retry controls from AccountSync.
     saved: !!account || saved,
     pick,
     restoreDesk,
+    forgetLocalAgent(id:string) {
+      if(account)return
+      if(id===starter.id){
+        try {
+          localStorage.setItem(exampleKey+'.removed','1')
+          localStorage.removeItem(exampleKey)
+        } catch { persist(false) }
+        hide(true)
+      }
+      set(old=>{
+        const sessions=old.sessions.filter(s=>s.id!==id)
+        return old.current===id?firstAvailable(sessions):{...old,sessions}
+      })
+    },
     recipes,
     saveRecipe,
     craft,

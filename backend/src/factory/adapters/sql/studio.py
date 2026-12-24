@@ -80,6 +80,38 @@ class PgStudio:
                 history.setdefault(desk, []).append(receipt)
             return {"version": version, "items": items, "history": history}
 
+    @staticmethod
+    def _delete_agent(db, p, desk):
+        p = {**p, "desk": desk, "supplier": desk == SUPPLIER}
+        if not db.scalar(text("""
+            SELECT EXISTS(SELECT 1 FROM shared.item WHERE account=:account AND key='session:'||:desk)
+        """), p):
+            raise Conflict()
+        if db.scalar(text("""
+            SELECT EXISTS(SELECT 1 FROM shared.item WHERE account=:account AND
+              ((key='desk:'||:desk AND body->>'pendingReview' IS NOT NULL)
+               OR (:supplier AND key='tracker' AND body->>'phase' IN ('checkpoint','review','drafts'))))
+        """), p):
+            raise Conflict()
+        db.execute(text("""
+            DELETE FROM shared.item WHERE account=:account AND (
+              key IN ('desk:'||:desk,'flow:'||:desk,'session:'||:desk)
+              OR (split_part(key,':',1)='rows' AND split_part(key,':',2)=:desk)
+              OR (:supplier AND key IN ('supplierConfig','supplierPositions','tracker')))
+        """), p)
+        db.execute(text("DELETE FROM shared.run WHERE account=:account AND desk=:desk"), p)
+        db.execute(text("""
+            UPDATE shared.item SET body=jsonb_set(body,'{settings,next}','""'),version=:version,updated_at=now()
+            WHERE account=:account AND key LIKE 'desk:%' AND body#>>'{settings,next}'=:desk
+        """), p)
+        db.execute(text("""
+            UPDATE shared.item SET body=body-CAST(:desk AS text),version=:version,updated_at=now()
+            WHERE account=:account AND key='layout' AND jsonb_exists(body,:desk)
+        """), p)
+        db.execute(text("""
+            INSERT INTO shared.item(account,key,body,version) VALUES (:account,'deleted:'||:desk,'true',:version)
+        """), p)
+
     def commit(self, username: str, token: str, change: Change) -> int:
         body_hash = fingerprint(change.model_dump_json())
         with self.transaction(username, token, write=True) as (db, account, version):
@@ -93,6 +125,24 @@ class PgStudio:
                 return previous.version
             if version != change.base:
                 raise Conflict()
+            deleted = set(db.scalars(text("""
+                SELECT split_part(key,':',2) FROM shared.item WHERE account=:account AND key LIKE 'deleted:%'
+            """), p))
+            if change.deleteDesk:
+                self._delete_agent(db, p, change.deleteDesk)
+            for key, body in change.items.items():
+                if (':' in key and key.split(':')[1] in deleted
+                        or key.startswith("desk:") and body["settings"]["next"] in deleted
+                        or key in {"supplierConfig", "supplierPositions"} and SUPPLIER in deleted):
+                    raise Conflict()
+            if any(r.desk in deleted or r.receipt.next in deleted for r in change.runs):
+                raise Conflict()
+            if "supplierConfig" in change.items:
+                tracker = self._state(db, account)
+                if tracker["phase"] in {"checkpoint", "review", "drafts"} and (
+                        SupplierConfig.model_validate(change.items["supplierConfig"])
+                        != SupplierConfig.model_validate(tracker["config"])):
+                    raise Conflict()
             # Hosted files share rows only for a completed revision in this workspace.
             # An import can include a definition and rows in either order.
             for key, rows in change.items.items():
@@ -188,6 +238,8 @@ class PgStudio:
             if previous != p["fingerprint"]:
                 raise Conflict()
             return state
+        if db.scalar(text("SELECT 1 FROM shared.item WHERE account=:account AND key='deleted:'||:desk"), p):
+            raise Conflict()
         if command.action == "run" and not automatic:
             draft = db.scalar(text("""
                 SELECT body FROM shared.item WHERE account=:account AND key='supplierConfig'
