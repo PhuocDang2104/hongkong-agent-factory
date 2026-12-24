@@ -14,6 +14,19 @@
   .studio main:has(.workflow-editor) .query-body {
     overflow-y: auto;
   }
+  /* Live controls, captions and the Proactive suggestion share the bottom drawer. */
+  .studio main:has(.workflow-editor):has(.query-body .chat-live) {
+    --live-canvas: clamp(200px, 100% - 505px, 43%);
+  }
+  .studio main:has(.workflow-editor):has(.query-body .chat-live) .work-window {
+    height: var(--live-canvas);
+  }
+  .studio main:has(.workflow-editor) .work-drawer:has(.query-body .chat-live) {
+    top: var(--live-canvas);
+  }
+  .studio main:has(.workflow-editor) .query-body .chat-live {
+    min-height: 315px;
+  }
   .studio main:has(.workflow-editor) .query-body .conversation {
     min-height: 85px;
     padding-block: 10px;

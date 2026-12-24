@@ -558,10 +558,18 @@ test('Proactive voice adds one HITL gate and accepts a spoken interruption on th
   await page.getByRole('button',{name:'Chat Live',exact:true}).click()
   const live=page.locator('.chat-live')
   await expect(live.getByRole('switch')).toHaveAttribute('aria-checked','true')
+  await expect(live.locator('.voice-wave')).toBeVisible()
+  await expect(live.getByAltText('VNPT AI')).toBeVisible()
+  await expect.poll(()=>live.locator('.live-brand img').evaluateAll(images=>
+    images.filter(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0).length)).toBe(2)
+  await expect(live).toHaveAttribute('data-status','Ready')
+  await shot(page,'live-wave-ready')
   expect(await page.evaluate(()=>!!(window as MicWindow).trackerMic)).toBe(false)
   await live.getByRole('button',{name:'Start microphone'}).click()
   await page.waitForFunction(()=>!!(window as MicWindow).trackerMic)
   await page.evaluate(()=>(window as MicWindow).trackerMic!.give('Add HITL',false))
+  await expect(live).toHaveAttribute('data-status','Listening')
+  await expect(live).toHaveAttribute('data-transcribing','true')
   await expect(live.locator('.live-caption')).toContainText('Add HITL')
   await expect(sendGate).toHaveCount(0)
   await page.evaluate(()=>{

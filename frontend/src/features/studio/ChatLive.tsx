@@ -2,7 +2,8 @@ import { systemCopy } from './systemCopy'
 import { ChatReply } from './ChatReply'
 import { useLanguage } from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, AudioLines, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, AudioLines, ChevronDown, Globe2, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from 'lucide-react'
+import { VoiceWave } from './VoiceWave'
 import { speech } from './speech'
 import { privateWorkspace } from './deployment'
 import './chat-live.css'
@@ -166,18 +167,26 @@ export function ChatLive({
   }, [receipt, reply, busy, muted, language, editing])
   const status = speaking ? 'Speaking' : editing ? 'Editing' : busy ? 'Building' : waiting ? 'Processing' : listening ? 'Listening' : 'Ready'
   return (
-    <section className="chat-live" aria-label="Chat Live" data-status={status}>
-      <div className="live-bar"><strong><AudioLines /> Chat Live</strong>
-        <select aria-label={t('Ngôn ngữ nói', 'Speech language')} disabled={armed || speaking || waiting} value={language} onChange={e => languageFor(e.target.value)}>
-          <option value="en-US">{t('Tiếng Anh', 'English')}</option>
-          <option value="vi-VN">{t('Tiếng Việt', 'Vietnamese')}</option>
-        </select>
+    <section className="chat-live" aria-label="Chat Live" data-status={status} data-transcribing={!!partial}>
+      <div className="live-bar">
+        <strong>
+          <span className="live-brand">
+            <img src="/vnpt-ai.svg#symbol" width="28" height="28" alt="" />
+            <img src="/vnpt-ai.svg#letters" width="68" height="13" alt="VNPT AI" />
+          </span>
+          Chat Live
+        </strong>
+        <label className="live-language">
+          <Globe2 size={15} aria-hidden="true"/>
+          <select aria-label={t('Ngôn ngữ nói', 'Speech language')} disabled={armed || speaking || waiting} value={language} onChange={e => languageFor(e.target.value)}>
+            <option value="en-US">{t('Tiếng Anh', 'English')}</option>
+            <option value="vi-VN">{t('Tiếng Việt', 'Vietnamese')}</option>
+          </select>
+          <ChevronDown size={14} aria-hidden="true"/>
+        </label>
       </div>
       <div className="live-feed">
-        <div className="live-orb" aria-hidden="true"><div>
-          {[15, 25, 43, 30, 51, 35, 18].map((height, index) =>
-            <i key={height} style={{ height: height + '%', animationDelay: index * -0.23 + 's' }} />)}
-        </div></div>
+        <VoiceWave />
         <h2 aria-live="polite">{vi ? { Speaking: 'Đang nói', Editing: 'Đang chỉnh sửa', Building: 'Đang tạo', Processing: 'Đang xử lý', Listening: 'Đang nghe', Ready: 'Sẵn sàng' }[status] : status}</h2>
         <div className="live-name">{name}</div>
         {editing && listening && <small className="live-correction">{t('Nói “dừng lại” hoặc yêu cầu chỉnh tiếp.', 'Say “stop” or give a correction.')}</small>}
@@ -188,9 +197,12 @@ export function ChatLive({
             {busy && progress && <small>{progress}</small>}
           </div>
         ) : (
-          <p className="live-intro">{privateWorkspace ? t('Không gian riêng tư · Tính năng giọng nói đã tắt. Nhập tin nhắn bên dưới để trò chuyện.', 'Private workspace · Voice services are disabled. Type below to chat.') : speech.input
-            ? t('Bật micrô để nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói. Trình duyệt có thể xử lý giọng nói trực tuyến.', 'Start the mic to talk. Each finished phrase is sent automatically. Your browser may process speech online.')
-            : t('Trình duyệt này không hỗ trợ nhận dạng giọng nói. Nhập tin nhắn bên dưới để tiếp tục.', 'Speech input is unavailable in this browser. Type below to keep chatting.')} {t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}</p>
+          <p className="live-intro">{privateWorkspace ? t('Giọng nói đã tắt trong không gian riêng tư. Hãy nhập tin nhắn bên dưới.', 'Voice is off in this private workspace. Type below to chat.') : speech.input
+            ? listening ? t('Bạn cứ nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói.', 'Go ahead. Each phrase sends when you pause.')
+              : t('Bật micrô để nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói.', 'Start your mic. Each phrase sends when you pause.')
+            : t('Trình duyệt này không hỗ trợ micrô. Hãy nhập tin nhắn bên dưới.', 'Speech input is unavailable. Type below to chat.')}
+            <small>{speech.input && t('Trình duyệt có thể xử lý giọng nói trực tuyến. ', 'Your browser may process speech online. ')}{t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}</small>
+          </p>
         )}
         {notice && <p role="status" className="live-note">{systemCopy(notice, vi)}</p>}
       </div>
