@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { shot } from './session'
+import { openPageChat, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -402,7 +402,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.flow-items')).toContainText('[Telegram · Reply · Draft] Đã nhận tin mẫu.')
   await expect(page.locator('.flow-items')).not.toContainText('TF-1041')
   await shot(page, 'atoms-channel-preview')
-  await click('Chat with personal assistant')
+  await openPageChat(page)
   expect(sends).toEqual([])
   const shared=await page.locator('.sol-chat').count()>0
   if(shared)await page.route('**/learn/chat',r=>{

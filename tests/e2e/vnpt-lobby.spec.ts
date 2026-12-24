@@ -17,7 +17,7 @@ test('the lobby link holds the entrance, then returns to the whole tower', async
     await page.setViewportSize({ width, height })
     await settle()
     await expect(page.getByRole('button', { name: 'Lobby', exact: true })).toHaveCount(0)
-    await page.locator('.assistant-float').click({ trial: true })
+    await page.locator('.rail [data-page="Assistant"], .assistant-float').click({ trial: true })
     await shot(page, 'vnpt-entrance-' + width)
   }
   await page.setViewportSize({ width: 1440, height: 832 })

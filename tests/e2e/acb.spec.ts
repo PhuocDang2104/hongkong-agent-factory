@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { newQuery, shot } from './session'
+import { newQuery, openPageChat, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -65,7 +65,7 @@ test('Workflow assistant uses one Query history, separate from personal chat', a
   await expect(nodes).toHaveCount(5)
   await page.getByRole('button',{name:'Close panel'}).click()
   await expect(chat).toHaveCount(0)
-  await page.getByRole('button',{name:'Chat with personal assistant'}).click()
+  await openPageChat(page)
   const shared=await page.locator('.sol-chat').count()>0
   if(shared)await page.route('**/learn/chat',r=>{
     const {view}=r.request().postDataJSON()
@@ -202,7 +202,7 @@ test('ACB employee runs the two news desks, reopens history and switches to gues
   await page.keyboard.press('Escape')
   await expect(library).toHaveCount(0)
   await expect(page.locator('.bank-toggle')).toBeFocused()
-  await page.locator('.assistant-float').click()
+  await openPageChat(page)
   if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
     r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
   for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 80.000 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {

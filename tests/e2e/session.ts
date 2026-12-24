@@ -1,5 +1,19 @@
 import { expect, type Page } from '@playwright/test'
 
+export async function openPageChat(page: Page) {
+  const pip = page.locator('.rail [data-page="Assistant"]')
+  const standalone = page.locator('.assistant-float')
+  await expect(pip.or(standalone)).toBeVisible()
+  if (await pip.count()) {
+    await expect(standalone).toHaveCount(0)
+    await expect(pip).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter')
+    await pip.press('Shift+Enter')
+  } else {
+    await standalone.press('Enter')
+  }
+  await expect(page.locator('dialog.personal-assistant')).toBeVisible()
+}
+
 // Public Studio offers both guided creation with Pip and a direct blank Query.
 export async function newQuery(page: Page) {
   await page.getByRole('button', { name: 'New Agent', exact: true }).click()

@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Gỡ nút hỏi đáp nổi trong Studio · 24/12/2026
+
+- Studio production và bản demo công khai dùng Pip trên thanh điều hướng. Nhấn Enter để mở Pip hoặc Shift+Enter để hỏi về trang hiện tại. Các bản không có Pip vẫn dùng nút Trợ lý cũ.
+- `git diff --check` đã đạt. Bài kiểm tra [Studio công khai](../tests/e2e/public-office.spec.ts) kiểm tra nút nổi đã biến mất ở giao diện 3D tiếng Anh, 2D tiếng Việt và Canvas trên di động. Các bài kiểm tra ACB, ATM và VNPT mở lại hộp thoại bằng bàn phím. Kết quả trên máy chủ được ghi ở [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Pip và Query trên web công khai · 24/12/2026
 
 - Trên `atoms-vnpt.duckdns.org` với mã `63a9520`, thử bằng phiên khách và phản hồi thật bằng tiếng Việt. Pip soạn yêu cầu theo dõi báo giá. Sau khi sửa và gửi, Query hiển thị đúng Mã hàng, Hạn trả lời và Đơn giá. Tải lại giữ một tin nhắn và cùng mã dự án. Dừng trước khi xác nhận tạo agent.
