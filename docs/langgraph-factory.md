@@ -2,7 +2,7 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Các mục [Workflow Assistant](#supplier-query) và [tổng hợp chính sách](#policy-query) đối chiếu [bản public `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Các mục [Workflow Assistant](#supplier-query) và [tổng hợp chính sách](#policy-query) đối chiếu [bản public `195c4c6`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
@@ -241,15 +241,22 @@ Bản tổng hợp được tạo lại từ các dòng kết quả của đúng
 flowchart TD
   Q[/Câu hỏi trong Query/] --> M[Che chuỗi nhạy cảm trên thiết bị]
   M --> I{Ý định}
-  I -->|Hỏi hoặc cần làm rõ| CTX[Đọc cấu hình và hội thoại cùng agent]
+  I -->|Hỏi hoặc yêu cầu tự nhiên| CTX[Đọc cấu hình và hội thoại cùng agent]
   W -.-> CTX
-  CTX --> ASK{Model phản hồi?}
-  ASK -->|Có| A[Trả lời theo ngữ cảnh]
-  ASK -->|Không| LOCAL[Giải thích dự phòng theo cấu hình]
+  CTX --> ASK{Model phản hồi gì?}
+  ASK -->|Giải thích hoặc hỏi rõ| A[Trả lời theo ngữ cảnh]
+  ASK -->|Không có phản hồi| LOCAL[Giải thích dự phòng theo cấu hình]
+  ASK -->|Đề xuất thao tác| PLAN[Kiểm tra bước và mô phỏng thay đổi]
+  PRO[Proactive · Gợi ý trên bản nháp] -.-> PLAN
+  PLAN --> APPLY{Người dùng chọn Apply?}
+  APPLY -->|Bỏ qua| G
+  APPLY -->|Có| SAFE{Đúng bản nháp và cho phép sửa?}
   A --> CHAT[/Query/]
   LOCAL --> CHAT
   I -->|Vượt quyền| G[Giữ nguyên bản nháp]
-  I -->|Chỉnh sửa hợp lệ| E[Cập nhật cấu hình nháp]
+  I -->|Lệnh rõ hoặc Undo| SAFE
+  SAFE -->|Không| G
+  SAFE -->|Có| E[Cập nhật cấu hình hoặc đồ thị nháp]
   D[/Thêm khối và nối cổng/] --> L[Lưu vị trí, công cụ và đường nối]
   E --> W[(PostgreSQL · workspace)]
   L --> W
@@ -265,7 +272,7 @@ flowchart TD
   S --> T[/Status sheet và liên kết nguồn/]
   T --> V{Duyệt chạy đúng phiên bản?}
   V -->|Chưa| H([Chờ duyệt hoặc sửa nháp])
-  V -->|Có| CHECK{Còn bước gắn HITL?}
+  V -->|Có| CHECK{Còn HITL trước bảng?}
   CHECK -->|Có| TASK{Duyệt tác vụ hiện tại?}
   TASK -->|Từ chối| STOP([Dừng lượt và tắt lịch])
   TASK -->|Đồng ý| CHECK
@@ -274,27 +281,32 @@ flowchart TD
   R -->|Có| N{Có hồ sơ cần nhắc?}
   N -->|Không| F([Hoàn tất])
   N -->|Có| B[Soạn thư theo hồ sơ]
-  B --> J{Duyệt từng nội dung?}
-  J -->|Từ chối| X[Bỏ thư này]
-  J -->|Duyệt| SIGN{Send gắn HITL?}
+  B --> MODE{Duyệt nội dung ở đâu?}
+  MODE -->|Gmail drafts| J{Duyệt bản nháp?}
+  MODE -->|Chỉ tại Send| JS{Duyệt tại Send?}
+  JS -->|Từ chối| X[Bỏ thư này]
+  JS -->|Duyệt| K{Bấm gửi?}
+  J -->|Từ chối| X
+  J -->|Duyệt| SIGN{Thêm HITL tại Send?}
   SIGN -->|Có| RELEASE{Cho phép chuyển thư này?}
   RELEASE -->|Chưa| WAIT([Chờ xác nhận])
-  RELEASE -->|Có| K{Bấm gửi?}
+  RELEASE -->|Từ chối| X
+  RELEASE -->|Có| K
   SIGN -->|Không| K
   K -->|Chưa| Y([Giữ bản đã duyệt])
   K -->|Có| O[(Hộp thư nội bộ)]
   O --> Z{Còn thư chưa xử lý?}
   X --> Z
-  Z -->|Có| J
+  Z -->|Có| MODE
   Z -->|Không| F
   F -.->|Đến lịch đã bật| S2[Đọc lại nguồn theo cấu hình đã duyệt]
   S2 --> CHECK
   classDef human fill:#fff6e1,stroke:#eeae42,color:#784100
   classDef store fill:#eeedff,stroke:#877be9,color:#35247c
   classDef step fill:#edf4ff,stroke:#668ff0,color:#143985
-  class V,R,J,K,TASK,CHECK,RELEASE human
+  class V,R,J,JS,K,TASK,CHECK,RELEASE,APPLY human
   class W,O store
-  class M,CTX,A,LOCAL,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES step
+  class M,CTX,A,LOCAL,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES,PRO,PLAN step
 ```
 
 Mặc định **Ariba contracts → VNPT Extract** bóc tách trường hợp đồng, **Mail inbox → VNPT Summary** tóm tắt chuỗi thư. **Risk platform** và **Supplier list** vào thẳng **Match records**. Bản đã lưu giữ lựa chọn trước đó. Nếu đã tắt bóc tách, chọn **Add skill → VNPT Extract** để bật lại.
@@ -326,11 +338,18 @@ stateDiagram-v2
 
 [Trình thực thi](../frontend/src/features/studio/pipeline.ts) dừng trước khi xử lý bước sau. [Studio](../frontend/src/features/studio/operations.ts) lưu `pendingReview` theo bàn, gồm graph, phiên bản, đầu vào, kết quả cần xem và ID của các bước đã duyệt. Khi bấm **Approve & continue**, Studio tính lại các phép biến đổi thuần trên đầu vào đã lưu, đối chiếu nội dung rồi mới đi tiếp. Điểm duyệt kế tiếp có ID yêu cầu mới. Từ chối dừng lượt chạy. Activity ghi các trạng thái `REVIEW`, `REJECTED` hoặc `COMPLETED`. Hẹn giờ và bàn nhận kết quả cũng phải chờ quyết định.
 
-**Supplier Status Tracker** · Có thể [gắn vào nguồn](images/langgraph/supplier-approval.png), công cụ phân tích, ghép và xử lý dữ liệu hoặc **Send**. Bỏ điểm duyệt tùy chọn trong chi tiết tác vụ khi đang sửa nháp. Hai khung vàng trên **Status sheet** và **Gmail drafts** là bắt buộc khi có nhánh tương ứng. Mở bảng để duyệt cả danh sách. Mở Gmail để duyệt riêng nội dung từng thư.
+**Supplier Status Tracker** · Có thể [gắn vào nguồn](images/langgraph/supplier-approval.png), công cụ phân tích, ghép và xử lý dữ liệu hoặc **Send**. Bỏ điểm duyệt tùy chọn trong chi tiết tác vụ khi đang sửa nháp. Khung vàng trên **Status sheet** luôn bắt buộc. Nhánh thư cần ít nhất một điểm duyệt trên **Gmail drafts** hoặc **Send**. Nếu gỡ điểm duyệt duy nhất, Canvas chuyển nó sang bước còn lại và báo rõ thay đổi.
 
 **Thực thi** · [API Tracker](../backend/src/factory/application/services/supplier.py) tạo bản xem trước chỉ đọc và giữ nguyên dữ liệu này cho lượt được duyệt. Các điểm duyệt tùy chọn kiểm soát việc chuyển tiếp trên bản đã xem. `checks` lưu các bước đã gắn HITL. Khi chạy, máy chủ xác định thứ tự theo các bước đang bật. Trong pha `checkpoint`, `holding` là bước hiện tại, `accepted` là những bước đã qua. Chỉ lệnh `accept_step` hoặc `decline_step` có đúng bước và phiên bản mới hợp lệ. Từ chối chuyển sang `stopped`, tắt lịch và không tạo thư. Sau điểm duyệt cuối cùng, người phụ trách vẫn cần xác nhận bảng.
 
-**Gmail** · Xác nhận bảng xong, [bản nháp đầu tiên](images/langgraph/supplier-draft.png) tự mở trên hộp thư nếu có hồ sơ cần nhắc. Dùng mũi tên chuyển thư, xem nguồn hoặc đóng bản nháp để tìm trong danh sách. Duyệt khóa nội dung của riêng thư đó. Khi **Send** có HITL (`verifySend`), máy chủ còn yêu cầu lệnh `release` đúng thư trước `send`. Duyệt không tự gửi. **Send** chỉ ghi vào hộp thư nội bộ.
+**Gmail** · Xác nhận bảng xong, [bản nháp đầu tiên](images/langgraph/supplier-draft.png) tự mở trên hộp thư nếu có hồ sơ cần nhắc. Dùng mũi tên chuyển thư, xem nguồn hoặc đóng bản nháp để tìm trong danh sách. Duyệt khóa nội dung của riêng thư đó. Người dùng luôn bấm **Send** riêng để ghi vào hộp thư nội bộ.
+
+| `reviewDraft` | `verifySend` | Trình tự bắt buộc cho từng thư |
+|---|---|---|
+| Bật | Tắt | **Approve draft** → **Send** |
+| Bật | Bật | **Approve draft** → **Approve delivery** → **Send**. Máy chủ yêu cầu thêm lệnh `release` |
+| Tắt | Bật | **Approve at Send** khóa nội dung và cho phép chuyển thư trong cùng một lần duyệt → **Send** |
+| Tắt | Tắt | API từ chối cấu hình |
 
 **Lịch chạy** · Bánh răng cạnh **Close panel** trong Workflow Assistant mở [Daily schedule](images/langgraph/supplier-schedule.png). Chọn thời gian đến từng phút theo giờ Việt Nam. Có thể lưu thời gian dự kiến khi còn ở bản nháp. Chỉ bật lịch cho bản được duyệt. Lệnh `schedule` lưu `scheduleTime` riêng để đổi giờ mà vẫn giữ phiên duyệt. Mỗi ngày tối đa một lượt theo lịch, chỉ khi lượt trước hoàn tất. Mỗi lượt mới cần duyệt lại từ đầu.
 
@@ -340,14 +359,27 @@ Workflow tùy chỉnh của Studio public thực thi trong trình duyệt, lưu 
 
 [Dừng chờ duyệt](images/langgraph/approval-held.png) · [Query tiếng Việt](images/langgraph/supplier-query-vi.png) · [Mở bảng trạng thái](images/langgraph/supplier-sheet.png) · [Hộp thư Gmail](images/langgraph/supplier-inbox.png) · [Xem thư đã duyệt](images/langgraph/supplier-gmail.png) · [Xem Activity](images/langgraph/supplier-activity.png) · [Báo cáo 50 tình huống](supplier-query-benchmark.md)
 
-**Cách trả lời.** [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) chuyển câu hỏi qua `POST /api/v1/studio/assist`. [Máy chủ](../backend/src/factory/application/services/workflow_assistant.py) xác thực phiên, đọc cấu hình của agent trong workspace, kèm tối đa 6 tin nhắn gần nhất của chính phiên đó và câu hỏi mới. Với Tracker, ngữ cảnh phân biệt nguồn, công cụ đang bật, bộ lọc, điều kiện ký và quyền duyệt. Với các agent khác đang mở trong Studio public, `canvasOutline` bổ sung mục đích, nhãn nguồn và đầu ra, tối đa 40 tên bước và 60 đường nối của bản nháp đang xem. Đây là dữ liệu chỉ đọc để giải thích Canvas. Máy chủ không áp dụng đồ thị từ câu hỏi vào bản đã lưu. [Prompt](../backend/src/factory/adapters/models/workflow_assistant.py) hướng dẫn model trả lời tự nhiên theo ngôn ngữ của câu hỏi. Model dùng tuyến `product_business` với `store=false`. Câu trả lời thông thường là Markdown tự do. Nếu model không khả dụng, [supplierQuery](../frontend/src/features/studio/supplier/query.ts) trả lời dự phòng theo cấu hình.
+**Cách trả lời.** [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) chuyển câu hỏi qua `POST /api/v1/studio/assist`. [Máy chủ](../backend/src/factory/application/services/workflow_assistant.py) xác thực phiên, đọc cấu hình của agent trong workspace, kèm tối đa 6 tin nhắn gần nhất của chính phiên đó và câu hỏi mới. Với Tracker, ngữ cảnh phân biệt nguồn, công cụ đang bật, bộ lọc, điều kiện ký và quyền duyệt. Với các agent khác đang mở trong Studio public, `canvasOutline` bổ sung mục đích, nhãn nguồn và đầu ra, tối đa 40 tên bước và 60 đường nối của bản nháp đang xem. Model dùng thông tin này để giải thích hoặc đề xuất thay đổi cho Canvas đang mở. [Prompt](../backend/src/factory/adapters/models/workflow_assistant.py) hướng dẫn model trả lời tự nhiên theo ngôn ngữ của câu hỏi. Model dùng tuyến `product_business` với `store=false`. Câu trả lời thông thường là Markdown tự do. Nếu model không khả dụng, [supplierQuery](../frontend/src/features/studio/supplier/query.ts) trả lời dự phòng theo cấu hình.
 
-**Ranh giới thực thi.** Dịch vụ hỏi đáp không truyền các dòng kết quả hay nội dung hộp thư làm nguồn ngữ cảnh. Nội dung người dùng gõ vào hội thoại được lọc theo mẫu trước khi chuyển tới nhà cung cấp. Model không có công cụ ghi. [editSupplier](../frontend/src/features/studio/supplier/queryEdits.ts) xử lý các lệnh sửa cấu hình được hỗ trợ. Phê duyệt, chạy và ghi vào hộp thư nội bộ vẫn cần thao tác tương ứng trên Canvas. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise.
+<a id="canvas-edits"></a>
+
+**Sửa workflow trong Query**
+
+- Lệnh trực tiếp như `add hitl skill in the Send node` và `delete hitl in the Gmail drafts` sửa bản nháp đang mở. [Bộ xử lý Canvas](../frontend/src/features/studio/canvasEdits.ts) tìm bước theo tên, giữ lại node Gmail và nối lại luồng khi chèn công cụ. [Bộ lọc của Tracker](../frontend/src/features/studio/supplier/queryEdits.ts) xử lý các lệnh cấu hình quen thuộc.
+- Với yêu cầu tự nhiên, model có thể trả về `propose_canvas_edits`. [Bộ chuyển đổi](../backend/src/factory/adapters/models/workflow_assistant.py) chỉ nhận một đề xuất gồm 1–6 thao tác có kiểu xác định. Trình duyệt kiểm tra các bước và kết nối trên một bản sao. Người dùng xem trước rồi chọn **Apply** hoặc bỏ qua. Nếu một thao tác sai, toàn bộ đề xuất bị loại. Khả năng di chuyển, nối lại và giới hạn số dòng phụ thuộc loại workflow.
+- **Undo** hoàn tác lần sửa gần nhất của trợ lý trong phiên mở. Khi bản nháp đã thay đổi, đề xuất cũ hoặc thao tác hoàn tác cũ mất hiệu lực. Máy chủ khóa cấu hình Tracker trong các pha `checkpoint`, `review`, `drafts`. Chạy thử và duyệt lại để sử dụng cấu hình mới.
+- **Proactive / Chủ động** mặc định tắt. Khi mở Query và bật chế độ này, [CanvasCoach](../frontend/src/features/studio/CanvasCoach.tsx) đọc bản nháp và pha hiện tại. [Các quy tắc gợi ý](../frontend/src/features/studio/proactive.ts) ưu tiên đường nối bị thiếu, bước xử lý nguồn và điểm duyệt. Gợi ý chỉ sửa khi bấm **Apply**. Trình duyệt nhớ lựa chọn theo agent. Chế độ này không ghi màn hình, thu âm hay tự gửi dữ liệu cho model.
+- **Agents → 2D → … → Delete agent** yêu cầu xác nhận. [Giao dịch PostgreSQL](../backend/src/factory/adapters/sql/studio.py) xóa hội thoại, workflow, dữ liệu nhập, lịch và lịch sử chạy của agent trong tài khoản, đồng thời gỡ liên kết tới nó. Dấu xóa chặn tab cũ ghi lại agent và ngăn tạo lại agent mẫu khi đăng nhập. Thao tác bị từ chối nếu có lượt chờ duyệt hoặc phiên bản đã đổi. Chứng từ gửi đã ghi vào hộp thư nội bộ được giữ riêng.
+
+**Ranh giới thực thi.** Dịch vụ hỏi đáp không truyền các dòng kết quả hay nội dung hộp thư làm nguồn ngữ cảnh. Nội dung người dùng nhập được lọc theo mẫu trước khi chuyển tới nhà cung cấp. Model chỉ đề xuất thay đổi bản nháp. Chạy, phê duyệt và gửi nội bộ cần thao tác riêng trên Canvas. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise. Xem [nghiệm thu trên cloud](acceptance.md#canvas-edits).
 
 | Thao tác | Ví dụ | Kết quả quan sát được |
 |---|---|---|
 | Hỏi | Explain this agent for me | Giải thích nguồn, quy tắc và vai trò người duyệt |
 | Hỏi tiếp về đầu vào | What are the data inputs? And where does the agent get it? | Nêu các nguồn đang bật, trường dữ liệu, cách ghép và cách kiểm tra nguồn trên bảng |
+| Đặt HITL | add hitl skill in the Send node | Gắn khung duyệt ở Send |
+| Bỏ HITL | delete hitl in the Gmail drafts | Giữ khối soạn thư, duyệt ở Send |
+| Thêm bước | Add Deduplicate after Match records | Match records → Deduplicate → Filter |
 | Đổi bộ lọc | Filter by owner Legal and limit to 8 rows | Lưu cấu hình và câu trả lời trong cùng một thay đổi workspace |
 | Bỏ khối tùy chọn | Disable Gmail | Ẩn nhánh nhắc việc. Có thể bật lại ở Add skill |
 | Chỉnh bố cục | Kéo SAP Ariba sang phải | Lưu tọa độ. Thứ tự xử lý và các cổng bắt buộc vẫn cố định |

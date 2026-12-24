@@ -1,5 +1,53 @@
 # Nghiệm thu ATOMS
 
+<a id="canvas-edits"></a>
+
+## Sửa Canvas bằng Workflow Assistant, Proactive và xóa agent · 24/12/2026
+
+[Agents 2D](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã `195c4c6`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
+
+Trước đây trợ lý chỉ mô tả cách kéo HITL. Trong bản này, mở **Supplier Status Tracker → Workflow Assistant → Query**, nhập hai câu sau theo thứ tự và xem viền vàng trên Canvas.
+
+| Câu nhập | Thay đổi sau khi lưu |
+|---|---|
+| `add hitl skill in the Send node` | Thêm HITL ở Send, vẫn giữ lượt duyệt Gmail drafts |
+| `delete hitl in the Gmail drafts` | [Bỏ điểm duyệt ở Gmail drafts](images/langgraph/assistant-gates.png), giữ node soạn thư, duyệt từng thư tại Send |
+| `Add Deduplicate after Match records` | Chèn bước và nối lại Match records → Deduplicate → Filter |
+
+**Điểm kiểm soát.** Preview chỉ tạo bản xem trước. Sau **Approve & run**, người dùng xác nhận Status sheet. Với cấu hình trên, **Approve at Send** khóa một thư và cho phép chuyển thư đó. Nút **Send** vẫn cần một lần bấm riêng và chỉ ghi vào hộp thư nội bộ. Tối thiểu một điểm duyệt từng thư phải được giữ lại. Không có thư gửi ra ngoài hay kết nối thật tới ngân hàng.
+
+### Kiểm tra bổ sung trên production
+
+Cả 8 kịch bản Chromium bổ sung đều đạt khi chạy trên `phuoc-web-vm`, qua HTTPS. Các phiên nhân viên dùng tài khoản Procurement cô lập theo mã sandbox và dữ liệu tổng hợp. Bài kiểm tra xung đột dùng hai trình duyệt chung một sandbox. Năm yêu cầu trực tiếp tới `/api/v1/studio/assist` nhận HTTP 200 từ `gpt-6.2-sol`, gồm bốn đề xuất và một câu trả lời giải thích. Các lệnh trực tiếp và gợi ý Proactive không cần gọi model.
+
+| Kịch bản | Quan sát |
+|---|---|
+| 1. Lưu cấu hình và hỏi tiếp | Nhập hai lệnh HITL, [đề nghị loại hợp đồng trùng](images/langgraph/assistant-model.png). Model chọn `add_step(dedupe, after=join)`. Trước Apply chưa có node. Sau Apply và mở lại, [cả hai cạnh và HITL còn nguyên](images/langgraph/assistant-persisted.png). Khi hỏi giả định về bỏ HITL, model giải thích điểm duyệt sẽ chuyển về Gmail và không đưa ra thao tác sửa. |
+| 2. Agent khác | Trên [Banking & finance watch](images/langgraph/assistant-news.png), yêu cầu kiểm tra tin đã lọc trùng. Model chọn Deduplicate. Apply gắn HITL đúng bước, Undo gỡ lại. |
+| 3. Hai thao tác cùng lúc | [Yêu cầu bằng tiếng Việt](images/langgraph/assistant-batch.png) cho một đề xuất gồm `add_review(send)` và `remove_review(gmail)`. Một lần Apply đổi cả hai, một lần Undo khôi phục cả hai. |
+| 4. Di động | [390 × 844, tiếng Việt](images/langgraph/assistant-mobile.png). Bật Chủ động, kiểm tra gợi ý chưa sửa Canvas, áp dụng rồi gỡ HITL ở Nháp Gmail bằng Query và hoàn tác. Không tràn ngang. |
+| 5. Xóa agent dùng chung | Xóa lần lượt ba agent của tài khoản cô lập. Cả ba lần ghi trả HTTP 200. Sau khi tải lại, danh sách trống và New Agent mở được Query. |
+| 6. Hai người cùng chỉnh | Người thứ hai sửa Canvas trước khi người thứ nhất chọn Apply. Đề xuất cũ mất nút Apply. Lặp lại khi đang mở hộp thoại xóa, ứng dụng từ chối xóa và vẫn còn đủ ba agent. |
+| 7. Khách | Xóa Industry Radar trên thiết bị thử. Tải lại trang vẫn hiển thị danh sách trống. |
+| 8. Đang chờ duyệt | Gỡ điểm duyệt duy nhất ở Gmail, Canvas tự chuyển HITL sang Send. Sau khi duyệt chạy và dừng tại bảng, Query chặn sửa Filter. [Delete agent bị khóa](images/langgraph/assistant-locked.png) cho tới khi kết thúc lượt duyệt. |
+
+**Proactive** mặc định tắt, bật riêng trong Query của từng agent trên trình duyệt. [Gợi ý kiểm tra Match records](images/langgraph/assistant-proactive.png) dựa trên cấu trúc bản nháp và pha hiện tại. Có thể bỏ qua, áp dụng hoặc hoàn tác thay đổi vừa thực hiện. Trợ lý không ghi hình, thu âm hay tự phê duyệt.
+
+**Xóa agent** ở **Agents → 2D → … → Delete agent**. [Hộp thoại xác nhận](images/langgraph/agent-delete.png) nêu rõ phạm vi. Trên tài khoản dùng chung, việc xóa có hiệu lực với mọi người và không thể hoàn tác. Lịch dừng, dữ liệu nhập, phiên Query, workflow và lịch sử chạy bị xóa. Chứng từ hộp thư nội bộ được giữ riêng. Thử nghiệm PostgreSQL cô lập kiểm tra phân quyền theo tài khoản, giao dịch xóa, gửi lại cùng mã yêu cầu, gỡ tác vụ tiếp theo và chặn ghi hoặc chạy lại từ tab cũ.
+
+### Kết quả CI trên Google Cloud
+
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| API | 84 đạt. Một cảnh báo từ Starlette TestClient về `httpx` |
+| Frontend | 210 đạt trong 24 tệp |
+| Enterprise | 264 đạt |
+| Playwright HTTPS | 40 đạt trong 7,8 phút. Bỏ qua một ca dành cho trang private trên thiết bị di động |
+| Query dự phòng | 50/50 trên trình duyệt, p95 185,09 ms. Đây là một phần của Playwright, tắt API hỏi đáp để kiểm tra đường dự phòng |
+| Mermaid | Kết xuất thành công sơ đồ Query và kiểm tra sự hiện diện của Proactive, Apply và Gmail |
+
+CI nghiệm thu lúc 10:46 ICT. Trong lúc khởi động lại API staging, kiểm tra kết nối tạm thời nhận 502 rồi tự thử lại thành công với trạng thái `LIVE`. [Production](https://atoms-vnpt.duckdns.org/login) và [Studio test](https://studio-test.atoms-vnpt.duckdns.org/login) cùng bản ứng dụng `1129138bdca7b12020e1fd542c84177ae058ae18`, dùng hai cơ sở dữ liệu tách biệt. Cả hai trả HTTP 200 cho trang đăng nhập và Agents, HTTP 403 cho yêu cầu đọc workspace ẩn danh.
+
 <a id="workflow-assistant-qa"></a>
 
 ## Workflow Assistant và tài liệu chính sách ACB · 24/12/2026
