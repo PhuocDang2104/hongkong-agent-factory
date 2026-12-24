@@ -1,7 +1,7 @@
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, History, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from './language'
-import {recorderWorkspaceEnabled} from './deployment'
+import {recorderEnabled,recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
@@ -130,7 +130,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     {!hub&&<div className="sol-heading">
       <span className="sol-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
-      {close&&<>{recorderWorkspaceEnabled&&<a className="sol-home" href={home(language)}
+      {close&&<>{recorderEnabled&&<a className="sol-home" href={home(language)}
         title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
         <button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
         aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>

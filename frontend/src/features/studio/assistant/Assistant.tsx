@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Activity,ArrowLeft,ArrowUpRight,Bot,CircleDot,Database,FileVideo,LogIn,MessageCircle,
   MonitorUp,Moon,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
 import {LanguageProvider,LanguageSwitch,useLanguage} from '../language'
+import {recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
@@ -60,11 +61,11 @@ function Header({tab,dark,toggleTheme}:{tab:Tab;dark:boolean;toggleTheme:()=>voi
         <ArrowLeft/>Studio
       </a>
     </div>
-    <nav aria-label={t('Điều hướng chính','Main navigation')}>
+    {recorderWorkspaceEnabled&&<nav aria-label={t('Điều hướng chính','Main navigation')}>
       {([['home',MessageCircle,t('Trợ lý','Assistant')],['agents',Bot,t('Agent của tôi','My agents')],
         ['activity',Activity,t('Hoạt động','Activity')]] as const).map(([id,Icon,text])=>
         <a key={id} href={home(language,id)} aria-current={id===tab?'page':undefined}><Icon/>{text}</a>)}
-    </nav>
+    </nav>}
     <div className="pa-top-tools">
       <LanguageSwitch compact/>
       <button type="button" className="pa-theme" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
@@ -85,6 +86,18 @@ function Welcome(){
 
 function Shortcuts(){
   const {t,language}=useLanguage()
+  if(!recorderWorkspaceEnabled)return <div className="pa-shortcuts">
+    <a href={'/?view=canvas&lang='+language} aria-label={t('Mở Query','Open Query')}>
+      <i><MessageCircle/></i>
+      <span><b>{t('Mở Query','Open Query')}</b><small>{t('Tự viết yêu cầu trong dự án mới','Start a blank project in Studio')}</small></span>
+      <ArrowUpRight/>
+    </a>
+    <a href={'/?view=recorder&lang='+language}>
+      <i><MonitorUp/></i>
+      <span><b>Skill Recorder</b><small>{t('Dạy agent bằng thao tác mẫu','Teach an agent by example')}</small></span>
+      <ArrowUpRight/>
+    </a>
+  </div>
   return <div className="pa-shortcuts">
     <a className="pa-demo" href={workspace(language)}>
       <i><Play fill="currentColor"/></i>
@@ -126,6 +139,8 @@ function Hub({tab}:{tab:Tab}){
   const [failed,fail]=useState(false)
   const [attempt,retry]=useState(0)
   useEffect(()=>{
+    // Saved Recorder agents and their activity exist only in the isolated workspace.
+    if(!recorderWorkspaceEnabled)return
     let controller:AbortController|undefined
     function refresh(){
       if(document.hidden)return
@@ -155,9 +170,10 @@ function Hub({tab}:{tab:Tab}){
     <Header tab={tab} dark={dark} toggleTheme={toggleTheme}/>
     {tab==='home'?<main className="pa-desk">
       <SharedAssistant view={{page:'assistant',section:t('Trang trợ lý','Assistant home')}}
-        context={t('Trợ lý','Assistant')} adopt={next=>location.assign(draftCanvas(language,next))}
-        hub={{resume,greeting:<Welcome/>,shortcuts:<Shortcuts/>,tools:<TeachMenu/>,
-          recent:<>{issue}<Recent data={data} draft={active}/></>}}/>
+        context={t('Trợ lý','Assistant')} adopt={next=>location.assign(recorderWorkspaceEnabled
+          ?draftCanvas(language,next):openTool(language,'proposal'))}
+        hub={{resume,greeting:<Welcome/>,shortcuts:<Shortcuts/>,tools:recorderWorkspaceEnabled&&<TeachMenu/>,
+          recent:recorderWorkspaceEnabled&&<>{issue}<Recent data={data} draft={active}/></>}}/>
     </main>:<main className="pa-listing">
       {issue}
       {data?(tab==='agents'?<AgentList data={data} draft={active}/>:<ActivityList data={data}/>):
@@ -167,6 +183,7 @@ function Hub({tab}:{tab:Tab}){
 }
 
 export function Assistant(){
+  if(!recorderWorkspaceEnabled)return <LanguageProvider><Hub tab="home"/></LanguageProvider>
   const params=new URLSearchParams(location.search)
   const id=params.get('agent')
   const tab=params.get('tab')

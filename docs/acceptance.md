@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Pip và Query trên web công khai · 24/12/2026
+
+- Bản public dùng API chat hiện có. **Tạo agent** mở hội thoại mới, Pip trong thanh điều hướng mở lại hội thoại đang chọn. **Mở Query** đi thẳng đến Canvas trống. Workspace và kho agent của Recorder vẫn chỉ ở bản thử.
+- Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+
 ## Mô tả agent nhập liệu trong Canvas và Table
 
 Với hai cột “Mã hồ sơ” và “Hạn xử lý”, bản EN hiển thị “Tracks case IDs and due dates.” và bản VN hiển thị “Theo dõi mã hồ sơ và hạn xử lý.” Tên agent, tên cột tùy chỉnh và dữ liệu đã lưu được giữ nguyên.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { shot } from './session'
+import { newQuery, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -438,7 +438,7 @@ test('ACB agent graph links policies and a fresh Query can build an incident des
   await page.locator('[data-node="Source:TT-07"]').press('Enter')
   await expect(page.locator('.kg-view')).toContainText('TT-07')
   await shot(page,'acb-graph')
-  await page.getByRole('button',{name:'New Agent',exact:true}).click()
+  await newQuery(page)
   const query = page.getByLabel('Message Query')
   await query.fill('Create an agent to review P1 incidents')
   await query.press('Enter')
@@ -466,8 +466,7 @@ test('New Agent discusses before committing a draft and keeps history on the cor
       :{reply:'Blue light scatters more than red.'}})
   })
   await employee(page)
-  const start=page.getByRole('button',{name:'New Agent',exact:true})
-  await start.click()
+  await newQuery(page)
   const input=page.getByLabel('Message Query')
   const send=async(text:string)=>{
     await input.fill(text)
@@ -483,7 +482,7 @@ test('New Agent discusses before committing a draft and keeps history on the cor
   await send('Wait, why is the sky blue?')
   await expect(page.locator('.bubble.query').last()).toContainText('Blue light')
   expect(requests).toHaveLength(3)
-  await start.click()
+  await newQuery(page)
   await expect(page.locator('.query-draft-preview,.bubble')).toHaveCount(0)
   await select.selectOption(first)
   await expect(page.locator('.bubble.query')).toHaveCount(3)
@@ -497,7 +496,7 @@ test('Policy agent clarifies scope before build and opens a cited HTML checklist
   test.setTimeout(120000)
   await page.route('**/studio/assist',route=>route.fulfill({json:{reply:null}}))
   await employee(page)
-  await page.getByRole('button',{name:'New Agent',exact:true}).click()
+  await newQuery(page)
   const query=page.getByLabel('Message Query')
   await query.fill('tạo tôi 1 con agent tổng hợp chính sách ACB')
   await query.press('Enter')

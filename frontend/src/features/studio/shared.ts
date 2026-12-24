@@ -282,6 +282,9 @@ export class AccountStore {
     return result
   }
   refresh = () => { void this.drain() }
+  async waitForWrites() {
+    return (await Promise.all(this.pending.map(change => change.done))).every(Boolean)
+  }
   dismiss() { this.state = 'saved'; this.notify() }
   private onUnload = (e: BeforeUnloadEvent) => {
     if (this.pending.length) { e.preventDefault(); e.returnValue = true }

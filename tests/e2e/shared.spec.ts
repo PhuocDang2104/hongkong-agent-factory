@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { shot } from './session'
+import { newQuery, shot } from './session'
 
 const path = '/api/v1/studio/'
 const username = 'an.tm@acb.example'
@@ -99,7 +99,7 @@ test('Two independent browsers share saved agents, Query, Canvas, settings and A
     await b.getByLabel('Schedule',{exact:true}).selectOption('hourly')
     await button(b,'Save configuration').click()
     await expect(b.locator('.desk-summary')).toContainText('Next')
-    await button(a,'New Agent').click()
+    await newQuery(a)
     await a.getByLabel('Message Query').fill('Build an expense tracker')
     await button(a,'Send message').click()
     await expect(a.locator('.agent-settings')).toBeEnabled({timeout:35000})

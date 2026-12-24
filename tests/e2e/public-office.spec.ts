@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { shot } from './session'
+import { newQuery, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -132,7 +132,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await owen.getByRole('button',{name:'View profile'}).click()
   await expect(page.locator('.bio')).toContainText('Owen')
   await expect(page.locator('.bio .portrait')).toHaveAttribute('data-animal', 'Owl')
-  await page.getByRole('button', { name: 'New Agent', exact: true }).click()
+  await newQuery(page)
   await expect(page.getByRole('heading', { name: 'Build an agent' })).toBeVisible()
   await expect(page.getByLabel('Message Query')).toBeVisible()
   await shot(page, 'public-canvas')
@@ -168,4 +168,47 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page.locator('header .try[href="/login"]')).toBeVisible()
   expect(faults).toEqual([])
+})
+
+test('Public Pip hands only the edited brief to guest Query, once', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const unavailable:string[]=[]
+  page.on('request', r => {
+    if (/\/api\/pa\/learn\/(agents|workspace)/.test(r.url())) unavailable.push(r.url())
+  })
+  const brief='Tạo bảng báo giá gồm cột: Mã, Hạn, Giá'
+  const edited='Tạo bảng báo giá gồm cột: Mã hàng, Hạn trả lời, Đơn giá'
+  await page.route('**/api/pa/learn/chat', route => {
+    expect(route.request().postDataJSON().view).toMatchObject({page:'assistant',discovery:true})
+    return route.fulfill({json:{reply:'Kiểm tra lại yêu cầu nhé.',tools:[],memory:null,proposal:null,
+      discovery:{stage:'ready',choices:[],brief}}})
+  })
+  await page.goto('/?view=agents&mode=2d&lang=vi')
+  await page.locator('.create-agent-tile').press('Enter')
+  await expect(page.locator('.pa-greeting')).toBeVisible()
+  await expect(page.locator('.pa-shell a[href*="view=workspace"]')).toHaveCount(0)
+  await shot(page,'public-pip')
+  await page.setViewportSize({width:390,height:844})
+  const input=page.getByLabel('Nhắn trợ lý',{exact:true})
+  await input.fill('Tạo agent báo giá')
+  await input.press('Enter')
+  const review=page.getByLabel('Yêu cầu gửi Query',{exact:true})
+  await expect(review).toHaveValue(brief)
+  await review.fill(edited)
+  await shot(page,'public-pip-review-mobile')
+  await page.getByRole('button',{name:'Gửi sang Query'}).press('Enter')
+  const sent=page.locator('.bubble.you p')
+  await expect(sent).toHaveText([edited])
+  await expect(page.locator('.query-draft-preview')).toContainText('Đơn giá')
+  const project=new URL(page.url()).searchParams.get('project')
+  expect(project).toBeTruthy()
+  expect(decodeURIComponent(page.url())).not.toContain('báo giá')
+  await page.reload()
+  await expect(sent).toHaveText([edited])
+  await page.setViewportSize({width:1440,height:832})
+  await page.locator('.rail [data-page="Assistant"]').click()
+  await page.locator('.pa-project').click()
+  await expect(sent).toHaveText([edited])
+  expect(new URL(page.url()).searchParams.get('project')).toBe(project)
+  expect(unavailable).toEqual([])
 })

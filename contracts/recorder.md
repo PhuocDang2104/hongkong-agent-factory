@@ -90,17 +90,20 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   library survives service restarts in a dedicated Docker volume. Clearing browser storage
   loses the session key. Agent state never shares the public Studio database.
 
-## PA and Query on the isolated Studio test build
+## PA and Query on the public demo and isolated Studio test build
 
 * The blue Pip in Studio navigation opens the current personal conversation. New Agent and
   the create tile open a fresh PA chat. Existing projects keep their Query thread and revisions.
-  The entry points do not change private or other published builds.
+  On the public demo, /?view=pa and /?view=assistant use the existing public chat API.
+  Open Query goes directly to a blank Canvas. Skill Recorder opens the public recorder.
+  Workspace, saved Recorder agents and their activity remain exclusive to the isolated build.
+  Private, Enterprise and secondary origins keep their existing entry points.
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
   The response and each history entry may carry `discovery`. A clarify turn has up to three
   short suggested replies and an empty brief. A ready turn contains a single plain-text brief
   of up to 700 characters and no choices. Free conversation has no discovery action.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
-* The user may type their own answer, choose a response, demonstrate in an empty Workspace,
+* The user may type their own answer, choose a response, demonstrate in the test Workspace,
   or edit and explicitly send the reviewed brief. Only the reviewed, masked text enters a new
   Studio project. Never put prompts, memory or transcripts in the URL. Pending transfer is
   local to the browser tab and role. Reopening a completed transfer selects its project.

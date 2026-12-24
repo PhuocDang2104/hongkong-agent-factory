@@ -968,7 +968,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     margin-top: 0;
   }
   /* Dock the launcher beside the mobile navigation, clear of forms and cards. */
-  .studio:not(.with-drawer) .rail:not(:has([data-page="Assistant"])) { padding-right: 54px }
+  .studio:not(.with-drawer):has(.assistant-float) .rail { padding-right: 54px }
   .studio .work-window .assistant-float {
     position: fixed;
     right: 7px;

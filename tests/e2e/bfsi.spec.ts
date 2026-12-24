@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { shot } from './session'
+import { newQuery, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Never persist browser test data in the shared employee workspace.
@@ -36,7 +36,7 @@ async function runCards(page:Page, samples:string[]) {
   }
 }
 async function build(page:Page, prompt:string, title:string, expected:string) {
-  await page.getByRole('button',{name:'New Agent',exact:true}).click()
+  await newQuery(page)
   const input = page.getByLabel('Message Query')
   await input.fill(prompt)
   await input.press('Enter')

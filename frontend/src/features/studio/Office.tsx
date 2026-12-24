@@ -355,9 +355,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     route('canvas')
     show(query ? 'Query' : '')
   }
+  const visitPip = async (fresh: boolean) => {
+    // Pip opens a new document. Let the current project's queued changes finish first.
+    if (account && !await account.waitForWrites()) return
+    location.assign(home(language) + (fresh ? '&new=1' : ''))
+  }
   const create: typeof work.create = () => {
-    if (recorderWorkspaceEnabled) {
-      location.assign(home(language)+'&new=1')
+    if (recorderEnabled) {
+      void visitPip(true)
       return
     }
     returnToDesks(false)
@@ -607,8 +612,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
           {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
-            recorderWorkspaceEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
-              onClick={() => location.assign(home(language))}>
+            recorderEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
+              onClick={() => void visitPip(false)}>
               <Pip motion="idle" />
               <span>{t(captionVi, caption)}</span>
             </button>
@@ -831,7 +836,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             onClick={startChat}
           >
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
-            <span>{t('Trợ lý', 'Assistant')}</span>
+            <span>{recorderEnabled ? t('Hỏi về trang này', 'Ask about this page') : t('Trợ lý', 'Assistant')}</span>
           </button>}
         </div>
         {drawer === 'Services' && utility === 'database' && data.bank ? (
