@@ -15,7 +15,7 @@ Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-fact
 1. Mở **Agents → Supplier Status Tracker**. Vào Workflow Assistant và hỏi “Agent này là gì?”. Thử “Giới hạn 3 dòng”, sau đó “Clear all filters” để trở về bộ dữ liệu đầy đủ.
 2. Bấm **Preview**. Mở **Status sheet** đang sáng. Xem dòng `AR-26001` được giữ lại dù bản thẩm định trước từng đạt. Mở Sources để đối chiếu phiên bản hiện tại.
 3. Bấm **Approve & run**. Nếu có bước chờ duyệt, kiểm tra khung vàng trước khi tiếp tục. Bấm **Status sheet** để xem lại bảng và xác nhận soạn thư. Xác nhận này không ký hợp đồng.
-4. Bản nháp Gmail đầu tiên tự mở. Chuyển giữa hai nhà cung cấp, sửa một thư và từ chối một thư. Mặc định dùng **Approve draft**. Nếu cả hai bước có HITL, cần thêm **Approve delivery**. Khi chuyển điểm duyệt sang **Send**, dùng **Approve at Send**. Sau khi duyệt vẫn phải bấm **Send** riêng.
+4. Bản nháp Gmail đầu tiên tự mở. Chuyển giữa hai nhà cung cấp, sửa một thư và từ chối một thư. Mặc định dùng **Approve draft**. Nếu cả hai bước có HITL, cần thêm **Approve delivery**. Khi chỉ gắn HITL ở **Send**, dùng **Approve at Send**. Gỡ cả hai điểm duyệt vẫn yêu cầu xác nhận từng thư trong hộp thư. [Hướng dẫn hoàn tác và gỡ HITL](langgraph-factory.md#canvas-history). Sau khi duyệt vẫn phải bấm **Send** riêng.
 5. Xem **Activity** để đối chiếu số hồ sơ, số thư chờ và số thư đã gửi. Bấm bánh răng trong Workflow Assistant để bật lịch 08:00 ICT khi đã duyệt chạy. Lịch giữ các lượt còn chờ quyết định.
 
 ![Canvas trên cloud với bốn nguồn và bước Status sheet được đánh dấu](images/langgraph/supplier-canvas.png)

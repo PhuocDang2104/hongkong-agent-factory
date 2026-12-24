@@ -1,5 +1,58 @@
 # Nghiệm thu ATOMS
 
+<a id="canvas-history"></a>
+
+## Khôi phục Supplier Status Tracker và chỉnh sửa Canvas · 24/12/2026
+
+[Ứng dụng](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Commit `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
+
+### Khôi phục bản nháp dùng chung
+
+Trước khi sửa, nhánh Gmail drafts → Send bị tắt và có thêm bước Follow up sau Filter. [Phục hồi đúng **11 node và 10 kết nối**](images/langgraph/canvas-restored.png) bằng một lần ghi từ phiên bản 79 lên 80 của tài khoản Procurement. Bản cấu hình trở về luồng ban đầu, gồm VNPT Extract sau Ariba, VNPT Summary sau Mail inbox, HITL tại Status sheet và Gmail drafts. Đối chiếu dữ liệu trước và sau ghi xác nhận chỉ hai mục `supplierConfig`, `supplierPositions` thay đổi. Hội thoại, lịch chạy, lịch sử và các agent khác giữ nguyên. Lần kiểm tra lại ở phiên bản 81 giữ nguyên vị trí Filter mà người dùng vừa thay đổi. Không chạy workflow trên tài khoản dùng chung.
+
+### Phạm vi chỉnh sửa
+
+Trước đây, giao diện và hàm xóa khóa các node lõi vì trình chạy yêu cầu đủ dữ liệu và đầu ra. Bản mới tách điều kiện lưu bản nháp khỏi điều kiện chạy. Trên [Tracker](../frontend/src/features/studio/supplier/flow.ts), cờ `removed` ghi nhận các bước bị thiếu. [API](../backend/src/factory/domain/supplier.py) từ chối Preview và Run khi còn thiếu bước, kể cả khi gửi lệnh trực tiếp. Các bản nháp cũ không có trường này vẫn dùng được. Trên [workflow thường](../frontend/src/features/studio/pipeline.ts), chỉ gỡ node được chọn và cổng HITL gắn với nó, giữ các tác vụ lân cận cho người dùng nối lại.
+
+### Thao tác đã kiểm tra
+
+| Tác vụ | Kết quả |
+|---|---|
+| [Bấm chuột phải vào Gmail drafts](images/langgraph/canvas-node-actions.png) | Có Settings, Remove HITL, Disable step và Delete step. Tắt nhánh thư còn 9 node. Ctrl+Z khôi phục đủ 11 node và hai dây của nhánh. Ctrl+Shift+Z hoặc Ctrl+Y làm lại. |
+| Bấm chuột phải vào biểu tượng người rồi nhấn Delete | Chỉ gỡ HITL, không xóa node và không tạo điểm duyệt tại Send. Khi chọn chính node VNPT Extract rồi bấm Delete, Ariba nối trực tiếp sang Match records. Undo khôi phục cả node và các cạnh. |
+| [Bấm chuột phải vào vùng trống](images/langgraph/canvas-actions.png) | Mở Add skill, Undo, Redo, Fit workflow và Restore defaults. Bấm trái vào nền, node hay biểu tượng người đều không mở menu chỉnh sửa. Tạo một chỉnh sửa mới sau khi hoàn tác sẽ xóa nhánh Redo. |
+| Banking & finance watch | Thêm HITL ở Deduplicate, hoàn tác, làm lại, gỡ HITL thủ công. Xóa lần lượt đầu vào, đầu ra và Deduplicate, hoàn tác khôi phục đủ ba dây. |
+| Bảo vệ tác vụ khác | Phím tắt không ghi đè lịch sử trong ô nhập. Undo chỉ áp dụng cho bản nháp. Lịch sử tối đa 50 lần sửa được lưu trong bộ nhớ, mất khi tải lại trang. |
+
+### Kiểm tra tương thích
+
+Trong lần kiểm thử đầu, thanh công cụ có thêm hai nút Undo và Redo nên bài kiểm tra đếm ba nút thất bại. Lần sau, bốn tình huống SQ30, SQ31, SQ33 và SQ34 phát hiện xung đột giữa lệnh xóa một node với lệnh tắt và bật lại cả nhánh. CI tự quay lại bản đã duyệt ở cả hai lần. Bản sửa giữ **Remove Gmail** và **Remove the Mail inbox node** theo hành vi tắt nhánh đã có. **Delete Gmail drafts** hoặc **Delete step** chỉ xóa đúng mục đã chọn. Kỳ vọng của bộ 50 câu hỏi giữ nguyên.
+
+Khi đo trên cloud, chuột phải ban đầu xuyên qua dây và mở menu nền. Bản sửa giữ vùng nhận chuột cho dây, đo kích thước bảng trước khi vẽ và kiểm tra bằng cách bấm đúng trung điểm trên trình duyệt.
+
+### Lưu và đồng bộ
+
+- [Xóa Risk platform](images/langgraph/canvas-restore-risk.png), tải lại và kiểm tra còn đúng 10 node. [Add skill → Restore steps](images/langgraph/canvas-pick-restore.png) trả bước này về và mở lại Preview. Xóa Gmail drafts riêng vẫn giữ Send.
+- Xóa lần lượt cả 11 node của Tracker và cả 4 node của Banking & finance watch trong hai phiên kiểm thử riêng. Mỗi bản nháp trống vẫn mở lại được. **Restore defaults** lấy lại cả hai workflow. Trên Tracker, Undo về 0, Ctrl+Y trở lại 11.
+- [Nhấn giữ trên màn hình 390 × 844](images/langgraph/canvas-mobile-menu.png), tắt nhánh Gmail, Undo, Redo, tải lại và [bật lại qua Add skill](images/langgraph/canvas-mobile-return.png). Chạm ngắn không mở bảng chỉnh sửa.
+- Hai trình duyệt cùng mở một bản nháp. Khi trình duyệt thứ hai thêm Deduplicate, trình duyệt thứ nhất cập nhật và xóa lịch sử cũ. Undo không ghi đè bản sửa của đồng đội.
+- Kéo Top 3 vào Canvas rồi hoàn tác và làm lại theo từng thao tác. Bấm phải vào đường Filter → Status sheet và xóa để khóa Preview, sau đó hoàn tác để khôi phục đường nối. Ở workflow thường, chọn Disconnect trên dây giữ nguyên cả hai đầu.
+- Gỡ HITL ở Status sheet và Gmail drafts, tải lại, kiểm tra 10 hồ sơ và tạo 6 bản nháp nội bộ. Cả 6 đều ở trạng thái chờ duyệt.
+
+**Phê duyệt** · Từ bản này các điểm HITL trên Status sheet, Gmail drafts và Send độc lập. Việc tự chuyển điểm duyệt được ghi nhận ở bản `195c4c6` phía dưới đã được thay thế. Khi gỡ HITL trên bảng, người dùng kiểm tra bảng ngay trong Preview. Mỗi lượt theo lịch vẫn phải kiểm tra bảng mới. Mỗi thư cần người duyệt nội dung và bấm Send riêng trong hộp thư nội bộ. Dữ liệu kiểm thử dùng các phiên cô lập với dữ liệu tổng hợp.
+
+### Kết quả trên phuoc-web-vm
+
+| Phạm vi | Kết quả |
+|---|---|
+| API, frontend, Enterprise | 96, 214 và 264 bài đạt. TypeScript, lint và build thành công. |
+| Playwright công khai | 43 đạt, 0 lỗi. Bỏ qua 1 bài chỉ áp dụng cho trang nội bộ. [Tracker](../tests/e2e/supplier.spec.ts) và [workflow thường](../tests/e2e/acb.spec.ts) đều kiểm tra xóa, nối và hoàn tác. |
+| Query dự phòng | 50/50 ở mức hàm, p95 0,95 ms. 50/50 trong trình duyệt, p95 300,34 ms. [Bài đo](../tests/e2e/supplier-prompts.spec.ts) tắt câu trả lời của mô hình để kiểm tra xử lý lệnh cố định. Số liệu này không đo tốc độ mô hình. |
+| Đối chiếu sau triển khai | 7/7 tình huống đạt, gồm 1 lần đọc tài khoản chung và 6 tình huống cô lập. |
+| Tài liệu | Sơ đồ Mermaid 72 dòng trong phần [Supplier Status Tracker](langgraph-factory.md#supplier-query) dựng được SVG. |
+
+CI xác nhận phiên bản ứng dụng `963656f` lúc 11 giờ 46 phút ngày 24/12/2026 (ICT). [Production](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) và [test](https://studio-test.atoms-vnpt.duckdns.org/?view=agents&mode=2d) chạy cùng bản `33ea79d36706168ffaacf7e32a4ff4fc81a38073`. Cả hai trả HTTP 200 cho trang đăng nhập và danh sách, HTTP 403 khi truy cập workspace chưa đăng nhập. Dữ liệu và phiên đăng nhập vẫn tách riêng.
+
 <a id="canvas-edits"></a>
 
 ## Sửa Canvas bằng Workflow Assistant, Proactive và xóa agent · 24/12/2026
