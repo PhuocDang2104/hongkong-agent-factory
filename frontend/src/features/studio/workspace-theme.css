@@ -1,6 +1,6 @@
 /* Keep the workspace backdrop separate from the lighter icon and input fills. */
 .studio, .pa-shell[data-tab], #root > .lr-app {
-  --workspace-bg: #ebebee;
+  --workspace-bg: #efeff2;
 }
 .studio.evening, .pa-shell[data-theme=dark] {
   --workspace-bg: var(--page);

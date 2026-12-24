@@ -1,5 +1,5 @@
 import { useCanvasActions } from './CanvasActions'
-import { WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
+import { WorkflowGrid, WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
 import { CanvasStart } from './CanvasStart'
 import { RunDocument } from './RunDocument'
 import { InputDialog } from './InputDialog'
@@ -11,7 +11,6 @@ import { builtInLabel } from './presets'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   ReactFlow,
-  Background,
   BaseEdge,
   getBezierPath,
   Handle,
@@ -654,7 +653,7 @@ function Editor({
                 replace({ ...graph, edges: [...graph.edges, wire(from, to)] }, false)
             }}
           >
-            <Background gap={22} size={1.3} color="var(--flow-dot)" />
+            <WorkflowGrid />
           </ReactFlow>
           {context.popup}
           {!panel && !hiddenPanel && nodes.length > 1 && (

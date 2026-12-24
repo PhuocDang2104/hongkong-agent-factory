@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Lưới chấm workflow · Kiểm tra local 24/12/2026
+
+- Chrome hiển thị nền `#efeff2` trên Skills & tools và canvas. Lưới chấm dùng `#a4a8b2` ở chế độ sáng. Chế độ tối giữ nền `#060606` và màu chấm `#323238`.
+- Kiểm tra workflow mẫu Agentic AI signals ở 1645 × 922 và 390 × 844. Sau khi thu nhỏ đến mức tối thiểu rồi chọn Fit workflow, bốn node và ba đường nối vẫn đúng vị trí. Đường kính chấm nhỏ nhất là 1,2 px. Đã kiểm tra thêm canvas trống, TypeScript và ESLint trên các tệp đã sửa.
+
 ## Canvas tạo agent và chỉnh workflow · Kiểm tra local 24/12/2026
 
 - Dùng chung thanh công cụ, vùng workflow, các nút zoom và Run. Kiểm tra bằng Chrome cho thấy vị trí và kích thước của thanh công cụ, Add skill, canvas, zoom, Run, Query và ô nhập giữ nguyên khi tạo Expense tracker. Khi chưa có workflow, Run bị khóa.

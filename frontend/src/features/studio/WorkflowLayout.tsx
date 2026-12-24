@@ -1,9 +1,19 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { Background, useStore } from '@xyflow/react'
 import { ChevronLeft, CirclePlay, Maximize, Minus, Plus, RotateCcw, Shapes, Sparkles } from 'lucide-react'
 import { HistoryControls, type CanvasHistory } from './CanvasActions'
 import { useLanguage } from './language'
 
 export type WorkflowBack = { label: string; short: string; go: () => void }
+
+export function WorkflowGrid() {
+  const zoom = useStore(state => state.transform[2])
+  // Keep dots on the same grid, skipping alternate rows and columns as the view shrinks.
+  const gap = zoom < 0.3 ? 88 : zoom < 0.6 ? 44 : 22
+  // React Flow multiplies the supplied diameter by zoom.
+  const diameter = Math.max(1.2, 1.8 * Math.sqrt(zoom))
+  return <Background gap={gap} size={diameter / zoom} color="var(--flow-dot)" />
+}
 
 type Toolbar = CanvasHistory & {
   back: WorkflowBack

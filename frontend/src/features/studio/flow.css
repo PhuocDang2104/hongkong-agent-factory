@@ -74,7 +74,7 @@
 }
 .workflow-editor {
   container: workflow / inline-size;
-  --flow-dot: var(--grip);
+  --flow-dot: #a4a8b2;
   --board: var(--workspace-bg);
   flex: 1;
   min-width: 0;

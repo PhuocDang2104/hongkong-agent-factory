@@ -1,9 +1,10 @@
 import { deleteTrackerNode, hasReview, restoreTrackerNode, setReview } from './flow'
 import { defaults } from './types'
 import { useCanvasActions, type CanvasHistory } from '../CanvasActions'
+import { WorkflowGrid } from '../WorkflowLayout'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  Background, BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
+  BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
   type Edge, type EdgeProps, type Node, type NodeProps, type ReactFlowInstance, type XYPosition,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -409,7 +410,7 @@ export function SupplierCanvas({
           onPositions({ ...positions, [node.data.id]: node.position })
         }}
       >
-        <Background color="var(--flow-dot)" gap={22} size={1}/>
+        <WorkflowGrid />
       </ReactFlow>}
       {context.popup}
     </div>
