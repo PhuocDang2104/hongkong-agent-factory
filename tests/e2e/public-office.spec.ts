@@ -117,7 +117,16 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   await shot(page, 'public-street')
   await page.getByRole('button', { name: 'Archive', exact:true }).click()
-  await page.locator('.archive-views').getByRole('button',{name:'Workers'}).click()
+  const archiveTabs = page.getByRole('group', {name:'Archive views'})
+  const factoryPosition = await archiveTabs.boundingBox()
+  expect(factoryPosition).toMatchObject({x:original!.x, y:original!.y})
+  for (const name of ['Activity', 'Workers']) {
+    const tab = archiveTabs.getByRole('button',{name,exact:true})
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-pressed','true')
+    await expect(page.locator('.page-archive')).toBeVisible()
+    expect(await archiveTabs.boundingBox()).toEqual(factoryPosition)
+  }
   const owen = page.locator('.agent-record').filter({hasText:'Owen'})
   await owen.locator('summary').click()
   await owen.getByRole('button',{name:'View profile'}).click()

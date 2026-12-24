@@ -636,10 +636,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
         </nav>
         <div className="work-window">
-          {page === 'Agents' && (
+          {(page === 'Agents' || page === 'Archive') && (
             <div className="tools top scene-views">
-              <AgentDimensions three={!flat} change={dimension}/>
-              {flat && <AgentViewPicker view={listView} change={setList}/>}
+              {page === 'Archive' ? (
+                <ArchiveTabs index={archiveView} change={archive}/>
+              ) : (
+                <>
+                  <AgentDimensions three={!flat} change={dimension}/>
+                  {flat && <AgentViewPicker view={listView} change={setList}/>}
+                </>
+              )}
             </div>
           )}
           {page === 'Office' && flat && !editor && !server.active && (
@@ -747,9 +753,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   </button>
                 </div>
               )}
-              {view === 'floor' && <div className="tools top scene-views">
-                <ArchiveTabs index="Factory" change={archive}/>
-              </div>}
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && !side && !notice && ops.desks.length > 0 && (
                 <div className="desk-shortcuts" role="group" aria-label={t('Mở workflow theo bàn', 'Open workflow by desk')}>
@@ -817,7 +820,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               quality={quality} setQuality={setQuality} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
-              view={listView} index={archiveView} archive={archive} />
+              view={listView} index={archiveView} />
           )}
           {!recorderWorkspaceEnabled && <button
             className="assistant-float"

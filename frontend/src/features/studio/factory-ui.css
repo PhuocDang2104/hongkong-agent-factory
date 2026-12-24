@@ -150,7 +150,7 @@
   z-index: 4;
 }
 .scene-views ~ .scene-shell { grid-area: 1 / 1 / -1 }
-.scene-views ~ .page-agents { grid-area: 2 / 1 }
+.scene-views ~ .workspace { grid-area: 2 / 1 }
 .studio .world .tag {
   border-radius: 999px;
   box-shadow: 0 2px 5px #16181d16, 0 5px 14px #16181d15;
@@ -320,5 +320,5 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
 }
 @media (max-width: 380px) {
   .studio > header .brand .wordmark { display: none }
-  .studio .scene-views .archive-views button, .studio .page-archive .archive-views button { padding-inline: 5px; font-size: 10.5px }
+  .studio .scene-views .archive-views button { padding-inline: 5px; font-size: 10.5px }
 }

@@ -89,7 +89,6 @@
 .studio .work-tools .bank-toggle span:first-of-type,
 .studio .work-tools .bank-toggle small { display:none }
 .studio .page-archive .work-tools { display:flex; flex-wrap:wrap; gap:10px; padding-block:13px }
-.studio .page-archive .work-tools .archive-views { margin:0 }
 .studio .agent-dimensions button:focus-visible,.studio .archive-views button:focus-visible {
   outline:2px solid var(--primary); outline-offset:1px;
 }
@@ -142,6 +141,5 @@
 @media(max-width:490px) {
   .studio > header .languages button { min-width:30px; padding-inline:5px }
   .studio > header .query-trigger { padding:0; width:34px }
-  .studio .page-archive .work-tools .archive-views { width:100%; justify-content:space-between }
   .studio .scene-views .archive-views button { font-size:11px; padding-inline:7px }
 }

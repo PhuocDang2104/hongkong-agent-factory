@@ -12,6 +12,12 @@ Nút 3D/2D giữ nguyên vị trí ở góc trên trái và kích thước của
 
 Đã đo trên Chrome ở bản xem trước local với dữ liệu mẫu. Tọa độ và kích thước trùng khớp trước và sau khi đổi chế độ ở các chiều rộng 320, 390, 700, 750, 768, 1440 và 1536 px. Đã thử chuyển bằng Enter và phím cách, đổi ngôn ngữ VN/EN và cuộn danh sách. [Kiểm thử giao diện công khai](../tests/e2e/public-office.spec.ts) so sánh vị trí và kích thước của nút trước và sau khi chuyển từ 3D sang 2D.
 
+## Thanh chuyển tab trong Kho lưu trữ · 24/12/2026
+
+Các tab Agentic Factory, Nhân sự và Hoạt động dùng chung một thanh ở góc trên trái. Khi xem Nhân sự hoặc Hoạt động, người dùng vẫn chọn được agent và phiên bản dưới thanh này.
+
+Đã kiểm tra bản xem trước trên Chrome bằng tiếng Việt và tiếng Anh ở các chiều rộng 320, 375, 390, 700, 750, 768, 1440 và 1536 px. Thanh giữ nguyên vị trí và kích thước khi đổi tab bằng bàn phím và khi cuộn nội dung. [Kiểm thử trên trang công khai](../tests/e2e/public-office.spec.ts) so sánh vị trí thanh với nút 3D/2D và kiểm tra kích thước trên cả ba tab.
+
 ## Thông báo song ngữ · 24/12/2026
 
 Thông báo dùng ngôn ngữ đang chọn để hiển thị tên mẫu, trạng thái và kết quả đã lưu. Chuyển VN/EN khi đang mở bảng giữ nguyên số chưa đọc và tên do người dùng đặt. Mỗi mẫu thông báo cần cả hai bản dịch. Nếu máy chủ gửi loại kết quả mới, bảng hiển thị câu ngắn theo trạng thái. Người dùng có thể mở lịch sử để xem chi tiết gốc.

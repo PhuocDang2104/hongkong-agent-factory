@@ -229,9 +229,8 @@ export function ArchiveTabs({index, change}: {index:ArchiveView; change:(view:Ar
   </div>
 }
 
-export function DirectoryPage({ page, filter, view, index, archive, ...actions }: Actions & {
-  page:'Agents'|'Archive'; filter:string; view:AgentView
-  index:ArchiveView; archive:(index:ArchiveView)=>void
+export function DirectoryPage({ page, filter, view, index, ...actions }: Actions & {
+  page:'Agents'|'Archive'; filter:string; view:AgentView; index:ArchiveView
 }) {
   const { vi, t } = useLanguage()
   const server = useServer()
@@ -242,12 +241,7 @@ export function DirectoryPage({ page, filter, view, index, archive, ...actions }
       <div className="work-tools">
         <h2>{page === 'Agents' ? t('Agent của tôi', 'My agents') : t('Kho lưu trữ', 'Archive')}</h2>
         <span className="flex" />
-        {page === 'Archive' && (
-          <>
-            <ArchiveTabs index={index} change={archive}/>
-            {!server.active && <SessionSelect work={work} />}
-          </>
-        )}
+        {page === 'Archive' && !server.active && <SessionSelect work={work} />}
         {page === 'Agents' && work.bank && <BankLibrary bank={work.bank} />}
       </div>
       {page === 'Agents' && view === 'Graph' ? (

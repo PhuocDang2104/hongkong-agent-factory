@@ -286,16 +286,12 @@ html[lang=vi] .studio .languages .thumb { transform: none }
 @media (min-width: 701px) {
   .work-window:has(.assistant-float) .work-scroll { padding-bottom: 86px; scroll-padding-bottom: 86px }
 }
-.page-archive .archive-views { margin-right: 8px }
 @container workspace (max-width: 540px) {
-  .page-archive .archive-views { margin-right: 0 }
   .page-archive .work-tools .download span { display: none }
 }
 @container workspace (max-width: 370px) {
   .page-archive .work-tools { gap: 4px; padding-inline: 10px }
   .page-archive .work-tools h2 { font-size: 14px }
-  .page-archive .archive-views button { padding-inline: 6px }
-  .page-archive .archive-views svg { display: none }
 }
 .rail button[aria-current]::after {
   top: 8px;
