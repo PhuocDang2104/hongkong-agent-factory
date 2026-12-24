@@ -1,3 +1,26 @@
+import type { Field } from './composer'
+
+// Match the register prompts in either language. Only the summary uses plural nouns.
+const trackedFields = [
+  ['mã hồ sơ', 'case id', 'case IDs'],
+  ['hạn xử lý', 'due date', 'due dates'],
+  ['người phụ trách', 'owner', 'owners'],
+  ['tên', 'name', 'names'],
+  ['ngày', 'date', 'dates'],
+  ['trạng thái', 'status', 'statuses'],
+  ['ghi chú', 'notes', 'notes'],
+]
+const fieldLists = { vi: new Intl.ListFormat('vi'), en: new Intl.ListFormat('en') }
+
+export function trackingDescription(fields: readonly Field[], vi: boolean) {
+  const names = fields.slice(0, 3).map(({ name }) => {
+    const key = name.trim().normalize().toLowerCase()
+    const term = trackedFields.find(([vn, en]) => key === vn || key === en)
+    return term ? term[vi ? 0 : 2] : name
+  })
+  return (vi ? 'Theo dõi ' + fieldLists.vi.format(names) : 'Tracks ' + fieldLists.en.format(names)) + '.'
+}
+
 // Known labels in the synthetic ACB edition. Keep original record keys, evidence and feed text intact.
 const requests = new Map([
   ['Mở rộng lưu trữ S3', 'S3 storage expansion'], ['Gia hạn kết nối DR', 'DR connectivity renewal'],

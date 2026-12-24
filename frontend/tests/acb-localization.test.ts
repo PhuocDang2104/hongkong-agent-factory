@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { reportFor, reportLabelsFor, reports, type Report } from '../src/features/studio/bank'
 import { templates } from '../src/features/studio/bfsi'
-import { template } from '../src/features/studio/composer'
+import { fieldsFor, template } from '../src/features/studio/composer'
 import type { Session } from '../src/features/studio/factory'
 import { agentName, runNotice, serverNotice } from '../src/features/studio/notificationCopy'
 import { supplierId } from '../src/features/studio/supplier/types'
 import { defaultWorkflow, initialRecord, type Desk } from '../src/features/studio/operations'
 import { builtInLabel, deskPresets, presetIO, receiptSummary, sessionMessage, sessionRequest, sessionTitle } from '../src/features/studio/presets'
-import { requestLabel, resultLine } from '../src/features/studio/recordCopy'
+import { requestLabel, resultLine, trackingDescription } from '../src/features/studio/recordCopy'
 import { staff } from '../src/features/studio/employee'
 import { systemCopy } from '../src/features/studio/systemCopy'
 import { promptChange, radar } from '../src/features/studio/pipeline'
@@ -26,6 +26,21 @@ const personas = [
 ] as const
 
 describe('ACB workspace localization', () => {
+  it('switches the saved register description without renaming the fields', () => {
+    const fields = fieldsFor('Mã hồ sơ, Hạn xử lý')
+    const original = structuredClone(fields)
+    expect(trackingDescription(fields, false)).toBe('Tracks case IDs and due dates.')
+    expect(trackingDescription(fields, true)).toBe('Theo dõi mã hồ sơ và hạn xử lý.')
+    expect(fields).toEqual(original)
+  })
+
+  it('recognizes the English prompt and preserves custom labels and the three-field limit', () => {
+    expect(trackingDescription(fieldsFor('Case ID, Due date, Owner'), true))
+      .toBe('Theo dõi mã hồ sơ, hạn xử lý và người phụ trách.')
+    const fields = fieldsFor('Người phụ trách, SLA, Mã hồ sơ ACB, Ghi chú')
+    expect(trackingDescription(fields, false)).toBe('Tracks owners, SLA, and Mã hồ sơ ACB.')
+  })
+
   for (const { role, tasks, names } of personas) {
     it(role + ' localizes all saved defaults and switches back without rewriting the session', () => {
       const presets = deskPresets(tasks)

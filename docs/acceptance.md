@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Mô tả agent nhập liệu trong Canvas và Table
+
+Với hai cột “Mã hồ sơ” và “Hạn xử lý”, bản EN hiển thị “Tracks case IDs and due dates.” và bản VN hiển thị “Theo dõi mã hồ sơ và hạn xử lý.” Tên agent, tên cột tùy chỉnh và dữ liệu đã lưu được giữ nguyên.
+
+Thẻ và bảng dùng chung phần mô tả. [Kiểm thử chuyển ngôn ngữ](../frontend/tests/acb-localization.test.ts) kiểm tra cả hai chiều dịch, tên cột tùy chỉnh và giới hạn ba cột trong mô tả.
+
 ## Thông báo song ngữ · 24/12/2026
 
 Thông báo dùng ngôn ngữ đang chọn để hiển thị tên mẫu, trạng thái và kết quả đã lưu. Chuyển VN/EN khi đang mở bảng giữ nguyên số chưa đọc và tên do người dùng đặt. Mỗi mẫu thông báo cần cả hai bản dịch. Nếu máy chủ gửi loại kết quả mới, bảng hiển thị câu ngắn theo trạng thái. Người dùng có thể mở lịch sử để xem chi tiết gốc.

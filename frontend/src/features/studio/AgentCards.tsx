@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
 import { RunDocument } from './RunDocument'
-import { resultLine } from './recordCopy'
+import { resultLine, trackingDescription } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
@@ -59,9 +59,8 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
       : vi ? 'Tìm tin mới từ các nguồn đã chọn và loại bỏ tin trùng lặp.' : 'Finds new headlines in the selected feeds and removes repeats.' }
   if (action === 'package')
     return { from: FileText, to: Package, hue: 194, description: vi ? 'Đóng gói phiên bản mới nhất để dùng ngoại tuyến.' : 'Packages the latest version as an offline application.' }
-  const fields = spec.fields.slice(0, 3).map(f => f.name).join(', ')
   const description = skills.length ? (vi ? 'Xử lý dữ liệu bằng ' : 'Processes records with ') + skills.slice(0, 3).map(skill => pickName(skill, vi)).join(', ') + '.'
-    : (vi ? 'Theo dõi ' : 'Tracks ') + fields + '.'
+    : trackingDescription(spec.fields, vi)
   if (/\b(stt|tts|conversation|audio|voice|calls?|cuoc goi)\b/.test(text))
     return { from: AudioLines, to: NotebookText, hue: 264, description }
   if (/payment|bank|thanh toan|reconcil|ngan hang/.test(text))
