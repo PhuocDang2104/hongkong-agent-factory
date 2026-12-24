@@ -164,6 +164,14 @@ test('Archive opens the factory, lists workers and activity and keeps the select
   const rail = page.locator('.rail')
   await expect(rail.locator('button')).toHaveCount(5)
   await expect(rail.locator('[aria-label="Archive"] + button')).toHaveAccessibleName('Settings')
+  const archive = rail.locator('[data-page="Archive"]')
+  await expect(archive).toBeInViewport()
+  expect(await archive.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    const above = el.previousElementSibling!.getBoundingClientRect()
+    const below = el.nextElementSibling!.getBoundingClientRect()
+    return rect.top - above.bottom > below.top - rect.bottom
+  })).toBe(true)
   await expect(rail.locator('[aria-label="Workers"],[aria-label="Activity"]')).toHaveCount(0)
   await button(page, 'Archive').click()
   await expect(page).toHaveURL(/view=archive/)

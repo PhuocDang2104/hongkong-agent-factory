@@ -263,7 +263,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
   height: 20px;
   display: block;
 }
-.rail button[data-page="Settings"] {
+.rail button[data-page="Archive"] {
   margin-top: auto;
 }
 .studio .assistant-float {
@@ -968,7 +968,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     z-index: 6;
     border-top: 1px solid var(--edge);
   }
-  .rail button[data-page="Settings"] {
+  .rail button[data-page="Archive"] {
     margin-top: 0;
   }
   /* Dock the launcher beside the mobile navigation, clear of forms and cards. */
