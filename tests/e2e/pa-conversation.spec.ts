@@ -114,7 +114,7 @@ test('general real Canvas dialogue, knowledge and tools through Recorder',async(
   await shot(p,'conversation-lookup')
   const source=await ask(p,'Tra API Google Sheets mẫu giúp mình. Hóa đơn của PO-008 chênh bao nhiêu đồng so với đơn mua?')
   expect(source.tools.map((tool:{name:string})=>tool.name)).toContain('read_connector')
-  expect(source.reply).toMatch(/(1|một)\s*(đồng|VND|đ)/i)
+  expect(source.reply).toMatch(/\b80[.,\s]?000\b|tám mươi (?:nghìn|ngàn)/i)
   expect(await workspace(p)).toEqual({draft:null,job:null})
   await shot(p,'conversation-connector')
 })

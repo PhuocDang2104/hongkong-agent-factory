@@ -1,17 +1,24 @@
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, History, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from './language'
+import {recorderWorkspaceEnabled} from './deployment'
+import {Pip} from './recorder/workspace/Pip'
+import {draftCanvas,home} from './assistant/agents'
+import {ProjectBrief} from './assistant/ProjectBrief'
+import {projectUrl} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {useConversation, type AppView, type ChatTurn} from './conversation'
-import {nameOf, describe, type Draft} from './recorder/learn/contracts'
+import {explain} from './assistant/workflow'
+import {nameOf, sameRevision, type Draft, type Revision} from './recorder/learn/contracts'
 import {Dictation, ReadAloud} from './recorder/learn/Voice'
 import {agentGuide, describeView, type AgentView} from './agentGuide'
 import {dismissDialog} from './factoryMotion'
 import './shared-assistant.css'
 
 type Talk=ReturnType<typeof useConversation>
-type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean
+type HomeParts={greeting:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}}
+type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean;hub?:HomeParts
   lock?:(busy:boolean)=>void;extra?:ReactNode;draft?:Draft|null;intro?:string;close?:()=>void;bank?:Bank}
 
 function Controls({chat}:{chat:Talk}){
@@ -61,7 +68,7 @@ function Options({turn,chat,disabled}:{turn:ChatTurn;chat:Talk;disabled:boolean}
     {action&&<section className="sol-offer">
       <small>{t('Xem trước','Preview')} · {nameOf(t,action.program.source)} · {action.count} {t('dòng','rows')}</small>
       <strong>{action.title}</strong>
-      <ol>{action.program.steps.map((s,i)=><li key={i}>{nameOf(t,s.skill)} · {describe(s,t)}</li>)}</ol>
+      <ol>{action.program.steps.map((s,i)=><li key={i}>{nameOf(t,s.skill)} · {explain(s,t,action.program.source==='orders')}</li>)}</ol>
       {action.replaces&&<p>{action.phase?
         t('Thay bản nháp sẽ đặt lại lượt duyệt và kiểm thử hiện tại.','Replacing this draft resets its review and test results.'):
         t('Thao tác này thay bản nháp hiện tại.','This will replace your current draft.')}</p>}
@@ -77,46 +84,70 @@ function Options({turn,chat,disabled}:{turn:ChatTurn;chat:Talk;disabled:boolean}
 
 function ToolUse({turn}:{turn:ChatTurn}){
   const {t}=useLanguage()
-  const tools=turn.tools.filter(tool=>tool.name!=='suggest_memory')
+  const tools=turn.tools.filter(tool=>tool.name!=='suggest_memory'&&tool.name!=='prepare_query')
   if(!tools.length)return null
   const labels:Record<string,string>={
     read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
     graph_details:t('Tra graph','Graph lookup'),read_connector:t('API mẫu','Sample API'),
     propose_workflow:t('Kiểm tra bản nháp','Draft check')}
   return <div className="sol-sources">{tools.map((tool,i)=><small key={i}>
-    {labels[tool.name]}{tool.source?' · '+tool.source:''}
+    {labels[tool.name]}{tool.source?' · '+nameOf(t,tool.source):''}
     {tool.count!==null?' · '+tool.count+' '+t('dòng','rows'):''}</small>)}</div>
 }
 
-export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank}:Props){
+export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank,hub}:Props){
   const {t,language,vi,setLanguage}=useLanguage()
-  const chat=useConversation(language,t,view,adopt,lock,bank)
+  const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank)
   const {thread,turns,problem,text,write,ask,pending}=chat
   const busy=!!disabled||chat.busy||chat.stale
   const canvas=view.page==='canvas'
+  const fresh=useRef(!!hub&&new URLSearchParams(location.search).get('new')==='1')
+  useLayoutEffect(()=>{
+    if(!fresh.current)return
+    fresh.current=false
+    const url=new URL(location.href)
+    url.searchParams.delete('new')
+    history.replaceState(history.state,'',url)
+    chat.start()
+  },[chat])
   const title=t('Trợ lý cá nhân','Personal assistant')
   const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
   const draftHint=draft?.suggestion
-  return <div className="sol-chat">
-    <div className="sol-heading">
-      <span className="sol-spark"><Sparkles/></span>
+  const idle=!!hub&&!turns.length&&!pending&&!problem
+  const starters=view.page==='agent'||view.page==='proposal'?[
+    t('Giải thích quy trình này','Explain this workflow'),
+    view.receipt||view.page==='proposal'?t('Kết quả có gì cần chú ý?','What stands out in these results?'):
+      t('Mình có thể chạy thử như thế nào?','How can I try a run?'),
+    t('Nếu đổi dữ liệu thì điều gì sẽ thay đổi?','What changes with different inputs?')
+  ]:view.page==='workspace'?[
+    t('Mình đang ở bước nào?','Which step am I on?'),
+    t('Làm sao để dạy bằng thao tác?','How do I teach by doing?'),
+    t('Gợi ý một truy vấn để thử trong Database','Suggest a query to try in Database')
+  ]:[t('Mình đang ở đâu trong ứng dụng?','Where am I in the app?'),
+    t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
+    t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')]
+  return <div className={'sol-chat'+(hub?' pa-conversation':'')} data-idle={idle}>
+    {!hub&&<div className="sol-heading">
+      <span className="sol-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
-      {close&&<><button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
+      {close&&<>{recorderWorkspaceEnabled&&<a className="sol-home" href={home(language)}
+        title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
+        <button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
         aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
         <button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button></>}
-    </div>
-    <Controls chat={chat}/>
+    </div>}
+    {(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat}/>}
     <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>
       {extra}
       {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
         {t('Mở Skill Recorder','Open Skill Recorder')}<ArrowUpRight/></a>}
-      {!turns.length&&!draftHint&&<div className="sol-welcome">
+      {canvas&&recorderWorkspaceEnabled&&<a href={'/?view=workspace&lang='+language} className="sol-link">
+        {t('Xem PA thao tác trong Workspace','Watch PA in Workspace')}<ArrowUpRight/></a>}
+      {!hub&&!turns.length&&!draftHint&&<div className="sol-welcome">
         <h2>{greeting}</h2>
         <p>{t('Bạn có thể hỏi chuyện, tra dữ liệu hoặc cùng mình xây một quy trình.',
           'Ask me a question, look up data or work through a new workflow.')}</p>
-        {[t('Mình đang ở đâu trong ứng dụng?','Where am I in the app?'),
-          t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
-          t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')].map(q=>
+        {starters.map(q=>
           <button key={q} disabled={busy} onClick={()=>{write(q);chat.input.current?.focus()}}>{q}<ArrowUpRight/></button>)}
       </div>}
       {draftHint&&<div className="sol-context">
@@ -129,32 +160,44 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         <p className="sol-user">{item.user}</p>
         <ToolUse turn={item}/>
         <div className="sol-answer"><ChatReply text={item.reply}/></div>
+        {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
+          {t('Mở dự án trong Query','Open project in Query')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
+          {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
+            disabled={busy} reply={ask} send={brief=>chat.openQuery(item,brief)}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
+          {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
+            <a className="sol-link pa-reopen" href={hub.resume.href}>
+              {hub.resume.saved?t('Mở agent đã lưu','Open saved agent'):t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight/></a>}
           {!canvas&&item.reply.length<=750&&<ReadAloud disabled={busy} text={item.reply}/>}
         </>}
       </div>)}
-      {pending&&<div role="status" className="sol-wait"><span/>{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
+      {hub&&pending==='chat'&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
+      {pending&&<div role="status" className="sol-wait">{hub?<Pip motion="thinking"/>:<span/>}{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
     </div>
     <div className="sol-compose">
+      {idle&&hub.greeting}
       <form onSubmit={e=>{e.preventDefault();void ask()}}>
         <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
-          value={text} maxLength={2000} readOnly={busy} autoComplete="off"
+          value={hub&&pending==='chat'?'':text} maxLength={2000} readOnly={busy} autoComplete="off"
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
-          placeholder={t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
+          placeholder={idle?t('Mô tả công việc hoặc đặt câu hỏi…','Describe a task or ask a question…'):t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
         <div className="sol-row">
+          {hub?.tools}
           {!canvas&&<Dictation key={thread.id} disabled={busy} insert={words=>{write((text+' '+words).trim().slice(0,2000));chat.input.current?.focus()}}/>}
           {pending==='chat'?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
             <button type="submit" className="sol-send" disabled={busy||!text.trim()}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
         </div>
       </form>
+      {hub?.shortcuts}
       <small>{chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
         t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho OpenAI.','Chats saved locally. Send only synthetic data to OpenAI.')}</small>
     </div>
+    {idle&&hub.recent}
   </div>
 }
 
@@ -184,6 +227,7 @@ export function CanvasAssistant({close,section,view,summary,bank}:{
           <button key={item} aria-pressed={detail===item} onClick={()=>show(detail===item?'':item)}>{item}</button>)}</div>
         {detail&&<ChatReply text={agentGuide(detail,view,vi)??''}/>}
       </div>}
-      adopt={()=>location.assign('/?view=recorder&tool=proposal&lang='+language)}/>
+      adopt={next=>location.assign(recorderWorkspaceEnabled&&new URLSearchParams(location.search).get('from')==='pa'
+        ?draftCanvas(language,next):'/?view=recorder&tool=proposal&lang='+language)}/>
   </dialog>
 }

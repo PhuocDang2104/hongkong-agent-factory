@@ -1,27 +1,36 @@
-import {useEffect,useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {GitBranch, LoaderCircle, MessageSquareText, Sparkles} from 'lucide-react'
 import {useLanguage} from '../../language'
 import {SharedAssistant} from '../../SharedAssistant'
+import {PipButton,AssistantDrawer} from '../../assistant/AssistantDrawer'
+import {draftCanvas} from '../../assistant/agents'
 import {Dictation,ReadAloud} from './Voice'
 import {VoiceIssue, VoiceTranscript} from './DialogueView'
 import type {Snapshot} from './browserBridge'
 import type {Teaching} from './session'
 
-export function Assistant({studio:s,extension}:{studio:Teaching;extension?:Snapshot}){
-  const {t}=useLanguage()
+export function Assistant({studio:s,extension,compact=false}:{studio:Teaching;extension?:Snapshot;compact?:boolean}){
+  const {t,language}=useLanguage()
+  const [open,show]=useState(false)
   const {mode,job,draft,catalog}=s
   if(s.recording||mode==='journal'&&s.log.active)return <RecordingAssistant studio={s}/>
   const section=mode==='browser'?(extension?extension.phase+' · '+extension.steps.length+' '+t('bước','steps')
     :t('Chưa kết nối tiện ích','Extension disconnected')):
     mode==='review'&&job?'Factory · '+job.phase:mode==='proposal'&&draft?t('Bản nháp ','Draft ')+draft.version:
       mode==='catalog'?t('Nguồn và skill','Sources and skills'):'Skill Recorder'
+  const props={
+    view:{page:mode,section,draft:draft?{id:draft.id,version:draft.version}:null,
+      job:job?{id:job.id,version:job.version}:null,...(mode==='review'?s.selection:{})},
+    context:section,disabled:s.busy,draft:mode==='proposal'?draft:null,
+    intro:mode==='browser'?t('Bạn muốn tự động điền ô nào?','What would you like to fill in?'):undefined,
+  }
+  if(compact)return <>
+    <PipButton open={()=>show(true)}/>
+    {open&&<AssistantDrawer {...props} close={()=>show(false)}
+      adopt={next=>location.assign(draftCanvas(language,next))}/>}
+  </>
   return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
-    <SharedAssistant
-      view={{page:mode,section,draft:draft?{id:draft.id,version:draft.version}:null,
-        job:job?{id:job.id,version:job.version}:null,
-        ...(mode==='review'?s.selection:{})}} context={section}
-      disabled={s.busy} lock={s.lockChat} adopt={s.adopt} draft={mode==='proposal'?draft:null}
-      intro={mode==='browser'?t('Bạn muốn tự động điền ô nào?','What would you like to fill in?'):undefined}
+    <SharedAssistant {...props} lock={s.lockChat} adopt={s.adopt}
       extra={mode==='home'?<button className="sol-link" disabled={s.busy} onClick={()=>s.go('catalog')}>
         <GitBranch/>{Object.keys(catalog.tables).length} {t('bảng','tables')} · {catalog.paths.length} {t('đường ghép','joins')} · {Object.keys(catalog.skills).length} skill</button>:undefined}/>
   </aside>

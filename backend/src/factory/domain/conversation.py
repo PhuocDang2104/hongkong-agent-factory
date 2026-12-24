@@ -1,7 +1,7 @@
 """Typed inputs for the shared PA. Browser hints never provide records or authority."""
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .sheets import Edit, Program, Strict
 
@@ -12,7 +12,11 @@ class ViewRef(Strict):
 
 
 class View(Strict):
-    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser"]
+    page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser", "workspace", "assistant", "agent"]
+    discovery: bool = False
+    history_run: bool = False
+    saved: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+    receipt: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     section: str = Field(default="", max_length=64)
     agent: str = Field(default="", max_length=1600)
     role: str = Field(default="", max_length=80)
@@ -22,10 +26,37 @@ class View(Strict):
     batch: Literal["sample", "changed"] | None = None
     edit: Edit | None = None
 
+    @model_validator(mode="after")
+    def assistant_only(self):
+        if self.discovery and self.page != "assistant":
+            raise ValueError("Discovery belongs to the assistant home")
+        return self
+
+
+class Discovery(Strict):
+    """One question or a plain-language brief. Neither has authority to create a project."""
+    stage: Literal["clarify", "ready"]
+    choices: list[Annotated[str, Field(min_length=1, max_length=96)]] = Field(max_length=3)
+    brief: str = Field(max_length=700)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.stage == "clarify":
+            if self.brief or len(set(c.casefold() for c in self.choices)) != len(self.choices):
+                raise ValueError("Use distinct suggestions and withhold the brief while clarifying")
+        elif not self.brief or self.choices:
+            raise ValueError("A complete brief has no open choices")
+        return self
+
+
+class QueryTurn(Discovery):
+    reply: str = Field(min_length=1, max_length=2400)
+
 
 class Exchange(Strict):
     user: str = Field(max_length=2000)
     assistant: str = Field(max_length=2400)
+    discovery: Discovery | None = None
 
 
 class Chat(Strict):

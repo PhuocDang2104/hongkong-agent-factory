@@ -9,6 +9,7 @@ test.beforeEach(async ({page}) => {
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
+const tryPage = process.env.VNPT_PA_GUEST === '1' ? '/?view=pa&lang=vi' : '/login?lang=vi'
 
 async function expectTourFonts(page: Page) {
   const wordmark = page.locator('.wordmark h1:not([aria-hidden])')
@@ -172,7 +173,7 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   await expect(heading).toBeInViewport()
   await page.keyboard.press('Escape')
   await expect(page.locator('#loader')).toBeHidden()
-  await expect(page.locator('header .try')).toHaveAttribute('href', '/login?lang=vi')
+  await expect(page.locator('header .try')).toHaveAttribute('href', tryPage)
 })
 
 test('Public ATOMS tour opens in English and keeps both languages and all four pillars on mobile', async ({ page }) => {
@@ -258,7 +259,7 @@ test('Public FAQ starts collapsed and keeps the selected question across languag
   await questions.first().press('Enter')
   await expect(answer).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('#faq button[aria-expanded=true]')).toHaveCount(1)
-  await expect(page.locator('#finale .try')).toHaveAttribute('href', '/login?lang=vi')
+  await expect(page.locator('#finale .try')).toHaveAttribute('href', tryPage)
 })
 
 test('Reduced motion keeps the final agent previews under keyboard control', async ({ page }) => {

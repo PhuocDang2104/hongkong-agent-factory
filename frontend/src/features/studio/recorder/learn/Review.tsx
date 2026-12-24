@@ -55,7 +55,7 @@ function Plan({spec,draft,catalog}:{spec:Spec;draft?:Draft;catalog:Catalog}) {
   </>
 }
 
-export function Proposal({draft,catalog,submit,busy}:{draft:Draft;catalog:Catalog;submit:()=>void;busy:boolean}) {
+export function Proposal({draft,catalog,submit,busy,save}:{draft:Draft;catalog:Catalog;submit:()=>void;busy:boolean;save?:React.ReactNode}) {
   const {t}=useLanguage()
   const {spec,preview,findings,suggestion}=draft
   const frames=Object.keys(draft.refs).filter(k=>k.startsWith('F')).length
@@ -78,7 +78,8 @@ export function Proposal({draft,catalog,submit,busy}:{draft:Draft;catalog:Catalo
       <Grid data={preview}/>
       <div className="lr-submit"><span>{t('Cần đổi quy tắc? Nhắn mình trong chat.',
         'Want a different rule? Tell me in chat.')}</span>
-        <button disabled={busy} className="lr-primary" onClick={submit}>{t('Tạo workflow','Create workflow')}<ArrowRight/></button>
+        <button disabled={busy} className={save?'lr-subtle':'lr-primary'} onClick={submit}>{t('Tạo workflow','Create workflow')}<ArrowRight/></button>
+        {save}
       </div>
     </>}
   </div>

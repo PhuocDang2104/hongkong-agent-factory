@@ -11,6 +11,7 @@ COPY backend/ ./
 RUN uv sync --frozen
 ENV PYTHONPATH=/app/src
 FROM test AS sovereign
+RUN install -d -o 12001 -g 12001 -m 700 /var/lib/pa-agents
 RUN uv sync --frozen --extra sovereign && chmod -R a+rX /app
 ENV LANGGRAPH_STRICT_MSGPACK=true LANGSMITH_TRACING=false RUFF_NO_CACHE=true
 USER 12001:12001

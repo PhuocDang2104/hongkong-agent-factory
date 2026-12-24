@@ -38,13 +38,19 @@ services:
     mem_limit: 640m
     cpus: 1
     pids_limit: 100
-    environment: {OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    environment:
+      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_AGENT_DB: /var/lib/pa-agents/library.sqlite
+    volumes:
+      - pa_agents:/var/lib/pa-agents
     secrets: [pa_model]
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
       interval: 4s
       timeout: 5s
       retries: 15
+volumes:
+  pa_agents: {}
 networks:
   recorder_out: {}
   pa_catalog: {internal: true}

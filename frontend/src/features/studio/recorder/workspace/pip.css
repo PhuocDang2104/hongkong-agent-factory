@@ -1,0 +1,25 @@
+.wk-pip .pip-body,.wk-pip .pip-eyes,.wk-pip .pip-wing{transform-box:fill-box;transform-origin:center}
+.wk-pip .pip-wing{transform-origin:15% 65%}
+
+@media(prefers-reduced-motion:no-preference){
+  .wk-pip[data-motion=thinking] .pip-body{animation:pip-pause 1.85s ease-in-out infinite}
+  .wk-pip[data-motion=thinking] .pip-eyes{animation:pip-glance 1.85s ease-in-out infinite}
+  .wk-pip[data-motion=working] .pip-body{animation:pip-glide 1.5s ease-in-out infinite}
+  .wk-pip[data-motion=working] .pip-wing{animation:pip-flap 1.05s ease-in-out infinite}
+}
+@keyframes pip-pause{
+  45%,60%{transform:translateY(-5%) rotate(5deg)}
+}
+@keyframes pip-glance{
+  0%,12%,85%,100%{transform:translate(0,0)}
+  38%,58%{transform:translate(8%,-14%)}
+  66%{transform:translate(5%,-7%) scaleY(.14)}
+  72%{transform:translate(3%,-4%)}
+}
+@keyframes pip-glide{
+  50%{transform:translate(-3%,-4%) rotate(-4deg)}
+}
+@keyframes pip-flap{
+  25%{transform:rotate(-14deg)}
+  58%{transform:rotate(7deg)}
+}

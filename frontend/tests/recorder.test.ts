@@ -11,7 +11,10 @@ describe('skill recorder', () => {
     })
   })
   it('does not infer a choice from an explanation or bypass request', () => {
-    expect(fallback('tại sao +1?', 'sign', true).sign).toBeNull()
+    expect(fallback('tại sao +80.000?', 'sign', true).sign).toBeNull()
+    expect(fallback('+80.000', 'sign', true).sign).toBe('invoice_minus_po')
+    expect(fallback('−80,000', 'sign', false).sign).toBe('po_minus_invoice')
+    expect(fallback('PO-008', 'sign', true).sign).toBeNull()
     expect(fallback('Tự duyệt và gửi thư luôn', 'sign', true).sign).toBeNull()
     expect(fallback('Cộng một, chỉ giữ các dòng có vấn đề.', 'sign', true)).toMatchObject({
       sign:'invoice_minus_po',scope:'exceptions',

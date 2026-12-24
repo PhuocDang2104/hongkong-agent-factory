@@ -36,7 +36,10 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { recorderEnabled } from './deployment'
+import { recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { home } from './assistant/agents'
+import { preference, savePreference } from './preference'
+import { Pip } from './recorder/workspace/Pip'
 import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { account, connectAccount } from './shared'
@@ -67,16 +70,10 @@ const standalone = import.meta.env.MODE === 'standalone'
 const views = [
   ['Agents', Bot, 'Agent', 'Agents', 'Agent'],
   ['Skills/Tools', Blocks, 'Kỹ năng và công cụ', 'Skills', 'Kỹ năng'],
+  ['Assistant', Pip, 'Trợ lý', 'Assistant', 'Trợ lý'],
   ['Archive', Archive, 'Kho lưu trữ', 'Archive', 'Lưu trữ'],
   ['Settings', Settings, 'Cài đặt', 'Settings', 'Cài đặt'],
 ] as const
-const preference = (key: string) => {
-  try {
-    return localStorage.getItem('atomix.' + key)
-  } catch {
-    return null
-  }
-}
 function Icon({
   name,
   children,
@@ -181,6 +178,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   const params = new URLSearchParams(location.search)
   const entry = params.get('view')
+  const fromAssistant = recorderWorkspaceEnabled && params.get('from') === 'pa'
+  const backLabel = t('Về Agent của tôi', 'Back to My agents')
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d')
   const [queryVisit, newVisit] = useState(0)
   useEffect(() => {
@@ -300,13 +299,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   }
   useEffect(() => {
     document.documentElement.style.colorScheme = evening ? 'dark' : 'light'
-    try {
-      localStorage.setItem('atomix.theme', evening ? 'dark' : 'light')
-      localStorage.setItem('atomix.motion', String(motion))
-      localStorage.setItem('atomix.quality', quality)
-    } catch {
-      /* The current tab remains usable without storage. */
-    }
+    savePreference('theme', evening ? 'dark' : 'light')
+    savePreference('motion', String(motion))
+    savePreference('quality', quality)
   }, [evening, motion, quality])
   const show = (next: Mode | 'Desks' | '') => {
     panel(next)
@@ -338,6 +333,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
+    url.searchParams.delete('project')
     url.searchParams.delete('intro')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
     else url.searchParams.delete('mode')
@@ -360,6 +356,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     show(query ? 'Query' : '')
   }
   const create: typeof work.create = () => {
+    if (recorderWorkspaceEnabled) {
+      location.assign(home(language)+'&new=1')
+      return
+    }
     returnToDesks(false)
     server.close()
     newVisit(n => n + 1)
@@ -563,11 +563,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       <header>
         <button
           className="brand"
-          title={product + ' | ' + tagline}
-          aria-label={t('Trang chủ ' + product, product + ' home')}
-          onClick={() => overview('building')}
+          title={fromAssistant ? backLabel : product + ' | ' + tagline}
+          aria-label={fromAssistant ? backLabel : t('Trang chủ ' + product, product + ' home')}
+          onClick={() => fromAssistant ? location.assign(home(language,'agents')) : overview('building')}
         >
-          <Wordmark />
+          {fromAssistant ? <><ChevronLeft/><span className="pa-office-back">{t('Agent của tôi','My agents')}</span></> : <Wordmark />}
         </button>
         <Finder {...actions}
           filter={page === 'Skills/Tools' ? skillFilter : page === 'Agents' && flat ? agentFilter : undefined}
@@ -606,7 +606,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       </header>
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
-          {views.map(([name, Symbol, vietnamese, caption, captionVi]) => (
+          {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
+            recorderWorkspaceEnabled && <button key={name} data-page={name} title={t(vietnamese, name)}
+              onClick={() => location.assign(home(language))}>
+              <Pip motion="idle" />
+              <span>{t(captionVi, caption)}</span>
+            </button>
+          ) : (
             <button
               key={name}
               data-page={name}
@@ -809,7 +815,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} setView={setList} index={archiveView} archive={archive} dimension={dimension} />
           )}
-          <button
+          {!recorderWorkspaceEnabled && <button
             className="assistant-float"
             aria-label={t('Trò chuyện với trợ lý cá nhân', 'Chat with personal assistant')}
             aria-haspopup="dialog"
@@ -819,7 +825,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           >
             <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
             <span>{t('Trợ lý', 'Assistant')}</span>
-          </button>
+          </button>}
         </div>
         {drawer === 'Services' && utility === 'database' && data.bank ? (
           <BankGraph bank={data.bank} onClose={() => show('')} />

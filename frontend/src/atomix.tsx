@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { privateWorkspace, recorderEnabled, sampleSheetEnabled } from './features/studio/deployment'
+import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
 import '@fontsource-variable/inter'
@@ -11,6 +11,12 @@ const login = location.pathname.replace(/\/$/, '') === '/login'
 if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   void import('./features/studio/supplier/SampleSheet').then(
     ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
+} else if (recorderWorkspaceEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
+  void import('./features/studio/assistant/Assistant').then(
+    ({ Assistant }) => createRoot(root).render(<Assistant />))
+} else if (recorderWorkspaceEnabled && params.get('view') === 'workspace') {
+  void import('./features/studio/recorder/workspace/Workspace').then(
+    ({ Workspace }) => createRoot(root).render(<Workspace />))
 } else if (recorderEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
     void import('./features/studio/recorder/Recorder').then(

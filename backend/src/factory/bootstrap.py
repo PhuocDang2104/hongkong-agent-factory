@@ -134,11 +134,27 @@ def teaching_service():
     return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
 
 
-def pa_conversation(learning):
+def saved_agents(learning):
+    from .adapters.agent_store import AgentStore
+    from .application.services.agents import SavedAgents
+    from .sovereign.teaching import SheetWorkshop
+
+    store = AgentStore(os.environ.get("ATOMS_AGENT_DB", ":memory:"))
+    return SavedAgents(learning, store, SheetWorkshop())
+
+
+def interactive_workspace(learning):
+    from .adapters.models.workspace import ActionPlanner
+    from .application.services.workspace import Workspace
+    from .sovereign.teaching import SheetWorkshop
+    return Workspace(learning, SheetWorkshop(), ActionPlanner())
+
+
+def pa_conversation(learning, agents=None):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation
     from .application.services.conversation import Conversation
-    return Conversation(learning, SolConversation(), HttpSources())
+    return Conversation(learning, SolConversation(), HttpSources(), agents)
 
 
 def browser_agents(learning):

@@ -314,7 +314,9 @@ const viCards={
 function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;
  try { sessionStorage.setItem('atoms.language',value) } catch { /* Storage is optional. */ }
- all('a.try, a.agent-open').forEach(link=>link.href=vi?'/login?lang=vi':'/login');
+ const assistant=document.body.dataset.paEntry==='true';
+ const entry=assistant?'/?view=pa&lang='+value:vi?'/login?lang=vi':'/login';
+ all('a.try, a.agent-open').forEach(link=>link.href=entry);
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
@@ -336,7 +338,21 @@ function setLanguage(value){
  }
  all('.node').slice(1).forEach((el,i)=>{const s=el.querySelector('span:last-of-type:not(.app-icon)');s.dataset.en??=s.lastChild.textContent;s.lastChild.textContent=copy(s.dataset.en,['Đọc dữ liệu đã chọn','Làm theo hướng dẫn','Chờ bạn duyệt'][i]);s.querySelector('small').textContent=copy(['Sources','Tasks','Approval'][i],['Nguồn dữ liệu','Tác vụ','Phê duyệt'][i])});
  all('.steps button span').forEach(e=>e.textContent=copy('Step ','Bước '));
- $('.agent-open').ariaLabel=copy('Open Factory','Mở Factory');
+ $('.agent-open').ariaLabel=assistant?copy('Try now','Trải nghiệm ngay'):copy('Open Factory','Mở Factory');
+ if(assistant){
+   all('a.try').forEach(link=>{
+     const node=link.querySelector('span')||[...link.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+     if(node)node.textContent=copy('Try now','Trải nghiệm ngay')+' ';
+   });
+   let signIn=$('#directory .pa-login');
+   if(!signIn){
+     signIn=document.createElement('a');
+     signIn.className='pa-login';
+     $('#directory').append(signIn);
+   }
+   signIn.textContent=copy('Sign in','Đăng nhập');
+   signIn.href=vi?'/login?lang=vi':'/login';
+ }
  $('.rail [data-go="3"]').ariaLabel=copy('Agent','Chạy thử agent');
  optionsButton.ariaLabel=copy('Agent options','Tùy chọn agent');
  runTime.ariaLabel=copy('Run time','Giờ chạy');

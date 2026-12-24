@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CloudUpload, Download, FileSpreadsheet, FileVideo, ImagePlus, LoaderCircle, MonitorPlay, MousePointer2, Pause, Play, Plus, ScanLine, Square, Trash2, Video, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useLanguage } from '../../language'
+import { recorderWorkspaceEnabled } from '../../deployment'
 import { clock, compareNoteNumbers, describe, nameOf, stamp, type Catalog, type Program, type Proof } from './contracts'
 import { canShare, MAX_FRAMES } from './media'
 import type { Capture } from './useCapture'
@@ -18,7 +19,10 @@ const examples = [
 
 export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Workbook;voice:Dialogue;open:()=>void;disabled:boolean}) {
   const {t}=useLanguage()
-  const [picker,choose]=useState(false)
+  const destination=recorderWorkspaceEnabled?new URLSearchParams(location.search).get('tool'):null
+  const [picker,choose]=useState(destination==='capture')
+  const upload=destination==='video'
+  const focused=upload||destination==='capture'
   const assisted=canShare()&&voice.screen.available
   const [video,record]=useState(false)
   const [drag,hover]=useState(false)
@@ -38,9 +42,16 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
   }
   return <div className="lr-home">
     <p className="lr-kicker"><MousePointer2/> Skill Recorder</p>
-    <h1>{t('Làm mẫu cho trợ lý','Teach your assistant')}</h1>
+    <h1>{upload?t('Dùng video có sẵn','Use a video'):picker&&focused?t('Ghi màn hình','Record screen'):
+      t('Làm mẫu cho trợ lý','Teach your assistant')}</h1>
     <p>{t('Thực hiện công việc một lần. Mình sẽ đọc thao tác, hỏi lại chỗ chưa rõ và dựng quy trình để bạn chạy lại.',
       'Show me a task once. I’ll check the steps with you and build a workflow you can run again.')}</p>
+    {!picker&&!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
+      <MonitorPlay/><span><b>{t('Xem PA làm việc trong Workspace','Watch PA in Workspace')}</b>
+        <small>{t('Xem người dùng làm mẫu, rồi xem ATOMS tự đối soát một hóa đơn mới.',
+          'Watch a user demonstrate the task, then see ATOMS reconcile a different invoice.')}</small></span><ChevronRight/></a>}
+    {!picker&&!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
+      {t('Tự dùng Messages, Database và Sheets · Tắt PA','Open Messages, Database and Sheets without PA')} →</a>}
     <div className={'lr-drop'+(drag?' lr-hover':'')} onDragOver={e=>{e.preventDefault();hover(true)}}
       onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);file(e.dataTransfer.files[0])}}>
       {!picker?<div className="lr-dropmain">
@@ -50,8 +61,8 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
           <div className="lr-rec-badge"><span/>REC</div>
         </div>
         <div className="lr-actions">
-          <button disabled={disabled} className="lr-primary lr-start" onClick={()=>choose(true)}><Video/>{t('Bắt đầu ghi','Start recording')}</button>
-          <button disabled={disabled} onClick={()=>input.current?.click()}><CloudUpload/>{t('Tải video lên','Upload video')}</button>
+          {!upload&&<button disabled={disabled} className="lr-primary lr-start" onClick={()=>choose(true)}><Video/>{t('Bắt đầu ghi','Start recording')}</button>}
+          <button className={upload?'lr-primary':undefined} disabled={disabled} onClick={()=>input.current?.click()}><CloudUpload/>{t('Tải video lên','Upload video')}</button>
         </div>
         <span>{t('Hoặc thả video vào đây · MP4, WebM · tối đa 2 phút, 50 MB',
           'Or drop a video here · MP4, WebM · up to 2 minutes, 50 MB')}</span>
@@ -80,11 +91,11 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       'Use synthetic data only. You can stop sharing and turn off the mic at any time.'):
       t('Chỉ dùng dữ liệu giả lập. Bạn chọn khung hình trước khi gửi bản ghi để phân tích.',
       'Use synthetic data only. Choose frames before submitting the recording for analysis.')}</p>
-    <div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
+    {!(picker&&focused)&&<><div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
     <div className="lr-examples">
       {examples.map(({id,title,icon:Icon})=><button disabled={disabled} key={id} onClick={()=>{open();void capture.sample(id)}}>
         <span className="lr-exicon"><Icon/></span><span><b>{t(title[0],title[1])}</b><small><FileVideo/> {t('Chỉ video','Video only')}</small></span><Play/></button>)}
-    </div>
+    </div></>}
   </div>
 }
 

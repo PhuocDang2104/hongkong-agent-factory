@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck) exec 8>>"$out/build.lock" ;;
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -21,6 +21,19 @@ stack() {
   fi
   docker compose --env-file /dev/null -p vnpt-factory-test -f "$state/compose.yaml" -f "$state/web.yaml" \
     -f "$PWD/infra/atomix/recorder.yaml" "${sources[@]}" "$@"
+}
+# BuildKit may assign a new manifest digest for identical code. Only accept a
+# running test backend with exactly the candidate's ordered layers and config.
+same_recorder_api() {
+  local container=$1 expected=$2 tag actual fingerprint candidate
+  tag=$(docker inspect -f '{{.Config.Image}}' "$container")
+  [[ "$tag" =~ ^atoms-recorder-api:[0-9a-f]{64}$ ]]
+  test "$(docker inspect -f '{{.State.Health.Status}}' "$container")" = healthy
+  actual=$(docker inspect -f '{{.Image}}' "$container")
+  fingerprint=$(docker image inspect -f '{{json .RootFS.Layers}} {{json .Config}}' "$actual")
+  candidate=$(docker image inspect -f '{{json .RootFS.Layers}} {{json .Config}}' "$expected")
+  test -n "$fingerprint"
+  test "$fingerprint" = "$candidate"
 }
 case "$1" in
   recorder-display-tools)
@@ -52,8 +65,9 @@ for kind in ("rest", "sheets", "excel"):
 print(c["source"], c["revision"], list(c["tables"]), len(c["paths"]), list(c["skills"]))
 assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     ;;
-  recorder-speech|recorder-voicecheck|recorder-livecheck)
+  recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench)
     probe=pa_voice.py
+    if [[ "$1" == recorder-planbench ]]; then probe=workspace_benchmark.py; fi
     if [[ "$1" == recorder-livecheck ]]; then probe=pa_livecheck.py; fi
     if [[ "$1" == recorder-voicecheck ]]; then probe=pa_voicecheck.py; fi
     docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \
@@ -73,7 +87,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     isolated "atoms-recorder-test:$2" sh -ec 'pnpm lint; pnpm exec tsc --noEmit; pnpm test'
     build frontend -t "$RECORDER_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=true
     ;;
-  recorder-deploy)
+  recorder-deploy|recorder-refresh-web)
     test -s "$root/deploy/sovereign/secrets/openai"
     test ! -L "$state/examples"
     install -d -m 755 "$state/examples"
@@ -81,9 +95,21 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     test "$(docker port vnpt-factory-test-web-1 8080/tcp)" = 127.0.0.1:8104
     stack config --quiet
     # Explicit services only. The read-only office API, data volume and all other projects stay in place.
-    stack up -d --no-deps --pull never --wait --wait-timeout 90 pa_graph
+    if [[ "$1" == recorder-refresh-web ]]; then
+      previous=$(cat "$state/recorder")
+      [[ "$previous" =~ ^[0-9a-f]{64}$ ]]
+      test "$(docker inspect -f '{{.Config.Image}}' "$(stack ps -q web)")" = "atoms-recorder-web:$previous"
+      for input in backend infra/atomix/recorder.yaml infra/atomix/recorder.sources.yaml; do
+        diff -qr "$PWD/$input" "$root/qa/recorder-$previous/$input"
+      done
+      for unit in recorder pa_graph; do
+        same_recorder_api "$(stack ps -q "$unit")" "$RECORDER_API"
+      done
+    else
+      stack up -d --no-deps --pull never --wait --wait-timeout 90 pa_graph
+      stack up -d --no-deps --pull never --wait --wait-timeout 90 recorder
+    fi
     test -z "$(docker port vnpt-factory-test-pa_graph-1)"
-    stack up -d --no-deps --pull never --wait --wait-timeout 90 recorder
     stack up -d --no-deps --pull never --wait --wait-timeout 90 web
     stack exec -T web nginx -s reload
     test -z "$(docker port vnpt-factory-test-recorder-1)"
@@ -96,7 +122,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
       python3 -c 'import json,sys; v=json.load(sys.stdin)["catalog"]; assert len(v["tables"]) == 8; print(v["source"], len(v["paths"]))'
     echo "$2" > "$state/recorder"
     ;;
-  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected)
+  recorder-qa|recorder-live|recorder-regression|recorder-clip|recorder-learn|recorder-learnlive|recorder-examples|recorder-adversarial|recorder-dictation|recorder-realtime|recorder-surface|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-workspace|recorder-free|recorder-workvoice|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-ux|recorder-uxlive)
     running=$(cat "$state/recorder")
     [[ "$running" =~ ^[0-9a-f]{64}$ ]]
     if [[ "$running" != "$2" ]]; then
@@ -107,7 +133,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     fi
     web=$(stack ps -q web)
     test "$(docker inspect -f '{{.Config.Image}}' "$web")" = "atoms-recorder-web:$running"
-    test "$(docker inspect -f '{{.Config.Image}}' "$(stack ps -q recorder)")" = "atoms-recorder-api:$running"
+    same_recorder_api "$(stack ps -q recorder)" "atoms-recorder-api:$running"
     suite=recorder.spec
     live=0
     examples=0
@@ -115,9 +141,14 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-learn ]]; then suite=pa-learning.spec; fi
     qa_image=atomix-qa:1.57
     case "$1" in
-      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn) qa_image=atoms-recorder-qa:display-1.57 ;;
+      recorder-surface|recorder-realtime|recorder-devices|recorder-dialogue|recorder-sight|recorder-rtc|recorder-compare|recorder-digits|recorder-parallel|recorder-triad|recorder-workspace|recorder-free|recorder-workvoice|recorder-conversation|recorder-chatcheck|recorder-extension|recorder-extensionlive|recorder-default|recorder-corrected|recorder-learn|recorder-ux|recorder-uxlive) qa_image=atoms-recorder-qa:display-1.57 ;;
     esac
     if [[ "$1" == recorder-surface ]]; then suite=pa-surface.spec; fi
+    if [[ "$1" == recorder-ux ]]; then suite="assistant.spec --grep @ux"; fi
+    if [[ "$1" == recorder-uxlive ]]; then suite="assistant.spec --grep @real"; live=1; fi
+    if [[ "$1" == recorder-free ]]; then suite=workspace-free.spec; fi
+    if [[ "$1" == recorder-workspace ]]; then suite=workspace-demo.spec; fi
+    if [[ "$1" == recorder-workvoice ]]; then suite="workspace-demo.spec --grep narration"; live=1; fi
     if [[ "$1" == recorder-conversation ]]; then suite=pa-conversation.spec; live=1; fi
     if [[ "$1" == recorder-chatcheck ]]; then suite=pa-conversation.spec; fi
     if [[ "$1" == recorder-extension ]]; then suite="pa-extension.spec --grep install.actual"; fi
@@ -172,7 +203,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     docker run --rm --pull never --network "container:$web" --user "$(id -u):$(id -g)" \
       --cpus=2 --memory=3g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
       -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
-      -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
+      -e ATOMIX_EVIDENCE=/evidence -e VNPT_PA_GUEST=1 -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out:/evidence" "$qa_image" sh -ec '
         export DISPLAY=:44

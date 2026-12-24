@@ -972,7 +972,7 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     margin-top: 0;
   }
   /* Dock the launcher beside the mobile navigation, clear of forms and cards. */
-  .studio:not(.with-drawer) .rail { padding-right: 54px }
+  .studio:not(.with-drawer) .rail:not(:has([data-page="Assistant"])) { padding-right: 54px }
   .studio .work-window .assistant-float {
     position: fixed;
     right: 7px;
@@ -1240,3 +1240,11 @@ html[lang=vi] .studio .languages .thumb { transform: none }
     padding-block: 7px;
   }
 }
+
+.studio .assistant-float .wk-pip{width:30px;height:30px;flex:none;stroke:none;overflow:visible;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .studio:not(.still) .assistant-float:hover .pip-wing{animation:pip-flap .75s ease-in-out 2}
+}
+.studio header .brand .pa-office-back{color:var(--primary);font-size:14px;font-weight:600;white-space:nowrap}
+.studio header .brand:has(.pa-office-back){gap:4px}
+.studio header .brand:has(.pa-office-back) svg{width:17px;height:17px}

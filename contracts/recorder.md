@@ -6,6 +6,108 @@ workers have no Enterprise socket or database credentials. Private builds have n
 Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
+## Interactive workspace · /?view=workspace
+
+* Only the Recorder test build serves this experience. Opening it starts a captioned demonstration
+  in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
+  The walkthrough activates the same controls as the participant. A second message is processed using
+  the demonstrated field bindings. Playback can pause, step, resume, restart or yield to manual control.
+  Keep text available when sound is off. Provide keyboard operation and honor reduced motion.
+* Messages, Sheets and Database also work independently. With &mode=free the page starts with
+  local synthetic fixtures, no PA requests, microphone, replay, logging of tutorial steps, or
+  guidance. Switching the guide on or off keeps conversations, query and workbook state. The
+  same inputs remain editable during manual takeover. Only the guided save uses workflow checks.
+  A manual change never changes a previously verified receipt or silently becomes a verified row.
+* Messages are local to the room. No outbound delivery. The query editor interprets a read-only
+  subset of SELECT over sample tables in memory. Formulas use a bounded arithmetic and range
+  grammar. Neither editor runs JavaScript, arbitrary SQL or external calls. Never forward manual
+  messages, SQL or free-form sheet contents to the assistant. The owner may keep app state in
+  tab-scoped session storage. Closed rooms cannot receive new writes from detached tabs.
+* The main workspace owns a private room. Detached Messages, Database and Sheets tabs of the same
+  origin receive the same state and can send user actions through a room-specific channel. Only one
+  owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.
+  Record only named operations inside the sample apps. No clipboard snooping, external sites or DOM data.
+* Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
+  The guide speaks in the third person. Only after verification does ATOMS take over, with a
+  distinct pointer and narration for decisions, results or exceptions. The HD-008 practice
+  message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
+  Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
+  expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.
+* POST /api/pa/learn/workspace/plan accepts a catalog revision, ten validated demonstration
+  operations, one synthetic message and a duplicate flag. Only the room owner requests a plan.
+  The model selects named operations, tab changes, order key, signed difference and outcome
+  (match, review, missing, duplicate). Validate the plan against the demonstration, current
+  order and expected stop conditions. Reject stale revisions, malformed plans and provider
+  failures before playback. No screenshots, selectors, scripts, SQL, coordinates, manual
+  messages or arbitrary workbook data enter the request. Execution stays within the synthetic
+  room. Do not fall back to a scripted agent if the model is unavailable. Manual control and
+  the independent server-side verification of saved rows still apply.
+* GET /api/pa/learn/workspace/orders reads the graph-bound sample purchase orders. Each check uses
+  POST /api/pa/learn/workspace/check with that graph revision, a synthetic invoice, recorded steps
+  and the visible row. Compile typed actions, verify their dependencies and run the sign rule in
+  LangGraph. No arbitrary formulas, scripts or links. The server does not write to a source or a job.
+  A successful check permits one local sheet row per invoice. Mismatches, unknown POs and duplicates
+  must be visible. Keep the graph version and result fingerprint with each local row.
+* Challenges can change the PO, amount, invoice code and row ordering. A replay resolves values from
+  the new message and current database. PA chat may explain the workspace through a synthetic summary,
+  but cannot commit a row or change a Factory approval. Recording or replay never alters the user's
+  active Recorder draft or live agent.
+
+## Assistant, recordings and saved agents on the isolated test site
+
+* The existing tour remains the root page. Try now opens /?view=pa in the guest scope. Sign-in
+  is optional. The assistant, My agents and Activity share a shell. The library retains only
+  approved sandbox programs for the active browser session key and employee partition.
+  Switching roles must not disclose other agents, chat or receipts.
+* Watch demo enters the existing guided Workspace. Teach by doing opens /?view=workspace&mode=teach
+  with fresh local work, no countdown and no media acquisition. Recording starts by explicit action.
+  A recording can use the existing ten invoice bindings or bounded table operations on synthetic
+  data. Do not send arbitrary SQL, message text, clipboard contents or arbitrary cell values.
+  Manual edits invalidate the corresponding visible proof until rechecked. Free mode remains local.
+* POST /api/pa/learn/agents/review takes a verified Workspace fingerprint from this session,
+  a structured table demonstration, a specific Recorder draft revision or an edit to a saved
+  program. Compile against the current catalog, use the existing Factory department graph to
+  test two batches, and stop at TESTED. The invoice transform captures the demonstrated
+  subtraction direction, without pinning one PO or invoice amount. Never replace the active
+  Recorder draft on this path.
+* POST /api/pa/learn/agents/save accepts a short-lived review ID, exact digest, name and explicit
+  approval. Verify session, revision, catalog and test report again before release. A successful
+  transaction returns the persisted agent. A retry cannot create a second copy. Agent definitions
+  are immutable. Changes need fresh testing and approval before saving a separate copy.
+* GET /api/pa/learn/agents and GET /api/pa/learn/agents/{id} return only the current session's
+  library, a draft summary when available, latest runs and up to 100 recent activities.
+  GET /api/pa/learn/agents/{id}?receipt={run} retrieves exactly the selected run. Its rows
+  supply the assistant's read_results tool for the selected activity. Other sessions cannot
+  resolve the agent or run. Draft links pin both ID and version. Reject changes to the current
+  run while answering unless the user explicitly opened a historical receipt.
+  POST /api/pa/learn/agents/{id}/run accepts the digest and
+  request ID, with sample/changed data or a new synthetic invoice for a recorded invoice rule.
+  Recompile pins, run the LangGraph executable, and commit a sandbox receipt. A retry returns
+  the same result. Unknown orders, stale bindings and foreign IDs never produce a receipt.
+  Removal requires the exact saved revision and a separate user action. Store neither raw
+  media, chat, session IDs in logs nor user-edited arbitrary data. No live connector writes.
+* The private console, Enterprise and public HTTPS build do not expose these routes. The test
+  library survives service restarts in a dedicated Docker volume. Clearing browser storage
+  loses the session key. Agent state never shares the public Studio database.
+
+## PA and Query on the isolated Studio test build
+
+* The blue Pip in Studio navigation opens the current personal conversation. New Agent and
+  the create tile open a fresh PA chat. Existing projects keep their Query thread and revisions.
+  The entry points do not change private or other published builds.
+* The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
+  The response and each history entry may carry `discovery`. A clarify turn has up to three
+  short suggested replies and an empty brief. A ready turn contains a single plain-text brief
+  of up to 700 characters and no choices. Free conversation has no discovery action.
+  This mode can read examples and discuss options, but cannot install a Recorder draft.
+* The user may type their own answer, choose a response, demonstrate in an empty Workspace,
+  or edit and explicitly send the reviewed brief. Only the reviewed, masked text enters a new
+  Studio project. Never put prompts, memory or transcripts in the URL. Pending transfer is
+  local to the browser tab and role. Reopening a completed transfer selects its project.
+  Signed-in Studio uses Query discovery. Guest Query uses local examples. Both require a
+  separate confirmation to build an offered workflow. Account access and existing Review
+  and run boundaries remain in effect.
+
 ## Shared conversation
 
 * POST /api/pa/learn/chat is a read-only conversation. The same assistant answers on Canvas

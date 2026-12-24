@@ -3,6 +3,8 @@ import type { WorkflowDraft } from './Workflows'
 import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
+import { recorderWorkspaceEnabled } from './deployment'
+import { finishTransfer, projectFromRoute } from './assistant/queryProject'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
 import { supplierQuery } from './supplier/query'
@@ -123,6 +125,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
     return {sessions,current:target.id,version:target.versions.length}
   }
+  const [projectEntry] = useState(() => startBlank && recorderWorkspaceEnabled ? projectFromRoute() : undefined)
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
@@ -130,6 +133,15 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       if (!startBlank) return firstAvailable(sessions)
     }
     if (!startBlank) return hideDemo?firstAvailable(sessions):{ sessions, current: starter.id, version: 1 }
+    // A PA transfer has its own identity. Never borrow another session's empty draft.
+    if (projectEntry) {
+      const selected = sessions.find(s => s.id === projectEntry.id)
+      if (selected) return {sessions, current: selected.id, version: selected.versions.length}
+      if (projectEntry.brief) {
+        const draft: Session = {id:projectEntry.id,kind:'agent',messages:[],versions:[]}
+        return {sessions:[draft,...sessions],current:draft.id,version:0}
+      }
+    }
     const draft = emptyDraft(sessions) ?? newSession()
     return {
       sessions: sessions.includes(draft) ? sessions : [draft, ...sessions],
@@ -403,7 +415,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       })
     })()
   }
-  function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined) {
+  function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined, fromPA=false) {
     const prompt = value.trim()
     if (!prompt || busy) return
     const key = clean(prompt)
@@ -444,7 +456,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       push({...base,intake,messages:[...base.messages,{role:'You',text:maskLocal(prompt),version,time},{role:'Query',text,version,time}]})
       draft(prev=>({...prev,[session.id]:''}))
     }
-    if (account && data.bank && !run.revision) {
+    if (!run.revision && (pending?.kind==='proposal' || (account && data.bank))) {
       if(pending && cancelIntake(prompt))return clarify(t('Đã hủy đề xuất. Chưa tạo agent.','Proposal cancelled. No agent was created.'))
       if(pending?.kind==='proposal' && pending.spec && confirmBuild(prompt)){
         const problem=issue(pending.spec)
@@ -452,17 +464,27 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         const skills=[...(session.skills??[]),...(pending.skills??[]).filter(skill=>!session.skills?.includes(skill))]
         if(skills.length>skillLimit)return clarify(t('Hãy bớt kỹ năng trước khi tạo agent.','Remove a skill before building.'),pending)
         const report=reportFor(pending.request)
-        if(report && !data.bank.policies.some(p=>p.code===reports[report][0]))
+        if(report && data.bank && !data.bank.policies.some(p=>p.code===reports[report][0]))
           return clarify(t('Tài khoản chưa có quyền xem nguồn này.','This register is outside your current workspace.'))
         build(pending.spec,pending.request,pending.spec.title,{...session,skills},undefined,maskLocal(prompt))
         draft(prev=>({...prev,[session.id]:''}))
         return
       }
-      const shortcut=!pending && !session.messages.length && directCommand(prompt,!!session.skills?.length)
+    }
+    if (account && data.bank && !run.revision) {
+      const shortcut=!fromPA && !pending && !session.messages.length && directCommand(prompt,!!session.skills?.length)
       if(!shortcut && !policyAction(prompt,data.bank,pending)){
         const offline=disconnected(prompt,data.bank,vi,pending)
         return consult(session,prompt,offline.text,offline.intake,undefined,true)
       }
+    }
+    if (!account && !run.revision && (fromPA || pending?.kind==='proposal')) {
+      // Guest Query previews a local definition. It has no access to shared Studio data.
+      const plan = query(prompt,pending?.spec)
+      if (!plan.draft) return clarify(plan.text,pending)
+      return clarify(t('Đây là bản xem trước trên dữ liệu mẫu. Bạn muốn đổi gì trước khi tạo agent?',
+        'Here is a local preview with sample data. Would you like to change anything before building?'),
+        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt,spec:plan.draft})
     }
     const launching = policyRequest(prompt) && (!run.revision || fresh || start)
     const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)
@@ -596,6 +618,17 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         }))
     }
   }
+  const submitted = useRef(false)
+  useEffect(() => {
+    if (!projectEntry?.brief || session.id!==projectEntry.id) return
+    if (session.messages.length || session.versions.length) {
+      finishTransfer(projectEntry.id)
+      return
+    }
+    if (submitted.current) return
+    submitted.current = true
+    send(projectEntry.brief, undefined, undefined, true)
+  }, [projectEntry, session])
   return {
     bank: data.bank,
     firstDesk,

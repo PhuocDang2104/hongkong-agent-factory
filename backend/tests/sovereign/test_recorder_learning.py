@@ -19,6 +19,25 @@ BASE = "/api/pa/learn/"
 NEW = {"id": None, "version": 0}
 
 
+def test_invoice_sample_agrees_across_graph_recorder_workspace_and_sheets(catalog, monkeypatch):
+    from factory.domain.workspace import orders
+    from factory.entrypoints import pa_graph
+    from factory.sovereign.recorder import ORDERS
+
+    monkeypatch.setattr(pa_graph, "catalog", lambda: catalog)
+    header, *rows = pa_graph.sample("sheets")["values"]
+    sheet = next(dict(zip(header, row, strict=True)) for row in rows if row[0] == "PO-008")
+    assert (sheet["invoice"], sheet["amount_kVND"], sheet["billed_kVND"]) == ("HD-008", 240_000, 240_080)
+    for source in (catalog["tables"]["orders"]["rows"], ORDERS, orders(catalog)["orders"]):
+        row = next(r for r in source if r["code"] == "PO-008")
+        assert (row["invoice"], row["amount"], row["billed"]) == ("HD-008", 240_000_000, 240_080_000)
+
+    # The workspace must also follow a different training edition without replacing its values.
+    changed = deepcopy(catalog)
+    next(r for r in changed["tables"]["orders"]["rows"] if r["code"] == "PO-008")["billed"] = 239_500_000
+    assert next(r for r in orders(changed)["orders"] if r["code"] == "PO-008")["billed"] == 239_500_000
+
+
 def test_each_model_step_must_have_its_own_evidence():
     step = {"skill": "take", "args": ["2"]}
     proposal = {"state": "ready", "title": "Top", "reply": "OK", "choices": [], "source": "feeds"}
@@ -334,6 +353,109 @@ def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
     assert client.post(BASE + "chat", json=dict(question, view=view | {"rows": []})).status_code == 422
 
 
+def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
+    client = pa_client()
+    base = {"locale": "en", "message": "List our two most recent incidents.", "view": {"page": "assistant"}}
+    plan = {"source": "incidents", "intent": "create", "title": "Two", "steps": [{"skill": "take", "args": ["2"]}]}
+    question = {"stage": "clarify", "choices": ["Manual entry", "Import CSV"], "brief": ""}
+    reply = "I'd start with manual entry so staff can review each quote. How should quotes come in?"
+
+    def preview(data, invoke):
+        assert "error" in invoke("prepare_query", {**question, "reply": reply})
+        assert invoke("propose_workflow", plan)["awaiting_user_button"]
+        return "Preview"
+
+    monkeypatch.setattr(conversation.model, "reply", preview)
+    old = client.post(BASE + "chat", json=base).json()
+    assert not old.get("discovery")
+    client.post(BASE + "adopt", json={"ticket": old["proposal"]["ticket"]}).raise_for_status()
+    before = client.get(BASE + "context").json()
+    view = {"page": "assistant", "discovery": True}
+
+    def interview(data, invoke):
+        assert data["workspace"]["recorder_draft"] is None
+        assert data["workspace"]["review"] is None
+        assert invoke("read_results", {}) == {"label": "no_visible_rows"}
+        assert "error" in invoke("propose_workflow", plan)
+        assert "error" in invoke("approve", {})
+        assert invoke("prepare_query", {**question, "reply": reply})["reply"] == reply
+        return reply
+
+    monkeypatch.setattr(conversation.model, "reply", interview)
+    message = "Can you help me create an agent to track our suppliers' quote deadlines?"
+    result = client.post(BASE + "chat", json={**base, "message": message, "view": view}).json()
+    assert result["discovery"] == question and result["proposal"] is None
+    assert client.get(BASE + "context").json() == before
+    for page in ("canvas", "agent", "workspace", "review"):
+        assert client.post(BASE + "chat", json={**base, "view": {**view, "page": page}}).status_code == 422
+
+
+def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch):
+    import json
+
+    from factory.adapters.models import conversation as adapter
+
+    client = pa_client()
+    first = "Tạo agent theo dõi các sự cố phản hồi chậm giúp mình."
+    answer = "Mình đề xuất tính cả mốc 15 phút để tránh bỏ sót. Bạn chọn ngưỡng nào?"
+    decision = {"stage": "clarify", "choices": ["Từ 15 phút", "Trên 15 phút"], "brief": ""}
+    brief = ("Tạo agent đọc bảng sự cố mẫu khi chạy thủ công. Giữ các sự cố mất trên 15 phút để xác nhận, "
+             "sắp xếp giảm dần theo thời gian đó. Hiển thị mã sự cố và số phút trong bảng để người dùng rà soát.")
+    offer = {"stage": "ready", "choices": [], "brief": brief}
+    intro = "Mình giữ điều kiện trên 15 phút. Bạn xem lại yêu cầu trước khi mở Query nhé."
+    body = {"view": {"page": "assistant", "discovery": True}, "locale": "vi",
+            "message": "Trên 15 phút, sắp giảm dần. Chạy tay trên dữ liệu mẫu, chỉ cần bảng mã và số phút.",
+            "history": [{"user": first, "assistant": answer, "discovery": decision}]}
+    calls = []
+
+    def complete(endpoint, **payload):
+        assert endpoint == "responses" and not payload["store"]
+        names = {item["name"] for item in payload["tools"]}
+        assert "prepare_query" in names and "propose_workflow" not in names
+        messages = payload["input"]
+        assert json.loads(messages[0]["content"])["conversation"] == body["history"]
+        calls.append(payload["tool_choice"])
+        if len(calls) == 1:
+            name = "query_table"
+            args = {"source": "incidents", "steps": []}
+        else:
+            assert len(json.loads(messages[-1]["output"])["rows"]) > 0
+            name = "prepare_query"
+            args = {**offer, "reply": intro}
+        output = [{"type": "function_call", "name": name, "arguments": json.dumps(args), "call_id": name}]
+        return {"status": "completed", "output": output}, {}
+
+    monkeypatch.setattr(adapter, "call", complete)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["discovery"] == offer and result["reply"] == intro
+    assert result["proposal"] is None and result["memory"] is None
+    assert [t["name"] for t in result["tools"]] == ["query_table", "prepare_query"]
+    assert len(calls) == 2
+    assert client.get(BASE + "context").json()["draft"] is None
+
+
+def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch):
+    client = pa_client()
+    body = {"view": {"page": "assistant", "discovery": True}, "locale": "en",
+            "message": "What is a histogram?",
+            "history": [{"user": "Let's drop that idea.", "assistant": "Sure.",
+                         "discovery": {"stage": "ready", "choices": [], "brief": "Please use test@example.org."}}]}
+
+    def explain(data, invoke):
+        assert "test@example.org" not in str(data["conversation"])
+        valid = {"stage": "ready", "choices": [], "brief": "Create a manual tracker.", "reply": "Review this."}
+        for invalid in ({"brief": ""}, {"brief": "x" * 701}, {"choices": ["auto"]}, {"stage": "clarify"},
+                        {"stage": "clarify", "brief": "", "choices": ["A", "a"]},
+                        {"brief": "Use test@example.org."}, {"desk": "wrong"}, {"approve": True}):
+            assert "error" in invoke("prepare_query", {**valid, **invalid})
+        return "A histogram groups numerical values into ranges and shows their frequencies."
+
+    monkeypatch.setattr(conversation.model, "reply", explain)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["proposal"] is None and result["discovery"] is None
+    assert result["reply"].startswith("A histogram") and not result["tools"]
+
+
 def test_pa_model_tool_loop_stays_stateless(monkeypatch):
     from factory.adapters.models import conversation as adapter
 
@@ -439,3 +561,99 @@ def test_pa_bounded_retries(monkeypatch, status, count):
     with pytest.raises(httpx.HTTPStatusError):
         adapter.respond(monotonic() + 60)
     assert len(attempted) == count
+
+
+def work_sample(catalog):
+    return {"revision": catalog["revision"],
+            "steps": ["read", "search", "lookup", "price", "invoice", "po", "billed", "amount", "forward", "save"],
+            "message": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000},
+            "row": {"invoice": "HD-986", "code": "PO-008", "billed": 234000000, "amount": 240000000, "delta": -6000000}}
+
+
+def test_workspace_rebind_reorder_reverse_and_isolation(catalog):
+    client = pa_client()
+    before = client.get(BASE + "context").json()
+    source = client.get(BASE + "workspace/orders").json()
+    assert len(source["orders"]) == 6 and source["revision"] == catalog["revision"]
+    assert not any("email" in row or "token" in row for row in source["orders"])
+    data = work_sample(catalog)
+    def check():
+        response = client.post(BASE + "workspace/check", json=data)
+        assert response.status_code == 200
+        return response.json()
+    first = check()
+    assert first["row"] == data["row"] and first == check()
+    data["steps"] = ["read", "billed", "po", "invoice", "search", "lookup", "price", "amount", "reverse", "save"]
+    data["row"]["delta"] = 6000000
+    assert check()["fingerprint"] != first["fingerprint"]
+    data["message"].update(invoice="DEMO-32", code="PO-009", billed=80000001)
+    data["row"] = data["message"] | {"amount": 80000000, "delta": -1}
+    assert check()["row"] == data["row"]
+    assert client.get(BASE + "context").json() == before
+
+
+@pytest.mark.parametrize("bad", ["revision", "steps", "duplicate", "script", "invoice", "negative", "amount",
+                                 "missing", "formula", "foreign", "injection"])
+def test_workspace_refuses_unverified_rows(catalog, bad):
+    client = pa_client()
+    data = work_sample(catalog)
+    if bad == "revision":
+        data["revision"] = "f" * 64
+    elif bad == "steps":
+        data["steps"][1:3] = ["lookup", "search"]
+    elif bad == "duplicate":
+        data["steps"][2] = "search"
+    elif bad == "script":
+        data["steps"][-1] = "submit"
+    elif bad == "invoice":
+        data["row"]["invoice"] = "HD-999"
+    elif bad == "negative":
+        data["message"]["billed"] = -100
+    elif bad == "amount":
+        data["row"]["amount"] = 0
+    elif bad == "missing":
+        data["message"]["code"] = "PO-776"
+    elif bad == "formula":
+        data["steps"][-2] = "reverse"
+    elif bad == "foreign":
+        data["url"] = "example"
+    else:
+        data["message"]["invoice"] = "=1+2"
+    response = client.post(BASE + "workspace/check", json=data)
+    assert response.status_code == (409 if bad == "revision" else 422)
+
+
+def test_workspace_planner_binds_order_and_denies_wrong_actions(catalog, monkeypatch):
+    from factory.domain.workspace import Plan
+    from factory.entrypoints.recorder import workspace
+
+    client = pa_client()
+    task = work_sample(catalog)
+    body = dict(revision=task["revision"], demonstration=task["steps"], message=task["message"], duplicate=False)
+    proposal = dict(actions=["read", "database", "search", "lookup", "price", "sheets", *task["steps"][4:]],
+                    order="PO-008", outcome="review", delta=-6000000)
+    calls = []
+
+    def planner(value, orders):
+        calls.append(value)
+        return Plan(**proposal), {"model": "test", "request_id": "demo"}
+
+    monkeypatch.setattr(workspace.planner, "plan", planner)
+    path = BASE + "workspace/plan"
+    sample = client.get(BASE + "workspace/orders").json()
+    assert next(row["billed"] for row in sample["orders"] if row["code"] == "PO-008") == 240080000
+    assert client.post(path, json=body | {"selector": "body"}).status_code == 422
+    assert client.post(path, json=body | {"revision": "3" * 64}).status_code == 409
+    assert not calls
+    response = client.post(path, json=body)
+    assert response.status_code == 200 and response.json()["requestId"] == "demo"
+    for key, bad in [("outcome", "match"), ("delta", 0), ("order", "PO-001"), ("actions", ["read", "save"])]:
+        previous = proposal[key]
+        proposal[key] = bad
+        assert client.post(path, json=body).status_code == 503
+        proposal[key] = previous
+    proposal.update(actions=["read"], order="", outcome="duplicate", delta=None)
+    assert client.post(path, json=body | {"duplicate": True}).status_code == 200
+    body["message"]["code"] = "PO-999"
+    proposal.update(actions=["read", "database", "search", "lookup"], outcome="missing")
+    assert client.post(path, json=body).status_code == 200

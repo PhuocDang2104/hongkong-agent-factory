@@ -16,7 +16,12 @@ from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
 from factory.adapters.browser_package import PUBLIC_HOST, extension_archive
-from factory.bootstrap import browser_agents, pa_conversation, recorder_services, teaching_service, voice_sessions
+from factory.bootstrap import (
+    browser_agents, interactive_workspace, pa_conversation, recorder_services, saved_agents, teaching_service, voice_sessions,
+)
+from factory.application.services.agents import Missing
+from factory.domain.saved_agents import Approval, Execution, Remove, Review as AgentReview
+from factory.domain.workspace import Check, PlanInput
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -30,7 +35,8 @@ workshops, assistant = recorder_services()
 learning = teaching_service()
 live = voice_sessions(learning)
 browser = browser_agents(learning)
-conversation = pa_conversation(learning)
+agents = None if PUBLIC else saved_agents(learning)
+conversation = pa_conversation(learning, agents)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -163,6 +169,50 @@ def prepare_browser(session: Session, body: Prepare):
 @app.get("/api/pa/learn/context")
 def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
+
+
+if not PUBLIC:
+    workspace = interactive_workspace(learning)
+
+    @app.get("/api/pa/learn/workspace/orders")
+    def workspace_orders(session: Session):
+        return workspace.sources()
+
+    @app.post("/api/pa/learn/workspace/plan")
+    def workspace_plan(session: Session, body: PlanInput):
+        return workspace.plan(session, body)
+
+    @app.post("/api/pa/learn/workspace/check")
+    def workspace_check(session: Session, body: Check):
+        return workspace.check(session, body)
+
+    @app.exception_handler(Missing)
+    async def agent_missing(request, exc):
+        return JSONResponse({"detail": "AGENT_NOT_FOUND"}, status_code=404)
+
+    @app.get("/api/pa/learn/agents")
+    def agent_library(session: Session):
+        return agents.index(session)
+
+    @app.post("/api/pa/learn/agents/review")
+    def review_agent(session: Session, body: AgentReview):
+        return agents.review(session, body)
+
+    @app.post("/api/pa/learn/agents/save")
+    def save_agent(session: Session, body: Approval):
+        return agents.save(session, body)
+
+    @app.get("/api/pa/learn/agents/{key}")
+    def agent(session: Session, key: UUID, receipt: UUID | None = None):
+        return agents.get(session, str(key), str(receipt) if receipt else None)
+
+    @app.post("/api/pa/learn/agents/{key}/run")
+    def run_agent(session: Session, key: UUID, body: Execution):
+        return agents.run(session, str(key), body)
+
+    @app.post("/api/pa/learn/agents/{key}/remove")
+    def remove_agent(session: Session, key: UUID, body: Remove):
+        return agents.remove(session, str(key), body.digest)
 
 
 @app.post("/api/pa/learn/chat")

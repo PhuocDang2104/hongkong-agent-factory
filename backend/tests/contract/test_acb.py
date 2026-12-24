@@ -70,7 +70,9 @@ def test_references_and_totals():
     assert len(data["requests"]) == 16
     assert len(set(r["vendor"] for r in data["quotes"] if r["request"] == "PR-26-003")) == 2
     assert max(Counter((r["vendor"], r["invoice"]) for r in data["orders"]).values()) == 2
-    assert sum(r["amount"] != r["billed"] for r in data["orders"]) == 1
+    mismatches = [(r["code"], r["invoice"], r["amount"], r["billed"])
+                  for r in data["orders"] if r["amount"] != r["billed"]]
+    assert mismatches == [("PO-008", "HD-008", 240_000_000, 240_080_000)]
 
 
 @pytest.mark.parametrize("row", [p for create in LIBRARIES.values() for p in create()["policies"]],

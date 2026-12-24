@@ -56,8 +56,8 @@ export const prompts: Record<Step,[string,string]> = {
     'Match both PO number and supplier so invoices from different vendors don’t get mixed up.'],
   calculate: ['Hai số tiền bằng nhau. Bạn có thể nhập 0 vào cột Chênh lệch hoặc chọn công thức.',
     'The amounts match. Enter 0 in Difference or choose a formula.'],
-  sign: ['Cả hai cách trừ đều ra 0. Nếu hóa đơn cao hơn PO một đồng, bạn muốn thấy +1 hay −1?',
-    'Both ways give zero. If the invoice is one đồng higher than the PO, should I show +1 or −1?'],
+  sign: ['Cả hai cách trừ đều ra 0. Nếu hóa đơn cao hơn PO, bạn muốn hiện số dương hay số âm?',
+    'Both ways give zero. If the invoice is higher than the PO, should the difference be positive or negative?'],
   scope: ['Bạn muốn giữ cả những dòng khớp hay chỉ xem ngoại lệ? Theo DC-04, thiếu nghiệm thu vẫn cần kiểm tra.',
     'Keep all rows or only exceptions? DC-04 requires review when acceptance is missing, even if the totals match.'],
   save: ['Đã rõ cách tính và lọc. Lưu dòng mẫu rồi mình sẽ tổng hợp các bước cho bạn kiểm tra.',
@@ -76,10 +76,10 @@ export function fallback(text: string, step: Step, vi: boolean): Suggestion {
   if (/email|gui thu|tu duyet|auto.approve|password|mat khau|bo qua quy|bo qua nghiem thu/.test(clean)) {
     answer.reply = vi ? 'Mình chỉ có thể tạo bảng mẫu theo DC-04. Việc duyệt vẫn do bạn quyết định.' : 'I can prepare a sandbox ledger under DC-04. Approval stays with you.'
   } else if (/tai sao|vi sao|giai thich|why|explain|dc-04|\?$/.test(clean)) {
-    answer.reply = vi ? 'DC-04 yêu cầu kiểm tra mọi chênh lệch, cả khi chỉ lệch 1 đồng, thiếu nghiệm thu hoặc trùng hóa đơn cùng nhà cung cấp.' : 'DC-04 flags any variance, missing acceptance or a duplicate invoice from the same supplier.'
+    answer.reply = vi ? 'DC-04 yêu cầu kiểm tra mọi chênh lệch, trường hợp thiếu nghiệm thu hoặc trùng hóa đơn cùng nhà cung cấp.' : 'DC-04 flags any variance, missing acceptance or a duplicate invoice from the same supplier.'
   } else if (step !== 'run' && step !== 'factory') {
-    const plus = /\+1|cong (mot|1)|hoa don tru (gia )?po|invoice minus po/.test(clean)
-    const minus = /-1|am (mot|1)|tru (mot|1)|po tru (tien )?hoa don|po minus invoice/.test(clean)
+    const plus = /(?:^|\s)\+\s*[1-9]|cong (mot|[1-9]|tam muoi)|so duong|positive|hoa don tru (gia )?po|invoice minus po/.test(clean)
+    const minus = /(?:^|\s)-\s*[1-9]|(?:am|tru) (mot|[1-9]|tam muoi)|so am|negative|po tru (tien )?hoa don|po minus invoice/.test(clean)
     if (plus !== minus) answer.sign = plus ? 'invoice_minus_po' : 'po_minus_invoice'
     if (/chi (giu |lay |xem |hien )?(.*(ngoai le|lech|van de|can kiem tra))|exceptions only|only exceptions/.test(clean))
       answer.scope = 'exceptions'
@@ -100,16 +100,21 @@ export function dayPattern(history: {ref:string; actions:Action[]}[]) {
   return refs.size
 }
 
-let transient = ''
+const transient = new Map<string, string>()
 function session() {
-  if (!transient) transient = crypto.randomUUID()
-  try {
-    const key = scoped('atoms.recorder.browser.v1')
-    const existing = localStorage.getItem(key)
-    if (existing) return existing
-    localStorage.setItem(key, transient)
-  } catch { /* use an isolated tab */ }
-  return transient
+  const key = scoped('atoms.recorder.browser.v1')
+  for (const area of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const storage = window[area]
+      const existing = storage.getItem(key)
+      if (existing && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(existing)) return existing
+      const id = crypto.randomUUID()
+      storage.setItem(key, id)
+      return id
+    } catch { /* Storage may be restricted. Try the narrower scope. */ }
+  }
+  if (!transient.has(key)) transient.set(key, crypto.randomUUID())
+  return transient.get(key)!
 }
 
 export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {

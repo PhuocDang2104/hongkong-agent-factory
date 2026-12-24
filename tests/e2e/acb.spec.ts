@@ -197,7 +197,7 @@ test('ACB employee runs the two news desks, reopens history and switches to gues
   await page.locator('.bank-groups button').filter({hasText:'Purchase requests'}).click()
   await expect(library.locator('.bank-entry')).toHaveCount(16)
   await page.getByRole('searchbox',{name:'Search records'}).fill('PR-26-008')
-  await expect(page.locator('.bank-entry')).toContainText('240.000.001')
+  await expect(page.locator('.bank-entry')).toContainText('240.080.000')
   await shot(page, 'acb-requests')
   await page.keyboard.press('Escape')
   await expect(library).toHaveCount(0)
@@ -205,7 +205,7 @@ test('ACB employee runs the two news desks, reopens history and switches to gues
   await page.locator('.assistant-float').click()
   if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
     r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
-  for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 1 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
+  for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 80.000 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
     await page.locator('.pa-input').fill(prompt)
     await page.locator('.pa-input').press('Enter')
     await expect(page.locator('.pa-log, .sol-feed')).toContainText(evidence)

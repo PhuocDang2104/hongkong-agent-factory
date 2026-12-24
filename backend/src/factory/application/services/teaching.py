@@ -2,7 +2,7 @@
 from collections import OrderedDict, deque
 from contextlib import contextmanager
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
@@ -29,6 +29,7 @@ class Workspace:
     updated: float
     draft: dict | None = None
     job: object | None = None
+    verified: OrderedDict = field(default_factory=OrderedDict)
 
 
 def revision(record: dict | None, expected: Revision):
