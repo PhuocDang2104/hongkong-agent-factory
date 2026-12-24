@@ -1,7 +1,7 @@
 import { CircleStop, Pause, Play, Repeat2, Trash2, WandSparkles } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { nameOf, describe, type Catalog, type Program } from './contracts'
-import { WorkbookView } from './Workbook'
+import { WorkbookView } from './WorkbookView'
 import type { Workbook } from './workbook'
 import type { JournalController } from './journal'
 

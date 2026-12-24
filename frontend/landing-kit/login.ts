@@ -79,7 +79,8 @@ export function setupLogin() {
     const user = username.value, key = password.value
     submit.disabled = true
     try {
-      if (await signIn(user, key)) error = enterDemo(user, key)
+      // The standalone preview has only local fixtures. enterDemo validates the demo credentials.
+      if (import.meta.env.MODE === 'standalone' || await signIn(user, key)) error = enterDemo(user, key)
       else error = {en:'Incorrect details. Select Restore demo.', vi:'Sai thông tin. Chọn “Điền lại tài khoản demo”.', field:'password'}
     } catch {
       error = {en:'Cannot reach Studio. Please try again.', vi:'Không kết nối được Studio. Vui lòng thử lại.'}

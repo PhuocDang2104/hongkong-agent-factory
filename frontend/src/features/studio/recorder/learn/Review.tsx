@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CheckCircle2, ChevronRight, Database, FileCheck2, GitBranch, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { describe, nameOf, stamp, type Batch, type Catalog, type Draft, type Edit, type Spec, type Workflow } from './contracts'
-import { Grid } from './Workbook'
+import { Grid } from './WorkbookView'
 
 export function CatalogView({catalog}:{catalog:Catalog}) {
   const {t,language}=useLanguage()
