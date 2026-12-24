@@ -29,7 +29,7 @@
 .studio .chat-reply p.reply-plain { white-space: pre-wrap; }
 .studio .chat-reply > :first-child { margin-top: 0; }
 .studio .chat-reply > :last-child { margin-bottom: 0; }
-.chat-reply strong { font-weight: 660; }
+.chat-reply strong { display: inline; font-weight: 660; }
 .chat-reply :is(ol,ul) { margin: .55em 0; padding-inline-start: 1.45em; }
 .chat-reply ul { list-style: disc; }
 .chat-reply ol { list-style: decimal; }

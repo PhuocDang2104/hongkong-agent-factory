@@ -1,5 +1,6 @@
 import { employeeSession, staff } from './employee'
 import type { Session } from './factory'
+import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
 import { supplierId, type Tracker, type Command } from './supplier/types'
 
@@ -82,8 +83,8 @@ export class AccountStore {
     }
     return records
   }
-  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope') {
-    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode})) as Promise<{
+  async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope',canvas?:ReturnType<typeof canvasOutline>) {
+    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas})) as Promise<{
       reply:string|null; model?:string; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
     }>
   }

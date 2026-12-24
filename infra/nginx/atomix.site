@@ -29,7 +29,7 @@ server {
         proxy_pass http://api:8000;
     }
     location = /api/v1/studio/assist {
-        client_max_body_size 6k;
+        client_max_body_size 24k;
         limit_req zone=assistant burst=8 nodelay;
         proxy_set_header Connection "";
         proxy_set_header Authorization "";

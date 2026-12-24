@@ -12,7 +12,7 @@ import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
 import { deskPresets } from './presets'
-import { agentGuide, type AgentView } from './agentGuide'
+import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
 import {
   advance,
@@ -278,7 +278,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     })
   }
   // A slow answer belongs to the originating conversation, even after changing tabs.
-  function consult(base:Session,prompt:string,text:string,intake?:Intake) {
+  function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView) {
     const store=account
     const id=base.id
     const safe=maskLocal(prompt)
@@ -290,7 +290,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     wait(previous=>({...previous,[id]:safe}))
     void (async()=>{
       try {
-        const response=await store?.assist(id,safe,intake?.lang??(vi?'vi':'en'),scope?'scope':'ask')
+        const response=await store?.assist(id,safe,intake?.lang??(vi?'vi':'en'),scope?'scope':'ask',canvasOutline(view,id,vi))
         if(response?.reply){
           if(scope&&intake&&response.codes){
             intake={...intake,codes:response.codes.length?response.codes:undefined,depth:response.depth??undefined}
@@ -385,7 +385,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false) {
     let text = reply.text
     const report = data.bank && spec && (!run.revision || fresh) && reportFor(prompt)
     if(account && !fresh && run.revision && !created && (explanation || (!guide&&!spec))) {
-      return consult(session,prompt,text)
+      return consult(session,prompt,text,undefined,view)
     }
     if (current && !fresh && !guide && !created) {
       return clarify(current.lang==='vi'

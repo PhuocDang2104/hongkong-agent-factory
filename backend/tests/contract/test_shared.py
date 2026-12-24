@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from factory.application.ports.studio import Change, Conflict, Expired, PendingReview
+from factory.application.services.workflow_assistant import Question, context
 from factory.entrypoints.atomix import app
 
 
@@ -40,6 +41,18 @@ class Stub:
 
     def revoke(self, token):
         assert token == "test-session"
+
+
+def test_draft_context_only_includes_labels_and_links_for_visible_agent():
+    canvas = {"source": "RSS", "output": "Report", "purpose": "Brief", "steps": ["Feed", "test@acb.example"],
+              "links": [[1, 2], [2, 3]]}
+    body = {"desk": "news", "lang": "en", "prompt": "Explain this draft", "canvas": canvas}
+    items = {"session:news": {"versions": [{"spec": {"title": "News", "fields": []}, "request": "News"}]}}
+    view = context(Question(**body), "procurement", items)["workflow"]["visible_canvas"]
+    assert view["links"] == [[1, 2]]
+    assert view["steps"] == [{"id": 1, "label": "Feed"}, {"id": 2, "label": "[email]"}]
+    with pytest.raises(ValidationError):
+        Question(**{**body, "canvas": {**canvas, "rows": ["private"]}})
 
 
 def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):

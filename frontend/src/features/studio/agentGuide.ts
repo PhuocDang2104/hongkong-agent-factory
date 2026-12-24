@@ -1,4 +1,5 @@
 import { clean } from './composer'
+import { maskLocal } from './supplier/privacy'
 import { reports, reportFor } from './bank'
 import { defaultWorkflow, initialRecord, type Desk, type RecordState } from './operations'
 import { isSource, type Block, type Graph } from './pipeline'
@@ -44,6 +45,21 @@ const calculations = {
   Sum: '\\sum_{i=1}^{n} x_i', Product: '\\prod_{i=1}^{n} x_i',
   Difference: 'x_1 - \\sum_{i=2}^{n} x_i', Average: '\\frac{1}{n}\\sum_{i=1}^{n} x_i',
   Percentage: '\\frac{x_1}{x_2}\\times 100\\%',
+}
+
+// A new or edited canvas may not yet have a saved graph. Send the visible
+// labels and topology, never node text, recipe bodies, records or results.
+export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolean) {
+  if (!view || !('desk' in view) || view.desk.id!==deskId) return
+  const {nodes,edges,purpose,source,output}=describeView(view,vi)
+  const ids=new Map(nodes.slice(0,40).map((node,i)=>[node.id,i+1]))
+  const label=(value:string)=>maskLocal(value).slice(0,240)
+  return {
+    purpose:label(purpose),source:label(source),output:label(output),
+    steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
+    links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,60)
+      .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),
+  }
 }
 
 export function describeView(view: AgentView, vi: boolean) {

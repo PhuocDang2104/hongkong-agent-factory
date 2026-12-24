@@ -4,6 +4,7 @@ import { type Bank } from '../src/features/studio/bank'
 import { advance,count,type Session } from '../src/features/studio/factory'
 import { executeCanvas,initialRecord,defaultWorkflow,desksFor,execute } from '../src/features/studio/operations'
 import { summaryDocument,readable } from '../src/features/studio/summaryDocument'
+import { canvasOutline } from '../src/features/studio/agentGuide'
 import { requireApproval } from '../src/features/studio/pipeline'
 import { supplierQuery } from '../src/features/studio/supplier/query'
 import { defaults } from '../src/features/studio/supplier/types'
@@ -44,6 +45,16 @@ describe('Policy intake and output',()=>{
     expect(policyTurn('ZZ-98',policies,false,one.intake).intake?.codes).toBeUndefined()
     expect(policyTurn('ok',[],false,one.intake).plan).toBeUndefined()
     expect(()=>policyInput({...bank,policies:policies.slice(1)},plan)).toThrow()
+  })
+  it('describes only the visible draft topology without leaking inputs or another desk',()=>{
+    const {desk,graph}=build()
+    graph.nodes[0].data.text='private source contents'
+    graph.nodes[0].data.label='Draft source'
+    const outline=canvasOutline({desk,graph},desk.id,false)!
+    expect(outline.steps).toContain('Draft source')
+    expect(outline.links).toHaveLength(graph.edges.length)
+    expect(JSON.stringify(outline)).not.toContain('private source contents')
+    expect(canvasOutline({desk,graph},'other',false)).toBeUndefined()
   })
   it('runs scoped policies from the bank in Canvas and the agent list, with a human gate',()=>{
     const {desk,state,graph}=build()

@@ -359,5 +359,7 @@ test('Tracker sends follow-ups to Workflow Assistant without changing the workfl
     await expect(page.locator('.query-body')).toContainText(i?'The four inputs include Ariba':'It checks supplier readiness.')
   }
   expect(prompts).toEqual(questions)
-  await expect(page.locator('.query-body strong').filter({hasText:'Ariba'})).toBeVisible()
+  const emphasis=page.locator('.query-body strong').filter({hasText:'Ariba'})
+  await expect(emphasis).toBeVisible()
+  await expect(emphasis).toHaveCSS('display','inline')
 })

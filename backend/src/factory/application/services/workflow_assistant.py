@@ -1,6 +1,6 @@
 """Build a read-only view for Workflow Assistant. Never include execution rows or mail bodies."""
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -8,11 +8,24 @@ from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfi
 from factory.bfsi import LIBRARIES
 
 
+StepIndex = Annotated[int, Field(ge=1, le=40)]
+Caption = Annotated[str, Field(max_length=240)]
+
+
+class CanvasOutline(Model):
+    purpose: Caption
+    source: Caption
+    output: Caption
+    steps: list[Annotated[str, Field(max_length=80)]] = Field(max_length=40)
+    links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=60)
+
+
 class Question(Model):
     desk: Key
     prompt: str = Field(min_length=1, max_length=700)
     lang: Literal["en", "vi"]
     mode: Literal["ask", "scope"] = "ask"
+    canvas: CanvasOutline | None = None
 
 
 def mask(text: str) -> str:
@@ -74,6 +87,12 @@ def context(question: Question, role: str, items: dict):
             "connections": [(e["source"], e["target"]) for e in graph.get("edges", [])[:60]],
             "operation": record.get("settings", {}).get("action"),
         }
+        if canvas := question.canvas:
+            workflow["visible_canvas"] = {
+                "purpose": mask(canvas.purpose), "source": mask(canvas.source), "output": mask(canvas.output),
+                "steps": [{"id": i, "label": mask(label)} for i, label in enumerate(canvas.steps, 1)],
+                "links": [[a, b] for a, b in canvas.links if max(a, b) <= len(canvas.steps)],
+            }
         if revision.get("policy"):
             workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
     return {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang,
