@@ -611,27 +611,12 @@ h3 svg {
   background: #e7efff;
   color: var(--accent-deep);
 }
-.loading,
 .unavailable {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 13px;
   text-align: center;
-}
-.loading {
-  height: 100dvh;
-}
-.loading img {
-  width: 52px;
-}
-.loading strong {
-  font-size: 18px;
-  letter-spacing: -.04em;
-  font-weight: 720;
-  color: var(--accent);
-}
-.unavailable {
   z-index: 1;
   inset: 0 12%;
 }

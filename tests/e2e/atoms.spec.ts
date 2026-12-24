@@ -52,10 +52,14 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   try {
     await page.locator('#sign-in button[type=submit]').press('Enter')
     await expect(loader.getByRole('status')).toHaveText('Đang tải mô hình 3D…')
-    const fill = loader.locator('.factory-fill')
-    await expect.poll(() => fill.evaluate(bar =>
-      bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
-    ), { timeout: 30000 }).toBeGreaterThan(0.5)
+    await expect(loader.locator('.factory-brand img')).toBeVisible()
+    await expect(loader.locator('.factory-arrival > span')).toHaveText('Đang mở Factory…')
+    expect(await loader.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+    const progress = loader.getByRole('progressbar', { name: 'Đang mở Factory' })
+    await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow')), {
+      timeout: 30000,
+    }).toBeGreaterThan(50)
+    expect(Number(await progress.getAttribute('aria-valuenow'))).toBeLessThan(100)
     await expect(canvas).toHaveCount(0)
     await expect(loader).toBeVisible()
     // Track every painted phase, including short frames that Playwright polling could miss.
@@ -94,6 +98,32 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await expect(canvas).toHaveAttribute('data-draws', /^[1-9]/, { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-camera-motion', 'off')
   await expect(canvas).toHaveAttribute('data-view', 'library')
+})
+
+test('Factory loading on a small dark screen respects reduced motion and offers Canvas on a slow connection', async ({ page }) => {
+  test.skip(privateBuild, 'Public Factory arrival')
+  await page.setViewportSize({ width: 320, height: 540 })
+  await page.addInitScript(() => localStorage.setItem('atomix.theme', 'dark'))
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/district/studio.glb', async route => {
+    await pending
+    await route.continue()
+  })
+  try {
+    await page.goto('/?view=agents&intro=1')
+    const loader = page.getByRole('dialog', { name: 'Opening Factory' })
+    await expect(loader).toHaveClass(/night/)
+    await expect(loader.locator('.factory-arrival > span')).toHaveText('Opening Factory…')
+    await expect(loader.getByRole('status')).toHaveText('Loading 3D assets…')
+    expect(await loader.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+    const alternative = loader.getByRole('link', { name: 'Open Canvas' })
+    await expect(alternative).toBeInViewport({ timeout: 15000 })
+    await expect(alternative).toHaveAttribute('href', '/?view=canvas')
+    expect(await loader.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  } finally {
+    release()
+  }
 })
 
 test('Factory loading leaves retry accessible after sign-in on a failed model download', async ({ page }) => {

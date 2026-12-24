@@ -4,7 +4,9 @@
 
 Đối chiếu trang chủ với văn phòng 3D, Agent 2D, Query, workflow, thư viện kỹ năng, kho lưu trữ và cài đặt. Giữ cảnh 3D, dùng lại logo và kiểu chữ trang chủ, thêm nhãn điều hướng và giảm số nút trùng nhau. Trên điện thoại có lối mở agent theo tên bàn và tùy chọn phóng to từng bước trong sơ đồ. Gợi ý Query chỉ điền bản nháp.
 
-Đã kiểm tra trên Chrome local bằng dữ liệu mẫu. TypeScript, ESLint, build standalone, 229 kiểm thử Vitest và 14 kiểm thử Playwright trong agent-library và workspace-nav đều đạt. Kiểm tra thêm luồng đăng nhập demo từ trang chủ, từ chối mật khẩu sai, chuyển sang 2D khi thiếu WebGL, bàn phím, giảm chuyển động, giao diện tối và 72 tổ hợp bố cục gồm 9 kích thước từ 320 đến 1440 px, 2 ngôn ngữ và 4 màn hình. Các phép đo tràn ngang của nhóm điều khiển chính đều đạt.
+Màn chờ chỉ hiện logo ATOMS gốc và một dòng thông báo cố định. Khi cảnh 3D sẵn sàng, ứng dụng chuyển thẳng vào Factory. Trình đọc màn hình vẫn nhận được tiến độ và trạng thái tải bằng tiếng Việt hoặc tiếng Anh. Khi tải lâu, người dùng có thể mở Canvas. Nếu xảy ra lỗi, người dùng có thể thử lại.
+
+Đã kiểm tra trên Chrome local bằng dữ liệu mẫu. TypeScript, ESLint, build standalone, 245 kiểm thử Vitest và 17 kiểm thử Playwright đều đạt. Phạm vi Playwright gồm agent-library, workspace-nav và ba trường hợp vào Factory trong atoms.spec.ts. Kiểm tra thêm đăng nhập demo từ trang chủ, từ chối mật khẩu sai, chuyển sang 2D khi thiếu WebGL, bàn phím, giao diện tối và 72 tổ hợp bố cục gồm 9 kích thước từ 320 đến 1440 px, 2 ngôn ngữ và 4 màn hình. Các nhóm điều khiển chính đều nằm trong chiều rộng màn hình.
 
 Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên thiết bị. Hai component Recorder đổi tên thành WorkbookView.tsx và JournalView.tsx để tránh việc Windows phân giải nhầm sang workbook.ts và journal.ts. Chưa kiểm tra đồng bộ tài khoản, Enterprise hoặc máy chủ dự án. Chưa triển khai.
 

@@ -1,3 +1,4 @@
+import mark from '../../../landing-kit/landing/assets/mark.svg'
 import './factory-loader.css'
 
 // Login and the workspace are separate documents. Keep the splash outside React
@@ -13,37 +14,22 @@ export function showFactoryLoader(language = document.documentElement.lang, star
   const panel = document.createElement('dialog')
   panel.className = 'factory-loader'
   panel.lang = vi ? 'vi' : 'en'
-  panel.setAttribute('aria-label', vi ? 'Đang mở Factory' : 'Opening Factory')
+  const label = vi ? 'Đang mở Factory' : 'Opening Factory'
+  panel.setAttribute('aria-label', label)
   try {
     panel.classList.toggle('night', localStorage.getItem('atomix.theme') === 'dark')
-    panel.classList.toggle('still', localStorage.getItem('atomix.motion') === 'false')
   } catch { /* The guest view works without storage. */ }
   panel.innerHTML = `
     <div class="factory-arrival">
-      <svg class="factory-orbits" aria-hidden="true" viewBox="-76 -76 152 152" fill="none">
-        <defs>
-          <radialGradient id="factory-core" cx=".34" cy=".23" r=".8">
-            <stop stop-color="#e0f7ff"/><stop offset=".26" stop-color="#72bcff"/>
-            <stop offset=".66" stop-color="#2867ff"/><stop offset="1" stop-color="#103bc5"/>
-          </radialGradient>
-          <ellipse id="factory-ring" rx="68" ry="24" pathLength="100"/>
-        </defs>
-        <g transform="rotate(45)">
-          <use href="#factory-ring" class="orbit-track"/>
-          <use href="#factory-ring" class="orbit-comet"/>
-        </g>
-        <g transform="rotate(-45)">
-          <use href="#factory-ring" class="orbit-track"/>
-          <use href="#factory-ring" class="orbit-comet reverse"/>
-        </g>
-        <circle r="11" fill="url(#factory-core)"/>
-      </svg>
-      <strong>ATOMS</strong>
-      <div class="factory-meter" aria-hidden="true"><div class="factory-fill"></div></div>
-      <span role="status"></span>
+      <div class="factory-brand"><img width="60" height="60" alt=""><strong>ATOMS</strong></div>
+      <span aria-hidden="true">${label}…</span>
+      <div class="factory-announcements">
+        <div role="progressbar" aria-valuenow="12" aria-label="${label}"></div>
+        <span role="status">${label}…</span>
+      </div>
       <a class="factory-alternative" hidden></a>
     </div>`
-  panel.querySelector('[role=status]')!.textContent = vi ? 'Đang mở Factory…' : 'Opening Factory…'
+  panel.querySelector('img')!.src = mark
   const alternative = panel.querySelector('a')!
   alternative.href = vi ? '/?view=canvas&lang=vi' : '/?view=canvas'
   alternative.textContent = vi ? 'Mở Canvas' : 'Open Canvas'
@@ -67,12 +53,9 @@ export function guestNavigation(event: MouseEvent) {
     showFactoryLoader()
 }
 
-// Spread fast downloads over the splash, then follow slower asset completions.
+// Keep progress available to assistive technology without moving the visible mark or caption.
 function advance(panel: HTMLDialogElement, progress: number) {
-  const remaining = Math.max(0, revealAt - performance.now())
-  panel.style.setProperty('--fill-time', Math.max(progress === 1 ? 140 : 420, remaining) + 'ms')
-  panel.style.setProperty('--loaded', String(progress))
-  return remaining
+  panel.querySelector('[role=progressbar]')!.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
 }
 
 export function reportFactoryAssets(loaded: number, total: number) {
@@ -91,19 +74,15 @@ export function dismissFactoryLoader() {
 
 export async function paintFactoryProgress() {
   if (!current?.open) return
-  // Commit the progress animation before synchronous WebGL setup occupies the main thread.
+  // Let the browser paint the splash before synchronous WebGL setup occupies the main thread.
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
 }
 
 export async function finishFactoryLoading() {
   const panel = current
   if (!panel?.open) return
-  const delay = advance(panel, 1)
-  const still = panel.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
-  const exit = panel.animate([{ opacity: 1 }, { opacity: 0 }], {
-    delay,
-    duration: still ? 0 : 240, easing: 'ease-out', fill: 'forwards',
-  })
-  await exit.finished
-  panel.close()
+  advance(panel, 1)
+  const delay = revealAt - performance.now()
+  if (delay > 0) await new Promise<void>(resolve => window.setTimeout(resolve, delay))
+  if (panel.open) panel.close()
 }

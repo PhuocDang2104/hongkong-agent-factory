@@ -149,16 +149,14 @@ function FactoryOffice() {
   }, [connected, data])
   if (!data)
     return (
-      <main className="loading">
-        <img className="atoms-mark" src={symbol} alt="" />
-        <strong>{product}</strong>
+      <main className={preference('theme') === 'dark' ? 'factory-start night' : 'factory-start'}>
+        <div className="factory-brand"><img src={symbol} alt="" /><strong>{product}</strong></div>
         {connected ? (
-          <span>{t('Đang mở văn phòng…', 'Opening the office…')}</span>
+          <span role="status">{t('Đang mở Factory…', 'Opening Factory…')}</span>
         ) : (
           <>
-            <span>{t('Không thể kết nối với Factory.', 'Could not connect to the studio.')}</span>
+            <span role="alert">{t('Không thể kết nối với Factory.', 'Could not connect to Factory.')}</span>
             <button
-              className="primary"
               onClick={() => {
                 if (new URLSearchParams(location.search).get('view') === 'building') showFactoryLoader()
                 online(true)
