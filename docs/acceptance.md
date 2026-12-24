@@ -1,5 +1,53 @@
 # Nghiệm thu ATOMS
 
+<a id="proactive-canvas"></a>
+
+## Proactive trên Canvas · 24/12/2026
+
+[Thử trên ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
+
+Trong **Supplier Status Tracker → Workflow Assistant**, bật **Proactive** ở góc trái ô soạn tin. Dùng **Chat Live** để chọn ngôn ngữ và bật mic. Tin nhắn và câu nói đã nhận dạng dùng chung cuộc hội thoại của workflow. Chỉ bật Proactive sẽ không kích hoạt mic.
+
+| Thử trên bản nháp | Kết quả cần thấy |
+| --- | --- |
+| Trỏ vào **Filter**, nhập “Thêm HITL vào node này” | Con trỏ ATOMS đưa HITL tới đúng Filter, xuất hiện viền phê duyệt |
+| “Undo”, sau đó “Add Deduplicate after Match records and add HITL to Send” | Chèn Deduplicate trước Filter và bọc Send. Undo một lần hoàn tác cả hai |
+| “Delete Deduplicate” | Chờ Apply, đóng thẻ đề xuất giữ nguyên sơ đồ |
+| Nhấn Esc hoặc nói “Stop” trong khi con trỏ đang thao tác | Dừng trước khi ghi. Nếu thay đổi đã lưu, dùng Undo |
+
+**Phạm vi.** Các lệnh áp dụng cho bản nháp đang mở. Người dùng cùng tài khoản sẽ thấy thay đổi sau khi đồng bộ. Con trỏ không có quyền duyệt tác vụ, chạy workflow, gửi email hoặc điều khiển ứng dụng ngoài ATOMS. Chỉ cấu trúc bước và liên kết đã thay đổi được dùng làm sự kiện gợi ý. Dữ liệu hàng, nội dung thư và ảnh màn hình không nằm trong sự kiện này.
+
+**Môi trường.** Build và kiểm thử trên `phuoc-web-vm`. Các ca trình duyệt dùng UUID riêng qua `X-Atoms-Sandbox`. Giao diện sản xuất và API thật được kiểm tra độc lập với dữ liệu tài khoản trình diễn. Test Chat Live dùng trình nhận dạng giọng nói giả lập cho transcript tạm, transcript cuối, lệnh lặp và ngắt bằng “Stop”. Chưa đo độ chính xác chuyển giọng nói trên mic vật lý.
+
+### Kết quả CI trên cloud
+
+| Nhóm | Kết quả |
+| --- | --- |
+| API Studio | 98 đạt |
+| Frontend | 229 đạt trong 25 tệp, gồm 15 ca Proactive và 15 ca chỉnh sửa Canvas |
+| Sovereign | 264 đạt |
+| Playwright trên production | 46 đạt trong 8,6 phút. Bỏ qua 1 ca chỉ dành cho giao diện private |
+| Supplier Status Tracker qua giao diện | 50/50 câu hỏi và lệnh khi tắt mô hình, p95 264,44 ms. Đây là một trong các ca Playwright |
+| Kiểm tra bổ sung sau triển khai | 7/7 đạt. Hai ca gọi mô hình để hỏi về một bước trên Canvas, một ca kiểm tra API gợi ý sau thao tác thủ công |
+
+Máy chủ xác nhận bản `a5f4519` đạt lúc 13:09:21 ICT, cây ứng dụng `dde8e6b9dd6059296312d05b1d0b8106b7feabb2`. Kiểm tra Enterprise gặp HTTP 502 tạm thời trong lúc thay container rồi thành công sau khi thử lại. Trang đăng nhập public trả 200, truy cập workspace chưa đăng nhập trả 401.
+
+[Ảnh Chat Live sau lệnh thêm HITL vào Send](images/langgraph/proactive-voice.png) · [Ca kiểm thử trình duyệt](../tests/e2e/supplier.spec.ts) · [Ca kiểm thử lệnh](../frontend/tests/proactive.test.ts)
+
+### Các ca bổ sung trên production
+
+| Ca kiểm tra | Kết quả quan sát |
+| --- | --- |
+| [Lệnh tiếng Việt](images/langgraph/proactive-multiple.png) | Thêm Deduplicate và HITL cùng lượt, hoàn tác và làm lại cả hai. Nhấp vào Canvas chặn lệnh tiếp theo. [Màn hình 390 × 844](images/langgraph/proactive-phone.png) vẫn thấy công tắc và nút gửi |
+| [Hỏi về Match records, sau đó đề nghị thêm cổng duyệt](images/langgraph/proactive-confirm.png) | `gpt-6.2-sol` nhận `focus=join`, mô tả nguồn SAP, rủi ro, danh sách nhà cung cấp và email. Yêu cầu tiếp theo nhắm tới bước giao cuối cùng. Mô hình chọn `add_review(send)`, đợi “Yes” rồi mới cập nhật |
+| Bỏ qua gợi ý, tự xóa VNPT Extract | API nhận thay đổi cấu trúc và trả `reply: null`. Trợ lý giữ im lặng. Undo khôi phục bước, lệnh chỉ vào Gmail drafts không sửa HITL |
+| Dịch bước, ngắt và nối lại | Dịch Send xuống dưới. Đường Filter → Status sheet chỉ mất khi xác nhận. Nối lại thành công, cổng duyệt của Status sheet vẫn còn |
+| [Banking & finance watch](images/langgraph/proactive-finance.png) | Mô hình nhận ID `unique` và giải thích Deduplicate. “Add HITL to this node” đặt cổng tại đó. Undo gỡ đúng cổng vừa thêm |
+| Đổi ý giữa hai lệnh rồi tắt Proactive | Lệnh cho Send thay thế lệnh cho Filter. Tắt công tắc giữa lượt kế tiếp chặn thay đổi. Mở lại Query vẫn có hội thoại của lượt hoàn tất |
+| Sửa thủ công sau khi có đề xuất | Xóa VNPT Extract khi còn đề xuất gỡ cổng Gmail. Thẻ báo bản nháp đã đổi, ẩn Apply và giữ cổng Gmail |
+
+Lần kiểm tra đầu tiên của câu hỏi về bốn nguồn chỉ chấp nhận từ “Ariba”. Câu trả lời thực tế dùng “SAP contracts”. Khi chạy lại, phép kiểm tra chấp nhận cả hai cách gọi, đồng thời kiểm tra ba nguồn còn lại. Các ca tương tác mô hình thật là kiểm tra tại thời điểm phát hành. Kết quả không đo chất lượng chung của mô hình.
+
 <a id="canvas-history"></a>
 
 ## Khôi phục Supplier Status Tracker và chỉnh sửa Canvas · 24/12/2026
