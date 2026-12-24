@@ -176,7 +176,7 @@ def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypat
 
     class Advisor:
         def discover(self, view):
-            assert not view["recent_conversation"] and view["workspace"]["agents"] == ["Monthly ledger"]
+            assert not view["recent_conversation"] and view["workspace"]["agents"] == [{"title": "Monthly ledger"}]
             assert view["latest_question"] == "Hi [email]"
             assert not any(x in str(view) for x in ("unrelated message", "private record", "example.com"))
             return {"reply": "Hello"}
@@ -195,11 +195,13 @@ def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypat
 
 
 def discovery_view(role="procurement"):
-    from factory.application.services.discovery import discovery_context
+    from factory.application.services.discovery import SKILLS, discovery_context
     thread = dict(messages=[{"role": "You", "text": "Token=hidden quotes"}], versions=[], skills=["unique"])
     view = discovery_context(Question(desk="new", mode="discover", prompt="What about risks?", lang="en"),
                              role, {"session:new": thread, "tracker": {"rows": ["unrelated"]}})
     assert "hidden" not in str(view) and "unrelated" not in str(view)
+    assert set(view["workspace"]["skills"]) == set(SKILLS)
+    assert "Novelty" in view["workspace"]["skills"]["analyze"]
     assert view["selected_skills"] == ["unique"] and "quotes" in view["recent_conversation"][0]["message"]
     return view
 
@@ -261,6 +263,23 @@ def test_discovery_one_call_chat_and_proposals_are_data_only(monkeypatch):
     assert ask("plan_policy", codes=["MS-01"], depth="brief")["intake"]["codes"] == ["MS-01"]
     assert ask("plan_policy", codes=["PQ-19"], depth="brief") is None
     assert ask("run") is None and ask("send") is None
+
+
+def test_discovery_retains_typed_fields_and_only_visible_templates():
+    from factory.application.services.discovery import discovery_context
+    thread = dict(intake=dict(kind="proposal", request="Watch expiry", skills=["hitl"],
+                              spec={"layout": "Table", "title": "Watch",
+                                    "fields": [{"name": "Due", "type": "date"}]}))
+    seeded = dict(versions=[{"spec": {"title": "Quotes"}, "request": "unrelated prompt"}])
+    items = {"session:new": thread, "session:acb-supplier": seeded, "session:acb-signals": seeded,
+             "deleted:acb-signals": True, "tracker": {"rows": ["private record"]}}
+    view = discovery_context(Question(desk="new", mode="discover", prompt="Add owner", lang="en"),
+                             "procurement", items)
+    assert view["pending"]["fields"] == [{"name": "Due", "type": "date"}]
+    assert view["pending"]["skills"] == ["hitl"]
+    agents = view["workspace"]["agents"]
+    assert len(agents) == 1 and "Supplier Status Tracker" in agents[0]["original_template"]
+    assert "unrelated prompt" not in str(view) and "private record" not in str(view)
 
 
 def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):

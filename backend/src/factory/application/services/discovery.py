@@ -4,13 +4,45 @@ from typing import TypedDict, get_args
 
 from langgraph.graph import END, START, StateGraph
 
-from factory.application.ports.studio import Native
+from factory.application.ports.studio import SUPPLIER, Native
 from factory.bfsi import LIBRARIES
 from factory.sovereign.departments import DEPARTMENTS
 from factory.sovereign.design import CONTRACTS, STRATEGY, acceptance, contract
 from .workflow_assistant import Question, mask
 
 SKILLS = list(get_args(Native))
+# Only describe templates that are still visible in this workspace. Avoid reading
+# prompts, arguments, mail or run receipts from their individual conversations.
+TEMPLATES = {
+    SUPPLIER: "Supplier Status Tracker: contract, risk, supplier and mail snapshots, manual review and drafts",
+    "acb-banking": "Banking and procurement headlines from approved RSS sources with provenance",
+    "acb-signals": "AI technology watch from sample social posts and feeds, with verification flags",
+    "acb-cash": "ATM cash reconciliation", "acb-journal": "ATM journal, switch and ledger reconciliation",
+    "acb-disputes": "Withdrawal disputes and available evidence",
+    "acb-deadlines": "Remediation deadlines and overdue actions", "acb-evidence": "Closure evidence checks",
+    "acb-access": "Access grant reviews",
+}
+
+# Describe the operators implemented by Studio's pipeline.ts and vnptSkills.ts.
+# In particular, a skill identifier like "analyze" alone suggests a much broader capability.
+SKILL_GUIDE = {
+    "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
+    "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
+    "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",
+    "vision": "read pre-labelled sample image text", "merge": "concatenate lines, no relational join",
+    "unique": "remove repeated lines", "filter": "keyword match only", "limit": "keep first N lines",
+    "analyze": "Novelty agent: exclude previously known lines only",
+    "model": "demo output formatting for Novelty (brief or topic counts)",
+    "hitl": "pause the flow for manual review of its input, no automatic decision",
+    "stt": "sample speech transcript", "tts": "voice script preview",
+    "conversationSummary": "first distinct sentences in conversation text",
+    "ocr": "sample document text", "informationExtraction": "labelled case, invoice and transport fields",
+    "documentSummary": "first distinct sentences in document text",
+    "vnSocial": "sample trend text", "sentiment": "keyword sentiment labels",
+    "smartbotIn": "sample inbound channel text", "smartbotRag": "cited answers from available policies",
+    "smartbotReply": "reply draft preview", "smartbotNotify": "notification draft preview",
+}
+
 # A field named "code" is local to each register. Expose only verified foreign keys.
 RELATIONS = {
     "requests.vendor": "vendors.code", "quotes.request": "requests.code", "orders.request": "requests.code",
@@ -27,19 +59,26 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
     registers = {key: {"count": len(rows), "fields": list(rows[0]) if rows else []}
                  for key, rows in bank.items() if key not in {"profile", "policies"} and isinstance(rows, list)}
     policies = [{k: row[k] for k in ("code", "en", "title", "owner", "rule")} for row in bank["policies"]]
-    agents = [mask(s["versions"][-1]["spec"]["title"]) for key, s in items.items()
-              if key.startswith("session:") and s.get("versions") and not items.get("deleted:" + key[8:])]
+    agents = []
+    for key, session_data in items.items():
+        prefix, _, desk = key.partition(":")
+        if prefix != "session" or not session_data.get("versions") or items.get("deleted:" + desk):
+            continue
+        entry = {"title": mask(session_data["versions"][-1]["spec"]["title"])}
+        if desk in TEMPLATES:
+            entry["original_template"] = TEMPLATES[desk]
+        agents.append(entry)
     prior = session.get("intake") or {}
     draft = {k: prior[k] for k in ("kind", "codes", "depth", "skills") if prior.get(k)}
     if prior.get("request"):
         draft["goal"] = mask(prior["request"])
     if spec := prior.get("spec"):
         draft.update(title=mask(spec["title"]), layout=spec["layout"],
-                     fields=[mask(f["name"]) for f in spec["fields"]])
+                     fields=[{"name": mask(f["name"]), "type": f["type"]} for f in spec["fields"]])
     selected = [s if isinstance(s, str) else mask(s["name"]) for s in session.get("skills") or []]
     return {
         "workspace": {"role": role, "registers": registers, "policies": policies,
-                      "agents": agents[:32], "skills": SKILLS,
+                      "agents": agents[:32], "skills": SKILL_GUIDE,
                       "custom_skills": [mask(s["name"]) for s in items.get("recipes", [])[:24]],
                       "sets": [mask(s["name"]) for s in items.get("sets", [])[:24]]},
         "selected_skills": selected, "pending": draft,
@@ -77,8 +116,9 @@ def _department(state: Consultation, key: str) -> dict:
                   "joins": {a: b for a, b in RELATIONS.items()
                             if a.split(".")[0] in sources and b.split(".")[0] in sources}}
     elif key == "engineering":
-        result = {"selected_and_suggested": skills, "inputs": list(sources),
-                  "canvas": ["input", *skills, "output"], "layouts": ["Table", "Board", "Calculator"],
+        result = {"selected_and_suggested": skills, "reference_sources": list(sources),
+                  "candidate_steps": {s: SKILL_GUIDE.get(s, "user-defined recipe") for s in skills},
+                  "draft_layouts": ["Table", "Board"],
                   "policy_brief": "HTML with source links for confirmed policy IDs"}
     elif key == "quality_risk":
         result = {"unavailable": missing, "human_review": "hitl" in skills,
