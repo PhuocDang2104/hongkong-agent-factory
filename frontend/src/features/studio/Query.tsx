@@ -15,7 +15,6 @@ import {
   Newspaper,
   ReceiptText,
   Package,
-  Shapes,
   Trash2,
   X,
 } from 'lucide-react'
@@ -245,12 +244,11 @@ function SampleThread() {
   )
 }
 
-export function Query({ work }: { work: Workshop }) {
+export function Query({ work, skills, returnToChat }: { work: Workshop; skills: boolean; returnToChat: () => void }) {
   const { vi, t } = useLanguage()
   const { run, busy, draft, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
-  const [skills, browse] = useState(false)
   const [vnpt, openVnpt] = useState<string>()
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -276,7 +274,7 @@ export function Query({ work }: { work: Workshop }) {
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
   }, [run.session.id, edit, live, skills])
-  useEffect(() => { browse(false) }, [run.session.id, blank])
+  useEffect(() => { if (skills) voice(false) }, [skills])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   return (
     <div className={blank||edit?'query-body':'query-body canvas-coach'}>
@@ -289,14 +287,6 @@ export function Query({ work }: { work: Workshop }) {
       </div>
       {coach.cursor}
       {coach.card}
-      {blank && !live && !edit && (
-        <div className="query-modes" role="group" aria-label={t('Công cụ Query', 'Query tools')}>
-          <button aria-pressed={!skills} onClick={() => browse(false)}>{t('Tin nhắn', 'Message')}</button>
-          <button aria-label={t('Kỹ năng trong Query', 'Query skills')} aria-pressed={skills} onClick={() => browse(true)}>
-            <Shapes />{t('Kỹ năng', 'Skills')}{planned.length ? ' · ' + planned.length : ''}
-          </button>
-        </div>
-      )}
       {blank && skills ? (
         <>
           <SkillShelf work={work} planning add={work.selectSkill}
@@ -306,7 +296,7 @@ export function Query({ work }: { work: Workshop }) {
               openVnpt(undefined)
               if (value !== undefined) {
                 write(value)
-                browse(false)
+                returnToChat()
               }
             }} />
           )}

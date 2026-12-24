@@ -20,7 +20,6 @@ import {
   Shrink,
   Sun,
   Blocks,
-  PanelRightOpen,
 } from 'lucide-react'
 import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
@@ -50,7 +49,6 @@ import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
 import { Workflows, type WorkflowDraft } from './Workflows'
-import { CanvasStart } from './CanvasStart'
 import { Enterprise, useEnterprise } from './enterprise'
 import { EnterpriseCanvas } from './EnterpriseCanvas'
 import { AgentDimensions, AgentViewPicker, type AgentView as ListView } from './AgentViewPicker'
@@ -182,6 +180,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const params = new URLSearchParams(location.search)
   const entry = params.get('view')
   const fromAssistant = recorderWorkspaceEnabled && params.get('from') === 'pa'
+  const queryFromAssistant = paQueryEnabled && entry === 'canvas' && params.get('from') === 'assistant'
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d')
   const [queryVisit, newVisit] = useState(0)
@@ -241,11 +240,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const timer = setTimeout(() => notify(''), 2800)
     return () => clearTimeout(timer)
   }, [notice])
-  const [side, panel] = useState<Mode | 'Desks' | 'Services' | ''>(entry === 'canvas' ? 'Query' : '')
+  const [side, panel] = useState<Mode | 'QuerySkills' | 'Desks' | 'Services' | ''>(entry === 'canvas' ? 'Query' : '')
   const main = useRef<HTMLElement>(null)
   const drawer = usePresence(side, main, '.work-drawer')
   const [bay, setBay] = useState(0)
-  const [lastPanel, remember] = useState<Mode>('Activity')
   const [quality, setQuality] = useState<Quality>(() => (preference('quality') as Quality) || 'auto')
   const [evening, night] = useState(() => preference('theme') === 'dark')
   const [full, expand] = useState(false)
@@ -311,10 +309,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     savePreference('motion', String(motion))
     savePreference('quality', quality)
   }, [evening, motion, quality])
-  const show = (next: Mode | 'Desks' | '') => {
+  const show = (next: Mode | 'QuerySkills' | 'Desks' | '') => {
     panel(next)
     select('')
-    if (next && next !== 'Desks') remember(next)
   }
   function openUtility(id: Utility, deskId = '') {
     setUtility({utility:id, movingDesk:deskId})
@@ -337,7 +334,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
   const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
-    three = false, option?: 'new' | 'proposal') => {
+    three = false, option?: 'new' | 'proposal' | 'assistant') => {
     setArrival(false)
     setLobby(false)
     const url = new URL(location.href)
@@ -349,6 +346,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         url.searchParams.delete(key)
       }
     }
+    // Keep the shortcut's return destination through builds and edits, only for this canvas visit.
+    if (option === 'assistant') url.searchParams.set('from', 'assistant')
+    else if (next !== 'canvas' && url.searchParams.get('from') === 'assistant') url.searchParams.delete('from')
     if (option === 'new') url.searchParams.set('new', '1')
     if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
@@ -365,10 +365,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     change(next)
     if (sceneVisible && view === next) engine.current?.fit()
   }
-  const openCanvas = (query = true) => {
+  const openCanvas = (query = true, source?: 'assistant') => {
     navigate('Office')
     setFlat(true)
-    route('canvas')
+    route('canvas', false, source)
     show(query ? 'Query' : '')
   }
   const visitPip = async (fresh: boolean) => {
@@ -389,12 +389,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     show('')
     route('recorder', false, tool)
   }
-  const createQuery = () => {
+  const createQuery = (source?: 'assistant') => {
     returnToDesks(false)
     server.close()
     newVisit(n => n + 1)
     work.create()
-    openCanvas()
+    openCanvas(true, source)
   }
   const create: typeof work.create = () => paQueryEnabled ? void visitPip(true) : createQuery()
   const directory = () => {
@@ -497,6 +497,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       assistant:{...work.assistant,getView:agentView},
       pick: (id: string, version?: number) => {
         server.close()
+        if (side === 'QuerySkills') show('Query')
         work.pick(id, version)
       },
       create,
@@ -569,7 +570,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
-        if (side || selected) show('')
+        if (side === 'QuerySkills') show('Query')
+        else if (side || selected) show('')
         else if (page !== 'Office' && !inAssistant) overview('building')
       }
     }
@@ -688,17 +690,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                 </>
               )}
             </div>
-          )}
-          {page === 'Office' && flat && !editor && !server.active && (
-            <button
-              className="island peek"
-              aria-label={t('Mở hoặc đóng bảng bên', 'Toggle workspace panel')}
-              title={t('Bật hoặc tắt bảng bên', 'Toggle workspace panel')}
-              aria-expanded={!!side}
-              onClick={() => show(side ? '' : lastPanel)}
-            >
-              <PanelRightOpen />
-            </button>
           )}
           <div className="scene-shell" data-view={view} hidden={!sceneVisible}>
             <section className="viewport" aria-label={t('Văn phòng ảo', 'Virtual office')}>
@@ -821,12 +812,16 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               )}
             </section>
           </div>
-          {page === 'Office' && editor && (
+          {page === 'Office' && flat && !server.active && (
             <Workflows
+              queryVisit={queryVisit}
+              openSkills={() => show('QuerySkills')}
               visibleGraph={visibleGraph}
               showActivity={() => show('Activity')}
               scope={scope}
-              backToList={() => dimension(fromDesks)}
+              back={queryFromAssistant
+                ? { label: t('Quay lại Trợ lý', 'Back to Assistant'), short: t('Trợ lý', 'Assistant'), go: () => void visitPip(false) }
+                : { label: t('Về danh sách agent', 'Back to agent list'), short: t('Agent', 'Agents'), go: () => dimension(fromDesks) }}
               dismissPanel={() => show('')}
               work={work}
               ops={ops}
@@ -836,32 +831,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
           {page === 'Office' && flat && server.active &&
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
-          {page === 'Office' && flat && !editor && !server.active && (
-            <CanvasStart
-              key={queryVisit}
-              work={work}
-              ops={ops}
-              choose={workflow}
-              queryOpen={side === 'Query'}
-              activity={() => show('Activity')}
-              query={() => {
-                show('Query')
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLTextAreaElement>('.query-body .compose textarea')
-                    ?.focus(),
-                )
-              }}
-            />
-          )}
           {page === 'Assistant' ? (
-            <StudioAssistant key={pipVisit} dark={evening} openQuery={createQuery} openRecorder={openRecorder}/>
+            <StudioAssistant key={pipVisit} dark={evening} openQuery={() => createQuery('assistant')} openRecorder={openRecorder}/>
           ) : page === 'Recorder' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở Skill Recorder…', 'Opening Skill Recorder…')}</p>}>
               {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}
             </Suspense>
           ) : page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { server.close(); openCanvas() }} />
+            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />
@@ -897,7 +874,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             close={() => show('')}
           />
         ) : (
-          drawer && <Sidebar {...actions} selected={selected} mode={drawer} close={() => show('')}
+          drawer && <Sidebar {...actions} selected={selected} mode={drawer === 'QuerySkills' ? 'Query' : drawer}
+            planning={drawer === 'QuerySkills' && !run.revision} openSkills={() => show('QuerySkills')} close={() => show('')}
             schedule={editor && assigned?.id === supplierId ? () => window.dispatchEvent(new Event('atoms:supplier-schedule')) : undefined}
             openDesk={editor ? id => {
               if (id === supplierId) canvas(id)

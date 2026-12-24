@@ -23,7 +23,7 @@ function Shortcuts({ openQuery, openRecorder }: Actions) {
     open()
   }
   return <div className="pa-shortcuts">
-    <a href={'/?view=canvas&lang=' + language} aria-label={t('Mở Query', 'Open Query')}
+    <a href={'/?view=canvas&from=assistant&lang=' + language} aria-label={t('Mở Query', 'Open Query')}
       onClick={event => follow(event, openQuery)}>
       <i><MessageCircle/></i>
       <span><b>{t('Mở Query', 'Open Query')}</b><small>{t('Viết yêu cầu cho dự án mới', 'Start a blank project in Studio')}</small></span>

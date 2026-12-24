@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Canvas tạo agent và chỉnh workflow · Kiểm tra local 24/12/2026
+
+- Dùng chung thanh công cụ, vùng workflow, các nút zoom và Run. Kiểm tra bằng Chrome cho thấy vị trí và kích thước của thanh công cụ, Add skill, canvas, zoom, Run, Query và ô nhập giữ nguyên khi tạo Expense tracker. Khi chưa có workflow, Run bị khóa.
+- Mở từ **Assistant → Open Query** rồi chọn **Back to Assistant** để về Trợ lý. Đích quay lại vẫn đúng sau khi tải lại trang, tạo workflow và đổi ngôn ngữ. Mở từ **Skills → Use in Query** hoặc **Create an agent → Send to Query** rồi chọn **Back to agent list** để về danh sách 2D. Kiểm tra bằng dữ liệu mẫu, mô phỏng phản hồi Assistant cho luồng gửi yêu cầu.
+- Kiểm tra giao diện tiếng Việt và tiếng Anh, bàn phím, giảm chuyển động và chế độ tối. Kiểm tra thanh công cụ từ 320 đến 1.280 px và vị trí nút Run trên màn hình 320 × 640. Khi thiếu chỗ, mũi tên quay lại hiển thị tên đích rút gọn.
+- TypeScript, ESLint, build standalone, 284 kiểm thử Vitest và 5 bài Playwright liên quan trong `workshop.spec.ts` đều đạt trên máy local. Đã kiểm tra riêng các đường quay lại trên bản dựng dùng giao diện Studio với tài nguyên phục vụ tại máy. Chưa triển khai hay kiểm tra trên VM.
+
 ## Màu nền Studio · Bản xem local 24/12/2026
 
 - Kiểm tra nền sáng `#ebebee` trên Skills & tools, Agents 2D, Settings, Canvas, Assistant và Skill Recorder. Bản xem Recorder dùng dữ liệu mẫu tại máy.

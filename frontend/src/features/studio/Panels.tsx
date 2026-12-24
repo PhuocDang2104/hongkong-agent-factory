@@ -16,6 +16,7 @@ import {
   MessageSquare,
   PanelRightClose,
   Settings2,
+  Shapes,
   Search,
   UsersRound,
   X,
@@ -338,8 +339,17 @@ export function Sidebar({
   selected,
   close,
   schedule,
+  planning,
+  openSkills,
   ...actions
-}: Actions & { mode: Mode; selected: string; close: () => void; schedule?: () => void }) {
+}: Actions & {
+  mode: Mode
+  selected: string
+  close: () => void
+  schedule?: () => void
+  planning: boolean
+  openSkills: () => void
+}) {
   const { vi, t } = useLanguage()
   const settingsLabel = schedule ? t('Lịch chạy', 'Daily schedule') : t('Cài đặt agent', 'Agent settings')
   const labels = { Agents: 'Agent', Workers: 'Nhân sự', Activity: 'Hoạt động', Query: 'Query' }
@@ -369,6 +379,16 @@ export function Sidebar({
             onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
             {server.active?'Studio':'Enterprise'}
           </button>}
+        {mode === 'Query' && !server.active && !run.revision && (
+          planning ? (
+            <button onClick={() => show('Query')}>
+              <ArrowLeft />{t('Tin nhắn', 'Message')}
+            </button>
+          ) : (
+            <button title={t('Kỹ năng trong Query', 'Query skills')} aria-label={t('Kỹ năng trong Query', 'Query skills')}
+              onClick={openSkills}><Shapes /></button>
+          )
+        )}
         {(mode === 'Query' || mode === 'Activity') && !server.active && (schedule || (run.revision && run.session.deskSince !== undefined)) &&
           <button className="agent-settings" title={settingsLabel}
             aria-label={settingsLabel} disabled={!run.ready} aria-haspopup={schedule ? 'dialog' : undefined}
@@ -398,7 +418,7 @@ export function Sidebar({
           {person && <EnterpriseActivity agent={person.id}/>}
         </div>
       ) : mode === 'Query' ? (
-        <Query key={run.session.id + ':' + actions.queryVisit} work={work} />
+        <Query key={run.session.id + ':' + actions.queryVisit} work={work} skills={planning} returnToChat={() => show('Query')} />
       ) : (
         <>
           {mode !== 'Agents' && (

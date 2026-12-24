@@ -1,4 +1,6 @@
-import { HistoryControls, useCanvasActions } from './CanvasActions'
+import { useCanvasActions } from './CanvasActions'
+import { WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
+import { CanvasStart } from './CanvasStart'
 import { RunDocument } from './RunDocument'
 import type { Receipt } from './operations'
 import { resultLine } from './recordCopy'
@@ -24,15 +26,8 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  CirclePlay,
-  Maximize,
   MessageCircle,
-  Minus,
-  Plus,
-  RotateCcw,
   Shapes,
-  Sparkles,
   Trash2,
   Workflow,
   X,
@@ -135,20 +130,31 @@ type Props = {
   work: Workshop
   ops: Operations
   scope: string
-  backToList: () => void
+  openSkills: () => void
+  queryVisit: number
+  back: WorkflowBack
   dismissPanel: () => void
   openQuery: () => void
   hiddenPanel: boolean
 }
 
 export function Workflows(props: Props) {
-  const { scope, ops } = props
+  const { t } = useLanguage()
+  const { scope, ops, work, queryVisit } = props
   const desk = ops.desks.find((d) => 'desk:' + d.id === scope)
-  if (!desk) return null
-  if (desk.id === supplierId) return <SupplierEditor {...props} />
+  if (desk?.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
-  const id = desk.id === starter.id ? 'radar' : scope
-  return <Editor {...props} key={desk.session.versions.at(-1)?.policy ? id+'-'+desk.version:id} identity={id} desk={desk} />
+  const id = desk?.id === starter.id ? 'radar' : scope
+  const label = desk ? t('Trình chỉnh sửa workflow', 'Workflow editor') + ' · ' + desk.title
+    : t('Sơ đồ workflow của agent', 'Agent workflow canvas')
+  return (
+    <section className="workflow-editor" aria-label={label}>
+      {desk
+        ? <Editor {...props} key={desk.session.versions.at(-1)?.policy ? id + '-' + desk.version : id} identity={id} desk={desk} />
+        : <CanvasStart key={work.run.session.id + ':' + queryVisit} work={work} back={props.back}
+            openSkills={props.openSkills} openQuery={props.hiddenPanel ? undefined : props.openQuery} />}
+    </section>
+  )
 }
 
 function snapshot(graph: Graph): Graph {
@@ -164,7 +170,7 @@ function Editor({
   work,
   desk,
   identity,
-  backToList,
+  back: navigation,
   dismissPanel,
   openQuery,
   hiddenPanel,
@@ -253,12 +259,12 @@ function Editor({
     if (!stage.current || !graph.nodes.length) return
     const mobile = innerWidth <= 700
     const compact = mobile && stage.current.clientHeight < innerHeight / 2
-    const reserved = compact ? 28 : 130
-    const bottom = Math.min(reserved, stage.current.clientHeight * 0.38)
+    const short = compact && stage.current.clientHeight < 245
+    const bottom = compact ? 80 : Math.min(130, stage.current.clientHeight * 0.38)
     void api?.fitView({
-      padding: { x: 0.15, top: compact ? '68px' : '52px', bottom: `${bottom}px` },
+      padding: { x: 0.15, top: short ? '35px' : '52px', bottom: `${bottom}px` },
       maxZoom: 1.25,
-      minZoom: 0.16,
+      minZoom: short ? 0.1 : 0.16,
     })
   }
   useEffect(() => {
@@ -528,60 +534,47 @@ function Editor({
     </button>
   )
   return (
-    <section className="workflow-editor" aria-label={t('Trình chỉnh sửa workflow', 'Workflow editor') + ' · ' + heading}>
-      <div className="flow-bar">
-        <button className="flow-back" onClick={backToList} title={t('Về danh sách agent', 'Back to agent list')}>
-          <ChevronLeft /><span>{t('Về danh sách agent', 'Back to agent list')}</span>
-        </button>
-        <span className="flow-saved" role="status">
+    <WorkflowLayout
+      toolbar={{
+        back: navigation,
+        status: <>
           {published || saved ? <Check /> : null}
           {published ? t('Đã áp dụng', 'Applied') : saved ? t('Đã lưu bản nháp', 'Draft saved') : t('Chưa lưu bản nháp', 'Draft not saved')}
-        </span>
-        <span className="flex" />
-        <HistoryControls {...travel}/>
-        <button
-          aria-label={t('Đặt lại bản nháp', 'Reset draft')}
-          title={t('Đặt lại bản nháp', 'Reset draft')}
-          onClick={() => {
-            replace(defaults())
-            select('')
-            toggle(false)
-          }}
-        >
-          <RotateCcw />
-        </button>
-        <button className="flow-action" onClick={() => open('Skills')}>
-          <Shapes />
-          {t('Thêm kỹ năng', 'Add skill')}
-        </button>
-        {!hiddenPanel && <button
-          className="flow-chat-toggle"
-          title={t('Trợ lý workflow', 'Workflow assistant')}
-          aria-label={t('Trợ lý workflow', 'Workflow assistant')}
-          onClick={() => { toggle(false); openQuery() }}
-        >
-          <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
-        </button>}
-      </div>
-      <div className="flow-layout">
-        <div
-          className="flow-stage"
-          ref={stage}
-          onDragOver={(e) => {
-            e.preventDefault()
-            e.dataTransfer.dropEffect = 'copy'
-          }}
-          onDrop={(e) => {
-            e.preventDefault()
-            const id = e.dataTransfer.getData('application/atomix')
-            if (skills[Number(id)]==='hitl'){
-              const target=(e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
-              if(target)return attachApproval(target)
-            }
-            if (/^\d+$/.test(id) && skills[Number(id)] && api)
-              add(skills[Number(id)], api.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
-          }}
-        >
+        </>,
+        ...travel,
+        reset: () => { replace(defaults()); select(''); toggle(false) },
+        addSkill: () => open('Skills'),
+        openQuery: hiddenPanel ? undefined : () => { toggle(false); openQuery() },
+      }}
+      controls={{
+        heading: !panel && !hiddenPanel ? heading : undefined,
+        nodes: nodes.length,
+        edges: edges.length,
+        zoomOut: () => void api?.zoomOut(),
+        zoomIn: () => void api?.zoomIn(),
+        fit: onFit,
+        run: !ops.ready || !!ops.working || running || !desk.version ? undefined : execute,
+        runLabel: running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : review ? t('Kiểm tra', 'Review task') : undefined,
+      }}
+      stage={{
+        ref: stage,
+        onDragOver: (e) => {
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'copy'
+        },
+        onDrop: (e) => {
+          e.preventDefault()
+          const id = e.dataTransfer.getData('application/atomix')
+          if (skills[Number(id)]==='hitl'){
+            const target=(e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id
+            if(target)return attachApproval(target)
+          }
+          if (/^\d+$/.test(id) && skills[Number(id)] && api)
+            add(skills[Number(id)], api.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+        },
+      }}
+      canvas={
+        <>
           <ReactFlow<Block, Edge>
             nodes={nodes}
             edges={edges}
@@ -647,11 +640,6 @@ function Editor({
             <Background gap={22} size={1.3} color="var(--flow-dot)" />
           </ReactFlow>
           {context.popup}
-          <div className="flow-hint">
-            <i />
-            {!panel && !hiddenPanel && <strong>{heading}</strong>}
-            {nodes.length} {t('bước ·', 'nodes ·')} {edges.length} {t('kết nối', 'connections')}
-          </div>
           {!panel && !hiddenPanel && nodes.length > 1 && (
             <label className="flow-jump">
               {t('Xem từng bước', 'View a step')} <ChevronDown />
@@ -677,22 +665,9 @@ function Editor({
               </button>
             </div>
           )}
-          <div className="flow-zoom">
-            <button aria-label={t('Thu nhỏ workflow', 'Zoom out workflow')} onClick={() => void api?.zoomOut()}>
-              <Minus />
-            </button>
-            <button aria-label={t('Phóng to workflow', 'Zoom in workflow')} onClick={() => void api?.zoomIn()}>
-              <Plus />
-            </button>
-            <button aria-label={t('Xem toàn bộ workflow', 'Fit workflow')} onClick={onFit}>
-              <Maximize />
-            </button>
-          </div>
-          <button className="flow-run" onClick={execute} disabled={!ops.ready || !!ops.working || running || !desk.version}>
-            <CirclePlay />
-            {running || ops.working === desk.id ? t('Đang chạy…', 'Running…') : review ? t('Kiểm tra','Review task') : t('Chạy', 'Run')}
-          </button>
-        </div>
+        </>
+      }
+    >
         {panel && !hiddenPanel && (
           <aside className="flow-side" aria-label={t('Bảng workflow', 'Workflow panel')}>
             <div className="flow-panel-head">
@@ -903,7 +878,6 @@ function Editor({
             )}
           </aside>
         )}
-      </div>
-    </section>
+    </WorkflowLayout>
   )
 }

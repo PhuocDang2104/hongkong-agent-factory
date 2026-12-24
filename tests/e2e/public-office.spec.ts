@@ -189,6 +189,18 @@ test('Production 3D Studio opens Pip and keeps Query on its own origin', async (
   await expect(page.getByLabel('Message Query')).toBeVisible({timeout:15000})
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
   expect(new URL(page.url()).origin).toBe(production)
+  const back = page.getByRole('button', { name: 'Back to Assistant', exact: true })
+  await expect(back).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to agent list', exact: true })).toHaveCount(0)
+  await back.press('Enter')
+  await expect(page.getByRole('link', { name: 'Open Query', exact: true })).toBeVisible()
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
+  await page.getByRole('button', { name: 'Skills/Tools', exact: true }).click()
+  await page.getByRole('button', { name: 'Deduplicate', exact: true }).click()
+  await page.getByRole('button', { name: 'Use in Query', exact: true }).click()
+  await expect(back).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to agent list', exact: true }).press('Enter')
+  await expect(page).toHaveURL(/view=agents/)
   // Invalid JSON payloads reach schema validation without invoking the model.
   const url=production+'/api/pa/learn/chat'
   const headers={'X-Recorder-Session':randomUUID(),'Sec-Fetch-Site':'same-origin',Origin:production}

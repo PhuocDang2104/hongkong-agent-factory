@@ -144,11 +144,12 @@
   flex: none;
   color: var(--sub);
 }
-.workflow-editor button:hover,
+.workflow-editor button:enabled:hover,
 .workflow-editor button[aria-pressed='true'] {
   color: var(--primary);
   background: var(--hover);
 }
+.workflow-editor :is(.flow-run, .flow-zoom button):disabled,
 .flow-bar button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -583,6 +584,7 @@
 }
 @media (max-width: 700px) {
   .workflow-editor .flow-zoom { bottom: 18px; left: 12px }
+  .workflow-editor .flow-hint { top: 7px; left: 10px }
   .workflow-editor .flow-run {
     bottom: 18px;
     right: 12px;

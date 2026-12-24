@@ -35,13 +35,13 @@
   .studio:not(.still) .languages .thumb {
     transition: transform .32s cubic-bezier(.22,.8,.17,1);
   }
-  .studio:not(.still) :is(.work-scroll, .empty-tool, .skill-popover, .finder section, .agent-views [role=menu]) {
+  .studio:not(.still) :is(.work-scroll, .empty-tool, .finder section, .agent-views [role=menu]) {
     animation: factory-appear .2s ease-out;
   }
   .studio:not(.still) :is(.library-dialog, .vnpt-input)[open] { animation: factory-dialog .18s ease-out }
   .studio:not(.still) :is(.library-dialog, .vnpt-input)[open]::backdrop { animation: factory-shade .18s ease-out }
   .studio:not(.still) .work-drawer { animation: factory-drawer .2s ease-out }
-  .studio:not(.still) :is(.skill-popover, .finder section, .agent-views [role=menu])[data-leaving] {
+  .studio:not(.still) :is(.finder section, .agent-views [role=menu])[data-leaving] {
     animation: factory-exit .125s ease-in both;
   }
   .studio:not(.still) dialog[open][data-leaving] {

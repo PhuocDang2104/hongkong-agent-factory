@@ -101,22 +101,22 @@
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--hover), var(--lift);
 }
-.studio :is(.switch-mode, .query-modes) {
+.studio .switch-mode {
   background: var(--surface2);
   border: none;
   border-radius: 999px;
   padding: 4px;
 }
-.studio :is(.switch-mode, .query-modes) button {
+.studio .switch-mode button {
   font-weight: 520;
   border-radius: inherit;
   letter-spacing: -.01em;
 }
-.studio :is(.switch-mode, .query-modes) [aria-pressed=true] {
+.studio .switch-mode [aria-pressed=true] {
   color: var(--ink);
   box-shadow: 0 1px 5px #17191f18;
 }
-.studio.evening :is(.switch-mode, .query-modes) [aria-pressed=true] { background: #39393d }
+.studio.evening .switch-mode [aria-pressed=true] { background: #39393d }
 
 /* Keep the city visible around the office while pulling focus toward the desks. */
 .studio main:has(.scene-shell:not([hidden])) { background: var(--surface) }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ChevronLeft, LoaderCircle, Shapes, Sparkles, X } from 'lucide-react'
 import { HistoryControls } from '../CanvasActions'
+import type { WorkflowBack } from '../WorkflowLayout'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
 import { defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
@@ -17,7 +18,7 @@ const emptyPositions:NodePositions = {}
 const subscribe = (listener:()=>void) => account!.subscribe(listener)
 type Panel = 'task'|'sheet'|'gmail'|'settings'|'replace'|'schedule'|''
 type Props = {
-  backToList:()=>void; showActivity:()=>void; hiddenPanel:boolean; openQuery:()=>void
+  back:WorkflowBack; showActivity:()=>void; hiddenPanel:boolean; openQuery:()=>void
 }
 
 function Window({name, title, close, children, busy}:{
@@ -41,7 +42,7 @@ function Window({name, title, close, children, busy}:{
   </dialog>
 }
 
-export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:Props) {
+export function SupplierEditor({back,showActivity,hiddenPanel,openQuery}:Props) {
   const { t } = useLanguage()
   const store = account!
   const synced = useSyncExternalStore(subscribe,()=>store.read<Tracker>('tracker') ?? empty)
@@ -114,7 +115,7 @@ export function SupplierEditor({backToList,showActivity,hiddenPanel,openQuery}:P
   }
   return <section className="workflow-editor supplier-editor">
     <header className="flow-bar">
-      <button className="sd-back" onClick={backToList} aria-label={t('Danh sách agent','Back to agent list')}><ChevronLeft/></button>
+      <button className="sd-back" onClick={back.go} aria-label={back.label} title={back.label}><ChevronLeft/></button>
       <strong>Supplier Status Tracker</strong>
       <HistoryControls {...history} />
       <button className="flow-action sd-add" onClick={()=>showSkills(!skills)} aria-expanded={skills}
