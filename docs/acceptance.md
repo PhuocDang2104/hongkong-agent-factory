@@ -1,5 +1,25 @@
 # Nghiệm thu ATOMS
 
+<a id="chat-live-waveform"></a>
+
+## Chat Live · Sóng hội thoại và nhận diện VNPT AI · 24/12/2026
+
+[Thử trên ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
+
+Mở **Supplier Status Tracker → Workflow Assistant → Chat Live**. Thanh tiêu đề dùng biểu tượng và chữ từ [SVG của VNPT AI](../frontend/studio-public/vnpt-ai.svg). Chọn ngôn ngữ trước khi bật mic. Chỉ người dùng có thể bắt đầu lắng nghe.
+
+[Sóng SVG](../frontend/src/features/studio/VoiceWave.tsx) biểu diễn trạng thái của [Chat Live](../frontend/src/features/studio/ChatLive.tsx). Sóng đứng yên khi chờ, chuyển động khi nghe, đổi nhịp khi có bản chép lời tạm, khi xử lý, chỉnh Canvas hoặc đọc câu trả lời. Thiết bị bật giảm chuyển động vẫn hiển thị sóng tĩnh và nhãn trạng thái. Giao diện không đo biên độ âm thanh, không mở thêm luồng mic và không thay đổi dịch vụ giọng nói của trình duyệt. Logo VNPT AI là nhận diện giao diện.
+
+| Môi trường | Kiểm tra |
+| --- | --- |
+| [Desktop sáng](images/langgraph/chat-live-ready.png) · [Nền tối](images/langgraph/chat-live-dark.png) | Hiển thị đủ cả hai phần logo, trạng thái chờ và lựa chọn ngôn ngữ. Khi nghe có ba lớp sóng chuyển động |
+| [Điện thoại 390 × 844](images/langgraph/chat-live-phone.png) | Chế độ giảm chuyển động, giao diện tiếng Việt, thẻ Proactive đang mở. Sóng, trạng thái, nút mic và ô nhập hiển thị cùng lúc |
+| [Đang trả lời trên điện thoại](images/langgraph/chat-live-speaking.png) | Phụ đề mẫu, lệnh ngắt lời và hàng điều khiển hiển thị đầy đủ. Nội dung dài hơn vùng hiển thị vẫn có thể cuộn |
+
+Kiểm thử trình duyệt dùng tài khoản tổng hợp trong phiên tách biệt trên `phuoc-web-vm`. Nhận dạng và phát giọng nói được giả lập để kiểm soát thời điểm chuyển trạng thái. Chưa thử bằng micro vật lý.
+
+**Kết quả.** Cloud duyệt bản `bfcb5bb` lúc 13:53:45 ICT. Có 98 kiểm thử API và 229 kiểm thử frontend đạt. Trong 47 ca Playwright, 46 ca đạt và 1 ca giao diện private được bỏ qua. Ba ca bổ sung trên production kiểm tra luồng tiếng Anh, tiếng Việt và trường hợp trình duyệt từ chối quyền mic. Sau khi bị từ chối, sóng dừng, thông báo xuất hiện và người dùng vẫn gửi được lệnh bằng phím Enter.
+
 <a id="proactive-canvas"></a>
 
 ## Proactive trên Canvas · 24/12/2026
