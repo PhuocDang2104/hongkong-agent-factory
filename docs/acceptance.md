@@ -2,6 +2,8 @@
 
 ## Skill Recorder và điều hướng Studio · 24/12/2026
 
+- Kiểm tra trực tiếp trên production với `aedc3d5` từ Agents 3D, mở New Agent rồi chọn Skill Recorder. Thanh Studio hiển thị xuyên suốt. Trên bảng thực hành, lấy 3 dòng đầu từ 6 dòng và kiểm tra đúng một bước ở màn xem lại, sau đó bỏ bản ghi. Không bật mic, quay màn hình hoặc gửi phân tích.
+- Rà giao diện VN/EN ở 320, 390, 1024, 1280 và 1440 px. Ở 1280 × 720 khung trò chuyện mới tự cuộn qua lời chào. Ở 320 px tab thứ tư xuống hàng riêng. Bản chỉnh giữ lời chào ở đầu khung, căn phần ghi và chat theo cùng hàng và xếp bốn tab thành hai cặp ở màn hình hẹp. Kiểm tra lại các trường hợp này bằng Playwright trên VM.
 - Mốc ban đầu `e9ae472` đã qua kiểm thử trên VM. Trên production, mở trực tiếp Recorder khi đó chỉ hiện văn phòng 3D. Đối chiếu với demo thấy thẻ ghi thao tác, nút tải video và ba video mẫu.
 - Bản mới đưa Pip và [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) vào vùng làm việc của Studio. Thanh điều hướng cho phép mở lại trò chuyện hoặc vào Skills/Tools. Màn ghi thao tác chỉ có một thanh công cụ Studio và một bộ chọn ngôn ngữ.
 - Bổ sung [kiểm tra giao diện trên VM](../tests/e2e/public-office.spec.ts) cho liên kết trực tiếp, điều hướng bằng bàn phím, chế độ tối, bố cục di động, đổi ngôn ngữ và ghi một thao tác trên bảng mẫu. Bỏ bản ghi sau khi kiểm tra màn xem lại. Không gửi bản ghi cho mô hình.

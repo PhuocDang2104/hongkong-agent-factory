@@ -84,7 +84,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   useEffect(()=>()=>{abort.current?.abort()},[])
   useEffect(()=>{
     const list=feed.current
-    if(list)list.scrollTop=list.scrollHeight
+    // A new conversation starts at the welcome text, even in a short side panel.
+    if(list)list.scrollTop=thread.turns.length||pending||problem?list.scrollHeight:0
   },[thread,pending,problem])
   function save(next:Library){
     if(key!==conversationKey())return
