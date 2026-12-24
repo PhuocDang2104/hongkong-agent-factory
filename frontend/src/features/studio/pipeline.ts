@@ -11,6 +11,9 @@ import {
 
 export const catalog = {
   ...vnptSkills,
+  imageInput: ['Image input', 'PNG · JPEG · OCR', '#2463d2'],
+  textInput: ['Text / CSV', 'Paste or open file', '#097c98'],
+  tableReport: ['Extract & summarize', 'Table with evidence', '#784ad3'],
   hitl: ['Human-in-the-loop', 'Human approval', '#b46205'],
   x: ['X', 'Sample posts', '#121823'],
   facebook: ['Facebook', 'Sample posts', '#1877ec'],
@@ -48,7 +51,7 @@ const samples: Partial<Record<Skill, string>> = {
   model: 'Brief',
 }
 export const isSource = (skill: Skill) =>
-  vnptSource(skill) || ['x', 'facebook', 'rss', 'linkedin', 'input', 'context', 'operation', 'model'].includes(skill)
+  vnptSource(skill) || ['x', 'facebook', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
 export function block(skill: Skill, x: number, y: number, label?: string,
   text = vnptOutput(skill) ? messageTemplates[skill] : isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
@@ -127,7 +130,7 @@ export function assignment(run: Run, worker: Person): string[] {
   }
   return [...rows, ...(details[worker.id] ?? [])]
 }
-export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze' || vnptIntelligence(skill)
+export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze' || skill === 'tableReport' || vnptIntelligence(skill)
 
 // Old worker drafts used a model input. Keep custom branches, positions and labels.
 export function workerSteps(graph: Graph): Graph {
@@ -253,7 +256,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     let result = rows
     if(skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
     else if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
-    else if (skill === 'operation' || skill === 'context') result = context
+    else if (skill === 'operation' || skill === 'context' || skill === 'textInput' || skill === 'imageInput' || skill === 'tableReport') result = context
     else if (isSource(skill))
       result = text
         .split(/\r?\n/)

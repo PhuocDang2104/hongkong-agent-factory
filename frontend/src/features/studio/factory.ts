@@ -1,6 +1,7 @@
 import { buildCopy, lessonCopy, positionLabel, roomCopy } from './factoryCopy'
 import { policyInput, type PolicyPlan, type Intake } from './policyBrief'
 import { catalog, evaluate, policyWorkflow, modelSkill, type Choice } from './pipeline'
+import { inputKinds, inputWorkflow, needsInput } from './inputReport'
 import { account } from './shared'
 import { scoped } from './employee'
 import { validRecipe } from './recipes'
@@ -186,9 +187,21 @@ export function advance(session: Session, now: number, bank?:Studio['bank']): Se
   const v = session.versions[n - 1]
   if (session.id === starter.id || !building(v)) return session
   const spec = v.spec
-  const html = v.policy ? '' : packageTool(spec, session.id, n)
+  const report=needsInput(session.skills)
+  const html = v.policy || report ? '' : packageTool(spec, session.id, n)
   const step = v.checkpoints.length
-  const tests = v.policy ? briefChecks(v,v.policy,bank) : [
+  const tests = v.policy ? briefChecks(v,v.policy,bank) : report ? [
+    ()=>!!v.request.trim(),
+    ()=>!!spec.title.trim(),
+    ()=>!issue(spec),
+    ()=>spec.fields.length>0 && spec.fields.length<=14,
+    ()=>spec.fields.every(f=>!!f.name.trim()),
+    ()=>spec.layout==='Table',
+    ()=>!!session.skills?.includes('tableReport'),
+    ()=>inputKinds(inputWorkflow(session.skills!)).length>0,
+    ()=>inputWorkflow(session.skills!).nodes.at(-1)?.data.skill==='output',
+    ()=>!session.skills?.includes('hitl')||inputWorkflow(session.skills!).nodes.at(-2)?.data.skill==='hitl',
+  ] : [
     () => !!spec.title.trim() && !!v.request.trim(),
     () => !issue(spec),
     () => spec.fields.every((f) => f.name.trim().length > 0),
@@ -221,6 +234,9 @@ export function advance(session: Session, now: number, bank?:Studio['bank']): Se
       ? v.policy ? (v.policy.lang==='vi'
         ? 'Agent đã sẵn sàng. Chọn **Chạy** để đọc tài liệu HTML hoặc mở lại từ **Hoạt động**.'
         : 'Your agent is ready. Select **Run** to read the HTML document or reopen it from **Activity**.')
+      : report ? (/[ạ-ỹđĐ]/.test(v.request)
+        ? 'Agent đã sẵn sàng. Chọn **Chạy**, nhập dữ liệu rồi kiểm tra văn bản trước khi lập báo cáo.'
+        : 'Select **Run** to provide fresh input and review the text before generating your report.')
       : 'Version ' + n + ' is ready. Select Run or open Agent settings to schedule it.'
       : '')
   const messages: Message[] = reply

@@ -166,6 +166,53 @@ def test_draft_context_only_includes_labels_and_links_for_visible_agent():
             Question(**{**body, "canvas": {**canvas, "ids": ids}}, proactive=True)
 
 
+def test_report_only_uses_reviewed_text_and_current_schema(monkeypatch):
+    class Workspace(Stub):
+        def read(self, *args):
+            return {"items": {"session:bill": {"skills": ["imageInput", "tableReport"], "versions": [
+                {"checkpoints": [1]*10, "spec": {"fields": [{"name": "Amount"}]}, "request": "Read invoice"}
+            ]}, "rows:other:1": [["unrelated"]]}}
+
+    class Advisor:
+        def report(self, view):
+            assert view == {"columns": ["Amount"], "purpose": "Read invoice", "language": "en",
+                            "source": "Total 50 USD [email] [secret]"}
+            return {"ok": True}
+
+    monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    c = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    ask = dict(desk="bill", version=1, reviewed=True, text="Total 50 USD x@example.com token=foo", lang="en")
+    assert c.post(URL+"report", json=ask).status_code == 401
+    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"report", json=ask).json() == {"ok": True}
+    for change in [{"version": 2}, {"desk": "other"}, {"text": "   "}]:
+        assert c.post(URL+"report", json=ask | change).status_code == 409
+    for change in [{"reviewed": False}, {"text": "x"*6001}, {"data": "image"}, {"text": "a\0b"}]:
+        assert c.post(URL+"report", json=ask | change).status_code == 422
+
+
+@pytest.mark.parametrize("cells,quote,ok", [
+    (["Cedar", "12"], "Cedar 12", True), (["Cedar", ""], "Cedar", True),
+    (["Cedar", "99"], "Cedar", False), (["Cedar"], "Cedar", False),
+    (["", ""], "12", False), (["Cedar", "12"], "fake", False),
+])
+def test_report_rejects_unsupported_cells_and_quotes(cells, quote, ok):
+    from factory.application.services.input_report import extract_report
+
+    def complete(payload):
+        assert payload["store"] is False and "tools" not in payload
+        result = {"summary": "Report", "rows": [{"cells": cells, "evidence": quote}]}
+        return {"status": "completed", "output": [{"content": [{"type": "output_text", "text": json.dumps(result)}]}]}
+
+    view = {"columns": ["Vendor", "Total"], "source": "Cedar 12"}
+    if ok:
+        assert extract_report(view, "test", complete).rows[0].cells == cells
+    else:
+        with pytest.raises(ValueError):
+            extract_report(view, "test", complete)
+
+
 def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypatch):
     class Workspace(Stub):
         def read(self, *args):

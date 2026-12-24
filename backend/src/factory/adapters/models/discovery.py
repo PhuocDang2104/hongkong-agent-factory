@@ -45,6 +45,16 @@ evaluation, date comparisons, custom queries and joining registers by ID require
 For instance, a manual deadline register with approval only needs hitl. A policy checklist displays rule
 sentences for the reader to verify. It does not evaluate business records or perform those instructions.
 
+For a clear request to build an agent that reads images, receipts, notes, pasted text or CSV and
+extracts, summarizes or tabulates them, call propose_draft now. Use Table with purpose-specific fields
+in source order. Use imageInput for photos, screenshots, scanned images or unspecified invoices,
+textInput for written content, both for alternatives, then tableReport and optionally hitl after it.
+These are the ONLY skills for reviewed reports. Do not substitute sample OCR, vision, input, model or a
+manual register. Include the report objective in goal. Explain fresh input on Run, local image OCR,
+explicit review before synthetic text goes to OpenAI and up to 20 rows with evidence. No PDF, live
+inbox, schedules or outbound actions. For unsupported formats ask if a pasted or image alternative works.
+Distinguish building a reusable agent from asking to summarize something once or discuss an idea.
+
 For an actual request to create or revise an agreed plan use propose_draft when enough is known to implement
 a useful local tool. Keep existing fields, types and skills unless asked to change them. Offer runnable scope, not
 a generic register as a substitute for missing integrations. Explain inputs, steps, limitations, result and
@@ -101,6 +111,17 @@ def intake(name, args, context):
     if name != "propose_draft":
         raise ValueError("Unexpected tool")
     skills = [k for k in dict.fromkeys(args["skills"]) if k not in context["selected_skills"]]
+    selected = set(context["selected_skills"])
+    chosen = selected.union(skills)
+    sources = {"imageInput", "textInput"}
+    if chosen & (sources | {"tableReport"}):
+        if selected - sources - {"tableReport", "hitl"}:
+            raise ValueError("Incompatible input workflow")
+        if not chosen & sources:
+            chosen.add("textInput")
+        chosen.add("tableReport")
+        skills = [k for k in ("imageInput", "textInput", "tableReport", "hitl") if k in chosen - selected]
+        args["layout"] = "Table"
     spec = Definition(title=mask(args["title"].strip()), fields=args["fields"], layout=args["layout"],
                       formula="Sum", accent="blue", search=True, csv=True, summary=True)
     for field in spec.fields:

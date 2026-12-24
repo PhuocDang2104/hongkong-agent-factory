@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {ArrowRight, CornerDownRight, MousePointer2} from 'lucide-react'
 import {employeeSession} from '../employee'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
@@ -12,13 +12,14 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
 }){
   const {t,language}=useLanguage()
   const [text,write]=useState(discovery.brief)
+  const editor=useRef<HTMLTextAreaElement>(null)
   const ready=discovery.stage==='ready'
   return <section className="pa-brief" data-ready={ready} aria-label={t('Cách tạo agent','Ways to build')}>
     {ready ? <>
       <label>
         <strong>{t('Yêu cầu gửi Query','Brief for Query')}</strong>
         <textarea aria-label={t('Yêu cầu gửi Query','Brief for Query')} maxLength={700}
-          value={text} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
+          ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
       <p>{employeeSession()
@@ -33,7 +34,7 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
     </div>}
     <div className="pa-methods">
       {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>700}
-        type="button" onClick={()=>send(text)}>{t('Gửi sang Query','Send to Query')}<ArrowRight aria-hidden="true"/></button>}
+        type="button" onClick={()=>{const value=editor.current?.value;if(value?.trim())send(value)}}>{t('Gửi sang Query','Send to Query')}<ArrowRight aria-hidden="true"/></button>}
       {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
     </div>

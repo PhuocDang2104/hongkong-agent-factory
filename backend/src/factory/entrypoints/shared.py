@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
+from factory.application.services.input_report import ReportRequest, prepare_report
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -68,6 +69,24 @@ def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(id
     db.revoke(token)
     response.delete_cookie(cookie(name), secure=True, httponly=True, samesite="strict")
     return {"signedOut": True}
+
+
+@router.post("/report")
+def report(body: ReportRequest, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    snapshot = db.read(*auth, -1)
+    if not snapshot:
+        raise HTTPException(403)
+    view = prepare_report(snapshot["items"], body)
+    if not view:
+        raise HTTPException(409)
+    advisor = getattr(request.app.state, "advisor", None)
+    try:
+        result = advisor.report(view) if advisor else None
+    except ValueError:
+        raise HTTPException(422, detail="Check the source text and fields.") from None
+    if not result:
+        raise HTTPException(503)
+    return result
 
 
 @router.post("/assist")

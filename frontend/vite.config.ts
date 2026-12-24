@@ -2,9 +2,14 @@ import { defineConfig } from 'vitest/config'
 import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
-import { cpSync } from 'node:fs'
+import { cpSync, readFileSync } from 'node:fs'
 import { landingAssets } from './landing-kit/vite'
 const full = process.env.BUILD_OFFICE_3D === 'true'
+const ocrFiles = new Map([
+  ['worker.min.js','tesseract.js/dist/worker.min.js'],
+  ['tesseract-core-lstm.wasm.js','tesseract.js-core/tesseract-core-lstm.wasm.js'],
+  ...['vie','eng'].map(lang=>[lang+'.traineddata.gz','@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz'] as const),
+])
 
 // Only the private loopback server adds the gateway credential. No client define or bundle secret.
 function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | undefined {
@@ -40,6 +45,21 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     landingAssets(),
+    {
+      name:'studio-local-ocr',
+      apply:()=>mode==='standalone'||mode==='atomix',
+      configureServer(server) {
+        server.middlewares.use('/ocr/',(req,res,next)=>{
+          const file=ocrFiles.get(req.url?.slice(1)??'')
+          if(!file)return next()
+          res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':'application/octet-stream')
+          res.end(readFileSync('node_modules/'+file))
+        })
+      },
+      generateBundle() {
+        for(const [name,file] of ocrFiles)this.emitFile({type:'asset',fileName:'ocr/'+name,source:readFileSync('node_modules/'+file)})
+      },
+    },
     {
       name: 'atomix-entry',
       transformIndexHtml: {

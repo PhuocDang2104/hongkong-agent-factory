@@ -17,6 +17,7 @@ import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet 
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
+import { needsInput, inputSkills } from './inputReport'
 import { confirmBuild, directCommand, disconnected, policyAction } from './discovery'
 import { deskPresets } from './presets'
 import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
@@ -293,7 +294,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (issue(spec) || busy) return
     const time = Date.now() / 1000
     const seed = base.id === starter.id ? newSession() : base
-    const s = seed.versions.length ? seed : { ...seed, ...routeRequest(request, seed.skills) }
+    const s = needsInput(seed.skills) ? {...seed,skills:inputSkills(seed.skills),kind:'agent' as const,automatic:true}
+      : seed.versions.length ? seed : { ...seed, ...routeRequest(request, seed.skills) }
     const version = s.versions.length + 1
     push({
       ...s,
@@ -463,7 +465,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         if(problem)return clarify(problem)
         const skills=[...(session.skills??[]),...(pending.skills??[]).filter(skill=>!session.skills?.includes(skill))]
         if(skills.length>skillLimit)return clarify(t('Hãy bớt kỹ năng trước khi tạo agent.','Remove a skill before building.'),pending)
-        const report=reportFor(pending.request)
+        const report=!needsInput(skills)&&reportFor(pending.request)
         if(report && data.bank && !data.bank.policies.some(p=>p.code===reports[report][0]))
           return clarify(t('Tài khoản chưa có quyền xem nguồn này.','This register is outside your current workspace.'))
         build(pending.spec,pending.request,pending.spec.title,{...session,skills},undefined,maskLocal(prompt))

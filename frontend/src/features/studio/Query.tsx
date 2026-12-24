@@ -321,6 +321,8 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
                   <div className="query-examples">
                     <p>{t('Chọn một gợi ý để chỉnh sửa trước khi gửi.', 'Pick an example to edit before sending.')}</p>
                     {[
+                      { Icon: ReceiptText, label: t('Lập bảng từ hóa đơn', 'Report from a receipt'),
+                        prompt: t('Tạo agent nhận ảnh hóa đơn hoặc văn bản, tóm tắt và lập bảng mã, nhà cung cấp, ngày, tổng tiền và đơn vị tiền tệ.', 'Build an agent to read a receipt image or pasted text, summarize it and report invoice ID, supplier, date, total and currency in a table.') },
                       { Icon: Newspaper, label: t('Tổng hợp tin tức công nghệ', 'Summarize tech news'),
                         prompt: t('Tạo agent tổng hợp tin tức công nghệ từ RSS mỗi ngày.', 'Build an agent that summarizes technology news from RSS feeds every day.') },
                       { Icon: ReceiptText, label: t('Theo dõi chi phí', 'Track expenses'),

@@ -1,4 +1,5 @@
 import { policyInput } from './policyBrief'
+import { inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } from './inputReport'
 import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
 import { account, equal, rowsKey } from './shared'
@@ -31,6 +32,7 @@ export type Settings = {
   clock: string
 }
 export type Receipt = {
+  table?:ReportTable
   at: number
   status?: 'COMPLETED' | 'FAILED' | 'REVIEW' | 'REJECTED'
   version: number
@@ -41,6 +43,7 @@ export type Receipt = {
   next: string
 }
 export type PendingReview = {
+  table?:ReportTable
   id:string; graph:Graph; node:string; version:number; approved:string[]
   context:string[]; rows:string[]; trigger:string; seen:string[]
 }
@@ -68,14 +71,18 @@ function waitingReceipt(receipt:Receipt, review:PendingReview):Receipt {
 
 // Running the visible draft writes one receipt. Only Apply changes the graph
 // used for scheduled execution and handoffs.
-export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number) {
+export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable) {
   const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
   try {
     if (lockedRules(desk.session)) checkWorker(graph)
-    const output = operationResult(desk,state)
+    if(table) inputKinds(graph)
+    else if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill)))throw Error('Review the input before running.')
+    const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state)
     const result = evaluate(graph, output.lines, desk.bank?.policies)
     const pendingReview = checkpoint(desk,graph,output.lines,state.seen,'Canvas',result)
+    if(pendingReview&&table)pendingReview.table=table
     const receipt: Receipt = {
+      ...(!pendingReview && table ? {table}:{}),
       ...base, lines: result.lines, status:'COMPLETED',
       summary: output.summary + ' · Workflow output ' + result.lines.length,
     }
@@ -126,7 +133,7 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: desk.session.versions.at(-1)?.policy ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+      action: desk.session.versions.at(-1)?.policy || needsInput(desk.session.skills) ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
         desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
@@ -144,6 +151,7 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (desk.id === starter.id) return radar()
   const plan=desk.session.versions[(desk.version||desk.session.versions.length)-1]?.policy
   if(plan)return policyWorkflow(plan)
+  if(needsInput(desk.session.skills))return inputWorkflow(desk.session.skills!)
   const action = record.settings.action
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     const source = { sourcing: 'PR · RFQ · PO', banking: 'Banking RSS', signals: 'X · Facebook · RSS' }[action]
@@ -238,6 +246,8 @@ export function configure(
   if (!desk) throw Error('Agent unavailable. Reopen the agent list.')
   const old = records[id] ?? initialRecord(desk)
   if (old.pendingReview) throw Error('Resolve the pending approval before changing settings.')
+  if (needsInput(desk.session.skills) && (settings.frequency!=='off'||settings.next||settings.action!=='report'))
+    throw Error('This report needs fresh input. Run it manually on Canvas.')
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
     !Object.hasOwn(actions, settings.action) ||
@@ -367,6 +377,8 @@ export function execute(
   for (const desk of pathFor(desks, records, id)) {
     const state = records[desk.id] ?? initialRecord(desk)
     const { settings, history } = state
+    if(needsInput(desk.session.skills)||needsInput(state.workflow?.nodes.map(n=>n.data.skill)))
+      throw Error('This report needs fresh input. Open Canvas and select Run.')
     if (state.pendingReview) throw Error('A task is waiting for human approval. Open its canvas to review.')
     const { action, next } = settings
     let resolved = desk
@@ -422,6 +434,7 @@ export function decideReview(desks:Desk[], records:Registry, id:string, token:st
   const pendingReview=result && checkpoint(desk,graph,context,review.seen,trigger,result,approved)
   const next=approve && !pendingReview && trigger!=='Canvas' ? state.settings.next : ''
   const receipt:Receipt={
+    ...(approve&&review.table?{table:review.table}:{}),
     at:now,version,trigger,action:state.settings.action,next,lines:result?.lines ?? [],
     status:approve?'COMPLETED':'REJECTED',
     summary:approve?'Human approval recorded · '+(result?.lines.length ?? 0)+' items':'Human review declined',

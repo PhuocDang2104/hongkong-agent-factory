@@ -18,6 +18,9 @@ const tips: Record<BuiltIn, string> = {
   linkedin: 'Read sample company updates and product announcements.',
   rss: 'Start with sample feed items, each containing a topic and a title.',
   input: 'Provide your own sample rows, one per line.',
+  imageInput: 'Read a PNG or JPEG on this device. Review the text before extracting a table.',
+  textInput: 'Paste text or open a UTF-8 TXT or CSV file at Run. Pair with Extract & summarize.',
+  tableReport: 'Extract a table and summary from reviewed text. Attach a short source excerpt to every row.',
   vision: 'Read the demo labels attached to image posts. No images are uploaded.',
   extract: 'Strip hashtag symbols and collapse repeated spaces.',
   parse: 'Normalize the spacing around topic and title separators.',
@@ -43,6 +46,7 @@ const tips: Record<BuiltIn, string> = {
 
 const namesVi: Record<Skill, string> = {
   hitl: 'Phê duyệt thủ công',
+  imageInput: 'Ảnh đầu vào', textInput: 'Văn bản / CSV', tableReport: 'Trích xuất và tóm tắt',
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
   vision: 'Nhận diện hình ảnh', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa dữ liệu',
   filter: 'Lọc theo từ khóa', unique: 'Xóa dòng trùng', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
@@ -63,6 +67,9 @@ const tipsVi: Record<BuiltIn, string> = {
   linkedin: 'Đọc các cập nhật mẫu của doanh nghiệp và thông báo sản phẩm.',
   rss: 'Đọc nguồn tin mẫu gồm chủ đề và tiêu đề của từng tin.',
   input: 'Nhập dữ liệu mẫu, mỗi dòng một mục.',
+  imageInput: 'Đọc ảnh PNG hoặc JPEG trên máy và kiểm tra văn bản trước khi lập bảng.',
+  textInput: 'Dán văn bản hoặc mở TXT, CSV mã hóa UTF-8 khi chạy. Kết nối với Trích xuất và tóm tắt.',
+  tableReport: 'Lập bảng, tóm tắt từ văn bản đã kiểm tra và trích dẫn nguồn cho từng dòng.',
   vision: 'Đọc nhãn mẫu gắn với bài đăng có ảnh. Ảnh không được tải lên.',
   extract: 'Xóa dấu thăng và khoảng trắng thừa.',
   parse: 'Chuẩn hóa khoảng cách giữa chủ đề và tiêu đề.',

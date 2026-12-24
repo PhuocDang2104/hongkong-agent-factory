@@ -142,6 +142,18 @@ class WorkflowAdvisor:
     def __init__(self):
         self.slots = BoundedSemaphore(3)
 
+    def report(self, view):
+        from factory.application.services.input_report import extract_report
+
+        if not self.slots.acquire(blocking=False):
+            return None
+        try:
+            return extract_report(view, ROUTES["document"], _response)
+        except (KeyError, OSError, TypeError, AttributeError, httpx.HTTPError):
+            return None
+        finally:
+            self.slots.release()
+
     def discover(self, context: dict) -> dict | None:
         if not self.slots.acquire(blocking=False):
             return None

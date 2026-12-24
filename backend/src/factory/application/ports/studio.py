@@ -17,6 +17,7 @@ Name = Annotated[str, Field(min_length=1, max_length=80)]
 Content = Annotated[str, Field(max_length=65536)]
 Action = Literal["sourcing", "banking", "signals", "digest", "summary", "report", "package"]
 Native = Literal[
+    "imageInput", "textInput", "tableReport",
     "x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge", "filter", "unique",
     "limit", "vision", "analyze", "model", "stt", "tts", "conversationSummary", "ocr",
     "informationExtraction", "documentSummary", "vnSocial", "sentiment", "smartbotIn",
@@ -236,7 +237,26 @@ class Settings(Model):
     clock: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class ReportRow(Model):
+    cells: list[Annotated[str, Field(max_length=180)]] = Field(min_length=1, max_length=14)
+    evidence: str = Field(min_length=1, max_length=180)
+
+
+class ReportTable(Model):
+    columns: list[Name] = Field(min_length=1, max_length=14)
+    rows: list[ReportRow] = Field(min_length=1, max_length=20)
+    summary: str = Field(min_length=1, max_length=600)
+    model: Name
+
+    @model_validator(mode="after")
+    def check_width(self):
+        if any(len(row.cells) != len(self.columns) for row in self.rows):
+            raise ValueError("Column count mismatch")
+        return self
+
+
 class PendingReview(Model):
+    table: ReportTable | None = None
     id: Key
     graph: Graph
     node: Key
@@ -265,6 +285,7 @@ class Desk(Model):
 
 
 class Receipt(Model):
+    table: ReportTable | None = None
     at: int = Field(gt=0, le=8640000000000000)
     version: int = Field(gt=0)
     trigger: Name

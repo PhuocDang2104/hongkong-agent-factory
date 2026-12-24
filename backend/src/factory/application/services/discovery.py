@@ -26,6 +26,9 @@ TEMPLATES = {
 # Describe the operators implemented by Studio's pipeline.ts and vnptSkills.ts.
 # In particular, a skill identifier like "analyze" alone suggests a much broader capability.
 SKILL_GUIDE = {
+    "imageInput": "manual Run, local OCR for one synthetic PNG/JPEG, review text before extraction",
+    "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
+    "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
     "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
     "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
     "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",

@@ -230,7 +230,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       commit((current) => publishWorkflow(desk, current, edit, graph)),
     save: (id: string, edit: number, settings: Settings) =>
       commit((current) => configure(latest.current, current, id, edit, settings, Date.now())),
-    runCanvas: async (desk: Desk, graph: Graph, edit: number) => {
+    runCanvas: async (desk: Desk, graph: Graph, edit: number, table?:import('./inputReport').ReportTable) => {
       mark(desk.id)
       let output: ReturnType<typeof executeCanvas> | undefined
       try {
@@ -239,7 +239,8 @@ export function useOperations(sessions: Session[], bank?: Bank) {
           const state = current[desk.id] ?? initialRecord(desk)
           if (state.pendingReview) throw Error('Review the pending task before starting a new run.')
           if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
-          output = executeCanvas(desk,state,graph,now)
+          if(table&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
+          output = executeCanvas(desk,state,graph,now,table)
           return {...current,[desk.id]:{...state,pendingReview:output.pendingReview,history:[output.receipt,...state.history].slice(0,15)}}
         })
         if (ok) return output

@@ -29,6 +29,10 @@ export function summaryDocument({title,entry,plan,vi}:BriefFile,origin:string) {
   const heading=plan?.depth==='checklist'?t('Danh sách kiểm tra','Checklist'):plan?.depth==='detail'?t('Báo cáo chi tiết','Detailed report'):t('Bản tóm tắt','Briefing')
   const intro=plan?t('Mỗi mục ghi rõ đơn vị phụ trách và phiên bản. Đối chiếu bản tiếng Việt (DOCX) hoặc tiếng Anh (PDF) trước khi áp dụng.',
     'Each section identifies the owner and version. Check the Vietnamese DOCX or English PDF before applying a rule.'):entry.summary
+  const table=entry.table
+  const data=table?'<div class="grid"><table><thead><tr>'+[...table.columns,t('Trích dẫn nguồn','Source excerpt')].map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+
+    '</tr></thead><tbody>'+table.rows.map(row=>'<tr>'+[...row.cells,row.evidence].map(c=>'<td>'+esc(c||'—')+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table></div><small>'+esc(table.model)+' · '+t('Đối chiếu với nguồn trước khi sử dụng. Dấu — là ô thiếu dữ liệu.','Check the source before use. A dash marks missing data.')+'</small>':sections.join('')
   const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+
@@ -37,8 +41,9 @@ export function summaryDocument({title,entry,plan,vi}:BriefFile,origin:string) {
     'aside{font-size:15px;background:#f1f6ff;border-left:3px solid #2452ea;padding:14px 20px;margin:24px 0;color:#324d74}h2,p{margin:0}h2{font-size:19px;line-height:1.35}p{white-space:pre-wrap}p+p,small+p{margin-top:10px}'+
     'section{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;border-bottom:1px solid #dfe6f1;padding:22px 0;break-inside:avoid}.n{font-size:13px;font-weight:700;background:#eaf1ff;color:#2354df;border-radius:8px;line-height:32px;height:32px;text-align:center}'+
     'footer{display:flex;gap:16px;margin-top:15px;flex-wrap:wrap}a{color:#2150cb;font-weight:600;font-size:13px;text-underline-offset:4px}@media(max-width:620px),print{main{margin:0;box-shadow:none;padding:20px}section{grid-template-columns:26px 1fr;gap:9px}.n{line-height:26px;height:26px}}'+
+    (table?'main{max-width:1080px;padding:clamp(18px,4vw,42px)}.grid{overflow:auto;margin:18px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{min-width:90px;text-align:left;padding:12px 10px;vertical-align:top;border-bottom:1px solid #dfe6f1}th{background:#edf3ff;color:#193c90}tr:nth-child(even){background:#f7f9fe}td:last-child{min-width:154px;color:#526783}':'')+
     '</style></head><body><main><header><b>ATOMS'+(plan?' &nbsp; / &nbsp; ACB':'')+'</b>'+heading+'</header><h1>'+esc(title)+'</h1><small>'+
-    esc(stamp)+' ICT · v'+entry.version+' · '+sections.length+(plan?t(' chính sách',' policies'):t(' mục',' items'))+'</small><aside>'+esc(intro)+'</aside>'+
-    sections.join('')+'<footer><small>ATOMS · '+t('Tài liệu nội bộ','Internal document')+'</small></footer></main></body></html>'
+    esc(stamp)+' ICT · v'+entry.version+' · '+sections.length+(plan?t(' chính sách',' policies'):t(' mục',' items'))+'</small><aside>'+esc(table?.summary??intro)+'</aside>'+
+    data+'<footer><small>ATOMS · '+t('Tài liệu nội bộ','Internal document')+'</small></footer></main></body></html>'
   return {html,filename}
 }

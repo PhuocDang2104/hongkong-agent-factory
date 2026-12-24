@@ -2,6 +2,8 @@ import { useCanvasActions } from './CanvasActions'
 import { WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
 import { CanvasStart } from './CanvasStart'
 import { RunDocument } from './RunDocument'
+import { InputDialog } from './InputDialog'
+import { inputKinds, needsInput, type ReportTable } from './inputReport'
 import type { Receipt } from './operations'
 import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
@@ -70,6 +72,7 @@ const hintsVi: Record<Block['data']['skill'], string> = {
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
   hitl: 'Cần phê duyệt',
+  imageInput:'PNG · JPEG · OCR', textInput:'Dán hoặc mở tệp', tableReport:'Bảng kèm trích dẫn',
   stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
   ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
   vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',
@@ -222,6 +225,7 @@ function Editor({
   const [redo, forward] = useState<Graph[]>([])
   const [result, finish] = useState<Execution>()
   const [documentRun,showDocument]=useState<Receipt>()
+  const [intake,setIntake]=useState<{kinds:string[];graph:Graph;version:number}>()
   const [step, advance] = useState(0)
   const [fit, requestFit] = useState(0)
   const [api, ready] = useState<ReactFlowInstance<Block, Edge>>()
@@ -395,7 +399,18 @@ function Editor({
   async function execute() {
     if (!ops.ready || ops.working) return
     if (review) return open('Results')
-    const outcome = await ops.runCanvas(desk,snapshot(graph),edit)
+    if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill))){
+      if(!account||!needsInput(desk.session.skills))return fail(t('Hãy tạo agent nhập liệu trong New Agent.','Build an input workflow in New Agent first.'))
+      try {
+        setIntake({kinds:inputKinds(graph),graph:snapshot(graph),version:desk.version})
+      }catch(e){fail((e as Error).message)}
+      return
+    }
+    await runGraph()
+  }
+  async function runGraph(table?:ReportTable) {
+    setIntake(undefined)
+    const outcome = await ops.runCanvas(desk,snapshot(graph),edit,table)
     if (!outcome) return
     const output = outcome.result
     showDocument(outcome.receipt)
@@ -575,6 +590,8 @@ function Editor({
       }}
       canvas={
         <>
+          {intake && equal(intake.graph,snapshot(graph)) && desk.version===intake.version &&
+            <InputDialog desk={desk} kinds={intake.kinds} close={()=>setIntake(undefined)} finish={runGraph}/>}
           <ReactFlow<Block, Edge>
             nodes={nodes}
             edges={edges}
@@ -723,8 +740,8 @@ function Editor({
                     <progress max={result.order.length} value={step} />
                     {!running && apply}
                     {!running && documentRun && <RunDocument key={documentRun.at} desk={desk} entry={documentRun}
-                      auto={!!desk.session.versions[documentRun.version-1]?.policy}/>}
-                    {!running && !desk.session.versions[desk.version-1]?.policy && (
+                      auto={!!documentRun.table||!!desk.session.versions[documentRun.version-1]?.policy}/>}
+                    {!running && !documentRun?.table && !desk.session.versions[desk.version-1]?.policy && (
                       <div className="flow-items">
                         <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>
                         {result.lines.length ? (

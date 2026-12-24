@@ -73,6 +73,12 @@ Chat Live uses the same command paths as typed input in Query and the assistant 
 
 Query opens a separate file review dialog. The public server reports both recognition services disabled at `GET /api/vnpt/capabilities`. It does not accept files. With the [private proxy](../docs/vnpt-ai.md), an explicit confirmation sends one synthetic file for transcription or OCR. The user reviews the returned text before adding it to the current draft. GoMeet opens in another tab without passing any case or session data.
 
+## Reviewed input reports
+
+In signed-in public Studio, imageInput and textInput collect fresh synthetic input on manual Run. Image OCR uses the self-hosted Vietnamese and English language packs in a dedicated browser worker. Images and files never enter the API. Users can correct text before explicitly requesting extraction. No background schedules or handoffs for these workflows.
+
+POST /api/v1/studio/report accepts the active desk, built version, language and at most 6,000 reviewed characters. It uses the authenticated account and current field definitions. Only masked synthetic text and the report specification go to the configured OpenAI document model. No tools or external actions are available. A tableReport returns a short summary and up to 20 rows of source-backed cells. Unavailable models, invalid evidence and stale versions fail closed. The normal workspace mutation saves the derived report and short excerpts in Activity or a manual review checkpoint, never the input file or a raw input field. Review controls release of the report, not the initial model request. Query never receives execution rows.
+
 ## Workflow editor
 
 Archive opens the 3D Agentic Factory and groups Workers and Activity above Settings. Activity shows the selected agent’s executions as timestamped receipts. Each card expands to show the recorded input or trigger and outcome. Build events remain available in the factory and worker details. The contextual workspace drawer can still open either view directly. Skills/Tools and Query share the skill catalog and saved recipes. A reusable set records a selection for a later build. Editing the library does not rewrite tools already created.

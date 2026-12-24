@@ -1,7 +1,7 @@
 import { systemCopy } from './systemCopy'
 import { useState } from 'react'
 import {
-  Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus,
+  Blocks, Bot, Check, CodeXml, Copy, FileText, Filter, GitMerge, Layers, ListFilter, Plus, Image, FileSpreadsheet, Table2,
   Rss, ScanEye, Search, Sparkles, Trash2, Workflow, X,
   AudioLines, Volume2, MessagesSquare, ScanText, FileSearch, FileCheck2, TrendingUp,
   ChartNoAxesCombined, Inbox, Reply, BellRing, BookOpenText, UserRoundCheck,
@@ -25,6 +25,7 @@ const icons = {
   sentiment: ChartNoAxesCombined, smartbotIn: Inbox, smartbotRag: BookOpenText, smartbotReply: Reply, smartbotNotify: BellRing,
   rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
+  imageInput: Image, textInput: FileSpreadsheet, tableReport: Table2,
   operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks, hitl: UserRoundCheck,
 }
 export function Glyph({ skill }: { skill: Skill }) {
