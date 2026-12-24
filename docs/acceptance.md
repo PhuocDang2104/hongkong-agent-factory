@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
+
+- GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
+- Chrome mở [Pip trên production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=vi) qua HTTPS. **Xem demo** đứng trước **Skill Recorder**. Đã mở Skill Recorder, kiểm tra ba video mẫu rồi quay lại PA. Bản ghi HD-001 khớp. Trong lượt tự thực hiện, `gpt-6.2-sol` lập kế hoạch đối soát HD-008. Kết quả +80.000 ₫ được đánh dấu **Kiểm tra**. Nút **Thử thách ATOMS** hiển thị và nút **Trợ lý** trở về đúng trang.
+- Hai tên miền công khai cùng tải `index-nWCYssF4.js`. Trên cả hai, API Workspace trả sáu đơn mẫu trong phiên hợp lệ, từ chối yêu cầu thiếu thông tin phiên và không mở API thư viện agent. Ảnh thật nằm trong `evidence/e0c20cd40befb0936fb75ddd349632b97f6d1b95/live-pip/` trên VM, gồm `pa-main.png`, `skill-recorder.png`, `human-example.png`, `handoff.png` và `hd-008.png`.
+- `atoms-main` ghi nhận `passed` lúc 01:28:49 (UTC+7). 109 test API, 289 test frontend và 295 test tích hợp đạt. Qua HTTPS, Playwright đạt 51 bài, bỏ qua một bài dành riêng cho bản private. Khi staging khởi động lại, ba lượt kiểm tra kiến thức đầu trả 502. Sau khi tự thử lại, truy vấn MS-01 và kiểm tra gateway đạt. Đã kiểm tra lại MS-01, cả hai tên miền công khai và các image đang chạy sau khi phát hành.
+
 ## Xem demo và Skill Recorder trên bản web public · 25/12/2026
 
 - Đồng bộ `codex/pa-query` với `origin/main` tại `d15938c`. Bản `VITE_ATOMS_RECORDER=public` giữ Pip trong Studio. Hai lối tắt dưới ô chat là **Xem demo** và **Skill Recorder**. Vẫn gửi được yêu cầu đã duyệt sang Query. Bản riêng và Enterprise giữ nguyên cách truy cập.
