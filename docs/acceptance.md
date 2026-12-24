@@ -1,5 +1,52 @@
 # Nghiệm thu ATOMS
 
+<a id="workflow-assistant-qa"></a>
+
+## Workflow Assistant và tài liệu chính sách ACB · 24/12/2026
+
+[ATOMS](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d) · [Mã `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
+
+**Lỗi trước đây.** Hai câu hỏi về chức năng và nguồn dữ liệu cùng nhận đoạn giới thiệu Tracker. Trình tạo agent cũng chấp nhận tên bảng và cột mặc định cho yêu cầu tổng hợp chính sách chưa rõ phạm vi. Trong lần kiểm thử này, mỗi trình duyệt dùng một workspace riêng trên cùng bản triển khai production. Tất cả dữ liệu nghiệp vụ là dữ liệu tổng hợp.
+
+### Kiểm tra trực tiếp qua giao diện
+
+| Tác vụ | Kết quả quan sát |
+|---|---|
+| [Hai câu hỏi liên tiếp](images/langgraph/live-sources.png) | “what does this agent do” nhận giải thích mục tiêu. “what are the data inputs? and where does the agent get it” nhận bốn nguồn cùng trường dữ liệu. Hợp đồng đến từ Ariba, thẩm định từ hệ thống rủi ro, trạng thái hoạt động từ bảng nhà cung cấp, trao đổi về bước còn chờ từ hộp thư đến. |
+| [Câu hỏi tiếp theo bằng tiếng Việt](images/langgraph/live-followup.png) | Nhà cung cấp ngừng hoạt động vẫn chưa đủ điều kiện ký dù đánh giá rủi ro đã được duyệt. Cả ba câu hỏi còn trong đúng phiên sau khi mở lại agent. |
+| [Đổi cấu hình](images/langgraph/live-disabled.png) | Tắt Mail inbox rồi hỏi lại số nguồn. Trợ lý xác định còn ba nguồn và phân biệt hộp thư đến với bước soạn Gmail. |
+| [Làm rõ yêu cầu](images/langgraph/live-intake.png) | Nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”. Agent chưa được dựng. Phản hồi có `codes=[]` và `depth=null`, kèm câu hỏi về phạm vi. |
+| [Bổ sung bằng lời](images/langgraph/live-scope.png) | Mô tả nhu cầu phân tách nhiệm vụ và đối chiếu ba bên, không đưa mã. Trợ lý chọn KS-03 và DC-04, đề xuất checklist và chờ xác nhận. |
+| [Xác nhận phạm vi](images/langgraph/live-confirm.png) và [đọc tài liệu](images/langgraph/live-document.png) | Mua sắm → Checklist → Xác nhận tạo agent → Run. Tài liệu hiển thị bốn mục, lưu được tệp HTML, mở lại từ Activity. Hai liên kết nguồn MS-01 trả HTTP 200 và đúng loại nội dung PDF, DOCX. |
+| [Chuyển sang Banking & finance watch](images/langgraph/live-canvas.png) | Câu hỏi về đầu vào, các bước trung gian và đầu ra nhận đúng chuỗi Banking RSS → Format stories → Deduplicate → Banking brief. Ba đường nối khớp với bản nháp. |
+
+Bốn kịch bản Playwright độc lập trên Chromium đã hoàn tất trong khoảng 1,3 phút. Có 8 yêu cầu hỏi đáp thật nhận HTTP 200 với `model=gpt-6.2-sol`. Thời gian ghi từ khi bắt đầu nhập câu hỏi tự động đến lúc nhận được phần đầu phản hồi HTTP. Số đo gồm cả thời gian của trình duyệt trên máy kiểm thử.
+
+| Kịch bản | Thời gian từng lượt |
+|---|---:|
+| Mục đích, nguồn dữ liệu, điều kiện ký | 5,59 s · 3,89 s · 2,49 s |
+| Tạo báo cáo ACB qua lựa chọn gợi ý | 3,16 s |
+| Tắt hộp thư, tạo mới và chọn hai chính sách bằng lời | 3,34 s · 2,85 s · 2,69 s |
+| Giải thích các bước trên Canvas tin tài chính | 2,42 s |
+
+### Phạm vi và cách đọc kết quả
+
+- Model `gpt-6.2-sol` nhận câu hỏi cùng tối đa sáu tin nhắn gần nhất và thông tin cấu hình của agent. Trong luồng chính sách, model đề xuất mã và cách trình bày. Cần người dùng xác nhận mới bắt đầu dựng agent.
+- Báo cáo sử dụng nội dung quy định đã có trong danh mục theo quyền. PDF và DOCX là liên kết để đối chiếu. Checklist sắp theo mã chính sách, có thông tin đơn vị phụ trách. Trong một câu trả lời model mô tả checklist theo vai trò. Giao diện chưa tách thành danh sách riêng cho mỗi vai trò. Agent không kết nối đến hệ thống ngân hàng hay dịch vụ gửi thư thật.
+- [50 câu hồi quy](supplier-query-benchmark.md) kiểm tra đường dự phòng và lệnh sửa, với `/studio/assist` được chặn riêng trong bài kiểm thử. [Bài kiểm thử Tracker trên trình duyệt](../tests/e2e/supplier.spec.ts) kiểm tra đường đi của hai câu hỏi với câu trả lời cố định. Phần kiểm tra trực tiếp ở trên gọi API thật, xác nhận model trong phản hồi HTTP và đối chiếu giao diện sau khi lưu. Các tình huống này chưa đủ để ước tính độ chính xác hoặc p95 của model.
+
+### Kiểm thử tự động trên Google Cloud
+
+| Nhóm | Kết quả |
+|---|---|
+| API | 81 đạt. Có cảnh báo deprecation từ Starlette TestClient. |
+| Frontend | 199 đạt, TypeScript và build thành công. |
+| Sovereign | 264 đạt. Kiểm tra staging truy cập lại thành công sau HTTP 502 trong lúc khởi động. |
+| Chromium qua HTTPS | 37 đạt, bỏ qua một bài cho giao diện private trên bản public. [Bài chính sách](../tests/e2e/acb.spec.ts) kiểm tra cả khi model không khả dụng. |
+| Tracker dự phòng trên Chromium | 50/50 tình huống trong bộ trình duyệt trên, p95 193,29 ms. |
+
+Pipeline `atoms-main` xác nhận bản `7463d1b` lúc 10:18 ICT. Bài kiểm tra trực tiếp dùng API qua trình duyệt, không gọi hệ thống bên ngoài để thực hiện tác vụ nghiệp vụ.
+
 ## Human-in-the-loop, Gmail và Supplier Status Tracker · 24/12/2026
 
 [Studio test](https://studio-test.atoms-vnpt.duckdns.org/login) · [Studio chính](https://atoms-vnpt.duckdns.org/login) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)

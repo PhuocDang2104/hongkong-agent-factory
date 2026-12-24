@@ -4,6 +4,8 @@
 
 **Phạm vi** · 23/12/2026 · Google Cloud `phuoc-web-vm` · Chromium qua HTTPS · Tài khoản Procurement được cô lập bằng sandbox. Dữ liệu gồm 10 hợp đồng tổng hợp, đánh giá rủi ro theo phiên bản, danh sách nhà cung cấp và trao đổi liên quan. Thư chỉ được ghi vào hộp thư nội bộ.
 
+> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
+
 ## Kịch bản trình diễn
 
 Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-factory.md#supplier-query). Bảng số đo bên dưới giữ kết quả ngày 23/12 để đối chiếu. Xem [lần chạy mới nhất](acceptance.md) để biết kết quả sau khi thay đổi HITL.

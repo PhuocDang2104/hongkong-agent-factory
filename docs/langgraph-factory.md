@@ -2,7 +2,7 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Mục [Supplier Status Tracker](#supplier-query) đối chiếu [bản public `8380f30`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. Các mục [Workflow Assistant](#supplier-query) và [tổng hợp chính sách](#policy-query) đối chiếu [bản public `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a). Các phần Enterprise đối chiếu mã ứng dụng tại [`e29ec95`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) ngày 23/12/2026. Phần mô tả hành vi hiện tại áp dụng cho **Studio Enterprise** nếu không ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
@@ -219,6 +219,18 @@ Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [�
 
 ### 2.1. Chọn đúng luồng trước khi xử lý ngôn ngữ
 
+<a id="policy-query"></a>
+
+#### Studio public · Yêu cầu tổng hợp chính sách ACB
+
+Query lưu `session.intake` cùng hội thoại trong workspace theo tài khoản. Trước khi xác nhận, yêu cầu còn ở bước làm rõ, chưa có phiên bản chạy. Người dùng chọn phạm vi chính sách được cấp, độ chi tiết và ngôn ngữ. Một yêu cầu đã đủ thông tin đi thẳng đến bước xem lại. Khi xác nhận, `revision.policy` lưu danh sách mã đã chốt, kiểu trình bày và ngôn ngữ. Mỗi lần chạy kiểm tra lại quyền trên ấn bản hiện hành. Không mở rộng phạm vi khi danh mục thay đổi.
+
+Ví dụ, nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”, chọn **Mua sắm → Checklist → Xác nhận tạo agent**. Có thể mô tả phạm vi bằng lời hoặc nhập mã cụ thể. Với lựa chọn trên, phạm vi là MS-01, NCC-02, KS-03 và DC-04. API chỉ chấp nhận mã trong danh mục của tài khoản. Phản hồi có cấu trúc của model gồm `reply`, `codes` và `depth`, không có lệnh tạo agent. [Phần xử lý yêu cầu](../frontend/src/features/studio/policyBrief.ts) kiểm tra mã và bước xác nhận.
+
+**Run** đọc quy định có sẵn trong danh mục, bỏ trùng, rồi trình bày câu đầu, toàn bộ quy định hoặc từng câu dạng checklist. PDF tiếng Anh và DOCX tiếng Việt là liên kết đối chiếu. Phần tổng hợp này chưa phân tích toàn văn tệp đính kèm.
+
+Bản tổng hợp được tạo lại từ các dòng kết quả của đúng lượt chạy. Canvas và Activity mở tài liệu HTML, cho phép lưu tệp và đối chiếu nguồn. Không lưu mã HTML chạy được vào phiên và không đưa nội dung kết quả vào Query.
+
 <a id="supplier-query"></a>
 
 #### Agents → Workflow Assistant → Query · Supplier Status Tracker
@@ -229,8 +241,13 @@ Mở trang public không tạo job Enterprise. Để phân biệt, kiểm tra [�
 flowchart TD
   Q[/Câu hỏi trong Query/] --> M[Che chuỗi nhạy cảm trên thiết bị]
   M --> I{Ý định}
-  I -->|Giải thích| A[Trả lời theo định nghĩa và cấu hình]
-  I -->|Thiếu thông tin| C[Hỏi lại bước cần chỉnh]
+  I -->|Hỏi hoặc cần làm rõ| CTX[Đọc cấu hình và hội thoại cùng agent]
+  W -.-> CTX
+  CTX --> ASK{Model phản hồi?}
+  ASK -->|Có| A[Trả lời theo ngữ cảnh]
+  ASK -->|Không| LOCAL[Giải thích dự phòng theo cấu hình]
+  A --> CHAT[/Query/]
+  LOCAL --> CHAT
   I -->|Vượt quyền| G[Giữ nguyên bản nháp]
   I -->|Chỉnh sửa hợp lệ| E[Cập nhật cấu hình nháp]
   D[/Thêm khối và nối cổng/] --> L[Lưu vị trí, công cụ và đường nối]
@@ -277,7 +294,7 @@ flowchart TD
   classDef step fill:#edf4ff,stroke:#668ff0,color:#143985
   class V,R,J,K,TASK,CHECK,RELEASE human
   class W,O store
-  class M,A,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES step
+  class M,CTX,A,LOCAL,E,L,P,S,B,S2,SUM,ADD,EX,SOURCES step
 ```
 
 Mặc định **Ariba contracts → VNPT Extract** bóc tách trường hợp đồng, **Mail inbox → VNPT Summary** tóm tắt chuỗi thư. **Risk platform** và **Supplier list** vào thẳng **Match records**. Bản đã lưu giữ lựa chọn trước đó. Nếu đã tắt bóc tách, chọn **Add skill → VNPT Extract** để bật lại.
@@ -323,11 +340,14 @@ Workflow tùy chỉnh của Studio public thực thi trong trình duyệt, lưu 
 
 [Dừng chờ duyệt](images/langgraph/approval-held.png) · [Query tiếng Việt](images/langgraph/supplier-query-vi.png) · [Mở bảng trạng thái](images/langgraph/supplier-sheet.png) · [Hộp thư Gmail](images/langgraph/supplier-inbox.png) · [Xem thư đã duyệt](images/langgraph/supplier-gmail.png) · [Xem Activity](images/langgraph/supplier-activity.png) · [Báo cáo 50 tình huống](supplier-query-benchmark.md)
 
-**Ranh giới thực thi.** Bản public dùng [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) → [supplierQuery](../frontend/src/features/studio/supplier/query.ts) → [editSupplier](../frontend/src/features/studio/supplier/queryEdits.ts). Đây là bộ quy tắc Anh và Việt dành riêng cho agent đã cấp sẵn. Nó nhận câu hỏi, cấu hình và ngôn ngữ. Nó không đọc dòng kết quả, không lấy thân thư và không gọi lệnh vận hành. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise. Quy trình Enterprise tách hai bàn ở mục 11.2 vẫn được giữ cho môi trường đó.
+**Cách trả lời.** [useWorkshop](../frontend/src/features/studio/useWorkshop.ts) chuyển câu hỏi qua `POST /api/v1/studio/assist`. [Máy chủ](../backend/src/factory/application/services/workflow_assistant.py) xác thực phiên, đọc cấu hình của agent trong workspace, kèm tối đa 6 tin nhắn gần nhất của chính phiên đó và câu hỏi mới. Với Tracker, ngữ cảnh phân biệt nguồn, công cụ đang bật, bộ lọc, điều kiện ký và quyền duyệt. Với các agent khác đang mở trong Studio public, `canvasOutline` bổ sung mục đích, nhãn nguồn và đầu ra, tối đa 40 tên bước và 60 đường nối của bản nháp đang xem. Đây là dữ liệu chỉ đọc để giải thích Canvas. Máy chủ không áp dụng đồ thị từ câu hỏi vào bản đã lưu. [Prompt](../backend/src/factory/adapters/models/workflow_assistant.py) hướng dẫn model trả lời tự nhiên theo ngôn ngữ của câu hỏi. Model dùng tuyến `product_business` với `store=false`. Câu trả lời thông thường là Markdown tự do. Nếu model không khả dụng, [supplierQuery](../frontend/src/features/studio/supplier/query.ts) trả lời dự phòng theo cấu hình.
+
+**Ranh giới thực thi.** Dịch vụ hỏi đáp không truyền các dòng kết quả hay nội dung hộp thư làm nguồn ngữ cảnh. Nội dung người dùng gõ vào hội thoại được lọc theo mẫu trước khi chuyển tới nhà cung cấp. Model không có công cụ ghi. [editSupplier](../frontend/src/features/studio/supplier/queryEdits.ts) xử lý các lệnh sửa cấu hình được hỗ trợ. Phê duyệt, chạy và ghi vào hộp thư nội bộ vẫn cần thao tác tương ứng trên Canvas. Các đồ thị LangGraph ở mục 4 điều phối việc dựng và vận hành release trong Studio Enterprise.
 
 | Thao tác | Ví dụ | Kết quả quan sát được |
 |---|---|---|
 | Hỏi | Explain this agent for me | Giải thích nguồn, quy tắc và vai trò người duyệt |
+| Hỏi tiếp về đầu vào | What are the data inputs? And where does the agent get it? | Nêu các nguồn đang bật, trường dữ liệu, cách ghép và cách kiểm tra nguồn trên bảng |
 | Đổi bộ lọc | Filter by owner Legal and limit to 8 rows | Lưu cấu hình và câu trả lời trong cùng một thay đổi workspace |
 | Bỏ khối tùy chọn | Disable Gmail | Ẩn nhánh nhắc việc. Có thể bật lại ở Add skill |
 | Chỉnh bố cục | Kéo SAP Ariba sang phải | Lưu tọa độ. Thứ tự xử lý và các cổng bắt buộc vẫn cố định |
