@@ -4,7 +4,7 @@ import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
 import { BankGraph } from './BankLibrary'
 import './office.css'
-import { lazy, Suspense, useEffect, useState, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react'
 import {
   Archive,
   Bot,
@@ -59,6 +59,7 @@ import { Workflows, type WorkflowDraft } from './Workflows'
 import { Enterprise, useEnterprise } from './enterprise'
 import { EnterpriseCanvas } from './EnterpriseCanvas'
 import { AgentDimensions, AgentViewPicker, type AgentView as ListView } from './AgentViewPicker'
+import { deskHue } from './AgentCards'
 import { Notifications } from './Notifications'
 import type { mount, View, Quality } from '@/plugins/office3d/atomix/Studio'
 import { type Studio } from './model'
@@ -101,6 +102,9 @@ function Icon({
       {children}
     </button>
   )
+}
+function AgentDot({ hue }: { hue: number }) {
+  return <span className="agent-dot" aria-hidden="true" style={{ '--hue': hue } as CSSProperties} />
 }
 const ReplayCanvas=lazy(()=>import('./recorder/workspace/ReplayCanvas'))
 
@@ -316,6 +320,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         : rack
       : selected
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
+  const labels = view === 'library' ? desks.map(desk => desk && ({
+    ...desk, hue: deskHue(desk, ops.records[desk.id], vi), scheduled: ops.records[desk.id]?.due > 0,
+  })) : []
+  // Swapping two occupied desks leaves the occupancy bitmap unchanged.
+  const labelKey = JSON.stringify(labels.map(d => d && [d.id, d.title, d.hue, d.scheduled]))
   const mode = {
     view,
     arrival,
@@ -326,6 +335,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     motion,
     quality,
     occupants,
+    hues: labels.map(d => d?.hue),
     links,
     activity: view === 'library' ? activity : '',
   }
@@ -622,7 +632,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
 
   useEffect(() => {
     engine.current?.update(initial.current)
-  }, [page, flat, editor, view, arrival, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay])
+  }, [page, flat, editor, view, arrival, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay, labelKey])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
@@ -773,7 +783,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               >
                 {!failed &&
                   view === 'library' &&
-                  desks.map((desk, slot) => desk && (
+                  labels.map((desk, slot) => desk && (
                     <button
                       className="tag desk-tag"
                       key={desk.id}
@@ -789,11 +799,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       aria-label={t('Xem ' + desk.title + ' tại bàn ', 'Inspect ' + desk.title + ' at desk ') + deskNumber(desk.index)}
                       title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo hoặc nhấn Shift+Enter để chuyển bàn', ' · Drag or press Shift+Enter to move')}
                     >
-                      <span style={{ background: '#' + slots[slot].color.toString(16).padStart(6, '0') }}>
-                        {deskNumber(desk.index)}
-                      </span>
+                      <AgentDot hue={desk.hue} />
                       <strong>{desk.title}</strong>
-                      {ops.records[desk.id]?.due > 0 && <i className="scheduled" />}
+                      {desk.scheduled && <i className="scheduled" />}
                     </button>
                   ))}
                 {!failed && view === 'library' && !focused && !rack && <RackMarkers {...services} />}
@@ -861,9 +869,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
               {!failed && view === 'library' && !side && !notice && ops.desks.length > 0 && (
                 <div className="desk-shortcuts" role="group" aria-label={t('Mở workflow theo bàn', 'Open workflow by desk')}>
-                  {desks.map(desk => desk && (
-                    <button key={desk.id} onClick={() => workflow('desk:' + desk.id)}>
-                      <span>{deskNumber(desk.index)}</span>
+                  {labels.map(desk => desk && (
+                    <button key={desk.id} title={desk.title} onClick={() => workflow('desk:' + desk.id)}>
+                      <AgentDot hue={desk.hue} />
                       <strong>{desk.title}</strong>
                       <ChevronRight />
                     </button>

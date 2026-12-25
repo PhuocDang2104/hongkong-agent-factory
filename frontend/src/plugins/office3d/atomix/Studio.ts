@@ -9,7 +9,7 @@ import { agentFloor, rise as levelHeight } from './AgentFloor'
 import { loadAgentModels } from './AgentModels'
 import { assistantAt, pitch, racks, slots, taskLightSlots } from './Bays'
 import { deskInteraction } from './DeskInteraction'
-import { placeLabel, type LabelBox } from './Labels'
+import { placeDeskLabel, placeLabel, type LabelBox } from './Labels'
 import { surroundings } from './Tower'
 import { crown, grade, lanternRadius, radialOffset, radius } from './TowerProfile'
 
@@ -28,6 +28,7 @@ type Mode = {
   evening: boolean
   motion: boolean
   occupants: string
+  hues: (number | undefined)[]
   activity: string
   links: string
 }
@@ -358,15 +359,14 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     let deskSpread = 1
     let compactDesks = false
     if (mode.view === 'library') {
-      // Leave a visible gutter between names. Switch to numbered markers
-      // before a two-line name starts to obscure the row behind it.
       const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
-      const deskWidth = Math.floor(pitch * pixels) - 10
-      compactDesks = deskWidth < 102
+      const spacing = pitch * pixels
+      compactDesks = spacing < 112
+      // Leave room for perspective in the back row. Panning must not change the text cutoff.
+      host.style.setProperty('--desk-width', Math.floor(spacing * 0.93) + 'px')
       // Keep the 32 px touch targets in their own rows on a full 320 px bay.
       // Allow a small margin for the perspective of the most distant row.
-      if (portrait) deskSpread = clamp(38 / (pitch * pixels), 1, 1.11)
-      host.style.setProperty('--desk-width', Math.max(38, deskWidth) + 'px')
+      if (portrait) deskSpread = clamp(38 / spacing, 1, 1.11)
       host.classList.toggle('compact-desks', compactDesks)
     }
     if (mode.view === 'floor' && overview) {
@@ -388,7 +388,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         const rack = racks.find(r => r.id === id)
         const slot = slots[Number(el.dataset.slot)]
         if (rack) marker.set(rack.x, 4.32, rack.z)
-        // Keep the number on the right of its own monitor,
+        // Keep the dot on the right of its own monitor,
         // clear of the seated robot in the preceding row.
         else if (slot && compactDesks) marker.set(slot.x + 1.2, 2.25, slot.z + 0.42)
         else if (slot) marker.set(slot.x - 0.33, 3.46, slot.z + 0.29)
@@ -408,16 +408,24 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const callout = target && portrait
       const up = marker.y >= 0
       const offsetY = callout ? (up ? -1 : 1) * (width * 0.16 + 31) : target ? 2 : -h / 2
-      const box =
+      const anchor = { x: x + (callout ? marker.x * 33 : 0), y: y + offsetY, w, h }
+      const inView =
         !arriving &&
         !flight &&
         mode.view !== 'building' &&
-        Math.abs(marker.z) <= 1 &&
-        x >= 0 &&
-        x < width &&
-        y >= 0 &&
-        y < height &&
-        placeLabel({ x: x + (callout ? marker.x * 33 : 0), y: y + offsetY, w, h }, placed, width, height)
+        Math.abs(marker.z) <= 1
+      let box: LabelBox | undefined
+      if (inView && id.startsWith('desk-')) {
+        // Include neighbours just outside the viewport so panning past an
+        // edge doesn't reflow the row. The canvas container clips the ends.
+        const desk = placeDeskLabel(anchor, placed)
+        placed.push(desk)
+        if (desk.x + w / 2 > 0 && desk.x - w / 2 < width && desk.y + h / 2 > 0 && desk.y - h / 2 < height)
+          box = desk
+      } else if (inView && x >= 0 && x < width && y >= 0 && y < height) {
+        box = placeLabel(anchor, placed, width, height)
+        if (box) placed.push(box)
+      }
       el.style.visibility = box ? 'visible' : 'hidden'
       el.toggleAttribute('data-leader', !!(box && callout))
       if (box) {
@@ -427,7 +435,6 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
           el.style.setProperty('--line-angle', Math.atan2(y - cy, x - cx) + 'rad')
           el.style.setProperty('--line-length', Math.max(0, Math.hypot(y - cy, x - cx) - 12) + 'px')
         }
-        placed.push(box)
       }
     }
   }
@@ -452,6 +459,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         loadAgentModels(art, abort.signal).then(models => {
           if (!models || ended) return
           operations = agentFloor(models, glazing)
+          operations.setHues(mode.hues)
           operations.group.visible = false
           scene.add(operations.group)
           web.shadowMap.needsUpdate = true
@@ -980,6 +988,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         if (next.occupants !== mode.occupants) web.shadowMap.needsUpdate = true
       }
       mode = { ...next }
+      operations?.setHues(mode.hues)
       if (change || refocus || replay || (focus && mode.view !== 'building')) fit()
       if (change || !mode.motion) {
         if (intro) {

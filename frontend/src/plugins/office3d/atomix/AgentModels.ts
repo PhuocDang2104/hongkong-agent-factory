@@ -69,7 +69,7 @@ function pivot(parent: T.Object3D, x: number, y: number, z: number) {
 // Convert the compact model's head pivot and height into the pickup's screen units.
 export const compactGrip = { scale: 2.2, headY: 0.54 }
 
-export function softAssistant(crew: Instances, tint: number, index: number) {
+export function softAssistant(crew: Instances, tint: number | T.Color, index: number) {
   const root = new T.Group()
   // The original shell starts 34.36 mm above the soles. Lower it onto the
   // cushion and bring the same two short feet forward into a sitting pose.

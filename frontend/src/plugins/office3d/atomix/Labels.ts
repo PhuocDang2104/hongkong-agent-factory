@@ -1,5 +1,19 @@
 export type LabelBox = { x: number; y: number; w: number; h: number }
 
+// Desks are ordered from the centre of each row outwards. Separate their
+// names along the projected row instead of jumping between fixed offsets.
+export function placeDeskLabel({ x, y, w, h }: LabelBox, taken: LabelBox[]) {
+  for (const other of taken) {
+    const dx = x - other.x, dy = y - other.y
+    const scale = Math.min(((w + other.w) / 2 + 4) / Math.abs(dx), ((h + other.h) / 2 + 4) / Math.abs(dy))
+    if (scale > 1 && Number.isFinite(scale)) {
+      x += dx * (scale - 1)
+      y += dy * (scale - 1)
+    }
+  }
+  return { x, y, w, h }
+}
+
 // Coordinates are centres in CSS pixels. Prefer a small nudge to suppressing
 // a control, especially beside the two cabinets in a narrow portrait view.
 export function placeLabel(

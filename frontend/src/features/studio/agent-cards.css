@@ -19,10 +19,18 @@
   .studio .create-agent-tile svg { margin: 0; width: 30px; height: 30px; padding: 6px }
 }
 .compact .tool-grid { grid-template-columns: minmax(0, 1fr) }
+.studio :is(.agent-card, .agent-row, .agent-dot) { --tone: hsl(var(--hue) 80% 42%) }
+.studio.evening :is(.agent-card, .agent-row, .agent-dot) { --tone: hsl(var(--hue) 95% 74%) }
+.agent-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--tone);
+  flex: none;
+}
 .studio .agent-card {
   --tile: var(--surface);
   --rule: var(--edge);
-  --tone: hsl(var(--hue) 80% 42%);
   --quiet: var(--sub);
   min-width: 0;
   background: var(--tile);
@@ -31,7 +39,7 @@
   box-shadow: var(--paper);
   transition: border-color .15s, box-shadow .2s;
 }
-.studio.evening .agent-card { --tile: var(--surface2); --tone: hsl(var(--hue) 95% 74%) }
+.studio.evening .agent-card { --tile: var(--surface2) }
 .studio .agent-card:is(:hover,:focus-within) { border-color: var(--grip); box-shadow: var(--lift) }
 .studio .agent-card .tool-info {
   display: block; width: 100%; text-align: left; background: transparent;
@@ -185,8 +193,6 @@
 .agent-table thead th:nth-child(2) { width:110px }
 .agent-table thead th:nth-child(3), .agent-table thead th:nth-child(4) { width:115px }
 .agent-table thead th:last-child { width:166px; text-align:right }
-.agent-row { --tone:hsl(var(--hue) 80% 42%) }
-.evening .agent-row { --tone:hsl(var(--hue) 95% 74%) }
 .agent-row > * { padding:15px 14px; border-top:1px solid var(--rule); color:var(--quiet); text-align:left }
 .agent-row:is(:hover,:focus-within) { background:color-mix(in srgb,var(--primary) 4%,var(--tile)) }
 .studio .agent-row .agent-name {

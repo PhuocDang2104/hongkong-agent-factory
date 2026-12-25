@@ -23,7 +23,7 @@ import {
   assistantAt, benchRows, carpetTop, deskScale, pitch,
   racks, rowEnd, rowPitch, slots, taskLightSlots,
 } from '../src/plugins/office3d/atomix/Bays'
-import { placeLabel, type LabelBox } from '../src/plugins/office3d/atomix/Labels'
+import { placeDeskLabel, placeLabel, type LabelBox } from '../src/plugins/office3d/atomix/Labels'
 import { rooms } from '../src/plugins/office3d/atomix/Floor'
 import { crown, glassLine, lobbyRadius, radialOffset, radius, storey, windowArc } from '../src/plugins/office3d/atomix/TowerProfile'
 
@@ -207,6 +207,32 @@ describe('Building tour', () => {
       slots[0],
       slots[1],
     ])
+  })
+
+  it('moves a row of desk labels together across the edge without jumping up or down', () => {
+    const row = (pan: number) => {
+      const placed: LabelBox[] = []
+      for (const [x, y, w] of [[150, 90, 116], [278, 103, 176], [22, 77, 144]])
+        placed.push(placeDeskLabel({ x: x + pan, y, w, h: 32 }, placed))
+      return placed
+    }
+    const start = row(0)
+    expect(start[1].x - start[0].x).toBeGreaterThanOrEqual(146)
+    expect(start[0].x - start[2].x).toBeGreaterThanOrEqual(130)
+    for (const pan of [-240, -64, 0.5, 20, 115]) {
+      row(pan).forEach((label, i) => {
+        expect(label.x).toBeCloseTo(start[i].x + pan)
+        expect(label.y).toBeCloseTo(start[i].y)
+        expect(label.w).toBe(start[i].w)
+      })
+    }
+  })
+
+  it('keeps a name continuous as projected desks move just inside the spacing threshold', () => {
+    const first = { x: 100, y: 75, w: 148, h: 32 }
+    const near = (x: number) => placeDeskLabel({ ...first, x, y: 87 }, [first])
+    const a = near(252.1), b = near(251.9)
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThan(0.25)
   })
 
   it('fits a vacant seat shortcut beside the cabinets at 320 px and hides off-screen anchors', () => {

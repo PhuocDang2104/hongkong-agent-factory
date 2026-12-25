@@ -160,38 +160,34 @@
 .studio .world .tag:is(:hover,:focus-visible) { box-shadow: 0 0 0 2px var(--primary), var(--lift) }
 .studio .world .desk-tag { padding: 4px 9px 4px 4px; gap: 5px }
 .studio .desk-tag strong { font-weight: 550; letter-spacing: -.024em }
-.studio .world:not(.compact-desks) .desk-tag:not(.vacant) strong {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.12;
-  overflow-wrap: anywhere;
-  text-align: left;
+.desk-tag strong, .desk-shortcuts strong {
+  min-width: 0;
+  max-width: 100px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  line-height: 1.2;
+  overflow: hidden;
 }
 .studio .world:not(.compact-desks) .desk-tag:not(.vacant) {
-  padding-right: 7px;
+  max-width: var(--desk-width);
+  padding: 5px 7px;
   gap: 4px;
-  font-size: 11.5px;
+  min-height: 32px;
+  font-size: 10.5px;
 }
-.studio .desk-tag > span:first-child {
-  border-radius: 50%;
-  padding: 0;
-  font: 650 10px/22px 'Inter Variable', sans-serif;
-  width: 22px;
-  flex: none;
-}
+.studio .world:not(.compact-desks) .agent-dot { width: 9px; height: 9px }
 .studio .world .desk-tag.vacant { padding: 7px 9px; border-style: solid; color: var(--primary) }
 .studio .world.compact-desks .desk-tag { padding: 4px; min-width: 32px; min-height: 32px }
-/* The tap target stays 32px wide. Only the number needs a visible background. */
+/* Keep the full 32px tap target around the dot. */
 .studio .world.compact-desks .desk-tag:not(.vacant) {
   background: transparent;
   padding: 0;
 }
 .studio .world.compact-desks .desk-tag:not(.vacant, :hover, :focus-visible) { box-shadow: none }
-.studio .world.compact-desks .desk-tag > span:first-child {
-  width: 20px;
-  line-height: 20px;
+.studio .world.compact-desks .agent-dot {
+  width: 15px;
+  height: 15px;
   box-shadow: 0 0 0 1.5px var(--surface), 0 2px 4px #10182840;
 }
 .studio .world.compact-desks .desk-tag .scheduled {
@@ -204,7 +200,7 @@
 .studio .world .rack-tag > svg { color: #e9f4ff }
 .studio .world .rack-tag:hover { background: #161617 }
 .desk-shortcuts { display: none }
-.world.compact-desks:has(canvas[data-settled=true]) ~ .desk-shortcuts {
+.world.compact-desks:where(:has(canvas[data-view=library]:not([data-camera-motion=flight]))) ~ .desk-shortcuts {
   display: flex;
   position: absolute;
   bottom: 16px;
@@ -220,15 +216,14 @@
 }
 .desk-shortcuts button {
   flex: none;
-  max-width: 100%;
   padding: 6px 10px 6px 6px;
-  font-size: 13px;
+  font-size: 12px;
   border-radius: 20px;
   color: var(--ink);
 }
 .desk-shortcuts button:focus-visible { outline-offset: -2px }
-.desk-shortcuts span { color: var(--sub); font-size: 11px; margin-left: 5px }
-.desk-shortcuts strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560 }
+.desk-shortcuts .agent-dot { margin-left: 5px }
+.desk-shortcuts strong { font-weight: 560 }
 .viewport:has(.bay-controls) .desk-shortcuts { bottom: 76px }
 html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đang tải văn phòng 3D…' }
 
@@ -324,7 +319,7 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
   .studio .rail button:last-child svg { width: 18px; height: 18px }
   .studio .work-window .assistant-float { bottom: calc(10px + env(safe-area-inset-bottom)) }
   .scene-shell { margin: 0 8px; border-radius: 18px }
-  .world.compact-desks:has(canvas[data-settled=true]) ~ .desk-shortcuts { max-width: calc(100% - 24px) }
+  .world.compact-desks ~ .desk-shortcuts { max-width: calc(100% - 24px) }
   .studio .world .rack-tag { padding: 7px }
   .studio .scene-views .archive-views { max-width: calc(100vw - 40px) }
   .studio .scene-views .archive-views button { white-space: nowrap }

@@ -23,7 +23,7 @@ import { deskNumber } from './DeskPanel'
 import { building, download, starter, titleOf, type Session } from './factory'
 import { BrowserGraph } from './KnowledgeGraph'
 import type { GraphPage } from './knowledgeMap'
-import { defaultWorkflow, initialRecord, type RecordState } from './operations'
+import { defaultWorkflow, initialRecord, type Desk, type RecordState } from './operations'
 import type { Actions } from './Panels'
 import { defaults, supplierId, type Config, type Tracker } from './supplier/types'
 import { supplierBlocks, supplierLayout } from './supplier/flow'
@@ -80,6 +80,10 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
     return { from: FileText, to: NotebookText, hue: 256, description: vi ? 'Nhóm và tóm tắt nội dung theo chủ đề.' : 'Groups source items by topic into a short summary.' }
   const hue = [196, 224, 158, 274, 345, 32][Array.from(spec.title).reduce((n, ch) => n + ch.charCodeAt(0), 0) % 6]
   return { from: Database, to: Table2, hue, description }
+}
+
+export function deskHue(desk: Desk, record: RecordState | undefined, vi: boolean) {
+  return identity(desk.session, record ?? initialRecord(desk), vi).hue
 }
 
 function elapsed(at: number, now: number, vi: boolean) {

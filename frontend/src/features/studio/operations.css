@@ -2,7 +2,7 @@
   white-space: nowrap;
 }
 .studio .desk-tag {
-  max-width: var(--desk-width);
+  width: max-content;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--edge);
@@ -15,17 +15,6 @@
 .studio .compact-desks .desk-tag {
   gap: 2px;
   padding: 4px;
-}
-.desk-tag > span:first-child {
-  color: white;
-  font: 500 11px 'DM Mono', monospace;
-  padding: 4px;
-  border-radius: 6px;
-}
-.desk-tag strong {
-  max-width: 14ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .desk-tag .scheduled {
   flex-shrink: 0;
@@ -327,9 +316,6 @@
   .studio .desk-tag {
     gap: 3px;
     font-size: 10px;
-  }
-  .desk-tag strong {
-    max-width: 8ch;
   }
 }
 @media (max-width: 700px) {

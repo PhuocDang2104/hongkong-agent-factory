@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Nhãn tên agent trong văn phòng 3D · 25/12/2026
+
+- Tên agent được căn giữa trên một dòng, cỡ chữ 10,5 px trên nhãn bàn và 12 px trên thanh tên màn hình nhỏ. Phần chữ rộng tối đa 100 px và cả nhãn trên bàn rộng tối đa 93% khoảng cách giữa hai bàn ở mức thu phóng hiện tại. Tên dài có dấu … và hiện đầy đủ khi rê chuột. Tên lưu trong workspace và thẻ 2D giữ nguyên.
+- Chấm màu thay số thứ tự và cùng màu với biểu tượng trên thẻ 2D. Màu của robot và nhãn đi theo agent khi đổi bàn. Hộp chọn vị trí vẫn có số bàn.
+- Đã thử với 6 tên và vị trí từ tài khoản demo trên production. Ở góc nhìn mặc định, các nhãn không chồng nhau trên 320 × 690, 390 × 844, 1280 × 768, 1440 × 880 và 1920 × 1080. Tại 1440 × 880, “Tín hiệu Agentic AI” hiện đủ và 5 tên dài hơn kết thúc bằng dấu ba chấm.
+- Trong Chromium local với dữ liệu mẫu, khi kéo ngang 500 px qua 50 bước ở 1440 × 880, độ dịch dọc lớn nhất của một nhãn giữa hai bước giảm từ 39 px xuống 1,05 px. Đã kiểm tra xoay góc nhìn với 15 bàn, đổi chỗ hai agent, mở bộ chọn bàn bằng Shift+Enter và đối chiếu màu của 7 agent ở giao diện sáng và tối.
+- Đã kiểm tra nhãn tiếng Việt và tiếng Anh, chế độ giảm chuyển động và 15 bàn trên màn hình mô phỏng 320 × 690 và 390 × 844. Khi kéo bằng cảm ứng ở 390 × 844, thanh tên phía dưới giữ nguyên vị trí. Cả 353 kiểm thử frontend đều đạt trên máy local. Chưa kiểm tra bản sửa trên máy chủ.
+
 ## Thứ tự nhóm VNPT trong thư viện kỹ năng · 25/12/2026
 
 - Trong mục Tất cả, VNPT đứng trước các bộ kỹ năng đã lưu và các nhóm còn lại. Tab VNPT nằm ngay sau Tất cả. Đã bỏ dòng chú thích dưới tiêu đề nhóm ở cả hai ngôn ngữ. Query và Canvas giữ nguyên cách hiển thị.

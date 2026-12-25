@@ -13,8 +13,8 @@ type Model = (typeof sources)[number]
 export type Finish = 'oak' | 'wool' | 'stone' | 'metal' | 'road' | 'paving'
 const surfaces: Finish[] = ['oak', 'wool', 'stone', 'metal', 'road', 'paving']
 const folder = '/district/'
-type Palette = Record<string, number>
-type Placement = { target: T.Object3D; local: T.Matrix4; color: number }
+type Palette = Record<string, number | T.Color>
+type Placement = { target: T.Object3D; local: T.Matrix4; color: number | T.Color }
 type Bucket = {
   name: string
   geo: T.BufferGeometry

@@ -113,7 +113,8 @@ export function agentFloor(art: Assets, glazing: T.Material) {
 
     m.shade(x, z, 5.49, 2.95, carpetTop + 0.007)
     for (const side of [-1, 1]) m.shade(x + side * 1.678, z, 0.59, 2.03, carpetTop + 0.009)
-    const agent = softAssistant(crew, color, index)
+    const tint = new T.Color(color)
+    const agent = softAssistant(crew, tint, index)
     function positionChair(staffed: boolean) {
       const pose = staffed ? occupiedSeat : emptySeat
       for (const seat of [near[1], far[1]]) {
@@ -122,7 +123,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
         seat.updateMatrixWorld()
       }
     }
-    return { near, far, agent, positionChair }
+    return { near, far, agent, tint, positionChair }
   })
   const group = m.build('Agents')
   furniture.addTo(group)
@@ -138,6 +139,15 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     group.add(cable, tip, pulse)
     return { cable, tip, pulse, curve: new T.QuadraticBezierCurve3() }
   })
+  // Match the 2D robot shell. All coloured parts share this mutable tint,
+  // so changing seats doesn't require rebuilding the meshes.
+  function setHues(hues: (number | undefined)[]) {
+    hues.forEach((hue, i) => {
+      if (hue === undefined) return
+      const tint = stations[i].tint.setHSL(hue / 360, 0.91, 0.55, T.SRGBColorSpace)
+      routes[i].cable.material.color.copy(tint)
+    })
+  }
   let seating: string | undefined
   let previous: string | undefined
   function connect(links: string) {
@@ -193,5 +203,5 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     showFace(heldHead, held?.reaction)
     furniture.tick(camera)
   }
-  return { group, update }
+  return { group, update, setHues }
 }
