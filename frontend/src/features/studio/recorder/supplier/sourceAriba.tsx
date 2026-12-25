@@ -38,7 +38,7 @@ export function Ariba({rows, selected, detail, open, back, visit}: SourceProps) 
         <div className="ss-a-heading">
           <FolderOpen/>
           <div><h2>{active.title}</h2><span>{active.id} · {active.supplier}</span></div>
-          <button className="ss-a-fact" data-fact onClick={() => visit('risk', active.id)} title={assessment}>
+          <button className="ss-a-fact" data-work="terms" data-fact onClick={() => visit('risk', active.id)} title={assessment}>
             <strong data-stage={active.stage}>{active.stage}</strong>
             <span>{active.days} {t('ngày chờ', active.days === 1 ? 'day waiting' : 'days waiting')}</span>
             <small>{assessment}<ArrowUpRight/></small>
@@ -101,7 +101,7 @@ export function Ariba({rows, selected, detail, open, back, visit}: SourceProps) 
               </th>)}</tr></thead>
             <tbody>{visible.map(row =>
               <tr key={row.id} onClick={e => {if (!(e.target as Element).closest('button')) open(row.id)}}>
-                <td><button data-pick={row.id} onClick={() => open(row.id)}>{row.id}</button>
+                <td><button data-work={row.id===selected?'contract':undefined} data-pick={row.id} onClick={() => open(row.id)}>{row.id}</button>
                   <small>{row.title}</small>
                 </td>
                 <td>{row.title}</td>

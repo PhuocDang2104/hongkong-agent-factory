@@ -18,7 +18,7 @@ export function newInvoice(s:State):Message{
   while(s.rows.some(r=>r.row.invoice==='HD-'+n))n++
   return {...base,invoice:'HD-'+n}
 }
-function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
+export function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const {t}=useLanguage()
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{

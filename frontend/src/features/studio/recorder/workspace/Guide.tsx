@@ -68,7 +68,49 @@ function Options({s,room,open,playback}:Props){
   </details>
 }
 
+type DemoGuideProps={
+  agent:boolean;planning?:boolean;handoff?:boolean;visible:boolean
+  app:string;target?:string;line:number;step:number;body:string
+}
+export function DemoGuide({agent,planning,handoff,visible,app,target,line,step,body}:DemoGuideProps){
+  const {t}=useLanguage()
+  const coach=useRef<HTMLDivElement>(null)
+  useGuidePosition({coach,app,target,line,human:!agent,visible:visible&&!handoff})
+  const motion=planning?'thinking':target&&!handoff?'working':'idle'
+  const who=agent?'ATOMS':t('Người dùng mẫu','User demo')
+  const icon=agent?<Pip motion={motion}/>:<UserRound/>
+  return <section className="wk-demo" data-agent={agent}>
+    <span className="demo-lock"><LockKeyhole/>{t('Chỉ xem','View only')}
+      <span>{t('· Tự do khám phá sau demo','· Explore freely after the demo')}</span>
+    </span>
+    <div className="demo-phase">
+      <span>{icon}</span>{who}
+      <b>{planning||handoff?t('Phần 2','Part 2'):step+'/10'}</b>
+    </div>
+    <div className="wk-coach" ref={coach} hidden={handoff||!visible}>
+      <div className="guide-bubble">
+        <div className="demo-speaker">{icon}{who}</div>
+        <div className="wk-caption"><p>{body}</p></div>
+      </div>
+    </div>
+  </section>
+}
+
 export function Guide(props:Props){
+  const {s,room,target}=props
+  const {t}=useLanguage()
+  if(s.demo==='watching'){
+    const handoff=next(s)==='another'
+    const planning=s.status==='planning'
+    return <DemoGuide agent={!!s.plan||planning||handoff||s.issue==='planner'} planning={planning} handoff={handoff}
+      app={room.pane??s.app} target={target} line={s.line} body={cue(s,t).body}
+      step={Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working'))}
+      visible={(!room.pane||room.pane===s.app)&&s.status!=='blocked'&&explains(s)}/>
+  }
+  return <InteractiveGuide {...props}/>
+}
+
+function InteractiveGuide(props:Props){
   const {s,room,open,target}=props
   const saved=s.agentId
   const {t,language}=useLanguage()
@@ -103,24 +145,6 @@ export function Guide(props:Props){
   const who=agent?'ATOMS':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
     manual?t('Bạn tự làm','Your turn'):t('Người dùng mẫu','User demo')
   const transport=manual?t('Giao lại cho PA','Let PA continue'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
-  if(s.demo==='watching'){
-    const icon=agent?<Pip motion={motion}/>:<UserRound/>
-    return <section className="wk-demo" data-agent={agent}>
-      <span className="demo-lock"><LockKeyhole/>{t('Chỉ xem','View only')}
-        <span>{t('· Tự do khám phá sau demo','· Explore freely after the demo')}</span>
-      </span>
-      <div className="demo-phase">
-        <span>{icon}</span>{who}
-        <b>{planning||handoff?t('Phần 2','Part 2'):step+'/10'}</b>
-      </div>
-      <div className="wk-coach" ref={coach} hidden={handoff||!visible||s.status==='blocked'}>
-        <div className="guide-bubble">
-          <div className="demo-speaker">{icon}{who}</div>
-          <div className="wk-caption"><p>{story.body}</p></div>
-        </div>
-      </div>
-    </section>
-  }
   function display(show:boolean){
     setOverride({stage,show})
     pin(false);over(false)

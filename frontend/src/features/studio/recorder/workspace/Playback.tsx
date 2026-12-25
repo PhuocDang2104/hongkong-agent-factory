@@ -4,9 +4,26 @@ import {useLanguage} from '../../language'
 import {request} from '../flow'
 import {waveBlob} from '../learn/media'
 import type {Desk} from './Apps'
-import {next,type Command} from './model'
+import {next} from './model'
 import {cue,explains} from './story'
 import {Pip} from './Pip'
+
+// An agent moves through routine actions quickly, pausing on a decision only.
+type PlaybackStep={
+  op?:string;revision:number;playing:boolean;agent:boolean;explain:boolean;ms:number;speed?:number
+  advance:(revision:number)=>void
+}
+
+export function useStepPlayback({op,revision,playing,agent,explain,ms,speed=1,advance}:PlaybackStep){
+  const action=useRef(advance)
+  useLayoutEffect(()=>{action.current=advance},[advance])
+  useEffect(()=>{
+    if(!playing||!op)return
+    const duration=(agent&&!explain?1050:ms)/speed
+    const timer=window.setTimeout(()=>action.current(revision),duration)
+    return ()=>window.clearTimeout(timer)
+  },[op,playing,revision,agent,explain,ms,speed])
+}
 
 export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const {t,language}=useLanguage()
@@ -22,11 +39,12 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const last=!op&&(s.status==='finished'||s.status==='blocked')
   const playing=s.guide&&s.control==='play'&&!room.pane&&!modalOpen&&(!!op||audio&&last)
   const {revision,speed}=s
+  useStepPlayback({op,revision,playing:playing&&!narrate,agent:!!s.plan,explain,ms,speed,
+    advance:version=>room.advance(version)})
   useEffect(()=>{
-    if(!playing)return
+    if(!playing||!narrate)return
     const controller=new AbortController()
     const {signal}=controller
-    const duration=(s.plan&&!explain?1050:ms)/speed
     const advance=()=>{if(!signal.aborted)room.advance(revision)}
     let timer=0,limit=0
     let player:HTMLAudioElement|undefined
@@ -65,10 +83,8 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
       player.onerror=fallback
       await player.play()
     }
-    if(narrate){
-      limit=window.setTimeout(fallback,22000)
-      void speak().catch(fallback)
-    }else timer=window.setTimeout(advance,duration)
+    limit=window.setTimeout(fallback,22000)
+    void speak().catch(fallback)
     return ()=>{
       controller.abort()
       window.clearTimeout(timer);window.clearTimeout(limit)
@@ -78,7 +94,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
   return {audio,failed,waiting,toggle:()=>{setFailed(false);setAudio(!audio)}}
 }
 
-export function Pointer({op,active,agent}:{op?:Command;active:boolean;agent:boolean}){
+export function Pointer({op,active,agent}:{op?:string;active:boolean;agent:boolean}){
   const ref=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const node=ref.current

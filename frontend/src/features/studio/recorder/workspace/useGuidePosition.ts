@@ -1,16 +1,17 @@
 import {useLayoutEffect,type RefObject} from 'react'
-import {isApp,type App,type Command} from './model'
+import {isApp} from './model'
 
 type Placement={
-  coach:RefObject<HTMLDivElement|null>;visible:boolean;target?:Command;line:number;app:App;human:boolean
+  coach:RefObject<HTMLDivElement|null>;visible:boolean;target?:string;line:number;app:string;human:boolean
 }
 const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(x,max))
 
 // The next click can be a toolbar command (e.g. Save). Explain the result at
 // the data cell instead. Never anchor the explanation to its own handoff button.
-function anchor(stage:Element,app:App,line:number,target?:Command){
+function anchor(stage:Element,app:string,line:number,target?:string){
   const command=target&&target!=='another'?stage.querySelector('[data-work="'+target+'"]'):null
-  if(target&&isApp(target))return command
+  if(target&&(isApp(target)||command?.closest('.wk-tabs')))return command
+  if(app==='sheet'&&target==='save')return stage.querySelector('[data-id="F'+line+'"]')??command
   if(app==='sheets')return command?.closest('td')??stage.querySelector('[data-id="E'+line+'"]')??command
   if(app==='messages')return command?.closest('.msg-bill')??stage.querySelector('.msg-bill')
   return command?.closest('td')??command??stage.querySelector('tr[data-match=true] .db-amount')
@@ -25,7 +26,7 @@ export function useGuidePosition({coach,visible,target,line,app,human}:Placement
     const position=()=>{
       const command=target?stage.querySelector('[data-work="'+target+'"]'):null
       // A toolbar caption can cover the result on a phone. Keep the entire row readable.
-      const atResult=app==='sheets'&&innerWidth<1080&&(target==='save'||target==='forward'||target==='reverse')
+      const atResult=(app==='sheets'||app==='sheet')&&innerWidth<1080&&(target==='save'||target==='forward'||target==='reverse')
       const element=(human&&!atResult&&command)||anchor(stage,app,line,target)
       const box=element?.getBoundingClientRect()
       const minY=nav.getBoundingClientRect().bottom+10

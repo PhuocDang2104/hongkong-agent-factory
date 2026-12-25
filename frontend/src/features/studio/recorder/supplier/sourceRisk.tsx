@@ -20,12 +20,12 @@ function HistoryPane({row, visit}: {row:RecordRow; visit:SourceProps['visit']}) 
     <section>
       <h3><History/>{t('Lịch sử phiên bản', 'Version history')}</h3>
       {history.map((assessment, i) => <button key={assessment.version} className="ss-r-version"
-        data-fact={!i || undefined} aria-pressed={selection === assessment} onClick={() => inspect(assessment.version)}>
+        data-work={!i?'assessment':undefined} data-fact={!i || undefined} aria-pressed={selection === assessment} onClick={() => inspect(assessment.version)}>
         <b>v{assessment.version}</b>
         <span>{i ? t('Đã thay thế', 'Superseded') : t('Hiện hành', 'Current')}</span>
         <Result status={assessment.status}/><ChevronRight/>
       </button>)}
-      {!history.length && <p className="ss-r-missing" data-fact>
+      {!history.length && <p className="ss-r-missing" data-fact data-work="assessment">
         <FileSearch/>{t('Chưa tìm thấy bản thẩm định cho hợp đồng này.', 'No assessment found for this contract.')}
       </p>}
     </section>
@@ -84,7 +84,7 @@ export function Risk({rows, selected, detail, open, back, visit}: SourceProps) {
               <tbody>{visible.map(row => {
                 const latest = versions(row)[0]
                 return <tr key={row.id} onClick={e => {if (!(e.target as Element).closest('button')) open(row.id)}}>
-                  <td><button data-pick={row.id} onClick={() => open(row.id)}>{row.id}</button>
+                  <td><button data-work={row.id===selected?'lookup':undefined} data-pick={row.id} onClick={() => open(row.id)}>{row.id}</button>
                     <small>{row.title}</small></td>
                   <td>{row.supplier}</td>
                   <td>{reference(row) ?? '–'}</td>

@@ -1,6 +1,6 @@
 import {memo,useMemo,useRef,useState,type ClipboardEvent,type KeyboardEvent} from 'react'
-import {ArrowUpRight,Check,ChevronDown,ClipboardPaste,FileSpreadsheet,Bold,Grid3X3,PaintBucket,Sigma,Italic,Menu,
-  Search,Star,Underline,Undo2,Redo2} from 'lucide-react'
+import {ArrowUpRight,Check,ChevronDown,ClipboardPaste,Menu} from 'lucide-react'
+import {SheetToolbar,useSheetStyle} from './SheetToolbar'
 import {useLanguage} from '../../language'
 import {fields,freeMode,isField,money,next,recorded,sign,signed,type Field} from './model'
 import {label} from './story'
@@ -145,13 +145,8 @@ function Workbook({s,room}:Desk){
     try{put(pasteBlock(cell,text));setDraft(undefined)}
     catch{notify(true)}
   }
-  const [scale,zoom]=useState(100)
-  const [size,resize]=useState(11)
-  const [bold,weight]=useState(false),[italic,slant]=useState(false),[underlined,underline]=useState(false)
-  const [starred,star]=useState(false),[grid,lines]=useState(true)
-  const [font,choose]=useState('Arial')
-  const [menu,display]=useState('')
-  const [highlight,paint]=useState(false)
+  const style=useSheetStyle()
+  const {grid,highlight,scale,font,size,italic,bold,underlined}=style
   const [name,rename]=useState<string>()
   const title=name??(s.work.title||(ledger?t('Đối soát hóa đơn tháng 12','December invoice reconciliation'):t('Bảng tính của tôi','My workbook')))
   const pause=()=>{if(s.control==='play'&&next(s))room.send({kind:'control',value:'pause'})}
@@ -159,64 +154,13 @@ function Workbook({s,room}:Desk){
     const selector=id==='rule'?'[data-entry=rule]':'[data-cell="'+(target?'A'+n:selected)+'"]'
     document.querySelector<HTMLInputElement>('.wk-grid '+selector)?.focus()
   }
-  const menus:[string,[string,()=>void][]][]=[
-    [t('Tệp','File'),[[t('Đổi tên','Rename'),()=>document.querySelector<HTMLInputElement>('.sheet-name')?.select()],
-      [t('Đánh dấu sao','Star file'),()=>star(!starred)]]],
-    [t('Chỉnh sửa','Edit'),[[t('Sửa công thức','Edit formula'),()=>goTo('rule')],
-      [t('Đến dòng nhập','Go to input row'),()=>goTo('invoice')]]],
-    [t('Xem','View'),[[t('Đường lưới','Gridlines'),()=>lines(!grid)],['100%',()=>zoom(100)]]],
-    [t('Định dạng','Format'),[[t('In đậm','Bold'),()=>weight(!bold)],[t('In nghiêng','Italic'),()=>slant(!italic)],
-      [t('Gạch chân','Underline'),()=>underline(!underlined)]]],
-    [t('Dữ liệu','Data'),[[t('Hiện giá trị PO','View PO values'),()=>room.perform('database')],
-      [t('Xem hóa đơn','View invoice'),()=>room.perform('messages')]]]
-  ]
   return <div className="wk-grid">
-    <div className="sheet-top">
-      <FileSpreadsheet/>
-      <div className="sheet-document">
-        <div><input className="sheet-name" aria-label={t('Tên bảng tính','File name')} onFocus={pause} value={title} maxLength={64}
-          onChange={e=>rename(e.target.value)} onBlur={()=>{if(name!==undefined)room.work({type:'title',value:name.trim()});rename(undefined)}}
-          onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
-          <button title={t('Đánh dấu sao','Star file')} aria-pressed={starred} onClick={()=>star(!starred)}>
-            <Star fill={starred?'#fabc04':'none'}/></button></div>
-        <nav onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))display('')}}
-          onKeyDown={e=>{if(e.key==='Escape')display('')}}>
-          {menus.map(([name,items])=><div key={name}>
-            <button aria-expanded={menu===name} onClick={()=>{pause();display(menu===name?'':name)}}>{name}</button>
-            {menu===name&&<div>{items.map(([text,action])=><button key={text} onClick={()=>{display('');action()}}>{text}</button>)}</div>}
-          </div>)}
-        </nav>
-      </div>
-      {target?<Cmd s={s} room={room} op="save" style="sheet-save"><Check/>{label('save',t)}</Cmd>:<small className="wk-local">{s.teaching?t('Bảng thực hành','Practice sheet'):t('Tự lưu trong phiên','Autosaved in session')}</small>}
-      <i className="msg-avatar self">AN</i>
-    </div>
-    <div className="sheet-tools">
-      <button title={t('Hoàn tác','Undo')} onClick={()=>undo(false)} disabled={!history.current.past.length}><Undo2/></button>
-      <button title={t('Làm lại','Redo')} onClick={()=>undo(true)} disabled={!history.current.future.length}><Redo2/></button>
-      <button title={t('Đến dòng nhập','Go to input row')} onClick={()=>goTo('invoice')}><Search/></button>
-      <span/>
-      <select aria-label={t('Thu phóng','Zoom')} value={scale} onChange={e=>zoom(+e.target.value)}>
-        {[80,90,100,110,125,150].map(v=><option key={v} value={v}>{v}%</option>)}
-      </select>
-      <span/>
-      <select aria-label={t('Phông chữ','Font')} value={font} onChange={e=>choose(e.target.value)}>
-        {['Arial','Verdana','Georgia','monospace'].map(v=><option key={v}>{v}</option>)}
-      </select>
-      <span/>
-      <button title={t('Giảm cỡ chữ','Decrease font size')} disabled={size<=8} onClick={()=>resize(size-1)}>−</button>
-      <output>{size}</output>
-      <button title={t('Tăng cỡ chữ','Increase font size')} disabled={size>=17} onClick={()=>resize(size+1)}>+</button>
-      <span/>
-      <button title={t('In đậm','Bold')} aria-pressed={bold} onClick={()=>weight(!bold)}><Bold/></button>
-      <button title={t('In nghiêng','Italic')} aria-pressed={italic} onClick={()=>slant(!italic)}><Italic/></button>
-      <button title={t('Gạch chân','Underline')} aria-pressed={underlined} onClick={()=>underline(!underlined)}><Underline/></button>
-      <button title={t('Tô màu','Highlight')} aria-pressed={highlight} onClick={()=>paint(!highlight)}><PaintBucket/></button>
-      <span/>
-      <button title={t('Đường lưới','Gridlines')} aria-pressed={grid} onClick={()=>lines(!grid)}><Grid3X3/></button>
-      <span/>
-      <button title={t('Sửa công thức','Edit formula')} onClick={()=>goTo('rule')}><Sigma/></button>
-      <small>VND</small>
-    </div>
+    <SheetToolbar style={style} title={title} name={name} rename={rename} pause={pause} goTo={goTo}
+      saveName={value=>room.work({type:'title',value})} undo={undo} canUndo={!!history.current.past.length}
+      canRedo={!!history.current.future.length} extra={<small>VND</small>}
+      data={[[t('Hiện giá trị PO','View PO values'),()=>room.perform('database')],
+        [t('Xem hóa đơn','View invoice'),()=>room.perform('messages')]]}
+      action={target?<Cmd s={s} room={room} op="save" style="sheet-save"><Check/>{label('save',t)}</Cmd>:<small className="wk-local">{s.teaching?t('Bảng thực hành','Practice sheet'):t('Tự lưu trong phiên','Autosaved in session')}</small>}/>
     <div className="wk-formula">
       <button onClick={()=>focus.current?.querySelector<HTMLInputElement>('[data-cell="'+selected+'"]')?.focus()}>
         {selected}<ChevronDown/></button><i>ƒx</i>

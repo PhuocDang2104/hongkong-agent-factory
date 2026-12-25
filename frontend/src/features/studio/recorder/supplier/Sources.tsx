@@ -3,12 +3,11 @@ import type { SourceProps } from './types'
 import { Ariba } from './sourceAriba'
 import { Risk } from './sourceRisk'
 import { Suppliers } from './sourceSuppliers'
-import { Teams } from './sourceTeams'
 import './sources.css'
 
-const apps = { teams: Teams, ariba: Ariba, risk: Risk, suppliers: Suppliers }
+const apps = { ariba: Ariba, risk: Risk, suppliers: Suppliers }
 
-export function Sources(props: SourceProps) {
+export function Sources(props: SourceProps & {app:Exclude<SourceProps['app'],'teams'>}) {
   const { app, detail, selected, watching } = props
   const App = apps[app]
   const container = useRef<HTMLDivElement>(null)

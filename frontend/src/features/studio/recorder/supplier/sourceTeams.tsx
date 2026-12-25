@@ -1,138 +1,77 @@
-import { useState } from 'react'
-import { ArrowUpRight, Bookmark, ChevronDown, FileText, Files, MessageSquareText, Pin, Users } from 'lucide-react'
-import { useLanguage } from '../../language'
-import { firstId, nextId, type SourceProps } from './types'
-import { Back, Empty, matches, SourceSearch, Viewer, type RecordRow } from './sourceCommon'
+import {useState} from 'react'
+import {Check,CheckCheck,ChevronRight,Copy,FileText,X} from 'lucide-react'
+import {useLanguage} from '../../language'
+import {MessageWindow,type MessageView} from '../workspace/MessageWindow'
+import {CopyButton} from '../workspace/Controls'
+import {firstId,nextId,type CaseRow} from './types'
 
-function Avatar({name}: {name:string}) {
-  return <b aria-hidden className="ss-t-avatar" data-user={name}>
-    {name.split(' ').map(word => word[0]).join('').slice(0, 2)}
-  </b>
+export type Message={id:string;at:number;text:string;thread:string}
+type Props={
+  rows:CaseRow[];row:CaseRow;completed:CaseRow[];watching:boolean;copied:boolean
+  select:(id:string)=>void;open:(id:string)=>void
+  sent:Message[];send:(value:string)=>void;draft:string;saveDraft:(value:string)=>void
 }
 
-type Pane = 'posts' | 'files' | 'saved'
-
-export function Teams({rows, selected, detail, open, back, visit}: SourceProps) {
-  const {t} = useLanguage()
-  const [query, search] = useState('')
-  const [pane, setPane] = useState<Pane>('posts')
-  const [saved, save] = useState<string[]>([])
-  const primary = rows.find(row => row.id === firstId)
-  const second = rows.find(row => row.id === nextId)
-  const pair = primary && second ? [primary, second] : []
-  const others = rows.filter(row => !pair.includes(row) && row.thread)
-  const posts = [...(pair.length ? [pair] : []), ...others.map(row => [row])]
-  const active = rows.find(row => row.id === selected)
-  const subject = t('Kiểm tra trước khi trình ký', 'Pre-signing checks')
-  const greeting = t('An ơi,', 'Hi An,')
-  const opening = t('bên mình vẫn đang chờ bổ sung bằng chứng bảo mật cho hợp đồng bảo trì',
-    'we’re still waiting for security evidence for the maintenance agreement')
-  const expansion = t('Hợp đồng mở rộng', 'The expansion agreement')
-  const closing = t('đã qua thẩm định rồi. Em kiểm tra giúp chị xem hợp đồng nào trình ký được nhé.',
-    'has cleared Risk. Can you check which agreement we can submit for signature?')
-  const tabs = [
-    ['posts', Users, t('Bài đăng', 'Posts')],
-    ['files', Files, t('Tệp', 'Files')],
-    ['saved', Bookmark, t('Đã lưu', 'Saved')],
-  ] as const
-  function switchPane(next: Pane) {
-    setPane(next)
-    search('')
-    if (detail) back()
-  }
-  function show(row: RecordRow) {
-    open(row.id)
-  }
-  function reference(row: RecordRow) {
-    return <button className="ss-t-ref" data-pick={detail ? undefined : row.id}
-      aria-current={detail && selected === row.id ? 'true' : undefined}
-      onClick={() => show(row)}>{row.id}</button>
-  }
-  const channel = 'Procurement × Risk'
-  const visible = detail && active ? [posts.find(group => group.includes(active)) ?? [active]] :
-    posts.filter(group => (pane !== 'saved' || saved.includes(group[0].id)) &&
-      matches(query, group[0], ...group.flatMap(row => [row.id, row.ownerName, row.owner, row.title, row.thread]),
-        ...(group === pair ? [subject, greeting, opening, expansion, closing, '08:00'] : [])))
-  const files = rows.filter(row => matches(query, row))
-  const current = detail ? 'posts' : pane
-  return <div className="ss-teams">
-    <div className="ss-t-top">
-      <strong><i className="ss-waffle"/>Microsoft Teams</strong>
-      <SourceSearch value={query} label={t('Tìm trong kênh', 'Search this channel')}
-        onChange={text => {search(text); if (detail) back()}}/>
-      <Viewer/>
+const initials=(name:string)=>name.split(' ').map(word=>word[0]).slice(0,2).join('')
+export function Teams({rows,row,completed,watching,copied,select,open,sent,send,draft,saveDraft}:Props){
+  const {t}=useLanguage()
+  const [search,filter]=useState('')
+  const [view,choose]=useState<MessageView>('all')
+  const [details,show]=useState(false)
+  const contacts=[row,...rows.filter(item=>item!==row)]
+  const done=(id:string)=>completed.some(item=>item.id===id)
+  const name=(item:CaseRow)=>item.id===nextId?'Mai Linh':item.ownerName
+  const list=contacts.filter(item=>(view!=='saved'||done(item.id))&&
+    [item.id,item.supplier,item.title,name(item),item.thread].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const person=name(row)
+  const stamp=row.id===firstId?'08:00':'08:04'
+  const buddy=row.id===firstId||row.id===nextId
+  return <MessageWindow key={row.id} product="Teams" name={person} initials={initials(person)}
+    thread={row.id} journal={sent.filter(item=>item.thread===row.id)}
+    placeholder={t('Tìm người, tin nhắn hoặc mã hợp đồng','Search people, messages or contracts')}
+    department={t('Phòng Mua sắm','Procurement')} infoLabel={t('Thông tin hợp đồng','Contract details')}
+    view={view} select={choose} details={details} show={show} pause={()=>{}} search={search} filter={filter}
+    draft={draft} saveDraft={saveDraft} send={send} hasContacts={!!list.length}
+    contacts={list.map(item=><button key={item.id} className="msg-contact" data-pick={item.id}
+      aria-current={item.id===row.id?'true':undefined} onClick={()=>{
+        filter('');select(item.id);show(view==='files'||(item.id===row.id&&!details))
+      }}>
+      <i className={'msg-avatar a'+(contacts.indexOf(item)%6)}>{view==='files'?<FileText/>:initials(name(item))}</i>
+      <span><b>{view==='files'?item.id+'.pdf':name(item)}</b>
+        <time>{item.id===firstId?'08:00':item.id===nextId?'08:04':'07:'+String(59-contacts.indexOf(item)*3)}</time>
+        <small>{item.supplier} · {item.id}</small></span>
+      {done(item.id)&&<CheckCheck/>}
+    </button>)}
+    info={<aside className="msg-info">
+      <h3>{row.id}<button onClick={()=>show(false)}><X/></button></h3>
+      <small>{row.supplier}</small><strong>{row.title}</strong><p>{row.thread}</p>
+      <button onClick={()=>open(row.id)}>SAP Ariba <ChevronRight/></button>
+    </aside>}>
+    <div className="msg-in"><i className="msg-avatar">{initials(person)}</i>
+      <div><small>{person} · {buddy?'Risk':row.owner.split(' · ')[1]} · {stamp}</small>
+        <p>{buddy?t('An ơi, Lotus Storage có hai hợp đồng. Em xem giúp chị hợp đồng nào trình ký được nhé.',
+          'An, could you check which of the two Lotus Storage contracts can go for signature?'):row.thread}</p>
+      </div>
     </div>
-    <nav className="ss-t-rail" aria-label="Microsoft Teams">
-      {tabs.map(([id, Icon, name]) =>
-        <button key={id} aria-pressed={id === current} onClick={() => switchPane(id)}>
-          <Icon/>{id === 'posts' ? 'Teams' : name}
-        </button>)}
-    </nav>
-    <aside className="ss-t-list">
-      <h2>Teams</h2>
-      <div><ChevronDown/><b className="ss-t-group">P</b>Procurement</div>
-      <button aria-current="page" onClick={() => switchPane('posts')}>{channel}</button>
-      <h3><MessageSquareText/>{t('Thảo luận gần đây', 'Recent threads')}</h3>
-      {posts.map(group => <button key={group[0].id} aria-pressed={detail && group.some(row => row.id === selected)}
-        onClick={() => show(group[0])}>
-        <Avatar name={group[0].ownerName}/>
-        <span>{group[0].supplier}<small>{group.map(row => row.id).join(' · ')}</small></span>
-      </button>)}
-    </aside>
-    <section className="ss-t-feed">
-      <div className="ss-t-head">
-        {detail ? <Back label={channel} back={back}/> : <>
-          <strong><b className="ss-t-group">P</b>{channel}</strong>
-          {tabs.map(([id,, name]) => <button aria-pressed={id === pane} key={id}
-            onClick={() => switchPane(id)}>{name}</button>)}
-        </>}
+    <div className="msg-out"><small>{t('Bạn','You')} · {stamp}</small>
+      <p>{t('Chị gửi em mã hợp đồng để em kiểm tra với Risk nhé.','Could you send the contract ID so I can check with Risk?')}</p></div>
+    <div className="msg-in"><i className="msg-avatar">{initials(person)}</i>
+      <div><small>{person} · Procurement × Risk · {stamp}</small>
+        <div className="msg-bill">
+          <p>{row.id===firstId?t('Hồ sơ bảo trì vẫn thiếu bằng chứng bảo mật.','Maintenance still needs the security evidence.'):
+            row.id===nextId?t('Còn đây là hồ sơ mở rộng, bên chị vừa duyệt xong.','This one is for expansion. We just cleared it.'):row.title}</p>
+          <dl>
+            <div><dt>{t('Hợp đồng','Contract')}</dt><dd>{row.id}</dd></div>
+            <div><dt>{t('Nhà cung cấp','Supplier')}</dt><dd>{row.supplier}</dd></div>
+          </dl>
+          <button className="msg-attachment" data-fact onClick={()=>open(row.id)}>
+            <FileText/><span>{row.id} · {row.title}<small>{t('Mở trong SAP Ariba','Open in SAP Ariba')}</small></span><ChevronRight/>
+          </button>
+          {watching?<button type="button" className="msg-copy" data-work="read">
+            {copied?<Check/>:<Copy/>}{copied?t('Đã sao chép','Copied'):t('Sao chép thông tin','Copy details')}</button>:
+            <CopyButton style="msg-copy" title={t('Sao chép thông tin','Copy details')} value={[row.id,row.supplier,row.title].join('\t')}/>}
+        </div>
       </div>
-      <div key={detail ? selected : current} className="ss-t-scroll">
-        {current === 'files' ? <>
-          {files.map(row => <button className="ss-t-file" key={row.id} onClick={() => visit('ariba', row.id)}>
-            <FileText/><span>{row.id} · {row.title}<small>{row.supplier} · SAP Ariba</small></span><ArrowUpRight/>
-          </button>)}
-          {!files.length && <Empty reset={() => search('')}/>}
-        </> : <>
-          {visible.map(group => {
-            const [first, other] = group
-            const pinned = group === pair
-            const marked = saved.includes(first.id)
-            const saveLabel = marked ? t('Bỏ lưu bài đăng', 'Unsave post') : t('Lưu bài đăng', 'Save post')
-            return <article key={first.id} className="ss-t-post">
-              <div className="ss-t-author">
-                <Avatar name={first.ownerName}/>
-                <div><strong>{first.ownerName}</strong>
-                  <small>{first.owner.split(' · ').at(-1)}{pinned && ' · 08:00'}</small>
-                </div>
-                {pinned && <span><Pin/>{t('Đã ghim', 'Pinned')}</span>}
-                <button aria-label={saveLabel} title={saveLabel} aria-pressed={marked}
-                  onClick={() => save(marked ? saved.filter(id => id !== first.id) : [...saved, first.id])}>
-                  <Bookmark fill={marked ? 'currentColor' : 'none'}/>
-                </button>
-              </div>
-              <h3>{first.supplier} · {pinned ? subject : first.title}</h3>
-              {pinned ? <p>
-                <strong>{greeting}</strong> {opening} {reference(first)}. {expansion} {reference(other)} {closing}
-              </p> : <p>{reference(first)} · {first.thread || t('Chưa có tin nhắn.', 'No messages yet.')}</p>}
-              {detail && active ? <div className="ss-t-thread">
-                <strong>{t('Thảo luận về', 'Thread for')} {active.id}</strong>
-                {pinned && <div><Avatar name={active.ownerName}/>
-                  <p><b>{active.ownerName}</b>{active.thread}</p>
-                </div>}
-                <button className="ss-t-file" data-fact onClick={() => visit('ariba', active.id)}>
-                  <FileText/><span>{active.id} · {active.title}<small>{t('Mở trong SAP Ariba', 'Open in SAP Ariba')}</small></span><ArrowUpRight/>
-                </button>
-              </div> : <button className="ss-t-open" onClick={() => show(first)}>
-                <MessageSquareText/>{t('Xem thảo luận', 'View thread')}
-              </button>}
-            </article>
-          })}
-          {!visible.length && (current === 'saved' && !saved.length
-            ? <p className="ss-empty">{t('Chưa có bài đăng đã lưu.', 'No saved posts yet.')}</p>
-            : <Empty reset={() => switchPane('posts')}/>)}
-        </>}
-      </div>
-    </section>
-  </div>
+    </div>
+  </MessageWindow>
 }

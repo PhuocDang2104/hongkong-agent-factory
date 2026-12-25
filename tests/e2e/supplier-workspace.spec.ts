@@ -8,7 +8,47 @@ test.use({viewport:{width:1440,height:900}, actionTimeout:8000, launchOptions:{
 test.setTimeout(110000)
 const pageURL='/?view=workspace&lang=en&demo=supplier'
 const press=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).click()
-const tab=(p:Page,name:string)=>p.locator('[data-browser-tab="'+name+'"]').click()
+async function tab(p:Page,name:string){
+  if(name==='canvas'){
+    await p.locator('.guide-settings summary').click()
+    return press(p,'View Canvas')
+  }
+  await p.locator('.wk-tabs [data-work="'+name+'"]').click()
+}
+
+const cues=['read','ariba','contract','terms','risk','lookup','assessment','suppliers','registry','sheet','reference','record','decision','save']
+
+// Advance one timer per visible action. workspace-style.spec also runs at normal speed.
+async function runSupplierDemo(p:Page,vi=false,commands?:string[]){
+  await p.clock.install()
+  await p.goto(vi?pageURL.replace('en','vi'):pageURL)
+  await press(p,vi?'Xem thao tác mẫu':'Watch example')
+  const frame=p.locator('.wk-stage')
+  await expect(frame).toHaveJSProperty('inert',true)
+  expect(await frame.evaluate(node=>node.scrollWidth-node.clientWidth)).toBeLessThanOrEqual(1)
+  for(const actor of ['lesson','replay']){
+    for(const op of cues){
+      const target=p.locator('[data-work="'+op+'"][data-cue]')
+      await expect(target).toBeInViewport()
+      await expect(p.locator('.wk-pointer')).toBeVisible()
+      await expect(p.locator('.wk-pointer .wk-pip')).toHaveCount(actor==='lesson'?0:1)
+      if(vi&&p.viewportSize()!.width<500&&['read','assessment','save'].includes(op))await shot(p,'supplier-mobile-'+actor+'-'+op)
+      if(actor==='lesson'&&commands){
+        const labels:Record<string,string>={read:'teams',terms:'ariba',assessment:'risk',registry:'list'}
+        if(labels[op])await shot(p,'supplier-'+labels[op])
+      }
+      if(op==='assessment'&&!vi)await expect(target).toContainText(actor==='lesson'?'In review':'Cleared')
+      await p.clock.fastForward(5000)
+    }
+    if(actor==='lesson'){
+      await expect(p.locator('dialog.wk-handoff')).toContainText('AR-26009')
+      if(commands)expect(commands).toEqual([])
+      await press(p,vi?'Bắt đầu':'Start')
+    }
+  }
+  await expect(p.locator('dialog.wk-complete')).toBeVisible()
+  if(!commands)await press(p,vi?'Tiếp tục khám phá':'Keep exploring')
+}
 const room=(p:Page)=>p.locator('.supplier-room')
 test.beforeEach(async({page})=>{
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
@@ -28,7 +68,7 @@ test('Chooser preserves both invoices and contracts and opens an isolated tab',a
   await p.getByRole('link',{name:'Supplier Status Tracker'}).click()
   const next=await popup
   await expect(next).toHaveURL(/view=workspace&lang=vi&demo=supplier/)
-  await expect(next.getByRole('dialog')).toContainText('Minh An làm mẫu')
+  await expect(next.getByRole('dialog')).toContainText('Người dùng làm mẫu')
   expect(await next.evaluate(()=>window.opener===null)).toBe(true)
   await shot(next,'supplier-intro')
   await next.close()
@@ -47,43 +87,12 @@ test('Chooser preserves both invoices and contracts and opens an isolated tab',a
 test('Lotus walkthrough, handoff, prebuilt Canvas and each manual review',async({page:p})=>{
   const commands:string[]=[]
   p.on('request',req=>{if(req.url().endsWith('/learn/supplier/command'))commands.push(req.postDataJSON().action)})
-  await p.goto(pageURL)
-  await press(p,'Watch demonstration')
-  await press(p,'Pause')
-  await expect(p.locator('.sr-pointer')).toHaveAttribute('data-pip','false')
-  await shot(p,'supplier-teams')
-  for(let i=0;i<14;i++){
-    const target=p.locator('[data-spot=an]')
-    await expect(target).toBeInViewport()
-    if(i===4)await shot(p,'supplier-ariba')
-    if(i===7){
-      await expect(target).toContainText('In review')
-      await shot(p,'supplier-risk')
-      await press(p,'Take over')
-      await p.locator('.ss-r-version').last().click()
-      await expect(p.locator('.ss-r-details dd').first()).toHaveText('Cleared')
-      await p.locator('.ss-r-version').first().click()
-      await expect(p.locator('.ss-r-details dd').first()).toHaveText('In review')
-      await press(p,'Resume demo')
-      await press(p,'Pause')
-    }
-    if(i===10)await shot(p,'supplier-list')
-    await press(p,'Next step')
-  }
-  await expect(p.getByRole('dialog')).toContainText('Can I try AR-26009?')
-  expect(commands).toEqual([])
-  await press(p,'Start')
-  await expect(p.locator('.sr-pointer')).toHaveAttribute('data-pip','true')
-  await press(p,'Speed')
-  await press(p,'Speed')
-  await expect(p.locator('[data-spot=pip]')).toContainText('Cleared',{timeout:17000})
-  await expect(room(p)).toHaveAttribute('data-stage','compare',{timeout:18000})
+  await runSupplierDemo(p,false,commands)
   await expect(p.locator('[data-result="AR-26001"]')).toContainText('Awaiting review')
   await expect(p.locator('[data-result="AR-26009"]')).toContainText('Ready to sign')
   expect(commands).toEqual(['preview'])
   await shot(p,'supplier-pair')
-  await press(p,'Review proposal')
-  await press(p,'Confirm & open Canvas')
+  await p.locator('dialog.wk-complete').getByRole('link',{name:'View Canvas'}).click()
   await expect(p.locator('[data-node]')).toHaveCount(11)
   await shot(p,'supplier-canvas')
   await press(p,'View sheet')
@@ -96,10 +105,14 @@ test('Lotus walkthrough, handoff, prebuilt Canvas and each manual review',async(
   await shot(p,'supplier-review')
   await press(p,'Risk platform · AR-26001')
   await expect(p.locator('[data-fact]')).toContainText('In review')
+  await p.locator('.ss-r-version').last().click()
+  await expect(p.locator('.ss-r-details dd').first()).toHaveText('Cleared')
+  await p.locator('.ss-r-version').first().click()
+  await expect(p.locator('.ss-r-details dd').first()).toHaveText('In review')
   await tab(p,'sheet')
   await p.getByRole('combobox',{name:'Filter status'}).selectOption('ready')
   await expect(p.locator('[data-row]')).toHaveCount(3)
-  await expect(p.locator('.sr-formula')).toContainText('all 10 contracts')
+  await expect(p.locator('.supplier-review')).toContainText('all 10 contracts')
   await press(p,'Confirm & draft')
   await expect(p.locator('.sr-mail [data-status=pending]')).toHaveCount(6)
   expect(commands).toEqual(['preview','run','review'])
@@ -122,25 +135,52 @@ test('Lotus walkthrough, handoff, prebuilt Canvas and each manual review',async(
   expect(commands).toEqual(['preview','run','review','approve','send','reject'])
 })
 
+test('Challenge runs the same actions on a missing Risk record without losing notes or duplicating rows',async({page:p})=>{
+  await runSupplierDemo(p)
+  await press(p,'Sheet1')
+  await p.locator('[data-cell="A1"]').fill('=8+2')
+  await tab(p,'teams')
+  await tab(p,'sheet')
+  await press(p,'Sheet1')
+  await expect(p.locator('[data-cell="A1"]')).toHaveValue('=8+2')
+  await press(p,'Status sheet')
+  await tab(p,'canvas')
+  await press(p,'View sheet')
+  await expect(p.locator('[data-row]')).toHaveCount(10)
+  await p.locator('.guide-settings summary').click()
+  await press(p,'Challenge ATOMS')
+  await p.getByRole('dialog').getByRole('button',{name:/AR-26006/}).click()
+  for(const op of cues){
+    await expect(p.locator('[data-work="'+op+'"][data-cue]')).toBeInViewport()
+    if(op==='assessment')await shot(p,'supplier-missing')
+    await p.clock.fastForward(5000)
+  }
+  await expect(p.locator('dialog.wk-complete')).toContainText('AR-26006')
+  await p.keyboard.press('Escape')
+  await expect(p.locator('[data-result="AR-26006"]')).toContainText('Missing data')
+  await expect(p.locator('[data-row]')).toHaveCount(3)
+  await p.locator('.guide-settings summary').click()
+  await press(p,'Challenge ATOMS')
+  await expect(p.getByRole('dialog').getByRole('button',{name:/AR-26006/})).toHaveCount(0)
+  await p.keyboard.press('Escape')
+  await press(p,'Restart demo')
+  await press(p,'Restart')
+  await expect(p.locator('dialog.wk-intro')).toContainText('A user demonstrates the task')
+})
+
 test('Mobile Vietnamese exploration and source records are reachable without login',async({page:p})=>{
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.setViewportSize({width:360,height:780})
-  await p.goto(pageURL.replace('en','vi'))
-  await press(p,'Tự khám phá')
+  await runSupplierDemo(p,true)
   for(const app of ['teams','ariba','risk','suppliers']){
     await tab(p,app)
-    await p.locator('[data-pick="AR-26001"]').click()
+    if(app!=='teams')await p.locator('[data-pick="AR-26001"]').click()
     await expect(p.locator('[data-fact]')).toBeVisible()
     await p.locator('[data-fact]').scrollIntoViewIfNeeded()
     await expect(p.locator('[data-fact]')).toBeInViewport()
     await shot(p,'supplier-mobile-'+app)
     expect(await room(p).evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
   }
-  await press(p,'Tiếp tục demo')
-  await press(p,'Xem thao tác mẫu')
-  await press(p,'Tạm dừng')
-  await expect(p.locator('[data-spot]')).toBeInViewport()
-  await shot(p,'supplier-mobile-paused')
   await press(p,'Mở trợ lý')
   await expect(p.locator('.sol-compose textarea')).toBeEditable()
   await p.locator('.sol-compose textarea').fill('PIP-LOCAL-732')
@@ -157,8 +197,7 @@ test('Mobile Vietnamese exploration and source records are reachable without log
 
 test('Supplier chat explains the visible case with the configured model',async({page:p})=>{
   test.skip(process.env.PA_LIVE!=='1')
-  await p.goto(pageURL.replace('en','vi'))
-  await press(p,'Tự khám phá')
+  await runSupplierDemo(p,true)
   await press(p,'Mở trợ lý')
   const input=p.locator('.sol-compose textarea')
   await input.fill('Trong hai hợp đồng Lotus, mã nào trình ký được và vì sao hợp đồng kia vẫn bị giữ? So sánh phiên bản Risk và nêu tên người cần nhắc.')
@@ -216,9 +255,9 @@ for(const demo of ['supplier','invoice'])test('Temporary '+demo+' chat cannot ch
   await personalChat(p)
   const before=await library(p)
   expect(JSON.stringify(before)).toContain('PA-778')
-  await p.goto(demo==='supplier'?pageURL:'/?view=workspace&lang=en')
-  if(demo==='supplier')await press(p,'Explore freely')
+  if(demo==='supplier')await runSupplierDemo(p)
   else{
+    await p.goto('/?view=workspace&lang=en')
     await press(p,'Watch example')
     const start=p.locator('.wk-handoff').getByRole('button',{name:'Start',exact:true})
     await expect(start).toBeVisible({timeout:85000})

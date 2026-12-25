@@ -12,13 +12,19 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * Watch demo offers invoice reconciliation and Supplier Status Tracker. The invoice route stays
   unchanged. Adding `&demo=supplier` opens an independent synthetic Workspace with Teams, SAP
   Ariba, Risk, the supplier register, the status sheet, Gmail and the prebuilt Tracker Canvas.
-* Replay Minh An's actions on AR-26001, then wait for Start before previewing the agent.
+* Use the invoice demo's browser, seven-second introduction, locked playback, captions,
+  pointer and phase label for Supplier. A recorded example has ten actions. Tab changes
+  do not count as actions. Replay Minh An's actions on AR-26001, then wait for Start
+  before previewing the agent.
   The next replay looks up AR-26009 by contract ID. Both use VN-341. Only the latest risk
   assessment is authoritative. A Teams message provides context and never clears a risk.
 * The read-only sources endpoint uses the existing synthetic procurement edition. A preview
   in a new room is an explicit invocation of the Studio tracker service. Each session owns
   its own bounded rooms. Bind every subsequent command to the run, revision and mutation ID.
-  Confirmation opens the eleven-node workflow. Only Approve & run releases the exact preview.
+  Use the same completion dialog as invoices. View Canvas opens the eleven-node workflow,
+  while Keep exploring unlocks the workbook with both verified rows. From Results the
+  viewer can challenge the agent with another sample. Only Approve & run releases
+  the exact preview.
   Review must cover all rows regardless of the active filter. Confirm & draft opens the second
   review with eligible drafts only. Approval and internal Send are distinct. No external calls
   to Teams, SAP, Gmail or customer services. Schedule settings describe the example, not a

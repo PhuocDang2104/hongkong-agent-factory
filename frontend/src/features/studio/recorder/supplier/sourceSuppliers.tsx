@@ -133,7 +133,7 @@ export function Suppliers({rows, selected, detail, open, back, visit}: SourcePro
       {active && <aside className="ss-x-details">
         <Back label={name} back={back}/>
         <h2>{active.supplier}</h2>
-        <button className="ss-x-fact" data-fact data-active={active.active} onClick={() => activate(source)}>
+        <button className="ss-x-fact" data-work="registry" data-fact data-active={active.active} onClick={() => activate(source)}>
           <span>{active.vendorId}</span><b>{state(active)}</b>
           <small><Sheet/>{t('Đến ô', 'Go to cell')} {source}</small>
         </button>

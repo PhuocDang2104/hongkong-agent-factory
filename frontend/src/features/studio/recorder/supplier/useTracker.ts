@@ -17,7 +17,7 @@ export function useTracker(){
 
   function issue(command:Operation,after?:(next:DemoSession)=>void){
     if(pending.current||sending.current)return
-    const payload={room,language,revision:session?.tracker.revision??0,runId:session?.tracker.runId??'',
+    const payload={room,language:session?.tracker.config.language??language,revision:session?.tracker.revision??0,runId:session?.tracker.runId??'',
       mutation:crypto.randomUUID(),...command}
     // Re-send exactly the last mutation on a dropped response. Never send the next approval twice.
     async function send(){
