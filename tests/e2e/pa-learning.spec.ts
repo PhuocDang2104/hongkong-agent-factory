@@ -297,6 +297,18 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
   test('push to talk, inspect, edit and hear',async({page})=>{
     test.skip(!live)
     await open(page)
+    const embedded=await page.locator('.lr-toolbar').count()>0
+    if(embedded){
+      await tap(page,'Bắt đầu ghi')
+      await tap(page,/Làm trên bảng mẫu/)
+      await page.locator('.lr-tabline select').selectOption('incidents')
+      await page.locator('[data-tool="filter"]').click()
+      await page.locator('.lr-config select').first().selectOption('acknowledged')
+      await page.locator('.lr-config input').fill('15')
+      await page.locator('.lr-prompts').getByRole('button',{name:'>',exact:true}).click()
+      await next(page,'preview',()=>tap(page,'Áp dụng'))
+      await tap(page,'Dừng ghi')
+    }
     let turns=0
     page.on('request',r=>{if(r.url().endsWith(session+'interpret')||r.url().endsWith(session+'chat'))turns++})
     await tap(page,'Ghi âm câu trả lời')
@@ -312,7 +324,7 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     expect(clip.text).toMatch(/hơn (15|mười lăm) phút/i)
     expect(clip.verified_by).toBe('gpt-realtime-2.1')
     if(clip.alternative)await tap(page,clip.text)
-    const box=page.getByRole('textbox',{name:'Nhắn trợ lý'})
+    const box=page.getByRole('textbox',{name:embedded?'Ghi chú kèm bản ghi':'Nhắn trợ lý'})
     await expect(box).toHaveValue('')
     await expect(page.getByRole('textbox',{name:'Sửa lời nhận dạng'})).toHaveValue(clip.text)
     await shot(page,'studio-check-speech')
@@ -320,7 +332,12 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     await expect(box).toHaveValue(clip.text)
     expect(turns).toBe(0)
     await shot(page,'studio-speech')
-    const draft=await send(page,clip.text+' Chỉ hiển thị cột code và acknowledged.')
+    const request=clip.text+' Chỉ hiển thị cột code và acknowledged.'
+    if(embedded){
+      await box.fill(request)
+      await page.locator('.lr-consent input').check()
+    }
+    const draft=embedded?await next(page,'interpret',()=>tap(page,'Phân tích bản ghi')):await send(page,request)
     expect(draft.suggestion.state).toBe('ready')
     expect(draft.preview.rows).toEqual([{code:'INC-001',acknowledged:17},{code:'INC-004',acknowledged:25}])
     const message=await next(page,'speak',()=>tap(page,'Đọc bằng giọng AI · OpenAI'))

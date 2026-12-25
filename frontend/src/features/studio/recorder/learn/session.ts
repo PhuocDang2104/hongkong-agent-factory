@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { recorderWorkspaceEnabled } from '../../deployment'
 import { useLanguage } from '../../language'
 import { request } from '../flow'
 import { messageFor, revision, sameRevision, type Batch, type Context, type Draft, type Edit, type Mode, type Program, type Proof, type Workflow } from './contracts'
@@ -11,12 +12,21 @@ export function useTeaching(initial:Context) {
   const {language,t}=useLanguage()
   const [draft,replace]=useState(initial.draft)
   const [job,build]=useState(initial.job)
-  const [mode,show]=useState<Mode>(()=>{
+  const [screen,show]=useState<Mode|'picker'>(()=>{
     const route=new URLSearchParams(location.search).get('tool')
+    if(route==='capture'&&recorderWorkspaceEnabled)return 'picker'
     if(route==='proposal'&&initial.draft)return 'proposal'
     if(route==='review'&&initial.job)return 'review'
     return route==='browser'||route==='catalog'||route==='journal'?route:'home'
   })
+  const capture=useCapture()
+  // No recording exists yet if the browser closed the share picker or failed to start capture.
+  const picker=screen==='picker'||(screen==='record'&&capture.startFailed)
+  const mode=picker?'home':screen
+  function setPicker(open:boolean) {
+    if(capture.startFailed)capture.clear()
+    show(open?'picker':'home')
+  }
   const [chatBusy,lockChat]=useState(false)
   const [selection,selectResult]=useState<{batch:Batch;edit?:Edit}>({batch:initial.job?.result?.code??'changed',edit:initial.job?.result?.edit})
   const [text,write]=useState('')
@@ -25,7 +35,6 @@ export function useTeaching(initial:Context) {
   const [stale,invalidate]=useState(false)
   const [error,fail]=useState('')
   const task=useRef<AbortController|undefined>(undefined)
-  const capture=useCapture()
   const log=useJournal()
   const book=useWorkbook(initial.catalog,t,mode==='journal'&&log.active)
   const voice=useDialogue(capture,book,write)
@@ -61,6 +70,7 @@ export function useTeaching(initial:Context) {
   }
   function go(next:Mode) {
     if(task.current||recording||chatBusy)return
+    if(capture.startFailed&&next!=='record')capture.clear()
     if(next!=='record')voice.clear()
     if(mode==='journal'&&log.active)log.status('paused')
     if(next==='journal'||mode==='journal')book.reset()
@@ -108,7 +118,7 @@ export function useTeaching(initial:Context) {
   const evidence=extra??(capture.source==='sheet'&&book.program.steps.length?book.program:undefined)
   const guide=workspace==='record'&&capture.phase==='recording'&&capture.source==='sheet'
     || workspace==='journal'&&log.active ? book.guide:undefined
-  return {catalog:initial.catalog,model:initial.model,mode:workspace,recording,busy,pending,error,stale,
+  return {catalog:initial.catalog,model:initial.model,mode:workspace,picker,setPicker,recording,busy,pending,error,stale,
     go,discard,capture,book,voice,log,choose,draft,job,editing,previousChanged,text,write,guide,forget,
     submit,advance,run,evidence,interpret,adopt,selection,selectResult,lockChat}
 }

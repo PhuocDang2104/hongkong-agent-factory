@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Play, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
 import { recorderWorkspaceEnabled } from '../../deployment'
-import { draftCanvas,home,reviewDraft } from '../../assistant/agents'
+import { draftCanvas,home,reviewDraft,workspace } from '../../assistant/agents'
+import invoiceDemo from '../../assistant/invoice-demo.svg'
 import { ReviewAgent } from '../../assistant/ReviewAgent'
 import { LanguageProvider, useLanguage } from '../../language'
 import { request } from '../flow'
@@ -13,7 +14,7 @@ import { WorkbookView } from './WorkbookView'
 import { Home, Recording, Evidence } from './Capture'
 import { CatalogView, Proposal, Review } from './Review'
 import { JournalView } from './JournalView'
-import { Assistant } from './Assistant'
+import { Assistant, RecordingDetails } from './Assistant'
 import { BrowserAgents, BrowserShortcut } from './BrowserAgents'
 import { BrowserPractice } from './BrowserPractice'
 import { useExtension } from './browserBridge'
@@ -22,6 +23,20 @@ import './work.css'
 import './embedded.css'
 
 type EntryProps = {onBack?: () => void}
+
+function DemoCard() {
+  const {t,language}=useLanguage()
+  return <a className="lr-demo-card" href={workspace(language)} target="_blank" rel="noopener noreferrer"
+    aria-labelledby="lr-demo-action" aria-describedby="lr-demo-copy" title={t('Mở trong tab mới','Opens in a new tab')}>
+    <img src={invoiceDemo} width="156" height="108" alt=""/>
+    <span id="lr-demo-copy">
+      <strong>{t('Chưa rõ cách hoạt động?','Not sure how it works?')}</strong>
+      {t('Xem cách Pip học đối soát hóa đơn chỉ sau một lần làm mẫu.',
+        'See how Pip learns to reconcile invoices from a single example.')}
+    </span>
+    <span id="lr-demo-action"><Play aria-hidden="true" fill="currentColor"/>{t('Xem demo','Watch demo')}</span>
+  </a>
+}
 
 function Practice({context,embedded}:{context:Context;embedded:boolean}) {
   const {t,language}=useLanguage()
@@ -34,10 +49,11 @@ function Practice({context,embedded}:{context:Context;embedded:boolean}) {
   </div>
 }
 
-function Content({studio:s}:{studio:Teaching}) {
+function Content({studio:s,embedded}:{studio:Teaching;embedded:boolean}) {
   const {mode,capture,catalog,draft,job,book,log}=s
   const {t}=useLanguage()
   const [review,show]=useState(false)
+  const details=embedded&&<RecordingDetails studio={s} inline/>
   const save=recorderWorkspaceEnabled&&draft?.spec&&<>
     <button className="lr-primary" onClick={()=>show(true)} disabled={s.busy}>
       {t('Lưu thành agent','Save as agent')}<ArrowUpRight/>
@@ -46,11 +62,16 @@ function Content({studio:s}:{studio:Teaching}) {
       close={()=>show(false)}/>}
   </>
   switch(mode){
-    case 'home':return <Home capture={capture} book={book} voice={s.voice} open={()=>s.go('record')} disabled={s.busy}/>
+    case 'home':return <Home capture={capture} book={book} voice={s.voice} open={()=>s.go('record')} disabled={s.busy}
+      picker={s.picker} choose={s.setPicker}/>
     case 'catalog':return <CatalogView catalog={catalog}/>
-    case 'record':return <Recording capture={capture} catalog={catalog} book={book} voice={s.voice} discard={s.discard}/>
+    case 'record':return <Recording capture={capture} catalog={catalog} book={book} voice={s.voice} discard={s.discard}>
+      {details}
+    </Recording>
     case 'evidence':return <Evidence voice={s.voice} capture={capture} actions={s.evidence} note={s.text}
-      send={proof=>void s.interpret(s.text,proof)} discard={s.discard} busy={s.busy}/>
+      send={proof=>void s.interpret(s.text,proof)} discard={s.discard} busy={s.busy}>
+      {details}
+    </Evidence>
     case 'journal':return <JournalView book={book} log={log} catalog={catalog} choose={s.choose}/>
     case 'proposal':return draft&&<>
       <Proposal draft={draft} catalog={catalog} submit={s.submit} busy={s.busy} save={save}/>
@@ -81,8 +102,18 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
   const compact=fromAssistant&&!recording&&!(mode==='journal'&&s.log.active)&&
     !(mode==='proposal'&&s.draft?.suggestion.state==='clarify')
   const back=recorderWorkspaceEnabled?home(language):'/?view=agents&lang='+language
+  const atHome=mode==='home'&&!s.picker
+  const backLabel=atHome?t('Quay lại Trợ lý','Back to Assistant'):t('Quay lại Skill Recorder','Back to Skill Recorder')
+  function backToRecorder() {
+    if(s.picker)return s.setPicker(false)
+    if(!recording)return s.go('home')
+    if(mode==='record'&&(s.capture.phase==='choosing'||s.capture.phase==='error'))return s.discard()
+    if(window.confirm(t('Bỏ bản ghi hiện tại và quay lại Skill Recorder?',
+      'Discard this recording and go back to Skill Recorder?')))s.discard()
+  }
   function nav(modeId:Mode,label:string,icon:React.ReactNode) {
-    return <button aria-current={mode===modeId?'page':undefined} disabled={recording||s.busy} onClick={()=>s.go(modeId)}>{icon}{label}</button>
+    const current=recording?'home':mode
+    return <button aria-current={current===modeId?'page':undefined} disabled={recording||s.busy} onClick={()=>s.go(modeId)}>{icon}{label}</button>
   }
   useEffect(()=>{
     if(mode==='proposal'&&s.draft?.suggestion.state==='clarify'&&window.innerWidth<900){
@@ -97,21 +128,19 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
   const tools=<>
     {nav('home',t('Ghi thao tác','Record'),<CircleDot/>)}
     {nav('browser',t('Agent web','Browser agents'),<Puzzle/>)}
-    {nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
-    {nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
+    {!embedded&&nav('journal',t('Việc lặp lại','Patterns'),<Repeat2/>)}
+    {!embedded&&nav('catalog',t('Nguồn và skill','Sources'),<Database/>)}
     {s.draft&&nav('proposal',t('Bản nháp','Draft'),<NotebookPen/>)}
     {s.job&&!s.previousChanged&&nav('review',t('Duyệt','Review'),<FileStack/>)}
   </>
   const Panel=embedded?'div':'main'
+  const showAssistant=!embedded||mode==='proposal'||mode==='review'||mode==='journal'
   return <>
     {onBack?<div className="lr-toolbar">
       <div className="lr-title">
-        <button type="button" className="lr-back-assistant"
-          aria-label={t('Quay lại Trợ lý','Back to Assistant')} title={t('Quay lại Trợ lý','Back to Assistant')}
-          onClick={()=>{
-            if(recording&&!window.confirm(t('Bỏ bản ghi hiện tại và quay lại Trợ lý?','Discard this recording and go back to Assistant?')))return
-            onBack()
-          }}><ArrowLeft aria-hidden="true"/></button>
+        <button type="button" className="lr-back-assistant" aria-label={backLabel} title={backLabel}
+          disabled={!atHome&&s.busy&&!s.stale} onClick={atHome?onBack:backToRecorder}>
+          <ArrowLeft aria-hidden="true"/></button>
         Skill Recorder <span className="lr-test">{t('Thử nghiệm','Test')}</span>
       </div>
       <div className="lr-tabs" role="navigation" aria-label={t('Công cụ ghi thao tác','Recorder tools')}>{tools}</div>
@@ -134,18 +163,19 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
         <Panel className="lr-content" aria-busy={s.busy}>
           {!fromAssistant&&mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
             <ChevronLeft/>{t('Ghi mới','New recording')}</button>}
-          {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s}/>}
+          {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s} embedded={embedded}/>}
           {!fromAssistant&&(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&
             <BrowserShortcut link={extension} open={()=>s.go('browser')}/>}
         </Panel>
-        {!fromAssistant&&!recording&&<footer className="lr-links">
+        {embedded&&atHome&&<DemoCard/>}
+        {!embedded&&!fromAssistant&&!recording&&<footer className="lr-links">
           <a href={'/?view=recorder&sheet=incidents&lang='+language} target="_blank" rel="noopener noreferrer">
             <BookOpen/>{t('Mở bảng mẫu ở tab khác','Open practice in a new tab')}<ArrowUpRight/></a>
           <a href={'/?view=recorder&recipe=invoice&lang='+language}>
             <AudioLines/>{t('Bài hướng dẫn hóa đơn','Guided invoice exercise')}<ArrowUpRight/></a>
         </footer>}
       </div>
-      <Assistant studio={s} compact={compact} extension={extension.status}/>
+      {showAssistant&&<Assistant studio={s} compact={compact} extension={extension.status}/>}
     </div>
   </>
 }

@@ -1,5 +1,5 @@
 import { expect,test,type Page } from '@playwright/test'
-import { shot } from './session'
+import { openPageChat, shot } from './session'
 
 test.use({actionTimeout:16000,launchOptions:{headless:false,args:['--disable-dev-shm-usage',
   '--auto-accept-this-tab-capture','--use-fake-ui-for-media-stream']}})
@@ -15,7 +15,7 @@ async function tap(page:Page,name:string|RegExp) {
 }
 async function chatPlan(page:Page){
   const response=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:96000})
-  await tap(page,'Send')
+  await page.locator('.sol-compose button[type=submit]').click()
   const answer=await (await response).json()
   expect(answer.proposal,answer.reply).toBeTruthy()
   const adopted=page.waitForResponse(r=>r.url().endsWith('/learn/adopt'))
@@ -160,8 +160,9 @@ test('practice action log and live prompt for a novel task',async({page})=>{
 })
 
 test('a graph-linked recovery policy supplies the threshold on explicit request',async({page})=>{
-  await open(page)
-  const box=page.getByRole('textbox',{name:'Message assistant'})
+  await page.goto('/?view=canvas&lang=en')
+  await openPageChat(page)
+  const box=page.locator('.pa-input')
   await box.fill('Build a workflow. Use policy HT-05. List tier one services whose replica delay exceeds its allowed RPO. Return code and lag only.')
   const {data,answer}=await chatPlan(page)
   expect(data.suggestion.state).toBe('ready')
@@ -169,6 +170,7 @@ test('a graph-linked recovery policy supplies the threshold on explicit request'
   expect(answer.reply).toContain('HT-05')
   expect(data.preview.rows).toEqual([{code:'S3',lag:18}])
   expect(data.spec.bindings.services.policies).toContain('HT-05')
+  await expect(page.locator('.lr-proposal')).toBeVisible({timeout:18000})
   await shot(page,'studio-policy')
 })
 

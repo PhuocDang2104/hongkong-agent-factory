@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Skill Recorder trong Studio · Kiểm tra trước phát hành 25/12/2026
+
+- **Ghi thao tác** và **Agent web** dùng một cột. Đã bỏ video mẫu, hai tab **Việc lặp lại** và **Nguồn và skill**, khung chat bên cạnh và hai liên kết thực hành cuối trang. Bản thử nghiệm độc lập giữ các công cụ này. Bản nháp và bước duyệt quy trình vẫn có phần chat.
+- Thẻ **Xem demo** nằm dưới khung ghi và mở hướng dẫn đối soát hóa đơn trong tab mới theo ngôn ngữ đang dùng. Đã mở bằng Enter ở 1440 px và nhấp ở 390 px trên bản xem trước với dữ liệu mô phỏng. Cả hai đều vào được phần đầu demo và giữ nguyên tab ghi. Đã xem bố cục sáng và tối cùng các kích thước từ 320 đến 1440 px.
+- Từ **Cách cài** hoặc màn hình chọn nguồn, mũi tên cạnh tiêu đề trở về **Skill Recorder**. Bấm thêm lần nữa để về **Pip**. Khi Chrome mô phỏng hủy, từ chối hoặc không khởi động được chia sẻ, Recorder cho chọn lại nguồn. Bấm quay lại khi chờ chia sẻ hoặc sau khi chia sẻ thất bại không hiện hộp thoại bỏ bản ghi.
+- Sau khi thử lại bằng bảng mẫu, đã áp dụng thao tác lấy ba dòng đầu. Hủy yêu cầu bỏ bản ghi vẫn giữ bước này. Sau khi dừng ghi, sửa ghi chú tự bỏ chọn ô đồng ý gửi. Khi xác nhận bỏ bản ghi ở bước xem lại, Recorder quay về màn hình chính.
+- Đã bổ sung kiểm tra hồi quy trong `tests/e2e/public-office.spec.ts`. ESLint và kiểm tra cú pháp CSS đều đạt. Khi kiểm tra thêm kiểu dữ liệu của các bài thử, TypeScript báo lỗi có sẵn ở phép đo `offsetWidth` của nút Google. Chưa thử phân tích bằng AI trên bản xem trước.
+
 ## Đăng nhập bằng Google · Kiểm tra trước phát hành 25/12/2026
 
 - Trang `/login` dùng nút của Google. Máy chủ kiểm chữ ký, đơn vị phát hành, client, hạn dùng và mã chống dùng lại của từng trình duyệt, rồi cấp phiên cho workspace demo dùng chung của Trần Minh An. Không lưu mã Google, tên hay email. Tên chỉ hiện trong tab đang mở. Xem [hợp đồng](../contracts/atomix.md#google-sign-in).

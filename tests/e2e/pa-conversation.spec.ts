@@ -6,7 +6,6 @@ const live=process.env.PA_LIVE==='1'
 const api='/api/pa/learn/'
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
 const tap=(p:Page,name:string)=>button(p,name).click()
-const recorder='/?view=recorder&lang=vi'
 const canvas='/?view=canvas&lang=vi'
 test.use({actionTimeout:14000,launchOptions:{executablePath:process.env.PA_CHROME,headless:false,args:['--disable-dev-shm-usage']}})
 test.beforeEach(async({page})=>{
@@ -39,6 +38,14 @@ async function ask(p:Page,q:string){
   expect(answer.reply.length).toBeGreaterThan(1)
   return answer
 }
+async function resumeChatFromRecorder(p:Page){
+  await expect(p.locator('.lr-home')).toBeVisible({timeout:18000})
+  if(await p.locator('.lr-toolbar').count()){
+    await expect(p.locator('.lr-assistant')).toHaveCount(0)
+    await p.locator('.lr-back-assistant').click()
+  }
+  await expect(p.locator('.sol-compose')).toBeVisible()
+}
 async function workspace(p:Page){
   return p.evaluate(async()=>{
     const r=await fetch('/api/pa/learn/context',{headers:{'X-Recorder-Session':localStorage.getItem('atoms.recorder.browser.v1')!}})
@@ -64,6 +71,7 @@ test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>
   await tap(p,'Trò chuyện mới')
   await p.goto('/?view=recorder&lang=en')
   await p.setViewportSize({width:390,height:844})
+  await resumeChatFromRecorder(p)
   await tap(p,'Memory · 1')
   await expect(p.locator('.sol-notes')).toContainText('Call me Jun')
   await p.locator('.sol-chat').scrollIntoViewIfNeeded()
@@ -97,6 +105,7 @@ test('general real Canvas dialogue, knowledge and tools through Recorder',async(
   await tap(p,'Lưu ghi nhớ')
   await shot(p,'conversation-canvas-live')
   await p.getByRole('link',{name:'Mở Skill Recorder'}).click()
+  await resumeChatFromRecorder(p)
   await expect(p.locator('.sol-turn')).toHaveCount(2)
   const follow=await ask(p,'Mình vừa nói còn bao nhiêu phút nữa đến demo nhỉ?')
   expect(follow.reply).toMatch(/15|mười lăm/i)

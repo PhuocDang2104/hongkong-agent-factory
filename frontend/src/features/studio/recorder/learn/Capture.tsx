@@ -17,10 +17,10 @@ const examples = [
   {id:'three',title:['Tổng theo nhà cung cấp','Totals by supplier'],icon:ScanLine},
 ] as const
 
-export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Workbook;voice:Dialogue;open:()=>void;disabled:boolean}) {
+export function Home({capture,book,voice,open,disabled,picker,choose}:{capture:Capture;book:Workbook;voice:Dialogue;
+  open:()=>void;disabled:boolean;picker:boolean;choose:(open:boolean)=>void}) {
   const {t}=useLanguage()
   const destination=recorderWorkspaceEnabled?new URLSearchParams(location.search).get('tool'):null
-  const [picker,choose]=useState(destination==='capture')
   const upload=destination==='video'
   const focused=upload||destination==='capture'
   const assisted=canShare()&&voice.screen.available
@@ -69,6 +69,13 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       </div>:<div className="lr-pick">
         <div className="lr-bar"><h2 tabIndex={-1} ref={heading}>{t('Bạn muốn ghi ở đâu?','Where will you demonstrate?')}</h2>
           <button aria-label={t('Đóng','Close')} className="lr-icon" onClick={()=>choose(false)}><X/></button></div>
+        {capture.startFailed&&<p className="lr-share-hint" role="status">
+          {capture.error==='PERMISSION'
+            ?t('Chưa bắt đầu ghi. Để thử lại, chọn một tab hoặc cửa sổ rồi bấm Chia sẻ.',
+              'Recording hasn’t started. To try again, choose a tab or window and select Share.')
+            :t('Không thể bắt đầu ghi màn hình. Kiểm tra quyền chia sẻ màn hình của trình duyệt hoặc chọn nguồn khác.',
+              'Screen recording couldn’t start. Check your browser’s screen sharing permissions or choose a different source.')}
+        </p>}
         <button disabled={disabled||!canShare()} aria-describedby={assisted?'lr-share-notice':undefined}
           onClick={()=>start('tab')}><MonitorPlay/><div>
           <b>{t('Quay một tab, cửa sổ hoặc toàn màn hình','Record a tab, window or entire screen')}</b>
@@ -91,7 +98,7 @@ export function Home({capture,book,voice,open,disabled}:{capture:Capture;book:Wo
       'Use synthetic data only. You can stop sharing and turn off the mic at any time.'):
       t('Chỉ dùng dữ liệu giả lập. Bạn chọn khung hình trước khi gửi bản ghi để phân tích.',
       'Use synthetic data only. Choose frames before submitting the recording for analysis.')}</p>
-    {!(picker&&focused)&&<><div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
+    {recorderWorkspaceEnabled&&!(picker&&focused)&&<><div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
     <div className="lr-examples">
       {examples.map(({id,title,icon:Icon})=><button disabled={disabled} key={id} onClick={()=>{open();void capture.sample(id)}}>
         <span className="lr-exicon"><Icon/></span><span><b>{t(title[0],title[1])}</b><small><FileVideo/> {t('Chỉ video','Video only')}</small></span><Play/></button>)}
@@ -119,13 +126,13 @@ function Monitor({stream}:{stream:MediaStream}) {
   </div>
 }
 
-export function Recording({capture,book,catalog,voice,discard}:{capture:Capture;book:Workbook;catalog:Catalog;voice:Dialogue;discard:()=>void}) {
+export function Recording({capture,book,catalog,voice,discard,children}:{capture:Capture;book:Workbook;catalog:Catalog;voice:Dialogue;discard:()=>void;children?:React.ReactNode}) {
   const {t}=useLanguage()
   const {phase,source,stream}=capture
   const paused=phase==='paused'
   const onSheet=source==='sheet'
   const errors:Record<string,string>={
-    PERMISSION:t('Chưa được phép quay. Hãy chọn tab, cửa sổ hoặc màn hình và bấm Chia sẻ.','Choose a tab, window or screen and allow sharing.'),
+    CAPTURE:t('Quá trình ghi bị gián đoạn. Hãy thử ghi lại.','Recording was interrupted. Try recording again.'),
     LONG:t('Video dài hơn 2 phút. Hãy chọn đoạn ngắn hơn.','This clip exceeds 2 minutes. Choose a shorter one.'),
     SHORT:t('Đoạn ghi quá ngắn. Hãy làm mẫu rồi dừng ghi.','The clip is too short. Show a task before stopping.'),
     FORMAT:t('Chọn video MP4 hoặc WebM dưới 50 MB.','Choose an MP4 or WebM under 50 MB.'),
@@ -154,6 +161,7 @@ export function Recording({capture,book,catalog,voice,discard}:{capture:Capture;
     </div>
     <VoiceIssue voice={voice}/>
     {!onSheet&&!paused&&voice.screen.hybrid&&<ScreenStatus voice={voice}/>}
+    {children}
     {onSheet?<><h1>{t('Thực hiện công việc trên bảng','Demonstrate a sheet task')}</h1>
       <p>{t('Chọn bảng, áp dụng từng thao tác rồi dừng ghi. Chỉ những bước đã áp dụng mới được lưu.',
         'Choose a table, apply steps, then stop. Only applied steps are logged.')}</p>
@@ -161,7 +169,7 @@ export function Recording({capture,book,catalog,voice,discard}:{capture:Capture;
   </div>
 }
 
-export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture:Capture;voice:Dialogue;actions?:Program;note:string;send:(value:Proof)=>void;discard:()=>void;busy:boolean}) {
+export function Evidence({capture,actions,note,send,discard,busy,voice,children}:{capture:Capture;voice:Dialogue;actions?:Program;note:string;send:(value:Proof)=>void;discard:()=>void;busy:boolean;children?:React.ReactNode}) {
   const {t}=useLanguage()
   const {url,frames,omitted,included}=capture
   const [log,include]=useState(!!actions?.steps.length)
@@ -256,6 +264,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice}:{capture
         onChange={e=>{setAttach(e.target.checked);allow(false)}}/>
         {t('Gửi kèm nháp để đối chiếu với ảnh đã chọn','Include draft for comparison with selected frames')}</label>}
     </div>}
+    {children}
     {differences&&<div className="lr-voice-warning" role="status">
       <b>{t('Kiểm tra lại số trước khi gửi','Check the numbers before sending')}</b>
       <p>{t('Thao tác dùng ','Applied steps use ')}<strong>{differences.steps}</strong>
