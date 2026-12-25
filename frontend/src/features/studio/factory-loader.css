@@ -4,6 +4,12 @@
   src: url('../../../landing-kit/landing/assets/grotesk.woff2') format('woff2');
   font-display: swap;
 }
+/* The short-lived splash must not swap letterforms after its first paint. */
+@font-face {
+  font-family: 'ATOMS Arrival';
+  src: url('../../../landing-kit/landing/assets/grotesk.woff2') format('woff2');
+  font-display: optional;
+}
 .factory-loader, .factory-start {
   --paper: #fff;
   --ink: #1d1d1f;
@@ -51,10 +57,11 @@
   display: flex;
   align-items: center;
   gap: .2em;
-  font: 400 clamp(36px, min(11vw, 8svh), 50px)/1 'ATOMS Grotesk', sans-serif;
+  font: 400 clamp(36px, min(11vw, 8svh), 50px)/1 'ATOMS Arrival', sans-serif;
   letter-spacing: -.045em;
 }
-.factory-brand strong { font: inherit; letter-spacing: inherit; color: inherit }
+/* ATOMS spans 172px at 50px. Reserve that advance even on a cold cache. */
+.factory-brand strong { width: 3.44em; font: inherit; letter-spacing: inherit; color: inherit }
 .factory-brand img { display: block; width: 1.22em; height: 1.22em }
 .factory-loader:not(.night) .factory-brand img, .factory-start:not(.night) .factory-brand img {
   filter: brightness(0);
