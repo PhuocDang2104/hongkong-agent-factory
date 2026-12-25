@@ -36,6 +36,13 @@ def studio_skills(input_reports: bool):
             if input_reports or k not in ("imageInput", "textInput", "tableReport")}
 
 
+def capabilities(catalog, input_reports=False):
+    """Only descriptions for the conversation. Planner instructions stay inside Factory."""
+    skills = registry(catalog, input_reports)
+    return {"tasks": [book["description"] for book in skills["business"].values()],
+            "studio": list(skills["execution"]["studio"].values()), "connectors": skills["connectors"]}
+
+
 def registry(catalog, input_reports=False):
     tables = catalog["tables"]
     skills = catalog["skills"]

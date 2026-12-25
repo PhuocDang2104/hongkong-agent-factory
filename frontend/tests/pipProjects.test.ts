@@ -32,11 +32,12 @@ it('keeps the reviewed conversation local to its project and supports reload wit
   vi.stubGlobal('window',new EventTarget())
   storage.setItem(conversationKey(),JSON.stringify({...original,threads:[{...first,updatedAt:Date.now()}]}))
   const complete='Measure latency in minutes. '.repeat(65)+'Keep missing values separate.'
-  const plan={digest:'a'.repeat(64),design:{business:'table-analysis',title:'Time',source:'incidents',
-    required:['acknowledged'],steps:[{skill:'filter',args:['acknowledged','>','15']}]}}
-  preparePipProject(first.id,turn.id,complete,plan)
+  const ticket=crypto.randomUUID()
+  preparePipProject(first.id,turn.id,complete,ticket)
   vi.stubGlobal('location',new URL(projectUrl('en',first.id),'https://studio.example'))
-  expect(projectFromRoute()).toMatchObject({brief:complete,approval:plan})
+  expect(projectFromRoute()).toMatchObject({brief:complete,ticket})
+  expect(projectFromRoute()).not.toHaveProperty('approval')
+  expect(location.search).not.toContain(ticket)
   expect(location.search).not.toContain('Measure')
   const request=preparePipProject(first.id,turn.id,'Review first 5')
   vi.stubGlobal('location',new URL(projectUrl('en',first.id),'https://studio.example'))

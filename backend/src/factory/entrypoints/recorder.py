@@ -15,7 +15,7 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.application.services.pip_projects import Brief, CanvasQuestion
+from factory.application.services.pip_projects import Brief, CanvasQuestion, PreviewBrief
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.bootstrap import (
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
@@ -48,7 +48,7 @@ live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
 extensions = execution_extensions()
-conversation = pa_conversation(learning, agents, extensions)
+conversation = pa_conversation(learning, agents)
 projects = pip_projects(learning, extensions)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
@@ -77,6 +77,7 @@ async def protect(request: Request, call_next):
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
         limit = {"/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
+                 "/api/pa/learn/project/preview": 120_000,
                  "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
@@ -258,6 +259,11 @@ if not PUBLIC:
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: Chat):
     return conversation.reply(session, body)
+
+
+@app.post("/api/pa/learn/project/preview")
+def preview_project(session: Session, body: PreviewBrief):
+    return projects.preview(session, body)
 
 
 @app.post("/api/pa/learn/project")

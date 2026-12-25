@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from factory.adapters.models import workflow_assistant
-from factory.entrypoints.recorder import app
+from factory.entrypoints.recorder import app, learning
 from factory.sovereign import builder
 
 
@@ -25,6 +25,7 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
                                                     "arguments": json.dumps(args)}]}
 
     monkeypatch.setattr(builder, "build_graph", graph)
+    monkeypatch.setattr(learning, "catalog", lambda: {"skills": {}, "tables": {}, "paths": []})
     monkeypatch.setattr(workflow_assistant, "_response", answer)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     body = {"project": str(uuid4()), "language": "en", "brief": "Review the first 5 unique POs"}
@@ -48,6 +49,7 @@ def test_unavailable_skill_keeps_chat_editable(monkeypatch):
         return {"status": "completed", "output": [{"type": "message", "content": [
             {"type": "output_text", "text": "Can you use a local table?"}]}]}
 
+    monkeypatch.setattr(learning, "catalog", lambda: {"skills": {}, "tables": {}, "paths": []})
     monkeypatch.setattr(workflow_assistant, "_response", clarify)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     body = {"project": str(uuid4()), "language": "en", "brief": "Connect to the live supplier portal"}

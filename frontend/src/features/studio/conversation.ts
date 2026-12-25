@@ -1,8 +1,9 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
+import {maskLocal} from './supplier/privacy'
 import {exchanges,recentHistory,replyChars} from './assistant/history'
-import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
+import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -252,6 +253,14 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       if(abort.current===current){abort.current=undefined;wait('');lock?.(false)}
     }
   }
+  async function preview(brief:string,signal:AbortSignal){
+    const input_reports=!!employeeSession()
+    const result=await request<{ticket:string;review?:TableReview}|{clarify:string}>('learn/project/preview',{
+      brief:maskLocal(brief.trim()),language,input_reports,
+    },signal)
+    if('clarify' in result)return result
+    return {ticket:result.ticket,review:result.review,language,expires:Date.now()+29*60*1000}
+  }
   function ask(value=text){
     const message=value.trim()
     if(!message||message.length>messageLimit)return
@@ -263,6 +272,15 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         preferences:demo?[]:lib.notes,history:historyForModel(turns,view.discovery),
       },signal)
       if(signal.aborted||key!==conversationKey())return
+      if(view.discovery&&answer.discovery?.stage==='ready'){
+        wait('factory')
+        const offer=await preview(answer.discovery.brief,signal)
+        if(signal.aborted||key!==conversationKey())return
+        if('clarify' in offer){
+          answer.discovery={stage:'clarify',brief:'',choices:[]}
+          answer.reply=offer.clarify
+        }else answer.discovery={...answer.discovery,...offer}
+      }
       if(demo)answer.memory=null
       change([...turns,{...answer,id:crypto.randomUUID(),user:message}])
       write('')
@@ -272,6 +290,19 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   function createAgent(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){
     if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
       ||busy||abort.current||key!==conversationKey())return
+    const {ticket,expires,language:locale}=turn.discovery
+    if(!ticket||!expires||expires<=Date.now()||locale!==language||brief.trim()!==turn.discovery.brief){
+      // Never attach an edited or expired offer to an earlier approval.
+      const manual=!turn.discovery.review
+      return command('recheck',async signal=>{
+        const offer=await preview(brief,signal)
+        if(signal.aborted||key!==conversationKey())return
+        if('clarify' in offer){error(offer.clarify);return}
+        const next={...turn,discovery:{stage:'ready' as const,brief:brief.trim(),choices:[],...offer}}
+        if(manual&&!offer.review)transfer(next,brief,open)
+        else change(turns.map(item=>item===turn?next:item))
+      })
+    }
     if(turn.discovery.review?.generated){
       if(brief.trim()!==turn.discovery.brief)return
       return decideSkill(turn,'approve',()=>transfer(turn,brief,open))
@@ -293,8 +324,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   function transfer(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){
     if(!turn.discovery)return
     try{
-      const project=preparePipProject(thread.id,turn.id,brief,turn.discovery.review?.approval)
-      change(turns.map(item=>item===turn?{...item,
+      const project=preparePipProject(thread.id,turn.id,brief,turn.discovery.ticket)
+      change(turns.map(item=>item.id===turn.id?{...item,
         discovery:{...turn.discovery,stage:'ready' as const,brief:project.brief,choices:[]}}:item))
       if(open)open(project)
       else location.assign(projectUrl(language,project.id))
@@ -317,5 +348,5 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),
-    cancel:()=>{if(pending==='chat')abort.current?.abort()}}
+    cancel:()=>{if(pending==='chat'||pending==='factory'||pending==='recheck')abort.current?.abort()}}
 }

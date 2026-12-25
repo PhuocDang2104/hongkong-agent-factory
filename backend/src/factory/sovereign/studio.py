@@ -59,17 +59,15 @@ def compile_canvas(plan: dict) -> dict:
 class StudioProject(Job):
     """Use the Factory assembly and risk gates. Creating a draft grants no release approval."""
 
-    def __init__(self, project, brief, plan):
-        self.started = monotonic()
-        self.checkpoints = []
+    @staticmethod
+    def compile_studio(brief, plan):
         spec = Definition.model_validate(plan["spec"]).model_dump()
         workflow = compile_canvas(plan)
         locks = [{"skill": n["data"]["skill"], "version": 1} for n in workflow["nodes"]]
         compiled = {"kind": "studio", "query": brief, "workflow": workflow, "skill_lock": locks,
                     "policy_version": "studio-sandbox@1", "decision_model": plan["model"],
                     "without_llm": False, "required_permissions": []}
-        self.start({"project": project}, spec | {"digest": digest([project, spec])}, compiled,
-                   {"scope": "studio", "layout": spec["layout"]}, [])
+        return spec | {"digest": digest([brief, spec])}, compiled
 
     def event(self, job, role, status, artifact):
         super().event(job, role, status, artifact)
@@ -109,7 +107,7 @@ class StudioProject(Job):
         return {"passed": all(checks.values()), "checks": checks}
 
     def draft(self):
-        for action in ("CONFIRM", "PROPOSE", "TEST"):
+        for action in ("PROPOSE", "TEST"):
             self.advance(action)
         self.verify_run()
         return FactoryDraft(id=self.id, digest=self.compiled["digest"], phase=self.phase,

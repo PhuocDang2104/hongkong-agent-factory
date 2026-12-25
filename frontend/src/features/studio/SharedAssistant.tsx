@@ -193,6 +193,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
   const title=t('Trợ lý cá nhân','Personal assistant')
   const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
   const draftHint=draft?.suggestion
+  const planning=pending==='factory'||pending==='recheck'
+  const composing=pending==='chat'||pending==='factory'
   const idle=!!hub&&!turns.length&&!pending&&!problem
   const starters=view.workspaceDemo==='supplier'?[
     t('Vì sao hai hợp đồng Lotus khác nhau?', 'Why do the two Lotus contracts differ?'),
@@ -259,8 +261,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {!canvas&&item.reply.length<=750&&<ReadAloud disabled={busy} text={item.reply}/>}
         </>}
       </div>)}
-      {hub&&pending==='chat'&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
-      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
+      {hub&&composing&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
+      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{planning?t('Factory đang thiết kế và kiểm thử quy trình…','Factory is designing and testing the workflow…'):pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
     </div>
@@ -268,14 +270,14 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {idle&&hub.greeting}
       <form onSubmit={e=>{e.preventDefault();void ask()}}>
         <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
-          value={hub&&pending==='chat'?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
+          value={hub&&composing?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
           placeholder={idle?t('Mô tả công việc hoặc đặt câu hỏi…','Describe a task or ask a question…'):t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
         <div className="sol-row">
           {hub?.tools}
           {!canvas&&<Dictation key={thread.id} disabled={busy} input={chat.input} write={write}/>}
-          {pending==='chat'?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
+          {composing||planning?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
             <button type="submit" className="sol-send" disabled={busy||!text.trim()}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
         </div>

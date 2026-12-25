@@ -207,6 +207,14 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   with no choices. The text and the Canvas goal share a 16,000 character transport guard.
   The complete reviewed brief travels with the project. Neither a title nor a truncated
   version is used to compile it. Free conversation has no discovery action.
+* Discovery may read source facts and offer a plain-language brief with prepare_query.
+  It cannot submit table steps, choose skills, generate code or run tests. Only a ready brief
+  triggers POST /api/pa/learn/project/preview with brief, language and input_reports.
+  A new Factory LangGraph thread starts with the objective alone. Owen supplies the allowed
+  schemas and registry to Atlas, which independently selects Studio, built-in table steps,
+  an approved transformation or a new contract. A gap returns a clarification without a ticket.
+  The graph compiles and tests a preview before pausing at PROPOSE. The session-bound ticket
+  identifies that checkpoint for up to 30 minutes. No transcript goes to the architect.
 * GET /api/pa/learn/skills lists business playbooks and executable steps available for
   the training catalog. Studio line filters and numeric table filters have separate IDs.
   A table proposal also carries a typed program, required fields, sandbox counts and
@@ -218,10 +226,11 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   and verifies the tested digest before executing. This path cannot write to connectors.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
 * A missing per-row transformation on a synthetic table can start an Execution Skill
-  proposal when the isolated worker is configured. Pip specifies typed columns, one new
+  proposal when the isolated worker is configured. Atlas specifies typed columns, one new
   field and at least three distinct input/output examples before a separate writer sees
-  the goal. Test the code against those fixed examples and both sample batches. Allow
-  two repairs, then stop. No generated code is evaluated inside the PA service.
+  the goal. LangGraph routes write_skill to test_skill with those fixed examples and both
+  sample batches. Only the writer retries, up to two repairs. No generated code is evaluated
+  inside the PA service.
 * The review shows the code, tests and repair history. POST /api/pa/learn/skills/decision
   accepts only an opaque candidate ID, the reviewed digest and approve or reject.
   A candidate is scoped to the originating Recorder session, expires after 30 minutes
@@ -229,7 +238,11 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   this session can be reused. Runs verify the same artifact and continue to use the
   isolated worker. Do not grant network access, connector credentials or arbitrary imports.
 * Create agent submits the reviewed, masked brief to `POST /api/pa/learn/project` with
-  a project UUID, locale and supported input modes. The shared Factory build graph checks
+  a project UUID, ticket, locale and supported input modes. A client-supplied plan is invalid.
+  The server checks the session, brief, skill approvals and catalog before engineering.
+  Both responses carry the graph job ID, decision, phase and completed nodes in trace.
+  Older manual Studio clients can submit a brief directly through the same graph.
+  The shared Factory build graph checks
   the proposed Studio workflow in a sandbox through TESTED. This action authorizes a draft
   only. The response carries the tested graph, definition, digest and job ID, or a clarification.
   Only a saved project takes ownership of the chat. Retries address the same project.

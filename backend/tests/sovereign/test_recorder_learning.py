@@ -12,7 +12,7 @@ from factory.application.ports.teaching import Suggestion
 from factory.application.services.teaching import training_message
 from factory.domain.sheets import Program, compile_sheet, execute
 from factory.domain.training_graph import BINDINGS, LINKS, TABLES, identifier, project
-from factory.entrypoints.recorder import app, conversation, learning
+from factory.entrypoints.recorder import app, conversation, learning, projects
 from factory.sovereign.teaching import compile_query, executable
 
 BASE = "/api/pa/learn/"
@@ -135,7 +135,6 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
 
     extensions = Extensions(Writer(), isolated_worker, SQLiteSkillStore(tmp_path / "queue.sqlite"))
     monkeypatch.setattr(recorder, "extensions", extensions)
-    monkeypatch.setattr(conversation, "extensions", extensions)
     monkeypatch.setattr(recorder.projects, "extensions", extensions)
     client, other = pa_client(), pa_client()
     design = {"business": "table-analysis", "source": "incidents", "required": [], "title": "SLA",
@@ -144,20 +143,24 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
                     output="sla", kind="text", examples=[dict(inputs=[x], expected=y)
                     for x, y in [("0", "ok"), ("15", "ok"), ("16", "late")]])
 
-    def propose(data, invoke):
-        existing = data["skills"]["generated"]
-        action, config = ("reuse_extension", {"id": existing[0]["id"]}) if existing else (
-            "prepare_extension", {"contract": contract})
-        return invoke(action, config | dict(design=design, brief="$request", reply="Preview"))["reply"]
+    def propose(brief, language, capabilities):
+        existing = capabilities["skills"]["generated"]
+        return {"design": design, **({"id": existing[0]["id"]} if existing else {"contract": contract})}
 
-    monkeypatch.setattr(conversation.model, "reply", propose)
+    monkeypatch.setattr(projects.advisor, "project", propose)
     body = {"message": "Build a report for the sample incidents.", "locale": "en",
             "view": {"page": "assistant", "discovery": True}}
-    review = client.post(BASE + "chat", json=body).json()["discovery"]["review"]
+    request = {"brief": body["message"], "language": "en"}
+    offer = client.post(BASE + "project/preview", json=request).json()
+    review = offer["review"]
+    assert offer["trace"]["nodes"] == ["Iris", "Ava", "Owen", "Atlas", "write_skill", "test_skill",
+                                       "write_skill", "test_skill", "compile_plan", "preview_sandbox"]
     candidate = review["generated"]
     assert len(attempts) == 2 and len(candidate["failures"]) == 1
     assert candidate["actual"] == ["ok", "ok", "late"]
-    project = dict(project=str(uuid4()), brief=body["message"], approval=review["approval"], language="en")
+    project = dict(project=str(uuid4()), ticket=offer["ticket"], **request)
+    assert other.post(BASE + "project", json=project).status_code == 409
+    assert client.post(BASE + "project", json=project | {"approval": review["approval"]}).status_code == 422
     assert client.post(BASE + "project", json=project).status_code == 409
     decision = dict(id=candidate["id"], digest=review["approval"]["digest"],
                     decision="approve" if approve else "reject")
@@ -172,7 +175,12 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
         assert client.post(BASE + "project", json=project).status_code == 409
         assert client.get(BASE + "skills").json()["generated"] == []
         return
-    factory = client.post(BASE + "project", json=project).json()["factory"]
+    built = client.post(BASE + "project", json=project).json()
+    factory = built["factory"]
+    assert factory["id"] == offer["ticket"] == built["trace"]["job"]
+    assert built["trace"]["nodes"] == offer["trace"]["nodes"] + [
+        "revalidate_plan", "Mia", "Kai", "Nova", "Theo", "Zara"]
+    assert client.post(BASE + "project", json=project | {"project": str(uuid4())}).status_code == 409
     assert factory["phase"] == "TESTED" and "def transform" not in str(factory)
     run = dict(brief=body["message"], language="en", approval=factory["table"], digest=factory["digest"])
     assert other.post(BASE + "project/run", json=run).status_code == 409
@@ -180,12 +188,14 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
         rows = client.post(BASE + "project/run", json=run | {"batch": batch}).json()
         assert [r["sla"] for r in rows["rows"]] == [
             "late" if r["acknowledged"] > 15 else "ok" for r in rows["values"]["step0"]]
-    reused = client.post(BASE + "chat", json=body).json()["discovery"]["review"]
+    again = client.post(BASE + "project/preview", json=request).json()
+    assert again["trace"]["decision"] == "REUSE" and "write_skill" not in again["trace"]["nodes"]
+    reused = again["review"]
     assert reused["reused"] == "Label SLA" and len(attempts) == 2
 
 
 def test_generated_skill_stops_after_two_repairs(catalog, isolated_worker, tmp_path):
-    from time import monotonic
+    from factory.sovereign.factory_intake import FactoryIntake
     from factory.adapters.skill_store import SQLiteSkillStore
     from factory.application.services.extensions import Extensions
     from factory.domain.generated_skill import SkillContract
@@ -204,8 +214,12 @@ def test_generated_skill_stops_after_two_repairs(catalog, isolated_worker, tmp_p
     contract = SkillContract(name="Label", purpose="Return rounded hours", inputs=["acknowledged"],
                              output="hours", kind="number",
                              examples=[{"inputs": [str(60*i)], "expected": str(i)} for i in range(3)])
+    class Planner:
+        def project(self, *args):
+            return {"design": plan.model_dump(), "contract": contract.model_dump()}
+
     with pytest.raises(ValueError, match="SKILL_TESTS_FAILED"):
-        service.propose("demo", catalog, plan, "Test", "en", None, contract, monotonic() + 60)
+        FactoryIntake("demo", "Test", "en", False, catalog, Planner(), service)
     assert writer.calls == 3 and service.available("demo", catalog) == []
 
 
@@ -228,24 +242,41 @@ def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog
     message = "Review the sample. " * 90 + "Exclude equal amounts. Keep missing values separate."
 
     def propose(data, invoke):
-        assert data["skills"] == skills
-        args = dict(design=design, brief="$request", reply="Check the preview.")
-        bad = invoke("prepare_table", args | {"design": design | {"required": []}})
-        assert "error" in bad
-        return invoke("prepare_table", args)["reply"]
+        from factory.adapters.models.conversation import tools
+        assert "skills" not in data and "instructions" not in str(data["capabilities"])
+        names = {x["name"] for x in tools(data)}
+        for tool in ("prepare_table", "prepare_extension", "reuse_extension", "propose_workflow"):
+            assert tool not in names and "error" in invoke(tool, {"design": design})
+        assert "error" in invoke("query_table", {"source": "orders", "steps": steps})
+        return invoke("prepare_query", dict(stage="ready", choices=[], brief="$request", reply="Check."))["reply"]
+
+    planned = []
+
+    def architect(brief, language, capabilities):
+        assert capabilities["skills"] == skills
+        planned.append(brief)
+        return {"design": design}
 
     monkeypatch.setattr(conversation.model, "reply", propose)
-    offer = client.post(BASE + "chat", json={"locale": "en", "message": message,
-                        "view": {"page": "assistant", "discovery": True}}).json()["discovery"]
-    assert offer["brief"] == message and offer["review"]["exceptions"] == 2
-    body = dict(brief=message, project=str(uuid4()), approval=offer["review"]["approval"], language="en")
+    monkeypatch.setattr(projects.advisor, "project", architect)
+    answer = client.post(BASE + "chat", json={"locale": "en", "message": message,
+                         "view": {"page": "assistant", "discovery": True}}).json()
+    assert answer["discovery"] == {"stage": "ready", "choices": [], "brief": message}
+    assert not planned
+    request = {"brief": message, "language": "en"}
+    assert client.post(BASE + "project/preview", json=request | {"design": design}).status_code == 422
+    offer = client.post(BASE + "project/preview", json=request).json()
+    assert offer["review"]["exceptions"] == 2 and offer["trace"]["phase"] == "PROPOSE"
+    body = dict(**request, project=str(uuid4()), ticket=offer["ticket"])
     assert client.post(BASE + "project", json=body | {"brief": message + " Changed"}).status_code == 409
     draft = client.post(BASE + "project", json=body).json()
     assert draft == client.post(BASE + "project", json=body).json()
     assert draft["factory"]["phase"] == "TESTED"
     assert draft["factory"]["table"]["design"] == design
     assert len(draft["checkpoints"]) == 9
-    run = dict(brief=message, language="en", approval=body["approval"], digest=draft["factory"]["digest"])
+    assert planned == [message] and draft["trace"]["decision"] == "COMPOSE"
+    assert offer["ticket"] == draft["factory"]["id"]
+    run = dict(brief=message, language="en", approval=offer["review"]["approval"], digest=draft["factory"]["digest"])
     result = client.post(BASE + "project/run", json=run).json()
     assert result["columns"] == steps[-1]["args"]
     assert result["exceptions"] == [{"row": rows[0], "missing": ["billed"]},
@@ -266,15 +297,12 @@ def test_pip_generic_program_uses_another_source_and_rejects_invalid_fields(cata
                   {"skill": "filter", "args": ["acknowledged", ">", "15"]},
                   {"skill": "select", "args": ["code", "acknowledged"]}]}
 
-    def propose(data, invoke):
-        args = dict(design=design, brief="$request", reply="Preview")
-        for bad in ({"business": "../unsafe"}, {"required": ["unknown"]}, {"source": "absent"}):
-            assert "error" in invoke("prepare_table", args | {"design": design | bad})
-        return invoke("prepare_table", args)["reply"]
-
-    monkeypatch.setattr(conversation.model, "reply", propose)
-    offer = client.post(BASE + "chat", json={"locale": "en", "message": "Find slow responses.",
-                        "view": {"page": "assistant", "discovery": True}}).json()["discovery"]
+    request = {"brief": "Find slow responses.", "language": "en"}
+    for bad in ({"business": "../unsafe"}, {"required": ["unknown"]}, {"source": "absent"}):
+        monkeypatch.setattr(projects.advisor, "project", lambda *_: {"design": design | bad})
+        assert client.post(BASE + "project/preview", json=request).status_code == 422
+    monkeypatch.setattr(projects.advisor, "project", lambda *_: {"design": design})
+    offer = client.post(BASE + "project/preview", json=request).json()
     assert offer["review"]["count"] == 2
     assert offer["review"]["exceptions"] == 0
     assert offer["review"]["columns"] == ["code", "acknowledged"]
@@ -636,7 +664,9 @@ def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, mo
         calls.append(payload["tool_choice"])
         if len(calls) == 1:
             name = "query_table"
-            args = {"source": "incidents", "steps": []}
+            args = {"source": "incidents"}
+            assert "steps" not in str(payload["tools"])
+            assert "operators" not in json.loads(messages[0]["content"])["graph"]
         else:
             assert len(json.loads(messages[-1]["output"])["rows"]) > 0
             name = "prepare_query"

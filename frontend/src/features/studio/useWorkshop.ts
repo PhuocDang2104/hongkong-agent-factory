@@ -659,7 +659,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const submitted = useRef(false)
   useEffect(()=>{
     if(!pipBuild?.turn||!pipBuild.brief)return
-    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn,approval:pipBuild.approval}
+    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn,ticket:pipBuild.ticket}
     const {id,turn}=request
     const key=conversationKey()
     const controller=new AbortController()

@@ -8,17 +8,24 @@ from pydantic import Field
 from factory.application.ports.studio import Model, Name
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS, TableApproval, TableRun
 from factory.domain.workflow import digest
+from factory.sovereign.recorder import Conflict
 from .skill_registry import registry
 from .teaching import Unavailable
 from .workflow_assistant import CanvasOutline, Question, context, mask
 
 
-class Brief(Model):
-    project: str = Field(pattern=r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$")
+IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+
+
+class PreviewBrief(Model):
     brief: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     language: Literal["vi", "en"]
     input_reports: bool = False
-    approval: TableApproval | None = None
+
+
+class Brief(PreviewBrief):
+    project: str = Field(pattern=IDENTIFIER)
+    ticket: str | None = Field(default=None, pattern=IDENTIFIER)
 
 
 class Recent(Model):
@@ -47,6 +54,7 @@ class PipProjects:
         self.advisor = advisor
         self.factory = factory
         self.completed = OrderedDict()
+        self.pending = OrderedDict()
 
     def _catalog(self, session, design):
         catalog = self.learning.catalog()
@@ -54,38 +62,65 @@ class PipProjects:
             return self.extensions.bind_approved(session, catalog, design)
         return catalog
 
-    def build(self, session, body: Brief):
-        key = (session, body.project)
+    @staticmethod
+    def _identity(body):
         brief = mask(body.brief.strip())
         if not brief:
             raise ValueError("Empty brief")
+        return brief, body.language, body.input_reports
+
+    def _start(self, session, identity):
+        return self.factory(session, *identity, self.learning.catalog(), self.advisor, self.extensions)
+
+    @staticmethod
+    def _prune(items):
+        while items and (next(iter(items.values()))[0] <= monotonic() or len(items) > 128):
+            items.popitem(last=False)
+
+    def preview(self, session, body: PreviewBrief):
+        identity = self._identity(body)
         with self.learning.budget(session):
-            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, brief,
-                                         body.language, body.approval.digest) if body.approval else None
-            fingerprint = digest([brief, body.input_reports, body.language, review and review.approval.digest])
+            job = self._start(session, identity)
+            if job.phase == "BLOCKED":
+                return {"clarify": job.artifacts["Atlas"]["value"]["reply"]}
             with self.learning.lock:
-                while self.completed and next(iter(self.completed.values()))[0] <= monotonic():
-                    self.completed.popitem(last=False)
+                self.pending[session, job.id] = (monotonic() + 1800, identity, job)
+                self._prune(self.pending)
+            return {"ticket": job.id, "trace": job.receipt(), **({"review": job.review} if job.review else {})}
+
+    def build(self, session, body: Brief):
+        key = (session, body.project)
+        identity = self._identity(body)
+        fingerprint = digest([*identity, body.ticket])
+        with self.learning.budget(session):
+            with self.learning.lock:
+                self._prune(self.completed)
+                self._prune(self.pending)
                 saved = self.completed.get(key)
-                if saved and saved[1] == fingerprint:
-                    return saved[2]
-            if review:
-                result = review.build(body.project)
-            else:
-                plan = self.advisor.project(brief, body.language, body.input_reports)
-                if not plan:
-                    raise Unavailable("PROVIDER_UNAVAILABLE")
-                if "spec" not in plan:
-                    return {"clarify": plan["reply"]}
-                job = self.factory(body.project, brief, plan)
-                result = {"factory": job.draft(), "checkpoints": job.checkpoints,
-                          "spec": plan["spec"], "skills": plan["skills"],
-                          "reply": plan["reply"], "model": plan["model"]}
+                cached = saved[2] if saved and saved[1] == fingerprint else None
+                if body.ticket and not cached:
+                    offer = self.pending.get((session, body.ticket))
+                    if not offer or offer[1] != identity:
+                        raise Conflict
+                    job = offer[2]
+            if cached:
+                if table := cached["factory"].get("table"):
+                    approval = TableApproval.model_validate(table)
+                    self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
+                return cached
+            if not body.ticket:
+                # Legacy manual Studio briefs still enter the same Factory graph.
+                job = self._start(session, identity)
+                if job.phase == "BLOCKED":
+                    return {"clarify": job.artifacts["Atlas"]["value"]["reply"]}
+                if job.review:
+                    raise Conflict
+            result = job.finish(self.learning.catalog())
             with self.learning.lock:
+                self.pending.pop((session, job.id), None)
                 self.completed.pop(key, None)
                 self.completed[key] = (monotonic() + 1800, fingerprint, result)
-                if len(self.completed) > 128:
-                    self.completed.popitem(last=False)
+                self._prune(self.completed)
             return result
 
     def run_table(self, session, body: TableRun):

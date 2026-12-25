@@ -31,7 +31,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject}:{
       {review?.generated&&!revised&&<SkillReview skill={review.generated}/>}
       {review&&!revised&&<div className="pip-plan">
         {review.reused&&<span>{t('Dùng lại kỹ năng','Reusing skill')} · {review.reused}</span>}
-        <strong>{t('Đã kiểm thử','Sandbox verified')} · {review.approval.design.title}</strong>
+        <strong>{t('Factory đã kiểm thử','Tested by Factory')} · {review.approval.design.title}</strong>
         <span>{review.total} {t('dòng nguồn','source rows')} · {review.count} {t('kết quả','results')} · {review.exceptions} {t('dòng thiếu dữ liệu','incomplete rows')}</span>
         {review.example.length>0&&<div className="pip-plan-scroll"><table><thead><tr>
           {review.columns.map(c=><th key={c}>{columnName(c,review.approval.design.source,language==='vi')}</th>)}</tr></thead><tbody>

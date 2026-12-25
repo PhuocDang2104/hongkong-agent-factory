@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## Factory LangGraph nhận yêu cầu từ Pip · 26/12/2026
+
+- Đã đưa bản thử `e87de1265aecdb9b5821bfd6583246b87c63175713ab1df065320f3db4aa6847` lên `vnpt-factory-test` qua `scripts/vnpt-gcp` trên `phuoc-web-vm`. Cổng 8104 trả HTTP 200. Cả sáu dịch vụ đều healthy. PostgreSQL và danh mục mẫu giữ nguyên container. Production giữ bản `9ebc1ecf276f68c5d2deabc41109efec2e998eb5`.
+- Luồng tạo mới trong Studio dùng đồ thị chung `sovereign.builder.build_graph`, chạy trong dịch vụ Recorder của web test với checkpoint trong bộ nhớ. Pip trả yêu cầu bằng `prepare_query`. Request preview chỉ có brief, ngôn ngữ và chế độ đầu vào. Owen lấy danh mục, Atlas chọn cách làm. Factory biên dịch, thử trong sandbox và dừng ở `PROPOSE`. Duyệt tiếp tục cùng mã phiên, kiểm tra lại quyền dùng skill và phiên bản trước khi Mia, Kai, Nova, Theo, Zara hoàn tất. Tám bản nháp đều trả `TESTED`, chưa cấp phép phát hành. Ticket chờ duyệt có hạn tối đa 30 phút và mất khi khởi động lại dịch vụ.
+- Tám phiên Chromium trên 8104 dùng Sol thật, dữ liệu mô phỏng, không ghi nhận lỗi JavaScript. Câu hỏi về PO và lượt hỏi lại ngưỡng chậm không tạo phiên Factory. Sau khi chốt trên 15 phút, chỉ một preview được gọi. Bản tiếng Anh ở 390 px giữ nguyên 837 ký tự và lọc đúng 25 rồi 17 phút. Sửa yêu cầu nhập tay lên 911 ký tự tạo preview mới trước khi tạo agent.
+- Yêu cầu đối chiếu nguyên văn 445 ký tự dùng skill có sẵn. Mã phiên bắt đầu bằng `7882e4b3` ở cả preview và bản nháp. Kết quả trước và sau khi tải lại chỉ có PO-008 và HD-008 chênh +80.000 VND. Bộ gốc không có dòng thiếu. Bài thử backend thay hai tổng tiền bằng giá trị thiếu và một tổng bằng 0 xác nhận tách đúng hai dòng, giữ số 0.
+- Ba nhánh `EXTEND` phân loại SLA, chuẩn hóa mã PO và tính phí lũy tiến đạt lần lượt 5, 5 và 6 ví dụ. So sánh độc lập đạt 18/18 dòng cả trước và sau khi tải lại. Dùng lại skill SLA đã duyệt đi qua `REUSE`, bỏ qua node viết code và lọc đúng INC-004. Bấm từ chối một skill khác không tạo dự án hoặc thêm vào thư viện.
+- Thử riêng vòng sửa với hợp đồng cố định và lần viết đầu cố ý dùng `>= 15`. Worker bắt lỗi ở 15. Lịch sử checkpoint ghi hai lần vào `test_skill`. Sol sửa thành `> 15`, qua 4 ví dụ rồi người thử từ chối. Worker UID 12001 không có mạng, root filesystem chỉ đọc. Kỹ năng sinh mới giới hạn ở phép biến đổi một cột trên từng dòng của bảng mẫu.
+- 367 test backend, 371 Vitest, Ruff, ESLint, TypeScript và build đều qua. Bằng chứng trên VM tại `evidence/workspace-public/e87de1265aecdb9b5821bfd6583246b87c63175713ab1df065320f3db4aa6847/ref-*`, `qa/workspace-public-biz-ref-repair.log` và `qa/workspace-public-biz-reftests.log`.
+
 ## Factory viết và kiểm thử kỹ năng thực thi · 26/12/2026
 
 - Bản thử `a40a9e11b8ab1f56975eec86f17878539578dca044bf8733cec038baf101533c` trên `phuoc-web-vm`, cổng SSH 8104. Dựng qua `scripts/vnpt-gcp`. Chỉ cập nhật stack `vnpt-factory-test`. Không đổi database, dịch vụ danh mục mẫu, production hoặc website gốc.

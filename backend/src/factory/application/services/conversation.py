@@ -13,10 +13,7 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, training_message, validated
-from factory.application.services.skill_registry import registry
-from factory.application.services.workflow_assistant import mask as project_mask
-from factory.domain.projects import TableDesign
-from factory.domain.generated_skill import SkillContract
+from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
@@ -81,7 +78,7 @@ def context(request: Chat, catalog, draft, job, visible):
         turns.append(turn)
     return {
         "discovery": view.discovery,
-        **({"skills": registry(catalog, request.input_reports)} if view.discovery else {}),
+        **({"capabilities": capabilities(catalog, request.input_reports)} if view.discovery else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -92,7 +89,8 @@ def context(request: Chat, catalog, draft, job, visible):
                       "row_count": len(visible["rows"]) if "rows" in visible else None},
         "graph": {"tables": {k: {"columns": list(t["fields"]), "meaning": MEANINGS.get(k, k)}
                              for k, t in catalog["tables"].items()},
-                  "operators": {k: v for k, v in OPERATORS.items() if k in catalog["skills"]},
+                  **({} if view.discovery else {"operators": {k: v for k, v in OPERATORS.items()
+                                                            if k in catalog["skills"]}}),
                   "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
         **({"workspace_demo": view.workspaceDemo} if view.workspaceDemo else {}),
         "preferences": [] if view.workspaceDemo else [clean(note) for note in request.preferences],
@@ -136,11 +134,7 @@ def preview_plan(catalog, proposal, old, message):
 
 
 class Tools:
-    def __init__(self, catalog, draft, visible, data, sources, tables, extensions=None, session=None):
-        self.extensions, self.session = extensions, session
-        self.deadline = monotonic() + 235
-        self.generation_started = False
-        self.tables = tables
+    def __init__(self, catalog, draft, visible, data, sources):
         self.catalog, self.draft, self.visible = catalog, draft, visible
         self.data, self.sources = data, sources
         self.plan = self.note = self.discovery = None
@@ -160,13 +154,17 @@ class Tools:
         if name == "read_results" and not args:
             return self.visible
         if name == "query_table":
+            if self.data["discovery"]:
+                ensure(set(args) == {"source"}, "READ_ONLY_SOURCE")
+                args = {"source": args["source"], "steps": []}
             program = Program.model_validate(args)
             return execute(self.catalog, program).view()
         if name == "graph_details" and set(args) == {"source"}:
             key = args["source"]
             details = planner_context(self.catalog, self.data["language"], [key])
             return {"source": details["tables"][key], "rules": details["rules_for_context_only"],
-                    "joins": details["lookup_paths"], "skills": details["skills"]}
+                    "joins": details["lookup_paths"],
+                    **({} if self.data["discovery"] else {"skills": details["skills"]})}
         if name == "read_connector" and set(args) == {"name"} and args["name"] in ("rest", "excel", "sheets"):
             try:
                 rows, _, demo = self.sources.read(args["name"], sample_only=True)
@@ -183,53 +181,16 @@ class Tools:
             ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
             self.note = note.model_dump()
             return {"awaiting_user_button": True, "preference": self.note}
-        if name in ("prepare_query", "prepare_table", "prepare_extension", "reuse_extension") and self.data["discovery"]:
+        if name == "prepare_query" and self.data["discovery"]:
             args = args.copy()
-            design = None
-            contract = key = None
-            if name == "prepare_extension":
-                ensure(self.extensions and not self.generation_started, "GENERATION_NOT_AVAILABLE")
-                contract = SkillContract.model_validate(args.pop("contract"))
-            if name == "reuse_extension":
-                key = args.pop("id")
-                ensure(self.extensions and any(x["id"] == key for x in self.data["skills"]["generated"]),
-                       "UNAPPROVED_SKILL")
-            if name != "prepare_query":
-                design = TableDesign.model_validate(args.pop("design"))
-                ensure(not {"stage", "choices"}.intersection(args), "INVALID_TABLE_OFFER")
-                args.update(stage="ready", choices=[])
             if args.get("stage") == "ready" and args.get("brief") == "$request":
                 args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
-            # Only a person's explicit click can pass the reviewed brief to a new Query session.
-            # Never forward contacts, credentials or external destinations in a handoff or chip.
-            texts = [turn.brief, *turn.choices]
-            if design:
-                texts.extend([design.title, *(v for step in design.steps for v in step.args)])
-            if contract:
-                texts.extend([contract.name, contract.purpose])
-                for ex in contract.examples:
-                    texts.extend([s for s in [*ex.inputs, ex.expected] if not s.replace(".", "").isdecimal()])
-            for value in texts:
+            for value in (turn.brief, *turn.choices):
                 clean = training_message(value, self.catalog)
                 ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
                        "PRIVATE_BRIEF")
-            offer = turn.model_dump(exclude={"reply"})
-            if design:
-                offer["brief"] = project_mask(turn.brief)
-                if contract:
-                    contract.cases(self.catalog["tables"][design.source]["fields"])
-                    self.generation_started = True
-                    offer["review"] = self.extensions.propose(
-                        self.session, self.catalog, design, offer["brief"], self.data["language"], self.tables,
-                        contract, self.deadline)
-                elif key:
-                    offer["review"] = self.extensions.reuse(
-                        self.session, self.catalog, design, offer["brief"], self.data["language"], self.tables, key)
-                else:
-                    review = self.tables.prepare(self.catalog, design, offer["brief"], self.data["language"])
-                    offer["review"] = review.preview()
-            self.discovery = offer
+            self.discovery = turn.model_dump(exclude={"reply"})
             return {"reply": turn.reply}
         if name == "propose_workflow" and not self.data["discovery"]:
             proposed = Preview.model_validate(args)
@@ -253,9 +214,7 @@ class Pending:
 
 class Conversation:
     def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources,
-                 agents: SavedAgents | None = None, tables=None, extensions=None):
-        self.extensions = extensions
-        self.tables = tables
+                 agents: SavedAgents | None = None):
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
         self.pending = OrderedDict()
@@ -295,9 +254,7 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
-            if self.extensions and request.view.discovery:
-                data["skills"]["generated"] = self.extensions.available(session, catalog)
-            tools = Tools(catalog, draft, visible, data, self.sources, self.tables, self.extensions, session)
+            tools = Tools(catalog, draft, visible, data, self.sources)
             answer = learning.provider(self.model.reply, data, tools.invoke)
             if saved:
                 current = self.agents.get(session, request.view.saved, receipt)

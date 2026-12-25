@@ -3,8 +3,6 @@
 The Canvas graph is a projection. The versioned program is executed by the
 Recorder's graph runner, never the browser's keyword/text pipeline.
 """
-from time import monotonic
-
 from factory.application.ports.studio import Definition, Graph
 from factory.application.services.skill_registry import registry
 from factory.domain.projects import TableApproval
@@ -102,7 +100,7 @@ class TableProject(StudioProject):
         steps = compiled["workflow"]["nodes"]
         checks = self.check()["checks"] | {
             "partition": True,
-            "typed_fields": list(self.sheet["columns"]) == [f["name"] for f in self.spec["fields"]],
+            "typed_fields": list(self.sheet["columns"]) == [f["name"] for f in self.definition["fields"]],
             "connected_output": steps[-1]["id"] == "output" and len(steps) == len(plan.steps) + 2 + bool(plan.required),
             "locked_skills": len(steps) == len(compiled["skill_lock"]),
         }
@@ -111,15 +109,6 @@ class TableProject(StudioProject):
     def verify_assembly(self, compiled):
         if compiled != self.pin(self.recipe, self.assembly):
             raise Conflict
-
-    def build(self, project):
-        self.started, self.checkpoints = monotonic(), []
-        self.start({"project": project}, self.recipe, self.assembly,
-                   {"scope": "studio", "business": self.approval.design.business}, [])
-        draft = self.draft() | {"table": self.approval.model_dump(), "language": self.language}
-        return {"factory": draft, "checkpoints": self.checkpoints, "spec": self.definition, "skills": [],
-                "reply": ("Đã kiểm thử trên hai bộ dữ liệu mẫu. Bấm Chạy để mở bảng kết quả." if self.vi else
-                          "Tested on two sample batches. Run to open the results."), "model": "sheet@1"}
 
     def run(self, fingerprint, batch):
         if self.pin(self.recipe, self.assembly)["digest"] != fingerprint:

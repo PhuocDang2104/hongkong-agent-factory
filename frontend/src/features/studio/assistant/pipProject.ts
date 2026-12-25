@@ -20,7 +20,7 @@ type BuiltProject = {
 export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal) {
   const started=Date.now()/1000
   const result=await request<BuiltProject|{clarify:string}>('learn/project',{
-    project:project.id, brief:project.brief, approval:project.approval, language:vi?'vi':'en', input_reports:!!account,
+    project:project.id, brief:project.brief, ticket:project.ticket, language:vi?'vi':'en', input_reports:!!account,
   },signal)
   if('clarify' in result)return result
   const {factory,spec,skills,checkpoints}=result

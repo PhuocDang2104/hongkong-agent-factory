@@ -237,16 +237,16 @@ class WorkflowAdvisor:
         finally:
             self.slots.release()
 
-    def project(self, brief: str, language: str, input_reports: bool) -> dict | None:
-        return self._plan(lambda complete: plan_project(brief, language, input_reports, complete))
+    def project(self, brief: str, language: str, capabilities: dict) -> dict | None:
+        return self._plan(lambda complete: plan_project(brief, language, capabilities, complete), "architecture")
 
     def discover(self, context: dict) -> dict | None:
         return self._plan(lambda complete: discover(context, complete))
 
-    def _plan(self, plan) -> dict | None:
+    def _plan(self, plan, department="product_business") -> dict | None:
         if not self.slots.acquire(blocking=False):
             return None
-        model = ROUTES["product_business"]
+        model = ROUTES[department]
 
         def complete(view, instructions, tools, timeout):
             return _response(dict(model=model, store=False, reasoning={"effort": "low"},

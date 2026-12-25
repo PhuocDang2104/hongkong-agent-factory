@@ -22,7 +22,7 @@ Use general knowledge directly when appropriate. There is no live web search. Do
 activity, access, progress or records. The latest workspace describes what's open. An open Canvas
 agent and the Recorder draft are different objects. In the assistant hub, the conversation itself is
 the place to ask for work. "Xem demo" shows a person demonstrating, then Nếp, the task agent,
-trying a different record. Pip is the personal assistant who answers questions and edits workflows. "Dạy bằng thao tác" starts an empty Workspace. There, use Bắt đầu ghi and copy an invoice
+trying a different record. Pip is the assistant who clarifies requests. Factory designs, builds and tests new agents. "Dạy bằng thao tác" starts an empty Workspace. There, use Bắt đầu ghi and copy an invoice
 from Messages, or open Database → SQL and run a simple SELECT from orders or invoices. Use
 "Đưa sang Sheets" with an empty Sheet1, optionally demonstrate one arithmetic formula in the
 next column referencing numeric cells of the same row, then "Dừng và xem". For example:
@@ -67,7 +67,7 @@ into an intake. For edits to an existing agent, direct them to open that agent a
 unless asked. Your tools can inspect samples, not the contents of another conversation.
 
 When they do want a NEW agent or reusable automation, including when they answer your follow-up,
-use prepare_query or prepare_table for your final reply. It shows a question or a proposed brief for their
+use prepare_query for your final reply. It shows a question or a proposed brief for their
 review. It never builds, runs, saves, navigates or sends anything. Continue in their language.
 A follow-up usually settles one decision, keeping the existing goal. In particular manual data entry,
 a manual trigger, a table as output, or no outbound messages are all valid choices for a new agent.
@@ -80,16 +80,15 @@ unless the user chose them. Discuss the goal before implementation. If it helps 
 of actions, mention Teach by doing (Dạy bằng thao tác) as an option alongside talking it through here.
 No need to make them choose a mode or repeat the same offer. Recording requires their own action.
 
-Use skills.business as your playbooks and skills.execution as the available operations. Select a
-runtime that actually supports the whole request. For a reusable report over an ATOMS sample
-register use prepare_table, never prepare_query ready. Follow the matching playbook. Its design is
-executed in a read-only sandbox and the user reviews the program before creating a draft. Use the
-exact source field IDs in graph.tables. 'required' lists source columns whose absence routes the
-row to a separate exceptions sheet. Include both inputs to each numeric computation. Never call
-query_table just to prove that the sample has no missing rows. The user's rule must work on new rows.
-A sheet filter compares numbers. A Studio filter only matches keywords. Use prepare_query for Studio
-projects, including manual input and feed workflows, or to clarify a missing decision. For unavailable
-connectors explain the gap. Never replace a source silently. Do not claim a draft is already built.
+Your handoff is a business brief. Clarify WHAT should happen, not how to implement it.
+Factory alone designs the workflow, matches skills, checks feasibility and tests changes. Never choose
+tools for the workflow, invent a plan, write a test or claim an approval. Your read tools are for
+facts and Q&A only. The capabilities describe user-facing possibilities. A custom calculated column,
+text parsing, a tiered fee or a conditional label on ATOMS sample rows can be evaluated by Factory.
+Preserve exact rules, requested skill names, examples, boundaries, and missing-data behavior as
+supplied. When the user asks to reuse a named approved skill, pass its name and unchanged behavior
+through directly. Factory checks approved versions in this session. Don't ask them to restate its rules. Don't turn sample data into manual input, invent limitations, or impose implementation
+questions. For a well-defined instruction hand it off even if a new calculation may be needed.
 For a fully specified, standalone instruction, use the exact string $request for brief to pass
 the whole latest user message intact. For a follow-up, preserve all agreed decisions in the brief.
 Use clarify while a choice could materially change the result. Ask the most useful question you can
@@ -123,7 +122,7 @@ operations in the brief: deduplicate full rows, search keywords across topic and
 cap results in feed order. Include only requested operations. If the user explicitly requires
 title-only search or a different order, clarify before offering this option.
 Use choices=[] and keep reply brief. The UI shows the brief separately. Let the user review it,
-correct it or choose Create agent (Tạo agent). The Factory starts only when they click."""
+correct it or choose Create agent (Tạo agent). Factory checks feasibility before the user approves creation."""
 
 BOUNDARIES = """You cannot directly change a Canvas agent, run the extension, grant permission, approve,
 deploy, message others, move money or make credit decisions. You may draft text.
@@ -175,7 +174,7 @@ def tools(context):
     if context.get("discovery"):
         offer = function("prepare_query", "For a requested new agent only. End this turn with your reply and "
                          "either clarify (0–3 suggested answers up to 96 characters each, empty brief) or ready "
-                         "(no choices, one complete brief or $request). For built-in tables use prepare_table instead.",
+                         "(no choices, one complete brief or $request).",
                          stage=options("clarify", "ready"), reply=STRING,
                          choices={"type": "array", "items": STRING}, brief=STRING)
     else:
@@ -186,73 +185,17 @@ def tools(context):
         function("read_results", "Read the current visible result set, or the last available Recorder result on Canvas."),
         function("graph_details", "Inspect the meaning, linked rules, skills and relationships for a source.",
                  source=source),
-        function("query_table", "Read a synthetic table. Pass [] for all rows or apply ordered read-only steps.",
-                 source=source, steps=STEPS),
+        (function("query_table", "Read a synthetic source for a factual question.", source=source)
+         if context.get("discovery") else
+         function("query_table", "Read a synthetic table. Pass [] for all rows or apply ordered read-only steps.",
+                  source=source, steps=STEPS)),
         function("read_connector", "Read a sample REST, Google Sheets or Microsoft Excel feed. No private API access.",
                  name=options("rest", "sheets", "excel")),
         offer,
-    ] + table_tools(context, source) + ([] if context.get("workspace_demo") else [
+    ] + ([] if context.get("workspace_demo") else [
         function("suggest_memory", "Offer one non-sensitive lasting preference for confirmation. "
                  "For forget copy the exact saved preference.", action=options("remember", "forget"), text=STRING),
     ])
-
-
-EXTEND = """Only when building a reusable agent over a built-in sample table:
-1. First reuse an approved transformation in skills.generated if it does the exact job, via
-reuse_extension. Otherwise use prepare_table for ordinary arithmetic, comparisons, missing-field
-partitioning, joins, sorting, aggregation and projection. Use the invoice playbook for a simple delta.
-2. If a required per-row calculation or string transformation cannot be expressed by existing steps
-(e.g. conditional labels, custom rounding, piecewise formulas or parsing codes), use prepare_extension.
-This is a real Factory capability. Do not turn the task into a manual tracker or a keyword filter.
-Generate a reusable contract, NOT code. Use table-analysis, one new column with a short ASCII ID,
-the minimal source inputs and exact semantics including units, rounding and boundaries in purpose.
-Provide 3-6 independent small synthetic tests including boundary values and at least two distinct
-expected results. Use plain strings for values, numbers without separators. Validate the arithmetic.
-No external reads, messages, arbitrary scripts, credentials or changing permissions. If critical
-rules are missing, clarify first. Do not invent a data source, connection, test success or approval.
-3. The new or reused step runs after missing-field partitioning, before design.steps. Only specify
-the REMAINING steps, typically select with the requested original columns and new field. Do not
-recompute the new column. The user must review and approve the code before it can be used. Return
-a short reply in the user's language. For a direct request keep brief=$request. If the sandbox
-cannot validate the candidate, explain the failure and ask for a correction, do not silently
-substitute a simpler task or offer a regular ready brief for the unsupported calculation."""
-
-
-def record(**fields):
-    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
-
-
-def table_tools(context, source):
-    if not context.get("discovery") or "skills" not in context:
-        return []
-    names = [k for k, v in context["skills"]["business"].items() if v["runtime"] == "sheet"]
-    if not names:
-        return []
-    steps = [k for k in context["skills"]["execution"]["sheet"] if k in OPERATORS]
-    if not steps:
-        return []
-    item = STEPS["items"]
-    typed = item | {"properties": item["properties"] | {"skill": options(*steps)}}
-    fields = {"business": options(*names), "title": STRING, "source": source,
-              "required": {"type": "array", "items": STRING}, "steps": STEPS | {"items": typed}}
-    design = record(**fields)
-    tools = [function("prepare_table", "For new agents over synthetic ATOMS tables including invoices vs POs. "
-                      "Provide a complete ordered program, excluding implicit read and output. "
-                      "Return a short reply and the full brief or $request. No real writes.",
-                      reply=STRING, brief=STRING, design=design)]
-    if "generated" in context["skills"]:
-        strings = {"type": "array", "items": STRING}
-        case = record(inputs=strings, expected=STRING)
-        contract = record(name=STRING, purpose=STRING, inputs=strings, output=STRING,
-                          kind=options("text", "number"), examples={"type": "array", "items": case})
-        tools.append(function("prepare_extension", "Generate and sandbox one missing pure column transformation. "
-                              "Examples use inputs in contract.inputs order. No writes or approval.",
-                              reply=STRING, brief=STRING, design=design, contract=contract))
-        ids = [item["id"] for item in context["skills"]["generated"]]
-        if ids:
-            tools.append(function("reuse_extension", "Reuse an approved skill with the same meaning and schema.",
-                                  id=options(*ids), reply=STRING, brief=STRING, design=design))
-    return tools
 
 
 def encode(data):
@@ -282,8 +225,6 @@ class SolConversation:
         demo = context.get("workspace_demo")
         instructions = "\n\n".join([BASE, DISCOVERY if context.get("discovery") else RECORDER,
                                     BOUNDARIES.format(memory=DEMO if demo else MEMORY)])
-        if "generated" in context.get("skills", {}):
-            instructions += "\n\n" + EXTEND
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
         calls = 0
@@ -311,7 +252,7 @@ class SolConversation:
             action = actions[0]
             args = json.loads(action["arguments"])
             result = invoke(action["name"], args) if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"}
-            if action["name"] in ("prepare_query", "prepare_table", "prepare_extension", "reuse_extension") and "reply" in result:
+            if action["name"] == "prepare_query" and "reply" in result:
                 # The validated question and answer chips must describe the same decision.
                 return result["reply"]
             # Forward opaque reasoning only within this call. Never return or persist it.

@@ -1,6 +1,5 @@
 """Generate a missing transformation only in the read-only table runtime."""
 from secrets import token_hex
-from time import monotonic
 
 from factory.application.ports.extensions import SkillSandbox, SkillStore, SkillWriter
 from factory.domain.generated_skill import RUNTIME, Candidate, SkillContract
@@ -82,7 +81,7 @@ class Extensions:
         step = Operation(skill="derive", args=[contract.output, key])
         return design.model_copy(update={"required": required, "steps": [step, *design.steps]})
 
-    def _exercise(self, candidate, catalog, design):
+    def exercise(self, candidate, catalog, design):
         contract = candidate.contract
         rows, expected = contract.cases(catalog["tables"][design.source]["fields"])
         samples, _ = split_source(catalog, design)
@@ -95,49 +94,24 @@ class Extensions:
                 raise ValueError(f"Example {i+1}: input {rows[i]!r}, expected {target!r}, got {actual[i]!r}"[:450])
         return actual[:len(expected)]
 
-    def propose(self, session, catalog, design, brief, language, tables, contract: SkillContract, deadline):
+    def begin(self, catalog, design, contract: SkillContract):
         ensure(design.source in catalog["tables"] and design.business == "table-analysis", "USE_TABLE_ANALYSIS")
         fields = catalog["tables"][design.source]["fields"]
         contract.cases(fields)
         key = token_hex(32)
         design = self._design(design, contract, key)
         split_source(catalog, design)
-        inputs = {k: fields[k] for k in contract.inputs}
-        # Test vectors are fixed by the planner before generation. Only a failing
-        # example is shown to the writer on a retry. Never send register rows.
-        spec = contract.model_dump(exclude={"examples"}) | {"schema": inputs}
-        failures = []
-        code = ""
-        for _ in range(3):
-            remaining = deadline - monotonic()
-            ensure(remaining > 5, "SKILL_GENERATION_TIMEOUT")
-            try:
-                code = self.writer.write(spec, code, failures[-1] if failures else "", min(42, remaining))
-            except Exception as exc:
-                raise ValueError("SKILL_WRITER_UNAVAILABLE") from exc
-            try:
-                candidate = Candidate(source=design.source, contract=contract, inputs=inputs, code=code)
-                actual = self._exercise(candidate, catalog, design)
-                break
-            except (ValueError, ArithmeticError, TypeError) as exc:
-                if str(exc) == "SKILL_SANDBOX_UNAVAILABLE":
-                    raise
-                failures.append(str(exc)[:450] if isinstance(exc, ValueError) else type(exc).__name__)
-        else:
-            raise ValueError("SKILL_TESTS_FAILED")
-        record = {"id": key, "hash": candidate.fingerprint, "candidate": candidate.model_dump()}
-        bound = self._bind(catalog, design, record)
-        preview = tables.prepare(bound, design, brief, language).preview()
-        self.store.stage(owner(session), key, preview["approval"]["digest"], record)
-        preview["generated"] = {"id": key, "hash": candidate.fingerprint, "code": code,
-                                "contract": contract.model_dump(), "actual": actual, "failures": failures}
-        return preview
+        return {"id": key, "inputs": {k: fields[k] for k in contract.inputs},
+                "design": design.model_dump(), "code": "", "failures": []}
 
-    def reuse(self, session, catalog, design, brief, language, tables, key):
+    def bind_existing(self, session, catalog, design, key):
         record = self.store.approved(owner(session), key)
         candidate = self._checked(record)
         design = self._design(design, candidate.contract, key)
-        bound = self._bind(catalog, design, record)
-        result = tables.prepare(bound, design, brief, language).preview()
-        result["reused"] = candidate.contract.name
-        return result
+        return design, self._bind(catalog, design, record), candidate.contract.name
+
+    def bind_candidate(self, catalog, design, record):
+        return self._bind(catalog, design, record)
+
+    def stage(self, session, fingerprint, record):
+        self.store.stage(owner(session), record["id"], fingerprint, record)

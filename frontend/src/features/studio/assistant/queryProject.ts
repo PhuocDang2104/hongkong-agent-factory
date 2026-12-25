@@ -15,11 +15,11 @@ export type TableReview = {
   approval:TableApproval;total:number;count:number;exceptions:number;columns:string[]
   example:Record<string,string|number>[]
 }
-export type Discovery = {review?:TableReview;stage:'clarify'|'ready';choices:string[];brief:string}
+export type Discovery = {ticket?:string;language?:'vi'|'en';expires?:number;review?:TableReview;stage:'clarify'|'ready';choices:string[];brief:string}
 type Ref = {id:string|null;version:number}
 export type Recording = {draft:Ref;job:Ref;digest:string}
-export type PipRequest = {approval?:TableApproval;id:string;brief:string;turn:string}
-export type QueryProject = {approval?:TableApproval;id:string;brief?:string;recording?:Recording;turn?:string}
+export type PipRequest = {ticket?:string;id:string;brief:string;turn:string}
+export type QueryProject = {ticket?:string;id:string;brief?:string;recording?:Recording;turn?:string}
 const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 
 const key = () => scoped('atoms.pa.query.pending')
@@ -31,10 +31,10 @@ export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)
 
 // The chat UUID becomes the agent UUID, including on retry and in another tab.
-export function preparePipProject(id:string,turn:string,value:string,approval?:TableApproval):PipRequest {
+export function preparePipProject(id:string,turn:string,value:string,ticket?:string):PipRequest {
   const brief=maskLocal(value.trim())
   if(!validId.test(id)||!turn||!brief||brief.length>briefLimit)throw Error('Invalid project')
-  const project={id,turn,brief,...(approval?{approval}:{})}
+  const project={id,turn,brief,...(ticket?{ticket}:{})}
   sessionStorage.setItem(key(),JSON.stringify({...project,expires:Date.now()+lifetime}))
   return project
 }
@@ -63,7 +63,7 @@ export function projectFromRoute(): QueryProject | undefined {
     const pending = JSON.parse(sessionStorage.getItem(key())??'null')
     if(pending?.id===id && pending.expires>Date.now() && typeof pending.brief==='string'
       && pending.brief.trim() && pending.brief.length<=briefLimit) {
-      if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn,...(pending.approval?{approval:pending.approval}:{})}
+      if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn,...(validId.test(pending.ticket)?{ticket:pending.ticket}:{})}
       return {id,brief:pending.brief}
     }
     if(pending?.expires<=Date.now())sessionStorage.removeItem(key())
