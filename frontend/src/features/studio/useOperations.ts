@@ -1,3 +1,4 @@
+import { collectBoard } from './tenderBoard'
 import { arrange, relocate, type Layout } from '@/plugins/office3d/atomix/Bays'
 import type { Graph } from './pipeline'
 import { useEffect, useRef, useState } from 'react'
@@ -234,16 +235,19 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       mark(desk.id)
       let output: ReturnType<typeof executeCanvas> | undefined
       try {
+        const board = graph.nodes.some(n => n.data.skill === 'apify') ? await collectBoard() : undefined
         const now = Date.now()
         const ok = await commit(current => {
           const state = current[desk.id] ?? initialRecord(desk)
           if (state.pendingReview) throw Error('Review the pending task before starting a new run.')
           if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
           if(table&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
-          output = executeCanvas(desk,state,graph,now,table)
+          output = executeCanvas(desk,state,graph,now,table,board)
           return {...current,[desk.id]:{...state,pendingReview:output.pendingReview,history:[output.receipt,...state.history].slice(0,15)}}
         })
         if (ok) return output
+      } catch {
+        report(document.documentElement.lang === 'vi' ? 'Không tải được bảng mời thầu.' : 'Could not load the tender board.')
       } finally { mark('') }
     },
     decide: async (id:string, token:string, approve:boolean) => {

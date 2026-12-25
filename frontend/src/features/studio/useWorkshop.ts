@@ -100,11 +100,11 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
   // Retire only the old built-in desk. Retain receipts and user-built workflows.
   const retired = sessions.findIndex(s => s.id === 'acb-sourcing')
   if (retired >= 0) sessions.splice(retired, 1)
-  for (const [i, { action, title, request }] of deskPresets(tasks).filter(p => p.action !== 'sourcing').entries()) {
+  for (const [i, { action, title, request }] of deskPresets(tasks).entries()) {
     const id = 'acb-' + action
     if (account?.read('deleted:'+id)||sessions.some(s => s.id === id)) continue
     const spec = { ...template(request), title }
-    const started = Date.now() / 1000 - 3600 + i * 60
+    const started = tasks.length ? Date.now() / 1000 - 3600 + i * 60 : 1797984060 + i * 60
     let s: Session = { id, kind: 'agent', deskSince: i + 1,
       messages: [{ role: 'You', text: request, version: 1, time: started }],
       versions: [{ request, spec, started, checkpoints: [] }] }
@@ -123,7 +123,8 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
 export function useWorkshop(data: Studio, now: number, startBlank = false, canvas?:RefObject<WorkflowDraft|undefined>) {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
-  const firstDesk = 'acb-' + (tasks[0] ?? 'banking')
+  const firstDesk = tasks.length ? 'acb-' + tasks[0] : supplierId
+  const assembly = useRef('')
   const [hideDemo,hide]=useState(()=>!account && exampleRemoved())
   const firstAvailable=(sessions:Session[])=>{
     if(!sessions.length)sessions.push(newSession())
@@ -295,6 +296,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   function startPipProject(project:PipRequest){
     const existing=w.sessions.find(s=>s.id===project.id)
     setBuildError('')
+    assembly.current = project.id
     setProjectEntry(project)
     retryBuild(n=>n+1)
     push(existing??{id:project.id,kind:'agent',versions:[],messages:[]})
@@ -317,6 +319,12 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const s = needsInput(seed.skills) ? {...seed,skills:inputSkills(seed.skills),kind:'agent' as const,automatic:true}
       : seed.versions.length ? seed : { ...seed, ...routeRequest(request, seed.skills) }
     const version = s.versions.length + 1
+    if (version === 1) {
+      assembly.current = s.id
+      const title = spec.title.replace(/^(?:(?:cho|tôi|hãy|giúp|làm|tạo|muốn|một|con|agent|để|automate|please|create|build|an?|me)\s+)+/i,'')
+      const concise = title.split(/\s+/).reduce((name,word) => name.length+word.length < 18 ? (name+' '+word).trim() : name, '')
+      spec = {...spec, title: concise ? concise[0].toUpperCase()+concise.slice(1) : (vi ? 'Sổ công việc' : 'Task Tracker')}
+    }
     push({
       ...s,
       intake:undefined,
@@ -711,6 +719,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   }, [projectEntry, session, recording?.job])
   return {
     recording,
+    assembly,
     startPipProject,
     pipBuild:pipBuild&&{brief:pipBuild.brief,error:buildError,retry:()=>{
       setBuildError('')

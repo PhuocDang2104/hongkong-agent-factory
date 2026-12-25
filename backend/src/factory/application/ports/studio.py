@@ -19,7 +19,7 @@ Content = Annotated[str, Field(max_length=65536)]
 Action = Literal["sourcing", "banking", "signals", "digest", "summary", "report", "package"]
 Native = Literal[
     "imageInput", "textInput", "tableReport",
-    "x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge", "filter", "unique",
+    "x", "facebook", "linkedin", "rss", "apify", "input", "extract", "parse", "merge", "filter", "unique",
     "limit", "vision", "analyze", "model", "stt", "tts", "conversationSummary", "ocr",
     "informationExtraction", "documentSummary", "vnSocial", "sentiment", "smartbotIn",
     "smartbotRag", "smartbotReply", "smartbotNotify", "hitl",
@@ -265,6 +265,7 @@ class ReportTable(Model):
 
 
 class PendingReview(Model):
+    apify: list[Content] | None = Field(default=None, max_length=30)
     table: ReportTable | None = None
     id: Key
     graph: Graph
@@ -383,6 +384,10 @@ class Capacity(Exception):
 
 class MirrorAdvisor(Protocol):
     def mirror(self, view: dict) -> tuple[str, list] | None: ...
+
+
+class NoticeBoard(Protocol):
+    def read(self) -> dict | None: ...
 
 
 class StudioStore(Protocol):

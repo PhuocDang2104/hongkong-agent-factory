@@ -1,3 +1,5 @@
+import { ResultText } from './ResultText'
+import { Assembly } from './Assembly'
 import { useCanvasActions } from './CanvasActions'
 import { WorkflowGrid, WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
 import { CanvasStart } from './CanvasStart'
@@ -65,7 +67,7 @@ import { channelSkill, channels, isChannel, isVnpt, vnptOutput } from './vnptSki
 import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 const hintsVi: Record<Block['data']['skill'], string> = {
-  x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
+  apify: 'Bảng mời thầu', x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
   input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu trên máy',
   extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dữ liệu', vision: 'Nhãn ảnh mẫu',
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
@@ -127,6 +129,7 @@ import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
 type Props = {
+  launch: RefObject<string>
   showActivity: () => void
   visibleGraph: RefObject<WorkflowDraft | undefined>
   work: Workshop
@@ -167,6 +170,7 @@ function snapshot(graph: Graph): Graph {
 }
 
 function Editor({
+  launch,
   visibleGraph,
   ops,
   work,
@@ -241,7 +245,7 @@ function Editor({
     }
     if(result?.waiting===review.node)return
     try {
-      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved)
+      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved,review.apify)
       if(restored.waiting!==review.node)return
       finish(restored)
       advance(restored.order.length)
@@ -395,6 +399,11 @@ function Editor({
       return (e as Error).message
     }
   }
+  useEffect(() => {
+    if (launch.current !== desk.id || !ops.ready || ops.working) return
+    launch.current = ''
+    void execute()
+  }, [desk.id, ops.ready, ops.working, launch])
   async function execute() {
     if (!ops.ready || ops.working) return
     if (review) return open('Results')
@@ -410,7 +419,7 @@ function Editor({
   async function runGraph(table?:ReportTable) {
     setIntake(undefined)
     const outcome = await ops.runCanvas(desk,snapshot(graph),edit,table)
-    if (!outcome) return
+    if (!outcome) return fail(t('Chưa ghi được kết quả. Kiểm tra kết nối và chạy lại.','Could not save this run. Check your connection and run again.'))
     const output = outcome.result
     showDocument(outcome.receipt)
     finish(output)
@@ -591,6 +600,7 @@ function Editor({
         <>
           {intake && equal(intake.graph,snapshot(graph)) && desk.version===intake.version &&
             <InputDialog desk={desk} kinds={intake.kinds} close={()=>setIntake(undefined)} finish={runGraph}/>}
+          <Assembly request={work.assembly} desk={desk.id} version={desk.version} links={edges} stage={stage}/>
           <ReactFlow<Block, Edge>
             nodes={nodes}
             edges={edges}
@@ -744,7 +754,7 @@ function Editor({
                       <div className="flow-items">
                         <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>
                         {result.lines.length ? (
-                          result.lines.map((line, i) => <p key={i}>{desk.bank ? resultLine(line, record.settings.action, vi) : line}</p>)
+                          result.lines.map((line, i) => <p key={i}><ResultText line={desk.bank ? resultLine(line, record.settings.action, vi) : line}/></p>)
                         ) : (
                           <p>{t('Không có kết quả phù hợp.', 'No matches.')}</p>
                         )}
@@ -869,7 +879,7 @@ function Editor({
                       <div className="flow-items">
                         <h3>{t('Đầu ra', 'Output')} · {result.values[current.id].length}</h3>
                         {result.values[current.id].map((line, i) => (
-                          <p key={i}>{desk.bank ? resultLine(line, record.settings.action, vi) : line}</p>
+                          <p key={i}><ResultText line={desk.bank ? resultLine(line, record.settings.action, vi) : line}/></p>
                         ))}
                       </div>
                     )}

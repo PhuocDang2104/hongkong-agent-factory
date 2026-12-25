@@ -146,7 +146,7 @@ def context(question: Question, role: str, items: dict):
             "operation": record.get("settings", {}).get("action"),
         }
         if canvas := question.canvas:
-            workflow["catalog"] = ["x", "facebook", "linkedin", "rss", "input", "extract", "parse", "merge",
+            workflow["catalog"] = ["x", "facebook", "linkedin", "rss", "apify", "input", "extract", "parse", "merge",
                                    "filter", "unique", "limit", "vision", "analyze", "model", "stt", "tts",
                                    "conversationSummary", "ocr", "informationExtraction", "documentSummary",
                                    "vnSocial", "sentiment", "smartbotIn", "smartbotRag", "smartbotReply", "smartbotNotify"]

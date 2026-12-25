@@ -117,6 +117,7 @@
 .studio .agent-cta { padding: 0 15px; height: 34px; color: var(--ink); font-size: 13px; font-weight: 560; background: var(--page); border: 1px solid transparent; border-radius: 999px; gap: 6px }
 .studio .agent-cta:enabled:hover { color: var(--tone); border-color: currentColor; background: transparent }
 .agent-result { padding: 12px 15px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; border-top: 1px solid var(--rule) }
+.agent-result a, .flow-items a { color:var(--primary); font-weight:600; white-space:nowrap }
 .agent-result p { color: var(--quiet); margin: 5px 0 }
 .studio .agent-result button { font-size: 12px; color: var(--primary); padding: 3px }
 .agent-result button:first-child { float: right }

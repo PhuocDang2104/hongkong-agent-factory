@@ -1,3 +1,5 @@
+import { procurementWorkflow } from './procurementWorkflows'
+import { collectBoard, type TenderEdition } from './tenderBoard'
 import { policyInput } from './policyBrief'
 import { inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } from './inputReport'
 import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
@@ -43,6 +45,7 @@ export type Receipt = {
   next: string
 }
 export type PendingReview = {
+  apify?: string[]
   table?:ReportTable
   id:string; graph:Graph; node:string; version:number; approved:string[]
   context:string[]; rows:string[]; trigger:string; seen:string[]
@@ -71,20 +74,21 @@ function waitingReceipt(receipt:Receipt, review:PendingReview):Receipt {
 
 // Running the visible draft writes one receipt. Only Apply changes the graph
 // used for scheduled execution and handoffs.
-export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable) {
+export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable, board?:TenderEdition) {
   const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
   try {
     if (lockedRules(desk.session)) checkWorker(graph)
     if(table) inputKinds(graph)
     else if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill)))throw Error('Review the input before running.')
     const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state)
-    const result = evaluate(graph, output.lines, desk.bank?.policies)
+    const result = evaluate(graph, output.lines, desk.bank?.policies, [], board?.lines)
     const pendingReview = checkpoint(desk,graph,output.lines,state.seen,'Canvas',result)
+    if(pendingReview && board) pendingReview.apify=board.lines
     if(pendingReview&&table)pendingReview.table=table
     const receipt: Receipt = {
       ...(!pendingReview && table ? {table}:{}),
       ...base, lines: result.lines, status:'COMPLETED',
-      summary: output.summary + ' · Workflow output ' + result.lines.length,
+      summary: (board?.label ?? output.summary) + ' · Workflow output ' + result.lines.length,
     }
     return {result,receipt:pendingReview ? waitingReceipt(receipt,pendingReview) : receipt,pendingReview}
   } catch (e) {
@@ -148,6 +152,8 @@ export function initialRecord(desk: Desk): RecordState {
 }
 
 export function defaultWorkflow(desk: Desk, record: RecordState) {
+  const preset = procurementWorkflow(desk.id)
+  if (preset) return preset
   if (desk.id === starter.id) return radar()
   const factory = desk.session.versions[(desk.version || desk.session.versions.length) - 1]?.factory
   if (factory) return structuredClone(factory.graph)
@@ -349,12 +355,15 @@ export function summarizeRecords(desk: Desk, saved: unknown) {
   }
 }
 
-type Editions = Map<string, Bank['feeds']>
+type Editions = Map<string, Bank['feeds']> & {board?: TenderEdition}
 
 // Keep asynchronous reads outside the atomic deadline and history update.
 export async function collectForRun(desks: Desk[], records: Registry, id: string) {
   const feeds: Editions = new Map()
   for (const desk of pathFor(desks, records, id)) {
+    const state = records[desk.id] ?? initialRecord(desk)
+    const graph = state.workflow ?? defaultWorkflow(desk, state)
+    if (!feeds.board && graph.nodes.some(n => n.data.skill === 'apify')) feeds.board = await collectBoard()
     const action = bankAction(desk.id)
     if (!desk.bank || (action !== 'signals' && action !== 'banking') || records[desk.id]?.settings.source.trim()) continue
     feeds.set(desk.id, await collectEdition(action, desk.bank.profile[0].asOf))
@@ -392,8 +401,12 @@ export function execute(
     const output = operationResult(resolved, state, input)
     const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
-    const execution = flow && evaluate(flow, output.lines, desk.bank?.policies)
+    const readsBoard = flow?.nodes.some(n => n.data.skill === 'apify')
+    const board = readsBoard ? editions?.board : undefined
+    if (!board && readsBoard) throw Error('Refresh the tender board and run again.')
+    const execution = flow && evaluate(flow, output.lines, desk.bank?.policies, [], board?.lines)
     const pendingReview = execution && flow && checkpoint(desk,flow,output.lines,output.seen,trigger,execution)
+    if (pendingReview && board) pendingReview.apify = board.lines
     input = execution ? execution.lines : output.lines
     const receipt: Receipt = {
       at: now,
@@ -402,7 +415,7 @@ export function execute(
       action,
       next,
       lines: input,
-      summary: output.summary + (flow && !bankAction(desk.id) ? ' · Workflow output ' + input.length : ''),
+      summary: (board?.label ?? output.summary) + (flow && !bankAction(desk.id) ? ' · Workflow output ' + input.length : ''),
     }
     result[desk.id] = {
       ...state,
@@ -428,12 +441,13 @@ export function decideReview(desks:Desk[], records:Registry, id:string, token:st
   const approved=[...review.approved,node]
   let result: ReturnType<typeof evaluate>|undefined
   if(approve){
-    const before=evaluate(graph,context,desk.bank?.policies,review.approved)
+    const before=evaluate(graph,context,desk.bank?.policies,review.approved,review.apify)
     if(version!==desk.version || before.waiting!==node || !equal(before.values[node],review.rows))
       throw Error('The task changed. Decline this review and run again.')
-    result=evaluate(graph,context,desk.bank?.policies,approved)
+    result=evaluate(graph,context,desk.bank?.policies,approved,review.apify)
   }
   const pendingReview=result && checkpoint(desk,graph,context,review.seen,trigger,result,approved)
+  if(pendingReview && review.apify) pendingReview.apify = review.apify
   const next=approve && !pendingReview && trigger!=='Canvas' ? state.settings.next : ''
   const receipt:Receipt={
     ...(approve&&review.table?{table:review.table}:{}),
@@ -457,6 +471,9 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
     const result = action === 'sourcing' ? procurement(desk.bank, vi)
       : watch(desk.bank, action === 'signals', settings.source, settings.keywords, vi)
     return { ...result, seen: state.seen }
+  }
+  if (desk.id === 'acb-calls' || desk.id === 'acb-tenders') {
+    return { lines: [] as string[], summary: desk.title + ' · VNPT preview', seen: state.seen }
   }
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
@@ -491,7 +508,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
   if (!desk.version) throw Error('Wait for the first build to finish.')
   if (workflow) {
     if (lockedRules(desk.session)) checkWorker(workflow)
-    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || vnptSource(n.data.skill)))
+    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || n.data.skill === 'apify' || vnptSource(n.data.skill)))
       throw Error('Connect the agent’s data source.')
     evaluate(workflow, operationResult(desk, state).lines, desk.bank?.policies)
   }

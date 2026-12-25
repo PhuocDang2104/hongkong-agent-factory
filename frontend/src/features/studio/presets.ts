@@ -3,6 +3,8 @@ import { bankActions, bankAction, reports, reportFor, reportLabelsFor, type Bank
 import { briefs, extraReports, type Extra } from './bfsi'
 import type { Message, Revision, Session } from './factory'
 
+import { procurementAgents } from './procurementWorkflows'
+
 const requests: Record<BankAction, [string, string]> = {
   sourcing: [
     'Đối chiếu PR, hợp đồng, báo giá, PO, GRN và hóa đơn. Đánh dấu hồ sơ cần kiểm tra độc lập.',
@@ -28,9 +30,7 @@ const actionNames: Record<BankAction, string> = {
 export function deskPresets(tasks: readonly Extra[]) {
   return tasks.length ? tasks.slice(0, 3).map(action => ({
     action, title: extraReports[action][1], request: briefs[action][1],
-  })) : (Object.keys(bankActions) as BankAction[]).map(action => ({
-    action, title: bankActions[action], request: requests[action][1],
-  }))
+  })) : procurementAgents
 }
 
 function extraFor(id: string) {
@@ -41,6 +41,8 @@ export function sessionTitle(s: Session, vi: boolean, rev = s.versions.at(-1)) {
   if (!rev) return vi ? 'Agent mới' : 'New agent'
   const title = rev.spec.title
   if (!vi) return title
+  if (s.id === 'acb-tenders' && title === 'Tender Radar') return 'Tin mời thầu'
+  if (s.id === 'acb-calls' && title === 'Call Review') return 'Rà soát cuộc gọi'
   const action = bankAction(s.id)
   if (action && title === bankActions[action]) return actionNames[action]
   const report = extraFor(s.id) ?? reportFor(s.versions[0].request)
@@ -49,6 +51,10 @@ export function sessionTitle(s: Session, vi: boolean, rev = s.versions.at(-1)) {
 
 export function sessionRequest(s: Session, vi: boolean, rev: Revision) {
   if (!vi || rev !== s.versions[0]) return rev.request
+  const procurement = procurementAgents.find(p => s.id === 'acb-' + p.action)
+  if (procurement?.request === rev.request) return s.id === 'acb-tenders'
+    ? 'Dùng Apify đọc thông báo mời thầu. Lọc gói còn mở và hết hạn trong 7 ngày, tóm tắt kèm nguồn.'
+    : 'Dùng VNPT SmartVoice chuyển cuộc gọi thành văn bản. Bỏ trùng, lọc sự cố và ghi người phụ trách.'
   if (s.id === 'industry-radar') return 'Tạo Industry Radar. Đối chiếu tin từ X, Facebook và RSS, loại tin trùng và tin đã đọc, rồi tổng hợp bản tin hằng ngày.'
   const action = bankAction(s.id)
   const extra = extraFor(s.id)
@@ -69,7 +75,7 @@ export function sessionMessage(s: Session, m: Message, vi: boolean) {
     .replace('Open Manage agent to run it or set a schedule.', 'Select Run or open Agent settings to schedule it.')
   const current = s.versions[m.version - 1]
   if (current && m.text.startsWith(current.spec.title + ' uses ') && m.text.includes('. Its fields are ')) {
-    if (m.version === 1 && (bankAction(s.id) || extraFor(s.id))) return sessionRequest(s, vi, current)
+    if (m.version === 1 && (bankAction(s.id) || extraFor(s.id) || procurementAgents.some(p => s.id === 'acb-'+p.action))) return sessionRequest(s, vi, current)
     if (!vi) return text
     return sessionTitle(s, vi, current) + ' · ' + current.spec.fields.map(f => f.name).join(', ') +
       '. Mở tệp HTML đã tải, điền biểu mẫu rồi chọn Save entry để lưu. Chọn một bản ghi để chỉnh sửa.'
@@ -111,6 +117,8 @@ const actionIO: Record<BankAction, [string, string, string, string]> = {
 
 export function presetIO(s: Session, vi: boolean) {
   if (s.versions.length !== 1) return
+  if (s.id === 'acb-tenders') return vi ? ['Bảng mời thầu', 'Tin thầu kèm nguồn'] : ['Tender board', 'Bids with sources']
+  if (s.id === 'acb-calls') return vi ? ['Cuộc gọi hỗ trợ', 'Sự cố cần theo dõi'] : ['Support calls', 'Follow-up queue']
   const action = bankAction(s.id)
   if (action) return actionIO[action].slice(vi ? 0 : 2, vi ? 2 : 4)
   const key = extraFor(s.id)
@@ -121,7 +129,8 @@ export function presetIO(s: Session, vi: boolean) {
 }
 
 const labels = new Map<string, string>([
-  ['New headlines', 'Tin mới'], ['Prepare digest', 'Soạn bản tin'], ['News digest', 'Bản tin tổng hợp'],
+  ['Open · 7 days','Còn hạn · 7 ngày'], ['Escalations','Sự cố'], ['Follow-up queue','Việc cần làm'],
+  ['Tender brief','Tin mời thầu'], ['New headlines', 'Tin mới'], ['Prepare digest', 'Soạn bản tin'], ['News digest', 'Bản tin tổng hợp'],
   ['Topic counts', 'Số tin theo chủ đề'], ['Summarize topics', 'Tóm tắt chủ đề'], ['Topic summary', 'Tóm tắt theo chủ đề'],
   ['Record totals', 'Tổng số bản ghi'], ['Prepare report', 'Lập báo cáo'], ['Records summary', 'Tổng hợp bản ghi'],
   ['HTML package', 'Gói HTML'], ['List contents', 'Liệt kê nội dung'], ['Package summary', 'Tổng quan gói'],

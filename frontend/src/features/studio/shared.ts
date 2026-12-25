@@ -182,8 +182,11 @@ export class AccountStore {
   mirror(summary: import('./mirror/analysis').Summary, signal: AbortSignal) {
     return this.request('mirror', 'POST', JSON.stringify(summary), signal) as Promise<import('./mirror/analysis').Analysis>
   }
+  async tenders(): Promise<import('./tenderBoard').Board> {
+    return this.request('apify','POST')
+  }
   private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
-    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : ['assist','report','mirror'].includes(url) ? 29000 : 10000)
+    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : ['assist','report','mirror','apify'].includes(url) ? 29000 : 10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
       cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,

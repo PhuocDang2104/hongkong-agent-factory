@@ -15,6 +15,8 @@ SKILLS = list(get_args(Native))
 # prompts, arguments, mail or run receipts from their individual conversations.
 TEMPLATES = {
     SUPPLIER: "Supplier Status Tracker: contract, risk, supplier and mail snapshots, manual review and drafts",
+    "acb-tenders": "Tender Radar: open procurement notices due this week, verified against board links",
+    "acb-calls": "Call Review: review negative supplier service calls with a follow-up owner",
     "acb-banking": "Banking and procurement headlines from approved RSS sources with provenance",
     "acb-signals": "AI technology watch from sample social posts and feeds, with verification flags",
     "acb-cash": "ATM cash reconciliation", "acb-journal": "ATM journal, switch and ledger reconciliation",
@@ -30,6 +32,7 @@ SKILL_GUIDE = {
     "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
     "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
     "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
+    "apify": "read only the approved synthetic ATOMS tender board. No arbitrary URLs or credentials",
     "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
     "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",
     "vision": "read pre-labelled sample image text", "merge": "concatenate lines, no relational join",

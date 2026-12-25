@@ -107,6 +107,12 @@ def workflow_advisor():
     return WorkflowAdvisor()
 
 
+def notice_board():
+    from pathlib import Path
+    from .adapters.apify import TenderBoard
+    return TenderBoard(Path("/run/apify/token"))
+
+
 def shared_studio(engine):
     from .adapters.models.supplier import OpenAISupplier
     from .adapters.sql.studio import PgStudio

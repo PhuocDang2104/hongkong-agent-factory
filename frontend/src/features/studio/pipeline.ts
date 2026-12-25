@@ -11,6 +11,7 @@ import {
 
 export const catalog = {
   ...vnptSkills,
+  apify: ['Apify', 'Public tender board', '#087f74'],
   imageInput: ['Image input', 'PNG · JPEG · OCR', '#2463d2'],
   textInput: ['Text / CSV', 'Paste or open file', '#097c98'],
   tableReport: ['Extract & summarize', 'Table with evidence', '#784ad3'],
@@ -51,7 +52,7 @@ const samples: Partial<Record<Skill, string>> = {
   model: 'Brief',
 }
 export const isSource = (skill: Skill) =>
-  vnptSource(skill) || ['x', 'facebook', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
+  vnptSource(skill) || ['x', 'facebook', 'apify', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
 export function block(skill: Skill, x: number, y: number, label?: string,
   text = vnptOutput(skill) ? messageTemplates[skill] : isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
@@ -236,7 +237,7 @@ export function policyWorkflow(plan:PolicyPlan):Graph {
   return {nodes,edges:nodes.slice(1).map((n,i)=>wire(nodes[i].id,n.id))}
 }
 
-export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = []): Execution {
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = []): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -254,7 +255,13 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
-    if(skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
+    if (skill === 'apify') result = apify
+    else if (skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
+    else if ((skill === 'conversationSummary' || skill === 'documentSummary') && rows.length &&
+      rows.every(row => /^(?:Case = [A-Z]+-\d+|[^|]+ · SR-\d+) \|/.test(row))) {
+      // Keep task ownership and the source URL attached to each individual case.
+      result = rows.flatMap(row => previewVnpt(skill, [row], text, node.data.channel, policies))
+    }
     else if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context' || skill === 'textInput' || skill === 'imageInput' || skill === 'tableReport') result = context
     else if (isSource(skill))

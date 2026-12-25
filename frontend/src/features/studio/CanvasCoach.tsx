@@ -1,3 +1,4 @@
+import { proactiveFor } from './Assembly'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, Undo2, X, Check } from 'lucide-react'
 import { equal, account } from './shared'
@@ -19,9 +20,7 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const {assistant,busy,run}=work
   const id=run.session.id
   const key=scoped('atoms.proactive.'+id)
-  const [enabled,toggle]=useState(()=>{
-    try { return localStorage.getItem(key)==='1' } catch { return false }
-  })
+  const [enabled,toggle]=useState(()=>proactiveFor(id))
   const on=available&&enabled
   const [view,set]=useState<Observation>({})
   const [ignored,ignore]=useState<Observation>()

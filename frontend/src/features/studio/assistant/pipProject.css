@@ -1,9 +1,30 @@
+.pip-transition :is(textarea[data-transfer], .pip-brief > p) { view-transition-name: pip-request }
+::view-transition-group(pip-request) {
+  z-index: 12;
+  animation-duration: 660ms;
+  animation-timing-function: cubic-bezier(.21,.78,.24,1);
+}
+::view-transition-image-pair(pip-request) {
+  overflow: hidden;
+  border-radius: 14px;
+  isolation: isolate;
+  animation: pip-ingest 660ms ease-in-out;
+}
+::view-transition-old(pip-request), ::view-transition-new(pip-request) {
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+@keyframes pip-ingest {
+  38% { box-shadow: 0 14px 30px #1a53e62d, 0 0 0 2px #4380ff; background: #ecf4ff }
+  84% { box-shadow: 0 3px 10px #1a53e620, 0 0 0 1px #4380ff }
+}
 .pip-transition :is(.pa-conversation, .work-drawer[data-pip]) {
   view-transition-name: pip-thread;
 }
 .studio .pip-transition .work-drawer[data-pip] { animation: none }
 ::view-transition-group(pip-thread) {
-  animation-duration: 430ms;
+  animation-duration: 610ms;
   animation-timing-function: cubic-bezier(.22, .76, .25, 1);
 }
 ::view-transition-image-pair(pip-thread) { overflow: hidden }

@@ -25,6 +25,12 @@ const skillGuides: Record<NativeSkill, { en: Guide; vi: Guide }> = {
     vi: guide('Đọc bài đăng trên LinkedIn', 'Agent tìm và đọc bài đăng trên LinkedIn về chủ đề bạn chọn.',
       'Bạn cho agent biết chủ đề, ngành hoặc công ty mình quan tâm. Chẳng hạn, bạn có thể nhờ agent tìm các bài viết về xu hướng tuyển dụng trong ngành công nghệ.'),
   },
+  apify: {
+    en: guide('Apify', 'Scrape approved tender notices, deadlines and source links.',
+      'Read the public ATOMS tender board. Sort and deduplicate by reference, then filter by status or deadline. Results are cached for one hour. Only the training board is available.'),
+    vi: guide('Apify', 'Thu thập thông báo mời thầu, hạn nộp và liên kết nguồn.',
+      'Đọc bảng mời thầu ATOMS, sắp xếp theo hạn, gộp theo mã rồi lọc trạng thái. Chỉ hỗ trợ bảng thực hành. Kết quả lưu trong một giờ.'),
+  },
   rss: {
     en: guide('Read news', 'Your agent finds and reads news about a topic you choose.',
       'Describe the topic and add a place or time if it matters. You could ask, “What’s in the news about public transport in Hanoi this week?”'),

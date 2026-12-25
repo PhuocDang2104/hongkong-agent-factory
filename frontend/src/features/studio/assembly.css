@@ -1,0 +1,38 @@
+.flow-stage[data-assembling] :is(.react-flow__node, .react-flow__edge) { opacity: 0 }
+.build-pointer {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  display: none;
+  color: #2356f5;
+}
+.build-pointer[data-visible] { display: block }
+.build-pointer svg {
+  width: 26px;
+  height: 26px;
+  stroke: white;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 3px #10329742);
+}
+.build-pointer div {
+  position: absolute;
+  top: 24px;
+  left: 20px;
+  padding: 7px 11px;
+  max-width: 170px;
+  width: max-content;
+  border-radius: 5px 14px 14px;
+  background: linear-gradient(120deg,#326cff,#1b46dd);
+  box-shadow: 0 5px 18px #254db637;
+  color: white;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.build-pointer[data-flip=true] div { left: auto; right: 12px; border-radius: 14px 5px 14px 14px }
+.build-pointer small, .build-pointer b { font-size: 10px; font-weight: 500; color: #dae6ff }
+.build-pointer small { margin-left: 10px; font-variant-numeric: tabular-nums }
+.build-pointer span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+@media (max-width: 700px) { .build-pointer div { max-width: 124px; font-size: 11px } }
+@media (prefers-reduced-motion: reduce) { .build-pointer[data-visible] { display:none } }

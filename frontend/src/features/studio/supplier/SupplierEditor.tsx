@@ -4,7 +4,7 @@ import { SupplierToolbar } from './SupplierToolbar'
 import type { WorkflowBack } from '../WorkflowLayout'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
-import { defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
+import { supplierId, defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
 import { retarget } from './flow'
 import { SupplierCanvas } from './SupplierCanvas'
 import { Schedule } from './Schedule'
@@ -18,6 +18,7 @@ const emptyPositions:NodePositions = {}
 const subscribe = (listener:()=>void) => account!.subscribe(listener)
 type Panel = 'task'|'sheet'|'gmail'|'settings'|'replace'|'schedule'|''
 type Props = {
+  launch: {current:string}
   back:WorkflowBack; showActivity:()=>void; hiddenPanel:boolean; openQuery:()=>void
 }
 
@@ -42,7 +43,7 @@ function Window({name, title, close, children, busy}:{
   </dialog>
 }
 
-export function SupplierEditor({back,showActivity,hiddenPanel,openQuery}:Props) {
+export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:Props) {
   const { t } = useLanguage()
   const store = account!
   const synced = useSyncExternalStore(subscribe,()=>store.read<Tracker>('tracker') ?? empty)
@@ -64,6 +65,14 @@ export function SupplierEditor({back,showActivity,hiddenPanel,openQuery}:Props) 
   const locked = equal({...defaults,...config},{...defaults,...state.config})
   const pending = ['checkpoint','review','drafts'].includes(state.phase)
   const close = () => open('')
+  useEffect(() => {
+    if (launch.current !== supplierId || busy) return
+    launch.current = ''
+    if (state.phase === 'checkpoint') return open('task')
+    if (state.phase === 'drafts') return open('gmail')
+    if (state.phase === 'preview' || state.phase === 'review') return open('sheet')
+    void command({action: 'preview'})
+  }, [launch, busy, state.phase])
   useEffect(()=>{
     const settings = () => setModal({name:'settings',revision:state.revision})
     const schedule = () => setModal({name:'schedule',revision:state.revision})

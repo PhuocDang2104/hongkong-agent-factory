@@ -57,7 +57,7 @@ export type Actions = {
   ops: Operations
   inspect: (id: string) => void
   show: (mode: Mode) => void
-  canvas: (id: string) => void
+  canvas: (id: string, run?: boolean) => void
   locate: (id: string) => void
   openDesk: (id: string) => void
   workflow: (id: string) => void

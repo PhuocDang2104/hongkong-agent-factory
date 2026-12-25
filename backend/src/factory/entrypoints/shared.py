@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from factory.application.ports.identity import IdentityUnavailable, SignInProvider
 from factory.application.ports.studio import (
-    PROCUREMENT, SESSION, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items,
+    PROCUREMENT, SESSION, SUPPLIER, Change, NoticeBoard, StudioStore, TrackerCommand, supplier_items,
 )
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
@@ -190,6 +190,15 @@ def procurement(auth=Depends(identity)):
     if auth[0] != PROCUREMENT:
         raise HTTPException(403)
     return auth
+
+
+@router.post("/apify")
+def read_tenders(request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    # Validate the account before a metered read. No client-supplied Actor input.
+    db.read(*auth, -1)
+    board: NoticeBoard | None = getattr(request.app.state, "notice_board", None)
+    result = board.read() if board else None
+    return result or {"provider": "sample", "cached": False, "rows": []}
 
 
 @router.get("/tracker")

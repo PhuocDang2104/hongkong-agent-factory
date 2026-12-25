@@ -3,13 +3,14 @@ import { removeProjectChat } from './conversation'
 import { paQueryEnabled } from './deployment'
 import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
+import { ResultText } from './ResultText'
 import { RunDocument } from './RunDocument'
 import { needsInput } from './inputReport'
 import { resultLine, trackingDescription } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
-  Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, Eye, FileText,
+  Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, FileText,
   Landmark, Layers, ListChecks, MessageSquare, Newspaper, NotebookText, Package,
   Play, Plus, Rss, ReceiptText, Table2, AudioLines, Workflow,
 } from 'lucide-react'
@@ -33,6 +34,12 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
+  if (session.id === 'acb-tenders') return {from: Rss, to: Newspaper, hue: 171, description: vi
+    ? 'Quét bảng mời thầu bằng Apify. Lọc gói còn mở trong 7 ngày và tóm tắt kèm nguồn.'
+    : 'Scan tender notices with Apify. Summarize open bids due this week with source links.'}
+  if (session.id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
+    ? 'Tìm sự cố trong cuộc gọi với nhà cung cấp. Tổng hợp việc cần làm và người phụ trách.'
+    : 'Identify service issues in supplier calls and list follow-ups with their owners.'}
   const plan=session.versions.at(-1)?.policy
   if(needsInput(session.skills)){
     const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')
@@ -141,10 +148,14 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const last = record?.history[0]
   const running = ops.working === id
   const pending = building(rev) && id !== starter.id
-  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed || last?.status === 'REVIEW' ? 'Review' : 'Ready'
+  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed || record?.pendingReview || (current && ['checkpoint','review','drafts'].includes(current.phase)) ? 'Review' : 'Ready'
   const { from: Input, to: Output, hue, description } = identity(session, record, vi)
   const query = () => { canvas(id); show('Query') }
   async function run() {
+    if (tracker || record?.pendingReview || needsInput(session.skills) || needsInput(record?.workflow?.nodes.map(n => n.data.skill))) {
+      canvas(id, true)
+      return
+    }
     const ok = await ops.run(id)
     fail(!ok)
     expand(true)
@@ -182,19 +193,15 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   </>
   const primary = !desk ? <button className="agent-cta" aria-label={t('Khôi phục agent ', 'Restore agent ') + title}
     onClick={() => work.restoreDesk(id)}><Layers /> {t('Khôi phục', 'Restore')}</button>
-    : tracker || needsInput(desk.session.skills) ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Mở', 'Open')}</button>
-    : record?.pendingReview ? <button className="agent-cta" onClick={() => canvas(id)}><Workflow /> {t('Duyệt', 'Review')}</button>
-    : pending || running ? <button className="agent-cta" onClick={() => running ? openDesk(id) : query()}><Activity /> {t('Xem', 'View')}</button>
-    : failed && !rev.error && (record?.settings.action === 'banking' || record?.settings.action === 'signals')
-      ? <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Thử lại', 'Retry')}</button>
-    : rev.error || failed ? <button className="agent-cta" onClick={() => rev.error ? query() : openDesk(id)}><Eye /> {t('Xem lại', 'Review')}</button>
-    : <button className="agent-cta" disabled={!ops.ready || !!ops.working} onClick={run}><Play /> {t('Chạy', 'Run')}</button>
+    : <button className="agent-cta" disabled={!ops.ready || !!ops.working || pending} onClick={rev.error ? query : run}>
+        <Play /> {running ? t('Đang chạy…','Running…') : pending ? t('Đang tạo…','Building…') : t('Chạy', 'Run')}
+      </button>
   const result = expanded && <div className="agent-result" aria-live="polite">
     <button onClick={() => expand(false)}>{t('Đóng', 'Close')}</button>
     {failed ? ops.problem || t('Kiểm tra cài đặt agent rồi thử lại.', 'Check the agent settings and try again.') : last && <>
       <b>{receiptSummary(last.summary, vi)}</b>
       {desk&&<RunDocument desk={desk} entry={last}/>}
-      {!rev.policy && last.lines.slice(0, 3).map((line, i) => <p key={i}>{desk?.bank ? resultLine(line, last.action, vi) : line}</p>)}
+      {!rev.policy && last.lines.slice(0, 3).map((line, i) => <p key={i}><ResultText line={desk?.bank ? resultLine(line, last.action, vi) : line}/></p>)}
       <button onClick={() => openDesk(id)}>{t('Xem chi tiết', 'View details')} <ArrowUpRight /></button>
     </>}
   </div>

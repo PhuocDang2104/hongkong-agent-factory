@@ -16,6 +16,8 @@ x-pa: &pa
 services:
   api:
     networks: [supplier_out]
+    volumes:
+      - /srv/vnpt-agent-factory/deploy/apify:/run/apify:ro
     environment: {OPENAI_API_KEY_FILE: /run/secrets/pa_model}
     secrets: [pa_model]
   web:

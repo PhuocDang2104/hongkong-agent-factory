@@ -20,7 +20,7 @@ function seed({ action, title, request }: ReturnType<typeof deskPresets>[number]
 }
 
 const personas = [
-  { role: 'procurement', tasks: [], names: ['Rà soát hồ sơ mua sắm', 'Tin ngân hàng và tài chính', 'Tín hiệu Agentic AI'] },
+  { role: 'procurement', tasks: [], names: ['Tin mời thầu', 'Rà soát cuộc gọi'] },
   { role: 'atm', tasks: templates.atm, names: ['Cân quỹ ATM', 'Đối chiếu nhật ký ATM', 'Tra soát giao dịch rút tiền'] },
   { role: 'compliance', tasks: templates.compliance, names: ['Theo dõi hạn khắc phục', 'Kiểm tra bằng chứng khắc phục', 'Rà soát quyền truy cập'] },
 ] as const
@@ -44,7 +44,7 @@ describe('ACB workspace localization', () => {
   for (const { role, tasks, names } of personas) {
     it(role + ' localizes all saved defaults and switches back without rewriting the session', () => {
       const presets = deskPresets(tasks)
-      expect(presets).toHaveLength(3)
+      expect(presets).toHaveLength(names.length)
       const sessions: Session[] = JSON.parse(JSON.stringify(presets.map(seed)))
       const snapshot = structuredClone(sessions)
       for (const [i, s] of sessions.entries()) {
@@ -77,7 +77,7 @@ describe('ACB workspace localization', () => {
     expect(staff.compliance.vi).toBe('Giám sát tuân thủ')
     const s = deskPresets([]).map(seed)
     const text = s.map(item => sessionRequest(item, true, item.versions[0])).join(' ')
-    for (const word of ['PR', 'GRN', 'PO', 'RSS', 'Agentic AI', 'LLM', 'RAG', 'MCP']) expect(text).toContain(word)
+    for (const word of ['Apify', 'SmartVoice', 'VNPT']) expect(text).toContain(word)
     for (const key of Object.keys(reports) as Report[]) {
       const [code, title] = reports[key]
       const [id, vi] = reportLabelsFor(key, true)

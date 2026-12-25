@@ -86,12 +86,13 @@ async def pool(app: FastAPI):
     credential = Path("/run/secrets/editor")
     try:
         if credential.is_file():
-            from factory.bootstrap import google_sign_in, shared_studio, workflow_advisor
+            from factory.bootstrap import google_sign_in, notice_board, shared_studio, workflow_advisor
             editor = create_engine(url.set(username="studio_editor", password=credential.read_text().strip()),
                                    pool_pre_ping=True, pool_size=4, max_overflow=3, pool_timeout=4,
                                    hide_parameters=True, connect_args={"connect_timeout": 3})
             app.state.studio = shared_studio(editor)
             app.state.advisor = workflow_advisor()
+            app.state.notice_board = notice_board()
             app.state.google = google_sign_in()
             schedule = asyncio.create_task(supplier_schedule(app.state.studio))
         yield

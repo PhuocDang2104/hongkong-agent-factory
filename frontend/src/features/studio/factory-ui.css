@@ -69,10 +69,17 @@
   font-weight: 640;
 }
 .studio .rail button[aria-current] svg { stroke-width: 2.05 }
+.studio > header .query-trigger.primary svg {
+  color: #2056f5;
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
+  stroke-width: 2.6;
+}
 .studio .account-face {
-  background: var(--surface2);
-  color: var(--ink);
-  box-shadow: none;
+  background: linear-gradient(145deg, #508dff, #1648ec 78%);
+  color: white;
+  box-shadow: 0 3px 9px #1548ef30;
   font-size: 12px;
   font-weight: 560;
   margin: 9px 0;
@@ -130,8 +137,7 @@
   pointer-events: none;
   background: radial-gradient(ellipse 64% 83% at center, transparent 46%, color-mix(in srgb, var(--surface) 56%, transparent));
 }
-.studio .scene-views .switch-mode,
-.studio .desk-shortcuts {
+.studio .scene-views .switch-mode {
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   backdrop-filter: blur(18px) saturate(135%);
   border: 1px solid #ffffff4d;
@@ -160,7 +166,7 @@
 .studio .world .tag:is(:hover,:focus-visible) { box-shadow: 0 0 0 2px var(--primary), var(--lift) }
 .studio .world .desk-tag { padding: 4px 9px 4px 4px; gap: 5px }
 .studio .desk-tag strong { font-weight: 550; letter-spacing: -.024em }
-.desk-tag strong, .desk-shortcuts strong {
+.desk-tag strong {
   min-width: 0;
   max-width: 100px;
   white-space: nowrap;
@@ -199,32 +205,6 @@
 .studio .world .rack-tag { background: #202329ef; border-color: #ffffff2e; padding: 7px 10px }
 .studio .world .rack-tag > svg { color: #e9f4ff }
 .studio .world .rack-tag:hover { background: #161617 }
-.desk-shortcuts { display: none }
-.world.compact-desks:where(:has(canvas[data-view=library]:not([data-camera-motion=flight]))) ~ .desk-shortcuts {
-  display: flex;
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 150px);
-  overflow-x: auto;
-  border-radius: 24px;
-  z-index: 2;
-  padding: 4px;
-  gap: 3px;
-  scrollbar-width: thin;
-}
-.desk-shortcuts button {
-  flex: none;
-  padding: 6px 10px 6px 6px;
-  font-size: 12px;
-  border-radius: 20px;
-  color: var(--ink);
-}
-.desk-shortcuts button:focus-visible { outline-offset: -2px }
-.desk-shortcuts .agent-dot { margin-left: 5px }
-.desk-shortcuts strong { font-weight: 560 }
-.viewport:has(.bay-controls) .desk-shortcuts { bottom: 76px }
 html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đang tải văn phòng 3D…' }
 
 /* Align the directory, archive and skill library to a common reading width. */
@@ -319,7 +299,6 @@ html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đan
   .studio .rail button:last-child svg { width: 18px; height: 18px }
   .studio .work-window .assistant-float { bottom: calc(10px + env(safe-area-inset-bottom)) }
   .scene-shell { margin: 0 8px; border-radius: 18px }
-  .world.compact-desks ~ .desk-shortcuts { max-width: calc(100% - 24px) }
   .studio .world .rack-tag { padding: 7px }
   .studio .scene-views .archive-views { max-width: calc(100vw - 40px) }
   .studio .scene-views .archive-views button { white-space: nowrap }

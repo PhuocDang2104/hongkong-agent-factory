@@ -149,6 +149,14 @@ Each employee workspace or guest browser owns a list of sessions. A session has 
 New Agent in Pip-enabled Studio accepts a conversation before the first version exists. Create agent opens its project on Canvas with Pip at the right. A Factory-backed Studio revision carries its tested graph and digest. The Studio runtime uses this graph until an edited workflow is applied. Other entry points can use POST /api/v1/studio/assist with mode discover. It reads the selected thread, masked account catalogue and role-authorized register metadata. Consulting a department has no execution privileges. Explicit supported template commands and policy choices retain their local paths.
 
 A field editor provides exact configuration. Signed-in Query threads and agent definitions sync to the account. Only the optional private file dialog sends files for recognition. The download is a self-contained HTML application with a fixed script and a data-only definition. It receives no chat history, user records, credentials or access to the private API. Use sample data only.
+## Procurement agents and Studio creation
+
+The procurement edition starts with Supplier Status Tracker, Tender Radar and Call Review. Future user projects persist. Run starts a fresh execution, requests fresh inputs when required or resumes a human review without approving it.
+
+Apify reads the published synthetic tender board through one server-owned Actor configuration. No user text, private URLs or bank records go to that Actor. Environments without a connector can use the labelled sample edition. VNPT blocks execute Studio's preview functions. A human approval resumes from the captured source edition.
+
+New titles describe the task. Desk text is limited to 100 CSS pixels with the full name accessible. Pip hands the brief to Query once. The default Proactive pointer illustrates assembly of the validated graph only. It respects the user's off switch, reduced motion and cancellation.
+
 ## Proactive Canvas in public Studio
 
 With Proactive enabled, text and finalized speech share the selected agent's Query history. The visible draft, step IDs, an optional focused step and a masked request or edit event form the planning context. Actions are data, never selectors or executable code. The model can answer, ask a question or return a bounded edit plan. Suggestions require Apply. Destructive and review-removing proposals require explicit confirmation. A pointer may preview the plan without committing it. Stop, manual takeover, a changed revision or switching sessions invalidates pending playback. One accepted plan edits one draft in a single undoable operation. No action from this controller approves a run, sends mail, changes permissions or controls another app.

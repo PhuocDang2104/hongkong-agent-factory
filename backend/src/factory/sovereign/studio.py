@@ -7,7 +7,7 @@ from factory.domain.workflow import digest
 from .recorder import Conflict, Job
 
 
-SOURCES = {"input", "x", "facebook", "rss", "linkedin", "stt", "ocr", "vnSocial", "smartbotIn",
+SOURCES = {"input", "x", "facebook", "rss", "apify", "linkedin", "stt", "ocr", "vnSocial", "smartbotIn",
            "textInput", "imageInput"}
 
 

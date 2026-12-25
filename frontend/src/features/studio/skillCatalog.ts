@@ -17,6 +17,7 @@ const tips: Record<BuiltIn, string> = {
   x: skillGuide('x').summary,
   facebook: skillGuide('facebook').summary,
   linkedin: skillGuide('linkedin').summary,
+  apify: skillGuide('apify').summary,
   rss: skillGuide('rss').summary,
   input: 'Provide your own sample rows, one per line.',
   imageInput: 'Read a PNG or JPEG on this device. Review the text before extracting a table.',
@@ -46,7 +47,7 @@ const tips: Record<BuiltIn, string> = {
 }
 
 const namesVi: Record<Skill, string> = {
-  hitl: 'Phê duyệt thủ công',
+  apify: 'Apify', hitl: 'Phê duyệt thủ công',
   imageInput: 'Ảnh đầu vào', textInput: 'Văn bản / CSV', tableReport: 'Trích xuất và tóm tắt',
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
   vision: 'Nhận diện hình ảnh', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa dữ liệu',
@@ -61,6 +62,7 @@ const tipsVi: Record<BuiltIn, string> = {
   x: skillGuide('x', true).summary,
   facebook: skillGuide('facebook', true).summary,
   linkedin: skillGuide('linkedin', true).summary,
+  apify: skillGuide('apify', true).summary,
   rss: skillGuide('rss', true).summary,
   input: 'Nhập dữ liệu mẫu, mỗi dòng một mục.',
   imageInput: 'Đọc ảnh PNG hoặc JPEG trên máy và kiểm tra văn bản trước khi lập bảng.',

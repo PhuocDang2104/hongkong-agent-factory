@@ -426,6 +426,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       return
     }
     const root=main.current
+    const briefs = root?.querySelectorAll('.pa-brief[data-ready=true] textarea')
+    if (briefs?.length) briefs[briefs.length-1].setAttribute('data-transfer','')
     root?.classList.add('pip-transition')
     const transition=document.startViewTransition(()=>flushSync(open))
     void transition.finished.finally(()=>root?.classList.remove('pip-transition'))
@@ -503,7 +505,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     openCanvas(false,desk.id)
     ops.dismiss()
   }
-  const canvas = (id: string) => {
+  const launch = useRef('')
+  const canvas = (id: string, run = false) => {
+    launch.current = run ? id : ''
     server.close()
     if (ops.desks.some((d) => d.id === id)) return workflow('desk:' + id)
     work.pick(id)
@@ -800,7 +804,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo hoặc nhấn Shift+Enter để chuyển bàn', ' · Drag or press Shift+Enter to move')}
                     >
                       <AgentDot hue={desk.hue} />
-                      <strong>{desk.title}</strong>
+                      <strong>{desk.id===supplierId && desk.title==='Supplier Status Tracker' ? 'Supplier Tracker' : desk.title}</strong>
                       {desk.scheduled && <i className="scheduled" />}
                     </button>
                   ))}
@@ -867,17 +871,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                 </div>
               )}
               {notice && view === 'library' && <div className="seat-notice" role="status">{notice}</div>}
-              {!failed && view === 'library' && !side && !notice && ops.desks.length > 0 && (
-                <div className="desk-shortcuts" role="group" aria-label={t('Mở workflow theo bàn', 'Open workflow by desk')}>
-                  {labels.map(desk => desk && (
-                    <button key={desk.id} title={desk.title} onClick={() => workflow('desk:' + desk.id)}>
-                      <AgentDot hue={desk.hue} />
-                      <strong>{desk.title}</strong>
-                      <ChevronRight />
-                    </button>
-                  ))}
-                </div>
-              )}
               {!failed && view === 'library' && pages > 1 && (
                 <div className="island bay-controls">
                   <button aria-label={t('Khu trước', 'Previous bay')} disabled={!currentBay}
@@ -895,6 +888,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           </div>
           {page === 'Office' && flat && !server.active && (
             <Workflows
+              launch={launch}
               queryVisit={queryVisit}
               openSkills={() => show('QuerySkills')}
               visibleGraph={visibleGraph}
