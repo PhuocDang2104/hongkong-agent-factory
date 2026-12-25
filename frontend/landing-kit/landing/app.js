@@ -23,7 +23,7 @@ let marks=[],studioPaint=null,pictureWidth=0,stepGap=40;
 const reduced=()=>motion.matches;
 const cameraGain=.30;
 let pointerInside=false,hoverStrength=0;
-const studioReady=import('./assets/studio.js').then(({createStudio})=>{
+const studioReady=Promise.all([import('./assets/studio.js'),microsoftReady]).then(([{createStudio}])=>{
  studioPaint=createStudio($('#laptop'),drawAppIcon);force=true;
 });
 function layout(){

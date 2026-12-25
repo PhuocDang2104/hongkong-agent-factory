@@ -164,7 +164,8 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
         {s.error && <div className="lr-error" role="alert">{s.error}
           {s.stale&&<button onClick={()=>location.reload()}><RefreshCcw/>{t('Tải lại','Reload')}</button>}</div>}
         <Panel className="lr-content" aria-busy={s.busy}>
-          {!fromAssistant&&mode!=='home'&&!recording&&<button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
+          {!fromAssistant&&mode!=='home'&&!recording&&!(embedded&&mode==='browser'&&!extension.online)&&
+          <button className="lr-back lr-subtle" disabled={s.busy} onClick={()=>s.go('home')}>
             <ChevronLeft/>{t('Ghi mới','New recording')}</button>}
           {mode==='browser'?<BrowserAgents link={extension}/>:<Content studio={s} embedded={embedded}/>}
           {!fromAssistant&&(mode==='home'||(mode==='review'&&s.job?.result?.receipt))&&

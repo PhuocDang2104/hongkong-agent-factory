@@ -1,19 +1,134 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight, CheckCircle2, ChevronRight, Download, MousePointerClick, Play, Puzzle, RefreshCcw, Square, Trash2} from 'lucide-react'
+import {ArrowUpRight, Check, CheckCircle2, ChevronRight, Copy, Download, Maximize2,
+  MousePointerClick, Play, Puzzle, RefreshCcw, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from '../../language'
 import {request} from '../flow'
 import type {BrowserLink,Feed,Recipe,Saved,Snapshot,Step} from './browserBridge'
+import developerMode from './chrome/developer-mode-en.png'
+import loadUnpacked from './chrome/load-unpacked-en.png'
 import './browser.css'
 
 type Data={schema_id:string;snapshot:string;sample:boolean;columns:string[];rows:Record<string,string|number>[]}
 type Resolved={recipe:Recipe;values:(string|null)[]}
 const sources:Feed[]=['fixed','rest','sheets','excel','factory']
 
-function DownloadLink(){
+function DownloadLink({inline=false}:{inline?:boolean}){
   const {t}=useLanguage()
-  return <a className="br-download" href="/downloads/atoms-recorder.zip" download="atoms-recorder.zip">
-    <Download/>{t('Tải tiện ích ZIP','Download ZIP')}</a>
+  return <a className={inline?'br-file':'br-download'} href="/downloads/atoms-recorder.zip" download="atoms-recorder.zip">
+    {inline?t('Tải tệp ZIP','Download the ZIP file'):<><Download/>{t('Tải tiện ích ZIP','Download ZIP')}</>}</a>
 }
+
+const extensionsUrl='chrome://extensions'
+
+function ExtensionsAddress(){
+  const {t}=useLanguage()
+  const [result,setResult]=useState<'idle'|'copied'|'manual'>('idle')
+  useEffect(()=>{
+    if(result!=='copied')return
+    const timeout=window.setTimeout(()=>setResult('idle'),2000)
+    return ()=>window.clearTimeout(timeout)
+  },[result])
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(extensionsUrl)
+      setResult('copied')
+    }catch{setResult('manual')}
+  }
+  return <div className="br-address">
+    <div><code>{extensionsUrl}</code>
+      <button type="button" onClick={copy} aria-live="polite">
+        {result==='copied'?<><Check/>{t('Đã chép','Copied')}</>:<><Copy/>{t('Sao chép','Copy')}</>}
+      </button>
+    </div>
+    {result==='manual'&&<p role="status">{t('Hãy chọn địa chỉ ở trên và sao chép thủ công.',
+      'Select the address above and copy it manually.')}</p>}
+  </div>
+}
+
+function ChromePreview({step}:{step:3|4}){
+  const {t}=useLanguage()
+  const preview=useRef<HTMLDialogElement>(null)
+  const developer=step===3
+  const name=developer?'Developer mode':'Load unpacked'
+  const title=developer?t('Bật Developer mode ở góc trên bên phải','Turn on Developer mode at the top right'):
+    t('Bấm Load unpacked ở góc trên bên trái','Click Load unpacked at the top left')
+  const screenshot=<div className="br-shot" data-step={step}>
+    <img className={developer?'br-developer':'br-unpacked'} src={developer?developerMode:loadUnpacked}
+      width="464" height="56" alt={name}/>
+    <svg viewBox="0 0 464 56" fill="none" aria-hidden="true">
+      {developer?<rect x="305" y="8" width="153" height="40" rx="10"/>:
+        <rect x="18" y="5" width="135" height="46" rx="23"/>}
+    </svg>
+  </div>
+  return <figure className="br-preview" aria-label={name}>
+    {screenshot}
+    <button type="button" className="br-zoom" aria-label={t('Phóng to ảnh ','Enlarge ')+name}
+      aria-haspopup="dialog" onClick={()=>preview.current?.showModal()}><Maximize2/></button>
+    <dialog className="br-lightbox" aria-label={title} ref={preview}
+      onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+      <div className="br-expanded">
+        <div><b>{title}</b>
+          <button type="button" className="br-close" aria-label={t('Đóng ảnh','Close preview')}
+            onClick={()=>preview.current?.close()}><X/></button>
+        </div>
+        {screenshot}
+      </div>
+    </dialog>
+  </figure>
+}
+
+function BrowserInstall({link}:{link:BrowserLink}){
+  const {t}=useLanguage()
+  const [connection,setConnection]=useState<'idle'|'checking'|'missing'>('idle')
+  const checking=connection==='checking'
+  async function check(){
+    setConnection('checking')
+    await link.refresh()
+    // A successful handshake replaces this guide with the recording controls.
+    setConnection('missing')
+  }
+  return <section className="br-install">
+    <h1>{t('Cài tiện ích ATOMS cho Chrome','Install the ATOMS Chrome extension')}</h1>
+    <p>{t('Dùng Chrome trên máy tính và giữ nguyên tab này đến khi cài xong.',
+      'Use Chrome on your computer and keep this tab open during setup.')}</p>
+    <ol>
+      <li>
+        <DownloadLink inline/>{t(' và giải nén. Giữ lại thư mục để dùng ở bước 4.',
+          ' and unzip it. Keep the folder for step 4.')}
+      </li>
+      <li>
+        {t('Sao chép đường dẫn bên dưới. Mở tab mới, dán vào thanh địa chỉ rồi nhấn ',
+          'Copy this address. In a new tab, paste it into the address bar and press ')}<strong>Enter</strong>.
+        <ExtensionsAddress/>
+      </li>
+      <li>
+        {t('Ở góc trên bên phải trang Tiện ích, bật ',
+          'At the top right of the Extensions page, turn on ')}<strong>Developer mode</strong>.
+        <ChromePreview step={3}/>
+      </li>
+      <li>
+        {t('Ở góc trên bên trái, bấm ','At the top left, click ')}<strong>Load unpacked</strong>
+        {t(' rồi chọn thư mục đã giải nén ở bước 1.',' and select the folder you unzipped in step 1.')}
+        <ChromePreview step={4}/>
+      </li>
+      <li>
+        {t('Trên thanh công cụ Chrome, bấm ','In the Chrome toolbar, click ')}
+        <strong><Puzzle aria-hidden="true"/> {t('Tiện ích','Extensions')}</strong>
+        {t(' rồi ghim ',' and pin ')}<strong>ATOMS Skill Recorder</strong>.
+        <br/>{t('Quay lại tab này để kiểm tra kết nối.','Return to this tab to check the connection.')}
+        <div className="br-check">
+          <button type="button" disabled={checking} onClick={()=>void check()}>
+            {checking?t('Đang kiểm tra…','Checking…'):t('Kiểm tra kết nối','Check connection')}</button>
+          {connection==='idle'&&<Status link={link}/>}
+        </div>
+        {connection==='missing'&&<p className="br-retry" role="status">{t(
+          'Chưa tìm thấy ATOMS. Hãy chọn thư mục chứa manifest.json và bật tiện ích trong cùng hồ sơ Chrome.',
+          'ATOMS wasn’t found. Select the folder containing manifest.json and enable the extension in this Chrome profile.')}</p>}
+      </li>
+    </ol>
+  </section>
+}
+
 function Status({link}:{link:BrowserLink}){
   const {t}=useLanguage()
   return <span className="br-status" data-connected={!!link.online} role="status">
@@ -190,23 +305,19 @@ export function BrowserAgents({link}:{link:BrowserLink}){
     if(link.status?.phase)heading.current?.scrollIntoView({block:'nearest'})
   },[link.status?.phase])
   return <div className="br-workspace">
-    <div className="br-row"><h1 ref={heading}>{t('Agent trình duyệt','Browser agents')}</h1><Status link={link}/></div>
-    <div className="br-row"><a className="br-example" href={'/?view=recorder&demo=dispatch&lang='+language} target="_blank" rel="noopener noreferrer">
-      {t('Mở phiếu mẫu ở tab mới','Open a sample form in a new tab')}<ArrowUpRight/></a><DownloadLink/></div>
-    {!link.online&&<section className="br-box">
-      <h2>{t('Cài tiện ích trên Chrome máy tính','Install on desktop Chrome')}</h2>
-      <ol><li>{t('Tải và giải nén tệp ZIP. Giữ lại thư mục đã giải nén.','Download and unzip the ZIP. Keep the extracted folder.')}</li>
-        <li>{t('Mở','Open')} <code>chrome://extensions</code> · {t('bật Chế độ dành cho nhà phát triển.','turn on Developer mode.')}</li>
-        <li>{t('Chọn Tải tiện ích đã giải nén (Load unpacked) rồi chọn thư mục chứa manifest.json.',
-          'Select Load unpacked and choose the folder containing manifest.json.')}</li>
-        <li>{t('Ghim ATOMS lên thanh công cụ, sau đó quay lại đây.','Pin ATOMS to the toolbar and return here.')}</li></ol>
-      <button onClick={()=>void link.refresh()}><RefreshCcw/>{t('Kiểm tra lại','Check again')}</button>
-    </section>}
+    {link.online?<div className="br-row"><h1 ref={heading}>{t('Agent trình duyệt','Browser agents')}</h1><Status link={link}/></div>:
+      <BrowserInstall link={link}/>}
+    {link.online&&link.status&&<div className="br-row">
+      <a className="br-example" href={'/?view=recorder&demo=dispatch&lang='+language} target="_blank" rel="noopener noreferrer">
+        {t('Mở phiếu mẫu ở tab mới','Open a sample form in a new tab')}<ArrowUpRight/></a>
+    </div>}
     {link.problem&&<p role="alert">{link.problem==='busy'?t('Một tab khác đang điều khiển phiên. Hãy quay lại tab đó.','Use the other tab controlling this session.'):
       t('Không thể thực hiện. Kiểm tra phiên hiện tại và giới hạn 12 agent đã lưu.',
       'Cannot continue. Check the active session and the limit of 12 saved agents.')}</p>}
     {link.online&&link.status&&<LiveActions link={link} state={link.status}/>}
-    <p className="lr-small">{t('Chỉ dùng dữ liệu mô phỏng. Hỗ trợ ô nhập, danh sách chọn, ô đánh dấu và nút thông thường. Không ghi phím, mật khẩu hay nội dung toàn trang.',
+    <p className="lr-small br-privacy">{!link.online?
+      t('Chỉ dùng dữ liệu mô phỏng. ATOMS không ghi lại phím bấm hay mật khẩu.','Use synthetic data only. ATOMS doesn’t record keystrokes or passwords.'):
+      t('Chỉ dùng dữ liệu mô phỏng. Hỗ trợ ô nhập, danh sách chọn, ô đánh dấu và nút thông thường. Không ghi phím, mật khẩu hay nội dung toàn trang.',
       'Use synthetic data only. Supports form fields, selections, checkboxes and ordinary buttons. No keystrokes, passwords or page dumps.')}</p>
   </div>
 }

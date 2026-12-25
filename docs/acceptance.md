@@ -8,6 +8,19 @@
 - Kiểm tra trên một bản dựng riêng ở `phuoc-web-vm` với PostgreSQL và HTTPS riêng: 123 kiểm thử API, 294 Vitest, ESLint và TypeScript đạt. Cookie trả về `Max-Age=2592000`, dòng trong cơ sở dữ liệu còn 30,00 ngày. Playwright xác nhận mở tab mới sau khi đóng tab cũ, mất cookie thì về trang đăng nhập, đăng xuất thì tab mới là Khách. Cùng kịch bản này báo lỗi trên bản công khai cũ với 43.200 giây.
 - Kịch bản bay vào tòa nhà 3D trong `atoms.spec.ts` không đạt khi máy chủ đang tải nặng, cả trên bản này lẫn bản công khai hiện tại. Chín kịch bản còn lại của tệp đạt.
 
+## Hướng dẫn cài tiện ích trong Browser agents · 25/12/2026
+
+- Hướng dẫn có năm bước từ trên xuống. Bước 1 tải ZIP và giải nén, bước 2 sao chép địa chỉ. Ảnh Chrome tiếng Anh ở bước 3 khoanh công tắc **Developer mode**, ảnh ở bước 4 khoanh nút **Load unpacked**. Bước 5 chỉ cách ghim ATOMS Skill Recorder và kiểm tra kết nối.
+- Bố cục một cột dùng danh sách đánh số. Liên kết tải nằm trong câu đầu, địa chỉ và ảnh nằm ngay dưới câu hướng dẫn tương ứng. Có thể phóng to từng ảnh bằng bàn phím và bấm Escape để trả tiêu điểm về nút phóng to. Nút kiểm tra kết nối và trạng thái đặt ở bước 5. Trong Studio, nút quay lại trên thanh công cụ đưa người dùng về Skill Recorder.
+- Kiểm tra local với dữ liệu mô phỏng ở các chiều rộng 320, 390, 544, 768, 840, 1024, 1280 và 1440 px cho cả hai ngôn ngữ. Đã thử sao chép bằng bàn phím với clipboard giả lập, cả khi thành công và khi trình duyệt từ chối. Kiểm tra TypeScript, ESLint cho thành phần đã sửa, build giao diện và 290 bài kiểm thử Vitest đều đạt.
+- Đã tải gói ZIP qua trang local, đối chiếu nội dung với gói do backend tạo rồi giải nén và nạp vào hồ sơ Chromium riêng. Khi chưa kết nối, trang ẩn liên kết mở phiếu mẫu. Khi kết nối thành công, hướng dẫn biến mất và liên kết mở đúng phiếu ở tab mới. Chưa kiểm thử trên VM hoặc triển khai.
+
+## Logo ứng dụng trên laptop · 25/12/2026
+
+- Dùng sáu SVG FY26 nguyên bản từ [danh mục Microsoft 365](https://www.microsoft.com/en-us/microsoft-365/products-apps-services) cho Outlook, OneDrive, Teams, Excel, Word và PowerPoint. Tệp lưu trong `landing/assets/m365-*.svg`. Dock và các thẻ chờ ảnh tải xong trước khi vẽ lên canvas.
+- Đã kiểm tra bản build public ở local bằng Chrome với chế độ giảm chuyển động. Cả hai ngôn ngữ ở 1440 × 832, 390 × 844 và 320 × 690 đều hiển thị các logo. Đã thử chỉnh yêu cầu bằng Enter, mở workflow, đổi lịch, tắt phê duyệt rồi chuyển ngôn ngữ. Trang giữ nguyên các lựa chọn.
+- Bổ sung đuôi WebP mà trang đã dùng vào danh sách định dạng cho công cụ xem trước. Đã đọc đủ 51 tài nguyên của bản xem trước, gồm sáu SVG mới.
+
 ## Lịch sử trò chuyện của Pip · Kiểm tra local 25/12/2026
 
 - Thanh trò chuyện có nút **+ New session** hoặc **+ Phiên mới**. Menu lịch sử đánh dấu phiên đang mở và hiển thị một dòng trả lời gần nhất. Nút Memory đã được bỏ. Các ghi nhớ đã lưu vẫn có thể xem và xóa trong menu.
@@ -690,7 +703,6 @@ CI ghi `passed` lúc 02:13:05 ICT ngày 24/12/2026. Hai môi trường cùng dù
 | [Duyệt trực tiếp](images/langgraph/inline-cleared.png) | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
 | [SAP Ariba và VNPT Extract ở chế độ tối](images/langgraph/extract-approval-dark.png) | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
 | [Hai bước trên điện thoại](images/langgraph/attach-two-mobile.png) | Trên màn hình 390 × 844, duyệt Summary, mở [chi tiết Filter](images/langgraph/task-modal-mobile.png), tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
-
 
 Mã `8380f30` trên `phuoc-web-vm`. [Kịch bản Query](supplier-query-benchmark.md) chạy trên dữ liệu tổng hợp. Độ trễ Chromium đo từ Enter đến khi đọc được phản hồi, trước khi đợi xác nhận ghi. Đây là thời gian phản hồi của Query theo quy tắc trên Studio public, không đo độ trễ mô hình hay thời gian chạy workflow.
 
