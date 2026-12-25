@@ -72,7 +72,7 @@ export default function Canvas(props:Props){
     return ()=>window.removeEventListener('keydown',keyboard)
   },[panel,busy,demo])
   const status=demo.frame?null:demo.step==='sheet'?t('Đã học đến bước cập nhật Bảng trạng thái.','The recorded workflow ends at Status sheet.'):
-    demo.active?t('Người dùng nhờ Trợ lý workflow thêm bước gửi thư.','The user asks Workflow Assistant to add email follow-up.'):
+    demo.active?t('Người dùng nhờ Pip thêm bước gửi thư cho Nếp.','The user asks Pip to add email follow-up to Nếp’s workflow.'):
     !config.gmail&&panel!=='query'?t('Mở Trợ lý workflow để thêm thư nhắc.','Open Workflow Assistant to add reminders.'):
     focusChanged?t('Đã thêm Gmail và Gửi. Duyệt chạy để kiểm tra bảng.','Gmail and Send added. Approve the run to review the sheet.'):null
   return <div className={'studio sc-demo'+(panel?' with-drawer':'')+(dark?' evening':'')}

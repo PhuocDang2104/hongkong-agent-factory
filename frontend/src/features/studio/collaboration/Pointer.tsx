@@ -134,7 +134,7 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
   }
 }
 
-export function Pointer({cue,ghostIcon}: {cue: CursorCue;ghostIcon?:ReactNode}) {
+export function Pointer({cue,ghostIcon,name='ATOMS'}: {cue: CursorCue;ghostIcon?:ReactNode;name?:string}) {
   const { t } = useLanguage()
   const layer = useRef<HTMLDivElement>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -164,7 +164,7 @@ export function Pointer({cue,ghostIcon}: {cue: CursorCue;ghostIcon?:ReactNode}) 
         {ghostIcon ?? (approval ? <UserRound size={16}/> : <Layers size={16}/>)}<span>{cue.ghost}</span>
       </div>}
       <div className="cursor-id">
-        <Pip/><strong>ATOMS</strong>
+        <Pip/><strong>{name}</strong>
         {cue.step && <span>{cue.step}</span>}
         {cue.state === 'thinking' && <i aria-hidden="true"/>}
         {cue.state === 'done' && <Check size={14} aria-hidden="true"/>}

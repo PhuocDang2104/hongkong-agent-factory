@@ -31,8 +31,8 @@ function DemoCard() {
     <img src={invoiceDemo} width="156" height="108" alt=""/>
     <span id="lr-demo-copy">
       <strong>{t('Chưa rõ cách hoạt động?','Not sure how it works?')}</strong>
-      {t('Xem Pip đối soát hóa đơn hoặc theo dõi hợp đồng từ một lần làm mẫu.',
-        'Watch Pip reconcile invoices or track contracts from one example.')}
+      {t('Xem Nếp đối soát hóa đơn hoặc theo dõi hợp đồng từ một lần làm mẫu.',
+        'Watch Nếp reconcile invoices or track contracts from one example.')}
     </span>
     <span id="lr-demo-action"><Play aria-hidden="true" fill="currentColor"/>{t('Xem demo','Watch demo')}</span>
   </DemoLink>

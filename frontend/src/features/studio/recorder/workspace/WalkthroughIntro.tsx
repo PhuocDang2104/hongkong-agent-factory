@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet,Workflow} from 'lucide-react'
 import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
-import {Pip} from './Pip'
+import {Nep} from './Nep'
 import {cue} from './story'
 import {signed,type Row} from './model'
 
@@ -20,8 +20,8 @@ export function DemoComplete({row,href,close}:{row:Row;href:string;close:()=>voi
   const {t}=useLanguage()
   return <Completion href={href} close={close} title={t('Xem cách agent đối soát hóa đơn?','See how the agent reconciled the invoice?')}
     body={t(
-      `Agent đã ghi ${row.invoice} vào bảng với chênh lệch ${signed(row.delta)} ₫. Mở Canvas để xem từng bước xử lý hoặc ở lại bảng để tự do khám phá.`,
-      `The agent recorded ${row.invoice} with a difference of ${signed(row.delta)} VND. Open Canvas to inspect each step, or stay here to explore the workbook.`)}/>
+      `Nếp đã ghi ${row.invoice} vào bảng với chênh lệch ${signed(row.delta)} ₫. Mở Canvas để xem từng bước xử lý hoặc ở lại bảng để tự do khám phá.`,
+      `Nếp recorded ${row.invoice} with a difference of ${signed(row.delta)} VND. Open Canvas to inspect each step, or stay here to explore the workbook.`)}/>
 }
 
 export function Completion({title,body,href,close,label}:{title:string;body:string;href:string;close:()=>void;label?:string}){
@@ -29,7 +29,7 @@ export function Completion({title,body,href,close,label}:{title:string;body:stri
   const modal=useIntroDialog()
   return <dialog ref={modal} className="wk-intro wk-handoff wk-complete" aria-labelledby="complete-title"
     aria-describedby="complete-note" onCancel={close}>
-    <div className="demo-speaker"><Pip motion="idle"/>{label??t('Demo đã hoàn tất','Demo complete')}</div>
+    <div className="demo-speaker"><Nep motion="idle"/>{label??t('Demo đã hoàn tất','Demo complete')}</div>
     <h1 id="complete-title">{title}</h1>
     <p id="complete-note">{body}</p>
     <div className="agent-start">
@@ -49,7 +49,7 @@ export function AgentHandoff({story,start,reset}:{story:{title:string;body:strin
   const modal=useIntroDialog()
   return <dialog className="wk-intro wk-handoff" data-handoff="true" ref={modal} aria-labelledby="agent-title"
     aria-describedby="agent-note" onCancel={e=>e.preventDefault()}>
-    <div className="demo-speaker"><Pip motion="idle"/>{t('Phần 2 / 2 · ATOMS thực hiện','Part 2 of 2 · Agent run')}</div>
+    <div className="demo-speaker"><Nep motion="idle"/>{t('Phần 2 / 2 · Agent thực hiện','Part 2 of 2 · Agent run')}</div>
     <h1 id="agent-title">{story.title}</h1>
     <p id="agent-note">{story.body}</p>
     <div className="agent-start">
@@ -61,8 +61,8 @@ export function AgentHandoff({story,start,reset}:{story:{title:string;body:strin
 
 export function WalkthroughIntro({start,invoice,demo}:{start:()=>void;invoice:string;demo:boolean}){
   const {t}=useLanguage()
-  return <DemoIntro demo={demo} start={start} note={t(`Con trỏ đen phát lại cách người dùng đối soát hóa đơn ${invoice}. ATOMS sẽ học từ bản ghi này rồi tự xử lý một hóa đơn khác.`,
-      `The black cursor replays how a user checks invoice ${invoice}. ATOMS will learn from these steps, then check a different invoice on its own.`)}
+  return <DemoIntro demo={demo} start={start} note={t(`Con trỏ đen phát lại cách người dùng đối soát hóa đơn ${invoice}. Agent Nếp sẽ học từ bản ghi này rồi tự xử lý một hóa đơn khác.`,
+      `The black cursor replays how a user checks invoice ${invoice}. Nếp will learn from these steps, then check a different invoice on its own.`)}
     access={t('Bạn chỉ xem khi demo đang chạy. Nhấn “Bắt đầu” để xem phần 2. Sau đó, bạn có thể tự do khám phá cả ba ứng dụng.',
       'The demo is view-only. Select Start for part 2, then explore all three apps freely.')} route={<>
       <div><MessagesSquare/><b>Messages</b>{t('Đọc hóa đơn','Read invoice')}</div><ArrowRight/>

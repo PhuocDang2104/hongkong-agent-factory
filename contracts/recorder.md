@@ -79,8 +79,9 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.
   Record only named operations inside the sample apps. No clipboard snooping, external sites or DOM data.
 * Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
-  The guide speaks in the third person. Only after verification does ATOMS take over, with a
-  distinct pointer and narration for decisions, results or exceptions. The HD-008 practice
+  The guide speaks in the third person. Only after verification does Nếp, the teal origami bird,
+  take over as the task agent. Its pointer and narration identify decisions, results or exceptions.
+  In both demos the blue Pip is the personal assistant for questions and Canvas edits. The HD-008 practice
   message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
   Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
   expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.
@@ -188,7 +189,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   Sources and the guided invoice exercise. Leaving the recorder releases captured media.
   POST and live voice origins must match the specific HTTPS host.
   The public demo uses the read-only synthetic catalog for orders, planning and verification.
-  It supports taking control and challenging Pip. No verified recording is retained for later
+  It supports taking control and challenging Nếp. No verified recording is retained for later
   agent creation. The standalone teaching view, saved Recorder agents and their activity
   remain exclusive to the isolated build.
   Private, Enterprise and other origins keep their existing entry points.

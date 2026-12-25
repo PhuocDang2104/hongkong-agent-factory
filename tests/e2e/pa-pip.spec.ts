@@ -5,7 +5,7 @@ import {shot} from './session'
 test.use({viewport:{width:1280,height:720},actionTimeout:12000,
   launchOptions:{headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']}})
 
-test('Dark Workspace restores the human notice on restart without showing Pip early',async({page:p})=>{
+test('Dark Workspace restores the human notice on restart before either agent appears',async({page:p})=>{
   await p.emulateMedia({reducedMotion:'reduce'})
   const errors:string[]=[]
   const plans:string[]=[]
@@ -22,7 +22,7 @@ test('Dark Workspace restores the human notice on restart without showing Pip ea
     await expect(notice).toContainText('Đã dừng tự phát')
     await expect(notice).toContainText('HD-001')
     await expect(notice).toHaveCSS('background-color','rgb(18, 18, 20)')
-    await expect(p.locator('.wk-pip,.wk-pointer')).toHaveCount(0)
+    await expect(p.locator('.wk-pip,.wk-nep,.wk-pointer')).toHaveCount(0)
     await expect(button('Xem thao tác mẫu')).toBeInViewport({ratio:.98})
   }
   await hold()
@@ -32,7 +32,7 @@ test('Dark Workspace restores the human notice on restart without showing Pip ea
   await expect(p.locator('.wk-demo')).toHaveAttribute('data-agent','false')
   await expect(p.locator('.wk-caption')).toContainText('Người dùng')
   await expect(p.locator('.guide-bubble')).toHaveCSS('background-color','rgb(18, 18, 20)')
-  await expect(p.locator('.wk-pip')).toHaveCount(0)
+  await expect(p.locator('.wk-pip,.wk-nep')).toHaveCount(0)
   await shot(p,'pip-studio-dark-caption')
   await p.setViewportSize({width:390,height:844})
   await p.reload()

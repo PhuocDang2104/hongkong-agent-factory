@@ -145,10 +145,10 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     </button>
     <button type="button" onClick={takeOver}>{t('Tự nhập','Take over')}</button>
   </div>:null
-  const cursor=pending? <ProactivePointer cue={{...pending.cue,onStop:interrupt}}
+  const cursor=pending? <ProactivePointer name="Pip" cue={{...pending.cue,onStop:interrupt}}
     ghostIcon={pending.icon?<SymbolIcon id={pending.icon}/>:undefined}/>:
-    saving?<ProactivePointer cue={{state:'thinking',target:'send',label:t('Đang lưu…','Saving…')}}/>:
-    done?<ProactivePointer cue={{state:'done',target:'send',label:t('Đã cập nhật Canvas','Canvas updated')}}/>:null
+    saving?<ProactivePointer name="Pip" cue={{state:'thinking',target:'send',label:t('Đang lưu…','Saving…')}}/>:
+    done?<ProactivePointer name="Pip" cue={{state:'done',target:'send',label:t('Đã cập nhật Canvas','Canvas updated')}}/>:null
   return {step,panel,select,openAssistant,active,guide,takeOver,paused,pause,canEdit,replay,
     frame,locked,interrupt:pending?interrupt:undefined,
     pointer:playing&&op?<Pointer op={op} active agent={false}/>:cursor,
@@ -173,12 +173,12 @@ export function AssistantThread({demo}:{demo:ReturnType<typeof useAssistantWalkt
       <div className="query-intro">
         <img alt="" className="atoms-mark" src={symbol} width="32" height="32"/>
         <h2>Supplier Status Tracker</h2>
-        <p>{t('Skill Recorder đã ghi lại cách cập nhật bảng trạng thái. Bạn muốn thêm bước nào sau đó?',
-          'Skill Recorder captured the status sheet update. What should happen next?')}</p>
+        <p>{t('Nếp đã cập nhật bảng trạng thái. Bạn muốn mình thêm bước nào tiếp theo?',
+          'Nếp updated the status sheet. What step would you like me to add next?')}</p>
       </div>
       {turns.map(({question,reply,version},i)=><div key={i}>
         <div className="bubble you"><span className="chat-speaker">{t('Bạn','You')}</span><p>{question}</p></div>
-        <div className="bubble query"><span className="chat-speaker">ATOMS</span>
+        <div className="bubble query"><span className="chat-speaker">Pip</span>
           {reply?<ChatReply text={reply}/>:<p role="status">{demo.frame?.cue.label??t('Đang cập nhật quy trình…','Updating the workflow…')}</p>}
           {version&&<small className="sc-receipt">{t('Đã cập nhật Canvas','Canvas updated')} · v{version}</small>}
         </div>

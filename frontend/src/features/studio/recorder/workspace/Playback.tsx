@@ -6,7 +6,7 @@ import {waveBlob} from '../learn/media'
 import type {Desk} from './Apps'
 import {next} from './model'
 import {cue,explains} from './story'
-import {Pip} from './Pip'
+import {Nep} from './Nep'
 
 // An agent moves through routine actions quickly, pausing on a decision only.
 type PlaybackStep={
@@ -131,6 +131,6 @@ export function Pointer({op,active,agent}:{op?:string;active:boolean;agent:boole
     }
   },[op,active])
   return <div ref={ref} className={'wk-pointer'+(active?'':' off')} aria-hidden="true">
-    <MousePointer2 fill="currentColor"/>{agent&&<span><Pip motion={active?'working':'idle'}/>ATOMS</span>}
+    <MousePointer2 fill="currentColor"/>{agent&&<span><Nep motion={active?'working':'idle'}/>Nếp</span>}
   </div>
 }

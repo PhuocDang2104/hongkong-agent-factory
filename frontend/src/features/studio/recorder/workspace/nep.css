@@ -1,0 +1,24 @@
+.wk-nep :is(.nep-body,.nep-wing,.nep-eyes){transform-box:fill-box;transform-origin:center}
+.wk-nep .nep-wing{transform-origin:12% 70%}
+
+@media(prefers-reduced-motion:no-preference){
+  .wk-nep[data-motion=thinking] .nep-body{animation:nep-pause 1.85s ease-in-out infinite}
+  .wk-nep[data-motion=thinking] .nep-eyes{animation:nep-glance 1.85s ease-in-out infinite}
+  .wk-nep[data-motion=working] .nep-body{animation:nep-glide 1.5s ease-in-out infinite}
+  .wk-nep[data-motion=working] .nep-wing{animation:nep-flap 1.05s ease-in-out infinite}
+}
+@keyframes nep-pause{
+  45%,60%{transform:translateY(-4%) rotate(-6deg)}
+}
+@keyframes nep-glance{
+  35%,60%{transform:translate(-9%,5%)}
+  66%{transform:scaleY(.12)}
+  72%{transform:scaleY(1)}
+}
+@keyframes nep-glide{
+  50%{transform:translateY(-4%) rotate(3deg)}
+}
+@keyframes nep-flap{
+  25%{transform:rotate(-8deg)}
+  60%{transform:rotate(12deg)}
+}

@@ -141,8 +141,8 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
     for(const row of sheetRows)params.append('row',row.id)
     return '/?'+params
   }
-  const summary=t('ATOMS đã học '+recipe.length+' thao tác từ '+firstId+'. Tiếp theo, con trỏ xanh sẽ cho thấy cách ATOMS kiểm tra '+nextId+' của cùng nhà cung cấp.',
-    'ATOMS learned '+recipe.length+' actions from '+firstId+'. Follow the blue cursor as ATOMS checks '+nextId+' for the same supplier.')
+  const summary=t('Nếp đã học '+recipe.length+' thao tác từ '+firstId+'. Tiếp theo, con trỏ xanh ngọc sẽ cho thấy cách Nếp kiểm tra '+nextId+' của cùng nhà cung cấp.',
+    'Nếp learned '+recipe.length+' actions from '+firstId+'. Follow the teal cursor as Nếp checks '+nextId+' for the same supplier.')
   const result=byId(completed.at(-1)??firstId)!
   const visibleDraft=app==='gmail'&&(tracker?.drafts.find(d=>d.id===selected)??tracker?.drafts[0])
   const tabs:App[]=tracker?.drafts.length?[...sources,'gmail']:sources
@@ -193,8 +193,8 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
     data-control={playing?'play':'manual'} data-round={stage==='intro'||stage==='lesson'||stage==='handoff'?'lesson':'replay'}
     data-plan-id={tracker?.runId}>
     {stage==='intro'&&<DemoIntro start={start} demo
-      note={t('Con trỏ đen phát lại cách người dùng kiểm tra hợp đồng '+firstId+'. ATOMS sẽ học từ bản ghi này rồi tự kiểm tra một hợp đồng khác.',
-        'The black cursor replays how a user checks contract '+firstId+'. ATOMS will learn from these steps, then check a different contract on its own.')}
+      note={t('Con trỏ đen phát lại cách người dùng kiểm tra hợp đồng '+firstId+'. Agent Nếp sẽ học từ bản ghi này rồi tự kiểm tra một hợp đồng khác.',
+        'The black cursor replays how a user checks contract '+firstId+'. Nếp will learn from these steps, then check a different contract on its own.')}
       route={<>
         <div><MessagesSquare/><b>Teams</b>{t('Đọc tin nhắn','Read message')}</div><ArrowRight/>
         <div><Database/><b>Ariba · Risk</b>{t('Tra hồ sơ','Check records')}</div><ArrowRight/>
@@ -202,7 +202,7 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       </>}
       access={t('Bạn chỉ xem khi demo đang chạy. Nhấn “Bắt đầu” để xem phần 2. Sau đó, bạn có thể tự do khám phá các ứng dụng.',
         'The demo is view-only. Select Start for part 2, then explore the apps freely.')}/>}
-    {stage==='handoff'&&<AgentHandoff story={{title:t('Đến lượt ATOMS','ATOMS takes over'),body:summary}} start={()=>begin(pair[1])} reset={restart}/>}
+    {stage==='handoff'&&<AgentHandoff story={{title:t('Đến lượt Nếp','Nếp takes over'),body:summary}} start={()=>begin(pair[1])} reset={restart}/>}
     {frame}
     {playing&&!issueVisible&&<Pointer op={target} active agent={agent}/>}
     {playing&&<div className="wk-sr" role="status" aria-atomic="true">{beat.explain&&body}</div>}
@@ -211,12 +211,12 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       <button className="wk-primary" onClick={retry??restart}>{retry?t('Thử lại','Retry'):t('Bắt đầu lại','Restart')}</button>
     </div>}
     {panel==='results'&&<Completion href="#canvas" close={close}
-      label={t('Skill Recorder · Đã cập nhật bảng','Skill Recorder · Sheet updated')}
+      label={t('Nếp · Đã cập nhật bảng','Nếp · Sheet updated')}
       title={t('Đã ghi '+result.id+' vào bảng trạng thái',result.id+' is in the status sheet')}
       body={tracker?.config.gmail?t('Kết quả là '+result.status+'. Mở Canvas để xem quy trình hiện tại.',
         'Status is '+result.status+'. Open Canvas to inspect the current workflow.'):
-        t((result.ready?'Hồ sơ đã đủ điều kiện trình ký.':'Trạng thái là '+result.status+'.')+' Mở Canvas để xem người dùng nhờ Trợ lý workflow soạn thư nhắc và chờ duyệt trước khi gửi.',
-        'Status is '+result.status+'. Open Canvas to see the user ask Workflow Assistant to draft reminders and wait for approval before sending.')}/>}
+        t((result.ready?'Hồ sơ đã đủ điều kiện trình ký.':'Trạng thái là '+result.status+'.')+' Trên Canvas, Pip sẽ giúp Nếp soạn thư nhắc và chờ duyệt trước khi gửi.',
+        'Status is '+result.status+'. On Canvas, Pip will teach Nếp to draft reminders and wait for approval before sending.')}/>}
     {panel&&panel!=='assistant'&&panel!=='results'&&<ReviewPanel panel={panel} rows={checked} remaining={remaining}
       close={close} reset={restart} challenge={begin}/>}
     {panel==='assistant'&&<AssistantDrawer close={close} context={'Supplier Status Tracker · '+titles[app]}

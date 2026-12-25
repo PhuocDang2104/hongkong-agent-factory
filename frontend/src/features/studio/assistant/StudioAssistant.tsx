@@ -121,8 +121,8 @@ function Shortcuts({ openRecorder }: Actions) {
       <DemoLink className="pa-demo" description="pa-demo-info">
         <img src={invoice} alt="" width="156" height="108"/>
         <span className="pa-action-copy" id="pa-demo-info">
-          <strong>{t('Pip học từ bạn', 'See how Pip learns a skill')}</strong>
-          <span>{t('Xem Pip đối soát hóa đơn hoặc theo dõi hợp đồng.', 'Watch Pip reconcile invoices or track contracts.')}</span>
+          <strong>{t('Agent học từ bạn', 'See how an agent learns')}</strong>
+          <span>{t('Xem Nếp đối soát hóa đơn hoặc theo dõi hợp đồng.', 'Watch Nếp reconcile invoices or track contracts.')}</span>
           <span className="pa-action-meta">{t('2 tình huống', '2 examples')} · {newTab}</span>
         </span>
         <b><Play fill="currentColor"/>{title}</b>
@@ -132,7 +132,7 @@ function Shortcuts({ openRecorder }: Actions) {
         <img src={recorder} alt="" width="156" height="108"/>
         <span className="pa-action-copy">
           <strong>Skill Recorder</strong>
-          <span id="pa-recorder-info">{t('Dạy Pip quy trình bạn thường làm.', 'Turn your steps into a reusable workflow.')}</span>
+          <span id="pa-recorder-info">{t('Tạo agent từ thao tác của bạn.', 'Turn your steps into a reusable workflow.')}</span>
           <span className="pa-action-meta">{t('Ghi màn hình hoặc tải video lên', 'Record your screen or upload a video')}</span>
         </span>
         <b className="pa-open">{t('Mở công cụ', 'Open recorder')}<ArrowRight/></b>

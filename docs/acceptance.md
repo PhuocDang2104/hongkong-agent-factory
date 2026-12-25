@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Phân vai Nếp và Pip trong hai demo Workspace · 25/12/2026
+
+- Người dùng làm mẫu với con trỏ đen. Sau khi chọn **Bắt đầu**, Nếp (chim giấy xanh ngọc, mẫu G cùng bộ với Pip) làm việc trên dữ liệu thứ hai. Tên, màu con trỏ, nhãn tiến độ, chú thích, kết quả, thử thách và bản ghi đều chỉ rõ nơi Nếp thực thi. Cánh và mắt dừng chuyển động khi người dùng bật giảm chuyển động.
+- Pip vẫn là trợ lý màu xanh dương. Ở demo Supplier, Nếp dừng khi cập nhật bảng. Sang Canvas, sau khi người dùng gửi yêu cầu, Pip kéo thả bước soạn nháp Gmail, thêm cổng duyệt và nối bước gửi. Việc đổi nhân vật không thay đổi logic Factory, dữ liệu mẫu hay quyền duyệt thư. Chỉ gửi mô phỏng.
+- Trên `phuoc-web-vm`, qua `scripts/vnpt-gcp`, ESLint, TypeScript, 296 bài frontend, Ruff và 132 bài Recorder đạt. Trước triển khai, 9 bài Chrome đạt, gồm chuyển vai, giao diện tối, điện thoại, giảm chuyển động, lỗi lập kế hoạch, thử thách, hủy chỉnh sửa và tự nhập trong Query.
+- Đã thay web và Recorder của `vnpt-factory-test` ở cổng 8104, giữ nguyên API Studio, PostgreSQL và graph. Không thay production. [Hóa đơn](http://127.0.0.1:8104/?view=workspace&lang=vi) và [Supplier](http://127.0.0.1:8104/?view=workspace&lang=vi&demo=supplier). Khi được hỏi tên và vai trò mà không gợi ý đáp án, GPT-6.2 Sol xác định đúng Nếp kiểm tra hợp đồng, Pip chỉnh workflow. Bài kiểm tra trò chuyện tạm thời dùng phản hồi giả lập để đối chiếu lịch sử PA bên ngoài.
+- Sau triển khai, cả 4 bài Chrome đạt. Hai lượt chạy ở tốc độ thật kiểm tra nhãn và con trỏ của Nếp, chuyển lại nút chat Pip khi được tự do khám phá, rồi kiểm tra Pip trong Query và lúc kéo Gmail trên Canvas của Supplier. Hai bài còn lại kiểm tra câu trả lời thật và cách ly lịch sử chat.
+- Ảnh VM trong `evidence/workspace-public/268d044545e1e75a6a9f7f42f07ade4f1b8f894dc60762ff377eb24fbcfa465e/` gồm `invoice-nep.png`, `supplier-decision.png`, `supplier-add-gmail.png`, `supplier-mail-gate.png`, `supplier-connecting.png` và `supplier-roles.png`. Nhật ký trong `qa/workspace-public-nep-*.log`.
+
 ## Demo Supplier với con trỏ Proactive · 25/12/2026
 
 - Dùng chung hàm `preview` và `Pointer` với chế độ Proactive của Studio. Sau khi gửi prompt hợp lệ, Pip kéo Nháp Gmail đến sau Bảng trạng thái, đặt HITL lên bảng và Gmail, thêm Gửi, rồi kéo dây từ cổng ra của Gmail tới cổng vào của Gửi. Các vị trí thả bám theo kích thước và hướng của đồ thị. Biểu tượng, cổng và dây nối thuộc Canvas, không tương tác với Gmail bên ngoài.
