@@ -11,11 +11,13 @@ const nodes=all('.flow > *'),anchors=all('nav [data-go]'),outro=$('.outro');
 const theater=$('.theater'),context=$('.context');
 const connections=$('.connections');
 const contextRows=all('.connect-copy > h2,.connect-copy > .lead,.signals li,.connections .privacy,.connect-details > .next');
-// The suggestion and the prompt are two ways to start Step 01.
-const chapters=[0,.5,1,1.5,2,3,4,5];
+// Suggestion, prompt and Skill Recorder are three ways to start Step 01.
+const demonstration=1.75;
+const chapters=[0,.5,1,1.5,demonstration,2,3,4,5];
 const offerView=$('.offer-view'),promptView=$('.prompt-view'),promptField=$('#task-prompt');
 const previewTask=$('.composer-foot button'),promptCaption=$('.prompt-caption');
-const wipePrompt=createPromptWipe($('#prompt-sweep'),offerView,promptView);
+const demoView=$('#demo-view'),demoCaption=$('.demo-caption');
+const wipePrompt=createPromptWipe($('#prompt-sweep'),[offerView,promptView,demoView]);
 const promptCheck=$('.prompt-check'),promptEditor=$('.prompt-editor'),requestBubble=$('.request-bubble');
 let taskText='';
 let width,height,dpr,active=-1,px=0,py=0,pointerX=0,pointerY=0,slide=0,rootH=0,previous=0,start=performance.now();
@@ -103,7 +105,7 @@ function go(i,instant=false){
  const current=position(scrollY),diff=Math.abs(current-i)+Math.max(0,scrollY-marks[5])/height;
  const low=Math.min(i,current),high=Math.max(i,current);
  const seconds=high<=.501?3.1:low<.999?4.14:
-   low>=1.499&&high<=2.001?2.6*Math.SQRT2:low<1.999?2.6:
+   low>=demonstration-.001&&high<=2.001?5.2:low<1.999?2.6:
    low<2.999?2.09:low<3.999?1.79:1.42;
  const duration=instant||reduced()?0:Math.min(3.35,seconds*Math.sqrt(diff));
  wheel.sum=0;
@@ -113,7 +115,7 @@ function go(i,instant=false){
  if(reduced())setPanel(Math.min(4,i));
 }
 all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
- if(['#mirror','#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ if(['#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  go(+button.dataset.go===4?5:+button.dataset.go);
 }));
 // Keep the user's text on the page, including when switching languages.
@@ -142,7 +144,6 @@ function editPrompt(open){
 }
 $('#edit-request').addEventListener('click',()=>editPrompt(true));
 $('#cancel-request').addEventListener('click',()=>editPrompt(false));
-$('#accept-request').addEventListener('click',()=>go(2));
 promptField.addEventListener('input',()=>{previewTask.disabled=!promptField.value.trim()});
 promptField.addEventListener('keydown',e=>{
  if(e.key==='Escape'){editPrompt(false);return}
@@ -236,16 +237,18 @@ document.addEventListener('keydown',e=>{
  const map={ArrowDown:down,' ':e.shiftKey?up:down,ArrowUp:up,PageDown:down,PageUp:up,Home:0,End:5};
  if(e.key in map){e.preventDefault();if(!e.repeat)go(map[e.key])}
 });
-function nearestChapter(n){return n<2?Math.round(n*2)/2:Math.round(n)}
+function nearestChapter(n){
+ return chapters.reduce((best,chapter)=>Math.abs(n-chapter)<=Math.abs(n-best)?chapter:best);
+}
 function setPanel(i){
  if(i===active)return;
  if(i!==3)showAgentTools(false);
- const step=i===1.5?1:i;
+ const step=i>=1&&i<2?1:i;
  active=i;context.inert=i!==.5;studio.inert=step!==1;panels.forEach((el,j)=>el.inert=step!==j);
- offerView.inert=i!==1;promptView.inert=i!==1.5;
+ offerView.inert=i!==1;promptView.inert=i!==1.5;demoView.inert=i!==demonstration;
  if(i!==1.5&&!promptEditor.hidden)editPrompt(false);
- offerView.parentElement.setAttribute('aria-labelledby',i===1.5?'prompt-title':'suggestion-title');
- panels[1].setAttribute('aria-labelledby',i===1.5?'prompt-caption-title':'suggest-title');
+ offerView.parentElement.setAttribute('aria-labelledby',i===demonstration?'recorder-title':i===1.5?'prompt-title':'suggestion-title');
+ panels[1].setAttribute('aria-labelledby',i===demonstration?'demo-caption-title':i===1.5?'prompt-caption-title':'suggest-title');
  steps.inert=step<1||step===4;outro.inert=step!==4;
  const section=i>0&&i<4 ? .5 : i;
  anchors.forEach(el=>{
@@ -280,6 +283,8 @@ const templates=[
  ['#edit-request','Sửa yêu cầu'],['#cancel-request','Hủy'],['#accept-request','Đúng, xem thử '],
  ['#prompt-caption-title','Hoặc cho ATOMS biết<br>bạn muốn tối ưu việc gì.'],
  ['.prompt-caption p','ATOMS hỏi lại để xác nhận yêu cầu của bạn.'],
+ ['#demo-caption-title','Hoặc làm mẫu để<br>agent học theo.'],
+ ['.demo-caption p','Bạn có thể ghi màn hình hoặc tải video có sẵn lên.'],
  ['#suggest-title','ATOMS chủ động gợi ý.'],
  ['.suggest p','ATOMS chủ động đề xuất workflow. Bạn quyết định có áp dụng hay không.'],
  ['.build h2','Thiết lập workflow.'],['.build p','Bạn chọn lịch chạy và quyết định khi nào ATOMS cần chờ bạn phê duyệt.'],
@@ -317,14 +322,13 @@ function setLanguage(value){
  const assistant=document.body.dataset.paEntry==='true';
  const entry=assistant?'/?view=pa&lang='+value:document.body.dataset.signedIn?'/?view=agents&intro=1'+(vi?'&lang=vi':''):vi?'/login?lang=vi':'/login';
  all('a.try, a.agent-open').forEach(link=>link.href=entry);
- all('.mirror-go, .mirror-guide').forEach(link=>link.href='/?view=mirror-setup'+(vi?'&lang=vi':''));
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
  finale.language(vi);
  $('.event-pause').ariaLabel=copy('Pause logo animation','Tạm dừng dải logo');
- all('#directory [data-vi], .mirror [data-vi], .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
+ all('#directory [data-vi], #demo-view [data-vi], .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
    el.dataset.en??=el.textContent;
    el.textContent=copy(el.dataset.en,el.dataset.vi);
    if(nav.contains(el))el.ariaLabel=el.textContent;
@@ -360,6 +364,7 @@ function setLanguage(value){
  $('.rail [data-go="0.5"]').ariaLabel=copy('Connect with ATOMS','Kết nối với ATOMS');
  $('.rail [data-go="1"]').ariaLabel=copy('Suggestion','Gợi ý của ATOMS');
  $('.rail [data-go="1.5"]').ariaLabel=copy('Prompt','Viết prompt');
+ $('.rail [data-go="1.75"]').ariaLabel=copy('Demonstration','Làm mẫu');
  previewTask.ariaLabel=copy('Review request','Xem lại yêu cầu');
  promptField.placeholder=copy('Describe your task…','Mô tả công việc của bạn…');
  setTask(taskText);
@@ -533,7 +538,7 @@ document.addEventListener('keydown',e=>{
 const neutral=word.cloneNode(true);
 neutral.setAttribute('aria-hidden','true');neutral.className='neutral';
 word.after(neutral);
-const stepButtons=all('.steps button'),captions=all('.caption:not(.prompt-caption)');
+const stepButtons=all('.steps button'),captions=all('.panel > .caption:first-child');
 
 let force=true,lastStudies=-Infinity,oldP=-1,oldScroll=-1,lastCamera=-1;
 let pillarsVisible=false;
@@ -550,8 +555,9 @@ function paint(el,opacity,transform){
 const rise=y=>'translate3d(0,'+y+'px,0)';
 function direct(p,intro,small){
  const promptAmount=clamp((slide-1)*2);
+ const demoAmount=clamp((slide-1.5)/(demonstration-1.5));
  setPanel(Math.min(4,nearestChapter(slide)));
- wipePrompt(promptAmount);
+ wipePrompt(promptAmount+demoAmount);
  stage.classList.toggle('depart',p>=5);
  stage.style.transform=p>4?rise((4-p)*height):'none';
  const arrive=ramp(.823,.991,p);
@@ -601,7 +607,9 @@ function direct(p,intro,small){
  paint(panels[1],reveal*(1-zoom),rise((1-reveal)*55-zoom*41));
  const fadeOffer=ramp(.1,.46,promptAmount),showPrompt=ramp(.47,.88,promptAmount);
  paint(captions[0],1-fadeOffer,rise(-fadeOffer*18));
- paint(promptCaption,showPrompt,rise((1-showPrompt)*18));
+ const hidePrompt=ramp(.1,.46,demoAmount),showDemo=ramp(.47,.88,demoAmount);
+ paint(promptCaption,showPrompt*(1-hidePrompt),rise((1-showPrompt-hidePrompt)*18));
+ paint(demoCaption,showDemo,rise((1-showDemo)*18));
  paint(panels[2],ramp(1.28,1.58,p)*(1-ramp(2.48,2.81,p)));
  if(p>1.26&&p<2.82){
    const textIn=ramp(1.63,1.97,p),textOut=ramp(2.04,2.35,p);
@@ -647,8 +655,8 @@ function tick(now){
  const target=(still&&real<4||Math.abs(real-close)<.0008)?close:real;
  slide=still||target>=4?target:lerp(slide,target,1-Math.exp(-dt*.028));
  if(Math.abs(slide-target)<.0005)slide=target;
- // Hold the camera, photo and tags at the exact same frame for the in-screen wipe.
- const p=slide<1?Math.max(0,slide*2-1):slide<2?1+Math.max(0,(slide-1.5)*2):slide;
+ // The laptop stays in frame until the example gives way to the workflow.
+ const p=slide<1?Math.max(0,slide*2-1):slide<2?1+clamp((slide-demonstration)/(2-demonstration)):slide;
  const approach=ramp(0,.50,slide);
  const dirty=force||slide!==oldP,cameraChanged=force||p!==lastCamera;
  const oldX=px,oldY=py;
@@ -699,8 +707,8 @@ function tick(now){
       if(!portrait?.(p,pictureWidth,dpr,approach,time,small))portraitImage.style.opacity=1;
     }
  }
- if(studioPaint&&p>.45&&p<1.61&&(cameraChanged||pointerChanged)){
-   studioPaint(p,width,height,px*cameraGain,py*cameraGain);
+ if(studioPaint&&p>.45&&p<1.61&&(dirty||pointerChanged)){
+   studioPaint(p,width,height,px*cameraGain,py*cameraGain,ramp(1.5,demonstration,slide));
  }
  if(cameraChanged&&(p>1&&p<4.73||lastCamera>1&&lastCamera<4.73)){
    stream(still?0:p,width,height,small);
@@ -726,10 +734,10 @@ setLanguage(new URLSearchParams(location.search).get('lang')==='vi'?'vi':'en');
 // Public /login links and bookmarks from the previous tour.
 const chapterLinks=new Map([
  ['#connect',.5],['#product',.5],['#suggestion',1],['#prompt',1.5],
- ['#workflow',2],['#agent',3],['#team',3],['#sovereignty',5]
+ ['#demo',demonstration],['#workflow',2],['#agent',3],['#team',3],['#sovereignty',5]
 ]);
 function openChapter(){
- if(location.hash==='#faq'||location.hash==='#mirror'){
+ if(location.hash==='#faq'){
    cancel();finishOpening(true);menu(false);$(location.hash).scrollIntoView();
    return;
  }
@@ -741,8 +749,6 @@ function openChapter(){
  if(chapter!==undefined)go(chapter,true);
 }
 window.addEventListener('hashchange',openChapter);
-// Choosing the section again leaves the address unchanged, so there is no hashchange.
-$('#directory a[href="#mirror"]').addEventListener('click',()=>{menu(false);if(location.hash==='#mirror')openChapter()});
 openChapter();
 if(!reduced()){
  const observer=new IntersectionObserver(entries=>{

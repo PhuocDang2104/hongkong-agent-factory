@@ -15,6 +15,7 @@
   "privacy.html": "text/html; charset=utf-8",
   "assets/atom-orbit.js": "text/javascript",
   "assets/mark.svg": "image/svg+xml",
+  "assets/skill-recorder.svg": "image/svg+xml",
   "assets/m365-excel.svg": "image/svg+xml",
   "assets/m365-onedrive.svg": "image/svg+xml",
   "assets/m365-outlook.svg": "image/svg+xml",

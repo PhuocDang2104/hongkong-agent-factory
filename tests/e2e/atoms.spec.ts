@@ -304,7 +304,7 @@ test('Hackathon logos pause on hover and resume when the mouse leaves', async ({
   await expect(strip).toHaveCSS('animation-play-state', 'running')
 })
 
-test('View workflow wipes to the prompt on the same laptop before opening the workflow', async ({ page }) => {
+test('Step 01 shows the suggestion, prompt and Skill Recorder on the same laptop', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/#suggestion')
@@ -319,6 +319,14 @@ test('View workflow wipes to the prompt on the same laptop before opening the wo
   await expect(page.locator('.rail [aria-current="step"]')).toHaveAttribute('data-go', '1.5')
   await expect(page.locator('#schedule')).toBeHidden()
   await button(page, 'Yes, preview').click()
+  await expect(page.locator('#recorder-title')).toBeVisible()
+  await expect(page.locator('#prompt-sweep')).toBeHidden({ timeout: 10000 })
+  await expect(page.locator('.steps [aria-current="step"]')).toHaveAttribute('data-go', '1')
+  await expect(page.locator('.rail [aria-current="step"]')).toHaveAttribute('data-go', '1.75')
+  await expect(button(page, 'Record screen')).toBeDisabled()
+  await expect(button(page, 'Upload video')).toBeDisabled()
+  await expect(page.locator('#schedule')).toBeHidden()
+  await page.keyboard.press('ArrowDown')
   await expect(page.locator('#schedule')).toBeVisible({ timeout: 10000 })
 })
 

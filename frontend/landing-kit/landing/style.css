@@ -86,11 +86,11 @@ h1{font-size:min(10.7vw,19.85svh);letter-spacing:-.066em;line-height:.72;margin-
 .tour span{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:#fff;color:#111}
 .tour svg{transform:rotate(90deg);transition:translate .35s}
 .tour:hover svg{translate:0 2px}
-.rail{position:fixed;z-index:5;right:20px;width:20px;bottom:34px;height:159px;border-radius:100px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0;transition:bottom .75s cubic-bezier(.5,0,0,1),background .5s}
+.rail{position:fixed;z-index:5;right:20px;width:20px;bottom:34px;height:181px;border-radius:100px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0;transition:bottom .75s cubic-bezier(.5,0,0,1),background .5s}
 .rail button{width:14px;height:3px;background:#0002;position:relative;transition:background-color .45s cubic-bezier(.5,0,0,1),width .6s cubic-bezier(.5,0,0,1) .3s,height .6s cubic-bezier(.5,0,0,1) .3s}
 .rail button:after{content:'';position:absolute;inset:-9px -12px}
 .rail button[aria-current],.rail button:hover{background:#111}
-.rail.expanded{bottom:calc(50% - 79px);background:#0c152009;backdrop-filter:blur(12px)}
+.rail.expanded{bottom:calc(50% - 90px);background:#0c152009;backdrop-filter:blur(12px)}
 .rail.expanded button{height:4px;width:4px;background:#1112}
 .rail.expanded button:after{inset:-4px -10px}
 .rail.expanded button:last-child{height:41px}

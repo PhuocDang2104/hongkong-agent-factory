@@ -113,7 +113,7 @@ export function createStudio(canvas,drawAppIcon){
    lang=document.documentElement.lang;display();
  });
  const ease=(a,b,x)=>{const f=Math.min(1,Math.max(0,(x-a)/(b-a)));return f*f*(3-2*f)};
- return function paint(p,width,height,mx,my){
+ return function paint(p,width,height,mx,my,demo){
     const mobile=width<=height;
     if(lang!==document.documentElement.lang){lang=document.documentElement.lang;display()}
     if(format!==width+'x'+height){
@@ -131,8 +131,9 @@ export function createStudio(canvas,drawAppIcon){
     // Keep the screen and bezel rigid while the camera tracks the pointer.
     // Reserve just enough overscan to avoid exposing the photograph's edges.
     const track=mobile?0:(1-arrive)*(1-push);
-    const zoom=1+arrive*.49+push*(mobile?3.5:2.18)+track*.026;
-    const dx=(1-zoom)*focus[0]+offsetX*zoom+width*arrive*(mobile?.16:.285)+push*(width*.5-focus[0])-mx*width*.0067*track;
+    const focusDemo=demo*(1-push);
+    const zoom=1+arrive*.49+push*(mobile?3.5:2.18)+track*.026+focusDemo*(mobile?.13:.05);
+    const dx=(1-zoom)*focus[0]+offsetX*zoom+width*arrive*(mobile?.16:.285)+(push+focusDemo*(mobile?1:.14))*(width*.5-focus[0])-mx*width*.0067*track;
     const dy=(1-zoom)*focus[1]+offsetY*zoom+height*arrive*.136+push*(height*.5-focus[1])+my*height*.007*track;
     set.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale*zoom+')';
     const smear=arrive*4.3+ease(.593,.651,p)*(1-ease(.675,.758,p))*3.1;
@@ -141,10 +142,10 @@ export function createStudio(canvas,drawAppIcon){
     // Scrub the reveal with the same camera position when scrolling back.
     const show=ease(.735,.936,p),expand=ease(1.055,1.42,p);
     suggestion.style.opacity=show;
-    suggestion.style.transform='translate3d(0,'+(94*(1-show))+'px,0) scale('+(1-.08*(1-show)+.11*expand)+')';
+    suggestion.style.transform='translate3d(0,'+(94*(1-show))+'px,0) scale('+(1-.08*(1-show)+.11*expand+(mobile?.025:.09)*demo*(1-expand))+')';
     tags.forEach((el,i)=>{
       const appear=ease(.754+.043*i,.909+.041*i,p),leave=ease(1.014+i*.015,1.203,p);
-      const k=appear*(1-leave);
+      const k=appear*(1-leave)*(1-demo);
       el.style.opacity=k;
       el.style.transform='perspective(840px) translate3d('+((i===1?-1:1)*105*(1-k)-mx*10)+'px,'+(84*(1-k)+my*8)+'px,'+(-185*(1-k))+'px) rotateY('+((i===1?-30:30)*(1-k)+mx*4)+'deg) rotateZ('+[-7,7,-4][i]+'deg)';
     });

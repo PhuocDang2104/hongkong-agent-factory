@@ -148,12 +148,15 @@ function makeEdge(el){
 }
 // Reuse the scene's blue tiles for a reversible wipe on the projected card.
 // The mask and tile front share the same coordinates in both aspect ratios.
-function createPromptWipe(canvas,offer,prompt){
+function createPromptWipe(canvas,views){
  const pen=canvas.getContext('2d'),w=canvas.width,h=canvas.height,cell=20;
  let previous=-1;
- return progress=>{
-   if(progress===previous)return;
-   previous=progress;
+ return position=>{
+   if(position===previous)return;
+   previous=position;
+   const index=Math.min(Math.floor(position),views.length-2);
+   const progress=position-index,offer=views[index],prompt=views[index+1];
+   for(const view of views)if(view!==offer&&view!==prompt)view.style.visibility='hidden';
    pen.clearRect(0,0,w,h);
    const rest=progress===0||progress===1;
    canvas.style.visibility=rest?'hidden':'visible';

@@ -50,30 +50,20 @@ test.describe('First visit', () => {
   })
 })
 
-test('The landing page explains both downloads and serves working files', async ({ page, request }) => {
+test('The landing page omits installation instructions and Mirror downloads remain available', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
-  const section = page.locator('#mirror')
-  // The second visit starts elsewhere on the page with #mirror already in the address.
-  for (let visit = 0; visit < 2; visit++) {
-    await page.evaluate(() => scrollTo(0, 0))
-    await page.getByRole('button', { name: 'Menu', exact: true }).press('Enter')
-    await page.locator('#directory').getByRole('link', { name: 'Set up Mirror' }).press('Enter')
-    await expect(page.locator('#directory')).toBeHidden({ timeout: 15000 })
-    await expect(section.locator('h2')).toBeInViewport({ timeout: 15000 })
-  }
-  await expect(section.locator('ol li')).toHaveCount(3)
-  await expect(section.locator('.mirror-go')).toHaveAttribute('href', '/?view=mirror-setup')
+  await page.goto('/#faq')
+  await expect(page.locator('#sovereignty + #faq h2')).toBeInViewport()
+  await expect(page.locator('#mirror, #directory a[href="#mirror"], .mirror-go')).toHaveCount(0)
   await page.getByRole('button', { name: 'Tiếng Việt' }).click()
-  await expect(section.locator('h2')).toHaveText('Để ATOMS học cách bạn làm việc.')
-  await expect(section.locator('.mirror-go')).toHaveAttribute('href', '/?view=mirror-setup&lang=vi')
+  await expect(page.locator('#faq-title')).toHaveText('Câu hỏi thường gặp.')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 760 })
     expect(await fits(page)).toBe(true)
   }
-  const zip = await request.get(await section.getByRole('link', { name: 'Tải file ZIP' }).getAttribute('href') ?? '')
+  const zip = await request.get('/mirror/ATOMS-Mirror-Chrome.zip')
   expect(Object.keys(unzipSync(new Uint8Array(await zip.body())))).toContain('manifest.json')
-  const windows = await (await request.get(await section.getByRole('link', { name: 'Tải file cài đặt' }).getAttribute('href') ?? '')).text()
+  const windows = await (await request.get('/mirror/ATOMS-Mirror-Windows.cmd')).text()
   expect(windows).toMatch(/^@echo off\r\n/)
   expect(await (await request.get('/mirror/mac.sh')).text()).toMatch(/^#!\/bin\/zsh\n/)
 })

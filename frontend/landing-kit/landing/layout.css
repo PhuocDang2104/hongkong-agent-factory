@@ -261,9 +261,9 @@ html[lang=vi] .caption p{width:28em}
 .suggestion-actions button::after{content:"";position:absolute;inset:-18px -28px}
 .suggestion-actions button:hover{background:#1044cb}
 .suggestion-actions button:focus-visible{outline:7px solid #729dff;outline-offset:9px}
-/* Both views are registered to the same surface on the laptop. */
-.offer-view,.prompt-view{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:column;justify-content:space-between;margin:0}
-.prompt-view,.prompt-caption{visibility:hidden}
+/* Keep all three Step 01 views aligned with the projected display. */
+.offer-view,.prompt-view,#demo-view{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:column;justify-content:space-between;margin:0}
+.prompt-view,.prompt-caption,#demo-view,.demo-caption{visibility:hidden}
 .prompt-view{padding-block:42px}
 .prompt-check,.prompt-editor{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
 .prompt-view [hidden]{display:none}
@@ -316,6 +316,31 @@ html[lang=vi] .caption p{width:28em}
  .suggestion-actions button::after{inset:-43px -54px}
  .preview-flow .app-icon{width:104px;height:104px}
 }
+#demo-view{
+ border-radius:inherit;background:linear-gradient(112deg,#eeeaff,#fff 51%,#fff);
+ padding:60px 68px 72px;letter-spacing:-.025em;
+}
+.recorder-intro{display:flex;align-items:center;gap:12px}
+.recorder-intro img{width:34%;flex:none;height:auto;margin-left:-44px}
+#recorder-title{margin:0;font-size:69px;font-weight:635;letter-spacing:-.045em;color:#19191d}
+.recorder-intro p{margin-top:15px;font-size:39px;line-height:1.25;color:#525764;text-wrap:balance}
+.recorder-actions{gap:30px;margin-top:0}
+.recorder-actions button{
+ flex:1;height:114px;gap:22px;font-size:39px;font-weight:540;border-radius:99px;box-shadow:none;
+ pointer-events:none;cursor:default;opacity:1;-webkit-text-fill-color:currentColor;
+}
+.recorder-actions button:after{content:none}
+.recorder-actions button svg{width:52px;height:52px}
+#demo-record{background:#1d1d20}
+#demo-upload{background:#fff;color:#1d1d20;border:3px solid #d6dbe4}
+@media(max-aspect-ratio:1/1){
+ #demo-view{padding:62px 60px 76px}
+ .recorder-intro img{width:390px}
+ #recorder-title{font-size:84px}
+ .recorder-intro p{font-size:49px}
+ .recorder-actions button{font-size:49px;height:140px}
+ .recorder-actions button svg{width:62px;height:62px}
+}
 #set::before{content:"";position:absolute;left:68.64%;top:11.2%;width:6px;height:6px;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 36% 32%,#819ac5 4%,#1c2942 22%,#010307 64%);box-shadow:0 0 0 1px #212430}
 @media(max-aspect-ratio:1/1){#set::before{left:56%;top:26.65%}}
 .insight{position:absolute;display:flex;gap:.72em;align-items:center;padding:.85em 1.05em;border-radius:1em;line-height:1.18;font-size:24px;letter-spacing:-.034em;background:linear-gradient(120deg,#ffffffed,#f4f7fbc7);border:1.5px solid #fff;box-shadow:0 15px 35px #10244620,0 1px 3px #0611351a;backdrop-filter:blur(15px);will-change:transform}
@@ -329,12 +354,18 @@ html[lang=vi] .caption p{width:28em}
 .suggest{color:white}
 .suggest .caption p{color:#ffffffc9;text-shadow:0 1px 6px #0004}
 .suggest .caption h2{text-shadow:0 2px 8px #0002}
-.suggest .prompt-caption h2{font-size:clamp(30px,min(3.8vw,6.76svh),102px);text-shadow:0 1px 13px #0417354d}
-.suggest .prompt-caption p{width:28em}
+@media(min-aspect-ratio:4/5){
+ .demo-caption::before{
+   content:"";position:absolute;z-index:-1;inset:-18vh -20vw -12vh -26vw;
+   background:radial-gradient(ellipse at 44% 64%,#071329b8 0%,#07132988 34%,transparent 70%);
+ }
+}
+.suggest :is(.prompt-caption,.demo-caption) h2{font-size:clamp(30px,min(3.8vw,6.76svh),102px);text-shadow:0 1px 13px #0417354d}
+.suggest :is(.prompt-caption,.demo-caption) p{width:28em}
 @media(max-aspect-ratio:4/5),(max-width:660px) and (orientation:portrait){
- .suggest .prompt-caption{width:88vw;max-width:88vw}
- .suggest .prompt-caption h2{font-size:min(7.2vw,4.4svh)}
- .suggest .prompt-caption p{width:100%;max-width:95%}
+ .suggest :is(.prompt-caption,.demo-caption){width:88vw;max-width:88vw}
+ .suggest :is(.prompt-caption,.demo-caption) h2{font-size:min(7.2vw,4.4svh)}
+ .suggest :is(.prompt-caption,.demo-caption) p{width:100%;max-width:95%}
 }
 .steps.on-film button{color:#fffd;border-color:#fff3;background:#13192938;backdrop-filter:blur(13px)}
 .steps.on-film button[aria-current]{background:#ffffff1f;color:#fff}

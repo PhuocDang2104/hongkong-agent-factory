@@ -11,8 +11,8 @@ description: Chỉnh trang chủ ATOMS, hiệu ứng cuộn, cảnh laptop, Prom
 
 1. Đặt tiếng Anh làm mặc định trong `index.html`. Đồng bộ tiếng Việt ở `templates`, `setLanguage`, `setTask` và `setReview` trong `landing/app.js`. Dùng cách viết tự nhiên, giữ tên ATOMS, Bob the Agent, AI agent, workflow và prompt.
 2. Giải thích dữ liệu đến từ dịch vụ người dùng kết nối, nhật ký hoạt động và quyền xem màn hình. Trang demo chỉ mô tả các quyền này. Không yêu cầu quyền truy cập thật hoặc gửi prompt ra mạng. Gán nội dung người dùng bằng `textContent`.
-3. Giữ chung một dòng thời gian cho nút, cuộn, cảm ứng và bàn phím. Các mốc lần lượt là trang đầu `0`, kết nối `0.5`, gợi ý chủ động `1`, xác nhận prompt `1.5`, workflow `2`, Bob `3`, kết thúc `4` và bốn trụ cột `5`.
-4. Trong cảnh gợi ý, giữ hiệu ứng nhấn của **View workflow** và trỏ nút tới `data-go="1.5"`. Camera giữ nguyên khi `createPromptWipe` đổi nội dung trên màn hình laptop. Chỉ nút xác nhận ở Prompt mới chuyển tiếp sang Workflow. Khi quay lại hoặc đổi ngôn ngữ, giữ yêu cầu người dùng đã sửa.
+3. Giữ chung một dòng thời gian cho nút, cuộn, cảm ứng và bàn phím. Các mốc lần lượt là trang đầu `0`, kết nối `0.5`, gợi ý chủ động `1`, xác nhận prompt `1.5`, làm mẫu bằng Skill Recorder `1.75`, workflow `2`, Bob `3`, kết thúc `4` và bốn trụ cột `5`.
+4. Trong Bước 01, **View workflow** mở prompt trên cùng laptop. **Yes, preview** chuyển sang cảnh Skill Recorder. Hai nút ghi màn hình và tải video chỉ để minh họa. Người xem cuộn, dùng bàn phím hoặc chọn Bước 02 để xem workflow. Khi quay lại hoặc đổi ngôn ngữ, giữ yêu cầu người dùng đã sửa.
 5. Chỉ cho phép tương tác với cảnh đang hiện bằng `inert`. Cập nhật `aria-current` và nhãn truy cập khi thêm cảnh hoặc thay đổi điều hướng.
 
 ## Hình ảnh và chuyển động

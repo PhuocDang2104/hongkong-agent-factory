@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Skill Recorder trong Bước 01 · Bản local ngày 25/12/2026
+
+- Trang giới thiệu giữ ba bước. Bước 01 hiển thị lần lượt gợi ý của ATOMS, phần mô tả bằng lời và cảnh làm mẫu bằng Skill Recorder. Hai nút ghi màn hình và tải video chỉ minh họa. Người xem cuộn hoặc chọn Bước 02 để tiếp tục. Câu hỏi thường gặp nằm ngay sau phần giới thiệu sự kiện. Khối cài Mirror và mục liên quan trong menu đã được gỡ khỏi trang giới thiệu.
+- Đã kiểm tra bản landing độc lập bằng Playwright với Chromium trên máy local, ở chiều rộng 320, 390, 810, 1280, 1536 và 1920 px, cả tiếng Anh lẫn tiếng Việt. Hai nút không phản ứng với chuột hay cảm ứng. Đã kiểm tra điều hướng hai chiều, bàn phím, lưu nội dung prompt khi chuyển cảnh, giảm chuyển động, thay đổi lịch và chạy thử agent. Không phát hiện yêu cầu ra ngoài máy trong các tình huống này. Chưa chạy kiểm thử tích hợp trên máy chủ hoặc triển khai.
+
 ## Văn phòng 3D và tháp VNPT · 25/12/2026
 
 - Tăng đường kính thân tháp từ 36,8 lên 43,2 m. Hai sàn, các tầng kính và phần nối dùng cùng bán kính 21,6 m. Chiều cao tầng vẫn là 4,25 m. Sảnh, mái, cửa trượt, bậc thềm, đèn và đường đi bộ đã được căn lại theo mặt tiền.

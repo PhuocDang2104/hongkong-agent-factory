@@ -82,7 +82,6 @@
   <nav id="directory" aria-label="Menu" hidden>
     <button data-go="0.5" data-vi="Cách hoạt động">How it works</button>
     <button data-go="4" data-vi="Chủ quyền số">Sovereignty</button>
-    <a href="#mirror" data-vi="Cài Mirror">Set up Mirror</a>
   </nav>
 
   <main>
@@ -117,7 +116,7 @@
                     </div>
                     <div class="suggestion-actions prompt-decisions">
                       <button type="button" id="edit-request"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m15 5 4 4M4 16 17.3 2.7a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1L8 20l-5 1Z"/></svg>Edit request</button>
-                      <button type="button" id="accept-request">Yes, preview <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                      <button type="button" id="accept-request" data-go="1.75" aria-controls="demo-view">Yes, preview <svg aria-hidden="true"><use href="#arrow"/></svg></button>
                     </div>
                   </div>
                   <div class="prompt-editor" hidden>
@@ -132,6 +131,25 @@
                     </div>
                   </div>
                 </form>
+                <div id="demo-view" inert>
+                  <div class="recorder-intro">
+                    <img src="/landing/assets/skill-recorder.svg" width="156" height="108" alt="">
+                    <div>
+                      <h3 id="recorder-title">Skill Recorder</h3>
+                      <p data-vi="Tạo workflow từ những thao tác bạn làm mẫu.">Turn your steps into a reusable workflow.</p>
+                    </div>
+                  </div>
+                  <div class="suggestion-actions recorder-actions">
+                    <button type="button" id="demo-record" disabled>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 5-3q1-.6 1 .6v8.8q0 1.2-1 .6l-5-3z"/></svg>
+                      <span data-vi="Ghi màn hình">Record screen</span>
+                    </button>
+                    <button type="button" id="demo-upload" disabled>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13.5.9 4.5 4.5 0 0 1-.5 9M12 21V10m-4 4 4-4 4 4"/></svg>
+                      <span data-vi="Tải video lên">Upload video</span>
+                    </button>
+                  </div>
+                </div>
                 <canvas id="prompt-sweep" width="1160" height="580" aria-hidden="true"></canvas>
               </article>
             </div>
@@ -251,6 +269,10 @@
           <div class="caption prompt-caption">
             <h2 id="prompt-caption-title">Or you can tell ATOMS<br>what you want to optimize.</h2>
             <p>ATOMS checks the details with you first.</p>
+          </div>
+          <div class="caption demo-caption">
+            <h2 id="demo-caption-title">Or teach your agent<br>by example.</h2>
+            <p>Record your screen or upload a video of the task.</p>
           </div>
         </section>
         <section class="panel build" aria-label="Build a workflow" inert>
@@ -377,32 +399,6 @@
         </div>
       </div>
     </section>
-    <section class="mirror" id="mirror" aria-labelledby="mirror-title">
-      <div class="mirror-intro">
-        <h2 id="mirror-title"><span data-vi="Để ATOMS học">Let ATOMS learn</span> <span data-vi="cách bạn làm việc.">how you work.</span></h2>
-        <p data-vi="Mirror tìm việc lặp lại để gợi ý agent. Bạn chọn khi nào ghi. Chỉ khi bạn yêu cầu AI phân tích, ATOMS mới gửi bản tổng hợp gồm mã phân loại và số liệu.">Mirror finds repeated work and suggests an agent. You decide when to record. ATOMS sends category codes and totals for AI analysis only when you ask.</p>
-        <a class="mirror-go" href="/?view=mirror-setup"><span data-vi="Cài Mirror">Set up Mirror</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
-        <small data-vi="Cần Chrome trên Mac hoặc Windows. Mất khoảng một phút.">Needs Chrome on a Mac or Windows PC. Takes about a minute.</small>
-      </div>
-      <div class="mirror-parts">
-        <article>
-          <h3 data-vi="Tiện ích Chrome">Chrome extension</h3>
-          <ol>
-            <li><a href="/mirror/ATOMS-Mirror-Chrome.zip" download data-vi="Tải file ZIP">Download the ZIP</a></li>
-            <li><span data-vi="Mở">Open</span> <code>chrome://extensions</code> <span data-vi="rồi bật Chế độ dành cho nhà phát triển (Developer mode).">and turn on Developer mode.</span></li>
-            <li data-vi="Kéo file ZIP thả vào trang đó. Không cần giải nén.">Drag the ZIP onto that page. There is nothing to unzip.</li>
-          </ol>
-        </article>
-        <article>
-          <h3><span data-vi="Module cho máy tính">Desktop module</span> <small data-vi="Không bắt buộc">Optional</small></h3>
-          <p data-vi="Cho Mirror biết bạn dùng Excel, Word, Zalo hay Teams trong bao lâu.">Tells Mirror how long you use Excel, Word, Zalo or Teams.</p>
-          <ul>
-            <li><b>Windows</b> <a href="/mirror/ATOMS-Mirror-Windows.cmd" download data-vi="Tải file cài đặt">Download the installer</a><span data-vi=", rồi mở file.">, then open it.</span></li>
-            <li><b>Mac</b> <span data-vi="Dán một lệnh vào Terminal. Lệnh có sẵn trong">Paste one command into Terminal. It is in the</span> <a class="mirror-guide" href="/?view=mirror-setup" data-vi="trang hướng dẫn">setup guide</a>.</li>
-          </ul>
-        </article>
-      </div>
-    </section>
     <section class="faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-intro">
         <div class="faq-bob" aria-hidden="true"></div>
@@ -412,7 +408,7 @@
         <div class="faq-item">
           <h3><button type="button" aria-expanded="false" aria-controls="faq-create" data-vi="Làm sao để tạo AI agent đầu tiên?">How do I create my first AI agent?</button></h3>
           <div class="faq-answer" id="faq-create" aria-hidden="true">
-            <p><span data-vi="Hãy mô tả công việc bạn muốn giao cho agent hoặc chọn một workflow do ATOMS gợi ý. Sau đó, bạn xem lại từng bước, đặt lịch chạy và chọn những việc cần bạn phê duyệt.">Describe a task in your own words or start with a workflow ATOMS suggests. Review the steps, set a schedule and choose what needs your approval.</span></p>
+            <p><span data-vi="Chọn một gợi ý của ATOMS hoặc mô tả công việc bạn muốn giao cho agent. Làm mẫu một lần để ATOMS học theo, rồi xem lại workflow, đặt lịch chạy và chọn những việc cần bạn phê duyệt.">Choose a suggestion or describe a task. Show ATOMS how you do it once, then review the workflow, set a schedule and choose what needs your approval.</span></p>
           </div>
         </div>
         <div class="faq-item">
@@ -471,7 +467,7 @@
     <footer class="horizon-footer" id="footer">
       <div class="foot-about">
         <p data-vi="© 2026 ATOMS. Nền tảng tạo và triển khai AI agent cho công việc hằng ngày.">© 2026 ATOMS. An AI agent factory for everyday work.</p>
-        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này. Mirror chỉ ghi sau khi bạn cài và bấm bắt đầu.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen. Mirror only records after you install it and press start.</p>
+        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen.</p>
       </div>
       <div class="foot-sign">
         <button type="button" data-go="0" aria-label="ATOMS"><img src="/landing/assets/mark.svg" alt="">ATOMS</button>
@@ -484,6 +480,7 @@
       <button data-go="0.5" aria-label="Connect with ATOMS"></button>
       <button data-go="1" aria-label="Suggestion"></button>
       <button data-go="1.5" aria-label="Prompt"></button>
+      <button data-go="1.75" aria-label="Demonstration"></button>
       <button data-go="2" aria-label="Workflow"></button>
       <button data-go="3" aria-label="Agent"></button>
       <button data-go="4" aria-label="Bank controls"><span></span></button>
