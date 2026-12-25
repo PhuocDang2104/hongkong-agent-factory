@@ -100,9 +100,9 @@
                   <p>I noticed you repeat these steps, so I put together a workflow for you to review.</p>
                   <div class="suggestion-actions">
                     <div class="preview-flow" aria-hidden="true">
-                      <span data-icon="calendar"></span><svg><use href="#arrow"/></svg>
-                      <span data-icon="source"></span><svg><use href="#arrow"/></svg>
-                      <span data-icon="task"></span>
+                      <span data-icon="outlook"></span><svg><use href="#arrow"/></svg>
+                      <span data-icon="excel"></span><svg><use href="#arrow"/></svg>
+                      <span data-icon="teams"></span>
                     </div>
                     <button type="button" data-go="1.5" aria-controls="prompt-view">View workflow <svg><use href="#arrow"/></svg></button>
                   </div>
@@ -134,8 +134,8 @@
                 <canvas id="prompt-sweep" width="1160" height="580" aria-hidden="true"></canvas>
               </article>
             </div>
-            <div aria-hidden="true" class="insight bank-rule"><span data-icon="pdf"></span><div><small>Work apps</small><b>Connected</b></div></div>
-            <div aria-hidden="true" class="insight routine"><span data-icon="calendar"></span><div><small>Activity</small><b>Repeated steps</b></div></div>
+            <div aria-hidden="true" class="insight bank-rule"><span data-icon="powerpoint"></span><div><small>Work apps</small><b>Connected</b></div></div>
+            <div aria-hidden="true" class="insight routine"><span data-icon="outlook"></span><div><small>Activity</small><b>Repeated steps</b></div></div>
             <div aria-hidden="true" class="insight secure"><span data-icon="mark"></span><div><small>Access</small><b>You decide</b></div></div>
           </div>
         </div>
@@ -258,7 +258,7 @@
             <p>Choose when ATOMS runs and whether it should wait for your approval.</p>
           </div>
           <div class="flow" aria-label="Workflow">
-            <div class="node" data-icon="calendar">
+            <div class="node" data-icon="outlook">
               <span>
                 <small>Schedule</small>
                 <label for="schedule" class="sr-only">Choose when the agent runs</label>
@@ -274,9 +274,9 @@
               </span>
             </div>
             <div class="wire"></div>
-            <div class="node" data-icon="source"><span><small>Sources</small>Read selected data</span></div>
+            <div class="node" data-icon="excel"><span><small>Sources</small>Read selected data</span></div>
             <div class="wire"></div>
-            <div class="node" data-icon="task"><span><small>Tasks</small>Run your steps</span></div>
+            <div class="node" data-icon="teams"><span id="workflow-task"><small>Tasks</small>Run your steps</span></div>
             <div class="wire"></div>
             <label class="node" data-icon="mark"><span><small>Approval</small>Wait for approval</span><input id="approval" type="checkbox" role="switch" checked></label>
           </div>

@@ -1,8 +1,6 @@
 // App emblems and individual examples on the orbiting panes.
 const officeTile=(letter,color)=>'<rect x="1" y="8" width="16" height="16" rx="1.8" fill="'+color+'"/><text x="9" y="20" font-family="Arial" font-size="11" font-weight="700" text-anchor="middle" fill="white">'+letter+'</text>';
 const icons={
- source:'<path d="M2 8q0-3 3-3h8l3 4h11q3 0 3 3v13q0 2-3 2H5q-3 0-3-3Z" fill="#1856dd"/><path fill="#4e93ff" d="M2 12h28v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z"/><path fill="none" stroke="#fff" stroke-width="2" d="M8 18h12M8 22h8"/>',
- task:'<path fill="#7556ef" d="M19 2 4 18h10l-2 12 16-18H17Z"/><path fill="#a07fff" d="M19 2 4 18h10Z"/>',
  gmail:'<path d="M3 8v18h5V12m21-4v18h-5V12" fill="#4285f4"/><path d="M29 8v18h-5V12" fill="#34a853"/><path fill="#ea4335" d="M3 7q0-3 4-1l9 7L25 6q4-2 4 1v5L16 22 3 12z"/><path fill="#fbbc04" d="M24 7l2-1q3-2 3 2v4l-5 4z"/><path fill="#c5221f" d="M8 7 6 6Q3 4 3 8v4l5 4z"/>',
  drive:'<path d="M11 3h10l10 18H21z" fill="#fbbc04"/><path d="M1 21 11 3l5 9-10 17z" fill="#00ac47"/><path d="M1 21h30l-5 8H6z" fill="#4285f4"/><path d="M11 3h10l-5 9z" fill="#188038"/><path d="M1 21h10l-5 8z" fill="#0066da"/><path d="M21 21h10l-5 8z" fill="#ea4335"/>',
  calendar:'<path fill="#4285f4" d="M3 3h26v20H3z"/><path fill="#34a853" d="M3 23h20v6H3z"/><path fill="#fbbc05" d="M23 3h6v20h-6z"/><path fill="#ea4335" d="M23 23h6l-6 6z"/><path fill="#fff" d="M9 9h14v14H9z"/><text x="16" y="20" font-size="11" font-weight="600" fill="#4285f4" font-family="Arial" text-anchor="middle">31</text>',

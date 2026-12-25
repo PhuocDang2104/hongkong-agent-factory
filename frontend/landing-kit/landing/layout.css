@@ -370,7 +370,7 @@ body.film header .languages{box-shadow:0 1px 10px #0002}
  #studio{background:linear-gradient(white 35%,#161b28 70%)}
  #set{mask-image:linear-gradient(transparent,#000 11%,#000 84%,transparent)}
  .insight{font-size:27px}
- .bank-rule{left:9%;top:21%}.routine{right:5%;top:52.4%}.secure{left:5%;top:52%}
+ .bank-rule{left:9%;top:21%}.routine{right:5%;top:55.5%}.secure{left:5%;top:55.5%}
  #studio:after{mask-image:none;background:linear-gradient(0deg,#080f1bbb,transparent 31%)}
  body.film header .glass{background:#fafafac9;border-color:#171e2914;color:#17181b}
  body.film .brand-mark{filter:invert(1)}

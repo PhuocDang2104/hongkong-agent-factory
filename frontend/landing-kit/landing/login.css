@@ -48,8 +48,9 @@
   background:radial-gradient(ellipse,#3666ca2c,transparent 68%);filter:blur(5px)
 }
 .account-content{
-  --radius:14px;
-  width:clamp(370px,30vw,420px);justify-self:center;margin-right:14%;
+  --radius:14px;--provider-height:40px;
+  /* Match the maximum width of the button rendered by Google. */
+  width:max(370px,30vw);max-width:400px;justify-self:center;margin-right:14%;
   font:400 16px/1.4 var(--tour-font);letter-spacing:-.02em
 }
 .account-content [hidden]{display:none}
@@ -61,7 +62,7 @@
   margin:0 0 28px -.045em;text-wrap:balance
 }
 html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
-.shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px}
+.shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px;text-wrap:balance}
 .field-heading{display:flex;align-items:center;justify-content:space-between;min-height:22px;margin-bottom:7px}
 .field-heading label{font-size:14px;font-weight:520;color:var(--label)}
 .field-heading #restore{font-size:13px;gap:5px;color:var(--blue);font-weight:470;position:relative}
@@ -99,18 +100,20 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
 .separator{display:flex;align-items:center;gap:1em;color:#777e8a;font-size:.86em;margin:.75em 0}
 .separator::before,.separator::after{content:"";height:1px;background:#e6e8ef;flex:1}
 .account-content .provider-option{
-  width:100%;border-radius:999px;display:grid;grid-template-columns:18px 1fr auto;padding-inline:1.4em;text-align:left;
-  cursor:not-allowed;color:#656b76;border:1px solid #e1e5ec;background:#fafbfc;
-  opacity:1;scale:1;font:400 clamp(14px,1vw,16px)/1.2 Arial,sans-serif;
-  letter-spacing:-.015em;height:calc(clamp(16px,1.08vw,18px) * 2.75);gap:.72em
+  width:100%;min-height:var(--provider-height);border-radius:999px;padding:2px 12px;
+  display:grid;grid-template-columns:18px minmax(0,1fr) auto minmax(max-content,1fr);gap:8px;
+  cursor:not-allowed;color:#656b76;border:1px solid #e1e5ec;background:#f8f9fb;
+  opacity:1;scale:1;font:500 14px/1.2 var(--tour-font);letter-spacing:-.01em
 }
-.provider-option+.provider-option{margin-top:.55em}
+.provider-option+.provider-option{margin-top:10px}
 .account-content .provider-option[hidden]{display:none}
-.google-button{display:grid;justify-items:center;align-items:center;height:44px;color-scheme:light}
-.google-privacy{margin:.9em 0 0;font-size:12.5px;line-height:1.4;color:#626b7a;text-align:center}
+.google-button{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;height:var(--provider-height);color-scheme:light}
+.google-privacy{margin:12px 0 0;font-size:12.5px;line-height:1.45;text-align:center}
 .google-privacy a{color:var(--blue);text-decoration:underline;text-underline-offset:.17em}
-.provider-option svg{width:18px;height:18px}
-.provider-option .availability{color:#626b7a;background:#edf0f4;padding:.32em .64em;border-radius:999px;font-size:.82em;white-space:nowrap}
+.provider-option svg{width:17px;height:17px;justify-self:center}
+/* Center the label like Google's, letting the status take space on narrow forms. */
+.provider-option svg+span{grid-column:3;white-space:normal;text-wrap:balance}
+.provider-option .availability{justify-self:end;color:#586273;background:#e9edf3;padding:4px 8px;border-radius:999px;font-size:11px;white-space:nowrap}
 @media(max-width:1000px){
   .account-layout{grid-template-columns:50% 50%}
   .orbit-art{width:min(52vw,78svh)}
@@ -128,7 +131,8 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   }
   .orbit-art{width:clamp(84px,100svh - 732px,155px);margin:0 auto .7em}
   .orbit-shadow{bottom:0}
-  .account-content{margin:0;width:min(100%,410px)}
+  .account-content{margin:0;width:100%}
+  .shared-account-note{text-align:center}
   .account-content h1{font-size:clamp(32px,9.4vw,44px);margin:0 0 24px;text-align:center}
   html[lang=vi] .account-content h1{font-size:clamp(27px,8.1vw,40px)}
 }
@@ -141,7 +145,10 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
 @media(max-width:370px){
   .account-layout{padding-inline:16px}
   .field-heading #restore{font-size:12px}
-  .account-content .provider-option{font-size:13px;gap:.55em;padding-inline:1em}
+}
+@media(max-width:400px){
+  .account-content .provider-option{font-size:13px}
+  .provider-option .availability{padding-inline:6px;font-size:10.5px}
 }
 @media(max-height:768px),(max-width:780px) and (max-height:825px){
   .account-content h1{margin-bottom:18px}
