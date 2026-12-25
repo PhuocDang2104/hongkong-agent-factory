@@ -197,6 +197,31 @@ def tools(context):
     ])
 
 
+EXTEND = """Only when building a reusable agent over a built-in sample table:
+1. First reuse an approved transformation in skills.generated if it does the exact job, via
+reuse_extension. Otherwise use prepare_table for ordinary arithmetic, comparisons, missing-field
+partitioning, joins, sorting, aggregation and projection. Use the invoice playbook for a simple delta.
+2. If a required per-row calculation or string transformation cannot be expressed by existing steps
+(e.g. conditional labels, custom rounding, piecewise formulas or parsing codes), use prepare_extension.
+This is a real Factory capability. Do not turn the task into a manual tracker or a keyword filter.
+Generate a reusable contract, NOT code. Use table-analysis, one new column with a short ASCII ID,
+the minimal source inputs and exact semantics including units, rounding and boundaries in purpose.
+Provide 3-6 independent small synthetic tests including boundary values and at least two distinct
+expected results. Use plain strings for values, numbers without separators. Validate the arithmetic.
+No external reads, messages, arbitrary scripts, credentials or changing permissions. If critical
+rules are missing, clarify first. Do not invent a data source, connection, test success or approval.
+3. The new or reused step runs after missing-field partitioning, before design.steps. Only specify
+the REMAINING steps, typically select with the requested original columns and new field. Do not
+recompute the new column. The user must review and approve the code before it can be used. Return
+a short reply in the user's language. For a direct request keep brief=$request. If the sandbox
+cannot validate the candidate, explain the failure and ask for a correction, do not silently
+substitute a simpler task or offer a regular ready brief for the unsupported calculation."""
+
+
+def record(**fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
 def table_tools(context, source):
     if not context.get("discovery") or "skills" not in context:
         return []
@@ -210,12 +235,24 @@ def table_tools(context, source):
     typed = item | {"properties": item["properties"] | {"skill": options(*steps)}}
     fields = {"business": options(*names), "title": STRING, "source": source,
               "required": {"type": "array", "items": STRING}, "steps": STEPS | {"items": typed}}
-    return [function("prepare_table", "For new agents over synthetic ATOMS tables including invoices vs POs. "
-                     "Provide a complete ordered program, excluding implicit read and output. "
-                     "Return a short reply and the full brief or $request. No real writes.",
-                     reply=STRING, brief=STRING,
-                     design={"type": "object", "properties": fields, "required": list(fields),
-                             "additionalProperties": False})]
+    design = record(**fields)
+    tools = [function("prepare_table", "For new agents over synthetic ATOMS tables including invoices vs POs. "
+                      "Provide a complete ordered program, excluding implicit read and output. "
+                      "Return a short reply and the full brief or $request. No real writes.",
+                      reply=STRING, brief=STRING, design=design)]
+    if "generated" in context["skills"]:
+        strings = {"type": "array", "items": STRING}
+        case = record(inputs=strings, expected=STRING)
+        contract = record(name=STRING, purpose=STRING, inputs=strings, output=STRING,
+                          kind=options("text", "number"), examples={"type": "array", "items": case})
+        tools.append(function("prepare_extension", "Generate and sandbox one missing pure column transformation. "
+                              "Examples use inputs in contract.inputs order. No writes or approval.",
+                              reply=STRING, brief=STRING, design=design, contract=contract))
+        ids = [item["id"] for item in context["skills"]["generated"]]
+        if ids:
+            tools.append(function("reuse_extension", "Reuse an approved skill with the same meaning and schema.",
+                                  id=options(*ids), reply=STRING, brief=STRING, design=design))
+    return tools
 
 
 def encode(data):
@@ -245,6 +282,8 @@ class SolConversation:
         demo = context.get("workspace_demo")
         instructions = "\n\n".join([BASE, DISCOVERY if context.get("discovery") else RECORDER,
                                     BOUNDARIES.format(memory=DEMO if demo else MEMORY)])
+        if "generated" in context.get("skills", {}):
+            instructions += "\n\n" + EXTEND
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
         calls = 0
@@ -272,7 +311,7 @@ class SolConversation:
             action = actions[0]
             args = json.loads(action["arguments"])
             result = invoke(action["name"], args) if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"}
-            if action["name"] in ("prepare_query", "prepare_table") and "reply" in result:
+            if action["name"] in ("prepare_query", "prepare_table", "prepare_extension", "reuse_extension") and "reply" in result:
                 # The validated question and answer chips must describe the same decision.
                 return result["reply"]
             # Forward opaque reasoning only within this call. Never return or persist it.

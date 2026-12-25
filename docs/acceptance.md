@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Factory viết và kiểm thử kỹ năng thực thi · 26/12/2026
+
+- Bản thử `a40a9e11b8ab1f56975eec86f17878539578dca044bf8733cec038baf101533c` trên `phuoc-web-vm`, cổng SSH 8104. Dựng qua `scripts/vnpt-gcp`. Chỉ cập nhật stack `vnpt-factory-test`. Không đổi database, dịch vụ danh mục mẫu, production hoặc website gốc.
+- Chromium và Sol thật tạo ba kỹ năng mới trên dữ liệu mô phỏng. Pip chọn `prepare_extension`, người thử xem mã, duyệt đúng phiên bản và Factory trả về `TESTED`. Mỗi ca so sánh từng dòng với phép tính độc lập, chạy lại sau khi tải lại trang. Đạt cả 18 dòng ở mỗi lượt, không ghi nhận lỗi JavaScript.
+- Ca tiếng Việt phân loại thời gian xác nhận ở hai ngưỡng 10 và 20 phút, đạt 5 ví dụ. Tạo agent thứ hai với `reuse_extension` để lấy riêng sự cố trễ, trả về INC-004. Ca tiếng Anh trên màn hình 390 px chuyển chuỗi mã PO thành nhãn, giữ số 0 đầu, đạt 4 ví dụ. Ca tính phí lũy tiến trên số tiền mẫu đạt 5 ví dụ. Ba ca đều đạt ngay lần viết đầu.
+- Thử riêng vòng sửa lỗi bằng cách cung cấp bản đầu có chủ đích dùng dấu lớn hơn hoặc bằng. Ca bằng 15 thất bại. Sol thật dùng phản hồi của worker sửa thành lớn hơn và đạt đủ 4 ví dụ cố định. Bản này sau đó bị từ chối. Trong một ca khác, bấm **Từ chối** trên trình duyệt không tạo dự án hay đưa kỹ năng vào thư viện. Kiểm tra hồi quy hóa đơn đi theo các bước có sẵn, vẫn chỉ có PO-008 lệch +80.000 VND.
+- 367 bài kiểm thử backend (unit, contract và Recorder), 371 Vitest, Ruff, ESLint cho nhóm tệp liên quan, TypeScript và build đạt. Bao gồm chặn dùng trước duyệt, phiên khác, đổi digest, đổi quyết định, import, vòng lặp, truy cập tệp, giới hạn hai lần sửa và chạy bộ dữ liệu thay đổi. Worker chạy dưới UID 12001 với mạng none, filesystem chỉ đọc trừ vùng socket, giới hạn 160 MiB và không gắn secrets.
+- Bằng chứng trên VM ở `evidence/workspace-public/a40a9e11b8ab1f56975eec86f17878539578dca044bf8733cec038baf101533c/{extension-0,extension-1,extension-2,ex-reject,ex-standard}` và `qa/workspace-public-biz-repair-real.log`.
+
 ## Pip, kỹ năng nghiệp vụ và Factory trên 8104 · 26/12/2026
 
 - Nhánh `codex/pip-business-skills`, nền `83354e2`. Đã dựng và chạy trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Web, API và Recorder của `vnpt-factory-test` dùng bản thử `b5d19bab23072330cb725eada7a2779263b6b6aff4914f3ad4c702d7eee67c25`. Giữ nguyên DB và danh mục mẫu. Cổng SSH 8104 trả 200, API lưu agent riêng trả 404, yêu cầu ghi khác origin trả 403. Không phát hành production.

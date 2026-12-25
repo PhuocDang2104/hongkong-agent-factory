@@ -5,7 +5,13 @@ export type TableApproval = {
   design:{business:string;title:string;source:string;required:string[];steps:{skill:string;args:string[]}[]}
   digest:string
 }
+export type GeneratedSkill = {
+  id:string;hash:string;code:string;failures:string[];actual:(string|number)[]
+  contract:{name:string;purpose:string;inputs:string[];output:string;kind:'text'|'number'
+    examples:{inputs:string[];expected:string}[]}
+}
 export type TableReview = {
+  generated?:GeneratedSkill;reused?:string
   approval:TableApproval;total:number;count:number;exceptions:number;columns:string[]
   example:Record<string,string|number>[]
 }

@@ -40,12 +40,19 @@ class CanvasQuestion(Model):
 
 
 class PipProjects:
-    def __init__(self, learning, advisor, factory, tables):
+    def __init__(self, learning, advisor, factory, tables, extensions=None):
+        self.extensions = extensions
         self.tables = tables
         self.learning = learning
         self.advisor = advisor
         self.factory = factory
         self.completed = OrderedDict()
+
+    def _catalog(self, session, design):
+        catalog = self.learning.catalog()
+        if self.extensions:
+            return self.extensions.bind_approved(session, catalog, design)
+        return catalog
 
     def build(self, session, body: Brief):
         key = (session, body.project)
@@ -53,7 +60,7 @@ class PipProjects:
         if not brief:
             raise ValueError("Empty brief")
         with self.learning.budget(session):
-            review = self.tables.prepare(self.learning.catalog(), body.approval.design, brief,
+            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, brief,
                                          body.language, body.approval.digest) if body.approval else None
             fingerprint = digest([brief, body.input_reports, body.language, review and review.approval.digest])
             with self.learning.lock:
@@ -83,7 +90,7 @@ class PipProjects:
 
     def run_table(self, session, body: TableRun):
         with self.learning.budget(session):
-            review = self.tables.prepare(self.learning.catalog(), body.approval.design, mask(body.brief.strip()),
+            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, mask(body.brief.strip()),
                                          body.language, body.approval.digest)
             return review.run(body.digest, body.batch)
 
@@ -97,8 +104,8 @@ class PipProjects:
         with self.learning.budget(session):
             view = context(question, "", items)
             if body.table:
-                catalog = self.learning.catalog()
                 approval = body.table
+                catalog = self._catalog(session, approval.design)
                 self.tables.prepare(catalog, approval.design, mask(body.goal.strip()), body.lang, approval.digest)
                 view["workflow"].update(table_plan=approval.design.model_dump(),
                                         catalog=registry(catalog)["execution"]["sheet"])

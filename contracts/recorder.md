@@ -217,6 +217,17 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   TESTED graph. POST /api/pa/learn/project/run rebinds to the current synthetic edition
   and verifies the tested digest before executing. This path cannot write to connectors.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
+* A missing per-row transformation on a synthetic table can start an Execution Skill
+  proposal when the isolated worker is configured. Pip specifies typed columns, one new
+  field and at least three distinct input/output examples before a separate writer sees
+  the goal. Test the code against those fixed examples and both sample batches. Allow
+  two repairs, then stop. No generated code is evaluated inside the PA service.
+* The review shows the code, tests and repair history. POST /api/pa/learn/skills/decision
+  accepts only an opaque candidate ID, the reviewed digest and approve or reject.
+  A candidate is scoped to the originating Recorder session, expires after 30 minutes
+  and cannot be executed by a user project before approval. Only a version approved in
+  this session can be reused. Runs verify the same artifact and continue to use the
+  isolated worker. Do not grant network access, connector credentials or arbitrary imports.
 * Create agent submits the reviewed, masked brief to `POST /api/pa/learn/project` with
   a project UUID, locale and supported input modes. The shared Factory build graph checks
   the proposed Studio workflow in a sandbox through TESTED. This action authorizes a draft

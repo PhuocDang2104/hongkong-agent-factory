@@ -26,7 +26,7 @@ type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
   memory:Note|null;proposal:Offer|null;discovery?:Discovery|null
 }
-export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string}
+export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
 type Thread = {id:string;turns:ChatTurn[];updatedAt:number}
 type Library = {selected:string;threads:Thread[];notes:string[]}
 const week=7*24*60*60*1000
@@ -272,6 +272,26 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   function createAgent(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){
     if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
       ||busy||abort.current||key!==conversationKey())return
+    if(turn.discovery.review?.generated){
+      if(brief.trim()!==turn.discovery.brief)return
+      return decideSkill(turn,'approve',()=>transfer(turn,brief,open))
+    }
+    transfer(turn,brief,open)
+  }
+  function decideSkill(turn:ChatTurn,decision:'approve'|'reject',after:()=>void){
+    const review=turn.discovery?.review
+    const skill=review?.generated
+    if(!review||!skill||turn!==turns.at(-1))return
+    return command('skill',async signal=>{
+      await request('learn/skills/decision',{id:skill.id,digest:review.approval.digest,decision},signal)
+      if(!signal.aborted&&key===conversationKey())after()
+    })
+  }
+  function rejectSkill(turn:ChatTurn){
+    return decideSkill(turn,'reject',()=>change(turns.map(x=>x===turn?{...x,discovery:null,skillRejected:true}:x)))
+  }
+  function transfer(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){
+    if(!turn.discovery)return
     try{
       const project=preparePipProject(thread.id,turn.id,brief,turn.discovery.review?.approval)
       change(turns.map(item=>item===turn?{...item,
@@ -293,7 +313,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,createAgent,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

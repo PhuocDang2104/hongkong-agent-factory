@@ -87,6 +87,128 @@ def program(source, *operations):
     return Program(source=source, steps=[{"skill": op, "args": list(args)} for op, *args in operations])
 
 
+@pytest.fixture
+def isolated_worker(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    from factory.adapters import skill_worker, skill_sandbox
+
+    class Worker:
+        def evaluate(self, code, rows):
+            data = json.dumps({"code": code, "rows": rows}).encode()
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", str(Path(skill_worker.__file__)), "--child"],
+                                    input=data, cwd=tmp_path, env={}, capture_output=True, timeout=3, check=True)
+            body = json.loads(result.stdout)
+            if "error" in body:
+                raise skill_sandbox.SandboxError(body["error"])
+            return body["values"]
+
+    return Worker()
+
+
+@pytest.mark.parametrize("expr", ["import os", "return open('data')", "while True: pass",
+                                  "return row.clear()", "return 'x' * 100", "return [1, 2]"])
+def test_sandbox_rejects_unsupported_operations(isolated_worker, expr):
+    with pytest.raises(ValueError):
+        isolated_worker.evaluate("def transform(row):\n    " + expr, [{"amount": 21}])
+
+
+@pytest.mark.parametrize("approve", [True, False])
+def test_generated_skill_repairs_once_then_requires_exact_approval(
+        catalog, isolated_worker, tmp_path, monkeypatch, approve):
+    from factory.adapters.skill_store import SQLiteSkillStore
+    from factory.application.services.extensions import Extensions
+    from factory.entrypoints import recorder
+
+    attempts = []
+
+    class Writer:
+        def write(self, spec, previous, error, timeout):
+            assert "examples" not in spec and timeout > 0
+            attempts.append((previous, error))
+            if not previous:
+                return "def transform(row):\n    return 'late'"
+            assert "Example" in error
+            return "def transform(row):\n    return 'late' if row['acknowledged'] > 15 else 'ok'"
+
+    extensions = Extensions(Writer(), isolated_worker, SQLiteSkillStore(tmp_path / "queue.sqlite"))
+    monkeypatch.setattr(recorder, "extensions", extensions)
+    monkeypatch.setattr(conversation, "extensions", extensions)
+    monkeypatch.setattr(recorder.projects, "extensions", extensions)
+    client, other = pa_client(), pa_client()
+    design = {"business": "table-analysis", "source": "incidents", "required": [], "title": "SLA",
+              "steps": [{"skill": "select", "args": ["code", "sla"]}]}
+    contract = dict(name="Label SLA", purpose="Over 15 minutes means late.", inputs=["acknowledged"],
+                    output="sla", kind="text", examples=[dict(inputs=[x], expected=y)
+                    for x, y in [("0", "ok"), ("15", "ok"), ("16", "late")]])
+
+    def propose(data, invoke):
+        existing = data["skills"]["generated"]
+        action, config = ("reuse_extension", {"id": existing[0]["id"]}) if existing else (
+            "prepare_extension", {"contract": contract})
+        return invoke(action, config | dict(design=design, brief="$request", reply="Preview"))["reply"]
+
+    monkeypatch.setattr(conversation.model, "reply", propose)
+    body = {"message": "Build a report for the sample incidents.", "locale": "en",
+            "view": {"page": "assistant", "discovery": True}}
+    review = client.post(BASE + "chat", json=body).json()["discovery"]["review"]
+    candidate = review["generated"]
+    assert len(attempts) == 2 and len(candidate["failures"]) == 1
+    assert candidate["actual"] == ["ok", "ok", "late"]
+    project = dict(project=str(uuid4()), brief=body["message"], approval=review["approval"], language="en")
+    assert client.post(BASE + "project", json=project).status_code == 409
+    decision = dict(id=candidate["id"], digest=review["approval"]["digest"],
+                    decision="approve" if approve else "reject")
+    endpoint = BASE + "skills/decision"
+    assert client.post(endpoint, json=decision | {"digest": "0" * 64}).status_code == 409
+    assert other.post(endpoint, json=decision).status_code == 409
+    assert client.post(endpoint, json=decision | {"code": "different"}).status_code == 422
+    assert client.post(endpoint, json=decision).status_code == 200
+    assert client.post(endpoint, json=decision).status_code == 200
+    assert client.post(endpoint, json=decision | {"decision": "reject" if approve else "approve"}).status_code == 409
+    if not approve:
+        assert client.post(BASE + "project", json=project).status_code == 409
+        assert client.get(BASE + "skills").json()["generated"] == []
+        return
+    factory = client.post(BASE + "project", json=project).json()["factory"]
+    assert factory["phase"] == "TESTED" and "def transform" not in str(factory)
+    run = dict(brief=body["message"], language="en", approval=factory["table"], digest=factory["digest"])
+    assert other.post(BASE + "project/run", json=run).status_code == 409
+    for batch in ("sample", "changed"):
+        rows = client.post(BASE + "project/run", json=run | {"batch": batch}).json()
+        assert [r["sla"] for r in rows["rows"]] == [
+            "late" if r["acknowledged"] > 15 else "ok" for r in rows["values"]["step0"]]
+    reused = client.post(BASE + "chat", json=body).json()["discovery"]["review"]
+    assert reused["reused"] == "Label SLA" and len(attempts) == 2
+
+
+def test_generated_skill_stops_after_two_repairs(catalog, isolated_worker, tmp_path):
+    from time import monotonic
+    from factory.adapters.skill_store import SQLiteSkillStore
+    from factory.application.services.extensions import Extensions
+    from factory.domain.generated_skill import SkillContract
+    from factory.domain.projects import TableDesign
+
+    class Writer:
+        calls = 0
+
+        def write(self, *args):
+            self.calls += 1
+            return "def transform(row):\n    return -1"
+
+    writer = Writer()
+    service = Extensions(writer, isolated_worker, SQLiteSkillStore(tmp_path / "saved.sqlite"))
+    plan = TableDesign(source="incidents", title="Label", business="table-analysis", steps=[], required=[])
+    contract = SkillContract(name="Label", purpose="Return rounded hours", inputs=["acknowledged"],
+                             output="hours", kind="number",
+                             examples=[{"inputs": [str(60*i)], "expected": str(i)} for i in range(3)])
+    with pytest.raises(ValueError, match="SKILL_TESTS_FAILED"):
+        service.propose("demo", catalog, plan, "Test", "en", None, contract, monotonic() + 60)
+    assert writer.calls == 3 and service.available("demo", catalog) == []
+
+
 def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog, monkeypatch):
     client = pa_client()
     rows = catalog["tables"]["orders"]["rows"]

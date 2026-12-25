@@ -18,7 +18,7 @@ from factory.application.services.teaching import Busy, Unavailable
 from factory.application.services.pip_projects import Brief, CanvasQuestion
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.bootstrap import (
-    browser_agents, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
+    browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
     teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
@@ -27,6 +27,7 @@ from factory.domain.workspace import Check, PlanInput
 from factory.application.services.supplier_demo import DemoAction, Locale, SupplierDemo
 from factory.application.services.skill_registry import registry
 from factory.domain.projects import TableRun
+from factory.domain.generated_skill import SkillDecision
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -46,8 +47,9 @@ supplier_demo = SupplierDemo(learning)
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
-conversation = pa_conversation(learning, agents)
-projects = pip_projects(learning)
+extensions = execution_extensions()
+conversation = pa_conversation(learning, agents, extensions)
+projects = pip_projects(learning, extensions)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -265,7 +267,19 @@ def build_project(session: Session, body: Brief):
 
 @app.get("/api/pa/learn/skills")
 def skill_registry(session: Session, input_reports: bool = False):
-    return registry(learning.catalog(), input_reports)
+    catalog = learning.catalog()
+    result = registry(catalog, input_reports)
+    if extensions:
+        result["generated"] = extensions.available(session, catalog)
+    return result
+
+
+@app.post("/api/pa/learn/skills/decision")
+def decide_skill(session: Session, body: SkillDecision):
+    if not extensions:
+        raise HTTPException(404, "SKILL_GENERATION_DISABLED")
+    extensions.decide(session, body)
+    return {"id": body.id, "decision": body.decision}
 
 
 @app.post("/api/pa/learn/project/run")

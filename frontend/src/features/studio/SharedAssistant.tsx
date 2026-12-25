@@ -150,6 +150,8 @@ function ToolUse({turn}:{turn:ChatTurn}){
   const labels:Record<string,string>={
     read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
     graph_details:t('Tra graph','Graph lookup'),read_connector:t('API mẫu','Sample API'),
+    prepare_table:t('Thử dữ liệu mẫu','Sample check'), prepare_extension:t('Viết và thử kỹ năng','Write and test skill'),
+    reuse_extension:t('Dùng kỹ năng đã duyệt','Approved skill'),
     propose_workflow:t('Kiểm tra bản nháp','Draft check')}
   return <div className="sol-sources">{tools.map((tool,i)=><small key={i}>
     {labels[tool.name]}{tool.source?' · '+nameOf(t,tool.source):''}
@@ -243,12 +245,13 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {turns.map((item,i)=><div className="sol-turn" key={item.id}>
         <p className="sol-user">{item.user}</p>
         <ToolUse turn={item}/>
+        {item.skillRejected&&<small>{t('Đã từ chối kỹ năng. Chưa tạo agent.','Skill rejected. No agent created.')}</small>}
         <div className="sol-answer"><ChatReply text={item.reply}/></div>
         {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
           {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
-            disabled={busy} reply={ask} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
+            disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
             <a className="sol-link pa-reopen" href={hub.resume.href}>

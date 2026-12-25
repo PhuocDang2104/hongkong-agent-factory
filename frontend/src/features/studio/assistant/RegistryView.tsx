@@ -11,6 +11,7 @@ type Registry={
   execution:{sheet:Record<string,{id:string;usage:string}>;studio:Record<string,string>}
   sources:Record<string,Record<string,string>>
   connectors:Record<string,string>
+  generated?:{id:string;name:string;source:string;inputs:string[];output:string;purpose:string}[]
 }
 
 export function RegistryView(){
@@ -35,6 +36,10 @@ export function RegistryView(){
   const studio=Object.entries(skills.execution.studio)
   return <section className="pip-skills">
     <h3>Pip · Factory</h3>
+    {!!skills.generated?.length&&<details open><summary>{t('Kỹ năng đã duyệt','Approved skills')} · {skills.generated.length}</summary>
+      <dl>{skills.generated.map(skill=><div key={skill.id}><dt>{skill.name}</dt>
+        <dd>{skill.source} · {skill.inputs.join(', ')} → {skill.output}</dd><dd>{skill.purpose}</dd>
+      </div>)}</dl></details>}
     <details><summary>{t('Kỹ năng nghiệp vụ','Business skills')} · {Object.keys(skills.business).length}</summary>
       <dl>{Object.entries(skills.business).map(([id,b])=><div key={id}>
         <dt>{names[id]??id}</dt><dd>{id} · v{b.version} · {b.runtime}</dd>

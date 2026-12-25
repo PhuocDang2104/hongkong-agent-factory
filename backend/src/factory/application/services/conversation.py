@@ -16,6 +16,7 @@ from factory.application.services.teaching import Learning, training_message, va
 from factory.application.services.skill_registry import registry
 from factory.application.services.workflow_assistant import mask as project_mask
 from factory.domain.projects import TableDesign
+from factory.domain.generated_skill import SkillContract
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
@@ -135,7 +136,10 @@ def preview_plan(catalog, proposal, old, message):
 
 
 class Tools:
-    def __init__(self, catalog, draft, visible, data, sources, tables):
+    def __init__(self, catalog, draft, visible, data, sources, tables, extensions=None, session=None):
+        self.extensions, self.session = extensions, session
+        self.deadline = monotonic() + 235
+        self.generation_started = False
         self.tables = tables
         self.catalog, self.draft, self.visible = catalog, draft, visible
         self.data, self.sources = data, sources
@@ -179,10 +183,18 @@ class Tools:
             ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
             self.note = note.model_dump()
             return {"awaiting_user_button": True, "preference": self.note}
-        if name in ("prepare_query", "prepare_table") and self.data["discovery"]:
+        if name in ("prepare_query", "prepare_table", "prepare_extension", "reuse_extension") and self.data["discovery"]:
             args = args.copy()
             design = None
-            if name == "prepare_table":
+            contract = key = None
+            if name == "prepare_extension":
+                ensure(self.extensions and not self.generation_started, "GENERATION_NOT_AVAILABLE")
+                contract = SkillContract.model_validate(args.pop("contract"))
+            if name == "reuse_extension":
+                key = args.pop("id")
+                ensure(self.extensions and any(x["id"] == key for x in self.data["skills"]["generated"]),
+                       "UNAPPROVED_SKILL")
+            if name != "prepare_query":
                 design = TableDesign.model_validate(args.pop("design"))
                 ensure(not {"stage", "choices"}.intersection(args), "INVALID_TABLE_OFFER")
                 args.update(stage="ready", choices=[])
@@ -194,6 +206,10 @@ class Tools:
             texts = [turn.brief, *turn.choices]
             if design:
                 texts.extend([design.title, *(v for step in design.steps for v in step.args)])
+            if contract:
+                texts.extend([contract.name, contract.purpose])
+                for ex in contract.examples:
+                    texts.extend([s for s in [*ex.inputs, ex.expected] if not s.replace(".", "").isdecimal()])
             for value in texts:
                 clean = training_message(value, self.catalog)
                 ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
@@ -201,8 +217,18 @@ class Tools:
             offer = turn.model_dump(exclude={"reply"})
             if design:
                 offer["brief"] = project_mask(turn.brief)
-                review = self.tables.prepare(self.catalog, design, offer["brief"], self.data["language"])
-                offer["review"] = review.preview()
+                if contract:
+                    contract.cases(self.catalog["tables"][design.source]["fields"])
+                    self.generation_started = True
+                    offer["review"] = self.extensions.propose(
+                        self.session, self.catalog, design, offer["brief"], self.data["language"], self.tables,
+                        contract, self.deadline)
+                elif key:
+                    offer["review"] = self.extensions.reuse(
+                        self.session, self.catalog, design, offer["brief"], self.data["language"], self.tables, key)
+                else:
+                    review = self.tables.prepare(self.catalog, design, offer["brief"], self.data["language"])
+                    offer["review"] = review.preview()
             self.discovery = offer
             return {"reply": turn.reply}
         if name == "propose_workflow" and not self.data["discovery"]:
@@ -227,7 +253,8 @@ class Pending:
 
 class Conversation:
     def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources,
-                 agents: SavedAgents | None = None, tables=None):
+                 agents: SavedAgents | None = None, tables=None, extensions=None):
+        self.extensions = extensions
         self.tables = tables
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
@@ -268,7 +295,9 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
-            tools = Tools(catalog, draft, visible, data, self.sources, self.tables)
+            if self.extensions and request.view.discovery:
+                data["skills"]["generated"] = self.extensions.available(session, catalog)
+            tools = Tools(catalog, draft, visible, data, self.sources, self.tables, self.extensions, session)
             answer = learning.provider(self.model.reply, data, tools.invoke)
             if saved:
                 current = self.agents.get(session, request.view.saved, receipt)

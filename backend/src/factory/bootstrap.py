@@ -167,19 +167,32 @@ def interactive_workspace(learning):
     return Workspace(learning, FactoryReplay())
 
 
-def pa_conversation(learning, agents=None):
+def execution_extensions():
+    import os
+    path = os.getenv("ATOMS_SKILL_SOCKET")
+    if not path:
+        return None
+    from .adapters.models.skill_writer import SolSkillWriter
+    from .adapters.skill_sandbox import UnixSandbox
+    from .adapters.skill_store import SQLiteSkillStore
+    from .application.services.extensions import Extensions
+    return Extensions(SolSkillWriter(), UnixSandbox(path),
+                      SQLiteSkillStore("/var/lib/pa-agents/skills.sqlite3"))
+
+
+def pa_conversation(learning, agents=None, extensions=None):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation
     from .application.services.conversation import Conversation
     from .sovereign.table_projects import TableProject
-    return Conversation(learning, SolConversation(), HttpSources(), agents, TableProject)
+    return Conversation(learning, SolConversation(), HttpSources(), agents, TableProject, extensions)
 
 
-def pip_projects(learning):
+def pip_projects(learning, extensions=None):
     from .application.services.pip_projects import PipProjects
     from .sovereign.studio import StudioProject
     from .sovereign.table_projects import TableProject
-    return PipProjects(learning, workflow_advisor(), StudioProject, TableProject)
+    return PipProjects(learning, workflow_advisor(), StudioProject, TableProject, extensions)
 
 
 def browser_agents(learning):

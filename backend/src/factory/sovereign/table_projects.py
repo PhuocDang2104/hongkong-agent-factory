@@ -24,7 +24,7 @@ LABELS = {
 }
 
 
-def canvas(design, vi):
+def canvas(design, vi, generated=None):
     nodes, edges = [], []
 
     def add(key, skill, label, text):
@@ -38,6 +38,9 @@ def canvas(design, vi):
     if design.required:
         add("partition", "tableStep", LABELS["partition"][not vi], ", ".join(design.required))
     for i, step in enumerate(design.steps, 1):
+        if step.skill == "derive" and generated:
+            add(f"step{i}", "tableStep", generated["name"], "Python · " + step.args[0])
+            continue
         args = " ".join(step.args)
         if step.skill == "compute":
             left, op, right, alias = step.args
@@ -77,7 +80,7 @@ class TableProject(StudioProject):
         locks = [*self.runner["skill_lock"]]
         if design.required:
             locks.insert(1, {"id": "sheet.partition@1", "required": design.required})
-        self.assembly = {"kind": "studio", "query": brief, "workflow": canvas(design, self.vi),
+        self.assembly = {"kind": "studio", "query": brief, "workflow": canvas(design, self.vi, catalog["skills"].get("derive")),
                          "skill_lock": locks, "policy_version": "studio-sandbox@1",
                          "decision_model": "sheet@1", "without_llm": True, "required_permissions": []}
 

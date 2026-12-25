@@ -7,11 +7,12 @@ import {workspace} from './agents'
 import { nameOf } from '../recorder/learn/contracts'
 import { columnName, displayCell } from './tableFormat'
 import {briefLimit,type Discovery} from './queryProject'
+import { SkillReview } from './SkillReview'
 import './project-brief.css'
 import './table-result.css'
 
-export function ProjectBrief({discovery,disabled,reply,send}:{
-  discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void
+export function ProjectBrief({discovery,disabled,reply,send,reject}:{
+  discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void;reject:()=>void
 }){
   const {t,language}=useLanguage()
   const [text,write]=useState(discovery.brief)
@@ -27,7 +28,9 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
           ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
+      {review?.generated&&!revised&&<SkillReview skill={review.generated}/>}
       {review&&!revised&&<div className="pip-plan">
+        {review.reused&&<span>{t('Dùng lại kỹ năng','Reusing skill')} · {review.reused}</span>}
         <strong>{t('Đã kiểm thử','Sandbox verified')} · {review.approval.design.title}</strong>
         <span>{review.total} {t('dòng nguồn','source rows')} · {review.count} {t('kết quả','results')} · {review.exceptions} {t('dòng thiếu dữ liệu','incomplete rows')}</span>
         {review.example.length>0&&<div className="pip-plan-scroll"><table><thead><tr>
@@ -38,7 +41,7 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
         <details><summary>{t('Xem các bước xử lý','Review execution steps')}</summary>
           <code>{review.approval.design.business} · {review.approval.design.source}</code>
           {review.approval.design.required.length>0&&<div>{t('Tách riêng dòng thiếu','Separate missing')} · {review.approval.design.required.join(', ')}. {t('Đã thử cả giá trị trống và số 0.','Tested missing values and zero.')}</div>}
-          {review.approval.design.steps.map((s,i)=><div key={i}>{nameOf(t,s.skill)} · {s.args.join(' ')}</div>)}
+          {review.approval.design.steps.map((s,i)=><div key={i}>{s.skill==='derive'?(review.generated?.contract.name??review.reused??'Python')+' → '+s.args[0]:nameOf(t,s.skill)+' · '+s.args.join(' ')}</div>)}
         </details>
       </div>}
       <p>{employeeSession()
@@ -56,7 +59,9 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
         type="button" onClick={()=>{
           const value=editor.current?.value
           if(value?.trim()){if(revised)reply(value);else send(value)}
-        }}>{revised?t('Kiểm thử lại','Test changes'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+        }}>{revised?t('Kiểm thử lại','Test changes'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+      {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
+        {t('Từ chối','Reject')}</button>}
       {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
     </div>
