@@ -1141,7 +1141,7 @@ Mã nguồn trên VM nằm ngay tại `/srv/vnpt-agent-factory`. Dùng `scripts/
 |---|---|---|
 | Kiểm tra và build cơ sở | `test-api` → `test-web` → `build` | Ruff, hợp đồng API, frontend, build độc lập và image theo mã cây |
 | Console riêng | `private` → `verify-private` | Socket `deploy/private/run/web.sock` và các ca Playwright dành cho console |
-| Demo công khai | `deploy` → `smoke` | DB, API, web khỏe và test trình duyệt qua HTTPS |
+| Demo công khai | `deploy` → `smoke` | DB, API, web khỏe và kiểm tra nhanh qua HTTPS. `e2e` chạy test trình duyệt khi cần |
 | Enterprise | `sovereign-api` → `sovereign-web` → `sovereign-test` | Migration, seed, backfill, API, gateway, worker, web, PostgreSQL, Neo4j và object storage. Không mở cổng công khai. |
 | Nghiệm thu Enterprise | `sovereign-qa` → `sovereign-regression` → `sovereign-compare` → `sovereign-ablation` → `sovereign-audit` | Kiểm tra trình duyệt, đối chiếu ảnh, đo truy xuất và kiểm tra bí mật trong phạm vi script |
 | Phục hồi có kiểm soát | `sovereign-restart` | Tạm ngắt API staging và xác minh tiếp tục job, phiếu, chống trùng, receipt |

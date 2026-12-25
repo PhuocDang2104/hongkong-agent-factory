@@ -24,7 +24,7 @@ Từ thư mục gốc của repo, đọc `AGENTS.md`, `frontend/AGENTS.md` và [
 scripts/vnpt-gcp test-web
 ```
 
-Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwright cho trang công khai chạy trong quy trình `smoke` trên bản đã phát hành. Xem [public-office.spec.ts](../../tests/e2e/public-office.spec.ts), [atoms.spec.ts](../../tests/e2e/atoms.spec.ts) và [workshop.spec.ts](../../tests/e2e/workshop.spec.ts) để biết các tình huống cần kiểm tra.
+Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwright cho trang công khai chạy thủ công bằng `scripts/vnpt-gcp e2e` trên bản đã phát hành. Xem [public-office.spec.ts](../../tests/e2e/public-office.spec.ts), [atoms.spec.ts](../../tests/e2e/atoms.spec.ts) và [workshop.spec.ts](../../tests/e2e/workshop.spec.ts) để biết các tình huống cần kiểm tra.
 
 Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) nạp tour tại trang chủ và form đăng nhập tại `/login`. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
 

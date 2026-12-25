@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Bỏ kiểm thử khỏi luồng phát hành tự động · 25/12/2026
+
+- Trong giai đoạn MVP, đội thử sản phẩm ngay trên bản công khai. Bộ triển khai không còn chạy `test-api`, `test-web`, `sovereign-test` và Playwright. Vẫn giữ kiểm tra TypeScript khi build, kiểm tra container khỏe, `smoke` bằng curl và tự quay lui khi các bước đó lỗi.
+- Mốc trước thay đổi là commit `2b64aa0`, mất 15 phút 36 giây từ lúc máy chủ nhận tới khi đạt. Playwright và `smoke` chiếm 9 phút 37 giây, ba bộ kiểm thử còn lại khoảng 2 phút 20 giây.
+- Các bộ kiểm thử vẫn chạy được bằng tay. Xem [runbook](runbooks/gcp.md#kiem-thu-thu-cong).
+
 ## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026
 
 - Dock trên laptop hiển thị Outlook, OneDrive, Teams, Excel và Word cùng ATOMS. Thẻ ứng dụng dùng PowerPoint, thẻ hoạt động dùng Outlook. Gợi ý trên laptop và sơ đồ workflow cùng hiển thị Outlook, Excel và Teams. ATOMS vẫn ở bước phê duyệt.
