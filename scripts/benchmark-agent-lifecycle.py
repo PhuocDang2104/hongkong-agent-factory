@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import runpy
+import sys
 import time
 from uuid import uuid4
 
@@ -28,6 +29,54 @@ def record(group, name, fn):
     print(json.dumps(dict(group=group, case=name, calls=usage, ms=round((time.monotonic()-start)*1000), **result)),
           flush=True)
     return result
+
+
+def preset_turns():
+    from factory.application.services.discovery import TEMPLATES
+    from factory.application.services.workflow_assistant import Question, context
+
+    advisor = WorkflowAdvisor()
+    examples = [
+        ("acb-tenders", ["apify", "feed-b", "feed-c", "merge", "unique", "documentSummary",
+                         "sentiment", "ranking", "output"],
+         ["Apify X", "Apify Facebook", "Apify LinkedIn", "Pool mentions", "Unique posts", "VNPT Summary",
+          "VNPT Sentiment", "Rank suppliers", "Supplier ranking"],
+         [[1,4],[2,4],[3,4],[4,5],[5,6],[6,8],[5,7],[7,8],[5,8],[8,9]],
+         ("Change just the Facebook source to LinkedIn and keep both other sources.", "set_platform", "feed-b", "linkedin"),
+         ("I want to verify the supplier scores myself. Attach approval to Rank suppliers.", "add_review", "ranking", "")),
+        ("acb-calls", ["operation","stt","unique","conversationSummary","merge","sentiment","ranking","output"],
+         ["My recordings","VNPT SmartVoice","Unique calls","VNPT Summary","Coaching checks",
+          "VNPT Sentiment","Score calls","Coaching report"],
+         [[1,2],[2,3],[3,4],[4,7],[3,5],[5,7],[3,6],[6,7],[7,8]],
+         ("Move the VNPT Summary node upwards so the chart is easier to read.", "position","conversationSummary","up"),
+         ("Pause for human review at Score calls before creating the report.", "add_review","ranking","")),
+        ("acb-supplier", [], [], [],
+         ("Please shift Gmail drafts a little to the right, without changing the process.", "position","gmail","right"),
+         ("Keep that layout. Add a human approval to Send as well.", "add_review","send","")),
+    ]
+    for desk, ids, labels, links, first, second in examples:
+        title, brief = TEMPLATES[desk].split(": ", 1)
+        history = [{"role":"You", "text":brief}, {"role":"Query", "text":"Version 1 is ready."}]
+        items = {"session:"+desk: {"messages": history, "versions":[{"request":brief,
+                 "spec":{"title":title, "fields":[{"name":"Name"}, {"name":"Status"}]}}]}}
+        for phase, (prompt, op, target, after) in [("edit",first), ("upgrade",second)]:
+            def turn():
+                canvas = dict(ids=ids, steps=labels, links=links, source=", ".join(labels[:3]),
+                              purpose=brief, output=labels[-1]) if ids else None
+                question = Question(desk=desk, lang="en", prompt=prompt, canvas=canvas)
+                reply = advisor.answer(context(question, "procurement", items), False)
+                edits = (reply or {}).get("edits", [])
+                return dict(ok=edits==[dict(op=op,target=target,after=after)], edits=edits)
+            if not record(phase, desk, turn)["ok"]:
+                break
+            if op=="set_platform":
+                labels[1]="Apify LinkedIn"
+            history.extend([{"role":"You","text":prompt},{"role":"Query","text":"Updated the draft."}])
+
+
+if "--presets" in sys.argv:
+    preset_turns()
+    sys.exit()
 
 
 # Two turns per draft. Only advance with the specific requested first change actually proposed.
