@@ -1,24 +1,8 @@
 import * as T from 'three'
 import { Assets, Instances } from './Assets'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { InstancePlan, type Shape } from './InstancePlan'
 
-type Shape =
-  | 'box'
-  | 'soft'
-  | 'orb'
-  | 'post'
-  | 'pot'
-  | 'leaf'
-  | 'glow'
-  | 'pane'
-  | 'shade'
-  | 'oak'
-  | 'metal'
-  | 'alloy'
-  | 'upholstery'
-  | 'wool'
-  | 'stone'
-type Part = { matrix: T.Matrix4; color: number }
 export const ink = 0x293038,
   cream = 0xfff7e6,
   wood = 0xd99659,
@@ -36,18 +20,6 @@ export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingConte
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
   return t
-}
-
-function gradient() {
-  return canvasMap(96, 96, (g) => {
-    const v = g.createRadialGradient(48, 48, 0, 48, 48, 48)
-    v.addColorStop(0, 'rgba(18,27,37,.52)')
-    v.addColorStop(0.44, 'rgba(18,27,37,.29)')
-    v.addColorStop(0.74, 'rgba(18,27,37,.08)')
-    v.addColorStop(1, 'rgba(36,26,32,0)')
-    g.fillStyle = v
-    g.fillRect(0, 0, 96, 96)
-  })
 }
 
 export class Library {
@@ -91,7 +63,7 @@ export class Library {
         break
       case 'shade':
         geom = this.plane
-        mat = new T.MeshBasicMaterial({ map: gradient(), transparent: true, depthWrite: false })
+        mat = new T.MeshBasicMaterial({ map: this.art.maps.get('contact') ?? null, transparent: true, depthWrite: false })
         break
       case 'pane':
         geom = new T.BoxGeometry()
@@ -139,17 +111,13 @@ export class Library {
 }
 
 // Transform and batch matching primitives once per independently moving assembly.
-export class Kit {
+export class Kit extends InstancePlan {
   group = new T.Group()
-  private pose = new T.Object3D()
-  private parts = new Map<Shape, Part[]>()
-  private basis = new T.Matrix4()
-  constructor(readonly library: Library) {}
-  at(x: number, y: number, z: number, yaw: number, build: () => void) {
-    const prev = this.basis
-    this.basis = prev.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z))
-    build()
-    this.basis = prev
+  private baked = new Map<Shape, Float32Array>()
+  constructor(readonly library: Library) { super() }
+  prefill(shape: Shape, data: Float32Array) {
+    this.baked.set(shape, data)
+    if (!this.parts.has(shape)) this.parts.set(shape, [])
   }
   prop(
     name: 'plant' | 'succulent' | 'Chair' | 'armchair' | 'canopy',
@@ -161,30 +129,6 @@ export class Kit {
   ) {
     const o = this.library.props.at(name, x, y, z, size, yaw)
     o.applyMatrix4(this.basis)
-  }
-  add(
-    type: Shape,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    color: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-  ) {
-    const obj = this.pose
-    obj.position.set(x, y, z)
-    obj.scale.set(w, h, d)
-    obj.rotation.set(rx, ry, rz, 'YXZ')
-    obj.updateMatrix()
-    if (!this.parts.has(type)) this.parts.set(type, [])
-    this.parts.get(type)!.push({ matrix: obj.matrix.clone().premultiply(this.basis), color })
-  }
-  box(x: number, y: number, z: number, w: number, h: number, d: number, c: number, ry = 0, rx = 0, rz = 0) {
-    this.add('box', x, y, z, w, h, d, c, rx, ry, rz)
   }
   post(x: number, y: number, z: number, w: number, h: number, c: number, rx = 0, rz = 0) {
     this.add('post', x, y, z, w, h, w, c, rx, 0, rz)
@@ -231,17 +175,25 @@ export class Kit {
     this.group.name = name
     this.parts.forEach((values, type) => {
       const [geo, mat] = this.library.primitive(type)
-      const mesh = new T.InstancedMesh(geo, mat, values.length)
+      const source = this.baked.get(type)
+      const offset = source ? source.length / 19 : 0
+      const mesh = new T.InstancedMesh(geo, mat, offset + values.length)
+      if (source) {
+        mesh.instanceMatrix.array.set(source.subarray(0, 16 * offset))
+        mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(mesh.count * 3), 3)
+        mesh.instanceColor.array.set(source.subarray(16 * offset))
+      }
       mesh.name = type
       mesh.castShadow = shadows && !['glow', 'pane', 'shade'].includes(type)
       mesh.receiveShadow = shadows && mesh.castShadow
       values.forEach(({ matrix, color }, i) => {
-        mesh.setMatrixAt(i, matrix)
-        mesh.setColorAt(i, new T.Color(color))
+        mesh.setMatrixAt(offset + i, matrix)
+        mesh.setColorAt(offset + i, new T.Color(color))
       })
       this.group.add(mesh)
     })
     this.parts.clear()
+    this.baked.clear()
     return this.group
   }
 }

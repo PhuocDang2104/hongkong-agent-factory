@@ -1,5 +1,25 @@
 # Nghiệm thu ATOMS
 
+## Bộ nhớ và thời gian mở Office 3D · 26/12/2026
+
+- 23 tệp cảnh dùng chung được định phiên bản theo nội dung, cùng tệp `AgentOffice` dùng cache trình duyệt một năm. Trang HTML, đường dẫn tĩnh không có phiên bản, lỗi và API vẫn xác thực lại. Mở Agents 3D khởi tải nội thất song song với mã dựng cảnh. Mở 2D hay chỉ xem tòa nhà không tải tệp nội thất.
+- Vite tính trước ma trận và màu của các mảng kính, khung và viền sàn. Bản đồ bóng tiếp xúc 96 × 96 lưu RGBA gốc, tạo bằng [trình dựng trên VM](../assets/district/contact.cjs). Ánh sáng ngày đêm, phản chiếu, đèn bàn và robot tiếp tục chạy theo trạng thái cảnh. Khi cảnh bị ẩn, giữ WebGL tối đa 180 giây hoặc 30 giây nếu trình duyệt báo bộ nhớ thiết bị ≤ 4 GB. Bộ hẹn giờ bị hủy nếu quay lại sớm. Trình duyệt có thể trì hoãn hẹn giờ ở tab nền.
+- So sánh trên `phuoc-web-vm` bằng hai bản cùng nền `b7ad2be`, một agent mẫu, Chromium/Mesa, khung nhìn 1280 × 720, mạng giả lập 20 Mbps và độ trễ 40 ms. Mỗi bản chạy ba lần với trình duyệt mới, sau mỗi lần mở lại cùng trang, lấy trung vị đến lúc WebGL báo khung hình Agents hoàn tất. Máy chủ dùng CPU để dựng hình và được chia sẻ. Các số đo này không đại diện cho GPU của người dùng.
+
+| Chỉ số | Trước | Sau |
+| --- | ---: | ---: |
+| Tải xong tài nguyên 3D ở lần mở đầu | 3,89 s | 3,26 s |
+| Hiện khung hình đầu tiên khi cache trống | 7,22 s | 7,17 s |
+| Hiện khung hình khi mở lại cùng phiên bản | 5,85 s | 5,87 s |
+| Mở lại khi giả lập đổi ETag sau deploy | 7,31 s | 6,21 s |
+| Số tài nguyên 3D phải hỏi lại máy chủ khi mở lại | 24 | 0 |
+| RAM ở lần mở 3D đầu tiên | 641 MiB | 694 MiB |
+| RAM sau 185 giây ở 2D | 630 MiB | 348 MiB |
+
+- Nhóm thử thứ hai giả lập việc mất hiệu lực ETag và Last-Modified bằng cách tắt xác thực điều kiện trên cả hai máy chủ Nginx cô lập. Khi mở lại, bản cũ truyền lại 5,86 MB tài nguyên cảnh, bản mới lấy cả 24 tệp từ cache. Thời gian trên là trung vị ba lượt mỗi bản. Đây là phép mô phỏng trường hợp deploy với nội dung cảnh không đổi, không phải thời gian truy cập từ một máy khách bên ngoài.
+- Thời gian khung hình đầu dao động, chưa thấy tăng tốc đáng kể khi tải mới hoặc mở lại cùng bản. Đo RAM một phiên riêng mỗi bản, dùng `anon + shmem` của container kiểm thử, gồm bộ nhớ dựng hình bằng CPU. Cả hai phiên đều chỉ tải một model khi chuyển nhanh 2D → 3D → 2D → 3D. Sau 185 giây, bản cũ vẫn giữ canvas, bản mới giải phóng và dựng lại được khi quay về 3D.
+- Cả 24 tài nguyên 3D và bốn cặp ảnh chụp đều trùng từng byte. Các cảnh kiểm tra gồm Office ban ngày, ban đêm, toàn tháp và màn hình 390 × 844. Trên bản thử, ESLint, TypeScript và 369 kiểm thử frontend đều qua. Dữ liệu gốc nằm trong `qa/office-speed-b7ad2be-20261225/` trên VM.
+
 ## Procurement · Proactive, Supplier Pulse và Call Review · 25–26/12/2026
 
 [Báo cáo kỹ thuật và cách dùng](agent-lifecycle-benchmark.md) · [Số đo theo từng lượt](agent-lifecycle-usage.csv) · [Mở Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en)

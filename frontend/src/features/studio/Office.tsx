@@ -1,4 +1,6 @@
 import { systemCopy } from './systemCopy'
+import { observeScene } from './sceneRetention'
+import { fetchAgentOffice } from '@/plugins/office3d/atomix/AgentSource'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
 import { sessionTitle } from './presets'
 import type { AgentView } from './agentGuide'
@@ -261,7 +263,15 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const graph = visibleGraph.current?.id === assigned.id ? visibleGraph.current.graph : undefined
     return {desk:assigned, record:ops.records[assigned.id], graph, version:run.version}
   }
-  const [started3d, start3d] = useState(!flat)
+  const [started3d, start3d] = useState(() => sceneVisible && !document.hidden)
+  useEffect(() => {
+    if (!started3d && !sceneVisible) return
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    return observeScene(document, sceneVisible, memory, () => start3d(true), () => {
+      start3d(false)
+      setArrival(0)
+    })
+  }, [sceneVisible, started3d])
   const [selected, select] = useState('')
   const [{utility, movingDesk}, setUtility] = useState<{utility: Utility; movingDesk: string}>({utility:'database', movingDesk:''})
   const [notice, notify] = useState('')
@@ -396,7 +406,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     navigate(next === 'library' ? 'Agents' : next === 'floor' ? 'Archive' : 'Office')
     if (next === 'floor') setArchive('Factory')
     setFlat(false)
-    start3d(true)
     route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next === 'library', option)
     show('')
     change(next)
@@ -598,6 +607,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     }
     if (!started3d) return
     let cancelled = false
+    const request = new AbortController()
+    let office = initial.current.view === 'library' ? fetchAgentOffice(request.signal) : undefined
     import('@/plugins/office3d/atomix/Studio')
       .then(async ({ mount, acquire }) => {
         if (cancelled) return
@@ -619,7 +630,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           },
           initial.current,
           art,
+          initial.current.view === 'library' ? office : undefined,
         )
+        office = undefined
       })
       .catch((err) => {
         if (!cancelled) {
@@ -629,6 +642,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       })
     return () => {
       cancelled = true
+      request.abort()
       engine.current?.dispose()
       engine.current = null
     }

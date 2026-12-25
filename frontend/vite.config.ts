@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { cpSync, readFileSync } from 'node:fs'
 import { landingAssets } from './landing-kit/vite'
+import { bakedContact, bakePlate, districtAssets } from './officeAssets'
 import { mirrorModule } from './mirror/pack'
 const full = process.env.BUILD_OFFICE_3D === 'true'
 const ocrFiles = new Map([
@@ -40,6 +41,10 @@ function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | u
 }
 const proxy = vnptProxy(process.env.VNPT_GATEWAY_SECRET)
 export default defineConfig(({ mode }) => ({
+  define: {
+    __OFFICE_PLATE__: JSON.stringify(bakePlate()),
+    __OFFICE_CONTACT__: JSON.stringify(bakedContact()),
+  },
   server: { host: '127.0.0.1', proxy },
   preview: { host: '127.0.0.1', proxy },
   publicDir: mode === 'atomix' || mode === 'standalone' ? 'studio-public' : 'public',
@@ -47,6 +52,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     landingAssets(),
     mirrorModule(),
+    (mode === 'atomix' || mode === 'standalone') && districtAssets(),
     {
       name:'studio-local-ocr',
       apply:()=>mode==='standalone'||mode==='atomix',
@@ -89,7 +95,14 @@ export default defineConfig(({ mode }) => ({
   },
   test: { environment: 'node', include: ['tests/**/*.test.ts'] },
   build: {
-    rollupOptions: { input: process.env.QA_BENCH === '1' ? 'bench.html' : 'index.html' },
+    rollupOptions: {
+      input: process.env.QA_BENCH === '1' ? 'bench.html' : 'index.html',
+      output: {
+        manualChunks(id) {
+          if (id.endsWith('/office3d/atomix/BakedOffice.ts')) return 'OfficeBake'
+        },
+      },
+    },
     target: 'es2022',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 760,

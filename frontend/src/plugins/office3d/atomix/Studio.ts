@@ -56,7 +56,10 @@ function framed(key: string): Pose {
   return room ? { ...home, x: room[0], z: room[1], span: room[2], tilt: 31 } : { ...home }
 }
 
-export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Assets) {
+export function mount(
+  host: HTMLElement, hooks: Hooks, initial: Mode, art: Assets,
+  officeDownload?: Promise<ArrayBuffer | Error>,
+) {
   const web = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
   const canvas = web.domElement
   const ctx = web.getContext(),
@@ -451,12 +454,20 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     raf = requestAnimationFrame(frame)
   }
   function render(t: number) {
+    // Wait for the first ResizeObserver notification. Compiling the city for
+    // the initial 1x1 canvas can otherwise queue a whole invisible GPU frame.
+    if (width <= 1 || height <= 1 || document.hidden || host.closest('[hidden]')) {
+      previousFrame = 0
+      return
+    }
     // The office model is independent of the street. Let the entrance animation
     // run while it loads, and hold the last frame before a direct floor change.
     if (mode.view === 'library' && !operations) {
       if (!preparing) {
         preparing = true
-        loadAgentModels(art, abort.signal).then(models => {
+        const source = officeDownload
+        officeDownload = undefined
+        loadAgentModels(art, abort.signal, source).then(models => {
           if (!models || ended) return
           operations = agentFloor(models, glazing)
           operations.setHues(mode.hues)
@@ -483,10 +494,6 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     }
     if (host.dataset.docking) {
       then = previousFrame = t
-      return
-    }
-    if (document.hidden || host.closest('[hidden]')) {
-      previousFrame = 0
       return
     }
     if (inFlight) {

@@ -7,6 +7,7 @@ test.beforeEach(async ({page}) => {
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
 })
 
+const studioModel = /\/district\/(?:[0-9a-f]{20}\/)?studio\.glb$/
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
 const tryPage = process.env.VNPT_PA_GUEST === '1' ? '/?view=pa&lang=vi' : '/login?lang=vi'
@@ -39,7 +40,7 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
-  await page.route('**/district/studio.glb', async route => {
+  await page.route(studioModel, async route => {
     await pending
     await route.continue()
   })
@@ -123,7 +124,7 @@ test('Factory loading on a small dark screen respects reduced motion and offers 
   await page.addInitScript(() => localStorage.setItem('atomix.theme', 'dark'))
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
-  await page.route('**/district/studio.glb', async route => {
+  await page.route(studioModel, async route => {
     await pending
     await route.continue()
   })
@@ -173,7 +174,7 @@ test('Public sign-in keeps the button busy until the destination takes over the 
 
 test('Factory loading leaves retry accessible after sign-in on a failed model download', async ({ page }) => {
   test.skip(privateBuild, 'Public sign-in')
-  await page.route('**/district/studio.glb', route => route.abort())
+  await page.route(studioModel, route => route.abort())
   await page.goto('/login')
   await button(page, 'Sign in').press('Enter')
   await expect(button(page, 'Retry 3D')).toBeVisible()

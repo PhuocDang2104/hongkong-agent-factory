@@ -1,16 +1,19 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import officeUrl from './AgentOffice.glb?url'
+import { fetchAgentOffice } from './AgentSource'
 import { Assets, Instances } from './Assets'
 import { disposeScene } from './Kit'
 import type { LiftPose } from './RobotLift'
 
 // The workstation and the Soft 3D assistant are a separate, versioned asset.
 // The exterior tour, production floor and 2D views do not request this file.
-export async function loadAgentModels(art: Assets, signal: AbortSignal) {
+export async function loadAgentModels(art: Assets, signal: AbortSignal, source = fetchAgentOffice(signal)) {
+  const data = await source
+  if (signal.aborted) return
+  if (data instanceof Error) throw data
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { scene } = await loader.loadAsync(officeUrl)
+  const { scene } = await loader.parseAsync(data, '')
   if (signal.aborted) {
     disposeScene(scene)
     return

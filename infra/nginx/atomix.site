@@ -4,6 +4,8 @@ limit_req_zone $binary_remote_addr zone=assistant:1m rate=30r/m;
 # the workspace. HTML, unversioned files, API responses and errors revalidate.
 map "$status:$uri" $atomix_cache {
     default "no-cache";
+    "~^200:/district/[0-9a-f]{20}/[a-z0-9-]+\\.(glb|webp|hdr)$" "private, max-age=31536000, immutable";
+    "~^200:/assets/AgentOffice-[a-zA-Z0-9_-]{8}\\.glb$" "private, max-age=31536000, immutable";
     "~^200:/assets/[a-zA-Z0-9_.-]+-[a-zA-Z0-9_-]{8}\\.(js|css|woff2|woff|svg)$" "private, max-age=31536000, immutable";
 }
 server {

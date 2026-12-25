@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { contactLight } from './BakedOffice'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
 import type { LiftPose } from './RobotLift'
@@ -12,7 +13,10 @@ const sources = ['studio', 'armchair', 'plant', 'succulent', 'tree', 'canopy', '
 type Model = (typeof sources)[number]
 export type Finish = 'oak' | 'wool' | 'stone' | 'metal' | 'road' | 'paving'
 const surfaces: Finish[] = ['oak', 'wool', 'stone', 'metal', 'road', 'paving']
-const folder = '/district/'
+declare const __DISTRICT_URLS__: Record<string, string>
+function district(name: string) {
+  return typeof __DISTRICT_URLS__ === 'undefined' ? '/district/' + name : __DISTRICT_URLS__[name]
+}
 type Palette = Record<string, number | T.Color>
 type Placement = { target: T.Object3D; local: T.Matrix4; color: number | T.Color }
 type Bucket = {
@@ -50,18 +54,22 @@ export async function acquire(onProgress?: (loaded: number, total: number) => vo
   const wind = { value: 0 }
   const specular = new Map<string, T.MeshStandardMaterial>()
   const get = async (name: string) => {
-    const t = await tex.loadAsync(folder + name + '.webp')
+    const t = await tex.loadAsync(district(name + '.webp'))
     if (!name.endsWith('-n') && name !== 'irradiance') t.colorSpace = T.SRGBColorSpace
     t.anisotropy = 4
     t.wrapS = t.wrapT = T.RepeatWrapping
     maps.set(name, t)
   }
+  const contact = new T.CanvasTexture(contactLight())
+  contact.colorSpace = T.SRGBColorSpace
+  contact.anisotropy = 4
+  maps.set('contact', contact)
   const assets = [
     get('sky'),
     get('irradiance'),
     ...surfaces.flatMap((s) => [get(s), get(s + '-n')]),
     ...sources.map(async (id) => {
-      const { scene } = await loader.loadAsync(folder + id + '.glb')
+      const { scene } = await loader.loadAsync(district(id + '.glb'))
       scene.updateMatrixWorld(true)
       if (id === 'studio') for (const part of scene.children) templates.set(part.name, part)
       else templates.set(id, scene)
@@ -165,7 +173,7 @@ export async function acquire(onProgress?: (loaded: number, total: number) => vo
     return result
   }
   const [hdr] = await Promise.all([
-    track(new HDRLoader().loadAsync(folder + 'harbour.hdr')),
+    track(new HDRLoader().loadAsync(district('harbour.hdr'))),
     ...assets.map(track),
   ])
   hdr.mapping = T.EquirectangularReflectionMapping
