@@ -353,7 +353,7 @@ test('Tracker sends follow-ups to Workflow Assistant without changing the workfl
   })
   await openTracker(page,randomUUID())
   await page.locator('.flow-chat-toggle').click()
-  const query=page.getByLabel('Message Query')
+  const query=page.getByRole('textbox',{name:/^Message (Pip|Query)$/})
   const questions=['what does this agent do','what are the data inputs? and where does the agent get it']
   for (const [i,question] of questions.entries()){
     await query.fill(question)
@@ -370,7 +370,7 @@ test('Query edits the actual Send and Gmail review gates and Proactive only prop
   test.setTimeout(110000)
   await openTracker(page,randomUUID())
   await page.locator('.flow-chat-toggle').click()
-  const query=page.getByLabel('Message Query')
+  const query=page.getByRole('textbox',{name:/^Message (Pip|Query)$/})
   const ask=async(text:string)=>{await query.fill(text);await query.press('Enter')}
   const gate=(key:string)=>page.locator('[data-node="'+key+'"] .supplier-gate')
   const coach=page.locator('.canvas-coach')
@@ -473,7 +473,7 @@ test('Tracker right-click, disable, delete and remove HITL round-trip through dr
   await expect(mark('gmail')).toHaveCount(1)
   await expect(page.locator('.supplier-tile')).toHaveCount(11)
   await page.locator('.flow-chat-toggle').click()
-  const query=page.getByLabel('Message Query')
+  const query=page.getByRole('textbox',{name:/^Message (Pip|Query)$/})
   await query.pressSequentially('Hello')
   await query.press('Control+Shift+z')
   await expect(node('extract')).toHaveCount(1)
@@ -601,7 +601,7 @@ async function openProactiveTracker(page:Page) {
   await page.locator('.flow-chat-toggle').click()
   await expect(page.locator('.canvas-coach').getByRole('switch')).toHaveCount(0)
   await expect(page.locator('.canvas-pointer')).toBeVisible()
-  const query=page.getByLabel('Message Query')
+  const query=page.getByRole('textbox',{name:/^Message (Pip|Query)$/})
   return async(text:string)=>{ await query.fill(text); await query.press('Enter') }
 }
 

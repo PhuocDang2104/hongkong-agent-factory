@@ -99,7 +99,7 @@ test('Query changes one Apify input in proactive mode without affecting the othe
   test.setTimeout(85000)
   await card(p,'Supplier Pulse').locator('.tool-info').click()
   await p.locator('.flow-chat-toggle').click()
-  const query=p.locator('textarea:visible').last()
+  const query=p.getByRole('textbox',{name:/^Message (Pip|Query)$/})
   await expect(p.locator('.canvas-coach [role=switch]')).toHaveCount(0)
   const question=p.waitForResponse(r=>r.url().endsWith('/studio/assist')&&r.request().postDataJSON().mode==='ask',{timeout:40000})
   await query.fill('Please change the Apify Facebook input to LinkedIn. Keep the other two inputs as they are.')
