@@ -1,6 +1,6 @@
 import { Vector3, type PerspectiveCamera } from 'three'
 import { slots } from './Bays'
-import { RobotLift } from './RobotLift'
+import { RobotLift, type Reaction } from './RobotLift'
 
 type Drag = {
   id: number
@@ -25,6 +25,7 @@ export function deskInteraction(
   layer.append(...indicators)
   let drag: Drag | undefined
   let carried: { label: HTMLElement; lift: RobotLift } | undefined
+  let previousReaction: Reaction | undefined
   let changed = false
   const at = new Vector3()
 
@@ -92,7 +93,9 @@ export function deskInteraction(
         el.textContent = i === source ? '↗' : host.querySelector('[data-anchor="desk-' + i + '"]') ? '⇄' : '+'
       })
       host.append(layer)
-      carried = { label: drag.label, lift: new RobotLift(drag.x - box.left, drag.y - box.top, performance.now()) }
+      const lift = new RobotLift(drag.x - box.left, drag.y - box.top, performance.now(), previousReaction)
+      previousReaction = lift.reaction
+      carried = { label: drag.label, lift }
     }
     carried?.lift.move(e.clientX - box.left, e.clientY - box.top)
     changed = true
@@ -134,7 +137,7 @@ export function deskInteraction(
         // Fade the desk markers behind the airborne robot without changing drop targets.
         layer.style.setProperty('--grip-x', Math.round(pose.x) + 'px')
         layer.style.setProperty('--grip-y', Math.round(pose.y) + 'px')
-        layer.style.fontSize = pose.unit + 'px'
+        layer.style.setProperty('--grip-unit', pose.unit + 'px')
       }
       // The label follows the agent's identity through moves, swaps and cancelled drops.
       return { ...pose, slot: Number(carried.label.dataset.slot) }

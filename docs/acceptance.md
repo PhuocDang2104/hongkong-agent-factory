@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Robot giãy khi được bế trong văn phòng 3D · 25/12/2026
+
+- Khi kéo robot hoặc nhãn tên, robot đạp luân phiên hai chân, vung tay và nghiêng đầu. Giữ con trỏ đứng yên, robot nghỉ ngắn rồi giãy tiếp. Các dấu chuyển bàn sát robot mờ đi để không che tay chân.
+- Mỗi lần bế, robot chọn ngẫu nhiên một trong năm biểu cảm gồm hốt hoảng, quạu, mếu, cười tít mắt và choáng váng. Hai lần bế liên tiếp không trùng nét mặt. Robot giữ nguyên biểu cảm trong suốt lần bế và trở về mặt cười khi ngồi xuống.
+- Đã thử trên Chromium ở 1440 × 880 bằng chuột và 390 × 844 bằng cảm ứng mô phỏng, với dữ liệu mẫu tiếng Việt và tiếng Anh. Đã kiểm tra đổi chỗ, chuyển sang bàn trống, hủy bằng Escape và hủy cảm ứng. Shift+Enter vẫn mở bộ chọn bàn. Khi bật giảm chuyển động, tư thế bế đứng yên.
+- TypeScript, ESLint trên các tệp đã sửa và 351 kiểm thử frontend đều đạt trên bản thử cục bộ.
+
 ## Hộp chọn demo trong Trợ lý và Skill Recorder · Bản local ngày 25/12/2026
 
 - Hai thẻ có minh họa riêng cho hóa đơn và hợp đồng. Từ 600 px, hai thẻ nằm cạnh nhau. Trên màn hình hẹp hơn, hai thẻ xếp dọc. Giữ nguyên nội dung và cách mở từng demo trong tab mới.

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { Box3, DataTexture, Group, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { Box3, DataTexture, Group, InstancedMesh, Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { describe, expect, it } from 'vitest'
-import { compactGrip, softAssistant } from '../src/plugins/office3d/atomix/AgentModels'
+import { agentMeshes, compactGrip, softAssistant } from '../src/plugins/office3d/atomix/AgentModels'
 import { liftRobot, RobotLift } from '../src/plugins/office3d/atomix/RobotLift'
 import { Assets, Instances } from '../src/plugins/office3d/atomix/Assets'
 import {
@@ -14,7 +14,7 @@ async function model() {
   const buffer = readFileSync('src/plugins/office3d/atomix/AgentOffice.glb')
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const { scene } = await loader.parseAsync(Uint8Array.from(buffer).buffer, '')
-  return new Map(scene.children.map(part => [part.name, part as Mesh]))
+  return agentMeshes(scene)
 }
 
 describe('Agents workstation', () => {
@@ -45,7 +45,7 @@ describe('Agents workstation', () => {
       }
     }
     expect(assistantAt.size / deskScale).toBeCloseTo(0.832)
-    for (const name of ['Body', 'Boots', 'Wave', 'Arm']) expect(meshes.has(name)).toBe(true)
+    for (const name of ['Body', 'BootL', 'BootR', 'Wave', 'Arm']) expect(meshes.has(name)).toBe(true)
     for (const name of ['Lap', 'HandL', 'HandR']) expect(meshes.has(name)).toBe(false)
   })
 
@@ -119,7 +119,7 @@ describe('Agents workstation', () => {
     camera.position.set(0, 1, 5)
     camera.updateMatrixWorld()
     crew.addTo(group)
-    const parts = new Map((group.children as InstancedMesh[]).map(part => [part.name, part]))
+    const parts = new Map((group.children as InstancedMesh[]).map(part => [part.name.replace('Agents / ', ''), part]))
     const matrix = (name: string) => {
       const m = new Matrix4()
       parts.get(name)!.getMatrixAt(0, m)
@@ -130,14 +130,14 @@ describe('Agents workstation', () => {
     for (const active of [false, true]) {
       pose(true, active, 0)
       crew.tick(camera)
-      const feet = matrix('Boots')
+      const feet = [matrix('BootL'), matrix('BootR')]
       const rest = matrix('Head')
       const heights: number[] = []
       for (let i = 1; i <= 126; i++) {
         pose(true, active, i / 30)
         crew.tick(camera)
-        expect(matrix('Boots')).toEqual(feet)
-        expect(bounds('Boots').min.y).toBeCloseTo(cushion, 5)
+        expect([matrix('BootL'), matrix('BootR')]).toEqual(feet)
+        for (const name of ['BootL', 'BootR']) expect(bounds(name).min.y).toBeCloseTo(cushion, 5)
         expect(bounds('Body').min.y).toBeCloseTo(cushion, 5)
         // Both hands stay on the chair side of the front edge of the desk.
         for (const name of ['Arm', 'Wave']) expect(bounds(name).min.z).toBeGreaterThan(0.433)
@@ -154,6 +154,39 @@ describe('Agents workstation', () => {
     }
   })
 
+  it('kicks opposite feet and alternates the hands without moving the held pointer', async () => {
+    const meshes = await model()
+    const art = new Assets(meshes, new Map(), new DataTexture(), { value: 0 })
+    const crew = new Instances(art, true)
+    const bot = softAssistant(crew, 0x315ee8, 0)
+    const group = new Group()
+    const camera = new PerspectiveCamera(45, 1, 0.01, 50)
+    camera.position.z = 5
+    camera.updateMatrixWorld()
+    crew.addTo(group)
+    const held = new RobotLift(320, 400, 0).sample(300, true, 1000, 700)!
+    function height(name: string, point: Vector3, phase: number) {
+      bot.pose(true, false, 0, { ...held, phase })
+      crew.tick(camera)
+      const mesh = group.getObjectByName('Agents / ' + name) as InstancedMesh
+      const matrix = new Matrix4()
+      mesh.getMatrixAt(0, matrix)
+      return point.clone().applyMatrix4(matrix).y
+    }
+    const swing = (name: string, point: Vector3) =>
+      height(name, point, Math.PI / 2) - height(name, point, -Math.PI / 2)
+    for (const [name, sign] of [['BootL', -1], ['BootR', 1]] as const) {
+      const geometry = meshes.get(name)!.geometry
+      const positions = geometry.getAttribute('position')
+      expect(geometry.index!.count).toBeGreaterThan(0)
+      expect(geometry.index!.array.every(i => sign * positions.getX(i) > 0)).toBe(true)
+      expect(sign * swing(name, new Vector3(sign * 0.1, 0.06, 0.15))).toBeLessThan(-0.15)
+    }
+    expect(swing('Wave', new Vector3(-0.30, 0.40, 0.09))).toBeLessThan(-0.1)
+    expect(swing('Arm', new Vector3(0.19, 0.14, 0.14))).toBeGreaterThan(0.1)
+    art.dispose()
+  })
+
   it('keeps the compact head above the pointer and resets the limbs after a drop', async () => {
     const art = new Assets(await model(), new Map(), new DataTexture(), { value: 0 })
     const bot = softAssistant(new Instances(art, true), 0x315ee8, 0)
@@ -164,24 +197,51 @@ describe('Agents workstation', () => {
     bot.root.position.set(assistantAt.x, assistantAt.y, assistantAt.z)
     bot.root.rotation.y = assistantAt.yaw
     bot.root.scale.setScalar(assistantAt.size)
-    const angles = () => {
+    const joints = () => {
       const values: number[] = []
-      bot.root.children.forEach(joint => values.push(...joint.quaternion.toArray()))
+      for (const child of bot.root.children) child.traverse(joint => {
+        values.push(...joint.position.toArray(), ...joint.quaternion.toArray(), ...joint.scale.toArray())
+      })
       return values
     }
     bot.pose(true, false, 0)
-    const still = angles()
+    const still = joints()
     const carry = new RobotLift(320, 400, 0)
     const held = carry.sample(300, true, 1000, 700)!
     bot.pose(true, false, 0, held)
-    expect(angles()).not.toEqual(still)
+    expect(joints()).not.toEqual(still)
     liftRobot(bot.root, held, camera, compactGrip)
     const projected = bot.root.localToWorld(new Vector3(0, compactGrip.headY, 0.04)).project(camera)
     expect((1 + projected.x) * 500).toBeCloseTo(held.x)
     expect((1 - projected.y) * 350).toBeCloseTo(held.y)
     carry.release(400)
     bot.pose(true, false, 0, carry.sample(800, true, 1000, 700))
-    expect(angles()).toEqual(still)
+    expect(joints()).toEqual(still)
+    art.dispose()
+  })
+
+  it('replaces only the lifted face and restores the normal eyes and smile on landing', async () => {
+    const art = new Assets(await model(), new Map(), new DataTexture(), { value: 0 })
+    const crew = new Instances(art, true)
+    const bot = softAssistant(crew, 0x315ee8, 0)
+    const other = softAssistant(crew, 0x008b80, 1)
+    const camera = new PerspectiveCamera(45, 1, 0.01, 50)
+    camera.position.z = 5
+    camera.updateMatrixWorld()
+    const group = new Group()
+    crew.addTo(group)
+    other.pose(true, false, 0)
+    const carry = new RobotLift(320, 400, 0)
+    for (const [ms, lifted] of [[0, false], [300, true], [560, false]] as const) {
+      if (ms === 560) carry.release(300)
+      const head = bot.pose(true, false, 0, carry.sample(ms, true, 1000, 700))
+      expect(!!head).toBe(lifted)
+      crew.tick(camera)
+      for (const name of ['EyesL', 'EyesR', 'Face']) {
+        const mesh = group.getObjectByName('Agents / ' + name) as InstancedMesh
+        expect(mesh.count).toBe(lifted ? 1 : 2)
+      }
+    }
     art.dispose()
   })
 

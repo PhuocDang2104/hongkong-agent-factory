@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { DataTexture, PerspectiveCamera, Vector3 } from 'three'
 import { Assets, Instances, robot } from '../src/plugins/office3d/atomix/Assets'
-import { RobotLift, liftRobot } from '../src/plugins/office3d/atomix/RobotLift'
+import { RobotLift, liftRobot, reactions } from '../src/plugins/office3d/atomix/RobotLift'
 
 describe('3D desk pickup', () => {
+  it('chooses a new face once per pickup and holds it through movement and release', () => {
+    for (const previous of reactions) {
+      const carry = new RobotLift(420, 380, 0, previous)
+      const face = carry.sample(300, true, 1200, 720)!.reaction
+      expect(reactions).toContain(face)
+      expect(face).not.toBe(previous)
+      carry.move(660, 450)
+      expect(carry.sample(2100, true, 1200, 720)?.reaction).toBe(face)
+      carry.release(2200)
+      expect(carry.sample(2260, true, 1200, 720)?.reaction).toBe(face)
+    }
+  })
+
+  it('starts another burst of kicks while the pointer stays still', () => {
+    const carry = new RobotLift(420, 380, 0)
+    const frame = (ms: number) => carry.sample(ms, true, 1200, 720)!
+    const rest = frame(1400)
+    const burst = frame(2350)
+    expect(rest.kick).toBeLessThan(0.3)
+    expect(burst.kick).toBeGreaterThan(0.9)
+    expect(burst.x).toBe(rest.x)
+    expect(burst.phase).toBeGreaterThan(rest.phase)
+  })
+
   it('kicks at pickup, calms down, leans into a drag and lands', () => {
     const carry = new RobotLift(420, 380, 0)
     const frame = (ms: number) => carry.sample(ms, true, 1200, 720)

@@ -2,8 +2,12 @@ import { Euler, MathUtils, Quaternion, Vector2, Vector3, type Camera, type Group
 
 const { clamp, smoothstep } = MathUtils
 
+export const reactions = ['startled', 'grumpy', 'teary', 'happy', 'dizzy'] as const
+export type Reaction = typeof reactions[number]
+
 // One pickup, from the first intentional drag until the robot settles into its chair.
 export class RobotLift {
+  readonly reaction: Reaction
   private target = new Vector2()
   private grip = new Vector2()
   private started: number
@@ -12,7 +16,9 @@ export class RobotLift {
   private lean = 0
   private effort = 0
 
-  constructor(x: number, y: number, now: number) {
+  constructor(x: number, y: number, now: number, previous?: Reaction) {
+    const choices = reactions.filter(face => face !== previous)
+    this.reaction = choices[Math.floor(Math.random() * choices.length)]
     this.target.set(x, y)
     this.grip.copy(this.target)
     this.started = this.last = now
@@ -41,16 +47,20 @@ export class RobotLift {
     this.grip.lerp(this.target, motion ? 1 - Math.exp(-35 * dt) : 1)
     const rise = motion ? 1 - (1 - clamp(age / 0.22, 0, 1)) ** 3 : 1
     const lift = rise * (1 - smoothstep(drop, 0.01, 0.27))
-    const kick = motion ? 0.22 + 0.78 * Math.max(this.effort, 1 - smoothstep(age, 0.36, 1.2)) : 0
-    const phase = motion ? 14.5 * age : 0
-    const roll = motion ? this.lean + 0.14 * kick * Math.sin(phase - 0.5) + 0.055 * Math.sin(5 * age) : 0
+    // Alternate quick flurries with a breather even when the pointer stops.
+    // The same rhythm eases the kicks down in speed as well as amplitude.
+    const rhythm = 3.1 * age - 1
+    const burst = smoothstep(Math.cos(rhythm), -0.65, 0.95)
+    const kick = motion ? 0.25 + 0.75 * Math.max(this.effort, 1 - smoothstep(age, 0.4, 1), burst) : 0
+    const phase = motion ? 15 * age + 0.85 * Math.sin(rhythm) : 0
+    const roll = motion ? this.lean + 0.23 * kick * Math.sin(phase - 0.5) + 0.1 * Math.sin(5 * age) : 0
     const bob = motion ? 0.14 * Math.sin(Math.PI * clamp(age / 0.32, 0, 1)) + 0.038 * Math.sin(6 * age) : 0
     const land = Math.sin(Math.PI * smoothstep(drop, 0.24, 0.36))
     // Size the pose in screen pixels so a kick stays legible on the full-floor mobile view.
     const unit = clamp(Math.min(width, height * 1.2) * 0.066, 40, 76)
     const x = clamp(this.grip.x, 1.2 * unit, width - 1.2 * unit)
-    const y = clamp(this.grip.y - (1.6 + bob) * unit - 24, 0.62 * unit, height - 1.7 * unit)
-    return { x, y, unit, width, height, lift, kick, phase, roll, land }
+    const y = clamp(this.grip.y - (1.6 + bob) * unit - 24, 0.78 * unit, height - 1.7 * unit)
+    return { x, y, unit, width, height, lift, kick, phase, roll, land, reaction: this.reaction }
   }
 }
 

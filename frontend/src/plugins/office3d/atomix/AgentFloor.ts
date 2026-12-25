@@ -6,6 +6,7 @@ import {
 } from './Bays'
 import { compactGrip, softAssistant } from './AgentModels'
 import { liftRobot, type LiftPose } from './RobotLift'
+import { robotFace } from './RobotFace'
 import { deskIndicators } from './AgentScreens'
 import { officePlate } from './RoundOffice'
 import { Kit, Library } from './Kit'
@@ -126,6 +127,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
   const group = m.build('Agents')
   furniture.addTo(group)
   crew.addTo(group)
+  const showFace = robotFace(group)
   const indicators = deskIndicators(group, m.library)
   const routes = slots.map(({ color }) => {
     const surface = new T.MeshBasicMaterial({ color, toneMapped: false })
@@ -169,6 +171,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
       pulse.visible = cable.visible && active.includes(i)
       if (pulse.visible) curve.getPoint((seconds * 0.64) % 1, pulse.position)
     })
+    let heldHead: T.Group | undefined
     stations.forEach(({ near, far, agent }, i) => {
       // The overview uses the same silhouettes without the individual keycaps
       // and chair mesh threads. The close shot restores them one desk at a time.
@@ -177,7 +180,8 @@ export function agentFloor(art: Assets, glazing: T.Material) {
       for (const item of far) item.visible = !detail
       const seated = occupied[i] === '1'
       const pickup = held?.slot === i ? held : undefined
-      agent.pose(seated, active.includes(i), seconds, pickup)
+      const head = agent.pose(seated, active.includes(i), seconds, pickup)
+      if (head) heldHead = head
       if (!seated) return
       const { x, z } = slots[i]
       agent.root.position.set(x + assistantAt.x, assistantAt.y, z + assistantAt.z)
@@ -186,6 +190,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
       if (pickup) liftRobot(agent.root, pickup, camera, compactGrip)
     })
     crew.tick(camera)
+    showFace(heldHead, held?.reaction)
     furniture.tick(camera)
   }
   return { group, update }
