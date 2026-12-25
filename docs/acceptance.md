@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Hộp chọn demo trong Trợ lý và Skill Recorder · Bản local ngày 25/12/2026
+
+- Hai thẻ có minh họa riêng cho hóa đơn và hợp đồng. Từ 600 px, hai thẻ nằm cạnh nhau. Trên màn hình hẹp hơn, hai thẻ xếp dọc. Giữ nguyên nội dung và cách mở từng demo trong tab mới.
+- Với dữ liệu mẫu cục bộ, TypeScript, ESLint trên thành phần đã sửa, bản dựng web public và 5 bài Playwright liên quan đều đạt. Đã kiểm tra thêm 15 trường hợp trong Chromium, gồm tiếng Việt, tiếng Anh, giao diện sáng và tối, giảm chuyển động, bàn phím, thử lại khi tab bị chặn và hai màn hình mở đầu. Cả hai lựa chọn đều hiện trọn ở 320 × 568 và 568 × 320. Chưa kiểm tra trên máy chủ.
+
 ## Mô tả kỹ năng đọc tin và xử lý nội dung · 25/12/2026
 
 - Cập nhật hướng dẫn chọn chủ đề cho X, Facebook, LinkedIn, vnSocial và tin tức. Bảy kỹ năng xử lý dùng mô tả chung. Tên tiếng Anh của STT và TTS dùng ngoặc như tiếng Việt.

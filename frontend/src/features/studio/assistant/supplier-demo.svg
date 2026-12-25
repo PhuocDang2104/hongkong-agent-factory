@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="108" viewBox="0 0 156 108" fill="none">
+  <defs>
+    <linearGradient id="folder" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#AB8AFF"/>
+      <stop offset="1" stop-color="#5835D7"/>
+    </linearGradient>
+    <linearGradient id="front" x1=".45" y1="0" x2=".6" y2="1">
+      <stop stop-color="#C1ABFF"/>
+      <stop offset=".45" stop-color="#A081FF"/>
+      <stop offset="1" stop-color="#7752F2"/>
+    </linearGradient>
+    <linearGradient id="clock" x1=".3" y1="0" x2=".6" y2="1">
+      <stop stop-color="#FFD35D"/>
+      <stop offset="1" stop-color="#FF8A16"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feDropShadow dy="5" stdDeviation="5" flood-color="#381885" flood-opacity=".18"/>
+      <feDropShadow dy="1" stdDeviation="1" flood-color="#36138D" flood-opacity=".15"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-8 76 56)" filter="url(#shadow)">
+    <path d="M30 28a8 8 0 0 1 8-8h21c7 0 8 9 15 9h35a9 9 0 0 1 9 9v44a8 8 0 0 1-8 8H39a9 9 0 0 1-9-9Z" fill="url(#folder)"/>
+    <rect x="38" y="27" width="68" height="57" rx="7" fill="#E0D9FF" transform="rotate(-5 72 55)"/>
+    <g transform="rotate(15 80 48)">
+      <rect x="49" y="10" width="65" height="72" rx="8" fill="#fff"/>
+      <path d="M60 22h22" stroke="#885EFF" stroke-width="5" stroke-linecap="round"/>
+      <path d="M69 34h34M69 45h26M69 56h32" stroke="#D7D1F3" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="60" cy="34" r="3" fill="#30C786"/>
+      <circle cx="60" cy="45" r="3" fill="#FFB543"/>
+      <circle cx="60" cy="56" r="3" fill="#9D81FF"/>
+    </g>
+    <path d="M30 54a7 7 0 0 1 7-8h20c7 0 8 8 15 8h44a6 6 0 0 1 6 7l-4 21q-1 8-10 8H40q-8 0-9-8Z" fill="url(#front)" stroke="#FFFFFF70"/>
+  </g>
+  <g filter="url(#shadow)">
+    <circle cx="112" cy="76" r="17" fill="url(#clock)" stroke="#fff" stroke-width="2"/>
+    <path d="M112 66v10l7 4" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
