@@ -5,6 +5,9 @@ import {ChatReply,showTurn} from '../../ChatReply'
 import {QueryComposer} from '../../QueryComposer'
 import {useLanguage} from '../../language'
 import {Pointer,useStepPlayback} from '../workspace/Playback'
+import {Pointer as ProactivePointer} from '../../collaboration/Pointer'
+import {SymbolIcon} from '../../supplier/SymbolIcon'
+import {mailFrames} from './proactive'
 import {askTracker,describeUpdate,examplePrompt,type Turn} from './followUp'
 import type {DemoSession} from './types'
 
@@ -27,6 +30,17 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
   const [panel,show]=useState<Drawer>(turns.length||draft?'query':'')
   const [sample,example]=useState(()=>examplePrompt(t))
   const input=useRef<HTMLTextAreaElement>(null)
+  const [edit,stage]=useState<{frames:ReturnType<typeof mailFrames>;index:number;days:number}>()
+  const [done,finish]=useState(false)
+  const pending=edit?.frames[edit.index]
+  const saving=!!edit&&!pending
+  const frame=pending??edit?.frames.at(-1)
+  const locked=busy||!!edit
+  useEffect(()=>{
+    if(!done)return
+    const timer=window.setTimeout(()=>finish(false),1600)
+    return ()=>clearTimeout(timer)
+  },[done])
   const active=step!=='manual'
   const playing=active&&!paused&&!busy
   const canEdit=phase==='preview'
@@ -36,31 +50,56 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     pause(false)
   }
   function openAssistant(){
+    if(locked)return
     if(active&&!paused&&(step==='sheet'||step==='open')){
       show('query')
       set('typing')
     }else select('query')
   }
   function select(drawer:Drawer){
+    if(locked)return
     manual()
     show(drawer)
     save({...thread,manual:true})
   }
-  function submit(){
-    const text=draft.trim()
-    if(!text||busy)return
-    manual()
-    const result=askTracker(text,config,vi,canEdit)
-    const next=(reply:string,version?:number)=>save({draft:'',manual:true,turns:[...turns.slice(-23),{question:text,reply,version}]})
-    if(result.days===undefined){next(result.reply);return}
-    next('')
-    extend(result.days,res=>{
+  const withReply=(reply:string,version?:number):Thread=>({draft:'',manual:true,
+    turns:[...turns.slice(-23),{question:draft.trim(),reply,version}]})
+  function commit(days:number){
+    save(withReply(''))
+    extend(days,res=>{
       const count=res.records.filter(row=>row.eligible).length
-      next(describeUpdate(t,res.tracker.config.reminderDays,count),res.tracker.revision)
+      save(withReply(describeUpdate(t,res.tracker.config.reminderDays,count),res.tracker.revision))
+      stage(undefined)
+      finish(true)
     })
   }
+  function submit(){
+    const text=draft.trim()
+    if(!text||locked)return
+    manual()
+    finish(false)
+    const result=askTracker(text,config,vi,canEdit)
+    if(result.days===undefined){save(withReply(result.reply));return}
+    if(config.gmail||matchMedia('(prefers-reduced-motion: reduce)').matches){commit(result.days);return}
+    // Until the last drop the original graph and prompt remain untouched.
+    save({...thread,manual:true})
+    stage({frames:mailFrames(config,result.days,vi),index:0,days:result.days})
+  }
+  function interrupt(){
+    if(!pending)return
+    stage(undefined)
+    requestAnimationFrame(()=>input.current?.focus({preventScroll:true}))
+  }
+  useStepPlayback({
+    op:'proactive',revision:edit?.index??0,playing:!!pending&&!busy,agent:true,explain:true,ms:pending?.ms??0,
+    advance:index=>{
+      if(!edit||index!==edit.index)return
+      stage({...edit,index:index+1})
+      if(index+1===edit.frames.length)commit(edit.days)
+    },
+  })
   function replay(){
-    if(!canEdit||busy)return
+    if(!canEdit||locked)return
     example(examplePrompt(t))
     save({...thread,draft:'',manual:false})
     show('');pause(false);set('sheet')
@@ -91,21 +130,30 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     },reduced?450:78)
     return ()=>window.clearTimeout(id)
   },[step,playing,thread,draft,sample,save])
-  const write=(value:string)=>{if(busy)return;manual();save({...thread,draft:value,manual:true})}
+  const write=(value:string)=>{if(locked)return;manual();save({...thread,draft:value,manual:true})}
   const takeOver=()=>{
     select('query')
     requestAnimationFrame(()=>input.current?.focus())
   }
-  const guide=active?<div className="sc-playback">
+  const guide=pending?<div className="sc-playback">
+    <span>{t('Pip đang chỉnh Canvas','Pip is editing')}</span>
+    <button type="button" onClick={interrupt}>{t('Dừng','Stop')}</button>
+  </div>:active?<div className="sc-playback">
     <span><MousePointer2 fill="currentColor"/>{step==='sheet'?'Skill Recorder':t('Người dùng mẫu','User demo')}</span>
     <button type="button" onClick={()=>pause(!paused)} aria-label={paused?t('Tiếp tục','Resume'):t('Tạm dừng','Pause')}>
       {paused?<Play/>:<Pause/>}
     </button>
     <button type="button" onClick={takeOver}>{t('Tự nhập','Take over')}</button>
   </div>:null
+  const cursor=pending? <ProactivePointer cue={{...pending.cue,onStop:interrupt}}
+    ghostIcon={pending.icon?<SymbolIcon id={pending.icon}/>:undefined}/>:
+    saving?<ProactivePointer cue={{state:'thinking',target:'send',label:t('Đang lưu…','Saving…')}}/>:
+    done?<ProactivePointer cue={{state:'done',target:'send',label:t('Đã cập nhật Canvas','Canvas updated')}}/>:null
   return {step,panel,select,openAssistant,active,guide,takeOver,paused,pause,canEdit,replay,
-    pointer:playing&&op?<Pointer op={op} active agent={false}/>:null,
-    composer:{input,draft,write,submit,busy},turns,config}
+    frame,locked,interrupt:pending?interrupt:undefined,
+    pointer:playing&&op?<Pointer op={op} active agent={false}/>:cursor,
+    composer:{input,draft:pending?'':draft,write,submit,busy:locked,readOnly:locked},
+    turns:pending?withReply('').turns:turns,config}
 }
 
 export function AssistantThread({demo}:{demo:ReturnType<typeof useAssistantWalkthrough>}){
@@ -131,7 +179,7 @@ export function AssistantThread({demo}:{demo:ReturnType<typeof useAssistantWalkt
       {turns.map(({question,reply,version},i)=><div key={i}>
         <div className="bubble you"><span className="chat-speaker">{t('Bạn','You')}</span><p>{question}</p></div>
         <div className="bubble query"><span className="chat-speaker">ATOMS</span>
-          {reply?<ChatReply text={reply}/>:<p role="status">{t('Đang cập nhật quy trình…','Updating the workflow…')}</p>}
+          {reply?<ChatReply text={reply}/>:<p role="status">{demo.frame?.cue.label??t('Đang cập nhật quy trình…','Updating the workflow…')}</p>}
           {version&&<small className="sc-receipt">{t('Đã cập nhật Canvas','Canvas updated')} · v{version}</small>}
         </div>
       </div>)}
@@ -140,7 +188,8 @@ export function AssistantThread({demo}:{demo:ReturnType<typeof useAssistantWalkt
       if(active&&e.target===composer.input.current)demo.takeOver()
     }}>
       <QueryComposer {...composer} demo>
-        {active?<span className="sc-note">{t('Đang nhập mẫu','Example prompt')}</span>:
+        {demo.frame?<span className="sc-note">{t('Pip đang chỉnh Canvas','Pip is editing')}</span>:
+          active?<span className="sc-note">{t('Đang nhập mẫu','Example prompt')}</span>:
           demo.canEdit&&!config.gmail?<button type="button" disabled={composer.busy} onClick={demo.replay}>
             <RotateCcw/>{t('Xem nhập mẫu','Play example')}</button>:
           <span className="sc-note">{t('Chỉ gửi nội bộ giả lập','Simulated delivery only')}</span>}

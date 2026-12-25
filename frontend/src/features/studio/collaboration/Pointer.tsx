@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Layers, MousePointer2, Square, UserRound } from 'lucide-react'
 import { useLanguage } from '../language'
@@ -11,6 +11,7 @@ export type CursorCue = {
   to?: string
   label: string
   ghost?: string
+  port?: 'source' | 'target'
   step?: string
   onStop?: () => void
 }
@@ -66,8 +67,10 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
       layer.style.visibility = 'hidden'
       return
     }
-    const wire = findWire(root, cue.from, cue.to)
-    const target = wire ?? findTask(root, cue.target ?? cue.to)
+    const wire = cue.port ? null : findWire(root, cue.from, cue.to)
+    const task = findTask(root, cue.target ?? cue.to)
+    const port = cue.port && task?.querySelector('.react-flow__handle.' + cue.port)
+    const target = wire ?? (port || task)
     if (target !== focused) {
       focused?.removeAttribute('data-pip-focus')
       focused = target
@@ -82,7 +85,7 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
     let x = right - badge.offsetWidth - 39
     let y = top + (stage.height > 350 ? 42 : 6)
     if (rect) {
-      const middle = wire || cue.state === 'drag'
+      const middle = port || wire || cue.state === 'drag'
       x = rect.left - area.left + rect.width * (middle ? .5 : .85)
       y = rect.top - area.top + rect.height * (middle ? .5 : toolbar ? .75 : .18)
     }
@@ -98,6 +101,13 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
         Math.min(52, bottom - y - speech.offsetHeight)) + 'px'
     }
     if (ghost) ghost.style.left = clamp(-ghost.offsetWidth / 2, left - x, right - x - ghost.offsetWidth) + 'px'
+    // During a connection preview the edge does not exist yet. Follow the real
+    // ports, including the vertical layout and changes to canvas pan and zoom.
+    const trace = layer.querySelector('path.cursor-wire')
+    if (trace && cue.from) {
+      const origin = findTask(root,cue.from)?.querySelector('.react-flow__handle.source')?.getBoundingClientRect()
+      if (origin) trace.setAttribute('d', 'M'+(origin.left-area.left+origin.width/2)+' '+(origin.top-area.top+origin.height/2)+' L'+x+' '+y)
+    }
     layer.dataset.flip = String(flip)
     layer.style.setProperty('--pip-x', x + 'px')
     layer.style.setProperty('--pip-y', y + 'px')
@@ -124,7 +134,7 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
   }
 }
 
-export function Pointer({cue}: {cue: CursorCue}) {
+export function Pointer({cue,ghostIcon}: {cue: CursorCue;ghostIcon?:ReactNode}) {
   const { t } = useLanguage()
   const layer = useRef<HTMLDivElement>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -145,10 +155,13 @@ export function Pointer({cue}: {cue: CursorCue}) {
   const approval = /hitl|human|duyệt|approval/i.test(cue.ghost ?? '')
   const stop = t('Dừng thao tác', 'Stop action') + ' (Esc)'
   return createPortal(<div className="canvas-pointer" ref={layer} data-state={cue.state} data-target={cue.target}>
+    {cue.port==='target' && cue.from && <svg className="cursor-wire-layer" aria-hidden="true">
+      <path className="cursor-wire" pathLength="1"/>
+    </svg>}
     <div className="cursor-anchor">
       <MousePointer2 className="cursor-arrow" size={26} fill="currentColor" aria-hidden="true"/>
       {cue.state === 'drag' && cue.ghost && <div className="cursor-ghost" data-approval={approval} aria-hidden="true">
-        {approval ? <UserRound size={16}/> : <Layers size={16}/>}<span>{cue.ghost}</span>
+        {ghostIcon ?? (approval ? <UserRound size={16}/> : <Layers size={16}/>)}<span>{cue.ghost}</span>
       </div>}
       <div className="cursor-id">
         <Pip/><strong>ATOMS</strong>

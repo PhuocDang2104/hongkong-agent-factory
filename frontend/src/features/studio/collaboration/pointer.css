@@ -20,6 +20,15 @@
   transition-duration: .64s;
   transition-timing-function: cubic-bezier(.34,.04,.16,1);
 }
+.workflow-editor .cursor-wire-layer {
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+.cursor-wire {
+  fill:none;stroke:var(--pip-blue);stroke-width:2.5;stroke-linecap:round;
+  stroke-dasharray:1;stroke-dashoffset:0;
+  animation:pip-connect .64s cubic-bezier(.34,.04,.16,1) both;
+}
+@keyframes pip-connect { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
 .cursor-arrow {
   position: absolute;
   left: -3px;

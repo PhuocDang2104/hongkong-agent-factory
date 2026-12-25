@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Demo Supplier với con trỏ Proactive · 25/12/2026
+
+- Dùng chung hàm `preview` và `Pointer` với chế độ Proactive của Studio. Sau khi gửi prompt hợp lệ, Pip kéo Nháp Gmail đến sau Bảng trạng thái, đặt HITL lên bảng và Gmail, thêm Gửi, rồi kéo dây từ cổng ra của Gmail tới cổng vào của Gửi. Các vị trí thả bám theo kích thước và hướng của đồ thị. Biểu tượng, cổng và dây nối thuộc Canvas, không tương tác với Gmail bên ngoài.
+- Các bước trung gian chỉ hiển thị bản nháp. Trước lúc lưu, Esc hoặc Dừng hủy lượt chỉnh và giữ nguyên prompt. Khi hoàn tất mới gửi một lệnh `extend`. Quyền duyệt bảng, duyệt từng thư và gửi vẫn thuộc người dùng. Khi bật giảm chuyển động hoặc chỉ thay đổi ngưỡng ngày, bỏ qua lượt kéo thả.
+- Kiểm tra trên `phuoc-web-vm` qua `scripts/vnpt-gcp`. ESLint, TypeScript và 296 kiểm thử frontend đạt, gồm kiểm tra thứ tự thêm node, cổng duyệt và liên kết. Web build với `PRODUCT=atomix` và `VITE_ATOMS_RECORDER=public`.
+- Trên 8104, 9/9 bài Chrome đạt, gồm hộp chọn demo, hai chế độ màn hình, Proactive trong Studio và demo chạy đúng tốc độ. Bài giọng nói dùng lời thoại giả lập. Đã kiểm tra kéo thả, gắn HITL, đường nối, hủy giữa chừng bằng bàn phím và nút Dừng. Trường hợp sửa mốc nhắc thành 30 ngày vẫn còn đúng 1 thư nháp sau khi duyệt. Trên điện thoại, Canvas mở rộng theo chiều dọc trong khi Pip thao tác, sau đó trả lại bảng Query. Kiểm thử ở tốc độ thật đo thay đổi vị trí con trỏ giữa hai khung hình. Đã sửa bài thử chờ đúng sự kiện kéo vì đọc trạng thái cách nhau quá lâu có thể bỏ lỡ hiệu ứng ngắn.
+- [Mở demo Supplier trên 8104](http://127.0.0.1:8104/?view=workspace&lang=vi&demo=supplier). Chỉ cập nhật web của `vnpt-factory-test` trên nền `08af39a`, giữ hộp chọn demo, API, graph, PostgreSQL và Recorder. Không thay production. Bản dựng, ảnh và kết quả nằm trong `evidence/workspace-public/11e745faa08fe52d564e57e3eb5fcfffb333759b5ee2545522be3f20050da63d/`, gồm `supplier-add-gmail.png`, `supplier-mail-gate.png`, `supplier-connecting.png` và `pip-mobile.png`. Nhật ký VM tại `qa/workspace-public-pip-proactive-8104.log`, `qa/workspace-public-pip-final-8104.log` và `qa/workspace-public-pip-qa-8104.log`.
+
 ## Hộp chọn demo · 25/12/2026
 
 Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề có bố cục riêng để không nhận nền và bóng của thanh trên cùng. Hai lựa chọn, nút đóng và hộp thử lại dùng cùng bảng màu sáng và tối của Studio. Khi mở, focus bắt đầu ở tiêu đề. Tab đi qua nút đóng và các lựa chọn. Escape trả focus về nút mở hộp.

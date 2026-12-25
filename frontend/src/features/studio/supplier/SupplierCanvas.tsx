@@ -23,6 +23,9 @@ import './SupplierCanvas.css'
 type Props = {
   config: Config
   fixed?: boolean
+  // Reserve the final geometry during a Proactive preview. Only show a tile or
+  // a wire once the cursor has reached its destination.
+  staging?: {pending:readonly NodeId[];unlinked?:Link}
   labels?: Partial<Record<NodeId, Block>>
   primary?: ReactNode
   onConfig: (c: Config, positions?:NodePositions) => void
@@ -45,7 +48,7 @@ type Props = {
 }
 
 type Tile = Node<{
-  id: NodeId; block: Block; stacked: boolean; pill: boolean
+  id: NodeId; block: Block; stacked: boolean; pill: boolean; pending?:boolean
   inputs: NodeId[]; output: boolean; done: boolean; current: boolean
   notice: string; order: number; pulse: boolean; open: () => void
   attach?:()=>void; choosing:boolean; attached:boolean
@@ -62,7 +65,8 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
   return <div
     className={'supplier-tile' + (pill ? ' pill' : '') + (current ? ' current' : '') +
       (done ? ' done' : '') + (dragging ? ' dragging' : '') + (data.pulse ? ' pulse' : '')}
-    data-node={id} data-target={!!data.attach && data.choosing} data-attached={data.attached}
+    data-node={data.pending?undefined:id} data-pending={data.pending?id:undefined}
+    aria-hidden={data.pending||undefined} data-target={!!data.attach && data.choosing} data-attached={data.attached}
     onDragOver={e=>{
       if(!data.attach||!e.dataTransfer.types.includes(approvalType))return
       e.preventDefault()
@@ -77,7 +81,7 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
       if(e.dataTransfer.getData(approvalType)==='hitl')data.attach?.()
     }}
     style={{ '--tint': accent, '--lag': data.order * 125 + 'ms' } as CSSProperties}
-    tabIndex={0} role="group"
+    tabIndex={data.pending?-1:0} role="group"
     aria-label={[block.title, block.subtitle, notice,data.gate && 'HITL '+data.gate.label].filter(Boolean).join(' · ')}
     onKeyDown={event => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -129,7 +133,7 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
 }
 
 export function SupplierCanvas({
-  config, fixed, labels:overrides, primary, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
+  config, fixed, staging, labels:overrides, primary, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
   onActivity, onSettings, positions, onPositions, skills,closeSkills,onTask,history,addSkill,
 }: Props) {
   const { t } = useLanguage()
@@ -299,7 +303,7 @@ export function SupplierCanvas({
       ...measured, measured,
       zIndex: current ? 3 : 1,
       data: {
-        id, block: labels[id], stacked, pill, inputs:standard.filter(link=>link[1]===id).map(link=>link[0]),
+        id, block: labels[id], stacked, pill, pending:staging?.pending.includes(id), inputs:standard.filter(link=>link[1]===id).map(link=>link[0]),
         output, current, done: !current && completed(id), notice, order,
         attach:!blockedEdit ? ()=>attach(id) : undefined, choosing, attached:!!gates[id],
         gate:gate?{...gate,open:()=>open(id),disabled:busy,blocked:!locked,
@@ -308,7 +312,9 @@ export function SupplierCanvas({
       },
     }
   })
-  const edges: Edge[] = links.map(([source, target]) => {
+  const shownLinks=staging?links.filter(([a,b])=>!staging.pending.includes(a)&&!staging.pending.includes(b)
+    &&!(staging.unlinked?.[0]===a&&staging.unlinked?.[1]===b)):links
+  const edges: Edge[] = shownLinks.map(([source, target]) => {
     const order = spots.find(spot => spot.id === target)!.order
     const lit = reached(target)
     const blocked = source==='gmail' ? !hasEmail || (!sendOnly&&!approved&&!sent) : !!gates[source] && gates[source]?.status!=='approved'
@@ -419,7 +425,7 @@ export function SupplierCanvas({
       {context.popup}
     </div>
     <div className="supplier-stage-info" role="status">
-      <span/>{status}<small>·</small>{spots.length} {t('bước', 'nodes')}
+      <span/>{status}<small>·</small>{spots.length-(staging?.pending.length??0)} {t('bước', 'nodes')}
     </div>
     {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} select={pick}/>}
     {(!wired||wireError)&&<div className="wire-warning" role="status">

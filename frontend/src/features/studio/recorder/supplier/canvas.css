@@ -37,12 +37,19 @@
   background:var(--surface);padding:12px 18px;box-shadow:var(--lift);border-radius:15px}
 .sc-demo .sc-retry button{color:var(--accent);font-weight:600;margin-left:12px}
 .sc-demo .wk-pointer{z-index:60}
+.sc-demo .canvas-pointer{z-index:9}
+.sc-demo .cursor-ghost svg{width:19px;height:19px;flex:none}
+.sc-demo .supplier-tile[data-pending]{visibility:hidden;pointer-events:none}
+.sc-demo .supplier-tile[data-pending][data-pip-focus]{
+  visibility:visible;border:2px dashed var(--primary);background:var(--hover);outline:none
+}
+.sc-demo .supplier-tile[data-pending]>*{visibility:hidden}
+.sc-demo[data-editing=true] .supplier-tile .supplier-notice{visibility:hidden}
+.sc-demo[data-editing=true] .query-body .compose{opacity:.72}
 @media(prefers-reduced-motion:no-preference){
-  .sc-demo[data-updated=true] .supplier-tile:is([data-node=gmail],[data-node=send]){
-    animation:sc-arrive .58s both ease-out
-  }
-  .sc-demo[data-updated=true] .supplier-tile[data-node=send]{animation-delay:.38s}
-  @keyframes sc-arrive{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+  .sc-demo[data-editing=true] .supplier-tile:is([data-node=gmail],[data-node=send])>.supplier-symbol,
+  .sc-demo[data-editing=true] .supplier-gate{animation:sc-place .22s ease-out}
+  @keyframes sc-place{from{transform:scale(.86)}to{transform:scale(1)}}
 }
 @media(max-width:1120px){.sc-demo .sc-search{display:none}}
 @media(max-width:840px){
@@ -57,7 +64,12 @@
   .sc-demo>header:has(.sc-playback) .query-trigger span{display:none}
   .sc-demo .query-body .sc-note{display:none}
   .sc-demo .work-drawer .query-select{display:none}
+  /* Give the cursor the full portrait graph while it handles the prompt. */
+  .studio.sc-demo[data-editing=true] main:has(.workflow-editor):has(.query-body) .work-window{height:100%}
+  .studio.sc-demo[data-editing=true] main .work-drawer:has(.query-body){display:none}
   .sc-demo .workflow-editor .sd-add{display:none}
+  .sc-demo[data-editing=true] .workflow-editor .sd-add{display:inline-flex;width:32px;padding:5px;justify-content:center}
+  .sc-demo[data-editing=true] .workflow-editor .sd-add span{display:none}
   .sc-demo .sc-playback span{font-size:11px}
   .sc-demo .sc-playback span svg{display:none}
 }

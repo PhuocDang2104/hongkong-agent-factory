@@ -33,11 +33,11 @@ type Props=Conversation & {go:(app:App)=>void;run:()=>void;error:string;recover:
 export default function Canvas(props:Props){
   const {session,go,busy,run,error,recover}=props
   const {tracker,activity}=session
-  const {config}=tracker
   const {t,language}=useLanguage()
   const [dark,night]=useState(()=>preference('theme')==='dark')
   const demo=useAssistantWalkthrough(props)
   const panel=demo.panel
+  const config=demo.frame?.config??tracker.config
   const [find,search]=useState('')
   const input=useRef<HTMLInputElement>(null)
   const labels=supplierBlocks(config,t)
@@ -55,6 +55,11 @@ export default function Canvas(props:Props){
   const focusChanged=!!latest?.version&&latest.version===tracker.revision&&tracker.phase==='preview'
   useEffect(()=>{
     const keyboard=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'&&demo.interrupt){
+        event.preventDefault()
+        demo.interrupt()
+        return
+      }
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
         event.preventDefault();input.current?.focus()
       }
@@ -66,12 +71,12 @@ export default function Canvas(props:Props){
     window.addEventListener('keydown',keyboard)
     return ()=>window.removeEventListener('keydown',keyboard)
   },[panel,busy,demo])
-  const status=demo.step==='sheet'?t('Đã học đến bước cập nhật Bảng trạng thái.','The recorded workflow ends at Status sheet.'):
+  const status=demo.frame?null:demo.step==='sheet'?t('Đã học đến bước cập nhật Bảng trạng thái.','The recorded workflow ends at Status sheet.'):
     demo.active?t('Người dùng nhờ Trợ lý workflow thêm bước gửi thư.','The user asks Workflow Assistant to add email follow-up.'):
     !config.gmail&&panel!=='query'?t('Mở Trợ lý workflow để thêm thư nhắc.','Open Workflow Assistant to add reminders.'):
     focusChanged?t('Đã thêm Gmail và Gửi. Duyệt chạy để kiểm tra bảng.','Gmail and Send added. Approve the run to review the sheet.'):null
   return <div className={'studio sc-demo'+(panel?' with-drawer':'')+(dark?' evening':'')}
-    data-step={demo.step} data-paused={demo.paused} data-updated={focusChanged} data-version={tracker.revision}
+    data-editing={!!demo.frame} data-step={demo.step} data-paused={demo.paused} data-updated={focusChanged} data-version={tracker.revision}
     data-plan-id={tracker.runId} data-active="canvas">
     <style>{studioStyles}</style>
     <header>
@@ -104,12 +109,13 @@ export default function Canvas(props:Props){
         <section className="workflow-editor supplier-editor">
           <SupplierToolbar back={{go:sheet,label:back,short:'Workspace'}} history={{}} skills={panel==='skills'}
             showSkills={enabled=>show(enabled?'skills':'')} hiddenPanel={!!panel} openQuery={demo.openAssistant} demo/>
-          <SupplierCanvas state={tracker} config={config} labels={labels} fixed locked busy={busy}
+          <SupplierCanvas state={tracker} config={config} labels={labels} fixed locked busy={demo.locked}
+            staging={demo.frame?.staging}
             positions={{}} history={{}} onPositions={noop} onConfig={noop} skills={false} closeSkills={noop}
             addSkill={()=>show('skills')} onTask={sheet} onSheet={sheet} onGmail={()=>go('gmail')}
             onCommand={command=>{if(command.action==='run'&&config.gmail)run()}} reading={busy}
             onActivity={()=>show('activity')} onSettings={()=>show('skills')}
-            primary={config.gmail?undefined:(!demo.active&&!panel&&<button className="supplier-primary" disabled={busy} onClick={demo.replay}>
+            primary={demo.frame?false:config.gmail?undefined:(!demo.active&&!panel&&<button className="supplier-primary" disabled={busy} onClick={demo.replay}>
               <Sparkles/>{t('Xem nhập mẫu','Play example')}</button>)}/>
           {status&&<p className="sc-caption" role="status">{status}</p>}
         </section>

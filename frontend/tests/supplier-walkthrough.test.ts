@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest'
 import {askTracker,examplePrompt} from '../src/features/studio/recorder/supplier/followUp'
 import {defaults} from '../src/features/studio/supplier/types'
+import {mailFrames} from '../src/features/studio/recorder/supplier/proactive'
 import {supplierLayout} from '../src/features/studio/supplier/flow'
 
 const initial={...defaults,gmail:false,reviewDraft:false,reviewSheet:false}
@@ -11,6 +12,22 @@ describe('Skill Recorder to Workflow Assistant',()=>{
     expect(ids.at(-1)).toBe('sheet')
     expect(ids).not.toContain('gmail')
     expect(ids).not.toContain('send')
+  })
+  it('projects each Proactive drop before connecting approved drafts to Send',()=>{
+    const frames=mailFrames(initial,14,false)
+    const drags=frames.filter(f=>f.cue.state==='drag')
+    expect(drags.map(f=>[f.cue.target,f.cue.ghost])).toEqual([
+      ['gmail','Gmail drafts'], ['sheet','HITL'], ['gmail','HITL'], ['send','Send'], ['send',undefined],
+    ])
+    expect(drags.map(f=>f.staging.pending)).toEqual([['gmail','send'],['send'],['send'],['send'],[]])
+    expect(drags.map(f=>[f.config.reviewSheet,f.config.reviewDraft])).toEqual([
+      [false,false],[false,false],[true,false],[true,true],[true,true],
+    ])
+    expect(drags.at(-1)?.cue).toMatchObject({port:'target',from:'gmail',to:'send'})
+    expect(drags.at(-1)?.staging.unlinked).toEqual(['gmail','send'])
+    expect(frames.at(-1)?.staging.unlinked).toBeUndefined()
+    expect(frames.at(-1)?.config).toMatchObject({gmail:true,reminderDays:14,reviewDraft:true,reviewSheet:true})
+    expect(initial.gmail).toBe(false)
   })
   for(const vi of [true,false]){
     it('routes the example and an edited threshold through Query '+vi,()=>{

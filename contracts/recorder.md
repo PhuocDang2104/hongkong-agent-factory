@@ -26,8 +26,12 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   From Results the viewer can challenge the agent with another sample.
   View Canvas opens the Studio supplier graph and demonstrates a second authoring
   method. A sample user opens Workflow Assistant and types a request in Query. A viewer
-  can pause or take over. Only a recognized request for follow-up can issue an extend
-  command, which replaces the current preview with a new run ID. The server accepts
+  can pause or take over. For a first recognized follow-up request, the Studio Proactive
+  cursor previews each drop on the board. Add Gmail drafts after the sheet, attach
+  review to the sheet and Gmail, add Send and connect Gmail to Send. Esc or Stop before
+  saving restores the original preview and keeps the prompt editable. Reduced motion
+  and later threshold changes skip the drag sequence. Only the completed edit issues
+  one extend command, replacing the preview with a new run ID. The server accepts
   only the reminder age (0-365 days) and fixes review of the sheet and each draft.
   No prompt, generated explanation or replay click may approve or dispatch a message.
   Only Approve & run releases the exact extended preview.

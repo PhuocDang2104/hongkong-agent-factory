@@ -49,6 +49,26 @@ for(const demo of ['invoice','supplier']){
       await expect(canvas.locator('[data-work=assistant][data-cue]')).toBeVisible()
       await expect(p.getByLabel('Nhắn cho Query')).toHaveValue(/duyệt từng thư trước khi gửi/,{timeout:16000})
       await capture('user-prompt')
+      for(const [target,ghost,name] of [['gmail','Nháp Gmail','add-gmail'],['sheet','HITL','sheet-gate'],['gmail','HITL','mail-gate'],['send','Gửi','add-send']]){
+        const drag=canvas.locator('.canvas-pointer[data-state=drag][data-target="'+target+'"]')
+        await drag.locator('.cursor-ghost').filter({hasText:ghost}).waitFor({state:'visible',timeout:6500})
+        await expect(canvas.locator('.supplier-primary')).toHaveCount(0)
+        // Sample the actual moving pointer. The normal screenshot helper
+        // finishes CSS transitions immediately and cannot verify a drag.
+        if(name==='add-gmail'){
+          const movement=await drag.locator('.cursor-anchor').evaluate(async anchor=>{
+            const start=anchor.getBoundingClientRect()
+            await new Promise(resolve=>setTimeout(resolve,190))
+            const end=anchor.getBoundingClientRect()
+            return Math.hypot(end.x-start.x,end.y-start.y)
+          })
+          expect(movement).toBeGreaterThan(5)
+        }
+        await p.screenshot({path:(process.env.ATOMIX_EVIDENCE??'/evidence')+'/supplier-'+name+'.png',animations:'allow'})
+      }
+      await canvas.locator('.cursor-wire[d]').waitFor({state:'attached'})
+      await expect(canvas.locator('.cursor-wire')).toHaveAttribute('d',/^M.+ L/)
+      await capture('connecting')
       await expect(canvas.locator('[data-node]')).toHaveCount(11,{timeout:18000})
       await expect(canvas.locator('.supplier-gate')).toHaveCount(2)
       await expect(canvas.locator('.sc-receipt')).toContainText('v2')
