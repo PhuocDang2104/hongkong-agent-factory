@@ -9,7 +9,7 @@ import { clean } from './composer'
 import { type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, type Recipe } from './recipes'
 import {
-  glyphName, groupLabel, libraryName, pickName, sameChoice, skillFamily, skillGroups, skillLimit, vnptNote,
+  glyphName, groupLabel, libraryName, pickName, sameChoice, skillFamily, skillGroups, skillLimit,
   type SkillSet, type Tool,
 } from './skillCatalog'
 import { Glyph, SkillForm } from './SkillShelf'
@@ -220,10 +220,28 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
   const [removing, remove] = useState<Recipe | SkillSet>()
   const [error, warn] = useState('')
   const groups = skillGroups(work.recipes, false, search)
+  const otherCategories = groups.map(g => g.name).filter(name => name !== 'VNPT')
   const query = clean(search.trim())
   const sets = group === 'All' ? work.skillSets.filter(set =>
     clean([set.name, ...set.skills.flatMap(item => [pickName(item, vi), libraryName(item, vi)])].join(' ')).includes(query)) : []
   const visible = groups.filter(g => g.items.length && (group === 'All' || group === g.name))
+  function renderGroup(name: string) {
+    const items = visible.find(g => g.name === name)?.items
+    if (!items) return null
+    return (
+      <section key={name} data-group={name} aria-label={groupLabel(name, vi)}>
+        <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
+        <div className="tool-options">
+          {items.map((item, i) => {
+            const guide = skillGuide(item, vi)
+            const detail = typeof item === 'string' || item.base ? guide.summary : guide.explanation
+            return <Tile key={i} title={guide.title} detail={detail} skill={typeof item === 'string' ? item : 'custom'}
+              icon={<Glyph skill={glyphName(item)} />} onClick={() => setView({ type: 'detail', item })} />
+          })}
+        </div>
+      </section>
+    )
+  }
   const close = () => { setView(undefined); remove(undefined); warn('') }
   function saved() { close(); clear(); filter('All') }
   function createSet(item?: Tool) { setView({ type: 'set', skills: item ? [item] : [] }) }
@@ -243,7 +261,7 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
       </div>
       <div className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label={t('Danh mục kỹ năng', 'Skill categories')}>
-          {['All', ...groups.map(g => g.name)].map(label => (
+          {['All', 'VNPT', ...otherCategories].map(label => (
             <button key={label} aria-pressed={label === group} onClick={() => filter(label)}
               aria-label={groupLabel(label, vi)}
               data-short={label === 'Intelligence' ? 'AI' : label === 'Sources' && vi ? 'Nguồn' : groupLabel(label, vi)}>
@@ -251,6 +269,7 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
             </button>
           ))}
         </div>
+        {renderGroup('VNPT')}
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
         {sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
           <h3>{t('Bộ kỹ năng', 'Skill sets')} <span>{sets.length}</span></h3>
@@ -261,20 +280,7 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
           </div>
         </section>}
         {!visible.length && !sets.length && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
-        {visible.map(({ name, items }) => (
-          <section key={name} data-group={name} aria-label={groupLabel(name, vi)}>
-            <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
-            {name === 'VNPT' && <p className="vnpt-note">{vnptNote(vi)}</p>}
-            <div className="tool-options">
-              {items.map((item, i) => {
-                const guide = skillGuide(item, vi)
-                const detail = typeof item === 'string' || item.base ? guide.summary : guide.explanation
-                return <Tile key={i} title={guide.title} detail={detail} skill={typeof item === 'string' ? item : 'custom'}
-                  icon={<Glyph skill={glyphName(item)} />} onClick={() => setView({ type: 'detail', item })} />
-              })}
-            </div>
-          </section>
-        ))}
+        {otherCategories.map(renderGroup)}
       </div>
       {view?.type === 'new' && <LibraryDialog title={t('Tạo kỹ năng', 'Create skill')} dismiss={close}>
         <SkillForm work={work} preview submit={t('Lưu kỹ năng', 'Save skill')} saved={saved} />

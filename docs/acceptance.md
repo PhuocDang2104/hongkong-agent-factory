@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Thứ tự nhóm VNPT trong thư viện kỹ năng · 25/12/2026
+
+- Trong mục Tất cả, VNPT đứng trước các bộ kỹ năng đã lưu và các nhóm còn lại. Tab VNPT nằm ngay sau Tất cả. Đã bỏ dòng chú thích dưới tiêu đề nhóm ở cả hai ngôn ngữ. Query và Canvas giữ nguyên cách hiển thị.
+- Số lượng bên cạnh tên nhóm nằm trong nhãn xanh bo tròn cao 20 px. Trên bản xem trước, nhãn một và hai chữ số đều căn giữa theo chiều dọc với tiêu đề, kể cả ở chiều rộng 320 px. Độ tương phản của chữ với nền nhãn đạt khoảng 5,0:1 ở chế độ sáng và 7,0:1 ở chế độ tối.
+- Đã đối chiếu bản xem trước cục bộ bằng tiếng Anh và tiếng Việt. Cả 12 thẻ nằm ngay dưới tiêu đề VNPT. Ở chiều rộng 320 px, cả năm tab tiếng Việt đều nằm trong màn hình. Đã cập nhật hai bài kiểm thử giao diện nhưng chưa chạy trên máy chủ vì chưa xác thực được khóa máy chủ SSH.
+
 ## Chuyển từ Sign in sang Agents · 25/12/2026
 
 - Trên bản công khai tại `vnpt-agent-factory.34-87-189-25.sslip.io`, chiều rộng chữ ATOMS trên màn tải đổi từ 161,9 lên 172 px. Khi mô phỏng mạng chậm trên Chrome, thanh tiến trình ở trang đăng nhập đã chạy được 28,1 px rồi bắt đầu lại từ 0 ở trang Agents.
