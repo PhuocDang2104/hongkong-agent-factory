@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Hướng dẫn cài tiện ích trong Browser agents · 25/12/2026
+
+- Hướng dẫn có năm bước từ trên xuống. Bước 1 tải ZIP và giải nén, bước 2 sao chép địa chỉ. Ảnh Chrome tiếng Anh ở bước 3 khoanh công tắc **Developer mode**, ảnh ở bước 4 khoanh nút **Load unpacked**. Bước 5 chỉ cách ghim ATOMS Skill Recorder và kiểm tra kết nối.
+- Bố cục một cột dùng danh sách đánh số. Liên kết tải nằm trong câu đầu, địa chỉ và ảnh nằm ngay dưới câu hướng dẫn tương ứng. Có thể phóng to từng ảnh bằng bàn phím và bấm Escape để trả tiêu điểm về nút phóng to. Nút kiểm tra kết nối và trạng thái đặt ở bước 5. Trong Studio, nút quay lại trên thanh công cụ đưa người dùng về Skill Recorder.
+- Kiểm tra local với dữ liệu mô phỏng ở các chiều rộng 320, 390, 544, 768, 840, 1024, 1280 và 1440 px cho cả hai ngôn ngữ. Đã thử sao chép bằng bàn phím với clipboard giả lập, cả khi thành công và khi trình duyệt từ chối. Kiểm tra TypeScript, ESLint cho thành phần đã sửa, build giao diện và 290 bài kiểm thử Vitest đều đạt.
+- Đã tải gói ZIP qua trang local, đối chiếu nội dung với gói do backend tạo rồi giải nén và nạp vào hồ sơ Chromium riêng. Khi chưa kết nối, trang ẩn liên kết mở phiếu mẫu. Khi kết nối thành công, hướng dẫn biến mất và liên kết mở đúng phiếu ở tab mới. Chưa kiểm thử trên VM hoặc triển khai.
+
 ## Logo ứng dụng trên laptop · 25/12/2026
 
 - Dùng sáu SVG FY26 nguyên bản từ [danh mục Microsoft 365](https://www.microsoft.com/en-us/microsoft-365/products-apps-services) cho Outlook, OneDrive, Teams, Excel, Word và PowerPoint. Tệp lưu trong `landing/assets/m365-*.svg`. Dock và các thẻ chờ ảnh tải xong trước khi vẽ lên canvas.
