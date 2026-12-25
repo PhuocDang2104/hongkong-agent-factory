@@ -1,5 +1,9 @@
 # Nghiệm thu ATOMS
 
+## Chú thích phía dưới bên phải con trỏ · 25/12/2026
+
+Dịch mép trái của bong bóng và hộp chữ sang phải 16 px so với đầu con trỏ người dùng mẫu. Nếu thiếu chỗ, giữ lề phải 12 px. Giữ nguyên khoảng cách dọc và nhịp bấm. Chỉ cập nhật web trên 8104 qua `scripts/vnpt-gcp`. Kiểm tra riêng vị trí bằng Chrome trên hai demo Việt và Anh ở 1440 × 900 và 390 × 844. Hộp nằm dưới con trỏ 48 px tại các ô đã kiểm tra, cách mép dưới hàng 39,75 px. Không chạy lại toàn bộ kiểm thử frontend. Xem `qa/workspace-public-corner-position-8104.log` và ảnh trong `evidence/workspace-public/66c5b4ffc9150089c14b4e6b0aee23181b6ef5e1c75dea69562e62f8dde93db0/`.
+
 ## Chú thích bám theo con trỏ mẫu · 25/12/2026
 
 - Khi người dùng làm mẫu trong Workspace, bong bóng ba chấm đi theo vị trí thực của con trỏ đen. Chữ chỉ hiện khi chuyển động đã kết thúc. Thanh trình duyệt đã ghi vai trò nên chú thích chỉ giữ câu giải thích. Hộp nằm dưới vị trí thao tác, chừa cả hàng dữ liệu và thanh công thức trên Sheets. Bố cục hướng dẫn thực hành và chú thích riêng của Nếp vẫn được giữ.

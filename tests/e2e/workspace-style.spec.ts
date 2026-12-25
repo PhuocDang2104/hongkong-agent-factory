@@ -23,7 +23,7 @@ for(const demo of ['invoice','supplier']){
           const marker=record.target
           if(record.attributeName==='data-follow'&&marker instanceof HTMLElement&&marker.dataset.follow==='moving'){
             const tip=document.querySelector('.wk-pointer')?.getBoundingClientRect()
-            if(tip)travel.push({offset:Math.abs(tip.left-marker.getBoundingClientRect().left),
+            if(tip)travel.push({offset:Math.abs(Math.min(tip.left+16,innerWidth-42)-marker.getBoundingClientRect().left),
               textVisible:getComputedStyle(marker.querySelector('.wk-caption')!).visibility==='visible'})
           }
           if(record.type==='attributes'&&marker instanceof HTMLElement&&marker.matches('.wk-pointer[data-pressed]')){
@@ -58,6 +58,8 @@ for(const demo of ['invoice','supplier']){
     await expect(pointer).not.toHaveAttribute('data-resting','true')
     await expect(pointer).toHaveAttribute('data-resting','true',{timeout:3200})
     const rest=await pointer.boundingBox()
+    const caption=await p.locator('.wk-coach[data-follow=ready]').boundingBox()
+    expect(caption!.x).toBeCloseTo(Math.min(rest!.x+16,p.viewportSize()!.width-caption!.width-12),0)
     if(demo==='supplier')await expect(p.locator('[data-work=read]')).toContainText('Đã sao chép')
     await capture('lesson')
     await expect(pointer).toHaveAttribute('data-resting','true')
