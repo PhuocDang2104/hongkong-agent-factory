@@ -1,0 +1,58 @@
+.pip-transition :is(.pa-conversation, .work-drawer[data-pip]) {
+  view-transition-name: pip-thread;
+}
+.studio .pip-transition .work-drawer[data-pip] { animation: none }
+::view-transition-group(pip-thread) {
+  animation-duration: 430ms;
+  animation-timing-function: cubic-bezier(.22, .76, .25, 1);
+}
+::view-transition-image-pair(pip-thread) { overflow: hidden }
+::view-transition-old(pip-thread), ::view-transition-new(pip-thread) {
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom center;
+}
+.studio .work-drawer[data-pip] .side-tabs .wk-pip,
+.studio .flow-chat-toggle .wk-pip { width: 25px; height: 25px; flex: none; stroke: none }
+.pip-building { margin: auto; text-align: center; max-width: 88%; color: var(--ink) }
+.studio .pip-building .wk-pip { width: 72px; height: 62px; margin: auto; overflow: visible }
+.pip-building h2 { font-size: 19px; font-weight: 550; letter-spacing: -.035em; margin: 14px 0 }
+.pip-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  border-top: 1px solid var(--edge);
+}
+.pip-build p { margin: 0; width: 100% }
+.pip-build [role=status] { display: flex; align-items: center; gap: 12px }
+.pip-build .wk-pip { width: 30px; height: 30px }
+.pip-build a, .pip-build button {
+  border: 1px solid var(--edge);
+  text-decoration: none;
+  font-weight: 550;
+  color: inherit;
+  border-radius: 10px;
+  padding: 9px 15px;
+}
+.pip-build a { background: var(--ink); color: var(--page) }
+.pip-brief { border: 1px solid var(--edge); border-radius: 14px; padding: 14px }
+.pip-brief strong { display: block; margin-bottom: 6px }
+.studio .conversation .pip-brief {
+  align-self: stretch;
+  background: var(--workspace-bg);
+  max-width: 100%;
+  margin-inline: 0;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.pip-brief summary { cursor: pointer; font-weight: 550 }
+.pip-brief[open] summary { margin-bottom: 9px }
+.pip-brief summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+.sol-history-menu .pip-retention { display: block; padding: 10px 12px; color: var(--sub); line-height: 1.4 }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(pip-thread) { animation-duration: 0s }
+}

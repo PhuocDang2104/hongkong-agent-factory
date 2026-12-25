@@ -4,7 +4,10 @@ import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet }
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { paQueryEnabled } from './deployment'
-import { finishTransfer, projectFromRoute } from './assistant/queryProject'
+import { finishTransfer, projectFromRoute, type PipRequest } from './assistant/queryProject'
+import { buildPipProject, projectAnswer } from './assistant/pipProject'
+import { attachProjectChats, conversationKey, projectChat, watchChatExpiry } from './conversation'
+import { messageFor } from './recorder/learn/contracts'
 import {useRecordingQuery} from './recorder/learn/useRecordingQuery'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
@@ -127,7 +130,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
     return {sessions,current:target.id,version:target.versions.length}
   }
-  const [projectEntry] = useState(() => startBlank && paQueryEnabled ? projectFromRoute() : undefined)
+  const [projectEntry, setProjectEntry] = useState(() => startBlank && paQueryEnabled ? projectFromRoute() : undefined)
   const [w, set] = useState(() => {
     const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
     if (data.bank) {
@@ -152,6 +155,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     }
   })
   const [recipes, storeRecipes] = useState<Recipe[]>(readRecipes)
+  const [buildError, setBuildError]=useState('')
+  const [attempt,retryBuild]=useState(0)
   const [skillSets, storeSets] = useState<SkillSet[]>(readSets)
   function saveRecipe(next?: Recipe, previous?: Recipe) {
     if (next && !validRecipe(next)) throw Error('Enter a skill name and a supported rule.')
@@ -181,9 +186,15 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
   const [thinking,wait]=useState<Record<string,string>>({})
   const answering=thinking[session.id]
-  const busy = (building(session.versions.at(-1)) && !run.demo) || !!answering
+  const pipBuild=projectEntry?.turn && projectEntry.id===session.id && !run.revision ? projectEntry : undefined
+  const busy = (building(session.versions.at(-1)) && !run.demo) || !!answering || !!pipBuild
   const last = useRef<string | undefined>(undefined)
   const previous = useRef(new Map<string,Session>())
+  useEffect(()=>{
+    if(!paQueryEnabled)return
+    attachProjectChats(new Set(loadWorkspace().sessions.filter(s=>s.versions.length).map(s=>s.id)))
+    return watchChatExpiry()
+  },[])
   useEffect(() => {
     if (account) {
       const changes: Record<string,Session> = {}
@@ -197,14 +208,15 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       return
     }
     try {
-      const raw = JSON.stringify(w)
+      // A failed or abandoned request stays a personal chat, never an empty saved agent.
+      const raw = JSON.stringify(pipBuild?{...w,sessions:w.sessions.filter(s=>s.id!==pipBuild.id)}:w)
       if (last.current !== raw) localStorage.setItem(storageKey, raw)
       last.current = raw
       persist(true)
     } catch {
       persist(false)
     }
-  }, [w])
+  }, [w,pipBuild])
   useEffect(() => {
     if (account) return account.subscribe(keys => {
       if (keys.has('recipes')) storeRecipes(readRecipes())
@@ -279,6 +291,13 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   }
   function create() {
     push(emptyDraft(w.sessions, drafts) ?? newSession())
+  }
+  function startPipProject(project:PipRequest){
+    const existing=w.sessions.find(s=>s.id===project.id)
+    setBuildError('')
+    setProjectEntry(project)
+    retryBuild(n=>n+1)
+    push(existing??{id:project.id,kind:'agent',versions:[],messages:[]})
   }
   const nextBuild = run.revision || run.demo ? emptyDraft(w.sessions, drafts) : session
   function planSkills(skills: Choice[]) {
@@ -388,7 +407,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     void (async()=>{
       try {
         const lang=scope && intake ? intake.lang : vi?'vi':'en'
-        const response=await store?.assist(id,safe,lang,discover?'discover':scope?'scope':'ask',
+        const response=await projectAnswer(base,id,safe,lang,discover?'discover':scope?'scope':'ask',
           discover?undefined:canvasOutline(view,id,vi))
         if(response?.edits && before && !scope){
           if(!equal(readCanvas(),before)||!equal(initial?.messages,store?.read<Session>('session:'+id)?.messages))text=stale
@@ -435,7 +454,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
           return consult(session,prompt,(error as Error).message,undefined,view)
         }
       }
-      if(account && mentionsReview(prompt))return consult(session,prompt,
+      if((account || session.versions[0]?.factory) && mentionsReview(prompt))return consult(session,prompt,
         t('Hãy nêu bước cần chỉnh, ví dụ “Thêm HITL vào Send”.','Name the step to edit, for example “Add HITL to Send”.'),undefined,view)
     }
     if (account && before?.config) {
@@ -443,6 +462,12 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       const result=supplierQuery(safe,before.config,vi)
       if(!result.config)return consult(session,safe,result.reply)
       return applyDraft({before,after:{...before,config:result.config},text:safe},safe,result.reply)
+    }
+    if(before?.graph && session.versions[0]?.factory){
+      const changed=editGraph?.(prompt)
+      if(changed)return recordTurn(prompt,changed)
+      return consult(session,prompt,t('Mình chưa xử lý được yêu cầu này. Thử lại nhé.',
+        'I couldn’t process that request. Please try again.'),undefined,view)
     }
     const start = /^(?:please )?(?:create|build|make|tao|lam)\b/.test(key)
     const requested = /\b(service worker|worker|agent)\b/.exec(key)?.[1]
@@ -623,8 +648,52 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   }
   const recording=useRecordingQuery(projectEntry,session.id)
   const submitted = useRef(false)
+  useEffect(()=>{
+    if(!pipBuild?.turn||!pipBuild.brief)return
+    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn}
+    const {id,turn}=request
+    const key=conversationKey()
+    const controller=new AbortController()
+    const {signal}=controller
+    const current=()=>!signal.aborted&&key===conversationKey()
+    const t=(vn:string,en:string)=>vi?vn:en
+    async function submit(){
+      if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
+      const result=await buildPipProject(request,vi,signal)
+      if(!current())return
+      if('clarify' in result){setBuildError(result.clarify);return}
+      if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
+      const saved=loadWorkspace()
+      const prior=saved.sessions.find(s=>s.id===id&&s.versions.length)
+      const next=prior??result.session
+      if(!prior){
+        if(account){
+          if(!await account.write({['session:'+id]:next}))throw Error('409')
+        }else{
+          localStorage.setItem(storageKey,JSON.stringify({
+            sessions:[next,...saved.sessions.filter(s=>s.id!==id)],current:id,version:1,
+          }))
+        }
+      }
+      if(key!==conversationKey())return
+      attachProjectChats(new Set([id]))
+      finishTransfer(id)
+      if(!current())return
+      previous.current.set(id,next)
+      set(old=>({...old,version:old.current===id?next.versions.length:old.version,
+        sessions:[next,...old.sessions.filter(s=>s.id!==id)]}))
+    }
+    void submit().catch(error=>{
+      if(current())setBuildError(messageFor(t,error))
+    })
+    return ()=>controller.abort()
+  },[pipBuild,attempt,vi])
   useEffect(() => {
     if (!projectEntry?.brief || session.id!==projectEntry.id) return
+    if(projectEntry.turn){
+      if(session.versions.length)finishTransfer(session.id)
+      return
+    }
     if (session.messages.length || session.versions.length) {
       finishTransfer(projectEntry.id)
       return
@@ -642,6 +711,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   }, [projectEntry, session, recording?.job])
   return {
     recording,
+    startPipProject,
+    pipBuild:pipBuild&&{brief:pipBuild.brief,error:buildError,retry:()=>{
+      setBuildError('')
+      retryBuild(n=>n+1)
+    }},
     bank: data.bank,
     firstDesk,
     sessions,

@@ -4,9 +4,9 @@ import {useLanguage} from './language'
 
 type Props={
   input:Ref<HTMLTextAreaElement>;draft:string;write:(value:string)=>void;submit:()=>void
-  busy:boolean;blank?:boolean;children:ReactNode;demo?:boolean;readOnly?:boolean
+  busy:boolean;blank?:boolean;children:ReactNode;demo?:boolean;pip?:boolean;readOnly?:boolean
 }
-export function QueryComposer({input,draft,write,submit,busy,blank,children,demo,readOnly}:Props){
+export function QueryComposer({input,draft,write,submit,busy,blank,children,demo,pip,readOnly}:Props){
   const {t}=useLanguage()
   return <form
     className="compose"
@@ -18,7 +18,7 @@ export function QueryComposer({input,draft,write,submit,busy,blank,children,demo
     <textarea
       ref={input}
       data-work={demo?'compose':undefined}
-      aria-label={t('Nhắn cho Query', 'Message Query')}
+      aria-label={pip?t('Nhắn cho Pip','Message Pip'):t('Nhắn cho Query', 'Message Query')}
       rows={3}
       maxLength={700}
       readOnly={readOnly}

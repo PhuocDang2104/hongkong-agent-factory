@@ -17,16 +17,15 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
   return <section className="pa-brief" data-ready={ready} aria-label={t('Cách tạo agent','Ways to build')}>
     {ready ? <>
       <label>
-        <strong>{t('Yêu cầu gửi Query','Brief for Query')}</strong>
-        <textarea aria-label={t('Yêu cầu gửi Query','Brief for Query')} maxLength={700}
+        <strong>{t('Yêu cầu của agent','Agent brief')}</strong>
+        <textarea aria-label={t('Yêu cầu của agent','Agent brief')} maxLength={700}
           ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
       <p>{employeeSession()
-        ?t('Chỉ nội dung trên được gửi vào một dự án mới. Tài khoản demo dùng chung lịch sử Query.',
-           'Only this brief goes into a new project. Query history is shared on this demo account.')
-        :t('Query sẽ mở dự án mới trên trình duyệt này. Bạn xem lại trước khi tạo agent.',
-           'Query opens a new project in this browser. Review the plan before building.')}</p>
+        ?t('Tài khoản demo dùng chung yêu cầu này và tin nhắn sau khi tạo agent.',
+           'This demo account shares the brief and messages sent after creation.')
+        :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
     </> : <div className="pa-answers">
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
         <CornerDownRight aria-hidden="true"/>{choice}
@@ -34,7 +33,10 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
     </div>}
     <div className="pa-methods">
       {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>700}
-        type="button" onClick={()=>{const value=editor.current?.value;if(value?.trim())send(value)}}>{t('Gửi sang Query','Send to Query')}<ArrowRight aria-hidden="true"/></button>}
+        type="button" onClick={()=>{
+          const value=editor.current?.value
+          if(value?.trim())send(value)
+        }}>{t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
       {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
     </div>

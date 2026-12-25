@@ -3,6 +3,8 @@ import { Background, useStore } from '@xyflow/react'
 import { ChevronLeft, CirclePlay, Maximize, Minus, Plus, RotateCcw, Shapes, Sparkles } from 'lucide-react'
 import { HistoryControls, type CanvasHistory } from './CanvasActions'
 import { useLanguage } from './language'
+import { paQueryEnabled } from './deployment'
+import { Pip } from './recorder/workspace/Pip'
 
 export type WorkflowBack = { label: string; short: string; go: () => void }
 
@@ -46,7 +48,7 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
   const { t } = useLanguage()
   const back = toolbar.back
   const reset = t('Đặt lại bản nháp', 'Reset draft')
-  const assistant = t('Trợ lý workflow', 'Workflow assistant')
+  const assistant = paQueryEnabled?t('Chat với Pip','Chat with Pip'):t('Trợ lý workflow', 'Workflow assistant')
   return (
     <>
       <div className="flow-bar">
@@ -64,7 +66,7 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
         </button>
         {toolbar.openQuery && (
           <button className="flow-chat-toggle" title={assistant} aria-label={assistant} onClick={toolbar.openQuery}>
-            <Sparkles /><span>{t('Trợ lý workflow', 'Workflow Assistant')}</span>
+            {paQueryEnabled?<Pip motion="idle"/>:<Sparkles />}<span>{paQueryEnabled?'Pip':t('Trợ lý workflow', 'Workflow Assistant')}</span>
           </button>
         )}
       </div>

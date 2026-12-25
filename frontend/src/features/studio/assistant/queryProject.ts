@@ -4,7 +4,8 @@ import { maskLocal } from '../supplier/privacy'
 export type Discovery = {stage:'clarify'|'ready';choices:string[];brief:string}
 type Ref = {id:string|null;version:number}
 export type Recording = {draft:Ref;job:Ref;digest:string}
-export type QueryProject = {id:string;brief?:string;recording?:Recording}
+export type PipRequest = {id:string;brief:string;turn:string}
+export type QueryProject = {id:string;brief?:string;recording?:Recording;turn?:string}
 const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 
 const key = () => scoped('atoms.pa.query.pending')
@@ -12,6 +13,15 @@ const lifetime = 30 * 60 * 1000
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)
+
+// The chat UUID becomes the agent UUID, including on retry and in another tab.
+export function preparePipProject(id:string,turn:string,value:string):PipRequest {
+  const brief=maskLocal(value.trim())
+  if(!validId.test(id)||!turn||!brief||brief.length>700)throw Error('Invalid project')
+  const project={id,turn,brief}
+  sessionStorage.setItem(key(),JSON.stringify({...project,expires:Date.now()+lifetime}))
+  return project
+}
 
 // Nothing in a shared URL authorizes a prompt. A tab can have one outstanding
 // transfer, created only after the person has reviewed the text.
@@ -36,7 +46,11 @@ export function projectFromRoute(): QueryProject | undefined {
     if(project)sessionStorage.removeItem(recordingKey(id))
     const pending = JSON.parse(sessionStorage.getItem(key())??'null')
     if(pending?.id===id && pending.expires>Date.now() && typeof pending.brief==='string'
-      && pending.brief.trim() && pending.brief.length<=700) return {id,brief:pending.brief}
+      && pending.brief.trim() && pending.brief.length<=700) {
+      if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn}
+      return {id,brief:pending.brief}
+    }
+    if(pending?.expires<=Date.now())sessionStorage.removeItem(key())
   } catch { /* An existing project can be opened even if storage is blocked. */ }
   return {id}
 }

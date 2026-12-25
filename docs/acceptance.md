@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Pip trên Canvas và hai demo Workspace · 25/12/2026
+
+- Gộp `codex/pip-canvas` tại `d1d0184` vào `main` tại `bb37062`. Xử lý xung đột ở Query, lịch sử hội thoại, trình chỉnh sửa Supplier và nhật ký nghiệm thu. Giữ ô soạn thảo cùng thanh công cụ chung của Studio. Pip tiếp tục cuộc trò chuyện theo dự án khi tạo agent. Chat trong hai demo vẫn tạm thời. Lịch sử Assistant chỉ giữ các cuộc trò chuyện chưa tạo agent trong 7 ngày kể từ lần hoạt động cuối.
+- Kiểm tra mã sau khi gộp trên `phuoc-web-vm`. Lint, TypeScript, 342 kiểm thử frontend và Ruff đều đạt. Nhóm kiểm thử backend Recorder và hợp đồng dùng chung đạt 164/164. Git không còn đường dẫn xung đột và `git diff --cached --check` đạt.
+
 ## Gộp hai demo Workspace vào Studio · 25/12/2026
 
 - Gộp nhánh demo `264bc13` với `main` tại `8318ab1`. Giữ trải nghiệm 8104 cho cả hai demo. Bấm toàn bộ thẻ Xem demo để chọn Hóa đơn hoặc Supplier, bấm toàn bộ thẻ Skill Recorder để mở công cụ. Nếp thực hiện, Pip hỗ trợ người dùng và chỉnh Canvas. Có thể xem lại từ lúc chuyển giao hoặc sau khi hoàn thành. Chỉ chat trong demo là tạm thời. Giữ gợi ý chủ động, lịch sử và quy tắc hiển thị Phiên mới của Studio.
@@ -94,6 +99,13 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 - Ba dãy có tổng cộng 15 vị trí. Khoảng cách tâm bàn tăng từ 4,66 lên 5,85 m, khoảng cách tâm dãy từ 6,30 lên 8,05 m. Cụm cây nằm ở hai đầu dãy. Robot tay chân ngắn ngồi trực tiếp trên ghế và nhún nhẹ. Giữ hiệu ứng nhấc robot, thả về ghế và phát lại chuyến bay từ sảnh của bản chính.
 - Khu Review và hai cụm máy chủ mở thông ra văn phòng. Kiểm thử [bàn ghế và robot](../frontend/tests/agent-office.test.ts) kiểm tra độ cao đệm, chuyển động, thao tác kéo, khoảng trống giữa các bàn và mặt nước trong ly sứ. [Kiểm thử hình học](../frontend/tests/office-motion.test.ts) kiểm tra bán kính mặt dựng, đường bay và nhãn.
 - Đã ghép riêng các thay đổi 3D lên `13e8b5c`. Trên `phuoc-web-vm`, bản ghép qua ESLint, 333 kiểm thử frontend trong 36 tệp, TypeScript và build atomix với cấu hình public. Tệp `AgentOffice-CvFPMf6J.glb` nặng 586.348 byte, SHA-256 `97dcea9ab121392de978ec1dd504648232bfbd9dda600bf2464a38b41ca8e8da`, trùng với mẫu đã duyệt.
+
+## Pip và Canvas trong một cuộc trò chuyện · Bản local ngày 25/12/2026
+
+- Nhánh `codex/pip-canvas` tại mốc `13e8b5c`. Bản QA dùng cấu hình web công khai với origin loopback, dữ liệu mô phỏng và DB riêng trên `phuoc-web-vm`. Bằng chứng ở `evidence/recorder/be1584c846c1d4924613cbc8dbf166d6993cd132fab44cc1a1a95ef16b8272ba/pip-preview/`.
+- Chrome tiếng Việt và tiếng Anh đã chạy qua **Tạo agent**, chuyển khung Pip sang phải, mở Canvas, sửa bằng chat, áp dụng HITL và tải lại. Graph Factory trả về ở trạng thái `TESTED` trong sandbox. Studio thực thi các node trên Canvas. Ca khách tạo bảng bốn cột có CSV. Ca đăng nhập đọc hóa đơn giả lập `INV-QA-38` bằng Terra, kết quả có nhà cung cấp Orchid Demo và tổng 235.50 USD.
+- Kiểm tra bàn phím và màn hình 390 × 844. Mô phỏng lỗi 503 rồi thử lại tạo đúng một project. Đồng hồ trình duyệt kiểm tra hai cuộc trò chuyện, xóa cuộc trò chuyện hết hạn và gia hạn 7 ngày khi có tin nhắn mới. Phần trao đổi trước khi tạo agent được giữ theo project trên trình duyệt ban đầu.
+- TypeScript, ESLint, 320 kiểm thử frontend, Ruff và 159 kiểm thử backend trong nhóm Recorder và shared đều đạt. Hai bài Playwright kiểm tra luồng tạo agent có đăng nhập và khách đều đạt.
 
 ## Tin nhắn chủ động của Pip · Bản local ngày 25/12/2026
 

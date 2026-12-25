@@ -206,13 +206,18 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   short suggested replies and an empty brief. A ready turn contains a single plain-text brief
   of up to 700 characters and no choices. Free conversation has no discovery action.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
-* The user may type their own answer, choose a response, demonstrate in the test Workspace,
-  or edit and explicitly send the reviewed brief. Only the reviewed, masked text enters a new
-  Studio project. Never put prompts, memory or transcripts in the URL. Pending transfer is
-  local to the browser tab and role. Reopening a completed transfer selects its project.
-  Signed-in Studio uses Query discovery. Guest Query uses local examples. Both require a
-  separate confirmation to build an offered workflow. Account access and existing Review
-  and run boundaries remain in effect.
+* Create agent submits the reviewed, masked brief to `POST /api/pa/learn/project` with
+  a project UUID, locale and supported input modes. The shared Factory build graph checks
+  the proposed Studio workflow in a sandbox through TESTED. This action authorizes a draft
+  only. The response carries the tested graph, definition, digest and job ID, or a clarification.
+  Only a saved project takes ownership of the chat. Retries address the same project.
+* The conversation moves beside Canvas. Only the approved brief and subsequent project turns
+  enter shared Studio. The earlier conversation stays local to this browser and role, attached
+  to the project. Pip edits use `POST /api/pa/learn/project/chat` with the visible draft
+  and recent project turns. Prompts and transcripts stay out of URLs.
+* Assistant history contains unfinished chats only. Delete each after seven days of inactivity,
+  also on return after the browser was closed. Older undated chats get a seven-day migration
+  window. Project conversations and explicitly saved preferences have independent lifetimes.
 
 ## Shared conversation
 

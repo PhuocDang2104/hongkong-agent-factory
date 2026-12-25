@@ -3,7 +3,11 @@ import { useCanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
 import { supplierId } from './supplier/types'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { paQueryEnabled } from './deployment'
+import { projectChat } from './conversation'
+import { home } from './assistant/agents'
+import { Pip } from './recorder/workspace/Pip'
 import {
   Download,
   Bot,
@@ -247,7 +251,7 @@ function SampleThread() {
 const RecordingThread=lazy(()=>import('./recorder/learn/RecordingProject').then(m=>({default:m.RecordingThread})))
 
 export function Query({ work, skills, returnToChat }: { work: Workshop; skills: boolean; returnToChat: () => void }) {
-  const { vi, t } = useLanguage()
+  const { vi, t, language } = useLanguage()
   const { run, busy, draft, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
@@ -260,6 +264,9 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
   const {send}=coach
   const planned = run.session.skills ?? []
   const messages = run.session.messages
+  const pip=paQueryEnabled && !work.recording
+  const opening=work.pipBuild
+  const earlier=useMemo(()=>pip?projectChat(run.session.id):[],[pip,run.session.id])
   const tracker = run.session.id === supplierId
   const intake=run.session.intake
   const legacy=run.revision&&!run.revision.policy&&policyRequest(run.revision.request)&&run.revision.spec.fields.map(f=>f.name).join(',')==='Name,Owner,Date,Status,Notes'
@@ -272,10 +279,10 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
   }
   useEffect(() => {
     showTurn(feed.current, '.bubble')
-  }, [messages.length, edit, live, skills, work.answering])
+  }, [messages.length, edit, live, skills, work.answering, opening?.error])
   useEffect(() => {
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
-  }, [run.session.id, edit, live, skills])
+  }, [run.session.id, edit, live, skills, !!opening])
   useEffect(() => { if (skills) voice(false) }, [skills])
   useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
   if(work.recording)return <div className="query-body">
@@ -284,13 +291,13 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
   </div>
   return (
     <div className={blank||edit?'query-body':'query-body canvas-coach'}>
-      <div className="row query-select">
+      {!opening && <div className="row query-select">
         <SessionSelect work={{ ...work, pick: (id, version) => {
           voice(false)
           design(false)
           work.pick(id, version)
         } }} compact />
-      </div>
+      </div>}
       {coach.cursor}
       {coach.card}
       {blank && skills ? (
@@ -316,8 +323,14 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
         <Designer work={work} initial={run.revision.spec} close={() => design(false)} />
       ) : (
         <>
-          <div className="conversation" ref={feed} role="log" aria-label={t('Cuộc trò chuyện trong Query', 'Query conversation')}>
-            {run.demo ? (
+          <div className="conversation" ref={feed} role="log" aria-label={pip?t('Trò chuyện với Pip','Chat with Pip'):t('Cuộc trò chuyện trong Query', 'Query conversation')}>
+            {earlier.map(turn=><Fragment key={turn.id}>
+              <div className="bubble you"><span className="chat-speaker">{t('Bạn','You')}</span><p>{turn.user}</p></div>
+              <div className="bubble query"><span className="chat-speaker">Pip</span><ChatReply text={turn.reply}/></div>
+            </Fragment>)}
+            {opening?<div className="bubble pip-brief">
+              <strong>{t('Yêu cầu của agent','Agent brief')}</strong><p>{opening.brief}</p>
+            </div>:earlier.length?null:run.demo ? (
               <SampleThread />
             ) : (
               <div className={blank ? 'query-intro starting' : 'query-intro'}>
@@ -355,9 +368,13 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
                   onClick={()=>send('Tạo agent tổng hợp chính sách ACB')}>{t('Chọn phạm vi chính sách cho agent mới','Set up a new policy brief')}</button>}
               </div>
             )}
-            {messages.map((m, i) => (
+            {messages.map((m, i) => i===0&&run.session.versions[0]?.factory&&m.role==='You'?
+              <details className="bubble pip-brief" key={i}>
+                <summary>{t('Yêu cầu đã chốt','Agreed brief')}</summary>
+                <p>{m.text}</p>
+              </details>:(
               <div className={'bubble ' + m.role.toLowerCase()} key={i}>
-                <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : 'ATOMS'}</span>
+                <span className="chat-speaker">{m.role === 'You' ? t('Bạn', 'You') : pip?'Pip':'ATOMS'}</span>
                 {m.role === 'You' ? <p>{sessionMessage(run.session,m,vi)}</p>
                   : <ChatReply text={sessionMessage(run.session,m,vi)}/>}
                 {intake?.kind==='proposal' && intake.spec && m.role==='Query' && i===messages.length-1 &&
@@ -388,23 +405,29 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
               </button>
             )}
           {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
-          {work.answering && <div className="run-link" role="status">ATOMS · {t('Đang trả lời…','Thinking…')}</div>}
-          {busy && !work.answering && (
+          {opening && <div className="pip-build">
+            {opening.error?<><p role="alert">{opening.error}</p>
+              <a href={home(language)}>{t('Sửa yêu cầu','Edit brief')}</a>
+              <button type="button" onClick={opening.retry}>{t('Thử lại','Retry')}</button></>:
+              <p role="status"><Pip motion="thinking"/>{t('Factory đang tạo agent…','Factory is building your agent…')}</p>}
+          </div>}
+          {work.answering && <div className="run-link" role="status">{pip?'Pip':'ATOMS'} · {t('Đang trả lời…','Thinking…')}</div>}
+          {busy && !work.answering && !opening && (
             <div className="run-link" role="status">
               <span>
                 {active?.name ?? t('Tạo phiên bản', 'Build')} · {active?.task?.title ?? t('Đang chuẩn bị phiên bản mới nhất', 'Preparing the latest version')}
               </span>
             </div>
           )}
-          <div className="compose-area">
-            <QueryComposer input={input} draft={draft} write={write} submit={submit} busy={busy} blank={blank}>
+          {!opening && <div className="compose-area">
+            <QueryComposer input={input} draft={draft} write={write} submit={submit} busy={busy} blank={blank} pip={pip}>
               {coach.controls}
               <LiveButton start={() => voice(true)} disabled={busy} />
             </QueryComposer>
             {!work.saved && <small role="status">
               {t('Không thể lưu. Dữ liệu chỉ có trong tab này.', 'Storage unavailable · This tab only')}
             </small>}
-          </div>
+          </div>}
         </>
       )}
     </div>

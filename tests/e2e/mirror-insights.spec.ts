@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { shot } from './session'
+import { shot, stubPipBuild } from './session'
 
 test.use({ actionTimeout: 20000 })
 
@@ -317,10 +317,11 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   expect(chat).toHaveLength(0)
   await shot(page, 'mirror-review-en')
   await control(page, 'Send').press('Enter')
-  await control(page, 'Send to Query').press('Enter')
+  await stubPipBuild(page)
+  await page.locator('.pa-continue').press('Enter')
   expect(chat).toMatchObject([{ message: edited, history: [] }])
   expect(JSON.stringify(chat)).not.toContain('synthetic private note')
-  await page.waitForURL(/view=canvas&lang=en&project=/, { waitUntil: 'commit' })
+  await page.waitForURL(/view=canvas.*project=/, { waitUntil: 'commit' })
   expect(decodeURIComponent(page.url())).not.toContain(edited)
   await expect(page.locator('.conversation')).toContainText(edited, { timeout: 30000 })
   await expect(page.locator('.conversation')).not.toContainText(suggestion.prompt)

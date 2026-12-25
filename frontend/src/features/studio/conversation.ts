@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
-import {prepareProject, projectUrl, type Discovery} from './assistant/queryProject'
+import {preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -26,29 +26,117 @@ type Response = {
   memory:Note|null;proposal:Offer|null;discovery?:Discovery|null
 }
 export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string}
-type Thread = {id:string;turns:ChatTurn[]}
+type Thread = {id:string;turns:ChatTurn[];updatedAt:number}
 type Library = {selected:string;threads:Thread[];notes:string[]}
-const blank=():Thread=>({id:crypto.randomUUID(),turns:[]})
+const week=7*24*60*60*1000
+const blank=():Thread=>({id:crypto.randomUUID(),turns:[],updatedAt:Date.now()})
 function fresh():Library {
   const thread=blank()
   return {selected:thread.id,threads:[thread],notes:[]}
 }
 export const conversationKey=()=>scoped('atoms.pa.conversations.v1')
 const temporary=new Map<string,Library>()
-function load(key:string):Library {
-  const fallback=temporary.get(key)
-  if(fallback)return fallback
+function store(key:string,next:Library){
+  const json=JSON.stringify(next)
   try {
-    let raw:string|null
-    try{raw=localStorage.getItem(key)}
-    catch{raw=sessionStorage.getItem(key)}
-    const value=JSON.parse(raw??'null')
+    localStorage.setItem(key,json)
+    temporary.delete(key)
+    try{sessionStorage.removeItem(key)}catch{ /* Storage partition unavailable. */ }
+    return true
+  }catch{
+    temporary.set(key,next)
+    try{sessionStorage.setItem(key,json)}catch{ /* Memory only. */ }
+    return false
+  }
+}
+
+function retain(value:Library,threads:Thread[]){
+  if(threads.some(thread=>thread.id===value.selected))return {...value,threads}
+  const next=threads.find(thread=>!thread.turns.length)??blank()
+  return {...value,selected:next.id,threads:[next,...threads.filter(thread=>thread!==next)]}
+}
+
+export function activeChats(value:Library,now=Date.now()){
+  const dated=value.threads.map(thread=>Number.isFinite(thread.updatedAt)?thread:{...thread,updatedAt:now})
+  const active=dated.filter(thread=>!thread.turns.length||thread.updatedAt+week>now)
+  if(active.length===value.threads.length&&active.every((thread,i)=>thread===value.threads[i]))return value
+  return retain(value,active)
+}
+
+function load(key:string):Library {
+  try {
+    let value=temporary.get(key)
+    if(!value){
+      let raw:string|null
+      try{raw=localStorage.getItem(key)}
+      catch{raw=sessionStorage.getItem(key)}
+      value=JSON.parse(raw??'null')
+    }
     if(value&&Array.isArray(value.threads)&&value.threads.some((x:Thread)=>x.id===value.selected)
        &&value.threads.every((x:Thread)=>typeof x.id==='string'&&Array.isArray(x.turns)
          &&x.turns.every(t=>typeof t.user==='string'&&typeof t.reply==='string'&&Array.isArray(t.tools)))
-       &&Array.isArray(value.notes)&&value.notes.every((s:unknown)=>typeof s==='string'))return value
+       &&Array.isArray(value.notes)&&value.notes.every((s:unknown)=>typeof s==='string')){
+      const active=activeChats(value)
+      if(active!==value)store(key,active)
+      return active
+    }
   } catch { /* Keep working without browser storage. */ }
   return fresh()
+}
+
+type Exchange=Pick<ChatTurn,'user'|'reply'|'id'>
+const projectKey=(id:string)=>scoped('atoms.pip.project.'+id)
+export function projectChat(id:string):Exchange[]{
+  try {
+    const saved=JSON.parse(localStorage.getItem(projectKey(id))??'null')
+    if(Array.isArray(saved)&&saved.every(m=>typeof m.user==='string'&&typeof m.reply==='string'))return saved
+  }catch{ /* The private introduction is optional on another device. */ }
+  return load(conversationKey()).threads.find(thread=>thread.id===id)?.turns??[]
+}
+export function removeProjectChat(id:string){
+  try{localStorage.removeItem(projectKey(id))}catch{ /* Device storage blocked. */ }
+}
+export function attachProjectChats(ids:Set<string>){
+  const key=conversationKey()
+  const lib=load(key)
+  const remaining=lib.threads.filter(thread=>{
+    const id=thread.turns.find(turn=>turn.project)?.project??thread.id
+    if(!ids.has(id)||!thread.turns.length)return true
+    try {
+      const messages=thread.turns.map(({id,user,reply})=>({id,user,reply}))
+      localStorage.setItem(projectKey(id),JSON.stringify(messages))
+      return false
+    }catch{return true}
+  })
+  if(remaining.length!==lib.threads.length){
+    store(key,retain(lib,remaining))
+    window.dispatchEvent(new Event('pip:history'))
+  }
+}
+
+// Reconcile on startup and wake as well as while Studio stays open in the background.
+export function watchChatExpiry(){
+  const key=conversationKey()
+  let timer:number
+  function sweep(){
+    window.clearTimeout(timer)
+    const times=load(key).threads.filter(thread=>thread.turns.length).map(thread=>thread.updatedAt+week)
+    if(times.length)timer=window.setTimeout(sweep,Math.max(1,Math.min(week,Math.min(...times)-Date.now())))
+    window.dispatchEvent(new Event('pip:history'))
+  }
+  sweep()
+  const external=(event:StorageEvent)=>{if(event.key===key)sweep()}
+  window.addEventListener('storage',external)
+  window.addEventListener('pip:activity',sweep)
+  window.addEventListener('pageshow',sweep)
+  document.addEventListener('visibilitychange',sweep)
+  return ()=>{
+    window.clearTimeout(timer)
+    window.removeEventListener('storage',external)
+    window.removeEventListener('pip:activity',sweep)
+    window.removeEventListener('pageshow',sweep)
+    document.removeEventListener('visibilitychange',sweep)
+  }
 }
 
 export function historyForModel(turns:ChatTurn[],discovery=false){
@@ -83,6 +171,12 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       window.addEventListener('pagehide',reset)
       return ()=>window.removeEventListener('pagehide',reset)
     }
+    function refresh(){
+      update(old=>{
+        const latest=load(key)
+        return old.threads.some(x=>x.turns.length&&!latest.threads.some(y=>x.id===y.id))?latest:old
+      })
+    }
     function changed(e:StorageEvent){
       if(e.key!==key)return
       abort.current?.abort()
@@ -90,7 +184,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       error(t('Cuộc trò chuyện vừa được cập nhật ở tab khác.','Conversation updated in another tab.'))
     }
     window.addEventListener('storage',changed)
-    return ()=>window.removeEventListener('storage',changed)
+    window.addEventListener('pip:history',refresh)
+    return ()=>{
+      window.removeEventListener('storage',changed)
+      window.removeEventListener('pip:history',refresh)
+    }
   },[key,t,demo])
   useEffect(()=>()=>{abort.current?.abort()},[])
   useEffect(()=>{
@@ -101,15 +199,10 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   function save(next:Library){
     if(key!==conversationKey())return
     if(demo){update(next);return}
-    try {
-      localStorage.setItem(key,JSON.stringify(next))
-      temporary.delete(key);warn(false)
-    } catch {
-      temporary.set(key,next)
-      try{sessionStorage.setItem(key,JSON.stringify(next))}catch{ /* Memory only */ }
-      warn(true)
-    }
-    update(next)
+    const current=activeChats(next)
+    warn(!store(key,current))
+    update(current)
+    window.dispatchEvent(new Event('pip:activity'))
   }
   function switchTo(next:Library){
     save(next);write('');error('');input.current?.focus()
@@ -125,7 +218,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     switchTo({...lib,selected:rest[0].id,threads:rest})
   }
   function change(turns:ChatTurn[],notes=lib.notes) {
-    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-40)},
+    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-40),updatedAt:Date.now()},
       ...lib.threads.filter(x=>x.id!==thread.id)]})
   }
   function remember(turn:ChatTurn,yes:boolean){
@@ -170,14 +263,15 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       requestAnimationFrame(()=>input.current?.focus())
     })
   }
-  function openQuery(turn:ChatTurn,brief:string){
+  function createAgent(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){
     if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
       ||busy||abort.current||key!==conversationKey())return
     try{
-      const project=prepareProject(brief)
-      change(turns.map(item=>item===turn?{...item,project:project.id,
+      const project=preparePipProject(thread.id,turn.id,brief)
+      change(turns.map(item=>item===turn?{...item,
         discovery:{stage:'ready' as const,brief:project.brief,choices:[]}}:item))
-      location.assign(projectUrl(language,project.id))
+      if(open)open(project)
+      else location.assign(projectUrl(language,project.id))
     }catch{
       error(t('Không thể chuyển yêu cầu. Cho phép lưu dữ liệu trang web rồi thử lại.',
         'Could not transfer this brief. Allow site storage and try again.'))
@@ -193,7 +287,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,openQuery,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,createAgent,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

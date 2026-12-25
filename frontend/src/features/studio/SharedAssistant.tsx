@@ -5,7 +5,7 @@ import {recorderEnabled,recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
-import {projectUrl} from './assistant/queryProject'
+import {projectUrl,type PipRequest} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {useConversation, type AppView, type ChatTurn} from './conversation'
@@ -18,6 +18,7 @@ import './shared-assistant.css'
 
 type Talk=ReturnType<typeof useConversation>
 type HomeParts={greeting?:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}
+  createAgent?:(project:PipRequest)=>void
   pip?:(mode:'suggestions'|'welcome'|'chat')=>ReactNode
   suggestions?:(compose:(prompt:string)=>boolean,busy:boolean)=>ReactNode}
 type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean;hub?:HomeParts
@@ -80,7 +81,7 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
         </button>
         {open&&<div className="sol-history-menu" id={menuId} role="group" aria-label={label}>
           <strong>{label}</strong>
-          {lib.threads.map((thread,index)=>{
+          {lib.threads.filter(thread=>thread.turns.length).map((thread,index)=>{
             const current=thread.id===lib.selected
             const Icon=thread.turns.length?MessageCircle:MessageCircleDashed
             const preview=thread.turns.at(-1)?.reply.trim().slice(0,160).replace(/^#+\s*|\*\*|__|`/g,'')
@@ -92,6 +93,8 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
               {current&&<Check/>}
             </button>
           })}
+          <small className="pip-retention">{t('Chat chưa tạo agent sẽ tự xóa sau 7 ngày không hoạt động.',
+            'Unfinished chats expire after 7 days of inactivity.')}</small>
           {!!chat.turns.length&&<button type="button" className="sol-delete" disabled={busy}
             onClick={()=>{close();chat.discard()}}><Trash2/>{t('Xóa cuộc trò chuyện','Delete chat')}</button>}
           {!!lib.notes.length&&<section className="sol-notes">
@@ -242,10 +245,10 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         <ToolUse turn={item}/>
         <div className="sol-answer"><ChatReply text={item.reply}/></div>
         {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
-          {t('Mở dự án trong Query','Open project in Query')}<ArrowUpRight aria-hidden="true"/></a>}
+          {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
           {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
-            disabled={busy} reply={ask} send={brief=>chat.openQuery(item,brief)}/>}
+            disabled={busy} reply={ask} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
             <a className="sol-link pa-reopen" href={hub.resume.href}>

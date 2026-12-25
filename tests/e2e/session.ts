@@ -1,5 +1,20 @@
 import { expect, type Page } from '@playwright/test'
 
+export async function stubPipBuild(page:Page){
+  const briefs:string[]=[]
+  await page.route('**/api/pa/learn/project',route=>{
+    briefs.push(route.request().postDataJSON().brief)
+    const nodes=['operation','unique','output'].map((skill,index)=>({
+      id:skill,type:'skill',data:{skill},position:{x:index*220,y:0},
+    }))
+    const edges=nodes.slice(1).map(({id},i)=>({id:'edge-'+i,source:nodes[i].id,target:id}))
+    return route.fulfill({json:{factory:{id:'sandbox',phase:'TESTED',digest:'a'.repeat(64),graph:{nodes,edges}},
+      spec:{title:'Báo giá',fields:[{name:'Đơn giá',type:'number'}],layout:'Table',formula:'Sum',accent:'blue',
+        search:true,csv:true,summary:true},skills:['unique'],checkpoints:Array(9).fill(0),reply:'Đã dựng bảng báo giá.'}})
+  })
+  return briefs
+}
+
 export async function recordSheet(page:Page,language:'vi'|'en',video=false) {
   const url=new URL(page.url())
   url.searchParams.set('sheet','incidents')
@@ -30,7 +45,7 @@ export async function newQuery(page: Page) {
     await expect(page.getByRole('link', { name: 'Watch demo', exact: true })).toBeVisible()
     await page.goto(new URL('/?view=canvas&from=assistant&lang=en', page.url()).href)
   }
-  await expect(page.getByLabel('Message Query')).toBeVisible()
+  await expect(page.getByLabel(/^Message (Pip|Query)$/)).toBeVisible()
 }
 
 export async function shot(page: Page, name: string) {
