@@ -83,11 +83,11 @@ export function describeView(view: AgentView, vi: boolean) {
   const hasOperation = graph.nodes.some(n => n.data.skill === 'operation')
   const report = hasOperation && desk.bank && action === 'report' && reportFor(desk.session.versions[0].request)
   const policy = report && desk.bank?.policies.find(p => p.code === reports[report][0])
-  const sources = graph.nodes.filter(n => isSource(n.data.skill) && n.data.skill !== 'model')
+  const sources = graph.nodes.filter(n => isSource(n.data.skill) && n.data.skill !== 'model' && n.data.text!=='@recordings')
   const outputs = graph.nodes.filter(n=>n.data.skill === 'output')
   const nodes = graph.nodes.map(n => {
     const {skill, text, recipe} = n.data
-    const name = label(n,vi)
+    const name = skill==='apify' ? 'Apify · '+(text||'board') : label(n,vi)
     const detail = skill === 'operation' ? t('Lấy kết quả tác vụ tại bàn.', 'Read the task result for this desk.')
       : skill === 'output' ? t('Trả về các dòng đã xử lý.', 'Return the processed rows.')
       : skill === 'context' ? t('Đọc nhiệm vụ hiện tại.', 'Read the current assignment.')
@@ -102,7 +102,15 @@ export function describeView(view: AgentView, vi: boolean) {
   let note = ''
   let formula = ''
   let meaning = ''
-  if(rev.policy){
+  if(graph.nodes.some(n=>n.data.text==='@pulse')){
+    purpose=t('Xếp hạng cảm xúc về nhà cung cấp từ bài đăng mô phỏng. Không quyết định mua sắm.',
+      'Rank suppliers using sample posts. Score = 50 + 50 × (positive − negative) / (mentions + 2). No procurement decision.')
+    source=nodes.filter(n=>n.name.startsWith('Apify')).map(n=>n.name).join(', ')
+  }else if(graph.nodes.some(n=>n.data.text==='@call-rank')){
+    purpose=t('Chấm cách xử lý cuộc gọi theo 4 dấu hiệu. Cảm xúc không tính điểm.',
+      'Score my training calls. 25 points each for acknowledgement, ownership, deadline and confirmation. Tone does not affect scoring.')
+    source=t('Kho bản ghi âm cá nhân mô phỏng','My synthetic call library, transcript via VNPT preview')
+  }else if(rev.policy){
     purpose=t('Tổng hợp chính sách theo phạm vi đã xác nhận thành tài liệu HTML có nguồn đối chiếu.',
       'Summarise the confirmed policy scope as an HTML document with links to the original sources.')
     source='ACB · '+rev.policy.codes.join(', ')

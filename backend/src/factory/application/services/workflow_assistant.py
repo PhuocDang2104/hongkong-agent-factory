@@ -38,6 +38,9 @@ class Question(Model):
 
     @model_validator(mode="after")
     def suggestion_scope(self):
+        # Keep legacy clients compatible. An open agent always gets the same canvas context.
+        if self.mode == "ask" and (self.desk == SUPPLIER or self.canvas is not None):
+            self.proactive = True
         if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
             raise ValueError("Discovery has no canvas")
         if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):

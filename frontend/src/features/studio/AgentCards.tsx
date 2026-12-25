@@ -3,10 +3,9 @@ import { removeProjectChat } from './conversation'
 import { paQueryEnabled } from './deployment'
 import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
-import { ResultText } from './ResultText'
 import { RunDocument } from './RunDocument'
 import { needsInput } from './inputReport'
-import { resultLine, trackingDescription } from './recordCopy'
+import { trackingDescription } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
@@ -35,11 +34,11 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
   if (session.id === 'acb-tenders') return {from: Rss, to: Newspaper, hue: 171, description: vi
-    ? 'Quét bảng mời thầu bằng Apify. Lọc gói còn mở trong 7 ngày và tóm tắt kèm nguồn.'
-    : 'Scan tender notices with Apify. Summarize open bids due this week with source links.'}
+    ? 'Xếp hạng nhà cung cấp từ bài đăng trên X, Facebook và LinkedIn. Mở từng nguồn để kiểm tra.'
+    : 'Rank suppliers by sentiment across X, Facebook and LinkedIn. Check the posts behind each score.'}
   if (session.id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
-    ? 'Tìm sự cố trong cuộc gọi với nhà cung cấp. Tổng hợp việc cần làm và người phụ trách.'
-    : 'Identify service issues in supplier calls and list follow-ups with their owners.'}
+    ? 'Nghe lại cuộc gọi của bạn, xem điểm từng tiêu chí và luyện cách chốt bước tiếp theo.'
+    : 'Review your recordings, compare call scores and learn how to close each conversation.'}
   const plan=session.versions.at(-1)?.policy
   if(needsInput(session.skills)){
     const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')
@@ -137,7 +136,6 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const { work, ops, openDesk, canvas, show } = actions
   const { vi, t } = useLanguage()
   const [expanded, expand] = useState(false)
-  const [failed, fail] = useState(false)
   const { id, versions } = session
   const tracker = id === supplierId
   const current = tracker ? account?.read<Tracker>('tracker') : undefined
@@ -148,18 +146,10 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const last = record?.history[0]
   const running = ops.working === id
   const pending = building(rev) && id !== starter.id
-  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || failed || record?.pendingReview || (current && ['checkpoint','review','drafts'].includes(current.phase)) ? 'Review' : 'Ready'
+  const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || record?.pendingReview || (current && ['checkpoint','review','drafts'].includes(current.phase)) ? 'Review' : 'Ready'
   const { from: Input, to: Output, hue, description } = identity(session, record, vi)
   const query = () => { canvas(id); show('Query') }
-  async function run() {
-    if (tracker || record?.pendingReview || needsInput(session.skills) || needsInput(record?.workflow?.nodes.map(n => n.data.skill))) {
-      canvas(id, true)
-      return
-    }
-    const ok = await ops.run(id)
-    fail(!ok)
-    expand(true)
-  }
+  const run = () => canvas(id,true)
   const style = { '--hue': hue } as CSSProperties
   const stateVi = { Running: 'Đang chạy', Paused: 'Tạm dừng', Building: 'Đang tạo', Review: 'Cần xem lại', Ready: 'Sẵn sàng' }
   const badge = <span className="agent-state" data-state={status}>{t(stateVi[status], status)}</span>
@@ -198,10 +188,9 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
       </button>
   const result = expanded && <div className="agent-result" aria-live="polite">
     <button onClick={() => expand(false)}>{t('Đóng', 'Close')}</button>
-    {failed ? ops.problem || t('Kiểm tra cài đặt agent rồi thử lại.', 'Check the agent settings and try again.') : last && <>
+    {last && <>
       <b>{receiptSummary(last.summary, vi)}</b>
       {desk&&<RunDocument desk={desk} entry={last}/>}
-      {!rev.policy && last.lines.slice(0, 3).map((line, i) => <p key={i}><ResultText line={desk?.bank ? resultLine(line, last.action, vi) : line}/></p>)}
       <button onClick={() => openDesk(id)}>{t('Xem chi tiết', 'View details')} <ArrowUpRight /></button>
     </>}
   </div>

@@ -26,33 +26,53 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
   await expect(buttons).toHaveText(['Run','Run','Run'])
   await expect(p.locator('.agent-card').last()).toHaveCSS('opacity','1')
   await shot(p,'agents')
-  const calls=card(p,'Call Review')
-  for (let i=0;i<2;i++){
-    await calls.locator('.agent-cta').press('Enter')
-    await expect(calls.locator('.agent-result')).toContainText('SR-122')
-    await expect(calls.locator('.agent-result')).not.toContainText('Hội thoại · Tiêu cực')
-    await expect(calls.locator('.agent-cta')).toBeEnabled()
-    await calls.locator('.agent-result button').first().click()
-  }
-  const tender=card(p,'Tender Radar')
-  for (let i=0;i<2;i++){
-    const req=p.waitForResponse(r=>r.url().endsWith('/studio/apify'))
-    await tender.locator('.agent-cta').click()
-    const res=await req
-    const data=await res.json()
-    console.log('Tender provider',data.provider,data.cached,data.rows?.length)
-    if(live){
-      expect(data.provider).toBe('Apify')
-      if(i)expect(data.cached).toBe(true)
+  test.setTimeout(180000)
+  for(const key of ['Call Review','Supplier Pulse']){
+    const calls=key==='Call Review'
+    for(let i=0;i<3;i++){
+      const req=p.waitForResponse(r=>r.url().endsWith(calls?'/studio/calls':'/studio/apify'))
+      await card(p,key).locator('.agent-cta').click()
+      const response=await req
+      expect(response.ok()).toBeTruthy()
+      const data=await response.json()
+      if(!calls){
+        console.log('Post feed',data.provider,data.cached,data.posts?.length)
+        if(live)expect(data.provider).toBe('Apify')
+        if(data.provider==='Apify')expect(data.posts).toHaveLength(8)
+      }
+      await expect(p.locator('.canvas-artifact')).toBeVisible({timeout:20000})
+      await expect(p.locator('.flow-side')).toHaveCount(0)
+      await expect(p.locator('.flow-run')).toBeEnabled()
+      if(!i)await shot(p,calls?'voice-canvas':'pulse-canvas')
+      await p.locator('.canvas-artifact').click()
+      const sheet=p.locator('dialog.rank-window')
+      await expect(sheet).toBeVisible()
+      await expect(sheet.locator('tbody tr')).toHaveCount(calls?8:6)
+      if(calls){
+        await sheet.getByText('SR-120',{exact:true}).click()
+        await expect(sheet.locator('.rank-evidence')).toContainText('Please wait')
+        if(live)await expect.poll(()=>sheet.locator('audio').evaluate((a:HTMLAudioElement)=>a.duration)).toBeGreaterThan(1)
+      }else{
+        await sheet.getByText('West Circuit',{exact:true}).first().click()
+        await expect(sheet.locator('.rank-evidence a')).toHaveCount(2)
+        await expect(sheet.locator('.rank-evidence a').first()).toHaveAttribute('href','/tenders.html#post-1')
+      }
+      await shot(p,calls?'calls':'tenders')
+      await p.keyboard.press('Escape')
+      await expect(sheet).toHaveCount(0)
+      if(!calls&&!i){
+        const node=p.locator('.react-flow__node[data-id="feed-b"]')
+        await node.click({button:'right'})
+        const platform=p.getByLabel('Platform',{exact:true})
+        await expect(platform).toHaveValue('facebook')
+        await platform.selectOption('x')
+        await expect(node.locator('.skill-caption small')).toHaveText('X')
+        await platform.selectOption('facebook')
+      }
+      await p.goto(directory)
+      await expect(buttons).toHaveText(['Run','Run','Run'])
     }
-    await expect(tender.locator('.agent-result')).toContainText('NET-108',{timeout:30000})
-    await expect(tender.locator('.agent-result')).toContainText('Due in 1 day')
-    await expect(tender.locator('.agent-result a').first()).toHaveAttribute('href','/tenders.html#notice-9')
-    await expect(tender.locator('.agent-cta')).toHaveText('Run')
-    await shot(p,'tenders')
   }
-  await p.reload()
-  await expect(buttons).toHaveText(['Run','Run','Run'])
   const req=p.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/studio/tracker'))
   await card(p,'Supplier Status Tracker').locator('.agent-cta').click()
   const preview=await req
@@ -69,7 +89,7 @@ test('Mobile Vietnamese layout and 3D without shortcuts',async({page:p})=>{
   await p.setViewportSize({width:390,height:844})
   await p.goto('/?view=agents&mode=2d&lang=vi')
   await expect(p.locator('.agent-cta')).toHaveText(['Chạy','Chạy','Chạy'])
-  await expect(p.locator('.agent-title').filter({hasText:'Tin mời thầu'})).toBeVisible()
+  await expect(p.locator('.agent-title').filter({hasText:'Góc nhìn nhà cung cấp'})).toBeVisible()
   expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await shot(p,'mobile')
   await p.setViewportSize({width:1280,height:820})
@@ -104,7 +124,7 @@ test('Pip sends one brief, displays real nodes, runs a new text report twice',as
   await p.waitForTimeout(830)
   await shot(p,'assembly')
   await expect(cursor).toHaveCount(0,{timeout:8000})
-  await expect(p.locator('.coach-controls [role=switch]')).toHaveAttribute('aria-checked','true')
+  await expect(p.locator('.canvas-coach [role=switch]')).toHaveCount(0)
   expect(builds).toEqual([proposal])
   await expect(p.locator('.react-flow__node')).toHaveCount(3)
   await expect(p.locator('.react-flow__edge')).toHaveCount(2)
@@ -112,7 +132,7 @@ test('Pip sends one brief, displays real nodes, runs a new text report twice',as
   for (let i=0;i<2;i++){
     await p.goto(directory)
     await expect(p.locator('.agent-cta')).toHaveCount(4)
-    const generated=p.locator('.agent-card').filter({hasNotText:/Supplier Status Tracker|Tender Radar|Call Review/})
+    const generated=p.locator('.agent-card').filter({hasNotText:/Supplier Status Tracker|Supplier Pulse|Call Review/})
     const title=await generated.locator('.agent-title strong').innerText()
     expect(title.length).toBeLessThanOrEqual(18)
     await generated.locator('.agent-cta').click()
@@ -124,6 +144,9 @@ test('Pip sends one brief, displays real nodes, runs a new text report twice',as
     expect((await req).ok()).toBeTruthy()
     await expect(form).toHaveCount(0)
     await expect(p.locator('.flow-run')).toBeEnabled({timeout:18000})
+    await expect(p.locator('.flow-side')).toHaveCount(0)
+    await p.locator('.canvas-artifact').click()
+    await expect(p.frameLocator('dialog.run-reader iframe').locator('body')).toContainText('INV-00'+i)
     await shot(p,'report')
   }
 })

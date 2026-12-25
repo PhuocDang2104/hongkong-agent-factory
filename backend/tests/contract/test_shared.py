@@ -62,7 +62,8 @@ def test_model_can_only_propose_known_operations():
 def test_proactive_uses_current_tracker_steps_without_rows_or_hidden_focus():
     body = dict(desk="acb-supplier", lang="vi", prompt="Chỉ bước này", focus="risk")
     plain = context(Question(**body), "procurement", {})
-    assert "proactive" not in plain and "visible_canvas" not in plain["workflow"]
+    assert plain == context(Question(**body, proactive=False), "procurement", {})
+    assert "proactive" in plain and "visible_canvas" in plain["workflow"]
     question = Question(**body, proactive=True)
     view = context(question, "procurement", {})
     assert view["proactive"] == {"focus": "risk"}
@@ -101,7 +102,7 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
             assert result is None
         else:
             assert result["reply"] == "SKIP"
-    assert "position" not in schemas[0] and "position" in schemas[1]
+    assert "position" in schemas[0] and schemas[0] == schemas[1]
     assert set(schemas[2]) == {"add_review", "add_step"}
 
 
@@ -147,8 +148,8 @@ def test_draft_context_only_includes_labels_and_links_for_visible_agent():
     body = {"desk": "news", "lang": "en", "prompt": "Explain this draft", "canvas": canvas}
     items = {"session:news": {"versions": [{"spec": {"title": "News", "fields": []}, "request": "News"}]}}
     view = context(Question(**body), "procurement", items)["workflow"]["visible_canvas"]
-    assert view["links"] == [[1, 2]]
-    assert view["steps"] == [{"id": 1, "label": "Feed"}, {"id": 2, "label": "[email]"}]
+    assert view["links"] == [["1", "2"]]
+    assert view["steps"] == [{"id": "1", "label": "Feed"}, {"id": "2", "label": "[email]"}]
     with pytest.raises(ValidationError):
         Question(**{**body, "canvas": {**canvas, "rows": ["private"]}})
     canvas["ids"] = ["rss-1", "digest"]

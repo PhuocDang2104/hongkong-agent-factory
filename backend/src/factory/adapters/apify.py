@@ -17,6 +17,7 @@ class BoardParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.rows = []
+        self.posts = []
         self.row = None
         self.field = None
 
@@ -34,6 +35,10 @@ class BoardParser(HTMLParser):
     def handle_endtag(self, tag):
         self.field = None
         if tag == "article" and self.row is not None:
+            if (self.row.get("anchor") or "").startswith("post-"):
+                self.posts.append(self.row)
+                self.row = None
+                return
             days = re.fullmatch(r"([0-9]{1,3}) days? left", self.row.get("days", ""))
             if not days:
                 raise ValueError("Invalid closing date")
@@ -52,7 +57,23 @@ def parse_board(data):
     parser.close()
     if parser.row is not None:
         raise ValueError("Truncated board")
-    return notices(parser.rows)
+    return notices(parser.rows), social_posts(parser.posts)
+
+
+def social_posts(items):
+    if len(items) > 20:
+        raise ValueError("Too many posts")
+    posts = []
+    for item in items:
+        ref, platform = item.get("reference", ""), item.get("state", "")
+        anchor, author, message = item.get("anchor", ""), item.get("title", ""), item.get("action", "")
+        if (platform not in ("X", "Facebook", "LinkedIn") or not re.fullmatch(r"post-\d{1,3}", anchor)
+                or not re.fullmatch(r"[A-Z]{2,5}-[0-9]{3}", ref)
+                or not all(re.fullmatch(r"[\w .,-]{1,100}", field) for field in (author, message))):
+            raise ValueError("Invalid social post")
+        posts.append({"platform": platform, "reference": ref, "author": author,
+                      "message": message, "source": URL + "#" + anchor})
+    return posts
 
 
 def notices(data):
@@ -79,13 +100,13 @@ class TenderBoard:
         self.secret, self.post, self.clock = secret, post, clock
         self.lock = Lock()
         self.expires = self.retry_at = 0.0
-        self.rows = []
+        self.rows, self.posts = [], []
 
     def read(self):
         with self.lock:
             now = self.clock()
             if now < self.expires:
-                return {"provider": "Apify", "cached": True, "rows": self.rows}
+                return {"provider": "Apify", "cached": True, "rows": self.rows, "posts": self.posts}
             if now < self.retry_at:
                 return None
             self.retry_at = now + 90
@@ -104,8 +125,8 @@ class TenderBoard:
                     follow_redirects=False, timeout=httpx.Timeout(23, connect=3),
                 )
                 response.raise_for_status()
-                self.rows = parse_board(response.json())
+                self.rows, self.posts = parse_board(response.json())
             except (httpx.HTTPError, OSError, ValueError):
                 return None
             self.expires = self.clock() + 3600
-            return {"provider": "Apify", "cached": False, "rows": self.rows}
+            return {"provider": "Apify", "cached": False, "rows": self.rows, "posts": self.posts}

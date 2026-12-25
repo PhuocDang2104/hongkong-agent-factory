@@ -185,6 +185,15 @@ export class AccountStore {
   async tenders(): Promise<import('./tenderBoard').Board> {
     return this.request('apify','POST')
   }
+  async calls():Promise<import('./ranking').Recording[]> {
+    return this.request('calls')
+  }
+  async voice(reference:string, signal:AbortSignal) {
+    if (!/^SR-\d{3}$/.test(reference)) throw Error('Invalid recording')
+    const response=await fetch(path+'calls/'+reference,{headers:{...headers,'X-Atoms-Account':this.username},cache:'no-store',signal})
+    if(!response.ok) throw Error('Recording unavailable')
+    return response.blob()
+  }
   private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
     const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : ['assist','report','mirror','apify'].includes(url) ? 29000 : 10000)
     const r = await fetch(path + url, {

@@ -44,6 +44,8 @@ always takes precedence. For a correction like 'actually, Send instead', use the
 visible graph and replace only the pending instruction. Never assume an earlier proposal was applied.
 Ask one short question if the intended target is ambiguous. For explanation or debugging, answer directly.
 Use visible_canvas.steps IDs for existing targets and anchors. For new steps use the catalog key.
+On an Apify source use set_platform with its node ID and after=x, facebook, linkedin, social (all)
+or board. The social sources are synthetic supplier posts in a shared ATOMS training crawl.
 Use focus_step with after="" to point to a requested step without editing. For connect or disconnect, target
 is the source ID and after is the destination ID. For position, target is the step ID and after is exactly
 left, right, up or down. This changes layout only. move_step changes processing order on Tracker.
@@ -60,7 +62,7 @@ ID without an attached review. add_step may add dedupe on Tracker or unique else
 requires unique records. Use after="" for default placement. Do not run, approve, send or save anything."""
 
 EDIT_OPS = ["add_review", "remove_review", "add_step", "remove_step", "move_step", "limit", "repair"]
-CURSOR_OPS = ["focus_step", "connect", "disconnect", "position"]
+CURSOR_OPS = ["set_platform", "focus_step", "connect", "disconnect", "position"]
 SUGGEST_OPS = ["add_review", "add_step"]
 TOOL_NAME = "propose_canvas_edits"
 
@@ -103,6 +105,8 @@ def proposal(output, workflow=None, *, suggest=False):
                 return None
         if op in CURSOR_OPS:
             if target not in ids:
+                return None
+            if op == "set_platform" and after not in {"board", "x", "facebook", "linkedin", "social"}:
                 return None
             if op == "focus_step" and after:
                 return None

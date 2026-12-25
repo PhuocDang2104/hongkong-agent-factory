@@ -1,5 +1,4 @@
 import { RunDocument } from './RunDocument'
-import { resultLine } from './recordCopy'
 import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
 import { useLanguage } from './language'
@@ -298,13 +297,6 @@ export function Result({ ops, desk, record, index, choose }: ResultProps) {
       <p>{builtInLabel(actions[item.action], vi)}</p>
       <strong>{receiptSummary(item.summary, vi)}</strong>
       <RunDocument desk={desk} entry={item}/>
-      {!desk.session.versions[item.version-1]?.policy && item.lines.length > 0 && (
-        <ul>
-          {item.lines.map((line, i) => (
-            <li key={i}>{desk.bank ? resultLine(line, item.action, vi) : line}</li>
-          ))}
-        </ul>
-      )}
       {item.action === 'package' && desk.session.versions[item.version - 1] && (
         <button
           className="desk-next"

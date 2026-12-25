@@ -68,6 +68,19 @@ class PgStudio:
         with self.transaction(username, token):
             pass
 
+    def calls(self, username: str, token: str) -> list[dict]:
+        with self.transaction(username, token) as (db, _, _):
+            return [dict(row) for row in db.execute(text("""
+                SELECT reference, topic, transcript, audio IS NOT NULL AS playable
+                FROM shared.training_call WHERE owner=:name ORDER BY reference DESC LIMIT 30
+            """), {"name": username}).mappings()]
+
+    def audio(self, username: str, token: str, reference: str) -> bytes | None:
+        with self.transaction(username, token) as (db, _, _):
+            return db.scalar(text("""
+                SELECT audio FROM shared.training_call WHERE owner=:name AND reference=:reference
+            """), {"name": username, "reference": reference})
+
     def read(self, username: str, token: str, since: int):
         with self.transaction(username, token) as (db, account, version):
             if since == version:

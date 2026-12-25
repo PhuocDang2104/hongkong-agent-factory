@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
-import { evaluate, requireApproval, checkGraph } from '../src/features/studio/pipeline'
+import { compileEdits, type Edit } from '../src/features/studio/canvasEdits'
+import { selectFeed, readRank, rankRows, recordingLines } from '../src/features/studio/ranking'
+import { block, wire, evaluate, requireApproval, checkGraph } from '../src/features/studio/pipeline'
 import { procurementWorkflow } from '../src/features/studio/procurementWorkflows'
 import { tenderLines, type Notice } from '../src/features/studio/tenderBoard'
 import { decideReview, executeCanvas, initialRecord, type Desk } from '../src/features/studio/operations'
@@ -7,7 +9,11 @@ import { starter } from '../src/features/studio/factory'
 import { resultLine } from '../src/features/studio/recordCopy'
 import { summaryDocument } from '../src/features/studio/summaryDocument'
 
-const graph = procurementWorkflow('acb-tenders')!
+// The tender board remains selectable, including in legacy workflows and Pip builds.
+const graph = {nodes:[block('apify',0,0),block('informationExtraction',180,0),
+  block('filter',360,0,'Open','Due this week'),block('documentSummary',540,0),block('output',720,0)],
+  edges:[wire('apify','informationExtraction'),wire('informationExtraction','filter'),
+    wire('filter','documentSummary'),wire('documentSummary','output')]}
 const notice = (reference:string, days:number, state='Open'):Notice => ({
   reference, days, state, title:'Logistics', action:'Confirm bid',
   source:'https://atoms-vnpt.duckdns.org/tenders.html#notice-1',
@@ -27,16 +33,81 @@ it('ranks, deduplicates, excludes inactive or late bids and retains each source'
   expect(evaluate(graph,[],undefined,[],[]).lines).toEqual([])
 })
 
-it('SmartVoice → distinct calls → sentiment → follow-up owners → summary', () => {
-  const calls = procurementWorkflow('acb-calls')!
-  expect(checkGraph(calls)).toEqual(['stt','unique','sentiment','filter','conversationSummary','output'])
-  const first = evaluate(calls)
-  expect(first.values.stt).toHaveLength(7)
-  expect(first.values.unique).toHaveLength(6)
-  expect(first.lines).toHaveLength(3)
-  expect(first.lines.join(' ')).toMatch(/SR-118.*Infrastructure.*SR-120.*Field service.*SR-122.*IT support/)
-  expect(evaluate(calls).lines).toEqual(first.lines)
-  expect(resultLine(first.lines[0], 'report', false)).toMatch(/^SR-118 · Network activation failed/)
+const posts = [
+  'X | IT-101 | Pine | Failed delivery | /tenders.html#post-1',
+  'LinkedIn | IT-101 | Pine | Network pilot | /tenders.html#post-3',
+  'Facebook | IT-203 | Ocean | Good service | /tenders.html#post-2',
+]
+const pulse=procurementWorkflow('acb-tenders')!
+it('collects exactly one platform per Apify step and rejects unapproved sources',()=>{
+  for(const source of ['x','linkedin','facebook'])expect(selectFeed([...data,...posts],source)).toHaveLength(1)
+  expect(selectFeed([...data,...posts],'social')).toEqual(posts)
+  expect(selectFeed([...data,...posts])).toEqual(data)
+  expect(()=>selectFeed(posts,'https://example.org')).toThrow()
+})
+it('ranks distinct suppliers using both VNPT branches and matches the source after reordering',()=>{
+  const result=evaluate(pulse,[],undefined,[],[...posts,...posts,...data])
+  expect(result.values.unique).toHaveLength(3)
+  const output=result.lines.map(readRank)
+  expect(output.map(r=>[r?.name,r?.score])).toEqual([['Ocean',67],['Pine',38]])
+  expect(output[1]).toMatchObject({mentions:[{summary:'Failed delivery',tone:'Tiêu cực'}, {summary:'Network pilot'}]})
+  expect(rankRows([...result.values.unique,...[...result.values.sentiment].reverse(),...result.values.documentSummary],false)).toEqual(result.lines)
+  expect(()=>rankRows([...result.values.unique,...result.values.sentiment],false)).toThrow(/Missing Brief/)
+  expect(readRank(result.lines[1].replace('/tenders.html#post-1','https://example.org'))).toBeUndefined()
+  expect(evaluate(pulse).lines).toEqual([])
+})
+it('changing one platform alters the actual report, repeated feeds do not inflate the score',()=>{
+  const other=structuredClone(pulse)
+  other.nodes[0].data.text='facebook'
+  const result=evaluate(other,[],undefined,[],posts)
+  expect(result.values.unique).toHaveLength(2)
+  expect(readRank(result.lines[1])).toMatchObject({name:'Pine',score:50})
+})
+const calls=procurementWorkflow('acb-calls')!
+it('allows switching one feed by ID through Query but rejects URLs and non-source nodes',()=>{
+  const propose=(target:string,after:string)=>compileEdits({graph:pulse},[{op:'set_platform',target,after}],false)
+  expect(propose('feed-b','x').after.graph?.nodes[1].data.text).toBe('x')
+  expect(()=>propose('unique','x')).toThrow()
+  expect(()=>propose('apify','https://other.example')).toThrow()
+  expect(()=>propose('apify','board')).toThrow()
+})
+
+const cases = [
+  ['rss','unique','hitl'], ['stt','sentiment','hitl'], ['facebook','extract','sentiment'],
+  ['x','unique','sentiment'], ['apify','sentiment','hitl'], ['input','unique','documentSummary'],
+] as const
+for(const [source,middle,extra] of cases)it('compiles both benchmark edits for '+source,()=>{
+  const draft={nodes:[block(source,0,0),block('output',200,0)],edges:[wire(source,'output')]}
+  const changed=compileEdits({graph:draft},[{op:'add_step',target:middle,after:source}],false)
+  const edit:Edit=extra==='hitl'?{op:'add_review',target:middle,after:''}:{op:'add_step',target:extra,after:middle}
+  const upgraded=compileEdits(changed.after,[edit],false).after.graph!
+  expect(checkGraph(upgraded)).toHaveLength(4)
+  const run=evaluate(upgraded,[],undefined,[],data)
+  expect(!!run.waiting).toBe(extra==='hitl')
+})
+
+const clips=recordingLines([
+  {reference:'SR-118',topic:'Switch',transcript:'The test failed. I understand. I will call by noon. Does that work?',playable:true},
+  {reference:'SR-120',topic:'Repair',transcript:'Good. Please wait.',playable:false},
+])
+it('scores handling independently from sentiment and keeps call identities across all branches',()=>{
+  expect(checkGraph(calls)).toHaveLength(8)
+  const result=evaluate(calls,[],undefined,[],[],clips)
+  expect(result.lines.map(readRank)).toMatchObject([
+    {name:'SR-118',score:100,flags:'1111',tone:'Tiêu cực',playable:true},
+    {name:'SR-120',score:0,flags:'0000',tone:'Tích cực',playable:false},
+  ])
+  expect(evaluate(calls,[],undefined,[],[],[...clips].reverse()).lines).toEqual(result.lines)
+  expect(()=>evaluate(calls)).toThrow()
+})
+it('keeps call inputs on a paused draft until the same approval is resumed',()=>{
+  const desk:Desk={id:'acb-calls',version:1,session:{...starter,id:'acb-calls',kind:'agent'},index:1,title:'Call Review'}
+  const state=initialRecord(desk)
+  const result=executeCanvas(desk,state,requireApproval(calls,'unique'),100,undefined,undefined,clips)
+  const pendingReview=result.pendingReview!
+  expect(pendingReview.recordings).toEqual(clips)
+  const resumed=decideReview([desk],{[desk.id]:{...state,pendingReview}},desk.id,pendingReview.id,true,101)
+  expect(resumed.result?.lines).toHaveLength(2)
 })
 
 it('labels deadlines in the active language and preserves only approved source links in HTML', () => {

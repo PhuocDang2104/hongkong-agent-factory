@@ -1,13 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { MousePointer2 } from 'lucide-react'
-import { scoped } from './employee'
 import { useLanguage } from './language'
 import './assembly.css'
-
-export function proactiveFor(id:string) {
-  try { return localStorage.getItem(scoped('atoms.proactive.'+id)) !== '0' }
-  catch { return true }
-}
 
 type Props = {
   stage: RefObject<HTMLDivElement | null>
@@ -28,7 +22,7 @@ export function Assembly({stage, request, desk, version, links}:Props) {
     const root = stage.current ?? pointer?.closest<HTMLDivElement>('.flow-stage')
     const preference = matchMedia('(prefers-reduced-motion: reduce)')
     if (!root || !pointer || !version || request.current !== desk) return
-    if (preference.matches || root.closest('.still') || !proactiveFor(desk)) {
+    if (preference.matches || root.closest('.still')) {
       request.current = ''
       return
     }

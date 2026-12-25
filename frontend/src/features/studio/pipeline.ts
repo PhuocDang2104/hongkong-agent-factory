@@ -9,6 +9,8 @@ import {
   vnptSkills, vnptSource, type Channel,
 } from './vnptSkills'
 
+import { annotate, rankRows, scoreCalls, selectFeed, transcribe } from './ranking'
+
 export const catalog = {
   ...vnptSkills,
   apify: ['Apify', 'Public tender board', '#087f74'],
@@ -210,7 +212,7 @@ export function checkGraph(graph: Graph) {
     visiting.add(id)
     const parents = edges.filter((e) => e.target === id)
     const modelCount = parents.filter((e) => byId.get(e.source)?.data.skill === 'model').length
-    if (isSource(node.data.skill) ? parents.length : !parents.length || parents.length === modelCount)
+    if (isSource(node.data.skill) && !(node.data.skill==='stt' && node.data.text==='@recordings') ? parents.length : !parents.length || parents.length === modelCount)
       throw Error('Check the input of ' + title(node) + '.')
     if (modelCount && (modelCount !== 1 || node.data.skill !== 'analyze')) {
       throw Error('Connect a single model to an LLM agent.')
@@ -237,7 +239,7 @@ export function policyWorkflow(plan:PolicyPlan):Graph {
   return {nodes,edges:nodes.slice(1).map((n,i)=>wire(nodes[i].id,n.id))}
 }
 
-export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = []): Execution {
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = [], recordings: string[] = []): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -255,7 +257,13 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
-    if (skill === 'apify') result = apify
+    if (skill === 'apify') result = selectFeed(apify,text||undefined)
+    else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
+    else if (skill==='stt' && text==='@recordings') result=previewVnpt(skill,[],transcribe(rows,recordings).join('\n'))
+    else if (skill==='merge' && text==='@rubric') result=scoreCalls(rows)
+    else if (skill==='merge' && (text==='@pulse'||text==='@call-rank')) result=rankRows(rows,text==='@call-rank')
+    else if ((skill==='documentSummary'||skill==='conversationSummary'||skill==='sentiment') &&
+      (text==='@calls'||text==='@posts')) result=annotate(skill,rows)
     else if (skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
     else if ((skill === 'conversationSummary' || skill === 'documentSummary') && rows.length &&
       rows.every(row => /^(?:Case = [A-Z]+-\d+|[^|]+ · SR-\d+) \|/.test(row))) {

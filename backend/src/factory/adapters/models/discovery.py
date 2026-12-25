@@ -101,7 +101,8 @@ POLICY = tool("plan_policy", "Clarify scope or propose an HTML policy brief. Use
               depth=choice(["brief", "checklist", "detail", "unspecified"]))
 
 BUILD = tool("build_project", "Compile the reviewed brief into one Studio draft.",
-             **DRAFT["parameters"]["properties"], keywords=STRING, limit=STRING)
+             **DRAFT["parameters"]["properties"], keywords=STRING, limit=STRING,
+             platform=choice(["board", "x", "facebook", "linkedin", "social"]))
 
 PROJECT = """You are Pip in ATOMS. The user has just selected Create agent on their reviewed brief.
 Use build_project once for a feasible Studio workflow. Do not ask for confirmation again.
@@ -129,7 +130,9 @@ and mention that topic matches are included unless the user explicitly requires 
 Explain equivalent UI details in reply and build immediately. Do not ask permission for built-in controls.
 If an essential operation is missing, return one short question as plain text explaining the gap
 and offering a workable alternative. Do not silently substitute a manual table for an integration.
-Apify reads only the approved ATOMS synthetic tender board (case, status, days left, title, task and source).
+Use apify with platform x, facebook, linkedin or social (all three) for ATOMS supplier post snapshots.
+These are synthetic platform exports, not access to private accounts or live social networks.
+Set platform to board for tender notices and when Apify isn't selected.
 Use skill apify as the source for this board. It returns structured lines with a field "Due this week"
 for open bids due in seven days. Use filter with keywords "Due this week" for that subset.
 For connectors including apify, rss or stt, return the resulting lines directly. Never add tableReport,
@@ -162,7 +165,8 @@ def plan_project(brief, language, input_reports, complete):
         raise ValueError("Unavailable skill")
     draft = intake("propose_draft", args, {"selected_skills": []})
     return {"spec": draft.spec.model_dump(), "skills": draft.skills, "reply": mask(args["reply"][:800]),
-            "keywords": mask(args["keywords"].strip()), "limit": args["limit"].strip()}
+            "keywords": mask(args["keywords"].strip()), "limit": args["limit"].strip(),
+            "platform": args.get("platform", "board")}
 
 
 def project_title(value: str, language: str) -> str:

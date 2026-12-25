@@ -1,40 +1,42 @@
-import { block, wire, type Block, type Graph } from './pipeline'
+import { block, wire, type Graph } from './pipeline'
 
 export const procurementAgents = [
-  {action:'tenders', title:'Tender Radar',
-    request:'Track the approved public tender board with Apify. Extract notices, keep open bids due in seven days and summarise each with a source.'},
+  {action:'tenders', title:'Supplier Pulse',
+    request:'Collect supplier mentions from X, Facebook and LinkedIn with Apify. Summarize and score sentiment in parallel. Rank suppliers with links and flag negative mentions for verification.'},
   {action:'calls', title:'Call Review',
-    request:'Transcribe supplier support calls, remove duplicates, flag negative service incidents and prepare a follow-up list with owners.'},
-]
-
-function chain(...nodes:Block[]):Graph {
-  return { nodes, edges:nodes.slice(1).map((node,i) => wire(nodes[i].id, node.id)) }
-}
-
-const transcripts = [
-  'SR-118 | Network activation failed | Infrastructure | Confirm cutover by 10:00.',
-  'SR-119 | Delivery was fast | Operations | Case closed.',
-  'SR-120 | Slow ATM repair | Field service | Request an ETA by noon.',
-  'SR-120 | Slow ATM repair | Field service | Request an ETA by noon.',
-  'SR-121 | Revised statement received | Finance | Review on Friday.',
-  'SR-122 | Lỗi kết nối thiết bị | IT support | Check gateway logs by 15:00.',
-  'SR-123 | Access granted | Security | Ticket resolved.',
+    request:'Review my call recordings with VNPT SmartVoice. Compare my follow-up habits, caller sentiment and conversation summaries. Rank calls and suggest a next step for each.'},
 ]
 
 export function procurementWorkflow(id:string):Graph|undefined {
-  if (id === 'acb-tenders') return chain(
-    block('apify',0,150),
-    block('informationExtraction',205,150,'VNPT Extract'),
-    block('filter',410,150,'Open · 7 days','Due this week'),
-    block('documentSummary',615,150,'VNPT Summary'),
-    block('output',820,150,'Tender brief'),
-  )
-  if (id === 'acb-calls') return chain(
-    block('stt',0,150,'VNPT SmartVoice',transcripts.join('\n')),
-    block('unique',205,150),
-    block('sentiment',410,150,'VNPT Sentiment'),
-    block('filter',615,150,'Escalations','Tiêu cực'),
-    block('conversationSummary',820,150,'VNPT Summary'),
-    block('output',1025,150,'Follow-up queue'),
-  )
+  if (id === 'acb-tenders') return {
+    nodes:[
+      block('apify',0,0,undefined,'x'),
+      {...block('apify',0,165,undefined,'facebook'),id:'feed-b'},
+      {...block('apify',0,330,undefined,'linkedin'),id:'feed-c'},
+      block('merge',186,165,'Pool mentions'),
+      block('unique',372,165,'Unique posts'),
+      block('documentSummary',588,0,'VNPT Summary','@posts'),
+      block('sentiment',588,330,'VNPT Sentiment','@posts'),
+      {...block('merge',804,165,'Rank suppliers','@pulse'),id:'ranking'},
+      block('output',1000,165,'Supplier ranking'),
+    ],
+    edges:[...['apify','feed-b','feed-c'].map(n=>wire(n,'merge')),wire('merge','unique'),
+      ...['documentSummary','sentiment'].flatMap(n=>[wire('unique',n),wire(n,'ranking')]),
+      wire('unique','ranking'),wire('ranking','output')],
+  }
+  if (id === 'acb-calls') return {
+    nodes:[
+      block('operation',0,170,'My recordings','@library'),
+      block('stt',185,170,'VNPT SmartVoice','@recordings'),
+      block('unique',370,170,'Unique calls'),
+      block('conversationSummary',570,0,'VNPT Summary','@calls'),
+      block('merge',570,170,'Coaching checks','@rubric'),
+      block('sentiment',570,340,'VNPT Sentiment','@calls'),
+      {...block('merge',790,170,'Score calls','@call-rank'),id:'ranking'},
+      block('output',985,170,'Coaching report'),
+    ],
+    edges:[wire('operation','stt'),wire('stt','unique'),
+      ...['conversationSummary','merge','sentiment'].flatMap(n=>[wire('unique',n),wire(n,'ranking')]),
+      wire('ranking','output')],
+  }
 }
