@@ -28,6 +28,11 @@ def compile_canvas(plan: dict) -> dict:
         data = {"skill": skill}
         if skill == "filter":
             data["text"] = plan["keywords"]
+        if skill == "apify":
+            platform = plan.get("platform", "board")
+            if platform not in ("board", "x", "facebook", "linkedin", "social"):
+                raise ValueError("Invalid Apify platform")
+            data["text"] = platform
         if skill == "limit":
             data["text"] = str(int(plan["limit"]))
         if skill == "output":

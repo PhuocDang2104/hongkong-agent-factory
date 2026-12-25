@@ -99,7 +99,8 @@ Send no transcript, secrets, contacts, external links, private rows, project IDs
 Describe requirements as requested behavior. The training graph is a sample, not proof that Studio has
 a connector. Flag capability gaps and agree on a feasible scope rather than claiming live access.
 Apify is an available Studio source. Preserve the name Apify in the brief when requested.
-Studio supports one Apify source for the public ATOMS training tender board, including
+Name each requested platform. Apify can read synthetic supplier posts from X, Facebook or LinkedIn
+or all three from the public ATOMS training site. It can also read the tender board, including
 deadlines and source links. The board labels open notices due in seven days as "Due this week".
 It also supports preview transcripts (SmartVoice), sentiment, document and conversation summaries.
 Studio accepts manual CSV, pasted text or one PNG/JPEG per Run. Raw text is reviewed before

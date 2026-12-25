@@ -1,8 +1,6 @@
-import { proactiveFor } from './Assembly'
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, Undo2, X, Check } from 'lucide-react'
+import { Undo2, X, Check } from 'lucide-react'
 import { equal, account } from './shared'
-import { scoped } from './employee'
 import type { Workshop } from './useWorkshop'
 import { compileEdits, type Canvas } from './canvasEdits'
 import type { Tracker } from './supplier/types'
@@ -19,9 +17,7 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const {t,vi}=useLanguage()
   const {assistant,busy,run}=work
   const id=run.session.id
-  const key=scoped('atoms.proactive.'+id)
-  const [enabled,toggle]=useState(()=>proactiveFor(id))
-  const on=available&&enabled
+  const on=available
   const [view,set]=useState<Observation>({})
   const [ignored,ignore]=useState<Observation>()
   const [suggestion,suggest]=useState<ReturnType<typeof recommend>>()
@@ -33,7 +29,7 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const stale=!!change&&!equal(change.before,view.canvas)
   function dismiss(){ignore(view);suggest(undefined);clearOffer()}
   const partner=usePartner(work,on,stale||locked?undefined:change,dismiss)
-  const {performing,interrupt}=partner
+  const {performing}=partner
   useEffect(()=>{
     getView.current=assistant.getView
     if(!available||(!on&&!offer&&!undo))return
@@ -71,23 +67,12 @@ export function useCanvasCoach(work:Workshop,available:boolean){
     return ()=>{controller.abort();window.clearTimeout(timer)}
   },[id,view,vi,on,ignored,busy,offer,performing,locked,undo])
 
-  const controls=available&&<div className="coach-controls">
-    <button type="button" role="switch" aria-checked={on} disabled={busy}
-      title={t('Cùng chỉnh Canvas bằng tin nhắn hoặc giọng nói. Esc để dừng.','Edit together by text or voice. Press Esc to stop.')}
-      onClick={()=>{
-        if(performing)interrupt()
-        if(on)dismiss()
-        try { localStorage.setItem(key,on?'0':'1') } catch { /* Only this tab. */ }
-        toggle(!on)
-        ignore(undefined)
-      }}>
-      <Sparkles size={14}/> {t('Chủ động','Proactive')}<i/>
-    </button>
-    {undo&&equal(view.canvas,undo.before)&&(!undo.after.config||account?.canUndoTracker(undo.after.config))&&!locked&&
+  const controls=available&&undo&&equal(view.canvas,undo.before)&&!locked&&
+    (!undo.after.config||account?.canUndoTracker(undo.after.config))&&<div className="coach-controls">
       <button type="button" aria-label={t('Hoàn tác','Undo')} disabled={busy||performing}
         onClick={()=>assistant.undoEdit()} title={undo.text}>
-        <Undo2 size={15}/><span className="undo-text">{t('Hoàn tác','Undo')}</span></button>}
-  </div>
+        <Undo2 size={15}/><span className="undo-text">{t('Hoàn tác','Undo')}</span></button>
+    </div>
   const card=available&&change&&!busy&&!performing&&<section className="coach-card" aria-live="polite">
     <button type="button" className="coach-dismiss" aria-label={t('Bỏ qua','Dismiss')} onClick={dismiss}><X size={15}/></button>
     <p>{locked?t('Hoàn tất lượt duyệt hiện tại trước.','Complete the current review first.'):stale?

@@ -20,7 +20,7 @@ function seed({ action, title, request }: ReturnType<typeof deskPresets>[number]
 }
 
 const personas = [
-  { role: 'procurement', tasks: [], names: ['Tin mời thầu', 'Rà soát cuộc gọi'] },
+  { role: 'procurement', tasks: [], names: ['Góc nhìn nhà cung cấp', 'Rà soát cuộc gọi'] },
   { role: 'atm', tasks: templates.atm, names: ['Cân quỹ ATM', 'Đối chiếu nhật ký ATM', 'Tra soát giao dịch rút tiền'] },
   { role: 'compliance', tasks: templates.compliance, names: ['Theo dõi hạn khắc phục', 'Kiểm tra bằng chứng khắc phục', 'Rà soát quyền truy cập'] },
 ] as const

@@ -1,13 +1,13 @@
-import { ResultText } from './ResultText'
+import { CanvasWindow } from './RankSheet'
+import { platform, platforms, readRank } from './ranking'
 import { Assembly } from './Assembly'
 import { useCanvasActions } from './CanvasActions'
 import { WorkflowGrid, WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
 import { CanvasStart } from './CanvasStart'
-import { RunDocument } from './RunDocument'
+import { RunViewer } from './RunDocument'
 import { InputDialog } from './InputDialog'
 import { inputKinds, needsInput, type ReportTable } from './inputReport'
 import type { Receipt } from './operations'
-import { resultLine } from './recordCopy'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
@@ -27,7 +27,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import {
   Check,
-  CheckCircle2,
+  CheckCircle2, Database, FileSpreadsheet, FileText, ListChecks, Trophy,
   ChevronDown,
   MessageCircle,
   Shapes,
@@ -83,20 +83,28 @@ const hintsVi: Record<Block['data']['skill'], string> = {
 const nodeHint = (skill: Block['data']['skill'], vi: boolean) => vi ? hintsVi[skill] : catalog[skill][1]
 
 import { ReviewBoundary, type Boundary } from './ReviewBoundary'
-type DisplayBlock = Block & {data:Block['data'] & {gate?:Boundary}}
+type DisplayBlock = Block & {data:Block['data'] & {gate?:Boundary; artifact?:string; sheet?:boolean}}
 function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const { vi, t } = useLanguage()
   const { skill, label, text } = data
   const wide = skill === 'analyze'
+  const feed=skill==='apify'?platform(text&&Object.hasOwn(platforms,text)?text:undefined):undefined
   const name = label ? builtInLabel(label, vi && !data.recipe) : skillName(skill, vi)
-  const hint = channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
+  const hint = feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
+    :text==='@rubric'?t('4 tiêu chí','4 criteria'):text==='@pulse'?t('Điểm cảm xúc','Sentiment score')
+    :text==='@call-rank'?t('Thang điểm 100','Score out of 100'):channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
     : skill === 'filter' || skill === 'limit' ? text : nodeHint(skill, vi)
   return (
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
-      {!isSource(skill) && <Handle type="target" id="in" position={Position.Left} />}
+      {(!isSource(skill)||text==='@recordings') && <Handle type="target" id="in" position={Position.Left} />}
       {wide && <Handle type="target" id="model" position={Position.Bottom} />}
       {data.gate && <ReviewBoundary gate={data.gate} name={name}/>}
-      <Glyph skill={skill} />
+      {text==='@library'?<Database/>:text==='@rubric'?<ListChecks/>:
+        (text==='@pulse'||text==='@call-rank')?<Trophy/>:data.sheet?<FileSpreadsheet/>:
+        <Glyph skill={feed==='x'||feed==='facebook'||feed==='linkedin'?feed:skill} />}
+      {data.artifact && <button className="canvas-artifact nodrag nopan" aria-haspopup="dialog">
+        {data.sheet?<FileSpreadsheet/>:<FileText/>}{data.artifact} ↗
+      </button>}
       <div className="skill-caption">
         <strong>{name}</strong>
         {hint && hint !== name && <small>{hint}</small>}
@@ -109,6 +117,13 @@ function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
       )}
     </div>
   )
+}
+function rankLabel(line:string){
+  const row=readRank(line)
+  return row?row.name+' · '+row.score+'/100 · '+(row.type==='call'?row.summary:row.mentions.map(m=>m.summary).join(' / ')):line
+}
+function isBranchMode(value?:string) {
+  return !!value && ['@posts','@calls','@recordings','@library','@rubric','@pulse','@call-rank'].includes(value)
 }
 const nodeTypes = { skill: SkillNode }
 // Animate a second stroke. The actual connection, its arrow and the row count
@@ -123,7 +138,7 @@ function WorkflowEdge(props: EdgeProps) {
   </>
 }
 const edgeTypes = { workflow: WorkflowEdge }
-type Tab = 'Skills' | 'Inspector' | 'Results'
+type Tab = 'Skills' | 'Inspector'
 export type WorkflowDraft = { id: string; graph: Graph; undo:()=>boolean; redo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
@@ -219,8 +234,9 @@ function Editor({
   })
   const review = record.pendingReview
   const reviewChanged = review && review.trigger==='Canvas' && !equal(review.graph,snapshot(graph))
-  const [tab, show] = useState<Tab>(review ? 'Results' : 'Skills')
-  const [panel, toggle] = useState(!!review)
+  const [tab, show] = useState<Tab>('Skills')
+  const [panel, toggle] = useState(false)
+  const [preview,view] = useState('')
   const [selected, select] = useState('')
   const [error, fail] = useState('')
   const [saved, save] = useState(true)
@@ -245,7 +261,7 @@ function Editor({
     }
     if(result?.waiting===review.node)return
     try {
-      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved,review.apify)
+      const restored=evaluate(review.graph,review.context,desk.bank?.policies,review.approved,review.apify,review.recordings)
       if(restored.waiting!==review.node)return
       finish(restored)
       advance(restored.order.length)
@@ -406,7 +422,7 @@ function Editor({
   }, [desk.id, ops.ready, ops.working, launch])
   async function execute() {
     if (!ops.ready || ops.working) return
-    if (review) return open('Results')
+    if (review) return view(review.node)
     if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill))){
       if(!account||!needsInput(desk.session.skills))return fail(t('Hãy tạo agent nhập liệu trong New Agent.','Build an input workflow in New Agent first.'))
       try {
@@ -427,7 +443,8 @@ function Editor({
     fail('')
     select('')
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
-    open('Results')
+    toggle(false)
+    view('')
   }
   async function decide(approve:boolean) {
     if (!review || ops.working) return
@@ -437,12 +454,13 @@ function Editor({
     showDocument(outcome.records[desk.id]?.history[0])
     finish(next)
     advance(next ? next.order.indexOf(review.node)+1 : 0)
-    if(!approve) toggle(false)
+    view('')
+    toggle(false)
   }
   const complete = (id: string) => !!result && result.waiting!==id && result.order.includes(id) && result.order.indexOf(id) < step
   function viewResult(id:string){
-    if(result && !result.waiting && documentRun && graph.nodes.some(n=>n.id===id&&n.data.skill==='output'))return open('Results')
-    if (review?.node === id || review?.node && wrappers.get(id)===review.node) return open('Results')
+    if (review?.node === id || review?.node && wrappers.get(id)===review.node) return view(review.node)
+    if(!running && result && complete(id))return view(id)
     if(tab==='Inspector'){select('');toggle(false)}
   }
   function inspectNode(id:string){
@@ -490,7 +508,9 @@ function Editor({
       ...n,
       position:skill==='hitl' ? {x:n.position.x+17,y:n.position.y+17}:n.position,
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
-      data:badge?{...n.data,gate:badge}:n.data,
+      data:{...n.data,gate:badge,sheet:skill==='output'&&!!readRank(result?.lines[0]??''),
+        artifact:skill==='output'&&result&&!running&&!result.waiting?
+          (readRank(result.lines[0])||documentRun?.table?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
       selected: n.id === selected || (gate!==undefined&&gate===selected),
       className: held || review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(gate??n.id)&&complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
@@ -666,6 +686,31 @@ function Editor({
             <WorkflowGrid />
           </ReactFlow>
           {context.popup}
+          {preview && review && preview===review.node &&
+            <CanvasWindow title="Human-in-the-loop" close={()=>view('')}>
+              <div className="hitl-review">
+                <strong>{t('Chờ bạn duyệt','Awaiting your approval')}</strong>
+                <span>{review.graph.edges.filter(e=>e.target===review.node)
+                  .map(e=>title(review.graph.nodes.find(n=>n.id===e.source)!)).join(' + ')} · {review.rows.length}</span>
+                {review.graph.nodes.find(n=>n.id===review.node)?.data.text}
+                {(reviewChanged || review.version!==desk.version) && <p role="alert">
+                  {t('Bản nháp đã thay đổi. Từ chối rồi chạy lại.', 'Draft changed. Decline and run again.')}
+                </p>}
+                <div className="flow-items">{review.rows.map((line,i)=><p key={i}>{rankLabel(line)}</p>)}</div>
+                <div className="hitl-actions">
+                  <button disabled={!!ops.working} onClick={()=>void decide(false)}>{t('Từ chối','Decline')}</button>
+                  <button disabled={!!ops.working || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
+                    {t('Duyệt và tiếp tục','Approve & continue')}
+                  </button>
+                </div>
+              </div>
+            </CanvasWindow>}
+          {preview && result && !running && complete(preview) && documentRun && preview!==review?.node &&
+            <RunViewer desk={desk} close={()=>view('')} entry={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?
+              documentRun:{...documentRun,lines:result.values[preview],status:'COMPLETED',table:undefined}}
+              stepName={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?undefined:title(graph.nodes.find(n=>n.id===preview)!)} />}
+          {result && !running && !result.waiting && !equal(snapshot(graph),defaults()) &&
+            <div className="canvas-publish">{apply}</div>}
           {!panel && !hiddenPanel && nodes.length > 1 && (
             <label className="flow-jump">
               {t('Xem từng bước', 'View a step')} <ChevronDown />
@@ -699,12 +744,10 @@ function Editor({
             <div className="flow-panel-head">
               {tab === 'Skills' ? (
                 <Shapes />
-              ) : tab === 'Results' ? (
-                <CheckCircle2 />
               ) : (
                 <Workflow />
               )}
-              <strong>{tab === 'Skills' ? t('Kỹ năng', 'Skills') : tab === 'Inspector' ? t('Chi tiết', 'Inspector') : t('Kết quả', 'Results')}</strong>
+              <strong>{tab === 'Skills' ? t('Kỹ năng', 'Skills') : t('Chi tiết', 'Inspector')}</strong>
               <span className="flex" />
               <button aria-label={t('Quay lại trò chuyện', 'Return to chat')} onClick={() => { toggle(false); openQuery() }}>
                 <MessageCircle />
@@ -715,79 +758,6 @@ function Editor({
             </div>
             {tab === 'Skills' ? (
               <SkillShelf work={work} rulesOnly={rulesOnly} add={add} />
-            ) : tab === 'Results' ? (
-              <div className="flow-scroll">
-                {review ? <div className="hitl-review">
-                  <Glyph skill="hitl"/>
-                  <h3>Human-in-the-loop</h3>
-                  <strong>{t('Chờ bạn duyệt', 'Awaiting your approval')}</strong>
-                  <p>{review.graph.edges.filter(e=>e.target===review.node)
-                    .map(e=>title(review.graph.nodes.find(n=>n.id===e.source)!)).join(' + ')}
-                    {' → '}{t('Phê duyệt','Approval')} · {review.rows.length}</p>
-                  {review.graph.nodes.find(n=>n.id===review.node)?.data.text}
-                  {(reviewChanged || review.version!==desk.version) && <p role="alert">
-                    {t('Bản nháp đã thay đổi. Từ chối yêu cầu này rồi chạy lại.', 'The draft changed. Decline this request and run again.')}
-                  </p>}
-                  <div className="flow-items">
-                    {review.rows.map((line,i)=><p key={i}>{line}</p>)}
-                    {!review.rows.length && <p>{t('Không có dữ liệu.', 'No matching rows.')}</p>}
-                  </div>
-                  <div className="hitl-actions">
-                    <button disabled={!!ops.working} onClick={()=>void decide(false)}>{t('Từ chối','Decline')}</button>
-                    <button disabled={!!ops.working || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
-                      {t('Duyệt và tiếp tục','Approve & continue')}
-                    </button>
-                  </div>
-                </div> : result && !result.waiting ? (
-                  <>
-                    <div className="flow-result-head">
-                      <strong>{running ? t('Đang xử lý', 'Processing') : t('Đã chạy xong', 'Run complete')}</strong>
-                      <small>
-                        {step} / {result.order.length} {t('bước', 'nodes')}
-                      </small>
-                    </div>
-                    <progress max={result.order.length} value={step} />
-                    {!running && apply}
-                    {!running && documentRun && <RunDocument key={documentRun.at} desk={desk} entry={documentRun}
-                      auto={!!documentRun.table||!!desk.session.versions[documentRun.version-1]?.policy}/>}
-                    {!running && !documentRun?.table && !desk.session.versions[desk.version-1]?.policy && (
-                      <div className="flow-items">
-                        <h3>{t('Đầu ra ·', 'Output ·')} {result.lines.length}</h3>
-                        {result.lines.length ? (
-                          result.lines.map((line, i) => <p key={i}><ResultText line={desk.bank ? resultLine(line, record.settings.action, vi) : line}/></p>)
-                        ) : (
-                          <p>{t('Không có kết quả phù hợp.', 'No matches.')}</p>
-                        )}
-                      </div>
-                    )}
-                    <h3>{t('Nhật ký chạy', 'Execution log')}</h3>
-                    {result.order.map((id, i) => {
-                      const node = graph.nodes.find((n) => n.id === id)
-                      return (
-                        node && (
-                          <button className="flow-log" key={id} onClick={() => inspectNode(id)}>
-                            <Glyph skill={node.data.skill} />
-                            {title(node)}
-                            <span className="flex" />
-                            {i < step ? (
-                              <>
-                                {result.values[id].length}
-                                <Check />
-                              </>
-                            ) : i === step ? (
-                              t('Đang chạy', 'Running')
-                            ) : (
-                              t('Đang chờ', 'Waiting')
-                            )}
-                          </button>
-                        )
-                      )
-                    })}
-                  </>
-                ) : (
-                  <p>{t('Workflow đã thay đổi. Chạy lại để cập nhật kết quả.', 'The workflow changed. Run it again to refresh the output.')}</p>
-                )}
-              </div>
             ) : (
               <div className="flow-scroll">
                 {current && (
@@ -807,6 +777,14 @@ function Editor({
                         }}>{channels.map(name => <option key={name}>{name}</option>)}</select>
                       </label>
                     )}
+                    {current.data.skill==='apify' && <>
+                      <label>{t('Nền tảng','Platform')}
+                        <select disabled={blocked} value={current.data.text||'board'} onChange={e=>changeText(e.target.value)}>
+                          {Object.entries(platforms).filter(([value])=>value!=='board'||!graph.nodes.some(n=>n.data.text==='@pulse')).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                        </select>
+                      </label>
+                      <p>{t('Apify đọc bảng mời thầu và bài đăng mô phỏng trên ATOMS.','Apify reads tender notices and sample social posts on ATOMS.')}</p>
+                    </>}
                     {current.data.skill === 'hitl' && <label>{t('Hướng dẫn duyệt','Review instructions')}
                       <textarea rows={3} maxLength={500} value={current.data.text ?? ''} onChange={e=>changeText(e.target.value)}/>
                     </label>}
@@ -837,7 +815,7 @@ function Editor({
                         </select>
                       </label>
                     ) : (
-                      current.data.skill !== 'hitl' && current.data.text !== undefined && (
+                      !['hitl','apify'].includes(current.data.skill) && !isBranchMode(current.data.text) && current.data.text !== undefined && (
                         <label>
                           {current.data.skill === 'filter'
                             ? t('Từ khóa', 'Keywords')
@@ -875,17 +853,9 @@ function Editor({
                           <X />
                         </button>
                       ))}
-                    {result && complete(current.id) && (
-                      <div className="flow-items">
-                        <h3>{t('Đầu ra', 'Output')} · {result.values[current.id].length}</h3>
-                        {result.values[current.id].map((line, i) => (
-                          <p key={i}><ResultText line={desk.bank ? resultLine(line, record.settings.action, vi) : line}/></p>
-                        ))}
-                      </div>
-                    )}
-                    {result && (
-                      <button className="flow-upgrade" onClick={() => open('Results')}>
-                        {t('Nhật ký chạy', 'Execution log')}
+                    {result && complete(current.id) && !running && (
+                      <button className="flow-upgrade" onClick={() => view(current.id)}>
+                        {t('Xem đầu ra','View output')} · {result.values[current.id].length}
                       </button>
                     )}
                     {!['model','hitl'].includes(current.data.skill)&&!wrappers.has(current.id) && <button className="flow-upgrade"

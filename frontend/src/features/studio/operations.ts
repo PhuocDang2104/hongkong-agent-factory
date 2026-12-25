@@ -1,4 +1,11 @@
 import { procurementWorkflow } from './procurementWorkflows'
+import { recordingLines } from './ranking'
+
+export async function collectRecordings(graph: Graph) {
+  if(!graph.nodes.some(n=>n.data.skill==='operation' && n.data.text==='@library'))return
+  if(!account) throw Error('Sign in to load your recordings.')
+  return recordingLines(await account.calls())
+}
 import { collectBoard, type TenderEdition } from './tenderBoard'
 import { policyInput } from './policyBrief'
 import { inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } from './inputReport'
@@ -46,6 +53,7 @@ export type Receipt = {
 }
 export type PendingReview = {
   apify?: string[]
+  recordings?: string[]
   table?:ReportTable
   id:string; graph:Graph; node:string; version:number; approved:string[]
   context:string[]; rows:string[]; trigger:string; seen:string[]
@@ -74,16 +82,17 @@ function waitingReceipt(receipt:Receipt, review:PendingReview):Receipt {
 
 // Running the visible draft writes one receipt. Only Apply changes the graph
 // used for scheduled execution and handoffs.
-export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable, board?:TenderEdition) {
+export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable, board?:TenderEdition, recordings?:string[]) {
   const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
   try {
     if (lockedRules(desk.session)) checkWorker(graph)
     if(table) inputKinds(graph)
     else if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill)))throw Error('Review the input before running.')
     const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state)
-    const result = evaluate(graph, output.lines, desk.bank?.policies, [], board?.lines)
+    const result = evaluate(graph, output.lines, desk.bank?.policies, [], board?.lines, recordings)
     const pendingReview = checkpoint(desk,graph,output.lines,state.seen,'Canvas',result)
     if(pendingReview && board) pendingReview.apify=board.lines
+    if(pendingReview && recordings) pendingReview.recordings=recordings
     if(pendingReview&&table)pendingReview.table=table
     const receipt: Receipt = {
       ...(!pendingReview && table ? {table}:{}),
@@ -355,7 +364,7 @@ export function summarizeRecords(desk: Desk, saved: unknown) {
   }
 }
 
-type Editions = Map<string, Bank['feeds']> & {board?: TenderEdition}
+type Editions = Map<string, Bank['feeds']> & {board?: TenderEdition; recordings?:string[]}
 
 // Keep asynchronous reads outside the atomic deadline and history update.
 export async function collectForRun(desks: Desk[], records: Registry, id: string) {
@@ -363,6 +372,7 @@ export async function collectForRun(desks: Desk[], records: Registry, id: string
   for (const desk of pathFor(desks, records, id)) {
     const state = records[desk.id] ?? initialRecord(desk)
     const graph = state.workflow ?? defaultWorkflow(desk, state)
+    feeds.recordings ??= await collectRecordings(graph)
     if (!feeds.board && graph.nodes.some(n => n.data.skill === 'apify')) feeds.board = await collectBoard()
     const action = bankAction(desk.id)
     if (!desk.bank || (action !== 'signals' && action !== 'banking') || records[desk.id]?.settings.source.trim()) continue
@@ -404,9 +414,10 @@ export function execute(
     const readsBoard = flow?.nodes.some(n => n.data.skill === 'apify')
     const board = readsBoard ? editions?.board : undefined
     if (!board && readsBoard) throw Error('Refresh the tender board and run again.')
-    const execution = flow && evaluate(flow, output.lines, desk.bank?.policies, [], board?.lines)
+    const execution = flow && evaluate(flow, output.lines, desk.bank?.policies, [], board?.lines, editions?.recordings)
     const pendingReview = execution && flow && checkpoint(desk,flow,output.lines,output.seen,trigger,execution)
     if (pendingReview && board) pendingReview.apify = board.lines
+    if (pendingReview && editions?.recordings) pendingReview.recordings=editions.recordings
     input = execution ? execution.lines : output.lines
     const receipt: Receipt = {
       at: now,
@@ -441,13 +452,14 @@ export function decideReview(desks:Desk[], records:Registry, id:string, token:st
   const approved=[...review.approved,node]
   let result: ReturnType<typeof evaluate>|undefined
   if(approve){
-    const before=evaluate(graph,context,desk.bank?.policies,review.approved,review.apify)
+    const before=evaluate(graph,context,desk.bank?.policies,review.approved,review.apify,review.recordings)
     if(version!==desk.version || before.waiting!==node || !equal(before.values[node],review.rows))
       throw Error('The task changed. Decline this review and run again.')
-    result=evaluate(graph,context,desk.bank?.policies,approved,review.apify)
+    result=evaluate(graph,context,desk.bank?.policies,approved,review.apify,review.recordings)
   }
   const pendingReview=result && checkpoint(desk,graph,context,review.seen,trigger,result,approved)
   if(pendingReview && review.apify) pendingReview.apify = review.apify
+  if(pendingReview && review.recordings)pendingReview.recordings=review.recordings
   const next=approve && !pendingReview && trigger!=='Canvas' ? state.settings.next : ''
   const receipt:Receipt={
     ...(approve&&review.table?{table:review.table}:{}),

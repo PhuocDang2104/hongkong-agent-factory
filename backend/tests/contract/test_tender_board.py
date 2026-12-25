@@ -32,6 +32,24 @@ def test_invalid_board_page(data):
         parse_board(data)
 
 
+POST = ('<article id="post-1"><small>2h ago</small><a href="#notice-2">IT-104</a>'
+        '<strong>X</strong><b>Network Team</b><p>Slow delivery</p></article>')
+
+
+def test_post_identity_and_scope():
+    rows, posts = parse_board([{"url": URL, "html": HTML + POST}])
+    assert len(rows) == 1
+    assert posts == [{"platform": "X", "reference": "IT-104", "author": "Network Team",
+                      "message": "Slow delivery", "source": URL + "#post-1"}]
+
+
+@pytest.mark.parametrize("post", [POST.replace(">X<", ">Unlisted<"), POST.replace("IT-104", "BAD"),
+                                  POST.replace("Slow delivery", "bad|field"), POST * 21])
+def test_invalid_post(post):
+    with pytest.raises(ValueError):
+        parse_board([{"url": URL, "html": HTML + post}])
+
+
 def test_metered_board_uses_only_approved_input_and_caches(tmp_path):
     requests = []
     now = [1000]

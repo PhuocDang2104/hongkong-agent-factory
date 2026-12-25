@@ -41,7 +41,7 @@ export function sessionTitle(s: Session, vi: boolean, rev = s.versions.at(-1)) {
   if (!rev) return vi ? 'Agent mới' : 'New agent'
   const title = rev.spec.title
   if (!vi) return title
-  if (s.id === 'acb-tenders' && title === 'Tender Radar') return 'Tin mời thầu'
+  if (s.id === 'acb-tenders' && title === 'Supplier Pulse') return 'Góc nhìn nhà cung cấp'
   if (s.id === 'acb-calls' && title === 'Call Review') return 'Rà soát cuộc gọi'
   const action = bankAction(s.id)
   if (action && title === bankActions[action]) return actionNames[action]
@@ -53,8 +53,8 @@ export function sessionRequest(s: Session, vi: boolean, rev: Revision) {
   if (!vi || rev !== s.versions[0]) return rev.request
   const procurement = procurementAgents.find(p => s.id === 'acb-' + p.action)
   if (procurement?.request === rev.request) return s.id === 'acb-tenders'
-    ? 'Dùng Apify đọc thông báo mời thầu. Lọc gói còn mở và hết hạn trong 7 ngày, tóm tắt kèm nguồn.'
-    : 'Dùng VNPT SmartVoice chuyển cuộc gọi thành văn bản. Bỏ trùng, lọc sự cố và ghi người phụ trách.'
+    ? 'Dùng Apify đọc bài về nhà cung cấp trên X, Facebook và LinkedIn. Tóm tắt và phân tích cảm xúc song song rồi xếp hạng kèm nguồn.'
+    : 'Lấy cuộc gọi của tôi, chuyển thành văn bản bằng VNPT SmartVoice. Đánh giá cách xử lý, xếp hạng và đề xuất cải thiện.'
   if (s.id === 'industry-radar') return 'Tạo Industry Radar. Đối chiếu tin từ X, Facebook và RSS, loại tin trùng và tin đã đọc, rồi tổng hợp bản tin hằng ngày.'
   const action = bankAction(s.id)
   const extra = extraFor(s.id)
@@ -117,8 +117,8 @@ const actionIO: Record<BankAction, [string, string, string, string]> = {
 
 export function presetIO(s: Session, vi: boolean) {
   if (s.versions.length !== 1) return
-  if (s.id === 'acb-tenders') return vi ? ['Bảng mời thầu', 'Tin thầu kèm nguồn'] : ['Tender board', 'Bids with sources']
-  if (s.id === 'acb-calls') return vi ? ['Cuộc gọi hỗ trợ', 'Sự cố cần theo dõi'] : ['Support calls', 'Follow-up queue']
+  if (s.id === 'acb-tenders') return vi ? ['Bài đăng', 'Xếp hạng nhà cung cấp'] : ['Supplier posts', 'Supplier ranking']
+  if (s.id === 'acb-calls') return vi ? ['Cuộc gọi của tôi', 'Kinh nghiệm'] : ['My recordings', 'Coaching report']
   const action = bankAction(s.id)
   if (action) return actionIO[action].slice(vi ? 0 : 2, vi ? 2 : 4)
   const key = extraFor(s.id)

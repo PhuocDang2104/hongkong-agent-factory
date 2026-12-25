@@ -192,6 +192,19 @@ def procurement(auth=Depends(identity)):
     return auth
 
 
+@router.get("/calls")
+def list_calls(db: StudioStore = Depends(store), auth=Depends(identity)):
+    return db.calls(*auth)
+
+
+@router.get("/calls/{reference}")
+def get_call(reference: str, db: StudioStore = Depends(store), auth=Depends(identity)):
+    audio = db.audio(*auth, reference)
+    if not audio:
+        raise HTTPException(404)
+    return Response(bytes(audio), media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+
+
 @router.post("/apify")
 def read_tenders(request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
     # Validate the account before a metered read. No client-supplied Actor input.

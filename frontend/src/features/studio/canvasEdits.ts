@@ -3,9 +3,11 @@ import { addSkill, catalog, checkGraph, isSource, removeSkill, requireApproval, 
 import { deleteTrackerNode, restoreTrackerNode, hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
 import { defaults, type Config, type NodeId, type Link, type NodePositions } from './supplier/types'
 
+import { platform, platforms } from './ranking'
+
 export type Edit = {
   op:'add_review'|'remove_review'|'add_step'|'remove_step'|'move_step'|'limit'|'repair'
-    |'focus_step'|'position'|'connect'|'disconnect'
+    |'set_platform'|'focus_step'|'position'|'connect'|'disconnect'
   target:string
   after?:string
 }
@@ -105,6 +107,8 @@ function editTracker(cfg:Config,edit:Edit,vi:boolean){
 }
 
 function task(graph:Graph,key:string,vi:boolean){
+  const exact=graph.nodes.find(n=>n.id===key)
+  if(exact)return exact
   const candidates=graph.nodes.filter(n=>[n.id,n.data.skill,title(n)].some(k=>norm(k)===norm(key)))
   if(candidates.length!==1)throw Error(vi?'Hãy chọn chính xác một bước theo tên.':'Name one specific step on this canvas.')
   return candidates[0]
@@ -140,6 +144,14 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
     return {next,text:t('Thêm ','Add ')+catalog[skill][0]+(op==='limit'?' · '+target:'')+placement}
   }
   const node=task(graph,target,vi)
+  if(op==='set_platform'){
+    if(node.data.skill!=='apify'||!after)throw Error(t('Chọn nguồn Apify.','Select an Apify source.'))
+    const value=platform(after)
+    if(value==='board' && graph.nodes.some(n=>n.data.text==='@pulse'))
+      throw Error(t('Hãy chọn nguồn bài đăng.','Supplier ranking requires a social platform.'))
+    return {next:{...graph,nodes:graph.nodes.map(n=>n.id===node.id?{...n,data:{...n.data,text:value}}:n)},
+      text:'Apify → '+platforms[value]}
+  }
   if(op==='add_review')return {next:requireApproval(graph,node.id),text:t('Thêm HITL tại ','Add HITL to ')+title(node)}
   if(op==='remove_review'){
     const gate=attachedGate(graph,node)

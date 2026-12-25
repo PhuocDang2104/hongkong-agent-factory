@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { readRank } from './ranking'
+import { RankSheet, CanvasWindow } from './RankSheet'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Download, FileText, X } from 'lucide-react'
 import type { Desk, Receipt } from './operations'
@@ -28,16 +30,26 @@ function Reader({file,close}:{file:BriefFile;close:()=>void}){
   </dialog>,document.body)
 }
 
-export function RunDocument({desk,entry,auto=false}:{desk:Desk;entry?:Receipt;auto?:boolean}){
+export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;close:()=>void;stepName?:string}){
   const {vi,t}=useLanguage()
+  const rev=desk.session.versions[entry.version-1]
+  const title=stepName??rev?.spec.title??desk.title
+  const rows=entry.lines.map(readRank)
+  if(rows.length && rows.every(r=>r!==undefined))return <RankSheet title={title} rows={rows} at={entry.at} close={close} provenance={entry.summary}/>
+  if(!readable(entry))return <CanvasWindow close={close} title={title}><div className="flow-items">{t('Không có kết quả phù hợp.','No matches.')}</div></CanvasWindow>
+  return <Reader file={{title,plan:stepName?undefined:rev?.policy,entry,vi}} close={close}/>
+}
+
+export function RunDocument({desk,entry,auto=false}:{desk:Desk;entry?:Receipt;auto?:boolean}){
+  const {t}=useLanguage()
   const [open,show]=useState(auto)
   if(!entry||!readable(entry))return null
   const rev=desk.session.versions[entry.version-1]
   const title=rev?.spec.title??desk.title
   return <>
     <button type="button" className="read-brief" onClick={()=>show(true)} aria-haspopup="dialog">
-      <FileText/><span><b>{t('Mở tài liệu','Open document')}</b><small>HTML · {title}</small></span><ArrowUpRight/>
+      <FileText/><span><b>{readRank(entry.lines[0])?t('Mở bảng','Open sheet'):t('Mở tài liệu','Open document')}</b><small>{readRank(entry.lines[0])?'CSV':'HTML'} · {title}</small></span><ArrowUpRight/>
     </button>
-    {open&&<Reader file={{title,plan:rev?.policy,entry,vi}} close={()=>show(false)}/>}
+    {open&&<RunViewer desk={desk} entry={entry} close={()=>show(false)}/>}
   </>
 }

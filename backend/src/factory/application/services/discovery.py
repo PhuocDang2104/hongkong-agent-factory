@@ -32,7 +32,7 @@ SKILL_GUIDE = {
     "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
     "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
     "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
-    "apify": "read only the approved synthetic ATOMS tender board. No arbitrary URLs or credentials",
+    "apify": "approved synthetic ATOMS tender board or X, Facebook and LinkedIn supplier post snapshots only",
     "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
     "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",
     "vision": "read pre-labelled sample image text", "merge": "concatenate lines, no relational join",

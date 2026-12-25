@@ -265,7 +265,8 @@ class ReportTable(Model):
 
 
 class PendingReview(Model):
-    apify: list[Content] | None = Field(default=None, max_length=30)
+    recordings: list[Content] | None = Field(default=None, max_length=30)
+    apify: list[Content] | None = Field(default=None, max_length=50)
     table: ReportTable | None = None
     id: Key
     graph: Graph
@@ -391,6 +392,8 @@ class NoticeBoard(Protocol):
 
 
 class StudioStore(Protocol):
+    def calls(self, username: str, token: str) -> list[dict]: ...
+    def audio(self, username: str, token: str, reference: str) -> bytes | None: ...
     def issue(self, username: str, sandbox: UUID | None) -> str: ...
     def revoke(self, token: str) -> None: ...
     def authenticate(self, username: str, token: str) -> None: ...
