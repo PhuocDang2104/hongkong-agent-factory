@@ -164,7 +164,24 @@ test.describe('With the published extension', () => {
     const [download] = await Promise.all([setup.waitForEvent('download'), setup.getByRole('button', { name: 'Download the summary' }).click()])
     const text = readFileSync(await download.path(), 'utf8')
     expect(JSON.parse(text).patterns).toHaveLength(1)
+    expect(JSON.parse(text)).not.toHaveProperty('recent')
     for (const hidden of [secret, 'work.example', '1042', 'Ledger', 'Vendor']) expect(text).not.toContain(hidden)
+    // A second tab reads the actual installed extension without sending the session to Studio.
+    const insights = await context.newPage()
+    const calls: string[] = []
+    await insights.route('**/api/v1/studio/mirror', route => {
+      calls.push(route.request().url())
+      return route.abort()
+    })
+    await insights.goto('/?view=mirror&lang=en')
+    const view = insights.locator('.mirror-insights')
+    await expect(view).toContainText(/invoices/i)
+    await expect(view).toContainText(/paste/i)
+    await expect(view).not.toContainText(secret)
+    expect(calls).toHaveLength(0)
+    await shot(insights, 'mirror-extension-session')
+    await insights.close()
+    await setup.bringToFront()
     // Everything the extension kept, not only the summary.
     const [worker] = context.serviceWorkers()
     const kept = await worker.evaluate(async () => JSON.stringify(await (globalThis as unknown as {

@@ -36,3 +36,13 @@ export function brief({ steps }: Pattern, vi: boolean) {
     ? `Tôi thường lặp lại việc này: ${list}. Hãy tạo agent làm thay các bước đó và chờ tôi duyệt trước khi lưu hoặc gửi.`
     : `I often repeat this: ${list}. Build an agent that does these steps and waits for my approval before saving or sending.`
 }
+
+const fields: Copy = {
+  amount: ['số tiền', 'amount'], due: ['hạn xử lý', 'due date'], date: ['ngày', 'date'],
+  vendor: ['nhà cung cấp', 'supplier'], code: ['mã hồ sơ', 'reference'], status: ['trạng thái', 'status'],
+  owner: ['người phụ trách', 'owner'], recipient: ['người nhận', 'recipient'], subject: ['tiêu đề', 'subject'],
+  attachment: ['tệp đính kèm', 'attachment'], note: ['ghi chú', 'note'], prompt: ['yêu cầu', 'prompt'],
+  body: ['nội dung', 'body'], cell: ['ô bảng tính', 'cell'], search: ['tìm kiếm', 'search'], filter: ['bộ lọc', 'filter'],
+}
+export const field = (code: string, vi: boolean) => pick(fields, code, vi)
+export const placeName = (code: string, vi: boolean) => capital(place(code, vi).replace(/^(a |the )/, ''))

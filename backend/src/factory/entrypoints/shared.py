@@ -16,6 +16,7 @@ from factory.application.ports.studio import (
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
 from factory.application.services.input_report import ReportRequest, prepare_report
+from factory.application.services.mirror import MirrorRequest, analyze
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -115,6 +116,12 @@ def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(id
     db.revoke(token)
     response.delete_cookie(cookie(name), **COOKIE)
     return {"signedOut": True}
+
+
+@router.post("/mirror")
+def mirror(body: MirrorRequest, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    db.authenticate(*auth)
+    return analyze(body, getattr(request.app.state, "advisor", None))
 
 
 @router.post("/report")

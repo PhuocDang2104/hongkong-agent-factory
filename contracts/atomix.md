@@ -19,6 +19,12 @@ Google confirms a person. It does not create an account or a private workspace. 
 
 The server stores no Google ID, name or email. The tab keeps the display name in `atoms.google.name` until sign-out. Only `/login` on the public image may load `https://accounts.google.com/gsi/`. The private and Enterprise images keep the original policy.
 
+#### Mirror suggestions
+
+POST `/api/v1/studio/mirror` is an opt-in, authenticated, read-only analysis of a single synthetic session. The client sends `{lang, reviewed:true, steps, tabs, errors, sites, apps, patterns, switches}` only when the person requests analysis. Use `vi` or `en`. Site counts must add up to the step count (up to 20,000). App durations are minutes rounded to a tenth. At most six repeated patterns carry `{steps, count, cases, fields?}`. At most five switches carry `{between, count}`. The server accepts only fixed service, operation, application and field codes. Extra properties or inconsistent aggregates return 422. Never send recent activity, timestamps, URLs, tab identifiers, case codes, screenshots, clipboard data, field values or account details as part of the report.
+
+The server numbers the evidence in request order (`P1` for the first pattern, `S1` for the first switch). The product and business advisor can rank, select or defer supported tasks. It has no tools, workspace data or write access. Switching alone cannot establish that specific data was transferred. The response is `{source:"ai"|"rules", model:string|null, suggestions:[{evidence:string[], decision:"create"|"wait", title, reason, human, prompt}]}` with up to three suggestions. The editable prompt is empty for a deferred task. No repeated evidence returns an empty list without a model call. A busy, invalid or unavailable model returns clearly identified rules with a null model. The endpoint persists neither input nor analysis. A separate user action can send a reviewed prompt into the shared Studio workflow.
+
 #### Canvas changes and deletion
 
 A standalone PUT workspace mutation may carry `deleteDesk` with a single desk ID, empty items and no runs. Confirm the exact agent name and scope in the UI first. The server validates the base revision and ownership, removes its session, graph, schedule, inputs and receipts, unlinks handoffs and stores a read-only `deleted:<id>` marker. Only the internal outbox audit survives a Tracker deletion. Old tabs must refresh before another change, and deleted IDs cannot be reused. An in-flight reviewer must finish or decline before removal.

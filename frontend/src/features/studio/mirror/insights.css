@@ -1,0 +1,113 @@
+.mirror-insights {
+  --tile: var(--surface);
+  --hue: 216;
+  --tone: var(--primary);
+  --inset: clamp(16px, 2.2vw, 26px);
+  flex: 1;
+  min-width: 0;
+  container: mirror / inline-size;
+  overflow: auto;
+  scroll-padding-block: 24px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.evening .mirror-insights { --tile: var(--surface2) }
+.mi-container { width: min(100%, 1240px); margin: auto; padding: clamp(18px, 3cqi, 38px) clamp(12px, 3cqi, 34px) 60px }
+.mirror-insights :is(h2,h3,h4) { margin: 0; color: var(--ink); font-weight: 630; text-transform: none; line-height: 1.25 }
+.mirror-insights h2 { font-size: var(--title); letter-spacing: -.05em }
+.mirror-insights h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; letter-spacing: -.028em }
+.mirror-insights h3 svg { color: var(--primary); width: 19px; height: 19px }
+.mirror-insights p, .mirror-insights small { color: var(--sub); margin: 7px 0 0; display: block }
+.mirror-insights small { font-size: 12px }
+.mi-top, .mi-line, .mi-update { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.mi-top { gap: 14px; justify-content: space-between; margin-bottom: 22px }
+.mi-top > :first-child { gap: 14px }
+.mi-sample { color: var(--primary); background: var(--hover); padding: 5px 11px; font-size: 13px; font-weight: 590; border-radius: 20px }
+.mi-state { font-size: 13px; color: var(--sub) }
+.mi-state[data-state=running] { color: var(--green) }
+.mi-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; min-height: 38px; background: var(--tile); border: 1px solid var(--edge);
+  border-radius: 11px; color: var(--ink); font-size: 13px; font-weight: 560; text-decoration: none;
+}
+.mi-button:hover { background: var(--page); color: var(--primary); border-color: var(--grip) }
+.mi-button.mi-primary { color: white; background: var(--accent); border-color: transparent }
+.mi-button.mi-primary:hover:not(:disabled) { background: var(--accent-deep) }
+.mirror-insights :is(summary,a,textarea,button):focus-visible, .mi-trace:focus { outline: 2px solid var(--primary); outline-offset: 2px }
+.mi-update { border-radius: 12px; padding: 12px 16px; color: var(--primary); background: var(--hover); font-size: 13px; margin-bottom: 16px; text-decoration: none }
+.mi-update:hover { text-decoration: underline }
+.mi-panel, .mi-sources {
+  padding: var(--inset); border: 1px solid var(--edge); border-radius: 20px;
+  background: var(--tile); box-shadow: var(--paper); min-width: 0;
+}
+.mi-empty { width: min(100%, 620px); margin: clamp(20px, 9vh, 100px) auto 0; padding: 0 }
+.mi-empty .card-flow { border-radius: 20px 20px 0 0; height: clamp(110px, 19vh, 170px) }
+.mi-empty > div:last-child { padding: clamp(20px, 4cqi, 36px) }
+.mi-empty h3 { font-size: clamp(21px, 4cqi, 26px); letter-spacing: -.04em }
+.mi-empty p { font-size: 15px; line-height: 1.6; margin-top: 12px }
+.mi-empty .mi-line { margin: 24px 0 16px }
+.mi-dashboard { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); align-items: start; gap: 18px }
+.mi-observations { display: grid; gap: 18px; min-width: 0 }
+.mi-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.mi-sources > :first-child { padding-right: var(--inset) }
+.mi-sources > :last-child { border-left: 1px solid var(--edge); padding-left: var(--inset) }
+.mi-sources p, .mi-evidence p, .mi-advice .mi-source { font-size: 13px }
+.mi-bars { margin: 18px 0 0; padding: 0; display: grid; gap: 10px }
+.mi-bars li { display: grid; grid-template-columns: minmax(58px, 33%) minmax(22px, 1fr) auto; align-items: center; gap: 10px; font-size: 13px }
+.mi-bars strong, .mi-trace strong { font-size: 13px; font-weight: 580; font-variant-numeric: tabular-nums; white-space: nowrap }
+.mi-track, .mi-track span { display: block; background: var(--page); border-radius: 6px; height: 7px }
+.mi-track span { background: var(--primary) }
+.mi-sources details { margin-top: 16px; font-size: 13px }
+.mi-sources summary { color: var(--primary); font-weight: 550; cursor: pointer }
+.mi-sources ol { padding-left: 22px; margin: 8px 0 0; max-height: 230px; overflow: auto }
+.mi-sources ol li { padding: 4px 0 }
+.mi-trace { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; padding-block: 13px; scroll-margin: 16px }
+.mi-trace:focus { background: var(--hover); border-radius: 6px }
+.mi-trace + .mi-trace { border-top: 1px solid var(--edge) }
+.mi-trace + h3 { margin-top: 14px }
+.mi-evidence h3 + .mi-trace { margin-top: 4px }
+.mi-trace small { margin-top: 4px }
+.mi-steps, .mi-steps span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+.mi-steps span { flex-wrap: nowrap }
+.mi-steps svg { width: 14px; color: var(--sub) }
+.mi-id { min-width: 32px; text-align: center; font: 400 12px/23px 'DM Mono', monospace; background: var(--page); border-radius: 6px; color: var(--sub) }
+button.mi-id { color: var(--primary); background: var(--hover); min-height: 30px; padding-inline: 9px; font-family: inherit; font-weight: 550 }
+button.mi-id:hover { box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary) }
+.mi-advice { border-top: 3px solid var(--primary) }
+.mi-advice > h3 { font-size: 20px }
+.mi-advice .mi-pitch { font-weight: 600; color: var(--ink); margin-top: 22px; font-size: 16px }
+.mi-advice > a, .mi-proposal > .mi-button, .mi-edit { margin-top: 16px }
+.mi-proposal, .mi-consent { border-top: 1px solid var(--edge); margin-top: 20px; padding-top: 18px }
+.mi-proposal strong { font-size: 12px; font-weight: 610; color: var(--sub); margin-right: auto }
+.mi-proposal strong.mi-positive { color: var(--green) }
+.mi-proposal h4 { margin: 8px 0; font-size: 18px; letter-spacing: -.027em }
+.mi-proposal b { color: var(--ink); font-weight: 540 }
+.mi-consent > div { display: flex; gap: 8px; color: var(--sub) }
+.mi-consent p, .mi-edit p { margin: 0; font-size: 12.5px }
+.mi-consent button { width: 100%; margin-top: 16px; min-height: 42px; font-size: 14px }
+.mi-edit textarea {
+  display: block; margin: 8px 0; width: 100%; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--grip); border-radius: 12px; padding: 12px; font: inherit; resize: vertical; min-height: 110px;
+}
+.mi-edit .mi-line { margin-top: 12px }
+@container mirror (max-width: 920px) {
+  .mi-dashboard { grid-template-columns: minmax(0, 1fr) }
+  .mi-observations { display: contents }
+  .mi-sources { order: -1 }
+  .mi-evidence { order: 1 }
+}
+@container mirror (max-width: 565px) {
+  .mi-sources { grid-template-columns: minmax(0, 1fr) }
+  .mi-sources > :first-child { padding: 0 0 16px }
+  .mi-sources > :last-child { border: none; border-top: 1px solid var(--edge); padding: 16px 0 0 }
+  .mi-top { margin-bottom: 14px }
+  .mi-button { min-height: 42px; padding: 9px 11px }
+  .mi-dashboard { gap: 12px }
+  .mi-trace { gap: 6px 10px; grid-template-columns: 1fr auto }
+  .mi-trace > :nth-child(2) { grid-row: 2; grid-column: span 2 }
+  .mi-trace .mi-id { justify-self: start }
+}
+@media (max-width: 385px) {
+  .studio .rail:has([data-page="Mirror"]) button { font-size: 9px }
+  .studio .rail:has([data-page="Mirror"]) button:last-child { max-width: 32px }
+}

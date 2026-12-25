@@ -63,6 +63,11 @@ class PgStudio:
                 raise Expired()
             yield db, account, version
 
+    def authenticate(self, username: str, token: str) -> None:
+        # Check both the login and its workspace without reading any shared items or receipts.
+        with self.transaction(username, token):
+            pass
+
     def read(self, username: str, token: str, since: int):
         with self.transaction(username, token) as (db, account, version):
             if since == version:

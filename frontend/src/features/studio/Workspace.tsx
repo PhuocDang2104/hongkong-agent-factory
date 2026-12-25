@@ -45,7 +45,7 @@ export function RoomIcon({ id }: { id: string }) {
     </span>
   )
 }
-export type Page = 'Office' | 'Agents' | 'Skills/Tools' | 'Archive' | 'Settings'
+export type Page = 'Office' | 'Agents' | 'Skills/Tools' | 'Mirror' | 'Archive' | 'Settings'
 export function Status({ state }: { state: string }) {
   const { vi } = useLanguage()
   const Symbol = state === 'Done' ? BadgeCheck : state === 'Working' ? LoaderCircle : CircleDashed

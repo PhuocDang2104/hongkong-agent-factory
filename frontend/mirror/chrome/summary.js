@@ -1,4 +1,5 @@
 import { patterns, switches } from './patterns.js'
+import { actions, services } from './vocabulary.js'
 
 // The only session data a page can ask for: totals, coded steps and minutes. No rows, tabs or aliases.
 export function summarize(shift, rows, segments) {
@@ -24,5 +25,8 @@ export function summarize(shift, rows, segments) {
     errors: rows.filter(r => r.action === 'error').length,
     patterns: patterns(rows),
     switches: switches(stops),
+    // Only for the local timeline. Never include timestamps, tab IDs, case aliases or field values.
+    recent: rows.slice(-40).filter(r => services.includes(r.service) && actions.includes(r.action))
+      .map(r => r.service + '.' + r.action),
   }
 }

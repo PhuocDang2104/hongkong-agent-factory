@@ -9,11 +9,13 @@ export const files = {
   mac: '/mirror/mac.sh',
 }
 
-export type Pattern = { steps: string[]; count: number; cases: number }
+export type Pattern = { steps: string[]; count: number; cases: number; fields?: string[] }
 export type Report = {
   schema: 'atoms.mirror/1'; started: number; ended: number | null; steps: number; tabs: number; errors: number
   sites: Record<string, number>; apps: Record<string, number>
   patterns: Pattern[]; switches: { between: string[]; count: number }[]
+  // Available from 1.1.0 for local display only, oldest first.
+  recent?: string[]
 }
 export type Status = {
   version: string; state: 'idle' | 'running' | 'paused' | 'stopped'
