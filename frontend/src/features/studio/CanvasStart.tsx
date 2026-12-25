@@ -3,7 +3,8 @@ import { FileCheck2, MessageSquareText, X } from 'lucide-react'
 import { symbol } from './Brand'
 import { Pip } from './recorder/workspace/Pip'
 import { paQueryEnabled } from './deployment'
-import { Glyph, glyphName, pickName } from './SkillShelf'
+import { Glyph, glyphName } from './SkillShelf'
+import { libraryName } from './skillCatalog'
 import { sessionTitle } from './presets'
 import { useLanguage } from './language'
 import type { Workshop } from './useWorkshop'
@@ -69,7 +70,7 @@ export function CanvasStart({ work, back, openSkills, openQuery }: Props) {
                   <div className="skill-plan">
                     {choices.map((choice, i) => (
                       <button key={i} title={t('Bỏ khỏi quy trình', 'Remove from build')} onClick={() => work.selectSkill(choice)}>
-                        <Glyph skill={glyphName(choice)} />{pickName(choice, vi)} <X />
+                        <Glyph skill={glyphName(choice)} />{libraryName(choice, vi)} <X />
                       </button>
                     ))}
                   </div>

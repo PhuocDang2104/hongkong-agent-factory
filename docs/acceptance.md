@@ -88,6 +88,12 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 - Đạt 5 bài Chrome về phiên PA, ghi nhớ, Query, thử lại khi trình duyệt chặn tab và Skill Recorder nhúng. Bài Recorder ban đầu dùng clip tổng hợp quá ngắn. Đã tăng số khung hình khác nhau và thời lượng của clip thử rồi kiểm tra lại chọn tab, dừng, xem khung hình, sửa ghi chú, lấy lại đồng ý, hai ngôn ngữ và giao diện 320 px. Công cụ giải mã và quy trình ghi vẫn giữ nguyên từ main. Ảnh trong `evidence/workspace-public/f53db4a95fd9d1beb1e642e9cf514e941621162af27cb5ec5672a979162e8568/`.
 - Đã triển khai bằng `scripts/vnpt-gcp` qua snapshot test. Nhật ký đối chiếu ở `qa/workspace-public-base-9c064fb.log` và `qa/workspace-public-deploy-8104.log`. Ảnh và kết quả ở `evidence/workspace-public/dd3a7b4a3dba3e0ac4f3f0ad2447b473b5c11beb61e315dd3aee5884f44a8be1/`, gồm `main-pa-history.png`, `main-supplier-drawer.png`, `main-invoice-drawer.png` và `supplier-recorder.png`. Mã ứng dụng trên VM trùng bản local, phần chỉnh bài kiểm tra video tách riêng.
 
+## Giải thích kỹ năng trong thư viện · Bản local ngày 25/12/2026
+
+- Mỗi kỹ năng có mô tả và một đoạn văn giải thích cách sử dụng bằng tiếng Việt và tiếng Anh. Cả 12 kỹ năng VNPT giữ nguyên tên theo từng ngôn ngữ. Kỹ năng tự tạo hiển thị các thao tác theo thứ tự đã lưu. Phần tùy chỉnh mặc định thu gọn.
+- Đã kiểm tra 30 thẻ trong Chromium với dữ liệu mẫu ở chiều rộng 320, 390, 1280 và 1370 px, gồm giao diện sáng, tối và phím Escape. Đã đối chiếu tên VNPT với bản gốc và thử tìm kiếm, sao chép OCR, sửa bản sao, tạo bộ, thêm vào bộ đã lưu, mở Query và tra cứu hồ sơ mẫu bằng SmartBOT RAG.
+- Sau khi gộp với main tại `370604d`, TypeScript, ESLint trên các tệp frontend đã sửa và 345 kiểm thử Vitest đều đạt. Bản xem thử dùng dữ liệu cục bộ. Chưa chạy kiểm thử tích hợp trên máy chủ hoặc triển khai.
+
 ## Skill Recorder trong Bước 01 · Bản local ngày 25/12/2026
 
 - Trang giới thiệu giữ ba bước. Bước 01 hiển thị lần lượt gợi ý của ATOMS, phần mô tả bằng lời và cảnh làm mẫu bằng Skill Recorder. Hai nút ghi màn hình và tải video chỉ minh họa. Người xem cuộn hoặc chọn Bước 02 để tiếp tục. Câu hỏi thường gặp nằm ngay sau phần giới thiệu sự kiện. Khối cài Mirror và mục liên quan trong menu đã được gỡ khỏi trang giới thiệu.

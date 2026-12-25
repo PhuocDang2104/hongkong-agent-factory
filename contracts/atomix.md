@@ -118,7 +118,7 @@ The factory chooses deterministic steps for record keeping, calculations, filter
 
 Each workflow is a directed acyclic graph of local skills with one output. Execution requires all nodes to be connected to that output. Edits and runs never submit prompts, contact social accounts or invoke hosted models. Social feeds, image annotations and model responses use synthetic fixtures and deterministic local rules. The preview shows per-node results before publication.
 
-Skills and tools share one catalog. Each entry shows its definition and input/output contract. Built-ins remain immutable. A named copy can retain the original operation and apply explicit local transformations to its output. A dedicated set editor orders and saves up to 16 skills for later use in Query. VNPT entries display the VNPT AI mark with their function icon.
+Skills and tools share one catalog. Each entry explains its purpose and how to use it in plain Vietnamese and English. VNPT entries keep their original localized names and display the VNPT AI mark with their function icon. Search also accepts the original skill names. Each skill can be used in Query or added to a new or existing set. The set editor orders and saves up to 16 skills. Customization starts collapsed. Built-ins remain immutable. A named copy can retain the original operation and apply explicit local transformations to its output.
 
 The Skills library accepts a description and produces a bounded recipe of supported text transformations. Recipes are shared within a signed-in employee account. Guest recipes stay in that browser. Inserted nodes retain a copy for preview, publication and scheduled runs. Neither descriptions nor results are evaluated as executable code.
 

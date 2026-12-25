@@ -1,7 +1,8 @@
 import { clean } from './composer'
 import { catalog, modelSkill, type Choice, type Skill } from './pipeline'
 import { describeRecipe, validRecipe, sources, processing, intelligence, type Recipe } from './recipes'
-import { details, isVnpt, vnptKeys, type VnptSkill } from './vnptSkills'
+import { details, isVnpt, vnptKeys, vnptNamesVi, type VnptSkill } from './vnptSkills'
+import { skillGuide } from './skillGuides'
 
 const sections = [
   ['Sources', sources],
@@ -52,12 +53,7 @@ const namesVi: Record<Skill, string> = {
   filter: 'Lọc theo từ khóa', unique: 'Xóa dòng trùng', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
   analyze: 'Agent lọc tin mới', model: 'ChatGPT', recipe: 'Kỹ năng tùy chỉnh',
   output: 'Bản tin hằng ngày', context: 'Nhiệm vụ', operation: 'Nhiệm vụ của agent',
-  stt: 'Giọng nói thành văn bản (STT)', tts: 'Văn bản thành giọng nói (TTS)',
-  conversationSummary: 'Tóm tắt hội thoại', ocr: 'Nhận dạng văn bản (OCR)',
-  informationExtraction: 'Trích xuất thông tin', documentSummary: 'Tóm tắt tài liệu',
-  vnSocial: 'Tài khoản vnSocial', sentiment: 'API phân tích cảm xúc',
-  smartbotIn: 'SmartBot · Nhận tin', smartbotReply: 'SmartBot · Trả lời', smartbotNotify: 'SmartBot · Thông báo',
-  smartbotRag: 'SmartBOT RAG',
+  ...vnptNamesVi,
 }
 
 const tipsVi: Record<BuiltIn, string> = {
@@ -110,6 +106,10 @@ export const vnptNote = (vi: boolean) => vi
 
 export type Tool = BuiltIn | Recipe
 export const pickName = (item: Choice, vi = false) => typeof item === 'string' ? skillName(item, vi) : item.name
+export function libraryName(item: Choice, vi = false) {
+  if (item === 'output' || item === 'context' || item === 'operation') return pickName(item, vi)
+  return typeof item === 'string' ? skillGuide(item, vi).title : item.name
+}
 export const glyphName = (item: Choice) => typeof item === 'string' ? item : item.base ?? 'recipe'
 export function description(item: Tool, vi = false) {
   if (typeof item === 'string') return (vi ? tipsVi : tips)[item]
@@ -125,11 +125,18 @@ export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typ
 
 export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
   const query = clean(search.trim())
+  function matches(item: Tool) {
+    if (!query) return true
+    return [false, true].some(vi => {
+      const guide = skillGuide(item, vi)
+      return clean([pickName(item, vi), skillSummary(item, vi), guide.title, guide.summary].join(' ')).includes(query)
+    })
+  }
   const group = (name: string, items: readonly Tool[]) => ({
     name,
     items: items.filter(item =>
       (!rulesOnly || !modelSkill(glyphName(item))) &&
-      (!query || clean([pickName(item), skillSummary(item), pickName(item, true), skillSummary(item, true)].join(' ')).includes(query))),
+      matches(item)),
   })
   return sections.map(([name, items]) => {
     const custom = recipes.filter(recipe =>

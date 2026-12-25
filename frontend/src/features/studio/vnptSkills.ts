@@ -25,6 +25,14 @@ export const vnptSkills = {
 } as const
 
 export type VnptSkill = keyof typeof vnptSkills
+export const vnptNamesVi: Record<VnptSkill, string> = {
+  stt: 'Giọng nói thành văn bản (STT)', tts: 'Văn bản thành giọng nói (TTS)',
+  conversationSummary: 'Tóm tắt hội thoại', ocr: 'Nhận dạng văn bản (OCR)',
+  informationExtraction: 'Trích xuất thông tin', documentSummary: 'Tóm tắt tài liệu',
+  vnSocial: 'Tài khoản vnSocial', sentiment: 'API phân tích cảm xúc',
+  smartbotIn: 'SmartBot · Nhận tin', smartbotReply: 'SmartBot · Trả lời', smartbotNotify: 'SmartBot · Thông báo',
+  smartbotRag: 'SmartBOT RAG',
+}
 export const vnptKeys = Object.keys(vnptSkills) as VnptSkill[]
 export const isVnpt = (value: unknown): value is VnptSkill =>
   typeof value === 'string' && Object.hasOwn(vnptSkills, value)

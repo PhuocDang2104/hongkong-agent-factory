@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { craftRecipe } from '../src/features/studio/recipes'
+import { skillGuide } from '../src/features/studio/skillGuides'
+import { vnptKeys } from '../src/features/studio/vnptSkills'
 import { block, radar, catalog, evaluate, insertChoice, type Choice } from '../src/features/studio/pipeline'
 import { routeRequest } from '../src/features/studio/factory'
 import {
-  sameChoice, skillGroups, skillLimit, updateLibrary, validSet, type SkillSet,
+  libraryName, pickName, sameChoice, skillGroups, skillLimit, updateLibrary, validSet, type SkillSet,
 } from '../src/features/studio/skillCatalog'
 
 describe('Skills/Tools and Query', () => {
@@ -22,6 +24,41 @@ describe('Skills/Tools and Query', () => {
     expect(skillGroups([recipe], true).at(-1)?.items).toEqual(['smartbotIn', 'smartbotReply', 'smartbotNotify'])
     expect(skillGroups([recipe], false, 'tin noi bat')[1].items).toEqual([recipe])
     expect(skillGroups([recipe], false, 'repeated rows')[1].items).toEqual(['unique'])
+  })
+
+  it('explains every skill in both languages and still finds the original names', () => {
+    const all = skillGroups([]).flatMap(group => group.items)
+    for (const vi of [true, false]) {
+      const titles = new Set<string>()
+      for (const item of all) {
+        const { title, summary, explanation } = skillGuide(item, vi)
+        titles.add(title)
+        expect(summary).toBeTruthy()
+        expect(explanation).not.toMatch(/→|UTF-8|^\d+\./)
+        expect(skillGroups([], false, title).flatMap(group => group.items)).toContain(item)
+      }
+      expect(titles.size).toBe(all.length)
+    }
+    expect(skillGroups([], false, 'Text / CSV')[0].items).toContain('textInput')
+    expect(skillGroups([], false, 'OCR').at(-1)?.items).toContain('ocr')
+    expect(skillGroups([], false, 'doc van ban va tep')[0].items).toContain('textInput')
+  })
+
+  it('includes saved actions in order and explains what a copy does', () => {
+    expect(skillGuide(recipe, true).explanation).toBe('Agent giữ các dòng chứa “robotics”, sắp xếp các dòng từ A đến Z rồi giữ 2 dòng đầu tiên.')
+    const base = 'ocr' as const
+    const copy = { name: 'Scan', base, steps: [] }
+    expect(skillGuide(copy)).toEqual({ ...skillGuide(base), title: 'Scan' })
+    expect(skillGuide({ ...craftRecipe('limit to 1', 'Scan'), base }).explanation).toContain('keeps the first line')
+  })
+
+  it('keeps the original VNPT names in the guide, skill sets and Query', () => {
+    for (const vi of [true, false]) {
+      for (const skill of vnptKeys) {
+        expect(skillGuide(skill, vi).title).toBe(pickName(skill, vi))
+        expect(libraryName(skill, vi)).toBe(pickName(skill, vi))
+      }
+    }
   })
 
   it('rejects stale changes, conflicting names and invalid stored sets', () => {

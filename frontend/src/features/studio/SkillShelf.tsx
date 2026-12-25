@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
-import { glyphName, groupLabel, pickName, sameChoice, skillGroups, skillLimit, skillSummary, vnptNote, type Tool } from './skillCatalog'
+import { glyphName, groupLabel, libraryName, pickName, sameChoice, skillGroups, skillLimit, skillSummary, vnptNote, type Tool } from './skillCatalog'
+import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
 import { useLanguage } from './language'
 import { isVnpt } from './vnptSkills'
@@ -104,6 +105,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
   const [creating, toggle] = useState(false)
   const [error, fail] = useState('')
   const options = available(work, rulesOnly)
+  const hintFor = (item: Tool) => planning ? skillGuide(item, vi).summary : skillSummary(item, vi)
   const selected = work.run.session.skills ?? []
   const hint = planning
     ? t('Chọn kỹ năng cho agent. Factory sẽ kết nối chúng khi bạn gửi yêu cầu.',
@@ -122,7 +124,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
         )}
         <div className="skill-tiles">
           {items.map(item => {
-            const label = pickName(item, vi)
+            const label = planning ? libraryName(item, vi) : pickName(item, vi)
             const picked = planning && selected.some(s => sameChoice(s, item))
             return (
               <div key={typeof item === 'string' ? item : item.name} className="skill-choice">
@@ -130,7 +132,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
                   className="flow-library-item"
                   draggable={!planning}
                   aria-label={label}
-                  aria-description={skillSummary(item, vi)}
+                  aria-description={hintFor(item)}
                   aria-pressed={planning ? picked : undefined}
                   disabled={planning && !picked && selected.length >= skillLimit}
                   onPointerEnter={() => highlight(item)}
@@ -192,7 +194,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
         {error && <p role="alert">{systemCopy(error, vi)}</p>}
         {groups.some(Boolean) ? groups : <p>{t('Không tìm thấy kỹ năng phù hợp. Bạn có thể tạo kỹ năng mới.', 'No matches. Ask Factory to create a skill.')}</p>}
       </div>
-      <div className="skill-explanation" role="status">{tip ? skillSummary(tip, vi) : hint}</div>
+      <div className="skill-explanation" role="status">{tip ? hintFor(tip) : hint}</div>
     </div>
   )
 }

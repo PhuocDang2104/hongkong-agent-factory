@@ -35,7 +35,8 @@ import {
 import { download, starter } from './factory'
 import { evaluate, radar } from './pipeline'
 import { ChatLive, LiveButton } from './ChatLive'
-import { SkillShelf, pickName } from './SkillShelf'
+import { SkillShelf } from './SkillShelf'
+import { libraryName } from './skillCatalog'
 import { useLanguage } from './language'
 import { VnptInput } from './VnptInput'
 import { symbol } from './Brand'
@@ -358,8 +359,8 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
                 {blank && planned.length > 0 && (
                   <div className="query-plan" aria-label={t('Kỹ năng đã chọn', 'Planned skills')}>
                     {planned.map((choice, i) => (
-                      <button key={i} aria-label={t('Bỏ ' + pickName(choice, true) + ' khỏi quy trình', 'Remove ' + pickName(choice) + ' from build')}
-                        onClick={() => work.selectSkill(choice)}>{pickName(choice, vi)} <X /></button>
+                      <button key={i} aria-label={t('Bỏ kỹ năng “' + libraryName(choice, true) + '” khỏi quy trình', 'Remove “' + libraryName(choice) + '” from build')}
+                        onClick={() => work.selectSkill(choice)}>{libraryName(choice, vi)} <X /></button>
                     ))}
                   </div>
                 )}
@@ -381,7 +382,7 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
                   <div className="query-draft-preview">
                     <strong>{intake.spec.title} · {intake.spec.layout}</strong>
                     <span>{intake.spec.fields.map(f=>f.name).join(' · ')}</span>
-                    {!!intake.skills?.length && <span>{intake.skills.map(s=>pickName(s,vi)).join(' → ')}</span>}
+                    {!!intake.skills?.length && <span>{intake.skills.map(s=>libraryName(s,vi)).join(' → ')}</span>}
                   </div>}
                 {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.spec||intake.codes&&intake.depth)}>
                   {intakeChoices(intake,work.bank?.policies??[]).map(value=>
