@@ -12,6 +12,9 @@ const sections = [
 ] as const
 
 type BuiltIn = typeof sections[number][1][number]
+export function isLibraryTool(key: string): key is BuiltIn {
+  return sections.some(([, items]) => items.some(item => item === key))
+}
 const tips: Record<BuiltIn, string> = {
   hitl: 'Pause after a task for human approval (HITL). Only approved input can continue to the next step.',
   x: skillGuide('x').summary,
@@ -47,6 +50,7 @@ const tips: Record<BuiltIn, string> = {
 }
 
 const namesVi: Record<Skill, string> = {
+  tableStep: 'Xử lý bảng',
   apify: 'Apify', hitl: 'Phê duyệt thủ công',
   imageInput: 'Ảnh đầu vào', textInput: 'Văn bản / CSV', tableReport: 'Trích xuất và tóm tắt',
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
@@ -109,7 +113,7 @@ export const vnptNote = (vi: boolean) => vi
 export type Tool = BuiltIn | Recipe
 export const pickName = (item: Choice, vi = false) => typeof item === 'string' ? skillName(item, vi) : item.name
 export function libraryName(item: Choice, vi = false) {
-  if (item === 'output' || item === 'context' || item === 'operation') return pickName(item, vi)
+  if (item === 'tableStep' || item === 'output' || item === 'context' || item === 'operation') return pickName(item, vi)
   return typeof item === 'string' ? skillGuide(item, vi).title : item.name
 }
 export const glyphName = (item: Choice) => typeof item === 'string' ? item : item.base ?? 'recipe'

@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from .sheets import Edit, Program, Strict
 
 
@@ -40,7 +41,7 @@ class Discovery(Strict):
     """One question or a plain-language brief. Neither has authority to create a project."""
     stage: Literal["clarify", "ready"]
     choices: list[Annotated[str, Field(min_length=1, max_length=96)]] = Field(max_length=3)
-    brief: str = Field(max_length=700)
+    brief: str = Field(max_length=BRIEF_LIMIT)
 
     @model_validator(mode="after")
     def consistent(self):
@@ -53,24 +54,41 @@ class Discovery(Strict):
 
 
 class QueryTurn(Discovery):
-    reply: str = Field(min_length=1, max_length=2400)
+    reply: str = Field(min_length=1, max_length=PIP_REPLY_CHARS)
 
 
 # A prepared request lists every manual step, so it is longer than a typed message.
-MESSAGE = 4000
+MESSAGE = BRIEF_LIMIT
 
 
 class Exchange(Strict):
     user: str = Field(max_length=MESSAGE)
-    assistant: str = Field(max_length=2400)
+    assistant: str = Field(max_length=PIP_REPLY_CHARS)
     discovery: Discovery | None = None
 
 
+class Reference(Strict):
+    name: str = Field(min_length=1, max_length=180)
+    text: str = Field(min_length=1, max_length=60_000)
+    clipped: bool = False
+
+
 class Chat(Strict):
+    thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+    references: list[Reference] = Field(default_factory=list, max_length=5)
+
+    @model_validator(mode="after")
+    def scope(self):
+        if self.references and (not self.view.discovery or sum(len(f.text) for f in self.references) > 120_000):
+            raise ValueError("INVALID_CONTEXT")
+        return self
+
     message: str = Field(min_length=1, max_length=MESSAGE)
+    input_reports: bool = False
     locale: Literal["vi", "en"]
     view: View
-    history: list[Exchange] = Field(default_factory=list, max_length=12)
+    history: list[Exchange] = Field(default_factory=list, max_length=PIP_EXCHANGES)
+    memory_summary: str = Field(default="", max_length=2400)
     preferences: list[str] = Field(default_factory=list, max_length=12)
 
 

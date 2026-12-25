@@ -27,12 +27,12 @@ def replay_steps(program):
     return ["read", "search", "lookup", "price", "invoice", "po", "billed", "amount", sign, "save"]
 
 
-def compile_query(spec, catalog):
+def compile_query(spec, catalog, *, workspace=True):
     """Typed Query input. Bind skills against the current graph again before every approval and run."""
     program = Program.model_validate(spec["program"])
     if compile_sheet(catalog, program) != spec:
         raise Conflict
-    steps = replay_steps(program)
+    steps = replay_steps(program) if workspace else None
     nodes = [{"id": f"step{i}", **node} for i, node in enumerate(spec["nodes"])]
     nodes[-1]["id"] = "output"
     locks = [node["pin"] for node in nodes]

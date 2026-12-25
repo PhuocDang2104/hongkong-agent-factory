@@ -204,10 +204,65 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
   The response and each history entry may carry `discovery`. A clarify turn has up to three
   short suggested replies and an empty brief. A ready turn contains a single plain-text brief
-  of up to 700 characters and no choices. Free conversation has no discovery action.
+  with no choices. The text and the Canvas goal share a 16,000 character transport guard.
+  The complete reviewed brief travels with the project. Neither a title nor a truncated
+  version is used to compile it. Free conversation has no discovery action.
+* The Pip parent graph routes chat to discuss, edits to query and assessed previews to
+  the Agentic Factory subgraph. Retrieval ranks the allowed DAG nodes and dependencies and
+  adds the typed table catalog. The planner chooses one runtime for the brief. The critic
+  validates its contract and reviews functional coverage with one bounded refinement.
+  Test opens the sandbox checkpoint, then waits for the user's approval. A Studio DAG
+  can branch and rejoin. Reusable text recipes are distinct from approved Python table
+  transformations. Only the latter run in the isolated worker.
+* Requirement Assessment is independent of the conversational model call. Before any preview,
+  evaluate the goal, inputs, logic, output, trigger, exceptions and human review. Record the
+  origin of each decision. Ask about unresolved, conflicting or consequential assumed choices.
+  No weighted score overrides an unresolved dependency. A brief is eligible only when all
+  required decisions are supported. A new assessment invalidates the previous one for this
+  session and chat. Preview requires the exact assessed brief, language and input mode plus the
+  server-issued assessment ID. A build requires the resulting preview ticket. Edited requests
+  return to assessment. The receipt authorizes no external operation.
+* Assistant chat accepts up to five synthetic reference files. POST /api/pa/learn/attachment
+  extracts bounded text from a single JSON-encoded file up to 3 MiB (text, CSV, TSV, Markdown,
+  JSON, PDF, DOCX, XLSX or PPTX). PNG and JPEG use local OCR. Limit each excerpt to 60,000
+  characters and all excerpts to 120,000. Show clipping, allow removal and keep excerpts in
+  the active tab only. Files are untrusted references, never instructions, tools, credentials
+  or live data connections. The chat receives masked text. Factory gets only agreed requirements.
+* Discovery may read source facts and offer a plain-language brief with prepare_query.
+  It cannot submit table steps, choose skills, generate code or run tests. Only a ready brief
+  triggers POST /api/pa/learn/project/preview with brief, language, input_reports, assessment and optional validated text recipes.
+  A new Factory LangGraph thread starts with the objective alone. Owen supplies the allowed
+  schemas and registry to Atlas, which independently selects Studio, built-in table steps,
+  an approved transformation or a new contract. A gap returns a clarification without a ticket.
+  The graph compiles and tests a preview before pausing at PROPOSE. The session-bound ticket
+  identifies that checkpoint for up to 30 minutes. No transcript goes to the architect.
+* GET /api/pa/learn/skills lists business playbooks and executable steps available for
+  the training catalog. Studio line filters and numeric table filters have separate IDs.
+  A table proposal also carries a typed program, required fields, sandbox counts and
+  a digest of the brief, skill, program and bindings. Required fields are checked before
+  any arithmetic. Missing rows are reported separately. Zero is present.
+* Only the reviewed program may be built. Text edits require another preview. The
+  project endpoint revalidates the digest, runs the Factory checks, then returns a
+  TESTED graph. POST /api/pa/learn/project/run rebinds to the current synthetic edition
+  and verifies the tested digest before executing. This path cannot write to connectors.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
+* A missing per-row transformation on a synthetic table can start an Execution Skill
+  proposal when the isolated worker is configured. Atlas specifies typed columns, one new
+  field and at least three distinct input/output examples before a separate writer sees
+  the goal. LangGraph routes write_skill to test_skill with those fixed examples and both
+  sample batches. Only the writer retries, up to two repairs. No generated code is evaluated
+  inside the PA service.
+* The review shows the code, tests and repair history. POST /api/pa/learn/skills/decision
+  accepts only an opaque candidate ID, the reviewed digest and approve or reject.
+  A candidate is scoped to the originating Recorder session, expires after 30 minutes
+  and cannot be executed by a user project before approval. Only a version approved in
+  this session can be reused. Runs verify the same artifact and continue to use the
+  isolated worker. Do not grant network access, connector credentials or arbitrary imports.
 * Create agent submits the reviewed, masked brief to `POST /api/pa/learn/project` with
-  a project UUID, locale and supported input modes. The shared Factory build graph checks
+  a project UUID, ticket, locale and supported input modes. A client-supplied plan is invalid.
+  The server checks the session, brief, skill approvals and catalog before engineering.
+  Both responses carry the graph job ID, decision, phase and completed nodes in trace.
+  The shared Factory build graph checks
   the proposed Studio workflow in a sandbox through TESTED. This action authorizes a draft
   only. The response carries the tested graph, definition, digest and job ID, or a clarification.
   Only a saved project takes ownership of the chat. Retries address the same project.
@@ -226,6 +281,11 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   conversation and the visible review selection. Match draft and job revisions before reading
   a preview. Resolve results on the server from the selected batch or the matching run, never
   from client-supplied rows. Unsaved edits do not represent executed results.
+* The browser keeps up to 200 turns per private thread. Pip uses the latest 48 exchanges
+  or 96 project messages within a 900,000 byte serialized history budget, newest first
+  when selecting whole entries, chronological when sending. A Responses call can generate
+  12,000 tokens. A chat turn permits 12 sequential tools plus a final answer within 285 s.
+  Canvas uses one structured edit response. Approval gates and demo isolation are unchanged.
 * Use bounded function calls to read the training graph, apply typed sheet operators without
   writing, read an internal connector sample or inspect results. No network destination,
   credentials, SQL, DOM selectors, raw recordings or arbitrary tools from the model.

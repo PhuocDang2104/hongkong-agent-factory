@@ -55,7 +55,7 @@ export function VnptInput({ draft, close }: InputProps) {
   const [preview, edit] = useState<string>()
   const { name, types } = services[service]
   const prefix = draft && !/\s$/.test(draft) ? draft + '\n' : draft
-  const capacity = Math.max(0, 700 - prefix.length)
+  const capacity = Math.max(0, 16_000 - prefix.length)
   const text = preview?.trim() ?? ''
 
   useEffect(() => {

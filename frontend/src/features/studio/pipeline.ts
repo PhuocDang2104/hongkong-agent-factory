@@ -9,7 +9,7 @@ import {
   vnptSkills, vnptSource, type Channel,
 } from './vnptSkills'
 
-import { annotate, rankRows, scoreCalls, selectFeed, transcribe } from './ranking'
+import { annotate, rankRows, scoreCalls, selectFeed, transcribe, verifiedRows } from './ranking'
 
 export const catalog = {
   ...vnptSkills,
@@ -23,6 +23,7 @@ export const catalog = {
   rss: ['RSS feed', 'Sample stories', '#e77412'],
   linkedin: ['LinkedIn', 'Sample updates', '#1564bd'],
   input: ['Text input', 'One item per line', '#44749d'],
+  tableStep: ['Table operation', 'Factory · Table', '#157968'],
   context: ['Assignment', 'Current task', '#2961de'],
   operation: ['Agent task', 'Local input', '#2563eb'],
   extract: ['Extract text', 'Clean hashtags', '#d37910'],
@@ -257,11 +258,17 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
+    if (skill === 'tableStep') throw Error('This step requires a verified Factory table plan.')
     if (skill === 'apify') result = selectFeed(apify,text||undefined)
     else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
     else if (skill==='stt' && text==='@recordings') result=previewVnpt(skill,[],transcribe(rows,recordings).join('\n'))
     else if (skill==='merge' && text==='@rubric') result=scoreCalls(rows)
-    else if (skill==='merge' && (text==='@pulse'||text==='@call-rank')) result=rankRows(rows,text==='@call-rank')
+    else if (skill==='unique' && (text==='@posts'||text==='@calls')) result=verifiedRows(rows,text==='@calls')
+    else if (skill==='merge' && (text==='@verify-posts'||text==='@verify-calls')) result=verifiedRows(rows,text==='@verify-calls')
+    else if (skill==='merge' && (text==='@pulse'||text==='@call-rank')){
+      const verify=parents.find(n=>n.data.text===(text==='@pulse'?'@verify-posts':'@verify-calls'))
+      result=rankRows(rows,text==='@call-rank',verify?values[verify.id]:undefined)
+    }
     else if ((skill==='documentSummary'||skill==='conversationSummary'||skill==='sentiment') &&
       (text==='@calls'||text==='@posts')) result=annotate(skill,rows)
     else if (skill==='documentSummary'&&node.id==='policy-digest') result=policyDigest(rows,text,policies)
@@ -294,7 +301,11 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
         .map((k) => k.trim())
         .filter(Boolean)
       if (!keys.length) throw Error('Enter at least one keyword.')
-      result = rows.filter((r) => keys.some((k) => clean(r).includes(k)))
+      // A title can mention a deadline even when the notice itself is closed.
+      const status = parents.length===1 && parents[0].data.skill==='apify' &&
+        (parents[0].data.text||'board')==='board' && keys.length===1 && keys[0]==='due this week'
+      result = status ? rows.filter(r=>clean(r.split(' | ')[2]??'')===keys[0])
+        : rows.filter((r) => keys.some((k) => clean(r).includes(k)))
     } else if (skill === 'limit') {
       if (!/^(?:[1-9]\d?|100)$/.test(text)) throw Error('Choose a limit between 1 and 100.')
       result = rows.slice(0, Number(text))

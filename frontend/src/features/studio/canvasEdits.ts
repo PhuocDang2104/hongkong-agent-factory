@@ -1,5 +1,6 @@
 import { clean } from './composer'
-import { addSkill, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
+import { describeRecipe, validRecipe, type Recipe } from './recipes'
+import { addSkill, insertChoice, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
 import { deleteTrackerNode, restoreTrackerNode, hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
 import { defaults, type Config, type NodeId, type Link, type NodePositions } from './supplier/types'
 
@@ -10,6 +11,7 @@ export type Edit = {
     |'set_platform'|'focus_step'|'position'|'connect'|'disconnect'
   target:string
   after?:string
+  recipe?:Recipe
 }
 export type Canvas = {config:Config; graph?:never;positions?:NodePositions}|{graph:Graph; config?:never}
 export type ChangeSet = {before:Canvas;after:Canvas;text:string;edits?:Edit[]}
@@ -124,10 +126,14 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
   if(op==='add_step'||op==='limit'){
     const skill=op==='limit'?'limit':(Object.keys(catalog) as Skill[])
       .find(k=>[norm(k),norm(catalog[k][0])].includes(norm(target)))
-    if(!skill||['output','operation','context','hitl','recipe'].includes(skill))
+    const recipe=edit.recipe
+    if(recipe && (!after||skill!=='recipe'||recipe.base||!validRecipe(recipe)||
+      graph.nodes.some(n=>n.data.skill==='tableReport'||n.data.text==='@pulse'||n.data.text==='@call-rank')))
+      throw Error(t('Chọn luồng văn bản để thêm kỹ năng này.','Use a text workflow for this skill.'))
+    if(!skill||['output','operation','context','hitl'].includes(skill)||(skill==='recipe'&&!recipe))
       throw Error(t('Kỹ năng này không thể thêm vào workflow.','This skill cannot be inserted here.'))
     if(op==='limit'&&!/^(?:[1-9]\d?|100)$/.test(target))throw Error(t('Chọn giới hạn 1–100.','Choose a limit from 1 to 100.'))
-    const next=addSkill(graph,skill,undefined,op==='limit'?target:undefined)
+    const next=recipe?insertChoice(graph,recipe):addSkill(graph,skill,undefined,op==='limit'?target:undefined)
     let placement=''
     if(after){
       const anchor=task(graph,after,vi)
@@ -141,7 +147,7 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
       next.edges=[...graph.edges.filter(e=>e!==edge[0]),wire(anchor.id,inserted.id),wire(inserted.id,child.id)]
       placement=t(' sau ',' after ')+title(anchor)
     }
-    return {next,text:t('Thêm ','Add ')+catalog[skill][0]+(op==='limit'?' · '+target:'')+placement}
+    return {next,text:t('Thêm ','Add ')+(recipe?recipe.name+' ('+describeRecipe(recipe,vi)+')':catalog[skill][0])+(op==='limit'?' · '+target:'')+placement}
   }
   const node=task(graph,target,vi)
   if(op==='set_platform'){

@@ -44,11 +44,11 @@ def status():
     return {"mode": "LIVE" if secret("OPENAI_API_KEY") else "UNAVAILABLE", "model": MODEL, "routes": ROUTES}
 
 
-def call(path, **payload):
+def call(path, *, request_timeout=25, **payload):
     key = secret("OPENAI_API_KEY")
     if not key:
         raise HTTPException(503, "UNAVAILABLE")
-    response = httpx.post("https://api.openai.com/v1/" + path, timeout=25, trust_env=False,
+    response = httpx.post("https://api.openai.com/v1/" + path, timeout=request_timeout, trust_env=False,
                           headers={"Authorization": "Bearer " + key}, json=payload)
     response.raise_for_status()
     data = response.json()

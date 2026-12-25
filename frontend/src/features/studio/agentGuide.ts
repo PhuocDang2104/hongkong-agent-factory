@@ -58,7 +58,7 @@ export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolea
     purpose:label(purpose),source:label(source),output:label(output),
     ...(proactive?{ids:[...ids.keys()]}:{}),
     steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
-    links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,60)
+    links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,64)
       .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),
   }
 }
@@ -88,7 +88,8 @@ export function describeView(view: AgentView, vi: boolean) {
   const nodes = graph.nodes.map(n => {
     const {skill, text, recipe} = n.data
     const name = skill==='apify' ? 'Apify · '+(text||'board') : label(n,vi)
-    const detail = skill === 'operation' ? t('Lấy kết quả tác vụ tại bàn.', 'Read the task result for this desk.')
+    const detail = skill === 'tableStep' ? text??name
+      : skill === 'operation' ? t('Lấy kết quả tác vụ tại bàn.', 'Read the task result for this desk.')
       : skill === 'output' ? t('Trả về các dòng đã xử lý.', 'Return the processed rows.')
       : skill === 'context' ? t('Đọc nhiệm vụ hiện tại.', 'Read the current assignment.')
       : skill === 'recipe' ? recipe ? skillSummary(recipe, vi) : name

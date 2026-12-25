@@ -1,42 +1,82 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ArrowRight, CornerDownRight, MousePointer2} from 'lucide-react'
 import {employeeSession} from '../employee'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {useLanguage} from '../language'
 import {workspace} from './agents'
-import type {Discovery} from './queryProject'
+import { nameOf } from '../recorder/learn/contracts'
+import { columnName, displayCell } from './tableFormat'
+import {briefLimit,type Discovery} from './queryProject'
+import { SkillReview } from './SkillReview'
 import './project-brief.css'
+import './table-result.css'
 
-export function ProjectBrief({discovery,disabled,reply,send}:{
-  discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void
+export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles}:{
+  changedFiles?:boolean
+  discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void;reject:()=>void
 }){
   const {t,language}=useLanguage()
   const [text,write]=useState(discovery.brief)
   const editor=useRef<HTMLTextAreaElement>(null)
   const ready=discovery.stage==='ready'
+  // Keep the action buttons with the focused brief when a narrow layout wraps them.
+  useEffect(()=>{
+    const card=editor.current?.closest<HTMLElement>('.pa-brief')
+    const feed=card?.closest<HTMLElement>('.sol-feed')
+    if(!card||!feed||typeof ResizeObserver==='undefined')return
+    const observer=new ResizeObserver(()=>{
+      if(card.contains(document.activeElement)&&card.offsetHeight<=feed.clientHeight){
+        card.scrollIntoView({block:'nearest',inline:'nearest'})
+      }
+    })
+    observer.observe(feed)
+    observer.observe(card)
+    return ()=>observer.disconnect()
+  },[ready])
+  const review=discovery.review
+  const revised=!!changedFiles||text.trim()!==discovery.brief||!discovery.ticket||discovery.language!==language
   return <section className="pa-brief" data-ready={ready} aria-label={t('Cách tạo agent','Ways to build')}>
     {ready ? <>
       <label>
         <strong>{t('Yêu cầu của agent','Agent brief')}</strong>
-        <textarea aria-label={t('Yêu cầu của agent','Agent brief')} maxLength={700}
+        <textarea aria-label={t('Yêu cầu của agent','Agent brief')} maxLength={briefLimit}
           ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
+      {review?.generated&&!revised&&<SkillReview skill={review.generated}/>}
+      {review&&!revised&&<div className="pip-plan">
+        {review.reused&&<span>{t('Dùng lại kỹ năng','Reusing skill')} · {review.reused}</span>}
+        <strong>{t('Factory đã kiểm thử','Tested by Factory')} · {review.approval.design.title}</strong>
+        <span>{review.total} {t('dòng nguồn','source rows')} · {review.count} {t('kết quả','results')} · {review.exceptions} {t('dòng thiếu dữ liệu','incomplete rows')}</span>
+        {review.example.length>0&&<div className="pip-plan-scroll"><table><thead><tr>
+          {review.columns.map(c=><th key={c}>{columnName(c,review.approval.design.source,language==='vi')}</th>)}</tr></thead><tbody>
+          {review.example.map((r,i)=><tr key={i}>{review.columns.map(c=><td key={c}>
+            {displayCell(c,r[c],language==='vi')}</td>)}</tr>)}
+        </tbody></table></div>}
+        <details><summary>{t('Xem các bước xử lý','Review execution steps')}</summary>
+          <code>{review.approval.design.business} · {review.approval.design.source}</code>
+          {review.approval.design.required.length>0&&<div>{t('Tách riêng dòng thiếu','Separate missing')} · {review.approval.design.required.join(', ')}. {t('Đã thử cả giá trị trống và số 0.','Tested missing values and zero.')}</div>}
+          {review.approval.design.steps.map((s,i)=><div key={i}>{s.skill==='derive'?(review.generated?.contract.name??review.reused??'Python')+' → '+s.args[0]:nameOf(t,s.skill)+' · '+s.args.join(' ')}</div>)}
+        </details>
+      </div>}
       <p>{employeeSession()
         ?t('Tài khoản demo dùng chung yêu cầu này và tin nhắn sau khi tạo agent.',
            'This demo account shares the brief and messages sent after creation.')
-        :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
+        :review?t('Sửa yêu cầu ở trên để kiểm thử lại trước khi tạo agent.','Edit the brief above to test changes before creating the agent.')
+           :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
     </> : <div className="pa-answers">
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
         <CornerDownRight aria-hidden="true"/>{choice}
       </button>)}
     </div>}
     <div className="pa-methods">
-      {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>700}
+      {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>briefLimit}
         type="button" onClick={()=>{
           const value=editor.current?.value
-          if(value?.trim())send(value)
-        }}>{t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+          if(value?.trim()){if(revised)reply(value);else send(value)}
+        }}>{revised?t('Kiểm thử lại','Test changes'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+      {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
+        {t('Từ chối','Reject')}</button>}
       {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
     </div>

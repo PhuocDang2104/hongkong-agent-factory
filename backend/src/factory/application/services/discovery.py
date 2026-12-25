@@ -1,16 +1,16 @@
 """An ephemeral, read-only design conversation. The execution graph owns all writes."""
 from functools import partial
-from typing import TypedDict, get_args
+from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from factory.application.ports.studio import SUPPLIER, Native
+from factory.application.ports.studio import SUPPLIER
 from factory.bfsi import LIBRARIES
 from factory.sovereign.departments import DEPARTMENTS
 from factory.sovereign.design import CONTRACTS, STRATEGY, acceptance, contract
+from .skill_registry import SKILL_GUIDE, SKILLS as SKILLS
 from .workflow_assistant import BRIEF, Question, mask
 
-SKILLS = list(get_args(Native))
 # Only describe templates that are still visible in this workspace. Avoid reading
 # prompts, arguments, mail or run receipts from their individual conversations.
 TEMPLATES = {
@@ -23,30 +23,6 @@ TEMPLATES = {
     "acb-disputes": "Withdrawal disputes and available evidence",
     "acb-deadlines": "Remediation deadlines and overdue actions", "acb-evidence": "Closure evidence checks",
     "acb-access": "Access grant reviews",
-}
-
-# Describe the operators implemented by Studio's pipeline.ts and vnptSkills.ts.
-# In particular, a skill identifier like "analyze" alone suggests a much broader capability.
-SKILL_GUIDE = {
-    "imageInput": "manual Run, local OCR for one synthetic PNG/JPEG, review text before extraction",
-    "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
-    "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
-    "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
-    "apify": "approved synthetic ATOMS tender board or X, Facebook and LinkedIn supplier post snapshots only",
-    "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
-    "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",
-    "vision": "read pre-labelled sample image text", "merge": "concatenate lines, no relational join",
-    "unique": "remove repeated lines", "filter": "keyword match only", "limit": "keep first N lines",
-    "analyze": "Novelty agent: exclude previously known lines only",
-    "model": "demo output formatting for Novelty (brief or topic counts)",
-    "hitl": "pause the flow for manual review of its input, no automatic decision",
-    "stt": "sample speech transcript", "tts": "voice script preview",
-    "conversationSummary": "first distinct sentences in conversation text",
-    "ocr": "sample document text", "informationExtraction": "labelled case, invoice and transport fields",
-    "documentSummary": "first distinct sentences in document text",
-    "vnSocial": "sample trend text", "sentiment": "keyword sentiment labels",
-    "smartbotIn": "sample inbound channel text", "smartbotRag": "cited answers from available policies",
-    "smartbotReply": "reply draft preview", "smartbotNotify": "notification draft preview",
 }
 
 # A field named "code" is local to each register. Expose only verified foreign keys.
@@ -92,7 +68,8 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
                       "sets": [mask(s["name"]) for s in items.get("sets", [])[:24]]},
         "selected_skills": selected, "pending": draft,
         "recent_conversation": [{"speaker": row["role"], "message": mask(row["text"][:limit])}
-                                for row, limit in messages[-16:]],
+                                for row, limit in messages[-60:]],
+        "memory_summary": [mask(row["text"][:160]) for row, _ in messages[:-60] if row["role"] == "You"][-12:],
         "ui_language": question.lang, "latest_question": mask(question.prompt),
     }
 

@@ -1,0 +1,106 @@
+import { chart } from './pip-diagram.mjs'
+
+const title='00  Điều phối hội thoại / Pip'
+const description='Phần 01 là graph cha. Ba phần dưới mô tả từng nhánh độc lập. Nét đứt chỉ ngữ cảnh hoặc thao tác riêng của người dùng.'
+const bands=[
+  [139,523,'01  PIP · ĐỊNH TUYẾN MỘT LƯỢT'],
+  [690,966,'02  DISCUSS · TRÒ CHUYỆN VÀ LÀM RÕ YÊU CẦU'],
+  [1684,795,'03  CANVAS · LỆNH CỤC BỘ VÀ QUERY'],
+  [2507,485,'04  FACTORY · DỰNG AGENT TỪ YÊU CẦU ĐÃ XÁC NHẬN'],
+]
+const {node, gate, db, edge, down, across, blue, purple, green, grey, amber, render} =
+  chart('pip-orchestration',title,description,bands,{grouped:true})
+
+// entry is a conditional edge on START. Only discuss, query and factory are registered nodes.
+node('START',770,202,'START · PipState','','dept','end',350,68)
+gate('ENTRY',770,330,'entry(state)','Loại yêu cầu?',380,120)
+node('DISCUSS',280,474,'discuss · Hội thoại','POST /api/pa/learn/chat','dept','box')
+node('QUERY',770,474,'query · Agent đang mở','POST /api/pa/learn/project/chat','dept','box',362)
+node('FACTORY',1260,474,'factory · Agentic Factory','POST /api/pa/learn/project','dept','sub',366)
+node('DONE',770,602,'END · Trả kết quả cho ứng dụng','','ok','end',406,70)
+down('START','ENTRY')
+edge('ENTRY','DISCUSS',[[580,330],[280,330],[280,431]],'chat = true',421,313)
+down('ENTRY','QUERY','canvas')
+edge('ENTRY','FACTORY',[[960,330],[1260,330],[1260,431]],'request · Yêu cầu tạo agent',1110,313)
+edge('DISCUSS','DONE',[[280,517],[280,602],[567,602]],'',0,0,green)
+down('QUERY','DONE','',green)
+edge('FACTORY','DONE',[[1260,517],[1260,602],[973,602]],'',0,0,green)
+
+// These are choices within the conversation service, not extra StateGraph nodes.
+db('CONTEXT',280,808,'Ngữ cảnh người dùng','Màn hình · Lịch sử · Ghi nhớ')
+node('MESSAGE',770,808,'Pip phân tích yêu cầu','Tin nhắn và ngữ cảnh hiện tại','dept')
+db('CATALOG',1260,808,'Danh mục được phép đọc','Bảng · Quan hệ · Skill')
+gate('RESPONSE',770,965,'Phản hồi thế nào?','LLM chọn theo ngữ cảnh',410,130)
+node('TALK',280,965,'Trả lời trực tiếp','Trò chuyện · Giải thích · Gợi ý','ok','end',358)
+node('LOOKUP',1260,965,'Tra cứu bằng công cụ','Kết quả · Quy tắc · Dữ liệu mẫu','ref','sub',358)
+gate('OFFER',770,1125,'Đề xuất gì?','Theo công cụ khả dụng',410,122)
+node('RECORDER',280,1125,'propose_workflow','Xem trước quy trình Recorder','dept','sub',358)
+node('PREFERENCE',1260,1125,'suggest_memory','Đề xuất ghi nhớ hoặc quên','dept','sub',358)
+node('ADOPT',280,1280,'Nhận bản nháp','Tạo hoặc thay nháp sau khi duyệt','ok','end',364)
+node('MEMORY',1260,1280,'Cập nhật ghi nhớ','Lưu tùy chọn trên trình duyệt','ok','end',364)
+node('PREPARE',770,1280,'prepare_query','New Agent · Soạn yêu cầu','dept','sub')
+gate('READY',770,1430,'Đủ thông tin?','',380,114)
+node('CLARIFY',280,1430,'clarify · Hỏi thêm','Làm rõ lựa chọn còn thiếu')
+node('BRIEF',1260,1430,'ready · Xem yêu cầu','Kiểm tra và sửa nội dung')
+node('REPLY',280,1580,'Lượt mới · discuss','Người dùng bổ sung thông tin','ok','end',364)
+node('CREATE',1260,1580,'Lượt mới · factory','Gửi yêu cầu đã được xác nhận','ok','end',364)
+across('CONTEXT','MESSAGE','',purple,true)
+across('CATALOG','MESSAGE','',purple,true)
+down('MESSAGE','RESPONSE')
+across('RESPONSE','TALK','Văn bản',green)
+across('RESPONSE','LOOKUP','Tra cứu',purple)
+edge('LOOKUP','MESSAGE',[[1260,922],[1260,879],[885,879],[885,851]],'Kết quả hoặc lỗi',1000,864,purple)
+down('RESPONSE','OFFER','Đề xuất')
+across('OFFER','RECORDER','Recorder')
+across('OFFER','PREFERENCE','Sở thích')
+down('RECORDER','ADOPT','Chấp nhận',green,true)
+down('PREFERENCE','MEMORY','Đồng ý',green,true)
+down('OFFER','PREPARE','Tạo agent')
+down('PREPARE','READY')
+across('READY','CLARIFY','Chưa',amber)
+across('READY','BRIEF','Có')
+down('CLARIFY','REPLY','Trả lời',grey,true)
+down('BRIEF','CREATE','Create agent',green,true)
+
+// Canvas commands can be handled before an API request. Only model-assisted project questions call query.
+gate('LOCAL',770,1806,'Xử lý tại chỗ?','Lệnh trên Canvas',388,122)
+node('CONTROL',280,1806,'Điều khiển Canvas','Dừng · Hoàn tác · Làm lại','ok','end',354)
+node('SHORTCUT',1260,1806,'quickPlan','Nhận diện lệnh chỉnh sửa rõ ràng')
+node('ADVISOR',770,1956,'query · WorkflowAdvisor','Workflow · Lịch sử · Bước đã chọn','dept','sub',360)
+node('ANSWER',280,1956,'Trả lời trên Query','Giải thích hoặc hỏi thêm','ok','end',354)
+node('COMPILE',1260,1956,'Kiểm tra thao tác','Đối chiếu bước và đường nối')
+gate('REVIEW',770,2109,'Cần duyệt?','',380,112)
+node('WAIT',280,2109,'Xem trước thay đổi','Xóa bước, bỏ duyệt hoặc ngắt nối','dept')
+gate('FRESH',770,2261,'Vẫn khớp?','Bản nháp và hội thoại',394,120)
+node('STALE',1260,2261,'Dừng thao tác','Đọc lại bản mới trước khi sửa','stop','end',358)
+node('CURSOR',770,2396,'Con trỏ trên Canvas','Chỉ vào bước hoặc lưu thay đổi','ok','end',380)
+across('LOCAL','CONTROL','Điều khiển',green)
+across('LOCAL','SHORTCUT','Lệnh rõ')
+down('LOCAL','ADVISOR','Cần suy luận')
+across('ADVISOR','ANSWER','Văn bản',green)
+across('ADVISOR','COMPILE','edits')
+down('SHORTCUT','COMPILE')
+edge('COMPILE','REVIEW',[[1260,1999],[1260,2109],[960,2109]],'Thao tác hợp lệ',1110,2093)
+across('REVIEW','WAIT','Có',amber)
+down('REVIEW','FRESH','Không')
+edge('WAIT','FRESH',[[280,2152],[280,2261],[573,2261]],'Áp dụng',430,2244,green,true)
+across('FRESH','STALE','Không',amber)
+down('FRESH','CURSOR','Có',green)
+
+// Public Studio only. The companion diagram explains the department graph and Enterprise release.
+node('REQUEST',770,2614,'Yêu cầu đã xác nhận','Mục tiêu · Lịch sử · Skill','dept','input',418,80)
+node('SUBGRAPH',770,2753,'Agentic Factory','Retrieve → Plan → Critique','dept','sub',360)
+node('RETRY',280,2753,'Refine · Sửa kế hoạch','Tối đa một lần theo lỗi cụ thể')
+node('BACK',1260,2753,'Pip hỏi lại','Chưa rõ hoặc vẫn lỗi sau khi sửa','ref','end',360)
+node('TEST',770,2901,'test · Dựng và kiểm thử','Chạy các bước của nhà máy','dept')
+node('FAIL',280,2901,'Dừng bản dựng','Không lưu khi kiểm tra thất bại','stop','end',354)
+node('RESULT',1260,2901,'TESTED · Về Canvas','Chạy thử đạt mới lưu bản nháp','ok','end',368)
+down('REQUEST','SUBGRAPH','',green)
+across('SUBGRAPH','RETRY','Cần sửa',amber)
+edge('RETRY','SUBGRAPH',[[280,2710],[280,2683],[655,2683],[655,2710]],'Đánh giá lại',464,2667,blue)
+across('SUBGRAPH','BACK','Cần hỏi lại',purple)
+down('SUBGRAPH','TEST','Đạt',green)
+across('TEST','FAIL','Lỗi',amber)
+across('TEST','RESULT','Đạt',green)
+
+await render()

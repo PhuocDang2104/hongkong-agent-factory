@@ -1,0 +1,36 @@
+.pa-conversation .sol-compose .pip-attach {
+  display:inline-flex; justify-content:center; align-items:center; border:1px solid var(--edge); color:var(--ink);
+}
+.pa-conversation .sol-compose .pip-attach svg { width:19px; height:19px }
+.pa-conversation .pip-attach:hover:not(:disabled), .pip-file button:hover {background:var(--surface2)}
+.pa-conversation .sol-compose form[data-dropping=true] {outline:2px dashed var(--sub); outline-offset:3px}
+.pip-files {display:flex; gap:6px; flex-wrap:wrap; margin:0 2px; max-height:98px; overflow:auto}
+.pip-file {display:flex; align-items:center; border:1px solid var(--edge); border-radius:12px; min-width:0; max-width:100%; background:var(--surface)}
+.pa-conversation .pip-file button,.pa-conversation .pip-file-state button {
+  display:flex; gap:6px; align-items:center; justify-content:center; background:transparent; padding:7px;
+  color:var(--sub); border:0; border-radius:10px; flex:none;
+}
+.pa-conversation .pip-file>button:first-child {min-width:0; flex:1; color:var(--ink); font-size:13px}
+.pip-file svg, .pip-file-state svg {width:16px; height:16px; flex:none}
+.pip-file span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pip-file b {font-size:11px; font-weight:550; color:var(--sub); white-space:nowrap}
+.pip-file-state {display:flex; gap:6px; justify-content:space-between; align-items:center; font-size:12px; line-height:1.45; margin:6px 4px 10px; color:var(--sub); overflow-wrap:anywhere}
+.pip-text-preview {margin:auto; width:min(640px,90vw); max-height:80dvh; border-radius:20px; padding:20px; border:1px solid var(--edge); background:var(--surface); color:var(--ink)}
+.pip-text-preview::backdrop {background:rgb(0 0 0 / .38)}
+.pip-text-preview div {display:flex; align-items:center; justify-content:space-between; gap:8px; overflow-wrap:anywhere}
+.pip-text-preview p {font-size:13px; color:var(--sub); margin:4px 0 12px}
+.pip-text-preview pre {padding:12px; background:var(--surface2); border-radius:10px; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; max-height:52dvh; overflow:auto}
+.pip-decisions {font-size:13px; margin:10px 0; color:var(--sub)}
+.pip-decisions summary {display:inline-flex; align-items:center; gap:7px; padding:5px 0; cursor:pointer; list-style:none}
+.pip-decisions summary::-webkit-details-marker {display:none}
+.pip-decisions summary:hover {color:var(--ink)}
+.pip-decisions summary svg {width:15px; height:15px}
+.pip-decisions summary i {width:7px; height:7px; border-radius:50%; background:#c0832d}
+.pip-decisions[open] summary svg:last-child {transform:rotate(180deg)}
+.pip-decisions dl {margin:4px 0 8px}
+.pip-decisions dl>div {display:grid; grid-template-columns:minmax(94px,24%) 1fr; gap:14px; border-top:1px solid var(--edge); padding:9px 0; overflow-wrap:anywhere}
+.pip-decisions dt {font-weight:550; color:var(--ink)}
+.pip-decisions dt small {display:block; font-size:11px; color:var(--sub); font-weight:450}
+.pip-decisions dd {line-height:1.55; margin:0}
+.pip-decisions [data-unresolved=true] dd {color:var(--ink)}
+.pip-decisions [data-unresolved=true] small {font-weight:650}

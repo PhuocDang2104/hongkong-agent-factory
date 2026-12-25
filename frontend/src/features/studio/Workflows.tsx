@@ -27,7 +27,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import {
   Check,
-  CheckCircle2, Database, FileSpreadsheet, FileText, ListChecks, Trophy,
+  CheckCircle2, Database, FileSpreadsheet, FileText, ListChecks, ShieldCheck, Trophy,
   ChevronDown,
   MessageCircle,
   Shapes,
@@ -68,7 +68,7 @@ import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 const hintsVi: Record<Block['data']['skill'], string> = {
   apify: 'Bảng mời thầu', x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
-  input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu trên máy',
+  tableStep:'Xử lý bảng', input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu trên máy',
   extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dữ liệu', vision: 'Nhãn ảnh mẫu',
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
@@ -92,15 +92,17 @@ function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const name = label ? builtInLabel(label, vi && !data.recipe) : skillName(skill, vi)
   const hint = feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
     :text==='@calls'&&skill==='sentiment'?t('Lời thoại → Cảm xúc','Transcript → Tone')
+    :text==='@verify-posts'?t('Mã và nguồn','ID and source')
+    :text==='@verify-calls'?t('Mã và lời thoại','ID and transcript')
     :text==='@rubric'?t('4 tiêu chí','4 criteria'):text==='@pulse'?t('Điểm cảm xúc','Sentiment score')
     :text==='@call-rank'?t('Thang điểm 100','Score out of 100'):channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
-    : skill === 'filter' || skill === 'limit' ? text : nodeHint(skill, vi)
+    : skill === 'filter' || skill === 'limit' || skill === 'tableStep' || (skill==='operation'&&text) ? text : nodeHint(skill, vi)
   return (
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {(!isSource(skill)||text==='@recordings') && <Handle type="target" id="in" position={Position.Left} />}
       {wide && <Handle type="target" id="model" position={Position.Bottom} />}
       {data.gate && <ReviewBoundary gate={data.gate} name={name}/>}
-      {text==='@library'?<Database/>:text==='@rubric'?<ListChecks/>:
+      {(text==='@verify-posts'||text==='@verify-calls')?<ShieldCheck/>:text==='@library'?<Database/>:text==='@rubric'?<ListChecks/>:
         (text==='@pulse'||text==='@call-rank')?<Trophy/>:data.sheet?<FileSpreadsheet/>:
         <Glyph skill={feed==='x'||feed==='facebook'||feed==='linkedin'?feed:skill} />}
       {data.artifact && <button className="canvas-artifact nodrag nopan" aria-haspopup="dialog">
@@ -124,7 +126,7 @@ function rankLabel(line:string){
   return row?row.name+' · '+row.score+'/100 · '+(row.type==='call'?row.summary:row.mentions.map(m=>m.summary).join(' / ')):line
 }
 function isBranchMode(value?:string) {
-  return !!value && ['@posts','@calls','@recordings','@library','@rubric','@pulse','@call-rank'].includes(value)
+  return !!value && ['@posts','@calls','@recordings','@library','@rubric','@verify-posts','@verify-calls','@pulse','@call-rank'].includes(value)
 }
 const nodeTypes = { skill: SkillNode }
 // Animate a second stroke. The actual connection, its arrow and the row count
@@ -245,6 +247,7 @@ function Editor({
   const [redo, forward] = useState<Graph[]>([])
   const [result, finish] = useState<Execution>()
   const [documentRun,showDocument]=useState<Receipt>()
+  const [declined,markDeclined]=useState('')
   const [intake,setIntake]=useState<{kinds:string[];graph:Graph;version:number}>()
   const [step, advance] = useState(0)
   const [fit, requestFit] = useState(0)
@@ -438,6 +441,7 @@ function Editor({
     const outcome = await ops.runCanvas(desk,snapshot(graph),edit,table)
     if (!outcome) return fail(t('Chưa ghi được kết quả. Kiểm tra kết nối và chạy lại.','Could not save this run. Check your connection and run again.'))
     const output = outcome.result
+    markDeclined('')
     showDocument(outcome.receipt)
     finish(output)
     if (!output) { fail(outcome.receipt.summary); return }
@@ -445,13 +449,14 @@ function Editor({
     select('')
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     toggle(false)
-    view('')
+    view(outcome.receipt.sheet?'output':'')
   }
   async function decide(approve:boolean) {
     if (!review || ops.working) return
     const outcome=await ops.decide(desk.id,review.id,approve)
     if (!outcome) return
     const next=outcome.result
+    markDeclined(approve?'':review.node)
     showDocument(outcome.records[desk.id]?.history[0])
     finish(next)
     advance(next ? next.order.indexOf(review.node)+1 : 0)
@@ -493,10 +498,17 @@ function Editor({
   const nodes = graph.nodes.filter(n=>!hosts.has(n.id)).map((n) => {
     const gate=wrappers.get(n.id)
     const held=!!gate&&gate===review?.node
+    const revise=gate===declined&&!held&&!result
     const badge:Boundary|undefined=gate?{
-      label:held?t('Duyệt','Review'):complete(gate)?t('Đã duyệt','Approved'):'HITL',
-      status:held?'waiting':complete(gate)?'approved':'locked',
-      open:()=>viewResult(gate),
+      label:revise?t('Sửa lại','Revise'):held?t('Duyệt','Review'):complete(gate)?t('Đã duyệt','Approved'):'HITL',
+      status:revise?'declined':held?'waiting':complete(gate)?'approved':'locked',
+      open:()=>{
+        if(!revise)return viewResult(gate)
+        markDeclined('')
+        select(n.id)
+        toggle(false)
+        openQuery()
+      },
       disabled:!!ops.working,blocked:reviewChanged||review?.version!==desk.version,
       decide:held?(allow)=>void decide(allow):undefined,
     }:undefined
@@ -511,7 +523,7 @@ function Editor({
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
       data:{...n.data,gate:badge,sheet:skill==='output'&&!!readRank(result?.lines[0]??''),
         artifact:skill==='output'&&result&&!running&&!result.waiting?
-          (readRank(result.lines[0])||documentRun?.table?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
+          (readRank(result.lines[0])||documentRun?.table||documentRun?.sheet?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
       selected: n.id === selected || (gate!==undefined&&gate===selected),
       className: held || review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(gate??n.id)&&complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
@@ -708,7 +720,7 @@ function Editor({
             </CanvasWindow>}
           {preview && result && !running && complete(preview) && documentRun && preview!==review?.node &&
             <RunViewer desk={desk} close={()=>view('')} entry={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?
-              documentRun:{...documentRun,lines:result.values[preview],status:'COMPLETED',table:undefined}}
+              documentRun:{...documentRun,lines:result.values[preview],status:'COMPLETED',table:undefined,sheet:undefined}}
               stepName={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?undefined:title(graph.nodes.find(n=>n.id===preview)!)} />}
           {result && !running && !result.waiting && !equal(snapshot(graph),defaults()) &&
             <div className="canvas-publish">{apply}</div>}
@@ -768,6 +780,8 @@ function Editor({
                       {title(current)}
                     </h2>
                     <p>{current.data.skill==='apify' ? t('Chọn nguồn bài đăng cho bước này.', 'Select a feed for this step.')
+                      : current.data.text==='@verify-posts' ? t('Đối chiếu mã và liên kết nguồn. Dừng nếu có nội dung mâu thuẫn.', 'Check post IDs and links. Stop on conflicting evidence.')
+                      : current.data.text==='@verify-calls' ? t('Kiểm tra mã, định dạng và lời thoại từng cuộc gọi.', 'Verify each call ID, format and transcript.')
                       : current.data.text==='@pulse' ? t('Ghép tóm tắt và cảm xúc theo bài đăng, rồi tính điểm từng nhà cung cấp.', 'Match summaries and sentiment by post, then score each supplier.')
                       : current.data.text==='@call-rank' ? t('Cộng điểm theo bốn tiêu chí, ghép tóm tắt và cảm xúc theo mã cuộc gọi.', 'Score the four checks and match summaries and tone by call ID.')
                       : current.data.text==='@rubric' ? t('Kiểm tra việc ghi nhận, nhận trách nhiệm, hẹn giờ và xác nhận.', 'Check acknowledgement, ownership, deadline and confirmation.')

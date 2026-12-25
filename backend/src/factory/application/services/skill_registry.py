@@ -1,0 +1,119 @@
+"""The same skills and source bindings are used for planning, preview and Factory."""
+from typing import get_args
+
+from factory.adapters.business_skills import playbooks
+from factory.application.ports.studio import Native
+from factory.domain.sheets import OPERATORS
+
+SKILLS = list(get_args(Native))
+
+# Describe the operators implemented by Studio's pipeline.ts and vnptSkills.ts.
+# In particular, a skill identifier like "analyze" alone suggests a much broader capability.
+SKILL_GUIDE = {
+    "imageInput": "manual Run, local OCR for one synthetic PNG/JPEG, review text before extraction",
+    "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
+    "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
+    "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
+    "apify": "approved synthetic ATOMS tender board or X, Facebook and LinkedIn supplier post snapshots only",
+    "linkedin": "sample LinkedIn updates", "rss": "sample feed stories",
+    "parse": "normalize pipe-delimited text", "extract": "strip hashtags and extra spaces",
+    "vision": "read pre-labelled sample image text", "merge": "concatenate lines, no relational join",
+    "unique": "remove repeated lines", "filter": "keyword match only", "limit": "keep first N lines",
+    "analyze": "Novelty agent: exclude previously known lines only",
+    "model": "demo output formatting for Novelty (brief or topic counts)",
+    "hitl": "pause the flow for manual review of its input, no automatic decision",
+    "stt": "sample speech transcript", "tts": "voice script preview",
+    "conversationSummary": "first distinct sentences in conversation text",
+    "ocr": "sample document text", "informationExtraction": "labelled case, invoice and transport fields",
+    "documentSummary": "first distinct sentences in document text",
+    "vnSocial": "sample trend text", "sentiment": "keyword sentiment labels",
+    "smartbotIn": "sample inbound channel text", "smartbotRag": "cited answers from available policies",
+    "smartbotReply": "reply draft preview", "smartbotNotify": "notification draft preview",
+}
+
+# Virtual capabilities compile to existing sandbox operators with fixed parameters.
+MODES = {
+    "recordings": ("operation", "@library", "my synthetic call library, recording IDs"),
+    "transcribe": ("stt", "@recordings", "VNPT SmartVoice for recording IDs, returns calls keyed by ID"),
+    "postBrief": ("documentSummary", "@posts", "VNPT Summary per supplier post, preserve source key"),
+    "postTone": ("sentiment", "@posts", "VNPT Sentiment per supplier post"),
+    "verifyPosts": ("merge", "@verify-posts", "validate supplier post IDs and source links"),
+    "callBrief": ("conversationSummary", "@calls", "VNPT Summary per call, preserve ID"),
+    "callTone": ("sentiment", "@calls", "VNPT Sentiment per call"),
+    "coaching": ("merge", "@rubric", "acknowledgement, ownership, deadline, confirmation per call"),
+    "verifyCalls": ("merge", "@verify-calls", "validate transcript, recording ID and format. Reject conflicts. rankCalls cross-checks coaching against verified transcript"),
+    "rankSuppliers": ("merge", "@pulse", "keyed join by post path. Group by supplier. 50 + 50*(positive-negative)/(n+2), linked mentions"),
+    "rankCalls": ("merge", "@call-rank", "keyed join by call ID, 25 per coaching check, rank 0–100 and suggest practice"),
+}
+DEPENDENCIES = {
+    "rankSuppliers": ["postBrief", "postTone", "verifyPosts"],
+    "rankCalls": ["callBrief", "callTone", "verifyCalls", "coaching"],
+    "postBrief": ["apify"], "postTone": ["apify"], "verifyPosts": ["apify"],
+    "callBrief": ["transcribe"], "callTone": ["transcribe"], "verifyCalls": ["transcribe"],
+    "coaching": ["transcribe"], "transcribe": ["recordings"],
+    "model": ["analyze"], "textInput": ["tableReport"], "imageInput": ["tableReport"],
+}
+COMMON = {"operation": "Manual data entry from spec.fields. Built-in Table/Board, search, CSV button and "
+                       "Run summary of record count, number totals and status counts. Connect directly to output.",
+          "output": "single terminal",
+          "recipe": "ordered line rules. clean removes #, upper/lower, unique, sort, keep/exclude, limit and email",
+          "saved": "existing scoped line transformation"}
+
+def dag_skills(input_reports: bool):
+    """Operations available to the planner and to the read-only intake check."""
+    available = SKILL_GUIDE | {"unique": "dedup by stable post path or call ID for typed inputs, otherwise by normalized line"} | {k: v[2] for k, v in MODES.items()}
+    if not input_reports:
+        for key in ("textInput", "imageInput", "tableReport"):
+            available.pop(key)
+    if input_reports:
+        available["tableReport"] = ("Manual Run chooses ONE allowed input per run, image PNG/JPEG or text/CSV. "
+                                    "Review text first. Return up to 20 rows in source order. Verbatim cells, "
+                                    "empty when unavailable, one 180-character source excerpt per row, summary.")
+    available.update({
+        "apify": "board: Case | Reference | Status | Days | Title | Task | Source. "
+                 "x/facebook/linkedin/social: keyed supplier post snapshots",
+        "merge": "concatenate input lines preserving order and evidence. Reusable in separate graph nodes",
+        "hitl": "human inspects incoming rows. Approval passes rows on. Decline blocks all output for revision",
+        "filter": "After Apify board, Due this week compares the status column. Otherwise match any comma-separated substring ignoring case and accents",
+    })
+    return COMMON | available
+
+
+def studio_skills(input_reports: bool):
+    return {k: SKILL_GUIDE[k] for k in SKILLS
+            if input_reports or k not in ("imageInput", "textInput", "tableReport")}
+
+
+def capabilities(catalog, input_reports=False):
+    """Only descriptions for the conversation. Planner instructions stay inside Factory."""
+    skills = registry(catalog, input_reports)
+    return {"tasks": [book["description"] for book in skills["business"].values()],
+            "studio": dag_skills(input_reports), "connectors": skills["connectors"],
+            "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
+                      "Custom pure per-row derivations can be written and tested for explicit approval.",
+            "review": "HITL gates hold rows until approved. Rejection stops for revision."}
+
+
+def registry(catalog, input_reports=False):
+    tables = catalog["tables"]
+    skills = catalog["skills"]
+    sheet = {k: {"id": skills[k]["id"], "usage": desc}
+             for k, desc in OPERATORS.items() if k in skills}
+    # The compiler inserts these two steps. A model cannot add its own source or destination.
+    for name, usage in (("read", "Read the selected synthetic table"),
+                        ("output", "Show the resulting rows in the sandbox")):
+        if name in skills:
+            sheet[name] = {"id": skills[name]["id"], "usage": usage}
+    sheet["partition"] = {"id": "sheet.partition@1", "usage": "Split missing source fields before arithmetic"}
+    return {
+        "business": {k: v for k, v in playbooks().items()
+                     if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
+        "execution": {"studio": studio_skills(input_reports) | {
+            name: entry for name, entry in dag_skills(input_reports).items() if name in MODES or name in COMMON
+        }, "sheet": sheet},
+        "sources": {k: t["fields"] for k, t in tables.items()},
+        "connectors": {"rest": "read_connector: sample preview only",
+                       "sheets": "read_connector: sample preview only",
+                       "excel": "read_connector: sample preview only",
+                       "apify": SKILL_GUIDE["apify"]},
+    }

@@ -667,6 +667,10 @@
   border:1px solid #f1c348;border-left:0;background:#fff2bf;color:#754800;border-radius:0 12px 12px 0;
   padding:4px 7px 4px 5px;pointer-events:none;
 }
+.task-approval button.review-state {
+  width:max-content;height:26px;padding-inline:8px 10px;pointer-events:auto;
+  transform-origin:left center;cursor:pointer;font:inherit;
+}
 .task-approval .review-owner {z-index:1}
 .task-approval[data-state=approved] .review-state {background:#deffee;color:#046e51;border-color:#69d6a6}
 .task-approval[data-state=declined] .review-state {background:#ffebed;color:#b62c45;border-color:#fdc7d0}

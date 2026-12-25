@@ -1,0 +1,109 @@
+flowchart TD
+  subgraph part0["01  PIP · ĐỊNH TUYẾN MỘT LƯỢT"]
+    direction TB
+    START(["START · PipState"])
+    ENTRY{"entry(state)<br/>Loại yêu cầu?"}
+    DISCUSS["discuss · Hội thoại<br/>POST /api/pa/learn/chat"]
+    QUERY["query · Agent đang mở<br/>POST /api/pa/learn/project/chat"]
+    FACTORY[["factory · Agentic Factory<br/>POST /api/pa/learn/project"]]
+    DONE(["END · Trả kết quả cho ứng dụng"])
+    START --> ENTRY
+    ENTRY -->|"chat = true"| DISCUSS
+    ENTRY -->|"canvas"| QUERY
+    ENTRY -->|"request · Yêu cầu tạo agent"| FACTORY
+    DISCUSS --> DONE
+    QUERY --> DONE
+    FACTORY --> DONE
+  end
+  subgraph part1["02  DISCUSS · TRÒ CHUYỆN VÀ LÀM RÕ YÊU CẦU"]
+    direction TB
+    CONTEXT[("Ngữ cảnh người dùng<br/>Màn hình · Lịch sử · Ghi nhớ")]
+    MESSAGE["Pip phân tích yêu cầu<br/>Tin nhắn và ngữ cảnh hiện tại"]
+    CATALOG[("Danh mục được phép đọc<br/>Bảng · Quan hệ · Skill")]
+    RESPONSE{"Phản hồi thế nào?<br/>LLM chọn theo ngữ cảnh"}
+    TALK(["Trả lời trực tiếp<br/>Trò chuyện · Giải thích · Gợi ý"])
+    LOOKUP[["Tra cứu bằng công cụ<br/>Kết quả · Quy tắc · Dữ liệu mẫu"]]
+    OFFER{"Đề xuất gì?<br/>Theo công cụ khả dụng"}
+    RECORDER[["propose_workflow<br/>Xem trước quy trình Recorder"]]
+    PREFERENCE[["suggest_memory<br/>Đề xuất ghi nhớ hoặc quên"]]
+    ADOPT(["Nhận bản nháp<br/>Tạo hoặc thay nháp sau khi duyệt"])
+    MEMORY(["Cập nhật ghi nhớ<br/>Lưu tùy chọn trên trình duyệt"])
+    PREPARE[["prepare_query<br/>New Agent · Soạn yêu cầu"]]
+    READY{"Đủ thông tin?"}
+    CLARIFY["clarify · Hỏi thêm<br/>Làm rõ lựa chọn còn thiếu"]
+    BRIEF["ready · Xem yêu cầu<br/>Kiểm tra và sửa nội dung"]
+    REPLY(["Lượt mới · discuss<br/>Người dùng bổ sung thông tin"])
+    CREATE(["Lượt mới · factory<br/>Gửi yêu cầu đã được xác nhận"])
+    CONTEXT -.-> MESSAGE
+    CATALOG -.-> MESSAGE
+    MESSAGE --> RESPONSE
+    RESPONSE -->|"Văn bản"| TALK
+    RESPONSE -->|"Tra cứu"| LOOKUP
+    LOOKUP -->|"Kết quả hoặc lỗi"| MESSAGE
+    RESPONSE -->|"Đề xuất"| OFFER
+    OFFER -->|"Recorder"| RECORDER
+    OFFER -->|"Sở thích"| PREFERENCE
+    RECORDER -.->|"Chấp nhận"| ADOPT
+    PREFERENCE -.->|"Đồng ý"| MEMORY
+    OFFER -->|"Tạo agent"| PREPARE
+    PREPARE --> READY
+    READY -->|"Chưa"| CLARIFY
+    READY -->|"Có"| BRIEF
+    CLARIFY -.->|"Trả lời"| REPLY
+    BRIEF -.->|"Create agent"| CREATE
+  end
+  subgraph part2["03  CANVAS · LỆNH CỤC BỘ VÀ QUERY"]
+    direction TB
+    LOCAL{"Xử lý tại chỗ?<br/>Lệnh trên Canvas"}
+    CONTROL(["Điều khiển Canvas<br/>Dừng · Hoàn tác · Làm lại"])
+    SHORTCUT["quickPlan<br/>Nhận diện lệnh chỉnh sửa rõ ràng"]
+    ADVISOR[["query · WorkflowAdvisor<br/>Workflow · Lịch sử · Bước đã chọn"]]
+    ANSWER(["Trả lời trên Query<br/>Giải thích hoặc hỏi thêm"])
+    COMPILE["Kiểm tra thao tác<br/>Đối chiếu bước và đường nối"]
+    REVIEW{"Cần duyệt?"}
+    WAIT["Xem trước thay đổi<br/>Xóa bước, bỏ duyệt hoặc ngắt nối"]
+    FRESH{"Vẫn khớp?<br/>Bản nháp và hội thoại"}
+    STALE(["Dừng thao tác<br/>Đọc lại bản mới trước khi sửa"])
+    CURSOR(["Con trỏ trên Canvas<br/>Chỉ vào bước hoặc lưu thay đổi"])
+    LOCAL -->|"Điều khiển"| CONTROL
+    LOCAL -->|"Lệnh rõ"| SHORTCUT
+    LOCAL -->|"Cần suy luận"| ADVISOR
+    ADVISOR -->|"Văn bản"| ANSWER
+    ADVISOR -->|"edits"| COMPILE
+    SHORTCUT --> COMPILE
+    COMPILE -->|"Thao tác hợp lệ"| REVIEW
+    REVIEW -->|"Có"| WAIT
+    REVIEW -->|"Không"| FRESH
+    WAIT -.->|"Áp dụng"| FRESH
+    FRESH -->|"Không"| STALE
+    FRESH -->|"Có"| CURSOR
+  end
+  subgraph part3["04  FACTORY · DỰNG AGENT TỪ YÊU CẦU ĐÃ XÁC NHẬN"]
+    direction TB
+    REQUEST[/"Yêu cầu đã xác nhận<br/>Mục tiêu · Lịch sử · Skill"/]
+    SUBGRAPH[["Agentic Factory<br/>Retrieve → Plan → Critique"]]
+    RETRY["Refine · Sửa kế hoạch<br/>Tối đa một lần theo lỗi cụ thể"]
+    BACK(["Pip hỏi lại<br/>Chưa rõ hoặc vẫn lỗi sau khi sửa"])
+    TEST["test · Dựng và kiểm thử<br/>Chạy các bước của nhà máy"]
+    FAIL(["Dừng bản dựng<br/>Không lưu khi kiểm tra thất bại"])
+    RESULT(["TESTED · Về Canvas<br/>Chạy thử đạt mới lưu bản nháp"])
+    REQUEST --> SUBGRAPH
+    SUBGRAPH -->|"Cần sửa"| RETRY
+    RETRY -->|"Đánh giá lại"| SUBGRAPH
+    SUBGRAPH -->|"Cần hỏi lại"| BACK
+    SUBGRAPH -->|"Đạt"| TEST
+    TEST -->|"Lỗi"| FAIL
+    TEST -->|"Đạt"| RESULT
+  end
+  classDef dept fill:#EAF1FF,stroke:#93AFF2,color:#2157CD
+  class START,DISCUSS,QUERY,FACTORY,MESSAGE,RECORDER,PREFERENCE,PREPARE,ADVISOR,WAIT,REQUEST,SUBGRAPH,TEST dept
+  classDef step fill:#FFFFFF,stroke:#C5D3E5,color:#112846
+  class CLARIFY,BRIEF,SHORTCUT,COMPILE,RETRY step
+  classDef gate fill:#FFF4DD,stroke:#EFBE76,color:#A4540A
+  class ENTRY,RESPONSE,OFFER,READY,LOCAL,REVIEW,FRESH gate
+  classDef ref fill:#F2EDFF,stroke:#B8A3F3,color:#6742B6
+  class CONTEXT,CATALOG,LOOKUP,BACK ref
+  classDef ok fill:#E2F8F2,stroke:#82CDBD,color:#007868
+  class DONE,TALK,ADOPT,MEMORY,REPLY,CREATE,CONTROL,ANSWER,CURSOR,RESULT ok
+  classDef stop fill:#FFEEEF,stroke:#EDACB2,color:#A72B42
+  class STALE,FAIL stop

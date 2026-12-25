@@ -1,5 +1,7 @@
 # ATOMS · LangGraph Factory
 
+> **Cập nhật ngày 26/12/2026** · [Pip, Query và Agentic Factory](pip-factory.md) là sơ đồ hiện hành cho New Agent trên nhánh `feat/pip-factory-dag`. Bản này bổ sung DAG động, tự tạo skill, phản biện kế hoạch và hai luồng xếp hạng. Các phần Studio public bên dưới lưu mô tả phiên bản 24/12 để đối chiếu.
+
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
 Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [New Agent](#new-agent), [tổng hợp chính sách](#policy-query), [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo [mã ứng dụng ngày 24/12/2026](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93). Phần còn lại mô tả **Studio Enterprise** trừ khi ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.

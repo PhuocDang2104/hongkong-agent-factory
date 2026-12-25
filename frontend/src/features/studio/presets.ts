@@ -129,6 +129,11 @@ export function presetIO(s: Session, vi: boolean) {
 }
 
 const labels = new Map<string, string>([
+  ['Verify calls','Xác minh cuộc gọi'], ['Verify sources','Xác minh nguồn'],
+  ['My recordings','Bản ghi của tôi'], ['Unique calls','Lọc trùng cuộc gọi'],
+  ['Unique posts','Lọc trùng bài đăng'], ['Pool mentions','Gộp bài đăng'],
+  ['Rank suppliers','Xếp hạng NCC'], ['Score calls','Chấm điểm'],
+  ['Coaching checks','Đánh giá kỹ năng'], ['Supplier ranking','Xếp hạng NCC'], ['Coaching report','Gợi ý cải thiện'],
   ['Open · 7 days','Còn hạn · 7 ngày'], ['Escalations','Sự cố'], ['Follow-up queue','Việc cần làm'],
   ['Tender brief','Tin mời thầu'], ['New headlines', 'Tin mới'], ['Prepare digest', 'Soạn bản tin'], ['News digest', 'Bản tin tổng hợp'],
   ['Topic counts', 'Số tin theo chủ đề'], ['Summarize topics', 'Tóm tắt chủ đề'], ['Topic summary', 'Tóm tắt theo chủ đề'],

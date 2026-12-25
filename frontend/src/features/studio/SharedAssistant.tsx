@@ -5,7 +5,8 @@ import {recorderEnabled,recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
-import {projectUrl,type PipRequest} from './assistant/queryProject'
+import {Attach, Decisions, ReferenceBar} from './assistant/Intake'
+import {projectUrl,takeStarter,type PipRequest} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {messageLimit, useConversation, type AppView, type ChatTurn} from './conversation'
@@ -150,6 +151,8 @@ function ToolUse({turn}:{turn:ChatTurn}){
   const labels:Record<string,string>={
     read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
     graph_details:t('Tra graph','Graph lookup'),read_connector:t('API mẫu','Sample API'),
+    prepare_table:t('Thử dữ liệu mẫu','Sample check'), prepare_extension:t('Viết và thử kỹ năng','Write and test skill'),
+    reuse_extension:t('Dùng kỹ năng đã duyệt','Approved skill'),
     propose_workflow:t('Kiểm tra bản nháp','Draft check')}
   return <div className="sol-sources">{tools.map((tool,i)=><small key={i}>
     {labels[tool.name]}{tool.source?' · '+nameOf(t,tool.source):''}
@@ -159,7 +162,8 @@ function ToolUse({turn}:{turn:ChatTurn}){
 export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank,hub}:Props){
   const {t,language,vi,setLanguage}=useLanguage()
   const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank)
-  const {thread,turns,problem,text,write,ask,pending}=chat
+  const {thread,turns,problem,text,write,ask,pending,files}=chat
+  const [dropping,setDropping]=useState(false)
   const busy=!!disabled||chat.busy||chat.stale
   const canvas=view.page==='canvas'
   const fresh=useRef(!!hub&&new URLSearchParams(location.search).get('new')==='1')
@@ -167,9 +171,12 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     if(!fresh.current)return
     fresh.current=false
     const url=new URL(location.href)
+    const starter=takeStarter(url.searchParams.get('starter'))
+    url.searchParams.delete('starter')
     url.searchParams.delete('new')
     history.replaceState(history.state,'',url)
     chat.start()
+    if(starter)chat.write(starter)
   },[chat])
   // Switching modes keeps the current conversation and unsent text in memory. Selecting
   // a suggestion starts a clean prompt, without sending it or mixing in prior chat turns.
@@ -191,6 +198,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
   const title=t('Trợ lý cá nhân','Personal assistant')
   const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
   const draftHint=draft?.suggestion
+  const planning=pending==='factory'
+  const composing=pending==='chat'||pending==='factory'
   const idle=!!hub&&!turns.length&&!pending&&!problem
   const starters=view.workspaceDemo==='supplier'?[
     t('Vì sao hai hợp đồng Lotus khác nhau?', 'Why do the two Lotus contracts differ?'),
@@ -243,12 +252,15 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {turns.map((item,i)=><div className="sol-turn" key={item.id}>
         <p className="sol-user">{item.user}</p>
         <ToolUse turn={item}/>
+        {item.skillRejected&&<small>{t('Đã từ chối kỹ năng. Chưa tạo agent.','Skill rejected. No agent created.')}</small>}
         <div className="sol-answer"><ChatReply text={item.reply}/></div>
         {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
+          {hub&&item.assessment&&!item.project&&<Decisions review={item.assessment}/>}
           {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
-            disabled={busy} reply={ask} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
+            changedFiles={(item.fileKey??'')!==files.key}
+            disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
             <a className="sol-link pa-reopen" href={hub.resume.href}>
@@ -256,24 +268,38 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {!canvas&&item.reply.length<=750&&<ReadAloud disabled={busy} text={item.reply}/>}
         </>}
       </div>)}
-      {hub&&pending==='chat'&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
-      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
+      {hub&&composing&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
+      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{planning?t('Factory đang thiết kế và kiểm thử quy trình…','Factory is designing and testing the workflow…'):pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):hub?t('Pip đang đọc ngữ cảnh…','Pip is reviewing the context…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
     </div>
     <div className="sol-compose">
       {idle&&hub.greeting}
-      <form onSubmit={e=>{e.preventDefault();void ask()}}>
+      <form onSubmit={e=>{e.preventDefault();void ask()}} data-dropping={dropping}
+        onDragOver={e=>{if(hub&&e.dataTransfer.types.includes('Files')){e.preventDefault();setDropping(!busy)}}}
+        onDragLeave={()=>setDropping(false)}
+        onDrop={e=>{
+          if(!hub||!e.dataTransfer.files.length)return
+          e.preventDefault();setDropping(false)
+          if(!busy)void files.attach(Array.from(e.dataTransfer.files))
+        }}
+        onPaste={e=>{
+          if(!hub||!e.clipboardData.files.length)return
+          e.preventDefault()
+          if(!busy)void files.attach(Array.from(e.clipboardData.files))
+        }}>
+        {hub&&<ReferenceBar files={files} disabled={busy}/>}
         <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
-          value={hub&&pending==='chat'?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
+          value={hub&&composing?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
           placeholder={idle?t('Mô tả công việc hoặc đặt câu hỏi…','Describe a task or ask a question…'):t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
         <div className="sol-row">
           {hub?.tools}
+          {hub&&<Attach files={files} disabled={busy}/>}
           {!canvas&&<Dictation key={thread.id} disabled={busy} input={chat.input} write={write}/>}
-          {pending==='chat'?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
-            <button type="submit" className="sol-send" disabled={busy||!text.trim()}
+          {composing||planning?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
+            <button type="submit" className="sol-send" disabled={busy||(!text.trim()&&!files.items.length)}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
         </div>
       </form>

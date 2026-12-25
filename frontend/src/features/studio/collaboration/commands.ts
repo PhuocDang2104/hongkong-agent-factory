@@ -71,7 +71,7 @@ export function quickPlan(canvas:Canvas,prompt:string,focus:string):Edit[]|undef
 }
 
 export function needsConfirmation(edits:Edit[],prompt:string){
-  return edits.some(e=>['remove_step','remove_review','disconnect','repair'].includes(e.op))||
+  return edits.some(e=>!!e.recipe||['remove_step','remove_review','disconnect','repair'].includes(e.op))||
     !/^(?:please |hay |vui long )?(?:add|enable|attach|insert|move|shift|connect|limit|them|bat|gan|di chuyen|keo|noi|gioi han)\b/.test(clean(prompt))||
     /\?|\b(if|unless|except|not|never|should|neu|khong|dung|tru khi)\b/.test(clean(prompt))
 }

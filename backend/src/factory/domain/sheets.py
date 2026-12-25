@@ -121,6 +121,10 @@ def lookup(catalog: dict, source: str, key: str, target: str) -> dict:
 def apply_step(catalog: dict, source: str, sheet: Sheet, step: Operation, batch: str = "sample") -> Sheet:
     fields, rows = sheet.fields, sheet.rows
     name, args = step.skill, step.args
+    if name == "derive" and "derive" in catalog:
+        pin = catalog["skills"]["derive"]
+        ensure(len(args) == 2 and args[1] == pin["id"], "INVALID_SKILL_BINDING")
+        return catalog["derive"](sheet)
     ensure(name in catalog["skills"] and name in OPERATORS, "SKILL_UNAVAILABLE")
     ensure(all(0 < len(v) <= 120 for v in args), "BAD_ARGUMENT")
     key = args[0]

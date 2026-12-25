@@ -12,13 +12,19 @@ describe('Skills/Tools and Query', () => {
   const recipe = craftRecipe('Keep only robotics, sort, limit to 2', 'Tin nổi bật')
   const set: SkillSet = { name: 'Brief', skills: ['rss', 'unique', recipe, 'model'] }
 
+  it('reserves bound table operations for the verified Factory runner', () => {
+    const graph = radar()
+    graph.nodes.find(n=>n.data.skill==='unique')!.data.skill='tableStep'
+    expect(()=>evaluate(graph,[])).toThrow(/verified Factory/)
+  })
+
   it('uses the same categories for planning and rules-only tools', () => {
     const groups = skillGroups([recipe])
     expect(groups.map(group => group.name)).toEqual(['Sources', 'Processing', 'Intelligence', 'VNPT'])
     const items = groups.flatMap(group => group.items)
     expect(items.filter(item => typeof item !== 'string')).toEqual([recipe])
     expect(items.filter(item => typeof item === 'string').sort()).toEqual(
-      Object.keys(catalog).filter(key => !['recipe', 'context', 'operation', 'output'].includes(key)).sort(),
+      Object.keys(catalog).filter(key => !['recipe', 'context', 'operation', 'output', 'tableStep'].includes(key)).sort(),
     )
     expect(skillGroups([recipe], true)[2].items).toEqual(['vision'])
     expect(skillGroups([recipe], true).at(-1)?.items).toEqual(['smartbotIn', 'smartbotReply', 'smartbotNotify'])

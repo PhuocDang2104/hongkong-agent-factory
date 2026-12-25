@@ -171,7 +171,7 @@ function explain(d: Definition, q: string): Reply {
 export function query(prompt: string, current?: Definition): Reply {
   const p = prompt.trim()
   const q = clean(p)
-  if (!p || p.length > 700) return { text: 'Enter a request of up to 700 characters.' }
+  if (!p || p.length > 16_000) return { text: 'Enter a request of up to 16,000 characters.' }
   const question =
     /^(?:what|how|which|why|where|when|who|does|is |explain|help|tell me|goi y|huong dan|tai sao|lam sao|cach |mo ta|co the lam gi|hello|hi\b)/.test(
       q,

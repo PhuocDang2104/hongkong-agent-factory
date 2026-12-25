@@ -1,5 +1,65 @@
 # Nghiệm thu ATOMS
 
+## Kỹ năng và công cụ · Pip theo nghiệp vụ · 26/12/2026
+
+- Người dùng chọn B kết hợp C. Trang Tất cả có ba thẻ nghiệp vụ. Thẻ và nút Xem tất cả mở tab Pip · Factory. Tab này có ba nhóm nghiệp vụ, quy trình mẫu và kỹ năng đã duyệt. Các bước Studio tham chiếu mã công cụ trong registry đang cấp cho phiên. Thư viện chuẩn xử lý xem chi tiết, dùng kỹ năng và thêm vào bộ. Thử mẫu chỉ đọc dữ liệu mô phỏng. Tạo agent với Pip mở phiên mới với yêu cầu có thể sửa trước khi gửi.
+- Dựng và triển khai riêng web của `vnpt-factory-test` tại 8104 trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Mã bản thử `b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f`. Đối chiếu nguồn backend với bản `db79666ae533` không có khác biệt. Giữ nguyên container API, Recorder, worker, graph và PostgreSQL. Cả sáu dịch vụ đều healthy. Không đổi production.
+- TypeScript, ESLint nhóm file thay đổi, build web, nginx và 386 Vitest đạt. Hai ca Playwright trong `public-office.spec.ts` đạt, gồm dùng lại hộp chi tiết OCR và mở đề bài chưa gửi. Chromium trên 8104 kiểm tra bàn phím, giảm chuyển động và hiển thị tiếng Việt sáng, tiếng Anh tối ở 1440, 1080, 820, 615, 390 và 320 px. Nhóm VNPT, Nguồn dữ liệu, Xử lý và Trí tuệ nhân tạo giữ lần lượt 12, 8, 7 và 4 thẻ ở phiên khách mới. Bản mẫu Studio dừng trước đầu ra ở bước duyệt. Dữ liệu mẫu đối soát trả PO-008 chênh +80.000 VND, bảng sự cố trả 25 và 17 phút. Thử thêm OCR, tóm tắt cuộc gọi và cảm xúc.
+- Từ thẻ hóa đơn, gửi yêu cầu cho Pip thật, duyệt đúng ticket và chạy bản TESTED 6 node trên Canvas, kết quả khớp với mẫu. Trong phiên khách độc lập, Factory sinh kỹ năng phân loại SLA, chạy đúng 6 dòng sau khi duyệt. Thư viện hiển thị đúng một kỹ năng đã duyệt. Chọn dùng lại từ đó, sửa yêu cầu để lọc sự cố trễ và gửi. Factory trả REUSE, kết quả duy nhất INC-004. Không có lỗi JavaScript trong các ca đã chạy. Ảnh và log tại `evidence/workspace-public/b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f/` và `qa/pip-bc-*.log`.
+
+## Ba phương án giao diện Pip · Factory · 26/12/2026
+
+- Dựng bản HTML độc lập từ giao diện khách và danh mục mẫu của 8104 ở `f115e4e` trên `phuoc-web-vm` qua `scripts/vnpt-gcp recorder-replay-check`. A dùng thẻ theo nhóm, B giới thiệu ba công việc bằng sơ đồ, C dùng tab riêng để tra cứu. Bản xem thử cho phép chuyển về giao diện cũ. Chưa chọn thiết kế để triển khai.
+- Chromium chạy ngoại tuyến với 40 tổ hợp gồm bốn giao diện, năm chiều rộng 320, 390, 768, 1100, 1440 px và hai chế độ tiếng Việt sáng, tiếng Anh tối. Kiểm tra ba mẫu mới bằng bàn phím, mở nhóm, tra cứu trong hộp thoại và chọn tab. Không có lỗi JavaScript. Thư mục bằng chứng `evidence/pip-skill-layouts-f115e4e/` gồm `ATOMS-Pip-Factory.html`, `options.png` và ảnh từng mẫu. Không thay đổi ứng dụng, dữ liệu hoặc bản triển khai.
+
+## Pip và Factory DAG của Phước · 26/12/2026
+
+- Nhánh `codex/pip-dag-integrated` bắt đầu từ `feat/pip-factory-dag` tại `f9a992a` và tích hợp `codex/pip-business-skills` tại `5f8ef6f`. Kiểm thử, dựng ảnh và triển khai trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`, chỉ dùng dữ liệu mô phỏng.
+- Pip tiếp nhận, đánh giá bảy nhóm quyết định và hỏi lại. Khi đủ thông tin, Factory đọc danh mục chung, lập DAG hoặc chương trình bảng, phản biện, sửa kế hoạch tối đa một lần rồi kiểm thử. Skill Python mới chạy trong worker không có mạng, mã có thể được sửa tối đa hai lần. Khi duyệt, phiên tiếp tục từ cùng ticket ở `PROPOSE` đến `TESTED`. Bước Atlas chỉ chạy một lần cho mỗi phiên đã kiểm tra. Người dùng phải chạy bản nháp trên Canvas để xem kết quả.
+- Giữ 12.000 token đầu ra, tối đa 12 lượt gọi công cụ và một lượt trả lời cuối, 48 cặp hội thoại gần nhất, bản tóm tắt trước đó và 16.000 ký tự yêu cầu. Kiểm thử với mô hình giả lập xác nhận lượt thứ 13 chỉ trả lời, truyền đủ 48 cặp và từ chối cặp thứ 49 trong cùng request.
+- Bản `ad14e5661381c6bcbac38712c9079a564bb2233d1a6d69e1a0f104496d3b0f36` đạt 403 test backend (Recorder, unit và contract), Ruff, 381 Vitest, ESLint các tệp đã kiểm tra và TypeScript. Benchmark với Sol thật đạt 8/8 gồm trả lời, hỏi lại hai yêu cầu, chỉnh Canvas, Clean Feed, Supplier Pulse, Call Review và luồng nhiều nhánh có duyệt. Năm phép thử runtime riêng đạt với DAG do model dựng.
+- Đối soát đúng yêu cầu gốc của người dùng. Sau khi tải lại Canvas vẫn chỉ có PO-008, HD-008, 240.080.000 trừ 240.000.000 bằng +80.000 VND. Kiểm tra riêng cả dữ liệu mẫu và dữ liệu thay đổi cho đối soát, SLA, chuẩn hóa mã PO và phí lũy tiến. Ba skill mới khớp 18/18 dòng khi chạy trên trình duyệt và sau khi tải lại. Dùng lại skill SLA lọc đúng INC-004. DOCX và XLSX cho 25 rồi 17 phút. TXT và CSV mâu thuẫn khiến Pip dừng hỏi lại. Chốt trên 20 phút cho đúng INC-004.
+- Trên Chromium đăng nhập thử, Supplier Pulse có 10 node, 11 cạnh và xếp hạng 6 nhà cung cấp. Từ chối Clean Feed chặn đầu ra. Danh sách xuất hiện sau khi duyệt ở lần chạy tiếp theo. Call Review ban đầu gặp lỗi 503 do DB test thiếu `shared.training_call`. Đã áp dụng phần khởi tạo bảng, chính sách và 8 cuộc gọi giả lập của repo cho riêng PostgreSQL `vnpt-factory-test`, bổ sung WAV tổng hợp. Chạy lại có 9 node, 11 cạnh, 8 dòng, mở được transcript và audio SR-120.
+- Bản cuối `db79666ae533d5b5de0359a1c67dc576422a051b312b4c2cd0b2631eb6b7457f` giữ nguyên nguồn backend và đưa nút kiểm thử lại vào vùng nhìn thấy khi đổi độ rộng màn hình lúc đang sửa yêu cầu. Build web, cấu hình nginx, 381 Vitest, ESLint nhóm file kiểm tra và TypeScript đạt. Ba kịch bản Playwright dùng phản hồi giả cho Mirror, Pip trên trang public và sửa brief ở 390 px đều đạt. Trên 8104 chạy lại Sol thật cho đối soát và hỏi đáp Canvas, DOCX với XLSX, tạo và dùng lại SLA, Call Review có kiểm tra audio SR-120 chạy qua 0,4 giây. Yêu cầu dài 837 ký tự giữ nguyên 837 ký tự, trả 25 rồi 17 phút. Từ chối skill mới không tạo agent và không thêm skill vào thư viện.
+- Cổng 8104 trả HTTP 200, cả sáu dịch vụ `vnpt-factory-test` đều healthy, worker chạy với `network=none`. Production vẫn ở `9ebc1ecf276f68c5d2deabc41109efec2e998eb5`. Bằng chứng trên VM trong `evidence/workspace-public/<mã bản thử>/` và `qa/workspace-public-biz-*.log`. Phiên chờ duyệt ở bộ nhớ máy chủ hết hạn sau tối đa 30 phút hoặc khi khởi động lại Recorder.
+
+## Pip kiểm tra yêu cầu và đọc tài liệu tham chiếu · 26/12/2026
+
+- Bản thử `4e55fcb39887f8efe6cf0320abdcca4a6e17682cb648f93feea8b7eafbad6c8a` trên `phuoc-web-vm` qua `scripts/vnpt-gcp`, cổng 8104 trả HTTP 200. Sáu dịch vụ healthy, giữ nguyên PostgreSQL và danh mục mẫu. Production vẫn ở `9ebc1ecf276f68c5d2deabc41109efec2e998eb5`.
+- Khi có ý định tạo mới, một lượt Sol riêng đánh giá mục tiêu, nguồn, logic, kết quả, thời điểm chạy, ngoại lệ và phê duyệt. Mã kiểm tra đối chiếu trích dẫn với lời user, dữ liệu ứng dụng và tài liệu. Thiếu, mâu thuẫn hoặc tự suy đoán quyết định quan trọng đều chặn preview. Mã xác nhận ràng buộc với phiên, nội dung, ngôn ngữ và chế độ đầu vào. Đánh giá mới trong cùng chat thay thế mã cũ. Độ đầy đủ về ngữ nghĩa vẫn phụ thuộc vào mô hình.
+- Trên Chromium và Sol thật, hai tệp DOCX và XLSX bổ sung quy tắc chọn cột, sắp xếp và ngưỡng 15 phút. Bản nháp e12b4a6c đi đến TESTED và trả 25 rồi 17 phút. TXT và CSV nêu hai mốc 15 và 20 phút. Pip hỏi một lần và không chuyển sang Factory cho tới khi chốt trên 20 phút. Bản nháp 203e645b trả đúng INC-004. Mobile tiếng Anh 390 px đọc PDF đúng 23 phút, che email, bỏ tệp ở lượt sau và từ chối tệp XLSX hỏng. Ba phiên trên chạy đồng thời không lỗi JavaScript.
+- Lần đầu tải ba tài liệu cùng lúc, bộ đọc trả 429 cho phiên thứ ba. Đã cho chờ tối đa 7 giây khi hai tiến trình bận. Thử lại ba upload song song trên 8104 đều đạt 200 và có nội dung. Thử nghiệm backend giữ cả hai slot cho tới khi xác nhận lượt thứ ba đã xếp hàng.
+- Trên bản trước khi chỉnh thời gian chờ `9e1fd26c414c5dea07a592adcb362c28c5ab5f724db03766e6253b4b6c487808`, đã kiểm tra thêm dán ảnh PNG và OCR đúng 19 phút, hỏi đáp không gọi Factory, hai điều kiện trái ngược trong một câu, hỏi lại ngưỡng còn thiếu, đổi tệp sau preview, sửa brief thành 911 ký tự, hóa đơn PO-008 chênh +80.000 VND, tạo mới và dùng lại skill SLA. Không thấy lỗi JavaScript ở các ca này. Mã frontend và toàn bộ nguồn backend ngoài bộ điều phối đọc file giống bản cuối.
+- 393 test backend, 374 Vitest, Ruff, ESLint nhóm file thay đổi, TypeScript, build và cấu hình nginx đạt. Bằng chứng trên VM trong `evidence/workspace-public/<mã bản thử>/ra-*`, nhật ký `qa/workspace-public-biz-raqt.log` và `qa/workspace-public-biz-rat2.log`. Chỉ dùng dữ liệu mô phỏng. Tệp làm ngữ cảnh cho chat, không được đăng ký làm kết nối. Tối đa 5 tệp, 3 MiB mỗi tài liệu, ảnh 5 MiB, 60.000 ký tự mỗi trích đoạn và 120.000 ký tự tổng. Tệp quét cần ảnh OCR hoặc PDF có lớp chữ. Phần trích xuất chỉ nằm trong bộ nhớ tab. Thông tin được nhắc lại trong chat, bản yêu cầu và đánh giá có thể tồn tại trong lịch sử.
+
+## Factory LangGraph nhận yêu cầu từ Pip · 26/12/2026
+
+- Đã đưa bản thử `e87de1265aecdb9b5821bfd6583246b87c63175713ab1df065320f3db4aa6847` lên `vnpt-factory-test` qua `scripts/vnpt-gcp` trên `phuoc-web-vm`. Cổng 8104 trả HTTP 200. Cả sáu dịch vụ đều healthy. PostgreSQL và danh mục mẫu giữ nguyên container. Production giữ bản `9ebc1ecf276f68c5d2deabc41109efec2e998eb5`.
+- Luồng tạo mới trong Studio dùng đồ thị chung `sovereign.builder.build_graph`, chạy trong dịch vụ Recorder của web test với checkpoint trong bộ nhớ. Pip trả yêu cầu bằng `prepare_query`. Request preview chỉ có brief, ngôn ngữ và chế độ đầu vào. Owen lấy danh mục, Atlas chọn cách làm. Factory biên dịch, thử trong sandbox và dừng ở `PROPOSE`. Duyệt tiếp tục cùng mã phiên, kiểm tra lại quyền dùng skill và phiên bản trước khi Mia, Kai, Nova, Theo, Zara hoàn tất. Tám bản nháp đều trả `TESTED`, chưa cấp phép phát hành. Ticket chờ duyệt có hạn tối đa 30 phút và mất khi khởi động lại dịch vụ.
+- Tám phiên Chromium trên 8104 dùng Sol thật, dữ liệu mô phỏng, không ghi nhận lỗi JavaScript. Câu hỏi về PO và lượt hỏi lại ngưỡng chậm không tạo phiên Factory. Sau khi chốt trên 15 phút, chỉ một preview được gọi. Bản tiếng Anh ở 390 px giữ nguyên 837 ký tự và lọc đúng 25 rồi 17 phút. Sửa yêu cầu nhập tay lên 911 ký tự tạo preview mới trước khi tạo agent.
+- Yêu cầu đối chiếu nguyên văn 445 ký tự dùng skill có sẵn. Mã phiên bắt đầu bằng `7882e4b3` ở cả preview và bản nháp. Kết quả trước và sau khi tải lại chỉ có PO-008 và HD-008 chênh +80.000 VND. Bộ gốc không có dòng thiếu. Bài thử backend thay hai tổng tiền bằng giá trị thiếu và một tổng bằng 0 xác nhận tách đúng hai dòng, giữ số 0.
+- Ba nhánh `EXTEND` phân loại SLA, chuẩn hóa mã PO và tính phí lũy tiến đạt lần lượt 5, 5 và 6 ví dụ. So sánh độc lập đạt 18/18 dòng cả trước và sau khi tải lại. Dùng lại skill SLA đã duyệt đi qua `REUSE`, bỏ qua node viết code và lọc đúng INC-004. Bấm từ chối một skill khác không tạo dự án hoặc thêm vào thư viện.
+- Thử riêng vòng sửa với hợp đồng cố định và lần viết đầu cố ý dùng `>= 15`. Worker bắt lỗi ở 15. Lịch sử checkpoint ghi hai lần vào `test_skill`. Sol sửa thành `> 15`, qua 4 ví dụ rồi người thử từ chối. Worker UID 12001 không có mạng, root filesystem chỉ đọc. Kỹ năng sinh mới giới hạn ở phép biến đổi một cột trên từng dòng của bảng mẫu.
+- 367 test backend, 371 Vitest, Ruff, ESLint, TypeScript và build đều qua. Bằng chứng trên VM tại `evidence/workspace-public/e87de1265aecdb9b5821bfd6583246b87c63175713ab1df065320f3db4aa6847/ref-*`, `qa/workspace-public-biz-ref-repair.log` và `qa/workspace-public-biz-reftests.log`.
+
+## Factory viết và kiểm thử kỹ năng thực thi · 26/12/2026
+
+- Bản thử `a40a9e11b8ab1f56975eec86f17878539578dca044bf8733cec038baf101533c` trên `phuoc-web-vm`, cổng SSH 8104. Dựng qua `scripts/vnpt-gcp`. Chỉ cập nhật stack `vnpt-factory-test`. Không đổi database, dịch vụ danh mục mẫu, production hoặc website gốc.
+- Chromium và Sol thật tạo ba kỹ năng mới trên dữ liệu mô phỏng. Pip chọn `prepare_extension`, người thử xem mã, duyệt đúng phiên bản và Factory trả về `TESTED`. Mỗi ca so sánh từng dòng với phép tính độc lập, chạy lại sau khi tải lại trang. Đạt cả 18 dòng ở mỗi lượt, không ghi nhận lỗi JavaScript.
+- Ca tiếng Việt phân loại thời gian xác nhận ở hai ngưỡng 10 và 20 phút, đạt 5 ví dụ. Tạo agent thứ hai với `reuse_extension` để lấy riêng sự cố trễ, trả về INC-004. Ca tiếng Anh trên màn hình 390 px chuyển chuỗi mã PO thành nhãn, giữ số 0 đầu, đạt 4 ví dụ. Ca tính phí lũy tiến trên số tiền mẫu đạt 5 ví dụ. Ba ca đều đạt ngay lần viết đầu.
+- Thử riêng vòng sửa lỗi bằng cách cung cấp bản đầu có chủ đích dùng dấu lớn hơn hoặc bằng. Ca bằng 15 thất bại. Sol thật dùng phản hồi của worker sửa thành lớn hơn và đạt đủ 4 ví dụ cố định. Bản này sau đó bị từ chối. Trong một ca khác, bấm **Từ chối** trên trình duyệt không tạo dự án hay đưa kỹ năng vào thư viện. Kiểm tra hồi quy hóa đơn đi theo các bước có sẵn, vẫn chỉ có PO-008 lệch +80.000 VND.
+- 367 bài kiểm thử backend (unit, contract và Recorder), 371 Vitest, Ruff, ESLint cho nhóm tệp liên quan, TypeScript và build đạt. Bao gồm chặn dùng trước duyệt, phiên khác, đổi digest, đổi quyết định, import, vòng lặp, truy cập tệp, giới hạn hai lần sửa và chạy bộ dữ liệu thay đổi. Worker chạy dưới UID 12001 với mạng none, filesystem chỉ đọc trừ vùng socket, giới hạn 160 MiB và không gắn secrets.
+- Bằng chứng trên VM ở `evidence/workspace-public/a40a9e11b8ab1f56975eec86f17878539578dca044bf8733cec038baf101533c/{extension-0,extension-1,extension-2,ex-reject,ex-standard}` và `qa/workspace-public-biz-repair-real.log`.
+
+## Pip, kỹ năng nghiệp vụ và Factory trên 8104 · 26/12/2026
+
+- Nhánh `codex/pip-business-skills`, nền `83354e2`. Đã dựng và chạy trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Web, API và Recorder của `vnpt-factory-test` dùng bản thử `b5d19bab23072330cb725eada7a2779263b6b6aff4914f3ad4c702d7eee67c25`. Giữ nguyên DB và danh mục mẫu. Cổng SSH 8104 trả 200, API lưu agent riêng trả 404, yêu cầu ghi khác origin trả 403. Không phát hành production.
+- Phiên khách thấy 3 hướng dẫn nghiệp vụ, 28 kỹ năng Studio và 11 bước bảng, gồm đọc nguồn, tách dòng thiếu và trả kết quả. Hai phép lọc của Studio và bảng có hợp đồng riêng. Pip lập chương trình có kiểu, chạy thử trên hai bộ mẫu, người dùng duyệt rồi Factory kiểm tra và trả bản nháp `TESTED`. Mỗi lần chạy kiểm tra lại chương trình và danh mục. Thay đổi logic của chương trình bảng cần xem trước và kiểm thử lại. Phạm vi là bộ xử lý đã đăng ký, chưa có cơ chế sinh mã thực thi mới.
+- Chromium trên 8104 với Sol thật, dùng phiên riêng và dữ liệu giả. Yêu cầu đối chiếu 445 ký tự được giữ nguyên. Trước khi duyệt, sửa nội dung đổi nút thành **Kiểm thử lại**. Chạy trên Canvas và tải lại rồi chạy lần nữa đều trả đúng 1 dòng trong 6 dòng. PO-008 và HD-008 có tổng hóa đơn 240.080.000 VND, giá trị PO 240.000.000 VND và chênh lệch +80.000 VND. Không có dòng thiếu trong bộ mẫu gốc. Hỏi Pip trên Canvas về dữ liệu thiếu nhận đúng giải thích, không tạo sửa đổi.
+- Ca tiếng Anh ở 390 px giữ trọn 837 ký tự, lọc thời gian xác nhận trên 15 phút và sắp xếp theo chỉ dẫn cuối. Kết quả 25 rồi 17 phút. Ca nhập tay tiếp tục đi qua bộ lập kế hoạch Studio với bản yêu cầu đã chỉnh dài 911 ký tự. Không ghi nhận lỗi JavaScript ở ba ca. Có dùng bàn phím và chế độ giảm chuyển động.
+- Sol nhận 48 cặp hội thoại mẫu, nhớ mã ở cặp đầu và trả lời đến dấu kết thúc với 3.604 token đầu ra, 10.599 ký tự. Bài thử mô phỏng kiểm tra 12 lượt gọi công cụ nối tiếp rồi trả lời. Lịch sử chọn tối đa 48 cặp hoặc 96 tin nhắn Canvas trong 900.000 byte. Brief tối đa 16.000 ký tự.
+- Đạt 358 bài backend (unit, contract và Recorder), 371 Vitest, Ruff, ESLint cho nhóm tệp liên quan, TypeScript và build. Kiểm thử trên bản sao trong bộ nhớ tách riêng cả hai trường hợp thiếu tiền, giữ giá trị 0, từ chối bản duyệt cũ và phiên bản skill thay đổi. Bằng chứng ngoài Git ở `evidence/workspace-public/b5d19bab23072330cb725eada7a2779263b6b6aff4914f3ad4c702d7eee67c25/{invoice-final,long-final,classic-final}` và `qa/workspace-public-biz-long-model.log`.
+
 ## Bộ nhớ và thời gian mở Office 3D · 26/12/2026
 
 - 23 tệp cảnh dùng chung được định phiên bản theo nội dung, cùng tệp `AgentOffice` dùng cache trình duyệt một năm. Trang HTML, đường dẫn tĩnh không có phiên bản, lỗi và API vẫn xác thực lại. Mở Agents 3D khởi tải nội thất song song với mã dựng cảnh. Mở 2D hay chỉ xem tòa nhà không tải tệp nội thất.
@@ -2334,3 +2394,60 @@ Lệnh `bash scripts/vnpt-remote benchmark` hoàn tất hai bài đo trong 2,1 p
 ## Phát hành và quay lui
 
 Sau khi hạ tầng staging có đủ điều kiện và các điểm chặn phát hành được xử lý, dùng `make vnpt-release` từ bản Git sạch. Lệnh gộp kiểm tra lại chính revision cần phát hành. Lệnh quay lui là `make vnpt-rollback RELEASE=<SHA-staging-đã-xác-minh>`. Không có SHA staging đủ điều kiện hiện nay. Revision `831b3aa1aa852e2fff31d2c7afaf9810eaa69800` chỉ là mốc của [diễn tập QA](runbooks/rollback.md). Không sử dụng revision QA để đổi route staging.
+
+<a id="pip-factory-dag"></a>
+
+## Pip và Agentic Factory · 26/12/2026
+
+[Thiết kế và sơ đồ Mermaid](pip-factory.md) · Nhánh `feat/pip-factory-dag` · Nền `83354e2`
+
+Kiểm tra trong thư mục QA riêng trên `phuoc-web-vm`. Trình duyệt nạp bản build của nhánh và gọi dịch vụ Pip trong container riêng. Các API Studio dùng tài khoản thử nghiệm với mã sandbox riêng cho mỗi bài. Chỉ dùng dữ liệu tổng hợp. Không đổi route hay bản phát hành production.
+
+### Kết quả
+
+| Phạm vi | Kết quả | Điều kiện kiểm tra |
+| --- | ---: | --- |
+| [Tạo agent từ tình huống thường ngày](../scripts/benchmark-new-agent.py) | 12/12 | Nhận đúng các skill yêu cầu, tới `TESTED`. Gửi lại cùng yêu cầu trả cùng kết quả và không gọi thêm model. |
+| [Pip và Factory với model thật](../scripts/benchmark-pip-factory.py) | 8/8 | Bốn bản dựng, thảo luận tự nhiên, yêu cầu mơ hồ, yêu cầu cấm JPEG và một cuộc trao đổi hai lượt để sửa Canvas. |
+| [Thực thi đồ thị do model sinh](../frontend/tests/pip-runtime.test.ts) | 5/5 | Kiểm tra tập đồ thị và chạy bốn đồ thị vừa sinh bằng chính bộ thực thi của Studio. Kiểm tra tên trên bảng xếp hạng và đầu ra trước, sau duyệt. |
+| [Playwright trên cloud](../tests/e2e/procurement-agents.spec.ts) | 3/3 | Chạy lặp hai agent mẫu, xem Tracker, tạo báo cáo CSV rồi chạy hai lần, lưu và mở lại skill mới, từ chối và duyệt ở hai lượt chạy riêng. Kiểm tra lại nút Revise trên bản build cuối xác nhận nút mở Pip và chưa trả kết quả. |
+| Frontend | 377/377 | 41 tệp Vitest. TypeScript, ESLint và build Vite đều đạt. |
+| Backend | 346/347 | Ruff đạt. Bộ `test_recorder*.py` và `tests/contract` còn một kiểm tra kiến trúc thất bại ở cả nhánh và bản gốc. |
+
+**Lỗi có sẵn** · [test_dependencies](../backend/tests/contract/test_api.py) chỉ chấp nhận thư viện chuẩn và một số import nội bộ. Trên cả `83354e2` và nhánh này, kiểm tra dừng tại `domain/saved_agents.py` do import `pydantic`. Đối chiếu toàn bộ cặp tệp và import tuyệt đối theo tiêu chí đó cho kết quả 68 cặp ở mỗi bản, không phát sinh cặp mới. Giữ nguyên bài kiểm tra.
+
+### Đánh giá hành vi
+
+- **Supplier Pulse** có 10 node, 11 cạnh. Ba nguồn Apify từ trang huấn luyện trả 8 bài của 6 nhà cung cấp. Tóm tắt, cảm xúc và kiểm chứng nguồn cùng dùng một tập bài. Ghép theo đường dẫn để việc sắp xếp lại không làm sai nguồn.
+- **Call Review** có 9 node, 11 cạnh. Trên 8 cuộc gọi tổng hợp, bốn nhánh tạo tóm tắt, cảm xúc, kiểm chứng và điểm huấn luyện. Từ chối mã bản ghi trùng nhưng lời thoại khác nhau. Điểm dựa trên bốn hành vi kiểm chứng được.
+- **Tự tạo skill** thành công sau một lượt sửa kế hoạch cho RSS. `Clean Feed` bỏ dấu #, chuyển chữ hoa, loại trùng và sắp xếp. Trên Canvas, một yêu cầu chỉnh sửa riêng tạo đề xuất hai phép xử lý sau RSS. Việc thêm skill mới cần xác nhận. Kiểm thử tự động kiểm tra dùng lại skill có cùng quy tắc, chặn lệnh ngoài tập được phép và ngăn ghi đè cùng tên.
+- **Hội thoại** giải thích đúng khác biệt giữa phản hồi tích cực và việc hẹn giờ gọi lại. Pip hỏi rõ nghĩa của “chậm” trước khi tạo agent. Đọc ảnh PNG được chấp nhận. Nếu bắt buộc chặn JPEG, Pip giải thích giới hạn của bộ chọn tệp và hỏi lại.
+- **Giới hạn** · Danh mục Neo4j chỉ cấp các trích đoạn chính sách, schema và quan hệ được phép. Truy xuất dùng đặc trưng token và trigram 256 chiều trên máy. VNPT là các skill mô phỏng. Apify đọc trang mẫu được phép và có thể trả bản lưu gần nhất. Không kiểm thử dữ liệu ngân hàng thật.
+
+### Chi phí xử lý và khả năng tái lập
+
+Trong quá trình chỉnh sửa, ba lượt chạy liên tiếp của bộ 12 tình huống đạt **8/12 → 10/12 → 12/12**. Đã sửa cách hiểu định dạng đầu vào, điều kiện lọc cột trạng thái, giới hạn mặc định và thời điểm duyệt báo cáo. Lượt cuối có một câu hỏi bổ sung về cách tìm kiếm RSS. Bộ thử đánh giá cả tiếng Việt và tiếng Anh. Kết quả ghi nhận cho lần chạy này, có thể thay đổi theo phản hồi của model.
+
+| Lượt tạo với `gpt-6.2-sol` | Token vào và ra | Số lần lập kế hoạch |
+| --- | ---: | ---: |
+| Supplier Pulse | 11.523 | 1 |
+| Call Review | 11.576 | 1 |
+| Clean Feed và bước duyệt | 15.246 | 2 |
+| RSS và Facebook, tách hai nhánh rồi duyệt | 14.808 | 2 |
+
+Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bình **10.737 token/agent**, trung vị **8,13 giây** từ câu đầu đến phản hồi dựng. Số liệu bao gồm hỏi đáp, lập kế hoạch và đánh giá, có tính token đầu vào đã cache. Không tính thời gian chờ người duyệt hoặc chi phí chạy agent sau khi tạo.
+
+Để chạy lại trên VM, dùng hai script benchmark trong container QA của Pip với catalog huấn luyện và khóa model được mount chỉ đọc. Chuyển JSONL từ `benchmark-pip-factory.py` sang container frontend dưới dạng tệp chỉ đọc. Đặt `PIP_FACTORY_RESULTS` bằng đường dẫn tệp và chạy `pnpm exec vitest run tests/pip-runtime.test.ts`. Bằng chứng cục bộ trên VM ở `qa/factory-plan-s1lb` gồm `bench5`, `live7.jsonl`, `bridge1`, `pw3log`, `pw4log`, `web7`, `broad3`, `baseline-log` và ảnh trong `shots/`. Cả ba khối Mermaid đã được kiểm tra bằng `beautiful-mermaid`.
+
+### Sơ đồ Pip và Agentic Factory · 26/12/2026
+
+Đã dựng [luồng nhà máy](pip-factory.md#luồng-nhà-máy) từ [một nguồn](diagrams/pip-factory.mjs) và kiểm tra trên `phuoc-web-vm` trong `qa/pip-chart-3786831`. Sơ đồ phân biệt nhánh lưu nháp của Studio public với nhánh phê duyệt và Apply của Studio Enterprise.
+
+- SVG và draw.io có cùng 45 khối và 51 đường nối. Cả 8 hình thoi đều có ít nhất hai nhánh ra. Mermaid đầy đủ cũng có 45 khối và 51 đường nối. Ba sơ đồ Mermaid trong Markdown đều dựng được.
+- Chromium mở SVG ở kích thước 1540 × 3020 và thu về 896 × 1757 khi nhúng. Kiểm tra không phát hiện khối hoặc nhãn chồng nhau. Đã xem bản thu nhỏ, xác nhận PNG 3080 × 6040, PDF một trang và sáu liên kết tệp sơ đồ.
+
+### Graph cha Pip và điều phối hội thoại · 26/12/2026
+
+Đã đối chiếu [sơ đồ tổng](pip-factory.md#pip-orchestration) với `make_pip(...).get_graph()` và `get_subgraphs()` trong container QA không kết nối mạng trên `phuoc-web-vm`. Mã `pip_factory.py` trong `qa/factory-plan-s1lb` trùng Git blob của nhánh. Mỗi nhánh `discuss`, `query`, `factory` nối từ `START` tới `END`. Chỉ `factory` là subgraph. Hai bộ `test_recorder_learning.py` và `test_recorder_projects.py` đạt **59/59** với dữ liệu kiểm thử.
+
+Đã dựng sơ đồ và kiểm tra trong `qa/pip-orchestration-d542212`. Bản diễn giải gồm 41 khối, 43 đường nối và 7 hình thoi. SVG và draw.io khớp từng cạnh. PNG đạt 3080 × 6040, PDF một trang. Chromium đọc được SVG khi nhúng. Cả bốn khối Mermaid trong Markdown dựng được. So sánh từng byte với bản gốc cho kết quả trùng khớp ở bốn tệp SVG, PNG, draw.io và Mermaid của sơ đồ nhà máy.

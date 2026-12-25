@@ -30,6 +30,7 @@ OUTPUTS = {role: name for dept in DEPARTMENTS.values() for role, name in dept["t
 class BuildState(TypedDict, total=False):
     job: dict
     compiled: dict
+    candidate: dict
     artifacts: Annotated[dict, operator.or_]
     answer: dict
     revise: bool

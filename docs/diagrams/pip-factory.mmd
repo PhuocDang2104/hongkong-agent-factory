@@ -1,0 +1,109 @@
+flowchart TD
+  INPUT[/"Pip · New Agent · Query"/]
+  INTENT{"Cần làm gì?"}
+  CHAT[["Pip trả lời<br/>Giải thích và gợi ý cách làm"]]
+  EDIT[["Chỉnh trên Canvas<br/>Đọc các bước và đường nối"]]
+  CLEAR{"Đã rõ yêu cầu?"}
+  ASK["Pip hỏi thêm<br/>Làm rõ thông tin còn thiếu"]
+  PREVIEW["Xem thay đổi<br/>Xác nhận nếu thao tác cần duyệt"]
+  HISTORY[("Bộ nhớ hội thoại<br/>30 lượt gần nhất và phần tóm lược")]
+  BRIEF["Xem lại yêu cầu<br/>Mục tiêu, đầu vào và đầu ra"]
+  EDITED(["Bản nháp đã cập nhật<br/>Có thể hoàn tác trên Canvas"])
+  CATALOG[("Enterprise RAG<br/>Lược đồ · Quan hệ · Chính sách")]
+  RETRIEVE["Retrieve · FactoryState<br/>Tập hợp ngữ cảnh theo quyền"]
+  SKILLS[("Thư viện skill<br/>Vector cục bộ · Quan hệ phụ thuộc")]
+  PLAN["Plan · Thiết kế quy trình<br/>Chọn nguồn và các nhánh xử lý"]
+  MISSING(["Cần thêm quyền hoặc API<br/>Pip đề xuất thu hẹp phạm vi"])
+  CHOICE{"Có skill phù hợp?"}
+  REUSE["Dùng lại skill<br/>Cấu hình hoặc ghép skill có sẵn"]
+  CREATE[["Tạo skill mới<br/>Ghép 1–8 phép xử lý văn bản"]]
+  DAG["Biên dịch DAG<br/>Kiểm tra kiểu dữ liệu và liên kết"]
+  CRITIC{"Critique<br/>Khớp yêu cầu?"}
+  REFINE["Refine · Sửa kế hoạch<br/>Điều chỉnh theo lỗi đã phát hiện"]
+  RETURN(["Trở lại hội thoại<br/>Pip hỏi khi chưa rõ hoặc vẫn lỗi"])
+  STATE[("BuildState<br/>Đặc tả và kết quả dùng chung")]
+  PRODUCT["Product &amp; Business<br/>Yêu cầu và tiêu chí nghiệm thu"]
+  ARCH["Solution Architecture<br/>Hợp đồng dữ liệu và kế hoạch dựng"]
+  POLICY{"Decision Model<br/>Đủ quyền và skill?"}
+  DENIED(["BLOCKED<br/>Thiếu quyền hoặc skill bị thu hồi"])
+  ENG["Software Engineering<br/>PROPOSE · Phân việc theo đặc tả"]
+  UI["Giao diện<br/>UISpec"]
+  TOOLS["Logic và SkillLock<br/>ToolSpec"]
+  FLOW["Kết nối các bước<br/>WorkflowSpec"]
+  QA["Quality &amp; Risk<br/>Kiểm thử và đối chiếu chính sách"]
+  PASS{"Kết quả đạt?"}
+  BLOCK["BLOCKED<br/>Dừng bản dựng chưa đạt"]
+  TESTED["TESTED<br/>Đã qua kiểm thử phía máy chủ"]
+  CANVAS["Studio public · Canvas<br/>Chạy thử trên hai bộ dữ liệu mẫu"]
+  OPS["Platform Operations<br/>Enterprise · Tạo ReleaseManifest"]
+  PROBE{"Chạy thử đạt?"}
+  SAVEFAIL(["Chưa lưu bản nháp<br/>Xem lỗi trên Canvas"])
+  APPROVED["APPROVED<br/>Đã duyệt và chờ Apply"]
+  SAVED["Lưu bản nháp<br/>Thêm skill mới vào thư viện"]
+  AUTH{"Quyền và bản thử<br/>còn hợp lệ?"}
+  HOLD(["Dừng phát hành<br/>Giữ nguyên phiên bản đang chạy"])
+  RUN(["Run · Chạy agent<br/>Tạm dừng tại bước cần người duyệt"])
+  RELEASE(["APPLIED<br/>Cập nhật bản phát hành tại bàn"])
+  INPUT --> INTENT
+  INTENT -->|"Hỏi đáp"| CHAT
+  INTENT -->|"Sửa agent"| EDIT
+  INTENT -->|"Tạo mới"| CLEAR
+  CLEAR -->|"Chưa rõ"| ASK
+  ASK -.->|"Bổ sung"| CLEAR
+  CLEAR -->|"Có"| BRIEF
+  HISTORY -.-> BRIEF
+  EDIT --> PREVIEW
+  PREVIEW -->|"Áp dụng"| EDITED
+  BRIEF -->|"Xác nhận tạo agent"| RETRIEVE
+  CATALOG -.-> RETRIEVE
+  SKILLS -.-> RETRIEVE
+  RETRIEVE --> PLAN
+  PLAN -->|"Thiếu kết nối"| MISSING
+  PLAN -->|"Khả thi"| CHOICE
+  CHOICE -->|"Có"| REUSE
+  CHOICE -->|"Chưa có"| CREATE
+  REUSE --> DAG
+  CREATE --> DAG
+  DAG --> CRITIC
+  CRITIC -->|"Có thể sửa"| REFINE
+  REFINE -->|"Thử lại một lần"| PLAN
+  CRITIC -->|"Cần hỏi lại"| RETURN
+  CRITIC -->|"Đạt"| PRODUCT
+  STATE -.-> ARCH
+  PRODUCT -->|"CONFIRM"| ARCH
+  ARCH -->|"Enterprise"| POLICY
+  POLICY -->|"Không"| DENIED
+  POLICY -->|"Có"| ENG
+  ARCH -->|"Studio public"| ENG
+  ENG --> UI
+  ENG --> TOOLS
+  ENG --> FLOW
+  UI --> QA
+  TOOLS -->|"BUILD"| QA
+  FLOW --> QA
+  QA --> PASS
+  PASS -->|"Không"| BLOCK
+  BLOCK -.->|"Sửa và thử lại"| ARCH
+  PASS -->|"Có"| TESTED
+  TESTED -->|"Chạy thử"| CANVAS
+  TESTED -->|"Duyệt"| OPS
+  CANVAS --> PROBE
+  PROBE -->|"Không"| SAVEFAIL
+  PROBE -->|"Có"| SAVED
+  SAVED -.->|"Người dùng chọn Run"| RUN
+  OPS --> APPROVED
+  APPROVED -->|"Apply"| AUTH
+  AUTH -->|"Không"| HOLD
+  AUTH -->|"Có"| RELEASE
+  classDef dept fill:#EAF1FF,stroke:#93AFF2,color:#2157CD
+  class INPUT,EDIT,BRIEF,RETRIEVE,PLAN,REFINE,PRODUCT,ARCH,ENG,QA dept
+  classDef step fill:#FFFFFF,stroke:#C5D3E5,color:#112846
+  class ASK,PREVIEW,REUSE,DAG,UI,TOOLS,FLOW step
+  classDef gate fill:#FFF4DD,stroke:#EFBE76,color:#A4540A
+  class INTENT,CLEAR,CHOICE,CRITIC,POLICY,PASS,PROBE,AUTH gate
+  classDef ref fill:#F2EDFF,stroke:#B8A3F3,color:#6742B6
+  class HISTORY,CATALOG,SKILLS,MISSING,CREATE,STATE ref
+  classDef ok fill:#E2F8F2,stroke:#82CDBD,color:#007868
+  class CHAT,EDITED,TESTED,CANVAS,OPS,APPROVED,SAVED,RUN,RELEASE ok
+  classDef stop fill:#FFEEEF,stroke:#EDACB2,color:#A72B42
+  class RETURN,DENIED,BLOCK,SAVEFAIL,HOLD stop

@@ -52,5 +52,6 @@ location ^~ /api/pa/ {
     proxy_set_header Authorization "";
     proxy_set_header Connection "";
     proxy_pass http://recorder:8000;
-    proxy_read_timeout 110s;
+    # The PA may perform multiple serial tool calls before the final reply.
+    proxy_read_timeout 320s;
 }

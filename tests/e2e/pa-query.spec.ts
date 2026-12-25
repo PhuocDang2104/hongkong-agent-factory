@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {expect,test,type Page} from '@playwright/test'
-import {shot,stubPipBuild} from './session'
+import {assessedBrief,shot,stubPipBuild} from './session'
 
 test.use({viewport:{width:1440,height:900},actionTimeout:20000,
   launchOptions:{headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']}})
@@ -90,16 +90,18 @@ test('guest @ux answer chips and edited brief go to an independent project exact
   await p.route('**/learn/chat',route=>{
     const body=route.request().postDataJSON()
     expect(body.view.discovery).toBe(true)
-    if(requests.length)expect(body.history.at(-1).discovery).toEqual(questions[0])
+    if(requests.length)expect(body.history.at(-1).discovery).toEqual(questions[requests.length-1])
+    if(requests.length===2)questions.push({...questions[1],brief:body.message})
     requests.push(body.message)
     return route.fulfill({json:{reply:requests.length===1?'Bạn nhập báo giá bằng cách nào?':'Kiểm tra lại yêu cầu nhé.',
-      discovery:questions[requests.length-1],tools:[],memory:null,proposal:null}})
+      discovery:questions[requests.length-1],assessment:requests.length>1?assessedBrief():undefined,tools:[],memory:null,proposal:null}})
   })
   const posts:string[]=[]
   p.on('request',r=>{if(r.method()==='POST')posts.push(new URL(r.url()).pathname)})
   await p.goto('/?view=pa&lang=vi')
   await send(p,'Tạo agent báo giá')
-  await expect(p.locator('.pa-brief a')).toHaveAttribute('href',/view=workspace.*mode=teach/)
+  await expect(p.locator('.pa-brief a')).toHaveAttribute('href',
+    process.env.VITE_ATOMS_RECORDER==='public'?/view=recorder&lang=vi/:/view=workspace.*mode=teach/)
   await expect(p.locator('.pa-continue')).toHaveCount(0)
   await shot(p,'pq-choices')
   await button(p,'Nhập tay').click()
@@ -113,16 +115,19 @@ test('guest @ux answer chips and edited brief go to an independent project exact
   await shot(p,'pq-brief-mobile')
   await p.setViewportSize({width:1440,height:900})
   await p.locator('.pa-continue').click()
+  await expect(p.locator('.pa-continue')).toHaveText('Tạo agent')
+  expect(builds).toEqual([])
+  await p.locator('.pa-continue').click()
   await expect(p.locator('details.pip-brief')).toContainText(corrected)
   await expect(p.locator('.query-draft-preview')).toHaveCount(0)
   const id=await selectors(p).inputValue()
   expect(new URL(p.url()).searchParams.get('project')).toBe(id)
   expect(decodeURIComponent(p.url())).not.toContain('báo giá')
   await p.reload()
-  await expect(p.locator('.bubble.you')).toHaveCount(2)
+  await expect(p.locator('.bubble.you')).toHaveCount(3)
   await expect(selectors(p)).toHaveValue(id)
-  expect(requests).toEqual(['Tạo agent báo giá','Nhập tay'])
-  expect(posts).toEqual(['/api/pa/learn/chat','/api/pa/learn/chat','/api/pa/learn/project'])
+  expect(requests).toEqual(['Tạo agent báo giá','Nhập tay',corrected])
+  expect(posts).toEqual(['chat','chat','project/preview','chat','project/preview','project'].map(r=>'/api/pa/learn/'+r))
   expect(builds).toEqual([corrected])
   await shot(p,'pq-guest-query')
   await pip(p).click()
@@ -147,7 +152,7 @@ test('live @real Pip creates a Factory draft and continues the project conversat
   const answer=await send(p,'Chốt tạo agent bảng nhập tay, các cột Mã đơn, Ngày giao, Trạng thái. Chạy thủ công, cho tìm kiếm và xuất CSV. Không cần kết nối hay thông báo, đã đủ rồi.')
   expect(answer.discovery?.stage).toBe('ready')
   expect(answer.proposal).toBeNull()
-  await expect(p.locator('.pa-brief textarea')).toHaveValue(answer.discovery.brief)
+  await expect(p.locator('.pa-brief textarea')).toHaveValue(answer.discovery.brief,{timeout:90000})
   await shot(p,'pq-real-brief')
   const calls:string[]=[]
   p.on('request',r=>{if(r.url().endsWith('/learn/project'))calls.push(r.postDataJSON().brief)})
