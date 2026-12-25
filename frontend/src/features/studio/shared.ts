@@ -179,12 +179,15 @@ export class AccountStore {
   report(desk:string,version:number,lang:'vi'|'en',text:string,signal:AbortSignal) {
     return this.request('report','POST',JSON.stringify({desk,version,lang,text,reviewed:true}),signal) as Promise<import('./inputReport').ReportTable>
   }
+  mirror(summary: import('./mirror/analysis').Summary, signal: AbortSignal) {
+    return this.request('mirror', 'POST', JSON.stringify(summary), signal) as Promise<import('./mirror/analysis').Analysis>
+  }
   private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
-    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : url === 'assist'||url === 'report'?29000:10000)
+    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : ['assist','report','mirror'].includes(url) ? 29000 : 10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
       cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,
-      keepalive: url !== 'report' && !!body && body.length < 16000,
+      keepalive: url !== 'report' && url !== 'mirror' && !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)
     return r.status === 204 ? undefined : r.json()

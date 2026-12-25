@@ -166,8 +166,10 @@ function Start({ start, busy }: { start: (hours: number) => void; busy: boolean 
           </ul>
         </div>
       </div>
-      <p>{t('Dữ liệu nằm trong Chrome của bạn và không được gửi lên máy chủ. Mã hồ sơ được đổi thành mã ẩn danh, chỉ dùng trong ca này. Khi đang ghi, trang web có nhãn Mirror để bạn bỏ qua từng tab.',
-        'The data stays in your Chrome and is not sent to our server. Case numbers become anonymous codes that only work in this session. While recording, web pages show a Mirror label where you can skip that tab.')}</p>
+      <p>{t('Chrome lưu nhật ký trên máy và thay mã hồ sơ bằng bí danh riêng cho từng ca. Khi đang ghi, bạn có thể bấm nhãn Mirror trên trang để bỏ qua tab đó.',
+        'Chrome keeps the log on this device and replaces case numbers with aliases for this session. Use the Mirror label on a page to skip that tab.')}</p>
+      <p>{t('Chỉ khi bạn chọn phân tích bằng AI, ATOMS mới gửi bản tổng hợp gồm các mã phân loại và số liệu tới máy chủ và dịch vụ AI. Lịch sử thao tác gần đây và bí danh hồ sơ vẫn ở trên máy.',
+        'Only when you request AI analysis does ATOMS send a summary of category codes and totals to its server and AI provider. Recent steps and case aliases stay on this device.')}</p>
       <fieldset className="setup-hours">
         <legend>{t('Tự dừng sau', 'Stop automatically after')}</legend>
         {[1, 4, 8].map(h => <label key={h}>
@@ -201,6 +203,8 @@ function Found({ pattern }: { pattern: Pattern }) {
         <label>{t('Xem và sửa yêu cầu trước khi gửi sang Factory', 'Review the request before it goes to Factory')}
           <textarea value={text} maxLength={700} rows={4} onChange={e => { setText(e.target.value); setFailed(false) }} />
         </label>
+        <small>{t('Người khác trong workspace dùng chung có thể xem yêu cầu bạn mở trong Factory. Chỉ dùng dữ liệu mẫu.',
+          'Others in the shared workspace can see the request you open in Factory. Use sample data only.')}</small>
         <button type="button" className="setup-main" disabled={!text.trim()} onClick={open}>{t('Mở trong Factory', 'Open in Factory')}</button>
         {failed && <p role="alert">{t('Chưa chuyển được yêu cầu. Hãy thử lại.', 'Could not pass the request on. Try again.')}</p>}
       </div>}
@@ -212,12 +216,14 @@ function Found({ pattern }: { pattern: Pattern }) {
 const used = (report: Report) => Object.values(report.apps).some(minutes => minutes > 0)
 
 function Results({ report, live }: { report: Report; live: boolean }) {
-  const { vi, t } = useLanguage()
+  const { language, vi, t } = useLanguage()
   const top = (values: Record<string, number>, unit: string) => Object.entries(values).filter(([, v]) => v > 0).slice(0, 5)
     .map(([k, v]) => `${capital(place(k, vi))} ${v.toLocaleString(vi ? 'vi-VN' : 'en')}${unit}`).join(' · ')
   function save() {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }))
+    const summary = { ...report }
+    delete summary.recent
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' }))
     link.download = 'ATOMS-Mirror.json'
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -225,6 +231,9 @@ function Results({ report, live }: { report: Report; live: boolean }) {
   return (
     <div className="results">
       <h2>{live ? t('Việc lặp lại đến lúc này', 'Repeated work so far') : t('Việc bạn lặp lại', 'Work you repeated')}</h2>
+      <a className="setup-main" href={localizedPath('/?view=mirror', language)}>
+        {t('Xem dữ liệu và gợi ý trong Mirror', 'View activity and suggestions in Mirror')}
+      </a>
       {report.patterns.length
         ? <ul>{report.patterns.map(p => <Found key={p.steps.join()} pattern={p} />)}</ul>
         : <p>{t('Chưa thấy chuỗi thao tác nào lặp lại từ hai lần.', 'No sequence has repeated twice yet.')}</p>}

@@ -1,5 +1,7 @@
 // Finds work that repeats in one session. Input is a list of coded steps, output is coded too.
 // A match is a hypothesis for the person to confirm. It never proves two values were the same.
+import { validContext } from './vocabulary.js'
+
 const follows = {
   copy: ['paste'],
   export: ['import', 'upload'],
@@ -12,6 +14,17 @@ const crossTab = ['copy', 'export', 'download']
 const finish = ['save', 'submit', 'saved', 'send']
 const passive = ['click', 'dialog', 'focus', 'visit', 'navigate', 'saved']
 const step = (row) => row.service + '.' + row.action
+
+// Only consider the rows actually used to form this pattern. The page never receives their contexts.
+function fieldTypes(rows) {
+  const fields = new Set()
+  for (const { context } of rows) {
+    if (!validContext(context)) continue
+    const [, field] = context.split('.')
+    if (field !== 'none') fields.add(field)
+  }
+  return fields.size ? { fields: [...fields] } : {}
+}
 
 // Pairs such as copy then paste. Each start is used once, and a later copy replaces an earlier one.
 function transfers(rows) {
@@ -53,11 +66,12 @@ function transfers(rows) {
   const groups = Map.groupBy(runs.filter(r => !r.failed), r => step(r.a) + ' ' + step(r.b))
   return [...groups.values()].map(group => {
     const [{ a, b, c }] = group
-    const end = c && group.every(r => r.c?.action === c.action) ? [step(c)] : []
+    const end = c && group.every(r => r.c && step(r.c) === step(c)) ? [step(c)] : []
     return {
       steps: [step(a), step(b), ...end],
       count: group.length,
       cases: new Set(group.filter(r => r.a.tag && r.b.tag).map(r => r.a.tag)).size,
+      ...fieldTypes(group.flatMap(r => end.length ? [r.a, r.b, r.c] : [r.a, r.b])),
     }
   })
 }
@@ -96,7 +110,8 @@ function routines(rows) {
     const find = kinds.findIndex(k => ['search', 'filter', 'open', 'create', 'select'].includes(k))
     const edit = kinds.findIndex(k => ['paste', 'edit', 'upload', 'compose', 'reply'].includes(k))
     if (find < 0 || edit <= find) return []
-    return [{ steps, count: group.length, cases: new Set(group.map(t => t[0].tag).filter(Boolean)).size }]
+    return [{ steps, count: group.length, cases: new Set(group.map(t => t[0].tag).filter(Boolean)).size,
+      ...fieldTypes(group.flat()) }]
   })
 }
 

@@ -7,14 +7,16 @@ Mirror giúp ATOMS nhận ra việc một người lặp lại hằng ngày đ�
 | Tiện ích Chrome | `/mirror/ATOMS-Mirror-Chrome.zip` | Loại thao tác, loại trang và loại trường trong Chrome |
 | Module cho máy tính, không bắt buộc | `/mirror/mac.sh` hoặc `/mirror/ATOMS-Mirror-Windows.cmd` | Loại ứng dụng đang ở phía trước |
 
-Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có nút **Để sau, vào Factory**. Trang giới thiệu có mục `#mirror`. Mở lại từ **Cài đặt › Workspace › Mirror**.
+Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có nút **Để sau, vào Factory**. Trang giới thiệu có mục `#mirror`. Mở lại từ **Cài đặt › Workspace › Mirror**. Tab **Mirror** trong Factory (`/?view=mirror`) hiển thị dữ liệu của ca và cho phép yêu cầu AI phân tích.
 
 ## Dữ liệu
 
 - Chỉ ghi sau khi người dùng bấm **Đồng ý và bắt đầu ghi**, tới giờ dừng đã chọn. Có thể tạm dừng, dừng, bỏ qua một tab hoặc xóa bất kỳ lúc nào.
 - Lưu mã thao tác như `copy`, `paste`, mã nơi làm việc như `mail`, `sheet`, và mã trường như `amount`. Mã hồ sơ được đổi thành bí danh có khóa.
 - Không lưu nội dung gõ hoặc sao chép, địa chỉ trang, tiêu đề, ảnh màn hình hay số hồ sơ. Trang đăng nhập, thanh toán và trang có ô mật khẩu bị loại.
-- Dữ liệu nằm trong bộ nhớ của tiện ích. Trang ATOMS đọc bản tổng hợp để hiển thị. Máy chủ chỉ nhận đoạn yêu cầu mà người dùng đã đọc, sửa và bấm **Mở trong Factory**.
+- Nhật ký nằm trong Chrome. Từ bản 1.1.0, báo cáo `atoms.mirror/1` có thêm `recent` gồm tối đa 40 mã `service.action` gần nhất theo thứ tự thời gian. Mục này chỉ hiển thị trên máy, không đưa vào tệp tải xuống hay gửi cho AI. Mỗi chuỗi lặp có thể có `fields` là các loại ô trong những lần lặp khớp. Hai mục đều có thể vắng ở bản 1.0.0.
+- Chỉ khi người dùng yêu cầu AI phân tích, ATOMS mới gửi bản tổng hợp bằng mã phân loại và số liệu tới máy chủ và dịch vụ AI. Không gửi bí danh hồ sơ hoặc mốc thời gian của ca.
+- Khi người dùng đã xem, sửa và chọn **Mở trong Factory**, những người khác trong workspace dùng chung có thể xem yêu cầu đó. Chỉ dùng dữ liệu mẫu. Xóa ca trong Chrome không xóa dự án trong Factory.
 - Khi cài, Chrome hỏi quyền đọc mọi trang web vì công việc lặp lại nằm ở nhiều trang khác nhau. Tiện ích chỉ gắn vào trang trong phiên ghi. Tab ẩn danh không được ghi.
 
 ## Tệp

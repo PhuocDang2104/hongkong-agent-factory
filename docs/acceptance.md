@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Mirror trong Factory · 25/12/2026
+
+- Mở [Mirror](https://atoms-vnpt.duckdns.org/?view=mirror&lang=vi) hoặc [ca mẫu](https://atoms-vnpt.duckdns.org/?view=mirror&lang=vi&sample=1). Tab chỉ đọc ca hiện tại hoặc ca gần nhất còn lưu. Nút quản lý dẫn tới trang cài đặt để điều khiển ca. Console riêng không có tab này.
+- Chọn **Phân tích bằng AI** sau khi đăng nhập. [API](../contracts/atomix.md#mirror-suggestions) chỉ nhận số liệu và mã thuộc danh sách cho phép. Gợi ý ghi rõ khi dùng quy tắc dự phòng. Nhấn mã P hoặc S để xem chuỗi thao tác hoặc các lần chuyển ứng dụng. Chọn **Tạo agent**, sửa yêu cầu và **Mở trong Factory** để chuyển bản nháp sang Canvas. Workspace demo dùng chung, chỉ thử với dữ liệu mẫu.
+- VM `phuoc-web-vm`, môi trường thử tách riêng với PostgreSQL và HTTPS. Ruff, 156 kiểm thử API, ESLint, 313 Vitest và TypeScript đạt. Kiểm tra bằng bàn phím, tiếng Việt và tiếng Anh, giao diện tối ở 320 và 390 px. Đã thử gói Chrome 1.1.0 với hai tab giả và giả lập phản hồi bản 1.0.0. Không ghi máy của người dùng.
+- Chạy [kiểm tra tab](../tests/e2e/mirror-insights.spec.ts) cùng [kiểm tra bộ cài](../tests/e2e/mirror-setup.spec.ts). Chỉ bật `MIRROR_CHECK=rules` khi kiểm tra API không có khóa model. `MIRROR_CHECK=ai` yêu cầu model trả lời thật cho ca mẫu trên bản công khai. Kiểm thử dùng vùng QA tách biệt, chặn cuộc gọi trợ lý ở Canvas. Module Windows vẫn chờ chạy trên máy Windows thật.
+
 ## Tải và cài Mirror từ ATOMS · 25/12/2026
 
 - Trang giới thiệu có mục Mirror. Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang hướng dẫn một lần, có nút **Để sau, vào Factory**. Điện thoại vào thẳng Factory. Cách cài và phạm vi dữ liệu ở [frontend/mirror](../frontend/mirror/README.md).

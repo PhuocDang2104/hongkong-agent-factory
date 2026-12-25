@@ -7,6 +7,10 @@ import { mirrorWelcome } from './mirror/visit'
 // The public office is a simulation. This marker only changes the demo navigation.
 export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
 export function arrivalLink(vi: boolean) {
+  const next = new URLSearchParams(location.search).get('next')
+  if (!privateWorkspace && (next === 'mirror' || next === 'mirror-sample')) {
+    return '/?view=mirror' + (next === 'mirror-sample' ? '&sample=1' : '') + (vi ? '&lang=vi' : '')
+  }
   const path = privateWorkspace ? '/?view=building'
     : mirrorWelcome() ? '/?view=mirror-setup&welcome=1' : '/?view=agents&intro=1'
   return vi ? path + '&lang=vi' : path
@@ -41,8 +45,9 @@ export function openFactory(username: string, google?: string): DemoError | unde
     else sessionStorage.removeItem(googleKey)
   } catch { return demoErrors.storage }
   rememberSession(username, google)
-  if (privateWorkspace || !mirrorWelcome()) showFactoryLoader()
-  location.assign(arrivalLink(document.documentElement.lang === 'vi'))
+  const destination = arrivalLink(document.documentElement.lang === 'vi')
+  if (privateWorkspace || destination.includes('intro=1')) showFactoryLoader()
+  location.assign(destination)
 }
 export async function endDemo() {
   const vi = document.documentElement.lang === 'vi'

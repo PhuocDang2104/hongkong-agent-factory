@@ -21,11 +21,12 @@ async function run(op) {
   by('pause').hidden = by('stop').hidden = !live
   by('pause').textContent = state === 'paused' ? t('Resume', 'Tiếp tục') : t('Pause', 'Tạm dừng')
   by('pause').onclick = () => run(state === 'paused' ? 'resume' : 'pause')
+  by('open').dataset.view = live || state === 'stopped' ? 'mirror' : 'mirror-setup'
   by('open').textContent = state === 'stopped' ? t('See results on ATOMS', 'Xem kết quả trên ATOMS') : t('Open Mirror on ATOMS', 'Mở Mirror trên ATOMS')
 }
 by('stop').onclick = () => run('stop')
 by('open').onclick = () => {
   const [home] = chrome.runtime.getManifest().externally_connectable.matches
-  chrome.tabs.create({ url: home.slice(0, -1) + '?view=mirror-setup' + (vi ? '&lang=vi' : '') })
+  chrome.tabs.create({ url: home.slice(0, -1) + '?view=' + (by('open').dataset.view || 'mirror-setup') + (vi ? '&lang=vi' : '') })
 }
 run('status')

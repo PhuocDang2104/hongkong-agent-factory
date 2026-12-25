@@ -75,6 +75,18 @@ describe('Mirror patterns', () => {
   it('finds a copy between tabs that repeats', () => {
     expect(extension.patterns(copyTwice)).toEqual([{ steps: ['mail.copy', 'sheet.paste'], count: 2, cases: 0 }])
   })
+  it('only labels a pattern with the field types used by successful matching steps', () => {
+    const list = rows([
+      [0, 1, 'mail.copy'], [5, 2, 'sheet.paste'], [6, 2, 'sheet.error'],
+      [20, 1, 'mail.copy'], [24, 2, 'sheet.paste'], [25, 2, 'sheet.save'],
+      [40, 1, 'mail.copy'], [44, 2, 'sheet.paste'],
+    ])
+    const contexts = ['invoice.vendor', 'sheet.cell', 'sheet.none',
+      'invoice.due', 'sheet.amount', 'sheet.owner', 'invoice.due', 'sheet.value-123']
+    expect(extension.patterns(list.map((row, i) => ({ ...row, context: contexts[i] })))).toEqual([
+      { steps: ['mail.copy', 'sheet.paste'], count: 2, cases: 0, fields: ['due', 'amount'] },
+    ])
+  })
   it('does not call these repeated', () => {
     const once = copyTwice.slice(0, 2)
     const sameTab = copyTwice.map(r => ({ ...r, tab: 1 }))
@@ -89,6 +101,18 @@ describe('Mirror patterns', () => {
       [[at, 1, 'crm.search', tag], [at + 4, 1, 'crm.edit', tag], [at + 9, 1, 'crm.save', tag]]
     expect(extension.patterns(rows([...run(0, 'a'), ...run(60, 'b')])))
       .toEqual([{ steps: ['crm.search', 'crm.edit', 'crm.save'], count: 2, cases: 2 }])
+    const withStatus = rows([...run(0, 'a'), ...run(60, 'b')])
+      .map(row => row.action === 'edit' ? { ...row, context: 'crm.status' } : row)
+    expect(extension.patterns(withStatus)[0].fields).toEqual(['status'])
+  })
+  it('shows only the latest 40 step codes in order, without case aliases, fields or tab IDs', () => {
+    const list = Array.from({ length: 42 }, (_, i) => ({
+      ...copyTwice[0], at: start + i * 1000, tab: 24, tag: 'case-a', context: 'invoice.vendor',
+      action: i < 2 ? 'search' : i === 2 ? 'open' : i === 41 ? 'save' : 'edit',
+    }))
+    const report: Report = summary.summarize({ started: start }, list, [])
+    expect(report.recent).toEqual(['mail.open', ...Array(38).fill('mail.edit'), 'mail.save'])
+    expect(JSON.stringify(report)).not.toMatch(/case-a|invoice\.vendor/)
   })
   it('sums applications and links them with websites without exposing rows', () => {
     const minute = 60000
@@ -99,7 +123,7 @@ describe('Mirror patterns', () => {
     expect(report.apps).toEqual({ zalo: 3, excel: 3 })
     expect(report.switches).toContainEqual({ between: ['excel', 'zalo'], count: 5 })
     expect(report.sites).toEqual({ mail: 2, sheet: 2 })
-    expect(Object.keys(report).sort()).toEqual(['apps', 'ended', 'errors', 'patterns', 'schema', 'sites', 'started', 'steps', 'switches', 'tabs'])
+    expect(Object.keys(report).sort()).toEqual(['apps', 'ended', 'errors', 'patterns', 'recent', 'schema', 'sites', 'started', 'steps', 'switches', 'tabs'])
   })
   it('refuses labels an observer should never send', () => {
     expect(validContext('invoice.amount')).toBe(true)

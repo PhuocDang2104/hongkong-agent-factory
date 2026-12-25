@@ -16,6 +16,7 @@ import {
   Maximize,
   Moon,
   Plus,
+  ScanEye,
   Settings,
   Shrink,
   Sun,
@@ -66,12 +67,14 @@ import './factory-motion.css'
 import './workspace-navigation.css'
 import './factory-ui.css'
 const standalone = import.meta.env.MODE === 'standalone'
+const MirrorInsights = lazy(() => import('./mirror/Insights'))
 const LearningStudio = lazy(() => import('./recorder/learn/LearningStudio').then(m => ({default:m.LearningStudio})))
 const InvoiceRecorder = lazy(() => import('./recorder/Recorder').then(m => ({default:m.Recorder})))
 const views = [
   ['Agents', Bot, 'Agent', 'Agents', 'Agent'],
   ['Skills/Tools', Blocks, 'Kỹ năng và công cụ', 'Skills', 'Kỹ năng'],
   ['Assistant', Pip, 'Trợ lý', 'Assistant', 'Trợ lý'],
+  ['Mirror', ScanEye, 'Mirror', 'Mirror', 'Mirror'],
   ['Archive', Archive, 'Kho lưu trữ', 'Archive', 'Lưu trữ'],
   ['Settings', Settings, 'Cài đặt', 'Settings', 'Cài đặt'],
 ] as const
@@ -209,6 +212,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     recorderEnabled && entry === 'recorder' ? 'Recorder'
       : paQueryEnabled && (entry === 'pa' || entry === 'assistant') ? 'Assistant'
       : entry === 'agents' ? 'Agents' : entry === 'skills' ? 'Skills/Tools'
+      : !privateWorkspace && entry === 'mirror' ? 'Mirror'
       : entry === 'archive' ? 'Archive' : entry === 'settings' ? 'Settings' : 'Office',
   )
   const inAssistant = page === 'Assistant' || page === 'Recorder'
@@ -342,13 +346,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder' | 'mirror',
     three = false, option?: 'new' | 'proposal' | 'arrival') => {
     setArrival(current => option === 'arrival' ? current + 1 : 0)
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
     url.searchParams.delete('project')
+    if (entry === 'mirror' && next !== 'mirror') url.searchParams.delete('sample')
     url.searchParams.delete('intro')
     if (inAssistant) {
       for (const key of ['new', 'from', 'tool', 'recipe', 'sheet', 'demo', 'tab', 'agent', 'draft', 'run']) {
@@ -432,6 +437,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (next === 'Office') return overview('building')
     if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
     if (next === 'Settings') route('settings')
+    if (next === 'Mirror') route('mirror')
     navigate(next)
     setFlat(true)
     show('')
@@ -648,7 +654,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       </header>
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
-          {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
+          {views.filter(([name]) => name !== 'Mirror' || !privateWorkspace).map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
             paQueryEnabled && <button key={name} data-page={name}
               aria-label={t(vietnamese, name)} aria-current={inAssistant ? 'page' : undefined}
               title={pageChatShortcut
@@ -848,6 +854,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </Suspense>
           ) : page === 'Skills/Tools' ? (
             <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
+          ) : page === 'Mirror' ? (
+            <Suspense fallback={<p className="recorder-loading" role="status">Mirror…</p>}><MirrorInsights /></Suspense>
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />
