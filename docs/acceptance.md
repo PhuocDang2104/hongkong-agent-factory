@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Procurement · Proactive, Supplier Pulse và Call Review · 25–26/12/2026
+
+[Báo cáo kỹ thuật và cách dùng](agent-lifecycle-benchmark.md) · [Số đo theo từng lượt](agent-lifecycle-usage.csv) · [Mở Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en)
+
+- Đã ghép bản Mirror từ PR #15. Trên `phuoc-web-vm`, 367/367 Vitest trong 39 tệp và 206/206 kiểm thử backend chọn theo phạm vi đạt, gồm 50 bài Mirror. TypeScript, ESLint và Ruff đạt.
+- [Ba kịch bản Proactive](../tests/e2e/supplier.spec.ts) kiểm tra giọng nói mô phỏng, ngắt thao tác, trỏ vào bước rồi yêu cầu gắn duyệt, hoàn tác, thử lại và xác nhận trước khi xóa. Đã sửa hai bộ chọn kiểm thử để chấp nhận cả tên Pip lẫn Query. Bản sửa đạt 3/3 trên môi trường HTTPS với tài khoản thử tách biệt.
+- Tài khoản Procurement giữ nguyên Supplier Status Tracker. Supplier Pulse thay Tender Radar trên cùng bàn. Apify lấy 8 bài tổng hợp từ trang ATOMS. Đổi riêng đầu vào Facebook sang X làm số nhà cung cấp giảm từ 6 còn 4, giữ liên kết nguồn và không nhân đôi bài. Có kiểm tra nguồn dự phòng, bàn phím, tìm skill, Table và chuyển nguồn bằng Query.
+- Call Review kết hợp 3 nhánh sau SmartVoice, có gợi ý tại từng cuộc gọi và tiêu chí cần luyện tập chung. Vai trò PostgreSQL `studio_editor` đọc được 8 tệp WAV đúng chủ và 0 tệp của tài khoản khác. Truy cập ẩn danh vào API danh sách, từng tệp và Apify trả 403. Đã sửa lỗi NGINX trả 404 khi mở kho âm thanh. Đã kiểm tra dừng chờ duyệt, tải lại, tiếp tục và chạy lại.
+- [Bốn kịch bản Procurement](../tests/e2e/procurement-agents.spec.ts) trên bản [9daed7e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9daed7e) đã đạt sau một lần chạy lại. Lần đầu chạy cùng các bài Proactive, nhãn 3D vượt mốc chờ 30 giây. Chạy riêng bài mobile và 3D mất 29 giây. Không đổi ngưỡng. Các kiểm tra khác đạt ngay gồm chạy lại mỗi mẫu xếp hạng ba lần, tải hai CSV, đổi nguồn bằng Query, tạo qua Pip rồi chạy hai báo cáo hóa đơn và đọc kết quả HTML ngay trên Canvas.
+- Trên Chromium 390 × 844, đã mở và phát thử 8/8 clip, tổng thời lượng 49,1 giây. Đã kiểm tra nhãn tích cực, trái chiều, không tràn chiều ngang và không có yêu cầu đến API mô hình trong hai lượt chạy bảng điểm. Sau triển khai, web, API, Recorder, dịch vụ PA và PostgreSQL đều báo healthy. Lệnh `scripts/vnpt-gcp smoke` đạt.
+- Đo 12 lượt tạo đạt TESTED, 9 lượt sửa, 9 lượt nâng cấp và 15 lượt chạy. Trung bình lần lượt 5.293,92 · 1.570,56 · 1.626,89 · 207,13 token OpenAI. Nhóm chạy gồm 6 báo cáo, 3 lần tóm tắt Tracker (2 lần trúng cache) và 6 lượt dùng skill VNPT cục bộ. Chi phí Apify tách riêng. Toàn bộ dữ liệu thử là dữ liệu tổng hợp, không đọc tài khoản mạng xã hội hoặc dữ liệu ngân hàng thật, không gửi email.
+
 ## Onboarding Mirror và gợi ý từ dữ liệu thật · 25/12/2026
 
 - Lần đăng nhập đầu có một màn ví dụ, sau đó mỗi màn chỉ một việc. Dải **Muốn vào demo nhanh?** với nút **Bỏ qua, vào demo** nằm đầu trang ở mọi bước, hiện trọn trong màn hình đầu ở 1440, 390 và 320 px. Mở lại trang này trong **Cài đặt**, mục **Hướng dẫn cài Mirror**. Khi ca đang chạy, ba bước hướng dẫn tự đánh dấu theo dữ liệu của ca.
