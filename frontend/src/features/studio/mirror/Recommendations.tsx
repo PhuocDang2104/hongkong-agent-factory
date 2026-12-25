@@ -4,10 +4,10 @@ import { prepareProject, projectUrl } from '../assistant/queryProject'
 import { paQueryEnabled } from '../deployment'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
-import type { Analysis, Suggestion } from './analysis'
+import { canAutomate, type Analysis, type Suggestion } from './analysis'
 import type { Report } from './bridge'
 
-function Proposal({ item, report }: { item: Suggestion; report: Report }) {
+function Proposal({ item, report, inline }: { item: Suggestion; report: Report; inline: boolean }) {
   const { t, language } = useLanguage()
   const [draft, setDraft] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -21,7 +21,7 @@ function Proposal({ item, report }: { item: Suggestion; report: Report }) {
     setFailed(false)
     requestAnimationFrame(() => start.current?.focus())
   }
-  const create = item.decision === 'create' && !!item.prompt
+  const create = canAutomate(item)
   const conditional = item.evidence.every(ref => ref.startsWith('S'))
   function evidence(ref: string) {
     const n = Number(ref.slice(1)) - 1
@@ -44,7 +44,7 @@ function Proposal({ item, report }: { item: Suggestion; report: Report }) {
     <h4>{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
-    {create && paQueryEnabled && <>
+    {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
         onClick={() => setDraft(item.prompt)}>{t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
       {draft !== undefined && <div className="mi-edit" onKeyDown={e => {
@@ -68,9 +68,10 @@ function Proposal({ item, report }: { item: Suggestion; report: Report }) {
 
 type Props = {
   report: Report; ready: boolean; sample: boolean; busy: boolean; analysis?: Analysis; error: boolean; analyze: () => void
+  openMessages?: () => void
 }
 
-export function Recommendations({ report, ready, sample, busy, analysis, error, analyze }: Props) {
+export function Recommendations({ report, ready, sample, busy, analysis, error, analyze, openMessages }: Props) {
   const { t, language } = useLanguage()
   const href = localizedPath('/login?next=' + (sample ? 'mirror-sample' : 'mirror'), language)
   const rules = analysis?.source === 'rules'
@@ -88,7 +89,11 @@ export function Recommendations({ report, ready, sample, busy, analysis, error, 
       : <>
         {!analysis && !busy && <p>{t('AI sẽ giải thích vì sao một việc đáng tự động hóa và bước nào bạn vẫn cần kiểm tra.',
           'AI will explain which steps are worth automating and where your review is needed.')}</p>}
-        {analysis?.suggestions.map(item => <Proposal key={item.evidence.join()} item={item} report={report} />)}
+        {openMessages && analysis?.suggestions.some(canAutomate) &&
+          <button className="mi-button mi-primary" onClick={openMessages}>
+            {t('Xem gợi ý trong Trợ lý', 'View suggestions in Assistant')}<ArrowRight aria-hidden />
+          </button>}
+        {analysis?.suggestions.map(item => <Proposal key={item.evidence.join()} item={item} report={report} inline={!openMessages} />)}
         {analysis && !analysis.suggestions.length && <p>{t('Chưa đủ dữ liệu để đề xuất agent.', 'Not enough evidence to suggest an agent yet.')}</p>}
         {error && <p role="alert">{t('Chưa thể phân tích. Kiểm tra kết nối hoặc làm mới dữ liệu rồi thử lại.',
           'Could not analyze this session. Check your connection or refresh the data and retry.')}</p>}

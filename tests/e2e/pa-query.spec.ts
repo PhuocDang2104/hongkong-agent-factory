@@ -36,11 +36,12 @@ async function send(p:Page,text:string){
   await expect(input).toBeEditable({timeout:12000})
   return answer
 }
-test('rail @ux Pip opens PA after Skills, keeps chat, New Agent and tile start fresh',async({page:p})=>{
+test('rail @ux Pip opens PA before Skills, keeps chat, New Agent and tile start fresh',async({page:p})=>{
   await p.goto(vi)
   await expect(pip(p)).toBeVisible({timeout:25000})
   await expect(p.locator('.assistant-float')).toHaveCount(0)
-  await expect(p.locator('.rail button').nth(2)).toHaveAttribute('data-page','Assistant')
+  await expect(p.locator('.rail button').nth(1)).toHaveAttribute('data-page','Assistant')
+  await expect(p.locator('.rail button').nth(2)).toHaveAttribute('data-page','Skills/Tools')
   await expect(pip(p).locator('path[fill="#265BFF"]')).toBeVisible()
   await shot(p,'pq-studio')
   await pip(p).press('Enter')

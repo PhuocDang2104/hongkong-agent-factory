@@ -451,6 +451,7 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await openRecorderVi.click()
   await expect(backVi).toBeVisible()
   await rail.click()
+  await expect(page.getByRole('button',{name:'Nhập yêu cầu',exact:true})).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('.pa-greeting')).toBeVisible()
   await expect(openRecorderVi).toBeInViewport()
   await shot(page,'production-pip-vi-mobile')

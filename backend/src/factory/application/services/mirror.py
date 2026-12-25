@@ -95,7 +95,7 @@ def suggestion(signal, ref, action, lang, reason=None):
     def t(vi, en):
         return vi if lang == "vi" else en
 
-    evidence = {"evidence": [ref]}
+    evidence = {"evidence": [ref], "action": action}
     if action == "wait":
         return dict(**evidence, decision="wait", prompt="",
                     title=t("Cần làm rõ công việc", "Clarify the task"),

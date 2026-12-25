@@ -1,58 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, RefreshCw, Settings } from 'lucide-react'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
-import { sampleReport, summary, type Analysis } from './analysis'
-import { ask, latest, outdated, type Report, type Status } from './bridge'
+import { canAutomate, sampleReport, summary } from './analysis'
+import { withSampleContext } from './sampleActivity'
+import { latest, outdated, type Report } from './bridge'
+import type { MirrorState } from './useMirror'
 import { Evidence, ExampleFlow, Sources } from './Observations'
 import { Recommendations } from './Recommendations'
 import './insights.css'
 
-// The tab only reads. Starting, pausing and deleting remain explicit actions in setup.
-function useSession(sample: boolean) {
-  const [status, setStatus] = useState<Status | null>()
-  const generation = useRef(0)
-  const refresh = useCallback(async () => {
-    const turn = ++generation.current
-    const next = await ask('report')
-    if (turn === generation.current) setStatus(next)
-  }, [])
-  useEffect(() => {
-    if (sample) { setStatus(undefined); return }
-    const reload = () => { if (!document.hidden) void refresh() }
-    reload()
-    const interval = window.setInterval(reload, 15000)
-    window.addEventListener('focus', reload)
-    document.addEventListener('visibilitychange', reload)
-    return () => {
-      generation.current++
-      window.clearInterval(interval)
-      window.removeEventListener('focus', reload)
-      document.removeEventListener('visibilitychange', reload)
-    }
-  }, [refresh, sample])
-  return { status, refresh }
-}
+type Props = { mirror: MirrorState; openMessages?: () => void }
 
-function Dashboard({ current, status, sample }: { current: Report; status?: Status | null; sample: boolean }) {
+function Dashboard({ current, mirror, openMessages }: Props & { current: Report }) {
   const { language, t } = useLanguage()
+  const { status, sample, review, setReview } = mirror
   const [snapshot, setSnapshot] = useState<Report>()
-  const [result, setResult] = useState<Analysis>()
   const [failed, fail] = useState(false)
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
 
-  // A live session can reorder patterns while the model is answering. Pin the visible evidence
-  // to the analyzed snapshot. A different session unmounts this component and its editable drafts.
-  const report = snapshot ?? current
-  const fresh = snapshot && (snapshot.steps !== current.steps || JSON.stringify(snapshot.apps) !== JSON.stringify(current.apps)
-    || JSON.stringify(snapshot.switches) !== JSON.stringify(current.switches))
+  const report = snapshot ?? review?.report ?? current
+  const fresh = report !== current && (report.steps !== current.steps || JSON.stringify(report.apps) !== JSON.stringify(current.apps)
+    || JSON.stringify(report.switches) !== JSON.stringify(current.switches))
   const ready = !!(report.patterns.length || report.switches.length)
-  const busy = !!snapshot && !result && !failed
+  const busy = !!snapshot && !failed
   function reset() {
     pending.current?.abort()
     setSnapshot(undefined)
-    setResult(undefined)
+    setReview(undefined)
     fail(false)
   }
   async function analyze() {
@@ -62,7 +38,10 @@ function Dashboard({ current, status, sample }: { current: Report; status?: Stat
     setSnapshot(report)
     try {
       const response = await account.mirror(summary(report, language), task.signal)
-      if (!task.signal.aborted) setResult(response)
+      if (task.signal.aborted) return
+      setSnapshot(undefined)
+      setReview({ report, receivedAt: Date.now(), analysis: sample ? withSampleContext(response, language === 'vi') : response })
+      if (response.suggestions.some(canAutomate)) openMessages?.()
     } catch {
       if (!task.signal.aborted) fail(true)
     }
@@ -74,18 +53,18 @@ function Dashboard({ current, status, sample }: { current: Report; status?: Stat
     </div>}
     <div className="mi-dashboard">
       <div className="mi-observations">
-        <Sources report={report} status={status} />
-        <Evidence report={report} />
+        <Sources report={report} status={sample ? null : status} />
+        <Evidence report={report} sample={sample} />
       </div>
-      <Recommendations report={report} ready={ready} sample={sample} busy={busy} analysis={result} error={failed} analyze={analyze} />
+      <Recommendations report={report} ready={ready} sample={sample} busy={busy} analysis={review?.analysis}
+        error={failed} analyze={analyze} openMessages={openMessages} />
     </div>
   </>
 }
 
-export default function Insights() {
+export default function Insights({ mirror, openMessages }: Props) {
   const { language, vi, t } = useLanguage()
-  const [sample, setSample] = useState(() => new URLSearchParams(location.search).get('sample') === '1')
-  const { status, refresh } = useSession(sample)
+  const { sample, selectSample, status, refresh } = mirror
   const report = sample ? sampleReport : status?.report
   const state = status?.state
   const setup = localizedPath('/?view=mirror-setup', language)
@@ -98,7 +77,7 @@ export default function Insights() {
     if (sample) url.searchParams.delete('sample')
     else url.searchParams.set('sample', '1')
     history.replaceState(history.state, '', url)
-    setSample(!sample)
+    selectSample(!sample)
   }
   const example = <button className="mi-button" onClick={toggleSample}>
     {sample ? t('Về ca của tôi', 'Back to my session') : t('Xem dữ liệu mẫu', 'View sample data')}
@@ -125,7 +104,7 @@ export default function Insights() {
             {t('Cập nhật lên ' + latest + ' sau khi kết thúc ca để xem thao tác gần đây và loại ô.',
               'Update to ' + latest + ' after this session for recent activity and field types.')}<ArrowRight aria-hidden />
           </a>}
-          <Dashboard key={language + (sample ? 'sample' : report.started)} current={report} status={sample ? null : status} sample={sample} />
+          <Dashboard key={language + (sample ? 'sample' : report.started)} current={report} mirror={mirror} openMessages={openMessages} />
         </> : <section className="mi-panel mi-empty">
           <ExampleFlow />
           <div>

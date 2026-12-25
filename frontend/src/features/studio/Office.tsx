@@ -14,10 +14,11 @@ import {
   LogOut,
   LogIn,
   Maximize,
+  MessageSquareText,
   Moon,
   Plus,
-  ScanEye,
   Settings,
+  Sparkles,
   Shrink,
   Sun,
   Blocks,
@@ -39,6 +40,8 @@ import { CanvasAssistant } from './SharedAssistant'
 import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
+import { useSuggestionInbox } from './assistant/useSuggestionInbox'
+import { useMirror } from './mirror/useMirror'
 import { preference, savePreference } from './preference'
 import { Pip } from './recorder/workspace/Pip'
 import { SkillLibrary } from './SkillLibrary'
@@ -72,9 +75,8 @@ const LearningStudio = lazy(() => import('./recorder/learn/LearningStudio').then
 const InvoiceRecorder = lazy(() => import('./recorder/Recorder').then(m => ({default:m.Recorder})))
 const views = [
   ['Agents', Bot, 'Agent', 'Agents', 'Agent'],
-  ['Skills/Tools', Blocks, 'Kỹ năng và công cụ', 'Skills', 'Kỹ năng'],
   ['Assistant', Pip, 'Trợ lý', 'Assistant', 'Trợ lý'],
-  ['Mirror', ScanEye, 'Mirror', 'Mirror', 'Mirror'],
+  ['Skills/Tools', Blocks, 'Kỹ năng và công cụ', 'Skills', 'Kỹ năng'],
   ['Archive', Archive, 'Kho lưu trữ', 'Archive', 'Lưu trữ'],
   ['Settings', Settings, 'Cài đặt', 'Settings', 'Cài đặt'],
 ] as const
@@ -216,6 +218,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       : entry === 'archive' ? 'Archive' : entry === 'settings' ? 'Settings' : 'Office',
   )
   const inAssistant = page === 'Assistant' || page === 'Recorder'
+  const mirror = useMirror(page, language)
+  const [suggestions, setSuggestions] = useState(params.get('mode') === 'suggestions' && params.get('new') !== '1')
+  const inbox = useSuggestionInbox(mirror, paQueryEnabled && !recorderWorkspaceEnabled, page === 'Assistant' && suggestions)
+  const suggestionHint = inbox.notice?.unread ? t('Có gợi ý mới', 'New suggestions') : undefined
   const pageChatShortcut = !inAssistant && !recorderWorkspaceEnabled
   const [assistant, openAssistant] = useState(false)
   const [agentFilter, filterAgents] = useState('')
@@ -346,14 +352,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     const source = desks[from]
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
-  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder' | 'mirror',
-    three = false, option?: 'new' | 'proposal' | 'arrival') => {
+  const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
+    three = false, option?: 'new' | 'proposal' | 'arrival' | 'suggestions') => {
     setArrival(current => option === 'arrival' ? current + 1 : 0)
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
     url.searchParams.delete('project')
-    if (entry === 'mirror' && next !== 'mirror') url.searchParams.delete('sample')
+    url.searchParams.delete('sample')
     url.searchParams.delete('intro')
     if (inAssistant) {
       for (const key of ['new', 'from', 'tool', 'recipe', 'sheet', 'demo', 'tab', 'agent', 'draft', 'run']) {
@@ -365,6 +371,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (option === 'new') url.searchParams.set('new', '1')
     if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
+    else if (next === 'pa' && option === 'suggestions') url.searchParams.set('mode', 'suggestions')
     else url.searchParams.delete('mode')
     history.replaceState(null, '', url)
   }
@@ -384,17 +391,22 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     route('canvas')
     show(query ? 'Query' : '')
   }
-  const visitPip = async (fresh: boolean) => {
+  const switchAssistant = (messages: boolean) => {
+    setSuggestions(messages)
+    route('pa', false, messages ? 'suggestions' : undefined)
+  }
+  const visitPip = async (fresh: boolean, messages = false) => {
     if (account && !await account.waitForWrites()) return
     if (recorderWorkspaceEnabled) {
       location.assign(home(language) + (fresh ? '&new=1' : ''))
       return
     }
     if (fresh) newPipVisit(n => n + 1)
+    setSuggestions(messages)
     navigate('Assistant')
     setFlat(true)
     show('')
-    route('pa', false, fresh ? 'new' : undefined)
+    route('pa', false, fresh ? 'new' : messages ? 'suggestions' : undefined)
   }
   const openRecorder = (tool?: 'proposal') => {
     navigate('Recorder')
@@ -437,7 +449,6 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (next === 'Office') return overview('building')
     if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
     if (next === 'Settings') route('settings')
-    if (next === 'Mirror') route('mirror')
     navigate(next)
     setFlat(true)
     show('')
@@ -624,7 +635,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
-        <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')} />
+        <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')}
+          pip={inbox.notice && { ...inbox.notice, open: () => void visitPip(false, true) }} />
         <Icon name={evening ? t('Chế độ sáng', 'Light mode') : t('Chế độ tối', 'Dark mode')} click={() => night(!evening)}>
           {evening ? <Sun /> : <Moon />}
         </Icon>
@@ -654,9 +666,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       </header>
       <main ref={main}>
         <nav className="rail" aria-label="Studio">
-          {views.filter(([name]) => name !== 'Mirror' || !privateWorkspace).map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
+          {views.map(([name, Symbol, vietnamese, caption, captionVi]) => name === 'Assistant' ? (
             paQueryEnabled && <button key={name} data-page={name}
               aria-label={t(vietnamese, name)} aria-current={inAssistant ? 'page' : undefined}
+              aria-description={suggestionHint}
               title={pageChatShortcut
                 ? t('Trợ lý · Shift+Enter để hỏi về trang hiện tại', 'Assistant · Shift+Enter for page chat')
                 : t(vietnamese, name)}
@@ -668,6 +681,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               }}
               onClick={() => void visitPip(false)}>
               <Pip motion="idle" />
+              {inbox.notice?.unread && <i className="pa-unread" aria-hidden="true" />}
               <span>{t(captionVi, caption)}</span>
             </button>
           ) : (
@@ -694,6 +708,20 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           )}
         </nav>
         <div className="work-window">
+          {page === 'Assistant' && (
+            <div className="tools top scene-views pa-modes">
+              <div className="switch-mode" role="group" aria-label={t('Chế độ trợ lý', 'Assistant mode')}>
+                <button aria-pressed={!suggestions} onClick={() => switchAssistant(false)}>
+                  <MessageSquareText aria-hidden />{t('Nhập yêu cầu', 'Write a Prompt')}
+                </button>
+                <button className="pa-suggest-mode" aria-pressed={suggestions} onClick={() => switchAssistant(true)}
+                  aria-description={suggestionHint}>
+                  <Sparkles aria-hidden />{t('Gợi ý chủ động', 'Proactive Suggestions')}
+                  {inbox.notice?.unread && <i className="pa-unread" aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+          )}
           {(page === 'Agents' || page === 'Archive') && (
             <div className="tools top scene-views">
               {page === 'Archive' ? (
@@ -847,7 +875,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {page === 'Office' && flat && server.active &&
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Assistant' ? (
-            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder}/>
+            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder}
+              suggestions={suggestions} feed={inbox.feed}
+              openPrompt={() => switchAssistant(false)} />
           ) : page === 'Recorder' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở Skill Recorder…', 'Opening Skill Recorder…')}</p>}>
               {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}
@@ -855,7 +885,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           ) : page === 'Skills/Tools' ? (
             <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
           ) : page === 'Mirror' ? (
-            <Suspense fallback={<p className="recorder-loading" role="status">Mirror…</p>}><MirrorInsights /></Suspense>
+            <Suspense fallback={<p className="recorder-loading" role="status">Mirror…</p>}>
+              <MirrorInsights mirror={mirror} openMessages={paQueryEnabled && !recorderWorkspaceEnabled
+                ? () => void visitPip(false, true) : undefined} />
+            </Suspense>
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
               quality={quality} setQuality={setQuality} />

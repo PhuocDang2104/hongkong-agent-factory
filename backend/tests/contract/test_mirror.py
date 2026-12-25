@@ -68,6 +68,7 @@ def test_opt_in_analysis_is_authenticated_and_does_not_read_workspace(monkeypatc
     data = result.json()
     assert len(calls) == 1 and data["source"] == "ai" and data["model"] == calls[0]["model"]
     item, = data["suggestions"]
+    assert item["action"] == PICK["action"]
     assert item["decision"] == "create" and item["evidence"] == ["P1"] and item["reason"] == PICK["reason"]
     assert "tôi dán" in item["prompt"] and "duyệt" in item["human"]
 
@@ -128,6 +129,7 @@ def test_routine_and_field_types_ground_the_reviewed_brief():
     update = dict(PATTERN, steps=["sheet.open", "sheet.edit", "sheet.save"], fields=["vendor", "amount"])
     report = MirrorRequest(**dict(REPORT, patterns=[update], switches=[]))
     item, = analyze(report, None)["suggestions"]
+    assert item["action"] == "tracker"
     assert "Nhà cung cấp, Số tiền" in item["prompt"] and "nhập tay" in item["prompt"]
     weak = dict(PATTERN, steps=["chat.open", "chat.reply"])
     report = MirrorRequest(**dict(REPORT, patterns=[weak], switches=[]))

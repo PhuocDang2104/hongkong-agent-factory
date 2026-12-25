@@ -17,7 +17,9 @@ import {dismissDialog} from './factoryMotion'
 import './shared-assistant.css'
 
 type Talk=ReturnType<typeof useConversation>
-type HomeParts={greeting:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}}
+type HomeParts={greeting?:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}
+  pip?:(mode:'suggestions'|'welcome'|'chat')=>ReactNode
+  suggestions?:(compose:(prompt:string)=>boolean,busy:boolean)=>ReactNode}
 type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean;hub?:HomeParts
   lock?:(busy:boolean)=>void;extra?:ReactNode;draft?:Draft|null;intro?:string;close?:()=>void;bank?:Bank}
 
@@ -166,6 +168,23 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     history.replaceState(history.state,'',url)
     chat.start()
   },[chat])
+  // Switching modes keeps the current conversation and unsent text in memory. Selecting
+  // a suggestion starts a clean prompt, without sending it or mixing in prior chat turns.
+  const lastSuggestion=useRef('')
+  const compose=(prompt:string)=>{
+    if(busy)return false
+    if(text.trim()&&text!==lastSuggestion.current&&text!==prompt&&!confirm(t(
+      'Thay yêu cầu bạn đang soạn bằng gợi ý này?', 'Replace your unsent prompt with this suggestion?')))return false
+    if(turns.length||problem)chat.start()
+    lastSuggestion.current=prompt
+    write(prompt)
+    requestAnimationFrame(()=>chat.input.current?.focus())
+    return true
+  }
+  if(hub?.suggestions) return <div className="pa-conversation pa-proactive">
+    {hub.pip?.('suggestions')}
+    {hub.suggestions(compose,busy)}
+  </div>
   const title=t('Trợ lý cá nhân','Personal assistant')
   const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
   const draftHint=draft?.suggestion
@@ -183,6 +202,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
     t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')]
   return <div className={'sol-chat'+(hub?' pa-conversation':'')} data-idle={idle}>
+    {hub?.pip?.(idle?'welcome':'chat')}
     {!hub&&<div className="sol-heading">
       <span className="sol-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
@@ -231,7 +251,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         </>}
       </div>)}
       {hub&&pending==='chat'&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
-      {pending&&<div role="status" className="sol-wait">{hub?<Pip motion="thinking"/>:<span/>}{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
+      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
     </div>

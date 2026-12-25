@@ -1,9 +1,10 @@
-import { useRef, type AnimationEvent, type MouseEvent, type PointerEvent } from 'react'
+import { Component, createRef, useRef, type AnimationEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ArrowRight, MonitorUp, Play } from 'lucide-react'
 import { workspace } from './agents'
 import { openDemoTab, plainClick } from './demoTab'
 import { useLanguage } from '../language'
 import { SharedAssistant } from '../SharedAssistant'
+import { Suggestions, type SuggestionProps } from './Suggestions'
 import { Pip } from '../recorder/workspace/Pip'
 import invoice from './invoice-demo.svg'
 import recorder from './skill-recorder.svg'
@@ -96,12 +97,54 @@ function finishPipMotion({ animationName, target }: AnimationEvent<HTMLDivElemen
   }
 }
 
-export function Welcome() {
+type PipMode = 'welcome' | 'suggestions' | 'chat'
+
+// Measure the visible position before React swaps the content. Only the wrapper
+// travels between views, leaving the bird's own flight and gestures running.
+class FlyingPip extends Component<{ mode: PipMode }> {
+  private anchor = createRef<HTMLSpanElement>()
+  private flight?: Animation
+
+  getSnapshotBeforeUpdate(previous: { mode: PipMode }) {
+    if (previous.mode === this.props.mode) return null
+    return this.anchor.current?.firstElementChild?.getBoundingClientRect() ?? null
+  }
+
+  componentDidUpdate(_: unknown, _state: unknown, before: DOMRect | null) {
+    const anchor = this.anchor.current
+    if (!anchor?.firstElementChild || !before) return
+    this.flight?.cancel()
+    const desk = anchor.closest('.pa-desk')
+    if (desk) desk.scrollTop = 0
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || anchor.closest('.studio.still')) return
+    const after = anchor.firstElementChild.getBoundingClientRect()
+    if (!after.width || !before.width) return
+    // Pip may be well to either side of the wrapper, mid-flight. Scale about
+    // its actual center so reversing a transition never moves it sideways.
+    const box = anchor.getBoundingClientRect()
+    anchor.style.transformOrigin = `${after.left - box.left + after.width / 2}px ${after.top - box.top + after.height / 2}px`
+    const dx = before.left - after.left + (before.width - after.width) / 2
+    const dy = before.top - after.top + (before.height - after.height) / 2
+    const scale = before.width / after.width
+    this.flight = anchor.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      { transform: 'none' },
+    ], { duration: Math.min(480, 190 + Math.hypot(dx, dy) * 2.5), easing: 'cubic-bezier(.2,.75,.26,1)' })
+  }
+
+  componentWillUnmount() { this.flight?.cancel() }
+
+  render() {
+    return <span className="pa-glide" ref={this.anchor}><Pip motion="greeting"/></span>
+  }
+}
+
+export function Welcome({ mode }: { mode?: PipMode }) {
   const { t } = useLanguage()
   return <div className="pa-greeting" onAnimationStart={chooseFlight} onAnimationIteration={chooseFlight}
     onAnimationEnd={finishPipMotion} onPointerOver={startlePip}>
-    <Pip motion="greeting"/>
-    <h1>{t('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</h1>
+    {mode ? <FlyingPip mode={mode}/> : <Pip motion="greeting"/>}
+    {(!mode || mode === 'welcome') && <h1>{t('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</h1>}
   </div>
 }
 
@@ -170,14 +213,18 @@ function Shortcuts({ openRecorder }: Actions) {
   </>
 }
 
-export function StudioAssistant({ dark, ...actions }: Actions & { dark: boolean }) {
+export function StudioAssistant({ dark, suggestions, feed, openPrompt, ...actions }:
+  Actions & { dark: boolean; suggestions: boolean; feed: SuggestionProps; openPrompt: () => void }) {
   const { t } = useLanguage()
   return <section className="pa-shell" data-tab="home" data-theme={dark ? 'dark' : 'light'}
     aria-label={t('Trợ lý', 'Assistant')}>
     <div className="pa-desk">
       <SharedAssistant view={{page:'assistant', section:t('Trang trợ lý', 'Assistant home')}}
         context={t('Trợ lý', 'Assistant')} adopt={() => actions.openRecorder('proposal')}
-        hub={{greeting:<Welcome/>, shortcuts:<Shortcuts {...actions}/>, tools:null, recent:null}}/>
+        hub={{pip:mode => <Welcome mode={mode}/>, shortcuts:<Shortcuts {...actions}/>, tools:null, recent:null,
+          suggestions: suggestions ? (compose, busy) =>
+            <Suggestions {...feed} busy={busy}
+              automate={prompt => { if (compose(prompt)) openPrompt() }} /> : undefined}}/>
     </div>
   </section>
 }

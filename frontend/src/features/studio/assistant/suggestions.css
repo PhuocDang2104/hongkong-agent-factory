@@ -1,0 +1,101 @@
+.work-window > .scene-views.pa-modes { margin-bottom: 4px }
+.studio .pa-modes .switch-mode button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
+.studio .pa-modes .switch-mode button { white-space: nowrap }
+.studio .pa-modes .switch-mode .pa-suggest-mode { position: relative; padding-inline-end: 24px }
+.pa-unread {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--primary); pointer-events: none;
+}
+.pa-suggest-mode .pa-unread { right: 10px; top: 50%; transform: translateY(-50%) }
+.studio .rail button[data-page="Assistant"] { position: relative }
+.rail .pa-unread {
+  left: calc(50% + 10px); top: max(4px, 50% - 22px);
+  width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--surface);
+}
+.pa-glide { display: block; width: fit-content; margin: 0 auto 14px; position: relative; z-index: 1 }
+.pa-conversation .pa-greeting .pa-glide svg.wk-pip { margin: 0 }
+/* Leave room above the bird for the three Zs outside its SVG viewBox. */
+.pa-desk .pa-conversation.pa-proactive { width: min(798px, 100%); align-self: flex-start; padding: 16px 26px 40px }
+.pa-conversation:is(.pa-proactive,[data-idle=false]) .pa-greeting { margin: 0; flex: none }
+.pa-conversation.pa-proactive .pa-glide { margin-bottom: 14px }
+.pa-conversation.pa-proactive .pa-glide svg.wk-pip { width: 56px; height: 56px; --pip-range: min(11vw, 72px) }
+.pa-conversation[data-idle=false] .pa-glide { margin: 14px auto 0 }
+.pa-conversation[data-idle=false] .pa-glide svg.wk-pip { width: 38px; height: 38px; --pip-range: 32px }
+.pa-conversation[data-idle=true]:has(.pa-glide) .sol-controls { order: -1 }
+.pa-suggestions {
+  color: var(--ink); font-size: 16px; line-height: 1.55; overflow-wrap: anywhere;
+}
+.pa-incoming { display: flex; align-items: flex-start; gap: 12px }
+.pa-incoming > svg.wk-pip { width: 34px; height: 34px; margin-top: 3px }
+.pa-incoming + .pa-incoming { margin-top: 16px }
+.pa-bubble {
+  min-width: 0; padding: 18px 22px; background: var(--surface); border: 1px solid var(--edge);
+  border-radius: 6px 22px 22px; box-shadow: var(--paper); text-wrap: pretty;
+}
+.pa-suggestions .pa-bubble h2 {
+  margin-bottom: 7px;
+  font-size: 17px; font-weight: 620; letter-spacing: -.025em; line-height: 1.4;
+}
+.pa-bubble p strong { display: inline; font-weight: 610 }
+.pa-bubble p + p { margin-top: 5px }
+.pa-suggestion-actions { margin-top: 12px; display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
+.pa-suggestions .pa-why {
+  display: flex; gap: 4px; align-items: center; color: var(--sub); background: none;
+  border: 0; font-size: 13px; font-weight: 500; padding: 0; min-height: 32px;
+}
+.pa-why svg { width: 15px; height: 15px }
+.pa-why[aria-expanded=true] svg { transform: rotate(180deg) }
+.pa-suggestions .pa-why:is(:hover,[aria-expanded=true]) { color: var(--ink) }
+.pa-evidence {
+  margin-top: 14px; padding: 2px 0 2px 16px; border-left: 2px solid var(--grip);
+  color: var(--ink); font-size: 15px; line-height: 1.55; scroll-margin-block: 18px;
+}
+.pa-evidence > p:first-child { font-weight: 520 }
+.pa-shell[data-tab] .pa-why:focus-visible { outline: 2px solid var(--grip); outline-offset: 3px; border-radius: 6px }
+.pa-shell[data-tab] .pa-why:focus:not(:focus-visible) { outline: none }
+.pa-evidence small { display: block; margin-top: 10px; font-size: 12px }
+.pa-suggestions .pa-automate {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 7px 14px; border: 1px solid var(--grip); border-radius: 99px;
+  color: var(--ink); background: var(--surface); font-size: 13px; font-weight: 520;
+}
+.pa-bubble .pa-automate:hover { background: var(--surface2); border-color: var(--sub) }
+.pa-automate svg { width: 15px; height: 15px }
+@media (max-width: 750px) {
+  .studio .pa-modes .switch-mode .pa-suggest-mode { padding-inline-end: 18px }
+  .pa-suggest-mode .pa-unread { right: 6px; width: 6px; height: 6px }
+  .work-window > .scene-views.pa-modes { margin-bottom: 14px }
+  .studio .pa-modes .switch-mode svg { display: block }
+  .pa-desk .pa-conversation.pa-proactive { padding: 14px 14px 32px }
+  .pa-conversation.pa-proactive .pa-glide svg.wk-pip { width: 42px; height: 42px }
+  .pa-conversation.pa-proactive .pa-glide { margin-bottom: 12px }
+  .pa-suggestions { font-size: 15px }
+  .pa-incoming { gap: 8px }
+  .pa-incoming > svg.wk-pip { width: 27px; height: 27px }
+  .pa-incoming + .pa-incoming { margin-top: 12px }
+  .pa-bubble { padding: 15px 16px; border-radius: 5px 18px 18px }
+  .pa-suggestions .pa-bubble h2 { font-size: 16px }
+  .pa-suggestions .pa-automate { min-height: 42px }
+  .pa-modes ~ .pa-shell .pa-conversation[data-idle=true] .sol-compose form textarea:not(:placeholder-shown) {
+    max-height: min(42dvh, 275px);
+  }
+}
+@media (max-width: 395px) {
+  .work-window > .scene-views.pa-modes { margin-left: 0 }
+  .studio .pa-modes .switch-mode button { font-size: 11.5px; padding-inline: 8px }
+  .pa-desk .pa-conversation.pa-proactive { padding-inline: 10px }
+  .pa-suggestion-actions { column-gap: 10px }
+}
+@media (max-width: 365px) {
+  .pa-incoming { position: relative }
+  .pa-incoming > svg.wk-pip { position: absolute; top: 11px; left: 13px }
+  .pa-suggestions .pa-bubble h2 { padding-left: 33px; min-height: 26px }
+}
+@media (max-height: 740px) {
+  .pa-conversation .pa-glide { margin-bottom: 5px }
+  .pa-conversation.pa-proactive .pa-glide svg.wk-pip { width: 36px; height: 36px }
+}
+@media (max-width: 700px) and (max-height: 740px) {
+  .pa-conversation[data-idle=true] .pa-greeting:has(.pa-glide) { margin-bottom: 14px }
+  .pa-conversation[data-idle=true] .pa-greeting:has(.pa-glide) h1 { font-size: 22px }
+}

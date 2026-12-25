@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Activity, Bell, CheckCheck, CircleCheck, ClipboardCheck, X } from 'lucide-react'
+import type { PipNotice } from './assistant/useSuggestionInbox'
+import { Pip } from './recorder/workspace/Pip'
 import { scoped } from './employee'
 import { useServer } from './enterprise'
 import { building, starter } from './factory'
@@ -8,8 +10,10 @@ import { agentName, jobName, runNotice, serverNotice, type NoticeCopy } from './
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
 
-type Props = {work:Workshop; ops:Operations; inspect:(id:string)=>void; activity:()=>void}
-type Notice = {at:number; title:NoticeCopy; text:NoticeCopy; review?:boolean; build?:boolean; open:()=>void}
+type Props = {work:Workshop; ops:Operations; inspect:(id:string)=>void; activity:()=>void; pip?:PipNotice & {open:()=>void}}
+type Notice = {at:number; title:NoticeCopy; text:NoticeCopy; review?:boolean; build?:boolean; open:()=>void; pip?:PipNotice}
+
+const isUnread = (item:Notice, seen:number) => item.pip?.unread ?? item.at > seen
 
 function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close:()=>void}) {
   const {language,vi,t} = useLanguage()
@@ -39,13 +43,15 @@ function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close
       return <div className="notification-day" key={date}>
         <h3 title={date}>{label}</h3>
         {group.map((item,i)=>{
-          const status = item.review ? 'review' : item.build ? 'ready' : 'activity'
+          const status = item.pip ? 'pip' : item.review ? 'review' : item.build ? 'ready' : 'activity'
           const Icon = item.review ? ClipboardCheck : item.build ? CircleCheck : Activity
-          const unread = item.at>seen
+          const unread = isUnread(item,seen)
           const time = clock.format(item.at)
           return <button className="notification-row" key={item.at+'-'+i} data-unread={unread}
             onClick={()=>{ close(); item.open() }}>
-            <span className="notification-symbol" data-status={status}><Icon aria-hidden="true"/></span>
+            <span className="notification-symbol" data-status={status}>
+              {item.pip ? <Pip motion="idle"/> : <Icon aria-hidden="true"/>}
+            </span>
             <span className="notification-copy"><b>{item.title[language]}</b><span>{item.text[language]}</span></span>
             <span className="notification-meta">
               <time dateTime={new Date(item.at).toISOString()} title={date+' · '+time}>{time}</time>
@@ -58,7 +64,7 @@ function NotificationFeed({items,seen,close}:{items:Notice[]; seen:number; close
   </div>
 }
 
-export function Notifications({work,ops,inspect,activity}:Props) {
+export function Notifications({work,ops,inspect,activity,pip}:Props) {
   const {t} = useLanguage()
   const server = useServer()
   const box = useRef<HTMLDivElement>(null)
@@ -77,6 +83,17 @@ export function Notifications({work,ops,inspect,activity}:Props) {
     return () => document.removeEventListener('pointerdown',outside)
   },[open])
   const items:Notice[] = []
+  if (pip) {
+    const {count, unread} = pip
+    items.push({
+      at:pip.at, pip, open:pip.open,
+      title:{
+        vi:unread ? `Pip có ${count} gợi ý mới cho bạn` : `${count} gợi ý từ Pip`,
+        en:`${count}${unread ? ' new' : ''} ${count === 1 ? 'suggestion' : 'suggestions'} from Pip`,
+      },
+      text:{vi:pip.summary,en:pip.summary},
+    })
+  }
   for (const desk of ops.desks) {
     const last = ops.records[desk.id]?.history[0]
     if (last) items.push({at:last.at, title:agentName(desk.session,desk.session.versions[desk.version-1]),
@@ -105,9 +122,10 @@ export function Notifications({work,ops,inspect,activity}:Props) {
     }
   }
   const latest = items.filter(item=>Number.isFinite(item.at)).sort((a,b)=>b.at-a.at).slice(0,10)
-  const unread = latest.filter(item=>item.at>seen).length
+  const unread = latest.filter(item=>isUnread(item,seen)).length
   function markRead() {
-    const at = latest[0]?.at ?? 0
+    if (pip?.unread) pip.markRead()
+    const at = Math.max(seen, latest.find(item=>!item.pip)?.at ?? 0)
     // The action disappears once all rows are read. Keep Escape inside the bell.
     trigger.current?.focus()
     mark(at)

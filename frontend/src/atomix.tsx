@@ -9,6 +9,13 @@ import './features/studio/workspace-theme.css'
 
 restoreSession()
 const params = new URLSearchParams(location.search)
+// Explicit sample links still go straight to suggestions.
+if (recorderEnabled && !recorderWorkspaceEnabled && params.get('view') === 'mirror' && params.get('sample') === '1') {
+  params.set('view', 'pa')
+  params.set('mode', 'suggestions')
+  params.delete('sample')
+  history.replaceState(history.state, '', '?' + params)
+}
 const root = document.getElementById('root')!
 // Public sites allow the walkthrough and its scratch tabs, without the saved-agent or teaching routes.
 const demo = recorderEnabled && !params.has('agent') &&

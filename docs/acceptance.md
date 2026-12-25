@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Tin nhắn chủ động của Pip · Bản local ngày 25/12/2026
+
+- **Trợ lý** nằm giữa **Agent** và **Kỹ năng**. Mỗi lần chọn **Trợ lý**, mục **Nhập yêu cầu** mở trước. Chọn **Gợi ý chủ động** để thấy hai tin nhắn mẫu, mỗi tin có ảnh Pip, tiêu đề và nút **Xem ví dụ**. Không có ô trả lời, tab Mirror hay bước phân tích. Tên file, nhóm Zalo, trang tính và số liệu trong ví dụ đều là giả lập.
+- Mỗi tin đều có nút **Tự động hóa việc này** (Automate this task). Nút mở đúng bản nháp ở **Nhập yêu cầu** để người dùng sửa và gửi. Trợ lý bỏ qua những việc cần thêm thông tin hoặc chưa có nội dung nháp.
+- Chấm xanh trên **Trợ lý** ở thanh điều hướng, chấm cạnh **Gợi ý chủ động** và thông báo gộp của Pip dùng chung trạng thái đã đọc. Mở **Nhập yêu cầu** vẫn giữ hai chấm. Chọn thông báo mở thẳng các gợi ý. Xem gợi ý chỉ xóa dấu chưa đọc của Pip. **Đọc tất cả** cũng xóa cả hai chấm. Tải lại trang vẫn giữ trạng thái đã xem của dữ liệu mẫu.
+- Tin nhắn và bản nháp mô tả agent tự theo dõi tin Zalo, cập nhật đúng dòng Excel và tự thêm hóa đơn mới sau khi kiểm tra trùng mã. Người dùng không cần dán dữ liệu. Bản local chưa kết nối Zalo hoặc ghi vào tệp thật.
+- Đổi chế độ liên tiếp vẫn giữ nội dung đang soạn. Pip bay từ vị trí hiện tại và dừng ở chế độ chọn sau cùng. Đã kiểm tra ba chữ Z khi ngủ, giao diện sáng và tối, tiếng Việt và tiếng Anh, màn hình 320 px, 390 px và desktop.
+- TypeScript, ESLint trên các tệp giao diện đã sửa và 318 kiểm thử frontend đều đạt. Đã chạy 9 kịch bản [gợi ý và thông báo](../tests/e2e/mirror-insights.spec.ts) và 2 kịch bản [màn hình chào và chuyển bản nháp sang Query](../tests/e2e/public-office.spec.ts) bằng Playwright local. Dữ liệu Studio và phản hồi chat được giả lập. Liên kết xem riêng từ tiện ích vẫn dùng bước xác nhận trước khi phân tích. Bản thử chỉ dùng bộ quy tắc cho bước này. Chưa gọi mô hình thật hay triển khai.
+
 ## Mirror trong Factory · 25/12/2026
 
 - Mở [Mirror](https://atoms-vnpt.duckdns.org/?view=mirror&lang=vi) hoặc [ca mẫu](https://atoms-vnpt.duckdns.org/?view=mirror&lang=vi&sample=1). Tab chỉ đọc ca hiện tại hoặc ca gần nhất còn lưu. Nút quản lý dẫn tới trang cài đặt để điều khiển ca. Console riêng không có tab này.

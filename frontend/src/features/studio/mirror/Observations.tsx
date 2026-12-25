@@ -2,6 +2,7 @@ import { ChevronRight, MessageSquare, MonitorDown, Puzzle, Table2 } from 'lucide
 import { useLanguage } from '../language'
 import type { Report, Status } from './bridge'
 import { capital, field, placeName, step } from './labels'
+import { sampleActivity } from './sampleActivity'
 
 // Same illustration as the Factory agent library, here showing a message-to-table example.
 export function ExampleFlow() {
@@ -55,20 +56,23 @@ export function Sources({ report, status }: { report: Report; status?: Status | 
   </div>
 }
 
-export function Evidence({ report }: { report: Report }) {
+export function Evidence({ report, sample }: { report: Report; sample: boolean }) {
   const { vi, t } = useLanguage()
   return <section className="mi-panel mi-evidence">
     <h3>{t('Chuỗi thao tác lặp', 'Repeated steps')}</h3>
     {report.patterns.length === 0 && <p>{t('Chưa thấy chuỗi thao tác nào lặp lại từ hai lần.', 'No sequence has repeated twice yet.')}</p>}
     {report.patterns.map(({ steps, count, cases, fields }, index) => {
       const ref = 'P' + (index + 1)
+      const path = sample ? sampleActivity(ref, vi) : undefined
       return <div className="mi-trace" tabIndex={-1} id={'mi-' + ref} key={ref}>
         <span className="mi-id">{ref}</span>
         <div>
           <div className="mi-steps">{steps.map((code, i) => <span key={i}>
             {i > 0 && <ChevronRight aria-hidden />}{capital(step(code, vi))}
           </span>)}</div>
-          {!!fields?.length && <small>{t('Loại ô', 'Fields')} · {fields.map(f => field(f, vi)).join(', ')}</small>}
+          {path && <small>{capital(path.from)} → {path.to}</small>}
+          {path?.mapping ? <small>{path.mapping.join(' · ')}</small> :
+            !!fields?.length && <small>{t('Loại ô', 'Fields')} · {fields.map(f => field(f, vi)).join(', ')}</small>}
           {cases > 0 && <small>{t(cases + ' hồ sơ có mã', cases + (cases === 1 ? ' identified case' : ' identified cases'))}</small>}
         </div>
         <strong>{count} {t('lần', 'times')}</strong>
@@ -78,9 +82,11 @@ export function Evidence({ report }: { report: Report }) {
       <h3>{t('Chuyển qua lại', 'Switching between places')}</h3>
       {report.switches.map(({ between, count }, index) => {
         const ref = 'S' + (index + 1)
+        const path = sample ? sampleActivity(ref, vi) : undefined
         return <div className="mi-trace" tabIndex={-1} id={'mi-' + ref} key={ref}>
           <span className="mi-id">{ref}</span>
-          <span>{between.map(k => placeName(k, vi)).join(' ↔ ')}</span>
+          <span>{between.map(k => placeName(k, vi)).join(' ↔ ')}
+            {path && <small>{capital(path.from)} ↔ {path.to}</small>}</span>
           <strong>{count} {t('lần', 'times')}</strong>
         </div>
       })}

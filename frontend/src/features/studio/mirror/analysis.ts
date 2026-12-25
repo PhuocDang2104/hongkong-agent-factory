@@ -6,8 +6,13 @@ type Aggregates = Pick<Report, 'steps' | 'tabs' | 'errors' | 'sites' | 'apps' | 
 export type Summary = Aggregates & { lang: 'vi' | 'en'; reviewed: true }
 export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
+  action?: 'extract' | 'tracker' | 'wait'
 }
 export type Analysis = { source: 'ai' | 'rules'; model: string | null; suggestions: Suggestion[] }
+
+export function canAutomate(item: Suggestion) {
+  return item.decision === 'create' && item.action !== 'wait' && !!item.prompt?.trim()
+}
 
 // Project nested objects as well. Never forward an extension message, even with a newer schema.
 function checked(ok: boolean) {
