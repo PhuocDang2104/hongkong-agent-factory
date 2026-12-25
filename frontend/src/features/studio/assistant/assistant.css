@@ -124,8 +124,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-conversation .pa-menu summary:hover,.pa-conversation .pa-menu[open] summary{background:var(--surface2)}
 .pa-conversation .sol-compose .lr-dictation{display:flex;align-items:center;justify-content:flex-end;gap:5px}
 .pa-conversation .lr-mic-review{flex:1;min-width:0}
-.pa-conversation .sol-compose .lr-dictation svg{width:21px;height:21px}
-.pa-conversation .lr-dictation button.lr-recording{background:var(--muted-danger);color:var(--danger)}
+.pa-conversation .sol-compose .lr-dictation button svg{width:21px;height:21px}
 .pa-conversation.sol-chat [role=alert]{color:var(--danger)}
 .pa-conversation.sol-chat .sol-compose .sol-send{width:40px;height:40px;border:0;padding:0}
 .pa-conversation.sol-chat :is(.sol-send,.sol-accept),.pa-listing .pa-list-title .ag-solid{

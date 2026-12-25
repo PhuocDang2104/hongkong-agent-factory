@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Ghi âm trong Pip · Kiểm tra local 25/12/2026
+
+- Khi bật mic, sóng âm chạy theo âm lượng và trở về đường chấm khi im lặng. Đồng hồ luôn hiện thời gian đã ghi và giới hạn 25 giây. Trong 5 giây cuối, thời gian đã ghi chuyển sang màu đỏ. Khi bật giảm chuyển động, các cột đã vẽ đứng yên.
+- Dùng mic giả lập trên Chrome với tiếng Việt và tiếng Anh, giao diện sáng và tối ở độ rộng 320, 390 và 1440 px. Đã thử hủy bằng nút và Escape, giữ bản nháp, từ chối quyền mic, dừng để nghe lại, tự dừng ở giới hạn và ghi qua MediaRecorder. Không gửi âm thanh trước khi chọn chép lời. Kiểm tra bước chỉnh lời bằng phản hồi mô phỏng.
+- Build cấu hình public, TypeScript, ESLint trên các tệp đã sửa trong frontend và 289 kiểm thử Vitest đều đạt. Chưa kiểm tra trên máy chủ dự án.
+
 ## Pip và demo đối soát hóa đơn · Kiểm tra giao diện 25/12/2026
 
 - Trong Studio công khai, **Xem demo** mở Workspace ở tab mới và giữ bản nháp tại Pip. Khi trình duyệt chặn tab, hộp thoại hướng dẫn cấp quyền và cho thử lại. Thẻ **Skill Recorder** có hình minh họa, mô tả và nút **Mở công cụ** ngay dưới demo. Người dùng vẫn ở trong Studio khi mở công cụ.

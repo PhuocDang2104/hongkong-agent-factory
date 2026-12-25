@@ -3,7 +3,7 @@ import { createCapture, shutdown } from './media'
 
 const RATE = 24000
 export const MAX_VOICE = 25
-export type Microphone = {stop:(discard?:boolean)=>void}
+export type Microphone = {stop:(discard?:boolean)=>void;stream:MediaStream;context?:AudioContext}
 
 export function pcmWave(chunks:ArrayBuffer[]) {
   const count=chunks.reduce((total,chunk)=>total+chunk.byteLength,0)
@@ -78,6 +78,6 @@ export async function microphone(cancelled:()=>boolean,receive:(clip:Blob)=>void
     stream.getAudioTracks()[0].onended=()=>stop()
     source.connect(recorder)
     recorder.connect(audio.destination)
-    return {stop}
+    return {stop,stream,context:audio}
   } catch (error) {release();throw error}
 }

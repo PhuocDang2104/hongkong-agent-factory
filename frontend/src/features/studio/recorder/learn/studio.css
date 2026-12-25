@@ -151,7 +151,7 @@ body:has(#root>.lr-app){margin:0;background:#f4f6fa}
 .lr-app .lr-mic-review textarea:focus-visible{outline:2px solid var(--primary)}
 .lr-app .lr-mic-review p{font-size:12px}
 .lr-app button.lr-heard{width:100%;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
-.lr-app .lr-hot,.lr-app button.lr-recording{color:#ac343b}
+.lr-app .lr-hot{color:#ac343b}
 .lr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:45vh;text-align:center}
 .lr-empty [role=status]{display:flex;align-items:center;gap:9px}
 .lr-empty progress{accent-color:var(--primary);width:60%}

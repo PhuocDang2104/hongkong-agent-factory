@@ -93,7 +93,6 @@
 .sol-heading .sol-home{display:grid;place-items:center;height:32px;width:32px;border-radius:9px;color:var(--hint)}
 .sol-home:hover{background:var(--pale)}
 .sol-chat:has(.wk-pip) .sol-spark{background:transparent}
-.sol-chat .lr-dictation button.lr-recording{color:#a32837;background:#ffebef}
 .sol-chat .lr-mic-review{padding:8px;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px}
 .sol-chat .lr-mic-review audio{max-width:100%;height:35px}
 .sol-chat .lr-mic-review textarea{max-width:100%}

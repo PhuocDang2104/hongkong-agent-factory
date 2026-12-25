@@ -1,0 +1,41 @@
+/* Keep the draft mounted and give its space to the live microphone. */
+:is(.sol-compose,.lr-assistant,.rec-compose) form:has(.lr-listening)>textarea,
+form>div:has(>.lr-listening)>:not(.lr-listening){display:none!important}
+
+.lr-dictation.lr-listening,
+.pa-conversation .sol-compose .lr-dictation.lr-listening{
+  container-type:inline-size;flex:1;min-width:0;display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px;color:var(--ink)
+}
+.lr-wave{
+  grid-column:1/-1;position:relative;display:grid;align-items:center;
+  height:48px;margin:0 5px;font-size:13px;color:var(--sub,var(--muted))
+}
+.pa-conversation[data-idle=true] .lr-wave{height:60px}
+.lr-wave[aria-hidden]{
+  color:var(--ink);background:radial-gradient(circle,currentColor 1px,transparent 1.4px) right center / 5px 4px repeat-x;
+  background-image:radial-gradient(circle,color-mix(in srgb,currentColor 24%,transparent) 1px,transparent 1.4px)
+}
+.lr-dictation .lr-wave svg.lr-wave-bars{width:100%;height:40px;display:block;stroke-width:2.6;overflow:hidden}
+.lr-voice-time{display:flex;align-items:center;gap:8px;font-size:13px;padding-left:5px}
+.lr-voice-time[data-active=true]::before{
+  content:'';width:8px;height:8px;border-radius:50%;background:#ef4444;flex:none
+}
+.lr-voice-time [role=timer]{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
+.lr-voice-time [role=timer] span{font-weight:450;color:var(--sub,var(--muted,#62646b))}
+.lr-voice-time[data-ending=true] [role=timer]{color:var(--danger,#b42332)}
+.lr-dictation.lr-listening button:is(.lr-discard,.lr-finish){
+  display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;
+  color:var(--ink);background:var(--surface2,#eff2f6)
+}
+.lr-dictation.lr-listening button.lr-finish{background:var(--ink);color:var(--surface,#fff)}
+.lr-dictation.lr-listening button:hover:enabled{filter:brightness(.91)}
+.lr-dictation.lr-listening button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lr-dictation.lr-listening button svg{width:21px;height:21px;stroke-width:2}
+@container (width<350px){
+  .lr-voice-time [role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lr-voice-time{gap:6px;padding-left:2px}
+}
+@media(max-height:510px){
+  .pa-conversation[data-idle=true] .lr-wave{height:44px}
+}
