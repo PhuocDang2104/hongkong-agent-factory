@@ -355,9 +355,9 @@ function reduce(s:State,a:Action):State{
 }
 export function transition(s:State,a:Action):State{
   if(s.demo==='watching'){
-    // Only the viewer can start the second part or replay from the handoff.
+    // Wait for the viewer to start part two. Restart is available after completion.
     if(next(s)==='another'){
-      if(a.kind!=='reset'&&!(a.kind==='do'&&a.op==='another'&&a.actor==='user'&&a.tab==='main'))return s
+      if(!(a.kind==='do'&&a.op==='another'&&a.actor==='user'&&a.tab==='main'))return s
     }else if(!(a.kind==='do'&&a.actor!=='user')&&!['planned','checked','error','retry'].includes(a.kind))return s
   }
   const state=reduce(s,a)

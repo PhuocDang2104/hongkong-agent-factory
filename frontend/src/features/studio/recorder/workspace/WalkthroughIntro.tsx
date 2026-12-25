@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet,Workflow} from 'lucide-react'
+import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet} from 'lucide-react'
 import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import {Pip} from './Pip'
 import {cue} from './story'
-import {signed,type Row} from './model'
+import type {Row} from './model'
 
 function useIntroDialog(){
   const modal=useRef<HTMLDialogElement>(null)
@@ -16,19 +16,29 @@ function useIntroDialog(){
   return modal
 }
 
-export function DemoComplete({row,href,close}:{row:Row;href:string;close:()=>void}){
-  const {t}=useLanguage()
+type CompleteProps={row:Row;steps:number;href:string;close:()=>void;restart:()=>void}
+export function DemoComplete({row,steps,href,close,restart}:CompleteProps){
+  const {t,vi}=useLanguage()
   const modal=useIntroDialog()
+  const invoice=<span>{row.invoice}</span>
+  const order=<span>{row.code}</span>
+  const higher=row.billed>row.amount
+  const amount=<strong>{Math.abs(row.delta).toLocaleString(t('vi-VN','en-US'))}{t(' ₫',' VND')}</strong>
   return <dialog ref={modal} className="wk-intro wk-handoff wk-complete" aria-labelledby="complete-title"
     aria-describedby="complete-note" onCancel={close}>
     <div className="demo-speaker"><Pip motion="idle"/>{t('Demo đã hoàn tất','Demo complete')}</div>
-    <h1 id="complete-title">{t('Xem cách agent đối soát hóa đơn?','See how the agent reconciled the invoice?')}</h1>
-    <p id="complete-note">{t(
-      `Agent đã ghi ${row.invoice} vào bảng với chênh lệch ${signed(row.delta)} ₫. Mở Canvas để xem từng bước xử lý hoặc ở lại bảng để tự do khám phá.`,
-      `The agent recorded ${row.invoice} with a difference of ${signed(row.delta)} VND. Open Canvas to inspect each step, or stay here to explore the workbook.`)}</p>
+    <h1 id="complete-title" tabIndex={-1}>{t('Pip đã học được cách bạn làm việc!','Pip learned how you work!')}</h1>
+    <p id="complete-note">{vi?
+      <>Pip làm theo {steps} bước bạn đã chỉ và {row.delta===0?
+        <>xác nhận hóa đơn {invoice} khớp với đơn mua {order}.</>:
+        <>phát hiện hóa đơn {invoice} {higher?'cao':'thấp'} hơn đơn mua {order} {amount}.</>}</>:
+      <>Pip followed your {steps} steps and {row.delta===0?
+        <>confirmed that invoice {invoice} matched order {order}.</>:
+        <>found that invoice {invoice} was {amount} {higher?'higher':'lower'} than order {order}.</>}</>}</p>
     <div className="agent-start">
-      <a className="wk-primary" href={href}><Workflow/>{t('Xem Canvas','View Canvas')}</a>
-      <button type="button" onClick={close}>{t('Tiếp tục khám phá','Keep exploring')}</button>
+      <a className="wk-primary" href={href}>{t('Xem Canvas','View Canvas')}<ArrowRight/></a>
+      <button type="button" className="complete-explore" onClick={close}>{t('Tiếp tục khám phá','Keep exploring')}</button>
+      <button type="button" className="complete-restart" onClick={restart}><RotateCcw/>{t('Xem lại từ đầu','Restart demo')}</button>
     </div>
   </dialog>
 }
@@ -44,7 +54,6 @@ export function AgentIntro({s,room}:Desk){
     <p id="agent-note">{story.body}</p>
     <div className="agent-start">
       <button type="button" className="wk-primary" onClick={()=>room.perform('another')}>{t('Bắt đầu','Start')}<ArrowRight/></button>
-      <button type="button" onClick={()=>room.send({kind:'reset'})}><RotateCcw/>{t('Xem lại từ đầu','Restart demo')}</button>
     </div>
   </dialog>
 }

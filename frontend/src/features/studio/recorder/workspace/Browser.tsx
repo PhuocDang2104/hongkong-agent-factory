@@ -141,7 +141,7 @@ export function Browser({s,room,open,children}:Props){
       <AppBody s={s} room={room} app={current}/>
       {s.teaching&&<TeachingHint s={s} room={room}/>}
     </div>
-    {canvas&&s.plan?.row&&<DemoComplete row={s.plan.row} href={canvas} close={()=>{
+    {canvas&&s.plan?.row&&<DemoComplete row={s.plan.row} steps={s.recipe.length} href={canvas} restart={()=>open('reset')} close={()=>{
       dismiss(true)
       requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.wk-player .guide-home')?.focus({preventScroll:true}))
     }}/>}

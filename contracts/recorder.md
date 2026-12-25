@@ -13,10 +13,13 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
   The walkthrough activates the same controls as the participant. A second message is processed using
   the demonstrated field bindings. The opening notice explains that both parts are view-only.
-  Keep app input locked through the handoff and final check. At the handoff, wait for Start
-  before requesting a plan. Offer Restart demo there and after completion. After verification,
-  open the same workbook for free exploration with PA available immediately. Offer the verified
-  agent's Canvas in a completion dialog on the owner tab only. Escape or Continue exploring leaves
+  Keep app input locked through the handoff and final check. Start is the only action at the
+  handoff. Wait for it before requesting a plan. Offer Restart demo only after completion.
+  After verification, open the same workbook for free exploration with PA available immediately.
+  On the owner tab only, summarize the workflow Pip learned and the verified invoice result
+  in a completion dialog with a link to Canvas. Restart demo in the dialog and in the
+  toolbar opens the same confirmation. Cancelling returns to the previous view.
+  Escape or Keep exploring in the completion dialog leaves
   the sheet interactive. The Results menu can reopen Canvas after dismissal. Do not show the
   dialog during manual sessions, challenges, detached tabs, failed checks or the first handoff.
 * GET /api/pa/learn/workspace/canvas/{run} uses the Recorder session and a verified run ID.

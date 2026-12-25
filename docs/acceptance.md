@@ -8,6 +8,13 @@
 - Lượt này tìm ra và sửa một lỗi: người chỉ dùng ứng dụng trên máy, không thao tác trên web, không thấy thời gian theo ứng dụng.
 - **Chưa chạy trên máy Windows thật.** Bộ cài Windows mới kiểm tra cú pháp bằng PowerShell trên Linux. Trang hướng dẫn ghi rõ đây là bản thử nghiệm.
 
+## Pip hoàn tất demo đối soát · 25/12/2026
+
+- Màn chuyển sang phần 2 chỉ có **Bắt đầu**. Hộp thoại cuối rộng tối đa 560 px. Một câu tóm tắt số bước Pip đã làm và kết quả đối chiếu hóa đơn với đơn mua. Nếu hai số tiền khác nhau, câu này nêu rõ hóa đơn cao hơn hay thấp hơn bao nhiêu và chỉ in đậm khoản chênh lệch.
+- **Xem Canvas** là nút chính, cạnh **Tiếp tục khám phá**. Nút **Xem lại từ đầu** trong hộp thoại và trên thanh công cụ dùng chung bước xác nhận.
+- Đã thử tại máy trên Chrome bằng API mô phỏng, rút ngắn thời gian chờ giữa các bước. Các lượt thử tiếng Việt và tiếng Anh ở 320, 390, 561, 1280 và 1440 px bao gồm kết quả khớp và chênh lệch hai chiều. Đã kiểm tra đích liên kết Canvas, phím Tab, Enter, Escape, hủy xác nhận và khởi động lại từ cả hai vị trí.
+- Sau khi đồng bộ main, build public, TypeScript, ESLint trên các tệp đã sửa trong frontend, 308 kiểm thử Vitest và 8 lượt thử giao diện trên Chrome đều đạt tại máy. Chưa kiểm thử trên máy chủ dự án.
+
 ## Nút Phiên mới trên màn hình chào của Pip · 25/12/2026
 
 - Màn hình chào ẩn **Phiên mới** kể cả khi có lịch sử hoặc đang nhập bản nháp. Người dùng vẫn mở được **Lịch sử trò chuyện**. Nút **Phiên mới** hiện khi gửi tin hoặc mở lại cuộc trò chuyện cũ.
