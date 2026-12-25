@@ -10,8 +10,8 @@ const docs = 'SmartReader'
 const social = 'vnSocial · Social Intelligence'
 const bot = 'SmartBot · Channels'
 export const vnptSkills = {
-  stt: ['Speech to Text – STT', 'Audio → Text', '#0877c4'],
-  tts: ['Text to Speech – TTS', 'Text → Voice', '#0877c4'],
+  stt: ['Speech to Text (STT)', 'Audio → Text', '#0877c4'],
+  tts: ['Text to Speech (TTS)', 'Text → Voice', '#0877c4'],
   conversationSummary: ['Conversation Summarization', 'STT + GenAI', '#0877c4'],
   ocr: ['OCR', 'Scan → Text', '#00897b'],
   informationExtraction: ['Information Extraction', 'Template → Fields', '#00897b'],

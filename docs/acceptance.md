@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Mô tả kỹ năng đọc tin và xử lý nội dung · 25/12/2026
+
+- Cập nhật hướng dẫn chọn chủ đề cho X, Facebook, LinkedIn, vnSocial và tin tức. Bảy kỹ năng xử lý dùng mô tả chung. Tên tiếng Anh của STT và TTS dùng ngoặc như tiếng Việt.
+- TypeScript, ESLint trên các tệp đã sửa và 347 kiểm thử frontend đều đạt. Đã kiểm tra 30 thẻ trong Chromium ở chiều rộng 320, 390, 1280 và 1370 px với cả hai ngôn ngữ. Kiểm tra giao diện dùng dữ liệu cục bộ, chưa xác minh việc truy cập trực tiếp các nguồn tin.
+
 ## Pip trên Canvas và hai demo Workspace · 25/12/2026
 
 - Gộp `codex/pip-canvas` tại `d1d0184` vào `main` tại `bb37062`. Xử lý xung đột ở Query, lịch sử hội thoại, trình chỉnh sửa Supplier và nhật ký nghiệm thu. Giữ ô soạn thảo cùng thanh công cụ chung của Studio. Pip tiếp tục cuộc trò chuyện theo dự án khi tạo agent. Chat trong hai demo vẫn tạm thời. Lịch sử Assistant chỉ giữ các cuộc trò chuyện chưa tạo agent trong 7 ngày kể từ lần hoạt động cuối.

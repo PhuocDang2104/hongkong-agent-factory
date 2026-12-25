@@ -72,7 +72,7 @@ function Detail({ item, work, saved, openQuery, addToSet, remove }: Pick<Props, 
       <section className="skill-explainer">
         <h3><Lightbulb aria-hidden="true" />{t('Cách sử dụng', 'How it works')}</h3>
         <p>{explanation}</p>
-        {isVnpt(base) && <small>{base === 'smartbotReply' || base === 'smartbotNotify'
+        {isVnpt(base) && base !== 'vnSocial' && <small>{base === 'smartbotReply' || base === 'smartbotNotify'
           ? t('Tin nhắn chỉ là bản nháp. SmartBot không gửi tin thật.', 'SmartBot only creates a draft. No message is sent.')
           : t('Bạn đang xem ví dụ với dữ liệu mẫu.', 'This preview uses sample data.')}</small>}
       </section>

@@ -44,6 +44,25 @@ describe('Skills/Tools and Query', () => {
     expect(skillGroups([], false, 'doc van ban va tep')[0].items).toContain('textInput')
   })
 
+  it('asks for a topic when reading social posts or news in either language', () => {
+    for (const skill of ['x', 'facebook', 'linkedin', 'rss', 'vnSocial'] as const) {
+      for (const vi of [false, true]) {
+        const { summary, explanation } = skillGuide(skill, vi)
+        expect(summary + ' ' + explanation).not.toMatch(/sample|paste|mẫu|dán/i)
+        expect(explanation).toMatch(vi ? /chủ đề|mô tả/ : /topic|describe/i)
+      }
+    }
+    expect(skillGroups([], false, 'Read news headlines')[0].items).toContain('rss')
+    expect(skillGroups([], false, 'Format headlines')[1].items).toContain('parse')
+  })
+
+  it('puts both voice abbreviations in parentheses in both languages', () => {
+    for (const vi of [false, true]) {
+      expect(libraryName('stt', vi)).toMatch(/\(STT\)$/)
+      expect(libraryName('tts', vi)).toMatch(/\(TTS\)$/)
+    }
+  })
+
   it('includes saved actions in order and explains what a copy does', () => {
     expect(skillGuide(recipe, true).explanation).toBe('Agent giữ các dòng chứa “robotics”, sắp xếp các dòng từ A đến Z rồi giữ 2 dòng đầu tiên.')
     const base = 'ocr' as const

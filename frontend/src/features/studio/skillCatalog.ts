@@ -14,15 +14,15 @@ const sections = [
 type BuiltIn = typeof sections[number][1][number]
 const tips: Record<BuiltIn, string> = {
   hitl: 'Pause after a task for human approval (HITL). Only approved input can continue to the next step.',
-  x: 'Read sample X posts, one per line. Edit the sample text in the inspector.',
-  facebook: 'Read sample Facebook posts with image annotations.',
-  linkedin: 'Read sample company updates and product announcements.',
-  rss: 'Start with sample feed items, each containing a topic and a title.',
+  x: skillGuide('x').summary,
+  facebook: skillGuide('facebook').summary,
+  linkedin: skillGuide('linkedin').summary,
+  rss: skillGuide('rss').summary,
   input: 'Provide your own sample rows, one per line.',
   imageInput: 'Read a PNG or JPEG on this device. Review the text before extracting a table.',
   textInput: 'Paste text or open a UTF-8 TXT or CSV file at Run. Pair with Extract & summarize.',
   tableReport: 'Extract a table and summary from reviewed text. Attach a short source excerpt to every row.',
-  vision: 'Read the demo labels attached to image posts. No images are uploaded.',
+  vision: skillGuide('vision').summary,
   extract: 'Strip hashtag symbols and collapse repeated spaces.',
   parse: 'Normalize the spacing around topic and title separators.',
   filter: 'Keep rows matching any of your comma-separated keywords.',
@@ -37,7 +37,7 @@ const tips: Record<BuiltIn, string> = {
   ocr: 'Read the sample text layer of a photo or scanned document.',
   informationExtraction: 'Extract case, invoice and transport details from a document template.',
   documentSummary: 'Summarize the key points of a document.',
-  vnSocial: 'Find trending topics in a sample vnSocial feed.',
+  vnSocial: skillGuide('vnSocial').summary,
   sentiment: 'Classify posts and comments as positive, neutral or negative.',
   smartbotIn: 'Import sample messages from Zalo, Facebook, Viber or Telegram.',
   smartbotRag: 'Answer questions using accessible policies or the TF-1041 sample. Cite the source or request a document ID.',
@@ -58,15 +58,15 @@ const namesVi: Record<Skill, string> = {
 
 const tipsVi: Record<BuiltIn, string> = {
   hitl: 'Dừng sau tác vụ để người dùng kiểm tra (HITL). Chỉ chuyển kết quả sang bước tiếp theo khi được duyệt.',
-  x: 'Đọc bài đăng mẫu trên X, mỗi dòng một bài. Sửa nội dung trong phần chi tiết.',
-  facebook: 'Đọc bài đăng mẫu trên Facebook kèm chú thích ảnh.',
-  linkedin: 'Đọc các cập nhật mẫu của doanh nghiệp và thông báo sản phẩm.',
-  rss: 'Đọc nguồn tin mẫu gồm chủ đề và tiêu đề của từng tin.',
+  x: skillGuide('x', true).summary,
+  facebook: skillGuide('facebook', true).summary,
+  linkedin: skillGuide('linkedin', true).summary,
+  rss: skillGuide('rss', true).summary,
   input: 'Nhập dữ liệu mẫu, mỗi dòng một mục.',
   imageInput: 'Đọc ảnh PNG hoặc JPEG trên máy và kiểm tra văn bản trước khi lập bảng.',
   textInput: 'Dán văn bản hoặc mở TXT, CSV mã hóa UTF-8 khi chạy. Kết nối với Trích xuất và tóm tắt.',
   tableReport: 'Lập bảng, tóm tắt từ văn bản đã kiểm tra và trích dẫn nguồn cho từng dòng.',
-  vision: 'Đọc nhãn mẫu gắn với bài đăng có ảnh. Ảnh không được tải lên.',
+  vision: skillGuide('vision', true).summary,
   extract: 'Xóa dấu thăng và khoảng trắng thừa.',
   parse: 'Chuẩn hóa khoảng cách giữa chủ đề và tiêu đề.',
   filter: 'Giữ các dòng chứa ít nhất một từ khóa trong danh sách phân cách bằng dấu phẩy.',
@@ -81,7 +81,7 @@ const tipsVi: Record<BuiltIn, string> = {
   ocr: 'Đọc lớp văn bản mẫu trong ảnh chụp hoặc tài liệu quét.',
   informationExtraction: 'Bóc tách thông tin hồ sơ, hóa đơn và chứng từ vận tải theo mẫu.',
   documentSummary: 'Tóm tắt các ý chính của tài liệu.',
-  vnSocial: 'Tìm chủ đề thịnh hành từ nguồn dữ liệu mẫu của vnSocial.',
+  vnSocial: skillGuide('vnSocial', true).summary,
   sentiment: 'Phân loại bài đăng và bình luận theo cảm xúc tích cực, trung lập hoặc tiêu cực.',
   smartbotIn: 'Đưa tin nhắn mẫu từ Zalo, Facebook, Viber hoặc Telegram vào quy trình.',
   smartbotRag: 'Tra cứu quy định được phép xem hoặc hồ sơ mẫu TF-1041. Trả lời kèm nguồn hoặc yêu cầu mã tài liệu.',
@@ -123,10 +123,22 @@ export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typ
   ? a === b
   : a.name === b.name && a.base === b.base && JSON.stringify(a.steps) === JSON.stringify(b.steps)
 
+const formerTitles: Partial<Record<BuiltIn, string>> = {
+  facebook: 'Đọc bài đăng Facebook',
+  linkedin: 'Read LinkedIn updates Đọc tin trên LinkedIn',
+  rss: 'Read news headlines Đọc tiêu đề tin tức',
+  extract: 'Dọn văn bản',
+  parse: 'Format headlines Định dạng tiêu đề tin',
+  limit: 'Keep the first few items Giới hạn số mục',
+  stt: 'Speech to Text – STT',
+  tts: 'Text to Speech – TTS',
+}
+
 export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
   const query = clean(search.trim())
   function matches(item: Tool) {
     if (!query) return true
+    if (typeof item === 'string' && clean(formerTitles[item] ?? '').includes(query)) return true
     return [false, true].some(vi => {
       const guide = skillGuide(item, vi)
       return clean([pickName(item, vi), skillSummary(item, vi), guide.title, guide.summary].join(' ')).includes(query)
