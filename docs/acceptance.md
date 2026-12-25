@@ -14,6 +14,12 @@
 - Sau khi thử lại bằng bảng mẫu, đã áp dụng thao tác lấy ba dòng đầu. Hủy yêu cầu bỏ bản ghi vẫn giữ bước này. Sau khi dừng ghi, sửa ghi chú tự bỏ chọn ô đồng ý gửi. Khi xác nhận bỏ bản ghi ở bước xem lại, Recorder quay về màn hình chính.
 - Đã bổ sung kiểm tra hồi quy trong `tests/e2e/public-office.spec.ts`. ESLint và kiểm tra cú pháp CSS đều đạt. Khi kiểm tra thêm kiểu dữ liệu của các bài thử, TypeScript báo lỗi có sẵn ở phép đo `offsetWidth` của nút Google. Chưa thử phân tích bằng AI trên bản xem trước.
 
+## Căn chỉnh nút đăng nhập · Kiểm tra local 25/12/2026
+
+- Hai lựa chọn Google và Microsoft dùng chung chiều rộng với biểu mẫu, tối đa 400 px. Cả hai cao 40 px và cách nhau 10 px. Microsoft vẫn bị khóa và có nhãn “Sắp có”.
+- Lời nhắc về workspace dùng chung và dữ liệu mẫu nằm ngay dưới tiêu đề ở cả hai ngôn ngữ. Dưới hai nút chỉ giữ liên kết quyền riêng tư khi Google khả dụng.
+- Đã kiểm tra 78 trường hợp trên Chrome với hai ngôn ngữ, 13 kích thước từ 320 đến 1920 px và ba trạng thái của Google. Bản xem trước mô phỏng kích thước nút Google. Chưa kiểm tra giao diện này với tài khoản thật.
+
 ## Đăng nhập bằng Google · Kiểm tra trước phát hành 25/12/2026
 
 - Trang `/login` dùng nút của Google. Máy chủ kiểm chữ ký, đơn vị phát hành, client, hạn dùng và mã chống dùng lại của từng trình duyệt, rồi cấp phiên cho workspace demo dùng chung của Trần Minh An. Không lưu mã Google, tên hay email. Tên chỉ hiện trong tab đang mở. Xem [hợp đồng](../contracts/atomix.md#google-sign-in).
