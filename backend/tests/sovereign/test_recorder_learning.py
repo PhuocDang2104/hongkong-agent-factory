@@ -470,7 +470,7 @@ def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch):
     def explain(data, invoke):
         assert "test@example.org" not in str(data["conversation"])
         valid = {"stage": "ready", "choices": [], "brief": "Create a manual tracker.", "reply": "Review this."}
-        for invalid in ({"brief": ""}, {"brief": "x" * 701}, {"choices": ["auto"]}, {"stage": "clarify"},
+        for invalid in ({"brief": ""}, {"brief": "x" * 12001}, {"choices": ["auto"]}, {"stage": "clarify"},
                         {"stage": "clarify", "brief": "", "choices": ["A", "a"]},
                         {"brief": "Use test@example.org."}, {"desk": "wrong"}, {"approve": True}):
             assert "error" in invoke("prepare_query", {**valid, **invalid})

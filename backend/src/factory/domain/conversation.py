@@ -40,7 +40,7 @@ class Discovery(Strict):
     """One question or a plain-language brief. Neither has authority to create a project."""
     stage: Literal["clarify", "ready"]
     choices: list[Annotated[str, Field(min_length=1, max_length=96)]] = Field(max_length=3)
-    brief: str = Field(max_length=700)
+    brief: str = Field(max_length=12000)
 
     @model_validator(mode="after")
     def consistent(self):
@@ -57,7 +57,7 @@ class QueryTurn(Discovery):
 
 
 # A prepared request lists every manual step, so it is longer than a typed message.
-MESSAGE = 4000
+MESSAGE = 12000
 
 
 class Exchange(Strict):
@@ -70,7 +70,8 @@ class Chat(Strict):
     message: str = Field(min_length=1, max_length=MESSAGE)
     locale: Literal["vi", "en"]
     view: View
-    history: list[Exchange] = Field(default_factory=list, max_length=12)
+    history: list[Exchange] = Field(default_factory=list, max_length=30)
+    memory_summary: str = Field(default="", max_length=2400)
     preferences: list[str] = Field(default_factory=list, max_length=12)
 
 

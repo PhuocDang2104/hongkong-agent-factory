@@ -377,7 +377,21 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         if(after.positions)changes.supplierPositions=after.positions
       }else{
         if(!canvas?.current||canvas.current.id!==id)throw Error(stale)
+        const recipe=change.edits?.find(e=>e.recipe)?.recipe
+        if(recipe){
+          const library=readRecipes()
+          const duplicate=library.find(item=>!item.base&&equal(item.steps,recipe.steps))
+          if(duplicate){
+            for(const n of after.graph.nodes)if(n.data.recipe===recipe)n.data={...n.data,label:duplicate.name,recipe:duplicate}
+          }else{
+            changes.recipes=updateLibrary(library,recipe)
+          }
+        }
         canvas.current.apply(after.graph)
+        if(!store&&changes.recipes){
+          localStorage.setItem(recipeKey,JSON.stringify(changes.recipes))
+          storeRecipes(changes.recipes as Recipe[])
+        }
         changes['flow:'+id]=after.graph
       }
       const saved=recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
@@ -517,11 +531,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (!account && !run.revision && (fromPA || pending?.kind==='proposal')) {
       // Guest Query previews a local definition. It has no access to shared Studio data.
       // The local composer reads one short message. A longer brief starts with its goal and steps.
-      const plan = query(prompt.slice(0,700),pending?.spec)
+      const plan = query(prompt.slice(0,12000),pending?.spec)
       if (!plan.draft) return clarify(plan.text,pending)
       return clarify(t('Đây là bản xem trước trên dữ liệu mẫu. Bạn muốn đổi gì trước khi tạo agent?',
         'Here is a local preview with sample data. Would you like to change anything before building?'),
-        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt.slice(0,700),spec:plan.draft})
+        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt.slice(0,12000),spec:plan.draft})
     }
     const launching = policyRequest(prompt) && (!run.revision || fresh || start)
     const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)
@@ -668,7 +682,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const t=(vn:string,en:string)=>vi?vn:en
     async function submit(){
       if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
-      const result=await buildPipProject(request,vi,signal)
+      const library=readRecipes()
+      const result=await buildPipProject(request,vi,signal,library)
       if(!current())return
       if('clarify' in result){setBuildError(result.clarify);return}
       if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
@@ -676,13 +691,17 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       const prior=saved.sessions.find(s=>s.id===id&&s.versions.length)
       const next=prior??result.session
       if(!prior){
+        if(result.created.length&&!equal(library,readRecipes()))throw Error('409')
+        const updated=result.created.reduce((items,recipe)=>updateLibrary(items,recipe),library)
         if(account){
-          if(!await account.write({['session:'+id]:next}))throw Error('409')
+          if(!await account.write({['session:'+id]:next,...(result.created.length?{recipes:updated}:{})}))throw Error('409')
         }else{
+          if(result.created.length)localStorage.setItem(recipeKey,JSON.stringify(updated))
           localStorage.setItem(storageKey,JSON.stringify({
             sessions:[next,...saved.sessions.filter(s=>s.id!==id)],current:id,version:1,
           }))
         }
+        if(result.created.length&&current())storeRecipes(updated)
       }
       if(key!==conversationKey())return
       attachProjectChats(new Set([id]))

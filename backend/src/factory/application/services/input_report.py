@@ -32,7 +32,7 @@ def prepare_report(items, body: ReportRequest):
     columns = [mask(f["name"]) for f in version["spec"]["fields"]]
     if not 1 <= len(columns) <= 14 or not body.text.strip():
         return None
-    return {"columns": columns, "purpose": mask(version["request"][:700]), "language": body.lang,
+    return {"columns": columns, "purpose": mask(version["request"][:12000]), "language": body.lang,
             "source": mask_source(body.text.strip())}
 
 

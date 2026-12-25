@@ -45,7 +45,7 @@ live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
 conversation = pa_conversation(learning, agents)
-projects = pip_projects(learning)
+projects = pip_projects(learning, conversation)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -72,7 +72,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 315_000, "/api/pa/learn/project/chat": 48_000,
+        limit = {"/api/pa/learn/chat": 640_000, "/api/pa/learn/project/chat": 480_000,
+                 "/api/pa/learn/project": 480_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
@@ -252,7 +253,7 @@ if not PUBLIC:
 
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: Chat):
-    return conversation.reply(session, body)
+    return projects.discuss(session, body)
 
 
 @app.post("/api/pa/learn/project")

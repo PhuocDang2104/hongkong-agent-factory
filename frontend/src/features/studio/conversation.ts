@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
-import {preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
+import {maskLocal} from './supplier/privacy'
+import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -26,7 +27,7 @@ type Response = {
   memory:Note|null;proposal:Offer|null;discovery?:Discovery|null
 }
 export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string}
-type Thread = {id:string;turns:ChatTurn[];updatedAt:number}
+type Thread = {id:string;turns:ChatTurn[];updatedAt:number;summary?:string}
 type Library = {selected:string;threads:Thread[];notes:string[]}
 const week=7*24*60*60*1000
 const blank=():Thread=>({id:crypto.randomUUID(),turns:[],updatedAt:Date.now()})
@@ -84,7 +85,7 @@ function load(key:string):Library {
   return fresh()
 }
 
-type Exchange=Pick<ChatTurn,'user'|'reply'|'id'>
+type Exchange=Pick<ChatTurn,'user'|'reply'|'id'>&{summary?:string}
 const projectKey=(id:string)=>scoped('atoms.pip.project.'+id)
 export function projectChat(id:string):Exchange[]{
   try {
@@ -103,7 +104,7 @@ export function attachProjectChats(ids:Set<string>){
     const id=thread.turns.find(turn=>turn.project)?.project??thread.id
     if(!ids.has(id)||!thread.turns.length)return true
     try {
-      const messages=thread.turns.map(({id,user,reply})=>({id,user,reply}))
+      const messages=thread.turns.map(({id,user,reply},i)=>({id,user,reply,summary:i?undefined:thread.summary}))
       localStorage.setItem(projectKey(id),JSON.stringify(messages))
       return false
     }catch{return true}
@@ -140,11 +141,24 @@ export function watchChatExpiry(){
 }
 
 // Matches MESSAGE in domain/conversation.py.
-export const messageLimit = 4000
+export const messageLimit = briefLimit
+
+// Compact older user decisions, keeping the initial goal and the latest corrections.
+// Scoped to this private thread. Never put pre-creation history in shared session writes.
+export function summarizeMemory(earlier:string, messages:string[]){
+  const items=[...maskLocal(earlier).split('\n'),...messages.map(m=>maskLocal(m).replace(/\s+/g,' ').trim().slice(0,180))]
+    .filter(Boolean)
+  return (items.length>12?[items[0],...items.slice(-11)]:items).join('\n').slice(0,2400)
+}
+
+export function projectMemory(id:string){
+  return projectChat(id)[0]?.summary??load(conversationKey()).threads.find(t=>t.id===id)?.summary??''
+}
 
 export function historyForModel(turns:ChatTurn[],discovery=false){
-  return turns.slice(-12).map(({user,reply,discovery:spec})=>({
-    user,assistant:reply.slice(0,2400),...(discovery&&spec?{discovery:spec}:{})
+  return turns.slice(-30).map(({user,reply,discovery:spec},i,recent)=>({
+    user:user.slice(0,i===recent.length-1?briefLimit:1200),assistant:reply.slice(0,2400),
+    ...(discovery&&spec?{discovery:{...spec,brief:spec.brief.slice(0,i===recent.length-1?briefLimit:1200)}}:{})
   }))
 }
 
@@ -221,7 +235,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     switchTo({...lib,selected:rest[0].id,threads:rest})
   }
   function change(turns:ChatTurn[],notes=lib.notes) {
-    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-40),updatedAt:Date.now()},
+    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-40),updatedAt:Date.now(),
+      summary:summarizeMemory(thread.summary??'',turns.slice(0,-40).map(t=>t.user))},
       ...lib.threads.filter(x=>x.id!==thread.id)]})
   }
   function remember(turn:ChatTurn,yes:boolean){
@@ -258,6 +273,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         message,locale:language,view:{...view,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history:historyForModel(turns,view.discovery),
+        memory_summary:summarizeMemory(thread.summary??'',turns.slice(0,-30).map(t=>t.user)),
       },signal)
       if(signal.aborted||key!==conversationKey())return
       if(demo)answer.memory=null

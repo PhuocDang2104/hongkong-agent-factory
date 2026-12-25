@@ -2334,3 +2334,47 @@ Lệnh `bash scripts/vnpt-remote benchmark` hoàn tất hai bài đo trong 2,1 p
 ## Phát hành và quay lui
 
 Sau khi hạ tầng staging có đủ điều kiện và các điểm chặn phát hành được xử lý, dùng `make vnpt-release` từ bản Git sạch. Lệnh gộp kiểm tra lại chính revision cần phát hành. Lệnh quay lui là `make vnpt-rollback RELEASE=<SHA-staging-đã-xác-minh>`. Không có SHA staging đủ điều kiện hiện nay. Revision `831b3aa1aa852e2fff31d2c7afaf9810eaa69800` chỉ là mốc của [diễn tập QA](runbooks/rollback.md). Không sử dụng revision QA để đổi route staging.
+
+<a id="pip-factory-dag"></a>
+
+## Pip và Agentic Factory · 26/12/2026
+
+[Thiết kế và sơ đồ Mermaid](pip-factory.md) · Nhánh `feat/pip-factory-dag` · Nền `83354e2`
+
+Kiểm tra trong thư mục QA riêng trên `phuoc-web-vm`. Trình duyệt nạp bản build của nhánh và gọi dịch vụ Pip trong container riêng. Các API Studio dùng tài khoản thử nghiệm với mã sandbox riêng cho mỗi bài. Chỉ dùng dữ liệu tổng hợp. Không đổi route hay bản phát hành production.
+
+### Kết quả
+
+| Phạm vi | Kết quả | Điều kiện kiểm tra |
+| --- | ---: | --- |
+| [Tạo agent từ tình huống thường ngày](../scripts/benchmark-new-agent.py) | 12/12 | Nhận đúng các skill yêu cầu, tới `TESTED`. Gửi lại cùng yêu cầu trả cùng kết quả và không gọi thêm model. |
+| [Pip và Factory với model thật](../scripts/benchmark-pip-factory.py) | 8/8 | Bốn bản dựng, thảo luận tự nhiên, yêu cầu mơ hồ, yêu cầu cấm JPEG và một cuộc trao đổi hai lượt để sửa Canvas. |
+| [Thực thi đồ thị do model sinh](../frontend/tests/pip-runtime.test.ts) | 5/5 | Kiểm tra tập đồ thị và chạy bốn đồ thị vừa sinh bằng chính bộ thực thi của Studio. Kiểm tra tên trên bảng xếp hạng và đầu ra trước, sau duyệt. |
+| [Playwright trên cloud](../tests/e2e/procurement-agents.spec.ts) | 3/3 | Chạy lặp hai agent mẫu, xem Tracker, tạo báo cáo CSV rồi chạy hai lần, lưu và mở lại skill mới, từ chối và duyệt ở hai lượt chạy riêng. Kiểm tra lại nút Revise trên bản build cuối xác nhận nút mở Pip và chưa trả kết quả. |
+| Frontend | 377/377 | 41 tệp Vitest. TypeScript, ESLint và build Vite đều đạt. |
+| Backend | 346/347 | Ruff đạt. Bộ `test_recorder*.py` và `tests/contract` còn một kiểm tra kiến trúc thất bại ở cả nhánh và bản gốc. |
+
+**Lỗi có sẵn** · [test_dependencies](../backend/tests/contract/test_api.py) chỉ chấp nhận thư viện chuẩn và một số import nội bộ. Trên cả `83354e2` và nhánh này, kiểm tra dừng tại `domain/saved_agents.py` do import `pydantic`. Đối chiếu toàn bộ cặp tệp và import tuyệt đối theo tiêu chí đó cho kết quả 68 cặp ở mỗi bản, không phát sinh cặp mới. Giữ nguyên bài kiểm tra.
+
+### Đánh giá hành vi
+
+- **Supplier Pulse** có 10 node, 11 cạnh. Ba nguồn Apify từ trang huấn luyện trả 8 bài của 6 nhà cung cấp. Tóm tắt, cảm xúc và kiểm chứng nguồn cùng dùng một tập bài. Ghép theo đường dẫn để việc sắp xếp lại không làm sai nguồn.
+- **Call Review** có 9 node, 11 cạnh. Trên 8 cuộc gọi tổng hợp, bốn nhánh tạo tóm tắt, cảm xúc, kiểm chứng và điểm huấn luyện. Từ chối mã bản ghi trùng nhưng lời thoại khác nhau. Điểm dựa trên bốn hành vi kiểm chứng được.
+- **Tự tạo skill** thành công sau một lượt sửa kế hoạch cho RSS. `Clean Feed` bỏ dấu #, chuyển chữ hoa, loại trùng và sắp xếp. Trên Canvas, một yêu cầu chỉnh sửa riêng tạo đề xuất hai phép xử lý sau RSS. Việc thêm skill mới cần xác nhận. Kiểm thử tự động kiểm tra dùng lại skill có cùng quy tắc, chặn lệnh ngoài tập được phép và ngăn ghi đè cùng tên.
+- **Hội thoại** giải thích đúng khác biệt giữa phản hồi tích cực và việc hẹn giờ gọi lại. Pip hỏi rõ nghĩa của “chậm” trước khi tạo agent. Đọc ảnh PNG được chấp nhận. Nếu bắt buộc chặn JPEG, Pip giải thích giới hạn của bộ chọn tệp và hỏi lại.
+- **Giới hạn** · Danh mục Neo4j chỉ cấp các trích đoạn chính sách, schema và quan hệ được phép. Truy xuất dùng đặc trưng token và trigram 256 chiều trên máy. VNPT là các skill mô phỏng. Apify đọc trang mẫu được phép và có thể trả bản lưu gần nhất. Không kiểm thử dữ liệu ngân hàng thật.
+
+### Chi phí xử lý và khả năng tái lập
+
+Trong quá trình chỉnh sửa, ba lượt chạy liên tiếp của bộ 12 tình huống đạt **8/12 → 10/12 → 12/12**. Đã sửa cách hiểu định dạng đầu vào, điều kiện lọc cột trạng thái, giới hạn mặc định và thời điểm duyệt báo cáo. Lượt cuối có một câu hỏi bổ sung về cách tìm kiếm RSS. Bộ thử đánh giá cả tiếng Việt và tiếng Anh. Kết quả ghi nhận cho lần chạy này, có thể thay đổi theo phản hồi của model.
+
+| Lượt tạo với `gpt-6.2-sol` | Token vào và ra | Số lần lập kế hoạch |
+| --- | ---: | ---: |
+| Supplier Pulse | 11.523 | 1 |
+| Call Review | 11.576 | 1 |
+| Clean Feed và bước duyệt | 15.246 | 2 |
+| RSS và Facebook, tách hai nhánh rồi duyệt | 14.808 | 2 |
+
+Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bình **10.737 token/agent**, trung vị **8,13 giây** từ câu đầu đến phản hồi dựng. Số liệu bao gồm hỏi đáp, lập kế hoạch và đánh giá, có tính token đầu vào đã cache. Không tính thời gian chờ người duyệt hoặc chi phí chạy agent sau khi tạo.
+
+Để chạy lại trên VM, dùng hai script benchmark trong container QA của Pip với catalog huấn luyện và khóa model được mount chỉ đọc. Chuyển JSONL từ `benchmark-pip-factory.py` sang container frontend dưới dạng tệp chỉ đọc. Đặt `PIP_FACTORY_RESULTS` bằng đường dẫn tệp và chạy `pnpm exec vitest run tests/pip-runtime.test.ts`. Bằng chứng cục bộ trên VM ở `qa/factory-plan-s1lb` gồm `bench5`, `live7.jsonl`, `bridge1`, `pw3log`, `pw4log`, `web7`, `broad3`, `baseline-log` và ảnh trong `shots/`. Cả ba khối Mermaid đã được kiểm tra bằng `beautiful-mermaid`.

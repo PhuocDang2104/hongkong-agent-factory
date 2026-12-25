@@ -17,6 +17,21 @@ export const recordingLines = (rows:Recording[]) => rows.map(r =>
   [r.reference,r.topic,r.playable?'wav':'text',r.transcript].join(' | '))
 const call = /^(SR-\d{3}) \| ([^|]+) \| (wav|text) \| (.+)$/
 const post = /^(X|Facebook|LinkedIn) \| ([A-Z]{2,5}-\d{3}) \| ([^|]+) \| ([^|]+) \| (?:https:\/\/atoms-vnpt\.duckdns\.org)?(\/tenders\.html#post-\d{1,3})$/
+// Stable identity across branches. Conflicting evidence must never be ranked by last-write wins.
+export function verifiedRows(rows:string[], calls:boolean){
+  const seen=new Map<string,string>()
+  for(const row of rows){
+    const match=(calls?call:post).exec(row)
+    if(!match || !match[4].trim() || !match[calls?2:3].trim())
+      throw Error(calls?'Invalid call transcript or reference.':'Invalid supplier post or source link.')
+    const key=match[calls?1:5]
+    const canonical=calls?row:row.replace('https://atoms-vnpt.duckdns.org/tenders.html#','/tenders.html#')
+    if(seen.has(key)&&seen.get(key)!==canonical)throw Error('Conflicting evidence for '+key)
+    seen.set(key,canonical)
+  }
+  return [...seen.values()]
+}
+
 export function transcribe(ids:string[], recordings:string[]) {
   const index = new Set(ids)
   return recordings.filter(row=>index.has(row.split(' | ')[0]))
@@ -66,7 +81,10 @@ function lookup(rows:string[], prefix:string) {
   const data=new Map<string,string>()
   for (const row of rows) {
     const [tag,key,value]=row.split(' | ')
-    if(tag===prefix && key && value) data.set(key,value)
+    if(tag===prefix && key && value){
+      if(data.has(key)&&data.get(key)!==value)throw Error('Conflicting '+prefix+' evidence for '+key)
+      data.set(key,value)
+    }
   }
   return (id:string)=>{
     const value=data.get(id)
@@ -78,7 +96,21 @@ type Mention = {platform:string; path:string; summary:string; tone:string; refer
 type SupplierRank = {type:'supplier'; name:string; mentions:Mention[]; score:number}
 type CallRank = {type:'call'; name:string; topic:string; tone:string; summary:string; flags:string; playable:boolean; score:number}
 export type Rank = SupplierRank | CallRank
-export function rankRows(rows:string[], calls:boolean) {
+export function rankRows(rows:string[], calls:boolean, verified?:string[]) {
+  if(verified){
+    const evidence=verifiedRows(verified,calls)
+    const ids=new Set(evidence.map(row=>(calls?call:post).exec(row)![calls?1:5]))
+    if(calls){
+      const actual=new Set(rows)
+      if(scoreCalls(evidence).some(check=>!actual.has(check)))
+        throw Error('Coaching scores do not match the transcript evidence.')
+    }
+    for(const tag of calls?['Checks','Brief','Tone']:['Brief','Tone']){
+      const keys=rows.filter(r=>r.startsWith(tag+' | ')).map(r=>r.split(' | ')[1])
+      if(keys.length!==ids.size||new Set(keys).size!==ids.size||keys.some(id=>!ids.has(id)))
+        throw Error('Check '+tag+' evidence before ranking.')
+    }
+  }
   const tone=lookup(rows,'Tone'), brief=lookup(rows,'Brief'), flags=lookup(rows,'Checks')
   const suppliers=new Map<string,SupplierRank>()
   const clips=new Map<string,CallRank>()

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { needsConfirmation } from '../src/features/studio/collaboration/commands'
 import { compileEdits, type Edit } from '../src/features/studio/canvasEdits'
 import { selectFeed, readRank, rankRows, recordingLines, coachingExample } from '../src/features/studio/ranking'
 import { block, wire, evaluate, requireApproval, checkGraph } from '../src/features/studio/pipeline'
@@ -97,7 +98,7 @@ it('suggests the first concrete missed step, with no corrective script for compl
   expect(coachingExample('1110',false)).toContain('next step')
 })
 it('scores handling independently from sentiment and keeps call identities across all branches',()=>{
-  expect(checkGraph(calls)).toHaveLength(8)
+  expect(checkGraph(calls)).toHaveLength(9)
   const result=evaluate(calls,[],undefined,[],[],clips)
   expect(result.lines.map(readRank)).toMatchObject([
     {name:'SR-118',score:100,flags:'1111',tone:'Tiêu cực',playable:true},
@@ -106,6 +107,24 @@ it('scores handling independently from sentiment and keeps call identities acros
   expect(evaluate(calls,[],undefined,[],[],[...clips].reverse()).lines).toEqual(result.lines)
   expect(()=>evaluate(calls)).toThrow()
 })
+it('stops on conflicting post or call identities and rejects incomplete evidence',()=>{
+  expect(checkGraph(pulse)).toHaveLength(10)
+  expect(()=>evaluate(pulse,[],undefined,[],[...posts,posts[0].replace('Pine','Other')])).toThrow(/Conflicting/)
+  expect(()=>evaluate(calls,[],undefined,[],[],[...clips,clips[0].replace('Switch','Deposit')])).toThrow(/Conflicting/)
+  const {values}=evaluate(calls,[],undefined,[],[],clips)
+  expect(()=>rankRows([...values.sentiment,...values.conversationSummary,...values.merge.slice(1)],true,
+    values.verifyCalls)).toThrow(/Coaching/)
+  const desk:Desk={id:'acb-calls',version:1,session:{...starter,id:'acb-calls',kind:'agent'},index:1,title:'Call Review'}
+  const state=initialRecord(desk)
+  const held=executeCanvas(desk,state,requireApproval(calls,'ranking'),100,undefined,undefined,clips)
+  expect(held.result?.lines).toEqual([])
+  const declined=decideReview([desk],{[desk.id]:{...state,pendingReview:held.pendingReview}},
+    desk.id,held.pendingReview!.id,false,101)
+  expect(declined.records[desk.id].pendingReview).toBeFalsy()
+  expect(declined.records[desk.id].history[0].lines).toEqual([])
+  expect(()=>decideReview([desk],declined.records,desk.id,held.pendingReview!.id,true,102)).toThrow()
+})
+
 it('keeps call inputs on a paused draft until the same approval is resumed',()=>{
   const desk:Desk={id:'acb-calls',version:1,session:{...starter,id:'acb-calls',kind:'agent'},index:1,title:'Call Review'}
   const state=initialRecord(desk)
@@ -142,4 +161,25 @@ it('a review uses the captured Actor edition and subsequent runs use fresh rows'
   expect(approval.result?.lines).toHaveLength(2)
   const next = executeCanvas(desk,approval.records[desk.id],graph,102,undefined,{label:'Apify',lines:[]})
   expect(next.result?.lines).toEqual([])
+})
+
+it('previews a new text skill, requires confirmation and preserves the original input',()=>{
+  const before={graph:{nodes:[block('rss',0,0,'RSS','beta\nalpha'),block('output',220,0)],edges:[wire('rss','output')]}}
+  const add:Edit={op:'add_step',target:'recipe',after:'rss',
+    recipe:{name:'Clean Feed',steps:[{op:'upper'},{op:'sort'}]}}
+  expect(needsConfirmation([add],'Add Clean Feed')).toBe(true)
+  const change=compileEdits(before,[add],false)
+  expect(change.text).toContain('Clean Feed')
+  expect(evaluate(change.after.graph!).lines).toEqual(['ALPHA','BETA'])
+  expect(evaluate(before.graph).lines).toEqual(['beta','alpha'])
+  expect(()=>compileEdits(before,[{...add,recipe:{name:'Bad',steps:[]}}],false)).toThrow()
+  expect(()=>compileEdits({graph:pulse},[{...add,after:'unique'}],false)).toThrow()
+})
+
+
+it('checks the tender status field even if a closed notice mentions the due label',()=>{
+  const filter={nodes:[block('apify',0,0,undefined,'board'),block('filter',200,0,'Due','Due this week'),block('output',400,0)],
+    edges:[wire('apify','filter'),wire('filter','output')]}
+  const lines=tenderLines([notice('IT-123',3),{...notice('IT-456',1,'Closed'),title:'Due this week'}])
+  expect(evaluate(filter,[],undefined,[],lines).lines).toEqual([expect.stringContaining('IT-123')])
 })

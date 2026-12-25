@@ -1,11 +1,14 @@
 import json
 from threading import BoundedSemaphore
+from time import monotonic
 
 import httpx
 
 from factory.settings import secret
+from factory.application.services.factory_context import effort
 from factory.sovereign.model_config import ROUTES
-from .discovery import discover, plan_project
+from .discovery import RULE, STRING, discover, many, plan_project, tool
+from factory.application.services.studio_dag import validate_recipe
 
 INSTRUCTIONS = """You are Pip, the ATOMS assistant continuing the same conversation beside the user's canvas.
 The project goal is the reviewed brief. Keep prior decisions and adjust only the requested parts.
@@ -35,7 +38,14 @@ anchor in that sequence. remove_step deletes only the targeted node. Restore a m
 An incomplete draft cannot run. Exclude missing steps from the current workflow description. For manual editing,
 right-click a task or its HITL badge. Right-click the background for Undo, Redo, Add skill or Restore defaults.
 Elsewhere, target tasks by visible label. Use the catalog key when adding a skill. Change only what was asked.
-Use after="" when placement is unspecified. Never invent an unavailable integration."""
+Use after="" when placement is unspecified. Never invent an unavailable integration.
+If propose_text_skill is offered, use it to compose a missing reusable line transformation
+after one existing visible step. Reuse an existing identical skill if available. Include a short
+skill name and 1–8 ordered rules. keep/exclude match one literal substring, limit takes 1–100.
+For clean (strip # and normalize spaces), upper, lower, unique, sort (whole lines) and email
+(extract addresses), value must be empty. No code, connectors, scraping, hidden permissions
+or approval edits. Do not use this to change typed ranking evidence or upload reports.
+Only propose an edit when asked. A question or example does not authorize a change."""
 
 COLLABORATE = """
 The user is collaborating on the open draft by voice or text. Keep speech concise in Vietnamese or English.
@@ -67,6 +77,21 @@ EDIT_OPS = ["add_review", "remove_review", "add_step", "remove_step", "move_step
 CURSOR_OPS = ["set_platform", "focus_step", "connect", "disconnect", "position"]
 SUGGEST_OPS = ["add_review", "add_step"]
 TOOL_NAME = "propose_canvas_edits"
+TRANSFORM = tool("propose_text_skill", "Propose a reusable transformation after one visible step ID.",
+                 name_for_skill=STRING, after=STRING, rules=many(RULE))
+
+
+def transform_proposal(output, workflow):
+    calls = [o for o in output if o.get("type") == "function_call"]
+    if len(calls) != 1 or calls[0]["name"] != TRANSFORM["name"]:
+        return None
+    args = json.loads(calls[0]["arguments"])
+    canvas = workflow["visible_canvas"]
+    anchor = args["after"]
+    if sum(a == anchor for a, _ in canvas["links"]) != 1:
+        return None
+    recipe = validate_recipe(args["name_for_skill"], args["rules"])
+    return [{"op": "add_step", "target": "recipe", "after": anchor, "recipe": recipe}]
 
 
 def edit_tool(ops):
@@ -234,21 +259,26 @@ class WorkflowAdvisor:
         finally:
             self.slots.release()
 
-    def project(self, brief: str, language: str, input_reports: bool) -> dict | None:
-        return self._plan(lambda complete: plan_project(brief, language, input_reports, complete))
+    def project(self, view, *, review=False, deadline=None):
+        return self._plan(lambda complete: plan_project(view, complete, review=review),
+                          reasoning="medium" if review else view["reasoning"], deadline=deadline)
 
     def discover(self, context: dict) -> dict | None:
         return self._plan(lambda complete: discover(context, complete))
 
-    def _plan(self, plan) -> dict | None:
+    def _plan(self, plan, reasoning="medium", deadline=None) -> dict | None:
         if not self.slots.acquire(blocking=False):
             return None
         model = ROUTES["product_business"]
 
         def complete(view, instructions, tools, timeout):
-            return _response(dict(model=model, store=False, reasoning={"effort": "low"},
+            if deadline is not None:
+                timeout = min(timeout, deadline - monotonic())
+                if timeout <= 0:
+                    raise TimeoutError("Planning window exceeded")
+            return _response(dict(model=model, store=False, reasoning={"effort": reasoning},
                                   instructions=instructions, input=json.dumps(view, ensure_ascii=False),
-                                  max_output_tokens=1800, tools=tools, parallel_tool_calls=False), timeout)
+                                  max_output_tokens=8192, tools=tools, parallel_tool_calls=False), timeout)
 
         try:
             result = plan(complete)
@@ -269,18 +299,24 @@ class WorkflowAdvisor:
             instructions = SCOPE if scope else INSTRUCTIONS
             if proactive:
                 instructions = SUGGEST if suggest else INSTRUCTIONS + COLLABORATE
-            payload = dict(model=model, store=False, reasoning={"effort": "low"},
+            level = effort(context.get("latest_question", ""), len(workflow.get("visible_canvas", {}).get("steps", [])))
+            payload = dict(model=model, store=False, reasoning={"effort": level},
                            instructions=instructions,
-                           input=json.dumps(context, ensure_ascii=False), max_output_tokens=1200)
+                           input=json.dumps(context, ensure_ascii=False), max_output_tokens=4096)
             if scope:
                 payload["text"] = {"format": {"type": "json_schema", "name": "proposal",
                                               "strict": True, "schema": PLAN}}
             elif "edit_targets" in workflow or "visible_canvas" in workflow:
                 ops = EDIT_OPS + CURSOR_OPS if proactive else EDIT_OPS
                 payload.update(tools=[edit_tool(SUGGEST_OPS if suggest else ops)], parallel_tool_calls=False)
-            data = _response(payload)
+            custom = proactive and not suggest and "edit_targets" not in workflow
+            if custom:
+                payload["tools"].append(TRANSFORM)
+            data = _response(payload, 28)
             if data["status"] != "completed":
                 return None
+            if custom and (edits := transform_proposal(data["output"], workflow)):
+                return {"model": model, "edits": edits}
             if payload.get("tools") and (edits := proposal(
                     data["output"], workflow if proactive else None, suggest=suggest)):
                 return {"model": model, "edits": edits}

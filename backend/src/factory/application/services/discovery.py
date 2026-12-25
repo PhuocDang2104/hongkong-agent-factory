@@ -92,7 +92,8 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
                       "sets": [mask(s["name"]) for s in items.get("sets", [])[:24]]},
         "selected_skills": selected, "pending": draft,
         "recent_conversation": [{"speaker": row["role"], "message": mask(row["text"][:limit])}
-                                for row, limit in messages[-16:]],
+                                for row, limit in messages[-60:]],
+        "memory_summary": [mask(row["text"][:160]) for row, _ in messages[:-60] if row["role"] == "You"][-12:],
         "ui_language": question.lang, "latest_question": mask(question.prompt),
     }
 

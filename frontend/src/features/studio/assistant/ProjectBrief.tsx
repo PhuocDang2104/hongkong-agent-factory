@@ -4,7 +4,7 @@ import {employeeSession} from '../employee'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {useLanguage} from '../language'
 import {workspace} from './agents'
-import type {Discovery} from './queryProject'
+import {briefLimit, type Discovery} from './queryProject'
 import './project-brief.css'
 
 export function ProjectBrief({discovery,disabled,reply,send}:{
@@ -18,7 +18,7 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
     {ready ? <>
       <label>
         <strong>{t('Yêu cầu của agent','Agent brief')}</strong>
-        <textarea aria-label={t('Yêu cầu của agent','Agent brief')} maxLength={700}
+        <textarea aria-label={t('Yêu cầu của agent','Agent brief')} maxLength={briefLimit}
           ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
@@ -32,7 +32,7 @@ export function ProjectBrief({discovery,disabled,reply,send}:{
       </button>)}
     </div>}
     <div className="pa-methods">
-      {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>700}
+      {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>briefLimit}
         type="button" onClick={()=>{
           const value=editor.current?.value
           if(value?.trim())send(value)

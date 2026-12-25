@@ -11,7 +11,7 @@ const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 const key = () => scoped('atoms.pa.query.pending')
 const lifetime = 30 * 60 * 1000
 // A Mirror request opened straight in Query. Matches BRIEF in workflow_assistant.py.
-export const briefLimit = 4000
+export const briefLimit = 12000
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)
@@ -19,7 +19,7 @@ export const projectUrl = (language:string,id:string) =>
 // The chat UUID becomes the agent UUID, including on retry and in another tab.
 export function preparePipProject(id:string,turn:string,value:string):PipRequest {
   const brief=maskLocal(value.trim())
-  if(!validId.test(id)||!turn||!brief||brief.length>700)throw Error('Invalid project')
+  if(!validId.test(id)||!turn||!brief||brief.length>briefLimit)throw Error('Invalid project')
   const project={id,turn,brief}
   sessionStorage.setItem(key(),JSON.stringify({...project,expires:Date.now()+lifetime}))
   return project

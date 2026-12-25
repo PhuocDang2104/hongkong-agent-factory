@@ -174,10 +174,11 @@ def pa_conversation(learning, agents=None):
     return Conversation(learning, SolConversation(), HttpSources(), agents)
 
 
-def pip_projects(learning):
+def pip_projects(learning, conversation):
     from .application.services.pip_projects import PipProjects
+    from .sovereign.pip_factory import make_pip
     from .sovereign.studio import StudioProject
-    return PipProjects(learning, workflow_advisor(), StudioProject)
+    return PipProjects(learning, make_pip(learning, workflow_advisor(), StudioProject, conversation))
 
 
 def browser_agents(learning):

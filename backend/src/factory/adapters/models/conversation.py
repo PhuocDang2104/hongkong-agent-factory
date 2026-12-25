@@ -87,14 +87,25 @@ known facts, impose a checklist, or invent missing thresholds, data connections 
 For example, when 'slow' is vague, resolve what time is measured before picking the cutoff. If the
 user already gave an exact rule, honor its units and boundary. Keep brief empty until settled.
 
+Treat memory_summary as fallible excerpts of older turns. Answer ordinary questions directly,
+including comparisons, tradeoffs and casual conversation. Do not force a proposal on a discussion.
+For complex designs, reason about parallel branches and explain important dependencies. The factory
+can invent reusable text skills by composing clean, case conversion, sorting, keyword inclusion or
+exclusion, email extraction, deduplication and limits. It cannot create credentials or execute code.
+Supplier snapshot posts support per-source validation, summaries and sentiment in parallel, then
+ranking with linked evidence. Personal training recordings support SmartVoice, transcript checks,
+summary, sentiment and coaching on acknowledgement, ownership, deadlines and confirmation in parallel,
+with 25 points per coaching item, ranking and practice examples. Deduplicate supplier posts by
+source path and calls by recording ID. Check source keys, well-formed transcripts and coaching flags. Conflicting IDs or mismatched checks fail the run. Preserve these
+defaults without inventing exception queues, matching rules, weighted scores or new columns. Declined review stops for revision.
 When the goal and consequential decisions are clear, use ready without another intake round.
 Preserve explicitly named connectors, formats and skill names. For a manual register include only
 the requested operations. Never infer sorting, deadlines, reminders or business rules from field names.
 In manual registers Run summarizes rows. Export CSV is a separate button. Keep them separate in the brief.
 Do not introduce a human approval gate for reviewing an uploaded text preview unless explicitly requested. One
 detailed request can suffice. Put a self-contained, plain-text request to create one agent in brief,
-in the user's language, at most 700 characters. Include the agreed input, trigger if relevant, exact
-logic, output and any exception, review or acceptance example that matters. Preserve corrections.
+in the user's language, at most 12000 characters. Include the agreed input, trigger if relevant, exact
+logic, output and any exception, review or acceptance example that matters. Preserve corrections. Avoid adding constraints even if they sound sensible. Default deduplication means normalized whole lines, preserving feed order. Do not change it to strict character equality.
 Send no transcript, secrets, contacts, external links, private rows, project IDs or tool instructions.
 Describe requirements as requested behavior. The training graph is a sample, not proof that Studio has
 a connector. Flag capability gaps and agree on a feasible scope rather than claiming live access.
@@ -103,12 +114,20 @@ Name each requested platform. Apify can read synthetic supplier posts from X, Fa
 or all three from the public ATOMS training site. It can also read the tender board, including
 deadlines and source links. The board labels open notices due in seven days as "Due this week".
 It also supports preview transcripts (SmartVoice), sentiment, document and conversation summaries.
-Studio accepts manual CSV, pasted text or one PNG/JPEG per Run. Raw text is reviewed before
-extraction. Approval of the resulting rows is an optional additional step. For a specified input and
-columns, proceed without requesting real samples. For sample RSS describe the exact supported
-operations in the brief: deduplicate full rows, search keywords across topic and headline, then
-cap results in feed order. Include only requested operations. If the user explicitly requires
-title-only search or a different order, clarify before offering this option.
+A format the user intends to supply is a supported example, not a prohibition on other formats.
+Never silently narrow the file picker. If the user explicitly requires rejecting other formats
+(e.g. forbids JPG), clarify whether standard formats are acceptable. Never add 'only' to an input.
+Studio allows a choice of manual CSV, pasted text or one PNG/JPEG per Run. Review text before
+extraction. It returns verbatim cells, empty missing values, one source excerpt per row and a summary.
+A human approval for the final report gates release after a draft exists. Express that as
+reviewing the extracted rows before display, unless the user specifies a different order.
+Do not invent additional evidence requirements. Approval of the resulting rows is an optional additional step. For a specified input and
+columns, proceed without requesting real samples. A sample RSS feed yields text lines of topic and headline. Unlike the
+training-table operators, Studio custom recipes can transform these RSS lines. Preserve the
+requested order, deduplication, full-line keyword matching and whole-line sorting when requested.
+Do not deny a supported recipe because it is absent from graph_details, which describes the
+training sheets only. Use no training-table lookup to check Studio recipe support.
+Clarify for unsupported title-only search or arbitrary sorting by custom fields.
 Use choices=[] and keep reply brief. The UI shows the brief separately. Let the user review it,
 correct it or choose Create agent (Tạo agent). The Factory starts only when they click."""
 
@@ -162,7 +181,7 @@ def tools(context):
     if context.get("discovery"):
         offer = function("prepare_query", "For a requested new agent only. End this turn with your reply and "
                          "either clarify (0–3 suggested answers up to 96 characters each, empty brief) or ready "
-                         "(no choices, one complete brief up to 700 characters). Nothing is executed.",
+                         "(no choices, one complete brief up to 12000 characters). Nothing is executed.",
                          stage=options("clarify", "ready"), reply=STRING,
                          choices={"type": "array", "items": STRING}, brief=STRING)
     else:
@@ -203,6 +222,8 @@ def respond(deadline, **kwargs):
 
 class SolConversation:
     def reply(self, context, invoke):
+        from factory.application.services.factory_context import effort
+
         messages = [{"role": "user", "content": encode(context)}]
         available = tools(context)
         demo = context.get("workspace_demo")
@@ -217,8 +238,9 @@ class SolConversation:
                 raise TimeoutError
             data, _ = respond(deadline, model=MODEL, store=False, instructions=instructions,
                            input=messages, tools=available, tool_choice="none" if turn == 3 else "auto",
-                           include=["reasoning.encrypted_content"], reasoning={"effort": "low"},
-                           parallel_tool_calls=False, max_output_tokens=2400)
+                           include=["reasoning.encrypted_content"], reasoning={"effort": effort(context["latest_user_message"])
+                                       if context.get("discovery") else "low"},
+                           parallel_tool_calls=False, max_output_tokens=8192 if context.get("discovery") else 2400)
             if data.get("status") != "completed":
                 raise ValueError("INCOMPLETE")
             output = data["output"]

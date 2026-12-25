@@ -1,25 +1,62 @@
 import { type Definition, issue } from '../composer'
 import { type Revision, type Session, count, packageTool } from '../factory'
-import { block, checkGraph, type Choice } from '../pipeline'
+import { block, checkGraph, evaluate, type Graph, type Choice } from '../pipeline'
 import { inputKinds, needsInput } from '../inputReport'
 import { request } from '../recorder/flow'
-import { account, type AccountStore } from '../shared'
+import { account, equal, type AccountStore } from '../shared'
 import { maskLocal } from '../supplier/privacy'
-import { projectChat } from '../conversation'
+import { projectChat, projectMemory, summarizeMemory } from '../conversation'
+import { validRecipe, type Recipe } from '../recipes'
 import type { PipRequest } from './queryProject'
 
 type BuiltProject = {
   factory: NonNullable<Revision['factory']>
   spec: Definition
   skills: Choice[]
+  created_skills?: Recipe[]
   checkpoints: number[]
   reply: string
 }
 
-export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal) {
+export function pipMemory(id:string, messages:Session['messages']=[]){
+  const conversation=projectChat(id).flatMap(turn=>[
+    {role:'You',text:turn.user},{role:'Query',text:turn.reply},
+  ])
+  const all=[...conversation,...messages]
+  return {
+    history:all.slice(-60).map(m=>({role:m.role,text:maskLocal(m.text).slice(0,1000)})),
+    memory_summary:summarizeMemory(projectMemory(id),all.slice(0,-60).filter(m=>m.role==='You').map(m=>m.text)),
+  }
+}
+
+// Exercise the actual Studio runtime with synthetic inputs before committing a tested graph.
+// Approval tokens are local to this probe. No account, outside tool, run log or release is touched.
+export function probeGraph(graph:Graph){
+  checkGraph(graph)
+  const posts=['X','Facebook','LinkedIn'].map((site,i)=>
+    site+' | IT-101 | Pine | Good service | /tenders.html#post-'+(i+1))
+  const calls=['SR-101 | Delivery | wav | I understand. I will help by noon. Is that correct?']
+  for(const [index,rows] of [['Alpha','Alpha','Beta'],['Gamma','Delta']].entries()){
+    const approved:string[]=[]
+    for(;;){
+      const run=evaluate(graph,rows,undefined,approved,index?[...posts].reverse():[...posts,posts[0]],
+        index?calls:[...calls,calls[0]])
+      if(!run.waiting){
+        if(run.order.length!==graph.nodes.length)throw Error('INVALID_PROPOSAL')
+        break
+      }
+      if(run.lines.length||approved.includes(run.waiting))throw Error('INVALID_PROPOSAL')
+      approved.push(run.waiting)
+    }
+  }
+}
+
+export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal, recipes:Recipe[]=[]) {
   const started=Date.now()/1000
   const result=await request<BuiltProject|{clarify:string}>('learn/project',{
     project:project.id, brief:project.brief, language:vi?'vi':'en', input_reports:!!account,
+    ...pipMemory(project.id),recipes:recipes.filter(r=>!r.base&&validRecipe(r)
+      &&maskLocal(r.name)===r.name&&r.steps.every(s=>!s.value||maskLocal(s.value)===s.value)).slice(0,64),
   },signal)
   if('clarify' in result)return result
   const {factory,spec,skills,checkpoints}=result
@@ -29,7 +66,7 @@ export async function buildPipProject(project:PipRequest, vi:boolean, signal:Abo
     const {skill}=node.data
     node.data={...block(skill,0,0).data,...node.data}
   }
-  checkGraph(factory.graph)
+  probeGraph(factory.graph)
   if(needsInput(skills))inputKinds(factory.graph)
   else packageTool(spec,project.id,1)
   const time=Date.now()/1000
@@ -44,7 +81,10 @@ export async function buildPipProject(project:PipRequest, vi:boolean, signal:Abo
       {role:'Query',text:result.reply|| (vi?'Mình đã tạo agent.':'Your agent is ready.'),version:1,time},
     ],
   }
-  return {session}
+  const created=result.created_skills??[]
+  if(created.some(r=>!validRecipe(r)||!factory.graph.nodes.some(n=>equal(n.data.recipe,r))))
+    throw Error('INVALID_PROPOSAL')
+  return {session,created}
 }
 
 export function projectAnswer(session:Session, ...args:Parameters<AccountStore['assist']>) {
@@ -53,12 +93,9 @@ export function projectAnswer(session:Session, ...args:Parameters<AccountStore['
   const revision=session.versions.at(-1)
   if(!canvas||!revision)return
   // Keep prior turns with Pip, outside the shared account's mutation log.
-  const conversation=projectChat(session.id).flatMap(turn=>[
-    {role:'You',text:turn.user},{role:'Query',text:turn.reply},
-  ])
   return request<Awaited<ReturnType<AccountStore['assist']>>>('learn/project/chat',{
-    goal:revision.request.slice(0,700),title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
-    history:[...conversation,...session.messages].slice(-6).map(m=>({role:m.role,text:maskLocal(m.text.slice(0,800))})),
+    goal:revision.request.slice(0,12000),title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
+    ...pipMemory(session.id,session.messages),
     prompt,lang,canvas,proactive:!!partner,focus:partner?.focus,
   },partner?.signal)
 }

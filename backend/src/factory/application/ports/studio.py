@@ -195,7 +195,7 @@ class Intake(Model):
     kind: Literal["policy", "fields", "proposal"]
     spec: Definition | None = None
     skills: list[Native] | None = Field(None, max_length=16)
-    request: str = Field(min_length=1, max_length=700)
+    request: str = Field(min_length=1, max_length=12000)
     lang: Literal["vi", "en"]
     codes: PolicyCodes | None = None
     depth: Depth | None = None

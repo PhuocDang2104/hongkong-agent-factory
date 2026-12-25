@@ -59,7 +59,7 @@ export function policyTurn(input:string,policies:Policies,vi:boolean,previous?:I
   const t=(vn:string,en:string)=>lang==='vi'?vn:en
   if(cancelIntake(input))return {text:t('Đã hủy yêu cầu. Chưa tạo agent.','Request cancelled. No agent was created.')}
   if(!policies.length)return {text:t('Tài khoản hiện tại chưa có nguồn chính sách ACB. Hãy đăng nhập vào workspace được cấp quyền.','No ACB policy library is available. Sign in to an authorised workspace.')}
-  const intake:Intake={...previous,kind:'policy',lang,request:previous?.request??maskLocal(input).slice(0,700)}
+  const intake:Intake={...previous,kind:'policy',lang,request:previous?.request??maskLocal(input).slice(0,12000)}
   const retry=(text:string):Turn=>({intake,text})
   const codes=policies.map(p=>p.code)
   const list=(keys:string[])=>policies.filter(p=>keys.includes(p.code)).map(p=>p.code+' · '+t(p.title,p.en)).join('\n- ')

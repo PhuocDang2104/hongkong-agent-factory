@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {conversationKey,historyForModel,type ChatTurn} from '../src/features/studio/conversation'
+import {conversationKey,historyForModel,summarizeMemory,type ChatTurn} from '../src/features/studio/conversation'
 
 const turns:ChatTurn[]=Array.from({length:42},(_,i)=>({
   id:'turn-'+i,user:'Q'+i,reply:'R'+i,tools:[{name:'query_table',source:'feeds',count:3}],
@@ -8,10 +8,10 @@ const turns:ChatTurn[]=Array.from({length:42},(_,i)=>({
 
 describe('Shared PA conversation',()=>{
   afterEach(()=>vi.unstubAllGlobals())
-  it('limits model history to the current 12 exchanges without leaking UI metadata',()=>{
+  it('limits model history to the current 30 exchanges without leaking UI metadata',()=>{
     const recent=historyForModel(turns)
-    expect(recent).toHaveLength(12)
-    expect(recent[0]).toEqual({user:'Q30',assistant:'R30'})
+    expect(recent).toHaveLength(30)
+    expect(recent[0]).toEqual({user:'Q12',assistant:'R12'})
     expect(recent.at(-1)).toEqual({user:'Q41',assistant:'R41'})
     expect(turns).toHaveLength(42)
   })
@@ -19,6 +19,13 @@ describe('Shared PA conversation',()=>{
     const long={...turns[0],reply:'a'.repeat(3210)}
     expect(historyForModel([long])[0].assistant).toHaveLength(2400)
     expect(long.reply).toHaveLength(3210)
+  })
+  it('keeps the initial goal and recent corrections after compaction, without addresses',()=>{
+    const memory=summarizeMemory('Send to alice@example.org',turns.map(t=>t.user))
+    expect(memory).toContain('Send to [email]')
+    expect(memory).toContain('Q41')
+    expect(memory.split('\n')).toHaveLength(12)
+    expect(memory).not.toContain('alice')
   })
   it('partitions preferences by the active demo profile',()=>{
     const keys=['','an.tm@acb.example','linh.nn@acb.example','vy.lt@acb.example'].map(user=>{

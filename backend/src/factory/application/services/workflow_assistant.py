@@ -17,7 +17,7 @@ class CanvasOutline(Model):
     source: Caption
     output: Caption
     steps: list[Annotated[str, Field(max_length=80)]] = Field(max_length=40)
-    links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=60)
+    links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=64)
     ids: list[Key] | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
@@ -28,7 +28,7 @@ class CanvasOutline(Model):
 
 
 # A Mirror request lists every step, so the design conversation accepts more than a typed message.
-BRIEF = 4000
+BRIEF = 12000
 
 
 class Question(Model):
@@ -47,8 +47,6 @@ class Question(Model):
             self.proactive = True
         if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
             raise ValueError("Discovery has no canvas")
-        if self.mode != "discover" and len(self.prompt) > 700:
-            raise ValueError("Request is too long")
         if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
             raise ValueError("Suggestions require an open Proactive canvas")
         return self
@@ -129,8 +127,10 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
 
 def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
-    history = [{"speaker": row["role"], "message": mask(row["text"][:800])}
-               for row in session.get("messages", [])[-6:]]
+    messages = session.get("messages", [])
+    history = [{"speaker": row["role"], "message": mask(row["text"][:1000])} for row in messages[-60:]]
+    earlier = messages[:-60]
+    memory = [mask(row["text"][:160]) for row in earlier if row["role"] == "You"]
     if question.mode == "scope":
         workflow = {"policy_library": [{k: p[k] for k in ("code", "title", "en", "owner", "terms")}
                                        for p in LIBRARIES[role]()["policies"]],
@@ -146,12 +146,12 @@ def context(question: Question, role: str, items: dict):
         record = items.get("desk:" + question.desk, {})
         graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
         workflow = {
-            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"][:700]),
+            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"][:BRIEF]),
             "policy": revision.get("policy"),
             "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
             "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}
                       for n in graph.get("nodes", [])[:40]],
-            "connections": [(e["source"], e["target"]) for e in graph.get("edges", [])[:60]],
+            "connections": [(e["source"], e["target"]) for e in graph.get("edges", [])[:64]],
             "operation": record.get("settings", {}).get("action"),
         }
         if canvas := question.canvas:
@@ -169,6 +169,8 @@ def context(question: Question, role: str, items: dict):
         if revision.get("policy"):
             workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
     view = {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang}
+    if memory:
+        view["memory_summary"] = memory[:1] + memory[max(1, len(memory) - 9):]
     if question.proactive and "visible_canvas" in workflow:
         # A pointer is a hint for resolving pronouns, never a lookup key or grant of authority.
         visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}

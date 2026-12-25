@@ -91,7 +91,7 @@ def context(request: Chat, catalog, draft, job, visible):
                   "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
         **({"workspace_demo": view.workspaceDemo} if view.workspaceDemo else {}),
         "preferences": [] if view.workspaceDemo else [clean(note) for note in request.preferences],
-        "conversation": turns,
+        "conversation": turns, "memory_summary": clean(request.memory_summary),
         "latest_user_message": clean(request.message),
     }
 

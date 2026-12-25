@@ -27,6 +27,7 @@ export function ReviewBoundary({gate,name}:{gate:Boundary;name:string}) {
         disabled={gate.disabled} onClick={()=>gate.decide?.(false)}><X/></button>
       <button className="review-yes" type="button" title={approve} aria-label={approve}
         disabled={gate.disabled||gate.blocked} onClick={()=>gate.decide?.(true)}><Check/></button>
-    </> : <span className="review-state">{gate.label}</span>}
+    </> : gate.status==='declined' ? <button type="button" className="review-state" onClick={gate.open}>{gate.label}</button>
+      : <span className="review-state">{gate.label}</span>}
   </span>
 }

@@ -256,15 +256,13 @@ def test_longest_brief_leaves_room_for_links_in_the_prompt_box(lang):
         assert item["prompt"] and len(item["prompt"]) <= MESSAGE - 1000, len(item["prompt"])
 
 
-def test_only_the_design_conversation_accepts_a_long_brief():
-    long = dict(desk="new", lang="vi", prompt="x" * BRIEF)
-    assert Question(**long, mode="discover").prompt == long["prompt"]
-    for mode in ["ask", "scope"]:
-        with pytest.raises(ValidationError):
-            Question(**long, mode=mode)
-        assert Question(**dict(long, prompt="x" * 700), mode=mode)
+@pytest.mark.parametrize("mode", ["discover", "ask", "scope"])
+def test_query_supports_reviewed_brief_and_edits_up_to_same_limit(mode):
+    assert BRIEF == 12000
+    body = dict(desk="new", lang="vi", prompt="x" * BRIEF, mode=mode)
+    assert Question(**body).prompt == body["prompt"]
     with pytest.raises(ValidationError):
-        Question(**dict(long, prompt="x" * (BRIEF + 1)), mode="discover")
+        Question(**dict(body, prompt="x" * (BRIEF + 1)))
 
 
 def test_later_turns_still_see_the_whole_opening_brief():
