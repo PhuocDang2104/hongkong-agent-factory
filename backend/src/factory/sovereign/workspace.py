@@ -38,7 +38,7 @@ def releases():
         meta = {"job": export["job_id"], "release": export["id"], "version": export["version"],
                 "digest": compiled["digest"], "proofRun": export["proof_run"],
                 "skills": [item["skill"] for item in compiled["skill_lock"]]}
-        catalogue[compiled["digest"]] = (meta, graphs.compiled_graph(compiled).compile())
+        catalogue[compiled["digest"]] = (meta, graphs.compiled_graph(compiled).compile(), compiled["workflow"])
     return catalogue
 
 
@@ -49,7 +49,8 @@ def resolve(query):
     candidate = builder.compile_job({"workflow": spec, "offline": False, "without_llm": False})
     pinned = releases().get(candidate["digest"])
     ensure(pinned, "NO_APPROVED_RELEASE")
-    return pinned
+    meta, graph, _ = pinned
+    return meta, graph
 
 
 def ledger_query(steps):
@@ -69,6 +70,10 @@ def run_invoice(graph, meta, message, orders, seen, run):
 
 
 class FactoryReplay:
+    def canvas(self, release_digest: str) -> dict:
+        meta, _, workflow = releases()[release_digest]
+        return meta | {"workflow": workflow}
+
     def plan(self, task: PlanInput, orders: list[dict]) -> tuple[Plan, dict]:
         query = ledger_query(task.demonstration)
         meta, graph = resolve(query)

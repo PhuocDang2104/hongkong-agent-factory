@@ -94,6 +94,12 @@ export function expected(s:State):Row{
   return {invoice:s.cells.invoice!,code:s.cells.po!,billed:Number(s.cells.billed),
     amount:Number(s.cells.amount),delta:delta(s)!}
 }
+export function demoCanvas(s:State, language:string){
+  const result=s.rows.at(-1), plan=s.plan
+  if(s.demo!=='complete'||s.round!=='replay'||s.status!=='finished'||!plan?.row||!result
+    ||result.program!==plan.factory.digest||result.row.invoice!==plan.row.invoice)return
+  return '/?view=canvas&lang='+encodeURIComponent(language)+'&workspaceRun='+encodeURIComponent(plan.requestId)
+}
 export const another=(s:State)=>s.practice.find(m=>m.invoice!==s.message.invoice&&!s.rows.some(r=>r.row.invoice===m.invoice))
 export function next(s:State):Command|undefined{
   if(!s.guide)return

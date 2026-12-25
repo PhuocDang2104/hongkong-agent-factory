@@ -1,0 +1,64 @@
+.studio.replay-canvas {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--surface);
+}
+.replay-canvas > header, .replay-inspector {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px clamp(16px, 3vw, 44px);
+  border-bottom: 1px solid var(--edge);
+}
+.replay-canvas > header svg, .replay-inspector svg { width: 18px; height: 18px; flex-shrink: 0 }
+.replay-canvas a, .replay-lock, .replay-inspector nav {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.replay-canvas a { color: inherit; text-decoration: none; min-height: 40px }
+.replay-canvas a:hover { color: var(--accent) }
+.replay-canvas .replay-icon { margin-left: 12px; width: 26px; height: 26px; color: var(--accent) }
+.replay-lock { margin-left: auto; color: var(--sub); font-size: 13px }
+.replay-lock svg { width: 15px }
+.replay-canvas small { font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1.5 }
+.replay-canvas :is(h1,h2) { font-size: 20px; line-height: 1.25; margin: 2px 0; letter-spacing: -.025em }
+.replay-canvas .sv-flow { --page: var(--workspace-bg); --grip: var(--edge) }
+.replay-canvas .sv-flow .skill-block { background: var(--surface) }
+.replay-inspector { justify-content: space-between; border-bottom: none; border-top: 1px solid var(--edge); min-height: 122px }
+.replay-inspector p { margin: 5px 0 0; color: var(--sub); font-size: 14px; line-height: 1.45 }
+.replay-inspector button, .replay-canvas > section :is(button,a) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 8px;
+  border-radius: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+}
+.replay-inspector button:disabled { opacity: .38 }
+.replay-inspector button:enabled:hover { background: var(--hover) }
+.replay-canvas :is(a,button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.replay-canvas > section { padding: 24px; margin: auto; display: grid; gap: 16px; text-align: center }
+@media(max-width: 650px) {
+  .replay-canvas > header, .replay-inspector { gap: 10px; padding: 12px }
+  .replay-canvas > header a span, .replay-canvas .replay-icon { display: none }
+  .replay-canvas > header a { width: 32px; justify-content: center }
+  .replay-canvas :is(h1,h2) { font-size: 16px }
+  .replay-lock { font-size: 12px; gap: 4px }
+  .replay-inspector p { font-size: 13px }
+  .replay-inspector { padding-bottom: max(12px, env(safe-area-inset-bottom)) }
+}
+@media(max-height: 480px) {
+  .replay-canvas > header, .replay-inspector { padding-block: 6px; min-height: 0 }
+  .replay-canvas .replay-inspector p { margin-top: 0; font-size: 12px }
+}

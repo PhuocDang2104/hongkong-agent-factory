@@ -53,7 +53,7 @@ const identities:Record<string,[LucideIcon,number,string,string]> = {
 
 type Card = Node<{
   skill:string; pinned:boolean; passed:boolean; preview:boolean; disabled:boolean
-  modelSide?:Position; parent?:string
+  modelSide?:Position; parent?:string; caption?:[string,string]
 },'operation'>
 
 function appearance(skill:string):[LucideIcon,number,string,string] {
@@ -63,7 +63,8 @@ function appearance(skill:string):[LucideIcon,number,string,string] {
 }
 
 function OperationCard({data,sourcePosition,targetPosition,isConnectable}:NodeProps<Card>) {
-  const [Symbol,hue,name,hint] = appearance(data.skill)
+  const [Symbol,hue,title,subtitle] = appearance(data.skill)
+  const [name,hint] = data.caption ?? [title,subtitle]
   if (data.parent) {
     const [model,version]=data.skill.split('@')
     return <div className="skill-block kind-model" title={data.skill}>
@@ -184,8 +185,22 @@ function arrange(flow:Workflow, selected:string, positions:Coordinates, locks:Se
   return cards
 }
 
-function Flow({job,base}:{job:Job; base:Workflow}) {
-  const {locked,data,draft,edit,mutate,write} = useServer()
+type GraphProps = {
+  flow: Workflow
+  selected: string
+  pick: (id:string)=>void
+  locks: Set<string>
+  passed: boolean
+  preview?: boolean
+  model?: string
+  change?: (value:Workflow)=>void
+  labels?: Record<string,[string,string]>
+  label?: string
+  count?: string
+}
+
+// Both views render the same release. Without a change handler only layout and selection can change.
+export function WorkflowGraph({flow,selected,pick,locks,passed,preview=false,model,change,labels,label,count}:GraphProps){
   const region=useRef<HTMLDivElement>(null)
   const [api,ready]=useState<ReactFlowInstance<Card,Edge>>()
   const [compact,adapt]=useState(() => innerWidth<650)
@@ -201,11 +216,61 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
     resize.observe(region.current)
     return () => { cancelAnimationFrame(frame); resize.disconnect() }
   },[api,fit])
-  const flow = draft?.workflow ?? base
-  const [selected,pick] = useState(() => base.nodes.find(n => Object.keys(n.config).length)?.id ?? base.nodes[0].id)
   const [layouts,move] = useState<Record<string,Coordinates>>({})
   const layout=compact?'portrait':'wide'
   const positions=layouts[layout] ?? {}
+  const nodes = arrange(flow, selected, positions,locks,passed,preview,compact,model)
+  const edges:Edge[] = flow.edges.map((e,i) => {
+    const active=e.source===selected || e.target===selected
+    const color=active?'#688ec4':'#91a5be'
+    return {
+      ...e, id:String(i), type:'default', label:e.port==='next' || compact?'':e.port,
+      labelBgStyle:{fill:'var(--page)'}, labelStyle:{fill:'var(--sub)',fontSize:11},
+      markerEnd:{type:MarkerType.ArrowClosed,color,width:9,height:9},
+      style:{stroke:color,strokeWidth:active?1.9:1.6},
+    }
+  })
+  for (const card of nodes) {
+    if (labels?.[card.data.skill]) {
+      card.data.caption=labels[card.data.skill]
+      card.ariaLabel=card.data.caption[0]
+    }
+    if (card.data.parent) edges.push({
+      id:card.id,source:card.data.parent,target:card.id,sourceHandle:'decision',
+      className:'sv-binding',selectable:false,style:{stroke:'#91a5be',strokeWidth:1.7,strokeDasharray:'5 5'},
+    })
+  }
+  return (
+    <div className={'sv-flow'+(compact?' sv-compact':'')} aria-label={label??"Enterprise workflow"} ref={region}>
+      <ReactFlow<Card,Edge> key={layout} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={ready}
+        fitView fitViewOptions={fit} minZoom={.2} maxZoom={2}
+        deleteKeyCode={null} onNodeClick={(_event,n) => pick(n.data.parent ?? n.id)}
+        nodesConnectable={!!change}
+        onNodesChange={changes => {
+          const moved:Coordinates = {}
+          for (const c of changes) {
+            if (c.type==='position' && c.position) moved[c.id]=c.position
+            if (c.type==='select' && c.selected) pick(nodes.find(n=>n.id===c.id)?.data.parent ?? c.id)
+          }
+          if (Object.keys(moved).length) move(old => ({...old,[layout]:{...old[layout],...moved}}))
+        }}
+        onConnect={e => {
+          if (change && !e.sourceHandle && !e.target.startsWith('model:')) {
+            change({...flow,edges:[...flow.edges,{source:e.source,target:e.target,port:'next'}]})
+          }
+        }}>
+        <Background color="var(--grip)" gap={22} size={1}/>
+        <Panel position="top-left" className="sv-count">{count??(flow.nodes.length+' nodes · '+flow.edges.length+' connections')}</Panel>
+        <Controls showInteractive={false}/>
+      </ReactFlow>
+    </div>
+  )
+}
+
+function Flow({job,base}:{job:Job; base:Workflow}) {
+  const {locked,data,draft,edit,mutate,write} = useServer()
+  const flow = draft?.workflow ?? base
+  const [selected,pick] = useState(() => base.nodes.find(n => Object.keys(n.config).length)?.id ?? base.nodes[0].id)
   const step = flow.nodes.find(n => n.id===selected) ?? flow.nodes[0]
   const skill = data?.catalog.find(s => s.skill===step.skill)
   const variants = data?.skills.filter(s => s.skill===step.skill) ?? []
@@ -230,51 +295,13 @@ function Flow({job,base}:{job:Job; base:Workflow}) {
   const artifact=job.artifacts?.Kai as {value?:{locks?:{skill:string}[];model?:string}}|undefined
   const locks=new Set(artifact?.value?.locks?.map(lock=>lock.skill))
   const passed=!draft && (job.reports?.Theo as {passed?:boolean}|undefined)?.passed===true
-  const nodes = arrange(flow, step.id, positions,locks,passed,!!draft,compact,artifact?.value?.model)
-  const edges:Edge[] = flow.edges.map((e,i) => {
-    const active=e.source===step.id || e.target===step.id
-    const color=active?'#688ec4':'#91a5be'
-    return {
-      ...e, id:String(i), type:'default', label:e.port==='next' || compact?'':e.port,
-      labelBgStyle:{fill:'var(--page)'}, labelStyle:{fill:'var(--sub)',fontSize:11},
-      markerEnd:{type:MarkerType.ArrowClosed,color,width:9,height:9},
-      style:{stroke:color,strokeWidth:active?1.9:1.6},
-    }
-  })
-  for (const card of nodes) {
-    if (card.data.parent) edges.push({
-      id:card.id,source:card.data.parent,target:card.id,sourceHandle:'decision',
-      className:'sv-binding',selectable:false,style:{stroke:'#91a5be',strokeWidth:1.7,strokeDasharray:'5 5'},
-    })
-  }
   const diff = draft && {
     steps:flow.nodes.filter(n => JSON.stringify(n)!==JSON.stringify(base.nodes.find(b => b.id===n.id))),
     ...(JSON.stringify(flow.edges)!==JSON.stringify(base.edges) && {edges:flow.edges}),
   }
   return <>
-    <div className={'sv-flow'+(compact?' sv-compact':'')} aria-label="Enterprise workflow" ref={region}>
-      <ReactFlow<Card,Edge> key={layout} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={ready}
-        fitView fitViewOptions={fit} minZoom={.2} maxZoom={2}
-        deleteKeyCode={null} onNodeClick={(_event,n) => pick(n.data.parent ?? n.id)}
-        nodesConnectable={!frozen}
-        onNodesChange={changes => {
-          const moved:Coordinates = {}
-          for (const c of changes) {
-            if (c.type==='position' && c.position) moved[c.id]=c.position
-            if (c.type==='select' && c.selected) pick(nodes.find(n=>n.id===c.id)?.data.parent ?? c.id)
-          }
-          if (Object.keys(moved).length) move(old => ({...old,[layout]:{...old[layout],...moved}}))
-        }}
-        onConnect={e => {
-          if (!e.sourceHandle && !e.target.startsWith('model:')) {
-            change({...flow,edges:[...flow.edges,{source:e.source,target:e.target,port:'next'}]})
-          }
-        }}>
-        <Background color="var(--grip)" gap={22} size={1}/>
-        <Panel position="top-left" className="sv-count">{flow.nodes.length} nodes · {flow.edges.length} connections</Panel>
-        <Controls showInteractive={false}/>
-      </ReactFlow>
-    </div>
+    <WorkflowGraph flow={flow} selected={step.id} pick={pick} locks={locks} passed={passed} preview={!!draft}
+      model={artifact?.value?.model} change={frozen?undefined:change}/>
     <div className="sv sv-config">
       {draft && <div className="sv-box">
         <div className="sv-row">

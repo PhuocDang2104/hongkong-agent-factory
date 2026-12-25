@@ -191,6 +191,11 @@ def workspace_plan(session: Session, body: PlanInput):
     return workspace.plan(session, body)
 
 
+@app.get("/api/pa/learn/workspace/canvas/{run}")
+def workspace_canvas(session: Session, run: str):
+    return workspace.canvas(session, run)
+
+
 @app.post("/api/pa/learn/workspace/check")
 def workspace_check(session: Session, body: Check):
     return workspace.check(session, body, retain=not PUBLIC)

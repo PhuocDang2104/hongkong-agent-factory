@@ -240,6 +240,7 @@ test('demo @real observe a prepared human then live agent, challenge, save, run 
   await expect(saved(p,'HD-008')).toContainText('+80.000',{timeout:65000})
   expect(plans.length).toBe(1)
   expect(plans[0]).toBe('Factory · v1')
+  await p.getByRole('button',{name:'Tiếp tục khám phá',exact:true}).click()
   await shot(p,'pa-demo-result')
   await p.locator('.guide-home').click()
   await tap(p,'Thử thách ATOMS')

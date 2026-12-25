@@ -1,8 +1,17 @@
+from dataclasses import dataclass
+
 from factory.application.ports.workspace import Planner
 from factory.application.services.teaching import Learning, Unavailable
 from factory.domain.sheets import ensure
 from factory.domain.workspace import Check, PlanInput, fingerprint, orders, validate_steps, verify_plan
 from factory.sovereign.recorder import Conflict
+
+
+@dataclass
+class Playback:
+    release: str
+    ticket: str
+    verified: bool = False
 
 
 class Workspace:
@@ -58,10 +67,17 @@ class Workspace:
             ticket = fingerprint(task.demonstration, task.revision, result["row"], release)
             with self.learning.lock:
                 runs = self.learning.current(session).playback
-                runs[result["requestId"]] = (release, ticket)
+                runs[result["requestId"]] = Playback(release, ticket)
                 if len(runs) > 128:
                     runs.popitem(last=False)
         return result
+
+    def canvas(self, session, run: str):
+        with self.learning.lock:
+            binding = self.learning.current(session).playback.get(run)
+            if not binding or not binding.verified:
+                raise Conflict
+        return self.learning.provider(self.planner.canvas, binding.release) | {"run": run}
 
     def check(self, session, check: Check, *, retain: bool = True):
         validate_steps(check.steps)
@@ -73,10 +89,11 @@ class Workspace:
                 raise Conflict
             with self.learning.lock:
                 binding = self.learning.current(session).playback.get(check.run)
-            if not binding:
-                raise Conflict
-            release, ticket = binding
-            ensure(ticket == fingerprint(check.steps, check.revision, row, release), "RESULT_MISMATCH")
+                if not binding:
+                    raise Conflict
+                release, ticket = binding.release, binding.ticket
+                ensure(ticket == fingerprint(check.steps, check.revision, row, release), "RESULT_MISMATCH")
+                binding.verified = True
         else:
             # Human samples and explicit takeovers have no replay receipt. Check them against the same release.
             result = self._execute(PlanInput(revision=check.revision, message=check.message,

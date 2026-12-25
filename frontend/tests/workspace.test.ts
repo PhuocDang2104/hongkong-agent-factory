@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {expected,fresh,next,startDemo,transition,valid,type Command,type Plan,type Source,type State} from '../src/features/studio/recorder/workspace/model'
+import {demoCanvas,expected,fresh,next,startDemo,transition,valid,type Command,type Plan,type Source,type State} from '../src/features/studio/recorder/workspace/model'
 
 const source:Source={source:'test',revision:'one',orders:[
   {invoice:'A-1',code:'PO-1',request:'R1',vendor:'V',amount:3000,billed:3000},
@@ -7,7 +7,7 @@ const source:Source={source:'test',revision:'one',orders:[
 ]}
 const run=(s:State,op:Command,text?:string)=>transition(s,{kind:'do',op,actor:'user',tab:'main',text})
 const planned=(s:State,changes:Partial<Plan>={})=>transition(s,{kind:'planned',epoch:s.epoch,
-  value:{model:'test',revision:s.source.revision,requestId:'test-request',order:s.message.code,delta:-1,outcome:'review',
+  value:{model:'test',revision:s.source.revision,requestId:'a'.repeat(32),order:s.message.code,delta:-1,outcome:'review',
     row:{...s.message,amount:5000,delta:-1},
     factory:{release:'qa',digest:'verified',version:1,skills:[],query:'',reason:'',job:'qa',proofRun:'1'},
     actions:['read','sheets','billed','database','search','lookup','price','sheets','amount','reverse','po','invoice','save'],
@@ -47,6 +47,10 @@ describe('Workspace actor and recording',()=>{
     const free=verify(transition(offline,{kind:'retry'}))
     expect(free).toMatchObject({demo:'complete',guide:true,control:'manual',app:'sheets'})
     expect(free.rows).toHaveLength(2)
+    for(const pending of [start,handoff,replay,checking,offline])expect(demoCanvas(pending,'vi')).toBeUndefined()
+    expect(demoCanvas(free,'vi')).toBe('/?view=canvas&lang=vi&workspaceRun='+'a'.repeat(32))
+    expect(demoCanvas({...free,rows:free.rows.map(r=>({...r,program:'another'}))},'en')).toBeUndefined()
+    expect(demoCanvas(transition(free,{kind:'reset'}),'en')).toBeUndefined()
     expect(transition(free,edit).work.ledger).toMatchObject({A2:'A-1',A3:'B-2',A4:'Free'})
     expect(run(free,'database')).toMatchObject({app:'database',entries:free.entries})
     expect(transition(free,{kind:'reset'})).toMatchObject({demo:'watching',control:'play',rows:[]})

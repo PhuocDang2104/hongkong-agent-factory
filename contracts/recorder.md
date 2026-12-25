@@ -15,9 +15,15 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   the demonstrated field bindings. The opening notice explains that both parts are view-only.
   Keep app input locked through the handoff and final check. At the handoff, wait for Start
   before requesting a plan. Offer Restart demo there and after completion. After verification,
-  open the same workbook for free exploration with PA available immediately and announce the change.
-  A failed check must offer recovery without marking
-  the demo complete. The optional guide in free mode retains its manual playback controls.
+  open the same workbook for free exploration with PA available immediately. Offer the verified
+  agent's Canvas in a completion dialog on the owner tab only. Escape or Continue exploring leaves
+  the sheet interactive. The Results menu can reopen Canvas after dismissal. Do not show the
+  dialog during manual sessions, challenges, detached tabs, failed checks or the first handoff.
+* GET /api/pa/learn/workspace/canvas/{run} uses the Recorder session and a verified run ID.
+  Return only the pinned workflow and its release metadata. Requests for an unverified, unknown,
+  expired or other session's run fail closed. Open /?view=canvas&workspaceRun={run} in read-only
+  mode. Keep the original workbook available without creating a project or rerunning the agent.
+* A failed check must offer recovery without marking the demo complete. The optional guide in free mode retains its manual playback controls.
   Keep text available when sound is off. Provide keyboard operation and honor reduced motion.
 * Messages, Sheets and Database also work independently. With &mode=free the page starts with
   local synthetic fixtures, no PA requests, microphone, replay, logging of tutorial steps, or

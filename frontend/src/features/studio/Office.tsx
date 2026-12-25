@@ -94,8 +94,14 @@ function Icon({
     </button>
   )
 }
+const ReplayCanvas=lazy(()=>import('./recorder/workspace/ReplayCanvas'))
+
 export function Office() {
-  return <LanguageProvider><FactoryOffice /></LanguageProvider>
+  const params=new URLSearchParams(location.search)
+  const run=recorderEnabled&&params.get('view')==='canvas' ? params.get('workspaceRun') : null
+  return <LanguageProvider>{run!==null
+    ? <Suspense fallback={<p role="status">Canvas…</p>}><ReplayCanvas run={run}/></Suspense>
+    : <FactoryOffice />}</LanguageProvider>
 }
 
 function FactoryOffice() {

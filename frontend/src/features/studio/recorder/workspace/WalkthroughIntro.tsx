@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet} from 'lucide-react'
+import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet,Workflow} from 'lucide-react'
 import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import {Pip} from './Pip'
 import {cue} from './story'
+import {signed,type Row} from './model'
 
 function useIntroDialog(){
   const modal=useRef<HTMLDialogElement>(null)
@@ -13,6 +14,23 @@ function useIntroDialog(){
     return ()=>node.close()
   },[])
   return modal
+}
+
+export function DemoComplete({row,href,close}:{row:Row;href:string;close:()=>void}){
+  const {t}=useLanguage()
+  const modal=useIntroDialog()
+  return <dialog ref={modal} className="wk-intro wk-handoff wk-complete" aria-labelledby="complete-title"
+    aria-describedby="complete-note" onCancel={close}>
+    <div className="demo-speaker"><Pip motion="idle"/>{t('Demo đã hoàn tất','Demo complete')}</div>
+    <h1 id="complete-title">{t('Xem cách agent đối soát hóa đơn?','See how the agent reconciled the invoice?')}</h1>
+    <p id="complete-note">{t(
+      `Agent đã ghi ${row.invoice} vào bảng với chênh lệch ${signed(row.delta)} ₫. Mở Canvas để xem từng bước xử lý hoặc ở lại bảng để tự do khám phá.`,
+      `The agent recorded ${row.invoice} with a difference of ${signed(row.delta)} VND. Open Canvas to inspect each step, or stay here to explore the workbook.`)}</p>
+    <div className="agent-start">
+      <a className="wk-primary" href={href}><Workflow/>{t('Xem Canvas','View Canvas')}</a>
+      <button type="button" onClick={close}>{t('Tiếp tục khám phá','Keep exploring')}</button>
+    </div>
+  </dialog>
 }
 
 export function AgentIntro({s,room}:Desk){

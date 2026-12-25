@@ -682,7 +682,16 @@ def test_factory_workspace_pins_a_release_and_checks_run_scope(catalog):
     assert reply["row"] == task["row"]
     check = task | {"run": reply["requestId"]}
     assert pa_client().post(path + "check", json=check).status_code == 409
+    canvas = path + "canvas/" + check["run"]
+    assert client.get(canvas).status_code == 409
     assert client.post(path + "check", json=check).json()["program"] == reply["factory"]["digest"]
+    assert pa_client().get(canvas).status_code == 409
+    graph = client.get(canvas).json()
+    assert graph["run"] == reply["requestId"] and graph["digest"] == reply["factory"]["digest"]
+    assert graph["release"] == reply["factory"]["release"]
+    assert [n["skill"] for n in graph["workflow"]["nodes"]] == reply["factory"]["skills"]
+    assert graph["workflow"]["nodes"][3]["config"] == {"reverse": False}
+    assert len(graph["workflow"]["edges"]) == 5 and "row" not in graph and "message" not in graph
     swapped = check | {"row": check["row"] | {"delta": 0}}
     assert client.post(path + "check", json=swapped).status_code == 422
     other = body | {"demonstration": [s if s != "forward" else "reverse" for s in task["steps"]]}
@@ -690,6 +699,12 @@ def test_factory_workspace_pins_a_release_and_checks_run_scope(catalog):
     assert reverse["factory"]["release"] != reply["factory"]["release"]
     assert reverse["row"]["delta"] == -reply["row"]["delta"]
     assert client.post(path + "check", json=check | {"run": reverse["requestId"]}).status_code == 422
+    reverse_path = path + "canvas/" + reverse["requestId"]
+    assert client.get(reverse_path).status_code == 409
+    updated = check | {"steps": other["demonstration"], "row": reverse["row"], "run": reverse["requestId"]}
+    assert client.post(path + "check", json=updated).status_code == 200
+    assert client.get(reverse_path).json()["workflow"]["nodes"][3]["config"] == {"reverse": True}
+    assert client.get(canvas).json() == graph
     for changed, stop in [({"duplicate": True}, "duplicate"),
                           ({"message": body["message"] | {"code": "PO-999"}}, "missing")]:
         denied = client.post(path + "plan", json=body | changed).json()
