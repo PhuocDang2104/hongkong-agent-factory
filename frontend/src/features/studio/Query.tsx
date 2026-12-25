@@ -316,7 +316,7 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
           )}
         </>
       ) : live ? (
-        <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={12000}
+        <ChatLive name={sessionTitle(run.session, vi, run.revision)} limit={16_000}
           proactiveControl={coach.controls} proactive={coach.on} performing={coach.performing} interrupt={coach.interrupt}
           receipt={messages.at(-1)} reply={messages.length ? sessionMessage(run.session, messages.at(-1)!, vi) : undefined} busy={busy}
           progress={active?.task?.title} send={send} close={() => voice(false)} />

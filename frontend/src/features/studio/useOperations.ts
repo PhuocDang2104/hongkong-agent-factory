@@ -1,3 +1,4 @@
+import { tableExecution } from './assistant/tableProject'
 import { collectRecordings } from './operations'
 import { collectBoard } from './tenderBoard'
 import { arrange, relocate, type Layout } from '@/plugins/office3d/atomix/Bays'
@@ -147,6 +148,19 @@ export function useOperations(sessions: Session[], bank?: Bank) {
 
   async function runDesk(id: string, now: number, scheduled: boolean) {
     try {
+      const desk=latest.current.find(d=>d.id===id)
+      const factory=desk?.session.versions[desk.version-1]?.factory
+      if(desk&&factory?.table){
+        const old=records[id]??initialRecord(desk)
+        const output=await tableExecution(desk,old.workflow??factory.graph,'Manual')
+        if(!output||scheduled)return false
+        return await commit(current=>{
+          const state=current[id]??initialRecord(desk)
+          if(state.edit!==old.edit||state.pendingReview||latest.current.find(d=>d.id===id)?.version!==desk.version)
+            throw Error('Reopen the updated agent.')
+          return {...current,[id]:{...state,history:[output.receipt,...state.history].slice(0,15)}}
+        })
+      }
       const feeds = await collectForRun(latest.current, records, id)
       return await commit(current => execute(latest.current, current, id, now, scheduled, feeds))
     } catch {
@@ -236,6 +250,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
       mark(desk.id)
       let output: ReturnType<typeof executeCanvas> | undefined
       try {
+        const sheet=await tableExecution(desk,graph,'Canvas')
         const recordings=await collectRecordings(graph)
         const board = graph.nodes.some(n => n.data.skill === 'apify') ? await collectBoard() : undefined
         const now = Date.now()
@@ -243,8 +258,8 @@ export function useOperations(sessions: Session[], bank?: Bank) {
           const state = current[desk.id] ?? initialRecord(desk)
           if (state.pendingReview) throw Error('Review the pending task before starting a new run.')
           if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
-          if(table&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
-          output = executeCanvas(desk,state,graph,now,table,board,recordings)
+          if((table||sheet)&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
+          output = sheet ?? executeCanvas(desk,state,graph,now,table,board,recordings)
           return {...current,[desk.id]:{...state,pendingReview:output.pendingReview,history:[output.receipt,...state.history].slice(0,15)}}
         })
         if (ok) return output

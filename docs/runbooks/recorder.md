@@ -1,5 +1,17 @@
 # Chạy thử Skill Recorder
 
+## Kỹ năng thực thi do Factory tạo trên 8104
+
+Mở [Pip trong phiên mới](http://127.0.0.1:8104/?view=assistant&lang=vi&new=1). Thử yêu cầu sau.
+
+> Tạo agent từ bảng incidents mẫu. Thêm cột sla theo số phút acknowledged. Tối đa 10 phút là Nhanh, trên 10 đến 20 là Theo dõi, trên 20 là Trễ. Trả về code, acknowledged và sla, giữ nguyên thứ tự, chạy thủ công.
+
+Mở **Mã Python và kết quả thử** để kiểm tra tên cột và mốc biên. Nhấn **Duyệt kỹ năng và tạo agent** rồi **Chạy** trên Canvas. Mở **Kỹ năng → Kỹ năng đã duyệt** để xem phiên bản đã lưu. Từ phiên chat mới trong cùng hồ sơ trình duyệt có thể yêu cầu Pip dùng lại kỹ năng này để lọc các dòng trễ.
+
+- Python hỗ trợ một hàm thuần `transform(row)` trả về một số hoặc chuỗi. Worker diễn giải tập con của cú pháp Python, không cho phép nhập thư viện, vòng lặp, mã tải về hay truy cập thiết bị. Các cột đầu vào thiếu giá trị được tách riêng trước khi xử lý. Chỉ dùng bảng mẫu của ATOMS.
+- Bản chờ duyệt hết hạn sau 30 phút. Chỉ người dùng trong cùng phiên Recorder mới có thể duyệt hoặc từ chối. Khi xóa dữ liệu trình duyệt hay đổi hồ sơ, phiên cũ và kỹ năng gắn với phiên đó không tự chuyển theo.
+- Cấu hình thử dùng [overlay sandbox](../../infra/deploy/gcp/skill-sandbox.yaml) cho riêng Compose project `vnpt-factory-test` do `scripts/vnpt-gcp` quản lý. Gắn `SKILL_WORKER_IMAGE` với đúng image Recorder của bản thử. Khởi động `skill_worker` và chờ healthy trước Recorder. Không gắn khóa API, mạng hoặc volume lưu quyết định vào worker. Thư mục socket ở Recorder chỉ được đọc. Khi không có `ATOMS_SKILL_SOCKET`, Pip không được cấp công cụ tạo kỹ năng. Giữ nguyên các volume khi cập nhật hoặc quay lui.
+
 ## Từ trợ lý cá nhân sang Query trên cổng 8104
 
 1. Mở [Studio 2D](http://127.0.0.1:8104/?view=agents&mode=2d&lang=vi). Chọn Pip dưới **Kỹ năng** để tiếp tục cuộc trò chuyện, hoặc **Tạo agent** để bắt đầu cuộc trò chuyện mới. Cũng có thể [vào thẳng PA](http://127.0.0.1:8104/?view=pa&lang=vi).

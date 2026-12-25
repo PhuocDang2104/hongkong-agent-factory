@@ -35,7 +35,7 @@ The server numbers the evidence in request order (`P1` for the first pattern, `S
 
 The server owns the wording. One response covers each kind of work (messages, email, invoices, records, register) at most once. Two suggestions never open with the same word or share more than a third of their three-word runs in the title, reason or human text. The model proposes these three texts and writes `{count}` where the recorded number belongs. Text with any other figure, a link, markup or a service code is rejected with its pick. Text that echoes an earlier suggestion is replaced by [fixed copy](../backend/src/factory/application/services/mirror_copy.py).
 
-`prompt` is never model text. The server builds it from the evidence as a complete request with the manual steps in order, source, destination and own rules, the numbered agent steps, the expected result and the failure cases. It names only the places, steps and field types that were counted. Mirror does not record addresses or column names, so links, file names, columns and rules read `not given yet, please ask me` for Pip to ask about. A copied sequence is offered as a table only when it ends in a table or an unrecognised web page. A register is offered only for typed entries. A prompt is at most 3,000 characters, inside the 12,000-character limit of a Pip message.
+`prompt` is never model text. The server builds it from the evidence as a complete request with the manual steps in order, source, destination and own rules, the numbered agent steps, the expected result and the failure cases. It names only the places, steps and field types that were counted. Mirror does not record addresses or column names, so links, file names, columns and rules read `not given yet, please ask me` for Pip to ask about. A copied sequence is offered as a table only when it ends in a table or an unrecognised web page. A register is offered only for typed entries. A prompt is at most 3,000 characters, inside the 16,000-character limit of a Pip message.
 
 #### Canvas changes and deletion
 
@@ -142,7 +142,7 @@ Clients use one clock for all views. The demo advances automatically and wraps a
 
 ## Agentic Factory workspace
 
-Pip and Query share a project. A conversation or a draft edit grants no run or publication rights. A reviewed Create agent request enters the LangGraph Factory subgraph. The masked brief (up to 12,000 characters) takes precedence over bounded conversation memory. The public demo can retrieve only the shared training schema, approved public guidance and available tool metadata. Never infer access to a role from a browser field.
+Pip and Query share a project. A conversation or a draft edit grants no run or publication rights. An assessed preview enters the LangGraph Factory subgraph with the masked brief (up to 16,000 characters) and scoped recipe definitions. The user confirms the resulting ticket to resume the same tested plan. Raw attachments and the discussion stay outside Factory planning. The public demo can retrieve only the shared training schema, approved public guidance and available tool metadata. Never infer access to a role from a browser field.
 
 Plan a directed acyclic graph with one terminal output. Check each dependency, review the draft against the brief, refine within a finite budget, then test it before saving. At run time a pending review stops output. A rejection ends that attempt and the user can revise the draft. Approval resumes only the reviewed run. A failed or ambiguous plan goes back to the same conversation without creating a version.
 

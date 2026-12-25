@@ -39,6 +39,8 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if (session.id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
     ? 'Nghe lại cuộc gọi của bạn, xem điểm từng tiêu chí và luyện cách chốt bước tiếp theo.'
     : 'Review your recordings, compare call scores and learn how to close each conversation.'}
+  const table=session.versions.at(-1)?.factory?.table
+  if(table)return {from:ReceiptText,to:Table2,hue:164,description:session.versions.at(-1)!.request}
   const plan=session.versions.at(-1)?.policy
   if(needsInput(session.skills)){
     const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')

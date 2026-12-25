@@ -5,6 +5,7 @@ import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { paQueryEnabled } from './deployment'
 import { finishTransfer, projectFromRoute, type PipRequest } from './assistant/queryProject'
+import {readRecipes} from './assistant/recipeLibrary'
 import { buildPipProject, projectAnswer } from './assistant/pipProject'
 import { attachProjectChats, conversationKey, projectChat, watchChatExpiry } from './conversation'
 import { messageFor } from './recorder/learn/contracts'
@@ -48,7 +49,6 @@ function readItems<T>(key: string, validate: (item: T) => boolean): T[] {
     return []
   }
 }
-const readRecipes = () => account ? account.read<Recipe[]>('recipes') ?? [] : readItems<Recipe>(recipeKey, validRecipe)
 const readSets = () => account ? account.read<SkillSet[]>('sets') ?? [] : readItems<SkillSet>(setKey, validSet)
 
 function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], store: (items: T[]) => void) {
@@ -531,11 +531,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (!account && !run.revision && (fromPA || pending?.kind==='proposal')) {
       // Guest Query previews a local definition. It has no access to shared Studio data.
       // The local composer reads one short message. A longer brief starts with its goal and steps.
-      const plan = query(prompt.slice(0,12000),pending?.spec)
+      const plan = query(prompt,pending?.spec)
       if (!plan.draft) return clarify(plan.text,pending)
       return clarify(t('Đây là bản xem trước trên dữ liệu mẫu. Bạn muốn đổi gì trước khi tạo agent?',
         'Here is a local preview with sample data. Would you like to change anything before building?'),
-        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt.slice(0,12000),spec:plan.draft})
+        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt,spec:plan.draft})
     }
     const launching = policyRequest(prompt) && (!run.revision || fresh || start)
     const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)
@@ -673,7 +673,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const submitted = useRef(false)
   useEffect(()=>{
     if(!pipBuild?.turn||!pipBuild.brief)return
-    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn}
+    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn,ticket:pipBuild.ticket}
     const {id,turn}=request
     const key=conversationKey()
     const controller=new AbortController()
@@ -683,7 +683,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     async function submit(){
       if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
       const library=readRecipes()
-      const result=await buildPipProject(request,vi,signal,library)
+      const result=await buildPipProject(request,vi,signal)
       if(!current())return
       if('clarify' in result){setBuildError(result.clarify);return}
       if(projectChat(id).at(-1)?.id!==turn)throw Error('409')

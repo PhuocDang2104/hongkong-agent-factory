@@ -1,0 +1,34 @@
+# Optional overlay for the public PA preview. The runtime has no IP network,
+# credentials, database, host directory or Docker socket. Only the PA sees its IPC.
+services:
+  skill_worker:
+    image: ${SKILL_WORKER_IMAGE:?}
+    command: [python3, -I, -S, -B, /app/src/factory/adapters/skill_worker.py]
+    user: "12001:12001"
+    network_mode: none
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: 0.5
+    mem_limit: 160m
+    pids_limit: 12
+    volumes:
+      - skill_ipc:/var/lib/pa-agents
+    healthcheck:
+      test: ["CMD", "python3", "-I", "-S", "-c", "import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(2); s.connect('/var/lib/pa-agents/worker.sock'); s.sendall(b'{}\\n'); assert s.recv(512)"]
+      interval: 8s
+      timeout: 4s
+      retries: 5
+  recorder:
+    environment:
+      ATOMS_SKILL_SOCKET: /run/skill-ipc/worker.sock
+    volumes:
+      - skill_ipc:/run/skill-ipc:ro
+      - skill_reviews:/var/lib/pa-agents
+    depends_on:
+      skill_worker:
+        condition: service_healthy
+volumes:
+  skill_ipc: {}
+  skill_reviews: {}

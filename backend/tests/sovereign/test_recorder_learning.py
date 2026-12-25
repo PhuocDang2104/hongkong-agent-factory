@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from factory.acb import records
 from factory.adapters.models.teaching import GroundedProposal
+from factory.adapters.models.workflow_assistant import WorkflowAdvisor
 from factory.application.ports.teaching import Suggestion
 from factory.application.services.teaching import training_message
 from factory.domain.sheets import Program, compile_sheet, execute
@@ -17,6 +18,15 @@ from factory.sovereign.teaching import compile_query, executable
 
 BASE = "/api/pa/learn/"
 NEW = {"id": None, "version": 0}
+
+
+def table_planner(monkeypatch, make_plan):
+    def respond(self, view, *, review=False, deadline=None):
+        if review:
+            return {"verdict": "pass", "issues": [], "question": ""}
+        return make_plan(view["brief"], view["language"], view)
+
+    monkeypatch.setattr(WorkflowAdvisor, "project", respond)
 
 
 def test_invoice_sample_agrees_across_graph_recorder_workspace_and_sheets(catalog, monkeypatch):
@@ -85,6 +95,224 @@ def catalog(monkeypatch):
 
 def program(source, *operations):
     return Program(source=source, steps=[{"skill": op, "args": list(args)} for op, *args in operations])
+
+
+@pytest.fixture
+def isolated_worker(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    from factory.adapters import skill_worker, skill_sandbox
+
+    class Worker:
+        def evaluate(self, code, rows):
+            data = json.dumps({"code": code, "rows": rows}).encode()
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", str(Path(skill_worker.__file__)), "--child"],
+                                    input=data, cwd=tmp_path, env={}, capture_output=True, timeout=3, check=True)
+            body = json.loads(result.stdout)
+            if "error" in body:
+                raise skill_sandbox.SandboxError(body["error"])
+            return body["values"]
+
+    return Worker()
+
+
+@pytest.mark.parametrize("expr", ["import os", "return open('data')", "while True: pass",
+                                  "return row.clear()", "return 'x' * 100", "return [1, 2]"])
+def test_sandbox_rejects_unsupported_operations(isolated_worker, expr):
+    with pytest.raises(ValueError):
+        isolated_worker.evaluate("def transform(row):\n    " + expr, [{"amount": 21}])
+
+
+@pytest.mark.parametrize("approve", [True, False])
+def test_generated_skill_repairs_once_then_requires_exact_approval(
+        catalog, isolated_worker, tmp_path, monkeypatch, approve, assessed):
+    from factory.adapters.skill_store import SQLiteSkillStore
+    from factory.application.services.extensions import Extensions
+    from factory.entrypoints import recorder
+
+    attempts = []
+
+    class Writer:
+        def write(self, spec, previous, error, timeout):
+            assert "examples" not in spec and timeout > 0
+            attempts.append((previous, error))
+            if not previous:
+                return "def transform(row):\n    return 'late'"
+            assert "Example" in error
+            return "def transform(row):\n    return 'late' if row['acknowledged'] > 15 else 'ok'"
+
+    extensions = Extensions(Writer(), isolated_worker, SQLiteSkillStore(tmp_path / "queue.sqlite"))
+    monkeypatch.setattr(recorder, "extensions", extensions)
+    monkeypatch.setattr(recorder.projects, "extensions", extensions)
+    client, other = pa_client(), pa_client()
+    design = {"business": "table-analysis", "source": "incidents", "required": [], "title": "SLA",
+              "steps": [{"skill": "select", "args": ["code", "sla"]}]}
+    contract = dict(name="Label SLA", purpose="Over 15 minutes means late.", inputs=["acknowledged"],
+                    output="sla", kind="text", examples=[dict(inputs=[x], expected=y)
+                    for x, y in [("0", "ok"), ("15", "ok"), ("16", "late")]])
+
+    def propose(brief, language, capabilities):
+        existing = capabilities["skills"]["generated"]
+        return {"design": design, **({"id": existing[0]["id"]} if existing else {"contract": contract})}
+
+    table_planner(monkeypatch, propose)
+    body = {"message": "Build a report for the sample incidents.", "locale": "en",
+            "view": {"page": "assistant", "discovery": True}}
+    request = {"brief": body["message"], "language": "en", "assessment": assessed(client, body["message"])}
+    offer = client.post(BASE + "project/preview", json=request).json()
+    review = offer["review"]
+    assert offer["trace"]["nodes"] == ["Iris", "Ava", "Owen", "Atlas", "write_skill", "test_skill",
+                                       "write_skill", "test_skill", "compile_plan", "preview_sandbox"]
+    candidate = review["generated"]
+    assert len(attempts) == 2 and len(candidate["failures"]) == 1
+    assert candidate["actual"] == ["ok", "ok", "late"]
+    project = dict(project=str(uuid4()), ticket=offer["ticket"], brief=body["message"], language="en")
+    assert other.post(BASE + "project", json=project).status_code == 409
+    assert client.post(BASE + "project", json=project | {"approval": review["approval"]}).status_code == 422
+    assert client.post(BASE + "project", json=project).status_code == 409
+    decision = dict(id=candidate["id"], digest=review["approval"]["digest"],
+                    decision="approve" if approve else "reject")
+    endpoint = BASE + "skills/decision"
+    assert client.post(endpoint, json=decision | {"digest": "0" * 64}).status_code == 409
+    assert other.post(endpoint, json=decision).status_code == 409
+    assert client.post(endpoint, json=decision | {"code": "different"}).status_code == 422
+    assert client.post(endpoint, json=decision).status_code == 200
+    assert client.post(endpoint, json=decision).status_code == 200
+    assert client.post(endpoint, json=decision | {"decision": "reject" if approve else "approve"}).status_code == 409
+    if not approve:
+        assert client.post(BASE + "project", json=project).status_code == 409
+        assert client.get(BASE + "skills").json()["generated"] == []
+        return
+    built = client.post(BASE + "project", json=project).json()
+    factory = built["factory"]
+    assert factory["id"] == offer["ticket"] == built["trace"]["job"]
+    assert built["trace"]["nodes"] == offer["trace"]["nodes"] + [
+        "revalidate_plan", "Mia", "Kai", "Nova", "Theo", "Zara"]
+    assert client.post(BASE + "project", json=project | {"project": str(uuid4())}).status_code == 409
+    assert factory["phase"] == "TESTED" and "def transform" not in str(factory)
+    run = dict(brief=body["message"], language="en", approval=factory["table"], digest=factory["digest"])
+    assert other.post(BASE + "project/run", json=run).status_code == 409
+    for batch in ("sample", "changed"):
+        rows = client.post(BASE + "project/run", json=run | {"batch": batch}).json()
+        assert [r["sla"] for r in rows["rows"]] == [
+            "late" if r["acknowledged"] > 15 else "ok" for r in rows["values"]["step0"]]
+    again = client.post(BASE + "project/preview", json=request).json()
+    assert again["trace"]["decision"] == "REUSE" and "write_skill" not in again["trace"]["nodes"]
+    reused = again["review"]
+    assert reused["reused"] == "Label SLA" and len(attempts) == 2
+
+
+def test_generated_skill_stops_after_two_repairs(catalog, isolated_worker, tmp_path):
+    from factory.sovereign.factory_intake import FactoryIntake
+    from factory.adapters.skill_store import SQLiteSkillStore
+    from factory.application.services.extensions import Extensions
+    from factory.domain.generated_skill import SkillContract
+    from factory.domain.projects import TableDesign
+
+    class Writer:
+        calls = 0
+
+        def write(self, *args):
+            self.calls += 1
+            return "def transform(row):\n    return -1"
+
+    writer = Writer()
+    service = Extensions(writer, isolated_worker, SQLiteSkillStore(tmp_path / "saved.sqlite"))
+    plan = TableDesign(source="incidents", title="Label", business="table-analysis", steps=[], required=[])
+    contract = SkillContract(name="Label", purpose="Return rounded hours", inputs=["acknowledged"],
+                             output="hours", kind="number",
+                             examples=[{"inputs": [str(60*i)], "expected": str(i)} for i in range(3)])
+    candidate = {"design": plan.model_dump(), "contract": contract.model_dump()}
+    with pytest.raises(ValueError, match="SKILL_TESTS_FAILED"):
+        FactoryIntake("demo", "Test", "en", False, catalog, candidate, service)
+    assert writer.calls == 3 and service.available("demo", catalog) == []
+
+
+def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog, monkeypatch, assessed):
+    client = pa_client()
+    rows = catalog["tables"]["orders"]["rows"]
+    rows[0]["billed"], rows[1]["amount"] = None, None
+    rows[2]["billed"] = 0
+    steps = [
+        {"skill": "compute", "args": ["billed", "-", "$amount", "delta"]},
+        {"skill": "filter", "args": ["delta", "!=", "0"]},
+        {"skill": "select", "args": ["code", "invoice", "billed", "amount", "delta"]},
+    ]
+    design = dict(source="orders", title="PO review", business="invoice-reconciliation",
+                  required=["billed", "amount"], steps=steps)
+    skills = client.get(BASE + "skills").json()
+    assert skills["execution"]["studio"]["filter"] == "keyword match only"
+    assert "!=" in skills["execution"]["sheet"]["filter"]["usage"]
+    assert "invoice-reconciliation" in skills["business"]
+    message = "Review the sample. " * 90 + "Exclude equal amounts. Keep missing values separate."
+
+    def propose(data, invoke):
+        from factory.adapters.models.conversation import tools
+        assert "skills" not in data and "instructions" not in str(data["capabilities"])
+        names = {x["name"] for x in tools(data)}
+        for tool in ("prepare_table", "prepare_extension", "reuse_extension", "propose_workflow"):
+            assert tool not in names and "error" in invoke(tool, {"design": design})
+        assert "error" in invoke("query_table", {"source": "orders", "steps": steps})
+        return invoke("prepare_query", dict(stage="ready", choices=[], brief="$request", reply="Check."))["reply"]
+
+    planned = []
+
+    def architect(brief, language, capabilities):
+        assert capabilities["skills"] == skills
+        planned.append(brief)
+        return {"design": design}
+
+    monkeypatch.setattr(conversation.model, "reply", propose)
+    table_planner(monkeypatch, architect)
+    answer = client.post(BASE + "chat", json={"locale": "en", "message": message,
+                         "view": {"page": "assistant", "discovery": True}}).json()
+    assert answer["discovery"] == {"stage": "ready", "choices": [], "brief": message}
+    assert not planned
+    request = {"brief": message, "language": "en", "assessment": answer["assessment"]["id"]}
+    assert client.post(BASE + "project/preview", json=request | {"design": design}).status_code == 422
+    offer = client.post(BASE + "project/preview", json=request).json()
+    assert offer["review"]["exceptions"] == 2 and offer["trace"]["phase"] == "PROPOSE"
+    body = dict(brief=message, language="en", project=str(uuid4()), ticket=offer["ticket"])
+    assert client.post(BASE + "project", json=body | {"brief": message + " Changed"}).status_code == 409
+    draft = client.post(BASE + "project", json=body).json()
+    assert draft == client.post(BASE + "project", json=body).json()
+    assert draft["factory"]["phase"] == "TESTED"
+    assert draft["factory"]["table"]["design"] == design
+    assert len(draft["checkpoints"]) == 9
+    assert planned == [message] and draft["trace"]["decision"] == "COMPOSE"
+    assert offer["ticket"] == draft["factory"]["id"]
+    run = dict(brief=message, language="en", approval=offer["review"]["approval"], digest=draft["factory"]["digest"])
+    result = client.post(BASE + "project/run", json=run).json()
+    assert result["columns"] == steps[-1]["args"]
+    assert result["exceptions"] == [{"row": rows[0], "missing": ["billed"]},
+                                     {"row": rows[1], "missing": ["amount"]}]
+    assert [(r["code"], r["delta"]) for r in result["rows"]] == [
+        (r["code"], r["billed"] - r["amount"]) for r in rows[2:] if r["amount"] != r["billed"]]
+    assert result["rows"][0]["billed"] == 0
+    assert client.post(BASE + "project/run", json=run | {"digest": "0" * 64}).status_code == 409
+    catalog["skills"]["compute"]["id"] = "sheet.compute@2"
+    assert client.post(BASE + "project", json=body).status_code == 409
+    assert client.post(BASE + "project/run", json=run).status_code == 409
+
+
+def test_pip_generic_program_uses_another_source_and_rejects_invalid_fields(catalog, monkeypatch, assessed):
+    client = pa_client()
+    design = {"business": "table-analysis", "source": "incidents", "required": ["acknowledged"],
+              "title": "Delayed incidents", "steps": [
+                  {"skill": "filter", "args": ["acknowledged", ">", "15"]},
+                  {"skill": "select", "args": ["code", "acknowledged"]}]}
+
+    request = {"brief": "Find slow responses.", "language": "en", "assessment": assessed(client, "Find slow responses.")}
+    for bad in ({"business": "../unsafe"}, {"required": ["unknown"]}, {"source": "absent"}):
+        table_planner(monkeypatch, lambda *_: {"design": design | bad})
+        assert "clarify" in client.post(BASE + "project/preview", json=request).json()
+    table_planner(monkeypatch, lambda *_: {"design": design})
+    offer = client.post(BASE + "project/preview", json=request).json()
+    assert offer["review"]["count"] == 2
+    assert offer["review"]["exceptions"] == 0
+    assert offer["review"]["columns"] == ["code", "acknowledged"]
 
 
 def test_published_budget_is_not_treated_as_a_phone_number(catalog):
@@ -379,7 +607,7 @@ def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
     assert client.post(BASE + "chat", json=dict(question, view=view | {"rows": []})).status_code == 422
 
 
-def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
+def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch, assessed):
     client = pa_client()
     base = {"locale": "en", "message": "List our two most recent incidents.", "view": {"page": "assistant"}}
     plan = {"source": "incidents", "intent": "create", "title": "Two", "steps": [{"skill": "take", "args": ["2"]}]}
@@ -416,7 +644,7 @@ def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
         assert client.post(BASE + "chat", json={**base, "view": {**view, "page": page}}).status_code == 422
 
 
-def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch):
+def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch, assessed):
     import json
 
     from factory.adapters.models import conversation as adapter
@@ -443,7 +671,9 @@ def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, mo
         calls.append(payload["tool_choice"])
         if len(calls) == 1:
             name = "query_table"
-            args = {"source": "incidents", "steps": []}
+            args = {"source": "incidents"}
+            assert "steps" not in str(payload["tools"])
+            assert "operators" not in json.loads(messages[0]["content"])["graph"]
         else:
             assert len(json.loads(messages[-1]["output"])["rows"]) > 0
             name = "prepare_query"
@@ -470,7 +700,7 @@ def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch):
     def explain(data, invoke):
         assert "test@example.org" not in str(data["conversation"])
         valid = {"stage": "ready", "choices": [], "brief": "Create a manual tracker.", "reply": "Review this."}
-        for invalid in ({"brief": ""}, {"brief": "x" * 12001}, {"choices": ["auto"]}, {"stage": "clarify"},
+        for invalid in ({"brief": ""}, {"brief": "x" * 16001}, {"choices": ["auto"]}, {"stage": "clarify"},
                         {"stage": "clarify", "brief": "", "choices": ["A", "a"]},
                         {"brief": "Use test@example.org."}, {"desk": "wrong"}, {"approve": True}):
             assert "error" in invoke("prepare_query", {**valid, **invalid})
@@ -501,6 +731,48 @@ def test_pa_model_tool_loop_stays_stateless(monkeypatch):
     data = {"graph": {"tables": {"incidents": {}}}}
     assert adapter.SolConversation().reply(data, lambda name, args: {"rows": []}) == "Chào bạn"
     assert len(calls) == 2
+
+
+def test_pip_extended_budget_reserves_final_answer_after_twelve_tools(monkeypatch):
+    from factory.adapters.models import conversation as adapter
+
+    choices, invoked = [], []
+    text = "Kiểm tra. " * 500
+
+    def call(path, **payload):
+        assert path == "responses" and payload["max_output_tokens"] == 12_000
+        assert 0 < payload["request_timeout"] <= 120
+        choices.append(payload["tool_choice"])
+        if payload["tool_choice"] == "auto":
+            output = [{"type": "function_call", "name": "read_results", "arguments": "{}",
+                       "call_id": str(len(choices))}]
+        else:
+            output = [{"type": "message", "content": [{"type": "output_text", "text": text}]}]
+        return {"status": "completed", "output": output}, {}
+
+    monkeypatch.setattr(adapter, "call", call)
+    model = adapter.SolConversation()
+    data = {"graph": {"tables": {"orders": {}}}}
+    assert model.reply(data, lambda name, args: invoked.append(name) or {"rows": []}) == text.strip()
+    assert invoked == ["read_results"] * 12
+    assert choices == ["auto"] * 12 + ["none"]
+
+
+def test_pip_recent_context_keeps_long_turns_without_sending_memory_to_demo(monkeypatch, catalog, assessed):
+    client = pa_client()
+    history = [{"user": f"Question {i}", "assistant": "A" * 3210} for i in range(48)]
+    body = {"locale": "vi", "view": {"page": "assistant", "discovery": True},
+            "message": "Review these decisions.", "history": history}
+
+    def explain(data, invoke):
+        assert data["conversation"] == history
+        return invoke("prepare_query", {"stage": "ready", "reply": "B" * 4200, "brief": "C" * 1600,
+                                        "choices": []})["reply"]
+
+    monkeypatch.setattr(conversation.model, "reply", explain)
+    response = client.post(BASE + "chat", json=body)
+    assert response.json()["reply"] == "B" * 4200
+    assert client.post(BASE + "chat", json=body | {"history": history + history[:1]}).status_code == 422
 
 
 def test_pa_proposal_expires_and_adopts_at_most_once(monkeypatch, catalog):

@@ -27,7 +27,7 @@ const icons = {
   apify: Globe, rss: Rss, parse: FileText, vision: ScanEye, extract: CodeXml, unique: Copy, merge: GitMerge,
   filter: Filter, input: FileText, analyze: Bot, output: FileText, limit: ListFilter,
   imageInput: Image, textInput: FileSpreadsheet, tableReport: Table2,
-  operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks, hitl: UserRoundCheck,
+  tableStep: Table2, operation: Layers, context: Workflow, model: Sparkles, recipe: Blocks, hitl: UserRoundCheck,
 }
 export function Glyph({ skill }: { skill: Skill }) {
   const Icon = icons[skill]

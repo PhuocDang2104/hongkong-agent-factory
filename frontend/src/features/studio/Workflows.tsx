@@ -68,7 +68,7 @@ import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 const hintsVi: Record<Block['data']['skill'], string> = {
   apify: 'Bảng mời thầu', x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
-  input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu trên máy',
+  tableStep:'Xử lý bảng', input: 'Mỗi dòng một mục', context: 'Nhiệm vụ hiện tại', operation: 'Dữ liệu trên máy',
   extract: 'Xóa dấu thăng', parse: 'Chuẩn hóa dữ liệu', vision: 'Nhãn ảnh mẫu',
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
@@ -96,7 +96,7 @@ function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
     :text==='@verify-calls'?t('Mã và lời thoại','ID and transcript')
     :text==='@rubric'?t('4 tiêu chí','4 criteria'):text==='@pulse'?t('Điểm cảm xúc','Sentiment score')
     :text==='@call-rank'?t('Thang điểm 100','Score out of 100'):channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
-    : skill === 'filter' || skill === 'limit' ? text : nodeHint(skill, vi)
+    : skill === 'filter' || skill === 'limit' || skill === 'tableStep' || (skill==='operation'&&text) ? text : nodeHint(skill, vi)
   return (
     <div className={'skill-block kind-' + skill + (selected ? ' picked' : '')}>
       {(!isSource(skill)||text==='@recordings') && <Handle type="target" id="in" position={Position.Left} />}
@@ -449,7 +449,7 @@ function Editor({
     select('')
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     toggle(false)
-    view('')
+    view(outcome.receipt.sheet?'output':'')
   }
   async function decide(approve:boolean) {
     if (!review || ops.working) return
@@ -523,7 +523,7 @@ function Editor({
       measured: n.measured ?? {width:skill === 'analyze' ? 185 : size, height:size},
       data:{...n.data,gate:badge,sheet:skill==='output'&&!!readRank(result?.lines[0]??''),
         artifact:skill==='output'&&result&&!running&&!result.waiting?
-          (readRank(result.lines[0])||documentRun?.table?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
+          (readRank(result.lines[0])||documentRun?.table||documentRun?.sheet?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
       selected: n.id === selected || (gate!==undefined&&gate===selected),
       className: held || review?.node===n.id ? 'step-review' : active ? 'step-active' : complete(gate??n.id)&&complete(n.id) ? 'step-done' : '',
       ariaLabel: title(n),
@@ -720,7 +720,7 @@ function Editor({
             </CanvasWindow>}
           {preview && result && !running && complete(preview) && documentRun && preview!==review?.node &&
             <RunViewer desk={desk} close={()=>view('')} entry={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?
-              documentRun:{...documentRun,lines:result.values[preview],status:'COMPLETED',table:undefined}}
+              documentRun:{...documentRun,lines:result.values[preview],status:'COMPLETED',table:undefined,sheet:undefined}}
               stepName={graph.nodes.some(n=>n.id===preview&&n.data.skill==='output')?undefined:title(graph.nodes.find(n=>n.id===preview)!)} />}
           {result && !running && !result.waiting && !equal(snapshot(graph),defaults()) &&
             <div className="canvas-publish">{apply}</div>}

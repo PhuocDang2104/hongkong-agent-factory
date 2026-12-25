@@ -1,0 +1,5 @@
+.pip-skills details {border-bottom:1px solid var(--edge);font-size:14px;line-height:1.5}
+.pip-skills summary {padding:12px 0;cursor:pointer;font-weight:550}
+.pip-skills dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px 24px;margin:4px 0 20px}
+.pip-skills dt {font-weight:550}
+.pip-skills dd {font-size:13px;color:var(--sub);margin:3px 0;overflow-wrap:anywhere}

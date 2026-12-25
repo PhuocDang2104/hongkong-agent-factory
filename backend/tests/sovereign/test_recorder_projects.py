@@ -13,7 +13,7 @@ from factory.sovereign import builder
 def catalog(monkeypatch):
     monkeypatch.setattr(learning, "catalog", lambda: {
         "tables": {"vendors": {"fields": ["supplier", "review"], "rows": [{"supplier": "private-value"}]}},
-        "paths": []})
+        "paths": [], "skills": {}})
 
 
 def step(key, kind, *parents, parameter="", rules=None):
@@ -25,7 +25,17 @@ def tool(name, args):
                                                 "arguments": json.dumps(args)}]}
 
 
-def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
+def test_register_metadata_is_scoped_and_zero_is_present():
+    from factory.sovereign.factory_intake import FactoryIntake
+
+    table = {"fields": {"code": "text", "amount": "number", "note": "text"},
+             "rows": [{"code": "synthetic-123", "amount": 0, "note": " "}]}
+    data = FactoryIntake.capabilities("s", {"skills": {}, "tables": {"orders": table}, "paths": []}, False, None)
+    assert data["complete_fields"]["orders"] == ["code", "amount"]
+    assert "synthetic-123" not in str(data)
+
+
+def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, assessed):
     builds = []
     original = builder.build_graph
 
@@ -34,7 +44,7 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
         return original(*args, **kwargs)
 
     def answer(payload, timeout):
-        assert payload["reasoning"]["effort"] == "medium" and payload["max_output_tokens"] == 8192
+        assert payload["reasoning"]["effort"] == "medium" and payload["max_output_tokens"] == 12_000
         assert "private-value" not in payload["input"]
         if payload["tools"][0]["name"] == "review_project":
             return tool("review_project", {"verdict": "pass", "issues": [], "question": ""})
@@ -46,10 +56,15 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
 
     assert "factory" in dict(projects.pip.get_subgraphs())
     monkeypatch.setattr(builder, "build_graph", graph)
+    monkeypatch.setattr(learning, "catalog", lambda: {"skills": {}, "tables": {}, "paths": []})
     monkeypatch.setattr(workflow_assistant, "_response", answer)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     body = {"project": str(uuid4()), "language": "en", "brief": "Review the first 5 unique POs"}
     endpoint = "/api/pa/learn/project"
+    assert client.post(endpoint, json=body).status_code == 422 and not builds
+    preview = client.post(endpoint + "/preview", json={"language": "en", "brief": body["brief"],
+                          "assessment": assessed(client, body["brief"])}).json()
+    body["ticket"] = preview["ticket"]
     result = client.post(endpoint, json=body).json()
     assert client.post(endpoint, json=body).json() == result
     assert len(builds) == 1
@@ -64,27 +79,29 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
     assert client.post(endpoint, json=body | {"brief": "  "}).status_code == 422
 
 
-def test_unavailable_skill_keeps_chat_editable(monkeypatch):
+def test_unavailable_skill_keeps_chat_editable(monkeypatch, assessed):
     def clarify(payload, timeout):
         return {"status": "completed", "output": [{"type": "message", "content": [
             {"type": "output_text", "text": "Can you use a local table?"}]}]}
 
+    monkeypatch.setattr(learning, "catalog", lambda: {"skills": {}, "tables": {}, "paths": []})
     monkeypatch.setattr(workflow_assistant, "_response", clarify)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
-    body = {"project": str(uuid4()), "language": "en", "brief": "Connect to the live supplier portal"}
-    assert client.post("/api/pa/learn/project", json=body).json() == {"clarify": "Can you use a local table?"}
+    brief = "Connect to the live supplier portal"
+    body = {"language": "en", "brief": brief, "assessment": assessed(client, brief)}
+    assert client.post("/api/pa/learn/project/preview", json=body).json() == {"clarify": "Can you use a local table?"}
 
 
 @pytest.mark.parametrize("reason", ["structure", "semantic"])
-def test_repair_is_bounded_and_preserves_context(monkeypatch, reason):
+def test_repair_is_bounded_and_preserves_context(monkeypatch, reason, assessed):
     calls = []
 
     def respond(payload, timeout):
         name = payload["tools"][0]["name"]
         value = json.loads(payload["input"])
         assert "private-value" not in payload["input"] and "abc@sample.org" not in payload["input"]
-        assert len(value["history"]) == 60 and value["memory_summary"] == "Use [email]"
-        assert len(value["brief"]) == 12000
+        assert "history" not in value and "memory_summary" not in value and "references" not in value
+        assert len(value["brief"]) == 16000
         calls.append(name)
         if name == "review_project":
             verdict = "revise" if calls.count(name) == 1 and reason == "semantic" else "pass"
@@ -103,14 +120,18 @@ def test_repair_is_bounded_and_preserves_context(monkeypatch, reason):
 
     monkeypatch.setattr(workflow_assistant, "_response", respond)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
-    body = dict(brief="x" * 12000, language="en", project=str(uuid4()), memory_summary="Use abc@sample.org",
-                history=[{"role": "You", "text": "abc@sample.org"}] * 60)
+    request = dict(brief="x" * 16000, language="en")
+    preview = client.post("/api/pa/learn/project/preview", json=request | {
+        "assessment": assessed(client, request["brief"])}).json()
+    body = dict(**request, project=str(uuid4()), ticket=preview["ticket"])
     result = client.post("/api/pa/learn/project", json=body).json()
+    assert result["review"] == preview["planning"]
+    assert result["factory"]["id"] == preview["ticket"]
     assert result["review"]["attempts"] == 2
     assert result["created_skills"][0]["name"] == "Published"
     assert calls.count("build_project") == 2
     assert result["factory"]["graph"]["nodes"][1]["data"]["recipe"] == result["created_skills"][0]
-    assert client.post("/api/pa/learn/project", json=body | {"brief": "x" * 12001}).status_code == 422
+    assert client.post("/api/pa/learn/project", json=body | {"brief": "x" * 16001}).status_code == 422
 
 
 def test_dag_enforces_inputs_dependencies_and_recipe_reuse():
@@ -143,9 +164,9 @@ def test_dag_enforces_inputs_dependencies_and_recipe_reuse():
 def test_pip_can_propose_a_reusable_transformation_on_a_visible_step(monkeypatch):
     def respond(payload, timeout):
         data = json.loads(payload["input"])
-        assert data["memory_summary"] == "Use [email]" and len(data["recent_conversation"]) == 60
+        assert data["memory_summary"] == "Use [email]" and len(data["recent_conversation"]) == 96
         assert "abc@sample.org" not in payload["input"]
-        assert payload["reasoning"]["effort"] == "high" and payload["max_output_tokens"] == 4096
+        assert payload["reasoning"]["effort"] == "high" and payload["max_output_tokens"] == 12_000
         assert any(t["name"] == "propose_text_skill" for t in payload["tools"])
         return tool("propose_text_skill", {"name_for_skill": "Clean Feed", "after": "rss",
                                            "rules": [{"op": "upper", "value": ""}, {"op": "sort", "value": ""}]})
@@ -154,7 +175,7 @@ def test_pip_can_propose_a_reusable_transformation_on_a_visible_step(monkeypatch
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     payload = dict(goal="Read news", title="Daily News", fields=["Title"], lang="en", proactive=True,
                    prompt="Add a custom skill to uppercase then sort RSS entries",
-                   memory_summary="Use abc@sample.org", history=[dict(role="You", text="A")] * 60,
+                   memory_summary="Use abc@sample.org", history=[dict(role="You", text="A")] * 96,
                    canvas=dict(purpose="News", source="RSS", output="Rows", steps=["RSS", "Rows"],
                                links=[[1, 2]], ids=["rss", "output"]))
     result = client.post("/api/pa/learn/project/chat", json=payload)

@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from factory.domain.training_graph import MEANINGS
 from factory.domain.retrieval import embedding, mask, text_tokens
-from .discovery import SKILL_GUIDE
+from .skill_registry import DEPENDENCIES, dag_skills
 from .workflow_assistant import mask as scrub
 
 
@@ -21,33 +21,6 @@ def effort(text: str, size=0) -> str:
     return "high" if size >= 8 or len(text) > 900 or complex_goal else "medium"
 
 
-# Virtual capabilities compile to existing sandbox operators with fixed parameters.
-MODES = {
-    "recordings": ("operation", "@library", "my synthetic call library, recording IDs"),
-    "transcribe": ("stt", "@recordings", "VNPT SmartVoice for recording IDs, returns calls keyed by ID"),
-    "postBrief": ("documentSummary", "@posts", "VNPT Summary per supplier post, preserve source key"),
-    "postTone": ("sentiment", "@posts", "VNPT Sentiment per supplier post"),
-    "verifyPosts": ("merge", "@verify-posts", "validate supplier post IDs and source links"),
-    "callBrief": ("conversationSummary", "@calls", "VNPT Summary per call, preserve ID"),
-    "callTone": ("sentiment", "@calls", "VNPT Sentiment per call"),
-    "coaching": ("merge", "@rubric", "acknowledgement, ownership, deadline, confirmation per call"),
-    "verifyCalls": ("merge", "@verify-calls", "validate transcript, recording ID and format. Reject conflicts. rankCalls cross-checks coaching against verified transcript"),
-    "rankSuppliers": ("merge", "@pulse", "keyed join by post path. Group by supplier. 50 + 50*(positive-negative)/(n+2), linked mentions"),
-    "rankCalls": ("merge", "@call-rank", "keyed join by call ID, 25 per coaching check, rank 0–100 and suggest practice"),
-}
-DEPENDENCIES = {
-    "rankSuppliers": ["postBrief", "postTone", "verifyPosts"],
-    "rankCalls": ["callBrief", "callTone", "verifyCalls", "coaching"],
-    "postBrief": ["apify"], "postTone": ["apify"], "verifyPosts": ["apify"],
-    "callBrief": ["transcribe"], "callTone": ["transcribe"], "verifyCalls": ["transcribe"],
-    "coaching": ["transcribe"], "transcribe": ["recordings"],
-    "model": ["analyze"], "textInput": ["tableReport"], "imageInput": ["tableReport"],
-}
-COMMON = {"operation": "Manual data entry from spec.fields. Built-in Table/Board, search, CSV button and "
-                       "Run summary of record count, number totals and status counts. Connect directly to output.",
-          "output": "single terminal",
-          "recipe": "ordered line rules. clean removes #, upper/lower, unique, sort, keep/exclude, limit and email",
-          "saved": "existing scoped line transformation"}
 NOTES = {
     "studio.sourcing": "Supplier mentions are synthetic public snapshots. Check the source before acting. "
                        "Supplier Pulse scores sentiment, never eligibility or credit.",
@@ -96,21 +69,7 @@ def retrieve(brief, catalog, input_reports, recipes, language="en"):
     def top(docs, n):
         return dict(sorted(docs.items(), key=rank, reverse=True)[:n])
 
-    available = SKILL_GUIDE | {"unique": "dedup by stable post path or call ID for typed inputs, otherwise by normalized line"} | {k: v[2] for k, v in MODES.items()}
-    if not input_reports:
-        for key in ("textInput", "imageInput", "tableReport"):
-            available.pop(key)
-    if input_reports:
-        available["tableReport"] = ("Manual Run chooses ONE allowed input per run, image PNG/JPEG or text/CSV. "
-                                    "Review text first. Return up to 20 rows in source order. Verbatim cells, "
-                                    "empty when unavailable, one 180-character source excerpt per row, summary.")
-    available.update({
-        "apify": "board: Case | Reference | Status | Days | Title | Task | Source. "
-                 "x/facebook/linkedin/social: keyed supplier post snapshots",
-        "merge": "concatenate input lines preserving order and evidence. Reusable in separate graph nodes",
-        "hitl": "human inspects incoming rows. Approval passes rows on. Decline blocks all output for revision",
-        "filter": "After Apify board, Due this week compares the status column. Otherwise match any comma-separated substring ignoring case and accents",
-    })
+    available = dag_skills(input_reports)
     selected = top(available, 12)
     # Include dependency closure in the detailed shortlist, without hiding the long tail.
     todo = list(selected)
@@ -134,5 +93,5 @@ def retrieve(brief, catalog, input_reports, recipes, language="en"):
     links = [[p["from"], p["key"], p["to"]] for p in catalog["paths"]
              if {p["from"], p["to"]} <= registers]
     return {"evidence": evidence, "relations": links, "edition": catalog.get("source", "training"), "recommended": selected,
-            "available_skills": COMMON | available, "dependencies": DEPENDENCIES,
+            "available_skills": available, "dependencies": DEPENDENCIES,
             "library": recipes}

@@ -49,6 +49,7 @@ def plan(db, state):
 def build_graph(db, *, recording=None, checkpoint=None):
     """One assembly line. A Recorder session supplies its own sandbox, never a console connection."""
     g = StateGraph(BuildState)
+    intake = recording if getattr(recording, "plans_from_brief", False) else None
     saver = checkpoint if recording is not None else PostgresSaver(db.conn)
 
     def department(key, **tasks):
@@ -78,13 +79,17 @@ def build_graph(db, *, recording=None, checkpoint=None):
                 "persona": s["job"]["persona"], "approved": s["answer"],
                 "checksums": {k: v["checksum"] for k, v in s["artifacts"].items()}}
 
+    def fields(s):
+        # In brief-driven builds Owen describes inputs. The compiler derives the output schema.
+        return intake.spec["fields"] if intake else s["artifacts"]["Owen"]["value"]["fields"]
+
     def verify_assembly(s):
         outputs = s["artifacts"]
         compiled = s["compiled"]
         require(outputs["Nova"]["value"] == compiled["workflow"]
                 and outputs["Kai"]["value"]["locks"] == compiled["skill_lock"]
                 and outputs["Kai"]["value"]["model"] == compiled["decision_model"]
-                and outputs["Mia"]["value"]["columns"] == outputs["Owen"]["value"]["fields"],
+                and outputs["Mia"]["value"]["columns"] == fields(s),
                 "ASSEMBLY_MISMATCH")
         if recording is not None:
             return recording.test(compiled)
@@ -98,16 +103,16 @@ def build_graph(db, *, recording=None, checkpoint=None):
     department("architecture", Owen=data_contract,
                Atlas=recording.plan if recording is not None else lambda s: plan(db, s))
     department("engineering",
-               Mia=lambda s: {"columns": s["artifacts"]["Owen"]["value"]["fields"],
+               Mia=lambda s: {"columns": fields(s),
                               "drilldown": "evidence_refs"},
                Kai=lambda s: {"locks": s["compiled"]["skill_lock"], "model": s["compiled"]["decision_model"]},
                Nova=lambda s: s["compiled"]["workflow"])
     department("quality_risk", Theo=verify_assembly, Zara=submission)
     department("operations", Jude=seal)
-    return connect_departments(g, saver)
+    return connect_departments(g, saver, intake)
 
 
-def connect_departments(g, saver):
+def connect_departments(g, saver, intake=None):
     """Keep the same handoffs and checkpoints for each deployment's registered departments."""
     def pause(phase):
         def wait(state):
@@ -120,7 +125,7 @@ def connect_departments(g, saver):
     g.add_conditional_edges(START, lambda s: "architecture" if s["revise"] else "product_business",
                             ["architecture", "product_business"])
     for a, b in (("product_business", "CONFIRM"), ("CONFIRM", "architecture"),
-                 ("PROPOSE", "engineering"), ("engineering", "BUILD"),
+                 ("engineering", "BUILD"),
                  ("BUILD", "quality_risk"), ("quality_risk", "TESTED"), ("operations", END)):
         g.add_edge(a, b)
 
@@ -128,7 +133,11 @@ def connect_departments(g, saver):
         if s["artifacts"]["Atlas"]["value"]["decision"] == "BLOCKED":
             return END
         return "engineering" if s["revise"] else "PROPOSE"
-    g.add_conditional_edges("architecture", route, ["engineering", "PROPOSE", END])
+    if intake is None:
+        g.add_conditional_edges("architecture", route, ["engineering", "PROPOSE", END])
+        g.add_edge("PROPOSE", "engineering")
+    else:
+        intake.connect(g)
     g.add_conditional_edges("TESTED", lambda s: "operations" if s["answer"]["decision"] == "APPROVE" else END,
                             ["operations", END])
     return g.compile(checkpointer=saver)

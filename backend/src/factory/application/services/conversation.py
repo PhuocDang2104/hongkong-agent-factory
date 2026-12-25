@@ -13,6 +13,7 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, training_message, validated
+from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
@@ -77,6 +78,9 @@ def context(request: Chat, catalog, draft, job, visible):
         turns.append(turn)
     return {
         "discovery": view.discovery,
+        **({"capabilities": capabilities(catalog, request.input_reports)} if view.discovery else {}),
+        **({"references": [{"name": clean(f.name), "text": clean(f.text)[:60_000], "clipped": f.clipped}
+                            for f in request.references]} if request.references else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -87,7 +91,8 @@ def context(request: Chat, catalog, draft, job, visible):
                       "row_count": len(visible["rows"]) if "rows" in visible else None},
         "graph": {"tables": {k: {"columns": list(t["fields"]), "meaning": MEANINGS.get(k, k)}
                              for k, t in catalog["tables"].items()},
-                  "operators": {k: v for k, v in OPERATORS.items() if k in catalog["skills"]},
+                  **({} if view.discovery else {"operators": {k: v for k, v in OPERATORS.items()
+                                                            if k in catalog["skills"]}}),
                   "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
         **({"workspace_demo": view.workspaceDemo} if view.workspaceDemo else {}),
         "preferences": [] if view.workspaceDemo else [clean(note) for note in request.preferences],
@@ -143,6 +148,8 @@ class Tools:
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError) as error:
             code = str(error) if type(error) is ValueError and str(error).isupper() else "INVALID_ARGUMENTS"
             return {"error": code[:48]}
+        if self.data["discovery"] and name in ("query_table", "graph_details", "read_connector"):
+            self.data.setdefault("observed", {})[name + ":" + str(args.get("source", args.get("name")))] = result
         self.used.append({"name": name, "source": args.get("source", args.get("name", "")),
                           "count": len(result["rows"]) if "rows" in result else None})
         return result
@@ -151,13 +158,17 @@ class Tools:
         if name == "read_results" and not args:
             return self.visible
         if name == "query_table":
+            if self.data["discovery"]:
+                ensure(set(args) == {"source"}, "READ_ONLY_SOURCE")
+                args = {"source": args["source"], "steps": []}
             program = Program.model_validate(args)
             return execute(self.catalog, program).view()
         if name == "graph_details" and set(args) == {"source"}:
             key = args["source"]
             details = planner_context(self.catalog, self.data["language"], [key])
             return {"source": details["tables"][key], "rules": details["rules_for_context_only"],
-                    "joins": details["lookup_paths"], "skills": details["skills"]}
+                    "joins": details["lookup_paths"],
+                    **({} if self.data["discovery"] else {"skills": details["skills"]})}
         if name == "read_connector" and set(args) == {"name"} and args["name"] in ("rest", "excel", "sheets"):
             try:
                 rows, _, demo = self.sources.read(args["name"], sample_only=True)
@@ -175,9 +186,10 @@ class Tools:
             self.note = note.model_dump()
             return {"awaiting_user_button": True, "preference": self.note}
         if name == "prepare_query" and self.data["discovery"]:
+            args = args.copy()
+            if args.get("stage") == "ready" and args.get("brief") == "$request":
+                args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
-            # Only a person's explicit click can pass the reviewed brief to a new Query session.
-            # Never forward contacts, credentials or external destinations in a handoff or chip.
             for value in (turn.brief, *turn.choices):
                 clean = training_message(value, self.catalog)
                 ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
@@ -206,7 +218,8 @@ class Pending:
 
 class Conversation:
     def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources,
-                 agents: SavedAgents | None = None):
+                 assessments, agents: SavedAgents | None = None):
+        self.assessments = assessments
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
         self.pending = OrderedDict()
@@ -246,7 +259,10 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
+            if request.view.discovery:
+                self.assessments.previous(session, request.thread, data, catalog)
             tools = Tools(catalog, draft, visible, data, self.sources)
+            started = monotonic()
             answer = learning.provider(self.model.reply, data, tools.invoke)
             if saved:
                 current = self.agents.get(session, request.view.saved, receipt)
@@ -255,7 +271,10 @@ class Conversation:
             result = {"reply": training_message(answer, catalog), "tools": tools.used,
                       "memory": tools.note, "proposal": None}
             if request.view.discovery:
-                result["discovery"] = tools.discovery
+                result["discovery"] = None
+                if tools.discovery:
+                    self.assessments.check(session, request, data, tools.discovery, result, learning, catalog,
+                                           allow_retry=monotonic() - started < 165)
             with learning.lock:
                 space = learning.current(session)
                 expected = stamp(draft, job)

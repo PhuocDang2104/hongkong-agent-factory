@@ -4,7 +4,8 @@ from graphlib import TopologicalSorter
 import re
 
 from ..ports.studio import Graph, Recipe
-from .factory_context import DEPENDENCIES, MODES, protect
+from .factory_context import protect
+from .skill_registry import DEPENDENCIES, MODES
 
 
 SOURCES = {"operation", "input", "x", "facebook", "rss", "apify", "linkedin", "stt", "ocr", "vnSocial",

@@ -1,7 +1,8 @@
 # ATOMS · Pip và Agentic Factory
 
-Pip là một trợ lý xuyên suốt từ New Agent đến Query trên Canvas. Pip có thể thảo luận, giải thích hoặc đề xuất chỉnh sửa. Khi người dùng xác nhận yêu cầu tạo agent, Pip gọi **Agentic Factory** dưới dạng subgraph LangGraph. Kết quả là bản nháp có thể kiểm thử.
+Pip đi cùng người dùng từ New Agent đến Query trên Canvas. Khi có yêu cầu tạo agent, [bộ đánh giá](../backend/src/factory/application/services/requirements.py) kiểm tra các quyết định quan trọng và nguồn thông tin. Sau khi đủ dữ kiện, Pip gọi **Agentic Factory** để chuẩn bị bản xem trước. Người dùng duyệt đúng phương án đó để hoàn tất bản nháp.
 
+Các bản vẽ SVG và PDF bên dưới mô tả kiến trúc ban đầu. Sơ đồ Mermaid rút gọn và hợp đồng kỹ thuật ở trang này bao gồm bước đánh giá, duyệt và chạy thử hiện tại.
 [00 · Điều phối hội thoại](#pip-orchestration) · [01 · Luồng nhà máy](#luồng-nhà-máy) · [Hai agent mẫu](#hai-agent-được-dựng-bằng-factory)
 
 <a id="pip-orchestration"></a>
@@ -24,7 +25,7 @@ Các ví dụ dưới đây minh họa cách phản hồi. Trong `discuss`, [mod
 | Thảo luận phương án | “Nên xếp hạng theo cảm xúc hay số bài tiêu cực?” | Pip so sánh cách làm, nêu giới hạn và có thể đề xuất phương án. |
 | Tra cứu | “Bảng hợp đồng nối với nhà cung cấp qua trường nào?” | Pip có thể gọi `graph_details`, đọc quan hệ được phép xem rồi trả lời. |
 | Làm rõ yêu cầu | “Tạo agent tìm các hồ sơ chậm.” | `prepare_query` trả `clarify` để hỏi mốc tính chậm. Câu trả lời tiếp theo đi vào `discuss`. |
-| Tạo agent | “Mỗi sáng liệt kê hồ sơ chờ trên 7 ngày, kèm người phụ trách và link nguồn.” | Khi đủ thông tin, `ready` hiển thị yêu cầu để xem lại. Bấm **Create agent** mới mở lượt `factory`. |
+| Tạo agent | “Khi chạy, liệt kê hồ sơ chờ trên 7 ngày, kèm người phụ trách và link nguồn.” | Sau khi chốt thông tin, Factory kiểm tra và đề xuất bản nháp. Bấm **Create agent** để tiếp tục từ điểm duyệt. |
 | Đổi ý | “Khoan tạo, giải thích cách tính 7 ngày trước.” | Pip tiếp tục thảo luận. Bản đề xuất trước đó không tự khởi chạy. |
 | Hỏi về agent đang mở | “Bước này đọc nguồn nào?” | `query` đọc sơ đồ hiện tại và bước được chọn để giải thích. |
 | Chỉnh sửa Canvas | “Bỏ bước duyệt này.” | Canvas xác định bước, kiểm tra thay đổi và chờ **Apply** trước khi bỏ duyệt. |
@@ -49,8 +50,8 @@ flowchart TD
 
 [`PipProjects`](../backend/src/factory/application/services/pip_projects.py) chuyển ba [API](../backend/src/factory/entrypoints/recorder.py) thành đầu vào cho `PipState`. `entry` là hàm chọn cạnh tại `START`. Các hình thoi trong sơ đồ lớn mô tả cả quyết định bên trong dịch vụ và giao diện.
 
-- **Hội thoại** dùng `POST /api/pa/learn/chat`. [Dịch vụ hội thoại](../backend/src/factory/application/services/conversation.py) cung cấp lịch sử, màn hình hiện tại và công cụ phù hợp. Mỗi tin nhắn có tối đa bốn lượt gọi model và ba lượt gọi công cụ tuần tự. `prepare_query` hợp lệ kết thúc lượt ngay.
-- **Tạo mới** dùng `POST /api/pa/learn/project`. [Giao diện](../frontend/src/features/studio/conversation.ts) chỉ cho chuyển yêu cầu `ready` ở lượt mới nhất sau khi người dùng xác nhận. Đây là một lần gọi riêng. Bước xác nhận nằm ở giao diện. Máy chủ kiểm tra cấu trúc `Brief` khi nhận yêu cầu.
+- **Hội thoại** dùng `POST /api/pa/learn/chat`. Mỗi tin nhắn có tối đa 12 lượt gọi công cụ và một lượt trả lời cuối. `prepare_query` đưa yêu cầu qua bước đánh giá độc lập. Pip hỏi lại khi thiếu căn cứ, có mâu thuẫn hoặc còn quyết định quan trọng. Nếu chỉ sai câu trích dẫn, hệ thống thử đối chiếu lại đúng mục đó một lần. Mọi thay đổi vẫn phải vượt qua cùng phép kiểm tra bằng chứng.
+- **Tạo mới** bắt đầu ở `POST /api/pa/learn/project/preview`. Máy chủ kiểm tra mã đánh giá, phiên, yêu cầu và chế độ đầu vào. Factory nhận yêu cầu đã chốt và các recipe hợp lệ trong thư viện. Tài liệu tham chiếu và lịch sử chat nằm ngoài ngữ cảnh planner. Khi người dùng bấm tạo, `POST /api/pa/learn/project` nhận ticket để tiếp tục từ `PROPOSE`. Đổi yêu cầu cần đánh giá và xem trước lại.
 - **Canvas** dùng `POST /api/pa/learn/project/chat` khi hỏi model về agent do Pip tạo. [Bộ xử lý Canvas](../frontend/src/features/studio/collaboration/usePartner.ts) có thể tự xử lý lệnh rõ ràng bằng [`quickPlan`](../frontend/src/features/studio/collaboration/commands.ts). [Các agent khác và chế độ chuyên biệt](../frontend/src/features/studio/assistant/pipProject.ts) có thể dùng đường `assist` của tài khoản Studio.
 - **Run** là hành động chạy workflow đã lưu. Việc đề xuất, tạo bản nháp hoặc trả lời một câu hỏi đều không tự cấp quyền chạy hay phát hành.
 
@@ -62,11 +63,11 @@ flowchart TD
 
 [![Luồng nhà máy ATOMS qua bốn giai đoạn. Pip tiếp nhận yêu cầu, Factory lập và kiểm tra kế hoạch, các phòng ban dựng và thử agent. Studio public lưu bản nháp trên Canvas. Studio Enterprise cần phê duyệt trước khi phát hành.](diagrams/pip-factory.svg)](diagrams/pip-factory.svg)
 
-**Từ kế hoạch đến bản dựng.** Trong [`FactoryState`](../backend/src/factory/sovereign/pip_factory.py), Pip giữ yêu cầu, ngữ cảnh được phép đọc, kế hoạch và lỗi cần sửa. Nếu cần điều chỉnh, `refine` gọi lại bộ lập kế hoạch một lần rồi chuyển về `critique`. Khi kế hoạch đạt, các phòng ban dùng chung [`BuildState`](../backend/src/factory/sovereign/departments.py). Ba nhánh giao diện, logic và kết nối là ba đầu việc của Software Engineering.
+**Từ kế hoạch đến bản dựng.** [Factory](../backend/src/factory/sovereign/pip_factory.py) truy xuất cùng danh mục mà Pip dùng để đánh giá. Model chọn DAG Studio hoặc chương trình bảng. Nếu có lỗi, `refine` gọi lại planner một lần rồi chuyển về `critique`. Node `test` mở [phiên lắp ráp](../backend/src/factory/sovereign/factory_intake.py) riêng với checkpoint trong bộ nhớ. Các phòng ban dùng chung [BuildState](../backend/src/factory/sovereign/departments.py). Phiên đó dừng ở bước duyệt tối đa 30 phút. Sau khi duyệt, hệ thống kiểm tra lại các liên kết, dựng workflow, chạy kiểm thử và kiểm tra chính sách. Trạng thái `TESTED` chỉ cho phép lưu bản nháp.
 
 **Sau `TESTED`**, mỗi môi trường có một đường đi riêng.
 
-- [Studio public](../backend/src/factory/sovereign/studio.py) trả bản dựng về Canvas. Canvas chạy thử trên hai bộ dữ liệu mẫu trước khi lưu bản nháp và các skill mới. Người dùng chọn **Run** để chạy agent.
+- [Studio public](../backend/src/factory/sovereign/studio.py) trả bản dựng về Canvas. Với DAG, Canvas chạy thử trên hai bộ dữ liệu mẫu trước khi lưu bản nháp và các skill mới. Với bảng, Factory đã kiểm tra chương trình và ràng buộc bản chạy với thiết kế được duyệt. Người dùng chọn **Run** để chạy agent.
 - [Studio Enterprise](../backend/src/factory/sovereign/builder.py) chờ người có quyền phê duyệt. Platform Operations đóng gói `ReleaseManifest`. Khi người dùng chọn **Apply**, hệ thống kiểm tra lại quyền, bản đã thử và phiên bản tại bàn. Nếu kiểm tra thất bại, bản đang chạy vẫn giữ nguyên.
 
 <details>
@@ -81,25 +82,32 @@ flowchart TB
   C -->|Có| A["Xem thay đổi và quyết định"]
   C -->|Không| W["Cập nhật bản nháp"]
   A -->|Đồng ý| W
-  P -->|Xác nhận tạo agent| R
+  P -->|Yêu cầu tạo agent| I{"Đủ bằng chứng cho các quyết định quan trọng?"}
+  I -->|Cần làm rõ| Q
+  I -->|Đủ| R
   K[("Danh mục đã cấp quyền<br/>Schema · chính sách · skill")] -.-> R
 
   subgraph F["Agentic Factory · LangGraph subgraph"]
     direction TB
     R["Retrieve · tạo FactoryState"] --> L["Plan · thiết kế các nhánh và điều kiện"]
     L --> S{"Đã có skill phù hợp?"}
-    S -->|Có| B["Biên dịch DAG và kiểm tra kiểu dữ liệu"]
+    S -->|Có| B["Kiểm tra DAG hoặc hợp đồng bảng"]
+    S -->|Thiếu phép tính trên từng dòng| Y["Định nghĩa cột và bộ ví dụ cố định"]
+    Y --> B
     S -->|Thiếu phép xử lý văn bản| N["Tạo skill bằng các phép được hỗ trợ"]
     N --> B
     B --> V{"Critique · khớp yêu cầu?"}
     V -->|Cần sửa lần đầu| X["Refine · sửa theo lỗi cụ thể"]
     X --> S
-    V -->|Đạt| T["Kiểm thử và khóa cấu hình từng node"]
+    V -->|Đạt| T["Sandbox · sinh và sửa code nếu cần"]
   end
 
   S -->|Thiếu kết nối hoặc quyền| Q
   V -->|Cần hỏi hoặc vẫn sai| Q
-  T --> D{"Canvas chạy thử đạt?"}
+  T --> G{"Duyệt đề xuất và mã mới nếu có?"}
+  G -->|Đồng ý| J["Tiếp tục cùng checkpoint · lắp ráp và kiểm thử"]
+  G -->|Từ chối| Q
+  J --> D{"Kiểm thử đạt?"}
   D -->|Có| H(["Lưu agent và skill mới"])
   D -->|Không| Z["Báo lỗi · giữ nguyên phiên bản trước"]
 
@@ -120,14 +128,14 @@ flowchart TB
 
 | Thành phần | Hành vi |
 | --- | --- |
-| Hội thoại | Tối đa 30 cặp hỏi đáp gần nhất. Phần cũ giữ mục tiêu đầu và những điều chỉnh gần đây trong tối đa 2.400 ký tự. Đoạn trao đổi trước khi tạo agent chỉ lưu trong trình duyệt theo người dùng. |
-| Lập kế hoạch | Yêu cầu đã xác nhận tối đa 12.000 ký tự. Mỗi lần lập hoặc sửa kế hoạch có tối đa 8.192 token đầu ra. Chỉnh Canvas có tối đa 4.096 token. |
+| Hội thoại | Tối đa 48 cặp trao đổi gần nhất hoặc 96 tin nhắn Canvas trong 900.000 byte lịch sử. Phần cũ có tóm tắt tối đa 2.400 ký tự. Chat trước khi tạo agent lưu trên trình duyệt theo người dùng. |
+| Lập kế hoạch | Brief tối đa 16.000 ký tự. Pip, đánh giá yêu cầu, tạo kế hoạch, phản biện và Query trên Canvas có ngân sách tối đa 12.000 token đầu ra mỗi lần gọi model. |
 | Suy luận | Mặc định `medium`. Chuyển `high` với yêu cầu dài, nhiều nhánh, xếp hạng, kiểm chứng, Canvas từ 8 node hoặc khi sửa kế hoạch. Bộ đánh giá dùng `medium`. |
 | Truy xuất | Xếp hạng từ khóa và vector cục bộ Việt–Anh, chọn 12 skill rồi bổ sung phụ thuộc. Đưa vào ngữ cảnh schema, quan hệ và trích đoạn chính sách từ danh mục huấn luyện được phép đọc. Không gửi bản ghi nghiệp vụ cho planner. |
 | Tạo skill | Ưu tiên tái sử dụng bộ quy tắc trùng khớp. Mỗi bản nháp tạo tối đa 4 skill, mỗi skill gồm 1–8 phép xử lý dòng. Có thể yêu cầu Pip thêm skill vào luồng văn bản đang mở và xác nhận trước khi áp dụng. |
 | Kiểm thử | DAG có 2–32 node, tối đa 64 cạnh và một đầu ra. Kiểm tra kiểu nguồn, điều kiện ghép, đường tới đầu ra và cấu hình từng node. Cho phép một lượt sửa. Canvas chạy hai bộ dữ liệu tổng hợp trước khi lưu. |
 
-Skill mới hỗ trợ làm sạch, đổi hoa/thường, loại trùng, sắp xếp, lọc giữ hoặc loại bỏ, giới hạn số dòng và trích email. Pip hỏi lại nếu cần API mới, quyền mới hoặc thuật toán ngoài tập này. Mô hình không thể tự cài mã thực thi.
+Recipe dùng các phép biến đổi dòng được Studio hỗ trợ. Với bảng mẫu, Factory có thể tạo một Execution Skill Python thuần cho một cột, kiểm thử trong worker cô lập và sửa tối đa hai lần. Người dùng phải duyệt phiên bản đã kiểm thử trước khi dùng. Dữ liệu thiếu được tách theo hợp đồng, số 0 vẫn hợp lệ. Xem [hợp đồng Recorder](../contracts/recorder.md) về quyền, các định dạng file và giới hạn.
 
 ## Hai agent được dựng bằng Factory
 

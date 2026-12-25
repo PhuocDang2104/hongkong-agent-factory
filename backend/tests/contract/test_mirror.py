@@ -258,7 +258,7 @@ def test_longest_brief_leaves_room_for_links_in_the_prompt_box(lang):
 
 @pytest.mark.parametrize("mode", ["discover", "ask", "scope"])
 def test_query_supports_reviewed_brief_and_edits_up_to_same_limit(mode):
-    assert BRIEF == 12000
+    assert BRIEF == 16_000
     body = dict(desk="new", lang="vi", prompt="x" * BRIEF, mode=mode)
     assert Question(**body).prompt == body["prompt"]
     with pytest.raises(ValidationError):

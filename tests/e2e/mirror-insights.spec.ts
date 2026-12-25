@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { shot, stubPipBuild } from './session'
+import { assessedBrief, shot, stubPipBuild } from './session'
 
 test.use({ actionTimeout: 20000 })
 
@@ -36,7 +36,8 @@ test.beforeEach(async ({ page }) => {
 async function signIn(page: Page) {
   await page.goto('/login?lang=en')
   await page.locator('#sign-in button[type=submit]').press('Enter')
-  await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
+  await page.waitForURL(/view=(?:agents|mirror-setup)/, { waitUntil: 'commit' })
+  if (new URL(page.url()).searchParams.get('view')==='mirror-setup') await page.goto('/?view=agents&lang=en')
 }
 
 // A synthetic extension reply, including extra local fields that must not cross the network.
@@ -266,7 +267,7 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
     const data = route.request().postDataJSON()
     chat.push(data)
     return route.fulfill({ json: { reply: 'Review your brief.', tools: [], memory: null, proposal: null,
-      discovery: { stage: 'ready', brief: data.message, choices: [] } } })
+      assessment: assessedBrief(), discovery: { stage: 'ready', brief: data.message, choices: [] } } })
   })
   await page.route(endpoint, route => {
     calls.push(route.request().postDataJSON())
@@ -324,8 +325,8 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   await expect(brief).toHaveValue(edited)
   expect(chat).toHaveLength(0)
   await shot(page, 'mirror-review-en')
-  await control(page, 'Send').press('Enter')
   await stubPipBuild(page)
+  await control(page, 'Send').press('Enter')
   await page.locator('.pa-continue').press('Enter')
   expect(chat).toMatchObject([{ message: edited, history: [] }])
   expect(JSON.stringify(chat)).not.toContain('synthetic private note')

@@ -5,6 +5,7 @@ import { inputKinds, needsInput } from '../inputReport'
 import { request } from '../recorder/flow'
 import { account, equal, type AccountStore } from '../shared'
 import { maskLocal } from '../supplier/privacy'
+import {exchanges,recentHistory,replyChars} from './history'
 import { projectChat, projectMemory, summarizeMemory } from '../conversation'
 import { validRecipe, type Recipe } from '../recipes'
 import type { PipRequest } from './queryProject'
@@ -23,10 +24,9 @@ export function pipMemory(id:string, messages:Session['messages']=[]){
     {role:'You',text:turn.user},{role:'Query',text:turn.reply},
   ])
   const all=[...conversation,...messages]
-  return {
-    history:all.slice(-60).map(m=>({role:m.role,text:maskLocal(m.text).slice(0,1000)})),
-    memory_summary:summarizeMemory(projectMemory(id),all.slice(0,-60).filter(m=>m.role==='You').map(m=>m.text)),
-  }
+  const history=recentHistory(all.slice(-2*exchanges).map(m=>({role:m.role,text:maskLocal(m.text.slice(0,replyChars))})),2*exchanges)
+  const earlier=all.slice(0,all.length-history.length).filter(m=>m.role==='You').map(m=>m.text)
+  return {history,memory_summary:summarizeMemory(projectMemory(id),earlier)}
 }
 
 // Exercise the actual Studio runtime with synthetic inputs before committing a tested graph.
@@ -51,12 +51,10 @@ export function probeGraph(graph:Graph){
   }
 }
 
-export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal, recipes:Recipe[]=[]) {
+export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal) {
   const started=Date.now()/1000
   const result=await request<BuiltProject|{clarify:string}>('learn/project',{
-    project:project.id, brief:project.brief, language:vi?'vi':'en', input_reports:!!account,
-    ...pipMemory(project.id),recipes:recipes.filter(r=>!r.base&&validRecipe(r)
-      &&maskLocal(r.name)===r.name&&r.steps.every(s=>!s.value||maskLocal(s.value)===s.value)).slice(0,64),
+    project:project.id, brief:project.brief, ticket:project.ticket, language:vi?'vi':'en', input_reports:!!account,
   },signal)
   if('clarify' in result)return result
   const {factory,spec,skills,checkpoints}=result
@@ -66,9 +64,10 @@ export async function buildPipProject(project:PipRequest, vi:boolean, signal:Abo
     const {skill}=node.data
     node.data={...block(skill,0,0).data,...node.data}
   }
-  probeGraph(factory.graph)
+  if(factory.table)checkGraph(factory.graph)
+  else probeGraph(factory.graph)
   if(needsInput(skills))inputKinds(factory.graph)
-  else packageTool(spec,project.id,1)
+  else if(!factory.table) packageTool(spec,project.id,1)
   const time=Date.now()/1000
   const revision:Revision={
     spec,request:project.brief,started,factory,
@@ -94,7 +93,7 @@ export function projectAnswer(session:Session, ...args:Parameters<AccountStore['
   if(!canvas||!revision)return
   // Keep prior turns with Pip, outside the shared account's mutation log.
   return request<Awaited<ReturnType<AccountStore['assist']>>>('learn/project/chat',{
-    goal:revision.request.slice(0,12000),title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
+    goal:revision.request,table:revision.factory?.table,title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
     ...pipMemory(session.id,session.messages),
     prompt,lang,canvas,proactive:!!partner,focus:partner?.focus,
   },partner?.signal)

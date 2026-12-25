@@ -1,4 +1,5 @@
 """Pip owns the conversation. Only an explicit reviewed brief enters the design subgraph."""
+from contextvars import Context
 from time import monotonic
 from typing import TypedDict
 
@@ -16,6 +17,7 @@ class FactoryState(TypedDict, total=False):
     request: dict
     deadline: float
     knowledge: dict
+    capabilities: dict
     reasoning: str
     candidate: dict
     compiled: dict
@@ -30,10 +32,12 @@ class PipState(FactoryState, total=False):
     chat: bool
 
 
-class ChatContext(TypedDict):
+class ChatContext(TypedDict, total=False):
     # Private session and unfiltered incoming message never become graph state.
     session: str
     body: Chat
+    catalog: dict
+    extensions: object
 
 
 def require_response(value):
@@ -42,21 +46,22 @@ def require_response(value):
     return value
 
 
-def make_pip(learning, advisor, factory, conversation):
-    def gather(state):
-        request = state["request"]
-        # Leave headroom for serialization and the public 110s PA proxy timeout.
-        deadline = monotonic() + 96
+def make_pip(advisor, factory, conversation):
+    def gather(state, runtime: Runtime[ChatContext]):
+        request, ctx = state["request"], runtime.context
+        # The caller has already checked the assessment. Keep raw rows outside graph state.
+        capabilities = factory.capabilities(ctx["session"], ctx["catalog"], request["input_reports"], ctx["extensions"])
         library = library_index(request["recipes"])
-        knowledge = retrieve(request["brief"], learning.catalog(), request["input_reports"], library, request["language"])
-        return {"knowledge": knowledge, "reasoning": effort(request["brief"]), "attempt": 0, "deadline": deadline}
+        knowledge = retrieve(request["brief"], ctx["catalog"], request["input_reports"], library, request["language"])
+        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(request["brief"]),
+                "attempt": 0, "deadline": monotonic() + 150}
 
     def view(state):
         request = state["request"]
         # Keep the matching rules local. Only skill names and operation vocabulary reach the planner.
         library = {key: [row["op"] for row in value["steps"]]
                    for key, value in state["knowledge"]["library"].items()}
-        return {key: request[key] for key in ("brief", "language", "history", "memory_summary")} | {
+        return {key: request[key] for key in ("brief", "language")} | state["capabilities"] | {
             "knowledge": state["knowledge"] | {"library": library}, "reasoning": state["reasoning"]}
 
     def plan(state):
@@ -66,14 +71,18 @@ def make_pip(learning, advisor, factory, conversation):
         candidate = require_response(advisor.project(context, deadline=state["deadline"]))
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
-    def critique(state):
+    def critique(state, runtime: Runtime[ChatContext]):
         candidate = state["candidate"]
         if "invalid" in candidate:
             return {"issues": [candidate["invalid"]], "verdict": "revise"}
-        if "spec" not in candidate:
+        if "spec" not in candidate and "design" not in candidate:
             return {"result": {"clarify": protect(candidate["reply"])}, "verdict": "clarify"}
         try:
-            compiled = compile_plan(candidate["steps"], state["knowledge"])
+            if "design" in candidate:
+                factory.check_table(candidate, state["capabilities"], runtime.context["catalog"])
+                compiled = {}
+            else:
+                compiled = compile_plan(candidate["steps"], state["knowledge"])
         except (KeyError, TypeError, AttributeError, ValueError) as exc:
             reason = str(exc)[:180] if type(exc) is ValueError else "Check the node types, links and cycles"
             return {"issues": [protect(reason)], "verdict": "revise"}
@@ -97,18 +106,18 @@ def make_pip(learning, advisor, factory, conversation):
                 "I couldn't verify this workflow. Could you clarify this step?")
         return {"result": {"clarify": " ".join([lead, *state["issues"][:2]])}}
 
-    def test(state):
+    def test(state, runtime: Runtime[ChatContext]):
         request, candidate, compiled = state["request"], state["candidate"], state["compiled"]
-        job = factory(request["project"], request["brief"], candidate | compiled)
-        draft = job.draft()
-        return {"result": {"factory": draft, "checkpoints": job.checkpoints, "skills": compiled["skills"],
-                           "spec": candidate["spec"], "reply": protect(candidate["reply"]),
-                           "model": candidate["model"], "created_skills": compiled["created"],
-                           "review": {"attempts": state["attempt"], "reasoning": state["reasoning"],
-                                      "catalog": state["knowledge"]["edition"],
-                                      "sources": list(state["knowledge"]["evidence"])}}}
+        ctx = runtime.context
+        # The assembly graph owns a separate checkpoint thread. Its human interrupt must not
+        # suspend the stateless parent or inherit a LangGraph thread ID from the model call.
+        job = Context().run(factory, ctx["session"], request["brief"], request["language"],
+                            request["input_reports"], ctx["catalog"], candidate | compiled, ctx["extensions"])
+        review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
+                  "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
+        return {"result": {"job": job, "review": review}}
 
-    flow = StateGraph(FactoryState)
+    flow = StateGraph(FactoryState, context_schema=ChatContext)
     for key, handler in (("retrieve", gather), ("plan", plan), ("critique", critique),
                          ("refine", plan), ("return_to_pip", blocked), ("test", test)):
         flow.add_node(key, handler)

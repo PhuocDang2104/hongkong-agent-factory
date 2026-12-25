@@ -15,16 +15,21 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.application.services.pip_projects import Brief, CanvasQuestion
+from factory.application.services.pip_projects import Brief, CanvasQuestion, PreviewBrief
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
+from factory.adapters.references import read_reference
+from factory.application.services.teaching import training_message
 from factory.bootstrap import (
-    browser_agents, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
-    teaching_service, voice_sessions,
+    browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
+    requirement_assessments, teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
 from factory.domain.workspace import Check, PlanInput
 from factory.application.services.supplier_demo import DemoAction, Locale, SupplierDemo
+from factory.application.services.skill_registry import registry
+from factory.domain.projects import TableRun
+from factory.domain.generated_skill import SkillDecision
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -44,8 +49,10 @@ supplier_demo = SupplierDemo(learning)
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
-conversation = pa_conversation(learning, agents)
-projects = pip_projects(learning, conversation)
+extensions = execution_extensions()
+assessments = requirement_assessments(extensions)
+conversation = pa_conversation(learning, assessments, agents)
+projects = pip_projects(learning, conversation, assessments, extensions)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -72,8 +79,10 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 640_000, "/api/pa/learn/project/chat": 480_000,
-                 "/api/pa/learn/project": 480_000,
+        limit = {"/api/pa/learn/attachment": 4_300_000,
+                 "/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
+                 "/api/pa/learn/project/preview": 500_000,
+                 "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
@@ -251,14 +260,54 @@ if not PUBLIC:
         return agents.remove(session, str(key), body.digest)
 
 
+class Attachment(Strict):
+    name: str = Field(min_length=1, max_length=180, pattern=r"^[^/\\\x00-\x1f]+$")
+    data: str = Field(min_length=1, max_length=4_194_304)
+
+
+@app.post("/api/pa/learn/attachment")
+def inspect_attachment(session: Session, body: Attachment):
+    with learning.budget(session):
+        result = read_reference(body.name, body.data)
+        text = training_message(result["text"], learning.catalog())
+        return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
+
+
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: Chat):
     return projects.discuss(session, body)
 
 
+@app.post("/api/pa/learn/project/preview")
+def preview_project(session: Session, body: PreviewBrief):
+    return projects.preview(session, body)
+
+
 @app.post("/api/pa/learn/project")
 def build_project(session: Session, body: Brief):
     return projects.build(session, body)
+
+
+@app.get("/api/pa/learn/skills")
+def skill_registry(session: Session, input_reports: bool = False):
+    catalog = learning.catalog()
+    result = registry(catalog, input_reports)
+    if extensions:
+        result["generated"] = extensions.available(session, catalog)
+    return result
+
+
+@app.post("/api/pa/learn/skills/decision")
+def decide_skill(session: Session, body: SkillDecision):
+    if not extensions:
+        raise HTTPException(404, "SKILL_GENERATION_DISABLED")
+    extensions.decide(session, body)
+    return {"id": body.id, "decision": body.decision}
+
+
+@app.post("/api/pa/learn/project/run")
+def run_project(session: Session, body: TableRun):
+    return projects.run_table(session, body)
 
 
 @app.post("/api/pa/learn/project/chat")

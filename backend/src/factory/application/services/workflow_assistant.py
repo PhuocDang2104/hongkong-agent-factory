@@ -2,6 +2,7 @@
 import re
 from typing import Annotated, Literal
 
+from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
 
 from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfig
@@ -28,7 +29,7 @@ class CanvasOutline(Model):
 
 
 # A Mirror request lists every step, so the design conversation accepts more than a typed message.
-BRIEF = 12000
+BRIEF = BRIEF_LIMIT
 
 
 class Question(Model):
@@ -128,8 +129,9 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
 def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
     messages = session.get("messages", [])
-    history = [{"speaker": row["role"], "message": mask(row["text"][:1000])} for row in messages[-60:]]
-    earlier = messages[:-60]
+    count = PIP_EXCHANGES * 2
+    history = [{"speaker": row["role"], "message": mask(row["text"][:PIP_REPLY_CHARS])} for row in messages[-count:]]
+    earlier = messages[:-count]
     memory = [mask(row["text"][:160]) for row in earlier if row["role"] == "You"]
     if question.mode == "scope":
         workflow = {"policy_library": [{k: p[k] for k in ("code", "title", "en", "owner", "terms")}
@@ -146,7 +148,7 @@ def context(question: Question, role: str, items: dict):
         record = items.get("desk:" + question.desk, {})
         graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
         workflow = {
-            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"][:BRIEF]),
+            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"]),
             "policy": revision.get("policy"),
             "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
             "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}

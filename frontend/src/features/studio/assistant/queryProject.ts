@@ -1,26 +1,40 @@
 import { scoped } from '../employee'
 import { maskLocal } from '../supplier/privacy'
 
-export type Discovery = {stage:'clarify'|'ready';choices:string[];brief:string}
+export type TableApproval = {
+  design:{business:string;title:string;source:string;required:string[];steps:{skill:string;args:string[]}[]}
+  digest:string
+}
+export type GeneratedSkill = {
+  id:string;hash:string;code:string;failures:string[];actual:(string|number)[]
+  contract:{name:string;purpose:string;inputs:string[];output:string;kind:'text'|'number'
+    examples:{inputs:string[];expected:string}[]}
+}
+export type TableReview = {
+  generated?:GeneratedSkill;reused?:string
+  approval:TableApproval;total:number;count:number;exceptions:number;columns:string[]
+  example:Record<string,string|number>[]
+}
+export type Discovery = {ticket?:string;language?:'vi'|'en';expires?:number;review?:TableReview;stage:'clarify'|'ready';choices:string[];brief:string}
 type Ref = {id:string|null;version:number}
 export type Recording = {draft:Ref;job:Ref;digest:string}
-export type PipRequest = {id:string;brief:string;turn:string}
-export type QueryProject = {id:string;brief?:string;recording?:Recording;turn?:string}
+export type PipRequest = {ticket?:string;id:string;brief:string;turn:string}
+export type QueryProject = {ticket?:string;id:string;brief?:string;recording?:Recording;turn?:string}
 const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 
 const key = () => scoped('atoms.pa.query.pending')
 const lifetime = 30 * 60 * 1000
 // A Mirror request opened straight in Query. Matches BRIEF in workflow_assistant.py.
-export const briefLimit = 12000
+export const briefLimit = 16_000
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)
 
 // The chat UUID becomes the agent UUID, including on retry and in another tab.
-export function preparePipProject(id:string,turn:string,value:string):PipRequest {
+export function preparePipProject(id:string,turn:string,value:string,ticket?:string):PipRequest {
   const brief=maskLocal(value.trim())
   if(!validId.test(id)||!turn||!brief||brief.length>briefLimit)throw Error('Invalid project')
-  const project={id,turn,brief}
+  const project={id,turn,brief,...(ticket?{ticket}:{})}
   sessionStorage.setItem(key(),JSON.stringify({...project,expires:Date.now()+lifetime}))
   return project
 }
@@ -49,7 +63,7 @@ export function projectFromRoute(): QueryProject | undefined {
     const pending = JSON.parse(sessionStorage.getItem(key())??'null')
     if(pending?.id===id && pending.expires>Date.now() && typeof pending.brief==='string'
       && pending.brief.trim() && pending.brief.length<=briefLimit) {
-      if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn}
+      if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn,...(validId.test(pending.ticket)?{ticket:pending.ticket}:{})}
       return {id,brief:pending.brief}
     }
     if(pending?.expires<=Date.now())sessionStorage.removeItem(key())

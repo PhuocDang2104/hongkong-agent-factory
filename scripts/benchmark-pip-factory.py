@@ -49,18 +49,26 @@ def trial(key):
     usage.clear()
     start = monotonic()
     with TestClient(app, headers={"X-Recorder-Session": str(uuid4())}) as client:
-        chat = client.post("/api/pa/learn/chat", json={"message": message, "locale": language,
+        chat = client.post("/api/pa/learn/chat", json={"message": message, "locale": language, "input_reports": True,
                            "view": {"page": "assistant", "section": "New agent", "discovery": True}})
         data = chat.json()
         discovery = data.get("discovery") or {}
         stage = discovery.get("stage", "answer")
         result = dict(case=key, chat=chat.status_code, stage=stage, usage=usage)
         if stage == "ready" and key not in ("natural", "ambiguous", "strict_format"):
-            response = client.post("/api/pa/learn/project", json={
-                "brief": discovery["brief"], "language": language, "input_reports": True,
-                "project": str(uuid4()), "history": [{"role": "You", "text": message},
-                                                     {"role": "Query", "text": data["reply"][:1000]}]})
+            brief = {"brief": discovery["brief"], "language": language, "input_reports": True}
+            preview = client.post("/api/pa/learn/project/preview", json=brief | {
+                "assessment": data["assessment"]["id"]})
+            proposal = preview.json()
+            if not proposal.get("ticket"):
+                return result | {"status": preview.status_code, "issue": proposal.get("clarify", "preview failed")}
+            if proposal.get("review", {}).get("generated"):
+                return result | {"issue": "Unexpected generated transformation for a Studio brief"}
+            response = client.post("/api/pa/learn/project", json=brief | {
+                "project": str(uuid4()), "ticket": proposal["ticket"]})
             answer = response.json()
+            if answer.get("factory", {}).get("id") != proposal["ticket"]:
+                return result | {"status": response.status_code, "issue": "Checkpoint mismatch"}
             factory = answer.get("factory") or {}
             result.update(status=response.status_code, phase=factory.get("phase"), review=answer.get("review"),
                           graph=factory.get("graph"), issue=answer.get("clarify"),
@@ -81,7 +89,7 @@ def edit_trial():
         first = client.post(url, json=body | {"prompt": ask}).json()
         question = "Create a reusable custom skill called Clean Feed after RSS to uppercase and sort each list A-Z."
         second = client.post(url, json=body | {"prompt": question, "history": [
-            {"role": "You", "text": ask}, {"role": "Query", "text": first.get("reply", "")[:1000]}]}).json()
+            {"role": "You", "text": ask}, {"role": "Query", "text": first.get("reply", "")[:48000]}]}).json()
         return {"case": "edit", "explanation": "rss" in first.get("reply", "").lower() and not first.get("edits"),
                 "edits": second.get("edits"), "usage": usage}
 

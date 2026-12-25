@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newQuery, shot, stubPipBuild } from './session'
+import { assessedBrief, newQuery, shot, stubPipBuild } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Stands in for Google's library, so no test contacts Google or uses a real account.
@@ -545,7 +545,7 @@ test('Public Pip builds once with the edited brief and keeps the conversation on
   await page.route('**/api/pa/learn/chat', route => {
     expect(route.request().postDataJSON().view).toMatchObject({page:'assistant',discovery:true})
     return route.fulfill({json:{reply:'Kiểm tra lại yêu cầu nhé.',tools:[],memory:null,proposal:null,
-      discovery:{stage:'ready',choices:[],brief}}})
+      assessment:assessedBrief(),discovery:{stage:'ready',choices:[],brief:route.request().postDataJSON().message===edited?edited:brief}}})
   })
   await page.goto('/?view=agents&mode=2d&lang=vi')
   await expect(page.locator('.rail [data-page="Assistant"]')).toBeVisible()
@@ -564,9 +564,12 @@ test('Public Pip builds once with the edited brief and keeps the conversation on
   await review.fill(edited)
   await shot(page,'public-pip-review-mobile')
   await page.locator('.pa-continue').press('Enter')
+  await expect(page.locator('.pa-continue')).toHaveText('Tạo agent')
+  expect(builds).toEqual([])
+  await page.locator('.pa-continue').press('Enter')
   const sent=page.locator('details.pip-brief p')
   await expect(sent).toHaveText(edited)
-  await expect(page.locator('.bubble.you')).toHaveText(/Tạo agent báo giá/)
+  await expect(page.locator('.bubble.you').first()).toHaveText(/Tạo agent báo giá/)
   await expect(page.locator('.assistant-float')).toHaveCount(0)
   await expect(page.locator('.query-draft-preview')).toHaveCount(0)
   await expect(page.getByLabel('Nhắn cho Pip')).toBeVisible()

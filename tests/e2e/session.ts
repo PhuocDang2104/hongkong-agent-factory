@@ -1,14 +1,30 @@
 import { expect, type Page } from '@playwright/test'
 
+export function assessedBrief(){
+  const fields=['goal','input','logic','output','exceptions','trigger','approval']
+  return {id:crypto.randomUUID(),blockers:[],decisions:Object.fromEntries(
+    fields.map(field=>[field,{detail:field,status:'user'}]))}
+}
+
 export async function stubPipBuild(page:Page){
   const briefs:string[]=[]
+  const previews=new Map<string,string>()
+  await page.route('**/api/pa/learn/project/preview',route=>{
+    const {brief,assessment}=route.request().postDataJSON()
+    expect(assessment).toBeTruthy()
+    const ticket=crypto.randomUUID()
+    previews.set(ticket,brief)
+    return route.fulfill({json:{ticket}})
+  })
   await page.route('**/api/pa/learn/project',route=>{
-    briefs.push(route.request().postDataJSON().brief)
+    const {ticket,brief}=route.request().postDataJSON()
+    expect(previews.get(ticket)).toBe(brief)
+    briefs.push(brief)
     const nodes=['operation','unique','output'].map((skill,index)=>({
       id:skill,type:'skill',data:{skill},position:{x:index*220,y:0},
     }))
     const edges=nodes.slice(1).map(({id},i)=>({id:'edge-'+i,source:nodes[i].id,target:id}))
-    return route.fulfill({json:{factory:{id:'sandbox',phase:'TESTED',digest:'a'.repeat(64),graph:{nodes,edges}},
+    return route.fulfill({json:{factory:{id:ticket,phase:'TESTED',digest:'a'.repeat(64),graph:{nodes,edges}},
       spec:{title:'Báo giá',fields:[{name:'Đơn giá',type:'number'}],layout:'Table',formula:'Sum',accent:'blue',
         search:true,csv:true,summary:true},skills:['unique'],checkpoints:Array(9).fill(0),reply:'Đã dựng bảng báo giá.'}})
   })

@@ -1,0 +1,16 @@
+.factory-sheet {overflow:auto;padding:clamp(16px,3vw,32px);min-width:0}
+.factory-sheet h3 {margin:0 0 14px;font-size:16px;font-weight:600}
+.factory-sheet h3:not(:first-child) {margin-top:32px}
+.factory-sheet p {color:var(--sub);font-size:14px}
+.pip-plan {display:grid;min-width:0;gap:9px;font-size:13px;line-height:1.5;color:var(--ink)}
+.pip-plan summary {cursor:pointer;font-weight:550}
+.pip-plan code {display:block;margin-block:8px;overflow-wrap:anywhere}
+.pip-plan-scroll {overflow:auto;min-width:0;border:1px solid var(--edge);border-radius:10px}
+.pip-plan-scroll table {font-size:13px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pip-plan-scroll :is(th,td) {text-align:left;padding:10px 13px;white-space:nowrap}
+.pip-plan-scroll th {font-weight:550;background:var(--surface2)}
+.pip-plan-scroll td {border-top:1px solid var(--edge)}
+.pip-plan-scroll td[data-number=true] {text-align:right}
+.pa-brief .pip-plan-scroll :is(td,th) {padding:7px 9px}
+.pa-brief .pip-plan-scroll table {font-size:12px}
+.pa-brief[data-ready=true],.pa-brief[data-ready=true] label {grid-template-columns:minmax(0,1fr)}

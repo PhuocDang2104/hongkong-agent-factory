@@ -23,6 +23,7 @@ export const catalog = {
   rss: ['RSS feed', 'Sample stories', '#e77412'],
   linkedin: ['LinkedIn', 'Sample updates', '#1564bd'],
   input: ['Text input', 'One item per line', '#44749d'],
+  tableStep: ['Table operation', 'Factory · Table', '#157968'],
   context: ['Assignment', 'Current task', '#2961de'],
   operation: ['Agent task', 'Local input', '#2563eb'],
   extract: ['Extract text', 'Clean hashtags', '#d37910'],
@@ -257,6 +258,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
+    if (skill === 'tableStep') throw Error('This step requires a verified Factory table plan.')
     if (skill === 'apify') result = selectFeed(apify,text||undefined)
     else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
     else if (skill==='stt' && text==='@recordings') result=previewVnpt(skill,[],transcribe(rows,recordings).join('\n'))

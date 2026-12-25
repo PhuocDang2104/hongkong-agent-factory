@@ -167,18 +167,40 @@ def interactive_workspace(learning):
     return Workspace(learning, FactoryReplay())
 
 
-def pa_conversation(learning, agents=None):
+def execution_extensions():
+    import os
+    path = os.getenv("ATOMS_SKILL_SOCKET")
+    if not path:
+        return None
+    from .adapters.models.skill_writer import SolSkillWriter
+    from .adapters.skill_sandbox import UnixSandbox
+    from .adapters.skill_store import SQLiteSkillStore
+    from .application.services.extensions import Extensions
+    return Extensions(SolSkillWriter(), UnixSandbox(path),
+                      SQLiteSkillStore("/var/lib/pa-agents/skills.sqlite3"))
+
+
+def requirement_assessments(extensions):
+    from .adapters.models.requirements import SolAssessor
+    from .application.services.requirements import Assessments
+    return Assessments(SolAssessor(), extensions)
+
+
+def pa_conversation(learning, assessments, agents=None):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation
     from .application.services.conversation import Conversation
-    return Conversation(learning, SolConversation(), HttpSources(), agents)
+    return Conversation(learning, SolConversation(), HttpSources(), assessments, agents)
 
 
-def pip_projects(learning, conversation):
+def pip_projects(learning, conversation, assessments, extensions=None):
     from .application.services.pip_projects import PipProjects
     from .sovereign.pip_factory import make_pip
-    from .sovereign.studio import StudioProject
-    return PipProjects(learning, make_pip(learning, workflow_advisor(), StudioProject, conversation))
+    from .sovereign.factory_intake import FactoryIntake
+    from .sovereign.table_projects import TableProject
+    advisor = workflow_advisor()
+    pip = make_pip(advisor, FactoryIntake, conversation)
+    return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions)
 
 
 def browser_agents(learning):
