@@ -35,7 +35,8 @@ import { stamp } from './model'
 import { Portrait } from './Portrait'
 import { RunHistory } from './RunHistory'
 import { Query } from './Query'
-import { enterpriseEnabled } from './deployment'
+import { Pip } from './recorder/workspace/Pip'
+import { enterpriseEnabled, paQueryEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
 import type { AgentView } from './AgentViewPicker'
 import { BankLibrary } from './BankLibrary'
@@ -204,7 +205,7 @@ export function Finder({
                 close()
               }}
             >
-              {t('Hỏi Query về', 'Ask Query about')} “{q}” <ArrowRight />
+              {paQueryEnabled?t('Hỏi Pip về','Ask Pip about'):t('Hỏi Query về', 'Ask Query about')} “{q}” <ArrowRight />
             </button>
           )}
         </section>
@@ -260,7 +261,7 @@ export function DirectoryPage({ page, filter, view, index, ...actions }: Actions
             <div className="work-intro">
               <div>
                 <h2>{sessionTitle(run.session, vi, run.revision)}</h2>
-                <p>{run.revision ? sessionRequest(run.session, vi, run.revision) : t('Mở Query để bắt đầu.', 'Open Query to start a build.')}</p>
+                <p>{run.revision ? sessionRequest(run.session, vi, run.revision) : t('Mở trò chuyện để bắt đầu.', 'Open chat to start a build.')}</p>
               </div>
               <RunSummary run={run} />
             </div>
@@ -356,21 +357,22 @@ export function Sidebar({
   const { work, inspect, show, locate } = actions
   const server = useServer()
   const { run } = work
+  const pip=paQueryEnabled && !work.recording && !server.active
   const person = run.people.find((p) => p.id === selected)
   const department = run.stages.find((s) => s.id === (person?.room ?? selected))
   return (
-    <aside className="work-drawer" aria-label={t('Bảng làm việc', 'Workspace panel')}>
+    <aside className="work-drawer" data-pip={pip && mode==='Query' || undefined} aria-label={t('Bảng làm việc', 'Workspace panel')}>
       <div className="side-tabs">
         {modes.filter(([name]) => (mode !== 'Query' && mode !== 'Activity') || name === 'Activity' || name === 'Query').map(([name, Symbol]) => (
           <button
             key={name}
-            title={t(labels[name], name)}
-            aria-label={t('Bảng ' + labels[name], name + ' panel')}
+            title={pip&&name==='Query'?'Pip':t(labels[name], name)}
+            aria-label={pip&&name==='Query'?'Pip':t('Bảng ' + labels[name], name + ' panel')}
             aria-pressed={mode === name}
             onClick={() => show(name)}
           >
-            <Symbol />
-            {mode === name && t(labels[name], name)}
+            {pip&&name==='Query'?<Pip motion={work.busy?'thinking':'idle'}/>:<Symbol />}
+            {mode === name && (pip&&name==='Query'?'Pip':t(labels[name], name))}
           </button>
         ))}
         <span className="flex" />
@@ -379,13 +381,13 @@ export function Sidebar({
             onClick={() => server.active ? server.close() : server.open(server.job?.id)}>
             {server.active?'Studio':'Enterprise'}
           </button>}
-        {mode === 'Query' && !server.active && !run.revision && (
+        {mode === 'Query' && !server.active && !run.revision && !work.pipBuild && (
           planning ? (
             <button onClick={() => show('Query')}>
               <ArrowLeft />{t('Tin nhắn', 'Message')}
             </button>
           ) : (
-            <button title={t('Kỹ năng trong Query', 'Query skills')} aria-label={t('Kỹ năng trong Query', 'Query skills')}
+            <button title={t('Chọn kỹ năng', 'Choose skills')} aria-label={t('Chọn kỹ năng', 'Choose skills')}
               onClick={openSkills}><Shapes /></button>
           )
         )}

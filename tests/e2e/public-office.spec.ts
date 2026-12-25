@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newQuery, shot } from './session'
+import { newQuery, shot, stubPipBuild } from './session'
 import { randomUUID } from 'node:crypto'
 
 // Stands in for Google's library, so no test contacts Google or uses a real account.
@@ -170,13 +170,13 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await expect(page.locator('.bio .portrait')).toHaveAttribute('data-animal', 'Owl')
   await newQuery(page)
   await expect(page.getByRole('heading', { name: 'Build an agent' })).toBeVisible()
-  await expect(page.getByLabel('Message Query')).toBeVisible()
+  await expect(page.getByLabel('Message Pip')).toBeVisible()
   await shot(page, 'public-canvas')
   await page.getByRole('button', { name: 'Activity panel', exact: true }).click()
   await expect(page.locator('.side-scroll .run-history .run-empty')).toContainText('No runs yet')
   await expect(page.locator('.side-scroll .run-summary, .side-scroll .entry')).toHaveCount(0)
   await shot(page, 'public-monitor')
-  await page.getByRole('button', { name: 'Query panel', exact: true }).click()
+  await page.getByRole('button', { name: 'Pip', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'What would you like to automate?' })).toBeVisible()
   const drawer = page.locator('.work-drawer')
   await expect(drawer.getByRole('button', { name: /^(Workers panel|Agents panel|VNPT AI|Use a template)$/ })).toHaveCount(0)
@@ -246,7 +246,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(composer).toHaveValue('Check the next sample invoice')
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
   await page.goto(production+'/?view=canvas&from=assistant&lang=en')
-  await expect(page.getByLabel('Message Query')).toBeVisible({timeout:15000})
+  await expect(page.getByLabel('Message Pip')).toBeVisible({timeout:15000})
   const canvasOpened=await page.evaluate(()=>performance.timeOrigin)
   expect(new URL(page.url()).origin).toBe(production)
   const back = page.getByRole('button', { name: 'Back to Assistant', exact: true })
@@ -510,7 +510,8 @@ test('Pip lets the user retry a blocked demo from the same draft on mobile',asyn
   await walkthrough.close()
 })
 
-test('Public Pip hands only the edited brief to guest Query, once', async ({page}) => {
+test('Public Pip builds once with the edited brief and keeps the conversation on Canvas', async ({page}) => {
+  const builds=await stubPipBuild(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   const unavailable:string[]=[]
   page.on('request', r => {
@@ -535,25 +536,27 @@ test('Public Pip hands only the edited brief to guest Query, once', async ({page
   const input=page.getByLabel('Nhắn trợ lý',{exact:true})
   await input.fill('Tạo agent báo giá')
   await input.press('Enter')
-  const review=page.getByLabel('Yêu cầu gửi Query',{exact:true})
+  const review=page.getByLabel('Yêu cầu của agent',{exact:true})
   await expect(review).toHaveValue(brief)
   await review.fill(edited)
   await shot(page,'public-pip-review-mobile')
-  await page.getByRole('button',{name:'Gửi sang Query'}).press('Enter')
-  const sent=page.locator('.bubble.you p')
-  await expect(sent).toHaveText([edited])
+  await page.locator('.pa-continue').press('Enter')
+  const sent=page.locator('details.pip-brief p')
+  await expect(sent).toHaveText(edited)
+  await expect(page.locator('.bubble.you')).toHaveText(/Tạo agent báo giá/)
   await expect(page.locator('.assistant-float')).toHaveCount(0)
-  await expect(page.locator('.query-draft-preview')).toContainText('Đơn giá')
+  await expect(page.locator('.query-draft-preview')).toHaveCount(0)
+  await expect(page.getByLabel('Nhắn cho Pip')).toBeVisible()
   const project=new URL(page.url()).searchParams.get('project')
   expect(project).toBeTruthy()
   expect(decodeURIComponent(page.url())).not.toContain('báo giá')
   await page.reload()
-  await expect(sent).toHaveText([edited])
+  await expect(sent).toHaveText(edited)
   await page.setViewportSize({width:1440,height:832})
   await page.locator('.rail [data-page="Assistant"]').click()
-  await page.locator('.pa-project').click()
-  await expect(sent).toHaveText([edited])
-  expect(new URL(page.url()).searchParams.get('project')).toBe(project)
+  await expect(page.locator('.pa-project')).toHaveCount(0)
+  await expect(page.locator('.pa-greeting')).toBeVisible()
+  expect(builds).toEqual([edited])
   expect(unavailable).toEqual([])
 })
 

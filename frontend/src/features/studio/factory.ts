@@ -1,6 +1,6 @@
 import { buildCopy, lessonCopy, positionLabel, roomCopy } from './factoryCopy'
 import { policyInput, type PolicyPlan, type Intake } from './policyBrief'
-import { catalog, evaluate, policyWorkflow, modelSkill, type Choice } from './pipeline'
+import { catalog, evaluate, policyWorkflow, modelSkill, type Choice, type Graph } from './pipeline'
 import { inputKinds, inputWorkflow, needsInput } from './inputReport'
 import { account } from './shared'
 import { scoped } from './employee'
@@ -13,6 +13,7 @@ import { snapshot, state, type Studio, type Task } from './model'
 
 export type Message = { role: 'You' | 'Query'; text: string; version: number; time: number }
 export type Revision = {
+  factory?: {id:string; digest:string; phase:'TESTED'; graph:Graph}
   policy?: PolicyPlan
   spec: Definition
   request: string

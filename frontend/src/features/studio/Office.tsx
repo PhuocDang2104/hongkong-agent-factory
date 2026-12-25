@@ -40,6 +40,9 @@ import { CanvasAssistant } from './SharedAssistant'
 import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
+import type { PipRequest } from './assistant/queryProject'
+import { flushSync } from 'react-dom'
+import './assistant/pipProject.css'
 import { useSuggestionInbox } from './assistant/useSuggestionInbox'
 import { useMirror } from './mirror/useMirror'
 import { preference, savePreference } from './preference'
@@ -228,6 +231,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const [skillFilter, filterSkills] = useState('')
   const startChat = () => {
     window.dispatchEvent(new Event('studio:suspend-audio'))
+    if(paQueryEnabled && page==='Office' && flat && run.revision && !server.active){
+      show('Query')
+      return
+    }
     openAssistant(true)
   }
   const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') === '2d'
@@ -385,11 +392,33 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     change(next)
     if (!option && sceneVisible && view === next) engine.current?.fit()
   }
-  const openCanvas = (query = true) => {
+  const openCanvas = (query = true, project?:string) => {
     navigate('Office')
     setFlat(true)
     route('canvas')
+    if(project && paQueryEnabled){
+      const url=new URL(location.href)
+      url.searchParams.set('project',project)
+      history.replaceState(null,'',url)
+    }
     show(query ? 'Query' : '')
+  }
+  const createFromPip = (project:PipRequest) => {
+    if(main.current?.classList.contains('pip-transition'))return
+    function open(){
+      server.close()
+      returnToDesks(false)
+      work.startPipProject(project)
+      openCanvas(true,project.id)
+    }
+    if(!motion || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches){
+      open()
+      return
+    }
+    const root=main.current
+    root?.classList.add('pip-transition')
+    const transition=document.startViewTransition(()=>flushSync(open))
+    void transition.finished.finally(()=>root?.classList.remove('pip-transition'))
   }
   const switchAssistant = (messages: boolean) => {
     setSuggestions(messages)
@@ -461,7 +490,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     work.pick(desk.id)
     returnToDesks(sceneVisible && view === 'library')
     setBay(Math.floor(desk.index / baySize))
-    openCanvas(false)
+    openCanvas(false,desk.id)
     ops.dismiss()
   }
   const canvas = (id: string) => {
@@ -504,7 +533,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (!id) return create()
     work.pick(id)
     returnToDesks(sceneVisible && view === 'library')
-    openCanvas()
+    openCanvas(true,id)
   }
   const hit = useRef<(id: string) => void>(() => {})
   hit.current = (id) => {
@@ -525,13 +554,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
         server.close()
         if (side === 'QuerySkills') show('Query')
         work.pick(id, version)
+        if(paQueryEnabled && entry==='canvas')openCanvas(true,id)
       },
       create,
       send: (prompt: string) => {
         if (!prompt.trim() || work.busy) return
         const draft = visibleGraph.current
         work.send(prompt, agentView(), editor && draft?.id === run.session.id ? draft.editGraph : undefined)
-        openCanvas()
+        if(!editor)openCanvas()
       },
       compose: (spec: Parameters<typeof work.compose>[0]) => {
         work.compose(spec)
@@ -862,7 +892,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               visibleGraph={visibleGraph}
               showActivity={() => show('Activity')}
               scope={scope}
-              back={queryFromAssistant
+              back={queryFromAssistant || work.pipBuild
                 ? { label: t('Quay lại Trợ lý', 'Back to Assistant'), short: t('Trợ lý', 'Assistant'), go: () => void visitPip(false) }
                 : { label: t('Về danh sách agent', 'Back to agent list'), short: t('Agent', 'Agents'), go: () => dimension(fromDesks) }}
               dismissPanel={() => show('')}
@@ -875,7 +905,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {page === 'Office' && flat && server.active &&
             <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Assistant' ? (
-            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder}
+            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder} createAgent={createFromPip}
               suggestions={suggestions} feed={inbox.feed}
               openPrompt={() => switchAssistant(false)} />
           ) : page === 'Recorder' ? (

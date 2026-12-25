@@ -6,6 +6,7 @@ import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
+import {watchChatExpiry} from '../conversation'
 import {employeeSession,googleName,staff} from '../employee'
 import {Welcome} from './StudioAssistant'
 import {sameRevision} from '../recorder/learn/contracts'
@@ -106,6 +107,7 @@ function TeachMenu(){
 
 function Hub({tab}:{tab:Tab}){
   const {language,t}=useLanguage()
+  useEffect(watchChatExpiry,[])
   const [dark,setDark]=useState(()=>preference('theme')==='dark')
   function toggleTheme(){
     setDark(!dark)

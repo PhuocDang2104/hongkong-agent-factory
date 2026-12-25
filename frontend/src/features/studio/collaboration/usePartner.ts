@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { account, equal } from '../shared'
+import { projectAnswer } from '../assistant/pipProject'
 import { canvasOutline } from '../agentGuide'
 import { clean } from '../composer'
 import { compileEdits, type ChangeSet } from '../canvasEdits'
@@ -122,7 +123,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
         let edits=quickPlan(before,prompt,target??'')
         if(!edits){
           const outline=before.graph?canvasOutline(assistant.getView?.(),id,vi,true):undefined
-          const response=await store?.assist(id,prompt,vi?'vi':'en','ask',outline,{signal:active.signal,focus:target??''})
+          const response=await projectAnswer(work.run.session,id,prompt,vi?'vi':'en','ask',outline,{signal:active.signal,focus:target??''})
           if(!current())return
           edits=response?.edits
           answer=response?.reply??undefined
@@ -131,7 +132,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
           const message=answer??t('Bạn muốn chỉnh bước nào trên Canvas?','Which step would you like to change on this canvas?')
           const node=structure(before,vi).nodes.find(n=>clean(message).includes(clean(n.name)))
           void assistant.recordTurn(prompt,message)
-          return finish(node?.name??t('Xem câu trả lời trong Query.','See my answer in Query.'),node?.id??target)
+          return finish(node?.name??t('Xem câu trả lời trong khung chat.','See my answer in chat.'),node?.id??target)
         }
         plan=compileEdits(before,edits,vi)
         if(!edits.every(e=>e.op==='focus_step')&&needsConfirmation(edits,prompt)){

@@ -201,7 +201,15 @@ class Intake(Model):
     depth: Depth | None = None
 
 
+class FactoryDraft(Model):
+    id: Key
+    digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    phase: Literal["TESTED"]
+    graph: Graph
+
+
 class Revision(Model):
+    factory: FactoryDraft | None = None
     policy: PolicyPlan | None = None
     spec: Definition
     request: Content

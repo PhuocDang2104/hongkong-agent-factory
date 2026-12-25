@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Pip và Canvas trong một cuộc trò chuyện · Bản local ngày 25/12/2026
+
+- Nhánh `codex/pip-canvas` tại mốc `13e8b5c`. Bản QA dùng cấu hình web công khai với origin loopback, dữ liệu mô phỏng và DB riêng trên `phuoc-web-vm`. Bằng chứng ở `evidence/recorder/be1584c846c1d4924613cbc8dbf166d6993cd132fab44cc1a1a95ef16b8272ba/pip-preview/`.
+- Chrome tiếng Việt và tiếng Anh đã chạy qua **Tạo agent**, chuyển khung Pip sang phải, mở Canvas, sửa bằng chat, áp dụng HITL và tải lại. Graph Factory trả về ở trạng thái `TESTED` trong sandbox. Studio thực thi các node trên Canvas. Ca khách tạo bảng bốn cột có CSV. Ca đăng nhập đọc hóa đơn giả lập `INV-QA-38` bằng Terra, kết quả có nhà cung cấp Orchid Demo và tổng 235.50 USD.
+- Kiểm tra bàn phím và màn hình 390 × 844. Mô phỏng lỗi 503 rồi thử lại tạo đúng một project. Đồng hồ trình duyệt kiểm tra hai cuộc trò chuyện, xóa cuộc trò chuyện hết hạn và gia hạn 7 ngày khi có tin nhắn mới. Phần trao đổi trước khi tạo agent được giữ theo project trên trình duyệt ban đầu.
+- TypeScript, ESLint, 320 kiểm thử frontend, Ruff và 159 kiểm thử backend trong nhóm Recorder và shared đều đạt. Hai bài Playwright kiểm tra luồng tạo agent có đăng nhập và khách đều đạt.
+
 ## Tin nhắn chủ động của Pip · Bản local ngày 25/12/2026
 
 - **Trợ lý** nằm giữa **Agent** và **Kỹ năng**. Mỗi lần chọn **Trợ lý**, mục **Nhập yêu cầu** mở trước. Chọn **Gợi ý chủ động** để thấy hai tin nhắn mẫu, mỗi tin có ảnh Pip, tiêu đề và nút **Xem ví dụ**. Không có ô trả lời, tab Mirror hay bước phân tích. Tên file, nhóm Zalo, trang tính và số liệu trong ví dụ đều là giả lập.

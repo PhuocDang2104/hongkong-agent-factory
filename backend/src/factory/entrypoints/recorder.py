@@ -15,9 +15,11 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
+from factory.application.services.pip_projects import Brief, CanvasQuestion
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.bootstrap import (
-    browser_agents, interactive_workspace, pa_conversation, recorder_services, saved_agents, teaching_service, voice_sessions,
+    browser_agents, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
+    teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
@@ -38,6 +40,7 @@ live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
 conversation = pa_conversation(learning, agents)
+projects = pip_projects(learning)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -64,7 +67,7 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 235_000,
+        limit = {"/api/pa/learn/chat": 235_000, "/api/pa/learn/project/chat": 48_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
@@ -234,6 +237,16 @@ if not PUBLIC:
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: Chat):
     return conversation.reply(session, body)
+
+
+@app.post("/api/pa/learn/project")
+def build_project(session: Session, body: Brief):
+    return projects.build(session, body)
+
+
+@app.post("/api/pa/learn/project/chat")
+def chat_with_project(session: Session, body: CanvasQuestion):
+    return projects.answer(session, body)
 
 
 @app.post("/api/pa/learn/adopt")

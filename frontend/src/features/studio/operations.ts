@@ -149,6 +149,8 @@ export function initialRecord(desk: Desk): RecordState {
 
 export function defaultWorkflow(desk: Desk, record: RecordState) {
   if (desk.id === starter.id) return radar()
+  const factory = desk.session.versions[(desk.version || desk.session.versions.length) - 1]?.factory
+  if (factory) return structuredClone(factory.graph)
   const plan=desk.session.versions[(desk.version||desk.session.versions.length)-1]?.policy
   if(plan)return policyWorkflow(plan)
   if(needsInput(desk.session.skills))return inputWorkflow(desk.session.skills!)

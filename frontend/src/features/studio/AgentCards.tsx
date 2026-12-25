@@ -1,4 +1,6 @@
 import { createPortal } from 'react-dom'
+import { removeProjectChat } from './conversation'
+import { paQueryEnabled } from './deployment'
 import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
 import { RunDocument } from './RunDocument'
@@ -103,6 +105,7 @@ function DeleteAgent({name,id,stop,actions,close}:{name:string;id:string;stop:bo
     wait(true)
     const ok=account?await account.deleteDesk(id,version!):await actions.ops.removeLocal(id)
     if(!ok){fail(true);wait(false);return}
+    removeProjectChat(id)
     if(!account)actions.work.forgetLocalAgent(id)
     close()
   }
@@ -159,7 +162,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <summary ref={menu} aria-label={t('Thao tác khác cho ', 'More actions for ') + title}><Ellipsis /></summary>
     <div onClick={e => { e.currentTarget.closest('details')!.open = false }}>
       <button onClick={() => canvas(id)}><Workflow /> {t('Mở Canvas', 'Open canvas')}</button>
-      <button onClick={query}><MessageSquare /> {t('Sửa trong Query', 'Edit in Query')}</button>
+      <button onClick={query}><MessageSquare /> {paQueryEnabled?t('Sửa với Pip','Edit with Pip'):t('Sửa trong Query', 'Edit in Query')}</button>
       {desk && !tracker && <button aria-label={t('Chi tiết agent ', 'Agent details ') + title} onClick={() => openDesk(id)}><Layers /> {t('Chi tiết agent', 'Agent details')}</button>}
       {tracker || rev.policy || needsInput(session.skills) ? <button onClick={() => { canvas(id); show('Activity') }}><Activity /> {t('Hoạt động','Activity')}</button>
         : <button disabled={pending || !!rev.error} aria-label={t('Tải xuống ', 'Download ') + title}
@@ -336,7 +339,7 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
     <div className={'library' + (compact ? ' compact' : '')}>
       <div className="tool-grid">
         {agents}
-        {!visible.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Mở Query để tạo agent đầu tiên.', 'Open Query to build your first agent.')}</p>}
+        {!visible.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Chọn Tạo agent để bắt đầu.', 'Select New Agent to get started.')}</p>}
         {!compact && !table && !filter.trim() && !server.busy && (
           <button className="create-agent-tile" onClick={() => actions.work.create()}>
             <Plus />

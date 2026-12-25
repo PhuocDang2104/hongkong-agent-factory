@@ -5,9 +5,10 @@ import httpx
 
 from factory.settings import secret
 from factory.sovereign.model_config import ROUTES
-from .discovery import discover
+from .discovery import discover, plan_project
 
-INSTRUCTIONS = """You are ATOMS Workflow Assistant, the colleague who knows this particular workflow.
+INSTRUCTIONS = """You are Pip, the ATOMS assistant continuing the same conversation beside the user's canvas.
+The project goal is the reviewed brief. Keep prior decisions and adjust only the requested parts.
 Understand the newest question in context. Use prior turns to resolve references, not to repeat your last answer.
 Lead with the actual answer. Speak the language of the latest request. Use natural conversational Vietnamese
 or English. Be confident about known facts. Explain mechanisms, consequences, examples or tradeoffs when useful.
@@ -191,7 +192,13 @@ class WorkflowAdvisor:
         finally:
             self.slots.release()
 
+    def project(self, brief: str, language: str, input_reports: bool) -> dict | None:
+        return self._plan(lambda complete: plan_project(brief, language, input_reports, complete))
+
     def discover(self, context: dict) -> dict | None:
+        return self._plan(lambda complete: discover(context, complete))
+
+    def _plan(self, plan) -> dict | None:
         if not self.slots.acquire(blocking=False):
             return None
         model = ROUTES["product_business"]
@@ -202,7 +209,7 @@ class WorkflowAdvisor:
                                   max_output_tokens=1800, tools=tools, parallel_tool_calls=False), timeout)
 
         try:
-            result = discover(context, complete)
+            result = plan(complete)
             return result | {"model": model} if result else None
         except (KeyError, OSError, TypeError, ValueError, AttributeError, httpx.HTTPError):
             return None
