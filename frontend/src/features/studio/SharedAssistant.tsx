@@ -6,7 +6,7 @@ import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
 import {Attach, Decisions, ReferenceBar} from './assistant/Intake'
-import {projectUrl,type PipRequest} from './assistant/queryProject'
+import {projectUrl,takeStarter,type PipRequest} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {messageLimit, useConversation, type AppView, type ChatTurn} from './conversation'
@@ -171,9 +171,12 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     if(!fresh.current)return
     fresh.current=false
     const url=new URL(location.href)
+    const starter=takeStarter(url.searchParams.get('starter'))
+    url.searchParams.delete('starter')
     url.searchParams.delete('new')
     history.replaceState(history.state,'',url)
     chat.start()
+    if(starter)chat.write(starter)
   },[chat])
   // Switching modes keeps the current conversation and unsent text in memory. Selecting
   // a suggestion starts a clean prompt, without sending it or mixing in prior chat turns.

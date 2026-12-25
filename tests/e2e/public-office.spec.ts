@@ -533,6 +533,45 @@ test('Pip lets the user retry a blocked demo from the same draft on mobile',asyn
   await walkthrough.close()
 })
 
+test('Pip Factory tasks reuse the native tools and open an editable request without sending it', async ({ page }) => {
+  const posts: string[] = []
+  page.on('request', r => {
+    if (r.method()==='POST' && r.url().includes('/api/pa/learn/')) posts.push(new URL(r.url()).pathname)
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?view=skills&lang=vi')
+  const feature = page.locator('.pip-featured .pip-task')
+  await expect(feature).toHaveCount(3)
+  await expect(page.locator('.skill-categories button')).toHaveText([
+    'Tất cả', 'Pip · Factory', 'VNPT', 'Nguồn dữ liệu', 'Xử lý', 'Trí tuệ nhân tạo',
+  ])
+  const ocr = page.locator('[data-group="VNPT"] [data-skill="ocr"]')
+  await ocr.click()
+  const detail = page.locator('.skill-detail')
+  const nativeName = await detail.locator('h2').innerText()
+  await page.keyboard.press('Escape')
+  await page.locator('.pip-skills h3 button').click()
+  await page.getByRole('button',{name:'Quy trình mẫu',exact:true}).click()
+  await page.locator('.pip-task-bindings').getByRole('button',{name:nativeName,exact:true}).press('Enter')
+  await expect(detail.locator('h2')).toHaveText(nativeName)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button',{name:'Thử với dữ liệu mẫu'}).click()
+  await expect(page.locator('.pip-sample')).toContainText('INV-72')
+  await page.setViewportSize({width:390,height:844})
+  await page.locator('.skill-categories button').first().click()
+  await feature.first().press('Enter')
+  await expect(page.locator('.pip-task-toggle').first()).toBeFocused()
+  const prompt = await page.locator('.pip-prompt p').innerText()
+  await page.getByRole('button',{name:'Tạo agent với Pip'}).click()
+  const box = page.locator('.pa-conversation .sol-compose textarea')
+  await expect(box).toHaveValue(prompt)
+  await expect(box).toBeEditable()
+  expect(posts).toEqual([])
+  expect(new URL(page.url()).searchParams.has('starter')).toBe(false)
+  await page.reload()
+  await expect(box).toHaveValue('')
+})
+
 test('Public Pip builds once with the edited brief and keeps the conversation on Canvas', async ({page}) => {
   const builds=await stubPipBuild(page)
   await page.emulateMedia({reducedMotion:'reduce'})

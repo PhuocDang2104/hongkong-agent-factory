@@ -12,6 +12,9 @@ const sections = [
 ] as const
 
 type BuiltIn = typeof sections[number][1][number]
+export function isLibraryTool(key: string): key is BuiltIn {
+  return sections.some(([, items]) => items.some(item => item === key))
+}
 const tips: Record<BuiltIn, string> = {
   hitl: 'Pause after a task for human approval (HITL). Only approved input can continue to the next step.',
   x: skillGuide('x').summary,

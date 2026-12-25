@@ -42,7 +42,7 @@ import { CanvasAssistant } from './SharedAssistant'
 import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
-import type { PipRequest } from './assistant/queryProject'
+import { stageStarter, type PipRequest } from './assistant/queryProject'
 import { flushSync } from 'react-dom'
 import './assistant/pipProject.css'
 import { useSuggestionInbox } from './assistant/useSuggestionInbox'
@@ -380,7 +380,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
   const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
-    three = false, option?: 'new' | 'proposal' | 'arrival' | 'suggestions') => {
+    three = false, option?: 'new' | 'proposal' | 'arrival' | 'suggestions', starter?: string) => {
     setArrival(current => option === 'arrival' ? current + 1 : 0)
     setLobby(false)
     const url = new URL(location.href)
@@ -396,6 +396,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     // Preserve the return target of existing Canvas links only during that visit.
     if (next !== 'canvas' && url.searchParams.get('from') === 'assistant') url.searchParams.delete('from')
     if (option === 'new') url.searchParams.set('new', '1')
+    if (starter) url.searchParams.set('starter',starter)
+    else url.searchParams.delete('starter')
     if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
     else if (next === 'pa' && option === 'suggestions') url.searchParams.set('mode', 'suggestions')
@@ -445,10 +447,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     setSuggestions(messages)
     route('pa', false, messages ? 'suggestions' : undefined)
   }
-  const visitPip = async (fresh: boolean, messages = false) => {
+  const visitPip = async (fresh: boolean, messages = false, prompt?: string) => {
     if (account && !await account.waitForWrites()) return
+    const starter = prompt ? stageStarter(prompt) : undefined
     if (recorderWorkspaceEnabled) {
-      location.assign(home(language) + (fresh ? '&new=1' : ''))
+      location.assign(home(language) + (fresh ? '&new=1' : '') + (starter ? '&starter='+starter : ''))
       return
     }
     if (fresh) newPipVisit(n => n + 1)
@@ -456,7 +459,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     navigate('Assistant')
     setFlat(true)
     show('')
-    route('pa', false, fresh ? 'new' : messages ? 'suggestions' : undefined)
+    route('pa', false, fresh ? 'new' : messages ? 'suggestions' : undefined, starter)
   }
   const openRecorder = (tool?: 'proposal') => {
     navigate('Recorder')
@@ -929,7 +932,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}
             </Suspense>
           ) : page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
+            <SkillLibrary work={work} startPip={prompt => visitPip(true, false, prompt)} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
           ) : page === 'Mirror' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">Mirror…</p>}>
               <MirrorInsights mirror={mirror} openMessages={paQueryEnabled && !recorderWorkspaceEnabled

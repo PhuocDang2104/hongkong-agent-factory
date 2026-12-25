@@ -26,6 +26,25 @@ const key = () => scoped('atoms.pa.query.pending')
 const lifetime = 30 * 60 * 1000
 // A Mirror request opened straight in Query. Matches BRIEF in workflow_assistant.py.
 export const briefLimit = 16_000
+
+// Keep one editable starter in this tab across the standalone Recorder navigation.
+// The URL carries only a random reference. A link alone cannot supply an instruction.
+const starterKey = () => scoped('atoms.pip.starter')
+export function stageStarter(prompt: string) {
+  const id = crypto.randomUUID()
+  sessionStorage.setItem(starterKey(), JSON.stringify({id, prompt, expires: Date.now() + 60_000}))
+  return id
+}
+export function takeStarter(id: string | null): string {
+  if (!id) return ''
+  try {
+    const value = JSON.parse(sessionStorage.getItem(starterKey()) ?? 'null')
+    if (value?.id !== id) return ''
+    sessionStorage.removeItem(starterKey())
+    return value.expires > Date.now() && typeof value.prompt === 'string' && value.prompt.length <= briefLimit ? value.prompt : ''
+  } catch { return '' }
+}
+
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)

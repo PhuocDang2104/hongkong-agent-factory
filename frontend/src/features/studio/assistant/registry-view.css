@@ -1,5 +1,133 @@
-.pip-skills details {border-bottom:1px solid var(--edge);font-size:14px;line-height:1.5}
-.pip-skills summary {padding:12px 0;cursor:pointer;font-weight:550}
-.pip-skills dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px 24px;margin:4px 0 20px}
-.pip-skills dt {font-weight:550}
-.pip-skills dd {font-size:13px;color:var(--sub);margin:3px 0;overflow-wrap:anywhere}
+.studio .pip-skills { --card: var(--surface); --inset: var(--page); --tint: color-mix(in srgb,var(--primary) 6%,transparent) }
+.studio.evening .pip-skills { --card: var(--surface2); --inset: var(--surface) }
+.studio .pip-skills .wk-pip { width: 26px; height: 26px }
+.studio .skill-categories .pip-category { gap: 6px }
+.studio .pip-category .wk-pip { width: 22px; height: 19px }
+.studio .pip-skills h3 button {
+  margin-left: auto; font-size: 13px; letter-spacing: -.01em; font-weight: 535;
+  gap: 5px; color: var(--sub); padding: 5px 0 5px 12px; background: none;
+}
+.studio .pip-skills h3 button:hover { color: var(--primary) }
+.studio .pip-skills h3 button svg { width: 15px; height: 15px }
+.studio .pip-featured { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.studio .pip-featured .pip-task { gap: 4px; padding: 0 18px 17px; overflow: hidden }
+.studio .pip-task:hover strong { color: var(--primary) }
+.pip-task .pip-path {
+  width: calc(100% + 36px); margin: 0 -18px 10px; height: 85px; flex: none; position: relative;
+  display: flex; align-items: center; justify-content: center; padding-top: 6px;
+  background: linear-gradient(to bottom,var(--tint),transparent);
+}
+.pip-task .pip-path::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle,color-mix(in srgb,var(--primary) 17%,transparent) .85px,transparent 1.15px) center / 14px 14px;
+  mask-image: linear-gradient(transparent,#000 28%,#000 70%,transparent);
+}
+.pip-task .pip-path > svg { position: absolute; right: 16px; top: 17px; color: var(--sub) }
+.pip-task .pip-node {
+  position: relative; display: grid; place-items: center; background: var(--card); width: 39px; height: 39px;
+  border: 1px solid color-mix(in srgb,var(--primary) 21%,var(--surface));
+  border-radius: 12px; color: var(--primary); box-shadow: 0 2px 4px #122a4308;
+}
+.pip-task .pip-node:nth-child(2) { border-color: #2256f1; background: #265bff; color: white; box-shadow: 0 3px 8px #1950ed24 }
+.pip-task .pip-node > svg { width: 21px; height: 21px }
+.pip-task .pip-node + .pip-node { --length: clamp(24px,3.45cqi,56px); margin-left: calc(6px + var(--length)) }
+.pip-task .pip-node + .pip-node::before, .pip-task .pip-node + .pip-node::after {
+  content: ''; position: absolute; right: calc(100% + 5px); color: var(--primary);
+}
+.pip-task .pip-node + .pip-node::before { height: 1px; width: var(--length); background: color-mix(in srgb,var(--primary) 28%,var(--edge)) }
+.pip-task .pip-node + .pip-node::after { width: 5px; height: 5px; border-right: 1.4px solid; border-top: 1.4px solid; transform: rotate(45deg) }
+.pip-task:hover .pip-node + .pip-node::before { background: var(--primary) }
+
+.pip-catalog { display: grid; grid-template-columns: clamp(224px,21cqi,285px) minmax(0,1fr); align-items: start; gap: clamp(20px,3cqi,40px); margin-top: 26px }
+.pip-families { display: grid; gap: 3px; position: sticky; top: 8px }
+.studio .pip-families button { min-height: 45px; justify-content: start; text-align: left; gap: 11px; font-weight: 495; color: var(--sub); padding: 7px 13px; border-radius: 13px }
+.studio .pip-families button:hover { background: var(--inset); color: var(--ink) }
+.studio .pip-families button[aria-pressed=true] { background: var(--card); box-shadow: var(--paper); color: var(--ink); font-weight: 590 }
+.pip-families svg { width: 19px; height: 19px }
+.pip-families button[aria-pressed=true] svg { color: var(--primary) }
+.pip-families button small { margin-left: auto; color: var(--sub); font-size: 13px; font-weight: 510; font-variant-numeric: tabular-nums }
+.pip-shelf { min-width: 0 }
+.studio .pip-shelf h3 { margin: 0; font-weight: 620; font-size: 21px }
+.pip-shelf > p { color: var(--sub); margin: 5px 0 18px; line-height: 1.5 }
+.pip-task-list, .pip-empty { border-radius: 18px; background: var(--card); box-shadow: var(--paper); padding: 0 20px; min-width: 0 }
+.pip-task-row + .pip-task-row { border-top: 1px solid var(--edge) }
+.studio .pip-task-toggle { display: flex; width: 100%; text-align: left; padding: 19px 0; gap: 15px; background: none; color: var(--ink); white-space: normal }
+.pip-task-toggle .tool-glyph { height: 40px; min-width: 40px; background: color-mix(in srgb,var(--primary) 8%,var(--surface)) }
+.pip-task-toggle > span:nth-child(2) { display: grid; min-width: 0; flex: 1; gap: 4px; overflow-wrap: anywhere }
+.pip-task-toggle strong { font-size: 15px; font-weight: 590; letter-spacing: -.022em; line-height: 1.32 }
+.pip-task-toggle:hover strong { color: var(--primary) }
+.pip-task-toggle > svg { width: 18px; height: 18px; color: var(--sub) }
+.pip-task-toggle[aria-expanded=true] > svg { transform: rotate(180deg) }
+.pip-task-details { padding: 0 0 19px 55px; display: grid; gap: 14px; overflow-wrap: anywhere; grid-template-columns: minmax(0,1fr) }
+.pip-prompt,.pip-sample { background: var(--inset); border-radius: 14px; padding: 14px 18px }
+.pip-prompt p,.pip-sample p { color: var(--ink); line-height: 1.6; margin: 6px 0 0 }
+.pip-prompt > div { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 555; color: var(--sub) }
+.studio .pip-prompt button { margin-left: auto; padding: 4px 0; gap: 6px; color: var(--primary); background: none; font-weight: 535 }
+.pip-prompt svg { width: 15px; height: 15px }
+.pip-task-bindings { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--sub) }
+.pip-task-bindings:empty { display: none }
+.studio .pip-task-bindings button,.pip-task-bindings span { border-radius: 8px; padding: 5px 9px; background: var(--inset); line-height: 1.5; overflow-wrap: anywhere }
+.studio .pip-task-bindings button { gap: 4px; color: var(--primary) }
+.studio .pip-task-bindings button:hover { background: var(--hover) }
+.pip-task-bindings svg { height: 13px; width: 13px }
+.studio .pip-task-details .skill-actions { justify-content: flex-start; margin: 0; gap: 9px }
+.pip-task-details .skill-actions svg { width: 15px; height: 15px }
+.pip-sample { font-size: 13px }
+.pip-sample ul { padding-left: 18px; margin: 8px 0 0; line-height: 1.7 }
+.pip-sheet-scroll { margin-top: 8px; overflow: auto }
+.pip-sheet-scroll table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap }
+.pip-sheet-scroll :is(th,td) { padding: 8px 12px 8px 0; border-top: 1px solid var(--edge) }
+.pip-sheet-scroll th { font-weight: 550; color: var(--sub) }
+.pip-empty { display: grid; justify-items: center; gap: 10px; padding: 40px 24px; text-align: center; color: var(--sub) }
+.pip-empty strong { color: var(--ink); font-size: 16px }
+.studio :is(.pip-unavailable,.pip-empty) button { padding: 7px 10px; color: var(--primary) }
+@container skillspace (max-width: 1010px) {
+  .pip-task .pip-node + .pip-node { --length: 17px }
+  .pip-task .pip-node { width: 33px; height: 33px; border-radius: 10px }
+  .pip-task .pip-path > svg { right: 10px; top: 10px }
+}
+@container skillspace (max-width: 750px) {
+  .studio .pip-featured { grid-template-columns: 1fr }
+  .studio .pip-featured .pip-task { display: grid; grid-template-columns: minmax(0,1fr) 135px; padding: 16px; gap: 4px 13px }
+  .studio .pip-task .pip-path { grid-column: 2; grid-row: 1 / span 2; width: 100%; margin: 0; height: 100%; background: none; padding-top: 0 }
+  .pip-task .pip-path::before,.pip-task .pip-path > svg { display: none }
+  .pip-task .pip-node + .pip-node { --length: 12px }
+  .pip-task .pip-node > svg { width: 18px; height: 18px }
+  .studio .pip-featured .pip-task :is(strong,.tool-detail) { grid-column: 1 }
+  .pip-catalog { display: block; margin-top: 17px }
+  .pip-families { position: static; display: flex; overflow: auto; margin-bottom: 15px; gap: 6px; scrollbar-width: none }
+  .studio .pip-families button { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; gap: 7px; border: 1px solid var(--edge) }
+  .studio .pip-families button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--surface) }
+  .pip-families button[aria-pressed=true] small { color: inherit }
+  .pip-families svg { display: none }
+  .studio .pip-shelf h3 { font-size: 18px; margin-bottom: 12px }
+  .pip-shelf > p { display: none }
+  .pip-task-list { padding: 0 14px }
+  .studio .pip-task-toggle { padding: 15px 0; gap: 12px }
+  .pip-task-toggle .tool-glyph { height: 34px; min-width: 34px; padding: 0 6px }
+  .pip-task-toggle .tool-glyph svg { width: 19px }
+  .pip-task-toggle strong { font-size: 14px }
+  .pip-task-details { padding: 0 0 16px }
+  .pip-prompt,.pip-sample { font-size: 13px; padding: 13px }
+}
+@container skillspace (max-width: 490px) {
+  .studio .skill-categories:has(.pip-category) { justify-content: start; gap: 16px; scrollbar-width: none }
+  .studio .pip-category .wk-pip { width: 18px; height: 17px }
+  .studio .pip-families button { justify-content: center; flex: 1; gap: 5px; padding-inline: 6px }
+  .pip-families button span { display: none }
+  .pip-families button::before { content: attr(data-short); white-space: nowrap }
+  .pip-families button small { margin-left: 0; font-size: 12px }
+  .studio .pip-featured .pip-task { grid-template-columns: minmax(0,1fr) 86px; padding: 15px; gap: 4px 8px }
+  .pip-task .pip-node:first-child { display: none }
+  .pip-task .pip-node:nth-child(2) { margin: 0 }
+  .pip-task .pip-node:nth-child(2)::before,.pip-task .pip-node:nth-child(2)::after { display: none }
+  .studio .pip-featured .pip-task .tool-detail { font-size: 12px; line-height: 1.55 }
+  .studio .pip-skills > h3 { margin-top: 20px }
+  .studio .pip-task-details .skill-actions button { flex: 1 0 100%; min-height: 41px }
+}
+@container skillspace (max-width: 360px) {
+  .studio .pip-families button { font-size: 12px }
+  .pip-families button small { display: none }
+  .studio .pip-featured .pip-task { grid-template-columns: minmax(0,1fr) 38px }
+  .pip-task .pip-node:last-of-type { display: none }
+}

@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Kỹ năng và công cụ · Pip theo nghiệp vụ · 26/12/2026
+
+- Người dùng chọn B kết hợp C. Trang Tất cả có ba thẻ nghiệp vụ. Thẻ và nút Xem tất cả mở tab Pip · Factory. Tab này có ba nhóm nghiệp vụ, quy trình mẫu và kỹ năng đã duyệt. Các bước Studio tham chiếu mã công cụ trong registry đang cấp cho phiên. Thư viện chuẩn xử lý xem chi tiết, dùng kỹ năng và thêm vào bộ. Thử mẫu chỉ đọc dữ liệu mô phỏng. Tạo agent với Pip mở phiên mới với yêu cầu có thể sửa trước khi gửi.
+- Dựng và triển khai riêng web của `vnpt-factory-test` tại 8104 trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Mã bản thử `b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f`. Đối chiếu nguồn backend với bản `db79666ae533` không có khác biệt. Giữ nguyên container API, Recorder, worker, graph và PostgreSQL. Cả sáu dịch vụ đều healthy. Không đổi production.
+- TypeScript, ESLint nhóm file thay đổi, build web, nginx và 386 Vitest đạt. Hai ca Playwright trong `public-office.spec.ts` đạt, gồm dùng lại hộp chi tiết OCR và mở đề bài chưa gửi. Chromium trên 8104 kiểm tra bàn phím, giảm chuyển động và hiển thị tiếng Việt sáng, tiếng Anh tối ở 1440, 1080, 820, 615, 390 và 320 px. Nhóm VNPT, Nguồn dữ liệu, Xử lý và Trí tuệ nhân tạo giữ lần lượt 12, 8, 7 và 4 thẻ ở phiên khách mới. Bản mẫu Studio dừng trước đầu ra ở bước duyệt. Dữ liệu mẫu đối soát trả PO-008 chênh +80.000 VND, bảng sự cố trả 25 và 17 phút. Thử thêm OCR, tóm tắt cuộc gọi và cảm xúc.
+- Từ thẻ hóa đơn, gửi yêu cầu cho Pip thật, duyệt đúng ticket và chạy bản TESTED 6 node trên Canvas, kết quả khớp với mẫu. Trong phiên khách độc lập, Factory sinh kỹ năng phân loại SLA, chạy đúng 6 dòng sau khi duyệt. Thư viện hiển thị đúng một kỹ năng đã duyệt. Chọn dùng lại từ đó, sửa yêu cầu để lọc sự cố trễ và gửi. Factory trả REUSE, kết quả duy nhất INC-004. Không có lỗi JavaScript trong các ca đã chạy. Ảnh và log tại `evidence/workspace-public/b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f/` và `qa/pip-bc-*.log`.
+
+## Ba phương án giao diện Pip · Factory · 26/12/2026
+
+- Dựng bản HTML độc lập từ giao diện khách và danh mục mẫu của 8104 ở `f115e4e` trên `phuoc-web-vm` qua `scripts/vnpt-gcp recorder-replay-check`. A dùng thẻ theo nhóm, B giới thiệu ba công việc bằng sơ đồ, C dùng tab riêng để tra cứu. Bản xem thử cho phép chuyển về giao diện cũ. Chưa chọn thiết kế để triển khai.
+- Chromium chạy ngoại tuyến với 40 tổ hợp gồm bốn giao diện, năm chiều rộng 320, 390, 768, 1100, 1440 px và hai chế độ tiếng Việt sáng, tiếng Anh tối. Kiểm tra ba mẫu mới bằng bàn phím, mở nhóm, tra cứu trong hộp thoại và chọn tab. Không có lỗi JavaScript. Thư mục bằng chứng `evidence/pip-skill-layouts-f115e4e/` gồm `ATOMS-Pip-Factory.html`, `options.png` và ảnh từng mẫu. Không thay đổi ứng dụng, dữ liệu hoặc bản triển khai.
+
 ## Pip và Factory DAG của Phước · 26/12/2026
 
 - Nhánh `codex/pip-dag-integrated` bắt đầu từ `feat/pip-factory-dag` tại `f9a992a` và tích hợp `codex/pip-business-skills` tại `5f8ef6f`. Kiểm thử, dựng ảnh và triển khai trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`, chỉ dùng dữ liệu mô phỏng.

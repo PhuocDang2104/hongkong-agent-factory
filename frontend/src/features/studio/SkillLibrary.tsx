@@ -13,7 +13,8 @@ import {
   type SkillSet, type Tool,
 } from './skillCatalog'
 import { Glyph, SkillForm } from './SkillShelf'
-import { RegistryView } from './assistant/RegistryView'
+import { RegistryView, useRegistry, type PipSelection } from './assistant/RegistryView'
+import { Pip } from './recorder/workspace/Pip'
 import { paQueryEnabled } from './deployment'
 import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
@@ -29,6 +30,7 @@ type Props = {
   search: string
   clear: () => void
   openQuery: () => void
+  startPip: (prompt: string) => Promise<void>
 }
 type View = { type: 'new' } | { type: 'detail'; item: Tool } | { type: 'set'; set?: SkillSet; skills: Choice[] }
 
@@ -215,7 +217,7 @@ function LibraryDialog({ title, dismiss, children, item }: {
   )
 }
 
-export function SkillLibrary({ work, openQuery, search, clear }: Props) {
+export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props) {
   const { vi, t } = useLanguage()
   const [group, filter] = useState('All')
   const [view, setView] = useState<View>()
@@ -224,6 +226,25 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
   const groups = skillGroups(work.recipes, false, search)
   const otherCategories = groups.map(g => g.name).filter(name => name !== 'VNPT')
   const query = clean(search.trim())
+  const registry = useRegistry(paQueryEnabled,query)
+  const [selection, select] = useState<PipSelection>({family:'business'})
+  const browser = useRef<HTMLDivElement>(null)
+  function chooseGroup(name: string) {
+    filter(name)
+    browser.current?.scrollTo({top:0})
+  }
+  function browsePip(next: PipSelection) {
+    select(next)
+    if (group === 'Pip') return
+    chooseGroup('Pip')
+    requestAnimationFrame(() => {
+      const active = browser.current?.querySelector<HTMLElement>('.pip-task-toggle[aria-expanded=true]')
+      active?.focus({preventScroll:true})
+      active?.scrollIntoView({block:'nearest'})
+    })
+  }
+  const showPip = paQueryEnabled && (group === 'All' || group === 'Pip')
+  const pipContent = showPip && (!registry.items || Object.values(registry.items).some(items => items.length))
   const sets = group === 'All' ? work.skillSets.filter(set =>
     clean([set.name, ...set.skills.flatMap(item => [pickName(item, vi), libraryName(item, vi)])].join(' ')).includes(query)) : []
   const visible = groups.filter(g => g.items.length && (group === 'All' || group === g.name))
@@ -261,17 +282,22 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
         <button className="primary" onClick={() => setView({ type: 'new' })}><Plus /> {t('Tạo kỹ năng', 'Create skill')}</button>
         <button className="new-set" onClick={() => createSet()}><Layers /> {t('Tạo bộ kỹ năng', 'Create skill set')}</button>
       </div>
-      <div className="skill-browser work-scroll">
+      <div ref={browser} className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label={t('Danh mục kỹ năng', 'Skill categories')}>
-          {['All', 'VNPT', ...otherCategories].map(label => (
-            <button key={label} aria-pressed={label === group} onClick={() => filter(label)}
+          {['All', ...(paQueryEnabled ? ['Pip'] : []), 'VNPT', ...otherCategories].map(label => label === 'Pip' ? (
+            <button key={label} className="pip-category" aria-pressed={group==='Pip'} onClick={() => chooseGroup('Pip')}
+              aria-label="Pip · Factory" data-short="Pip"><Pip motion="idle"/><span>Pip · Factory</span></button>
+          ) : (
+            <button key={label} aria-pressed={label === group} onClick={() => chooseGroup(label)}
               aria-label={groupLabel(label, vi)}
               data-short={label === 'Intelligence' ? 'AI' : label === 'Sources' && vi ? 'Nguồn' : groupLabel(label, vi)}>
               <span>{groupLabel(label, vi)}</span>
             </button>
           ))}
         </div>
-        {paQueryEnabled&&group==='All'&&!query&&<RegistryView/>}
+        {showPip && <RegistryView
+          registry={registry} query={query} selection={group==='Pip' ? selection : undefined} select={browsePip}
+          startPip={startPip} detail={item => setView({type:'detail',item})}/>}
         {renderGroup('VNPT')}
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
         {sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
@@ -282,7 +308,7 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
               onClick={() => setView({ type: 'set', set, skills: set.skills })} />)}
           </div>
         </section>}
-        {!visible.length && !sets.length && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
+        {group !== 'Pip' && !visible.length && !sets.length && !pipContent && <p role="status">{t('Không tìm thấy kỹ năng. Thử tên hoặc danh mục khác.', 'No matching skills. Try another name or category.')}</p>}
         {otherCategories.map(renderGroup)}
       </div>
       {view?.type === 'new' && <LibraryDialog title={t('Tạo kỹ năng', 'Create skill')} dismiss={close}>
