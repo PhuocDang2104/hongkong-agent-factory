@@ -106,6 +106,28 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
     assert set(schemas[2]) == {"add_review", "add_step"}
 
 
+def test_insert_rewires_once_and_never_silently_drops_other_edits():
+    import json
+    from factory.adapters.models.workflow_assistant import proposal
+
+    view = {"visible_canvas": {"steps": [{"id": "stt"}, {"id": "output"}], "links": [["stt", "output"]]}}
+    edit = {"op": "add_step", "target": "sentiment", "after": "stt"}
+    edits = [edit, {"op": "disconnect", "target": "stt", "after": "output"},
+             {"op": "connect", "target": "stt", "after": "sentiment"},
+             {"op": "connect", "target": "sentiment", "after": "output"}]
+
+    def answer(values):
+        return proposal([{"type": "function_call", "name": "propose_canvas_edits",
+                          "arguments": json.dumps({"edits": values})}], view)
+
+    assert answer(edits) == [edit]
+    assert answer(edits[:-1]) is None
+    assert answer([{"op": "set_platform", "target": "source", "after": "facebook"}]) is None
+    assert answer([{"op": "set_platform", "target": "stt", "after": "http://example.org"}]) is None
+    view["visible_canvas"]["links"].append(["stt", "other"])
+    assert answer(edits) is None
+
+
 def test_human_review_requires_a_distinct_approval_node():
     graph = {"nodes": [{"id": key, "type": "skill", "position": {"x": 0, "y": 0},
                         "data": {"skill": key}} for key in ("input", "hitl", "output")],

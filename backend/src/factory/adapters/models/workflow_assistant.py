@@ -50,6 +50,8 @@ Use focus_step with after="" to point to a requested step without editing. For c
 is the source ID and after is the destination ID. For position, target is the step ID and after is exactly
 left, right, up or down. This changes layout only. move_step changes processing order on Tracker.
 For 'insert before B', use B's unique input as the after anchor, or clarify if there are several inputs.
+add_step with after inserts AND reconnects the adjacent nodes automatically. Emit only add_step for
+an insertion. Never add connect or disconnect for it. New node IDs do not exist until the edit is applied.
 Return up to six dependent operations in execution order in one call. Never infer permission to remove
 an approval, act on a different workflow, or start a run. A stop or cancellation requests no new edits."""
 
@@ -80,6 +82,25 @@ def edit_tool(ops):
     }
 
 
+def _collapse_insert(edits, canvas, ids):
+    # Studio inserts between A and B atomically. Some model responses also describe the
+    # same rewiring with the catalog key as an unallocated node ID. Only fold exact duplicates.
+    if len(edits) != 4 or any(not isinstance(e, dict) or set(e) != {"op", "target", "after"}
+                              or not all(isinstance(v, str) for v in e.values()) for e in edits):
+        return edits
+    inserts = [e for e in edits if e["op"] == "add_step"]
+    if len(inserts) != 1:
+        return edits
+    anchor, new = inserts[0]["after"], inserts[0]["target"]
+    children = [dest for src, dest in canvas.get("links", []) if src == anchor]
+    if anchor not in ids or not new or new in ids or len(children) != 1 or children[0] not in ids:
+        return edits
+    child = children[0]
+    actual = {(e["op"], e["target"], e["after"]) for e in edits if e["op"] != "add_step"}
+    redundant = {("disconnect", anchor, child), ("connect", anchor, new), ("connect", new, child)}
+    return inserts if actual == redundant else edits
+
+
 def proposal(output, workflow=None, *, suggest=False):
     calls = [o for o in output if o.get("type") == "function_call"]
     if len(calls) != 1 or calls[0].get("name") != TOOL_NAME:
@@ -89,6 +110,8 @@ def proposal(output, workflow=None, *, suggest=False):
         return None
     canvas = (workflow or {}).get("visible_canvas", {})
     ids = {node["id"] for node in canvas.get("steps", [])}
+    if not suggest:
+        edits = _collapse_insert(edits, canvas, ids)
     for edit in edits:
         if not isinstance(edit, dict) or set(edit) != {"op", "target", "after"}:
             return None
