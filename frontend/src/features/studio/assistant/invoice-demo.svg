@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="108" viewBox="0 0 156 108" fill="none">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#83C3FF"/>
+      <stop offset=".55" stop-color="#4182FF"/>
+      <stop offset="1" stop-color="#2050E7"/>
+    </linearGradient>
+    <linearGradient id="paper" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="#EFF5FF"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="#55E391"/>
+      <stop offset="1" stop-color="#12AF67"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" width="220%" y="-50%" height="220%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#123A95" flood-opacity=".18"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#19397E" flood-opacity=".15"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-13 60 54)" filter="url(#shadow)">
+    <rect x="32" y="17" width="57" height="73" rx="8" fill="url(#blue)"/>
+    <path d="M42 33H65M42 44H77M42 53H77M42 62H77M42 71H64" stroke="#fff" stroke-opacity=".72" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(8 87 50)" filter="url(#shadow)">
+    <rect x="56" y="10" width="62" height="80" rx="9" fill="url(#paper)" stroke="white"/>
+    <path d="M67 24H81" stroke="#3474FF" stroke-width="5" stroke-linecap="round"/>
+    <path d="M67 36H107M67 45H83M99 45H107M67 54H79M99 54H107M67 63H86M99 63H107" stroke="#C5D5F1" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M67 76H87" stroke="#548BFB" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#shadow)">
+    <circle cx="112" cy="76" r="17" fill="url(#green)" stroke="#fff" stroke-width="2"/>
+    <path d="M105 76L110 81L119 71" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

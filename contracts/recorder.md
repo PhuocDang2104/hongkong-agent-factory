@@ -98,8 +98,10 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
   (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
   On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
-  stay available, including Skills/Tools. Watch demo opens the invoice walkthrough in a full
-  browser workspace. Back to assistant returns to the Studio conversation. No planning request
+  stay available, including Skills/Tools. Watch demo opens the invoice walkthrough in a new
+  browser tab, keeping the original conversation and unsent text in Studio. If the browser
+  blocks the tab, offer a retry. Back to assistant closes the dedicated demo tab. Direct
+  Workspace visits keep the ordinary Assistant link. No planning request
   runs when opening Pip or before the prepared human example completes.
   Skill Recorder opens /?view=recorder inside the same Studio shell, with the practice clips,
   browser extension and voice controls. Leaving the recorder releases captured media.

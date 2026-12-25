@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Pip và demo đối soát hóa đơn · Kiểm tra giao diện 25/12/2026
+
+- Trong Studio công khai, **Xem demo** mở Workspace ở tab mới và giữ bản nháp tại Pip. Khi trình duyệt chặn tab, hộp thoại hướng dẫn cấp quyền và cho thử lại. Thẻ **Skill Recorder** có hình minh họa, mô tả và nút **Mở công cụ** ngay dưới demo. Người dùng vẫn ở trong Studio khi mở công cụ.
+- Đã xem bản mẫu HTML riêng ở hai ngôn ngữ, nền sáng và tối, chiều rộng từ 320 đến 1280 px. Với trang đích mô phỏng, Enter mở tab đúng địa chỉ, giữ nội dung đang nhập và **Thử lại** dùng được liên kết trình duyệt khi chặn `window.open`.
+- TypeScript và ESLint đạt trên phần mã đã sửa. Đã cập nhật `tests/e2e/public-office.spec.ts` để kiểm tra quay lại từ tab demo và xử lý khi tab bị chặn. Chưa chạy bộ kiểm thử tích hợp trên VM vì máy làm việc thiếu khóa máy chủ SSH đã xác minh.
+
 ## Logo ACB trong Agents · Kiểm tra local 25/12/2026
 
 - Nút mở dữ liệu và tiêu đề hộp thoại dùng chung [logo SVG từ trang chủ ACB](https://acb.com.vn/images/logo.svg), lưu trong `frontend/src/features/studio/logos/acb.svg`.

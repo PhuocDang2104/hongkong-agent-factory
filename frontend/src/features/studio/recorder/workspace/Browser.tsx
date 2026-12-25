@@ -2,6 +2,7 @@ import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,CircleDot,ExternalLink,FlaskConical,Maximize,Minimize,
   Plus,Radio,RotateCw,SlidersHorizontal,X} from 'lucide-react'
 import {home,detail} from '../../assistant/agents'
+import {backFromDemo} from '../../assistant/demoTab'
 import {Pip} from './Pip'
 import {TeachingHint,TeachingTools} from './TeachingTools'
 import {MessageCircleQuestion} from 'lucide-react'
@@ -86,6 +87,7 @@ export function Browser({s,room,open,children}:Props){
       }}><Plus/></button>}
       <div className="wk-window">
         <a className="wk-return" href={s.agentId?detail(language,s.agentId):home(language)}
+          onClick={s.agentId||room.pane?undefined:backFromDemo}
           aria-label={s.agentId?t('Về agent','Back to agent'):t('Về trợ lý','Back to assistant')}>
           <img src={symbol} alt=""/>{s.agentId?t('Về agent','Back to agent'):t('Trợ lý','Assistant')}</a>
         <span>{room.pane?t('Tab liên kết','Linked tab'):t('Dữ liệu mẫu','Sample data')}</span>
