@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Tải và cài Mirror từ ATOMS · 25/12/2026
+
+- Trang giới thiệu có mục Mirror. Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang hướng dẫn một lần, có nút **Để sau, vào Factory**. Điện thoại vào thẳng Factory. Cách cài và phạm vi dữ liệu ở [frontend/mirror](../frontend/mirror/README.md).
+- Kiểm tra trên một bản dựng riêng ở `phuoc-web-vm` với PostgreSQL và HTTPS riêng: 308 Vitest, ESLint và TypeScript đạt. Playwright đạt 5 kịch bản Mirror bằng đúng tệp ZIP phát hành, gồm ghi sau khi đồng ý, tìm việc lặp, bỏ qua tab, xóa dữ liệu và chuyển yêu cầu sang Factory. 4 kịch bản đăng nhập và làm việc chung vẫn đạt.
+- Chrome 159 trên Mac với hồ sơ tạm: đi trọn hướng dẫn từ cài tiện ích, cài module, ghi, kết thúc tới gỡ. Trang tự sang bước sau trong khoảng 1,5 đến 3 giây. Tiện ích được nạp qua giao thức gỡ lỗi, chưa thử thao tác kéo ZIP bằng tay trong lượt này.
+- Lượt này tìm ra và sửa một lỗi: người chỉ dùng ứng dụng trên máy, không thao tác trên web, không thấy thời gian theo ứng dụng.
+- **Chưa chạy trên máy Windows thật.** Bộ cài Windows mới kiểm tra cú pháp bằng PowerShell trên Linux. Trang hướng dẫn ghi rõ đây là bản thử nghiệm.
+
 ## Nút Phiên mới trên màn hình chào của Pip · 25/12/2026
 
 - Màn hình chào ẩn **Phiên mới** kể cả khi có lịch sử hoặc đang nhập bản nháp. Người dùng vẫn mở được **Lịch sử trò chuyện**. Nút **Phiên mới** hiện khi gửi tin hoặc mở lại cuộc trò chuyện cũ.

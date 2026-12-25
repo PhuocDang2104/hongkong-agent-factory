@@ -27,6 +27,8 @@ Trong **Skills/Tools → VNPT**, mở **SmartBot · Ingest**, chọn **Create sk
 
 [Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) và [bản demo](https://atoms-vnpt.duckdns.org/) đều mở Pip từ **New Agent**. Chọn **Xem demo** để xem Pip đối soát hóa đơn hoặc [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) để làm mẫu bằng bảng thực hành, bản ghi hoặc video. PA và Skill Recorder giữ thanh điều hướng Studio. Demo mở Workspace toàn màn hình. Mỗi tên miền có vùng lưu trữ riêng. Hãy dùng cùng tên miền để mở lại lịch sử trò chuyện.
 
+[Cài Mirror](https://atoms-vnpt.duckdns.org/?view=mirror-setup) để ATOMS nhận ra việc bạn lặp lại hằng ngày. [Dữ liệu được ghi và cách phát hành](frontend/mirror/README.md)
+
 [Tham quan VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) · [Danh sách Agents](https://atoms-vnpt.duckdns.org/?view=agents) · [Google Cloud](docs/runbooks/gcp.md) · [VNPT AI](docs/vnpt-ai.md)
 
 Bấm logo **ATOMS** ở đầu trang để trở về tháp VNPT. Thân tháp tròn, kính phản xạ, dải ốp trắng và mái cong được dựng từ ảnh tham chiếu. Cả hai tầng làm việc dùng bán kính 18,4 m, với chiều cao tầng 4,25 m trong mô hình. Kích thước là ước lượng để giữ không gian thao tác trong ứng dụng.

@@ -2,11 +2,13 @@ import { showFactoryLoader } from './factoryLoader'
 import { employee, forgetSession, googleKey, rememberSession, roleFor, sessionKey as session } from './employee'
 import { account } from './shared'
 import { privateWorkspace } from './deployment'
+import { mirrorWelcome } from './mirror/visit'
 
 // The public office is a simulation. This marker only changes the demo navigation.
 export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
 export function arrivalLink(vi: boolean) {
-  const path = privateWorkspace ? '/?view=building' : '/?view=agents&intro=1'
+  const path = privateWorkspace ? '/?view=building'
+    : mirrorWelcome() ? '/?view=mirror-setup&welcome=1' : '/?view=agents&intro=1'
   return vi ? path + '&lang=vi' : path
 }
 export const demoErrors = {
@@ -39,7 +41,7 @@ export function openFactory(username: string, google?: string): DemoError | unde
     else sessionStorage.removeItem(googleKey)
   } catch { return demoErrors.storage }
   rememberSession(username, google)
-  showFactoryLoader()
+  if (privateWorkspace || !mirrorWelcome()) showFactoryLoader()
   location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }
 export async function endDemo() {
