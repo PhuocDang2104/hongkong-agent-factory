@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Hộp chọn demo · 25/12/2026
+
+Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề có bố cục riêng để không nhận nền và bóng của thanh trên cùng. Hai lựa chọn, nút đóng và hộp thử lại dùng cùng bảng màu sáng và tối của Studio. Khi mở, focus bắt đầu ở tiêu đề. Tab đi qua nút đóng và các lựa chọn. Escape trả focus về nút mở hộp.
+
+Đã dựng bản web public và chạy 3 bài Chrome trên `phuoc-web-vm`, trước và sau cập nhật cổng 8104. Kiểm tra tiếng Anh ở 1440 × 900, tiếng Việt ở 320 × 568, chế độ giảm chuyển động, chọn bằng bàn phím, mở demo trong tab riêng và trường hợp tab mới bị chặn. Chỉ thay image web của cụm thử nghiệm.
+
+Ảnh và kết quả trực quan trong `evidence/workspace-public/0543a1208b592324bcf2fd3b37a573174cb78465ed51b20efa4263ec788b2de3/`. Nhật ký triển khai và Chrome ở `qa/workspace-public-picker-deploy.log` và `qa/workspace-public-picker-8104.log`.
+
 ## Demo Supplier nối Skill Recorder với Workflow Assistant · 25/12/2026
 
 - Lượt đầu dừng ở Bảng trạng thái. Mở Canvas để thấy luồng 9 bước, chưa có Gmail, điểm duyệt hoặc Send. Con trỏ người dùng mở Trợ lý workflow và nhập yêu cầu mẫu trong Query. Có thể dừng, tự nhập, hoặc xem đến hết. Query trong bài diễn tập chỉ lưu trong bộ nhớ của trang, không ghi vào phiên PA hay Studio.
