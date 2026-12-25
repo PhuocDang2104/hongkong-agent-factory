@@ -95,6 +95,8 @@ else
   # MVP: the team tests on the public site, so no test suite gates a release.
   # The build still type-checks. Run test-api, test-web, sovereign-test or e2e by hand.
   publish building
+  # Before the build, so a full disk cannot block the next release. Never fails a rollout.
+  step clean || echo 'Image cleanup failed. Continuing.'
   staging=no
   if ! git diff --quiet "$previous" "$tree" -- backend infra/sovereign scripts/sovereign; then
     staging=yes

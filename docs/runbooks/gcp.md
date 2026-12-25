@@ -116,6 +116,16 @@ bash scripts/vnpt-gcp e2e
 
 Muốn đưa kiểm thử trở lại luồng tự động, thêm các bước này vào `scripts/atoms-main` rồi chạy lại `scripts/install-atoms-main`.
 
+### Dọn image cũ
+
+Trước mỗi lần build, bộ triển khai chạy `bash scripts/vnpt-gcp clean`. Lệnh này xóa image cũ của ATOMS và giữ lại:
+
+- bản đang chạy, bản ngay trước đó tại `deploy/previous` và ba bản build web mới nhất
+- bản của console riêng, server test, staging và nền Recorder
+- mọi image đang có container dùng, hoặc có mã cây không còn trong Git
+
+Lệnh không đụng volume, bí mật, build cache dùng chung, `evidence/`, `qa/` hay image của Recorder, ATOMIX và dự án khác. Dọn lỗi thì vẫn phát hành tiếp. Xem trước danh sách sẽ xóa bằng `bash scripts/vnpt-gcp clean list`. Muốn quay về bản cũ hơn, revert trên GitHub để dựng lại.
+
 ### Theo dõi và phục hồi
 
 ```bash
