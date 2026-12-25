@@ -1,4 +1,4 @@
-import { employeeSession, staff } from './employee'
+import { employeeSession, forgetSession, staff } from './employee'
 import type { Session } from './factory'
 import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
@@ -336,7 +336,10 @@ export async function connectAccount(role = employeeSession()) {
     const store = new AccountStore(staff[role].username)
     opening = store.start().then(()=>{ account = store }).catch(e=>{
       opening = undefined
-      if (e instanceof ApiError && e.code === 401) location.replace('/login?role='+role)
+      if (e instanceof ApiError && e.code === 401) {
+        forgetSession()
+        location.replace('/login?role='+role)
+      }
       throw e
     })
   }

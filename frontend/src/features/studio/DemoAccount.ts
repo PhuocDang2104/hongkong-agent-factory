@@ -1,5 +1,5 @@
 import { showFactoryLoader } from './factoryLoader'
-import { employee, googleKey, roleFor, sessionKey as session } from './employee'
+import { employee, forgetSession, googleKey, rememberSession, roleFor, sessionKey as session } from './employee'
 import { account } from './shared'
 import { privateWorkspace } from './deployment'
 
@@ -18,12 +18,6 @@ export const demoErrors = {
     en: 'Allow site data in your browser, then try again.',
     vi: 'Hãy cho phép trình duyệt lưu dữ liệu trang web rồi thử lại.',
   },
-}
-export function clearDemo() {
-  try {
-    sessionStorage.removeItem(session)
-    sessionStorage.removeItem(googleKey)
-  } catch { /* Guest access does not need storage. */ }
 }
 export function signedIn() {
   try { return privateWorkspace ? sessionStorage.getItem(session) === demo.username : !!roleFor(sessionStorage.getItem(session)) }
@@ -44,6 +38,7 @@ export function openFactory(username: string, google?: string): DemoError | unde
     if (google) sessionStorage.setItem(googleKey, google)
     else sessionStorage.removeItem(googleKey)
   } catch { return demoErrors.storage }
+  rememberSession(username, google)
   showFactoryLoader()
   location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }
@@ -55,6 +50,6 @@ export async function endDemo() {
     window.alert(vi ? 'Chưa thể đăng xuất. Kiểm tra kết nối và thử lại.' : 'Could not sign out. Check your connection and retry.')
     return
   }
-  clearDemo()
+  forgetSession()
   location.replace(vi ? '/?lang=vi' : '/')
 }

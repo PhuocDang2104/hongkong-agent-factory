@@ -2,12 +2,14 @@ import tourMarkup from './index.html?raw'
 import loginMarkup from './login.html?raw'
 import { setupLogin } from './login'
 import { recorderWorkspaceEnabled } from '../src/features/studio/deployment'
+import { signedIn } from '../src/features/studio/DemoAccount'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
 export async function mountLanding(login: boolean) {
   const page = new DOMParser().parseFromString(login ? loginMarkup : tourMarkup, 'text/html')
   if (!login && recorderWorkspaceEnabled) page.body.dataset.paEntry = 'true'
+  if (!login && signedIn()) page.body.dataset.signedIn = 'true'
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')

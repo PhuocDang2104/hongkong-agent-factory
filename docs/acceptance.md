@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Giữ đăng nhập 30 ngày · 25/12/2026
+
+- Trước đây máy chủ giữ phiên 12 giờ, còn trình duyệt chỉ nhớ người đăng nhập trong từng tab. Đóng tab hoặc mở tab mới là trở về Khách dù cookie còn hạn.
+- Giờ cookie và dòng trong `shared.login` cùng hết hạn sau 30 ngày. Tab mới nhận lại người đăng nhập gần nhất. Máy chủ vẫn kiểm tra cookie ở mọi yêu cầu, bản nhớ trong trình duyệt không cấp quyền. Vùng QA giữ mức 12 giờ.
+- Nút Open Factory trên trang giới thiệu vào thẳng Factory khi còn phiên. Đăng xuất xóa phiên trên máy chủ và bản nhớ trong trình duyệt. Trang quyền riêng tư đã ghi thời hạn mới.
+- Kiểm tra trên một bản dựng riêng ở `phuoc-web-vm` với PostgreSQL và HTTPS riêng: 123 kiểm thử API, 294 Vitest, ESLint và TypeScript đạt. Cookie trả về `Max-Age=2592000`, dòng trong cơ sở dữ liệu còn 30,00 ngày. Playwright xác nhận mở tab mới sau khi đóng tab cũ, mất cookie thì về trang đăng nhập, đăng xuất thì tab mới là Khách. Cùng kịch bản này báo lỗi trên bản công khai cũ với 43.200 giây.
+- Kịch bản bay vào tòa nhà 3D trong `atoms.spec.ts` không đạt khi máy chủ đang tải nặng, cả trên bản này lẫn bản công khai hiện tại. Chín kịch bản còn lại của tệp đạt.
+
 ## Lịch sử trò chuyện của Pip · Kiểm tra local 25/12/2026
 
 - Thanh trò chuyện có nút **+ New session** hoặc **+ Phiên mới**. Menu lịch sử đánh dấu phiên đang mở và hiển thị một dòng trả lời gần nhất. Nút Memory đã được bỏ. Các ghi nhớ đã lưu vẫn có thể xem và xóa trong menu.

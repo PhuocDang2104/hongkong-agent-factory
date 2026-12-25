@@ -62,7 +62,7 @@ def test_google_opens_the_shared_demo_workspace_once(browser):
     assert login.json() == {"username": PROCUREMENT, "name": "Alex Sample"}
     assert app.state.studio.issued == [(PROCUREMENT, None)]
     cookies = login.headers.get_list("set-cookie")
-    assert all(flag in cookies[0] for flag in (SESSION, "HttpOnly", "Secure", "SameSite=strict"))
+    assert all(flag in cookies[0] for flag in (SESSION, "HttpOnly", "Secure", "SameSite=strict", "Max-Age=2592000"))
     assert browser.cookies[SESSION] == "test-session" and CHALLENGE not in browser.cookies
     # The same browser needs a new challenge for another attempt.
     assert browser.post(URL, json={"credential": token}).status_code == 401

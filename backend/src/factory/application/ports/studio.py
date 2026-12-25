@@ -1,5 +1,6 @@
 """Bounded data-only payloads for the shared, synthetic Studio. No executable artifacts."""
 
+from datetime import timedelta
 import json
 import re
 from typing import Annotated, Literal, Protocol
@@ -354,6 +355,10 @@ class Change(BaseModel):
         if len(json.dumps(self.model_dump(mode="json"), ensure_ascii=False).encode()) > 1_900_000:
             raise ValueError("Too large")
         return self
+
+
+# How long a browser stays signed in to the shared demo. The cookie and its database row end together.
+SESSION = timedelta(days=30)
 
 
 class Expired(Exception):

@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Engine, text
 
 from factory.application.ports.studio import (
-    PROCUREMENT, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
+    PROCUREMENT, SESSION, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
 )
 from factory.application.services.supplier import advance, due, idle
 
@@ -35,8 +35,9 @@ class PgStudio:
             """), {"account": account, "qa": bool(sandbox)})
             db.execute(text("""
                 INSERT INTO shared.login(fingerprint,account,username,expires_at)
-                VALUES (:key,:account,:name,now()+interval '12 hours')
-            """), {"key": fingerprint(token), "account": account, "name": username})
+                VALUES (:key,:account,:name,now()+CASE WHEN :qa THEN interval '12 hours' ELSE :session END)
+            """), {"key": fingerprint(token), "account": account, "name": username, "qa": bool(sandbox),
+                  "session": SESSION})
         return token
 
     def revoke(self, token: str):

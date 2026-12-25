@@ -315,7 +315,7 @@ function setLanguage(value){
  vi=value==='vi';document.documentElement.lang=value;
  try { sessionStorage.setItem('atoms.language',value) } catch { /* Storage is optional. */ }
  const assistant=document.body.dataset.paEntry==='true';
- const entry=assistant?'/?view=pa&lang='+value:vi?'/login?lang=vi':'/login';
+ const entry=assistant?'/?view=pa&lang='+value:document.body.dataset.signedIn?'/?view=agents&intro=1'+(vi?'&lang=vi':''):vi?'/login?lang=vi':'/login';
  all('a.try, a.agent-open').forEach(link=>link.href=entry);
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));

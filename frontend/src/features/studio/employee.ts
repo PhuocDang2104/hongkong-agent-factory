@@ -14,7 +14,7 @@ export const roles = Object.keys(staff) as StaffRole[]
 export const employee = staff.procurement.username
 export const roleFor = (user: string | null) => roles.find(role => !privateWorkspace && staff[role].username === user)
 export const sessionKey = 'atomix.demo.session'
-// Name from a Google sign-in. It lives in this tab and never selects a role or grants access.
+// Name from a Google sign-in. It stays in this browser and never selects a role or grants access.
 export const googleKey = 'atoms.google.name'
 export function googleName() {
   try { return sessionStorage.getItem(googleKey) || undefined }
@@ -25,6 +25,33 @@ export const initials = (name: string) =>
 export function employeeSession() {
   try { return roleFor(sessionStorage.getItem(sessionKey)) }
   catch { return undefined }
+}
+
+// The server checks its own HttpOnly cookie on every request. This copy only tells a new tab who is
+// signed in, for as long as that cookie lasts. Each tab can still switch to another sample employee.
+const remembered = 'atoms.signed-in'
+const lifetime = 30 * 24 * 60 * 60 * 1000
+export function rememberSession(username: string, google?: string) {
+  if (!roleFor(username)) return
+  try { localStorage.setItem(remembered, JSON.stringify({ username, google, expires: Date.now() + lifetime })) }
+  catch { /* This tab is still signed in. */ }
+}
+export function restoreSession() {
+  try {
+    if (sessionStorage.getItem(sessionKey)) return
+    const saved = JSON.parse(localStorage.getItem(remembered) ?? 'null')
+    if (!saved) return
+    if (!roleFor(saved.username) || !(saved.expires > Date.now())) return localStorage.removeItem(remembered)
+    sessionStorage.setItem(sessionKey, saved.username)
+    if (typeof saved.google === 'string') sessionStorage.setItem(googleKey, saved.google)
+  } catch { /* Continue as a guest. */ }
+}
+export function forgetSession() {
+  try {
+    sessionStorage.removeItem(sessionKey)
+    sessionStorage.removeItem(googleKey)
+    localStorage.removeItem(remembered)
+  } catch { /* Guest access does not need storage. */ }
 }
 export function scoped(key: string) {
   const role = employeeSession()

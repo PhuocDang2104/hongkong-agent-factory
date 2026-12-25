@@ -38,6 +38,39 @@ test('Shared Studio authorizes each session, rejects stale writes and deduplicat
   expect((await request.get(url,{headers})).status()).toBe(401)
 })
 
+test('Sign-in lasts after the tab closes and ends everywhere on sign-out',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,extraHTTPHeaders:sandbox(),reducedMotion:'reduce'})
+  try {
+    const first=await context.newPage()
+    await first.goto('/login')
+    await button(first,'Sign in').click()
+    await first.waitForURL(/view=agents/,{waitUntil:'commit'})
+    const [cookie]=(await context.cookies()).filter(c=>c.name==='__Host-atoms-procurement')
+    expect(cookie.expires-Date.now()/1000).toBeGreaterThan(29*86400)
+    const second=await context.newPage()
+    await first.close()
+    await second.goto('/')
+    await expect(second.locator('header .try')).toHaveAttribute('href','/?view=agents&intro=1')
+    await second.goto('/?view=settings&lang=en')
+    await expect(second.locator('.settings-account',{hasText:'Sign out'})).toBeVisible()
+    // The browser's copy never replaces the cookie.
+    await context.clearCookies()
+    await second.reload()
+    await second.waitForURL(/\/login\?role=procurement/)
+    await second.goto('/?view=settings&lang=en')
+    await expect(second.locator('.settings-account',{hasText:'Log in'})).toBeVisible()
+    await second.goto('/login')
+    await button(second,'Sign in').click()
+    await second.waitForURL(/view=agents/,{waitUntil:'commit'})
+    await second.goto('/?view=settings&lang=en')
+    await second.locator('.settings-account',{hasText:'Sign out'}).click()
+    await second.waitForURL(url=>url.pathname==='/')
+    const third=await context.newPage()
+    await third.goto('/?view=settings&lang=en')
+    await expect(third.locator('.settings-account',{hasText:'Log in'})).toBeVisible()
+  } finally { await context.close() }
+})
+
 test('Two independent browsers share saved agents, Query, Canvas, settings and Activity',async({browser,baseURL})=>{
   test.setTimeout(150000)
   const options = {baseURL,extraHTTPHeaders:sandbox(),reducedMotion:'reduce' as const}
