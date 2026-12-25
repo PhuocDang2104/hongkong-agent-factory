@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Logo ATOMS trong Factory · Kiểm tra local 25/12/2026
+
+- Bấm logo từ Agents 3D, Agents 2D, Skills, Archive hoặc workflow Agentic AI signals. Camera hiển thị sảnh, lùi ra toàn cảnh tòa nhà rồi bay vào tầng Agents 3D. Hai bàn agent mẫu hiện lại mà không cần bấm vào tòa nhà.
+- Đã thử bấm lại giữa chuyến bay, chuyển trang giữa chừng và dùng phím Enter trên logo tiếng Việt sau hiệu ứng đăng nhập. Nút Agents vẫn vào thẳng tầng làm việc. Khi bật Giảm chuyển động, logo đưa thẳng về Agents 3D.
+- Kiểm tra trên trình duyệt với dữ liệu mô phỏng ở khung rộng và hẹp. TypeScript và ESLint trên hai tệp giao diện đều đạt. Chưa chạy bộ kiểm thử trên máy chủ.
+
 ## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
 
 - GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { shot } from './session'
 
-test('the lobby link holds the entrance, then returns to the whole tower', async ({ page }) => {
+test('the lobby holds the entrance, Home opens Agents and Escape returns to the tower', async ({ page }) => {
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
@@ -22,7 +22,11 @@ test('the lobby link holds the entrance, then returns to the whole tower', async
   }
   await page.setViewportSize({ width: 1440, height: 832 })
   await page.getByRole('button', { name: 'ATOMS home', exact: true }).click()
+  await expect(scene).toHaveAttribute('data-view', 'library')
+  await expect(scene).toHaveAttribute('data-camera-motion', 'off')
+  await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/view=building/)
+  await expect(scene).toHaveAttribute('data-view', 'building')
   await expect(scene).toHaveAttribute('data-structure', 'whole')
   await expect(scene).not.toHaveAttribute('data-distance', '42', { timeout: 30000 })
   await settle()

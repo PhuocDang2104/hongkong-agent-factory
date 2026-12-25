@@ -35,7 +35,7 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { paQueryEnabled, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
 import { preference, savePreference } from './preference'
@@ -182,11 +182,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const fromAssistant = recorderWorkspaceEnabled && params.get('from') === 'pa'
   const queryFromAssistant = paQueryEnabled && entry === 'canvas' && params.get('from') === 'assistant'
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
-  const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d')
+  // Each Home press requests a fresh arrival, even when Agents is already open.
+  const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
   const [queryVisit, newVisit] = useState(0)
   useEffect(() => {
     if (!arrival) return
     const url = new URL(location.href)
+    if (!url.searchParams.has('intro')) return
     url.searchParams.delete('intro')
     history.replaceState(null, '', url)
   }, [arrival])
@@ -334,8 +336,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (source) moveAgent(source.id, currentBay * baySize + to)
   }
   const route = (next: 'canvas' | 'building' | 'agents' | 'skills' | 'archive' | 'settings' | 'pa' | 'recorder',
-    three = false, option?: 'new' | 'proposal') => {
-    setArrival(false)
+    three = false, option?: 'new' | 'proposal' | 'arrival') => {
+    setArrival(current => option === 'arrival' ? current + 1 : 0)
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
@@ -354,15 +356,15 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     else url.searchParams.delete('mode')
     history.replaceState(null, '', url)
   }
-  const overview = (next: View) => {
+  const overview = (next: View, option?: 'arrival') => {
     navigate(next === 'library' ? 'Agents' : next === 'floor' ? 'Archive' : 'Office')
     if (next === 'floor') setArchive('Factory')
     setFlat(false)
     start3d(true)
-    route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next === 'library')
+    route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next === 'library', option)
     show('')
     change(next)
-    if (sceneVisible && view === next) engine.current?.fit()
+    if (!option && sceneVisible && view === next) engine.current?.fit()
   }
   const openCanvas = (query = true) => {
     navigate('Office')
@@ -412,11 +414,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     route('archive')
   }
   const dimension = (three: boolean) => three ? overview('library') : directory()
-  const visit = (next: Page) => {
-    if (next === 'Agents') {
+  const visit = (next: Page | 'Home') => {
+    if (next === 'Home' && privateWorkspace) return overview('building')
+    if (next === 'Agents' || next === 'Home') {
       filterAgents('')
       setList('Canvas')
-      return overview('library')
+      return overview('library', next === 'Home' ? 'arrival' : undefined)
     }
     if (next === 'Archive') return archive('Factory')
     if (next === 'Office') return overview('building')
@@ -597,7 +600,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           className="brand"
           title={fromAssistant ? backLabel : product + ' | ' + tagline}
           aria-label={fromAssistant ? backLabel : t('Trang chủ ' + product, product + ' home')}
-          onClick={() => fromAssistant ? location.assign(home(language,'agents')) : overview('building')}
+          onClick={() => fromAssistant ? location.assign(home(language,'agents')) : visit('Home')}
         >
           {fromAssistant ? <><ChevronLeft/><span className="pa-office-back">{t('Agent của tôi','My agents')}</span></> : <Wordmark />}
         </button>

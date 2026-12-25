@@ -33,7 +33,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   await go('Archive')
   await shot('floor')
   await expect(canvas).toHaveAttribute('data-structure', 'section')
-  await go('ATOMS home')
+  await page.keyboard.press('Escape')
   await shot('street')
   await canvas.press('e')
   await canvas.press('e')
