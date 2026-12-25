@@ -13,6 +13,12 @@
 - Đã đặt nút chính thức cỡ vừa của Google ngay trên biểu mẫu và bỏ bước xác nhận của ATOMS. Đã thử mã local trên trang `sslip.io` trong trình duyệt riêng ở 320, 390 và 1440 px. Một lần bấm mở cửa sổ đăng nhập của Google. Đã đóng cửa sổ trước khi chọn tài khoản.
 - Đã kiểm tra 108 trường hợp mô phỏng với 18 kích thước, hai ngôn ngữ và ba trạng thái Google. Đã thử đổi ngôn ngữ sau khi nhập sai, sửa mật khẩu để xóa cảnh báo và mở lại sau khi Google từ chối đăng nhập. TypeScript và ESLint đều đạt.
 
+## Tự chép lời vào ô nhập của Pip và Recorder · 25/12/2026
+
+- Bấm ✓ hoặc ghi đủ 25 giây sẽ bắt đầu chép lời. Chữ được nối vào bản nháp, con trỏ ở cuối câu và người dùng tự gửi. Khi hai lượt nghe cho ra số khác nhau, chọn một câu để chèn ngay. Luồng này thay cho bước nghe lại và bấm chép lời ở lần kiểm tra trước.
+- Đã kiểm tra local trên Chrome bằng mic và phản hồi mô phỏng, tiếng Việt và tiếng Anh, nền sáng và tối, bàn phím và các chiều rộng 320, 390 và 1440 px. Đã thử WAV và WebM, tự dừng ở giới hạn, hủy bằng ✕ và Esc, từ chối mic, phản hồi trống, thử lại một bản ghi sau lỗi, hủy khi đang chép và bỏ qua kết quả đến muộn. Mỗi lần hoàn tất chỉ gọi chép lời một lần, không tự gửi chat.
+- Trên Recorder, đã thử hủy, nối hai lần đọc vào bản nháp có sẵn và chọn khi số khác nhau. Đã kiểm tra lại tiêu điểm sau khi chèn. Build cấu hình public, TypeScript, ESLint trên các tệp TSX đã sửa và 290 kiểm thử Vitest đều đạt. Chưa gọi OpenAI thật hoặc triển khai lên máy chủ.
+
 ## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026
 
 - Dock trên laptop hiển thị Outlook, OneDrive, Teams, Excel và Word cùng ATOMS. Thẻ ứng dụng dùng PowerPoint, thẻ hoạt động dùng Outlook. Gợi ý trên laptop và sơ đồ workflow cùng hiển thị Outlook, Excel và Teams. ATOMS vẫn ở bước phê duyệt.

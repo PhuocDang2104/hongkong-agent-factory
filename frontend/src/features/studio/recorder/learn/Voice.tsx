@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { Check, LoaderCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { request } from '../flow'
@@ -62,40 +62,38 @@ export function ReadAloud({text,disabled=false}:{text:string;disabled?:boolean})
   </div>
 }
 
-export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:string)=>void}) {
+type DictationProps = {
+  disabled:boolean
+  input:RefObject<HTMLTextAreaElement|null>
+  write:Dispatch<SetStateAction<string>>
+}
+
+export function Dictation({disabled,input,write}:DictationProps) {
   const {t,language}=useLanguage()
   const [asking,ask]=useState(false)
   const [recording,record]=useState<Microphone>()
   const [clip,save]=useState<Blob>()
-  const [transcript,edit]=useState<string>()
   const [options,choose]=useState<string[]>([])
-  const [uncertain,check]=useState(false)
-  const numbers=transcript?.match(/\d+(?:[.,]\d+)*/g)
-  const [url,attach]=useState('')
   const [elapsed,time]=useState(0)
   const task=useAudioTask()
   const rec=useRef<Microphone|undefined>(undefined)
   const generation=useRef(0)
   const timer=useRef<number|undefined>(undefined)
+  const focusAfterInsert=useRef(false)
   function release() {
     generation.current++
+    focusAfterInsert.current=false
     rec.current?.stop(true)
     rec.current=undefined
     window.clearTimeout(timer.current)
   }
   function clear() {
-    release();task.cancel();record(undefined);ask(false);save(undefined);time(0);edit(undefined);check(false);choose([])
+    release();task.cancel();record(undefined);ask(false);save(undefined);time(0);choose([])
   }
   useEffect(()=>{
     window.addEventListener('pagehide',clear)
     return ()=>{window.removeEventListener('pagehide',clear);release()}
   },[])
-  useEffect(()=>{
-    if(!clip){attach('');return}
-    const object=URL.createObjectURL(clip)
-    attach(object)
-    return ()=>URL.revokeObjectURL(object)
-  },[clip])
   useEffect(()=>{if(disabled)clear()},[disabled])
   async function start() {
     clear()
@@ -107,7 +105,7 @@ export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:strin
         if(token!==generation.current)return
         window.clearTimeout(timer.current)
         rec.current=undefined
-        record(undefined);save(blob)
+        record(undefined);transcribe(blob)
       },fail)
       if(!device||token!==generation.current){device?.stop(true);return}
       rec.current=device
@@ -124,63 +122,78 @@ export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:strin
       if(token===generation.current){clear();task.fail(true)}
     }
   }
-  function transcribe() {
-    if(!clip)return
+  // The draft stays mounted but hidden until React removes the recording controls.
+  useLayoutEffect(()=>{
+    if(!focusAfterInsert.current||task.working)return
+    focusAfterInsert.current=false
+    const field=input.current
+    if(!field||disabled)return
+    field.focus()
+    field.setSelectionRange(field.value.length,field.value.length)
+  })
+  function insert(words:string) {
+    const field=input.current
+    if(!field)return
+    const limit=field.maxLength
+    focusAfterInsert.current=true
+    write(draft=>(draft+(/\S$/.test(draft)?' ':'')+words.trim()).slice(0,limit))
+    choose([])
+  }
+  function transcribe(blob:Blob) {
+    save(blob)
     void task.run(async signal=>{
-      const audio=await audioBytes(clip)
-      const result=await request<{text:string;uncertain?:boolean;alternative?:string}>('learn/listen',{
-        consent:true,locale:language,audio,format:clip.type.split('/')[1],
+      const audio=await audioBytes(blob)
+      if(signal.aborted)return
+      const result=await request<{text:string;alternative?:string}>('learn/listen',{
+        consent:true,locale:language,audio,format:blob.type.split('/')[1],
       },signal)
+      if(signal.aborted)return
       if(!result.text.trim())throw Error('NO_WORDS')
-      if(!signal.aborted){
-        if(result.alternative){choose([result.text,result.alternative]);edit('')}
-        else {edit(result.text);check(!!result.uncertain)}
-      }
+      save(undefined)
+      if(result.alternative)choose([result.text,result.alternative])
+      else insert(result.text)
     })
   }
   if(!canSpeak()) return null
   const discard=t('Hủy ghi âm','Discard voice note')
-  const limit=t(`Ghi tối đa ${MAX_VOICE} giây để xem lại trước khi gửi`,`Record up to ${MAX_VOICE} seconds for review`)
-  if(recording||asking)return <div className="lr-dictation lr-listening"
+  const notice=t('OpenAI sẽ chép lời khi bạn dừng ghi.','OpenAI will transcribe your audio when recording stops.')
+  const limit=t(`Ghi tối đa ${MAX_VOICE} giây.`,`Record up to ${MAX_VOICE} seconds.`)
+  if(recording||asking||task.working)return <div className="lr-dictation lr-listening"
     onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();clear()}}}>
-    {recording?<VoiceWaveform device={recording}/>:<div className="lr-wave" role="status">
-      {t('Đang chờ quyền mic…','Waiting for microphone…')}</div>}
-    <div className="lr-voice-time" data-active={!!recording} data-ending={elapsed>=(MAX_VOICE-5)*1000}>
-      {recording&&<span role="status">{t('Đang ghi âm','Recording audio')}</span>}
-      <span role="timer" title={limit}>{clock(elapsed)} <span>/ {clock(MAX_VOICE*1000)}</span></span>
-    </div>
-    <button type="button" className="lr-discard" autoFocus={asking} aria-label={discard} title={discard} onClick={clear}><X/></button>
+    {task.working?<div className="lr-transcribing" role="status">
+      <LoaderCircle aria-hidden="true"/>{t('Đang chép lời…','Transcribing…')}
+    </div>:<>
+      {recording?<VoiceWaveform device={recording}/>:<div className="lr-wave" role="status">
+        {t('Đang chờ quyền mic…','Waiting for microphone…')}</div>}
+      <div className="lr-voice-time" data-active={!!recording} data-ending={elapsed>=(MAX_VOICE-5)*1000}>
+        {recording&&<span role="status">{t('Đang ghi âm','Recording audio')}</span>}
+        <span role="timer" title={limit}>{clock(elapsed)} <span>/ {clock(MAX_VOICE*1000)}</span></span>
+      </div>
+    </>}
+    <button type="button" key={task.working?'cancel':'discard'} className="lr-discard" autoFocus={!recording}
+      aria-label={discard} title={discard} onClick={clear}><X/></button>
     {recording&&<button type="button" className="lr-finish" autoFocus aria-label={t('Dừng ghi âm','Stop microphone')}
-      title={t('Dừng để nghe lại','Stop and review')} onClick={()=>recording.stop()}><Check/></button>}
+      title={t('Dừng và chép lời','Stop and transcribe')} onClick={()=>recording.stop()}><Check/></button>}
+    {recording&&<small className="lr-voice-notice">{notice}</small>}
   </div>
   return <div className="lr-dictation">
-    {!clip&&<button type="button" className="lr-icon" disabled={disabled}
-      aria-label={t('Ghi âm câu trả lời','Record a voice note')} title={limit}
+    {!options.length&&!clip&&<button type="button" className="lr-icon" disabled={disabled}
+      aria-label={t('Ghi âm câu trả lời','Record a voice note')} title={limit+' '+notice}
       onClick={()=>void start()}><Mic/></button>}
-    {(clip||task.failed)&&<div className="lr-mic-review">
-      <button type="button" className="lr-icon" aria-label={discard} onClick={clear}><X/></button>
-      {task.failed?<p role="alert">{t('Chưa nhận được giọng nói. Kiểm tra mic hoặc nhập bằng bàn phím nhé.',
-        'Could not read your voice. Check the microphone or type instead.')}</p>
-        :<><audio src={url||undefined} controls/>
-          {transcript===undefined?<><button type="button" onClick={transcribe} disabled={task.working}>
-            {task.working?t('Đang chép…','Transcribing…'):t('Gửi OpenAI để chép lời','Transcribe with OpenAI')}</button>
-            <small>{t('Câu có số có thể được OpenAI nghe lại lần hai. Bạn kiểm tra lời trước khi gửi.',
-              'OpenAI may check numbers in a second audio pass. Review your words before sending.')}</small></>:
-          <>
-            {options.length>0&&<>
-              <p role="status">{t('Mình nghe ra hai kết quả khác nhau. Bạn chọn câu đúng hoặc gõ lại nhé.',
-                'The two readings disagree. Which one did you mean? Choose one or type a correction.')}</p>
-              {options.map(option=><button type="button" className="lr-heard" key={option} onClick={()=>{edit(option);choose([])}}>{option}</button>)}
-            </>}
-            {uncertain&&<p role="status">{t('Có từ chưa rõ, bạn nghe lại nhé.','Some words may be unclear. Please listen again.')}</p>}
-            {transcript&&<b>{numbers?.length?t('Kiểm tra số','Check numbers')+' · '+numbers.join(' · '):
-              t('Kiểm tra điều kiện và từ phủ định','Check conditions and negations')}</b>}
-            <textarea aria-label={t('Sửa lời nhận dạng','Edit transcript')} rows={3} value={transcript}
-              onChange={e=>{edit(e.target.value);choose([])}} maxLength={900}/>
-            <button type="button" disabled={!transcript.trim()} onClick={()=>{insert(transcript.trim());clear()}}>
-              {t('Dùng lời đã kiểm tra','Use reviewed transcript')}</button>
-          </>}
-        </>}
+    {(options.length>0||task.failed)&&<div className="lr-mic-review">
+      <button type="button" className="lr-icon" aria-label={discard} autoFocus onClick={clear}><X/></button>
+      {task.failed&&!clip&&<p role="alert">{t('Chưa nhận được giọng nói. Kiểm tra mic hoặc nhập bằng bàn phím nhé.',
+        'Could not read your voice. Check the microphone or type instead.')}</p>}
+      {task.failed&&clip&&<>
+        <p role="alert">{t('Chưa chép được lời. Bạn có thể thử lại hoặc ghi âm lại.',
+          'Could not transcribe this recording. Try again or record a new one.')}</p>
+        <button type="button" onClick={()=>transcribe(clip)}>{t('Thử chép lại','Retry transcription')}</button>
+      </>}
+      {options.length>0&&<>
+        <p role="status">{t('Hai lần nghe cho ra số khác nhau. Bạn chọn câu đúng nhé.',
+          'The numbers differ. Which version did you mean?')}</p>
+        {options.map(option=><button type="button" className="lr-heard" key={option} onClick={()=>insert(option)}>{option}</button>)}
+      </>}
     </div>}
   </div>
 }

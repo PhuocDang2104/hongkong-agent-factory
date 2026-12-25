@@ -218,8 +218,11 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
   primary input. It changes a copy for that run only. Include the edit in receipt deduplication.
   Only APPLIED can return a committed sandbox receipt. No external writes.
 * POST /forget discards one versioned draft. POST /listen and /speak require separate explicit
-  consent to send a short microphone recording or an assistant message to OpenAI. Review and edit
-  the transcript before sending. Disclose the AI voice. Text always remains available.
+  consent. The microphone action opts into OpenAI transcription for one recording. Disclose the
+  automatic upload on the mic and during recording. Transcribe once on finish or at the 25-second
+  limit. Discarding during recording sends nothing. Append the transcript to the editable draft
+  and focus it without submitting. If two readings disagree on numbers, let the user choose one
+  before insertion. Disclose the AI voice for playback. Text always remains available.
 
 ## Hands-free voice without live screen access
 

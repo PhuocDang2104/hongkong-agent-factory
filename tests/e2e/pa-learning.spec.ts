@@ -315,9 +315,8 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     await expect(page.getByText(/Đang ghi âm/)).toBeVisible()
     const audio=readFileSync('/evidence/voice-vi.wav')
     await page.waitForTimeout(Math.ceil(1000*audio.readUInt32LE(40)/audio.readUInt32LE(28))+950)
-    await tap(page,'Dừng ghi âm')
     const uploaded=page.waitForRequest(r=>r.url().endsWith('/learn/listen'))
-    const clip=await next(page,'listen',()=>tap(page,'Gửi OpenAI để chép lời'))
+    const clip=await next(page,'listen',()=>tap(page,'Dừng ghi âm'))
     console.log('MIC',clip.model,clip.text)
     expect((await uploaded).postDataJSON().format).toBe('wav')
     expect(clip.text).toMatch(/sự cố/i)
@@ -325,11 +324,9 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     expect(clip.verified_by).toBe('gpt-realtime-2.1')
     if(clip.alternative)await tap(page,clip.text)
     const box=page.getByRole('textbox',{name:embedded?'Ghi chú kèm bản ghi':'Nhắn trợ lý'})
-    await expect(box).toHaveValue('')
-    await expect(page.getByRole('textbox',{name:'Sửa lời nhận dạng'})).toHaveValue(clip.text)
-    await shot(page,'studio-check-speech')
-    await tap(page,'Dùng lời đã kiểm tra')
-    await expect(box).toHaveValue(clip.text)
+    await expect(box).toHaveValue(clip.text.trim())
+    await expect(box).toBeFocused()
+    await expect(page.locator('.lr-mic-review')).toHaveCount(0)
     expect(turns).toBe(0)
     await shot(page,'studio-speech')
     const request=clip.text+' Chỉ hiển thị cột code và acknowledged.'
@@ -347,20 +344,28 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
   })
 })
 
-test('two conflicting readings force explicit selection before inserting a voice note',async({baseURL})=>{
+test('dictation appends to the draft automatically and asks only on conflicting numbers',async({baseURL})=>{
   test.skip(live)
   const browser=await chromium.launch({headless:false,args:['--disable-dev-shm-usage',
     '--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']})
   try {
     const page=await browser.newPage({baseURL})
     page.setDefaultTimeout(15000)
+    const intro='Lọc các sự cố.'
     const first='Thời gian xác nhận hơn 10 phút.'
     const second='Thời gian xác nhận hơn 15 phút.'
     // Force the conflict branch independently from the live, nondeterministic acoustic models.
-    await page.route('**/api/pa/learn/listen',r=>r.fulfill({json:{text:first,alternative:second,uncertain:true}}))
+    let uploads=0
+    await page.route('**/api/pa/learn/listen',r=>{
+      uploads++
+      if(uploads===1)return r.fulfill({json:{text:intro}})
+      return r.fulfill({json:{text:first,alternative:second,uncertain:true}})
+    })
     let sent=0
     page.on('request',r=>{if(r.url().endsWith('/learn/interpret')||r.url().endsWith('/learn/chat'))sent++})
     await open(page)
+    const box=page.getByRole('textbox',{name:'Nhắn trợ lý'})
+    await box.fill('Pip,')
     await tap(page,'Ghi âm câu trả lời')
     await expect(page.getByText(/Đang ghi âm/)).toBeVisible()
     const recording=page.locator('.lr-listening')
@@ -369,21 +374,26 @@ test('two conflicting readings force explicit selection before inserting a voice
     await page.keyboard.press('Escape')
     await expect(recording).toHaveCount(0)
     await expect(page.locator('.lr-mic-review')).toHaveCount(0)
+    await expect(box).toHaveValue('Pip,')
+    await tap(page,'Ghi âm câu trả lời')
+    await expect(recording.getByRole('timer')).toHaveText(/00:0[1-9] \/ 00:25/)
+    await expect(recording.getByText(/OpenAI/)).toBeVisible()
+    expect(uploads).toBe(0)
+    await tap(page,'Dừng ghi âm')
+    await expect(box).toHaveValue('Pip, '+intro)
+    await expect(box).toBeFocused()
+    await expect(page.locator('.lr-mic-review')).toHaveCount(0)
+    expect(uploads).toBe(1)
     await tap(page,'Ghi âm câu trả lời')
     await expect(recording.getByRole('timer')).toHaveText(/00:0[1-9] \/ 00:25/)
     await tap(page,'Dừng ghi âm')
-    await tap(page,'Gửi OpenAI để chép lời')
-    const use=page.getByRole('button',{name:'Dùng lời đã kiểm tra'})
-    const editor=page.getByRole('textbox',{name:'Sửa lời nhận dạng'})
-    await expect(use).toBeDisabled()
-    await expect(editor).toHaveValue('')
     await expect(page.getByRole('button',{name:first})).toBeVisible()
+    await expect(box).toHaveValue('Pip, '+intro)
     await shot(page,'studio-voice-question')
     await tap(page,second)
-    await expect(editor).toHaveValue(second)
-    await expect(use).toBeEnabled()
-    await use.click()
-    await expect(page.getByRole('textbox',{name:'Nhắn trợ lý'})).toHaveValue(second)
+    await expect(box).toHaveValue('Pip, '+intro+' '+second)
+    await expect(box).toBeFocused()
+    expect(uploads).toBe(2)
     expect(sent).toBe(0)
   } finally {await browser.close()}
 })

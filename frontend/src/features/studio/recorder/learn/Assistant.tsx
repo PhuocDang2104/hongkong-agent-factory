@@ -72,7 +72,7 @@ export function RecordingDetails({studio:s,inline=false}:{studio:Teaching;inline
         <textarea ref={input} id="lr-message" rows={voice.lines.length?5:2} disabled={busy} maxLength={900}
           aria-label={t('Ghi chú kèm bản ghi','Recording note')} placeholder={t('Thêm ghi chú nếu cần…','Optional note…')}
           value={text} onChange={e=>write(e.target.value)}/>
-        <div><Dictation disabled={busy} insert={words=>{write((text+' '+words).trim().slice(0,900));input.current?.focus()}}/>
+        <div><Dictation disabled={busy} input={input} write={write}/>
           <span className="lr-small"><MessageSquareText/>{t('Gửi cùng bản ghi','Included with evidence')}</span></div>
       </form>
       {!inline&&<small>{t('Chỉ gửi dữ liệu giả lập cho OpenAI.','Send only synthetic data to OpenAI.')}</small>}

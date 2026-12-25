@@ -189,7 +189,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
         <div className="sol-row">
           {hub?.tools}
-          {!canvas&&<Dictation key={thread.id} disabled={busy} insert={words=>{write((text+' '+words).trim().slice(0,2000));chat.input.current?.focus()}}/>}
+          {!canvas&&<Dictation key={thread.id} disabled={busy} input={chat.input} write={write}/>}
           {pending==='chat'?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
             <button type="submit" className="sol-send" disabled={busy||!text.trim()}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}

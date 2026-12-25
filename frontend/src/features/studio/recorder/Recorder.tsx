@@ -269,7 +269,7 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
               onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
             <div className="rec-buttons">
               <button type="button" onClick={()=>mock(!voice)} aria-pressed={voice}><Mic/>{t('Giọng mẫu','Mock voice')}</button>
-              {live?<Dictation disabled={blocked||advising} insert={value=>{write(value.slice(0,550));prompt.current?.focus()}}/>:
+              {live?<Dictation disabled={blocked||advising} input={prompt} write={write}/>:
                 <button type="button" onClick={speak} title={t('Đọc bằng giọng máy hoặc hiện phụ đề mẫu','Local speech or sample captions')}><Volume2/></button>}
               <button className="solid" disabled={!draft.trim()||blocked} aria-label={t('Gửi','Send')}><ArrowUp/></button>
             </div>

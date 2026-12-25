@@ -24,6 +24,16 @@ form>div:has(>.lr-listening)>:not(.lr-listening){display:none!important}
 .lr-voice-time [role=timer]{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
 .lr-voice-time [role=timer] span{font-weight:450;color:var(--sub,var(--muted,#62646b))}
 .lr-voice-time[data-ending=true] [role=timer]{color:var(--danger,#b42332)}
+.lr-voice-notice,.lr-transcribing{font-size:13px;color:var(--sub,var(--muted,#62646b));line-height:1.4}
+.lr-voice-notice{grid-column:1/-1;margin:5px 5px 0}
+.lr-transcribing{grid-column:1/3;display:flex;gap:8px;align-items:center;min-height:88px;padding-left:5px}
+.lr-transcribing svg{width:16px;height:16px;flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .lr-transcribing svg{animation:lr-transcribing 1s linear infinite}
+}
+@keyframes lr-transcribing{to{transform:rotate(360deg)}}
+.pa-conversation .sol-compose .lr-mic-review{max-height:min(320px,48dvh)}
+.pa-conversation .sol-compose .lr-mic-review button:not(.lr-icon){border-radius:10px}
 .lr-dictation.lr-listening button:is(.lr-discard,.lr-finish){
   display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;
   color:var(--ink);background:var(--surface2,#eff2f6)
