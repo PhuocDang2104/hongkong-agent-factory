@@ -2,7 +2,21 @@
 
 Pip là một trợ lý xuyên suốt từ New Agent đến Query trên Canvas. Pip có thể thảo luận, giải thích hoặc đề xuất chỉnh sửa. Khi người dùng xác nhận yêu cầu tạo agent, Pip gọi **Agentic Factory** dưới dạng subgraph LangGraph. Kết quả là bản nháp có thể kiểm thử.
 
-## Từ yêu cầu đến bản nháp
+## Luồng nhà máy
+
+[Phóng to SVG](diagrams/pip-factory.svg) · [PDF một trang](diagrams/pip-factory.pdf) · [PNG 2×](diagrams/pip-factory.png) · [Chỉnh sửa trong draw.io](diagrams/pip-factory.drawio) · [Mã Mermaid đầy đủ](diagrams/pip-factory.mmd)
+
+[![Luồng nhà máy ATOMS qua bốn giai đoạn. Pip tiếp nhận yêu cầu, Factory lập và kiểm tra kế hoạch, các phòng ban dựng và thử agent. Studio public lưu bản nháp trên Canvas. Studio Enterprise cần phê duyệt trước khi phát hành.](diagrams/pip-factory.svg)](diagrams/pip-factory.svg)
+
+**Từ kế hoạch đến bản dựng.** Trong [`FactoryState`](../backend/src/factory/sovereign/pip_factory.py), Pip giữ yêu cầu, ngữ cảnh được phép đọc, kế hoạch và lỗi cần sửa. Nếu cần điều chỉnh, `refine` gọi lại bộ lập kế hoạch một lần rồi chuyển về `critique`. Khi kế hoạch đạt, các phòng ban dùng chung [`BuildState`](../backend/src/factory/sovereign/departments.py). Ba nhánh giao diện, logic và kết nối là ba đầu việc của Software Engineering.
+
+**Sau `TESTED`**, mỗi môi trường có một đường đi riêng.
+
+- [Studio public](../backend/src/factory/sovereign/studio.py) trả bản dựng về Canvas. Canvas chạy thử trên hai bộ dữ liệu mẫu trước khi lưu bản nháp và các skill mới. Người dùng chọn **Run** để chạy agent.
+- [Studio Enterprise](../backend/src/factory/sovereign/builder.py) chờ người có quyền phê duyệt. Platform Operations đóng gói `ReleaseManifest`. Khi người dùng chọn **Apply**, hệ thống kiểm tra lại quyền, bản đã thử và phiên bản tại bàn. Nếu kiểm tra thất bại, bản đang chạy vẫn giữ nguyên.
+
+<details>
+<summary><strong>Xem Mermaid rút gọn cho New Agent trên Studio public</strong></summary>
 
 ```mermaid
 flowchart TB
@@ -25,7 +39,7 @@ flowchart TB
     N --> B
     B --> V{"Critique · khớp yêu cầu?"}
     V -->|Cần sửa lần đầu| X["Refine · sửa theo lỗi cụ thể"]
-    X --> B
+    X --> S
     V -->|Đạt| T["Kiểm thử và khóa cấu hình từng node"]
   end
 
@@ -46,7 +60,7 @@ flowchart TB
   style F fill:#f8faff,stroke:#a9bfe9
 ```
 
-Năm khối Product & Business, Solution Architecture, Software Engineering, Quality & Risk và Platform Operations dùng chung đặc tả và kết quả kiểm tra. Trong Studio public, quy trình dựng dừng ở `TESTED`. Người dùng quyết định khi nào **Run**. Quyền duyệt một bước không thay thế quyền phát hành.
+</details>
 
 ## Hợp đồng kỹ thuật
 
@@ -106,4 +120,4 @@ flowchart LR
 
 Bản demo sử dụng nguồn tổng hợp. Apify đọc trang huấn luyện và các skill VNPT chạy ở chế độ mô phỏng. Thử nói với Pip “Tạo một agent đọc RSS mẫu. Tạo skill Clean Feed để bỏ dấu #, viết hoa, loại trùng rồi sắp xếp A–Z. Đợi tôi duyệt trước khi hiển thị.”
 
-[Đồ thị Pip](../backend/src/factory/sovereign/pip_factory.py) · [Truy xuất](../backend/src/factory/application/services/factory_context.py) · [Trình biên dịch](../backend/src/factory/application/services/studio_dag.py) · [Hai đồ thị thực tế](../frontend/src/features/studio/procurementGraphs.ts) · [Nghiệm thu cloud](acceptance.md#pip-factory-dag)
+[Mã dựng sơ đồ](diagrams/pip-factory.mjs) · [Truy xuất](../backend/src/factory/application/services/factory_context.py) · [Trình biên dịch](../backend/src/factory/application/services/studio_dag.py) · [Hai đồ thị thực tế](../frontend/src/features/studio/procurementGraphs.ts) · [Nghiệm thu cloud](acceptance.md#pip-factory-dag)

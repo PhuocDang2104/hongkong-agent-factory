@@ -2378,3 +2378,10 @@ Trong quá trình chỉnh sửa, ba lượt chạy liên tiếp của bộ 12 t�
 Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bình **10.737 token/agent**, trung vị **8,13 giây** từ câu đầu đến phản hồi dựng. Số liệu bao gồm hỏi đáp, lập kế hoạch và đánh giá, có tính token đầu vào đã cache. Không tính thời gian chờ người duyệt hoặc chi phí chạy agent sau khi tạo.
 
 Để chạy lại trên VM, dùng hai script benchmark trong container QA của Pip với catalog huấn luyện và khóa model được mount chỉ đọc. Chuyển JSONL từ `benchmark-pip-factory.py` sang container frontend dưới dạng tệp chỉ đọc. Đặt `PIP_FACTORY_RESULTS` bằng đường dẫn tệp và chạy `pnpm exec vitest run tests/pip-runtime.test.ts`. Bằng chứng cục bộ trên VM ở `qa/factory-plan-s1lb` gồm `bench5`, `live7.jsonl`, `bridge1`, `pw3log`, `pw4log`, `web7`, `broad3`, `baseline-log` và ảnh trong `shots/`. Cả ba khối Mermaid đã được kiểm tra bằng `beautiful-mermaid`.
+
+### Sơ đồ Pip và Agentic Factory · 26/12/2026
+
+Đã dựng [luồng nhà máy](pip-factory.md#luồng-nhà-máy) từ [một nguồn](diagrams/pip-factory.mjs) và kiểm tra trên `phuoc-web-vm` trong `qa/pip-chart-3786831`. Sơ đồ phân biệt nhánh lưu nháp của Studio public với nhánh phê duyệt và Apply của Studio Enterprise.
+
+- SVG và draw.io có cùng 45 khối và 51 đường nối. Cả 8 hình thoi đều có ít nhất hai nhánh ra. Mermaid đầy đủ cũng có 45 khối và 51 đường nối. Ba sơ đồ Mermaid trong Markdown đều dựng được.
+- Chromium mở SVG ở kích thước 1540 × 3020 và thu về 896 × 1757 khi nhúng. Kiểm tra không phát hiện khối hoặc nhãn chồng nhau. Đã xem bản thu nhỏ, xác nhận PNG 3080 × 6040, PDF một trang và sáu liên kết tệp sơ đồ.
