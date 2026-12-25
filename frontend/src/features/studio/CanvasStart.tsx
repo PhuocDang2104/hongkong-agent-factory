@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { FileCheck2, MessageSquareText, X } from 'lucide-react'
 import { symbol } from './Brand'
 import { Glyph, glyphName, pickName } from './SkillShelf'
@@ -6,6 +6,8 @@ import { sessionTitle } from './presets'
 import { useLanguage } from './language'
 import type { Workshop } from './useWorkshop'
 import { WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
+
+const RecordingCanvas=lazy(()=>import('./recorder/learn/RecordingProject').then(m=>({default:m.RecordingCanvas})))
 
 type Props = {
   work: Workshop
@@ -18,6 +20,7 @@ export function CanvasStart({ work, back, openSkills, openQuery }: Props) {
   const { vi, t } = useLanguage()
   const [scale, zoom] = useState(100)
   const { run } = work
+  if(work.recording)return <Suspense><RecordingCanvas project={work.recording} back={back} openQuery={openQuery}/></Suspense>
   const choices = run.session.skills ?? []
   const archived = !!run.revision && run.session.deskSince === undefined
   const title = archived ? sessionTitle(run.session, vi) : t('Tạo agent', 'Build an agent')

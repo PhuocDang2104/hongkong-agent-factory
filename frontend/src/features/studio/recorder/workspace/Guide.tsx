@@ -5,7 +5,7 @@ import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import type {Panel} from './Panels'
 import type {usePlayback} from './Playback'
-import {another,money,next,recorded,selected,type Command} from './model'
+import {another,demoCanvas,money,next,recorded,selected,type Command} from './model'
 import {cue,explains,label} from './story'
 import {useGuidePosition} from './useGuidePosition'
 import {Pip} from './Pip'
@@ -59,7 +59,7 @@ function Options({s,room,open,playback}:Props){
       {s.round==='teach'&&s.status==='finished'&&another(s)&&
         <button onClick={()=>{closeMenu();room.perform('another')}}>
           <ArrowRight/>{t('Thử hóa đơn tiếp theo','Try the next invoice')}</button>}
-      {s.plan&&<small className="guide-source">ATOMS · {s.plan.model}</small>}
+      {s.plan&&<small className="guide-source" title={s.plan.factory.release}>{s.plan.model} · {s.plan.factory.release.slice(0,8)}</small>}
       <div className="wk-buffer">{s.steps.includes('read')&&<>
         <span>{s.message.invoice} · {s.message.code}</span><span>{money(s.message.billed)} ₫</span>
         {order&&s.steps.includes('price')&&<span>PO · {money(order.amount)} ₫</span>}
@@ -80,6 +80,7 @@ export function Guide(props:Props){
   const canDrive=s.status==='working'||op==='another'
   const playing=s.control==='play'&&canDrive
   const result=s.rows.at(-1)
+  const canvas=demoCanvas(s,language)
   const edited=result&&recorded(s,result.line)?.changed
   const final=finished&&result&&op!=='another'
   const step=Math.min(10,s.steps.length+Number(!finished&&!s.issue&&!busy))
@@ -175,6 +176,7 @@ export function Guide(props:Props){
           }}>{s.issue==='network'||s.issue==='planner'?t('Thử lại','Retry'):s.issue==='stale'||s.issue==='limit'?t('Bắt đầu lại','Restart'):
             t('Thay dữ liệu','Edit input')}<ArrowRight/></button>}
           {final&&!room.pane&&<div className="wk-finale" data-saved-agent={!!saved}>
+            {canvas&&<a className="wk-quiet" href={canvas}>{t('Xem Canvas','View Canvas')}<ArrowRight/></a>}
             <button className={recorderWorkspaceEnabled&&s.round==='challenge'&&!edited&&!saved?'wk-quiet':'wk-primary'} onClick={()=>open('challenge')}>
               <FlaskConical/>{s.round==='challenge'?t('Thử dữ liệu khác','Try other data'):t('Thử thách ATOMS','Challenge ATOMS')}</button>
             {recorderWorkspaceEnabled&&(saved?<a href={detail(language,saved)}>{t('Mở agent','Open agent')}<ArrowRight/></a>:

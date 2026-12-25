@@ -20,7 +20,7 @@ from factory.bootstrap import (
     browser_agents, interactive_workspace, pa_conversation, recorder_services, saved_agents, teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
-from factory.domain.saved_agents import Approval, Execution, Remove, Review as AgentReview
+from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
 from factory.domain.workspace import Check, PlanInput
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
@@ -122,9 +122,15 @@ def run(session: Session, body: Run):
     return workshops.change(session, **body.model_dump())
 
 
+class QueryProject(Strict):
+    id: Identifier
+    digest: Fingerprint
+
+
 class Submit(Strict):
     draft: Expected
     job: Expected
+    project: QueryProject | None = None
 
 
 class Review(Strict):
@@ -183,6 +189,11 @@ def workspace_orders(session: Session):
 @app.post("/api/pa/learn/workspace/plan")
 def workspace_plan(session: Session, body: PlanInput):
     return workspace.plan(session, body)
+
+
+@app.get("/api/pa/learn/workspace/canvas/{run}")
+def workspace_canvas(session: Session, run: str):
+    return workspace.canvas(session, run)
 
 
 @app.post("/api/pa/learn/workspace/check")
@@ -247,7 +258,7 @@ def forget(session: Session, body: Expected):
 
 @app.post("/api/pa/learn/submit")
 def submit(session: Session, body: Submit):
-    return learning.submit(session, body.draft, body.job)
+    return learning.submit(session, body.draft, body.job, body.project.model_dump() if body.project else None)
 
 
 @app.post("/api/pa/learn/advance")

@@ -99,9 +99,3 @@ def checked_table(catalog: dict, program: Program):
                 ensure(any(row.get(key) == value for row in rows), "UNKNOWN_SAMPLE")
         if step.skill == "compute":
             ensure(step.args[-1] in {"delta", "result"}, "INVALID_OUTPUT")
-
-
-def select_invoice(message: Message, rows: list[dict]) -> list[dict]:
-    matching = [row for row in rows if row["code"] == message.code]
-    ensure(len(matching) == 1 and matching[0]["billed"] == message.billed, "UNKNOWN_ORDER")
-    return [matching[0] | {"invoice": message.invoice}]

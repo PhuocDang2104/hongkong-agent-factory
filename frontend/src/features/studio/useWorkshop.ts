@@ -5,6 +5,7 @@ import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { paQueryEnabled } from './deployment'
 import { finishTransfer, projectFromRoute } from './assistant/queryProject'
+import {useRecordingQuery} from './recorder/learn/useRecordingQuery'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
 import { supplierQuery } from './supplier/query'
@@ -620,6 +621,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         }))
     }
   }
+  const recording=useRecordingQuery(projectEntry,session.id)
   const submitted = useRef(false)
   useEffect(() => {
     if (!projectEntry?.brief || session.id!==projectEntry.id) return
@@ -628,10 +630,18 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       return
     }
     if (submitted.current) return
+    if(projectEntry.recording){
+      if(!recording?.job)return
+      submitted.current=true
+      void recordTurn(projectEntry.brief,t('Factory đã nhận các bước làm mẫu. Xem lại quy trình trước khi xác nhận.',
+        'Factory received the recorded steps. Review the workflow before confirming.'))
+      return
+    }
     submitted.current = true
     send(projectEntry.brief, undefined, undefined, true)
-  }, [projectEntry, session])
+  }, [projectEntry, session, recording?.job])
   return {
+    recording,
     bank: data.bank,
     firstDesk,
     sessions,

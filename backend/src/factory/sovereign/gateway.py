@@ -30,7 +30,7 @@ FIELDS = {
 
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    kind: Literal["web", "tracker", "nudger", "documents"]
+    kind: Literal["web", "tracker", "nudger", "documents", "ledger"]
     role: Literal["product_business", "architecture", "engineering", "quality_risk",
                   "runtime", "personal_assistant", "intent", "document", "graphrag"] = "product_business"
     signals: list[int] = Field(default_factory=list, max_length=12)
@@ -74,7 +74,8 @@ def generate(request):
     meta = {}
     if role == "intent":
         fields = {"intent": "web = news or RSS. tracker = procurement, contracts or supplier risk. "
-                            "documents = OCR, checklist or invoices. nudger = reminders. "
+                            "ledger = reconcile invoices with purchase orders and report differences. "
+                            "documents = OCR, checklist or invoice extraction. nudger = reminders. "
                             "Use REVIEW only for unknown or ambiguous terms."}
         content = "Recognized terms: " + ", ".join(ANCHORS[i] for i in request.signals)
     elif role == "runtime":

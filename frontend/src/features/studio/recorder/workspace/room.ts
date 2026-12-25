@@ -1,4 +1,5 @@
 import {request} from '../flow'
+import type {Context} from '../learn/contracts'
 import {agent,run,type Agent} from '../../assistant/agents'
 import {remember,restore,type Change} from './work'
 import {apps,beginTeaching,expected,freeMode,fresh,independent,isApp,next,standard,startDemo,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
@@ -38,6 +39,7 @@ export class Room {
   private request?:AbortController
   private alive=false
   private replay?:Agent
+  private recording?:string
   private runId?:{key:string;id:string}
   private pressing?:Command
   private pending?:{revision:number;id:string;command:Command}
@@ -158,10 +160,21 @@ export class Room {
     this.show({loadingGuide:true,failed:false})
     const task=new AbortController()
     this.request=task
-    const saved=new URLSearchParams(location.search).get('agent')
+    const params=new URLSearchParams(location.search)
+    const saved=params.get('agent'),recording=params.get('recording')
     void request<Source>('learn/workspace/orders',undefined,task.signal).then(async source=>{
       if(task.signal.aborted)return
       if(source.orders.length<2)throw Error('Insufficient samples')
+      if(recording&&!this.snap.state){
+        const {job,catalog}=await request<Context>('learn/context',undefined,task.signal)
+        if(task.signal.aborted)return
+        if(!job?.factory||job.id!==recording||job.phase!=='APPLIED'||catalog.revision!==source.revision)throw Error('409')
+        this.recording=recording
+        this.show({state:{...fresh(source),recipe:job.factory.recipe,round:'challenge',
+          status:'ready',control:'pause'},loadingGuide:false})
+        this.announce()
+        return
+      }
       if(saved&&!this.snap.state){
         const current=await agent(saved,task.signal)
         if(task.signal.aborted)return
@@ -186,7 +199,7 @@ export class Room {
       this.announce()
     }).catch(()=>{
       if(task.signal.aborted)return
-      this.show({state:this.snap.state??independent(),failed:true,invalidAgent:!!saved,loadingGuide:false})
+      this.show({state:this.snap.state??independent(),failed:true,invalidAgent:!!saved||!!recording,loadingGuide:false})
       this.announce()
     })
   }
@@ -212,8 +225,13 @@ export class Room {
     const state=transition(current,action)
     if(state===current)return
     window.clearTimeout(this.fallback);this.pending=undefined
-    if(freeMode(state)!==freeMode(current)||state.agentId!==current.agentId){
+    const leaveRecording=this.recording&&(freeMode(state)||state.agentId||state.round==='lesson'||state.round==='teach')
+    if(freeMode(state)!==freeMode(current)||state.agentId!==current.agentId||leaveRecording){
       const url=new URL(location.href)
+      if(leaveRecording){
+        this.recording=undefined
+        url.searchParams.delete('recording')
+      }
       if(state.agentId)url.searchParams.set('agent',state.agentId)
       else {
         url.searchParams.delete('agent')
@@ -240,7 +258,7 @@ export class Room {
     this.request=task
     try{
       const value=await request<Plan>('learn/workspace/plan',{
-        revision:s.source.revision,message:s.message,demonstration:s.recipe.length?s.recipe:standard,
+        revision:s.source.revision,job:this.recording,message:s.message,demonstration:s.recipe.length?s.recipe:standard,
         duplicate:s.rows.some(r=>r.row.invoice===s.message.invoice)
       },task.signal)
       if(!task.signal.aborted)this.commit({kind:'planned',value,epoch:s.epoch})
@@ -254,7 +272,8 @@ export class Room {
     this.request=task
     try{
       const verified=await request<Verified>('learn/workspace/check',{
-        revision:s.source.revision,steps:s.steps,message:s.message,row:expected(s)
+        revision:s.source.revision,steps:s.steps,message:s.message,row:expected(s),
+        run:s.entries.some(e=>e.actor==='user')?undefined:s.plan?.requestId
       },task.signal)
       if(s.agentId&&!task.signal.aborted){
         if(this.replay?.id!==s.agentId||s.steps.join(',')!==this.replay.recipe?.join(','))throw Error('422')

@@ -13,7 +13,7 @@ from factory.domain.workflow import digest
 from . import procurement
 from . import web_monitor as monitor
 from .compiler import CONTROL, DIGESTS, DOC_PORTS
-from .decision import DOCUMENT
+from .decision import DOCUMENT, LEDGER
 from .examples import snapshot as fixture
 
 
@@ -167,6 +167,46 @@ def _documents(skill, config, value, snap):
         }]
 
 
+def _ledger(skill, config, value, snap):
+    # Each node consumes its typed predecessor. An exception cannot produce a sheet write.
+    data = value["updates"]
+    if skill == "message@1":
+        data["message"] = deepcopy(snap["message"])
+        msg = data["message"]
+        data["refs"] = [f"message:{msg['invoice']}"]
+        value["evidence"].append({"source": "message", "id": data["refs"][0], "record_key": msg["invoice"],
+                                  "version": digest(msg), "observed_at": snap["clock"]})
+    elif skill == "deduplicate@1":
+        data["duplicate"] = data["message"]["invoice"] in snap["seen"]
+    elif skill == "lookup.po@1":
+        if data["duplicate"]:
+            return "SKIPPED"
+        matches = [o for o in snap["orders"] if o["code"] == data["message"]["code"]]
+        data["missing"] = len(matches) != 1
+        if not data["missing"]:
+            order = matches[0]
+            data["amount"] = order["amount"]
+            data["refs"].append("order:" + order["code"])
+            value["evidence"].append({"source": "orders", "id": data["refs"][-1], "record_key": order["code"],
+                                      "version": digest(order), "observed_at": snap["clock"]})
+    elif skill == "subtract@1":
+        if "amount" not in data:
+            return "SKIPPED"
+        diff = data["message"]["billed"] - data["amount"]
+        data["delta"] = -diff if config["reverse"] else diff
+    elif skill == "ledger.row@1":
+        msg = data["message"]
+        facts = {"duplicate": data["duplicate"], "missing": data.get("missing", False),
+                 "balanced": data.get("delta") == 0, "difference": "delta" in data}
+        verdict = LEDGER.evaluate(facts, data["refs"])
+        if verdict["decision"] != "MATCH":
+            value["status"] = "REVIEW"
+        if "delta" in data:
+            data["row"] = msg | {"amount": data["amount"], "delta": data["delta"]}
+        value["rows"].append({"case_ref": msg["invoice"], **verdict, **data.get("row", {})})
+    return "COMPLETED"
+
+
 def run_step(compiled: dict, node_id: str, values: dict, snapshot: dict) -> dict:
     """Consume only incoming edges, never unconnected or sibling values in graph state."""
     graph = compiled["workflow"]
@@ -194,6 +234,8 @@ def run_step(compiled: dict, node_id: str, values: dict, snapshot: dict) -> dict
             _tracker(skill, config, value, snapshot, parents)
         elif compiled["kind"] == "nudger":
             _nudger(skill, config, value, snapshot)
+        elif compiled["kind"] == "ledger":
+            status = _ledger(skill, config, value, snapshot)
         elif compiled["kind"] == "documents":
             _documents(skill, config, value, snapshot)
         if ((skill in DOC_PORTS and not value["rows"])
@@ -222,6 +264,7 @@ def execute(compiled: dict, snapshot: dict | None = None) -> dict:
 def sandbox(compiled: dict) -> dict:
     """Regressions run against the candidate graph, including changed node settings."""
     scenarios = {
+        "ledger": ("default", "lower", "equal", "missing", "ambiguous", "duplicate"),
         "web": ("default", "no_change", "b_offline", "conflict", "redirect", "injection", "save_failed"),
         "tracker": ("default", "p024_changed", "p024_ready", "missing_risk", "missing_email"),
         "nudger": ("default", "wait_4", "wait_5", "repeat_2", "repeat_3", "new_reply",
@@ -255,6 +298,17 @@ def _assertions(compiled, scenario, result, snap):
     if any(d["target"] != "sandbox-telegram" and not d["target"].endswith("@bank.invalid")
            for d in result["drafts"]):
         return False
+    if compiled["kind"] == "ledger":
+        expected = {"missing": "MISSING", "ambiguous": "MISSING", "duplicate": "DUPLICATE",
+                    "equal": "MATCH"}.get(scenario, "REVIEW")
+        row = result["updates"].get("row")
+        if rows != {snap["message"]["invoice"]: expected} or result["drafts"] or result["handoff"]:
+            return False
+        if expected in {"MISSING", "DUPLICATE"}:
+            return row is None
+        delta = {"default": 72000, "lower": -5000, "equal": 0}[scenario]
+        return row == (snap["message"] | {"amount": 8319000,
+                                          "delta": -delta if configs["subtract@1"]["reverse"] else delta})
     if compiled["kind"] == "tracker":
         confirmed = configs["reconcile@2"]["rules_confirmed"]
         expected = {"P-017": "READY_TO_SIGN", "P-024": "WAITING", "P-031": "BLOCKED", "P-046": "REVIEW"}

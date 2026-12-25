@@ -20,7 +20,8 @@ export type Entry={op:Command;actor:Actor;tab:App|'main'}
 export type Control='play'|'pause'|'manual'
 export type Round='lesson'|'teach'|'replay'|'challenge'
 export type Status='ready'|'planning'|'working'|'checking'|'finished'|'blocked'
-export type Plan={actions:(Op|'database'|'sheets')[];revision:string;model:string;requestId:string;
+export type FactoryRun={job:string;release:string;version:number;digest:string;proofRun:string;skills:string[];query:string;reason:string}
+export type Plan={factory:FactoryRun;row:Row|null;actions:(Op|'database'|'sheets')[];revision:string;model:string;requestId:string;
   outcome:'match'|'review'|'missing'|'duplicate';order:string;delta:number|null}
 export type Issue='planner'|'duplicate'|'unknown'|'stale'|'network'|'mismatch'|'wrong'|'earlier'|'formula'|'limit'|'edited'
 export const fields:Field[]=['invoice','po','billed','amount']
@@ -78,9 +79,11 @@ export function formula(s:State,op:Sign){
 }
 export const selected=(s:State)=>s.source.orders.find(r=>r.code===s.query)
 export function valueFor(s:State,field:Field){
-  if(field==='amount')return s.steps.includes('price')?selected(s)?.amount.toString():undefined
+  const result=s.plan?.row
+  if(field==='amount')return s.steps.includes('price')?(result?.amount??selected(s)?.amount)?.toString():undefined
   if(!s.steps.includes('read'))return
-  return (field==='po'?s.message.code:s.message[field]).toString()
+  const source=result??s.message
+  return (field==='po'?source.code:source[field]).toString()
 }
 export function delta(s:State){
   const rule=sign(s)
@@ -90,6 +93,12 @@ export function delta(s:State){
 export function expected(s:State):Row{
   return {invoice:s.cells.invoice!,code:s.cells.po!,billed:Number(s.cells.billed),
     amount:Number(s.cells.amount),delta:delta(s)!}
+}
+export function demoCanvas(s:State, language:string){
+  const result=s.rows.at(-1), plan=s.plan
+  if(s.demo!=='complete'||s.round!=='replay'||s.status!=='finished'||!plan?.row||!result
+    ||result.program!==plan.factory.digest||result.row.invoice!==plan.row.invoice)return
+  return '/?view=canvas&lang='+encodeURIComponent(language)+'&workspaceRun='+encodeURIComponent(plan.requestId)
 }
 export const another=(s:State)=>s.practice.find(m=>m.invoice!==s.message.invoice&&!s.rows.some(r=>r.row.invoice===m.invoice))
 export function next(s:State):Command|undefined{
@@ -248,7 +257,7 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
     return {...step,status:'blocked',issue:'duplicate'}
   }
   if(op==='search')step.query=s.message.code
-  if(op==='lookup'&&!selected(s))return {...step,status:'blocked',issue:'unknown'}
+  if(op==='lookup'&&(s.plan?.outcome==='missing'||!selected(s)))return {...step,status:'blocked',issue:'unknown'}
   if(isField(op))step.cells={...s.cells,[op]:valueFor(s,op)}
   if(op==='forward'||op==='reverse')step.steps=[...s.steps.filter(k=>k!=='forward'&&k!=='reverse'),op]
   if(op==='save'){
@@ -258,6 +267,14 @@ function act(s:State,event:Extract<Action,{kind:'do'}>):State{
     return {...step,status:'checking'}
   }
   return step
+}
+
+function validResult(s:State,plan:Plan){
+  const row=plan.row
+  if(plan.outcome==='missing'||plan.outcome==='duplicate')return row===null&&!plan.actions.includes('save')
+  const order=s.source.orders.find(r=>r.code===s.message.code)
+  return !!row&&!!order&&row.invoice===s.message.invoice&&row.code===s.message.code&&row.code===plan.order
+    &&row.billed===s.message.billed&&row.amount===order.amount&&row.delta===plan.delta&&plan.actions.at(-1)==='save'
 }
 
 function reduce(s:State,a:Action):State{
@@ -314,7 +331,8 @@ function reduce(s:State,a:Action):State{
       return {...s,agentId:a.id}
     case 'planned':
       if(!s.guide||s.epoch!==a.epoch||s.status!=='planning')return s
-      if(a.value.revision!==s.source.revision||!a.value.requestId||a.value.actions[0]!=='read'
+      if(a.value.revision!==s.source.revision||!a.value.requestId||!a.value.factory?.release||!a.value.factory.digest
+        ||a.value.actions[0]!=='read'||!validResult(s,a.value)
         ||a.value.actions.some(k=>!['database','sheets'].includes(k)&&!Object.hasOwn(appOf,k)))
         return {...s,status:'blocked',issue:'planner'}
       return {...s,status:'working',plan:a.value}

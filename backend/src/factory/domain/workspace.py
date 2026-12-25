@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .sheets import Edit, Program, Strict, compile_sheet, ensure
+from .sheets import Strict, ensure
 from .workflow import digest
 
 Step = Literal["read", "search", "lookup", "price", "invoice", "po", "billed", "amount",
@@ -27,6 +27,7 @@ class Check(Strict):
     message: Message
     steps: list[Step] = Field(min_length=10, max_length=10)
     row: Row
+    run: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
 
 
 def orders(catalog):
@@ -48,34 +49,29 @@ def validate_steps(steps: list[Step]):
     ensure(len(seen & {"forward", "reverse"}) == 1, "BAD_FORMULA")
 
 
-def compile_recording(catalog, check: Check):
-    validate_steps(check.steps)
-    msg = check.message
-    matches = [r for r in catalog["tables"]["orders"]["rows"] if r["code"] == msg.code]
-    ensure(len(matches) == 1, "UNKNOWN_PO")
-    left, right = ("billed", "amount") if "forward" in check.steps else ("amount", "billed")
-    program = Program(source="orders", steps=[
-        {"skill": "filter", "args": ["code", "=", msg.code]},
-        {"skill": "compute", "args": [left, "-", "$" + right, "delta"]},
-        {"skill": "select", "args": ["code", "billed", "amount", "delta"]},
-    ])
-    spec = compile_sheet(catalog, program)
-    edit = Edit(code=msg.code, field="billed", value=msg.billed)
-    return program, edit, spec["digest"]
+def replay_actions(steps: list[Step]):
+    # Preserve the operator's column order and polarity, including interleaved tools.
+    tab = "messages"
+    sequence = []
+    for action in steps:
+        dest = "messages" if action == "read" else "database" if action in ("search", "lookup", "price") else "sheets"
+        if tab != dest:
+            tab = dest
+            sequence.append(dest)
+        sequence.append(action)
+    return sequence
 
 
-def checked_row(check: Check, rows: list[dict], plan: str):
-    ensure(len(rows) == 1, "BAD_RESULT")
-    row = rows[0] | {"invoice": check.message.invoice}
-    ensure(row == check.row.model_dump(), "RESULT_MISMATCH")
-    return {"row": row, "revision": check.revision, "program": plan,
-            "fingerprint": digest([plan, check.revision, row, check.steps])}
+def fingerprint(steps, revision, row, release):
+    return digest([release, revision, row, steps])
+
 
 class PlanInput(Strict):
     revision: str = Field(pattern=r"^[0-9a-f]{64}$")
     message: Message
     demonstration: list[Step] = Field(min_length=10, max_length=10)
     duplicate: bool
+    job: str | None = Field(default=None, pattern=r"^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$")
 
 
 class Plan(Strict):
@@ -99,13 +95,4 @@ def verify_plan(task: PlanInput, orders: list[dict], plan: Plan):
     sign = 1 if "forward" in task.demonstration else -1
     ensure(plan.delta == diff * sign and plan.order == msg.code, "BAD_BINDING")
     ensure(plan.outcome == ("review" if diff else "match"), "BAD_OUTCOME")
-    # Preserve the operator's column order and polarity, including interleaved tools.
-    tab = "messages"
-    sequence = []
-    for action in task.demonstration:
-        dest = "messages" if action == "read" else "database" if action in ("search", "lookup", "price") else "sheets"
-        if tab != dest:
-            tab = dest
-            sequence.append(dest)
-        sequence.append(action)
-    ensure(plan.actions == sequence, "BAD_ACTIONS")
+    ensure(plan.actions == replay_actions(task.demonstration), "BAD_ACTIONS")

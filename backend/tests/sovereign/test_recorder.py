@@ -41,6 +41,7 @@ def test_end_to_end():
     job = post(c, "propose", proposal())
     assert post(c, "propose", proposal()) == job
     assert job["phase"] == "CONFIRM"
+    assert job["factory"]["release"] == "d19d10af-bf21-4aaf-ba78-cb532e264139"
     assert c.post("/api/pa/advance", json=rev(job) | {"action": "APPLY"}).status_code == 409
     assert studio().get("/api/pa/context").json()["job"] is None
     assert studio().post("/api/pa/advance", json=rev(job) | {"action": "CONFIRM"}).status_code == 409
@@ -65,6 +66,7 @@ def test_end_to_end():
     assert row["delta"] == -1 and row["visible"]
     edit = post(c, "propose", proposal(ACTIONS + ["po_minus_invoice"]) | rev(job))
     assert edit["phase"] == "CONFIRM" and not edit["report"] and not edit["result"]
+    assert edit["factory"]["release"] != job["factory"]["release"]
     assert c.post("/api/pa/run", json=run).status_code == 409
 
 

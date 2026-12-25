@@ -1,12 +1,13 @@
-import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,ArrowRight,ArrowUpRight,Check,ChevronDown,ExternalLink,LockKeyholeOpen,Maximize,Minimize,
+import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,ExternalLink,LockKeyholeOpen,Maximize,Minimize,
   Plus,RotateCcw,RotateCw,SlidersHorizontal,X} from 'lucide-react'
 import {home,detail} from '../../assistant/agents'
 import {Pip} from './Pip'
 import {TeachingHint,TeachingTools} from './TeachingTools'
 import {symbol} from '../../Brand'
 import {useLanguage} from '../../language'
-import {apps,isApp,next,type App} from './model'
+import {apps,demoCanvas,isApp,next,type App} from './model'
+import {DemoComplete} from './WalkthroughIntro'
 import {AppBody,SpaceTab,icons,type Desk} from './Apps'
 import type {Panel} from './Panels'
 import {label} from './story'
@@ -20,13 +21,8 @@ export function Browser({s,room,open,children}:Props){
   const [reload,refresh]=useState(0)
   const [draft,edit]=useState<string>()
   const [full,fullscreen]=useState(!!document.fullscreenElement)
-  const [welcome,showWelcome]=useState(s.demo==='complete'&&!room.pane)
-  useEffect(()=>{
-    if(!welcome)return
-    const timer=window.setTimeout(()=>showWelcome(false),8000)
-    return ()=>window.clearTimeout(timer)
-  },[welcome])
-  const dismiss=welcome?()=>showWelcome(false):undefined
+  const [dismissed,dismiss]=useState(false)
+  const canvas=!room.pane&&!dismissed&&demoCanvas(s,language)
   const picker=useRef<HTMLDetailsElement>(null)
   const address=useRef<HTMLInputElement>(null)
   const busy=s.status==='checking'
@@ -65,7 +61,7 @@ export function Browser({s,room,open,children}:Props){
     hide([...closed,app])
     if(app===current)room.perform(visible.find(v=>v!==app)!)
   }
-  return <main className="wk-stage" inert={s.demo==='watching'} onPointerDownCapture={dismiss} onKeyDownCapture={dismiss} onWheelCapture={dismiss}>
+  return <main className="wk-stage" inert={s.demo==='watching'}>
     <div className="wk-tabs">
       {!room.pane&&<details ref={picker} className="wk-picker" onBlur={e=>{
         if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false
@@ -145,12 +141,9 @@ export function Browser({s,room,open,children}:Props){
       <AppBody s={s} room={room} app={current}/>
       {s.teaching&&<TeachingHint s={s} room={room}/>}
     </div>
-    {welcome&&<div className="wk-welcome" role="status">
-      <Check/>
-      <div><b>{t('Demo đã kết thúc','Demo complete')}</b>
-        <p>{t('Giờ bạn có thể tự do khám phá. Thử sửa một ô hoặc chuyển sang tab khác nhé!',
-          'You’re free to explore now. Try editing a cell or switching tabs.')}</p>
-      </div>
-    </div>}
+    {canvas&&s.plan?.row&&<DemoComplete row={s.plan.row} href={canvas} close={()=>{
+      dismiss(true)
+      requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.wk-player .guide-home')?.focus({preventScroll:true}))
+    }}/>}
   </main>
 }

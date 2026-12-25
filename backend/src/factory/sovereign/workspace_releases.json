@@ -1,0 +1,404 @@
+[
+  {
+    "desk_id": "4fbabd37-5931-4d28-9faa-09cd62054a5b",
+    "digest": "b4da64379aa95b3216a0f5b7019600f2d73b94fe4f0eec8262335ad5732faa65",
+    "id": "d19d10af-bf21-4aaf-ba78-cb532e264139",
+    "job_id": "0e8d3b53-419a-4c3d-aa11-3d24b6d13367",
+    "manifest": {
+      "approved": {
+        "actor": "demo",
+        "at": "2026-12-24T18:54:01.848213+00:00",
+        "decision": "APPROVE",
+        "digest": "b4da64379aa95b3216a0f5b7019600f2d73b94fe4f0eec8262335ad5732faa65",
+        "version": 4
+      },
+      "checksums": {
+        "Atlas": "4c8524dfa8019436f839148e1e777bedb14d3710eb0ff58ee480b460cc502548",
+        "Ava": "5b61fb65e19902d920e66b55d32c66274ed105785604cc45bdca36acc66ade8c",
+        "Iris": "ea30e138a12fb85cbd510859b6546108397675fcf1ac8bac130e9eda438a639b",
+        "Kai": "2c44d9d88f28b54a7f90fa110a874fc4d469e514744a80cea22dbeb842a38a4b",
+        "Mia": "021c5e421ccb99fb99015b6834268873e7f19a6d56e7ce2c683a587f2415f55e",
+        "Nova": "7605c621bb2073426a2107e4d85d9a04ba8975475c90f727849cf02405d4e0da",
+        "Owen": "5d047ad74e8a05fe4b8984b94c42888403da0613120ddd2f20bb910af1db31f5",
+        "Theo": "a72ce67c6cacb95553af7082d683f2429b677fbff66596373c0754bba72807e8",
+        "Zara": "691d8529604c2aeeeb04dd7c9d618ec0358c4a11d76fc15819606e7d3f890acb"
+      },
+      "digest": "b4da64379aa95b3216a0f5b7019600f2d73b94fe4f0eec8262335ad5732faa65",
+      "persona": {
+        "goal": "Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính tiền hóa đơn trừ giá trị PO, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.",
+        "grants": [],
+        "held_by_operator": [
+          "authorization",
+          "delivery",
+          "signing"
+        ],
+        "inputs": [
+          "synthetic invoice message",
+          "sample purchase orders",
+          "posted invoice IDs"
+        ],
+        "limits": "Synthetic data only. Each action requires separate review.",
+        "role": "Invoice and PO reconciliation",
+        "version": 1
+      },
+      "policy": "sovereign@1",
+      "skill_lock": [
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "none@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.message@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "message@1",
+          "tool": "sample.message@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.message@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.unique@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "deduplicate@1",
+          "tool": "invoice.unique@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.unique@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.amounts@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "lookup.po@1",
+          "tool": "sample.lookup@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.amounts@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.delta@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "subtract@1",
+          "tool": "amount.subtract@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.delta@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "observation@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "ledger.row@1",
+          "tool": "sandbox.row@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "pending+handoff+observation@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "run.result@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "output@1",
+          "tool": "results.show@1",
+          "uses_llm": false
+        }
+      ]
+    },
+    "offline": false,
+    "proof_run": "8c64d37c-af66-40bb-949a-ceb477b33429",
+    "query": "Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính tiền hóa đơn trừ giá trị PO, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.",
+    "tested": true,
+    "version": 1,
+    "without_llm": false,
+    "workflow": {
+      "edges": [
+        {
+          "port": "next",
+          "source": "message",
+          "target": "unique"
+        },
+        {
+          "port": "next",
+          "source": "unique",
+          "target": "lookup"
+        },
+        {
+          "port": "next",
+          "source": "lookup",
+          "target": "difference"
+        },
+        {
+          "port": "next",
+          "source": "difference",
+          "target": "row"
+        },
+        {
+          "port": "next",
+          "source": "row",
+          "target": "output"
+        }
+      ],
+      "kind": "ledger",
+      "nodes": [
+        {
+          "config": {},
+          "id": "message",
+          "skill": "message@1"
+        },
+        {
+          "config": {},
+          "id": "unique",
+          "skill": "deduplicate@1"
+        },
+        {
+          "config": {},
+          "id": "lookup",
+          "skill": "lookup.po@1"
+        },
+        {
+          "config": {
+            "reverse": false
+          },
+          "id": "difference",
+          "skill": "subtract@1"
+        },
+        {
+          "config": {},
+          "id": "row",
+          "skill": "ledger.row@1"
+        },
+        {
+          "config": {},
+          "id": "output",
+          "skill": "output@1"
+        }
+      ]
+    }
+  },
+  {
+    "desk_id": "c5aad58b-a514-41e9-9eca-338ee98c7225",
+    "digest": "2fd7d20043a568490c4f1f7a99c4d6c85d3c26bfeab0a5a311c7b2c4fc59a787",
+    "id": "a0e7a27e-1982-4011-95a6-34976cd03446",
+    "job_id": "f3b11678-957d-4cf8-9de3-25594badbfb2",
+    "manifest": {
+      "approved": {
+        "actor": "demo",
+        "at": "2026-12-24T18:54:02.426882+00:00",
+        "decision": "APPROVE",
+        "digest": "2fd7d20043a568490c4f1f7a99c4d6c85d3c26bfeab0a5a311c7b2c4fc59a787",
+        "version": 4
+      },
+      "checksums": {
+        "Atlas": "ed3f2a010e7f64828ea62c85344bbe9d0eefb7419f094e1e224961a27e55e441",
+        "Ava": "73d4bb86304e5aaf05e479f3ee6cf35dc0401288f7d5e1a6bdae0c2180ef4449",
+        "Iris": "6f3b4ccc7fd664a4e056100c2178582634d00eb091baf06de625f685e1137d0e",
+        "Kai": "2c44d9d88f28b54a7f90fa110a874fc4d469e514744a80cea22dbeb842a38a4b",
+        "Mia": "021c5e421ccb99fb99015b6834268873e7f19a6d56e7ce2c683a587f2415f55e",
+        "Nova": "2f93a92338d4f0cc6f18bb6d1473141768ec1af6ce36091bdd003724f649f0da",
+        "Owen": "5d047ad74e8a05fe4b8984b94c42888403da0613120ddd2f20bb910af1db31f5",
+        "Theo": "0b81c197293ee8dbd95ff7aec7024be2b412c0af6dbdd755d42c5f49417e0050",
+        "Zara": "b3976d01304f71c536c5637ac742a8962a6976795eb0c7fcbce6419dc455a680"
+      },
+      "digest": "2fd7d20043a568490c4f1f7a99c4d6c85d3c26bfeab0a5a311c7b2c4fc59a787",
+      "persona": {
+        "goal": "Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính giá trị PO trừ tiền hóa đơn, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.",
+        "grants": [],
+        "held_by_operator": [
+          "authorization",
+          "delivery",
+          "signing"
+        ],
+        "inputs": [
+          "synthetic invoice message",
+          "sample purchase orders",
+          "posted invoice IDs"
+        ],
+        "limits": "Synthetic data only. Each action requires separate review.",
+        "role": "Invoice and PO reconciliation",
+        "version": 1
+      },
+      "policy": "sovereign@1",
+      "skill_lock": [
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "none@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.message@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "message@1",
+          "tool": "sample.message@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.message@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.unique@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "deduplicate@1",
+          "tool": "invoice.unique@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.unique@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.amounts@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "lookup.po@1",
+          "tool": "sample.lookup@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.amounts@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "sheet.delta@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "subtract@1",
+          "tool": "amount.subtract@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "sheet.delta@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "observation@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "ledger.row@1",
+          "tool": "sandbox.row@1",
+          "uses_llm": false
+        },
+        {
+          "children": [],
+          "fallback": [],
+          "input_schema": "pending+handoff+observation@1",
+          "mode": "FIXTURE",
+          "model": "rules@1",
+          "output_schema": "run.result@1",
+          "permissions": [],
+          "provider": "ATOMS",
+          "remote": false,
+          "skill": "output@1",
+          "tool": "results.show@1",
+          "uses_llm": false
+        }
+      ]
+    },
+    "offline": false,
+    "proof_run": "db19d49a-54b2-49ac-bf8d-8173f8dc47c5",
+    "query": "Tạo agent đối soát hóa đơn từ tin nhắn. Tìm PO theo mã trong đơn mua, tính giá trị PO trừ tiền hóa đơn, ghi một dòng vào Sheets. Dừng nếu trùng hóa đơn hoặc thiếu PO. Đánh dấu kiểm tra khi chênh lệch khác 0.",
+    "tested": true,
+    "version": 1,
+    "without_llm": false,
+    "workflow": {
+      "edges": [
+        {
+          "port": "next",
+          "source": "message",
+          "target": "unique"
+        },
+        {
+          "port": "next",
+          "source": "unique",
+          "target": "lookup"
+        },
+        {
+          "port": "next",
+          "source": "lookup",
+          "target": "difference"
+        },
+        {
+          "port": "next",
+          "source": "difference",
+          "target": "row"
+        },
+        {
+          "port": "next",
+          "source": "row",
+          "target": "output"
+        }
+      ],
+      "kind": "ledger",
+      "nodes": [
+        {
+          "config": {},
+          "id": "message",
+          "skill": "message@1"
+        },
+        {
+          "config": {},
+          "id": "unique",
+          "skill": "deduplicate@1"
+        },
+        {
+          "config": {},
+          "id": "lookup",
+          "skill": "lookup.po@1"
+        },
+        {
+          "config": {
+            "reverse": true
+          },
+          "id": "difference",
+          "skill": "subtract@1"
+        },
+        {
+          "config": {},
+          "id": "row",
+          "skill": "ledger.row@1"
+        },
+        {
+          "config": {},
+          "id": "output",
+          "skill": "output@1"
+        }
+      ]
+    }
+  }
+]

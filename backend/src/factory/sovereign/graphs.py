@@ -19,12 +19,12 @@ class RunState(TypedDict, total=False):
     result: dict
 
 
-def compiled_graph(release):
+def compiled_graph(release, *, runner=run_step):
     g = StateGraph(RunState)
 
     def step(key):
         def process(state):
-            value = run_step(release, key, state.get("values", {}), state["source"])
+            value = runner(release, key, state.get("values", {}), state["source"])
             return {"values": {key: value}}
         return process
 

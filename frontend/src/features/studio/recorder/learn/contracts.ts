@@ -48,7 +48,9 @@ export type Draft = Revision & {
 export type Batch = 'sample'|'changed'
 export type Edit = {code:string;field:string;value:number}
 export type Workflow = Revision & {
-  trace:{draft:Revision;title:string;evidence:string[][]}
+  trace:{draft:Revision;title:string;evidence:string[][];project?:string}
+  query:string
+  factory?:{release:string;digest:string;job:string;proofRun:string;skills:string[];recipe:import('../workspace/model').Op[]}
   phase:Phase
   spec:Spec
   report?:{passed:boolean;checks:Record<string,boolean>; rows:Row[]; changed:Row[];inputs:Record<Batch,Sheet>}

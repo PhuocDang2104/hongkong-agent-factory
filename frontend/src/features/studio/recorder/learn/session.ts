@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { recorderWorkspaceEnabled } from '../../deployment'
 import { useLanguage } from '../../language'
 import { request } from '../flow'
-import { messageFor, revision, sameRevision, type Batch, type Context, type Draft, type Edit, type Mode, type Program, type Proof, type Workflow } from './contracts'
+import { prepareProject, projectUrl } from '../../assistant/queryProject'
+import { messageFor, nameOf, revision, sameRevision, type Batch, type Context, type Draft, type Edit, type Mode, type Program, type Proof, type Workflow } from './contracts'
 import { useCapture } from './useCapture'
 import { useDialogue } from './useDialogue'
 import { useWorkbook } from './workbook'
@@ -105,9 +106,16 @@ export function useTeaching(initial:Context) {
     })
   }
   function submit() {
-    if(draft?.spec)void command<Workflow>('submit',{draft:revision(draft),job:revision(job)},value=>{
-      build(value);selectResult({batch:'changed'});show('review')
-    })
+    if(!draft?.spec)return
+    const {program,digest}=draft.spec
+    const brief='Skill Recorder · '+nameOf(t,program.source)+' → '+
+      program.steps.map(step=>nameOf(t,step.skill)).join(' → ')+' → Sheets'
+    try{
+      const project=prepareProject(brief,{draft:revision(draft),job:revision(job),digest})
+      location.assign(projectUrl(language,project.id))
+    }catch{
+      fail(t('Cần bật bộ nhớ phiên để mở dự án Query.', 'Enable session storage to open the Query project.'))
+    }
   }
   function forget(){
     if(draft)void command('forget',revision(draft),()=>{replace(null);write('');show('home')})

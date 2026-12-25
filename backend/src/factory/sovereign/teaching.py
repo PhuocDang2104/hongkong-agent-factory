@@ -1,54 +1,95 @@
-"""Compile typed skill steps into LangGraph, with the Factory's existing review pauses."""
-from typing import TypedDict
+"""Send evidence-bound sheet programs through Query and the Factory's actual build and run graphs."""
+from uuid import uuid4
 
-from langgraph.graph import END, START, StateGraph
-
-from factory.domain.sheets import Edit, Program, Sheet, apply_step, compile_sheet, execute, read
+from factory.domain.sheets import Edit, Operation, Program, Sheet, apply_step, compile_sheet, ensure, execute, read
 from factory.domain.workflow import digest
 
-from .builder import connect_departments
-from .departments import BuildState, DepartmentAgent
+from . import compiler, graphs
 from .recorder import Conflict, Job
+from .workspace import ledger_query, resolve, run_invoice
 
 
-class SheetState(TypedDict):
-    batch: str
-    sheet: dict
+def replay_steps(program):
+    """Only a full, unfiltered invoice computation has the same semantics as the Workspace demo."""
+    if program.source != "orders" or not 1 <= len(program.steps) <= 2:
+        return None
+    step = program.steps[0]
+    if step.skill != "compute":
+        return None
+    pair = step.args[:3]
+    if pair not in (["billed", "-", "$amount"], ["amount", "-", "$billed"]):
+        return None
+    if len(program.steps) == 2:
+        select = program.steps[1]
+        if select.skill != "select" or set(select.args) != {"invoice", "code", "amount", "billed", step.args[-1]}:
+            return None
+    sign = "forward" if pair[0] == "billed" else "reverse"
+    return ["read", "search", "lookup", "price", "invoice", "po", "billed", "amount", sign, "save"]
 
 
-def executable(program: Program, catalog: dict, edit: Edit | None = None):
-    graph = StateGraph(SheetState)
-
-    def source(state):
-        sheet = read(catalog, program.source, state["batch"])
-        return {"sheet": (sheet.with_value(edit) if edit else sheet).view()}
-
-    graph.add_node("read", source)
-    graph.add_edge(START, "read")
-    previous = "read"
-
-    def operator(step):
-        def apply(state):
-            sheet = apply_step(catalog, program.source, Sheet(**state["sheet"]), step, state["batch"])
-            return {"sheet": sheet.view()}
-        return apply
-
-    for index, step in enumerate(program.steps, 1):
-        name = f"{index}_{step.skill}"
-        graph.add_node(name, operator(step))
-        graph.add_edge(previous, name)
-        previous = name
-    graph.add_node("output", lambda s: {"sheet": s["sheet"]})
-    graph.add_edge(previous, "output")
-    graph.add_edge("output", END)
-    return graph.compile()
-
-
-def test_program(spec: dict, catalog: dict) -> dict:
+def compile_query(spec, catalog):
+    """Typed Query input. Bind skills against the current graph again before every approval and run."""
     program = Program.model_validate(spec["program"])
-    runtime = executable(program, catalog)
-    sample = runtime.invoke({"batch": "sample"})["sheet"]
-    changed = runtime.invoke({"batch": "changed"})["sheet"]
+    if compile_sheet(catalog, program) != spec:
+        raise Conflict
+    steps = replay_steps(program)
+    nodes = [{"id": f"step{i}", **node} for i, node in enumerate(spec["nodes"])]
+    nodes[-1]["id"] = "output"
+    locks = [node["pin"] for node in nodes]
+    if steps:
+        query = ledger_query(steps)
+        meta, _ = resolve(query)
+        nodes[1]["release"] = meta["release"]
+        nodes[1]["digest"] = meta["digest"]
+        locks.append({"release": meta["release"], "digest": meta["digest"]})
+    else:
+        query = f"Read {program.source}. " + " → ".join(step.skill for step in program.steps) + " → sandbox"
+    order = [n["id"] for n in nodes]
+    edges = [compiler.edge(a, b) for a, b in zip(order, order[1:])]
+    workflow = {"kind": "recording", "nodes": nodes, "edges": edges}
+    return {"kind": "recording", "workflow": workflow, "order": order, "skill_lock": locks,
+            "policy_version": "sandbox@1", "without_llm": True, "required_permissions": [],
+            "decision_model": "sheet@1", "query": query}
+
+
+def executable(compiled, catalog, edit=None):
+    """Use the Factory graph runner with the sandbox's bounded table operators."""
+    nodes = {n["id"]: n for n in compiled["workflow"]["nodes"]}
+    parents = {e["target"]: e["source"] for e in compiled["workflow"]["edges"]}
+    source = nodes[compiled["order"][0]]["args"][0]
+
+    def run_step(release, key, values, snapshot):
+        node, batch = nodes[key], snapshot["batch"]
+        if node["skill"] == "read":
+            sheet = read(catalog, source, batch)
+            return (sheet.with_value(edit) if edit else sheet).view()
+        sheet = Sheet(**values[parents[key]])
+        if node["skill"] == "output":
+            return sheet.view()
+        if "release" in node:
+            meta, graph = resolve(release["query"])
+            ensure((meta["release"], meta["digest"]) == (node["release"], node["digest"]), "RELEASE_DRIFT")
+            alias = node["args"][-1]
+            # A batch is a projection over independent orders, never a sequence of ledger writes.
+            rows = []
+            for row in sheet.rows:
+                msg = {k: row[k] for k in ("invoice", "code", "billed")}
+                run = run_invoice(graph, meta, msg, sheet.rows, [], uuid4().hex)
+                result = run["updates"].get("row")
+                ensure(result, "RECONCILIATION_STOPPED")
+                rows.append(row | {alias: result["delta"]})
+            return Sheet(sheet.fields | {alias: "number"}, rows).view()
+        step = Operation(skill=node["skill"], args=node["args"])
+        return apply_step(catalog, source, sheet, step, batch).view()
+
+    return graphs.compiled_graph(compiled, runner=run_step).compile()
+
+
+def test_program(spec: dict, catalog: dict, compiled: dict) -> dict:
+    program = Program.model_validate(spec["program"])
+    runtime = executable(compiled, catalog)
+    sample = runtime.invoke({"source": {"batch": "sample"}})["result"]
+    changed = runtime.invoke({"source": {"batch": "changed"}})["result"]
     checks = {
         "pins": compile_sheet(catalog, program) == spec,
         "replay": sample == execute(catalog, program).view(),
@@ -61,67 +102,67 @@ def test_program(spec: dict, catalog: dict) -> dict:
             "changed": changed["rows"], "digest": digest([sample, changed])}
 
 
-def departments(events, checkpoint):
-    graph = StateGraph(BuildState)
+class RecordingQuery(Job):
+    """An ephemeral project uses the same Iris through Jude nodes as on-prem Query."""
 
-    def add(name, **tasks):
-        graph.add_node(name, DepartmentAgent(name, tasks, events, events))
-
-    def test(state):
-        if state["artifacts"]["Nova"]["value"] != state["compiled"]:
-            raise Conflict
-        return test_program(state["compiled"], events.catalog)
-
-    def release(state):
-        spec = state["compiled"]
-        if (not state["artifacts"]["Zara"]["value"]["passed"]
-                or state["answer"] != {"decision": "APPROVE", "digest": spec["digest"]}):
-            raise Conflict
-        return {"digest": spec["digest"], "mode": "sandbox", "tests": state["artifacts"]["Theo"]["checksum"]}
-
-    add("product_business", Iris=lambda s: {"demonstration": s["job"]["trace"]},
-        Ava=lambda s: {"requirements": s["artifacts"]["Iris"]["checksum"], "batches": ["sample", "changed"]})
-    add("architecture", Owen=lambda s: {"sources": s["compiled"]["bindings"], "paths": s["compiled"]["paths"]},
-        Atlas=lambda s: {"decision": "COMPOSE", "nodes": s["compiled"]["nodes"],
-                         "contract": s["artifacts"]["Owen"]["checksum"]})
-    add("engineering", Mia=lambda s: {"columns": s["compiled"]["columns"], "target": s["compiled"]["target"]},
-        Kai=lambda s: {"pins": [n["pin"] for n in s["artifacts"]["Atlas"]["value"]["nodes"]]},
-        Nova=lambda s: s["compiled"])
-    add("quality_risk", Theo=test,
-        Zara=lambda s: {"passed": s["artifacts"]["Theo"]["value"]["passed"]
-                        and s["compiled"]["target"] == "sandbox", "external_writes": 0})
-    add("operations", Jude=release)
-    return connect_departments(graph, checkpoint)
-
-
-class TaughtJob(Job):
     def __init__(self, trace: dict, spec: dict, catalog: dict):
         self.catalog = catalog
-        self.start(trace, spec, departments)
+        self.start(trace, spec, compile_query(spec, catalog), {"target": "sandbox", "bindings": spec["bindings"]},
+                   trace.get("evidence", []))
+
+    def contract(self):
+        return {"sources": self.spec["bindings"], "paths": self.spec["paths"], "fields": self.spec["columns"]}
+
+    def acceptance(self):
+        return {"cases": ["sample", "changed"], "forbid": ["external writes"]}
+
+    def verify_assembly(self, compiled):
+        current = self.pin(self.spec, compile_query(self.spec, self.catalog))
+        if self.spec["target"] != "sandbox" or current != compiled:
+            raise Conflict
+
+    def test(self, compiled):
+        self.verify_assembly(compiled)
+        return test_program(self.spec, self.catalog, compiled)
 
     def verify(self, catalog):
         try:
-            current = compile_sheet(catalog, Program.model_validate(self.spec["program"]))
+            current = compile_query(self.spec, catalog)
         except ValueError:
             raise Conflict from None
-        if self.spec != current:
+        if self.pin(self.spec, current) != self.compiled:
             raise Conflict
         self.catalog = catalog
 
+    def view(self):
+        result = super().view()
+        node = self.compiled["workflow"]["nodes"][1]
+        if "release" in node:
+            steps = replay_steps(Program.model_validate(self.spec["program"]))
+            meta, _ = resolve(self.compiled["query"])
+            result["factory"] = meta | {"recipe": steps}
+        return result
+
     def run_batch(self, batch: str, edit: Edit | None = None) -> dict:
-        if self.phase not in ("TESTED", "APPROVED", "APPLIED"):
-            raise Conflict
-        program = Program.model_validate(self.spec["program"])
-        rows = executable(program, self.catalog, edit).invoke({"batch": batch})["sheet"]["rows"]
+        self.verify_run()
+        graph = executable(self.compiled, self.catalog, edit)
+        rows = graph.invoke({"source": {"batch": batch}})["result"]["rows"]
         return self.record(batch, rows, edit.model_dump() if edit else None)
 
 
 class SheetWorkshop:
+    def invoice(self, catalog, steps, message, pinned):
+        meta, graph = resolve(ledger_query(steps))
+        if pinned and (meta["release"] != pinned["release"] or meta["digest"] != pinned["digest"]):
+            raise Conflict
+        output = run_invoice(graph, meta, message.model_dump(), catalog["tables"]["orders"]["rows"], [], uuid4().hex)
+        ensure("row" in output["updates"], "UNKNOWN_ORDER")
+        return [output["updates"]["row"]]
+
     def execute(self, catalog: dict, program: Program, batch: str, edit: Edit | None) -> list[dict]:
-        return executable(program, catalog, edit).invoke({"batch": batch})["sheet"]["rows"]
+        compiled = compile_query(compile_sheet(catalog, program), catalog)
+        graph = executable(compiled, catalog, edit)
+        return graph.invoke({"source": {"batch": batch}})["result"]["rows"]
 
-    def run(self, catalog: dict, program: Program, edit: Edit) -> list[dict]:
-        return self.execute(catalog, program, "sample", edit)
-
-    def build(self, trace: dict, spec: dict, catalog: dict) -> TaughtJob:
-        return TaughtJob(trace, spec, catalog)
+    def build(self, trace: dict, spec: dict, catalog: dict) -> RecordingQuery:
+        return RecordingQuery(trace, spec, catalog)

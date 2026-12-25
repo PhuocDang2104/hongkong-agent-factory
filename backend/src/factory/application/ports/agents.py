@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from factory.domain.sheets import Edit, Program
+from factory.domain.workspace import Message, Step
 
 
 class Library(Protocol):
@@ -13,4 +14,5 @@ class Library(Protocol):
 
 
 class BatchRunner(Protocol):
+    def invoice(self, catalog: dict, steps: list[Step], message: Message, pinned: dict | None) -> list[dict]: ...
     def execute(self, catalog: dict, program: Program, batch: str, edit: Edit | None) -> list[dict]: ...

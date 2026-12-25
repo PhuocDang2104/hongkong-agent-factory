@@ -33,6 +33,8 @@ VNPT = (
     ("smartbotNotify", "SmartBot", "Notify", "notify", ("channel", "event"), "notification.draft"),
 )
 TITLES = {
+    "message": "Read sample message", "deduplicate": "Check posted invoices",
+    "lookup.po": "Match purchase order", "subtract": "Subtract amounts", "ledger.row": "Prepare sheet row",
     "discover": "Discover feeds", "fetch": "Fetch approved pages", "extract": "Extract article text",
     "compare": "Compare revisions", "verify": "Verify claims", "update": "Update knowledge",
     "gmail.draft": "Gmail draft", "telegram.draft": "Telegram draft", "ariba": "Read Ariba contract",

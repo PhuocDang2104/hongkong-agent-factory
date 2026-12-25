@@ -1,0 +1,75 @@
+.studio .recording-canvas.lr-app {
+  --ink: inherit;
+  --primary: var(--ink);
+  --contrast: #fff;
+  --border: var(--edge);
+  --muted: var(--sub);
+  --soft: var(--page);
+  --light: var(--surface2);
+  --shade: var(--surface2);
+  --card: var(--surface);
+  font: inherit;
+  color: inherit;
+  background: var(--page);
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 32px;
+}
+.recording-canvas > header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface);
+}
+.recording-canvas header span { flex: 1 }
+.studio .recording-canvas .lr-content {
+  margin: 24px auto;
+  width: min(880px, calc(100% - 40px));
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.studio .recording-canvas .lr-content :is(input,select,button:not(.lr-primary)),
+.studio .recording-canvas header button { background: var(--surface); color: inherit; border-color: var(--edge) }
+.studio.evening .recording-canvas.lr-app { --contrast: #151517; --green: #77cfab }
+.studio .recording-canvas .lr-primary, .studio .recording-thread a.primary {
+  background: var(--ink);
+  color: var(--contrast, var(--surface));
+  border-color: var(--ink);
+  text-decoration: none;
+}
+.studio .recording-canvas button.lr-primary:not(:disabled):hover,
+.studio .recording-thread a.primary:hover {
+  background: color-mix(in srgb, var(--ink) 85%, var(--surface));
+  border-color: transparent;
+}
+.studio .recording-canvas :is(.lr-findings,.lr-provenance,.lr-grid thead th,.lr-grid th:first-child,.lr-grid tbody tr:hover) {
+  background: var(--page);
+  color: var(--ink);
+}
+.studio .recording-canvas :is(.lr-grid,.lr-grid table) { background: var(--surface); color: var(--ink) }
+.studio .recording-canvas :is(.lr-grid th,.lr-grid td) { border-color: var(--edge) }
+.studio .recording-proof dl { margin: 12px 0 }
+.studio .recording-proof dt { font-weight: 560 }
+.studio .recording-proof dd { margin: 0 0 8px; font-size: 12px; color: var(--sub) }
+.studio .recording-thread li { align-items: baseline; margin-bottom: 8px }
+.studio .recording-thread li svg { flex-shrink: 0; align-self: center }
+.studio .recording-thread { padding: 16px; font-size: 14px; line-height: 1.6; display: block; overflow: auto }
+.recording-thread p { margin: 8px 0 18px; overflow-wrap: anywhere }
+.recording-thread .recording-brief { padding: 12px 16px; border-radius: 16px; background: var(--surface2) }
+.recording-thread ol { list-style: none; margin: 0 0 20px; padding: 0; color: var(--sub) }
+.recording-thread li, .recording-thread a, .recording-canvas a { display: flex; gap: 8px; align-items: center }
+.recording-thread a, .recording-canvas a { margin-top: 12px; width: fit-content }
+.recording-thread a:not(.primary), .recording-canvas a { color: inherit }
+.recording-thread button, .recording-thread a.primary { min-height: 40px; padding: 10px 16px }
+@media (max-width: 640px) {
+  .studio .recording-canvas .lr-content { width: calc(100% - 20px); margin: 12px auto }
+}

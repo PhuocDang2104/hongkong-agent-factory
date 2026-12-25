@@ -1,9 +1,11 @@
 """Shared design facts for read-only consultation and durable builds."""
 from .decision import DecisionModel
 
-TITLES = {"web": "Web Knowledge Monitor", "tracker": "Supplier Status Tracker",
+TITLES = {"ledger": "Invoice and PO reconciliation", "web": "Web Knowledge Monitor", "tracker": "Supplier Status Tracker",
           "nudger": "Next-Step Nudger", "documents": "Document Checklist"}
 CONTRACTS = {
+    "ledger": ("invoice", ["synthetic invoice message", "sample purchase orders", "posted invoice IDs"],
+               ["invoice", "code", "billed", "amount", "delta", "decision"], "match, difference, missing PO, duplicate"),
     "web": ("article_id", ["approved feeds", "canonical articles", "last successful baseline"],
             ["case_ref", "decision", "evidence_refs"], "changed, duplicate, conflict, source down"),
     "tracker": ("contract_id + supplier_id + risk_id", ["Ariba", "Risk", "Supplier", "Mail"],
