@@ -106,7 +106,6 @@ body.in-bank header::before{content:"";pointer-events:none;position:absolute;z-i
 html[lang=vi] .bank h2{line-height:1.08}
 header .languages button{height:100%;font-size:.95em;transition:background .32s,box-shadow .32s}
 header .languages button[aria-pressed=false]{color:#636875}
-html[lang=vi] body:where(.signin-page),html[lang=vi] :where(.signin-page) :is(button,select,a){font-family:Arial,sans-serif}
 html[lang=vi] .pillars h3{line-height:1.16;letter-spacing:-.032em}
 html[lang=vi] .node{font-size:1.52cqw}
 html[lang=vi] .caption p{width:28em}

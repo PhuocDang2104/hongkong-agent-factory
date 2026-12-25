@@ -9,6 +9,8 @@ const googleLibrary = `window.google = { accounts: { id: {
     if (!this.options.client_id.endsWith('.apps.googleusercontent.com') || !this.options.nonce) throw Error('No challenge')
     const button = document.createElement('button')
     button.type = 'button'
+    button.dataset.size = options.size
+    button.dataset.logo = options.logo_alignment
     button.style.width = options.width + 'px'
     button.textContent = options.locale === 'vi' ? 'Google mô phỏng' : 'Synthetic Google'
     button.onclick = () => this.options.callback({ credential: 'synthetic' })
@@ -75,10 +77,13 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await expect(page.locator('#password')).toHaveAttribute('type', 'text')
   await page.getByRole('button', { name: 'Hide password' }).press('Enter')
   await expect(page.locator('#password')).toHaveAttribute('type', 'password')
+  const startGoogle = page.getByRole('button', { name: 'Sign in with Google' })
+  await expect(startGoogle).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Restore demo' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/landing/privacy.html')
+  await startGoogle.click()
   const google = page.getByRole('button', { name: 'Synthetic Google' })
   await expect(google).toBeVisible()
-  await expect(page.locator('#google-placeholder')).toBeHidden()
-  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/landing/privacy.html')
   // A 401 also proves that the server could read Google's public keys. Without them it returns 503.
   const [rejected] = await Promise.all([
     page.waitForResponse(r => r.url() === url + '/api/v1/studio/google' && r.request().method() === 'POST'),
@@ -86,7 +91,8 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   ])
   expect(rejected.status()).toBe(401)
   await expect(page.getByRole('alert')).toContainText('Google sign-in did not finish')
-  await expect(google).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(startGoogle).toBeEnabled()
   const microsoft = page.getByRole('button', { name: 'Sign in with Microsoft' })
   await expect(microsoft).toBeDisabled()
   await expect(microsoft).toHaveAccessibleDescription('Coming soon')
@@ -497,17 +503,39 @@ test('Google sign-in opens the shared demo workspace under the verified name', a
     await route.fulfill({ response, json: { username: 'an.tm@acb.example', name: 'Alex Sample' } })
   })
   await page.goto(url + '/login?lang=vi')
+  const start = page.locator('#google-start')
+  const microsoft = page.getByRole('button', { name: 'Đăng nhập bằng Microsoft' })
+  for (const provider of [start, microsoft]) {
+    await expect(provider).toHaveCSS('font-family', /Inter Variable/)
+    await expect(provider).toHaveCSS('height', '40px')
+  }
+  await expect(microsoft).toBeDisabled()
+  await expect(start).toBeEnabled()
+  await shot(page, 'google-login-mobile')
+  await start.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Tiếp tục vào ATOMS' })).toBeVisible()
   const google = page.locator('#google-button button')
   await expect(google).toHaveText('Google mô phỏng')
+  // Large buttons may put the user's avatar on the left and move the Google logo to the right.
+  await expect(google).toHaveAttribute('data-size', 'medium')
+  await expect(google).toHaveAttribute('data-logo', 'left')
+  await expect(page.locator('#google-button')).toHaveCSS('height', '32px')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await shot(page, 'google-login-mobile')
-  const fits = () => google.evaluate(el => el.offsetWidth === Math.min(400, el.parentElement!.clientWidth))
+  await shot(page, 'google-confirm-mobile')
+  const fits = () => google.evaluate(el => el.getBoundingClientRect().width === Math.min(400, el.parentElement!.clientWidth))
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect.poll(fits).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(start).toBeFocused()
   await page.getByRole('button', { name: 'English' }).click()
+  await shot(page, 'google-login')
+  await start.click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await start.click()
   await expect(google).toHaveText('Synthetic Google')
   await expect(google).toHaveCount(1)
-  await shot(page, 'google-login')
+  await shot(page, 'google-confirm')
   await google.press('Enter')
   await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
   await page.goto(url + '/?view=settings&lang=en')

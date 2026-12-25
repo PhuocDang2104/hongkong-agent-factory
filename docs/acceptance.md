@@ -7,6 +7,12 @@
 - Trước mỗi lần build, máy chủ tự xóa image cũ của ATOMS, giữ bản đang chạy, bản để quay lui và bản của các môi trường khác. Xem [quy tắc dọn](runbooks/gcp.md#dọn-image-cũ).
 - Các bộ kiểm thử vẫn chạy được bằng tay. Xem [runbook](runbooks/gcp.md#kiem-thu-thu-cong).
 
+## Đăng nhập bằng Google · Kiểm tra local 25/12/2026
+
+- Biểu mẫu công khai dùng Inter ở cả hai ngôn ngữ. Hai nút cao 40 px, căn giữa chữ và đặt logo bên trái. Microsoft vẫn có nhãn “Sắp có”. Đã bỏ nút “Điền lại tài khoản demo” và hướng dẫn cũ khi nhập sai. Trang vẫn điền sẵn tài khoản mẫu.
+- Nút Google trên biểu mẫu mở hộp xác nhận. Bên trong là nút chính thức cỡ vừa của Google. Đã thử mã local trên trang `sslip.io` trong trình duyệt riêng ở 320, 390 và 1440 px, mở bằng Enter, đóng bằng Escape và kiểm tra tiêu điểm quay lại nút Google. Nút xác nhận mở cửa sổ đăng nhập của Google. Đã đóng cửa sổ trước khi chọn tài khoản.
+- Đã kiểm tra 108 trường hợp mô phỏng với 18 kích thước, hai ngôn ngữ và ba trạng thái Google. Đã thử đổi ngôn ngữ sau khi nhập sai, sửa mật khẩu để xóa cảnh báo và mở lại sau khi Google từ chối đăng nhập. TypeScript và ESLint đều đạt.
+
 ## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026
 
 - Dock trên laptop hiển thị Outlook, OneDrive, Teams, Excel và Word cùng ATOMS. Thẻ ứng dụng dùng PowerPoint, thẻ hoạt động dùng Outlook. Gợi ý trên laptop và sơ đồ workflow cùng hiển thị Outlook, Excel và Teams. ATOMS vẫn ở bước phê duyệt.

@@ -1,6 +1,6 @@
 import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
-import { demo, enterDemo } from '../src/features/studio/DemoAccount'
+import { demo, demoErrors, enterDemo } from '../src/features/studio/DemoAccount'
 import { setupGoogle, type Notice } from './google'
 
 export function setupLogin() {
@@ -76,13 +76,6 @@ export function setupLogin() {
   })
   drawGoogle = setupGoogle(form, () => language, report)
   reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
-  form.querySelector('#restore')!.addEventListener('click', () => {
-    username.value = username.defaultValue
-    password.value = demo.password
-    clearError()
-    showPassword(false)
-    form.querySelector<HTMLButtonElement>('[type="submit"]')!.focus({ preventScroll: true })
-  })
   form.addEventListener('input', clearError)
   form.addEventListener('submit', async event => {
     event.preventDefault()
@@ -93,7 +86,7 @@ export function setupLogin() {
     try {
       // The standalone preview has only local fixtures. enterDemo validates the demo credentials.
       if (import.meta.env.MODE === 'standalone' || await signIn(user, key)) error = enterDemo(user, key)
-      else error = {en:'Incorrect details. Select Restore demo.', vi:'Sai thông tin. Chọn “Điền lại tài khoản demo”.', field:'password'}
+      else error = { ...demoErrors.invalid, field: 'password' }
     } catch {
       error = {en:'Cannot reach Studio. Please try again.', vi:'Không kết nối được Studio. Vui lòng thử lại.'}
     } finally { submit.disabled = false }

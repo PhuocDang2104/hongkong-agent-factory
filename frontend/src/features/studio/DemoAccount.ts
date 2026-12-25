@@ -9,10 +9,10 @@ export function arrivalLink(vi: boolean) {
   const path = privateWorkspace ? '/?view=building' : '/?view=agents&intro=1'
   return vi ? path + '&lang=vi' : path
 }
-const demoErrors = {
+export const demoErrors = {
   invalid: {
-    en: 'Incorrect details. Select Restore demo.',
-    vi: 'Sai thông tin. Chọn “Điền lại tài khoản demo”.',
+    en: 'Incorrect username or password.',
+    vi: 'Sai tên đăng nhập hoặc mật khẩu.',
   },
   storage: {
     en: 'Allow site data in your browser, then try again.',
