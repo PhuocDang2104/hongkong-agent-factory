@@ -13,6 +13,9 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, training_message, validated
+from factory.application.services.skill_registry import registry
+from factory.application.services.workflow_assistant import mask as project_mask
+from factory.domain.projects import TableDesign
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
@@ -77,6 +80,7 @@ def context(request: Chat, catalog, draft, job, visible):
         turns.append(turn)
     return {
         "discovery": view.discovery,
+        **({"skills": registry(catalog, request.input_reports)} if view.discovery else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -131,7 +135,8 @@ def preview_plan(catalog, proposal, old, message):
 
 
 class Tools:
-    def __init__(self, catalog, draft, visible, data, sources):
+    def __init__(self, catalog, draft, visible, data, sources, tables):
+        self.tables = tables
         self.catalog, self.draft, self.visible = catalog, draft, visible
         self.data, self.sources = data, sources
         self.plan = self.note = self.discovery = None
@@ -174,15 +179,31 @@ class Tools:
             ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
             self.note = note.model_dump()
             return {"awaiting_user_button": True, "preference": self.note}
-        if name == "prepare_query" and self.data["discovery"]:
+        if name in ("prepare_query", "prepare_table") and self.data["discovery"]:
+            args = args.copy()
+            design = None
+            if name == "prepare_table":
+                design = TableDesign.model_validate(args.pop("design"))
+                ensure(not {"stage", "choices"}.intersection(args), "INVALID_TABLE_OFFER")
+                args.update(stage="ready", choices=[])
+            if args.get("stage") == "ready" and args.get("brief") == "$request":
+                args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
             # Only a person's explicit click can pass the reviewed brief to a new Query session.
             # Never forward contacts, credentials or external destinations in a handoff or chip.
-            for value in (turn.brief, *turn.choices):
+            texts = [turn.brief, *turn.choices]
+            if design:
+                texts.extend([design.title, *(v for step in design.steps for v in step.args)])
+            for value in texts:
                 clean = training_message(value, self.catalog)
                 ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
                        "PRIVATE_BRIEF")
-            self.discovery = turn.model_dump(exclude={"reply"})
+            offer = turn.model_dump(exclude={"reply"})
+            if design:
+                offer["brief"] = project_mask(turn.brief)
+                review = self.tables.prepare(self.catalog, design, offer["brief"], self.data["language"])
+                offer["review"] = review.preview()
+            self.discovery = offer
             return {"reply": turn.reply}
         if name == "propose_workflow" and not self.data["discovery"]:
             proposed = Preview.model_validate(args)
@@ -206,7 +227,8 @@ class Pending:
 
 class Conversation:
     def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources,
-                 agents: SavedAgents | None = None):
+                 agents: SavedAgents | None = None, tables=None):
+        self.tables = tables
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
         self.pending = OrderedDict()
@@ -246,7 +268,7 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
-            tools = Tools(catalog, draft, visible, data, self.sources)
+            tools = Tools(catalog, draft, visible, data, self.sources, self.tables)
             answer = learning.provider(self.model.reply, data, tools.invoke)
             if saved:
                 current = self.agents.get(session, request.view.saved, receipt)

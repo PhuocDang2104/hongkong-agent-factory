@@ -41,6 +41,7 @@ export type Settings = {
   clock: string
 }
 export type Receipt = {
+  sheet?:import('./assistant/tableProject').SheetOutput
   table?:ReportTable
   at: number
   status?: 'COMPLETED' | 'FAILED' | 'REVIEW' | 'REJECTED'
@@ -146,7 +147,7 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: desk.session.versions.at(-1)?.policy || needsInput(desk.session.skills) ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+      action: desk.session.versions[desk.version-1]?.factory?.table || desk.session.versions.at(-1)?.policy || needsInput(desk.session.skills) ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
         desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
@@ -263,7 +264,7 @@ export function configure(
   if (!desk) throw Error('Agent unavailable. Reopen the agent list.')
   const old = records[id] ?? initialRecord(desk)
   if (old.pendingReview) throw Error('Resolve the pending approval before changing settings.')
-  if (needsInput(desk.session.skills) && (settings.frequency!=='off'||settings.next||settings.action!=='report'))
+  if ((desk.session.versions[desk.version-1]?.factory?.table || needsInput(desk.session.skills)) && (settings.frequency!=='off'||settings.next||settings.action!=='report'))
     throw Error('This report needs fresh input. Run it manually on Canvas.')
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (

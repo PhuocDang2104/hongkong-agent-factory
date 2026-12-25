@@ -6,6 +6,7 @@ import re
 from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
+from factory.domain.projects import BRIEF_LIMIT, TableApproval
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 
@@ -43,7 +44,7 @@ class Bundle(Model):
 
 
 class NodeData(Model):
-    skill: Native | Literal["operation", "output", "recipe", "context"]
+    skill: Native | Literal["operation", "output", "recipe", "context", "tableStep"]
     recipe: Recipe | None = None
     label: str | None = None
     text: Content | None = None
@@ -195,13 +196,15 @@ class Intake(Model):
     kind: Literal["policy", "fields", "proposal"]
     spec: Definition | None = None
     skills: list[Native] | None = Field(None, max_length=16)
-    request: str = Field(min_length=1, max_length=700)
+    request: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     lang: Literal["vi", "en"]
     codes: PolicyCodes | None = None
     depth: Depth | None = None
 
 
 class FactoryDraft(Model):
+    table: TableApproval | None = None
+    language: Literal["vi", "en"] | None = None
     id: Key
     digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     phase: Literal["TESTED"]
@@ -295,7 +298,19 @@ class Desk(Model):
     seen: list[str] = Field(max_length=300)
 
 
+class IncompleteRow(Model):
+    row: dict[Name, str | int | float | None]
+    missing: list[Name] = Field(max_length=18)
+
+
+class SheetOutput(Model):
+    columns: list[Name] = Field(max_length=14)
+    rows: list[dict[Name, str | int | float | None]] = Field(max_length=1000)
+    exceptions: list[IncompleteRow] = Field(max_length=1000)
+
+
 class Receipt(Model):
+    sheet: SheetOutput | None = None
     table: ReportTable | None = None
     at: int = Field(gt=0, le=8640000000000000)
     version: int = Field(gt=0)

@@ -22,7 +22,7 @@ const notices = new Map([
   ['Open an agent and select Run. In Activity, expand a run to see its time, status and output.', 'Mở agent và chọn Chạy. Trong Hoạt động, mở một lần chạy để xem thời gian, trạng thái và kết quả.'],
   ['Try “Add a priority field”, “Switch to a board”, “Add fields: Owner, Deadline:date” or “Change the theme to teal”. Type /settings to fine-tune types and modules.', 'Thử “Thêm trường ưu tiên” hoặc “Chuyển sang bảng trạng thái”. Bạn cũng có thể chọn `/settings` để sửa từng trường.'],
   ['Signed-in users share agents, Query and Activity on the same account. Guest sessions and downloaded tools keep their data on this device.', 'Người dùng chung tài khoản chia sẻ agent, Query và Hoạt động. Dữ liệu khách và công cụ tải xuống được lưu trên máy này.'],
-  ['Enter a request of up to 700 characters.', 'Nhập yêu cầu dài tối đa 700 ký tự.'],
+  ['Enter a request of up to 16,000 characters.', 'Nhập yêu cầu dài tối đa 16.000 ký tự.'],
   ['Describe what you want to automate. The factory will choose the steps for you.', 'Mô tả việc bạn muốn tự động hóa. Factory sẽ chọn các bước phù hợp.'],
   ['This builder runs workflows on local sample data. Connected services, authentication and live deployments are unavailable. You can add a field to track the information manually.', 'Workflow chạy trên dữ liệu mẫu tại máy. Bản demo chưa hỗ trợ kết nối dịch vụ, xác thực hay triển khai thực tế. Bạn có thể thêm trường để theo dõi thủ công.'],
   ['I did not change this version. Try “Add fields: Budget:number, Owner”, “Rename to Release tracker”, “Use a board” or type /settings.', 'Chưa có thay đổi. Thử “Thêm trường ưu tiên” hoặc chọn `/settings`.'],

@@ -25,6 +25,8 @@ from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
 from factory.domain.workspace import Check, PlanInput
 from factory.application.services.supplier_demo import DemoAction, Locale, SupplierDemo
+from factory.application.services.skill_registry import registry
+from factory.domain.projects import TableRun
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -72,7 +74,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 315_000, "/api/pa/learn/project/chat": 48_000,
+        limit = {"/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
+                 "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
@@ -258,6 +261,16 @@ def chat(session: Session, body: Chat):
 @app.post("/api/pa/learn/project")
 def build_project(session: Session, body: Brief):
     return projects.build(session, body)
+
+
+@app.get("/api/pa/learn/skills")
+def skill_registry(session: Session, input_reports: bool = False):
+    return registry(learning.catalog(), input_reports)
+
+
+@app.post("/api/pa/learn/project/run")
+def run_project(session: Session, body: TableRun):
+    return projects.run_table(session, body)
 
 
 @app.post("/api/pa/learn/project/chat")

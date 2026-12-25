@@ -204,7 +204,18 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * The home page opts into discovery with `view.page="assistant"` and `view.discovery=true`.
   The response and each history entry may carry `discovery`. A clarify turn has up to three
   short suggested replies and an empty brief. A ready turn contains a single plain-text brief
-  of up to 700 characters and no choices. Free conversation has no discovery action.
+  with no choices. The text and the Canvas goal share a 16,000 character transport guard.
+  The complete reviewed brief travels with the project. Neither a title nor a truncated
+  version is used to compile it. Free conversation has no discovery action.
+* GET /api/pa/learn/skills lists business playbooks and executable steps available for
+  the training catalog. Studio line filters and numeric table filters have separate IDs.
+  A table proposal also carries a typed program, required fields, sandbox counts and
+  a digest of the brief, skill, program and bindings. Required fields are checked before
+  any arithmetic. Missing rows are reported separately. Zero is present.
+* Only the reviewed program may be built. Text edits require another preview. The
+  project endpoint revalidates the digest, runs the Factory checks, then returns a
+  TESTED graph. POST /api/pa/learn/project/run rebinds to the current synthetic edition
+  and verifies the tested digest before executing. This path cannot write to connectors.
   This mode can read examples and discuss options, but cannot install a Recorder draft.
 * Create agent submits the reviewed, masked brief to `POST /api/pa/learn/project` with
   a project UUID, locale and supported input modes. The shared Factory build graph checks
@@ -226,6 +237,11 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   conversation and the visible review selection. Match draft and job revisions before reading
   a preview. Resolve results on the server from the selected batch or the matching run, never
   from client-supplied rows. Unsaved edits do not represent executed results.
+* The browser keeps up to 200 turns per private thread. Pip uses the latest 48 exchanges
+  or 96 project messages within a 900,000 byte serialized history budget, newest first
+  when selecting whole entries, chronological when sending. A Responses call can generate
+  12,000 tokens. A chat turn permits 12 sequential tools plus a final answer within 285 s.
+  Canvas uses one structured edit response. Approval gates and demo isolation are unchanged.
 * Use bounded function calls to read the training graph, apply typed sheet operators without
   writing, read an internal connector sample or inspect results. No network destination,
   credentials, SQL, DOM selectors, raw recordings or arbitrary tools from the model.

@@ -13,6 +13,8 @@ import {
   type SkillSet, type Tool,
 } from './skillCatalog'
 import { Glyph, SkillForm } from './SkillShelf'
+import { RegistryView } from './assistant/RegistryView'
+import { paQueryEnabled } from './deployment'
 import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
 import { isVnpt } from './vnptSkills'
@@ -269,6 +271,7 @@ export function SkillLibrary({ work, openQuery, search, clear }: Props) {
             </button>
           ))}
         </div>
+        {paQueryEnabled&&group==='All'&&!query&&<RegistryView/>}
         {renderGroup('VNPT')}
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
         {sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>

@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Pip, kỹ năng nghiệp vụ và Factory trên 8104 · 26/12/2026
+
+- Nhánh `codex/pip-business-skills`, nền `83354e2`. Đã dựng và chạy trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Web, API và Recorder của `vnpt-factory-test` dùng bản thử `b5d19bab23072330cb725eada7a2779263b6b6aff4914f3ad4c702d7eee67c25`. Giữ nguyên DB và danh mục mẫu. Cổng SSH 8104 trả 200, API lưu agent riêng trả 404, yêu cầu ghi khác origin trả 403. Không phát hành production.
+- Phiên khách thấy 3 hướng dẫn nghiệp vụ, 28 kỹ năng Studio và 11 bước bảng, gồm đọc nguồn, tách dòng thiếu và trả kết quả. Hai phép lọc của Studio và bảng có hợp đồng riêng. Pip lập chương trình có kiểu, chạy thử trên hai bộ mẫu, người dùng duyệt rồi Factory kiểm tra và trả bản nháp `TESTED`. Mỗi lần chạy kiểm tra lại chương trình và danh mục. Thay đổi logic của chương trình bảng cần xem trước và kiểm thử lại. Phạm vi là bộ xử lý đã đăng ký, chưa có cơ chế sinh mã thực thi mới.
+- Chromium trên 8104 với Sol thật, dùng phiên riêng và dữ liệu giả. Yêu cầu đối chiếu 445 ký tự được giữ nguyên. Trước khi duyệt, sửa nội dung đổi nút thành **Kiểm thử lại**. Chạy trên Canvas và tải lại rồi chạy lần nữa đều trả đúng 1 dòng trong 6 dòng. PO-008 và HD-008 có tổng hóa đơn 240.080.000 VND, giá trị PO 240.000.000 VND và chênh lệch +80.000 VND. Không có dòng thiếu trong bộ mẫu gốc. Hỏi Pip trên Canvas về dữ liệu thiếu nhận đúng giải thích, không tạo sửa đổi.
+- Ca tiếng Anh ở 390 px giữ trọn 837 ký tự, lọc thời gian xác nhận trên 15 phút và sắp xếp theo chỉ dẫn cuối. Kết quả 25 rồi 17 phút. Ca nhập tay tiếp tục đi qua bộ lập kế hoạch Studio với bản yêu cầu đã chỉnh dài 911 ký tự. Không ghi nhận lỗi JavaScript ở ba ca. Có dùng bàn phím và chế độ giảm chuyển động.
+- Sol nhận 48 cặp hội thoại mẫu, nhớ mã ở cặp đầu và trả lời đến dấu kết thúc với 3.604 token đầu ra, 10.599 ký tự. Bài thử mô phỏng kiểm tra 12 lượt gọi công cụ nối tiếp rồi trả lời. Lịch sử chọn tối đa 48 cặp hoặc 96 tin nhắn Canvas trong 900.000 byte. Brief tối đa 16.000 ký tự.
+- Đạt 358 bài backend (unit, contract và Recorder), 371 Vitest, Ruff, ESLint cho nhóm tệp liên quan, TypeScript và build. Kiểm thử trên bản sao trong bộ nhớ tách riêng cả hai trường hợp thiếu tiền, giữ giá trị 0, từ chối bản duyệt cũ và phiên bản skill thay đổi. Bằng chứng ngoài Git ở `evidence/workspace-public/b5d19bab23072330cb725eada7a2779263b6b6aff4914f3ad4c702d7eee67c25/{invoice-final,long-final,classic-final}` và `qa/workspace-public-biz-long-model.log`.
+
 ## Bộ nhớ và thời gian mở Office 3D · 26/12/2026
 
 - 23 tệp cảnh dùng chung được định phiên bản theo nội dung, cùng tệp `AgentOffice` dùng cache trình duyệt một năm. Trang HTML, đường dẫn tĩnh không có phiên bản, lỗi và API vẫn xác thực lại. Mở Agents 3D khởi tải nội thất song song với mã dựng cảnh. Mở 2D hay chỉ xem tòa nhà không tải tệp nội thất.

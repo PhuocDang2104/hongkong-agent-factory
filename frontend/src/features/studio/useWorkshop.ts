@@ -517,11 +517,11 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (!account && !run.revision && (fromPA || pending?.kind==='proposal')) {
       // Guest Query previews a local definition. It has no access to shared Studio data.
       // The local composer reads one short message. A longer brief starts with its goal and steps.
-      const plan = query(prompt.slice(0,700),pending?.spec)
+      const plan = query(prompt,pending?.spec)
       if (!plan.draft) return clarify(plan.text,pending)
       return clarify(t('Đây là bản xem trước trên dữ liệu mẫu. Bạn muốn đổi gì trước khi tạo agent?',
         'Here is a local preview with sample data. Would you like to change anything before building?'),
-        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt.slice(0,700),spec:plan.draft})
+        {kind:'proposal',lang:vi?'vi':'en',request:pending?.request??prompt,spec:plan.draft})
     }
     const launching = policyRequest(prompt) && (!run.revision || fresh || start)
     const revise = current && /^(?:doi|chi lay|chi giu|chuyen|cap nhat|thay doi|change|switch|use|only|include|exclude)\b/.test(key)
@@ -659,7 +659,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const submitted = useRef(false)
   useEffect(()=>{
     if(!pipBuild?.turn||!pipBuild.brief)return
-    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn}
+    const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn,approval:pipBuild.approval}
     const {id,turn}=request
     const key=conversationKey()
     const controller=new AbortController()

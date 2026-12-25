@@ -171,13 +171,15 @@ def pa_conversation(learning, agents=None):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation
     from .application.services.conversation import Conversation
-    return Conversation(learning, SolConversation(), HttpSources(), agents)
+    from .sovereign.table_projects import TableProject
+    return Conversation(learning, SolConversation(), HttpSources(), agents, TableProject)
 
 
 def pip_projects(learning):
     from .application.services.pip_projects import PipProjects
     from .sovereign.studio import StudioProject
-    return PipProjects(learning, workflow_advisor(), StudioProject)
+    from .sovereign.table_projects import TableProject
+    return PipProjects(learning, workflow_advisor(), StudioProject, TableProject)
 
 
 def browser_agents(learning):

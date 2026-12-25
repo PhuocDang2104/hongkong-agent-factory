@@ -4,8 +4,11 @@ import re
 from time import monotonic
 
 from factory.application.ports.studio import Column, Definition, Intake
-from factory.application.services.discovery import SKILL_GUIDE, SKILLS, consultation
+from factory.adapters.business_skills import playbooks
+from factory.application.services.discovery import consultation
+from factory.application.services.skill_registry import SKILLS, studio_skills
 from factory.application.services.workflow_assistant import mask
+from factory.domain.projects import PIP_REPLY_CHARS
 from factory.sovereign.decision import normalize
 from factory.sovereign.departments import DEPARTMENTS
 from factory.sovereign.design import CONTRACTS
@@ -100,9 +103,11 @@ POLICY = tool("plan_policy", "Clarify scope or propose an HTML policy brief. Use
               reply=STRING, lang=choice(["en", "vi"]), goal=STRING, codes=many(STRING),
               depth=choice(["brief", "checklist", "detail", "unspecified"]))
 
-BUILD = tool("build_project", "Compile the reviewed brief into one Studio draft.",
-             **DRAFT["parameters"]["properties"], keywords=STRING, limit=STRING,
-             platform=choice(["board", "x", "facebook", "linkedin", "social"]))
+def build_tool(available):
+    fields = DRAFT["parameters"]["properties"] | {"skills": many(choice(available))}
+    return tool("build_project", "Compile the reviewed brief into one Studio draft.",
+                **fields, keywords=STRING, limit=STRING,
+                platform=choice(["board", "x", "facebook", "linkedin", "social"]))
 
 PROJECT = """You are Pip in ATOMS. The user has just selected Create agent on their reviewed brief.
 Use build_project once for a feasible Studio workflow. Do not ask for confirmation again.
@@ -144,12 +149,10 @@ Never say it has already run."""
 
 
 def plan_project(brief, language, input_reports, complete):
-    available = dict(SKILL_GUIDE)
-    if not input_reports:
-        for key in ("imageInput", "textInput", "tableReport"):
-            available.pop(key)
-    data = complete({"brief": mask(brief), "language": language, "available_skills": available},
-                    PROJECT, [BUILD], 30)
+    available = studio_skills(input_reports)
+    data = complete({"brief": mask(brief), "language": language, "available_skills": available,
+                     "business_skill": playbooks()["studio-workflow"]["description"]},
+                    PROJECT, [build_tool(available)], 120)
     if data["status"] != "completed":
         raise ValueError("Incomplete plan")
     calls = [item for item in data["output"] if item["type"] == "function_call"]
@@ -157,14 +160,14 @@ def plan_project(brief, language, input_reports, complete):
         reply = " ".join(p["text"] for item in data["output"] for p in item.get("content", [])
                          if p["type"] == "output_text").strip()
         if reply:
-            return {"reply": mask(reply[:800])}
+            return {"reply": mask(reply[:PIP_REPLY_CHARS])}
     if len(calls) != 1 or calls[0]["name"] != "build_project":
         raise ValueError("Expected a single build plan")
     args = json.loads(calls[0]["arguments"])
     if not set(args["skills"]) <= available.keys():
         raise ValueError("Unavailable skill")
     draft = intake("propose_draft", args, {"selected_skills": []})
-    return {"spec": draft.spec.model_dump(), "skills": draft.skills, "reply": mask(args["reply"][:800]),
+    return {"spec": draft.spec.model_dump(), "skills": draft.skills, "reply": mask(args["reply"][:PIP_REPLY_CHARS]),
             "keywords": mask(args["keywords"].strip()), "limit": args["limit"].strip(),
             "platform": args.get("platform", "board")}
 
@@ -192,7 +195,7 @@ def project_title(value: str, language: str) -> str:
 
 
 def intake(name, args, context):
-    common = {"request": mask(args["goal"].strip())[:700], "lang": args["lang"]}
+    common = {"request": mask(args["goal"].strip()), "lang": args["lang"]}
     if name == "plan_policy":
         codes = list(dict.fromkeys(args["codes"]))
         if not set(codes) <= {p["code"] for p in context["workspace"]["policies"]}:
@@ -261,5 +264,5 @@ def discover(context, complete):
             text = "\n".join(p["text"] for item in output for p in item.get("content", [])
                              if p["type"] == "output_text")
         if text.strip():
-            return result | {"reply": mask(text.strip()[:8000])}
+            return result | {"reply": mask(text.strip()[:PIP_REPLY_CHARS])}
         return None

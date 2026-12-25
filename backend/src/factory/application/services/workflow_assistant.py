@@ -2,6 +2,7 @@
 import re
 from typing import Annotated, Literal
 
+from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
 
 from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfig
@@ -28,7 +29,7 @@ class CanvasOutline(Model):
 
 
 # A Mirror request lists every step, so the design conversation accepts more than a typed message.
-BRIEF = 4000
+BRIEF = BRIEF_LIMIT
 
 
 class Question(Model):
@@ -47,8 +48,6 @@ class Question(Model):
             self.proactive = True
         if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
             raise ValueError("Discovery has no canvas")
-        if self.mode != "discover" and len(self.prompt) > 700:
-            raise ValueError("Request is too long")
         if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
             raise ValueError("Suggestions require an open Proactive canvas")
         return self
@@ -129,8 +128,11 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
 
 def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
-    history = [{"speaker": row["role"], "message": mask(row["text"][:800])}
-               for row in session.get("messages", [])[-6:]]
+    # Pip sends its own scoped history. Keep the shared office Query scope unchanged.
+    local = question.desk == "local"
+    turns, chars = (PIP_EXCHANGES * 2, PIP_REPLY_CHARS) if local else (6, 800)
+    history = [{"speaker": row["role"], "message": mask(row["text"][:chars])}
+               for row in session.get("messages", [])[-turns:]]
     if question.mode == "scope":
         workflow = {"policy_library": [{k: p[k] for k in ("code", "title", "en", "owner", "terms")}
                                        for p in LIBRARIES[role]()["policies"]],
@@ -146,7 +148,7 @@ def context(question: Question, role: str, items: dict):
         record = items.get("desk:" + question.desk, {})
         graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
         workflow = {
-            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"][:700]),
+            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"]),
             "policy": revision.get("policy"),
             "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
             "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}

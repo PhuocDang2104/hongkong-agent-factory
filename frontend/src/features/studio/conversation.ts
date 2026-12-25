@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
-import {preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
+import {exchanges,recentHistory,replyChars} from './assistant/history'
+import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -140,12 +141,14 @@ export function watchChatExpiry(){
 }
 
 // Matches MESSAGE in domain/conversation.py.
-export const messageLimit = 4000
+export const messageLimit = briefLimit
 
 export function historyForModel(turns:ChatTurn[],discovery=false){
-  return turns.slice(-12).map(({user,reply,discovery:spec})=>({
-    user,assistant:reply.slice(0,2400),...(discovery&&spec?{discovery:spec}:{})
+  const history=turns.slice(-exchanges).map(({user,reply,discovery:spec})=>({
+    user,assistant:reply.slice(0,replyChars),
+    ...(discovery&&spec?{discovery:{stage:spec.stage,brief:spec.brief,choices:spec.choices}}:{})
   }))
+  return recentHistory(history,exchanges)
 }
 
 export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
@@ -221,7 +224,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     switchTo({...lib,selected:rest[0].id,threads:rest})
   }
   function change(turns:ChatTurn[],notes=lib.notes) {
-    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-40),updatedAt:Date.now()},
+    save({selected:thread.id,notes,threads:[{id:thread.id,turns:turns.slice(-200),updatedAt:Date.now()},
       ...lib.threads.filter(x=>x.id!==thread.id)]})
   }
   function remember(turn:ChatTurn,yes:boolean){
@@ -255,7 +258,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     const role=employeeSession()
     return command('chat',async signal=>{
       const answer=await request<Response>('learn/chat',{
-        message,locale:language,view:{...view,role:role?staff[role][language]:'',
+        message,locale:language,...(view.discovery?{input_reports:!!role}:{}),view:{...view,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history:historyForModel(turns,view.discovery),
       },signal)
@@ -270,9 +273,9 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
       ||busy||abort.current||key!==conversationKey())return
     try{
-      const project=preparePipProject(thread.id,turn.id,brief)
+      const project=preparePipProject(thread.id,turn.id,brief,turn.discovery.review?.approval)
       change(turns.map(item=>item===turn?{...item,
-        discovery:{stage:'ready' as const,brief:project.brief,choices:[]}}:item))
+        discovery:{...turn.discovery,stage:'ready' as const,brief:project.brief,choices:[]}}:item))
       if(open)open(project)
       else location.assign(projectUrl(language,project.id))
     }catch{

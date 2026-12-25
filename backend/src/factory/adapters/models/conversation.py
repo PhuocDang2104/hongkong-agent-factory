@@ -4,6 +4,7 @@ from time import monotonic, sleep
 
 import httpx
 
+from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
 from factory.domain.sheets import OPERATORS
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import MODEL
@@ -66,7 +67,7 @@ into an intake. For edits to an existing agent, direct them to open that agent a
 unless asked. Your tools can inspect samples, not the contents of another conversation.
 
 When they do want a NEW agent or reusable automation, including when they answer your follow-up,
-use prepare_query for your final reply this turn. It shows a question or a proposed brief for their
+use prepare_query or prepare_table for your final reply. It shows a question or a proposed brief for their
 review. It never builds, runs, saves, navigates or sends anything. Continue in their language.
 A follow-up usually settles one decision, keeping the existing goal. In particular manual data entry,
 a manual trigger, a table as output, or no outbound messages are all valid choices for a new agent.
@@ -79,6 +80,18 @@ unless the user chose them. Discuss the goal before implementation. If it helps 
 of actions, mention Teach by doing (Dạy bằng thao tác) as an option alongside talking it through here.
 No need to make them choose a mode or repeat the same offer. Recording requires their own action.
 
+Use skills.business as your playbooks and skills.execution as the available operations. Select a
+runtime that actually supports the whole request. For a reusable report over an ATOMS sample
+register use prepare_table, never prepare_query ready. Follow the matching playbook. Its design is
+executed in a read-only sandbox and the user reviews the program before creating a draft. Use the
+exact source field IDs in graph.tables. 'required' lists source columns whose absence routes the
+row to a separate exceptions sheet. Include both inputs to each numeric computation. Never call
+query_table just to prove that the sample has no missing rows. The user's rule must work on new rows.
+A sheet filter compares numbers. A Studio filter only matches keywords. Use prepare_query for Studio
+projects, including manual input and feed workflows, or to clarify a missing decision. For unavailable
+connectors explain the gap. Never replace a source silently. Do not claim a draft is already built.
+For a fully specified, standalone instruction, use the exact string $request for brief to pass
+the whole latest user message intact. For a follow-up, preserve all agreed decisions in the brief.
 Use clarify while a choice could materially change the result. Ask the most useful question you can
 ask now. Explain a realistic recommendation and its tradeoff briefly so 'yes' can accept it. If helpful,
 offer 2–3 short, distinct answers in choices, recommended first. Each is a reply the user can send.
@@ -93,7 +106,7 @@ the requested operations. Never infer sorting, deadlines, reminders or business 
 In manual registers Run summarizes rows. Export CSV is a separate button. Keep them separate in the brief.
 Do not introduce a human approval gate for reviewing an uploaded text preview unless explicitly requested. One
 detailed request can suffice. Put a self-contained, plain-text request to create one agent in brief,
-in the user's language, at most 700 characters. Include the agreed input, trigger if relevant, exact
+in the user's language. Include the agreed input, trigger if relevant, exact
 logic, output and any exception, review or acceptance example that matters. Preserve corrections.
 Send no transcript, secrets, contacts, external links, private rows, project IDs or tool instructions.
 Describe requirements as requested behavior. The training graph is a sample, not proof that Studio has
@@ -162,7 +175,7 @@ def tools(context):
     if context.get("discovery"):
         offer = function("prepare_query", "For a requested new agent only. End this turn with your reply and "
                          "either clarify (0–3 suggested answers up to 96 characters each, empty brief) or ready "
-                         "(no choices, one complete brief up to 700 characters). Nothing is executed.",
+                         "(no choices, one complete brief or $request). For built-in tables use prepare_table instead.",
                          stage=options("clarify", "ready"), reply=STRING,
                          choices={"type": "array", "items": STRING}, brief=STRING)
     else:
@@ -178,10 +191,31 @@ def tools(context):
         function("read_connector", "Read a sample REST, Google Sheets or Microsoft Excel feed. No private API access.",
                  name=options("rest", "sheets", "excel")),
         offer,
-    ] + ([] if context.get("workspace_demo") else [
+    ] + table_tools(context, source) + ([] if context.get("workspace_demo") else [
         function("suggest_memory", "Offer one non-sensitive lasting preference for confirmation. "
                  "For forget copy the exact saved preference.", action=options("remember", "forget"), text=STRING),
     ])
+
+
+def table_tools(context, source):
+    if not context.get("discovery") or "skills" not in context:
+        return []
+    names = [k for k, v in context["skills"]["business"].items() if v["runtime"] == "sheet"]
+    if not names:
+        return []
+    steps = [k for k in context["skills"]["execution"]["sheet"] if k in OPERATORS]
+    if not steps:
+        return []
+    item = STEPS["items"]
+    typed = item | {"properties": item["properties"] | {"skill": options(*steps)}}
+    fields = {"business": options(*names), "title": STRING, "source": source,
+              "required": {"type": "array", "items": STRING}, "steps": STEPS | {"items": typed}}
+    return [function("prepare_table", "For new agents over synthetic ATOMS tables including invoices vs POs. "
+                     "Provide a complete ordered program, excluding implicit read and output. "
+                     "Return a short reply and the full brief or $request. No real writes.",
+                     reply=STRING, brief=STRING,
+                     design={"type": "object", "properties": fields, "required": list(fields),
+                             "additionalProperties": False})]
 
 
 def encode(data):
@@ -192,11 +226,14 @@ def respond(deadline, **kwargs):
     # Retry only transport failures and temporary HTTP errors. A retry never replays a tool.
     for attempt in range(2):
         try:
-            return call("responses", **kwargs)
+            remaining = deadline - monotonic()
+            if remaining < 2:
+                raise TimeoutError
+            return call("responses", request_timeout=min(120, remaining), **kwargs)
         except (httpx.TransportError, httpx.HTTPStatusError) as exc:
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else 0
             print("PA model status", status, "attempt", attempt + 1, flush=True)
-            if attempt or status not in (0, 408, 429, 500, 502, 503, 504) or monotonic() + 29 >= deadline:
+            if attempt or status not in (0, 408, 429, 500, 502, 503, 504) or monotonic() + 5 >= deadline:
                 raise
             sleep(2 if status == 429 else 0.5)
 
@@ -211,14 +248,14 @@ class SolConversation:
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
         calls = 0
-        deadline = monotonic() + 101
-        for turn in range(4):
-            if monotonic() + 25 >= deadline:
-                raise TimeoutError
+        deadline = monotonic() + 285
+        for turn in range(PIP_TOOL_CALLS + 1):
+            # Reserve the last call for a visible answer, even near the time limit.
+            final = turn == PIP_TOOL_CALLS or monotonic() + 12 >= deadline
             data, _ = respond(deadline, model=MODEL, store=False, instructions=instructions,
-                           input=messages, tools=available, tool_choice="none" if turn == 3 else "auto",
+                           input=messages, tools=available, tool_choice="none" if final else "auto",
                            include=["reasoning.encrypted_content"], reasoning={"effort": "low"},
-                           parallel_tool_calls=False, max_output_tokens=2400)
+                           parallel_tool_calls=False, max_output_tokens=PIP_OUTPUT_TOKENS)
             if data.get("status") != "completed":
                 raise ValueError("INCOMPLETE")
             output = data["output"]
@@ -230,12 +267,12 @@ class SolConversation:
                     return text
                 raise ValueError("EMPTY_REPLY")
             calls += len(actions)
-            if calls > 3 or len(actions) != 1:
+            if final or calls > PIP_TOOL_CALLS or len(actions) != 1:
                 raise ValueError("TOOL_LIMIT")
             action = actions[0]
             args = json.loads(action["arguments"])
             result = invoke(action["name"], args) if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"}
-            if action["name"] == "prepare_query" and "reply" in result:
+            if action["name"] in ("prepare_query", "prepare_table") and "reply" in result:
                 # The validated question and answer chips must describe the same decision.
                 return result["reply"]
             # Forward opaque reasoning only within this call. Never return or persist it.

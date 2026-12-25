@@ -20,7 +20,7 @@ export function QueryComposer({input,draft,write,submit,busy,blank,children,demo
       data-work={demo?'compose':undefined}
       aria-label={pip?t('Nhắn cho Pip','Message Pip'):t('Nhắn cho Query', 'Message Query')}
       rows={3}
-      maxLength={700}
+      maxLength={16_000}
       readOnly={readOnly}
       value={draft}
       onKeyDown={(e) => {

@@ -256,13 +256,11 @@ def test_longest_brief_leaves_room_for_links_in_the_prompt_box(lang):
         assert item["prompt"] and len(item["prompt"]) <= MESSAGE - 1000, len(item["prompt"])
 
 
-def test_only_the_design_conversation_accepts_a_long_brief():
+def test_design_and_canvas_accept_the_complete_brief():
     long = dict(desk="new", lang="vi", prompt="x" * BRIEF)
     assert Question(**long, mode="discover").prompt == long["prompt"]
     for mode in ["ask", "scope"]:
-        with pytest.raises(ValidationError):
-            Question(**long, mode=mode)
-        assert Question(**dict(long, prompt="x" * 700), mode=mode)
+        assert Question(**long, mode=mode).prompt == long["prompt"]
     with pytest.raises(ValidationError):
         Question(**dict(long, prompt="x" * (BRIEF + 1)), mode="discover")
 

@@ -7,6 +7,7 @@ import type { Desk, Receipt } from './operations'
 import { readable, summaryDocument, type BriefFile } from './summaryDocument'
 import { useLanguage } from './language'
 import './run-document.css'
+import { TableResult } from './assistant/TableResult'
 
 function Reader({file,close}:{file:BriefFile;close:()=>void}){
   const {t}=useLanguage()
@@ -34,6 +35,7 @@ export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;c
   const {vi,t}=useLanguage()
   const rev=desk.session.versions[entry.version-1]
   const title=stepName??rev?.spec.title??desk.title
+  if(entry.sheet)return <CanvasWindow title={title} close={close}><TableResult sheet={entry.sheet} source={rev?.factory?.table?.design.source??''}/></CanvasWindow>
   const rows=entry.lines.map(readRank)
   if(rows.length && rows.every(r=>r!==undefined))return <RankSheet title={title} rows={rows} at={entry.at} close={close} provenance={entry.summary}/>
   if(!readable(entry))return <CanvasWindow close={close} title={title}><div className="flow-items">{t('Không có kết quả phù hợp.','No matches.')}</div></CanvasWindow>
@@ -43,12 +45,13 @@ export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;c
 export function RunDocument({desk,entry,auto=false}:{desk:Desk;entry?:Receipt;auto?:boolean}){
   const {t}=useLanguage()
   const [open,show]=useState(auto)
-  if(!entry||!readable(entry))return null
+  if(!entry||(!entry.sheet&&!readable(entry)))return null
   const rev=desk.session.versions[entry.version-1]
   const title=rev?.spec.title??desk.title
+  const sheet=entry.sheet||readRank(entry.lines[0])
   return <>
     <button type="button" className="read-brief" onClick={()=>show(true)} aria-haspopup="dialog">
-      <FileText/><span><b>{readRank(entry.lines[0])?t('Mở bảng','Open sheet'):t('Mở tài liệu','Open document')}</b><small>{readRank(entry.lines[0])?'CSV':'HTML'} · {title}</small></span><ArrowUpRight/>
+      <FileText/><span><b>{sheet?t('Mở bảng','Open sheet'):t('Mở tài liệu','Open document')}</b><small>{entry.sheet?'Factory':sheet?'CSV':'HTML'} · {title}</small></span><ArrowUpRight/>
     </button>
     {open&&<RunViewer desk={desk} entry={entry} close={()=>show(false)}/>}
   </>

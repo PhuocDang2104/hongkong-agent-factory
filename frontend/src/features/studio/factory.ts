@@ -13,7 +13,7 @@ import { snapshot, state, type Studio, type Task } from './model'
 
 export type Message = { role: 'You' | 'Query'; text: string; version: number; time: number }
 export type Revision = {
-  factory?: {id:string; digest:string; phase:'TESTED'; graph:Graph}
+  factory?: {id:string; digest:string; phase:'TESTED'; graph:Graph; table?:import('./assistant/queryProject').TableApproval; language?:'vi'|'en'}
   policy?: PolicyPlan
   spec: Definition
   request: string
