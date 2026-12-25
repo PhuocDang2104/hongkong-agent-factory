@@ -2,13 +2,33 @@ import { useId, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
-import { suggestionMessage } from '../mirror/message'
+import { sampleMessage } from '../mirror/message'
+import { capital, field, placeName, step } from '../mirror/labels'
 import type { Suggestion } from '../mirror/analysis'
+import type { Report } from '../mirror/bridge'
 import type { Review } from '../mirror/useMirror'
 import './suggestions.css'
 
 export type SuggestionProps = { review?: Review; tasks: Suggestion[]; sample: boolean; example: boolean }
 type Actions = { busy: boolean; automate: (prompt: string) => void }
+
+// What was counted, in the order it happened. The message above already says why it matters.
+function Observed({ item, report }: { item: Suggestion; report: Report }) {
+  const { vi, t } = useLanguage()
+  return item.evidence.map(ref => {
+    const n = Number(ref.slice(1)) - 1
+    const swap = ref.startsWith('S') ? report.switches[n] : undefined
+    if (swap) return <p key={ref}>{t(`Chuyển qua lại giữa ${swap.between.map(k => placeName(k, vi)).join(' và ')} ${swap.count} lần.`,
+      `Switched between ${swap.between.map(k => placeName(k, vi)).join(' and ')} ${swap.count} times.`)}</p>
+    const pattern = report.patterns[n]
+    if (!pattern) return null
+    return <div key={ref}>
+      <p>{t(`Các bước lặp lại ${pattern.count} lần:`, `Steps repeated ${pattern.count} times:`)}</p>
+      <ol>{pattern.steps.map((code, i) => <li key={i}>{capital(step(code, vi))}</li>)}</ol>
+      {!!pattern.fields?.length && <p>{t('Loại ô: ', 'Fields: ')}{pattern.fields.map(f => field(f, vi)).join(', ')}</p>}
+    </div>
+  })
+}
 
 function Message({ item, review, sample, example, busy, automate }: Actions & {
   item: Suggestion; review: Review; sample: boolean; example: boolean
@@ -17,12 +37,12 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
   const { analysis, report } = review
   const [expanded, setExpanded] = useState(false)
   const id = useId()
-  const [activity, offer] = suggestionMessage(item, report, vi, sample)
+  const [activity, offer] = (sample && sampleMessage(item, report, vi)) || [item.reason, item.human]
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
     <Pip motion="idle" />
     <div className="pa-bubble">
       <h2 id={id + '-title'}>{item.title}</h2>
-      <p>{activity.split(/(\d+ (?:lần|times)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
+      <p>{activity.split(/(\d+ (?:lần|lượt|times)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
       <div className="pa-suggestion-actions">
@@ -38,8 +58,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
         </button>
       </div>
       <div className="pa-evidence" id={id} hidden={!expanded}>
-        <p>{item.reason}</p>
-        <p>{item.human}</p>
+        {example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
         {!example && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')
           : [t('AI phân tích', 'AI analysis'), analysis.model].filter(Boolean).join(' · ')}</small>}
       </div>

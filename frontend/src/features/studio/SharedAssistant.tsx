@@ -8,7 +8,7 @@ import {ProjectBrief} from './assistant/ProjectBrief'
 import {projectUrl,type PipRequest} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
-import {useConversation, type AppView, type ChatTurn} from './conversation'
+import {messageLimit, useConversation, type AppView, type ChatTurn} from './conversation'
 import {explain} from './assistant/workflow'
 import {nameOf, sameRevision, type Draft, type Revision} from './recorder/learn/contracts'
 import {Dictation, ReadAloud} from './recorder/learn/Voice'
@@ -265,7 +265,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {idle&&hub.greeting}
       <form onSubmit={e=>{e.preventDefault();void ask()}}>
         <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
-          value={hub&&pending==='chat'?'':text} maxLength={2000} readOnly={busy} autoComplete="off"
+          value={hub&&pending==='chat'?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
           placeholder={idle?t('Mô tả công việc hoặc đặt câu hỏi…','Describe a task or ask a question…'):t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>

@@ -21,15 +21,118 @@ export function sampleActivity(ref: string, vi: boolean) {
   }
 }
 
+// Same layout as brief() in mirror.py, with every gap already filled in. The links are fictional.
 function samplePrompt(ref: string, vi: boolean) {
   const path = sampleActivity(ref, vi)
   if (!path?.mapping) return ''
-  if (ref === 'P1') return vi
-    ? `Theo dõi tin nhắn mới trong ${path.from}. Khi có cập nhật về một yêu cầu mua sắm, hãy tự tìm đúng dòng trong ${path.to} và lưu tiến độ vào cột F, tên người phụ trách vào cột G. Giữ nguyên thông tin không được nhắc đến. Chỉ hỏi tôi nếu không xác định được đúng yêu cầu.`
-    : `Monitor new messages in ${path.from}. When someone shares a procurement update, find the matching row in ${path.to} and automatically save the status in column F and the person responsible in column G. Leave unmentioned fields unchanged. Only ask me if you can’t identify the request.`
-  return vi
-    ? `Mỗi khi có hóa đơn mới trong ${path.from}, hãy tự thêm một dòng vào ${path.to}. Kiểm tra mã hóa đơn để tránh nhập trùng. Lấy tên nhà cung cấp từ cột B sang cột C, giữ số tiền ở cột D và chuyển hạn trả từ cột F sang cột E. Tự lưu các dòng đầy đủ và chỉ báo tôi khi thiếu thông tin.`
-    : `Watch ${path.from} for new invoices. For each one, automatically add a row to ${path.to}. Check the invoice number first to skip duplicates. Copy the supplier from column B into C, keep the amount in D and move the due date from F to E. Save complete rows automatically and only flag missing details.`
+  if (ref === 'P1') return vi ? `Tạo agent “Cập nhật tiến độ mua sắm”.
+
+VIỆC TÔI ĐANG LÀM TAY
+Tôi đọc tin nhắn trong ${path.from} rồi chép tiến độ sang ${path.to}, 9 lần trong một ca.
+
+NGUỒN VÀ NƠI NHẬN
+- Nguồn: ${path.from}, https://zalo.example/nhom/mua-sam-it
+- Nơi nhận: ${path.to}, https://excel.example/Tien_do_mua_sam.xlsx
+
+CÁC BƯỚC AGENT CẦN LÀM
+Bước 1. Theo dõi tin nhắn mới trong nhóm. Bỏ qua tin không nói về yêu cầu mua sắm nào.
+Bước 2. Lấy ra tên món hàng, tiến độ và tên người phụ trách từ mỗi tin.
+Bước 3. Tìm đúng dòng của yêu cầu theo tên món hàng.
+Bước 4. Ghi tiến độ vào cột F và tên người phụ trách vào cột G.
+Bước 5. Giữ nguyên những ô mà tin nhắn không nhắc đến.
+Bước 6. Tự lưu file, rồi ghi lại dòng đã đổi kèm tin nhắn gốc để tôi tra lại.
+
+KẾT QUẢ CẦN CÓ
+Mỗi yêu cầu có tiến độ và người phụ trách mới nhất. Cuối ca có danh sách các dòng đã đổi.
+
+KHI CÓ VẤN ĐỀ
+- Có nhiều yêu cầu trùng tên món hàng thì hỏi tôi, không tự chọn.
+- Tin thiếu tiến độ hoặc người phụ trách thì chỉ cập nhật phần có.
+- Không mở được file thì báo tôi và giữ tin đó lại để làm sau.
+
+VÍ DỤ
+“Máy in để Lan phụ trách nhé. Vẫn đang chờ báo giá.” Ở dòng Máy in, cột F ghi “Đang chờ báo giá”, cột G ghi “Lan”.`
+    : `Build an agent called “Procurement progress”.
+
+WHAT I DO BY HAND
+I read messages in ${path.from} and copy the progress into ${path.to}, 9 times in one session.
+
+SOURCE AND DESTINATION
+- Source: ${path.from}, https://zalo.example/groups/it-procurement
+- Destination: ${path.to}, https://excel.example/Tien_do_mua_sam.xlsx
+
+WHAT THE AGENT SHOULD DO
+Step 1. Monitor new messages in the group. Skip any that are not about a procurement request.
+Step 2. Take the item, its status and the person responsible from each message.
+Step 3. Find the matching request by item name.
+Step 4. Write the status in column F and the person responsible in column G.
+Step 5. Leave cells alone when the message does not mention them.
+Step 6. Save the file automatically, then log each changed row with the original message so I can look it up.
+
+EXPECTED RESULT
+Every request shows its latest status and owner. At the end of the day there is a list of changed rows.
+
+WHEN SOMETHING IS OFF
+- If several requests share the same item name, ask me instead of choosing one.
+- If a message lacks the status or the owner, update only what it gives.
+- If the file cannot be opened, tell me and keep the message for later.
+
+EXAMPLE
+“Lan’s handling the printer order. We’re still waiting for a quote.” On the printer row, column F becomes “Waiting for a quote” and column G becomes “Lan”.`
+  return vi ? `Tạo agent “Nhập hóa đơn vào bảng thanh toán”.
+
+VIỆC TÔI ĐANG LÀM TAY
+Tôi chép từng hóa đơn từ ${path.from} sang ${path.to}, 5 lần trong một ca.
+
+NGUỒN VÀ NƠI NHẬN
+- Nguồn: ${path.from}, https://excel.example/Hoa_don_thang_12.xlsx
+- Nơi nhận: ${path.to}, https://excel.example/Theo_doi_thanh_toan.xlsx
+
+CÁC BƯỚC AGENT CẦN LÀM
+Bước 1. Theo dõi hóa đơn mới ở nguồn.
+Bước 2. Tìm mã hóa đơn trong bảng thanh toán để tránh nhập trùng. Đã có thì bỏ qua.
+Bước 3. Thêm một dòng mới, chuyển tên nhà cung cấp từ cột B sang cột C.
+Bước 4. Giữ số tiền ở cột D, không làm tròn hay đổi đơn vị.
+Bước 5. Chuyển hạn trả từ cột F sang cột E, giữ dạng ngày/tháng.
+Bước 6. Tự lưu các dòng đủ thông tin, rồi ghi lại mã hóa đơn vừa thêm.
+
+KẾT QUẢ CẦN CÓ
+Mỗi hóa đơn có đúng một dòng gồm nhà cung cấp, số tiền và hạn trả. Cuối ca báo số dòng đã thêm và số hóa đơn trùng.
+
+KHI CÓ VẤN ĐỀ
+- Thiếu mã hóa đơn, số tiền hoặc hạn trả thì chưa thêm, báo tôi phần còn thiếu.
+- Trùng mã nhưng khác số tiền thì hỏi tôi, không ghi đè.
+- Không mở được file thì báo tôi và giữ hóa đơn đó lại để làm sau.
+
+VÍ DỤ
+Hóa đơn của An Phát ghi 2.500.000 đồng, hạn trả 28/12. Dòng mới có “An Phát” ở cột C, 2.500.000 đồng ở cột D và 28/12 ở cột E.`
+    : `Build an agent called “Invoices to payment sheet”.
+
+WHAT I DO BY HAND
+I copy each invoice from ${path.from} to ${path.to}, 5 times in one session.
+
+SOURCE AND DESTINATION
+- Source: ${path.from}, https://excel.example/Hoa_don_thang_12.xlsx
+- Destination: ${path.to}, https://excel.example/Theo_doi_thanh_toan.xlsx
+
+WHAT THE AGENT SHOULD DO
+Step 1. Watch the source for new invoices.
+Step 2. Look up the invoice number in the payment sheet to skip duplicates.
+Step 3. Add a new row and copy the supplier from column B into column C.
+Step 4. Keep the amount in column D. Do not round it or change the currency.
+Step 5. Move the due date from column F to column E in day/month form.
+Step 6. Save complete rows automatically, then log the invoice numbers that were added.
+
+EXPECTED RESULT
+Each invoice has exactly one row with its supplier, amount and due date. At the end of the day, report the rows added and the duplicates skipped.
+
+WHEN SOMETHING IS OFF
+- If the invoice number, amount or due date is missing, do not add the row. Tell me what is missing.
+- If the number already exists with a different amount, ask me and do not overwrite it.
+- If the file cannot be opened, tell me and keep the invoice for later.
+
+EXAMPLE
+An invoice from An Phát shows 2,500,000 VND due on 28/12. The new row has “An Phát” in column C, 2,500,000 VND in D and 28/12 in E.`
 }
 
 export function withSampleContext(analysis: Analysis, vi: boolean): Analysis {

@@ -7,7 +7,7 @@ Mirror giúp ATOMS nhận ra việc một người lặp lại hằng ngày đ�
 | Tiện ích Chrome | `/mirror/ATOMS-Mirror-Chrome.zip` | Loại thao tác, loại trang và loại trường trong Chrome |
 | Module cho máy tính, không bắt buộc | `/mirror/mac.sh` hoặc `/mirror/ATOMS-Mirror-Windows.cmd` | Loại ứng dụng đang ở phía trước |
 
-Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có nút **Để sau, vào Factory**. Trang giới thiệu có mục `#mirror`. Mở lại từ **Cài đặt › Workspace › Mirror**. Tab **Mirror** trong Factory (`/?view=mirror`) hiển thị dữ liệu của ca và cho phép yêu cầu AI phân tích.
+Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có dải gợi ý bỏ qua với nút **Bỏ qua, vào demo** ở mọi bước. Mở lại trang này trong **Cài đặt**, mục **Hướng dẫn cài Mirror**. Lần đầu có một màn ví dụ, sau đó mỗi màn hình chỉ có một việc: cài tiện ích, chọn có thêm module hay không, bật ca. Khi ca đang chạy, trang có ba bước dẫn tới gợi ý đầu tiên và tự đánh dấu theo dữ liệu của ca. Mở lại từ **Cài đặt › Workspace › Mirror**. Tab **Mirror** trong Factory (`/?view=mirror`) hiển thị dữ liệu của ca và cho phép yêu cầu AI phân tích.
 
 ## Dữ liệu
 
@@ -16,7 +16,7 @@ Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/S
 - Không lưu nội dung gõ hoặc sao chép, địa chỉ trang, tiêu đề, ảnh màn hình hay số hồ sơ. Trang đăng nhập, thanh toán và trang có ô mật khẩu bị loại.
 - Nhật ký nằm trong Chrome. Từ bản 1.1.0, báo cáo `atoms.mirror/1` có thêm `recent` gồm tối đa 40 mã `service.action` gần nhất theo thứ tự thời gian. Mục này chỉ hiển thị trên máy, không đưa vào tệp tải xuống hay gửi cho AI. Mỗi chuỗi lặp có thể có `fields` là các loại ô trong những lần lặp khớp. Hai mục đều có thể vắng ở bản 1.0.0.
 - Chỉ khi người dùng yêu cầu AI phân tích, ATOMS mới gửi bản tổng hợp bằng mã phân loại và số liệu tới máy chủ và dịch vụ AI. Không gửi bí danh hồ sơ hoặc mốc thời gian của ca.
-- Khi người dùng đã xem, sửa và chọn **Mở trong Factory**, những người khác trong workspace dùng chung có thể xem yêu cầu đó. Chỉ dùng dữ liệu mẫu. Xóa ca trong Chrome không xóa dự án trong Factory.
+- **Tự động hóa việc này** đưa prompt viết sẵn vào ô **Nhập yêu cầu** của Trợ lý. Mirror không ghi link hay tên file nên các dòng đó để trống cho người dùng điền hoặc để Pip hỏi. Chưa có gì được gửi cho tới khi người dùng bấm gửi. Agent đã tạo và yêu cầu của nó hiện với những người khác trong workspace dùng chung. Chỉ dùng dữ liệu mẫu. Xóa ca trong Chrome không xóa dự án trong Factory.
 - Khi cài, Chrome hỏi quyền đọc mọi trang web vì công việc lặp lại nằm ở nhiều trang khác nhau. Tiện ích chỉ gắn vào trang trong phiên ghi. Tab ẩn danh không được ghi.
 
 ## Tệp
@@ -40,4 +40,4 @@ Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/S
 
 ## Gỡ
 
-Gỡ tiện ích trong `chrome://extensions`. Gỡ module máy tính bằng lệnh ở cuối bước 2 của trang hướng dẫn.
+Gỡ tiện ích trong `chrome://extensions`. Gỡ module máy tính bằng lệnh ở cuối bước **Ứng dụng trên máy** của trang hướng dẫn.

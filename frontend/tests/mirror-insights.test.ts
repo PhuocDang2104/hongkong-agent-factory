@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { canAutomate, sampleReport, summary } from '../src/features/studio/mirror/analysis'
 import { field } from '../src/features/studio/mirror/labels'
-import { suggestionMessage } from '../src/features/studio/mirror/message'
+import { sampleMessage } from '../src/features/studio/mirror/message'
 import { sampleReview, withSampleContext } from '../src/features/studio/mirror/sampleActivity'
+import { messageLimit } from '../src/features/studio/conversation'
 
 describe('Proactive Assistant messages', () => {
   const extract = { decision: 'create', action: 'extract', title: 'Table', reason: 'Repeated transfer',
@@ -21,7 +22,10 @@ describe('Proactive Assistant messages', () => {
       const [chat, invoice] = analysis.suggestions
       for (const item of analysis.suggestions) {
         expect(canAutomate(item)).toBe(true)
-        const message = suggestionMessage(item, report, vi, true)
+        const message = sampleMessage(item, report, vi)!
+        expect(item.prompt.length).toBeLessThan(messageLimit)
+        expect(item.prompt.match(/^(Bước|Step) \d\. /gm)).toHaveLength(6)
+        expect(item.prompt.match(/https:\/\/\w+\.example\//g)).toHaveLength(2)
         expect([...message, item.reason, item.human, item.prompt].join(' ')).not.toMatch(/→|Mirror|Phần bạn làm|\bpaste\b|dán|before saving|trước khi lưu/i)
       }
       expect(chat.reason).toContain('Lan')
@@ -36,38 +40,22 @@ describe('Proactive Assistant messages', () => {
     const item = { ...extract, evidence: ['P2'] }
     const analysis = { source: 'rules' as const, model: null, suggestions: [item] }
     const prompt = withSampleContext(analysis, true).suggestions[0].prompt
-    const [activity] = suggestionMessage(item, sampleReport, true, true)
+    const [activity] = sampleMessage(item, sampleReport, true)!
     for (const text of [activity, prompt]) {
       expect(text).toContain('sheet “Đầu vào” trong Hoa_don_thang_12.xlsx')
       expect(text).toContain('sheet “Chờ duyệt” trong Theo_doi_thanh_toan.xlsx')
     }
-    expect(prompt).toContain('giữ số tiền ở cột D')
+    expect(prompt).toContain('Giữ số tiền ở cột D')
     expect(item.prompt).toBe(extract.prompt)
-    expect(suggestionMessage(item, sampleReport, true).join(' ')).not.toContain('.xlsx')
     expect(JSON.stringify(summary(sampleReport, 'vi'))).not.toContain('.xlsx')
   })
-  it('uses the referenced pattern, counts and fields instead of the recommendation order', () => {
-    const invoice = { ...extract, evidence: ['P2'] }
+  it('counts from the analyzed session and leaves everything else to the server', () => {
     const chat = { ...extract, evidence: ['P1'] }
-    const [activity, offer] = suggestionMessage(invoice, sampleReport, false)
-    expect(activity).toContain('5 times across 4 identified cases')
-    expect(offer).toContain('supplier, amount, and due date')
-    const [noticed, message] = suggestionMessage(chat, sampleReport, true)
-    expect(noticed).toContain('sang bảng tính rồi lưu lại 9 lần')
-    expect(message).toContain('trạng thái và người phụ trách')
     const other = { ...sampleReport, patterns: [{...sampleReport.patterns[0], count: 13}] }
-    expect(suggestionMessage(chat, other, true)[0]).toContain('13 lần')
-  })
-  it('distinguishes a register from extraction, and a conditional offer from a deferred task', () => {
-    const register = { ...extract, action: 'tracker' as const, evidence: ['P2'] }
-    expect(suggestionMessage(register, sampleReport, false)[1]).toContain('searchable register')
-    const conditional = { ...extract, evidence: ['S1'] }
-    const [observation, offer] = suggestionMessage(conditional, sampleReport, false)
-    expect(observation).toContain('Excel and Zalo 12 times')
-    expect(observation).not.toMatch(/copied|pasted/)
-    expect(offer).toMatch(/^If /)
-    const deferred = { ...conditional, decision: 'wait' as const, prompt: '' }
-    expect(suggestionMessage(deferred, sampleReport, false)[1]).toContain('switches alone')
+    expect(sampleMessage(chat, other, true)![0]).toContain('13 lần')
+    expect(sampleMessage({ ...chat, evidence: ['S1'] }, sampleReport, true)).toBeUndefined()
+    expect(sampleMessage({ ...chat, action: 'tracker' }, sampleReport, true)).toBeUndefined()
+    expect(sampleMessage({ ...chat, evidence: ['P9'] }, sampleReport, true)).toBeUndefined()
   })
 })
 
@@ -77,7 +65,7 @@ describe('Mirror analysis boundary', () => {
       recent: ['private'], patterns: sampleReport.patterns.map(p => ({ ...p, tag: 'private', at: 1234567 })),
       switches: sampleReport.switches.map(s => ({ ...s, url: 'private' })) }
     const data = summary(report, 'vi')
-    expect(Object.keys(data).sort()).toEqual(['apps','errors','lang','patterns','reviewed','sites','steps','switches','tabs'])
+    expect(Object.keys(data).sort()).toEqual(['apps','errors','lang','patterns','reviewed','sites','steps','switches','tabs','turn'])
     expect(data.patterns).toEqual(sampleReport.patterns)
     expect(data.switches).toEqual(sampleReport.switches)
     expect(JSON.stringify(data)).not.toMatch(/private|1234567|9876543/)

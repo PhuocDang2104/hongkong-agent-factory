@@ -8,7 +8,7 @@ from factory.application.ports.studio import SUPPLIER, Native
 from factory.bfsi import LIBRARIES
 from factory.sovereign.departments import DEPARTMENTS
 from factory.sovereign.design import CONTRACTS, STRATEGY, acceptance, contract
-from .workflow_assistant import Question, mask
+from .workflow_assistant import BRIEF, Question, mask
 
 SKILLS = list(get_args(Native))
 # Only describe templates that are still visible in this workspace. Avoid reading
@@ -81,6 +81,9 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
     if spec := prior.get("spec"):
         draft.update(title=mask(spec["title"]), layout=spec["layout"],
                      fields=[{"name": mask(f["name"]), "type": f["type"]} for f in spec["fields"]])
+    # The opening request stays whole. Later answers often refer back to one of its steps.
+    messages = [(row, BRIEF if i == 0 and row["role"] == "You" else 1200)
+                for i, row in enumerate(session.get("messages", []))]
     selected = [s if isinstance(s, str) else mask(s["name"]) for s in session.get("skills") or []]
     return {
         "workspace": {"role": role, "registers": registers, "policies": policies,
@@ -88,8 +91,8 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
                       "custom_skills": [mask(s["name"]) for s in items.get("recipes", [])[:24]],
                       "sets": [mask(s["name"]) for s in items.get("sets", [])[:24]]},
         "selected_skills": selected, "pending": draft,
-        "recent_conversation": [{"speaker": row["role"], "message": mask(row["text"][:1200])}
-                                for row in session.get("messages", [])[-16:]],
+        "recent_conversation": [{"speaker": row["role"], "message": mask(row["text"][:limit])}
+                                for row, limit in messages[-16:]],
         "ui_language": question.lang, "latest_question": mask(question.prompt),
     }
 

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {finishTransfer, prepareProject, projectFromRoute, projectUrl} from '../src/features/studio/assistant/queryProject'
+import {briefLimit, finishTransfer, prepareProject, projectFromRoute, projectUrl} from '../src/features/studio/assistant/queryProject'
 import {historyForModel, type ChatTurn} from '../src/features/studio/conversation'
 import {sessionKey} from '../src/features/studio/employee'
 
@@ -40,7 +40,9 @@ describe('personal chat to Studio Query',()=>{
     vi.advanceTimersByTime(31*60*1000)
     expect(visit(b.id)).toEqual({id:b.id})
     expect(()=>prepareProject('  ')).toThrow()
-    expect(()=>prepareProject('a'.repeat(701))).toThrow()
+    expect(()=>prepareProject('a'.repeat(briefLimit+1))).toThrow()
+    const long=prepareProject('a'.repeat(briefLimit))
+    expect(visit(long.id)).toEqual(long)
   })
   it('keeps suggestions with the correct personal chat and out of other views',()=>{
     const discovery={stage:'clarify' as const,brief:'',choices:['Manual','Daily']}
