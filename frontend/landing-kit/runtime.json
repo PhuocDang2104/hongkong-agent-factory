@@ -12,6 +12,7 @@
   "glass.css": "text/css",
   "layout.css": "text/css",
   "login.css": "text/css",
+  "privacy.html": "text/html; charset=utf-8",
   "assets/atom-orbit.js": "text/javascript",
   "assets/mark.svg": "image/svg+xml",
   "assets/event-vnpt.svg": "image/svg+xml",

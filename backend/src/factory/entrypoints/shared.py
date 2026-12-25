@@ -1,12 +1,15 @@
 """Only the synthetic demo write service. The console and its credentials are unrelated."""
 
 from html import escape
+import secrets
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from factory.application.ports.identity import IdentityUnavailable, SignInProvider
 from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
@@ -39,6 +42,15 @@ class Login(BaseModel):
     password: str = Field(max_length=96)
 
 
+class Credential(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+# The nonce ties a Google token to the browser that asked for it.
+CHALLENGE = "__Host-atoms-google"
+COOKIE = {"secure": True, "httponly": True, "samesite": "strict"}
+
+
 def cookie(username: str):
     if username not in ACCOUNTS:
         raise HTTPException(401)
@@ -59,15 +71,47 @@ def login(body: Login, response: Response, db: StudioStore = Depends(store),
     if name not in ACCOUNTS or body.password != "vnpt-demo":
         raise HTTPException(401)
     token = db.issue(name, x_atoms_sandbox)
-    response.set_cookie(cookie(name), token, secure=True, httponly=True, samesite="strict", max_age=43200)
+    response.set_cookie(cookie(name), token, max_age=43200, **COOKIE)
     return {"username": name}
+
+
+def google(request: Request) -> SignInProvider:
+    provider = getattr(request.app.state, "google", None)
+    if provider is None:
+        raise HTTPException(404)
+    return provider
+
+
+@router.get("/google", dependencies=[Depends(store)])
+def google_challenge(response: Response, provider: SignInProvider = Depends(google)):
+    nonce = secrets.token_urlsafe(32)
+    response.set_cookie(CHALLENGE, nonce, max_age=3600, **COOKIE)
+    return {"clientId": provider.client_id, "nonce": nonce}
+
+
+@router.post("/google")
+async def google_login(body: Credential, request: Request, response: Response, db: StudioStore = Depends(store),
+                       provider: SignInProvider = Depends(google), x_atoms_sandbox: UUID | None = Header(None)):
+    """Google confirms who is signing in. The workspace is still the shared demo account."""
+    nonce = request.cookies.get(CHALLENGE)
+    try:
+        person = await provider.verify(body.credential, nonce) if nonce else None
+    except IdentityUnavailable:
+        raise HTTPException(503) from None
+    if not person:
+        raise HTTPException(401)
+    # The Google ID and name are never stored. The name goes back to this tab only.
+    token = await run_in_threadpool(db.issue, PROCUREMENT, x_atoms_sandbox)
+    response.set_cookie(cookie(PROCUREMENT), token, max_age=43200, **COOKIE)
+    response.delete_cookie(CHALLENGE, **COOKIE)
+    return {"username": PROCUREMENT, "name": person[1]}
 
 
 @router.post("/logout")
 def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(identity)):
     name, token = auth
     db.revoke(token)
-    response.delete_cookie(cookie(name), secure=True, httponly=True, samesite="strict")
+    response.delete_cookie(cookie(name), **COOKIE)
     return {"signedOut": True}
 
 

@@ -1,5 +1,5 @@
 import { showFactoryLoader } from './factoryLoader'
-import { employee, roleFor, sessionKey as session } from './employee'
+import { employee, googleKey, roleFor, sessionKey as session } from './employee'
 import { account } from './shared'
 import { privateWorkspace } from './deployment'
 
@@ -20,7 +20,10 @@ const demoErrors = {
   },
 }
 export function clearDemo() {
-  try { sessionStorage.removeItem(session) } catch { /* Guest access does not need storage. */ }
+  try {
+    sessionStorage.removeItem(session)
+    sessionStorage.removeItem(googleKey)
+  } catch { /* Guest access does not need storage. */ }
 }
 export function signedIn() {
   try { return privateWorkspace ? sessionStorage.getItem(session) === demo.username : !!roleFor(sessionStorage.getItem(session)) }
@@ -33,8 +36,14 @@ export function enterDemo(user: string, password: string): DemoError | undefined
     return { ...demoErrors.invalid, field: 'username' }
   if (password !== demo.password)
     return { ...demoErrors.invalid, field: 'password' }
-  try { sessionStorage.setItem(session, username) }
-  catch { return demoErrors.storage }
+  return openFactory(username)
+}
+export function openFactory(username: string, google?: string): DemoError | undefined {
+  try {
+    sessionStorage.setItem(session, username)
+    if (google) sessionStorage.setItem(googleKey, google)
+    else sessionStorage.removeItem(googleKey)
+  } catch { return demoErrors.storage }
   showFactoryLoader()
   location.assign(arrivalLink(document.documentElement.lang === 'vi'))
 }

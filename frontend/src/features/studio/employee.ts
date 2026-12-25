@@ -14,6 +14,14 @@ export const roles = Object.keys(staff) as StaffRole[]
 export const employee = staff.procurement.username
 export const roleFor = (user: string | null) => roles.find(role => !privateWorkspace && staff[role].username === user)
 export const sessionKey = 'atomix.demo.session'
+// Name from a Google sign-in. It lives in this tab and never selects a role or grants access.
+export const googleKey = 'atoms.google.name'
+export function googleName() {
+  try { return sessionStorage.getItem(googleKey) || undefined }
+  catch { return undefined }
+}
+export const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(-2).map(word => Array.from(word)[0]).join('').toUpperCase()
 export function employeeSession() {
   try { return roleFor(sessionStorage.getItem(sessionKey)) }
   catch { return undefined }

@@ -105,6 +105,10 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   letter-spacing:-.015em;height:calc(clamp(16px,1.08vw,18px) * 2.75);gap:.72em
 }
 .provider-option+.provider-option{margin-top:.55em}
+.account-content .provider-option[hidden]{display:none}
+.google-button{display:grid;justify-items:center;align-items:center;height:44px;color-scheme:light}
+.google-privacy{margin:.9em 0 0;font-size:12.5px;line-height:1.4;color:#626b7a;text-align:center}
+.google-privacy a{color:var(--blue);text-decoration:underline;text-underline-offset:.17em}
 .provider-option svg{width:18px;height:18px}
 .provider-option .availability{color:#626b7a;background:#edf0f4;padding:.32em .64em;border-radius:999px;font-size:.82em;white-space:nowrap}
 @media(max-width:1000px){
