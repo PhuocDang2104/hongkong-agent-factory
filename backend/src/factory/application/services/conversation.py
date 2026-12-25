@@ -79,6 +79,8 @@ def context(request: Chat, catalog, draft, job, visible):
     return {
         "discovery": view.discovery,
         **({"capabilities": capabilities(catalog, request.input_reports)} if view.discovery else {}),
+        **({"references": [{"name": clean(f.name), "text": clean(f.text)[:60_000], "clipped": f.clipped}
+                            for f in request.references]} if request.references else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -146,6 +148,8 @@ class Tools:
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError) as error:
             code = str(error) if type(error) is ValueError and str(error).isupper() else "INVALID_ARGUMENTS"
             return {"error": code[:48]}
+        if self.data["discovery"] and name in ("query_table", "graph_details", "read_connector"):
+            self.data.setdefault("observed", {})[name + ":" + str(args.get("source", args.get("name")))] = result
         self.used.append({"name": name, "source": args.get("source", args.get("name", "")),
                           "count": len(result["rows"]) if "rows" in result else None})
         return result
@@ -214,7 +218,8 @@ class Pending:
 
 class Conversation:
     def __init__(self, learning: Learning, model: ConversationalModel, sources: Sources,
-                 agents: SavedAgents | None = None):
+                 assessments, agents: SavedAgents | None = None):
+        self.assessments = assessments
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
         self.pending = OrderedDict()
@@ -254,6 +259,8 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
+            if request.view.discovery:
+                self.assessments.previous(session, request.thread, data, catalog)
             tools = Tools(catalog, draft, visible, data, self.sources)
             answer = learning.provider(self.model.reply, data, tools.invoke)
             if saved:
@@ -263,7 +270,9 @@ class Conversation:
             result = {"reply": training_message(answer, catalog), "tools": tools.used,
                       "memory": tools.note, "proposal": None}
             if request.view.discovery:
-                result["discovery"] = tools.discovery
+                result["discovery"] = None
+                if tools.discovery:
+                    self.assessments.check(session, request, data, tools.discovery, result, learning, catalog)
             with learning.lock:
                 space = learning.current(session)
                 expected = stamp(draft, job)

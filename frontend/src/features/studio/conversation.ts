@@ -2,6 +2,8 @@ import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
 import {maskLocal} from './supplier/privacy'
+import {studioContext,useReferences} from './assistant/references'
+import type {Assessment} from './assistant/Intake'
 import {exchanges,recentHistory,replyChars} from './assistant/history'
 import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
@@ -25,7 +27,7 @@ type Note = {action:'remember'|'forget';text:string}
 type Offer = {ticket:string;title:string;program:Program;count:number;replaces:boolean;phase:string|null}
 type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
-  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null
+  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string
 }
 export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
 type Thread = {id:string;turns:ChatTurn[];updatedAt:number}
@@ -162,10 +164,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const [problem,error]=useState('')
   const [stale,invalidate]=useState(false)
   const [volatile,warn]=useState(false)
-  const busy=!!pending
   const abort=useRef<AbortController|undefined>(undefined)
   const thread=lib.threads.find(x=>x.id===lib.selected)!
   const turns=thread.turns
+  const files=useReferences(key+':'+thread.id,t)
+  const busy=!!pending||!!files.loading
   const input=useRef<HTMLTextAreaElement>(null)
   const feed=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -212,6 +215,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     window.dispatchEvent(new Event('pip:activity'))
   }
   function switchTo(next:Library){
+    files.clear()
     save(next);write('');error('');input.current?.focus()
   }
   function start(){
@@ -253,36 +257,41 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       if(abort.current===current){abort.current=undefined;wait('');lock?.(false)}
     }
   }
-  async function preview(brief:string,signal:AbortSignal){
+  async function preview(brief:string,assessment:string,signal:AbortSignal){
     const input_reports=!!employeeSession()
     const result=await request<{ticket:string;review?:TableReview}|{clarify:string}>('learn/project/preview',{
-      brief:maskLocal(brief.trim()),language,input_reports,
+      brief:maskLocal(brief.trim()),language,input_reports,assessment,
     },signal)
     if('clarify' in result)return result
     return {ticket:result.ticket,review:result.review,language,expires:Date.now()+29*60*1000}
   }
   function ask(value=text){
-    const message=value.trim()
-    if(!message||message.length>messageLimit)return
+    const message=value.trim()||(files.items.length?t('Tóm tắt nội dung tệp đính kèm giúp mình.','Summarize the attached files.'):'')
+    if(!message||message.length>messageLimit||files.loading)return
     const role=employeeSession()
     return command('chat',async signal=>{
+      const agent=view.discovery?await studioContext():view.agent
+      if(signal.aborted||key!==conversationKey())return
       const answer=await request<Response>('learn/chat',{
-        message,locale:language,...(view.discovery?{input_reports:!!role}:{}),view:{...view,role:role?staff[role][language]:'',
+        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload}:{}),
+        view:{...view,agent,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history:historyForModel(turns,view.discovery),
       },signal)
       if(signal.aborted||key!==conversationKey())return
       if(view.discovery&&answer.discovery?.stage==='ready'){
+        if(!answer.assessment?.id||answer.assessment.blockers.length)throw Error('INVALID_PROPOSAL')
         wait('factory')
-        const offer=await preview(answer.discovery.brief,signal)
+        const offer=await preview(answer.discovery.brief,answer.assessment.id,signal)
         if(signal.aborted||key!==conversationKey())return
         if('clarify' in offer){
           answer.discovery={stage:'clarify',brief:'',choices:[]}
           answer.reply=offer.clarify
+          delete answer.assessment
         }else answer.discovery={...answer.discovery,...offer}
       }
       if(demo)answer.memory=null
-      change([...turns,{...answer,id:crypto.randomUUID(),user:message}])
+      change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key}])
       write('')
       requestAnimationFrame(()=>input.current?.focus())
     })
@@ -291,18 +300,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     if(!view.discovery||turn.discovery?.stage!=='ready'||turn.project||turn!==turns.at(-1)
       ||busy||abort.current||key!==conversationKey())return
     const {ticket,expires,language:locale}=turn.discovery
-    if(!ticket||!expires||expires<=Date.now()||locale!==language||brief.trim()!==turn.discovery.brief){
-      // Never attach an edited or expired offer to an earlier approval.
-      const manual=!turn.discovery.review
-      return command('recheck',async signal=>{
-        const offer=await preview(brief,signal)
-        if(signal.aborted||key!==conversationKey())return
-        if('clarify' in offer){error(offer.clarify);return}
-        const next={...turn,discovery:{stage:'ready' as const,brief:brief.trim(),choices:[],...offer}}
-        if(manual&&!offer.review)transfer(next,brief,open)
-        else change(turns.map(item=>item===turn?next:item))
-      })
-    }
+    if(!ticket||!expires||expires<=Date.now()||locale!==language||brief.trim()!==turn.discovery.brief
+      ||(turn.fileKey??'')!==files.key)return ask(brief)
     if(turn.discovery.review?.generated){
       if(brief.trim()!==turn.discovery.brief)return
       return decideSkill(turn,'approve',()=>transfer(turn,brief,open))
@@ -344,9 +343,9 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),
-    cancel:()=>{if(pending==='chat'||pending==='factory'||pending==='recheck')abort.current?.abort()}}
+    cancel:()=>{if(pending==='chat'||pending==='factory')abort.current?.abort()}}
 }

@@ -17,15 +17,19 @@ from .workflow_assistant import CanvasOutline, Question, context, mask
 IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
 
 
-class PreviewBrief(Model):
+class RequestBrief(Model):
     brief: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     language: Literal["vi", "en"]
     input_reports: bool = False
 
 
-class Brief(PreviewBrief):
+class PreviewBrief(RequestBrief):
+    assessment: str = Field(pattern=IDENTIFIER)
+
+
+class Brief(RequestBrief):
     project: str = Field(pattern=IDENTIFIER)
-    ticket: str | None = Field(default=None, pattern=IDENTIFIER)
+    ticket: str = Field(pattern=IDENTIFIER)
 
 
 class Recent(Model):
@@ -47,7 +51,8 @@ class CanvasQuestion(Model):
 
 
 class PipProjects:
-    def __init__(self, learning, advisor, factory, tables, extensions=None):
+    def __init__(self, learning, advisor, factory, tables, assessments, extensions=None):
+        self.assessments = assessments
         self.extensions = extensions
         self.tables = tables
         self.learning = learning
@@ -80,11 +85,12 @@ class PipProjects:
     def preview(self, session, body: PreviewBrief):
         identity = self._identity(body)
         with self.learning.budget(session):
+            self.assessments.verify(session, body.assessment, identity)
             job = self._start(session, identity)
             if job.phase == "BLOCKED":
                 return {"clarify": job.artifacts["Atlas"]["value"]["reply"]}
             with self.learning.lock:
-                self.pending[session, job.id] = (monotonic() + 1800, identity, job)
+                self.pending[session, job.id] = (monotonic() + 1800, identity, job, body.assessment)
                 self._prune(self.pending)
             return {"ticket": job.id, "trace": job.receipt(), **({"review": job.review} if job.review else {})}
 
@@ -98,7 +104,7 @@ class PipProjects:
                 self._prune(self.pending)
                 saved = self.completed.get(key)
                 cached = saved[2] if saved and saved[1] == fingerprint else None
-                if body.ticket and not cached:
+                if not cached:
                     offer = self.pending.get((session, body.ticket))
                     if not offer or offer[1] != identity:
                         raise Conflict
@@ -108,13 +114,7 @@ class PipProjects:
                     approval = TableApproval.model_validate(table)
                     self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
                 return cached
-            if not body.ticket:
-                # Legacy manual Studio briefs still enter the same Factory graph.
-                job = self._start(session, identity)
-                if job.phase == "BLOCKED":
-                    return {"clarify": job.artifacts["Atlas"]["value"]["reply"]}
-                if job.review:
-                    raise Conflict
+            self.assessments.verify(session, offer[3], identity)
             result = job.finish(self.learning.catalog())
             with self.learning.lock:
                 self.pending.pop((session, job.id), None)

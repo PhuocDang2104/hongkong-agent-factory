@@ -1,0 +1,88 @@
+import {useRef} from 'react'
+import {Check,ChevronDown,FileSpreadsheet,FileText,Paperclip,X} from 'lucide-react'
+import {useLanguage} from '../language'
+import {formats,type useReferences} from './references'
+import './intake.css'
+
+type Files=ReturnType<typeof useReferences>
+type FileProps={files:Files;disabled:boolean}
+
+export function Attach({files,disabled}:FileProps){
+  const {t}=useLanguage()
+  return <>
+    <input hidden ref={files.picker} type="file" multiple accept={formats}
+      onChange={e=>{void files.attach(Array.from(e.target.files??[]));e.target.value=''}}/>
+    <button type="button" className="pip-attach" disabled={disabled||files.items.length>=5}
+      aria-label={t('Đính kèm tệp','Attach files')}
+      title={t('Thêm tài liệu, bảng tính hoặc ảnh mẫu. Tối đa 5 tệp.','Attach up to 5 sample documents, spreadsheets or images.')}
+      onClick={()=>files.picker.current?.click()}><Paperclip aria-hidden="true"/></button>
+  </>
+}
+
+function ReferenceChip({files,item,disabled}:FileProps&{item:Files['items'][number]}){
+  const {t}=useLanguage()
+  const dialog=useRef<HTMLDialogElement>(null)
+  const Icon=/\.(xlsx|csv|tsv)$/i.test(item.name)?FileSpreadsheet:FileText
+  return <div className="pip-file">
+    <button type="button" title={t('Xem nội dung Pip đọc được','Preview extracted text')} onClick={()=>dialog.current?.showModal()}>
+      <Icon aria-hidden="true"/><span>{item.name}</span>{item.clipped&&<b>{t('Trích đoạn','Partial')}</b>}
+    </button>
+    <button type="button" aria-label={t('Bỏ tệp ','Remove ')+item.name} onClick={()=>files.remove(item.id)} disabled={disabled}><X/></button>
+    <dialog ref={dialog} className="pip-text-preview" aria-label={item.name}>
+      <div><strong>{item.name}</strong>
+        <button type="button" aria-label={t('Đóng','Close')} onClick={()=>dialog.current?.close()}><X/></button></div>
+      <p>{item.clipped?t('Chỉ dùng 60.000 ký tự đầu tiên.','Only the first 60,000 characters are included.'):
+        t('Văn bản trích xuất dùng làm ngữ cảnh.','Extracted text used for context.')}</p>
+      <pre>{item.text}</pre>
+    </dialog>
+  </div>
+}
+
+export function ReferenceBar({files,disabled}:FileProps){
+  const {t}=useLanguage()
+  return <>
+    {!!files.items.length&&<div className="pip-files">
+      {files.items.map(item=><ReferenceChip key={item.id} item={item} files={files} disabled={disabled}/>)}
+    </div>}
+    {files.loading&&<div role="status" className="pip-file-state">{t('Đang đọc ','Reading ')}{files.loading}…</div>}
+    {files.problem&&<div role="alert" className="pip-file-state">{files.problem}
+      <button type="button" aria-label={t('Đóng','Dismiss')} onClick={files.dismiss}><X/></button>
+    </div>}
+    {!!files.items.length&&!files.loading&&<div className="pip-file-state">
+      {t('Tệp dùng cho các lượt tiếp theo trong tab này. Bấm tên tệp để xem nội dung.','Files stay in context in this tab. Select a file to preview its text.')}
+    </div>}
+  </>
+}
+
+const names={
+  goal:['Mục tiêu','Goal'],input:['Nguồn dữ liệu','Input'],logic:['Cách xử lý','Logic'],
+  output:['Đầu ra','Output'],trigger:['Khi nào chạy','Trigger'],exceptions:['Ngoại lệ','Exceptions'],approval:['Phê duyệt','Approval'],
+}
+const states={
+  user:['Bạn đã chốt','Confirmed'],app:['Từ ATOMS','From ATOMS'],file:['Từ tệp','From file'],
+  assumed:['Cần xác nhận','Unconfirmed'],conflict:['Mâu thuẫn','Conflict'],missing:['Còn thiếu','Missing'],
+  irrelevant:['',''],
+}
+export type Assessment={id?:string;blockers:(keyof typeof names)[];decisions:Record<keyof typeof names,{detail:string;status:keyof typeof states}>}
+
+export function Decisions({review}:{review:Assessment}){
+  const {t}=useLanguage()
+  const count=review.blockers.length
+  const conflict=review.blockers.some(field=>review.decisions[field].status==='conflict')
+  return <details className="pip-decisions" data-open-issues={!!count}>
+    <summary>
+      {count?<i/>:<Check/>}
+      {count?(conflict?t('Có yêu cầu mâu thuẫn','Conflicting requirements'):t('Cần làm rõ','To clarify'))+' · '+count+t(' mục',' open'):
+        t('Đã đủ thông tin','Requirements checked')}
+      <ChevronDown/>
+    </summary>
+    <dl>{(Object.keys(names) as (keyof typeof names)[]).map(field=>{
+      const fact=review.decisions[field]
+      if(fact.status==='irrelevant')return null
+      return <div key={field} data-unresolved={review.blockers.includes(field)}>
+        <dt>{t(names[field][0],names[field][1])}<small>{t(states[fact.status][0],states[fact.status][1])}</small></dt>
+        <dd>{fact.detail}</dd>
+      </div>
+    })}</dl>
+  </details>
+}

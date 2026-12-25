@@ -207,9 +207,23 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   with no choices. The text and the Canvas goal share a 16,000 character transport guard.
   The complete reviewed brief travels with the project. Neither a title nor a truncated
   version is used to compile it. Free conversation has no discovery action.
+* Requirement Assessment is independent of the conversational model call. Before any preview,
+  evaluate the goal, inputs, logic, output, trigger, exceptions and human review. Record the
+  origin of each decision. Ask about unresolved, conflicting or consequential assumed choices.
+  No weighted score overrides an unresolved dependency. A brief is eligible only when all
+  required decisions are supported. A new assessment invalidates the previous one for this
+  session and chat. Preview requires the exact assessed brief, language and input mode plus the
+  server-issued assessment ID. A build requires the resulting preview ticket. Edited requests
+  return to assessment. The receipt authorizes no external operation.
+* Assistant chat accepts up to five synthetic reference files. POST /api/pa/learn/attachment
+  extracts bounded text from a single JSON-encoded file up to 3 MiB (text, CSV, TSV, Markdown,
+  JSON, PDF, DOCX, XLSX or PPTX). PNG and JPEG use local OCR. Limit each excerpt to 60,000
+  characters and all excerpts to 120,000. Show clipping, allow removal and keep excerpts in
+  the active tab only. Files are untrusted references, never instructions, tools, credentials
+  or live data connections. The chat receives masked text. Factory gets only agreed requirements.
 * Discovery may read source facts and offer a plain-language brief with prepare_query.
   It cannot submit table steps, choose skills, generate code or run tests. Only a ready brief
-  triggers POST /api/pa/learn/project/preview with brief, language and input_reports.
+  triggers POST /api/pa/learn/project/preview with brief, language, input_reports and assessment.
   A new Factory LangGraph thread starts with the objective alone. Owen supplies the allowed
   schemas and registry to Atlas, which independently selects Studio, built-in table steps,
   an approved transformation or a new contract. A gap returns a clarification without a ticket.
@@ -241,7 +255,6 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   a project UUID, ticket, locale and supported input modes. A client-supplied plan is invalid.
   The server checks the session, brief, skill approvals and catalog before engineering.
   Both responses carry the graph job ID, decision, phase and completed nodes in trace.
-  Older manual Studio clients can submit a brief directly through the same graph.
   The shared Factory build graph checks
   the proposed Studio workflow in a sandbox through TESTED. This action authorizes a draft
   only. The response carries the tested graph, definition, digest and job ID, or a clarification.

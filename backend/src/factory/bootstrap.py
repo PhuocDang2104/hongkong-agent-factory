@@ -180,18 +180,24 @@ def execution_extensions():
                       SQLiteSkillStore("/var/lib/pa-agents/skills.sqlite3"))
 
 
-def pa_conversation(learning, agents=None):
+def requirement_assessments(extensions):
+    from .adapters.models.requirements import SolAssessor
+    from .application.services.requirements import Assessments
+    return Assessments(SolAssessor(), extensions)
+
+
+def pa_conversation(learning, assessments, agents=None):
     from .adapters.browser_sources import HttpSources
     from .adapters.models.conversation import SolConversation
     from .application.services.conversation import Conversation
-    return Conversation(learning, SolConversation(), HttpSources(), agents)
+    return Conversation(learning, SolConversation(), HttpSources(), assessments, agents)
 
 
-def pip_projects(learning, extensions=None):
+def pip_projects(learning, assessments, extensions=None):
     from .application.services.pip_projects import PipProjects
     from .sovereign.factory_intake import FactoryIntake
     from .sovereign.table_projects import TableProject
-    return PipProjects(learning, workflow_advisor(), FactoryIntake, TableProject, extensions)
+    return PipProjects(learning, workflow_advisor(), FactoryIntake, TableProject, assessments, extensions)
 
 
 def browser_agents(learning):

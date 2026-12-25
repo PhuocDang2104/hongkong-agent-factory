@@ -11,7 +11,8 @@ import { SkillReview } from './SkillReview'
 import './project-brief.css'
 import './table-result.css'
 
-export function ProjectBrief({discovery,disabled,reply,send,reject}:{
+export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles}:{
+  changedFiles?:boolean
   discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void;reject:()=>void
 }){
   const {t,language}=useLanguage()
@@ -19,7 +20,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject}:{
   const editor=useRef<HTMLTextAreaElement>(null)
   const ready=discovery.stage==='ready'
   const review=discovery.review
-  const revised=!!review&&text.trim()!==discovery.brief
+  const revised=!!changedFiles||text.trim()!==discovery.brief||!discovery.ticket||discovery.language!==language
   return <section className="pa-brief" data-ready={ready} aria-label={t('Cách tạo agent','Ways to build')}>
     {ready ? <>
       <label>

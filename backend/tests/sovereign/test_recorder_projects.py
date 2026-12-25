@@ -8,7 +8,7 @@ from factory.entrypoints.recorder import app, learning
 from factory.sovereign import builder
 
 
-def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
+def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, assessed):
     builds = []
     original = builder.build_graph
 
@@ -30,6 +30,10 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     body = {"project": str(uuid4()), "language": "en", "brief": "Review the first 5 unique POs"}
     endpoint = "/api/pa/learn/project"
+    assert client.post(endpoint, json=body).status_code == 422 and not builds
+    preview = client.post(endpoint + "/preview", json={"language": "en", "brief": body["brief"],
+                          "assessment": assessed(client, body["brief"])}).json()
+    body["ticket"] = preview["ticket"]
     result = client.post(endpoint, json=body).json()
     assert client.post(endpoint, json=body).json() == result
     assert len(builds) == 1
@@ -44,7 +48,7 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch):
     assert client.post(endpoint, json=body | {"brief": "  "}).status_code == 422
 
 
-def test_unavailable_skill_keeps_chat_editable(monkeypatch):
+def test_unavailable_skill_keeps_chat_editable(monkeypatch, assessed):
     def clarify(payload, timeout):
         return {"status": "completed", "output": [{"type": "message", "content": [
             {"type": "output_text", "text": "Can you use a local table?"}]}]}
@@ -52,5 +56,6 @@ def test_unavailable_skill_keeps_chat_editable(monkeypatch):
     monkeypatch.setattr(learning, "catalog", lambda: {"skills": {}, "tables": {}, "paths": []})
     monkeypatch.setattr(workflow_assistant, "_response", clarify)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
-    body = {"project": str(uuid4()), "language": "en", "brief": "Connect to the live supplier portal"}
-    assert client.post("/api/pa/learn/project", json=body).json() == {"clarify": "Can you use a local table?"}
+    brief = "Connect to the live supplier portal"
+    body = {"language": "en", "brief": brief, "assessment": assessed(client, brief)}
+    assert client.post("/api/pa/learn/project/preview", json=body).json() == {"clarify": "Can you use a local table?"}

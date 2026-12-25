@@ -67,7 +67,22 @@ class Exchange(Strict):
     discovery: Discovery | None = None
 
 
+class Reference(Strict):
+    name: str = Field(min_length=1, max_length=180)
+    text: str = Field(min_length=1, max_length=60_000)
+    clipped: bool = False
+
+
 class Chat(Strict):
+    thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+    references: list[Reference] = Field(default_factory=list, max_length=5)
+
+    @model_validator(mode="after")
+    def scope(self):
+        if self.references and (not self.view.discovery or sum(len(f.text) for f in self.references) > 120_000):
+            raise ValueError("INVALID_CONTEXT")
+        return self
+
     message: str = Field(min_length=1, max_length=MESSAGE)
     input_reports: bool = False
     locale: Literal["vi", "en"]

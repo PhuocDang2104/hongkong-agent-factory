@@ -17,9 +17,11 @@ from factory.application.ports.teaching import Audio, Demo, Revision as Expected
 from factory.application.services.teaching import Busy, Unavailable
 from factory.application.services.pip_projects import Brief, CanvasQuestion, PreviewBrief
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
+from factory.adapters.references import read_reference
+from factory.application.services.teaching import training_message
 from factory.bootstrap import (
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
-    teaching_service, voice_sessions,
+    requirement_assessments, teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
@@ -48,8 +50,9 @@ live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
 extensions = execution_extensions()
-conversation = pa_conversation(learning, agents)
-projects = pip_projects(learning, extensions)
+assessments = requirement_assessments(extensions)
+conversation = pa_conversation(learning, assessments, agents)
+projects = pip_projects(learning, assessments, extensions)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -76,7 +79,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
+        limit = {"/api/pa/learn/attachment": 4_300_000,
+                 "/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
                  "/api/pa/learn/project/preview": 120_000,
                  "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
@@ -254,6 +258,19 @@ if not PUBLIC:
     @app.post("/api/pa/learn/agents/{key}/remove")
     def remove_agent(session: Session, key: UUID, body: Remove):
         return agents.remove(session, str(key), body.digest)
+
+
+class Attachment(Strict):
+    name: str = Field(min_length=1, max_length=180, pattern=r"^[^/\\\x00-\x1f]+$")
+    data: str = Field(min_length=1, max_length=4_194_304)
+
+
+@app.post("/api/pa/learn/attachment")
+def inspect_attachment(session: Session, body: Attachment):
+    with learning.budget(session):
+        result = read_reference(body.name, body.data)
+        text = training_message(result["text"], learning.catalog())
+        return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
 @app.post("/api/pa/learn/chat")

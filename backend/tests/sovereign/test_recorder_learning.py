@@ -117,7 +117,7 @@ def test_sandbox_rejects_unsupported_operations(isolated_worker, expr):
 
 @pytest.mark.parametrize("approve", [True, False])
 def test_generated_skill_repairs_once_then_requires_exact_approval(
-        catalog, isolated_worker, tmp_path, monkeypatch, approve):
+        catalog, isolated_worker, tmp_path, monkeypatch, approve, assessed):
     from factory.adapters.skill_store import SQLiteSkillStore
     from factory.application.services.extensions import Extensions
     from factory.entrypoints import recorder
@@ -150,7 +150,7 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
     monkeypatch.setattr(projects.advisor, "project", propose)
     body = {"message": "Build a report for the sample incidents.", "locale": "en",
             "view": {"page": "assistant", "discovery": True}}
-    request = {"brief": body["message"], "language": "en"}
+    request = {"brief": body["message"], "language": "en", "assessment": assessed(client, body["message"])}
     offer = client.post(BASE + "project/preview", json=request).json()
     review = offer["review"]
     assert offer["trace"]["nodes"] == ["Iris", "Ava", "Owen", "Atlas", "write_skill", "test_skill",
@@ -158,7 +158,7 @@ def test_generated_skill_repairs_once_then_requires_exact_approval(
     candidate = review["generated"]
     assert len(attempts) == 2 and len(candidate["failures"]) == 1
     assert candidate["actual"] == ["ok", "ok", "late"]
-    project = dict(project=str(uuid4()), ticket=offer["ticket"], **request)
+    project = dict(project=str(uuid4()), ticket=offer["ticket"], brief=body["message"], language="en")
     assert other.post(BASE + "project", json=project).status_code == 409
     assert client.post(BASE + "project", json=project | {"approval": review["approval"]}).status_code == 422
     assert client.post(BASE + "project", json=project).status_code == 409
@@ -223,7 +223,7 @@ def test_generated_skill_stops_after_two_repairs(catalog, isolated_worker, tmp_p
     assert writer.calls == 3 and service.available("demo", catalog) == []
 
 
-def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog, monkeypatch):
+def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog, monkeypatch, assessed):
     client = pa_client()
     rows = catalog["tables"]["orders"]["rows"]
     rows[0]["billed"], rows[1]["amount"] = None, None
@@ -263,11 +263,11 @@ def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog
                          "view": {"page": "assistant", "discovery": True}}).json()
     assert answer["discovery"] == {"stage": "ready", "choices": [], "brief": message}
     assert not planned
-    request = {"brief": message, "language": "en"}
+    request = {"brief": message, "language": "en", "assessment": answer["assessment"]["id"]}
     assert client.post(BASE + "project/preview", json=request | {"design": design}).status_code == 422
     offer = client.post(BASE + "project/preview", json=request).json()
     assert offer["review"]["exceptions"] == 2 and offer["trace"]["phase"] == "PROPOSE"
-    body = dict(**request, project=str(uuid4()), ticket=offer["ticket"])
+    body = dict(brief=message, language="en", project=str(uuid4()), ticket=offer["ticket"])
     assert client.post(BASE + "project", json=body | {"brief": message + " Changed"}).status_code == 409
     draft = client.post(BASE + "project", json=body).json()
     assert draft == client.post(BASE + "project", json=body).json()
@@ -290,14 +290,14 @@ def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog
     assert client.post(BASE + "project/run", json=run).status_code == 409
 
 
-def test_pip_generic_program_uses_another_source_and_rejects_invalid_fields(catalog, monkeypatch):
+def test_pip_generic_program_uses_another_source_and_rejects_invalid_fields(catalog, monkeypatch, assessed):
     client = pa_client()
     design = {"business": "table-analysis", "source": "incidents", "required": ["acknowledged"],
               "title": "Delayed incidents", "steps": [
                   {"skill": "filter", "args": ["acknowledged", ">", "15"]},
                   {"skill": "select", "args": ["code", "acknowledged"]}]}
 
-    request = {"brief": "Find slow responses.", "language": "en"}
+    request = {"brief": "Find slow responses.", "language": "en", "assessment": assessed(client, "Find slow responses.")}
     for bad in ({"business": "../unsafe"}, {"required": ["unknown"]}, {"source": "absent"}):
         monkeypatch.setattr(projects.advisor, "project", lambda *_: {"design": design | bad})
         assert client.post(BASE + "project/preview", json=request).status_code == 422
@@ -600,7 +600,7 @@ def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
     assert client.post(BASE + "chat", json=dict(question, view=view | {"rows": []})).status_code == 422
 
 
-def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
+def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch, assessed):
     client = pa_client()
     base = {"locale": "en", "message": "List our two most recent incidents.", "view": {"page": "assistant"}}
     plan = {"source": "incidents", "intent": "create", "title": "Two", "steps": [{"skill": "take", "args": ["2"]}]}
@@ -637,7 +637,7 @@ def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch):
         assert client.post(BASE + "chat", json={**base, "view": {**view, "page": page}}).status_code == 422
 
 
-def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch):
+def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, monkeypatch, assessed):
     import json
 
     from factory.adapters.models import conversation as adapter
@@ -751,7 +751,7 @@ def test_pip_extended_budget_reserves_final_answer_after_twelve_tools(monkeypatc
     assert choices == ["auto"] * 12 + ["none"]
 
 
-def test_pip_recent_context_keeps_long_turns_without_sending_memory_to_demo(monkeypatch, catalog):
+def test_pip_recent_context_keeps_long_turns_without_sending_memory_to_demo(monkeypatch, catalog, assessed):
     client = pa_client()
     history = [{"user": f"Question {i}", "assistant": "A" * 3210} for i in range(48)]
     body = {"locale": "vi", "view": {"page": "assistant", "discovery": True},

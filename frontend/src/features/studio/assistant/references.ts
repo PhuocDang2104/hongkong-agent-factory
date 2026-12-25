@@ -1,0 +1,89 @@
+import {useEffect, useRef, useState} from 'react'
+import {request} from '../recorder/flow'
+import type {Localize} from '../recorder/learn/contracts'
+import {maskLocal} from '../supplier/privacy'
+
+export const formats='.pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.json,.png,.jpg,.jpeg'
+type Reference={id:string;name:string;text:string;clipped:boolean}
+const maxText=60000
+const total=120000
+
+export async function readFile(file:File,signal:AbortSignal){
+  const suffix=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
+  if(!formats.split(',').includes(suffix)||file.name.length>180)throw Error('format')
+  const image=['.png','.jpg','.jpeg'].includes(suffix)
+  if(!file.size||file.size>(image?5:3)*1024*1024)throw Error('size')
+  const name=maskLocal(file.name)
+  if(image){
+    const {readSource}=await import('../readSource')
+    const raw=await readSource(file,true,signal,()=>{})
+    return {name,text:maskLocal(raw.slice(0,maxText)),clipped:raw.length>maxText}
+  }
+  const bytes=new Uint8Array(await file.arrayBuffer())
+  signal.throwIfAborted()
+  let encoded=''
+  for(let i=0;i<bytes.length;i+=0x4000)encoded+=String.fromCharCode(...bytes.subarray(i,i+0x4000))
+  const value=await request<{text:string;clipped:boolean}>('learn/attachment',{name,data:btoa(encoded)},signal)
+  return {name,...value}
+}
+
+export function useReferences(scope:string,t:Localize){
+  const [state,set]=useState<{scope:string;items:Reference[];problem?:string;loading?:string}>({scope,items:[]})
+  const current=state.scope===scope?state:{scope,items:[]}
+  const abort=useRef<AbortController|undefined>(undefined)
+  const picker=useRef<HTMLInputElement>(null)
+  const {items,problem,loading}=current
+  useEffect(()=>()=>{abort.current?.abort();abort.current=undefined},[scope])
+  function clear(){
+    abort.current?.abort()
+    abort.current=undefined
+    set({scope,items:[]})
+  }
+  async function attach(files:File[]){
+    if(abort.current||!files.length)return
+    if(files.length+items.length>5){
+      set({scope,items,problem:t('Mỗi lượt dùng tối đa 5 tệp.','Use up to 5 files at once.')})
+      return
+    }
+    const controller=new AbortController()
+    abort.current=controller
+    const next=[...items]
+    const issues:string[]=[]
+    try{
+      for(const file of files){
+        set({scope,items:[...next],loading:file.name})
+        try{
+          const ref=await readFile(file,controller.signal)
+          if(controller.signal.aborted)return
+          if(next.reduce((n,x)=>n+x.text.length,0)+ref.text.length>total)throw Error('full')
+          next.push({...ref,id:crypto.randomUUID()})
+        }catch(e){
+          if(controller.signal.aborted)return
+          const reason=(e as Error).message
+          issues.push(file.name+' · '+(reason==='size'?t('Tệp rỗng hoặc quá lớn. Tối đa 3 MB, ảnh 5 MB.','Empty or too large. Limit 3 MB, images 5 MB.')
+            :reason==='format'?t('Hỗ trợ PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG và JPEG.','Use PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG or JPEG.')
+            :reason==='full'?t('Tổng nội dung vượt 120.000 ký tự. Hãy bỏ bớt tệp.','Over 120,000 characters. Remove a file first.')
+            :reason==='429'?t('Đang có yêu cầu khác. Thử lại sau nhé.','Busy. Try again shortly.')
+            :t('Không đọc được chữ. Thử tệp không khóa hoặc ảnh rõ hơn.','No readable text. Try an unlocked file or clearer image.')))
+        }
+      }
+      set({scope,items:next,problem:issues.join(' ')})
+    }finally{
+      if(abort.current===controller)abort.current=undefined
+    }
+  }
+  return {items,picker,loading,problem,attach,clear,
+    key:items.map(x=>x.id).join('|'),
+    payload:items.map(({name,text,clipped})=>({name,text,clipped})),
+    remove:(id:string)=>set({scope,items:items.filter(x=>x.id!==id)}),
+    dismiss:()=>set({scope,items})}
+}
+
+export async function studioContext(){
+  const {loadWorkspace}=await import('../factory')
+  const summaries=loadWorkspace().sessions.filter(s=>s.kind!=='worker'&&s.versions.length).slice(0,6).map(s=>{
+    const spec=s.versions.at(-1)!.spec
+    return spec.title+' ('+spec.fields.map(field=>field.name).join(', ')+')'
+  })
+  return summaries.length?maskLocal('Studio agents and field names only: '+summaries.join(' · ')).slice(0,1600):''
+}
