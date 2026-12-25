@@ -13,7 +13,10 @@ export function Assistant({studio:s,extension,compact=false}:{studio:Teaching;ex
   const {t,language}=useLanguage()
   const [open,show]=useState(false)
   const {mode,job,draft,catalog}=s
-  if(s.recording||mode==='journal'&&s.log.active)return <RecordingAssistant studio={s}/>
+  if(s.recording||mode==='journal'&&s.log.active)return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
+    <header><span className="lr-star"><Sparkles/></span><div><b>{t('Trợ lý cá nhân','Personal Assistant')}</b><small><i/>{s.voice.connected?t('Đã kết nối','Connected'):t('Sẵn sàng','Ready')}</small></div></header>
+    <RecordingDetails studio={s}/>
+  </aside>
   const section=mode==='browser'?(extension?extension.phase+' · '+extension.steps.length+' '+t('bước','steps')
     :t('Chưa kết nối tiện ích','Extension disconnected')):
     mode==='review'&&job?'Factory · '+job.phase:mode==='proposal'&&draft?t('Bản nháp ','Draft ')+draft.version:
@@ -36,7 +39,7 @@ export function Assistant({studio:s,extension,compact=false}:{studio:Teaching;ex
   </aside>
 }
 
-function RecordingAssistant({studio:s}:{studio:Teaching}){
+export function RecordingDetails({studio:s,inline=false}:{studio:Teaching;inline?:boolean}){
   const {t}=useLanguage()
   const {mode,text,write,guide,voice,busy}=s
   const feed=useRef<HTMLDivElement>(null)
@@ -52,10 +55,10 @@ function RecordingAssistant({studio:s}:{studio:Teaching}){
     'Live sharing has ended. Review the recording before analysis.')
   const intro=guide?.text??start
   useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[mode,s.pending,guide?.text,voice.lines,voice.choice])
-  return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
-    <header><span className="lr-star"><Sparkles/></span><div><b>{t('Trợ lý cá nhân','Personal Assistant')}</b><small><i/>{voice.connected?t('Đã kết nối','Connected'):t('Sẵn sàng','Ready')}</small></div></header>
-    <div className="lr-chat" role="log" ref={feed} tabIndex={0}>
-      {!voice.enabled&&!voice.lines.length&&<div className="lr-response"><p>{intro}</p>
+  const showFeed=!inline||!!guide||voice.lines.length>0||(notes&&!!voice.issue)||s.pending==='interpret'
+  return <>
+    {showFeed&&<div className="lr-chat" role="log" ref={feed} tabIndex={0}>
+      {(!inline||guide)&&!voice.enabled&&!voice.lines.length&&<div className="lr-response"><p>{intro}</p>
         <ReadAloud text={intro} disabled={busy&&mode!=='record'}/></div>}
       {s.recording&&<VoiceTranscript voice={voice} review={notes}/>}
       {notes&&<VoiceIssue voice={voice}/>}
@@ -63,8 +66,8 @@ function RecordingAssistant({studio:s}:{studio:Teaching}){
       {guide&&<div className="lr-prompts">{guide.answers.map(choice=>
         <button key={choice.label} disabled={s.book.busy} onClick={choice.apply}>{choice.label}</button>)}</div>}
       {s.pending==='interpret'&&<p role="status"><LoaderCircle/>{t('Đang đọc bằng chứng và tra graph…','Checking evidence and graph…')}</p>}
-    </div>
-    {notes&&<footer>
+    </div>}
+    {notes&&<footer className="lr-notes">
       <form onSubmit={e=>e.preventDefault()}>
         <textarea ref={input} id="lr-message" rows={voice.lines.length?5:2} disabled={busy} maxLength={900}
           aria-label={t('Ghi chú kèm bản ghi','Recording note')} placeholder={t('Thêm ghi chú nếu cần…','Optional note…')}
@@ -72,7 +75,7 @@ function RecordingAssistant({studio:s}:{studio:Teaching}){
         <div><Dictation disabled={busy} insert={words=>{write((text+' '+words).trim().slice(0,900));input.current?.focus()}}/>
           <span className="lr-small"><MessageSquareText/>{t('Gửi cùng bản ghi','Included with evidence')}</span></div>
       </form>
-      <small>{t('Chỉ gửi dữ liệu giả lập cho OpenAI.','Send only synthetic data to OpenAI.')}</small>
+      {!inline&&<small>{t('Chỉ gửi dữ liệu giả lập cho OpenAI.','Send only synthetic data to OpenAI.')}</small>}
     </footer>}
-  </aside>
+  </>
 }

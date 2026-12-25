@@ -129,9 +129,12 @@ export function useCapture() {
         active.current=createCapture(media,'video',blob=>void processVideo(blob,token),
           ()=>{if(token===current.current)abort('CAPTURE')})
         connect(media)
-      } catch {
+      } catch (reason) {
         shutdown(media)
-        if(token===current.current)abort('PERMISSION')
+        if(token===current.current){
+          const declined=!media&&reason instanceof DOMException&&['NotAllowedError','AbortError'].includes(reason.name)
+          abort(declined?'PERMISSION':'DISPLAY')
+        }
         return
       }
     }
@@ -148,7 +151,8 @@ export function useCapture() {
       exclude(list=>list.filter(ms=>ms!==frame.ms))
     } else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
   }
-  return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,
+  const startFailed=phase==='error'&&(error==='PERMISSION'||error==='DISPLAY')
+  return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,
     start,upload,sample,stop,clear,pause,toggle,addFrame}
 }
 export type Capture=ReturnType<typeof useCapture>
