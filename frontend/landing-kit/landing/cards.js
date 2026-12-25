@@ -1,5 +1,13 @@
 // App emblems and individual examples on the orbiting panes.
-const officeTile=(letter,color)=>'<rect x="1" y="8" width="16" height="16" rx="1.8" fill="'+color+'"/><text x="9" y="20" font-family="Arial" font-size="11" font-weight="700" text-anchor="middle" fill="white">'+letter+'</text>';
+// Use Microsoft's original FY26 SVGs for both DOM images and canvas textures.
+const microsoftIcons=new Map();
+for(const key of ['teams','outlook','word','excel','powerpoint','onedrive']){
+ const image=new Image();
+ image.src='/landing/assets/m365-'+key+'.svg';
+ microsoftIcons.set(key,image);
+}
+const microsoftReady=Promise.allSettled(Array.from(microsoftIcons.values(),image=>image.decode()));
+
 const icons={
  gmail:'<path d="M3 8v18h5V12m21-4v18h-5V12" fill="#4285f4"/><path d="M29 8v18h-5V12" fill="#34a853"/><path fill="#ea4335" d="M3 7q0-3 4-1l9 7L25 6q4-2 4 1v5L16 22 3 12z"/><path fill="#fbbc04" d="M24 7l2-1q3-2 3 2v4l-5 4z"/><path fill="#c5221f" d="M8 7 6 6Q3 4 3 8v4l5 4z"/>',
  drive:'<path d="M11 3h10l10 18H21z" fill="#fbbc04"/><path d="M1 21 11 3l5 9-10 17z" fill="#00ac47"/><path d="M1 21h30l-5 8H6z" fill="#4285f4"/><path d="M11 3h10l-5 9z" fill="#188038"/><path d="M1 21h10l-5 8z" fill="#0066da"/><path d="M21 21h10l-5 8z" fill="#ea4335"/>',
@@ -7,12 +15,6 @@ const icons={
  sheets:'<path fill="#0f9d58" d="M6 2h13l7 7v21H6z"/><path fill="#87d2a5" d="M19 2v7h7z"/><path fill="none" stroke="#fff" stroke-width="1.4" d="M10 13h12v11H10zM10 17h12m-12 3.5h12m-7-7v10"/>',
  docs:'<path fill="#4487f7" d="M6 2h13l7 7v21H6z"/><path fill="#bdd3ff" d="M19 2v7h7z"/><path fill="none" stroke="#fff" stroke-width="1.5" d="M10 14h12m-12 4h12m-12 4h8"/>',
  pdf:'<rect x="3" y="3" width="26" height="26" rx="5" fill="#ed393b"/><path d="M16 9c2 2-3 12-5 13-6 2 8-8 12-3 2 3-5 1-7-6-2-6 0-6 0-4Z" fill="none" stroke="white" stroke-width="1.3"/>',
- teams:'<path fill="#5059c9" d="M31 9a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0M21 14h10v7a5 5 0 0 1-10 0Z"/><path fill="#7b83eb" d="M22 6.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M10 13h15v9a7.5 7.5 0 0 1-15 0Z"/>'+officeTile('T','#464eb8'),
- outlook:'<rect x="9" y="3" width="20" height="24" rx="2" fill="#0364b8"/><path fill="#41a5ee" d="M9 8h20v11H9z"/><path fill="#0078d4" d="M16 8h7v6h-7zm7 6h6v6h-6z"/><path fill="#0a438a" d="m8 14 12 6 11-6v13H8Z"/><path fill="#1490df" d="m8 14 22 13H8Z"/><path fill="#28b0f3" d="M31 14v12q0 2-2 2H8Z"/>'+officeTile('O','#0755a5'),
- word:'<rect x="9" y="3" width="21" height="26" rx="2" fill="#103f91"/><path fill="#41a5ee" d="M9 10V5q0-2 2-2h17q2 0 2 2v5Z"/><path fill="#2b7cd3" d="M9 10h21v6H9Z"/><path fill="#185abd" d="M9 16h21v7H9Z"/>'+officeTile('W','#164da7'),
- excel:'<rect x="9" y="3" width="21" height="26" rx="2" fill="#185c37"/><path fill="#21a366" d="M9 5q0-2 2-2h17q2 0 2 2v11H9Z"/><path fill="#33c481" d="M20 3h8q2 0 2 2v5H20Z"/><path fill="#107c41" d="M9 10h11v6h10v7H9Z"/>'+officeTile('X','#0e6537'),
- powerpoint:'<path fill="#d35230" d="M31 16a13 13 0 1 1-26 0 13 13 0 1 1 26 0"/><path fill="#ff8f6b" d="M5 16A13 13 0 0 1 18 3v13Z"/><path fill="#ed6c47" d="M18 3a13 13 0 0 1 13 13H18Z"/>'+officeTile('P','#b7472a'),
- onedrive:'<path fill="#0364b8" d="M5 16a10 10 0 0 1 19.8-2L16 20Z"/><path fill="#0078d4" d="M4 25A8 8 0 1 1 14 12l14 10-4 4H9Z"/><path fill="#28a8ea" d="M5 25 22 14a6.6 6.6 0 1 1 3 12H9Z"/><path fill="#1490df" d="m5 25 11-7 12 7q-1 1-4 1H9q-3 0-4-1Z"/>'
 };
 
 // Canvas text is cached. Start loading both languages before the first draw.
@@ -22,6 +24,11 @@ document.fonts.load('400 16px '+cardFont,'ATOMS Tiếng Việt Đ').catch(()=>{/
 // Share the same vector app marks with the animated textures and laptop UI.
 const symbolCache=new Map();
 function drawAppIcon(ctx,key,x,y,size){
+   const image=microsoftIcons.get(key);
+   if(image){
+     if(image.naturalWidth)ctx.drawImage(image,x,y,size,size);
+     return;
+   }
    if(!symbolCache.has(key)){
      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
      svg.innerHTML=icons[key];symbolCache.set(key,svg);
@@ -53,7 +60,9 @@ function drawAppIcon(ctx,key,x,y,size){
 }
 
 function icon(key){
- return '<span class="app-icon '+key+'" aria-hidden="true">'+(key==='mark'?'<img src="/landing/assets/mark.svg" alt="">':'<svg viewBox="0 0 32 32">'+icons[key]+'</svg>')+'</span>';
+ const src=key==='mark'?'/landing/assets/mark.svg':microsoftIcons.get(key)?.getAttribute('src');
+ const art=src?'<img src="'+src+'" alt="">':'<svg viewBox="0 0 32 32">'+icons[key]+'</svg>';
+ return '<span class="app-icon '+key+'" aria-hidden="true">'+art+'</span>';
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const orbit=document.querySelector('#orbit');

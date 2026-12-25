@@ -76,7 +76,7 @@ const lightField=createLightField(document.querySelector('#light-field'),documen
 
 const portraitCanvas=document.querySelector('#portrait'),portraitImage=document.querySelector('.fallback');
 let portrait=null;
-const figureReady=Promise.all([import('./assets/figure.js'),brandReady])
+const figureReady=Promise.all([import('./assets/figure.js'),brandReady,microsoftReady])
  .then(([{makeFigure}])=>makeFigure(portraitCanvas,portraitImage,[...cards,...productCards],drawPanel,lightField))
  .then(render=>{portrait=render}).catch(error=>{console.warn(error.message)});
 

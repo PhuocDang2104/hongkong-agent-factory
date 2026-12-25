@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Logo ứng dụng trên laptop · 25/12/2026
+
+- Dùng sáu SVG FY26 nguyên bản từ [danh mục Microsoft 365](https://www.microsoft.com/en-us/microsoft-365/products-apps-services) cho Outlook, OneDrive, Teams, Excel, Word và PowerPoint. Tệp lưu trong `landing/assets/m365-*.svg`. Dock và các thẻ chờ ảnh tải xong trước khi vẽ lên canvas.
+- Đã kiểm tra bản build public ở local bằng Chrome với chế độ giảm chuyển động. Cả hai ngôn ngữ ở 1440 × 832, 390 × 844 và 320 × 690 đều hiển thị các logo. Đã thử chỉnh yêu cầu bằng Enter, mở workflow, đổi lịch, tắt phê duyệt rồi chuyển ngôn ngữ. Trang giữ nguyên các lựa chọn.
+- Bổ sung đuôi WebP mà trang đã dùng vào danh sách định dạng cho công cụ xem trước. Đã đọc đủ 51 tài nguyên của bản xem trước, gồm sáu SVG mới.
+
 ## Lịch sử trò chuyện của Pip · Kiểm tra local 25/12/2026
 
 - Thanh trò chuyện có nút **+ New session** hoặc **+ Phiên mới**. Menu lịch sử đánh dấu phiên đang mở và hiển thị một dòng trả lời gần nhất. Nút Memory đã được bỏ. Các ghi nhớ đã lưu vẫn có thể xem và xóa trong menu.
