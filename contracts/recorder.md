@@ -81,7 +81,13 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
   The guide speaks in the third person. Only after verification does Nếp, the teal origami bird,
   take over as the task agent. Its pointer and narration identify decisions, results or exceptions.
-  In both demos the blue Pip is the personal assistant for questions and Canvas edits. The HD-008 practice
+  In both demos the blue Pip is the personal assistant for questions and Canvas edits.
+  During automatic playback, the black sample cursor has no avatar. Each cursor accelerates
+  from rest, presses on arrival and leaves one short ring at the release point. Apply the action
+  before pausing to read its result, then move to the next target.
+  A drag holds from pickup to drop. Typing emits no extra clicks. Respect reduced motion
+  and playback speed. Visual effects never advance the recording or authorize an action.
+  The HD-008 practice
   message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
   Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
   expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.

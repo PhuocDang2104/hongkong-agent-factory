@@ -11,7 +11,7 @@ import {mailFrames} from './proactive'
 import {askTracker,describeUpdate,examplePrompt,type Turn} from './followUp'
 import type {DemoSession} from './types'
 
-type Step='sheet'|'open'|'typing'|'submit'|'manual'
+type Step='sheet'|'open'|'focus'|'typing'|'submit'|'manual'
 export type Drawer='query'|'activity'|'skills'|''
 export type Thread={draft:string; turns:Turn[];manual:boolean}
 export type Conversation={
@@ -44,7 +44,7 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
   const active=step!=='manual'
   const playing=active&&!paused&&!busy
   const canEdit=phase==='preview'
-  const op=step==='open'?'assistant':step==='typing'?'compose':step==='submit'?'prompt':undefined
+  const op=step==='open'?'assistant':step==='focus'||step==='typing'?'compose':step==='submit'?'prompt':undefined
   function manual(){
     set('manual')
     pause(false)
@@ -53,7 +53,7 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     if(locked)return
     if(active&&!paused&&(step==='sheet'||step==='open')){
       show('query')
-      set('typing')
+      set('focus')
     }else select('query')
   }
   function select(drawer:Drawer){
@@ -90,8 +90,8 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     stage(undefined)
     requestAnimationFrame(()=>input.current?.focus({preventScroll:true}))
   }
-  useStepPlayback({
-    op:'proactive',revision:edit?.index??0,playing:!!pending&&!busy,agent:true,explain:true,ms:pending?.ms??0,
+  const {marker:pipMarker}=useStepPlayback({
+    gesture:pending?.gesture??'none',op:'proactive',revision:edit?.index??0,playing:!!pending&&!busy,agent:true,explain:true,ms:pending?.ms??0,
     advance:index=>{
       if(!edit||index!==edit.index)return
       stage({...edit,index:index+1})
@@ -104,12 +104,13 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     save({...thread,draft:'',manual:false})
     show('');pause(false);set('sheet')
   }
-  useStepPlayback({
-    op:step,revision:0,playing:playing&&step!=='typing',agent:false,explain:true,
-    ms:step==='sheet'?2600:step==='open'?1550:1950,
+  const {marker:userMarker,rest}=useStepPlayback({
+    op:step,gesture:op?'click':'none',revision:0,playing:playing&&step!=='typing',agent:false,explain:true,
+    ms:step==='sheet'?2600:step==='open'?1550:step==='focus'?810:1950,
     advance:()=>{
       if(step==='sheet')set('open')
-      if(step==='open'){show('query');set('typing')}
+      if(step==='open'){show('query');set('focus')}
+      if(step==='focus')set('typing')
       if(step==='submit')submit()
     },
   })
@@ -145,13 +146,13 @@ export function useAssistantWalkthrough({session,busy,thread,save,extend}:Conver
     </button>
     <button type="button" onClick={takeOver}>{t('Tự nhập','Take over')}</button>
   </div>:null
-  const cursor=pending? <ProactivePointer name="Pip" cue={{...pending.cue,onStop:interrupt}}
+  const cursor=pending? <ProactivePointer name="Pip" anchor={pipMarker} cue={{...pending.cue,onStop:interrupt}}
     ghostIcon={pending.icon?<SymbolIcon id={pending.icon}/>:undefined}/>:
     saving?<ProactivePointer name="Pip" cue={{state:'thinking',target:'send',label:t('Đang lưu…','Saving…')}}/>:
     done?<ProactivePointer name="Pip" cue={{state:'done',target:'send',label:t('Đã cập nhật Canvas','Canvas updated')}}/>:null
   return {step,panel,select,openAssistant,active,guide,takeOver,paused,pause,canEdit,replay,
     frame,locked,interrupt:pending?interrupt:undefined,
-    pointer:playing&&op?<Pointer op={op} active agent={false}/>:cursor,
+    pointer:playing&&op?<Pointer marker={userMarker} rest={rest} op={op} active agent={false}/>:cursor,
     composer:{input,draft:pending?'':draft,write,submit,busy:locked,readOnly:locked},
     turns:pending?withReply('').turns:turns,config}
 }

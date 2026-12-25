@@ -38,6 +38,14 @@
 .sc-demo .sc-retry button{color:var(--accent);font-weight:600;margin-left:12px}
 .sc-demo .wk-pointer{z-index:60}
 .sc-demo .canvas-pointer{z-index:9}
+.sc-demo .cursor-anchor{color:var(--pip-blue)}
+.sc-demo .cursor-arrow{transform-origin:3px 3px}
+.sc-demo .canvas-pointer[data-flip=true] .cursor-arrow{left:-3px}
+@media(prefers-reduced-motion:no-preference){
+ .sc-demo .canvas-pointer[data-state] .cursor-anchor{
+  transition:transform 620ms cubic-bezier(.28,0,.25,1)}
+ .sc-demo .cursor-wire{animation-duration:620ms;animation-timing-function:cubic-bezier(.28,0,.25,1)}
+}
 .sc-demo .cursor-ghost svg{width:19px;height:19px;flex:none}
 .sc-demo .supplier-tile[data-pending]{visibility:hidden;pointer-events:none}
 .sc-demo .supplier-tile[data-pending][data-pip-focus]{

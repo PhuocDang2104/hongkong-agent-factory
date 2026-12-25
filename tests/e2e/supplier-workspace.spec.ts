@@ -113,7 +113,7 @@ test('Lotus sheet handoff, guided Workflow Assistant edit and each manual review
   await expect(p.locator('[data-work=compose][data-cue]')).toBeVisible()
   await expect(input).toHaveValue(/Add Gmail/)
   await shot(p,'supplier-canvas-typing')
-  await expect(p.locator('[data-work=prompt][data-cue]')).toBeVisible({timeout:14000})
+  await p.locator('[data-work=prompt][data-cue]').waitFor({state:'visible',timeout:14000})
   await expect(input).toHaveValue(/review each draft before sending/)
   await shot(p,'supplier-canvas-prompt')
   await p.clock.fastForward(3000)

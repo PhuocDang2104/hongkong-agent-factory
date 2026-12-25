@@ -63,7 +63,7 @@ function Experience({s,room}:Desk){
     {intro&&<WalkthroughIntro invoice={s.message.invoice} start={start} demo={watching}/>}
     {watching&&op==='another'&&!room.pane&&<AgentIntro s={s} room={room}/>}
     {watching&&!intro&&op!=='another'&&<div className="wk-sr" role="status" aria-atomic="true">
-      {explains(s)&&s.status!=='blocked'&&cue(s,t).body}
+      {(playback.rest?.explain??explains(s))&&s.status!=='blocked'&&(playback.rest?.body??cue(s,t).body)}
     </div>}
     <Browser s={s} room={room} open={open}>
       {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={target}/>}
@@ -78,7 +78,7 @@ function Experience({s,room}:Desk){
     {!freeMode(s)&&<>
     {failed&&<div className="wk-notice" role="status">{t('Chưa phát được giọng đọc. Lời hướng dẫn vẫn tiếp tục bằng chữ.',
       'Narration is unavailable. The walkthrough continues with captions.')}</div>}
-    {!intro&&target!=='another'&&<Pointer key={s.epoch} op={target} active={playing&&!panel} agent={!!s.plan}/>}
+    {!intro&&target!=='another'&&<Pointer key={s.epoch} marker={playback.marker} rest={playback.rest} speed={s.speed} op={target} active={playing&&!panel} agent={!!s.plan}/>}
     </>}
     {panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
   </div>

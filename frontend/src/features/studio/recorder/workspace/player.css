@@ -119,11 +119,26 @@
 .wk-modal :is(.wk-presets button,select){border-color:var(--line)}
 .wk-modal .wk-primary{padding-inline:14px}
 .wk-modal .wk-icon{min-width:32px;min-height:32px}
-.wk-pointer{position:fixed;display:flex;align-items:start;z-index:17;top:40%;left:44%;visibility:hidden;color:#1d1d1f;pointer-events:none;
- filter:drop-shadow(0 3px 5px #1111162b);transition:left .64s cubic-bezier(.23,.83,.28,1),top .6s cubic-bezier(.2,.77,.16,1)}
+.wk-pointer{position:fixed;display:flex;align-items:start;z-index:17;top:var(--wk-y,40%);left:var(--wk-x,44%);
+ visibility:hidden;color:#1d1d1f;pointer-events:none;filter:drop-shadow(0 3px 5px #1111162b);
+ transition-property:left,top;transition-duration:var(--wk-flight,620ms);transition-timing-function:cubic-bezier(.28,0,.25,1)}
+@starting-style{.wk-pointer{top:40%;left:44%}}
 .wk-pointer:has(span){color:var(--nep)}
 .wk-pointer.off{display:none}
-.wk-pointer>svg{width:23px;height:23px;stroke-width:1.6;stroke:white}
+.wk-pointer>svg{width:23px;height:23px;stroke-width:1.6;stroke:white;transform-origin:3px 3px;position:relative;left:-3px;top:-3px}
+/* Keep the click centre still while the arrow and badge compress. */
+.wk-click-ring{position:fixed;z-index:80;pointer-events:none;box-sizing:border-box;
+ width:34px;height:34px;margin:-17px;border:1.6px solid currentColor;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ :is(.wk-pointer,.sc-demo .cursor-anchor)::before{
+  content:"";position:absolute;top:-4px;left:-4px;width:8px;height:8px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 0 11px color-mix(in srgb,currentColor 15%,transparent);opacity:0;scale:.45;
+  transition:scale 75ms ease-out,opacity 75ms ease-out}
+ :is(.wk-pointer,.sc-demo .cursor-anchor)[data-pressed]::before{opacity:.9;scale:1}
+ :is(.wk-pointer,.sc-demo .cursor-anchor)>:is(svg,span,.cursor-id){transition:scale 125ms cubic-bezier(.25,1.6,.5,1)}
+ :is(.wk-pointer,.sc-demo .cursor-anchor)[data-pressed]>svg{scale:.83;transition:scale 75ms ease-out}
+ :is(.wk-pointer,.sc-demo .cursor-anchor)[data-pressed]>:is(span,.cursor-id){scale:.965;transition:scale 75ms ease-out}
+}
 .wk-pointer span{position:absolute;top:18px;left:15px;display:flex;align-items:center;gap:5px;
  background:var(--wk-surface);color:var(--ink);font:650 12px/1.3 "Inter Variable","Segoe UI",sans-serif;
  border:1px solid var(--line);border-radius:4px 19px 19px;padding:3px 11px 3px 5px;white-space:nowrap}

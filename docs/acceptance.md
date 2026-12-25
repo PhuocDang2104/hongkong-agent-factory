@@ -1,5 +1,19 @@
 # Nghiệm thu ATOMS
 
+## Nhịp con trỏ mẫu A · 25/12/2026
+
+- Trong hai demo, con trỏ đen của người dùng mẫu và con trỏ xanh ngọc của Nếp đi thẳng, tăng tốc dần rồi chậm lại ở đích. Ở tốc độ 1×, thời gian di chuyển là 620 ms và nhấn là 106 ms. Kết quả xuất hiện khi nhả chuột. Lời giải thích và con trỏ được giữ tại chỗ cho đến khi sang bước kế tiếp. Vòng nhỏ 34 px neo ở điểm nhả. Không phát hiệu ứng nếu đã bật giảm chuyển động.
+- Trong Canvas Supplier, con trỏ đen bấm mở Trợ lý, đặt con trỏ vào ô nhập và bấm gửi. Không tạo thêm lượt bấm khi gõ chữ. Pip nhấn giữ khi lấy node, nhả tại đích rồi dừng. Mốc duyệt, quyền dừng, cơ chế lưu và tổng thời gian chỉnh đồ thị giữ nguyên.
+- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` dựng web public, chạy ESLint, TypeScript và 296 kiểm thử frontend. Qua 6 bài Chrome ở bản xem trước, gồm tự nhập, hủy chỉnh sửa, bàn phím, di động và giảm chuyển động. Trong lượt đo thật trên Chrome ở 1080 × 686, nút sao chép hợp đồng đổi trạng thái khi nhả, con trỏ dừng 3,18 giây và không dịch chuyển trong khoảng chờ. Đo trên bản mới ở `qa/workspace-public-cursor-arrival-film.log`.
+- Chỉ cập nhật web của `vnpt-factory-test` trên 8104. Giữ nguyên API Studio, Recorder, graph, PostgreSQL và production. Hai lượt Chrome tốc độ thực đều đạt. [Hóa đơn](http://127.0.0.1:8104/?view=workspace&lang=vi) có 12 lần bấm của người dùng và 12 lần của Nếp. [Supplier](http://127.0.0.1:8104/?view=workspace&lang=vi&demo=supplier) có 14 lần mỗi bên, thêm 3 lần bấm của người dùng trong Query và 5 lần Pip thả trên Canvas. Kiểm tra điểm bấm, màu, số vòng phản hồi và vị trí chuột khi dừng.
+- Kết quả tại `evidence/workspace-public/cf5e90f73b89033b8a7aea62fd33d8f195aeb5662292e9ac10ec4e42970b6fa6/`, gồm `user-arrival.gif`, `pointer-samples.json`, `invoice-lesson.png`, `supplier-lesson.png`, `supplier-add-gmail.png` và `supplier-connecting.png`. Nhật ký `qa/workspace-public-cursor-arrival-*.log`.
+
+## So sánh chuyển động con trỏ · 25/12/2026
+
+Bản thử độc lập trên `phuoc-web-vm` dùng hai SVG từ `c7ac36f`. Giữ nguyên Workspace, Canvas, 8104 và production trong lúc chọn mẫu. Ba phương án dùng cùng thời điểm hoàn tất thao tác. A đi thẳng trong 620 ms, B theo cung nhẹ trong 690 ms, C lấy đà trong 755 ms. Mỗi mẫu có phản hồi nhấn và nhả. Có thể xem lại đường cong hiện hành, phóng to, dừng và phát chậm 0,5×. Các cảnh dùng dữ liệu mô phỏng và không gọi API.
+
+Qua `scripts/vnpt-gcp`, kiểm tra Chrome với ba nhân vật, ba kích thước và hai ngôn ngữ, gồm giữ và thả Gmail, phím tắt, tua từng nhịp và chế độ giảm chuyển động. Đã kiểm tra con trỏ, nhãn không bị cắt và nhãn không che node. Chrome giải mã đủ 152 khung hình Nếp và 169 khung hình Pip. HTML độc lập, ảnh và GIF trong `evidence/workspace-public/cursor-study-268d0445/`. Nhật ký `qa/workspace-public-pointer-sample.log`, `qa/workspace-public-pointer-gif.log` và `qa/workspace-public-pointer-evidence.log`.
+
 ## Phân vai Nếp và Pip trong hai demo Workspace · 25/12/2026
 
 - Người dùng làm mẫu với con trỏ đen. Sau khi chọn **Bắt đầu**, Nếp (chim giấy xanh ngọc, mẫu G cùng bộ với Pip) làm việc trên dữ liệu thứ hai. Tên, màu con trỏ, nhãn tiến độ, chú thích, kết quả, thử thách và bản ghi đều chỉ rõ nơi Nếp thực thi. Cánh và mắt dừng chuyển động khi người dùng bật giảm chuyển động.

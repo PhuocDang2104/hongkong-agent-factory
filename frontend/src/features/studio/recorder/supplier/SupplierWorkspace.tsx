@@ -89,7 +89,9 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
     if(stage==='lesson')change('handoff')
     else{change('complete');show('results')}
   }
-  useStepPlayback({op:target,revision:index,playing:playing&&!issueVisible,agent,explain:beat.explain,ms:beat.ms,advance})
+  const {marker,rest}=useStepPlayback({op:target,revision:index,playing:playing&&!issueVisible,agent,advance,
+    explain:beat.explain,ms:beat.ms,body:beat.body,step:beat.step})
+  const explain=rest?.explain??beat.explain
 
   function begin(row:CaseRow){
     close()
@@ -147,7 +149,7 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
   const visibleDraft=app==='gmail'&&(tracker?.drafts.find(d=>d.id===selected)??tracker?.drafts[0])
   const tabs:App[]=tracker?.drafts.length?[...sources,'gmail']:sources
   const status=issueVisible?'blocked':planning?'planning':playing||stage==='intro'?'working':'finished'
-  const body=planning?t('Đang áp dụng các bước đã học cho '+subject.id+'.','Applying the learned steps to '+subject.id+'.'):beat.body
+  const body=planning?t('Đang áp dụng các bước đã học cho '+subject.id+'.','Applying the learned steps to '+subject.id+'.'):rest?.body??beat.body
   const actions=tracker?.drafts.length?'gmail':tracker?.phase==='review'?'sheet':'canvas'
   if(app==='canvas'&&session)return <Suspense fallback={<p role="status">{t('Đang mở Canvas…','Opening Canvas…')}</p>}>
     <Canvas session={session} go={go} busy={busy} thread={thread} save={saveThread}
@@ -161,7 +163,7 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       restart={()=>show('reset')} pane={linked&&app!=='canvas'?app:undefined}
       detach={linked?undefined:detached} watching={watching} complete={!watching} busy={busy}
       nav={watching?<DemoGuide agent={agent} planning={planning} handoff={stage==='handoff'}
-        visible={!issueVisible&&(planning||beat.explain)} app={app} line={line} target={target} step={beat.step} body={body}/>:
+        visible={!issueVisible&&(planning||explain)} app={app} line={line} target={rest?.op??target} step={rest?.step??beat.step} body={body}/>:
         !linked&&<>
           {actions!=='canvas'&&actions!==app&&<button className="wk-practice" onClick={()=>go(actions)}>{pageTitles[actions]}</button>}
           <Results show={show} canChallenge={!!remaining.length&&tracker?.phase==='preview'}/>
@@ -204,8 +206,8 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
         'The demo is view-only. Select Start for part 2, then explore the apps freely.')}/>}
     {stage==='handoff'&&<AgentHandoff story={{title:t('Đến lượt Nếp','Nếp takes over'),body:summary}} start={()=>begin(pair[1])} reset={restart}/>}
     {frame}
-    {playing&&!issueVisible&&<Pointer op={target} active agent={agent}/>}
-    {playing&&<div className="wk-sr" role="status" aria-atomic="true">{beat.explain&&body}</div>}
+    {playing&&!issueVisible&&<Pointer marker={marker} rest={rest} op={target} active agent={agent}/>}
+    {playing&&<div className="wk-sr" role="status" aria-atomic="true">{explain&&body}</div>}
     {issueVisible&&<div className="wk-stopped" role="alert">
       <b>{t('Demo bị gián đoạn','Demo interrupted')}</b><p>{error||t('Chưa tìm thấy hồ sơ cần kiểm tra.','The target record could not be found.')}</p>
       <button className="wk-primary" onClick={retry??restart}>{retry?t('Thử lại','Retry'):t('Bắt đầu lại','Restart')}</button>

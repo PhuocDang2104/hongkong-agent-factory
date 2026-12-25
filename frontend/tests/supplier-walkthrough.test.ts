@@ -16,6 +16,14 @@ describe('Skill Recorder to Workflow Assistant',()=>{
   it('projects each Proactive drop before connecting approved drafts to Send',()=>{
     const frames=mailFrames(initial,14,false)
     const drags=frames.filter(f=>f.cue.state==='drag')
+    for(const frame of drags){
+      const i=frames.indexOf(frame)
+      expect(frames[i-1].gesture).toBe('grab')
+      expect(frames[i-1].ms).toBeGreaterThanOrEqual(620+106)
+      expect(frame.gesture).toBe('drop')
+      expect(frame.ms).toBeGreaterThanOrEqual(620)
+      expect(frames[i+1].gesture).toBe('none')
+    }
     expect(drags.map(f=>[f.cue.target,f.cue.ghost])).toEqual([
       ['gmail','Gmail drafts'], ['sheet','HITL'], ['gmail','HITL'], ['send','Send'], ['send',undefined],
     ])

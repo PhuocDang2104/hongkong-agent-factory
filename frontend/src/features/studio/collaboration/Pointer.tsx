@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Layers, MousePointer2, Square, UserRound } from 'lucide-react'
 import { useLanguage } from '../language'
@@ -12,6 +12,7 @@ export type CursorCue = {
   label: string
   ghost?: string
   port?: 'source' | 'target'
+  center?: boolean
   step?: string
   onStop?: () => void
 }
@@ -85,7 +86,7 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
     let x = right - badge.offsetWidth - 39
     let y = top + (stage.height > 350 ? 42 : 6)
     if (rect) {
-      const middle = port || wire || cue.state === 'drag'
+      const middle = port || wire || cue.center || cue.state === 'drag'
       x = rect.left - area.left + rect.width * (middle ? .5 : .85)
       y = rect.top - area.top + rect.height * (middle ? .5 : toolbar ? .75 : .18)
     }
@@ -134,7 +135,9 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
   }
 }
 
-export function Pointer({cue,ghostIcon,name='ATOMS'}: {cue: CursorCue;ghostIcon?:ReactNode;name?:string}) {
+export function Pointer({cue,ghostIcon,name='ATOMS',anchor}: {
+  cue:CursorCue;ghostIcon?:ReactNode;name?:string;anchor?:RefObject<HTMLDivElement|null>
+}) {
   const { t } = useLanguage()
   const layer = useRef<HTMLDivElement>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -158,7 +161,7 @@ export function Pointer({cue,ghostIcon,name='ATOMS'}: {cue: CursorCue;ghostIcon?
     {cue.port==='target' && cue.from && <svg className="cursor-wire-layer" aria-hidden="true">
       <path className="cursor-wire" pathLength="1"/>
     </svg>}
-    <div className="cursor-anchor">
+    <div className="cursor-anchor" ref={anchor}>
       <MousePointer2 className="cursor-arrow" size={26} fill="currentColor" aria-hidden="true"/>
       {cue.state === 'drag' && cue.ghost && <div className="cursor-ghost" data-approval={approval} aria-hidden="true">
         {ghostIcon ?? (approval ? <UserRound size={16}/> : <Layers size={16}/>)}<span>{cue.ghost}</span>

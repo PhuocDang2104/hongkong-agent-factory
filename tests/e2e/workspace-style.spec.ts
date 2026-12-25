@@ -12,15 +12,47 @@ for(const demo of ['invoice','supplier']){
     await expect(p.getByRole('dialog')).toBeVisible({timeout:18000})
     await capture('welcome')
     await button('Dừng đếm ngược').click()
+    // Inspect the real, short-lived mouse presses without delaying the replay.
+    const log=await p.evaluateHandle(()=>{
+      const taps:{op:string;actor:string;hit:boolean;released:boolean}[]=[]
+      const colors:string[]=[]
+      const observer=new MutationObserver(records=>{
+        for(const record of records){
+          const marker=record.target
+          if(record.type==='attributes'&&marker instanceof HTMLElement&&marker.matches('.wk-pointer[data-pressed]')){
+            const cue=document.querySelector<HTMLElement>('[data-work][data-cue=true]')
+            const tip=marker.getBoundingClientRect(),target=cue?.getBoundingClientRect()
+            taps.push({op:cue?.dataset.work??'',actor:marker.querySelector('.wk-nep')?'nep':'user',
+              hit:!!target&&tip.x>=target.left&&tip.x<=target.right&&tip.y>=target.top&&tip.y<=target.bottom,
+              released:false})
+          }
+          for(const node of record.addedNodes)if(node instanceof HTMLElement&&node.matches('.wk-click-ring')){
+            colors.push(node.style.color)
+            const last=taps.at(-1)
+            if(last&&!last.released)last.released=true
+          }
+        }
+      })
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-pressed']})
+      return {taps,colors}
+    })
     await button('Xem thao tác mẫu').click()
     const pointer=p.locator('.wk-pointer')
     await expect(pointer).toBeVisible()
     await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
     await expect(p.locator('.wk-nep,.wk-pip,.wk-ask,.wk-pointer span')).toHaveCount(0)
     await expect(p.locator('.wk-caption')).toBeVisible()
+    expect(await pointer.evaluate(el=>getComputedStyle(el).transitionTimingFunction)).toBe('cubic-bezier(0.28, 0, 0.25, 1)')
+    // A long narration must leave the reading pause after the click. The result
+    // appears while the pointer is still on the old button.
+    await expect(pointer).toHaveAttribute('data-resting','true',{timeout:2100})
+    const rest=await pointer.boundingBox()
+    if(demo==='supplier')await expect(p.locator('[data-work=read]')).toContainText('Đã sao chép')
     await capture('lesson')
+    await expect(pointer).toHaveAttribute('data-resting','true')
+    expect(await pointer.boundingBox()).toEqual(rest)
     const reference=demo==='invoice'?'price':'assessment'
-    await expect(p.locator('[data-work="'+reference+'"][data-cue]')).toBeVisible({timeout:48000})
+    await p.locator('[data-work="'+reference+'"][data-cue]').waitFor({state:'visible',timeout:48000})
     await capture('lookup')
     await expect(p.locator('.wk-current')).toBeVisible({timeout:48000})
     await capture('sheet')
@@ -44,6 +76,14 @@ for(const demo of ['invoice','supplier']){
     await expect(p.locator('dialog.wk-complete')).toBeVisible({timeout:55000})
     await expect(p.locator('dialog.wk-complete .wk-nep')).toBeVisible()
     if(demo==='supplier')await expect(p.locator('#complete-note')).toContainText('Pip')
+    const {taps,colors}=await log.jsonValue()
+    const count=demo==='invoice'?12:14
+    console.log(demo,'presses',taps.map(t=>t.actor+'/'+t.op).join(', '),'rings',colors.length)
+    expect(taps.filter(t=>!t.hit||!t.released)).toEqual([])
+    expect(taps.filter(t=>t.actor==='user')).toHaveLength(count)
+    expect(taps.filter(t=>t.actor==='nep')).toHaveLength(count)
+    expect(colors.filter(color=>color==='rgb(29, 29, 31)')).toHaveLength(count)
+    expect(colors.filter(color=>color==='rgb(2, 115, 97)')).toHaveLength(count)
     await capture('done')
     await button('Tiếp tục khám phá').click()
     await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',false)
@@ -54,7 +94,7 @@ for(const demo of ['invoice','supplier']){
       const canvas=p.locator('.sc-demo')
       await expect(canvas.locator('[data-node]')).toHaveCount(9)
       await capture('recorder-graph')
-      await expect(canvas.locator('[data-work=assistant][data-cue]')).toBeVisible()
+      await canvas.locator('[data-work=assistant][data-cue]').waitFor({state:'visible',timeout:7000})
       await expect(p.getByLabel('Nhắn cho Query')).toHaveValue(/duyệt từng thư trước khi gửi/,{timeout:16000})
       await expect(canvas.locator('.wk-nep')).toHaveCount(0)
       await capture('user-prompt')
@@ -72,6 +112,7 @@ for(const demo of ['invoice','supplier']){
             return Math.hypot(end.x-start.x,end.y-start.y)
           })
           expect(movement).toBeGreaterThan(5)
+          await expect(drag.locator('.cursor-anchor')).toHaveAttribute('data-pressed','')
           await expect(drag.locator('.cursor-pip')).toBeVisible()
           await expect(drag.locator('.cursor-id strong')).toHaveText('Pip')
         }
@@ -87,6 +128,11 @@ for(const demo of ['invoice','supplier']){
       await expect(canvas.locator('.bubble.query')).toContainText('6 hồ sơ')
       await expect(canvas.locator('.bubble.query')).toContainText('Chưa có thư nào được gửi')
       await expect(canvas.locator('.bubble.query .chat-speaker')).toHaveText('Pip')
+      const finished=await log.jsonValue()
+      expect(finished.taps.slice(count*2).map(t=>[t.actor,t.op,t.hit,t.released])).toEqual([
+        ['user','assistant',true,true],['user','compose',true,true],['user','prompt',true,true],
+      ])
+      expect(finished.colors.slice(count*2+3)).toEqual(Array(5).fill('rgb(36, 85, 250)'))
       await capture('assistant-graph')
       await button('Chế độ tối').click()
       await expect(canvas).toHaveClass(/evening/)

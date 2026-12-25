@@ -100,12 +100,13 @@ export function Guide(props:Props){
   const {s,room,target}=props
   const {t}=useLanguage()
   if(s.demo==='watching'){
+    const rest=props.playback.rest
     const handoff=next(s)==='another'
     const planning=s.status==='planning'
     return <DemoGuide agent={!!s.plan||planning||handoff||s.issue==='planner'} planning={planning} handoff={handoff}
-      app={room.pane??s.app} target={target} line={s.line} body={cue(s,t).body}
-      step={Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working'))}
-      visible={(!room.pane||room.pane===s.app)&&s.status!=='blocked'&&explains(s)}/>
+      app={room.pane??s.app} target={rest?.op??target} line={s.line} body={rest?.body??cue(s,t).body}
+      step={rest?.step??Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working'))}
+      visible={(!room.pane||room.pane===s.app)&&s.status!=='blocked'&&(rest?.explain??explains(s))}/>
   }
   return <InteractiveGuide {...props}/>
 }

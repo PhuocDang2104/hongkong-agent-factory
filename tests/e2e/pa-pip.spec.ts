@@ -41,6 +41,15 @@ test('Dark Workspace restores the human notice on restart before either agent ap
   await button('Xem thao tác mẫu').click()
   await expect(p.locator('.wk-pointer')).toHaveCSS('color','rgb(29, 29, 31)')
   await expect(p.locator('.wk-pointer')).toHaveCSS('transition-duration','0s')
+  const feedback=await p.evaluateHandle(()=>{
+    const events:string[]=[]
+    new MutationObserver(records=>{
+      for(const r of records)if(r.attributeName==='data-pressed'||[...r.addedNodes].some(n=>n instanceof Element&&n.matches('.wk-click-ring')))events.push(r.type)
+    }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-pressed']})
+    return events
+  })
+  await p.locator('[data-work=database][data-cue]').waitFor({state:'attached',timeout:8000})
+  expect(await feedback.jsonValue()).toEqual([])
   await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
   await expect(p.locator('.wk-nav')).toBeInViewport({ratio:.98})
   expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)

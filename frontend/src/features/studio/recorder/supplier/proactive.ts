@@ -3,6 +3,7 @@ import type {CursorCue} from '../../collaboration/Pointer'
 import type {Edit} from '../../canvasEdits'
 import type {Config,Link,NodeId} from '../../supplier/types'
 import type {Translate} from './types'
+import {flightMs,pressMs,type Gesture} from '../workspace/pointerMotion'
 
 type Frame={
   cue:CursorCue
@@ -10,6 +11,7 @@ type Frame={
   config:Config
   staging:{pending:NodeId[];unlinked?:Link}
   ms:number
+  gesture:Gesture
 }
 
 // Use the same edit preview as Studio. A recorded workflow has no mail branch.
@@ -36,29 +38,31 @@ export function mailFrames(before:Config,days:number,vi:boolean):Frame[]{
   let config={...after,reviewSheet:false,reviewDraft:false}
   let pending:NodeId[]=['gmail','send']
   let unlinked:Link|undefined=['gmail','send']
-  function push(cue:CursorCue,ms:number,icon?:Frame['icon']){
-    sequence.push({cue,config,staging:{pending,unlinked},ms,icon})
+  function push(cue:CursorCue,ms:number,gesture:Gesture,icon?:Frame['icon']){
+    sequence.push({cue,config,staging:{pending,unlinked},ms,gesture,icon})
   }
-  push({state:'thinking',target:'sheet',label:t('Đang xem bản nháp…','Checking the draft…')},750)
+  push({state:'thinking',target:'sheet',label:t('Đang xem bản nháp…','Checking the draft…')},750,'none')
   // Each edit here has a pickup and a drag cue. The two reserved slots let Pip
   // drop on the new node's exact position instead of on its current predecessor.
   edits.forEach(({op,target},i)=>{
     const pick=frames[i*2],drag=frames[i*2+1]
+    // Grab on arrival, then show the result at the drop point before moving on.
+    const pickup=flightMs+pressMs
+    push(op==='connect'?{...pick,port:'source'}:pick,pickup,'grab')
     if(op==='connect'){
-      push({...pick,port:'source'},650)
-      push({...drag,port:'target'},820)
+      push({...drag,port:'target'},flightMs,'drop')
       unlinked=undefined
     }else{
-      push(pick,560)
       if(op==='add_step'&&(target==='gmail'||target==='send')){
-        push({...drag,target,from:undefined,to:undefined},850,target)
+        push({...drag,target,from:undefined,to:undefined},flightMs,'drop',target)
         pending=pending.filter(id=>id!==target)
       }else{
-        push(drag,850)
+        push(drag,flightMs,'drop')
         config={...config,[target==='sheet'?'reviewSheet':'reviewDraft']:true}
       }
     }
-    push({state:'point',target:op==='connect'?'send':target,step:drag.step,label:labels[i]},590)
+    const release=op==='connect'?{target:'send',port:'target' as const}:{target,center:true}
+    push({state:'point',...release,step:drag.step,label:labels[i]},(op==='connect'?2060:2000)-pickup-flightMs,'none')
   })
   return sequence
 }
