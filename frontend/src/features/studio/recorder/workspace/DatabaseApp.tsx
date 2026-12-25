@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {ArrowDown,ArrowUp,Check,ChevronRight,ClipboardPaste,CodeXml,Copy,Database,Hash,KeyRound,
   ListFilter,LockKeyhole,PanelLeft,Play,Search,Table2,TableProperties,Type} from 'lucide-react'
 import {useLanguage} from '../../language'
-import {money,next,ready} from './model'
+import {freeMode,money,next,ready} from './model'
 import {label} from './story'
 import {Cmd,Copyable,CopyButton,type Desk,useTableFocus} from './Controls'
 import {compare,example,query,records,tables,type Table} from './query'
@@ -36,7 +36,7 @@ export function DatabaseApp({s,room}:Desk){
   const value=input??db.filter
   const guided=s.guide&&s.steps.includes('read')&&s.status==='working'
   const lookup=guided&&db.filter.toUpperCase()===s.message.code&&ready(s,'lookup')
-  const matched=s.guide&&s.steps.includes('lookup')&&db.ran===undefined&&table==='orders'&&db.filter===s.query
+  const matched=!freeMode(s)&&s.steps.includes('lookup')&&db.ran===undefined&&table==='orders'&&db.filter===s.query
   const copied=s.steps.includes('price')
   const pause=()=>{if(s.control==='play'&&next(s))room.send({kind:'control',value:'manual'})}
   const focus=useTableFocus('tr[data-match=true] .db-amount',String(matched)+s.query+order?.name+order?.direction)
@@ -123,7 +123,7 @@ export function DatabaseApp({s,room}:Desk){
             if(e.key==='Enter')e.currentTarget.blur()
             if(e.key==='Escape')type(undefined)
           }}/></label>
-        {s.guide&&<Cmd s={s} room={room} op="search"><ClipboardPaste/>{label('search',t)}</Cmd>}
+        {!freeMode(s)&&<Cmd s={s} room={room} op="search"><ClipboardPaste/>{label('search',t)}</Cmd>}
         <button data-work="lookup" onClick={()=>lookup?room.perform('lookup'):filter(value)}>
           <Search/>{t('Tra cứu','Find order')}</button>
       </div>

@@ -1,7 +1,6 @@
-.wk-nav .wk-toggle{gap:7px;padding-inline:12px;border-radius:18px;color:var(--ink);background:var(--wk-soft);flex-shrink:0}
-.wk-nav .wk-toggle:hover:not(:disabled){background:var(--wk-hover)}
-.wk-toggle i{display:block;width:23px;height:14px;border-radius:10px;background:#909095;padding:2px}
-.wk-toggle i:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:#fff}
+.wk-nav :is(.wk-practice,.wk-restart){padding-inline:12px;border-radius:18px;background:var(--wk-soft);font-weight:580}
+.wk-nav :is(.wk-practice,.wk-restart):hover:not(:disabled){background:var(--wk-hover)}
+.wk-restart svg{width:15px;height:15px}
 .wk-warning{font-size:11px;color:#9d331e}
 .msg-log .sent p{white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg-reply button[type=submit]:not(:disabled){color:#46439b;background:#eeedff}
@@ -52,8 +51,8 @@
 .wk-grid .wk-cells td[data-id] .wk-sr{left:0;top:0}
 .wk-grid .wk-cells tr[data-modified=true] th{background:#fff0bc}
 @media(max-width:830px){
- .wk-nav .wk-toggle{padding:4px 7px;font-size:11px}
- .wk-nav .wk-toggle i,.wk-grid .wk-local,.wk-sheetbar>span,.db-sql>div>span{display:none}
+ .wk-nav :is(.wk-practice,.wk-restart){padding:4px 7px;font-size:11px}
+ .wk-grid .wk-local,.wk-sheetbar>span,.db-sql>div>span{display:none}
  .wk-editor .db-tabs button{padding-inline:8px}
  .db-sql textarea{font-size:13px;height:107px;padding:8px 12px}
  .wk-nav .wk-warning{position:absolute;inset:82px 6px auto auto;background:#fff4d5;color:#732c09;padding:5px;z-index:9}

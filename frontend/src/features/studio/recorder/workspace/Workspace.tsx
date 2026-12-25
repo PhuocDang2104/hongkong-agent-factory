@@ -8,10 +8,10 @@ import {Browser} from './Browser'
 import {Panels,type Panel} from './Panels'
 import {Room} from './room'
 import {Pointer,usePlayback} from './Playback'
-import {isApp,next} from './model'
+import {freeMode,isApp,next} from './model'
 import {Guide} from './Guide'
-import {WalkthroughIntro} from './WalkthroughIntro'
-import {label} from './story'
+import {AgentIntro,WalkthroughIntro} from './WalkthroughIntro'
+import {cue,explains,label} from './story'
 import './workspace.css'
 import './apps.css'
 import './player.css'
@@ -20,8 +20,9 @@ import './teach.css'
 
 function Experience({s,room}:Desk){
   const {t}=useLanguage()
+  const watching=s.demo==='watching'
   const [panel,show]=useState<Panel|undefined>(s.agentId&&!room.pane&&!s.rows.length?'challenge':undefined)
-  const pageTitle=room.pane?label(room.pane,t):!s.guide?label(s.app,t):t('Đối soát hóa đơn','Invoice reconciliation')
+  const pageTitle=room.pane?label(room.pane,t):freeMode(s)?label(s.app,t):t('Đối soát hóa đơn','Invoice reconciliation')
   useEffect(()=>{
     document.title=pageTitle+' · ATOMS Workspace'
   },[pageTitle])
@@ -44,7 +45,7 @@ function Experience({s,room}:Desk){
   }
   useEffect(()=>{
     const main=root.current
-    if(!main)return
+    if(!main||watching)return
     function hotkey(e:KeyboardEvent){
       if(e.target instanceof HTMLElement&&e.target.closest('input,button,textarea,select,summary,a,dialog,[contenteditable]'))return
       if(!intro&&!panel&&canDrive&&e.code==='Space'&&!e.repeat){
@@ -54,20 +55,31 @@ function Experience({s,room}:Desk){
     }
     window.addEventListener('keydown',hotkey)
     return ()=>window.removeEventListener('keydown',hotkey)
-  },[room,playing,canDrive,panel,intro])
+  },[room,playing,canDrive,panel,intro,watching])
   const visible=!room.pane||room.pane===s.app
   const target=visible&&op&&!(room.pane&&isApp(op))?op:undefined
   return <div className="wk" ref={root} data-theme={theme} data-guide={s.guide} data-state={s.status} data-active={s.app} data-control={s.control} data-round={s.round} data-model={s.plan?.model} data-plan-id={s.plan?.requestId}>
-    {intro&&<WalkthroughIntro invoice={s.message.invoice} start={start}/>}
+    {intro&&<WalkthroughIntro invoice={s.message.invoice} start={start} demo={watching}/>}
+    {watching&&op==='another'&&!room.pane&&<AgentIntro s={s} room={room}/>}
+    {watching&&!intro&&op!=='another'&&<div className="wk-sr" role="status" aria-atomic="true">
+      {explains(s)&&s.status!=='blocked'&&cue(s,t).body}
+    </div>}
     <Browser s={s} room={room} open={open}>
       {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={target}/>}
     </Browser>
-    {s.guide&&<>
+    {watching&&s.status==='blocked'&&<div className="wk-stopped" role="alert">
+      <b>{t('Demo bị gián đoạn','Demo interrupted')}</b>
+      <p>{cue(s,t).body}</p>
+      {s.issue==='network'||s.issue==='planner'?
+        <button className="wk-primary" onClick={()=>room.send({kind:'retry'})}>{t('Thử lại','Retry')}</button>:
+        <button className="wk-primary" onClick={()=>location.reload()}>{t('Bắt đầu lại','Restart')}</button>}
+    </div>}
+    {!freeMode(s)&&<>
     {failed&&<div className="wk-notice" role="status">{t('Chưa phát được giọng đọc. Lời hướng dẫn vẫn tiếp tục bằng chữ.',
       'Narration is unavailable. The walkthrough continues with captions.')}</div>}
     {!intro&&target!=='another'&&<Pointer key={s.epoch} op={target} active={playing&&!panel} agent={!!s.plan}/>}
     </>}
-    {(s.guide||s.teaching)&&panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
+    {panel&&<Panels panel={panel} waiting={waiting} s={s} room={room} close={()=>show(undefined)}/>}
   </div>
 }
 
@@ -83,7 +95,7 @@ function Connect(){
     {t('Đã mất liên kết với cửa sổ chính.','Disconnected from the main workspace.')}
     <a href={'/?view=workspace&lang='+language}>{t('Mở Workspace mới','Open new workspace')}</a></div>
   if(!state)return <div className="wk wk-loading" role="status"><LoaderCircle/>{t('Đang mở bàn làm việc…','Opening workspace…')}</div>
-  return <Experience key={String(state.guide)} room={room} s={state}/>
+  return <Experience key={String(freeMode(state))} room={room} s={state}/>
 }
 export function Workspace(){
   return <LanguageProvider><Connect/></LanguageProvider>

@@ -1,6 +1,6 @@
-import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,ExternalLink,Maximize,MessageCircleQuestion,Minimize,
-  Plus,RotateCw,SlidersHorizontal,X} from 'lucide-react'
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {ArrowLeft,ArrowRight,ArrowUpRight,Check,ChevronDown,ExternalLink,LockKeyholeOpen,Maximize,Minimize,
+  Plus,RotateCcw,RotateCw,SlidersHorizontal,X} from 'lucide-react'
 import {home,detail} from '../../assistant/agents'
 import {Pip} from './Pip'
 import {TeachingHint,TeachingTools} from './TeachingTools'
@@ -20,6 +20,13 @@ export function Browser({s,room,open,children}:Props){
   const [reload,refresh]=useState(0)
   const [draft,edit]=useState<string>()
   const [full,fullscreen]=useState(!!document.fullscreenElement)
+  const [welcome,showWelcome]=useState(s.demo==='complete'&&!room.pane)
+  useEffect(()=>{
+    if(!welcome)return
+    const timer=window.setTimeout(()=>showWelcome(false),8000)
+    return ()=>window.clearTimeout(timer)
+  },[welcome])
+  const dismiss=welcome?()=>showWelcome(false):undefined
   const picker=useRef<HTMLDetailsElement>(null)
   const address=useRef<HTMLInputElement>(null)
   const busy=s.status==='checking'
@@ -58,7 +65,7 @@ export function Browser({s,room,open,children}:Props){
     hide([...closed,app])
     if(app===current)room.perform(visible.find(v=>v!==app)!)
   }
-  return <main className="wk-stage">
+  return <main className="wk-stage" inert={s.demo==='watching'} onPointerDownCapture={dismiss} onKeyDownCapture={dismiss} onWheelCapture={dismiss}>
     <div className="wk-tabs">
       {!room.pane&&<details ref={picker} className="wk-picker" onBlur={e=>{
         if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false
@@ -88,9 +95,9 @@ export function Browser({s,room,open,children}:Props){
           aria-label={s.agentId?t('Về agent','Back to agent'):t('Về trợ lý','Back to assistant')}>
           <img src={symbol} alt=""/>{s.agentId?t('Về agent','Back to agent'):t('Trợ lý','Assistant')}</a>}
         <span>{room.pane?t('Tab liên kết','Linked tab'):t('Dữ liệu mẫu','Sample data')}</span>
-        {(s.guide||s.teaching)&&<button className="wk-ask" aria-label={t('Mở trợ lý','Open assistant')}
+        {s.demo!=='watching'&&<button className="wk-ask" aria-label={t('Mở trợ lý','Open assistant')}
           title={t('Hỏi về công việc đang làm','Ask about this work')} disabled={busy||s.status==='planning'}
-          onClick={()=>open('assistant')}>{s.teaching||s.plan||s.agentId?<Pip motion="idle"/>:<MessageCircleQuestion/>}</button>}
+          onClick={()=>open('assistant')}><Pip motion="idle"/></button>}
         <button className="wk-lang" onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         {document.fullscreenEnabled&&<button title={t('Toàn màn hình','Full screen')} onClick={()=>{
           void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>undefined)
@@ -122,16 +129,28 @@ export function Browser({s,room,open,children}:Props){
         {!room.pane&&!room.snapshot().single&&<a href={room.url(current)} title={t('Tách tab hiện tại','Detach current app')}
           target="_blank" rel="noopener noreferrer"><ExternalLink/></a>}
       </form>
+      {s.demo==='complete'&&<div className="wk-unlocked">
+        <LockKeyholeOpen/>{t('Tự do khám phá','Free mode')}
+      </div>}
+      {s.demo==='complete'&&!room.pane&&<button className="wk-restart" onClick={()=>open('reset')}>
+        <RotateCcw/>{t('Xem lại từ đầu','Restart demo')}</button>}
       {children}
       {(failed||savingFailed)&&<span className="wk-warning" role="alert">{savingFailed?t('Chưa lưu vào phiên','Session storage unavailable'):
         t('Chưa kết nối được PA','PA unavailable')}</span>}
       {s.teaching&&<TeachingTools s={s} room={room} open={open}/>}
-      {!room.pane&&!s.teaching&&!s.guide&&<button className="wk-toggle" onClick={room.toggleGuide} disabled={loadingGuide||busy}>
-        <i/>{loadingGuide?t('Đang mở…','Loading…'):t('Bật PA','Turn on PA')}</button>}
+      {!room.pane&&!s.teaching&&!s.guide&&<button className="wk-practice" onClick={room.togglePractice} disabled={loadingGuide||busy}>
+        {loadingGuide?t('Đang mở…','Loading…'):t('Thực hành có hướng dẫn','Guided practice')}</button>}
     </div>
     <div className="wk-view" key={s.epoch+'-'+current+'-'+reload}>
       <AppBody s={s} room={room} app={current}/>
       {s.teaching&&<TeachingHint s={s} room={room}/>}
     </div>
+    {welcome&&<div className="wk-welcome" role="status">
+      <Check/>
+      <div><b>{t('Demo đã kết thúc','Demo complete')}</b>
+        <p>{t('Giờ bạn có thể tự do khám phá. Thử sửa một ô hoặc chuyển sang tab khác nhé!',
+          'You’re free to explore now. Try editing a cell or switching tabs.')}</p>
+      </div>
+    </div>}
   </main>
 }

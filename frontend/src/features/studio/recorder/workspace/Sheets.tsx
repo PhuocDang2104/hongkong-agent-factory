@@ -2,7 +2,7 @@ import {memo,useMemo,useRef,useState,type ClipboardEvent,type KeyboardEvent} fro
 import {ArrowUpRight,Check,ChevronDown,ClipboardPaste,FileSpreadsheet,Bold,Grid3X3,PaintBucket,Sigma,Italic,Menu,
   Search,Star,Underline,Undo2,Redo2} from 'lucide-react'
 import {useLanguage} from '../../language'
-import {fields,isField,money,next,recorded,sign,signed,type Field} from './model'
+import {fields,freeMode,isField,money,next,recorded,sign,signed,type Field} from './model'
 import {label} from './story'
 import {Cmd,type Desk,useTableFocus} from './Controls'
 import {address,calculate,columns,maxText,pasteBlock,rowCount,type Cells} from './formula'
@@ -70,7 +70,7 @@ function Workbook({s,room}:Desk){
   const {t,language}=useLanguage()
   const sheet=s.work.sheet
   const ledger=sheet==='ledger'
-  const target=s.guide&&ledger
+  const target=!freeMode(s)&&ledger
   const n=s.line
   const active=target&&s.status!=='finished'
   const op=next(s)
@@ -80,14 +80,15 @@ function Workbook({s,room}:Desk){
   const raw=useMemo(()=>ledger?{...Object.fromEntries(defaults.map((h,i)=>[columns[i]+'1',h])),...cells}:cells,
     [ledger,cells,language])
   const read=useMemo(()=>calculate(raw),[raw])
-  const suggested=target?(op&&isField(op)?columns[fields.indexOf(op)]:'E')+n:'A1'
+  const result=ledger&&s.demo==='complete'
+  const suggested=target||result?(op&&isField(op)?columns[fields.indexOf(op)]:'E')+n:'A1'
   const [choice,chooseCell]=useState<{key:string;step:number}>()
   const [draft,setDraft]=useState<Edit>()
   const [problem,notify]=useState(false)
   const history=useRef<{past:HistoryItem[];future:HistoryItem[]}>({past:[],future:[]})
   const selected=draft?.key??(choice?.step===s.steps.length?choice.key:suggested)
   const activeCol=selected[0]
-  const focus=useTableFocus(target&&(!active||op==='save')?'[data-id="E'+n+'"]':'[data-none]',String(n)+op+s.status)
+  const focus=useTableFocus(result||target&&(!active||op==='save')?'[data-id="E'+n+'"]':'[data-none]',String(n)+op+s.status)
   const send=(values:Cells)=>room.work({type:'cells',sheet,values})
   function put(values:Cells){
     const before:Cells={},after:Cells={}

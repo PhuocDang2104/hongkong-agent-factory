@@ -1,24 +1,48 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowRight,Database,MessagesSquare,MousePointer2,Pause,Play,Sheet} from 'lucide-react'
+import {ArrowRight,Database,LockKeyhole,MessagesSquare,MousePointer2,Pause,Play,RotateCcw,Sheet} from 'lucide-react'
 import {useLanguage} from '../../language'
+import type {Desk} from './Apps'
+import {Pip} from './Pip'
+import {cue} from './story'
 
-export function WalkthroughIntro({start,invoice}:{start:()=>void;invoice:string}){
-  const {t}=useLanguage()
+function useIntroDialog(){
   const modal=useRef<HTMLDialogElement>(null)
-  const [seconds,tick]=useState(7)
-  const [paused,pause]=useState(false)
   useEffect(()=>{
     const node=modal.current!
     node.showModal()
     return ()=>node.close()
   },[])
+  return modal
+}
+
+export function AgentIntro({s,room}:Desk){
+  const {t}=useLanguage()
+  const modal=useIntroDialog()
+  const story=cue(s,t)
+  return <dialog className="wk-intro wk-handoff" data-handoff="true" ref={modal} aria-labelledby="agent-title"
+    aria-describedby="agent-note" onCancel={e=>e.preventDefault()}>
+    <div className="demo-speaker"><Pip motion="idle"/>{t('Phần 2 / 2 · ATOMS thực hiện','Part 2 of 2 · Agent run')}</div>
+    <h1 id="agent-title">{story.title}</h1>
+    <p id="agent-note">{story.body}</p>
+    <div className="agent-start">
+      <button type="button" className="wk-primary" onClick={()=>room.perform('another')}>{t('Bắt đầu','Start')}<ArrowRight/></button>
+      <button type="button" onClick={()=>room.send({kind:'reset'})}><RotateCcw/>{t('Xem lại từ đầu','Restart demo')}</button>
+    </div>
+  </dialog>
+}
+
+export function WalkthroughIntro({start,invoice,demo}:{start:()=>void;invoice:string;demo:boolean}){
+  const {t}=useLanguage()
+  const modal=useIntroDialog()
+  const [seconds,tick]=useState(7)
+  const [paused,pause]=useState(false)
   useEffect(()=>{
     if(paused)return
     if(!seconds){start();return}
     const timer=window.setTimeout(()=>tick(n=>n-1),1000)
     return ()=>clearTimeout(timer)
   },[seconds,paused,start])
-  return <dialog className="wk-intro" ref={modal} aria-labelledby="walk-title" aria-describedby="walk-note"
+  return <dialog className="wk-intro" ref={modal} aria-labelledby="walk-title" aria-describedby={demo?'walk-note walk-access':'walk-note'}
     onCancel={e=>{e.preventDefault();pause(true)}}>
     <div className="walk-head"><MousePointer2 fill="currentColor" aria-hidden="true"/>{t('Phần 1 / 2 · Bản ghi chuẩn bị sẵn','Part 1 of 2 · Prerecorded example')}</div>
     <h1 id="walk-title">{t('Người dùng làm mẫu','A user demonstrates the task')}</h1>
@@ -29,6 +53,8 @@ export function WalkthroughIntro({start,invoice}:{start:()=>void;invoice:string}
       <div><Database/><b>Database</b>{t('Tra đơn mua','Find order')}</div><ArrowRight/>
       <div><Sheet/><b>Sheets</b>{t('Đối soát','Reconcile')}</div>
     </div>
+    {demo&&<div id="walk-access"><LockKeyhole/>{t('Bạn chỉ xem khi demo đang chạy. Nhấn “Bắt đầu” để xem phần 2. Sau đó, bạn có thể tự do khám phá cả ba ứng dụng.',
+      'The demo is view-only. Select Start for part 2, then explore all three apps freely.')}</div>}
     <div className="walk-start">
       <button type="button" onClick={()=>pause(!paused)}
         aria-label={paused?t('Tiếp tục đếm ngược','Resume countdown'):t('Dừng đếm ngược','Pause countdown')}>

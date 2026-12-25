@@ -1,7 +1,7 @@
 import {request} from '../flow'
 import {agent,run,type Agent} from '../../assistant/agents'
 import {remember,restore,type Change} from './work'
-import {apps,beginTeaching,expected,fresh,independent,isApp,next,standard,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
+import {apps,beginTeaching,expected,freeMode,fresh,independent,isApp,next,standard,startDemo,transition,type Action,type App,type Command,type Plan,type Source,type State,type Verified} from './model'
 
 type Packet=
   | {type:'hello';id:string;app:App}
@@ -142,7 +142,7 @@ export class Room {
       this.channel?.close();this.request?.abort()
     }
   }
-  toggleGuide=()=>{
+  togglePractice=()=>{
     if(this.pane||this.snap.loadingGuide)return
     const s=this.snap.state
     if(!s||s.status==='checking')return
@@ -178,7 +178,11 @@ export class Room {
         if(app)this.perform(app)
       }
       else if(this.snap.state)this.commit({kind:'guide',enabled:true,source})
-      else this.show({state:fresh(source)})
+      else {
+        const state=startDemo(source)
+        if(state.practice.length<2)throw Error('Insufficient invoices')
+        this.show({state})
+      }
       this.announce()
     }).catch(()=>{
       if(task.signal.aborted)return
@@ -208,21 +212,21 @@ export class Room {
     const state=transition(current,action)
     if(state===current)return
     window.clearTimeout(this.fallback);this.pending=undefined
-    if(state.guide!==current.guide||state.agentId!==current.agentId){
+    if(freeMode(state)!==freeMode(current)||state.agentId!==current.agentId){
       const url=new URL(location.href)
       if(state.agentId)url.searchParams.set('agent',state.agentId)
       else {
         url.searchParams.delete('agent')
         this.replay=undefined
       }
-      if(state.guide)url.searchParams.delete('mode')
+      if(!freeMode(state))url.searchParams.delete('mode')
       else {
         url.searchParams.set('mode','free')
         if(this.scratch)url.searchParams.set('scratch','1')
       }
       history.replaceState(history.state,'',url)
     }
-    const savingFailed=!state.teaching&&(!state.guide||action.kind==='work'||action.kind==='reset')?
+    const savingFailed=!state.teaching&&(freeMode(state)||action.kind==='work'||action.kind==='reset')?
       !remember(state.work,state.app,this.scratch):this.snap.savingFailed
     this.show({state,savingFailed});this.announce()
     if(state.epoch!==current.epoch)this.request?.abort()
@@ -285,7 +289,7 @@ export class Room {
     const state=this.snap.state
     if(!state||revision!==state.revision||this.pane||!this.alive)return
     const command=next(state)
-    if(!command)return
+    if(!command||state.demo==='watching'&&command==='another')return
     const peer=Array.from(this.children).find(([,child])=>child.app===state.app)
     if(!peer||isApp(command)||command==='another'){this.press(command);return}
     this.pending={revision,id:peer[0],command}

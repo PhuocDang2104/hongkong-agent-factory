@@ -8,6 +8,14 @@
 - Bốn bộ `shared`, `bfsi`, `atoms` và `acb` đạt 34 bài trên cùng bản dựng. Một bài chỉ dành cho bản riêng tự bỏ qua, các bài về triển khai riêng không chạy ở lượt này.
 - Chính sách nội dung chỉ mở cho Google ở `/login` của bản public. Trang chủ và Factory giữ nguyên.
 
+## Pip và demo hai phần · Kiểm tra local 25/12/2026
+
+- Đã kiểm tra tiêu đề mở đầu bằng tiếng Anh và tiếng Việt ở 16 độ rộng từ 320 đến 1440 px trên Chrome. Tiêu đề tiếng Anh nằm trên một dòng ở các cỡ màn hình từ 480 px đã thử. Ở cỡ nhỏ hơn, cụm “the task” nằm cùng dòng.
+- Pip bay ngẫu nhiên phía trên lời chào, thỉnh thoảng đi bộ, đứng nhìn quanh hoặc đáp xuống ngủ. Pip không đuổi theo chuột. Khi ngủ, Pip nhắm mắt và thở nhẹ cho đến khi người xem rê chuột vào hoặc chạm trực tiếp. Đã để yên hơn 17 giây, nhấn ngoài Pip, chuyển tiêu điểm bằng Tab và thử đánh thức bằng chuột và chạm mô phỏng.
+- Workspace khóa các ứng dụng trong lúc demo chạy. Sau lượt làm mẫu, ATOMS chờ người xem chọn **Bắt đầu** trước khi yêu cầu kế hoạch. Đã thử đợi qua thời gian tự chuyển cũ, nhấn Escape, chọn **Xem lại từ đầu** và chạy tiếp phần 2. Nếu không nhận được kế hoạch, demo dừng và cho thử lại.
+- Sau khi kiểm tra cả hai hóa đơn, Workspace mở quyền chỉnh sửa ngay trên bảng kết quả. PA tự bật và không có công tắc. Đã thử mở trợ lý, kiểm tra chênh lệch +80.000 VND ở E3, sửa ô A4, đổi qua ba tab, xem lại kết quả rồi khởi động lại demo. Nút xem lại trong chế độ tự do có bước xác nhận để tránh xóa nhầm các ô đã sửa.
+- Đã chạy trên Chrome với dữ liệu mẫu và phản hồi lập kế hoạch, kiểm tra được mô phỏng riêng trong bản HTML ngoại tuyến. Đã thử tiếng Việt và tiếng Anh, nền sáng và tối, độ rộng 320, 390, 1280 và 1440 px. Chưa thử với dịch vụ thật hoặc triển khai lên máy chủ.
+
 ## Ghi âm trong Pip · Kiểm tra local 25/12/2026
 
 - Khi bật mic, sóng âm chạy theo âm lượng và trở về đường chấm khi im lặng. Đồng hồ luôn hiện thời gian đã ghi và giới hạn 25 giây. Trong 5 giây cuối, thời gian đã ghi chuyển sang màu đỏ. Khi bật giảm chuyển động, các cột đã vẽ đứng yên.

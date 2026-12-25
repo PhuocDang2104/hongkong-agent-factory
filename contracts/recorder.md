@@ -12,11 +12,16 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * The two public Studio origins and the isolated test build serve this captioned demonstration
   in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
   The walkthrough activates the same controls as the participant. A second message is processed using
-  the demonstrated field bindings. Playback can pause, step, resume, restart or yield to manual control.
+  the demonstrated field bindings. The opening notice explains that both parts are view-only.
+  Keep app input locked through the handoff and final check. At the handoff, wait for Start
+  before requesting a plan. Offer Restart demo there and after completion. After verification,
+  open the same workbook for free exploration with PA available immediately and announce the change.
+  A failed check must offer recovery without marking
+  the demo complete. The optional guide in free mode retains its manual playback controls.
   Keep text available when sound is off. Provide keyboard operation and honor reduced motion.
 * Messages, Sheets and Database also work independently. With &mode=free the page starts with
   local synthetic fixtures, no PA requests, microphone, replay, logging of tutorial steps, or
-  guidance. Switching the guide on or off keeps conversations, query and workbook state. The
+  guidance. Starting or ending guided practice keeps conversations, query and workbook state. The
   same inputs remain editable during manual takeover. Only the guided save uses workflow checks.
   A manual change never changes a previously verified receipt or silently becomes a verified row.
 * Messages are local to the room. No outbound delivery. The query editor interprets a read-only

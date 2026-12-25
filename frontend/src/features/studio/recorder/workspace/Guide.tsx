@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
-import {ArrowRight,ArrowUp,Ellipsis,FlaskConical,Gauge,Hand,ListOrdered,LoaderCircle,MessageCircleQuestion,
-  Pause,Play,Power,Radio,RotateCcw,SkipForward,UserRound,Volume2,VolumeX} from 'lucide-react'
+import {ArrowRight,ArrowUp,ClipboardCheck,Ellipsis,FlaskConical,Gauge,Hand,ListOrdered,LoaderCircle,LockKeyhole,MessageCircleQuestion,
+  Pause,Play,LogOut,Radio,RotateCcw,SkipForward,UserRound,Volume2,VolumeX} from 'lucide-react'
 import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import type {Panel} from './Panels'
@@ -36,7 +36,7 @@ function Options({s,room,open,playback}:Props){
   }}>
     <summary title={settings} aria-label={settings}><Ellipsis/></summary>
     <div className="guide-tools">
-      {!room.pane&&<>
+      {!room.pane&&s.demo!=='complete'&&<>
         <label><Gauge/>{t('Tốc độ','Playback speed')}
           <select value={s.speed} onChange={e=>room.send({kind:'speed',value:Number(e.target.value)})}>
             {[.75,1,2,4].map(n=><option key={n} value={n}>{n}×</option>)}
@@ -46,15 +46,15 @@ function Options({s,room,open,playback}:Props){
           {playback.audio?<Volume2/>:<VolumeX/>}{t('Thuyết minh bằng OpenAI','Narrate with OpenAI')}
         </button>
       </>}
-      <button disabled={busy} onClick={()=>show('reset')}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>
+      {s.demo!=='complete'&&<button disabled={busy} onClick={()=>show('reset')}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>}
       <div className="guide-extras">
         <button className="wk-challenge" disabled={busy} onClick={()=>show('challenge')}>
           <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button>
         <button disabled={busy} onClick={()=>show('teach')}><Radio/>{t('Tự ghi','Record my own')}</button>
         <button className="wk-tape" disabled={busy} onClick={()=>show('trace')}>
           <ListOrdered/>{t('Bản ghi','Log')}<small>{s.entries.length}</small></button>
-        {!room.pane&&<button disabled={s.status==='checking'} onClick={room.toggleGuide}>
-          <Power/>{t('Tắt PA','Turn off PA')}</button>}
+        {!room.pane&&s.demo!=='complete'&&<button disabled={s.status==='checking'} onClick={room.togglePractice}>
+          <LogOut/>{t('Kết thúc thực hành','End practice')}</button>}
       </div>
       {s.round==='teach'&&s.status==='finished'&&another(s)&&
         <button onClick={()=>{closeMenu();room.perform('another')}}>
@@ -91,7 +91,7 @@ export function Guide(props:Props){
   const [pinned,pin]=useState(false)
   const [hover,over]=useState(false)
   const visible=handoff||(override&&override.stage===stage?override.show:
-    (!room.pane||room.pane===s.app)&&(!manual||!!s.issue||s.round==='teach')&&explains(s))
+    s.demo!=='complete'&&(!room.pane||room.pane===s.app)&&(!manual||!!s.issue||s.round==='teach')&&explains(s))
   const expanded=visible&&(pinned||hover)
   const home=useRef<HTMLButtonElement>(null)
   const coach=useRef<HTMLDivElement>(null)
@@ -102,6 +102,24 @@ export function Guide(props:Props){
   const who=agent?'ATOMS':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
     manual?t('Bạn tự làm','Your turn'):t('Người dùng mẫu','User demo')
   const transport=manual?t('Giao lại cho PA','Let PA continue'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
+  if(s.demo==='watching'){
+    const icon=agent?<Pip motion={motion}/>:<UserRound/>
+    return <section className="wk-demo" data-agent={agent}>
+      <span className="demo-lock"><LockKeyhole/>{t('Chỉ xem','View only')}
+        <span>{t('· Tự do khám phá sau demo','· Explore freely after the demo')}</span>
+      </span>
+      <div className="demo-phase">
+        <span>{icon}</span>{who}
+        <b>{planning||handoff?t('Phần 2','Part 2'):step+'/10'}</b>
+      </div>
+      <div className="wk-coach" ref={coach} hidden={handoff||!visible||s.status==='blocked'}>
+        <div className="guide-bubble">
+          <div className="demo-speaker">{icon}{who}</div>
+          <div className="wk-caption"><p>{story.body}</p></div>
+        </div>
+      </div>
+    </section>
+  }
   function display(show:boolean){
     setOverride({stage,show})
     pin(false);over(false)
@@ -112,15 +130,17 @@ export function Guide(props:Props){
     room.send({kind:'control',value:playing?'pause':'play'})
   }
   const icon=busy?<LoaderCircle/>:playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>
+  const name=s.demo==='complete'?t('Kết quả','Results'):who
   return <section className="wk-player" aria-label={controls} data-agent={agent} data-docked={!visible}>
     <button className="guide-home" ref={home} aria-expanded={handoff?expanded:visible} aria-controls={handoff?'guide-actions':'guide-content'}
-      aria-label={handoff?controls+' · ATOMS':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
-      title={handoff?controls:visible?fold:t('Hiện hướng dẫn','Show guidance')} onClick={()=>handoff?toggle.current?.click():display(!visible)}>
-      {agent?<Pip motion={motion}/>:<UserRound/>}<b>{who}</b><small>{s.status==='ready'?'':planning||handoff?'…':step+'/10'}</small>
+      aria-label={s.demo==='complete'?name:handoff?controls+' · ATOMS':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
+      title={s.demo==='complete'?name:handoff?controls:visible?fold:t('Hiện hướng dẫn','Show guidance')} onClick={()=>handoff?toggle.current?.click():display(!visible)}>
+      {s.demo==='complete'?<ClipboardCheck/>:agent?<Pip motion={motion}/>:<UserRound/>}<b>{name}</b>
+      {s.demo!=='complete'&&<small>{s.status==='ready'?'':planning||handoff?'…':step+'/10'}</small>}
     </button>
-    <button className="wk-play" disabled={!canDrive} aria-label={transport} title={transport+' · '+t('Phím cách','Space')} onClick={play}>
+    {s.demo!=='complete'&&<button className="wk-play" disabled={!canDrive} aria-label={transport} title={transport+' · '+t('Phím cách','Space')} onClick={play}>
       {icon}{manual&&<span>{t('Giao lại','Hand back')}</span>}
-    </button>
+    </button>}
     <Options {...props}/>
     <div className="wk-coach" ref={coach} id="guide-content" hidden={!visible} data-expanded={expanded} data-handoff={handoff}
       onPointerEnter={e=>{if(e.pointerType==='mouse')over(true)}} onPointerLeave={()=>over(false)}
