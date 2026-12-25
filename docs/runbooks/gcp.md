@@ -72,6 +72,15 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 - Dịch vụ `pa_graph` chỉ đọc bản chiếu. Chỉ `recorder` nhận model secret lúc chạy. Không gắn socket Enterprise, tài khoản DB, nguồn API doanh nghiệp hoặc ổ đĩa của stack SSH vào hai dịch vụ. Các phiên nháp hết hạn sau 6 giờ không dùng và mất khi khởi động lại. Giới hạn dùng chung của PA là 120 lượt mỗi giờ, tối đa 3 lượt đồng thời. Bài hóa đơn cũ có giới hạn riêng.
 - `smoke` kiểm tra HTTPS, phân quyền theo origin, gói ZIP và ba clip. Trên VM, chạy thêm `bash scripts/vnpt-gcp pa-check screen` cho chia sẻ màn hình, `invoice` cho thực hành hóa đơn hoặc thay `screen` bằng `chat`, `voice`, `speech`, `video`, `extension`, `invoice-chat` để kiểm thử có dùng model thật. Xem bằng chứng trong `evidence/<tree>/pa-*`.
 
+## Đăng nhập bằng Google
+
+Trang `/login` công khai có nút của Google trên cả hai tên miền. Đăng nhập xong sẽ vào workspace dùng chung của Trần Minh An, giống tài khoản demo. Xem [hợp đồng](../../contracts/atomix.md#google-sign-in) và [quyền riêng tư](https://atoms-vnpt.duckdns.org/landing/privacy.html).
+
+- Client ID công khai nằm trong `infra/deploy/gcp/web.yaml`. Luồng này không có client secret, không xin quyền Gmail hoặc Drive. Client thuộc Google Cloud project `atomix-production`, dùng chung với ATOMIX. Mỗi tên miền phục vụ phải có trong **Authorized JavaScript origins**, không kèm đường dẫn, và để trống redirect URI.
+- API cần ra được `www.googleapis.com` để đọc khóa công khai. Mạng `supplier_out` trong `pa.yaml` đã cho phép. Mã 503 ở `POST /api/v1/studio/google` nghĩa là API chưa đọc được khóa. Mã 401 nghĩa là token sai hoặc đã dùng.
+- Muốn tắt riêng Google, bỏ `ATOMS_GOOGLE_CLIENT_ID` trong `web.yaml` rồi phát hành. Trang đăng nhập tự trở về trạng thái “Sắp có”, tài khoản demo không đổi.
+- Server test, bản riêng và Enterprise không có biến này nên không bật Google.
+
 ## Dữ liệu dùng chung của Studio
 
 - Khi chạy `deploy`, [script](../../scripts/vnpt-gcp) tạo mật khẩu cho `studio_editor` nếu chưa có, nạp [schema](../../infra/deploy/gcp/studio.sql) trong giao dịch, rồi mới bật API và web. Tài khoản đọc dữ liệu công bố vẫn là `studio_reader`. Việc nạp lại ACB không tạo lại workspace. Chỉ dùng `web` khi schema, backend và cấu hình triển khai đã tương thích.

@@ -6,7 +6,7 @@ import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
 import {SharedAssistant} from '../SharedAssistant'
-import {employeeSession,staff} from '../employee'
+import {employeeSession,googleName,staff} from '../employee'
 import {Welcome} from './StudioAssistant'
 import {sameRevision} from '../recorder/learn/contracts'
 import {detail,draftCanvas,home,library,openTool,workspace,type Library} from './agents'
@@ -40,7 +40,7 @@ function Settings(){
   const {language,t}=useLanguage()
   const role=employeeSession()
   return <Menu icon={<Settings2/>} label={t('Cài đặt và công cụ','Settings and tools')}>
-    <strong>{role?staff[role].name:t('Phiên khách','Guest session')}</strong>
+    <strong>{role?googleName()??staff[role].name:t('Phiên khách','Guest session')}</strong>
     {recorderEnabled&&<>
       <a href={openTool(language,'catalog')}><Database/>{t('Nguồn và kỹ năng','Sources and skills')}</a>
       <a href={openTool(language,'browser')}><Puzzle/>{t('Tiện ích trình duyệt','Browser extension')}</a>

@@ -25,7 +25,7 @@ import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
-import { employeeSession, staff } from './employee'
+import { employeeSession, googleName, initials, staff } from './employee'
 import {
   dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
 } from './factoryLoader'
@@ -173,7 +173,8 @@ function FactoryOffice() {
 function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
   const { language, vi, t } = useLanguage()
   const member = employeeSession()
-  const profileName = data.bank?.profile[0].name ?? (member ? staff[member].name : signedIn() ? 'Builder' : undefined)
+  const google = googleName()
+  const profileName = google ?? data.bank?.profile[0].name ?? (member ? staff[member].name : signedIn() ? 'Builder' : undefined)
   const host = useRef<HTMLDivElement>(null),
     engine = useRef<ReturnType<typeof mount> | null>(null)
 
@@ -671,8 +672,8 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </button>
           ))}
           <span className="account-face" role="img" aria-label={profileName ?? t('Khách', 'Guest')}
-            title={data.bank ? 'ACB · ' + profileName : profileName ? profileName + ' · Demo' : t('Khách', 'Guest')}>
-            {member ? staff[member].initials : signedIn() ? 'B' : 'G'}
+            title={google ? 'Google · ' + google : data.bank ? 'ACB · ' + profileName : profileName ? profileName + ' · Demo' : t('Khách', 'Guest')}>
+            {google ? initials(google) : member ? staff[member].initials : signedIn() ? 'B' : 'G'}
           </span>
           {signedIn() ? (
             <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /><span>{t('Đăng xuất', 'Log out')}</span></button>

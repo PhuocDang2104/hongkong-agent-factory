@@ -1,6 +1,7 @@
 import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
 import { demo, enterDemo } from '../src/features/studio/DemoAccount'
+import { setupGoogle, type Notice } from './google'
 
 export function setupLogin() {
   const form = document.querySelector<HTMLFormElement>('#sign-in')!
@@ -15,6 +16,7 @@ export function setupLogin() {
     element => ({ element, en: element.textContent, vi: element.dataset.vi! }))
   let language: 'en' | 'vi' = 'en'
   let error: ReturnType<typeof enterDemo>
+  let drawGoogle = () => {}
 
   // Backtests can prefill another synthetic account. Sign-in still validates both fields.
   const requested = new URLSearchParams(location.search).get('role')
@@ -43,6 +45,7 @@ export function setupLogin() {
     home.href = vi ? '/?lang=vi' : '/'
     showPassword(password.type === 'text')
     if (error) alert.textContent = error[language]
+    drawGoogle()
   }
 
   function clearError() {
@@ -54,6 +57,14 @@ export function setupLogin() {
     }
   }
 
+  function report(notice?: Notice) {
+    clearError()
+    if (!notice) return
+    error = notice
+    alert.hidden = false
+    alert.textContent = notice[language]
+  }
+
   username.defaultValue = account
   password.defaultValue = demo.password
   setLanguage(new URLSearchParams(location.search).get('lang'))
@@ -63,6 +74,7 @@ export function setupLogin() {
     url.searchParams.set('lang',language)
     history.replaceState(history.state, '', url)
   })
+  drawGoogle = setupGoogle(form, () => language, report)
   reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
   form.querySelector('#restore')!.addEventListener('click', () => {
     username.value = username.defaultValue

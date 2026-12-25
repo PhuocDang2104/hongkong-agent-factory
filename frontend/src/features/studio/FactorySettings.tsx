@@ -6,7 +6,7 @@ import { eventName, fullName, product, tagline } from './Brand'
 import { endDemo, signedIn } from './DemoAccount'
 import { privateWorkspace } from './deployment'
 import { SharedSettings } from './AccountSync'
-import { employeeSession, staff } from './employee'
+import { employeeSession, googleName, staff } from './employee'
 import { localizedPath, useLanguage } from './language'
 import './factory-settings.css'
 
@@ -27,6 +27,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
   const { language, t } = useLanguage()
   const loggedIn = signedIn()
   const member = staff[employeeSession() ?? 'procurement']
+  const google = googleName()
   const qualityHint = {
     auto: t('Tự điều chỉnh độ chi tiết 3D theo thiết bị và kích thước màn hình.',
       'Adapts 3D detail to your device and screen size.'),
@@ -76,8 +77,9 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               <div className="settings-row">
                 <CircleUserRound aria-hidden />
                 <div>
-                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? member.name + ' · ACB' : t('Khách', 'Guest')}
-                  <small>{privateWorkspace ? t('Dữ liệu mô phỏng', 'Synthetic data') : loggedIn
+                  {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? google ?? member.name + ' · ACB' : t('Khách', 'Guest')}
+                  <small>{privateWorkspace ? t('Dữ liệu mô phỏng', 'Synthetic data') : google
+                    ? t('Google · Dùng chung workspace demo của ', 'Google · Shared demo workspace of ') + member.name : loggedIn
                     ? t(member.vi, member.en) + ' · VNPT Cloud' : t('Bản demo công khai', 'Public demo')}</small>
                 </div>
                 <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign(localizedPath('/login', language))}>
