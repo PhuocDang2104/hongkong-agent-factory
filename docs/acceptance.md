@@ -9,8 +9,8 @@
 
 ## Đăng nhập bằng Google · Kiểm tra local 25/12/2026
 
-- Biểu mẫu công khai dùng Inter ở cả hai ngôn ngữ. Hai nút cao 40 px, căn giữa chữ và đặt logo bên trái. Microsoft vẫn có nhãn “Sắp có”. Đã bỏ nút “Điền lại tài khoản demo” và hướng dẫn cũ khi nhập sai. Trang vẫn điền sẵn tài khoản mẫu.
-- Nút Google trên biểu mẫu mở hộp xác nhận. Bên trong là nút chính thức cỡ vừa của Google. Đã thử mã local trên trang `sslip.io` trong trình duyệt riêng ở 320, 390 và 1440 px, mở bằng Enter, đóng bằng Escape và kiểm tra tiêu điểm quay lại nút Google. Nút xác nhận mở cửa sổ đăng nhập của Google. Đã đóng cửa sổ trước khi chọn tài khoản.
+- Biểu mẫu công khai dùng Inter ở cả hai ngôn ngữ. Hai lựa chọn Google và Microsoft dùng Google Sans 500, cao 32 px và đặt logo bên trái. Microsoft vẫn có nhãn “Sắp có”. Đã bỏ nút “Điền lại tài khoản demo” và hướng dẫn cũ khi nhập sai. Trang vẫn điền sẵn tài khoản mẫu.
+- Đã đặt nút chính thức cỡ vừa của Google ngay trên biểu mẫu và bỏ bước xác nhận của ATOMS. Đã thử mã local trên trang `sslip.io` trong trình duyệt riêng ở 320, 390 và 1440 px. Một lần bấm mở cửa sổ đăng nhập của Google. Đã đóng cửa sổ trước khi chọn tài khoản.
 - Đã kiểm tra 108 trường hợp mô phỏng với 18 kích thước, hai ngôn ngữ và ba trạng thái Google. Đã thử đổi ngôn ngữ sau khi nhập sai, sửa mật khẩu để xóa cảnh báo và mở lại sau khi Google từ chối đăng nhập. TypeScript và ESLint đều đạt.
 
 ## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026

@@ -1,3 +1,4 @@
+import '@fontsource/google-sans/500.css'
 import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
 import { demo, demoErrors, enterDemo } from '../src/features/studio/DemoAccount'

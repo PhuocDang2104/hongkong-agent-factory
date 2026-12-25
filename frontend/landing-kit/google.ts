@@ -38,10 +38,9 @@ function loadLibrary() {
   })
 }
 
-// The form opens a confirmation dialog. Only Google's own button starts authentication.
+// Once Google is available its button replaces the non-interactive placeholder in the form.
 export function setupGoogle(form: HTMLFormElement, language: () => Language, report: (notice?: Notice) => void) {
-  const start = form.querySelector<HTMLButtonElement>('#google-start')!
-  const dialog = form.querySelector<HTMLDialogElement>('#google-confirm')!
+  const placeholder = form.querySelector<HTMLButtonElement>('#google-placeholder')!
   const availability = form.querySelector<HTMLElement>('#google-availability')!
   const slot = form.querySelector<HTMLElement>('#google-button')!
   const privacy = form.querySelector<HTMLElement>('#google-privacy')!
@@ -51,7 +50,7 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
 
   function draw() {
     availability.textContent = state === 'ready' ? '' : availabilityText[state][language()]
-    if (state !== 'ready' || !id || !dialog.open) return
+    if (state !== 'ready' || !id) return
     // Google fixes the size and language of the button when it is rendered.
     const width = Math.min(400, slot.clientWidth)
     const next = width + language()
@@ -65,16 +64,14 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
         logo_alignment: 'left', width, locale: language(),
       })
     } catch {
-      dialog.close()
       show('offline')
     }
   }
 
   function show(next: typeof state) {
     state = next
-    start.disabled = next !== 'ready'
-    availability.hidden = next === 'ready'
-    privacy.hidden = next === 'off' || !id
+    slot.hidden = privacy.hidden = next !== 'ready'
+    placeholder.hidden = next === 'ready'
     draw()
   }
 
@@ -90,7 +87,6 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
 
   async function finish({ credential }: { credential: string }) {
     if (state !== 'ready') return
-    dialog.close()
     report()
     show('loading')
     try {
@@ -104,12 +100,6 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
     // Each attempt needs a fresh challenge.
     await connect().catch(() => show('offline'))
   }
-
-  start.addEventListener('click', () => {
-    dialog.showModal()
-    draw()
-  })
-  dialog.querySelector('#google-close')!.addEventListener('click', () => dialog.close())
 
   let pending = 0
   new ResizeObserver(() => {
