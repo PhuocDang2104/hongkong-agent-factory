@@ -2,6 +2,60 @@
 
 Pip là một trợ lý xuyên suốt từ New Agent đến Query trên Canvas. Pip có thể thảo luận, giải thích hoặc đề xuất chỉnh sửa. Khi người dùng xác nhận yêu cầu tạo agent, Pip gọi **Agentic Factory** dưới dạng subgraph LangGraph. Kết quả là bản nháp có thể kiểm thử.
 
+[00 · Điều phối hội thoại](#pip-orchestration) · [01 · Luồng nhà máy](#luồng-nhà-máy) · [Hai agent mẫu](#hai-agent-được-dựng-bằng-factory)
+
+<a id="pip-orchestration"></a>
+
+## Điều phối hội thoại
+
+**Pip là graph cha.** Mỗi lần gọi, [`entry(state)`](../backend/src/factory/sovereign/pip_factory.py) chọn một trong ba nhánh theo dữ liệu ứng dụng gửi lên. Trong nhánh hội thoại, model đọc ngữ cảnh để quyết định trả lời, tra cứu hay đề xuất bước tiếp theo. Vì vậy, câu hỏi về cách tạo agent vẫn có thể kết thúc bằng một lời giải thích.
+
+[Phóng to SVG](diagrams/pip-orchestration.svg) · [PDF một trang](diagrams/pip-orchestration.pdf) · [PNG 2×](diagrams/pip-orchestration.png) · [Chỉnh sửa trong draw.io](diagrams/pip-orchestration.drawio) · [Mermaid đầy đủ](diagrams/pip-orchestration.mmd)
+
+[![Graph cha Pip điều phối ba nhánh discuss, query và factory. Ba phần bên dưới lần lượt giải thích lựa chọn của model, thao tác trên Canvas và bước tạo agent sau xác nhận.](diagrams/pip-orchestration.svg)](diagrams/pip-orchestration.svg)
+
+### Pip phân biệt các tình huống như thế nào?
+
+Các ví dụ dưới đây minh họa cách phản hồi. Trong `discuss`, [model chọn giữa văn bản và công cụ](../backend/src/factory/adapters/models/conversation.py) qua từng lượt. Code không có node `intent_classifier` buộc mọi tin nhắn vào một danh sách nhãn cố định.
+
+| Tình huống | Ví dụ | Đường xử lý |
+| --- | --- | --- |
+| Trò chuyện thường ngày | “Hôm nay mình hơi đuối.” | `discuss` trả lời tự nhiên, có thể kết thúc ngay tại đây. |
+| Thảo luận phương án | “Nên xếp hạng theo cảm xúc hay số bài tiêu cực?” | Pip so sánh cách làm, nêu giới hạn và có thể đề xuất phương án. |
+| Tra cứu | “Bảng hợp đồng nối với nhà cung cấp qua trường nào?” | Pip có thể gọi `graph_details`, đọc quan hệ được phép xem rồi trả lời. |
+| Làm rõ yêu cầu | “Tạo agent tìm các hồ sơ chậm.” | `prepare_query` trả `clarify` để hỏi mốc tính chậm. Câu trả lời tiếp theo đi vào `discuss`. |
+| Tạo agent | “Mỗi sáng liệt kê hồ sơ chờ trên 7 ngày, kèm người phụ trách và link nguồn.” | Khi đủ thông tin, `ready` hiển thị yêu cầu để xem lại. Bấm **Create agent** mới mở lượt `factory`. |
+| Đổi ý | “Khoan tạo, giải thích cách tính 7 ngày trước.” | Pip tiếp tục thảo luận. Bản đề xuất trước đó không tự khởi chạy. |
+| Hỏi về agent đang mở | “Bước này đọc nguồn nào?” | `query` đọc sơ đồ hiện tại và bước được chọn để giải thích. |
+| Chỉnh sửa Canvas | “Bỏ bước duyệt này.” | Canvas xác định bước, kiểm tra thay đổi và chờ **Apply** trước khi bỏ duyệt. |
+| Làm mẫu trong Recorder | “Giữ các dòng lệch và xếp theo số tiền.” | Ngoài New Agent, `propose_workflow` có thể tạo bản xem trước. Người dùng quyết định nhận bản nháp. |
+
+<details>
+<summary><strong>Graph LangGraph thực tế · 3 node nghiệp vụ, 6 cạnh</strong></summary>
+
+```mermaid
+flowchart TD
+  S([START]) -->|"chat = true"| D["discuss · Conversation.reply"]
+  S -->|"có canvas"| Q["query · WorkflowAdvisor.answer"]
+  S -->|"còn lại · request"| F[["factory · Agentic Factory"]]
+  D --> E([END])
+  Q --> E
+  F --> E
+  classDef route fill:#EAF1FF,stroke:#93AFF2,color:#2157CD
+  classDef done fill:#E2F8F2,stroke:#82CDBD,color:#007868
+  class D,Q,F route
+  class S,E done
+```
+
+[`PipProjects`](../backend/src/factory/application/services/pip_projects.py) chuyển ba [API](../backend/src/factory/entrypoints/recorder.py) thành đầu vào cho `PipState`. `entry` là hàm chọn cạnh tại `START`. Các hình thoi trong sơ đồ lớn mô tả cả quyết định bên trong dịch vụ và giao diện.
+
+- **Hội thoại** dùng `POST /api/pa/learn/chat`. [Dịch vụ hội thoại](../backend/src/factory/application/services/conversation.py) cung cấp lịch sử, màn hình hiện tại và công cụ phù hợp. Mỗi tin nhắn có tối đa bốn lượt gọi model và ba lượt gọi công cụ tuần tự. `prepare_query` hợp lệ kết thúc lượt ngay.
+- **Tạo mới** dùng `POST /api/pa/learn/project`. [Giao diện](../frontend/src/features/studio/conversation.ts) chỉ cho chuyển yêu cầu `ready` ở lượt mới nhất sau khi người dùng xác nhận. Đây là một lần gọi riêng. Bước xác nhận nằm ở giao diện. Máy chủ kiểm tra cấu trúc `Brief` khi nhận yêu cầu.
+- **Canvas** dùng `POST /api/pa/learn/project/chat` khi hỏi model về agent do Pip tạo. [Bộ xử lý Canvas](../frontend/src/features/studio/collaboration/usePartner.ts) có thể tự xử lý lệnh rõ ràng bằng [`quickPlan`](../frontend/src/features/studio/collaboration/commands.ts). [Các agent khác và chế độ chuyên biệt](../frontend/src/features/studio/assistant/pipProject.ts) có thể dùng đường `assist` của tài khoản Studio.
+- **Run** là hành động chạy workflow đã lưu. Việc đề xuất, tạo bản nháp hoặc trả lời một câu hỏi đều không tự cấp quyền chạy hay phát hành.
+
+</details>
+
 ## Luồng nhà máy
 
 [Phóng to SVG](diagrams/pip-factory.svg) · [PDF một trang](diagrams/pip-factory.pdf) · [PNG 2×](diagrams/pip-factory.png) · [Chỉnh sửa trong draw.io](diagrams/pip-factory.drawio) · [Mã Mermaid đầy đủ](diagrams/pip-factory.mmd)
@@ -120,4 +174,4 @@ flowchart LR
 
 Bản demo sử dụng nguồn tổng hợp. Apify đọc trang huấn luyện và các skill VNPT chạy ở chế độ mô phỏng. Thử nói với Pip “Tạo một agent đọc RSS mẫu. Tạo skill Clean Feed để bỏ dấu #, viết hoa, loại trùng rồi sắp xếp A–Z. Đợi tôi duyệt trước khi hiển thị.”
 
-[Mã dựng sơ đồ](diagrams/pip-factory.mjs) · [Truy xuất](../backend/src/factory/application/services/factory_context.py) · [Trình biên dịch](../backend/src/factory/application/services/studio_dag.py) · [Hai đồ thị thực tế](../frontend/src/features/studio/procurementGraphs.ts) · [Nghiệm thu cloud](acceptance.md#pip-factory-dag)
+[Mã sơ đồ tổng](diagrams/pip-orchestration.mjs) · [Mã sơ đồ nhà máy](diagrams/pip-factory.mjs) · [Truy xuất](../backend/src/factory/application/services/factory_context.py) · [Trình biên dịch](../backend/src/factory/application/services/studio_dag.py) · [Hai đồ thị thực tế](../frontend/src/features/studio/procurementGraphs.ts) · [Nghiệm thu cloud](acceptance.md#pip-factory-dag)

@@ -2385,3 +2385,9 @@ Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bì
 
 - SVG và draw.io có cùng 45 khối và 51 đường nối. Cả 8 hình thoi đều có ít nhất hai nhánh ra. Mermaid đầy đủ cũng có 45 khối và 51 đường nối. Ba sơ đồ Mermaid trong Markdown đều dựng được.
 - Chromium mở SVG ở kích thước 1540 × 3020 và thu về 896 × 1757 khi nhúng. Kiểm tra không phát hiện khối hoặc nhãn chồng nhau. Đã xem bản thu nhỏ, xác nhận PNG 3080 × 6040, PDF một trang và sáu liên kết tệp sơ đồ.
+
+### Graph cha Pip và điều phối hội thoại · 26/12/2026
+
+Đã đối chiếu [sơ đồ tổng](pip-factory.md#pip-orchestration) với `make_pip(...).get_graph()` và `get_subgraphs()` trong container QA không kết nối mạng trên `phuoc-web-vm`. Mã `pip_factory.py` trong `qa/factory-plan-s1lb` trùng Git blob của nhánh. Mỗi nhánh `discuss`, `query`, `factory` nối từ `START` tới `END`. Chỉ `factory` là subgraph. Hai bộ `test_recorder_learning.py` và `test_recorder_projects.py` đạt **59/59** với dữ liệu kiểm thử.
+
+Đã dựng sơ đồ và kiểm tra trong `qa/pip-orchestration-d542212`. Bản diễn giải gồm 41 khối, 43 đường nối và 7 hình thoi. SVG và draw.io khớp từng cạnh. PNG đạt 3080 × 6040, PDF một trang. Chromium đọc được SVG khi nhúng. Cả bốn khối Mermaid trong Markdown dựng được. So sánh từng byte với bản gốc cho kết quả trùng khớp ở bốn tệp SVG, PNG, draw.io và Mermaid của sơ đồ nhà máy.

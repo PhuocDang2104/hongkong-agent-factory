@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="3020" viewBox="0 0 1540 3020" font-family="Arial, sans-serif" role="img" aria-labelledby="name description">
+<title id="name">ATOMS · 00  Điều phối hội thoại / Pip</title><desc id="description">Phần 01 là graph cha. Ba phần dưới mô tả từng nhánh độc lập. Nét đứt chỉ ngữ cảnh hoặc thao tác riêng của người dùng.</desc>
+<defs>
+<marker id="arr2157CD" markerWidth="6" markerHeight="6" refX="5.8" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#2157CD"/></marker>
+<marker id="arr6742B6" markerWidth="6" markerHeight="6" refX="5.8" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#6742B6"/></marker>
+<marker id="arr007868" markerWidth="6" markerHeight="6" refX="5.8" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#007868"/></marker>
+<marker id="arrA4540A" markerWidth="6" markerHeight="6" refX="5.8" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#A4540A"/></marker>
+<marker id="arr566D88" markerWidth="6" markerHeight="6" refX="5.8" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#566D88"/></marker>
+</defs>
+<rect width="1540" height="3020" fill="white"/>
+<text x="46" y="65" font-size="34" fill="#2157CD" font-weight="700" text-anchor="start">ATOMS</text>
+<text x="220" y="65" font-size="34" fill="#112846" font-weight="700" text-anchor="start">00  Điều phối hội thoại / Pip</text>
+<text x="48" y="110" font-size="20" fill="#566D88" font-weight="400" text-anchor="start">Phần 01 là graph cha. Ba phần dưới mô tả từng nhánh độc lập. Nét đứt chỉ ngữ cảnh hoặc thao tác riêng của người dùng.</text>
+<rect x="60" y="139" width="1420" height="523" rx="19" fill="#F5F8FD"/>
+<text x="86" y="177" font-size="20" fill="#2157CD" font-weight="700" text-anchor="start">01  PIP · ĐỊNH TUYẾN MỘT LƯỢT</text>
+<rect x="60" y="690" width="1420" height="966" rx="19" fill="#F5F8FD"/>
+<text x="86" y="728" font-size="20" fill="#2157CD" font-weight="700" text-anchor="start">02  DISCUSS · TRÒ CHUYỆN VÀ LÀM RÕ YÊU CẦU</text>
+<rect x="60" y="1684" width="1420" height="795" rx="19" fill="#F5F8FD"/>
+<text x="86" y="1722" font-size="20" fill="#2157CD" font-weight="700" text-anchor="start">03  CANVAS · LỆNH CỤC BỘ VÀ QUERY</text>
+<rect x="60" y="2507" width="1420" height="485" rx="19" fill="#F1F9F7"/>
+<text x="86" y="2545" font-size="20" fill="#007868" font-weight="700" text-anchor="start">04  FACTORY · DỰNG AGENT TỪ YÊU CẦU ĐÃ XÁC NHẬN</text>
+<polyline id="path-START-ENTRY" points="770,236 770,270" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-ENTRY-DISCUSS" points="580,330 280,330 280,431" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-ENTRY-QUERY" points="770,390 770,431" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-ENTRY-FACTORY" points="960,330 1260,330 1260,431" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-DISCUSS-DONE" points="280,517 280,602 567,602" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-QUERY-DONE" points="770,517 770,567" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-FACTORY-DONE" points="1260,517 1260,602 973,602" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-CONTEXT-MESSAGE" points="446,808 600,808" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr6742B6)"/>
+<polyline id="path-CATALOG-MESSAGE" points="1094,808 940,808" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr6742B6)"/>
+<polyline id="path-MESSAGE-RESPONSE" points="770,851 770,900" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-RESPONSE-TALK" points="565,965 459,965" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-RESPONSE-LOOKUP" points="975,965 1081,965" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr6742B6)"/>
+<polyline id="path-LOOKUP-MESSAGE" points="1260,922 1260,879 885,879 885,851" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr6742B6)"/>
+<polyline id="path-RESPONSE-OFFER" points="770,1030 770,1064" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-OFFER-RECORDER" points="565,1125 459,1125" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-OFFER-PREFERENCE" points="975,1125 1081,1125" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-RECORDER-ADOPT" points="280,1168 280,1237" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr007868)"/>
+<polyline id="path-PREFERENCE-MEMORY" points="1260,1168 1260,1237" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr007868)"/>
+<polyline id="path-OFFER-PREPARE" points="770,1186 770,1237" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-PREPARE-READY" points="770,1323 770,1373" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-READY-CLARIFY" points="580,1430 450,1430" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arrA4540A)"/>
+<polyline id="path-READY-BRIEF" points="960,1430 1090,1430" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-CLARIFY-REPLY" points="280,1473 280,1537" fill="none" stroke="#566D88" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr566D88)"/>
+<polyline id="path-BRIEF-CREATE" points="1260,1473 1260,1537" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr007868)"/>
+<polyline id="path-LOCAL-CONTROL" points="576,1806 457,1806" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-LOCAL-SHORTCUT" points="964,1806 1090,1806" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-LOCAL-ADVISOR" points="770,1867 770,1913" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-ADVISOR-ANSWER" points="590,1956 457,1956" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-ADVISOR-COMPILE" points="950,1956 1090,1956" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-SHORTCUT-COMPILE" points="1260,1849 1260,1913" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-COMPILE-REVIEW" points="1260,1999 1260,2109 960,2109" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-REVIEW-WAIT" points="580,2109 450,2109" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arrA4540A)"/>
+<polyline id="path-REVIEW-FRESH" points="770,2165 770,2201" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-WAIT-FRESH" points="280,2152 280,2261 573,2261" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" stroke-dasharray="7 6" marker-end="url(#arr007868)"/>
+<polyline id="path-FRESH-STALE" points="967,2261 1081,2261" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arrA4540A)"/>
+<polyline id="path-FRESH-CURSOR" points="770,2321 770,2353" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-REQUEST-SUBGRAPH" points="770,2654 770,2710" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-SUBGRAPH-RETRY" points="590,2753 450,2753" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arrA4540A)"/>
+<polyline id="path-RETRY-SUBGRAPH" points="280,2710 280,2683 655,2683 655,2710" fill="none" stroke="#2157CD" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr2157CD)"/>
+<polyline id="path-SUBGRAPH-BACK" points="950,2753 1080,2753" fill="none" stroke="#6742B6" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr6742B6)"/>
+<polyline id="path-SUBGRAPH-TEST" points="770,2796 770,2858" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<polyline id="path-TEST-FAIL" points="600,2901 457,2901" fill="none" stroke="#A4540A" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arrA4540A)"/>
+<polyline id="path-TEST-RESULT" points="940,2901 1076,2901" fill="none" stroke="#007868" stroke-linejoin="round" stroke-width="2.3" marker-end="url(#arr007868)"/>
+<g id="START" data-node="end">
+<rect x="595" y="168" width="350" height="68" rx="34" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="770" y="209.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">START · PipState</text>
+</g>
+<g id="ENTRY" data-node="diamond">
+<polygon points="580,330 770,270 960,330 770,390" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="324.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">entry(state)</text>
+<text x="770" y="351" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Loại yêu cầu?</text>
+</g>
+<g id="DISCUSS" data-node="box">
+<rect x="110" y="431" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="280" y="468.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">discuss · Hội thoại</text>
+<text x="280" y="495" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">POST /api/pa/learn/chat</text>
+</g>
+<g id="QUERY" data-node="box">
+<rect x="589" y="431" width="362" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="770" y="468.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">query · Agent đang mở</text>
+<text x="770" y="495" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">POST /api/pa/learn/project/chat</text>
+</g>
+<g id="FACTORY" data-node="sub">
+<rect x="1077" y="431" width="366" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M1088 431v86 M1432 431v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="1260" y="468.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">factory · Agentic Factory</text>
+<text x="1260" y="495" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">POST /api/pa/learn/project</text>
+</g>
+<g id="DONE" data-node="end">
+<rect x="567" y="567" width="406" height="70" rx="35" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="770" y="609.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">END · Trả kết quả cho ứng dụng</text>
+</g>
+<g id="CONTEXT" data-node="db">
+<path d="M114 769 a166 10 0 0 1 332 0 V847 a166 10 0 0 1 -332 0Z" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8"/><path d="M114 769 a166 10 0 0 0 332 0" fill="none" stroke="#B8A3F3" stroke-width="1.8"/>
+<text x="280" y="808.5" font-size="22" fill="#6742B6" font-weight="700" text-anchor="middle">Ngữ cảnh người dùng</text>
+<text x="280" y="835" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Màn hình · Lịch sử · Ghi nhớ</text>
+</g>
+<g id="MESSAGE" data-node="box">
+<rect x="600" y="765" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="770" y="802.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">Pip phân tích yêu cầu</text>
+<text x="770" y="829" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Tin nhắn và ngữ cảnh hiện tại</text>
+</g>
+<g id="CATALOG" data-node="db">
+<path d="M1094 769 a166 10 0 0 1 332 0 V847 a166 10 0 0 1 -332 0Z" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8"/><path d="M1094 769 a166 10 0 0 0 332 0" fill="none" stroke="#B8A3F3" stroke-width="1.8"/>
+<text x="1260" y="808.5" font-size="22" fill="#6742B6" font-weight="700" text-anchor="middle">Danh mục được phép đọc</text>
+<text x="1260" y="835" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Bảng · Quan hệ · Skill</text>
+</g>
+<g id="RESPONSE" data-node="diamond">
+<polygon points="565,965 770,900 975,965 770,1030" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="959.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Phản hồi thế nào?</text>
+<text x="770" y="986" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">LLM chọn theo ngữ cảnh</text>
+</g>
+<g id="TALK" data-node="end">
+<rect x="101" y="922" width="358" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="280" y="959.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Trả lời trực tiếp</text>
+<text x="280" y="986" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Trò chuyện · Giải thích · Gợi ý</text>
+</g>
+<g id="LOOKUP" data-node="sub">
+<rect x="1081" y="922" width="358" height="86" rx="0" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8"/>
+<path d="M1092 922v86 M1428 922v86" stroke="#B8A3F3" stroke-width="2"/>
+<text x="1260" y="959.5" font-size="22" fill="#6742B6" font-weight="700" text-anchor="middle">Tra cứu bằng công cụ</text>
+<text x="1260" y="986" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Kết quả · Quy tắc · Dữ liệu mẫu</text>
+</g>
+<g id="OFFER" data-node="diamond">
+<polygon points="565,1125 770,1064 975,1125 770,1186" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="1119.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Đề xuất gì?</text>
+<text x="770" y="1146" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Theo công cụ khả dụng</text>
+</g>
+<g id="RECORDER" data-node="sub">
+<rect x="101" y="1082" width="358" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M112 1082v86 M448 1082v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="280" y="1119.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">propose_workflow</text>
+<text x="280" y="1146" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Xem trước quy trình Recorder</text>
+</g>
+<g id="PREFERENCE" data-node="sub">
+<rect x="1081" y="1082" width="358" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M1092 1082v86 M1428 1082v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="1260" y="1119.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">suggest_memory</text>
+<text x="1260" y="1146" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Đề xuất ghi nhớ hoặc quên</text>
+</g>
+<g id="ADOPT" data-node="end">
+<rect x="98" y="1237" width="364" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="280" y="1274.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Nhận bản nháp</text>
+<text x="280" y="1301" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Tạo hoặc thay nháp sau khi duyệt</text>
+</g>
+<g id="MEMORY" data-node="end">
+<rect x="1078" y="1237" width="364" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="1260" y="1274.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Cập nhật ghi nhớ</text>
+<text x="1260" y="1301" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Lưu tùy chọn trên trình duyệt</text>
+</g>
+<g id="PREPARE" data-node="sub">
+<rect x="600" y="1237" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M611 1237v86 M929 1237v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="770" y="1274.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">prepare_query</text>
+<text x="770" y="1301" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">New Agent · Soạn yêu cầu</text>
+</g>
+<g id="READY" data-node="diamond">
+<polygon points="580,1430 770,1373 960,1430 770,1487" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="1437.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Đủ thông tin?</text>
+</g>
+<g id="CLARIFY" data-node="box">
+<rect x="110" y="1387" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8"/>
+<text x="280" y="1424.5" font-size="22" fill="#112846" font-weight="700" text-anchor="middle">clarify · Hỏi thêm</text>
+<text x="280" y="1451" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Làm rõ lựa chọn còn thiếu</text>
+</g>
+<g id="BRIEF" data-node="box">
+<rect x="1090" y="1387" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8"/>
+<text x="1260" y="1424.5" font-size="22" fill="#112846" font-weight="700" text-anchor="middle">ready · Xem yêu cầu</text>
+<text x="1260" y="1451" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Kiểm tra và sửa nội dung</text>
+</g>
+<g id="REPLY" data-node="end">
+<rect x="98" y="1537" width="364" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="280" y="1574.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Lượt mới · discuss</text>
+<text x="280" y="1601" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Người dùng bổ sung thông tin</text>
+</g>
+<g id="CREATE" data-node="end">
+<rect x="1078" y="1537" width="364" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="1260" y="1574.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Lượt mới · factory</text>
+<text x="1260" y="1601" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Gửi yêu cầu đã được xác nhận</text>
+</g>
+<g id="LOCAL" data-node="diamond">
+<polygon points="576,1806 770,1745 964,1806 770,1867" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="1800.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Xử lý tại chỗ?</text>
+<text x="770" y="1827" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Lệnh trên Canvas</text>
+</g>
+<g id="CONTROL" data-node="end">
+<rect x="103" y="1763" width="354" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="280" y="1800.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Điều khiển Canvas</text>
+<text x="280" y="1827" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Dừng · Hoàn tác · Làm lại</text>
+</g>
+<g id="SHORTCUT" data-node="box">
+<rect x="1090" y="1763" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8"/>
+<text x="1260" y="1800.5" font-size="22" fill="#112846" font-weight="700" text-anchor="middle">quickPlan</text>
+<text x="1260" y="1827" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Nhận diện lệnh chỉnh sửa rõ ràng</text>
+</g>
+<g id="ADVISOR" data-node="sub">
+<rect x="590" y="1913" width="360" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M601 1913v86 M939 1913v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="770" y="1950.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">query · WorkflowAdvisor</text>
+<text x="770" y="1977" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Workflow · Lịch sử · Bước đã chọn</text>
+</g>
+<g id="ANSWER" data-node="end">
+<rect x="103" y="1913" width="354" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="280" y="1950.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Trả lời trên Query</text>
+<text x="280" y="1977" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Giải thích hoặc hỏi thêm</text>
+</g>
+<g id="COMPILE" data-node="box">
+<rect x="1090" y="1913" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8"/>
+<text x="1260" y="1950.5" font-size="22" fill="#112846" font-weight="700" text-anchor="middle">Kiểm tra thao tác</text>
+<text x="1260" y="1977" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Đối chiếu bước và đường nối</text>
+</g>
+<g id="REVIEW" data-node="diamond">
+<polygon points="580,2109 770,2053 960,2109 770,2165" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="2116.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Cần duyệt?</text>
+</g>
+<g id="WAIT" data-node="box">
+<rect x="110" y="2066" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="280" y="2103.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">Xem trước thay đổi</text>
+<text x="280" y="2130" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Xóa bước, bỏ duyệt hoặc ngắt nối</text>
+</g>
+<g id="FRESH" data-node="diamond">
+<polygon points="573,2261 770,2201 967,2261 770,2321" stroke="#EFBE76" fill="#FFF4DD" stroke-width="1.8"/>
+<text x="770" y="2255.5" font-size="22" fill="#A4540A" font-weight="700" text-anchor="middle">Vẫn khớp?</text>
+<text x="770" y="2282" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Bản nháp và hội thoại</text>
+</g>
+<g id="STALE" data-node="end">
+<rect x="1081" y="2218" width="358" height="86" rx="43" stroke="#EDACB2" fill="#FFEEEF" stroke-width="1.8"/>
+<text x="1260" y="2255.5" font-size="22" fill="#A72B42" font-weight="700" text-anchor="middle">Dừng thao tác</text>
+<text x="1260" y="2282" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Đọc lại bản mới trước khi sửa</text>
+</g>
+<g id="CURSOR" data-node="end">
+<rect x="580" y="2353" width="380" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="770" y="2390.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">Con trỏ trên Canvas</text>
+<text x="770" y="2417" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Chỉ vào bước hoặc lưu thay đổi</text>
+</g>
+<g id="REQUEST" data-node="input">
+<polygon points="577,2574 979,2574 963,2654 561,2654" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="770" y="2608.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">Yêu cầu đã xác nhận</text>
+<text x="770" y="2635" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Mục tiêu · Lịch sử · Skill</text>
+</g>
+<g id="SUBGRAPH" data-node="sub">
+<rect x="590" y="2710" width="360" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<path d="M601 2710v86 M939 2710v86" stroke="#93AFF2" stroke-width="2"/>
+<text x="770" y="2747.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">Agentic Factory</text>
+<text x="770" y="2774" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Retrieve → Plan → Critique</text>
+</g>
+<g id="RETRY" data-node="box">
+<rect x="110" y="2710" width="340" height="86" rx="0" stroke="#C5D3E5" fill="#FFFFFF" stroke-width="1.8"/>
+<text x="280" y="2747.5" font-size="22" fill="#112846" font-weight="700" text-anchor="middle">Refine · Sửa kế hoạch</text>
+<text x="280" y="2774" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Tối đa một lần theo lỗi cụ thể</text>
+</g>
+<g id="BACK" data-node="end">
+<rect x="1080" y="2710" width="360" height="86" rx="43" stroke="#B8A3F3" fill="#F2EDFF" stroke-width="1.8"/>
+<text x="1260" y="2747.5" font-size="22" fill="#6742B6" font-weight="700" text-anchor="middle">Pip hỏi lại</text>
+<text x="1260" y="2774" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Chưa rõ hoặc vẫn lỗi sau khi sửa</text>
+</g>
+<g id="TEST" data-node="box">
+<rect x="600" y="2858" width="340" height="86" rx="0" stroke="#93AFF2" fill="#EAF1FF" stroke-width="1.8"/>
+<text x="770" y="2895.5" font-size="22" fill="#2157CD" font-weight="700" text-anchor="middle">test · Dựng và kiểm thử</text>
+<text x="770" y="2922" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Chạy các bước của nhà máy</text>
+</g>
+<g id="FAIL" data-node="end">
+<rect x="103" y="2858" width="354" height="86" rx="43" stroke="#EDACB2" fill="#FFEEEF" stroke-width="1.8"/>
+<text x="280" y="2895.5" font-size="22" fill="#A72B42" font-weight="700" text-anchor="middle">Dừng bản dựng</text>
+<text x="280" y="2922" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Không lưu khi kiểm tra thất bại</text>
+</g>
+<g id="RESULT" data-node="end">
+<rect x="1076" y="2858" width="368" height="86" rx="43" stroke="#82CDBD" fill="#E2F8F2" stroke-width="1.8"/>
+<text x="1260" y="2895.5" font-size="22" fill="#007868" font-weight="700" text-anchor="middle">TESTED · Về Canvas</text>
+<text x="1260" y="2922" font-size="17" fill="#3B516D" font-weight="400" text-anchor="middle">Chạy thử đạt mới lưu bản nháp</text>
+</g>
+<g id="tag-ENTRY-DISCUSS" data-tag=""><rect x="374.5" y="302" width="93" height="22" rx="5" fill="white"/>
+<text x="421" y="318.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">chat = true</text>
+</g>
+<g id="tag-ENTRY-QUERY" data-tag=""><rect x="780" y="399.5" width="66" height="22" rx="5" fill="white"/>
+<text x="813" y="416" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">canvas</text>
+</g>
+<g id="tag-ENTRY-FACTORY" data-tag=""><rect x="1000" y="302" width="220" height="22" rx="5" fill="white"/>
+<text x="1110" y="318.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">request · Yêu cầu tạo agent</text>
+</g>
+<g id="tag-RESPONSE-TALK" data-tag=""><rect x="475" y="938" width="74" height="22" rx="5" fill="white"/>
+<text x="512" y="954.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Văn bản</text>
+</g>
+<g id="tag-RESPONSE-LOOKUP" data-tag=""><rect x="993" y="938" width="70" height="22" rx="5" fill="white"/>
+<text x="1028" y="954.5" font-size="16" fill="#6742B6" font-weight="700" text-anchor="middle">Tra cứu</text>
+</g>
+<g id="tag-LOOKUP-MESSAGE" data-tag=""><rect x="932.5" y="853" width="135" height="22" rx="5" fill="white"/>
+<text x="1000" y="869.5" font-size="16" fill="#6742B6" font-weight="700" text-anchor="middle">Kết quả hoặc lỗi</text>
+</g>
+<g id="tag-RESPONSE-OFFER" data-tag=""><rect x="780" y="1036" width="69" height="22" rx="5" fill="white"/>
+<text x="814.5" y="1052.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Đề xuất</text>
+</g>
+<g id="tag-OFFER-RECORDER" data-tag=""><rect x="471" y="1098" width="82" height="22" rx="5" fill="white"/>
+<text x="512" y="1114.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Recorder</text>
+</g>
+<g id="tag-OFFER-PREFERENCE" data-tag=""><rect x="990" y="1098" width="76" height="22" rx="5" fill="white"/>
+<text x="1028" y="1114.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Sở thích</text>
+</g>
+<g id="tag-RECORDER-ADOPT" data-tag=""><rect x="233" y="1191.5" width="94" height="22" rx="5" fill="white"/>
+<text x="280" y="1208" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Chấp nhận</text>
+</g>
+<g id="tag-PREFERENCE-MEMORY" data-tag=""><rect x="1227" y="1191.5" width="66" height="22" rx="5" fill="white"/>
+<text x="1260" y="1208" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Đồng ý</text>
+</g>
+<g id="tag-OFFER-PREPARE" data-tag=""><rect x="780" y="1200.5" width="87" height="22" rx="5" fill="white"/>
+<text x="823.5" y="1217" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Tạo agent</text>
+</g>
+<g id="tag-READY-CLARIFY" data-tag=""><rect x="488.5" y="1403" width="53" height="22" rx="5" fill="white"/>
+<text x="515" y="1419.5" font-size="16" fill="#A4540A" font-weight="700" text-anchor="middle">Chưa</text>
+</g>
+<g id="tag-READY-BRIEF" data-tag=""><rect x="1008.5" y="1403" width="33" height="22" rx="5" fill="white"/>
+<text x="1025" y="1419.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Có</text>
+</g>
+<g id="tag-CLARIFY-REPLY" data-tag=""><rect x="250" y="1494" width="60" height="22" rx="5" fill="white"/>
+<text x="280" y="1510.5" font-size="16" fill="#566D88" font-weight="700" text-anchor="middle">Trả lời</text>
+</g>
+<g id="tag-BRIEF-CREATE" data-tag=""><rect x="1206" y="1494" width="108" height="22" rx="5" fill="white"/>
+<text x="1260" y="1510.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Create agent</text>
+</g>
+<g id="tag-LOCAL-CONTROL" data-tag=""><rect x="470.5" y="1779" width="92" height="22" rx="5" fill="white"/>
+<text x="516.5" y="1795.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Điều khiển</text>
+</g>
+<g id="tag-LOCAL-SHORTCUT" data-tag=""><rect x="992" y="1779" width="70" height="22" rx="5" fill="white"/>
+<text x="1027" y="1795.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Lệnh rõ</text>
+</g>
+<g id="tag-LOCAL-ADVISOR" data-tag=""><rect x="780" y="1879" width="111" height="22" rx="5" fill="white"/>
+<text x="835.5" y="1895.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Cần suy luận</text>
+</g>
+<g id="tag-ADVISOR-ANSWER" data-tag=""><rect x="486.5" y="1929" width="74" height="22" rx="5" fill="white"/>
+<text x="523.5" y="1945.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Văn bản</text>
+</g>
+<g id="tag-ADVISOR-COMPILE" data-tag=""><rect x="995.5" y="1929" width="49" height="22" rx="5" fill="white"/>
+<text x="1020" y="1945.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">edits</text>
+</g>
+<g id="tag-COMPILE-REVIEW" data-tag=""><rect x="1045" y="2082" width="130" height="22" rx="5" fill="white"/>
+<text x="1110" y="2098.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Thao tác hợp lệ</text>
+</g>
+<g id="tag-REVIEW-WAIT" data-tag=""><rect x="498.5" y="2082" width="33" height="22" rx="5" fill="white"/>
+<text x="515" y="2098.5" font-size="16" fill="#A4540A" font-weight="700" text-anchor="middle">Có</text>
+</g>
+<g id="tag-REVIEW-FRESH" data-tag=""><rect x="780" y="2172" width="62" height="22" rx="5" fill="white"/>
+<text x="811" y="2188.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Không</text>
+</g>
+<g id="tag-WAIT-FRESH" data-tag=""><rect x="392" y="2233" width="76" height="22" rx="5" fill="white"/>
+<text x="430" y="2249.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Áp dụng</text>
+</g>
+<g id="tag-FRESH-STALE" data-tag=""><rect x="993" y="2234" width="62" height="22" rx="5" fill="white"/>
+<text x="1024" y="2250.5" font-size="16" fill="#A4540A" font-weight="700" text-anchor="middle">Không</text>
+</g>
+<g id="tag-FRESH-CURSOR" data-tag=""><rect x="780" y="2326" width="33" height="22" rx="5" fill="white"/>
+<text x="796.5" y="2342.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Có</text>
+</g>
+<g id="tag-SUBGRAPH-RETRY" data-tag=""><rect x="482" y="2726" width="76" height="22" rx="5" fill="white"/>
+<text x="520" y="2742.5" font-size="16" fill="#A4540A" font-weight="700" text-anchor="middle">Cần sửa</text>
+</g>
+<g id="tag-RETRY-SUBGRAPH" data-tag=""><rect x="413.5" y="2656" width="101" height="22" rx="5" fill="white"/>
+<text x="464" y="2672.5" font-size="16" fill="#2157CD" font-weight="700" text-anchor="middle">Đánh giá lại</text>
+</g>
+<g id="tag-SUBGRAPH-BACK" data-tag=""><rect x="969" y="2726" width="92" height="22" rx="5" fill="white"/>
+<text x="1015" y="2742.5" font-size="16" fill="#6742B6" font-weight="700" text-anchor="middle">Cần hỏi lại</text>
+</g>
+<g id="tag-SUBGRAPH-TEST" data-tag=""><rect x="751.5" y="2816" width="37" height="22" rx="5" fill="white"/>
+<text x="770" y="2832.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Đạt</text>
+</g>
+<g id="tag-TEST-FAIL" data-tag=""><rect x="511" y="2874" width="35" height="22" rx="5" fill="white"/>
+<text x="528.5" y="2890.5" font-size="16" fill="#A4540A" font-weight="700" text-anchor="middle">Lỗi</text>
+</g>
+<g id="tag-TEST-RESULT" data-tag=""><rect x="989.5" y="2874" width="37" height="22" rx="5" fill="white"/>
+<text x="1008" y="2890.5" font-size="16" fill="#007868" font-weight="700" text-anchor="middle">Đạt</text>
+</g>
+</svg>
