@@ -72,7 +72,7 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/chat": 235_000, "/api/pa/learn/project/chat": 48_000,
+        limit = {"/api/pa/learn/chat": 315_000, "/api/pa/learn/project/chat": 48_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)

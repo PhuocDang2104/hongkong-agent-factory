@@ -56,14 +56,18 @@ class QueryTurn(Discovery):
     reply: str = Field(min_length=1, max_length=2400)
 
 
+# A prepared request lists every manual step, so it is longer than a typed message.
+MESSAGE = 4000
+
+
 class Exchange(Strict):
-    user: str = Field(max_length=2000)
+    user: str = Field(max_length=MESSAGE)
     assistant: str = Field(max_length=2400)
     discovery: Discovery | None = None
 
 
 class Chat(Strict):
-    message: str = Field(min_length=1, max_length=2000)
+    message: str = Field(min_length=1, max_length=MESSAGE)
     locale: Literal["vi", "en"]
     view: View
     history: list[Exchange] = Field(default_factory=list, max_length=12)

@@ -37,7 +37,7 @@ function Dashboard({ current, mirror, openMessages }: Props & { current: Report 
     const task = pending.current = new AbortController()
     setSnapshot(report)
     try {
-      const response = await account.mirror(summary(report, language), task.signal)
+      const response = await account.mirror(summary(report, language, mirror.nextTurn()), task.signal)
       if (task.signal.aborted) return
       setSnapshot(undefined)
       setReview({ report, receivedAt: Date.now(), analysis: sample ? withSampleContext(response, language === 'vi') : response })

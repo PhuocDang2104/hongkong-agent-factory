@@ -90,10 +90,10 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               {!privateWorkspace && <div className="settings-row">
                 <Puzzle aria-hidden />
                 <div>
-                  Mirror
-                  <small>{t('Tiện ích Chrome và module nhận ra việc bạn lặp lại', 'Chrome extension and module that spot repeated work')}</small>
+                  {t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
+                  <small>{t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
                 </div>
-                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup', language))}>
+                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup&welcome=1', language))}>
                   {t('Mở', 'Open')}
                 </button>
               </div>}

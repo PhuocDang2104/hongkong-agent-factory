@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react'
-import { prepareProject, projectUrl } from '../assistant/queryProject'
+import { briefLimit, prepareProject, projectUrl } from '../assistant/queryProject'
 import { paQueryEnabled } from '../deployment'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
@@ -51,7 +51,7 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
         if (e.key === 'Escape') { e.preventDefault(); cancel() }
       }}>
         <label>{t('Xem và sửa yêu cầu', 'Review your request')}
-          <textarea autoFocus rows={6} maxLength={700} value={draft}
+          <textarea autoFocus rows={16} maxLength={briefLimit} value={draft}
             onChange={e => { setDraft(e.target.value); setFailed(false) }} />
         </label>
         <p>{t('Chỉ dùng dữ liệu mẫu. Khi mở trong Factory, người cùng workspace sẽ thấy yêu cầu này.',

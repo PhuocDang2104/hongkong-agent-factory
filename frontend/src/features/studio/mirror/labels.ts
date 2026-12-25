@@ -1,5 +1,3 @@
-import type { Pattern } from './bridge'
-
 type Copy = Record<string, [vi: string, en: string]>
 const places: Copy = {
   mail: ['email', 'email'], sheet: ['bảng tính', 'a spreadsheet'], drive: ['Drive', 'Drive'],
@@ -29,13 +27,6 @@ export function step(code: string, vi: boolean) {
   return pick(verbs, action, vi) + (vi ? ' trong ' : ' in ') + place(service, vi)
 }
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-export function brief({ steps }: Pattern, vi: boolean) {
-  const list = steps.map(s => step(s, vi)).join(vi ? ', rồi ' : ', then ')
-  return vi
-    ? `Tôi thường lặp lại việc này: ${list}. Hãy tạo agent làm thay các bước đó và chờ tôi duyệt trước khi lưu hoặc gửi.`
-    : `I often repeat this: ${list}. Build an agent that does these steps and waits for my approval before saving or sending.`
-}
 
 const fields: Copy = {
   amount: ['số tiền', 'amount'], due: ['hạn xử lý', 'due date'], date: ['ngày', 'date'],

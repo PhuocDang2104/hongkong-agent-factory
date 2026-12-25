@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Copy, Download, MonitorDown, Pause, Play, Puzzle, Square, Trash2 } from 'lucide-react'
-import { prepareProject, projectUrl } from '../assistant/queryProject'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, Check, ChevronDown, Copy, Download, Eye, Hand, MonitorDown, Pause, Play, Puzzle, Square, Timer, Trash2 } from 'lucide-react'
 import { product, symbol } from '../Brand'
-import { paQueryEnabled } from '../deployment'
 import { signedIn } from '../DemoAccount'
 import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from '../language'
-import { ask, files, latest, outdated, type Pattern, type Report, type Status } from './bridge'
-import { brief, capital, place, step } from './labels'
+import { Pip } from '../recorder/workspace/Pip'
+import { ask, files, latest, outdated, type Report, type Status } from './bridge'
+import { capital, place, step } from './labels'
 import { desktopChrome, finishWelcome } from './visit'
 import './setup.css'
 
@@ -52,22 +51,65 @@ function Drawing() {
   )
 }
 
-function Step({ n, title, note, done, active, children }: {
-  n: number; title: string; note?: ReactNode; done: boolean; active: boolean; children: ReactNode
-}) {
-  const { t } = useLanguage()
-  const id = useId()
+// What Mirror does, shown with one example before anything is installed.
+function Intro({ begin }: { begin: () => void }) {
+  const { language, t } = useLanguage()
   return (
-    <section className="setup-step" data-state={active ? 'active' : done ? 'done' : 'next'} aria-labelledby={id}
-      aria-current={active ? 'step' : undefined}>
-      <span className="setup-mark" aria-hidden="true">{done ? <Check /> : n}</span>
-      <div>
-        <h2 id={id}>{title}{done && <span className="sr">{t(' (đã xong)', ' (done)')}</span>}</h2>
-        {note && <div className="setup-note">{note}</div>}
-        {active && children}
+    <section className="intro">
+      <h1>{t('Bạn cứ làm như mọi ngày, ATOMS học theo', 'Work as usual and let ATOMS learn it')}</h1>
+      <p className="setup-lead">{t('Mirror để ý những bước bạn lặp lại. Khi bạn bấm phân tích, Pip gợi ý việc nên giao cho agent và viết sẵn prompt.',
+        'Mirror notices the steps you repeat. When you ask for an analysis, Pip suggests what to hand over and writes the prompt.')}</p>
+      <ol className="story" aria-label={t('Ví dụ minh họa', 'Example')}>
+        <li><h2>{t('Bạn làm', 'You work')}</h2>
+          <div className="story-steps">
+            <span>{t('Sao chép tin nhắn', 'Copy a message')}</span>
+            <span>{t('Dán vào bảng tính', 'Paste it in a spreadsheet')}</span>
+            <span>{t('Lưu lại', 'Save')}</span>
+          </div></li>
+        <li><h2>{t('Pip gợi ý', 'Pip suggests')}</h2>
+          <div className="story-pip"><Pip motion="idle" /><p className="story-said">{t('Có phải cứ có tin nhắn mới là bạn lại chép sang bảng tính? Ca này đã 9 lượt rồi.',
+            'Do new messages always mean copying them into a spreadsheet? That came up 9 times.')}</p></div></li>
+        <li><h2>{t('Prompt có sẵn', 'The prompt is ready')}</h2>
+          <div className="story-prompt">
+            <b>{t('Tạo agent “Lập bảng từ tin nhắn”', 'Build “Messages to table”')}</b>
+            <span>{t('Bước 1. Hiện ô để tôi dán tin nhắn', 'Step 1. Show a box where I paste messages')}</span>
+            <span>{t('Bước 2. Tách thành từng dòng', 'Step 2. Split them into rows')}</span>
+            <span>{t('Bước 3. Chờ tôi duyệt', 'Step 3. Wait for my approval')}</span>
+          </div></li>
+      </ol>
+      <ul className="promises">
+        <li><Timer aria-hidden />{t('Chỉ chạy trong ca bạn bật, tự dừng sau 1, 4 hoặc 8 giờ.', 'Runs only in a session you start and stops after 1, 4 or 8 hours.')}</li>
+        <li><Eye aria-hidden />{t('Chỉ nhớ loại thao tác. Nội dung, link và màn hình thì không.', 'Remembers the kind of step. Never content, links or your screen.')}</li>
+        <li><Hand aria-hidden />{t('Bạn duyệt prompt rồi agent mới được tạo.', 'An agent is built only after you approve the prompt.')}</li>
+      </ul>
+      <div className="setup-actions">
+        <button type="button" className="setup-main" onClick={begin}>{t('Cài Mirror', 'Set up Mirror')}<ArrowRight aria-hidden /></button>
+        <a href={localizedPath('/?view=mirror&sample=1', language)} onClick={finishWelcome}>{t('Xem thử với dữ liệu mẫu', 'Try it with sample data')}</a>
       </div>
     </section>
   )
+}
+
+// The finished steps stay visible above the one that needs attention.
+function Progress({ now, skipped, again }: { now: number; skipped: boolean; again: () => void }) {
+  const { t } = useLanguage()
+  const names = [t('Tiện ích Chrome', 'Chrome extension'), t('Ứng dụng trên máy', 'Desktop apps'), t('Bật ca đầu tiên', 'First session')]
+  return (
+    <ol className="setup-progress" aria-label={t('Các bước cài', 'Setup steps')}>
+      {names.map((name, i) => {
+        const n = i + 1, passed = n < now, left = n === 2 && passed && skipped
+        return <li key={name} data-state={n === now ? 'active' : left ? 'skipped' : passed ? 'done' : 'next'} aria-current={n === now ? 'step' : undefined}>
+          <span aria-hidden="true">{passed && !left ? <Check /> : n}</span>{name}
+          {passed && !left && <span className="sr">{t(' (đã xong)', ' (done)')}</span>}
+          {left && <button type="button" onClick={again}>{t('Đã bỏ qua, cài lại', 'Skipped, add it')}</button>}
+        </li>
+      })}
+    </ol>
+  )
+}
+
+function Panel({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+  return <section className="setup-step"><h1 tabIndex={-1}>{title}</h1><p className="setup-lead">{lead}</p>{children}</section>
 }
 
 function InstallExtension({ update }: { update?: boolean }) {
@@ -106,10 +148,15 @@ function InstallDesktop({ status, started, begin, skip }: {
   status: Status; started: boolean; begin: () => void; skip: () => void
 }) {
   const { t } = useLanguage()
+  const [wanted, want] = useState(started)
+  if (!wanted) return (
+    <div className="setup-actions">
+      <button type="button" className="setup-main" onClick={() => want(true)}>{t('Có, thêm module', 'Yes, add the module')}</button>
+      <button type="button" onClick={skip}>{t('Không, bỏ qua', 'No, skip this')}</button>
+    </div>
+  )
   return (
     <>
-      <p>{t('Tiện ích chỉ thấy các trang web. Module này cho Mirror biết bạn đang dùng Excel, Word, Zalo hay Teams trong bao lâu. Module chỉ chạy trong ca bạn bật.',
-        'The extension only sees web pages. This module tells Mirror when you are using Excel, Word, Zalo or Teams, and for how long. It only runs during a session.')}</p>
       {mac && <ol>
         <li>{t('Copy lệnh này.', 'Copy this command.')}<CopyText text={command} onCopy={begin} /></li>
         <li>{t('Nhấn ', 'Press ')}<kbd>⌘</kbd> <kbd>Space</kbd>{t(', gõ ', ', type ')}<b>Terminal</b>
@@ -184,36 +231,34 @@ function Start({ start, busy }: { start: (hours: number) => void; busy: boolean 
   )
 }
 
-function Found({ pattern }: { pattern: Pattern }) {
-  const { language, vi, t } = useLanguage()
-  const [text, setText] = useState<string>()
-  const [failed, setFailed] = useState(false)
-  function open() {
-    try { location.assign(projectUrl(language, prepareProject(text ?? '').id)) }
-    catch { setFailed(true) }
-  }
-  return (
-    <li>
-      <div className="found-steps">{pattern.steps.map((s, i) => <span key={i}>{capital(step(s, vi))}</span>)}</div>
-      <small>{t(`Lặp lại ${pattern.count} lần`, `Repeated ${pattern.count} times`)}
-        {pattern.cases > 1 && t(`, trên ${pattern.cases} hồ sơ`, ` across ${pattern.cases} cases`)}</small>
-      {paQueryEnabled && text === undefined &&
-        <button type="button" onClick={() => setText(brief(pattern, vi))}>{t('Tạo agent từ việc này', 'Build an agent from this')}</button>}
-      {text !== undefined && <div className="found-brief">
-        <label>{t('Xem và sửa yêu cầu trước khi gửi sang Factory', 'Review the request before it goes to Factory')}
-          <textarea value={text} maxLength={700} rows={4} onChange={e => { setText(e.target.value); setFailed(false) }} />
-        </label>
-        <small>{t('Người khác trong workspace dùng chung có thể xem yêu cầu bạn mở trong Factory. Chỉ dùng dữ liệu mẫu.',
-          'Others in the shared workspace can see the request you open in Factory. Use sample data only.')}</small>
-        <button type="button" className="setup-main" disabled={!text.trim()} onClick={open}>{t('Mở trong Factory', 'Open in Factory')}</button>
-        {failed && <p role="alert">{t('Chưa chuyển được yêu cầu. Hãy thử lại.', 'Could not pass the request on. Try again.')}</p>}
-      </div>}
-    </li>
-  )
-}
-
 // Work done only in Excel or Zalo has app times but no steps on the web.
 const used = (report: Report) => Object.values(report.apps).some(minutes => minutes > 0)
+const repeated = (report: Report) => report.patterns.length > 0 || report.switches.length > 0
+
+// From the first step to the first suggestion. Every tick comes from the session itself.
+function Coach({ status }: { status: Status }) {
+  const { language, t } = useLanguage()
+  const { report } = status
+  const seen = status.steps > 0 || (!!report && used(report))
+  const found = !!report && repeated(report)
+  const rows: [boolean, string, ReactNode][] = [
+    [seen, t('Mở trang bạn hay làm việc', 'Open a page you work in'),
+      t('Góc dưới bên phải trang sẽ có nhãn Mirror. Bấm vào nhãn nếu muốn bỏ qua tab đó.',
+        'A Mirror label appears in the bottom right corner. Click it to skip that tab.')],
+    [found, t('Làm một việc quen tay, ít nhất hai lần', 'Do a familiar task at least twice'),
+      t('Ví dụ chép một tin nhắn mẫu vào bảng tính rồi lưu, sau đó làm lại với tin khác.',
+        'For example, copy a sample message into a spreadsheet and save, then repeat with another one.')],
+    [false, t('Xem gợi ý của Pip', 'See what Pip suggests'),
+      found ? <a className="setup-main" href={localizedPath('/?view=mirror', language)}>{t('Xem gợi ý', 'See suggestions')}<ArrowRight aria-hidden /></a>
+        : t('Nút sẽ hiện ở đây khi Mirror thấy việc lặp lại.', 'A button appears here once Mirror sees repeated work.')],
+  ]
+  const now = rows.findIndex(([done]) => !done)
+  return <ol className="coach">{rows.map(([done, title, note], i) =>
+    <li key={title} data-state={done ? 'done' : i === now ? 'active' : 'next'}>
+      <span aria-hidden="true">{done ? <Check /> : i + 1}</span>
+      <div><h2>{title}{done && <span className="sr">{t(' (đã xong)', ' (done)')}</span>}</h2>{!done && <div>{note}</div>}</div>
+    </li>)}</ol>
+}
 
 function Results({ report, live }: { report: Report; live: boolean }) {
   const { language, vi, t } = useLanguage()
@@ -231,11 +276,14 @@ function Results({ report, live }: { report: Report; live: boolean }) {
   return (
     <div className="results">
       <h2>{live ? t('Việc lặp lại đến lúc này', 'Repeated work so far') : t('Việc bạn lặp lại', 'Work you repeated')}</h2>
-      <a className="setup-main" href={localizedPath('/?view=mirror', language)}>
-        {t('Xem dữ liệu và gợi ý trong Mirror', 'View activity and suggestions in Mirror')}
-      </a>
+      {!live && repeated(report) && <a className="setup-main" href={localizedPath('/?view=mirror', language)}>
+        {t('Xem gợi ý của Pip', 'See what Pip suggests')}<ArrowRight aria-hidden /></a>}
       {report.patterns.length
-        ? <ul>{report.patterns.map(p => <Found key={p.steps.join()} pattern={p} />)}</ul>
+        ? <ul>{report.patterns.map(p => <li key={p.steps.join()}>
+          <div className="found-steps">{p.steps.map((code, i) => <span key={i}>{capital(step(code, vi))}</span>)}</div>
+          <small>{t(`Lặp lại ${p.count} lần`, `Repeated ${p.count} times`)}
+            {p.cases > 1 && t(`, trên ${p.cases} hồ sơ`, ` across ${p.cases} cases`)}</small>
+        </li>)}</ul>
         : <p>{t('Chưa thấy chuỗi thao tác nào lặp lại từ hai lần.', 'No sequence has repeated twice yet.')}</p>}
       <dl>
         {!!Object.keys(report.sites).length && <><dt>{t('Thao tác trên web', 'Steps on the web')}</dt><dd>{top(report.sites, '')}</dd></>}
@@ -264,12 +312,13 @@ function Session({ status, act, busy }: {
   }[status.reason ?? 'person']
   return (
     <section className="session" data-state={state}>
-      <h1>{state === 'running' ? t('Mirror đang ghi', 'Mirror is recording')
+      <h1 tabIndex={-1}>{state === 'running' ? t('Mirror đang học', 'Mirror is learning')
         : state === 'paused' ? t('Mirror đang tạm dừng', 'Mirror is paused') : t('Ca đã kết thúc', 'Session ended')}</h1>
       <p role="status">{t(`${steps} thao tác`, `${steps} steps`)}
         {status.last && t(`, gần nhất lúc ${clock(status.last)}`, `, latest at ${clock(status.last)}`)}
         {state === 'running' && t(`. Tự dừng lúc ${clock(status.until)}.`, `. Stops at ${clock(status.until)}.`)}
         {state === 'stopped' && why && '. ' + why}</p>
+      {state === 'running' && <p className="setup-lead">{t('Bạn cứ quay lại làm việc. Trang này không cần mở.', 'Go back to work. This page does not need to stay open.')}</p>}
       {quiet && <p className="hint">{t('Mirror chưa thấy thao tác nào trong ba phút qua. Tab mở sẵn bắt đầu được ghi khi bạn chuyển sang tab đó.',
         'No steps in the last three minutes. A tab that was already open is recorded once you switch to it.')}</p>}
       <div className="setup-actions">
@@ -283,6 +332,7 @@ function Session({ status, act, busy }: {
             <button type="button" onClick={() => setErase(false)}>{t('Giữ lại', 'Keep it')}</button></>
           : <button type="button" onClick={() => setErase(true)}><Trash2 aria-hidden />{t('Xóa để ghi ca mới', 'Delete and record a new session')}</button>)}
       </div>
+      {(state === 'running' || state === 'paused') && <Coach status={status} />}
       {status.report && (steps > 0 || used(status.report)) && <Results report={status.report} live={state !== 'stopped'} />}
     </section>
   )
@@ -293,6 +343,7 @@ function Page() {
   const supported = desktopChrome()
   const [status, setStatus] = useState<Status | null>()
   const [desktop, setDesktop] = useState<'ask' | 'waiting' | 'skipped'>('ask')
+  const [begun, begin] = useState(!welcome)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const misses = useRef(0)
@@ -347,42 +398,60 @@ function Page() {
   const factory = localizedPath(inFactory ? '/?view=agents&intro=1' : '/', language)
   const ready = status?.module === 'ready'
   const now = !status ? 1 : !ready && desktop !== 'skipped' ? 2 : 3
+  const intro = !status && !begun
+  const screen = !supported ? 'other' : status && status.state !== 'idle' ? 'session' : intro ? 'intro' : 'step' + now
+  // The first sign-in opens this page by itself, so leaving must be as easy as installing.
+  const skippable = welcome && (screen === 'intro' || screen.startsWith('step'))
+  const main = useRef<HTMLElement>(null), shown = useRef(screen)
+  // The page often moves on by itself. Bring keyboard and screen-reader users to the new heading.
+  useEffect(() => {
+    if (shown.current === screen) return
+    shown.current = screen
+    main.current?.querySelector('h1')?.focus()
+  }, [screen])
   return (
     <div className="mirror-setup">
       <header>
         <a href={localizedPath('/', language)} aria-label={product}><img src={symbol} alt="" width="30" height="30" />{product}</a>
         <LanguageSwitch compact />
-        <a className="setup-leave" href={factory} onClick={finishWelcome}>
-          {live ? t('Vào Factory', 'Go to Factory') : inFactory ? t('Để sau, vào Factory', 'Later, go to Factory') : t('Về trang chủ', 'Back to home')}</a>
+        {!skippable && <a className="setup-leave" href={factory} onClick={finishWelcome}>
+          {live || inFactory ? t('Vào Factory', 'Go to Factory') : t('Về trang chủ', 'Back to home')}</a>}
       </header>
-      <main>
+      <main ref={main} data-screen={screen}>
+        {skippable && <aside className="setup-skip" aria-label={t('Bỏ qua bước cài', 'Skip the setup')}>
+          <p><b>{t('Muốn vào demo nhanh?', 'Here for a quick demo?')}</b>{' '}
+            {t('Bạn cứ bỏ qua. ATOMS dùng được mà không cần Mirror, và bạn có thể cài sau trong Cài đặt.',
+              'Skip this. ATOMS works without Mirror, and you can add it later in Settings.')}</p>
+          <a href={factory} onClick={finishWelcome}>{t('Bỏ qua, vào demo', 'Skip to the demo')}<ArrowRight aria-hidden /></a>
+        </aside>}
         {status && status.state !== 'idle'
           ? <Session status={status} busy={busy} act={op => void act(op)} />
+          : !supported ? <div className="setup-other">
+            <MonitorDown aria-hidden />
+            <h1>{t('Mirror chạy trên máy tính', 'Mirror runs on a computer')}</h1>
+            <p>{t('Mirror cần Google Chrome trên máy tính. Hãy mở trang này bằng Chrome trên Mac hoặc Windows.',
+              'Mirror needs Google Chrome on a computer. Open this page in Chrome on a Mac or Windows PC.')}</p>
+            <CopyText text={location.origin + '/?view=mirror-setup'} />
+          </div>
+          : intro ? <Intro begin={() => begin(true)} />
           : <>
-            <h1>{welcome ? t('Để ATOMS học cách bạn làm việc', 'Let ATOMS learn how you work') : t('Cài Mirror', 'Set up Mirror')}</h1>
-            <p className="setup-lead">{t('Mirror nhận ra những việc bạn lặp lại hằng ngày để gợi ý agent làm thay. Cài khoảng một phút, và bạn có thể làm sau.',
-              'Mirror spots the work you repeat every day and suggests an agent for it. Setup takes about a minute, and you can do it later.')}</p>
-            {supported ? <div className="setup-steps">
-              <Step n={1} title={t('Cài tiện ích Chrome', 'Install the Chrome extension')} done={!!status} active={now === 1}>
-                <InstallExtension />
-                <p role="status" className="waiting">{status === undefined ? t('Đang kiểm tra tiện ích.', 'Checking for the extension.')
-                  : t('Đang chờ tiện ích. Trang sẽ tự chuyển bước.', 'Waiting for the extension. This page moves on by itself.')}</p>
-              </Step>
-              <Step n={2} title={t('Thêm module cho máy tính', 'Add the desktop module')} done={ready} active={now === 2}
-                note={now === 3 && !ready ? <>{t('Đã bỏ qua. ', 'Skipped. ')}<button type="button" onClick={() => setDesktop('ask')}>{t('Cài module', 'Add it')}</button></>
-                  : t('Không bắt buộc', 'Optional')}>
-                {status && <InstallDesktop status={status} started={desktop === 'waiting'}
-                  begin={() => setDesktop('waiting')} skip={() => setDesktop('skipped')} />}
-              </Step>
-              <Step n={3} title={t('Đồng ý và bắt đầu', 'Agree and start')} done={false} active={now === 3}>
-                <Start start={hours => void act('start', hours)} busy={busy} />
-              </Step>
-            </div> : <div className="setup-other">
-              <MonitorDown aria-hidden />
-              <p>{t('Mirror cần Google Chrome trên máy tính. Hãy mở trang này bằng Chrome trên Mac hoặc Windows.',
-                'Mirror needs Google Chrome on a computer. Open this page in Chrome on a Mac or Windows PC.')}</p>
-              <CopyText text={location.origin + '/?view=mirror-setup'} />
-            </div>}
+            <Progress now={now} skipped={!ready} again={() => setDesktop('ask')} />
+            {now === 1 && <Panel title={t('Cài tiện ích Chrome', 'Install the Chrome extension')}
+              lead={t('Khoảng một phút, ba thao tác. Cài xong trang tự sang bước sau.', 'About a minute, three actions. This page moves on when it is installed.')}>
+              <InstallExtension />
+              <p role="status" className="waiting">{status === undefined ? t('Đang kiểm tra tiện ích.', 'Checking for the extension.')
+                : t('Đang chờ tiện ích.', 'Waiting for the extension.')}</p>
+            </Panel>}
+            {now === 2 && status && <Panel title={t('Bạn có dùng Excel, Word hay Zalo trên máy không?', 'Do you use Excel, Word or Zalo on this computer?')}
+              lead={t('Tiện ích chỉ thấy trang web. Module này cho Mirror biết bạn dùng ứng dụng nào và trong bao lâu, chỉ trong ca bạn bật.',
+                'The extension only sees web pages. This module tells Mirror which apps you use and for how long, only during a session.')}>
+              <InstallDesktop status={status} started={desktop === 'waiting'}
+                begin={() => setDesktop('waiting')} skip={() => setDesktop('skipped')} />
+            </Panel>}
+            {now === 3 && <Panel title={t('Bật ca đầu tiên', 'Start your first session')}
+              lead={t('Chọn thời gian rồi làm việc như thường. Bạn dừng lúc nào cũng được.', 'Choose how long, then work as usual. You can stop at any time.')}>
+              <Start start={hours => void act('start', hours)} busy={busy} />
+            </Panel>}
           </>}
         {failed && <p role="alert" className="hint">{t('Tiện ích chưa trả lời. Hãy thử lại.', 'The extension did not answer. Try again.')}</p>}
         {status && outdated(status.version) && <section className="setup-update">

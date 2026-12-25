@@ -1,6 +1,8 @@
 """Synthetic Mirror reports. No local browsing data, provider keys or external requests."""
 
 import json
+import re
+from itertools import permutations
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +10,10 @@ from pydantic import ValidationError
 
 from factory.adapters.models import workflow_assistant as model
 from factory.application.ports.studio import Expired
-from factory.application.services.mirror import MirrorRequest, analyze
+from factory.application.services.mirror import LIMITS, MirrorRequest, Pattern, analyze, options
+from factory.application.services.mirror_copy import COLUMNS, alike
+from factory.application.services.workflow_assistant import BRIEF, Question
+from factory.domain.conversation import MESSAGE
 from factory.entrypoints.atomix import app
 
 USER = "an.tm@acb.example"
@@ -17,7 +22,10 @@ PATTERN = {"steps": ["chat.copy", "sheet.paste", "sheet.save"], "count": 3, "cas
 SWITCH = {"between": ["excel", "zalo"], "count": 8}
 REPORT = dict(lang="vi", reviewed=True, steps=12, tabs=3, errors=0, sites={"chat": 4, "sheet": 8},
               apps={"excel": 13.2, "zalo": 4, "idle": 1.1}, patterns=[PATTERN], switches=[SWITCH])
-PICK = dict(ref="P1", action="extract", reason="Thao tác sao chép và dán vào bảng tính lặp lại.")
+PICK = dict(ref="P1", action="extract", title="Gom việc giao trong chat về một bảng",
+            reason="Sáng nay bạn chép từ chat sang bảng tính {count} lần, khá đều tay.",
+            human="Bạn chọn đoạn chat và duyệt bảng.")
+FILLED = PICK["reason"].replace("{count}", "3")
 
 
 def reply(*picks):
@@ -43,7 +51,8 @@ def test_opt_in_analysis_is_authenticated_and_does_not_read_workspace(monkeypatc
         assert payload["model"] == model.ROUTES["product_business"]
         assert payload["text"]["format"]["strict"]
         view = json.loads(payload["input"])
-        assert set(view) == {"lang", "steps", "tabs", "errors", "sites", "apps", "signals"}
+        assert set(view) == {"lang", "steps", "tabs", "errors", "sites", "apps", "signals", "openings"}
+        assert len(set(view["openings"])) == 3
         assert view["signals"]["P1"]["fields"] == []
         assert view["signals"]["S1"] == SWITCH | {"choices": ["extract", "wait"]}
         return reply(PICK)
@@ -69,8 +78,8 @@ def test_opt_in_analysis_is_authenticated_and_does_not_read_workspace(monkeypatc
     assert len(calls) == 1 and data["source"] == "ai" and data["model"] == calls[0]["model"]
     item, = data["suggestions"]
     assert item["action"] == PICK["action"]
-    assert item["decision"] == "create" and item["evidence"] == ["P1"] and item["reason"] == PICK["reason"]
-    assert "tôi dán" in item["prompt"] and "duyệt" in item["human"]
+    assert item["decision"] == "create" and item["evidence"] == ["P1"] and item["reason"] == FILLED
+    assert item["title"] == PICK["title"] and item["human"] == PICK["human"] and "tôi dán" in item["prompt"]
 
 
 @pytest.mark.parametrize("patch", [
@@ -95,7 +104,9 @@ def test_allowlisted_counts_only(patch):
 def test_model_cannot_invent_evidence_numbers_or_commands(monkeypatch):
     advisor = model.WorkflowAdvisor()
     invalid = [dict(PICK, ref="P8"), dict(PICK, reason="Saved 10 minutes"), dict(PICK, prompt="send"),
-               dict(PICK, action="approve"), dict(PICK, ref="S1", action="tracker"), dict(PICK, reason="   ")]
+               dict(PICK, action="approve"), dict(PICK, ref="S1", action="tracker"), dict(PICK, reason="   "),
+               dict(PICK, title="Dùng `chat.copy`"), dict(PICK, human="Mở https://a.example"), dict(PICK, title=None),
+               dict(PICK, reason="Bạn làm {times} lần"), dict(PICK, title="x" * 61), dict(ref="P1", action="extract")]
     report = MirrorRequest(**REPORT)
     for pick in invalid:
         monkeypatch.setattr(model, "_response", lambda payload: reply(pick))
@@ -119,7 +130,7 @@ def test_offline_fallback_and_module_only_session(monkeypatch):
         result = analyze(report, advisor)
         assert result["source"] == "rules" and result["model"] is None
         item, = result["suggestions"]
-        assert item["evidence"] == ["S1"] and "does not prove" in item["reason"] and "paste" in item["prompt"]
+        assert item["evidence"] == ["S1"] and "cannot" in item["reason"] and "paste" in item["prompt"]
     monkeypatch.setattr(model, "_response", lambda payload: pytest.fail("No model call for empty evidence"))
     report.switches.clear()
     assert analyze(report, advisor)["suggestions"] == []
@@ -130,7 +141,7 @@ def test_routine_and_field_types_ground_the_reviewed_brief():
     report = MirrorRequest(**dict(REPORT, patterns=[update], switches=[]))
     item, = analyze(report, None)["suggestions"]
     assert item["action"] == "tracker"
-    assert "Nhà cung cấp, Số tiền" in item["prompt"] and "nhập tay" in item["prompt"]
+    assert "Nhà cung cấp, Số tiền" in item["prompt"] and "sổ nhập tay" in item["prompt"]
     weak = dict(PATTERN, steps=["chat.open", "chat.reply"])
     report = MirrorRequest(**dict(REPORT, patterns=[weak], switches=[]))
     item, = analyze(report, None)["suggestions"]
@@ -143,3 +154,125 @@ def test_merge_redundant_switch_and_web_proposals(monkeypatch):
     for advisor in [model.WorkflowAdvisor(), None]:
         item, = analyze(report, advisor)["suggestions"]
         assert item["evidence"] == ["P1"] and "Trạng thái" in item["prompt"]
+
+
+def spoken(result, key):
+    return [item[key] for item in result["suggestions"]]
+
+
+def test_repeated_model_phrasing_is_replaced(monkeypatch):
+    invoice = dict(steps=["invoice.copy", "sheet.paste"], count=4, cases=0, fields=["amount"])
+    report = MirrorRequest(**dict(REPORT, steps=20, sites={"chat": 4, "sheet": 12, "invoice": 4}, patterns=[PATTERN, invoice]))
+    echo = dict(PICK, ref="P2", title="Gom hóa đơn về một bảng",
+                reason="Sáng nay bạn chép từ hóa đơn sang bảng tính {count} lần, khá đều tay.")
+    monkeypatch.setattr(model, "_response", lambda payload: reply(PICK, echo))
+    first, second = (result := analyze(report, model.WorkflowAdvisor()))["suggestions"]
+    assert result["source"] == "ai" and first["reason"] == FILLED
+    assert second["evidence"] == ["P2"] and "4" in second["reason"] and "hóa đơn" in second["reason"]
+    for key in LIMITS:
+        assert not alike(first[key], second[key])
+    varied = dict(echo, title="Nhập hóa đơn khỏi gõ tay", human="Số tiền thì bạn nhìn lại giúp mình.",
+                  reason="Có hóa đơn nào mới là lại phải mở bảng ra gõ, đúng không?")
+    monkeypatch.setattr(model, "_response", lambda payload: reply(PICK, varied))
+    assert analyze(report, model.WorkflowAdvisor())["suggestions"][1]["reason"] == varied["reason"]
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_fixed_copy_never_echoes_and_changes_between_analyses(lang):
+    kinds = [["mail.copy", "sheet.paste"], ["chat.copy", "crm.paste", "crm.save"], ["invoice.copy", "sheet.paste"],
+             ["drive.download", "crm.upload"], ["sheet.copy", "sheet.paste"], ["sheet.open", "sheet.edit"],
+             ["issue.search", "issue.create"], ["web.search", "web.open"]]
+    sites = {place: 400 for place in ["mail", "chat", "sheet", "crm", "invoice", "drive", "issue", "web"]}
+    for trio in permutations(kinds, 3):
+        patterns = [dict(steps=steps, count=5 + i, cases=0) for i, steps in enumerate(trio)]
+        seen = set()
+        for turn in range(3):
+            result = analyze(MirrorRequest(**dict(REPORT, lang=lang, steps=3200, sites=sites, patterns=patterns, turn=turn)), None)
+            for key, limit in LIMITS.items():
+                lines = spoken(result, key)
+                assert all(len(line) <= limit and "{" not in line for line in lines)
+                assert not any(alike(a, b) for a, b in permutations(lines, 2)), lines
+            seen.add(result["suggestions"][0]["reason"])
+        assert len(seen) > 1
+
+
+def test_brief_lists_every_step_and_marks_what_is_unknown():
+    report = MirrorRequest(**dict(REPORT, patterns=[dict(PATTERN, fields=["status", "owner"])]))
+    item = analyze(report, None)["suggestions"][0]
+    text = item["prompt"]
+    for part in ["lặp lại 3 lần", "trên 2 hồ sơ", "Bước 1. Ở chat, tôi", "Bước 2. Ở bảng tính, tôi dán", "Bước 3. Ở bảng tính, tôi lưu",
+                 "Loại ô tôi chạm tới: trạng thái, người phụ trách.", "Mirror nhận ra Trạng thái, Người phụ trách. Hãy hỏi tôi",
+                 "chờ tôi", "Agent chưa tự đọc hay ghi vào link"]:
+        assert part in text, part
+    assert text.count("chưa có, hãy hỏi tôi") == 3
+    assert "Nguồn, link hoặc tên file ở chat" in text and "link hoặc tên file ở bảng tính" in text
+    switch = analyze(MirrorRequest(**dict(REPORT, patterns=[])), None)["suggestions"][0]
+    assert "tên file ở Zalo" in switch["prompt"] and "tên file ở Excel" in switch["prompt"]
+    assert "Mirror không thấy nội dung" in switch["prompt"]
+    waiting = analyze(MirrorRequest(**dict(REPORT, patterns=[], switches=[dict(between=["excel", "code"], count=4)],
+                                           apps={"excel": 4.0, "code": 3.0})), None)["suggestions"][0]
+    assert waiting["decision"] == "wait" and waiting["prompt"] == ""
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+@pytest.mark.parametrize("steps", [["sheet.copy", "sheet.paste"], ["chat.copy", "sheet.paste"], ["web.copy", "sheet.paste"],
+                                   ["sheet.open", "sheet.edit"]])
+def test_brief_never_invents_a_column_or_an_input(lang, steps):
+    """A tester copied text between two sheets and was offered images, a records table and four made-up columns."""
+    pick = 0 if lang == "vi" else 1
+    totals = dict(steps=40, sites={"sheet": 20, "chat": 10, "web": 10}, switches=[], lang=lang)
+    for fields in [[], ["amount"]]:
+        report = MirrorRequest(**REPORT | totals | dict(patterns=[dict(steps=steps, count=6, cases=0, fields=fields)]))
+        item, = analyze(report, None)["suggestions"]
+        assert item["decision"] == "create"
+        said = " ".join(item[key] for key in ["title", "reason", "human", "prompt"])
+        named = {key for key, names in COLUMNS.items() if re.search(rf"\b{names[pick]}\b", said)}
+        assert named == set(fields), said
+        for word in ["ảnh", "PNG", "CSV", "hồ sơ"] if steps[-1] == "sheet.paste" and lang == "vi" else ["PNG", "image"]:
+            assert word not in said, said
+
+
+def test_suggestion_matches_the_work_that_was_repeated():
+    def offered(*steps):
+        report = MirrorRequest(**REPORT | dict(steps=60, sites={"sheet": 20, "mail": 20, "crm": 20}, switches=[],
+                                               patterns=[dict(steps=[*steps], count=5, cases=0)]))
+        return analyze(report, None)["suggestions"][0]
+    rows = offered("sheet.copy", "sheet.paste")
+    assert "bảng tính" in rows["title"] and "đổi thứ tự cột" in rows["prompt"] and "Giữ nguyên từng dòng" in rows["prompt"]
+    # Copying from the CRM into an email does not produce a table, so ask instead of offering one.
+    assert offered("crm.copy", "mail.paste")["decision"] == "wait"
+    assert options(Pattern(steps=["sheet.copy", "sheet.paste"], count=5, cases=0)) == ["extract", "wait"]
+    assert "PNG hoặc JPEG" in offered("mail.download", "sheet.import")["prompt"]
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_longest_brief_leaves_room_for_links_in_the_prompt_box(lang):
+    assert MESSAGE == BRIEF
+    fields = ["code", "subject", "vendor", "date", "amount", "owner", "due", "status", "note"]
+    for steps in [["invoice.copy", *["invoice.navigate"] * 11, "invoice.paste"], ["invoice.edit", *["invoice.navigate"] * 12]]:
+        pattern = dict(steps=steps, count=12, cases=9, fields=fields)
+        report = MirrorRequest(**dict(REPORT, lang=lang, steps=400, sites={"invoice": 400}, patterns=[pattern], switches=[]))
+        item, = analyze(report, None)["suggestions"]
+        assert item["prompt"] and len(item["prompt"]) <= MESSAGE - 1000, len(item["prompt"])
+
+
+def test_only_the_design_conversation_accepts_a_long_brief():
+    long = dict(desk="new", lang="vi", prompt="x" * BRIEF)
+    assert Question(**long, mode="discover").prompt == long["prompt"]
+    for mode in ["ask", "scope"]:
+        with pytest.raises(ValidationError):
+            Question(**long, mode=mode)
+        assert Question(**dict(long, prompt="x" * 700), mode=mode)
+    with pytest.raises(ValidationError):
+        Question(**dict(long, prompt="x" * (BRIEF + 1)), mode="discover")
+
+
+def test_later_turns_still_see_the_whole_opening_brief():
+    from factory.application.services.discovery import discovery_context
+
+    brief = "Bước 1. " + "a" * 3000 + " HẾT"
+    rows = [("You", brief), ("Query", "b" * 3000), ("You", "c" * 3000)]
+    session = dict(messages=[dict(role=role, text=text) for role, text in rows], versions=[], skills=[])
+    view = discovery_context(Question(desk="new", mode="discover", prompt="Sửa Bước 1", lang="vi"),
+                             "procurement", {"session:new": session})
+    assert [len(row["message"]) for row in view["recent_conversation"]] == [len(brief), 1200, 1200]
