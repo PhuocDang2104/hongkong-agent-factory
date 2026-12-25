@@ -1,5 +1,5 @@
-import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
-import {ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, History, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
+import {useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
+import {ArrowUp, ArrowUpRight, Check, ChevronDown, History, MessageCircle, MessageCircleDashed, Plus, Sparkles, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from './language'
 import {recorderEnabled,recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
@@ -25,30 +25,86 @@ function Controls({chat}:{chat:Talk}){
   const {t}=useLanguage()
   const [open,show]=useState(false)
   const {lib,busy}=chat
-  const memory=t('Ghi nhớ','Memory')
+  const history=useRef<HTMLDivElement>(null)
+  const trigger=useRef<HTMLButtonElement>(null)
+  const menuId=useId()
+  const label=t('Lịch sử trò chuyện','Chat history')
+  const title=(thread:Talk['thread'])=>thread.turns[0]?.user||t('Trò chuyện mới','New chat')
+  useEffect(()=>{
+    if(!open)return
+    function outside(e:Event){
+      if(!history.current?.contains(e.target as Node))show(false)
+    }
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    return ()=>{
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('focusin',outside)
+    }
+  },[open])
+  function close(){
+    show(false)
+    trigger.current?.focus({preventScroll:true})
+  }
+  function navigate(e:KeyboardEvent<HTMLDivElement>){
+    if(e.key==='Escape'&&open){
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+      return
+    }
+    const {key}=e
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(key))return
+    e.preventDefault()
+    show(true)
+    const root=e.currentTarget
+    requestAnimationFrame(()=>{
+      const items=Array.from(root.querySelectorAll<HTMLButtonElement>('button[aria-current]:enabled'))
+      if(!items.length)return
+      const current=items.indexOf(document.activeElement as HTMLButtonElement)
+      if(key==='Home')items[0].focus()
+      else if(key==='End')items.at(-1)?.focus()
+      else if(key==='ArrowUp')items[current<=0?items.length-1:current-1].focus()
+      else items[(current+1)%items.length]?.focus()
+    })
+  }
   return <div className="sol-controls">
     <div className="sol-row">
-      <label className="sol-history"><History/>
-        <select aria-label={t('Lịch sử trò chuyện','Chat history')} value={lib.selected} disabled={busy}
-          onChange={e=>chat.choose(e.target.value)}>
-          {lib.threads.map(x=><option key={x.id} value={x.id}>
-            {x.turns[0]?.user.slice(0,50)||t('Trò chuyện mới','New chat')}</option>)}
-        </select><ChevronDown/></label>
-      <button disabled={busy} className="sol-memory" aria-expanded={open} onClick={()=>show(!open)}>
-        <Bookmark/>{memory}{lib.notes.length?' · '+lib.notes.length:''}</button>
-      <button disabled={busy} aria-label={t('Trò chuyện mới','New chat')} title={t('Trò chuyện mới','New chat')} onClick={chat.start}><Plus/></button>
-      {!!chat.turns.length&&<button disabled={busy} aria-label={t('Xóa cuộc trò chuyện','Delete chat')}
-        onClick={chat.discard}><Trash2/></button>}
+      <div className="sol-history" ref={history} onKeyDown={navigate}>
+        <button type="button" ref={trigger} className="sol-current" disabled={busy} aria-label={label} title={label}
+          aria-expanded={open} aria-controls={open?menuId:undefined} onClick={()=>show(!open)}
+          aria-describedby={chat.turns.length?menuId+'-current':undefined}>
+          <History/><span id={menuId+'-current'}>{chat.turns.length?title(chat.thread):label}</span><ChevronDown/>
+        </button>
+        {open&&<div className="sol-history-menu" id={menuId} role="group" aria-label={label}>
+          <strong>{label}</strong>
+          {lib.threads.map((thread,index)=>{
+            const current=thread.id===lib.selected
+            const Icon=thread.turns.length?MessageCircle:MessageCircleDashed
+            const preview=thread.turns.at(-1)?.reply.trim().slice(0,160).replace(/^#+\s*|\*\*|__|`/g,'')
+            const previewId=menuId+'-preview-'+index
+            return <button type="button" key={thread.id} disabled={busy} aria-current={current}
+              aria-label={title(thread)} aria-describedby={preview?previewId:undefined}
+              title={title(thread)} onClick={()=>{close();if(!current)chat.choose(thread.id)}}>
+              <Icon/><span>{title(thread)}{preview&&<small id={previewId}>{preview}</small>}</span>
+              {current&&<Check/>}
+            </button>
+          })}
+          {!!chat.turns.length&&<button type="button" className="sol-delete" disabled={busy}
+            onClick={()=>{close();chat.discard()}}><Trash2/>{t('Xóa cuộc trò chuyện','Delete chat')}</button>}
+          {!!lib.notes.length&&<section className="sol-notes">
+            <strong>{t('Những điều bạn đã lưu','Saved preferences')}</strong>
+            {lib.notes.map(note=><div className="sol-row" key={note}><span>{note}</span>
+              <button type="button" disabled={busy} aria-label={t('Quên ','Forget ')+note}
+                onClick={()=>{chat.forget(note);if(lib.notes.length===1)close()}}><X/></button>
+            </div>)}
+          </section>}
+        </div>}
+      </div>
+      <button type="button" className="sol-new" disabled={busy} onClick={chat.start}>
+        <Plus/>{t('Phiên mới','New session')}
+      </button>
     </div>
-    {open&&<section className="sol-notes" aria-label={memory}>
-      <strong>{t('Những điều bạn đã lưu','Saved preferences')}</strong>
-      <p>{t('Mình dùng các ghi nhớ này trong mọi cuộc trò chuyện trên trình duyệt này. Xóa ghi nhớ vẫn giữ nội dung chat cũ.',
-        'These preferences apply across chats in this browser. Removing an item keeps past conversations.')}</p>
-      {lib.notes.map(note=><div key={note} className="sol-row"><span>{note}</span>
-        <button disabled={busy} aria-label={t('Quên ','Forget ')+note} onClick={()=>chat.forget(note)}><Trash2/></button></div>)}
-      {!lib.notes.length&&<p>{t('Thử nói “Nhớ gọi mình là An nhé”. Mình sẽ hỏi trước khi lưu.',
-        'Try “Remember to call me Sam”. I’ll ask before saving.')}</p>}
-    </section>}
   </div>
 }
 

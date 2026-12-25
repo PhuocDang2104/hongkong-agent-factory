@@ -12,31 +12,72 @@
   font-weight:540;color:var(--hint);justify-content:center;cursor:pointer;flex-shrink:0}
 .sol-chat button:disabled{opacity:.5;cursor:default}
 .sol-chat button:hover:not(:disabled){background:var(--pale);color:var(--primary)}
-.sol-chat button:focus-visible,.sol-chat select:focus-visible,.sol-feed:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.sol-chat button:focus-visible,.sol-feed:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .sol-heading{padding:18px 17px 12px;gap:10px}
 .sol-heading div{flex:1;min-width:0}
 .sol-heading b{font-size:16px;letter-spacing:-.02em}
 .sol-heading small{color:var(--hint);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sol-spark{justify-content:center;border-radius:11px;color:var(--primary);background:#e9efff;width:36px;height:36px}
 .sol-spark svg{width:21px;height:21px}
-.sol-controls{padding:0 12px 8px;border-bottom:1px solid var(--line);font-size:12px}
-.sol-controls>.sol-row{gap:3px}
-.sol-history{flex:1;position:relative;color:var(--hint)}
-.sol-history svg{position:absolute;left:6px;pointer-events:none;width:15px}
-.sol-history svg:last-child{left:auto;right:5px}
-.sol-chat .sol-controls .sol-history select{
-  display:block;width:100%;min-width:0;min-height:32px;font:inherit;appearance:none;cursor:pointer;border:0;
-  background:transparent;text-overflow:ellipsis;color:inherit;padding:4px 24px 4px 27px;border-radius:7px
+.sol-controls{padding:0 12px 9px;border-bottom:1px solid var(--line);font-size:13px;flex:none}
+.sol-controls>.sol-row{position:relative;justify-content:space-between}
+.sol-history{min-width:0}
+.sol-controls .sol-current,.sol-controls .sol-new{
+  height:36px;border:1px solid var(--line);background:var(--pane);color:var(--ink);
+  box-shadow:0 1px 3px #10182808;border-radius:999px
 }
-.sol-history select:hover,.sol-controls button[aria-expanded=true]{background:var(--pale);color:var(--primary)}
-.sol-notes{padding:13px;margin:7px 0 3px;border-radius:10px;border:1px solid var(--line);font-size:13px;overflow-y:auto;max-height:25vh}
-.sol-notes p{margin:6px 0;color:var(--hint);line-height:1.5}
-.sol-notes .sol-row{padding:5px 0;border-top:1px solid var(--line);justify-content:space-between;overflow-wrap:anywhere}
+.sol-controls .sol-current{max-width:100%;padding:0 11px 0 13px;gap:9px;flex-shrink:1}
+.sol-history button :is(span,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.sol-history-menu button small{display:block;font-size:12px;font-weight:420;color:var(--hint);margin-top:1px}
+.sol-current svg{color:var(--hint)}
+.sol-current svg:last-child{width:15px;height:15px}
+.sol-current[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.sol-controls .sol-new{
+  padding:0 14px 0 11px;gap:6px;white-space:nowrap;background:var(--ink);border-color:var(--ink);
+  color:var(--pane);font-weight:560
+}
+.sol-controls .sol-new svg{width:17px;height:17px;stroke-width:2}
+.sol-controls button.sol-new:hover:enabled{background:color-mix(in srgb,var(--ink) 86%,var(--pane));color:var(--pane)}
+.sol-controls button.sol-new:focus-visible{outline-offset:2px}
+.sol-controls button.sol-current[aria-expanded=true],.sol-controls button.sol-current:hover:enabled{
+  border-color:var(--grip,var(--hint));background:var(--pane);color:var(--ink)
+}
+.sol-history-menu{
+  position:absolute;z-index:5;left:0;top:calc(100% + 7px);box-sizing:border-box;width:min(344px,100%);
+  max-height:min(360px,45dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  padding:6px;background:var(--pane);border:1px solid var(--line);border-radius:17px;
+  box-shadow:var(--lift,0 10px 32px #1420391a,0 2px 6px #1420390d)
+}
+.sol-history-menu strong{display:block;font-size:12px;font-weight:560;color:var(--hint);padding:6px 10px}
+.sol-controls .sol-history-menu>button{
+  width:100%;min-height:40px;border-radius:11px;padding:8px 10px;gap:10px;justify-content:flex-start;
+  color:var(--ink);font-weight:530;font-size:13px
+}
+.sol-history-menu>button svg{color:var(--hint);width:16px;height:16px}
+.sol-history-menu>button[aria-current=true]{font-weight:590;background:var(--pale)}
+.sol-history-menu>button[aria-current=true] svg{color:var(--ink)}
+.sol-history-menu>button[aria-current=true] svg:last-child{margin-left:auto;stroke-width:2.3}
+.sol-controls .sol-history-menu button:focus-visible{outline-offset:-2px}
+.sol-history-menu>button.sol-delete{margin-top:8px;color:var(--hint);position:relative;font-weight:460}
+.sol-history-menu>button.sol-delete:before{content:"";position:absolute;inset:-5px 10px auto;border-top:1px solid var(--line)}
+.sol-history-menu>button.sol-delete:hover:enabled{color:var(--danger,#b42839);background:var(--muted-danger,#fff1f2)}
+.sol-history-menu>button.sol-delete svg{color:inherit}
+.sol-notes{border-top:1px solid var(--line);margin-top:5px;padding-top:4px}
+.sol-notes .sol-row{padding-left:10px;justify-content:space-between;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+  .sol-current svg:last-child{transition:transform .16s ease}
+  .sol-history-menu{animation:sol-reveal .14s ease-out}
+  @keyframes sol-reveal{from{opacity:0;transform:translateY(-4px)}}
+}
+@media(pointer:coarse){
+  .sol-controls button:is(.sol-current,.sol-new),.sol-controls .sol-history-menu>button{min-height:44px}
+}
+@media(max-width:420px){
+  .sol-controls .sol-current,.sol-controls .sol-new{gap:5px;padding-inline:10px}
+}
 .sol-feed{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;padding:15px 18px;overflow-wrap:anywhere}
 .sol-chat .sol-link{font-size:12px;color:var(--primary);padding:5px 0;margin-bottom:13px;text-decoration:none;font-weight:550}
 .lr-app .sol-chat button.sol-link{padding:5px 8px;border:0;background:transparent;min-height:30px}
-.lr-app .sol-chat .sol-controls button{border:0;min-height:32px;font-size:12px;padding:7px 6px}
-.lr-app .sol-chat .sol-controls .sol-memory{white-space:nowrap}
 .sol-inspect .sol-row{gap:4px;flex-wrap:wrap;margin-bottom:8px}
 .sol-inspect button{font-size:12px;color:var(--primary);background:var(--pale)}
 .sol-inspect button[aria-pressed=true]{background:#e7efff;color:#194090}

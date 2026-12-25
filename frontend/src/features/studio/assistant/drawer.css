@@ -23,7 +23,6 @@ button.pa-pip-button svg.wk-pip{stroke:none;overflow:visible}
 @media(max-width:420px){
   .ag-modal.pa-drawer .sol-heading b{font-size:14px}
   .ag-modal.pa-drawer .sol-spark{width:25px}
-  .ag-modal.pa-drawer .sol-controls button{gap:4px}
 }
 .ag-modal.pa-drawer::backdrop{background:#172b501f;backdrop-filter:none}
 .pa-drawer .sol-compose form textarea{resize:none}

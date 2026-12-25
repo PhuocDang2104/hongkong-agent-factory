@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Lịch sử trò chuyện của Pip · Kiểm tra local 25/12/2026
+
+- Thanh trò chuyện có nút **+ New session** hoặc **+ Phiên mới**. Menu lịch sử đánh dấu phiên đang mở và hiển thị một dòng trả lời gần nhất. Nút Memory đã được bỏ. Các ghi nhớ đã lưu vẫn có thể xem và xóa trong menu.
+- Đã kiểm tra trên Chromium với dữ liệu mô phỏng ở 320, 390, 1024 và 1440 px, có tiếng Việt, tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Đã thử chuyển giữa hai phiên cùng tên, quay lại phiên trống, giữ bản nháp khi chọn lại phiên hiện tại, xóa phiên, xóa ghi nhớ, dùng phím mũi tên, Home/End và Esc.
+- TypeScript, ESLint cho thành phần đã sửa, hai bản build giao diện và 290 kiểm thử Vitest đều đạt. Chưa kiểm thử trên máy chủ hoặc triển khai.
+
 ## Bỏ kiểm thử khỏi luồng phát hành tự động · 25/12/2026
 
 - Trong giai đoạn MVP, đội thử sản phẩm ngay trên bản công khai. Bộ triển khai không còn chạy `test-api`, `test-web`, `sovereign-test` và Playwright. Vẫn giữ kiểm tra TypeScript khi build, kiểm tra container khỏe, `smoke` bằng curl và tự quay lui khi các bước đó lỗi.

@@ -89,9 +89,8 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-desk .pa-conversation[data-idle=true]{height:auto;min-height:100%;align-self:flex-start;justify-content:center;
   padding-top:24px;padding-bottom:clamp(44px,12dvh,142px)}
 .pa-conversation[data-idle=true] .sol-feed{display:none}
-.pa-conversation .sol-controls{padding:10px 0;font-size:13px}
+.pa-conversation .sol-controls{padding:10px 0;border-bottom:0}
 .pa-conversation[data-idle=true] .sol-controls{margin-bottom:22px}
-.pa-conversation .sol-history option,.pa-conversation .sol-notes{background:var(--surface);color:var(--ink)}
 .pa-conversation .sol-feed{padding:20px 10px 14px 4px;scrollbar-width:thin;scrollbar-color:var(--grip) transparent;font-size:15px}
 .pa-conversation .sol-turn{padding:0 6px}
 .pa-conversation .sol-turn+.sol-turn{margin-top:32px}
@@ -341,8 +340,6 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-conversation[data-idle=false] .pa-shortcuts{gap:7px}
   .pa-conversation[data-idle=false] .pa-shortcuts b{font-size:12px}
   .pa-shortcuts .pa-teach i svg+svg{top:6px;left:6px}
-  .pa-conversation .sol-controls{font-size:12px}
-  .pa-conversation .sol-controls button{padding:6px 5px;gap:4px}
   .pa-recent{margin-top:26px}
   .pa-conversation .sol-feed{padding:14px 0 6px}
 }
