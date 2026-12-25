@@ -141,9 +141,9 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-conversation.sol-chat .sol-compose .sol-send:disabled{background:var(--surface2);opacity:1;color:var(--sub)}
 .pa-conversation .sol-compose>small{margin:15px 0 0;font-size:12px;color:var(--sub);line-height:1.55}
 .pa-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 0}
-.pa-shortcuts a{display:flex;align-items:center;gap:13px;padding:17px;background:var(--surface);border:1px solid var(--edge);
+.pa-shortcuts>a{display:flex;align-items:center;gap:13px;padding:17px;background:var(--surface);border:1px solid var(--edge);
   border-radius:18px;text-align:left;box-shadow:var(--paper);color:var(--ink);transition:border-color .18s,box-shadow .18s}
-.pa-shortcuts a:hover{border-color:var(--grip);box-shadow:var(--lift)}
+.pa-shortcuts>a:hover{border-color:var(--grip);box-shadow:var(--lift)}
 .pa-shortcuts i,.pa-glyph,.pa-blank>svg{position:relative;border-radius:14px;width:44px;height:44px;background:var(--surface2);display:grid;
   place-items:center;flex:none;color:var(--ink)}
 .pa-shortcuts i svg{width:20px;height:20px}
@@ -164,6 +164,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 
 /* The guided demo leads on the Studio welcome screen. In chat both links stay compact. */
 .pa-demo-first,.pa-tab-prompt{--play:#2359ea;--play-hover:#1548d4}
+.pa-demo-first a{display:grid;border-radius:999px}
 .pa-shortcuts.pa-demo-first b{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .pa-demo-first b svg{width:15px;height:15px}
 [data-idle=false] .pa-demo-first :is(img,.pa-action-copy,.pa-open),
@@ -171,8 +172,9 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 [data-idle=true] .pa-demo-first{
   container-type:inline-size;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px
 }
-[data-idle=true] .pa-demo-first a{
-  display:grid;grid-template-columns:auto minmax(0,1fr) 158px;gap:10px;padding:3px 24px 3px 2px;
+[data-idle=true] .pa-demo-first>div{
+  display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) 158px;gap:10px;padding:3px 24px 3px 2px;
+  border:1px solid var(--edge);box-shadow:var(--paper);
   background:linear-gradient(105deg,var(--wash),transparent 40%),var(--surface);border-radius:22px
 }
 .pa-demo-first .pa-demo{--wash:#579fff21}
@@ -185,20 +187,21 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   justify-content:center;background:var(--play);color:#fff;min-height:44px;padding:0 16px;
   border-radius:999px;font-size:14px;font-weight:570;letter-spacing:-.015em;transition:background .18s
 }
-[data-idle=true] .pa-demo-first .pa-demo:hover b,.pa-shell .pa-tab-prompt a:hover{background:var(--play-hover)}
+[data-idle=true] .pa-demo-first .pa-demo a:hover b,.pa-shell .pa-tab-prompt a:hover{background:var(--play-hover)}
 [data-idle=true] .pa-demo-first .pa-open{background:var(--ink);color:var(--on-primary)}
-[data-idle=true] .pa-demo-first .pa-record:hover .pa-open{background:var(--pressed)}
+[data-idle=true] .pa-demo-first a:hover .pa-open{background:var(--pressed)}
 @container (max-width:560px){
-  [data-idle=true] .pa-demo-first a{grid-template-columns:auto minmax(0,1fr);padding:14px;gap:11px 8px;border-radius:19px}
+  [data-idle=true] .pa-demo-first>div{grid-template-columns:auto minmax(0,1fr);padding:14px;gap:11px 8px;border-radius:19px}
   .pa-demo-first img{width:clamp(76px,26cqi,112px);margin-inline:-7px 0}
   .pa-action-copy{font-size:13px;gap:3px;padding-block:0}
   .pa-action-copy strong{font-size:17px}
   .pa-action-meta{font-size:11.5px;margin-top:1px}
-  .pa-demo-first b{grid-column:1/-1}
+  .pa-demo-first a{grid-column:1/-1}
   @media(max-height:810px){
-    [data-idle=true] .pa-demo-first a{gap:7px 6px;padding:10px 12px}
+    [data-idle=true] .pa-demo-first>div{gap:7px 6px;padding:10px 12px}
     .pa-demo-first img{grid-row:1/3}
-    [data-idle=true] .pa-demo-first b{grid-column:2;justify-self:start;min-height:34px;font-size:13px;padding-inline:14px}
+    .pa-demo-first a{grid-column:2;justify-self:start}
+    [data-idle=true] .pa-demo-first b{min-height:34px;font-size:13px;padding-inline:14px}
     .pa-record .pa-action-meta{display:none}
   }
 }
@@ -290,7 +293,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-top .languages button{padding-inline:9px;font-size:12px}
   .pa-top-tools{gap:1px}
   .pa-shortcuts{gap:10px}
-  .pa-shortcuts a{padding:14px;gap:10px}
+  .pa-shortcuts>a{padding:14px;gap:10px}
   .pa-shortcuts small{font-size:12px}
   .pa-list-title p{font-size:14px}
 }
@@ -333,7 +336,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-top nav a{padding:8px 10px}
   .pa-top nav svg{display:none}
   .pa-shortcuts{margin-top:16px;grid-template-columns:minmax(0,1fr)}
-  .pa-shortcuts a{padding:12px;gap:13px;border-radius:16px}
+  .pa-shortcuts>a{padding:12px;gap:13px;border-radius:16px}
   .pa-shortcuts a>svg{display:block;align-self:center}
   .pa-shortcuts a i{width:40px;height:40px}
   .pa-shortcuts a small{margin-top:1px}
@@ -347,7 +350,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-top{padding:8px}
   .pa-top nav a{padding:7px 9px;font-size:12px}
   .pa-desk .pa-conversation{padding-inline:13px}
-  .pa-shortcuts a{gap:9px}
+  .pa-shortcuts>a{gap:9px}
   .pa-shortcuts a>svg,.pa-list-tools .pa-office svg:last-child,.pa-conversation[data-idle=false] .pa-shortcuts i{display:none}
   .pa-conversation .lr-mic-review button{font-size:12px}
 }
@@ -429,7 +432,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-shortcuts a>svg{transition:transform .18s}
   .pa-shortcuts:not(.pa-demo-first) a:hover>svg{transform:translate(2px,-2px)}
   .pa-demo-first .pa-open svg{transition:transform .18s}
-  .pa-demo-first .pa-record:hover .pa-open svg{transform:translateX(2px)}
+  .pa-demo-first a:hover .pa-open svg{transform:translateX(2px)}
 }
 @media(hover:hover){
   .pa-greeting .wk-pip[data-motion=greeting]:not([data-nap]):hover{animation-play-state:paused}

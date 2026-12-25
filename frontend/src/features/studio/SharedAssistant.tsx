@@ -21,7 +21,7 @@ type HomeParts={greeting:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:Re
 type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean;hub?:HomeParts
   lock?:(busy:boolean)=>void;extra?:ReactNode;draft?:Draft|null;intro?:string;close?:()=>void;bank?:Bank}
 
-function Controls({chat}:{chat:Talk}){
+function Controls({chat,idle}:{chat:Talk;idle:boolean}){
   const {t}=useLanguage()
   const [open,show]=useState(false)
   const {lib,busy}=chat
@@ -101,9 +101,9 @@ function Controls({chat}:{chat:Talk}){
           </section>}
         </div>}
       </div>
-      <button type="button" className="sol-new" disabled={busy} onClick={chat.start}>
+      {!idle&&<button type="button" className="sol-new" disabled={busy} onClick={chat.start}>
         <Plus/>{t('Phiên mới','New session')}
-      </button>
+      </button>}
     </div>
   </div>
 }
@@ -194,7 +194,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       </>}
       {close&&<button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button>}
     </div>}
-    {(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat}/>}
+    {(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat} idle={idle}/>}
     <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>
       {extra}
       {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">

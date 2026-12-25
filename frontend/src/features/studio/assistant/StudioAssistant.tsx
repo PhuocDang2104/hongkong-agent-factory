@@ -133,27 +133,30 @@ function Shortcuts({ openRecorder }: Actions) {
   }
   return <>
     <div className="pa-shortcuts pa-demo-first">
-      <a className="pa-demo" href={href} target="_blank" rel="noopener noreferrer" onClick={watch}
-        aria-label={title} aria-describedby="pa-demo-info" title={newTab}>
+      <div className="pa-demo">
         <img src={invoice} alt="" width="156" height="108"/>
         <span className="pa-action-copy" id="pa-demo-info">
           <strong>{t('Pip học từ bạn', 'See how Pip learns a skill')}</strong>
           <span>{t('Bạn làm mẫu một lần. Pip tự đối soát hóa đơn tiếp theo.', 'You check one invoice. Pip checks the next.')}</span>
           <span className="pa-action-meta">{t('1 phút', '1 min')} · {newTab}</span>
         </span>
-        <b><Play fill="currentColor"/>{title}</b>
-      </a>
-      <a className="pa-record" href={'/?view=recorder&lang=' + language} onClick={follow}
-        aria-label="Skill Recorder" aria-describedby="pa-recorder-info">
+        <a href={href} target="_blank" rel="noopener noreferrer" onClick={watch}
+          aria-describedby="pa-demo-info" title={newTab}>
+          <b><Play fill="currentColor"/>{title}</b>
+        </a>
+      </div>
+      <div className="pa-record">
         <img src={recorder} alt="" width="156" height="108"/>
         <span className="pa-action-copy">
           <strong>Skill Recorder</strong>
           <span id="pa-recorder-info">{t('Dạy Pip quy trình bạn thường làm.', 'Turn your steps into a reusable workflow.')}</span>
           <span className="pa-action-meta">{t('Ghi màn hình hoặc tải video lên', 'Record your screen or upload a video')}</span>
         </span>
-        <b className="pa-open">{t('Mở công cụ', 'Open recorder')}<ArrowRight/></b>
-        <b className="pa-compact"><MonitorUp/>Skill Recorder</b>
-      </a>
+        <a href={'/?view=recorder&lang=' + language} onClick={follow} aria-describedby="pa-recorder-info">
+          <b className="pa-open">{t('Mở công cụ', 'Open recorder')}<ArrowRight/></b>
+          <b className="pa-compact"><MonitorUp/>Skill Recorder</b>
+        </a>
+      </div>
     </div>
     <dialog className="pa-tab-prompt" ref={blocked} aria-labelledby="pa-tab-title" aria-describedby="pa-tab-help">
       <h2 id="pa-tab-title">{t('Trình duyệt đã chặn tab mới', 'Your browser blocked the demo')}</h2>

@@ -1,5 +1,16 @@
 # Nghiệm thu ATOMS
 
+## Nút Phiên mới trên màn hình chào của Pip · 25/12/2026
+
+- Màn hình chào ẩn **Phiên mới** kể cả khi có lịch sử hoặc đang nhập bản nháp. Người dùng vẫn mở được **Lịch sử trò chuyện**. Nút **Phiên mới** hiện khi gửi tin hoặc mở lại cuộc trò chuyện cũ.
+- Đã thử trên Chrome tại máy với dữ liệu mô phỏng ở 320, 390 và 1440 px bằng tiếng Việt và tiếng Anh. Đã kiểm tra chuyển phiên bằng bàn phím, tải lại trang và mở lại hội thoại cũ. Build, TypeScript, ESLint trên thành phần đã sửa, 294 kiểm thử Vitest và 8 kiểm thử Playwright đều đạt sau khi đồng bộ main.
+
+## Vùng bấm trên hai thẻ của Pip · 25/12/2026
+
+- Chỉ **Xem demo** và **Mở công cụ** trên màn hình chào nhận thao tác mở. Bấm vào hình, nội dung hoặc khoảng trống và bôi đen chữ “Pip” đều giữ nguyên trang. Khi dùng Tab, viền focus chỉ bao quanh nút.
+- Đã thử trên Chrome bằng dữ liệu mô phỏng tại máy, với tiếng Việt và tiếng Anh, giao diện sáng và tối, chiều rộng 320, 390, 768 và 1440 px. Demo mở tab mới và giữ bản nháp. Skill Recorder mở trong Studio. Hai liên kết thu gọn trong cuộc trò chuyện vẫn hoạt động.
+- Build giao diện public, TypeScript, ESLint trên thành phần đã sửa, 294 kiểm thử Vitest và 4 kiểm thử Playwright liên quan đều đạt tại máy.
+
 ## Giữ đăng nhập 30 ngày · 25/12/2026
 
 - Trước đây máy chủ giữ phiên 12 giờ, còn trình duyệt chỉ nhớ người đăng nhập trong từng tab. Đóng tab hoặc mở tab mới là trở về Khách dù cookie còn hạn.

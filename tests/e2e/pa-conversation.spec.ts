@@ -54,7 +54,7 @@ async function workspace(p:Page){
     return {draft,job}
   })
 }
-test('session menu shows the new session action and switches chats by keyboard',async({page:p})=>{
+test('session menu keeps history but hides New session on the Pip welcome screen',async({page:p})=>{
   await p.setViewportSize({width:320,height:660})
   await p.route('**/learn/chat',r=>r.fulfill({json:{reply:'Step one',tools:[],proposal:null,memory:null}}))
   await p.goto('/?view=pa&lang=en')
@@ -65,6 +65,7 @@ test('session menu shows the new session action and switches chats by keyboard',
   await expect(p.getByRole('button',{name:/^Memory/})).toHaveCount(0)
   await start.click()
   await expect(p.locator('.sol-compose textarea').first()).toBeFocused()
+  await expect(start).toHaveCount(0)
   const history=button(p,'Chat history')
   await history.press('ArrowDown')
   await expect(button(p,'New chat')).toBeFocused()
@@ -77,11 +78,13 @@ test('session menu shows the new session action and switches chats by keyboard',
   await expect(button(p,'Which step am I on?')).toBeFocused()
   await p.keyboard.press('Enter')
   await expect(p.locator('.sol-answer')).toHaveText('Step one')
+  await expect(start).toBeVisible()
   await history.click()
   await expect(p.locator('.sol-history-menu [aria-current=true]')).toContainText('Step one')
   await start.click()
   await expect(history).toHaveAttribute('aria-expanded','false')
   await expect(p.locator('.sol-turn')).toHaveCount(0)
+  await expect(start).toHaveCount(0)
 })
 test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>{
   const bodies:Record<string,unknown>[]=[]
