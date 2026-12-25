@@ -96,11 +96,35 @@ Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deploy
 
 1. [Timer](../../infra/deploy/gcp/atoms-main.timer) trên VM kiểm tra GitHub sau mỗi lần bộ xử lý nghỉ khoảng 45 giây. Service chạy dưới tài khoản `dev-phuoc`. Máy chủ tự nhận thay đổi sau khi bật lại. Khi có nhiều commit liên tiếp, ưu tiên đầu nhánh mới nhất, bao gồm thay đổi của các commit trước.
 2. [Bộ triển khai](../../scripts/atoms-main) dùng khóa riêng chỉ đọc của repo, ghim khóa máy chủ GitHub, xác minh tên VM, người dùng, đường dẫn, nhánh, lịch sử và checkout sạch. Khóa job ngăn chạy trùng. Khóa pull bảo vệ checkout. Chỉ cập nhật bằng fast-forward. Quét các đường dẫn bị cấm trước khi đổi cây mã nguồn.
-3. [vnpt-gcp](../../scripts/vnpt-gcp) chạy kiểm thử API, tài liệu, frontend, TypeScript và build. Khi thay backend hoặc phần Enterprise liên quan, nạp các ấn bản độc lập và kiểm thử thêm trên staging. Kiểm tra lại đầu nhánh trước khi phát hành. Nếu có commit mới, vòng tiếp theo nhận bản mới.
-4. Triển khai web và API công khai, cập nhật PostgreSQL bằng giao dịch, chờ container khỏe rồi chạy Playwright qua HTTPS. Sau đó cập nhật API và index ACB trên staging nếu có thay đổi liên quan. Không thay console riêng hay dịch vụ của dự án khác. Các thay đổi schema riêng hoặc dịch vụ ngoài luồng này cần theo [runbook Enterprise](sovereign.md).
+3. [vnpt-gcp](../../scripts/vnpt-gcp) kiểm tra TypeScript và build. Trong giai đoạn MVP, đội thử sản phẩm ngay trên bản công khai nên luồng này không chạy Ruff, Pytest, ESLint, Vitest hay Playwright. Xem [chạy kiểm thử thủ công](#kiem-thu-thu-cong). Khi thay backend hoặc phần Enterprise liên quan, nạp ấn bản ACB vào staging. Kiểm tra lại đầu nhánh trước khi phát hành. Nếu có commit mới, vòng tiếp theo nhận bản mới.
+4. Triển khai web và API công khai, cập nhật PostgreSQL bằng giao dịch, chờ container khỏe rồi chạy `smoke`, gồm các lệnh kiểm tra nhanh qua HTTPS. Sau đó cập nhật API và index ACB trên staging nếu có thay đổi liên quan. Không thay console riêng hay dịch vụ của dự án khác. Các thay đổi schema riêng hoặc dịch vụ ngoài luồng này cần theo [runbook Enterprise](sovereign.md).
 5. Sau khi đạt, ghi SHA commit và mã cây đang phục vụ tại `deploy/ci/approved`. Nếu chỉ đổi tài liệu hoặc metadata GitHub, giữ image cũ và xác minh trực tiếp API. Vì thế `deploy/current` có thể khác cây của commit tài liệu mới nhất.
 
 [Workflow GitHub](../../.github/workflows/atoms-main.yml) theo dõi trạng thái HTTPS của từng SHA, không checkout code, giữ khóa SSH hay mở cổng điều khiển. Đường dẫn `/.well-known/atoms/<sha256-của-commit-hex>` chỉ trả một trạng thái ngắn từ thư mục gắn chỉ đọc. Không xem mã băm là kiểm soát quyền. Tắt Actions, hủy theo dõi hoặc hết phút Actions không dừng timer trên VM. Chạy lại workflow chỉ đọc lại trạng thái.
+
+<a id="kiem-thu-thu-cong"></a>
+### Chạy kiểm thử thủ công
+
+Chạy trên VM bằng tài khoản `dev-phuoc` khi cần chốt một bản, ví dụ trước buổi demo. `test-api`, `test-web` và `sovereign-test` kiểm mã nguồn đang checkout. `e2e` chạy Playwright trên bản công khai khoảng 10 phút. Trong lúc các lệnh này giữ khóa checkout, bản phát hành mới phải chờ.
+
+```bash
+cd /srv/vnpt-agent-factory
+bash scripts/vnpt-gcp test-api
+bash scripts/vnpt-gcp test-web
+bash scripts/vnpt-gcp e2e
+```
+
+Muốn đưa kiểm thử trở lại luồng tự động, thêm các bước này vào `scripts/atoms-main` rồi chạy lại `scripts/install-atoms-main`.
+
+### Dọn image cũ
+
+Trước mỗi lần build, bộ triển khai chạy `bash scripts/vnpt-gcp clean`. Lệnh này xóa image cũ của ATOMS và giữ lại:
+
+- bản đang chạy, bản ngay trước đó tại `deploy/previous` và ba bản build web mới nhất
+- bản của console riêng, server test, staging và nền Recorder
+- mọi image đang có container dùng, hoặc có mã cây không còn trong Git
+
+Lệnh không đụng volume, bí mật, build cache dùng chung, `evidence/`, `qa/` hay image của Recorder, ATOMIX và dự án khác. Dọn lỗi thì vẫn phát hành tiếp. Xem trước danh sách sẽ xóa bằng `bash scripts/vnpt-gcp clean list`. Muốn quay về bản cũ hơn, revert trên GitHub để dựng lại.
 
 ### Theo dõi và phục hồi
 
@@ -114,7 +138,7 @@ docker ps --filter name=vnpt-factory
 df -h /srv
 ```
 
-Trước khi chuyển container, lỗi kiểm thử sẽ giữ nguyên dịch vụ công khai. Nếu triển khai hoặc smoke thất bại, bộ xử lý thử dùng lại ba image web, API và test của cây trước, nạp lại seed và bộ dữ liệu công khai từ phiên bản tương ứng. Dấu `deploy/ci/switching` còn tồn tại sau khi bị ngắt sẽ kích hoạt phục hồi ở vòng sau. Đây là cơ chế dành cho bộ dữ liệu diễn tập có thể tái tạo. Không tự đảo DDL tùy ý, cập nhật staging hoặc mất dữ liệu ngoài bộ xuất bản. Bảo lưu các image của bản đang chạy và bản trước. Theo dõi dung lượng Docker cùng log và ảnh trong `qa/`, `evidence/`.
+Trước khi chuyển container, lỗi TypeScript hoặc build sẽ giữ nguyên dịch vụ công khai. Lỗi nghiệp vụ hay giao diện không tự kích hoạt quay lui. Khi gặp, đẩy commit sửa hoặc revert. Nếu triển khai hoặc smoke thất bại, bộ xử lý thử dùng lại ba image web, API và test của cây trước, nạp lại seed và bộ dữ liệu công khai từ phiên bản tương ứng. Dấu `deploy/ci/switching` còn tồn tại sau khi bị ngắt sẽ kích hoạt phục hồi ở vòng sau. Đây là cơ chế dành cho bộ dữ liệu diễn tập có thể tái tạo. Không tự đảo DDL tùy ý, cập nhật staging hoặc mất dữ liệu ngoài bộ xuất bản. Bảo lưu các image của bản đang chạy và bản trước. Theo dõi dung lượng Docker cùng log và ảnh trong `qa/`, `evidence/`.
 
 Khi có `failed`, xem log và đẩy commit sửa lỗi. Nếu nguyên nhân tạm thời đã hết, dùng lệnh sau trên VM để thử lại SHA thất bại. Với `recovery-required`, kiểm tra trực tiếp container, DB và bản phục hồi trước khi thử lại.
 
@@ -178,7 +202,7 @@ Sau `verify-private`, chạy lần lượt `bash scripts/vnpt-gcp package-privat
 - Hai bước kiểm thử chạy Ruff và kiểm thử giả lập VNPT AI, ESLint, Vitest, TypeScript và build độc lập trong Docker. Bước build tạo image riêng theo mã cây, giữ digest của base image và lockfile. Alpine dùng bản vá còn trong chỉ mục theo cách triển khai của VM.
 - Khi chỉ thay giao diện, dùng `bash scripts/vnpt-gcp web` thay bước `deploy` sau khi build. Lệnh đối chiếu mã backend và cấu hình DB với bản trước rồi chỉ cập nhật container web. Hãy chạy `smoke` sau khi cập nhật.
 - Bước deploy có thể gây gián đoạn ngắn khi Compose tạo lại container. PostgreSQL dùng volume `vnpt-factory_studio`. Hai mật khẩu riêng chỉ được sinh lần đầu tại `deploy/secrets` trên VM. Seed cập nhật dữ liệu mô phỏng ở DB này. Không ghi đè khóa khi volume còn tồn tại.
-- `deploy/current` ghi mã cây khi web, API và DB báo khỏe và dữ liệu mẫu đạt kiểm tra. Bước smoke dùng image kiểm thử có sẵn `atomix-qa:1.57` với Chromium, Xvfb và Mesa, chạy qua HTTPS. Thư mục `evidence/<mã cây>` giữ log và ảnh kiểm tra. Ghi lại kết quả smoke trước khi coi bản đó là mốc khôi phục.
+- `deploy/current` ghi mã cây khi web, API và DB báo khỏe và dữ liệu mẫu đạt kiểm tra. Lệnh `e2e` dùng image kiểm thử có sẵn `atomix-qa:1.57` với Chromium, Xvfb và Mesa, chạy qua HTTPS. Thư mục `evidence/<mã cây>` giữ log và ảnh kiểm tra. Ghi lại kết quả `smoke` và `e2e` trước khi coi bản đó là mốc khôi phục.
 - Khi cần quay lui, tạo commit hoàn tác trên `main` bằng `git revert` cho thay đổi ứng dụng cần hủy. Giữ quy trình triển khai từ checkout cố định. Kiểm tra tương thích schema, đẩy lên GitHub, chạy `gcp-pull`, build và triển khai lại đúng môi trường, rồi kiểm tra `smoke` hoặc `verify-private`. Giữ nguyên các volume, thư mục trạng thái và bí mật.
 
 ## Cấu hình VNPT AI

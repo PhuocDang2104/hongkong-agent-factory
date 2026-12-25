@@ -92,16 +92,16 @@ if git diff --quiet "$previous" "$tree" -- . ':!docs' ':!README.md' ':!ATOMS.md'
     python3 -c 'import json,sys; assert json.load(sys.stdin)["bank"]["journals"]'
   echo 'Only documentation or GitHub metadata changed. Verified the live API.'
 else
-  publish testing
-  step test-api
-  step test-web
+  # MVP: the team tests on the public site, so no test suite gates a release.
+  # The build still type-checks. Run test-api, test-web, sovereign-test or e2e by hand.
+  publish building
+  # Before the build, so a full disk cannot block the next release. Never fails a rollout.
+  step clean || echo 'Image cleanup failed. Continuing.'
   staging=no
   if ! git diff --quiet "$previous" "$tree" -- backend infra/sovereign scripts/sovereign; then
     staging=yes
     step sovereign-acb
-    step sovereign-test
   fi
-  publish building
   step build
   if [[ "$(upstream)" != "$sha" ]]; then publish superseded; exit 0; fi
   publish deploying

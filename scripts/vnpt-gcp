@@ -16,7 +16,7 @@ rev=$(git rev-parse 'HEAD^{tree}')
 # Documentation commits do not change the running images or the test suite.
 current=
 case "${1:-}" in
-  smoke|pa-check|studio-test) current="$root/deploy/current" ;;
+  smoke|e2e|pa-check|studio-test) current="$root/deploy/current" ;;
   verify-private|package-private|verify-package) current="$root/deploy/private/current" ;;
 esac
 if [[ -n "$current" ]]; then
@@ -231,9 +231,44 @@ case "${1:-}" in
     if [[ "$target_site" == studio-test ]]; then
       echo "$rev" > "$TEST_SITE/current"
     else
+      last=$(cat "$root/deploy/current" 2>/dev/null || true)
+      if [[ "$1" != rollback && "$last" =~ ^[0-9a-f]{40}$ && "$last" != "$rev" ]]; then
+        echo "$last" > "$root/deploy/previous"
+      fi
       echo "$rev" > "$root/deploy/current"
     fi
     compose ps
+    ;;
+  clean)
+    # Remove old ATOMS images. `clean list` only prints them. Volumes, secrets, the shared
+    # build cache and images of Recorder or other projects are out of scope.
+    exec 9>"$root/deploy/lock"
+    flock -w 20 9
+    test -s "$root/deploy/previous" || { echo 'No rollback release recorded yet. Nothing removed.'; exit 0; }
+    keep=" $rev "
+    for pin in current previous ci/switching private/current studio-test-site/current \
+      sovereign/current sovereign/acb-api vnpt-factory-test/current; do
+      if [[ -s "$root/deploy/$pin" ]]; then keep+="$(cat "$root/deploy/$pin") "; fi
+    done
+    for tag in $(docker images vnpt-factory-web --format '{{.CreatedAt}} {{.Tag}}' | sort -r | awk 'NR<=3{print $NF}'); do
+      keep+="$tag "
+    done
+    [[ "$keep" =~ ^(\ [0-9a-f]{40})+\ $ ]] || { echo 'Unexpected release marker. Nothing removed.' >&2; exit 1; }
+    used=" $(docker ps -a --format '{{.Image}}' | tr '\n' ' ') "
+    old=()
+    while read -r repo tag; do
+      [[ "$repo" =~ ^(vnpt-factory-(api|web|pa|test|test-web)|atoms-private-web|atoms-stage-(api|web))$ ]] || continue
+      [[ "$tag" =~ ^[0-9a-f]{40}$ && "$keep" != *" $tag "* && "$used" != *" $repo:$tag "* ]] || continue
+      # Git must still hold the source tree, so the image can be rebuilt.
+      git cat-file -e "$tag^{tree}" 2>/dev/null || continue
+      old+=("$repo:$tag")
+    done < <(docker images --format '{{.Repository}} {{.Tag}}')
+    echo "Keep $(tr ' ' '\n' <<<"$keep" | sed '/^$/d' | sort -u | tr '\n' ' ')"
+    echo "Old images ${#old[@]}"
+    if [[ "${2:-}" == list ]]; then printf '%s\n' "${old[@]}"; exit 0; fi
+    # Without --force, Docker also refuses any image that a container still uses.
+    if (( ${#old[@]} )); then docker image rm "${old[@]}" >/dev/null; fi
+    df -h "$root" | tail -1
     ;;
   pa-check)
     test "$(cat "$root/deploy/current")" = "$rev"
@@ -251,6 +286,11 @@ case "${1:-}" in
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
     test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
     pa_smoke
+    ;;
+  e2e)
+    # Browser suite against the public site, about 10 minutes. Not part of the rollout.
+    test "$(cat "$root/deploy/current")" = "$rev"
+    origin=https://atoms-vnpt.duckdns.org
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
       -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
@@ -262,5 +302,5 @@ case "${1:-}" in
         sleep 1
         pnpm exec playwright test supplier.spec supplier-prompts.spec acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
-  *) echo 'Expected test-api | test-web | build | deploy | studio-test | private | verify-private | package-private | verify-package | web | smoke' >&2; exit 64 ;;
+  *) echo 'Expected test-api | test-web | build | deploy | studio-test | private | verify-private | package-private | verify-package | web | smoke | e2e | clean' >&2; exit 64 ;;
 esac
