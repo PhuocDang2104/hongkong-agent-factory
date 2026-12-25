@@ -1,4 +1,5 @@
 """One read-only public board. A shared cache bounds Actor calls across Studio accounts."""
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 from threading import Lock
@@ -7,15 +8,51 @@ from time import monotonic
 import httpx
 
 URL = "https://atoms-vnpt.duckdns.org/tenders.html"
-ACTOR = "https://api.apify.com/v2/acts/apify~cheerio-scraper/run-sync-get-dataset-items"
-PAGE = """async function pageFunction(context) {
-    const $ = context.$;
-    return $('article').map((i, item) => ({
-        reference: $('a',item).text(), state: $('strong',item).text(),
-        days: parseInt($('small',item).text(),10), title: $('b',item).text(),
-        action: $('p',item).text(), anchor: $(item).attr('id')
-    })).get();
-}"""
+ACTOR = "https://api.apify.com/v2/acts/apify~website-content-crawler/run-sync-get-dataset-items"
+
+
+class BoardParser(HTMLParser):
+    fields = {"a": "reference", "strong": "state", "small": "days", "b": "title", "p": "action"}
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.field = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            if self.row is not None:
+                raise ValueError("Nested notice")
+            self.row = {"anchor": dict(attrs).get("id")}
+        self.field = self.fields.get(tag)
+
+    def handle_data(self, data):
+        if self.row is not None and self.field:
+            self.row[self.field] = self.row.get(self.field, "") + data
+
+    def handle_endtag(self, tag):
+        self.field = None
+        if tag == "article" and self.row is not None:
+            days = re.fullmatch(r"([0-9]{1,3}) days? left", self.row.get("days", ""))
+            if not days:
+                raise ValueError("Invalid closing date")
+            self.row["days"] = int(days[1])
+            self.rows.append(self.row)
+            self.row = None
+
+
+def parse_board(data):
+    if (not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict)
+            or data[0].get("url") != URL or not isinstance(data[0].get("html"), str)
+            or len(data[0]["html"]) > 100_000):
+        raise ValueError("Unexpected crawl result")
+    parser = BoardParser()
+    parser.feed(data[0]["html"])
+    parser.close()
+    if parser.row is not None:
+        raise ValueError("Truncated board")
+    return notices(parser.rows)
 
 
 def notices(data):
@@ -58,14 +95,16 @@ class TenderBoard:
                     return None
                 response = self.post(
                     ACTOR, headers={"Authorization": "Bearer " + key},
-                    params={"timeout": 20, "memory": 512, "clean": "true", "limit": 30},
-                    json={"startUrls": [{"url": URL}], "pageFunction": PAGE, "linkSelector": "",
-                          "proxyConfiguration": {"useApifyProxy": False}, "maxRequestsPerCrawl": 1,
-                          "maxRequestRetries": 0, "maxConcurrency": 1},
+                    params={"timeout": 20, "memory": 512, "clean": "true", "limit": 1},
+                    json={"startUrls": [{"url": URL}], "crawlerType": "cheerio",
+                          "proxyConfiguration": {"useApifyProxy": True}, "maxCrawlPages": 1,
+                          "maxCrawlDepth": 0, "maxRequestRetries": 0, "maxConcurrency": 1,
+                          "saveHtml": True, "saveMarkdown": False, "htmlTransformer": "none",
+                          "respectRobotsTxtFile": True},
                     follow_redirects=False, timeout=httpx.Timeout(23, connect=3),
                 )
                 response.raise_for_status()
-                self.rows = notices(response.json())
+                self.rows = parse_board(response.json())
             except (httpx.HTTPError, OSError, ValueError):
                 return None
             self.expires = self.clock() + 3600

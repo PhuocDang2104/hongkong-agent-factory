@@ -102,6 +102,12 @@ Apify is an available Studio source. Preserve the name Apify in the brief when r
 Studio supports one Apify source for the public ATOMS training tender board, including
 deadlines and source links. The board labels open notices due in seven days as "Due this week".
 It also supports preview transcripts (SmartVoice), sentiment, document and conversation summaries.
+Studio accepts manual CSV, pasted text or one PNG/JPEG per Run. Raw text is reviewed before
+extraction. Approval of the resulting rows is an optional additional step. For a specified input and
+columns, proceed without requesting real samples. For sample RSS describe the exact supported
+operations in the brief: deduplicate full rows, search keywords across topic and headline, then
+cap results in feed order. Include only requested operations. If the user explicitly requires
+title-only search or a different order, clarify before offering this option.
 Use choices=[] and keep reply brief. The UI shows the brief separately. Let the user review it,
 correct it or choose Create agent (Tạo agent). The Factory starts only when they click."""
 

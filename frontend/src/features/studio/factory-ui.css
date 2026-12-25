@@ -69,6 +69,12 @@
   font-weight: 640;
 }
 .studio .rail button[aria-current] svg { stroke-width: 2.05 }
+.studio > header .query-trigger.primary {
+  color: white;
+  background: linear-gradient(135deg, #316dff, #1648ec);
+  box-shadow: 0 3px 9px #1548ef30;
+}
+.studio > header .query-trigger.primary:hover { background: #1242cf }
 .studio > header .query-trigger.primary svg {
   color: #2056f5;
   background: #fff;

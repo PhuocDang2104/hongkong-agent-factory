@@ -195,7 +195,7 @@ def procurement(auth=Depends(identity)):
 @router.post("/apify")
 def read_tenders(request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
     # Validate the account before a metered read. No client-supplied Actor input.
-    db.read(*auth, -1)
+    db.authenticate(*auth)
     board: NoticeBoard | None = getattr(request.app.state, "notice_board", None)
     result = board.read() if board else None
     return result or {"provider": "sample", "cached": False, "rows": []}

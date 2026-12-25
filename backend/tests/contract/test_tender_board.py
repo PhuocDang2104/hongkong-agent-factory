@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from factory.adapters.apify import ACTOR, URL, TenderBoard, notices
+from factory.adapters.apify import ACTOR, URL, TenderBoard, notices, parse_board
 from factory.adapters.models.discovery import project_title
 
 
@@ -19,6 +19,19 @@ def test_invalid_actor_response(data):
         notices(data)
 
 
+HTML = ('<article id="notice-2"><small>2 days left</small><a href="#notice-2">IT-104</a>'
+        '<strong>Open</strong><b>Networks</b><p>Submit plan &#xb7; IT</p></article>')
+
+
+@pytest.mark.parametrize("data", [
+    [], [{}], [{"url": URL + "/other", "html": HTML}], [{"url": URL, "html": HTML[:-2]}],
+    [{"url": URL, "html": HTML.replace("2 days", "some days")}], [{"url": URL, "html": HTML * 31}],
+])
+def test_invalid_board_page(data):
+    with pytest.raises(ValueError):
+        parse_board(data)
+
+
 def test_metered_board_uses_only_approved_input_and_caches(tmp_path):
     requests = []
     now = [1000]
@@ -29,14 +42,16 @@ def test_metered_board_uses_only_approved_input_and_caches(tmp_path):
         assert url == ACTOR and kwargs["follow_redirects"] is False
         assert kwargs["headers"]["Authorization"] == "Bearer test-secret"
         assert kwargs["json"]["startUrls"] == [{"url": URL}]
-        assert kwargs["json"]["maxRequestsPerCrawl"] == 1 and not kwargs["json"]["linkSelector"]
+        assert kwargs["json"]["maxCrawlPages"] == 1 and kwargs["json"]["maxCrawlDepth"] == 0
+        assert kwargs["json"]["respectRobotsTxtFile"] and "pageFunction" not in kwargs["json"]
         requests.append(1)
-        return httpx.Response(200, json=[row()], request=httpx.Request("POST", url))
+        return httpx.Response(200, json=[{"url": URL, "html": HTML}], request=httpx.Request("POST", url))
 
     board = TenderBoard(secret, post, lambda: now[0])
     result = board.read()
     assert result["provider"] == "Apify" and not result["cached"]
     assert result["rows"][0]["source"] == URL + "#notice-2"
+    assert result["rows"][0]["action"] == "Submit plan · IT"
     assert board.read()["cached"] and len(requests) == 1
     now[0] += 3601
     assert not board.read()["cached"] and len(requests) == 2

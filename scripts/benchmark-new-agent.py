@@ -26,6 +26,15 @@ CASES = [
 ]
 
 
+FOLLOW_UP = {
+    "invoice": "Chốt mỗi lần một ảnh mẫu, một dòng. Dùng OCR cục bộ, cho tôi soát lại, để trống ô thiếu, chỉ xuất bảng.",
+    "rss": "Yes. Deduplicate full rows, search Energy across both topic and headline, then take up to three in feed order.",
+    "quotes": "Tôi chỉ nhập dữ liệu bằng tay, chạy bảng và tự bấm xuất CSV. Không gửi, không tự sắp xếp.",
+    "returns": "One row per returned item with those three fields. I paste and review the CSV at Run. No additional approval.",
+    "review": "One row per invoice, as a table. I review the input and separately approve the extracted rows before release.",
+}
+
+
 # Observe provider usage in this process only. Never record payloads, credentials or outputs.
 send = httpx.Client.send
 usage = []
@@ -51,29 +60,34 @@ def trial(case, language, message, required):
             "view":{"page":"assistant","discovery":True,"role":"Infrastructure procurement",
                     "section":"Assistant home"}})
         proposal = chat.json().get("discovery") or {}
-        if proposal.get("stage") == "clarify" and case == "invoice":
+        if proposal.get("stage") == "clarify" and case in FOLLOW_UP:
             first = {"user":message, "assistant":chat.json()["reply"][:2400], "discovery":proposal}
             chat = client.post("/api/pa/learn/chat", json={
-                "message":"Chốt mỗi lần một ảnh mẫu, một dòng. Dùng OCR cục bộ, cho tôi soát lại, để trống ô thiếu, chỉ xuất bảng.",
+                "message":FOLLOW_UP[case],
                 "locale":language, "history":[first],
                 "view":{"page":"assistant","discovery":True,"role":"Infrastructure procurement",
                         "section":"Assistant home"}})
             proposal = chat.json().get("discovery") or {}
-            result["followup"] = True
+            result["followup"] = "chat"
         result.update(chat=chat.status_code, chat_calls=len(usage))
         result["stage"] = proposal.get("stage")
         if proposal.get("stage") == "ready":
             body = {"project":str(uuid4()),"language":language,"brief":proposal["brief"],"input_reports":True}
             build = client.post("/api/pa/learn/project", json=body)
+            if build.json().get("clarify") and case in FOLLOW_UP and not result.get("followup"):
+                body["brief"] += "\n" + FOLLOW_UP[case]
+                build = client.post("/api/pa/learn/project", json=body)
+                result["followup"] = "project"
             result["ms"] = round((time.monotonic()-start)*1000)
             answer = build.json()
             factory = answer.get("factory") or {}
             if not factory:
-                result["clarify"] = answer.get("clarify")
+                result["clarify"] = bool(answer.get("clarify"))
             skills = [n["data"]["skill"] for n in factory.get("graph",{}).get("nodes",[])]
             name = answer.get("spec",{}).get("title","")
+            expected = set(required or ["operation"]) | {"output"}
             result.update(status=build.status_code, phase=factory.get("phase"), skills=skills,
-                          title=name, missing=sorted(set(required)-set(skills)))
+                          title=name, missing=sorted(expected-set(skills)))
             if factory.get("phase") == "TESTED":
                 count = len(usage)
                 repeat = client.post("/api/pa/learn/project", json=body)
