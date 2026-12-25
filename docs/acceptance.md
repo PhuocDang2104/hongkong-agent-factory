@@ -1,5 +1,18 @@
 # Nghiệm thu ATOMS
 
+## Procurement · New Agent, Apify và Canvas · 25/12/2026
+
+[Báo cáo từng bài và số token](new-agent-benchmark.md) · [Studio 2D](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en) · [Cấu hình Apify](runbooks/gcp.md#nguồn-mời-thầu-apify)
+
+- Đã triển khai `3e23005`, `713f6fd` và `00e029e` qua main trên `phuoc-web-vm`. CI chạy `scripts/vnpt-gcp`. Kiểm tra API, web, cơ sở dữ liệu, PA và HTTPS sau phát hành.
+- Sau khi sao lưu, đã dọn một lần 5 agent cũ đang hiện và 1 agent cũ đã ẩn của tài khoản Procurement. Đối chiếu bản ghi có phiên bản trong PostgreSQL và đăng nhập trình duyệt đều cho đúng **Supplier Status Tracker**, **Tender Radar**, **Call Review**. Giữ nguyên thư nháp chờ duyệt và các phiên trống chưa có bản dựng.
+- Benchmark với model thật đo 62.378 token cho 12 bản dựng, trung bình 5.198 token. 11 bài xong sau yêu cầu đầu tiên, 1 bài cần trả lời câu hỏi về bộ lọc RSS. 12 lần phát lại cùng mã dự án và nội dung đều nhận đúng kết quả đã lưu, không phát sinh lượt model.
+- Frontend qua TypeScript, ESLint và 357 bài Vitest trong 39 tệp. Backend qua Ruff và 150 bài tập trung vào Studio, ACB, VNPT, Apify, model, đăng nhập, dự án Pip và Supplier. Kiểm tra giao diện có phạm vi [ba kịch bản Playwright](../tests/e2e/procurement-agents.spec.ts) và các lượt bổ sung trên HTTPS. Chưa chạy toàn bộ kiểm thử E2E cũ vốn còn kịch bản dùng hai bàn tin tức đã thay thế.
+- Apify Website Content Crawler đọc 9 tin tổng hợp từ một trang công khai. Kiểm tra lượt đầu và cache, liên kết nguồn, nhãn dự phòng, từ chối yêu cầu ẩn danh, tìm skill và nút Run trong Table. VNPT dùng các skill mô phỏng. Không kết nối ngân hàng thật hoặc gửi thư ngoài.
+- Trong phiên thử tách biệt, thêm bước duyệt cho Call Review, tải lại, mở qua Run và từ chối. Agent giữ đúng lượt đang chờ và cho chạy lại sau khi kết thúc.
+- Trên bản `713f6fd`, tạo thêm **Weekly Tenders** từ prompt tiếng Anh trong một phiên QA riêng. Pip dựng `apify → filter → output`, đạt TESTED. Run đọc 9 dòng từ cache Apify, có NET-108 và loại FAC-312. Tài khoản dùng chung vẫn chỉ có 3 agent.
+- Bản `00e029e` đạt cả 3 kịch bản trình duyệt sau một lần thử lại. Hai bài mobile/3D và Pip/CSV qua ngay. Bài danh sách nhận Sample board do Actor chạm ngưỡng 20 giây. Chạy lại sau thời gian chờ cho đúng 9 dòng từ Apify, sau đó 9 dòng từ cache. Bước xem thử của Supplier không tự duyệt.
+
 ## Đóng tầng Archive khi trở về Agents · 25/12/2026
 
 - Khi chọn Agents từ Archive, tầng bàn làm việc hạ xuống từ trên màn hình và đậy kín tầng Factory. Nếu đổi hướng giữa chừng, hai tầng tiếp tục từ vị trí hiện tại. Khi bật giảm chuyển động, màn hình chuyển thẳng tới đích.

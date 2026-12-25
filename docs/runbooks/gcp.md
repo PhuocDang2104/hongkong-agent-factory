@@ -90,6 +90,14 @@ Trang `/login` công khai có nút của Google trên cả hai tên miền. Đă
 
 Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `vnpt-agent-factory.34-87-189-25.sslip.io` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
+## Nguồn mời thầu Apify
+
+Trong Studio công khai, `POST /api/v1/studio/apify` xác thực phiên trước khi gọi [Website Content Crawler](https://apify.com/apify/website-content-crawler/input-schema) qua [API đồng bộ](https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post). Actor đọc duy nhất [bảng mời thầu tổng hợp của ATOMS](https://atoms-vnpt.duckdns.org/tenders.html), giới hạn một trang, độ sâu 0, tối đa 20 giây. Người dùng không chọn URL, cấu hình Actor hay mã thực thi. API phân tích HTML và kiểm tra kiểu dữ liệu, trạng thái, hạn và liên kết trước khi trả các trường cho Studio.
+
+- Cấp token qua kênh quản lý bí mật trên VM. Tệp `deploy/apify/token` nằm ngoài Git và build context. [Compose](../../infra/deploy/gcp/pa.yaml) chỉ gắn thư mục này vào API ở `/run/apify:ro`. Cho phép UID của API đi qua thư mục và đọc tệp bằng ACL, thu hồi quyền của nhóm và người dùng khác. Khi đổi token, thiết lập lại ACL trên tệp mới và thay thế nguyên tử. Không in token vào log, tham số URL hay kết quả kiểm thử.
+- API dùng chung cache một giờ trong từng tiến trình. Nếu thiếu token hoặc Actor lỗi, Studio ghi rõ `Sample board` và đọc bản tĩnh cùng nguồn. API đợi 90 giây trước lần thử mới. Lượt dùng cache không chứng minh khóa mới đã hoạt động.
+- Kiểm tra bằng **Tender Radar → Run** trong phiên thử riêng. Lần tải sau khi cache hết hạn phải hiện `Apify · live`, lần kế tiếp hiện `Apify · cached`. Đối chiếu mã NET-108 với [nguồn số 9](https://atoms-vnpt.duckdns.org/tenders.html#notice-9). Kiểm tra cả liên kết và nội dung, vì bản dự phòng cho cùng dữ liệu.
+
 ## Tự động phát hành từ main
 
 Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml). Đội dự án chỉ cần đẩy code lên đúng nhánh. Không chạy `gcp-pull` song song khi bộ tự động đang triển khai.
