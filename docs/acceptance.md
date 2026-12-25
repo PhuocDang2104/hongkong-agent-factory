@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Chú thích bám theo con trỏ mẫu · 25/12/2026
+
+- Khi người dùng làm mẫu trong Workspace, bong bóng ba chấm đi theo vị trí thực của con trỏ đen. Chữ chỉ hiện khi chuyển động đã kết thúc. Thanh trình duyệt đã ghi vai trò nên chú thích chỉ giữ câu giải thích. Hộp nằm dưới vị trí thao tác, chừa cả hàng dữ liệu và thanh công thức trên Sheets. Bố cục hướng dẫn thực hành và chú thích riêng của Nếp vẫn được giữ.
+- Với các lượt bấm tự động theo nhịp demo, chia đôi thời gian dừng sau khi trừ quãng di chuyển. Giữ đủ 106 ms cho thao tác nhấn ở tốc độ 1×. Trong bản ghi Chrome 1080 × 686, lần sao chép mã hợp đồng hiện chữ sau 731 ms, nhả chuột ở 2.260 ms, sau đó đứng yên 1.646 ms. Vị trí con trỏ không đổi trong lúc đọc kết quả.
+- Dựng trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. ESLint, TypeScript và 297 bài frontend đạt. Trên màn hình 390 × 844, cả 10 bước Sheets trong hai demo Việt và Anh đều để trống từ 22 đến 39,75 px dưới hàng đang nhập trước khi hiện chú thích. Kiểm tra bản dựng độc lập ở `qa/workspace-public-caption-film.log` và `qa/workspace-public-caption-phone.log`.
+- Đã thay riêng web của `vnpt-factory-test` trên 8104. Giữ nguyên API, Recorder, graph, PostgreSQL và production. Trên 8104, cả 3 bài Chrome đạt, gồm chế độ tối với giảm chuyển động và hai lượt [hóa đơn](http://127.0.0.1:8104/?view=workspace&lang=vi), [Supplier](http://127.0.0.1:8104/?view=workspace&lang=vi&demo=supplier) ở tốc độ thực. 343 mẫu di chuyển của hóa đơn và 442 mẫu của Supplier đều ẩn chữ và lệch ngang tối đa 2 px so với con trỏ. Kiểm tra khoảng trống dưới hàng đang nhập ở cả 10 bước trên desktop.
+- Bản ghi `follow.gif`, số đo `pointer-samples.json`, ảnh `supplier-sheet.png`, `invoice-sheet.png`, `supplier-phone-record.png` và `invoice-phone-save.png` ở `evidence/workspace-public/9f59111536734fe91e5b0906f187789bc513221eaa72912eaa923dc174719508/`. Nhật ký `qa/workspace-public-caption-8104.log`, `qa/workspace-public-caption-invoice-8104.log` và `qa/workspace-public-caption-supplier-8104.log`.
+
 ## Nhịp con trỏ mẫu A · 25/12/2026
 
 - Trong hai demo, con trỏ đen của người dùng mẫu và con trỏ xanh ngọc của Nếp đi thẳng, tăng tốc dần rồi chậm lại ở đích. Ở tốc độ 1×, thời gian di chuyển là 620 ms và nhấn là 106 ms. Kết quả xuất hiện khi nhả chuột. Lời giải thích và con trỏ được giữ tại chỗ cho đến khi sang bước kế tiếp. Vòng nhỏ 34 px neo ở điểm nhả. Không phát hiệu ứng nếu đã bật giảm chuyển động.

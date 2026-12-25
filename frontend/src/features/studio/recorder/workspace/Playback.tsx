@@ -7,7 +7,7 @@ import type {Desk} from './Apps'
 import {next} from './model'
 import {cue,explains} from './story'
 import {Nep} from './Nep'
-import {flightMs,pressMs,scheduleStep,type Gesture,type Marker} from './pointerMotion'
+import {clickTime,flightMs,scheduleStep,type Gesture,type Marker} from './pointerMotion'
 
 // An agent moves through routine actions quickly, pausing on a decision only.
 type PlaybackStep={
@@ -35,9 +35,8 @@ export function useStepPlayback({op,revision,playing,agent,explain,ms,speed=1,ge
     }
     const duration=(agent&&!explain?1050:ms)/speed
     const until=performance.now()+duration
-    const arrival=(flightMs+pressMs)/Math.max(1,speed)
     const click=gesture==='click'&&op!=='another'
-    const delay=click?Math.min(duration,arrival):duration
+    const delay=click?clickTime(duration,speed):duration
     return scheduleStep(marker,delay,()=>{
       if(click&&op!=='save'&&until>performance.now())hold({op,body,step,explain,until})
       action.current(revision)
@@ -69,7 +68,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
     const {signal}=controller
     const advance=()=>{if(!signal.aborted)room.advance(revision)}
     const rate=Math.max(1,speed)
-    const cancelPress=op?scheduleStep(marker,(flightMs+pressMs)/rate,()=>{},'click',rate):undefined
+    const cancelPress=op?scheduleStep(marker,clickTime(ms/speed,speed),()=>{},'click',rate):undefined
     let timer=0,limit=0
     let player:HTMLAudioElement|undefined
     function fallback(){

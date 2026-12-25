@@ -5,6 +5,14 @@ export type Gesture='click'|'grab'|'drop'|'none'
 export const flightMs=620
 export const pressMs=106
 
+// Split only the stationary part of a step. The release commits the action,
+// with equal time to read the instruction and the result on either side.
+export function clickTime(duration:number,speed:number){
+  const rate=Math.max(1,speed)
+  const flight=flightMs/rate
+  return Math.min(duration,Math.max(flight+pressMs/rate,(duration+flight)/2))
+}
+
 // The release stays on the original hit point even when a tab or the cursor
 // itself is replaced by the next action.
 function ripple(node:HTMLDivElement){

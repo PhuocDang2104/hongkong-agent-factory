@@ -66,7 +66,7 @@ function Experience({s,room}:Desk){
       {(playback.rest?.explain??explains(s))&&s.status!=='blocked'&&(playback.rest?.body??cue(s,t).body)}
     </div>}
     <Browser s={s} room={room} open={open}>
-      {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={target}/>}
+      {s.guide&&<Guide key={s.epoch} s={s} room={room} open={open} playback={playback} target={intro?undefined:target}/>}
     </Browser>
     {watching&&s.status==='blocked'&&<div className="wk-stopped" role="alert">
       <b>{t('Demo bị gián đoạn','Demo interrupted')}</b>

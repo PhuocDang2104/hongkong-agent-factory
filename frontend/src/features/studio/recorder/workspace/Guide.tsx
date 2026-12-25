@@ -8,6 +8,7 @@ import type {usePlayback} from './Playback'
 import {another,demoCanvas,money,next,recorded,selected,type Command} from './model'
 import {cue,explains,label} from './story'
 import {useGuidePosition} from './useGuidePosition'
+import type {Marker} from './pointerMotion'
 import {Nep} from './Nep'
 import {detail} from '../../assistant/agents'
 import {recorderWorkspaceEnabled} from '../../deployment'
@@ -69,13 +70,13 @@ function Options({s,room,open,playback}:Props){
 }
 
 type DemoGuideProps={
-  agent:boolean;planning?:boolean;handoff?:boolean;visible:boolean
+  marker:Marker;agent:boolean;planning?:boolean;handoff?:boolean;visible:boolean
   app:string;target?:string;line:number;step:number;body:string
 }
-export function DemoGuide({agent,planning,handoff,visible,app,target,line,step,body}:DemoGuideProps){
+export function DemoGuide({marker,agent,planning,handoff,visible,app,target,line,step,body}:DemoGuideProps){
   const {t}=useLanguage()
   const coach=useRef<HTMLDivElement>(null)
-  useGuidePosition({coach,app,target,line,human:!agent,visible:visible&&!handoff})
+  useGuidePosition({coach,app,target,line,human:!agent,visible:visible&&!handoff,follow:agent?undefined:marker})
   const motion=planning?'thinking':target&&!handoff?'working':'idle'
   const who=agent?'Nếp':t('Người dùng mẫu','User demo')
   const icon=agent?<Nep motion={motion}/>:<UserRound/>
@@ -89,7 +90,7 @@ export function DemoGuide({agent,planning,handoff,visible,app,target,line,step,b
     </div>
     <div className="wk-coach" ref={coach} hidden={handoff||!visible}>
       <div className="guide-bubble">
-        <div className="demo-speaker">{icon}{who}</div>
+        {agent&&<div className="demo-speaker">{icon}{who}</div>}
         <div className="wk-caption"><p>{body}</p></div>
       </div>
     </div>
@@ -103,7 +104,7 @@ export function Guide(props:Props){
     const rest=props.playback.rest
     const handoff=next(s)==='another'
     const planning=s.status==='planning'
-    return <DemoGuide agent={!!s.plan||planning||handoff||s.issue==='planner'} planning={planning} handoff={handoff}
+    return <DemoGuide marker={props.playback.marker} agent={!!s.plan||planning||handoff||s.issue==='planner'} planning={planning} handoff={handoff}
       app={room.pane??s.app} target={rest?.op??target} line={s.line} body={rest?.body??cue(s,t).body}
       step={rest?.step??Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working'))}
       visible={(!room.pane||room.pane===s.app)&&s.status!=='blocked'&&(rest?.explain??explains(s))}/>

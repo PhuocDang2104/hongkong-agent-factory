@@ -162,7 +162,7 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       target={target} icons={icons} go={tab=>go(tab)} pause={()=>{}} ask={()=>show('assistant')}
       restart={()=>show('reset')} pane={linked&&app!=='canvas'?app:undefined}
       detach={linked?undefined:detached} watching={watching} complete={!watching} busy={busy}
-      nav={watching?<DemoGuide agent={agent} planning={planning} handoff={stage==='handoff'}
+      nav={watching?<DemoGuide marker={marker} agent={agent} planning={planning} handoff={stage==='handoff'}
         visible={!issueVisible&&(planning||explain)} app={app} line={line} target={rest?.op??target} step={rest?.step??beat.step} body={body}/>:
         !linked&&<>
           {actions!=='canvas'&&actions!==app&&<button className="wk-practice" onClick={()=>go(actions)}>{pageTitles[actions]}</button>}

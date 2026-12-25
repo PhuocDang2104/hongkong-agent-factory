@@ -16,12 +16,23 @@ for(const demo of ['invoice','supplier']){
     const log=await p.evaluateHandle(()=>{
       const taps:{op:string;actor:string;hit:boolean;released:boolean}[]=[]
       const colors:string[]=[]
+      const travel:{offset:number;textVisible:boolean}[]=[]
+      const rows:{op:string;gap:number}[]=[]
       const observer=new MutationObserver(records=>{
         for(const record of records){
           const marker=record.target
+          if(record.attributeName==='data-follow'&&marker instanceof HTMLElement&&marker.dataset.follow==='moving'){
+            const tip=document.querySelector('.wk-pointer')?.getBoundingClientRect()
+            if(tip)travel.push({offset:Math.abs(tip.left-marker.getBoundingClientRect().left),
+              textVisible:getComputedStyle(marker.querySelector('.wk-caption')!).visibility==='visible'})
+          }
           if(record.type==='attributes'&&marker instanceof HTMLElement&&marker.matches('.wk-pointer[data-pressed]')){
             const cue=document.querySelector<HTMLElement>('[data-work][data-cue=true]')
             const tip=marker.getBoundingClientRect(),target=cue?.getBoundingClientRect()
+            const board=document.querySelector('.wk-current')
+            const bubble=document.querySelector('.wk-demo[data-agent=false] .wk-coach[data-follow=ready]')
+            if(board&&bubble)rows.push({op:cue?.dataset.work??'',
+              gap:bubble.getBoundingClientRect().top-board.getBoundingClientRect().bottom})
             taps.push({op:cue?.dataset.work??'',actor:marker.querySelector('.wk-nep')?'nep':'user',
               hit:!!target&&tip.x>=target.left&&tip.x<=target.right&&tip.y>=target.top&&tip.y<=target.bottom,
               released:false})
@@ -33,8 +44,8 @@ for(const demo of ['invoice','supplier']){
           }
         }
       })
-      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-pressed']})
-      return {taps,colors}
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-pressed','data-follow']})
+      return {taps,colors,travel,rows}
     })
     await button('Xem thao tác mẫu').click()
     const pointer=p.locator('.wk-pointer')
@@ -43,9 +54,9 @@ for(const demo of ['invoice','supplier']){
     await expect(p.locator('.wk-nep,.wk-pip,.wk-ask,.wk-pointer span')).toHaveCount(0)
     await expect(p.locator('.wk-caption')).toBeVisible()
     expect(await pointer.evaluate(el=>getComputedStyle(el).transitionTimingFunction)).toBe('cubic-bezier(0.28, 0, 0.25, 1)')
-    // A long narration must leave the reading pause after the click. The result
-    // appears while the pointer is still on the old button.
-    await expect(pointer).toHaveAttribute('data-resting','true',{timeout:2100})
+    // Read the instruction before the click and its result while resting.
+    await expect(pointer).not.toHaveAttribute('data-resting','true')
+    await expect(pointer).toHaveAttribute('data-resting','true',{timeout:3200})
     const rest=await pointer.boundingBox()
     if(demo==='supplier')await expect(p.locator('[data-work=read]')).toContainText('Đã sao chép')
     await capture('lesson')
@@ -55,6 +66,9 @@ for(const demo of ['invoice','supplier']){
     await p.locator('[data-work="'+reference+'"][data-cue]').waitFor({state:'visible',timeout:48000})
     await capture('lookup')
     await expect(p.locator('.wk-current')).toBeVisible({timeout:48000})
+    const field=demo==='invoice'?'po':'record'
+    await p.locator('[data-work="'+field+'"][data-cue]').waitFor({state:'visible'})
+    await p.locator('.wk-coach[data-follow=ready]').waitFor({state:'visible'})
     await capture('sheet')
     await expect(p.locator('dialog.wk-handoff')).toBeVisible({timeout:45000})
     await expect(p.locator('dialog.wk-handoff .wk-nep')).toBeVisible()
@@ -76,7 +90,12 @@ for(const demo of ['invoice','supplier']){
     await expect(p.locator('dialog.wk-complete')).toBeVisible({timeout:55000})
     await expect(p.locator('dialog.wk-complete .wk-nep')).toBeVisible()
     if(demo==='supplier')await expect(p.locator('#complete-note')).toContainText('Pip')
-    const {taps,colors}=await log.jsonValue()
+    const {taps,colors,travel,rows}=await log.jsonValue()
+    console.log('Caption samples',travel.length,'sheet clearances',JSON.stringify(rows))
+    expect(travel.length).toBeGreaterThan(5)
+    expect(travel.filter(frame=>frame.textVisible||frame.offset>2)).toEqual([])
+    expect(rows.map(row=>row.op)).toContain(field)
+    expect(rows.filter(row=>row.gap<10)).toEqual([])
     const count=demo==='invoice'?12:14
     console.log(demo,'presses',taps.map(t=>t.actor+'/'+t.op).join(', '),'rings',colors.length)
     expect(taps.filter(t=>!t.hit||!t.released)).toEqual([])

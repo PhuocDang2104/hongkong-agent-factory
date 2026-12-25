@@ -1,8 +1,10 @@
 import {useLayoutEffect,type RefObject} from 'react'
 import {isApp} from './model'
+import type {Marker} from './pointerMotion'
+import {followCaption} from './followCaption'
 
 type Placement={
-  coach:RefObject<HTMLDivElement|null>;visible:boolean;target?:string;line:number;app:string;human:boolean
+  coach:RefObject<HTMLDivElement|null>;visible:boolean;target?:string;line:number;app:string;human:boolean;follow?:Marker
 }
 const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(x,max))
 
@@ -17,12 +19,13 @@ function anchor(stage:Element,app:string,line:number,target?:string){
   return command?.closest('td')??command??stage.querySelector('tr[data-match=true] .db-amount')
 }
 
-export function useGuidePosition({coach,visible,target,line,app,human}:Placement){
+export function useGuidePosition({coach,visible,target,line,app,human,follow}:Placement){
   useLayoutEffect(()=>{
     const node=coach.current
     const stage=node?.closest('.wk-stage')
     const nav=node?.closest('.wk-nav')
     if(!node||!stage||!nav||!visible||target==='another')return
+    if(follow)return target?followCaption(follow,node,stage,nav,target):undefined
     const position=()=>{
       const command=target?stage.querySelector('[data-work="'+target+'"]'):null
       // A toolbar caption can cover the result on a phone. Keep the entire row readable.
@@ -63,5 +66,5 @@ export function useGuidePosition({coach,visible,target,line,app,human}:Placement
       window.removeEventListener('scroll',position,true)
       window.removeEventListener('resize',position)
     }
-  },[coach,visible,target,line,app,human])
+  },[coach,visible,target,line,app,human,follow])
 }

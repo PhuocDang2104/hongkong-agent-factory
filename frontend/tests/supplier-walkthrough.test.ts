@@ -2,10 +2,23 @@ import {describe,expect,it} from 'vitest'
 import {askTracker,examplePrompt} from '../src/features/studio/recorder/supplier/followUp'
 import {defaults} from '../src/features/studio/supplier/types'
 import {mailFrames} from '../src/features/studio/recorder/supplier/proactive'
+import {clickTime} from '../src/features/studio/recorder/workspace/pointerMotion'
 import {supplierLayout} from '../src/features/studio/supplier/flow'
 
 const initial={...defaults,gmail:false,reviewDraft:false,reviewSheet:false}
 describe('Skill Recorder to Workflow Assistant',()=>{
+  it('splits stationary reading time evenly before and after a click',()=>{
+    for(const speed of [.75,1,2,4]){
+      for(const ms of [1050,2100,3900]){
+        const duration=ms/speed
+        const flight=620/Math.max(1,speed)
+        const click=clickTime(duration,speed)
+        expect(click-flight).toBeCloseTo(duration-click)
+        expect(click-106/Math.max(1,speed)).toBeGreaterThanOrEqual(flight)
+      }
+    }
+    expect(clickTime(810,1)).toBe(726)
+  })
   it('the initial graph ends at Status sheet',()=>{
     const ids=supplierLayout(initial).spots.map(n=>n.id)
     expect(ids).toHaveLength(9)

@@ -83,8 +83,10 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   take over as the task agent. Its pointer and narration identify decisions, results or exceptions.
   In both demos the blue Pip is the personal assistant for questions and Canvas edits.
   During automatic playback, the black sample cursor has no avatar. Each cursor accelerates
-  from rest, presses on arrival and leaves one short ring at the release point. Apply the action
-  before pausing to read its result, then move to the next target.
+  from rest. While the sample cursor travels, a compact bubble follows its visible tip without
+  text. Show the instruction at rest and keep it clear of the active sheet row. Click midway
+  through the stationary interval and leave one short ring at the release point. The second
+  half of the interval lets the viewer inspect the result before moving to the next target.
   A drag holds from pickup to drop. Typing emits no extra clicks. Respect reduced motion
   and playback speed. Visual effects never advance the recording or authorize an action.
   The HD-008 practice
