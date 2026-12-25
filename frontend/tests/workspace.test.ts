@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {expected,fresh,next,transition,valid,type Command,type Plan,type Source,type State} from '../src/features/studio/recorder/workspace/model'
+import {expected,fresh,next,startDemo,transition,valid,type Command,type Plan,type Source,type State} from '../src/features/studio/recorder/workspace/model'
 
 const source:Source={source:'test',revision:'one',orders:[
   {invoice:'A-1',code:'PO-1',request:'R1',vendor:'V',amount:3000,billed:3000},
@@ -22,6 +22,36 @@ function verify(s:State,revision='one'){
   return transition(s,{kind:'checked',value:{row:expected(s),revision,program:'verified',fingerprint:'receipt'}})
 }
 describe('Workspace actor and recording',()=>{
+  it('keeps both demo rounds view-only, then opens the checked workbook for editing',()=>{
+    const start=startDemo(source)
+    const handoff=verify(finish(start))
+    expect(next(handoff)).toBe('another')
+    expect(handoff.control).toBe('pause')
+    expect(advance(handoff)).toBe(handoff)
+    expect(transition(handoff,{kind:'reset'})).toMatchObject({demo:'watching',round:'lesson',rows:[],steps:[]})
+    const preparing=run(handoff,'another')
+    expect(preparing).toMatchObject({control:'play',round:'replay',status:'planning'})
+    const replay=planned(preparing)
+    const checking=finish(replay)
+    const edit={kind:'work',tab:'main',change:{type:'cells',sheet:'ledger',values:{A4:'Free'}}} as const
+    for(const s of [start,handoff,preparing,replay,checking]){
+      expect(run(s,'sheets')).toBe(s)
+      if(s!==handoff)expect(run(s,'another')).toBe(s)
+      expect(transition(s,edit)).toBe(s)
+      expect(transition(s,{kind:'control',value:'pause'})).toBe(s)
+      expect(transition(s,{kind:'guide',enabled:false})).toBe(s)
+    }
+    const offline=transition(checking,{kind:'error',reason:'network'})
+    expect(offline).toMatchObject({demo:'watching',status:'blocked'})
+    expect(transition(offline,edit)).toBe(offline)
+    const free=verify(transition(offline,{kind:'retry'}))
+    expect(free).toMatchObject({demo:'complete',guide:true,control:'manual',app:'sheets'})
+    expect(free.rows).toHaveLength(2)
+    expect(transition(free,edit).work.ledger).toMatchObject({A2:'A-1',A3:'B-2',A4:'Free'})
+    expect(run(free,'database')).toMatchObject({app:'database',entries:free.entries})
+    expect(transition(free,{kind:'reset'})).toMatchObject({demo:'watching',control:'play',rows:[]})
+    expect(transition(free,{kind:'start',round:'challenge',message:source.orders[0]}).demo).toBeUndefined()
+  })
   it('binds data to fields and repeats manual order and chosen formula',()=>{
     let lesson=run(fresh(source),'read')
     for(const op of ['billed','search','lookup','price','amount','forward','reverse','po','invoice','save'] as const){

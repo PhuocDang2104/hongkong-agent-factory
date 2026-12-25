@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleStop, LoaderCircle, Mic, Square, Volume2, X } from 'lucide-react'
+import { Check, LoaderCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { request } from '../flow'
 import { audioBytes, canSpeak, waveBlob } from './media'
 import { clock } from './contracts'
 import { microphone, MAX_VOICE, type Microphone } from './microphone'
+import { VoiceWaveform } from './VoiceWaveform'
+import './dictation.css'
 
 function useAudioTask() {
   const current=useRef<AbortController|undefined>(undefined)
@@ -63,7 +65,7 @@ export function ReadAloud({text,disabled=false}:{text:string;disabled?:boolean})
 export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:string)=>void}) {
   const {t,language}=useLanguage()
   const [asking,ask]=useState(false)
-  const [on,toggle]=useState(false)
+  const [recording,record]=useState<Microphone>()
   const [clip,save]=useState<Blob>()
   const [transcript,edit]=useState<string>()
   const [options,choose]=useState<string[]>([])
@@ -79,10 +81,10 @@ export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:strin
     generation.current++
     rec.current?.stop(true)
     rec.current=undefined
-    window.clearInterval(timer.current)
+    window.clearTimeout(timer.current)
   }
   function clear() {
-    release();task.cancel();toggle(false);ask(false);save(undefined);time(0);edit(undefined);check(false);choose([])
+    release();task.cancel();record(undefined);ask(false);save(undefined);time(0);edit(undefined);check(false);choose([])
   }
   useEffect(()=>{
     window.addEventListener('pagehide',clear)
@@ -100,22 +102,24 @@ export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:strin
     const token=generation.current
     ask(true)
     try {
-      const fail=()=>{clear();task.fail(true)}
+      const fail=()=>{if(token===generation.current){clear();task.fail(true)}}
       const device=await microphone(()=>token!==generation.current,blob=>{
         if(token!==generation.current)return
-        window.clearInterval(timer.current)
+        window.clearTimeout(timer.current)
         rec.current=undefined
-        toggle(false);save(blob)
+        record(undefined);save(blob)
       },fail)
       if(!device||token!==generation.current){device?.stop(true);return}
       rec.current=device
-      toggle(true);ask(false)
+      record(device);ask(false)
       const start=performance.now()
-      timer.current=window.setInterval(()=>{
-        const ms=performance.now()-start
+      function tick(){
+        const ms=Math.min(performance.now()-start,MAX_VOICE*1000)
         time(ms)
         if(ms>=MAX_VOICE*1000)rec.current?.stop()
-      },240)
+        else timer.current=window.setTimeout(tick,1000-ms%1000)
+      }
+      tick()
     }catch {
       if(token===generation.current){clear();task.fail(true)}
     }
@@ -135,18 +139,29 @@ export function Dictation({disabled,insert}:{disabled:boolean;insert:(text:strin
     })
   }
   if(!canSpeak()) return null
+  const discard=t('Hủy ghi âm','Discard voice note')
+  const limit=t(`Ghi tối đa ${MAX_VOICE} giây để xem lại trước khi gửi`,`Record up to ${MAX_VOICE} seconds for review`)
+  if(recording||asking)return <div className="lr-dictation lr-listening"
+    onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();clear()}}}>
+    {recording?<VoiceWaveform device={recording}/>:<div className="lr-wave" role="status">
+      {t('Đang chờ quyền mic…','Waiting for microphone…')}</div>}
+    <div className="lr-voice-time" data-active={!!recording} data-ending={elapsed>=(MAX_VOICE-5)*1000}>
+      {recording&&<span role="status">{t('Đang ghi âm','Recording audio')}</span>}
+      <span role="timer" title={limit}>{clock(elapsed)} <span>/ {clock(MAX_VOICE*1000)}</span></span>
+    </div>
+    <button type="button" className="lr-discard" autoFocus={asking} aria-label={discard} title={discard} onClick={clear}><X/></button>
+    {recording&&<button type="button" className="lr-finish" autoFocus aria-label={t('Dừng ghi âm','Stop microphone')}
+      title={t('Dừng để nghe lại','Stop and review')} onClick={()=>recording.stop()}><Check/></button>}
+  </div>
   return <div className="lr-dictation">
-    {!clip&&!asking&&<button type="button" className={'lr-icon'+(on?' lr-recording':'')} disabled={disabled}
-      aria-label={on?t('Dừng ghi âm','Stop microphone'):t('Ghi âm câu trả lời','Record a voice note')}
-      title={t('Ghi tối đa 25 giây để xem lại trước khi gửi','Record up to 25 seconds for review')}
-      onClick={()=>on?rec.current?.stop():void start()}>{on?<CircleStop/>:<Mic/>}</button>}
-    {(clip||asking||on||task.failed)&&<div className="lr-mic-review">
-      <button type="button" className="lr-icon" aria-label={t('Hủy ghi âm','Discard voice note')} onClick={clear}><X/></button>
+    {!clip&&<button type="button" className="lr-icon" disabled={disabled}
+      aria-label={t('Ghi âm câu trả lời','Record a voice note')} title={limit}
+      onClick={()=>void start()}><Mic/></button>}
+    {(clip||task.failed)&&<div className="lr-mic-review">
+      <button type="button" className="lr-icon" aria-label={discard} onClick={clear}><X/></button>
       {task.failed?<p role="alert">{t('Chưa nhận được giọng nói. Kiểm tra mic hoặc nhập bằng bàn phím nhé.',
         'Could not read your voice. Check the microphone or type instead.')}</p>
-        :asking?<span>{t('Đang chờ quyền mic…','Waiting for microphone…')}</span>
-        :on?<span className="lr-hot" role="status">{t('Đang ghi âm','Recording audio')} · {clock(elapsed)} / 00:25</span>
-        :<><audio src={url} controls/>
+        :<><audio src={url||undefined} controls/>
           {transcript===undefined?<><button type="button" onClick={transcribe} disabled={task.working}>
             {task.working?t('Đang chép…','Transcribing…'):t('Gửi OpenAI để chép lời','Transcribe with OpenAI')}</button>
             <small>{t('Câu có số có thể được OpenAI nghe lại lần hai. Bạn kiểm tra lời trước khi gửi.',

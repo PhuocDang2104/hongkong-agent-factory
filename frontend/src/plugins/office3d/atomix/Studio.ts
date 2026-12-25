@@ -19,7 +19,7 @@ export type Quality = 'auto' | 'enhanced' | 'standard'
 type Mode = {
   quality: Quality
   view: View
-  arrival?: boolean
+  arrival?: number
   lobby: boolean
   selected: string
   preview: boolean
@@ -39,6 +39,8 @@ const rad = Math.PI / 180
 const home: Pose = { x: 0, z: 0, span: 48.5, yaw: -14, tilt: 36 }
 const clamp = T.MathUtils.clamp
 const lerp = T.MathUtils.lerp
+const canArrive = (mode: Mode) =>
+  !!mode.arrival && mode.motion && mode.view === 'library' && !mode.selected && !mode.preview
 
 function framed(key: string): Pose {
   const rack = racks.find(r => r.id === key)
@@ -151,7 +153,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
 
   let mode = { ...initial }
   // The workspace already belongs to Agents. Only its first camera shot is outside.
-  let arriving = !!initial.arrival && initial.motion && initial.view === 'library' && !initial.selected
+  let arriving = false
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   const regions = seats.map(
@@ -205,8 +207,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const indexOf = new Map(seats.map((s, i) => [s.id, i]))
   // Store the last painted camera so reversing a flight starts at the current position.
   const aim = new T.Vector3()
-  let cutaway = arriving || mode.view === 'building' ? 0 : 1
-  let deck = !arriving && mode.view === 'library' ? 1 : 0
+  let cutaway = mode.view === 'building' ? 0 : 1
+  let deck = mode.view === 'library' ? 1 : 0
   function departure(next: View) {
     return {
       eye: camera.position.clone(),
@@ -238,14 +240,21 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     fog.near = lerp(flight.near, fog.near, progress)
     fog.far = lerp(flight.far, fog.far, progress)
   }
-  let intro = arriving || (initial.motion && initial.view === 'building' && !initial.lobby)
-  let introTime = arriving ? entranceHold - 0.28 : 0,
+  let intro = initial.motion && initial.view === 'building' && !initial.lobby
+  let introTime = 0,
     orbitTime = 0,
     resumeAfter = 0
   let previousFrame = 0,
     sceneSeconds = 0,
     painted = false,
     revealed = false
+  function startArrival() {
+    arriving = intro = true
+    introTime = entranceHold - 0.28
+    previousFrame = 0
+    Object.assign(city, destination)
+  }
+  if (canArrive(initial)) startArrival()
   function firstFrame() {
     if (painted) return
     painted = true
@@ -862,15 +871,16 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   return {
     fit,
     update(next: Mode) {
-      if (arriving && (!next.arrival || !next.motion || next.view !== 'library' || next.selected || next.preview))
-        arriving = intro = false
+      const replay = !!next.arrival && next.arrival !== mode.arrival
+      if (arriving && (replay || !canArrive(next))) arriving = intro = false
       const change = next.view !== mode.view,
         refocus = next.lobby !== mode.lobby,
         focus = next.selected !== mode.selected
-      if (change) flight = next.motion && painted && !next.preview ? departure(next.view) : undefined
-      if (!next.motion || next.preview) flight = undefined
+      if (!next.motion || next.preview || replay) flight = undefined
+      else if (change) flight = painted ? departure(next.view) : undefined
+      else if (mode.arrival && !next.arrival) flight = undefined
       mode = { ...next }
-      if (change || refocus || (focus && mode.view !== 'building')) fit()
+      if (change || refocus || replay || (focus && mode.view !== 'building')) fit()
       if (change || !mode.motion) {
         if (intro) {
           Object.assign(destination, exterior())
@@ -879,8 +889,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         intro = false
         orbitTime = resumeAfter = 0
       }
+      if (replay && canArrive(mode)) startArrival()
       canvas.dataset.settled = 'false'
-      if (change || focus) {
+      if (change || focus || replay) {
         delete host.dataset.rack
         web.shadowMap.needsUpdate = true
       }

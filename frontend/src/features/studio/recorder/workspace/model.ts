@@ -34,7 +34,7 @@ export type State={
   work:Work;guide:boolean;line:number;source:Source;revision:number;epoch:number;control:Control;speed:number;round:Round;status:Status;
   app:App;message:Message;plan?:Plan;steps:Op[];recipe:Op[];entries:Entry[];query:string;
   cells:Partial<Record<Field,string>>;rows:(Verified&{line:number;entries:Entry[];steps:Op[]})[];issue?:Issue;
-  previous?:Message;practice:Message[];teaching?:Teaching;agentId?:string
+  previous?:Message;practice:Message[];teaching?:Teaching;agentId?:string;demo?:'watching'|'complete'
 }
 export type Action=
   | {kind:'capture';source:Source}
@@ -69,6 +69,9 @@ export const fresh=(source:Source):State=>{
   return {work:{...blankWork(),sheet:'ledger'},guide:true,line:2,source,practice,app:'messages',epoch:1,revision:0,control:'play',speed:1,round:'lesson',
     status:'working',message:practice[0],steps:[],recipe:[],entries:[],query:'',cells:{},rows:[]}
 }
+export const startDemo=(source:Source):State=>({...fresh(source),demo:'watching'})
+// PA remains available after the demo, without recording or driving free edits.
+export const freeMode=(s:State)=>!s.guide||s.demo==='complete'
 export const sign=(s:State)=>s.steps.find((x):x is Sign=>x==='forward'||x==='reverse')
 export function formula(s:State,op:Sign){
   const i=s.line
@@ -122,7 +125,7 @@ export function ready(s:State,op:Op){
 function begin(s:State,message:Message,round:Round):State{
   const line=emptyRow(s.work.ledger,Math.max(2,(s.rows.at(-1)?.line??1)+1))
   if(line>rowCount)return {...s,status:'blocked',issue:'limit'}
-  return {...s,agentId:round==='teach'||round==='lesson'?undefined:s.agentId,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,order:undefined,editor:false,filter:''}},
+  return {...s,demo:round==='replay'?s.demo:undefined,agentId:round==='teach'||round==='lesson'?undefined:s.agentId,work:{...s.work,thread:'',sheet:'ledger',db:{...s.work.db,table:'orders',ran:undefined,order:undefined,editor:false,filter:''}},
     line,app:'messages',message,previous:s.message,round,epoch:s.epoch+1,
     plan:undefined,status:round==='challenge'||round==='replay'?'planning':'working',control:round==='teach'?'manual':'play',steps:[],entries:[],
     recipe:round==='teach'||round==='lesson'?[]:s.recipe,issue:undefined,query:'',cells:{}}
@@ -207,7 +210,7 @@ export function beginTeaching():State{
 function act(s:State,event:Extract<Action,{kind:'do'}>):State{
   const {op,actor,tab,text}=event
   if(!isApp(op)&&op!=='another'&&!Object.hasOwn(appOf,op))return s
-  if(!s.guide)return isApp(op)&&actor==='user'?{...s,app:op}:s
+  if(freeMode(s))return isApp(op)&&actor==='user'?{...s,app:op}:s
   if(actor!=='user'&&op!==next(s))return s
   if(op==='another'){
     const msg=another(s)
@@ -291,7 +294,7 @@ function reduce(s:State,a:Action):State{
     }
     case 'guide':{
       if(s.status==='checking')return s
-      if(!a.enabled)return {...s,guide:false,plan:undefined,agentId:undefined,teaching:undefined,control:'manual',epoch:s.epoch+1}
+      if(!a.enabled)return {...s,guide:false,demo:undefined,plan:undefined,agentId:undefined,teaching:undefined,control:'manual',epoch:s.epoch+1}
       if(s.guide)return s
       if(s.source.revision==='local'&&!a.source)return s
       const base=a.source?{...fresh(a.source),work:s.work,app:s.app,epoch:s.epoch}:s
@@ -303,7 +306,7 @@ function reduce(s:State,a:Action):State{
         status:'working',steps:[],entries:[],recipe:[],cells:{},query:'',round:'lesson'}
     }
     case 'reset':{
-      const clean=fresh(s.source)
+      const clean=startDemo(s.source)
       return {...clean,epoch:s.epoch+1,speed:s.speed,work:{...s.work,ledger:{},sheet:'ledger',thread:'',db:clean.work.db}}
     }
     case 'start':return valid(a.message)&&s.status!=='checking'?begin({...s,teaching:undefined,guide:true},a.message,a.round):s
@@ -344,7 +347,17 @@ function reduce(s:State,a:Action):State{
     default:return s
   }
 }
-export function transition(s:State,a:Action){
+export function transition(s:State,a:Action):State{
+  if(s.demo==='watching'){
+    // Only the viewer can start the second part or replay from the handoff.
+    if(next(s)==='another'){
+      if(a.kind!=='reset'&&!(a.kind==='do'&&a.op==='another'&&a.actor==='user'&&a.tab==='main'))return s
+    }else if(!(a.kind==='do'&&a.actor!=='user')&&!['planned','checked','error','retry'].includes(a.kind))return s
+  }
   const state=reduce(s,a)
+  if(state.demo==='watching'&&a.kind==='checked'&&state.status==='finished'){
+    if(next(state)==='another')return {...state,control:'pause',revision:s.revision+1}
+    return {...state,demo:'complete',control:'manual',epoch:s.epoch+1,revision:s.revision+1}
+  }
   return state===s?s:{...state,revision:s.revision+1}
 }

@@ -2,6 +2,21 @@ import { test, expect } from '@playwright/test'
 import { newQuery, shot } from './session'
 import { randomUUID } from 'node:crypto'
 
+// Stands in for Google's library, so no test contacts Google or uses a real account.
+const googleLibrary = `window.google = { accounts: { id: {
+  initialize(options) { this.options = options },
+  renderButton(element, options) {
+    if (!this.options.client_id.endsWith('.apps.googleusercontent.com') || !this.options.nonce) throw Error('No challenge')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.style.width = options.width + 'px'
+    button.textContent = options.locale === 'vi' ? 'Google mô phỏng' : 'Synthetic Google'
+    button.onclick = () => this.options.callback({ credential: 'synthetic' })
+    element.append(button)
+  }
+} } }`
+const googleScript = 'https://accounts.google.com/gsi/client'
+
 // Never persist browser test data in the shared employee workspace.
 test.beforeEach(async ({page}) => {
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
@@ -18,6 +33,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.route('**/*', (route) =>
     new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
   )
+  await page.route(googleScript, route => route.fulfill({ contentType: 'text/javascript', body: googleLibrary }))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const response = await page.goto(url)
   expect(response?.status()).toBe(200)
@@ -59,8 +75,18 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await expect(page.locator('#password')).toHaveAttribute('type', 'text')
   await page.getByRole('button', { name: 'Hide password' }).press('Enter')
   await expect(page.locator('#password')).toHaveAttribute('type', 'password')
-  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeDisabled()
-  await expect(page.locator('#google-availability')).toHaveText('Coming soon')
+  const google = page.getByRole('button', { name: 'Synthetic Google' })
+  await expect(google).toBeVisible()
+  await expect(page.locator('#google-placeholder')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/landing/privacy.html')
+  // A 401 also proves that the server could read Google's public keys. Without them it returns 503.
+  const [rejected] = await Promise.all([
+    page.waitForResponse(r => r.url() === url + '/api/v1/studio/google' && r.request().method() === 'POST'),
+    google.click(),
+  ])
+  expect(rejected.status()).toBe(401)
+  await expect(page.getByRole('alert')).toContainText('Google sign-in did not finish')
+  await expect(google).toBeVisible()
   const microsoft = page.getByRole('button', { name: 'Sign in with Microsoft' })
   await expect(microsoft).toBeDisabled()
   await expect(microsoft).toHaveAccessibleDescription('Coming soon')
@@ -112,7 +138,13 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await shot(page, 'public-company-db')
   await page.keyboard.press('Escape')
   await expect(details).toHaveCount(0)
+  await page.getByRole('button', { name: '2D', exact: true }).click()
   await page.getByRole('button', { name: 'ATOMS home', exact: true }).click()
+  await expect(canvas).toBeVisible()
+  await expect(canvas).toHaveAttribute('data-view', 'library')
+  await expect(canvas).toHaveAttribute('data-camera-motion', 'off')
+  await expect(page.getByRole('button', { name: '3D', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
   await expect(canvas).toHaveAttribute('data-view', 'building', { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   await shot(page, 'public-street')
@@ -190,14 +222,25 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(page.getByRole('link',{name:'Skill Recorder',exact:true})).toBeVisible()
   await shot(page,'production-pip-en')
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
+  const composer=page.getByLabel('Message assistant',{exact:true})
+  await composer.fill('Check the next sample invoice')
+  await expect(demo).toHaveAttribute('target','_blank')
+  const popup=page.waitForEvent('popup')
   await demo.press('Enter')
-  await expect(page.getByRole('dialog',{name:'A user demonstrates the task'})).toBeVisible({timeout:20000})
-  await page.keyboard.press('Escape')
-  await expect(page.locator('.wk-intro')).toContainText('HD-001')
-  await shot(page,'production-demo-start')
-  await page.getByRole('button',{name:'Watch example',exact:true}).click()
-  await page.getByRole('link',{name:'Back to assistant'}).click()
-  await expect(demo).toBeVisible({timeout:18000})
+  const walkthrough=await popup
+  await expect(walkthrough).toHaveURL(production+'/?view=workspace&lang=en')
+  await expect(walkthrough.getByRole('dialog',{name:'A user demonstrates the task'})).toBeVisible({timeout:20000})
+  await walkthrough.keyboard.press('Escape')
+  expect(await walkthrough.evaluate(()=>window.opener===null)).toBe(true)
+  await expect(walkthrough.locator('.wk-intro')).toContainText('HD-001')
+  await shot(walkthrough,'production-demo-start')
+  await walkthrough.getByRole('button',{name:'Watch example',exact:true}).click()
+  await expect(walkthrough.getByRole('link',{name:'Back to assistant'})).toHaveCount(0)
+  await expect(walkthrough.locator('.wk-stage')).toHaveJSProperty('inert',true)
+  await expect(walkthrough.locator('.demo-lock')).toContainText('Explore freely after the demo')
+  await walkthrough.close()
+  await expect(composer).toHaveValue('Check the next sample invoice')
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
   await page.goto(production+'/?view=canvas&from=assistant&lang=en')
   await expect(page.getByLabel('Message Query')).toBeVisible({timeout:15000})
   const canvasOpened=await page.evaluate(()=>performance.timeOrigin)
@@ -299,6 +342,35 @@ test('Studio keeps its navigation through Pip and a practice recording on produc
   await expect(page.locator('.skill-library')).toBeVisible()
 })
 
+test('Pip lets the user retry a blocked demo from the same draft on mobile',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.goto('/?view=assistant&lang=vi&new=1')
+  const demo=page.getByRole('link',{name:'Xem demo',exact:true})
+  await expect(demo).toBeInViewport({ratio:1,timeout:20000})
+  const recorder=page.getByRole('link',{name:'Skill Recorder',exact:true})
+  await expect(recorder).toBeInViewport({ratio:1})
+  await expect(recorder.locator('.pa-open')).toBeVisible()
+  await expect(recorder.locator('.pa-action-copy')).toBeVisible()
+  expect(await page.locator('.pa-desk').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  const input=page.getByLabel('Nhắn trợ lý',{exact:true})
+  await input.fill('Đối soát hóa đơn mẫu')
+  await page.evaluate(()=>{
+    const open=window.open
+    window.open=()=>{window.open=open;return null}
+  })
+  await demo.click()
+  const prompt=page.getByRole('dialog',{name:'Trình duyệt đã chặn tab mới'})
+  await expect(prompt).toBeVisible()
+  await shot(page,'pip-demo-blocked-vi')
+  const popup=page.waitForEvent('popup')
+  await prompt.getByRole('link',{name:'Thử lại'}).click()
+  const walkthrough=await popup
+  await expect(walkthrough).toHaveURL(/\?view=workspace&lang=vi$/)
+  await expect(prompt).not.toBeVisible()
+  await expect(input).toHaveValue('Đối soát hóa đơn mẫu')
+  await walkthrough.close()
+})
+
 test('Public Pip hands only the edited brief to guest Query, once', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
   const unavailable:string[]=[]
@@ -344,4 +416,57 @@ test('Public Pip hands only the edited brief to guest Query, once', async ({page
   await expect(sent).toHaveText([edited])
   expect(new URL(page.url()).searchParams.get('project')).toBe(project)
   expect(unavailable).toEqual([])
+})
+
+test('Google sign-in opens the shared demo workspace under the verified name', async ({ page }) => {
+  const url = new URL(process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route(googleScript, route => route.fulfill({ contentType: 'text/javascript', body: googleLibrary }))
+  // Google's signature is covered by test_google.py. Here a sandbox session replaces the verified response.
+  await page.route('**/api/v1/studio/google', async route => {
+    if (route.request().method() !== 'POST') return route.continue()
+    expect(route.request().postDataJSON()).toEqual({ credential: 'synthetic' })
+    const response = await route.fetch({
+      url: url + '/api/v1/studio/login',
+      postData: JSON.stringify({ username: 'an.tm@acb.example', password: 'vnpt-demo' }),
+    })
+    expect(response.status()).toBe(200)
+    await route.fulfill({ response, json: { username: 'an.tm@acb.example', name: 'Alex Sample' } })
+  })
+  await page.goto(url + '/login?lang=vi')
+  const google = page.locator('#google-button button')
+  await expect(google).toHaveText('Google mô phỏng')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await shot(page, 'google-login-mobile')
+  const fits = () => google.evaluate(el => el.offsetWidth === Math.min(400, el.parentElement!.clientWidth))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect.poll(fits).toBe(true)
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(google).toHaveText('Synthetic Google')
+  await expect(google).toHaveCount(1)
+  await shot(page, 'google-login')
+  await google.press('Enter')
+  await page.waitForURL(/view=agents/, { waitUntil: 'commit' })
+  await page.goto(url + '/?view=settings&lang=en')
+  await expect(page.locator('.account-face')).toHaveAttribute('aria-label', 'Alex Sample')
+  await expect(page.locator('.account-face')).toHaveText('AS')
+  await expect(page.locator('.settings-content')).toContainText('Google · Shared demo workspace of Trần Minh An')
+  await shot(page, 'google-settings')
+  await page.locator('.settings-content').getByRole('button', { name: 'Sign out' }).click()
+  await page.waitForURL(url + '/')
+  expect(await page.evaluate(() => sessionStorage.getItem('atoms.google.name'))).toBeNull()
+  await page.goto(url + '/?view=settings&lang=en')
+  await expect(page.locator('.account-face')).toHaveText('G')
+})
+
+test('sign-in keeps the demo account when Google is unreachable', async ({ page }) => {
+  const url = new URL(process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
+  await page.route(googleScript, route => route.abort())
+  await page.goto(url + '/login?lang=en')
+  await expect(page.locator('#google-availability')).toHaveText('Unavailable')
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled()
+  await page.goto(url + '/landing/privacy.html')
+  await expect(page.getByRole('heading', { name: 'Quyền riêng tư' })).toBeVisible()
 })

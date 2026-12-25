@@ -4,6 +4,9 @@ secrets:
 services:
   api:
     secrets: [editor]
+    # Public web client ID. Google sign-in has no client secret.
+    environment:
+      ATOMS_GOOGLE_CLIENT_ID: 996565746848-i42poj752vsmvduu1mh5s3r471u09m23.apps.googleusercontent.com
   web:
     networks: [office, proxy]
     ports: ["127.0.0.1:8103:8080"]

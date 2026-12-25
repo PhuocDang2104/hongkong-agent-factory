@@ -130,11 +130,13 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     {!hub&&<div className="sol-heading">
       <span className="sol-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
-      {close&&<>{recorderEnabled&&<a className="sol-home" href={home(language)}
-        title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
+      {close&&view.page!=='workspace'&&<>
+        {recorderEnabled&&<a className="sol-home" href={home(language)}
+          title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
         <button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
-        aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
-        <button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button></>}
+          aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
+      </>}
+      {close&&<button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button>}
     </div>}
     {(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat}/>}
     <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>

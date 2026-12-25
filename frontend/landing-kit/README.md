@@ -28,7 +28,7 @@ Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwri
 
 Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) nạp tour tại trang chủ và form đăng nhập tại `/login`. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
 
-Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Bấm **Sign in** để vào Factory. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. Hai nút Google và Microsoft đều hiển thị “Sắp có” và chưa cho phép đăng nhập.
+Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Bấm **Sign in** để vào Factory. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. [google.ts](google.ts) hỏi máy chủ rồi mới tải nút của Google. Khi máy chủ chưa bật hoặc Google không tải được, nút giữ trạng thái khóa. Nút Microsoft hiển thị “Sắp có”.
 
 ## Xem riêng và đóng gói
 

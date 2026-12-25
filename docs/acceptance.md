@@ -1,6 +1,53 @@
 # Nghiệm thu ATOMS
 
-## Factory tạo agent đối soát cho Workspace · QA ngày 25/12/2026
+## Đăng nhập bằng Google · Kiểm tra trước phát hành 25/12/2026
+
+- Trang `/login` dùng nút của Google. Máy chủ kiểm chữ ký, đơn vị phát hành, client, hạn dùng và mã chống dùng lại của từng trình duyệt, rồi cấp phiên cho workspace demo dùng chung của Trần Minh An. Không lưu mã Google, tên hay email. Tên chỉ hiện trong tab đang mở. Xem [hợp đồng](../contracts/atomix.md#google-sign-in).
+- Trên `phuoc-web-vm`, trong container tách biệt với bản đang phục vụ, 123 bài API, Ruff, ESLint, Vitest, TypeScript và build đều đạt. Web, API và PostgreSQL dựng từ cùng Dockerfile của bản public, chạy sau HTTPS nội bộ với tên miền thật, không mở cổng ra máy chủ.
+- Bộ `public-office.spec.ts` đạt 3/3. Đã kiểm tra màn hình 320 và 1280 px, hai ngôn ngữ, bàn phím, hiển thị tên, đăng xuất và trường hợp Google không tải được. Token giả nhận mã 401, xác nhận API đọc được khóa công khai của Google. Các bài dùng nút và danh tính mô phỏng, không đăng nhập tài khoản thật.
+- Bốn bộ `shared`, `bfsi`, `atoms` và `acb` đạt 34 bài trên cùng bản dựng. Một bài chỉ dành cho bản riêng tự bỏ qua, các bài về triển khai riêng không chạy ở lượt này.
+- Chính sách nội dung chỉ mở cho Google ở `/login` của bản public. Trang chủ và Factory giữ nguyên.
+
+## Pip và demo hai phần · Kiểm tra local 25/12/2026
+
+- Đã kiểm tra tiêu đề mở đầu bằng tiếng Anh và tiếng Việt ở 16 độ rộng từ 320 đến 1440 px trên Chrome. Tiêu đề tiếng Anh nằm trên một dòng ở các cỡ màn hình từ 480 px đã thử. Ở cỡ nhỏ hơn, cụm “the task” nằm cùng dòng.
+- Pip bay ngẫu nhiên phía trên lời chào, thỉnh thoảng đi bộ, đứng nhìn quanh hoặc đáp xuống ngủ. Pip không đuổi theo chuột. Khi ngủ, Pip nhắm mắt và thở nhẹ cho đến khi người xem rê chuột vào hoặc chạm trực tiếp. Đã để yên hơn 17 giây, nhấn ngoài Pip, chuyển tiêu điểm bằng Tab và thử đánh thức bằng chuột và chạm mô phỏng.
+- Workspace khóa các ứng dụng trong lúc demo chạy. Sau lượt làm mẫu, ATOMS chờ người xem chọn **Bắt đầu** trước khi yêu cầu kế hoạch. Đã thử đợi qua thời gian tự chuyển cũ, nhấn Escape, chọn **Xem lại từ đầu** và chạy tiếp phần 2. Nếu không nhận được kế hoạch, demo dừng và cho thử lại.
+- Sau khi kiểm tra cả hai hóa đơn, Workspace mở quyền chỉnh sửa ngay trên bảng kết quả. PA tự bật và không có công tắc. Đã thử mở trợ lý, kiểm tra chênh lệch +80.000 VND ở E3, sửa ô A4, đổi qua ba tab, xem lại kết quả rồi khởi động lại demo. Nút xem lại trong chế độ tự do có bước xác nhận để tránh xóa nhầm các ô đã sửa.
+- Đã chạy trên Chrome với dữ liệu mẫu và phản hồi lập kế hoạch, kiểm tra được mô phỏng riêng trong bản HTML ngoại tuyến. Đã thử tiếng Việt và tiếng Anh, nền sáng và tối, độ rộng 320, 390, 1280 và 1440 px. Chưa thử với dịch vụ thật hoặc triển khai lên máy chủ.
+
+## Ghi âm trong Pip · Kiểm tra local 25/12/2026
+
+- Khi bật mic, sóng âm chạy theo âm lượng và trở về đường chấm khi im lặng. Đồng hồ luôn hiện thời gian đã ghi và giới hạn 25 giây. Trong 5 giây cuối, thời gian đã ghi chuyển sang màu đỏ. Khi bật giảm chuyển động, các cột đã vẽ đứng yên.
+- Dùng mic giả lập trên Chrome với tiếng Việt và tiếng Anh, giao diện sáng và tối ở độ rộng 320, 390 và 1440 px. Đã thử hủy bằng nút và Escape, giữ bản nháp, từ chối quyền mic, dừng để nghe lại, tự dừng ở giới hạn và ghi qua MediaRecorder. Không gửi âm thanh trước khi chọn chép lời. Kiểm tra bước chỉnh lời bằng phản hồi mô phỏng.
+- Build cấu hình public, TypeScript, ESLint trên các tệp đã sửa trong frontend và 289 kiểm thử Vitest đều đạt. Chưa kiểm tra trên máy chủ dự án.
+
+## Thanh điều khiển demo Workspace · Bản xem thử local
+
+- Tiêu đề khung trợ lý trong Workspace chỉ giữ nút đóng. Người xem đổi ngôn ngữ trên thanh tab của Workspace.
+- Đã bỏ nút **Assistant** và vạch ngăn trên thanh tab của demo. Vẫn có thể bấm biểu tượng dấu hỏi để hỏi về bước đang xem. Đóng tab demo để quay về cuộc trò chuyện ban đầu.
+- Thanh demo giữ tiến độ, nút phát hoặc tạm dừng và menu **…**. Menu chứa **Thử thách PA**, **Tự ghi**, **Bản ghi** và **Tắt PA**. Khi tắt hướng dẫn, **Bật PA** hiện ngay trên thanh.
+- Đã kiểm tra giao diện tiếng Anh và tiếng Việt trong Chrome với dữ liệu mẫu ở các chiều rộng 320, 390, 720, 1280 và 1440 px, gồm cả nền tối và giảm chuyển động. Phím cách trên nút **…** mở menu mà không đổi trạng thái phát. Escape đóng hộp thoại và trả tiêu điểm về nút **…**. Đã kiểm tra phát ở tốc độ 4×, số thao tác, xem lại từ đầu và bật lại PA.
+- TypeScript và ESLint trên các thành phần đã sửa đều đạt. Bản xem thử chỉ cấp danh sách đơn mua mẫu. Chưa kiểm tra dịch vụ xác minh hóa đơn, lập kế hoạch PA hoặc thuyết minh trên máy chủ.
+
+## Pip và demo đối soát hóa đơn · Kiểm tra giao diện 25/12/2026
+
+- Trong Studio công khai, **Xem demo** mở Workspace ở tab mới và giữ bản nháp tại Pip. Khi trình duyệt chặn tab, hộp thoại hướng dẫn cấp quyền và cho thử lại. Thẻ **Skill Recorder** có hình minh họa, mô tả và nút **Mở công cụ** ngay dưới demo. Người dùng vẫn ở trong Studio khi mở công cụ.
+- Đã xem bản mẫu HTML riêng ở hai ngôn ngữ, nền sáng và tối, chiều rộng từ 320 đến 1280 px. Với trang đích mô phỏng, Enter mở tab đúng địa chỉ, giữ nội dung đang nhập và **Thử lại** dùng được liên kết trình duyệt khi chặn `window.open`.
+- TypeScript và ESLint đạt trên phần mã đã sửa. Đã cập nhật `tests/e2e/public-office.spec.ts` để kiểm tra quay lại từ tab demo và xử lý khi tab bị chặn. Chưa chạy bộ kiểm thử tích hợp trên VM vì máy làm việc thiếu khóa máy chủ SSH đã xác minh.
+
+## Logo ACB trong Agents · Kiểm tra local 25/12/2026
+
+- Nút mở dữ liệu và tiêu đề hộp thoại dùng chung [logo SVG từ trang chủ ACB](https://acb.com.vn/images/logo.svg), lưu trong `frontend/src/features/studio/logos/acb.svg`.
+- Đã xem bản tiếng Anh trên máy tính và bản tiếng Việt ở 390 × 844 với dữ liệu mô phỏng. Cả hai vị trí đều hiển thị đủ chữ ACB và chấm xanh trong chữ C. Trên máy tính, Enter mở hộp thoại và Escape trả tiêu điểm về nút. Chưa chạy bộ kiểm thử trên máy chủ.
+
+## Logo ATOMS trong Factory · Kiểm tra local 25/12/2026
+
+- Bấm logo từ Agents 3D, Agents 2D, Skills, Archive hoặc workflow Agentic AI signals. Camera hiển thị sảnh, lùi ra toàn cảnh tòa nhà rồi bay vào tầng Agents 3D. Hai bàn agent mẫu hiện lại mà không cần bấm vào tòa nhà.
+- Đã thử bấm lại giữa chuyến bay, chuyển trang giữa chừng và dùng phím Enter trên logo tiếng Việt sau hiệu ứng đăng nhập. Nút Agents vẫn vào thẳng tầng làm việc. Khi bật Giảm chuyển động, logo đưa thẳng về Agents 3D.
+- Kiểm tra trên trình duyệt với dữ liệu mô phỏng ở khung rộng và hẹp. TypeScript và ESLint trên hai tệp giao diện đều đạt. Chưa chạy bộ kiểm thử trên máy chủ.
+
+## Factory tạo agent đối soát cho Workspace · QA trước khi gộp demo hai phần, 25/12/2026
 
 Nhánh `codex/factory-workspace-replay` tách từ `main` tại `7178735`. Bài kiểm chứng dùng dữ liệu giả lập trên `phuoc-web-vm`, qua `scripts/vnpt-gcp`. Các bản xem thử chạy trong mạng nội bộ, không mở cổng và không phát hành lên production hay 8104.
 
@@ -24,10 +71,9 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 
 * [Bài thử trên trình duyệt](../tests/e2e/recording-query.spec.ts) ghi thao tác tính `billed - amount` trên bảng orders, phân tích thật qua Recorder, mở dự án Query theo mã bản nháp và duyệt đến APPLIED. Query nhận các bước đã kiểm tra từ bản nháp qua `learn/submit`. Bản ghi sử dụng graph dựng agent chung với Enterprise và checkpoint trong phiên. Dữ liệu video không đi vào lịch sử dự án. Bài hướng dẫn hóa đơn cũ cũng dùng phép tính từ Factory, kèm điều kiện nghiệm thu DC-04.
 * Trong bản build public qua HTTPS nội bộ, dự án Recorder tạo tác vụ `9fb116c2-0926-4b30-875f-f378f71e68d0`. Chọn **Chạy trong Workspace** rồi nhập TEST-92, PO-009 và 79.350.000 ₫. Lượt chạy `27a4712300ae45f7ae0311cf2b24c3bd` dùng bản `d19d10af` và trả −650.000 ₫ với PO 80.000.000 ₫. Mã lượt chạy trên yêu cầu ghi khớp mã lúc chạy và mã nội dung khớp bản phát hành.
-* Workspace hỗ trợ phát lại thao tác đối soát đầy đủ với hai chiều trừ. Các thao tác bảng khác, kể cả lọc bớt dòng, vẫn chạy trong bảng thử của Query. Nút **Xem demo** dùng bản chuẩn bị sẵn. HD-001 khớp, HD-008 lệch +80.000 ₫. Trong một lượt Chromium không bấm chuột, 12 thao tác trúng mục tiêu, Pip bắt đầu sau 1,058 giây kể từ lúc chuyển lượt, cả hai phần mất 67,192 giây. Đây là số đo một lượt, không phải phân vị độ trễ.
+* Workspace hỗ trợ phát lại thao tác đối soát đầy đủ với hai chiều trừ. Các thao tác bảng khác, kể cả lọc bớt dòng, vẫn chạy trong bảng thử của Query. Trước khi gộp với `main`, nút **Xem demo** dùng bản chuẩn bị sẵn và tự chuyển lượt. HD-001 khớp, HD-008 lệch +80.000 ₫. Trong một lượt Chromium không bấm chuột, 12 thao tác trúng mục tiêu, Pip bắt đầu sau 1,058 giây kể từ lúc chuyển lượt, cả hai phần mất 67,192 giây. Đây là số đo một lượt, không phải phân vị độ trễ.
 * Video mẫu “Chênh lệch theo lô” được gửi vào Recorder chỉ với 12 khung hình. GPT-6.2 Sol đọc được phép tính `amount - declared`, lọc `delta != 0` và lấy hai cột `code, delta`. Query qua đủ các bước duyệt, chạy dữ liệu đã đổi và trả cùng biên nhận khi thử lại. Đã kiểm tra thêm giao diện mobile tiếng Anh với tùy chọn giảm chuyển động. Ảnh nằm trong thư mục `video/` cạnh `public/`.
 * Ruff và 302 kiểm thử backend đạt, TypeScript, ESLint và 289 kiểm thử frontend đạt. Playwright đã kiểm tra điều hướng public, PA chuyển yêu cầu sang Query, bản ghi qua Query, demo không cần bấm, tiếp quản và phát lại trên ba tab. Ảnh và kết quả dựng lại nằm trong `evidence/replay-query/015833b7795a8fe94fc336b381394e8d0140ae1b990fec8dfac2017a6e953f3c/` trên VM. Bản public này được kiểm tra trước khi thêm nhãn các nút và mục chọn mẫu riêng cho Enterprise. Các thay đổi giao diện Enterprise đã được kiểm tra kiểu dữ liệu và kiểm thử frontend. Thư mục `public/` có `query-recording.png`, `query-approved.png`, `query-workspace.png` và `workspace-finish.png`.
-
 ## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
 
 - GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
@@ -54,6 +100,10 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 - **Mốc triển khai.** `89050f2` bổ sung kỹ năng và qua 294 bài Sovereign trên VM. `4a40c1d` cập nhật giao diện, kiểm thử và giữ các thay đổi mới của nhóm trên Canvas. Kết quả kiểm tra web công khai ở mốc này là 51 đạt, 1 bài nội bộ được bỏ qua.
 - **Bản ứng dụng cuối.** `91d24d1` được CI chấp nhận ngày 25/12/2026 lúc 01:03 ICT. 109 bài API và 289 bài frontend đạt. Playwright công khai đạt 51, bỏ qua 1 bài chỉ dành cho triển khai nội bộ. Bộ kiểm tra Supplier Status Tracker đạt 50/50 ở cả logic và UI. Các bộ này có phần giao nhau, không cộng thành một tổng chung.
 - **Kiểm tra bổ sung.** Chạy lại hai kịch bản có mô hình thật trên phiên bản cuối, cả hai đạt. Ca cấu hình bổ sung xác nhận chỉ chạy thủ công, không hiển thị lịch hoặc tải gói nhập tay và mở được ô nhận dữ liệu từ chi tiết agent. Production và Studio Test cùng chạy cây `bf66829257dbefb8eb8bea3f8130d56ad279a4cb`. Sau đồng bộ, trang đăng nhập hai bên trả 200, workspace chưa đăng nhập trả 401. Các bài có gọi mô hình được chạy trên production trong sandbox tách biệt.
+
+## Lưới chấm workflow · 25/12/2026
+
+- Đổi màu chấm nền sáng từ `#a4a8b2` sang `#cccfd6` trên nền `#efeff2`. Đã đối chiếu thay đổi CSS và kiểm tra `git diff --check`. Kích thước, khoảng cách và màu chấm nền tối giữ nguyên. Chưa kiểm tra giao diện trên VM vì máy làm việc thiếu khóa máy chủ SSH đã xác minh.
 
 ## Lưới chấm workflow · Kiểm tra local 24/12/2026
 

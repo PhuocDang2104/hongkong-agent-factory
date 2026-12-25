@@ -1,4 +1,5 @@
 import os
+import re
 from urllib.parse import urlsplit
 
 from .settings import Settings, database_url, secret
@@ -110,6 +111,17 @@ def shared_studio(engine):
     from .adapters.models.supplier import OpenAISupplier
     from .adapters.sql.studio import PgStudio
     return PgStudio(engine, OpenAISupplier())
+
+
+def google_sign_in():
+    """Only the public site sets a client ID. Other installations keep Google off."""
+    client_id = os.environ.get("ATOMS_GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        return None
+    if not re.fullmatch(r"[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com", client_id):
+        raise ValueError("Invalid ATOMS_GOOGLE_CLIENT_ID")
+    from .adapters.identity.google import GoogleIdentity
+    return GoogleIdentity(client_id)
 
 
 def studio_generation():

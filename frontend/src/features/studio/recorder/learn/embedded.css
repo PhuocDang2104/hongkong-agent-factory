@@ -152,7 +152,7 @@
 .studio .lr-assistant .sol-welcome button svg { color: var(--sub); width: 15px; height: 15px }
 .studio .lr-assistant .sol-chat .sol-welcome button:hover { background: var(--surface2) }
 .studio .lr-assistant .sol-chat .sol-controls button,
-.studio .lr-assistant .sol-chat .lr-dictation button,
+.studio .lr-assistant .sol-chat .lr-dictation:not(.lr-listening) button,
 .studio .lr-assistant .sol-chat .sol-link { color: var(--sub); background: transparent; border: 0 }
 .studio .lr-assistant .sol-chat form { border-color: var(--grip); border-radius: 16px }
 .studio .lr-assistant .sol-chat form:focus-within { border-color: var(--ink); box-shadow: none }

@@ -63,7 +63,7 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 
 ## PA và Skill Recorder công khai
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên cạnh **Watch demo**. Skill Recorder giữ thanh điều hướng của Studio. **Xem demo** mở Workspace đối soát hóa đơn toàn màn hình. Sau khi người dùng làm mẫu, Pip đối soát HD-008 và cho thử dữ liệu mới. Nút **Trợ lý** quay lại PA. Để tạo dự án, mô tả yêu cầu trong PA và chọn **Gửi sang Query**.
+[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. **Xem demo** mở Workspace đối soát hóa đơn trong tab mới. Nếu trình duyệt chặn tab, cho phép trang mở cửa sổ bật lên rồi chọn **Thử lại**. Sau khi người dùng làm mẫu, Pip đối soát HD-008 và cho thử dữ liệu mới. Đóng tab demo để quay lại Pip. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên dưới demo để ghi thao tác ngay trong Studio. Để tạo dự án, mô tả yêu cầu trong PA và chọn **Gửi sang Query**.
 
 [Bản demo](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và production dùng chung dịch vụ PA. Nginx kiểm tra đúng origin của từng tên miền khi nhận POST và kết nối WebSocket. Gói tiện ích tải từ trang nào chỉ có quyền trên tên miền của trang đó. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
 
@@ -71,6 +71,15 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 - `bash scripts/vnpt-gcp build` kiểm tra model secret có sẵn, dùng container tạm không có mạng để đọc ấn bản đồ thị mô phỏng, rồi lưu bản chiếu vào `deploy/pa/<tree>/catalog.json` cùng bản sao các clip. Giữ thư mục và image PA của cả bản hiện tại lẫn bản trước để có thể khôi phục. Lần phát hành mới lấy lại dữ liệu từ đồ thị.
 - Dịch vụ `pa_graph` chỉ đọc bản chiếu. Chỉ `recorder` nhận model secret lúc chạy. Không gắn socket Enterprise, tài khoản DB, nguồn API doanh nghiệp hoặc ổ đĩa của stack SSH vào hai dịch vụ. Các phiên nháp hết hạn sau 6 giờ không dùng và mất khi khởi động lại. Giới hạn dùng chung của PA là 120 lượt mỗi giờ, tối đa 3 lượt đồng thời. Bài hóa đơn cũ có giới hạn riêng.
 - `smoke` kiểm tra HTTPS, phân quyền theo origin, gói ZIP và ba clip. Trên VM, chạy thêm `bash scripts/vnpt-gcp pa-check screen` cho chia sẻ màn hình, `invoice` cho thực hành hóa đơn hoặc thay `screen` bằng `chat`, `voice`, `speech`, `video`, `extension`, `invoice-chat` để kiểm thử có dùng model thật. Xem bằng chứng trong `evidence/<tree>/pa-*`.
+
+## Đăng nhập bằng Google
+
+Trang `/login` công khai có nút của Google trên cả hai tên miền. Đăng nhập xong sẽ vào workspace dùng chung của Trần Minh An, giống tài khoản demo. Xem [hợp đồng](../../contracts/atomix.md#google-sign-in) và [quyền riêng tư](https://atoms-vnpt.duckdns.org/landing/privacy.html).
+
+- Client ID công khai nằm trong `infra/deploy/gcp/web.yaml`. Luồng này không có client secret, không xin quyền Gmail hoặc Drive. Client thuộc Google Cloud project `atomix-production`, dùng chung với ATOMIX. Mỗi tên miền phục vụ phải có trong **Authorized JavaScript origins**, không kèm đường dẫn, và để trống redirect URI.
+- API cần ra được `www.googleapis.com` để đọc khóa công khai. Mạng `supplier_out` trong `pa.yaml` đã cho phép. Mã 503 ở `POST /api/v1/studio/google` nghĩa là API chưa đọc được khóa. Mã 401 nghĩa là token sai hoặc đã dùng.
+- Muốn tắt riêng Google, bỏ `ATOMS_GOOGLE_CLIENT_ID` trong `web.yaml` rồi phát hành. Trang đăng nhập tự trở về trạng thái “Sắp có”, tài khoản demo không đổi.
+- Server test, bản riêng và Enterprise không có biến này nên không bật Google.
 
 ## Dữ liệu dùng chung của Studio
 

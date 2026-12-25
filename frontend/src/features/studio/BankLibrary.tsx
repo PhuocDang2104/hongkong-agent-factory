@@ -11,6 +11,7 @@ import { useLanguage } from './language'
 import { clean } from './composer'
 import { vnd, type Bank } from './bank'
 import { recordGroups, type RecordGroup, type RecordRow, type Policy } from './bankRecords'
+import acbLogo from './logos/acb.svg'
 import './bank.css'
 
 const icons = {
@@ -117,12 +118,7 @@ function matches(row: RecordRow, term: string) {
 }
 
 function BankWordmark() {
-  return <svg className="acb-word" viewBox="0 0 260 103" aria-label="ACB" role="img">
-    <path fill="#203f96" fillRule="evenodd" d="M1 97 33 7Q35 2 39 2H58Q62 2 64 7L97 97Q99 100 95 100H79Q76 100 75 97L69 78H29L22 98Q21 100 18 100H4Q0 100 1 97M36 60H62L49 24Z"/>
-    <path fill="#203f96" d="M166 95A51 51 0 1 1 166 7L154 23A32 32 0 1 0 154 79Z"/>
-    <circle fill="#00aeef" cx="132" cy="51" r="13"/>
-    <path fill="#203f96" d="M171 2H222C256 2 263 35 245 47C270 59 262 100 228 100H171V82H225C243 82 243 60 225 60H188V41H221C235 41 235 20 221 20H171Z"/>
-  </svg>
+  return <img className="acb-word" src={acbLogo} alt="ACB" width={135} height={56}/>
 }
 
 export function BankGraph({ bank, onClose }: { bank: Bank, onClose: () => void }) {

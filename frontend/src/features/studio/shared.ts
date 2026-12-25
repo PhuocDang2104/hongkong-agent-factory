@@ -23,6 +23,21 @@ export async function signIn(username: string, password: string) {
   return true
 }
 
+// Undefined means this deployment does not offer Google sign-in.
+export async function googleChallenge() {
+  const res = await fetch(path+'google', {headers, cache:'no-store', signal: AbortSignal.timeout(10000)})
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) return
+  return await res.json() as {clientId:string; nonce:string}
+}
+
+export async function googleSignIn(credential: string) {
+  const res = await fetch(path+'google', {
+    method:'POST', headers, body:JSON.stringify({credential}), signal:AbortSignal.timeout(15000),
+  })
+  if (!res.ok) throw Error('Google sign-in failed')
+  return await res.json() as {username:string; name:string}
+}
+
 function canonical(value: unknown) {
   return JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k => [k,v[k]])) : v)

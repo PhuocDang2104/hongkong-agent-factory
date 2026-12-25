@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const runtime = JSON.parse(readFileSync(join(root, 'runtime.json'), 'utf8'))
 export const files = new Map([['index.html', 'text/html']])
 for (const [key, type] of Object.entries(runtime)) {
-  if (!/^(?:assets\/)?[a-zA-Z0-9-]+[a-zA-Z0-9.-]*\.(js|css|png|svg|woff2|txt)$/.test(key)) {
+  if (!/^(?:assets\/)?[a-zA-Z0-9-]+[a-zA-Z0-9.-]*\.(js|css|html|png|svg|woff2|txt)$/.test(key)) {
     throw new Error('Unexpected landing asset ' + key)
   }
   files.set('landing/' + key, type)

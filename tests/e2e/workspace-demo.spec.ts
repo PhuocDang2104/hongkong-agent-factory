@@ -10,7 +10,8 @@ const tap=async(p:Page,name:string)=>{
     if(!await p.locator('.wk-coach').isVisible())await p.locator('.guide-home').click()
     if(!await p.locator('.guide-actions').isVisible())await p.locator('.guide-toggle').click()
   }
-  if(['Xem lại từ đầu','Thuyết minh bằng OpenAI'].includes(name))await p.locator('.guide-settings summary').click()
+  if(['Xem lại từ đầu','Thuyết minh bằng OpenAI','Thử thách PA','Challenge PA','Tự ghi'].includes(name))
+    await p.locator('.guide-settings summary').click()
   await p.getByRole('button',{name,exact:true}).click()
 }
 const step=(p:Page,name:string)=>p.locator('[data-work="'+name+'"]').click()
@@ -25,18 +26,22 @@ const check='/api/pa/learn/workspace/check'
 const state=(p:Page,attr:string,value:string,timeout=10000)=>
   expect(p.locator('.wk')).toHaveAttribute('data-'+attr,value,{timeout})
 const errors=new WeakMap<Page,string[]>()
-async function open(p:Page,lang='vi',autoplay=false){
+async function open(p:Page,lang='vi',demo=false){
   const failures:string[]=[]
   errors.set(p,failures)
   p.context().on('weberror',e=>failures.push(e.error().message.slice(0,90)))
-  await p.goto('/?view=workspace&lang='+lang)
-  await expect(p.locator('.wk-intro')).toBeVisible({timeout:20000})
-  if(lang==='en')await shot(p,'atoms-intro-mobile')
-  await expect(p.locator('.wk-intro')).toContainText(lang==='vi'?'Người dùng làm mẫu':'A user demonstrates')
-  if(autoplay){
+  await p.goto('/?view=workspace&lang='+lang+(demo?'':'&mode=free&scratch=1'))
+  if(demo){
+    await expect(p.locator('.wk-intro')).toBeVisible({timeout:20000})
+    await expect(p.locator('#walk-access')).toContainText(lang==='vi'?'tự do khám phá':'explore all three apps freely')
     await shot(p,'atoms-intro')
     await expect(p.locator('.wk-intro')).toHaveCount(0,{timeout:15000})
-  }else await tap(p,lang==='vi'?'Xem thao tác mẫu':'Watch example')
+  }else{
+    // Manual controls belong to the optional PA in the editable workspace.
+    await tap(p,lang==='vi'?'Thực hành có hướng dẫn':'Guided practice')
+    await tap(p,lang==='vi'?'Tiếp tục':'Resume')
+    await p.locator('.wk-play').evaluate(el=>(el as HTMLElement).blur())
+  }
   await expect(p.locator('.wk-view .wk-messages')).toBeVisible({timeout:20000})
 }
 test.afterEach(async({page},info)=>{
@@ -98,7 +103,7 @@ test('Guide follows the active control and can be docked without stopping the ru
   await shot(p,'guide-grid')
   await p.setViewportSize({width:390,height:844})
   await expect(captionToggle).toBeInViewport()
-  await expect(p.locator('.wk-challenge')).toBeInViewport({ratio:1})
+  await expect(p.locator('.guide-settings summary')).toBeInViewport({ratio:1})
   await captionToggle.hover()
   await unobstructed()
   await shot(p,'guide-grid-phone')
@@ -129,16 +134,16 @@ test('guide introduction can be held and a provider failure cannot silently auto
   await expect(p).toHaveURL(/view=workspace/)
   await tap(p,'Dừng đếm ngược')
   await expect(p.locator('.wk-intro')).toContainText('Đã dừng tự phát')
-  await expect(p.locator('.wk-buffer')).toBeEmpty()
+  await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
   await tap(p,'Xem thao tác mẫu')
-  await tap(p,'Thử thách PA')
-  await tap(p,'Chạy thử thách')
-  const pip=p.locator('.guide-home .wk-pip')
+  const pip=p.locator('.demo-phase .wk-pip')
   try{
-    await state(p,'state','planning')
+    await expect(p.locator('.wk-handoff')).toBeVisible({timeout:65000})
+    await tap(p,'Bắt đầu')
+    await state(p,'state','planning',65000)
     await expect(pip).toHaveAttribute('data-motion','thinking')
     await expect(pip.locator('.pip-eyes')).toHaveCSS('animation-name','pip-glance')
-    await expect(p.locator('.guide-toggle .wk-pip')).toBeVisible()
+    await expect(p.locator('.demo-speaker .wk-pip')).toBeVisible()
     await shot(p,'pip-thinking')
     await p.emulateMedia({reducedMotion:'reduce'})
     await expect(pip.locator('.pip-body')).toHaveCSS('animation-name','none')
@@ -146,13 +151,13 @@ test('guide introduction can be held and a provider failure cannot silently auto
   }finally{release()}
   await state(p,'state','blocked')
   await expect(pip).toHaveAttribute('data-motion','idle')
-  await expect(p.locator('.wk-caption')).toContainText('kế hoạch hợp lệ')
+  await expect(p.locator('.wk-stopped')).toContainText('kế hoạch hợp lệ')
   await expect(p.locator('.wk-pointer')).toBeHidden()
   await tap(p,'Thử lại')
   await state(p,'state','blocked')
   expect(requested).toBe(2)
-  expect(checks).toBe(0)
-  await expect(p.locator('.wk-tape')).toContainText('0')
+  expect(checks).toBe(1)
+  await expect(p.locator('.wk-unlocked')).toHaveCount(0)
   await shot(p,'atoms-no-model')
 })
 
@@ -201,7 +206,7 @@ test('browser switches tools through its address bar, keyboard, history and tab 
   await expect(p.locator('.wk-tab-slot')).toHaveCount(3)
 })
 
-test('watch two invoices, with no click or permission prompt',async({page:p})=>{
+test('wait for Start before the agent run, then keep PA available for free exploration',async({page:p})=>{
   const receipts: {row:{delta:number};program:string;fingerprint:string}[]=[]
   const calls:string[]=[]
   p.on('response',async r=>{
@@ -213,8 +218,14 @@ test('watch two invoices, with no click or permission prompt',async({page:p})=>{
   await open(p,'vi',true)
   await expect(p.locator('.wk-pip')).toHaveCount(0)
   await expect(p.locator('[data-work=read]')).toHaveAttribute('data-cue','true')
-  const bar=()=>p.locator('.wk-player').evaluate(node=>node.getBoundingClientRect().top)
+  const bar=()=>p.locator('.wk-demo').evaluate(node=>node.getBoundingClientRect().top)
   const startTop=await bar()
+  await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
+  await expect(p.locator('.wk-play,.guide-actions,.guide-settings')).toHaveCount(0)
+  await p.locator('[data-work=sheets]').click({force:true})
+  await p.keyboard.press('Space')
+  await state(p,'active','messages')
+  await state(p,'control','play')
   const events=await p.evaluateHandle(()=>{
     const hits:{step:string;ms:number;onTarget:boolean;caption:boolean}[]=[]
     document.addEventListener('click',e=>{
@@ -234,11 +245,17 @@ test('watch two invoices, with no click or permission prompt',async({page:p})=>{
   expect(Math.abs(await bar()-startTop)).toBeLessThan(4)
   await expect(saved(p,'HD-001')).toContainText('Khớp',{timeout:55000})
   await expect(p.locator('[data-handoff=true]')).toContainText('Đến lượt ATOMS')
-  await expect(p.locator('.guide-toggle .wk-pip')).toHaveAttribute('data-motion','idle')
-  const handoffCard=await p.locator('[data-handoff=true] .guide-bubble').boundingBox()
+  await expect(p.locator('.wk-handoff .wk-pip')).toHaveAttribute('data-motion','idle')
+  const handoffCard=await p.locator('.wk-handoff').boundingBox()
   expect(Math.abs(handoffCard!.x+handoffCard!.width/2-p.viewportSize()!.width/2)).toBeLessThan(4)
   expect(Math.abs(handoffCard!.y+handoffCard!.height/2-p.viewportSize()!.height/2)).toBeLessThan(30)
   await shot(p,'workspace-handoff')
+  await state(p,'control','pause')
+  await expect(p.getByRole('button',{name:'Xem lại từ đầu'})).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.wk-handoff')).toBeVisible()
+  expect(calls.some(path=>path.endsWith('/workspace/plan'))).toBe(false)
+  await tap(p,'Bắt đầu')
   await state(p,'round','replay',12000)
   const handoff=Date.now()
   await expect(p.locator('.wk')).toHaveAttribute('data-factory-release','d19d10af-bf21-4aaf-ba78-cb532e264139',{timeout:30000})
@@ -248,7 +265,7 @@ test('watch two invoices, with no click or permission prompt',async({page:p})=>{
   await expect(pip).toHaveAttribute('data-motion','working')
   await expect(pip.locator('.pip-wing')).toHaveCSS('animation-name','pip-flap')
   await expect(p.locator('.wk-coach')).toBeHidden()
-  await expect(p.locator('.wk-buffer')).toContainText('HD-008')
+  await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
   console.log('agent first action ms from handoff',Date.now()-handoff)
   await shot(p,'atoms-agent')
   await expect(p.locator('[data-entry=amount]')).toHaveValue('240.000.000',{timeout:50000})
@@ -258,7 +275,12 @@ test('watch two invoices, with no click or permission prompt',async({page:p})=>{
   await expect(p.locator('.wk-coach')).toBeVisible()
   await shot(p,'atoms-decision')
   await expect(saved(p,'HD-008')).toContainText('+80.000',{timeout:18000})
-  await expect(p.locator('.guide-home .wk-pip')).toHaveAttribute('data-motion','idle')
+  await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',false)
+  await expect(p.locator('.wk-welcome')).toContainText('tự do khám phá')
+  await state(p,'guide','true')
+  await expect(p.locator('.wk-ask,.wk-restart')).toHaveCount(2)
+  await expect(p.locator('.wk-toggle')).toHaveCount(0)
+  await expect(p).toHaveURL(/mode=free/)
   expect(calls.filter(path=>path.endsWith('/workspace/plan'))).toHaveLength(1)
   await expect(p.locator('[data-saved]')).toHaveCount(2)
   const hits=await events.jsonValue()
@@ -272,8 +294,14 @@ test('watch two invoices, with no click or permission prompt',async({page:p})=>{
   expect(receipts.every(r=>r.program&&r.fingerprint)).toBe(true)
   expect(new Set(receipts.map(r=>r.fingerprint)).size).toBe(2)
   expect(calls.some(path=>/speak|voice|realtime/.test(path))).toBe(false)
-  console.log('hands-free ms',Date.now()-start,'deltas',receipts.map(r=>r.row.delta))
+  console.log('demo ms',Date.now()-start,'deltas',receipts.map(r=>r.row.delta))
   await shot(p,'workspace-finish')
+  await p.locator('[data-cell=A4]').fill('Bản nháp')
+  await p.locator('[data-cell=A4]').press('Enter')
+  await step(p,'messages')
+  await state(p,'active','messages')
+  await step(p,'sheets')
+  await expect(p.locator('[data-cell=A4]')).toHaveValue('Bản nháp')
 })
 
 test('laptop keeps transport visible during all stages and the keyboard controls playback',async({page:p})=>{
@@ -443,6 +471,7 @@ test('tabs record a keyboard demonstration then replay inside three real tabs',a
   for(const [tab,ops] of [[m,'read'],[d,'search,lookup,price'],[g,'billed,invoice,po,amount,reverse,save']] as const){
     await expect(tab.locator('html')).toHaveAttribute('data-actions',ops)
   }
+  await p.locator('.guide-settings summary').click()
   await p.locator('.wk-tape').click()
   await expect(p.locator('.wk-trace li small').filter({hasText:/ATOMS · .+ · tab riêng/})).toHaveCount(10)
   await p.locator('.wk-trace select').selectOption('0')
@@ -475,10 +504,10 @@ test('record new, reject a failed verification, retry once and reset',async({pag
   expect(attempts).toBe(2)
   await tap(p,'Xem lại từ đầu')
   await tap(p,'Xem lại')
-  if(await p.locator('.wk-intro').isVisible())await tap(p,'Xem thao tác mẫu')
+  await tap(p,'Xem thao tác mẫu')
   await state(p,'round','lesson')
-  await tap(p,'Tôi tự làm')
-  await step(p,'sheets')
+  await expect(p.locator('.wk-stage')).toHaveJSProperty('inert',true)
+  await state(p,'active','sheets',23000)
   await expect(p.locator('[data-saved]')).toHaveCount(0)
 })
 
@@ -487,6 +516,24 @@ test('mobile English and reduced motion without horizontal page overflow',async(
   await p.emulateMedia({reducedMotion:'reduce'})
   await open(p,'en')
   await tap(p,'Pause')
+  const menu=p.locator('.guide-settings summary')
+  await expect(p.locator('.guide-home small')).toBeVisible()
+  await expect(p.locator('.wk-challenge')).toBeHidden()
+  await menu.press('Space')
+  await state(p,'control','pause')
+  await expect(p.locator('.wk-challenge')).toBeInViewport({ratio:1})
+  await expect(p.getByRole('button',{name:'Record my own'})).toBeVisible()
+  await expect(p.getByRole('button',{name:'End practice'})).toBeVisible()
+  await p.locator('.wk-tape').click()
+  await expect(p.locator('.wk-trace')).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(p.locator('.guide-tools')).toBeHidden()
+  await tap(p,'Open assistant')
+  const heading=p.locator('.pa-drawer .sol-heading')
+  await expect(heading.locator('a,button')).toHaveCount(1)
+  await heading.getByRole('button',{name:'Close assistant'}).click()
+  await expect(p.locator('.wk-lang')).toBeVisible()
   const within=async()=>expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
   await within()
   await shot(p,'workspace-mobile')

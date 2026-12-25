@@ -110,6 +110,11 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-greeting{text-align:center;text-wrap:balance;margin-bottom:29px}
 .pa-conversation .pa-greeting svg.wk-pip{width:84px;height:84px;margin:0 auto 14px;display:block;
   filter:drop-shadow(1px 9px 8px #184bdd18)}
+.pa-greeting .wk-pip{--pip-range:min(23vw,160px)}
+/* The SVG stays under the pointer while the face and wing move inside it. */
+.pa-greeting .wk-pip>*{pointer-events:none}
+.pa-greeting :is(.pip-smile,.pip-heart){display:none}
+.pa-greeting .pip-heart{transform-box:fill-box;transform-origin:bottom center;translate:0 -24%;transform:rotate(-12deg)}
 .pa-greeting h1{font-size:clamp(27px,3.2vw,41px);font-weight:610;letter-spacing:-.052em;color:var(--ink);line-height:1.22}
 .pa-conversation .sol-compose form{border-radius:24px;background:var(--surface);border-color:var(--grip);
   box-shadow:var(--paper);padding:16px 15px 12px;transition:box-shadow .2s,border-color .2s}
@@ -124,8 +129,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-conversation .pa-menu summary:hover,.pa-conversation .pa-menu[open] summary{background:var(--surface2)}
 .pa-conversation .sol-compose .lr-dictation{display:flex;align-items:center;justify-content:flex-end;gap:5px}
 .pa-conversation .lr-mic-review{flex:1;min-width:0}
-.pa-conversation .sol-compose .lr-dictation svg{width:21px;height:21px}
-.pa-conversation .lr-dictation button.lr-recording{background:var(--muted-danger);color:var(--danger)}
+.pa-conversation .sol-compose .lr-dictation button svg{width:21px;height:21px}
 .pa-conversation.sol-chat [role=alert]{color:var(--danger)}
 .pa-conversation.sol-chat .sol-compose .sol-send{width:40px;height:40px;border:0;padding:0}
 .pa-conversation.sol-chat :is(.sol-send,.sol-accept),.pa-listing .pa-list-title .ag-solid{
@@ -158,6 +162,66 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-conversation[data-idle=false] .pa-shortcuts i svg{width:14px;height:14px;transform:none}
 .pa-conversation[data-idle=false] .pa-shortcuts b{font-size:13px;font-weight:530}
 .pa-conversation[data-idle=false] .sol-compose>small{margin-top:4px;font-size:11px}
+
+/* The guided demo leads on the Studio welcome screen. In chat both links stay compact. */
+.pa-demo-first,.pa-tab-prompt{--play:#2359ea;--play-hover:#1548d4}
+.pa-shortcuts.pa-demo-first b{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pa-demo-first b svg{width:15px;height:15px}
+[data-idle=false] .pa-demo-first :is(img,.pa-action-copy,.pa-open),
+[data-idle=true] .pa-demo-first .pa-compact{display:none}
+[data-idle=true] .pa-demo-first{
+  container-type:inline-size;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px
+}
+[data-idle=true] .pa-demo-first a{
+  display:grid;grid-template-columns:auto minmax(0,1fr) 158px;gap:10px;padding:3px 24px 3px 2px;
+  background:linear-gradient(105deg,var(--wash),transparent 40%),var(--surface);border-radius:22px
+}
+.pa-demo-first .pa-demo{--wash:#579fff21}
+.pa-demo-first .pa-record{--wash:#9681ff22}
+.pa-demo-first img{width:clamp(112px,20cqi,148px);height:auto}
+.pa-action-copy{display:grid;gap:4px;padding-block:10px;font-size:14px;line-height:1.42;letter-spacing:-.012em;color:var(--sub);text-wrap:balance}
+.pa-action-copy strong{font-size:20px;line-height:1.25;letter-spacing:-.036em;font-weight:635;color:var(--ink)}
+.pa-action-meta{font-size:12px;margin-top:2px}
+[data-idle=true] .pa-demo-first b,.pa-tab-prompt a{
+  justify-content:center;background:var(--play);color:#fff;min-height:44px;padding:0 16px;
+  border-radius:999px;font-size:14px;font-weight:570;letter-spacing:-.015em;transition:background .18s
+}
+[data-idle=true] .pa-demo-first .pa-demo:hover b,.pa-shell .pa-tab-prompt a:hover{background:var(--play-hover)}
+[data-idle=true] .pa-demo-first .pa-open{background:var(--ink);color:var(--on-primary)}
+[data-idle=true] .pa-demo-first .pa-record:hover .pa-open{background:var(--pressed)}
+@container (max-width:560px){
+  [data-idle=true] .pa-demo-first a{grid-template-columns:auto minmax(0,1fr);padding:14px;gap:11px 8px;border-radius:19px}
+  .pa-demo-first img{width:clamp(76px,26cqi,112px);margin-inline:-7px 0}
+  .pa-action-copy{font-size:13px;gap:3px;padding-block:0}
+  .pa-action-copy strong{font-size:17px}
+  .pa-action-meta{font-size:11.5px;margin-top:1px}
+  .pa-demo-first b{grid-column:1/-1}
+  @media(max-height:810px){
+    [data-idle=true] .pa-demo-first a{gap:7px 6px;padding:10px 12px}
+    .pa-demo-first img{grid-row:1/3}
+    [data-idle=true] .pa-demo-first b{grid-column:2;justify-self:start;min-height:34px;font-size:13px;padding-inline:14px}
+    .pa-record .pa-action-meta{display:none}
+  }
+}
+@media(max-width:700px) and (max-height:740px){
+  .pa-desk .pa-conversation[data-idle=true]:has(.pa-demo-first){padding-block:14px}
+  .sol-compose:has(.pa-demo-first) .pa-greeting{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;margin-bottom:14px}
+  .sol-compose:has(.pa-demo-first) .pa-greeting svg.wk-pip{width:46px;height:46px;margin:0;--pip-range:5px}
+  .sol-compose:has(.pa-demo-first) h1{font-size:22px}
+  [data-idle=true] .sol-compose:has(.pa-demo-first) form{padding:9px 12px}
+  .pa-conversation.sol-chat[data-idle=true] .sol-compose:has(.pa-demo-first) textarea:placeholder-shown{min-height:36px}
+  [data-idle=true] .pa-demo-first{margin-top:12px;gap:10px}
+  [data-idle=true] .pa-demo-first~small{margin-top:10px}
+}
+.pa-tab-prompt{
+  width:min(368px,calc(100% - 32px));padding:24px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--edge);border-radius:22px;box-shadow:var(--lift)
+}
+.pa-tab-prompt::backdrop{background:#080d1d55}
+.pa-tab-prompt h2{font-size:20px;line-height:1.25;letter-spacing:-.03em}
+.pa-shell .pa-tab-prompt p{margin:10px 0 20px;color:var(--sub);font-size:14px;line-height:1.5}
+.pa-tab-prompt div,.pa-tab-prompt a{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.pa-tab-prompt button{min-height:44px;padding-inline:14px;border-radius:999px}
 
 /* Library and run history */
 .pa-recent{margin-top:32px}
@@ -309,14 +373,175 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-top .wordmark,.pa-top nav svg{display:none}
 }
 @media(prefers-reduced-motion:no-preference){
+  .pa-greeting .wk-pip[data-motion=greeting]{
+    animation:pa-flight 3.2s var(--pip-ease,ease-in-out) infinite alternate
+  }
   .pa-greeting .pip-eyes{animation:pa-blink 6.8s infinite}
-  .pa-greeting .pip-body{animation:pa-hover 5s ease-in-out infinite}
-  .pa-greeting:hover .pip-wing{animation:pip-flap .65s ease-in-out 2}
+  .pa-greeting .pip-body{animation:var(--pip-bob,pa-hover 2s ease-in-out infinite)}
+  .pa-greeting .pip-wing{animation:pip-flap .68s ease-in-out infinite}
+  .pa-greeting .wk-pip[data-walking]{
+    --pip-cycle:calc(var(--pip-time) * .6 / var(--pip-pairs));
+    --pip-touch:calc(var(--pip-time) * .2);
+    --pip-steps:pa-waddle var(--pip-cycle) ease-in-out var(--pip-touch) var(--pip-pairs);
+    --pip-bob:var(--pip-steps);
+    animation:pa-flight 3.2s linear(0,.035 5%,.26 16%,.3 20%,.7 80%,.74 84%,.965 95%,1) infinite alternate,
+      pa-land var(--pip-time) ease-in-out
+  }
+  .pa-greeting [data-walking] .pip-walk{animation:pa-ground var(--pip-time) ease-in-out}
+  .pa-greeting [data-walking] .pip-feet{
+    transform-origin:55px 102px;animation:pa-unfold var(--pip-time) ease-out
+  }
+  .pa-greeting [data-walking] .pip-feet path{
+    transform-box:fill-box;transform-origin:50% 90%;
+    animation:pa-step var(--pip-cycle) linear var(--pip-touch) var(--pip-pairs) both
+  }
+  .pa-greeting [data-walking] .pip-feet path+path{
+    animation-delay:calc(var(--pip-touch) - var(--pip-cycle) / 2);
+    animation-iteration-count:calc(var(--pip-pairs) + .5)
+  }
+  .pa-greeting [data-walking] .pip-wing{animation-duration:var(--pip-cycle)}
+  .pa-greeting .wk-pip[data-looking]{
+    --pip-bob:var(--pip-steps),pa-look var(--pip-look-time) ease-in-out;
+    animation-play-state:paused
+  }
+  .pa-greeting [data-looking] :is(.pip-walk,.pip-feet){animation-play-state:paused}
+  .pa-greeting [data-looking] .pip-eyes{animation:pa-scan var(--pip-look-time) ease-in-out}
+  .pa-greeting [data-looking] .pip-wing{animation:pa-fold var(--pip-look-time) ease-in-out}
+  /* Land once. Only the breathing and Zs repeat while flight is paused. */
+  .pa-greeting .wk-pip[data-nap=sleep]{
+    --pip-bob:pa-nod .96s ease-in-out,pa-doze 1.08s ease-in-out .96s infinite alternate;
+    animation:pa-flight 3.2s var(--pip-ease) infinite alternate paused,pa-settle .62s ease-in-out forwards
+  }
+  .pa-greeting [data-nap] .pip-feet{display:none}
+  .pa-greeting [data-nap=sleep] :is(.pip-walk,.pip-lids,.pip-zzz){animation:pa-sleep-fade .36s ease-in-out .36s both}
+  .pa-greeting [data-nap=sleep] .pip-eyes{animation:pa-drowsy .36s ease-in-out .36s both}
+  .pa-greeting [data-nap=sleep] .pip-wing{animation:pa-tuck .72s ease-in-out forwards}
+  .pa-greeting [data-nap=sleep] .pip-zzz path{
+    transform-box:fill-box;transform-origin:center;scale:var(--pip-facing) 1;
+    animation:pa-dream 2s ease-in-out infinite
+  }
+  .pa-greeting .pip-zzz path:nth-child(2){animation-delay:.33s}
+  .pa-greeting .pip-zzz path:nth-child(3){animation-delay:.66s}
+  .pa-greeting .wk-pip[data-nap=startled]{
+    --pip-bob:pa-startle .88s ease-out;
+    animation:pa-flight 3.2s var(--pip-ease) infinite alternate,pa-launch .4s ease-out
+  }
+  .pa-greeting [data-nap=startled] .pip-eyes{animation:pa-wide-eyes .75s ease-out}
+  .pa-greeting [data-nap=startled] .pip-wing{animation:pip-flap .18s ease-in-out infinite}
+  .pa-greeting [data-nap=startled] .pip-surprise{animation:pa-surprise .64s ease-out}
   .pa-shortcuts a>svg{transition:transform .18s}
-  .pa-shortcuts a:hover>svg{transform:translate(2px,-2px)}
+  .pa-shortcuts:not(.pa-demo-first) a:hover>svg{transform:translate(2px,-2px)}
+  .pa-demo-first .pa-open svg{transition:transform .18s}
+  .pa-demo-first .pa-record:hover .pa-open svg{transform:translateX(2px)}
+}
+@media(hover:hover){
+  .pa-greeting .wk-pip[data-motion=greeting]:not([data-nap]):hover{animation-play-state:paused}
+  .pa-greeting .wk-pip[data-motion=greeting]:not([data-nap]):hover .pip-eyes{visibility:hidden}
+  .pa-greeting .wk-pip:not([data-nap]):hover :is(.pip-smile,.pip-heart){display:block}
+  @media(prefers-reduced-motion:no-preference){
+    .pa-greeting .wk-pip:where(:not([data-nap])):hover .pip-body{animation:var(--pip-bob,pa-hover 2s ease-in-out infinite),pa-hop .58s ease-out}
+    .pa-greeting [data-walking]:hover .pip-feet{animation:pa-unfold var(--pip-time) ease-out,pa-hop .58s ease-out}
+    .pa-greeting [data-walking]:hover :is(.pip-walk,.pip-feet,.pip-feet path,.pip-body){animation-play-state:paused,running}
+    .pa-greeting .wk-pip[data-looking]:hover .pip-body{animation-play-state:paused,paused,running}
+    .pa-greeting [data-looking]:hover .pip-eyes{animation-play-state:paused}
+    .pa-greeting .wk-pip:not([data-nap]):hover .pip-wing{animation:pip-flap .32s ease-in-out infinite}
+    .pa-greeting .wk-pip:not([data-nap]):hover .pip-heart{animation:pa-heart .55s ease-out}
+  }
+}
+@keyframes pa-flight{
+  0%{translate:var(--pip-right,0 0)}
+  100%{translate:var(--pip-left,0 0)}
+  0%,100%{scale:calc(.85 * var(--pip-facing,1)) 1.06}
+  6%,94%{scale:var(--pip-facing,1) 1}
+}
+@keyframes pa-land{
+  8%{transform:translateY(-4%)}
+  20%,80%{transform:translateY(var(--pip-drop))}
+  93%{transform:translateY(-7%)}
+}
+@keyframes pa-ground{
+  0%,11%,89%,100%{opacity:0}
+  20%,80%{opacity:1}
+}
+@keyframes pa-unfold{
+  0%,12%,88%,100%{transform:scaleY(.2)}
+  20%,80%{transform:scaleY(1)}
+}
+/* Plant each foot against the direction of travel, then lift it for the return. */
+@keyframes pa-step{
+  0%,100%{transform:translateX(calc(var(--pip-stride) * -.5))}
+  50%{transform:translateX(calc(var(--pip-stride) * .5))}
+  65%{transform:translate(calc(var(--pip-stride) * .35),-5px) rotate(14deg)}
+  78%{transform:translate(0,-9px) rotate(-5deg)}
+  92%{transform:translate(calc(var(--pip-stride) * -.42),-4px) rotate(-13deg)}
+}
+@keyframes pa-waddle{
+  0%,50%,100%{transform:translateY(2%) scale(1.03,.96)}
+  25%{transform:translateY(-3%) rotate(-5deg)}
+  75%{transform:translateY(-3%) rotate(5deg)}
+}
+@keyframes pa-look{
+  0%{transform:translateY(2%) scale(1.03,.96)}
+  19%,34%{transform:translate(-3px,-1px) rotate(-7deg)}
+  54%,72%{transform:translate(4px,-3px) rotate(8deg)}
+  84%{transform:translateY(-1px)}
+  94%{transform:translateY(5px) scale(1.05,.91)}
+}
+@keyframes pa-scan{
+  13%,35%{transform:translate(-9px,1px)}
+  41%{transform:translate(1px,-1px) scaleY(.08)}
+  49%,72%{transform:translate(15px,-5px)}
+  84%,100%{transform:translate(0,0)}
+}
+@keyframes pa-fold{
+  18%,72%{transform:rotate(16deg)}
+  90%{transform:rotate(-18deg)}
+}
+@keyframes pa-settle{to{transform:translateY(var(--pip-drop))}}
+@keyframes pa-sleep-fade{from{opacity:0}to{opacity:1}}
+@keyframes pa-nod{
+  68%{transform:translateY(24px) scale(1.09,.78)}
+  to{transform:translateY(14px) rotate(-4deg) scale(1.02,.93)}
+}
+@keyframes pa-doze{
+  from{transform:translateY(14px) rotate(-4deg) scale(1.02,.93)}
+  to{transform:translateY(21px) rotate(-12deg) scale(1.06,.81)}
+}
+@keyframes pa-drowsy{to{opacity:0;transform:scaleY(.08)}}
+@keyframes pa-tuck{to{transform:rotate(24deg)}}
+@keyframes pa-dream{
+  0%,100%{opacity:0;translate:0 5px}
+  30%,67%{opacity:1}
+  92%{opacity:0;translate:0 -7px}
+}
+@keyframes pa-launch{from{transform:translateY(var(--pip-drop))}50%{transform:translateY(-9%)}}
+@keyframes pa-startle{
+  0%{transform:translateY(18px) rotate(-8deg) scale(1.04,.86)}
+  9%{transform:translateY(24px) scale(1.12,.75)}
+  29%{transform:translateY(-24px) rotate(10deg) scale(.93,1.12)}
+  56%{transform:translateY(2px) rotate(-5deg)}
+  77%{transform:translateY(-7px) rotate(3deg)}
+}
+@keyframes pa-wide-eyes{12%,48%{transform:scale(1.28,1.2)}68%{transform:scaleY(.1)}}
+@keyframes pa-surprise{
+  0%{opacity:0;transform:translateY(12px)}
+  18%,64%{opacity:1;transform:translateY(-6px)}
+  100%{opacity:0;transform:translateY(-17px)}
 }
 @keyframes pa-blink{0%,44%,49%,100%{transform:scaleY(1)}46.5%{transform:scaleY(.07)}}
-@keyframes pa-hover{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes pa-hover{
+  0%,100%{transform:translateY(4%) rotate(-3deg)}
+  50%{transform:translateY(-9%) rotate(5deg)}
+}
+@keyframes pa-hop{
+  16%{translate:0 4%;scale:1.07 .9}
+  46%{translate:0 -13%;scale:.97 1.08}
+  76%{translate:0 2%;scale:1.04 .97}
+}
+@keyframes pa-heart{
+  0%{transform:translateY(50%) rotate(10deg) scale(0)}
+  58%{transform:translateY(-10%) rotate(-18deg) scale(1.18)}
+}
 @media(prefers-reduced-motion:reduce){.pa-shell *{transition:none!important}}
 
 .pa-conversation .sol-link.pa-reopen{margin:10px 0 0;font-size:14px}
