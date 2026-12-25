@@ -1,5 +1,5 @@
 import {
-  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Waves,
+  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Puzzle, Waves,
 } from 'lucide-react'
 import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
@@ -87,6 +87,16 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </button>
               </div>
               <SharedSettings />
+              {!privateWorkspace && <div className="settings-row">
+                <Puzzle aria-hidden />
+                <div>
+                  Mirror
+                  <small>{t('Tiện ích Chrome và module nhận ra việc bạn lặp lại', 'Chrome extension and module that spot repeated work')}</small>
+                </div>
+                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup', language))}>
+                  {t('Mở', 'Open')}
+                </button>
+              </div>}
             </div>
           </section>
 

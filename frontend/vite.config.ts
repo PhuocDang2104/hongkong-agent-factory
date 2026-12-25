@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { cpSync, readFileSync } from 'node:fs'
 import { landingAssets } from './landing-kit/vite'
+import { mirrorModule } from './mirror/pack'
 const full = process.env.BUILD_OFFICE_3D === 'true'
 const ocrFiles = new Map([
   ['worker.min.js','tesseract.js/dist/worker.min.js'],
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     landingAssets(),
+    mirrorModule(),
     {
       name:'studio-local-ocr',
       apply:()=>mode==='standalone'||mode==='atomix',

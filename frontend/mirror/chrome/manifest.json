@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "ATOMS Mirror",
+  "version": "1.0.0",
+  "description": "Finds the steps you repeat at work. Records only after you agree, and keeps the data in this browser.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnMchLkMBTHRJH5WnKkbcvbRB2Cgx5DcZ63G1W0+9OKB7TJWM/tJjuEjCpv/LXH7fT6LoY3UWTOnn+rh7qVTSnP583PM4qMru4d52IxxYSvSRE/YyKP7+9e3LrVU34Yjz3kGD52C/yUwCop1+6cg4/toDzRglOSjxuWnhEI+lv+QeyhVmg5lNWD3/MSOOTvpqEUrKvrsmXJrM9k3wFaqTYMnpE1Bv1L4elAuDB5QmeaKxcSU90TWcTPMOz2mT3NHvjLvH1Gb9c8NUxOUTdLp1NraXMAJH/qgoV/J1tqUpfM5UyG/qCa/KNO70aN7+hGzK0BQSQORe0FFZ+gIFgueGfwIDAQAB",
+  "minimum_chrome_version": "120",
+  "incognito": "not_allowed",
+  "icons": {
+    "128": "icon.png"
+  },
+  "permissions": [
+    "scripting",
+    "storage",
+    "alarms",
+    "idle",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://atoms-vnpt.duckdns.org/*",
+      "https://vnpt-agent-factory.34-87-189-25.sslip.io/*"
+    ]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ATOMS Mirror"
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
+  }
+}

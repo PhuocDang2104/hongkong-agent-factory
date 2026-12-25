@@ -1,0 +1,135 @@
+import { createHash } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { unzipSync } from 'three/addons/libs/fflate.module.js'
+import { describe, expect, it } from 'vitest'
+import manifest from '../mirror/chrome/manifest.json'
+import { extensionId as packedId, extensionZip, macInstaller, windowsInstaller } from '../mirror/pack'
+// @ts-expect-error The extension runs as plain modules in Chrome.
+import * as extension from '../mirror/chrome/patterns.js'
+// @ts-expect-error The extension runs as plain modules in Chrome.
+import * as summary from '../mirror/chrome/summary.js'
+// @ts-expect-error The extension runs as plain modules in Chrome.
+import { actions, apps, services, validContext } from '../mirror/chrome/vocabulary.js'
+import { extensionId, outdated, type Report } from '../src/features/studio/mirror/bridge'
+import { brief, place, step } from '../src/features/studio/mirror/labels'
+import { desktopChrome } from '../src/features/studio/mirror/visit'
+
+type Row = { at: number; epoch: number; tab: number; service: string; action: string; tag: string; context: string }
+const start = 1_800_000_000_000
+// Each entry is seconds from the start, tab, step and an optional case.
+const rows = (list: [number, number, string, string?, number?][]): Row[] => list.map(([at, tab, code, tag = '', epoch = 0]) => {
+  const [service, action] = code.split('.')
+  return { at: start + at * 1000, epoch, tab, service, action, tag, context: 'form.none' }
+})
+const copyTwice = rows([[0, 1, 'mail.copy'], [5, 2, 'sheet.paste'], [60, 1, 'mail.copy'], [66, 2, 'sheet.paste']])
+
+describe('Mirror package', () => {
+  it('uses the ID that Chrome derives from the public key', () => {
+    const hash = createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)
+    const id = [...hash].map(c => 'abcdefghijklmnop'[parseInt(c, 16)]).join('')
+    expect([extensionId, packedId()]).toEqual([id, id])
+  })
+  it('puts every file named by the extension at the top of the ZIP', () => {
+    const files = unzipSync(extensionZip())
+    const names = Object.keys(files)
+    expect(names.some(name => name.includes('/'))).toBe(false)
+    const text = (name: string) => new TextDecoder().decode(files[name])
+    expect(JSON.parse(text('manifest.json')).version).toBe(manifest.version)
+    const used = names.filter(n => /\.(js|html|json)$/.test(n)).flatMap(n =>
+      [...text(n).matchAll(/(?:from '\.\/|src="|href="|files: \[|"(?:default_popup|service_worker|\d+)": ")([\w.-]+)/g)].map(m => m[1]))
+    expect(names).toEqual(expect.arrayContaining(used.filter(name => /\.\w+$/.test(name))))
+    expect(names).toEqual(expect.arrayContaining(['observer.js', 'semantics.js', 'icon.png', 'popup.html', 'worker.js']))
+  })
+  it('only answers the ATOMS sites', () => {
+    expect(manifest.externally_connectable.matches).toEqual([
+      'https://atoms-vnpt.duckdns.org/*', 'https://vnpt-agent-factory.34-87-189-25.sslip.io/*'])
+    expect(manifest.incognito).toBe('not_allowed')
+  })
+  it('fills both installers with the module and this extension ID', () => {
+    const [mac, win] = [macInstaller(), windowsInstaller()]
+    for (const text of [mac, win]) {
+      expect(text).toContain('chrome-extension://' + extensionId + '/')
+      expect(text).not.toMatch(/__\w+__/)
+    }
+    expect(mac).toContain('frontmostApplication')
+    // cmd.exe needs CRLF. A here-string must close exactly once, after the module.
+    expect(win.replace(/\r\n/g, '')).not.toContain('\n')
+    expect(win.split('\r\n').filter(line => line.startsWith("'@"))).toEqual(["'@"])
+    expect(win.split('#INSTALL#')).toHaveLength(2)
+  })
+  it('installs nothing from a download that was cut short', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'mirror-'))
+    try {
+      const text = macInstaller()
+      writeFileSync(join(folder, 'mac.sh'), text.slice(0, text.lastIndexOf('install "$@"')))
+      expect(text.trim().endsWith('install "$@"')).toBe(true)
+      expect(spawnSync('bash', ['-n', join(folder, 'mac.sh')]).status).toBe(0)
+    } finally { rmSync(folder, { recursive: true }) }
+  })
+})
+
+describe('Mirror patterns', () => {
+  it('finds a copy between tabs that repeats', () => {
+    expect(extension.patterns(copyTwice)).toEqual([{ steps: ['mail.copy', 'sheet.paste'], count: 2, cases: 0 }])
+  })
+  it('does not call these repeated', () => {
+    const once = copyTwice.slice(0, 2)
+    const sameTab = copyTwice.map(r => ({ ...r, tab: 1 }))
+    const slow = rows([[0, 1, 'mail.copy'], [130, 2, 'sheet.paste'], [300, 1, 'mail.copy'], [440, 2, 'sheet.paste']])
+    const failed = rows([[0, 1, 'mail.copy'], [5, 2, 'sheet.paste'], [6, 2, 'sheet.error'], [60, 1, 'mail.copy'], [66, 2, 'sheet.paste'], [67, 2, 'sheet.error']])
+    const paused = rows([[0, 1, 'mail.copy', '', 0], [5, 2, 'sheet.paste', '', 1], [60, 1, 'mail.copy', '', 1], [66, 2, 'sheet.paste', '', 2]])
+    const otherCase = rows([[0, 1, 'mail.copy', 'a'], [5, 2, 'sheet.paste', 'b'], [60, 1, 'mail.copy', 'c'], [66, 2, 'sheet.paste', 'd']])
+    for (const list of [once, sameTab, slow, failed, paused, otherCase]) expect(extension.patterns(list)).toEqual([])
+  })
+  it('counts the cases behind a longer routine', () => {
+    const run = (at: number, tag: string): [number, number, string, string][] =>
+      [[at, 1, 'crm.search', tag], [at + 4, 1, 'crm.edit', tag], [at + 9, 1, 'crm.save', tag]]
+    expect(extension.patterns(rows([...run(0, 'a'), ...run(60, 'b')])))
+      .toEqual([{ steps: ['crm.search', 'crm.edit', 'crm.save'], count: 2, cases: 2 }])
+  })
+  it('sums applications and links them with websites without exposing rows', () => {
+    const minute = 60000
+    const segments = [0, 1, 2].flatMap(i => [
+      ['zalo', start + i * 2 * minute, start + (i * 2 + 1) * minute, 0],
+      ['excel', start + (i * 2 + 1) * minute, start + (i * 2 + 2) * minute, 0]])
+    const report: Report = summary.summarize({ started: start, ended: start + 9 * minute }, copyTwice, segments)
+    expect(report.apps).toEqual({ zalo: 3, excel: 3 })
+    expect(report.switches).toContainEqual({ between: ['excel', 'zalo'], count: 5 })
+    expect(report.sites).toEqual({ mail: 2, sheet: 2 })
+    expect(Object.keys(report).sort()).toEqual(['apps', 'ended', 'errors', 'patterns', 'schema', 'sites', 'started', 'steps', 'switches', 'tabs'])
+  })
+  it('refuses labels an observer should never send', () => {
+    expect(validContext('invoice.amount')).toBe(true)
+    for (const value of ['Nguyen Van A', 'invoice.amount.1200', 'invoice', 'invoice.anything', null, 12]) expect(validContext(value)).toBe(false)
+  })
+})
+
+describe('Mirror page', () => {
+  it('names every code in both languages', () => {
+    // A code without a label would show up as itself. "chat" is the same word in Vietnamese.
+    for (const code of [...services, ...apps, 'idle'].filter(c => c !== 'chat')) expect(place(code, true)).not.toBe(code)
+    for (const action of actions) expect(step('mail.' + action, true)).not.toMatch(new RegExp('^' + action + ' '))
+    expect(step('mail.copy', true)).toBe('sao chép trong email')
+  })
+  it('writes a request that fits Query', () => {
+    const steps = ['mail.search', 'mail.open', 'sheet.filter', 'sheet.edit', 'sheet.create', 'crm.import', 'crm.edit', 'crm.save']
+    for (const vi of [true, false]) expect(brief({ steps, count: 2, cases: 0 }, vi).length).toBeLessThan(700)
+  })
+  it('offers an update only when the site is newer', () => {
+    expect([outdated('1.0.0', '1.0.0'), outdated('1.0.0', '1.0.1'), outdated('1.9.0', '1.10.0'), outdated('2.0.0', '1.9.9'), outdated('1.0', '1.0.0')])
+      .toEqual([false, true, true, false, false])
+  })
+  it('starts first visits with setup only where Chrome can install it', () => {
+    const chrome = (os: string, extra = '') => `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36${extra}`
+    expect(desktopChrome(chrome('Macintosh; Intel Mac OS X 10_15_7'))).toBe(true)
+    expect(desktopChrome(chrome('Windows NT 10.0; Win64; x64'))).toBe(true)
+    for (const agent of [chrome('Windows NT 10.0', ' Edg/143.0.0.0'), chrome('Windows NT 10.0', ' OPR/120.0'),
+      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'])
+      expect(desktopChrome(agent)).toBe(false)
+  })
+})

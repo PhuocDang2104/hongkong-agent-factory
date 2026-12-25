@@ -1,0 +1,13 @@
+body{margin:0;width:290px;font:14px/1.45 system-ui,sans-serif;color:#1b2536}
+main{padding:16px}
+h1{margin:0 0 10px;font-size:15px}
+small{font-weight:400;color:#6a7587}
+p{margin:0 0 6px}
+#state{font-weight:600}
+#detail{color:#566274;margin-bottom:12px}
+div{display:flex;gap:8px}
+button{flex:1;padding:9px 10px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:#f1f5fb}
+.main{width:100%;margin-top:8px;border-color:#2354df;background:#2354df;color:#fff}
+.main:hover{background:#1845c4}
+[hidden]{display:none}

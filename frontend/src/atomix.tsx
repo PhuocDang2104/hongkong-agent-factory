@@ -33,6 +33,9 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   }
 } else if (params.has('tool') && !(recorderEnabled && params.get('view') === 'recorder')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
+} else if (params.get('view') === 'mirror-setup' && !privateWorkspace) {
+  void import('./features/studio/mirror/Setup').then(
+    ({ Setup }) => createRoot(root).render(<Setup />))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
   const arrival = params.get('view') === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d'

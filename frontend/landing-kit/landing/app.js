@@ -113,7 +113,7 @@ function go(i,instant=false){
  if(reduced())setPanel(Math.min(4,i));
 }
 all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
- if(['#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ if(['#mirror','#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  go(+button.dataset.go===4?5:+button.dataset.go);
 }));
 // Keep the user's text on the page, including when switching languages.
@@ -317,13 +317,14 @@ function setLanguage(value){
  const assistant=document.body.dataset.paEntry==='true';
  const entry=assistant?'/?view=pa&lang='+value:document.body.dataset.signedIn?'/?view=agents&intro=1'+(vi?'&lang=vi':''):vi?'/login?lang=vi':'/login';
  all('a.try, a.agent-open').forEach(link=>link.href=entry);
+ all('.mirror-go, .mirror-guide').forEach(link=>link.href='/?view=mirror-setup'+(vi?'&lang=vi':''));
  document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
  finale.language(vi);
  $('.event-pause').ariaLabel=copy('Pause logo animation','Tạm dừng dải logo');
- all('#directory button, .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
+ all('#directory [data-vi], .mirror [data-vi], .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
    el.dataset.en??=el.textContent;
    el.textContent=copy(el.dataset.en,el.dataset.vi);
    if(nav.contains(el))el.ariaLabel=el.textContent;
@@ -728,8 +729,8 @@ const chapterLinks=new Map([
  ['#workflow',2],['#agent',3],['#team',3],['#sovereignty',5]
 ]);
 function openChapter(){
- if(location.hash==='#faq'){
-   cancel();finishOpening(true);$('#faq').scrollIntoView();
+ if(location.hash==='#faq'||location.hash==='#mirror'){
+   cancel();finishOpening(true);menu(false);$(location.hash).scrollIntoView();
    return;
  }
  if(location.hash==='#finale'||location.hash==='#footer'){
@@ -740,6 +741,8 @@ function openChapter(){
  if(chapter!==undefined)go(chapter,true);
 }
 window.addEventListener('hashchange',openChapter);
+// Choosing the section again leaves the address unchanged, so there is no hashchange.
+$('#directory a[href="#mirror"]').addEventListener('click',()=>{menu(false);if(location.hash==='#mirror')openChapter()});
 openChapter();
 if(!reduced()){
  const observer=new IntersectionObserver(entries=>{

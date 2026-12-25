@@ -82,6 +82,7 @@
   <nav id="directory" aria-label="Menu" hidden>
     <button data-go="0.5" data-vi="Cách hoạt động">How it works</button>
     <button data-go="4" data-vi="Chủ quyền số">Sovereignty</button>
+    <a href="#mirror" data-vi="Cài Mirror">Set up Mirror</a>
   </nav>
 
   <main>
@@ -376,6 +377,32 @@
         </div>
       </div>
     </section>
+    <section class="mirror" id="mirror" aria-labelledby="mirror-title">
+      <div class="mirror-intro">
+        <h2 id="mirror-title"><span data-vi="Để ATOMS học">Let ATOMS learn</span> <span data-vi="cách bạn làm việc.">how you work.</span></h2>
+        <p data-vi="Mirror nhận ra những việc bạn lặp lại hằng ngày để gợi ý agent làm thay. Bạn chọn khi nào ghi, và dữ liệu nằm trong Chrome của bạn.">Mirror spots the work you repeat every day and suggests an agent for it. You choose when it records, and the data stays in your Chrome.</p>
+        <a class="mirror-go" href="/?view=mirror-setup"><span data-vi="Cài Mirror">Set up Mirror</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <small data-vi="Cần Chrome trên Mac hoặc Windows. Mất khoảng một phút.">Needs Chrome on a Mac or Windows PC. Takes about a minute.</small>
+      </div>
+      <div class="mirror-parts">
+        <article>
+          <h3 data-vi="Tiện ích Chrome">Chrome extension</h3>
+          <ol>
+            <li><a href="/mirror/ATOMS-Mirror-Chrome.zip" download data-vi="Tải file ZIP">Download the ZIP</a></li>
+            <li><span data-vi="Mở">Open</span> <code>chrome://extensions</code> <span data-vi="rồi bật Chế độ dành cho nhà phát triển (Developer mode).">and turn on Developer mode.</span></li>
+            <li data-vi="Kéo file ZIP thả vào trang đó. Không cần giải nén.">Drag the ZIP onto that page. There is nothing to unzip.</li>
+          </ol>
+        </article>
+        <article>
+          <h3><span data-vi="Module cho máy tính">Desktop module</span> <small data-vi="Không bắt buộc">Optional</small></h3>
+          <p data-vi="Cho Mirror biết bạn dùng Excel, Word, Zalo hay Teams trong bao lâu.">Tells Mirror how long you use Excel, Word, Zalo or Teams.</p>
+          <ul>
+            <li><b>Windows</b> <a href="/mirror/ATOMS-Mirror-Windows.cmd" download data-vi="Tải file cài đặt">Download the installer</a><span data-vi=", rồi mở file.">, then open it.</span></li>
+            <li><b>Mac</b> <span data-vi="Dán một lệnh vào Terminal. Lệnh có sẵn trong">Paste one command into Terminal. It is in the</span> <a class="mirror-guide" href="/?view=mirror-setup" data-vi="trang hướng dẫn">setup guide</a>.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
     <section class="faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-intro">
         <div class="faq-bob" aria-hidden="true"></div>
@@ -444,7 +471,7 @@
     <footer class="horizon-footer" id="footer">
       <div class="foot-about">
         <p data-vi="© 2026 ATOMS. Nền tảng tạo và triển khai AI agent cho công việc hằng ngày.">© 2026 ATOMS. An AI agent factory for everyday work.</p>
-        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen.</p>
+        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này. Mirror chỉ ghi sau khi bạn cài và bấm bắt đầu.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen. Mirror only records after you install it and press start.</p>
       </div>
       <div class="foot-sign">
         <button type="button" data-go="0" aria-label="ATOMS"><img src="/landing/assets/mark.svg" alt="">ATOMS</button>
