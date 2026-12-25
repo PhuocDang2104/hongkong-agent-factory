@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Logo ACB trong Agents · Kiểm tra local 25/12/2026
+
+- Nút mở dữ liệu và tiêu đề hộp thoại dùng chung [logo SVG từ trang chủ ACB](https://acb.com.vn/images/logo.svg), lưu trong `frontend/src/features/studio/logos/acb.svg`.
+- Đã xem bản tiếng Anh trên máy tính và bản tiếng Việt ở 390 × 844 với dữ liệu mô phỏng. Cả hai vị trí đều hiển thị đủ chữ ACB và chấm xanh trong chữ C. Trên máy tính, Enter mở hộp thoại và Escape trả tiêu điểm về nút. Chưa chạy bộ kiểm thử trên máy chủ.
+
 ## Logo ATOMS trong Factory · Kiểm tra local 25/12/2026
 
 - Bấm logo từ Agents 3D, Agents 2D, Skills, Archive hoặc workflow Agentic AI signals. Camera hiển thị sảnh, lùi ra toàn cảnh tòa nhà rồi bay vào tầng Agents 3D. Hai bàn agent mẫu hiện lại mà không cần bấm vào tòa nhà.

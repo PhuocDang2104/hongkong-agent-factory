@@ -4,7 +4,7 @@
 }
 .studio .bank-toggle { width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:14px 18px; color:inherit; background:transparent; height:auto }
 .bank-toggle:hover { background:var(--surface2) }
-.studio .bank-toggle .acb-word { width:63px; height:auto; flex:none; padding:4px; background:#fff; border-radius:7px; stroke:none }
+.studio .bank-toggle .acb-word { width:63px; height:auto; flex:none; padding:4px; background:#fff; border-radius:7px; object-fit:contain }
 .bank-library small { color:var(--sub); font-size:12px; display:block; margin-top:3px; font-weight:400 }
 .bank-open { margin-left:auto; color:var(--primary); text-align:right; font-weight:600 }
 .studio .bank-dialog {
