@@ -27,9 +27,13 @@ class CanvasOutline(Model):
         return self
 
 
+# A Mirror request lists every step, so the design conversation accepts more than a typed message.
+BRIEF = 4000
+
+
 class Question(Model):
     desk: Key
-    prompt: str = Field(min_length=1, max_length=700)
+    prompt: str = Field(min_length=1, max_length=BRIEF)
     lang: Literal["en", "vi"]
     mode: Literal["ask", "scope", "suggest", "discover"] = "ask"
     canvas: CanvasOutline | None = None
@@ -43,6 +47,8 @@ class Question(Model):
             self.proactive = True
         if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
             raise ValueError("Discovery has no canvas")
+        if self.mode != "discover" and len(self.prompt) > 700:
+            raise ValueError("Request is too long")
         if self.mode == "suggest" and not (self.proactive and (self.desk == SUPPLIER or self.canvas)):
             raise ValueError("Suggestions require an open Proactive canvas")
         return self

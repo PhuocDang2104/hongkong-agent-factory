@@ -13,6 +13,8 @@ export function useMirror(page: string, language: string) {
   const [review, setReview] = useState<Review & { receivedAt: number }>()
   const [status, setStatus] = useState<Status | null>()
   const generation = useRef(0)
+  const analyses = useRef(0)
+  const nextTurn = useCallback(() => analyses.current++, [])
   const active = !sample && (page === 'Mirror' || (page === 'Assistant' && !!review))
   const refresh = useCallback(async () => {
     const turn = ++generation.current
@@ -41,7 +43,7 @@ export function useMirror(page: string, language: string) {
     setReview(undefined)
     setSample(value)
   }
-  return { sample, selectSample, review: sample || status?.report ? review : undefined, setReview, status, refresh }
+  return { sample, selectSample, review: sample || status?.report ? review : undefined, setReview, nextTurn, status, refresh }
 }
 
 export type MirrorState = ReturnType<typeof useMirror>

@@ -10,6 +10,8 @@ const recordingKey = (id:string) => scoped('atoms.query.recording.'+id)
 
 const key = () => scoped('atoms.pa.query.pending')
 const lifetime = 30 * 60 * 1000
+// A Mirror request opened straight in Query. Matches BRIEF in workflow_assistant.py.
+export const briefLimit = 4000
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 export const projectUrl = (language:string,id:string) =>
   '/?view=canvas&lang='+language+'&project='+encodeURIComponent(id)
@@ -27,7 +29,7 @@ export function preparePipProject(id:string,turn:string,value:string):PipRequest
 // transfer, created only after the person has reviewed the text.
 export function prepareProject(value:string, recording?:Recording) {
   const brief = maskLocal(value.trim())
-  if(!brief || brief.length>700) throw Error('Invalid brief')
+  if(!brief || brief.length>briefLimit) throw Error('Invalid brief')
   const id = crypto.randomUUID()
   // The project receives only references. Media, transcript and table data stay out of Query history.
   if(recording) sessionStorage.setItem(recordingKey(id),JSON.stringify({recording,brief,expires:Date.now()+lifetime*12}))
@@ -46,7 +48,7 @@ export function projectFromRoute(): QueryProject | undefined {
     if(project)sessionStorage.removeItem(recordingKey(id))
     const pending = JSON.parse(sessionStorage.getItem(key())??'null')
     if(pending?.id===id && pending.expires>Date.now() && typeof pending.brief==='string'
-      && pending.brief.trim() && pending.brief.length<=700) {
+      && pending.brief.trim() && pending.brief.length<=briefLimit) {
       if(typeof pending.turn==='string'&&pending.turn)return {id,brief:pending.brief,turn:pending.turn}
       return {id,brief:pending.brief}
     }

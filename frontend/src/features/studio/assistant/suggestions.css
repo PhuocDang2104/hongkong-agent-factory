@@ -53,6 +53,7 @@
 .pa-evidence > p:first-child { font-weight: 520 }
 .pa-shell[data-tab] .pa-why:focus-visible { outline: 2px solid var(--grip); outline-offset: 3px; border-radius: 6px }
 .pa-shell[data-tab] .pa-why:focus:not(:focus-visible) { outline: none }
+.pa-evidence ol { margin: 6px 0; padding-left: 20px; list-style: decimal }
 .pa-evidence small { display: block; margin-top: 10px; font-size: 12px }
 .pa-suggestions .pa-automate {
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -61,6 +62,10 @@
 }
 .pa-bubble .pa-automate:hover { background: var(--surface2); border-color: var(--sub) }
 .pa-automate svg { width: 15px; height: 15px }
+/* A prepared request lists every step, so show more of it than a typed message. */
+.pa-modes ~ .pa-shell .pa-conversation[data-idle=true] .sol-compose form textarea:not(:placeholder-shown) {
+  max-height: min(46dvh, 430px);
+}
 @media (max-width: 750px) {
   .studio .pa-modes .switch-mode .pa-suggest-mode { padding-inline-end: 18px }
   .pa-suggest-mode .pa-unread { right: 6px; width: 6px; height: 6px }

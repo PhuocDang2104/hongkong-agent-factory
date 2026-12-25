@@ -15,7 +15,7 @@ const railDot = (page: Page) => page.locator('.rail [data-page="Assistant"] .pa-
 const control = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const suggestion = {
   decision: 'create', action: 'extract', evidence: ['P1'], title: 'Invoice register',
-  reason: 'You repeatedly transfer invoice details to a spreadsheet.',
+  reason: 'Tired of retyping invoices? You moved them into the spreadsheet 3 times.',
   human: 'Check the amounts and approve each entry.',
   prompt: 'Build a table from the invoice text I supply.',
 }
@@ -83,7 +83,10 @@ test('Assistant opens the sample directly without analyzing or sending anything'
   await control(page, 'Show less').press('Enter')
   await expect(inbox(page).locator('.pa-evidence:visible')).toHaveCount(0)
   await control(page, 'Automate this task').first().click()
-  await expect(page.locator('#lr-message')).toHaveValue(/Monitor new messages.*Zalo.*Tien_do_mua_sam.xlsx.*automatically save/)
+  const box = page.locator('#lr-message')
+  for (const part of [/Zalo group, https:/, /Tien_do_mua_sam.xlsx, https:/, /Step 1\. Monitor new messages/, /Step 6\. Save the file automatically/, /EXAMPLE/])
+    await expect(box).toHaveValue(part)
+  await shot(page, 'proactive-prompt-en')
   await expect(page.locator('#lr-message')).not.toHaveValue(/paste/i)
   expect(calls.filter(url => /studio\/mirror|learn\/chat/.test(url))).toEqual([])
 })
@@ -196,13 +199,16 @@ test('Pip volunteers concrete examples and fills only the selected draft', async
   await control(page, 'Tự động hóa việc này').nth(1).click()
   const brief = page.locator('#lr-message')
   await expect(brief).toBeFocused()
-  await expect(brief).toHaveValue(/Hoa_don_thang_12.xlsx.*Theo_doi_thanh_toan.xlsx.*cột F sang cột E/)
+  for (const part of [/Hoa_don_thang_12.xlsx, https:/, /Theo_doi_thanh_toan.xlsx, https:/, /cột F sang cột E/, /Bước 6\./])
+    await expect(brief).toHaveValue(part)
+  await shot(page, 'proactive-prompt-vi-320')
   await expect(brief).not.toHaveValue(/dán|trước khi lưu/)
   await expect(page.locator('.pa-glide')).toHaveCount(1)
   expect(await page.locator('.pa-glide').evaluate(el => el.getAnimations().length)).toBe(0)
   await control(page, 'Gợi ý chủ động').click()
   await control(page, 'Tự động hóa việc này').first().click()
-  await expect(brief).toHaveValue(/Mua sắm IT.*Tien_do_mua_sam.xlsx.*cột F.*cột G/)
+  await expect(brief).toHaveValue(/Mua sắm IT.*Tien_do_mua_sam.xlsx/)
+  await expect(brief).toHaveValue(/cột F.*cột G/)
   await expect(brief).not.toHaveValue(/dán|trước khi lưu/)
   expect(calls).toEqual([])
 })
@@ -289,8 +295,10 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   const why = inbox(page).locator('.pa-why').first()
   await why.press('Enter')
   await expect(why).toHaveAttribute('aria-expanded', 'true')
-  await expect(inbox(page).getByText(suggestion.reason, { exact: true })).toBeVisible()
-  await expect(inbox(page).locator('.pa-evidence:visible')).toContainText(suggestion.human)
+  // The message is written by the server. The details show only what was counted.
+  await expect(inbox(page).locator('.pa-bubble > p')).toHaveText([suggestion.reason, suggestion.human])
+  await expect(inbox(page).locator('.pa-evidence:visible li')).toHaveText(['Copy in invoices', 'Paste in a spreadsheet', 'Save in a spreadsheet'])
+  await expect(inbox(page).locator('.pa-evidence:visible')).toContainText('Fields: supplier, amount')
   await why.press('Enter')
   await expect(inbox(page).locator('.pa-evidence:visible')).toHaveCount(0)
   await expect(page.locator('.pa-shell textarea')).toHaveCount(0)
@@ -298,7 +306,7 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   await expect(tab(page)).toHaveCount(0)
   await expect(inbox(page).getByRole('article', { name: suggestion.title })).toBeVisible()
   await expect(inbox(page).getByRole('article', { name: 'Check the app switches' })).toHaveCount(0)
-  expect(calls).toEqual([{ ...summary, lang: 'en', reviewed: true, patterns: [{ ...pattern, fields: ['vendor', 'amount'] }] }])
+  expect(calls).toEqual([{ ...summary, lang: 'en', reviewed: true, turn: 0, patterns: [{ ...pattern, fields: ['vendor', 'amount'] }] }])
   await shot(page, 'mirror-analysis-en')
   await control(page, 'Automate this task').press('Enter')
   const brief = page.locator('.sol-compose textarea')

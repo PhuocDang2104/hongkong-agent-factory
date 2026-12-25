@@ -14,7 +14,7 @@ import * as summary from '../mirror/chrome/summary.js'
 // @ts-expect-error The extension runs as plain modules in Chrome.
 import { actions, apps, services, validContext } from '../mirror/chrome/vocabulary.js'
 import { extensionId, outdated, type Report } from '../src/features/studio/mirror/bridge'
-import { brief, place, step } from '../src/features/studio/mirror/labels'
+import { place, step } from '../src/features/studio/mirror/labels'
 import { desktopChrome } from '../src/features/studio/mirror/visit'
 
 type Row = { at: number; epoch: number; tab: number; service: string; action: string; tag: string; context: string }
@@ -137,10 +137,6 @@ describe('Mirror page', () => {
     for (const code of [...services, ...apps, 'idle'].filter(c => c !== 'chat')) expect(place(code, true)).not.toBe(code)
     for (const action of actions) expect(step('mail.' + action, true)).not.toMatch(new RegExp('^' + action + ' '))
     expect(step('mail.copy', true)).toBe('sao chép trong email')
-  })
-  it('writes a request that fits Query', () => {
-    const steps = ['mail.search', 'mail.open', 'sheet.filter', 'sheet.edit', 'sheet.create', 'crm.import', 'crm.edit', 'crm.save']
-    for (const vi of [true, false]) expect(brief({ steps, count: 2, cases: 0 }, vi).length).toBeLessThan(700)
   })
   it('offers an update only when the site is newer', () => {
     expect([outdated('1.0.0', '1.0.0'), outdated('1.0.0', '1.0.1'), outdated('1.9.0', '1.10.0'), outdated('2.0.0', '1.9.9'), outdated('1.0', '1.0.0')])

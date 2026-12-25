@@ -139,6 +139,9 @@ export function watchChatExpiry(){
   }
 }
 
+// Matches MESSAGE in domain/conversation.py.
+export const messageLimit = 4000
+
 export function historyForModel(turns:ChatTurn[],discovery=false){
   return turns.slice(-12).map(({user,reply,discovery:spec})=>({
     user,assistant:reply.slice(0,2400),...(discovery&&spec?{discovery:spec}:{})
@@ -248,7 +251,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   }
   function ask(value=text){
     const message=value.trim()
-    if(!message||message.length>2000)return
+    if(!message||message.length>messageLimit)return
     const role=employeeSession()
     return command('chat',async signal=>{
       const answer=await request<Response>('learn/chat',{

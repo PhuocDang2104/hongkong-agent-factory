@@ -3,7 +3,7 @@ import type { Report } from './bridge'
 import { services, apps, actions, validContext } from '../../../../mirror/chrome/vocabulary.js'
 
 type Aggregates = Pick<Report, 'steps' | 'tabs' | 'errors' | 'sites' | 'apps' | 'patterns' | 'switches'>
-export type Summary = Aggregates & { lang: 'vi' | 'en'; reviewed: true }
+export type Summary = Aggregates & { lang: 'vi' | 'en'; reviewed: true; turn: number }
 export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
@@ -28,10 +28,11 @@ function totals(data: Record<string, number>, allowed: string[]) {
     return [key, number(value)]
   }))
 }
-export function summary(report: Report, lang: Summary['lang']): Summary {
+// turn counts earlier analyses, so asking again does not repeat the same sentences.
+export function summary(report: Report, lang: Summary['lang'], turn = 0): Summary {
   checked(report.schema === 'atoms.mirror/1')
   return {
-    lang, reviewed: true, steps: number(report.steps), errors: number(report.errors), tabs: number(report.tabs),
+    lang, reviewed: true, turn: Math.min(turn, 99), steps: number(report.steps), errors: number(report.errors), tabs: number(report.tabs),
     sites: totals(report.sites, services), apps: totals(report.apps, [...apps, 'idle']),
     patterns: report.patterns.map(({ steps, count, cases, fields }) => {
       for (const code of steps) {
