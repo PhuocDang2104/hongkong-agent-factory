@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { Instances, robot } from './Assets'
-import { Kit, Library, canvasMap, frame, cream, ink, oak, tau } from './Kit'
+import { Kit, Library, canvasMap, cream, ink, tau } from './Kit'
 import { board, desk, meeting, plant, screen, servers, shelf, table } from './Furniture'
-import { arc, carpets, featureWall, officePlate, pendant } from './RoundOffice'
+import { arc, carpets, featureWall, officePlate } from './RoundOffice'
 import { drawMark } from './TowerProfile'
 import { officeWalk } from './Walk'
 import { seats } from './Seating'
@@ -21,13 +21,13 @@ function partition(m: Kit, room: string, start: number, sweep: number) {
   m.at(x, 0, z, 0, () => {
     const count = Math.ceil(sweep / 16)
     arc(m, 5.52, start * tau / 360, sweep * tau / 360, count, (w, i) => {
-      m.add('pane', 0, 1.56, 0, w - 0.02, 3.12, 0.048, 0x8dc5db)
-      m.box(0, 1.18, 0, w, 0.066, 0.058, 0xe5f3fa)
-      m.box(0, 1.3, 0, w, 0.024, 0.058, 0x028bc7)
-      m.add('metal', 0, 3.14, 0, w + 0.027, 0.091, 0.118, 0x577088)
-      m.box(0, 0.053, 0, w + 0.027, 0.11, 0.124, frame)
-      m.post(w / 2, 1.56, 0, i ? 0.045 : 0.098, 3.12, frame)
-      if (i === count - 1) m.post(-w / 2, 1.56, 0, 0.098, 3.12, frame)
+      m.add('pane', 0, 1.56, 0, w - 0.02, 3.12, 0.048, 0x94c0cc)
+      m.add('pane', 0, 1.13, 0.033, w, 0.27, 0.012, 0xd2e8eb)
+      m.box(0, 1.28, 0, w, 0.019, 0.058, 0x4f91b4)
+      m.add('alloy', 0, 3.14, 0, w + 0.027, 0.085, 0.098, 0x7a909c)
+      m.add('alloy', 0, 0.053, 0, w + 0.027, 0.11, 0.124, 0x647783)
+      m.post(w / 2, 1.56, 0, i ? 0.035 : 0.089, 3.12, 0x546d7c)
+      if (i === count - 1) m.post(-w / 2, 1.56, 0, 0.089, 3.12, 0x546d7c)
     })
   })
 }
@@ -53,15 +53,21 @@ function atrium(m: Kit) {
   medallion.rotation.x = -Math.PI / 2
   medallion.position.y = 0.011
   medallion.receiveShadow = true
-  m.group.add(medallion)
+  const bezel = new T.Mesh(
+    new T.RingGeometry(3.58, 3.665, 128).rotateX(-Math.PI / 2),
+    new T.MeshStandardMaterial({ color: 0xb7a17e, metalness: 0.74, roughness: 0.33 }),
+  )
+  bezel.position.y = 0.013
+  m.group.add(medallion, bezel)
   for (const sign of [-1, 1]) {
-    arc(m, 4.58, sign * Math.PI / 2 - 0.33, 0.66, 5, (w) => {
-      m.add('oak', 0, 0.22, 0, w, 0.39, 0.83, oak)
-      m.soft(0, 0.49, 0, w, 0.21, 0.97, 0x1779ad)
-      m.soft(0, 0.71, -0.45, w + 0.05, 0.72, 0.18, 0x105786)
-      m.add('glow', 0, 0.17, 0.42, w - 0.04, 0.027, 0.028, 0xffebc3)
+    arc(m, 4.58, (sign * Math.PI) / 2 - 0.405, 0.81, 6, w => {
+      m.add('oak', 0, 0.24, 0, w, 0.32, 0.83, 0xffe4cd)
+      m.add('upholstery', 0, 0.485, 0, w - 0.007, 0.193, 0.932, 0x5788a8)
+      m.add('upholstery', 0, 0.75, -0.43, w + 0.029, 0.75, 0.178, 0x386084, 0.065)
+      m.add('glow', 0, 0.135, 0.42, w - 0.05, 0.023, 0.028, 0xffebc3)
+      m.shade(0, 0, 1.1, 1.66, 0.019)
     })
-    for (const dz of [-1, 1]) plant(m, sign * 4.11, 2.19 * dz, 0.87)
+    for (const dz of [-1, 1]) plant(m, sign * 4.11, 2.47 * dz, 1.35, 0, 0xd7d9d4)
   }
 }
 
@@ -82,14 +88,17 @@ function lounge(m: Kit) {
   m.at(0, 0, 1.02, 0, () => {
     m.shade(0.381, 4.098, 2.977, 2.22)
     m.post(0.38, 0.239, 4.1, 0.671, 0.443, ink)
-    m.post(0.38, 0.507, 4.1, 1.91, 0.095, oak)
+    m.post(0.38, 0.507, 4.1, 1.91, 0.095, 0xc7b497)
+    m.post(0.38, 0.557, 4.1, 1.875, 0.02, 0xe5e2da)
     plant(m, 0.811, 4.01, 0.346, 0.556)
     m.box(-0.013, 0.611, 4, 0.533, 0.099, 0.69, 0xed714d, 0.31)
   })
   m.at(0, 0, 1.99, 0, () => {
     // Espresso counter and storage.
-    m.soft(0.381, 0.629, 8.553, 5.581, 1.217, 0.87, 0xe9e8db)
-    m.add('oak', 0.381, 1.283, 8.553, 5.67, 0.114, 0.96, oak)
+    m.soft(0.381, 0.629, 8.553, 5.581, 1.217, 0.87, 0x41535d)
+    m.add('stone', 0.381, 1.283, 8.553, 5.67, 0.114, 0.96, 0xfff5e9)
+    for (let i = -21; i <= 21; i++) m.add('oak', 0.381 + i * 0.126, 0.659, 9.009, 0.091, 1.057, 0.07, 0xf3d9be)
+    m.add('alloy', 0.381, 0.082, 8.989, 5.48, 0.123, 0.055, 0x9e8a6e)
     for (let i = -2; i <= 2; i++) {
       m.box(0.381 + i * 1.076, 0.619, 8.099, 1.032, 1.084, 0.047, 0xe1ddd1)
       m.box(0.381 + i * 1.076, 0.981, 8.064, 0.24, 0.035, 0.036, ink)
@@ -103,7 +112,7 @@ function lounge(m: Kit) {
   })
 }
 
-function studios(m: Kit, rails: Kit) {
+function studios(m: Kit) {
   // Product and the adjacent meeting and testing rooms open onto the central aisle.
   featureWall(m, 'AGENTIC FACTORY')
   partition(m, 'product', 37, 106)
@@ -124,34 +133,20 @@ function studios(m: Kit, rails: Kit) {
       shelf(m, 0, 0, 0, 4.52)
       screen(m, 0, 0, 1.12, 3.48, side < 0 ? 2 : 3)
     })
-    pendant(rails, side * 2.62, -10.72, 3.26)
-    pendant(rails, 10.35 + side * 2.56, -5.63, 3.26)
   }
   const [mx, mz] = rooms.architecture
   meeting(m, mx, mz)
-  rails.at(mx, 0, mz, 0, () => {
-    arc(rails, 2.03, 0, tau, 36, (w, i) => {
-      rails.box(0, 3.57, 0, w + 0.017, 0.117, 0.153, frame)
-      rails.add('glow', 0, 3.497, 0, w + 0.016, 0.044, 0.14, 0xfff4c7)
-      if (i % 12 === 0) rails.post(0, 3.86, 0, 0.024, 0.57, frame)
-    })
-  })
 }
 
-function labs(m: Kit, rails: Kit) {
+function labs(m: Kit) {
   // The fourth engineering desk is a shared station. Keep the cross-aisle clear for the crew.
   desk(m, -12.84, 3.78, 0)
-  for (const x of [-12.84, -7.69]) {
-    pendant(rails, x, 3.78, 3.3)
-    pendant(rails, x, 8.46, 3.3)
-  }
   shelf(m, -8.51, 14.07, 2.6, 5.52)
   shelf(m, -12.92, 10.41, 2.25, 4.45)
   partition(m, 'operations', -73, 88)
   servers(m, 12.95, 4.12, 0)
   table(m, 8.1, 3.12, 4.62, 1.11)
   screen(m, 8.1, 3.12, 0.906, 3.64, 4)
-  pendant(rails, 10.35, 5.1, 4.31)
   shelf(m, 12.48, 9.62, -2.24, 4.73)
   m.at(13.51, 0, 7.01, 0, () => {
     m.soft(0, 0.61, 0, 1.366, 1.15, 1.082, 0xf5f3ea)
@@ -169,19 +164,21 @@ function labs(m: Kit, rails: Kit) {
 
 export function workspace(library: Library) {
   const m = new Kit(library)
-  const rails = new Kit(library)
   officePlate(m)
   const colors: Record<string, number> = {
-    product: 0xcadfed, architecture: 0xe3e1d3, quality: 0xb9d5e4,
-    engineering: 0xbacfe6, operations: 0xc1d8e8,
+    product: 0x8aaec6,
+    architecture: 0xcebaa4,
+    quality: 0x82a7a1,
+    engineering: 0x8da0ba,
+    operations: 0x91aebc,
   }
   carpets(m, [
     ...Object.entries(rooms).map(([id, [x, z]]) => ({ x, z, color: colors[id] })),
     { x: 0, z: 11.95, color: 0xf6e2c8 },
   ], 5.42)
   atrium(m)
-  studios(m, rails)
-  labs(m, rails)
+  studios(m)
+  labs(m)
   m.at(-0.38, 0, 6.14, 0, () => lounge(m))
   for (const [j, s] of seats.entries()) {
     if (s.room !== 'architecture') desk(m, s.x, s.z, [1, 2, 0, 0, 1, 0, 2, 3, 2, 2][j])
@@ -193,8 +190,6 @@ export function workspace(library: Library) {
     agent.root.position.set(s.x, 0, s.z - (s.room === 'architecture' ? 1.33 : 0.937))
     return agent
   })
-  const lighting = rails.build('Lighting rails')
-  m.group.add(lighting)
   const floor = m.build('Agentic Factory')
   library.props.addTo(floor)
   crew.addTo(floor)
@@ -211,5 +206,5 @@ export function workspace(library: Library) {
       return walking
     }
   })
-  return { floor, people, lighting, crew, walks }
+  return { floor, people, crew, walks }
 }

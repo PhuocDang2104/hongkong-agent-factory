@@ -183,6 +183,23 @@
 }
 .studio .world .desk-tag.vacant { padding: 7px 9px; border-style: solid; color: var(--primary) }
 .studio .world.compact-desks .desk-tag { padding: 4px; min-width: 32px; min-height: 32px }
+/* The tap target stays 32px wide. Only the number needs a visible background. */
+.studio .world.compact-desks .desk-tag:not(.vacant) {
+  background: transparent;
+  padding: 0;
+}
+.studio .world.compact-desks .desk-tag:not(.vacant, :hover, :focus-visible) { box-shadow: none }
+.studio .world.compact-desks .desk-tag > span:first-child {
+  width: 20px;
+  line-height: 20px;
+  box-shadow: 0 0 0 1.5px var(--surface), 0 2px 4px #10182840;
+}
+.studio .world.compact-desks .desk-tag .scheduled {
+  position: absolute;
+  bottom: 4px;
+  right: 3px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
 .studio .world .rack-tag { background: #202329ef; border-color: #ffffff2e; padding: 7px 10px }
 .studio .world .rack-tag > svg { color: #e9f4ff }
 .studio .world .rack-tag:hover { background: #161617 }

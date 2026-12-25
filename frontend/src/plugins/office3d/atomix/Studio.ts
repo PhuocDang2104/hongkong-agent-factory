@@ -3,13 +3,15 @@ import { develop } from './Optics'
 import { Assets } from './Assets'
 import { disposeScene, Library } from './Kit'
 import { workspace, rooms } from './Floor'
-import { entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, streetYaw } from './Tour'
+import { entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, orbitRadius, overviewRise, streetYaw } from './Tour'
 import { seats } from './Seating'
 import { agentFloor, rise as levelHeight } from './AgentFloor'
-import { racks, slots } from './Bays'
+import { loadAgentModels } from './AgentModels'
+import { assistantAt, pitch, racks, slots, taskLightSlots } from './Bays'
 import { deskInteraction } from './DeskInteraction'
+import { placeLabel, type LabelBox } from './Labels'
 import { surroundings } from './Tower'
-import { grade, radius, crown } from './TowerProfile'
+import { crown, grade, lanternRadius, radialOffset, radius } from './TowerProfile'
 
 export { acquire } from './Assets'
 
@@ -36,7 +38,7 @@ type Hooks = {
   move: (from: number, to: number) => void
 }
 const rad = Math.PI / 180
-const home: Pose = { x: 0, z: 0, span: 48.5, yaw: -14, tilt: 36 }
+const home: Pose = { x: 0, z: 0, span: 2 * radius + 11.7, yaw: -14, tilt: 36 }
 const clamp = T.MathUtils.clamp
 const lerp = T.MathUtils.lerp
 const canArrive = (mode: Mode) =>
@@ -44,9 +46,9 @@ const canArrive = (mode: Mode) =>
 
 function framed(key: string): Pose {
   const rack = racks.find(r => r.id === key)
-  if (rack) return { ...home, x: rack.x, z: rack.z, yaw: -26, span: 7.95, tilt: 22 }
+  if (rack) return { ...home, x: rack.x, z: rack.z, yaw: rack.yaw / rad + 11, span: 9.55, tilt: 22 }
   const slot = slots.find((_, i) => key === 'desk-' + i)
-  if (slot) return { ...home, x: slot.x, z: slot.z - 0.58, yaw: -42, span: 7.85, tilt: 25 }
+  if (slot) return { ...home, x: slot.x, z: slot.z + 0.36, yaw: 21, span: 7.55, tilt: 23 }
   const s = seats.find((a) => a.id === key)
   if (s) return { ...home, x: s.x, z: s.z - 0.37, span: 7.32, yaw: -49, tilt: 26.6 }
   const room = rooms[key]
@@ -96,7 +98,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(22, 1, 0.552, 640)
   const library = new Library(art)
-  const { floor, people, lighting, crew, walks } = workspace(library)
+  const { floor, people, crew, walks } = workspace(library)
   const { upper, lower, district, dome, sunset, clearSight, move, glazing } = surroundings(library)
   const pmrem = new T.PMREMGenerator(web)
   const env = pmrem.fromEquirectangular(art.hdr)
@@ -122,8 +124,8 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     l.shadow.camera.updateProjectionMatrix()
     l.shadow.mapSize.setScalar(resolution)
     l.shadow.normalBias = extent * 0.00067
-    l.shadow.bias = -0.000053
-    l.shadow.radius = 2.2
+    l.shadow.bias = extent > 100 ? -0.00013 : -0.000061
+    l.shadow.radius = extent > 100 ? 1.4 : 2
     scene.add(l, l.target)
     return l
   }
@@ -144,11 +146,14 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   outline.rotation.x = -Math.PI / 2
   scene.add(outline)
   let operations: ReturnType<typeof agentFloor> | undefined
-  const rackRegions = racks.map(({ x, z }) =>
-    new T.Box3(new T.Vector3(x - 1.92, 0, z - 0.76), new T.Vector3(x + 1.92, 2.84, z + 0.76)),
-  )
+  let preparing = false
+  const rackRegions = racks.map(({ x, z, size, yaw }) => ({
+    inverse: new T.Matrix4().makeRotationY(yaw).setPosition(x, 0, z).invert(),
+    bounds: new T.Box3(new T.Vector3(-1.21 * size, 0, -0.63 * size), new T.Vector3(1.21 * size, 3.7, 0.26 * size)),
+  }))
+  const localRay = new T.Ray()
   const deskRegions = slots.map(({ x, z }) =>
-    new T.Box3(new T.Vector3(x - 1.87, 0, z - 1.8), new T.Vector3(x + 1.87, 2.18, z + 0.87)),
+    new T.Box3(new T.Vector3(x - 2.05, 0, z - 1), new T.Vector3(x + 2.08, 3.29, z + 2.34)),
   )
 
   let mode = { ...initial }
@@ -188,14 +193,14 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const framing = (): Pose => {
     const narrow = width < 680 && width <= height * 0.92
     if (mode.view === 'library' && !mode.selected) {
-      return { x: 0, z: 0, span: narrow ? 41 : 46, yaw: narrow ? -12 : -8, tilt: narrow ? 51 : 38 }
+      return { x: 0, z: 0, span: 2 * radius + (narrow ? 3.8 : 10.3), yaw: narrow ? 7 : 10, tilt: narrow ? 55 : 39 }
     }
-    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 41, yaw: -12, tilt: 51 }
+    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 2 * radius + 4.2, yaw: -12, tilt: 51 }
   }
   let desired = framed(mode.selected)
   const pose = { ...desired }
   // The exterior is one continuous orbit. Its centre can also travel independently.
-  const overview = .71
+  const overview = overviewRise
   const exterior = () => mode.lobby
     ? { yaw: 0, rise: 0, range: entranceRange, x: 0, z: 0, pitch: 0 }
     : { yaw: streetYaw, rise: overview, range: 1, x: 0, z: 0, pitch: 0 }
@@ -311,18 +316,27 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     city.yaw -= step
     canvas.dataset.cameraMotion = 'orbit'
   }
-  const lamps = [
+  const roomLamps = [
     [-12, -6],
     [0, -10.72],
     [12, -6],
     [-10.45, 5.19],
     [10.3, 5.19],
-  ].map(([x, z]) => {
-    const lamp = new T.PointLight(0xffc17b, 0, 8.08, 1.45)
+  ]
+  const lamps = roomLamps.map(([x, z]) => {
+    const lamp = new T.PointLight(0xffdbac, 0, 8.08, 1.7)
     lamp.position.set(x, 3.61, z)
     scene.add(lamp)
     return lamp
   })
+  const porticoLamps = [
+    [-6.8, 6.65, 19.8],
+    [6.8, 6.65, 19.8],
+    [0, 4.05, 12.2],
+    [-7.2, 10.41, 21.3],
+    [7.2, 10.41, 21.3],
+  ]
+  let litDesks = taskLightSlots(initial.occupants, initial.selected, initial.activity)
   host.prepend(canvas)
   const observer = new ResizeObserver(() => {
     const oldWidth = width
@@ -338,46 +352,82 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
   const labels = () => Array.from(host.querySelectorAll<HTMLElement>('[data-anchor]'))
   const marker = new T.Vector3()
   function placeLabels() {
-    const placed: number[][] = []
+    const placed: LabelBox[] = []
+    const overview = !mode.selected && pose.span > 33
+    const portrait = overview && width < 680 && height > width * 1.15
+    let deskSpread = 1
+    let compactDesks = false
     if (mode.view === 'library') {
-      // Reserve room for the nearest neighbouring desk even when a long name is scheduled.
+      // Leave a visible gutter between names. Switch to numbered markers
+      // before a two-line name starts to obscure the row behind it.
       const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
-      const deskWidth = Math.floor(4.85 * pixels)
+      const deskWidth = Math.floor(pitch * pixels) - 10
+      compactDesks = deskWidth < 102
+      // Keep the 32 px touch targets in their own rows on a full 320 px bay.
+      // Allow a small margin for the perspective of the most distant row.
+      if (portrait) deskSpread = clamp(38 / (pitch * pixels), 1, 1.11)
       host.style.setProperty('--desk-width', Math.max(38, deskWidth) + 'px')
-      host.classList.toggle('compact-desks', deskWidth < 94)
+      host.classList.toggle('compact-desks', compactDesks)
     }
-    for (const el of labels()) {
+    if (mode.view === 'floor' && overview) {
+      // Avoid sitting a department name over a worker's face.
+      for (const person of people) {
+        marker.copy(person.root.position)
+        marker.y += 1.45
+        marker.project(camera)
+        const face = Math.max(12, Math.min(width, height / 0.635) / pose.span)
+        placed.push({ x: (width * (1 + marker.x)) / 2, y: (height * (1 - marker.y)) / 2, w: face, h: face })
+      }
+    }
+    const boxes = labels().map(el => ({ el, w: el.offsetWidth || 116, h: el.offsetHeight || 32 }))
+    for (const { el, w, h } of boxes) {
       const id = el.dataset.anchor!
       const index = indexOf.get(id)
       const target = rooms[id]
       if (mode.view === 'library') {
         const rack = racks.find(r => r.id === id)
         const slot = slots[Number(el.dataset.slot)]
-        if (rack) marker.set(rack.x, 3.02, rack.z)
-        else if (slot) marker.set(slot.x, 2.48, slot.z - 0.94)
+        if (rack) marker.set(rack.x, 4.32, rack.z)
+        // Keep the number on the right of its own monitor,
+        // clear of the seated robot in the preceding row.
+        else if (slot && compactDesks) marker.set(slot.x + 1.2, 2.25, slot.z + 0.42)
+        else if (slot) marker.set(slot.x - 0.33, 3.46, slot.z + 0.29)
         else continue
       } else if (index !== undefined) {
         marker.copy(people[index].root.position)
         marker.y = walking[index] ? 2.67 : 2.42
-      } else if (target) marker.set(target[0], 0.32, target[1] + 3.31)
+      } else if (target) marker.set(target[0], 0.22, target[1] + (portrait ? 0 : 4.15))
       else continue
       marker.project(camera)
+      if (deskSpread > 1 && el.dataset.slot !== undefined) {
+        marker.x *= deskSpread
+        marker.y *= deskSpread
+      }
       const x = (width * (1 + marker.x)) / 2,
         y = (height * (1 - marker.y)) / 2
-      const w = el.offsetWidth || 116
-      const hide =
-        arriving || !!flight ||
-        mode.view === 'building' ||
-        x < w / 2 + 4 ||
-        y < 37 ||
-        x > width - w / 2 - 4 ||
-        y > height - 48 ||
-        marker.z > 1 ||
-        placed.some(([xx, yy, ww]) => Math.abs(xx - x) < (ww + w) / 2 + 4 && Math.abs(yy - y) < 37)
-      el.style.visibility = hide ? 'hidden' : 'visible'
-      if (!hide) {
-        el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-100%)'
-        placed.push([x, y, w])
+      const callout = target && portrait
+      const up = marker.y >= 0
+      const offsetY = callout ? (up ? -1 : 1) * (width * 0.16 + 31) : target ? 2 : -h / 2
+      const box =
+        !arriving &&
+        !flight &&
+        mode.view !== 'building' &&
+        Math.abs(marker.z) <= 1 &&
+        x >= 0 &&
+        x < width &&
+        y >= 0 &&
+        y < height &&
+        placeLabel({ x: x + (callout ? marker.x * 33 : 0), y: y + offsetY, w, h }, placed, width, height)
+      el.style.visibility = box ? 'visible' : 'hidden'
+      el.toggleAttribute('data-leader', !!(box && callout))
+      if (box) {
+        const { x: cx, y: cy } = box
+        el.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0) translate(-50%,-50%)'
+        if (callout) {
+          el.style.setProperty('--line-angle', Math.atan2(y - cy, x - cx) + 'rad')
+          el.style.setProperty('--line-length', Math.max(0, Math.hypot(y - cy, x - cx) - 12) + 'px')
+        }
+        placed.push(box)
       }
     }
   }
@@ -394,6 +444,35 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     raf = requestAnimationFrame(frame)
   }
   function render(t: number) {
+    // The office model is independent of the street. Let the entrance animation
+    // run while it loads, and hold the last frame before a direct floor change.
+    if (mode.view === 'library' && !operations) {
+      if (!preparing) {
+        preparing = true
+        loadAgentModels(art, abort.signal).then(models => {
+          if (!models || ended) return
+          operations = agentFloor(models, glazing)
+          operations.group.visible = false
+          scene.add(operations.group)
+          web.shadowMap.needsUpdate = true
+          dirty = true
+        }).catch(error => {
+          if (ended) return
+          // The user may have left Agents while its own model was downloading.
+          // Keep the current floor usable and fetch again on the next visit.
+          if (mode.view !== 'library') {
+            preparing = false
+            return
+          }
+          console.error(error)
+          hooks.error()
+        })
+      }
+      if (!arriving) {
+        previousFrame = t
+        return
+      }
+    }
     if (host.dataset.docking) {
       then = previousFrame = t
       return
@@ -532,23 +611,16 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     floor.visible = cutaway > 0 && deck < 1 && (view === 'floor' || (view === 'building' && deck === 0))
     canvas.dataset.factoryVisible = String(floor.visible)
     floor.position.y = -levelHeight * deck
-    if (inLibrary && !operations) {
-      operations = agentFloor(art, glazing)
-      scene.add(operations.group)
-      web.shadowMap.needsUpdate = true
-    }
     district.position.y = floor.position.y
     if (operations) {
       operations.group.visible = cutaway > 0 && (inLibrary || deck > 0)
       operations.group.position.y = (1 - deck) * (view === 'floor' ? 56 : levelHeight)
-      operations.lighting.visible = pose.span > 22
     }
     canvas.dataset.view = view
     canvas.dataset.settled = String(!moving && !adaptive)
     camera.aspect = width / height
     const mobile = width < 680
     camera.clearViewOffset()
-    lighting.visible = interior && pose.span > 21.5
     if (interior) {
       const inset = mode.selected && !inLibrary && !mode.preview && innerWidth <= 1040 && innerWidth > 700
         ? host.closest('main')?.querySelector('.work-drawer')?.clientWidth ?? 0
@@ -563,19 +635,19 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const tilt = pose.tilt * rad,
         angle = pose.yaw * rad
       camera.fov = 22
-      aim.set(pose.x, mode.selected ? 1.06 : 0.55, pose.z)
+      aim.set(pose.x, mode.selected ? inLibrary ? 1.48 : 1.06 : 0.55, pose.z)
       camera.position
         .set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt))
         .multiplyScalar(dist)
         .add(aim)
       fog.near = dist + 9
-      fog.far = dist + 172
+      fog.far = dist + 208
     } else {
       const { yaw, rise, range, x, z, pitch } = city
       const a = yaw * rad
       const aerial = T.MathUtils.smoothstep(rise, 0, 1)
       const close = clamp((1 - range) / (1 - entranceRange), 0, 1) * (1 - aerial)
-      const r = Math.max(34, lerp(85, 154, aerial) * range)
+      const r = orbitRadius(rise, range, camera.aspect)
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
       // Centre the recessed lobby before rising above the curved front.
@@ -587,9 +659,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         110,
       )
       canvas.dataset.yaw = yaw.toFixed(2)
-      aim.set(x, lerp(-42, -11, rise) + pitch - close * 32.5, z + close * 17)
-      fog.near = lerp(82, 155, aerial)
-      fog.far = lerp(275, 340, aerial)
+      aim.set(x, lerp(-42, -11, rise) + pitch - close * 32.5, z + close * (17 + radialOffset))
+      fog.near = lerp(69, 169, aerial)
+      fog.far = lerp(276, 406, aerial)
       canvas.dataset.elevation = String(Math.round(h + 82))
       canvas.dataset.distance = String(Math.round(r))
     }
@@ -597,20 +669,42 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     camera.lookAt(aim)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    sky.setHex(0xcadbe8).lerp(new T.Color(0xd1dfec), cutaway).lerp(new T.Color(0x14274b), light)
+    sky.setHex(0xa3c2da).lerp(new T.Color(0xb4cee0), cutaway).lerp(new T.Color(0x132742), light)
     fog.color.copy(sky)
     dome.material.color.setHex(0xffffff).lerp(new T.Color(0x213766), light)
     sun.color.setHex(0xfff0d1).lerp(new T.Color(0xffad75), light)
-    sun.intensity = lerp(3.66, 1.05, cutaway) * (1 - 0.864 * light)
-    local.intensity = cutaway * 2.42 * (1 - 0.68 * light)
+    sun.intensity = lerp(3.44, 0.66, cutaway) * (1 - 0.921 * light)
+    local.intensity = cutaway * 2.13 * (1 - 0.81 * light)
     local.color.copy(sun.color)
     hemi.color.setHex(0xe3edff).lerp(new T.Color(0x789add), light)
-    hemi.intensity = 0.883 - light * 0.53
-    scene.environmentIntensity = lerp(0.557, 0.414, cutaway) * (1 - light * 0.755)
-    bounce.intensity = 0.447 + light * 0.23
+    hemi.intensity = 1.015 - light * 0.45
+    scene.environmentIntensity = lerp(0.57, 0.49, cutaway) * (1 - light * 0.68)
+    bounce.intensity = 0.495 - light * 0.113
     sunset.value = light
     clearSight(camera.position, cutaway > 0.55)
-    lamps.forEach((lamp) => (lamp.intensity = cutaway * light * 22))
+    // Reuse the five room luminaires as task lights upstairs. Put the
+    // selected desk first and never leave a bright pool at a vacated seat.
+    lamps.forEach((lamp, i) => {
+      if (!interior) {
+        // The two upper lamps graze the crown after it enters the shot.
+        const roof = city.rise > 0.41 && i >= 3
+        const [x, y, z] = porticoLamps[i]
+        if (roof) lamp.position.set(Math.sign(x) * 5.27, crown + 18.47, lanternRadius + 2.21)
+        else lamp.position.set(x, grade + y, z + radialOffset)
+        lamp.distance = roof ? 11 : i < 2 ? 11.8 : 7.6
+        lamp.color.setHex(roof ? 0xc7e5ff : 0xffd7a3)
+        const fade = i < 3 ? 1 : T.MathUtils.smoothstep(Math.abs(city.rise - 0.41), 0, 0.08)
+        const power = roof ? 21 * light : i < 2 ? 12 + 88 * light : 4 + 37 * light
+        lamp.intensity = (1 - cutaway) * fade * power
+        return
+      }
+      lamp.color.setHex(0xffdbac)
+      const [x, z] = roomLamps[i]
+      const spot = inLibrary ? litDesks[i] : undefined
+      lamp.distance = inLibrary ? 5.9 : 8.6
+      lamp.position.set(spot?.x ?? x, inLibrary ? 3.76 : 3.61, spot ? spot.z + 1.18 : z)
+      lamp.intensity = cutaway * (inLibrary ? (spot ? 5.5 + 20 * light : 0) : 2.4 + 23 * light)
+    })
     art.wind.value = seconds
     if (district.visible) move(seconds, camera, cutaway > 0.55, city.rise > 0.68)
     outline.visible = false
@@ -619,7 +713,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       const index = slots.findIndex((_, i) => mode.selected === 'desk-' + i)
       if (index >= 0) {
         const slot = slots[index]
-        outline.position.set(slot.x, 0.044, slot.z - 0.44)
+        outline.position.set(slot.x + assistantAt.x, 0.049, slot.z + assistantAt.z)
         outline.visible = true
       }
       canvas.dataset.walkers = ''
@@ -694,7 +788,9 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       min = Infinity
     const inLibrary = mode.view === 'library'
     if (inLibrary) {
-      const rack = rackRegions.findIndex(box => ray.ray.intersectsBox(box))
+      const rack = rackRegions.findIndex(({ inverse, bounds }) =>
+        localRay.copy(ray.ray).applyMatrix4(inverse).intersectsBox(bounds),
+      )
       if (rack >= 0) return racks[rack].id
     }
     const zones = inLibrary ? deskRegions : regions
@@ -727,7 +823,7 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     const indoor = mode.view !== 'building'
     const target = indoor ? desired : destination
     const a = target.yaw * rad
-    const span = indoor ? 16 : 112
+    const span = indoor ? radius - 2.4 : 112
     target.x = clamp(target.x + Math.cos(a) * dx + Math.sin(a) * dz, -span, span)
     target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, -span, span)
     dirty = true
@@ -879,6 +975,10 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
       if (!next.motion || next.preview || replay) flight = undefined
       else if (change) flight = painted ? departure(next.view) : undefined
       else if (mode.arrival && !next.arrival) flight = undefined
+      if (next.occupants !== mode.occupants || next.activity !== mode.activity || focus) {
+        litDesks = taskLightSlots(next.occupants, next.selected, next.activity)
+        if (next.occupants !== mode.occupants) web.shadowMap.needsUpdate = true
+      }
       mode = { ...next }
       if (change || refocus || replay || (focus && mode.view !== 'building')) fit()
       if (change || !mode.motion) {

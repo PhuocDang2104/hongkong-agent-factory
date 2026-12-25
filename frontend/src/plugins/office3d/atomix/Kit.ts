@@ -14,6 +14,8 @@ type Shape =
   | 'shade'
   | 'oak'
   | 'metal'
+  | 'alloy'
+  | 'upholstery'
   | 'wool'
   | 'stone'
 type Part = { matrix: T.Matrix4; color: number }
@@ -39,9 +41,9 @@ export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingConte
 function gradient() {
   return canvasMap(96, 96, (g) => {
     const v = g.createRadialGradient(48, 48, 0, 48, 48, 48)
-    v.addColorStop(0, 'rgba(36,26,32,.68)')
-    v.addColorStop(0.45, 'rgba(36,26,32,.43)')
-    v.addColorStop(0.74, 'rgba(36,26,32,.2)')
+    v.addColorStop(0, 'rgba(18,27,37,.52)')
+    v.addColorStop(0.44, 'rgba(18,27,37,.29)')
+    v.addColorStop(0.74, 'rgba(18,27,37,.08)')
     v.addColorStop(1, 'rgba(36,26,32,0)')
     g.fillStyle = v
     g.fillRect(0, 0, 96, 96)
@@ -95,13 +97,26 @@ export class Library {
         geom = new T.BoxGeometry()
         mat = new T.MeshPhysicalMaterial({
           transparent: true,
-          opacity: 0.153,
-          metalness: 0.12,
-          roughness: 0.09,
+          opacity: 0.21,
+          metalness: 0.045,
+          roughness: 0.065,
           clearcoat: 1,
           clearcoatRoughness: 0.07,
-          envMapIntensity: 1.35,
+          envMapIntensity: 1.55,
           depthWrite: false,
+        })
+        break
+      case 'alloy':
+        geom = new T.BoxGeometry()
+        mat = new T.MeshStandardMaterial({ metalness: 0.67, roughness: 0.31 })
+        break
+      case 'upholstery':
+        geom = new RoundedBoxGeometry(1, 1, 1, 1, 0.09)
+        mat = new T.MeshStandardMaterial({
+          roughness: 0.94,
+          map: this.art.maps.get('wool'),
+          bumpMap: this.art.maps.get('wool'),
+          bumpScale: 0.003,
         })
         break
       case 'glow':
@@ -137,7 +152,7 @@ export class Kit {
     this.basis = prev
   }
   prop(
-    name: 'plant' | 'succulent' | 'Chair' | 'armchair',
+    name: 'plant' | 'succulent' | 'Chair' | 'armchair' | 'canopy',
     x: number,
     y: number,
     z: number,
@@ -217,6 +232,7 @@ export class Kit {
     this.parts.forEach((values, type) => {
       const [geo, mat] = this.library.primitive(type)
       const mesh = new T.InstancedMesh(geo, mat, values.length)
+      mesh.name = type
       mesh.castShadow = shadows && !['glow', 'pane', 'shade'].includes(type)
       mesh.receiveShadow = shadows && mesh.castShadow
       values.forEach(({ matrix, color }, i) => {

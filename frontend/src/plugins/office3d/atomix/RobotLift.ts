@@ -63,17 +63,19 @@ const facing = new Quaternion()
 
 // Project a point just above the pointer onto a plane in front of the furniture.
 // Pivot at the head so the feet trail the pointer even when the camera has been rotated.
-export function liftRobot(root: Group, pose: LiftPose, camera: Camera) {
+const defaultGrip = { scale: 1, headY: 1.57 }
+export function liftRobot(root: Group, pose: LiftPose, camera: Camera, model = defaultGrip) {
   const { x, y, unit, width, height, lift, roll, kick, phase, land } = pose
   const focal = height * camera.projectionMatrix.elements[5] / 2
   const seatDepth = -grip.copy(root.position).applyMatrix4(camera.matrixWorldInverse).z
-  const depth = Math.min(seatDepth * 0.65, focal * root.scale.x / unit)
-  const scale = depth * unit / focal
+  const pixels = unit * model.scale
+  const depth = Math.min(seatDepth * 0.65, focal * root.scale.x / pixels)
+  const scale = depth * pixels / focal
   const yaw = 0.14 * kick * Math.sin(phase * 0.55)
   facing.setFromEuler(tilt.set(0.18, yaw, roll, 'ZXY')).premultiply(camera.quaternion)
   grip.set((x - width / 2) * depth / focal, (height / 2 - y) * depth / focal, -depth)
     .applyMatrix4(camera.matrixWorld)
-    .sub(pivot.set(0, 1.57, 0.04).multiplyScalar(scale).applyQuaternion(facing))
+    .sub(pivot.set(0, model.headY, 0.04).multiplyScalar(scale).applyQuaternion(facing))
   root.position.lerp(grip, lift)
   root.quaternion.slerp(facing, lift)
   root.scale.setScalar(MathUtils.lerp(root.scale.x, scale, lift))

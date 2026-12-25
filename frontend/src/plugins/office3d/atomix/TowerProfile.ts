@@ -1,7 +1,12 @@
 import logo from '@/features/studio/vnpt.svg?raw'
 
-// The cutaway is the origin of both the street model and the working floors.
-export const radius = 18.4
+// Both working floors, the glazed bridge and the full tower share this cylinder.
+// Use the source asset's radius only for baked coordinates and texture density.
+export const radius = 21.6
+export const assetRadius = 18.4
+export const radialOffset = radius - assetRadius
+export const lanternRadius = radius - 4.83
+export const lobbyRadius = radius - 3.6
 export const storey = 4.25
 export const glassLine = -0.55
 export const grade = -82

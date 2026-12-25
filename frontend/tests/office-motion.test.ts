@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Group, PerspectiveCamera } from 'three'
+import { CylinderGeometry, DataTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from 'three'
+import { disposeScene, Kit, Library } from '../src/plugins/office3d/atomix/Kit'
+import { officePlate } from '../src/plugins/office3d/atomix/RoundOffice'
+import { towerSection } from '../src/plugins/office3d/atomix/VnptTower'
+import { Assets, Instances, robot } from '../src/plugins/office3d/atomix/Assets'
 import { flight, tourProgress } from '../src/plugins/office3d/atomix/TourCamera'
 import { factoryX, grade } from '../src/plugins/office3d/atomix/Tower'
 import { lineX, lineZ, dock } from '../src/plugins/office3d/atomix/TourStations'
@@ -8,13 +12,20 @@ import {
   entranceHold,
   revealDuration,
   orbitAngle,
+  orbitRadius,
+  overviewRise,
+  entranceRange,
   streetYaw,
 } from '../src/plugins/office3d/atomix/Tour'
 import { officeWalk } from '../src/plugins/office3d/atomix/Walk'
 import { seats } from '../src/plugins/office3d/atomix/Seating'
-import { racks, slots } from '../src/plugins/office3d/atomix/Bays'
+import {
+  assistantAt, benchRows, carpetTop, deskScale, pitch,
+  racks, rowEnd, rowPitch, slots, taskLightSlots,
+} from '../src/plugins/office3d/atomix/Bays'
+import { placeLabel, type LabelBox } from '../src/plugins/office3d/atomix/Labels'
 import { rooms } from '../src/plugins/office3d/atomix/Floor'
-import { radius } from '../src/plugins/office3d/atomix/TowerProfile'
+import { crown, glassLine, lobbyRadius, radialOffset, radius, storey, windowArc } from '../src/plugins/office3d/atomix/TowerProfile'
 
 describe('Landing tour', () => {
   it('brakes without overshooting, even after a long frame or a direction change', () => {
@@ -48,6 +59,27 @@ describe('Landing tour', () => {
       previous.copy(camera.quaternion)
     }
     expect(peakTurn).toBeLessThan(Math.PI / 180)
+  })
+
+  it('enters and leaves the wider tower through the clear centre of the curved window', () => {
+    const camera = new PerspectiveCamera()
+    const move = flight(camera, false)
+    for (const orbit of [-0.96, 0, 0.89]) {
+      let crosses = 0
+      let inside = false
+      for (let frame = 0; frame <= 1200; frame++) {
+        move(frame / 600, orbit, 1440, 900)
+        const { x, y, z } = camera.position
+        const nowInside = Math.hypot(x, z) < radius
+        if (nowInside === inside) continue
+        crosses++
+        inside = nowInside
+        expect(Math.abs(Math.atan2(x, z))).toBeLessThan(windowArc / 7)
+        expect(y).toBeGreaterThan(0.5)
+        expect(y).toBeLessThan(storey + glassLine - 0.5)
+      }
+      expect(crosses).toBe(2)
+    }
   })
 
   it('starts inside the west plant, clears the shutter and returns outside the shipping bays', () => {
@@ -96,22 +128,160 @@ describe('Building tour', () => {
     expect(orbitAngle(0)).toBe(0)
     expect(orbitAngle(120)).toBeGreaterThan(360)
   })
-  it('fits all departments, cabinets, desks and their shelves inside the circular glazing', () => {
+  it('keeps both the antenna beacon and entrance in the overview throughout an orbit', () => {
+    for (const [w, h] of [
+      [1337, 752],
+      [374, 725],
+      [304, 571],
+    ]) {
+      const aspect = w / h
+      const r = orbitRadius(overviewRise, 1, aspect)
+      expect(orbitRadius(0, entranceRange, aspect) - lobbyRadius).toBeCloseTo(27.2, 5)
+      const aerial = MathUtils.smoothstep(overviewRise, 0, 1)
+      const camera = new PerspectiveCamera(
+        MathUtils.lerp(72, 46, aerial) + (w < 680 ? 7 : 0),
+        aspect,
+        0.552,
+        640,
+      )
+      for (let i = 0; i < 360; i += 15) {
+        const a = MathUtils.degToRad(i)
+        camera.position.set(r * Math.sin(a), MathUtils.lerp(-79.31, 105, overviewRise), r * Math.cos(a))
+        camera.lookAt(0, MathUtils.lerp(-42, -11, overviewRise), 0)
+        camera.updateMatrixWorld()
+        const tip = new Vector3(0, crown + 16.9 + 3.24 + 15.84 + 0.17, -6.7).project(camera)
+        const base = new Vector3(0, grade, 19.38 + radialOffset).project(camera)
+        expect(((1 - tip.y) * h) / 2).toBeGreaterThan(12)
+        expect(base.y).toBeGreaterThan(-1)
+      }
+    }
+  })
+
+  it('keeps three banks of five with the original slot IDs, centred on the occupied desks', () => {
+    expect(slots).toHaveLength(15)
+    expect(slots[13].x).toBe(2 * pitch)
+    expect(slots.slice(0, 3).map(slot => slot.x)).toEqual([0, pitch, -pitch])
+    expect(new Set(slots.map(slot => slot.z))).toEqual(new Set(benchRows))
+    expect(benchRows[0] - benchRows[1]).toBeCloseTo(rowPitch)
+    expect(benchRows[2] - benchRows[0]).toBeCloseTo(rowPitch)
+    for (const z of benchRows) {
+      const bank = slots.filter(slot => slot.z === z).sort((a, b) => a.x - b.x)
+      expect(bank).toHaveLength(5)
+      for (let i = 1; i < bank.length; i++) {
+        expect(bank[i].x - bank[i - 1].x).toBeCloseTo(pitch)
+        expect(bank[i].x - bank[i - 1].x).toBeGreaterThan(2.04 * deskScale)
+      }
+    }
+    expect(assistantAt.y - carpetTop).toBeCloseTo(0.53352 * deskScale)
+    expect(assistantAt.y + 0.841 * assistantAt.size).toBeLessThan(3.13)
+  })
+
+  it('keeps both hands just above the keys throughout the typing cycle', () => {
+    const art = new Assets(new Map(), new Map(), new DataTexture(), { value: 0 })
+    const agent = robot(new Instances(art), slots[0].color, 0, true)
+    agent.root.position.z = -0.937
+    agent.root.scale.setScalar(1.09)
+    const palms = ['Palm L', 'Palm R'].map(name => agent.root.getObjectByName(name)!)
+    const centre = new Vector3()
+    for (let frame = 0; frame < 60; frame++) {
+      agent.pose((frame * Math.PI) / 90, frame > 0)
+      for (const hand of palms) {
+        hand.getWorldPosition(centre)
+        // The keyboard is 83 × 27 cm. Its highest key is 97.35 cm above the floor.
+        expect(Math.abs(centre.x)).toBeLessThan(0.415)
+        expect(Math.abs(centre.z + 0.302)).toBeLessThan(0.135)
+        expect(centre.y - 0.085 * 1.09).toBeGreaterThan(0.9735)
+        expect(centre.y).toBeLessThan(1.1)
+      }
+    }
+  })
+
+  it('uses task lights only at occupied seats, including a moved or focused desk', () => {
+    expect(taskLightSlots('00000', 'desk-1', '')).toEqual([])
+    expect(taskLightSlots('11100', '', '')).toEqual(slots.slice(0, 3))
+    expect(taskLightSlots('00101', 'desk-0', '1,4')).toEqual([slots[4], slots[2]])
+    expect(taskLightSlots('1'.repeat(15), 'desk-14', '8,12,14').slice(0, 5)).toEqual([
+      slots[14],
+      slots[8],
+      slots[12],
+      slots[0],
+      slots[1],
+    ])
+  })
+
+  it('fits a vacant seat shortcut beside the cabinets at 320 px and hides off-screen anchors', () => {
+    const placed: LabelBox[] = []
+    for (const [x, y] of [
+      [132, 260],
+      [173, 254],
+      [91, 267],
+      [248, 218],
+      [264, 265],
+      [213, 247],
+    ]) {
+      const label = placeLabel({ x, y, w: 32, h: 32 }, placed, 304, 571)
+      expect(label).toBeDefined()
+      for (const other of placed)
+        expect(Math.max(Math.abs(other.x - label!.x), Math.abs(other.y - label!.y))).toBeGreaterThanOrEqual(35)
+      placed.push(label!)
+    }
+    expect(placeLabel({ x: -12, y: 233, w: 32, h: 32 }, placed, 304, 571)).toBeUndefined()
+  })
+
+  it('seats both slabs on the same straight curtain wall with only a narrow edge trim', () => {
+    const tex = new DataTexture()
+    const assets = new Assets(new Map(), new Map([['stone', tex], ['stone-n', tex]]), tex, { value: 0 })
+    const kit = new Kit(new Library(assets))
+    officePlate(kit)
+    const slab = kit.group.children.find((o): o is Mesh<CylinderGeometry> =>
+      o instanceof Mesh && o.geometry instanceof CylinderGeometry)!
+    expect(slab.geometry.parameters.radiusTop).toBeCloseTo(radius + 0.08)
+    expect(slab.geometry.parameters.radiusBottom).toBeCloseTo(radius + 0.08)
+    const glazing = new MeshBasicMaterial()
+    for (const section of ['lower', 'bridge'] as const) {
+      const group = towerSection(kit.library, glazing, section)
+      const wall = group.children.find((o): o is Mesh => o instanceof Mesh && o.material === glazing)!
+      const vertices = wall.geometry.getAttribute('position')
+      let maxDeviation = 0
+      for (let i = 0; i < vertices.count; i++) {
+        const r = Math.hypot(vertices.getX(i), vertices.getZ(i))
+        maxDeviation = Math.max(maxDeviation, Math.abs(r - radius))
+      }
+      expect(maxDeviation).toBeLessThan(0.00001)
+      wall.geometry.computeBoundingBox()
+      const bounds = wall.geometry.boundingBox!
+      expect(bounds.max.y).toBeCloseTo(glassLine)
+      if (section === 'bridge') expect(bounds.min.y).toBeCloseTo(glassLine - storey)
+      kit.group.add(group)
+    }
+    disposeScene(kit.group)
+    tex.dispose()
+  })
+
+  it('keeps the production departments inside the tower glazing', () => {
     const glass = radius - 0.2
     for (const [x, z] of Object.values(rooms)) expect(Math.hypot(x, z) + 5.52).toBeLessThan(glass)
     for (const { x, z, room } of seats) {
       const [cx, cz] = rooms[room]
       expect(Math.hypot(x - cx, z - cz)).toBeLessThan(5.42)
     }
-    for (const { x, z } of racks) {
-      expect(Math.hypot(Math.abs(x) + 2.32, Math.abs(z) + 1.22)).toBeLessThan(glass)
+  })
+
+  it('fits the three wider rows and open server banks inside the same tower glazing', () => {
+    const glass = radius - 0.2
+    for (const z of benchRows) expect(Math.hypot(rowEnd + 0.42, Math.abs(z) + 1.9)).toBeLessThan(glass)
+    for (const { x, z } of slots) {
+      expect(Math.hypot(Math.abs(x) + 2.1, Math.abs(z) + 2.3)).toBeLessThan(glass)
     }
-    for (const [i, { x, z }] of slots.entries()) {
-      expect(Math.hypot(Math.abs(x) + 2.41, Math.abs(z - 2.44) + 0.27)).toBeLessThan(glass)
-      expect(Math.hypot(x, z - 0.37) + 2.66).toBeLessThan(glass)
-      for (const other of slots.slice(i + 1)) {
-        expect(Math.hypot(x - other.x, z - other.z)).toBeGreaterThan(2 * 2.66)
-      }
+    for (const rack of racks) {
+      const corners = [-1.56, 1.56].flatMap(u => [-1.1, 1.15].map(w =>
+        new Vector3(u, 0, w).multiplyScalar(rack.size)
+          .applyAxisAngle(new Vector3(0, 1, 0), rack.yaw).add(new Vector3(rack.x, 0, rack.z)),
+      ))
+      for (const corner of corners) expect(corner.length()).toBeLessThan(glass)
+      const west = Math.min(...corners.map(p => p.x))
+      const south = Math.max(...corners.map(p => p.z))
+      for (const { x, z } of slots) expect(Math.max(west - (x + 2.1), z - 1 - south)).toBeGreaterThan(1)
     }
   })
   it('keeps each agent on the floor, returns to its own chair and respects reduced motion', () => {

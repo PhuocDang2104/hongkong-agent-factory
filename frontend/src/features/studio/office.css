@@ -359,6 +359,22 @@ small {
 .label-short {
   display: none;
 }
+.world .tag[data-leader] {
+  min-height: 30px;
+}
+.world .tag[data-leader]::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  transform-origin: left center;
+  transform: rotate(var(--line-angle)) translateX(16px);
+  width: max(0px, var(--line-length) - 16px);
+  height: 1px;
+  background: #205479b0;
+  box-shadow: 0 1px 0 #fff9;
+}
 .tag:hover {
   background: white;
   box-shadow:

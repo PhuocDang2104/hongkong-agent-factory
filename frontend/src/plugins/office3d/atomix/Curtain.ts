@@ -8,7 +8,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
   const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
   const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
-  const glass = [0x69b4d9, 0xb3cde1, 0xddded8, 0xa1b6c7, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
+  const glass = [0x68b3cc, 0xb3cde1, 0xddded8, 0x87abc3, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
   const mat = new T.MeshPhysicalMaterial({
     metalness: 0.65,
     roughness: 0.17,
@@ -16,11 +16,12 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
     clearcoatRoughness: 0.088,
     envMapIntensity: style === 0 ? .46 : .28,
   })
+  mat.name = style === 0 ? 'VNPT low-e glazing' : 'District glazing ' + style
   // Only the HDR pass uses alpha to store reflection weights. The direct canvas
   // needs opaque pixels so compositing doesn't bleach distant, fogged buildings.
   const reflection = { value: 0 }
   mat.onBeforeRender = renderer => {
-    reflection.value = renderer.getRenderTarget() ? .22 : 0
+    reflection.value = renderer.getRenderTarget() ? 0.14 : 0
   }
   mat.customProgramCacheKey = () => style === 0 ? 'vnpt-curved' : 'district-flat'
   mat.onBeforeCompile = (shader) => {
@@ -106,7 +107,9 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       float desk=step(.3,back.x)*step(back.x,.61)*step(back.y,.42);
       float strip=step(.17,back.x)*step(back.x,.88)*step(.851,back.y)*step(back.y,.898);
       vec3 office=vec3(.035,.041,.05)*(.55+row)*(1.-.8*desk);
-      office+=vec3(1.,.78,.5)*light*(.022+curtainNight*.58)*(.48+strip*1.53+back.y*.5);
+      // A suite shares a lamp temperature. The blinds and sill still differ by pane.
+      vec3 lamp=mix(vec3(.57,.78,1.),vec3(1.,.711,.43),smoothstep(.63,.79,row));
+      office+=lamp*light*(.022+curtainNight*.58)*(.33+strip*1.53+back.y*.59)*(.67+seed*.55);
       office=mix(office,vec3(.229,.207,.171)*ribs*(1.-.72*curtainNight),drape);
       float reveal=smoothstep(.0,.046,win.x-section.y)*smoothstep(.0,.082,1.-win.y-section.z);
       ${style === 0 ? `
@@ -118,19 +121,34 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       float elevation=smoothstep(${grade.toFixed(2)},18.,facadeLocal.y);
       photo=mix(photo,skyline,.54-.23*elevation-.12*skyMix);
       float horizon=1.-smoothstep(.0,.63,abs(reflectRay.y));
-      photo+=vec3(.073,.109,.152)*(.48+fres*.52+horizon*.39);
-      photo*=.93+.21*horizon;
+      photo+=vec3(.052,.088,.14)*(.48+fres*.52+horizon*.39);
+      // Reflection of a run of neighbouring blocks in the curved unitised
+      // glass. A single angular coordinate keeps edges continuous over bays.
+      float azimuth=atan(reflectRay.x,reflectRay.z)*2.864789;
+      float block=windowHash(vec2(floor(azimuth),3.7));
+      float reflectedHeight=elevation + reflectRay.y*(.56+.63*block);
+      float roofline=.20+block*.56;
+      float width=abs(fract(azimuth)-.5);
+      float coverage=(1.-smoothstep(.39,.435,width))*(1.-smoothstep(roofline-.016,roofline+.016,reflectedHeight));
+      float courses=smoothstep(.1,.28,fract(reflectedHeight*23.));
+      photo*=mix(vec3(1.),vec3(.48,.59,.66)*(.78+courses*.3),coverage*.78);
+      photo*=.95+.25*horizon;
       ` : ''}
       vec3 sheen=photo*glassColor*(.726+seed*.165+fres*.636)*mix(1.,.094,curtainNight);
       vec3 interior=${style === 0 ? `office*mix(.18,.78,curtainNight) + sheen*1.19 + vec3(.011,.039,.068)*(1.-curtainNight)` : `office+sheen`};
       float mid=1.-.75*(1.-smoothstep(.006,.014+aa.x,abs(win.x-.5)))*step(1.69,section.x);
-      float gasket=mix(.47,1.,reveal)*mid;
+      float gasket=mix(.39,1.,reveal)*mid;
       ${style === 0 ? `
       // Recessed panels see less of the sky, particularly under the entrance canopy.
       float aboveGrade=facadeLocal.y-(${grade.toFixed(2)});
       float portico=(1.-smoothstep(8.05,8.55,aboveGrade))*smoothstep(.66,.93,fn.z);
       float recess=mix(.57,.17,smoothstep(14.9,26.2,aboveGrade));
-      float soffit=1.-recess*smoothstep(.68,1.,win.y);
+      float soffit=1.-(recess+.16)*smoothstep(.65,1.,win.y);
+      float skyLine=smoothstep(-.79,.27,reflectRay.y);
+      interior+=vec3(.043,.077,.085)*skyLine*(1.-curtainNight);
+      // Frit band, aluminium highlights and the ceiling shadow behind each transom.
+      interior*=.71+.29*smoothstep(.025,.22,win.y);
+      interior+=vec3(.08,.12,.14)*(1.-smoothstep(.021,.065+aa.x,abs(win.x-.067)))*(1.-curtainNight);
       interior*=mix(vec3(1.),vec3(.41,.37,.32),portico*(1.-curtainNight));
       interior*=soffit;
       ` : ''}

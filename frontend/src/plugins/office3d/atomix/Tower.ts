@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Kit, Library } from './Kit'
 import { curtain } from './Curtain'
-import { streets } from './Street'
+import { blockZ, streets } from './Street'
 import { grade, radius } from './TowerProfile'
 import { vnptTower } from './VnptTower'
 
@@ -28,6 +28,18 @@ function roof(m: Kit, x: number, y: number, z: number, w: number, d: number, sty
   m.add('stone', x - w * 0.191, y + 1.575, z - d * 0.192 * b, w * 0.46, 2.977, d * 0.4, 0xb4b1ac)
   for (let level = 0; level < 7; level++)
     m.box(x - w * 0.191, y + 0.52 + level * 0.324, z - d * 0.192 * b, w * 0.47, 0.183, d * 0.408, 0x5a636b)
+  if (style === 2 || style === 4) {
+    for (let row = 0; row < 2; row++) {
+      for (let column = -3; column <= 3; column++) {
+        const xx = x + column * w * 0.126,
+          zz = z - d * (0.145 + row * 0.186)
+        m.box(xx, y + 0.58, zz, w * 0.125, 0.104, d * 0.173, 0xa5b3ba, 0, 0.145)
+        m.box(xx, y + 0.642, zz, w * 0.119, 0.034, d * 0.165, 0x244363, 0, 0.145)
+        m.box(xx, y + 0.671, zz, 0.037, 0.029, d * 0.165, 0x94aebe, 0, 0.145)
+      }
+    }
+    return
+  }
   if (style === 1 || style === 3 || style === 5) {
     // Rear roof terraces have a planted edge and a louvred service screen.
     m.box(x, y + 0.234, z + d * 0.211, w * 0.896, 0.104, d * 0.365, 0x526045)
@@ -66,21 +78,94 @@ function roof(m: Kit, x: number, y: number, z: number, w: number, d: number, sty
     m.post(x + w * 0.345 - i * 0.314, y + 0.46, z, 0.126, d * 0.848, 0x797e84, Math.PI / 2)
 }
 
+// Setbacks keep the skyline legible from above and break up the view through
+// the office windows. Block indices, not random numbers, determine each plot.
 function district(library: Library, skins: T.Material[], tour: boolean) {
   const city = new T.Group()
   const neighbours: { model: T.Group; x: number; z: number; r: number; h: number; details: T.Group }[] = []
-  function site(x: number, z: number, w: number, d: number, height: number, style: number, near = false) {
+  function site(x: number, z: number, w: number, d: number, height: number, style: number, near: boolean, plot: number) {
     const m = new Kit(library),
       h = height + grade
-    slab(m, x, grade + height / 2, z, w, height, d, skins[style])
     const trim = [0x78868e, 0xcbbda9, 0xc9c3b8, 0x33434f, 0x2b3943, 0xdfdacf, 0x506674][style]
     const cap = new Kit(library)
-    if (near) roof(cap, x, h, z, w, d, Math.abs(x) < 20 && z < 0 ? 3 : style % 2 && h > -1 ? 4 : style)
-    else {
+    const tiered = height > 25 && (plot % 4 === 0 || plot % 7 === 2)
+    const attached = near && height < 33 && plot % 2 === 1
+    if (attached) {
+      // Narrow shop houses share party walls but have independent rooflines.
+      const bay = w / 4
+      for (let i = 0; i < 4; i++) {
+        const xx = x + (i - 1.5) * bay
+        const levels = Math.max(2, Math.floor(height / 4) - ((i + plot) % 3))
+        const top = grade + levels * 4
+        slab(m, xx, grade + levels * 2, z, bay - 0.09, levels * 4, d, skins[[1, 5, 3, 2][i]])
+        cap.box(xx, top, z, bay + 0.03, 0.36, d + 1.7, trim)
+        cap.box(xx + 0.41, top + 1.22, z + d * 0.16, bay * 0.67, 2.31, d * 0.36, 0xa3a79d)
+        for (const sign of [-1, 1]) {
+          const zz = z + sign * (d / 2 + 0.59)
+          for (let j = 1; j < levels; j++) {
+            const y = grade + 4 * j
+            cap.box(xx, y, zz, bay - 0.02, 0.22, 1.36, 0xe4d8c9)
+            cap.box(xx, y + 0.48, zz + sign * 0.61, bay - 0.04, 0.81, 0.115, i % 2 ? 0x7a8d92 : 0xcbaf84)
+          }
+          cap.box(xx, grade + 3.38, zz, bay - 0.17, 0.18, 1.79, i % 2 ? 0x335c61 : 0xaf7352, 0, sign * 0.16)
+        }
+      }
+    } else if (tiered) {
+      const shoulder = height * 0.59,
+        side = plot % 3 === 0 ? -1 : 1
+      const xx = x + side * w * 0.134,
+        zz = z - d * 0.09
+      slab(m, x, grade + shoulder / 2, z, w, shoulder, d, skins[style])
+      slab(m, xx, grade + (height + shoulder) / 2, zz, w * 0.68, height - shoulder, d * 0.74, skins[style])
+      m.box(x, grade + shoulder, z, w + 0.49, 0.47, d + 0.51, trim)
+      m.box(xx, h, zz, w * 0.68 + 0.49, 0.6, d * 0.74 + 0.47, trim)
+      if (near) {
+        roof(cap, xx, h, zz, w * 0.68, d * 0.74, style)
+        const deckX = x - side * w * 0.36
+        cap.box(deckX, grade + shoulder + 0.36, z, w * 0.223, 0.31, d * 0.92, 0x65855e)
+        for (let j = -1; j <= 1; j++) {
+          const o = library.terraces.at(
+            'canopy',
+            deckX,
+            grade + shoulder + 0.51,
+            z + j * d * 0.29,
+            1.08,
+            plot + j,
+          )
+          o.userData.roof = cap.group
+        }
+        for (let j = -3; j <= 3; j++) {
+          cap.box(
+            xx + j * w * 0.095,
+            grade + (height + shoulder) * 0.5,
+            zz + d * 0.37,
+            0.29,
+            height - shoulder,
+            0.69,
+            0xb8c6ca,
+          )
+        }
+      }
+    } else {
+      slab(m, x, grade + height / 2, z, w, height, d, skins[style])
+    }
+    if (!tiered && !attached && near) roof(cap, x, h, z, w, d, style)
+    if (!near && !tiered) {
       m.box(x, h + 0.175, z, w + 0.36, 0.52, d + 0.38, 0x92979c)
-      m.box(x + w * 0.147, h + 1.59, z - d * 0.11, w * 0.535, 2.94, d * 0.527, trim)
+      if (plot % 3) m.box(x + w * 0.147, h + 1.59, z - d * 0.11, w * 0.535, 2.94, d * 0.527, trim)
     }
     if (near) {
+      const front = z > 0 ? -1 : 1
+      cap.box(x, grade+.133, z, w+3.19, .258, d+3.54, 0xaaa9a5)
+      for (const k of [-1, 1]) {
+        const xx = x + k*w*.335, zz = z + front*(d/2 + 2.8)
+        cap.box(xx, grade+.165, zz, 5.83, .338, 1.99, 0xb9b1a7)
+        cap.box(xx, grade+.337, zz, 5.53, .1, 1.75, 0x547251)
+        const tree = library.terraces.at('canopy',xx,grade+.33,zz,1.35+((plot+k)%4)*.227,plot+k)
+        tree.userData.roof=cap.group
+      }
+    }
+    if (near && !tiered && !attached) {
       const step = style === 1 || style === 5 ? 3 : 2
       const interval = 3.647 + style * 0.091
       for (const side of [-1, 1]) {
@@ -136,7 +221,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
           )
         }
     }
-    const model = m.build('Central streetscape')
+    const model = m.build(attached ? 'Shop houses' : tiered ? 'Terraced tower' : 'Office block')
     const details = cap.build('Brise soleil and rooftop equipment')
     model.add(details)
     city.add(model)
@@ -150,18 +235,19 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
       if (tour && i === factoryBlock && j === 0) continue
       const k = (i + 5) * 23 + (j + 6) * 107
       const near = Math.abs(i) < 3 && Math.abs(j) < 3
-      let h = 16 + ((k * 19) % 59)
-      if (near) h = 20 + ((k * 27) % 39)
-      if (j === -1 && Math.abs(i) < 2) h = [45, 54, 49][i + 1]
-      if (i === 1 && j === 0) h = 54
-      if (i === -1 && j === 0) h = tour ? 45 : 57
-      if (j === 1 && Math.abs(i) < 2) h = [33, 11, 38][i + 1]
+      const plot = k + Math.abs(j * i) * 3
+      let h = 11 + ((plot * 31) % 71)
+      if (near) h = 15 + ((plot * 17) % 42)
+      if (j === -1 && Math.abs(i) < 2) h = [32, 49, 25][i + 1]
+      if (i === 1 && j === 0) h = 44
+      if (i === -1 && j === 0) h = tour ? 43 : 52
+      if (j === 1 && Math.abs(i) < 2) h = [28, 11, 37][i + 1]
       if (tour && j >= 1 && j <= 3 && i >= factoryBlock && i <= 1)
         h = Math.min(h, j === 1 ? 24 : j === 2 ? 35 : 52)
       const x = i * blockWidth + ((k % 5) - 2) * 1.21,
-        z = j * 44 + Math.sign(j) * 7 + ((k % 3) - 1) * 1.16
+        z = blockZ(j) + ((k % 3) - 1) * 1.16
       const style = i === 1 && j === -1 ? 6 : j === -1 && i === 0 ? 3 : 1 + ((k * 19 + Math.abs(i)) % 6)
-      site(x, z, 24 + (k % 9), 15 + ((k * 7) % 9), h, style, near)
+      site(x, z, 21 + (plot % 12), 15 + ((plot * 7) % 9), h, style, near, plot)
     }
   return {
     city,
@@ -175,7 +261,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
         o.model.visible =
           (interior && o.h < 4) ||
           along < 0 ||
-          across > o.r + (interior ? 18 : 16) ||
+          across > o.r + radius - (interior ? 0.4 : 2.4) ||
           along > r + o.r ||
           o.h < cutoff
         o.details.visible = Math.hypot(o.x - eye.x, o.z - eye.z) < (interior ? 237 : 265)
@@ -218,11 +304,13 @@ export function surroundings(library: Library, tour = false) {
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
-    #include <map_fragment>
-    vec3 haze=mix(vec3(.591,.711,.809),vec3(.007,.021,.069),twilight);
-    float high=smoothstep(-.21,.22,altitude);
-    haze*=mix(1.,.77,smoothstep(-.27,.05,altitude)*(1.-twilight));
-    diffuseColor.rgb=mix(haze,diffuseColor.rgb*vec3(.99,1.06,1.13),high);
+    // The elevated camera looks slightly down towards the haze. Keep the
+    // skyline and the horizon in the same colour space in both render paths.
+    vec2 skyUv=vec2(vMapUv.x, min(.999,vMapUv.y+.086*(1.-smoothstep(.04,.95,altitude))));
+    vec3 cloud=texture2D(map,skyUv).rgb;
+    vec3 haze=mix(vec3(.366,.54,.70),vec3(.0065,.0203,.0545),twilight);
+    float high=smoothstep(-.235,.04,altitude);
+    diffuseColor.rgb=mix(haze,diffuseColor.rgb*cloud*vec3(.83,1.06,1.32),high);
    `,
       )
   }
@@ -242,7 +330,9 @@ export function surroundings(library: Library, tour = false) {
       gardens.visible = camera.position.y > grade + 15
       if (gardens.visible) library.terraces.tick(camera)
       block.foliage.tick(camera)
+      block.illuminate(sunset.value)
       block.moving.visible = !interior && !aerial
+      block.traffic.visible = !interior && aerial
       if (block.moving.visible) block.animate(time, camera)
       block.root.visible = true
       dome.position.copy(camera.position)

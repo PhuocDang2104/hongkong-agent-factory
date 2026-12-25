@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { factoryX, grade } from './Tower'
+import { radius } from './TowerProfile'
 import { dock, lineX, lineZ } from './TourStations'
 
 // Positions in metres, then heading, downward tilt and vertical field of view in degrees.
 // Steer the lens directly so a close focus point can't whip the view around a corner.
 type Shot = [number, number, number, number, number, number]
 const office: Shot = [1.12, 1.99, 10.84, 13.42, 14.46, 41]
-const windowApproach: Shot = [.25, 1.63, 19.65, 1, 6, 43]
+const windowApproach: Shot = [.25, 1.63, radius + 1.25, 1, 6, 43]
 const build: Shot[] = [
   [lineX + 3.6, grade + 3.26, lineZ + 5.1, 37.76, 12.42, 42],
   [lineX + 2.84, -78.82, 2, 18, 7, 43],
@@ -16,14 +17,14 @@ const build: Shot[] = [
   [-62, 45, 134, 0, 34, 56],
   [-29, 22, 98, -13, 15, 54],
   [-9, 6, 49, -12, 6, 49],
-  [-1.45, 2.05, 24, -6, 3, 46],
+  [-1.45, 2.05, radius + 5.6, -6, 3, 46],
   windowApproach,
   office,
 ]
 const dispatch: Shot[] = [
   office,
   windowApproach,
-  [-1.45, 2.05, 24, -4, 4, 46],
+  [-1.45, 2.05, radius + 5.6, -4, 4, 46],
   [-12, 6, 47, -5, 10, 50],
   [-38, 10, 79, 5, 26, 52],
   [-68, -5, 86, 19, 39, 52],

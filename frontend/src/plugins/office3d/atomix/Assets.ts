@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
 import type { LiftPose } from './RobotLift'
-import { radius } from './TowerProfile'
+import { assetRadius } from './TowerProfile'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
@@ -21,6 +21,24 @@ type Bucket = {
   mat: T.Material
   placements: Placement[]
   casts: boolean
+}
+
+// The scan has 5,592 triangles for a single shoot. At street distances the
+// silhouette spans only a few pixels. Use the same planting line for both meshes.
+function distantHedge() {
+  const shape = new T.SphereGeometry(0.5, 12, 6)
+  const p = shape.getAttribute('position')
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const lobe = 1 + 0.17 * Math.cos(x * 23) + 0.09 * Math.sin(z * 17)
+    p.setXYZ(i, x * 0.575, 0.073 + y * 0.189 * lobe, z * 0.168 * lobe)
+  }
+  shape.computeVertexNormals()
+  const mat = new T.MeshStandardMaterial({ color: 0x597536, roughness: 0.92 })
+  mat.name = 'Hedge'
+  return new T.Mesh(shape, mat)
 }
 
 export async function acquire(onProgress?: (loaded: number, total: number) => void) {
@@ -60,10 +78,10 @@ export async function acquire(onProgress?: (loaded: number, total: number) => vo
                 new T.MeshPhysicalMaterial({
                   name: key,
                   color: key === 'Glass' ? 0x233341 : 0xffffff,
-                  metalness: 0.58,
-                  roughness: 0.158,
-                  clearcoat: 1,
-                  clearcoatRoughness: 0.07,
+                  metalness: key === 'Glass' ? 0.15 : 0.37,
+                  roughness: key === 'Glass' ? 0.11 : 0.32,
+                  clearcoat: 0.61,
+                  clearcoatRoughness: 0.18,
                 }),
               )
             } else {
@@ -114,6 +132,11 @@ export async function acquire(onProgress?: (loaded: number, total: number) => vo
           }
         }
         if (key.includes('leaves') || id === 'shrub') {
+          if (id === 'shrub') {
+            // Its origin sits at the end of the stems, 24 cm off centre.
+            o.geometry.center().translate(0, 0.102, 0)
+            mat.color.setHex(0xb2da8e)
+          }
           mat.alphaTest = 0.32
           mat.transparent = false
           mat.side = T.DoubleSide
@@ -146,6 +169,7 @@ export async function acquire(onProgress?: (loaded: number, total: number) => vo
     ...assets.map(track),
   ])
   hdr.mapping = T.EquirectangularReflectionMapping
+  templates.set('hedge', distantHedge())
   return new Assets(templates, maps, hdr, wind)
 }
 
@@ -166,11 +190,12 @@ export class Assets {
     const mat = new T.MeshStandardMaterial({
       map,
       normalMap,
-      normalScale: new T.Vector2(0.59, 0.59),
+      normalScale: new T.Vector2().setScalar(id === 'oak' ? 0.24 : id === 'wool' ? 0.34 : 0.53),
       metalness: id === 'metal' ? 0.88 : 0,
       roughness: 1,
     })
-    mat.customProgramCacheKey = () => (id === 'wool' ? 'baked-floor' : 'finish')
+    mat.name = id
+    mat.customProgramCacheKey = () => 'finish-' + id
     mat.onBeforeCompile = (shader) => {
       if (id === 'wool') {
         shader.uniforms.irradianceMap = { value: this.maps.get('irradiance') }
@@ -180,7 +205,11 @@ export class Assets {
             '#include <project_vertex>',
             `
         #include <project_vertex>
-        atlasUV=vec2(.5)+(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz/${(2 * radius).toFixed(2)};
+        vec4 textile = vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          textile = instanceMatrix*textile;
+        #endif
+        atlasUV=vec2(.5)+(modelMatrix*textile).xz/${(2 * assetRadius).toFixed(2)};
         `,
           )
         shader.fragmentShader =
@@ -189,13 +218,18 @@ export class Assets {
             '#include <map_fragment>',
             `
           #include <map_fragment>
-          diffuseColor.rgb*=.23+.83*texture2D(irradianceMap,atlasUV).rgb;`,
+          // Neutralise the beige cast before applying the yarn dye. A faint
+          // change in nap at the carpet tile seams keeps the weave in scale.
+          vec2 tile = floor(atlasUV * 64.);
+          float nap = mod(tile.x+tile.y,2.);
+          diffuseColor.rgb *= vec3(.92,1.07,1.31)*(.94+.06*nap);
+          diffuseColor.rgb*=.48+.57*texture2D(irradianceMap,atlasUV).rgb;`,
           )
       }
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
-          'float roughnessFactor=clamp(texture2D(normalMap, vNormalMapUv).b, .12, .98);',
+          `float roughnessFactor=clamp(texture2D(normalMap, vNormalMapUv).b, ${id === 'wool' ? '.78' : id === 'oak' ? '.36' : '.19'}, .98);`,
         )
         .replace(
           '#include <normal_fragment_maps>',
@@ -256,12 +290,20 @@ export class Instances {
         : finish === 'pixel'
           ? new T.BoxGeometry()
           : new RoundedBoxGeometry(1, 1, 1, 2, finish === 'light' ? 0.46 : 0.29)
-      const material = finish === 'light'
-        ? new T.MeshBasicMaterial({ toneMapped: false })
-        : new T.MeshStandardMaterial({
-            roughness: finish === 'visor' ? 0.17 : 0.34,
-            metalness: finish === 'visor' ? 0.32 : 0.09,
-          })
+      const material =
+        finish === 'light'
+          ? new T.MeshBasicMaterial({ toneMapped: false })
+          : finish === 'visor'
+            ? new T.MeshPhysicalMaterial({
+                roughness: 0.14,
+                metalness: 0.31,
+                clearcoat: 0.8,
+                clearcoatRoughness: 0.08,
+              })
+            : new T.MeshStandardMaterial({
+                roughness: finish === 'pixel' ? 0.54 : 0.29,
+                metalness: finish === 'pixel' ? 0.025 : 0.15,
+              })
       material.name = name
       this.art.models.set(name, new T.Mesh(geometry, material))
     }
@@ -299,6 +341,10 @@ export class Instances {
       pose.userData.lod = true
       this.use('canopy', pose, palette)
     }
+    if (name === 'shrub') {
+      pose.userData.lod = true
+      this.use('hedge', pose, palette)
+    }
     return this.use(name, pose, palette)
   }
   addTo(parent: T.Group) {
@@ -333,6 +379,8 @@ export class Instances {
               continue
             if (name === 'tree' && distance > 48 ** 2) continue
             if (name === 'canopy' && distance <= 48 ** 2 && p.target.userData.lod) continue
+            if (name === 'shrub' && distance > 46 ** 2) continue
+            if (name === 'hedge' && distance <= 46 ** 2) continue
           }
           inst.setMatrixAt(n, tmp)
           inst.setColorAt(n++, tint.set(p.color))
@@ -412,6 +460,7 @@ export function robotHead(batch: Instances, head: T.Object3D, accent: number, st
   const part = batch.robotPart.bind(batch)
   const pearl = 0xf3f8ff, ink = 0x152439, cyan = 0x72f6ff
   part(head, 0, 0, 0, 0.76, 0.56, 0.57, pearl)
+  part(head, 0, 0, 0.225, 0.696, 0.437, 0.164, 0x758a9e)
   part(head, 0, 0, 0.24, 0.67, 0.406, 0.17, 0x081727, 'visor')
   part(head, 0, 0, -0.279, 0.35, 0.114, 0.035, accent)
   part(head, 0, 0, -0.298, 0.16, 0.03, 0.01, cyan, 'light')
@@ -422,7 +471,8 @@ export function robotHead(batch: Instances, head: T.Object3D, accent: number, st
   part(head, 0, -0.096, 0.328, 0.072, 0.02, 0.012, cyan, 'light')
   return [-1, 1].map((s) => {
     const eye = part(head, s * 0.146, 0.023, 0.327, 0.071, 0.144, 0.018, cyan, 'light')
-    part(head, s * 0.377, 0, 0, 0.115, 0.26, 0.255, accent)
+    part(head, s * 0.359, 0, 0, 0.094, 0.286, 0.287, ink)
+    part(head, s * 0.39, 0, 0, 0.094, 0.25, 0.25, accent)
     part(head, s * 0.434, 0, 0, 0.018, 0.111, 0.103, cyan, 'light')
     part(head, s * 0.207, -0.077, 0.325, 0.079, 0.031, 0.016, 0xff98ad, 'light')
     part(head, s * 0.048, -0.084, 0.328, 0.05, 0.02, 0.012, cyan, 'light').rotation.z = s * 0.6
@@ -461,7 +511,7 @@ export function robot(batch: Instances, accent: number, style: number, seated: b
     part(arm, 0, -0.158, 0, 0.145, 0.222, 0.157, pearl)
     part(sleeve, 0, 0, 0, 0.126, 0.126, 0.126, ink, 'sphere')
     part(sleeve, 0, -0.145, 0, 0.158, 0.218, 0.165, pearl)
-    part(sleeve, 0, -0.296, 0, 0.155, 0.164, 0.17, accent, 'sphere')
+    part(sleeve, 0, -0.296, 0, 0.155, 0.164, 0.17, accent, 'sphere').name = s < 0 ? 'Palm L' : 'Palm R'
     return { arm, sleeve, thigh, calf, s, eye }
   })
   return {
@@ -488,13 +538,15 @@ export function robot(batch: Instances, accent: number, style: number, seated: b
         const cycle = phase + (s < 0 ? Math.PI : 0)
         thigh.rotation.x = -1.36 * sit - 0.36 * Math.sin(cycle) * stride
         calf.rotation.x = 1.21 * sit + 0.065 * stand + 0.54 * Math.max(0, Math.cos(cycle)) ** 2 * stride
-        arm.rotation.x = -0.825 * sit + 0.28 * Math.sin(cycle) * stride
+        // Keep both elbows above the desk and the palms on the keycaps as the torso leans.
+        arm.position.y = 0.255 + 0.073 * sit
+        arm.rotation.x = -(1.452 + trunk.rotation.x) * sit + 0.28 * Math.sin(cycle) * stride
         sleeve.rotation.x =
-          (typing ? -0.889 + 0.025 * Math.cos(phase * 6 + s) : -0.919) * sit -
+          (typing ? -0.277 + 0.04 * Math.cos(phase * 6 + s) : -0.237) * sit -
           0.26 * stand -
           0.137 * Math.cos(cycle) * stride
-        sleeve.rotation.y = s * 0.36 * sit
-        sleeve.rotation.z = -s * 0.15 * sit
+        sleeve.rotation.y = s * 0.16 * sit
+        sleeve.rotation.z = -s * 0.34 * sit
         arm.rotation.z = s * 0.108
         thigh.rotation.z = 0
         if (held) {

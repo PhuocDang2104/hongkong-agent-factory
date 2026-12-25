@@ -43,7 +43,7 @@ export function deskInteraction(
     let best = -1
     let distance = Infinity
     slots.forEach((slot, i) => {
-      at.set(slot.x, 0.9, slot.z - 0.32).project(camera)
+      at.set(slot.x, 1.56, slot.z + 0.54).project(camera)
       const left = box.width * (1 + at.x) / 2
       const top = box.height * (1 - at.y) / 2
       indicators[i].style.transform = 'translate(' + left + 'px,' + top + 'px) translate(-50%, -50%)'

@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Văn phòng 3D và tháp VNPT · 25/12/2026
+
+- Tăng đường kính thân tháp từ 36,8 lên 43,2 m. Hai sàn, các tầng kính và phần nối dùng cùng bán kính 21,6 m. Chiều cao tầng vẫn là 4,25 m. Sảnh, mái, cửa trượt, bậc thềm, đèn và đường đi bộ đã được căn lại theo mặt tiền.
+- Ba dãy có tổng cộng 15 vị trí. Khoảng cách tâm bàn tăng từ 4,66 lên 5,85 m, khoảng cách tâm dãy từ 6,30 lên 8,05 m. Cụm cây nằm ở hai đầu dãy. Robot tay chân ngắn ngồi trực tiếp trên ghế và nhún nhẹ. Giữ hiệu ứng nhấc robot, thả về ghế và phát lại chuyến bay từ sảnh của bản chính.
+- Khu Review và hai cụm máy chủ mở thông ra văn phòng. Kiểm thử [bàn ghế và robot](../frontend/tests/agent-office.test.ts) kiểm tra độ cao đệm, chuyển động, thao tác kéo, khoảng trống giữa các bàn và mặt nước trong ly sứ. [Kiểm thử hình học](../frontend/tests/office-motion.test.ts) kiểm tra bán kính mặt dựng, đường bay và nhãn.
+- Đã ghép riêng các thay đổi 3D lên `13e8b5c`. Trên `phuoc-web-vm`, bản ghép qua ESLint, 333 kiểm thử frontend trong 36 tệp, TypeScript và build atomix với cấu hình public. Tệp `AgentOffice-CvFPMf6J.glb` nặng 586.348 byte, SHA-256 `97dcea9ab121392de978ec1dd504648232bfbd9dda600bf2464a38b41ca8e8da`, trùng với mẫu đã duyệt.
+
 ## Tin nhắn chủ động của Pip · Bản local ngày 25/12/2026
 
 - **Trợ lý** nằm giữa **Agent** và **Kỹ năng**. Mỗi lần chọn **Trợ lý**, mục **Nhập yêu cầu** mở trước. Chọn **Gợi ý chủ động** để thấy hai tin nhắn mẫu, mỗi tin có ảnh Pip, tiêu đề và nút **Xem ví dụ**. Không có ô trả lời, tab Mirror hay bước phân tích. Tên file, nhóm Zalo, trang tính và số liệu trong ví dụ đều là giả lập.

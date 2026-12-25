@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+
+const officeModel = /\/AgentOffice(?:-[\w-]+)?\.glb$/
+
+test.beforeEach(async ({ page }) => {
+  test.skip(process.env.ATOMS_PRIVATE === '1', 'Public demo workspace')
+  test.setTimeout(165000)
+  await page.setExtraHTTPHeaders({ 'X-Atoms-Sandbox': randomUUID() })
+  await page.setViewportSize({ width: 1440, height: 832 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+})
+
+test('Agent office loads independently of the tower and recovers from a missing office model', async ({ page }) => {
+  let requests = 0
+  await page.route(officeModel, route => ++requests === 1 ? route.abort() : route.fallback())
+  const canvas = page.locator('.world canvas')
+  await page.goto('/?view=building&lang=en')
+  await expect(canvas).toHaveAttribute('data-view', 'building', { timeout: 50000 })
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  expect(requests).toBe(0)
+  await page.goto('/?view=agents&mode=2d&lang=en')
+  await expect(page.locator('.agent-card').first()).toBeVisible({ timeout: 20000 })
+  expect(requests).toBe(0)
+  await page.getByRole('button', { name: '3D', exact: true }).click()
+  const retry = page.getByRole('button', { name: 'Retry 3D' })
+  await expect(retry).toBeVisible({ timeout: 50000 })
+  await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
+  await retry.click()
+  await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 50000 })
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  await expect(page.locator('[data-anchor=desk-0]')).toBeVisible()
+  expect(requests).toBe(2)
+})
+
+test('Agent office supports dragging the seated robot and moving to the far corner by keyboard', async ({ page }) => {
+  await page.goto('/login?lang=en')
+  await page.locator('#sign-in button[type=submit]').press('Enter')
+  const world = page.locator('.world')
+  const canvas = world.locator('canvas')
+  await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 60000 })
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
+  const desk = (n: number) => world.locator('[data-anchor=desk-' + n + ']')
+  const title = (n: number) => desk(n).locator('strong')
+  const first = await title(0).innerText()
+  const second = await title(1).innerText()
+  const a = await desk(0).boundingBox()
+  const b = await desk(1).boundingBox()
+  if (!a || !b) throw Error('Missing occupied desks')
+  // Start below the label at the robot itself. This exercises the 3D raycast.
+  const x = a.x + a.width / 2 - 18
+  const y = a.y + a.height + 48
+  expect(await canvas.evaluate((el, p) => document.elementFromPoint(p.x, p.y) === el, { x, y })).toBe(true)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 })
+  await expect(world).toHaveAttribute('data-moving', 'true')
+  await expect(world).toHaveAttribute('data-lifting', 'true')
+  await expect(world.locator('.seat-drag-layer span')).toHaveCount(15)
+  await page.mouse.up()
+  await expect(world).not.toHaveAttribute('data-lifting', 'true')
+  await expect(title(0)).toHaveText(second)
+  await expect(title(1)).toHaveText(first)
+  await desk(1).press('Shift+Enter')
+  const destination = page.getByLabel('Destination')
+  await expect(destination).toBeFocused()
+  await destination.selectOption('14')
+  const layoutSaved = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/studio/workspace') &&
+    response.request().method() === 'PUT' &&
+    Object.values(response.request().postDataJSON().items.layout ?? {}).includes(14))
+  await page.getByRole('button', { name: 'Move to desk', exact: true }).click()
+  await expect(title(14)).toHaveText(first)
+  await expect(desk(1)).toHaveCount(0)
+  expect((await layoutSaved).ok()).toBe(true)
+  await page.reload()
+  await expect(title(14)).toHaveText(first, { timeout: 50000 })
+  await expect(title(0)).toHaveText(second)
+})
+
+test('An interrupted Agent office download cannot replace the Archive with an error', async ({ page }) => {
+  let attempts = 0
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  await page.route(officeModel, async route => {
+    if (++attempts !== 1) return route.fallback()
+    await hold
+    await route.abort()
+  })
+  const canvas = page.locator('.world canvas')
+  await page.goto('/?view=agents&mode=3d&lang=en', { waitUntil: 'domcontentloaded' })
+  const interrupted = page.waitForEvent('requestfailed', r => officeModel.test(r.url()))
+  try {
+    await expect.poll(() => attempts, { timeout: 50000 }).toBe(1)
+    await page.locator('.rail [data-page=Archive]').click()
+    await expect(canvas).toHaveAttribute('data-view', 'floor', { timeout: 30000 })
+  } finally {
+    release()
+  }
+  await interrupted
+  // A late response from the previous section must leave the other 3D floor usable.
+  await page.locator('.world [data-anchor=architecture]').press('Enter', { timeout: 12000 })
+  await expect(page.locator('.world .tag.pin:visible')).toHaveCount(2)
+  await page.locator('.rail [data-page=Agents]').click()
+  await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 30000 })
+  await expect(page.locator('[data-anchor=desk-0]')).toBeVisible()
+  expect(attempts).toBe(2)
+})

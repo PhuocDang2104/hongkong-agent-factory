@@ -2,9 +2,16 @@ import { Kit, ink, cream, wood, walnut, oak, frame } from './Kit'
 
 const covers = [0xebe4d1, 0x386076, 0x955a47, 0x263245, 0xd29a4d, 0x44625d, 0xaeb5b1]
 
-export function plant(m: Kit, x: number, z: number, s: number, y = 0, _pot = 0xfff5db) {
+export function plant(m: Kit, x: number, z: number, s: number, y = 0, pot = 0xfff5db) {
   const small = s < 0.65
   m.shade(x, z, s * 1.16, s * 1.17, y + 0.018)
+  if (!small && s >= 1.3) {
+    m.add('pot', x, y + s * 0.207, z, s * 0.563, s * 0.414, s * 0.563, pot)
+    m.post(x, y + s * 0.412, z, s * 0.572, 0.044, pot)
+    m.post(x, y + s * 0.425, z, s * 0.497, 0.023, 0x49382d)
+    m.prop('canopy', x, y + s * 0.428, z, s * 0.31, x + z)
+    return
+  }
   m.prop(small ? 'succulent' : 'plant', x, y, z, small ? s * 4.2 : s * 1.23, x + z)
 }
 
@@ -21,7 +28,7 @@ export function shelf(m: Kit, x: number, z: number, yaw: number, w: number, tall
       if (j === (tall ? 4 : 2)) break
       for (let k = 0; k < w * 5.1; k++) {
         const xx = -w / 2 + 0.204 + k * 0.176
-        if ((j * 7 + k) % 11 > 7 || xx > w / 2 - 0.2) continue
+        if ((j * 7 + k) % 11 > 7 || xx > w / 2 - 0.2 || Math.abs(xx - w * 0.31) < 0.41) continue
         const height = 0.27 + (((k + 3) * 11 + j * 7) % 7) * 0.025
         m.box(xx, j * 0.52 + 0.084 + height / 2, 0.041, 0.146, height, 0.34, covers[(k * 5 + j) % 7])
         m.box(xx, j * 0.52 + 0.145, 0.22, 0.11, 0.031, 0.012, cream)
@@ -43,13 +50,18 @@ export function chair(m: Kit, x: number, z: number, yaw: number, _color?: number
 export function screen(m: Kit, x: number, z: number, base: number, w: number, kind: number, angle = 0) {
   m.at(x, base, z, angle, () => {
     const h = w * 0.58,
-      top = h / 2 + 0.197
+      top = h / 2 + (w < 1.5 ? 0.126 : 0.197)
     m.soft(0, 0.021, 0, 0.46 * w, 0.042, 0.32, 0xa8b5ba)
-    m.box(0, 0.245, 0, 0.124, 0.45, 0.085, 0xaec2cc)
+    m.add('alloy', 0, top / 2, -0.064, 0.095, top, 0.081, 0x9eacb3)
     m.soft(0, top, 0, w, h, 0.065, 0x243345)
-    m.box(0, top, -0.047, w * 0.953, h * 0.94, 0.042, 0xbccbd1)
-    m.box(0, top, -0.079, w * 0.114, h * 0.154, 0.023, 0x81939e, 0, 0, 0.785)
-    m.box(0, top, -0.09, w * 0.053, h * 0.069, 0.017, 0xd3e1e3, 0, 0, 0.785)
+    m.add('alloy', 0, top, -0.046, w * 0.967, h * 0.947, 0.035, kind % 2 ? 0x839199 : 0x536573)
+    m.box(0, top, -0.073, w * 0.128, h * 0.21, 0.025, 0x374755)
+    m.add('alloy', 0, top - h * 0.2, -0.089, w * 0.067, h * 0.39, 0.041, 0xb6c5cb)
+    for (const s of [-1, 1]) m.box(w * 0.275 * s, top + h * 0.34, -0.066, w * 0.29, 0.013, 0.007, 0x29323b)
+    if (w < 1.5) {
+      m.box(0, 0.093, -0.114, 0.047, 0.022, 0.013, 0x233640)
+      m.add('glow', w * 0.395, top - h * 0.404, -0.066, 0.031, 0.009, 0.006, 0x92dbe8)
+    }
     m.panel('screen' + kind, 0, top, 0.043, w * 0.928, h * 0.887, (g) => {
       const palette = ['#5281ef', '#58dedb', '#feb656', '#ed8cad']
       g.fillStyle = '#172947'
@@ -94,11 +106,15 @@ export function screen(m: Kit, x: number, z: number, base: number, w: number, ki
 
 export function table(m: Kit, x: number, z: number, w: number, d: number, paint = oak) {
   m.shade(x, z, w * 1.6, d * 1.95)
-  m.add('oak', x, 0.855, z, w, 0.075, d, paint === oak ? 0xfff8ec : 0xfbf3eb)
-  m.box(x, 0.785, z, w - 0.11, 0.065, d - 0.075, walnut)
+  m.add('oak', x, 0.862, z, w, 0.076, d, paint === oak ? 0xf5ebdc : paint === wood ? 0xffddbd : paint)
+  m.box(x, 0.805, z, w - 0.055, 0.039, d - 0.055, 0x755541)
   for (const i of [-1, 1]) {
     const xx = x + i * (w / 2 - 0.142)
-    for (const j of [-1, 1]) m.box(xx, 0.405, z + j * (d / 2 - 0.119), 0.087, 0.806, 0.084, frame)
+    for (const j of [-1, 1]) {
+      const zz = z + j * (d / 2 - 0.119)
+      m.add('alloy', xx, 0.405, zz, 0.087, 0.806, 0.084, 0x465361)
+      m.shade(xx, zz, 0.37, 0.38, 0.028)
+    }
     m.box(xx, 0.083, z, 0.09, 0.08, d - 0.155, ink)
     m.box(x, 0.748, z + i * (d / 2 - 0.119), w - 0.17, 0.074, 0.088, ink)
   }
@@ -107,35 +123,63 @@ export function table(m: Kit, x: number, z: number, w: number, d: number, paint 
 function mug(m: Kit, x: number, z: number, y: number, tint: number) {
   m.post(x, y + 0.121, z, 0.184, 0.232, tint)
   m.post(x, y + 0.238, z, 0.149, 0.008, walnut)
-  m.orb(x + 0.087, y + 0.126, z, 0.13, 0.151, 0.061, tint)
+  m.post(x + 0.147, y + 0.123, z, 0.025, 0.117, tint)
+  for (const dy of [0.067, 0.179]) m.box(x + 0.109, y + dy, z, 0.079, 0.024, 0.026, tint)
+}
+
+export const lampHead = { x: -1.115, y: 1.592, z: 0.282, yaw: 0.1 }
+
+// An adjustable task light mounted to the desk, with a pivot at each end.
+function taskLamp(m: Kit) {
+  const x = -1.431,
+    z = 0.395
+  m.post(x, 0.925, z, 0.269, 0.044, frame)
+  const elbow = [x - 0.073, 1.393, z - 0.062]
+  const bulb = [lampHead.x, lampHead.y, lampHead.z]
+  m.line([x, 0.934, z], elbow, 0.036, ink)
+  m.line(elbow, bulb, 0.032, 0x778792)
+  m.orb(elbow[0], elbow[1], elbow[2], 0.065, 0.065, 0.065, ink)
+  m.soft(bulb[0], bulb[1], bulb[2], 0.395, 0.054, 0.092, ink, 0, lampHead.yaw)
+  m.box(bulb[0], bulb[1] - 0.027, bulb[2], 0.364, 0.008, 0.08, 0xabb7bb, lampHead.yaw)
 }
 
 export function desk(m: Kit, x: number, z: number, mode: number, yaw = 0) {
   m.at(x, 0, z, yaw, () => {
-    table(m, 0, 0, 3.26, 1.371, mode === 1 ? 0xffc88e : 0xf7be80)
-    chair(m, 0, -0.937, 0.035)
+    table(m, 0, 0, 3.26, 1.371, [0xffe9ca, 0xd9ccc1, 0xfff5e8, 0xe7d7cc][mode])
+    chair(m, 0, -0.937, mode % 2 ? -0.072 : 0.055)
+    m.add('upholstery', 0, 0.91, -0.165, 1.64, 0.015, 0.885, [0x597681, 0x445362, 0x879891, 0x68758b][mode])
     if (mode === 2 || mode === 3) {
-      screen(m, -0.609, 0.303, 0.907, 1.15, mode, Math.PI + 0.19)
-      screen(m, 0.608, 0.303, 0.907, 1.15, 0, Math.PI - 0.19)
-    } else screen(m, 0, 0.24, 0.907, 1.103, mode, Math.PI)
-    m.shade(0.045, -0.29, 1.68, 0.59, 0.913)
-    m.soft(0, 0.941, -0.302, 0.83, 0.045, 0.27, cream)
+      screen(m, -0.529, 0.306, 0.918, 0.936, mode, Math.PI - 0.24)
+      screen(m, 0.529, 0.306, 0.918, 0.936, 0, Math.PI + 0.24)
+    } else screen(m, mode ? 0.178 : 0.273, 0.328, 0.918, mode ? 1.13 : 1.015, mode, Math.PI + 0.163)
+    m.shade(0.045, -0.29, 1.68, 0.59, 0.921)
+    m.soft(0, 0.941, -0.302, 0.83, 0.045, 0.27, mode % 2 ? cream : 0xaab9be)
     for (let j = 0; j < 4; j++)
       for (let i = 0; i < 14; i++)
         m.box((i - 6.5) * 0.054, 0.968, -0.391 + j * 0.058, 0.046, 0.011, 0.045, 0x545f65)
-    m.add('metal', -0.87, 0.938, 0.31, 0.593, 0.042, 0.417, 0xa9b1b3, 0, 0.19)
-    m.box(-0.87, 0.963, 0.31, 0.07, 0.009, 0.07, 0x26374a, 0.19)
+    if (mode < 2) {
+      m.add('alloy', -0.936, 0.925, 0.344, 0.53, 0.041, 0.385, 0xadc1cb, 0, 0.15)
+      m.box(-0.936, 0.95, 0.344, 0.065, 0.009, 0.065, 0x26374a, 0.15)
+    }
+    if (mode !== 2) taskLamp(m)
     m.orb(0.587, 0.967, -0.296, 0.139, 0.085, 0.176, cream)
-    m.box(-1.144, 0.925, -0.263, 0.47, 0.03, 0.593, 0xf9fcff, -0.13)
-    m.box(-1.118, 0.949, -0.236, 0.309, 0.017, 0.031, 0x346090, 0.28)
-    plant(m, 1.327, 0.33, 0.293, 0.91, mode % 2 ? 0xffffff : 0xc46738)
-    mug(m, 0.997, -0.341, 0.911, mode % 2 ? cream : 0x3a6981)
+    const angle = [0.065, -0.14, -0.32, 0.16][mode]
+    m.box(-1.144, 0.929, -0.263, 0.467, 0.055, 0.585, covers[mode], angle)
+    m.box(-1.144, 0.96, -0.263, 0.451, 0.014, 0.571, 0xf5f4ee, angle)
+    m.box(-1.118, 0.979, -0.236, 0.309, 0.017, 0.031, 0x346090, 0.28)
+    if (mode !== 3) plant(m, 1.327, 0.33, mode === 0 ? 0.37 : 0.29, 0.9)
+    if (mode === 3)
+      for (let j = 0; j < 3; j++)
+        m.box(1.357, 0.946 + j * 0.091, 0.257, 0.379, 0.087, 0.471, covers[j + 3], j * 0.138)
+    mug(m, 1.12, -0.344, 0.9, [0xf1f4ee, 0x436b83, 0xbb7d4f, 0xc6d9d0][mode])
     if (mode !== 2) {
       m.soft(-1.231, 0.388, 0, 0.58, 0.73, 1.05, 0xe6ddd0)
       for (let j = 0; j < 3; j++) m.box(-1.23, 0.206 + j * 0.201, -0.537, 0.19, 0.042, 0.043, frame)
     }
-    m.add('pot', 1.98, 0.239, 0.151, 0.42, 0.46, 0.42, 0x66717a)
-    m.post(1.98, 0.474, 0.151, 0.38, 0.025, ink)
+    if (mode === 2) {
+      m.add('pot', 1.85, 0.239, 0.151, 0.38, 0.46, 0.38, 0x66717a)
+      m.post(1.85, 0.474, 0.151, 0.34, 0.025, ink)
+    }
   })
 }
 
