@@ -67,6 +67,12 @@
 - Đã thử bấm lại giữa chuyến bay, chuyển trang giữa chừng và dùng phím Enter trên logo tiếng Việt sau hiệu ứng đăng nhập. Nút Agents vẫn vào thẳng tầng làm việc. Khi bật Giảm chuyển động, logo đưa thẳng về Agents 3D.
 - Kiểm tra trên trình duyệt với dữ liệu mô phỏng ở khung rộng và hẹp. TypeScript và ESLint trên hai tệp giao diện đều đạt. Chưa chạy bộ kiểm thử trên máy chủ.
 
+## Canvas sau demo hai phần · 25/12/2026
+
+* Gộp giao diện của `main` với bản chạy Factory. Người xem bấm **Bắt đầu** tại bước chuyển lượt. Khi kết quả của lượt Pip được xác minh, cửa sổ chính mời người xem mở **Xem Canvas** hoặc **Tiếp tục khám phá**. Đóng bằng Escape giữ nguyên bảng. Mục **Kết quả** mở lại Canvas. Các lần chạy thử thách, tab phụ và lượt chưa xác minh không hiện lời mời.
+* Canvas chỉ đọc dùng chung thành phần sơ đồ của Factory. Đường dẫn chỉ nhận mã lượt chạy. API đối chiếu phiên Recorder, trạng thái xác minh và mã nội dung bản phát hành. Không tạo dự án mới hoặc truyền nội dung hóa đơn lên URL.
+* Trên `phuoc-web-vm`, Ruff và 64 kiểm thử backend liên quan đạt, bao gồm từ chối truy cập khác phiên, lượt chưa xác minh và kiểm tra hai chiều phép trừ. TypeScript, ESLint và 290 kiểm thử frontend đạt. Sau khi cập nhật đến `a51062d`, kiểm tra lại TypeScript, lint tệp phiên Recorder và 9 kiểm thử Workspace, Recorder đều đạt. Nhật ký trong `qa/factory-replay-merge-{backend,frontend,final}.log`. Không chạy lại E2E cho lần gộp này. Các kết quả trình duyệt bên dưới thuộc các đợt trước.
+
 ## Factory tạo agent đối soát cho Workspace · QA trước khi gộp demo hai phần, 25/12/2026
 
 Nhánh `codex/factory-workspace-replay` tách từ `main` tại `7178735`. Bài kiểm chứng dùng dữ liệu giả lập trên `phuoc-web-vm`, qua `scripts/vnpt-gcp`. Các bản xem thử chạy trong mạng nội bộ, không mở cổng và không phát hành lên production hay 8104.
