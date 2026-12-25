@@ -5,6 +5,7 @@
 - Trang `/login` dùng nút của Google. Máy chủ kiểm chữ ký, đơn vị phát hành, client, hạn dùng và mã chống dùng lại của từng trình duyệt, rồi cấp phiên cho workspace demo dùng chung của Trần Minh An. Không lưu mã Google, tên hay email. Tên chỉ hiện trong tab đang mở. Xem [hợp đồng](../contracts/atomix.md#google-sign-in).
 - Trên `phuoc-web-vm`, trong container tách biệt với bản đang phục vụ, 123 bài API, Ruff, ESLint, Vitest, TypeScript và build đều đạt. Web, API và PostgreSQL dựng từ cùng Dockerfile của bản public, chạy sau HTTPS nội bộ với tên miền thật, không mở cổng ra máy chủ.
 - Bộ `public-office.spec.ts` đạt 3/3. Đã kiểm tra màn hình 320 và 1280 px, hai ngôn ngữ, bàn phím, hiển thị tên, đăng xuất và trường hợp Google không tải được. Token giả nhận mã 401, xác nhận API đọc được khóa công khai của Google. Các bài dùng nút và danh tính mô phỏng, không đăng nhập tài khoản thật.
+- Bốn bộ `shared`, `bfsi`, `atoms` và `acb` đạt 34 bài trên cùng bản dựng. Một bài chỉ dành cho bản riêng tự bỏ qua, các bài về triển khai riêng không chạy ở lượt này.
 - Chính sách nội dung chỉ mở cho Google ở `/login` của bản public. Trang chủ và Factory giữ nguyên.
 
 ## Ghi âm trong Pip · Kiểm tra local 25/12/2026
