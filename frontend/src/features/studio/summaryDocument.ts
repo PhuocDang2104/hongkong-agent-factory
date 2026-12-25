@@ -1,5 +1,7 @@
 import type { PolicyPlan } from './policyBrief'
 import type { Receipt } from './operations'
+import { procurementItem } from './recordCopy'
+import { receiptSummary } from './presets'
 
 export type BriefFile = {title:string; entry:Receipt; plan?:PolicyPlan; vi:boolean}
 export const readable=(entry?:Receipt)=>!!entry?.lines.length && (!entry.status||entry.status==='COMPLETED') && entry.action!=='package'
@@ -18,6 +20,13 @@ export function summaryDocument({title,entry,plan,vi}:BriefFile,origin:string) {
     const [meta,...body]=line.split('\n')
     const [id,subject,owner,version,date]=meta.split(' · ')
     const number=String(index+1).padStart(2,'0')
+    const item = !plan && procurementItem(line, vi)
+    if (item) {
+      const link = item.source ? '<footer><a href="' + esc(base.origin + item.source) +
+        '" target="_blank" rel="noopener noreferrer">' + t('Xem nguồn', 'View source') + ' ↗</a></footer>' : ''
+      return '<section><span class="n">' + number + '</span><div><h2>' + esc(item.title) +
+        '</h2><p>' + esc(item.detail) + '</p>' + link + '</div></section>'
+    }
     if(!plan||!plan.codes.includes(id)||!body.length||!date||!/^[A-Z]{2,8}-\d{2,4}$/.test(id)){
       return '<section><span class="n">'+number+'</span><div><p>'+esc(line)+'</p></div></section>'
     }
@@ -28,7 +37,7 @@ export function summaryDocument({title,entry,plan,vi}:BriefFile,origin:string) {
   })
   const heading=plan?.depth==='checklist'?t('Danh sách kiểm tra','Checklist'):plan?.depth==='detail'?t('Báo cáo chi tiết','Detailed report'):t('Bản tóm tắt','Briefing')
   const intro=plan?t('Mỗi mục ghi rõ đơn vị phụ trách và phiên bản. Đối chiếu bản tiếng Việt (DOCX) hoặc tiếng Anh (PDF) trước khi áp dụng.',
-    'Each section identifies the owner and version. Check the Vietnamese DOCX or English PDF before applying a rule.'):entry.summary
+    'Each section identifies the owner and version. Check the Vietnamese DOCX or English PDF before applying a rule.'):receiptSummary(entry.summary,vi)
   const table=entry.table
   const data=table?'<div class="grid"><table><thead><tr>'+[...table.columns,t('Trích dẫn nguồn','Source excerpt')].map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+
     '</tr></thead><tbody>'+table.rows.map(row=>'<tr>'+[...row.cells,row.evidence].map(c=>'<td>'+esc(c||'—')+'</td>').join('')+'</tr>').join('')+

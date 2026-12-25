@@ -69,7 +69,22 @@ const resultLabels = [
   ['Sai đơn vị', 'Unit mismatch'], ['Quá hạn 15 phút', 'SLA > 15 min'],
 ]
 
+// Format the two preview schemas only at read time. Keep the original receipt and source text intact.
+export function procurementItem(line: string, vi: boolean) {
+  const bid = /^Tài liệu · Case = ([A-Z]{2,5}-\d{3}) \| Due this week \| (\d)d \| ([^|]+) \| ([^|]+) \| (?:https:\/\/atoms-vnpt\.duckdns\.org)?(\/tenders\.html#notice-\d{1,3})$/.exec(line)
+  if (bid) {
+    const [, id, days, topic, detail, source] = bid
+    const due = days === '0' ? (vi ? 'Hết hạn hôm nay' : 'Due today') :
+      vi ? `Còn ${days} ngày` : `Due in ${days} day${days === '1' ? '' : 's'}`
+    return {title: [id, topic, due].join(' · '), detail, source}
+  }
+  const call = /^Hội thoại · Tiêu cực · (SR-\d+) \| ([^|]+) \| ([^|]+) \| (.+)$/.exec(line)
+  if (call) return {title: call[1] + ' · ' + call[2], detail: call[3] + ' · ' + call[4], source: ''}
+}
+
 export function resultLine(line: string, action: string, vi: boolean) {
+  const item = procurementItem(line, vi)
+  if (item) return item.title + ' — ' + item.detail + (item.source ? ' | ' + item.source : '')
   if (action === 'signals' || action === 'banking') {
     return vi ? line.replace(/ · Verify$/, ' · Cần xác minh') : line.replace(/ · Cần xác minh$/, ' · Verify')
   }

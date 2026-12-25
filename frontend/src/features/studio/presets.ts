@@ -159,6 +159,12 @@ export function receiptSummary(summary: string, vi: boolean) {
 }
 
 function receiptBody(summary: string, vi: boolean) {
+  const board = /^(Apify · live|Apify · cached|Sample board) · (\d+) notices$/.exec(summary)
+  if (vi && board) {
+    const label = board[1] === 'Sample board' ? 'Bảng mẫu' :
+      board[1] === 'Apify · live' ? 'Apify · Trực tiếp' : 'Apify · Bộ nhớ đệm'
+    return label + ' · ' + board[2] + ' tin mời thầu'
+  }
   const [code, label] = summary.split(' · ')
   const report = (Object.keys(reports) as Report[]).find(key => reports[key][0] === code)
   if (report) {

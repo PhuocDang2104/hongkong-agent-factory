@@ -1,5 +1,4 @@
 .flow-stage[data-assembling] :is(.react-flow__node, .react-flow__edge) { opacity: 0 }
-.workflow-editor:has(.flow-stage[data-assembling]) > .canvas-pointer { visibility: hidden }
 .build-pointer {
   position: absolute;
   z-index: 8;

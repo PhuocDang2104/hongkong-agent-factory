@@ -64,7 +64,8 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
     frame = 0
     const stage = root.querySelector(stageSelector)?.getBoundingClientRect()
     const area = layer.getBoundingClientRect()
-    if (!stage?.width || !stage.height || !area.width) {
+    // Assembly owns the visible cursor while placing a newly compiled graph.
+    if (!stage?.width || !stage.height || !area.width || root.querySelector('[data-assembling]')) {
       layer.style.visibility = 'hidden'
       return
     }
@@ -123,7 +124,7 @@ function trackCue(root: HTMLElement, layer: HTMLDivElement, cue: CursorCue) {
   const changes = new MutationObserver(records => {
     if (records.some(record => !layer.contains(record.target))) schedule()
   })
-  changes.observe(root, { childList:true, subtree:true, attributes:true, attributeFilter:['style'] })
+  changes.observe(root, { childList:true, subtree:true, attributes:true, attributeFilter:['style','data-assembling'] })
   window.addEventListener('scroll', schedule, true)
   position()
   return () => {

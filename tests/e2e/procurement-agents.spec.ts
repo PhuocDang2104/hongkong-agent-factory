@@ -30,6 +30,7 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
   for (let i=0;i<2;i++){
     await calls.locator('.agent-cta').press('Enter')
     await expect(calls.locator('.agent-result')).toContainText('SR-122')
+    await expect(calls.locator('.agent-result')).not.toContainText('Hội thoại · Tiêu cực')
     await expect(calls.locator('.agent-cta')).toBeEnabled()
     await calls.locator('.agent-result button').first().click()
   }
@@ -45,6 +46,7 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
       if(i)expect(data.cached).toBe(true)
     }
     await expect(tender.locator('.agent-result')).toContainText('NET-108',{timeout:30000})
+    await expect(tender.locator('.agent-result')).toContainText('Due in 1 day')
     await expect(tender.locator('.agent-result a').first()).toHaveAttribute('href','/tenders.html#notice-9')
     await expect(tender.locator('.agent-cta')).toHaveText('Run')
     await shot(p,'tenders')
