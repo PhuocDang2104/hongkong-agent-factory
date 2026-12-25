@@ -575,9 +575,16 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
         dirty = true
       } else changing = true
     }
-    const reveal = T.MathUtils.smoothstep(progress, 0.16, 0.89)
+    // The Agents floor starts above the frame. Use the full camera easing on
+    // descent so the visible part of the landing isn't compressed into a few frames.
+    const closingArchive = inLibrary && flight && flight.cutaway > flight.deck
+    const reveal = closingArchive ? progress : T.MathUtils.smoothstep(progress, 0.16, 0.89)
     cutaway = lerp(flight?.cutaway ?? cutaway, interior ? 1 : 0, reveal)
+    const previousDeck = deck
     deck = lerp(flight?.deck ?? deck, inLibrary ? 1 : 0, reveal)
+    // Reusing the old shadow maps projects Factory furniture onto the descending
+    // Agents floor. Refresh them only while the two floors move relative to each other.
+    if (cutaway === 1 && deck !== previousDeck) web.shadowMap.needsUpdate = true
     // Reduced motion applies poses immediately. Avoid rendering a second, lower-resolution frame.
     if (!mode.motion && changing) {
       dirty = true
@@ -614,15 +621,18 @@ export function mount(host: HTMLElement, hooks: Hooks, initial: Mode, art: Asset
     district.visible = !mode.preview || !inLibrary || pose.span > 10
     lower.visible = true
     canvas.dataset.structure = upper.visible ? 'whole' : 'section'
-    // The factory is revealed only when opening Archive. The Agents plate includes
-    // the glazed storey below it and stays seated on the tower during the flight.
-    floor.visible = cutaway > 0 && deck < 1 && (view === 'floor' || (view === 'building' && deck === 0))
+    // On the tower flight both layers move together. Only Archive separates them.
+    // Use the current gap in both directions so reversing mid-flight keeps the lid in place.
+    const archiveOpen = cutaway - deck
+    floor.visible = archiveOpen > 0
     canvas.dataset.factoryVisible = String(floor.visible)
     floor.position.y = -levelHeight * deck
     district.position.y = floor.position.y
     if (operations) {
-      operations.group.visible = cutaway > 0 && (inLibrary || deck > 0)
-      operations.group.position.y = (1 - deck) * (view === 'floor' ? 56 : levelHeight)
+      // The portrait camera fits the tower by width, leaving more room above it.
+      const liftHeight = 56 * Math.max(1, height / width)
+      operations.group.visible = deck > 0
+      operations.group.position.y = (1 - cutaway) * levelHeight + archiveOpen * liftHeight
     }
     canvas.dataset.view = view
     canvas.dataset.settled = String(!moving && !adaptive)

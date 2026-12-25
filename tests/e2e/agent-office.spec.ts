@@ -38,6 +38,36 @@ test('Agent office loads independently of the tower and recovers from a missing 
   expect(requests).toBe(2)
 })
 
+test('Agents closes over the visible factory when returning from Archive', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/?view=agents&mode=3d&lang=en')
+  const canvas = page.locator('.world canvas')
+  await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 50000 })
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  await page.locator('.rail [data-page=Archive]').click()
+  await expect(canvas).toHaveAttribute('data-view', 'floor')
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  await expect(canvas).toHaveAttribute('data-factory-visible', 'true')
+
+  // Observe painted frames so even a short flight is covered on a fast GPU.
+  const trace = await canvas.evaluateHandle(el => {
+    const frames: string[] = []
+    const observer = new MutationObserver(() => {
+      const { view, cameraMotion, factoryVisible } = el.dataset
+      if (view !== 'library' || cameraMotion !== 'flight' || !factoryVisible) return
+      if (frames.at(-1) !== factoryVisible) frames.push(factoryVisible)
+    })
+    observer.observe(el, { attributes: true, attributeFilter: ['data-view', 'data-factory-visible'] })
+    return () => { observer.disconnect(); return frames }
+  })
+  await page.locator('.rail [data-page=Agents]').press('Enter')
+  await expect(canvas).toHaveAttribute('data-view', 'library')
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
+  expect(await trace.evaluate(read => read())).toEqual(['true', 'false'])
+  await expect(canvas).toHaveAttribute('data-factory-visible', 'false')
+  await expect(page.locator('.world [data-anchor=desk-0]')).toBeVisible()
+})
+
 test('Agent office supports dragging the seated robot and moving to the far corner by keyboard', async ({ page }) => {
   await page.goto('/login?lang=en')
   await page.locator('#sign-in button[type=submit]').press('Enter')

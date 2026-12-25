@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Đóng tầng Archive khi trở về Agents · 25/12/2026
+
+- Khi chọn Agents từ Archive, tầng bàn làm việc hạ xuống từ trên màn hình và đậy kín tầng Factory. Nếu đổi hướng giữa chừng, hai tầng tiếp tục từ vị trí hiện tại. Khi bật giảm chuyển động, màn hình chuyển thẳng tới đích.
+- Bóng đổ cập nhật theo vị trí hai tầng khi mở và đóng. Đối chiếu hai khung hình ngay trước và lúc chạm sàn ở 1220 × 790 cho thấy bóng của đồ đạc tầng Factory không còn hiện giữa hai sofa trên tầng Agents.
+- Đã kiểm tra cục bộ bằng dữ liệu mẫu trên Chromium ở 1440 × 832 và 390 × 844, gồm bàn phím, cảm ứng mô phỏng, tiếng Anh, tiếng Việt, giao diện tối và đảo chiều khi đang chuyển tầng. Đã xem từng khung hình ở cả màn hình ngang và dọc.
+- TypeScript, ESLint trên trình dựng 3D, 351 bài Vitest và 3 bài Playwright về chuyển tầng, tải và thử lại mô hình đều đạt. Chưa kiểm tra trên máy chủ.
+
 ## Nhãn tên agent trong văn phòng 3D · 25/12/2026
 
 - Tên agent được căn giữa trên một dòng, cỡ chữ 10,5 px trên nhãn bàn và 12 px trên thanh tên màn hình nhỏ. Phần chữ rộng tối đa 100 px và cả nhãn trên bàn rộng tối đa 93% khoảng cách giữa hai bàn ở mức thu phóng hiện tại. Tên dài có dấu … và hiện đầy đủ khi rê chuột. Tên lưu trong workspace và thẻ 2D giữ nguyên.
