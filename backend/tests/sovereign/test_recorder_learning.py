@@ -293,6 +293,32 @@ def pa_client():
     return client
 
 
+def test_workspace_demo_is_separate_from_personal_memory(catalog, monkeypatch):
+    from factory.adapters.models.conversation import tools
+    client = pa_client()
+    chat = {"locale": "en", "message": "Temporary sample PIPE-423", "preferences": ["My private note"],
+            "view": {"page": "workspace", "workspaceDemo": "supplier"}}
+
+    def propose(data, invoke):
+        assert data["workspace_demo"] == "supplier" and data["preferences"] == []
+        assert all(tool["name"] != "suggest_memory" for tool in tools(data))
+        assert "error" in invoke("suggest_memory", {"action": "remember", "text": "Temporary sample"})
+        offer = {"source": "incidents", "steps": [{"skill": "filter", "args": ["acknowledged", ">", "15"]}],
+                 "title": "Incidents", "intent": "create"}
+        assert invoke("propose_workflow", offer)["awaiting_user_button"]
+        return "A temporary response"
+
+    monkeypatch.setattr(conversation.model, "reply", propose)
+    result = client.post(BASE + "chat", json=chat).json()
+    assert result["memory"] is None
+    ticket = result["proposal"]["ticket"]
+    assert "PIPE-423" not in str(conversation.pending[ticket].draft)
+    adopted = client.post(BASE + "adopt", json={"ticket": ticket})
+    assert adopted.status_code == 200 and "PIPE-423" not in adopted.text
+    chat["view"]["page"] = "assistant"
+    assert client.post(BASE + "chat", json=chat).status_code == 422
+
+
 def test_readonly_conversation_and_reviewed_workflow(catalog, monkeypatch):
     client = pa_client()
     chat = {"locale": "vi", "message": "Lọc sự cố trên 15 phút", "view": {"page": "canvas"}}

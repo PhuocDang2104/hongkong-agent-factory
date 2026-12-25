@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { ChevronLeft, LoaderCircle, Shapes, Sparkles, X } from 'lucide-react'
-import { HistoryControls } from '../CanvasActions'
+import { LoaderCircle, X } from 'lucide-react'
+import { SupplierToolbar } from './SupplierToolbar'
 import type { WorkflowBack } from '../WorkflowLayout'
 import { account, equal } from '../shared'
 import { useLanguage } from '../language'
@@ -114,15 +114,8 @@ export function SupplierEditor({back,showActivity,hiddenPanel,openQuery}:Props) 
     redo:!redo||working||pending?undefined:()=>store.travelTracker(true)
   }
   return <section className="workflow-editor supplier-editor">
-    <header className="flow-bar">
-      <button className="sd-back" onClick={back.go} aria-label={back.label} title={back.label}><ChevronLeft/></button>
-      <strong>Supplier Status Tracker</strong>
-      <HistoryControls {...history} />
-      <button className="flow-action sd-add" onClick={()=>showSkills(!skills)} aria-expanded={skills}
-        aria-label={t('Thêm kỹ năng','Add skill')}><Shapes/><span>{t('Thêm kỹ năng','Add skill')}</span></button>
-      {!hiddenPanel && <button className="flow-chat-toggle" onClick={()=>{showSkills(false);openQuery()}}
-        aria-label={t('Trợ lý workflow','Workflow Assistant')}><Sparkles/><span>{t('Trợ lý workflow','Workflow Assistant')}</span></button>}
-    </header>
+    <SupplierToolbar back={back} history={history} skills={skills} showSkills={showSkills}
+      hiddenPanel={hiddenPanel} openQuery={openQuery} />
     {error && <div className="sd-warning" role="alert">{error}<button onClick={()=>warn('')}><X/></button></div>}
     <SupplierCanvas {...review} history={history} addSkill={()=>showSkills(true)} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
       skills={skills} closeSkills={()=>showSkills(false)} onTask={()=>open('task')}

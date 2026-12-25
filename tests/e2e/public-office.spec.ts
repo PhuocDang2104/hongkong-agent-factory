@@ -210,7 +210,8 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   expect(faults).toEqual([])
 })
 
-const production = 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
+const production = process.env.VNPT_FACTORY_PUBLIC_URL === 'http://127.0.0.1:8080'
+  ? 'http://127.0.0.1:8080' : 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
 
 test('Production 3D Studio opens Pip, the guided demo and the original Query link', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
@@ -227,7 +228,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(page.locator('.pa-shortcuts a')).toHaveCount(2)
   await expect(page.locator('.pa-shortcuts a').first()).toHaveAccessibleName('Watch demo')
   await expect(page.getByRole('link',{name:'Open Query',exact:true})).toHaveCount(0)
-  await expect(page.getByRole('link',{name:'Open recorder',exact:true})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Skill Recorder',exact:true})).toBeVisible()
   await shot(page,'production-pip-en')
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
   const composer=page.getByLabel('Message assistant',{exact:true})
@@ -235,6 +236,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(demo).toHaveAttribute('target','_blank')
   const popup=page.waitForEvent('popup')
   await demo.press('Enter')
+  await page.getByRole('link',{name:'Invoice reconciliation',exact:true}).press('Enter')
   const walkthrough=await popup
   await expect(walkthrough).toHaveURL(production+'/?view=workspace&lang=en')
   await expect(walkthrough.getByRole('dialog',{name:'A user demonstrates the task'})).toBeVisible({timeout:20000})
@@ -276,10 +278,11 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
 })
 
 test('Studio keeps its navigation through Pip and direct recording on production',async({page})=>{
+  test.setTimeout(180000)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(production+'/?view=assistant&lang=en&new=1')
   const rail=page.locator('.rail [data-page="Assistant"]')
-  const openRecorder=page.getByRole('link',{name:'Open recorder',exact:true})
+  const openRecorder=page.getByRole('link',{name:'Skill Recorder',exact:true})
   const toolbar=page.locator('.studio > header')
   const opened=await page.evaluate(()=>performance.timeOrigin)
   await expect(openRecorder).toBeVisible({timeout:20000})
@@ -307,6 +310,7 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(demoLink).toHaveAttribute('target','_blank')
   const openedDemo=page.waitForEvent('popup')
   await demoLink.press('Enter')
+  await page.getByRole('link',{name:'Invoice reconciliation',exact:true}).press('Enter')
   const demoPage=await openedDemo
   await expect(demoPage).toHaveURL(production+'/?view=workspace&lang=en')
   await expect(demoPage.locator('.wk-intro')).toBeVisible({timeout:20000})
@@ -393,12 +397,20 @@ test('Studio keeps its navigation through Pip and direct recording on production
   // Generate a local video stream so the test never captures a real screen or mic.
   await page.evaluate(()=>{
     const canvas=document.createElement('canvas')
+    canvas.width=640
+    canvas.height=360
     const ctx=canvas.getContext('2d')!
     navigator.mediaDevices.getDisplayMedia=async()=>{
       const stream=canvas.captureStream(12)
+      let frame=0
       const timer=setInterval(()=>{
         if(!stream.active){clearInterval(timer);return}
-        ctx.fillRect(Math.floor(performance.now()/10)%canvas.width,0,8,canvas.height)
+        ctx.fillStyle=frame%2?'#eff6ff':'#fff'
+        ctx.fillRect(0,0,canvas.width,canvas.height)
+        ctx.fillStyle='#12345f'
+        ctx.font='22px sans-serif'
+        ctx.fillText('Synthetic ticket '+(++frame),24,48)
+        ctx.fillRect(24,70,Math.min(560,frame*6),15)
       },80)
       return stream
     }
@@ -408,12 +420,17 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(page.locator('.lr-share-hint')).toHaveCount(0)
   await expect(demoLink).toHaveCount(0)
   await expect(removed).toHaveCount(0)
-  await expect(page.locator('.lr-recordbar time')).toContainText('00:01')
+  // Give Chromium enough distinct frames to emit a WebM cluster on a shared VM.
+  await expect(page.locator('.lr-recordbar time')).toHaveText(/00:0[4-9]/,{timeout:15000})
   page.once('dialog',dialog=>dialog.dismiss())
   await backToRecorder.click()
   await expect(page.locator('.lr-recordbar')).toBeVisible()
   await page.getByRole('button',{name:'Stop recording',exact:true}).click()
-  await expect(page.locator('.lr-evidence .lr-film')).toBeVisible()
+  // Decoding runs after MediaRecorder finalizes the local WebM. Match the capture suite's frame budget.
+  await expect(page.locator('.lr-evidence .lr-film')).toBeVisible({timeout:26000}).catch(async error=>{
+    await shot(page,'recorder-evidence-failure')
+    throw error
+  })
   await expect(removed).toHaveCount(0)
   const note=page.locator('.lr-evidence').getByRole('textbox',{name:'Recording note'})
   await expect(note).toBeEditable()
@@ -449,7 +466,7 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(page.getByRole('button',{name:'Bắt đầu ghi',exact:true})).toBeVisible()
   await expect(backVi).toBeInViewport()
   await backVi.click()
-  const openRecorderVi=page.getByRole('link',{name:'Mở công cụ',exact:true})
+  const openRecorderVi=page.getByRole('link',{name:'Skill Recorder',exact:true})
   await expect(openRecorderVi).toBeVisible()
   await page.setViewportSize({width:390,height:844})
   await openRecorderVi.click()
@@ -463,25 +480,26 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(page.locator('.skill-library')).toBeVisible()
 })
 
-test('Only the two action links on the Pip welcome cards navigate',async({page,context})=>{
+test('Pip welcome cards open both demo choices or the recorder from the whole card',async({page,context})=>{
   await page.goto('/?view=assistant&lang=en&new=1')
   const shortcuts=page.locator('.pa-demo-first')
   const demo=shortcuts.getByRole('link',{name:'Watch demo',exact:true})
-  const recorder=shortcuts.getByRole('link',{name:'Open recorder',exact:true})
+  const recorder=shortcuts.getByRole('link',{name:'Skill Recorder',exact:true})
   await expect(demo).toBeVisible({timeout:20000})
   const start=page.url()
-  for(const selector of ['.pa-demo','.pa-record']){
-    const card=shortcuts.locator(selector)
-    await card.locator('strong').click()
-    await card.locator('img').click()
-    await card.click({position:{x:32,y:2}})
+  const dialog=page.getByRole('dialog',{name:'Choose a demo'})
+  for(const target of [demo.locator('strong'),demo.locator('img'),demo]){
+    await target.click()
+    await expect(dialog.getByRole('link',{name:'Invoice reconciliation'})).toBeVisible()
+    await expect(dialog.getByRole('link',{name:'Supplier Status Tracker'})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
     await expect(page).toHaveURL(start)
-    await expect(page.locator('.pa-tab-prompt')).not.toBeVisible()
     expect(context.pages()).toHaveLength(1)
   }
   await demo.press('Tab')
   await expect(recorder).toBeFocused()
-  await recorder.click()
+  await recorder.locator('strong').click()
   await expect(page).toHaveURL(/view=recorder/)
 })
 
@@ -490,7 +508,7 @@ test('Pip lets the user retry a blocked demo from the same draft on mobile',asyn
   await page.goto('/?view=assistant&lang=vi&new=1')
   const demo=page.getByRole('link',{name:'Xem demo',exact:true})
   await expect(demo).toBeInViewport({ratio:1,timeout:20000})
-  const recorder=page.getByRole('link',{name:'Mở công cụ',exact:true})
+  const recorder=page.getByRole('link',{name:'Skill Recorder',exact:true})
   await expect(recorder).toBeInViewport({ratio:1})
   await expect(recorder.locator('.pa-open')).toBeVisible()
   await expect(page.locator('.pa-record .pa-action-copy')).toBeVisible()
@@ -502,6 +520,7 @@ test('Pip lets the user retry a blocked demo from the same draft on mobile',asyn
     window.open=()=>{window.open=open;return null}
   })
   await demo.click()
+  await page.getByRole('link',{name:'Đối soát hóa đơn',exact:true}).click()
   const prompt=page.getByRole('dialog',{name:'Trình duyệt đã chặn tab mới'})
   await expect(prompt).toBeVisible()
   await shot(page,'pip-demo-blocked-vi')
@@ -533,7 +552,7 @@ test('Public Pip hands only the edited brief to guest Query, once', async ({page
   await page.locator('.create-agent-tile').press('Enter')
   await expect(page.locator('.pa-greeting')).toBeVisible()
   await expect(page.getByRole('link',{name:'Xem demo',exact:true})).toHaveAttribute('href','/?view=workspace&lang=vi')
-  await expect(page.getByRole('link',{name:'Mở công cụ',exact:true})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Skill Recorder',exact:true})).toBeVisible()
   await shot(page,'public-pip')
   await page.setViewportSize({width:390,height:844})
   const input=page.getByLabel('Nhắn trợ lý',{exact:true})

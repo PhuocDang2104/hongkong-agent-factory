@@ -4,9 +4,46 @@ import {useLanguage} from '../../language'
 import {request} from '../flow'
 import {waveBlob} from '../learn/media'
 import type {Desk} from './Apps'
-import {next,type Command} from './model'
+import {next} from './model'
 import {cue,explains} from './story'
-import {Pip} from './Pip'
+import {Nep} from './Nep'
+import {clickTime,flightMs,scheduleStep,type Gesture,type Marker} from './pointerMotion'
+
+// An agent moves through routine actions quickly, pausing on a decision only.
+type PlaybackStep={
+  op?:string;revision:number;playing:boolean;agent:boolean;explain:boolean;ms:number;speed?:number
+  gesture?:Gesture;body?:string;step?:number;advance:(revision:number)=>void
+}
+
+type Rest={op:string;body?:string;step?:number;explain:boolean;until:number}
+
+export function useStepPlayback({op,revision,playing,agent,explain,ms,speed=1,gesture='click',body,step,advance}:PlaybackStep){
+  const marker=useRef<HTMLDivElement>(null)
+  const action=useRef(advance)
+  const [rest,hold]=useState<Rest>()
+  useLayoutEffect(()=>{action.current=advance},[advance])
+  useEffect(()=>{
+    if(!playing||!op){
+      if(rest)hold(undefined)
+      return
+    }
+    // The previous action already changed the app. Keep its cursor and caption
+    // in place while the viewer reads the result, before targeting the next step.
+    if(rest){
+      const timer=window.setTimeout(()=>hold(undefined),Math.max(0,rest.until-performance.now()))
+      return ()=>clearTimeout(timer)
+    }
+    const duration=(agent&&!explain?1050:ms)/speed
+    const until=performance.now()+duration
+    const click=gesture==='click'&&op!=='another'
+    const delay=click?clickTime(duration,speed):duration
+    return scheduleStep(marker,delay,()=>{
+      if(click&&op!=='save'&&until>performance.now())hold({op,body,step,explain,until})
+      action.current(revision)
+    },gesture,Math.max(1,speed))
+  },[op,playing,revision,agent,explain,ms,speed,gesture,rest,body,step])
+  return {marker,rest:playing&&op?rest:undefined}
+}
 
 export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const {t,language}=useLanguage()
@@ -22,12 +59,16 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
   const last=!op&&(s.status==='finished'||s.status==='blocked')
   const playing=s.guide&&s.control==='play'&&!room.pane&&!modalOpen&&(!!op||audio&&last)
   const {revision,speed}=s
+  const {marker,rest}=useStepPlayback({op,revision,playing:playing&&!narrate,agent:!!s.plan,explain,ms,speed,body,
+    step:Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working')),
+    advance:version=>room.advance(version)})
   useEffect(()=>{
-    if(!playing)return
+    if(!playing||!narrate)return
     const controller=new AbortController()
     const {signal}=controller
-    const duration=(s.plan&&!explain?1050:ms)/speed
     const advance=()=>{if(!signal.aborted)room.advance(revision)}
+    const rate=Math.max(1,speed)
+    const cancelPress=op?scheduleStep(marker,clickTime(ms/speed,speed),()=>{},'click',rate):undefined
     let timer=0,limit=0
     let player:HTMLAudioElement|undefined
     function fallback(){
@@ -65,33 +106,35 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
       player.onerror=fallback
       await player.play()
     }
-    if(narrate){
-      limit=window.setTimeout(fallback,22000)
-      void speak().catch(fallback)
-    }else timer=window.setTimeout(advance,duration)
+    limit=window.setTimeout(fallback,22000)
+    void speak().catch(fallback)
     return ()=>{
       controller.abort()
-      window.clearTimeout(timer);window.clearTimeout(limit)
+      cancelPress?.();window.clearTimeout(timer);window.clearTimeout(limit)
       if(player){player.onended=null;player.onerror=null;player.pause();URL.revokeObjectURL(player.src)}
     }
-  },[playing,op,room,revision,speed,ms,body,language,narrate,s.plan,explain])
-  return {audio,failed,waiting,toggle:()=>{setFailed(false);setAudio(!audio)}}
+  },[playing,op,room,revision,speed,ms,body,language,narrate,s.plan,explain,marker,speed])
+  return {marker,rest,audio,failed,waiting,toggle:()=>{setFailed(false);setAudio(!audio)}}
 }
 
-export function Pointer({op,active,agent}:{op?:Command;active:boolean;agent:boolean}){
-  const ref=useRef<HTMLDivElement>(null)
+export function Pointer({op,active,agent,marker,speed=1,rest}:{op?:string;active:boolean;agent:boolean;marker:Marker;speed?:number;rest?:Rest}){
   useLayoutEffect(()=>{
-    const node=ref.current
+    const node=marker.current
     if(!op||!node)return
+    if(rest){
+      node.style.visibility='visible'
+      return
+    }
     const control=document.querySelector<HTMLElement>('[data-work="'+op+'"]')
     if(!control)return
     control.setAttribute('data-cue','true')
+    node.style.setProperty('--wk-flight',flightMs/Math.max(1,speed)+'ms')
     const position=()=>{
       const rect=control.getBoundingClientRect()
       if(!rect.width||!rect.height){node.style.visibility='hidden';return}
       const x=rect.left+rect.width*.64,y=rect.top+rect.height*.74
-      node.style.left=x+'px'
-      node.style.top=y+'px'
+      node.style.setProperty('--wk-x',x+'px')
+      node.style.setProperty('--wk-y',y+'px')
       node.dataset.flip=String(x>innerWidth-120)
       node.style.visibility=y>0&&y<innerHeight&&x>0&&x<innerWidth?'visible':'hidden'
     }
@@ -113,8 +156,8 @@ export function Pointer({op,active,agent}:{op?:Command;active:boolean;agent:bool
       window.removeEventListener('resize',position)
       window.removeEventListener('scroll',position,true)
     }
-  },[op,active])
-  return <div ref={ref} className={'wk-pointer'+(active?'':' off')} aria-hidden="true">
-    <MousePointer2 fill="currentColor"/>{agent&&<span><Pip motion={active?'working':'idle'}/>ATOMS</span>}
+  },[op,active,marker,speed,rest])
+  return <div ref={marker} data-resting={rest?'true':undefined} className={'wk-pointer'+(active?'':' off')} aria-hidden="true">
+    <MousePointer2 fill="currentColor"/>{agent&&<span><Nep motion={active?'working':'idle'}/>Nếp</span>}
   </div>
 }

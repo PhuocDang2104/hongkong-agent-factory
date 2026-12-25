@@ -28,6 +28,7 @@ describe('Workspace actor and recording',()=>{
     expect(next(handoff)).toBe('another')
     expect(handoff.control).toBe('pause')
     expect(advance(handoff)).toBe(handoff)
+    expect(transition(handoff,{kind:'reset'})).toMatchObject({demo:'watching',round:'lesson',rows:[],steps:[]})
     const preparing=run(handoff,'another')
     expect(preparing).toMatchObject({control:'play',round:'replay',status:'planning'})
     const replay=planned(preparing)
@@ -35,7 +36,6 @@ describe('Workspace actor and recording',()=>{
     const edit={kind:'work',tab:'main',change:{type:'cells',sheet:'ledger',values:{A4:'Free'}}} as const
     for(const s of [start,handoff,preparing,replay,checking]){
       expect(run(s,'sheets')).toBe(s)
-      expect(transition(s,{kind:'reset'})).toBe(s)
       if(s!==handoff)expect(run(s,'another')).toBe(s)
       expect(transition(s,edit)).toBe(s)
       expect(transition(s,{kind:'control',value:'pause'})).toBe(s)

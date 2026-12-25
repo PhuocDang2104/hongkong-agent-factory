@@ -8,6 +8,7 @@ import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode,
 export type AppView = {
   page:Mode|'canvas'|'workspace'|'assistant'|'agent'
   discovery?:boolean
+  workspaceDemo?:'invoice'|'supplier'
   saved?:string
   receipt?:string
   history_run?:boolean
@@ -59,7 +60,8 @@ export function historyForModel(turns:ChatTurn[],discovery=false){
 export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   onAdopt:(draft:Draft)=>void,lock?:(busy:boolean)=>void,bank?:Bank){
   const key=conversationKey()
-  const [lib,update]=useState(()=>load(key))
+  const demo=view.page==='workspace'&&view.workspaceDemo
+  const [lib,update]=useState(()=>demo?fresh():load(key))
   const [text,write]=useState('')
   const [pending,wait]=useState('')
   const [problem,error]=useState('')
@@ -72,6 +74,15 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const input=useRef<HTMLTextAreaElement>(null)
   const feed=useRef<HTMLDivElement>(null)
   useEffect(()=>{
+    if(demo){
+      // A page frozen for Back/Forward must not restore the temporary transcript.
+      function reset(){
+        abort.current?.abort()
+        update(fresh());write('');error('');invalidate(false)
+      }
+      window.addEventListener('pagehide',reset)
+      return ()=>window.removeEventListener('pagehide',reset)
+    }
     function changed(e:StorageEvent){
       if(e.key!==key)return
       abort.current?.abort()
@@ -80,7 +91,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     }
     window.addEventListener('storage',changed)
     return ()=>window.removeEventListener('storage',changed)
-  },[key,t])
+  },[key,t,demo])
   useEffect(()=>()=>{abort.current?.abort()},[])
   useEffect(()=>{
     const list=feed.current
@@ -89,6 +100,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   },[thread,pending,problem])
   function save(next:Library){
     if(key!==conversationKey())return
+    if(demo){update(next);return}
     try {
       localStorage.setItem(key,JSON.stringify(next))
       temporary.delete(key);warn(false)
@@ -149,9 +161,10 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       const answer=await request<Response>('learn/chat',{
         message,locale:language,view:{...view,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
-        preferences:lib.notes,history:historyForModel(turns,view.discovery),
+        preferences:demo?[]:lib.notes,history:historyForModel(turns,view.discovery),
       },signal)
       if(signal.aborted||key!==conversationKey())return
+      if(demo)answer.memory=null
       change([...turns,{...answer,id:crypto.randomUUID(),user:message}])
       write('')
       requestAnimationFrame(()=>input.current?.focus())

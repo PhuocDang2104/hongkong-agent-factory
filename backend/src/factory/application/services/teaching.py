@@ -31,6 +31,7 @@ class Workspace:
     job: object | None = None
     verified: OrderedDict = field(default_factory=OrderedDict)
     playback: OrderedDict = field(default_factory=OrderedDict)
+    supplier_rooms: OrderedDict = field(default_factory=OrderedDict)
 
 
 def revision(record: dict | None, expected: Revision):
@@ -181,7 +182,10 @@ class Learning:
                                 candidates=[demo.actions.source] if demo.actions else []).model_dump()
         message = training_message(demo.message, catalog)
         if message:
-            refs[f"U{len(turns) + 1}"] = {"user": message}
+            # A demo proposal may have structured evidence without a corresponding chat turn.
+            number = max((int(k[1:]) for k in refs if k.startswith("U")), default=0) + 1
+            ensure(number <= 99, "NEW_DRAFT_REQUIRED")
+            refs[f"U{number}"] = {"user": message}
         prior = old["suggestion"] if old else None
         hint = findings["candidates"] + ([prior["source"]] if prior else [])
         context = {"locale": demo.locale, "catalog": planner_context(catalog, demo.locale, hint),

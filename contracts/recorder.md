@@ -7,19 +7,55 @@ workers have no Enterprise socket or database credentials. Private builds have n
 Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
+## Demo chooser and Supplier Status Tracker
+
+* Watch demo offers invoice reconciliation and Supplier Status Tracker. The invoice route stays
+  unchanged. Adding `&demo=supplier` opens an independent synthetic Workspace with Teams, SAP
+  Ariba, Risk, the supplier register, the status sheet, Gmail and the prebuilt Tracker Canvas.
+* Use the invoice demo's browser, seven-second introduction, locked playback, captions,
+  pointer and phase label for Supplier. A recorded example has ten actions. Tab changes
+  do not count as actions. Replay Minh An's actions on AR-26001, then wait for Start
+  before previewing the agent.
+  The next replay looks up AR-26009 by contract ID. Both use VN-341. Only the latest risk
+  assessment is authoritative. A Teams message provides context and never clears a risk.
+* The read-only sources endpoint uses the existing synthetic procurement edition. A preview
+  in a new room is an explicit invocation of the Studio tracker service. Each session owns
+  its own bounded rooms. Bind every subsequent command to the run, revision and mutation ID.
+  The first preview is a nine-node workflow ending at Status sheet. No outgoing mail
+  branch, approvals or drafts exist at this point. Keep exploring unlocks the sheet.
+  From Results the viewer can challenge the agent with another sample.
+  View Canvas opens the Studio supplier graph and demonstrates a second authoring
+  method. A sample user opens Workflow Assistant and types a request in Query. A viewer
+  can pause or take over. For a first recognized follow-up request, the Studio Proactive
+  cursor previews each drop on the board. Add Gmail drafts after the sheet, attach
+  review to the sheet and Gmail, add Send and connect Gmail to Send. Esc or Stop before
+  saving restores the original preview and keeps the prompt editable. Reduced motion
+  and later threshold changes skip the drag sequence. Only the completed edit issues
+  one extend command, replacing the preview with a new run ID. The server accepts
+  only the reminder age (0-365 days) and fixes review of the sheet and each draft.
+  No prompt, generated explanation or replay click may approve or dispatch a message.
+  Only Approve & run releases the exact extended preview.
+  Review must cover all rows regardless of the active filter. Confirm & draft opens the second
+  review with eligible drafts only. Approval and internal Send are distinct. No external calls
+  to Teams, SAP, Gmail or customer services. Schedule settings describe the example, not a
+  persistent background subscription.
+
+* Only the two guided demo Workspaces (invoice and supplier, including completion) use
+  drawer-scoped Pip conversations. No reading or writing the personal library, cross-tab
+  history updates, preference tools or chat transcript in Recorder proposals. Keep follow-ups
+  while open. Closing the drawer or leaving the page ends the chat. The Assistant, Studio,
+  Recorder, free workspace and Query keep their existing storage and session controls.
+
 ## Interactive workspace · /?view=workspace
 
 * The two public Studio origins and the isolated test build serve this captioned demonstration
   in the browser using synthetic data, with no login, installer, pop-up, mic or screen capture required.
   The walkthrough activates the same controls as the participant. A second message is processed using
   the demonstrated field bindings. The opening notice explains that both parts are view-only.
-  Keep app input locked through the handoff and final check. Start is the only action at the
-  handoff. Wait for it before requesting a plan. Offer Restart demo only after completion.
-  After verification, open the same workbook for free exploration with PA available immediately.
-  On the owner tab only, summarize the workflow Pip learned and the verified invoice result
-  in a completion dialog with a link to Canvas. Restart demo in the dialog and in the
-  toolbar opens the same confirmation. Cancelling returns to the previous view.
-  Escape or Keep exploring in the completion dialog leaves
+  Keep app input locked through the handoff and final check. At the handoff, wait for Start
+  before requesting a plan. Offer Restart demo there and after completion. After verification,
+  open the same workbook for free exploration with PA available immediately. Offer the verified
+  agent's Canvas in a completion dialog on the owner tab only. Escape or Continue exploring leaves
   the sheet interactive. The Results menu can reopen Canvas after dismissal. Do not show the
   dialog during manual sessions, challenges, detached tabs, failed checks or the first handoff.
 * GET /api/pa/learn/workspace/canvas/{run} uses the Recorder session and a verified run ID.
@@ -43,8 +79,17 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   owner may advance a replay. Reject stale actions, preserve ordering, and stop a disconnected child.
   Record only named operations inside the sample apps. No clipboard snooping, external sites or DOM data.
 * Open with a timed, pausable notice that the first cursor is a prepared human demonstration.
-  The guide speaks in the third person. Only after verification does ATOMS take over, with a
-  distinct pointer and narration for decisions, results or exceptions. The HD-008 practice
+  The guide speaks in the third person. Only after verification does Nếp, the teal origami bird,
+  take over as the task agent. Its pointer and narration identify decisions, results or exceptions.
+  In both demos the blue Pip is the personal assistant for questions and Canvas edits.
+  During automatic playback, the black sample cursor has no avatar. Each cursor accelerates
+  from rest. While the sample cursor travels, a compact bubble follows its visible tip without
+  text. Show the instruction at rest and keep it clear of the active sheet row. Click midway
+  through the stationary interval and leave one short ring at the release point. The second
+  half of the interval lets the viewer inspect the result before moving to the next target.
+  A drag holds from pickup to drop. Typing emits no extra clicks. Respect reduced motion
+  and playback speed. Visual effects never advance the recording or authorize an action.
+  The HD-008 practice
   message bills 240,080,000 VND against PO-008 for 240,000,000 VND. The training catalog, Studio,
   Recorder and Workspace use the same synthetic purchase record. The sample Sheets connector
   expresses this as 240080 and 240000 in thousands of VND. Do not modify graph records.
@@ -135,7 +180,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
   (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
   On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
-  stay available, including Skills/Tools. Watch demo opens the invoice walkthrough in a new
+  stay available, including Skills/Tools. Watch demo lets the user pick either walkthrough in a new
   browser tab, keeping the original conversation and unsent text in Studio. If the browser
   blocks the tab, offer a retry. The walkthrough keeps the contextual help button and omits
   the Assistant return link. Closing the demo tab leaves the original conversation intact. No planning request
@@ -145,14 +190,14 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   browser's share dialog directly, preferring tabs. Upload video also accepts drag and drop.
   Keep the separate synthetic sheet fixture out of the Recorder controls and links.
   Show guidance inline and put editable notes before consent. Chat remains available
-  for drafts and workflow review. The demo card below the recorder opens the walkthrough
+  for drafts and workflow review. The demo card below the recorder opens the same choice of walkthroughs
   in a new tab in the current language. If display sharing never starts, let the user retry
   or go back without a discard prompt. Confirm before discarding active recordings or evidence.
   The standalone test build keeps the sample clips, Patterns,
   Sources and the guided invoice exercise. Leaving the recorder releases captured media.
   POST and live voice origins must match the specific HTTPS host.
   The public demo uses the read-only synthetic catalog for orders, planning and verification.
-  It supports taking control and challenging Pip. No verified recording is retained for later
+  It supports taking control and challenging Nếp. No verified recording is retained for later
   agent creation. The standalone teaching view, saved Recorder agents and their activity
   remain exclusive to the isolated build.
   Private, Enterprise and other origins keep their existing entry points.

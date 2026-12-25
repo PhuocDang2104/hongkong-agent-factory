@@ -5,7 +5,8 @@ test.use({actionTimeout:15000,viewport:{width:1440,height:900},launchOptions:{
   headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']
 }})
 test.setTimeout(100000)
-const url='/?view=workspace&mode=free&lang=vi'
+// The public Studio exposes the free workbook through the demo's scratch route.
+const url='/?view=workspace&mode=free&scratch=1&lang=vi'
 const tap=async(p:Page,name:string)=>{
   if(name==='Kết thúc thực hành'||name==='End practice')await p.locator('.guide-settings summary').click()
   await p.getByRole('button',{name,exact:true}).click()
@@ -183,6 +184,7 @@ test('overlay allows manual data before any invoice and never overwrites it on h
   await p.locator('.guide-toggle').click()
   await tap(p,'Tôi tự làm')
   await go(p,'sheets')
+  await tap(p,'Đối soát')
   await typeCell(p,'A2','Công việc riêng')
   await typeCell(p,'C2','11')
   await typeCell(p,'D2','7')
@@ -251,7 +253,7 @@ test('tabs synchronize independent sheets, database and chat without any PA endp
 test('mobile keyboard and reduced motion in English, including switching to the guide',async({page:p})=>{
   await p.setViewportSize({width:390,height:844})
   await p.emulateMedia({reducedMotion:'reduce'})
-  await p.goto('/?view=workspace&mode=free&lang=en')
+  await p.goto(url.replace('lang=vi','lang=en'))
   const within=async()=>expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
   await p.locator('.msg-reply input').fill('Sample message')
   await tap(p,'Send message')

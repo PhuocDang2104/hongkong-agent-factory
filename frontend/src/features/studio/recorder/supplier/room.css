@@ -1,0 +1,52 @@
+/* Allow five applications on the same tab strip without clipping the active title. */
+.supplier-room,.supplier-room .wk-stage{grid-template-columns:minmax(0,1fr)}
+.supplier-room .wk-tabs{min-width:0}
+.supplier-room .wk-tabs .wk-tab-slot{width:auto;max-width:min(278px,18vw);flex:1 1 0}
+.supplier-room .wk-tab-slot .wk-tab svg{flex:none}
+.wk-tab.wk-teams svg{color:#5147ac;fill:#e3defe}
+.wk-tab.wk-ariba svg,.wk-tab.wk-risk svg{color:#2961a1;fill:#d7e9ff}
+.wk-tab.wk-suppliers svg,.wk-tab.wk-sheet svg{color:#08855b;fill:#daf5e6}
+.wk-tab.wk-gmail svg{color:#bf3931}
+.wk .supplier-sheet .sheet-tools input{font:13px Arial;padding:4px 8px;max-width:145px;border:1px solid #d2d9e2;border-radius:6px}
+.supplier-sheet .sheet-tools select:last-child{max-width:155px}
+.supplier-sheet .supplier-review{font-size:13px;line-height:1.4;margin-right:12px;color:#285332}
+.supplier-sheet .supplier-links{display:flex;gap:4px;align-items:center;justify-content:space-between;padding:0 6px}
+.supplier-links button{color:#155bb5;padding:3px;text-decoration:underline}
+.supplier-sheet .wk-cells td input{cursor:cell}
+.supplier-sheet .wk-cells td input:not([readonly]){cursor:text}
+.supplier-sheet .wk-sheetbar{overflow:auto}
+.supplier-sheet .wk-sheetbar button{flex:none}
+.supplier-room .sr-mail{
+  color-scheme:light;color:#202124;background:white;--ink:#202124;--hint:#5a6576;--edge:#dfe1e7;--wash:#f4f5f8
+}
+.supplier-room .sr-mail :where(button){border:0;border-radius:0;background:none;padding:0;font:inherit;text-align:inherit;white-space:normal}
+.sr-mail footer button{
+  font-size:13px;padding:8px 12px;line-height:1.3;font-weight:550;gap:7px;white-space:nowrap;border-radius:20px}
+.sr-mail footer button:hover{background:var(--wash)}
+.supplier-room .sr-mail button.sr-main{
+  background:#202125;color:white;font-weight:570;border-radius:20px;white-space:nowrap;font-size:13px;padding:10px 17px
+}
+.supplier-room .sr-mail button.sr-main:not(:disabled):hover{background:#363945}
+@media(max-width:1140px){
+  .supplier-room .wk-tabs .wk-tab small{display:none}
+  .supplier-room .wk-tabs .wk-tab-slot{padding-inline:4px;gap:1px}
+}
+@media(max-width:760px){
+  .supplier-room .wk-tabs .wk-tab-slot{max-width:none}
+  .supplier-room .wk-tabs .wk-tab-slot .wk-pop{display:none}
+  .supplier-sheet .wk-formula:has(.supplier-review){flex-wrap:wrap}
+  .supplier-sheet .supplier-review{width:100%;padding-left:7px;font-size:11px}
+}
+@media(max-width:640px){
+  .supplier-room .wk-tab-slot:not([data-current=true]){flex:0 1 34px}
+  .supplier-room .wk-tab-slot:not([data-current=true]) .wk-tab{justify-content:center;gap:0}
+  .supplier-room .wk-tab-slot:not([data-current=true]) .wk-tab span{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  .supplier-room .wk-window{gap:0}
+  .supplier-room .wk-unlocked{font-size:0;gap:0}
+  .supplier-room .wk-nav .wk-practice{padding:2px 4px}
+  .supplier-room .wk-nav:has(.wk-practice) .wk-unlocked{display:none}
+}
+@media(max-width:450px){
+  .supplier-room .wk-tabs .wk-tab-slot[data-current=false]{flex:0 1 27px}
+  .supplier-room .wk-nav .wk-restart{font-size:0;gap:0}
+}

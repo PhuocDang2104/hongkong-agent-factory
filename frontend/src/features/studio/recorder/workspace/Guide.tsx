@@ -8,7 +8,8 @@ import type {usePlayback} from './Playback'
 import {another,demoCanvas,money,next,recorded,selected,type Command} from './model'
 import {cue,explains,label} from './story'
 import {useGuidePosition} from './useGuidePosition'
-import {Pip} from './Pip'
+import type {Marker} from './pointerMotion'
+import {Nep} from './Nep'
 import {detail} from '../../assistant/agents'
 import {recorderWorkspaceEnabled} from '../../deployment'
 
@@ -49,7 +50,7 @@ function Options({s,room,open,playback}:Props){
       {s.demo!=='complete'&&<button disabled={busy} onClick={()=>show('reset')}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>}
       <div className="guide-extras">
         <button className="wk-challenge" disabled={busy} onClick={()=>show('challenge')}>
-          <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button>
+          <FlaskConical/>{t('Thử thách Nếp','Challenge Nếp')}</button>
         <button disabled={busy} onClick={()=>show('teach')}><Radio/>{t('Tự ghi','Record my own')}</button>
         <button className="wk-tape" disabled={busy} onClick={()=>show('trace')}>
           <ListOrdered/>{t('Bản ghi','Log')}<small>{s.entries.length}</small></button>
@@ -68,7 +69,50 @@ function Options({s,room,open,playback}:Props){
   </details>
 }
 
+type DemoGuideProps={
+  marker:Marker;agent:boolean;planning?:boolean;handoff?:boolean;visible:boolean
+  app:string;target?:string;line:number;step:number;body:string
+}
+export function DemoGuide({marker,agent,planning,handoff,visible,app,target,line,step,body}:DemoGuideProps){
+  const {t}=useLanguage()
+  const coach=useRef<HTMLDivElement>(null)
+  useGuidePosition({coach,app,target,line,human:!agent,visible:visible&&!handoff,follow:agent?undefined:marker})
+  const motion=planning?'thinking':target&&!handoff?'working':'idle'
+  const who=agent?'Nếp':t('Người dùng mẫu','User demo')
+  const icon=agent?<Nep motion={motion}/>:<UserRound/>
+  return <section className="wk-demo" data-agent={agent}>
+    <span className="demo-lock"><LockKeyhole/>{t('Chỉ xem','View only')}
+      <span>{t('· Tự do khám phá sau demo','· Explore freely after the demo')}</span>
+    </span>
+    <div className="demo-phase">
+      <span>{icon}</span>{who}
+      <b>{planning||handoff?t('Phần 2','Part 2'):step+'/10'}</b>
+    </div>
+    <div className="wk-coach" ref={coach} hidden={handoff||!visible}>
+      <div className="guide-bubble">
+        {agent&&<div className="demo-speaker">{icon}{who}</div>}
+        <div className="wk-caption"><p>{body}</p></div>
+      </div>
+    </div>
+  </section>
+}
+
 export function Guide(props:Props){
+  const {s,room,target}=props
+  const {t}=useLanguage()
+  if(s.demo==='watching'){
+    const rest=props.playback.rest
+    const handoff=next(s)==='another'
+    const planning=s.status==='planning'
+    return <DemoGuide marker={props.playback.marker} agent={!!s.plan||planning||handoff||s.issue==='planner'} planning={planning} handoff={handoff}
+      app={room.pane??s.app} target={rest?.op??target} line={s.line} body={rest?.body??cue(s,t).body}
+      step={rest?.step??Math.min(10,s.steps.length+Number(!s.issue&&s.status==='working'))}
+      visible={(!room.pane||room.pane===s.app)&&s.status!=='blocked'&&(rest?.explain??explains(s))}/>
+  }
+  return <InteractiveGuide {...props}/>
+}
+
+function InteractiveGuide(props:Props){
   const {s,room,open,target}=props
   const saved=s.agentId
   const {t,language}=useLanguage()
@@ -100,27 +144,9 @@ export function Guide(props:Props){
   useGuidePosition({coach,visible,target,line:s.line,app:room.pane??s.app,human:!agent&&!finished})
   const controls=t('Điều khiển phát','Playback controls')
   const fold=t('Thu gọn hướng dẫn','Hide guidance')
-  const who=agent?'ATOMS':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
+  const who=agent?'Nếp':s.round==='teach'?(finished?t('Đã ghi','Recorded'):t('Đang ghi','Recording')):
     manual?t('Bạn tự làm','Your turn'):t('Người dùng mẫu','User demo')
-  const transport=manual?t('Giao lại cho PA','Let PA continue'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
-  if(s.demo==='watching'){
-    const icon=agent?<Pip motion={motion}/>:<UserRound/>
-    return <section className="wk-demo" data-agent={agent}>
-      <span className="demo-lock"><LockKeyhole/>{t('Chỉ xem','View only')}
-        <span>{t('· Tự do khám phá sau demo','· Explore freely after the demo')}</span>
-      </span>
-      <div className="demo-phase">
-        <span>{icon}</span>{who}
-        <b>{planning||handoff?t('Phần 2','Part 2'):step+'/10'}</b>
-      </div>
-      <div className="wk-coach" ref={coach} hidden={handoff||!visible||s.status==='blocked'}>
-        <div className="guide-bubble">
-          <div className="demo-speaker">{icon}{who}</div>
-          <div className="wk-caption"><p>{story.body}</p></div>
-        </div>
-      </div>
-    </section>
-  }
+  const transport=manual?t('Tiếp tục phát','Resume playback'):playing?t('Tạm dừng','Pause'):t('Tiếp tục','Resume')
   function display(show:boolean){
     setOverride({stage,show})
     pin(false);over(false)
@@ -134,9 +160,9 @@ export function Guide(props:Props){
   const name=s.demo==='complete'?t('Kết quả','Results'):who
   return <section className="wk-player" aria-label={controls} data-agent={agent} data-docked={!visible}>
     <button className="guide-home" ref={home} aria-expanded={handoff?expanded:visible} aria-controls={handoff?'guide-actions':'guide-content'}
-      aria-label={s.demo==='complete'?name:handoff?controls+' · ATOMS':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
+      aria-label={s.demo==='complete'?name:handoff?controls+' · Nếp':who+' · '+(visible?fold:t('Hiện hướng dẫn','Show guidance'))}
       title={s.demo==='complete'?name:handoff?controls:visible?fold:t('Hiện hướng dẫn','Show guidance')} onClick={()=>handoff?toggle.current?.click():display(!visible)}>
-      {s.demo==='complete'?<ClipboardCheck/>:agent?<Pip motion={motion}/>:<UserRound/>}<b>{name}</b>
+      {s.demo==='complete'?<ClipboardCheck/>:agent?<Nep motion={motion}/>:<UserRound/>}<b>{name}</b>
       {s.demo!=='complete'&&<small>{s.status==='ready'?'':planning||handoff?'…':step+'/10'}</small>}
     </button>
     {s.demo!=='complete'&&<button className="wk-play" disabled={!canDrive} aria-label={transport} title={transport+' · '+t('Phím cách','Space')} onClick={play}>
@@ -156,7 +182,7 @@ export function Guide(props:Props){
         <div className="guide-status">
           <button className="guide-toggle" ref={toggle} title={controls} aria-label={controls} aria-expanded={expanded}
             aria-controls="guide-actions" onClick={()=>pin(!pinned)}>
-            {agent?<Pip motion={motion}/>:<UserRound/>}
+            {agent?<Nep motion={motion}/>:<UserRound/>}
             {handoff?t('Phần 2 / 2 · Agent thực hiện','Part 2 of 2 · Agent run'):who}<Ellipsis/>
           </button>
           {!handoff&&<button className="guide-fold" aria-label={fold} title={fold} onClick={()=>display(false)}><ArrowUp/></button>}
@@ -178,13 +204,13 @@ export function Guide(props:Props){
           {final&&!room.pane&&<div className="wk-finale" data-saved-agent={!!saved}>
             {canvas&&<a className="wk-quiet" href={canvas}>{t('Xem Canvas','View Canvas')}<ArrowRight/></a>}
             <button className={recorderWorkspaceEnabled&&s.round==='challenge'&&!edited&&!saved?'wk-quiet':'wk-primary'} onClick={()=>open('challenge')}>
-              <FlaskConical/>{s.round==='challenge'?t('Thử dữ liệu khác','Try other data'):t('Thử thách ATOMS','Challenge ATOMS')}</button>
+              <FlaskConical/>{s.round==='challenge'?t('Thử dữ liệu khác','Try other data'):t('Thử thách Nếp','Challenge Nếp')}</button>
             {recorderWorkspaceEnabled&&(saved?<a href={detail(language,saved)}>{t('Mở agent','Open agent')}<ArrowRight/></a>:
               <button className={s.round==='challenge'?'wk-primary':'wk-quiet'} disabled={edited}
                 onClick={()=>open('save')}>{t('Lưu thành agent','Save as agent')}<ArrowRight/></button>)}
           </div>}
           {finished&&handoff&&another(s)&&<button className="wk-primary" data-work="another" onClick={()=>room.perform('another')}>
-            {t('Xem ATOMS làm việc','Watch ATOMS work')}<ArrowRight/></button>}
+            {t('Xem Nếp làm việc','Watch Nếp work')}<ArrowRight/></button>}
         </div>
         <div id="guide-actions" className="guide-actions" hidden={!expanded}>
           {canDrive&&<button aria-label={transport+' · '+t('Hướng dẫn','Guide')} title={transport} onClick={play}>{icon}</button>}

@@ -18,7 +18,7 @@ export function newInvoice(s:State):Message{
   while(s.rows.some(r=>r.row.invoice==='HD-'+n))n++
   return {...base,invoice:'HD-'+n}
 }
-function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
+export function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
   const {t}=useLanguage()
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
@@ -63,9 +63,9 @@ function Challenge({s,room,close}:{close:()=>void}&Desk){
     if(!cost||!valid(bill))return
     room.send({kind:'start',round:'challenge',message:bill});close()
   }}>
-    <p>{s.recipe.length?t('ATOMS sẽ áp dụng các bước đã học cho tin nhắn mới. Thứ tự đơn mua sẽ được đảo để kiểm tra cách tra cứu.',
-      'ATOMS will use the learned steps on a new message with the order list reversed.'):
-      t('Chưa có bản ghi hoàn chỉnh. ATOMS sẽ dùng quy trình mẫu.','No complete recording yet. PA will use the sample workflow.')}
+    <p>{s.recipe.length?t('Nếp sẽ áp dụng các bước đã học cho tin nhắn mới. Thứ tự đơn mua sẽ được đảo để kiểm tra cách tra cứu.',
+      'Nếp will use the learned steps on a new message with the order list reversed.'):
+      t('Chưa có bản ghi hoàn chỉnh. Nếp sẽ dùng quy trình mẫu.','No complete recording yet. Nếp will use the sample workflow.')}
       {s.agentId&&t(' Kết quả đã xác minh sẽ được lưu trong Hoạt động.',' Verified results will appear in Activity.')}</p>
     <div className="wk-presets">
       <button type="button" onClick={()=>pick('large')}>{t('Lệch 5,2 triệu','5.2M over')}</button>
@@ -113,7 +113,7 @@ function Recording({s}:Desk){
     <h3>{t('Nhật ký','Activity')} · {list.length}</h3>
     {!list.length&&<p>{t('Chưa có thao tác.','No actions yet.')}</p>}
     <ol>{list.map((entry,j)=><li key={j}><b>{label(entry.op,t)}</b>
-      <small>{entry.actor==='tour'?t('Người dùng mẫu','Sample user'):entry.actor==='user'?t('Bạn','You'):'ATOMS'}
+      <small>{entry.actor==='tour'?t('Người dùng mẫu','Sample user'):entry.actor==='user'?t('Bạn','You'):'Nếp'}
         {' · '}{label(origin(entry.op),t)}{entry.tab!=='main'&&t(' · tab riêng',' · separate tab')}</small></li>)}</ol>
   </section>
 }
@@ -140,15 +140,15 @@ export function Panels({panel,close,room,s,waiting}:Props){
         close()
       }} onSaved={()=>{tableSaved.current=true}}/>
   }
-  const titles={challenge:t('Thử thách PA','Challenge PA'),trace:t('Bản ghi thao tác','Recording'),
+  const titles={challenge:t('Thử thách Nếp','Challenge Nếp'),trace:t('Bản ghi thao tác','Recording'),
     assistant:t('Hỏi trợ lý','Ask PA'),reset:t('Xem lại từ đầu?','Start over?'),teach:t('Tự ghi một quy trình','Record a workflow')}
   const m=s.message
-  if(panel==='assistant')return <AssistantDrawer close={close} disabled={waiting}
+  if(panel==='assistant')return <AssistantDrawer key={s.demo?'demo':'personal'} close={close} disabled={waiting}
         intro={waiting?t('Mình đang dừng thuyết minh…','Pausing narration…'):s.teaching?
           t('Bạn muốn làm mẫu công việc nào?','Which task would you like to demonstrate?'):
           t('Bạn muốn hỏi về bước đang xem hay kết quả đối soát?', 'Ask about this step or the reconciliation result.')}
         context={'Workspace · '+label(room.pane??s.app,t)}
-        view={{page:'workspace',section:room.pane??s.app,agent:JSON.stringify(s.teaching?{
+        view={{page:'workspace',workspaceDemo:s.demo?'invoice':undefined,section:room.pane??s.app,agent:JSON.stringify(s.teaching?{
           activeRecording:s.teaching.active,source:s.teaching.table?.table,program:programForTable(s),
           sheet:s.work.sheet
         }:{
@@ -162,8 +162,8 @@ export function Panels({panel,close,room,s,waiting}:Props){
       <section>
         <p>{panel==='reset'?t('Mình sẽ xóa toàn bộ trang Đối soát, kể cả các ô bạn tự nhập, và bản ghi hướng dẫn. Sheet1 và tin nhắn vẫn được giữ.',
           'This clears the Reconciliation sheet, including your own edits, and the walkthrough recordings. Sheet1 and messages are kept.'):
-          t('Bạn sẽ làm mẫu trên hóa đơn mới. Có thể đổi thứ tự điền ô hoặc đảo chiều phép trừ. Khi ghi xong, PA sẽ dùng đúng bản ghi đó cho lượt kế tiếp.',
-          'Demonstrate on a new invoice. Change field order or reverse the subtraction. Once the row is saved, PA uses those steps on the next invoice.')}</p>
+          t('Bạn sẽ làm mẫu trên hóa đơn mới. Có thể đổi thứ tự điền ô hoặc đảo chiều phép trừ. Khi ghi xong, Nếp sẽ dùng đúng bản ghi đó cho lượt kế tiếp.',
+          'Demonstrate on a new invoice. Change field order or reverse the subtraction. Once the row is saved, Nếp uses those steps on the next invoice.')}</p>
         <button className="wk-primary" onClick={()=>{
           room.send(panel==='reset'?{kind:'reset'}:{kind:'start',message:newInvoice(s),round:'teach'})
           close()

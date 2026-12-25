@@ -8,7 +8,7 @@ export function label(op:Command,t:Localize){
     lookup:t('Tra cứu','Find order'),price:t('Lấy giá trị PO','Copy order total'),
     invoice:t('Số hóa đơn','Invoice ID'),po:t('Mã PO','PO number'),billed:t('Tiền hóa đơn','Invoice total'),
     amount:t('Giá trị PO','Order total'),forward:t('Hóa đơn − PO','Invoice − PO'),reverse:t('PO − Hóa đơn','PO − invoice'),
-    save:t('Ghi vào bảng','Save row'),another:t('Giao cho PA','Let PA take over')
+    save:t('Ghi vào bảng','Save row'),another:t('Giao cho Nếp','Let Nếp take over')
   }[op]
 }
 
@@ -25,8 +25,8 @@ export function cue(s:State,t:Localize){
   const text=(title:string,body:string,ms=2700)=>({title,body,ms})
   if(s.issue){
     const descriptions={
-      planner:t('ATOMS chưa nhận được kế hoạch hợp lệ. Chưa có thao tác nào được chạy.',
-        'ATOMS has no verified action plan yet. Nothing has run.'),
+      planner:t('Nếp chưa nhận được kế hoạch hợp lệ. Chưa có thao tác nào được chạy.',
+        'Nếp has no verified action plan yet. Nothing has run.'),
       unknown:t(`Không có ${code} trong Database. Cần kiểm tra lại mã đơn mua trước khi ghi.`,
         `Database has no ${code}. Check the order number before saving.`),
       duplicate:t(`${invoice} đã có trong Sheets. Dòng cũ được giữ nguyên để tránh ghi trùng.`,
@@ -45,13 +45,13 @@ export function cue(s:State,t:Localize){
   }
   if(s.status==='ready')return text(t('Sẵn sàng','Ready'),t('Chọn một hóa đơn mới để chạy agent đã lưu.',
     'Choose a new invoice to run your saved agent.'))
-  if(s.status==='planning')return text(t('ATOMS đang chuẩn bị','Preparing actions'),
+  if(s.status==='planning')return text(t('Nếp đang chuẩn bị','Nếp is preparing actions'),
     t(`Đang áp dụng các bước đã học cho ${invoice}.`,`Applying the learned steps to ${invoice}.`))
   if(s.status==='checking')return text(t('Kiểm tra kết quả','Checking the result'),
     t('Đối chiếu lại đơn mua và phép tính trước khi lưu.','Checking the order and the calculation before saving.'))
-  if(step==='another')return text(t('Đến lượt ATOMS','ATOMS takes over'),
-    t(`ATOMS đã học ${s.recipe.length} thao tác từ ${invoice}. Tiếp theo, con trỏ xanh sẽ cho thấy cách ATOMS tự đối soát ${another(s)?.invoice} với mã đơn mua và số tiền mới.`,
-      `ATOMS learned ${s.recipe.length} actions from ${invoice}. Follow the blue cursor as ATOMS checks ${another(s)?.invoice} using a different order and amount.`),5700)
+  if(step==='another')return text(t('Đến lượt Nếp','Nếp takes over'),
+    t(`Nếp đã học ${s.recipe.length} thao tác từ ${invoice}. Tiếp theo, con trỏ xanh ngọc sẽ cho thấy cách Nếp tự đối soát ${another(s)?.invoice} với mã đơn mua và số tiền mới.`,
+      `Nếp learned ${s.recipe.length} actions from ${invoice}. Follow the teal cursor as Nếp checks ${another(s)?.invoice} using a different order and amount.`),5700)
   if(!step){
     const d=delta(s)??0
     return text(d?t('Cần kiểm tra','Review needed'):t('Khớp','Matched'),

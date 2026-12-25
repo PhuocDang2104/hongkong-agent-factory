@@ -74,6 +74,19 @@ def test_public_origin_is_exact_and_does_not_accept_loopback(monkeypatch, host):
         assert ws.receive()["code"] == 1008
 
 
+def test_loopback_preview_still_checks_exact_origin(monkeypatch):
+    monkeypatch.setattr("factory.entrypoints.recorder.PUBLIC", True)
+    monkeypatch.setattr("factory.entrypoints.recorder.PREVIEW_HOSTS", {"127.0.0.1:8104"})
+    client = TestClient(app)
+    host = "127.0.0.1:8104"
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(ROOT + "realtime", headers={"host": host, "origin": "http://127.0.0.1:8105"}):
+            pytest.fail("accepted a different origin")
+    with client.websocket_connect(ROOT + "realtime", headers={"host": host, "origin": "http://" + host}) as ws:
+        ws.send_json({"ticket": "unissued"})
+        assert ws.receive()["code"] == 1008
+
+
 def test_expired_ticket_collision_and_release(monkeypatch):
     learning = Learning(None, None, None, None)
     monkeypatch.setattr(learning, "catalog", lambda: CATALOG)

@@ -1,7 +1,7 @@
-import { Component, createRef, useRef, type AnimationEvent, type MouseEvent, type PointerEvent } from 'react'
+import { Component, createRef, type AnimationEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ArrowRight, MonitorUp, Play } from 'lucide-react'
-import { workspace } from './agents'
-import { openDemoTab, plainClick } from './demoTab'
+import { DemoLink } from './DemoLink'
+import { plainClick } from './demoTab'
 import { useLanguage } from '../language'
 import { SharedAssistant } from '../SharedAssistant'
 import { Suggestions, type SuggestionProps } from './Suggestions'
@@ -152,23 +152,8 @@ type Actions = { openRecorder: (tool?: 'proposal') => void }
 
 function Shortcuts({ openRecorder }: Actions) {
   const { t, language } = useLanguage()
-  const blocked = useRef<HTMLDialogElement>(null)
   const title = t('Xem demo', 'Watch demo')
   const newTab = t('Mở trong tab mới', 'Opens in a new tab')
-  const href = workspace(language)
-  function watch(event: MouseEvent<HTMLAnchorElement>) {
-    if (!plainClick(event)) return
-    if (openDemoTab(event.currentTarget.href)) {
-      event.preventDefault()
-      blocked.current?.close()
-    } else if (blocked.current?.open) {
-      // On retry, the browser can still follow the native target="_blank" link.
-      blocked.current.close()
-    } else {
-      event.preventDefault()
-      blocked.current?.showModal()
-    }
-  }
   function follow(event: MouseEvent<HTMLAnchorElement>) {
     if (!plainClick(event)) return
     event.preventDefault()
@@ -176,40 +161,28 @@ function Shortcuts({ openRecorder }: Actions) {
   }
   return <>
     <div className="pa-shortcuts pa-demo-first">
-      <div className="pa-demo">
+      <DemoLink className="pa-demo" description="pa-demo-info">
         <img src={invoice} alt="" width="156" height="108"/>
         <span className="pa-action-copy" id="pa-demo-info">
-          <strong>{t('Pip học từ bạn', 'See how Pip learns a skill')}</strong>
-          <span>{t('Bạn làm mẫu một lần. Pip tự đối soát hóa đơn tiếp theo.', 'You check one invoice. Pip checks the next.')}</span>
-          <span className="pa-action-meta">{t('1 phút', '1 min')} · {newTab}</span>
+          <strong>{t('Agent học từ bạn', 'See how an agent learns')}</strong>
+          <span>{t('Xem Nếp đối soát hóa đơn hoặc theo dõi hợp đồng.', 'Watch Nếp reconcile invoices or track contracts.')}</span>
+          <span className="pa-action-meta">{t('2 tình huống', '2 examples')} · {newTab}</span>
         </span>
-        <a href={href} target="_blank" rel="noopener noreferrer" onClick={watch}
-          aria-describedby="pa-demo-info" title={newTab}>
-          <b><Play fill="currentColor"/>{title}</b>
-        </a>
-      </div>
-      <div className="pa-record">
+        <b><Play fill="currentColor"/>{title}</b>
+      </DemoLink>
+      <a className="pa-record" href={'/?view=recorder&lang=' + language} onClick={follow}
+        aria-label="Skill Recorder" aria-describedby="pa-recorder-info">
         <img src={recorder} alt="" width="156" height="108"/>
         <span className="pa-action-copy">
           <strong>Skill Recorder</strong>
-          <span id="pa-recorder-info">{t('Dạy Pip quy trình bạn thường làm.', 'Turn your steps into a reusable workflow.')}</span>
+          <span id="pa-recorder-info">{t('Tạo agent từ thao tác của bạn.', 'Turn your steps into a reusable workflow.')}</span>
           <span className="pa-action-meta">{t('Ghi màn hình hoặc tải video lên', 'Record your screen or upload a video')}</span>
         </span>
-        <a href={'/?view=recorder&lang=' + language} onClick={follow} aria-describedby="pa-recorder-info">
-          <b className="pa-open">{t('Mở công cụ', 'Open recorder')}<ArrowRight/></b>
-          <b className="pa-compact"><MonitorUp/>Skill Recorder</b>
-        </a>
-      </div>
+        <b className="pa-open">{t('Mở công cụ', 'Open recorder')}<ArrowRight/></b>
+        <b className="pa-compact"><MonitorUp/>Skill Recorder</b>
+      </a>
     </div>
-    <dialog className="pa-tab-prompt" ref={blocked} aria-labelledby="pa-tab-title" aria-describedby="pa-tab-help">
-      <h2 id="pa-tab-title">{t('Trình duyệt đã chặn tab mới', 'Your browser blocked the demo')}</h2>
-      <p id="pa-tab-help">{t('Cho phép trang này mở cửa sổ bật lên, rồi thử lại để xem demo trong tab mới.',
-        'Allow pop-ups for this site, then try again to watch the demo in a new tab.')}</p>
-      <div>
-        <button type="button" onClick={() => blocked.current?.close()}>{t('Hủy', 'Cancel')}</button>
-        <a href={href} target="_blank" rel="noopener noreferrer" onClick={watch}>{t('Thử lại', 'Try again')}</a>
-      </div>
-    </dialog>
+
   </>
 }
 

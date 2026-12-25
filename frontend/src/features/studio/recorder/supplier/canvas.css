@@ -1,0 +1,86 @@
+/* Only the walkthrough controls differ from Studio. */
+.sc-demo>header :is(.sc-dark,.fullscreen){width:33px;height:33px;flex:none}
+.sc-demo>header :is(.sc-dark,.fullscreen) svg{width:18px;height:18px}
+.sc-demo .flow-bar{position:relative}
+.sc-demo .workflow-editor{position:relative}
+.sc-demo .sc-playback,.sc-demo .sc-playback span,.sc-demo .sc-playback button{
+  display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px;font-weight:560
+}
+.sc-demo .sc-playback{background:var(--surface2);padding:3px;border-radius:22px}
+.sc-demo .sc-playback span{padding:0 8px}
+.sc-demo .sc-playback button{padding:6px 10px;border-radius:19px;background:var(--surface);border:1px solid var(--edge)}
+.sc-demo .sc-playback button:hover{color:var(--accent)}
+.sc-demo .sc-playback svg{width:15px;height:15px}
+.sc-demo .sc-caption{
+  position:absolute;top:75px;right:20px;max-width:65%;font-size:13px;line-height:1.4;border-radius:12px;
+  color:var(--ink);background:var(--surface);border:1px solid var(--edge);box-shadow:var(--lift);
+  z-index:4;padding:8px 14px;pointer-events:none
+}
+.sc-demo [data-cue]{outline:2px solid var(--ink);outline-offset:3px}
+.sc-demo .compose:has([data-cue]){border-color:var(--accent);box-shadow:0 0 0 3px var(--hover)}
+.sc-demo textarea[data-cue]{outline:0}
+.sc-demo .sc-note{color:var(--sub);font-size:12px;line-height:1.35}
+.sc-demo .query-inputs .send{margin-left:auto}
+.sc-demo .query-inputs button:not(.send){font-size:12px;color:var(--accent);padding:4px}
+.sc-demo .session-select select:disabled{opacity:1;color:inherit}
+.sc-demo .sc-receipt{color:var(--green);display:block;margin-top:9px}
+.sc-demo .sc-log,.sc-demo .sc-skills{list-style:none;overflow:auto;padding:6px 20px 20px;margin:0}
+.sc-demo .sc-log li,.sc-demo .sc-skills details{padding:14px 0;border-bottom:1px solid var(--edge)}
+.sc-demo .sc-log time{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.sc-demo .sc-skills summary{cursor:pointer;display:flex;gap:12px;align-items:center;font-weight:550}
+.sc-demo .sc-skills summary>svg:last-child{margin-left:auto}
+.sc-demo .sc-skills summary :is(img,svg){width:20px;height:20px}
+.sc-demo .sc-skills p{margin-top:8px;color:var(--sub);line-height:1.6}
+.sc-demo .sc-skills button{margin-top:16px;padding:8px 12px;background:var(--hover);color:var(--accent)}
+.sc-demo .sc-skills h2{font-size:17px;margin-top:12px}
+.sc-demo .sc-retry{position:fixed;z-index:42;inset:auto 12px 18px;margin:auto;width:fit-content;
+  background:var(--surface);padding:12px 18px;box-shadow:var(--lift);border-radius:15px}
+.sc-demo .sc-retry button{color:var(--accent);font-weight:600;margin-left:12px}
+.sc-demo .wk-pointer{z-index:60}
+.sc-demo .canvas-pointer{z-index:9}
+.sc-demo .cursor-anchor{color:var(--pip-blue)}
+.sc-demo .cursor-arrow{transform-origin:3px 3px}
+.sc-demo .canvas-pointer[data-flip=true] .cursor-arrow{left:-3px}
+@media(prefers-reduced-motion:no-preference){
+ .sc-demo .canvas-pointer[data-state] .cursor-anchor{
+  transition:transform 620ms cubic-bezier(.28,0,.25,1)}
+ .sc-demo .cursor-wire{animation-duration:620ms;animation-timing-function:cubic-bezier(.28,0,.25,1)}
+}
+.sc-demo .cursor-ghost svg{width:19px;height:19px;flex:none}
+.sc-demo .supplier-tile[data-pending]{visibility:hidden;pointer-events:none}
+.sc-demo .supplier-tile[data-pending][data-pip-focus]{
+  visibility:visible;border:2px dashed var(--primary);background:var(--hover);outline:none
+}
+.sc-demo .supplier-tile[data-pending]>*{visibility:hidden}
+.sc-demo[data-editing=true] .supplier-tile .supplier-notice{visibility:hidden}
+.sc-demo[data-editing=true] .query-body .compose{opacity:.72}
+@media(prefers-reduced-motion:no-preference){
+  .sc-demo[data-editing=true] .supplier-tile:is([data-node=gmail],[data-node=send])>.supplier-symbol,
+  .sc-demo[data-editing=true] .supplier-gate{animation:sc-place .22s ease-out}
+  @keyframes sc-place{from{transform:scale(.86)}to{transform:scale(1)}}
+}
+@media(max-width:1120px){.sc-demo .sc-search{display:none}}
+@media(max-width:840px){
+  .sc-demo .sc-caption{display:none}
+  .sc-demo .sc-playback{gap:3px}
+  .sc-demo .sc-playback span,.sc-demo .sc-playback button{font-size:12px;padding:5px 7px}
+  .sc-demo>header:has(.sc-playback) :is(.sc-dark,.fullscreen){display:none}
+}
+@media(max-width:620px){
+  .sc-demo>header:has(.sc-playback) .languages,.sc-demo>header .wordmark{display:none}
+  .sc-demo>header{padding:0 9px;gap:4px}
+  .sc-demo>header:has(.sc-playback) .query-trigger span{display:none}
+  .sc-demo .query-body .sc-note{display:none}
+  .sc-demo .work-drawer .query-select{display:none}
+  /* Give the cursor the full portrait graph while it handles the prompt. */
+  .studio.sc-demo[data-editing=true] main:has(.workflow-editor):has(.query-body) .work-window{height:100%}
+  .studio.sc-demo[data-editing=true] main .work-drawer:has(.query-body){display:none}
+  .sc-demo .workflow-editor .sd-add{display:none}
+  .sc-demo[data-editing=true] .workflow-editor .sd-add{display:inline-flex;width:32px;padding:5px;justify-content:center}
+  .sc-demo[data-editing=true] .workflow-editor .sd-add span{display:none}
+  .sc-demo .sc-playback span{font-size:11px}
+  .sc-demo .sc-playback span svg{display:none}
+}
+@media(max-width:365px){
+  .sc-demo>header:has(.sc-playback) .brand{display:none}
+}
