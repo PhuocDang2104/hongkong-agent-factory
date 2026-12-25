@@ -1,6 +1,6 @@
 /* Controls share the simulated browser's navigation row. The coach is out of flow. */
 .wk-player{
- display:flex;align-items:center;gap:1px;flex:none;position:relative;margin:0 4px;
+ display:flex;align-items:center;gap:2px;flex:none;position:relative;margin-left:4px;
  padding-right:3px;height:33px;border-radius:20px;background:var(--wk-soft);color:var(--ink);
  box-shadow:0 0 0 1px var(--line);font:14px/1.45 'Inter Variable','Segoe UI',sans-serif
 }
@@ -12,15 +12,20 @@
  display:grid;place-items:center;padding:0;height:28px;width:26px;flex:none}
 
 .guide-home svg{width:19px;height:19px}
-.guide-home small{font:500 11px var(--mono);letter-spacing:-.04em;min-width:30px;color:var(--ink)}
+.guide-home small{font:500 11px var(--mono);letter-spacing:-.04em;min-width:30px;color:var(--hint)}
+.guide-home small:empty{display:none}
 .wk-play svg{width:14px;height:14px}
 .guide-settings summary{list-style:none}
 .guide-settings summary::-webkit-details-marker{display:none}
-.guide-tools{position:absolute;z-index:22;top:calc(100% + 8px);right:0;width:247px;background:var(--wk-surface);
+.guide-tools{position:absolute;z-index:22;top:calc(100% + 8px);right:0;width:min(247px,calc(100vw - 16px));background:var(--wk-surface);
+ max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;
  border-radius:14px;border:1px solid var(--line);padding:7px;box-shadow:var(--wk-lift);color:var(--ink)}
 .guide-tools button,.guide-tools label{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:9px;
  height:37px;font-weight:490;border-radius:9px;padding:6px 9px;font-size:13px}
 .guide-tools select{margin-left:auto;padding:2px 6px;background:var(--wk-soft)}
+.guide-tools svg{color:var(--hint)}
+.guide-extras{border-top:1px solid var(--line);padding-top:5px;margin-top:5px}
+.wk-tape small{margin-left:auto;min-width:22px;padding:2px 6px;text-align:center;border-radius:8px;background:var(--wk-soft);font:12px var(--mono)}
 .guide-tools .wk-narrate[aria-pressed=true]{background:var(--wk-soft);color:var(--ink)}
 .wk-buffer{display:grid;gap:3px;font:12px var(--mono);padding:11px 10px 5px;border-top:1px solid var(--line);color:var(--hint)}
 .wk-buffer:empty{display:none}
@@ -67,15 +72,13 @@
 .guide-actions .guide-take{background:var(--ink);border-color:transparent;color:var(--wk-surface);padding:0 13px}
 .guide-actions .guide-take:hover:not(:disabled){background:var(--wk-press)}
 @media(max-width:1000px){
- .wk-nav :is(.wk-teach,.wk-tape) span{display:none}
  .wk-nav .wk-toggle{padding-inline:7px}
  .wk-nav .wk-toggle i{display:none}
 }
 @media(max-width:720px){
  .wk-nav .wk-address a,.wk-nav>button:not([class]){display:none}
  .wk-player{margin-inline:2px}
- .guide-home b{display:none}
- .guide-tools{position:fixed;top:87px;right:8px;max-height:calc(100dvh - 96px);overflow:auto}
+ .guide-tools{position:fixed;top:87px;right:8px}
  .wk-coach{width:min(270px,calc(100vw - 24px))}
  .guide-bubble{padding:9px 11px 11px}
  .wk-caption p{font-size:13px}
@@ -89,23 +92,15 @@
  .wk-coach[data-handoff=true] h2{font-size:25px}
  .wk-coach[data-handoff=true] .guide-toggle{gap:6px;font-size:12px}
  .wk-nav .wk-player{height:30px}
- .wk-nav .guide-home{font-size:12px;gap:2px;padding:0}
- .guide-home small{display:none}
+ .wk-nav .guide-home{gap:4px;padding:0 2px 0 7px}
+ .guide-home b{display:none}
  .wk-nav:has(.wk-player) .wk-address{margin-inline:0 2px;padding-left:5px}
  .wk-nav:has(.wk-player) .wk-address input{font-size:11px;text-overflow:ellipsis}
- .wk-nav:has(.wk-player) .wk-tape{font-size:0;gap:0}
- .wk-nav .wk-toggle,.wk-nav .wk-challenge{margin-left:auto}
- .wk-nav .wk-toggle~.wk-challenge{margin-left:0}
- .wk-nav .wk-teach span{display:none}
 }
 @media(max-width:380px){
- .wk-nav .wk-player .guide-home{font-size:0;gap:0}
- .wk-nav .wk-challenge{font-size:0;gap:0}
- .wk-nav>button.wk-challenge svg{display:block}
-
  .guide-actions .guide-take svg,.guide-status i{display:none}
  .guide-actions button{min-width:32px}
- .wk-nav :is(.wk-challenge,.wk-toggle){padding-inline:4px}
+ .wk-nav .wk-toggle{padding-inline:4px}
 }
 @media(max-height:490px){
  .guide-bubble{max-height:calc(100dvh - 163px);overflow:auto}
@@ -113,7 +108,6 @@
  .wk-coach[data-handoff=true] h2{font-size:23px;margin:4px 0}
  .wk-coach[data-handoff=true] p{font-size:14px}
  .wk-coach[data-handoff=true] .wk-primary{margin-top:10px;min-height:36px}
- .guide-tools{max-height:calc(100dvh - 100px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){
  .wk-player *{animation:none!important;transition:none!important}

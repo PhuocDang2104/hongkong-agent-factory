@@ -25,7 +25,7 @@ export function roomAddress(){
 // A child can send typed operations. It never sends a replacement snapshot.
 export class Room {
   private key:string
-  private readonly scratch:boolean
+  readonly scratch:boolean
   readonly pane?:App
   private id=crypto.randomUUID()
   private channel?:BroadcastChannel

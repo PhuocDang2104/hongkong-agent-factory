@@ -46,7 +46,7 @@ function Experience({s,room}:Desk){
     const main=root.current
     if(!main)return
     function hotkey(e:KeyboardEvent){
-      if(e.target instanceof HTMLElement&&e.target.closest('input,button,textarea,select,a,dialog,[contenteditable]'))return
+      if(e.target instanceof HTMLElement&&e.target.closest('input,button,textarea,select,summary,a,dialog,[contenteditable]'))return
       if(!intro&&!panel&&canDrive&&e.code==='Space'&&!e.repeat){
         e.preventDefault()
         room.send({kind:'control',value:playing?'pause':'play'})

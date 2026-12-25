@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
-import {ArrowRight,ArrowUp,UserRound,Ellipsis,FlaskConical,Hand,LoaderCircle,MessageCircleQuestion,
-  Pause,Play,RotateCcw,SkipForward,Volume2,VolumeX} from 'lucide-react'
+import {ArrowRight,ArrowUp,Ellipsis,FlaskConical,Gauge,Hand,ListOrdered,LoaderCircle,MessageCircleQuestion,
+  Pause,Play,Power,Radio,RotateCcw,SkipForward,UserRound,Volume2,VolumeX} from 'lucide-react'
 import {useLanguage} from '../../language'
 import type {Desk} from './Apps'
 import type {Panel} from './Panels'
@@ -18,19 +18,26 @@ function Options({s,room,open,playback}:Props){
   const {t}=useLanguage()
   const menu=useRef<HTMLDetailsElement>(null)
   const order=selected(s)
-  const settings=t('Tùy chọn phát','Playback options')
+  const settings=t('Tùy chọn demo','Demo options')
+  const busy=s.status==='checking'||s.status==='planning'
+  function closeMenu(){
+    if(!menu.current)return
+    menu.current.open=false
+    menu.current.querySelector('summary')?.focus({preventScroll:true})
+  }
+  function show(panel:Panel){
+    closeMenu()
+    open(panel)
+  }
   return <details className="guide-settings" ref={menu} onBlur={e=>{
     if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false
   }} onKeyDown={e=>{
-    if(e.key==='Escape'){
-      e.currentTarget.open=false
-      e.currentTarget.querySelector('summary')?.focus()
-    }
+    if(e.key==='Escape')closeMenu()
   }}>
     <summary title={settings} aria-label={settings}><Ellipsis/></summary>
     <div className="guide-tools">
       {!room.pane&&<>
-        <label>{t('Tốc độ','Playback speed')}
+        <label><Gauge/>{t('Tốc độ','Playback speed')}
           <select value={s.speed} onChange={e=>room.send({kind:'speed',value:Number(e.target.value)})}>
             {[.75,1,2,4].map(n=><option key={n} value={n}>{n}×</option>)}
           </select>
@@ -39,12 +46,18 @@ function Options({s,room,open,playback}:Props){
           {playback.audio?<Volume2/>:<VolumeX/>}{t('Thuyết minh bằng OpenAI','Narrate with OpenAI')}
         </button>
       </>}
-      <button disabled={s.status==='checking'} onClick={()=>{
-        if(menu.current)menu.current.open=false
-        open('reset')
-      }}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>
+      <button disabled={busy} onClick={()=>show('reset')}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>
+      <div className="guide-extras">
+        <button className="wk-challenge" disabled={busy} onClick={()=>show('challenge')}>
+          <FlaskConical/>{t('Thử thách PA','Challenge PA')}</button>
+        <button disabled={busy} onClick={()=>show('teach')}><Radio/>{t('Tự ghi','Record my own')}</button>
+        <button className="wk-tape" disabled={busy} onClick={()=>show('trace')}>
+          <ListOrdered/>{t('Bản ghi','Log')}<small>{s.entries.length}</small></button>
+        {!room.pane&&<button disabled={s.status==='checking'} onClick={room.toggleGuide}>
+          <Power/>{t('Tắt PA','Turn off PA')}</button>}
+      </div>
       {s.round==='teach'&&s.status==='finished'&&another(s)&&
-        <button onClick={()=>{if(menu.current)menu.current.open=false;room.perform('another')}}>
+        <button onClick={()=>{closeMenu();room.perform('another')}}>
           <ArrowRight/>{t('Thử hóa đơn tiếp theo','Try the next invoice')}</button>}
       {s.plan&&<small className="guide-source">ATOMS · {s.plan.model}</small>}
       <div className="wk-buffer">{s.steps.includes('read')&&<>

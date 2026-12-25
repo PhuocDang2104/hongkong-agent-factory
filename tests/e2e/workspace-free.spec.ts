@@ -6,7 +6,10 @@ test.use({actionTimeout:15000,viewport:{width:1440,height:900},launchOptions:{
 }})
 test.setTimeout(100000)
 const url='/?view=workspace&mode=free&lang=vi'
-const tap=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).click()
+const tap=async(p:Page,name:string)=>{
+  if(name==='Tắt PA'||name==='Turn off PA')await p.locator('.guide-settings summary').click()
+  await p.getByRole('button',{name,exact:true}).click()
+}
 const go=(p:Page,name:string)=>p.locator('[data-work="'+name+'"]').click()
 const cell=(p:Page,id:string)=>p.locator('[data-cell="'+id+'"]')
 async function typeCell(p:Page,id:string,value:string){

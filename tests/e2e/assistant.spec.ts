@@ -422,6 +422,7 @@ test('invoice @ux record manually in different order and reverse a formula witho
   await expect(p.locator('dialog tbody')).toContainText('-80.000')
   await p.keyboard.press('Escape')
   await expect(p.getByRole('button',{name:'Lưu thành agent',exact:true})).toBeFocused()
+  await p.locator('.guide-settings summary').click()
   await tap(p,'Tắt PA')
   await p.goto('/?view=workspace&mode=free&lang=vi')
   await expect(cell(p,'A1')).toHaveValue('another synthetic task')

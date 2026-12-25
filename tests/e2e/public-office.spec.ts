@@ -209,9 +209,9 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(walkthrough.locator('.wk-intro')).toContainText('HD-001')
   await shot(walkthrough,'production-demo-start')
   await walkthrough.getByRole('button',{name:'Watch example',exact:true}).click()
-  const closed=walkthrough.waitForEvent('close')
-  await walkthrough.getByRole('link',{name:'Back to assistant'}).click()
-  await closed
+  await expect(walkthrough.getByRole('link',{name:'Back to assistant'})).toHaveCount(0)
+  await expect(walkthrough.getByRole('button',{name:'Open assistant'})).toBeVisible()
+  await walkthrough.close()
   await expect(composer).toHaveValue('Check the next sample invoice')
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(opened)
   await page.goto(production+'/?view=canvas&from=assistant&lang=en')

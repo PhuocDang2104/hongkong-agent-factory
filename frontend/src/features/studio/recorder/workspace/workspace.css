@@ -56,7 +56,8 @@ body:has(.wk){margin:0;background:white}
 .wk-tab-slot :is(.wk-pop,.wk-close) svg{width:14px;height:14px}
 .wk-tab-slot[data-open=true] .wk-pop{background:var(--wk-surface);color:var(--ink)}
 .wk-window{margin-left:auto;gap:6px;white-space:nowrap;font-size:12px;padding:0 2px 4px 0}
-.wk-window span{border-left:1px solid var(--wk-grip);padding-left:12px;color:var(--hint)}
+.wk-window span{color:var(--hint)}
+.wk-return+span{border-left:1px solid var(--wk-grip);padding-left:12px}
 .wk-return{gap:6px;font-weight:550}
 .wk-return img{width:21px;height:21px;filter:brightness(0)}
 .wk[data-theme=dark] .wk-return img{filter:none}
@@ -77,9 +78,6 @@ body:has(.wk){margin:0;background:white}
 .wk-address a svg{height:15px}
 .wk-address input{background:none;border:0;flex:1;font-size:13px;outline:0;color:var(--ink);cursor:text}
 .wk-address:focus-within{box-shadow:inset 0 0 0 2px var(--wk-focus);background:var(--wk-surface)}
-.wk .wk-challenge{border:1px solid var(--wk-grip);background:var(--wk-surface);color:var(--ink);padding-inline:14px;border-radius:18px}
-.wk .wk-challenge:hover{background:var(--wk-hover)}
-.wk-tape svg{color:#ce342c}
 .wk-scroll{overflow:auto;min-height:0;min-width:0;scrollbar-color:#bdc3cb #f5f6f8}
 .wk-scroll table{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums}
 .wk-scroll th{font-weight:500}
@@ -96,7 +94,7 @@ body:has(.wk){margin:0;background:white}
  .wk-window .wk-return,.wk-window button:last-child:not(.wk-lang),.wk-window span{display:none}
  .wk .wk-tab-slot{flex:1;width:auto;padding-inline:6px}
  .wk-tabs .wk-tab{gap:4px;font-size:12px}
- .wk-tabs .wk-tab-slot .wk-close,.wk .wk-plus,.wk-nav :is(.wk-teach,.wk-tape) span{display:none}
+ .wk-tabs .wk-tab-slot .wk-close,.wk .wk-plus{display:none}
  .wk-picker{margin-right:1px}
  .wk-nav{padding:4px 6px;gap:1px}
  .wk-nav>button{font-size:11.5px;gap:4px;padding:4px 6px}
@@ -107,12 +105,10 @@ body:has(.wk){margin:0;background:white}
  .wk-stage{grid-template-rows:36px 39px minmax(0,1fr)}
  .wk-tabs{gap:0;padding:3px 3px 0}
  .wk .wk-tab-slot{padding-inline:4px}
- .wk .wk-tab-slot .wk-pop,.wk-nav>button:not([class]),.wk-address>svg,.wk-nav>button.wk-challenge svg{display:none}
+ .wk .wk-tab-slot .wk-pop,.wk-nav>button:not([class]),.wk-address>svg{display:none}
  .wk-tabs button:not(.wk-tab),.wk-tabs a,.wk-picker summary{padding:4px}
  .wk-tabs .wk-tab{font-size:11px}
  .wk-tab svg{width:13px;height:13px}
  .wk-window{padding-right:0}
- .wk .wk-challenge{padding-inline:6px;height:28px}
  .wk-address{padding-left:9px;height:28px}
- .wk-nav .wk-teach span{display:inline;font-size:11px}
 }

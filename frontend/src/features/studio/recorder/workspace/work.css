@@ -2,8 +2,6 @@
 .wk-nav .wk-toggle:hover:not(:disabled){background:var(--wk-hover)}
 .wk-toggle i{display:block;width:23px;height:14px;border-radius:10px;background:#909095;padding:2px}
 .wk-toggle i:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:#fff}
-.wk-toggle[aria-pressed=true] i{background:var(--ink)}
-.wk-toggle[aria-pressed=true] i:before{margin-left:auto;background:var(--wk-surface)}
 .wk-warning{font-size:11px;color:#9d331e}
 .msg-log .sent p{white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg-reply button[type=submit]:not(:disabled){color:#46439b;background:#eeedff}
@@ -58,8 +56,6 @@
  .wk-nav .wk-toggle i,.wk-grid .wk-local,.wk-sheetbar>span,.db-sql>div>span{display:none}
  .wk-editor .db-tabs button{padding-inline:8px}
  .db-sql textarea{font-size:13px;height:107px;padding:8px 12px}
- .wk-nav .wk-tape,.wk-nav .wk-teach{padding-inline:4px}
- .wk-nav .wk-teach span{display:none}
  .wk-nav .wk-warning{position:absolute;inset:82px 6px auto auto;background:#fff4d5;color:#732c09;padding:5px;z-index:9}
  .wk-messages:has(.msg-list:focus-within) .msg-list{position:absolute;top:45px;left:0;right:0;max-height:70%;z-index:4}
 }

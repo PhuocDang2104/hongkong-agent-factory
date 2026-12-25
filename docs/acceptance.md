@@ -6,6 +6,14 @@
 - Dùng mic giả lập trên Chrome với tiếng Việt và tiếng Anh, giao diện sáng và tối ở độ rộng 320, 390 và 1440 px. Đã thử hủy bằng nút và Escape, giữ bản nháp, từ chối quyền mic, dừng để nghe lại, tự dừng ở giới hạn và ghi qua MediaRecorder. Không gửi âm thanh trước khi chọn chép lời. Kiểm tra bước chỉnh lời bằng phản hồi mô phỏng.
 - Build cấu hình public, TypeScript, ESLint trên các tệp đã sửa trong frontend và 289 kiểm thử Vitest đều đạt. Chưa kiểm tra trên máy chủ dự án.
 
+## Thanh điều khiển demo Workspace · Bản xem thử local
+
+- Tiêu đề khung trợ lý trong Workspace chỉ giữ nút đóng. Người xem đổi ngôn ngữ trên thanh tab của Workspace.
+- Đã bỏ nút **Assistant** và vạch ngăn trên thanh tab của demo. Vẫn có thể bấm biểu tượng dấu hỏi để hỏi về bước đang xem. Đóng tab demo để quay về cuộc trò chuyện ban đầu.
+- Thanh demo giữ tiến độ, nút phát hoặc tạm dừng và menu **…**. Menu chứa **Thử thách PA**, **Tự ghi**, **Bản ghi** và **Tắt PA**. Khi tắt hướng dẫn, **Bật PA** hiện ngay trên thanh.
+- Đã kiểm tra giao diện tiếng Anh và tiếng Việt trong Chrome với dữ liệu mẫu ở các chiều rộng 320, 390, 720, 1280 và 1440 px, gồm cả nền tối và giảm chuyển động. Phím cách trên nút **…** mở menu mà không đổi trạng thái phát. Escape đóng hộp thoại và trả tiêu điểm về nút **…**. Đã kiểm tra phát ở tốc độ 4×, số thao tác, xem lại từ đầu và bật lại PA.
+- TypeScript và ESLint trên các thành phần đã sửa đều đạt. Bản xem thử chỉ cấp danh sách đơn mua mẫu. Chưa kiểm tra dịch vụ xác minh hóa đơn, lập kế hoạch PA hoặc thuyết minh trên máy chủ.
+
 ## Pip và demo đối soát hóa đơn · Kiểm tra giao diện 25/12/2026
 
 - Trong Studio công khai, **Xem demo** mở Workspace ở tab mới và giữ bản nháp tại Pip. Khi trình duyệt chặn tab, hộp thoại hướng dẫn cấp quyền và cho thử lại. Thẻ **Skill Recorder** có hình minh họa, mô tả và nút **Mở công cụ** ngay dưới demo. Người dùng vẫn ở trong Studio khi mở công cụ.
