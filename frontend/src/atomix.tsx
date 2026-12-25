@@ -2,10 +2,12 @@ import { createRoot } from 'react-dom/client'
 import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
+import { restoreSession } from './features/studio/employee'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
 import './features/studio/workspace-theme.css'
 
+restoreSession()
 const params = new URLSearchParams(location.search)
 const root = document.getElementById('root')!
 // Public sites allow the walkthrough and its scratch tabs, without the saved-agent or teaching routes.

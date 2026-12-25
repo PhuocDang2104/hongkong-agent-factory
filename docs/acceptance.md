@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Giữ đăng nhập 30 ngày · 25/12/2026
+
+- Trước đây máy chủ giữ phiên 12 giờ, còn trình duyệt chỉ nhớ người đăng nhập trong từng tab. Đóng tab hoặc mở tab mới là trở về Khách dù cookie còn hạn.
+- Giờ cookie và dòng trong `shared.login` cùng hết hạn sau 30 ngày. Tab mới nhận lại người đăng nhập gần nhất. Máy chủ vẫn kiểm tra cookie ở mọi yêu cầu, bản nhớ trong trình duyệt không cấp quyền. Vùng QA giữ mức 12 giờ.
+- Nút Open Factory trên trang giới thiệu vào thẳng Factory khi còn phiên. Đăng xuất xóa phiên trên máy chủ và bản nhớ trong trình duyệt. Trang quyền riêng tư đã ghi thời hạn mới.
+- Kiểm tra trên một bản dựng riêng ở `phuoc-web-vm` với PostgreSQL và HTTPS riêng: 123 kiểm thử API, 294 Vitest, ESLint và TypeScript đạt. Cookie trả về `Max-Age=2592000`, dòng trong cơ sở dữ liệu còn 30,00 ngày. Playwright xác nhận mở tab mới sau khi đóng tab cũ, mất cookie thì về trang đăng nhập, đăng xuất thì tab mới là Khách. Cùng kịch bản này báo lỗi trên bản công khai cũ với 43.200 giây.
+- Kịch bản bay vào tòa nhà 3D trong `atoms.spec.ts` không đạt khi máy chủ đang tải nặng, cả trên bản này lẫn bản công khai hiện tại. Chín kịch bản còn lại của tệp đạt.
+
 ## Hướng dẫn cài tiện ích trong Browser agents · 25/12/2026
 
 - Hướng dẫn có năm bước từ trên xuống. Bước 1 tải ZIP và giải nén, bước 2 sao chép địa chỉ. Ảnh Chrome tiếng Anh ở bước 3 khoanh công tắc **Developer mode**, ảnh ở bước 4 khoanh nút **Load unpacked**. Bước 5 chỉ cách ghim ATOMS Skill Recorder và kiểm tra kết nối.
@@ -695,7 +703,6 @@ CI ghi `passed` lúc 02:13:05 ICT ngày 24/12/2026. Hai môi trường cùng dù
 | [Duyệt trực tiếp](images/langgraph/inline-cleared.png) | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
 | [SAP Ariba và VNPT Extract ở chế độ tối](images/langgraph/extract-approval-dark.png) | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
 | [Hai bước trên điện thoại](images/langgraph/attach-two-mobile.png) | Trên màn hình 390 × 844, duyệt Summary, mở [chi tiết Filter](images/langgraph/task-modal-mobile.png), tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
-
 
 Mã `8380f30` trên `phuoc-web-vm`. [Kịch bản Query](supplier-query-benchmark.md) chạy trên dữ liệu tổng hợp. Độ trễ Chromium đo từ Enter đến khi đọc được phản hồi, trước khi đợi xác nhận ghi. Đây là thời gian phản hồi của Query theo quy tắc trên Studio public, không đo độ trễ mô hình hay thời gian chạy workflow.
 

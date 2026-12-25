@@ -10,7 +10,9 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from factory.application.ports.identity import IdentityUnavailable, SignInProvider
-from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items
+from factory.application.ports.studio import (
+    PROCUREMENT, SESSION, SUPPLIER, Change, StudioStore, TrackerCommand, supplier_items,
+)
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
 from factory.application.services.input_report import ReportRequest, prepare_report
@@ -71,7 +73,7 @@ def login(body: Login, response: Response, db: StudioStore = Depends(store),
     if name not in ACCOUNTS or body.password != "vnpt-demo":
         raise HTTPException(401)
     token = db.issue(name, x_atoms_sandbox)
-    response.set_cookie(cookie(name), token, max_age=43200, **COOKIE)
+    response.set_cookie(cookie(name), token, max_age=int(SESSION.total_seconds()), **COOKIE)
     return {"username": name}
 
 
@@ -100,9 +102,9 @@ async def google_login(body: Credential, request: Request, response: Response, d
         raise HTTPException(503) from None
     if not person:
         raise HTTPException(401)
-    # The Google ID and name are never stored. The name goes back to this tab only.
+    # The Google ID and name are never stored. The name goes back to this browser only.
     token = await run_in_threadpool(db.issue, PROCUREMENT, x_atoms_sandbox)
-    response.set_cookie(cookie(PROCUREMENT), token, max_age=43200, **COOKIE)
+    response.set_cookie(cookie(PROCUREMENT), token, max_age=int(SESSION.total_seconds()), **COOKIE)
     response.delete_cookie(CHALLENGE, **COOKIE)
     return {"username": PROCUREMENT, "name": person[1]}
 
