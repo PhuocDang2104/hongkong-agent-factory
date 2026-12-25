@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-import {shot} from './session'
+import {recordSheet,shot} from './session'
 
 test.use({viewport:{width:1440,height:900},launchOptions:{headless:false,executablePath:process.env.PA_CHROME,
   args:['--disable-dev-shm-usage']}})
@@ -15,8 +15,7 @@ test('practice sheet to Query, Factory approval and same release in Workspace',a
   })
   const response=(path:string)=>p.waitForResponse(r=>r.url().endsWith('/api/pa/learn/'+path),{timeout:110000})
   await p.goto('/?view=recorder&lang=vi')
-  await click('Bắt đầu ghi')
-  await p.getByRole('button',{name:/Làm trên bảng mẫu/}).click()
+  await recordSheet(p,'vi')
   await p.getByLabel('Chọn bảng',{exact:true}).selectOption('orders')
   await p.locator('[data-tool=compute]').click()
   const editor=p.locator('.lr-book .lr-config')

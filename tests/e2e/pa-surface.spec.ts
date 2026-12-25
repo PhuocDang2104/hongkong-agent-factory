@@ -23,13 +23,12 @@ for(const [surface,selector] of [
       const posted:string[]=[]
       page.on('request',r=>{if(r.method()==='POST')posted.push(r.url())})
       await page.goto(root+'/?view=recorder&lang=vi')
-      await page.getByRole('button',{name:'Bắt đầu ghi'}).click()
       await expect(page.locator('#lr-share-notice')).toBeVisible()
       await page.evaluate(()=>{
         navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
       })
       if(surface==='monitor')await shot(page,'voice-picker')
-      await page.getByRole('button',{name:/Quay một tab/}).click()
+      await page.getByRole('button',{name:'Bắt đầu ghi'}).click()
       const video=page.locator('.lr-monitor video')
       await expect(page.locator('.lr-monitor')).toHaveAttribute('data-surface',surface,{timeout:10000}).catch(async err=>{
         console.log('picker',await page.locator('main').innerText()); throw err

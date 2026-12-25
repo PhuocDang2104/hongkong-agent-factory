@@ -52,14 +52,6 @@
 }
 .lr-app .lr-title .lr-back-assistant svg { width: 21px; height: 21px }
 .lr-app .lr-title .lr-back-assistant:hover { background: var(--surface2); border-color: var(--grip) }
-.lr-title .lr-test {
-  color: var(--sub);
-  background: var(--surface2);
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  letter-spacing: 0;
-  font-weight: 540;
-}
 .lr-tabs { gap: 3px; background: var(--surface2); border-radius: 24px; padding: 4px }
 .lr-app .lr-tabs button {
   font-size: 13px;

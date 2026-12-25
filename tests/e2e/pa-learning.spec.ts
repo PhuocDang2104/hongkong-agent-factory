@@ -1,5 +1,5 @@
 import { chromium, test, expect, type Page } from '@playwright/test'
-import { shot } from './session'
+import { recordSheet, shot } from './session'
 import { readFileSync } from 'node:fs'
 
 const live=process.env.PA_LIVE==='1'
@@ -57,11 +57,7 @@ test('keyboard, consent, frame deselection, no uploads on discard and a stale dr
   page.on('request',r=>{if(r.method()==='POST')posted.push(r.url())})
   await open(page)
   await shot(page,'studio-home')
-  await page.getByRole('button',{name:'Bắt đầu ghi'}).press('Enter')
-  await expect(page.getByText('Bạn muốn ghi ở đâu?')).toBeFocused()
-  await shot(page,'studio-choose')
-  await tap(page,'Đóng')
-  await tap(page,/Sự cố chậm phản hồi/)
+  await page.getByRole('button',{name:/Sự cố chậm phản hồi/}).press('Enter')
   const count=await frames(page)
   await expect(page.getByRole('button',{name:'Phân tích bản ghi'})).toBeDisabled()
   await page.locator('.lr-pickframe').first().press('Space')
@@ -108,8 +104,8 @@ test('narrow viewport and English controls',async({page})=>{
   await shot(page,'studio-mobile')
   const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)
   expect(await fits()).toBe(true)
-  await tap(page,'Start recording')
-  await tap(page,/Use the practice sheet/)
+  await expect(page.locator('.lr-home')).not.toContainText(/practice sheet/i)
+  await recordSheet(page,'en')
   await tap(page,'Pause')
   await expect(page.locator('[data-tool=filter]')).toBeDisabled()
   await tap(page,'Resume')
@@ -171,12 +167,11 @@ test.describe('real tab capture',()=>{
     await open(page)
     const requests:string[]=[]
     page.on('request',r=>{if(r.method()==='POST')requests.push(r.url())})
-    await tap(page,'Bắt đầu ghi')
     await page.evaluate(()=>{
       document.title='ATOMS Test Capture'
       navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
     })
-    await tap(page,/Quay một tab/)
+    await page.getByRole('button',{name:'Bắt đầu ghi'}).press('Enter')
     await expect(page.locator('.lr-monitor')).toBeVisible()
     await page.waitForTimeout(1050)
     await tap(page,'Tạm dừng')
@@ -299,8 +294,7 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     await open(page)
     const embedded=await page.locator('.lr-toolbar').count()>0
     if(embedded){
-      await tap(page,'Bắt đầu ghi')
-      await tap(page,/Làm trên bảng mẫu/)
+      await recordSheet(page,'vi')
       await page.locator('.lr-tabline select').selectOption('incidents')
       await page.locator('[data-tool="filter"]').click()
       await page.locator('.lr-config select').first().selectOption('acknowledged')

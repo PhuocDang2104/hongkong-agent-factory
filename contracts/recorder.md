@@ -138,13 +138,15 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   the Assistant return link. Closing the demo tab leaves the original conversation intact. No planning request
   runs when opening Pip or before the prepared human example completes.
   Skill Recorder opens /?view=recorder inside the same Studio shell. Record and Browser agents
-  use a single column. A user can record the screen, upload a video or demonstrate on a practice
-  sheet. Show guidance inline and put editable notes before consent. Chat remains available
+  use a single column. On the Recorder home screen, Record and Start recording open the
+  browser's share dialog directly, preferring tabs. Upload video also accepts drag and drop.
+  Keep the separate synthetic sheet fixture out of the Recorder controls and links.
+  Show guidance inline and put editable notes before consent. Chat remains available
   for drafts and workflow review. The demo card below the recorder opens the walkthrough
   in a new tab in the current language. If display sharing never starts, let the user retry
   or go back without a discard prompt. Confirm before discarding active recordings or evidence.
   The standalone test build keeps the sample clips, Patterns,
-  Sources and the practice links. Leaving the recorder releases captured media.
+  Sources and the guided invoice exercise. Leaving the recorder releases captured media.
   POST and live voice origins must match the specific HTTPS host.
   The public demo uses the read-only synthetic catalog for orders, planning and verification.
   It supports taking control and challenging Pip. No verified recording is retained for later
@@ -248,7 +250,7 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
 
 ## Screen recording defaults
 
-The source picker has one assisted path. Selecting a tab or window starts parallel assistance after the
+The browser picker has one assisted path. Selecting a tab or window starts parallel assistance after the
 visible sharing disclosure and browser permissions. No model selector, provider model names, or mic-only
 mode for tab capture. Opening the picker, uploads and selecting a sheet do not request a microphone.
 Full desktop capture stays local. Pause and disconnection never automatically re-enable live sharing.

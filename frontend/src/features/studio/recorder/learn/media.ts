@@ -8,11 +8,11 @@ export const shutdown = (stream?: MediaStream) => stream?.getTracks().forEach(tr
 
 export async function startDisplay(practice:boolean) {
   const frameRate={ideal:12,max:20}
-  // The optional practice video targets this tab. The general picker offers all display surfaces.
+  // Prefer the browser's tab list without preselecting the Recorder tab.
   const options = practice
     ? {audio:false,video:{displaySurface:'browser',frameRate},preferCurrentTab:true,
         selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'} as const
-    : {audio:false,video:{frameRate,width:{ideal:1920},height:{ideal:1080}},
+    : {audio:false,video:{displaySurface:'browser',frameRate,width:{ideal:1920},height:{ideal:1080}},
         selfBrowserSurface:'include',monitorTypeSurfaces:'include',surfaceSwitching:'exclude'} as const
   const stream = await navigator.mediaDevices.getDisplayMedia(options)
   const track = stream.getVideoTracks()[0]

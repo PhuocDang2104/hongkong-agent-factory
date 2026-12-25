@@ -1,5 +1,5 @@
 import { expect,test,type Page } from '@playwright/test'
-import { openPageChat, shot } from './session'
+import { openPageChat, recordSheet as recordSteps, shot } from './session'
 
 test.use({actionTimeout:16000,launchOptions:{headless:false,args:['--disable-dev-shm-usage',
   '--auto-accept-this-tab-capture','--use-fake-ui-for-media-stream']}})
@@ -135,8 +135,7 @@ test('video with equal operands prompts clarification before any workflow is bui
 
 test('practice action log and live prompt for a novel task',async({page})=>{
   await open(page)
-  await tap(page,'Start recording')
-  await tap(page,/Use the practice sheet/)
+  await recordSteps(page,'en')
   await page.getByLabel('Choose table').selectOption('feeds')
   await tap(page,'Filter')
   await page.locator('.lr-config select').nth(0).selectOption('channel')
@@ -176,9 +175,7 @@ test('a graph-linked recovery policy supplies the threshold on explicit request'
 
 test('record a real demonstration and attach a correction. Only the requested direction changes',async({page})=>{
   await open(page)
-  await tap(page,'Start recording')
-  await page.getByRole('checkbox',{name:'Also capture video when using the practice sheet'}).check()
-  await tap(page,/Use the practice sheet/)
+  await recordSteps(page,'en',true)
   await expect(page.locator('.lr-recordbar')).toContainText('Recording video')
   await page.waitForTimeout(950)
   await page.locator('[data-tool=sort]').click()

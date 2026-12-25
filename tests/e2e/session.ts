@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 
+export async function recordSheet(page:Page,language:'vi'|'en',video=false) {
+  const url=new URL(page.url())
+  url.searchParams.set('sheet','incidents')
+  await page.goto(url.href)
+  const name=language==='vi'?(video?'Ghi thao tác kèm video':'Ghi thao tác'):(video?'Record steps with video':'Record steps')
+  await page.locator('.lr-standalone').getByRole('button',{name,exact:true}).press('Enter')
+}
+
 export async function openPageChat(page: Page) {
   const pip = page.locator('.rail [data-page="Assistant"]')
   const standalone = page.locator('.assistant-float')

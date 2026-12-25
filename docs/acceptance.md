@@ -6,6 +6,12 @@
 - Đã kiểm tra trên Chromium với dữ liệu mô phỏng ở 320, 390, 1024 và 1440 px, có tiếng Việt, tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Đã thử chuyển giữa hai phiên cùng tên, quay lại phiên trống, giữ bản nháp khi chọn lại phiên hiện tại, xóa phiên, xóa ghi nhớ, dùng phím mũi tên, Home/End và Esc.
 - TypeScript, ESLint cho thành phần đã sửa, hai bản build giao diện và 290 kiểm thử Vitest đều đạt. Chưa kiểm thử trên máy chủ hoặc triển khai.
 
+## Skill Recorder mở thẳng hộp chọn tab · Kiểm tra local 25/12/2026
+
+- Trên trang chính của Skill Recorder, **Ghi thao tác** và **Bắt đầu ghi** mở hộp chia sẻ của trình duyệt bằng một lần bấm. Đã bỏ nhãn **Thử nghiệm**, lựa chọn **Bảng mẫu** cùng liên kết mở bảng ở cả hai giao diện. Khi không thể ghi màn hình, người dùng có thể tải video lên.
+- Chrome 159 đã ghi và bỏ bản ghi từ một tab chứa dữ liệu giả lập với mic bị chặn. Đã thử bàn phím, hủy, thử lại và trình duyệt thiếu chức năng chia sẻ. Giao diện tiếng Việt và tiếng Anh không tràn ngang ở 320, 390, 1280 và 1440 px. Chromium 143 chạy không giao diện thoát khi bỏ bản ghi, tái hiện cả trên mã gốc `ee06fb8`.
+- TypeScript, ESLint trên mã đã sửa, 290 kiểm thử frontend, hai bản build và bài Playwright đi từ Pip tới phần ghi và xem lại video đều đạt trên máy cá nhân với API mô phỏng. Chưa triển khai hoặc kiểm thử trên máy chủ.
+
 ## Bỏ kiểm thử khỏi luồng phát hành tự động · 25/12/2026
 
 - Trong giai đoạn MVP, đội thử sản phẩm ngay trên bản công khai. Bộ triển khai không còn chạy `test-api`, `test-web`, `sovereign-test` và Playwright. Vẫn giữ kiểm tra TypeScript khi build, kiểm tra container khỏe, `smoke` bằng curl và tự quay lui khi các bước đó lỗi.

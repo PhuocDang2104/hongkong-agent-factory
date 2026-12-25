@@ -113,11 +113,11 @@ test('entry @ux landing opens guest PA directly, bilingual tools and keyboard na
   await link(p,'Activity').click()
   await expect(p.locator('.pa-blank')).toContainText('No activity')
   await link(p,'Assistant').first().click()
-  for(const [action,selector] of [['Record screen','.lr-pick'],['Use a video','.lr-dropmain'],['Record with extension','.br-workspace']]){
+  for(const [action,selector] of [['Record screen','.lr-start'],['Use a video','.lr-dropmain'],['Record with extension','.br-workspace']]){
     await p.locator('.sol-compose summary').click()
     await link(p,action).click()
     await expect(p.locator(selector).first()).toBeVisible()
-    if(action==='Record screen')await expect(p.locator('.lr-pick h2')).toBeFocused()
+    if(action==='Record screen')await expect(p.locator('.lr-start')).toBeFocused()
     if(action==='Use a video')await shot(p,'pa-video')
     await p.locator('.lr-pa-back').click()
   }

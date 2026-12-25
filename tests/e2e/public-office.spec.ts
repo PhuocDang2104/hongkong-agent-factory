@@ -271,7 +271,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   expect((await page.request.get(context,{headers})).status()).toBe(200)
 })
 
-test('Studio keeps its navigation through Pip and a practice recording on production',async({page})=>{
+test('Studio keeps its navigation through Pip and direct recording on production',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(production+'/?view=assistant&lang=en&new=1')
   const rail=page.locator('.rail [data-page="Assistant"]')
@@ -291,7 +291,9 @@ test('Studio keeps its navigation through Pip and a practice recording on produc
   expect(new URL(page.url()).origin).toBe(production)
   expect(new URL(page.url()).searchParams.get('view')).toBe('recorder')
   await expect(page.getByRole('button',{name:'Upload video',exact:true})).toBeEnabled()
-  const removed=page.locator('.lr-exhead, .lr-examples, .lr-assistant, .lr-links')
+  const removed=page.locator('.lr-exhead, .lr-examples, .lr-assistant, .lr-links, .lr-test, .lr-pick, .lr-practice')
+  await expect(page.locator('.lr-home')).not.toContainText(/practice sheet/i)
+  await expect(page.locator('.lr-title')).toHaveText('Skill Recorder')
   const tabs=page.locator('.lr-tabs button')
   await expect(tabs).toHaveText(['Record','Browser agents'])
   await expect(removed).toHaveCount(0)
@@ -335,34 +337,53 @@ test('Studio keeps its navigation through Pip and a practice recording on produc
     layout.clientWidth-layout.querySelector('.lr-content')!.getBoundingClientRect().width)
   expect(Math.abs(unusedWidth)).toBeLessThan(1)
   await shot(page,'production-recorder-laptop')
-  await start.press('Enter')
-  await expect(page.locator('.lr-pick h2')).toBeFocused()
+  await expect(start).toHaveAccessibleDescription(/OpenAI/)
+  const requests=await page.evaluateHandle(()=>{
+    const calls:DisplayMediaStreamOptions[]=[]
+    Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{
+      configurable:true,writable:true,value:(options:DisplayMediaStreamOptions)=>{
+        calls.push(options)
+        return Promise.reject(new DOMException('Dismissed','NotAllowedError'))
+      },
+    })
+    return calls
+  })
+  for(const [index,action] of [()=>start.press('Enter'),()=>tabs.first().click()].entries()){
+    await action()
+    const calls=await requests.jsonValue()
+    expect(calls).toHaveLength(index+1)
+    expect(calls[index]).toMatchObject({audio:false,video:{displaySurface:'browser'}})
+    await expect(page.locator('.lr-share-hint')).toContainText('Recording hasn’t started')
+    await expect(page.locator('.lr-empty')).toHaveCount(0)
+    await expect(start).toBeFocused()
+    await expect(back).toBeVisible()
+    await expect(removed).toHaveCount(0)
+  }
+  await requests.dispose()
+  // Generate a local video stream so the test never captures a real screen or mic.
+  await page.evaluate(()=>{
+    const canvas=document.createElement('canvas')
+    const ctx=canvas.getContext('2d')!
+    navigator.mediaDevices.getDisplayMedia=async()=>{
+      const stream=canvas.captureStream(12)
+      const timer=setInterval(()=>{
+        if(!stream.active){clearInterval(timer);return}
+        ctx.fillRect(Math.floor(performance.now()/10)%canvas.width,0,8,canvas.height)
+      },80)
+      return stream
+    }
+  })
+  await start.click()
+  await expect(page.locator('.lr-recordbar')).toBeVisible()
+  await expect(page.locator('.lr-share-hint')).toHaveCount(0)
   await expect(demoLink).toHaveCount(0)
   await expect(removed).toHaveCount(0)
-  await page.evaluate(()=>{
-    Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{
-      configurable:true,value:()=>Promise.reject(new DOMException('Dismissed','NotAllowedError')),
-    })
-  })
-  await page.getByRole('button',{name:/Record a tab, window or entire screen/}).click()
-  await expect(page.locator('.lr-share-hint')).toContainText('Recording hasn’t started')
-  await expect(page.locator('.lr-empty')).toHaveCount(0)
-  await page.evaluate(()=>Reflect.deleteProperty(navigator.mediaDevices,'getDisplayMedia'))
-  await backToRecorder.click()
-  await expect(start).toBeVisible()
-  await start.press('Enter')
-  await expect(page.locator('.lr-share-hint')).toHaveCount(0)
-  await page.getByRole('button',{name:/Use the practice sheet/}).click()
-  await expect(page.locator('.lr-recordbar')).toBeVisible()
-  await expect(removed).toHaveCount(0)
-  await page.locator('.lr-tools [data-tool="take"]').click()
-  await page.getByRole('button',{name:'Apply',exact:true}).click()
-  await expect(page.locator('.lr-foot')).toContainText('1/10')
+  await expect(page.locator('.lr-recordbar time')).toContainText('00:01')
   page.once('dialog',dialog=>dialog.dismiss())
   await backToRecorder.click()
-  await expect(page.locator('.lr-foot')).toContainText('1/10')
+  await expect(page.locator('.lr-recordbar')).toBeVisible()
   await page.getByRole('button',{name:'Stop recording',exact:true}).click()
-  await expect(page.locator('.lr-evidence .lr-trace')).toBeVisible()
+  await expect(page.locator('.lr-evidence .lr-film')).toBeVisible()
   await expect(removed).toHaveCount(0)
   const note=page.locator('.lr-evidence').getByRole('textbox',{name:'Recording note'})
   await expect(note).toBeEditable()
@@ -384,6 +405,8 @@ test('Studio keeps its navigation through Pip and a practice recording on produc
   expect(await page.locator('.lr-app').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
   await page.setViewportSize({width:320,height:640})
   await expect(tabs).toHaveText(['Ghi thao tác','Agent web'])
+  await expect(page.locator('.lr-home')).not.toContainText(/bảng mẫu|bảng thực hành/i)
+  await expect(page.locator('.lr-title')).toHaveText('Skill Recorder')
   await expect(page.getByRole('link',{name:'Xem demo',exact:true})).toHaveAttribute('href','/?view=workspace&lang=vi')
   await expect(removed).toHaveCount(0)
   const rows=await tabs.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top))

@@ -1,6 +1,6 @@
 import { chromium, expect, test, type Page } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { shot } from './session'
+import { recordSheet, shot } from './session'
 
 const root=process.env.VNPT_FACTORY_PUBLIC_URL!
 const tap=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click()
@@ -11,7 +11,6 @@ const open=async(page:Page,lang='vi')=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(root+'/?view=recorder&lang='+lang)
   await expect(page.locator('.lr-home')).toBeVisible({timeout:18000})
-  await page.getByRole('button',{name:lang==='vi'?'Bắt đầu ghi':'Start recording'}).press('Enter')
 }
 
 // Use the actual recorder worklet, browser capture, WebSocket, graph and provider.
@@ -82,7 +81,7 @@ test('two real Vietnamese turns, barge in, proactive boundary, reviewed note and
   test.setTimeout(160000)
   const events=await input(page)
   await open(page)
-  await tap(page,/Làm trên bảng mẫu/)
+  await recordSheet(page,'vi')
   await tap(page,'Bật hội thoại')
   await status(page,'talking',23000)
   await say(page,'vi')
@@ -160,8 +159,7 @@ test('screen recording plus English hands-free voice, pause releases mic, resume
     const page=await browser.newPage()
     const events=await input(page)
     await open(page,'en')
-    await page.getByRole('checkbox',{name:'Also capture video when using the practice sheet'}).check()
-    await tap(page,/Use the practice sheet/)
+    await recordSheet(page,'en',true)
     await expect(page.locator('.lr-recordbar')).toContainText('Recording video',{timeout:12000}).catch(async err=>{
       console.log('screen state',await page.locator('main').innerText());throw err
     })
@@ -201,14 +199,14 @@ test('native Chromium microphone, no hot mic after discard',async()=>{
   try{
     const page=await browser.newPage()
     await open(page)
-    await tap(page,/Làm trên bảng mẫu/)
+    await recordSheet(page,'vi')
     await status(page,'off')
     await tap(page,'Bật hội thoại')
     await status(page,'talking')
     await expect(page.locator('[data-speaker=user]').first()).toContainText(/dịch vụ|độ trễ|tăng dần/i,{timeout:28000})
     console.log('Chromium mic',await page.locator('[data-speaker=user]').first().innerText())
     await tap(page,'Bỏ bản ghi')
-    await expect(page.locator('.lr-home')).toBeVisible()
+    await expect(page.locator('.lr-standalone')).toBeVisible()
     await expect(page.locator('.lr-transcript')).toHaveCount(0)
   }finally{await browser.close()}
 })
@@ -220,7 +218,7 @@ test('mobile mic denial leaves manual workflow available',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await open(page)
   await shot(page,'voice-picker-mobile')
-  await tap(page,/Làm trên bảng mẫu/)
+  await recordSheet(page,'vi')
   await tap(page,'Bật hội thoại')
   await expect(page.getByRole('alert')).toContainText('Mic bị chặn')
   await status(page,'off')
@@ -237,7 +235,7 @@ test('cancel a pending permission, socket loss, retry and discard release tracks
   await page.routeWebSocket('**/learn/realtime',ws=>{ws.onMessage(()=>ws.close({code:4100}))})
   const events=await input(page)
   await open(page,'en')
-  await tap(page,/Use the practice sheet/)
+  await recordSheet(page,'en')
   await page.route('**/learn/voice-ticket',async route=>{
     await new Promise(resolve=>setTimeout(resolve,850))
     await route.abort().catch(()=>{})
@@ -255,7 +253,7 @@ test('cancel a pending permission, socket loss, retry and discard release tracks
   await tap(page,'Start voice')
   await tap(page,'Discard recording')
   await stopped(page)
-  await expect(page.locator('.lr-home')).toBeVisible()
+  await expect(page.locator('.lr-standalone')).toBeVisible()
   expect(events.posts.every(name=>name==='voice-ticket')).toBe(true)
 })
 
@@ -271,7 +269,7 @@ test('real external tab uses the screen assistant without sending the workbook l
     const page=await context.newPage()
     const events=await input(page,true)
     await open(page)
-    await tap(page,/Quay một tab/)
+    await tap(page,'Bắt đầu ghi')
     await expect(page.locator('.lr-monitor')).toHaveAttribute('data-surface','browser',{timeout:14000})
     await expect(page.locator('.lr-combined[data-direct=active]')).toBeVisible({timeout:32000})
     await demo.bringToFront()
@@ -313,7 +311,7 @@ test('ignore stale and unoffered choices, clear audio on mic revocation',async({
   })
   await input(page)
   await open(page)
-  await tap(page,/Làm trên bảng mẫu/)
+  await recordSheet(page,'vi')
   await tap(page,'Bật hội thoại')
   await status(page,'listening')
   await page.locator('[data-tool=filter]').click()

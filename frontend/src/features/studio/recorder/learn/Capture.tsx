@@ -5,6 +5,7 @@ import { recorderWorkspaceEnabled } from '../../deployment'
 import { clock, compareNoteNumbers, describe, nameOf, stamp, type Catalog, type Program, type Proof } from './contracts'
 import { canShare, MAX_FRAMES } from './media'
 import type { Capture } from './useCapture'
+import type { Teaching } from './session'
 import { WorkbookView } from './WorkbookView'
 import type { Workbook } from './workbook'
 import type { Dialogue } from './useDialogue'
@@ -17,58 +18,51 @@ const examples = [
   {id:'three',title:['Tổng theo nhà cung cấp','Totals by supplier'],icon:ScanLine},
 ] as const
 
-export function Home({capture,book,voice,open,disabled,picker,choose}:{capture:Capture;book:Workbook;voice:Dialogue;
-  open:()=>void;disabled:boolean;picker:boolean;choose:(open:boolean)=>void}) {
+export function Home({studio}:{studio:Teaching}) {
+  const {capture,voice,go,startRecording,busy:disabled}=studio
   const {t}=useLanguage()
   const destination=recorderWorkspaceEnabled?new URLSearchParams(location.search).get('tool'):null
   const upload=destination==='video'
   const focused=upload||destination==='capture'
-  const assisted=canShare()&&voice.screen.available
-  const [video,record]=useState(false)
+  const supported=canShare()
   const [drag,hover]=useState(false)
   const input=useRef<HTMLInputElement>(null)
-  const heading=useRef<HTMLHeadingElement>(null)
-  useEffect(()=>{if(picker)heading.current?.focus()},[picker])
+  const start=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{
+    if(destination==='capture'||capture.startFailed)start.current?.focus()
+  },[destination,capture.startFailed])
   function file(value?:File) {
     if(!value||disabled)return
-    open()
+    go('record')
     capture.upload(value)
-  }
-  function start(kind:'tab'|'sheet') {
-    book.reset()
-    open()
-    voice.screen.combine(kind==='tab'&&assisted)
-    void capture.start(kind,kind==='tab'||video)
   }
   return <div className="lr-home">
     <p className="lr-kicker"><MousePointer2/> Skill Recorder</p>
-    <h1>{upload?t('Dùng video có sẵn','Use a video'):picker&&focused?t('Ghi màn hình','Record screen'):
+    <h1>{upload?t('Dùng video có sẵn','Use a video'):focused?t('Ghi màn hình','Record screen'):
       t('Làm mẫu cho trợ lý','Teach your assistant')}</h1>
     <p>{t('Thực hiện công việc một lần. Mình sẽ đọc thao tác, hỏi lại chỗ chưa rõ và dựng quy trình để bạn chạy lại.',
       'Show me a task once. I’ll check the steps with you and build a workflow you can run again.')}</p>
-    {!picker&&!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
+    {!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-link" href={'/?view=workspace&lang='+t('vi','en')}>
       <MonitorPlay/><span><b>{t('Xem PA làm việc trong Workspace','Watch PA in Workspace')}</b>
         <small>{t('Xem người dùng làm mẫu, rồi xem ATOMS tự đối soát một hóa đơn mới.',
           'Watch a user demonstrate the task, then see ATOMS reconcile a different invoice.')}</small></span><ChevronRight/></a>}
-    {!picker&&!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
+    {!focused&&recorderWorkspaceEnabled&&<a className="lr-workspace-free" href={'/?view=workspace&mode=free&lang='+t('vi','en')}>
       {t('Tự dùng Messages, Database và Sheets · Tắt PA','Open Messages, Database and Sheets without PA')} →</a>}
     <div className={'lr-drop'+(drag?' lr-hover':'')} onDragOver={e=>{e.preventDefault();hover(true)}}
       onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);file(e.dataTransfer.files[0])}}>
-      {!picker?<div className="lr-dropmain">
+      <div className="lr-dropmain">
         <div className="lr-art" aria-hidden="true">
           <div className="lr-sheetart"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div>
           <div className="lr-cursor"><MousePointer2/></div>
           <div className="lr-rec-badge"><span/>REC</div>
         </div>
         <div className="lr-actions">
-          {!upload&&<button disabled={disabled} className="lr-primary lr-start" onClick={()=>choose(true)}><Video/>{t('Bắt đầu ghi','Start recording')}</button>}
+          {!upload&&<button ref={start} disabled={disabled||!supported} className="lr-primary lr-start"
+            aria-describedby="lr-share-notice" onClick={()=>startRecording('tab')}><Video/>{t('Bắt đầu ghi','Start recording')}</button>}
           <button className={upload?'lr-primary':undefined} disabled={disabled} onClick={()=>input.current?.click()}><CloudUpload/>{t('Tải video lên','Upload video')}</button>
         </div>
         <span>{t('Hoặc thả video vào đây · MP4, WebM · tối đa 2 phút, 50 MB',
           'Or drop a video here · MP4, WebM · up to 2 minutes, 50 MB')}</span>
-      </div>:<div className="lr-pick">
-        <div className="lr-bar"><h2 tabIndex={-1} ref={heading}>{t('Bạn muốn ghi ở đâu?','Where will you demonstrate?')}</h2>
-          <button aria-label={t('Đóng','Close')} className="lr-icon" onClick={()=>choose(false)}><X/></button></div>
         {capture.startFailed&&<p className="lr-share-hint" role="status">
           {capture.error==='PERMISSION'
             ?t('Chưa bắt đầu ghi. Để thử lại, chọn một tab hoặc cửa sổ rồi bấm Chia sẻ.',
@@ -76,31 +70,17 @@ export function Home({capture,book,voice,open,disabled,picker,choose}:{capture:C
             :t('Không thể bắt đầu ghi màn hình. Kiểm tra quyền chia sẻ màn hình của trình duyệt hoặc chọn nguồn khác.',
               'Screen recording couldn’t start. Check your browser’s screen sharing permissions or choose a different source.')}
         </p>}
-        <button disabled={disabled||!canShare()} aria-describedby={assisted?'lr-share-notice':undefined}
-          onClick={()=>start('tab')}><MonitorPlay/><div>
-          <b>{t('Quay một tab, cửa sổ hoặc toàn màn hình','Record a tab, window or entire screen')}</b>
-          <span>{assisted?t('Chọn tab hoặc cửa sổ để trợ lý theo dõi, hỏi bằng giọng nói và dựng nháp. Toàn màn hình chỉ ghi trên máy.',
-            'Share a tab or window for voice guidance and a live draft. Entire screen recordings stay on this device.'):
-            canShare()?t('Trình duyệt này chỉ hỗ trợ ghi trên máy.','This browser supports local recording only.'):
-            t('Trình duyệt chưa hỗ trợ. Hãy tải video hoặc dùng bảng mẫu.',
-            'Screen capture unavailable. Upload a video or use the sheet.')}</span></div><ChevronRight/></button>
-        {assisted&&<p id="lr-share-notice" className="lr-privacy"><SharingNotice/></p>}
-        <button disabled={disabled} onClick={()=>start('sheet')}><FileSpreadsheet/><div>
-          <b>{t('Làm trên bảng mẫu','Use the practice sheet')}</b>
-          <span>{t('Ghi từng thao tác đã áp dụng trong ATOMS. Mình sẽ hỏi khi cần làm rõ.',
-            'Record applied sheet steps in ATOMS. I’ll ask about unclear choices.')}</span></div><ChevronRight/></button>
-        {canShare()&&<label><input type="checkbox" checked={video} onChange={e=>record(e.target.checked)}/>
-          {t('Quay thêm video khi dùng bảng mẫu','Also capture video when using the practice sheet')}</label>}
-      </div>}
+      </div>
       <input type="file" hidden ref={input} accept="video/webm,video/mp4,.mp4,.webm" onChange={e=>file(e.target.files?.[0])}/>
     </div>
-    <p className="lr-privacy">{picker&&assisted?t('Chỉ dùng dữ liệu giả lập. Bạn có thể tắt chia sẻ và mic bất cứ lúc nào.',
-      'Use synthetic data only. You can stop sharing and turn off the mic at any time.'):
-      t('Chỉ dùng dữ liệu giả lập. Bạn chọn khung hình trước khi gửi bản ghi để phân tích.',
-      'Use synthetic data only. Choose frames before submitting the recording for analysis.')}</p>
-    {recorderWorkspaceEnabled&&!(picker&&focused)&&<><div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
+    <p className="lr-privacy" id="lr-share-notice">{t('Chỉ dùng dữ liệu giả lập.','Use synthetic data only.')}{' '}
+      {upload?t('Bạn chọn khung hình trước khi gửi bản ghi để phân tích.','Choose frames before submitting the recording for analysis.'):
+        !supported?t('Không thể ghi màn hình trên trình duyệt này. Hãy tải video lên.','Screen capture unavailable. Upload a video instead.'):
+        voice.screen.available?<><SharingNotice/> {t('Toàn màn hình chỉ ghi trên máy.','Entire screen recordings stay on this device.')}</>:
+        t('Trình duyệt này chỉ hỗ trợ ghi trên máy.','This browser supports local recording only.')}</p>
+    {recorderWorkspaceEnabled&&destination!=='capture'&&<><div className="lr-exhead"><h2>{t('Thử bằng video mẫu','Try a sample video')}</h2><span>{t('Không cần cấp quyền','No permission needed')}</span></div>
     <div className="lr-examples">
-      {examples.map(({id,title,icon:Icon})=><button disabled={disabled} key={id} onClick={()=>{open();void capture.sample(id)}}>
+      {examples.map(({id,title,icon:Icon})=><button disabled={disabled} key={id} onClick={()=>{go('record');void capture.sample(id)}}>
         <span className="lr-exicon"><Icon/></span><span><b>{t(title[0],title[1])}</b><small><FileVideo/> {t('Chỉ video','Video only')}</small></span><Play/></button>)}
     </div></>}
   </div>
@@ -136,7 +116,7 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
     LONG:t('Video dài hơn 2 phút. Hãy chọn đoạn ngắn hơn.','This clip exceeds 2 minutes. Choose a shorter one.'),
     SHORT:t('Đoạn ghi quá ngắn. Hãy làm mẫu rồi dừng ghi.','The clip is too short. Show a task before stopping.'),
     FORMAT:t('Chọn video MP4 hoặc WebM dưới 50 MB.','Choose an MP4 or WebM under 50 MB.'),
-    SAMPLE:t('Video mẫu chưa sẵn sàng. Bạn vẫn có thể mở bảng thực hành.','Sample video unavailable. Try the practice sheet.'),
+    SAMPLE:t('Video mẫu chưa sẵn sàng. Hãy tải video lên.','Sample video unavailable. Upload a video instead.'),
   }
   if(phase==='error')return <div className="lr-empty"><h2>{t('Chưa đọc được bản ghi','Could not read this clip')}</h2>
     <p role="alert">{errors[capture.error]??t('Kiểm tra định dạng video hoặc thử ghi lại.','Check the video format or try recording again.')}</p>

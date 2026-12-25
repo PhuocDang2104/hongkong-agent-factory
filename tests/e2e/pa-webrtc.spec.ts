@@ -246,7 +246,6 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     }
     await page.bringToFront()
     await page.goto(base+'/?view=recorder&lang=vi')
-    await tap(page,'Bắt đầu ghi')
     if(pilot)console.log('video codecs',await page.evaluate(()=>[...new Set(RTCRtpSender.getCapabilities('video')?.codecs.map(c=>c.mimeType))]))
     if(mode==='hybrid'){
       await expect(page.locator('#lr-share-notice')).toContainText('OpenAI')
@@ -254,11 +253,12 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
       expect(log.posts).toEqual([])
     }else{
       // Historical comparison builds have explicit choices for the legacy transports.
+      await tap(page,'Bắt đầu ghi')
       await page.getByRole('checkbox',{name:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/}).press('Space')
     }
     if(pilot)await shot(page,'rtc-picker')
     const activated=Date.now()
-    await tap(page,/Quay một tab/)
+    await tap(page,mode==='hybrid'?'Bắt đầu ghi':/Quay một tab/)
     await expect(page.locator('.lr-monitor')).toHaveAttribute('data-surface',windowMode?'window':'browser',{timeout:14000})
     await expect.poll(async()=>page.locator('.lr-voice').getAttribute('data-phase'),{timeout:32000})
       .toMatch(/^(listening|speech|talking)$/)
@@ -551,7 +551,6 @@ test('default parallel opt-in releases media on denial and browser stop without 
     const page=await context.newPage()
     const log=await probes(page)
     await page.goto(base+'/?view=recorder&lang=vi')
-    await tap(page,'Bắt đầu ghi')
     await expect(page.locator('#lr-share-notice')).toBeVisible()
     // Simulate one denied permission, then retry only after an explicit click.
     await page.evaluate(()=>{
@@ -562,7 +561,7 @@ test('default parallel opt-in releases media on denial and browser stop without 
         throw new DOMException('denied','NotAllowedError')
       }
     })
-    await tap(page,/Quay một tab/)
+    await tap(page,'Bắt đầu ghi')
     await expect(page.locator('.lr-voice-warning')).toContainText('Mic bị chặn',{timeout:16000})
     expect(log.posts).toEqual([])
     expect(log.control).toEqual([])
@@ -591,30 +590,24 @@ for(const locale of ['vi','en'])test('default parallel keyboard and consent '+lo
     const log=await probes(page)
     await page.goto(base+'/?view=recorder&lang='+locale)
     const vi=locale==='vi'
-    const open=()=>page.getByRole('button',{name:vi?'Bắt đầu ghi':'Start recording'}).press('Enter')
-    const capture=page.getByRole('button',{name:vi?/Quay một tab/:/Record a tab/})
-    const practice=page.getByRole('button',{name:vi?/Làm trên bảng mẫu/:/Use the practice sheet/})
+    const capture=page.getByRole('button',{name:vi?'Bắt đầu ghi':'Start recording'})
+    const upload=page.getByRole('button',{name:vi?'Tải video lên':'Upload video'})
     for(const [width,height] of [[1440,900],[390,844]]){
       await page.setViewportSize({width,height})
-      await open()
       await expect(capture).toBeEnabled()
-      await expect(practice).toBeEnabled()
+      await expect(upload).toBeEnabled()
       await expect(capture).toHaveAccessibleDescription(/OpenAI/)
-      await expect(page.locator('.lr-pick input[type=checkbox]')).toHaveCount(1)
-      await expect(page.getByRole('checkbox',{name:vi?/Quay thêm video/:/Also capture video/})).not.toBeChecked()
+      await expect(page.locator('.lr-home input[type=checkbox]')).toHaveCount(0)
+      await expect(page.locator('.lr-home')).not.toContainText(/practice sheet|bảng mẫu/i)
       await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d|chỉ mic|mic only/i)
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
       await capture.focus()
       await shot(page,'recorder-picker-'+locale+'-'+width)
-      await page.getByRole('button',{name:vi?'Đóng':'Close'}).press('Enter')
+      await page.keyboard.press('Tab')
+      await expect(upload).toBeFocused()
     }
     expect(log.posts).toEqual([])
     expect(log.control).toEqual([])
     expect(await page.evaluate(()=>(window as unknown as Lab).mic)).toBeUndefined()
-    await open()
-    await practice.press('Enter')
-    await expect(page.locator('.lr-voice')).toHaveAttribute('data-phase','off')
-    expect(log.posts).toEqual([])
-    await tap(page,vi?'Bỏ bản ghi':'Discard recording')
   }finally{await browser.close()}
 })

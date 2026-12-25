@@ -21,7 +21,6 @@
 .lr-watch-panel header,.lr-sent-note svg{color:#095f50}
 .lr-watch-panel.lr-combined{background:#eef4ff;border:1px solid #bdcef6}
 .lr-combined header{color:#1c4693}
-.lr-pick #lr-share-notice{margin:0 12px 4px 56px;color:var(--muted)}
 .lr-progress{padding:12px 14px;margin-top:12px;background:white;border-radius:9px;border:1px solid #cbd8ec}
 .lr-progress>div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .lr-progress>div span{margin-left:auto;font-size:13px;color:#8b4c09}
@@ -36,7 +35,6 @@
 .lr-watch-panel p{margin-top:8px;overflow-wrap:anywhere}
 .lr-watch-panel footer{border-top:1px solid #cfe9e5;margin-top:12px;padding-top:8px}
 .lr-app .lr-sent-note{flex-wrap:nowrap;margin:12px 0}
-@media(max-width:640px){.lr-pick #lr-share-notice{margin:0 4px}}
 .lr-voice-state b{font-size:13px;font-weight:630}
 .lr-voice-state small{display:block;color:var(--muted);font-size:12px;line-height:1.45}
 .lr-voice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}
@@ -210,7 +208,7 @@
   .lr-app .lr-header>div{height:58px;gap:8px}
   .lr-header>div,.lr-layout{width:calc(100% - 24px)}
   .lr-header b{font-size:14px}
-  .lr-app .lr-agents,.lr-app .lr-test{display:none}
+  .lr-app .lr-agents{display:none}
   .lr-app .lr-brand{gap:5px}
   .lr-app .lr-brand img{width:28px;height:28px;padding:4px}
   .lr-app .lr-header button{min-height:34px}
@@ -227,10 +225,6 @@
   .lr-exhead>span,.lr-examples small{display:none}
   .lr-app .lr-examples button{padding:9px;min-height:50px}
   .lr-exicon{width:32px;height:32px}
-  .lr-pick{padding:12px}
-  .lr-pick>button{padding:12px;gap:11px}
-  .lr-pick button b{font-size:14px}
-  .lr-pick button span{font-size:12px}
   .lr-links{gap:9px}
   .lr-bar .lr-choice{flex-wrap:wrap;justify-content:flex-start}
   .lr-bar .lr-choice select{max-width:100%}
