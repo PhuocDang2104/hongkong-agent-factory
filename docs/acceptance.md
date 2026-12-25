@@ -38,6 +38,10 @@
 - **Bản ứng dụng cuối.** `91d24d1` được CI chấp nhận ngày 25/12/2026 lúc 01:03 ICT. 109 bài API và 289 bài frontend đạt. Playwright công khai đạt 51, bỏ qua 1 bài chỉ dành cho triển khai nội bộ. Bộ kiểm tra Supplier Status Tracker đạt 50/50 ở cả logic và UI. Các bộ này có phần giao nhau, không cộng thành một tổng chung.
 - **Kiểm tra bổ sung.** Chạy lại hai kịch bản có mô hình thật trên phiên bản cuối, cả hai đạt. Ca cấu hình bổ sung xác nhận chỉ chạy thủ công, không hiển thị lịch hoặc tải gói nhập tay và mở được ô nhận dữ liệu từ chi tiết agent. Production và Studio Test cùng chạy cây `bf66829257dbefb8eb8bea3f8130d56ad279a4cb`. Sau đồng bộ, trang đăng nhập hai bên trả 200, workspace chưa đăng nhập trả 401. Các bài có gọi mô hình được chạy trên production trong sandbox tách biệt.
 
+## Lưới chấm workflow · 25/12/2026
+
+- Đổi màu chấm nền sáng từ `#a4a8b2` sang `#cccfd6` trên nền `#efeff2`. Đã đối chiếu thay đổi CSS và kiểm tra `git diff --check`. Kích thước, khoảng cách và màu chấm nền tối giữ nguyên. Chưa kiểm tra giao diện trên VM vì máy làm việc thiếu khóa máy chủ SSH đã xác minh.
+
 ## Lưới chấm workflow · Kiểm tra local 24/12/2026
 
 - Chrome hiển thị nền `#efeff2` trên Skills & tools và canvas. Lưới chấm dùng `#a4a8b2` ở chế độ sáng. Chế độ tối giữ nền `#060606` và màu chấm `#323238`.
