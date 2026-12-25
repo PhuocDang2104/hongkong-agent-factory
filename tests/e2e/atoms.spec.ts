@@ -143,6 +143,34 @@ test('Factory loading on a small dark screen respects reduced motion and offers 
   }
 })
 
+test('Public sign-in keeps the button busy until the destination takes over the loader', async ({ page }) => {
+  test.skip(privateBuild, 'Public sign-in')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/login')
+  const submit = button(page, 'Sign in')
+  await expect(submit).toBeEnabled()
+  await page.route('**/api/v1/studio/login', route => route.fulfill({ status: 401 }), { times: 1 })
+  await submit.press('Enter')
+  await expect(page.locator('#password')).toBeFocused()
+  await expect(submit).toBeEnabled()
+  await expect(submit).not.toHaveAttribute('aria-busy', 'true')
+
+  // Inspect the outgoing document at the handoff, even on a fast connection.
+  await submit.evaluate(button => {
+    window.addEventListener('pagehide', () => {
+      sessionStorage.setItem('sign-in-handoff', JSON.stringify({
+        disabled: button.matches(':disabled'),
+        busy: button.getAttribute('aria-busy'),
+        loader: !!document.querySelector('dialog.factory-loader[open]'),
+      }))
+    }, { once: true })
+  })
+  await submit.click()
+  await expect(page.getByRole('progressbar', { name: 'Opening Factory' })).toBeVisible()
+  const handoff = await page.evaluate(() => sessionStorage.getItem('sign-in-handoff'))
+  expect(JSON.parse(handoff!)).toEqual({ disabled: true, busy: 'true', loader: false })
+})
+
 test('Factory loading leaves retry accessible after sign-in on a failed model download', async ({ page }) => {
   test.skip(privateBuild, 'Public sign-in')
   await page.route('**/district/studio.glb', route => route.abort())
@@ -153,7 +181,7 @@ test('Factory loading leaves retry accessible after sign-in on a failed model do
   await expect(page.locator('.rail .account-face')).toHaveText('MA')
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
   await page.goBack()
-  await expect(button(page, 'Sign in')).toBeVisible()
+  await expect(button(page, 'Sign in')).toBeEnabled()
   await expect(page.locator('dialog.factory-loader[open]')).toHaveCount(0)
 })
 

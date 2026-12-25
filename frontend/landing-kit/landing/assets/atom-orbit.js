@@ -4,6 +4,7 @@
   const canvas = document.getElementById('atom-orbit');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  const submit = document.querySelector('#sign-in [type="submit"]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const {sin, cos, PI} = Math;
   let seed = 1959;
@@ -139,8 +140,15 @@
     nucleus(time);
     for (const ring of turns) arc(ring, 1, time);
   }
+  let paused = 0;
   function loop(now) {
-    if (now - last >= 1000 / 32) {draw(now); last = now;}
+    if (now - last >= 1000 / 32) {
+      // Float the last frame with CSS during sign-in. Keep the orbit clock
+      // still too, so a rejected attempt resumes without skipping ahead.
+      if (submit?.disabled) paused += now - last;
+      else draw(now - paused);
+      last = now;
+    }
     raf = requestAnimationFrame(loop);
   }
   function reset() {
@@ -149,7 +157,8 @@
     const size = canvas.clientWidth;
     compact = size < 250;
     canvas.width = canvas.height = Math.round(size * Math.min(devicePixelRatio * 1.3, 2.4));
-    draw(performance.now());
+    last = performance.now();
+    draw(last - paused);
     if (!reduced.matches) raf = requestAnimationFrame(loop);
   }
   window.addEventListener('pointermove', event => {

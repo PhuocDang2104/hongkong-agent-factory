@@ -1,13 +1,14 @@
 import '@fontsource/google-sans/500.css'
 import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
-import { demo, demoErrors, enterDemo } from '../src/features/studio/DemoAccount'
+import { arrivalLink, demo, demoErrors, enterDemo } from '../src/features/studio/DemoAccount'
 import { setupGoogle, type Notice } from './google'
 
 export function setupLogin() {
   const form = document.querySelector<HTMLFormElement>('#sign-in')!
   const username = form.querySelector<HTMLInputElement>('#username')!
   const password = form.querySelector<HTMLInputElement>('#password')!
+  const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!
   const reveal = form.querySelector<HTMLButtonElement>('#reveal')!
   const alert = form.querySelector<HTMLElement>('#sign-error')!
   const home = document.querySelector<HTMLAnchorElement>('.home-link')!
@@ -68,6 +69,11 @@ export function setupLogin() {
 
   username.defaultValue = account
   password.defaultValue = demo.password
+  // Warm only the next screen's assets. Neither request gates sign-in.
+  if (arrivalLink(false).includes('view=mirror-setup'))
+    void import('../src/features/studio/mirror/Setup').catch(() => {})
+  else
+    void document.fonts.load('400 50px "ATOMS Grotesk"', 'ATOMS').catch(() => {})
   setLanguage(new URLSearchParams(location.search).get('lang'))
   for (const button of choices) button.addEventListener('click', () => {
     setLanguage(button.dataset.lang!)
@@ -78,20 +84,29 @@ export function setupLogin() {
   drawGoogle = setupGoogle(form, () => language, report)
   reveal.addEventListener('click', () => showPassword(password.type !== 'text'))
   form.addEventListener('input', clearError)
+  function resetSubmit() {
+    submit.disabled = false
+    submit.removeAttribute('aria-busy')
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) resetSubmit()
+  })
   form.addEventListener('submit', async event => {
     event.preventDefault()
-    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!
     if (submit.disabled) return
     const user = username.value, key = password.value
+    clearError()
     submit.disabled = true
+    submit.setAttribute('aria-busy', 'true')
     try {
       // The standalone preview has only local fixtures. enterDemo validates the demo credentials.
       if (import.meta.env.MODE === 'standalone' || await signIn(user, key)) error = enterDemo(user, key)
       else error = { ...demoErrors.invalid, field: 'password' }
     } catch {
       error = {en:'Cannot reach Studio. Please try again.', vi:'Không kết nối được Studio. Vui lòng thử lại.'}
-    } finally { submit.disabled = false }
+    }
     if (!error) return
+    resetSubmit()
     alert.hidden = false
     alert.textContent = error[language]
     if (error.field) {

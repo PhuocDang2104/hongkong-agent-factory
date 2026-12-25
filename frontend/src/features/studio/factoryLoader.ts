@@ -1,4 +1,4 @@
-import mark from '../../../landing-kit/landing/assets/mark.svg'
+import mark from '../../../landing-kit/landing/assets/mark.svg?inline'
 import './factory-loader.css'
 
 // Login and the workspace are separate documents. Keep the splash outside React

@@ -46,7 +46,9 @@ export function openFactory(username: string, google?: string): DemoError | unde
   } catch { return demoErrors.storage }
   rememberSession(username, google)
   const destination = arrivalLink(document.documentElement.lang === 'vi')
-  if (privateWorkspace || destination.includes('intro=1')) showFactoryLoader()
+  // Public sign-in keeps its busy button until navigation commits. Only the
+  // destination starts the progress bar so it cannot rewind between documents.
+  if (privateWorkspace) showFactoryLoader()
   location.assign(destination)
 }
 export async function endDemo() {

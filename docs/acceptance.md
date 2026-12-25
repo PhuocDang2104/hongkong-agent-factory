@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Chuyển từ Sign in sang Agents · 25/12/2026
+
+- Trên bản công khai tại `vnpt-agent-factory.34-87-189-25.sslip.io`, chiều rộng chữ ATOMS trên màn tải đổi từ 161,9 lên 172 px. Khi mô phỏng mạng chậm trên Chrome, thanh tiến trình ở trang đăng nhập đã chạy được 28,1 px rồi bắt đầu lại từ 0 ở trang Agents.
+- Bản sửa giữ nút đăng nhập ở trạng thái chờ đến khi chuyển trang. Hiệu ứng nguyên tử dùng khung hình gần nhất trong lúc chờ và tiếp tục nếu đăng nhập thất bại. Trang Agents mở thanh tiến trình một lần. Ở 1654 × 905, cả hai lượt thử mạng nhanh và chậm đều giữ chữ ATOMS rộng 172 px, không ghi nhận thanh tải chạy lùi hoặc khung trống giữa hai trang. Lần đầu vào hướng dẫn Mirror trên Chrome, tải trước tài nguyên giảm thời gian trang mới chưa có nội dung xuống khoảng 11 ms trong lượt đo, vẫn ghi nhận một khung trống.
+- Kiểm tra local với dữ liệu và phản hồi API mô phỏng, gồm tiếng Việt và tiếng Anh, chuột và Enter, màn hình rộng 320 và 390 px, giảm chuyển động, sai mật khẩu, Back, lỗi mô hình 3D, hướng dẫn Mirror và hoạt cảnh vào tầng Agents. TypeScript, bản dựng công khai, ESLint các tệp đã sửa, 351 kiểm thử frontend và 6 tình huống Playwright đều đạt.
+
 ## Robot giãy khi được bế trong văn phòng 3D · 25/12/2026
 
 - Khi kéo robot hoặc nhãn tên, robot đạp luân phiên hai chân, vung tay và nghiêng đầu. Giữ con trỏ đứng yên, robot nghỉ ngắn rồi giãy tiếp. Các dấu chuyển bàn sát robot mờ đi để không che tay chân.
