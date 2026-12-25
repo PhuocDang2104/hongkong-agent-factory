@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, CheckCircle2, ChevronRight, Download, FileSpreadsheet, X } from 'lucide-react'
-import { checks, type Rank } from './ranking'
+import { checks, coachingExample, type Rank } from './ranking'
 import { useLanguage } from './language'
 import { account } from './shared'
 import './rank-sheet.css'
@@ -35,11 +35,11 @@ function AudioClip({id}:{id:string}) {
     :<audio controls preload="metadata" aria-label={id} src={url||undefined}/>
 }
 
-function download(rows:Rank[]) {
+function download(rows:Rank[],vi:boolean) {
   const values=rows.map((row,i)=>[i+1,row.name,row.score,...(row.type==='call'?
-    [row.topic,row.tone,row.summary,...row.flags.split('')]:
-    [row.mentions.length,row.mentions.map(m=>m.summary).join(' / '),row.mentions.map(m=>location.origin+m.path).join(' ')])])
-  const headings=rows[0].type==='call'?['Call','Score','Topic','Sentiment','Summary',...checks.map(c=>c.name)]:['Supplier','Score','Posts','Summary','Sources']
+    [row.topic,row.tone,row.summary,...row.flags.split(''),coachingExample(row.flags,vi)??'']:
+    [row.mentions.length,row.mentions.map(m=>m.tone).join(' / '),row.mentions.map(m=>m.summary).join(' / '),row.mentions.map(m=>location.origin+m.path).join(' ')])])
+  const headings=rows[0].type==='call'?['Call','Score','Topic','Sentiment','Summary',...checks.map(c=>c.name),'Practice example']:['Supplier','Score','Posts','Sentiments','Summary','Sources']
   const csv=[['Rank',...headings],...values].map(cols=>cols.map(value=>{
     const cell=String(value)
     return '"'+(/^[\s]*[=+@-]/.test(cell)?"'":"")+cell.replaceAll('"','""')+'"'
@@ -57,14 +57,21 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
   const selected=rows[active]
   const calls=selected.type==='call'
   const sentiment=(v:string)=>vi?v:v==='Tiêu cực'?'Negative':v==='Tích cực'?'Positive':'Neutral'
+  function toneBadge(row:Rank) {
+    const values = row.type==='call' ? [row.tone] : row.mentions.map(m=>m.tone)
+    const positive=values.includes('Tích cực'), negative=values.includes('Tiêu cực')
+    const tone = positive && negative ? 'mixed' : positive ? 'positive' : negative ? 'negative' : 'neutral'
+    const label = tone==='mixed' ? t('Trái chiều','Mixed') : sentiment(positive?'Tích cực':negative?'Tiêu cực':'Trung lập')
+    return <span className={'rank-tone '+tone}>{label}</span>
+  }
   const misses=checks.map((check,i)=>({check,count:rows.filter(r=>r.type==='call'&&r.flags[i]==='0').length})).sort((a,b)=>b.count-a.count)[0]
   const negative=rows.filter(r=>r.type==='supplier' && r.mentions.some(m=>m.tone==='Tiêu cực')).length
   const label=calls?t('Cuộc gọi','Call'):t('Nhà cung cấp','Supplier')
-  return <CanvasWindow title={title} close={close} actions={<button onClick={()=>download(rows)}><Download/> CSV</button>}>
+  return <CanvasWindow title={title} close={close} actions={<button onClick={()=>download(rows,vi)}><Download/> CSV</button>}>
     <div className="rank-meta">
       <b>{rows.length} {calls?t('cuộc gọi','calls'):t('nhà cung cấp','suppliers')}</b>
       <span>{new Date(at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short'})}</span>
-      <span>{calls?t('Kho âm thanh · SmartVoice mô phỏng','Audio library · SmartVoice preview'):provenance.split(' · Workflow')[0]+t(' · Bài đăng mô phỏng',' · Sample posts')}</span>
+      <span>{calls?t('Kho âm thanh · SmartVoice mô phỏng','Audio library · SmartVoice preview'):provenance.split(' · Workflow')[0].replace('cached', t('bộ nhớ đệm','cached')).replace('Sample board',t('Nguồn dự phòng','Sample board'))+t(' · Bài đăng mô phỏng',' · Sample posts')}</span>
     </div>
     <div className="rank-body">
       <div className="rank-table">
@@ -75,7 +82,7 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
             <td><button aria-pressed={i===active} onClick={()=>pick(i)}>{row.name}</button>
               <small>{row.type==='call'?row.topic:[...new Set(row.mentions.map(m=>m.platform))].join(' · ')}</small></td>
             <td><strong>{row.score}</strong><meter value={row.score} min="0" max="100"/></td>
-            <td>{row.type==='call'?sentiment(row.tone):row.mentions.length}</td>
+            <td>{row.type==='supplier' && <span className="rank-volume">{row.mentions.length}</span>}{toneBadge(row)}</td>
             <td><ChevronRight/></td>
           </tr>)}</tbody>
         </table>
@@ -91,6 +98,8 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
             {selected.flags[i]==='1'?<CheckCircle2/>:<ChevronRight/>}
             {selected.flags[i]==='1'?(vi?check.vi:check.name):(vi?check.vn:check.tip)}
           </div>)}
+          {selected.flags.includes('0')&&<div className="rank-practice"><b>{t('Thử cách nói này','Try saying')}</b>
+            <p>“{coachingExample(selected.flags,vi)}”</p></div>}
           {selected.score===100&&<p>{t('Hãy tiếp tục xác nhận thời gian và bước xử lý với người gọi.','Keep confirming your next action and deadline with the caller.')}</p>}
         </>:<>
           {selected.mentions.some(m=>m.tone==='Tiêu cực')&&<p className="rank-verify">{t('Kiểm tra phản ánh với hồ sơ gốc.','Verify the reported issue against the supplier file.')}</p>}

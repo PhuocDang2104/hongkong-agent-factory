@@ -91,6 +91,7 @@ function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const feed=skill==='apify'?platform(text&&Object.hasOwn(platforms,text)?text:undefined):undefined
   const name = label ? builtInLabel(label, vi && !data.recipe) : skillName(skill, vi)
   const hint = feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
+    :text==='@calls'&&skill==='sentiment'?t('Lời thoại → Cảm xúc','Transcript → Tone')
     :text==='@rubric'?t('4 tiêu chí','4 criteria'):text==='@pulse'?t('Điểm cảm xúc','Sentiment score')
     :text==='@call-rank'?t('Thang điểm 100','Score out of 100'):channelSkill(skill) ? data.channel + t(' · Xem trước', ' · Preview')
     : skill === 'filter' || skill === 'limit' ? text : nodeHint(skill, vi)
@@ -766,7 +767,13 @@ function Editor({
                       <Glyph skill={current.data.skill} />
                       {title(current)}
                     </h2>
-                    <p>{current.data.recipe ? describeRecipe(current.data.recipe, vi) : isVnpt(current.data.skill)
+                    <p>{current.data.skill==='apify' ? t('Chọn nguồn bài đăng cho bước này.', 'Select a feed for this step.')
+                      : current.data.text==='@pulse' ? t('Ghép tóm tắt và cảm xúc theo bài đăng, rồi tính điểm từng nhà cung cấp.', 'Match summaries and sentiment by post, then score each supplier.')
+                      : current.data.text==='@call-rank' ? t('Cộng điểm theo bốn tiêu chí, ghép tóm tắt và cảm xúc theo mã cuộc gọi.', 'Score the four checks and match summaries and tone by call ID.')
+                      : current.data.text==='@rubric' ? t('Kiểm tra việc ghi nhận, nhận trách nhiệm, hẹn giờ và xác nhận.', 'Check acknowledgement, ownership, deadline and confirmation.')
+                      : current.data.text==='@library' ? t('Đọc các bản ghi thuộc tài khoản của bạn.', 'Read the recordings assigned to your account.')
+                      : current.data.text==='@calls' && current.data.skill==='sentiment' ? t('Gắn nhãn cảm xúc cho từng bản chép lời.', 'Label the tone of each call transcript.')
+                      : current.data.recipe ? describeRecipe(current.data.recipe, vi) : isVnpt(current.data.skill)
                       ? skillSummary(current.data.skill, vi) : nodeHint(current.data.skill, vi)}</p>
                     {isVnpt(current.data.skill) && <p>{t('Xem trước trên máy · Không tải tệp lên hay gửi tin', 'Local preview · No upload or delivery')}</p>}
                     {channelSkill(current.data.skill) && (
@@ -779,7 +786,7 @@ function Editor({
                     )}
                     {current.data.skill==='apify' && <>
                       <label>{t('Nền tảng','Platform')}
-                        <select disabled={blocked} value={current.data.text||'board'} onChange={e=>changeText(e.target.value)}>
+                        <select aria-label={t('Nền tảng','Platform')} disabled={blocked} value={current.data.text||'board'} onChange={e=>changeText(e.target.value)}>
                           {Object.entries(platforms).filter(([value])=>value!=='board'||!graph.nodes.some(n=>n.data.text==='@pulse')).map(([id,label])=><option key={id} value={id}>{label}</option>)}
                         </select>
                       </label>

@@ -29,6 +29,13 @@ dialog.rank-window{margin:auto;border:1px solid #d8e2f0;border-radius:20px;paddi
 .rank-table meter{display:block;width:64px;height:10px;accent-color:#2754ff}
 .rank-table meter::-webkit-meter-optimum-value{background:#2754ff}
 .rank-evidence{padding:22px 24px;background:#fafcff;border-left:1px solid #dde6f4;animation:rank-rise .2s ease-out}
+.rank-tone{display:inline-block;color:#506584;background:#edf1f8;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.rank-tone.positive{color:#04684e;background:#d9f8ec}
+.rank-tone.negative{color:#a22436;background:#ffeaee}
+.rank-tone.mixed{color:#8d5104;background:#fff1d6}
+.rank-volume{margin-right:10px}
+.rank-practice{padding:12px 14px;border-radius:12px;margin-top:12px;color:#113d94;background:#eaf1ff}
+.rank-evidence .rank-practice p{margin:5px 0 0}
 .rank-evidence audio{width:100%;height:40px}
 .rank-evidence h2{font-size:22px;margin:6px 0 14px}
 .rank-evidence h3{font-size:15px;margin:16px 0 8px}
@@ -50,6 +57,8 @@ dialog.rank-window{margin:auto;border:1px solid #d8e2f0;border-radius:20px;paddi
   .rank-table{flex:none;max-height:32dvh}
   .rank-table td,.rank-table th{padding:8px;font-size:12px}
   .rank-table meter{width:36px}
+  .rank-tone{font-size:11px;padding:2px 5px}
+  .rank-volume{display:block}
   .rank-window :is(header,footer,.rank-meta){padding:10px 14px;gap:6px}
   .rank-window header{font-size:15px}
   .rank-window footer{font-size:12px}

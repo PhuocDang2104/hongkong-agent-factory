@@ -43,7 +43,10 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
       await expect(p.locator('.canvas-artifact')).toBeVisible({timeout:20000})
       await expect(p.locator('.flow-side')).toHaveCount(0)
       await expect(p.locator('.flow-run')).toBeEnabled()
-      if(!i)await shot(p,calls?'voice-canvas':'pulse-canvas')
+      if(!i){
+        await p.locator('.canvas-artifact').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished))})
+        await shot(p,calls?'voice-canvas':'pulse-canvas')
+      }
       await p.locator('.canvas-artifact').click()
       const sheet=p.locator('dialog.rank-window')
       await expect(sheet).toBeVisible()
@@ -51,19 +54,26 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
       if(calls){
         await sheet.getByText('SR-120',{exact:true}).click()
         await expect(sheet.locator('.rank-evidence')).toContainText('Please wait')
+        await expect(sheet.locator('.rank-practice')).toContainText('understand')
         if(live)await expect.poll(()=>sheet.locator('audio').evaluate((a:HTMLAudioElement)=>a.duration)).toBeGreaterThan(1)
       }else{
+        await expect(sheet.locator('.rank-tone.mixed')).toHaveCount(1)
         await sheet.getByText('West Circuit',{exact:true}).first().click()
         await expect(sheet.locator('.rank-evidence a')).toHaveCount(2)
         await expect(sheet.locator('.rank-evidence a').first()).toHaveAttribute('href','/tenders.html#post-1')
       }
-      await shot(p,calls?'calls':'tenders')
+      if(!i){
+        const download=p.waitForEvent('download')
+        await sheet.getByRole('button',{name:'CSV'}).click()
+        expect((await download).suggestedFilename()).toBe(calls?'call-ranking.csv':'supplier-ranking.csv')
+        await shot(p,calls?'calls':'tenders')
+      }
       await p.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
       if(!calls&&!i){
         const node=p.locator('.react-flow__node[data-id="feed-b"]')
         await node.click({button:'right'})
-        const platform=p.getByLabel('Platform',{exact:true})
+        const platform=p.getByRole('combobox',{name:'Platform',exact:true})
         await expect(platform).toHaveValue('facebook')
         await platform.selectOption('x')
         await expect(node.locator('.skill-caption small')).toHaveText('X')
@@ -84,6 +94,27 @@ test('Directory runs, repeats and opens a tracker preview without auto-approval'
   await shot(p,'review')
 })
 
+test('Query changes one Apify input in proactive mode without affecting the other branches',async({page:p})=>{
+  test.skip(!live,'Requires metered PA access')
+  test.setTimeout(85000)
+  await card(p,'Supplier Pulse').locator('.tool-info').click()
+  await p.locator('.flow-chat-toggle').click()
+  const query=p.locator('textarea:visible').last()
+  await expect(p.locator('.canvas-coach [role=switch]')).toHaveCount(0)
+  const question=p.waitForResponse(r=>r.url().endsWith('/studio/assist')&&r.request().postDataJSON().mode==='ask',{timeout:40000})
+  await query.fill('Please change the Apify Facebook input to LinkedIn. Keep the other two inputs as they are.')
+  await query.press('Enter')
+  const response=await question
+  expect(response.ok()).toBeTruthy()
+  expect(response.request().postDataJSON().proactive).toBe(true)
+  const target=p.locator('[data-id=feed-b] .skill-caption small')
+  const apply=p.locator('.coach-card').filter({hasText:/LinkedIn/i}).getByRole('button',{name:'Apply',exact:true})
+  await expect(target.filter({hasText:'LinkedIn'}).or(apply).first()).toBeVisible({timeout:15000})
+  if(await apply.isVisible())await apply.click()
+  await expect(target).toHaveText('LinkedIn',{timeout:14000})
+  await expect(p.locator('[data-id=apify] .skill-caption small')).toHaveText('X')
+  await expect(p.locator('[data-id=feed-c] .skill-caption small')).toHaveText('LinkedIn')
+})
 test('Mobile Vietnamese layout and 3D without shortcuts',async({page:p})=>{
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.setViewportSize({width:390,height:844})

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { compileEdits, type Edit } from '../src/features/studio/canvasEdits'
-import { selectFeed, readRank, rankRows, recordingLines } from '../src/features/studio/ranking'
+import { selectFeed, readRank, rankRows, recordingLines, coachingExample } from '../src/features/studio/ranking'
 import { block, wire, evaluate, requireApproval, checkGraph } from '../src/features/studio/pipeline'
 import { procurementWorkflow } from '../src/features/studio/procurementWorkflows'
 import { tenderLines, type Notice } from '../src/features/studio/tenderBoard'
@@ -90,6 +90,12 @@ const clips=recordingLines([
   {reference:'SR-118',topic:'Switch',transcript:'The test failed. I understand. I will call by noon. Does that work?',playable:true},
   {reference:'SR-120',topic:'Repair',transcript:'Good. Please wait.',playable:false},
 ])
+it('suggests the first concrete missed step, with no corrective script for complete calls',()=>{
+  expect(coachingExample('1111',false)).toBeUndefined()
+  expect(coachingExample('0101',false)).toContain('understand')
+  expect(coachingExample('1100',true)).toContain('15 giờ')
+  expect(coachingExample('1110',false)).toContain('next step')
+})
 it('scores handling independently from sentiment and keeps call identities across all branches',()=>{
   expect(checkGraph(calls)).toHaveLength(8)
   const result=evaluate(calls,[],undefined,[],[],clips)

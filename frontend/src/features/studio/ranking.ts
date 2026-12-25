@@ -45,6 +45,16 @@ export const checks = [
   {name:'Confirmation',vi:'Xác nhận',test:/\b(is that correct|does that work)\?/i,
     tip:'Ask the caller to confirm the next step.',vn:'Hỏi lại xem người gọi có đồng ý với bước tiếp theo.'},
 ]
+// Coach the first missed step with an example, never a promise made on behalf of the user.
+const practice = [
+  ['Tôi hiểu sự chậm trễ này ảnh hưởng đến công việc của anh/chị.', 'I understand how this delay affects your work.'],
+  ['Tôi sẽ kiểm tra hồ sơ và trực tiếp báo lại cho anh/chị.', 'I will check the case and follow up with you myself.'],
+  ['Tôi sẽ cập nhật tiến độ trước 15 giờ hôm nay.', 'I will update you by 3 PM today.'],
+  ['Thời gian và bước tiếp theo như vậy có phù hợp với anh/chị không?', 'Does that time and next step work for you?'],
+]
+export function coachingExample(flags:string, vi:boolean) {
+  return practice[flags.indexOf('0')]?.[vi?0:1]
+}
 export function scoreCalls(rows:string[]) {
   return rows.map(row=>{
     const match=call.exec(row)
