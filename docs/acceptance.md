@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026
+
+- Dock trên laptop hiển thị Outlook, OneDrive, Teams, Excel và Word cùng ATOMS. Thẻ ứng dụng dùng PowerPoint, thẻ hoạt động dùng Outlook. Gợi ý trên laptop và sơ đồ workflow cùng hiển thị Outlook, Excel và Teams. ATOMS vẫn ở bước phê duyệt.
+- Đã xem bản HTML độc lập trên Chrome với chế độ giảm chuyển động, tiếng Anh và tiếng Việt ở 1440 × 832, 390 × 844 và 320 × 690. Đã hạ hai thẻ nổi trên màn hình dọc để lộ toàn bộ Dock. Đã thử sửa yêu cầu bằng Enter, đổi lịch, tắt phê duyệt bằng phím cách và đổi ngôn ngữ. Nội dung và lựa chọn đều được giữ lại.
+- Chưa chạy bản tích hợp trên máy chủ dự án hoặc triển khai thay đổi này.
+
 ## Skill Recorder trong Studio · Kiểm tra trước phát hành 25/12/2026
 
 - **Ghi thao tác** và **Agent web** dùng một cột. Đã bỏ video mẫu, hai tab **Việc lặp lại** và **Nguồn và skill**, khung chat bên cạnh và hai liên kết thực hành cuối trang. Bản thử nghiệm độc lập giữ các công cụ này. Bản nháp và bước duyệt quy trình vẫn có phần chat.

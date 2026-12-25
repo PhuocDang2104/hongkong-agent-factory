@@ -121,7 +121,7 @@ function setTask(value){
  taskText=value;
  requestBubble.textContent=value||copy('I want to automate this task.','Tôi muốn tự động hóa việc này.');
  requestBubble.title=value;
- const node=$('.node[data-icon="task"] span:last-of-type:not(.app-icon)');
+ const node=$('#workflow-task');
  node.lastChild.textContent=taskText||copy('Run your steps','Làm theo hướng dẫn');
  node.title=taskText;
  node.classList.toggle('user-task',!!taskText);

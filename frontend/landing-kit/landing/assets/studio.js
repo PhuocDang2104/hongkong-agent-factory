@@ -84,7 +84,7 @@ export function createStudio(canvas,drawAppIcon){
  function dock(){
    c.save();c.shadowColor='#24366a44';c.shadowOffsetY=4;c.shadowBlur=14;
    rect(469,868,662,96,25,'#ecf2ff90','#ffffff75');c.restore();
-   ['finder','calendar','drive','gmail','atoms','sheets','docs','trash'].forEach((key,i)=>{
+   ['finder','outlook','onedrive','teams','atoms','excel','word','trash'].forEach((key,i)=>{
       const x=487+i*79+(i===7?11:0);
       c.save();c.translate(x,881);
       c.shadowColor='#0923614a';c.shadowOffsetY=3;c.shadowBlur=5;
