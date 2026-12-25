@@ -24,12 +24,12 @@ export function DemoComplete({row,href,close}:{row:Row;href:string;close:()=>voi
       `The agent recorded ${row.invoice} with a difference of ${signed(row.delta)} VND. Open Canvas to inspect each step, or stay here to explore the workbook.`)}/>
 }
 
-export function Completion({title,body,href,close}:{title:string;body:string;href:string;close:()=>void}){
+export function Completion({title,body,href,close,label}:{title:string;body:string;href:string;close:()=>void;label?:string}){
   const {t}=useLanguage()
   const modal=useIntroDialog()
   return <dialog ref={modal} className="wk-intro wk-handoff wk-complete" aria-labelledby="complete-title"
     aria-describedby="complete-note" onCancel={close}>
-    <div className="demo-speaker"><Pip motion="idle"/>{t('Demo đã hoàn tất','Demo complete')}</div>
+    <div className="demo-speaker"><Pip motion="idle"/>{label??t('Demo đã hoàn tất','Demo complete')}</div>
     <h1 id="complete-title">{title}</h1>
     <p id="complete-note">{body}</p>
     <div className="agent-start">

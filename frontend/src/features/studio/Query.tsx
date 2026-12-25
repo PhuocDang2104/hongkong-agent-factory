@@ -1,3 +1,4 @@
+import { QueryComposer } from './QueryComposer'
 import { useCanvasCoach } from './CanvasCoach'
 import { systemCopy } from './systemCopy'
 import { sessionTitle, sessionRequest, sessionMessage } from './presets'
@@ -7,7 +8,6 @@ import {
   Download,
   Bot,
   FileCode2,
-  ArrowUp,
   ArrowUpRight,
   Check,
   ChevronRight,
@@ -397,39 +397,10 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
             </div>
           )}
           <div className="compose-area">
-            <form
-              className="compose"
-              onSubmit={(e) => {
-                e.preventDefault()
-                submit()
-              }}
-            >
-              <textarea
-                ref={input}
-                aria-label={t('Nhắn cho Query', 'Message Query')}
-                rows={3}
-                maxLength={700}
-                value={draft}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault()
-                    submit()
-                  }
-                }}
-                onChange={(e) => write(e.target.value)}
-                placeholder={
-                  blank ? t('Mô tả việc bạn muốn tự động hóa…', 'Describe your automation…')
-                    : t('Bạn muốn hỏi hay thay đổi điều gì?', 'Ask about this workflow or request a change…')
-                }
-              />
-              <div className="row query-inputs">
-                {coach.controls}
-                <LiveButton start={() => voice(true)} disabled={busy} />
-                <button className="send" aria-label={t('Gửi tin nhắn', 'Send message')} disabled={!draft.trim() || busy}>
-                  <ArrowUp />
-                </button>
-              </div>
-            </form>
+            <QueryComposer input={input} draft={draft} write={write} submit={submit} busy={busy} blank={blank}>
+              {coach.controls}
+              <LiveButton start={() => voice(true)} disabled={busy} />
+            </QueryComposer>
             {!work.saved && <small role="status">
               {t('Không thể lưu. Dữ liệu chỉ có trong tab này.', 'Storage unavailable · This tab only')}
             </small>}

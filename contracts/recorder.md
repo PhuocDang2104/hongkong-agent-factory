@@ -21,10 +21,16 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 * The read-only sources endpoint uses the existing synthetic procurement edition. A preview
   in a new room is an explicit invocation of the Studio tracker service. Each session owns
   its own bounded rooms. Bind every subsequent command to the run, revision and mutation ID.
-  Use the same completion dialog as invoices. View Canvas opens the eleven-node workflow,
-  while Keep exploring unlocks the workbook with both verified rows. From Results the
-  viewer can challenge the agent with another sample. Only Approve & run releases
-  the exact preview.
+  The first preview is a nine-node workflow ending at Status sheet. No outgoing mail
+  branch, approvals or drafts exist at this point. Keep exploring unlocks the sheet.
+  From Results the viewer can challenge the agent with another sample.
+  View Canvas opens the Studio supplier graph and demonstrates a second authoring
+  method. A sample user opens Workflow Assistant and types a request in Query. A viewer
+  can pause or take over. Only a recognized request for follow-up can issue an extend
+  command, which replaces the current preview with a new run ID. The server accepts
+  only the reminder age (0-365 days) and fixes review of the sheet and each draft.
+  No prompt, generated explanation or replay click may approve or dispatch a message.
+  Only Approve & run releases the exact extended preview.
   Review must cover all rows regardless of the active filter. Confirm & draft opens the second
   review with eligible drafts only. Approval and internal Send are distinct. No external calls
   to Teams, SAP, Gmail or customer services. Schedule settings describe the example, not a

@@ -45,9 +45,8 @@ export function walkthrough(row:CaseRow,actions:readonly Action[],agent:boolean,
       'The assessment and owner are recorded with links to the source records.'),2800],
     save:[ready?t('Hợp đồng đã chốt, Risk đã duyệt và nhà cung cấp còn hoạt động. '+id+' đủ điều kiện trình ký.',
       'The terms are final, Risk has cleared the agreement and the supplier is active. '+id+' is ready to sign.'):
-      row.eligible?t(id+' chưa thể trình ký. Hồ sơ đã chờ '+days+' ngày nên cần nhắc '+ownerName+' cập nhật tiến độ.',
-        id+' cannot go for signature yet. After '+days+' days, a reminder is due for '+ownerName+'.'):
-        t(id+' · '+status+'. Hồ sơ chưa đến hạn nhắc.',id+' · '+status+'. A reminder is not due yet.'),4200],
+      t(id+' chưa thể trình ký. Bảng ghi trạng thái “'+status+'” và người phụ trách là '+ownerName+'.',
+        id+' is not ready for signature. The sheet records “'+status+'” with '+ownerName+' as the owner.'),4200],
   }
   const cues:Cue[]=[]
   let app:Tool='teams',detail=false

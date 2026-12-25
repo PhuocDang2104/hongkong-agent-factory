@@ -4,7 +4,7 @@ import {request} from '../flow'
 import type {DemoSession} from './types'
 
 type Action='preview'|'run'|'review'|'approve'|'reject'|'send'
-type Operation={action:Action;id?:string;body?:string}
+type Operation={action:Action;id?:string;body?:string}|{action:'extend';reminderDays:number}
 
 export function useTracker(){
   const {language,t}=useLanguage()

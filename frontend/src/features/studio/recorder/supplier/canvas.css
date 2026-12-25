@@ -1,34 +1,66 @@
-.sr-canvas{height:100%;display:flex;flex-direction:column;overflow:auto;--wash:#f4f5f8;background:#fff}
-.sr-canvas :is(header,footer),.sr-plan,.sr-inspect,.sr-canvas ol li{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #e6e7ed}
-.sr-canvas :is(header,footer) b{font-size:16px;letter-spacing:-.02em;font-weight:630}
-.sr-canvas :is(header,footer)>div{margin-right:auto}
-.sr-canvas small{display:block;color:#6d7281;font-size:12px}
-.sr-canvas :is(header,footer) button{border:1px solid #e0e2e8;border-radius:20px}
-.sr-plan{font-size:13px;color:#4b5361;padding-block:11px}
-.sr-plan div{display:flex;gap:6px;align-items:center;font-weight:600;white-space:nowrap}
-.sr-map{background:radial-gradient(#dcdfe7 .9px,transparent 1px) 0 0/16px 16px,#f7f8fb;
-  flex:1;overflow:auto;min-height:240px;display:flex;align-items:safe center;justify-content:safe center}
-.sr-map>div{width:1190px;height:392px;position:relative;flex-shrink:0}
-.sr-map>div>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#a3abba;stroke-width:1.6}
-.sr-map>div>svg path[data-focus=true]{stroke:#3976ef;stroke-width:2}
-.supplier-room .sr-map button{position:absolute;font-size:12px;letter-spacing:-.025em;font-weight:580;display:grid;align-content:center;text-align:left;
-  width:132px;height:72px;gap:6px;background:#fff;border:1px solid #d6dae2;border-radius:12px;box-shadow:0 3px 6px #16224e0b}
-.supplier-room .sr-map button:is([aria-pressed=true],:hover){box-shadow:0 0 0 3px #306eff25;border-color:#3674f7}
-.sr-map button span,.sr-map button em{display:flex;align-items:center;gap:5px}
-.sr-map span svg{width:20px;height:20px;flex:none;color:#395c96}
-.sr-map button small,.sr-map button em{font-size:11px;font-style:normal;font-weight:500}
-.sr-map button em{color:#9b5211}
-.sr-inspect{font-size:13px;min-height:64px;border-top:1px solid #edeef1}
-.sr-inspect strong{white-space:nowrap}
-.sr-inspect button{color:#295aca;background:#f1f5ff}
-.sr-canvas ol{margin:0;padding:0;flex:1;overflow:auto;min-height:200px}
-.sr-canvas time{font-variant-numeric:tabular-nums;color:#636878}
-.sr-canvas footer{border-top:1px solid #e1e2eb}
-@media(max-width:760px){
-  .sr-canvas :is(header,footer),.sr-plan,.sr-inspect,.sr-canvas ol li{padding:9px 11px;gap:5px;flex-wrap:wrap}
-  .sr-plan,.sr-inspect{font-size:12px}
-  .sr-canvas :is(header,footer) b{font-size:14px}
-  .sr-canvas header>svg{display:none}
-  .sr-canvas :is(header,footer) button{font-size:12px;padding:7px 10px}
-  .sr-canvas footer>div{width:100%;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+/* Only the walkthrough controls differ from Studio. */
+.sc-demo>header :is(.sc-dark,.fullscreen){width:33px;height:33px;flex:none}
+.sc-demo>header :is(.sc-dark,.fullscreen) svg{width:18px;height:18px}
+.sc-demo .flow-bar{position:relative}
+.sc-demo .workflow-editor{position:relative}
+.sc-demo .sc-playback,.sc-demo .sc-playback span,.sc-demo .sc-playback button{
+  display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px;font-weight:560
+}
+.sc-demo .sc-playback{background:var(--surface2);padding:3px;border-radius:22px}
+.sc-demo .sc-playback span{padding:0 8px}
+.sc-demo .sc-playback button{padding:6px 10px;border-radius:19px;background:var(--surface);border:1px solid var(--edge)}
+.sc-demo .sc-playback button:hover{color:var(--accent)}
+.sc-demo .sc-playback svg{width:15px;height:15px}
+.sc-demo .sc-caption{
+  position:absolute;top:75px;right:20px;max-width:65%;font-size:13px;line-height:1.4;border-radius:12px;
+  color:var(--ink);background:var(--surface);border:1px solid var(--edge);box-shadow:var(--lift);
+  z-index:4;padding:8px 14px;pointer-events:none
+}
+.sc-demo [data-cue]{outline:2px solid var(--ink);outline-offset:3px}
+.sc-demo .compose:has([data-cue]){border-color:var(--accent);box-shadow:0 0 0 3px var(--hover)}
+.sc-demo textarea[data-cue]{outline:0}
+.sc-demo .sc-note{color:var(--sub);font-size:12px;line-height:1.35}
+.sc-demo .query-inputs .send{margin-left:auto}
+.sc-demo .query-inputs button:not(.send){font-size:12px;color:var(--accent);padding:4px}
+.sc-demo .session-select select:disabled{opacity:1;color:inherit}
+.sc-demo .sc-receipt{color:var(--green);display:block;margin-top:9px}
+.sc-demo .sc-log,.sc-demo .sc-skills{list-style:none;overflow:auto;padding:6px 20px 20px;margin:0}
+.sc-demo .sc-log li,.sc-demo .sc-skills details{padding:14px 0;border-bottom:1px solid var(--edge)}
+.sc-demo .sc-log time{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.sc-demo .sc-skills summary{cursor:pointer;display:flex;gap:12px;align-items:center;font-weight:550}
+.sc-demo .sc-skills summary>svg:last-child{margin-left:auto}
+.sc-demo .sc-skills summary :is(img,svg){width:20px;height:20px}
+.sc-demo .sc-skills p{margin-top:8px;color:var(--sub);line-height:1.6}
+.sc-demo .sc-skills button{margin-top:16px;padding:8px 12px;background:var(--hover);color:var(--accent)}
+.sc-demo .sc-skills h2{font-size:17px;margin-top:12px}
+.sc-demo .sc-retry{position:fixed;z-index:42;inset:auto 12px 18px;margin:auto;width:fit-content;
+  background:var(--surface);padding:12px 18px;box-shadow:var(--lift);border-radius:15px}
+.sc-demo .sc-retry button{color:var(--accent);font-weight:600;margin-left:12px}
+.sc-demo .wk-pointer{z-index:60}
+@media(prefers-reduced-motion:no-preference){
+  .sc-demo[data-updated=true] .supplier-tile:is([data-node=gmail],[data-node=send]){
+    animation:sc-arrive .58s both ease-out
+  }
+  .sc-demo[data-updated=true] .supplier-tile[data-node=send]{animation-delay:.38s}
+  @keyframes sc-arrive{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+}
+@media(max-width:1120px){.sc-demo .sc-search{display:none}}
+@media(max-width:840px){
+  .sc-demo .sc-caption{display:none}
+  .sc-demo .sc-playback{gap:3px}
+  .sc-demo .sc-playback span,.sc-demo .sc-playback button{font-size:12px;padding:5px 7px}
+  .sc-demo>header:has(.sc-playback) :is(.sc-dark,.fullscreen){display:none}
+}
+@media(max-width:620px){
+  .sc-demo>header:has(.sc-playback) .languages,.sc-demo>header .wordmark{display:none}
+  .sc-demo>header{padding:0 9px;gap:4px}
+  .sc-demo>header:has(.sc-playback) .query-trigger span{display:none}
+  .sc-demo .query-body .sc-note{display:none}
+  .sc-demo .work-drawer .query-select{display:none}
+  .sc-demo .workflow-editor .sd-add{display:none}
+  .sc-demo .sc-playback span{font-size:11px}
+  .sc-demo .sc-playback span svg{display:none}
+}
+@media(max-width:365px){
+  .sc-demo>header:has(.sc-playback) .brand{display:none}
 }

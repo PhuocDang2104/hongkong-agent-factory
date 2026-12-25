@@ -1,5 +1,3 @@
-@import './canvas.css';
-
 /* Allow five applications on the same tab strip without clipping the active title. */
 .supplier-room,.supplier-room .wk-stage{grid-template-columns:minmax(0,1fr)}
 .supplier-room .wk-tabs{min-width:0}
@@ -18,17 +16,17 @@
 .supplier-sheet .wk-cells td input:not([readonly]){cursor:text}
 .supplier-sheet .wk-sheetbar{overflow:auto}
 .supplier-sheet .wk-sheetbar button{flex:none}
-.supplier-room :is(.sr-mail,.sr-canvas){
+.supplier-room .sr-mail{
   color-scheme:light;color:#202124;background:white;--ink:#202124;--hint:#5a6576;--edge:#dfe1e7;--wash:#f4f5f8
 }
-.supplier-room :is(.sr-mail,.sr-canvas) :where(button){border:0;border-radius:0;background:none;padding:0;font:inherit;text-align:inherit;white-space:normal}
-.sr-canvas :is(header,footer) button,.sr-mail footer button{
+.supplier-room .sr-mail :where(button){border:0;border-radius:0;background:none;padding:0;font:inherit;text-align:inherit;white-space:normal}
+.sr-mail footer button{
   font-size:13px;padding:8px 12px;line-height:1.3;font-weight:550;gap:7px;white-space:nowrap;border-radius:20px}
-.sr-canvas header button:hover,.sr-canvas footer button:hover,.sr-mail footer button:hover{background:var(--wash)}
-.supplier-room :is(.sr-mail,.sr-canvas) button.sr-main{
+.sr-mail footer button:hover{background:var(--wash)}
+.supplier-room .sr-mail button.sr-main{
   background:#202125;color:white;font-weight:570;border-radius:20px;white-space:nowrap;font-size:13px;padding:10px 17px
 }
-.supplier-room :is(.sr-mail,.sr-canvas) button.sr-main:not(:disabled):hover{background:#363945}
+.supplier-room .sr-mail button.sr-main:not(:disabled):hover{background:#363945}
 @media(max-width:1140px){
   .supplier-room .wk-tabs .wk-tab small{display:none}
   .supplier-room .wk-tabs .wk-tab-slot{padding-inline:4px;gap:1px}

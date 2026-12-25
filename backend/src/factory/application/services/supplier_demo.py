@@ -5,7 +5,7 @@ from hashlib import sha256
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from factory.application.ports.studio import Conflict as Stale, SupplierConfig, TrackerCommand
 from factory.application.services import supplier
@@ -58,9 +58,16 @@ class DemoAction(BaseModel):
     revision: int = Field(strict=True, ge=0)
     runId: str = Field(default="", max_length=36)
     language: Locale
-    action: Literal["preview", "run", "review", "approve", "reject", "send"]
+    action: Literal["preview", "extend", "run", "review", "approve", "reject", "send"]
+    reminderDays: int | None = Field(default=None, strict=True, ge=0, le=365)
     id: str | None = None
     body: str | None = None
+
+    @model_validator(mode="after")
+    def parameters(self):
+        if (self.action == "extend") != (self.reminderDays is not None):
+            raise ValueError("Only a workflow edit sets the reminder threshold")
+        return self
 
 
 @dataclass
@@ -85,9 +92,18 @@ class SupplierDemo:
 
     def apply(self, session, request: DemoAction):
         opening = request.action == "preview"
+        # The recorder learned a sheet update. Only the separate Query edit adds mail.
+        # Always compile a fresh, unapproved preview with server-owned review boundaries.
+        editing = request.action == "extend"
+        config = None
+        if opening:
+            config = SupplierConfig(language=request.language, gmail=False, reviewDraft=False, reviewSheet=False)
+        elif editing:
+            config = SupplierConfig(language=request.language, reminderDays=request.reminderDays,
+                                    gmail=True, reviewDraft=True, reviewSheet=True)
         cmd = TrackerCommand.model_validate(
-            request.model_dump(exclude={"room", "language", "runId"})
-            | {"config": SupplierConfig(language=request.language) if opening else None})
+            request.model_dump(exclude={"room", "language", "runId", "reminderDays"})
+            | {"action": "preview" if editing else request.action, "config": config})
         fingerprint = sha256(request.model_dump_json().encode()).digest()
         with self.learning.lock:
             rooms = self.learning.current(session).supplier_rooms
@@ -102,12 +118,18 @@ class SupplierDemo:
             if room.state["runId"] != request.runId or (
                     not opening and room.state["config"]["language"] != request.language):
                 raise Conflict
+            if editing and room.state["phase"] != "preview":
+                raise Conflict
+            if request.action == "run" and not room.state["config"]["gmail"]:
+                raise Conflict
             try:
                 state, receipt = supplier.advance(room.state, cmd, datetime.now(timezone.utc))
             except Stale:
                 raise Conflict from None
-            if opening:
+            if opening or editing:
                 teams_sources(state["rows"])
+                receipt["summary"] = ("Query · Status sheet → Gmail drafts → HITL → Send"
+                                      if editing else "Skill Recorder · Status sheet")
             room.state = state
             room.last = request.mutation, fingerprint
             room.history.append(receipt)

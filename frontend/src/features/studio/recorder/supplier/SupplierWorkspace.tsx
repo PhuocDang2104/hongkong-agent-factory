@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react'
+import {lazy,Suspense,useCallback,useEffect,useState} from 'react'
 import {ArrowRight,Database,Mail as MailIcon,MessageSquare,MessagesSquare,Sheet,ShieldCheck,Workflow} from 'lucide-react'
 import {AssistantDrawer} from '../../assistant/AssistantDrawer'
 import {draftCanvas,openTool} from '../../assistant/agents'
@@ -10,7 +10,7 @@ import {BrowserFrame} from '../workspace/BrowserFrame'
 import {DemoGuide} from '../workspace/Guide'
 import {AgentHandoff,Completion,DemoIntro} from '../workspace/WalkthroughIntro'
 import {Pointer,useStepPlayback} from '../workspace/Playback'
-import {Canvas} from './Canvas'
+import type {Thread} from './AssistantWalkthrough'
 import {Results,ReviewPanel,type Panel} from './Guide'
 import {Mail} from './Mail'
 import {Sources} from './Sources'
@@ -24,6 +24,8 @@ import '../workspace/player.css'
 import '../workspace/work.css'
 import './room.css'
 import './outputs.css'
+
+const Canvas=lazy(()=>import('./Canvas'))
 
 type Stage='intro'|'lesson'|'handoff'|'planning'|'replay'|'complete'
 type Location={app:App;selected:string;detail:boolean}
@@ -48,6 +50,7 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
   const [inspecting,inspect]=useState(false)
   const [missing,block]=useState(false)
   const workbook=useWorkbook()
+  const [thread,saveThread]=useState<Thread>({turns:[],draft:'',manual:false})
   const [edits,edit]=useState<Record<string,string>>({})
   const [sent,send]=useState<Message[]>([])
   const [drafts,write]=useState<Record<string,string>>({})
@@ -146,9 +149,13 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
   const status=issueVisible?'blocked':planning?'planning':playing||stage==='intro'?'working':'finished'
   const body=planning?t('Đang áp dụng các bước đã học cho '+subject.id+'.','Applying the learned steps to '+subject.id+'.'):beat.body
   const actions=tracker?.drafts.length?'gmail':tracker?.phase==='review'?'sheet':'canvas'
-  const frame=app==='canvas'&&session?<Canvas session={session} go={go} busy={busy}
-    run={()=>issue({action:'run'},()=>leaveCanvas('sheet',firstId))}/>:
-    <BrowserFrame<App> current={app} apps={tabs} name={id=>titles[id]} title={id=>pageTitles[id]} url={url}
+  if(app==='canvas'&&session)return <Suspense fallback={<p role="status">{t('Đang mở Canvas…','Opening Canvas…')}</p>}>
+    <Canvas session={session} go={go} busy={busy} thread={thread} save={saveThread}
+      error={error} recover={retry??restart}
+      extend={(reminderDays,after)=>issue({action:'extend',reminderDays},after)}
+      run={()=>issue({action:'run'},()=>leaveCanvas('sheet',firstId))}/>
+  </Suspense>
+  const frame=<BrowserFrame<App> current={app} apps={tabs} name={id=>titles[id]} title={id=>pageTitles[id]} url={url}
       invalidAddress={t('Chọn một ứng dụng trong danh sách tab.','Choose an app from the tab list.')}
       target={target} icons={icons} go={tab=>go(tab)} pause={()=>{}} ask={()=>show('assistant')}
       restart={()=>show('reset')} pane={linked&&app!=='canvas'?app:undefined}
@@ -166,7 +173,11 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       app==='sheet'?<StatusSheet workbook={workbook} rows={sheetRows} selected={selected} pending={playing?subject:undefined} op={target}
         select={id=>go('sheet',id)} busy={busy} visit={(source,id)=>go(source,id,true)}
         canvas={session&&!watching?()=>go('canvas'):undefined} mail={tracker?.drafts.length?()=>go('gmail'):undefined}
-        review={tracker?.phase==='review'?()=>issue({action:'review'},next=>navigate('gmail',next.tracker.drafts[0]?.id??firstId)):undefined}/>:
+        review={tracker?.phase==='review'?()=>issue({action:'review'},next=>{
+          const first=next.tracker.drafts[0]
+          if(first)navigate('gmail',first.id)
+          else go('canvas')
+        }):undefined}/>:
       app==='gmail'?<Mail drafts={tracker?.drafts??[]} rows={all} selected={selected} select={id=>go('gmail',id)}
         busy={busy} edits={edits} edit={(text,id)=>edit({...edits,[id]:text})} sheet={()=>go('sheet')}
         decide={(action,id,body)=>issue({action,id,body},()=>{
@@ -200,16 +211,19 @@ function Room({rows,reset}:{rows:CaseRow[];reset:()=>void}){
       <button className="wk-primary" onClick={retry??restart}>{retry?t('Thử lại','Retry'):t('Bắt đầu lại','Restart')}</button>
     </div>}
     {panel==='results'&&<Completion href="#canvas" close={close}
-      title={t('Xem cách agent kiểm tra hợp đồng?','See how the agent checked the contract?')}
-      body={t('ATOMS đã ghi '+result.id+' vào bảng. '+(result.ready?'Hồ sơ có thể trình ký.':'Trạng thái là '+result.status+'.')+' Mở Canvas để xem từng bước xử lý hoặc ở lại bảng để tự do khám phá.',
-        'ATOMS recorded '+result.id+' as '+result.status+'. Open Canvas to inspect each step, or stay here to explore the workbook.')}/>}
+      label={t('Skill Recorder · Đã cập nhật bảng','Skill Recorder · Sheet updated')}
+      title={t('Đã ghi '+result.id+' vào bảng trạng thái',result.id+' is in the status sheet')}
+      body={tracker?.config.gmail?t('Kết quả là '+result.status+'. Mở Canvas để xem quy trình hiện tại.',
+        'Status is '+result.status+'. Open Canvas to inspect the current workflow.'):
+        t((result.ready?'Hồ sơ đã đủ điều kiện trình ký.':'Trạng thái là '+result.status+'.')+' Mở Canvas để xem người dùng nhờ Trợ lý workflow soạn thư nhắc và chờ duyệt trước khi gửi.',
+        'Status is '+result.status+'. Open Canvas to see the user ask Workflow Assistant to draft reminders and wait for approval before sending.')}/>}
     {panel&&panel!=='assistant'&&panel!=='results'&&<ReviewPanel panel={panel} rows={checked} remaining={remaining}
       close={close} reset={restart} challenge={begin}/>}
     {panel==='assistant'&&<AssistantDrawer close={close} context={'Supplier Status Tracker · '+titles[app]}
       intro={t('Bạn muốn kiểm tra điều kiện trình ký hay hỏi về hồ sơ đang mở?', 'Ask about the current record or what makes it ready to sign.')}
       view={{page:'workspace',workspaceDemo:'supplier',section:titles[app],agent:JSON.stringify({
         demo:'Supplier Status Tracker',stage,step:watching?body:undefined,phase:tracker?.phase,
-        selected:active.id,draft:visibleDraft?visibleDraft.status:undefined,reminder:'Not ready, waiting at least 7 days. Review sheet, then approve and send each draft internally.',
+        selected:active.id,draft:visibleDraft?visibleDraft.status:undefined,reminder:tracker?.config.gmail?'Not ready, waiting at least '+tracker.config.reminderDays+' days. Review sheet, then approve and send each draft internally.':'The recorded workflow ends at the status sheet. Ask Workflow Assistant in Canvas to add reminders.',
         totals:session?{contracts:all.length,ready:all.filter(r=>r.ready).length,drafts:tracker?.drafts.length}:undefined,
         records:[...new Set([active,...pair])].map(({id,supplier,vendorId,stage,riskHistory,days,status,owner,active})=>({id,supplier,vendorId,stage,riskHistory,days,status,owner,active}))
       }).slice(0,1600)}}

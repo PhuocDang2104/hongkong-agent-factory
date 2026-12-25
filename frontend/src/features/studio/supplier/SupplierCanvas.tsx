@@ -2,7 +2,7 @@ import { deleteTrackerNode, hasReview, restoreTrackerNode, setReview } from './f
 import { defaults } from './types'
 import { useCanvasActions, type CanvasHistory } from '../CanvasActions'
 import { WorkflowGrid } from '../WorkflowLayout'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   BaseEdge, getBezierPath, Handle, MarkerType, Position, ReactFlow,
   type Edge, type EdgeProps, type Node, type NodeProps, type ReactFlowInstance, type XYPosition,
@@ -22,6 +22,9 @@ import './SupplierCanvas.css'
 
 type Props = {
   config: Config
+  fixed?: boolean
+  labels?: Partial<Record<NodeId, Block>>
+  primary?: ReactNode
   onConfig: (c: Config, positions?:NodePositions) => void
   history:CanvasHistory
   addSkill:()=>void
@@ -126,7 +129,7 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
 }
 
 export function SupplierCanvas({
-  config, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
+  config, fixed, labels:overrides, primary, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
   onActivity, onSettings, positions, onPositions, skills,closeSkills,onTask,history,addSkill,
 }: Props) {
   const { t } = useLanguage()
@@ -143,7 +146,7 @@ export function SupplierCanvas({
   const stopped=phase==='stopped'
   const [wireError,setWireError]=useState('')
   const checks=config.checks??[]
-  const blockedEdit=busy||['checkpoint','review','drafts'].includes(state.phase)
+  const blockedEdit=fixed||busy||['checkpoint','review','drafts'].includes(state.phase)
   const editable=(key:NodeId):key is ReviewStep=>!['sheet','gmail','send'].includes(key)
   const attach=(step:NodeId,remove=false)=>{
     if(blockedEdit)return
@@ -179,7 +182,7 @@ export function SupplierCanvas({
     locked&&state.holding===step?stopped?{status:'declined',label:t('Đã dừng','Declined')}:waitingGate:lockedGate
   const stacked = size.width < 720 && size.height > size.width * 0.88
   const { spots, links, standard } = supplierLayout(config, stacked)
-  const labels = supplierBlocks(config, t)
+  const labels = {...supplierBlocks(config, t), ...overrides}
   const wired=validPath(config)
   const missing=config.removed?.[0]
   const pathHint=missing?t('Thiếu bước ','Missing step · ')+labels[missing].title:t('Nối đủ các bước trước khi chạy.','Connect all steps before preview.')
@@ -276,6 +279,7 @@ export function SupplierCanvas({
     select(undefined)
     if (hasSheet && id === 'sheet') onSheet()
     else if (hasEmail && (id === 'gmail' || id === 'send')) onGmail()
+    else if(fixed)select(id)
   }
 
   const nodes: Tile[] = spots.map(({ id, order, position, output, pill }) => {
@@ -438,12 +442,12 @@ export function SupplierCanvas({
         <img src="/vnpt-ai.svg#symbol" alt="VNPT AI"/>
         <span>VNPT {info.skill}{hasSheet && state.provider && <small>{state.provider}</small>}</span>
       </div>}
-      <div className="supplier-inspector-actions">
+      {!fixed&&<div className="supplier-inspector-actions">
         <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
         <button className="sd-hitl-toggle" disabled={blockedEdit} onClick={()=>attach(inspect,hasReview(config,inspect))}>
           <UserRoundCheck/>{hasReview(config,inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>
-      </div>
-      {!chosenGate&&<>
+      </div>}
+      {!fixed&&!chosenGate&&<>
         {canDisable&&optional==='gmail'&&<small>{t('Tắt cả nhánh thư hoặc xóa riêng bước này.','Disable both email steps or delete only this step.')}</small>}
         {canDisable&&optional==='mail'&&config.mailSummary!==false&&<small>{t('Tắt cả VNPT Tóm tắt hoặc xóa riêng bước này.','Disable with VNPT Summary or delete only this step.')}</small>}
         <div className="supplier-inspector-actions sd-node-controls">
@@ -461,13 +465,13 @@ export function SupplierCanvas({
       {moved && !stacked && <button disabled={blockedEdit} aria-label={reset} title={reset} onClick={() => onPositions({})}><RotateCcw/></button>}
     </div>
     <div className="supplier-actions">
-      {complete && <button className="supplier-replay" disabled={busy}
+      {complete && !fixed && <button className="supplier-replay" disabled={busy}
         onClick={() => onCommand({ action: 'preview', config })}>
         <RotateCcw/>{t('Chạy thử lại', 'Preview again')}
       </button>}
-      <button className="supplier-primary" disabled={busy||!wired} onClick={action.run}>
+      {primary??<button className="supplier-primary" disabled={busy||!wired} onClick={action.run}>
         {busy ? <LoaderCircle className="supplier-spinner"/> : <action.icon/>}{action.label}
-      </button>
+      </button>}
     </div>
   </div>
 }

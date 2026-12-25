@@ -45,16 +45,34 @@ def test_supplier_preview_evidence_and_human_decisions():
 
     run("run", 409)
     run("preview", 422, config={"reviewSheet": False})
-    assert run("preview")["phase"] == "preview"
+    base = run("preview")
+    assert base["phase"] == "preview" and not base["drafts"]
+    assert not base["config"]["gmail"] and not base["config"]["reviewSheet"]
+    run("run", 409)
+    run("review", 409)
+    run("extend", 422)
+    run("extend", 422, reminderDays=7, config={"reviewDraft": False})
+    run("extend", 422, reminderDays=-1)
+    run("extend", 422, reminderDays=366)
+    run("extend", 422, reminderDays=7, id="AR-26001")
+    edited = run("extend", reminderDays=7)
+    assert edited["phase"] == "preview" and not edited["drafts"]
+    assert edited["runId"] != base["runId"]
+    assert all(edited["config"][k] for k in ("gmail", "reviewDraft", "reviewSheet"))
+    run("send", 409, id="AR-26001")
+    run("run", 409, runId=base["runId"])
+    run("run", 409, revision=base["revision"])
     cmd = dict(ctx, mutation=str(uuid4()), action="run")
     assert client().post(url, json=cmd).status_code == 409
     assert tab.post(url, json=cmd | {"runId": ""}).status_code == 409
     run("review", 409)
     assert run("run")["drafts"] == []
+    run("extend", 409, reminderDays=9)
     assert tab.post(url, json=cmd).status_code == 409
     first = "AR-26001"
     run("send", 409, id=first)
     drafts = run("review")["drafts"]
+    run("extend", 409, reminderDays=4)
     assert [draft["id"] for draft in drafts] == [row["id"] for row in rows if row["eligible"]]
     run("send", 409, id=first)
     run("approve", 409, id="AR-26009")
@@ -66,3 +84,25 @@ def test_supplier_preview_evidence_and_human_decisions():
     for draft in drafts[1:]:
         state = run("reject", id=draft["id"])
     assert state["phase"] == "complete" and not state["scheduled"]
+
+
+def test_query_can_set_an_age_but_cannot_skip_approval():
+    tab = client()
+    ctx = dict(room=str(uuid4()), language="en", revision=0, runId="")
+
+    def issue(action, **fields):
+        response = tab.post(PATH + "command", json=dict(ctx, mutation=str(uuid4()), action=action, **fields))
+        assert response.status_code == 200, response.text
+        result = response.json()
+        state = result["tracker"]
+        ctx.update(revision=state["revision"], runId=state["runId"])
+        return result
+
+    issue("preview")
+    preview = issue("extend", reminderDays=30)
+    eligible = [r["id"] for r in preview["records"] if not r["ready"] and r["days"] >= 30]
+    assert eligible and len(eligible) < 6
+    assert issue("run")["tracker"]["drafts"] == []
+    drafts = issue("review")["tracker"]["drafts"]
+    assert [d["id"] for d in drafts] == eligible
+    assert all(d["status"] == "pending" for d in drafts)
