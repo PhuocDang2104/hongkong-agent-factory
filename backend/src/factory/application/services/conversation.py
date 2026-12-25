@@ -89,7 +89,8 @@ def context(request: Chat, catalog, draft, job, visible):
                              for k, t in catalog["tables"].items()},
                   "operators": {k: v for k, v in OPERATORS.items() if k in catalog["skills"]},
                   "joins": [[p["from"], p["key"], p["to"]] for p in catalog["paths"]]},
-        "preferences": [clean(note) for note in request.preferences],
+        **({"workspace_demo": view.workspaceDemo} if view.workspaceDemo else {}),
+        "preferences": [] if view.workspaceDemo else [clean(note) for note in request.preferences],
         "conversation": turns,
         "latest_user_message": clean(request.message),
     }
@@ -106,7 +107,8 @@ def preview_plan(catalog, proposal, old, message):
     number = max((int(k[1:]) for k in refs if k.startswith("U")), default=0) + 1
     ensure(number <= 99, "NEW_DRAFT_REQUIRED")
     key = f"U{number}"
-    refs[key] = {"user": message}
+    # An explicit adoption may keep a proposed program, never the temporary chat behind it.
+    refs[key] = program if message is None else {"user": message}
     findings = prior["findings"] if prior else Findings(observations=[], unclear=[], candidates=[]).model_dump()
     evidence = []
     for step in program["steps"]:
@@ -119,9 +121,11 @@ def preview_plan(catalog, proposal, old, message):
     suggestion = Suggestion(state="ready", title=proposal.title, reply=proposal.title, choices=[],
                             source=proposal.source, steps=proposal.steps, evidence=evidence)
     spec, preview = validated(catalog, suggestion, refs, findings, None)
+    turns = prior["turns"][-15:] if prior else []
+    if message is not None:
+        turns.append({"message": message, "reply": proposal.title})
     return {"id": prior["id"] if prior else str(uuid4()), "version": prior["version"] + 1 if prior else 1,
-            "refs": refs, "turns": [*(prior["turns"][-15:] if prior else []),
-                                    {"message": message, "reply": proposal.title}],
+            "refs": refs, "turns": turns,
             "findings": findings, "suggestion": suggestion.model_dump(), "usage": [],
             "revision": catalog["revision"], "graph": catalog["source"], "spec": spec, "preview": preview}
 
@@ -162,7 +166,7 @@ class Tools:
             except Exception:
                 raise ValueError("SAMPLE_UNAVAILABLE") from None
             return {"simulated": True, "rows": rows}
-        if name == "suggest_memory":
+        if name == "suggest_memory" and not self.data.get("workspace_demo"):
             note = Note.model_validate(args)
             ensure(mask(note.text) == note.text and "[masked]" not in note.text
                    and not re.search(r"password|passcode|mật khẩu|api.?key|token|secret|mã pin|otp\b|số tài khoản|"
@@ -186,7 +190,8 @@ class Tools:
                 # A saved agent is immutable. A requested change proposes a fresh draft, never a
                 # revision of the unrelated draft that may also be open in this browser.
                 proposed = proposed.model_copy(update={"intent": "create"})
-            self.plan = preview_plan(self.catalog, proposed, self.draft, self.data["latest_user_message"])
+            message = None if self.data.get("workspace_demo") else self.data["latest_user_message"]
+            self.plan = preview_plan(self.catalog, proposed, self.draft, message)
             return {"awaiting_user_button": True, "title": proposed.title, "rows": self.plan["preview"]["rows"]}
         raise ValueError("INVALID_TOOL")
 

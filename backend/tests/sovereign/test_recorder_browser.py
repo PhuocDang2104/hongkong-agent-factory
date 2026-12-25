@@ -16,6 +16,14 @@ from factory.sovereign.browser import BrowserWorkshop
 from factory.sovereign.recorder import Conflict
 
 
+def test_loopback_preview_keeps_the_public_catalog_but_uses_local_extension(monkeypatch):
+    monkeypatch.setattr(recorder, "PUBLIC", True)
+    monkeypatch.setattr(recorder, "PREVIEW_HOSTS", {"127.0.0.1:8104"})
+    client = TestClient(recorder.app)
+    assert client.get("/extension.zip", headers={"host": "127.0.0.1:8104"}).content == extension_archive()
+    assert client.get("/extension.zip", headers={"host": "127.0.0.1:1234"}).status_code == 403
+
+
 def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
     zipped = extension_archive()
     with ZipFile(BytesIO(zipped)) as z:

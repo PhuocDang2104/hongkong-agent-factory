@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, AudioLines, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Play, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
 import { recorderWorkspaceEnabled } from '../../deployment'
-import { draftCanvas,home,reviewDraft,workspace } from '../../assistant/agents'
+import { draftCanvas,home,reviewDraft } from '../../assistant/agents'
+import { DemoLink } from '../../assistant/DemoLink'
 import invoiceDemo from '../../assistant/invoice-demo.svg'
 import { ReviewAgent } from '../../assistant/ReviewAgent'
 import { LanguageProvider, useLanguage } from '../../language'
@@ -25,17 +26,16 @@ import './embedded.css'
 type EntryProps = {onBack?: () => void}
 
 function DemoCard() {
-  const {t,language}=useLanguage()
-  return <a className="lr-demo-card" href={workspace(language)} target="_blank" rel="noopener noreferrer"
-    aria-labelledby="lr-demo-action" aria-describedby="lr-demo-copy" title={t('Mở trong tab mới','Opens in a new tab')}>
+  const {t}=useLanguage()
+  return <DemoLink className="lr-demo-card" description="lr-demo-copy">
     <img src={invoiceDemo} width="156" height="108" alt=""/>
     <span id="lr-demo-copy">
       <strong>{t('Chưa rõ cách hoạt động?','Not sure how it works?')}</strong>
-      {t('Xem cách Pip học đối soát hóa đơn chỉ sau một lần làm mẫu.',
-        'See how Pip learns to reconcile invoices from a single example.')}
+      {t('Xem Pip đối soát hóa đơn hoặc theo dõi hợp đồng từ một lần làm mẫu.',
+        'Watch Pip reconcile invoices or track contracts from one example.')}
     </span>
     <span id="lr-demo-action"><Play aria-hidden="true" fill="currentColor"/>{t('Xem demo','Watch demo')}</span>
-  </a>
+  </DemoLink>
 }
 
 function Practice({studio,embedded}:{studio:Teaching;embedded:boolean}) {

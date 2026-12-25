@@ -170,7 +170,10 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
   const greeting=intro||t('Bạn muốn mình giúp gì hôm nay?','What can I help with today?')
   const draftHint=draft?.suggestion
   const idle=!!hub&&!turns.length&&!pending&&!problem
-  const starters=view.page==='agent'||view.page==='proposal'?[
+  const starters=view.workspaceDemo==='supplier'?[
+    t('Vì sao hai hợp đồng Lotus khác nhau?', 'Why do the two Lotus contracts differ?'),
+    t('Nhắc ai và khi nào?', 'Who needs a reminder and when?')
+  ]:view.page==='agent'||view.page==='proposal'?[
     t('Giải thích quy trình này','Explain this workflow'),
     view.receipt||view.page==='proposal'?t('Kết quả có gì cần chú ý?','What stands out in these results?'):
       t('Mình có thể chạy thử như thế nào?','How can I try a run?'),
@@ -194,7 +197,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       </>}
       {close&&<button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button>}
     </div>}
-    {(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat}/>}
+    {!view.workspaceDemo&&(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat}/>}
     <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>
       {extra}
       {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
@@ -252,7 +255,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         </div>
       </form>
       {hub?.shortcuts}
-      <small>{chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
+      <small>{view.workspaceDemo?t('Chat tạm thời, đóng là xóa. Chỉ gửi dữ liệu mẫu cho OpenAI.',
+        'Temporary chat clears on close. Send only synthetic data to OpenAI.'):chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
         t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho OpenAI.','Chats saved locally. Send only synthetic data to OpenAI.')}</small>
     </div>
     {idle&&hub.recent}

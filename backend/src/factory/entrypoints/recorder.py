@@ -22,6 +22,7 @@ from factory.bootstrap import (
 from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
 from factory.domain.workspace import Check, PlanInput
+from factory.application.services.supplier_demo import DemoAction, Locale, SupplierDemo
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
 from factory.domain.invoices import Strict, Trace
@@ -30,10 +31,14 @@ from factory.sovereign.model_config import MODEL
 from factory.sovereign.recorder import Conflict, ORDERS, RULE
 
 PUBLIC = os.getenv("PA_PUBLIC") == "1"
+# The SSH preview keeps the public API surface and catalog. Only its browser origin differs.
+PREVIEW_HOSTS = ({"127.0.0.1:8104", "localhost:8104", "127.0.0.1:8080"}
+                 if os.getenv("PA_LOOPBACK_PREVIEW") == "1" else set())
 app = FastAPI(openapi_url=None)
 workshops, assistant = recorder_services()
 learning = teaching_service()
 workspace = interactive_workspace(learning)
+supplier_demo = SupplierDemo(learning)
 live = voice_sessions(learning)
 browser = browser_agents(learning)
 agents = None if PUBLIC else saved_agents(learning)
@@ -157,10 +162,11 @@ async def unavailable(request, exc):
 @app.head("/extension.zip")
 @app.get("/extension.zip")
 def extension(request: Request):
-    host = request.headers.get("host", "") if PUBLIC else None
-    if PUBLIC and host not in PUBLIC_HOSTS:
+    host = request.headers.get("host", "")
+    if PUBLIC and host not in PUBLIC_HOSTS and host not in PREVIEW_HOSTS:
         raise HTTPException(403, "UNKNOWN_STUDIO")
-    return Response(extension_archive(host), media_type="application/zip", headers={
+    target = host if PUBLIC and host not in PREVIEW_HOSTS else None
+    return Response(extension_archive(target), media_type="application/zip", headers={
         "Content-Disposition": 'attachment; filename="atoms-recorder.zip"',
         "X-Content-Type-Options": "nosniff",
     })
@@ -179,6 +185,16 @@ def prepare_browser(session: Session, body: Prepare):
 @app.get("/api/pa/learn/context")
 def catalog(session: Session):
     return {**learning.context(session), "model": MODEL}
+
+
+@app.get("/api/pa/learn/supplier/sources")
+def supplier_sources(session: Session, language: Locale = "vi"):
+    return supplier_demo.sources(language)
+
+
+@app.post("/api/pa/learn/supplier/command")
+def supplier_command(session: Session, body: DemoAction):
+    return supplier_demo.apply(session, body)
 
 
 @app.get("/api/pa/learn/workspace/orders")
@@ -304,8 +320,9 @@ class BrowserAudio:
 @app.websocket("/api/pa/learn/realtime")
 async def realtime(socket: WebSocket):
     host = socket.headers.get("host", "")
-    allowed = host in PUBLIC_HOSTS if PUBLIC else re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
-    origin = ("https://" if PUBLIC else "http://") + host
+    allowed = host in PUBLIC_HOSTS or host in PREVIEW_HOSTS if PUBLIC else re.fullmatch(
+        r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+    origin = ("https://" if PUBLIC and host not in PREVIEW_HOSTS else "http://") + host
     if not allowed or socket.headers.get("origin") != origin or socket.url.query:
         await socket.close(code=1008)
         return

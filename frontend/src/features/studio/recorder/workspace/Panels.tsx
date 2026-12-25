@@ -143,12 +143,12 @@ export function Panels({panel,close,room,s,waiting}:Props){
   const titles={challenge:t('Thử thách PA','Challenge PA'),trace:t('Bản ghi thao tác','Recording'),
     assistant:t('Hỏi trợ lý','Ask PA'),reset:t('Xem lại từ đầu?','Start over?'),teach:t('Tự ghi một quy trình','Record a workflow')}
   const m=s.message
-  if(panel==='assistant')return <AssistantDrawer close={close} disabled={waiting}
+  if(panel==='assistant')return <AssistantDrawer key={s.demo?'demo':'personal'} close={close} disabled={waiting}
         intro={waiting?t('Mình đang dừng thuyết minh…','Pausing narration…'):s.teaching?
           t('Bạn muốn làm mẫu công việc nào?','Which task would you like to demonstrate?'):
           t('Bạn muốn hỏi về bước đang xem hay kết quả đối soát?', 'Ask about this step or the reconciliation result.')}
         context={'Workspace · '+label(room.pane??s.app,t)}
-        view={{page:'workspace',section:room.pane??s.app,agent:JSON.stringify(s.teaching?{
+        view={{page:'workspace',workspaceDemo:s.demo?'invoice':undefined,section:room.pane??s.app,agent:JSON.stringify(s.teaching?{
           activeRecording:s.teaching.active,source:s.teaching.table?.table,program:programForTable(s),
           sheet:s.work.sheet
         }:{

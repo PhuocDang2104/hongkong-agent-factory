@@ -14,6 +14,7 @@ class ViewRef(Strict):
 class View(Strict):
     page: Literal["canvas", "home", "catalog", "proposal", "review", "journal", "browser", "workspace", "assistant", "agent"]
     discovery: bool = False
+    workspaceDemo: Literal["invoice", "supplier"] | None = None
     history_run: bool = False
     saved: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     receipt: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
@@ -28,6 +29,8 @@ class View(Strict):
 
     @model_validator(mode="after")
     def assistant_only(self):
+        if self.workspaceDemo and self.page != "workspace":
+            raise ValueError("Demo conversations are scoped to Workspace")
         if self.discovery and self.page != "assistant":
             raise ValueError("Discovery belongs to the assistant home")
         return self

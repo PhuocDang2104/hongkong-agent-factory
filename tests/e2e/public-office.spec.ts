@@ -206,7 +206,8 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   expect(faults).toEqual([])
 })
 
-const production = 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
+const production = process.env.VNPT_FACTORY_PUBLIC_URL === 'http://127.0.0.1:8080'
+  ? 'http://127.0.0.1:8080' : 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
 
 test('Production 3D Studio opens Pip, the guided demo and the original Query link', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
@@ -231,6 +232,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   await expect(demo).toHaveAttribute('target','_blank')
   const popup=page.waitForEvent('popup')
   await demo.press('Enter')
+  await page.getByRole('link',{name:'Invoice reconciliation',exact:true}).press('Enter')
   const walkthrough=await popup
   await expect(walkthrough).toHaveURL(production+'/?view=workspace&lang=en')
   await expect(walkthrough.getByRole('dialog',{name:'A user demonstrates the task'})).toBeVisible({timeout:20000})
@@ -272,6 +274,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
 })
 
 test('Studio keeps its navigation through Pip and direct recording on production',async({page})=>{
+  test.setTimeout(180000)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(production+'/?view=assistant&lang=en&new=1')
   const rail=page.locator('.rail [data-page="Assistant"]')
@@ -303,6 +306,7 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(demoLink).toHaveAttribute('target','_blank')
   const openedDemo=page.waitForEvent('popup')
   await demoLink.press('Enter')
+  await page.getByRole('link',{name:'Invoice reconciliation',exact:true}).press('Enter')
   const demoPage=await openedDemo
   await expect(demoPage).toHaveURL(production+'/?view=workspace&lang=en')
   await expect(demoPage.locator('.wk-intro')).toBeVisible({timeout:20000})
@@ -389,12 +393,20 @@ test('Studio keeps its navigation through Pip and direct recording on production
   // Generate a local video stream so the test never captures a real screen or mic.
   await page.evaluate(()=>{
     const canvas=document.createElement('canvas')
+    canvas.width=640
+    canvas.height=360
     const ctx=canvas.getContext('2d')!
     navigator.mediaDevices.getDisplayMedia=async()=>{
       const stream=canvas.captureStream(12)
+      let frame=0
       const timer=setInterval(()=>{
         if(!stream.active){clearInterval(timer);return}
-        ctx.fillRect(Math.floor(performance.now()/10)%canvas.width,0,8,canvas.height)
+        ctx.fillStyle=frame%2?'#eff6ff':'#fff'
+        ctx.fillRect(0,0,canvas.width,canvas.height)
+        ctx.fillStyle='#12345f'
+        ctx.font='22px sans-serif'
+        ctx.fillText('Synthetic ticket '+(++frame),24,48)
+        ctx.fillRect(24,70,Math.min(560,frame*6),15)
       },80)
       return stream
     }
@@ -404,12 +416,17 @@ test('Studio keeps its navigation through Pip and direct recording on production
   await expect(page.locator('.lr-share-hint')).toHaveCount(0)
   await expect(demoLink).toHaveCount(0)
   await expect(removed).toHaveCount(0)
-  await expect(page.locator('.lr-recordbar time')).toContainText('00:01')
+  // Give Chromium enough distinct frames to emit a WebM cluster on a shared VM.
+  await expect(page.locator('.lr-recordbar time')).toHaveText(/00:0[4-9]/,{timeout:15000})
   page.once('dialog',dialog=>dialog.dismiss())
   await backToRecorder.click()
   await expect(page.locator('.lr-recordbar')).toBeVisible()
   await page.getByRole('button',{name:'Stop recording',exact:true}).click()
-  await expect(page.locator('.lr-evidence .lr-film')).toBeVisible()
+  // Decoding runs after MediaRecorder finalizes the local WebM. Match the capture suite's frame budget.
+  await expect(page.locator('.lr-evidence .lr-film')).toBeVisible({timeout:26000}).catch(async error=>{
+    await shot(page,'recorder-evidence-failure')
+    throw error
+  })
   await expect(removed).toHaveCount(0)
   const note=page.locator('.lr-evidence').getByRole('textbox',{name:'Recording note'})
   await expect(note).toBeEditable()
@@ -474,6 +491,7 @@ test('Pip lets the user retry a blocked demo from the same draft on mobile',asyn
     window.open=()=>{window.open=open;return null}
   })
   await demo.click()
+  await page.getByRole('link',{name:'Đối soát hóa đơn',exact:true}).click()
   const prompt=page.getByRole('dialog',{name:'Trình duyệt đã chặn tab mới'})
   await expect(prompt).toBeVisible()
   await shot(page,'pip-demo-blocked-vi')

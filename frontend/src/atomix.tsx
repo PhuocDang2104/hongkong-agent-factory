@@ -19,7 +19,10 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   void import('./features/studio/assistant/Assistant').then(
     ({ Assistant }) => createRoot(root).render(<Assistant />))
 } else if ((recorderWorkspaceEnabled || demo) && params.get('view') === 'workspace') {
-  void import('./features/studio/recorder/workspace/Workspace').then(
+  if (params.get('demo') === 'supplier' && !params.has('mode') && !params.has('agent')) {
+    void import('./features/studio/recorder/supplier/SupplierWorkspace').then(
+      ({ SupplierWorkspace }) => createRoot(root).render(<SupplierWorkspace />))
+  } else void import('./features/studio/recorder/workspace/Workspace').then(
     ({ Workspace }) => createRoot(root).render(<Workspace />))
 } else if (recorderWorkspaceEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {

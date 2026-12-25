@@ -7,6 +7,29 @@ workers have no Enterprise socket or database credentials. Private builds have n
 Use synthetic data only. The default view teaches a
 workflow from examples. The original invoice exercise remains at &recipe=invoice.
 
+## Demo chooser and Supplier Status Tracker
+
+* Watch demo offers invoice reconciliation and Supplier Status Tracker. The invoice route stays
+  unchanged. Adding `&demo=supplier` opens an independent synthetic Workspace with Teams, SAP
+  Ariba, Risk, the supplier register, the status sheet, Gmail and the prebuilt Tracker Canvas.
+* Replay Minh An's actions on AR-26001, then wait for Start before previewing the agent.
+  The next replay looks up AR-26009 by contract ID. Both use VN-341. Only the latest risk
+  assessment is authoritative. A Teams message provides context and never clears a risk.
+* The read-only sources endpoint uses the existing synthetic procurement edition. A preview
+  in a new room is an explicit invocation of the Studio tracker service. Each session owns
+  its own bounded rooms. Bind every subsequent command to the run, revision and mutation ID.
+  Confirmation opens the eleven-node workflow. Only Approve & run releases the exact preview.
+  Review must cover all rows regardless of the active filter. Confirm & draft opens the second
+  review with eligible drafts only. Approval and internal Send are distinct. No external calls
+  to Teams, SAP, Gmail or customer services. Schedule settings describe the example, not a
+  persistent background subscription.
+
+* Only the two guided demo Workspaces (invoice and supplier, including completion) use
+  drawer-scoped Pip conversations. No reading or writing the personal library, cross-tab
+  history updates, preference tools or chat transcript in Recorder proposals. Keep follow-ups
+  while open. Closing the drawer or leaving the page ends the chat. The Assistant, Studio,
+  Recorder, free workspace and Query keep their existing storage and session controls.
+
 ## Interactive workspace · /?view=workspace
 
 * The two public Studio origins and the isolated test build serve this captioned demonstration
@@ -132,7 +155,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
   (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
   On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
-  stay available, including Skills/Tools. Watch demo opens the invoice walkthrough in a new
+  stay available, including Skills/Tools. Watch demo lets the user pick either walkthrough in a new
   browser tab, keeping the original conversation and unsent text in Studio. If the browser
   blocks the tab, offer a retry. The walkthrough keeps the contextual help button and omits
   the Assistant return link. Closing the demo tab leaves the original conversation intact. No planning request
@@ -142,7 +165,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   browser's share dialog directly, preferring tabs. Upload video also accepts drag and drop.
   Keep the separate synthetic sheet fixture out of the Recorder controls and links.
   Show guidance inline and put editable notes before consent. Chat remains available
-  for drafts and workflow review. The demo card below the recorder opens the walkthrough
+  for drafts and workflow review. The demo card below the recorder opens the same choice of walkthroughs
   in a new tab in the current language. If display sharing never starts, let the user retry
   or go back without a discard prompt. Confirm before discarding active recordings or evidence.
   The standalone test build keeps the sample clips, Patterns,
