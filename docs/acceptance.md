@@ -1,5 +1,27 @@
 # Nghiệm thu ATOMS
 
+## Từ Pip đến agent chạy lại được · 26/12/2026
+
+[Hướng dẫn thử trên 8104](pip-factory-execution.md) · [Hợp đồng thực thi](../contracts/recorder.md#pip-and-factory-execution-contract)
+
+Nhánh local `codex/pip-unified-execution` tích hợp `main` tại `b37a26b`. Mã ứng dụng tại `98fd9c0`. Triển khai bằng `scripts/vnpt-gcp` trong `/srv/vnpt-agent-factory` trên `phuoc-web-vm`, chỉ ở cụm `vnpt-factory-test` lắng nghe tại `127.0.0.1:8104`. Giữ nguyên production, console riêng, PostgreSQL và graph của test. Dùng dữ liệu mô phỏng và cấu hình public với loopback cho bản SSH. Sol được gọi qua dịch vụ trên VM. Worker thử kỹ năng không có mạng.
+
+| Phép thử trên VM | Kết quả |
+| --- | --- |
+| Ruff, pytest, kiểm tra cú pháp tiện ích | Ruff và toàn bộ script ZIP đạt. 455 test Recorder, unit và contract đạt. |
+| Build web, ESLint, TypeScript, Vitest | Build public và kiểm tra Nginx đạt. ESLint cho phần sửa và TypeScript đạt. 397 test thuộc 43 tệp đạt. |
+| [Pip và Factory](../tests/e2e/pa-factory-gates.spec.ts) | 7/7. Gợi ý trong hội thoại và Mirror đi đến bản xem trước của Factory với khách và tài khoản mẫu. Chặn mô tả trái yêu cầu và theo dõi nền. Hóa đơn và kỹ năng mới chạy với hai bộ dữ liệu. |
+| [Agent thực thi](../tests/e2e/pa-execution.spec.ts) | 7/7. Tải ZIP, cấp quyền hai tab, chạy lại với tin khác, dùng kỹ năng đã chia sẻ, kết hợp kỹ năng sinh mới với form, tra mã bằng chat ở 390 px. Kiểm tra dừng, đổi nguồn, trùng dòng ngoài màn hình và xác minh lại biên nhận sau khi rời trang. |
+| [Tiện ích Chrome](../tests/e2e/pa-extension.spec.ts) | 4/4. Tương thích với bản ghi và chế độ thao tác một lần. Kiểm tra guest, đăng nhập mẫu, cấp quyền cho tab HTTPS mô phỏng và dùng kết quả Factory. |
+| [Mirror](../tests/e2e/mirror-insights.spec.ts) | 10/10. Chín ca giao diện dùng phản hồi kiểm soát được, gồm giữ kín gợi ý chưa kiểm chứng. Một ca tích hợp dùng API Studio đã đăng nhập và model thật. Một lần tải lại lỗi ở bản trung gian đã qua khi chạy riêng bốn lần và trong bộ cuối. |
+
+- Yêu cầu đối chiếu hóa đơn gốc cho đúng `PO-008` lệch +80.000 đồng. Sáu dòng của bộ thay đổi khớp phép trừ từng dòng. Bộ mẫu có 0 dòng thiếu. Quy tắc tách thiếu và giữ số 0 được thử riêng trong backend.
+- Factory sinh và thử kỹ năng gán nhãn SLA. Tạo trước duyệt trả 409. Sau khi duyệt chạy đúng hai bộ và lần tiếp theo chọn `REUSE`. Một agent khác dùng kỹ năng đó điền `late` trên trang mới.
+- Trên hai tab mô phỏng, lần đầu cập nhật Máy in/Lan, lần sau cập nhật Màn hình/Mai. Agent giữ nguyên các ô khác. Trên hai trang HTTPS giả lập khác, agent mở Incoming, cuộn, đọc 65, tra API mẫu được 25, mở Metrics và ghi 40 sau khi duyệt. Bản ghi liên kết REST nhận 25 rồi 6. Thu hồi chia sẻ chặn chạy trước khi ghi.
+- Hủy, nguồn đổi và dòng trùng lần lượt trả `cancelled`, `changed`, `ambiguous`. Đọc lại thư viện sau khi đổi trang cho thấy 0 thao tác ghi khi trùng. Chỉ xác nhận giá trị trên DOM. Chưa kiểm chứng dịch vụ Zalo, Microsoft 365 hoặc kết nối doanh nghiệp thật.
+
+Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b0073dccb0f5729248d3943106e5d97/` trên VM. Xem `gates19/ui.log`, `chrome19/ui.log`, `legacy19/ui.log`, `mirror19/ui.log`, `backend-tests.log`, `frontend-tests.log`, `manifest-check.txt`, `health-at-handoff.txt` và `pip-factory-evidence.html` gồm 13 ảnh. Gói chạy dùng cùng mã web đã build và đối chiếu 396 tệp, 208 tệp nguồn trên từng dịch vụ API, Recorder và worker, cùng 10 tệp trong tiện ích 2.0.0. Cả sáu dịch vụ báo healthy. Thay đổi sau gói triển khai chỉ gồm kiểm thử Mirror và tài liệu.
+
 ## Agent web đọc và điền trực tiếp · 26/12/2026
 
 - Nhánh `codex/pip-direct-browser` từ `f945b92`. Chạy trên cụm thử `vnpt-factory-test` của `phuoc-web-vm` qua `scripts/vnpt-gcp`. Cấu hình public cho phép thêm loopback ở bản SSH. Không đưa mã lên production.

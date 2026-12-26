@@ -26,9 +26,11 @@ const summary = {
   switches: [{ between: ['excel', 'zalo'], count: 9 }],
 }
 
-test.beforeEach(async ({ page }) => {
-  // Keep layout tests independent of the model. pa-factory-gates.spec.ts exercises the real compiler.
-  await page.route('**/api/pa/learn/recommendation', route => route.fulfill({json:{supported:true}}))
+test.beforeEach(async ({ page }, info) => {
+  // Keep layout tests independent of the model. Live integration always uses the real compiler.
+  if (!info.title.includes('@integration')) {
+    await page.route('**/api/pa/learn/recommendation', route => route.fulfill({json:{supported:true}}))
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setExtraHTTPHeaders({ 'X-Atoms-Sandbox': randomUUID() })
   await page.route('https://accounts.google.com/**', route => route.abort())
@@ -399,7 +401,7 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
   const data = await result.json()
   const tasks = data.suggestions.filter((item: { decision: string; prompt: string }) => item.decision === 'create' && item.prompt.trim())
   expect(tasks.length).toBeGreaterThan(0)
-  await expect(inbox(page).getByRole('article')).toHaveCount(tasks.length)
+  await expect(inbox(page).getByRole('article')).toHaveCount(tasks.length, {timeout: 125000})
   await expect(control(page, 'Xem yêu cầu')).toHaveCount(tasks.length)
   if (tasks[0].action !== 'extract') await expect(inbox(page).getByRole('article', {name: tasks[0].title})).toBeVisible()
   await shot(page, 'mirror-' + source + '-response')
