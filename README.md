@@ -1,9 +1,9 @@
 <p align="center">
-  <strong>VNPT AI Hackathon 2026</strong><br>
+  <a name="readme-top"></a><strong>VNPT AI Hackathon 2026</strong><br>
   <sub>Thank you, <a href="https://vnptai.io/"><strong>VNPT AI</strong></a>, for giving us one week to turn an idea into a working product. We hope to keep building ATOMS with you.</sub>
 </p>
 
-<h1 align="center"><img src="docs/images/header/atoms.png" width="40" alt="" align="absmiddle"> ATOMS</h1>
+<h1 align="center"><img src="docs/images/header/atoms.png" width="40" alt="" align="absmiddle">ATOMS</h1>
 
 <p align="center">
   <strong>Agentic Tool Operations &amp; Manufacturing for Sovereignty</strong><br>
@@ -185,4 +185,4 @@ bash scripts/vnpt-gcp test-web
 | API and storage | [Contracts](contracts) · [Database migrations](backend/migrations) · [Enterprise runtime](backend/src/factory/sovereign) |
 | Verification | [Browser tests](tests/e2e) · [Cloud workflow](.github/workflows/atoms-main.yml) · [Acceptance log](docs/acceptance.md) |
 
-<p align="center"><a href="#atoms">Back to top</a></p>
+<p align="center"><a href="#readme-top">Back to top</a></p>
