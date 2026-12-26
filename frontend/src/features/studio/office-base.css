@@ -1,0 +1,4 @@
+/* Keep these defaults in the Office stylesheet, before the navigation and
+   mobile overrides. SampleSheet also uses them in its own document. */
+@import './office.css';
+@import './shell.css';

@@ -36,6 +36,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Public entry points load only the selected tour, form or Studio screen', async ({ page }) => {
   test.skip(privateBuild, 'Public landing page')
+  await page.setViewportSize({ width: 1440, height: 832 })
   const paths: string[] = []
   page.on('request', request => paths.push(new URL(request.url()).pathname))
   await page.goto('/')
@@ -55,10 +56,16 @@ test('Public entry points load only the selected tour, form or Studio screen', a
   await expect(page.locator('.agent-card').first()).toBeVisible({ timeout: 20000 })
   expect(paths.filter(path => path === '/api/v1/office')).toHaveLength(1)
   expect(paths.some(path => /\/district\/|\/assets\/(AgentOffice|Studio|Workflows|SkillLibrary|SupplierCanvas)-/.test(path))).toBe(false)
+  const rail = page.locator('.studio .rail')
+  await expect(rail).toHaveCSS('width', '88px')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(rail).toHaveCSS('height', '62px')
+  await page.setViewportSize({ width: 1440, height: 832 })
   await page.locator('.agent-card .tool-info').first().press('Enter')
   await expect(page.locator('.workflow-editor .react-flow__node').first()).toBeVisible()
   await page.locator('.rail [data-page="Skills/Tools"]').press('Enter')
   await expect(page.locator('.skill-library .tool-options').first()).toBeVisible()
+  await expect(rail).toHaveCSS('width', '88px')
 })
 
 test('Sign-in loads the tower, pulls back and flies once to Agents without exposing Archive', async ({ page }) => {

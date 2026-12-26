@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Giữ kích thước điều hướng sau khi tách mã · 26/12/2026
+
+- Kiểm tra sau khi phát hành cho thấy Vite tách CSS dùng chung của Office và bảng mẫu thành tệp nạp sau các quy tắc điều hướng. Thanh bên thu từ 88 xuống 64 px, thanh dưới từ 62 xuống 54 px. Đã ghép các quy tắc cơ sở vào đầu CSS của Office và thêm kiểm tra Playwright cho hai kích thước cùng thao tác mở Canvas và Skills.
+- Trên bản public dựng từ `998b225` với dữ liệu mẫu, thanh điều hướng đã trở lại 88 px ở màn hình 1440 × 832 và 62 px ở 390 × 844. Ảnh Agents ở 1440, 390 và 320 px khớp cảnh 3D ban đầu. Hai chấm trạng thái chưa đọc ở chuông và Pip khác nhau giữa hai bản có dữ liệu gợi ý khác nhau. Đã kiểm tra lại TypeScript, ESLint, 397 bài Vitest và thao tác bàn phím qua 3D, 2D, Canvas, Skills rồi về 3D.
+
 ## Từ Pip đến agent chạy lại được · 26/12/2026
 
 [Hướng dẫn thử trên 8104](pip-factory-execution.md) · [Hợp đồng thực thi](../contracts/recorder.md#pip-and-factory-execution-contract)
