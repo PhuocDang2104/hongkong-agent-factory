@@ -201,6 +201,9 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
   const planning=pending==='factory'
   const composing=pending==='chat'||pending==='factory'
   const idle=!!hub&&!turns.length&&!pending&&!problem
+  const latest=turns.at(-1)
+  const clarifying=hub&&!latest?.project&&latest?.discovery?.stage==='clarify'
+  const audio=latest&&!canvas&&latest.reply.length<=750&&<ReadAloud disabled={busy} text={latest.reply}/>
   const starters=view.workspaceDemo==='supplier'?[
     t('Vì sao hai hợp đồng Lotus khác nhau?', 'Why do the two Lotus contracts differ?'),
     t('Nhắc ai và khi nào?', 'Who needs a reminder and when?')
@@ -257,15 +260,16 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
-          {hub&&item.assessment&&!item.project&&<Decisions review={item.assessment}/>}
+          {hub&&item.assessment&&!item.project&&!clarifying&&<Decisions review={item.assessment}/>}
           {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
             changedFiles={(item.fileKey??'')!==files.key}
-            disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}/>}
+            disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}
+            assessment={item.assessment} audio={audio}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
             <a className="sol-link pa-reopen" href={hub.resume.href}>
               {hub.resume.saved?t('Mở agent đã lưu','Open saved agent'):t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight/></a>}
-          {!canvas&&item.reply.length<=750&&<ReadAloud disabled={busy} text={item.reply}/>}
+          {!clarifying&&audio}
         </>}
       </div>)}
       {hub&&composing&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}

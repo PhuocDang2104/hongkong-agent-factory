@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState} from 'react'
-import {ArrowRight, CornerDownRight, MousePointer2} from 'lucide-react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {ArrowRight, MousePointer2} from 'lucide-react'
 import {employeeSession} from '../employee'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {useLanguage} from '../language'
@@ -8,11 +8,13 @@ import { nameOf } from '../recorder/learn/contracts'
 import { columnName, displayCell } from './tableFormat'
 import {briefLimit,type Discovery} from './queryProject'
 import { SkillReview } from './SkillReview'
+import { Decisions, type Assessment } from './Intake'
 import './project-brief.css'
 import './table-result.css'
 
-export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles}:{
+export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,assessment,audio}:{
   changedFiles?:boolean
+  assessment?:Assessment;audio?:ReactNode
   discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void;reject:()=>void
 }){
   const {t,language}=useLanguage()
@@ -66,10 +68,11 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles}
            :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
     </> : <div className="pa-answers">
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
-        <CornerDownRight aria-hidden="true"/>{choice}
+        <span>{choice}</span><ArrowRight aria-hidden="true"/>
       </button>)}
     </div>}
-    <div className="pa-methods">
+    <div className={ready?'pa-methods':'pa-answer-tools'}>
+      {!ready&&assessment&&<Decisions review={assessment}/>}
       {ready&&<button className="pa-continue" disabled={disabled||!text.trim()||text.length>briefLimit}
         type="button" onClick={()=>{
           const value=editor.current?.value
@@ -79,6 +82,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles}
         {t('Từ chối','Reject')}</button>}
       {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
+      {!ready&&audio}
     </div>
   </section>
 }

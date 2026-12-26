@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Lựa chọn trả lời khi Pip hỏi thêm · 26/12/2026
+
+- Các câu trả lời gợi ý nằm ngay dưới câu hỏi. Nội dung dài tự xuống dòng. Người dùng có thể bấm cả hàng hoặc nhấn Enter để trả lời. Phần cần làm rõ, liên kết dạy bằng thao tác và nút đọc nằm bên dưới.
+- Đã kiểm tra 11 trường hợp trên Chromium local với dữ liệu mô phỏng, gồm tiếng Việt, tiếng Anh, giao diện sáng và tối ở các độ rộng từ 320 đến 1440 px. Với ví dụ Zalo và Excel, cả hai lựa chọn đều hiện đủ. Mỗi lần chọn chỉ gửi một yêu cầu với nguyên văn câu trả lời. Đã thử mở và đóng chi tiết bằng bàn phím, kiểm tra liên kết Skill Recorder và trạng thái không có gợi ý.
+- TypeScript, ESLint trên bốn tệp TypeScript và 36 kiểm thử Vitest liên quan đều đạt. Đã kiểm tra lại hai lựa chọn sau khi chuyển chữ sang màu xám với độ đậm 400. Bản xem trước dùng phản hồi mẫu, chưa kiểm tra mô hình hoặc giọng đọc thật.
+
 ## Trở về Cài đặt từ Mirror · 26/12/2026
 
 - Mở hướng dẫn Mirror từ Cài đặt rồi chọn “Back to Settings” hoặc “Quay lại Cài đặt” sẽ trở về `?view=settings` với ngôn ngữ đang dùng. Ở lần đăng nhập đầu, “Skip to the demo” vẫn dẫn đến Agents.

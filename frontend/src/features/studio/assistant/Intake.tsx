@@ -69,12 +69,17 @@ export function Decisions({review}:{review:Assessment}){
   const {t}=useLanguage()
   const count=review.blockers.length
   const conflict=review.blockers.some(field=>review.decisions[field].status==='conflict')
-  return <details className="pip-decisions" data-open-issues={!!count}>
+  const label=conflict?t('Có yêu cầu mâu thuẫn','Conflicting requirements')+' · '+count+t(' mục',' open'):
+    count?t('Cần làm rõ '+count+' mục',count===1?'1 open question':count+' open questions'):
+      t('Đã đủ thông tin','Requirements checked')
+  return <details className="pip-decisions" data-open-issues={!!count}
+    onToggle={({currentTarget})=>{
+      if(count&&currentTarget.open)currentTarget.scrollIntoView({block:'nearest',inline:'nearest'})
+    }}>
     <summary>
-      {count?<i/>:<Check/>}
-      {count?(conflict?t('Có yêu cầu mâu thuẫn','Conflicting requirements'):t('Cần làm rõ','To clarify'))+' · '+count+t(' mục',' open'):
-        t('Đã đủ thông tin','Requirements checked')}
-      <ChevronDown/>
+      {count?<i/>:<Check aria-hidden="true"/>}
+      {label}
+      <ChevronDown aria-hidden="true"/>
     </summary>
     <dl>{(Object.keys(names) as (keyof typeof names)[]).map(field=>{
       const fact=review.decisions[field]

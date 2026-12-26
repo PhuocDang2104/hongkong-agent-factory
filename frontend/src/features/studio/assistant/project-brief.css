@@ -10,23 +10,64 @@
   border: 1px solid var(--edge); padding: 11px 13px; border-radius: 10px; line-height: 1.5;
 }
 .pa-brief p { font-size: 12px; color: var(--sub) }
-.pa-answers, .pa-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0 }
-.pa-answers:empty { display: none }
-.pa-shell .pa-brief :is(button,a), .pa-shell .sol-turn .pa-project {
+.pa-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0 }
+.pa-shell .pa-brief:where([data-ready=true]) :is(button,a), .pa-shell .sol-turn .pa-project {
   padding: 9px 13px; border-radius: 12px; min-height: 40px; display: inline-flex;
   align-items: center; gap: 8px; text-align: start; line-height: 1.45; white-space: normal;
   border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font-size: 13px;
 }
 .pa-shell .sol-turn .pa-project { margin: 10px 0 }
 .pa-brief svg, .pa-project svg { width: 16px; height: 16px; flex: none }
-.pa-answers svg { color: var(--sub) }
 .pa-shell .pa-methods a { color: var(--sub); background: transparent; border-color: transparent }
-.pa-shell .pa-brief :is(button,a):hover,.pa-shell .sol-turn .pa-project:hover { background: var(--surface2) }
+.pa-shell .pa-brief:where([data-ready=true]) :is(button,a):hover,.pa-shell .sol-turn .pa-project:hover { background: var(--surface2) }
 .pa-shell .pa-brief .pa-continue { color: var(--on-primary); background: var(--primary); border-color: transparent; font-weight: 600 }
 .pa-shell .pa-brief .pa-continue:hover { background: var(--pressed) }
+
+.pa-brief[data-ready=false] { grid-template-columns: minmax(0,1fr); gap: 6px; margin: 14px 0 0 }
+.pa-answers {
+  --inset: 16px;
+  --answer-line: color-mix(in srgb, var(--edge) 70%, transparent);
+  display: grid; grid-template-columns: minmax(0,1fr); border-radius: 16px;
+  border: 1px solid var(--answer-line); background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.pa-answers:empty, .pa-answer-tools:empty { display: none }
+.pa-shell .pa-answers button {
+  display: flex; justify-content: space-between; gap: 14px; padding: 13px var(--inset);
+  border-radius: 0; text-align: start; white-space: normal; overflow-wrap: anywhere;
+  font-size: 14px; line-height: 1.5; font-weight: 400; color: color-mix(in srgb, var(--sub) 85%, var(--ink));
+}
+.pa-shell .pa-answers button:enabled:hover {
+  background: var(--surface); color: color-mix(in srgb, var(--sub) 55%, var(--ink));
+}
+.pa-answers button span { min-width: 0; text-wrap: pretty }
+.pa-shell .pa-answers button:first-child { border-start-start-radius: 15px; border-start-end-radius: 15px; scroll-margin-top: 6px }
+.pa-shell .pa-answers button:last-child { border-end-start-radius: 15px; border-end-end-radius: 15px }
+.pa-answers button + button { position: relative }
+.pa-answers button + button::before {
+  content: ''; position: absolute; inset: 0 var(--inset) auto; height: 1px; background: var(--answer-line);
+}
+.pa-answers button svg { color: var(--sub); opacity: .75 }
+.pa-answers button:is(:enabled:hover,:focus-visible) svg { opacity: 1 }
+.pa-answer-tools { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px }
+.pa-answer-tools :is(.pip-decisions,.lr-audio) { min-width: 0; margin: 0 }
+.pa-answer-tools .lr-audio { display: flex; align-items: center; flex-wrap: wrap }
+.pa-answer-tools .pip-decisions[open] { flex-basis: 100% }
+.pa-shell .pa-answer-tools :is(a,summary,.lr-audio button) {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px;
+  min-height: 34px; border-radius: 7px; color: var(--sub); font-size: 12px; font-weight: 480; line-height: 1.5;
+}
+.pa-shell .pa-answer-tools :is(a,summary,button:enabled):hover { color: var(--ink) }
+.pa-answer-tools :is(a,summary,button) svg { width: 15px; height: 15px }
 @media (max-width: 560px) {
   .pa-brief[data-ready=true] { padding: 12px }
   .pa-brief label textarea { font-size: 16px; max-height: 185px }
   .pa-brief .pa-methods { gap: 4px }
   .pa-brief .pa-methods > * { justify-content: center; width: 100% }
+  .pa-answers { --inset: 13px }
+  .pa-shell .pa-answers button { gap: 9px; min-height: 44px; padding-block: 11px }
+  .pa-answer-tools { column-gap: 8px }
+}
+@media (max-width: 360px) {
+  .pa-shell .pa-answers button { font-size: 13px }
+  .pa-answer-tools { column-gap: 4px }
 }
