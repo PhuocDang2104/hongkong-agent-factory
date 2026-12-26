@@ -53,6 +53,26 @@ def test_independent_check_overrides_ready_and_blocks_factory(interview, invalid
     assert browser.post(BASE + "project/preview", json=proposal | {"assessment": str(uuid4())}).status_code == 409
 
 
+def test_brief_keeps_only_links_the_person_wrote(interview, monkeypatch):
+    browser, body, report = interview
+    link = "https://docs.google.com/spreadsheets/d/1SourceFile/edit"
+    body = body | {"message": f"Make an incident dashboard. Source: “Orders”, sheet “In”, {link}."}
+    report["question"], report["choices"] = "", []
+    result = browser.post(BASE + "chat", json=body).json()
+    assert result["discovery"]["stage"] == "ready" and link in result["discovery"]["brief"]
+    seen = []
+
+    def invent(data, invoke):
+        for other in ["https://evil.example/x", link + "/copy", "HTTPS://evil.example"]:
+            seen.append(invoke("prepare_query", dict(stage="ready", brief="Read " + other, reply="Done", choices=[])))
+        return invoke("prepare_query", dict(stage="ready", brief=f"Open {link}, then copy.", reply="Done", choices=[]))["reply"]
+
+    monkeypatch.setattr(conversation.model, "reply", invent)
+    report["brief"] = "Read https://evil.example/x"
+    assert client().post(BASE + "chat", json=body).status_code >= 400
+    assert seen == [{"error": "PRIVATE_BRIEF"}] * 3
+
+
 @pytest.mark.parametrize("source,expected", [("user", "ready"), ("app", "clarify")])
 def test_recheck_only_repairs_exact_evidence(interview, monkeypatch, source, expected):
     browser, body, report = interview

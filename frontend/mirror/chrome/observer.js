@@ -1,8 +1,10 @@
 // Runs in the extension's isolated world, only in tabs opened during a session the person started.
 // Reports an action, a kind of site and a kind of field. Never typed text, clipboard or page content.
-// The worker adds the link and file name of this tab, see places.js.
+// The name of a file, sheet, column or field and the link are cleaned and kept by the worker, see places.js.
 ;(() => {
   if (globalThis.mirrorBound) return true
+  // Excel for the web keeps its cells in a frame of its own. The page around it still names the file.
+  const inner = window !== top
   const restricted = () =>
     /(?:^|[./_-])(login|log-in|sign-in|signin|password|auth|oauth|checkout|payment|banking|otp)(?:[./_-]|$)/i.test(
       location.hostname + location.pathname,
@@ -26,7 +28,11 @@
       return p.includes('/calendar') ? 'calendar' : 'mail'
     if (h === 'docs.google.com') return p.includes('/spreadsheets/') ? 'sheet' : 'doc'
     if (h === 'chat.google.com' || h === 'web.telegram.org' || h === 'chat.zalo.me') return 'chat'
-    if (h === 'sheets.google.com' || h === 'excel.cloud.microsoft') return 'sheet'
+    if (inner || h === 'sheets.google.com' || h === 'excel.cloud.microsoft') return 'sheet'
+    if (h === 'onedrive.live.com' || h === 'view.officeapps.live.com' || h.endsWith('.sharepoint.com')) {
+      if (p.startsWith('/:x:/') || /\.xls[bmx]?\b/i.test(document.title)) return 'sheet'
+      if (p.startsWith('/:w:/') || /\.docx?\b/i.test(document.title)) return 'doc'
+    }
     if (h === 'drive.google.com') return 'drive'
     if (h === 'calendar.google.com') return 'calendar'
     if (
@@ -109,7 +115,8 @@
     const service = classify()
     const result = globalThis.mirrorSemantics(el, service)
     if (!result) return stop('restricted')
-    const signature = action + '|' + result.context
+    // Excel reports one copy several times, from different parts of the page.
+    const signature = action + '|' + (['copy', 'paste'].includes(action) ? '' : result.context)
     if (last === signature && Date.now() - lastAction < 450) return
     last = signature
     lastAction = Date.now()
@@ -125,13 +132,30 @@
         : [],
     )
     const code = codes.size === 1 ? [...codes][0] : ''
-    send({ op: 'signal', action, service, context: result.context, code })
+    // Excel names a new cell up to a second after the click. Until then the box still shows the previous cell.
+    const late = !!pressed && ['copy', 'paste', 'edit'].includes(action) && globalThis.mirrorArea() === pressed
+    send({ op: 'signal', action, service, context: result.context, code, spot: late ? '' : result.spot, sheet: result.sheet })
+    if (late) settle(presses, Date.now() + 1500)
+  }
+  let pressed = '',
+    presses = 0
+  // Names the cell of the last copy, paste or edit once the box follows the click. After another click it stays unnamed.
+  function settle(press, until) {
+    if (controller.signal.aborted || press !== presses) return
+    const now = globalThis.mirrorArea(),
+      over = Date.now() >= until
+    if (now === pressed && !over) return void setTimeout(settle, 100, press, until)
+    // The same box after the wait means the same cell was clicked again. A hidden page may just have stopped drawing.
+    if (now === pressed && document.hidden) return
+    pressed = ''
+    send({ op: 'spot', spot: now })
   }
   function receive(m) {
     if (m.op === 'detach') end()
   }
   globalThis.mirrorBound = true
   chrome.runtime.onMessage.addListener(receive)
+  // One button per tab. It ends the frame as well, because the worker no longer accepts its steps.
   marker = document.createElement('div')
   const root = marker.attachShadow({ mode: 'closed' }),
     button = document.createElement('button')
@@ -141,10 +165,11 @@
   button.textContent = vi ? '● Mirror · Bỏ qua tab này' : '● Mirror · Skip this tab'
   button.onclick = () => stop()
   root.append(button)
+  if (inner) button.remove()
   document.documentElement.append(marker)
-  emit('visit')
+  if (!inner) emit('visit')
   on('visibilitychange', () => {
-    if (!document.hidden && !visible) emit('focus')
+    if (!document.hidden && !visible && !inner) emit('focus')
     visible = !document.hidden
   })
   on('click', (e) => {
@@ -168,6 +193,11 @@
         (el.hasAttribute('download') ? 'download' : el.tagName === 'A' ? 'open' : 'click'),
       el,
     )
+  })
+  on('pointerdown', (e) => {
+    if (!e.isTrusted || e.target.closest?.(globalThis.mirrorControls)) return
+    pressed = globalThis.mirrorArea()
+    presses++
   })
   for (const type of ['copy', 'paste', 'submit'])
     on(type, (e) => {
@@ -263,10 +293,12 @@
     if (document.hidden) return
     if (route !== location.href) {
       route = location.href
-      emit('navigate')
+      if (!inner) emit('navigate')
     }
     // Leave the page once the session has ended or the extension was replaced.
-    if (++beats % 5 === 0) send({ op: 'heartbeat' })
+    // An Excel page asks more often, so a frame that opened late is found within seconds.
+    const excel = !inner && classify() === 'sheet' && !location.hostname.endsWith('.google.com')
+    if (++beats % (excel ? 1 : 5) === 0) send({ op: 'heartbeat', excel })
   }, 3500)
   return true
 })()

@@ -43,7 +43,7 @@ class MirrorRequest(Model):
     apps: dict[str, Minutes] = Field(max_length=len(APPS))
     patterns: list[Pattern] = Field(max_length=6)
     switches: list[Switch] = Field(max_length=5)
-    # How many times this session was analyzed before. Only varies the wording.
+    # Different for every analysis on a page. Only varies the wording.
     turn: int = Field(default=0, ge=0, le=99)
 
     @model_validator(mode="after")
@@ -70,9 +70,19 @@ class MirrorRequest(Model):
 
 EMAIL = {"mail", "mailapp", "outlook"}
 MESSAGING = EMAIL | {"chat", "zalo", "teams", "slack", "telegram"}
-# Where a suggestion starts. The model gets one per suggestion, so no two begin the same way.
-OPENINGS = ["a moment in their day", "a short question", "what they would no longer have to do",
-            "the app or kind of field involved"]
+# How a suggestion is told. The model gets one per suggestion, so no two in a session share a shape,
+# and the next two analyses use the others.
+VOICES = [
+    ("Set the scene: the moment it happens. Put the count in the middle.", "Start with the verb for what they check."),
+    ("Ask one short question about the habit. Give the count as why you ask.", "Start with the thing that stays theirs."),
+    ("Start with the count itself, then what it adds up to.", "Start with a condition, such as a row that looks off."),
+    ("Start with the two places and what travels between them. No question.", "Start with a time, such as just before it is final."),
+    ("Start with what they would no longer do. Mention the count last.", "Start with 'only' (chỉ) and the one decision left to them."),
+    ("Start from one field or item it involves and how often it came by.", "Start with that field or item, not with a person."),
+    ("Offer to try it on a single item first, then give the count as the reason.", "Start with 'the rest' or 'the last word' (phần còn lại)."),
+    ("Contrast the part that needs their judgement with the part that only repeats.", "Start with a negative: nothing leaves, nothing is sent."),
+    ("Say it as a passing observation, then what could be different tomorrow.", "Start with how they can change or undo it."),
+]
 TABLES = {"sheet", "excel", "crm", "invoice", "issue"}
 
 
@@ -151,7 +161,8 @@ def suggestion(signal, ref, action, lang, said, turn=0, written=None):
 def brief(signal, action, kind, lang):
     """A complete request for Pip. States what was counted, what to build and what is still unknown.
 
-    Also returns the lines a browser may complete with links and file names that stay on the person's device."""
+    Also returns the lines a browser may rewrite with the links, files, sheets, columns and order of steps
+    that stay on the person's device, see frontend/src/features/studio/mirror/prompt.ts."""
     vi = lang == "vi"
 
     def t(a, b):
@@ -171,24 +182,24 @@ def brief(signal, action, kind, lang):
     def numbered(rows):
         return [f"{step} {i}. {row}" for i, row in enumerate(rows, 1)]
 
-    # This request carries no addresses or file names, and Mirror never sees column names or business rules.
-    # State only what was counted and let Pip ask about every line that is still open. A guessed column or
-    # file type turns into the wrong agent.
+    # The server never receives an address, a file name or a column name, so it states only what was counted
+    # and lets Pip ask about every line that is still open. A guessed column or file type turns into the wrong agent.
     source_line = t(f"- Nguồn, link hoặc tên file ở {src}: {ask}", f"- Source, link or file name in {src}: {ask}")
     target_line = t(f"- Nơi nhận kết quả, link hoặc tên file ở {dst}: {ask}", f"- Destination, link or file name in {dst}: {ask}")
+    rules_line = t(f"- Quy tắc riêng, như lọc dòng, đổi thứ tự cột hay sửa giá trị: {ask}",
+                   f"- My own rules, such as filtering rows, reordering columns or changing values: {ask}") if kind == "rows" \
+        else t(f"- Quy tắc riêng của tôi: {ask}", f"- My own rules: {ask}")
     links = [t(f"- Các cột cần có: Mirror nhận ra {columns}. Hãy hỏi tôi tên cột thật và còn cột nào nữa.",
                f"- Columns: Mirror recognised {columns}. Ask me for the real column names and any others.") if columns
              else t(f"- Các cột cần có: {ask}", f"- Columns: {ask}"),
              target_line,
-             t(f"- Quy tắc riêng của tôi: {ask}", f"- My own rules: {ask}"),
+             rules_line,
              t("- Link để tôi mở đúng chỗ. Agent chưa tự đọc hay ghi vào link, nên tôi sẽ dán nội dung vào.",
                "- Links are for me to open the right place. The agent cannot read or write them yet, so I will paste the content.")]
-    if kind == "rows":
-        links.insert(3, t(f"- Khi chép tôi có lọc dòng, đổi thứ tự cột hay sửa giá trị không: {ask}",
-                          f"- Whether I filter rows, reorder columns or change values while copying: {ask}"))
     if action == "extract":
         links.insert(0, source_line)
 
+    routine = []
     if switch:
         today = [t(f"Mirror đếm được {signal.count} lần tôi chuyển qua lại giữa {src} và {dst}. "
                    "Mirror không thấy nội dung, nên hãy hỏi lại tôi có nhập tay giữa hai nơi này không.",
@@ -196,14 +207,20 @@ def brief(signal, action, kind, lang):
                    "so ask me whether I retype anything between them.")]
     else:
         cases = t(f", trên {signal.cases} hồ sơ khác nhau", f" across {signal.cases} different records") if signal.cases > 1 else ""
-        today = [t(f"Mirror đếm được chuỗi này lặp lại {signal.count} lần trong một ca{cases}.",
-                   f"Mirror counted this sequence {signal.count} times in one session{cases}.")]
+        what = t("chuyển file", "move files") if files else t("chép dữ liệu", "copy data")
+        way = t(f"từ {src} sang {dst}", f"from {src} to {dst}") if source != target else t(f"trong {dst}", f"within {dst}")
+        today = [t(f"Mirror đếm được {signal.count} lần tôi {what} {way} trong một ca{cases}.",
+                   f"Mirror counted {signal.count} times that I {what} {way} in one session{cases}.") if action == "extract"
+                 else t(f"Mirror đếm được chuỗi này lặp lại {signal.count} lần trong một ca{cases}.",
+                        f"Mirror counted this sequence {signal.count} times in one session{cases}.")]
         for i, code in enumerate(signal.steps, 1):
             place, act = code.split(".")
-            today.append(t(f"{step} {i}. Ở {PLACES[place][0]}, tôi {STEPS[act][0]}.",
-                           f"{step} {i}. In {PLACES[place][1]}, I {STEPS[act][1]}."))
-        if signal.fields:
-            touched = ", ".join(FIELD_NAMES[key][pick] for key in signal.fields)
+            routine.append(t(f"{step} {i}. Ở {PLACES[place][0]}, tôi {STEPS[act][0]}.",
+                             f"{step} {i}. In {PLACES[place][1]}, I {STEPS[act][1]}."))
+        today += routine
+        # Every spreadsheet step touches a cell, so that alone says nothing.
+        if named := [key for key in signal.fields if key != "cell"]:
+            touched = ", ".join(FIELD_NAMES[key][pick] for key in named)
             today.append(t(f"Loại ô tôi chạm tới: {touched}.", f"Kinds of field I touched: {touched}."))
 
     if action == "extract":
@@ -219,8 +236,8 @@ def brief(signal, action, kind, lang):
             else t("Tách thành từng dòng theo thứ tự trong nguồn.", "Split it into rows in source order.") if kind == "records"
             else t(f"Tách thành từng dòng, mỗi {item} một dòng, theo thứ tự trong nguồn.",
                    f"Split the {item} into rows, one row each, in source order."),
-            t("Điền đúng các cột tôi đã xác nhận. Giữ nguyên chữ, số và định dạng như trong nguồn.",
-              "Fill only the columns I confirmed. Keep words, numbers and formats exactly as in the source."),
+            t("Điền đúng các cột tôi đã xác nhận, theo thứ tự ở nơi nhận. Giữ nguyên chữ, số và định dạng như trong nguồn.",
+              "Fill only the columns I confirmed, in the order of the destination. Keep words, numbers and formats exactly as in the source."),
             t("Ô nào nguồn không nói tới thì để trống, không đoán.",
               "Leave a cell blank when the source does not mention it. Do not guess."),
             t("Ghi kèm mỗi dòng phần gốc đã dùng để điền.", "Attach the original text used for each row."),
@@ -260,7 +277,11 @@ def brief(signal, action, kind, lang):
     for heading, rows in sections:
         text += f"\n\n{heading}\n" + "\n".join(rows)
     # Switching between two applications says nothing about which file was open.
-    known = {} if switch else {"target": target_line} | ({"source": source_line} if action == "extract" else {})
+    if switch:
+        return text, {}
+    known = {"routine": "\n".join(routine), "columns": links[action == "extract"], "target": target_line, "rules": rules_line}
+    if action == "extract":
+        known |= {"source": source_line, "fill": work[3], "hand": work[7]} | ({} if files else {"take": work[0]})
     return text, known
 
 
@@ -290,7 +311,10 @@ def analyze(body: MirrorRequest, advisor: MirrorAdvisor | None):
     # Different sessions and repeated analyses start from a different voice.
     turn = body.turn + body.steps
     view = body.model_dump(exclude={"reviewed", "patterns", "switches", "turn"})
-    view["openings"] = [OPENINGS[(turn + i) % len(OPENINGS)] for i in range(3)]
+    # Nine voices, three at a time. After every three analyses they are also combined differently.
+    stride = 1 + 3 * (turn // 3 % 3)
+    voices = [VOICES[(turn * 3 + i * stride) % len(VOICES)] for i in range(3)]
+    view["voices"] = [{"reason": reason, "human": human} for reason, human in voices]
     view["signals"] = {ref: signal.model_dump() | {"choices": choices[ref]} for ref, signal in signals.items()}
     result = advisor.mirror(view) if advisor and signals else None
     suggestions, jobs = [], set()

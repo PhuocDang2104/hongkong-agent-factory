@@ -6,7 +6,7 @@ import { sampleMessage } from '../mirror/message'
 import { capital, field, placeName, step } from '../mirror/labels'
 import type { Suggestion } from '../mirror/analysis'
 import type { Report } from '../mirror/bridge'
-import { withPlaces } from '../mirror/places'
+import { withContext } from '../mirror/prompt'
 import type { Review } from '../mirror/useMirror'
 import './suggestions.css'
 
@@ -42,7 +42,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
   useEffect(() => { shown.current = true; return () => { shown.current = false } }, [])
   async function start() {
     setFilling(true)
-    const prompt = await withPlaces(item, report)
+    const prompt = await withContext(item, report, vi)
     // The person may have left for another page while the extension was answering.
     if (!shown.current) return
     setFilling(false)
@@ -69,8 +69,8 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
             : t('Vì sao có gợi ý này?', 'Why this suggestion?')}<ChevronDown aria-hidden />
         </button>
       </div>
-      {!example && item.open && <small>{t('Khi bạn bấm, link và tên file Mirror đã ghi trong ca này được điền vào prompt. Bạn xem lại rồi mới gửi.',
-        'Any links and file names Mirror kept in this session go into the prompt when you press this. You review it before sending.')}</small>}
+      {!example && item.open && <small>{t('Khi bạn bấm, prompt được viết sẵn từng bước, kèm link, file, sheet và cột Mirror đã ghi trong ca này. Bạn xem lại rồi mới gửi.',
+        'Press this for a prompt with every step, link, file, sheet and column Mirror kept in this session. You review it before sending.')}</small>}
       <div className="pa-evidence" id={id} hidden={!expanded}>
         {example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
         {!example && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')

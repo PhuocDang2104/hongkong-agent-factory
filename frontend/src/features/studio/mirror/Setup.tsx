@@ -81,7 +81,7 @@ function Intro({ begin }: { begin: () => void }) {
       </ol>
       <ul className="promises">
         <li><Timer aria-hidden />{t('Chỉ chạy trong ca bạn bật, tự dừng sau 1, 4 hoặc 8 giờ.', 'Runs only in a session you start and stops after 1, 4 or 8 hours.')}</li>
-        <li><Eye aria-hidden />{t('Nhớ loại thao tác, link và tên file, lưu trên máy bạn. Không ghi nội dung hay màn hình.', 'Keeps steps, links and file names on your computer. Never content or your screen.')}</li>
+        <li><Eye aria-hidden />{t('Nhớ thao tác, link, tên file, sheet và cột, lưu trên máy bạn. Không ghi nội dung hay màn hình.', 'Keeps steps, links and names of files, sheets and columns on your computer. Never content or your screen.')}</li>
         <li><Hand aria-hidden />{t('Bạn duyệt prompt rồi agent mới được tạo.', 'An agent is built only after you approve the prompt.')}</li>
       </ul>
       <div className="setup-actions">
@@ -203,7 +203,7 @@ function Start({ start, busy }: { start: (hours: number) => void; busy: boolean 
           <ul>
             <li>{t('Loại thao tác như mở, tìm, copy, dán, lưu và thời điểm', 'The kind of step, such as open, search, copy, paste or save, and when')}</li>
             <li>{t('Loại trang và loại ô, ví dụ email, bảng tính, ô số tiền', 'The kind of page and field, such as email, spreadsheet or amount')}</li>
-            <li>{t('Link trang, tên file bảng tính và tài liệu', 'Page links and the names of spreadsheets and documents')}</li>
+            <li>{t('Link trang, tên file, tên sheet, tên cột và ô bạn dùng', 'Page links and the names of files, sheets, columns and fields you use')}</li>
             <li>{t('Thời gian dùng từng ứng dụng, nếu bạn đã cài module', 'Time in each application, if you added the module')}</li>
           </ul>
         </div>
@@ -218,10 +218,10 @@ function Start({ start, busy }: { start: (hours: number) => void; busy: boolean 
       </div>
       <p>{t('Chrome lưu nhật ký trên máy và thay mã hồ sơ bằng bí danh riêng cho từng ca. Khi đang ghi, bạn có thể bấm nhãn Mirror trên trang để bỏ qua tab đó.',
         'Chrome keeps the log on this device and replaces case numbers with aliases for this session. Use the Mirror label on a page to skip that tab.')}</p>
-      <p>{t('Chỉ khi bạn chọn phân tích bằng AI, ATOMS mới gửi bản tổng hợp gồm các mã phân loại và số liệu tới máy chủ và dịch vụ AI. Link, tên file, thao tác gần đây và bí danh hồ sơ vẫn ở trên máy.',
-        'Only when you request AI analysis does ATOMS send a summary of category codes and totals to its server and AI provider. Links, file names, recent steps and case aliases stay on this device.')}</p>
-      <p>{t('Khi bạn bấm Tự động hóa việc này, link và tên file của đúng việc đó được điền vào prompt để bạn xem lại. Chúng chỉ rời máy khi bạn bấm gửi.',
-        'When you press Automate this task, the links and file names of that task go into the prompt for you to review. They leave this device only when you press Send.')}</p>
+      <p>{t('Chỉ khi bạn chọn phân tích bằng AI, ATOMS mới gửi bản tổng hợp gồm các mã phân loại và số liệu tới máy chủ và dịch vụ AI. Link, tên file, sheet, cột, thao tác gần đây và bí danh hồ sơ vẫn ở trên máy.',
+        'Only when you request AI analysis does ATOMS send a summary of category codes and totals to its server and AI provider. Links, names of files, sheets and columns, recent steps and case aliases stay on this device.')}</p>
+      <p>{t('Khi bạn bấm Tự động hóa việc này, link, tên file, sheet, cột và thứ tự từng bước của đúng việc đó được điền vào prompt để bạn xem lại. Chúng chỉ rời máy khi bạn bấm gửi.',
+        'When you press Automate this task, the links, files, sheets, columns and order of steps of that task go into the prompt for you to review. They leave this device only when you press Send.')}</p>
       <fieldset className="setup-hours">
         <legend>{t('Tự dừng sau', 'Stop automatically after')}</legend>
         {[1, 4, 8].map(h => <label key={h}>

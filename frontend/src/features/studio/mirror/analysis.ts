@@ -7,8 +7,8 @@ export type Summary = Aggregates & { lang: 'vi' | 'en'; reviewed: true; turn: nu
 export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
-  // The lines of the prompt that this device may complete with a link and file name.
-  open?: { source?: string; target?: string }
+  // The lines of the prompt that this device may rewrite with links, names and the recorded order, see prompt.ts.
+  open?: { source?: string; target?: string; routine?: string; columns?: string; rules?: string; take?: string; fill?: string; hand?: string }
 }
 export type Analysis = { source: 'ai' | 'rules'; model: string | null; suggestions: Suggestion[] }
 
@@ -30,7 +30,7 @@ function totals(data: Record<string, number>, allowed: string[]) {
     return [key, number(value)]
   }))
 }
-// turn counts earlier analyses, so asking again does not repeat the same sentences.
+// turn changes with every analysis, so asking again does not repeat the same sentences.
 export function summary(report: Report, lang: Summary['lang'], turn = 0): Summary {
   checked(report.schema === 'atoms.mirror/1')
   return {

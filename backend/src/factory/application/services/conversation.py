@@ -12,7 +12,7 @@ from factory.application.ports.conversation import ConversationalModel
 from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
-from factory.application.services.teaching import Learning, training_message, validated
+from factory.application.services.teaching import Learning, shareable, training_message, validated
 from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
@@ -191,9 +191,8 @@ class Tools:
                 args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
             for value in (turn.brief, *turn.choices):
-                clean = training_message(value, self.catalog)
-                ensure("[masked]" not in clean and not re.search(r"https?://|\btoken\s*[:=]", value, re.I),
-                       "PRIVATE_BRIEF")
+                ensure(shareable(value, self.catalog, [self.data["latest_user_message"],
+                                 *(x["user"] for x in self.data["conversation"])]), "PRIVATE_BRIEF")
             self.discovery = turn.model_dump(exclude={"reply"})
             return {"reply": turn.reply}
         if name == "propose_workflow" and not self.data["discovery"]:
