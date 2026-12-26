@@ -63,5 +63,11 @@ server {
     # Only the public image ships google-login.inc. The mask matches nothing elsewhere.
     location = /login { include /etc/nginx/google-login*.inc; try_files /index.html =404; }
     location = /login/ { include /etc/nginx/google-login*.inc; try_files /index.html =404; }
+    # Serve the lossless build-time variants only for Studio's 3D assets.
+    location ~ ^/(district/[^/]+/[^/]+\.(glb|hdr)|assets/AgentOffice-[^/]+\.glb)$ {
+        gzip_static on;
+        gzip_vary on;
+        try_files $uri =404;
+    }
     location / { try_files $uri $uri/ =404; }
 }

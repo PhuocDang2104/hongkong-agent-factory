@@ -34,6 +34,33 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
+test('Public entry points load only the selected tour, form or Studio screen', async ({ page }) => {
+  test.skip(privateBuild, 'Public landing page')
+  const paths: string[] = []
+  page.on('request', request => paths.push(new URL(request.url()).pathname))
+  await page.goto('/')
+  await expect(page.locator('#portrait')).toBeAttached()
+  await expect(page.locator('#loader')).toBeHidden()
+  expect(paths).toContain('/landing/assets/minh-portrait.webp')
+  expect(paths).not.toContain('/landing/assets/shoulder-mobile.webp')
+  expect(paths.some(path => /\/assets\/(client|Office|login)-.*\.js$/.test(path))).toBe(false)
+
+  paths.length = 0
+  await page.goto('/login')
+  await expect(page.locator('#sign-in button[type=submit]')).toBeEnabled()
+  expect(paths.some(path => /\/landing\/assets\/(figure|three\.|minh-portrait|turn-sequence|shoulder)/.test(path))).toBe(false)
+
+  paths.length = 0
+  await page.goto('/?view=agents&mode=2d')
+  await expect(page.locator('.agent-card').first()).toBeVisible({ timeout: 20000 })
+  expect(paths.filter(path => path === '/api/v1/office')).toHaveLength(1)
+  expect(paths.some(path => /\/district\/|\/assets\/(AgentOffice|Studio|Workflows|SkillLibrary|SupplierCanvas)-/.test(path))).toBe(false)
+  await page.locator('.agent-card .tool-info').first().press('Enter')
+  await expect(page.locator('.workflow-editor .react-flow__node').first()).toBeVisible()
+  await page.locator('.rail [data-page="Skills/Tools"]').press('Enter')
+  await expect(page.locator('.skill-library .tool-options').first()).toBeVisible()
+})
+
 test('Sign-in loads the tower, pulls back and flies once to Agents without exposing Archive', async ({ page }) => {
   test.skip(privateBuild, 'Public demo login')
   test.setTimeout(120000)

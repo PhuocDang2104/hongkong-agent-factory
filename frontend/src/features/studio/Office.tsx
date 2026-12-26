@@ -49,7 +49,6 @@ import { useSuggestionInbox } from './assistant/useSuggestionInbox'
 import { useMirror } from './mirror/useMirror'
 import { preference, savePreference } from './preference'
 import { Pip } from './recorder/workspace/Pip'
-import { SkillLibrary } from './SkillLibrary'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { account, connectAccount } from './shared'
 import { supplierId } from './supplier/types'
@@ -57,9 +56,15 @@ import { AccountSync } from './AccountSync'
 import { useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
-import { Workflows, type WorkflowDraft } from './Workflows'
+import type { WorkflowDraft } from './Workflows'
 import { Enterprise, useEnterprise } from './enterprise'
-import { EnterpriseCanvas } from './EnterpriseCanvas'
+// Keep the shared editor styles and mobile overrides in their original order
+// even when the associated JS is loaded after the Studio shell.
+import './assistant/registry-view.css'
+import './skill-library.css'
+import './canvas-actions.css'
+import '@xyflow/react/dist/style.css'
+import './flow.css'
 import { AgentDimensions, AgentViewPicker, type AgentView as ListView } from './AgentViewPicker'
 import { deskHue } from './AgentCards'
 import { Notifications } from './Notifications'
@@ -76,6 +81,9 @@ import './factory-motion.css'
 import './workspace-navigation.css'
 import './factory-ui.css'
 const standalone = import.meta.env.MODE === 'standalone'
+const Workflows = lazy(() => import('./Workflows').then(m => ({ default: m.Workflows })))
+const EnterpriseCanvas = lazy(() => import('./EnterpriseCanvas').then(m => ({ default: m.EnterpriseCanvas })))
+const SkillLibrary = lazy(() => import('./SkillLibrary').then(m => ({ default: m.SkillLibrary })))
 const MirrorInsights = lazy(() => import('./mirror/Insights'))
 const LearningStudio = lazy(() => import('./recorder/learn/LearningStudio').then(m => ({default:m.LearningStudio})))
 const InvoiceRecorder = lazy(() => import('./recorder/Recorder').then(m => ({default:m.Recorder})))
@@ -904,26 +912,28 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               )}
             </section>
           </div>
-          {page === 'Office' && flat && !server.active && (
-            <Workflows
-              launch={launch}
-              queryVisit={queryVisit}
-              openSkills={() => show('QuerySkills')}
-              visibleGraph={visibleGraph}
-              showActivity={() => show('Activity')}
-              scope={scope}
-              back={queryFromAssistant || work.pipBuild
-                ? { label: t('Quay lại Trợ lý', 'Back to Assistant'), short: t('Trợ lý', 'Assistant'), go: () => void visitPip(false) }
-                : { label: t('Về danh sách agent', 'Back to agent list'), short: t('Agent', 'Agents'), go: () => dimension(fromDesks) }}
-              dismissPanel={() => show('')}
-              work={work}
-              ops={ops}
-              hiddenPanel={!!side}
-              openQuery={() => show('Query')}
-            />
+          {page === 'Office' && flat && (
+            <Suspense fallback={<p className="recorder-loading" role="status">Canvas…</p>}>
+              {server.active ? (
+                <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>
+              ) : <Workflows
+                launch={launch}
+                queryVisit={queryVisit}
+                openSkills={() => show('QuerySkills')}
+                visibleGraph={visibleGraph}
+                showActivity={() => show('Activity')}
+                scope={scope}
+                back={queryFromAssistant || work.pipBuild
+                  ? { label: t('Quay lại Trợ lý', 'Back to Assistant'), short: t('Trợ lý', 'Assistant'), go: () => void visitPip(false) }
+                  : { label: t('Về danh sách agent', 'Back to agent list'), short: t('Agent', 'Agents'), go: () => dimension(fromDesks) }}
+                dismissPanel={() => show('')}
+                work={work}
+                ops={ops}
+                hiddenPanel={!!side}
+                openQuery={() => show('Query')}
+              />}
+            </Suspense>
           )}
-          {page === 'Office' && flat && server.active &&
-            <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>}
           {page === 'Assistant' ? (
             <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder} createAgent={createFromPip}
               suggestions={suggestions} feed={inbox.feed}
@@ -933,7 +943,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               {params.get('recipe') === 'invoice' ? <InvoiceRecorder embedded/> : <LearningStudio onBack={() => void visitPip(false)}/>}
             </Suspense>
           ) : page === 'Skills/Tools' ? (
-            <SkillLibrary work={work} startPip={prompt => visitPip(true, false, prompt)} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
+            <Suspense fallback={<p className="recorder-loading" role="status">{t('Đang mở kỹ năng…', 'Opening skills…')}</p>}>
+              <SkillLibrary work={work} startPip={prompt => visitPip(true, false, prompt)} search={skillFilter} clear={() => filterSkills('')} openQuery={() => { returnToDesks(false); server.close(); openCanvas() }} />
+            </Suspense>
           ) : page === 'Mirror' ? (
             <Suspense fallback={<p className="recorder-loading" role="status">Mirror…</p>}>
               <MirrorInsights mirror={mirror} openMessages={paQueryEnabled && !recorderWorkspaceEnabled

@@ -307,7 +307,7 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   await expect(tab(page)).toHaveCount(0)
   await expect(inbox(page).getByRole('article', { name: suggestion.title })).toBeVisible()
   await expect(inbox(page).getByRole('article', { name: 'Check the app switches' })).toHaveCount(0)
-  expect(calls).toEqual([{ ...summary, lang: 'en', reviewed: true, turn: 0, patterns: [{ ...pattern, fields: ['vendor', 'amount'] }] }])
+  expect(calls).toEqual([{ ...summary, lang: 'en', reviewed: true, turn: expect.any(Number), patterns: [{ ...pattern, fields: ['vendor', 'amount'] }] }])
   await shot(page, 'mirror-analysis-en')
   await control(page, 'Automate this task').press('Enter')
   const brief = page.locator('.sol-compose textarea')

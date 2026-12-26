@@ -1,4 +1,5 @@
 """Session-scoped demonstrations. Media is consumed once, never copied to a draft or checkpoint."""
+import re
 from collections import OrderedDict, deque
 from contextlib import contextmanager
 from copy import deepcopy
@@ -51,6 +52,17 @@ def training_message(value: str, catalog: dict) -> str:
         return f"{int(digits):,}" if digits in amounts else "[masked]"
 
     return mask(SECRET.sub(clean, value))
+
+
+LINK = re.compile(r"https?://[^\s\"<>“”]*", re.I)
+
+
+def shareable(value: str, catalog: dict, said: list[str]) -> bool:
+    """A brief may repeat a link the person wrote in this conversation. No other link, secret or identifier passes."""
+    def links(text):
+        return {link.rstrip(".,;:!?)") for link in LINK.findall(text)}
+    return (links(value) <= links("\n".join(said)) and "[masked]" not in training_message(value, catalog)
+            and not re.search(r"\btoken\s*[:=]", value, re.I))
 
 
 def refs_for(demo: Demo) -> dict:

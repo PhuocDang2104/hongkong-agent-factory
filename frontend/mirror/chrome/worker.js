@@ -1,4 +1,6 @@
 import { caseAlias } from './case.js'
+import { context as sequence } from './patterns.js'
+import { locate, spotName } from './places.js'
 import { summarize } from './summary.js'
 import { actions, apps, services, validContext } from './vocabulary.js'
 
@@ -8,13 +10,16 @@ const guide = '/?view=mirror-setup'
 const desktop = 'vn.atoms.mirror'
 const block = 100
 const limit = 20000
+// Only these steps use one column or field. For a menu or a save it would name whatever was selected before.
+const touches = ['copy', 'paste', 'edit', 'select']
 const store = chrome.storage.local
 
-// The session, its rows and its app times live only in this browser profile.
-let shift, rows, segments, ready
+// The session, its rows, places and app times live only in this browser profile.
+let shift, rows, segments, places, ready
 const load = () => ready ??= (async () => {
   shift = (await store.get('shift')).shift ?? null
   segments = (await store.get('segments')).segments ?? []
+  places = (await store.get('places')).places ?? []
   const last = shift ? Math.floor(shift.steps / block) : 0
   rows = (await store.get('rows-' + last))['rows-' + last] ?? []
 })()
@@ -25,12 +30,25 @@ async function wipe() {
   shift = null
   rows = []
   segments = []
+  places = []
 }
 async function allRows() {
   const keys = Array.from({ length: Math.floor((shift?.steps ?? 0) / block) + 1 }, (_, i) => 'rows-' + i)
   const saved = await store.get(keys)
   return keys.flatMap(k => saved[k] ?? [])
-    .map(([at, epoch, tab, service, action, tag, context]) => ({ at, epoch, tab, service, action, tag, context }))
+    .map(([at, epoch, tab, service, action, tag, context, place, spot]) =>
+      ({ at, epoch, tab, service, action, tag, context, place: places[place], spot }))
+}
+// Rows refer to a place by its position, so each link, file name and sheet name is stored once.
+async function placeOf(service, tab, sheet) {
+  const found = locate(service, tab.url, tab.title, sheet)
+  if (!found) return -1
+  // The page around an Excel frame knows the file but not the sheet. It means the sheet used last.
+  const known = places.findLastIndex(p => p.link === found.link && p.name === found.name && (p.sheet === found.sheet || !found.sheet))
+  if (known >= 0 || places.length >= 300) return known
+  places.push(found)
+  await store.set({ places })
+  return places.length - 1
 }
 
 const site = tab => {
@@ -38,13 +56,16 @@ const site = tab => {
   const { origin } = new URL(tab.url)
   return sites.includes(origin) ? '' : origin
 }
+// Excel for the web draws its cells in a frame from this host. Other frames are only asked for their address.
+const office = address => /^https:\/\/([\w-]+\.)*[\w-]*excel\.officeapps\.live\.com\//.test(address ?? '')
 async function attach(id) {
   if (shift?.state !== 'running') return
   const tab = await chrome.tabs.get(id).catch(() => null)
   const { skipped = [] } = await chrome.storage.session.get('skipped')
   if (!site(tab) || skipped.includes(id)) return
-  const target = { tabId: id }
   try {
+    const found = await chrome.scripting.executeScript({ target: { tabId: id, allFrames: true }, func: () => location.href })
+    const target = { tabId: id, frameIds: [0, ...found.filter(f => f.frameId && office(f.result)).map(f => f.frameId)] }
     await chrome.scripting.executeScript({ target, func: l => { globalThis.mirrorLanguage = l }, args: [shift.language] })
     await chrome.scripting.executeScript({ target, files: ['semantics.js', 'observer.js'] })
   } catch { /* Chrome protects some pages, such as its web store. */ }
@@ -171,9 +192,20 @@ async function record(message, tab) {
     return { ok: false }
   }
   // A page that turns into a sign-in or payment page is left alone until the next page load.
-  if (message.op === 'restricted' || !site(tab)) return { ok: false }
-  if (message.op === 'heartbeat') return { ok: true }
-  const { service, action, context, code } = message
+  if (message.op === 'restricted' || !site(tab) || session.skipped?.includes(tab.id)) return { ok: false }
+  if (message.op === 'heartbeat') {
+    if (message.excel) await attach(tab.id)
+    return { ok: true }
+  }
+  if (message.op === 'spot') {
+    // The cell of a copy, paste or edit that was counted before the page named it.
+    const row = rows.findLast(r => r[2] === session.tabs?.[tab.id])
+    if (!row || row[8] || !touches.includes(row[4]) || Date.now() - row[0] > 5000) return { ok: true }
+    row[8] = spotName(row[3], message.spot)
+    await store.set({ ['rows-' + Math.floor((shift.steps - 1) / block)]: rows })
+    return { ok: true }
+  }
+  const { service, action, context, code, spot, sheet } = message
   if (message.op !== 'signal' || !services.includes(service) || !actions.includes(action)
     || !validContext(context)) return { ok: false }
   const known = session.tabs ?? {}
@@ -182,7 +214,8 @@ async function record(message, tab) {
     await chrome.storage.session.set({ tabs: known })
   }
   if (shift.steps % block === 0) rows = []
-  rows.push([Date.now(), shift.epoch, known[tab.id], service, action, code ? await caseAlias(shift.seed, code) : '', context])
+  rows.push([Date.now(), shift.epoch, known[tab.id], service, action, code ? await caseAlias(shift.seed, code) : '', context,
+    await placeOf(service, tab, sheet), touches.includes(action) ? spotName(service, spot) : ''])
   const key = 'rows-' + Math.floor(shift.steps / block)
   shift.steps++
   shift.last = Date.now()
@@ -204,6 +237,9 @@ async function command(message) {
     case 'stop': await stop('person'); break
     case 'clear': await stop('person'); await wipe(); await badge(); break
     case 'report': return { ...status(), report: shift && summarize(shift, await allRows(), segments) }
+    // Links and names are never part of a report. The page asks for one sequence of one session at a time.
+    case 'context': return { ...status(), context: shift && shift.started === message.started && Array.isArray(message.steps)
+      ? sequence(await allRows(), message.steps) : null }
   }
   return status()
 }
@@ -229,7 +265,7 @@ const answer = (work, reply) => {
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return
   if (sender.url === chrome.runtime.getURL('popup.html')) return answer(run(message), reply)
-  if (sender.tab && sender.frameId === 0) return answer(queue(() => record(message, sender.tab)), reply)
+  if (sender.tab && (sender.frameId === 0 || office(sender.url))) return answer(queue(() => record(message, sender.tab)), reply)
 })
 // Chrome only delivers messages from the ATOMS sites in the manifest. Check the origin again here.
 chrome.runtime.onMessageExternal.addListener((message, sender, reply) => {

@@ -23,7 +23,6 @@ import { useLanguage } from './language'
 import { enterpriseEnabled } from './deployment'
 import { EnterpriseSkills } from './EnterpriseSkills'
 import { RagPreview } from './RagPreview'
-import './skill-library.css'
 
 type Props = {
   work: Workshop

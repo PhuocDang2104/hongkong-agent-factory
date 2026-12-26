@@ -276,6 +276,9 @@ export class Instances {
   private groups = new Map<string, Bucket>()
   private planes = new T.Frustum()
   private view = new T.Matrix4()
+  private lastProjection = new T.Matrix4()
+  private lastCamera = new T.Matrix4()
+  private lastLayout?: string | boolean
   private updates: ((camera: T.Camera) => void)[] = []
   private roots = new Set<T.Object3D>()
   constructor(
@@ -406,7 +409,16 @@ export class Instances {
       parent.add(inst)
     }
   }
-  tick(camera: T.Camera) {
+  // Static batches only change when their layout or the camera changes.
+  // Animated actors still update every frame, including while the camera rests.
+  tick(camera: T.Camera, layout?: string | boolean) {
+    if (!this.moving && layout !== undefined) {
+      if (this.lastLayout === layout && this.lastProjection.equals(camera.projectionMatrix) &&
+        this.lastCamera.equals(camera.matrixWorldInverse)) return
+      this.lastProjection.copy(camera.projectionMatrix)
+      this.lastCamera.copy(camera.matrixWorldInverse)
+    }
+    this.lastLayout = layout
     this.planes.setFromProjectionMatrix(
       this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )

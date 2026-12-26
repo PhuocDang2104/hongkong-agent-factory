@@ -10,6 +10,8 @@ import { extensionId as packedId, extensionZip, macInstaller, windowsInstaller }
 // @ts-expect-error The extension runs as plain modules in Chrome.
 import * as extension from '../mirror/chrome/patterns.js'
 // @ts-expect-error The extension runs as plain modules in Chrome.
+import { locate, spotName } from '../mirror/chrome/places.js'
+// @ts-expect-error The extension runs as plain modules in Chrome.
 import * as summary from '../mirror/chrome/summary.js'
 // @ts-expect-error The extension runs as plain modules in Chrome.
 import { actions, apps, services, validContext } from '../mirror/chrome/vocabulary.js'
@@ -124,6 +126,60 @@ describe('Mirror patterns', () => {
     expect(report.switches).toContainEqual({ between: ['excel', 'zalo'], count: 5 })
     expect(report.sites).toEqual({ mail: 2, sheet: 2 })
     expect(Object.keys(report).sort()).toEqual(['apps', 'ended', 'errors', 'patterns', 'recent', 'schema', 'sites', 'started', 'steps', 'switches', 'tabs'])
+  })
+  const book = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg/edit'
+  it('keeps the link of a file, its name and its sheet', () => {
+    expect(locate('sheet', book + '?usp=sharing&authuser=0#gid=42', 'Hoa_don_thang_12 - Google Trang tính', 'Đầu “vào”\n'))
+      .toEqual({ link: book + '#gid=42', name: 'Hoa_don_thang_12', sheet: 'Đầu vào' })
+    expect(locate('sheet', book + '?gid=7#gid=7', 'Q1 - Q2 “plan”\n - Google Sheets', undefined))
+      .toEqual({ link: book + '#gid=7', name: 'Q1 - Q2 plan', sheet: '' })
+    expect(locate('sheet', 'https://contoso.sharepoint.com/:x:/r/Doc.aspx?sourcedoc=%7BAB12%7D&file=Theo_doi.xlsx&wdSession=x', 'Theo_doi.xlsx', 'Sheet1'))
+      .toEqual({ link: 'https://contoso.sharepoint.com/:x:/r/Doc.aspx?sourcedoc=%7BAB12%7D&file=Theo_doi.xlsx', name: 'Theo_doi.xlsx', sheet: 'Sheet1' })
+    expect(locate('drive', 'https://drive.google.com/drive/folders/1AbC234?token=x', 'Lương tháng 12 - Google Drive', ''))
+      .toEqual({ link: 'https://drive.google.com/drive/folders/1AbC234', name: '', sheet: '' })
+  })
+  it('drops record numbers, people, searches and secrets from other links', () => {
+    const link = (service: string, url: string) => locate(service, url, 'Nguyễn Văn A - 0912345678', 'x')
+    const only = (link: string) => ({ link, name: '', sheet: '' })
+    expect(link('mail', 'https://mail.google.com/mail/u/0/#inbox/FMfcgzQ')).toEqual(only('https://mail.google.com/mail/u/0/'))
+    expect(link('invoice', 'https://erp.example/invoices/INV-1042/edit?q=An')).toEqual(only('https://erp.example/invoices'))
+    expect(link('web', 'https://user:pw@erp.example/users/a%40b.example/orders')).toEqual(only('https://erp.example/users'))
+    expect(link('web', 'https://erp.example/reset/' + 'k'.repeat(48))).toEqual(only('https://erp.example/reset'))
+    expect(locate('sheet', 'https://excel.example/' + 'a'.repeat(600), 'x', '')).toBeNull()
+  })
+  it('names a column or field, never a person, a record or a cell value', () => {
+    expect(['C7', 'B2:D9', 'B:B', 'AA10', 'Nhà cung cấp *'].map(v => spotName('sheet', v))).toEqual(['C', 'B:D', 'B', 'AA', 'Nhà cung cấp'])
+    expect(spotName('web', 'Số tiền:')).toBe('Số tiền')
+    for (const [service, value] of [['web', 'C7'], ['sheet', '3R x 2C'], ['sheet', '12L × 4C'], ['doc', 'Nội dung tài liệu'], ['chat', 'Nhắn tới Lan'], ['mail', 'To Lan'], ['web', 'INV 10422'], ['web', 'lan@a.example'], ['web', null]])
+      expect(spotName(service, value)).toBe('')
+  })
+  const place = (name: string, sheet = '') => ({ link: 'https://docs.example/' + name, name, sheet })
+  it('tells one full pass with its columns in order, and never puts names in a report', () => {
+    const [from, to] = [place('Nguon', 'Vào'), place('Dich', 'Ra')]
+    const list: object[] = []
+    let at = start
+    const add = (tab: number, action: string, spot = '') => list.push({ at: at += 4000, epoch: 0, tab, service: 'sheet', action, tag: '', context: 'sheet.cell', place: tab === 1 ? from : to, spot })
+    for (let pass = 0; pass < 4; pass++) {
+      add(1, 'focus'); add(1, 'filter')
+      for (const [a, b] of [['B', 'C'], ['D', 'D'], ['F', 'E']]) { add(1, 'copy', a); add(2, 'focus'); add(2, 'paste', b); add(1, 'click') }
+      add(2, 'save')
+    }
+    const found = extension.context(list, ['sheet.copy', 'sheet.paste'])
+    expect([found.source, found.target]).toEqual([[from], [to]])
+    expect(found.moves).toEqual([{ from: 'B', to: 'C', count: 4 }, { from: 'D', to: 'D', count: 4 }, { from: 'F', to: 'E', count: 4 }])
+    expect(found.routine.map((s: { action: string; spot: string }) => (s.action + ' ' + s.spot).trim()))
+      .toEqual(['filter', 'copy B', 'paste C', 'copy D', 'paste D', 'copy F', 'paste E', 'save'])
+    // The sequence gained a save after the analysis, so only its start still matches.
+    expect(extension.context(list, ['sheet.copy', 'sheet.paste', 'sheet.save']).target).toEqual([to])
+    expect(extension.context(list, ['mail.copy', 'sheet.paste'])).toEqual({ source: [], target: [], moves: [], routine: [] })
+    expect(JSON.stringify(summary.summarize({ started: start }, list, []))).not.toMatch(/docs\.example|Nguon|Dich|"spot"/)
+  })
+  it('puts the most used place first', () => {
+    const [a, b, c, other] = ['Nguon A', 'Dich', 'Nguon B', 'Khac'].map(name => place(name))
+    const list = rows([[0, 1, 'sheet.copy'], [5, 2, 'sheet.paste'], [60, 3, 'sheet.copy'], [66, 2, 'sheet.paste'], [70, 4, 'chat.open'],
+      [120, 3, 'sheet.copy'], [126, 2, 'sheet.paste']]).map((row, i) => ({ ...row, place: [a, b, c, b, other, c, b][i] }))
+    const found = extension.context(list, ['sheet.copy', 'sheet.paste'])
+    expect([found.source, found.target]).toEqual([[c, a], [b]])
   })
   it('refuses labels an observer should never send', () => {
     expect(validContext('invoice.amount')).toBe(true)

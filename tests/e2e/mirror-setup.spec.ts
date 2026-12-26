@@ -219,13 +219,100 @@ test.describe('With the published extension', () => {
     const kept = await worker.evaluate(async () => JSON.stringify(await (globalThis as unknown as {
       chrome: { storage: { local: { get(): Promise<object> } } } }).chrome.storage.local.get()))
     expect(kept).toContain('invoice')
-    for (const hidden of [secret, 'work.example', '1042', 'Ledger', 'Vendor', 'seed']) expect(kept).not.toContain(hidden)
+    // Links and field names stay in this browser. Page titles, record numbers and values are not kept at all.
+    for (const part of ['https://work.example/ledger', 'Vendor', 'Note']) expect(kept).toContain(part)
+    for (const hidden of [secret, '1042', 'Ledger', 'seed']) expect(kept).not.toContain(hidden)
 
     await setup.getByRole('button', { name: 'Delete and record a new session' }).click()
     await setup.getByRole('button', { name: 'Permanently delete this session' }).click()
     await expect(step(setup)).toHaveText('Start your first session')
     expect(await worker.evaluate(async () => Object.keys(await (globalThis as unknown as {
       chrome: { storage: { local: { get(): Promise<object> } } } }).chrome.storage.local.get()))).toEqual([])
+  })
+
+  test('The prompt tells the recorded routine with links, sheets and columns, only when the person asks', async () => {
+    test.setTimeout(150000)
+    const book = 'https://docs.google.com/spreadsheets/d/1SourceFile/edit#gid=11'
+    const excel = 'https://contoso.sharepoint.com/:x:/r/Doc.aspx?sourcedoc=1TargetFile'
+    // Both products draw their cells and name the selected one in a box. Excel does so inside a frame.
+    // Excel does so up to a second after the click, so here a copy always comes before the box follows.
+    const cells = (box: string, ids: string[], late = 0) => ids.map(id => `<input id="${id}" value="${secret}">`).join('')
+      + `<script>addEventListener('focusin', e => { if (/^[A-Z]\\d+$/.test(e.target.id)) setTimeout(() => { document.getElementById('${box}').value = e.target.id }, ${late}) })</script>`
+    const html = (body: string) => ({ contentType: 'text/html; charset=utf-8', body: '<!doctype html>' + body })
+    await context.route('https://docs.google.com/**', route => route.fulfill(html('<title>Hoa_don_thang_12 - Google Sheets</title>'
+      + '<input id="t-name-box"><div class="docs-sheet-active-tab"><span class="docs-sheet-tab-name">Đầu vào</span></div><button id="f">Filter</button>'
+      + cells('t-name-box', ['B7', 'D7']))))
+    await context.route('https://contoso.sharepoint.com/**', route => route.fulfill(html('<title>Theo_doi.xlsx</title>'
+      + '<iframe name="wac" width="900" height="500"></iframe><script>setTimeout(() => { document.querySelector("iframe").src = "https://psg4-excel.officeapps.live.com/x/grid" }, 1500)</script>')))
+    await context.route('https://psg4-excel.officeapps.live.com/**', route => route.fulfill(html('<title>Excel</title>'
+      + '<input id="FormulaBar-NameBox-input" value="N6"><b role="tab" aria-selected="true" aria-label="Home">Home</b>'
+      + '<b role="tab" aria-selected="true" aria-label="Worksheet Chờ duyệt">Chờ duyệt</b>' + cells('FormulaBar-NameBox-input', ['C4', 'E4'], 500))))
+    const setup = await context.newPage()
+    await signIn(setup, 'vi')
+    await setup.waitForURL(guide, { waitUntil: 'commit' })
+    await setup.goto('/?view=mirror-setup&lang=vi')
+    await setup.getByRole('button', { name: 'Không, bỏ qua' }).click()
+    await expect(setup.getByText('Link trang, tên file, tên sheet, tên cột và ô bạn dùng')).toBeVisible()
+    await shot(setup, 'mirror-consent-links')
+    await setup.getByRole('button', { name: 'Đồng ý và bắt đầu ghi' }).click()
+    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror đang học')
+    const source = await context.newPage(), target = await context.newPage()
+    await source.goto(book.replace('#', '?usp=sharing#'))
+    await target.goto(excel + '&wdSession=private')
+    const grid = target.frameLocator('iframe')
+    for (const tab of [source, target]) {
+      await tab.bringToFront()
+      await expect(label(tab)).toHaveCount(1)
+    }
+    await expect(grid.locator('html > div')).toHaveCount(1, { timeout: 12000 })
+    for (let pass = 0; pass < 2; pass++) {
+      await source.bringToFront()
+      await source.locator('#f').click()
+      await source.waitForTimeout(500)
+      for (const [from, to] of [['#B7', '#C4'], ['#D7', '#E4']]) {
+        await source.bringToFront()
+        await source.locator(from).click()
+        await source.locator(from).selectText()
+        await source.keyboard.press('ControlOrMeta+c')
+        await source.waitForTimeout(600)
+        await target.bringToFront()
+        await grid.locator(to).click()
+        await grid.locator(to).selectText()
+        await target.keyboard.press('ControlOrMeta+v')
+        await target.waitForTimeout(900)
+      }
+    }
+    await setup.bringToFront()
+    await setup.getByRole('link', { name: 'Xem gợi ý', exact: true }).click({ timeout: 15000 })
+    await setup.waitForURL(/view=mirror&lang=vi/, { waitUntil: 'commit' })
+    const sent = setup.waitForRequest(r => r.url().endsWith('/api/v1/studio/mirror') && r.method() === 'POST')
+    await setup.getByRole('button', { name: 'Phân tích bằng AI', exact: true }).click({ timeout: 30000 })
+    const body = (await sent).postData()!, names = ['docs.google.com', 'sharepoint', '1SourceFile', 'Hoa_don', 'Theo_doi', 'Chờ duyệt', 'Đầu vào']
+    expect(body).toContain('sheet.copy')
+    for (const hidden of names) expect(body).not.toContain(hidden)
+    const offer = setup.locator('.pa-suggestions').getByRole('article').first()
+    await expect(offer).toBeVisible({ timeout: 45000 })
+    for (const hidden of names) await expect(setup.locator('body')).not.toContainText(hidden)
+    await shot(setup, 'mirror-links-offer')
+    const later: string[] = []
+    setup.on('request', r => { if ((r.postData() ?? '').includes('1SourceFile')) later.push(r.url()) })
+    await offer.getByRole('button', { name: 'Tự động hóa việc này' }).click()
+    const prompt = setup.locator('.sol-compose textarea')
+    await expect(prompt).toHaveValue(/Một lượt làm trọn vẹn/)
+    const written = await prompt.inputValue()
+    writeFileSync(join(process.env.ATOMIX_EVIDENCE ?? '/evidence', 'mirror-prompt.txt'), written)
+    for (const part of [`Bước 1. Vào “Hoa_don_thang_12”, sheet “Đầu vào”: ${book}\nBước 2. Lọc danh sách.\nBước 3. Sao chép cột B.\n`
+      + `Bước 4. Vào “Theo_doi.xlsx”, sheet “Chờ duyệt”: ${excel}\nBước 5. Dán vào cột C.\nBước 6. Quay lại “Hoa_don_thang_12”, sheet “Đầu vào”, sao chép cột D.\n`
+      + 'Bước 7. Quay lại “Theo_doi.xlsx”, sheet “Chờ duyệt”, dán vào cột E.\n',
+      `ở bảng tính: “Hoa_don_thang_12”, sheet “Đầu vào”, ${book}\n`, `ở bảng tính: “Theo_doi.xlsx”, sheet “Chờ duyệt”, ${excel}\n`,
+      '  1) cột B ở nguồn → cột C ở nơi nhận, 2 lần\n  2) cột D ở nguồn → cột E ở nơi nhận, 2 lần\n',
+      'cột C lấy từ cột B và cột E lấy từ cột D', 'Tôi tự dán vào cột C và cột E ở “Theo_doi.xlsx”, sheet “Chờ duyệt”.', 'Mirror thấy tôi có lọc danh sách'])
+      expect(written).toContain(part)
+    expect(written).not.toMatch(/usp=sharing|wdSession|48\.200\.000/)
+    await shot(setup, 'mirror-links-prompt')
+    // Filling the box sends nothing by itself.
+    await setup.waitForTimeout(2500)
+    expect(later).toEqual([])
   })
 
   test('A tab can be skipped, and a found pattern leads to Pip with a ready prompt', async () => {

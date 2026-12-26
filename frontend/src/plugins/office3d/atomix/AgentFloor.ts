@@ -201,7 +201,7 @@ export function agentFloor(art: Assets, glazing: T.Material) {
     })
     crew.tick(camera)
     showFace(heldHead, held?.reaction)
-    furniture.tick(camera)
+    furniture.tick(camera, occupied)
   }
   return { group, update, setHues }
 }

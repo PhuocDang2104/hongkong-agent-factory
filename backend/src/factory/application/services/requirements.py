@@ -1,6 +1,5 @@
 """Server-side review of Studio briefs, scoped to one conversation and browser."""
 import json
-import re
 from collections import OrderedDict
 from dataclasses import dataclass
 from threading import Lock
@@ -14,7 +13,7 @@ from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
 from .feasibility import check_feasibility, policy
-from .teaching import training_message
+from .teaching import shareable, training_message
 from .workflow_assistant import mask
 
 
@@ -110,8 +109,7 @@ class Assessments:
             for field in facts["decisions"].values():
                 field["detail"] = training_message(field["detail"], catalog)
             for value in (discovery["brief"], *discovery["choices"]):
-                ensure("[masked]" not in training_message(value, catalog)
-                       and not re.search(r"https?://|\btoken\s*[:=]", value, re.I), "PRIVATE_BRIEF")
+                ensure(shareable(value, catalog, evidence["user"]), "PRIVATE_BRIEF")
             if discovery["stage"] == "ready":
                 brief = discovery["brief"] = mask(discovery["brief"])
                 effect = report.feasibility.interaction

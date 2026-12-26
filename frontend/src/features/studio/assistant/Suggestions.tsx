@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
@@ -6,6 +6,7 @@ import { sampleMessage } from '../mirror/message'
 import { capital, field, placeName, step } from '../mirror/labels'
 import type { Suggestion } from '../mirror/analysis'
 import type { Report } from '../mirror/bridge'
+import { withContext } from '../mirror/prompt'
 import type { Review } from '../mirror/useMirror'
 import './suggestions.css'
 
@@ -36,6 +37,17 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
   const { vi, t } = useLanguage()
   const { analysis, report } = review
   const [expanded, setExpanded] = useState(false)
+  const [filling, setFilling] = useState(false)
+  const shown = useRef(false)
+  useEffect(() => { shown.current = true; return () => { shown.current = false } }, [])
+  async function start() {
+    setFilling(true)
+    const prompt = await withContext(item, report, vi)
+    // The person may have left for another page while the extension was answering.
+    if (!shown.current) return
+    setFilling(false)
+    automate(prompt)
+  }
   const id = useId()
   const [activity, offer] = (sample && sampleMessage(item, report, vi)) || [item.reason, item.human]
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
@@ -46,7 +58,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
       <div className="pa-suggestion-actions">
-        <button className="pa-automate" disabled={busy} onClick={() => automate(item.prompt)}>
+        <button className="pa-automate" disabled={busy || filling} onClick={() => void start()}>
           {sample ? t('Xem yêu cầu', 'Review prompt') : t('Tự động hóa việc này', 'Automate this task')}<ArrowRight aria-hidden />
         </button>
         <button className="pa-why" aria-expanded={expanded} aria-controls={id} onClick={() => {
@@ -57,6 +69,8 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
             : t('Vì sao có gợi ý này?', 'Why this suggestion?')}<ChevronDown aria-hidden />
         </button>
       </div>
+      {!example && item.open && <small>{t('Khi bạn bấm, prompt được viết sẵn từng bước, kèm link, file, sheet và cột Mirror đã ghi trong ca này. Bạn xem lại rồi mới gửi.',
+        'Press this for a prompt with every step, link, file, sheet and column Mirror kept in this session. You review it before sending.')}</small>}
       <div className="pa-evidence" id={id} hidden={!expanded}>
         {example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
         {!example && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')

@@ -72,6 +72,7 @@ function transfers(rows) {
       count: group.length,
       cases: new Set(group.filter(r => r.a.tag && r.b.tag).map(r => r.a.tag)).size,
       ...fieldTypes(group.flatMap(r => end.length ? [r.a, r.b, r.c] : [r.a, r.b])),
+      runs: group.map(r => [r.a, r.b]),
     }
   })
 }
@@ -111,15 +112,69 @@ function routines(rows) {
     const edit = kinds.findIndex(k => ['paste', 'edit', 'upload', 'compose', 'reply'].includes(k))
     if (find < 0 || edit <= find) return []
     return [{ steps, count: group.length, cases: new Set(group.map(t => t[0].tag).filter(Boolean)).size,
-      ...fieldTypes(group.flat()) }]
+      ...fieldTypes(group.flat()), runs: group }]
   })
 }
 
-export function patterns(rows) {
+function repeated(rows) {
   const within = (short, long) => short.every(s => long.includes(s))
   const pairs = transfers(rows).filter(p => p.count >= 2)
   const longer = routines(rows).filter(p => p.count >= 2 && !pairs.some(q => within(q.steps, p.steps)))
-  return [...pairs, ...longer].sort((a, b) => b.count - a.count || b.steps.length - a.steps.length).slice(0, 6)
+  return [...pairs, ...longer].sort((a, b) => b.count - a.count || b.steps.length - a.steps.length)
+}
+export function patterns(rows) {
+  return repeated(rows).slice(0, 6).map(({ runs, ...pattern }) => pattern)
+}
+
+// Everything this device knows about one repeated sequence, for the prompt the person asked for.
+const takes = ['copy', 'export', 'download'], puts = ['paste', 'import', 'upload']
+export function context(rows, steps) {
+  const all = repeated(rows), same = n => p => p.steps.slice(0, n).join() === steps.slice(0, n).join()
+  // A save can join or leave the end of a sequence while the session goes on.
+  const { runs = [] } = all.find(p => p.steps.length === steps.length && same()(p)) ?? all.find(same(2)) ?? {}
+  // Matches route() in mirror.py: from where something was taken to where it was put, otherwise from first to last.
+  const from = run => run.find(r => takes.includes(r.action)) ?? run[0]
+  const to = run => run.find(r => puts.includes(r.action)) ?? run.at(-1)
+  const id = r => [r.place?.link, r.place?.sheet, r.spot].join('\n')
+  const ranked = (list, key) => [...Map.groupBy(list, key).values()].sort((a, b) => b.length - a.length)
+  const used = end => ranked(runs.map(end).filter(r => r.place), r => r.place.link + '\n' + r.place.sheet)
+    .slice(0, 3).map(group => group.at(-1).place)
+  const moves = Map.groupBy(runs.map(run => ({ from: from(run), to: to(run) }))
+    .filter(m => takes.includes(m.from.action) && (m.from.spot || m.to.spot)), m => m.from.spot + '\n' + m.to.spot)
+  // The pass that came back most often. Among equals the longest says the most.
+  const whole = passes(rows, runs, id).sort((a, b) => b.length - a.length)
+  return {
+    source: used(from), target: used(to),
+    moves: [...moves.values()].slice(0, 12).map(g => ({ from: g[0].from.spot ?? '', to: g[0].to.spot ?? '', count: g.length })),
+    routine: ranked(whole, pass => pass.map(r => r.action + id(r)).join('\t'))[0]?.[0].slice(0, 24)
+      .map(({ action, service, place, spot = '' }) => ({ action, service, place, spot })) ?? [],
+  }
+}
+
+// One pass over the work, such as one invoice with three copied columns, ends when a move comes back.
+// It includes finding the item just before, and correcting or saving it just after.
+function passes(rows, runs, id) {
+  const at = new Map(rows.map((row, i) => [row, i])), found = []
+  let seen
+  for (const run of runs) {
+    const move = run.map(id).join('\t'), last = at.get(run.at(-1))
+    if (!seen || seen.has(move)) found.push({ first: at.get(run[0]), last, moves: seen = new Set() })
+    seen.add(move)
+    found.at(-1).last = Math.max(found.at(-1).last, last)
+  }
+  const near = (a, b) => a.epoch === b.epoch && b.at - a.at <= 120000
+  let done = -1
+  return found.map((pass, i) => {
+    let { first, last } = pass
+    const next = found[i + 1]?.first ?? rows.length
+    const before = ['search', 'filter', 'sort', 'open', 'create', 'select', ...passive]
+    const after = ['edit', ...finish, ...passive]
+    while (first - 1 > done && before.includes(rows[first - 1].action) && near(rows[first - 1], rows[first])) first--
+    while (last + 1 < next && after.includes(rows[last + 1].action) && near(rows[last], rows[last + 1])) last++
+    done = last
+    const kept = rows.slice(first, last + 1).filter(r => r.action !== 'error' && !passive.includes(r.action))
+    return kept.filter((r, k) => !k || r.action !== kept[k - 1].action || id(r) !== id(kept[k - 1]))
+  })
 }
 
 // How often the person moves between two places, such as Zalo and Excel. Direction is ignored.
