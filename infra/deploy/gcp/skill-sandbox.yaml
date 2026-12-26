@@ -1,4 +1,4 @@
-# Optional overlay for the public PA preview. The runtime has no IP network,
+# Project-scoped overlay for public PA and its separate test stack. The worker has no IP network,
 # credentials, database, host directory or Docker socket. Only the PA sees its IPC.
 services:
   skill_worker:
@@ -13,6 +13,7 @@ services:
     cpus: 0.5
     mem_limit: 160m
     pids_limit: 12
+    logging: {driver: json-file, options: {max-size: "2m", max-file: "2"}}
     volumes:
       - skill_ipc:/var/lib/pa-agents
     healthcheck:

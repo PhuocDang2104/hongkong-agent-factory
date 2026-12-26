@@ -49,10 +49,48 @@ print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
   build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=public
   cp "$out/frontend.log" "$out/public-web.log"
   isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
-  compose config --quiet
+  pa_prepare_sandbox "$state"
+}
+
+pa_prepare_sandbox() {
+  install -m 600 infra/deploy/gcp/skill-sandbox.yaml "$1/skill-sandbox.yaml"
+  compose config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+worker = services["skill_worker"]
+recorder = services["recorder"]
+assert worker["image"] == recorder["image"]
+assert worker["user"] == "12001:12001" and worker["read_only"]
+assert worker["network_mode"] == "none" and not worker.get("ports")
+assert not worker.get("secrets") and not worker.get("environment")
+assert worker["cap_drop"] == ["ALL"] and "no-new-privileges:true" in worker["security_opt"]
+assert 0 < int(worker["mem_limit"]) <= 160 * 1024**2 and 0 < worker["pids_limit"] <= 12
+assert 0 < float(worker["cpus"]) <= 0.5
+assert [(v["type"], v["source"], v["target"]) for v in worker["volumes"]] == [
+    ("volume", "skill_ipc", "/var/lib/pa-agents")]
+assert recorder["depends_on"]["skill_worker"]["condition"] == "service_healthy"
+assert recorder["environment"]["ATOMS_SKILL_SOCKET"] == "/run/skill-ipc/worker.sock"
+mounts = {v["source"]: v for v in recorder["volumes"]}
+assert mounts["skill_ipc"]["read_only"] and mounts["skill_ipc"]["target"] == "/run/skill-ipc"
+assert mounts["skill_reviews"]["type"] == "volume" and mounts["skill_reviews"]["target"] == "/var/lib/pa-agents"
+'
+}
+
+pa_sandbox_smoke() {
+  # Exercise the actual Unix socket without invoking a model or storing a proposal.
+  compose exec -T recorder python - <<'PY'
+import os
+from factory.adapters.skill_sandbox import UnixSandbox
+worker = UnixSandbox(os.environ["ATOMS_SKILL_SOCKET"])
+values = worker.evaluate('def transform(row):\n    return row["billed"] - row["amount"]',
+                         [{"billed": 180000, "amount": 100000}, {"billed": 0, "amount": 0}])
+assert values == [80000, 0]
+print("Execution skill worker ready")
+PY
 }
 
 pa_smoke() {
+  pa_sandbox_smoke
   pa_origin_smoke https://atoms-vnpt.duckdns.org
   pa_origin_smoke https://vnpt-agent-factory.34-87-189-25.sslip.io
 }
@@ -70,6 +108,8 @@ r = json.load(sys.stdin)
 assert len(r["catalog"]["tables"]) == 8 and r["model"] == "gpt-6.2-sol"
 assert r["draft"] is None and r["job"] is None
 print("Public PA", r["model"], r["catalog"]["edition"])'
+  curl -fsS --max-time 12 "${headers[@]}" "$base/api/pa/learn/skills" |
+    python3 -c 'import json,sys; assert json.load(sys.stdin)["generated"] == []'
   curl -fsS --max-time 10 "$base/downloads/atoms-recorder.zip" | python3 -c '
 from io import BytesIO
 from zipfile import ZipFile

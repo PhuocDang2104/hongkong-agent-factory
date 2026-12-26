@@ -41,6 +41,11 @@ compose() {
     export PA_STATE="$root/deploy/pa/$rev" PA_IMAGE="vnpt-factory-pa:$rev"
     test -s "$PA_STATE/catalog.json"
     overlay=(-f infra/deploy/gcp/pa.yaml)
+    # Rollback selects the sandbox configuration built with the target release.
+    if [[ -s "$PA_STATE/skill-sandbox.yaml" ]]; then
+      export SKILL_WORKER_IMAGE="$PA_IMAGE"
+      overlay+=(-f "$PA_STATE/skill-sandbox.yaml")
+    fi
   fi
   docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "${overlay[@]}" "$@"
 }
@@ -185,6 +190,11 @@ case "${1:-}" in
       isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --pull never --wait --wait-timeout 100 -d web
+      if [[ ! -s "$root/deploy/pa/$rev/skill-sandbox.yaml" ]]; then
+        # A pre-sandbox release has no worker dependency. Preserve its review volume.
+        id=$(docker ps -q --filter label=com.docker.compose.project=vnpt-factory --filter label=com.docker.compose.service=skill_worker)
+        if [[ "$id" =~ ^[a-f0-9]{12}$ ]]; then docker stop "$id"; fi
+      fi
       if ! git cat-file -e "$rev:infra/deploy/gcp/pa.yaml" 2>/dev/null; then
         # A pre-PA rollback must also retire the two unreferenced public workers.
         for service in recorder pa_graph; do

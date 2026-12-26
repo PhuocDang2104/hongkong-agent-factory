@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Dọn dung lượng và kiểm tra sandbox trước khi bật trên production · 26/12/2026
+
+- Trên `phuoc-web-vm`, đối chiếu mã bản phát hành, image đang chạy, bản dự phòng và bản 8104. Gỡ 38 image QA cũ có nguồn Git và bản vá khớp SHA. Chọn đúng 173 mục cache build đã xác minh nguồn, không dùng chung, không hoạt động và không còn phụ thuộc cần giữ. Dung lượng trống đo bằng `df -B1` tăng từ 1.616.461.824 lên 9.208.545.280 byte. Danh sách 34 container, volume, mạng và mã bản phát hành không đổi sau khi dọn. Biên bản ở `qa/space-sandbox-d23ce35-20261226/`.
+- Kiểm tra bằng `scripts/vnpt-gcp` trên VM với Compose tạm thời, tách khỏi dữ liệu và mạng ứng dụng. Cấu hình production có sáu dịch vụ, bản quay lui có năm, cấu hình Studio test vẫn có ba. Recorder gọi worker qua Unix socket và nhận đúng 80.000 và 0 cho hai dòng mẫu. Worker từ chối vòng lặp, chạy UID 12001, không có mạng, hệ thống tệp gốc chỉ đọc, bộ nhớ tối đa 160 MiB và 12 PID. Đã dỡ cặp container và volume tạm. Nhật ký tại `qa/sandbox-prod-config1.log` và `qa/sandbox-prod-ipc1.log`.
+
 ## Kỹ năng và công cụ · Pip theo nghiệp vụ · 26/12/2026
 
 - Người dùng chọn B kết hợp C. Trang Tất cả có ba thẻ nghiệp vụ. Thẻ và nút Xem tất cả mở tab Pip · Factory. Tab này có ba nhóm nghiệp vụ, quy trình mẫu và kỹ năng đã duyệt. Các bước Studio tham chiếu mã công cụ trong registry đang cấp cho phiên. Thư viện chuẩn xử lý xem chi tiết, dùng kỹ năng và thêm vào bộ. Thử mẫu chỉ đọc dữ liệu mô phỏng. Tạo agent với Pip mở phiên mới với yêu cầu có thể sửa trước khi gửi.
