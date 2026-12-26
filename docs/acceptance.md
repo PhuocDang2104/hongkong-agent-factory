@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Trở về Cài đặt từ Mirror · 26/12/2026
+
+- Mở hướng dẫn Mirror từ Cài đặt rồi chọn “Back to Settings” hoặc “Quay lại Cài đặt” sẽ trở về `?view=settings` với ngôn ngữ đang dùng. Ở lần đăng nhập đầu, “Skip to the demo” vẫn dẫn đến Agents.
+- Đã kiểm tra cục bộ bằng Chromium với dữ liệu mẫu, tài khoản khách và nhân viên mô phỏng, cả khi Mirror đang chạy hoặc tạm dừng. Chuột, phím Enter và thao tác chạm trên điện thoại mô phỏng đều mở đúng Cài đặt. Thanh trên cùng vừa một dòng từ 320 đến 1440 px ở các kích thước đã thử. TypeScript và ESLint trên hai tệp TSX đã sửa đều đạt.
+
 ## Tiêu đề quy trình mẫu của Pip · 26/12/2026
 
 - Chromium local với dữ liệu mô phỏng hiển thị “Sample workflows from Pip” và “Quy trình mẫu từ Pip” trên một dòng ở 14 độ rộng từ 320 đến 1440 px. Nút xem tất cả mở danh mục bằng Enter ở cả hai ngôn ngữ. Khi tìm thấy kỹ năng đã duyệt, tiêu đề dùng “Pip Factory”. Xóa truy vấn khôi phục tiêu đề mẫu.

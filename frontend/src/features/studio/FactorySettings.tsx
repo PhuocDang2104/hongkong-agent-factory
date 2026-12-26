@@ -93,7 +93,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                   {t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
                   <small>{t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
                 </div>
-                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup&welcome=1', language))}>
+                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup&from=settings', language))}>
                   {t('Mở', 'Open')}
                 </button>
               </div>}

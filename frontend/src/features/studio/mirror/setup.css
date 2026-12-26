@@ -154,6 +154,10 @@ body:has(.mirror-setup) { margin: 0; overflow: auto }
   .results dl { grid-template-columns: 1fr; gap: 2px }
   .results dd { margin-bottom: 10px }
 }
+@media (max-width: 374px) {
+  .mirror-setup header { padding-inline: 12px; gap: 6px; font-size: 14px }
+  .setup-leave { padding-inline: 0 }
+}
 @media (prefers-reduced-motion: reduce) {
   .drawing-file { animation: none; translate: -36px 86px }
 }

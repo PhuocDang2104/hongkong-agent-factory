@@ -10,7 +10,9 @@ import { desktopChrome, finishWelcome } from './visit'
 import './setup.css'
 
 const address = 'chrome://extensions'
-const welcome = new URLSearchParams(location.search).get('welcome') === '1'
+const params = new URLSearchParams(location.search)
+const fromSettings = params.get('from') === 'settings'
+const welcome = !fromSettings && params.get('welcome') === '1'
 const windows = /Windows/.test(navigator.userAgent)
 const mac = /Macintosh/.test(navigator.userAgent)
 const command = `curl -fsSL ${location.origin}${files.mac} | zsh`
@@ -343,7 +345,7 @@ function Page() {
   const supported = desktopChrome()
   const [status, setStatus] = useState<Status | null>()
   const [desktop, setDesktop] = useState<'ask' | 'waiting' | 'skipped'>('ask')
-  const [begun, begin] = useState(!welcome)
+  const [begun, begin] = useState(!welcome && !fromSettings)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const misses = useRef(0)
@@ -394,8 +396,8 @@ function Page() {
     accept(next)
   }
 
-  const inFactory = welcome || signedIn()
-  const factory = localizedPath(inFactory ? '/?view=agents&intro=1' : '/', language)
+  const backToSettings = fromSettings || welcome || live || signedIn()
+  const leave = localizedPath(backToSettings ? '/?view=settings' : '/', language)
   const ready = status?.module === 'ready'
   const now = !status ? 1 : !ready && desktop !== 'skipped' ? 2 : 3
   const intro = !status && !begun
@@ -414,15 +416,15 @@ function Page() {
       <header>
         <a href={localizedPath('/', language)} aria-label={product}><img src={symbol} alt="" width="30" height="30" />{product}</a>
         <LanguageSwitch compact />
-        {!skippable && <a className="setup-leave" href={factory} onClick={finishWelcome}>
-          {live || inFactory ? t('Vào Factory', 'Go to Factory') : t('Về trang chủ', 'Back to home')}</a>}
+        {!skippable && <a className="setup-leave" href={leave} onClick={finishWelcome}>
+          {backToSettings ? t('Quay lại Cài đặt', 'Back to Settings') : t('Về trang chủ', 'Back to home')}</a>}
       </header>
       <main ref={main} data-screen={screen}>
         {skippable && <aside className="setup-skip" aria-label={t('Bỏ qua bước cài', 'Skip the setup')}>
           <p><b>{t('Muốn vào demo nhanh?', 'Here for a quick demo?')}</b>{' '}
             {t('Bạn cứ bỏ qua. ATOMS dùng được mà không cần Mirror, và bạn có thể cài sau trong Cài đặt.',
               'Skip this. ATOMS works without Mirror, and you can add it later in Settings.')}</p>
-          <a href={factory} onClick={finishWelcome}>{t('Bỏ qua, vào demo', 'Skip to the demo')}<ArrowRight aria-hidden /></a>
+          <a href={localizedPath('/?view=agents&intro=1', language)} onClick={finishWelcome}>{t('Bỏ qua, vào demo', 'Skip to the demo')}<ArrowRight aria-hidden /></a>
         </aside>}
         {status && status.state !== 'idle'
           ? <Session status={status} busy={busy} act={op => void act(op)} />

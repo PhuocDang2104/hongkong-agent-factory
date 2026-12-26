@@ -54,11 +54,17 @@ test.describe('First visit', () => {
     await page.locator('.settings-row', { hasText: 'Mirror' }).getByRole('button', { name: 'Open' }).click()
     // Settings reopens the same page, with the example and the way back.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Work as usual and let ATOMS learn it')
-    await page.getByRole('link', { name: 'Skip to the demo' }).press('Enter')
-    await page.waitForURL(/view=agents&intro=1/, { waitUntil: 'commit' })
+    await expect(page.locator('.setup-skip')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Back to Settings' }).press('Enter')
+    await expect(page).toHaveURL(/view=settings/)
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
     await page.goto('/?view=mirror-setup&lang=en')
     await expect(step(page)).toHaveText('Install the Chrome extension')
     await expect(page.locator('.intro, .setup-skip')).toHaveCount(0)
+    await page.locator('.languages [data-lang=vi]').press('Enter')
+    await page.getByRole('link', { name: 'Quay lại Cài đặt' }).click()
+    await expect(page).toHaveURL(/view=settings&lang=vi/)
+    await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible()
   })
 
   test('A phone goes straight to Factory and the guide asks for a computer', async ({ browser, baseURL }) => {
