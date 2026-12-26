@@ -95,7 +95,8 @@ def options(signal: Pattern | Switch) -> list[str]:
     if places & TABLES and ({"edit", "create"}.intersection(actions)
                             or not moved and {"paste", "import"}.intersection(actions)):
         choices.append("tracker")
-    return [*choices, "wait"]
+    # Repeated copying into a table is clear enough to offer. Assistant hides questions, so asking would hide the task.
+    return choices if "extract" in choices else [*choices, "wait"]
 
 
 def job(signal, action) -> str:
@@ -306,7 +307,10 @@ def analyze(body: MirrorRequest, advisor: MirrorAdvisor | None):
             if not isinstance(pick, dict) or set(pick) != {"ref", "action", *LIMITS}:
                 continue
             ref, action, text = pick["ref"], pick["action"], written(pick)
-            if (not isinstance(ref, str) or action not in choices.get(ref, ()) or not text
+            if isinstance(ref, str) and action == "wait" and "extract" in choices.get(ref, ()) and "wait" not in choices[ref]:
+                # The model's words ask a question here. Offer the task in ours.
+                action, text = "extract", {}
+            if (not isinstance(ref, str) or action not in choices.get(ref, ()) or text is None
                     or any(ref in item["evidence"] for item in suggestions)):
                 continue
             add(ref, action, text)
