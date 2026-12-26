@@ -37,15 +37,20 @@ function publicState(s,saved){
 async function update(s){
   if(!active(s)&&s.phase!=='review')s.steps=s.steps.map(({kind,label})=>({kind,label}))
   await session.set({task:s})
-  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN',direct:'DOM',execution:'PIP'})[s.phase]||''})
-  await chrome.action.setBadgeBackgroundColor({color:s.phase==='recording'?'#cc3434':'#224aba'})
+  const review=s.flow?.stage==='review'
+  const badge={armed:'…',recording:'REC',queued:'▶',running:'RUN',direct:'DOM',execution:review?'!':'PIP'}
+  await chrome.action.setBadgeText({text:badge[s.phase]||''})
+  await chrome.action.setBadgeBackgroundColor({color:s.phase==='recording'?'#cc3434':review?'#9b5200':'#224aba'})
   if(active(s))await chrome.alarms.create('expire',{when:s.until})
   else await chrome.alarms.clear('expire')
 }
 async function task(){
   await ready
   const s=(await session.get('task')).task||idle()
-  if(active(s)&&Date.now()>=s.until)await stop(s,'expired')
+  if(active(s)&&Date.now()>=s.until){
+    await stop(s,'expired')
+    return (await session.get('task')).task||idle()
+  }
   return s
 }
 async function stop(s,reason){

@@ -30,8 +30,10 @@ def policy(capabilities, extensions, browser, protocol=0, shared=0):
     return {"modes": capabilities["modes"],
             "external_write": False, "live_monitoring": False, "scheduling": False,
             "browser": browser, "protocol": protocol, "published_skills": shared,
-            "recorder": "Teach using a screen recording. Replay needs the same route. Extension 1.2+ "
-                        "also supports one-off, approved DOM edits from a literal request or "
+            "browser_guards": "Stop on missing or ambiguous key. Always require review before writing.",
+            "recorder": "Extension 2.0: reusable supervised tasks with a connector or a published recording, "
+                        "DOM navigation and approval. No recording required for a supported web form. "
+                        "Older versions support one-off, approved edits from a literal request or "
                         "visible text in another user-selected tab without a recording. Synthetic data "
                         "only. No unattended monitoring, native files, canvas-only apps or submission.",
             "generated_column": bool(extensions),
@@ -61,11 +63,11 @@ def browser_handoff(interaction, browser, t):
         if interaction == "cross_page":
             handoff = "setup" if browser == "unknown" else "direct"
             return handoff, t(
-                "Với tiện ích Skill Recorder 1.2, bạn có thể chọn hai tab web để agent đọc nội dung "
+                "Bạn có thể cấp quyền từng lượt cho tiện ích ATOMS Skill Recorder trên hai tab mẫu để đọc nội dung "
                 "và điền vào các ô cho phép sửa, không cần ghi mẫu. Bạn duyệt từng thay đổi trước khi ghi. "
                 "Chỉ chạy từng lượt, không theo dõi nền hay điều khiển ứng dụng máy tính. "
                 "Nếu bảng chỉ hiển thị bằng hình ảnh, agent sẽ dừng.",
-                "With Skill Recorder 1.2, select two web tabs to read visible text and fill editable fields "
+                "Allow the ATOMS Skill Recorder extension to read visible text and fill editable fields on two sample tabs "
                 "without a recording. Review changes before applying. This runs once. Background monitoring, "
                 "desktop apps and canvas-only grids are unsupported.")
         if browser == "recorded":

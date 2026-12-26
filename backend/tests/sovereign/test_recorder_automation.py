@@ -255,6 +255,73 @@ def test_applied_recording_must_be_published_and_still_match(lab):
     post(c, "execution/begin", body | {"device": device}, 409)
 
 
+def test_rerun_in_chat_rechecks_the_device_and_refuses_fabricated_inputs(lab, monkeypatch):
+    c = client()
+    agent = approved(c, lab)
+    monkeypatch.setattr(conversation.model, "reply", lambda *_: "Run")
+    audit = dict(intent="reuse", saved_slot=1, interaction="cross_page", lookup="")
+    monkeypatch.setattr(assessments.model, "audit", lambda _: audit)
+    msg = lab.body | {"message": "Run my saved task", "thread": uid()}
+    assert post(c, "chat", msg)["resume"] == agent["id"]
+    assert "resume" not in post(c, "chat", msg | {"browser": "busy"})
+    assert "resume" not in post(c, "chat", msg | {"device": {}})
+    audit["lookup"] = "K-27"
+    assert "resume" not in post(c, "chat", msg)
+    assert not executions.active
+
+
+def test_clarification_choices_are_checked_even_without_a_model_question(lab, monkeypatch):
+    c = client()
+    lab.report["decisions"]["logic"] = dict(status="missing", quote="", detail="unknown")
+    lab.report["feasibility"] = dict(interaction="none")
+    lab.report["choices"] = ["Deliver this to the whole team"]
+    calls = []
+
+    def check(view):
+        calls.append(view)
+        return {"intent": "claim", "interaction": "none", "saved_slot": 0}
+    monkeypatch.setattr(assessments.model, "audit", check)
+    response = post(c, "chat", lab.body)
+    assert calls[-1]["answers"] == lab.report["choices"]
+    assert not response["discovery"]["choices"]
+    assert "Deliver this" not in str(response)
+
+
+def test_cannot_substitute_an_operand_for_a_derived_field(lab):
+    c = client()
+    run = launch(c, approved(c, lab))
+    wrong = choice("edit", edits=[dict(field=0, evidence=1, key="K-16", value="170")])
+    correct = choice("edit", edits=[dict(field=0, evidence=2, key="K-16", value="50")])
+    lab.actions = [choice("read", indices=[1], quantity="170"), wrong, correct]
+    run = step(c, run, "observe", view=page("source", text=["K-16 total 170"]))
+    result = step(c, run, "observe", view=page("target", fields=[TARGET]))
+    assert result["action"] == "review" and result["edits"][0]["value"] == "50"
+    assert not lab.actions
+
+
+def test_read_only_request_never_silently_becomes_an_edit(lab):
+    c = client()
+    lab.report["feasibility"] = {"interaction": "read_tab"}
+    response = post(c, "chat", lab.body)
+    assert response["discovery"]["stage"] == "clarify" and "id" not in response["assessment"]
+    assert all(name != "review" for name, _ in lab.calls)
+
+
+def test_assistant_and_planner_share_only_the_published_manifest(lab):
+    from factory.domain.automation import Device
+    from factory.application.services.skill_registry import capabilities
+    published = dict(fingerprint="a"*64, purpose="Weekly label", feed="fixed", schema_id="c"*64,
+                     columns=[], actions=["fill", "preview"])
+    device = Device.model_validate(dict(protocol=2, recordings=[published]))
+    catalog = learning.catalog()
+    pip = capabilities(catalog, device=device)["recorded_skills"]
+    planner = automation.catalog(uuid4(), catalog, device)["recordings"]
+    assert pip == planner and len(pip) == 1
+    assert pip[0]["purpose"] == published["purpose"]
+    assert "fingerprint" not in pip[0] and "schema_id" not in pip[0]
+    assert not capabilities(catalog)["recorded_skills"]
+
+
 def test_unchanged_suggestion_reuses_checked_plan_only_in_its_scope(lab, monkeypatch):
     c = client()
     monkeypatch.setattr(assessments.model, "audit",

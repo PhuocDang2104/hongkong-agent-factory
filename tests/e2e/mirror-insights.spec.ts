@@ -27,6 +27,8 @@ const summary = {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Keep layout tests independent of the model. pa-factory-gates.spec.ts exercises the real compiler.
+  await page.route('**/api/pa/learn/recommendation', route => route.fulfill({json:{supported:true}}))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setExtraHTTPHeaders({ 'X-Atoms-Sandbox': randomUUID() })
   await page.route('https://accounts.google.com/**', route => route.abort())
@@ -92,7 +94,29 @@ test('Assistant opens the sample directly without analyzing or sending anything'
   expect(calls.filter(url => /studio\/mirror|learn\/chat/.test(url))).toEqual([])
 })
 
+test('Withhold pending or unsupported suggestions, including the editable prompt', async ({ page }) => {
+  let release!:()=>void
+  const hold=new Promise<void>(resolve=>{release=resolve})
+  let checked=0
+  await page.route('**/api/pa/learn/recommendation',async route=>{
+    checked++
+    await hold
+    await route.fulfill({json:{supported:checked===2}})
+  })
+  await page.goto('/?view=mirror&sample=1&lang=en')
+  await expect(inbox(page)).toContainText('Checking available workflows')
+  await expect(inbox(page).getByRole('article')).toHaveCount(0)
+  release()
+  await expect(inbox(page).getByRole('article')).toHaveCount(1,{timeout:18000})
+  expect(checked).toBe(2)
+  await expect(inbox(page)).not.toContainText('Zalo')
+  await control(page,'Review prompt').click()
+  await expect(page.locator('#lr-message')).not.toHaveValue(/Zalo/)
+})
+
 test('Viewing suggestions clears only the Pip notification and stays read after a reload', async ({ page }) => {
+  page.on('requestfailed',r=>{if(r.resourceType()==='script')console.log('Module',r.url().split('/').at(-1),r.failure()?.errorText)})
+  page.on('pageerror',error=>console.log('Render',error.message.slice(0,120)))
   await page.goto('/?view=agents&mode=2d&lang=en')
   await expect(railDot(page)).toBeInViewport({ ratio: 1 })
   await expect(control(page, 'Assistant')).toHaveAccessibleDescription('New suggestions')

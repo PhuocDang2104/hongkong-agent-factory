@@ -67,12 +67,12 @@ function message(code:string,t:Translate){
   }
 }
 
-function ExecutionAgent({agent,reload}:{agent:SavedExecution;reload:()=>void}){
+function ExecutionAgent({agent,reload,initialKey=''}:{agent:SavedExecution;reload:()=>void;initialKey?:string}){
   const {language,t}=useLanguage()
   const [run,set]=useState<Progress>()
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
-  const [lookup,write]=useState('')
+  const [lookup,write]=useState(initialKey)
   const active=run&&run.stage!=='finish'
   const receipt=run?.receipt??(!active?agent.last:undefined)
   const code=error||receipt?.status||run?.stage
@@ -148,7 +148,7 @@ function ExecutionAgent({agent,reload}:{agent:SavedExecution;reload:()=>void}){
   </section>
 }
 
-export function ExecutionLibrary({active,compact,filter=''}:{active?:string;compact?:boolean;filter?:string}){
+export function ExecutionLibrary({active,compact,filter='',lookup}:{active?:string;compact?:boolean;filter?:string;lookup?:string}){
   const [agents,set]=useState<SavedExecution[]>()
   const [issue,fail]=useState(false)
   const [stamp,update]=useState(0)
@@ -167,7 +167,7 @@ export function ExecutionLibrary({active,compact,filter=''}:{active?:string;comp
     if(issue)return <button onClick={reload}>{t('Chưa đọc được agent. Thử lại','Could not load agent. Retry')}</button>
     if(!agents)return <p role="status">{t('Đang mở agent…','Opening agent…')}</p>
     const found=agents.find(item=>item.id===active)
-    return found?<ExecutionAgent agent={found} reload={reload}/>:<p>{t('Agent không còn trong hồ sơ này.','Agent no longer in this profile.')}</p>
+    return found?<ExecutionAgent key={found.id} agent={found} reload={reload} initialKey={lookup}/>:<p>{t('Agent không còn trong hồ sơ này.','Agent no longer in this profile.')}</p>
   }
   const rows=agents?.filter(a=>a.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()))
   if(!rows?.length)return null

@@ -139,7 +139,8 @@ class Assessments:
                         result["reply"] = ("Mình đã kiểm tra các bước với Factory. Bạn xem lại yêu cầu dưới đây nhé."
                                            if vi else "I checked the steps with Factory. Please review the task below.")
             if discovery["stage"] == "clarify":
-                if not offers and not facts.get("recorder") and report.question and report.question == question:
+                model_question = report.question and report.question == question
+                if not offers and not facts.get("recorder") and (model_question or discovery["choices"]):
                     audit = self.audit(learning, {"phase": "question", "question": question,
                                                   "answers": discovery["choices"]})
                     if audit.intent != "dialogue":

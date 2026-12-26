@@ -5,7 +5,7 @@ from factory.application.ports.automation import AutomationAdvisor, AutomationSt
 from factory.domain.automation import (
     FEEDS, Binding, Blueprint, Device, compile_workflow, match_row, projection,
 )
-from factory.domain.direct_browser import safe
+from factory.domain.direct_browser import contains, safe
 from factory.domain.projects import BRIEF_LIMIT, TableDesign
 from factory.domain.sheets import Sheet, ensure
 from factory.domain.workflow import digest
@@ -41,16 +41,18 @@ class AutomationJob:
     phase = "PROPOSE"
     review = None
 
-    def __init__(self, binding, goal, language, device):
+    def __init__(self, binding, goal, language, attempts):
         self.id = str(uuid4())
         self.binding = binding
         self.goal = goal
         self.language = language
-        self.device = device
+        self.attempts = attempts
         self.execution = card(binding)
 
     def receipt(self):
-        return {"id": self.id, "job": self.id, "phase": self.phase, "nodes": ["retrieve", "plan", "critique", "test"],
+        nodes = ["retrieve", "plan", "critique"] + ["refine", "critique"] * (self.attempts - 1) + ["test"]
+        return {"id": self.id, "job": self.id, "phase": self.phase, "nodes": nodes,
+                "requires_tab_check": bool(self.binding.tabs),
                 "decision": "COMPOSE", "digest": self.binding.fingerprint(self.goal, self.language)}
 
 
@@ -60,16 +62,14 @@ class AutomationFactory:
         self.advisor, self.store = advisor, store
 
     def catalog(self, session, catalog, device):
-        registered = execution_catalog()
+        registered = execution_catalog(device)
         sources = {**registered["connectors"], **{k: t["fields"] for k, t in catalog["tables"].items()}}
-        offered = []
-        for i, skill in enumerate(device.recordings, start=1):
-            offered.append({"slot": i, **skill.model_dump(exclude={"schema_id", "fingerprint"})})
+        for skill in device.recordings:
             if skill.feed == "factory":
                 sources["factory"] = dict.fromkeys(skill.columns, "text")
         approved = self.extensions.available(session, catalog) if self.extensions else []
         return {"browser": registered["browser"] if device.protocol == 2 else {},
-                "sources": sources, "recordings": offered,
+                "sources": sources, "recordings": registered["recordings"],
                 "approved": [dict(slot=i, **{k: v for k, v in item.items() if k not in ("id", "hash")})
                              for i, item in enumerate(approved, start=1)]}
 
@@ -116,7 +116,7 @@ class AutomationFactory:
         ensure(all(row.get(k) is not None for k in skill["inputs"]), "MISSING_VALUE")
         return bound["derive"](Sheet(catalog["tables"][source]["fields"], [row])).rows[0]
 
-    def probe(self, session, catalog, binding, rows, goal):
+    def probe(self, session, catalog, binding, rows, goal, lookup=""):
         """Verify the actual data contract with read-only inputs. No browser invocation or code generation."""
         p = binding.plan
         ensure(not p.feed or bool(rows), "EMPTY_SOURCE")
@@ -128,7 +128,7 @@ class AutomationFactory:
                           sum(1 for r in rows if r.get(p.match) == row[p.match]) == 1][:2]
             ensure(candidates, "AMBIGUOUS_ROW")
         else:
-            candidates = [match_row(p, rows, goal)]
+            candidates = [match_row(p, rows, goal, lookup)]
         for i in candidates:
             row = self.transform(session, catalog, binding, rows[i])
             if binding.recording:
@@ -143,14 +143,19 @@ class AutomationFactory:
         try:
             previous = Binding.model_validate(candidate["binding"]) if pinned else None
             plan = previous.plan if previous else Blueprint.model_validate(candidate["automation"])
+            ensure(safe(" ".join(context["goal"].split()), BRIEF_LIMIT), "UNSAFE_GOAL")
             effect = context["effect"]
             ensure(effect != "cross_page" or (plan.read_tab and plan.destination != "report"), "TRANSFER_EXPECTED")
-            ensure(effect != "form" or plan.destination != "report", "FORM_EXPECTED")
-            ensure(effect != "read_tab" or plan.read_tab, "SOURCE_EXPECTED")
-            ensure(effect != "connector" or plan.feed, "CONNECTOR_EXPECTED")
+            ensure(effect != "form" or (not plan.read_tab and plan.destination != "report"), "FORM_EXPECTED")
+            ensure(effect != "read_tab" or (plan.read_tab and plan.destination == "report"), "READ_ONLY_EXPECTED")
+            ensure(effect != "connector" or (plan.feed and not plan.read_tab and plan.destination == "report"),
+                   "FEED_REPORT_EXPECTED")
+            ensure(plan.destination != "recording" or not plan.read_tab or plan.match, "UNUSED_SOURCE")
             bound, rows = self.bind(session, catalog, device, plan, previous)
             self.probe(session, catalog, bound, rows, context["goal"])
         except (ValueError, KeyError, TypeError, Unavailable, Conflict) as exc:
+            if str(exc) == "UNKNOWN_BUTTON_EFFECT":
+                return {"verdict": "clarify", "result": {"issue": "teach"}}
             issue = str(exc) if type(exc) is ValueError else "SOURCE_UNAVAILABLE"
             return {"verdict": "revise", "issues": [issue[:100]]}
         if not pinned:
@@ -169,10 +174,10 @@ class AutomationFactory:
         compiled = {"binding": bound.model_dump(), "effect": effect}
         return {"verdict": "pass", "compiled": compiled}
 
-    def preview(self, compiled, request, device):
+    def preview(self, compiled, request, attempts):
         goal = request["brief"]
         ensure(safe(" ".join(goal.split()), BRIEF_LIMIT), "UNSAFE_GOAL")
-        return AutomationJob(Binding.model_validate(compiled["binding"]), goal, request["language"], device)
+        return AutomationJob(Binding.model_validate(compiled["binding"]), goal, request["language"], attempts)
 
     def build(self, session, project, job, device):
         binding = job.binding
@@ -185,6 +190,33 @@ class AutomationFactory:
             "binding": binding.model_dump(), "job": job.id,
         })
         return {"factory": trace, "execution": summary(saved)}
+
+    def verify_saved(self, session, item):
+        return self.store.get(owner(session), item["id"], item["digest"])
+
+    def check_resume(self, session, request, item, lookup):
+        """Rebind a saved task before Pip offers to run it. Never create a run or a tab grant."""
+        try:
+            data = self.verify_saved(session, item)
+            binding = Binding.model_validate(data["binding"])
+            if binding.tabs:
+                if request.browser == "busy":
+                    return "busy"
+                if request.device.protocol != 2:
+                    return "setup"
+                if binding.recording and binding.recording not in request.device.recordings:
+                    return "recording"
+            p = binding.plan
+            if lookup and not (p.match and not p.read_tab and safe(lookup, 80) and contains(request.message, lookup)):
+                return "lookup"
+            catalog = self.learning.catalog()
+            _, rows = self.bind(session, catalog, request.device, p, binding)
+            self.probe(session, catalog, binding, rows, data["goal"], lookup)
+        except (Conflict, Unavailable, KeyError, ValueError, TypeError) as exc:
+            if str(exc) in ("AMBIGUOUS_ROW", "MISSING_ROW"):
+                return "lookup"
+            return "stale"
+        return ""
 
     def library(self, session):
         return [summary(item) for item in self.store.list(owner(session))]

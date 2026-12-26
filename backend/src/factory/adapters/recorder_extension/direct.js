@@ -117,9 +117,44 @@
     el.dispatchEvent(new Event('input',{bubbles:true}))
     el.dispatchEvent(new Event('change',{bubbles:true}))
   }
-  let job
-  globalThis.atomsDirect=async({op,id,source,until,edits,control,label})=>{
-    if(op==='forget'){if(job?.id===id)job=null;return}
+  let job,notice
+  function hide(id){
+    if(notice?.id===id){
+      clearTimeout(notice.timer)
+      notice.host.remove()
+      notice=null
+    }
+  }
+  function status(id,until,stage,vi){
+    if(notice)hide(notice.id)
+    if(stage==='hide')return
+    const t=(vn,en)=>vi?vn:en
+    const copy={
+      working:t('Đang đọc trang mẫu…','Inspecting the sample page…'),
+      target:t('Mở tab đích rồi bấm tiện ích ATOMS','Open the destination tab and select ATOMS'),
+      review:t('Bấm tiện ích ATOMS trên thanh công cụ để duyệt','Select ATOMS in the toolbar to review'),
+      done:t('Đã kiểm tra các ô trên trang','Fields verified on this page'),
+      stopped:t('Đã dừng. Xem chi tiết trong Pip.','Stopped. See Pip for details.'),
+    }[stage]
+    if(!copy)return
+    // A passive extension status only. Page clicks can never approve the change.
+    const host=document.createElement('aside')
+    host.style.cssText='position:fixed!important;inset:auto 18px 18px auto!important;z-index:2147483647!important;pointer-events:none!important'
+    const pill=document.createElement('div')
+    pill.setAttribute('role','status')
+    pill.style.cssText='all:initial;display:flex;align-items:center;gap:9px;max-width:min(400px,82vw);padding:11px 15px;border-radius:13px;font:500 14px/1.45 system-ui,sans-serif;background:white;color:#232328;box-shadow:0 3px 18px #0002;border:1px solid #d2d6dc;pointer-events:none'
+    const mark=document.createElement('strong')
+    mark.textContent='ATOMS'
+    mark.style.cssText='font:700 12px system-ui;color:#2454da'
+    pill.append(mark,copy)
+    host.attachShadow({mode:'closed'}).append(pill)
+    document.documentElement.append(host)
+    const ms=stage==='done'||stage==='stopped'?4000:Math.max(0,until-Date.now())
+    notice={host,id,timer:setTimeout(()=>hide(id),ms)}
+  }
+  globalThis.atomsDirect=async({op,id,source,until,edits,control,label,stage,vi})=>{
+    if(op==='notice'){status(id,until,stage,vi);return true}
+    if(op==='forget'){hide(id);if(job?.id===id)job=null;return}
     if(op==='read'||op==='observe'){
       const viewport=op==='observe'
       if(viewport&&document.visibilityState!=='visible')return false

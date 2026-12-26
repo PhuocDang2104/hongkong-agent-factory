@@ -52,6 +52,22 @@ def require_response(value):
     return value
 
 
+def resume_blocked(reason, locale):
+    message = {
+        "busy": ("Bạn hoàn tất phiên trình duyệt đang mở rồi thử lại nhé.",
+                 "Please finish the active browser session first."),
+        "setup": ("Agent này cần tiện ích ATOMS Skill Recorder 2.0 để xin quyền trên tab bạn chọn.",
+                  "This agent needs ATOMS Skill Recorder 2.0 for access to the tabs you choose."),
+        "recording": ("Bản ghi của agent đã ngừng chia sẻ hoặc đã đổi. Bạn muốn chọn kỹ năng khác không?",
+                      "Its recording was changed or unshared. Which skill should replace it?"),
+        "lookup": ("Mình chưa xác định được một dòng duy nhất. Bạn kiểm tra lại mã cần tra nhé.",
+                   "That key doesn’t identify exactly one row. Could you check it?"),
+        "stale": ("Nguồn hoặc kỹ năng của agent đã thay đổi. Mình chưa thể chạy lại.",
+                  "The source or skill has changed. I can’t verify this run."),
+    }
+    return message[reason][0 if locale == "vi" else 1]
+
+
 def make_pip(advisor, factory, conversation, automation=None):
     def gather(state, runtime: Runtime[ChatContext]):
         request, ctx = state["request"], runtime.context
@@ -148,9 +164,10 @@ def make_pip(advisor, factory, conversation, automation=None):
         ctx = runtime.context
         if "binding" in compiled:
             if ctx.get("check_only"):
-                return {"result": {"checked_plan": compiled}}
-            job = automation.preview(compiled, request, ctx["device"])
-            return {"result": {"job": job, "review": {"attempts": state["attempt"],
+                return {"result": {"checked_plan": compiled | {"_attempts": state["attempt"]}}}
+            attempts = (ctx.get("checked_plan") or {}).get("_attempts", state["attempt"])
+            job = automation.preview(compiled, request, attempts)
+            return {"result": {"job": job, "review": {"attempts": attempts,
                                                        "prechecked": bool(ctx.get("checked_plan"))}}}
         if ctx.get("check_only"):
             # A scope proposal cannot start a job, stage generated code or grant approval.
@@ -201,8 +218,16 @@ def make_pip(advisor, factory, conversation, automation=None):
             return result.get("checked_plan")
 
         saved = automation.library(ctx["session"]) if automation and body.view.discovery else []
-        return {"result": conversation.reply(ctx["session"], body, check_alternative=check_alternative,
-                                             saved_items=saved, suggestion=ctx.get("suggestion"))}
+        result = conversation.reply(ctx["session"], body, check_alternative=check_alternative,
+                                    saved_items=saved, suggestion=ctx.get("suggestion"))
+        if project := result.get("resume"):
+            item = next(a for a in saved if a["id"] == project)
+            reason = automation.check_resume(ctx["session"], body, item, result.get("lookup", ""))
+            if reason:
+                result.pop("resume")
+                result.pop("lookup", None)
+                result["reply"] = resume_blocked(reason, body.locale)
+        return {"result": result}
 
     def entry(state):
         if state.get("chat"):

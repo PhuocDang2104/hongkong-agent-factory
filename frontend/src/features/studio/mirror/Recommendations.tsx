@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react'
-import { briefLimit, prepareProject, projectUrl } from '../assistant/queryProject'
+import { briefLimit, stageStarter } from '../assistant/queryProject'
 import { paQueryEnabled } from '../deployment'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
@@ -14,7 +14,10 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
   const [failed, setFailed] = useState(false)
   const start = useRef<HTMLButtonElement>(null)
   function open() {
-    try { location.assign(projectUrl(language, prepareProject(draft ?? '').id)) }
+    try {
+      const starter = stageStarter(draft ?? '')
+      location.assign(localizedPath('/?view=pa&new=1&starter=' + starter, language))
+    }
     catch { setFailed(true) }
   }
   function cancel() {
@@ -55,10 +58,10 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
           <textarea autoFocus rows={16} maxLength={briefLimit} value={draft}
             onChange={e => { setDraft(e.target.value); setFailed(false) }} />
         </label>
-        <p>{t('Chỉ dùng dữ liệu mẫu. Khi mở trong Factory, người cùng workspace sẽ thấy yêu cầu này.',
-          'Use sample data only. Others in the shared workspace can see this request once you open it in Factory.')}</p>
+        <p>{t('Chỉ dùng dữ liệu mẫu. Xem lại yêu cầu trong Pip trước khi gửi để Factory kiểm tra.',
+          'Use sample data only. Review the request in Pip before sending it to Factory for verification.')}</p>
         <div className="mi-line">
-          <button className="mi-button mi-primary" disabled={!draft.trim()} onClick={open}>{t('Mở trong Factory', 'Open in Factory')}<ArrowRight aria-hidden /></button>
+          <button className="mi-button mi-primary" disabled={!draft.trim()} onClick={open}>{t('Mở trong Pip', 'Open in Pip')}<ArrowRight aria-hidden /></button>
           <button className="mi-button" onClick={cancel}>{t('Hủy', 'Cancel')}</button>
         </div>
         {failed && <p role="alert">{t('Không thể mở bản nháp. Kiểm tra quyền lưu trữ của trình duyệt.', 'Could not open this draft. Check browser storage permissions.')}</p>}

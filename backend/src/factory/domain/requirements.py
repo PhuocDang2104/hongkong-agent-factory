@@ -35,6 +35,7 @@ Constraint = Literal["none", "live_access", "report_input", "unavailable", "choo
 class Audit(Strict):
     intent: Literal["dialogue", "request", "claim", "restricted", "reuse"]
     saved_slot: int = Field(ge=0, le=48)
+    lookup: str = Field(default="", max_length=80)
     interaction: Interaction
 
 

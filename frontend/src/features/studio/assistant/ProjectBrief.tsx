@@ -79,7 +79,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
     </> : <div className="pa-answers">
       {handoff&&handoff!=='blocked'&&!disabled&&recorderEnabled&&<a href={recordLink+language} target="_blank" rel="noopener noreferrer"
         onClick={e=>{
-          if(!goal||handoff==='screen'||!window.BroadcastChannel)return
+          if(!goal||handoff!=='direct'||!window.BroadcastChannel)return
           // Transfer one editable instruction, never the conversation or files, outside the URL.
           const id=crypto.randomUUID()
           const channel=new BroadcastChannel('atoms.direct.'+id)
@@ -91,6 +91,11 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         }}>
         <span>{recordLabel}</span><MousePointer2 aria-hidden="true"/>
       </a>}
+      {goal&&recorderEnabled&&(handoff==='setup'||handoff==='record')&&
+        <button disabled={disabled} type="button" onClick={()=>reply(goal)}>
+          <span>{handoff==='setup'?t('Đã kết nối, kiểm tra lại','Connected, check again'):
+            t('Đã chia sẻ kỹ năng, kiểm tra lại','Skill shared, check again')}</span><ArrowRight aria-hidden="true"/>
+        </button>}
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
         <span>{choice}</span><ArrowRight aria-hidden="true"/>
       </button>)}

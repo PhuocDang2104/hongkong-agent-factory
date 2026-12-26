@@ -30,7 +30,7 @@ type Note = {action:'remember'|'forget';text:string}
 type Offer = {ticket:string;title:string;program:Program;count:number;replaces:boolean;phase:string|null}
 type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
-  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string;resume?:string
+  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string;resume?:string;lookup?:string
 }
 export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
 type Thread = {id:string;turns:ChatTurn[];updatedAt:number;summary?:string}

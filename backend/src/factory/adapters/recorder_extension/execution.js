@@ -57,7 +57,7 @@ async function fromAssistant(s,sender,request){
     work.id=command.run
     work.until=Date.now()+Math.min(480,command.expires_in||480)*1000
     work.flow={agent:id,tabs:def?.tabs||[],stage:def?.tabs?.[0],seq:command.seq,def,command,
-      record:command.record,goal:command.goal||'',last:'start',total:0}
+      record:command.record,goal:command.goal||'',vi:command.language==='vi',last:'start',total:0}
     if(command.action==='finish')return endExecution(work,command)
     requireOk(work.flow.tabs.length&&['switch','bind'].includes(command.action))
     await update(work)
@@ -72,11 +72,17 @@ async function fromAssistant(s,sender,request){
   if(s.flow.stage==='applying')throw Error('busy')
   return stopExecution(s)
 }
+async function tell(s,ref,stage){
+  if(ref)await inDocument(ref,{op:'notice',id:s.id,until:s.until,stage,vi:s.flow.vi}).catch(()=>{})
+}
 async function endExecution(s,response,reason){
-  const receipt=response?.receipt||{status:reason||'interrupted',done:s.done,total:s.flow.total}
+  const receipt=response?.receipt||{run:s.id,at:Math.floor(Date.now()/1000),actions:s.flow.seq,
+    status:reason||'interrupted',done:s.done,total:s.flow.total}
   const outcome={...progress(s),stage:'finish',receipt,report:response?.report||{},expires:Date.now()+120000}
   if(s.tab&&s.doc)await chrome.tabs.sendMessage(s.tab,{type:'stop',id:s.id},{documentId:s.doc}).catch(()=>{})
   for(const ref of [s.from,s.to])if(ref)await inDocument(ref,{op:'forget',id:s.id}).catch(()=>{})
+  if(receipt.status==='verified')await tell(s,s.to,'done')
+  else if(!['unchanged','reported'].includes(receipt.status))await tell(s,s.to||s.from,'stopped')
   const next={...idle(),controller:s.controller,controllerDoc:s.controllerDoc,scope:s.scope,owner:s.owner,outcome}
   await update(next)
   if(Object.keys(outcome.report).length)await chrome.alarms.create('clear-report',{when:outcome.expires})
@@ -121,6 +127,7 @@ async function executionPopup(s,tab,target,msg){
     else s.to=ref
     if(!s.to&&f.tabs.includes('target')){
       f.stage='target'
+      await tell(s,s.from,'target')
       return update(s)
     }
     f.stage='working'
@@ -196,9 +203,12 @@ async function observe(s){
   const ref=command.stage==='source'?s.from:s.to
   requireOk(ref&&Date.now()<s.until,'expired')
   if(command.action==='switch'||command.action==='bind'){
+    if(ref===s.to)await tell(s,s.from,'hide')
     await focusBoundTab(ref)
+    await tell(s,ref,'working')
     if(command.action==='bind'){
       await prepareRecorded(s,command)
+      await tell(s,ref,'review')
       await update(s)
       return
     }
@@ -219,6 +229,7 @@ async function observe(s){
 function nextStep(current){
   const {id}=current
   const seq=current.flow.seq
+  let acknowledged=seq
   async function stillActive(){
     const s=await task()
     return s.id===id&&s.flow?.stage==='working'&&s.flow.seq===seq?s:null
@@ -233,11 +244,17 @@ function nextStep(current){
     const response=await advance(workItem,'observe',{view})
     await serial(async()=>{
       const s=await stillActive()
-      if(!s)return
+      if(!s){
+        // A cancel may race the previous observation. Close its newly returned sequence too.
+        if(response.action!=='finish')await controllerCall(workItem,'step',{
+          action:'cancel',run:id,seq:response.seq,
+        }).catch(()=>{})
+        return
+      }
       const f=s.flow
       if(response.action==='finish'){await endExecution(s,response);return}
       requireOk(response.run===s.id&&response.seq===seq+1)
-      f.seq=response.seq
+      acknowledged=f.seq=response.seq
       if(response.action==='review'){
         requireOk(view.pane==='target'&&await inDocument(s.to,{op:'check',id:s.id}),'changed')
         f.edits=checkedEdits({fields:view.fields,goal:f.goal,excerpts:response.facts,calculated:response.calculated},response.edits)
@@ -246,6 +263,7 @@ function nextStep(current){
         f.total=f.edits.length
         f.stage='review'
         delete f.command
+        await tell(s,s.to,'review')
         await update(s)
         return
       }
@@ -256,6 +274,11 @@ function nextStep(current){
   }
   void work().catch(error=>serial(async()=>{
     const s=await stillActive()
-    if(s)await stopExecution(s,error.message)
+    if(s){
+      // An observation can advance the server before a local DOM check rejects
+      // the proposed edits. Close the acknowledged sequence, never the cached one.
+      s.flow.seq=acknowledged
+      await stopExecution(s,error.message)
+    }
   }))
 }

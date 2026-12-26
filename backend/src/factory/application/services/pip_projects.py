@@ -190,6 +190,8 @@ class PipProjects:
                         raise Conflict
                     job = offer[2]
             if cached:
+                if "execution" in cached:
+                    self.automation.verify_saved(session, cached["execution"])
                 if table := cached["factory"].get("table"):
                     approval = TableApproval.model_validate(table)
                     self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])

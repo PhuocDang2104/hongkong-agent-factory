@@ -78,7 +78,7 @@ def context(request: Chat, catalog, draft, job, visible):
         turns.append(turn)
     return {
         "discovery": view.discovery,
-        **({"capabilities": capabilities(catalog, request.input_reports)} if view.discovery else {}),
+        **({"capabilities": capabilities(catalog, request.input_reports, request.device)} if view.discovery else {}),
         **({"references": [{"name": clean(f.name), "text": clean(f.text)[:60_000], "clipped": f.clipped}
                             for f in request.references]} if request.references else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
@@ -260,7 +260,8 @@ class Conversation:
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
             selected_plan = None
             if request.view.discovery:
-                data["workspace"]["automations"] = [{"slot": i, "title": item["title"]}
+                data["workspace"]["automations"] = [{"slot": i, "title": item["title"],
+                                                    "lookup_key": "" if "source" in item["tabs"] else item["match"]}
                                                      for i, item in enumerate(saved_items or [], 1)]
                 selected_plan = self.assessments.previous(session, request.thread, data, catalog,
                                                           request.browser, request.device)
@@ -296,6 +297,7 @@ class Conversation:
                     elif audit.intent == "reuse":
                         if 1 <= audit.saved_slot <= len(saved_items or []):
                             result["resume"] = saved_items[audit.saved_slot - 1]["id"]
+                            result["lookup"] = audit.lookup
                             result["reply"] = ("Bạn xem lại tác vụ và xác nhận chạy nhé." if request.locale == "vi"
                                                else "Review the saved task and confirm this run.")
                         else:

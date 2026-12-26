@@ -84,9 +84,12 @@ def studio_skills(input_reports: bool):
             if input_reports or k not in ("imageInput", "textInput", "tableReport")}
 
 
-def execution_catalog():
-    """The approved connector projections and browser primitives available to Factory."""
+def execution_catalog(device=None):
+    """Public skill descriptions plus the manifests explicitly shared by this browser profile."""
+    recordings = device.recordings if device and device.protocol == 2 else []
     return {
+        "recordings": [{"slot": slot, **item.model_dump(exclude={"schema_id", "fingerprint"})}
+                       for slot, item in enumerate(recordings, 1)],
         "connectors": {
             "rest": {"code": "text", "service": "text", "acknowledged": "number", "impact": "text"},
             "sheets": {"code": "text", "invoice": "text", "vendor": "text",
@@ -105,18 +108,20 @@ def execution_catalog():
     }
 
 
-def capabilities(catalog, input_reports=False):
+def capabilities(catalog, input_reports=False, device=None):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
-    skills = registry(catalog, input_reports)
+    skills = registry(catalog, input_reports, device)
     return {"modes": skills["modes"], "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
             "browser_operations": skills["execution"]["browser"],
+            "recorded_skills": skills["execution"]["recordings"],
+            "connector_fields": skills["execution"]["connectors"],
             "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
                       "Custom pure per-row derivations can be written and tested for explicit approval.",
             "review": "HITL gates hold rows until approved. Rejection stops for revision."}
 
 
-def registry(catalog, input_reports=False):
+def registry(catalog, input_reports=False, device=None):
     # The DAG compiler itself consumes the mode definitions above.
     from .feasibility import checked_modes
     tables = catalog["tables"]
@@ -135,7 +140,7 @@ def registry(catalog, input_reports=False):
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {
             name: entry for name, entry in dag_skills(input_reports).items() if name in MODES or name in COMMON
-        }, "sheet": sheet, **execution_catalog()},
+        }, "sheet": sheet, **execution_catalog(device)},
         "sources": {k: t["fields"] for k, t in tables.items()},
         "connectors": {**{name: "read_connector: pinned synthetic lookup, read-only"
                           for name in execution_catalog()["connectors"]}, "apify": SKILL_GUIDE["apify"]},

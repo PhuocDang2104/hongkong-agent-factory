@@ -187,6 +187,46 @@ test('Pip execution • publish a recording, bind two REST rows and revoke the s
   await tap(web,'Chạy lại')
   await expect(panel(web).locator('.exec-state')).toHaveAttribute('data-state',/stale|lost|422|changed/)
   await expect(dest.locator('output')).toContainText('INC-002 · 6')
+  await web.goto(pip)
+  const disabled=await submit(web,'Chạy lại agent vừa lưu với cùng bản ghi.')
+  expect(disabled.resume).toBeUndefined()
+  expect(disabled.reply).toContain('ngừng chia sẻ')
+}))
+
+test('Pip execution • combine a sandboxed and approved skill with a new destination',async()=>setup(async env=>{
+  const {web,context}=env
+  await web.goto(pip)
+  const tested=web.waitForResponse(r=>r.url().endsWith('/learn/project/preview'),{timeout:130000})
+  const answer=await submit(web,'Tạo agent chạy thủ công đọc toàn bộ bảng incidents mẫu của ATOMS. Phân loại từng sự cố theo số phút acknowledged: trên 15 ghi late, từ 15 trở xuống ghi ok. Nếu thiếu số phút thì tách dòng báo riêng. Chỉ hiện bảng trong Studio gồm code và cột nhãn mới sla. Không gửi ra ngoài.')
+  expect(answer.discovery?.stage).toBe('ready')
+  const preview=await (await tested).json()
+  expect(preview.trace.decision).toBe('EXTEND')
+  await expect(web.locator('.skill-review')).toContainText('ca đạt')
+  await shot(web,'exec-new-skill')
+  const passed=web.waitForResponse(r=>r.url().endsWith('/learn/skills/decision'))
+  const created=web.waitForResponse(r=>r.url().endsWith('/learn/project'),{timeout:60000})
+  await tap(web,'Duyệt kỹ năng và tạo agent')
+  expect((await passed).status()).toBe(200)
+  await web.waitForURL(/view=canvas/,{waitUntil:'commit'})
+  expect((await created).status()).toBe(200)
+  const name=preview.review.generated.contract.name
+  await context.route('https://form.example.test/**',route=>route.fulfill({contentType:'text/html; charset=utf-8',
+    body:'<label>SLA label <input></label>'}))
+  const card=await create(web,'Tạo agent mới chạy thủ công. Tìm đúng một sự cố có code INC-004 trong bảng incidents mẫu ATOMS. '+
+    'Dùng lại kỹ năng đã duyệt “'+name+'” để tính nhãn sla. Chép đúng nhãn vào ô SLA label trong biểu mẫu trên tab đích tôi cấp quyền. '+
+    'Thiếu hoặc trùng mã thì dừng, chỉ ghi sau khi tôi duyệt. Không bấm gửi.')
+  await expect(card.locator('[data-skill="sheet.derive"]')).toContainText(name)
+  await expect(card.locator('[data-skill="browser.edit"]')).toBeVisible()
+  const dest=await context.newPage()
+  await dest.goto('https://form.example.test/')
+  await web.bringToFront()
+  await tap(web,'Chạy agent')
+  await state(web,'target')
+  await grant(env,dest,'target')
+  await approve(env,dest,['late'])
+  await expect(dest.getByLabel('SLA label')).toHaveValue('late')
+  await web.bringToFront()
+  await shot(web,'exec-reuse-approved')
 }))
 
 test('Pip execution • API only without an extension, save and run with another key',async({page})=>{
@@ -205,6 +245,15 @@ test('Pip execution • API only without an extension, save and run with another
   await expect(card.locator('.exec-state')).toContainText('acknowledged · 6')
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
   await shot(page,'exec-mobile')
+  await page.goto(pip)
+  const rerun=await submit(page,'Chạy lại agent tra cứu vừa lưu với mã INC-003.')
+  expect(rerun.resume).toBeTruthy()
+  await expect(panel(page).locator('input')).toHaveValue('INC-003')
+  await tap(page,'Chạy lại')
+  await state(page,'reported')
+  const bad=await submit(page,'Chạy lại cùng agent cho mã INC-999.')
+  expect(bad.resume).toBeUndefined()
+  expect(bad.discovery?.stage).not.toBe('ready')
 })
 
 const task='Tạo agent chạy thủ công. Đọc tin nhắn mới nhất trong tab Zalo Web tôi cấp quyền, tìm đúng dòng theo tên mặt hàng trong tab Excel Web tôi chọn. Điền tiến độ vào cột F và người phụ trách vào cột G theo tin nhắn. Không đổi các ô khác. Nếu trùng tên thì dừng. Tôi duyệt trước khi ghi. Chỉ dùng dữ liệu mô phỏng.'
@@ -228,6 +277,7 @@ test('Pip execution • Zalo to Excel, save and rerun on changed data',async()=>
   await state(web,'target')
   await grant(env,sheet,'target')
   await state(web,'review',95000)
+  await shot(sheet,'exec-ready-to-review')
   expect(await values()).toEqual(before)
   await approve(env,sheet,['Lan','Đang chờ báo giá'])
   const first=['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
@@ -258,6 +308,67 @@ test('Pip execution • Zalo to Excel, save and rerun on changed data',async()=>
   await shot(sheet,'exec-second')
   expect(await worker.evaluate(async()=>Object.keys(await (globalThis as any).chrome.storage.local.get(null)))).toEqual([])
   expect(await web.evaluate(()=>JSON.stringify(localStorage))).not.toContain('Màn hình chuyển cho Mai')
+}))
+
+test('Pip execution • offer a verified manual alternative and open teaching for an unknown routine',async()=>setup(async env=>{
+  const {web}=env
+  await web.goto(pip)
+  const answer=await submit(web,"Tạo agent theo dõi liên tục nhóm chat trên tab web mẫu. Mỗi khi có một tin mới, đối chiếu tên hàng duy nhất ở bảng tính trên tab khác. Chép trạng thái vào cột F, người phụ trách vào cột G, thiếu thì giữ nguyên. Nếu trùng tên thì dừng, chờ tôi duyệt mọi thay đổi. Nếu không hỗ trợ theo dõi nền thì đề xuất phương án khả thi cho đúng các bước trên.")
+  console.log('Scope options',answer.discovery?.choices)
+  expect(answer.discovery.stage).toBe('clarify')
+  expect(answer.assessment.id).toBeUndefined()
+  const select=web.locator('.pa-answers button').filter({hasText:'Chạy từng lượt'})
+  await expect(select).toBeVisible()
+  await shot(web,'exec-alternative')
+  await select.click()
+  await expect(button(web,'Lưu agent')).toBeVisible({timeout:140000})
+  await expect(web.locator('.pa-brief [data-skill="browser.edit"]')).toBeVisible()
+  await web.goto(pip)
+  const teach=await submit(web,"Tạo một agent tự động làm theo quy trình nội bộ ở giao diện đặc thù chưa có trường hiển thị, tôi muốn chỉ bạn từng thao tác. Làm sao dạy được?")
+  expect(teach.discovery?.stage).toBe('clarify')
+  expect(['screen','record']).toContain(teach.assessment?.recorder)
+  await expect(web.locator('.pa-answers a')).toHaveAttribute('href',/view=recorder/)
+}))
+
+test('Pip execution • stop on cancel, stale source and an off-screen duplicate',async()=>setup(async env=>{
+  const {web,context}=env
+  await create(web,task)
+  await tap(web,'Chạy agent')
+  await state(web,'source')
+  await tap(web,'Dừng phiên')
+  await state(web,'cancelled')
+  const source=await context.newPage(),dest=await context.newPage()
+  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+  const target=dest.locator('tbody input').nth(2)
+  for(const scenario of ['changed','duplicate']){
+    await web.bringToFront()
+    await tap(web,'Chạy lại')
+    await state(web,'source')
+    await grant(env,source,'source')
+    await state(web,'target')
+    if(scenario==='duplicate')await dest.evaluate(()=>{
+      const extra=document.querySelector('tbody tr:nth-child(2)')!.cloneNode(true) as HTMLElement
+      extra.style.position='absolute'
+      extra.style.top='2000px'
+      document.querySelector('tbody')!.append(extra)
+    })
+    await grant(env,dest,'target')
+    if(scenario==='changed'){
+      await state(web,'review',75000)
+      await source.getByLabel('Tin nhắn mẫu').fill('Máy in để Nam phụ trách. Đang kiểm tra.')
+      await tap(source,'Thêm tin')
+      await tap(await env.open(dest),'Duyệt và áp dụng')
+      await state(web,'changed',30000)
+    }else{
+      await state(web,'ambiguous',65000)
+    }
+    await expect(target).toHaveValue('Mới')
+  }
+  const history=web.waitForResponse(r=>r.url().endsWith('/learn/execution'))
+  await web.goto(base+'/?view=agents&mode=2d&lang=vi')
+  const saved=await (await history).json()
+  expect(saved.agents[0].last).toMatchObject({status:'ambiguous',done:0})
 }))
 
 test('Pip execution • opens unseen panels, scrolls, switches and computes from a sample API',async()=>setup(async env=>{

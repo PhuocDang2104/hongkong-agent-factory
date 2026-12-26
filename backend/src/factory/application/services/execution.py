@@ -36,6 +36,7 @@ class Run:
     facts: list[str] = field(default_factory=list)
     snapshot: str = ""
     calculated: str = ""
+    single_output: str = ""
     trail: list[str] = field(default_factory=list)
     visited: set = field(default_factory=set)
     busy: bool = False
@@ -86,6 +87,7 @@ class Executions:
                 else:
                     command = self._data(session, run, catalog, rows, "")
                 return command | {"definition": card(binding), "expires_in": MAX_SECONDS, "goal": run.goal,
+                                  "language": data["language"],
                                   "record": binding.recording.fingerprint if binding.recording else ""}
             except (ValueError, KeyError, TypeError) as error:
                 return self._finish(run, self._reason(error))
@@ -119,6 +121,8 @@ class Executions:
                 if p.operator:
                     run.calculated = str(data[p.result])
                     run.trail.append("compute")
+                if len(data) == 1 and (p.operator or run.binding.approved):
+                    run.single_output = str(next(iter(data.values())))
                 # Keep the identifier in the evidence for grid disambiguation. Never expose unused columns.
                 lookup = {p.match: row[p.match]} if p.match else {}
                 pairs = [f"{k} = {v}" for k, v in (lookup | data).items()]
@@ -178,6 +182,9 @@ class Executions:
                 task = ReviewedTask(goal=run.goal, excerpts=run.facts, fields=view.fields)
                 plan = validate_plan(task, Proposal(reason="ready", edits=decision.edits),
                                      calculated=run.calculated, unchanged=action == "unchanged")
+                if run.single_output:
+                    ensure(any(e.evidence == len(run.facts) and e.value == run.single_output for e in plan.edits),
+                           "EXPECTED_VERIFIED_OUTPUT")
                 if action == "unchanged":
                     return self._finish(run, action)
                 run.total = len(plan.edits)
