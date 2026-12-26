@@ -370,7 +370,7 @@ function addMark(stage){
 
 export async function makeFigure(canvas,image,cards,drawPanel,field){
  const reverse=new Image();
- reverse.src=new URL('./turn-sequence.png',import.meta.url).href;
+ reverse.src=new URL('./turn-sequence.webp',import.meta.url).href;
  await Promise.all([image.decode(),reverse.decode()]);
  const gl=new T.WebGLRenderer({canvas,alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'high-performance'});
  const stage=new T.Scene(),camera=new T.PerspectiveCamera(360/Math.PI*Math.atan(1/3/1.18),1.5,.1,4);

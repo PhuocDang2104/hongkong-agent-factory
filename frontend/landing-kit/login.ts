@@ -3,6 +3,7 @@ import { signIn } from '../src/features/studio/shared'
 import { staff } from '../src/features/studio/employee'
 import { arrivalLink, demo, demoErrors, enterDemo } from '../src/features/studio/DemoAccount'
 import { setupGoogle, type Notice } from './google'
+export { default as loginMarkup } from './login.html?raw'
 
 export function setupLogin() {
   const form = document.querySelector<HTMLFormElement>('#sign-in')!

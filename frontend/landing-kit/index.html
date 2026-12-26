@@ -8,12 +8,14 @@
   <title>ATOMS — AI agents that understand your work</title>
   <link rel="icon" href="/landing/assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/landing/assets/grotesk.woff2" crossorigin>
-  <link rel="preload" as="image" href="/landing/assets/minh-portrait.png">
-  <link rel="preload" as="image" href="/landing/assets/shoulder.png" media="(min-aspect-ratio: 1/1)">
-  <link rel="preload" as="image" href="/landing/assets/shoulder-mobile.png" media="(max-aspect-ratio: 1/1)">
-  <link rel="preload" as="image" href="/landing/assets/turn-sequence.png">
+  <link rel="preload" as="image" href="/landing/assets/minh-portrait.webp">
+  <link rel="preload" as="image" href="/landing/assets/shoulder.webp" media="(aspect-ratio > 1/1)">
+  <link rel="preload" as="image" href="/landing/assets/shoulder-mobile.webp" media="(max-aspect-ratio: 1/1)">
+  <link rel="preload" as="image" href="/landing/assets/turn-sequence.webp">
   <link rel="modulepreload" href="/landing/assets/figure.js">
   <link rel="modulepreload" href="/landing/assets/three.module.min.js">
+  <link rel="modulepreload" href="/landing/assets/three.core.min.js">
+  <link rel="modulepreload" href="/landing/assets/studio.js">
   <link rel="stylesheet" href="/landing/style.css">
   <link rel="stylesheet" href="/landing/glass.css">
   <link rel="stylesheet" href="/landing/layout.css">
@@ -90,7 +92,7 @@
       <div class="stage">
         <div id="studio" inert>
           <div id="set">
-            <picture><source media="(max-aspect-ratio: 1/1)" srcset="/landing/assets/shoulder-mobile.png"><img src="/landing/assets/shoulder.png" class="reverse" alt=""></picture>
+            <picture><source media="(max-aspect-ratio: 1/1)" srcset="/landing/assets/shoulder-mobile.webp"><img src="/landing/assets/shoulder.webp" class="reverse" alt=""></picture>
             <div class="display">
               <canvas id="laptop" width="1600" height="980" aria-hidden="true"></canvas>
               <article class="suggestion" aria-labelledby="suggestion-title">
@@ -160,7 +162,7 @@
         </div>
         <div id="photo" aria-hidden="true">
           <div class="actor" id="orbit">
-            <img class="fallback" src="/landing/assets/minh-portrait.png" alt="">
+            <img class="fallback" src="/landing/assets/minh-portrait.webp" alt="">
             <canvas id="portrait"></canvas>
           </div>
         </div>

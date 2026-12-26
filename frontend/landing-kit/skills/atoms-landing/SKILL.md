@@ -18,8 +18,8 @@ description: Chỉnh trang chủ ATOMS, hiệu ứng cuộn, cảnh laptop, Prom
 ## Hình ảnh và chuyển động
 
 - Dùng nền trắng có chấm và ánh sáng trôi nhẹ. Giữ khuôn mặt và áo vest sạch khi cảnh đứng yên. Dùng thẻ xoay theo chiều sâu và chuyển cảnh màu xanh.
-- Giữ cùng nhân vật hư cấu qua bốn ảnh trong `landing/assets`. Chân dung nhìn chếch sang trái. `turn-sequence.png` gồm sáu góc máy đồng nhất trên lưới 3 × 2. Khi thay ảnh, đối chiếu vị trí tai, cằm và cổ áo theo cả hai chiều cuộn trong `figure.js`.
-- Khi thay `shoulder.png` hoặc `shoulder-mobile.png`, đo lại bốn góc vùng hiển thị theo thứ tự trên trái, trên phải, dưới phải, dưới trái. Cập nhật `wide` và `tall` trong `studio.js`. Giữ vùng hiển thị 1600 × 980 và lớp Prompt cùng ma trận chiếu.
+- Giữ cùng nhân vật hư cấu qua bốn ảnh trong `landing/assets`. Chân dung nhìn chếch sang trái. `turn-sequence.webp` gồm sáu góc máy đồng nhất trên lưới 3 × 2. Khi thay ảnh, đối chiếu vị trí tai, cằm và cổ áo theo cả hai chiều cuộn trong `figure.js`.
+- Khi thay `shoulder.webp` hoặc `shoulder-mobile.webp`, đo lại bốn góc vùng hiển thị theo thứ tự trên trái, trên phải, dưới phải, dưới trái. Cập nhật `wide` và `tall` trong `studio.js`. Giữ vùng hiển thị 1600 × 980 và lớp Prompt cùng ma trận chiếu.
 - Nạp GSAP, cards, scene và app theo đúng thứ tự trong HTML. Ảnh chân dung dự phòng cần hiện được khi WebGL không khả dụng. Giữ tuỳ chọn giảm chuyển động.
 
 ## Rà soát

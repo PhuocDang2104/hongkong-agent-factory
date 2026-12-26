@@ -1,8 +1,9 @@
-import { createRoot } from 'react-dom/client'
+import type { ReactElement } from 'react'
+import { mountLanding } from '../landing-kit/mount'
 import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
-import { restoreSession } from './features/studio/employee'
+import { employeeSession, restoreSession } from './features/studio/employee'
 import { preloadEnvironment } from './plugins/office3d/atomix/AgentSource'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
@@ -18,60 +19,86 @@ if (recorderEnabled && !recorderWorkspaceEnabled && params.get('view') === 'mirr
   history.replaceState(history.state, '', '?' + params)
 }
 const root = document.getElementById('root')!
+// The public tour and login use native DOM. Fetch the React renderer in
+// parallel with the selected Studio screen only when a screen needs it.
+async function render(page: Promise<ReactElement>) {
+  const [{ createRoot }, element] = await Promise.all([import('react-dom/client'), page])
+  createRoot(root).render(element)
+}
+
 // Public sites allow the walkthrough and its scratch tabs, without the saved-agent or teaching routes.
 const demo = recorderEnabled && !params.has('agent') &&
   (!params.has('mode') || (params.get('mode') === 'free' && params.has('scratch')))
 const login = location.pathname.replace(/\/$/, '') === '/login'
 if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
-  void import('./features/studio/supplier/SampleSheet').then(
-    ({ SampleSheet }) => createRoot(root).render(<SampleSheet />))
+  void render(import('./features/studio/supplier/SampleSheet').then(({ SampleSheet }) => <SampleSheet />))
 } else if (recorderWorkspaceEnabled && ['pa', 'assistant'].includes(params.get('view') ?? '')) {
-  void import('./features/studio/assistant/Assistant').then(
-    ({ Assistant }) => createRoot(root).render(<Assistant />))
+  void render(import('./features/studio/assistant/Assistant').then(({ Assistant }) => <Assistant />))
 } else if ((recorderWorkspaceEnabled || demo) && params.get('view') === 'workspace') {
   if (params.get('demo') === 'supplier' && !params.has('mode') && !params.has('agent')) {
-    void import('./features/studio/recorder/supplier/SupplierWorkspace').then(
-      ({ SupplierWorkspace }) => createRoot(root).render(<SupplierWorkspace />))
-  } else void import('./features/studio/recorder/workspace/Workspace').then(
-    ({ Workspace }) => createRoot(root).render(<Workspace />))
+    void render(import('./features/studio/recorder/supplier/SupplierWorkspace').then(
+      ({ SupplierWorkspace }) => <SupplierWorkspace />))
+  } else void render(import('./features/studio/recorder/workspace/Workspace').then(({ Workspace }) => <Workspace />))
 } else if (recorderWorkspaceEnabled && params.get('view') === 'recorder') {
   if (params.get('recipe') === 'invoice') {
-    void import('./features/studio/recorder/Recorder').then(
-      ({ Recorder }) => createRoot(root).render(<Recorder />))
+    void render(import('./features/studio/recorder/Recorder').then(({ Recorder }) => <Recorder />))
   } else {
-    void import('./features/studio/recorder/learn/LearningStudio').then(
-      ({ LearningStudio }) => createRoot(root).render(<LearningStudio />))
+    void render(import('./features/studio/recorder/learn/LearningStudio').then(
+      ({ LearningStudio }) => <LearningStudio />))
   }
 } else if (params.has('tool') && !(recorderEnabled && params.get('view') === 'recorder')) {
   void import('./features/studio/launch').then(({ launch }) => launch(params))
 } else if (params.get('view') === 'mirror-setup' && !privateWorkspace) {
-  void import('./features/studio/mirror/Setup').then(
-    ({ Setup }) => createRoot(root).render(<Setup />))
+  void render(import('./features/studio/mirror/Setup').then(({ Setup }) => <Setup />))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
-  const agents3d = params.get('view') === 'agents' && params.get('mode') !== '2d'
+  const view = params.get('view')
+  const agents3d = view === 'agents' && params.get('mode') !== '2d'
   const arrival = agents3d && params.get('intro') === '1'
-  if (params.get('view') === 'building' || arrival)
+  if (view === 'building' || arrival)
     showFactoryLoader(initialLanguage(), 0)
-  void import('./features/studio/Office').then(
-    ({ Office }) => createRoot(root).render(<Office />),
-    () => {
-      dismissFactoryLoader()
-      const vi = initialLanguage() === 'vi'
-      createRoot(root).render(<main>
-        <p>{vi ? 'Không tải được Factory.' : 'Could not load Factory.'}</p>
-        <button onClick={() => location.reload()}>{vi ? 'Thử lại' : 'Retry'}</button>
-      </main>)
-    },
-  )
-  if (agents3d && !document.hidden) {
+  void render(import('./features/studio/Office').then(({ Office }) => <Office />)).catch(() => {
+    dismissFactoryLoader()
+    const vi = initialLanguage() === 'vi'
+    const message = document.createElement('p')
+    message.textContent = vi ? 'Không tải được Factory.' : 'Could not load Factory.'
+    const retry = document.createElement('button')
+    retry.textContent = vi ? 'Thử lại' : 'Retry'
+    retry.onclick = () => location.reload()
+    const main = document.createElement('main')
+    main.append(message, retry)
+    root.replaceChildren(main)
+  })
+  // Start guest data alongside the JS. Employees must connect their account
+  // first. The browser hands this response to the existing Office fetch.
+  const replay = view === 'canvas' && recorderEnabled && params.has('workspaceRun')
+  if (!replay && import.meta.env.MODE !== 'standalone' && !employeeSession()) {
+    const data = document.createElement('link')
+    data.rel = 'preload'
+    data.as = 'fetch'
+    data.crossOrigin = 'anonymous'
+    data.href = '/api/v1/office'
+    document.head.append(data)
+  }
+  // Start only the requested screen's dependencies. Office owns mounting,
+  // retries and the 2D fallback.
+  if (!document.hidden && (agents3d || view === 'building' || view === 'archive' || view === 'lobby')) {
     preloadEnvironment()
-    // Office still owns mounting, retries and the 2D fallback.
     void import('./plugins/office3d/atomix/Studio').catch(() => {})
+  } else if (view === 'canvas' && !replay) {
+    void import('./features/studio/Workflows').catch(() => {})
+  } else if (view === 'skills') {
+    void import('./features/studio/SkillLibrary').catch(() => {})
+  } else if (view === 'mirror' && !privateWorkspace) {
+    void import('./features/studio/mirror/Insights').catch(() => {})
+  } else if (view === 'recorder' && recorderEnabled) {
+    if (params.get('recipe') === 'invoice') void import('./features/studio/recorder/Recorder').catch(() => {})
+    else void import('./features/studio/recorder/learn/LearningStudio').catch(() => {})
   }
 } else if (privateWorkspace) {
-  void import('./features/studio/Landing').then(({ Landing }) =>
-    createRoot(root).render(<Landing login={login} />))
+  void render(import('./features/studio/Landing').then(({ Landing }) => <Landing login={login} />))
+} else if (login) {
+  void import('../landing-kit/login').then(({ loginMarkup, setupLogin }) => mountLanding(loginMarkup, setupLogin))
 } else {
-  void import('../landing-kit/mount').then(({ mountLanding }) => mountLanding(login))
+  void import('../landing-kit/index.html?raw').then(({ default: tourMarkup }) => mountLanding(tourMarkup))
 }

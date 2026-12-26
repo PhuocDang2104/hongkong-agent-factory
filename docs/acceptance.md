@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Hiệu năng trang chủ, đăng nhập và Studio · 26/12/2026
+
+- Sau khi bản Mirror `58baf79` lên production, đo lại trên https://vnpt-agent-factory.34-87-189-25.sslip.io bằng Chrome với phiên khách mới. Ở 1440 × 832, trung vị 7 lượt đến khung hình Agents đầu tiên là 4.607 ms, dao động từ 3.473 đến 16.701 ms. Ở 390 × 844 giả lập, trung vị 3 lượt là 4.290 ms. Ba lượt cho mỗi màn hình còn lại cho thấy trang chủ tải 5,98 MB trên desktop và 5,74 MB trên mobile. Đăng nhập tải 267 kB, Agents 2D tải 611 kB. Các số liệu này là mốc trước khi phát hành.
+- Tách mã đăng nhập, nội dung trang chủ và trình kết xuất React. Bốn ảnh WebP trong tour khớp kích thước và từng pixel RGBA sau giải mã với các PNG gốc. Tổng ba ảnh dùng ở màn hình ngang giảm từ 5.232.747 xuống 2.999.806 byte. Giữ nguyên thời gian chuyển cảnh. Studio nạp trước tài nguyên theo đường dẫn và dùng chung lượt lấy dữ liệu công khai cho phiên khách. Giữ nguyên kết nối và quy trình xác thực tài khoản.
+- Bản dựng public local với API mô phỏng đạt TypeScript, ESLint và 397 kiểm thử Vitest. 17/18 kịch bản Chrome đạt, gồm EN/VI, 320/390/1440 px, bàn phím, giảm chuyển động, đăng nhập, thử lại khi mất mô hình, cache, chuyển từ thẻ Agent sang Canvas và Skills. Kịch bản VNPT Skills cũ chờ ô “Message Query” trong khi chế độ public dùng “Message Pip”. Tái hiện cùng lỗi trên bản trước tối ưu. Chưa xác nhận phần lập bản nháp Telegram của kịch bản đó.
+
 ## Hiệu năng trang Agents · 26/12/2026
 
 - Đo trực tiếp [Agents trên production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) bằng Chrome với ba phiên khách mới cho mỗi kích thước. Trên desktop 1440 × 832, trung vị từ lúc điều hướng đến khi có giao diện Studio là 794 ms, đến khung hình 3D đầu tiên là 5.508 ms và tổng dung lượng phản hồi là 6,72 MB. Ở 390 × 844 giả lập, khung hình 3D đầu tiên mất 3.881 ms. Mốc 3D dùng lượt requestAnimationFrame sau lần đầu renderer ghi số lệnh vẽ lên canvas. Chế độ 2D tải 608 kB.

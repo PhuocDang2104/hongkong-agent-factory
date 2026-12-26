@@ -1,15 +1,13 @@
-import tourMarkup from './index.html?raw'
-import loginMarkup from './login.html?raw'
-import { setupLogin } from './login'
 import { recorderWorkspaceEnabled } from '../src/features/studio/deployment'
-import { signedIn } from '../src/features/studio/DemoAccount'
+import { employeeSession } from '../src/features/studio/employee'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
-export async function mountLanding(login: boolean) {
-  const page = new DOMParser().parseFromString(login ? loginMarkup : tourMarkup, 'text/html')
+export async function mountLanding(markup: string, setupLogin?: () => void) {
+  const login = !!setupLogin
+  const page = new DOMParser().parseFromString(markup, 'text/html')
   if (!login && recorderWorkspaceEnabled) page.body.dataset.paEntry = 'true'
-  if (!login && signedIn()) page.body.dataset.signedIn = 'true'
+  if (!login && employeeSession()) page.body.dataset.signedIn = 'true'
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')
@@ -39,7 +37,7 @@ export async function mountLanding(login: boolean) {
   try {
     await Promise.all(styles)
     document.body.replaceWith(page.body)
-    if (login) setupLogin()
+    setupLogin?.()
     await Promise.all(scripts.map(src => new Promise<void>((resolve, reject) => {
       const script = document.createElement('script')
       script.async = false
