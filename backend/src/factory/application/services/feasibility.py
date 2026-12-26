@@ -1,6 +1,7 @@
 """Read-only Factory checks for the scope choices in a Pip interview."""
 import re
 
+from .automation import INTERACTIVE
 from .factory_context import protect
 from .studio_dag import compile_plan
 from .teaching import training_message
@@ -25,10 +26,10 @@ def checked_modes(available):
     return supported
 
 
-def policy(capabilities, extensions, browser):
+def policy(capabilities, extensions, browser, protocol=0, shared=0):
     return {"modes": capabilities["modes"],
             "external_write": False, "live_monitoring": False, "scheduling": False,
-            "browser": browser,
+            "browser": browser, "protocol": protocol, "published_skills": shared,
             "recorder": "Teach using a screen recording. Replay needs the same route. Extension 1.2+ "
                         "also supports one-off, approved DOM edits from a literal request or "
                         "visible text in another user-selected tab without a recording. Synthetic data "
@@ -50,10 +51,13 @@ PRIVATE = re.compile(r"https?://|\btoken\s*[:=]|\[masked\]", re.I)
 def browser_handoff(interaction, browser, t):
     # Availability is only a hint. The extension re-checks origin, route, controls and
     # a real toolbar confirmation on the destination tab. No model action can queue a run.
-    if interaction in {"form", "cross_page"}:
+    if interaction in {"form", "cross_page", "read_tab"}:
         if browser == "busy":
             return None, t("Tiện ích đang có một phiên khác. Hãy quay lại tab đang dùng tiện ích để hoàn tất.",
                            "The extension is busy. Finish the active session in its original tab.")
+        if interaction == "read_tab":
+            return "setup", t("Cập nhật tiện ích để đọc văn bản mẫu từ tab bạn chọn.",
+                              "Update the extension to read sample text in a tab you select.")
         if interaction == "cross_page":
             handoff = "setup" if browser == "unknown" else "direct"
             return handoff, t(
@@ -92,9 +96,14 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
     modes = data["capabilities"]["feasibility"]["modes"]
     reason = request.constraint
     interaction = request.interaction
-    if interaction != "none":
+    device = data["capabilities"]["feasibility"]
+    can_run = interaction == "connector" or (device["protocol"] == 2 and device["browser"] in {"connected", "recorded"})
+    if reason == "none" and interaction in INTERACTIVE and can_run:
+        # The browser is an execution option. Factory still needs a checked plan and complete brief.
+        return discovery, question, {}
+    if interaction != "none" and reason not in ("live_access", "continuous"):
         reason = "unavailable"
-    elif reason == "live_access":
+    elif reason == "live_access" and interaction == "none":
         interaction = "cross_page"
     if reason == "report_input" and "text" in modes:
         reason = "none"
@@ -126,14 +135,34 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
         "unavailable": t("Studio chưa hỗ trợ đầy đủ thao tác này.", "Studio can’t perform that operation yet."),
         "choose_input": t("Bạn muốn nhập dữ liệu bằng cách nào?", "How would you like to enter the data?"),
     }
-    message = explanation or messages[reason]
+    if reason == "continuous":
+        message = t("Mình chưa thể theo dõi nền hoặc hẹn lịch cho tác vụ này.",
+                    "Background monitoring and scheduled runs are unavailable for this task.")
+    elif reason == "live_access" and interaction != "none":
+        message = t("Mình chưa có quyền thực hiện thao tác đó trên hệ thống thật. ",
+                    "I don’t have access for that operation on the live system. ") + explanation
+    else:
+        message = explanation or messages.get(reason, messages["unavailable"])
     limitation = message
     offers = []
     facts["decisions"]["input"] = {"status": "missing", "detail": limitation}
     if "input" not in facts["blockers"]:
         facts["blockers"].insert(0, "input")
-    if interaction in {"restricted", "observe", "form"}:
+    if interaction in {"restricted", "observe"} or (interaction == "form" and reason != "continuous"):
         return {"stage": "clarify", "brief": "", "choices": []}, message, {}
+    if (reason == "continuous" and can_run and interaction in INTERACTIVE and request.alternative
+            and check_alternative):
+        alternative = training_message(request.alternative.strip(), catalog)
+        if alternative and not PRIVATE.search(alternative) and protect(alternative) == alternative:
+            checked = check_alternative(alternative, catalog, interaction)
+            if checked and "binding" in checked:
+                label = t("Chạy từng lượt khi tôi yêu cầu và duyệt trước khi ghi.",
+                          "Run once on request and review before writing.")
+                pause = t("Giữ yêu cầu ban đầu, tạm dừng tạo agent.", "Keep my original request and pause.")
+                choices = [label, pause]
+                facts.pop("recorder", None)
+                return ({"stage": "clarify", "brief": "", "choices": choices}, message + "\n\n" + alternative,
+                        {label: (alternative, checked), pause: ("", None)})
     if columns:
         message += t(f" Mình có thể giúp bạn chuẩn bị bảng gồm {fields}. Bạn tự cập nhật ở ứng dụng gốc.",
                      f" I can help prepare a table with {fields}. You update the original app yourself.")

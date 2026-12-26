@@ -28,8 +28,14 @@ class Requirements(Strict):
     approval: Decision
 
 
-Interaction = Literal["none", "form", "observe", "cross_page", "restricted"]
-Constraint = Literal["none", "live_access", "report_input", "unavailable", "choose_input"]
+Interaction = Literal["none", "form", "observe", "cross_page", "read_tab", "connector", "restricted"]
+Constraint = Literal["none", "live_access", "report_input", "unavailable", "choose_input", "continuous"]
+
+
+class Audit(Strict):
+    intent: Literal["dialogue", "request", "claim", "restricted", "reuse"]
+    saved_slot: int = Field(ge=0, le=48)
+    interaction: Interaction
 
 
 class FeasibilityRequest(Strict):

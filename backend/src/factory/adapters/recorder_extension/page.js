@@ -118,8 +118,19 @@
     const {kind,value}=step
     if(!publicText(value)||inspect(el)?.kind!==kind)throw Error('invalid')
     el.scrollIntoView({block:'nearest'})
-    if(kind==='click')el.click()
-    else{
+    if(kind==='click'){
+      if(!step.verifyPreview)el.click()
+      else{
+        // Verify a visible response locally. The preview and its contents never leave the tab.
+        const before=document.body.innerText
+        el.click()
+        for(let i=0;i<10&&document.body.innerText===before;i++){
+          await sleep(100)
+          guard(state)
+        }
+        if(document.body.innerText===before)throw Error('rejected')
+      }
+    }else{
       if(kind==='check'){
         if(el.checked!==(value==='true'))el.click()
       }else{

@@ -84,11 +84,33 @@ def studio_skills(input_reports: bool):
             if input_reports or k not in ("imageInput", "textInput", "tableReport")}
 
 
+def execution_catalog():
+    """The approved connector projections and browser primitives available to Factory."""
+    return {
+        "connectors": {
+            "rest": {"code": "text", "service": "text", "acknowledged": "number", "impact": "text"},
+            "sheets": {"code": "text", "invoice": "text", "vendor": "text",
+                       "amount_kVND": "number", "billed_kVND": "number"},
+            "excel": {"code": "text", "rows": "number", "expectedRows": "number",
+                      "amount_kVND": "number", "declared_kVND": "number"},
+        },
+        "browser": {
+            "browser.observe": "Read reviewed synthetic excerpts from a user-authorized tab.",
+            "browser.inspect": "Inspect labels and visible rows on a destination tab.",
+            "browser.navigate": "Switch between granted tabs, scroll, reveal views and reobserve.",
+            "browser.edit": "Fill supported editable DOM fields with evidence and approval.",
+            "browser.recorded": "Replay a published skill with pinned dynamic column bindings.",
+            "browser.verify": "Check the result on the page. No receipt for a remote save.",
+        },
+    }
+
+
 def capabilities(catalog, input_reports=False):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
     skills = registry(catalog, input_reports)
     return {"modes": skills["modes"], "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
+            "browser_operations": skills["execution"]["browser"],
             "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
                       "Custom pure per-row derivations can be written and tested for explicit approval.",
             "review": "HITL gates hold rows until approved. Rejection stops for revision."}
@@ -113,10 +135,8 @@ def registry(catalog, input_reports=False):
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {
             name: entry for name, entry in dag_skills(input_reports).items() if name in MODES or name in COMMON
-        }, "sheet": sheet},
+        }, "sheet": sheet, **execution_catalog()},
         "sources": {k: t["fields"] for k, t in tables.items()},
-        "connectors": {"rest": "read_connector: sample preview only",
-                       "sheets": "read_connector: sample preview only",
-                       "excel": "read_connector: sample preview only",
-                       "apify": SKILL_GUIDE["apify"]},
+        "connectors": {**{name: "read_connector: pinned synthetic lookup, read-only"
+                          for name in execution_catalog()["connectors"]}, "apify": SKILL_GUIDE["apify"]},
     }

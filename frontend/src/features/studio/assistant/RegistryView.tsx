@@ -14,6 +14,7 @@ import { columnName, displayCell } from './tableFormat'
 import {
   businessLibrary, searchLibrary, studioExample, type Activity, type Family, type Registry,
 } from './businessLibrary'
+import { checkPrompt } from './recommendation'
 import './registry-view.css'
 
 export function useRegistry(enabled: boolean, query: string) {
@@ -107,7 +108,17 @@ function Sample({sample}: {sample: NonNullable<Activity['sample']>}) {
 }
 
 function Guide({item, startPip, detail}: Actions & {item: Activity}) {
-  const {t,vi} = useLanguage()
+  const {t,vi,language} = useLanguage()
+  const [outcome, checked] = useState<{brief: string; verified: boolean}>()
+  const [attempt, again] = useState(0)
+  const approved = outcome?.brief === item.prompt ? outcome.verified : undefined
+  useEffect(() => {
+    const abort = new AbortController()
+    void checkPrompt(item.prompt, item.title + ' ' + item.summary, language, abort.signal)
+      .then(verified => { if (!abort.signal.aborted) checked({brief:item.prompt,verified}) })
+      .catch(() => { if (!abort.signal.aborted) checked({brief:item.prompt,verified:false}) })
+    return () => abort.abort()
+  }, [item.prompt, item.title, item.summary, language, attempt])
   const [preview, toggle] = useState(false)
   const [copy, copied] = useState(false)
   const [busy, wait] = useState(false)
@@ -123,14 +134,16 @@ function Guide({item, startPip, detail}: Actions & {item: Activity}) {
     catch { fail(t('Chọn nội dung bên dưới để sao chép thủ công.', 'Select the prompt below to copy it manually.')) }
   }
   return <div className="pip-task-details">
-    <div className="pip-prompt">
+    {approved ? <div className="pip-prompt">
       <div>{t('Yêu cầu mẫu','Example prompt')}
         <button onClick={copyText}>{copy ? <Check/> : <Copy/>}
           {copy ? t('Đã sao chép','Copied') : t('Sao chép','Copy')}
         </button>
       </div>
       <p>{item.prompt}</p>
-    </div>
+    </div> : <div role="status">{approved === undefined
+      ? t('Factory đang kiểm tra yêu cầu mẫu…','Factory is checking the example…')
+      : t('Chưa xác minh được mẫu này với những kỹ năng đang có.', 'Could not verify this example with the available skills.')}</div>}
     <div className="pip-task-bindings">
       {item.source && <span>{t('Bảng mẫu','Sample table')} · {nameOf(t,item.source)}</span>}
       {item.fields && <span>{item.fields}</span>}
@@ -145,9 +158,12 @@ function Guide({item, startPip, detail}: Actions & {item: Activity}) {
         {preview ? <ChevronDown/> : <Play/>}
         {preview ? t('Ẩn mẫu','Hide sample') : t('Thử với dữ liệu mẫu','Try sample data')}
       </button>}
-      <button className="primary" disabled={busy} onClick={() => void start()}>
+      {approved && <button className="primary" disabled={busy} onClick={() => void start()}>
         {t('Tạo agent với Pip','Create agent with Pip')} <ArrowRight/>
-      </button>
+      </button>}
+      {approved === false && <button onClick={() => {checked(undefined);again(n => n + 1)}}>
+        {t('Kiểm tra lại', 'Check again')}
+      </button>}
     </div>
     {preview && item.sample && <Sample sample={item.sample}/>}
   </div>

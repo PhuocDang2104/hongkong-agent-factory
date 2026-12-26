@@ -3,6 +3,8 @@ from typing import Protocol
 
 
 class RequirementAssessor(Protocol):
+    def audit(self, view: dict) -> dict: ...
+
     def assess(self, context: dict, candidate: dict) -> dict: ...
 
 

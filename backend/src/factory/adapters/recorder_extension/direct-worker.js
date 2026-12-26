@@ -24,16 +24,21 @@ function literal(text,value){
 }
 function directProposal(s,request){
   requireOk(s.phase==='direct'&&request.id===s.id&&s.direct.stage==='review')
-  const {fields,goal,excerpts}=s.direct
-  requireOk(Array.isArray(request.edits)&&request.edits.length>=1&&request.edits.length<=8)
+  s.direct.edits=checkedEdits(s.direct,request.edits)
+  s.direct.stage='approve'
+  return update(s)
+}
+function checkedEdits({fields,goal,excerpts,calculated},edits){
+  requireOk(Array.isArray(edits)&&edits.length>=1&&edits.length<=8)
   const used=new Set()
-  s.direct.edits=request.edits.map(({field,evidence,key,value})=>{
+  return edits.map(({field,evidence,key,value})=>{
     requireOk(Number.isInteger(field)&&field>=0&&field<fields.length&&!used.has(field))
     used.add(field)
     const f=fields[field]
     requireOk(Number.isInteger(evidence)&&evidence>=0&&evidence<=excerpts.length)
     const text=evidence===0?goal:excerpts[evidence-1]
-    requireOk(short(value,160)&&value&&value.trim()===value&&!/^[=+@-]|[\p{C}]|@|:\/\/|(?:\d[ .()-]?){9,}/u.test(value)&&
+    const number=evidence===excerpts.length&&value===calculated&&/^-\d+(?:\.\d+)?$/.test(value)
+    requireOk(short(value,160)&&value&&value.trim()===value&&(number||!value.startsWith('-'))&&!/^[=+@]|[\p{C}]|@|:\/\/|(?:\d[ .()-]?){9,}/u.test(value)&&
       literal(text,value)&&value!==f.current&&(!f.options.length||f.options.includes(value)))
     requireOk(fields.filter(c=>c.line===f.line&&c.label===f.label).length===1)
     if(f.line){
@@ -42,8 +47,6 @@ function directProposal(s,request){
     }else requireOk(key==='')
     return {field,evidence,key,value}
   })
-  s.direct.stage='approve'
-  return update(s)
 }
 function directPopup(s,tab,target){
   const d=s.direct

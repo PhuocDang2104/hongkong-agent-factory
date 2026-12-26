@@ -228,7 +228,7 @@ class Conversation:
         while self.pending and next(iter(self.pending.values())).expires <= monotonic():
             self.pending.popitem(last=False)
 
-    def reply(self, session, request: Chat, *, check_alternative=None):
+    def reply(self, session, request: Chat, *, check_alternative=None, saved_items=None, suggestion=None):
         learning = self.learning
         with learning.budget(session):
             snapshot = learning.context(session)
@@ -261,7 +261,13 @@ class Conversation:
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
             selected_plan = None
             if request.view.discovery:
-                selected_plan = self.assessments.previous(session, request.thread, data, catalog, request.browser)
+                data["workspace"]["automations"] = [{"slot": i, "title": item["title"]}
+                                                     for i, item in enumerate(saved_items or [], 1)]
+                selected_plan = self.assessments.previous(session, request.thread, data, catalog,
+                                                          request.browser, request.device)
+                if suggestion and "selected_scope" not in data:
+                    data["selected_scope"] = data["latest_user_message"]
+                    selected_plan = suggestion
                 if data.get("selected_scope") == "":
                     self.assessments.pause(session, request.thread)
                     return {"reply": ("Mình dừng ở đây. Khi muốn tiếp tục, bạn có thể mở lại cuộc trò chuyện này."
@@ -278,8 +284,30 @@ class Conversation:
                       "memory": tools.note, "proposal": None}
             if request.view.discovery:
                 result["discovery"] = None
-                if tools.discovery:
-                    self.assessments.check(session, request, data, tools.discovery, result, learning, catalog,
+                proposed = tools.discovery
+                if selected_plan:
+                    proposed = {"stage": "ready", "brief": data["selected_scope"], "choices": []}
+                if not proposed:
+                    audit = self.assessments.audit(learning, {
+                        "phase": "chat", "user": data["latest_user_message"], "answer": result["reply"],
+                        "saved": data["workspace"].get("automations", []),
+                    })
+                    if audit.intent == "request":
+                        proposed = {"stage": "ready", "brief": data["latest_user_message"], "choices": []}
+                    elif audit.intent == "reuse":
+                        if 1 <= audit.saved_slot <= len(saved_items or []):
+                            result["resume"] = saved_items[audit.saved_slot - 1]["id"]
+                            result["reply"] = ("Bạn xem lại tác vụ và xác nhận chạy nhé." if request.locale == "vi"
+                                               else "Review the saved task and confirm this run.")
+                        else:
+                            result["reply"] = ("Bạn muốn chạy lại agent nào?" if request.locale == "vi"
+                                               else "Which saved agent would you like to run?")
+                    elif audit.intent != "dialogue":
+                        result["reply"] = ("Mình chưa xác minh được thao tác đó. Bạn muốn xử lý dữ liệu nào?"
+                                           if request.locale == "vi" else
+                                           "I can’t verify that operation. Which data do you want to work with?")
+                if proposed:
+                    self.assessments.check(session, request, data, proposed, result, learning, catalog,
                                            allow_retry=monotonic() - started < 165, selected_plan=selected_plan,
                                            check_alternative=check_alternative if monotonic() - started < 145 else None)
             with learning.lock:

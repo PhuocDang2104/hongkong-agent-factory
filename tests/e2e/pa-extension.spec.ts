@@ -27,7 +27,7 @@ async function download(){
     await file.saveAs('/evidence/atoms-recorder.zip')
     const archive='/evidence/atoms-recorder.zip'
     const names=execFileSync('unzip',['-Z1',archive],{encoding:'utf-8'}).trim().split('\n')
-    expect(names.sort()).toEqual(['bridge.js','direct-worker.js','direct.js','manifest.json','page.js','popup.css','popup.html','popup.js','worker.js'])
+    expect(names.sort()).toEqual(['bridge.js','direct-worker.js','direct.js','execution.js','manifest.json','page.js','popup.css','popup.html','popup.js','worker.js'])
     execFileSync('unzip',['-q',archive,'-d',folder])
     for(const name of names.filter(x=>x.endsWith('.js')))execFileSync('node',['--check',folder+'/'+name])
     expect(JSON.parse(readFileSync(folder+'/manifest.json','utf8')).manifest_version).toBe(3)
@@ -397,14 +397,13 @@ test('Pip direct handoff for guest and sample sign-in, then literal single-tab e
       const res=await pending
       const answer=await res.json()
       console.log('Pip route',{login,mode:res.request().postDataJSON().browser,route:answer.assessment?.recorder,reply:answer.reply})
-      expect(answer.assessment?.recorder).toBe('direct')
-      const clicked=context.waitForEvent('page')
-      await page.getByRole('link',{name:'Thao tác trực tiếp trên web'}).click()
-      const agent=await clicked
-      await expect(agent.getByLabel('Việc cần làm')).toHaveValue(goal,{timeout:15000})
-      expect(agent.url()).not.toContain('Zalo')
-      console.log('handed off',login)
-      await agent.close()
+      expect(res.request().postDataJSON().device?.protocol).toBe(2)
+      expect(answer.discovery?.stage).toBe('ready')
+      await expect(page.locator('.pa-brief [data-skill="browser.observe"]')).toBeVisible({timeout:35000})
+      await expect(page.locator('.pa-brief [data-skill="browser.edit"]')).toBeVisible()
+      await expect(page.getByRole('button',{name:'Lưu agent',exact:true})).toBeVisible()
+      expect(page.url()).not.toContain('Zalo')
+      console.log('Factory proposed an approved-tab workflow',login)
     }
     await page.goto(studio)
     await tap(page,'Dùng lời nhắn')

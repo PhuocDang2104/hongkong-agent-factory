@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {ArrowUpRight, Check, CheckCircle2, ChevronRight, Copy, Download, Maximize2,
   MousePointerClick, Play, Puzzle, RefreshCcw, Square, Trash2, X} from 'lucide-react'
 import {useLanguage} from '../../language'
-import {request} from '../flow'
+import {recorderSession,request} from '../flow'
 import type {BrowserLink,Feed,Recipe,Saved,Snapshot,Step} from './browserBridge'
 import developerMode from './chrome/developer-mode-en.png'
 import loadUnpacked from './chrome/load-unpacked-en.png'
@@ -219,6 +219,14 @@ function RecipeEditor({link,steps,id,saved,last,remember}:{link:BrowserLink;step
         if(confirm(t('Xóa agent này khỏi trình duyệt?','Delete this agent from this browser?')))
           void link.command('remove',{id}).catch(()=>{})
       }}><Trash2/>{t('Xóa','Delete')}</button>}</div>
+    {saved&&Number(link.status?.version.split('.')[0])>=2&&<section className="br-sharing">
+      <p>{saved.shared?t('Factory có thể dùng kỹ năng này.','Factory can use this skill.'):
+        t('Chia sẻ tên kỹ năng, loại thao tác và tên cột với Factory để dùng lại trong Pip. Giá trị và vị trí ô vẫn ở tiện ích.',
+          'Share the skill name, action types and column names with Factory for reuse in Pip. Values and locators stay in the extension.')}</p>
+      <button disabled={busy} onClick={()=>void link.command('publish',{
+        id,session:recorderSession(),purpose:saved.name,allow:!saved.shared,
+      }).catch(()=>{})}>{saved.shared?t('Ngừng chia sẻ','Stop sharing'):t('Dùng với Factory','Use with Factory')}</button>
+    </section>}
     {!saved&&<label>{t('Tên agent','Agent name')}<input maxLength={64} value={name} disabled={busy} onChange={e=>setName(e.target.value)}/></label>}
     <div className="br-fields">
       <label>{t('Nguồn dữ liệu','Data source')}<select value={source} disabled={busy||!!saved} onChange={e=>refresh(e.target.value as Feed)}>

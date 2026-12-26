@@ -1,6 +1,6 @@
 """One-off DOM edits. Site text and model output are data, never executable instructions."""
 import re
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field, model_validator
 
@@ -37,15 +37,16 @@ class Control(Strict):
 
 
 class BrowserTask(Strict):
+    goal_limit: ClassVar[int] = 3000
     goal: str
     excerpts: list[str] = Field(max_length=24)
     fields: list[Control] = Field(min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def check(self):
-        ensure(self.goal and safe(self.goal, 3000) and all(v and safe(v, 400) for v in self.excerpts),
+        ensure(self.goal and safe(self.goal, self.goal_limit) and all(v and safe(v, 400) for v in self.excerpts),
                "UNSAFE_SOURCE")
-        ensure(len(self.model_dump_json().encode()) <= 48000, "SNAPSHOT_TOO_LARGE")
+        ensure(len(self.model_dump_json().encode()) <= 48000 + 4 * (self.goal_limit - 3000), "SNAPSHOT_TOO_LARGE")
         return self
 
 
@@ -61,7 +62,7 @@ class Proposal(Strict):
     edits: list[Edit]
 
 
-def validate_plan(task: BrowserTask, proposal: Proposal):
+def validate_plan(task: BrowserTask, proposal: Proposal, *, calculated: str = "", unchanged: bool = False):
     if proposal.reason != "ready":
         return Proposal(reason=proposal.reason, edits=[])
     ensure(0 < len(proposal.edits) <= 8, "INVALID_PLAN")
@@ -78,9 +79,10 @@ def validate_plan(task: BrowserTask, proposal: Proposal):
         if (source and not field.options and value.endswith(".") and value.count(".") == 1
                 and " " in value and text.endswith(value)):
             value = edit.value = value[:-1]
-        ensure(value and safe(value, 160) and value[0] not in "=+-@" and contains(text, value),
+        numeric = source == len(task.excerpts) and value == calculated and re.fullmatch(r"-\d+(?:\.\d+)?", value)
+        ensure(value and safe(value, 160) and (value[0] not in "=+-@" or numeric) and contains(text, value),
                "UNSUPPORTED_VALUE")
-        ensure(value != field.current and (not field.options or value in field.options), "INVALID_CHANGE")
+        ensure((value == field.current) == unchanged and (not field.options or value in field.options), "INVALID_CHANGE")
         ensure(sum(1 for f in task.fields if f.line == field.line and f.label == field.label) == 1,
                "AMBIGUOUS_FIELD")
         if field.row:

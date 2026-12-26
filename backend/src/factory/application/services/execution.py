@@ -1,0 +1,238 @@
+"""Bounded observe/decide/act/verify sessions for approved Factory workflows.
+
+Only a trusted extension handles DOM references. Each command consumes the previous
+sequence number. A retry can request a fresh observation, never repeat an applied edit.
+"""
+from dataclasses import dataclass, field
+from threading import Lock
+from time import monotonic, time
+from uuid import uuid4
+
+from factory.domain.automation import (
+    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, ReviewedTask, RunEvent, match_row, projection,
+)
+from factory.domain.direct_browser import Proposal, safe, validate_plan
+from factory.domain.sheets import ensure
+from factory.domain.workflow import digest
+from factory.sovereign.recorder import Conflict
+
+from .automation import AutomationFactory, card, owner
+from .teaching import Busy, Unavailable
+
+
+@dataclass
+class Run:
+    owner: str
+    agent: str
+    version: str
+    binding: Binding
+    goal: str
+    lookup: str
+    id: str = field(default_factory=lambda: str(uuid4()))
+    until: float = field(default_factory=lambda: monotonic() + MAX_SECONDS)
+    stage: str = "source"
+    seq: int = 0
+    total: int = 0
+    facts: list[str] = field(default_factory=list)
+    snapshot: str = ""
+    calculated: str = ""
+    trail: list[str] = field(default_factory=list)
+    visited: set = field(default_factory=set)
+    busy: bool = False
+
+    def command(self, action, **data):
+        return {"run": self.id, "seq": self.seq, "action": action, "stage": self.stage, **data}
+
+
+class Executions:
+    def __init__(self, factory: AutomationFactory):
+        self.factory = factory
+        self.store = factory.store
+        self.lock = Lock()
+        self.active = {}
+
+    def _finish(self, run, status, done=0, report=None):
+        receipt = {"run": run.id, "status": status, "done": done, "total": run.total,
+                   "actions": len(run.trail), "at": int(time())}
+        with self.lock:
+            self.active.pop((run.owner, run.id), None)
+        run.facts.clear()
+        self.store.finish(run.owner, run.agent, run.id, receipt)
+        return run.command("finish", receipt=receipt, report=report or {})
+
+    def begin(self, session, request: Begin):
+        with self.factory.learning.budget(session):
+            scope = owner(session)
+            data = self.store.get(scope, request.id, request.digest)
+            binding = Binding.model_validate(data["binding"])
+            if binding.fingerprint(data["goal"], data["language"]) != request.digest:
+                raise Conflict
+            if request.lookup and (not binding.plan.match or binding.plan.read_tab):
+                raise ValueError("UNEXPECTED_LOOKUP")
+            catalog = self.factory.learning.catalog()
+            binding, rows = self.factory.bind(session, catalog, request.device, binding.plan, binding)
+            run = Run(scope, request.id, request.digest, binding, " ".join(data["goal"].split()), request.lookup)
+            with self.lock:
+                now = monotonic()
+                self.active = {k: v for k, v in self.active.items() if v.busy or v.until > now}
+                if len(self.active) >= 128 or sum(k[0] == scope for k in self.active) >= 4:
+                    raise Busy
+                self.store.claim(scope, request.id, request.digest, request.request, run.id)
+                self.active[scope, run.id] = run
+                run.busy = True
+            try:
+                if binding.plan.read_tab:
+                    command = run.command("switch")
+                else:
+                    command = self._data(session, run, catalog, rows, "")
+                return command | {"definition": card(binding), "expires_in": MAX_SECONDS, "goal": run.goal,
+                                  "record": binding.recording.fingerprint if binding.recording else ""}
+            except (ValueError, KeyError, TypeError) as error:
+                return self._finish(run, self._reason(error))
+            except (Conflict, Unavailable):
+                return self._finish(run, "stale")
+            finally:
+                with self.lock:
+                    run.busy = False
+
+    @staticmethod
+    def _reason(error):
+        return {"AMBIGUOUS_ROW": "ambiguous", "AMBIGUOUS_FIELD": "ambiguous", "MISSING_VALUE": "missing",
+                "MISSING_ROW": "missing", "MISSING_OPERAND": "missing", "DIVISION_BY_ZERO": "missing",
+                "RECORDING_CHANGED": "stale", "SOURCE_CHANGED": "stale"}.get(str(error), "unsupported")
+
+    def _data(self, session, run, catalog, rows, quantity):
+        p = run.binding.plan
+        data = {}
+        if p.feed:
+            evidence = " ".join(run.facts) if p.read_tab else run.goal
+            pos = match_row(p, rows, evidence, run.lookup)
+            row = self.factory.transform(session, catalog, run.binding, rows[pos])
+            run.snapshot = digest(rows)
+            run.trail.append("lookup")
+            if run.binding.recording:
+                data = {k: str(row[k]) for k in run.binding.recording.columns if row.get(k) is not None}
+                ensure(len(data) == len(run.binding.recording.columns) and all(
+                    v and safe(v, 160) and v[0] not in "=+@-" for v in data.values()), "INVALID_PARAMETERS")
+            else:
+                data = projection(p, row, evidence, quantity)
+                if p.operator:
+                    run.calculated = str(data[p.result])
+                    run.trail.append("compute")
+                # Keep the identifier in the evidence for grid disambiguation. Never expose unused columns.
+                lookup = {p.match: row[p.match]} if p.match else {}
+                pairs = [f"{k} = {v}" for k, v in (lookup | data).items()]
+                evidence = " · ".join(pairs)
+                ensure(safe(evidence, 400), "UNSAFE_RESULT")
+                run.facts.append(evidence)
+        if p.destination == "report":
+            return self._finish(run, "reported", report=data or {"excerpts": list(run.facts)})
+        run.stage = "target"
+        if run.binding.recording:
+            run.total = len(run.binding.recording.actions)
+            run.stage = "review"
+            return run.command("bind", params=data)
+        return run.command("switch")
+
+    def _decide(self, session, run, view):
+        ensure(view.pane == run.stage and len(run.trail) < MAX_ACTIONS, "STEP_LIMIT")
+        command = {"goal": run.goal, "page": view.model_dump(), "facts": run.facts,
+                   "plan": run.binding.plan.model_dump(), "history": run.trail, "lookup": run.lookup,
+                   "next_gate": "Propose edits for human review" if run.stage == "target" else "Read evidence"}
+        decision = None
+        for attempt in range(2):
+            decision = self.factory.learning.provider(self.factory.advisor.observe, command, run.until)
+            if monotonic() >= run.until:
+                return self._finish(run, "expired")
+            action = decision.action
+            if action in ("ambiguous", "teach"):
+                return self._finish(run, action)
+            if action in ("wait", "missing"):
+                if "wait" in run.trail:
+                    return self._finish(run, "missing")
+                run.trail.append("wait")
+                return run.command("wait")
+            try:
+                if action in ("reveal", "up", "down"):
+                    if action == "reveal":
+                        ensure(0 <= decision.control < len(view.controls), "INVALID_CONTROL")
+                        label = view.controls[decision.control]
+                        ensure(view.controls.count(label) == 1, "AMBIGUOUS_FIELD")
+                    else:
+                        ensure(getattr(view, action), "NO_SCROLL")
+                        label = ""
+                    key = digest([view.model_dump(), action, label])
+                    ensure(key not in run.visited, "NO_PROGRESS")
+                    run.visited.add(key)
+                    run.trail.append(action + " " + label)
+                    return run.command(action, control=decision.control, label=label)
+                if action == "read" and run.stage == "source":
+                    indices = decision.evidence
+                    ensure(0 < len(indices) <= 8 and len(indices) == len(set(indices)) and
+                           all(1 <= i <= len(view.excerpts) for i in indices), "INVALID_EVIDENCE")
+                    run.facts = [view.excerpts[i - 1] for i in indices]
+                    run.trail.append(action)
+                    break
+                ensure(action in ("edit", "unchanged") and run.stage == "target" and view.fields,
+                       "NO_EDITABLE_CONTROLS")
+                task = ReviewedTask(goal=run.goal, excerpts=run.facts, fields=view.fields)
+                plan = validate_plan(task, Proposal(reason="ready", edits=decision.edits),
+                                     calculated=run.calculated, unchanged=action == "unchanged")
+                if action == "unchanged":
+                    return self._finish(run, action)
+                run.total = len(plan.edits)
+                run.stage = "review"
+                run.trail.append(action)
+                return run.command("review", edits=[e.model_dump() for e in plan.edits],
+                                   calculated=run.calculated, facts=run.facts[:])
+            except ValueError as exc:
+                if str(exc) in ("AMBIGUOUS_FIELD", "AMBIGUOUS_ROW"):
+                    return self._finish(run, "ambiguous")
+                if attempt:
+                    return self._finish(run, "teach" if str(exc) in ("NO_PROGRESS", "NO_EDITABLE_CONTROLS")
+                                        else "unsupported")
+                command["feedback"] = str(exc)[:60] if type(exc) is ValueError else "INVALID_DECISION"
+        catalog = self.factory.learning.catalog()
+        _, schema, rows = self.factory.source(session, catalog, run.binding.plan.feed)
+        ensure(schema == run.binding.schema_id, "SOURCE_CHANGED")
+        return self._data(session, run, catalog, rows, decision.quantity)
+
+    def step(self, session, event: RunEvent):
+        with self.lock:
+            run = self.active.get((owner(session), event.run))
+            if run is None or run.busy or run.seq != event.seq:
+                raise Conflict
+            run.busy = True
+        try:
+            if monotonic() >= run.until:
+                return self._finish(run, "expired")
+            if event.action == "cancel":
+                return self._finish(run, "cancelled")
+            if event.action == "fail":
+                return self._finish(run, event.reason or "interrupted", min(event.done, run.total))
+            if run.stage == "applying" and event.action == "complete" and event.done == run.total:
+                return self._finish(run, "verified", event.done)
+            if event.action == "observe" and run.stage in ("source", "target"):
+                with self.factory.learning.budget(session):
+                    run.seq += 1
+                    return self._decide(session, run, event.view)
+            if event.action != "approve" or run.stage != "review":
+                raise Conflict
+            # Revalidate the exact agent and connector snapshot immediately before issuing a
+            # one-use grant. Deleting a saved workflow also invalidates its pending review.
+            self.store.get(run.owner, run.agent, run.version)
+            if run.snapshot:
+                catalog = self.factory.learning.catalog()
+                _, schema, rows = self.factory.source(session, catalog, run.binding.plan.feed)
+                if schema != run.binding.schema_id or digest(rows) != run.snapshot:
+                    return self._finish(run, "changed")
+            run.seq += 1
+            run.stage = "applying"
+            return run.command("apply")
+        except (ValueError, KeyError, TypeError) as error:
+            return self._finish(run, self._reason(error))
+        except Unavailable:
+            return self._finish(run, "interrupted")
+        finally:
+            with self.lock:
+                run.busy = False

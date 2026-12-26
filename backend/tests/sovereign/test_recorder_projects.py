@@ -88,8 +88,8 @@ def test_unavailable_skill_keeps_chat_editable(monkeypatch, assessed):
     monkeypatch.setattr(workflow_assistant, "_response", clarify)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     brief = "Connect to the live supplier portal"
-    body = {"language": "en", "brief": brief, "assessment": assessed(client, brief)}
-    assert client.post("/api/pa/learn/project/preview", json=body).json() == {"clarify": "Can you use a local table?"}
+    # Unavailable operations are caught before an executable brief or ticket can be offered.
+    assert "could not verify" in assessed(client, brief, blocked=True)
 
 
 @pytest.mark.parametrize("reason", ["structure", "semantic"])

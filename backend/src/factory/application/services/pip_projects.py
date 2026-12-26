@@ -6,6 +6,8 @@ from typing import Literal
 from pydantic import Field
 
 from factory.application.ports.studio import Model, Name, Recipe
+from factory.domain.automation import Device
+from factory.domain.conversation import Chat
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS, TableApproval, TableRun
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
@@ -18,14 +20,26 @@ IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
 
 
 class RequestBrief(Model):
+    device: Device = Field(default_factory=Device)
     brief: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     language: Literal["vi", "en"]
     input_reports: bool = False
 
 
-class PreviewBrief(RequestBrief):
-    assessment: str = Field(pattern=IDENTIFIER)
+class PipChat(Chat):
     recipes: list[Recipe] = Field(default_factory=list, max_length=64)
+
+
+class CheckBrief(RequestBrief):
+    recipes: list[Recipe] = Field(default_factory=list, max_length=64)
+
+
+class Recommendation(CheckBrief):
+    description: str = Field(default="", max_length=1500)
+
+
+class PreviewBrief(CheckBrief):
+    assessment: str = Field(pattern=IDENTIFIER)
 
 
 class Brief(RequestBrief):
@@ -53,7 +67,8 @@ class CanvasQuestion(Model):
 
 
 class PipProjects:
-    def __init__(self, learning, pip, factory, tables, assessments, extensions=None):
+    def __init__(self, learning, pip, factory, tables, assessments, extensions=None, automation=None):
+        self.automation = automation
         self.assessments = assessments
         self.extensions = extensions
         self.tables = tables
@@ -62,6 +77,7 @@ class PipProjects:
         self.pip = pip
         self.completed = OrderedDict()
         self.pending = OrderedDict()
+        self.recommendations = OrderedDict()
 
     def _catalog(self, session, design):
         catalog = self.learning.catalog()
@@ -76,15 +92,58 @@ class PipProjects:
             raise ValueError("Empty brief")
         return brief, body.language, body.input_reports
 
-    def discuss(self, session, body):
-        return self.pip.invoke({"chat": True}, context={"session": session, "body": body,
-                                                        "extensions": self.extensions})["result"]
+    @staticmethod
+    def _offer_key(session, identity, body):
+        return (session, digest([*identity, body.device.model_dump(),
+                                 [item.model_dump() for item in getattr(body, "recipes", [])]]))
 
-    def _start(self, session, identity, recipes, checked_plan):
+    def discuss(self, session, body):
+        checked = None
+        if body.view.discovery and not body.history and not body.references and body.browser != "busy":
+            key = self._offer_key(session, (mask(body.message.strip()), body.locale, body.input_reports), body)
+            with self.learning.lock:
+                self._prune(self.recommendations)
+                if key in self.recommendations:
+                    checked = self.recommendations[key][1]
+        return self.pip.invoke({"chat": True}, context={"session": session, "body": body,
+                                                        "request_recipes": getattr(body, "recipes", []),
+                                                        "suggestion": checked, "extensions": self.extensions})["result"]
+
+    def recommend(self, session, body: Recommendation):
+        """Verify Mirror's exact proposal and description. No new assessment, ticket or write."""
+        identity = self._identity(body)
+        with self.learning.budget(("recommendation", session)):
+            key = self._offer_key(session, identity, body)
+            with self.learning.lock:
+                self.recommendations.pop(key, None)
+                self._prune(self.recommendations)
+            screen = self.assessments.audit(self.learning, {
+                "phase": "mirror", "prompt": identity[0], "description": protect(body.description),
+                "input_reports": body.input_reports,
+            })
+            if screen.intent != "request" or screen.interaction in ("observe", "restricted"):
+                return {"supported": False}
+            effect = "" if screen.interaction == "none" else screen.interaction
+            if effect and effect != "connector" and body.device.protocol != 2:
+                return {"supported": False}
+            result = self._start(session, identity, body.recipes, None, body.device, check_only=True, effect=effect)
+            # Bind an unchanged starter to the reviewed design. This is not an approval.
+            # Edits, files, another user or changed devices always require a fresh plan.
+            plan = result.get("checked_plan")
+            if plan and "contract" in plan:
+                return {"supported": False}
+            if plan:
+                with self.learning.lock:
+                    self.recommendations[key] = (monotonic() + 300, plan)
+                    self._prune(self.recommendations)
+            return {"supported": bool(plan)}
+
+    def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect=""):
         brief, language, input_reports = identity
-        request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes)
+        request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes,
+                       effect=(checked_plan or {}).get("effect", effect))
         ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions,
-               "checked_plan": checked_plan}
+               "checked_plan": checked_plan, "device": device, "check_only": check_only}
         return self.pip.invoke({"request": request}, context=ctx)["result"]
 
     @staticmethod
@@ -96,7 +155,13 @@ class PipProjects:
         identity = self._identity(body)
         with self.learning.budget(session):
             checked = self.assessments.verify(session, body.assessment, identity)
-            result = self._start(session, identity, body.recipes, checked)
+            if self.extensions and checked and "contract" in checked:
+                exact = self.extensions.approved_match(session, checked["design"], checked["contract"])
+                if exact:
+                    checked = {"id": exact, "design": checked["design"]}
+            result = self._start(session, identity, body.recipes, checked, body.device)
+            if "issue" in result:
+                raise Conflict
             if "clarify" in result:
                 return result
             job, review = result["job"], result["review"]
@@ -106,6 +171,7 @@ class PipProjects:
                 self.pending[session, job.id] = (monotonic() + 1800, identity, job, body.assessment, review)
                 self._prune(self.pending)
             return {"ticket": job.id, "trace": job.receipt(), "planning": review,
+                    **({"execution": job.execution} if hasattr(job, "execution") else {}),
                     **({"review": job.review} if job.review else {})}
 
     def build(self, session, body: Brief):
@@ -129,7 +195,11 @@ class PipProjects:
                     self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
                 return cached
             self.assessments.verify(session, offer[3], identity)
-            result = job.finish(self.learning.catalog()) | {"review": offer[4]}
+            if hasattr(job, "execution"):
+                result = self.automation.build(session, body.project, job, body.device)
+            else:
+                result = job.finish(self.learning.catalog())
+            result["review"] = offer[4]
             with self.learning.lock:
                 self.pending.pop((session, job.id), None)
                 self.completed.pop(key, None)

@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
-import {browserMode} from './recorder/learn/browserBridge'
+import {browserInventory} from './recorder/learn/browserBridge'
+import type {ExecutionPlan} from './assistant/execution'
 import {maskLocal} from './supplier/privacy'
 import {planningRecipes} from './assistant/recipeLibrary'
 import {studioContext,useReferences} from './assistant/references'
@@ -29,7 +30,7 @@ type Note = {action:'remember'|'forget';text:string}
 type Offer = {ticket:string;title:string;program:Program;count:number;replaces:boolean;phase:string|null}
 type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
-  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string
+  memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string;resume?:string
 }
 export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
 type Thread = {id:string;turns:ChatTurn[];updatedAt:number;summary?:string}
@@ -280,22 +281,23 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   }
   async function preview(brief:string,assessment:string,signal:AbortSignal){
     const input_reports=!!employeeSession()
-    const result=await request<{ticket:string;review?:TableReview}|{clarify:string}>('learn/project/preview',{
-      brief:maskLocal(brief.trim()),language,input_reports,assessment,...planningRecipes(),
+    const {device}=await browserInventory()
+    const result=await request<{ticket:string;review?:TableReview;execution?:ExecutionPlan}|{clarify:string}>('learn/project/preview',{
+      brief:maskLocal(brief.trim()),language,input_reports,assessment,...planningRecipes(),device,
     },signal)
     if('clarify' in result)return result
-    return {ticket:result.ticket,review:result.review,language,expires:Date.now()+29*60*1000}
+    return {ticket:result.ticket,review:result.review,execution:result.execution,language,expires:Date.now()+29*60*1000}
   }
   function ask(value=text){
     const message=value.trim()||(files.items.length?t('Tóm tắt nội dung tệp đính kèm giúp mình.','Summarize the attached files.'):'')
     if(!message||message.length>messageLimit||files.loading)return
     const role=employeeSession()
     return command('chat',async signal=>{
-      const [agent,browser]=view.discovery?await Promise.all([studioContext(),browserMode()]):[view.agent,undefined]
+      const [agent,inventory]=view.discovery?await Promise.all([studioContext(),browserInventory()]):[view.agent,undefined]
       if(signal.aborted||key!==conversationKey())return
       const history=historyForModel(turns,view.discovery)
       const answer=await request<Response>('learn/chat',{
-        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,browser}:{}),
+        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,...inventory,...planningRecipes()}:{}),
         view:{...view,agent,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history,
@@ -327,6 +329,19 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     const {ticket,expires,language:locale}=turn.discovery
     if(!ticket||!expires||expires<=Date.now()||locale!==language||brief.trim()!==turn.discovery.brief
       ||(turn.fileKey??'')!==files.key)return ask(brief)
+    if(turn.discovery.execution){
+      return command('save',async signal=>{
+        const {device}=await browserInventory()
+        const saved=await request<{execution:{id:string}}>('learn/project',{
+          project:turn.id,ticket,language,input_reports:!!employeeSession(),brief:maskLocal(brief.trim()),device,
+        },signal)
+        if(signal.aborted||key!==conversationKey())return
+        change(turns.map(x=>x!==turn?x:{...x,discovery:null,assessment:undefined,resume:saved.execution.id,
+          reply:t('Mình đã lưu agent. Bạn có thể chạy ngay hoặc mở lại từ Agent của tôi.',
+                  'Agent saved. Run it here or reopen it from My agents.')}))
+        window.dispatchEvent(new Event('atoms:workflows'))
+      })
+    }
     if(turn.discovery.review?.generated){
       if(brief.trim()!==turn.discovery.brief)return
       return decideSkill(turn,'approve',()=>transfer(turn,brief,open))

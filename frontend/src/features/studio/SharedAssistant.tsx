@@ -5,6 +5,7 @@ import {recorderEnabled,recorderWorkspaceEnabled} from './deployment'
 import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
+import {ExecutionLibrary} from './assistant/ExecutionAgent'
 import {Attach, Decisions, ReferenceBar} from './assistant/Intake'
 import {projectUrl,takeStarter,type PipRequest} from './assistant/queryProject'
 import {ChatReply} from './ChatReply'
@@ -261,6 +262,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
           {hub&&item.assessment&&!item.project&&!clarifying&&<Decisions review={item.assessment}/>}
+          {hub&&item.resume&&<ExecutionLibrary active={item.resume}/>}
           {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery} goal={item.user}
             changedFiles={(item.fileKey??'')!==files.key}
             disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}
@@ -308,6 +310,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         </div>
       </form>
       {hub?.shortcuts}
+      {hub&&idle&&<ExecutionLibrary compact/>}
       <small>{view.workspaceDemo?t('Chat tạm thời, đóng là xóa. Chỉ gửi dữ liệu mẫu cho OpenAI.',
         'Temporary chat clears on close. Send only synthetic data to OpenAI.'):chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
         t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho OpenAI.','Chats saved locally. Send only synthetic data to OpenAI.')}</small>

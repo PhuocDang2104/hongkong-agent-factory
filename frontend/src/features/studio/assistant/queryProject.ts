@@ -1,4 +1,5 @@
 import { scoped } from '../employee'
+import type {ExecutionPlan} from './execution'
 import { maskLocal } from '../supplier/privacy'
 
 export type TableApproval = {
@@ -15,7 +16,7 @@ export type TableReview = {
   approval:TableApproval;total:number;count:number;exceptions:number;columns:string[]
   example:Record<string,string|number>[]
 }
-export type Discovery = {ticket?:string;language?:'vi'|'en';expires?:number;review?:TableReview;stage:'clarify'|'ready';choices:string[];brief:string}
+export type Discovery = {execution?:ExecutionPlan;ticket?:string;language?:'vi'|'en';expires?:number;review?:TableReview;stage:'clarify'|'ready';choices:string[];brief:string}
 type Ref = {id:string|null;version:number}
 export type Recording = {draft:Ref;job:Ref;digest:string}
 export type PipRequest = {ticket?:string;id:string;brief:string;turn:string}

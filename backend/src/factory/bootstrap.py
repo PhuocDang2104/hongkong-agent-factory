@@ -193,14 +193,23 @@ def pa_conversation(learning, assessments, agents=None):
     return Conversation(learning, SolConversation(), HttpSources(), assessments, agents)
 
 
-def pip_projects(learning, conversation, assessments, extensions=None):
+def automation_factory(learning, browser, extensions):
+    import os
+    from .adapters.automation_store import SQLiteAutomationStore
+    from .adapters.models.automation import SolAutomationAdvisor
+    from .application.services.automation import AutomationFactory
+    path = "/var/lib/pa-agents/assisted.sqlite3" if os.getenv("ATOMS_SKILL_SOCKET") else ":memory:"
+    return AutomationFactory(learning, browser, extensions, SolAutomationAdvisor(), SQLiteAutomationStore(path))
+
+
+def pip_projects(learning, conversation, assessments, extensions=None, automation=None):
     from .application.services.pip_projects import PipProjects
     from .sovereign.pip_factory import make_pip
     from .sovereign.factory_intake import FactoryIntake
     from .sovereign.table_projects import TableProject
     advisor = workflow_advisor()
-    pip = make_pip(advisor, FactoryIntake, conversation)
-    return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions)
+    pip = make_pip(advisor, FactoryIntake, conversation, automation)
+    return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions, automation)
 
 
 def direct_browser(learning):

@@ -8,10 +8,11 @@ from time import monotonic
 from uuid import uuid4
 
 from factory.application.ports.conversation import RequirementAssessor
-from factory.domain.requirements import Evaluation, evaluate
+from factory.domain.requirements import Audit, Evaluation, evaluate
 from factory.domain.sheets import ensure
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
+from .automation import INTERACTIVE
 from .feasibility import check_feasibility, policy
 from .teaching import training_message
 from .workflow_assistant import mask
@@ -29,7 +30,8 @@ class Review:
 
 
 def reference_key(data):
-    return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"]])
+    return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"],
+                   data["capabilities"].get("approved", []), data.get("library_revision")])
 
 
 class Assessments:
@@ -43,8 +45,15 @@ class Assessments:
         while self.records and (next(iter(self.records.values())).expires <= monotonic() or len(self.records) > 256):
             self.records.popitem(last=False)
 
-    def previous(self, session, thread, data, catalog, browser):
-        data["capabilities"]["feasibility"] = policy(data["capabilities"], self.extensions, browser)
+    def audit(self, learning, view):
+        return learning.provider(lambda: Audit.model_validate(self.model.audit(view)))
+
+    def previous(self, session, thread, data, catalog, browser, device=None):
+        if device:
+            data["library_revision"] = digest(device.model_dump())
+        data["capabilities"]["feasibility"] = policy(data["capabilities"], self.extensions, browser,
+                                                     device.protocol if device else 0,
+                                                     len(device.recordings) if device else 0)
         if self.extensions:
             data["capabilities"]["approved"] = [
                 {k: item[k] for k in ("name", "purpose", "source")} for item in self.extensions.available(session, catalog)
@@ -94,6 +103,7 @@ class Assessments:
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
         offers = {}
         identity = ""
+        checked = None
         if report.creating:
             discovery, question, offers = check_feasibility(
                 report, discovery, question, facts, data, catalog, vi, check_alternative)
@@ -103,16 +113,47 @@ class Assessments:
                 ensure("[masked]" not in training_message(value, catalog)
                        and not re.search(r"https?://|\btoken\s*[:=]", value, re.I), "PRIVATE_BRIEF")
             if discovery["stage"] == "ready":
-                discovery["brief"] = mask(discovery["brief"])
-                identity = digest([discovery["brief"], body.locale, body.input_reports])
-                if proposed["stage"] != "ready":
-                    result["reply"] = ("Mình đã tổng hợp yêu cầu từ các thông tin bạn cung cấp."
-                                       if vi else "I put the agreed requirements together for review.")
-            else:
+                brief = discovery["brief"] = mask(discovery["brief"])
+                effect = report.feasibility.interaction
+                if selected_plan and brief == data.get("selected_scope"):
+                    checked = selected_plan
+                elif check_alternative:
+                    checked = check_alternative(brief, catalog, effect) if effect in INTERACTIVE else (
+                        check_alternative(brief, catalog))
+                if not checked or "issue" in checked:
+                    teach = checked and checked.get("issue") == "teach"
+                    if teach:
+                        facts["recorder"] = "record"
+                        question = ("Mình cần xem một lần bạn thực hiện thao tác này trên trang mẫu."
+                                    if vi else "Please demonstrate this step once on a sample page.")
+                    else:
+                        question = ("Factory chưa xác minh được cách thực hiện đầy đủ. Bạn mô tả rõ hơn "
+                                    "nguồn dữ liệu và kết quả cần nhận được không?" if vi else
+                                    "Factory could not verify the complete task. Which source and output should I use?")
+                    discovery = {"stage": "clarify", "brief": "", "choices": []}
+                    facts["decisions"]["input"] = {"status": "missing", "detail": question}
+                    facts["blockers"] = ["input"]
+                    checked = None
+                else:
+                    identity = digest([brief, body.locale, body.input_reports])
+                    audit = self.audit(learning, {"phase": "question", "question": result["reply"], "answers": []})
+                    if audit.intent != "dialogue" or proposed["stage"] != "ready":
+                        result["reply"] = ("Mình đã kiểm tra các bước với Factory. Bạn xem lại yêu cầu dưới đây nhé."
+                                           if vi else "I checked the steps with Factory. Please review the task below.")
+            if discovery["stage"] == "clarify":
+                if not offers and not facts.get("recorder") and report.question and report.question == question:
+                    audit = self.audit(learning, {"phase": "question", "question": question,
+                                                  "answers": discovery["choices"]})
+                    if audit.intent != "dialogue":
+                        discovery["choices"] = []
+                        question = ("Bạn mô tả thêm quy tắc hoặc dữ liệu còn thiếu được không?" if vi else
+                                    "Could you clarify the missing data or rule?")
                 result["reply"] = training_message(question, catalog)
         else:
-            result["reply"] = training_message(report.question, catalog) or (
-                "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
+            audit = self.audit(learning, {"phase": "question", "question": report.question, "answers": []})
+            result["reply"] = (training_message(report.question, catalog)
+                               if report.question and audit.intent == "dialogue" else
+                               "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
         result["discovery"] = discovery if report.creating else None
         token = str(uuid4())
         with self.lock:
@@ -122,7 +163,7 @@ class Assessments:
             if report.creating:
                 self.records[token] = Review(monotonic() + 1800, (session, body.thread), identity,
                                              facts, reference_key(data), offers,
-                                             selected_plan if discovery["brief"] == data.get("selected_scope") else None)
+                                             checked)
                 result["assessment"] = {**facts, **({"id": token} if identity else {})}
             self._prune()
 

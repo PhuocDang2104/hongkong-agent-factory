@@ -104,6 +104,24 @@ class FactoryIntake(StudioProject):
                    and not re.search(r"https?://|\btoken\s*[:=]", value, re.I), "PRIVATE_BRIEF")
         return {"decision": decision, "plan": plan}
 
+    @classmethod
+    def preflight(cls, plan, request, context):
+        """Use the same compilers and synthetic inputs without creating a job or approving code."""
+        brief, language = request["brief"], request["language"]
+        if "design" not in plan:
+            spec, compiled = cls.compile_studio(brief, plan)
+            ensure(cls.check_assembly(spec, compiled)["passed"], "SANDBOX_FAILED")
+            return
+        if "contract" in plan:
+            # check_table has validated the test contract. Actual generation requires
+            # a requested preview. No unsolicited recommendation can rely on this path.
+            return
+        catalog = context["catalog"]
+        design = TableDesign.model_validate(plan["design"])
+        if "id" in plan:
+            design, catalog, _ = context["extensions"].bind_existing(context["session"], catalog, design, plan["id"])
+        TableProject.prepare(catalog, design, brief, language).check()
+
     def connect(self, graph):
         # A failing candidate goes to the writer with the original tests. It cannot change the plan.
         for node in (self.write_skill, self.test_skill, self.compile_plan, self.preview_sandbox,

@@ -9,6 +9,7 @@ import { columnName, displayCell } from './tableFormat'
 import {briefLimit,type Discovery} from './queryProject'
 import { SkillReview } from './SkillReview'
 import { Decisions, type Assessment } from './Intake'
+import {ExecutionSteps} from './ExecutionAgent'
 import './project-brief.css'
 import './table-result.css'
 
@@ -52,6 +53,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
           ref={editor} defaultValue={discovery.brief} disabled={disabled} rows={Math.min(10,Math.max(3,Math.ceil(text.length/68)+1))}
           onChange={e=>write(e.target.value)}/>
       </label>
+      {discovery.execution&&!revised&&<ExecutionSteps plan={discovery.execution}/>}
       {review?.generated&&!revised&&<SkillReview skill={review.generated}/>}
       {review&&!revised&&<div className="pip-plan">
         {review.reused&&<span>{t('Dùng lại kỹ năng','Reusing skill')} · {review.reused}</span>}
@@ -68,7 +70,8 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
           {review.approval.design.steps.map((s,i)=><div key={i}>{s.skill==='derive'?(review.generated?.contract.name??review.reused??'Python')+' → '+s.args[0]:nameOf(t,s.skill)+' · '+s.args.join(' ')}</div>)}
         </details>
       </div>}
-      <p>{employeeSession()
+      <p>{discovery.execution?t('Lưu quy trình cho hồ sơ này. Mỗi lượt chạy sẽ đọc dữ liệu mới.',
+        'Save this workflow for your profile. Each run reads fresh data.'):employeeSession()
         ?t('Tài khoản demo dùng chung yêu cầu này và tin nhắn sau khi tạo agent.',
            'This demo account shares the brief and messages sent after creation.')
         :review?t('Sửa yêu cầu ở trên để kiểm thử lại trước khi tạo agent.','Edit the brief above to test changes before creating the agent.')
@@ -98,7 +101,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         type="button" onClick={()=>{
           const value=editor.current?.value
           if(value?.trim()){if(revised)reply(value);else send(value)}
-        }}>{revised?t('Kiểm thử lại','Test changes'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+        }}>{revised?t('Kiểm thử lại','Test changes'):discovery.execution?t('Lưu agent','Save agent'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
       {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
         {t('Từ chối','Reject')}</button>}
       {!disabled&&!assessment?.recorder&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>

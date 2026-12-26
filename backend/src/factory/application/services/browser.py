@@ -38,7 +38,7 @@ class BrowserAgents:
     def __init__(self, feeds: Sources, compiler: BrowserCompiler, learning: ApprovedResults):
         self.feeds, self.compiler, self.learning = feeds, compiler, learning
 
-    def source(self, session: UUID, source: Feed):
+    def source(self, session: UUID, source: Feed, *, sample_only=False):
         if source == "fixed":
             rows, identity, sample = [{}], "fixed", False
         elif source == "factory":
@@ -49,7 +49,9 @@ class BrowserAgents:
             rows, identity, sample = result["rows"], job["spec"]["digest"], True
         else:
             try:
-                rows, identity, sample = self.feeds.read(source)
+                rows, identity, sample = (self.feeds.read(source, sample_only=True) if sample_only
+                                          else self.feeds.read(source))
+                ensure(not sample_only or sample, "PRIVATE_CONNECTOR")
             except Exception as error:
                 print("Browser connector unavailable", source, type(error).__name__, flush=True)
                 raise Unavailable("CONNECTOR_UNAVAILABLE") from None

@@ -1,5 +1,5 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
-importScripts('direct-worker.js')
+importScripts('direct-worker.js','execution.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -27,17 +27,17 @@ async function agents(origin){
   const key=agentKey(origin)
   return (await local.get(key))[key]||[]
 }
-const active=s=>['armed','recording','queued','running','direct'].includes(s.phase)
+const active=s=>['armed','recording','queued','running','direct','execution'].includes(s.phase)
 const safeStep=({kind,label,value,column})=>({kind,label,value,column})
 function publicState(s,saved){
   return {version,phase:s.phase,id:s.id,origin:s.origin,done:s.done,reason:s.reason,direct:s.direct,directResult:s.directResult,
     steps:s.steps.map(safeStep),agents:saved.map(a=>({id:a.id,name:a.name,origin:a.origin,
-      recipe:a.recipe,steps:a.steps.map(safeStep)}))}
+      recipe:a.recipe,shared:!!a.sharing,steps:a.steps.map(safeStep)}))}
 }
 async function update(s){
   if(!active(s)&&s.phase!=='review')s.steps=s.steps.map(({kind,label})=>({kind,label}))
   await session.set({task:s})
-  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN',direct:'DOM'})[s.phase]||''})
+  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN',direct:'DOM',execution:'PIP'})[s.phase]||''})
   await chrome.action.setBadgeBackgroundColor({color:s.phase==='recording'?'#cc3434':'#224aba'})
   if(active(s))await chrome.alarms.create('expire',{when:s.until})
   else await chrome.alarms.clear('expire')
@@ -49,6 +49,7 @@ async function task(){
   return s
 }
 async function stop(s,reason){
+  if(s.flow)return stopExecution(s,reason)
   if(s.direct)await forgetDirect(s)
   if(s.tab&&s.doc)await chrome.tabs.sendMessage(s.tab,{type:'stop',id:s.id},{documentId:s.doc}).catch(()=>{})
   if(s.phase==='recording'&&s.steps.length)s.phase='review'
@@ -121,6 +122,17 @@ async function fromStudio(s,origin,tab,request){
     await local.set({[agentKey(origin)]:[agent,...saved.filter(a=>a.id!==s.id)]})
     return update(idle())
   }
+  if(op==='publish'){
+    requireOk(!active(s)&&uuid(request.session))
+    const agent=saved.find(a=>a.id===request.id)
+    requireOk(agent)
+    if(request.allow===true){
+      const purpose=request.purpose?.trim()
+      requireOk(short(purpose,80)&&purpose&&!unsafeDescription.test(purpose),'invalid')
+      agent.sharing={purpose,owner:await scopeKey(origin,request.session),fingerprint:await hashText(crypto.randomUUID())}
+    }else delete agent.sharing
+    return local.set({[agentKey(origin)]:saved})
+  }
   if(op==='remove'){
     requireOk(!active(s))
     return local.set({[agentKey(origin)]:saved.filter(a=>a.id!==request.id)})
@@ -140,6 +152,7 @@ async function fromStudio(s,origin,tab,request){
 async function fromPopup(s,msg){
   const tab=await chrome.tabs.get(msg.tab)
   const target=targetInfo(tab,s)
+  if(s.flow)return executionPopup(s,tab,target,msg)
   if(s.direct&&msg.op==='state')return directPopup(s,tab,target)
   if(msg.op==='state')return {phase:s.phase,id:s.id,origin:s.origin,reason:target.reason,
     current:target.origin,name:s.name,done:s.done,steps:s.steps.map(safeStep)}
@@ -164,6 +177,9 @@ async function fromPopup(s,msg){
 async function handle(msg,sender){
   const s=await task()
   if(msg.from==='studio'){
+    if(['inventory','launch','watch','cancelRun'].includes(msg.request?.op)){
+      return fromAssistant(s,sender,msg.request)
+    }
     if(msg.request?.op==='capabilities'){
       // The assistant only sees availability. No names, values, paths, or recording IDs.
       const u=new URL(sender.tab?.url||sender.url)
@@ -187,6 +203,7 @@ async function handle(msg,sender){
     if(s.steps.length>=40)return stop(s,'limit')
     return update(s)
   }
+  if(s.flow)return recordedProgress(s,msg)
   requireOk(s.phase==='running'&&msg.type==='progress'&&s.done===msg.index)
   if(msg.reason){s.phase='error';s.reason=msg.reason}
   else if(++s.done===s.steps.length)s.phase='finished'
@@ -200,10 +217,13 @@ function serial(fn){
 }
 chrome.runtime.onMessage.addListener((msg,sender,answer)=>{
   serial(()=>handle(msg,sender)).then(value=>answer({ok:true,value}),error=>answer({ok:false,reason:
-    ['busy','limit','source','route','invalid','restricted','unsupported'].includes(error.message)?error.message:'stale'}))
+    ['busy','limit','source','route','invalid','restricted','unsupported','lost','changed','expired'].includes(error.message)?error.message:'stale'}))
   return true
 })
-chrome.alarms.onAlarm.addListener(()=>{void serial(task)})
+chrome.alarms.onAlarm.addListener(()=>{void serial(async()=>{
+  const s=await task()
+  if(s.outcome&&s.outcome.expires<=Date.now())await update(idle())
+})})
 function closing(tab){
   void serial(async()=>{
     const s=await task()

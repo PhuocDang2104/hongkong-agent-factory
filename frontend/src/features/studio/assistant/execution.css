@@ -1,0 +1,38 @@
+.exec-diagram,.exec-agent,.exec-state,.br-sharing{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;text-align:start}
+.exec-diagram ol,.exec-actions,.exec-diagram li,.exec-library>summary,.exec-state>div,.exec-agent :is(button,a){
+  display:flex;align-items:center;gap:8px
+}
+.exec-agent,.exec-library{font-size:14px;line-height:1.5;color:var(--ink);min-width:0}
+.exec-agent,.br-sharing{margin-block:12px;padding:17px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--edge,#d7dce3)}
+.exec-diagram ol{list-style:none;margin:0;padding:0;flex-wrap:wrap;gap:6px}
+.exec-diagram li{font-weight:500;color:var(--ink);font-size:13px;line-height:1.4}
+.exec-diagram li span{padding:6px 10px;border:1px solid var(--edge);border-radius:9px}
+.exec-diagram li[data-skill=hitl] span{border-style:dashed;background:var(--page)}
+.exec-diagram li svg{color:var(--sub);width:13px;height:13px}
+.exec-library svg,.exec-agent svg{width:16px;height:16px;flex:none}
+.exec-agent p{white-space:pre-wrap;margin:8px 0 0}
+.exec-state{padding:13px;background:var(--page);border-radius:12px}
+.exec-state>div{align-items:start}
+.exec-state svg{margin-top:3px}
+.exec-state[data-state=verified] svg,.exec-state[data-state=reported] svg{color:#179969}
+.exec-agent small,.exec-diagram small,.exec-agent details{color:var(--sub);font-size:13px;line-height:1.5}
+.exec-library summary,.exec-agent summary{cursor:pointer;font-weight:550;overflow-wrap:anywhere;padding-block:5px}
+.exec-library summary:focus-visible,.exec-agent summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.exec-library{margin:0 0 18px;border-radius:16px;border:1px solid var(--edge);background:var(--surface);padding:10px 16px}
+.exec-library>summary:after{content:'+';margin-inline-start:auto}
+.exec-library[open]>summary:after{content:'−'}
+.exec-library>details{border-top:1px solid var(--edge);padding:8px 0}
+.exec-library.exec-compact{max-height:40dvh;overflow:auto;margin:8px 0;padding:4px 12px;font-size:13px}
+.exec-actions{flex-wrap:wrap;align-items:flex-start}
+.exec-agent label{display:grid;gap:5px}
+.exec-agent input{font:inherit;color:inherit;background:var(--page);border:1px solid var(--edge);padding:9px 12px;border-radius:9px;min-width:0}
+.exec-agent .exec-actions button,.exec-agent a,.br-sharing button{display:inline-flex;min-height:38px;align-items:center;gap:7px;padding:8px 12px;border-radius:11px;white-space:normal;font:inherit;font-size:13px;color:inherit;background:var(--surface);border:1px solid var(--edge);text-decoration:none}
+.exec-agent .exec-actions .exec-primary{color:var(--on-primary);background:var(--primary);border-color:transparent;font-weight:600}
+.exec-actions details{margin-inline-start:auto;max-width:100%}
+.exec-actions a{margin:4px 6px 0 0}
+.exec-agent :is(button,a):hover,.exec-library>summary:hover{filter:brightness(.93)}
+.br-sharing button{justify-self:start}
+@media(prefers-reduced-motion:no-preference){
+  .exec-working{animation:exec-spin 1s linear infinite}
+}
+@keyframes exec-spin{to{transform:rotate(1turn)}}

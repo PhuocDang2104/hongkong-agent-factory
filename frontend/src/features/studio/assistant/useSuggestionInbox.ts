@@ -6,6 +6,8 @@ import { canAutomate } from '../mirror/analysis'
 import { sampleReview, withSampleContext, type SampleMode } from '../mirror/sampleActivity'
 import type { MirrorState } from '../mirror/useMirror'
 import { preference, savePreference } from '../preference'
+import {checkOffers} from './recommendation'
+import type {Analysis} from '../mirror/analysis'
 
 export type PipNotice = {
   at: number
@@ -16,7 +18,7 @@ export type PipNotice = {
 }
 
 export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boolean, viewing: boolean) {
-  const { vi } = useLanguage()
+  const { vi,language,t } = useLanguage()
   const reports = !!employeeSession()
   const [check, setCheck] = useState<{ reports: boolean; mode?: SampleMode }>()
   const [attempt, retry] = useState(0)
@@ -39,12 +41,25 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     if (!mode) return
     return review ? { ...review, analysis: withSampleContext(review.analysis, vi, mode) } : sampleReview(vi, mode)
   }, [enabled, review, sample, vi, mode])
-  const tasks = current?.analysis.suggestions.filter(canAutomate) ?? []
+  const [verified,show]=useState<{source:Analysis;checked:Analysis;pending?:boolean;failed?:boolean}>()
+  useEffect(()=>{
+    if(!enabled||!viewing||!current)return
+    const abort=new AbortController()
+    const source=current.analysis
+    void checkOffers(source,language,abort.signal,items=>{
+      if(!abort.signal.aborted)show({source,checked:{...source,suggestions:items},pending:true})
+    }).then(checked=>{if(!abort.signal.aborted)show({source,checked})})
+      .catch(()=>{if(!abort.signal.aborted)show({source,checked:{...source,suggestions:[]},failed:true})})
+    return ()=>abort.abort()
+  },[current,enabled,viewing,language,attempt])
+  const gate=verified?.source===current?.analysis?verified:undefined
+  const tasks=gate?.checked.suggestions.filter(canAutomate)??[]
+  const incoming=gate&&!gate.pending?tasks:current?.analysis.suggestions.filter(canAutomate)??[]
 
   // Only the demo's language-independent task IDs and arrival time persist.
   // A reviewed session stays in this tab, including its read state.
   const key = scoped('pip.suggestions.v1')
-  const batch = tasks.map(item => item.evidence.join('-')).sort().join('.')
+  const batch = incoming.map(item => item.evidence.join('-')).sort().join('.')
   const [arrival] = useState(() => Date.now())
   const [saved, setSaved] = useState(() => preference(key))
   const [seenReview, setSeenReview] = useState<number>()
@@ -71,12 +86,13 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     }
   }, [batch, viewing, unread, markRead, review, savedBatch, at, key])
 
-  const notice: PipNotice | undefined = tasks.length ? {
-    at, count: tasks.length, unread: unread && !viewing, markRead,
-    summary: tasks.map(item => item.title).join(' · '),
+  const notice: PipNotice | undefined = incoming.length ? {
+    at, count: incoming.length, unread: unread && !viewing, markRead,
+    summary: gate&&!gate.pending?tasks.map(item => item.title).join(' · '):
+      t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.'),
   } : undefined
   return { notice, feed: { review: current, tasks, sample, example: !review,
-    checking: sample && !scopedCheck,
-    retry: sample && scopedCheck && !mode ? () => { setCheck(undefined); retry(n => n + 1) } : undefined,
+    checking: (sample && !scopedCheck)||!!(current&&(!gate||gate.pending)),
+    retry: (sample && scopedCheck && !mode)||gate?.failed ? () => { show(undefined);setCheck(undefined);retry(n=>n+1) } : undefined,
   } }
 }

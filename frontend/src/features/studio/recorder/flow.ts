@@ -101,7 +101,7 @@ export function dayPattern(history: {ref:string; actions:Action[]}[]) {
 }
 
 const transient = new Map<string, string>()
-function session() {
+export function recorderSession() {
   const key = scoped('atoms.recorder.browser.v1')
   for (const area of ['localStorage', 'sessionStorage'] as const) {
     try {
@@ -120,7 +120,7 @@ function session() {
 export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const res = await fetch('/api/pa/' + path, {
     method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal,
-    headers: {'Content-Type': 'application/json', 'X-Recorder-Session': session()},
+    headers: {'Content-Type': 'application/json', 'X-Recorder-Session': recorderSession()},
     credentials: 'omit', cache:'no-store', mode:'same-origin', redirect:'error', referrerPolicy:'origin',
   })
   if (!res.ok) {

@@ -1,9 +1,10 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
+import {recorderSession} from '../flow'
 
 export type Feed='fixed'|'rest'|'sheets'|'excel'|'factory'
 export type Step={kind:'fill'|'select'|'check'|'click';label:string;value?:string;column?:string}
 export type Recipe={recording:string;source:Feed;schema_id:string;steps:{kind:Step['kind'];column:string|null}[]}
-export type Saved={name:string;id:string;origin:string;steps:Step[];recipe:Recipe}
+export type Saved={name:string;id:string;origin:string;steps:Step[];recipe:Recipe;shared?:boolean}
 export type DirectEdit={field:number;evidence:number;key:string;value:string}
 export type DirectTask={
   stage:'source'|'target'|'review'|'approve'|'running';goal:string;source?:string;target?:string
@@ -41,6 +42,20 @@ export async function browserMode(){
     if(state==='connected'||state==='recorded'||state==='busy')return state
   }catch{ /* No compatible extension on this page. */ }
   return 'unknown'
+}
+
+export type Device={protocol:0|2;recordings:{fingerprint:string;purpose:string;feed:Feed;schema_id:string;
+  columns:string[];actions:Step['kind'][]}[]}
+export function executionMessage<T>(op:'inventory'|'launch'|'watch'|'cancelRun',details:object={},timeout=3500){
+  return send<T>({op,session:recorderSession(),...details},timeout)
+}
+export async function browserInventory(){
+  type State={browser:'connected'|'recorded'|'busy'|'unknown';device:Device}
+  try{
+    const result=await executionMessage<State>('inventory',{},650)
+    if(result.device?.protocol===2)return {device:result.device,browser:result.browser}
+  }catch{ /* Older extensions expose the read-only availability hint only. */ }
+  return {browser:await browserMode(),device:{protocol:0,recordings:[]} as Device}
 }
 
 export function useExtension(watching:boolean){

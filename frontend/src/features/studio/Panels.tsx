@@ -40,6 +40,7 @@ import { enterpriseEnabled, paQueryEnabled } from './deployment'
 import { KnowledgeGraph } from './KnowledgeGraph'
 import type { AgentView } from './AgentViewPicker'
 import { BankLibrary } from './BankLibrary'
+import { ExecutionLibrary } from './assistant/ExecutionAgent'
 import { useServer } from './enterprise'
 import { EnterpriseQuery, EnterpriseActivity } from './EnterpriseQuery'
 import { EnterpriseDesks } from './EnterpriseDesks'
@@ -251,6 +252,7 @@ export function DirectoryPage({ page, filter, view, index, ...actions }: Actions
       ) : <div className="work-scroll">
         {page === 'Agents' ? (
           <>
+            {!server.active&&<ExecutionLibrary filter={filter}/>}
             {server.active && <EnterpriseDesks filter={filter} inline/>}
             <Library {...actions} filter={filter} table={view === 'Table'} />
           </>

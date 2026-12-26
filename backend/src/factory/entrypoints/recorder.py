@@ -15,22 +15,24 @@ from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
 from factory.application.services.teaching import Busy, Unavailable
-from factory.application.services.pip_projects import Brief, CanvasQuestion, PreviewBrief
+from factory.application.services.pip_projects import Brief, CanvasQuestion, PipChat, PreviewBrief, Recommendation
 from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
-    direct_browser, requirement_assessments, teaching_service, voice_sessions,
+    automation_factory, direct_browser, requirement_assessments, teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
+from factory.application.services.execution import Executions
+from factory.domain.automation import AgentRef, Begin, RunEvent
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
 from factory.domain.workspace import Check, PlanInput
 from factory.application.services.supplier_demo import DemoAction, Locale, SupplierDemo
 from factory.application.services.skill_registry import registry
 from factory.domain.projects import TableRun
 from factory.domain.generated_skill import SkillDecision
-from factory.domain.conversation import Adoption, Chat
+from factory.domain.conversation import Adoption
 from factory.domain.browser import Feed, Prepare
 from factory.domain.direct_browser import BrowserTask
 from factory.domain.invoices import Strict, Trace
@@ -54,7 +56,9 @@ agents = None if PUBLIC else saved_agents(learning)
 extensions = execution_extensions()
 assessments = requirement_assessments(extensions)
 conversation = pa_conversation(learning, assessments, agents)
-projects = pip_projects(learning, conversation, assessments, extensions)
+automation = automation_factory(learning, browser, extensions)
+executions = Executions(automation)
+projects = pip_projects(learning, conversation, assessments, extensions, automation)
 Session = Annotated[UUID, Header(alias="X-Recorder-Session")]
 
 
@@ -83,7 +87,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST":
         limit = {"/api/pa/learn/attachment": 4_300_000, "/api/pa/learn/browser/plan": 48000,
                  "/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
-                 "/api/pa/learn/project/preview": 500_000,
+                 "/api/pa/learn/project/preview": 500_000, "/api/pa/learn/recommendation": 500_000,
+                 "/api/pa/learn/execution/begin": 100_000, "/api/pa/learn/execution/step": 56_000,
                  "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
@@ -281,8 +286,34 @@ def inspect_attachment(session: Session, body: Attachment):
 
 
 @app.post("/api/pa/learn/chat")
-def chat(session: Session, body: Chat):
+def chat(session: Session, body: PipChat):
     return projects.discuss(session, body)
+
+
+@app.get("/api/pa/learn/execution")
+def execution_library(session: Session):
+    return {"agents": automation.library(session)}
+
+
+@app.post("/api/pa/learn/execution/remove")
+def remove_execution(session: Session, body: AgentRef):
+    automation.remove(session, body)
+    return {"removed": body.id}
+
+
+@app.post("/api/pa/learn/execution/begin")
+def begin_execution(session: Session, body: Begin):
+    return executions.begin(session, body)
+
+
+@app.post("/api/pa/learn/execution/step")
+def execution_step(session: Session, body: RunEvent):
+    return executions.step(session, body)
+
+
+@app.post("/api/pa/learn/recommendation")
+def check_suggestion(session: Session, body: Recommendation):
+    return projects.recommend(session, body)
 
 
 @app.post("/api/pa/learn/project/preview")

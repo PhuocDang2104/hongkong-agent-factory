@@ -269,7 +269,7 @@ def test_pip_review_reuses_the_factory_sheet_graph_with_missing_and_zero(catalog
     answer = client.post(BASE + "chat", json={"locale": "en", "message": message,
                          "view": {"page": "assistant", "discovery": True}}).json()
     assert answer["discovery"] == {"stage": "ready", "choices": [], "brief": message}
-    assert not planned
+    assert planned == [message]
     request = {"brief": message, "language": "en", "assessment": answer["assessment"]["id"]}
     assert client.post(BASE + "project/preview", json=request | {"design": design}).status_code == 422
     offer = client.post(BASE + "project/preview", json=request).json()
@@ -304,11 +304,11 @@ def test_pip_generic_program_uses_another_source_and_rejects_invalid_fields(cata
                   {"skill": "filter", "args": ["acknowledged", ">", "15"]},
                   {"skill": "select", "args": ["code", "acknowledged"]}]}
 
-    request = {"brief": "Find slow responses.", "language": "en", "assessment": assessed(client, "Find slow responses.")}
     for bad in ({"business": "../unsafe"}, {"required": ["unknown"]}, {"source": "absent"}):
         table_planner(monkeypatch, lambda *_: {"design": design | bad})
-        assert "clarify" in client.post(BASE + "project/preview", json=request).json()
+        assert "could not verify" in assessed(client, "Find slow responses.", blocked=True)
     table_planner(monkeypatch, lambda *_: {"design": design})
+    request = {"brief": "Find slow responses.", "language": "en", "assessment": assessed(client, "Find slow responses.")}
     offer = client.post(BASE + "project/preview", json=request).json()
     assert offer["review"]["count"] == 2
     assert offer["review"]["exceptions"] == 0
@@ -683,6 +683,11 @@ def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, mo
         return {"status": "completed", "output": output}, {}
 
     monkeypatch.setattr(adapter, "call", complete)
+    table_planner(monkeypatch, lambda *_: {"design": {
+        "title": "Incidents", "business": "table-analysis", "required": [], "source": "incidents",
+        "steps": [{"skill": "filter", "args": ["acknowledged", ">", "15"]},
+                  {"skill": "sort", "args": ["acknowledged", "desc"]},
+                  {"skill": "select", "args": ["code", "acknowledged"]}]}})
     result = client.post(BASE + "chat", json=body).json()
     assert result["discovery"] == offer and result["reply"] == intro
     assert result["proposal"] is None and result["memory"] is None
@@ -691,7 +696,7 @@ def test_pa_interview_reads_samples_and_returns_one_standalone_brief(catalog, mo
     assert client.get(BASE + "context").json()["draft"] is None
 
 
-def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch):
+def test_pa_discovery_free_chat_and_invalid_offers(catalog, monkeypatch, neutral_review):
     client = pa_client()
     body = {"view": {"page": "assistant", "discovery": True}, "locale": "en",
             "message": "What is a histogram?",
@@ -771,6 +776,9 @@ def test_pip_recent_context_keeps_long_turns_without_sending_memory_to_demo(monk
                                         "choices": []})["reply"]
 
     monkeypatch.setattr(conversation.model, "reply", explain)
+    table_planner(monkeypatch, lambda *_: {"design": {
+        "title": "Incidents", "business": "table-analysis", "source": "incidents",
+        "required": [], "steps": [{"skill": "select", "args": ["code"]}]}})
     response = client.post(BASE + "chat", json=body)
     assert response.json()["reply"] == "B" * 4200
     assert client.post(BASE + "chat", json=body | {"history": history + history[:1]}).status_code == 422

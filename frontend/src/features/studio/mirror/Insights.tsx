@@ -7,6 +7,9 @@ import { latest, outdated, type Report } from './bridge'
 import type { MirrorState } from './useMirror'
 import { Evidence, ExampleFlow, Sources } from './Observations'
 import { Recommendations } from './Recommendations'
+import {checkOffers} from '../assistant/recommendation'
+import {withSampleContext} from './sampleActivity'
+import {paQueryEnabled} from '../deployment'
 import './insights.css'
 
 type Props = { mirror: MirrorState; openMessages?: () => void }
@@ -36,7 +39,10 @@ function Dashboard({ current, mirror, openMessages }: Props & { current: Report 
     const task = pending.current = new AbortController()
     setSnapshot(report)
     try {
-      const response = await account.mirror(summary(report, language, mirror.nextTurn()), task.signal)
+      const candidates = await account.mirror(summary(report, language, mirror.nextTurn()), task.signal)
+      const analysis=sample?withSampleContext(candidates,language==='vi','text'):candidates
+      const response=paQueryEnabled?await checkOffers(analysis,language,task.signal):
+        {...analysis,suggestions:analysis.suggestions.filter(item=>!canAutomate(item))}
       if (task.signal.aborted) return
       setSnapshot(undefined)
       setReview({ report, receivedAt: Date.now(), analysis: response })

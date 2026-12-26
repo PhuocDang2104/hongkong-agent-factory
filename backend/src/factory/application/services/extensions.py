@@ -38,6 +38,14 @@ class Extensions:
                               **candidate.contract.model_dump(exclude={"examples"})})
         return items
 
+    def approved_match(self, session, design, contract):
+        """An approved skill can supersede its own precheck only for the exact tested contract."""
+        for record in self.store.list_approved(owner(session)):
+            candidate = self._checked(record)
+            if candidate.source == design["source"] and candidate.contract.model_dump() == contract:
+                return record["id"]
+        return None
+
     def decide(self, session, body):
         self.store.decide(owner(session), body.id, body.digest, body.decision)
 

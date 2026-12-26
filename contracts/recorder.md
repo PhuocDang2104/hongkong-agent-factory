@@ -437,9 +437,46 @@ must stop live sampling. Never automatically resume the screen assistant.
   incorrect questions and unnecessary speech. Inspect source, negotiated video, snapshots, playback
   and recorded output. Preserve aspect ratio. The provider's internal frame size is unobservable.
 
+## Pip and Factory execution contract
+
+* Every actionable Pip suggestion is subject to a server check before display. Separate
+  neutral conversation and scalar clarification from operating proposals. Check the
+  complete candidate, including free prose. Withhold unsupported or unverified actions.
+  Ready briefs, scope alternatives and actionable Mirror suggestions go through Factory
+  planning, compilation and critique with session capabilities. A precheck never executes
+  or authorizes anything. Revalidate when the brief, inputs or capabilities change.
+* Factory may choose a native Studio DAG, a typed table with approved or newly sandboxed
+  operations, a pinned synthetic API, a recorded skill or a browser plan. It can compose
+  a selected tab, a unique record lookup, a bounded calculation and a reviewed web edit.
+  Prefer a sufficient native or API path. Ask to teach if browser controls cannot be resolved.
+  App names are data, never routing rules. Interpreting a screen recording grants no tab access.
+* The extension may publish a bounded catalog of explicitly shared skill descriptions, action
+  kinds, parameter names, feed and opaque fingerprints to Factory. Keep recorded literals,
+  origins, URLs, selectors, page contents and document handles out of chat and the catalog.
+  Browser capability claims never grant execution. Old ZIPs get a compatible upgrade path.
+* Preview in the Pip conversation shows the reviewed goal and steps. Saving creates a scoped,
+  versioned executable definition through Factory. A click or chat request to rerun resolves
+  the existing agent and asks for a new run. Rebind sources and permissions on each run.
+  Keep receipts with counts and outcome. Never persist live page snapshots or run values as
+  the saved workflow. Compiling and testing a definition is distinct from running it on a site.
+* A browser run is bound to one session, task, controller and user-approved documents. Ask
+  for tab access and consent to analyze synthetic content. During that run the agent can
+  inspect visible text and labeled controls, reveal non-destructive panes, scroll and switch
+  between granted tabs. Reobserve after each action. Limit steps, retries, elapsed time
+  and repeated states. Fail closed on unsupported controls or lost permissions.
+* Page content is untrusted evidence. Do not execute supplied scripts, selectors or URLs,
+  open credentials, submit forms, send messages, or bypass access controls. A trusted extension
+  popup previews the changes before writing. Verify values, document identity and source again
+  before applying and read back after each write. A stale or partially applied edit stops the
+  batch. Never retry mutations automatically or treat a DOM readback as a remote save.
+* Synthetic data only. The loop uses the Recorder session header with an expiring run key and
+  monotonically checked step number. No execution tools or live tab snapshots in Pip history.
+  Only a separate explicit save may create a reusable agent. Disconnect and resume must never
+  cause an approval or receipt to be consumed twice.
+
 ## Browser agents and data connectors
 
-* In Pip, an optional read-only capabilities handshake can return only connected, recorded
+* In Pip, the legacy read-only capabilities handshake can return only connected, recorded
   or busy. A missing bridge is unknown. No site, form field, recording identifier, value or name
   enters the chat. These hints can surface a link to an appropriate tool. They never authorize
   execution or establish that a particular page matches. Prefer native skills that satisfy the

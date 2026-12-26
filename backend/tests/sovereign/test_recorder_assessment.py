@@ -25,7 +25,7 @@ def decision(status, quote=""):
 
 
 @pytest.fixture
-def interview(monkeypatch):
+def interview(monkeypatch, neutral_review):
     # The application is a module singleton. Each synthetic interview has its own request budget.
     monkeypatch.setattr(learning, "spent", deque())
     monkeypatch.setattr(learning, "catalog", lambda: {"tables": {}, "paths": [], "skills": {}})

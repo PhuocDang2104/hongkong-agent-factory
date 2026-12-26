@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .automation import Device
 from .projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from .sheets import Edit, Program, Strict
 
@@ -75,6 +76,7 @@ class Reference(Strict):
 
 class Chat(Strict):
     browser: Literal["unknown", "connected", "recorded", "busy"] = "unknown"
+    device: Device = Field(default_factory=Device)
     thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     references: list[Reference] = Field(default_factory=list, max_length=5)
 

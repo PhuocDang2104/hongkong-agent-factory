@@ -36,6 +36,10 @@ class StudioProject(Job):
             raise Conflict
 
     def test(self, compiled):
+        return self.check_assembly(self.spec, compiled)
+
+    @staticmethod
+    def check_assembly(spec, compiled):
         graph = Graph.model_validate(compiled["workflow"])
         parents = {node.id: set() for node in graph.nodes}
         for edge in graph.edges:
@@ -45,7 +49,7 @@ class StudioProject(Job):
         for key in reversed(order):
             if key in reachable:
                 reachable.update(parents[key])
-        fields = self.spec["fields"]
+        fields = spec["fields"]
         keys = {field["name"].strip().casefold() for field in fields}
         gates = [node.id for node in graph.nodes if node.data.skill == "hitl"]
         checks = {

@@ -10,7 +10,15 @@
     el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})
   const controls='input,textarea,select,[contenteditable=true],[contenteditable=""]'
   const locked=()=>location.href!==route||[...document.querySelectorAll('input[type=password],input[autocomplete=one-time-code]')].some(visible)
-  function excerpts(){
+  function onScreen(el){
+    const r=el.getBoundingClientRect()
+    if(!visible(el)||r.bottom<=0||r.right<=0||r.top>=innerHeight||r.left>=innerWidth)return false
+    const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2
+    const y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2
+    const top=document.elementFromPoint(x,y)
+    return !!top&&(el===top||el.contains(top))
+  }
+  function excerpts(viewport=false){
     const blocks=[]
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
     for(let node=walker.nextNode();node;node=walker.nextNode()){
@@ -18,6 +26,7 @@
       if(!p||!clean(node.nodeValue)||p.closest(controls+',script,style,button,nav,svg,noscript,form,[role=textbox]')||!visible(p))continue
       const block=p.closest('p,li,[role=listitem],[role=article],td,div,article')||p
       if(block===blocks.at(-1)||block.querySelector(controls))continue
+      if(viewport&&(!onScreen(block)||block.querySelector('[aria-hidden=true],button,script,style')))continue
       blocks.push(block)
     }
     return blocks.slice(-100).map(el=>clean(el.innerText)).filter(v=>v&&safe(v,400)).slice(-24)
@@ -58,11 +67,35 @@
       new Set(options).size!==options.length||options.some(v=>!safe(v,100)||!v||v!==clean(v))))return
     return {label,line,row,current,options}
   }
-  const snapshot=source=>{
+  function navigation(){
+    const links=[]
+    const selector='details:not([open])>summary,button[aria-expanded=false],[role=tab][aria-selected=false]'
+    for(const el of document.querySelectorAll(selector)){
+      if(!onScreen(el)||el.matches(':disabled,[aria-disabled=true]')||el.closest('a,form,[contenteditable]')||
+          el.form||el.hasAttribute('formaction'))continue
+      // Only disclosures and inactive tabs controlling existing panels. No arbitrary buttons or URLs.
+      const panel=document.getElementById(el.getAttribute('aria-controls')||'')
+      if(el.localName!=='summary'&&(!panel||visible(panel)))continue
+      const label=clean(el.getAttribute('aria-label')||el.innerText)
+      const meta=[label,el.id,el.name,el.title].join(' ')
+      if(!label||!safe(label,100)||privateText.test(meta)||protectedField.test(meta)||
+        /archive|delete|remove|purchase|order now|reset|charge|logout|save|download|subscription|unsubscribe|mua ngay|đặt hàng|tải xuống|lưu thay đổi/iu.test(meta))continue
+      links.push({label,el})
+      if(links.length>=24)break
+    }
+    const root=document.scrollingElement
+    const panes=[...document.querySelectorAll('main,article,section,div,tbody,[role=grid],[role=list]')]
+      .filter(el=>el.clientHeight>100&&el.scrollHeight>el.clientHeight+4&&
+        /auto|scroll/.test(getComputedStyle(el).overflowY)&&onScreen(el))
+      .sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)
+    return {links,pane:panes[0]||root}
+  }
+  const snapshot=(source,viewport=false)=>{
     if(locked())throw Error('restricted')
-    if(source)return {data:excerpts(),elements:[]}
+    if(source)return {data:excerpts(viewport),elements:[]}
     const data=[],elements=[]
     for(const el of document.querySelectorAll(controls)){
+      if(viewport&&!onScreen(el))continue
       const field=inspect(el)
       if(!field)continue
       data.push(field)
@@ -85,32 +118,75 @@
     el.dispatchEvent(new Event('change',{bubbles:true}))
   }
   let job
-  globalThis.atomsDirect=async({op,id,source,until,edits})=>{
+  globalThis.atomsDirect=async({op,id,source,until,edits,control,label})=>{
     if(op==='forget'){if(job?.id===id)job=null;return}
-    if(op==='read'){
-      const {data,elements}=snapshot(source)
-      job={id,source,until,data,elements}
+    if(op==='read'||op==='observe'){
+      const viewport=op==='observe'
+      if(viewport&&document.visibilityState!=='visible')return false
+      const {data,elements}=snapshot(source,viewport)
+      job={id,source,until,data,elements,viewport}
       setTimeout(()=>{if(job?.id===id)job=null},Math.max(0,until-Date.now()))
-      return data
+      if(!viewport)return data
+      const {links,pane}=navigation()
+      Object.assign(job,{links,pane,top:pane.scrollTop})
+      return {pane:source?'source':'target',excerpts:source?data:[],fields:source?[]:data,
+        controls:links.map(x=>x.label),up:pane.scrollTop>2,down:pane.scrollTop+pane.clientHeight+2<pane.scrollHeight}
     }
     if(job?.id!==id||Date.now()>=job.until)return false
     const session=job
     const matches=()=>{
-      const now=snapshot(session.source)
+      const now=snapshot(session.source,session.viewport)
       return Date.now()<session.until&&same(now.data,session.data)&&now.elements.every((el,i)=>session.elements[i]===el)
     }
+    // Check every rendered row locally, including rows outside the current viewport.
+    // Only the visible subset is ever sent to the planner.
+    const unique=()=>edits.every(({field,key})=>{
+      const el=session.elements[field], info=session.data[field]
+      if(!el||!info)return false
+      if(key){
+        const row=el.closest('tr,[role=row]')
+        if(!row||!info.row.includes(key))return false
+        for(const cell of document.querySelectorAll('td,th,[role=cell],[role=gridcell],[role=rowheader]')){
+          if(cell.closest('tr,[role=row]')!==row&&visible(cell)&&!cell.querySelector(controls)&&
+             clean(cell.innerText).toLowerCase()===key.toLowerCase())return false
+        }
+      }
+      for(const other of document.querySelectorAll(controls)){
+        if(other===el)continue
+        const candidate=inspect(other)
+        if(candidate&&candidate.line===info.line&&candidate.label===info.label)return false
+      }
+      return true
+    })
     if(op==='check')return matches()
+    if(op==='unique')return !session.source&&matches()&&unique()
+    if(session.viewport&&['reveal','up','down'].includes(op)){
+      if(document.visibilityState!=='visible'||!matches())return false
+      const {links,pane}=navigation()
+      if(op==='reveal'){
+        const selected=links[control]
+        if(!selected||selected.el!==session.links[control]?.el||selected.label!==label||
+           links.filter(x=>x.label===label).length!==1)return false
+        selected.el.click()
+      }else{
+        if(pane!==session.pane||Math.abs(pane.scrollTop-session.top)>2)return false
+        pane.scrollBy({top:Math.max(100,pane.clientHeight*.8)*(op==='down'?1:-1),behavior:'instant'})
+      }
+      job=null
+      await new Promise(resolve=>setTimeout(resolve,310))
+      return !locked()
+    }
     if(op!=='apply'||session.source)return false
     job=null
     let done=0
     try{
       for(const {field,value} of edits){
-        if(document.visibilityState!=='visible'||!matches())break
+        if(document.visibilityState!=='visible'||!matches()||!unique())break
         const el=session.elements[field]
         set(el,value)
         session.data[field].current=value
         await new Promise(r=>setTimeout(r,140))
-        if(!matches())break
+        if(!matches()||el.validity?.valid===false)break
         done++
       }
       return {done,verified:done===edits.length&&matches()}

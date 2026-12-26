@@ -15,6 +15,39 @@ function problem(){
   field('#info').textContent=t('Không thực hiện được. Mở lại tiện ích trên tab bạn muốn dùng.',
     'Could not continue. Reopen the extension on the intended tab.')
 }
+function workflow(state,tab){
+  const source=state.stage==='source',review=state.stage==='review'
+  const ready=source||state.stage==='target'||review
+  field('h1').textContent=review?t('Duyệt các thay đổi','Review changes'):source?
+    t('Cho phép đọc tab nguồn?','Allow this source tab?'):ready?
+    t('Cho phép kiểm tra tab đích?','Allow this destination tab?'):t('Agent đang làm việc','Agent is working')
+  field('#site').textContent=[state.source,state.current].filter(Boolean).join(' → ')
+  field('#description').textContent=state.name+' · '+state.goal
+  const list=field('ol')
+  list.replaceChildren()
+  for(const edit of state.changes){
+    const line=document.createElement('li')
+    line.textContent=edit.kind?label(edit.kind)+' · '+edit.label+(edit.kind==='click'?'':' → '+edit.value):
+      [edit.key,edit.label].filter(Boolean).join(' · ')+' | '+(edit.current||'∅')+' → '+edit.value
+    list.append(line)
+  }
+  field('#info').textContent=!ready?t('Quay lại Pip để theo dõi.','Return to Pip for progress.'):
+    state.reason==='source'?t('Chọn tab khác với tab nguồn.','Choose another tab.'):
+    state.reason==='route'?t('Cần đúng trang đã chọn hoặc đã ghi.','Return to the selected or recorded page.'):
+    state.reason?t('Không thể dùng tab này.','This tab is not available.'):
+    review?t('Trang có thể tự lưu khi điền. Kiểm tra tất cả thay đổi trước khi duyệt.',
+      'This page may auto-save. Check every change before you approve.'):
+    t('Chỉ dùng dữ liệu mẫu. Trong phiên này, cho phép agent chuyển tab, cuộn, mở mục và gửi phần văn bản hoặc ô hiển thị tới OpenAI. Bạn duyệt trước khi ghi.',
+      'Synthetic pages only. Allow tab switching, scrolling, opening panels and sharing visible excerpts or fields with OpenAI for this run. You review before edits.')
+  action.hidden=!ready||!!state.reason
+  action.textContent=review?t('Duyệt và áp dụng','Approve and apply'):source?
+    t('Cho phép tab nguồn','Allow source tab'):t('Cho phép tab đích','Allow destination tab')
+  action.onclick=async()=>{
+    action.disabled=true
+    try{await api(review?'apply':'grant',tab.id,state.id,state.stage);window.close()}
+    catch{problem()}
+  }
+}
 function direct(state,tab){
   const source=state.stage==='source'
   const approve=state.stage==='approve'
@@ -61,6 +94,7 @@ async function show(){
   const active=['recording','running'].includes(state.phase)
   field('html').lang=vi?'vi':'en'
   field('#lang').textContent=vi?'EN':'VI'
+  if(state.phase==='execution')return workflow(state,tab)
   if(state.phase==='direct')return direct(state,tab)
   field('h1').textContent=waiting?t('Ghi thao tác trên tab này?','Record actions in this tab?'):
     run?state.name:active?t('Phiên đang hoạt động','Active session'):t('Mở Skill Recorder','Open Skill Recorder')
