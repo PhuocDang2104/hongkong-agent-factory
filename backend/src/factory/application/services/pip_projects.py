@@ -8,12 +8,13 @@ from pydantic import Field
 from factory.application.ports.studio import Model, Name, Recipe
 from factory.domain.automation import Device
 from factory.domain.conversation import Chat
+from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS, TableApproval, TableRun
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .skill_registry import registry
 from .factory_context import protect
-from .workflow_assistant import CanvasOutline, Question, context, mask
+from .workflow_assistant import CanvasOutline, Question, context, mask_brief
 
 
 IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
@@ -87,7 +88,7 @@ class PipProjects:
 
     @staticmethod
     def _identity(body):
-        brief = mask(body.brief.strip())
+        brief = mask_brief(body.brief.strip())
         if not brief:
             raise ValueError("Empty brief")
         return brief, body.language, body.input_reports
@@ -100,7 +101,7 @@ class PipProjects:
     def discuss(self, session, body):
         checked = None
         if body.view.discovery and not body.history and not body.references and body.browser != "busy":
-            key = self._offer_key(session, (mask(body.message.strip()), body.locale, body.input_reports), body)
+            key = self._offer_key(session, (mask_brief(body.message.strip()), body.locale, body.input_reports), body)
             with self.learning.lock:
                 self._prune(self.recommendations)
                 if key in self.recommendations:
@@ -118,7 +119,7 @@ class PipProjects:
                 self.recommendations.pop(key, None)
                 self._prune(self.recommendations)
             screen = self.assessments.audit(self.learning, {
-                "phase": "mirror", "prompt": identity[0], "description": protect(body.description),
+                "phase": "mirror", "prompt": hide(identity[0]), "description": protect(body.description),
                 "input_reports": body.input_reports,
             })
             if screen.intent != "request" or screen.interaction in ("observe", "restricted"):
@@ -211,7 +212,7 @@ class PipProjects:
 
     def run_table(self, session, body: TableRun):
         with self.learning.budget(session):
-            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, mask(body.brief.strip()),
+            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, mask_brief(body.brief.strip()),
                                          body.language, body.approval.digest)
             return review.run(body.digest, body.batch)
 
@@ -228,7 +229,7 @@ class PipProjects:
             if body.table:
                 approval = body.table
                 catalog = self._catalog(session, approval.design)
-                self.tables.prepare(catalog, approval.design, mask(body.goal.strip()), body.lang, approval.digest)
+                self.tables.prepare(catalog, approval.design, mask_brief(body.goal.strip()), body.lang, approval.digest)
                 view["workflow"].update(table_plan=approval.design.model_dump(),
                                         catalog=registry(catalog)["execution"]["sheet"])
             view["memory_summary"] = protect(body.memory_summary)

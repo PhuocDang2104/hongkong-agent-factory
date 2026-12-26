@@ -1,5 +1,6 @@
 """Only the synthetic demo write service. The console and its credentials are unrelated."""
 
+from hashlib import sha256
 from html import escape
 import secrets
 from uuid import UUID
@@ -16,7 +17,7 @@ from factory.application.ports.studio import (
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
 from factory.application.services.input_report import ReportRequest, prepare_report
-from factory.application.services.mirror import MirrorRequest, analyze
+from factory.application.services.mirror import MirrorRequest, Wording
 from factory.domain.supplier import excerpt
 
 ACCOUNTS = {
@@ -38,6 +39,7 @@ def store(request: Request, response: Response) -> StudioStore:
 
 
 router = APIRouter(prefix="/api/v1/studio")
+wording = Wording()
 
 
 class Login(BaseModel):
@@ -121,7 +123,9 @@ def logout(response: Response, db: StudioStore = Depends(store), auth=Depends(id
 @router.post("/mirror")
 def mirror(body: MirrorRequest, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
     db.authenticate(*auth)
-    return analyze(body, getattr(request.app.state, "advisor", None))
+    # Two people on one demo account never see each other's wording. Only a digest of the sign-in is kept.
+    key = sha256("\n".join(auth).encode()).hexdigest()
+    return wording.analyze(key, body, getattr(request.app.state, "advisor", None))
 
 
 @router.post("/report")

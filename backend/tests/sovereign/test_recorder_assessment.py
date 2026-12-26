@@ -91,6 +91,51 @@ def test_brief_keeps_only_links_the_person_wrote(interview, monkeypatch):
     assert seen == [{"error": "PRIVATE_BRIEF"}] * 3
 
 
+def test_brief_keeps_the_whole_link_and_no_model_reads_its_tail(interview, monkeypatch):
+    browser, body, report = interview
+    word = "https://contoso.sharepoint.com/:x:/r/sites/Finance/_layouts/15/Doc.aspx"
+    tail = "?sourcedoc=%7B12345678-90AB-4CDE-8F01-23456789ABCD%7D&file=Theo_doi.xlsx&action=default"
+    book = "https://docs.google.com/spreadsheets/d/1TargetFile/edit"
+    source, target = word + tail, book + "#gid=1874509233"
+    message = (f"Make an incident dashboard. Read {source}, then {book}?authkey=AbCdEf123#gid=0. "
+               f"Fill {target}. Call 0912 345 678.")
+    seen, planner = [], workflow_assistant._response
+
+    def answer(data, invoke):
+        seen.append(json.dumps(data))
+        # The two sheets of one workbook are still told apart.
+        brief = f"Read {word}, then {book}.\nFill {book}~2. Call [masked]"
+        assert "PRIVATE_BRIEF" in str(invoke("prepare_query", dict(stage="ready", brief=brief, reply="Done", choices=[])))
+        brief = brief.replace(" Call [masked]", "")
+        return invoke("prepare_query", dict(stage="ready", brief=brief, reply=f"Is {book}~2 right?", choices=[]))["reply"]
+
+    monkeypatch.setattr(conversation.model, "reply", answer)
+    monkeypatch.setattr(assessments.model, "assess", lambda data, proposed: seen.append(json.dumps([data, proposed])) or report)
+    monkeypatch.setattr(workflow_assistant, "_response",
+                        lambda payload, timeout: seen.append(json.dumps(payload)) or planner(payload, timeout))
+    report["question"], report["choices"] = "", []
+    result = browser.post(BASE + "chat", json=body | {"message": message}).json()
+    brief = result["discovery"]["brief"]
+    assert brief == f"Read {source}, then {book}#gid=0.\nFill {target}."
+    request = dict(brief=brief, language="en", assessment=result["assessment"]["id"])
+    # Nobody may swap in another sheet after the check.
+    assert browser.post(BASE + "project/preview",
+                        json=request | {"brief": brief.replace("1874509233", "5")}).status_code == 409
+    offer = browser.post(BASE + "project/preview", json=request)
+    assert offer.status_code == 200, offer.text
+    built = browser.post(BASE + "project", json=dict(brief=brief, language="en", project=str(uuid4()),
+                                                     ticket=offer.json()["ticket"]))
+    assert built.status_code == 200, built.text
+    # A follow-up sends the approved brief back as history.
+    history = [dict(user=message, assistant=result["reply"], discovery=dict(stage="ready", brief=brief, choices=[]))]
+    again = browser.post(BASE + "chat", json=body | {"message": "Make an incident dashboard", "history": history}).json()
+    assert again["discovery"]["brief"] == brief
+    assert len(seen) >= 5
+    for text in seen:
+        for part in ["sourcedoc", "12345678", "Theo_doi", "gid", "1874509233", "authkey", "AbCdEf123", "345 678"]:
+            assert part not in text, part
+
+
 @pytest.mark.parametrize("source,expected", [("user", "ready"), ("app", "clarify")])
 def test_recheck_only_repairs_exact_evidence(interview, monkeypatch, source, expected):
     browser, body, report = interview

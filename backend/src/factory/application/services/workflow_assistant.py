@@ -2,6 +2,7 @@
 import re
 from typing import Annotated, Literal
 
+from factory.domain.links import LINK, hide, swap, tidy
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
 
@@ -53,10 +54,23 @@ class Question(Model):
         return self
 
 
+NUMBER = r"\+?\d(?:[\s.-]?\d){7,}"
+
+
 def mask(text: str) -> str:
+    return re.sub(NUMBER, "[number]", _mask_words(text))
+
+
+def _mask_words(text: str) -> str:
     text = re.sub(r"(?i)\b(password|token|secret|api[_ -]?key|mật khẩu)\s*[:=]\s*\S+", "[secret]", text)
-    text = re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[email]", text)
-    return re.sub(r"\+?\d(?:[\s.-]?\d){7,}", "[number]", text)
+    return re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[email]", text)
+
+
+def mask_brief(text: str) -> str:
+    """mask() for the brief a person reviews and Factory stores. A link stays whole, including the digits
+    that pick its sheet, but loses any login or access key. Pass it through hide() before a model reads it."""
+    return re.sub(f"({LINK.pattern})|{NUMBER}", lambda m: m[1] or "[number]",
+                  _mask_words(swap(text, tidy)), flags=re.I)
 
 
 def supplier_view(config: SupplierConfig):
@@ -130,9 +144,9 @@ def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
     messages = session.get("messages", [])
     count = PIP_EXCHANGES * 2
-    history = [{"speaker": row["role"], "message": mask(row["text"][:PIP_REPLY_CHARS])} for row in messages[-count:]]
+    history = [{"speaker": row["role"], "message": hide(mask(row["text"][:PIP_REPLY_CHARS]))} for row in messages[-count:]]
     earlier = messages[:-count]
-    memory = [mask(row["text"][:160]) for row in earlier if row["role"] == "You"]
+    memory = [hide(mask(row["text"][:160])) for row in earlier if row["role"] == "You"]
     if question.mode == "scope":
         workflow = {"policy_library": [{k: p[k] for k in ("code", "title", "en", "owner", "terms")}
                                        for p in LIBRARIES[role]()["policies"]],
@@ -148,7 +162,7 @@ def context(question: Question, role: str, items: dict):
         record = items.get("desk:" + question.desk, {})
         graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
         workflow = {
-            "agent": mask(revision["spec"]["title"]), "goal": mask(revision["request"]),
+            "agent": mask(revision["spec"]["title"]), "goal": hide(mask(revision["request"])),
             "policy": revision.get("policy"),
             "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
             "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}
@@ -164,7 +178,8 @@ def context(question: Question, role: str, items: dict):
             indices = list(range(1, len(canvas.steps) + 1))
             ids = (canvas.ids or [str(i) for i in indices]) if question.proactive else indices
             workflow["visible_canvas"] = {
-                "purpose": mask(canvas.purpose), "source": mask(canvas.source), "output": mask(canvas.output),
+                "purpose": hide(mask(canvas.purpose)), "source": hide(mask(canvas.source)),
+                "output": hide(mask(canvas.output)),
                 "steps": [{"id": i, "label": mask(label)} for i, label in zip(ids, canvas.steps)],
                 "links": [[ids[a - 1], ids[b - 1]] for a, b in canvas.links if max(a, b) <= len(ids)],
             }

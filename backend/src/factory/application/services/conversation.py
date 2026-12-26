@@ -15,6 +15,7 @@ from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, shareable, training_message, validated
 from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
+from factory.domain.links import Links
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
 from factory.domain.workflow import digest
@@ -64,9 +65,9 @@ def program_snapshot(draft):
             "observations": [r["fact"] for r in draft["findings"]["observations"][-8:]]}
 
 
-def context(request: Chat, catalog, draft, job, visible):
+def context(request: Chat, catalog, draft, job, visible, links: Links):
     def clean(value):
-        return training_message(value, catalog)
+        return training_message(links.hide(value), catalog)
 
     view = request.view
     turns = []
@@ -245,7 +246,8 @@ class Conversation:
                     raise Conflict
                 visible = ({"label": "saved_run", "batch": result["batch"], "rows": result["rows"], "saved": True}
                            if result else {"label": "not_run"})
-            data = context(request, catalog, shown_draft, shown_job, visible)
+            links = Links([*(turn.user for turn in request.history), request.message])
+            data = context(request, catalog, shown_draft, shown_job, visible, links)
             if saved:
                 data["workspace"]["canvas_agent"] = {
                     "title": training_message(saved["title"], catalog), "program": saved["spec"]["program"],
@@ -309,7 +311,8 @@ class Conversation:
                                            "I can’t verify that operation. Which data do you want to work with?")
                 if proposed:
                     self.assessments.check(session, request, data, proposed, result, learning, catalog,
-                                           allow_retry=monotonic() - started < 165, selected_plan=selected_plan,
+                                           links=links, allow_retry=monotonic() - started < 165,
+                                           selected_plan=selected_plan,
                                            check_alternative=check_alternative if monotonic() - started < 145 else None)
             with learning.lock:
                 space = learning.current(session)
@@ -326,6 +329,7 @@ class Conversation:
                                           "program": tools.plan["spec"]["program"],
                                           "count": len(tools.plan["preview"]["rows"]),
                                           "replaces": bool(draft or job), "phase": job and job["phase"]}
+            result["reply"] = links.plain(result["reply"])
             return result
 
     def adopt(self, session, ticket):

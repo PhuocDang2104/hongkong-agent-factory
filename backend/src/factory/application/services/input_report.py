@@ -7,6 +7,7 @@ from pydantic import Field
 
 from factory.application.ports.studio import Key, Model, ReportTable
 from factory.application.services.workflow_assistant import mask
+from factory.domain.links import hide
 
 SOURCES = {"imageInput", "textInput"}
 
@@ -32,7 +33,7 @@ def prepare_report(items, body: ReportRequest):
     columns = [mask(f["name"]) for f in version["spec"]["fields"]]
     if not 1 <= len(columns) <= 14 or not body.text.strip():
         return None
-    return {"columns": columns, "purpose": mask(version["request"]), "language": body.lang,
+    return {"columns": columns, "purpose": hide(mask(version["request"])), "language": body.lang,
             "source": mask_source(body.text.strip())}
 
 

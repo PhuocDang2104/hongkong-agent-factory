@@ -13,10 +13,11 @@ export function useMirror(page: string, language: string) {
   const [review, setReview] = useState<Review & { receivedAt: number }>()
   const [status, setStatus] = useState<Status | null>()
   const generation = useRef(0)
-  // Starts anywhere, so reloading the page does not bring back the wording the person has already read.
+  // Only the first one counts. After that the server remembers what this sign-in has read, across reloads.
+  // A multiple of nine keeps three analyses in a row on different voices when it wraps.
   const analyses = useRef<number>(undefined)
   const nextTurn = useCallback(() =>
-    analyses.current = ((analyses.current ?? Math.floor(Math.random() * 100)) + 1) % 100, [])
+    analyses.current = ((analyses.current ?? Math.floor(Math.random() * 99)) + 1) % 99, [])
   const active = !sample && (page === 'Mirror' || (page === 'Assistant' && !!review))
   const refresh = useCallback(async () => {
     const turn = ++generation.current
