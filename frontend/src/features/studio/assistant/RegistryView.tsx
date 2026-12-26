@@ -192,8 +192,11 @@ export function RegistryView({registry, selection, select, query, ...actions}: A
   if (!selection) {
     const featured = query ? hits : hits.filter(x => x.family==='business').slice(0,3)
     if (!featured.length) return null
-    return <section className="pip-skills" aria-label="Pip · Factory">
-      <h3><Pip motion="idle"/>Pip · Factory
+    const title = featured.some(x => x.family === 'approved')
+      ? 'Pip Factory'
+      : t('Quy trình mẫu từ Pip', 'Sample workflows from Pip')
+    return <section className="pip-skills" aria-label={title}>
+      <h3><Pip motion="idle"/>{title}
         <button onClick={() => select({family:featured[0].family})}>{t('Xem tất cả','View all')}<ChevronRight/></button>
       </h3>
       <div className="tool-options pip-featured">{featured.map(({family,item}) =>

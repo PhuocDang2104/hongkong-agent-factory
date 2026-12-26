@@ -125,6 +125,10 @@
   .studio .pip-skills > h3 { margin-top: 20px }
   .studio .pip-task-details .skill-actions button { flex: 1 0 100%; min-height: 41px }
 }
+@container skillspace (max-width: 390px) {
+  .studio .pip-skills > h3 { font-size: clamp(14px,4.4cqi,17px) }
+  .studio .pip-skills > h3 button { padding-left: 0; white-space: nowrap }
+}
 @container skillspace (max-width: 360px) {
   .studio .pip-families button { font-size: 12px }
   .pip-families button small { display: none }

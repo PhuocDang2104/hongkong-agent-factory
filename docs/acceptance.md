@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Tiêu đề quy trình mẫu của Pip · 26/12/2026
+
+- Chromium local với dữ liệu mô phỏng hiển thị “Sample workflows from Pip” và “Quy trình mẫu từ Pip” trên một dòng ở 14 độ rộng từ 320 đến 1440 px. Nút xem tất cả mở danh mục bằng Enter ở cả hai ngôn ngữ. Khi tìm thấy kỹ năng đã duyệt, tiêu đề dùng “Pip Factory”. Xóa truy vấn khôi phục tiêu đề mẫu.
+- ESLint trên `RegistryView.tsx` và `git diff --check` đều đạt. Chưa kiểm tra trên máy chủ vì chưa xác minh được khóa SSH.
+
 ## Tên agent theo dõi nhà cung cấp · 26/12/2026
 
 - Nhãn 3D đổi ngay giữa “Supplier Tracker” và “Theo dõi nhà cung cấp” khi chuyển ngôn ngữ. Chỉ nhãn tiếng Việt của agent mẫu được nới rộng để hiện đủ tên. Thẻ 2D, chú thích khi rê chuột và tên dành cho trình đọc màn hình dùng “Supplier Status Tracker” hoặc “Theo dõi nhà cung cấp”. Tên tự đặt được giữ nguyên.
