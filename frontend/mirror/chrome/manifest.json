@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ATOMS Mirror",
-  "version": "1.1.0",
-  "description": "Records repeated steps with your consent. ATOMS sends a coded summary for AI analysis only when you ask.",
+  "version": "1.2.0",
+  "description": "Records repeated steps with your consent. Links and names stay in Chrome until you ask for a prompt.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnMchLkMBTHRJH5WnKkbcvbRB2Cgx5DcZ63G1W0+9OKB7TJWM/tJjuEjCpv/LXH7fT6LoY3UWTOnn+rh7qVTSnP583PM4qMru4d52IxxYSvSRE/YyKP7+9e3LrVU34Yjz3kGD52C/yUwCop1+6cg4/toDzRglOSjxuWnhEI+lv+QeyhVmg5lNWD3/MSOOTvpqEUrKvrsmXJrM9k3wFaqTYMnpE1Bv1L4elAuDB5QmeaKxcSU90TWcTPMOz2mT3NHvjLvH1Gb9c8NUxOUTdLp1NraXMAJH/qgoV/J1tqUpfM5UyG/qCa/KNO70aN7+hGzK0BQSQORe0FFZ+gIFgueGfwIDAQAB",
   "minimum_chrome_version": "120",
   "incognito": "not_allowed",

@@ -66,13 +66,13 @@ TITLES = {
     "email": [("Gom email về một bảng", "Collect emails in one table"),
               ("Để agent tách email thành từng dòng", "Let an agent split emails into rows")],
     "messages": [("Để agent đọc tin nhắn rồi lập bảng", "Turn messages into a table"),
-                 ("Gom tin nhắn về một bảng", "Gather messages in one table")],
+                 ("Rút tin nhắn thành từng dòng gọn gàng", "Sort messages into tidy rows")],
     "invoice": [("Nhập hóa đơn mà không phải gõ lại", "Log invoices without retyping"),
                 ("Lập bảng từ hóa đơn", "Build a table from invoices")],
     "rows": [("Soạn sẵn dữ liệu bảng tính để bạn dán", "Get spreadsheet rows ready to paste"),
              ("Giúp bạn chuyển dữ liệu bảng tính", "A hand with moving spreadsheet data")],
-    "records": [("Đưa nội dung bạn chép vào một bảng", "Put what you copy into one table"),
-                ("Lập bảng từ phần bạn hay chép", "Build a table from what you keep copying")],
+    "records": [("Sắp phần bạn hay chép cho ngăn nắp", "Tidy up what you keep copying"),
+                ("Đỡ chép tay những đoạn quen thuộc", "Less copying of the same bits")],
     "tracker": [("Một sổ chung để biết hồ sơ tới đâu", "One register that shows where each record stands"),
                 ("Theo dõi hồ sơ ở một chỗ", "Track every record in one place")],
     "wait": [("Kể thêm cho mình về việc này", "Tell me more about this one"),
@@ -86,6 +86,12 @@ REASONS = {
          "Do new {item} always mean you {move} {route}? It came up {count} times, steady enough to try an agent."),
         ("Bớt được phần {move} {route} thì bạn chỉ còn việc xem lại. Trong ca này, phần đó lặp {count} lần.",
          "Without the part where you {move} {route}, only the review is left. That part came up {count} times."),
+        ("Khúc {move} {route} lần nào cũng giống nhau, ca này {count} lượt. Mình thử đỡ bạn khúc đó nhé?",
+         "The stretch where you {move} {route} looks the same every time, {count} rounds so far. Shall I try taking it?"),
+        ("Thử với một mẻ nhỏ trước nhé? {count} lần {move} {route} là đủ để agent làm theo cách của bạn.",
+         "Want to try one small batch first? {count} rounds where you {move} {route} are enough for an agent to follow."),
+        ("Mỗi ngày đỡ một việc lặt vặt cũng nhẹ đầu hơn. Việc {move} {route} đã quay lại {count} lần rồi.",
+         "One small chore less makes the day lighter. The one where you {move} {route} came back {count} times."),
     ],
     "tracker": [
         ("Muốn nhìn một chỗ là biết hồ sơ nào còn dở không? Bạn vừa cập nhật {place} {count} lần theo cùng một kiểu.",
@@ -94,6 +100,8 @@ REASONS = {
          "Every update in {place} followed the same order, {count} times in all. A register saves the searching."),
         ("Hồ sơ trong {place} được sửa {count} lần theo cùng các bước. Một sổ gọn sẽ dễ tìm và dễ đếm hơn.",
          "Records in {place} were edited {count} times with the same steps. A small register is easier to search."),
+        ("Tìm lại một dòng cũ có lâu không? {place} của bạn vừa được cập nhật {count} lần, gom về một sổ thì tra nhanh hơn.",
+         "How long does it take to find an older row? You updated {place} {count} times, and a register makes looking it up easy."),
     ],
     "switch": [
         ("Nếu mấy lần qua lại giữa {a} và {b} là để nhập liệu thì phần đó giao cho agent được. "
@@ -115,10 +123,16 @@ HUMANS = {
         ("Dán nội dung vào, xem từng dòng rồi duyệt.", "Paste the content, check each row and approve."),
         ("Bạn vẫn là người chọn nội dung và chốt bảng cuối cùng.", "You still choose the content and sign off the final table."),
         ("Đối chiếu với bản gốc, thấy đúng mới duyệt.", "Compare it with the original and approve only if it matches."),
+        ("Chưa bấm duyệt thì bảng vẫn chỉ là bản nháp.", "Until you approve, the table is only a draft."),
+        ("Ô nào nguồn không có thì agent để trống cho bạn điền.", "Blank cells are details the source left out. You fill those in."),
+        ("Quyền quyết định cuối vẫn ở bạn, agent không tự gửi đi đâu.", "The final say is yours, and the agent sends nothing by itself."),
+        ("Phần còn lại chỉ là đọc lướt rồi xác nhận.", "What is left is a quick read and a yes or no."),
     ],
     "tracker": [
         ("Số liệu vẫn do bạn nhập, agent giữ sổ và đếm.", "The entries stay yours. The agent keeps the register and the count."),
         ("Nhập từng dòng và xem lại trước khi xuất file.", "Enter each row and review it before you export."),
+        ("Cột nào cần có là do bạn chọn.", "Which columns it holds is up to you."),
+        ("Dòng cũ lúc nào cũng sửa lại được.", "Older rows stay editable at any time."),
     ],
     "wait": [
         ("Cho mình biết đầu vào là gì và bạn cần ra kết quả nào.", "Tell me what goes in and what should come out."),
@@ -132,9 +146,9 @@ def words(text: str) -> list[str]:
 
 
 def alike(one: str, two: str) -> bool:
-    """Two suggestions sound the same if they open alike or share a third of their three-word runs."""
+    """Two suggestions sound the same if they open or close alike, or share a third of their three-word runs."""
     a, b = words(one), words(two)
-    if a[:1] == b[:1]:
+    if a[:1] == b[:1] or a[-2:] == b[-2:]:
         return True
 
     def runs(w):

@@ -1,5 +1,16 @@
 # Nghiệm thu ATOMS
 
+## Prompt viết sẵn từ thao tác Mirror đã ghi · 26/12/2026
+
+- Extension 1.2.0 ghi thêm link trang, tên file, tên sheet, tên cột hoặc ô trong ca. Các tên này nằm trong Chrome của người dùng, không có trong lượt phân tích. Khi người dùng bấm **Tự động hóa việc này**, trình duyệt hỏi extension đúng chuỗi đó rồi viết vào prompt: một lượt làm trọn vẹn theo thứ tự, nguồn, nơi nhận, cột nào sang cột nào và phần còn thiếu để Pip hỏi. Màn đồng ý, các dòng ghi chú và README đã nói rõ phạm vi mới.
+- Excel web để bảng tính trong một khung riêng nên trước đây Mirror không ghi được thao tác nào ở đó. Nay đã ghi được. Kiểm tra bằng extension thật trên trang Excel web thật với file mẫu công khai của Microsoft: có tên file, sheet và cột. Chưa thử dán vào một file Excel web sửa được.
+- Excel web đổi ô tên chậm hơn cú bấm, có lúc quá 0,6 giây, nên lần sao chép ngay sau khi bấm từng bị ghi nhầm sang ô trước đó. Nay Mirror đợi ô tên đổi rồi mới ghi cột. Bỏ bản sửa thì bài thử ra sai cột, có bản sửa thì đúng, trên cả trang giả và trang thật.
+- Gợi ý được viết theo chín giọng, mỗi lượt dùng ba giọng, ba lượt liên tiếp không trùng giọng. Lời viết sẵn không lặp câu mở hay câu kết trong 9.072 lượt so cho mỗi ngôn ngữ. Trước khi sửa, ba lượt thật với GPT-6.2 Sol đều mở câu giống nhau. Chưa đo lại với mô hình thật sau khi sửa.
+- Pip và Factory nhận link trong bản tóm tắt chỉ khi người dùng đã viết link đó trong cuộc trò chuyện. Link khác vẫn bị chặn bằng `PRIVATE_BRIEF`.
+- Giới hạn: Google Sheets và Excel web chỉ cho biết chữ cái của cột, nên prompt dặn Pip hỏi tên tiêu đề. Excel cài trên máy không cho biết file hay cột. Agent chưa tự mở link, người dùng dán nội dung vào.
+- Bản build trên VM với dữ liệu giả: 14 kịch bản Chromium về Mirror và gợi ý đạt, một kịch bản cần dịch vụ Recorder được bỏ qua. Bản sửa cột của Excel web có sau lượt đó. Với bản này, hai kịch bản ghi thao tác và viết prompt đã đạt khi nạp extension từ mã nguồn. 396 bài Vitest đạt trước bản sửa này, 32 bài của Mirror đạt sau đó. TypeScript, ESLint và Ruff đạt. 213 bài hợp đồng của máy chủ đạt, cùng bài mới về link trong bản tóm tắt.
+- Đã gửi prompt mẫu cho Pip trên prod bằng bản máy chủ hiện tại. Pip hỏi đúng điều kiện lọc còn thiếu. Chưa kiểm tra được Pip giữ link và các bước trong bản tóm tắt cuối, vì phần này chỉ có trong nhánh mới.
+
 ## Lựa chọn trả lời khi Pip hỏi thêm · 26/12/2026
 
 - Các câu trả lời gợi ý nằm ngay dưới câu hỏi. Nội dung dài tự xuống dòng. Người dùng có thể bấm cả hàng hoặc nhấn Enter để trả lời. Phần cần làm rõ, liên kết dạy bằng thao tác và nút đọc nằm bên dưới.
@@ -130,7 +141,7 @@
 - **Tự động hóa việc này** điền vào ô **Nhập yêu cầu** một prompt đủ năm phần theo [hợp đồng](../contracts/atomix.md#mirror-suggestions). Prompt chỉ nêu ứng dụng, thao tác và loại ô đã đếm được. Mirror không ghi link, tên file hay tên cột nên các dòng đó ghi rõ là chưa có để Pip hỏi. Ô nhập nhận tối đa 4.000 ký tự.
 - Đã tái hiện ca chép từ sheet này sang sheet khác. Bản trước thêm bốn cột, ảnh và việc lập bảng hồ sơ. Bản này không thêm cột hay loại đầu vào nào. Bài kiểm thử cho ca này hỏng trên bản trước và đạt trên bản này.
 - VM `phuoc-web-vm`, môi trường thử riêng với PostgreSQL và HTTPS. 366 Vitest, ESLint, TypeScript và 12 kịch bản Playwright cho [onboarding](../tests/e2e/mirror-setup.spec.ts) và [gợi ý](../tests/e2e/mirror-insights.spec.ts) đạt, dùng đúng tệp ZIP đang phát hành và trang giả. 50 kiểm thử Mirror ở máy chủ và Ruff đạt trên máy Mac. Kịch bản trang giới thiệu chưa ổn định: hỏng 2 trong 11 lần, ở lần tải đầu sau khi dựng bản thử, vì mở `/#faq` mà trang không cuộn tới mục đó. Lần này không sửa trang giới thiệu, lỗi còn mở.
-- Ngày 26/12 đã thử trên bản công khai bằng dữ liệu giả, bấm nút phân tích 8 lượt. 7 lượt do GPT-6.2 Sol trả lời, 6 lượt có đo thời gian mất 3,2–5,4 giây, 1 lượt dùng quy tắc dự phòng. Không lượt nào thêm cột, ảnh hay loại dữ liệu chưa thấy. Cả 4 lượt tiếng Việt, mô hình chỉ hỏi thêm về việc chép từ chat sang bảng tính nên Trợ lý không hiện gợi ý đó. Đã sửa để việc chép lặp lại vào bảng luôn được gợi ý, chưa thử lại với mô hình thật.
+- Ngày 26/12 đã thử trên bản công khai bằng dữ liệu giả, bấm nút phân tích 8 lượt. 7 lượt do GPT-6.2 Sol trả lời, 6 lượt có đo thời gian mất 3,2–5,4 giây, 1 lượt dùng quy tắc dự phòng. Không lượt nào thêm cột, ảnh hay loại dữ liệu chưa thấy. Cả 4 lượt tiếng Việt, mô hình chỉ hỏi thêm về việc chép từ chat sang bảng tính nên Trợ lý không hiện gợi ý đó. Đã sửa để việc chép lặp lại vào bảng luôn được gợi ý. Thử lại trên bản công khai sau khi cập nhật, 6 lượt đều do GPT-6.2 Sol trả lời và đều hiện gợi ý này, trong đó có 3 lượt tiếng Việt.
 - Bản thử trên VM không có khóa mô hình, chỉ dùng quy tắc dự phòng. Lúc đó bản tóm tắt Pip gửi sang Canvas giới hạn 700 ký tự. Từ 26/12 `main` cho tới 16.000 ký tự, chưa thử lại luồng này với prompt từ Mirror. Agent chưa tự đọc hay ghi Excel, Zalo.
 
 ## Procurement · New Agent, Apify và Canvas · 25/12/2026

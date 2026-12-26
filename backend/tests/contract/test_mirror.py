@@ -51,8 +51,8 @@ def test_opt_in_analysis_is_authenticated_and_does_not_read_workspace(monkeypatc
         assert payload["model"] == model.ROUTES["product_business"]
         assert payload["text"]["format"]["strict"]
         view = json.loads(payload["input"])
-        assert set(view) == {"lang", "steps", "tabs", "errors", "sites", "apps", "signals", "openings"}
-        assert len(set(view["openings"])) == 3
+        assert set(view) == {"lang", "steps", "tabs", "errors", "sites", "apps", "signals", "voices"}
+        assert len({voice["reason"] for voice in view["voices"]}) == 3
         assert view["signals"]["P1"]["fields"] == []
         assert view["signals"]["S1"] == SWITCH | {"choices": ["extract", "wait"]}
         return reply(PICK)
@@ -177,6 +177,21 @@ def test_repeated_model_phrasing_is_replaced(monkeypatch):
     assert analyze(report, model.WorkflowAdvisor())["suggestions"][1]["reason"] == varied["reason"]
 
 
+def test_no_voice_returns_until_all_nine_were_used():
+    views = []
+
+    class Advisor:
+        def mirror(self, view):
+            views.append(view["voices"])
+
+    for turn in range(9):
+        analyze(MirrorRequest(**REPORT | dict(turn=turn)), Advisor())
+    trios = [frozenset(voice["reason"] for voice in trio) for trio in views]
+    assert all(len(trio) == 3 for trio in trios) and len(set(trios)) == 9
+    first = trios[-REPORT["steps"] % 3:][:3]
+    assert len(frozenset.union(*first)) == 9
+
+
 @pytest.mark.parametrize("lang", ["vi", "en"])
 def test_fixed_copy_never_echoes_and_changes_between_analyses(lang):
     kinds = [["mail.copy", "sheet.paste"], ["chat.copy", "crm.paste", "crm.save"], ["invoice.copy", "sheet.paste"],
@@ -200,7 +215,7 @@ def test_brief_lists_every_step_and_marks_what_is_unknown():
     report = MirrorRequest(**dict(REPORT, patterns=[dict(PATTERN, fields=["status", "owner"])]))
     item = analyze(report, None)["suggestions"][0]
     text = item["prompt"]
-    for part in ["lặp lại 3 lần", "trên 2 hồ sơ", "Bước 1. Ở chat, tôi", "Bước 2. Ở bảng tính, tôi dán", "Bước 3. Ở bảng tính, tôi lưu",
+    for part in ["đếm được 3 lần tôi chép dữ liệu từ chat sang bảng tính", "trên 2 hồ sơ", "Bước 1. Ở chat, tôi", "Bước 2. Ở bảng tính, tôi dán", "Bước 3. Ở bảng tính, tôi lưu",
                  "Loại ô tôi chạm tới: trạng thái, người phụ trách.", "Mirror nhận ra Trạng thái, Người phụ trách. Hãy hỏi tôi",
                  "chờ tôi", "Agent chưa tự đọc hay ghi vào link"]:
         assert part in text, part
@@ -243,6 +258,23 @@ def test_suggestion_matches_the_work_that_was_repeated():
     assert offered("crm.copy", "mail.paste")["decision"] == "wait"
     assert options(Pattern(steps=["sheet.copy", "sheet.paste"], count=5, cases=0)) == ["extract"]
     assert "PNG hoặc JPEG" in offered("mail.download", "sheet.import")["prompt"]
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_open_lines_let_the_browser_add_links_without_sending_them_here(lang):
+    item, = analyze(MirrorRequest(**REPORT | dict(lang=lang)), None)["suggestions"]
+    assert set(item["open"]) == {"routine", "source", "target", "columns", "rules", "take", "fill", "hand"}
+    ask = {"vi": ": chưa có, hãy hỏi tôi", "en": ": not given yet, please ask me"}[lang]
+    for key, line in item["open"].items():
+        assert item["prompt"].count(line) == 1, line
+        assert key not in {"source", "target"} or line.endswith(ask) and line.count(": ") == 1
+    for private in [dict(places=[{"link": "https://a.example"}]), dict(context={"moves": []})]:
+        with pytest.raises(ValueError):
+            MirrorRequest(**REPORT | private)
+    # Two applications in front say nothing about the open file. A deferred task has no prompt at all.
+    switch = MirrorRequest(lang=lang, reviewed=True, steps=0, tabs=0, errors=0, sites={}, apps={"excel": 15.0, "zalo": 2.4},
+                           patterns=[], switches=[SWITCH])
+    assert all("open" not in each for each in analyze(switch, None)["suggestions"])
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])

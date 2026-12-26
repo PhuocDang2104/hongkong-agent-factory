@@ -13,8 +13,10 @@ export function useMirror(page: string, language: string) {
   const [review, setReview] = useState<Review & { receivedAt: number }>()
   const [status, setStatus] = useState<Status | null>()
   const generation = useRef(0)
-  const analyses = useRef(0)
-  const nextTurn = useCallback(() => analyses.current++, [])
+  // Starts anywhere, so reloading the page does not bring back the wording the person has already read.
+  const analyses = useRef<number>(undefined)
+  const nextTurn = useCallback(() =>
+    analyses.current = ((analyses.current ?? Math.floor(Math.random() * 100)) + 1) % 100, [])
   const active = !sample && (page === 'Mirror' || (page === 'Assistant' && !!review))
   const refresh = useCallback(async () => {
     const turn = ++generation.current

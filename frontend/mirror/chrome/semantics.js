@@ -1,5 +1,6 @@
 // Runs only inside the extension's isolated world. Maps a control to a fixed kind of screen and
 // field. The short heading is returned to the observer in this tab, which only looks for a case number.
+// The name of the column or field goes to the worker, which cleans it and keeps it on this device, see places.js.
 ;(() => {
   const normalize = (s) =>
     (s || '')
@@ -44,6 +45,32 @@
       return ''
     return node.innerText?.trim().slice(0, 180) || ''
   }
+  // A label often wraps its own field. Read the words around the field, never what is in it.
+  function caption(label) {
+    const field = 'input,textarea,select,[contenteditable],[role=textbox]'
+    return text(label) || [...label?.childNodes ?? []].filter((n) => !n.matches?.(field) && !n.querySelector?.(field))
+      .map((n) => n.textContent).join(' ').trim().slice(0, 180)
+  }
+  // Google Sheets and Excel draw their cells, so the name box is the only place that says which column is in use.
+  globalThis.mirrorControls = 'button,[role=button],[role=menuitem],[role=tab],a'
+  const area = () => document.querySelector('#t-name-box,#FormulaBar-NameBox-input')?.value ?? ''
+  // Excel announces a sheet as "Worksheet Sales", in the language of its menus. Ribbon tabs repeat their own text.
+  const sheet = () => document.querySelector('.docs-sheet-active-tab .docs-sheet-tab-name')?.textContent
+    ?? [...document.querySelectorAll('[role=tab][aria-selected=true]')].find((tab) => {
+      const name = tab.textContent.trim(), label = tab.getAttribute('aria-label') ?? ''
+      return area() && name && label !== name && label.includes(name)
+    })?.textContent ?? ''
+  function spot(el, label) {
+    if (area()) return area()
+    const cell = el?.closest?.('td,[role=gridcell]')
+    if (cell) {
+      const table = cell.closest('table,[role=grid]'), at = cell.getAttribute('aria-colindex')
+      return text(at ? table?.querySelector(`[role=columnheader][aria-colindex="${CSS.escape(at)}"]`)
+        : [...table?.querySelector('tr')?.cells ?? []].filter(c => c.tagName === 'TH')[cell.cellIndex])
+    }
+    return el?.matches?.('input,textarea,select,[role=textbox],[role=combobox]') || el?.isContentEditable ? label : ''
+  }
+  globalThis.mirrorArea = area
   globalThis.mirrorSemantics = (el, service) => {
     const heading = text(document.querySelector('main h1,h1,[role=heading][aria-level="1"]'))
     const title = normalize(heading + ' ' + document.title)
@@ -55,15 +82,16 @@
       return null
     let label =
       el?.getAttribute?.('aria-label') ||
-      text(el?.labels?.[0]) ||
+      caption(el?.labels?.[0]) ||
       el?.getAttribute?.('placeholder') ||
       ''
+    const name = spot(el, label)
     label = normalize(label)
     if (
       /\b(password|secret|api key|passcode|mat khau|otp|cvv|so the|verification code)\b/.test(label)
     )
       return null
-    const grid = !!el?.closest?.('[role=gridcell],td,[role=grid]')
+    const grid = !!el?.closest?.('[role=gridcell],td,[role=grid]') || (!!area() && !el?.closest?.(globalThis.mirrorControls))
     const scene =
       sceneHints.find(([, r]) => r.test(title))?.[0] ||
       (service === 'issue'
@@ -90,6 +118,6 @@
                 ? 'prompt'
                 : 'body'
               : 'none')
-    return { context: scene + '.' + field, heading }
+    return { context: scene + '.' + field, heading, spot: name, sheet: sheet() }
   }
 })()
