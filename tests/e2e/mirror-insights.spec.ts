@@ -362,6 +362,33 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   await expect(page.locator('.conversation')).not.toContainText(suggestion.prompt)
 })
 
+test('A brief with whole links reaches Factory unchanged and fits the page', async ({ page }) => {
+  await signIn(page)
+  const book = 'https://docs.google.com/spreadsheets/d/1TargetFile/edit#gid=1874509233'
+  const word = 'https://contoso.sharepoint.com/:w:/r/sites/Finance/_layouts/15/Doc.aspx?sourcedoc=%7B12345678-90AB-4CDE-8F01-23456789ABCD%7D&file=Theo%20doi.docx&action=default'
+  const brief = `Read the waiting invoices in ${word}\nPrepare rows for ${book}.`
+  await page.route('**/api/pa/learn/chat', route => route.fulfill({ json: { reply: 'Review your brief.', tools: [], memory: null,
+    proposal: null, assessment: assessedBrief(), discovery: { stage: 'ready', brief, choices: [] } } }))
+  const builds = await stubPipBuild(page)
+  await page.goto('/?view=pa&lang=en')
+  await page.locator('.sol-compose textarea').fill(brief)
+  await control(page, 'Send').press('Enter')
+  const editor = page.getByLabel('Agent brief', { exact: true })
+  await expect(editor).toHaveValue(brief)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await page.locator('.pa-continue').scrollIntoViewIfNeeded()
+  await expect(page.locator('.pa-continue')).toBeInViewport({ ratio: 1 })
+  await shot(page, 'mirror-links-mobile')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('.pa-continue').press('Enter')
+  await page.waitForURL(/view=canvas.*project=/, { waitUntil: 'commit' })
+  await expect(page.locator('.conversation')).toContainText(book, { timeout: 30000 })
+  expect(builds).toEqual([brief])
+  expect(decodeURIComponent(page.url())).not.toContain('1874509233')
+  await shot(page, 'mirror-links-canvas')
+})
+
 test('Mirror supports 1.0.0 and discards suggestions when the person deletes the session', async ({ page }) => {
   await signIn(page)
   await extension(page, true)
@@ -388,6 +415,28 @@ test('Mirror supports 1.0.0 and discards suggestions when the person deletes the
 })
 
 // Explicit opt-in only. The default suite never invokes a real model.
+test('Mirror words the same tasks differently after each reload @integration', async ({ page }) => {
+  const source = process.env.MIRROR_CHECK
+  test.skip(source !== 'rules' && source !== 'ai')
+  test.setTimeout(100000)
+  await signIn(page)
+  const rounds: Record<string, string>[][] = []
+  for (let round = 0; round < 3; round++) {
+    await page.goto('/?view=mirror&lang=vi')
+    await button(page, 'Xem dữ liệu mẫu').click()
+    const pending = page.waitForResponse(r => r.url().endsWith('/api/v1/studio/mirror'), { timeout: 45000 })
+    await button(page, 'Phân tích bằng AI').click()
+    const data = await (await pending).json()
+    expect(data.source).toBe(source)
+    console.log('VOICE', round, JSON.stringify(data.suggestions.map((s: Record<string, string>) => [s.title, s.reason, s.human]), null, 1))
+    rounds.push(data.suggestions)
+  }
+  for (const key of ['title', 'reason', 'human']) {
+    const lines = rounds.flat().map(item => item[key])
+    expect(new Set(lines).size, key).toBe(lines.length)
+  }
+})
+
 test('Mirror sample reaches the authenticated Studio API @integration', async ({ page }) => {
   const source = process.env.MIRROR_CHECK
   test.skip(source !== 'rules' && source !== 'ai')

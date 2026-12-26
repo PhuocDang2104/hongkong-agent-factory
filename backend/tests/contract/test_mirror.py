@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from factory.adapters.models import workflow_assistant as model
 from factory.application.ports.studio import Expired
-from factory.application.services.mirror import LIMITS, MirrorRequest, Pattern, analyze, options
-from factory.application.services.mirror_copy import COLUMNS, alike
+from factory.application.services.mirror import LIMITS, MirrorRequest, Pattern, Wording, analyze, options
+from factory.application.services.mirror_copy import COLUMNS, WORN, alike, repeats
 from factory.application.services.workflow_assistant import BRIEF, Question
 from factory.domain.conversation import MESSAGE
 from factory.entrypoints.atomix import app
@@ -177,19 +177,96 @@ def test_repeated_model_phrasing_is_replaced(monkeypatch):
     assert analyze(report, model.WorkflowAdvisor())["suggestions"][1]["reason"] == varied["reason"]
 
 
-def test_no_voice_returns_until_all_nine_were_used():
+def test_any_three_analyses_in_a_row_use_all_nine_voices():
     views = []
 
     class Advisor:
         def mirror(self, view):
             views.append(view["voices"])
 
-    for turn in range(9):
-        analyze(MirrorRequest(**REPORT | dict(turn=turn)), Advisor())
-    trios = [frozenset(voice["reason"] for voice in trio) for trio in views]
-    assert all(len(trio) == 3 for trio in trios) and len(set(trios)) == 9
-    first = trios[-REPORT["steps"] % 3:][:3]
-    assert len(frozenset.union(*first)) == 9
+    # The browser wraps after 98. The session grows in between, which must not matter.
+    for i, turn in enumerate([*range(90, 99), *range(9)]):
+        extra = dict(steps=12 + 2 * i, sites={"chat": 4, "sheet": 8 + 2 * i})
+        analyze(MirrorRequest(**REPORT | extra | dict(turn=turn)), Advisor())
+    trios = [[voice["reason"] for voice in trio] for trio in views]
+    for i in range(len(trios) - 2):
+        assert len({voice for trio in trios[i:i + 3] for voice in trio}) == 9, i
+    # The task that ranks first hears each voice once before any comes back.
+    assert len({trio[0] for trio in trios[:9]}) == 9
+
+
+def test_reloading_the_page_does_not_bring_the_same_lines_back(monkeypatch):
+    """Three rounds on production repeated a title, a question and the closing words after each reload."""
+    views = []
+
+    def respond(payload):
+        views.append(json.loads(payload["input"]))
+        return reply(PICK)
+
+    monkeypatch.setattr(model, "_response", respond)
+    wording, advisor = Wording(), model.WorkflowAdvisor()
+    # A reloaded page starts from a random turn. Here it even lands on the same one.
+    rounds = [wording.analyze("me", MirrorRequest(**REPORT | dict(turn=7)), advisor) for _ in range(4)]
+    assert rounds[0]["suggestions"][0]["reason"] == FILLED
+    for key in LIMITS:
+        lines = [spoken(result, key)[0] for result in rounds]
+        assert not any(repeats(a, b) for a, b in permutations(lines, 2)), lines
+    assert "earlier" not in views[0]
+    assert [len(view["earlier"]) for view in views[1:]] == [1, 2, 3]
+    assert views[1]["earlier"] == [{key: PICK[key] for key in LIMITS}]
+    assert not re.search(r"\d", json.dumps(views[3]["earlier"], ensure_ascii=False))
+    starts = [view["voices"][0]["reason"] for view in views]
+    assert len(set(starts)) == 4
+
+    # Someone else on the same demo account starts clean.
+    wording.analyze("another sign-in", MirrorRequest(**REPORT), advisor)
+    assert "earlier" not in views[-1]
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_fixed_copy_reads_differently_for_three_reloads(lang):
+    """Without a model the same three tasks still get new lines each time, and none of the worn phrases."""
+    kinds = {"chat.copy": "chat", "invoice.copy": "invoice", "web.search": "web", "sheet.copy": "sheet", "crm.edit": "crm"}
+    for trio in permutations(kinds, 3):
+        patterns = [dict(steps=[step, "web.open" if step == "web.search" else step.replace(".copy", ".save") if step == "crm.edit"
+                                else "sheet.paste"], count=5 + i, cases=0) for i, step in enumerate(trio)]
+        sites = {kinds[step]: 200 for step in trio} | {"sheet": 200, "web": 200}
+        body = MirrorRequest(lang=lang, reviewed=True, steps=sum(sites.values()), tabs=3, errors=0, sites=sites, apps={},
+                             patterns=patterns, switches=[], turn=5)
+        wording = Wording()
+        rounds = [wording.analyze("me", body, None)["suggestions"] for _ in range(3)]
+        for key in LIMITS:
+            lines = [re.sub(r"\d+", "", item[key]) for result in rounds for item in result]
+            assert len(set(lines)) == len(lines), (trio, lines)
+            assert not any(phrase in line.casefold() for phrase in WORN for line in lines)
+
+
+def test_wording_memory_is_small_and_expires(monkeypatch):
+    from factory.application.services import mirror
+
+    now = [0.0]
+    monkeypatch.setattr(mirror, "monotonic", lambda: now[0])
+    wording = Wording(hours=1, analyses=2, people=3)
+    for key in "abcd":
+        for _ in range(4):
+            wording.analyze(key, MirrorRequest(**REPORT), None)
+    assert list(wording.records) == ["b", "c", "d"]
+    assert all(len(read) == 2 for _, _, read in wording.records.values())
+    now[0] = 3601
+    wording.analyze("e", MirrorRequest(**REPORT), None)
+    assert list(wording.records) == ["e"]
+    empty = MirrorRequest(**REPORT | dict(patterns=[], switches=[]))
+    assert wording.analyze("f", empty, None)["suggestions"] == [] and "f" not in wording.records
+
+
+@pytest.mark.parametrize("one,two,same", [
+    ("Dòng nào lệch thì bạn sửa, quyết định vẫn thuộc về bạn.", "Chọn đoạn chat xong, phần chốt vẫn thuộc về bạn.", True),
+    ("Lúc chốt bảng, bạn vẫn xem từng dòng.", "Trước khi lưu thì bạn vẫn so lại với bản gốc.", True),
+    ("Bạn hay lấy trạng thái từ chat à?", "Bạn mở Zalo rồi quay lại Excel suốt sáng nay.", False),
+    ("Gom thông tin hóa đơn vào bảng tính", "Gom thông tin hóa đơn vào bảng tính", True),
+])
+def test_what_counts_as_the_same_line_on_another_day(one, two, same):
+    assert repeats(one, two) is repeats(two, one) is same
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])

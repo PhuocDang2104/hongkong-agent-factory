@@ -1,12 +1,16 @@
 """Read-only advice from anonymous counts. Model output can never become a Factory command."""
 
+import re
+from collections import OrderedDict
+from threading import Lock
+from time import monotonic
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
 from factory.application.ports.studio import MirrorAdvisor, Model
 from factory.application.services.mirror_copy import (
-    COLUMNS, FIELD_NAMES, HUMANS, ITEMS, NAMES, PLACES, REASONS, STEPS, TITLES, alike, fresh,
+    COLUMNS, FIELD_NAMES, HUMANS, ITEMS, NAMES, PLACES, REASONS, STEPS, TITLES, alike, fresh, repeats,
 )
 
 # Match frontend/mirror/chrome/vocabulary.js. Validate both keys and values at the trust boundary.
@@ -43,7 +47,7 @@ class MirrorRequest(Model):
     apps: dict[str, Minutes] = Field(max_length=len(APPS))
     patterns: list[Pattern] = Field(max_length=6)
     switches: list[Switch] = Field(max_length=5)
-    # Different for every analysis on a page. Only varies the wording.
+    # Only varies the wording, and only until the server has its own count for this sign-in.
     turn: int = Field(default=0, ge=0, le=99)
 
     @model_validator(mode="after")
@@ -70,11 +74,10 @@ class MirrorRequest(Model):
 
 EMAIL = {"mail", "mailapp", "outlook"}
 MESSAGING = EMAIL | {"chat", "zalo", "teams", "slack", "telegram"}
-# How a suggestion is told. The model gets one per suggestion, so no two in a session share a shape,
-# and the next two analyses use the others.
+# How a suggestion is told. The model gets three per analysis, and any three analyses in a row use all nine.
 VOICES = [
     ("Set the scene: the moment it happens. Put the count in the middle.", "Start with the verb for what they check."),
-    ("Ask one short question about the habit. Give the count as why you ask.", "Start with the thing that stays theirs."),
+    ("Ask one short question about the habit, then state the count as a plain fact.", "Start with the thing they pick or look over."),
     ("Start with the count itself, then what it adds up to.", "Start with a condition, such as a row that looks off."),
     ("Start with the two places and what travels between them. No question.", "Start with a time, such as just before it is final."),
     ("Start with what they would no longer do. Mention the count last.", "Start with 'only' (chỉ) and the one decision left to them."),
@@ -132,7 +135,12 @@ def route(signal) -> tuple[str, str]:
     return source, target
 
 
-def suggestion(signal, ref, action, lang, said, turn=0, written=None):
+def pattern(text: str) -> str:
+    """The wording without its count, to compare and to remember."""
+    return re.sub(r"\d+", "{count}", text)
+
+
+def suggestion(signal, ref, action, lang, said, turn=0, written=None, earlier=()):
     """Friendly text from the model where it passed the checks, otherwise from the fixed copy."""
     pick = 0 if lang == "vi" else 1
     kind = job(signal, action)
@@ -150,10 +158,11 @@ def suggestion(signal, ref, action, lang, said, turn=0, written=None):
     copy = {"title": TITLES[kind], "reason": REASONS[voice], "human": HUMANS[action]}
     item = {"evidence": [ref], "action": action, "decision": "wait" if action == "wait" else "create"}
     for part, candidates in copy.items():
-        text = (written or {}).get(part, "").replace("{count}", str(signal.count))
-        if not text or any(alike(text, old) for old in said[part]):
-            text = fresh([row[pick].format(**facts) for row in candidates], said[part], turn)
-        item[part] = text
+        text = (written or {}).get(part, "")
+        before = [past[part] for past in earlier]
+        if not text or any(alike(text, old) for old in said[part]) or any(repeats(text, old) for old in before):
+            text = fresh([row[pick].format(**facts | {"count": "{count}"}) for row in candidates], said[part], turn, before)
+        item[part] = text.replace("{count}", str(signal.count))
     item["prompt"], known = ("", {}) if action == "wait" else brief(signal, action, kind, lang)
     return item | ({"open": known} if known else {})
 
@@ -304,17 +313,43 @@ def written(pick: dict) -> dict | None:
     return parts
 
 
-def analyze(body: MirrorRequest, advisor: MirrorAdvisor | None):
+class Wording:
+    """What each sign-in read in its last few analyses, so reloading the page does not bring the same lines back.
+
+    Holds only our own sentences with the counts taken out. They stay in this process and expire."""
+
+    def __init__(self, hours=12, analyses=3, people=256):
+        self.seconds, self.analyses, self.people = hours * 3600, analyses, people
+        self.lock, self.records = Lock(), OrderedDict()
+
+    def analyze(self, key: str, body: MirrorRequest, advisor: MirrorAdvisor | None):
+        now = monotonic()
+        with self.lock:
+            while self.records and next(iter(self.records.values()))[0] <= now:
+                self.records.popitem(last=False)
+            _, turn, read = self.records.get(key, (0, body.turn, []))
+        result = analyze(body.model_copy(update={"turn": turn}), advisor, [item for past in read for item in past])
+        if new := [{part: pattern(item[part]) for part in LIMITS} for item in result["suggestions"]]:
+            with self.lock:
+                self.records.pop(key, None)
+                self.records[key] = now + self.seconds, turn + 1, [new, *read][:self.analyses]
+                while len(self.records) > self.people:
+                    self.records.popitem(last=False)
+        return result
+
+
+def analyze(body: MirrorRequest, advisor: MirrorAdvisor | None, earlier: list[dict] = ()):
+    """`earlier` holds the wording of recent analyses, newest first."""
     signals = {f"P{i}": p for i, p in enumerate(body.patterns, 1)}
     signals.update({f"S{i}": s for i, s in enumerate(body.switches, 1)})
     choices = {ref: options(signal) for ref, signal in signals.items()}
-    # Different sessions and repeated analyses start from a different voice.
-    turn = body.turn + body.steps
+    turn = body.turn
     view = body.model_dump(exclude={"reviewed", "patterns", "switches", "turn"})
-    # Nine voices, three at a time. After every three analyses they are also combined differently.
-    stride = 1 + 3 * (turn // 3 % 3)
-    voices = [VOICES[(turn * 3 + i * stride) % len(VOICES)] for i in range(3)]
+    # Nine voices, three at a time. After all nine they are dealt to the suggestions in another order.
+    voices = [VOICES[turn % 3 * 3 + (i + turn // 3) % 3] for i in range(3)]
     view["voices"] = [{"reason": reason, "human": human} for reason, human in voices]
+    if earlier:
+        view["earlier"] = list(earlier)
     view["signals"] = {ref: signal.model_dump() | {"choices": choices[ref]} for ref, signal in signals.items()}
     result = advisor.mirror(view) if advisor and signals else None
     suggestions, jobs = [], set()
@@ -327,9 +362,9 @@ def analyze(body: MirrorRequest, advisor: MirrorAdvisor | None):
         if kind in jobs:
             return
         jobs.add(kind)
-        item = suggestion(signals[ref], ref, action, body.lang, said, turn + len(suggestions), text)
+        item = suggestion(signals[ref], ref, action, body.lang, said, turn + len(suggestions), text, earlier)
         for key in LIMITS:
-            said[key].append(item[key])
+            said[key].append(pattern(item[key]))
         suggestions.append(item)
 
     if result:

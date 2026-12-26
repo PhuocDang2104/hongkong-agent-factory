@@ -7,6 +7,7 @@ from time import monotonic
 from uuid import uuid4
 
 from factory.application.ports.conversation import RequirementAssessor
+from factory.domain.projects import BRIEF_LIMIT
 from factory.domain.requirements import Audit, Evaluation, evaluate
 from factory.domain.sheets import ensure
 from factory.domain.workflow import digest
@@ -14,7 +15,7 @@ from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
 from .feasibility import check_feasibility, policy
 from .teaching import shareable, training_message
-from .workflow_assistant import mask
+from .workflow_assistant import mask, mask_brief
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,7 @@ class Assessments:
                         return selected[1]
                     break
 
-    def check(self, session, body, data, proposed, result, learning, catalog, *, allow_retry=True,
+    def check(self, session, body, data, proposed, result, learning, catalog, *, links, allow_retry=True,
               check_alternative=None, selected_plan=None):
         if selected_plan:
             proposed = dict(stage="ready", brief=data["selected_scope"], choices=[])
@@ -107,13 +108,18 @@ class Assessments:
             discovery, question, offers = check_feasibility(
                 report, discovery, question, facts, data, catalog, vi, check_alternative)
             for field in facts["decisions"].values():
-                field["detail"] = training_message(field["detail"], catalog)
+                field["detail"] = links.plain(training_message(field["detail"], catalog))
             for value in (discovery["brief"], *discovery["choices"]):
                 ensure(shareable(value, catalog, evidence["user"]), "PRIVATE_BRIEF")
             if discovery["stage"] == "ready":
-                brief = discovery["brief"] = mask(discovery["brief"])
+                # The model only read short links. The person gets back, and approves, the ones they wrote.
+                scope = discovery["brief"]
+                brief = mask_brief(links.restore(scope)).strip()
+                if len(brief) > BRIEF_LIMIT:
+                    brief = mask_brief(links.plain(scope)).strip()
+                discovery["brief"] = brief
                 effect = report.feasibility.interaction
-                if selected_plan and brief == data.get("selected_scope"):
+                if selected_plan and mask(scope) == data.get("selected_scope"):
                     checked = selected_plan
                 elif check_alternative:
                     checked = check_alternative(brief, catalog, effect) if effect in INTERACTIVE else (
@@ -153,6 +159,7 @@ class Assessments:
             result["reply"] = (training_message(report.question, catalog)
                                if report.question and audit.intent == "dialogue" else
                                "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
+        discovery["choices"] = [links.plain(choice) for choice in discovery["choices"]]
         result["discovery"] = discovery if report.creating else None
         token = str(uuid4())
         with self.lock:

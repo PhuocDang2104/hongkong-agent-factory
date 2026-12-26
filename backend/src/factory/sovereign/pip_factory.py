@@ -8,6 +8,7 @@ from langgraph.runtime import Runtime
 
 from factory.domain.conversation import Chat
 from factory.domain.automation import Device
+from factory.domain.links import hide
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.studio_dag import compile_plan, library_index
@@ -74,8 +75,9 @@ def make_pip(advisor, factory, conversation, automation=None):
         # The caller has already checked the assessment. Keep raw rows outside graph state.
         capabilities = factory.capabilities(ctx["session"], ctx["catalog"], request["input_reports"], ctx["extensions"])
         library = library_index(request["recipes"])
-        knowledge = retrieve(request["brief"], ctx["catalog"], request["input_reports"], library, request["language"])
-        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(request["brief"]),
+        goal = hide(request["brief"])
+        knowledge = retrieve(goal, ctx["catalog"], request["input_reports"], library, request["language"])
+        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal),
                 "attempt": 0, "deadline": monotonic() + (45 if ctx.get("check_only") else 150)}
 
     def view(state):
@@ -83,12 +85,12 @@ def make_pip(advisor, factory, conversation, automation=None):
         # Keep the matching rules local. Only skill names and operation vocabulary reach the planner.
         library = {key: [row["op"] for row in value["steps"]]
                    for key, value in state["knowledge"]["library"].items()}
-        return {key: request[key] for key in ("brief", "language")} | state["capabilities"] | {
+        return {"brief": hide(request["brief"]), "language": request["language"]} | state["capabilities"] | {
             "knowledge": state["knowledge"] | {"library": library}, "reasoning": state["reasoning"]}
 
     def execution_context(state, ctx):
         request = state["request"]
-        return {"goal": request["brief"], "effect": request["effect"], "language": request["language"],
+        return {"goal": hide(request["brief"]), "effect": request["effect"], "language": request["language"],
                 "registry": automation.catalog(ctx["session"], ctx["catalog"], ctx["device"])}
 
     def plan(state, runtime: Runtime[ChatContext]):
