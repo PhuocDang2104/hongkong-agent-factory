@@ -1,4 +1,5 @@
 // Evidence identifiers cross independent branches. Never pair sorted rows by array position.
+import { localTenderSource } from './origins'
 import { previewVnpt } from './vnptSkills'
 
 export const platforms = {board:'Tender board', x:'X', facebook:'Facebook', linkedin:'LinkedIn', social:'X + Facebook + LinkedIn'}
@@ -16,16 +17,16 @@ export type Recording = {reference:string; topic:string; transcript:string; play
 export const recordingLines = (rows:Recording[]) => rows.map(r =>
   [r.reference,r.topic,r.playable?'wav':'text',r.transcript].join(' | '))
 const call = /^(SR-\d{3}) \| ([^|]+) \| (wav|text) \| (.+)$/
-const post = /^(X|Facebook|LinkedIn) \| ([A-Z]{2,5}-\d{3}) \| ([^|]+) \| ([^|]+) \| (?:https:\/\/atoms-vnpt\.duckdns\.org)?(\/tenders\.html#post-\d{1,3})$/
+const post = /^(X|Facebook|LinkedIn) \| ([A-Z]{2,5}-\d{3}) \| ([^|]+) \| ([^|]+) \| (\/tenders\.html#post-\d{1,3})$/
 // Stable identity across branches. Conflicting evidence must never be ranked by last-write wins.
 export function verifiedRows(rows:string[], calls:boolean){
   const seen=new Map<string,string>()
   for(const row of rows){
-    const match=(calls?call:post).exec(row)
+    const canonical=calls?row:localTenderSource(row)
+    const match=(calls?call:post).exec(canonical)
     if(!match || !match[4].trim() || !match[calls?2:3].trim())
       throw Error(calls?'Invalid call transcript or reference.':'Invalid supplier post or source link.')
     const key=match[calls?1:5]
-    const canonical=calls?row:row.replace('https://atoms-vnpt.duckdns.org/tenders.html#','/tenders.html#')
     if(seen.has(key)&&seen.get(key)!==canonical)throw Error('Conflicting evidence for '+key)
     seen.set(key,canonical)
   }
@@ -40,7 +41,7 @@ export function transcribe(ids:string[], recordings:string[]) {
 // Pass only the spoken words or post body into each VNPT preview. Reattach keys afterwards.
 export function annotate(kind:'documentSummary'|'conversationSummary'|'sentiment',rows:string[]) {
   return rows.map(row=>{
-    const p=post.exec(row), c=call.exec(row)
+    const p=post.exec(localTenderSource(row)), c=call.exec(row)
     if(!p && !c) throw Error('Connect a supplier post feed or SmartVoice transcript.')
     const body = p ? p[4] : c![4]
     const [line] = previewVnpt(kind,[body],'')
@@ -115,7 +116,7 @@ export function rankRows(rows:string[], calls:boolean, verified?:string[]) {
   const suppliers=new Map<string,SupplierRank>()
   const clips=new Map<string,CallRank>()
   for (const row of new Set(rows)) {
-    const p=post.exec(row), c=/^Checks \| (SR-\d{3}) \| [01]{4} \| ([^|]+) \| (wav|text)$/.exec(row)
+    const p=post.exec(localTenderSource(row)), c=/^Checks \| (SR-\d{3}) \| [01]{4} \| ([^|]+) \| (wav|text)$/.exec(row)
     if (!calls && p) {
       const [,platform,reference,name,,path]=p
       const item:SupplierRank=suppliers.get(name)??{type:'supplier',name,mentions:[],score:0}

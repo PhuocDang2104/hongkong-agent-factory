@@ -4,15 +4,15 @@
 
 | Thời gian | Thao tác | Điểm cần nói rõ |
 | --- | --- | --- |
-| 0–15 giây | Mở [Sovereignty](https://atoms-vnpt.duckdns.org/#sovereignty) | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
-| 15–35 giây | Mở [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), mở VNPT → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
+| 0–15 giây | Mở Sovereignty | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
+| 15–35 giây | Mở Skills/Tools, mở VNPT → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
 | 35–55 giây | Chọn **Use in Query**, nhập `Build a support ticket tracker` | Trong lúc dựng, xem tiến độ theo nhóm. Trợ lý chính giữ lịch sử cá nhân riêng. |
 | 55–80 giây | Đóng Query, chọn nút Reply, xem kênh và sửa nội dung, chạy **Test workflow** | Kiểm tra kết quả từng bước. Bản thử dừng ở nháp, không gửi tin ra ngoài. |
 | 80–90 giây | Mở **Archive → Activity** | Đối chiếu đúng phiên và phiên bản. Giới thiệu lựa chọn VPC nội bộ hoặc gói cài tại chỗ. |
 
 ## Các kịch bản mở rộng
 
-Mở [VNPT Tower](https://atoms-vnpt.duckdns.org/?view=building) trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
+Mở VNPT Tower trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
 
 ## Industry Radar · Mở workflow từ bàn 01
 

@@ -14,7 +14,7 @@ check='set -eu; cd /srv/ai-factory; test "$(hostname)" = vm-vnpt-web; test "$(st
 if [[ "$action" == edge-info ]]; then
  "${remote[@]}" "$check; bash -se" <<'READ'
 echo 'ATOMIX DNS'
-getent ahostsv4 atomix-factory.duckdns.org | awk '$2 == "STREAM" { print $1 }' || true
+getent ahostsv4 "$(cat atomix/hostname)" | awk '$2 == "STREAM" { print $1 }' || true
 echo 'Minute Caddy'
 docker inspect -f '{{.Name}} {{.State.Status}} {{if index .NetworkSettings.Networks "caddy"}}edge-connected{{end}}' minute_caddy
 docker network inspect -f '{{.Name}} {{.Driver}}' caddy
@@ -27,7 +27,7 @@ def capture(*a,data=None):
  p=sp.run(exec_cmd+list(a),input=data,capture_output=True)
  if p.returncode: raise SystemExit('Minute adapter or admin check unavailable')
  return p.stdout
-print('site already present', b'atomix-factory.duckdns.org' in conf)
+print('site already present', pathlib.Path('atomix/hostname').read_bytes().strip() in conf)
 print('file bind aligned', capture('cat','/etc/caddy/Caddyfile')==conf)
 file_cfg=json.loads(capture('caddy','adapt','--config','-','--adapter','caddyfile',data=conf))
 running=json.loads(capture('wget','-qO-','http://127.0.0.1:2019/config/'))

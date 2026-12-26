@@ -6,7 +6,9 @@ Máy dùng chung vm-vnpt-web qua alias my-cloud có host key đã lưu. Ubuntu 2
 
 ## ATOMIX
 
-[Văn phòng công khai](https://atomix-factory.duckdns.org) dùng giao diện tiếng Anh và [API đọc dữ liệu mô phỏng](../../contracts/atomix.md). Người dùng có thể xem các phòng, công việc và sản phẩm mẫu. Web, API và PostgreSQL chạy trong dự án riêng theo SHA, tách khỏi console QA có đăng nhập. Các phiên bản có volume riêng. Dùng lệnh dưới đây từ Git Bash, trên commit cần phát hành. Dừng nếu một bước báo lỗi.
+Tài liệu lưu trữ dùng tên miền từ tệp riêng `atomix/hostname` trên máy cũ. Không đưa giá trị thật vào mã nguồn.
+
+Văn phòng công khai dùng giao diện tiếng Anh và [API đọc dữ liệu mô phỏng](../../contracts/atomix.md). Người dùng có thể xem các phòng, công việc và sản phẩm mẫu. Web, API và PostgreSQL chạy trong dự án riêng theo SHA, tách khỏi console QA có đăng nhập. Các phiên bản có volume riêng. Dùng lệnh dưới đây từ Git Bash, trên commit cần phát hành. Dừng nếu một bước báo lỗi.
 
 ```bash
 bash scripts/vnpt-remote preflight

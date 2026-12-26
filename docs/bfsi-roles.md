@@ -1,6 +1,6 @@
 # ATOMS · Ba vị trí nghiệp vụ ACB
 
-[Hồ sơ mua sắm](https://atoms-vnpt.duckdns.org/login?lang=vi&role=procurement) · [Vận hành ATM](https://atoms-vnpt.duckdns.org/login?lang=vi&role=atm) · [Giám sát tuân thủ](https://atoms-vnpt.duckdns.org/login?lang=vi&role=compliance) · [Nghiệm thu](acceptance.md) · [Vận hành CI/CD](runbooks/gcp.md)
+Hồ sơ mua sắm · Vận hành ATM · Giám sát tuân thủ · [Nghiệm thu](acceptance.md) · [Vận hành CI/CD](runbooks/gcp.md)
 
 ## Cách trình diễn
 
@@ -48,7 +48,7 @@ Nguồn gồm 12 máy, 36 bảng cân quỹ cuối ngày, 120 giao dịch mẫu 
 | Khó | Withdrawal disputes | TS-15 kết hợp phiếu mở, ngày làm việc, chứng từ và GD-14. Ưu tiên 6/12 phiếu. Loại phiếu đã đóng |
 | Khó | Tạo agent dự báo tiếp quỹ ATM | TQ-16 lấy hai lần mức chi trung bình ba ngày, làm tròn lên. TMN-01 và TMN-02 dự kiến thiếu 6 và 7 triệu VND. Tách bốn máy có số dư chưa xác minh, sáu máy đủ quỹ |
 
-**Ca trình diễn**. Hỏi trợ lý “Vì sao TX-008 cần kiểm tra?”. Mở Nhật ký, dò TX-008 rồi tìm TSO-03 trong Tra soát. Giao dịch có hai bút toán và phiếu thiếu chứng từ. TX-010 đã hoàn đủ, số ghi nợ ròng về 0 và không được gắn cờ thiếu tiền. [Quy định GD-14](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/GD-14.docx).
+**Ca trình diễn**. Hỏi trợ lý “Vì sao TX-008 cần kiểm tra?”. Mở Nhật ký, dò TX-008 rồi tìm TSO-03 trong Tra soát. Giao dịch có hai bút toán và phiếu thiếu chứng từ. TX-010 đã hoàn đủ, số ghi nợ ròng về 0 và không được gắn cờ thiếu tiền. Quy định GD-14.
 
 ### Lê Thanh Vy · Giám sát tuân thủ
 
@@ -61,7 +61,7 @@ Nguồn gồm 24 phát hiện, 24 hành động khắc phục, 20 bằng chứng
 | Khó | Entitlement review | PQ-19 phát hiện 2 cặp quyền lập và duyệt cùng hệ thống, 2 quyền hết hạn và 2 quyền sai đơn vị. Loại quyền đã thu hồi |
 | Khó | Tạo agent tìm lỗi tái diễn qua các kỳ kiểm tra | TL-20 tìm 7 nhóm có phát hiện ở nhiều kỳ và còn hành động mở. FND-01 và FND-13 trùng kỳ nên không tạo cảnh báo |
 
-**Ca trình diễn**. Mở Khắc phục, tìm ACT-03 và đối chiếu EVD-03. Người xử lý và người kiểm tra cùng mã IT-03. Chuyển sang Sơ đồ, chọn BC-18 để thấy quan hệ với Closure evidence. [Phiếu kiểm soát BC-18](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/BC-18.docx).
+**Ca trình diễn**. Mở Khắc phục, tìm ACT-03 và đối chiếu EVD-03. Người xử lý và người kiểm tra cùng mã IT-03. Chuyển sang Sơ đồ, chọn BC-18 để thấy quan hệ với Closure evidence. Phiếu kiểm soát BC-18.
 
 ## Dữ liệu và giới hạn
 

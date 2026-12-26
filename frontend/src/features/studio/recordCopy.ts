@@ -1,3 +1,4 @@
+import { localTenderSource } from './origins'
 import type { Field } from './composer'
 
 // Match the register prompts in either language. Only the summary uses plural nouns.
@@ -71,7 +72,7 @@ const resultLabels = [
 
 // Format the two preview schemas only at read time. Keep the original receipt and source text intact.
 export function procurementItem(line: string, vi: boolean) {
-  const bid = /^Tài liệu · Case = ([A-Z]{2,5}-\d{3}) \| Due this week \| (\d)d \| ([^|]+) \| ([^|]+) \| (?:https:\/\/atoms-vnpt\.duckdns\.org)?(\/tenders\.html#notice-\d{1,3})$/.exec(line)
+  const bid = /^Tài liệu · Case = ([A-Z]{2,5}-\d{3}) \| Due this week \| (\d)d \| ([^|]+) \| ([^|]+) \| (\/tenders\.html#notice-\d{1,3})$/.exec(localTenderSource(line))
   if (bid) {
     const [, id, days, topic, detail, source] = bid
     const due = days === '0' ? (vi ? 'Hết hạn hôm nay' : 'Due today') :

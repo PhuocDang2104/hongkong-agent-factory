@@ -8,7 +8,7 @@
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 
-**[New Agent → Trao đổi với ATOMS](#new-agent)** · [Workflow Assistant](#supplier-query) · [Proactive trên Canvas](#proactive) · [50 tình huống với Tracker](supplier-query-benchmark.md) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d)
+**[New Agent → Trao đổi với ATOMS](#new-agent)** · [Workflow Assistant](#supplier-query) · [Proactive trên Canvas](#proactive) · [50 tình huống với Tracker](supplier-query-benchmark.md) · Mở danh sách agent
 
 **Đọc nhanh** · [Luồng nhà máy](#so-do-tong) · [Kiến trúc](#architecture) · [Query và phòng ban](#factory) · [Phiên bản](#contract) · [LangGraph](#engine) · [Biên dịch](#compiler) · [Decision Model](#decision) · [Dữ liệu và Neo4j](#data) · [VNPT AI](#vnpt) · [Runtime](#runtime) · [API](#api) · [Tình huống](#examples) · [Nghiệm thu](#tests) · [Triển khai](#deploy)
 
@@ -199,7 +199,7 @@ flowchart TD
 
 | Bề mặt | Trạng thái và cách mở | Phạm vi |
 |---|---|---|
-| Demo công khai | [Landing](https://atoms-vnpt.duckdns.org/) → [Agents](https://atoms-vnpt.duckdns.org/?view=agents) | API văn phòng đọc bộ dữ liệu mô phỏng. Studio đồng bộ agent, Query, kỹ năng, cấu hình và lịch sử chạy qua PostgreSQL theo tài khoản. Khách lưu trên thiết bị. |
+| Demo công khai | Landing → Agents | API văn phòng đọc bộ dữ liệu mô phỏng. Studio đồng bộ agent, Query, kỹ năng, cấu hình và lịch sử chạy qua PostgreSQL theo tài khoản. Khách lưu trên thiết bị. |
 | Bản riêng tiêu chuẩn | Socket riêng của `atoms-private` qua SSH | Web có cờ `VITE_ATOMS_PRIVATE`, API và PostgreSQL riêng. Giữ tour văn phòng. |
 | Enterprise trên staging | [Mở đường hầm và vào Studio](runbooks/sovereign.md) → **+ New Agent** → Enterprise | Bật thêm `VITE_ATOMS_UPGRADE`. FastAPI, LangGraph, PostgreSQL, pgvector, Neo4j, S3, gateway và worker chạy trong `atoms-staging`. |
 | Mục tiêu tại ngân hàng | VPC do ngân hàng quản lý hoặc triển khai tại chỗ | Phải xác nhận IAM, mạng, chính sách lưu trữ, quyền theo nguồn và quy trình vận hành trước khi dùng dữ liệu thực. |

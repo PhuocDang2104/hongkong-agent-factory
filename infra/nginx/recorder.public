@@ -1,6 +1,6 @@
 # Caddy terminates TLS. Recorder requests must match their own HTTPS origin.
 map "$http_x_forwarded_proto:$http_host" $pa_origin {
     default "";
-    "https:atoms-vnpt.duckdns.org" "https://atoms-vnpt.duckdns.org";
-    "https:vnpt-agent-factory.34-87-189-25.sslip.io" "https://vnpt-agent-factory.34-87-189-25.sslip.io";
+    "https:studio.example.invalid" "https://studio.example.invalid";
+    "https:alternate.example.invalid" "https://alternate.example.invalid";
 }

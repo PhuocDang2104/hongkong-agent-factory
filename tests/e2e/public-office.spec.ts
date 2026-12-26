@@ -210,8 +210,10 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   expect(faults).toEqual([])
 })
 
-const production = process.env.VNPT_FACTORY_PUBLIC_URL === 'http://127.0.0.1:8080'
-  ? 'http://127.0.0.1:8080' : 'https://vnpt-agent-factory.34-87-189-25.sslip.io'
+const primary = process.env.VNPT_FACTORY_PUBLIC_URL || 'http://127.0.0.1:8080'
+const production = primary.startsWith('https://') && process.env.ATOMS_ALT_HOST
+  ? 'https://' + process.env.ATOMS_ALT_HOST : primary
+const foreignOrigin = primary === production ? 'https://foreign.invalid' : primary
 
 test('Production 3D Studio opens Pip, the guided demo and the original Query link', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
@@ -271,7 +273,7 @@ test('Production 3D Studio opens Pip, the guided demo and the original Query lin
   const url=production+'/api/pa/learn/chat'
   const headers={'X-Recorder-Session':randomUUID(),'Sec-Fetch-Site':'same-origin',Origin:production}
   expect((await page.request.post(url,{headers,data:{}})).status()).toBe(422)
-  expect((await page.request.post(url,{headers:{...headers,Origin:'https://atoms-vnpt.duckdns.org'},data:{}})).status()).toBe(403)
+  expect((await page.request.post(url,{headers:{...headers,Origin:foreignOrigin},data:{}})).status()).toBe(403)
   const context=production+'/api/pa/learn/context'
   expect((await page.request.get(context)).status()).toBe(403)
   expect((await page.request.get(context,{headers})).status()).toBe(200)

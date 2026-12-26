@@ -2,7 +2,7 @@
 
 > [Báo cáo mới nhất về tạo, sửa, nâng cấp và chạy agent](agent-lifecycle-benchmark.md) cập nhật Supplier Pulse và Call Review. Trang này lưu nguyên số đo của bản trước.
 
-Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6fd](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/713f6fd) · [Giao diện 00e029e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/00e029e) · [Mở danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en)
+Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6fd](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/713f6fd) · [Giao diện 00e029e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/00e029e) · Mở danh sách agent
 
 **Trung bình 5.198 token cho một lần tạo agent**, tính từ yêu cầu đầu tiên đến khi Factory trả bản nháp `TESTED`. Lượt nghiệm thu gồm 12 yêu cầu tiếng Việt và tiếng Anh. 11 yêu cầu hoàn thành ngay, một yêu cầu RSS cần hỏi lại. Cả 12 bản nháp có đủ các skill bắt buộc. Đây là phép đo luồng tạo, chưa bao gồm chi phí chạy agent về sau.
 
@@ -11,7 +11,7 @@ Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6
 | Agent | Xử lý | Kết quả cần kiểm tra |
 | --- | --- | --- |
 | **Supplier Status Tracker** | Đối chiếu hợp đồng SAP Ariba, đánh giá rủi ro, danh sách nhà cung cấp và luồng trao đổi trong Mail inbox. Tổng hợp bảng có link nguồn. | Giữ bản nháp và các bước duyệt. Run mở lại bước đang chờ hoặc tạo bản xem thử nếu chưa có lượt chạy. Người dùng kiểm bảng và từng thư nhắc. |
-| **Tender Radar** | Apify đọc [bảng mời thầu ATOMS](https://atoms-vnpt.duckdns.org/tenders.html). Sắp xếp theo hạn, loại trùng mã, qua VNPT Extract, lọc gói còn mở trong 7 ngày và qua VNPT Summary. | 9 dòng nguồn, 8 mã riêng, 4 gói đủ điều kiện. [NET-108](https://atoms-vnpt.duckdns.org/tenders.html#notice-9), OPS-212, IT-104 và SEC-418 theo thứ tự hạn. Loại gói đóng, hủy và quá 7 ngày. |
+| **Tender Radar** | Apify đọc bảng mời thầu ATOMS. Sắp xếp theo hạn, loại trùng mã, qua VNPT Extract, lọc gói còn mở trong 7 ngày và qua VNPT Summary. | 9 dòng nguồn, 8 mã riêng, 4 gói đủ điều kiện. NET-108, OPS-212, IT-104 và SEC-418 theo thứ tự hạn. Loại gói đóng, hủy và quá 7 ngày. |
 | **Call Review** | VNPT SmartVoice cung cấp transcript mẫu. Khử trùng, phân tích cảm xúc, lọc sự cố, tóm tắt theo mã và người phụ trách. | Từ 7 dòng xuống 6 dòng riêng, còn 3 việc. SR-118 thuộc Infrastructure, SR-120 thuộc Field service, SR-122 thuộc IT support. |
 
 Apify gọi dịch vụ thật trên trang công khai có dữ liệu tổng hợp. Các skill VNPT dùng chức năng mô phỏng sẵn có trong Studio. Không gửi dữ liệu ngân hàng, email hay audio thật. Xem [giới hạn và cách nhận diện nguồn](runbooks/gcp.md#nguồn-mời-thầu-apify). Khi API ngoài gián đoạn, nhãn **Sample board** phân biệt dữ liệu dự phòng với **Apify · live** và **Apify · cached**.

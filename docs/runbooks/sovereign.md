@@ -7,7 +7,7 @@ Bản thử chạy tại dự án `project-660d7005-291d-4362-add`, vùng `asia-
 Dùng tài khoản SSH đã được cấp quyền và giữ kết nối trong lúc xem.
 
 ```powershell
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8080:/srv/vnpt-agent-factory/deploy/sovereign/run/web.sock dev-phuoc@34.87.189.25
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8080:/srv/vnpt-agent-factory/deploy/sovereign/run/web.sock "dev-phuoc@$ATOMS_SSH_HOST"
 ```
 
 - [Query và Canvas](http://127.0.0.1:8080/?view=canvas) · Mở Query, chọn **Enterprise**, chọn mẫu hoặc nhập mô tả. Có thể ghi các bước thao tác dưới dạng ghi chú, dừng và xóa trước khi gửi. Phiên thử không đọc màn hình, tab thật hay dữ liệu máy.

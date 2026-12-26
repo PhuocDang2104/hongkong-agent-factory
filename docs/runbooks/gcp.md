@@ -2,7 +2,16 @@
 
 [Tài khoản diễn tập ACB](../acb-workspace.md) dùng ấn bản PostgreSQL công khai, tách biệt với [kho Enterprise](sovereign.md). Khi thay đổi nguồn `backend/src/factory/acb.py` hoặc trình tạo tài liệu, dùng `deploy` để cập nhật cả bản ghi và tệp đính kèm. Lệnh `web` chỉ dành cho thay đổi giao diện. Bộ smoke HTTPS kiểm tra cả hồ sơ nhân viên và khách.
 
-[Website](https://atoms-vnpt.duckdns.org/) · [Tòa nhà](https://atoms-vnpt.duckdns.org/?view=building) · [Dịch vụ nhận dạng](../vnpt-ai.md)
+### Cấu hình địa chỉ triển khai
+
+Trong thời gian diễn ra VNPT AI Hackathon 2026, chia sẻ [video giới thiệu](https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view) thay cho địa chỉ thật. Các đường dẫn trong tài liệu chỉ ghi phần sau tên miền.
+
+- Trên VM, `deploy/studio-hosts` thuộc tài khoản triển khai, quyền `0600`. Tệp gồm ba dòng lần lượt là tên miền Studio, tên miền phụ và tên miền Sheets thử nghiệm. Chỉ ghi tên DNS, không ghi giao thức, cổng, đường dẫn hay thông tin đăng nhập.
+- Từ thư mục gốc, chạy `root=$PWD`, `source scripts/studio-hosts` rồi `python3 scripts/check-studio-urls.py` để kiểm tra các tệp Git. Ba biến `ATOMS_STUDIO_HOST`, `ATOMS_ALT_HOST`, `ATOMS_SHEET_HOST` cấp cấu hình cho Studio, Mirror, Nginx và bộ kiểm thử. Với Caddy, truyền các biến cho dịch vụ trước khi nạp cấu hình mẫu. Dựng lại web khi đổi miền.
+- Đặt `ATOMS_SSH_HOST` là bí danh SSH đã xác minh trên máy quản trị. Trong GitHub Actions, secret `ATOMS_VERIFY_ORIGIN` chứa HTTPS origin chính không kèm dấu gạch chéo cuối. Log và bản tóm tắt chỉ cần mã commit và trạng thái. Bộ kiểm tra trên VM chạy sau khi đồng bộ Git, trước khi triển khai.
+- Khi chia sẻ mã nguồn ra ngoài, dùng một bản xuất đã rà soát. Lịch sử commit cũ và nhật ký CI có thể chứa địa chỉ trước đây.
+
+[Dịch vụ nhận dạng](../vnpt-ai.md) · Tòa nhà trên Studio (`/?view=building`)
 
 Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, FastAPI và PostgreSQL 16 riêng. API văn phòng chỉ đọc dữ liệu mô phỏng. API Studio ghi vào schema `shared` theo tài khoản diễn tập.
 
@@ -11,7 +20,7 @@ Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạ
 <a id="workspace-test"></a>
 ## Workspace trên server test
 
-[Server test](https://studio-test.atoms-vnpt.duckdns.org/) · [Mở Sheets tiếng Việt](https://studio-test.atoms-vnpt.duckdns.org/sheet-test) · [English](https://studio-test.atoms-vnpt.duckdns.org/sheet-test?lang=en)
+Server test · Mở Sheets tiếng Việt (`/sheet-test`) · English (`/sheet-test?lang=en`)
 
 Tên miền test dùng HTTPS qua [Caddy](../../infra/deploy/gcp/test-site/Caddyfile). Máy khách không cần SSH.
 
@@ -37,7 +46,7 @@ sudo systemctl enable --now atoms-studio-test.path
 sudo systemctl start atoms-studio-test.service
 systemctl status atoms-studio-test.path --no-pager
 cmp deploy/current deploy/studio-test-site/current
-curl -fsS https://studio-test.atoms-vnpt.duckdns.org/api/v1/office >/dev/null
+curl -fsS https://$ATOMS_SHEET_HOST/api/v1/office >/dev/null
 ```
 
 ### HTTPS và Sheets
@@ -63,9 +72,9 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 
 ## PA và Skill Recorder công khai
 
-[Studio production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents&lang=en&mode=3d) mở [Pip](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=pa&lang=en) từ **New Agent** và thanh điều hướng. **Xem demo** mở Workspace đối soát hóa đơn trong tab mới. Nếu trình duyệt chặn tab, cho phép trang mở cửa sổ bật lên rồi chọn **Thử lại**. Sau khi người dùng làm mẫu, Pip đối soát HD-008 và cho thử dữ liệu mới. Đóng tab demo để quay lại Pip. Chọn [Skill Recorder](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=recorder&lang=en) bên dưới demo để ghi thao tác ngay trong Studio. Để tạo dự án, mô tả yêu cầu trong PA và chọn **Gửi sang Query**.
+Studio production (`/?view=agents&lang=en&mode=3d`) mở Pip (`/?view=pa&lang=en`) từ **New Agent** và thanh điều hướng. **Xem demo** mở Workspace đối soát hóa đơn trong tab mới. Nếu trình duyệt chặn tab, cho phép trang mở cửa sổ bật lên rồi chọn **Thử lại**. Sau khi người dùng làm mẫu, Pip đối soát HD-008 và cho thử dữ liệu mới. Đóng tab demo để quay lại Pip. Chọn Skill Recorder (`/?view=recorder&lang=en`) bên dưới demo để ghi thao tác ngay trong Studio. Để tạo dự án, mô tả yêu cầu trong PA và chọn **Gửi sang Query**.
 
-[Bản demo](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và production dùng chung dịch vụ PA. Nginx kiểm tra đúng origin của từng tên miền khi nhận POST và kết nối WebSocket. Gói tiện ích tải từ trang nào chỉ có quyền trên tên miền của trang đó. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
+Bản demo (`/?view=recorder&lang=vi`) và production dùng chung dịch vụ PA. Nginx kiểm tra đúng origin của từng tên miền khi nhận POST và kết nối WebSocket. Gói tiện ích tải từ trang nào chỉ có quyền trên tên miền của trang đó. Chỉ dùng dữ liệu mô phỏng. Bản SSH vẫn độc lập. Bản riêng, Enterprise và tên miền thử nghiệm không mở API PA công khai.
 
 - Trước lần build đầu, đặt ba clip thực hành đã duyệt vào `deploy/pa/fixtures/{one,two,three}.webm`. Tổng kiểm nằm trong `scripts/pa-public`. Hai tệp `voice-answer.wav` và `voice-vi.wav` cùng thư mục là giọng tổng hợp cho bài kiểm thử, không được phục vụ trên web. Các tệp này nằm ngoài Git và ngữ cảnh build.
 - `bash scripts/vnpt-gcp build` kiểm tra model secret có sẵn, dùng container tạm không có mạng để đọc ấn bản đồ thị mô phỏng, rồi lưu bản chiếu vào `deploy/pa/<tree>/catalog.json` cùng bản sao các clip. Giữ thư mục và image PA của cả bản hiện tại lẫn bản trước để có thể khôi phục. Lần phát hành mới lấy lại dữ liệu từ đồ thị.
@@ -74,7 +83,7 @@ sudo install -m 644 deploy/studio-test-site/sheet-data.json /etc/caddy/atoms-she
 
 ## Đăng nhập bằng Google
 
-Trang `/login` công khai có nút của Google trên cả hai tên miền. Đăng nhập xong sẽ vào workspace dùng chung của Trần Minh An, giống tài khoản demo. Xem [hợp đồng](../../contracts/atomix.md#google-sign-in) và [quyền riêng tư](https://atoms-vnpt.duckdns.org/landing/privacy.html).
+Trang `/login` công khai có nút của Google trên cả hai tên miền. Đăng nhập xong sẽ vào workspace dùng chung của Trần Minh An, giống tài khoản demo. Xem [hợp đồng](../../contracts/atomix.md#google-sign-in) và quyền riêng tư (`/landing/privacy.html`).
 
 - Client ID công khai nằm trong `infra/deploy/gcp/web.yaml`. Luồng này không có client secret, không xin quyền Gmail hoặc Drive. Client thuộc Google Cloud project `atomix-production`, dùng chung với ATOMIX. Mỗi tên miền phục vụ phải có trong **Authorized JavaScript origins**, không kèm đường dẫn, và để trống redirect URI.
 - API cần ra được `www.googleapis.com` để đọc khóa công khai. Mạng `supplier_out` trong `pa.yaml` đã cho phép. Mã 503 ở `POST /api/v1/studio/google` nghĩa là API chưa đọc được khóa. Mã 401 nghĩa là token sai hoặc đã dùng.
@@ -88,15 +97,15 @@ Trang `/login` công khai có nút của Google trên cả hai tên miền. Đă
 - Kiểm tra qua [shared.spec.ts](../../tests/e2e/shared.spec.ts). Mỗi lần chạy dùng mã UUID riêng cho vùng QA khi đăng nhập. Máy chủ dọn vùng QA hết hạn sau 24 giờ vào lần đăng nhập tiếp theo. Để xác minh vận hành, chỉ lấy số lượng theo nhóm, tách QA bằng `expires_at IS NOT NULL` trên `shared.workspace`. Các lần gửi lại cùng mã ghi chỉ thêm một kết quả. Trình duyệt khác nhận thay đổi khi lấy lại tiêu điểm hoặc trong chu kỳ 3,5 giây.
 - Khi người dùng báo thiếu agent, kiểm tra cùng tên miền và tài khoản, cảnh báo đồng bộ và [dữ liệu cũ trong trình duyệt](../acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập). Mã 401 cần đăng nhập lại. Mã 409 cần lấy trạng thái mới trước khi áp dụng lại thay đổi. Kiểm tra giới hạn hoặc cấu trúc yêu cầu khi gặp 413 hoặc 422.
 
-Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `vnpt-agent-factory.34-87-189-25.sslip.io` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
+Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `$ATOMS_ALT_HOST` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
 ## Nguồn mời thầu Apify
 
-Trong Studio công khai, `POST /api/v1/studio/apify` xác thực phiên trước khi gọi [Website Content Crawler](https://apify.com/apify/website-content-crawler/input-schema) qua [API đồng bộ](https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post). Actor đọc duy nhất [bảng mời thầu tổng hợp của ATOMS](https://atoms-vnpt.duckdns.org/tenders.html), giới hạn một trang, độ sâu 0, tối đa 20 giây. Người dùng không chọn URL, cấu hình Actor hay mã thực thi. API phân tích HTML và kiểm tra kiểu dữ liệu, trạng thái, hạn và liên kết trước khi trả các trường cho Studio.
+Trong Studio công khai, `POST /api/v1/studio/apify` xác thực phiên trước khi gọi [Website Content Crawler](https://apify.com/apify/website-content-crawler/input-schema) qua [API đồng bộ](https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post). Actor đọc duy nhất bảng mời thầu tổng hợp của ATOMS (`/tenders.html`), giới hạn một trang, độ sâu 0, tối đa 20 giây. Người dùng không chọn URL, cấu hình Actor hay mã thực thi. API phân tích HTML và kiểm tra kiểu dữ liệu, trạng thái, hạn và liên kết trước khi trả các trường cho Studio.
 
 - Cấp token qua kênh quản lý bí mật trên VM. Tệp `deploy/apify/token` nằm ngoài Git và build context. [Compose](../../infra/deploy/gcp/pa.yaml) chỉ gắn thư mục này vào API ở `/run/apify:ro`. Cho phép UID của API đi qua thư mục và đọc tệp bằng ACL, thu hồi quyền của nhóm và người dùng khác. Khi đổi token, thiết lập lại ACL trên tệp mới và thay thế nguyên tử. Không in token vào log, tham số URL hay kết quả kiểm thử.
 - API dùng chung cache một giờ trong từng tiến trình. Nếu thiếu token hoặc Actor lỗi, Studio ghi rõ `Sample board` và đọc bản tĩnh cùng nguồn. API đợi 90 giây trước lần thử mới. Lượt dùng cache không chứng minh khóa mới đã hoạt động.
-- Kiểm tra bằng **Tender Radar → Run** trong phiên thử riêng. Lần tải sau khi cache hết hạn phải hiện `Apify · live`, lần kế tiếp hiện `Apify · cached`. Đối chiếu mã NET-108 với [nguồn số 9](https://atoms-vnpt.duckdns.org/tenders.html#notice-9). Kiểm tra cả liên kết và nội dung, vì bản dự phòng cho cùng dữ liệu.
+- Kiểm tra bằng **Tender Radar → Run** trong phiên thử riêng. Lần tải sau khi cache hết hạn phải hiện `Apify · live`, lần kế tiếp hiện `Apify · cached`. Đối chiếu mã NET-108 với nguồn số 9 (`/tenders.html#notice-9`). Kiểm tra cả liên kết và nội dung, vì bản dự phòng cho cùng dữ liệu.
 
 ## Tự động phát hành từ main
 
@@ -170,7 +179,7 @@ Repo riêng là `https://github.com/PhuocDang2104/vnpt-agent-factory.git`. Từ 
 ```bash
 git push origin main
 bash scripts/gcp-pull
-ssh -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25
+ssh -o StrictHostKeyChecking=yes "dev-phuoc@$ATOMS_SSH_HOST"
 ```
 
 `gcp-pull` lấy `origin/main` từ GitHub, đối chiếu HEAD và chỉ chuyển phần lịch sử còn thiếu bằng Git bundle tạm qua SSH. VM kiểm tra SHA-256, cập nhật nhánh `main` bằng `git pull --ff-only` rồi đối chiếu commit và mã cây. Token GitHub ở máy làm việc. Nếu có thay đổi cục bộ trên VM hoặc lịch sử phân kỳ, dừng để kiểm tra. Mọi lệnh build và triển khai chạy trong một checkout cố định. Không tạo thư mục mã nguồn cho từng phiên bản.
@@ -192,7 +201,7 @@ bash scripts/vnpt-gcp verify-private
 Lần đầu cần có sẵn image PostgreSQL theo digest trong `infra/atomix/compose.yaml`. Bản riêng dùng `--pull never`, không công bố cổng host, lưu trạng thái tại `deploy/private`. Truy cập qua SSH từ máy có quyền vào VM.
 
 ```bash
-ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -L 127.0.0.1:4180:/srv/vnpt-agent-factory/deploy/private/run/web.sock dev-phuoc@34.87.189.25
+ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -L 127.0.0.1:4180:/srv/vnpt-agent-factory/deploy/private/run/web.sock "dev-phuoc@$ATOMS_SSH_HOST"
 ```
 
 Mở [ATOMS nội bộ](http://127.0.0.1:4180) trong lúc giữ kết nối. Không trỏ Caddy công khai vào socket này. Người dùng cần tự đóng tunnel khi xong. Đây là bản thử trên máy dùng chung trong VPC mặc định, chưa có VPC chuyên biệt, SSO hay dữ liệu ngân hàng. Cần xác nhận tách máy, tài khoản, vùng và chính sách truy cập trước khi chuyển môi trường.
@@ -215,4 +224,4 @@ Sau `verify-private`, chạy lần lượt `bash scripts/vnpt-gcp package-privat
 
 ## Cấu hình VNPT AI
 
-Public Nginx chỉ trả trạng thái tắt của SmartVoice và SmartReader. Các đường dẫn tải tệp không được công khai. Khi đội có thông tin tích hợp, chạy gateway và proxy riêng theo [cấu hình VNPT AI](../vnpt-ai.md) trên VM. Có thể xem qua SSH bằng `ssh -N -L 127.0.0.1:4173:127.0.0.1:4173 -o StrictHostKeyChecking=yes dev-phuoc@34.87.189.25` khi Vite preview trên VM dùng cổng 4173. Không đưa token vào mã frontend, kho Git hoặc phiên đăng nhập demo.
+Public Nginx chỉ trả trạng thái tắt của SmartVoice và SmartReader. Các đường dẫn tải tệp không được công khai. Khi đội có thông tin tích hợp, chạy gateway và proxy riêng theo [cấu hình VNPT AI](../vnpt-ai.md) trên VM. Có thể xem qua SSH bằng `ssh -N -L 127.0.0.1:4173:127.0.0.1:4173 -o StrictHostKeyChecking=yes "dev-phuoc@$ATOMS_SSH_HOST"` khi Vite preview trên VM dùng cổng 4173. Không đưa token vào mã frontend, kho Git hoặc phiên đăng nhập demo.

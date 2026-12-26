@@ -177,8 +177,8 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
 
 * The blue Pip in Studio navigation opens the current personal conversation. New Agent and
   the create tile open a fresh PA chat. Existing projects keep their Query thread and revisions.
-  On both production Studio (vnpt-agent-factory.34-87-189-25.sslip.io) and the public demo
-  (atoms-vnpt.duckdns.org), /?view=pa and /?view=assistant use the same-origin chat API.
+  On both production Studio ($ATOMS_ALT_HOST) and the public demo
+  ($ATOMS_STUDIO_HOST), /?view=pa and /?view=assistant use the same-origin chat API.
   On both public sites, Pip occupies the Studio content area. The Studio toolbar and navigation
   stay available, including Skills/Tools. Watch demo lets the user pick either walkthrough in a new
   browser tab, keeping the original conversation and unsent text in Studio. If the browser

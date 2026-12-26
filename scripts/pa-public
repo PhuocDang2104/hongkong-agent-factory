@@ -46,7 +46,9 @@ from factory.entrypoints.pa_graph import catalog, sample
 c = catalog()
 assert len(c["tables"]) == 8 and all(sample(kind) for kind in ("rest", "sheets", "excel"))
 print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
-  build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=public
+  build frontend -t "$STUDIO_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=public \
+    --build-arg VITE_ATOMS_STUDIO_HOST="$ATOMS_STUDIO_HOST" --build-arg VITE_ATOMS_ALT_HOST="$ATOMS_ALT_HOST" \
+    --build-arg VITE_ATOMS_SHEET_HOST="$ATOMS_SHEET_HOST"
   cp "$out/frontend.log" "$out/public-web.log"
   isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
   pa_prepare_sandbox "$state"
@@ -91,8 +93,8 @@ PY
 
 pa_smoke() {
   pa_sandbox_smoke
-  pa_origin_smoke https://atoms-vnpt.duckdns.org
-  pa_origin_smoke https://vnpt-agent-factory.34-87-189-25.sslip.io
+  pa_origin_smoke "https://$ATOMS_STUDIO_HOST"
+  pa_origin_smoke "https://$ATOMS_ALT_HOST"
 }
 
 pa_origin_smoke() {
@@ -143,7 +145,7 @@ pa_check() {
   if [[ "$1" = speech ]]; then install -m 600 "$root/deploy/pa/fixtures/voice-vi.wav" "$dir/"; fi
   docker run --rm --pull never --user "$(id -u):$(id -g)" --cpus=2 --memory=3g --shm-size=512m \
     --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
-    -e VNPT_FACTORY_PUBLIC_URL=https://atoms-vnpt.duckdns.org -e VNPT_MESA=1 \
+    -e VNPT_FACTORY_PUBLIC_URL="https://$ATOMS_STUDIO_HOST" -e VNPT_MESA=1 \
     -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e SUITE="$suite" \
     -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
     -v "$dir:/evidence" atoms-recorder-qa:display-1.57 sh -ec '

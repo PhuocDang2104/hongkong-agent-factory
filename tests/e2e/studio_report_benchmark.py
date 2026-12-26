@@ -1,5 +1,6 @@
 """Run on the approved GCP demo. All documents are synthetic."""
 import json
+import os
 import time
 import uuid
 import urllib.request
@@ -56,7 +57,7 @@ client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.coo
 
 
 def call(path, body, method="POST"):
-    req = urllib.request.Request("https://atoms-vnpt.duckdns.org/api/v1/studio/"+path,
+    req = urllib.request.Request("https://" + os.environ["ATOMS_STUDIO_HOST"] + "/api/v1/studio/"+path,
                                  json.dumps(body).encode(),headers,method=method)
     with client.open(req,timeout=32) as response:
         return json.load(response)

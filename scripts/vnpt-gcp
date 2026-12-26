@@ -68,6 +68,7 @@ if [[ ${1:-} == recorder-* ]]; then
   source scripts/recorder-test
   exit 0
 fi
+source scripts/studio-hosts
 source scripts/pa-public
 case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
@@ -187,7 +188,7 @@ case "${1:-}" in
       export STUDIO_API="vnpt-factory-api:$rev" STUDIO_WEB="vnpt-factory-web:$rev"
       docker image inspect "$STUDIO_API" "$STUDIO_WEB" "vnpt-factory-test:$rev" >/dev/null
       git show "$rev:infra/atomix/seed.sql" | compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
-      isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
+      isolated -e ATOMS_STUDIO_HOST "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --pull never --wait --wait-timeout 100 -d web
       if [[ ! -s "$root/deploy/pa/$rev/skill-sandbox.yaml" ]]; then
@@ -227,7 +228,7 @@ case "${1:-}" in
       grep -qxE '[[:xdigit:]]{64}' "$STUDIO_SECRETS/editor"
       { printf '\\set editor %s\n' "$(cat "$STUDIO_SECRETS/editor")"; cat infra/deploy/gcp/studio.sql; } |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
-      isolated "vnpt-factory-test:$rev" python -m factory.acb_publication |
+      isolated -e ATOMS_STUDIO_HOST "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       compose up --wait --wait-timeout 100 -d web
     fi
@@ -286,7 +287,7 @@ case "${1:-}" in
     ;;
   smoke)
     test "$(cat "$root/deploy/current")" = "$rev"
-    origin=https://atoms-vnpt.duckdns.org
+    origin="https://$ATOMS_STUDIO_HOST"
     curl --fail --silent "$origin/" | grep -q 'ATOMS'
     digest=$(printf %s "$(git rev-parse HEAD)" | sha256sum | cut -d' ' -f1)
     if [[ -s "$root/deploy/ci/status/$digest" ]]; then
@@ -300,10 +301,10 @@ case "${1:-}" in
   e2e)
     # Browser suite against the public site, about 10 minutes. Not part of the rollout.
     test "$(cat "$root/deploy/current")" = "$rev"
-    origin=https://atoms-vnpt.duckdns.org
+    origin="https://$ATOMS_STUDIO_HOST"
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
-      -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
+      -e ATOMS_STUDIO_HOST -e ATOMS_ALT_HOST -e ATOMS_SHEET_HOST -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$PWD/frontend/tests/supplier-cases.ts:/app/frontend/tests/supplier-cases.ts:ro" \
       -v "$out:/evidence" atomix-qa:1.57 sh -ec '

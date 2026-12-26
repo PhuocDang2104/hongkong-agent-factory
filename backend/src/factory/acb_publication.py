@@ -5,6 +5,7 @@ from email.utils import format_datetime
 from html import escape as html_escape
 from io import BytesIO
 import json
+import os
 import textwrap
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
@@ -17,7 +18,7 @@ def banking_rss(items):
     root = ET.Element("rss", version="2.0")
     channel = ET.SubElement(root, "channel")
     ET.SubElement(channel, "title").text = "ATOMS · Banking & finance"
-    ET.SubElement(channel, "link").text = "https://atoms-vnpt.duckdns.org/"
+    ET.SubElement(channel, "link").text = "https://" + os.getenv("ATOMS_STUDIO_HOST", "studio.example.invalid") + "/"
     ET.SubElement(channel, "description").text = "ATOMS training edition"
     zone = timezone(timedelta(hours=7))
     for row in items:

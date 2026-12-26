@@ -18,16 +18,19 @@ jobs:
       # The monitor cannot run commands on that VM, and holds no SSH or Git credentials.
       - name: Wait for the matching rollout on phuoc-web-vm
         shell: bash
+        env:
+          VERIFY_ORIGIN: ${{ secrets.ATOMS_VERIFY_ORIGIN }}
         run: |
           set -euo pipefail
           digest=$(printf %s "$GITHUB_SHA" | sha256sum | cut -d' ' -f1)
-          url="https://atoms-vnpt.duckdns.org/.well-known/atoms/$digest"
+          [[ "$VERIFY_ORIGIN" =~ ^https://[a-z0-9.-]+$ ]] || { echo "::error::Configure ATOMS_VERIFY_ORIGIN"; exit 1; }
+          url="$VERIFY_ORIGIN/.well-known/atoms/$digest"
           last=""
           for attempt in {1..120}; do
             state=$(curl --silent --fail --max-time 8 --max-filesize 64 "$url" || true)
             case "$state" in
               passed)
-                echo "### ATOMS · [$GITHUB_SHA](https://atoms-vnpt.duckdns.org/login?lang=vi)" >> "$GITHUB_STEP_SUMMARY"
+                echo "### ATOMS · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
                 echo "Cloud verification passed for this commit."
                 exit 0 ;;
               failed|recovery-required)

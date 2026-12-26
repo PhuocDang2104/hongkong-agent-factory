@@ -1,11 +1,15 @@
 """Build a deterministic unpacked MV3 download using an explicit list of source files."""
 import json
+import os
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-PUBLIC_HOSTS = frozenset({"atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"})
+PUBLIC_HOSTS = frozenset({
+    os.getenv("ATOMS_STUDIO_HOST", "studio.example.invalid"),
+    os.getenv("ATOMS_ALT_HOST", "alternate.example.invalid"),
+})
 FILES = ("manifest.json", "worker.js", "bridge.js", "page.js", "direct.js", "direct-worker.js", "execution.js",
          "popup.html", "popup.css", "popup.js")
 

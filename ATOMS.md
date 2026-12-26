@@ -6,7 +6,7 @@
 
 **Hồ sơ sản phẩm và kiến trúc kỹ thuật** · VNPT AI Hackathon 2026 · Cập nhật 21/12/2026
 
-[Trải nghiệm demo](https://atoms-vnpt.duckdns.org/) · [UI/UX và thiết kế BFSI dạng PDF](docs/ATOMS-BFSI.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/vnpt-agent-factory)
+[Xem video giới thiệu](https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view) · [UI/UX và thiết kế BFSI dạng PDF](docs/ATOMS-BFSI.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/vnpt-agent-factory)
 
 | Tôi muốn tìm hiểu | Mục liên quan |
 | --- | --- |
@@ -64,11 +64,11 @@ Phân quyền này là đích triển khai cho ngân hàng. Tài khoản trình 
 
 ### Trải nghiệm hiện tại
 
-1. Trên trang chủ công khai, chọn **How it works** để xem ATOMS kết nối với công việc của bạn. Tại gợi ý trên laptop, **View workflow** mở phần xác nhận yêu cầu. Chọn **Yes, preview** để xem workflow. **Menu → Sovereignty** mở phần bảo mật. **Open Factory** mở trang đăng nhập. Sau khi đăng nhập, camera đi từ tháp vào văn phòng tròn trên tầng Agents. Tầng Agentic Factory mở từ **Archive**. Bạn cũng có thể vào thẳng [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas).
-2. Bấm **+ New Agent** để mô tả mục tiêu với [Pip](https://atoms-vnpt.duckdns.org/?view=pa&lang=vi). Xem lại hoặc sửa yêu cầu rồi chọn **Gửi sang Query**. Kiểm tra phương án trước khi xác nhận tạo agent. Chọn **Xem demo** để xem Pip học đối soát hóa đơn hoặc **Skill Recorder** để làm mẫu.
-3. Trong [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), chọn một thẻ để xem định nghĩa và cặp đầu vào, đầu ra. **Edit with Query** nhận quy tắc xử lý văn bản. **Create a copy** giữ nguyên bản gốc. Mở **Agents** để xem các agent đã dựng. Chọn **Create skill set** để ghép các kỹ năng theo thứ tự, đặt tên rồi bấm **Save set**. Mở bộ đã lưu và chọn **Use in Query**. Bản sao trong bộ và quy trình đã lưu vẫn giữ cấu hình cũ khi kỹ năng gốc thay đổi.
+1. Trên trang chủ công khai, chọn **How it works** để xem ATOMS kết nối với công việc của bạn. Tại gợi ý trên laptop, **View workflow** mở phần xác nhận yêu cầu. Chọn **Yes, preview** để xem workflow. **Menu → Sovereignty** mở phần bảo mật. **Open Factory** mở trang đăng nhập. Sau khi đăng nhập, camera đi từ tháp vào văn phòng tròn trên tầng Agents. Tầng Agentic Factory mở từ **Archive**. Bạn cũng có thể vào thẳng Canvas (`/?view=canvas`).
+2. Bấm **+ New Agent** để mô tả mục tiêu với Pip (`/?view=pa&lang=vi`). Xem lại hoặc sửa yêu cầu rồi chọn **Gửi sang Query**. Kiểm tra phương án trước khi xác nhận tạo agent. Chọn **Xem demo** để xem Pip học đối soát hóa đơn hoặc **Skill Recorder** để làm mẫu.
+3. Trong Skills/Tools (`/?view=skills`), chọn một thẻ để xem định nghĩa và cặp đầu vào, đầu ra. **Edit with Query** nhận quy tắc xử lý văn bản. **Create a copy** giữ nguyên bản gốc. Mở **Agents** để xem các agent đã dựng. Chọn **Create skill set** để ghép các kỹ năng theo thứ tự, đặt tên rồi bấm **Save set**. Mở bộ đã lưu và chọn **Use in Query**. Bản sao trong bộ và quy trình đã lưu vẫn giữ cấu hình cũ khi kỹ năng gốc thay đổi.
 4. Trong **Canvas**, chọn nút để xem đầu vào, cấu hình và đầu ra. Bấm **Run** để chạy bản nháp, rồi mở **Workflow Assistant → Activity** xem kết quả. Chọn biểu tượng **Agent settings** cạnh **Close panel** để đặt lịch. Dùng **Apply workflow** khi muốn áp dụng bản nháp cho các lượt chạy tiếp theo. **Use default** khôi phục quy trình mặc định tại bàn. Lịch và lịch sử di chuyển theo agent khi đổi bàn.
-5. Trong [Agents](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d), lọc theo tên từ thanh trên, bấm **Run** để chạy và bấm thời điểm chạy để xem kết quả gần nhất. Mở Canvas từ tiêu đề thẻ. Menu **…** cho phép mở bàn làm việc 3D, đặt lịch tại bàn, sửa trong Query hoặc tải công cụ. **Archive → Workers** hiển thị người thực hiện, **Activity** hiển thị từng lượt chạy theo thời gian, nguồn kích hoạt và phiên bản. Bấm thẻ để đọc kết quả.
+5. Trong Agents (`/?view=agents&mode=2d`), lọc theo tên từ thanh trên, bấm **Run** để chạy và bấm thời điểm chạy để xem kết quả gần nhất. Mở Canvas từ tiêu đề thẻ. Menu **…** cho phép mở bàn làm việc 3D, đặt lịch tại bàn, sửa trong Query hoặc tải công cụ. **Archive → Workers** hiển thị người thực hiện, **Activity** hiển thị từng lượt chạy theo thời gian, nguồn kích hoạt và phiên bản. Bấm thẻ để đọc kết quả.
 6. Khi bấm vào một nhân sự mặc định trong **Agentic Factory**, camera tiến đến chỗ ngồi và khung bên trình bày chức năng, đầu vào, đầu ra, nhiệm vụ cùng nhật ký. Hồ sơ này chỉ cho phép xem. Danh sách trong Canvas chỉ chứa agent được gán bàn.
 7. Tải tệp HTML nếu cần dùng công cụ ngoài văn phòng. Tệp chứa định nghĩa công cụ và mã chạy cố định. Lịch, bản ghi trong trình duyệt, lịch sử chat và kết nối nhà cung cấp không đi kèm tệp.
 
@@ -146,7 +146,7 @@ Danh mục được khai báo tại [vnptSkills.ts](frontend/src/features/studio
 
 **Mô phỏng trên Canvas và tải tệp là hai đường xử lý riêng.** Chọn nút OCR hoặc STT trong thư viện không tải bất kỳ tệp nào. Hộp **Query → VNPT AI** chỉ cho gửi tệp khi gateway thông báo sẵn sàng và người dùng xác nhận. Kích thước phải dưới 10.000.000 byte. Nội dung đã nhận dạng cần được kiểm tra trước khi đưa vào bản nháp tối đa 700 ký tự. Chi tiết ở [VNPT AI](docs/vnpt-ai.md).
 
-![Danh mục VNPT trong Skills/Tools](docs/images/atoms-vnpt-library.png)
+![Danh mục VNPT trong Skills/Tools](docs/images/vnpt-skill-library.png)
 
 ### Ba bộ mẫu có thể tạo ngay
 
@@ -341,7 +341,7 @@ Máy đã có quyền SSH tới VM có thể mở đường hầm chỉ trên lo
 ```bash
 ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
   -L 127.0.0.1:4180:/srv/vnpt-agent-factory/deploy/private/run/web.sock \
-  dev-phuoc@34.87.189.25
+  "dev-phuoc@$ATOMS_SSH_HOST"
 ```
 
 Đường hầm không thay thế hệ thống xác thực người dùng của ngân hàng. Khi chuyển sang VPC riêng cần cổng truy cập nội bộ, SSO, kiểm soát thiết bị và ghi nhận truy cập theo chính sách đơn vị.

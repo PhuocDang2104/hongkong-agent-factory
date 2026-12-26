@@ -2,7 +2,7 @@
 
 ## Kỹ năng thực thi do Factory tạo
 
-Mở [Pip trên production](https://atoms-vnpt.duckdns.org/?view=assistant&lang=vi&new=1) hoặc [Pip trên 8104](http://127.0.0.1:8104/?view=assistant&lang=vi&new=1). Thử yêu cầu sau với dữ liệu mẫu.
+Mở Pip trên production (`/?view=assistant&lang=vi&new=1`) hoặc [Pip trên 8104](http://127.0.0.1:8104/?view=assistant&lang=vi&new=1). Thử yêu cầu sau với dữ liệu mẫu.
 
 > Tạo agent từ bảng incidents mẫu. Thêm cột sla theo số phút acknowledged. Tối đa 10 phút là Nhanh, trên 10 đến 20 là Theo dõi, trên 20 là Trễ. Trả về code, acknowledged và sla, giữ nguyên thứ tự, chạy thủ công.
 
@@ -25,7 +25,7 @@ Mở **Mã Python và kết quả thử** để kiểm tra tên cột và mốc 
 
 Xem [cài tiện ích và chạy agent trên tab khác](browser-agents.md) để thử ghi thao tác DOM và dùng các nguồn API.
 
-Mở [Skill Recorder công khai](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) hoặc chọn **Mở Skill Recorder** trong trợ lý trên [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi). Chỉ dùng dữ liệu mô phỏng. Không cần tunnel hoặc tiện ích để thử video. Chọn một tab, cửa sổ hoặc màn hình trong hộp thoại của trình duyệt. Nếu bật hội thoại trực tiếp, cho phép dùng micro và chỉ chia sẻ nội dung được phép gửi cho OpenAI.
+Mở Skill Recorder công khai (`/?view=recorder&lang=vi`) hoặc chọn **Mở Skill Recorder** trong trợ lý trên Canvas (`/?view=canvas&lang=vi`). Chỉ dùng dữ liệu mô phỏng. Không cần tunnel hoặc tiện ích để thử video. Chọn một tab, cửa sổ hoặc màn hình trong hộp thoại của trình duyệt. Nếu bật hội thoại trực tiếp, cho phép dùng micro và chỉ chia sẻ nội dung được phép gửi cho OpenAI.
 
 Bản SSH dùng dịch vụ riêng tại [cổng 8104](http://127.0.0.1:8104/?view=recorder&lang=vi). Các liên kết bên dưới dùng tên miền công khai. Khi thử qua SSH, giữ nguyên đường dẫn và tham số rồi thay tên miền bằng `http://127.0.0.1:8104`. Hai bản có lịch sử và tiện ích riêng. Console nội bộ không có Recorder.
 
@@ -83,7 +83,7 @@ Tab chính giữ dữ liệu tự do trong bộ nhớ phiên của trình duyệ
 
 ## Một cuộc trò chuyện trên Canvas và Recorder
 
-Mở [Canvas](https://atoms-vnpt.duckdns.org/?view=canvas&lang=vi), bấm biểu tượng **Trợ lý cá nhân** rồi thử các câu dưới đây với dữ liệu mô phỏng. Mở [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) bằng liên kết trong khung chat để tiếp tục với cùng hồ sơ và địa chỉ truy cập.
+Mở Canvas (`/?view=canvas&lang=vi`), bấm biểu tượng **Trợ lý cá nhân** rồi thử các câu dưới đây với dữ liệu mô phỏng. Mở Skill Recorder (`/?view=recorder&lang=vi`) bằng liên kết trong khung chat để tiếp tục với cùng hồ sơ và địa chỉ truy cập.
 
 1. Nhắn “Mình hơi đuối, còn 15 phút trước buổi demo. Nên làm gì đầu tiên?” rồi chuyển sang Recorder và hỏi “Mình còn bao nhiêu phút?”. Cả hai lượt chỉ là hội thoại.
 2. Thử “Hãy nhớ gọi mình là An”. Xem đúng nội dung rồi bấm **Lưu ghi nhớ**. Tạo cuộc trò chuyện mới bằng nút **+** và hỏi “Bạn nhớ mình muốn được gọi là gì không?”. Mở **Ghi nhớ** để xem hoặc xóa. Xóa một ghi nhớ vẫn giữ tin nhắn gốc trong lịch sử. Có thể xóa cuộc trò chuyện riêng qua nút thùng rác trên thanh lịch sử.
@@ -99,7 +99,7 @@ Cách viết [prompt và vòng gọi công cụ](../../backend/src/factory/adapt
 
 ## Thử bằng video có sẵn
 
-1. Mở [Skill Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
+1. Mở Skill Recorder (`/?view=recorder&lang=vi`). Chọn **Sự cố chậm phản hồi**. Đây là video WebM của một lần thao tác thật trên bảng dữ liệu mô phỏng.
 2. Xem video, bỏ những khung hình không cần gửi. Nhấn vào ảnh để tua. Muốn thêm ảnh, dừng video tại vị trí mong muốn rồi bấm **Thêm khung hiện tại**. Khi đã chọn 12 ảnh, bỏ một ảnh trước khi thêm. Để trống phần ghi chú nếu muốn thử chỉ bằng hình.
 3. Kiểm tra tóm tắt phần sẽ gửi, tích ô đồng ý rồi bấm **Phân tích bản ghi**. Mở **PA đã thấy gì trong video?** để xem nhận xét và các mốc thời gian. Kiểm tra cột, điều kiện, nguồn và đầu ra ở cuối bản nháp. Với video này, cần chọn đúng INC-004 và INC-001 theo thứ tự giảm dần, có đội SRE và DBA.
 4. Thử nhắn “Lấy cả trường hợp đúng 15 phút, giữ nguyên thứ tự và các cột.” Xem lại các bước rồi chọn **Thay bản nháp**. Kiểm tra có thêm INC-006. Nếu chưa rõ nên dùng mốc nào, bắt đầu một chat mới với “Lọc các sự cố chậm phản hồi, mình chưa rõ ngưỡng.” Trợ lý sẽ hỏi lại.
@@ -110,7 +110,7 @@ Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nh�
 
 ## Vừa nói chuyện vừa dựng nháp
 
-1. Trên Chrome máy tính, mở [Recorder](https://atoms-vnpt.duckdns.org/?view=recorder&lang=vi) và [bảng thực hành](https://atoms-vnpt.duckdns.org/?view=recorder&sheet=incidents&lang=vi) ở hai tab. Chỉ dùng dữ liệu giả lập.
+1. Trên Chrome máy tính, mở Recorder (`/?view=recorder&lang=vi`) và bảng thực hành (`/?view=recorder&sheet=incidents&lang=vi`) ở hai tab. Chỉ dùng dữ liệu giả lập.
 2. Chọn **Bắt đầu ghi**. Chia sẻ đúng tab bảng thực hành, cho phép mic và đợi **Đang truyền màn hình và mic**. Có thể thao tác ở cửa sổ khác mà không quay lại bấm mic từng lượt.
 3. Trên bảng, chọn **Lọc**, nhập `15`, để trống dấu. Trong Recorder, kiểm tra **Bản nháp quy trình**. Khi chọn đúng nguồn và nhận ra thao tác, Sol hiện điều kiện còn thiếu dấu. PA có thể hỏi ngay trong lúc Sol đọc ảnh.
 4. Trả lời “Chỉ lấy những dòng lớn hơn mười lăm phút, bỏ dòng bằng mười lăm”. Nếu PA đọc sai, nói rõ cả dấu và số. Khi có đính chính, xem lại cả dòng đính chính trước khi gửi. Chọn dấu `>`, bấm **Áp dụng**. Sau đó chọn **Sắp xếp**, giữ thứ tự giảm dần và bấm **Áp dụng**. Kiểm tra nháp có hai bước, lọc trước và sắp xếp sau. Nháp cập nhật bất đồng bộ nên có thể chậm vài giây so với tiếng nói.
@@ -126,7 +126,7 @@ Hai video còn lại minh họa tính hiệu có dấu theo lô và lấy ba nh�
 
 ## Hội thoại khi làm trên bảng mẫu
 
-1. Mở riêng [bảng thực hành](https://atoms-vnpt.duckdns.org/?view=recorder&sheet=incidents&lang=vi) và chọn **Ghi thao tác**. Bấm **Bật hội thoại** trong lúc ghi và cho phép dùng mic. Bạn có thể trả lời hoặc ngắt lời PA mà không phải bấm mic ở từng lượt.
+1. Mở riêng bảng thực hành (`/?view=recorder&sheet=incidents&lang=vi`) và chọn **Ghi thao tác**. Bấm **Bật hội thoại** trong lúc ghi và cho phép dùng mic. Bạn có thể trả lời hoặc ngắt lời PA mà không phải bấm mic ở từng lượt.
 2. Trong bảng sự cố, chọn **Lọc** và nhập `15` vào ô giá trị trước khi chọn dấu. Đợi PA hỏi cách xử lý mốc 15 phút. Thử nói “Chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm.” Kiểm tra dấu `>` rồi bấm **Áp dụng**. Hai dòng đúng là INC-001 và INC-004. Nếu lấy cả mốc 15 phút, cần dùng `>=` và có thêm INC-006.
 3. **Tắt hội thoại** kết thúc riêng phần thoại. **Tạm dừng** tắt mic, giữ nguồn chia sẻ để tiếp tục ghi. Bấm **Bật hội thoại** nếu muốn trò chuyện lại sau khi tiếp tục. **Dừng ghi**, dừng chia sẻ từ trình duyệt hoặc bỏ bản ghi đều tắt mic và loa PA. Không tự kết nối lại khi mất mạng.
 4. Kiểm tra phần **Ghi chú kèm bản ghi** trước khi đồng ý phân tích. Chỉ lời bạn nói được chép vào ghi chú. Có thể sửa hoặc xóa. Chú ý số, đơn vị, dấu và từ phủ định. Nếu ghi chú có số khác với số dùng khi lọc, tính toán hoặc giới hạn dòng, trang xem lại sẽ nêu cả hai và cho phép sửa. Phần này dùng một lượt chép trực tiếp, khác với kiểm tra âm thanh hai lượt của ghi âm từng câu. Chỉ các bước đã **Áp dụng** mới có trong nhật ký.
@@ -137,7 +137,7 @@ Kênh thoại dùng [OpenAI Realtime](https://developers.openai.com/api/docs/gui
 
 ## Tự ghi thao tác
 
-- **Quay tab khác.** Mở [bảng thực hành](https://atoms-vnpt.duckdns.org/?view=recorder&sheet=services&lang=vi) ở tab thứ hai hoặc chuẩn bị bảng dữ liệu giả lập. Quay về Skill Recorder, chọn **Bắt đầu ghi**. Chọn đúng tab cần quay trong hộp thoại trình duyệt, thực hiện các thao tác, sau đó dừng chia sẻ hoặc bấm **Dừng ghi**. [Trình duyệt yêu cầu cấp quyền cho từng lần quay](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia). Các nguồn có sẵn và [chuyển tab đang chia sẻ](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) tùy thuộc trình duyệt và hệ điều hành.
+- **Quay tab khác.** Mở bảng thực hành (`/?view=recorder&sheet=services&lang=vi`) ở tab thứ hai hoặc chuẩn bị bảng dữ liệu giả lập. Quay về Skill Recorder, chọn **Bắt đầu ghi**. Chọn đúng tab cần quay trong hộp thoại trình duyệt, thực hiện các thao tác, sau đó dừng chia sẻ hoặc bấm **Dừng ghi**. [Trình duyệt yêu cầu cấp quyền cho từng lần quay](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia). Các nguồn có sẵn và [chuyển tab đang chia sẻ](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) tùy thuộc trình duyệt và hệ điều hành.
 - **Ghi kèm nhật ký.** Trong tab bảng thực hành riêng, bấm **Ghi thao tác kèm video** và chọn tab đó trong hộp chia sẻ. Chỉ các bước đã bấm **Áp dụng** mới vào nhật ký. Với ngưỡng số, thử nhập giá trị trước khi chọn dấu. PA hỏi cách xử lý dòng bằng ngưỡng. Bỏ chọn **Gửi kèm thao tác** để kiểm tra riêng video.
 - **Dùng file.** Kéo hoặc chọn video MP4 hay WebM mà trình duyệt giải mã được, tối đa 50 MB và 2 phút. Chọn khung có cả tiêu đề bảng, công thức, điều kiện và kết quả. Có thể giữ video trên thiết bị bằng **Lưu video** trước khi gửi. Khi đã phân tích thành công hoặc hủy, bản video trong bộ nhớ tab được giải phóng.
 - **Giọng nói.** Bấm mic để ghi âm. Khi bạn bấm ✓ hoặc hết 25 giây, ứng dụng tự gửi bản ghi cho OpenAI để chép lời. Lời nói được thêm vào cuối tin nhắn hoặc ghi chú đang soạn. Kiểm tra số và từ phủ định, sửa trực tiếp rồi tự bấm gửi. Bấm ✕ hoặc Esc trong lúc ghi để hủy mà không gửi âm thanh. Nếu chép lời thất bại, chọn **Thử chép lại** để dùng lại bản ghi. **Đọc bằng giọng AI** gửi câu trả lời cho OpenAI để tạo tiếng nói. Không dùng hội thoại để duyệt thay người dùng.
@@ -155,7 +155,7 @@ Mã phiên trình duyệt tách dữ liệu thử nghiệm. Server giữ tối �
 
 ## Bài hóa đơn có hướng dẫn
 
-Mở [bài hóa đơn](https://atoms-vnpt.duckdns.org/?view=recorder&recipe=invoice&lang=vi) từ cuối trang. Đây là bài cũ có giao diện chuyên biệt và bộ kiểm thử riêng.
+Mở bài hóa đơn (`/?view=recorder&recipe=invoice&lang=vi`) từ cuối trang. Đây là bài cũ có giao diện chuyên biệt và bộ kiểm thử riêng.
 
 1. Chọn **Bắt đầu ghi**, nhấn mã PO và số tiền trong tin nhắn HD-010, chọn **Tra PO** rồi nhập 0. Hoặc chọn **Dùng bản ghi mẫu** để phát lại đúng chuỗi thao tác này.
 2. Khi trợ lý hỏi chiều tính, gõ “Hóa đơn trừ PO, chỉ lấy ngoại lệ.” Với **Sol · LIVE**, bấm gửi sẽ gọi model ở server bằng câu mẫu, tối đa ba câu trước đã che định danh và ngữ cảnh mô phỏng. Bấm **Sol · LIVE** để chuyển sang cục bộ. **Giọng mẫu** đưa lời thoại mẫu vào ô nhập mà không cần mic.

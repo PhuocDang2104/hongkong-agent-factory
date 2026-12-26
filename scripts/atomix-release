@@ -1,6 +1,8 @@
 # Publish the read-only studio only. Neither QA nor the private API joins the edge.
 set -euo pipefail
-site=atomix-factory.duckdns.org
+site=$(cat "$root/atomix/hostname")
+[[ "$site" =~ ^[a-z0-9.-]+$ ]] || exit 1
+export ATOMIX_SITE="$site"
 live="$root/atomix"
 mkdir -p "$live"
 chmod 700 "$live"

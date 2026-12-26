@@ -1,10 +1,9 @@
 <p align="center">
   <strong>VNPT AI Hackathon 2026</strong><br>
-  Thank you, <a href="https://vnptai.io/"><strong>VNPT AI</strong></a>, for giving us one week to turn an idea into a working product.<br>
-  We hope to keep building ATOMS with you.
+  <sub>Thank you, <a href="https://vnptai.io/"><strong>VNPT AI</strong></a>, for giving us one week to turn an idea into a working product. We hope to keep building ATOMS with you.</sub>
 </p>
 
-<h1 align="center">ATOMS</h1>
+<h1 align="center"><img src="docs/images/header/atoms.png" width="40" alt="" align="absmiddle"> ATOMS</h1>
 
 <p align="center">
   <strong>Agentic Tool Operations &amp; Manufacturing for Sovereignty</strong><br>
@@ -12,28 +11,32 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://atoms-vnpt.duckdns.org/?lang=en">Open ATOMS</a></strong> &nbsp;·&nbsp;
-  <a href="#try-the-supplier-status-tracker">Try the demo</a> &nbsp;·&nbsp;
+  <a href="#pip-and-the-agentic-factory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/pip-dark.png"><img src="docs/images/header/pip-light.png" width="140" alt="Pip · Ask a question or edit a workflow"></picture></a>
+  <a href="#learning-from-work"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/recorder-dark.png"><img src="docs/images/header/recorder-light.png" width="140" alt="Skill Recorder · Show a task"></picture></a>
+  <a href="#inside-the-factory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/factory-dark.png"><img src="docs/images/header/factory-light.png" width="140" alt="Agentic Factory · Build agents"></picture></a>
+  <a href="#where-vnpt-ai-fits"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/vnpt-dark.png"><img src="docs/images/header/vnpt-light.png" width="140" alt="VNPT AI · Explore skills"></picture></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view">▶ Watch the demo</a></strong> &nbsp;·&nbsp;
+  <a href="#supplier-status-tracker">Walkthrough</a> &nbsp;·&nbsp;
   <a href="#system-architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#evaluation">Evaluation</a> &nbsp;·&nbsp;
   <a href="#developer-guide">Developer guide</a>
 </p>
 
 <p align="center">
-  <a href="docs/images/overview/01-atoms-stack.png"><img src="docs/images/overview/01-atoms-stack.png" width="680" alt="Five ATOMS layers, from the Studio interface and API through AI orchestration and data services to cloud infrastructure"></a>
+  <a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view"><img src="docs/images/header/tour.gif" width="800" alt="ATOMS product tour from Pip’s first suggestion through Skill Recorder, workflow design and review. Open the full video."></a>
+  <br><sub>Public access opens after the VNPT AI Hackathon 2026. Until then, <a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view">watch the full walkthrough on Google Drive</a>.</sub>
 </p>
 
 **ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** helps you define the rules. The **Agentic Factory** builds a workflow you can edit on Canvas. You decide which actions need a person’s approval.
 
-[How Pip routes a request](#pip-and-the-agentic-factory) · [Skill Recorder and Mirror](#learning-from-work) · [VNPT AI integrations](#where-vnpt-ai-fits) · [Private deployment](#private-deployment)
-
-## Try the Supplier Status Tracker
+## Supplier Status Tracker
 
 **One supplier, two contracts. Which one is ready to sign?** A procurement officer sees two final agreements for Lotus Storage. One has been waiting for 39 days. The other has waited just three. The answer depends on the latest risk review for each contract.
 
-**Guided walkthrough** · [English](https://atoms-vnpt.duckdns.org/?view=workspace&lang=en&demo=supplier) · [Tiếng Việt](https://atoms-vnpt.duckdns.org/?view=workspace&lang=vi&demo=supplier)
-
-1. [Sign in to the demo](https://atoms-vnpt.duckdns.org/login?lang=en) with the prefilled procurement account. Open [Agents in 2D](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en) and select **Supplier Status Tracker**.
+1. In the procurement workspace, switch to **Agents in 2D** and select **Supplier Status Tracker**.
 2. Open **Preview**, then **Status sheet** on Canvas. Select **Sources** to trace a row to its contract, risk assessment, supplier record and correspondence.
 3. Compare the rows below. Choose **Approve & run**, then confirm the sheet before creating **Gmail drafts**. Review each draft separately. Sending it to the test outbox takes another click.
 
@@ -45,9 +48,9 @@
 The [tracker](backend/src/factory/application/services/supplier.py) matches [risk reviews](backend/src/factory/domain/supplier.py) by contract ID and chooses the latest version. Grouping by supplier name alone would hide this difference.
 
 > [!NOTE]
-> The public demo uses synthetic records and an internal test outbox. It never signs contracts or sends external email. The demo account shares saved work across browsers. Use sample data only.
+> The walkthrough uses synthetic records and an internal test outbox. It never signs contracts or sends external email. The demo account shares saved work across browsers. Use sample data only.
 
-To build your own version, open [New Agent](https://atoms-vnpt.duckdns.org/?view=pa&lang=en&new=1) and try this brief.
+The same workflow can start with a short brief in **New Agent**.
 
 > Every morning, match contracts to their latest risk reviews and supplier records. Show the status, owner and source links in one sheet. After I review it, draft a reminder for each unresolved case older than seven days. Let me approve each draft.
 
@@ -60,6 +63,10 @@ To build your own version, open [New Agent](https://atoms-vnpt.duckdns.org/?view
 </details>
 
 ## System architecture
+
+<p align="center">
+  <a href="docs/images/overview/01-atoms-stack.png"><img src="docs/images/overview/01-atoms-stack.png" width="680" alt="Five ATOMS layers, from the Studio interface and API through AI orchestration and data services to cloud infrastructure"></a>
+</p>
 
 ATOMS produces two things. An **optimization suggestion** explains what could be automated and shows the evidence. An **agent** is a versioned workflow with its own skills, run history and approval steps.
 
@@ -95,6 +102,8 @@ Pip is the parent graph. A question can end in conversation, an edit can change 
   <br><sub><strong>One conversation, three routes</strong> · Pip can ask for a missing threshold before the Factory compiles the plan.</sub>
 </p>
 
+### Inside the Factory
+
 Five departments share the brief, permissions, workflow specification and test results. The workers shown in the 3D office represent tasks within those departments.
 
 | Department | What it delivers |
@@ -120,12 +129,12 @@ In Studio, employees drag skills onto Canvas or ask Pip to edit the graph. Dropp
   <br><sub><strong>Context and consent</strong> · A demonstration yields a draft. A repeated pattern yields an editable suggestion.</sub>
 </p>
 
-- [**Record a skill**](https://atoms-vnpt.duckdns.org/?view=recorder&lang=en) to demonstrate a task. Review selected frames, actions and notes before submitting them. Pip can ask which source should win when records conflict.
-- [**Set up Mirror**](https://atoms-vnpt.duckdns.org/?view=mirror-setup&lang=en) to find repeated sequences. The current [Chrome extension](frontend/mirror/README.md) keeps event codes locally and sends an aggregate for analysis on request. Screen capture belongs to the separate Recorder flow.
+- **Record a skill** to demonstrate a task. Review selected frames, actions and notes before submitting them. Pip can ask which source should win when records conflict.
+- **Set up Mirror** to find repeated sequences. The current [Chrome extension](frontend/mirror/README.md) keeps event codes locally and sends an aggregate for analysis on request. Screen capture belongs to the separate Recorder flow.
 
 ## Private deployment
 
-The diagrams show the target architecture. The public demo runs on Google Cloud with synthetic data. The private console and Studio Enterprise use separate deployment paths.
+The diagrams show the target architecture. The hackathon environment runs on Google Cloud with synthetic data. The private console and Studio Enterprise use separate deployment paths.
 
 <p align="center">
   <a href="docs/images/overview/05-private-network.png"><img src="docs/images/overview/05-private-network.png" width="960" alt="Proposed private bank deployment with enterprise identity, private routes to the ATOMS VPC, isolated workers and a separate approval and delivery path"></a>
@@ -152,7 +161,7 @@ The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used synthetic 
 
 ## Developer guide
 
-**Frontend preview.** Use Node.js 22.13+ and pnpm 10.28.0 on an isolated build host. Start in the repository root. This build uses bundled sample data.
+**Local frontend preview.** Use Node.js 22.13+ and pnpm 10.28.0 on an isolated build host. Start in the repository root. This build uses bundled sample data.
 
 ```sh
 cd frontend

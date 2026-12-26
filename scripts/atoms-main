@@ -87,8 +87,10 @@ step() {
   test "$(git rev-parse HEAD)" = "$sha"
   bash scripts/vnpt-gcp "$1"
 }
+source scripts/studio-hosts
+python3 scripts/check-studio-urls.py
 if git diff --quiet "$previous" "$tree" -- . ':!docs' ':!README.md' ':!ATOMS.md' ':!.github'; then
-  curl -fsS --max-time 12 'https://atoms-vnpt.duckdns.org/api/v1/office?workspace=acb&role=atm' |
+  curl -fsS --max-time 12 "https://$ATOMS_STUDIO_HOST/api/v1/office?workspace=acb&role=atm" |
     python3 -c 'import json,sys; assert json.load(sys.stdin)["bank"]["journals"]'
   echo 'Only documentation or GitHub metadata changed. Verified the live API.'
 else

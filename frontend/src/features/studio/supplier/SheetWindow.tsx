@@ -4,6 +4,7 @@ import {
   Link2, Menu, PaintBucket, Search, Sigma, Star, Underline,
 } from 'lucide-react'
 import { localizedPath, useLanguage } from '../language'
+import { sheetOrigin } from '../origins'
 import { sampleSheetEnabled } from '../deployment'
 import type { Row, Tracker } from './types'
 import './sheetWindow.css'
@@ -55,7 +56,7 @@ export function SheetWindow({state,label,sample,sources}:Props) {
   const title = t('Theo dõi nhà cung cấp','Supplier status')
   const sampleName = t('Mở bảng mẫu trong cửa sổ mới','Open sample sheet in new window')
   const sampleLink = localizedPath('/supplier-status-test',language)
-  const workspace = 'https://studio-test.atoms-vnpt.duckdns.org/sheet-test?lang='+language
+  const workspace = sheetOrigin + '/sheet-test?lang=' + language
   const workspaceName = t('Mở Sheets trên máy chủ thử nghiệm','Open Sheets on the test server')
   const row = visible[Number(cell.slice(1))-2]
   const value = (row ? [row.supplier,row.id+' · '+row.contract,row.risk,row.days,row.owner,row.status,

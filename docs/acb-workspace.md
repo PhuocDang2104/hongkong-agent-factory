@@ -2,7 +2,7 @@
 
 [Xem cả ba vị trí, 14 tác vụ và ma trận nghiệm thu BFSI](bfsi-roles.md). Phần bên dưới dành cho tài khoản hạ tầng và mua sắm của Trần Minh An.
 
-[Đăng nhập](https://atoms-vnpt.duckdns.org/login?lang=vi) · [Danh sách agent](https://atoms-vnpt.duckdns.org/?view=agents&lang=vi) · [Nghiệm thu](acceptance.md) · [Kiến trúc Enterprise](langgraph-factory.md)
+Đăng nhập · Danh sách agent · [Nghiệm thu](acceptance.md) · [Kiến trúc Enterprise](langgraph-factory.md)
 
 **Kịch bản ngày 22/12/2026, giờ Việt Nam.** Trần Minh An, mã IT-042, thuộc nhóm Hạ tầng và Vận hành. An rà soát chi phí, độ sẵn sàng dịch vụ và thay đổi công nghệ trước cuộc họp đầu ngày. An chuyển ngoại lệ cho người kiểm soát. ATOMS không có quyền mua hàng, ra quyết định tín dụng, gửi thư hay phát lệnh thanh toán.
 
@@ -10,7 +10,7 @@ ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, �
 
 ## Cộng tác bằng tài khoản diễn tập
 
-- Mỗi thành viên đăng nhập cùng địa chỉ trên [trang đăng nhập](https://atoms-vnpt.duckdns.org/login). Mở **Agents → 2D**, chọn một agent rồi mở **Workflow Assistant**. Query, bản nháp Canvas, lịch chạy, bố cục bàn, kỹ năng, bộ kỹ năng và các dòng nhập qua **Open tool** dùng chung theo tài khoản. Mỗi phiên bản công cụ có dữ liệu riêng. Tab đang xem kiểm tra thay đổi mỗi 3,5 giây và khi lấy lại tiêu điểm.
+- Mỗi thành viên đăng nhập cùng địa chỉ trên trang đăng nhập. Mở **Agents → 2D**, chọn một agent rồi mở **Workflow Assistant**. Query, bản nháp Canvas, lịch chạy, bố cục bàn, kỹ năng, bộ kỹ năng và các dòng nhập qua **Open tool** dùng chung theo tài khoản. Mỗi phiên bản công cụ có dữ liệu riêng. Tab đang xem kiểm tra thay đổi mỗi 3,5 giây và khi lấy lại tiêu điểm.
 - **Run** chạy bản nháp trên Canvas. Mở **Workflow Assistant → Activity** để xem giờ, trạng thái và kết quả. **Agent settings** nằm bên trái **Close panel**. Để thay đổi quy trình dùng cho lịch chạy và chuyển tiếp, cần áp dụng workflow.
 - **Dữ liệu tạo trước khi nâng cấp** vẫn ở đúng trình duyệt và tên miền cũ. Đăng nhập đúng tài khoản trên máy đó, mở **Settings → Workspace → Import from browser**, kiểm tra tài khoản rồi xác nhận. Hãy lặp lại trên từng máy có dữ liệu riêng. Chỉ nhập dữ liệu mô phỏng mà mọi người dùng chung tài khoản được phép xem. Hệ thống bỏ qua mục đã có cùng khóa và kỹ năng trùng tên, giữ nguyên bản trên máy chủ lẫn dữ liệu cũ trong trình duyệt. Tin nhắn khác nhau của cùng phiên cũ không tự ghép. Dữ liệu của công cụ trên web chỉ nhập vào phiên bản có cùng định nghĩa và chưa có dữ liệu.
 - Khi có cảnh báo xung đột, kiểm tra bản mới nhất trước khi sửa lại. Nếu mất mạng, giữ tab mở để gửi lại. Trợ lý cá nhân, nội dung chưa gửi, dữ liệu khách và bản ghi trong tệp HTML ngoại tuyến lưu riêng trên thiết bị. Lịch diễn tập cần ít nhất một tab đang hoạt động.
@@ -21,7 +21,7 @@ ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, �
 
 1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Tài khoản có ba bàn mặc định và các agent đã được người dùng tài khoản này tạo trên bất kỳ máy nào. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
    - Mở **Supplier Status Tracker**. Chọn **Thêm kỹ năng**, kéo **Human-in-the-loop** lên **VNPT Extract** để yêu cầu kiểm tra dữ liệu từ SAP Ariba. Bước cần duyệt có viền vàng với biểu tượng người. Chạy thử, bấm biểu tượng bảng tính để kiểm tra nguồn, duyệt chạy, kiểm tra trường hợp đồng ở bước VNPT Extract rồi xác nhận đã rà soát bảng. Nhánh Gmail tạo thư nhắc trong chính agent này. Duyệt nội dung rồi bấm gửi riêng để ghi vào hộp thư nội bộ. Xem [hướng dẫn và 50 tình huống Query](supplier-query-benchmark.md).
-2. Mở **Cơ sở dữ liệu và hạ tầng → Mua sắm**, tìm `PR-26-003`. Yêu cầu trị giá đúng 100 triệu có ba báo giá nhưng chỉ đến từ hai đơn vị. Mở **Quy định** và tìm `MS-01`. Tải [hướng dẫn PDF](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.pdf) và [phiếu kiểm soát Word](https://atoms-vnpt.duckdns.org/api/v1/acb/documents/MS-01.docx).
+2. Mở **Cơ sở dữ liệu và hạ tầng → Mua sắm**, tìm `PR-26-003`. Yêu cầu trị giá đúng 100 triệu có ba báo giá nhưng chỉ đến từ hai đơn vị. Mở **Quy định** và tìm `MS-01`. Tải hướng dẫn PDF và phiếu kiểm soát Word.
 3. Chạy **Banking & finance watch**. Trong 11 mục có một tin phát hành lại, một tin ngoài chủ đề và một tin cũ. Tám tin còn lại gồm phân quyền giao dịch, điều kiện dịch vụ, chi phí, ngân hàng số và đối soát.
 4. Chạy **Agentic AI signals**. Bảy tin trong mười mục liên quan đến mô hình ngôn ngữ, RAG, MCP và điều phối agent. Dòng từ X hoặc Facebook cần xác minh. Chọn **Xem lịch sử** để xem đầy đủ thay vì ba dòng đầu trên thẻ.
 5. Chuyển **Thẻ → Sơ đồ**. Chọn **Supplier Status Tracker** để xem các quan hệ với nguồn và kỹ năng. Trở về **Thẻ**, mở trợ lý cá nhân và hỏi “PR-26-008 lệch gì?”, “Dịch vụ nào vượt RPO?”, “Đối soát lô giao dịch” hoặc “Sự cố P1”. Bấm **+ New Agent** để chuyển sang phiên Query trống. Trong workflow có sẵn, **Workflow Assistant** mở lại Query của chính agent đó. Chuyển sang **Hoạt động** và mở từng thẻ để xem kết quả chạy.
@@ -78,8 +78,8 @@ Trong Canvas, chọn **Workflow Assistant → Agent settings** hoặc từ thẻ
 
 | Agent | Nguồn mặc định | Đối chiếu khi trình bày |
 | --- | --- | --- |
-| Banking & finance watch | [RSS ngân hàng](https://atoms-vnpt.duckdns.org/api/v1/acb/feeds/banking.rss) | Đọc mã từ `guid`, ngày phát hành và chuyên mục. Tìm `NEWS-BANK-01` ở mục Nguồn tin |
-| Agentic AI signals | [Trang tin công nghệ](https://atoms-vnpt.duckdns.org/api/v1/acb/feeds/signals.html) | Bóc tách từng `article` theo kênh, ngày, tiêu đề và quyền công bố. Dò `NEWS-AI-01` trong lịch sử chạy |
+| Banking & finance watch | RSS ngân hàng | Đọc mã từ `guid`, ngày phát hành và chuyên mục. Tìm `NEWS-BANK-01` ở mục Nguồn tin |
+| Agentic AI signals | Trang tin công nghệ | Bóc tách từng `article` theo kênh, ngày, tiêu đề và quyền công bố. Dò `NEWS-AI-01` trong lịch sử chạy |
 
 Lịch tự động chạy khi mở ứng dụng. Đóng hết tab sẽ tạm ngưng lịch. Khi tải lỗi, agent giữ kết quả đã lưu. Chọn **Thử lại** để lấy bản tin mới. Không truyền nội dung truy vấn hoặc cookie đăng nhập trong lần tải.
 

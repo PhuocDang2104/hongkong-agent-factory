@@ -1,4 +1,4 @@
-studio-test.atoms-vnpt.duckdns.org {
+{$ATOMS_SHEET_HOST} {
     encode zstd gzip
     header {
         X-Robots-Tag "noindex, nofollow, noarchive"

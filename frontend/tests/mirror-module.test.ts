@@ -47,7 +47,7 @@ describe('Mirror package', () => {
   })
   it('only answers the ATOMS sites', () => {
     expect(manifest.externally_connectable.matches).toEqual([
-      'https://atoms-vnpt.duckdns.org/*', 'https://vnpt-agent-factory.34-87-189-25.sslip.io/*'])
+      'https://studio.example.invalid/*', 'https://alternate.example.invalid/*'])
     expect(manifest.incognito).toBe('not_allowed')
   })
   it('fills both installers with the module and this extension ID', () => {

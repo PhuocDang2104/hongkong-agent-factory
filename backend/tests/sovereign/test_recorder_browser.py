@@ -38,7 +38,7 @@ def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
     assert zipped == extension_archive()
 
 
-@pytest.mark.parametrize("host", ["atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"])
+@pytest.mark.parametrize("host", ["studio.example.invalid", "alternate.example.invalid"])
 def test_public_download_has_only_the_requesting_https_studio(monkeypatch, host):
     monkeypatch.setattr(recorder, "PUBLIC", True)
     response = TestClient(recorder.app).get("/extension.zip", headers={"host": host})
@@ -53,7 +53,7 @@ def test_public_download_has_only_the_requesting_https_studio(monkeypatch, host)
 
 def test_public_download_rejects_other_hosts(monkeypatch):
     monkeypatch.setattr(recorder, "PUBLIC", True)
-    for host in ("localhost", "studio-test.atoms-vnpt.duckdns.org", "atoms-vnpt.duckdns.org.invalid"):
+    for host in ("localhost", "sheets.example.invalid", "studio.example.invalid.invalid"):
         assert TestClient(recorder.app).get("/extension.zip", headers={"host": host}).status_code == 403
         with pytest.raises(ValueError):
             extension_archive(host)

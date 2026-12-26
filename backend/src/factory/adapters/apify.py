@@ -1,13 +1,14 @@
 """One read-only public board. A shared cache bounds Actor calls across Studio accounts."""
 from html.parser import HTMLParser
 from pathlib import Path
+import os
 import re
 from threading import Lock
 from time import monotonic
 
 import httpx
 
-URL = "https://atoms-vnpt.duckdns.org/tenders.html"
+URL = "https://" + os.getenv("ATOMS_STUDIO_HOST", "studio.example.invalid") + "/tenders.html"
 ACTOR = "https://api.apify.com/v2/acts/apify~website-content-crawler/run-sync-get-dataset-items"
 
 

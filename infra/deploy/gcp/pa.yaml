@@ -18,7 +18,9 @@ services:
     networks: [supplier_out]
     volumes:
       - /srv/vnpt-agent-factory/deploy/apify:/run/apify:ro
-    environment: {OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    environment:
+      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_STUDIO_HOST: ${ATOMS_STUDIO_HOST:?}
     secrets: [pa_model]
   web:
     networks: [pa_web]
@@ -44,7 +46,11 @@ services:
     cpus: 1
     depends_on:
       pa_graph: {condition: service_healthy}
-    environment: {PA_PUBLIC: "1", OPENAI_API_KEY_FILE: /run/secrets/pa_model}
+    environment:
+      PA_PUBLIC: "1"
+      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_STUDIO_HOST: ${ATOMS_STUDIO_HOST:?}
+      ATOMS_ALT_HOST: ${ATOMS_ALT_HOST:?}
     secrets: [pa_model]
 networks:
   supplier_out: {}

@@ -12,6 +12,12 @@ ARG PRODUCT=console
 ARG VITE_ATOMS_PRIVATE=false
 ARG VITE_ATOMS_UPGRADE=false
 ARG VITE_ATOMS_RECORDER=false
+ARG VITE_ATOMS_STUDIO_HOST=studio.example.invalid
+ARG VITE_ATOMS_ALT_HOST=alternate.example.invalid
+ARG VITE_ATOMS_SHEET_HOST=sheets.example.invalid
+# Keep Mirror's connectable origins as narrow as the two deployed Studio hosts.
+RUN if [ "$VITE_ATOMS_RECORDER" = public ]; then \
+    sed -i "s/studio[.]example[.]invalid/$VITE_ATOMS_STUDIO_HOST/g;s/alternate[.]example[.]invalid/$VITE_ATOMS_ALT_HOST/g" mirror/chrome/manifest.json; fi
 RUN if [ "$PRODUCT" = atomix ]; then pnpm build --mode atomix; else pnpm build; fi
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
 USER 0
@@ -25,6 +31,10 @@ COPY --from=build /app/frontend/dist /usr/share/nginx/html
 ARG VITE_ATOMS_PRIVATE=false
 LABEL io.atoms.private=$VITE_ATOMS_PRIVATE
 ARG VITE_ATOMS_RECORDER=false
+ARG VITE_ATOMS_STUDIO_HOST=studio.example.invalid
+ARG VITE_ATOMS_ALT_HOST=alternate.example.invalid
+RUN if [ "$VITE_ATOMS_RECORDER" = public ]; then \
+    sed -i "s/studio[.]example[.]invalid/$VITE_ATOMS_STUDIO_HOST/g;s/alternate[.]example[.]invalid/$VITE_ATOMS_ALT_HOST/g" /tmp/sites/recorder.public; fi
 RUN if [ "$VITE_ATOMS_RECORDER" = true ] || [ "$VITE_ATOMS_RECORDER" = public ]; then \
     test "$PRODUCT" = atomix && test "$VITE_ATOMS_PRIVATE" = false && \
     mode=local && if [ "$VITE_ATOMS_RECORDER" = public ]; then mode=public; fi && \

@@ -1,5 +1,6 @@
 """Run on the approved public demo only. Synthetic, isolated, no workflow mutations."""
 import json
+import os
 import time
 import uuid
 from http.cookiejar import CookieJar
@@ -64,7 +65,7 @@ def run():
                "X-Atoms-Sandbox": str(uuid.uuid4())}
 
     def post(route, payload):
-        req = Request("https://atoms-vnpt.duckdns.org/api/v1/studio/" + route, json.dumps(payload).encode(), headers)
+        req = Request("https://" + os.environ["ATOMS_STUDIO_HOST"] + "/api/v1/studio/" + route, json.dumps(payload).encode(), headers)
         with client.open(req, timeout=35) as res:
             return json.load(res)
 

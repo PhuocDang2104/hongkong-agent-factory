@@ -443,7 +443,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(button(page, 'SmartBot · Nhận tin')).toContainText('Thử xử lý tin nhắn')
   await expect(page.locator('.skill-browser')).not.toContainText('Mô phỏng trên trình duyệt với dữ liệu mẫu')
   await button(page, 'English').press('Enter')
-  await shot(page, 'atoms-vnpt-library')
+  await shot(page, 'vnpt-skill-library')
   const dialog = page.getByRole('dialog')
   await click('SmartBOT RAG')
   const preview = dialog.locator('.rag-preview')

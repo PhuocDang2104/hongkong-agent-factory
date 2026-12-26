@@ -17,7 +17,7 @@ const graph = {nodes:[block('apify',0,0),block('informationExtraction',180,0),
     wire('filter','documentSummary'),wire('documentSummary','output')]}
 const notice = (reference:string, days:number, state='Open'):Notice => ({
   reference, days, state, title:'Logistics', action:'Confirm bid',
-  source:'https://atoms-vnpt.duckdns.org/tenders.html#notice-1',
+  source:'https://studio.example.invalid/tenders.html#notice-1',
 })
 const data = tenderLines([
   notice('IT-102',7),notice('IT-103',8),notice('IT-104',0,'Closed'),notice('IT-105',2,'Cancelled'),
@@ -146,7 +146,7 @@ it('labels deadlines in the active language and preserves only approved source l
   expect(report).toContain('href="https://studio.example/tenders.html#notice-1"')
   expect(report).not.toContain('Tài liệu · Case =')
   expect(summaryDocument({...file,vi:true},'https://studio.example').html).toContain('5 tin mời thầu')
-  const unsafe = {...entry,lines:[lines[0].replace('atoms-vnpt.duckdns.org','elsewhere.example')]}
+  const unsafe = {...entry,lines:[lines[0].replace('studio.example.invalid','elsewhere.example')]}
   expect(summaryDocument({...file,entry:unsafe},'https://studio.example').html).not.toContain('<a href')
 })
 

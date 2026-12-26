@@ -1,6 +1,6 @@
 # ATOMS · Từ New Agent đến lần chạy đầu tiên
 
-Ngày 25–26/12/2026 · [Mở ba agent Procurement](https://atoms-vnpt.duckdns.org/?view=agents&mode=2d&lang=en) · Google Cloud `phuoc-web-vm` · Dữ liệu tổng hợp
+Ngày 25–26/12/2026 · Mở ba agent Procurement · Google Cloud `phuoc-web-vm` · Dữ liệu tổng hợp
 
 Trên bộ yêu cầu tiếng Việt và tiếng Anh, một lần tạo agent đến `TESTED` dùng trung bình **5.294 token OpenAI**. Một yêu cầu sửa dùng **1.571 token**. Một yêu cầu nâng cấp tiếp theo dùng **1.627 token**. Khi chạy, mức tiêu thụ phụ thuộc vào loại tác vụ và việc có thể dùng lại kết quả cũ.
 
@@ -94,7 +94,7 @@ flowchart LR
 ```
 
 - Chuột phải vào node Apify để đặt nền tảng cho riêng nguồn đó. Có thể yêu cầu Pip đổi một node bằng lời. Ví dụ *Đổi riêng nguồn Facebook thành LinkedIn, giữ nguyên hai nguồn còn lại.*
-- Actor Apify đọc [trang huấn luyện ATOMS](https://atoms-vnpt.duckdns.org/tenders.html#post-1) chứa bài mô phỏng từ ba kênh. Các node lọc trên cùng một bộ dữ liệu, dùng chung cache một giờ. Khi Actor chưa sẵn sàng, giao diện báo dùng nguồn dự phòng. Chưa thu thập trực tiếp từ tài khoản mạng xã hội.
+- Actor Apify đọc trang huấn luyện ATOMS chứa bài mô phỏng từ ba kênh. Các node lọc trên cùng một bộ dữ liệu, dùng chung cache một giờ. Khi Actor chưa sẵn sàng, giao diện báo dùng nguồn dự phòng. Chưa thu thập trực tiếp từ tài khoản mạng xã hội.
 - Từ 8 bài, hai nhánh VNPT tóm tắt và phân loại cảm xúc độc lập. Bước xếp hạng ghép lại theo khóa nguồn của từng bài để không lẫn kết quả khi thứ tự thay đổi. Hai nhánh chạy độc lập về logic trong đồ thị. Bộ mô phỏng trên trình duyệt duyệt các bước theo thứ tự phụ thuộc.
 - Điểm là `round(50 + 50 × (số bài tích cực − số bài tiêu cực) / (tổng số bài + 2))`. Hai quan sát trung tính làm giảm ảnh hưởng của một bài đơn lẻ. Chọn **Pacific Secure** để đối chiếu hai ý kiến trái chiều và nhãn Mixed. Chọn **West Circuit** để thấy hai liên kết với cùng mã hồ sơ.
 - Có **6 nhà cung cấp** trong bảng, **4** bên có ít nhất một phản ánh tiêu cực cần kiểm tra. Đổi nguồn Facebook sang X còn 4 nhà cung cấp do gộp các bài trùng. Điểm phản ánh tín hiệu từ vài bài đăng. Quyết định lựa chọn nhà cung cấp vẫn cần kiểm tra hồ sơ gốc.

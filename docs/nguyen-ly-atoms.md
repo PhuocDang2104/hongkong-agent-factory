@@ -8,7 +8,7 @@ Một chuyên viên tài trợ thương mại thường xuyên phải đọc ch�
 
 **Ý tưởng cốt lõi là biến yêu cầu nghiệp vụ thành một công cụ có phiên bản và một agent có thể vận hành công cụ đó.** Giá trị tích lũy nằm ở các kỹ năng, quy trình và công cụ mà đội ngũ có thể kiểm tra, cải tiến và tái sử dụng.
 
-[Mở ATOMS](https://atoms-vnpt.duckdns.org/) · [Đặc tả sản phẩm và kiến trúc](../ATOMS.md) · [Kết quả kiểm thử](acceptance.md)
+Mở ATOMS · [Đặc tả sản phẩm và kiến trúc](../ATOMS.md) · [Kết quả kiểm thử](acceptance.md)
 
 ## 1. Ai tạo agent và ai thực hiện công việc?
 
@@ -41,7 +41,7 @@ flowchart TD
 
 ## 2. Từ Query đến một agent sẵn sàng chạy
 
-Trong [Query](https://atoms-vnpt.duckdns.org/?view=canvas), người dùng chọn bộ kỹ năng nếu cần rồi gửi mục tiêu, chẳng hạn `Build a document tracker`. ATOMS tạo phiên, gán bàn ở lần dựng đầu tiên và xác định cách xử lý từ yêu cầu cùng kỹ năng đã chọn.
+Trong Query, người dùng chọn bộ kỹ năng nếu cần rồi gửi mục tiêu, chẳng hạn `Build a document tracker`. ATOMS tạo phiên, gán bàn ở lần dựng đầu tiên và xác định cách xử lý từ yêu cầu cùng kỹ năng đã chọn.
 
 - Với công việc có quy tắc rõ như lọc dòng, ghi nhận hoặc tính tổng, hệ thống có thể dùng các bước xác định trước.
 - Với yêu cầu phân tích hoặc kỹ năng cần mô hình, hệ thống có thể thêm bước phân tích mô phỏng. Khi người dùng yêu cầu rõ `without an LLM`, hệ thống loại kỹ năng cần mô hình và kiểm tra lại giới hạn khi áp dụng, chạy workflow.
@@ -58,7 +58,7 @@ Web hiện tại dùng mẫu dựng và quy tắc cục bộ. Mười nhân vậ
 
 ## 3. Agent dùng Skills/Tools như thế nào?
 
-Trong [Skills/Tools](https://atoms-vnpt.duckdns.org/?view=skills), mỗi thẻ cho biết chức năng, đầu vào và đầu ra. Danh mục dùng chung với Query và Canvas. Có ba cách tái sử dụng.
+Trong Skills/Tools, mỗi thẻ cho biết chức năng, đầu vào và đầu ra. Danh mục dùng chung với Query và Canvas. Có ba cách tái sử dụng.
 
 | Đơn vị | Cách dùng | Điều được lưu |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Khi muốn biến thể riêng, mở [chi tiết OCR](images/atoms-skill-detail.
 1. Trong **Skills/Tools**, bấm **Create skill set**, lần lượt chọn **OCR**, **Information Extraction**, **Document Summarization**. Đặt tên `Đọc chứng từ` và bấm **Save set**.
 2. Mở bộ trong **Skill sets**, chọn **Use in Query**, gửi `Build a document tracker with fields: Case ID, Invoice number, Transport document`. Sau khi dựng xong, kiểm tra các bước trên Canvas.
 3. Bấm **Run workflow**. Mở từng nút và đối chiếu kết quả với bảng dưới.
-4. Khi kết quả đúng, chọn **Apply to desk**. Vào [Agents](https://atoms-vnpt.duckdns.org/?view=agents), bấm **Run** rồi bấm thời điểm chạy gần nhất để xem lại kết quả.
+4. Khi kết quả đúng, chọn **Apply to desk**. Vào Agents, bấm **Run** rồi bấm thời điểm chạy gần nhất để xem lại kết quả.
 
 | Bước | Dữ liệu vào | Dấu hiệu chạy đúng |
 | --- | --- | --- |

@@ -9,9 +9,11 @@ import stat
 import subprocess
 import sys
 
-HOST = b"atomix-factory.duckdns.org"
+HOST = os.environ["ATOMIX_SITE"].encode("ascii")
+if not re.fullmatch(rb"[a-z0-9.-]+", HOST):
+    raise SystemExit("Invalid legacy hostname")
 FILE = Path("/opt/minute/minute/infra/Caddyfile")
-TEMPLATE = Path("infra/atomix/Atomix.Caddyfile").read_bytes().strip()
+TEMPLATE = Path("infra/atomix/Atomix.Caddyfile").read_bytes().strip().replace(b"ATOMIX_SITE", HOST)
 
 
 def require(ok, reason):

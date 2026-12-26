@@ -1,5 +1,5 @@
 # BEGIN ATOMIX STUDIO
-atomix-factory.duckdns.org {
+ATOMIX_SITE {
     encode zstd gzip
     header Strict-Transport-Security "max-age=2592000"
     reverse_proxy ATOMIX_UPSTREAM:8080

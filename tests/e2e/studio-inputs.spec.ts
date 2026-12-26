@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {newQuery} from './session'
 // Live model + synthetic documents. Opt in on the public demo QA host only.
-test.skip(process.env.VNPT_FACTORY_PUBLIC_URL!=='https://atoms-vnpt.duckdns.org'||process.env.ATOMS_LIVE_INPUTS!=='1','Live input benchmark')
+test.skip(!process.env.ATOMS_STUDIO_HOST || process.env.VNPT_FACTORY_PUBLIC_URL!=='https://'+process.env.ATOMS_STUDIO_HOST||process.env.ATOMS_LIVE_INPUTS!=='1','Live input benchmark')
 const path='/api/v1/studio/'
 const username='an.tm@acb.example'
 const headers={'X-Atoms-Client':'studio','X-Atoms-Account':username}

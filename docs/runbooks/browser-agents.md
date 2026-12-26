@@ -4,7 +4,7 @@ Dùng Chrome máy tính phiên bản 116 trở lên. Tải đúng bản cho đ�
 
 ## Cài một lần trên mỗi hồ sơ Chrome
 
-1. Mở [Agent web](https://atoms-vnpt.duckdns.org/?view=recorder&tool=browser&lang=vi). Tải [atoms-recorder.zip](https://atoms-vnpt.duckdns.org/downloads/atoms-recorder.zip) ngay trên trang và giải nén vào thư mục cố định.
+1. Mở Agent web (`/?view=recorder&tool=browser&lang=vi`). Tải atoms-recorder.zip (`/downloads/atoms-recorder.zip`) ngay trên trang và giải nén vào thư mục cố định.
 2. Mở `chrome://extensions`, bật **Developer mode**, bấm **Load unpacked** và chọn thư mục chứa `manifest.json`. Ghim **ATOMS Skill Recorder** lên thanh công cụ. Xem [hướng dẫn cài bản giải nén của Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
 3. Trở lại tab Agent web. Chờ trạng thái **Đã kết nối tiện ích**. Nếu chưa kết nối, bấm **Kiểm tra lại**. Xác nhận tab này và tiện ích ở cùng hồ sơ Chrome. Khi cập nhật thủ công, thay nội dung thư mục cũ, bấm nút tải lại tiện ích trong Chrome rồi làm mới các tab liên quan.
 
@@ -58,7 +58,7 @@ Trên domain công khai, cả ba nguồn chỉ dùng API nội bộ `pa_graph` v
 
 ## Quyền và giới hạn
 
-Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://atoms-vnpt.duckdns.org`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Khi phát lại bản ghi, tab đích phải khác tab nguồn và cùng giao thức, máy chủ, cổng, đường dẫn. Chế độ điền trực tiếp có thể dùng hai trang khác tên miền khi bạn cấp quyền riêng trên mỗi tab. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
+Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://$ATOMS_STUDIO_HOST`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Khi phát lại bản ghi, tab đích phải khác tab nguồn và cùng giao thức, máy chủ, cổng, đường dẫn. Chế độ điền trực tiếp có thể dùng hai trang khác tên miền khi bạn cấp quyền riêng trên mỗi tab. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
 
 - Mỗi lần ghi tối đa 40 bước trong 2 phút trên một tài liệu. Hỗ trợ ô nhập, chọn đơn, checkbox, radio và nút thông thường có tên nhận diện được. Không đi xuyên iframe, canvas, shadow DOM hay ứng dụng desktop. Điều hướng sẽ dừng phiên.
 - Bản ghi chờ duyệt ở bộ nhớ phiên. Tối đa 12 agent cho mỗi địa chỉ Studio trong bộ nhớ cục bộ của tiện ích. Tránh đổi qua lại giữa `localhost` và `127.0.0.1`. Không ghi phím, mật khẩu hay toàn bộ nội dung trang. Bộ lọc trường nhạy cảm có giới hạn, chỉ dùng dữ liệu giả. Tên ô và giá trị được hiển thị trên web để duyệt. API chuẩn bị chỉ nhận loại thao tác, cột đã ghép, số dòng và các mã tham chiếu.

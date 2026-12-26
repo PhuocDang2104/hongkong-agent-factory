@@ -10,7 +10,7 @@ tree=$(git rev-parse "$commit^{tree}")
 if git ls-tree -r --name-only "$commit" | grep -Ev '(^|/)\.env\.example$' | grep -Ei '^(deploy|qa)/|(^|/)(\.codex|\.env($|\..*)|\.secrets|ai-factory-brief|node_modules|dist|evidence|.*\.(pem|key|docx|mp4))(/|$)'; then
   exit 1
 fi
-remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 dev-phuoc@34.87.189.25)
+remote=(ssh -T -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=10 "dev-phuoc@${ATOMS_SSH_HOST:?Set the verified SSH host or alias}")
 check='set -eu; test "$(hostname -s)" = phuoc-web-vm; test "$(id -un)" = dev-phuoc; cd /srv/vnpt-agent-factory; umask 077'
 base=$("${remote[@]}" "$check; if test -d .git; then git rev-parse --verify HEAD || true; fi")
 range=(refs/remotes/origin/main)
