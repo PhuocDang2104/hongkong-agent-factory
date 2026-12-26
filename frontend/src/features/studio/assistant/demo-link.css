@@ -104,10 +104,25 @@
   background: linear-gradient(var(--tint), transparent 78%), var(--surface);
 }
 .pa-scenario[data-demo=supplier] { --accent: var(--purple); }
-.pa-scenario img {
+.pa-scenario-art {
+  position: relative;
   justify-self: center;
-  width: 156px;
+  width: 180px;
+}
+.pa-scenario-art img {
+  display: block;
+  margin-left: auto;
+  width: 86.67%;
   height: auto;
+}
+.pa-scenario-art svg {
+  position: absolute;
+  left: 7%;
+  bottom: 0;
+  width: 42%;
+  height: auto;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 4px 4px #152b6233);
 }
 .pa-scenario-arrow {
   position: absolute;
@@ -182,7 +197,7 @@
     padding: 16px 14px 16px 6px;
     background: linear-gradient(105deg, var(--tint), transparent 65%), var(--surface);
   }
-  .pa-scenario img { width: clamp(68px, 22vw, 108px); }
+  .pa-scenario-art { width: clamp(68px, 22vw, 108px); }
   .pa-scenario-arrow { width: 16px; top: 16px; right: 12px; }
   .pa-scenario-copy { gap: 4px; }
   .pa-scenario-copy strong { font-size: 16px; padding-right: 20px; }
@@ -191,19 +206,19 @@
 @media (max-width: 374px) {
   .pa-scenarios { width: calc(100% - 24px); padding-inline: 12px; }
   .pa-scenario { gap: 4px; padding-inline: 3px 12px; }
-  .pa-scenario img { width: 66px; }
+  .pa-scenario-art { width: 66px; }
   .pa-scenario-copy strong { font-size: 15px; }
 }
 @media (max-height: 375px) {
   .pa-scenarios { padding-block: 14px; }
   .pa-scenarios-head { margin-bottom: 10px; }
   .pa-scenario { padding-block: 10px; gap: 8px; }
-  .pa-scenario img { width: clamp(68px, 15vw, 110px); }
+  .pa-scenario-art { width: clamp(68px, 15vw, 110px); }
   .pa-scenario-arrow { top: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .pa-scenario { transition: border-color .18s, box-shadow .18s; }
-  .pa-scenario img, .pa-scenario-arrow { transition: transform .2s ease-out; }
-  .pa-scenario:hover img { transform: translateY(-3px); }
+  .pa-scenario-art, .pa-scenario-arrow { transition: transform .2s ease-out; }
+  .pa-scenario:hover .pa-scenario-art { transform: translateY(-3px); }
   .pa-scenario:hover .pa-scenario-arrow { transform: translate(2px,-2px); }
 }

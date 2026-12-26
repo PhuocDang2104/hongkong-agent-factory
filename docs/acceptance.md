@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Pip và Nếp trong hộp chọn demo · 26/12/2026
+
+- Thẻ giới thiệu trong Trợ lý dùng “Watch our agents reconcile invoices or track contracts.” và câu tiếng Việt tương ứng. Trong hộp chọn demo của Trợ lý và Skill Recorder, Pip đứng cạnh hóa đơn và Nếp đứng cạnh thư mục hợp đồng. Mô tả của cả hai demo đều bắt đầu bằng động từ trong tiếng Anh và tiếng Việt.
+- Kiểm tra local với dữ liệu mẫu. TypeScript và ESLint trên hai tệp TSX đã sửa đều đạt. Cả 15 trường hợp Chromium từ 320 đến 1440 px đều hiển thị đủ hai thẻ, gồm tiếng Việt, tiếng Anh, giao diện sáng, tối và chế độ giảm chuyển động. Đã kiểm tra bàn phím, đích mở của từng demo và thao tác thử lại khi trình duyệt chặn tab. Chưa xác minh trên VM vì máy kiểm tra chưa có khóa máy chủ SSH đã xác thực.
+
 ## Dọn dung lượng và kiểm tra sandbox trước khi bật trên production · 26/12/2026
 
 - Trên `phuoc-web-vm`, đối chiếu mã bản phát hành, image đang chạy, bản dự phòng và bản 8104. Gỡ 38 image QA cũ có nguồn Git và bản vá khớp SHA. Chọn đúng 173 mục cache build đã xác minh nguồn, không dùng chung, không hoạt động và không còn phụ thuộc cần giữ. Dung lượng trống đo bằng `df -B1` tăng từ 1.616.461.824 lên 9.208.545.280 byte. Danh sách 34 container, volume, mạng và mã bản phát hành không đổi sau khi dọn. Biên bản ở `qa/space-sandbox-d23ce35-20261226/`.

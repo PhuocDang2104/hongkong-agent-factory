@@ -3,6 +3,8 @@ import {createPortal} from 'react-dom'
 import {ArrowUpRight, X} from 'lucide-react'
 import {useLanguage} from '../language'
 import {preference} from '../preference'
+import {Nep} from '../recorder/workspace/Nep'
+import {Pip} from '../recorder/workspace/Pip'
 import {workspace} from './agents'
 import {openDemoTab, plainClick} from './demoTab'
 import invoice from './invoice-demo.svg'
@@ -19,10 +21,10 @@ export function DemoLink({children, className, description}: Props) {
   const [blocked,retry]=useState('')
   const href=workspace(language)
   const choices=[
-    {key:'invoice',url:href,image:invoice,title:t('Đối soát hóa đơn','Invoice reconciliation'),
+    {key:'invoice',url:href,image:invoice,Agent:Pip,title:t('Đối soát hóa đơn','Invoice reconciliation'),
       text:t('Đối chiếu hóa đơn với đơn mua và ghi chênh lệch vào Sheets.', 'Check a purchase order and log the difference in Sheets.')},
-    {key:'supplier',url:href+'&demo=supplier',image:supplier,title:'Supplier Status Tracker',
-      text:t('Từ Teams đến SAP Ariba. Hợp đồng nào có thể trình ký?', 'From Teams to SAP Ariba. Which contract is ready to sign?')},
+    {key:'supplier',url:href+'&demo=supplier',image:supplier,Agent:Nep,title:'Supplier Status Tracker',
+      text:t('Dùng Teams và SAP Ariba để tìm hợp đồng có thể trình ký.', 'Use Teams and SAP Ariba to find contracts ready to sign.')},
   ]
   const close=()=>dialog.current?.close()
 
@@ -68,10 +70,13 @@ export function DemoLink({children, className, description}: Props) {
           <a href={blocked} target="_blank" rel="noopener noreferrer" onClick={open}>{t('Thử lại','Try again')}</a>
         </div>
       </>:<ul className="pa-scenarios-list">
-        {choices.map(({key,url,image,title,text})=><li key={key}>
+        {choices.map(({key,url,image,Agent,title,text})=><li key={key}>
           <a className="pa-scenario" data-demo={key} href={url} target="_blank" rel="noopener noreferrer" onClick={open}
             aria-label={title} aria-describedby={id+'-'+key}>
-            <img src={image} width="156" height="108" alt=""/>
+            <span className="pa-scenario-art">
+              <img src={image} width="156" height="108" alt=""/>
+              <Agent motion="idle"/>
+            </span>
             <span className="pa-scenario-copy"><strong>{title}</strong><small id={id+'-'+key}>{text}</small></span>
             <ArrowUpRight className="pa-scenario-arrow" size={18} aria-hidden="true"/>
           </a>

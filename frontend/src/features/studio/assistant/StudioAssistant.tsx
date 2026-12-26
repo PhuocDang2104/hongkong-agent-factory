@@ -166,7 +166,7 @@ function Shortcuts({ openRecorder }: Actions) {
         <img src={invoice} alt="" width="156" height="108"/>
         <span className="pa-action-copy" id="pa-demo-info">
           <strong>{t('Agent học từ bạn', 'See how an agent learns')}</strong>
-          <span>{t('Xem Nếp đối soát hóa đơn hoặc theo dõi hợp đồng.', 'Watch Nếp reconcile invoices or track contracts.')}</span>
+          <span>{t('Xem các agent đối soát hóa đơn hoặc theo dõi hợp đồng.', 'Watch our agents reconcile invoices or track contracts.')}</span>
           <span className="pa-action-meta">{t('2 tình huống', '2 examples')} · {newTab}</span>
         </span>
         <b><Play fill="currentColor"/>{title}</b>
