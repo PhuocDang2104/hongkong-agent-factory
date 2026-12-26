@@ -47,6 +47,8 @@ body:has(.mirror-setup) { margin: 0; overflow: auto }
 :is(.setup-progress, .coach) [data-state=done] > span:first-child { background: #0b7a53; color: #fff }
 .setup-progress button { padding: 0; border: 0; background: none; color: #1b4fd0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
 .setup-step h1 { font-size: clamp(28px, 4.4vw, 40px) }
+.mirror-setup .setup-back { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: -14px 0 10px -12px; padding: 6px 12px; border: 0; border-radius: 99px; background: none; color: #1b4fd0; cursor: pointer }
+.mirror-setup .setup-back:hover { background: #dfe8f7 }
 .story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 34px 0 26px !important; padding: 0 !important; list-style: none }
 .mirror-setup .story > li { display: flex; flex-direction: column; gap: 12px; min-height: 218px; padding: 20px; border: 1px solid var(--rule); border-radius: 18px; background: #fff }
 .mirror-setup .story h2 { font-size: 16px }

@@ -5,8 +5,8 @@
 - Trên production, gợi ý từ ca Mirror giả lập bị ẩn hết. Bước kiểm tra với Factory (`learn/recommendation`, thêm ở `f3cf21c`) trả `supported: false` cho cả bốn gợi ý thử với GPT-6.2 Sol. Điền đủ thông tin, đổi mô tả hay báo tiện ích bản mới đều vẫn bị ẩn. Bước này gộp ba trường hợp vào một câu trả lời: không an toàn, Factory không làm được, và Factory cần hỏi thêm.
 - Nay câu trả lời có `reason` và `ask`. Chỉ ẩn khi việc không an toàn, mô tả không khớp hoặc Factory không làm được. Khi còn thiếu chi tiết, chưa chốt được kế hoạch trong lượt kiểm tra ngắn, cần làm mẫu, cần tiện ích hoặc cần duyệt kỹ năng mới thì gợi ý vẫn hiện, kèm câu “Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.”
 - Gợi ý loại này không được coi là đã kiểm tra. Khi người dùng gửi, Pip và Factory kiểm tra lại từ đầu. Ví dụ trong thư viện kỹ năng vẫn chỉ hiện khi Factory đã có kế hoạch. Hướng dẫn cho mô hình soát thêm một câu: prompt nêu rõ phần còn thiếu vẫn là một yêu cầu hợp lệ.
-- 402 bài Vitest, TypeScript, ESLint, Ruff, 154 bài Recorder trên VM và 253 bài hợp đồng, unit đạt. Cố ý phá từng phần của bản sửa, 11 chỗ ở máy chủ và 5 chỗ ở trình duyệt, lần nào các bài mới cũng fail. Hai kịch bản Chromium mới, một cho ví dụ mẫu và một cho ca đã ghi, đã viết nhưng chưa chạy.
-- Chưa thử với mô hình thật vì máy thử không có khóa, nên chưa biết gợi ý thật rơi vào lý do nào. Sau khi lên production cần thử lại ít nhất ba loại gợi ý và một yêu cầu không an toàn.
+- 402 bài Vitest, TypeScript, ESLint, Ruff, 154 bài Recorder trên VM và 253 bài hợp đồng, unit đạt. Cố ý phá từng phần của bản sửa, 11 chỗ ở máy chủ và 5 chỗ ở trình duyệt, lần nào các bài mới cũng fail. Hai kịch bản Chromium mới, một cho ví dụ mẫu và một cho ca đã ghi, đạt trên production sau khi triển khai.
+- Lên production lúc 05:40 ngày 27/12 (`b289bfb`), đã thử với GPT-6.2 Sol và dữ liệu giả. Gợi ý từ chat, hóa đơn và bảng tính đều trả `details`, `ask: true` sau 17–20 giây và hiện trên màn hình. Yêu cầu tự chuyển tiền, tự gửi thư rồi xóa, và mô tả lệch với prompt đều trả `unsafe` sau khoảng 1,5 giây.
 
 ## Link đầy đủ trong yêu cầu và lời gợi ý không lặp khi tải lại · 26/12/2026
 
@@ -44,12 +44,19 @@ Nhánh local `codex/pip-unified-execution` tích hợp `main` tại `b37a26b`. M
 
 Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b0073dccb0f5729248d3943106e5d97/` trên VM. Xem `gates19/ui.log`, `chrome19/ui.log`, `legacy19/ui.log`, `mirror19/ui.log`, `backend-tests.log`, `frontend-tests.log`, `manifest-check.txt`, `health-at-handoff.txt` và `pip-factory-evidence.html` gồm 13 ảnh. Gói chạy dùng cùng mã web đã build và đối chiếu 396 tệp, 208 tệp nguồn trên từng dịch vụ API, Recorder và worker, cùng 10 tệp trong tiện ích 2.0.0. Cả sáu dịch vụ báo healthy. Thay đổi sau gói triển khai chỉ gồm kiểm thử Mirror và tài liệu.
 
+## Quay lại và đổi lựa chọn khi cài Mirror · 27/12/2026
+
+- Trước đây trang cài Mirror chỉ đi tới. Bấm **Cài Mirror** hay **Có, thêm module** rồi thì không về được màn trước, và nút Back của trình duyệt thoát khỏi trang.
+- Nay mỗi bước có nút **Quay lại bước trước** ở cùng một chỗ. Nút Back và Forward của trình duyệt đi đúng từng bước, kể cả khi quay về từ dữ liệu mẫu hoặc từ demo. Thời gian đã chọn cho ca được giữ. Bước đã cài xong hiện là đã cài và chờ người dùng bấm **Tiếp tục**, trang không tự nhảy tới nữa.
+- 412 bài Vitest, TypeScript và ESLint đạt. Bảy kịch bản Chromium cho trang này đạt, gồm ba kịch bản mới, với giao diện vừa build nạp trên địa chỉ production, tiện ích đúng gói ZIP đang phát hành và dữ liệu giả. Cố ý phá sáu chỗ trong phần chuyển bước, lần nào bài kiểm thử cũng fail.
+- Module máy tính trong kịch bản là giả lập. Chưa thử lại với module thật trên Mac hay Windows.
+
 ## Trang giới thiệu Mirror hiện cả với người đã đăng nhập sẵn · 27/12/2026
 
 - Trên production, người mới đăng nhập lần đầu bằng Chrome trên máy tính thấy trang giới thiệu Mirror. Người đã đăng nhập từ trước, phiên giữ 30 ngày, bấm **Mở Factory** ở landing thì vào thẳng Agent dù chưa xem trang này lần nào.
 - Nay trang đăng nhập và các nút ở landing dùng chung một quy tắc: hiện trang giới thiệu cho tới khi người dùng bỏ qua hoặc bật ca đầu tiên. Edge, Safari và điện thoại vẫn vào thẳng Agent vì không cài được tiện ích.
 - 401 bài Vitest, TypeScript và ESLint đạt. Một bài `paQuery` quá 5 giây khi máy thử đang bận, chạy lại riêng thì đạt.
-- Đã thử trên production trong một trình duyệt thử, chỉ thay `app.js` và đoạn đặt link bằng bản sửa. Bốn nút ở landing dẫn tới trang giới thiệu ở cả hai ngôn ngữ. Sau khi bấm **Bỏ qua, vào demo**, các nút dẫn vào Agent. Khi đã đăng xuất, nút dẫn tới trang đăng nhập. Kịch bản Playwright mới chưa chạy trên bản build.
+- Đã thử trên production trong một trình duyệt thử, chỉ thay `app.js` và đoạn đặt link bằng bản sửa. Bốn nút ở landing dẫn tới trang giới thiệu ở cả hai ngôn ngữ. Sau khi bấm **Bỏ qua, vào demo**, các nút dẫn vào Agent. Khi đã đăng xuất, nút dẫn tới trang đăng nhập. Kịch bản Playwright mới đạt trên production sau khi triển khai.
 
 ## Agent web đọc và điền trực tiếp · 26/12/2026
 
