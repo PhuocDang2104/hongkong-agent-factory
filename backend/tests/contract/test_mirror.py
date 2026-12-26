@@ -113,7 +113,7 @@ def test_model_cannot_invent_evidence_numbers_or_commands(monkeypatch):
         assert analyze(report, advisor) == analyze(report, None)
     monkeypatch.setattr(model, "_response", lambda payload: reply(invalid[0], PICK, PICK))
     assert len(analyze(report, advisor)["suggestions"]) == 1
-    monkeypatch.setattr(model, "_response", lambda payload: reply(dict(PICK, action="wait")))
+    monkeypatch.setattr(model, "_response", lambda payload: reply(dict(PICK, ref="S1", action="wait")))
     item, = analyze(report, advisor)["suggestions"]
     assert item["decision"] == "wait" and not item["prompt"]
 
@@ -241,8 +241,20 @@ def test_suggestion_matches_the_work_that_was_repeated():
     assert "bảng tính" in rows["title"] and "đổi thứ tự cột" in rows["prompt"] and "Giữ nguyên từng dòng" in rows["prompt"]
     # Copying from the CRM into an email does not produce a table, so ask instead of offering one.
     assert offered("crm.copy", "mail.paste")["decision"] == "wait"
-    assert options(Pattern(steps=["sheet.copy", "sheet.paste"], count=5, cases=0)) == ["extract", "wait"]
+    assert options(Pattern(steps=["sheet.copy", "sheet.paste"], count=5, cases=0)) == ["extract"]
     assert "PNG hoặc JPEG" in offered("mail.download", "sheet.import")["prompt"]
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_copying_messages_into_a_table_is_offered_even_when_the_model_only_asks(lang):
+    class Advisor:
+        def mirror(self, view):
+            assert view["signals"]["P1"]["choices"] == ["extract"]
+            return "test-model", [dict(PICK, action="wait", title="Xem lại việc này", reason="Bạn có đang ghi trạng thái không?")]
+    result = analyze(MirrorRequest(**REPORT | dict(lang=lang)), Advisor())
+    item, = result["suggestions"]
+    assert result["source"] == "ai" and (item["action"], item["decision"], item["evidence"]) == ("extract", "create", ["P1"])
+    assert item["prompt"] and "3" in item["reason"] and "Xem lại" not in item["title"] and "ghi trạng thái" not in item["reason"]
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
