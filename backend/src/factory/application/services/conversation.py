@@ -228,7 +228,7 @@ class Conversation:
         while self.pending and next(iter(self.pending.values())).expires <= monotonic():
             self.pending.popitem(last=False)
 
-    def reply(self, session, request: Chat):
+    def reply(self, session, request: Chat, *, check_alternative=None):
         learning = self.learning
         with learning.budget(session):
             snapshot = learning.context(session)
@@ -259,8 +259,14 @@ class Conversation:
                 data["workspace"]["recent_agents"] = [
                     {"title": training_message(a["title"], catalog), "source": a["source"],
                      "last_run": a["lastRun"] and a["lastRun"]["at"]} for a in library[:6]]
+            selected_plan = None
             if request.view.discovery:
-                self.assessments.previous(session, request.thread, data, catalog)
+                selected_plan = self.assessments.previous(session, request.thread, data, catalog, request.browser)
+                if data.get("selected_scope") == "":
+                    self.assessments.pause(session, request.thread)
+                    return {"reply": ("Mình dừng ở đây. Khi muốn tiếp tục, bạn có thể mở lại cuộc trò chuyện này."
+                                      if request.locale == "vi" else "I’ll pause here. You can return to this chat later."),
+                            "tools": [], "memory": None, "proposal": None, "discovery": None}
             tools = Tools(catalog, draft, visible, data, self.sources)
             started = monotonic()
             answer = learning.provider(self.model.reply, data, tools.invoke)
@@ -274,7 +280,8 @@ class Conversation:
                 result["discovery"] = None
                 if tools.discovery:
                     self.assessments.check(session, request, data, tools.discovery, result, learning, catalog,
-                                           allow_retry=monotonic() - started < 165)
+                                           allow_retry=monotonic() - started < 165, selected_plan=selected_plan,
+                                           check_alternative=check_alternative if monotonic() - started < 145 else None)
             with learning.lock:
                 space = learning.current(session)
                 expected = stamp(draft, job)

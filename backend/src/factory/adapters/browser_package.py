@@ -23,7 +23,7 @@ def extension_archive(public_host: str | None = None):
                 matches = [f"https://{public_host}/*"]
                 manifest["host_permissions"] = matches
                 manifest["content_scripts"][0]["matches"] = matches
-                manifest["version"] = "1.0.1"
+                manifest["version"] = "1.1.1"
                 data = json.dumps(manifest, indent=2).encode()
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
     return output.getvalue()

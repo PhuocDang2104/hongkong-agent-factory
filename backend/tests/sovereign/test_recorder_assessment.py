@@ -1,4 +1,6 @@
 import base64
+import json
+from collections import deque
 from io import BytesIO
 from uuid import uuid4
 from zipfile import ZipFile
@@ -6,6 +8,7 @@ from zipfile import ZipFile
 import pytest
 from fastapi.testclient import TestClient
 
+from factory.adapters.models import workflow_assistant
 from factory.adapters.reference_reader import extract
 from factory.domain.requirements import FIELDS
 from factory.entrypoints.recorder import app, assessments, conversation, learning, projects
@@ -23,6 +26,8 @@ def decision(status, quote=""):
 
 @pytest.fixture
 def interview(monkeypatch):
+    # The application is a module singleton. Each synthetic interview has its own request budget.
+    monkeypatch.setattr(learning, "spent", deque())
     monkeypatch.setattr(learning, "catalog", lambda: {"tables": {}, "paths": [], "skills": {}})
 
     def premature(data, invoke):
@@ -34,6 +39,19 @@ def interview(monkeypatch):
     report = dict(creating=True, brief="$candidate", question="At what threshold?", choices=["Over 15", "Over 20"],
                   decisions={field: decision("user", "Make an incident dashboard") for field in FIELDS})
     monkeypatch.setattr(assessments.model, "assess", lambda *_: report)
+
+    def planner(payload, timeout):
+        name = payload["tools"][0]["name"]
+        args = {"verdict": "pass", "issues": [], "question": ""}
+        if name == "build_project":
+            brief = json.loads(payload["input"])["brief"]
+            keys = ["textInput", "tableReport", "output"] if "paste" in brief else ["operation", "output"]
+            args = dict(title="Updates", fields=[{"type": "text", "name": "SKU"}], layout="Table",
+                        goal="Report", reply="Review", lang="en", steps=[
+                            dict(id=k, skill=k, label="", parents=[keys[i - 1]] if i else [], parameter="", rules=[])
+                            for i, k in enumerate(keys)])
+        return dict(status="completed", output=[dict(type="function_call", name=name, arguments=json.dumps(args))])
+    monkeypatch.setattr(workflow_assistant, "_response", planner)
     return client(), body, report
 
 
@@ -104,6 +122,138 @@ def test_no_assessment_for_file_qa(interview, monkeypatch):
     assert "assessment" not in browser.post(BASE + "chat", json=body).json()
     assert browser.post(BASE + "chat", json=body | {"view": {"page": "workspace"}}).status_code == 422
     assert browser.post(BASE + "chat", json=body | {"references": body["references"] * 6}).status_code == 422
+
+
+@pytest.mark.parametrize("reports", [False, True])
+def test_factory_scopes_external_suggestions_before_any_preview(interview, reports, monkeypatch):
+    browser, body, report = interview
+    body.update(input_reports=reports, message="Monitor Zalo and update a real Excel file")
+    report.update(feasibility={"constraint": "live_access", "columns": ["Item", "Owner"]},
+                  choices=["Write automatically", "Save to Excel"], question="Approve the write?")
+    report["decisions"] = {key: decision("user", "Monitor Zalo") for key in FIELDS}
+    monkeypatch.setattr(projects, "_start", lambda *_: pytest.fail("unexpected preview"))
+    response = browser.post(BASE + "chat", json=body).json()
+    offer = response["discovery"]
+    assert response["assessment"]["recorder"] and "Skill Recorder" in response["reply"]
+    assert offer["stage"] == "clarify" and not offer["brief"] and "id" not in response["assessment"]
+    assert "automatically" not in str(offer) and "Excel" not in str(offer)
+    assert any("Paste" in c for c in offer["choices"]) is reports
+    assert "manual" in offer["choices"][-2]
+    assert browser.get(BASE + "skills", params={"input_reports": reports}).json()["modes"] == (
+        ["register", "text", "image"] if reports else ["register"])
+    body["history"] = [dict(user=body["message"], assistant=response["reply"], discovery=offer)]
+    body["message"] = offer["choices"][-1]
+    monkeypatch.setattr(assessments.model, "assess", lambda *_: pytest.fail("pause should not call a model"))
+    paused = browser.post(BASE + "chat", json=body).json()
+    assert not paused["discovery"] and not paused["tools"] and "pause" in paused["reply"]
+
+
+@pytest.mark.parametrize("browser,interaction,expected", [
+    ("unknown", "form", "setup"), ("connected", "form", "record"), ("recorded", "form", "review"),
+    ("busy", "form", "blocked"), ("recorded", "cross_page", "screen"), ("connected", "observe", "screen"),
+    ("recorded", "restricted", "blocked"),
+])
+def test_browser_routing_is_by_effect_and_availability_only(interview, browser, interaction, expected, monkeypatch):
+    client, body, report = interview
+    report["feasibility"] = {"interaction": interaction}
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("unexpected workflow"))
+    answer = client.post(BASE + "chat", json=body | {"browser": browser}).json()
+    assert answer["assessment"]["recorder"] == expected
+    assert answer["discovery"] == {"stage": "clarify", "brief": "", "choices": []}
+    assert answer["assessment"]["blockers"] and "id" not in answer["assessment"]
+
+
+def test_browser_state_does_not_override_a_native_skill_or_grant_access(interview):
+    client, body, report = interview
+    for invalid in ("queued", {"origin": "example", "value": "private"}):
+        assert client.post(BASE + "chat", json=body | {"browser": invalid}).status_code == 422
+    answer = client.post(BASE + "chat", json=body | {"browser": "recorded"}).json()
+    assert answer["discovery"]["stage"] == "ready" and "recorder" not in answer["assessment"]
+    assert answer["assessment"]["id"]
+
+
+def test_choice_requires_the_actual_compilable_path(interview, monkeypatch):
+    from factory.application.services import feasibility
+
+    browser, body, report = interview
+    report["feasibility"] = {"constraint": "live_access", "columns": ["SKU"]}
+    original = feasibility.compile_plan
+
+    def reject_text(steps, context):
+        if steps[0]["skill"] == "textInput":
+            raise ValueError("unavailable")
+        return original(steps, context)
+
+    monkeypatch.setattr(feasibility, "compile_plan", reject_text)
+    answer = browser.post(BASE + "chat", json=body | {"input_reports": True}).json()
+    assert not any("Paste" in c for c in answer["discovery"]["choices"])
+    assert "manual" in answer["discovery"]["choices"][0]
+
+
+def test_selected_offer_recompiles_the_same_plan_without_a_second_architect_call(interview, monkeypatch):
+    browser, body, report = interview
+    report["feasibility"] = {"constraint": "live_access", "columns": ["SKU"]}
+    answer = browser.post(BASE + "chat", json=body).json()
+    body["history"] = [dict(user=body["message"], assistant=answer["reply"], discovery=answer["discovery"])]
+    body["message"] = answer["discovery"]["choices"][0]
+    report.pop("feasibility")
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("replanned the checked choice"))
+    ready = browser.post(BASE + "chat", json=body).json()
+    brief = ready["discovery"]["brief"]
+    assert "SKU" in brief
+    preview = browser.post(BASE + "project/preview", json=dict(
+        brief=brief, language="en", assessment=ready["assessment"]["id"])).json()
+    assert preview["planning"]["prechecked"] and preview["trace"]["phase"] == "PROPOSE"
+    assert preview["ticket"] == preview["trace"]["job"]
+
+
+def test_checked_choice_scoped_to_thread_and_mode(interview, monkeypatch):
+    browser, body, report = interview
+    report["feasibility"] = {"constraint": "live_access", "columns": ["SKU"]}
+    body["input_reports"] = True
+    answer = browser.post(BASE + "chat", json=body).json()
+    body["history"] = [dict(user=body["message"], assistant=answer["reply"], discovery=answer["discovery"])]
+    body["message"] = answer["discovery"]["choices"][0]
+    seen = []
+
+    def observe(data, invoke):
+        seen.append(data.get("selected_scope"))
+        return "Not building"
+
+    monkeypatch.setattr(conversation.model, "reply", observe)
+    for changed in ({"input_reports": False}, {"thread": str(uuid4())},
+                    {"references": [{"name": "x.txt", "text": "other"}]}, {}):
+        browser.post(BASE + "chat", json=body | changed).raise_for_status()
+    assert seen[:3] == [None] * 3 and "SKU" in seen[3] and "paste" in seen[3]
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, allowed, monkeypatch):
+    from factory.sovereign import builder
+
+    browser, body, report = interview
+    report["feasibility"] = {"constraint": "unavailable", "alternative": "Show the sample RSS feed"}
+    calls = []
+
+    def respond(payload, timeout):
+        name = payload["tools"][0]["name"]
+        calls.append(name)
+        if name == "review_project":
+            args = dict(verdict="pass" if allowed else "clarify", issues=[], question="Which data?")
+        else:
+            args = dict(title="Feed", fields=[{"name": "Text", "type": "text"}], layout="Table", lang="en",
+                        goal="Show the feed", reply="Check", steps=[
+                            dict(id=k, skill=k, label="", parents=parents, parameter="", rules=[])
+                            for k, parents in [("rss", []), ("output", ["rss"])]])
+        return dict(status="completed", output=[dict(type="function_call", name=name, arguments=json.dumps(args))])
+
+    monkeypatch.setattr(workflow_assistant, "_response", respond)
+    monkeypatch.setattr(builder, "build_graph", lambda **kw: pytest.fail("probe started an assembly job"))
+    answer = browser.post(BASE + "chat", json=body).json()
+    assert calls == ["build_project", "review_project"]
+    assert bool(answer["discovery"]["choices"]) is allowed
+    assert ("sample RSS" in answer["reply"]) is allowed
+    assert "id" not in answer["assessment"]
 
 
 def archive(entries):

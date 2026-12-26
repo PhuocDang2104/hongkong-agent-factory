@@ -28,6 +28,15 @@ function send<T>(request:object,timeout=3500){
   })
 }
 
+// A hint for planning, never a grant to control the tab or read recorded steps.
+export async function browserMode(){
+  try{
+    const state=await send<unknown>({op:'capabilities'},450)
+    if(state==='connected'||state==='recorded'||state==='busy')return state
+  }catch{ /* No compatible extension on this page. */ }
+  return 'unknown'
+}
+
 export function useExtension(watching:boolean){
   const [online,detect]=useState<boolean>()
   const [status,set]=useState<Snapshot>()

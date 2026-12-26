@@ -16,7 +16,7 @@ const studio=url=>{
 }
 chrome.runtime.onInstalled.addListener(async()=>{
   for(const tab of await chrome.tabs.query({url:hosts})){
-    if(studio(tab.url))await chrome.scripting.executeScript({target:{tabId:tab.id},files:['bridge.js']}).catch(()=>{})
+    if(tab.url&&studioOrigin(new URL(tab.url)))await chrome.scripting.executeScript({target:{tabId:tab.id},files:['bridge.js']}).catch(()=>{})
   }
 })
 const idle=()=>({phase:'idle',steps:[],done:0})
@@ -158,6 +158,14 @@ async function fromPopup(s,msg){
 async function handle(msg,sender){
   const s=await task()
   if(msg.from==='studio'){
+    if(msg.request?.op==='capabilities'){
+      // The assistant only sees availability. No names, values, paths, or recording IDs.
+      const u=new URL(sender.tab?.url||sender.url)
+      requireOk(sender.frameId===0&&sender.tab&&studioOrigin(u)&&new URL(sender.url).origin===u.origin&&
+        u.pathname==='/'&&['assistant','pa'].includes(u.searchParams.get('view')))
+      if(active(s)||s.phase==='review')return 'busy'
+      return (await agents(u.origin)).length?'recorded':'connected'
+    }
     const origin=studio(sender.url)
     requireOk(origin&&sender.frameId===0&&sender.tab)
     return fromStudio(s,origin,sender.tab.id,msg.request)

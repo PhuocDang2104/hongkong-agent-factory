@@ -87,7 +87,7 @@ def studio_skills(input_reports: bool):
 def capabilities(catalog, input_reports=False):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
     skills = registry(catalog, input_reports)
-    return {"tasks": [book["description"] for book in skills["business"].values()],
+    return {"modes": skills["modes"], "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
             "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
                       "Custom pure per-row derivations can be written and tested for explicit approval.",
@@ -95,6 +95,8 @@ def capabilities(catalog, input_reports=False):
 
 
 def registry(catalog, input_reports=False):
+    # The DAG compiler itself consumes the mode definitions above.
+    from .feasibility import checked_modes
     tables = catalog["tables"]
     skills = catalog["skills"]
     sheet = {k: {"id": skills[k]["id"], "usage": desc}
@@ -106,6 +108,7 @@ def registry(catalog, input_reports=False):
             sheet[name] = {"id": skills[name]["id"], "usage": usage}
     sheet["partition"] = {"id": "sheet.partition@1", "usage": "Split missing source fields before arithmetic"}
     return {
+        "modes": checked_modes(dag_skills(input_reports)),
         "business": {k: v for k, v in playbooks().items()
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {

@@ -3,7 +3,7 @@ import json
 from time import monotonic
 from typing import get_args
 
-from factory.domain.requirements import FIELDS, Origin
+from factory.domain.requirements import Constraint, FIELDS, Interaction, Origin
 from factory.domain.projects import PIP_OUTPUT_TOKENS
 from factory.sovereign.model_config import ROUTES
 
@@ -36,13 +36,51 @@ irrelevant = conditional field that does not affect results here. Leave detail e
 Goal, input (source), logic and output are always required. Manual capture with named fields suffices
 as logic and output for a tracker. When the sample field names, units or meaning are clear from
 context, don't ask. Explicit reuse of a previously approved named skill resolves its existing rules.
-Evaluate the user's decisions separately from implementation feasibility. The capabilities.studio
+Use the Factory's capabilities.feasibility for this session. Evaluate the current request after the
+latest explicit correction. An alternative has not been chosen until the user accepts it.
+Choose by the operations and permissions, not the app or brand. Prefer a native skill or approved
+connector if it covers the requested effects. A new pure column skill can transform rows but cannot
+add credentials, browser access or background execution. For feasibility.interaction report:
+- none for Studio skills, manual registers, reports, calculations, or when the person handles
+  the external step. An app name, source example or file reference alone never implies browser use.
+- form for user-confirmed entry, selection, checks or ordinary button actions on ONE web form.
+  A browser task is a distinct handoff. Never claim a saved recording matches or auto-run it.
+- observe when the user wants to demonstrate steps or needs screen understanding, not execution.
+- cross_page for work spanning tabs, documents, sites or background monitoring with form actions.
+  A recording can demonstrate this sequence, not grant unattended or cross-site control.
+- restricted for secrets, credentials or sensitive controls, payment, sending or submitting.
+Never offer a browser path to bypass a missing permission. When the task is form/observe/cross_page,
+do not label a manual Studio fallback as if it performs that same action. Only provide fallback
+columns if keeping a separate register or extraction table would actually help the user.
+For feasibility.constraint report:
+- live_access for real monitoring, automatic external updates, outbound sends, scheduled sync or
+  real connectors without the exact requested access. This includes watching group messages or
+  writing/saving spreadsheets. Never ask who approves an impossible write. Sample previews are not live.
+- report_input if the task needs pasted text, CSV or image extraction into fields. This is different
+  from reference files in chat, processing lines with a recipe, or manually filling a register.
+- choose_input if you need to offer alternative entry methods for a table.
+- unavailable for another impossible operation. Otherwise none. Built-in analytics, explicit
+  Studio samples and a new pure per-row skill in the sandbox are not missing live connectors.
+If someone mentions an external system only as background and will do that work themselves,
+consider only the requested Studio steps. A selected_scope is the complete scope explicitly accepted via the last user reply. It replaces
+the old automation request, including superseded triggers and approvals. Evaluate the selected
+scope on its own. For a complete selected_scope return brief="$candidate" unchanged, no other goal or
+extra detail. Use the actual user's words from earlier turns as evidence for column names,
+and the latest answer for choosing the new mode. Use "none" once that scope is supported.
+For a useful table fallback provide columns as 1–14 short field names from the goal in the user's
+language. No sample values, instructions, links or invented data. Otherwise columns=[].
+Only when a different achievable workflow could be offered and columns are empty, put ONE complete,
+self-contained alternative request in feasibility.alternative (at most 1800 characters, no sensitive
+data). Otherwise use "". Never put workflow proposals, tool suggestions, access claims, imports,
+integrations or substitute actions in choices. Reserve choices for short business parameters like
+thresholds, time windows or matching keys. The server will check the proposed scope before display.
+The capabilities.studio
 catalog includes virtual modes on the sandbox. It supports parallel branches, keyed joins and human
 review. Supplier Pulse and Call Review are built-in synthetic workflows. Refer to rankSuppliers,
 rankCalls and their dependencies for the default scoring, deduplication, verification and evidence.
 The recipe runtime supports reusable ordered text operations. Never insist on credentials or a
 transcript upload for assigned synthetic recordings. Do not ask the user to confirm whether an
-available capability exists. Factory verifies composition. If a hard constraint explicitly exceeds
+available capability exists. Factory verifies composition before offering a replacement. If a hard constraint explicitly exceeds
 a stated limit (such as enforcing PNG only on the PNG/JPEG input), ask before relaxing it.
 A sample file can specify the rule for a built-in table. Never silently swap the file itself for a
 built-in data source. Distinguish design references from the data the agent should operate on.
@@ -69,6 +107,9 @@ def record(**fields):
 
 decision = record(status=options(*get_args(Origin)), detail=STRING, quote=STRING)
 REPORT = function("assess_requirements", "Assess the seven decisions and identify any blockers.",
+                  feasibility=record(constraint=options(*get_args(Constraint)),
+                                     interaction=options(*get_args(Interaction)), columns={"type": "array", "items": STRING},
+                                     alternative=STRING),
                   creating={"type": "boolean"}, decisions=record(**dict.fromkeys(FIELDS, decision)),
                   question=STRING, choices={"type": "array", "items": STRING}, brief=STRING)
 

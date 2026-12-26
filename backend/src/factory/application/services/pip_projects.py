@@ -77,12 +77,14 @@ class PipProjects:
         return brief, body.language, body.input_reports
 
     def discuss(self, session, body):
-        return self.pip.invoke({"chat": True}, context={"session": session, "body": body})["result"]
+        return self.pip.invoke({"chat": True}, context={"session": session, "body": body,
+                                                        "extensions": self.extensions})["result"]
 
-    def _start(self, session, identity, recipes):
+    def _start(self, session, identity, recipes, checked_plan):
         brief, language, input_reports = identity
         request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes)
-        ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions}
+        ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions,
+               "checked_plan": checked_plan}
         return self.pip.invoke({"request": request}, context=ctx)["result"]
 
     @staticmethod
@@ -93,8 +95,8 @@ class PipProjects:
     def preview(self, session, body: PreviewBrief):
         identity = self._identity(body)
         with self.learning.budget(session):
-            self.assessments.verify(session, body.assessment, identity)
-            result = self._start(session, identity, body.recipes)
+            checked = self.assessments.verify(session, body.assessment, identity)
+            result = self._start(session, identity, body.recipes, checked)
             if "clarify" in result:
                 return result
             job, review = result["job"], result["review"]

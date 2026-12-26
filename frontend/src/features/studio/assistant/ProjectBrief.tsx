@@ -35,6 +35,12 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
     observer.observe(card)
     return ()=>observer.disconnect()
   },[ready])
+  const handoff=assessment?.recorder
+  const recordLink=handoff==='screen'?'/?view=recorder&lang=':'/?view=recorder&tool=browser&lang='
+  const recordLabel=handoff==='review'?t('Kiểm tra agent trình duyệt đã lưu','Review saved browser agents')
+    :handoff==='record'?t('Ghi thao tác trên biểu mẫu','Record form actions')
+    :handoff==='setup'?t('Kết nối tiện ích Skill Recorder','Connect Skill Recorder extension')
+    :t('Dạy bằng Skill Recorder','Teach with Skill Recorder')
   const review=discovery.review
   const revised=!!changedFiles||text.trim()!==discovery.brief||!discovery.ticket||discovery.language!==language
   return <section className="pa-brief" data-ready={ready} aria-label={t('Cách tạo agent','Ways to build')}>
@@ -67,6 +73,9 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         :review?t('Sửa yêu cầu ở trên để kiểm thử lại trước khi tạo agent.','Edit the brief above to test changes before creating the agent.')
            :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
     </> : <div className="pa-answers">
+      {handoff&&handoff!=='blocked'&&!disabled&&recorderEnabled&&<a href={recordLink+language} target="_blank" rel="noopener noreferrer">
+        <span>{recordLabel}</span><MousePointer2 aria-hidden="true"/>
+      </a>}
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
         <span>{choice}</span><ArrowRight aria-hidden="true"/>
       </button>)}
@@ -80,7 +89,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         }}>{revised?t('Kiểm thử lại','Test changes'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
       {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
         {t('Từ chối','Reject')}</button>}
-      {!disabled&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
+      {!disabled&&!assessment?.recorder&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
       {!ready&&audio}
     </div>

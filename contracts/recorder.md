@@ -222,6 +222,15 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   session and chat. Preview requires the exact assessed brief, language and input mode plus the
   server-issued assessment ID. A build requires the resulting preview ticket. Edited requests
   return to assessment. The receipt authorizes no external operation.
+* Pip asks Factory to check feasibility before returning suggested replies. Parameter choices clarify
+  a decision. An executable alternative must use a path compiled against the session's available
+  skills. A custom proposal must pass the same planner, compiler and critic as preview. This read-only
+  check creates no ticket and cannot write skills, run an agent or approve a draft. Changing scope
+  requires an explicit answer. Recheck the selected scope and all required decisions before preview.
+  Bind verified alternatives to the conversation, reference set and capability profile. Resume a
+  matching plan only after assessment, recompiling against the current registry before sandbox tests.
+  The guest mode offers manual entry and a separate CSV export. Text extraction requires report
+  inputs. Neither scope enables monitoring a real channel or writing to an external workbook.
 * Assistant chat accepts up to five synthetic reference files. POST /api/pa/learn/attachment
   extracts bounded text from a single JSON-encoded file up to 3 MiB (text, CSV, TSV, Markdown,
   JSON, PDF, DOCX, XLSX or PPTX). PNG and JPEG use local OCR. Limit each excerpt to 60,000
@@ -430,6 +439,12 @@ must stop live sampling. Never automatically resume the screen assistant.
 
 ## Browser agents and data connectors
 
+* In Pip, an optional read-only capabilities handshake can return only connected, recorded
+  or busy. A missing bridge is unknown. No site, form field, recording identifier, value or name
+  enters the chat. These hints can surface a link to an appropriate tool. They never authorize
+  execution or establish that a particular page matches. Prefer native skills that satisfy the
+  requested outcome. For compatible forms open setup, recording or saved-agent review as appropriate.
+  Screen capture is a teaching path for multi-page workflows. Keep protected actions out of replay.
 * Serve a Manifest V3 ZIP scoped only to the requesting allowlisted HTTPS host or to loopback
   for the SSH build. A public download must never grant access to both sites.
   Each Studio detects its installed

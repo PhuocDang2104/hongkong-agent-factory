@@ -31,6 +31,11 @@
   border: 1px solid var(--answer-line); background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 .pa-answers:empty, .pa-answer-tools:empty { display: none }
+.pa-shell .pa-answers a {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; text-decoration: none;
+  padding: 13px var(--inset); border-radius: 15px 15px 0 0; font-weight: 550; color: var(--ink);
+}
+.pa-shell .pa-answers a:hover { background: var(--surface) }
 .pa-shell .pa-answers button {
   display: flex; justify-content: space-between; gap: 14px; padding: 13px var(--inset);
   border-radius: 0; text-align: start; white-space: normal; overflow-wrap: anywhere;
@@ -42,8 +47,8 @@
 .pa-answers button span { min-width: 0; text-wrap: pretty }
 .pa-shell .pa-answers button:first-child { border-start-start-radius: 15px; border-start-end-radius: 15px; scroll-margin-top: 6px }
 .pa-shell .pa-answers button:last-child { border-end-start-radius: 15px; border-end-end-radius: 15px }
-.pa-answers button + button { position: relative }
-.pa-answers button + button::before {
+.pa-answers :is(a,button) + button { position: relative }
+.pa-answers :is(a,button) + button::before {
   content: ''; position: absolute; inset: 0 var(--inset) auto; height: 1px; background: var(--answer-line);
 }
 .pa-answers button svg { color: var(--sub); opacity: .75 }

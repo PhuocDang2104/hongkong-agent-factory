@@ -57,6 +57,20 @@ flowchart TD
 
 </details>
 
+## Pip kiểm tra gợi ý như thế nào?
+
+Pip gửi mục tiêu, các trường nghiệp vụ và loại thao tác cần làm cho [bộ kiểm tra của Factory](../backend/src/factory/application/services/feasibility.py). Quyết định dựa vào dữ liệu vào, kết quả cần tạo và quyền thực tế của từng công cụ. Tên ứng dụng xuất hiện trong ví dụ chỉ mô tả việc người dùng làm.
+
+| Việc cần làm | Đường xử lý |
+| --- | --- |
+| Đọc, tính, lọc, trích dữ liệu hoặc ghi sổ trong Studio | Dùng danh mục theo phiên. Có thể thử tạo skill mới cho phép biến đổi thuần trên một dòng dữ liệu mẫu. |
+| Chọn một phương án thay thế trong chat | Factory chạy planner, compiler và critic ở chế độ chỉ kiểm tra. Chỉ hiện được phương án đã vượt bước này. Sau khi người dùng chọn, đánh giá lại phạm vi và biên dịch lại đúng phương án trong phiên trước khi chạy sandbox. |
+| Chọn giá trị nghiệp vụ như một ngưỡng thời gian | Hỏi và chờ dữ kiện còn thiếu. Chưa có cơ sở để chạy thử toàn bộ agent. |
+| Điền hoặc chọn ô trên một biểu mẫu web | Xem trạng thái tiện ích. Nếu có agent đã lưu, người dùng kiểm tra đúng trang và xác nhận từ thanh công cụ. Nếu chưa có, mở hướng dẫn cài hoặc ghi mẫu. |
+| Cần quan sát nhiều màn hình | Mở Skill Recorder để làm mẫu. Ghi màn hình không cấp quyền theo dõi nền hoặc ghi xuyên ứng dụng. |
+
+Hai gợi ý mẫu dùng các đường xử lý đã biên dịch qua `GET /api/pa/learn/skills`. Request chat chỉ gửi trạng thái khả dụng của tiện ích. Phương án và quyền thực thi trên tab đích luôn tách biệt. Không đưa tên bản ghi, vị trí điều khiển hay giá trị điền vào ngữ cảnh Pip.
+
 ## Luồng nhà máy
 
 [Phóng to SVG](diagrams/pip-factory.svg) · [PDF một trang](diagrams/pip-factory.pdf) · [PNG 2×](diagrams/pip-factory.png) · [Chỉnh sửa trong draw.io](diagrams/pip-factory.drawio) · [Mã Mermaid đầy đủ](diagrams/pip-factory.mmd)

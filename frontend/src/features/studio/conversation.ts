@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {employeeSession, scoped, staff} from './employee'
 import {request} from './recorder/flow'
+import {browserMode} from './recorder/learn/browserBridge'
 import {maskLocal} from './supplier/privacy'
 import {planningRecipes} from './assistant/recipeLibrary'
 import {studioContext,useReferences} from './assistant/references'
@@ -222,7 +223,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     list.scrollTop=thread.turns.length||pending||problem?list.scrollHeight:0
     // On short screens keep the first suggested reply in view ahead of the secondary actions.
     if(!pending&&!problem&&thread.turns.at(-1)?.discovery?.stage==='clarify'){
-      list.querySelector('.pa-answers button')?.scrollIntoView({block:'nearest',inline:'nearest'})
+      list.querySelector('.pa-answers :is(a,button)')?.scrollIntoView({block:'nearest',inline:'nearest'})
     }
   },[thread,pending,problem])
   function save(next:Library){
@@ -290,11 +291,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     if(!message||message.length>messageLimit||files.loading)return
     const role=employeeSession()
     return command('chat',async signal=>{
-      const agent=view.discovery?await studioContext():view.agent
+      const [agent,browser]=view.discovery?await Promise.all([studioContext(),browserMode()]):[view.agent,undefined]
       if(signal.aborted||key!==conversationKey())return
       const history=historyForModel(turns,view.discovery)
       const answer=await request<Response>('learn/chat',{
-        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload}:{}),
+        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,browser}:{}),
         view:{...view,agent,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history,
@@ -315,7 +316,9 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       if(demo)answer.memory=null
       change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key}])
       write('')
-      requestAnimationFrame(()=>input.current?.focus())
+      requestAnimationFrame(()=>{
+        if(!feed.current?.contains(document.activeElement))input.current?.focus()
+      })
     })
   }
   function createAgent(turn:ChatTurn,brief:string,open?:(project:PipRequest)=>void){

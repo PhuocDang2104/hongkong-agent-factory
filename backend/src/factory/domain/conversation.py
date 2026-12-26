@@ -74,6 +74,7 @@ class Reference(Strict):
 
 
 class Chat(Strict):
+    browser: Literal["unknown", "connected", "recorded", "busy"] = "unknown"
     thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     references: list[Reference] = Field(default_factory=list, max_length=5)
 

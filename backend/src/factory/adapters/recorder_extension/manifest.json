@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ATOMS Skill Recorder",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minimum_chrome_version": "116",
   "description": "Record a reviewed sequence of form actions and run it on a tab you choose. Synthetic data only.",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],

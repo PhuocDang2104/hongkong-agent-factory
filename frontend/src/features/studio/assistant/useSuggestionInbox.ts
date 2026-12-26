@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { scoped } from '../employee'
+import { employeeSession, scoped } from '../employee'
+import { request } from '../recorder/flow'
 import { useLanguage } from '../language'
 import { canAutomate } from '../mirror/analysis'
-import { sampleReview } from '../mirror/sampleActivity'
+import { sampleReview, withSampleContext, type SampleMode } from '../mirror/sampleActivity'
 import type { MirrorState } from '../mirror/useMirror'
 import { preference, savePreference } from '../preference'
 
@@ -16,8 +17,28 @@ export type PipNotice = {
 
 export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boolean, viewing: boolean) {
   const { vi } = useLanguage()
-  const current = useMemo(() => enabled ? review ?? (sample ? sampleReview(vi) : undefined) : undefined,
-    [enabled, review, sample, vi])
+  const reports = !!employeeSession()
+  const [check, setCheck] = useState<{ reports: boolean; mode?: SampleMode }>()
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (!enabled || !sample) return
+    const abort = new AbortController()
+    request<{ modes: string[] }>('learn/skills?input_reports=' + reports, undefined, abort.signal)
+      .then(({ modes }) => {
+        const mode = reports && modes.includes('text') ? 'text' : modes.includes('register') ? 'register' : undefined
+        if (!abort.signal.aborted) setCheck({ reports, mode })
+      })
+      .catch(() => { if (!abort.signal.aborted) setCheck({ reports }) })
+    return () => abort.abort()
+  }, [enabled, sample, reports, attempt])
+  const scopedCheck = check?.reports === reports ? check : undefined
+  const mode = scopedCheck?.mode
+  const current = useMemo(() => {
+    if (!enabled) return
+    if (!sample) return review
+    if (!mode) return
+    return review ? { ...review, analysis: withSampleContext(review.analysis, vi, mode) } : sampleReview(vi, mode)
+  }, [enabled, review, sample, vi, mode])
   const tasks = current?.analysis.suggestions.filter(canAutomate) ?? []
 
   // Only the demo's language-independent task IDs and arrival time persist.
@@ -54,5 +75,8 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     at, count: tasks.length, unread: unread && !viewing, markRead,
     summary: tasks.map(item => item.title).join(' · '),
   } : undefined
-  return { notice, feed: { review: current, tasks, sample, example: !review } }
+  return { notice, feed: { review: current, tasks, sample, example: !review,
+    checking: sample && !scopedCheck,
+    retry: sample && scopedCheck && !mode ? () => { setCheck(undefined); retry(n => n + 1) } : undefined,
+  } }
 }

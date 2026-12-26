@@ -9,7 +9,7 @@ import type { Report } from '../mirror/bridge'
 import type { Review } from '../mirror/useMirror'
 import './suggestions.css'
 
-export type SuggestionProps = { review?: Review; tasks: Suggestion[]; sample: boolean; example: boolean }
+export type SuggestionProps = { review?: Review; tasks: Suggestion[]; sample: boolean; example: boolean; checking?: boolean; retry?: () => void }
 type Actions = { busy: boolean; automate: (prompt: string) => void }
 
 // What was counted, in the order it happened. The message above already says why it matters.
@@ -47,7 +47,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
       <p>{offer}</p>
       <div className="pa-suggestion-actions">
         <button className="pa-automate" disabled={busy} onClick={() => automate(item.prompt)}>
-          {t('Tự động hóa việc này', 'Automate this task')}<ArrowRight aria-hidden />
+          {sample ? t('Xem yêu cầu', 'Review prompt') : t('Tự động hóa việc này', 'Automate this task')}<ArrowRight aria-hidden />
         </button>
         <button className="pa-why" aria-expanded={expanded} aria-controls={id} onClick={() => {
           setExpanded(!expanded)
@@ -66,7 +66,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
   </article>
 }
 
-export function Suggestions({ review, tasks, sample, example, busy, automate }:
+export function Suggestions({ review, tasks, sample, example, busy, automate, checking, retry }:
   SuggestionProps & Actions) {
   const { t } = useLanguage()
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
@@ -75,7 +75,9 @@ export function Suggestions({ review, tasks, sample, example, busy, automate }:
       {review && tasks.map(item =>
         <Message key={item.evidence.join()} item={item} review={review} sample={sample} example={example}
           busy={busy} automate={automate} />)}
-      {!tasks.length &&
+      {checking && <p>{t('Đang kiểm tra các cách thực hiện…', 'Checking available workflows…')}</p>}
+      {retry && <button onClick={retry}>{t('Chưa kiểm tra được gợi ý. Thử lại', 'Couldn’t check suggestions. Retry')}</button>}
+      {!checking && !retry && !tasks.length &&
         <p>{t('Mình chưa thấy việc nào có thể tự động hóa cho bạn.', 'I haven’t spotted a task I can automate for you yet.')}</p>}
     </div>
   </section>

@@ -3,7 +3,6 @@ import { ArrowRight, RefreshCw, Settings } from 'lucide-react'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
 import { canAutomate, sampleReport, summary } from './analysis'
-import { withSampleContext } from './sampleActivity'
 import { latest, outdated, type Report } from './bridge'
 import type { MirrorState } from './useMirror'
 import { Evidence, ExampleFlow, Sources } from './Observations'
@@ -40,7 +39,7 @@ function Dashboard({ current, mirror, openMessages }: Props & { current: Report 
       const response = await account.mirror(summary(report, language, mirror.nextTurn()), task.signal)
       if (task.signal.aborted) return
       setSnapshot(undefined)
-      setReview({ report, receivedAt: Date.now(), analysis: sample ? withSampleContext(response, language === 'vi') : response })
+      setReview({ report, receivedAt: Date.now(), analysis: response })
       if (response.suggestions.some(canAutomate)) openMessages?.()
     } catch {
       if (!task.signal.aborted) fail(true)

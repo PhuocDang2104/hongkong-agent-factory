@@ -61,6 +61,28 @@ async function enter(page:Page,field:string,s:string){
   await page.locator(field).press('Tab')
 }
 
+// The chat bridge returns a coarse availability hint and cannot read or actuate a recipe.
+async function checkPipBridge(context:BrowserContext,expected:'connected'|'recorded'|'busy'){
+  const page=await context.newPage()
+  try{
+    await page.goto(base+'/?view=pa&lang=vi')
+    const result=await page.evaluate(async()=>{
+      const query=(op:string)=>new Promise<unknown>(resolve=>{
+        const id=crypto.randomUUID()
+        const receive=(event:MessageEvent)=>{
+          if(event.source===window&&event.origin===location.origin&&event.data?.id===id&&
+             event.data?.channel==='atoms.extension.1')resolve(event.data.reply)
+        }
+        window.addEventListener('message',receive)
+        window.setTimeout(()=>{window.removeEventListener('message',receive);resolve(null)},1800)
+        window.postMessage({channel:'atoms.web.1',id,request:{op}},location.origin)
+      })
+      return Promise.all(['capabilities','status','arm'].map(query))
+    })
+    expect(result).toEqual([{ok:true,value:expected},null,null])
+  }finally{await page.close()}
+}
+
 test('install actual ZIP, record the source and execute approved mappings on a different tab',async()=>{
   test.setTimeout(175000)
   const folder=await download()
@@ -81,6 +103,7 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     await expect(status(web)).toHaveText('Đã kết nối tiện ích',{timeout:15000})
     await expect(web.locator('.br-install')).toHaveCount(0)
     await expect(web.getByRole('link',{name:'Mở phiếu mẫu ở tab mới'})).toHaveAttribute('href','/?view=recorder&demo=dispatch&lang=vi')
+    await checkPipBridge(context,'connected')
     await source.goto(demo)
     await dest.goto(demo)
     await web.bringToFront()
@@ -109,6 +132,7 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     await web.bringToFront()
     await expect(web.locator('.br-steps li')).toHaveCount(5,{timeout:9000})
     await shot(web,'extension-active')
+    await checkPipBridge(context,'busy')
     await tap(web,'Dừng')
     await expect(web.locator('.br-steps')).not.toContainText('Passcode')
     const feeds=web.getByRole('combobox',{name:'Nguồn dữ liệu',exact:true})
@@ -128,10 +152,11 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     await web.getByLabel('Nguồn cho Mã tham chiếu').selectOption('code')
     await web.getByLabel('Nguồn cho Giá trị').selectOption('acknowledged')
     await shot(web,'extension-bindings')
-    await tap(web,'Tạo agent')
+    await web.locator('.br-workspace').getByRole('button',{name:'Tạo agent',exact:true}).click()
     await expect(web.getByText('Chạy ở tab khác')).toBeVisible({timeout:17000})
     await web.reload()
     await expect(web.getByText('Điền phiếu sự cố',{exact:true})).toBeVisible({timeout:14000})
+    await checkPipBridge(context,'recorded')
     await web.getByLabel('Dòng dữ liệu').selectOption({index:3})
     await expect(web.locator('.br-feed')).toContainText('INC-004')
     await tap(web,'Chạy ở tab khác')
@@ -173,12 +198,20 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     console.log('REPEAT',await dest.locator('output').textContent())
     // Changing the target field to a password after approval must fail before writing anything.
     await dest.reload()
-    await dest.locator('#reference').evaluate(e=>e.setAttribute('type','password'))
+    // The Studio clock renders every second and restores the demo input's default type.
+    // Keep the simulated site change in force for the entire run, including retry delays.
+    await dest.locator('#reference').evaluate(e=>{
+      const protect=()=>{if(e.getAttribute('type')!=='password')e.setAttribute('type','password')}
+      protect()
+      new MutationObserver(protect).observe(e,{attributes:true,attributeFilter:['type']})
+    })
     await tap(web,'Chạy ở tab khác')
     await expect(web.getByText('Chờ xác nhận ở tab đích')).toBeVisible({timeout:16500})
     const denied=await popup(context,worker,dest)
+    await expect(dest.locator('#reference')).toHaveAttribute('type','password')
     await tap(denied,'Chạy trên tab này')
     await expect(web.getByText(/Đã dừng sau 0\/5/)).toBeVisible({timeout:13000})
+    await expect(dest.locator('#reference')).toHaveAttribute('type','password')
     await expect(dest.locator('#reference')).toHaveValue('')
     await expect(dest.locator('output')).toHaveCount(0)
     // Non-unique locators are unsafe even if either candidate alone would accept the edit.
@@ -286,7 +319,7 @@ test('outside Studio: grant activeTab through Chrome and reuse a verified Factor
     await tap(web,'Đọc lại nguồn')
     await expect(web.locator('.br-feed')).toContainText('Đã có biên nhận',{timeout:14000})
     await web.getByLabel('Nguồn cho Case ID').selectOption('code')
-    await tap(web,'Tạo agent')
+    await web.locator('.br-workspace').getByRole('button',{name:'Tạo agent',exact:true}).click()
     await expect(web.getByText('Chạy ở tab khác')).toBeEnabled({timeout:14000})
     await tap(web,'Chạy ở tab khác')
     await expect(web.getByText('Chờ xác nhận ở tab đích')).toBeVisible({timeout:15000})

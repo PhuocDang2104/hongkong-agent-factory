@@ -28,7 +28,20 @@ class Requirements(Strict):
     approval: Decision
 
 
+Interaction = Literal["none", "form", "observe", "cross_page", "restricted"]
+Constraint = Literal["none", "live_access", "report_input", "unavailable", "choose_input"]
+
+
+class FeasibilityRequest(Strict):
+    """Business constraints only. The Factory owns skill selection and verification."""
+    constraint: Constraint = "none"
+    interaction: Interaction = "none"
+    columns: list[str] = Field(default_factory=list, max_length=14)
+    alternative: str = Field(default="", max_length=1800)
+
+
 class Evaluation(Strict):
+    feasibility: FeasibilityRequest = Field(default_factory=FeasibilityRequest)
     creating: bool
     decisions: Requirements
     question: str = Field(max_length=1500)

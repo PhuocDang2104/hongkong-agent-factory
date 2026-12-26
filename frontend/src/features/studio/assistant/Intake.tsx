@@ -63,7 +63,7 @@ const states={
   assumed:['Cần xác nhận','Unconfirmed'],conflict:['Mâu thuẫn','Conflict'],missing:['Còn thiếu','Missing'],
   irrelevant:['',''],
 }
-export type Assessment={id?:string;blockers:(keyof typeof names)[];decisions:Record<keyof typeof names,{detail:string;status:keyof typeof states}>}
+export type Assessment={id?:string;recorder?:'screen'|'setup'|'record'|'review'|'blocked';blockers:(keyof typeof names)[];decisions:Record<keyof typeof names,{detail:string;status:keyof typeof states}>}
 
 export function Decisions({review}:{review:Assessment}){
   const {t}=useLanguage()

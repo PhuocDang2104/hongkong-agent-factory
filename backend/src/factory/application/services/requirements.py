@@ -12,6 +12,7 @@ from factory.domain.requirements import Evaluation, evaluate
 from factory.domain.sheets import ensure
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
+from .feasibility import check_feasibility, policy
 from .teaching import training_message
 from .workflow_assistant import mask
 
@@ -23,10 +24,12 @@ class Review:
     identity: str
     facts: dict
     references: str
+    offers: dict[str, tuple[str, dict | None]]
+    checked_plan: dict | None
 
 
 def reference_key(data):
-    return digest(data.get("references", []))
+    return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"]])
 
 
 class Assessments:
@@ -40,7 +43,8 @@ class Assessments:
         while self.records and (next(iter(self.records.values())).expires <= monotonic() or len(self.records) > 256):
             self.records.popitem(last=False)
 
-    def previous(self, session, thread, data, catalog):
+    def previous(self, session, thread, data, catalog, browser):
+        data["capabilities"]["feasibility"] = policy(data["capabilities"], self.extensions, browser)
         if self.extensions:
             data["capabilities"]["approved"] = [
                 {k: item[k] for k in ("name", "purpose", "source")} for item in self.extensions.available(session, catalog)
@@ -52,9 +56,17 @@ class Assessments:
             for record in reversed(self.records.values()):
                 if record.thread == (session, thread) and record.references == reference_key(data):
                     data["prior_assessment"] = record.facts
+                    selected = record.offers.get(data["latest_user_message"])
+                    last = data["conversation"][-1] if data["conversation"] else {}
+                    if selected is not None and data["latest_user_message"] in last.get("discovery", {}).get("choices", []):
+                        data["selected_scope"] = selected[0]
+                        return selected[1]
                     break
 
-    def check(self, session, body, data, proposed, result, learning, catalog, *, allow_retry=True):
+    def check(self, session, body, data, proposed, result, learning, catalog, *, allow_retry=True,
+              check_alternative=None, selected_plan=None):
+        if selected_plan:
+            proposed = dict(stage="ready", brief=data["selected_scope"], choices=[])
         report = learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
         vi = body.locale == "vi"
         evidence = {
@@ -80,9 +92,11 @@ class Assessments:
                 if fixed.creating and previous.status == correction.status:
                     previous.quote = correction.quote
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
-        result["discovery"] = discovery if report.creating else None
+        offers = {}
         identity = ""
         if report.creating:
+            discovery, question, offers = check_feasibility(
+                report, discovery, question, facts, data, catalog, vi, check_alternative)
             for field in facts["decisions"].values():
                 field["detail"] = training_message(field["detail"], catalog)
             for value in (discovery["brief"], *discovery["choices"]):
@@ -99,6 +113,7 @@ class Assessments:
         else:
             result["reply"] = training_message(report.question, catalog) or (
                 "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
+        result["discovery"] = discovery if report.creating else None
         token = str(uuid4())
         with self.lock:
             for key, prior in list(self.records.items()):
@@ -106,9 +121,16 @@ class Assessments:
                     del self.records[key]
             if report.creating:
                 self.records[token] = Review(monotonic() + 1800, (session, body.thread), identity,
-                                             facts, reference_key(data))
+                                             facts, reference_key(data), offers,
+                                             selected_plan if discovery["brief"] == data.get("selected_scope") else None)
                 result["assessment"] = {**facts, **({"id": token} if identity else {})}
             self._prune()
+
+    def pause(self, session, thread):
+        with self.lock:
+            for key, record in list(self.records.items()):
+                if record.thread == (session, thread):
+                    del self.records[key]
 
     def verify(self, session, token, identity):
         with self.lock:
@@ -116,3 +138,4 @@ class Assessments:
             record = self.records.get(token)
             if not record or record.thread[0] != session or record.identity != digest(list(identity)):
                 raise Conflict
+            return record.checked_plan

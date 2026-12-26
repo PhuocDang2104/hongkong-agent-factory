@@ -38,6 +38,8 @@ class ChatContext(TypedDict, total=False):
     body: Chat
     catalog: dict
     extensions: object
+    check_only: bool
+    checked_plan: dict
 
 
 def require_response(value):
@@ -54,7 +56,7 @@ def make_pip(advisor, factory, conversation):
         library = library_index(request["recipes"])
         knowledge = retrieve(request["brief"], ctx["catalog"], request["input_reports"], library, request["language"])
         return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(request["brief"]),
-                "attempt": 0, "deadline": monotonic() + 150}
+                "attempt": 0, "deadline": monotonic() + (45 if ctx.get("check_only") else 150)}
 
     def view(state):
         request = state["request"]
@@ -64,7 +66,9 @@ def make_pip(advisor, factory, conversation):
         return {key: request[key] for key in ("brief", "language")} | state["capabilities"] | {
             "knowledge": state["knowledge"] | {"library": library}, "reasoning": state["reasoning"]}
 
-    def plan(state):
+    def plan(state, runtime: Runtime[ChatContext]):
+        if (checked := runtime.context.get("checked_plan")) and not state["attempt"]:
+            return {"candidate": checked, "attempt": 1}
         context = view(state)
         if state["attempt"]:
             context.update(previous=state["candidate"], critique=state["issues"], reasoning="high")
@@ -86,6 +90,10 @@ def make_pip(advisor, factory, conversation):
         except (KeyError, TypeError, AttributeError, ValueError) as exc:
             reason = str(exc)[:180] if type(exc) is ValueError else "Check the node types, links and cycles"
             return {"issues": [protect(reason)], "verdict": "revise"}
+        if runtime.context.get("checked_plan") and state["attempt"] == 1:
+            # The critic already reviewed this exact candidate and brief. We just recompiled
+            # it against the current registry. Assembly and sandbox checks still follow.
+            return {"compiled": compiled, "verdict": "pass"}
         review = require_response(advisor.project(view(state) | {"candidate": candidate}, review=True,
                                                   deadline=state["deadline"]))
         if review["verdict"] == "clarify" and review["question"].strip():
@@ -109,12 +117,17 @@ def make_pip(advisor, factory, conversation):
     def test(state, runtime: Runtime[ChatContext]):
         request, candidate, compiled = state["request"], state["candidate"], state["compiled"]
         ctx = runtime.context
+        if ctx.get("check_only"):
+            # A scope proposal cannot start a job, stage generated code or grant approval.
+            return {"result": {"checked_plan": candidate}}
         # The assembly graph owns a separate checkpoint thread. Its human interrupt must not
         # suspend the stateless parent or inherit a LangGraph thread ID from the model call.
         job = Context().run(factory, ctx["session"], request["brief"], request["language"],
                             request["input_reports"], ctx["catalog"], candidate | compiled, ctx["extensions"])
         review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
                   "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
+        if ctx.get("checked_plan") and state["attempt"] == 1:
+            review["prechecked"] = True
         return {"result": {"job": job, "review": review}}
 
     flow = StateGraph(FactoryState, context_schema=ChatContext)
@@ -129,12 +142,25 @@ def make_pip(advisor, factory, conversation):
     flow.add_edge("return_to_pip", END)
     flow.add_edge("test", END)
 
+    factory_graph = flow.compile(name="Agentic Factory")
+
     def answer(state):
         return {"result": require_response(advisor.answer(state["canvas"], False))}
 
     def discuss(state, runtime: Runtime[ChatContext]):
         ctx = runtime.context
-        return {"result": conversation.reply(ctx["session"], ctx["body"])}
+        body = ctx["body"]
+
+        def check_alternative(brief, catalog):
+            request = dict(brief=brief, language=body.locale, input_reports=body.input_reports, recipes=[])
+            probe = dict(session=ctx["session"], extensions=ctx.get("extensions"), catalog=catalog, check_only=True)
+            try:
+                result = Context().run(factory_graph.invoke, {"request": request}, context=probe)["result"]
+            except (Unavailable, TimeoutError, ValueError):
+                return None
+            return result.get("checked_plan")
+
+        return {"result": conversation.reply(ctx["session"], body, check_alternative=check_alternative)}
 
     def entry(state):
         if state.get("chat"):
@@ -143,7 +169,7 @@ def make_pip(advisor, factory, conversation):
 
     pip = StateGraph(PipState, context_schema=ChatContext)
     pip.add_node("discuss", discuss)
-    pip.add_node("factory", flow.compile(name="Agentic Factory"))
+    pip.add_node("factory", factory_graph)
     pip.add_node("query", answer)
     pip.add_conditional_edges(START, entry, ["discuss", "query", "factory"])
     pip.add_edge("discuss", END)

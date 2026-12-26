@@ -224,7 +224,9 @@ Check the proposed graph against the reviewed brief. Check inputs, field names, 
 operations, repeated sources, independent branches, joins, recipes, approval points, output and claims.
 A manual register (operation) is fully defined by spec.fields, spec.layout and output.
 Board groups by status automatically. Table and Board always include manual Run, search and CSV.
-For file uploads, tableReport includes automatic text review before extraction and linked evidence.
+For file uploads, tableReport includes automatic text review before extraction, a short summary
+and linked evidence. "Show the table in Studio only" scopes delivery, not the built-in summary.
+Only flag this if the user explicitly prohibits a summary or evidence.
 These built-ins do not need extra nodes. Judge functionality and explicit constraints only.
 Do not demand a particular title, label, phrasing, empty rule value, or extra fields as a fix.
 For Apify board, rows are already structured, with source, task and due markers included.
@@ -257,6 +259,8 @@ data volumes not specified or data the user never mentioned. Mention relevant li
 Only clarify a limit if the user requested a larger volume or a hard guarantee that conflicts with it.
 An operation source is a fully working register. Run computes counts, numeric totals and status
 counts there by design. Connect operation directly to output for a basic manual table or board.
+The status type is an enum (Open, In progress, Done). For free-form progress or source wording,
+use text fields in a Table, even if the field name translates to 'status'. Do not normalize it.
 Interpret required behavior separately from restrictions. A stated example, file type or entry method
 requires support, not an exclusive allow-list. If the user *explicitly* requires blocking a supported
 format, ask before building. imageInput accepts one PNG/JPEG per run with local OCR. textInput
@@ -275,6 +279,10 @@ def plan_project(view, complete, *, review=False):
     candidates = table_tools(view["skills"])
     tools = [REVIEW] if review else [build_tool(view["knowledge"]["available_skills"]), *candidates]
     instructions = (CRITIC if review else PROJECT) + RUNTIME_CONTRACT
+    if "tableReport" not in view["knowledge"]["available_skills"]:
+        instructions += ("\nThis session has NO upload or table extraction path. The input node only "
+                         "accepts lines for line operations. Manual entry is operation -> output. "
+                         "Never propose pasted text to structured fields, file uploads or external writes.")
     if candidates:
         instructions += TABLES
         if review:

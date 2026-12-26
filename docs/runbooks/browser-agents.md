@@ -8,6 +8,8 @@ Dùng Chrome máy tính phiên bản 116 trở lên. Tải đúng bản cho đ�
 2. Mở `chrome://extensions`, bật **Developer mode**, bấm **Load unpacked** và chọn thư mục chứa `manifest.json`. Ghim **ATOMS Skill Recorder** lên thanh công cụ. Xem [hướng dẫn cài bản giải nén của Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
 3. Trở lại tab Agent web. Chờ trạng thái **Đã kết nối tiện ích**. Nếu chưa kết nối, bấm **Kiểm tra lại**. Xác nhận tab này và tiện ích ở cùng hồ sơ Chrome. Khi cập nhật thủ công, thay nội dung thư mục cũ, bấm nút tải lại tiện ích trong Chrome rồi làm mới các tab liên quan.
 
+Pip dùng tiện ích từ phiên bản 1.1 để biết trình duyệt đã kết nối, có bản ghi hoặc đang bận. Tab trợ lý chỉ được hỏi trạng thái tổng quát. Nếu đang dùng phiên bản cũ, tải lại ZIP từ đúng Studio, cập nhật thư mục cài, tải lại tiện ích và làm mới tab. Bản ghi thuộc về tiện ích và nguồn Studio hiện tại. Không gỡ tiện ích khi còn cần bản ghi đã lưu.
+
 Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp quyền đều do người dùng thực hiện. Nếu chính sách của máy chặn cài bản giải nén, dùng máy thử nghiệm được phép hoặc dùng chế độ quay màn hình trong Skill Recorder.
 
 ## Thử trong ba tab
