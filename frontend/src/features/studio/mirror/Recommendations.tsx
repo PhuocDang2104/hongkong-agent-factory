@@ -48,6 +48,7 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
     <h4>{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
+    {item.ask && <p>{t('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.', 'Pip will ask you for a few details before building this agent.')}</p>}
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
         onClick={() => void withContext(item, report, language === 'vi').then(setDraft)}>{t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>

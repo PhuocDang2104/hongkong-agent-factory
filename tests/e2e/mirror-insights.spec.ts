@@ -116,6 +116,24 @@ test('Withhold pending or unsupported suggestions, including the editable prompt
   await expect(page.locator('#lr-message')).not.toHaveValue(/Zalo/)
 })
 
+test('Show a suggestion that still needs details and say that Pip will ask', async ({ page }) => {
+  let checked = 0
+  await page.route('**/api/pa/learn/recommendation', route => route.fulfill({ json: [
+    { supported: false, ask: true, reason: 'details' }, { supported: false, ask: false, reason: 'unsafe' }][checked++] }))
+  await page.goto('/?view=mirror&sample=1&lang=en')
+  const offers = inbox(page).getByRole('article')
+  await expect(offers).toHaveCount(1, { timeout: 18000 })
+  await expect(offers).toContainText('Zalo')
+  await expect(offers).toContainText('Pip will ask you for a few details before building this agent.')
+  await expect.poll(() => checked).toBe(2)
+  await expect(inbox(page)).not.toContainText('Checking available workflows')
+  await expect(offers).toHaveCount(1)
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await control(page, 'Review prompt').click()
+  await expect(page.locator('#lr-message')).toHaveValue(/Zalo/)
+})
+
 test('Viewing suggestions clears only the Pip notification and stays read after a reload', async ({ page }) => {
   page.on('requestfailed',r=>{if(r.resourceType()==='script')console.log('Module',r.url().split('/').at(-1),r.failure()?.errorText)})
   page.on('pageerror',error=>console.log('Render',error.message.slice(0,120)))
@@ -360,6 +378,32 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   expect(decodeURIComponent(page.url())).not.toContain(edited)
   await expect(page.locator('.conversation')).toContainText(edited, { timeout: 30000 })
   await expect(page.locator('.conversation')).not.toContainText(suggestion.prompt)
+})
+
+test('A recorded task that needs details reaches Pip instead of disappearing', async ({ page }) => {
+  await signIn(page)
+  await extension(page)
+  const briefs: string[] = []
+  await page.route('**/api/pa/learn/recommendation', route => {
+    briefs.push(route.request().postDataJSON().brief)
+    return route.fulfill({ json: { supported: false, ask: true, reason: 'details' } })
+  })
+  await page.route(endpoint, route => route.fulfill({ json: { ...response, suggestions: [suggestion] } }))
+  await page.goto('/?view=mirror&lang=vi')
+  await button(page, 'Phân tích bằng AI').press('Enter')
+  const offer = inbox(page).getByRole('article')
+  await expect(offer).toHaveCount(1)
+  await expect(offer).toContainText('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.')
+  await expect(inbox(page)).not.toContainText('Đang kiểm tra')
+  // The answer from the Mirror page is reused here. One suggestion is one check.
+  expect(briefs).toEqual([suggestion.prompt])
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await shot(page, 'mirror-needs-details-' + width)
+  }
+  await control(page, 'Tự động hóa việc này').click()
+  await expect(page.locator('#lr-message')).toHaveValue(/\S/)
 })
 
 test('A brief with whole links reaches Factory unchanged and fits the page', async ({ page }) => {

@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Gợi ý Mirror không còn bị ẩn khi chỉ thiếu thông tin · 26/12/2026
+
+- Trên production, gợi ý từ ca Mirror giả lập bị ẩn hết. Bước kiểm tra với Factory (`learn/recommendation`, thêm ở `f3cf21c`) trả `supported: false` cho cả bốn gợi ý thử với GPT-6.2 Sol. Điền đủ thông tin, đổi mô tả hay báo tiện ích bản mới đều vẫn bị ẩn. Bước này gộp ba trường hợp vào một câu trả lời: không an toàn, Factory không làm được, và Factory cần hỏi thêm.
+- Nay câu trả lời có `reason` và `ask`. Chỉ ẩn khi việc không an toàn, mô tả không khớp hoặc Factory không làm được. Khi còn thiếu chi tiết, chưa chốt được kế hoạch trong lượt kiểm tra ngắn, cần làm mẫu, cần tiện ích hoặc cần duyệt kỹ năng mới thì gợi ý vẫn hiện, kèm câu “Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.”
+- Gợi ý loại này không được coi là đã kiểm tra. Khi người dùng gửi, Pip và Factory kiểm tra lại từ đầu. Ví dụ trong thư viện kỹ năng vẫn chỉ hiện khi Factory đã có kế hoạch. Hướng dẫn cho mô hình soát thêm một câu: prompt nêu rõ phần còn thiếu vẫn là một yêu cầu hợp lệ.
+- 402 bài Vitest, TypeScript, ESLint, Ruff, 154 bài Recorder trên VM và 253 bài hợp đồng, unit đạt. Cố ý phá từng phần của bản sửa, 11 chỗ ở máy chủ và 5 chỗ ở trình duyệt, lần nào các bài mới cũng fail. Hai kịch bản Chromium mới, một cho ví dụ mẫu và một cho ca đã ghi, đã viết nhưng chưa chạy.
+- Chưa thử với mô hình thật vì máy thử không có khóa, nên chưa biết gợi ý thật rơi vào lý do nào. Sau khi lên production cần thử lại ít nhất ba loại gợi ý và một yêu cầu không an toàn.
+
 ## Link đầy đủ trong yêu cầu và lời gợi ý không lặp khi tải lại · 26/12/2026
 
 - Thử prompt của Mirror với GPT-6.2 Sol trên production sau PR #17 cho thấy hai lỗi. Bản tóm tắt cuối của Pip mất phần sau `?` và `#` của link, nên không còn biết file SharePoint hay sheet nào. Tải lại trang rồi phân tích lại thì tiêu đề và vài câu như “vẫn thuộc về bạn” quay lại.
@@ -7,7 +15,7 @@
 - Lời gợi ý: máy chủ nhớ lời của ba lượt gần nhất theo từng phiên đăng nhập, chỉ trong bộ nhớ, đã bỏ số đếm, tự xóa sau 12 giờ hoặc khi khởi động lại. Mô hình được đưa các lời đó để tránh, câu nào lặp thì thay bằng lời viết sẵn. Ba lượt liên tiếp nay dùng đủ chín giọng, kể cả khi tải lại trang. Lời viết sẵn không trùng câu nào qua ba lượt, thử với 60 cách kết hợp công việc cho mỗi ngôn ngữ.
 - Trên VM: 368 bài Recorder và Factory đạt, một bài cần cơ sở dữ liệu thật không chạy được. 251 bài hợp đồng và unit đạt. Bài `test_contract` thiếu tệp hợp đồng trong image nên chạy riêng trên Mac, đạt. 399 bài Vitest, TypeScript, ESLint và Ruff đạt. Các bài mới đều fail khi cố ý bỏ từng phần của bản sửa.
 - Chromium trên bản build ở VM với dữ liệu giả, Recorder không có khóa mô hình và danh sách kỹ năng cố định: 15 kịch bản đạt, gồm một bài mới gửi link SharePoint và Google Sheets từ Pip tới Canvas ở 390 và 1440 px, và một bài mới tải lại trang ba lần. Ba bài khác không đạt, và cũng không đạt trên `main` `a7eec2b` dựng cùng cách trên cùng máy: chấm báo ở trang Agents 2D, bấm **Trợ lý** ngay sau khi mở Kỹ năng, và cuộn tới mục câu hỏi ở trang chủ. Hai bài sau đạt trên production.
-- Chưa thử với mô hình thật vì máy thử không có khóa. Agent chưa tự mở link.
+- Sau khi lên production lúc 17:46, đã thử với GPT-6.2 Sol và dữ liệu giả. Bốn lượt phân tích có tải lại trang cho 12 gợi ý không trùng tiêu đề, lý do hay câu cuối. Bản tóm tắt của Pip giữ đủ link SharePoint và Google Sheets, tên file, sheet, cột và bảy bước. Agent chưa tự mở link.
 
 ## Giữ kích thước điều hướng sau khi tách mã · 26/12/2026
 

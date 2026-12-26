@@ -344,11 +344,34 @@ def test_mirror_and_unsolicited_suggestions_cannot_bypass_factory(lab, monkeypat
     assert post(c, "recommendation", request) == {"supported": True}
     assert not c.get(BASE + "execution").json()["agents"]
     lab.verdict = "unsupported"
-    assert post(c, "recommendation", request) == {"supported": False}
+    assert post(c, "recommendation", request) == {"supported": False, "ask": False, "reason": "unsupported"}
     monkeypatch.setattr(conversation.model, "reply", lambda *_: "I can send the result now.")
     response = post(c, "chat", lab.body)
     assert not response["discovery"]["brief"] and "id" not in response["assessment"]
     assert "send" not in response["reply"]
     monkeypatch.setattr(assessments.model, "audit", lambda _: gate(None) | {"intent": "claim"})
     assert "send" not in post(c, "chat", lab.body)["reply"]
-    assert post(c, "recommendation", request) == {"supported": False}
+    assert post(c, "recommendation", request) == {"supported": False, "ask": False, "reason": "mismatch"}
+
+
+@pytest.mark.parametrize("proposal,verdict,reason,ask", [
+    ("unsupported", "pass", "unsupported", False), ("teach", "pass", "teach", True), ("clarify", "pass", "details", True),
+    (None, "unsupported", "unsupported", False), (None, "teach", "teach", True),
+    (None, "source: wrong tab", "unverified", True)])
+def test_browser_offer_says_whether_pip_can_still_settle_it(lab, monkeypatch, proposal, verdict, reason, ask):
+    monkeypatch.setattr(assessments.model, "audit",
+                        lambda _: dict(intent="request", interaction="cross_page", saved_slot=0))
+    if proposal:
+        lab.plan = proposal
+    lab.verdict = verdict
+    request = dict(language="en", brief=INSTRUCTION, description="Copy an order", device=DEVICE)
+    assert post(client(), "recommendation", request) == {"supported": False, "ask": ask, "reason": reason}
+
+
+def test_browser_offer_with_private_text_stays_hidden(lab, monkeypatch):
+    from factory.application.services import automation as service
+    monkeypatch.setattr(assessments.model, "audit",
+                        lambda _: dict(intent="request", interaction="cross_page", saved_slot=0))
+    monkeypatch.setattr(service, "safe", lambda *_: False)
+    request = dict(language="en", brief=INSTRUCTION, description="Copy an order", device=DEVICE)
+    assert post(client(), "recommendation", request) == {"supported": False, "ask": False, "reason": "unsafe"}

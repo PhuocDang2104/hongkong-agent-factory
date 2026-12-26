@@ -23,7 +23,7 @@ The server stores no Google ID, name or email. The tab keeps the display name in
 
 In public Studio, Assistant sits between Agents and Skills. Selecting Assistant opens Write a Prompt. Proactive Suggestions shows one-way messages from Pip immediately. The built-in sample supplies fictional workbook, sheet and column names, with a separate example for each message. It does not read extension activity or request analysis. The former Mirror sample link opens suggestions directly. The direct extension review link remains available outside the navigation rail.
 
-Every proactive message includes **Automate this task**. Only recommendations with a `create` decision and a nonblank draft appear in Assistant. The button opens the editable draft. Switching modes preserves unsent text. Only Send submits it.
+Every proactive message includes **Automate this task**. Only recommendations with a `create` decision and a nonblank draft appear in Assistant, once the Factory check has not refused them. When Pip still has something to settle, the message says it will ask for a few details first. See the recommendation check in `contracts/recorder.md`. The button opens the editable draft. Switching modes preserves unsent text. Only Send submits it.
 
 The Assistant navigation button, Proactive Suggestions and the grouped Pip notification share read state. Opening the suggestions or selecting Mark all read clears both blue dots. Opening the bell or Write a Prompt leaves them unchanged. Demo read state is scoped to the employee and persists across reloads and language changes. The examples describe automatic source updates and duplicate checks without requiring pasted input. They use no live Zalo or Excel connection.
 

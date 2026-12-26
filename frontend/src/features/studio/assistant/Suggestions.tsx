@@ -57,6 +57,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
       <p>{activity.split(/(\d+ (?:lần|lượt|times)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
+      {item.ask && <p className="pa-ask">{t('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.', 'Pip will ask you for a few details before building this agent.')}</p>}
       <div className="pa-suggestion-actions">
         <button className="pa-automate" disabled={busy || filling} onClick={() => void start()}>
           {sample ? t('Xem yêu cầu', 'Review prompt') : t('Tự động hóa việc này', 'Automate this task')}<ArrowRight aria-hidden />

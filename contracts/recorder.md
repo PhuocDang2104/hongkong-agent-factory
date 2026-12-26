@@ -445,6 +445,13 @@ must stop live sampling. Never automatically resume the screen assistant.
   Ready briefs, scope alternatives and actionable Mirror suggestions go through Factory
   planning, compilation and critique with session capabilities. A precheck never executes
   or authorizes anything. Revalidate when the brief, inputs or capabilities change.
+* `POST /api/pa/learn/recommendation` checks one Mirror suggestion. `supported: true` means
+  Factory has a reviewed plan. Otherwise `reason` says why and `ask` says whether Pip can settle
+  it with the person. `ask` is true for `details` (a question is open), `unverified` (no plan
+  confirmed in the short check), `teach`, `extension` and `skill` (a new skill needs approval).
+  Show these with a note that Pip will ask first, and never as verified. Withhold `unsafe`,
+  `mismatch`, `unsupported` and any answer without `ask`. An open question stores no plan, so
+  the request goes through the full assessment when the person sends it.
 * Factory may choose a native Studio DAG, a typed table with approved or newly sandboxed
   operations, a pinned synthetic API, a recorded skill or a browser plan. It can compose
   a selected tab, a unique record lookup, a bounded calculation and a reviewed web edit.

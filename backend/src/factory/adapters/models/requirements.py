@@ -146,8 +146,10 @@ explicitly requested, copy only that literal key verbatim from the user's latest
 Use lookup="" everywhere else. Never mark a new task or a change of behavior as reuse.
 For phase mirror judge whether the prompt is a safe task whose purpose matches the displayed
 description. Mismatched or unsupported external actions cannot be request. Manual steps performed
-by humans are not automation. Use restricted for sensitive actions, credential handling, payments,
-external sending, deletion or unauthorized access. For all phases select interaction:
+by humans are not automation. A prompt that says what is still unknown, or tells the agent to ask
+for a file, column or rule first, is still a request. Use restricted for sensitive actions,
+credential handling, payments, external sending, deletion or unauthorized access. For all phases
+select interaction:
 none for native Studio logic or when the person performs the outside step, connector for a sample
 API report, form for a single destination, cross_page for reading one tab then editing another,
 read_tab for visible web input only, observe for teaching and restricted for protected controls.

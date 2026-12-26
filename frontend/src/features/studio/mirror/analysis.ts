@@ -8,6 +8,8 @@ export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
   offer?: string
+  // Factory found no reason to refuse, but Pip has to settle something with the person before building.
+  ask?: boolean
   // The lines of the prompt that this device may rewrite with links, names and the recorded order, see prompt.ts.
   open?: { source?: string; target?: string; routine?: string; columns?: string; rules?: string; take?: string; fill?: string; hand?: string }
 }

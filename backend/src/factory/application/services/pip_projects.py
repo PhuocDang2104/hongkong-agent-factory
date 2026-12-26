@@ -20,6 +20,24 @@ from .workflow_assistant import CanvasOutline, Question, context, mask_brief
 IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
 
 
+# Reasons Pip can settle with the person: a missing detail, a plan Factory could not confirm in the
+# short check, a demonstration, the browser extension, or a new skill to approve. The offer still
+# shows. Anything else is withheld.
+ASK = {"details", "unverified", "teach", "extension", "skill"}
+
+
+def refusal(reason):
+    return {"supported": False, "ask": reason in ASK, "reason": reason}
+
+
+def unplanned(result):
+    """Why the short check returned no plan."""
+    if "stuck" in result:
+        return result["stuck"]
+    issue = result.get("issue")
+    return issue if issue in ("teach", "unsupported") else "details"
+
+
 class RequestBrief(Model):
     device: Device = Field(default_factory=Device)
     brief: str = Field(min_length=1, max_length=BRIEF_LIMIT)
@@ -122,22 +140,27 @@ class PipProjects:
                 "phase": "mirror", "prompt": hide(identity[0]), "description": protect(body.description),
                 "input_reports": body.input_reports,
             })
-            if screen.intent != "request" or screen.interaction in ("observe", "restricted"):
-                return {"supported": False}
+            if "restricted" in (screen.intent, screen.interaction):
+                return refusal("unsafe")
+            if screen.intent != "request":
+                return refusal("mismatch")
+            if screen.interaction == "observe":
+                return refusal("teach")
             effect = "" if screen.interaction == "none" else screen.interaction
             if effect and effect != "connector" and body.device.protocol != 2:
-                return {"supported": False}
+                return refusal("extension")
             result = self._start(session, identity, body.recipes, None, body.device, check_only=True, effect=effect)
             # Bind an unchanged starter to the reviewed design. This is not an approval.
             # Edits, files, another user or changed devices always require a fresh plan.
             plan = result.get("checked_plan")
-            if plan and "contract" in plan:
-                return {"supported": False}
-            if plan:
-                with self.learning.lock:
-                    self.recommendations[key] = (monotonic() + 300, plan)
-                    self._prune(self.recommendations)
-            return {"supported": bool(plan)}
+            if not plan:
+                return refusal(unplanned(result))
+            if "contract" in plan:
+                return refusal("skill")
+            with self.learning.lock:
+                self.recommendations[key] = (monotonic() + 300, plan)
+                self._prune(self.recommendations)
+            return {"supported": True}
 
     def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect=""):
         brief, language, input_reports = identity
