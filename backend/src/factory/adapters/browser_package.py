@@ -6,7 +6,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PUBLIC_HOSTS = frozenset({"atoms-vnpt.duckdns.org", "vnpt-agent-factory.34-87-189-25.sslip.io"})
-FILES = ("manifest.json", "worker.js", "bridge.js", "page.js", "popup.html", "popup.css", "popup.js")
+FILES = ("manifest.json", "worker.js", "bridge.js", "page.js", "direct.js", "direct-worker.js",
+         "popup.html", "popup.css", "popup.js")
 
 
 @lru_cache(maxsize=3)
@@ -23,7 +24,7 @@ def extension_archive(public_host: str | None = None):
                 matches = [f"https://{public_host}/*"]
                 manifest["host_permissions"] = matches
                 manifest["content_scripts"][0]["matches"] = matches
-                manifest["version"] = "1.1.1"
+                manifest["version"] = "1.2.1"
                 data = json.dumps(manifest, indent=2).encode()
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
     return output.getvalue()

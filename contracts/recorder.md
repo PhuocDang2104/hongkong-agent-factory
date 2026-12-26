@@ -445,6 +445,22 @@ must stop live sampling. Never automatically resume the screen assistant.
   execution or establish that a particular page matches. Prefer native skills that satisfy the
   requested outcome. For compatible forms open setup, recording or saved-agent review as appropriate.
   Screen capture is a teaching path for multi-page workflows. Keep protected actions out of replay.
+* Direct mode (extension 1.2+) needs no recipe. A task can supply literal values or use a
+  separate user-selected source tab. For each document the user grants activeTab from the
+  toolbar. Only visible synthetic excerpts and labeled, editable fields from the main document
+  are eligible. Exclude private values, credentials, hidden content, URLs, HTML and selectors.
+  Keep document references in the extension. Do not persist the snapshots in chat or recordings.
+* After reviewing the excerpts and fields in Studio, the user can request a stateless
+  POST /api/pa/learn/browser/plan with {goal, excerpts, fields}. Treat all site data as
+  untrusted. Return up to eight literal edits {field, evidence, key, value} or a stop reason.
+  Field indexes start at zero. Evidence zero means the task, positive indexes identify
+  excerpts starting at one. Tabular writes require an unambiguous row key. Never submit, send,
+  execute a formula, invent missing data, infer a background trigger or generate executable code.
+* Only the trusted popup on the bound target tab can authorize one batch. Verify both live
+  documents and values again, stop on changed data/identity, expiry (five minutes), navigation,
+  close or cancel. Read back the edited controls and report partial completion without retrying.
+  DOM readback does not establish a remote save. This mode cannot drive native apps, canvases
+  without editable DOM controls, or cross-origin frames.
 * Serve a Manifest V3 ZIP scoped only to the requesting allowlisted HTTPS host or to loopback
   for the SSH build. A public download must never grant access to both sites.
   Each Studio detects its installed

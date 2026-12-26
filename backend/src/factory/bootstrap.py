@@ -203,6 +203,12 @@ def pip_projects(learning, conversation, assessments, extensions=None):
     return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions)
 
 
+def direct_browser(learning):
+    from .adapters.models.direct_browser import SolBrowserPlanner
+    from .application.services.direct_browser import DirectBrowser
+    return DirectBrowser(SolBrowserPlanner(), learning)
+
+
 def browser_agents(learning):
     from .adapters.browser_sources import HttpSources
     from .application.services.browser import BrowserAgents

@@ -12,7 +12,21 @@ Pip dùng tiện ích từ phiên bản 1.1 để biết trình duyệt đã k�
 
 Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp quyền đều do người dùng thực hiện. Nếu chính sách của máy chặn cài bản giải nén, dùng máy thử nghiệm được phép hoặc dùng chế độ quay màn hình trong Skill Recorder.
 
-## Thử trong ba tab
+## Điền trực tiếp bằng tiện ích 1.2
+
+Trên bản thử nghiệm SSH, mở [Agent web trên 8104](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi) và tải [ZIP cùng bản](http://127.0.0.1:8104/downloads/atoms-recorder.zip). Nếu đã cài bản cũ, giải nén đè vào đúng thư mục đã cài rồi bấm tải lại tiện ích và làm mới Studio.
+
+1. Từ Pip, bấm **Thao tác trực tiếp trên web** để chuyển lời nhắn sang Agent web. Hoặc mở Agent web và bấm **Dùng yêu cầu mẫu**. Kiểm tra yêu cầu rồi bấm **Bắt đầu phiên**.
+2. Mở **Tin Zalo mẫu**. Bấm biểu tượng ATOMS trên thanh công cụ Chrome rồi **Đọc tab nguồn**. Có thể thêm một tin mẫu khác trước khi đọc.
+3. Từ Agent web mở **Bảng Excel mẫu** trong tab khác, bấm ATOMS rồi **Đọc tab đích**. Hai trang này chỉ mô phỏng dữ liệu và biểu mẫu web, không đăng nhập dịch vụ bên ngoài.
+4. Về Agent web, bỏ chọn đoạn không liên quan, kiểm tra các ô và bấm **Đề xuất thay đổi**. Chỉ gửi dữ liệu mẫu. Đề xuất phải khớp dòng có tên mặt hàng và giữ nguyên các ô khác.
+5. Tại tab bảng, mở ATOMS và kiểm tra các thay đổi trước khi bấm **Áp dụng trên tab này**. Tiện ích đọc lại giá trị sau khi ghi. Nếu không xác minh được, kiểm tra cả bảng trước khi thử tiếp. Một trang có thể tự lưu ngay sau khi nhập.
+
+Chọn **Dùng lời nhắn** nếu đã có giá trị ngay trong yêu cầu. Khi đó chỉ cần chọn tab đích. Mỗi phiên kéo dài tối đa 5 phút. Phiên hỗ trợ tối đa 24 đoạn nguồn, 64 ô có nhãn và 8 thay đổi. Mỗi thay đổi cần giá trị có trong yêu cầu hoặc văn bản nguồn. Đối với bảng, cần một khóa nhận diện dòng duy nhất, ví dụ mã mặt hàng. Nếu tên trùng nhau, cung cấp mã hoặc làm rõ dữ liệu trước khi bắt đầu lại.
+
+Tiện ích đọc trang chính trong tab được chọn, hỗ trợ ô nhập văn bản, danh sách chọn và ô bảng cho phép sửa trực tiếp. Tiện ích không gửi biểu mẫu, chạy nền, điều khiển phần mềm máy tính hay ghi qua bảng vẽ canvas và iframe. Với giao diện không có ô nhập phù hợp, dùng chia sẻ màn hình để dạy quy trình hoặc dùng dữ liệu mẫu trong Studio.
+
+## Ghi mẫu rồi phát lại trong ba tab
 
 1. Ở tab A **Agent web**, bấm **Ghi thao tác mới** rồi **Mở phiếu mẫu ở tab mới**. Trên tab B, bấm biểu tượng ATOMS rồi **Ghi trên tab này**.
 2. Điền mã `MANUAL-01`, giá trị `15`, chọn nhóm **Dữ liệu**, đánh dấu **Ưu tiên** rồi bấm **Xem trước phiếu**. Rời ô nhập để trình duyệt phát sự kiện thay đổi. Bấm **Dừng** ở góc dưới hoặc trong tab A.
@@ -44,7 +58,7 @@ Trên domain công khai, cả ba nguồn chỉ dùng API nội bộ `pa_graph` v
 
 ## Quyền và giới hạn
 
-Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://atoms-vnpt.duckdns.org`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Tab đích phải khác tab nguồn, cùng giao thức, máy chủ, cổng và đường dẫn. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
+Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://atoms-vnpt.duckdns.org`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Khi phát lại bản ghi, tab đích phải khác tab nguồn và cùng giao thức, máy chủ, cổng, đường dẫn. Chế độ điền trực tiếp có thể dùng hai trang khác tên miền khi bạn cấp quyền riêng trên mỗi tab. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
 
 - Mỗi lần ghi tối đa 40 bước trong 2 phút trên một tài liệu. Hỗ trợ ô nhập, chọn đơn, checkbox, radio và nút thông thường có tên nhận diện được. Không đi xuyên iframe, canvas, shadow DOM hay ứng dụng desktop. Điều hướng sẽ dừng phiên.
 - Bản ghi chờ duyệt ở bộ nhớ phiên. Tối đa 12 agent cho mỗi địa chỉ Studio trong bộ nhớ cục bộ của tiện ích. Tránh đổi qua lại giữa `localhost` và `127.0.0.1`. Không ghi phím, mật khẩu hay toàn bộ nội dung trang. Bộ lọc trường nhạy cảm có giới hạn, chỉ dùng dữ liệu giả. Tên ô và giá trị được hiển thị trên web để duyệt. API chuẩn bị chỉ nhận loại thao tác, cột đã ghép, số dòng và các mã tham chiếu.

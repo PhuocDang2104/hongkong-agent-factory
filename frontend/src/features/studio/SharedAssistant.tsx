@@ -261,7 +261,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
           {hub&&item.assessment&&!item.project&&!clarifying&&<Decisions review={item.assessment}/>}
-          {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery}
+          {hub&&item.discovery&&!item.project&&<ProjectBrief discovery={item.discovery} goal={item.user}
             changedFiles={(item.fileKey??'')!==files.key}
             disabled={busy} reply={ask} reject={()=>chat.rejectSkill(item)} send={brief=>chat.createAgent(item,brief,hub.createAgent)}
             assessment={item.assessment} audio={audio}/>}

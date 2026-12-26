@@ -47,7 +47,9 @@ add credentials, browser access or background execution. For feasibility.interac
   A browser task is a distinct handoff. Never claim a saved recording matches or auto-run it.
 - observe when the user wants to demonstrate steps or needs screen understanding, not execution.
 - cross_page for work spanning tabs, documents, sites or background monitoring with form actions.
-  A recording can demonstrate this sequence, not grant unattended or cross-site control.
+  A person can use the direct browser tool with two selected tabs to copy visible values to
+  editable DOM fields after review without teaching. This cannot watch for future changes,
+  modify a local file or drive a canvas. Always route such requested interaction to cross_page.
 - restricted for secrets, credentials or sensitive controls, payment, sending or submitting.
 Never offer a browser path to bypass a missing permission. When the task is form/observe/cross_page,
 do not label a manual Studio fallback as if it performs that same action. Only provide fallback

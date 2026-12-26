@@ -18,6 +18,7 @@ import { JournalView } from './JournalView'
 import { Assistant, RecordingDetails } from './Assistant'
 import { BrowserAgents, BrowserShortcut } from './BrowserAgents'
 import { BrowserPractice } from './BrowserPractice'
+import { BrowserSamples } from './BrowserSamples'
 import { useExtension } from './browserBridge'
 import './studio.css'
 import './work.css'
@@ -202,7 +203,8 @@ function Entry({onBack}:EntryProps) {
 }
 
 export function LearningStudio({onBack}:EntryProps) {
-  const demo=new URLSearchParams(location.search).get('demo')==='dispatch'
-  const content=demo?<div className="lr-app"><BrowserPractice embedded={!!onBack}/></div>:<Entry onBack={onBack}/>
+  const demo=new URLSearchParams(location.search).get('demo')
+  const content=demo==='chat'||demo==='grid'?<BrowserSamples sheet={demo==='grid'}/>:
+    demo==='dispatch'?<div className="lr-app"><BrowserPractice embedded={!!onBack}/></div>:<Entry onBack={onBack}/>
   return onBack?content:<LanguageProvider>{content}</LanguageProvider>
 }

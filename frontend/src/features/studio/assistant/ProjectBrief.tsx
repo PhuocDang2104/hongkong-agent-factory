@@ -12,8 +12,8 @@ import { Decisions, type Assessment } from './Intake'
 import './project-brief.css'
 import './table-result.css'
 
-export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,assessment,audio}:{
-  changedFiles?:boolean
+export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,assessment,audio,goal}:{
+  changedFiles?:boolean;goal?:string
   assessment?:Assessment;audio?:ReactNode
   discovery:Discovery;disabled:boolean;reply:(text:string)=>void;send:(text:string)=>void;reject:()=>void
 }){
@@ -37,7 +37,8 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
   },[ready])
   const handoff=assessment?.recorder
   const recordLink=handoff==='screen'?'/?view=recorder&lang=':'/?view=recorder&tool=browser&lang='
-  const recordLabel=handoff==='review'?t('Kiểm tra agent trình duyệt đã lưu','Review saved browser agents')
+  const recordLabel=handoff==='direct'?t('Thao tác trực tiếp trên web','Use browser directly')
+    :handoff==='review'?t('Kiểm tra agent trình duyệt đã lưu','Review saved browser agents')
     :handoff==='record'?t('Ghi thao tác trên biểu mẫu','Record form actions')
     :handoff==='setup'?t('Kết nối tiện ích Skill Recorder','Connect Skill Recorder extension')
     :t('Dạy bằng Skill Recorder','Teach with Skill Recorder')
@@ -73,7 +74,18 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         :review?t('Sửa yêu cầu ở trên để kiểm thử lại trước khi tạo agent.','Edit the brief above to test changes before creating the agent.')
            :t('Bạn có thể tiếp tục chỉnh cùng Pip trên Canvas.','Keep working with Pip on Canvas.')}</p>
     </> : <div className="pa-answers">
-      {handoff&&handoff!=='blocked'&&!disabled&&recorderEnabled&&<a href={recordLink+language} target="_blank" rel="noopener noreferrer">
+      {handoff&&handoff!=='blocked'&&!disabled&&recorderEnabled&&<a href={recordLink+language} target="_blank" rel="noopener noreferrer"
+        onClick={e=>{
+          if(!goal||handoff==='screen'||!window.BroadcastChannel)return
+          // Transfer one editable instruction, never the conversation or files, outside the URL.
+          const id=crypto.randomUUID()
+          const channel=new BroadcastChannel('atoms.direct.'+id)
+          channel.onmessage=event=>{
+            if(event.data==='ready'){channel.postMessage({goal});channel.close()}
+          }
+          window.setTimeout(()=>channel.close(),60000)
+          e.currentTarget.href=recordLink+language+'&task='+id
+        }}>
         <span>{recordLabel}</span><MousePointer2 aria-hidden="true"/>
       </a>}
       {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>

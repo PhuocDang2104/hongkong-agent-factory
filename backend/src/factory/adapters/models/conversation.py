@@ -150,7 +150,10 @@ Choose by required effect, available input and permissions, never by application
 skill, configured read or approved transformation already performs the task, prefer that. For a
 web form requiring real interaction use the browser handoff. Browser status 'recorded' means one
 or more saved agents are available for the user to check, not proof of a match. 'connected' allows
-teaching, 'unknown' requires setup, 'busy' requires finishing the active session. Never present web
+teaching and reviewed one-off edits. Extension 1.2+ can read visible text and fill supported DOM
+fields across user-selected tabs without recording. Use this for literal copies and simple web forms.
+Offer recording for repeatable steps. No unattended watching, native files, canvas or sending.
+'unknown' requires setup, 'busy' requires finishing the active session. Never present web
 control as a tool you can run from chat. Route browser automation requests through prepare_query
 even if the user needs to teach a new form. When a user can demonstrate a process, mention Skill
 Recorder as a way to teach it with sample data.

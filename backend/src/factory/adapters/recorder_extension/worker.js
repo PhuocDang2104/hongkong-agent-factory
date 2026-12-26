@@ -1,4 +1,5 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
+importScripts('direct-worker.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -26,17 +27,17 @@ async function agents(origin){
   const key=agentKey(origin)
   return (await local.get(key))[key]||[]
 }
-const active=s=>['armed','recording','queued','running'].includes(s.phase)
+const active=s=>['armed','recording','queued','running','direct'].includes(s.phase)
 const safeStep=({kind,label,value,column})=>({kind,label,value,column})
 function publicState(s,saved){
-  return {version,phase:s.phase,id:s.id,origin:s.origin,done:s.done,reason:s.reason,
+  return {version,phase:s.phase,id:s.id,origin:s.origin,done:s.done,reason:s.reason,direct:s.direct,directResult:s.directResult,
     steps:s.steps.map(safeStep),agents:saved.map(a=>({id:a.id,name:a.name,origin:a.origin,
       recipe:a.recipe,steps:a.steps.map(safeStep)}))}
 }
 async function update(s){
   if(!active(s)&&s.phase!=='review')s.steps=s.steps.map(({kind,label})=>({kind,label}))
   await session.set({task:s})
-  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN'})[s.phase]||''})
+  await chrome.action.setBadgeText({text:({armed:'…',recording:'REC',queued:'▶',running:'RUN',direct:'DOM'})[s.phase]||''})
   await chrome.action.setBadgeBackgroundColor({color:s.phase==='recording'?'#cc3434':'#224aba'})
   if(active(s))await chrome.alarms.create('expire',{when:s.until})
   else await chrome.alarms.clear('expire')
@@ -48,6 +49,7 @@ async function task(){
   return s
 }
 async function stop(s,reason){
+  if(s.direct)await forgetDirect(s)
   if(s.tab&&s.doc)await chrome.tabs.sendMessage(s.tab,{type:'stop',id:s.id},{documentId:s.doc}).catch(()=>{})
   if(s.phase==='recording'&&s.steps.length)s.phase='review'
   else s.phase=reason?'error':'idle'
@@ -82,6 +84,8 @@ async function fromStudio(s,origin,tab,request){
   }
   if(active(s)&&s.controller!==tab)throw Error('busy')
   if(op==='status')return publicState(s,saved)
+  if(op==='direct')return directStart(s,origin,tab,request)
+  if(op==='propose')return directProposal(s,request)
   if(op==='cancel'){
     requireOk(s.id===request.id)
     await stop(s)
@@ -136,12 +140,14 @@ async function fromStudio(s,origin,tab,request){
 async function fromPopup(s,msg){
   const tab=await chrome.tabs.get(msg.tab)
   const target=targetInfo(tab,s)
+  if(s.direct&&msg.op==='state')return directPopup(s,tab,target)
   if(msg.op==='state')return {phase:s.phase,id:s.id,origin:s.origin,reason:target.reason,
     current:target.origin,name:s.name,done:s.done,steps:s.steps.map(safeStep)}
   requireOk(s.id===msg.id)
   if(msg.op==='stop'&&active(s))return stop(s)
   requireOk(!target.reason,target.reason)
   requireOk(tab.active,'restricted')
+  if(s.direct)return directAction(s,tab,target,msg)
   const run=s.phase==='queued'
   requireOk(msg.op==='start'&&(s.phase==='armed'||run))
   const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['page.js']})
@@ -194,14 +200,14 @@ function serial(fn){
 }
 chrome.runtime.onMessage.addListener((msg,sender,answer)=>{
   serial(()=>handle(msg,sender)).then(value=>answer({ok:true,value}),error=>answer({ok:false,reason:
-    ['busy','limit','source','route','invalid','restricted'].includes(error.message)?error.message:'stale'}))
+    ['busy','limit','source','route','invalid','restricted','unsupported'].includes(error.message)?error.message:'stale'}))
   return true
 })
 chrome.alarms.onAlarm.addListener(()=>{void serial(task)})
 function closing(tab){
   void serial(async()=>{
     const s=await task()
-    if(active(s)&&(s.tab===tab||s.controller===tab))await stop(s,'navigation')
+    if(active(s)&&[s.tab,s.controller,s.from?.tab,s.to?.tab].includes(tab))await stop(s,'navigation')
   })
 }
 chrome.tabs.onRemoved.addListener(closing)

@@ -27,7 +27,7 @@ async function download(){
     await file.saveAs('/evidence/atoms-recorder.zip')
     const archive='/evidence/atoms-recorder.zip'
     const names=execFileSync('unzip',['-Z1',archive],{encoding:'utf-8'}).trim().split('\n')
-    expect(names.sort()).toEqual(['bridge.js','manifest.json','page.js','popup.css','popup.html','popup.js','worker.js'])
+    expect(names.sort()).toEqual(['bridge.js','direct-worker.js','direct.js','manifest.json','page.js','popup.css','popup.html','popup.js','worker.js'])
     execFileSync('unzip',['-q',archive,'-d',folder])
     for(const name of names.filter(x=>x.endsWith('.js')))execFileSync('node',['--check',folder+'/'+name])
     expect(JSON.parse(readFileSync(folder+'/manifest.json','utf8')).manifest_version).toBe(3)
@@ -235,6 +235,195 @@ test('install actual ZIP, record the source and execute approved mappings on a d
     }
     throw e
   }finally{await context.close()}
+})
+
+test('direct browser: fresh extension, cross-tab DOM edits, stale approval and a new unseen form',async()=>{
+  test.skip(process.env.PA_LIVE!=='1')
+  test.setTimeout(240000)
+  const folder=await download()
+  const context=await chromium.launchPersistentContext('',{
+    executablePath:process.env.PA_CHROME,headless:false,viewport:{width:1440,height:900},
+    ignoreDefaultArgs:['--disable-extensions'],args:['--enable-unsafe-extension-debugging','--disable-dev-shm-usage']})
+  context.setDefaultTimeout(12000)
+  const web=await context.newPage(),source=await context.newPage(),dest=await context.newPage()
+  const errors:string[]=[]
+  for(const p of [web,source,dest])p.on('pageerror',e=>errors.push(e.message.slice(0,100)))
+  try{
+    const chrome=await context.browser()!.newBrowserCDPSession()
+    const {id}=await chrome.send('Extensions.loadUnpacked',{path:folder})
+    const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000})
+    const library=()=>worker.evaluate(async()=>Object.keys(await (globalThis as any).chrome.storage.local.get(null)))
+    expect(await library()).toEqual([])
+    await web.goto(studio)
+    await web.bringToFront()
+    await expect(status(web)).toHaveText('Đã kết nối tiện ích',{timeout:14000})
+    const stage=(name:string)=>expect(web.locator('.br-direct')).toHaveAttribute('data-stage',name,{timeout:47000})
+    async function analyze(){
+      await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','review',{timeout:7000})
+      await web.bringToFront()
+      const pending=web.waitForResponse(r=>r.url().endsWith('/learn/browser/plan'),{timeout:50000})
+      await tap(web,'Đề xuất thay đổi')
+      const res=await pending
+      expect(res.status()).toBe(200)
+      console.log('live DOM plan',await res.json())
+      expect(res.request().postData()).not.toMatch(/DO-NOT-SEND|https?:|selector|innerHTML/)
+      await stage('approve')
+    }
+    async function apply(p:Page){
+      const ask=await popup(context,worker,p)
+      await expect(ask.locator('#action')).toBeVisible()
+      await tap(ask,'Áp dụng trên tab này')
+    }
+    await tap(web,'Dùng yêu cầu mẫu')
+    await tap(web,'Bắt đầu phiên')
+    await stage('source')
+    await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+    await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+    await expect(source.locator('.br-practice p')).toContainText('Máy in')
+    await expect(dest.locator('tbody input')).toHaveCount(6)
+    for(const sample of [source,dest]){
+      const bar=await sample.locator('.br-bar').boundingBox()
+      const body=await sample.locator('.br-practice > :nth-child(2)').boundingBox()
+      expect(body!.y).toBeGreaterThanOrEqual(bar!.y+bar!.height-1)
+    }
+    await shot(source,'direct-source')
+    const cells=()=>dest.locator('tbody input').evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
+    const before=await cells()
+    expect(before).toEqual(['Đã đặt','Huy','Mới','','Đã nhận','An'])
+    await tap(await popup(context,worker,source),'Đọc tab nguồn')
+    await stage('target')
+    const denied=await popup(context,worker,source)
+    await expect(denied.locator('#action')).toBeHidden()
+    await denied.close()
+    await tap(await popup(context,worker,dest),'Đọc tab đích')
+    await analyze()
+    expect(await cells()).toEqual(before)
+    await shot(web,'direct-review')
+    const wrong=await popup(context,worker,source)
+    await expect(wrong.locator('#action')).toBeHidden()
+    await wrong.close()
+    await apply(dest)
+    await expect(web.getByText(/Đã kiểm tra lại 2\/2/)).toBeVisible()
+    const expected=['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
+    expect(await cells()).toEqual(expected)
+    console.log('sample Zalo to Excel',before,await cells())
+    await shot(dest,'direct-result')
+    // An edit to the source invalidates the whole approval.
+    await dest.reload()
+    await web.bringToFront()
+    await tap(web,'Bắt đầu phiên')
+    await tap(await popup(context,worker,source),'Đọc tab nguồn')
+    await stage('target')
+    await tap(await popup(context,worker,dest),'Đọc tab đích')
+    await analyze()
+    await source.locator('.br-practice p').evaluate(el=>el.textContent='Máy in chuyển cho Hà.')
+    await apply(dest)
+    await expect(web.getByText(/Số ô đã kiểm tra 0\/2/)).toBeVisible()
+    expect(await cells()).toEqual(before)
+    // Unrelated HTTPS origins, served by the fixture only. No special IDs or host permissions.
+    await context.route('https://*.example.test/**',r=>r.fulfill({contentType:'text/html',body:
+      r.request().url().includes('dispatch.')?
+        '<article><p hidden>DO-NOT-SEND</p><p>OTP DO-NOT-SEND</p><p>Parcel KG-42 goes to Atlas at Gate 9.</p></article>':
+        '<main><label>Loading bay <select><option>Gate 2</option><option>Gate 9</option></select></label>'+
+        '<label>Courier <input></label><label>Token <input value="DO-NOT-SEND"></label><button>Submit</button></main>'}))
+    await source.goto('https://dispatch.example.test/orders')
+    await dest.goto('https://supply.example.test/logistics')
+    async function grant(p:Page){
+      await p.bringToFront()
+      const read=()=>worker.evaluate(async()=>{
+        const [tab]=await (globalThis as any).chrome.tabs.query({active:true,lastFocusedWindow:true})
+        return tab.url||''
+      })
+      expect(await read()).toBe('')
+      const tabs=await chrome.send('Target.getTargets',{filter:[{type:'tab'}]})
+      const tab=tabs.targetInfos.find(t=>t.url===p.url())!
+      await chrome.send('Extensions.triggerAction' as any,{id,targetId:tab.targetId})
+      await expect.poll(read).toBe(p.url())
+      return context.pages().find(q=>q.url()==='chrome-extension://'+id+'/popup.html')??await popup(context,worker,p)
+    }
+    await web.bringToFront()
+    await web.getByLabel('Việc cần làm').fill('For parcel KG-42 set Courier to the carrier name and Loading bay to the gate from the source message.')
+    await tap(web,'Bắt đầu phiên')
+    await tap(await grant(source),'Đọc tab nguồn')
+    await stage('target')
+    await tap(await grant(dest),'Đọc tab đích')
+    await analyze()
+    await apply(dest)
+    await expect(web.getByText(/Đã kiểm tra lại 2\/2/)).toBeVisible()
+    await expect(dest.getByLabel('Courier')).toHaveValue('Atlas')
+    await expect(dest.locator('select')).toHaveValue('Gate 9')
+    await expect(dest.getByLabel('Token')).toHaveValue('DO-NOT-SEND')
+    expect(await library()).toEqual([])
+    await web.bringToFront()
+    await web.setViewportSize({width:390,height:844})
+    await tap(web,'English')
+    await expect(web.getByText('Use browser directly',{exact:true})).toBeVisible()
+    expect(await web.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
+    await shot(web,'direct-mobile')
+    expect(errors).toEqual([])
+  }catch(e){
+    console.log('direct diagnostics',errors,await web.locator('.br-workspace').innerText({timeout:1000}).catch(()=>null))
+    for(const p of context.pages())if(p.url().endsWith('popup.html'))console.log('popup',await p.locator('body').innerText().catch(()=>null))
+    await shot(web,'direct-error').catch(()=>{})
+    throw e
+  }finally{await context.close()}
+})
+
+test('Pip direct handoff for guest and sample sign-in, then literal single-tab edit',async()=>{
+  test.skip(process.env.PA_LIVE!=='1')
+  test.setTimeout(260000)
+  const folder=await download()
+  const context=await chromium.launchPersistentContext('',{executablePath:process.env.PA_CHROME,
+    headless:false,args:['--disable-dev-shm-usage','--disable-extensions-except='+folder,'--load-extension='+folder],
+    viewport:{width:1440,height:900}})
+  try{
+    const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:14000})
+    const page=await context.newPage()
+    page.setDefaultTimeout(18000)
+    const goal='Tạo agent đọc tin nhắn mới nhất trên tab Zalo Web, tìm đúng dòng theo tên hàng rồi điền tiến độ cột F và người phụ trách cột G vào tab Excel Web. Tôi chọn hai tab, kiểm tra thay đổi và xác nhận trước khi ghi. Chỉ dùng dữ liệu mẫu.'
+    for(const login of [false,true]){
+      if(login){
+        await page.goto(base+'/login?lang=vi',{waitUntil:'domcontentloaded'})
+        await page.locator('#sign-in button[type=submit]').press('Enter')
+        await page.waitForURL(/view=(?:agents|mirror-setup)/,{waitUntil:'commit'})
+        await page.goto(base+'/?view=agents&mode=2d&lang=vi')
+        await tap(page,'Tạo agent')
+      }
+      console.log('opened PA',login)
+      if(!login)await page.goto(base+'/?view=pa&lang=vi&new=1')
+      await page.locator('#lr-message').fill(goal)
+      const pending=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:115000})
+      await page.locator('#lr-message').press('Enter')
+      const res=await pending
+      const answer=await res.json()
+      console.log('Pip route',{login,mode:res.request().postDataJSON().browser,route:answer.assessment?.recorder,reply:answer.reply})
+      expect(answer.assessment?.recorder).toBe('direct')
+      const clicked=context.waitForEvent('page')
+      await page.getByRole('link',{name:'Thao tác trực tiếp trên web'}).click()
+      const agent=await clicked
+      await expect(agent.getByLabel('Việc cần làm')).toHaveValue(goal,{timeout:15000})
+      expect(agent.url()).not.toContain('Zalo')
+      console.log('handed off',login)
+      await agent.close()
+    }
+    await page.goto(studio)
+    await tap(page,'Dùng lời nhắn')
+    await page.getByLabel('Việc cần làm').fill('Điền Lan vào ô phụ trách của dòng Màn hình. Giữ nguyên tiến độ.')
+    await tap(page,'Bắt đầu phiên')
+    const dest=await context.newPage()
+    await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+    const field=dest.locator('tbody input').nth(1)
+    await expect(field).toHaveValue('Huy')
+    await tap(await popup(context,worker,dest),'Đọc tab đích')
+    await expect(page.locator('.br-direct')).toHaveAttribute('data-stage','review')
+    await page.bringToFront()
+    await tap(page,'Đề xuất thay đổi')
+    await expect(page.locator('.br-direct')).toHaveAttribute('data-stage','approve',{timeout:47000})
+    await expect(field).toHaveValue('Huy')
+    await tap(await popup(context,worker,dest),'Áp dụng trên tab này')
+    await expect(page.getByText(/Đã kiểm tra lại 1\/1/)).toBeVisible()
+    await expect(field).toHaveValue('Lan')
+  }finally{await context.close().catch(()=>{})}
 })
 
 // Synthetic HTTPS page is fulfilled entirely inside Playwright. No host grant in the manifest.

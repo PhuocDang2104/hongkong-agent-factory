@@ -4,8 +4,14 @@ export type Feed='fixed'|'rest'|'sheets'|'excel'|'factory'
 export type Step={kind:'fill'|'select'|'check'|'click';label:string;value?:string;column?:string}
 export type Recipe={recording:string;source:Feed;schema_id:string;steps:{kind:Step['kind'];column:string|null}[]}
 export type Saved={name:string;id:string;origin:string;steps:Step[];recipe:Recipe}
+export type DirectEdit={field:number;evidence:number;key:string;value:string}
+export type DirectTask={
+  stage:'source'|'target'|'review'|'approve'|'running';goal:string;source?:string;target?:string
+  excerpts:string[];fields:{label:string;line:number;row:string[];current:string;options:string[]}[];edits:DirectEdit[]
+}
 export type Snapshot={
-  version:string;phase:'idle'|'armed'|'recording'|'review'|'queued'|'running'|'finished'|'error'
+  version:string;phase:'idle'|'armed'|'recording'|'review'|'queued'|'running'|'finished'|'error'|'direct'
+  direct?:DirectTask;directResult?:boolean
   id?:string;origin?:string;done:number;steps:Step[];agents:Saved[];reason?:string
 }
 

@@ -21,7 +21,7 @@ from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
-    requirement_assessments, teaching_service, voice_sessions,
+    direct_browser, requirement_assessments, teaching_service, voice_sessions,
 )
 from factory.application.services.agents import Missing
 from factory.domain.saved_agents import Approval, Execution, Fingerprint, Identifier, Remove, Review as AgentReview
@@ -32,6 +32,7 @@ from factory.domain.projects import TableRun
 from factory.domain.generated_skill import SkillDecision
 from factory.domain.conversation import Adoption, Chat
 from factory.domain.browser import Feed, Prepare
+from factory.domain.direct_browser import BrowserTask
 from factory.domain.invoices import Strict, Trace
 from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
@@ -48,6 +49,7 @@ workspace = interactive_workspace(learning)
 supplier_demo = SupplierDemo(learning)
 live = voice_sessions(learning)
 browser = browser_agents(learning)
+direct = direct_browser(learning)
 agents = None if PUBLIC else saved_agents(learning)
 extensions = execution_extensions()
 assessments = requirement_assessments(extensions)
@@ -79,7 +81,7 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/attachment": 4_300_000,
+        limit = {"/api/pa/learn/attachment": 4_300_000, "/api/pa/learn/browser/plan": 48000,
                  "/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
                  "/api/pa/learn/project/preview": 500_000,
                  "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
@@ -188,6 +190,11 @@ def extension(request: Request):
 @app.get("/api/pa/learn/browser/sources/{kind}")
 def browser_source(kind: Feed, session: Session):
     return browser.source(session, kind)
+
+
+@app.post("/api/pa/learn/browser/plan")
+def plan_browser(session: Session, body: BrowserTask):
+    return direct.plan(session, body)
 
 
 @app.post("/api/pa/learn/browser/prepare")

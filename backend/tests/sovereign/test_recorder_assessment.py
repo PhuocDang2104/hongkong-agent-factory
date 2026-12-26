@@ -149,8 +149,9 @@ def test_factory_scopes_external_suggestions_before_any_preview(interview, repor
 
 
 @pytest.mark.parametrize("browser,interaction,expected", [
-    ("unknown", "form", "setup"), ("connected", "form", "record"), ("recorded", "form", "review"),
-    ("busy", "form", "blocked"), ("recorded", "cross_page", "screen"), ("connected", "observe", "screen"),
+    ("unknown", "form", "setup"), ("connected", "form", "direct"), ("recorded", "form", "review"),
+    ("busy", "form", "blocked"), ("recorded", "cross_page", "direct"), ("connected", "observe", "screen"),
+    ("busy", "cross_page", "blocked"), ("connected", "cross_page", "direct"), ("unknown", "cross_page", "setup"),
     ("recorded", "restricted", "blocked"),
 ])
 def test_browser_routing_is_by_effect_and_availability_only(interview, browser, interaction, expected, monkeypatch):

@@ -29,9 +29,10 @@ def policy(capabilities, extensions, browser):
     return {"modes": capabilities["modes"],
             "external_write": False, "live_monitoring": False, "scheduling": False,
             "browser": browser,
-            "recorder": "Teach using a screen recording with synthetic data. With the extension: "
-                        "replay supported form controls on the same site and route by explicit user action. "
-                        "No background monitoring or cross-site replay.",
+            "recorder": "Teach using a screen recording. Replay needs the same route. Extension 1.2+ "
+                        "also supports one-off, approved DOM edits from a literal request or "
+                        "visible text in another user-selected tab without a recording. Synthetic data "
+                        "only. No unattended monitoring, native files, canvas-only apps or submission.",
             "generated_column": bool(extensions),
             "limits": "Register = type each field, separate CSV export. text/image = review input, "
                       "extract literal values and display rows. No access to the original app or workbook."}
@@ -49,34 +50,36 @@ PRIVATE = re.compile(r"https?://|\btoken\s*[:=]|\[masked\]", re.I)
 def browser_handoff(interaction, browser, t):
     # Availability is only a hint. The extension re-checks origin, route, controls and
     # a real toolbar confirmation on the destination tab. No model action can queue a run.
-    if interaction == "form":
+    if interaction in {"form", "cross_page"}:
         if browser == "busy":
             return None, t("Tiện ích đang có một phiên khác. Hãy quay lại tab đang dùng tiện ích để hoàn tất.",
                            "The extension is busy. Finish the active session in its original tab.")
+        if interaction == "cross_page":
+            handoff = "setup" if browser == "unknown" else "direct"
+            return handoff, t(
+                "Với tiện ích Skill Recorder 1.2, bạn có thể chọn hai tab web để agent đọc nội dung "
+                "và điền vào các ô cho phép sửa, không cần ghi mẫu. Bạn duyệt từng thay đổi trước khi ghi. "
+                "Chỉ chạy từng lượt, không theo dõi nền hay điều khiển ứng dụng máy tính. "
+                "Nếu bảng chỉ hiển thị bằng hình ảnh, agent sẽ dừng.",
+                "With Skill Recorder 1.2, select two web tabs to read visible text and fill editable fields "
+                "without a recording. Review changes before applying. This runs once. Background monitoring, "
+                "desktop apps and canvas-only grids are unsupported.")
         if browser == "recorded":
             return "review", t("Bạn có thể dùng agent trình duyệt đã lưu nếu biểu mẫu khớp. "
                                "Kiểm tra các ô rồi xác nhận trên tab đích trước khi chạy.",
                                "You can use a saved browser agent if the form matches. "
                                "Review the fields and confirm in the destination tab.")
         if browser == "connected":
-            return "record", t("Bạn có thể làm mẫu trên một biểu mẫu web. Tiện ích sẽ ghi các bước "
-                               "để bạn phát lại trên cùng trang ở tab khác sau khi xác nhận.",
-                               "Demonstrate one web form. The extension can replay the recorded steps "
-                               "on the same page in another tab after you confirm.")
-        return "setup", t("Bạn có thể dạy agent điền biểu mẫu web bằng tiện ích Skill Recorder. "
-                          "Mở tiện ích để kiểm tra kết nối và ghi các ô được hỗ trợ.",
-                          "Teach a web form with the Skill Recorder extension. "
-                          "Check the connection and record the supported fields.")
+            return "direct", t("Agent có thể tìm ô trên biểu mẫu và điền sau khi bạn duyệt. "
+                               "Nếu muốn phát lại cả chuỗi thao tác, bạn có thể ghi mẫu.",
+                               "The agent can find and fill form fields after you review the changes. "
+                               "You can also record a sequence to replay later.")
+        return "setup", t("Kết nối tiện ích Skill Recorder để điền các ô trên web sau khi duyệt "
+                          "hoặc ghi một chuỗi thao tác để dùng lại.",
+                          "Connect Skill Recorder to fill web fields after review or record a sequence to reuse.")
     if interaction == "observe":
         return "screen", t("Bạn có thể chia sẻ màn hình hoặc tải video mẫu lên Skill Recorder để mình xem các bước.",
                            "Share your screen or upload a sample video to Skill Recorder to show me the steps.")
-    if interaction == "cross_page":
-        return "screen", t("Bạn có thể ghi mẫu bằng Skill Recorder để mình học các bước. "
-                           "Tiện ích chỉ phát lại thao tác đã duyệt trên một trang tương thích. "
-                           "Studio chưa thể tự theo dõi một ứng dụng rồi ghi sang ứng dụng khác.",
-                           "You can teach me the steps with Skill Recorder. The extension can replay "
-                           "approved actions on one compatible page. Studio can’t monitor one app "
-                           "and automatically write to another.")
     if interaction == "restricted":
         return None, t("Thao tác này cần bạn tự thực hiện. Không ghi hoặc chia sẻ thông tin nhạy cảm.",
                        "You’ll need to handle this step yourself. Don’t record or share sensitive information.")
@@ -174,7 +177,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
                              " A new skill needs testing and your approval.")
         verified[label] = (brief, candidate)
     if not verified:
-        message = limitation + t(" Bạn muốn thay đổi yêu cầu nào?", " What would you like to change?")
+        message = limitation if interaction != "none" else limitation + t(
+            " Bạn muốn thay đổi yêu cầu nào?", " What would you like to change?")
     else:
         verified[t("Giữ yêu cầu ban đầu, tạm dừng tạo agent.", "Keep my original request and pause.")] = ("", None)
     return {"stage": "clarify", "brief": "", "choices": list(verified)}, message, verified

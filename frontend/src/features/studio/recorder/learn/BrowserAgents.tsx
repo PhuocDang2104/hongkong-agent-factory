@@ -6,6 +6,7 @@ import {request} from '../flow'
 import type {BrowserLink,Feed,Recipe,Saved,Snapshot,Step} from './browserBridge'
 import developerMode from './chrome/developer-mode-en.png'
 import loadUnpacked from './chrome/load-unpacked-en.png'
+import {DirectBrowser} from './DirectBrowser'
 import './browser.css'
 
 type Data={schema_id:string;snapshot:string;sample:boolean;columns:string[];rows:Record<string,string|number>[]}
@@ -259,6 +260,7 @@ function LiveActions({link,state}:{link:BrowserLink;state:Snapshot}){
   const [selected,select]=useState('')
   const [last,remember]=useState<PickedRow>()
   const agent=state.agents.find(a=>a.id===selected)??state.agents[0]
+  if(phase==='direct')return null
   if(phase==='review')return <><p>{origin} · {steps.length} {t('bước đã ghi','steps recorded')}</p>
     <RecipeEditor key={id} remember={remember} link={link} steps={steps} id={id!}/></>
   if(phase==='armed'||phase==='queued')return <section className="br-box br-wait">
@@ -277,8 +279,8 @@ function LiveActions({link,state}:{link:BrowserLink;state:Snapshot}){
     <Steps steps={steps.map(s=>({...s,column:undefined}))}/>
   </section>
   return <>
-    {phase==='finished'&&<p className="br-output" role="status"><CheckCircle2/>{t('Đã thực hiện','Completed')} {done}/{steps.length} · {origin}</p>}
-    {phase==='error'&&<p role="alert">{t('Đã dừng sau ','Stopped after ')}{done}/{steps.length}.
+    {phase==='finished'&&!state.directResult&&<p className="br-output" role="status"><CheckCircle2/>{t('Đã thực hiện','Completed')} {done}/{steps.length} · {origin}</p>}
+    {phase==='error'&&reason!=='changed'&&<p role="alert">{t('Đã dừng sau ','Stopped after ')}{done}/{steps.length}.
       {' '}{reason==='ambiguous'?t('Có nhiều ô trùng tên.','More than one matching field.'):
         reason==='missing'?t('Không tìm thấy ô phù hợp trên trang đích.','No matching control on the destination page.'):
         reason==='expired'?t('Đã hết thời gian.','Session expired.'):
@@ -303,11 +305,12 @@ export function BrowserAgents({link}:{link:BrowserLink}){
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
     if(link.status?.phase)heading.current?.scrollIntoView({block:'nearest'})
-  },[link.status?.phase])
+  },[link.status?.phase,link.status?.direct?.stage])
   return <div className="br-workspace">
     {link.online?<div className="br-row"><h1 ref={heading}>{t('Agent trình duyệt','Browser agents')}</h1><Status link={link}/></div>:
       <BrowserInstall link={link}/>}
-    {link.online&&link.status&&<div className="br-row">
+    <DirectBrowser link={link} download={<DownloadLink/>}/>
+    {link.online&&link.status&&!link.status.direct&&<div className="br-row">
       <a className="br-example" href={'/?view=recorder&demo=dispatch&lang='+language} target="_blank" rel="noopener noreferrer">
         {t('Mở phiếu mẫu ở tab mới','Open a sample form in a new tab')}<ArrowUpRight/></a>
     </div>}

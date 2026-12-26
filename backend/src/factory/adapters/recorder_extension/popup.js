@@ -2,9 +2,9 @@ const field=selector=>document.querySelector(selector)
 const action=field('#action')
 let vi=true
 const t=(a,b)=>vi?a:b
-const api=async(op,tab,id)=>{
-  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id})
-  if(!response?.ok)throw Error('unavailable')
+const api=async(op,tab,id,stage)=>{
+  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id,stage})
+  if(!response?.ok)throw Error(response?.reason||'unavailable')
   return response.value
 }
 const label=kind=>({
@@ -15,6 +15,45 @@ function problem(){
   field('#info').textContent=t('Không thực hiện được. Mở lại tiện ích trên tab bạn muốn dùng.',
     'Could not continue. Reopen the extension on the intended tab.')
 }
+function direct(state,tab){
+  const source=state.stage==='source'
+  const approve=state.stage==='approve'
+  const review=state.stage==='review'||state.stage==='running'
+  field('h1').textContent=review?t('Trở về ATOMS','Return to ATOMS'):approve?t('Duyệt thay đổi','Review edits'):
+    source?t('Đọc nội dung tab này?','Read this page?'):t('Tìm ô có thể sửa?','Find editable fields?')
+  field('#site').textContent=[state.source,state.current].filter(Boolean).join(' → ')
+  field('#description').textContent=state.goal
+  const list=field('ol')
+  list.replaceChildren()
+  if(!state.reason)for(const edit of state.changes){
+    const item=document.createElement('li')
+    item.textContent=[edit.key,edit.label].filter(Boolean).join(' · ')+' | '+(edit.current||'∅')+' → '+edit.value
+    list.append(item)
+  }
+  field('#info').textContent=review?t('Kiểm tra phiên trong Agent web.','Check your session in Browser agents.'):
+    state.reason==='route'?t('Hãy mở đúng tab đích đã chọn.','Return to the selected destination tab.'):
+    state.reason==='source'?t('Mở tab khác để ghi dữ liệu.','Choose a different tab for edits.'):
+    state.reason?t('Tab này không được hỗ trợ.','Unsupported tab.'):
+    approve?t('Trang có thể tự lưu ngay. Hãy kiểm tra từng ô.','This site may auto-save. Check every edit.'):
+    source?t('Tối đa 24 đoạn văn bản hiện trên trang sẽ chuyển về ATOMS để bạn kiểm tra. Chỉ dùng dữ liệu mẫu.',
+      'Send up to 24 visible excerpts to ATOMS for review. Synthetic data only.'):
+    t('Chuyển nhãn, thông tin dòng và giá trị ô về ATOMS để bạn kiểm tra. Chỉ dùng dữ liệu mẫu.',
+      'Send field labels, row context and cell values to ATOMS for review. Synthetic data only.')
+  action.hidden=!!state.reason||review
+  action.textContent=approve?t('Áp dụng trên tab này','Apply in this tab'):source?t('Đọc tab nguồn','Read source tab'):t('Đọc tab đích','Read destination tab')
+  action.onclick=async()=>{
+    action.disabled=true
+    try{
+      await api(approve?'apply':'read',tab.id,state.id,state.stage)
+      window.close()
+    }catch(error){
+      problem()
+      if(error.message==='unsupported')field('#info').textContent=t(
+        'Không có dữ liệu phù hợp hoặc trang quá lớn. Hãy chọn trang đơn giản có văn bản hoặc ô nhập hiển thị.',
+        'No suitable data or page too large. Choose a simpler page with visible text or editable fields.')
+    }
+  }
+}
 async function show(){
   const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true})
   const state=await api('state',tab.id)
@@ -22,6 +61,7 @@ async function show(){
   const active=['recording','running'].includes(state.phase)
   field('html').lang=vi?'vi':'en'
   field('#lang').textContent=vi?'EN':'VI'
+  if(state.phase==='direct')return direct(state,tab)
   field('h1').textContent=waiting?t('Ghi thao tác trên tab này?','Record actions in this tab?'):
     run?state.name:active?t('Phiên đang hoạt động','Active session'):t('Mở Skill Recorder','Open Skill Recorder')
   field('#site').textContent=run||waiting?state.current||'':state.origin||''
