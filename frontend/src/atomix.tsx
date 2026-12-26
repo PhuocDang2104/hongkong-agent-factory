@@ -3,6 +3,7 @@ import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleShee
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { initialLanguage } from './features/studio/language'
 import { restoreSession } from './features/studio/employee'
+import { preloadEnvironment } from './plugins/office3d/atomix/AgentSource'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
 import './features/studio/workspace-theme.css'
@@ -48,7 +49,8 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
     ({ Setup }) => createRoot(root).render(<Setup />))
 } else if (params.has('view')) {
   // Navigation time already includes the wait on the login page.
-  const arrival = params.get('view') === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d'
+  const agents3d = params.get('view') === 'agents' && params.get('mode') !== '2d'
+  const arrival = agents3d && params.get('intro') === '1'
   if (params.get('view') === 'building' || arrival)
     showFactoryLoader(initialLanguage(), 0)
   void import('./features/studio/Office').then(
@@ -62,6 +64,11 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
       </main>)
     },
   )
+  if (agents3d && !document.hidden) {
+    preloadEnvironment()
+    // Office still owns mounting, retries and the 2D fallback.
+    void import('./plugins/office3d/atomix/Studio').catch(() => {})
+  }
 } else if (privateWorkspace) {
   void import('./features/studio/Landing').then(({ Landing }) =>
     createRoot(root).render(<Landing login={login} />))

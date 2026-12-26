@@ -105,6 +105,16 @@ export function develop(web: T.WebGLRenderer) {
   const post = new T.Scene()
   post.add(quad)
   return {
+    compile(objects: T.Group, camera: T.PerspectiveCamera, scene: T.Scene) {
+      // Three selects different shader variants for HDR and the display.
+      web.setRenderTarget(film)
+      try {
+        web.compile(objects, camera, scene)
+      } finally {
+        web.setRenderTarget(null)
+      }
+      web.compile(post, lens)
+    },
     render(scene: T.Scene, camera: T.PerspectiveCamera) {
       const { width, height } = web.domElement
       if (film.width !== width || film.height !== height) film.setSize(width, height)

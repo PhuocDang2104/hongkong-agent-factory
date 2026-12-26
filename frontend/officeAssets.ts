@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { deflateRawSync } from 'node:zlib'
+import { deflateRawSync, gzipSync } from 'node:zlib'
 import { Color } from 'three'
 import type { Plugin } from 'vite'
 import { platePlan } from './src/plugins/office3d/atomix/PlatePlan'
@@ -44,8 +44,14 @@ export function districtAssets(): Plugin {
       }
       return { define: { __DISTRICT_URLS__: JSON.stringify(urls) } }
     },
-    generateBundle() {
+    generateBundle(_, bundle) {
       for (const [fileName, source] of files) this.emitFile({ type: 'asset', fileName, source })
+      // Keep the original bytes and URLs for integrity checks and clients
+      // without gzip. Compress models once per build, never on a page request.
+      for (const asset of Object.values(bundle)) {
+        if (asset.type !== 'asset' || !/^(district\/[^/]+\/[^/]+\.(glb|hdr)|assets\/AgentOffice-[^/]+\.glb)$/.test(asset.fileName)) continue
+        this.emitFile({ type: 'asset', fileName: asset.fileName + '.gz', source: gzipSync(asset.source, { level: 9 }) })
+      }
     },
   }
 }

@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Hiệu năng trang Agents · 26/12/2026
+
+- Đo trực tiếp [Agents trên production](https://vnpt-agent-factory.34-87-189-25.sslip.io/?view=agents) bằng Chrome với ba phiên khách mới cho mỗi kích thước. Trên desktop 1440 × 832, trung vị từ lúc điều hướng đến khi có giao diện Studio là 794 ms, đến khung hình 3D đầu tiên là 5.508 ms và tổng dung lượng phản hồi là 6,72 MB. Ở 390 × 844 giả lập, khung hình 3D đầu tiên mất 3.881 ms. Mốc 3D dùng lượt requestAnimationFrame sau lần đầu renderer ghi số lệnh vẽ lên canvas. Chế độ 2D tải 608 kB.
+- So sánh riêng hai bản build public từ cùng mã gốc `59cee50` trên máy local, với API mô phỏng, Chrome, RTX 4060 Laptop, 20 Mb/s tải xuống và độ trễ 55 ms. Mỗi bản dùng một trình duyệt mới và ba phiên khách cho mỗi kích thước. Trung vị đến khung hình 3D đầu tiên giảm từ 3.899 xuống 3.244 ms trên desktop và từ 3.933 xuống 3.273 ms ở 390 px. Dung lượng phản hồi 3D giảm từ 6,69 xuống 5,68 MB, chế độ 2D từ 587 xuống 469 kB. Khi camera đứng yên, số lần gọi `bufferSubData` mỗi khung hình giảm từ 82 xuống 26. Khi kéo ngang, phân vị 95 của thời gian giữa hai lượt vẽ vẫn là 12 ms.
+- Canvas và Skills tải mã khi mở. Cảnh Agents tải sớm ảnh môi trường và biên dịch song song shader nếu trình duyệt hỗ trợ. Mười tệp GLB và HDR giảm 885.862 byte qua gzip và khớp từng byte với bản gốc sau giải nén. Không đổi mô hình, độ phân giải, ánh sáng, khử răng cưa hay chuyển động. Ảnh lúc vào Agents 3D ở chế độ giảm chuyển động giống từng pixel tại 1440, 390 và 320 px. Đã kiểm tra chuyển sang 2D, mở Canvas, Skills và quay về 3D bằng bàn phím.
+- Ở chế độ tối 1280 × 820, ảnh trước và sau khi kéo, thu phóng và đổi kích thước khớp cả khi tắt hỗ trợ biên dịch song song. Tại 390 px, lần so sánh lại có 2 pixel khác ở Agents 2D và 116 pixel khác trong biểu tượng Facebook trên Canvas. Tệp PNG, kích thước, vị trí và CSS tính toán của biểu tượng đều giữ nguyên.
+- TypeScript, ESLint, 387 kiểm thử Vitest và 5 bài Playwright với dữ liệu mẫu đều đạt, gồm di chuyển robot, đổi chỗ, đổi ngôn ngữ, chuyển tầng và tải lại mô hình sau lỗi. Máy chủ local phục vụ các tệp gzip dựng sẵn. Chưa triển khai hoặc xác minh cấu hình Nginx mới trên máy chủ dự án. Số đo điện thoại dùng mô phỏng trên GPU của laptop.
+
 ## Prompt viết sẵn từ thao tác Mirror đã ghi · 26/12/2026
 
 - Extension 1.2.0 ghi thêm link trang, tên file, tên sheet, tên cột hoặc ô trong ca. Các tên này nằm trong Chrome của người dùng, không có trong lượt phân tích. Khi người dùng bấm **Tự động hóa việc này**, trình duyệt hỏi extension đúng chuỗi đó rồi viết vào prompt: một lượt làm trọn vẹn theo thứ tự, nguồn, nơi nhận, cột nào sang cột nào và phần còn thiếu để Pip hỏi. Màn đồng ý, các dòng ghi chú và README đã nói rõ phạm vi mới.

@@ -24,7 +24,6 @@ import {
   type Edge,
   type EdgeProps,
 } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
 import {
   Check,
   CheckCircle2, Database, FileSpreadsheet, FileText, ListChecks, ShieldCheck, Trophy,
@@ -58,7 +57,6 @@ import {
   type Graph,
   type Choice,
 } from './pipeline'
-import './flow.css'
 
 import { available, Glyph, SkillShelf } from './SkillShelf'
 import { useLanguage } from './language'

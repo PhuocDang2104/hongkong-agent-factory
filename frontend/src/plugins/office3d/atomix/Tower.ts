@@ -328,8 +328,8 @@ export function surroundings(library: Library, tour = false) {
     move: (time: number, camera: T.Camera, interior: boolean, aerial: boolean) => {
       // Don't leave disconnected canopies in street shots when a foreground block is culled.
       gardens.visible = camera.position.y > grade + 15
-      if (gardens.visible) library.terraces.tick(camera)
-      block.foliage.tick(camera)
+      if (gardens.visible) library.terraces.tick(camera, interior)
+      block.foliage.tick(camera, interior)
       block.illuminate(sunset.value)
       block.moving.visible = !interior && !aerial
       block.traffic.visible = !interior && aerial

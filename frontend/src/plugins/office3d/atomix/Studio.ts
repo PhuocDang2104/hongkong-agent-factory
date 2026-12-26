@@ -108,6 +108,26 @@ export function mount(
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
   let optics: ReturnType<typeof develop> | undefined
+  const parallel = gpu.getExtension('KHR_parallel_shader_compile')
+  let warmingUntil = 0
+  function prepareFirstFrame(enhance: boolean) {
+    // Compile just the meshes in the first shot. Keep their real parents
+    // and transforms intact while giving Three a flat list of materials.
+    scene.updateMatrixWorld()
+    const frustum = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    const visible = new T.Group()
+    scene.traverseVisible(object => {
+      if (!(object instanceof T.Mesh) || (object instanceof T.InstancedMesh && !object.count)) return
+      if (!object.frustumCulled || frustum.intersectsObject(object)) visible.children.push(object)
+    })
+    if (enhance) {
+      optics ??= develop(web)
+      optics.compile(visible, camera, scene)
+    } else web.compile(visible, camera, scene)
+    warmingUntil = performance.now() + 5000
+  }
   const canGrade = web.extensions.has('EXT_color_buffer_float')
   scene.environment = env.texture
   scene.environmentIntensity = 0.53
@@ -460,6 +480,11 @@ export function mount(
       previousFrame = 0
       return
     }
+    // Poll from the existing loop so navigation/disposal cancels the wait.
+    // A driver that never signals completion falls back to a normal draw.
+    if (!painted && parallel && t < warmingUntil && web.info.programs?.some(
+      p => p.program && !gpu.getProgramParameter(p.program, parallel.COMPLETION_STATUS_KHR),
+    )) return
     // The office model is independent of the street. Let the entrance animation
     // run while it loads, and hold the last frame before a direct floor change.
     if (mode.view === 'library' && !operations) {
@@ -641,8 +666,6 @@ export function mount(
       operations.group.visible = deck > 0
       operations.group.position.y = (1 - cutaway) * levelHeight + archiveOpen * liftHeight
     }
-    canvas.dataset.view = view
-    canvas.dataset.settled = String(!moving && !adaptive)
     camera.aspect = width / height
     const mobile = width < 680
     camera.clearViewOffset()
@@ -762,6 +785,13 @@ export function mount(
       library.props.tick(camera)
     }
     if (flight) outline.visible = false
+    if (!painted && inLibrary && parallel && !warmingUntil) {
+      prepareFirstFrame(enhance)
+      dirty = true
+      return
+    }
+    canvas.dataset.view = view
+    canvas.dataset.settled = String(!moving && !adaptive)
     if (dirty || changing || resize) placeLabels()
     let counts
     if (enhance) {

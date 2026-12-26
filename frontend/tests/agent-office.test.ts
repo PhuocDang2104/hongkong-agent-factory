@@ -18,6 +18,38 @@ async function model() {
 }
 
 describe('Agents workstation', () => {
+  it('reuses static instance buffers until seating, projection or camera changes', async () => {
+    const art = new Assets(await model(), new Map(), new DataTexture(), { value: 0 })
+    const furniture = new Instances(art)
+    const seat = furniture.use('Seat', new Group())
+    const group = new Group()
+    furniture.addTo(group)
+    const mesh = group.children[0] as InstancedMesh
+    const camera = new PerspectiveCamera(45, 1, 0.01, 50)
+    camera.position.z = 5
+    camera.updateMatrixWorld()
+    const tick = (layout: string) => {
+      furniture.tick(camera, layout)
+      return mesh.instanceMatrix.version
+    }
+    const initial = tick('occupied')
+    expect(mesh.count).toBe(1)
+    expect(tick('occupied')).toBe(initial)
+    seat.visible = false
+    expect(tick('empty')).toBe(initial + 1)
+    expect(mesh.count).toBe(0)
+    seat.visible = true
+    expect(tick('occupied')).toBe(initial + 2)
+    camera.aspect = 2
+    camera.updateProjectionMatrix()
+    expect(tick('occupied')).toBe(initial + 3)
+    camera.position.x = 100
+    camera.updateMatrixWorld()
+    expect(tick('occupied')).toBe(initial + 4)
+    expect(mesh.count).toBe(0)
+    art.dispose()
+  })
+
   it('keeps the seated assistant on the cushion at both levels of detail', async () => {
     const meshes = await model()
     for (const key of ['Bench', 'Seat']) {
