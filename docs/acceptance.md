@@ -2562,3 +2562,22 @@ Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bì
 Đã đối chiếu [sơ đồ tổng](pip-factory.md#pip-orchestration) với `make_pip(...).get_graph()` và `get_subgraphs()` trong container QA không kết nối mạng trên `phuoc-web-vm`. Mã `pip_factory.py` trong `qa/factory-plan-s1lb` trùng Git blob của nhánh. Mỗi nhánh `discuss`, `query`, `factory` nối từ `START` tới `END`. Chỉ `factory` là subgraph. Hai bộ `test_recorder_learning.py` và `test_recorder_projects.py` đạt **59/59** với dữ liệu kiểm thử.
 
 Đã dựng sơ đồ và kiểm tra trong `qa/pip-orchestration-d542212`. Bản diễn giải gồm 41 khối, 43 đường nối và 7 hình thoi. SVG và draw.io khớp từng cạnh. PNG đạt 3080 × 6040, PDF một trang. Chromium đọc được SVG khi nhúng. Cả bốn khối Mermaid trong Markdown dựng được. So sánh từng byte với bản gốc cho kết quả trùng khớp ở bốn tệp SVG, PNG, draw.io và Mermaid của sơ đồ nhà máy.
+
+<a id="supplier-readme-checks"></a>
+
+## ATOMS · Supplier Status Tracker and the project overview · 26 December 2026
+
+On `phuoc-web-vm`, the API test image built from [10cc48d](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/10cc48dd23e45cee92d14b2d6cb6dddb7b78f1ea) passed all 37 [supplier contract tests](../backend/tests/contract/test_supplier.py). A separate check used the [synthetic records](../backend/src/factory/domain/supplier.py), local rules and an in-memory outbox with networking disabled. No live bank, mail or model service took part.
+
+| Check | Expected result | Passed |
+| --- | --- | ---: |
+| Contract outcome | Status, responsible team and next step match the fixed answer key. | 10/10 |
+| Evidence | Each contract links to its own contract, risk, supplier and correspondence records. | 40/40 |
+| Day 7 and day 8 | Two supplier states × two contract stages × five risk outcomes × two days. Only unresolved cases produce a draft on day 8. | 40/40 |
+| Addressing | Each draft names the expected recipient team. | 6/6 |
+| Rejected sends | Six sends before approval and six repeats after delivery are rejected. | 12/12 |
+| Approved sends | Each manually approved draft reaches the test outbox once. | 6/6 |
+
+The checks used an eight-day minimum for reminders. Three of the ten contracts were ready for a human signature. Six of the seven remaining contracts met the reminder threshold. The 114 assertions include multiple checks on the same fixtures.
+
+The README preview on the same host loaded all five original figures. Chromium showed no horizontal overflow at widths of 320, 375, 970 and 1050 pixels in light and dark layout checks. The public smoke check passed.
