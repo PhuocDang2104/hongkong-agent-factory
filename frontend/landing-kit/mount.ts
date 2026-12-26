@@ -1,5 +1,6 @@
 import { recorderWorkspaceEnabled } from '../src/features/studio/deployment'
 import { employeeSession } from '../src/features/studio/employee'
+import { factoryEntry } from '../src/features/studio/mirror/visit'
 
 // The public tour and sign-in each own a document. Studio and tools stay independent.
 // Only the checked-in template supplies markup and script URLs.
@@ -7,7 +8,10 @@ export async function mountLanding(markup: string, setupLogin?: () => void) {
   const login = !!setupLogin
   const page = new DOMParser().parseFromString(markup, 'text/html')
   if (!login && recorderWorkspaceEnabled) page.body.dataset.paEntry = 'true'
-  if (!login && employeeSession()) page.body.dataset.signedIn = 'true'
+  if (!login && employeeSession()) {
+    page.body.dataset.entry = factoryEntry(false)
+    page.body.dataset.entryVi = factoryEntry(true)
+  }
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')

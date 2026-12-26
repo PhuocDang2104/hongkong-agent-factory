@@ -9,6 +9,13 @@
 - Chromium trên bản build ở VM với dữ liệu giả, Recorder không có khóa mô hình và danh sách kỹ năng cố định: 15 kịch bản đạt, gồm một bài mới gửi link SharePoint và Google Sheets từ Pip tới Canvas ở 390 và 1440 px, và một bài mới tải lại trang ba lần. Ba bài khác không đạt, và cũng không đạt trên `main` `a7eec2b` dựng cùng cách trên cùng máy: chấm báo ở trang Agents 2D, bấm **Trợ lý** ngay sau khi mở Kỹ năng, và cuộn tới mục câu hỏi ở trang chủ. Hai bài sau đạt trên production.
 - Chưa thử với mô hình thật vì máy thử không có khóa. Agent chưa tự mở link.
 
+## Trang giới thiệu Mirror hiện cả với người đã đăng nhập sẵn · 27/12/2026
+
+- Trên production, người mới đăng nhập lần đầu bằng Chrome trên máy tính thấy trang giới thiệu Mirror. Người đã đăng nhập từ trước, phiên giữ 30 ngày, bấm **Mở Factory** ở landing thì vào thẳng Agent dù chưa xem trang này lần nào.
+- Nay trang đăng nhập và các nút ở landing dùng chung một quy tắc: hiện trang giới thiệu cho tới khi người dùng bỏ qua hoặc bật ca đầu tiên. Edge, Safari và điện thoại vẫn vào thẳng Agent vì không cài được tiện ích.
+- 401 bài Vitest, TypeScript và ESLint đạt. Một bài `paQuery` quá 5 giây khi máy thử đang bận, chạy lại riêng thì đạt.
+- Đã thử trên production trong một trình duyệt thử, chỉ thay `app.js` và đoạn đặt link bằng bản sửa. Bốn nút ở landing dẫn tới trang giới thiệu ở cả hai ngôn ngữ. Sau khi bấm **Bỏ qua, vào demo**, các nút dẫn vào Agent. Khi đã đăng xuất, nút dẫn tới trang đăng nhập. Kịch bản Playwright mới chưa chạy trên bản build.
+
 ## Giữ kích thước điều hướng sau khi tách mã · 26/12/2026
 
 - Kiểm tra sau khi phát hành cho thấy Vite tách CSS dùng chung của Office và bảng mẫu thành tệp nạp sau các quy tắc điều hướng. Thanh bên thu từ 88 xuống 64 px, thanh dưới từ 62 xuống 54 px. Đã ghép các quy tắc cơ sở vào đầu CSS của Office và thêm kiểm tra Playwright cho hai kích thước cùng thao tác mở Canvas và Skills.
