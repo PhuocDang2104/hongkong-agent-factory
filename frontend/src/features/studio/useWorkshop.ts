@@ -24,7 +24,7 @@ import { clean, issue, modules, query, template, type Definition } from './compo
 import { reportFor, reports } from './bank'
 import { needsInput, inputSkills } from './inputReport'
 import { confirmBuild, directCommand, disconnected, policyAction } from './discovery'
-import { deskPresets } from './presets'
+import { deskPresets, supplierTitle } from './presets'
 import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
 import {
@@ -113,7 +113,7 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
   }
   if (account && !account.read('deleted:'+supplierId) && !tasks.length && !sessions.some(s => s.id === supplierId)) {
     const request = 'Track supplier status and prepare reminders for human review'
-    const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:'Supplier Status Tracker' }
+    const spec = { ...template('Supplier,Contract,Risk,Owner,Status'), title:supplierTitle.en }
     // Identical initial revision even if two employees open the account at once.
     const started = 1797984000
     sessions.push({id:supplierId,kind:'agent',deskSince:3,messages:[],

@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Tên agent theo dõi nhà cung cấp · 26/12/2026
+
+- Nhãn 3D đổi ngay giữa “Supplier Tracker” và “Theo dõi nhà cung cấp” khi chuyển ngôn ngữ. Chỉ nhãn tiếng Việt của agent mẫu được nới rộng để hiện đủ tên. Thẻ 2D, chú thích khi rê chuột và tên dành cho trình đọc màn hình dùng “Supplier Status Tracker” hoặc “Theo dõi nhà cung cấp”. Tên tự đặt được giữ nguyên.
+- Kiểm tra local với dữ liệu mẫu. TypeScript, ESLint trên các tệp TypeScript đã sửa trong frontend, 386 bài Vitest và bài Playwright về giao diện 2D và 3D đều đạt. Chromium kiểm tra chuyển ngôn ngữ hai chiều bằng bàn phím và chuột. Ở 1152, 1180, 1280, 1366, 1440 và 1920 px, tên tiếng Việt nằm trên một dòng và cách nhãn bên cạnh ít nhất 4 px. Ở 320 và 390 px, chế độ 3D thu gọn giữ chấm màu với tên trợ năng theo ngôn ngữ, thẻ 2D hiện đủ tên. Chưa kiểm tra trên máy chủ.
+
 ## Pip và Nếp trong hộp chọn demo · 26/12/2026
 
 - Thẻ giới thiệu trong Trợ lý dùng “Watch our agents reconcile invoices or track contracts.” và câu tiếng Việt tương ứng. Trong hộp chọn demo của Trợ lý và Skill Recorder, Pip đứng cạnh hóa đơn và Nếp đứng cạnh thư mục hợp đồng. Mô tả của cả hai demo đều bắt đầu bằng động từ trong tiếng Anh và tiếng Việt.

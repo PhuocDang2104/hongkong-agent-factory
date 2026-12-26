@@ -114,9 +114,12 @@ describe('ACB workspace localization', () => {
     const s = seed(deskPresets([])[0])
     s.id = supplierId
     s.versions[0].spec.title = 'Supplier Status Tracker'
+    expect(sessionTitle(s, true)).toBe('Theo dõi nhà cung cấp')
+    expect(sessionTitle(s, false)).toBe('Supplier Status Tracker')
     expect(agentName(s)).toEqual({vi:'Theo dõi nhà cung cấp', en:'Supplier Status Tracker'})
     expect(agentName({...s,id:'custom'}).vi).toBe('Supplier Status Tracker')
     s.versions[0].spec.title = 'Theo dõi đơn hàng'
+    expect(sessionTitle(s, true)).toBe('Theo dõi đơn hàng')
     expect(agentName(s).en).toBe('Theo dõi đơn hàng')
   })
 

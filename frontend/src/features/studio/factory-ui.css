@@ -188,6 +188,8 @@
   min-height: 32px;
   font-size: 10.5px;
 }
+.world:not(.compact-desks) .desk-tag.supplier-vi { min-width: max-content }
+.desk-tag.supplier-vi strong { max-width: none }
 .studio .world:not(.compact-desks) .agent-dot { width: 9px; height: 9px }
 .studio .world .desk-tag.vacant { padding: 7px 9px; border-style: solid; color: var(--primary) }
 .studio .world.compact-desks .desk-tag { padding: 4px; min-width: 32px; min-height: 32px }

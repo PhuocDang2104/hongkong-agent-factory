@@ -2,17 +2,16 @@ import type { Session } from './factory'
 import { teamLabel } from './factoryCopy'
 import type { Receipt } from './operations'
 import { policyTitle } from './policyBrief'
-import { sessionTitle } from './presets'
+import { sessionTitle, supplierTitle } from './presets'
 import { supplierBlocks } from './supplier/flow'
-import { defaults, supplierId, type ReviewStep } from './supplier/types'
+import { defaults, type ReviewStep } from './supplier/types'
 
 // The bell accepts copy in both languages. Raw receipts belong in Activity.
 export type NoticeCopy = { vi: string; en: string }
 const copy = (vi: string, en: string): NoticeCopy => ({ vi, en })
 const update = copy('Bấm để xem cập nhật mới của agent.', 'Open this notification to see what’s new.')
-const supplier = copy('Theo dõi nhà cung cấp', 'Supplier Status Tracker')
 const jobs = new Map([
-  supplier, copy('Theo dõi thông tin trên web', 'Web Knowledge Monitor'),
+  supplierTitle, copy('Theo dõi thông tin trên web', 'Web Knowledge Monitor'),
   copy('Nhắc việc tiếp theo', 'Next-Step Nudger'), copy('Danh sách kiểm tra hồ sơ', 'Document Checklist'),
   copy('Chọn chức năng', 'Select a capability'),
 ].map(name => [name.en, name] as const))
@@ -23,7 +22,6 @@ export function jobName(name: string): NoticeCopy {
 
 export function agentName(s: Session, rev = s.versions.at(-1)): NoticeCopy {
   const title = rev?.spec.title
-  if (s.id === supplierId && title === supplier.en) return supplier
   if (s.id === 'industry-radar' && title === 'Industry Radar') return copy('Theo dõi tin ngành', title)
   if (rev?.policy && title === policyTitle(rev.policy.lang)) return copy(policyTitle('vi'), policyTitle('en'))
   return copy(sessionTitle(s, true, rev), sessionTitle(s, false, rev))

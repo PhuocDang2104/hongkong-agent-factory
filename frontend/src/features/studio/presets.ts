@@ -4,6 +4,9 @@ import { briefs, extraReports, type Extra } from './bfsi'
 import type { Message, Revision, Session } from './factory'
 
 import { procurementAgents } from './procurementWorkflows'
+import { supplierId } from './supplier/types'
+
+export const supplierTitle = { vi: 'Theo dõi nhà cung cấp', en: 'Supplier Status Tracker' }
 
 const requests: Record<BankAction, [string, string]> = {
   sourcing: [
@@ -41,6 +44,7 @@ export function sessionTitle(s: Session, vi: boolean, rev = s.versions.at(-1)) {
   if (!rev) return vi ? 'Agent mới' : 'New agent'
   const title = rev.spec.title
   if (!vi) return title
+  if (s.id === supplierId && title === supplierTitle.en) return supplierTitle.vi
   if (s.id === 'acb-tenders' && title === 'Supplier Pulse') return 'Góc nhìn nhà cung cấp'
   if (s.id === 'acb-calls' && title === 'Call Review') return 'Rà soát cuộc gọi'
   const action = bankAction(s.id)

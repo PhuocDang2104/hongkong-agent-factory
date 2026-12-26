@@ -2,7 +2,7 @@ import { systemCopy } from './systemCopy'
 import { observeScene } from './sceneRetention'
 import { fetchAgentOffice } from '@/plugins/office3d/atomix/AgentSource'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
-import { sessionTitle } from './presets'
+import { sessionTitle, supplierTitle } from './presets'
 import type { AgentView } from './agentGuide'
 import { BankGraph } from './BankLibrary'
 import './office.css'
@@ -332,6 +332,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
   const labels = view === 'library' ? desks.map(desk => desk && ({
     ...desk, hue: deskHue(desk, ops.records[desk.id], vi), scheduled: ops.records[desk.id]?.due > 0,
+    supplier: desk.id === supplierId && desk.session.versions[desk.version - 1]?.spec.title === supplierTitle.en,
   })) : []
   // Swapping two occupied desks leaves the occupancy bitmap unchanged.
   const labelKey = JSON.stringify(labels.map(d => d && [d.id, d.title, d.hue, d.scheduled]))
@@ -806,7 +807,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   view === 'library' &&
                   labels.map((desk, slot) => desk && (
                     <button
-                      className="tag desk-tag"
+                      className={desk.supplier && vi ? 'tag desk-tag supplier-vi' : 'tag desk-tag'}
                       key={desk.id}
                       data-slot={slot}
                       data-anchor={'desk-' + slot}
@@ -821,7 +822,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                       title={desk.title + ' · ' + deskStatus(desk, ops.records[desk.id], vi) + t(' · Kéo hoặc nhấn Shift+Enter để chuyển bàn', ' · Drag or press Shift+Enter to move')}
                     >
                       <AgentDot hue={desk.hue} />
-                      <strong>{desk.id===supplierId && desk.title==='Supplier Status Tracker' ? 'Supplier Tracker' : desk.title}</strong>
+                      <strong>{desk.supplier && !vi ? 'Supplier Tracker' : desk.title}</strong>
                       {desk.scheduled && <i className="scheduled" />}
                     </button>
                   ))}
