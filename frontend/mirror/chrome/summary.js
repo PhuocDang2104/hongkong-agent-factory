@@ -1,7 +1,7 @@
 import { patterns, switches } from './patterns.js'
 import { actions, services } from './vocabulary.js'
 
-// The only session data a page can ask for: totals, coded steps and minutes. No rows, tabs or aliases.
+// The only session data a page can ask for: totals, coded steps and minutes. No rows, tabs, aliases, links or file names.
 export function summarize(shift, rows, segments) {
   const count = (list, key) => Object.fromEntries([...Map.groupBy(list, key)]
     .map(([k, v]) => [k, v.length]).sort((a, b) => b[1] - a[1]))

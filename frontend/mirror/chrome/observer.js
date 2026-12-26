@@ -1,5 +1,6 @@
 // Runs in the extension's isolated world, only in tabs opened during a session the person started.
-// Reports an action, a kind of site and a kind of field. Never typed text, clipboard, URLs or titles.
+// Reports an action, a kind of site and a kind of field. Never typed text, clipboard or page content.
+// The worker adds the link and file name of this tab, see places.js.
 ;(() => {
   if (globalThis.mirrorBound) return true
   const restricted = () =>

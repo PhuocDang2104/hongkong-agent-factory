@@ -246,6 +246,21 @@ def test_suggestion_matches_the_work_that_was_repeated():
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
+def test_open_lines_let_the_browser_add_links_without_sending_them_here(lang):
+    item, = analyze(MirrorRequest(**REPORT | dict(lang=lang)), None)["suggestions"]
+    assert set(item["open"]) == {"source", "target"}
+    ask = {"vi": ": chưa có, hãy hỏi tôi", "en": ": not given yet, please ask me"}[lang]
+    for line in item["open"].values():
+        assert item["prompt"].split("\n").count(line) == 1 and line.endswith(ask) and line.count(": ") == 1
+    with pytest.raises(ValueError):
+        MirrorRequest(**REPORT | dict(places=[{"link": "https://a.example"}]))
+    # Two applications in front say nothing about the open file. A deferred task has no prompt at all.
+    switch = MirrorRequest(lang=lang, reviewed=True, steps=0, tabs=0, errors=0, sites={}, apps={"excel": 15.0, "zalo": 2.4},
+                           patterns=[], switches=[SWITCH])
+    assert all("open" not in each for each in analyze(switch, None)["suggestions"])
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
 def test_copying_messages_into_a_table_is_offered_even_when_the_model_only_asks(lang):
     class Advisor:
         def mirror(self, view):

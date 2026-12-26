@@ -1,4 +1,6 @@
 import { caseAlias } from './case.js'
+import { endpoints } from './patterns.js'
+import { locate } from './places.js'
 import { summarize } from './summary.js'
 import { actions, apps, services, validContext } from './vocabulary.js'
 
@@ -10,11 +12,12 @@ const block = 100
 const limit = 20000
 const store = chrome.storage.local
 
-// The session, its rows and its app times live only in this browser profile.
-let shift, rows, segments, ready
+// The session, its rows, places and app times live only in this browser profile.
+let shift, rows, segments, places, ready
 const load = () => ready ??= (async () => {
   shift = (await store.get('shift')).shift ?? null
   segments = (await store.get('segments')).segments ?? []
+  places = (await store.get('places')).places ?? []
   const last = shift ? Math.floor(shift.steps / block) : 0
   rows = (await store.get('rows-' + last))['rows-' + last] ?? []
 })()
@@ -25,12 +28,24 @@ async function wipe() {
   shift = null
   rows = []
   segments = []
+  places = []
 }
 async function allRows() {
   const keys = Array.from({ length: Math.floor((shift?.steps ?? 0) / block) + 1 }, (_, i) => 'rows-' + i)
   const saved = await store.get(keys)
   return keys.flatMap(k => saved[k] ?? [])
-    .map(([at, epoch, tab, service, action, tag, context]) => ({ at, epoch, tab, service, action, tag, context }))
+    .map(([at, epoch, tab, service, action, tag, context, place]) =>
+      ({ at, epoch, tab, service, action, tag, context, place: places[place] }))
+}
+// Rows refer to a place by its position, so each link and file name is stored once.
+async function placeOf(service, tab) {
+  const found = locate(service, tab.url, tab.title)
+  if (!found) return -1
+  const known = places.findIndex(p => p.link === found.link && p.name === found.name)
+  if (known >= 0 || places.length >= 300) return known
+  places.push(found)
+  await store.set({ places })
+  return places.length - 1
 }
 
 const site = tab => {
@@ -182,7 +197,8 @@ async function record(message, tab) {
     await chrome.storage.session.set({ tabs: known })
   }
   if (shift.steps % block === 0) rows = []
-  rows.push([Date.now(), shift.epoch, known[tab.id], service, action, code ? await caseAlias(shift.seed, code) : '', context])
+  rows.push([Date.now(), shift.epoch, known[tab.id], service, action, code ? await caseAlias(shift.seed, code) : '', context,
+    await placeOf(service, tab)])
   const key = 'rows-' + Math.floor(shift.steps / block)
   shift.steps++
   shift.last = Date.now()
@@ -204,6 +220,9 @@ async function command(message) {
     case 'stop': await stop('person'); break
     case 'clear': await stop('person'); await wipe(); await badge(); break
     case 'report': return { ...status(), report: shift && summarize(shift, await allRows(), segments) }
+    // Links and file names are never part of a report. The page asks for one sequence of one session at a time.
+    case 'places': return { ...status(), places: shift && shift.started === message.started && Array.isArray(message.steps)
+      ? endpoints(await allRows(), message.steps) : null }
   }
   return status()
 }

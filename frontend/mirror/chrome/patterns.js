@@ -72,6 +72,7 @@ function transfers(rows) {
       count: group.length,
       cases: new Set(group.filter(r => r.a.tag && r.b.tag).map(r => r.a.tag)).size,
       ...fieldTypes(group.flatMap(r => end.length ? [r.a, r.b, r.c] : [r.a, r.b])),
+      runs: group.map(r => [r.a, r.b]),
     }
   })
 }
@@ -111,15 +112,40 @@ function routines(rows) {
     const edit = kinds.findIndex(k => ['paste', 'edit', 'upload', 'compose', 'reply'].includes(k))
     if (find < 0 || edit <= find) return []
     return [{ steps, count: group.length, cases: new Set(group.map(t => t[0].tag).filter(Boolean)).size,
-      ...fieldTypes(group.flat()) }]
+      ...fieldTypes(group.flat()), runs: group }]
   })
 }
 
-export function patterns(rows) {
+function repeated(rows) {
   const within = (short, long) => short.every(s => long.includes(s))
   const pairs = transfers(rows).filter(p => p.count >= 2)
   const longer = routines(rows).filter(p => p.count >= 2 && !pairs.some(q => within(q.steps, p.steps)))
-  return [...pairs, ...longer].sort((a, b) => b.count - a.count || b.steps.length - a.steps.length).slice(0, 6)
+  return [...pairs, ...longer].sort((a, b) => b.count - a.count || b.steps.length - a.steps.length)
+}
+export function patterns(rows) {
+  return repeated(rows).slice(0, 6).map(({ runs, ...pattern }) => pattern)
+}
+
+// The links behind one repeated sequence, most used first. Matches route() in mirror.py: a transfer goes from
+// where something was taken to where it was put, anything else from the first step to the last.
+export function endpoints(rows, steps) {
+  const all = repeated(rows), same = n => p => p.steps.slice(0, n).join() === steps.slice(0, n).join()
+  // A save can join or leave the end of a sequence while the session goes on.
+  const { runs = [] } = all.find(p => p.steps.length === steps.length && same()(p)) ?? all.find(same(2)) ?? {}
+  const used = pick => {
+    const counts = new Map()
+    for (const run of runs) {
+      const { place } = pick(run)
+      if (!place) continue
+      const seen = counts.get(place.link)
+      counts.set(place.link, { place: place.name || !seen ? place : seen.place, count: (seen?.count ?? 0) + 1 })
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 3).map(({ place }) => place)
+  }
+  return {
+    source: used(run => run.find(r => ['copy', 'export', 'download'].includes(r.action)) ?? run[0]),
+    target: used(run => run.find(r => ['paste', 'import', 'upload'].includes(r.action)) ?? run.at(-1)),
+  }
 }
 
 // How often the person moves between two places, such as Zalo and Excel. Direction is ignored.

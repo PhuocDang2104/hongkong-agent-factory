@@ -6,6 +6,7 @@ import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
 import { canAutomate, type Analysis, type Suggestion } from './analysis'
 import type { Report } from './bridge'
+import { withPlaces } from './places'
 
 function Proposal({ item, report, inline }: { item: Suggestion; report: Report; inline: boolean }) {
   const { t, language } = useLanguage()
@@ -46,7 +47,7 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
-        onClick={() => setDraft(item.prompt)}>{t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
+        onClick={() => void withPlaces(item, report).then(setDraft)}>{t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
       {draft !== undefined && <div className="mi-edit" onKeyDown={e => {
         if (e.key === 'Escape') { e.preventDefault(); cancel() }
       }}>
@@ -100,8 +101,8 @@ export function Recommendations({ report, ready, sample, busy, analysis, error, 
         {account ? <div className="mi-consent">
           <div><LockKeyhole aria-hidden /><p>{sample ? t('Chỉ gửi bản tổng hợp mẫu đến ATOMS và AI. Dữ liệu ca của bạn vẫn ở trên máy.',
             'Only the sample summary goes to ATOMS and AI. Your session stays on this device.')
-            : t('Khi bấm phân tích, bạn gửi mã thao tác, loại ô, số đếm và thời lượng ứng dụng đến ATOMS và AI. Nhật ký gần đây ở lại trên máy.',
-              'Analysis sends step codes, field types, counts and app durations to ATOMS and AI. Recent activity stays on this device.')}</p></div>
+            : t('Khi bấm phân tích, bạn gửi mã thao tác, loại ô, số đếm và thời lượng ứng dụng đến ATOMS và AI. Link, tên file và nhật ký gần đây ở lại trên máy.',
+              'Analysis sends step codes, field types, counts and app durations to ATOMS and AI. Links, file names and recent activity stay on this device.')}</p></div>
           <button className={'mi-button' + (analysis ? '' : ' mi-primary')} onClick={analyze} disabled={busy}>
             <Sparkles aria-hidden />{analysis ? t('Phân tích lại', 'Analyze again') : t('Phân tích bằng AI', 'Analyze with AI')}
           </button>

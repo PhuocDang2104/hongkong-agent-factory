@@ -10,6 +10,8 @@ import { extensionId as packedId, extensionZip, macInstaller, windowsInstaller }
 // @ts-expect-error The extension runs as plain modules in Chrome.
 import * as extension from '../mirror/chrome/patterns.js'
 // @ts-expect-error The extension runs as plain modules in Chrome.
+import { locate } from '../mirror/chrome/places.js'
+// @ts-expect-error The extension runs as plain modules in Chrome.
 import * as summary from '../mirror/chrome/summary.js'
 // @ts-expect-error The extension runs as plain modules in Chrome.
 import { actions, apps, services, validContext } from '../mirror/chrome/vocabulary.js'
@@ -124,6 +126,33 @@ describe('Mirror patterns', () => {
     expect(report.switches).toContainEqual({ between: ['excel', 'zalo'], count: 5 })
     expect(report.sites).toEqual({ mail: 2, sheet: 2 })
     expect(Object.keys(report).sort()).toEqual(['apps', 'ended', 'errors', 'patterns', 'recent', 'schema', 'sites', 'started', 'steps', 'switches', 'tabs'])
+  })
+  const book = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg/edit'
+  it('keeps the link of a file and its name', () => {
+    expect(locate('sheet', book + '?usp=sharing&authuser=0#gid=42', 'Hoa_don_thang_12 - Google Trang tính'))
+      .toEqual({ link: book + '#gid=42', name: 'Hoa_don_thang_12' })
+    expect(locate('sheet', book + '?gid=7#gid=7', 'Q1 - Q2 “plan”\n - Google Sheets')).toEqual({ link: book + '#gid=7', name: 'Q1 - Q2 plan' })
+    expect(locate('drive', 'https://drive.google.com/drive/folders/1AbC234?token=x', 'Lương tháng 12 - Google Drive'))
+      .toEqual({ link: 'https://drive.google.com/drive/folders/1AbC234', name: '' })
+  })
+  it('drops record numbers, people, searches and secrets from other links', () => {
+    const link = (service: string, url: string) => locate(service, url, 'Nguyễn Văn A - 0912345678')
+    expect(link('mail', 'https://mail.google.com/mail/u/0/#inbox/FMfcgzQ')).toEqual({ link: 'https://mail.google.com/mail/u/0/', name: '' })
+    expect(link('invoice', 'https://erp.example/invoices/INV-1042/edit?q=An')).toEqual({ link: 'https://erp.example/invoices', name: '' })
+    expect(link('web', 'https://user:pw@erp.example/users/a%40b.example/orders')).toEqual({ link: 'https://erp.example/users', name: '' })
+    expect(link('web', 'https://erp.example/reset/' + 'k'.repeat(48))).toEqual({ link: 'https://erp.example/reset', name: '' })
+    expect(locate('sheet', 'https://excel.example/' + 'a'.repeat(600), 'x')).toBeNull()
+  })
+  it('gives the links behind one sequence, and never puts them in a report', () => {
+    const place = (name: string) => ({ link: 'https://docs.example/' + name, name })
+    const [a, b, c, other] = ['Nguon A', 'Dich', 'Nguon B', 'Khac'].map(place)
+    const list = rows([[0, 1, 'sheet.copy'], [5, 2, 'sheet.paste'], [60, 3, 'sheet.copy'], [66, 2, 'sheet.paste'], [70, 4, 'chat.open'],
+      [120, 3, 'sheet.copy'], [126, 2, 'sheet.paste']]).map((row, i) => ({ ...row, place: [a, b, c, b, other, c, b][i] }))
+    expect(extension.endpoints(list, ['sheet.copy', 'sheet.paste'])).toEqual({ source: [c, a], target: [b] })
+    // The sequence gained a save after the analysis, so only its start still matches.
+    expect(extension.endpoints(list, ['sheet.copy', 'sheet.paste', 'sheet.save']).target).toEqual([b])
+    expect(extension.endpoints(list, ['mail.copy', 'sheet.paste'])).toEqual({ source: [], target: [] })
+    expect(JSON.stringify(summary.summarize({ started: start }, list, []))).not.toMatch(/docs\.example|Nguon|Dich/)
   })
   it('refuses labels an observer should never send', () => {
     expect(validContext('invoice.amount')).toBe(true)

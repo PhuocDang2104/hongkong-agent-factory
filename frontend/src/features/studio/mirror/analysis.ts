@@ -7,6 +7,8 @@ export type Summary = Aggregates & { lang: 'vi' | 'en'; reviewed: true; turn: nu
 export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
+  // The lines of the prompt that this device may complete with a link and file name.
+  open?: { source?: string; target?: string }
 }
 export type Analysis = { source: 'ai' | 'rules'; model: string | null; suggestions: Suggestion[] }
 

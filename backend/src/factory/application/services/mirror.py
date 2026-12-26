@@ -144,12 +144,14 @@ def suggestion(signal, ref, action, lang, said, turn=0, written=None):
         if not text or any(alike(text, old) for old in said[part]):
             text = fresh([row[pick].format(**facts) for row in candidates], said[part], turn)
         item[part] = text
-    item["prompt"] = "" if action == "wait" else brief(signal, action, kind, lang)
-    return item
+    item["prompt"], known = ("", {}) if action == "wait" else brief(signal, action, kind, lang)
+    return item | ({"open": known} if known else {})
 
 
 def brief(signal, action, kind, lang):
-    """A complete request for Pip. States what was counted, what to build and what is still unknown."""
+    """A complete request for Pip. States what was counted, what to build and what is still unknown.
+
+    Also returns the lines a browser may complete with links and file names that stay on the person's device."""
     vi = lang == "vi"
 
     def t(a, b):
@@ -169,12 +171,15 @@ def brief(signal, action, kind, lang):
     def numbered(rows):
         return [f"{step} {i}. {row}" for i, row in enumerate(rows, 1)]
 
-    # Mirror never sees addresses, column names or business rules. State only what was counted and let Pip ask
-    # about every line that is still open. A guessed column or file type turns into the wrong agent.
+    # This request carries no addresses or file names, and Mirror never sees column names or business rules.
+    # State only what was counted and let Pip ask about every line that is still open. A guessed column or
+    # file type turns into the wrong agent.
+    source_line = t(f"- Nguồn, link hoặc tên file ở {src}: {ask}", f"- Source, link or file name in {src}: {ask}")
+    target_line = t(f"- Nơi nhận kết quả, link hoặc tên file ở {dst}: {ask}", f"- Destination, link or file name in {dst}: {ask}")
     links = [t(f"- Các cột cần có: Mirror nhận ra {columns}. Hãy hỏi tôi tên cột thật và còn cột nào nữa.",
                f"- Columns: Mirror recognised {columns}. Ask me for the real column names and any others.") if columns
              else t(f"- Các cột cần có: {ask}", f"- Columns: {ask}"),
-             t(f"- Nơi nhận kết quả, link hoặc tên file ở {dst}: {ask}", f"- Destination, link or file name in {dst}: {ask}"),
+             target_line,
              t(f"- Quy tắc riêng của tôi: {ask}", f"- My own rules: {ask}"),
              t("- Link để tôi mở đúng chỗ. Agent chưa tự đọc hay ghi vào link, nên tôi sẽ dán nội dung vào.",
                "- Links are for me to open the right place. The agent cannot read or write them yet, so I will paste the content.")]
@@ -182,7 +187,7 @@ def brief(signal, action, kind, lang):
         links.insert(3, t(f"- Khi chép tôi có lọc dòng, đổi thứ tự cột hay sửa giá trị không: {ask}",
                           f"- Whether I filter rows, reorder columns or change values while copying: {ask}"))
     if action == "extract":
-        links.insert(0, t(f"- Nguồn, link hoặc tên file ở {src}: {ask}", f"- Source, link or file name in {src}: {ask}"))
+        links.insert(0, source_line)
 
     if switch:
         today = [t(f"Mirror đếm được {signal.count} lần tôi chuyển qua lại giữa {src} và {dst}. "
@@ -254,7 +259,9 @@ def brief(signal, action, kind, lang):
     text = t(f"Tạo agent “{NAMES[kind][0]}”.", f"Build an agent called “{NAMES[kind][1]}”.")
     for heading, rows in sections:
         text += f"\n\n{heading}\n" + "\n".join(rows)
-    return text
+    # Switching between two applications says nothing about which file was open.
+    known = {} if switch else {"target": target_line} | ({"source": source_line} if action == "extract" else {})
+    return text, known
 
 
 LIMITS = {"title": 60, "reason": 240, "human": 160}

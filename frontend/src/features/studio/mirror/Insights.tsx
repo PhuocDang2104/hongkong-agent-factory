@@ -101,8 +101,8 @@ export default function Insights({ mirror, openMessages }: Props) {
       {loading ? <p role="status">{t('Đang kiểm tra tiện ích Chrome…', 'Checking for the Chrome extension…')}</p>
         : report ? <>
           {!sample && status && outdated(status.version) && <a className="mi-update" href={setup}>
-            {t('Cập nhật lên ' + latest + ' sau khi kết thúc ca để xem thao tác gần đây và loại ô.',
-              'Update to ' + latest + ' after this session for recent activity and field types.')}<ArrowRight aria-hidden />
+            {t('Cập nhật lên ' + latest + ' sau khi kết thúc ca để prompt có sẵn link và tên file.',
+              'Update to ' + latest + ' after this session to get links and file names in your prompts.')}<ArrowRight aria-hidden />
           </a>}
           <Dashboard key={language + (sample ? 'sample' : report.started)} current={report} mirror={mirror} openMessages={openMessages} />
         </> : <section className="mi-panel mi-empty">

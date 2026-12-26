@@ -219,13 +219,74 @@ test.describe('With the published extension', () => {
     const kept = await worker.evaluate(async () => JSON.stringify(await (globalThis as unknown as {
       chrome: { storage: { local: { get(): Promise<object> } } } }).chrome.storage.local.get()))
     expect(kept).toContain('invoice')
-    for (const hidden of [secret, 'work.example', '1042', 'Ledger', 'Vendor', 'seed']) expect(kept).not.toContain(hidden)
+    // Links stay in this browser. Page titles, record numbers and field labels are not kept at all.
+    expect(kept).toContain('https://work.example/ledger')
+    for (const hidden of [secret, '1042', 'Ledger', 'Vendor', 'seed']) expect(kept).not.toContain(hidden)
 
     await setup.getByRole('button', { name: 'Delete and record a new session' }).click()
     await setup.getByRole('button', { name: 'Permanently delete this session' }).click()
     await expect(step(setup)).toHaveText('Start your first session')
     expect(await worker.evaluate(async () => Object.keys(await (globalThis as unknown as {
       chrome: { storage: { local: { get(): Promise<object> } } } }).chrome.storage.local.get()))).toEqual([])
+  })
+
+  test('Links and file names reach the prompt only when the person asks for it', async () => {
+    test.setTimeout(150000)
+    const sheets = 'https://docs.google.com/spreadsheets/d/'
+    const files = { source: ['1SourceFile', 'Hoa_don_thang_12'], target: ['1TargetFile', 'Theo_doi_thanh_toan'] }
+    await context.route(sheets + '**', route => {
+      const [, name] = Object.values(files).find(([id]) => route.request().url().includes(id))!
+      return route.fulfill({ contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><title>${name} - Google Sheets</title><label>Cell <input id="c" value="${secret}"></label>` })
+    })
+    const setup = await context.newPage()
+    await signIn(setup, 'vi')
+    await setup.waitForURL(guide, { waitUntil: 'commit' })
+    await setup.goto('/?view=mirror-setup&lang=vi')
+    await setup.getByRole('button', { name: 'Không, bỏ qua' }).click()
+    await expect(setup.getByText('Link trang, tên file bảng tính và tài liệu')).toBeVisible()
+    await shot(setup, 'mirror-consent-links')
+    await setup.getByRole('button', { name: 'Đồng ý và bắt đầu ghi' }).click()
+    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror đang học')
+    const source = await context.newPage(), target = await context.newPage()
+    await source.goto(sheets + files.source[0] + '/edit?usp=sharing#gid=11')
+    await target.goto(sheets + files.target[0] + '/edit#gid=22')
+    for (let i = 0; i < 2; i++) {
+      await source.bringToFront()
+      await expect(label(source)).toHaveCount(1)
+      await source.locator('#c').selectText()
+      await source.keyboard.press('ControlOrMeta+c')
+      await source.waitForTimeout(600)
+      await target.bringToFront()
+      await expect(label(target)).toHaveCount(1)
+      await target.locator('#c').selectText()
+      await target.keyboard.press('ControlOrMeta+v')
+      await target.waitForTimeout(600)
+    }
+    await setup.bringToFront()
+    await setup.getByRole('link', { name: 'Xem gợi ý', exact: true }).click({ timeout: 15000 })
+    await setup.waitForURL(/view=mirror&lang=vi/, { waitUntil: 'commit' })
+    const sent = setup.waitForRequest(r => r.url().endsWith('/api/v1/studio/mirror') && r.method() === 'POST')
+    await setup.getByRole('button', { name: 'Phân tích bằng AI', exact: true }).click({ timeout: 30000 })
+    const body = (await sent).postData()!
+    expect(body).toContain('sheet.copy')
+    for (const hidden of ['docs.google.com', '1SourceFile', 'Hoa_don', 'Theo_doi']) expect(body).not.toContain(hidden)
+    const offer = setup.locator('.pa-suggestions').getByRole('article').first()
+    await expect(offer).toBeVisible({ timeout: 45000 })
+    for (const hidden of ['docs.google.com', 'Hoa_don', 'Theo_doi']) await expect(setup.locator('body')).not.toContainText(hidden)
+    await shot(setup, 'mirror-links-offer')
+    const later: string[] = []
+    setup.on('request', r => { if ((r.postData() ?? '').includes('1SourceFile')) later.push(r.url()) })
+    await offer.getByRole('button', { name: 'Tự động hóa việc này' }).click()
+    const prompt = setup.locator('.sol-compose textarea')
+    await expect(prompt).toHaveValue(new RegExp('Nguồn, link hoặc tên file ở bảng tính: “Hoa_don_thang_12”, ' + sheets + '1SourceFile/edit#gid=11\n'))
+    await expect(prompt).toHaveValue(new RegExp('Nơi nhận kết quả, link hoặc tên file ở bảng tính: “Theo_doi_thanh_toan”, ' + sheets + '1TargetFile/edit#gid=22\n'))
+    await expect(prompt).toHaveValue(/Các cột cần có: chưa có, hãy hỏi tôi/)
+    await expect(prompt).not.toHaveValue(/usp=sharing|48\.200\.000/)
+    await shot(setup, 'mirror-links-prompt')
+    // Filling the box sends nothing by itself.
+    await setup.waitForTimeout(2500)
+    expect(later).toEqual([])
   })
 
   test('A tab can be skipped, and a found pattern leads to Pip with a ready prompt', async () => {
