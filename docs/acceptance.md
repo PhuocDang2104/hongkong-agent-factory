@@ -36,6 +36,13 @@ Nhánh local `codex/pip-unified-execution` tích hợp `main` tại `b37a26b`. M
 
 Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b0073dccb0f5729248d3943106e5d97/` trên VM. Xem `gates19/ui.log`, `chrome19/ui.log`, `legacy19/ui.log`, `mirror19/ui.log`, `backend-tests.log`, `frontend-tests.log`, `manifest-check.txt`, `health-at-handoff.txt` và `pip-factory-evidence.html` gồm 13 ảnh. Gói chạy dùng cùng mã web đã build và đối chiếu 396 tệp, 208 tệp nguồn trên từng dịch vụ API, Recorder và worker, cùng 10 tệp trong tiện ích 2.0.0. Cả sáu dịch vụ báo healthy. Thay đổi sau gói triển khai chỉ gồm kiểm thử Mirror và tài liệu.
 
+## Trang giới thiệu Mirror hiện cả với người đã đăng nhập sẵn · 27/12/2026
+
+- Trên production, người mới đăng nhập lần đầu bằng Chrome trên máy tính thấy trang giới thiệu Mirror. Người đã đăng nhập từ trước, phiên giữ 30 ngày, bấm **Mở Factory** ở landing thì vào thẳng Agent dù chưa xem trang này lần nào.
+- Nay trang đăng nhập và các nút ở landing dùng chung một quy tắc: hiện trang giới thiệu cho tới khi người dùng bỏ qua hoặc bật ca đầu tiên. Edge, Safari và điện thoại vẫn vào thẳng Agent vì không cài được tiện ích.
+- 401 bài Vitest, TypeScript và ESLint đạt. Một bài `paQuery` quá 5 giây khi máy thử đang bận, chạy lại riêng thì đạt.
+- Đã thử trên production trong một trình duyệt thử, chỉ thay `app.js` và đoạn đặt link bằng bản sửa. Bốn nút ở landing dẫn tới trang giới thiệu ở cả hai ngôn ngữ. Sau khi bấm **Bỏ qua, vào demo**, các nút dẫn vào Agent. Khi đã đăng xuất, nút dẫn tới trang đăng nhập. Kịch bản Playwright mới chưa chạy trên bản build.
+
 ## Agent web đọc và điền trực tiếp · 26/12/2026
 
 - Nhánh `codex/pip-direct-browser` từ `f945b92`. Chạy trên cụm thử `vnpt-factory-test` của `phuoc-web-vm` qua `scripts/vnpt-gcp`. Cấu hình public cho phép thêm loopback ở bản SSH. Không đưa mã lên production.

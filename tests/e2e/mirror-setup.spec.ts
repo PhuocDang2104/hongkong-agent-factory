@@ -19,6 +19,24 @@ const fits = (page: Page) => page.evaluate(() => document.documentElement.scroll
 test.describe('First visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
+  test('Someone already signed in still gets the guide from the landing page until it is finished', async ({ page }) => {
+    await signIn(page, 'vi')
+    await page.waitForURL(guide, { waitUntil: 'commit' })
+    // Leave without skipping or installing, then come back through the front page.
+    for (const lang of ['en', 'vi']) {
+      await page.goto('/?lang=' + lang)
+      const links = page.locator('a.try, a.agent-open')
+      await expect(links.first()).toHaveAttribute('href', '/?view=mirror-setup&welcome=1' + (lang === 'vi' ? '&lang=vi' : ''))
+      expect(new Set(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).size).toBe(1)
+    }
+    await page.locator('header a.try').click()
+    await page.waitForURL(guide, { waitUntil: 'commit' })
+    await page.getByRole('link', { name: 'Bỏ qua, vào demo' }).press('Enter')
+    await page.waitForURL(/view=agents&intro=1/, { waitUntil: 'commit' })
+    await page.goto('/?lang=vi')
+    await expect(page.locator('header a.try')).toHaveAttribute('href', '/?view=agents&intro=1&lang=vi')
+  })
+
   test('Sign-in opens the Mirror guide once and it can be skipped', async ({ page }) => {
     await signIn(page, 'vi')
     await page.waitForURL(guide, { waitUntil: 'commit' })
