@@ -155,11 +155,14 @@ def make_pip(advisor, factory, conversation, automation=None):
             return "refine" if state["attempt"] < attempts else "return_to_pip"
         return "test" if state["verdict"] == "pass" else END
 
-    def blocked(state):
+    def blocked(state, runtime: Runtime[ChatContext]):
         lead = ("Mình chưa thể kiểm chứng quy trình này. Bạn có thể làm rõ bước sau không?"
                 if state["request"]["language"] == "vi" else
                 "I couldn't verify this workflow. Could you clarify this step?")
-        return {"result": {"clarify": " ".join([lead, *state["issues"][:2]])}}
+        result = {"clarify": " ".join([lead, *state["issues"][:2]])}
+        if runtime.context.get("check_only"):
+            result["stuck"] = "unsafe" if "UNSAFE_GOAL" in state["issues"] else "unverified"
+        return {"result": result}
 
     def test(state, runtime: Runtime[ChatContext]):
         request, candidate, compiled = state["request"], state["candidate"], state["compiled"]

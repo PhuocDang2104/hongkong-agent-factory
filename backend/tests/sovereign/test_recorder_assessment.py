@@ -322,6 +322,65 @@ def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, 
     assert "id" not in answer["assessment"]
 
 
+
+OFFER = {"language": "en", "brief": "Make a register of sample stock. Ask me for the columns first.",
+         "description": "A register for sample stock"}
+
+
+def offer(browser, monkeypatch, *, device=None, **audit):
+    monkeypatch.setattr(assessments.model, "audit",
+                        lambda _: dict(intent="request", interaction="none", saved_slot=0) | audit)
+    response = browser.post(BASE + "recommendation", json=OFFER | ({"device": device} if device else {}))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize("audit,reason,ask", [
+    ({"intent": "restricted"}, "unsafe", False), ({"interaction": "restricted"}, "unsafe", False),
+    ({"intent": "claim"}, "mismatch", False), ({"intent": "dialogue"}, "mismatch", False),
+    ({"intent": "reuse"}, "mismatch", False), ({"interaction": "observe"}, "teach", True),
+    ({"interaction": "cross_page"}, "extension", True), ({"interaction": "form"}, "extension", True),
+    # Unsafe wins over anything Pip could still ask about.
+    ({"intent": "restricted", "interaction": "observe"}, "unsafe", False)])
+def test_offer_screen_withholds_unsafe_work_and_leaves_open_questions_to_pip(interview, monkeypatch, audit, reason, ask):
+    browser, *_ = interview
+    monkeypatch.setattr(projects, "_start", lambda *_, **kw: pytest.fail("planned a refused offer"))
+    assert offer(browser, monkeypatch, **audit) == {"supported": False, "ask": ask, "reason": reason}
+
+
+@pytest.mark.parametrize("review,reason", [
+    ({"verdict": "clarify", "question": "Which columns?"}, "details"),
+    ({"verdict": "revise", "issues": ["Add the missing column"]}, "unverified")])
+def test_offer_with_open_details_still_shows_but_is_never_treated_as_checked(interview, monkeypatch, review, reason):
+    browser, body, _ = interview
+    ready, calls = workflow_assistant._response, []
+
+    def respond(payload, timeout):
+        name = payload["tools"][0]["name"]
+        calls.append(name)
+        if name != "review_project":
+            return ready(payload, timeout)
+        args = {"issues": [], "question": ""} | review
+        return dict(status="completed", output=[dict(type="function_call", name=name, arguments=json.dumps(args))])
+
+    monkeypatch.setattr(workflow_assistant, "_response", respond)
+    assert offer(browser, monkeypatch) == {"supported": False, "ask": True, "reason": reason}
+    assert len(calls) == (2 if reason == "details" else 4)
+    assert not projects.recommendations or all(key[0] != browser.headers["X-Recorder-Session"]
+                                               for key in projects.recommendations)
+    # The same request in chat goes through a new assessment and has nothing to skip.
+    seen = {}
+    monkeypatch.setattr(projects.pip, "invoke", lambda _, context: seen.update(context) or {"result": {}})
+    browser.post(BASE + "chat", json=body | {"message": OFFER["brief"]})
+    assert seen["suggestion"] is None
+
+
+def test_offer_that_needs_a_new_skill_waits_for_approval(interview, monkeypatch):
+    browser, *_ = interview
+    monkeypatch.setattr(projects, "_start", lambda *_, **kw: {"checked_plan": {"contract": {}}})
+    assert offer(browser, monkeypatch) == {"supported": False, "ask": True, "reason": "skill"}
+
+
 def archive(entries):
     out = BytesIO()
     with ZipFile(out, "w") as z:

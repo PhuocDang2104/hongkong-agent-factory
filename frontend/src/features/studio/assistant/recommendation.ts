@@ -6,8 +6,9 @@ import {planningRecipes} from './recipeLibrary'
 
 // A reviewed Mirror session belongs to this tab. Never persist its prompts or evidence.
 // Revalidate at chat time even when the user leaves the suggested prompt untouched.
-const verified=new Map<string,number>()
-export async function checkPrompt(brief:string,description:string,language:'vi'|'en',signal:AbortSignal){
+type Verdict='ready'|'ask'|'refused'
+const verified=new Map<string,{until:number;verdict:Verdict}>()
+async function assess(brief:string,description:string,language:'vi'|'en',signal:AbortSignal):Promise<Verdict>{
   const owner=scoped('pip')
   const {device,browser}=await browserInventory()
   const data={brief:brief.trim(),description,language,device:browser==='busy'?undefined:device,
@@ -15,14 +16,21 @@ export async function checkPrompt(brief:string,description:string,language:'vi'|
   const bytes=new TextEncoder().encode(JSON.stringify([owner,data]))
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
-  if((verified.get(key)??0)>Date.now())return true
-  const result=await request<{supported:boolean}>('learn/recommendation',data,signal)
+  const known=verified.get(key)
+  if(known&&known.until>Date.now())return known.verdict
+  const result=await request<{supported:boolean;ask?:boolean}>('learn/recommendation',data,signal)
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
-  if(result.supported!==true)return false
+  const verdict=result.supported===true?'ready':result.ask===true?'ask':'refused'
+  if(verdict==='refused')return verdict
   if(verified.size>=32)verified.clear()
-  verified.set(key,Date.now()+3*60000)
-  return true
+  verified.set(key,{until:Date.now()+3*60000,verdict})
+  return verdict
 }
+// Library examples promise a plan that already passed, so an open question is not enough there.
+export async function checkPrompt(brief:string,description:string,language:'vi'|'en',signal:AbortSignal){
+  return await assess(brief,description,language,signal)==='ready'
+}
+// Hide an offer only when it is unsafe or beyond Factory. If a detail is missing, show it and let Pip ask.
 export async function checkOffers(analysis:Analysis,language:'vi'|'en',signal:AbortSignal,
   receive?:(items:Suggestion[])=>void):Promise<Analysis>{
   const accepted:Suggestion[]=[]
@@ -34,8 +42,9 @@ export async function checkOffers(analysis:Analysis,language:'vi'|'en',signal:Ab
       continue
     }
     const description=[item.title,item.reason,item.offer,item.human].filter(Boolean).join(' ')
-    if(!await checkPrompt(item.prompt,description,language,signal))continue
-    accepted.push(item)
+    const verdict=await assess(item.prompt,description,language,signal)
+    if(verdict==='refused')continue
+    accepted.push({...item,ask:verdict==='ask'})
     receive?.([...accepted])
   }
   return {...analysis,suggestions:accepted}

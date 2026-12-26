@@ -38,6 +38,7 @@
 }
 .pa-bubble p strong { display: inline; font-weight: 610 }
 .pa-bubble p + p { margin-top: 5px }
+.pa-bubble .pa-ask { color: var(--sub); font-size: 14px }
 .pa-suggestion-actions { margin-top: 12px; display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
 .pa-suggestions .pa-why {
   display: flex; gap: 4px; align-items: center; color: var(--sub); background: none;
