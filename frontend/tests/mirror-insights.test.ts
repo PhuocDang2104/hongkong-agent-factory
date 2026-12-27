@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { canAutomate, sampleReport, summary, type Suggestion } from '../src/features/studio/mirror/analysis'
 import { field } from '../src/features/studio/mirror/labels'
@@ -16,11 +17,41 @@ describe('Proactive Assistant messages', () => {
     expect(canAutomate({ ...item, action: 'wait' })).toBe(false)
     expect(canAutomate({ ...item, prompt: '   ' })).toBe(false)
   })
+  // Acceptance contract from 4eb70c5. Keep separate from executable alternatives.
+  it('provides a spoken example per suggestion and drafts only for supported transfers', () => {
+    for (const vi of [true, false]) {
+      const { analysis, report } = sampleReview(vi)
+      expect(analysis.suggestions.map(item => item.evidence)).toEqual([['P1'], ['P2']])
+      const [chat, invoice] = analysis.suggestions
+      for (const item of analysis.suggestions) {
+        expect(canAutomate(item)).toBe(true)
+        const message = sampleMessage(item, report, vi)!
+        expect(item.prompt.length).toBeLessThan(messageLimit)
+        expect(item.prompt.match(/^(Bước|Step) \d\. /gm)).toHaveLength(6)
+        expect(item.prompt.match(/https:\/\/\w+\.example\//g)).toHaveLength(2)
+        expect([...message, item.reason, item.human, item.prompt].join(' ')).not.toMatch(/→|Mirror|Phần bạn làm|\bpaste\b|dán|before saving|trước khi lưu/i)
+      }
+      expect(chat.reason).toContain('Lan')
+      expect(chat.human).toContain('Lan')
+      expect(chat.prompt).toContain(vi ? 'Theo dõi tin nhắn mới' : 'Monitor new messages')
+      expect(invoice.reason).toContain('An Phát')
+      expect(invoice.prompt).toContain(vi ? 'tránh nhập trùng' : 'skip duplicates')
+      expect(invoice.prompt).toContain('Theo_doi_thanh_toan.xlsx')
+    }
+  })
   it('uses the full business briefs for direct and analyzed examples in both languages', async () => {
     for (const vi of [true, false]) {
       const { analysis, report } = sampleReview(vi)
       expect(analysis.suggestions.map(item => item.evidence)).toEqual([['P1'], ['P2']])
       const [chat, invoice] = analysis.suggestions
+      // Frozen independently from An Hoai Thai's b7ad2be. Never derive expectations from sampleReview.
+      expect([chat, invoice].map(item => createHash('sha256').update(item.prompt).digest('hex'))).toEqual(vi ? [
+        'f29db5436b5c11e7bdbeaa4ea101299a38edf6609882b0dfd489bca1bcb22578',
+        'be28c2a8bfa411bcd80da5b7a3d10de236e15ec6e64b1c8ad1a8e6aac923695e',
+      ] : [
+        'f5cad178ce09650dcdc5d0b1b448181e38c2b8a7d7e9d92c4a84adcbe59d2975',
+        '96a498920347a22c672508bd64a8b9908745592b53ddb400bd5cc5503287f81e',
+      ])
       for (const item of analysis.suggestions) {
         expect(canAutomate(item)).toBe(true)
         expect(item.prompt.length).toBeLessThan(messageLimit)

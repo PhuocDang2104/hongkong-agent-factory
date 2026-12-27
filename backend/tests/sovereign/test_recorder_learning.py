@@ -640,6 +640,9 @@ def test_pa_interview_keeps_query_and_recorder_separate(catalog, monkeypatch, as
     result = client.post(BASE + "chat", json={**base, "message": message, "view": view}).json()
     assert result["discovery"]["stage"] == "clarify" and result["proposal"] is None
     assert "Import CSV" not in result["discovery"]["choices"]
+    assert result["discovery"] == {"stage": "clarify", "choices": [], "brief": ""}
+    assert "id" not in result["assessment"] and "input" in result["assessment"]["blockers"]
+    assert result["reply"].strip()
     assert client.get(BASE + "context").json() == before
     for page in ("canvas", "agent", "workspace", "review"):
         assert client.post(BASE + "chat", json={**base, "view": {**view, "page": page}}).status_code == 422

@@ -91,6 +91,10 @@ test('Assistant opens the sample directly without analyzing or sending anything'
   const box = page.locator('#lr-message')
   for (const part of [/Zalo group/, /Tien_do_mua_sam.xlsx/, /Monitor new messages/, /Save the file automatically/, /column G/])
     await expect(box).toHaveValue(part)
+  await expect(box).toHaveValue(/Zalo group, https:\/\/zalo\.example\//)
+  await expect(box).toHaveValue(/Tien_do_mua_sam\.xlsx, https:\/\/excel\.example\//)
+  await expect(box).toHaveValue(/Step 1\. Monitor new messages/)
+  await expect(box).toHaveValue(/Step 6\. Save the file automatically/)
   await shot(page, 'proactive-prompt-en')
   await expect(page.locator('#lr-message')).not.toHaveValue(/paste/i)
   expect(calls.filter(url => /studio\/mirror|learn\/chat/.test(url))).toEqual([])
@@ -246,6 +250,11 @@ test('Pip volunteers concrete examples and fills only the selected draft', async
   await expect(brief).toBeFocused()
   for (const part of [/Hoa_don_thang_12.xlsx/, /Theo_doi_thanh_toan.xlsx/, /hạn trả từ cột F sang cột E/, /tránh nhập trùng/])
     await expect(brief).toHaveValue(part)
+  await expect(brief).toHaveValue(/Hoa_don_thang_12\.xlsx, https:\/\/excel\.example\//)
+  await expect(brief).toHaveValue(/Theo_doi_thanh_toan\.xlsx, https:\/\/excel\.example\//)
+  await expect(brief).toHaveValue(/Giữ số tiền ở cột D, không làm tròn hay đổi đơn vị/)
+  await expect(brief).toHaveValue(/Bước 6\. Tự lưu các dòng đủ thông tin/)
+  await expect(brief).not.toHaveValue(/dán|trước khi lưu|nhập tay|CSV/i)
   await shot(page, 'proactive-prompt-vi-320')
   await expect(brief).toHaveValue(/KHI CÓ VẤN ĐỀ/)
   await expect(page.locator('.pa-glide')).toHaveCount(1)
@@ -254,6 +263,8 @@ test('Pip volunteers concrete examples and fills only the selected draft', async
   await control(page, 'Xem yêu cầu').first().click()
   await expect(brief).toHaveValue(/Mua sắm IT[\s\S]*Tien_do_mua_sam.xlsx/)
   await expect(brief).toHaveValue(/Ghi tiến độ vào cột F và tên người phụ trách vào cột G/)
+  await expect(brief).toHaveValue(/Bước 6\. Tự lưu file/)
+  await expect(brief).not.toHaveValue(/dán|trước khi lưu|nhập tay|CSV/i)
   await expect(brief).toHaveValue(/KHI CÓ VẤN ĐỀ/)
   expect(calls).toEqual([])
 })
@@ -502,7 +513,12 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
   expect(tasks.length).toBeGreaterThan(0)
   await expect(inbox(page).getByRole('article')).toHaveCount(tasks.length, {timeout: 125000})
   await expect(control(page, 'Xem yêu cầu')).toHaveCount(tasks.length)
-  if (tasks[0].action !== 'extract') await expect(inbox(page).getByRole('article', {name: tasks[0].title})).toBeVisible()
+  for (const task of tasks) {
+    const example = task.action === 'extract' && task.evidence[0]
+    const title = example === 'P1' ? 'Cập nhật tiến độ mua sắm' :
+      example === 'P2' ? 'Nhập hóa đơn vào bảng thanh toán' : task.title
+    await expect(inbox(page).getByRole('article', { name: title, exact: true }).first()).toBeVisible()
+  }
   await shot(page, 'mirror-' + source + '-response')
   expect(data.source).toBe(source)
   const recommended = tasks[0]
