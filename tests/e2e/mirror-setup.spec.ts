@@ -85,6 +85,41 @@ test.describe('First visit', () => {
     await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible()
   })
 
+  test('Going back returns to the first screen and never leaves the guide', async ({ page }) => {
+    await signIn(page, 'vi')
+    await page.waitForURL(guide, { waitUntil: 'commit' })
+    const intro = 'Bạn cứ làm như mọi ngày, ATOMS học theo', heading = page.getByRole('heading', { level: 1 })
+    const back = page.getByRole('button', { name: 'Quay lại bước trước' })
+    await expect(heading).toHaveText(intro)
+    await expect(back).toHaveCount(0)
+    // Once with the button, once with the browser's own.
+    for (const leave of [() => back.press('Enter'), () => page.goBack()]) {
+      await page.getByRole('button', { name: 'Cài Mirror' }).press('Enter')
+      await expect(step(page)).toHaveText('Cài tiện ích Chrome')
+      await leave()
+      await expect(heading).toHaveText(intro)
+      await expect(heading).toBeFocused()
+      await expect(page).toHaveURL(guide)
+    }
+    await page.getByRole('button', { name: 'Cài Mirror' }).press('Enter')
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      expect(await fits(page)).toBe(true)
+      await expect(back).toBeVisible()
+      await shot(page, 'mirror-back-vi-' + width)
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await back.press('Enter')
+    // The sample and the way past the guide can be undone as well.
+    for (const [name, opened] of [['Xem thử với dữ liệu mẫu', /view=mirror&sample=1|mode=suggestions/], ['Bỏ qua, vào demo', /view=agents&intro=1/]] as const) {
+      await page.getByRole('link', { name }).press('Enter')
+      await page.waitForURL(opened, { waitUntil: 'commit' })
+      await page.goBack({ waitUntil: 'commit' })
+      await expect(page).toHaveURL(guide)
+      await expect(heading).toHaveText(intro)
+    }
+  })
+
   test('A phone goes straight to Factory and the guide asks for a computer', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
       userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' })
@@ -97,6 +132,38 @@ test.describe('First visit', () => {
       await expect(page.locator('.setup-step')).toHaveCount(0)
       expect(await fits(page)).toBe(true)
     } finally { await context.close() }
+  })
+})
+
+test.describe('With a simulated desktop module', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' })
+  test('An installed module moves the guide on once and is still known after going back', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { chrome: object; installed: boolean }
+      w.chrome ??= {}
+      Object.defineProperty(w.chrome, 'runtime', { configurable: true, value: { sendMessage(_: string, m: { op: string }, reply: (a: object) => void) {
+        // The extension only knows about the module right after looking for it.
+        reply({ version: '9.0.0', state: 'idle', steps: 0, connected: false, module: !w.installed ? 'missing' : m.op === 'module' ? 'ready' : 'unknown' })
+      } } })
+    })
+    await page.goto('/?view=mirror-setup&lang=en')
+    const back = page.getByRole('button', { name: 'Previous step' })
+    await page.getByRole('button', { name: 'Yes, add the module' }).click()
+    await page.locator('.copy-text button').click()
+    await expect(page.getByText('Waiting for the module')).toBeVisible()
+    await back.click()
+    await page.getByRole('button', { name: 'Yes, add the module' }).click()
+    await page.evaluate(() => { (window as unknown as { installed: boolean }).installed = true })
+    await expect(step(page)).toHaveText('Start your first session', { timeout: 15000 })
+    await page.waitForTimeout(3500)
+    await expect(page.locator('.setup-progress [data-state=done]')).toHaveCount(2)
+    await back.click()
+    await expect(step(page)).toHaveText('The desktop module is installed')
+    await page.waitForTimeout(3500)
+    await expect(step(page)).toHaveText('The desktop module is installed')
+    await shot(page, 'mirror-back-module-installed')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(step(page)).toHaveText('Start your first session')
   })
 })
 
@@ -144,6 +211,40 @@ test.describe('With the published extension', () => {
   test.afterEach(async () => {
     await context.close()
     rmSync(folder, { recursive: true, force: true })
+  })
+
+  test('Every choice can be changed before the first session starts', async () => {
+    const setup = await context.newPage()
+    await setup.goto('/?view=mirror-setup&lang=en')
+    const back = setup.getByRole('button', { name: 'Previous step' }), question = 'Do you use Excel, Word or Zalo on this computer?'
+    await expect(step(setup)).toHaveText(question)
+    // A finished step says so and waits for the person instead of jumping ahead again.
+    await back.click()
+    await expect(step(setup)).toHaveText('The Chrome extension is installed')
+    await setup.waitForTimeout(3500)
+    await expect(step(setup)).toHaveText('The Chrome extension is installed')
+    await shot(setup, 'mirror-back-installed')
+    await back.click()
+    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Work as usual and let ATOMS learn it')
+    await setup.getByRole('button', { name: 'Set up Mirror' }).click()
+    await expect(step(setup)).toHaveText(question)
+    // Yes, then no.
+    await setup.getByRole('button', { name: 'Yes, add the module' }).click()
+    await expect(step(setup)).toHaveText('Add the desktop module')
+    await shot(setup, 'mirror-back-module')
+    await back.click()
+    await expect(step(setup)).toHaveText(question)
+    await setup.getByRole('button', { name: 'No, skip this' }).click()
+    await expect(step(setup)).toHaveText('Start your first session')
+    await setup.getByRole('radio', { name: '1 hour' }).check({ force: true })
+    await shot(setup, 'mirror-back-start')
+    await back.click()
+    await expect(step(setup)).toHaveText(question)
+    await setup.goForward()
+    await expect(step(setup)).toHaveText('Start your first session')
+    await expect(setup.getByRole('radio', { name: '1 hour' })).toBeChecked()
+    await setup.goBack()
+    await expect(step(setup)).toHaveText(question)
   })
 
   test('Records only after consent, finds repeated work and deletes it', async () => {

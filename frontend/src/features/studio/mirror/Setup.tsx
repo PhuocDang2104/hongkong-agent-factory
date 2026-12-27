@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronDown, Copy, Download, Eye, Hand, MonitorDown, Pause, Play, Puzzle, Square, Timer, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, Eye, Hand, MonitorDown, Pause, Play, Puzzle, Square, Timer, Trash2 } from 'lucide-react'
 import { product, symbol } from '../Brand'
 import { signedIn } from '../DemoAccount'
 import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
 import { ask, files, latest, outdated, type Report, type Status } from './bridge'
 import { capital, place, step } from './labels'
+import { onward, useSteps, type Installed } from './steps'
 import { desktopChrome, finishWelcome } from './visit'
 import './setup.css'
 
@@ -58,7 +59,7 @@ function Intro({ begin }: { begin: () => void }) {
   const { language, t } = useLanguage()
   return (
     <section className="intro">
-      <h1>{t('Bạn cứ làm như mọi ngày, ATOMS học theo', 'Work as usual and let ATOMS learn it')}</h1>
+      <h1 tabIndex={-1}>{t('Bạn cứ làm như mọi ngày, ATOMS học theo', 'Work as usual and let ATOMS learn it')}</h1>
       <p className="setup-lead">{t('Mirror để ý những bước bạn lặp lại. Khi bạn bấm phân tích, Pip gợi ý việc nên giao cho agent và viết sẵn prompt.',
         'Mirror notices the steps you repeat. When you ask for an analysis, Pip suggests what to hand over and writes the prompt.')}</p>
       <ol className="story" aria-label={t('Ví dụ minh họa', 'Example')}>
@@ -110,8 +111,11 @@ function Progress({ now, skipped, again }: { now: number; skipped: boolean; agai
   )
 }
 
-function Panel({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
-  return <section className="setup-step"><h1 tabIndex={-1}>{title}</h1><p className="setup-lead">{lead}</p>{children}</section>
+function Panel({ title, lead, back, children }: { title: string; lead: string; back: () => void; children: ReactNode }) {
+  const { t } = useLanguage()
+  return <section className="setup-step">
+    <button type="button" className="setup-back" onClick={back}><ArrowLeft aria-hidden />{t('Quay lại bước trước', 'Previous step')}</button>
+    <h1 tabIndex={-1}>{title}</h1><p className="setup-lead">{lead}</p>{children}</section>
 }
 
 function InstallExtension({ update }: { update?: boolean }) {
@@ -150,13 +154,6 @@ function InstallDesktop({ status, started, begin, skip }: {
   status: Status; started: boolean; begin: () => void; skip: () => void
 }) {
   const { t } = useLanguage()
-  const [wanted, want] = useState(started)
-  if (!wanted) return (
-    <div className="setup-actions">
-      <button type="button" className="setup-main" onClick={() => want(true)}>{t('Có, thêm module', 'Yes, add the module')}</button>
-      <button type="button" onClick={skip}>{t('Không, bỏ qua', 'No, skip this')}</button>
-    </div>
-  )
   return (
     <>
       {mac && <ol>
@@ -192,9 +189,8 @@ function InstallDesktop({ status, started, begin, skip }: {
   )
 }
 
-function Start({ start, busy }: { start: (hours: number) => void; busy: boolean }) {
+function Start({ hours, setHours, start, busy }: { hours: number; setHours: (hours: number) => void; start: () => void; busy: boolean }) {
   const { t } = useLanguage()
-  const [hours, setHours] = useState(8)
   return (
     <>
       <div className="setup-scope">
@@ -229,7 +225,7 @@ function Start({ start, busy }: { start: (hours: number) => void; busy: boolean 
           <span>{h} {t('giờ', h === 1 ? 'hour' : 'hours')}</span>
         </label>)}
       </fieldset>
-      <button type="button" className="setup-main" disabled={busy} onClick={() => start(hours)}>
+      <button type="button" className="setup-main" disabled={busy} onClick={start}>
         <Play aria-hidden />{t('Đồng ý và bắt đầu ghi', 'Agree and start recording')}
       </button>
     </>
@@ -347,20 +343,34 @@ function Page() {
   const { language, t } = useLanguage()
   const supported = desktopChrome()
   const [status, setStatus] = useState<Status | null>()
-  const [desktop, setDesktop] = useState<'ask' | 'waiting' | 'skipped'>('ask')
-  const [begun, begin] = useState(!welcome && !fromSettings)
+  const { at, go, back, here } = useSteps(welcome || fromSettings ? 'intro' : 'extension')
+  // Kept here so that going back and forth does not lose them.
+  const [installing, setInstalling] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [hours, setHours] = useState(8)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const misses = useRef(0)
+  const had = useRef<Installed>({ extension: false, module: false })
   const accept = useCallback((next: Status | null) => {
     // A single unanswered message is not a removed extension.
     if (!next && ++misses.current < 3) return setStatus(old => old ?? null)
+    const waited = misses.current > 0, was = had.current
     if (next) misses.current = 0
+    // The extension forgets the module while it sleeps. That is not a removed module.
+    const has = { extension: !!next, module: next?.module === 'ready' || (next?.module === 'unknown' && was.module) }
+    had.current = has
+    setReady(has.module)
+    const to = onward(here(), was, has)
+    // What was already installed when the page opened is not a step the person took.
+    if (to) go(to, !waited)
     setStatus(next)
-  }, [])
+  }, [here, go])
   const state = status?.state
   const live = state === 'running' || state === 'paused'
-  const waiting = desktop === 'waiting' && status?.module !== 'ready'
+  // Without the extension there is nothing to choose after the first step.
+  const stop = !status && at !== 'intro' ? 'extension' : at
+  const waiting = installing && stop === 'install' && !ready
 
   useEffect(() => {
     if (!supported) return
@@ -401,12 +411,10 @@ function Page() {
 
   const backToSettings = fromSettings || welcome || live || signedIn()
   const leave = localizedPath(backToSettings ? '/?view=settings' : '/', language)
-  const ready = status?.module === 'ready'
-  const now = !status ? 1 : !ready && desktop !== 'skipped' ? 2 : 3
-  const intro = !status && !begun
-  const screen = !supported ? 'other' : status && status.state !== 'idle' ? 'session' : intro ? 'intro' : 'step' + now
+  const now = stop === 'start' ? 3 : stop === 'extension' ? 1 : 2
+  const screen = !supported ? 'other' : status && status.state !== 'idle' ? 'session' : stop
   // The first sign-in opens this page by itself, so leaving must be as easy as installing.
-  const skippable = welcome && (screen === 'intro' || screen.startsWith('step'))
+  const skippable = welcome && screen !== 'other' && screen !== 'session'
   const main = useRef<HTMLElement>(null), shown = useRef(screen)
   // The page often moves on by itself. Bring keyboard and screen-reader users to the new heading.
   useEffect(() => {
@@ -438,24 +446,38 @@ function Page() {
               'Mirror needs Google Chrome on a computer. Open this page in Chrome on a Mac or Windows PC.')}</p>
             <CopyText text={location.origin + '/?view=mirror-setup'} />
           </div>
-          : intro ? <Intro begin={() => begin(true)} />
+          : stop === 'intro' ? <Intro begin={() => go(status ? 'module' : 'extension')} />
           : <>
-            <Progress now={now} skipped={!ready} again={() => setDesktop('ask')} />
-            {now === 1 && <Panel title={t('Cài tiện ích Chrome', 'Install the Chrome extension')}
+            <Progress now={now} skipped={!ready} again={() => back(stop)} />
+            {stop === 'extension' && !status && <Panel back={() => back(stop)} title={t('Cài tiện ích Chrome', 'Install the Chrome extension')}
               lead={t('Khoảng một phút, ba thao tác. Cài xong trang tự sang bước sau.', 'About a minute, three actions. This page moves on when it is installed.')}>
               <InstallExtension />
               <p role="status" className="waiting">{status === undefined ? t('Đang kiểm tra tiện ích.', 'Checking for the extension.')
                 : t('Đang chờ tiện ích.', 'Waiting for the extension.')}</p>
             </Panel>}
-            {now === 2 && status && <Panel title={t('Bạn có dùng Excel, Word hay Zalo trên máy không?', 'Do you use Excel, Word or Zalo on this computer?')}
+            {stop === 'extension' && status && <Panel back={() => back(stop)} title={t('Đã cài tiện ích Chrome', 'The Chrome extension is installed')}
+              lead={t('Bạn không cần làm gì thêm ở bước này.', 'Nothing more to do in this step.')}>
+              <button type="button" className="setup-main" onClick={() => go('module')}>{t('Tiếp tục', 'Continue')}<ArrowRight aria-hidden /></button>
+            </Panel>}
+            {now === 2 && ready && <Panel back={() => back(stop)} title={t('Đã cài module máy tính', 'The desktop module is installed')}
+              lead={t('Mirror sẽ biết bạn dùng ứng dụng nào và trong bao lâu, chỉ trong ca bạn bật.', 'Mirror will know which apps you use and for how long, only during a session.')}>
+              <button type="button" className="setup-main" onClick={() => go('start')}>{t('Tiếp tục', 'Continue')}<ArrowRight aria-hidden /></button>
+            </Panel>}
+            {stop === 'module' && !ready && <Panel back={() => back(stop)} title={t('Bạn có dùng Excel, Word hay Zalo trên máy không?', 'Do you use Excel, Word or Zalo on this computer?')}
               lead={t('Tiện ích chỉ thấy trang web. Module này cho Mirror biết bạn dùng ứng dụng nào và trong bao lâu, chỉ trong ca bạn bật.',
                 'The extension only sees web pages. This module tells Mirror which apps you use and for how long, only during a session.')}>
-              <InstallDesktop status={status} started={desktop === 'waiting'}
-                begin={() => setDesktop('waiting')} skip={() => setDesktop('skipped')} />
+              <div className="setup-actions">
+                <button type="button" className="setup-main" onClick={() => go('install')}>{t('Có, thêm module', 'Yes, add the module')}</button>
+                <button type="button" onClick={() => go('start')}>{t('Không, bỏ qua', 'No, skip this')}</button>
+              </div>
             </Panel>}
-            {now === 3 && <Panel title={t('Bật ca đầu tiên', 'Start your first session')}
+            {stop === 'install' && status && !ready && <Panel back={() => back(stop)} title={t('Thêm module cho máy tính', 'Add the desktop module')}
+              lead={t('Cài xong trang tự sang bước sau.', 'This page moves on when it is installed.')}>
+              <InstallDesktop status={status} started={installing} begin={() => setInstalling(true)} skip={() => go('start')} />
+            </Panel>}
+            {stop === 'start' && <Panel back={() => back(stop)} title={t('Bật ca đầu tiên', 'Start your first session')}
               lead={t('Chọn thời gian rồi làm việc như thường. Bạn dừng lúc nào cũng được.', 'Choose how long, then work as usual. You can stop at any time.')}>
-              <Start start={hours => void act('start', hours)} busy={busy} />
+              <Start hours={hours} setHours={setHours} start={() => void act('start', hours)} busy={busy} />
             </Panel>}
           </>}
         {failed && <p role="alert" className="hint">{t('Tiện ích chưa trả lời. Hãy thử lại.', 'The extension did not answer. Try again.')}</p>}

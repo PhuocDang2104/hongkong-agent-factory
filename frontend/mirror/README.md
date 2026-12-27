@@ -7,7 +7,7 @@ Mirror giúp ATOMS nhận ra việc một người lặp lại hằng ngày đ�
 | Tiện ích Chrome | `/mirror/ATOMS-Mirror-Chrome.zip` | Loại thao tác, loại trang, loại trường, link, tên file, sheet và cột trong Chrome |
 | Module cho máy tính, không bắt buộc | `/mirror/mac.sh` hoặc `/mirror/ATOMS-Mirror-Windows.cmd` | Loại ứng dụng đang ở phía trước |
 
-Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có dải gợi ý bỏ qua với nút **Bỏ qua, vào demo** ở mọi bước. Mở lại trang này trong **Cài đặt**, mục **Hướng dẫn cài Mirror**. Lần đầu có một màn ví dụ, sau đó mỗi màn hình chỉ có một việc: cài tiện ích, chọn có thêm module hay không, bật ca. Khi ca đang chạy, trang có ba bước dẫn tới gợi ý đầu tiên và tự đánh dấu theo dữ liệu của ca. Mở lại từ **Cài đặt › Workspace › Mirror**. Tab **Mirror** trong Factory (`/?view=mirror`) hiển thị dữ liệu của ca và cho phép yêu cầu AI phân tích.
+Trang hướng dẫn là [`/?view=mirror-setup`](../src/features/studio/mirror/Setup.tsx). Lần đăng nhập đầu tiên trong Chrome trên máy tính mở trang này một lần, có dải gợi ý bỏ qua với nút **Bỏ qua, vào demo** ở mọi bước. Mở lại trang này trong **Cài đặt**, mục **Hướng dẫn cài Mirror**. Lần đầu có một màn ví dụ, sau đó mỗi màn hình chỉ có một việc: cài tiện ích, chọn có thêm module hay không, bật ca. Mỗi bước có nút **Quay lại bước trước**, nút Back của trình duyệt cũng lùi từng bước. Khi ca đang chạy, trang có ba bước dẫn tới gợi ý đầu tiên và tự đánh dấu theo dữ liệu của ca. Mở lại từ **Cài đặt › Workspace › Mirror**. Tab **Mirror** trong Factory (`/?view=mirror`) hiển thị dữ liệu của ca và cho phép yêu cầu AI phân tích.
 
 ## Dữ liệu
 
