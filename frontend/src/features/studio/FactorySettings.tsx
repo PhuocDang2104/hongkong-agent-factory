@@ -1,5 +1,5 @@
 import {
-  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Puzzle, Waves,
+  BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Navigation, Puzzle, Waves,
 } from 'lucide-react'
 import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
@@ -17,13 +17,14 @@ type Props = {
   animate: (enabled: boolean) => void
   quality: Quality
   setQuality: (quality: Quality) => void
+  startTour?: () => void
 }
 
 function Credit({ href, children }: { href: string; children: string }) {
   return privateWorkspace ? children : <a href={href} target="_blank" rel="noreferrer">{children}</a>
 }
 
-export function FactorySettings({ evening, night, motion, animate, quality, setQuality }: Props) {
+export function FactorySettings({ evening, night, motion, animate, quality, setQuality, startTour }: Props) {
   const { language, t } = useLanguage()
   const loggedIn = signedIn()
   const member = staff[employeeSession() ?? 'procurement']
@@ -103,14 +104,22 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
           <section>
             <h3>{t('Trợ giúp và thông tin', 'Help & information')}</h3>
             <div className="settings-group">
+              {startTour && <div className="settings-row">
+                <Navigation aria-hidden />
+                <div>
+                  {t('Xem lại hướng dẫn', 'Replay the tour')}
+                  <small>{t('Chỉ từng nút cần bấm để giao việc và chạy agent', 'Points to each button you need to hand over a task and run an agent')}</small>
+                </div>
+                <button className="settings-account" onClick={startTour}>{t('Mở', 'Open')}</button>
+              </div>}
               <details>
                 <summary className="settings-row">
                   <BookOpen aria-hidden /><span>{t('Hướng dẫn sử dụng', 'Getting started')}</span><ChevronDown aria-hidden />
                 </summary>
                 <div className="settings-copy">
                   <p>{t(
-                    'Mô tả việc cần làm trong Query. Chọn Chạy trên Canvas để xem kết quả trong Hoạt động. Mở Cài đặt agent để đặt lịch.',
-                    'Describe your task in Query. Select Run on Canvas to record a result in Activity. Open Agent settings to schedule runs.',
+                    'Mở Trợ lý và viết việc bạn muốn giao cho Pip. Xem lại các bước trên Canvas rồi bấm Chạy, kết quả nằm trong Hoạt động. Mở Cài đặt agent để đặt lịch.',
+                    'Open Assistant and tell Pip about the task. Check the steps on Canvas, then press Run to see results in Activity. Open Agent settings to set a schedule.',
                   )}</p>
                   <p>{t(
                     'Trong Agentic Factory, kéo để di chuyển hoặc giữ Shift và kéo để xoay góc nhìn. Ở chế độ tòa nhà, kéo dọc để bay, kéo bằng chuột phải để di chuyển hoặc dùng WASD và Q/E. Cuộn để thu phóng. Nhấn Home để trở về góc nhìn ban đầu.',

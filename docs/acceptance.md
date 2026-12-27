@@ -2722,3 +2722,17 @@ The README links to the Supplier Status Tracker recording while public access is
 The verified cloud host ran 60 backend checks for Recorder, voice and publication and 42 frontend tests for Mirror, supplier workflows and Pip. TypeScript and targeted lint passed. A document pass checked 16 PDFs, replaced 11 launch links in the product brief with the video and preserved the text on all 21 pages. OCR screened 192 existing raster files. The URL guard checks the current tracked tree against the private deployment map. Git history, older branches and prior CI summaries remain private and outside this check.
 
 The checked tree at `5dfa692` contained 1,270 tracked paths and no configured host or deployment IP matches. Both controls in a temporary positive test were detected. A nested QA checkout initially stopped the rollout before the build. Removing the nested Git metadata restored the clean checkout check. The retry passed, including the cloud smoke tests. Both HTTPS origins returned the expected Mirror and Recorder permissions. The English desktop and Vietnamese mobile landing pages passed keyboard focus and viewport checks. Production and the separate test site accepted the same image revision.
+
+## 2026-12-28 · Guided tour for the first visit
+
+Someone arriving in Factory for the first time is led through five stops. Each stop lights the real control, dims the rest of the page and explains it in one or two sentences: Assistant, the message box, Proactive Suggestions, Run on a sample agent, and Agents. The lit control keeps working. The tour can be skipped at any stop, with the button or Escape, and reopened from **Settings → Replay the tour**. The browser remembers it as seen once it is skipped or finished.
+
+- It starts only on an arrival from sign-in, the landing page or the Mirror guide (`intro=1`). Direct links to Canvas, Assistant, Mirror and Recorder are never interrupted.
+- It waits for the loading screen and the flight into the 3D office. A computer without a graphics card needs about 31 seconds to land, so the tour stops waiting after 15.
+- The help text in Settings now uses the names on screen: Assistant, Pip, Canvas, Run, Activity and Agent settings.
+
+Checked on `phuoc-web-vm` with the compiled pages from this branch in front of the live API, using the demo account. TypeScript, ESLint and 422 Vitest tests passed. [Five Chromium scenarios](../tests/e2e/factory-tour.spec.ts) passed: the full path with Back and the final jump to the message box, Skip, Escape and replay with keyboard focus kept on the card and the lit control, every stop at 390 and 320 pixels in the dark theme without motion in both languages, and the 3D arrival. Two first-visit Mirror scenarios and three loading screen scenarios still pass.
+
+The scenarios fail as expected when the shade lets clicks through, Escape reaches the page, Tab leaves the tour, or the 3D flight is ignored. The first run also caught a real fault: the card was hidden when it asked for focus, so keyboard users started outside the tour.
+
+Pressing the lit Run button was not exercised, because it would record a run in the shared demo account. The two Settings and motion scenarios tried in `workspace-nav.spec.ts` look for the older Query box and also fail on the live version without this change.
