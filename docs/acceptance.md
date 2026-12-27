@@ -1,5 +1,18 @@
 # Nghiệm thu ATOMS
 
+## Kiểm tra nghiệp vụ Mirror và quyền Browser Use trong phiên · 27/12/2026
+
+[Bảng tiêu chí, lịch sử thay đổi test và mức hoàn thiện](browser-use-review-2026-12-27.md). Nhánh local `codex/browser-session-consent` từ bản khôi phục `0bf98a4`. Nguồn ứng dụng tại `f819cba` gồm `ebd1b4e` tách kiểm tra đề gốc và phương án thủ công, `d45a504` cấp quyền trong phiên và `f819cba` đưa nhãn nhóm ô qua bước kiểm tra.
+
+- VM `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật cụm `vnpt-factory-test` trên 127.0.0.1 cổng 8104. Sáu dịch vụ khỏe. ID và thời điểm khởi động của các container ngoài cụm được đối chiếu trước và sau. Không đẩy nhánh lên GitHub hoặc thay production.
+- Cùng tệp kiểm tra từ `4eb70c5` trên mã Studio của Thái, trước khi rút gọn, sau khi rút gọn và khôi phục cho kết quả 7/7, 7/7, 5/7 và 7/7. Test đi kèm `f945b92` đạt 7/7 vì đã đổi nghĩa tiêu chí. Đã thêm lại bài gốc, đối chiếu bốn mã băm prompt, kiểm tra tích hợp đề đầy đủ và giữ cả hai nhánh thủ công có thể tạo được.
+- Bản triển khai lấy mã từ bản vá SHA-256 `66172839295b1e9b10e0762604826d5474385cb15ab56db671b3726c24629415` trên `b732c3e5f3ffdb3fc924e9bb44b8dea724231e15`. Frontend cùng mã với bản test 413 Vitest đạt, TypeScript và ESLint đạt. Build web thêm hai địa chỉ loopback dành cho QA. Backend cuối dùng lại image phụ thuộc đã build và so khớp 210 tệp package của mỗi image với nguồn. Ruff và 510 bài pytest Recorder, unit, contract đạt. ZIP 2.1.0 gồm 11 tệp đúng nguồn, SHA-256 `77a61272ce33361933b1ce8e11c53318d1bf5cc989e54176733e261cb8fc61cd`.
+- Không cấp quyền cho toàn bộ tài khoản. Cho phép dùng lại cùng tác vụ trong phiên đã chọn. Việc chạy lại vẫn do người dùng khởi động. Đã kiểm tra chặn tin nhắn khởi động giả, dòng trùng, nguồn thay đổi, hủy phiên, thu hồi quyền, tải lại tab và đổi hồ sơ. Kiểm tra Chrome tiếng Việt, tiếng Anh, bàn phím, màn hình nhỏ và tùy chọn giảm chuyển động. Quyền chỉ nằm trong bộ nhớ phiên của tiện ích.
+- Giữ cả bằng chứng các lần trượt. Mã tra cứu mới từng gặp `missing`, từ bị hạn chế trong tên hiển thị từng khiến Factory trả `clarify`, dòng nhập hóa đơn từng bị trả `ambiguous` khi thiếu ngữ cảnh nhóm. Đều giữ nguyên kỳ vọng về dữ liệu đích, có bổ sung kiểm tra chặt hơn.
+- Thử cả khách và đăng nhập trên hai prompt Mirror đã khôi phục. Pip nêu giới hạn chạy nền và chỉ gửi đề xuất thay thế sau khi người dùng chọn rõ ràng. Các bài gốc chọn nhánh duyệt thủ công làm đối chứng. Hai lượt HD-102 và HD-305 điền đúng A, C, D, E vào biểu mẫu trống và giữ nguyên ghi chú. Tác vụ tiến độ cập nhật F và G của Máy in. Ba bài khác tách riêng kiểm tra cấp quyền trong phiên cho agent, thao tác trực tiếp và REST trên trang HTTPS mô phỏng.
+- Có thể chạy hai phương án có người khởi động trên trang mẫu. Chưa có tác vụ nào trong hai đề gốc được chứng minh tự động trọn ca. Không kết nối tài khoản Zalo hoặc Microsoft thật. Kết quả đọc lại DOM không xác nhận lưu workbook.
+- Xem `evidence/workspace-public/66172839295b1e9b10e0762604826d5474385cb15ab56db671b3726c24629415/` trên VM, gồm `original-d`, `invoices-d`, `progress-d`, `session-d`, `group-check.log` và `health.txt`. Bảng rà soát ghi cả các lần trượt và bản vá tương ứng. Không chạy toàn bộ E2E của monorepo.
+
 ## Khôi phục đề bài Mirror và đo khả năng thực thi trên 8104 · 27/12/2026
 
 Nhánh `codex/mirror-original-briefs` từ `af277c9`. Đã so sánh nguyên hàm `samplePrompt` của `b7ad2be` trên VM, gồm hai ngôn ngữ. Nội dung giống từng byte. Bản tiếng Việt dài 1.252 và 1.337 ký tự. Cả bản khách và bản đăng nhập đều dùng nguyên yêu cầu. Bài kiểm tra so sánh SHA-256 từ bản gốc với nội dung trong trình soạn thảo, yêu cầu gửi đi và đầu vào kiểm tra gợi ý.
