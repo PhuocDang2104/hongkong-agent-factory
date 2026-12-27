@@ -89,8 +89,12 @@ test('Assistant opens the sample directly without analyzing or sending anything'
   await expect(inbox(page).locator('.pa-evidence:visible')).toHaveCount(0)
   await control(page, 'Review prompt').first().click()
   const box = page.locator('#lr-message')
-  for (const part of [/Zalo group/, /Tien_do_mua_sam.xlsx/, /manually enter/, /CSV export/, /Owner/])
+  for (const part of [/Zalo group/, /Tien_do_mua_sam.xlsx/, /Monitor new messages/, /Save the file automatically/, /column G/])
     await expect(box).toHaveValue(part)
+  await expect(box).toHaveValue(/Zalo group, https:\/\/zalo\.example\//)
+  await expect(box).toHaveValue(/Tien_do_mua_sam\.xlsx, https:\/\/excel\.example\//)
+  await expect(box).toHaveValue(/Step 1\. Monitor new messages/)
+  await expect(box).toHaveValue(/Step 6\. Save the file automatically/)
   await shot(page, 'proactive-prompt-en')
   await expect(page.locator('#lr-message')).not.toHaveValue(/paste/i)
   expect(calls.filter(url => /studio\/mirror|learn\/chat/.test(url))).toEqual([])
@@ -244,17 +248,24 @@ test('Pip volunteers concrete examples and fills only the selected draft', async
   await control(page, 'Xem yêu cầu').nth(1).click()
   const brief = page.locator('#lr-message')
   await expect(brief).toBeFocused()
-  for (const part of [/Hoa_don_thang_12.xlsx/, /Theo_doi_thanh_toan.xlsx/, /Hạn trả/, /Trích nguyên văn/])
+  for (const part of [/Hoa_don_thang_12.xlsx/, /Theo_doi_thanh_toan.xlsx/, /hạn trả từ cột F sang cột E/, /tránh nhập trùng/])
     await expect(brief).toHaveValue(part)
+  await expect(brief).toHaveValue(/Hoa_don_thang_12\.xlsx, https:\/\/excel\.example\//)
+  await expect(brief).toHaveValue(/Theo_doi_thanh_toan\.xlsx, https:\/\/excel\.example\//)
+  await expect(brief).toHaveValue(/Giữ số tiền ở cột D, không làm tròn hay đổi đơn vị/)
+  await expect(brief).toHaveValue(/Bước 6\. Tự lưu các dòng đủ thông tin/)
+  await expect(brief).not.toHaveValue(/dán|trước khi lưu|nhập tay|CSV/i)
   await shot(page, 'proactive-prompt-vi-320')
-  await expect(brief).toHaveValue(/dán và kiểm tra/)
+  await expect(brief).toHaveValue(/KHI CÓ VẤN ĐỀ/)
   await expect(page.locator('.pa-glide')).toHaveCount(1)
   expect(await page.locator('.pa-glide').evaluate(el => el.getAnimations().length)).toBe(0)
   await control(page, 'Gợi ý chủ động').click()
   await control(page, 'Xem yêu cầu').first().click()
-  await expect(brief).toHaveValue(/Mua sắm IT.*Tien_do_mua_sam.xlsx/)
-  await expect(brief).toHaveValue(/Tiến độ, Người phụ trách/)
-  await expect(brief).toHaveValue(/dán và kiểm tra/)
+  await expect(brief).toHaveValue(/Mua sắm IT[\s\S]*Tien_do_mua_sam.xlsx/)
+  await expect(brief).toHaveValue(/Ghi tiến độ vào cột F và tên người phụ trách vào cột G/)
+  await expect(brief).toHaveValue(/Bước 6\. Tự lưu file/)
+  await expect(brief).not.toHaveValue(/dán|trước khi lưu|nhập tay|CSV/i)
+  await expect(brief).toHaveValue(/KHI CÓ VẤN ĐỀ/)
   expect(calls).toEqual([])
 })
 
@@ -484,6 +495,12 @@ test('Mirror words the same tasks differently after each reload @integration', a
 test('Mirror sample reaches the authenticated Studio API @integration', async ({ page }) => {
   const source = process.env.MIRROR_CHECK
   test.skip(source !== 'rules' && source !== 'ai')
+  page.on('response', async res => {
+    if (res.url().endsWith('/learn/recommendation')) {
+      const verdict = await res.json().catch(() => ({}))
+      console.log('Mirror verification', res.status(), verdict.reason || verdict.detail || verdict.supported)
+    }
+  })
   await signIn(page)
   await page.goto('/?view=mirror&lang=vi')
   await button(page, 'Xem dữ liệu mẫu').click()
@@ -496,7 +513,12 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
   expect(tasks.length).toBeGreaterThan(0)
   await expect(inbox(page).getByRole('article')).toHaveCount(tasks.length, {timeout: 125000})
   await expect(control(page, 'Xem yêu cầu')).toHaveCount(tasks.length)
-  if (tasks[0].action !== 'extract') await expect(inbox(page).getByRole('article', {name: tasks[0].title})).toBeVisible()
+  for (const task of tasks) {
+    const example = task.action === 'extract' && task.evidence[0]
+    const title = example === 'P1' ? 'Cập nhật tiến độ mua sắm' :
+      example === 'P2' ? 'Nhập hóa đơn vào bảng thanh toán' : task.title
+    await expect(inbox(page).getByRole('article', { name: title, exact: true }).first()).toBeVisible()
+  }
   await shot(page, 'mirror-' + source + '-response')
   expect(data.source).toBe(source)
   const recommended = tasks[0]
@@ -504,9 +526,31 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
   const brief = page.locator('.sol-compose textarea')
   if (recommended.action === 'extract' && ['P1', 'P2'].includes(recommended.evidence[0])) {
     await expect(brief).toHaveValue(recommended.evidence[0] === 'P1'
-      ? /Tien_do_mua_sam\.xlsx/ : /Hoa_don_thang_12\.xlsx.*Theo_doi_thanh_toan\.xlsx/)
+      ? /Tien_do_mua_sam\.xlsx/ : /Hoa_don_thang_12\.xlsx[\s\S]*Theo_doi_thanh_toan\.xlsx/)
   } else await expect(brief).toHaveValue(recommended.prompt)
   await shot(page, 'mirror-' + source + '-brief')
   await expect(brief).toBeFocused()
   await expect(page.locator('.sol-turn')).toHaveCount(0)
+})
+
+test('Invoice practice sheets are separate, usable and start without agent edits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?view=recorder&demo=incoming&lang=vi')
+  await expect(page.locator('.br-cells')).toContainText('An Phát')
+  const choose = page.getByRole('combobox', { name: 'Hóa đơn hiện tại' })
+  await choose.focus()
+  await choose.press('ArrowDown')
+  await expect(page.locator('.br-cells')).toContainText('Minh Long')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await shot(page, 'incoming-mobile')
+  await page.goto('/?view=recorder&demo=pending&lang=en')
+  const vendor = page.getByRole('textbox', { name: 'C · Supplier' })
+  await expect(vendor).toHaveValue('')
+  await vendor.fill('Example')
+  await vendor.press('Tab')
+  await expect(page.getByRole('textbox', { name: 'D · Amount' })).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await shot(page, 'pending-mobile')
+  await page.reload()
+  await expect(vendor).toHaveValue('')
 })

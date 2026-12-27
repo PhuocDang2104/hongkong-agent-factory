@@ -106,6 +106,7 @@ class Decision(Strict):
 
 class Observation(Strict):
     pane: Literal["source", "target"]
+    group: str = Field(default="", max_length=80)
     excerpts: list[str] = Field(max_length=24)
     fields: list[Control] = Field(max_length=64)
     controls: list[Label] = Field(max_length=24)
@@ -114,6 +115,7 @@ class Observation(Strict):
 
     @model_validator(mode="after")
     def sanitized(self):
+        ensure(not self.group or (self.pane == "target" and self.fields and usable(self.group, 80)), "UNSAFE_GROUP")
         ensure(all(usable(text) for text in self.controls), "UNSAFE_CONTROLS")
         ensure(all(text and safe(text, 400) for text in self.excerpts), "UNSAFE_DATA")
         ensure(all(usable(f.label) for f in self.fields), "UNSAFE_FIELDS")
@@ -142,6 +144,7 @@ class RunEvent(Strict):
     run: Key
     seq: int = Field(ge=0, le=50)
     action: Literal["observe", "approve", "complete", "cancel", "fail"]
+    authorization: Literal["", "session", "manual"] = ""
     view: Observation | None = None
     done: int = Field(default=0, ge=0, le=40)
     reason: Literal["", "stale", "expired", "restricted", "unsupported", "interrupted", "changed", "lost", "ambiguous"] = ""
@@ -149,6 +152,7 @@ class RunEvent(Strict):
     @model_validator(mode="after")
     def validate_action(self):
         ensure((self.action == "observe") == bool(self.view), "BAD_OBSERVATION")
+        ensure(not self.authorization or self.action == "approve", "BAD_AUTHORIZATION")
         ensure(not self.done or self.action in {"complete", "fail"}, "BAD_COUNT")
         return self
 
@@ -234,6 +238,25 @@ def match_row(plan: Blueprint, rows, evidence: str, lookup=""):
     ensure(matches, "MISSING_ROW")
     ensure(len(matches) == 1, "AMBIGUOUS_ROW")
     return matches[0]
+
+
+def current_goal(plan: Blueprint, rows, goal: str, lookup: str):
+    """Bind an explicit rerun input for the observer only. Never rewrite the saved task.
+
+    A single ID in the original request can conflict with the new row. Don't replace
+    bare numbers, substrings, repeated literals or the user's other instructions.
+    The caller must first resolve the new lookup against the pinned source.
+    """
+    if not lookup or not plan.match or plan.read_tab:
+        return goal
+    keys = {str(r[plan.match]).strip() for r in rows if r.get(plan.match) is not None}
+    original = [k for k in keys if k and contains(goal, k)]
+    if len(original) != 1 or original[0].isnumeric() or not re.fullmatch(r"[\w.-]+", original[0]):
+        return goal
+    pattern = re.compile(r"(?<!\w)" + re.escape(original[0]) + r"(?!\w)", re.I)
+    if len(pattern.findall(goal)) != 1:
+        return goal
+    return pattern.sub(lambda _: lookup, goal)
 
 
 def projection(plan: Blueprint, row: dict, evidence: str, quantity: str):

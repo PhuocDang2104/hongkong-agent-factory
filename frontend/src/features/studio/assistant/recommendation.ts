@@ -6,7 +6,7 @@ import {planningRecipes} from './recipeLibrary'
 
 // A reviewed Mirror session belongs to this tab. Never persist its prompts or evidence.
 // Revalidate at chat time even when the user leaves the suggested prompt untouched.
-type Verdict='ready'|'ask'|'refused'
+type Verdict='ready'|'ask'|'continuous'|'refused'
 const verified=new Map<string,{until:number;verdict:Verdict}>()
 async function assess(brief:string,description:string,language:'vi'|'en',signal:AbortSignal):Promise<Verdict>{
   const owner=scoped('pip')
@@ -18,9 +18,10 @@ async function assess(brief:string,description:string,language:'vi'|'en',signal:
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
   const known=verified.get(key)
   if(known&&known.until>Date.now())return known.verdict
-  const result=await request<{supported:boolean;ask?:boolean}>('learn/recommendation',data,signal)
+  const result=await request<{supported:boolean;ask?:boolean;reason?:string}>('learn/recommendation',data,signal)
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
-  const verdict=result.supported===true?'ready':result.ask===true?'ask':'refused'
+  const verdict:Verdict=result.supported===true?'ready':result.ask!==true?'refused':
+    result.reason==='continuous'?'continuous':'ask'
   if(verdict==='refused')return verdict
   if(verified.size>=32)verified.clear()
   verified.set(key,{until:Date.now()+3*60000,verdict})
@@ -44,7 +45,7 @@ export async function checkOffers(analysis:Analysis,language:'vi'|'en',signal:Ab
     const description=[item.title,item.reason,item.offer,item.human].filter(Boolean).join(' ')
     const verdict=await assess(item.prompt,description,language,signal)
     if(verdict==='refused')continue
-    accepted.push({...item,ask:verdict==='ask'})
+    accepted.push({...item,ask:verdict!=='ready',continuous:verdict==='continuous'})
     receive?.([...accepted])
   }
   return {...analysis,suggestions:accepted}

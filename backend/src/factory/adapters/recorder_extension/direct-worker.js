@@ -1,9 +1,17 @@
-// One-off tasks never enter the recipe library.
-function directStart(s,owner,controller,{goal,single}){
+// Direct tasks never enter the recipe library. Only the same exact instruction
+// and source mode can reuse a consent. A changed task needs its own grant.
+async function directStart(s,owner,controller,{goal,single,session},controllerDoc,account){
   requireOk(!active(s)&&s.phase!=='review','busy')
   requireOk(short(goal,3000)&&goal.trim()&&typeof single==='boolean','invalid')
-  return update({...idle(),id:crypto.randomUUID(),owner,controller,phase:'direct',until:Date.now()+300000,
-    direct:{stage:single?'target':'source',goal,excerpts:[],fields:[],edits:[]}})
+  requireOk(uuid(session)&&controllerDoc&&/^[a-f0-9]{64}$/.test(account),'restricted')
+  const scope=await scopeKey(owner,session)
+  const access={agent:'direct',digest:await hashText(JSON.stringify([goal,single])),tabs:single?['target']:['source','target']}
+  await dropGrants(g=>g.controller===controller&&(g.scope!==scope||g.account!==account||
+    g.agent==='direct'&&g.digest!==access.digest))
+  const work={...idle(),id:crypto.randomUUID(),owner,controller,controllerDoc,account,scope,session,access,
+    phase:'direct',until:Date.now()+300000,direct:{stage:single?'target':'source',goal,excerpts:[],fields:[],edits:[]}}
+  if(await reusePermission(work))return runDirect(work)
+  return update(work)
 }
 async function inDocument(ref,message){
   const [reply]=await chrome.scripting.executeScript({
@@ -17,13 +25,15 @@ async function forgetDirect(s){
   delete s.from
   delete s.to
   delete s.direct
+  delete s.access
+  delete s.session
 }
 function literal(text,value){
   const escape=value.replace(/[.*+?^{}$()|[\]\\]/g,'\\$&')
   return new RegExp('(?<![\\p{L}\\p{N}_])'+escape+'(?![\\p{L}\\p{N}_])','iu').test(text)
 }
 function directProposal(s,request){
-  requireOk(s.phase==='direct'&&request.id===s.id&&s.direct.stage==='review')
+  requireOk(s.phase==='direct'&&request.id===s.id&&s.direct.stage==='review'&&!s.access?.permission)
   s.direct.edits=checkedEdits(s.direct,request.edits)
   s.direct.stage='approve'
   return update(s)
@@ -61,11 +71,17 @@ async function directAction(s,tab,target,msg){
   const d=s.direct
   requireOk(!directPopup(s,tab,target).reason&&Date.now()<s.until)
   requireOk(msg.stage===d.stage)
-  if(msg.op==='read'&&['source','target'].includes(d.stage)){
+  if(['read','allowSession'].includes(msg.op)&&['source','target'].includes(d.stage)){
+    requireOk(msg.op==='read'||d.stage==='target'&&s.access)
     const source=d.stage==='source'
     const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['direct.js']})
     requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId}
+    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url)}
+    if(msg.op==='allowSession'){
+      s.to=ref
+      await bindPermission(s)
+      return runDirect(s)
+    }
     const data=await inDocument(ref,{op:'read',id:s.id,source,until:s.until})
     const current=await chrome.tabs.get(tab.id)
     requireOk(current.active&&current.url===tab.url&&Date.now()<s.until)
@@ -84,11 +100,19 @@ async function directAction(s,tab,target,msg){
     return update(s)
   }
   requireOk(msg.op==='apply'&&d.stage==='approve'&&s.to.tab===tab.id&&target.origin===d.target)
-  // Consume approval before touching the DOM, including on worker restart or popup close.
-  d.stage='running'
-  await update(s)
+  return applyDirect(s)
+}
+async function applyDirect(s){
+  const d=s.direct
+  // Manual approval must be consumed before any write. Session runs are
+  // already marked running and their private planner response stays in memory.
+  if(!s.access?.permission){
+    d.stage='running'
+    await update(s)
+  }
   s.steps=d.edits.map(e=>({kind:'fill',label:d.fields[e.field].label}))
   try{
+    if(s.access?.permission)await checkPermission(s)
     if(s.from)requireOk(await inDocument(s.from,{op:'check',id:s.id}))
     requireOk((await chrome.tabs.get(s.to.tab)).active)
     const result=await inDocument(s.to,{op:'apply',id:s.id,edits:d.edits})
@@ -98,9 +122,63 @@ async function directAction(s,tab,target,msg){
     s.origin=d.target
     s.directResult=true
   }catch{
+    if(s.access?.permission)await dropGrants(g=>g.key===s.access.permission)
     s.phase='error'
     s.reason='changed'
   }
   await forgetDirect(s)
   await update(s)
+}
+
+// Release the queue during the model call. Only the extension's fixed, same-origin
+// planner can return automatic edits. User-supplied proposals stay in manual review.
+async function runDirect(s){
+  const d=s.direct
+  d.stage='running'
+  d.excerpts=[]
+  d.target=s.to.origin
+  if(s.from)d.source=s.from.origin
+  await update(s)
+  async function snapshot(ref,source){
+    await focusBoundTab(ref)
+    const data=await inDocument(ref,{op:'read',id:s.id,source,until:s.until})
+    requireOk(Array.isArray(data)&&data.length&&new TextEncoder().encode(JSON.stringify(data)).length<=30000,'unsupported')
+    return data
+  }
+  async function stillRunning(){
+    const active=await task()
+    return active.id===s.id&&active.access?.permission===s.access.permission&&active.direct?.stage==='running'
+  }
+  async function prepare(){
+    const payload=await serial(async()=>{
+      if(!await stillRunning())return
+      await checkPermission(s)
+      const excerpts=s.from?await snapshot(s.from,true):[]
+      const fields=await snapshot(s.to,false)
+      await checkPermission(s)
+      return {goal:d.goal,fields,excerpts}
+    })
+    if(!payload)return
+    const plan=await controllerCall(s,'plan',payload)
+    await serial(async()=>{
+      if(!await stillRunning())return
+      if(plan?.reason==='unchanged'){
+        await forgetDirect(s)
+        await update({...s,phase:'finished',reason:'unchanged',directResult:true})
+        return
+      }
+      requireOk(plan?.reason==='ready',plan?.reason==='ambiguous'?'ambiguous':'missing')
+      d.edits=checkedEdits(payload,plan.edits)
+      await bindFields(s,d.edits.map(e=>({label:payload.fields[e.field].label})))
+      // Never expose an unreviewed source or the model's proposed values through the public status.
+      await focusBoundTab(s.to)
+      await applyDirect({...s,direct:{...d,fields:payload.fields}})
+    })
+  }
+  void prepare().catch(error=>serial(async()=>{
+    const active=await task()
+    if(active.id===s.id&&active.direct?.stage==='running'){
+      await stop(active,['ambiguous','missing'].includes(error.message)?error.message:'changed')
+    }
+  }))
 }

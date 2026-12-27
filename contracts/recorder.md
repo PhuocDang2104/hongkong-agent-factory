@@ -449,7 +449,10 @@ must stop live sampling. Never automatically resume the screen assistant.
   Factory has a reviewed plan. Otherwise `reason` says why and `ask` says whether Pip can settle
   it with the person. `ask` is true for `details` (a question is open), `unverified` (no plan
   confirmed in the short check), `teach`, `extension` and `skill` (a new skill needs approval).
-  Show these with a note that Pip will ask first, and never as verified. Withhold `unsafe`,
+  A matching, safe goal that needs unattended monitoring or scheduling returns
+  `{ supported: false, ask: true, reason: "continuous" }`. Present it only as a request to
+  review, with the background limit visible. Never pin a one-pass plan for this request.
+  Only the user can accept a separately checked alternative. Withhold `unsafe`,
   `mismatch`, `unsupported` and any answer without `ask`. An open question stores no plan, so
   the request goes through the full assessment when the person sends it.
 * Factory may choose a native Studio DAG, a typed table with approved or newly sandboxed
@@ -473,7 +476,8 @@ must stop live sampling. Never automatically resume the screen assistant.
   and repeated states. Fail closed on unsupported controls or lost permissions.
 * Page content is untrusted evidence. Do not execute supplied scripts, selectors or URLs,
   open credentials, submit forms, send messages, or bypass access controls. A trusted extension
-  popup previews the changes before writing. Verify values, document identity and source again
+  popup authorizes the session up front or lets the person review a single batch. The
+  person may revoke session access in the popup. Verify values, document identity and source again
   before applying and read back after each write. A stale or partially applied edit stops the
   batch. Never retry mutations automatically or treat a DOM readback as a remote save.
 * Synthetic data only. The loop uses the Recorder session header with an expiring run key and
@@ -494,13 +498,22 @@ must stop live sampling. Never automatically resume the screen assistant.
   toolbar. Only visible synthetic excerpts and labeled, editable fields from the main document
   are eligible. Exclude private values, credentials, hidden content, URLs, HTML and selectors.
   Keep document references in the extension. Do not persist the snapshots in chat or recordings.
-* After reviewing the excerpts and fields in Studio, the user can request a stateless
+* Version 2.1 can remember the trusted popup's decision in extension session storage.
+  Bind the Studio origin, controller tab, role, scoped Recorder profile, program ID and digest,
+  source and target documents, routes and the initial write labels. For direct use bind the
+  exact instruction and source mode instead of an agent ID. Never store field values in a grant.
+  A trusted Run gesture is required for each start. Never let a web message grant a permission
+  or substitute an edit proposal on the session path. Recheck the version and data at each write.
+  A new document, a changed account or task, a revoked permission or a browser restart requires
+  fresh access. No blanket account or host permission, background automation or change to
+  independent business approval gates. A workflow receipt records session or manual consent.
+* After explicit session authorization or manual review of fields and excerpts, request a stateless
   POST /api/pa/learn/browser/plan with {goal, excerpts, fields}. Treat all site data as
   untrusted. Return up to eight literal edits {field, evidence, key, value} or a stop reason.
   Field indexes start at zero. Evidence zero means the task, positive indexes identify
   excerpts starting at one. Tabular writes require an unambiguous row key. Never submit, send,
   execute a formula, invent missing data, infer a background trigger or generate executable code.
-* Only the trusted popup on the bound target tab can authorize one batch. Verify both live
+* Only the trusted popup on the bound target tab can authorize edits. Verify both live
   documents and values again, stop on changed data/identity, expiry (five minutes), navigation,
   close or cancel. Read back the edited controls and report partial completion without retrying.
   DOM readback does not establish a remote save. This mode cannot drive native apps, canvases

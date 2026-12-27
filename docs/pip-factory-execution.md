@@ -24,6 +24,15 @@ Chọn **Lưu agent**, rồi **Chạy agent**. Mẫu `INC-004` có thời gian x
 
 **Dừng phiên** trong Pip trước bước ghi để hủy. Nếu nguồn đã đổi, có hai dòng trùng tên hoặc một tab bị đóng, kiểm tra lại dữ liệu trước khi chạy lần nữa. Bản mẫu giữ nội dung trong tab và đặt lại khi tải lại. Biên nhận xác minh các ô trên trang. Việc lưu lên hệ thống khác phụ thuộc vào chính trang đó.
 
+### Thử hai yêu cầu gốc trong Mirror
+
+1. Mở [Gợi ý chủ động](http://127.0.0.1:8104/?view=mirror&sample=1&lang=vi) rồi bấm **Xem yêu cầu**. Cả khách và nhân viên đều nhận cùng bản nháp. Hai đề đều yêu cầu theo dõi dữ liệu mới. Bấm gửi để Pip kiểm tra phạm vi. Chỉ mở bản nháp sẽ chưa tạo agent.
+2. Nếu cần giữ đầy đủ yêu cầu, giữ nguyên đề và dừng ở đây. Factory chưa có chế độ chạy nền. Để thử riêng phần thao tác trên tab, cài tiện ích theo hướng dẫn ở trên. Khi Pip đề xuất **Chạy từng lượt khi tôi yêu cầu và duyệt trước khi ghi**, đọc lại phần thay đổi trước khi chọn. Chỉ chọn nếu đồng ý thử một lượt có giám sát.
+3. Lưu agent và mở **Trang mẫu**. Với tiến độ mua sắm, chọn [Tin nhắn](http://127.0.0.1:8104/?view=recorder&demo=chat&lang=vi) làm nguồn và [Bảng tính](http://127.0.0.1:8104/?view=recorder&demo=grid&lang=vi) làm đích. Với hóa đơn, chọn [Hóa đơn đầu vào](http://127.0.0.1:8104/?view=recorder&demo=incoming&lang=vi) làm nguồn và [Bảng chờ duyệt](http://127.0.0.1:8104/?view=recorder&demo=pending&lang=vi) làm đích.
+4. Bấm **Chạy agent**, cấp quyền từng tab, kiểm tra giá trị đề xuất rồi duyệt. Bảng hóa đơn có sẵn một dòng trống. Tải lại tab đích để đặt lại dòng đó. Chọn một mã khác ở tab nguồn rồi chạy lại cùng agent.
+
+Các trang thực hành chỉ có dữ liệu mô phỏng trong tab. Kiểm tra các ô trên trang không chứng minh rằng Excel đã lưu file, kiểm tra được toàn bộ mã trùng hay tổng hợp được cả ca.
+
 ### Dùng lại thao tác đã dạy
 
 Trong [Agent trình duyệt](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi), ghi một lần thao tác điền [phiếu mẫu](http://127.0.0.1:8104/?view=recorder&demo=dispatch&lang=vi) và mở bản xem trước. Gắn cột `code` với Mã tham chiếu, `acknowledged` với Giá trị từ REST JSON. Đặt tên kỹ năng, lưu và chọn **Dùng với Factory**. Chỉ những bản ghi đã chia sẻ mới có mặt trong danh sách của Factory.

@@ -10,10 +10,18 @@ export type Suggestion = {
   offer?: string
   // Factory found no reason to refuse, but Pip has to settle something with the person before building.
   ask?: boolean
+  continuous?: boolean
   // The lines of the prompt that this device may rewrite with links, names and the recorded order, see prompt.ts.
   open?: { source?: string; target?: string; routine?: string; columns?: string; rules?: string; take?: string; fill?: string; hand?: string }
 }
 export type Analysis = { source: 'ai' | 'rules'; model: string | null; suggestions: Suggestion[] }
+
+export function scopeNote(item: Suggestion, t: (vi: string, en: string) => string) {
+  if (item.continuous) return t(
+    'Yêu cầu này cần theo dõi nền. Factory hiện chỉ chạy từng lượt. Bạn có thể xem đề bài và trao đổi với Pip.',
+    'This request needs background monitoring. Factory currently runs one pass at a time. Review the request and discuss it with Pip.')
+  return t('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.', 'Pip will ask you for a few details before building this agent.')
+}
 
 export function canAutomate(item: Suggestion) {
   return item.decision === 'create' && item.action !== 'wait' && !!item.prompt?.trim()

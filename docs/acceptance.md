@@ -71,6 +71,46 @@ PY
 
 </details>
 
+## Kiểm tra nghiệp vụ Mirror và quyền Browser Use trong phiên · 27/12/2026
+
+[Bảng tiêu chí, lịch sử thay đổi test và mức hoàn thiện](browser-use-review-2026-12-27.md). Nhánh local `codex/browser-session-consent` từ bản khôi phục `0bf98a4`. Nguồn ứng dụng tại `f819cba` gồm `ebd1b4e` tách kiểm tra đề gốc và phương án thủ công, `d45a504` cấp quyền trong phiên và `f819cba` đưa nhãn nhóm ô qua bước kiểm tra.
+
+- VM `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật cụm `vnpt-factory-test` trên 127.0.0.1 cổng 8104. Sáu dịch vụ khỏe. ID và thời điểm khởi động của các container ngoài cụm được đối chiếu trước và sau. Không đẩy nhánh lên GitHub hoặc thay production.
+- Cùng tệp kiểm tra từ `4eb70c5` trên mã Studio của Thái, trước khi rút gọn, sau khi rút gọn và khôi phục cho kết quả 7/7, 7/7, 5/7 và 7/7. Test đi kèm `f945b92` đạt 7/7 vì đã đổi nghĩa tiêu chí. Đã thêm lại bài gốc, đối chiếu bốn mã băm prompt, kiểm tra tích hợp đề đầy đủ và giữ cả hai nhánh thủ công có thể tạo được.
+- Bản triển khai lấy mã từ bản vá SHA-256 `66172839295b1e9b10e0762604826d5474385cb15ab56db671b3726c24629415` trên `b732c3e5f3ffdb3fc924e9bb44b8dea724231e15`. Frontend cùng mã với bản test 413 Vitest đạt, TypeScript và ESLint đạt. Build web thêm hai địa chỉ loopback dành cho QA. Backend cuối dùng lại image phụ thuộc đã build và so khớp 210 tệp package của mỗi image với nguồn. Ruff và 510 bài pytest Recorder, unit, contract đạt. ZIP 2.1.0 gồm 11 tệp đúng nguồn, SHA-256 `77a61272ce33361933b1ce8e11c53318d1bf5cc989e54176733e261cb8fc61cd`.
+- Không cấp quyền cho toàn bộ tài khoản. Cho phép dùng lại cùng tác vụ trong phiên đã chọn. Việc chạy lại vẫn do người dùng khởi động. Đã kiểm tra chặn tin nhắn khởi động giả, dòng trùng, nguồn thay đổi, hủy phiên, thu hồi quyền, tải lại tab và đổi hồ sơ. Kiểm tra Chrome tiếng Việt, tiếng Anh, bàn phím, màn hình nhỏ và tùy chọn giảm chuyển động. Quyền chỉ nằm trong bộ nhớ phiên của tiện ích.
+- Giữ cả bằng chứng các lần trượt. Mã tra cứu mới từng gặp `missing`, từ bị hạn chế trong tên hiển thị từng khiến Factory trả `clarify`, dòng nhập hóa đơn từng bị trả `ambiguous` khi thiếu ngữ cảnh nhóm. Đều giữ nguyên kỳ vọng về dữ liệu đích, có bổ sung kiểm tra chặt hơn.
+- Thử cả khách và đăng nhập trên hai prompt Mirror đã khôi phục. Pip nêu giới hạn chạy nền và chỉ gửi đề xuất thay thế sau khi người dùng chọn rõ ràng. Các bài gốc chọn nhánh duyệt thủ công làm đối chứng. Hai lượt HD-102 và HD-305 điền đúng A, C, D, E vào biểu mẫu trống và giữ nguyên ghi chú. Tác vụ tiến độ cập nhật F và G của Máy in. Ba bài khác tách riêng kiểm tra cấp quyền trong phiên cho agent, thao tác trực tiếp và REST trên trang HTTPS mô phỏng.
+- Có thể chạy hai phương án có người khởi động trên trang mẫu. Chưa có tác vụ nào trong hai đề gốc được chứng minh tự động trọn ca. Không kết nối tài khoản Zalo hoặc Microsoft thật. Kết quả đọc lại DOM không xác nhận lưu workbook.
+- Xem `evidence/workspace-public/66172839295b1e9b10e0762604826d5474385cb15ab56db671b3726c24629415/` trên VM, gồm `original-d`, `invoices-d`, `progress-d`, `session-d`, `group-check.log` và `health.txt`. Bảng rà soát ghi cả các lần trượt và bản vá tương ứng. Không chạy toàn bộ E2E của monorepo.
+
+## Khôi phục đề bài Mirror và đo khả năng thực thi trên 8104 · 27/12/2026
+
+Nhánh `codex/mirror-original-briefs` từ `af277c9`. Đã so sánh nguyên hàm `samplePrompt` của `b7ad2be` trên VM, gồm hai ngôn ngữ. Nội dung giống từng byte. Bản tiếng Việt dài 1.252 và 1.337 ký tự. Cả bản khách và bản đăng nhập đều dùng nguyên yêu cầu. Bài kiểm tra so sánh SHA-256 từ bản gốc với nội dung trong trình soạn thảo, yêu cầu gửi đi và đầu vào kiểm tra gợi ý.
+
+- Lượt thử đầu tiên cho thấy khi có tiện ích thì đề theo dõi nền bị ẩn hết. Nay một yêu cầu phù hợp, an toàn nhưng cần theo dõi nền được đánh dấu `supported=false`, `ask=true`, `reason=continuous`. Trình duyệt hiển thị giới hạn trước khi mở bản nháp. Không thay đề bài theo loại tài khoản và không cấp phép thực thi. Các mô tả mâu thuẫn hoặc không an toàn vẫn bị từ chối.
+- Với đề gốc, cả hai trường hợp đều dừng ở `clarify`, không có mã đánh giá cho phép tạo bản nháp. Chưa hỗ trợ tự theo dõi, lưu file, giữ hàng chờ khi mất kết nối hoặc tổng hợp cuối ca. Hệ thống không được tự đổi yêu cầu thành một lượt thủ công.
+- Trong bài thử riêng, người thử chọn phương án một lượt đã được Factory kiểm tra. LangGraph tạo và lưu hai agent `TESTED`. Chrome nạp ZIP 2.0.0 tải từ web, cấp quyền hai tab, kiểm tra trước khi duyệt và đọc lại giá trị sau khi ghi. Dùng Sol thật với dữ liệu giả lập. Không kết nối Zalo hay Microsoft 365 thật.
+
+| Tác vụ | Kết quả quan sát |
+| --- | --- |
+| Tin nhắn sang bảng tiến độ | Chỉ dòng Máy in đổi hai ô F và G thành “Đang chờ báo giá” và “Lan”. Màn hình và Bàn phím giữ nguyên. |
+| Hóa đơn sang bảng chờ duyệt | HD-102, An Phát, 2.500.000 đồng, 28/12. Tải lại dòng đích rồi chạy lại cùng agent với HD-305, Minh Long, 3.740.000 đồng, 15/01. Cột ghi chú không đổi. Trang đích có sẵn dòng nhập trống. Chưa xác minh tự chèn dòng, chống trùng toàn sổ hoặc lưu xuống file. |
+
+- Khi tài khoản có chế độ nhập văn bản, bản cũ yêu cầu đề xuất phương án chạy một lượt nhưng cũng buộc để trống phương án nếu đã có tên cột. Trên VM, cả hai lần đánh giá thử đều không sinh phương án. Đã tách hai phần, mô tả riêng công việc của agent và trách nhiệm của người dùng. Ba lần kiểm tra kế hoạch hóa đơn liên tiếp sau sửa đều có phương án được Factory kiểm tra. Đây là thử nghiệm với dữ liệu mô phỏng, không phải cam kết về tỷ lệ thành công.
+- Chỉ triển khai trên `vnpt-factory-test`, giữ nguyên PostgreSQL và graph của test. Đã đối chiếu ID và thời gian khởi động các container ngoài cụm. Sáu dịch vụ đều healthy. Kiểm tra khớp 10 tệp của ZIP và các đường dẫn trang thực hành. Mốc `main` vẫn là `af277c9`.
+
+| Nhóm kiểm tra | Kết quả trên VM |
+| --- | --- |
+| Backend | Ruff và 506 pytest đạt ở cấu hình kiểm thử. Lượt đầu truyền nhầm biến tên miền triển khai vào test làm bốn ca origin thất bại. Đã gỡ biến thừa và giữ nguyên các kiểm tra. |
+| Frontend | ESLint các vùng sửa, TypeScript, 412 Vitest, build public và Nginx đạt. |
+| Mirror | 15/15 gồm hai ca tích hợp thật, bàn phím và viewport nhỏ. Khi chạy đồng thời nhiều bộ, từng có một ca yêu cầu thử lại và một ca phân tích bị lỗi. Chạy riêng API trả 200 cho cả hai prompt. Chạy lại lần lượt cả 15 ca Mirror đều đạt. Chưa xác định được nguyên nhân lỗi đồng thời. |
+| Pip và Factory | 5/5 gồm kiểm tra nội dung đề mẫu với khách và tài khoản nhân viên khi không có extension, từ chối mô tả sai và chặn chạy nền. |
+| Extension | 2/2 với khách và 2/2 với tài khoản mẫu. Từng bài đều bắt đầu từ đề gốc, chọn phương án do Factory kiểm tra trước khi lưu. Đọc lại ba lần ghi trên DOM cho mỗi nhóm, gồm hai hóa đơn khác nhau. Bài kiểm tra ban đầu đếm lẫn ô tìm kiếm của trang. Đã tách các ô trong bảng và kiểm tra riêng các ô ngoài bảng không đổi. |
+| Dừng an toàn | 1/1. Thử hủy, đổi nguồn sau khi đề xuất và trùng dòng ngoài màn hình. Không ghi lên dòng đích. |
+
+Bằng chứng trên `phuoc-web-vm` tại `evidence/workspace-public/3c0f1d84fd2563c538459fa2b7c591b99cfe281a95ddc854b315516cb135f4e7/`. Xem `runtime-checks.log`, `original-diff.txt`, `backend-tests-isolated.log`, `mirror-final/ui.log`, `gates/ui.log`, `guest/ui.log`, `signed-in/ui.log`, `guards/ui.log` và `ATOMS-Mirror-26-12.html`. Cùng image web đã qua kiểm thử tại `evidence/workspace-public/b40b1c679d3e5141e16ce2a06c9b92d0cb5bd503aee17600fdf8bc35c27ecec1/checks/frontend-tests.log`. Bản cuối chỉ bổ sung chẩn đoán vào mã test. Đã kiểm tra mã frontend và backend của bài thử trùng snapshot triển khai.
+
 ## Gợi ý Mirror không còn bị ẩn khi chỉ thiếu thông tin · 26/12/2026
 
 - Trên production, gợi ý từ ca Mirror giả lập bị ẩn hết. Bước kiểm tra với Factory (`learn/recommendation`, thêm ở `f3cf21c`) trả `supported: false` cho cả bốn gợi ý thử với GPT-6.2 Sol. Điền đủ thông tin, đổi mô tả hay báo tiện ích bản mới đều vẫn bị ẩn. Bước này gộp ba trường hợp vào một câu trả lời: không an toàn, Factory không làm được, và Factory cần hỏi thêm.

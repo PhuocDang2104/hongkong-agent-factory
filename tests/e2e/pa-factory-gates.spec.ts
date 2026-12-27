@@ -1,6 +1,7 @@
 import {test,expect,type APIRequestContext,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {shot} from './session'
+import {submitOriginal} from './mirror-originals'
 
 // Exercise the public endpoints with opaque test profiles and the built-in synthetic catalog.
 const base=process.env.VNPT_FACTORY_PUBLIC_URL
@@ -134,36 +135,47 @@ for(const signed of [false,true])test('Pip gates · scoped choices '+(signed?'si
   await expect(page.locator('.pa-continue')).toHaveText('Tạo agent',{timeout:35000})
 })
 
-for(const signed of [false,true])test('Pip gates · Mirror to Factory '+(signed?'signed':'guest'),async({page})=>{
-  const checked:string[]=[],sent:string[]=[]
-  page.on('response',async response=>{
-    if(response.url().endsWith('/learn/recommendation')){
-      const data=response.request().postDataJSON()
-      const body=await response.json().catch(()=>({}))
-      console.log('checked offer',response.status(),data.input_reports,data.brief.slice(0,90),body.supported)
-      if(body.supported)checked.push(data.brief)
-    }
-    if(response.url().endsWith('/learn/chat'))sent.push(response.request().postDataJSON().message)
-  })
+// Independent positive control. These are explicitly manual user requests from the
+// earlier examples, never replacements for the original continuous business goals.
+for(const signed of [false,true])test('Pip gates · accepted manual offer to Factory '+(signed?'signed':'guest'),async({page,request})=>{
   await sampleSession(page,signed)
-  await page.getByRole('button',{name:'Gợi ý chủ động',exact:true}).click()
-  const inbox=page.locator('.pa-suggestions')
-  await expect(inbox.getByRole('article')).toHaveCount(2,{timeout:125000})
-  await shot(page,'approved-offers')
-  await inbox.getByRole('article').filter({hasText:'Zalo'}).getByRole('button',{name:'Xem yêu cầu'}).click()
+  const brief=signed
+    ? 'Tạo agent lập bảng tiến độ mua sắm trong Studio khi tôi bấm Chạy. Tôi tự dán và kiểm tra văn bản mẫu từ nhóm Zalo “Mua sắm IT”. Trích nguyên văn các cột Món hàng, Tiến độ, Người phụ trách. Mỗi tin một dòng, thiếu giá trị thì để trống. Hiện bảng đề xuất kèm tóm tắt và dẫn chứng trong Studio. Tôi tự đối chiếu và chép sang sheet “Yêu cầu” trong Tien_do_mua_sam.xlsx.'
+    : 'Tạo sổ tiến độ mua sắm trong Studio. Tôi tự đọc nhóm Zalo “Mua sắm IT” rồi nhập tay từng trường vào các cột Món hàng, Tiến độ, Người phụ trách. Dùng văn bản tự do để giữ nguyên cách viết. Cho tôi tìm kiếm, bấm Chạy để đếm dòng và dùng nút xuất CSV riêng. Tôi tự cập nhật sheet “Yêu cầu” trong Tien_do_mua_sam.xlsx ngoài Studio.'
+  const session=await page.evaluate(signed=>{
+    const key=(signed?'acb.':'')+'atoms.recorder.browser.v1'
+    if(!localStorage.getItem(key))localStorage.setItem(key,crypto.randomUUID())
+    return localStorage.getItem(key)!
+  },signed)
+  const input={language:'vi',brief,input_reports:signed}
+  const call=profile(request,session)
+  const checked=await call('recommendation',{...input,description:signed
+    ? 'Tôi tự dán và kiểm tra tin mẫu. Agent lập bảng tiến độ để tôi chép vào Excel.'
+    : 'Tôi nhập tay dữ liệu vào sổ tiến độ trong Studio và xuất CSV bằng nút riêng.'})
+  expect(checked.supported).toBe(true)
   const box=page.locator('#lr-message')
-  const brief=await box.inputValue()
-  expect(sent).toEqual([])
-  expect(checked).toContain(brief)
-  expect(brief).toContain('Zalo')
-  expect(brief).toContain('Tien_do_mua_sam.xlsx')
-  expect(brief).toMatch(signed?/dán và kiểm tra/i:/nhập tay/i)
+  await box.fill(brief)
   const pending=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:145000})
+  const preview=page.waitForResponse(r=>r.url().endsWith('/learn/project/preview'),{timeout:145000})
   await box.press('Enter')
-  const reply=await (await pending).json()
-  console.log('Accepted',reply.reply?.slice(0,320),reply.assessment?.blockers)
+  const res=await pending
+  expect(res.request().headers()['x-recorder-session']).toBe(session)
+  expect(res.request().postDataJSON()).toMatchObject({message:brief,input_reports:signed})
+  const reply=await res.json()
   expect(reply.discovery?.stage).toBe('ready')
   expect(reply.discovery.brief).toBe(brief)
-  await expect(page.locator('.pa-continue')).toHaveText('Tạo agent',{timeout:36000})
-  await shot(page,'offer-to-factory')
+  expect(reply.assessment.id).toBeTruthy()
+  const candidate=await preview
+  expect(candidate.request().postDataJSON()).toMatchObject({brief,assessment:reply.assessment.id})
+  expect((await candidate.json()).planning?.prechecked).toBe(true)
+  await expect(page.locator('.pa-continue')).toHaveText('Tạo agent',{timeout:35000})
+  await shot(page,signed?'manual-checked-signed':'manual-checked-guest')
 })
+
+for (const signed of [false, true]) for (const example of ['progress', 'invoices'] as const) {
+  const role = signed ? 'signed' : 'guest'
+  test('Pip gates · Mirror to Factory ' + role + ' ' + example, async ({ page }) => {
+    await sampleSession(page, signed)
+    await submitOriginal(page, example, role + '-' + example)
+  })
+}

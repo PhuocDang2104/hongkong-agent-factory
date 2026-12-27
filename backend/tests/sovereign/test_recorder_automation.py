@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from factory.adapters.automation_store import SQLiteAutomationStore
-from factory.domain.automation import Blueprint, Decision
+from factory.domain.automation import Blueprint, Decision, Device, current_goal
 from factory.domain.requirements import FIELDS
 from factory.entrypoints.recorder import app, assessments, automation, conversation, executions, learning
 
@@ -177,6 +177,76 @@ def test_do_not_accept_an_unsupported_unchanged_claim_and_retry_loading_once(lab
     target = step(c, run, "observe", view=page("source", text=["K-16 total 100"]))
     result = step(c, target, "observe", view=page("target", fields=[TARGET | {"current": "-20"}]))
     assert result["receipt"]["status"] == "unchanged"
+
+
+def test_display_title_cannot_block_a_valid_plan_or_authorize_a_protected_control(lab):
+    lab.plan = plan(title="Tra thời gian xác nhận")
+    agent = approved(client(), lab)
+    assert agent["title"] == "Fill form fields"
+    assert agent["goal"] == INSTRUCTION
+    reviewed = lab.calls[1][1]["plan"]
+    assert reviewed == lab.plan.model_dump() | {"title": "Fill form fields"}
+    for invalid in (plan(target_view="Xác nhận"), plan(source_view="Pay"), plan(title="user@example.com")):
+        decision = automation.evaluate(uid(), learning.catalog(), Device.model_validate(DEVICE),
+                                       dict(language="en", effect="cross_page", goal=INSTRUCTION),
+                                       {"automation": invalid.model_dump()}, 0)
+        assert decision == {"verdict": "revise", "issues": ["PRIVATE_DESCRIPTION"]}
+
+
+def test_rerun_key_only_replaces_a_unique_reference_in_the_current_observation(lab):
+    frozen = "Fill the price of K-16. Keep code K-160 untouched."
+    form = plan(read_tab=False, source_view="", target_view="", columns=["price"],
+                left="", operator="", right="", result="")
+    rows = lab.table["rows"]
+    assert current_goal(form, rows, frozen, "K-27") == "Fill the price of K-27. Keep code K-160 untouched."
+    assert current_goal(form, rows, frozen, "") == frozen
+    assert current_goal(plan(), rows, frozen, "K-27") == frozen
+    assert current_goal(form, rows, "K-16 and K-27", "K-27") == "K-16 and K-27"
+    assert current_goal(form, rows, "K-16 and K-16", "K-27") == "K-16 and K-16"
+    assert current_goal(form, [{"code": "3"}], "Use 3 rows", "7") == "Use 3 rows"
+
+
+def test_session_consent_still_rechecks_the_source_and_consumes_one_step(lab):
+    c = client()
+    agent = approved(c, lab)
+    for stale in [False, True]:
+        run = launch(c, agent)
+        lab.actions = [choice("read", indices=[1], quantity="170"),
+                       choice("edit", edits=[dict(field=0, evidence=2, key="K-16", value="50")])]
+        view = page("source", text=["Order K-16 total 170"])
+        step(c, run, "observe", 422, view=view, authorization="session")
+        run = step(c, run, "observe", view=view)
+        review = step(c, run, "observe", view=page("target", fields=[TARGET]))
+        if stale:
+            lab.table["rows"][0]["price"] += 1
+        ready = step(c, review, "approve", authorization="session")
+        step(c, review, "approve", 409, authorization="session")
+        if stale:
+            assert ready["receipt"]["status"] == "changed" and ready["receipt"]["done"] == 0
+        else:
+            assert ready["action"] == "apply"
+            receipt = step(c, ready, "complete", done=1)["receipt"]
+            assert receipt["status"] == "verified" and receipt["authorization"] == "session"
+
+
+def test_form_group_is_bounded_target_context_only(lab, monkeypatch):
+    c = client()
+    run = launch(c, approved(c, lab))
+    lab.actions = [choice("read", indices=[1], quantity="170")]
+    source = page("source", text=["Order K-16 total 170"])
+    step(c, run, "observe", 422, view=source | {"group": "New entry"})
+    run = step(c, run, "observe", view=source)
+    target = page("target", fields=[TARGET | {"line": 0, "row": []}])
+    for bad in ("Pay", "password", "user@example.com", "https://example.test/", "x" * 81):
+        step(c, run, "observe", 422, view=target | {"group": bad})
+
+    def observe(context, deadline):
+        assert context["page"]["group"] == "New entry"
+        return choice("ambiguous")
+
+    monkeypatch.setattr(automation.advisor, "observe", observe)
+    receipt = step(c, run, "observe", view=target | {"group": "New entry"})["receipt"]
+    assert receipt["status"] == "ambiguous" and receipt["done"] == 0
 
 
 def test_changed_row_between_review_and_approval_stops_the_run(lab):

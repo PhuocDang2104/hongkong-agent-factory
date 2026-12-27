@@ -11,16 +11,38 @@ const label=kind=>({
   fill:t('Điền','Fill'),check:t('Đánh dấu','Check'),select:t('Chọn','Select'),click:t('Bấm','Click')
 })[kind]
 function problem(){
+  field('#session').hidden=true
   action.hidden=true
   field('#info').textContent=t('Không thực hiện được. Mở lại tiện ích trên tab bạn muốn dùng.',
     'Could not continue. Reopen the extension on the intended tab.')
+}
+function sessionButton(state,tab,source){
+  const allow=field('#session')
+  if((state.finalTab||state.phase==='direct'&&state.stage==='target')&&!state.reason){
+    field('#info').textContent=t(
+      'Chỉ dùng dữ liệu mẫu. Agent có thể chuyển tab, cuộn, mở mục và gửi dữ liệu trên trang tới OpenAI. Quyền áp dụng cho cùng tác vụ trên các tab này trong phiên.',
+      'Synthetic data only. This agent may switch tabs, scroll, open panels and send page data to OpenAI. Permission covers this task on these tabs for this session.')
+    if(!source)field('#info').textContent+=t(' Agent tự điền các ô theo yêu cầu. Trang có thể tự lưu.',
+      ' The agent fills the requested fields automatically. The site may auto-save.')
+    allow.textContent=t('Cho phép và chạy trong phiên này','Allow and run for this session')
+    allow.hidden=false
+    field('#once').hidden=false
+    field('#once').textContent=source?t('Hoặc chỉ đọc lần này','Or read just once'):
+      t('Hoặc chỉ lần này, duyệt từng thay đổi','Or review edits just this once')
+    allow.onclick=async()=>{
+      action.disabled=allow.disabled=true
+      try{await api('allowSession',tab.id,state.id,state.stage);window.close()}
+      catch{problem()}
+    }
+  }
+  return allow
 }
 function workflow(state,tab){
   const source=state.stage==='source',review=state.stage==='review'
   const ready=source||state.stage==='target'||review
   field('h1').textContent=review?t('Duyệt các thay đổi','Review changes'):source?
     t('Cho phép đọc tab nguồn?','Allow this source tab?'):ready?
-    t('Cho phép kiểm tra tab đích?','Allow this destination tab?'):t('Agent đang làm việc','Agent is working')
+    t('Cho phép agent điền vào tab này?','Allow the agent to fill this tab?'):t('Agent đang làm việc','Agent is working')
   field('#site').textContent=[state.source,state.current].filter(Boolean).join(' → ')
   field('#description').textContent=state.name+' · '+state.goal
   const list=field('ol')
@@ -37,13 +59,14 @@ function workflow(state,tab){
     state.reason?t('Không thể dùng tab này.','This tab is not available.'):
     review?t('Trang có thể tự lưu khi điền. Kiểm tra tất cả thay đổi trước khi duyệt.',
       'This page may auto-save. Check every change before you approve.'):
-    t('Chỉ dùng dữ liệu mẫu. Trong phiên này, cho phép agent chuyển tab, cuộn, mở mục và gửi phần văn bản hoặc ô hiển thị tới OpenAI. Bạn duyệt trước khi ghi.',
-      'Synthetic pages only. Allow tab switching, scrolling, opening panels and sharing visible excerpts or fields with OpenAI for this run. You review before edits.')
+    t('Chọn tab nguồn rồi mở tiện ích trên tab đích để cấp quyền. Chỉ dùng dữ liệu mẫu.',
+      'Select the source, then open the extension on the destination to authorize the task. Synthetic data only.')
+  const allow=sessionButton(state,tab,source)
   action.hidden=!ready||!!state.reason
   action.textContent=review?t('Duyệt và áp dụng','Approve and apply'):source?
     t('Cho phép tab nguồn','Allow source tab'):t('Cho phép tab đích','Allow destination tab')
   action.onclick=async()=>{
-    action.disabled=true
+    action.disabled=allow.disabled=true
     try{await api(review?'apply':'grant',tab.id,state.id,state.stage);window.close()}
     catch{problem()}
   }
@@ -53,7 +76,7 @@ function direct(state,tab){
   const approve=state.stage==='approve'
   const review=state.stage==='review'||state.stage==='running'
   field('h1').textContent=review?t('Trở về ATOMS','Return to ATOMS'):approve?t('Duyệt thay đổi','Review edits'):
-    source?t('Đọc nội dung tab này?','Read this page?'):t('Tìm ô có thể sửa?','Find editable fields?')
+    source?t('Đọc nội dung tab này?','Read this page?'):t('Cho phép điền vào tab này?','Allow edits on this tab?')
   field('#site').textContent=[state.source,state.current].filter(Boolean).join(' → ')
   field('#description').textContent=state.goal
   const list=field('ol')
@@ -72,10 +95,11 @@ function direct(state,tab){
       'Send up to 24 visible excerpts to ATOMS for review. Synthetic data only.'):
     t('Chuyển nhãn, thông tin dòng và giá trị ô về ATOMS để bạn kiểm tra. Chỉ dùng dữ liệu mẫu.',
       'Send field labels, row context and cell values to ATOMS for review. Synthetic data only.')
+  const allow=sessionButton(state,tab,source)
   action.hidden=!!state.reason||review
   action.textContent=approve?t('Áp dụng trên tab này','Apply in this tab'):source?t('Đọc tab nguồn','Read source tab'):t('Đọc tab đích','Read destination tab')
   action.onclick=async()=>{
-    action.disabled=true
+    action.disabled=allow.disabled=true
     try{
       await api(approve?'apply':'read',tab.id,state.id,state.stage)
       window.close()
@@ -94,8 +118,21 @@ async function show(){
   const active=['recording','running'].includes(state.phase)
   field('html').lang=vi?'vi':'en'
   field('#lang').textContent=vi?'EN':'VI'
+  const revoke=field('#revoke')
+  revoke.hidden=!(await api('permissions',tab.id))
+  revoke.textContent=t('Thu hồi quyền đã cấp cho tab này','Revoke session access for this tab')
+  revoke.onclick=async()=>{
+    revoke.disabled=true
+    try{await api('revoke',tab.id);window.close()}catch{problem()}
+  }
   if(state.phase==='execution')return workflow(state,tab)
   if(state.phase==='direct')return direct(state,tab)
+  if(!revoke.hidden&&['idle','finished','error'].includes(state.phase)){
+    field('h1').textContent=t('Đang có quyền trong phiên','Session access is active')
+    field('#description').textContent=t('Agent có thể dùng lại tab này khi bạn bấm Chạy lại trong Studio.',
+      'The agent can reuse this tab when you select Run again in Studio.')
+    return
+  }
   field('h1').textContent=waiting?t('Ghi thao tác trên tab này?','Record actions in this tab?'):
     run?state.name:active?t('Phiên đang hoạt động','Active session'):t('Mở Skill Recorder','Open Skill Recorder')
   field('#site').textContent=run||waiting?state.current||'':state.origin||''

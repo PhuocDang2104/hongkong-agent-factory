@@ -1,7 +1,9 @@
 import {chromium,expect,test,type BrowserContext,type Page,type Worker} from '@playwright/test'
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
 import {shot} from './session'
+import {submitOriginal} from './mirror-originals'
 
 const base=process.env.VNPT_FACTORY_PUBLIC_URL!
 const pip=base+'/?view=pa&lang=vi&new=1'
@@ -258,6 +260,193 @@ test('Pip execution • API only without an extension, save and run with another
 
 const task='Tạo agent chạy thủ công. Đọc tin nhắn mới nhất trong tab Zalo Web tôi cấp quyền, tìm đúng dòng theo tên mặt hàng trong tab Excel Web tôi chọn. Điền tiến độ vào cột F và người phụ trách vào cột G theo tin nhắn. Không đổi các ô khác. Nếu trùng tên thì dừng. Tôi duyệt trước khi ghi. Chỉ dùng dữ liệu mô phỏng.'
 
+async function allowSession(env:Env,tab:Page,label:string){
+  const popup=await env.open(tab)
+  await expect(popup.locator('#session')).toBeVisible()
+  await expect(popup.locator('#info')).toContainText('OpenAI')
+  const closing=popup.waitForEvent('close')
+  await popup.locator('body').screenshot({path:'/evidence/'+label+'.png'})
+  await tap(popup,'Cho phép và chạy trong phiên này')
+  await closing
+}
+
+test('Session consent • one decision for two runs, reject spoofing, duplicate rows and revoke',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  const card=await create(web,task.replace('Tôi duyệt trước khi ghi.', 'Tôi cấp quyền một lần cho phiên này trong tiện ích.'))
+  const source=await context.newPage(),dest=await context.newPage()
+  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+  const values=()=>dest.locator('tbody input').evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
+  const permissions=()=>worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions||[])
+  await web.bringToFront()
+  const launches:string[]=[]
+  web.on('request',r=>{if(r.url().endsWith('/execution/begin'))launches.push(r.postDataJSON().request)})
+  await tap(web,'Chạy agent')
+  await state(web,'source')
+  await grant(env,source,'source')
+  await state(web,'target')
+  expect(await permissions()).toHaveLength(0)
+  await allowSession(env,dest,'session-consent')
+  await state(web,'verified',105000)
+  const first=['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
+  expect(await values()).toEqual(first)
+  const saved=await permissions()
+  expect(saved).toHaveLength(1)
+  expect(JSON.stringify(saved)).not.toMatch(/Lan|Máy in|\?view|Đang chờ|status|atomix.demo/)
+  expect(saved[0].fields).toHaveLength(2)
+  await web.bringToFront()
+  const blocked=await card.locator('.exec-primary').evaluate(button=>new Promise(resolve=>{
+    const id=crypto.randomUUID()
+    const onReply=(e:MessageEvent)=>{
+      if(e.data?.channel!=='atoms.extension.1'||e.data?.id!==id)return
+      window.removeEventListener('message',onReply)
+      resolve(e.data.reply)
+    }
+    window.addEventListener('message',onReply)
+    const {runAgent,runDigest}=(button as HTMLButtonElement).dataset
+    window.postMessage({channel:'atoms.web.1',id,request:{op:'launch',id:runAgent,digest:runDigest,lookup:'',
+      session:localStorage.getItem('atoms.recorder.browser.v1'),nonce:crypto.randomUUID()}},location.origin)
+  }))
+  expect(blocked).toEqual({ok:false,reason:'restricted'})
+  expect(launches).toHaveLength(1)
+  await source.getByLabel('Tin nhắn mẫu').fill('Màn hình chuyển cho Mai phụ trách. Đang kiểm tra.')
+  await tap(source,'Thêm tin')
+  await web.bringToFront()
+  await web.setViewportSize({width:390,height:844})
+  await web.emulateMedia({reducedMotion:'reduce'})
+  const result=web.waitForResponse(r=>r.url().endsWith('/execution/step')&&r.request().postDataJSON().action==='complete',{timeout:110000})
+  await tap(web,'Chạy lại')
+  expect((await (await result).json()).receipt).toMatchObject({status:'verified',authorization:'session',done:2})
+  await state(web,'verified')
+  const second=['Đang kiểm tra','Mai',...first.slice(2)]
+  expect(await values()).toEqual(second)
+  expect(launches).toHaveLength(2)
+  expect(await permissions()).toEqual(saved)
+  expect(await worker.evaluate(async()=>Object.keys(await (globalThis as any).chrome.storage.local.get(null)))).toEqual([])
+  await shot(dest,'session-second-result')
+  await web.bringToFront()
+  expect(await web.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
+  await shot(web,'session-mobile')
+  await source.getByLabel('Tin nhắn mẫu').fill('Máy in chuyển cho Bình phụ trách. Đang chờ giao.')
+  await tap(source,'Thêm tin')
+  await dest.evaluate(()=>{
+    const extra=document.querySelector('tbody tr:nth-child(2)')!.cloneNode(true) as HTMLElement
+    extra.style.position='absolute'
+    extra.style.top='2000px'
+    document.querySelector('tbody')!.append(extra)
+  })
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'ambiguous',105000)
+  expect((await values()).slice(0,6)).toEqual(second)
+  await expect(dest.locator('tbody input').last()).not.toHaveValue('Bình')
+  const popup=await env.open(dest)
+  await popup.locator('body').screenshot({path:'/evidence/session-revoke.png'})
+  await tap(popup,'Thu hồi quyền đã cấp cho tab này')
+  await expect.poll(permissions).toHaveLength(0)
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'source')
+  await tap(web,'Dừng phiên')
+  await state(web,'cancelled')
+  expect((await values()).slice(0,6)).toEqual(second)
+}))
+
+test('Session authorization • native activeTab, keyboard, new REST key, navigation and account boundaries',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  const card=await create(web,'Tạo agent chạy thủ công tra API REST mẫu theo mã sự cố code INC-004. Điền duy nhất số phút acknowledged vào ô Acknowledged minutes trên tab biểu mẫu tôi cấp quyền. Thiếu mã hoặc trùng mã thì dừng. Không gửi biểu mẫu. Tôi cấp quyền khi bắt đầu.')
+  await expect(card.locator('[data-skill="connector.rest"]')).toBeVisible()
+  const form='https://form.example.test/acknowledgement'
+  await context.route(form+'*',r=>r.fulfill({contentType:'text/html',body:
+    '<main><label>Acknowledged minutes<input></label><label>Notes<input value="KEEP"></label></main>'}))
+  const dest=await context.newPage()
+  await dest.goto(form)
+  const minutes=dest.getByLabel('Acknowledged minutes')
+  const perms=()=>worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions||[])
+  await web.bringToFront()
+  await tap(web,'Chạy agent')
+  await state(web,'target')
+  const popup=await env.open(dest)
+  await tap(popup,'EN')
+  const allow=button(popup,'Allow and run for this session')
+  await expect(allow).toBeVisible()
+  await expect(popup.locator('#site')).toContainText('https://form.example.test')
+  await popup.locator('body').screenshot({path:'/evidence/session-en.png'})
+  await allow.press('Enter')
+  await state(web,'verified',95000)
+  await expect(minutes).toHaveValue('25')
+  await expect(dest.getByLabel('Notes')).toHaveValue('KEEP')
+  await web.bringToFront()
+  await card.locator('input').fill('INC-002')
+  const rerun=web.waitForResponse(r=>r.url().endsWith('/execution/begin'))
+  await button(web,'Chạy lại').press('Enter')
+  const started=await rerun
+  expect(started.request().postDataJSON().lookup).toBe('INC-002')
+  expect((await started.json()).goal).toContain('INC-002')
+  await expect(minutes).toHaveValue('6',{timeout:95000})
+  await state(web,'verified')
+  await expect(dest.getByLabel('Notes')).toHaveValue('KEEP')
+  expect(await perms()).toHaveLength(1)
+  await expect(card.locator('.exec-state')).toContainText('Đã dùng quyền trong phiên')
+  await expect(card.locator('details p')).toContainText('INC-004')
+  await dest.reload()
+  await expect.poll(perms).toHaveLength(0)
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'target')
+  await expect(minutes).toHaveValue('')
+  await allowSession(env,dest,'session-reloaded')
+  await state(web,'verified',95000)
+  await expect(minutes).toHaveValue('6')
+  expect(await perms()).toHaveLength(1)
+  await web.bringToFront()
+  // Same Studio tab, same profile ID in a message. A role change must invalidate the old grant.
+  await web.evaluate(()=>{
+    sessionStorage.setItem('atomix.demo.session','linh.nn@acb.example')
+    window.postMessage({channel:'atoms.web.1',id:crypto.randomUUID(),request:{op:'inventory',
+      session:localStorage.getItem('atoms.recorder.browser.v1')}},location.origin)
+  })
+  await expect.poll(perms).toHaveLength(0)
+  await web.evaluate(()=>sessionStorage.removeItem('atomix.demo.session'))
+  await tap(web,'Chạy lại')
+  await state(web,'target')
+  await tap(web,'Dừng phiên')
+  await state(web,'cancelled')
+  await expect(minutes).toHaveValue('6')
+}))
+
+test('Session consent • direct browser instruction across tabs, changed data and changed task',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  await tap(web,'Dùng yêu cầu mẫu')
+  await tap(web,'Bắt đầu phiên')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','source')
+  const chat=await context.newPage(),dest=await context.newPage()
+  await chat.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+  const inputs=dest.locator('tbody input')
+  await expect(inputs).toHaveCount(6)
+  await tap(await env.open(chat),'Đọc tab nguồn')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','target')
+  await allowSession(env,dest,'session-direct')
+  await expect(inputs.nth(3)).toHaveValue('Lan',{timeout:65000})
+  await expect(web.locator('.br-output')).toContainText('2/2')
+  await chat.getByLabel('Tin nhắn mẫu').fill('Màn hình chuyển cho Mai phụ trách. Đang kiểm tra.')
+  await tap(chat,'Thêm tin')
+  await web.bringToFront()
+  await tap(web,'Bắt đầu phiên')
+  await expect(inputs.nth(1)).toHaveValue('Mai',{timeout:65000})
+  await expect(web.locator('.br-output')).toContainText('2/2')
+  const afterwards=()=>inputs.evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
+  expect(await afterwards()).toEqual(['Đang kiểm tra','Mai','Đang chờ báo giá','Lan','Đã nhận','An'])
+  await web.bringToFront()
+  await web.getByLabel('Việc cần làm').fill('Chỉ đọc người phụ trách và điền vào cột G.')
+  await tap(web,'Bắt đầu phiên')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','source')
+  expect(await worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions)).toEqual([])
+  await tap(web,'Hủy phiên')
+  expect(await afterwards()).toEqual(['Đang kiểm tra','Mai','Đang chờ báo giá','Lan','Đã nhận','An'])
+}))
+
 test('Pip execution • Zalo to Excel, save and rerun on changed data',async()=>setup(async env=>{
   const {web,context,worker}=env
   const card=await create(web,task)
@@ -400,3 +589,96 @@ test('Pip execution • opens unseen panels, scrolls, switches and computes from
   await web.bringToFront()
   await shot(web,'exec-mixed')
 }))
+
+// These are separate, explicitly supervised trials. Neither is a background subscription.
+// Only the two browser surfaces are synthetic. Pip, Factory, the extension and approvals are real.
+for (const example of ['progress', 'invoices'] as const) {
+  test('Mirror original to supervised trial · ' + example, async () => setup(async env => {
+    const { web, context } = env
+    if (process.env.PA_SIGNED_MIRROR === '1') {
+      await web.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+      await web.route('https://accounts.google.com/**', route => route.abort())
+      await web.goto(base+'/login?lang=vi')
+      await web.locator('#sign-in button[type=submit]').press('Enter')
+      await web.waitForURL(/view=(?:agents|mirror-setup)/, {waitUntil:'commit'})
+    }
+    await web.goto(pip)
+    const initial = await submitOriginal(web, example, 'extension-' + example)
+    const progress = example === 'progress'
+    const singlePass = initial.discovery.choices.find((s:string) => s.startsWith('Chạy từng lượt'))
+    expect(singlePass, 'Factory must check the supervised alternative before Pip offers it').toBeTruthy()
+    const preview = web.waitForResponse(r => r.url().endsWith('/learn/project/preview'), {timeout:185000})
+    console.log('Explicitly selecting the verified one-pass alternative')
+    await web.locator('.pa-answers button').filter({ hasText: singlePass }).first().click()
+    const result = await (await preview).json()
+    expect(result.planning?.prechecked).toBeTruthy()
+    await expect(button(web,'Lưu agent')).toBeVisible({timeout:30000})
+    await shot(web,example+'-proposal')
+    const saving = web.waitForResponse(r => r.url().endsWith('/learn/project'), {timeout:120000})
+    await tap(web,'Lưu agent')
+    const saved = await (await saving).json()
+    expect(saved.factory?.phase).toBe('TESTED')
+    console.log('Factory saved',example,saved.factory.phase,saved.execution.nodes)
+    await expect(panel(web).locator('[data-skill="browser.observe"]')).toBeVisible()
+    await expect(panel(web).locator('[data-skill="browser.edit"]')).toBeVisible()
+    await expect(panel(web).locator('[data-skill="hitl"]')).toBeVisible()
+    await tap(web,'Chạy agent')
+    await state(web,'source')
+    const source=await context.newPage(), dest=await context.newPage()
+    if (progress) {
+      await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+      await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+      await expect(dest.locator('tbody input')).toHaveCount(6)
+    } else {
+      await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=incoming&lang=vi')
+      await dest.goto(base+'/?view=recorder&demo=pending&lang=vi')
+      await expect(source.locator('.br-cells')).toContainText('An Phát')
+      await expect(dest.locator('.br-cells input')).toHaveCount(5)
+    }
+    const readValues=(selector:string)=>dest.locator(selector).evaluateAll(els=>els.map(el=>(el as HTMLInputElement).value))
+    const groups:string[]=[]
+    web.on('request',req=>{
+      if(req.url().endsWith('/execution/step')){
+        const view=req.postDataJSON().view
+        if(view?.pane==='target')groups.push(view.group||'')
+      }
+    })
+    const values=()=>readValues(progress?'tbody input':'.br-cells input')
+    const untouched=await readValues(progress?'input:not(tbody input)':'input:not(.br-cells input)')
+    const before=progress?['Đã đặt','Huy','Mới','','Đã nhận','An']:['','','','','Giữ nguyên']
+    expect(await values()).toEqual(before)
+    await grant(env,source,'source')
+    await state(web,'target')
+    await grant(env,dest,'target')
+    await state(web,'review',110000)
+    if(!progress)expect(groups).toContain('Dòng mới')
+    expect(await values()).toEqual(before)
+    await approve(env,dest,progress?['Lan','Đang chờ báo giá']:['HD-102','An Phát','2.500.000','28/12'])
+    const after=await values()
+    console.log('Verified DOM',example,after)
+    expect(await readValues(progress?'input:not(tbody input)':'input:not(.br-cells input)')).toEqual(untouched)
+    expect(after).toEqual(progress?['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
+      :['HD-102','An Phát','2.500.000 đồng','28/12','Giữ nguyên'])
+    await shot(dest,example+'-result')
+    await web.bringToFront()
+    await shot(web,example+'-receipt')
+    if (!progress) {
+      await dest.reload()
+      await expect(dest.locator('.br-cells input')).toHaveCount(5)
+      await source.getByRole('combobox', {name:'Hóa đơn hiện tại'}).selectOption({label:'HD-305'})
+      await expect(source.locator('.br-cells')).toContainText('Minh Long')
+      await web.bringToFront()
+      await tap(web,'Chạy lại')
+      await state(web,'source')
+      await grant(env,source,'source')
+      await state(web,'target')
+      await grant(env,dest,'target')
+      await state(web,'review',95000)
+      expect(await values()).toEqual(before)
+      await approve(env,dest,['HD-305','Minh Long','3.740.000','15/01'])
+      expect(await values()).toEqual(['HD-305','Minh Long','3.740.000 đồng','15/01','Giữ nguyên'])
+      console.log('Verified second invoice',await values())
+      await shot(dest,'invoices-rerun')
+    }
+  }))
+}

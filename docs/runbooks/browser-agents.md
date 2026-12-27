@@ -12,7 +12,16 @@ Pip dùng tiện ích từ phiên bản 1.1 để biết trình duyệt đã k�
 
 Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp quyền đều do người dùng thực hiện. Nếu chính sách của máy chặn cài bản giải nén, dùng máy thử nghiệm được phép hoặc dùng chế độ quay màn hình trong Skill Recorder.
 
-## Điền trực tiếp bằng tiện ích 1.2
+## Cấp quyền một lần với tiện ích 2.1
+
+1. Từ Pip, chạy agent đã lưu. Với **Thao tác trực tiếp**, nhập yêu cầu và chọn **Bắt đầu phiên**.
+2. Nếu cần đọc từ tab khác, chọn tab nguồn bằng biểu tượng ATOMS trên thanh công cụ. Trên tab cuối, thường là tab đích, chọn **Cho phép và chạy trong phiên này**. Kiểm tra đúng tác vụ, đúng trang và chỉ dùng dữ liệu mẫu. Nội dung trên trang có thể được gửi tới OpenAI và trang đích có thể tự lưu khi agent điền.
+3. Giữ nguyên các tab, đổi dữ liệu rồi bấm **Chạy lại** trong Studio. Với thao tác trực tiếp, giữ nguyên lời nhắn và chế độ nguồn rồi bấm **Bắt đầu phiên**. Agent sẽ đọc lại trang. Bản ghi đã chia sẻ với Factory vẫn phải còn hiệu lực. Kết quả xác minh là giá trị đọc lại trên trang. Hãy kiểm tra riêng trạng thái lưu của ứng dụng.
+4. Mở tiện ích trên tab đã chọn và bấm **Thu hồi quyền đã cấp cho tab này** để gỡ các quyền liên quan. Đóng hoặc tải lại tab dữ liệu, đổi trang, đổi hồ sơ hay khởi động lại Chrome cũng khiến quyền cũ không dùng lại được. Muốn duyệt từng lần, chọn nút phụ thay cho cấp quyền trong phiên.
+
+Mỗi lượt vẫn do người dùng khởi động. Tác vụ trong Factory có tối đa 16 bước quan sát và 8 phút cho một lượt. Thao tác trực tiếp có 5 phút. Các bước phê duyệt nghiệp vụ trong Canvas hoặc Enterprise vẫn giữ nguyên. Chrome có thể cần người dùng chọn từng tab theo cơ chế [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab). Quyền sử dụng lại được lưu trong [bộ nhớ phiên của tiện ích](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session).
+
+## Điền trực tiếp và duyệt thủ công từ phiên bản 1.2
 
 Trên bản thử nghiệm SSH, mở [Agent web trên 8104](http://127.0.0.1:8104/?view=recorder&tool=browser&lang=vi) và tải [ZIP cùng bản](http://127.0.0.1:8104/downloads/atoms-recorder.zip). Nếu đã cài bản cũ, giải nén đè vào đúng thư mục đã cài rồi bấm tải lại tiện ích và làm mới Studio.
 

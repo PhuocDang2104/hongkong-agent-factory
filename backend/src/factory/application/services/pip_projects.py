@@ -23,7 +23,7 @@ IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
 # Reasons Pip can settle with the person: a missing detail, a plan Factory could not confirm in the
 # short check, a demonstration, the browser extension, or a new skill to approve. The offer still
 # shows. Anything else is withheld.
-ASK = {"details", "unverified", "teach", "extension", "skill"}
+ASK = {"details", "unverified", "teach", "extension", "skill", "continuous"}
 
 
 def refusal(reason):
@@ -144,6 +144,10 @@ class PipProjects:
                 return refusal("unsafe")
             if screen.intent != "request":
                 return refusal("mismatch")
+            # A recurring goal can be discussed but cannot be authorized by the one-run planner.
+            # Keep its trigger intact, even when a connected browser could perform one pass.
+            if screen.continuous:
+                return refusal("continuous")
             if screen.interaction == "observe":
                 return refusal("teach")
             effect = "" if screen.interaction == "none" else screen.interaction

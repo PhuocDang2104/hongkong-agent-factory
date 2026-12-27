@@ -1,7 +1,7 @@
 import {useEffect,useState,type ReactNode} from 'react'
 import {ArrowUpRight, CheckCircle2, MousePointer2} from 'lucide-react'
 import {useLanguage} from '../../language'
-import {request} from '../flow'
+import {recorderSession,request} from '../flow'
 import type {BrowserLink,DirectEdit,DirectTask} from './browserBridge'
 import './direct.css'
 
@@ -26,15 +26,15 @@ function Review({task,link,id}:{task:DirectTask;link:BrowserLink;id:string}){
   const approved=stage==='approve'
   return <section className="br-box br-direct" aria-live="polite" data-stage={stage}>
     <h2>{source?t('Chọn tab nguồn','Select the source tab'):stage==='target'?t('Chọn tab đích','Select the destination tab'):
-      approved?t('Duyệt trên tab đích','Approve in the destination tab'):stage==='running'?t('Đang kiểm tra kết quả…','Verifying results…'):
+      approved?t('Duyệt trên tab đích','Approve in the destination tab'):stage==='running'?t('Đang tìm và kiểm tra các ô…','Finding and checking fields…'):
       t('Kiểm tra dữ liệu gửi cho AI','Review data for AI')}</h2>
     <p>{goal}</p>
     {task.source&&<small>{task.source}{task.target?' → '+task.target:''}</small>}
     {(source||stage==='target')&&<p className="br-instruction">{source?
       t('Mở trang có nội dung mẫu. Bấm ATOMS trên thanh công cụ Chrome, chọn “Đọc tab nguồn”.',
       'Open your sample text in another tab. Select ATOMS in the Chrome toolbar and choose “Read source tab”.'):
-      t('Trên tab có ô cần điền, bấm tiện ích ATOMS và chọn “Đọc tab đích”. Sau đó quay lại đây.',
-      'In the tab with the editable fields, select ATOMS and choose “Read destination tab”. Then return here.')}</p>}
+      t('Mở ATOMS trên tab đích. Cấp quyền trong phiên để tự điền, hoặc chọn đọc tab đích để duyệt từng thay đổi.',
+      'Open ATOMS on the destination tab. Allow session access to fill fields, or read the tab to review each edit.')}</p>}
     {stage==='review'&&<>
       {!!excerpts.length&&<div className="br-excerpts">
         <strong>{t('Chọn đoạn cần dùng','Choose excerpts')}</strong>
@@ -98,17 +98,17 @@ export function DirectBrowser({link,download}:{link:BrowserLink;download:ReactNo
     <p>{t('Giải nén bản mới vào thư mục cũ, bấm tải lại tiện ích tại chrome://extensions rồi tải lại trang này.',
       'Unzip into the existing folder, reload the extension at chrome://extensions, then reload this tab.')}</p>{download}
   </section>
-  const start=()=>void link.command('direct',{goal:goal.trim().replace(/\s+/g,' '),single}).catch(()=>{})
+  const start=()=>void link.command('direct',{session:recorderSession(),goal:goal.trim().replace(/\s+/g,' '),single}).catch(()=>{})
   return <>
-    {status.directResult&&<p role="status" className="br-output"><CheckCircle2/>{t('Đã kiểm tra lại','Verified')} {status.done}/{status.steps.length}
+    {status.reason==='unchanged'?<p role="status">{t('Các ô đã khớp.','Fields already match.')}</p>:status.directResult&&<p role="status" className="br-output"><CheckCircle2/>{t('Đã kiểm tra lại','Verified')} {status.done}/{status.steps.length}
       {' · '}{t('Kiểm tra trạng thái lưu tại trang đích.','Check save status on the destination site.')}</p>}
     {status.reason==='changed'&&<p role="alert">{t('Trang đã thay đổi hoặc không xác minh được kết quả. Số ô đã kiểm tra',
       'Page changed or verification failed. Verified fields')} {status.done}/{status.steps.length}. {t('Kiểm tra lại trước khi thử tiếp.','Check the page before retrying.')}</p>}
     {task?<Review key={status.id} task={task} link={link} id={status.id!}/>:
       <section className="br-box br-direct">
         <h2><MousePointer2/>{t('Thao tác trực tiếp','Use browser directly')}</h2>
-        <p>{t('Không cần ghi mẫu. Bạn chọn tab, agent tìm ô và chỉ điền khi bạn duyệt.',
-          'No recording needed. Choose the tabs and review the proposed edits before the agent fills them.')}</p>
+        <p>{t('Chọn các tab và cấp quyền khi bắt đầu. Dùng lại cùng yêu cầu trong phiên để chạy tiếp mà không cần duyệt lại.',
+          'Select tabs and authorize once at the start. Repeat the same instructions on those tabs without another prompt.')}</p>
         <div className="br-inline" role="group" aria-label={t('Nguồn dữ liệu','Input source')}>
           <button aria-pressed={!single} onClick={()=>setSingle(false)}>{t('Đọc từ tab khác','Read another tab')}</button>
           <button aria-pressed={single} onClick={()=>setSingle(true)}>{t('Dùng lời nhắn','Use instructions only')}</button>
@@ -118,7 +118,7 @@ export function DirectBrowser({link,download}:{link:BrowserLink;download:ReactNo
             placeholder={t('Nêu ô cần điền và cách xác định đúng dòng…','Describe the fields and how to identify the row…')}/>
         </label>
         <div className="br-row">
-          <button disabled={link.busy||!goal.trim()||goal.length>3000} className="lr-primary" onClick={start}>
+          <button disabled={link.busy||!goal.trim()||goal.length>3000} className="lr-primary" data-direct-mode={single?'single':'pair'} onClick={start}>
             {t('Bắt đầu phiên','Start session')}</button>
           <button className="lr-subtle" onClick={()=>{setSingle(false);write(t(
             'Đọc tin nhắn mới nhất. Tìm dòng trùng tên mặt hàng, điền tiến độ và người phụ trách theo nguyên văn. Giữ nguyên các ô khác.',

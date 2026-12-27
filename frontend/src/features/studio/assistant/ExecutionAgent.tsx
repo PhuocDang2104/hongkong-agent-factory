@@ -18,7 +18,7 @@ function labels(plan:ExecutionPlan,t:Translate):Record<string,string>{
     'table.read':plan.feed,'factory.result':t('Kết quả Factory','Factory result'),
     lookup:t('Tra theo ','Match by ')+plan.match,take:t('Dòng ','Row ')+plan.position,
     'sheet.compute':plan.calculation,'sheet.derive':plan.approved,report:t('Trả kết quả','Report'),
-    hitl:t('Bạn duyệt','Your approval'),'browser.edit':t('Điền dữ liệu','Fill fields'),
+    hitl:t('Quyền thực hiện','Authorization'),'browser.edit':t('Điền dữ liệu','Fill fields'),
     'browser.recorded':plan.recording,'browser.verify':t('Kiểm tra lại','Verify'),
   }
 }
@@ -31,8 +31,8 @@ export function ExecutionSteps({plan}:{plan:ExecutionPlan}){
     <ol>{plan.nodes.map((node,i)=><li key={node} data-skill={node}>
       {i>0&&<ChevronRight aria-hidden/>}<span>{names[node]??node}</span>
     </li>)}</ol>
-    {plan.tabs.length>0&&<small>{t('Cần cấp quyền trên các tab mẫu. Agent sẽ dừng nếu không xác định được đúng dữ liệu.',
-      'Allow access on the sample tabs. The agent stops if the data is ambiguous.')}</small>}
+    {plan.tabs.length>0&&<small>{t('Ở lần chạy đầu, chọn các tab mẫu và cấp quyền trong tiện ích ATOMS. Bấm “Chạy lại” để dùng lại cùng các tab trong phiên. Có thể thu hồi quyền trong tiện ích.',
+      'On the first run, select your sample tabs and allow access in ATOMS. Run again reuses these tabs for the session. Revoke access in the extension.')}</small>}
   </div>
 }
 
@@ -40,8 +40,8 @@ function message(code:string,t:Translate){
   switch(code){
     case 'source':return t('Mở trang nguồn, bấm tiện ích ATOMS và chọn “Cho phép tab nguồn”.',
       'Open the source page, select ATOMS in the toolbar and choose “Allow source tab”.')
-    case 'target':return t('Mở trang cần điền, bấm ATOMS và chọn “Cho phép tab đích”. Agent sẽ tự điều hướng trên các tab được cấp quyền.',
-      'On the form page, select ATOMS and choose “Allow destination tab”. The agent will navigate the allowed tabs.')
+    case 'target':return t('Mở tab đích, bấm tiện ích ATOMS và chọn “Cho phép và chạy trong phiên này”. Agent sẽ tự điền và kiểm tra kết quả.',
+      'On the destination tab, open ATOMS and select “Allow and run for this session”. The agent will fill and verify the fields.')
     case 'working':return t('Đang đọc trang và tìm dữ liệu…','Reading the page and locating data…')
     case 'review':return t('Kiểm tra các thay đổi trong tiện ích ATOMS trên tab đích. Bấm “Duyệt và áp dụng” nếu đúng.',
       'Check the edits in ATOMS on the destination tab. Choose “Approve and apply” if correct.')
@@ -128,6 +128,8 @@ function ExecutionAgent({agent,reload,initialKey=''}:{agent:SavedExecution;reloa
       {active&&run.steps!==undefined&&run.steps>0&&<small>{t('Số bước đã xử lý','Steps processed')} · {run.steps}</small>}
       {receipt&&!error&&<small>{new Date(receipt.at*1000).toLocaleString(language==='vi'?'vi-VN':'en-US')}
         {receipt.total?' · '+receipt.done+'/'+receipt.total:''}</small>}
+      {receipt?.authorization&&<small>{receipt.authorization==='session'?
+        t('Đã dùng quyền trong phiên','Used session access'):t('Đã duyệt từng thay đổi','Edits reviewed individually')}</small>}
       {run?.report&&Object.entries(run.report).map(([key,v])=><p key={key}>
         <strong>{key==='excerpts'?t('Nội dung','Excerpts'):key}</strong> · {Array.isArray(v)?v.join(' · '):v}</p>)}
       {['teach','unsupported','upgrade','missing'].includes(code)&&<a href={'/?view=recorder&tool=browser&lang='+language}
@@ -136,13 +138,16 @@ function ExecutionAgent({agent,reload,initialKey=''}:{agent:SavedExecution;reloa
     <div className="exec-actions">
       {active?<button disabled={busy||['applying','checking'].includes(run.stage)} onClick={()=>void act('cancel')}>
         <Square/>{t('Dừng phiên','Stop run')}</button>:<>
-        <button className="exec-primary" disabled={busy} onClick={()=>void act('run')}><Play/>{busy?t('Đang mở…','Starting…'):
+        <button className="exec-primary" data-run-agent={agent.id} data-run-digest={agent.digest}
+          disabled={busy} onClick={()=>void act('run')}><Play/>{busy?t('Đang mở…','Starting…'):
           receipt?t('Chạy lại','Run again'):t('Chạy agent','Run agent')}</button>
         <button aria-label={t('Xóa agent đã lưu','Delete saved agent')} disabled={busy} onClick={()=>void act('remove')}><Trash2/></button>
       </>}
       {browser&&<details><summary>{t('Trang mẫu','Practice pages')}</summary>
-        {['chat','grid','dispatch'].map((demo,i)=><a key={demo} href={'/?view=recorder&demo='+demo+'&lang='+language}
-          target="_blank" rel="noopener noreferrer">{[t('Tin nhắn','Messages'),t('Bảng tính','Sheet'),t('Phiếu','Form')][i]}<ArrowUpRight/></a>)}
+        {[['chat',t('Tin nhắn','Messages')],['grid',t('Bảng tính','Sheet')],
+          ['incoming',t('Hóa đơn đầu vào','Incoming invoices')],['pending',t('Bảng chờ duyệt','Pending sheet')],
+          ['dispatch',t('Phiếu','Form')]].map(([demo,label])=><a key={demo} href={'/?view=recorder&demo='+demo+'&lang='+language}
+          target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight/></a>)}
       </details>}
     </div>
   </section>
