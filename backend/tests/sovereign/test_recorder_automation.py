@@ -229,6 +229,26 @@ def test_session_consent_still_rechecks_the_source_and_consumes_one_step(lab):
             assert receipt["status"] == "verified" and receipt["authorization"] == "session"
 
 
+def test_form_group_is_bounded_target_context_only(lab, monkeypatch):
+    c = client()
+    run = launch(c, approved(c, lab))
+    lab.actions = [choice("read", indices=[1], quantity="170")]
+    source = page("source", text=["Order K-16 total 170"])
+    step(c, run, "observe", 422, view=source | {"group": "New entry"})
+    run = step(c, run, "observe", view=source)
+    target = page("target", fields=[TARGET | {"line": 0, "row": []}])
+    for bad in ("Pay", "password", "user@example.com", "https://example.test/", "x" * 81):
+        step(c, run, "observe", 422, view=target | {"group": bad})
+
+    def observe(context, deadline):
+        assert context["page"]["group"] == "New entry"
+        return choice("ambiguous")
+
+    monkeypatch.setattr(automation.advisor, "observe", observe)
+    receipt = step(c, run, "observe", view=target | {"group": "New entry"})["receipt"]
+    assert receipt["status"] == "ambiguous" and receipt["done"] == 0
+
+
 def test_changed_row_between_review_and_approval_stops_the_run(lab):
     c = client()
     run = launch(c, approved(c, lab))

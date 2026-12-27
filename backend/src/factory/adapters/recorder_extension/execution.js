@@ -276,6 +276,7 @@ function nextStep(current){
       acknowledged=f.seq=response.seq
       if(response.action==='review'){
         requireOk(view.pane==='target'&&await inDocument(s.to,{op:'check',id:s.id}),'changed')
+        f.group=view.group||''
         f.edits=checkedEdits({fields:view.fields,goal:f.goal,excerpts:response.facts,calculated:response.calculated},response.edits)
         requireOk(await inDocument(s.to,{op:'unique',id:s.id,edits:f.edits}),'ambiguous')
         f.changes=f.edits.map(({field,value,key})=>({label:view.fields[field].label,key,current:view.fields[field].current,value}))

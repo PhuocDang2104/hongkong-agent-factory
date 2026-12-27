@@ -636,6 +636,13 @@ for (const example of ['progress', 'invoices'] as const) {
       await expect(dest.locator('.br-cells input')).toHaveCount(5)
     }
     const readValues=(selector:string)=>dest.locator(selector).evaluateAll(els=>els.map(el=>(el as HTMLInputElement).value))
+    const groups:string[]=[]
+    web.on('request',req=>{
+      if(req.url().endsWith('/execution/step')){
+        const view=req.postDataJSON().view
+        if(view?.pane==='target')groups.push(view.group||'')
+      }
+    })
     const values=()=>readValues(progress?'tbody input':'.br-cells input')
     const untouched=await readValues(progress?'input:not(tbody input)':'input:not(.br-cells input)')
     const before=progress?['Đã đặt','Huy','Mới','','Đã nhận','An']:['','','','','Giữ nguyên']
@@ -644,6 +651,7 @@ for (const example of ['progress', 'invoices'] as const) {
     await state(web,'target')
     await grant(env,dest,'target')
     await state(web,'review',110000)
+    if(!progress)expect(groups).toContain('Dòng mới')
     expect(await values()).toEqual(before)
     await approve(env,dest,progress?['Lan','Đang chờ báo giá']:['HD-102','An Phát','2.500.000','28/12'])
     const after=await values()

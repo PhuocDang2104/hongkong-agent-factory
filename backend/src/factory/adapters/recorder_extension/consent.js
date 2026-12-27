@@ -58,7 +58,8 @@ async function bindFields(s,changes=s.flow.changes){
   const all=await grants()
   const grant=all.find(g=>g.key===program(s).permission&&sameProgram(s,g))
   requireOk(grant,'restricted')
-  const fields=await Promise.all(changes.map(({kind,label})=>hashText(JSON.stringify([kind||'edit',label]))))
+  const group=s.flow?.group||''
+  const fields=await Promise.all(changes.map(({kind,label})=>hashText(JSON.stringify([kind||'edit',group,label]))))
   if(grant.fields)requireOk(fields.every(key=>grant.fields.includes(key)),'changed')
   else{
     grant.fields=[...new Set(fields)]

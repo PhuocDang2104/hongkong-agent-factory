@@ -106,6 +106,7 @@ class Decision(Strict):
 
 class Observation(Strict):
     pane: Literal["source", "target"]
+    group: str = Field(default="", max_length=80)
     excerpts: list[str] = Field(max_length=24)
     fields: list[Control] = Field(max_length=64)
     controls: list[Label] = Field(max_length=24)
@@ -114,6 +115,7 @@ class Observation(Strict):
 
     @model_validator(mode="after")
     def sanitized(self):
+        ensure(not self.group or (self.pane == "target" and self.fields and usable(self.group, 80)), "UNSAFE_GROUP")
         ensure(all(usable(text) for text in self.controls), "UNSAFE_CONTROLS")
         ensure(all(text and safe(text, 400) for text in self.excerpts), "UNSAFE_DATA")
         ensure(all(usable(f.label) for f in self.fields), "UNSAFE_FIELDS")

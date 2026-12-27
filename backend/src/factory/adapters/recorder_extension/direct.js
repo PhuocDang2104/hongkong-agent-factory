@@ -90,6 +90,15 @@
       .sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)
     return {links,pane:panes[0]||root}
   }
+  // Include the accessible group name only for one visible, labelled form.
+  // A collection of unrelated fields must never look like one selected row.
+  function formGroup(elements){
+    const parent=el=>el.closest('[role=group],fieldset,form')
+    const group=elements.length&&parent(elements[0])
+    if(!group||!visible(group)||!elements.every(el=>parent(el)===group))return ''
+    const name=clean(group.getAttribute('aria-label'))
+    return name&&safe(name,80)&&!protectedField.test(name)?name:''
+  }
   const snapshot=(source,viewport=false)=>{
     if(locked())throw Error('restricted')
     if(source)return {data:excerpts(viewport),elements:[]}
@@ -102,7 +111,7 @@
       elements.push(el)
       if(data.length>64)throw Error('limit')
     }
-    return {data,elements}
+    return {data,elements,group:viewport?formGroup(elements):''}
   }
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
   function set(el,value){
@@ -159,20 +168,20 @@
     if(op==='read'||op==='observe'){
       const viewport=op==='observe'
       if(viewport&&document.visibilityState!=='visible')return false
-      const {data,elements}=snapshot(source,viewport)
-      job={id,source,until,data,elements,viewport}
+      const {data,elements,group}=snapshot(source,viewport)
+      job={id,source,until,data,elements,viewport,group}
       setTimeout(()=>{if(job?.id===id)job=null},Math.max(0,until-Date.now()))
       if(!viewport)return data
       const {links,pane}=navigation()
       Object.assign(job,{links,pane,top:pane.scrollTop})
-      return {pane:source?'source':'target',excerpts:source?data:[],fields:source?[]:data,
+      return {pane:source?'source':'target',excerpts:source?data:[],fields:source?[]:data,...(group?{group}:{}),
         controls:links.map(x=>x.label),up:pane.scrollTop>2,down:pane.scrollTop+pane.clientHeight+2<pane.scrollHeight}
     }
     if(job?.id!==id||Date.now()>=job.until)return false
     const session=job
     const matches=()=>{
       const now=snapshot(session.source,session.viewport)
-      return Date.now()<session.until&&same(now.data,session.data)&&now.elements.every((el,i)=>session.elements[i]===el)
+      return Date.now()<session.until&&now.group===session.group&&same(now.data,session.data)&&now.elements.every((el,i)=>session.elements[i]===el)
     }
     // Check every rendered row locally, including rows outside the current viewport.
     // Only the visible subset is ever sent to the planner.
