@@ -1,6 +1,7 @@
 import {test,expect,type APIRequestContext,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {shot} from './session'
+import {submitOriginal} from './mirror-originals'
 
 // Exercise the public endpoints with opaque test profiles and the built-in synthetic catalog.
 const base=process.env.VNPT_FACTORY_PUBLIC_URL
@@ -134,36 +135,10 @@ for(const signed of [false,true])test('Pip gates · scoped choices '+(signed?'si
   await expect(page.locator('.pa-continue')).toHaveText('Tạo agent',{timeout:35000})
 })
 
-for(const signed of [false,true])test('Pip gates · Mirror to Factory '+(signed?'signed':'guest'),async({page})=>{
-  const checked:string[]=[],sent:string[]=[]
-  page.on('response',async response=>{
-    if(response.url().endsWith('/learn/recommendation')){
-      const data=response.request().postDataJSON()
-      const body=await response.json().catch(()=>({}))
-      console.log('checked offer',response.status(),data.input_reports,data.brief.slice(0,90),body.supported)
-      if(body.supported)checked.push(data.brief)
-    }
-    if(response.url().endsWith('/learn/chat'))sent.push(response.request().postDataJSON().message)
+for (const signed of [false, true]) for (const example of ['progress', 'invoices'] as const) {
+  const role = signed ? 'signed' : 'guest'
+  test('Pip gates · Mirror to Factory ' + role + ' ' + example, async ({ page }) => {
+    await sampleSession(page, signed)
+    await submitOriginal(page, example, role + '-' + example)
   })
-  await sampleSession(page,signed)
-  await page.getByRole('button',{name:'Gợi ý chủ động',exact:true}).click()
-  const inbox=page.locator('.pa-suggestions')
-  await expect(inbox.getByRole('article')).toHaveCount(2,{timeout:125000})
-  await shot(page,'approved-offers')
-  await inbox.getByRole('article').filter({hasText:'Zalo'}).getByRole('button',{name:'Xem yêu cầu'}).click()
-  const box=page.locator('#lr-message')
-  const brief=await box.inputValue()
-  expect(sent).toEqual([])
-  expect(checked).toContain(brief)
-  expect(brief).toContain('Zalo')
-  expect(brief).toContain('Tien_do_mua_sam.xlsx')
-  expect(brief).toMatch(signed?/dán và kiểm tra/i:/nhập tay/i)
-  const pending=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:145000})
-  await box.press('Enter')
-  const reply=await (await pending).json()
-  console.log('Accepted',reply.reply?.slice(0,320),reply.assessment?.blockers)
-  expect(reply.discovery?.stage).toBe('ready')
-  expect(reply.discovery.brief).toBe(brief)
-  await expect(page.locator('.pa-continue')).toHaveText('Tạo agent',{timeout:36000})
-  await shot(page,'offer-to-factory')
-})
+}

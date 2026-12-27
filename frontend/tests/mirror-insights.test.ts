@@ -16,43 +16,48 @@ describe('Proactive Assistant messages', () => {
     expect(canAutomate({ ...item, action: 'wait' })).toBe(false)
     expect(canAutomate({ ...item, prompt: '   ' })).toBe(false)
   })
-  it('matches the verified input mode in each sample, prompt, example and offer', () => {
-    for (const vi of [true, false]) for (const mode of ['register', 'text'] as const) {
-      const { analysis, report } = sampleReview(vi, mode)
+  it('uses the full business briefs for direct and analyzed examples in both languages', async () => {
+    for (const vi of [true, false]) {
+      const { analysis, report } = sampleReview(vi)
       expect(analysis.suggestions.map(item => item.evidence)).toEqual([['P1'], ['P2']])
       const [chat, invoice] = analysis.suggestions
       for (const item of analysis.suggestions) {
         expect(canAutomate(item)).toBe(true)
-        const message = sampleMessage(item, report, vi)!
         expect(item.prompt.length).toBeLessThan(messageLimit)
-        expect([...message, item.reason, item.human, item.prompt].join(' ')).not.toMatch(
-          /https:|theo dõi nhóm|tự lưu|monitor new|automatically|skip duplicates|ghi đè/i)
-        for (const text of [message[1], item.prompt]) {
-          if (mode === 'text') expect(text).toMatch(/dán|paste/i)
-          else {
-            expect(text).toMatch(/nhập tay|manually enter/i)
-            expect(text).toContain('CSV')
-            expect(text).not.toMatch(/dán|paste/i)
-          }
-        }
+        expect(item.prompt.match(/^(?:Bước|Step) \d\./gm)).toHaveLength(6)
+        expect(item.prompt).toContain(vi ? 'KHI CÓ VẤN ĐỀ' : 'WHEN SOMETHING IS OFF')
+        expect(item.prompt).toContain(vi ? 'VÍ DỤ' : 'EXAMPLE')
+        expect(item.prompt).toContain('https://excel.example/')
+        expect([...sampleMessage(item, report, vi)!, item.prompt].join(' ')).not.toMatch(
+          /CSV|nhập tay|dán và kiểm tra|manually enter|paste and review/i)
+        const fromAnalysis = withSampleContext({ ...analysis, suggestions: [
+          { ...item, prompt: 'Shorter', open: { columns: 'replace me' } },
+        ] }, vi).suggestions[0]
+        expect(fromAnalysis.open).toBeUndefined()
+        expect(await withContext(fromAnalysis, report, vi)).toBe(item.prompt)
       }
-      expect(chat.reason).toContain('Lan')
-      expect(chat.human).toContain('Lan')
-      expect(chat.prompt).toContain(vi ? 'Người phụ trách' : 'Owner')
-      expect(invoice.reason).toContain('An Phát')
+      expect(chat.prompt).toContain(vi ? 'Theo dõi tin nhắn mới' : 'Monitor new messages')
+      expect(chat.prompt).toContain(vi ? 'Giữ nguyên những ô' : 'Leave cells alone')
+      expect(chat.prompt).toContain(vi ? 'Tự lưu file' : 'Save the file automatically')
+      expect(chat.prompt).toContain(vi ? 'trùng tên món hàng' : 'share the same item name')
+      expect(chat.prompt).toContain('Lan')
+      expect(invoice.prompt).toContain(vi ? 'tránh nhập trùng' : 'skip duplicates')
+      expect(invoice.prompt).toContain(vi ? 'không ghi đè' : 'do not overwrite')
+      expect(invoice.prompt).toContain(vi ? 'không làm tròn' : 'Do not round')
+      expect(invoice.prompt).toContain('An Phát')
       expect(invoice.prompt).toContain('Theo_doi_thanh_toan.xlsx')
     }
   })
   it('limits mock file paths and cell mappings to the sample, outside the analysis request', () => {
     const item = { ...extract, evidence: ['P2'] }
     const analysis = { source: 'rules' as const, model: null, suggestions: [item] }
-    const prompt = withSampleContext(analysis, true, 'text').suggestions[0].prompt
+    const prompt = withSampleContext(analysis, true).suggestions[0].prompt
     const [activity] = sampleMessage(item, sampleReport, true)!
     for (const text of [activity, prompt]) {
       expect(text).toContain('sheet “Đầu vào” trong Hoa_don_thang_12.xlsx')
       expect(text).toContain('sheet “Chờ duyệt” trong Theo_doi_thanh_toan.xlsx')
     }
-    expect(prompt).toContain('Số tiền')
+    expect(prompt).toContain('Giữ số tiền ở cột D')
     expect(item.prompt).toBe(extract.prompt)
     expect(JSON.stringify(summary(sampleReport, 'vi'))).not.toContain('.xlsx')
   })

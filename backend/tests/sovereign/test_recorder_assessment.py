@@ -341,11 +341,26 @@ def offer(browser, monkeypatch, *, device=None, **audit):
     ({"intent": "reuse"}, "mismatch", False), ({"interaction": "observe"}, "teach", True),
     ({"interaction": "cross_page"}, "extension", True), ({"interaction": "form"}, "extension", True),
     # Unsafe wins over anything Pip could still ask about.
-    ({"intent": "restricted", "interaction": "observe"}, "unsafe", False)])
+    ({"intent": "restricted", "interaction": "observe"}, "unsafe", False),
+    ({"interaction": "restricted", "continuous": True}, "unsafe", False),
+    ({"intent": "claim", "continuous": True}, "mismatch", False),
+    ({"interaction": "cross_page", "continuous": True}, "continuous", True)])
 def test_offer_screen_withholds_unsafe_work_and_leaves_open_questions_to_pip(interview, monkeypatch, audit, reason, ask):
     browser, *_ = interview
     monkeypatch.setattr(projects, "_start", lambda *_, **kw: pytest.fail("planned a refused offer"))
     assert offer(browser, monkeypatch, **audit) == {"supported": False, "ask": ask, "reason": reason}
+
+
+def test_recurring_goal_with_extension_is_only_a_discussion_and_does_not_pin_a_one_off_plan(interview, monkeypatch):
+    browser, body, _ = interview
+    device = {"protocol": 2, "recordings": []}
+    monkeypatch.setattr(projects, "_start", lambda *_, **kw: pytest.fail("turned a recurring goal into one edit"))
+    result = offer(browser, monkeypatch, device=device, interaction="cross_page", continuous=True)
+    assert result == {"supported": False, "ask": True, "reason": "continuous"}
+    seen = {}
+    monkeypatch.setattr(projects.pip, "invoke", lambda _, context: seen.update(context) or {"result": {}})
+    browser.post(BASE + "chat", json=body | {"message": OFFER["brief"], "device": device, "browser": "connected"})
+    assert seen["suggestion"] is None
 
 
 @pytest.mark.parametrize("review,reason", [

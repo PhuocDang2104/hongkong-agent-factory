@@ -37,6 +37,7 @@ class Audit(Strict):
     saved_slot: int = Field(ge=0, le=48)
     lookup: str = Field(default="", max_length=80)
     interaction: Interaction
+    continuous: bool = False
 
 
 class FeasibilityRequest(Strict):

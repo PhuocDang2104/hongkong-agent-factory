@@ -1,5 +1,32 @@
 # Nghiệm thu ATOMS
 
+## Khôi phục đề bài Mirror và đo khả năng thực thi trên 8104 · 27/12/2026
+
+Nhánh `codex/mirror-original-briefs` từ `af277c9`. Đã so sánh nguyên hàm `samplePrompt` của `b7ad2be` trên VM, gồm hai ngôn ngữ. Nội dung giống từng byte. Bản tiếng Việt dài 1.252 và 1.337 ký tự. Cả bản khách và bản đăng nhập đều dùng nguyên yêu cầu. Bài kiểm tra so sánh SHA-256 từ bản gốc với nội dung trong trình soạn thảo, yêu cầu gửi đi và đầu vào kiểm tra gợi ý.
+
+- Lượt thử đầu tiên cho thấy khi có tiện ích thì đề theo dõi nền bị ẩn hết. Nay một yêu cầu phù hợp, an toàn nhưng cần theo dõi nền được đánh dấu `supported=false`, `ask=true`, `reason=continuous`. Trình duyệt hiển thị giới hạn trước khi mở bản nháp. Không thay đề bài theo loại tài khoản và không cấp phép thực thi. Các mô tả mâu thuẫn hoặc không an toàn vẫn bị từ chối.
+- Với đề gốc, cả hai trường hợp đều dừng ở `clarify`, không có mã đánh giá cho phép tạo bản nháp. Chưa hỗ trợ tự theo dõi, lưu file, giữ hàng chờ khi mất kết nối hoặc tổng hợp cuối ca. Hệ thống không được tự đổi yêu cầu thành một lượt thủ công.
+- Trong bài thử riêng, người thử chọn phương án một lượt đã được Factory kiểm tra. LangGraph tạo và lưu hai agent `TESTED`. Chrome nạp ZIP 2.0.0 tải từ web, cấp quyền hai tab, kiểm tra trước khi duyệt và đọc lại giá trị sau khi ghi. Dùng Sol thật với dữ liệu giả lập. Không kết nối Zalo hay Microsoft 365 thật.
+
+| Tác vụ | Kết quả quan sát |
+| --- | --- |
+| Tin nhắn sang bảng tiến độ | Chỉ dòng Máy in đổi hai ô F và G thành “Đang chờ báo giá” và “Lan”. Màn hình và Bàn phím giữ nguyên. |
+| Hóa đơn sang bảng chờ duyệt | HD-102, An Phát, 2.500.000 đồng, 28/12. Tải lại dòng đích rồi chạy lại cùng agent với HD-305, Minh Long, 3.740.000 đồng, 15/01. Cột ghi chú không đổi. Trang đích có sẵn dòng nhập trống. Chưa xác minh tự chèn dòng, chống trùng toàn sổ hoặc lưu xuống file. |
+
+- Khi tài khoản có chế độ nhập văn bản, bản cũ yêu cầu đề xuất phương án chạy một lượt nhưng cũng buộc để trống phương án nếu đã có tên cột. Trên VM, cả hai lần đánh giá thử đều không sinh phương án. Đã tách hai phần, mô tả riêng công việc của agent và trách nhiệm của người dùng. Ba lần kiểm tra kế hoạch hóa đơn liên tiếp sau sửa đều có phương án được Factory kiểm tra. Đây là thử nghiệm với dữ liệu mô phỏng, không phải cam kết về tỷ lệ thành công.
+- Chỉ triển khai trên `vnpt-factory-test`, giữ nguyên PostgreSQL và graph của test. Đã đối chiếu ID và thời gian khởi động các container ngoài cụm. Sáu dịch vụ đều healthy. Kiểm tra khớp 10 tệp của ZIP và các đường dẫn trang thực hành. Mốc `main` vẫn là `af277c9`.
+
+| Nhóm kiểm tra | Kết quả trên VM |
+| --- | --- |
+| Backend | Ruff và 506 pytest đạt ở cấu hình kiểm thử. Lượt đầu truyền nhầm biến tên miền triển khai vào test làm bốn ca origin thất bại. Đã gỡ biến thừa và giữ nguyên các kiểm tra. |
+| Frontend | ESLint các vùng sửa, TypeScript, 412 Vitest, build public và Nginx đạt. |
+| Mirror | 15/15 gồm hai ca tích hợp thật, bàn phím và viewport nhỏ. Khi chạy đồng thời nhiều bộ, từng có một ca yêu cầu thử lại và một ca phân tích bị lỗi. Chạy riêng API trả 200 cho cả hai prompt. Chạy lại lần lượt cả 15 ca Mirror đều đạt. Chưa xác định được nguyên nhân lỗi đồng thời. |
+| Pip và Factory | 5/5 gồm kiểm tra nội dung đề mẫu với khách và tài khoản nhân viên khi không có extension, từ chối mô tả sai và chặn chạy nền. |
+| Extension | 2/2 với khách và 2/2 với tài khoản mẫu. Từng bài đều bắt đầu từ đề gốc, chọn phương án do Factory kiểm tra trước khi lưu. Đọc lại ba lần ghi trên DOM cho mỗi nhóm, gồm hai hóa đơn khác nhau. Bài kiểm tra ban đầu đếm lẫn ô tìm kiếm của trang. Đã tách các ô trong bảng và kiểm tra riêng các ô ngoài bảng không đổi. |
+| Dừng an toàn | 1/1. Thử hủy, đổi nguồn sau khi đề xuất và trùng dòng ngoài màn hình. Không ghi lên dòng đích. |
+
+Bằng chứng trên `phuoc-web-vm` tại `evidence/workspace-public/3c0f1d84fd2563c538459fa2b7c591b99cfe281a95ddc854b315516cb135f4e7/`. Xem `runtime-checks.log`, `original-diff.txt`, `backend-tests-isolated.log`, `mirror-final/ui.log`, `gates/ui.log`, `guest/ui.log`, `signed-in/ui.log`, `guards/ui.log` và `ATOMS-Mirror-26-12.html`. Cùng image web đã qua kiểm thử tại `evidence/workspace-public/b40b1c679d3e5141e16ce2a06c9b92d0cb5bd503aee17600fdf8bc35c27ecec1/checks/frontend-tests.log`. Bản cuối chỉ bổ sung chẩn đoán vào mã test. Đã kiểm tra mã frontend và backend của bài thử trùng snapshot triển khai.
+
 ## Gợi ý Mirror không còn bị ẩn khi chỉ thiếu thông tin · 26/12/2026
 
 - Trên production, gợi ý từ ca Mirror giả lập bị ẩn hết. Bước kiểm tra với Factory (`learn/recommendation`, thêm ở `f3cf21c`) trả `supported: false` cho cả bốn gợi ý thử với GPT-6.2 Sol. Điền đủ thông tin, đổi mô tả hay báo tiện ích bản mới đều vẫn bị ẩn. Bước này gộp ba trường hợp vào một câu trả lời: không an toàn, Factory không làm được, và Factory cần hỏi thêm.

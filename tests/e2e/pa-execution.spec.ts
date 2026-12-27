@@ -1,7 +1,9 @@
 import {chromium,expect,test,type BrowserContext,type Page,type Worker} from '@playwright/test'
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
 import {shot} from './session'
+import {submitOriginal} from './mirror-originals'
 
 const base=process.env.VNPT_FACTORY_PUBLIC_URL!
 const pip=base+'/?view=pa&lang=vi&new=1'
@@ -400,3 +402,88 @@ test('Pip execution • opens unseen panels, scrolls, switches and computes from
   await web.bringToFront()
   await shot(web,'exec-mixed')
 }))
+
+// These are separate, explicitly supervised trials. Neither is a background subscription.
+// Only the two browser surfaces are synthetic. Pip, Factory, the extension and approvals are real.
+for (const example of ['progress', 'invoices'] as const) {
+  test('Mirror original to supervised trial · ' + example, async () => setup(async env => {
+    const { web, context } = env
+    if (process.env.PA_SIGNED_MIRROR === '1') {
+      await web.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+      await web.route('https://accounts.google.com/**', route => route.abort())
+      await web.goto(base+'/login?lang=vi')
+      await web.locator('#sign-in button[type=submit]').press('Enter')
+      await web.waitForURL(/view=(?:agents|mirror-setup)/, {waitUntil:'commit'})
+    }
+    await web.goto(pip)
+    const initial = await submitOriginal(web, example, 'extension-' + example)
+    const progress = example === 'progress'
+    const singlePass = initial.discovery.choices.find((s:string) => s.startsWith('Chạy từng lượt'))
+    expect(singlePass, 'Factory must check the supervised alternative before Pip offers it').toBeTruthy()
+    const preview = web.waitForResponse(r => r.url().endsWith('/learn/project/preview'), {timeout:185000})
+    console.log('Explicitly selecting the verified one-pass alternative')
+    await web.locator('.pa-answers button').filter({ hasText: singlePass }).first().click()
+    const result = await (await preview).json()
+    expect(result.planning?.prechecked).toBeTruthy()
+    await expect(button(web,'Lưu agent')).toBeVisible({timeout:30000})
+    await shot(web,example+'-proposal')
+    const saving = web.waitForResponse(r => r.url().endsWith('/learn/project'), {timeout:120000})
+    await tap(web,'Lưu agent')
+    const saved = await (await saving).json()
+    expect(saved.factory?.phase).toBe('TESTED')
+    console.log('Factory saved',example,saved.factory.phase,saved.execution.nodes)
+    await expect(panel(web).locator('[data-skill="browser.observe"]')).toBeVisible()
+    await expect(panel(web).locator('[data-skill="browser.edit"]')).toBeVisible()
+    await expect(panel(web).locator('[data-skill="hitl"]')).toBeVisible()
+    await tap(web,'Chạy agent')
+    await state(web,'source')
+    const source=await context.newPage(), dest=await context.newPage()
+    if (progress) {
+      await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+      await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+      await expect(dest.locator('tbody input')).toHaveCount(6)
+    } else {
+      await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=incoming&lang=vi')
+      await dest.goto(base+'/?view=recorder&demo=pending&lang=vi')
+      await expect(source.locator('.br-cells')).toContainText('An Phát')
+      await expect(dest.locator('.br-cells input')).toHaveCount(5)
+    }
+    const readValues=(selector:string)=>dest.locator(selector).evaluateAll(els=>els.map(el=>(el as HTMLInputElement).value))
+    const values=()=>readValues(progress?'tbody input':'.br-cells input')
+    const untouched=await readValues(progress?'input:not(tbody input)':'input:not(.br-cells input)')
+    const before=progress?['Đã đặt','Huy','Mới','','Đã nhận','An']:['','','','','Giữ nguyên']
+    expect(await values()).toEqual(before)
+    await grant(env,source,'source')
+    await state(web,'target')
+    await grant(env,dest,'target')
+    await state(web,'review',110000)
+    expect(await values()).toEqual(before)
+    await approve(env,dest,progress?['Lan','Đang chờ báo giá']:['HD-102','An Phát','2.500.000','28/12'])
+    const after=await values()
+    console.log('Verified DOM',example,after)
+    expect(await readValues(progress?'input:not(tbody input)':'input:not(.br-cells input)')).toEqual(untouched)
+    expect(after).toEqual(progress?['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
+      :['HD-102','An Phát','2.500.000 đồng','28/12','Giữ nguyên'])
+    await shot(dest,example+'-result')
+    await web.bringToFront()
+    await shot(web,example+'-receipt')
+    if (!progress) {
+      await dest.reload()
+      await expect(dest.locator('.br-cells input')).toHaveCount(5)
+      await source.getByRole('combobox', {name:'Hóa đơn hiện tại'}).selectOption({label:'HD-305'})
+      await expect(source.locator('.br-cells')).toContainText('Minh Long')
+      await web.bringToFront()
+      await tap(web,'Chạy lại')
+      await state(web,'source')
+      await grant(env,source,'source')
+      await state(web,'target')
+      await grant(env,dest,'target')
+      await state(web,'review',95000)
+      expect(await values()).toEqual(before)
+      await approve(env,dest,['HD-305','Minh Long','3.740.000','15/01'])
+      expect(await values()).toEqual(['HD-305','Minh Long','3.740.000 đồng','15/01','Giữ nguyên'])
+      console.log('Verified second invoice',await values())
+      await shot(dest,'invoices-rerun')
+    }
+  }))
+}

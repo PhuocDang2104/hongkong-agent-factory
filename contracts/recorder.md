@@ -449,7 +449,10 @@ must stop live sampling. Never automatically resume the screen assistant.
   Factory has a reviewed plan. Otherwise `reason` says why and `ask` says whether Pip can settle
   it with the person. `ask` is true for `details` (a question is open), `unverified` (no plan
   confirmed in the short check), `teach`, `extension` and `skill` (a new skill needs approval).
-  Show these with a note that Pip will ask first, and never as verified. Withhold `unsafe`,
+  A matching, safe goal that needs unattended monitoring or scheduling returns
+  `{ supported: false, ask: true, reason: "continuous" }`. Present it only as a request to
+  review, with the background limit visible. Never pin a one-pass plan for this request.
+  Only the user can accept a separately checked alternative. Withhold `unsafe`,
   `mismatch`, `unsupported` and any answer without `ask`. An open question stores no plan, so
   the request goes through the full assessment when the person sends it.
 * Factory may choose a native Studio DAG, a typed table with approved or newly sandboxed

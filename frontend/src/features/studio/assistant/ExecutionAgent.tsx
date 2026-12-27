@@ -141,8 +141,10 @@ function ExecutionAgent({agent,reload,initialKey=''}:{agent:SavedExecution;reloa
         <button aria-label={t('Xóa agent đã lưu','Delete saved agent')} disabled={busy} onClick={()=>void act('remove')}><Trash2/></button>
       </>}
       {browser&&<details><summary>{t('Trang mẫu','Practice pages')}</summary>
-        {['chat','grid','dispatch'].map((demo,i)=><a key={demo} href={'/?view=recorder&demo='+demo+'&lang='+language}
-          target="_blank" rel="noopener noreferrer">{[t('Tin nhắn','Messages'),t('Bảng tính','Sheet'),t('Phiếu','Form')][i]}<ArrowUpRight/></a>)}
+        {[['chat',t('Tin nhắn','Messages')],['grid',t('Bảng tính','Sheet')],
+          ['incoming',t('Hóa đơn đầu vào','Incoming invoices')],['pending',t('Bảng chờ duyệt','Pending sheet')],
+          ['dispatch',t('Phiếu','Form')]].map(([demo,label])=><a key={demo} href={'/?view=recorder&demo='+demo+'&lang='+language}
+          target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight/></a>)}
       </details>}
     </div>
   </section>

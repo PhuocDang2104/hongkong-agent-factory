@@ -4,7 +4,7 @@ import { briefLimit, stageStarter } from '../assistant/queryProject'
 import { paQueryEnabled } from '../deployment'
 import { localizedPath, useLanguage } from '../language'
 import { account } from '../shared'
-import { canAutomate, type Analysis, type Suggestion } from './analysis'
+import { canAutomate, scopeNote, type Analysis, type Suggestion } from './analysis'
 import type { Report } from './bridge'
 import { withContext } from './prompt'
 
@@ -39,8 +39,9 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
   }
   return <article className="mi-proposal">
     <div className="mi-line">
-      <strong className={create && !conditional ? 'mi-positive' : ''}>
+      <strong className={create && !conditional && !item.ask ? 'mi-positive' : ''}>
         {!create ? t('Chưa nên tạo', 'Wait for more evidence')
+          : item.ask ? t('Cần trao đổi', 'Needs review')
           : conditional ? t('Thử nếu phù hợp', 'Worth testing') : t('Nên tạo agent', 'Recommended')}
       </strong>
       {item.evidence.map(evidence)}
@@ -48,10 +49,10 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
     <h4>{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
-    {item.ask && <p>{t('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.', 'Pip will ask you for a few details before building this agent.')}</p>}
+    {item.ask && <p>{scopeNote(item, t)}</p>}
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
-        onClick={() => void withContext(item, report, language === 'vi').then(setDraft)}>{t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
+        onClick={() => void withContext(item, report, language === 'vi').then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
       {draft !== undefined && <div className="mi-edit" onKeyDown={e => {
         if (e.key === 'Escape') { e.preventDefault(); cancel() }
       }}>
