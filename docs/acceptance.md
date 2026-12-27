@@ -1,5 +1,76 @@
 # Nghiệm thu ATOMS
 
+## README · Dreamer 01 · 27/12/2026
+
+Đối chiếu [README](../README.md) với bản gốc `af277c9`. Thời gian dựng agent trung vị 5,83 giây lấy từ [12 ca đã đo](agent-lifecycle-benchmark.md). Mức giảm 20% thời gian phân loại là [mục tiêu thử với người dùng](../ATOMS.md#đo-giá-trị-với-người-dùng).
+
+Trên `phuoc-web-vm`, bản rút gọn giữ nguyên 9 tiêu đề Markdown, 11 ảnh và 5 bảng. Chromium kiểm tra đủ 57 liên kết nội bộ, không tràn ngang ở 320, 375, 970 và 1050 px trong cả hai giao diện sáng và tối. Phụ lục đối chứng mở được khi tắt mạng. Không triển khai ứng dụng.
+
+<a id="supplier-order-check"></a>
+
+## Supplier Status Tracker · Thứ tự thẩm định và nội dung tóm tắt · 27/12/2026
+
+Trên `phuoc-web-vm`, `bash scripts/vnpt-gcp test-api` tại [af277c9](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/af277c9476afb7f1db83bd625bb3022d8dd0e6ec) đạt Ruff và 124 bài kiểm thử. Phép đối chứng dưới đây dùng riêng image test của cùng cây mã nguồn, tắt mạng. Không gọi dịch vụ AI, không gửi thư và không thay đổi dữ liệu bên ngoài tiến trình.
+
+**Câu hỏi.** Nếu bản thẩm định cũ đến sau bản mới, hoặc tóm tắt AI mâu thuẫn với nguồn chính thức, Tracker có thay đổi kết luận và danh sách cần nhắc hay không?
+
+- Giữ nguyên [10 hợp đồng tổng hợp](../backend/src/factory/domain/supplier.py), 4 nguồn và mức nhắc từ ngày chờ thứ 8. So từng mã với đáp án cố định. Ba hợp đồng đủ điều kiện trình ký là `AR-26002`, `AR-26009`, `AR-26010`. Sáu mã cần nhắc là `AR-26001` và `AR-26003` đến `AR-26007`. Hồ sơ `AR-26008` mới chờ 5 ngày.
+- Đối chứng dùng cùng hàm đối chiếu nhưng chỉ giữ dòng thẩm định xuất hiện cuối cho mỗi mã hợp đồng. Chạy hai thứ tự với phần tóm tắt để trống.
+- Chạy lại Tracker với đủ các phiên bản. Với mỗi thứ tự, thử lần lượt không cung cấp ghi chú, gắn ghi chú đồng loạt cho phép trình ký và gắn ghi chú đồng loạt yêu cầu giữ lại. Xác nhận nội dung thay thế xuất hiện ở phần tóm tắt thư.
+
+| Thứ tự thẩm định | Giữ dòng cuối | Tracker chọn phiên bản cao nhất |
+| --- | --- | --- |
+| Gốc, v2 đứng trước v1 ở `AR-26001` | 9/10 trạng thái đúng. `AR-26001` bị gán nhầm `Ready to sign`. | Cả ba lượt đúng 10 trạng thái và 6 mã cần nhắc. `AR-26001` vẫn là `Awaiting review`. |
+| Đảo ngược, v1 đứng trước v2 | 10/10 trạng thái đúng. | Cả ba lượt đúng 10 trạng thái và 6 mã cần nhắc. |
+
+Chỉ một hợp đồng có nhiều phiên bản thẩm định. Sáu lượt dùng lại cùng mười hồ sơ, không phải sáu mươi mẫu độc lập. Thử nghiệm kiểm tra quy tắc chọn phiên bản và mức ảnh hưởng của ghi chú tới trạng thái và danh sách nháp. Ghi chú sai vẫn có thể làm người đọc hiểu nhầm. Cần mở hồ sơ nguồn trước khi duyệt. Xem riêng [kiểm tra phê duyệt và hộp thư](#supplier-readme-checks).
+
+<details>
+<summary>Chạy lại trong image test API trên máy chủ dự án</summary>
+
+Dùng image do `bash scripts/vnpt-gcp test-api` tạo tại commit trên. Từ thư mục gốc trên VM, chạy với mạng tắt.
+
+```bash
+tree=$(git rev-parse 'af277c9476afb7f1db83bd625bb3022d8dd0e6ec^{tree}')
+docker run --rm -i --network none --cpus=1 --memory=512m --cap-drop ALL \
+  --security-opt no-new-privileges "vnpt-factory-test:$tree" python - <<'PY'
+from unittest.mock import patch
+
+from factory.application.ports.studio import SupplierConfig
+from factory.application.services.supplier import prepare_reminders
+from factory.domain import supplier as s
+
+expected = [
+    "Awaiting review", "Ready to sign", "On hold", "Awaiting terms", "On hold",
+    "Missing data", "On hold", "Awaiting review", "Ready to sign", "Ready to sign",
+]
+ids = [f"AR-{26000+i}" for i in range(1, 11)]
+cfg = SupplierConfig(reminderDays=8)
+messages = [{}, *[dict.fromkeys(s.documents(True), text)
+                  for text in ("Cleared. Ready to sign.", "Blocked. Do not sign.")]]
+for order in (s.ASSESSMENTS, s.ASSESSMENTS[::-1]):
+    last = {row[0]: row for row in order}
+    with patch.object(s, "ASSESSMENTS", tuple(last.values())):
+        baseline = {r["id"]: r["status"] for r in s.reconcile(cfg, {})}
+        misses = [k for k, v in zip(ids, expected) if baseline[k] != v]
+        print("Last row wins", misses, baseline[ids[0]])
+    with patch.object(s, "ASSESSMENTS", order):
+        for notes in messages:
+            rows = s.reconcile(cfg, notes)
+            assert len(rows) == 10
+            assert {r["id"]: r["status"] for r in rows} == dict(zip(ids, expected))
+            assert all(len(r["sources"]) == 4 for r in rows)
+            if notes:
+                assert all(r["sources"][-1]["summary"] == notes["EM-" + r["id"][3:]] for r in rows)
+            state = {"rows": rows}
+            prepare_reminders(state, cfg)
+            assert sorted(d["id"] for d in state["drafts"]) == [ids[0], *ids[2:7]]
+            print("Latest version", len(rows), "statuses,", len(state["drafts"]), "drafts")
+PY
+```
+
+</details>
+
 ## Gợi ý Mirror không còn bị ẩn khi chỉ thiếu thông tin · 26/12/2026
 
 - Trên production, gợi ý từ ca Mirror giả lập bị ẩn hết. Bước kiểm tra với Factory (`learn/recommendation`, thêm ở `f3cf21c`) trả `supported: false` cho cả bốn gợi ý thử với GPT-6.2 Sol. Điền đủ thông tin, đổi mô tả hay báo tiện ích bản mới đều vẫn bị ẩn. Bước này gộp ba trường hợp vào một câu trả lời: không an toàn, Factory không làm được, và Factory cần hỏi thêm.

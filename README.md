@@ -1,5 +1,5 @@
 <p align="center">
-  <a name="readme-top"></a><strong>VNPT AI Hackathon 2026</strong><br>
+  <a name="readme-top"></a><strong>VNPT AI Hackathon 2026</strong> · <a href="https://vnptai.io/sovereign-intelligence-now">The Dreamer · Challenge 01 · BFSI</a><br>
   <sub>Thank you, <a href="https://vnptai.io/"><strong>VNPT AI</strong></a>, for giving us one week to turn an idea into a working product. We hope to keep building ATOMS with you.</sub>
 </p>
 
@@ -30,11 +30,11 @@
   <br><sub>Public access opens after the VNPT AI Hackathon 2026. Until then, <a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view">watch the full walkthrough on Google Drive</a>.</sub>
 </p>
 
-**ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** helps you define the rules. The **Agentic Factory** builds a workflow you can edit on Canvas. You decide which actions need a person’s approval.
+**ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** asks about rules a recording can miss, like which source to trust when two records disagree. The **Agentic Factory** builds a workflow you can test and edit on Canvas. You decide where it pauses for approval.
 
 ## Supplier Status Tracker
 
-**One supplier, two contracts. Which one is ready to sign?** A procurement officer sees two final agreements for Lotus Storage. One has been waiting for 39 days. The other has waited just three. The answer depends on the latest risk review for each contract.
+**One supplier, two contracts. Which one is ready to sign?** Each morning, a bank’s procurement officer checks four sources to find out who needs to act next. The tracker brings them together in one sheet. Two final agreements for Lotus Storage stand out. One has waited 39 days, the other just three.
 
 1. In the procurement workspace, switch to **Agents in 2D** and select **Supplier Status Tracker**.
 2. Open **Preview**, then **Status sheet** on Canvas. Select **Sources** to trace a row to its contract, risk assessment, supplier record and correspondence.
@@ -45,14 +45,14 @@
 | `AR-26001` | **Awaiting review.** The first assessment cleared, but the newer one is still open. The officer follows up with Risk. |
 | `AR-26009` | **Ready to sign.** The latest assessment cleared, the supplier is active and the contract is final. A person still decides whether to sign. |
 
-The [tracker](backend/src/factory/application/services/supplier.py) matches [risk reviews](backend/src/factory/domain/supplier.py) by contract ID and chooses the latest version. Grouping by supplier name alone would hide this difference.
+Both agreements share a supplier ID. The [tracker](backend/src/factory/application/services/supplier.py) can use AI to summarize email, while the [latest risk review for each contract](backend/src/factory/domain/supplier.py) determines whether Risk has cleared it. In a [test with the records reversed](docs/acceptance.md#supplier-order-check), we supplied a summary that said “Cleared. Ready to sign.” The sheet still showed **Awaiting review** for `AR-26001`.
 
 > [!NOTE]
 > The walkthrough uses synthetic records and an internal test outbox. It never signs contracts or sends external email. The demo account shares saved work across browsers. Use sample data only.
 
-The same workflow can start with a short brief in **New Agent**.
+To describe the same task in **New Agent**, start with a short brief.
 
-> Every morning, match contracts to their latest risk reviews and supplier records. Show the status, owner and source links in one sheet. After I review it, draft a reminder for each unresolved case older than seven days. Let me approve each draft.
+> Every morning, match contracts to their latest risk reviews and supplier records. Show the status, owner and source links in one sheet. After I review it, draft a reminder for each unresolved case waiting at least eight days. Let me approve each draft.
 
 <details>
 <summary><strong>Two more workflows to try</strong> · Supplier Pulse and Call Review</summary>
@@ -84,14 +84,14 @@ ATOMS produces two things. An **optimization suggestion** explains what could be
 
 ### Where VNPT AI fits
 
-An approved AI service can help **Pip understand a request** and also become a **skill the Factory puts inside an agent**. For example, an employee can dictate a task once, then reuse speech recognition on every call the resulting agent reviews.
+Employees can review the text from a recording or scan before adding it to a brief. The Factory can also reuse speech recognition and OCR as skills inside an agent.
 
-- **SmartVoice** turns spoken Vietnamese into text for a brief or a call review.
-- **SmartReader** extracts fields from scanned documents. A workflow can compare a contract ID and expiry date with the source record and flag discrepancies.
-- **SmartBot** can help the personal assistant identify intent. On Canvas, the SmartBOT RAG preview retrieves an approved policy excerpt locally.
+- **SmartVoice** can transcribe a spoken Vietnamese brief. The Call Review demo uses prepared transcripts for eight synthetic calls.
+- **SmartReader** can extract text from a scanned agreement. For the tracker, we would flag any mismatch between the scanned contract ID and the register for manual review.
+- **SmartBot** can help the personal assistant identify intent. Try “MS-01 cần mấy báo giá?” in the local SmartBOT RAG preview to see the policy version and supporting passage.
 - **vnSocial** offers a way to monitor mentions of selected suppliers. The Studio preview uses sample posts.
 
-The [VNPT integration guide](docs/vnpt-ai.md) explains which skills use sample data and which require a configured API gateway. Adding a skill to Canvas does not grant access to the provider.
+The [VNPT integration guide](docs/vnpt-ai.md) distinguishes Studio previews from services that require a private gateway. The [gateway tests](backend/tests/contract/test_vnpt.py) use simulated responses.
 
 ## Pip and the Agentic Factory
 
@@ -114,7 +114,7 @@ Five departments share the brief, permissions, workflow specification and test r
 | **04 · Quality & Risk** | Test results for changed inputs, permissions and required approvals. Failed checks send the draft back for revision. |
 | **05 · Platform Operations** | An enterprise release manifest for the approved build. Applying it rechecks access and version integrity. |
 
-**How a build becomes a graph.** The Factory retrieves permitted context, plans the steps and checks its plan against the brief. If it finds a gap, it can revise the plan or return a question to Pip. The compiler turns the plan into a directed acyclic graph. Independent branches can read the same input and join their results by a key such as a call ID.
+**How a build becomes a graph.** The planner selects permitted skills and the compiler checks how they connect. A second model pass checks the plan against the brief. If the plan skips “let me approve each draft,” the Factory can revise it or ask for clarification. In the resulting directed acyclic graph, branches can share an input and join their results by a key such as a call ID.
 
 In Studio, employees drag skills onto Canvas or ask Pip to edit the graph. Dropping **Human-in-the-loop** on a node pauses the workflow there. In Enterprise, approving a release and approving a particular action remain separate decisions.
 
@@ -141,21 +141,23 @@ The diagrams show the target architecture. The hackathon environment runs on Goo
   <br><sub><strong>Bank-managed deployment</strong> · Private connectivity separates employee access, AI processing, approvals and delivery.</sub>
 </p>
 
-In the proposed bank VPC, employees authenticate through the bank’s identity provider. A policy gateway limits which fields may reach an approved model. The delivery service rechecks access and source versions before acting on an approved draft. The audit trail connects the reviewer, evidence and agent version.
+In the proposed bank VPC, employees authenticate through the bank’s identity provider. The bank decides which fields may reach each approved model. If Risk updates an assessment while an officer has the old one open, the [Enterprise runtime](backend/tests/sovereign/test_runtime.py) rejects the stale approval. The audit trail connects the reviewer, evidence and agent version.
 
 [Enterprise deployment](docs/runbooks/sovereign.md) · [Cloud operations](docs/runbooks/gcp.md) · [Rollback](docs/runbooks/rollback.md)
 
 ## Evaluation
 
-The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
+The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used OpenAI models and synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
 
 | Test | Observed result |
 | --- | --- |
-| New agent | **12/12** drafts reached `TESTED` with every required skill. |
+| New agent | **12/12** drafts reached `TESTED` with every required skill. Median build time was **5.83 seconds**, excluding user interaction. |
 | Request replay | **12/12** repeated requests returned the existing build without another model call. |
 | Canvas edits | **9/9** first edits and **9/9** follow-up edits selected the expected operation, node and parameters. |
 
-**Supplier workflow.** In a separate [test with synthetic records](docs/acceptance.md#supplier-readme-checks), the tracker matched **10/10** contract outcomes and **40/40** source references. All six approved reminders reached the test outbox once. Six unapproved attempts and six duplicate attempts were blocked. This run tested local rules and delivery controls. It did not measure live model accuracy or time saved by employees.
+**Supplier workflow.** In a separate [test with synthetic records](docs/acceptance.md#supplier-readme-checks), the tracker matched **10/10** contract outcomes and **40/40** source references. All six approved reminders reached the test outbox once. Six unapproved attempts and six duplicate attempts were blocked.
+
+In a [proposed pilot](ATOMS.md#đo-giá-trị-với-người-dùng), ten officers would review equivalent cases with and without ATOMS. Half would start with each method, then switch. The goal is a **20% reduction in median time** to classify cases correctly, with every decision traceable.
 
 [Usage data](docs/agent-lifecycle-usage.csv) · [Benchmark script](scripts/benchmark-agent-lifecycle.py) · [Supplier tests](backend/tests/contract/test_supplier.py)
 
