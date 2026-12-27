@@ -30,8 +30,10 @@ def policy(capabilities, extensions, browser, protocol=0, shared=0):
     return {"modes": capabilities["modes"],
             "external_write": False, "live_monitoring": False, "scheduling": False,
             "browser": browser, "protocol": protocol, "published_skills": shared,
-            "browser_guards": "Stop on missing or ambiguous key. Always require review before writing.",
-            "recorder": "Extension 2.0: reusable supervised tasks with a connector or a published recording, "
+            "browser_guards": "Stop on missing or ambiguous key. Require trusted extension consent. "
+                              "Version 2.1 can remember consent for one saved agent and its selected tabs "
+                              "for this session. Each run is user-started. Per-edit review remains optional.",
+            "recorder": "Extension 2.x: reusable supervised tasks with a connector or a published recording, "
                         "DOM navigation and approval. No recording required for a supported web form. "
                         "Older versions support one-off, approved edits from a literal request or "
                         "visible text in another user-selected tab without a recording. Synthetic data "
@@ -63,12 +65,13 @@ def browser_handoff(interaction, browser, t):
         if interaction == "cross_page":
             handoff = "setup" if browser == "unknown" else "direct"
             return handoff, t(
-                "Bạn có thể cấp quyền từng lượt cho tiện ích ATOMS Skill Recorder trên hai tab mẫu để đọc nội dung "
-                "và điền vào các ô cho phép sửa, không cần ghi mẫu. Bạn duyệt từng thay đổi trước khi ghi. "
+                "Bạn có thể dùng tiện ích ATOMS để đọc và điền ô trên hai tab mẫu mà không cần ghi mẫu. "
+                "Từ bản 2.1, có thể cấp quyền một lần trong phiên cho agent đã lưu trên cùng các tab. "
                 "Chỉ chạy từng lượt, không theo dõi nền hay điều khiển ứng dụng máy tính. "
                 "Nếu bảng chỉ hiển thị bằng hình ảnh, agent sẽ dừng.",
                 "Allow the ATOMS Skill Recorder extension to read visible text and fill editable fields on two sample tabs "
-                "without a recording. Review changes before applying. This runs once. Background monitoring, "
+                "without a recording. From version 2.1, grant session access once per saved agent and tab set. "
+                "Start each run yourself. Background monitoring, "
                 "desktop apps and canvas-only grids are unsupported.")
         if browser == "recorded":
             return "review", t("Bạn có thể dùng agent trình duyệt đã lưu nếu biểu mẫu khớp. "
@@ -158,8 +161,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
         if alternative and not PRIVATE.search(alternative) and protect(alternative) == alternative:
             checked = check_alternative(alternative, catalog, interaction)
             if checked and "binding" in checked:
-                label = t("Chạy từng lượt khi tôi yêu cầu và duyệt trước khi ghi.",
-                          "Run once on request and review before writing.")
+                label = t("Chạy từng lượt khi tôi yêu cầu, dùng quyền tôi cấp trong tiện ích.",
+                          "Run on request with the access I grant in the extension.")
                 pause = t("Giữ yêu cầu ban đầu, tạm dừng tạo agent.", "Keep my original request and pause.")
                 choices = [label, pause]
                 facts.pop("recorder", None)

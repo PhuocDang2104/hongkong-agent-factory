@@ -55,7 +55,10 @@ add credentials, browser access or background execution. For feasibility.interac
   lookup and reviewed edits. If one supervised run is requested, set constraint=none. Consent is
   collected in the trusted UI at run time. Never demand tab URLs, CSS selectors or credentials.
   For all supervised tab tasks the engine stops on a missing or non-unique key, never guesses a
-  duplicate match, and obtains fresh approval before writing. These safeguards are automatic.
+  duplicate match, and verifies permission before writing. The 2.1 extension can remember
+  consent for one saved agent and the same selected tabs within a session. User-initiated
+  reruns are supported. Never equate session consent with a background trigger.
+  Preserve an explicit requirement to inspect every edit. Do not add one yourself.
   If no other exception handling is requested, mark exceptions irrelevant. Do not invent an
   always-on requirement or ask to confirm a built-in guard. With the described scope, return
   a complete brief when the business goal is clear.
@@ -91,7 +94,7 @@ Set feasibility.alternative separately from columns. It is a proposed scope, nev
    ONE complete alternative even when columns are present or text reports are enabled. Preserve
    the requested operations, source and destination roles, column mappings, matching rules,
    missing-value and ambiguity checks. Describe one visible item in authorized sample tabs, with
-   review before edits. Only already editable fields can be filled. If the user requests insertion,
+   extension permission before edits. Only already editable fields can be filled. For insertion,
    specify that the person opens an empty editable row before the run. Separate the agent's
    actions from the person's responsibilities in two short paragraphs. Use unambiguous subjects
    ("Agent" and "Người dùng" in Vietnamese). Keep checks against visible evidence in the agent task.

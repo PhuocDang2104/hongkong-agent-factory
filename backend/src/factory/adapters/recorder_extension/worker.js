@@ -1,5 +1,5 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
-importScripts('direct-worker.js','execution.js')
+importScripts('direct-worker.js','execution.js','consent.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -55,7 +55,10 @@ async function task(){
 }
 async function stop(s,reason){
   if(s.flow)return stopExecution(s,reason)
-  if(s.direct)await forgetDirect(s)
+  if(s.direct){
+    if(reason&&s.access?.permission)await dropGrants(g=>g.key===s.access.permission)
+    await forgetDirect(s)
+  }
   if(s.tab&&s.doc)await chrome.tabs.sendMessage(s.tab,{type:'stop',id:s.id},{documentId:s.doc}).catch(()=>{})
   if(s.phase==='recording'&&s.steps.length)s.phase='review'
   else s.phase=reason?'error':'idle'
@@ -80,7 +83,7 @@ function targetInfo(tab,s){
   return {origin:u.origin,path:u.pathname,view}
 }
 const short=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\x00-\x1f]/.test(v)
-async function fromStudio(s,origin,tab,request){
+async function fromStudio(s,origin,tab,request,controllerDoc,account){
   const op=request?.op
   if(op==='ping')return {version}
   const saved=await agents(origin)
@@ -90,7 +93,7 @@ async function fromStudio(s,origin,tab,request){
   }
   if(active(s)&&s.controller!==tab)throw Error('busy')
   if(op==='status')return publicState(s,saved)
-  if(op==='direct')return directStart(s,origin,tab,request)
+  if(op==='direct')return directStart(s,origin,tab,request,controllerDoc,account)
   if(op==='propose')return directProposal(s,request)
   if(op==='cancel'){
     requireOk(s.id===request.id)
@@ -157,6 +160,12 @@ async function fromStudio(s,origin,tab,request){
 async function fromPopup(s,msg){
   const tab=await chrome.tabs.get(msg.tab)
   const target=targetInfo(tab,s)
+  if(msg.op==='permissions')return (await grants()).filter(g=>usesTab(g,tab.id)||g.controller===tab.id).length
+  if(msg.op==='revoke'){
+    await dropGrants(g=>usesTab(g,tab.id)||g.controller===tab.id)
+    if(program(s)?.permission&&[s.from?.tab,s.to?.tab,s.controller].includes(tab.id))await stop(s)
+    return
+  }
   if(s.flow)return executionPopup(s,tab,target,msg)
   if(s.direct&&msg.op==='state')return directPopup(s,tab,target)
   if(msg.op==='state')return {phase:s.phase,id:s.id,origin:s.origin,reason:target.reason,
@@ -183,7 +192,7 @@ async function handle(msg,sender){
   const s=await task()
   if(msg.from==='studio'){
     if(['inventory','launch','watch','cancelRun'].includes(msg.request?.op)){
-      return fromAssistant(s,sender,msg.request)
+      return fromAssistant(s,sender,msg.request,msg.account)
     }
     if(msg.request?.op==='capabilities'){
       // The assistant only sees availability. No names, values, paths, or recording IDs.
@@ -195,7 +204,7 @@ async function handle(msg,sender){
     }
     const origin=studio(sender.url)
     requireOk(origin&&sender.frameId===0&&sender.tab)
-    return fromStudio(s,origin,sender.tab.id,msg.request)
+    return fromStudio(s,origin,sender.tab.id,msg.request,sender.documentId,msg.account)
   }
   if(msg.from==='popup'&&sender.url===chrome.runtime.getURL('popup.html'))return fromPopup(s,msg)
   requireOk(msg.from==='page'&&s.id===msg.id&&sender.tab?.id===s.tab&&sender.documentId===s.doc&&sender.frameId===0)
@@ -229,11 +238,14 @@ chrome.alarms.onAlarm.addListener(()=>{void serial(async()=>{
   const s=await task()
   if(s.outcome&&s.outcome.expires<=Date.now())await update(idle())
 })})
-function closing(tab){
+function closing(tab,removed=false,url){
   void serial(async()=>{
+    await dropGrants(g=>usesTab(g,tab)||g.controller===tab&&(removed||url&&new URL(url).origin!==g.owner))
     const s=await task()
     if(active(s)&&[s.tab,s.controller,s.from?.tab,s.to?.tab].includes(tab))await stop(s,'navigation')
   })
 }
-chrome.tabs.onRemoved.addListener(closing)
-chrome.tabs.onUpdated.addListener((id,change)=>{if(change.status==='loading')closing(id)})
+chrome.tabs.onRemoved.addListener(id=>closing(id,true))
+chrome.tabs.onUpdated.addListener((id,change)=>{
+  if(change.status==='loading'||change.url)closing(id,false,change.url)
+})

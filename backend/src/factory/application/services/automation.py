@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from factory.application.ports.automation import AutomationAdvisor, AutomationStore
 from factory.domain.automation import (
-    FEEDS, Binding, Blueprint, Device, compile_workflow, match_row, projection,
+    FEEDS, Binding, Blueprint, Device, compile_workflow, match_row, projection, usable,
 )
 from factory.domain.direct_browser import contains, safe
 from factory.domain.projects import BRIEF_LIMIT, TableDesign
@@ -144,6 +144,15 @@ class AutomationFactory:
             previous = Binding.model_validate(candidate["binding"]) if pinned else None
             plan = previous.plan if previous else Blueprint.model_validate(candidate["automation"])
             ensure(safe(" ".join(context["goal"].split()), BRIEF_LIMIT), "UNSAFE_GOAL")
+            # A generated title can contain an action word in ordinary prose.
+            # Normalize only display text, before binding and independent review.
+            # Keep goals, control labels and previously signed definitions intact.
+            if not pinned and plan.title and safe(plan.title, 80) and not usable(plan.title, 80):
+                if plan.destination == "report":
+                    label = "Tra cứu dữ liệu" if context["language"] == "vi" else "Look up data"
+                else:
+                    label = "Điền biểu mẫu" if context["language"] == "vi" else "Fill form fields"
+                plan = plan.model_copy(update={"title": label})
             effect = context["effect"]
             ensure(effect != "cross_page" or (plan.read_tab and plan.destination != "report"), "TRANSFER_EXPECTED")
             ensure(effect != "form" or (not plan.read_tab and plan.destination != "report"), "FORM_EXPECTED")

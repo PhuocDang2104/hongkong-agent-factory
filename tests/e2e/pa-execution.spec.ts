@@ -260,6 +260,193 @@ test('Pip execution • API only without an extension, save and run with another
 
 const task='Tạo agent chạy thủ công. Đọc tin nhắn mới nhất trong tab Zalo Web tôi cấp quyền, tìm đúng dòng theo tên mặt hàng trong tab Excel Web tôi chọn. Điền tiến độ vào cột F và người phụ trách vào cột G theo tin nhắn. Không đổi các ô khác. Nếu trùng tên thì dừng. Tôi duyệt trước khi ghi. Chỉ dùng dữ liệu mô phỏng.'
 
+async function allowSession(env:Env,tab:Page,label:string){
+  const popup=await env.open(tab)
+  await expect(popup.locator('#session')).toBeVisible()
+  await expect(popup.locator('#info')).toContainText('OpenAI')
+  const closing=popup.waitForEvent('close')
+  await popup.locator('body').screenshot({path:'/evidence/'+label+'.png'})
+  await tap(popup,'Cho phép và chạy trong phiên này')
+  await closing
+}
+
+test('Session consent • one decision for two runs, reject spoofing, duplicate rows and revoke',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  const card=await create(web,task.replace('Tôi duyệt trước khi ghi.', 'Tôi cấp quyền một lần cho phiên này trong tiện ích.'))
+  const source=await context.newPage(),dest=await context.newPage()
+  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+  const values=()=>dest.locator('tbody input').evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
+  const permissions=()=>worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions||[])
+  await web.bringToFront()
+  const launches:string[]=[]
+  web.on('request',r=>{if(r.url().endsWith('/execution/begin'))launches.push(r.postDataJSON().request)})
+  await tap(web,'Chạy agent')
+  await state(web,'source')
+  await grant(env,source,'source')
+  await state(web,'target')
+  expect(await permissions()).toHaveLength(0)
+  await allowSession(env,dest,'session-consent')
+  await state(web,'verified',105000)
+  const first=['Đã đặt','Huy','Đang chờ báo giá','Lan','Đã nhận','An']
+  expect(await values()).toEqual(first)
+  const saved=await permissions()
+  expect(saved).toHaveLength(1)
+  expect(JSON.stringify(saved)).not.toMatch(/Lan|Máy in|\?view|Đang chờ|status|atomix.demo/)
+  expect(saved[0].fields).toHaveLength(2)
+  await web.bringToFront()
+  const blocked=await card.locator('.exec-primary').evaluate(button=>new Promise(resolve=>{
+    const id=crypto.randomUUID()
+    const onReply=(e:MessageEvent)=>{
+      if(e.data?.channel!=='atoms.extension.1'||e.data?.id!==id)return
+      window.removeEventListener('message',onReply)
+      resolve(e.data.reply)
+    }
+    window.addEventListener('message',onReply)
+    const {runAgent,runDigest}=(button as HTMLButtonElement).dataset
+    window.postMessage({channel:'atoms.web.1',id,request:{op:'launch',id:runAgent,digest:runDigest,lookup:'',
+      session:localStorage.getItem('atoms.recorder.browser.v1'),nonce:crypto.randomUUID()}},location.origin)
+  }))
+  expect(blocked).toEqual({ok:false,reason:'restricted'})
+  expect(launches).toHaveLength(1)
+  await source.getByLabel('Tin nhắn mẫu').fill('Màn hình chuyển cho Mai phụ trách. Đang kiểm tra.')
+  await tap(source,'Thêm tin')
+  await web.bringToFront()
+  await web.setViewportSize({width:390,height:844})
+  await web.emulateMedia({reducedMotion:'reduce'})
+  const result=web.waitForResponse(r=>r.url().endsWith('/execution/step')&&r.request().postDataJSON().action==='complete',{timeout:110000})
+  await tap(web,'Chạy lại')
+  expect((await (await result).json()).receipt).toMatchObject({status:'verified',authorization:'session',done:2})
+  await state(web,'verified')
+  const second=['Đang kiểm tra','Mai',...first.slice(2)]
+  expect(await values()).toEqual(second)
+  expect(launches).toHaveLength(2)
+  expect(await permissions()).toEqual(saved)
+  expect(await worker.evaluate(async()=>Object.keys(await (globalThis as any).chrome.storage.local.get(null)))).toEqual([])
+  await shot(dest,'session-second-result')
+  await web.bringToFront()
+  expect(await web.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
+  await shot(web,'session-mobile')
+  await source.getByLabel('Tin nhắn mẫu').fill('Máy in chuyển cho Bình phụ trách. Đang chờ giao.')
+  await tap(source,'Thêm tin')
+  await dest.evaluate(()=>{
+    const extra=document.querySelector('tbody tr:nth-child(2)')!.cloneNode(true) as HTMLElement
+    extra.style.position='absolute'
+    extra.style.top='2000px'
+    document.querySelector('tbody')!.append(extra)
+  })
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'ambiguous',105000)
+  expect((await values()).slice(0,6)).toEqual(second)
+  await expect(dest.locator('tbody input').last()).not.toHaveValue('Bình')
+  const popup=await env.open(dest)
+  await popup.locator('body').screenshot({path:'/evidence/session-revoke.png'})
+  await tap(popup,'Thu hồi quyền đã cấp cho tab này')
+  await expect.poll(permissions).toHaveLength(0)
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'source')
+  await tap(web,'Dừng phiên')
+  await state(web,'cancelled')
+  expect((await values()).slice(0,6)).toEqual(second)
+}))
+
+test('Session authorization • native activeTab, keyboard, new REST key, navigation and account boundaries',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  const card=await create(web,'Tạo agent chạy thủ công tra API REST mẫu theo mã sự cố code INC-004. Điền duy nhất số phút acknowledged vào ô Acknowledged minutes trên tab biểu mẫu tôi cấp quyền. Thiếu mã hoặc trùng mã thì dừng. Không gửi biểu mẫu. Tôi cấp quyền khi bắt đầu.')
+  await expect(card.locator('[data-skill="connector.rest"]')).toBeVisible()
+  const form='https://form.example.test/acknowledgement'
+  await context.route(form+'*',r=>r.fulfill({contentType:'text/html',body:
+    '<main><label>Acknowledged minutes<input></label><label>Notes<input value="KEEP"></label></main>'}))
+  const dest=await context.newPage()
+  await dest.goto(form)
+  const minutes=dest.getByLabel('Acknowledged minutes')
+  const perms=()=>worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions||[])
+  await web.bringToFront()
+  await tap(web,'Chạy agent')
+  await state(web,'target')
+  const popup=await env.open(dest)
+  await tap(popup,'EN')
+  const allow=button(popup,'Allow and run for this session')
+  await expect(allow).toBeVisible()
+  await expect(popup.locator('#site')).toContainText('https://form.example.test')
+  await popup.locator('body').screenshot({path:'/evidence/session-en.png'})
+  await allow.press('Enter')
+  await state(web,'verified',95000)
+  await expect(minutes).toHaveValue('25')
+  await expect(dest.getByLabel('Notes')).toHaveValue('KEEP')
+  await web.bringToFront()
+  await card.locator('input').fill('INC-002')
+  const rerun=web.waitForResponse(r=>r.url().endsWith('/execution/begin'))
+  await button(web,'Chạy lại').press('Enter')
+  const started=await rerun
+  expect(started.request().postDataJSON().lookup).toBe('INC-002')
+  expect((await started.json()).goal).toContain('INC-002')
+  await expect(minutes).toHaveValue('6',{timeout:95000})
+  await state(web,'verified')
+  await expect(dest.getByLabel('Notes')).toHaveValue('KEEP')
+  expect(await perms()).toHaveLength(1)
+  await expect(card.locator('.exec-state')).toContainText('Đã dùng quyền trong phiên')
+  await expect(card.locator('details p')).toContainText('INC-004')
+  await dest.reload()
+  await expect.poll(perms).toHaveLength(0)
+  await web.bringToFront()
+  await tap(web,'Chạy lại')
+  await state(web,'target')
+  await expect(minutes).toHaveValue('')
+  await allowSession(env,dest,'session-reloaded')
+  await state(web,'verified',95000)
+  await expect(minutes).toHaveValue('6')
+  expect(await perms()).toHaveLength(1)
+  await web.bringToFront()
+  // Same Studio tab, same profile ID in a message. A role change must invalidate the old grant.
+  await web.evaluate(()=>{
+    sessionStorage.setItem('atomix.demo.session','linh.nn@acb.example')
+    window.postMessage({channel:'atoms.web.1',id:crypto.randomUUID(),request:{op:'inventory',
+      session:localStorage.getItem('atoms.recorder.browser.v1')}},location.origin)
+  })
+  await expect.poll(perms).toHaveLength(0)
+  await web.evaluate(()=>sessionStorage.removeItem('atomix.demo.session'))
+  await tap(web,'Chạy lại')
+  await state(web,'target')
+  await tap(web,'Dừng phiên')
+  await state(web,'cancelled')
+  await expect(minutes).toHaveValue('6')
+}))
+
+test('Session consent • direct browser instruction across tabs, changed data and changed task',async()=>setup(async env=>{
+  const {web,context,worker}=env
+  await tap(web,'Dùng yêu cầu mẫu')
+  await tap(web,'Bắt đầu phiên')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','source')
+  const chat=await context.newPage(),dest=await context.newPage()
+  await chat.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
+  const inputs=dest.locator('tbody input')
+  await expect(inputs).toHaveCount(6)
+  await tap(await env.open(chat),'Đọc tab nguồn')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','target')
+  await allowSession(env,dest,'session-direct')
+  await expect(inputs.nth(3)).toHaveValue('Lan',{timeout:65000})
+  await expect(web.locator('.br-output')).toContainText('2/2')
+  await chat.getByLabel('Tin nhắn mẫu').fill('Màn hình chuyển cho Mai phụ trách. Đang kiểm tra.')
+  await tap(chat,'Thêm tin')
+  await web.bringToFront()
+  await tap(web,'Bắt đầu phiên')
+  await expect(inputs.nth(1)).toHaveValue('Mai',{timeout:65000})
+  await expect(web.locator('.br-output')).toContainText('2/2')
+  const afterwards=()=>inputs.evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
+  expect(await afterwards()).toEqual(['Đang kiểm tra','Mai','Đang chờ báo giá','Lan','Đã nhận','An'])
+  await web.bringToFront()
+  await web.getByLabel('Việc cần làm').fill('Chỉ đọc người phụ trách và điền vào cột G.')
+  await tap(web,'Bắt đầu phiên')
+  await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','source')
+  expect(await worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions)).toEqual([])
+  await tap(web,'Hủy phiên')
+  expect(await afterwards()).toEqual(['Đang kiểm tra','Mai','Đang chờ báo giá','Lan','Đã nhận','An'])
+}))
+
 test('Pip execution • Zalo to Excel, save and rerun on changed data',async()=>setup(async env=>{
   const {web,context,worker}=env
   const card=await create(web,task)

@@ -22,7 +22,7 @@ async function inventory(origin,scope){
   }))}
 }
 async function controllerCall(s,endpoint,body){
-  const result=await chrome.tabs.sendMessage(s.controller,{from:'execution',origin:s.owner,session:s.session,
+  const result=await chrome.tabs.sendMessage(s.controller,{from:'execution',origin:s.owner,session:s.session,account:s.account,
     endpoint,body},{documentId:s.controllerDoc})
   requireOk(result?.ok,result?.status===409?'stale':result?.status===429?'busy':'lost')
   return result.value
@@ -36,12 +36,17 @@ function progress(s){
   return {id:s.id,agent:f.agent,stage:f.stage,source:f.tabs.includes('source'),target:f.tabs.includes('target'),
     last:f.last,steps:f.seq,changes:f.total,done:s.done,until:s.until}
 }
-async function fromAssistant(s,sender,request){
+async function fromAssistant(s,sender,request,account){
   const u=new URL(sender.tab?.url||sender.url)
   requireOk(sender.frameId===0&&sender.tab&&sender.documentId&&studioOrigin(u)&&new URL(sender.url).origin===u.origin&&
     u.pathname==='/'&&['pa','assistant','agents','recorder'].includes(u.searchParams.get('view'))&&
     !['sheet','demo','recipe'].some(k=>u.searchParams.has(k))&&uuid(request.session))
   const scope=await scopeKey(u.origin,request.session)
+  requireOk(/^[a-f0-9]{64}$/.test(account),'restricted')
+  if(request.op==='launch'||request.op==='inventory'){
+    await dropGrants(g=>g.controller===sender.tab.id&&(g.owner!==u.origin||g.scope!==scope||g.account!==account||
+      request.op==='launch'&&g.agent===request.id&&g.digest!==request.digest))
+  }
   const device=await inventory(u.origin,scope)
   if(request.op==='inventory')return {device,browser:active(s)||s.phase==='review'?'busy':
     device.recordings.length?'recorded':'connected'}
@@ -50,20 +55,22 @@ async function fromAssistant(s,sender,request){
     const {id,digest,nonce,lookup}=request
     requireOk(uuid(id)&&/^[a-f0-9]{64}$/.test(digest)&&uuid(nonce)&&short(lookup,80))
     const work={...idle(),controller:sender.tab.id,controllerDoc:sender.documentId,owner:u.origin,scope,
-      session:request.session,phase:'execution'}
+      session:request.session,account,phase:'execution'}
     const command=await controllerCall(work,'begin',{id,digest,request:nonce,device,lookup})
     requireOk(uuid(command.run))
     const def=command.definition
     work.id=command.run
     work.until=Date.now()+Math.min(480,command.expires_in||480)*1000
-    work.flow={agent:id,tabs:def?.tabs||[],stage:def?.tabs?.[0],seq:command.seq,def,command,
+    work.flow={agent:id,digest,tabs:def?.tabs||[],stage:def?.tabs?.[0],seq:command.seq,def,command,
       record:command.record,goal:command.goal||'',vi:command.language==='vi',last:'start',total:0}
     if(command.action==='finish')return endExecution(work,command)
     requireOk(work.flow.tabs.length&&['switch','bind'].includes(command.action))
+    const reuse=await reusePermission(work)
     await update(work)
+    if(reuse)nextStep(work)
     return progress(work)
   }
-  if(s.scope!==scope||sender.tab.id!==s.controller||s.controllerDoc!==sender.documentId)return null
+  if(s.scope!==scope||s.account!==account||sender.tab.id!==s.controller||s.controllerDoc!==sender.documentId)return null
   if(request.op==='watch'){
     if(!s.flow&&s.outcome&&Date.now()>s.outcome.expires)return null
     return progress(s)
@@ -76,6 +83,9 @@ async function tell(s,ref,stage){
   if(ref)await inDocument(ref,{op:'notice',id:s.id,until:s.until,stage,vi:s.flow.vi}).catch(()=>{})
 }
 async function endExecution(s,response,reason){
+  if(s.flow.permission&&['changed','restricted','stale','lost'].includes(reason)){
+    await dropGrants(g=>g.key===s.flow.permission)
+  }
   const receipt=response?.receipt||{run:s.id,at:Math.floor(Date.now()/1000),actions:s.flow.seq,
     status:reason||'interrupted',done:s.done,total:s.flow.total}
   const outcome={...progress(s),stage:'finish',receipt,report:response?.report||{},expires:Date.now()+120000}
@@ -83,7 +93,7 @@ async function endExecution(s,response,reason){
   for(const ref of [s.from,s.to])if(ref)await inDocument(ref,{op:'forget',id:s.id}).catch(()=>{})
   if(receipt.status==='verified')await tell(s,s.to,'done')
   else if(!['unchanged','reported'].includes(receipt.status))await tell(s,s.to||s.from,'stopped')
-  const next={...idle(),controller:s.controller,controllerDoc:s.controllerDoc,scope:s.scope,owner:s.owner,outcome}
+  const next={...idle(),controller:s.controller,controllerDoc:s.controllerDoc,scope:s.scope,account:s.account,owner:s.owner,outcome}
   await update(next)
   if(Object.keys(outcome.report).length)await chrome.alarms.create('clear-report',{when:outcome.expires})
   return outcome
@@ -114,13 +124,15 @@ async function executionPopup(s,tab,target,msg){
   const f=s.flow
   const reason=await canUse(s,tab,target)
   if(msg.op==='state')return {id:s.id,phase:'execution',stage:f.stage,reason,current:target.origin,source:s.from?.origin,
-    name:f.def.title,goal:f.goal,view:f.stage==='source'?f.def.source_view:f.def.target_view,
+    name:f.def.title,goal:f.goal,finalTab:f.stage===f.tabs.at(-1),view:f.stage==='source'?f.def.source_view:f.def.target_view,
     changes:!reason&&f.stage==='review'?f.changes:[]}
   requireOk(msg.id===s.id&&f.stage===msg.stage&&tab.active&&!reason&&Date.now()<s.until)
-  if(msg.op==='grant'&&['source','target'].includes(f.stage)){
+  if(['grant','allowSession'].includes(msg.op)&&['source','target'].includes(f.stage)){
+    const remember=msg.op==='allowSession'
+    requireOk(!remember||f.stage===f.tabs.at(-1))
     const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['direct.js']})
     requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin}
+    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url)}
     const current=await chrome.tabs.get(tab.id)
     requireOk(current.active&&current.url===tab.url)
     if(f.stage==='source')s.from=ref
@@ -130,23 +142,30 @@ async function executionPopup(s,tab,target,msg){
       await tell(s,s.from,'target')
       return update(s)
     }
+    if(remember)await bindPermission(s)
     f.stage='working'
     await update(s)
     nextStep(s)
     return
   }
   requireOk(msg.op==='apply'&&f.stage==='review'&&s.to.tab===tab.id)
+  return applyReviewed(s,tab)
+}
+async function applyReviewed(s,tab){
+  const f=s.flow
   f.stage='checking'
   await update(s)
   try{
     if(s.from)requireOk(await inDocument(s.from,{op:'check',id:s.id}),'changed')
     requireOk(await inDocument(s.to,{op:'check',id:s.id}),'changed')
-    const response=await advance(s,'approve')
+    await checkPermission(s)
+    const response=await advance(s,'approve',{authorization:f.permission?'session':'manual'})
     if(response.action==='finish'){await endExecution(s,response);return}
     requireOk(response.action==='apply'&&response.seq===f.seq+1)
     f.seq=response.seq
     f.stage='applying'
     await update(s)
+    await checkPermission(s)
     requireOk((await chrome.tabs.get(s.to.tab)).active&&Date.now()<s.until)
     if(s.from)requireOk(await inDocument(s.from,{op:'check',id:s.id}),'changed')
     if(f.record){
@@ -199,6 +218,7 @@ async function prepareRecorded(s,command){
   f.stage='review'
 }
 async function observe(s){
+  await checkPermission(s)
   const f=s.flow,command=f.command
   const ref=command.stage==='source'?s.from:s.to
   requireOk(ref&&Date.now()<s.until,'expired')
@@ -208,8 +228,7 @@ async function observe(s){
     await tell(s,ref,'working')
     if(command.action==='bind'){
       await prepareRecorded(s,command)
-      await tell(s,ref,'review')
-      await update(s)
+      await reviewOrRun(s)
       return
     }
   }else if(command.action==='wait'){
@@ -263,8 +282,7 @@ function nextStep(current){
         f.total=f.edits.length
         f.stage='review'
         delete f.command
-        await tell(s,s.to,'review')
-        await update(s)
+        await reviewOrRun(s)
         return
       }
       f.command=response

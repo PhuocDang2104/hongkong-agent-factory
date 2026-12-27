@@ -153,6 +153,7 @@
     notice={host,id,timer:setTimeout(()=>hide(id),ms)}
   }
   globalThis.atomsDirect=async({op,id,source,until,edits,control,label,stage,vi})=>{
+    if(op==='bound')return !locked()
     if(op==='notice'){status(id,until,stage,vi);return true}
     if(op==='forget'){hide(id);if(job?.id===id)job=null;return}
     if(op==='read'||op==='observe'){

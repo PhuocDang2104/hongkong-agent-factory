@@ -9,7 +9,7 @@ from time import monotonic, time
 from uuid import uuid4
 
 from factory.domain.automation import (
-    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, ReviewedTask, RunEvent, match_row, projection,
+    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, ReviewedTask, RunEvent, current_goal, match_row, projection,
 )
 from factory.domain.direct_browser import Proposal, safe, validate_plan
 from factory.domain.sheets import ensure
@@ -40,6 +40,7 @@ class Run:
     trail: list[str] = field(default_factory=list)
     visited: set = field(default_factory=set)
     busy: bool = False
+    authorization: str = ""
 
     def command(self, action, **data):
         return {"run": self.id, "seq": self.seq, "action": action, "stage": self.stage, **data}
@@ -55,6 +56,8 @@ class Executions:
     def _finish(self, run, status, done=0, report=None):
         receipt = {"run": run.id, "status": status, "done": done, "total": run.total,
                    "actions": len(run.trail), "at": int(time())}
+        if run.authorization:
+            receipt["authorization"] = run.authorization
         with self.lock:
             self.active.pop((run.owner, run.id), None)
         run.facts.clear()
@@ -109,6 +112,8 @@ class Executions:
         if p.feed:
             evidence = " ".join(run.facts) if p.read_tab else run.goal
             pos = match_row(p, rows, evidence, run.lookup)
+            if run.lookup and p.destination == "form":
+                run.goal = current_goal(p, rows, run.goal, run.lookup)
             row = self.factory.transform(session, catalog, run.binding, rows[pos])
             run.snapshot = digest(rows)
             run.trail.append("lookup")
@@ -121,7 +126,7 @@ class Executions:
                 if p.operator:
                     run.calculated = str(data[p.result])
                     run.trail.append("compute")
-                if len(data) == 1 and (p.operator or run.binding.approved):
+                if len(data) == 1 and (p.operator or run.binding.approved or run.lookup):
                     run.single_output = str(next(iter(data.values())))
                 # Keep the identifier in the evidence for grid disambiguation. Never expose unused columns.
                 lookup = {p.match: row[p.match]} if p.match else {}
@@ -142,7 +147,7 @@ class Executions:
         ensure(view.pane == run.stage and len(run.trail) < MAX_ACTIONS, "STEP_LIMIT")
         command = {"goal": run.goal, "page": view.model_dump(), "facts": run.facts,
                    "plan": run.binding.plan.model_dump(), "history": run.trail, "lookup": run.lookup,
-                   "next_gate": "Propose edits for human review" if run.stage == "target" else "Read evidence"}
+                   "next_gate": "Propose edits for extension authorization" if run.stage == "target" else "Read evidence"}
         decision = None
         for attempt in range(2):
             decision = self.factory.learning.provider(self.factory.advisor.observe, command, run.until)
@@ -234,6 +239,8 @@ class Executions:
                 if schema != run.binding.schema_id or digest(rows) != run.snapshot:
                     return self._finish(run, "changed")
             run.seq += 1
+            # Reporting the source of consent does not bypass any server recheck.
+            run.authorization = event.authorization or "manual"
             run.stage = "applying"
             return run.command("apply")
         except (ValueError, KeyError, TypeError) as error:

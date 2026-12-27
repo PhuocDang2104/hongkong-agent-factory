@@ -31,6 +31,8 @@ def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
         assert tuple(z.namelist()) == FILES
         manifest = json.loads(z.read("manifest.json"))
         assert manifest["manifest_version"] == 3
+        assert manifest["version"] == "2.1.0"
+        assert "consent.js" in z.namelist()
         assert set(manifest["permissions"]) == {"storage", "activeTab", "scripting", "alarms"}
         assert set(manifest["host_permissions"]) == {"http://127.0.0.1/*", "http://localhost/*"}
         assert b"keydown" not in z.read("page.js")
@@ -48,6 +50,7 @@ def test_public_download_has_only_the_requesting_https_studio(monkeypatch, host)
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["host_permissions"] == [f"https://{host}/*"]
         assert manifest["content_scripts"][0]["matches"] == manifest["host_permissions"]
+        assert manifest["version"] == "2.1.1"
         assert manifest["permissions"] == ["activeTab", "scripting", "storage", "alarms"]
 
 

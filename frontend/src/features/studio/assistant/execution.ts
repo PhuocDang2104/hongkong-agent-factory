@@ -5,7 +5,7 @@ export type ExecutionPlan={
   title:string;nodes:string[];tabs:('source'|'target')[];source_view:string;target_view:string
   feed:string;match:string;position:number;columns:string[];calculation:string;recording:string;approved:string
 }
-export type Receipt={run:string;status:string;done:number;total:number;actions:number;at:number}
+export type Receipt={authorization?:'manual'|'session';run:string;status:string;done:number;total:number;actions:number;at:number}
 export type SavedExecution=ExecutionPlan & {id:string;digest:string;language:'vi'|'en';goal:string;last?:Receipt}
 export type Progress={
   id:string;agent:string;stage:'source'|'target'|'working'|'checking'|'review'|'applying'|'finish'
