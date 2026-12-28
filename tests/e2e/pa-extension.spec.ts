@@ -28,7 +28,7 @@ async function download(){
     const archive='/evidence/atoms-recorder.zip'
     const names=execFileSync('unzip',['-Z1',archive],{encoding:'utf-8'}).trim().split('\n')
     expect(names.sort()).toEqual(['accessibility.js','bridge.js','consent.js','direct-worker.js','direct.js','execution.js',
-      'manifest.json','page.js','popup.css','popup.html','popup.js','settle.js','worker.js'])
+      'frames.js','manifest.json','mapping.js','page.js','popup.css','popup.html','popup.js','settle.js','surfaces.js','worker.js'])
     execFileSync('unzip',['-q',archive,'-d',folder])
     for(const name of names.filter(x=>x.endsWith('.js')))execFileSync('node',['--check',folder+'/'+name])
     expect(JSON.parse(readFileSync(folder+'/manifest.json','utf8')).manifest_version).toBe(3)

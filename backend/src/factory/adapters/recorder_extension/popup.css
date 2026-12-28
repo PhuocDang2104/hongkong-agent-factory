@@ -15,6 +15,7 @@ ol:empty,p:empty{display:none}
 li{margin:5px 0;padding-left:3px}
 #info{font-size:12px;color:#80512a}
 #description{max-height:140px;overflow:auto;white-space:pre-wrap}
+#frame{display:block;width:100%;font:inherit;margin:4px 0 12px;padding:6px;color:inherit}
 #action,#session{width:100%;background:#174fcf;color:white;font-weight:600;border:0;padding:11px;margin-top:8px}
 #session:not([hidden])~#action{background:white;color:#1941a1;border:1px solid #cbd8eb;margin:0}
 #once{font-size:12px;margin:14px 0 4px}

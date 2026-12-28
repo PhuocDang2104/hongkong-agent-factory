@@ -122,17 +122,14 @@ async function canUse(s,tab,target){
 async function executionPopup(s,tab,target,msg){
   const f=s.flow
   const reason=await canUse(s,tab,target)
-  if(msg.op==='state')return {id:s.id,phase:'execution',stage:f.stage,reason,current:target.origin,source:s.from?.origin,
+  if(msg.op==='state')return {id:s.id,phase:'execution',stage:f.stage,reason,current:s.to?.origin||target.origin,source:s.from?.origin,
     name:f.def.title,goal:f.goal,recorded:!!f.record,finalTab:f.stage===f.tabs.at(-1),view:f.stage==='source'?f.def.source_view:f.def.target_view,
     changes:!reason&&f.stage==='review'?f.changes:[]}
   requireOk(msg.id===s.id&&f.stage===msg.stage&&tab.active&&!reason&&Date.now()<s.until)
   if(['grant','allowSession'].includes(msg.op)&&['source','target'].includes(f.stage)){
     const remember=msg.op==='allowSession'
     requireOk(!remember||f.stage===f.tabs.at(-1))
-    const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['settle.js','direct.js']})
-    requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url),
-      enhanced:f.stage==='target'&&!f.record&&msg.enhanced===true}
+    const ref=await selectDocument(tab,target,msg,f.stage==='target',!!f.record)
     const current=await chrome.tabs.get(tab.id)
     requireOk(current.active&&current.url===tab.url)
     if(f.stage==='source')s.from=ref
@@ -171,7 +168,7 @@ async function applyReviewed(s,tab){
     if(f.record){
       const item=await recording(s)
       requireOk(await inDocument(s.to,{op:'check',id:s.id}),'changed')
-      const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[s.to.doc]},files:['settle.js','page.js']})
+      const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[s.to.doc]},files:['surfaces.js','settle.js','page.js']})
       requireOk(injected?.documentId===s.to.doc)
       Object.assign(s,{tab:tab.id,doc:s.to.doc})
       await update(s)
@@ -257,7 +254,13 @@ function nextStep(current){
       if(workItem)return observe(workItem)
     })
     if(!view)return
-    const response=await advance(workItem,'observe',{view})
+    let mapping
+    if(view.pane==='target'&&workItem.flow.permission&&view.fields.length){
+      const shape=await inDocument(workItem.to,{op:'shape',id})
+      requireOk(shape,'changed')
+      mapping=await hashText(JSON.stringify([workItem.flow.permission,shape]))
+    }
+    const response=await advance(workItem,'observe',{view,mapping})
     await serial(async()=>{
       const s=await stillActive()
       if(!s){

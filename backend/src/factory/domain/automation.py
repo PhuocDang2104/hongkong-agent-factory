@@ -146,12 +146,14 @@ class RunEvent(Strict):
     action: Literal["observe", "approve", "complete", "cancel", "fail"]
     authorization: Literal["", "session", "manual"] = ""
     view: Observation | None = None
+    mapping: Fingerprint | None = None
     done: int = Field(default=0, ge=0, le=40)
     reason: Literal["", "stale", "expired", "restricted", "unsupported", "interrupted", "changed", "lost", "ambiguous"] = ""
 
     @model_validator(mode="after")
     def validate_action(self):
         ensure((self.action == "observe") == bool(self.view), "BAD_OBSERVATION")
+        ensure(not self.mapping or self.view and self.view.pane == "target", "BAD_MAPPING")
         ensure(not self.authorization or self.action == "approve", "BAD_AUTHORIZATION")
         ensure(not self.done or self.action in {"complete", "fail"}, "BAD_COUNT")
         return self

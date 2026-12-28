@@ -229,6 +229,28 @@ def test_session_consent_still_rechecks_the_source_and_consumes_one_step(lab):
             assert receipt["status"] == "verified" and receipt["authorization"] == "session"
 
 
+def test_reuse_verified_mapping_reads_new_data_and_is_scoped_to_grant_and_form(lab):
+    c = client()
+    agent = approved(c, lab)
+    target = TARGET | {"line": 0, "row": []}
+    for price, key, label, reuse in [(120, "a", "Difference", False), (80, "a", "Difference", True),
+                                     (100, "b", "Difference", False), (90, "b", "New label", False)]:
+        lab.table["rows"][0]["price"] = price
+        run = launch(c, agent)
+        lab.actions = [choice("read", indices=[1], quantity="170")]
+        value = str(170 - price)
+        if not reuse:
+            lab.actions.append(choice("edit", edits=[dict(field=0, evidence=2, key="", value=value)]))
+        source = page("source", text=["Order K-16 total 170"])
+        step(c, run, "observe", 422, view=source, mapping=key * 64)
+        run = step(c, run, "observe", view=source)
+        view = page("target", fields=[target | {"label": label}])
+        review = step(c, run, "observe", view=view, mapping=key * 64)
+        assert not lab.actions and review["edits"][0]["value"] == value
+        ready = step(c, review, "approve", authorization="session")
+        assert step(c, ready, "complete", done=1)["receipt"]["status"] == "verified"
+
+
 def test_form_group_is_bounded_target_context_only(lab, monkeypatch):
     c = client()
     run = launch(c, approved(c, lab))

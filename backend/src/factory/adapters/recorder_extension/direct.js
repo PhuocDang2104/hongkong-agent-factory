@@ -5,23 +5,17 @@
   const privateText=/@|(?:https?|data|javascript|file):|www\.|:\/\/|(?:\d[ .()-]?){9,}|[a-z0-9+/=_-]{32,}|\b(?:bearer|sk-|password|passwd|secret|cookie|token|passcode|otp|pin|api.?key|cvv|cvc|credit card|bank account)\b|mật khẩu|mã xác thực|tài khoản|thanh toán|đăng nhập/iu
   const protectedField=/pass(word|code)?|secret|otp|token|login|user.?name|pin\b|cc-|card|cvv|cvc|credit|bank|pay(ment)?\b|email|phone|address|auth|submit|send|delete|publish|confirm|transfer|approve|điện thoại|địa chỉ|gửi|chuyển tiền|phê duyệt|xác nhận|xóa/iu
   const safe=(v,n)=>v.length<=n&&!privateText.test(v)&&!/[\p{C}]/u.test(v)
-  const visible=el=>el&&el.getClientRects().length&&
-    !el.closest('[hidden],[inert],[aria-hidden=true]')&&
-    el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})
+  const tree=atomsSurfaces
+  const {visible,focused}=tree
+  const scopes=tree.roots()
+  const all=selector=>tree.all(scopes,selector)
   const controls='input,textarea,select,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]'
   let names=new WeakMap(),candidates
-  const locked=()=>location.href!==route||[...document.querySelectorAll('input[type=password],input[autocomplete=one-time-code]')].some(visible)
-  function onScreen(el){
-    const r=el.getBoundingClientRect()
-    if(!visible(el)||r.bottom<=0||r.right<=0||r.top>=innerHeight||r.left>=innerWidth)return false
-    const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2
-    const y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2
-    const top=document.elementFromPoint(x,y)
-    return !!top&&(el===top||el.contains(top))
-  }
-  function excerpts(viewport=false){
-    const blocks=[]
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
+  const locked=()=>location.href!==route||!tree.same(scopes,tree.roots())||
+    all('input[type=password],input[autocomplete=one-time-code]').some(visible)
+  const onScreen=el=>!!tree.point(el)
+  function collectBlocks(root,blocks,viewport){
+    const walker=document.createTreeWalker(root.body||root,NodeFilter.SHOW_TEXT)
     for(let node=walker.nextNode();node;node=walker.nextNode()){
       const p=node.parentElement
       if(!p||!clean(node.nodeValue)||p.closest(controls+',script,style,button,nav,svg,noscript,form,[role=textbox]')||!visible(p))continue
@@ -30,6 +24,10 @@
       if(viewport&&(!onScreen(block)||block.querySelector('[aria-hidden=true],button,script,style')))continue
       blocks.push(block)
     }
+  }
+  function excerpts(viewport=false){
+    const blocks=[]
+    for(const {root} of scopes)collectBlocks(root,blocks,viewport)
     return blocks.slice(-100).map(el=>clean(el.innerText)).filter(v=>v&&safe(v,400)).slice(-24)
   }
   function table(el){
@@ -38,7 +36,7 @@
     const grid=tr.closest('table,[role=grid],[role=table]')
     const cell=el.closest('td,th,[role=cell],[role=gridcell]')
     if(!grid||!cell)return
-    const rows=[...document.querySelectorAll('tr,[role=row]')]
+    const rows=all('tr,[role=row]')
     const cells=[...tr.querySelectorAll('td,th,[role=rowheader],[role=cell],[role=gridcell]')]
     const headings=grid.querySelectorAll('thead tr:last-child th,[role=columnheader]')
     const column=clean(headings[cells.indexOf(cell)]?.innerText)
@@ -51,7 +49,7 @@
        el.closest('nav,header,[role=search],[role=navigation],[role=banner]')||
        el.closest('a,button,[role=button],fieldset:disabled')||el.form?.querySelector('input[type=password]'))return
     const editable=el.isContentEditable
-    const select=el instanceof HTMLSelectElement
+    const select=el.localName==='select'
     const accessible=probe?undefined:names.get(el)
     const editor=editable&&el.matches('[role=textbox]')&&!el.parentElement?.isContentEditable
     if(editable){
@@ -61,7 +59,7 @@
     const cell=table(el)
     if(!cell)return
     const {line,row,column}=cell
-    const refs=el.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id=>document.getElementById(id))
+    const refs=el.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id=>el.getRootNode().getElementById(id))
     if(refs?.some(node=>!visible(node)))return
     // An AX name can originate in hidden text. Extend the DOM labels only
     // when Chrome independently confirms the current title on this element.
@@ -80,11 +78,11 @@
   function navigation(){
     const links=[]
     const selector='details:not([open])>summary,button[aria-expanded=false],[role=tab][aria-selected=false]'
-    for(const el of document.querySelectorAll(selector)){
+    for(const el of all(selector)){
       if(!onScreen(el)||el.matches(':disabled,[aria-disabled=true]')||el.closest('a,form,[contenteditable]')||
           el.form||el.hasAttribute('formaction'))continue
       // Only disclosures and inactive tabs controlling existing panels. No arbitrary buttons or URLs.
-      const panel=document.getElementById(el.getAttribute('aria-controls')||'')
+      const panel=el.getRootNode().getElementById(el.getAttribute('aria-controls')||'')
       if(el.localName!=='summary'&&(!panel||visible(panel)))continue
       const label=clean(el.getAttribute('aria-label')||el.innerText)
       const meta=[label,el.id,el.name,el.title].join(' ')
@@ -94,11 +92,13 @@
       if(links.length>=24)break
     }
     const root=document.scrollingElement
-    const panes=[...document.querySelectorAll('main,article,section,div,tbody,[role=grid],[role=list]')]
+    const panes=all('main,article,section,div,tbody,[role=grid],[role=list]')
       .filter(el=>el.clientHeight>100&&el.scrollHeight>el.clientHeight+4&&
         /auto|scroll/.test(getComputedStyle(el).overflowY)&&onScreen(el))
       .sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)
-    return {links,pane:panes[0]||root}
+    const frame=scopes.map(s=>s.root.scrollingElement).find(el=>el&&el!==root&&el.scrollHeight>el.clientHeight+4&&
+      onScreen(el.ownerDocument.defaultView.frameElement))
+    return {links,pane:panes[0]||frame||root}
   }
   // Include the accessible group name only for one visible, labelled form.
   // A collection of unrelated fields must never look like one selected row.
@@ -113,7 +113,7 @@
     if(locked())throw Error('restricted')
     if(source)return {data:excerpts(viewport),elements:[]}
     const data=[],elements=[]
-    for(const el of document.querySelectorAll(controls)){
+    for(const el of all(controls)){
       if(viewport&&!onScreen(el))continue
       const field=inspect(el)
       if(!field)continue
@@ -128,12 +128,12 @@
     if(el.isContentEditable)el.textContent=value
     else{
       const proto=Object.getPrototypeOf(el)
-      if(el instanceof HTMLSelectElement){
+      if(el.localName==='select'){
         const option=[...el.options].find(o=>o.label===value&&!o.matches(':disabled')&&o.value)
         Object.getOwnPropertyDescriptor(proto,'selectedIndex').set.call(el,option.index)
       }else Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)
     }
-    el.dispatchEvent(new Event('input',{bubbles:true}))
+    el.dispatchEvent(new Event('input',{bubbles:true,composed:true}))
     el.dispatchEvent(new Event('change',{bubbles:true}))
   }
   let job,notice
@@ -182,11 +182,11 @@
   function prepareInput(el){
     if(!onScreen(el))return false
     el.focus({preventScroll:true})
-    if(document.activeElement!==el)return false
+    if(!focused(el))return false
     if(el.isContentEditable){
-      const range=document.createRange()
+      const range=el.ownerDocument.createRange()
       range.selectNodeContents(el)
-      const selection=window.getSelection()
+      const selection=el.ownerDocument.getSelection()
       selection.removeAllRanges()
       selection.addRange(range)
     }else el.select()
@@ -211,17 +211,23 @@
         if(job?.id!==id||job.source||Date.now()>=job.until)return false
       }else await settleView(until,wait)
       if(locked()||document.visibilityState!=='visible')return false
-      const elements=[...document.querySelectorAll(controls)]
-      const indices=[]
+      const elements=all(controls)
+      const indices=[],points={}
       for(const [index,el] of elements.entries()){
-        if(inspect(el,true))indices.push(index)
+        if(!inspect(el,true))continue
+        if(el.getRootNode()!==document){
+          const point=tree.point(el)
+          if(!point)continue
+          points[index]=point
+        }
+        indices.push(index)
         if(indices.length>64)return false
       }
       candidates={id,elements}
-      return {selector:controls,count:elements.length,indices}
+      return {selector:controls,count:document.querySelectorAll(controls).length,indices,points}
     }
     if(op==='names'){
-      const current=[...document.querySelectorAll(controls)]
+      const current=all(controls)
       if(candidates?.id!==id||current.length!==candidates.elements.length||
          current.some((el,i)=>el!==candidates.elements[i]))return false
       candidates=null
@@ -258,12 +264,12 @@
       if(key){
         const row=el.closest('tr,[role=row]')
         if(!row||!info.row.includes(key))return false
-        for(const cell of document.querySelectorAll('td,th,[role=cell],[role=gridcell],[role=rowheader]')){
+        for(const cell of all('td,th,[role=cell],[role=gridcell],[role=rowheader]')){
           if(cell.closest('tr,[role=row]')!==row&&visible(cell)&&!cell.querySelector(controls)&&
              clean(cell.innerText).toLowerCase()===key.toLowerCase())return false
         }
       }
-      for(const other of document.querySelectorAll(controls)){
+      for(const other of all(controls)){
         if(other===el)continue
         const candidate=inspect(other)
         if(candidate&&candidate.line===info.line&&candidate.label===info.label)return false
@@ -271,6 +277,12 @@
       return true
     })
     if(op==='check')return matches()
+    if(op==='shape'&&!session.source&&matches()){
+      return session.elements.map(el=>[
+        scopes.find(s=>s.root===el.getRootNode())?.path,el.localName,el.type,el.getAttribute('role'),
+        el.id,el.name,el.closest('form,fieldset,[role=group]')?.getAttribute('aria-label'),
+      ])
+    }
     if(op==='unique')return !session.source&&matches()&&unique()
     if(session.viewport&&['reveal','up','down'].includes(op)){
       if(document.visibilityState!=='visible'||!matches())return false
@@ -279,7 +291,7 @@
         const selected=links[control]
         if(!selected||selected.el!==session.links[control]?.el||selected.label!==label||
            links.filter(x=>x.label===label).length!==1)return false
-        const panel=document.getElementById(selected.el.getAttribute('aria-controls'))
+        const panel=selected.el.getRootNode().getElementById(selected.el.getAttribute('aria-controls'))
         selected.el.click()
         await atomsSettle({until:session.until,ready:()=>panel?visible(panel):selected.el.closest('details')?.open})
       }else{
@@ -303,9 +315,9 @@
       }
       if(!same(session.pending,edit))return false
       if(op==='focusedInput'){
-        if(document.activeElement!==el||!matches()||!unique())return false
+        if(!focused(el)||!matches()||!unique())return false
         if(!el.isContentEditable)return el.selectionStart===0&&el.selectionEnd===el.value.length
-        const selection=window.getSelection()
+        const selection=el.ownerDocument.getSelection()
         return el.contains(selection.anchorNode)&&el.contains(selection.focusNode)&&selection.toString()===el.innerText
       }
       if(op==='confirm'){

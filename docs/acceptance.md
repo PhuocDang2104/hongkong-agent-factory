@@ -1,5 +1,45 @@
 # Nghiệm thu ATOMS
 
+## P1 · Iframe, Shadow DOM và tái sử dụng mapping · 28/12/2026
+
+Nhánh `codex/atoms-browser-p0` tiếp tục từ P0 `4e9e489`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. So sánh ZIP 2.2.0 lấy từ 8104 trước khi cập nhật và 2.3.0 tải lại sau triển khai. Chỉ container Recorder của `vnpt-factory-test` được tạo lại. Cả sáu dịch vụ 8104 đều healthy. [Cách dùng](runbooks/browser-agents.md) · [Bài đo Chrome](../tests/e2e/pa-browser-p1.spec.ts).
+
+### Lượt đầu và chạy lại với Sol
+
+Dùng hai tab, một tin nguồn dạng `Team: Ops1 · Status: Ready1` và biểu mẫu có hai ô cần điền. Đổi cả hai giá trị mỗi lượt. Mỗi bản chạy hai phiên, mỗi phiên gồm một lượt đầu và năm lượt chạy lại. Đợt thứ hai đảo thứ tự P0 và P1. Tính từ lúc worker chuyển sang `running` đến khi hoàn thành. Thời gian gồm đọc hai tab, lập kế hoạch khi cần, ghi và đọc lại, loại trừ thao tác cấp quyền của người thử. Kiểm tra riêng từng giá trị đích và ô ghi chú.
+
+| Bản | Hai lượt đầu | Trung vị 10 lượt chạy lại | Lần gọi `browser/plan` | Hoàn thành |
+| --- | --- | ---: | ---: | ---: |
+| P0 2.2.0 | 3.324 và 1.893 ms | 1.940,5 ms | 12/12 | 12/12 |
+| P1 2.3.0 | 1.875 và 1.819 ms | 302,5 ms | 2/12 | 12/12 |
+
+Trên mẫu có cấu trúc này, thời gian trung vị khi chạy lại giảm 84,4%. P1 gọi Sol ở lượt đầu mỗi phiên, sau đó dùng mapping để ghép dữ liệu mới và kiểm tra lại từng ô. Mức giảm lượt gọi planner trên cả hai phiên là 83,3%. Mỗi bản chỉ có hai lượt đầu. Thời gian của model có dao động, chưa đủ mẫu để kết luận về tốc độ lần đầu. Với câu tự do hoặc dữ liệu không xác định được duy nhất, tiện ích chuyển về lập kế hoạch hoặc dừng.
+
+### Phạm vi xử lý của trình duyệt
+
+Giữ cùng quy tắc lập kế hoạch bằng Playwright, dùng hai gói extension thật và thay dữ liệu mỗi lượt. Mỗi kiểu trang chạy 5 lần trên mỗi bản. Thời gian trong bảng là trung vị các lượt hoàn thành trên P1. Các ca lồng nhau đặt Shadow DOM mở bên trong iframe cùng nguồn. Ca khác nguồn chọn riêng khung từ popup.
+
+| Trang đích | P0 | P1 | P1 trung vị |
+| --- | ---: | ---: | ---: |
+| Form thường | 5/5 | 5/5 | 289 ms |
+| Iframe cùng nguồn | 0/5 | 5/5 | 289 ms |
+| Shadow DOM mở | 0/5 | 5/5 | 297 ms |
+| Lồng nhau, DOM | 0/5 | 5/5 | 284 ms |
+| Lồng nhau, CDP | 0/5 | 5/5 | 331 ms |
+| Iframe khác nguồn | 0/5 | 5/5 | 311 ms |
+
+Ở bốn lượt chạy lại trên form thường, trung vị là 301,5 ms với P0 và 289 ms với P1, giảm 4,1%. Phần lớn mức giảm khi chạy với Sol đến từ việc tránh gọi model. Các trang thử được chọn để kiểm tra khả năng xử lý khung và Shadow DOM. Tỷ lệ này chỉ áp dụng cho bộ trang thử.
+
+Trong đợt kiểm tra riêng có Sol thật, P1 hoàn thành 10/10 lượt trên 5 kiểu trang có khung hoặc Shadow DOM. Mỗi kiểu gồm một lượt lập kế hoạch và một lần chạy lại với giá trị mới. Thời gian lần đầu từ 1.882 đến 2.242 ms, lần sau từ 283 đến 337 ms. Cả 5 lượt sau đều không gọi lại planner. Không có phép đo thời gian hoàn thành tương ứng trên P0 vì bản này đã dừng ở bước đọc form.
+
+### Bằng chứng P1
+
+- `final-regression/ui.log` ghi nhận 6/6 bài hồi quy Chrome đạt. Phạm vi gồm kiểm tra quyền và hồ sơ, duyệt CDP, đổi nguồn REST, chạy lại, phát hiện dòng trùng, mở panel, cuộn, chuyển tab và phát lại bản ghi. `final-fixed/ui.log` ghi nhận cả ba bài P1 đạt. Thử riêng hai thứ tự với Sol có trong `live-first/ui.log` và `live-repeat/ui.log`.
+- Thư mục VM `evidence/browser-p1/4e9e489/2351cd7cddc4cd8960af1952a7fe4218fa8e672a97566fc783bc15da7f3184f6/` có `live-first/samples.json`, `live-repeat/samples.json`, `preflight/ui.log`, `preflight/frame.png`, `running-files.sha256` và log backend. SHA-256 ZIP P0 là `ef3b9fde584258faeb25b2ad572ace1fb56d1a6b8e0684d03c6175ee356ef008`. ZIP P1 có SHA-256 `7e22b480df0ca27bf278559078eb0604a90e4b556450e79a7654b37eda7d1ad7`. Đã so khớp 19 tệp đang chạy với nguồn.
+- Ruff và 52/52 bài backend liên quan đạt, gồm kiểm tra ghép giá trị API mới và đổi phạm vi quyền. Bộ Recorder, unit và contract đạt 510/511. Lỗi `tests/contract/test_api.py::test_dependencies` về `pydantic` ở `domain/requirements.py` tái hiện trên mã gốc. Sau khi bổ sung charset UTF-8 để Chrome đọc đúng dấu phân cách trên trang thử, đã đối chiếu backend, cấu hình image, các lớp Docker và ZIP trước khi dùng lại log kiểm thử backend. Xem `verified-identical-backend`, `focused.log`, `verify.log` và `baseline-contract.log`.
+- Chrome đã kiểm tra đổi thứ tự ô dẫn đến lập kế hoạch lại, thay iframe trong lúc duyệt dẫn đến dừng với 0 lần ghi, đổi mã Printer sang Tablet cập nhật đúng dòng bằng một lần lập kế hoạch, ghi và phát lại hai bước trong Shadow DOM thuộc iframe. Ô trùng nhãn phía ngoài giữ nguyên. Thử nghiệm khác nguồn dùng `127.0.0.1` và `localhost` trên 8104, hai host đã được cấp quyền trong gói SSH. Chưa thử hộp thoại xin quyền với miền HTTPS ngoài danh mục hoặc workbook thật.
+- `benchmark-p1.csv` lưu 94 lượt gồm 60 lượt cố định, 24 lượt trên form thường với Sol và 10 lượt bổ sung trên trang lồng nhau hoặc khác nguồn. Đợt bổ sung dùng cùng ZIP với kiểm thử mở rộng tại `evidence/browser-p1/4e9e489/f31e36354dae1a7ae4945f231e4550461c47712dc1fae9402b35b1a7919b9711/live-nested/nested.json`. Để chạy lại, dùng `P1_BENCH=1`, ZIP P0 và P1 trong `ATOMIX_EVIDENCE` với tên `baseline.zip` và `candidate.zip`. Bài cố định đặt `P0_ROUNDS=5`. Bài có model đặt `P1_LIVE=1`, `P0_ROUNDS=6`, đợt thứ hai thêm `P0_REVERSE=1`.
+
 ## Agent web 2.2 trên 8104 · 28/12/2026
 
 Nhánh `codex/atoms-browser-p0` từ `main` tại `33a707c`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm`, thư mục `/srv/vnpt-agent-factory`. Thay image Recorder của `vnpt-factory-test` và nạp lại Nginx của web test. Đối chiếu ID container trước và sau cho thấy chỉ Recorder 8104 được tạo lại. Sáu dịch vụ test đều healthy. Bản 2.2.0 khai báo quyền `debugger` khi cài. Người dùng chọn CDP trên tab đích, mặc định tắt. [Cách bật và thu hồi](runbooks/browser-agents.md#nhận-diện-ô-nâng-cao-từ-phiên-bản-22).

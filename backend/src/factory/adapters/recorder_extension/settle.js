@@ -15,13 +15,16 @@ globalThis.atomsSettle = function ({until, ready=()=>true, quiet=60, cap=1800, s
     // the timing signal, without URLs, request headers or response bodies.
     const resources=new PerformanceObserver(change)
     resources.observe({entryTypes:['resource']})
+    const scopes=atomsSurfaces.roots()
     function end(error){
       clearTimeout(timer)
       observer.disconnect()
       resources.disconnect()
       signal?.removeEventListener('abort',cancel)
-      document.removeEventListener('input',change,true)
-      document.removeEventListener('change',change,true)
+      for(const {root} of scopes){
+        root.removeEventListener('input',change,true)
+        root.removeEventListener('change',change,true)
+      }
       if(error)reject(error)
       else resolve()
     }
@@ -32,8 +35,8 @@ globalThis.atomsSettle = function ({until, ready=()=>true, quiet=60, cap=1800, s
       try{
         const now=Date.now()
         if(signal?.aborted||now>=until)return cancel()
-        const busy=document.readyState==='loading'||[...document.querySelectorAll('[aria-busy=true]')]
-          .some(el=>el.getClientRects().length&&!el.closest('[hidden],[aria-hidden=true]'))
+        const busy=scopes.some(({root})=>root.readyState==='loading')||
+          atomsSurfaces.all(scopes,'[aria-busy=true]').some(atomsSurfaces.visible)
         if(!busy&&ready()){
           stableSince??=now
           if(now-stableSince>=quiet)return end()
@@ -43,12 +46,14 @@ globalThis.atomsSettle = function ({until, ready=()=>true, quiet=60, cap=1800, s
         timer=setTimeout(check,Math.min(deadline-now,delay))
       }catch(error){end(error)}
     }
-    observer.observe(document,{subtree:true,childList:true,characterData:true,attributes:true,
-      attributeOldValue:true,attributeFilter:['aria-busy','aria-disabled','aria-expanded','aria-selected',
-        'aria-hidden','disabled','readonly','hidden','value','selected','checked','open']})
+    for(const {root} of scopes){
+      observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,
+        attributeOldValue:true,attributeFilter:['aria-busy','aria-disabled','aria-expanded','aria-selected',
+          'aria-hidden','disabled','readonly','hidden','value','selected','checked','open']})
+      root.addEventListener('input',change,true)
+      root.addEventListener('change',change,true)
+    }
     signal?.addEventListener('abort',cancel,{once:true})
-    document.addEventListener('input',change,true)
-    document.addEventListener('change',change,true)
     check()
   })
 }

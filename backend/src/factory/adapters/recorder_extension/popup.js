@@ -2,9 +2,15 @@ const field=selector=>document.querySelector(selector)
 const action=field('#action')
 let vi=true
 const t=(a,b)=>vi?a:b
+let framesAvailable=[]
 const api=async(op,tab,id,stage)=>{
   const enhanced=!field('#advanced').hidden&&field('#ax').checked
-  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id,stage,enhanced})
+  const frame=framesAvailable[field('#frame').value-1]
+  if(frame&&['grant','read','allowSession'].includes(op)&&frame.origin.startsWith('https://')){
+    const origins=[frame.origin+'/*']
+    if(!await chrome.permissions.request({origins}))throw Error('restricted')
+  }
+  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id,stage,enhanced,frame})
   if(!response?.ok)throw Error(response?.reason||'unavailable')
   return response.value
 }
@@ -41,6 +47,23 @@ function sessionButton(state,tab,source){
     }
   }
   return allow
+}
+async function chooseFrame(state,tab){
+  if(state.recorded||state.reason||!['source','target'].includes(state.stage))return
+  const select=field('#frame')
+  const previous=select.value
+  framesAvailable=await api('frames',tab.id,state.id,state.stage).catch(()=>[])
+  field('#embedded').hidden=!framesAvailable.length
+  field('#embedded span').textContent=t('Chọn khung khác nguồn để cấp quyền riêng cho trang đó.',
+    'Choosing a cross-origin frame requests separate site access.')
+  select.replaceChildren(new Option(t('Trang và khung cùng nguồn','Page and same-origin frames'),'0'))
+  framesAvailable.forEach((frame,i)=>select.add(new Option('Frame '+(frame.slot+1)+' · '+frame.origin,String(i+1))))
+  if(previous)select.value=previous
+  select.onchange=()=>{
+    field('#advanced').hidden=state.stage!=='target'||select.value!=='0'
+    if(select.value!=='0')field('#ax').checked=false
+  }
+  select.onchange()
 }
 function workflow(state,tab){
   const source=state.stage==='source',review=state.stage==='review'
@@ -130,8 +153,11 @@ async function show(){
     revoke.disabled=true
     try{await api('revoke',tab.id);window.close()}catch{problem()}
   }
-  if(state.phase==='execution')return workflow(state,tab)
-  if(state.phase==='direct')return direct(state,tab)
+  if(state.phase==='execution'||state.phase==='direct'){
+    if(state.phase==='execution')workflow(state,tab)
+    else direct(state,tab)
+    return chooseFrame(state,tab)
+  }
   if(!revoke.hidden&&['idle','finished','error'].includes(state.phase)){
     field('h1').textContent=t('Đang có quyền trong phiên','Session access is active')
     field('#description').textContent=t('Agent có thể dùng lại tab này khi bạn bấm Chạy lại trong Studio.',

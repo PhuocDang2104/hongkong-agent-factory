@@ -20,6 +20,7 @@ async function inDocument(ref,message){
   return callDocument(ref,message)
 }
 async function callDocument(ref,message){
+  if(ref.frame&&message.op!=='forget')await checkFrame(ref)
   const [reply]=await chrome.scripting.executeScript({
     target:{tabId:ref.tab,documentIds:[ref.doc]},func:args=>globalThis.atomsDirect?.(args),args:[message]})
   return reply?.result
@@ -67,7 +68,7 @@ function checkedEdits({fields,goal,excerpts,calculated},edits){
 function directPopup(s,tab,target){
   const d=s.direct
   const reason=target.reason||(s.from?.tab===tab.id?'source':s.to&&s.to.tab!==tab.id?'route':null)
-  return {id:s.id,phase:'direct',stage:d.stage,goal:d.goal,current:target.origin,source:d.source,
+  return {id:s.id,phase:'direct',stage:d.stage,goal:d.goal,current:s.to?.origin||target.origin,source:d.source,
     destination:d.target,reason,changes:d.edits.map(({field,value,key})=>{
       const f=d.fields[field]
       return {label:f.label,key,current:f.current,value}
@@ -80,10 +81,7 @@ async function directAction(s,tab,target,msg){
   if(['read','allowSession'].includes(msg.op)&&['source','target'].includes(d.stage)){
     requireOk(msg.op==='read'||d.stage==='target'&&s.access)
     const source=d.stage==='source'
-    const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['settle.js','direct.js']})
-    requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url),
-      enhanced:!source&&msg.enhanced===true}
+    const ref=await selectDocument(tab,target,msg,!source,false)
     if(msg.op==='allowSession'){
       s.to=ref
       await bindPermission(s)
@@ -95,21 +93,22 @@ async function directAction(s,tab,target,msg){
     requireOk(Array.isArray(data)&&data.length&&new TextEncoder().encode(JSON.stringify(data)).length<=30000,'unsupported')
     if(source){
       s.from=ref
-      d.source=target.origin
+      d.source=ref.origin
       d.excerpts=data
       d.stage='target'
     }else{
       s.to=ref
-      d.target=target.origin
+      d.target=ref.origin
       d.fields=data
       d.stage='review'
     }
     return update(s)
   }
-  requireOk(msg.op==='apply'&&d.stage==='approve'&&s.to.tab===tab.id&&target.origin===d.target)
+  requireOk(msg.op==='apply'&&d.stage==='approve'&&s.to.tab===tab.id&&s.to.origin===d.target&&
+    await hashText(tab.url)===s.to.route)
   return applyDirect(s)
 }
-async function applyDirect(s){
+async function applyDirect(s,mapping){
   const d=s.direct
   // Manual approval must be consumed before any write. Session runs are
   // already marked running and their private planner response stays in memory.
@@ -125,6 +124,7 @@ async function applyDirect(s){
     const result=await inDocument(s.to,{op:'apply',id:s.id,edits:d.edits})
     s.done=result?.done||0
     requireOk(result?.verified&&s.done===d.edits.length)
+    if(s.access?.permission&&mapping)await storeMapping(s,mapping.learned)
     s.phase='finished'
     s.origin=d.target
     s.directResult=true
@@ -166,10 +166,14 @@ async function runDirect(s){
       return {goal:d.goal,fields,excerpts}
     })
     if(!payload)return
-    const plan=await controllerCall(s,'plan',payload)
+    const context=await mappingContext(s.to,payload,s.id)
+    const cached=await mappedPlan(s,payload,context)
+    const plan=cached||await controllerCall(s,'plan',payload)
     await serial(async()=>{
       if(!await stillRunning())return
       if(plan?.reason==='unchanged'){
+        await checkPermission(s)
+        for(const ref of [s.from,s.to])if(ref)requireOk(await inDocument(ref,{op:'check',id:s.id}),'changed')
         await forgetDirect(s)
         await update({...s,phase:'finished',reason:'unchanged',directResult:true})
         return
@@ -179,7 +183,8 @@ async function runDirect(s){
       await bindFields(s,d.edits.map(e=>({label:payload.fields[e.field].label})))
       // Never expose an unreviewed source or the model's proposed values through the public status.
       await focusBoundTab(s.to)
-      await applyDirect({...s,direct:{...d,fields:payload.fields}})
+      const mapping=cached?null:{learned:learnMapping(context,d.edits)}
+      await applyDirect({...s,direct:{...d,fields:payload.fields}},mapping)
     })
   }
   void prepare().catch(error=>serial(async()=>{

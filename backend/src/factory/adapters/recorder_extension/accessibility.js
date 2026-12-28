@@ -20,7 +20,9 @@ async function accessibleAction(ref,message){
     const {nodeIds}=await send('DOM.querySelectorAll',{nodeId:root.nodeId,selector:probe.selector})
     requireOk(nodeIds.length===probe.count,'changed')
     const labels=await Promise.all(probe.indices.map(async index=>{
-      const {nodes}=await send('Accessibility.getPartialAXTree',{nodeId:nodeIds[index],fetchRelatives:false})
+      const point=probe.points[index]
+      const ref=point?{backendNodeId:(await send('DOM.getNodeForLocation',point)).backendNodeId}:{nodeId:nodeIds[index]}
+      const {nodes}=await send('Accessibility.getPartialAXTree',{...ref,fetchRelatives:false})
       const item=nodes[0]
       if(!item||item.ignored||!['textbox','searchbox','combobox','spinbutton'].includes(item.role?.value))return null
       if(item.properties?.some(p=>['disabled','readonly'].includes(p.name)&&p.value?.value))return null

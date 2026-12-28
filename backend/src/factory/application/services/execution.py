@@ -9,9 +9,9 @@ from time import monotonic, time
 from uuid import uuid4
 
 from factory.domain.automation import (
-    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, ReviewedTask, RunEvent, current_goal, match_row, projection,
+    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, Decision, ReviewedTask, RunEvent, current_goal, match_row, projection,
 )
-from factory.domain.direct_browser import Proposal, safe, validate_plan
+from factory.domain.direct_browser import Edit, Proposal, safe, validate_plan
 from factory.domain.sheets import ensure
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
@@ -41,6 +41,9 @@ class Run:
     visited: set = field(default_factory=set)
     busy: bool = False
     authorization: str = ""
+    projected: dict[str, str] = field(default_factory=dict)
+    mapping_key: str = ""
+    slots: tuple[int, ...] = ()
 
     def command(self, action, **data):
         return {"run": self.id, "seq": self.seq, "action": action, "stage": self.stage, **data}
@@ -52,6 +55,8 @@ class Executions:
         self.store = factory.store
         self.lock = Lock()
         self.active = {}
+        # Only verified, complete column-to-field permutations. No page or row data.
+        self.mappings: dict[str, tuple[float, tuple[int, ...]]] = {}
 
     def _finish(self, run, status, done=0, report=None):
         receipt = {"run": run.id, "status": status, "done": done, "total": run.total,
@@ -62,6 +67,11 @@ class Executions:
             self.active.pop((run.owner, run.id), None)
         run.facts.clear()
         self.store.finish(run.owner, run.agent, run.id, receipt)
+        if status == "verified" and run.authorization == "session" and run.mapping_key and run.slots:
+            with self.lock:
+                if len(self.mappings) >= 256:
+                    self.mappings.pop(next(iter(self.mappings)))
+                self.mappings[run.mapping_key] = (monotonic() + MAX_SECONDS, run.slots)
         return run.command("finish", receipt=receipt, report=report or {})
 
     def begin(self, session, request: Begin):
@@ -123,6 +133,7 @@ class Executions:
                     v and safe(v, 160) and v[0] not in "=+@-" for v in data.values()), "INVALID_PARAMETERS")
             else:
                 data = projection(p, row, evidence, quantity)
+                run.projected = {key: str(value) for key, value in data.items()}
                 if p.operator:
                     run.calculated = str(data[p.result])
                     run.trail.append("compute")
@@ -143,14 +154,31 @@ class Executions:
             return run.command("bind", params=data)
         return run.command("switch")
 
-    def _decide(self, session, run, view):
+    def _mapped_decision(self, run, view, mapping):
+        run.mapping_key = ""
+        if not mapping or not run.projected or not view.fields or any(f.line for f in view.fields):
+            return None
+        schema = [(f.label, f.options) for f in view.fields]
+        run.mapping_key = digest([run.owner, run.agent, run.version, mapping, list(run.projected), view.group, schema])
+        with self.lock:
+            expires, slots = self.mappings.get(run.mapping_key, (0, ()))
+        if expires <= monotonic():
+            return None
+        edits = [Edit(field=i, key="", evidence=len(run.facts), value=value)
+                 for i, value in zip(slots, run.projected.values(), strict=True)]
+        changed = [edit for edit in edits if view.fields[edit.field].current != edit.value]
+        return Decision(action="edit" if changed else "unchanged", control=-1, evidence=[],
+                        quantity="", edits=changed or edits)
+
+    def _decide(self, session, run, view, mapping):
         ensure(view.pane == run.stage and len(run.trail) < MAX_ACTIONS, "STEP_LIMIT")
         command = {"goal": run.goal, "page": view.model_dump(), "facts": run.facts,
                    "plan": run.binding.plan.model_dump(), "history": run.trail, "lookup": run.lookup,
                    "next_gate": "Propose edits for extension authorization" if run.stage == "target" else "Read evidence"}
-        decision = None
+        decision = self._mapped_decision(run, view, mapping)
         for attempt in range(2):
-            decision = self.factory.learning.provider(self.factory.advisor.observe, command, run.until)
+            if decision is None or attempt:
+                decision = self.factory.learning.provider(self.factory.advisor.observe, command, run.until)
             if monotonic() >= run.until:
                 return self._finish(run, "expired")
             action = decision.action
@@ -192,6 +220,10 @@ class Executions:
                            "EXPECTED_VERIFIED_OUTPUT")
                 if action == "unchanged":
                     return self._finish(run, action)
+                if run.mapping_key and len(run.projected) == len(plan.edits):
+                    by_value = {e.value: e.field for e in plan.edits if e.evidence == len(run.facts)}
+                    if len(by_value) == len(plan.edits) and set(by_value) == set(run.projected.values()):
+                        run.slots = tuple(by_value[value] for value in run.projected.values())
                 run.total = len(plan.edits)
                 run.stage = "review"
                 run.trail.append(action)
@@ -227,7 +259,7 @@ class Executions:
             if event.action == "observe" and run.stage in ("source", "target"):
                 with self.factory.learning.budget(session):
                     run.seq += 1
-                    return self._decide(session, run, event.view)
+                    return self._decide(session, run, event.view, event.mapping)
             if event.action != "approve" or run.stage != "review":
                 raise Conflict
             # Revalidate the exact agent and connector snapshot immediately before issuing a
