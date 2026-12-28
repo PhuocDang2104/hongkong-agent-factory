@@ -3,7 +3,8 @@ const action=field('#action')
 let vi=true
 const t=(a,b)=>vi?a:b
 const api=async(op,tab,id,stage)=>{
-  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id,stage})
+  const enhanced=!field('#advanced').hidden&&field('#ax').checked
+  const response=await chrome.runtime.sendMessage({from:'popup',op,tab,id,stage,enhanced})
   if(!response?.ok)throw Error(response?.reason||'unavailable')
   return response.value
 }
@@ -18,6 +19,10 @@ function problem(){
 }
 function sessionButton(state,tab,source){
   const allow=field('#session')
+  field('#advanced').hidden=state.stage!=='target'||!!state.reason||state.recorded
+  field('#advanced span').textContent=t(
+    'Dùng trình gỡ lỗi Chrome (CDP) để nhận diện và điền ô nâng cao trên tab này.',
+    'Use the Chrome debugger (CDP) to identify and fill advanced fields on this tab.')
   if((state.finalTab||state.phase==='direct'&&state.stage==='target')&&!state.reason){
     field('#info').textContent=t(
       'Chỉ dùng dữ liệu mẫu. Agent có thể chuyển tab, cuộn, mở mục và gửi dữ liệu trên trang tới OpenAI. Quyền áp dụng cho cùng tác vụ trên các tab này trong phiên.',

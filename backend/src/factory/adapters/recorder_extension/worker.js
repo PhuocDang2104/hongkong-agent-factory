@@ -1,5 +1,5 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
-importScripts('direct-worker.js','execution.js','consent.js')
+importScripts('direct-worker.js','execution.js','consent.js','accessibility.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -177,7 +177,7 @@ async function fromPopup(s,msg){
   if(s.direct)return directAction(s,tab,target,msg)
   const run=s.phase==='queued'
   requireOk(msg.op==='start'&&(s.phase==='armed'||run))
-  const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['page.js']})
+  const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['settle.js','page.js']})
   requireOk(injected?.documentId,'restricted')
   Object.assign(s,{phase:run?'running':'recording',tab:tab.id,doc:injected.documentId,
     origin:target.origin,path:target.path,view:target.view,until:Date.now()+120000})

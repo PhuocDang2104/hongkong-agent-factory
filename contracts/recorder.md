@@ -498,7 +498,15 @@ must stop live sampling. Never automatically resume the screen assistant.
   toolbar. Only visible synthetic excerpts and labeled, editable fields from the main document
   are eligible. Exclude private values, credentials, hidden content, URLs, HTML and selectors.
   Keep document references in the extension. Do not persist the snapshots in chat or recordings.
-* Version 2.1 can remember the trusted popup's decision in extension session storage.
+* Version 2.2 waits for a bounded quiet interval after mutations, input, resource completion
+  and visible busy states. Read back the exact approved fields. Timeout or a failed check
+  ends the attempt without replaying a mutation.
+* The 2.2 package declares Chrome's debugger permission. Only the trusted target popup can
+  opt a direct task or non-recorded Factory edit into CDP. Keep that choice with its document
+  grant. Use the main document's eligible controls, partial accessibility nodes and focused
+  text insertion. Keep raw nodes local, verify the selection before insertion and detach after
+  inspection or application, including errors. The web bridge cannot supply debugger commands.
+* Version 2.1 and later can remember the trusted popup's decision in extension session storage.
   Bind the Studio origin, controller tab, role, scoped Recorder profile, program ID and digest,
   source and target documents, routes and the initial write labels. For direct use bind the
   exact instruction and source mode instead of an agent ID. Never store field values in a grant.

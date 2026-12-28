@@ -14,6 +14,12 @@ async function directStart(s,owner,controller,{goal,single,session},controllerDo
   return update(work)
 }
 async function inDocument(ref,message){
+  if(ref.enhanced&&!message.source&&['read','observe','apply'].includes(message.op)){
+    return accessibleAction(ref,message)
+  }
+  return callDocument(ref,message)
+}
+async function callDocument(ref,message){
   const [reply]=await chrome.scripting.executeScript({
     target:{tabId:ref.tab,documentIds:[ref.doc]},func:args=>globalThis.atomsDirect?.(args),args:[message]})
   return reply?.result
@@ -74,9 +80,10 @@ async function directAction(s,tab,target,msg){
   if(['read','allowSession'].includes(msg.op)&&['source','target'].includes(d.stage)){
     requireOk(msg.op==='read'||d.stage==='target'&&s.access)
     const source=d.stage==='source'
-    const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['direct.js']})
+    const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['settle.js','direct.js']})
     requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url)}
+    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url),
+      enhanced:!source&&msg.enhanced===true}
     if(msg.op==='allowSession'){
       s.to=ref
       await bindPermission(s)

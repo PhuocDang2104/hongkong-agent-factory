@@ -415,6 +415,36 @@ test('Session authorization • native activeTab, keyboard, new REST key, naviga
   await expect(minutes).toHaveValue('6')
 }))
 
+test('Factory CDP • title-only field on a granted HTTPS tab, review and trusted input',async()=>setup(async env=>{
+  const {web,context}=env
+  await create(web,'Tạo agent chạy thủ công tra API REST mẫu theo mã sự cố code INC-004. Điền duy nhất số phút acknowledged vào ô Acknowledged minutes trên tab biểu mẫu tôi cấp quyền. Thiếu mã hoặc trùng mã thì dừng. Không gửi biểu mẫu. Tôi duyệt từng lượt trước khi ghi.')
+  const form='https://form.example.test/advanced'
+  await context.route(form,r=>r.fulfill({contentType:'text/html',body:
+    '<main><input title="Acknowledged minutes"><input aria-label="Notes" value="KEEP">'+
+    '<input title="Password" value="DO-NOT-COLLECT"></main>'}))
+  const dest=await context.newPage()
+  await dest.goto(form)
+  const minutes=dest.getByTitle('Acknowledged minutes')
+  await minutes.evaluate(el=>el.addEventListener('input',event=>{
+    el.setAttribute('data-trusted',String(event.isTrusted))
+  }))
+  await web.bringToFront()
+  await tap(web,'Chạy agent')
+  await state(web,'target')
+  const popup=await env.open(dest)
+  await expect(popup.locator('#ax')).not.toBeChecked()
+  await popup.locator('#ax').press('Space')
+  await expect(popup.locator('#ax')).toBeChecked()
+  await tap(popup,'Cho phép tab đích')
+  await state(web,'review',95000)
+  await expect(minutes).toHaveValue('')
+  await approve(env,dest,['25'])
+  await expect(minutes).toHaveValue('25')
+  await expect(minutes).toHaveAttribute('data-trusted','true')
+  await expect(dest.getByLabel('Notes')).toHaveValue('KEEP')
+  await expect(dest.getByTitle('Password')).toHaveValue('DO-NOT-COLLECT')
+}))
+
 test('Session consent • direct browser instruction across tabs, changed data and changed task',async()=>setup(async env=>{
   const {web,context,worker}=env
   await tap(web,'Dùng yêu cầu mẫu')

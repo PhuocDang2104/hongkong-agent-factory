@@ -8,7 +8,8 @@
   const visible=el=>el&&el.getClientRects().length&&
     !el.closest('[hidden],[inert],[aria-hidden=true]')&&
     el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})
-  const controls='input,textarea,select,[contenteditable=true],[contenteditable=""]'
+  const controls='input,textarea,select,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]'
+  let names=new WeakMap(),candidates
   const locked=()=>location.href!==route||[...document.querySelectorAll('input[type=password],input[autocomplete=one-time-code]')].some(visible)
   function onScreen(el){
     const r=el.getBoundingClientRect()
@@ -45,22 +46,31 @@
       .map(c=>clean(c.innerText)).filter(v=>v&&safe(v,80)).slice(0,8)
     if(row.length)return {line:rows.indexOf(tr)+1,row,column}
   }
-  function inspect(el){
+  function inspect(el,probe=false){
     if(!visible(el)||el.matches(':disabled,[aria-disabled=true],[aria-readonly=true]')||el.readOnly||
        el.closest('nav,header,[role=search],[role=navigation],[role=banner]')||
        el.closest('a,button,[role=button],fieldset:disabled')||el.form?.querySelector('input[type=password]'))return
     const editable=el.isContentEditable
     const select=el instanceof HTMLSelectElement
-    if(editable?(!el.closest('td,[role=gridcell],[role=cell]')||el.childElementCount):
-      select?el.multiple:!['text','textarea','number','date','time','search'].includes(el.type))return
+    const accessible=probe?undefined:names.get(el)
+    const editor=editable&&el.matches('[role=textbox]')&&!el.parentElement?.isContentEditable
+    if(editable){
+      const grid=el.closest('td,[role=gridcell],[role=cell]')
+      if(el.childElementCount||!grid&&!(editor&&(probe||accessible)))return
+    }else if(select?el.multiple:!['text','textarea','number','date','time','search'].includes(el.type))return
     const cell=table(el)
     if(!cell)return
     const {line,row,column}=cell
-    const label=clean(el.getAttribute('aria-label')||column||
-      el.getAttribute('aria-labelledby')?.split(/\s+/).map(id=>document.getElementById(id)?.innerText).join(' ')||
-      el.labels?.[0]?.innerText||el.placeholder||el.name)
+    const refs=el.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id=>document.getElementById(id))
+    if(refs?.some(node=>!visible(node)))return
+    // An AX name can originate in hidden text. Extend the DOM labels only
+    // when Chrome independently confirms the current title on this element.
+    const title=probe||accessible===clean(el.title)?el.title:''
+    const label=clean(el.getAttribute('aria-label')||column||refs?.map(node=>node.innerText).join(' ')||
+      el.labels?.[0]?.innerText||el.placeholder||el.name||title)
     const meta=[label,column,el.name,el.id,el.autocomplete,el.title,el.placeholder,el.dataset.testid].join(' ')
     if(!label||!safe(label,100)||protectedField.test(meta)||privateText.test(meta))return
+    if(accessible&&(!safe(accessible,100)||protectedField.test(accessible)))return
     const current=editable?el.innerText:select?el.selectedOptions[0]?.label||'':el.value
     const options=select?[...el.options].filter(o=>!o.matches(':disabled')&&o.value).map(o=>o.label):[]
     if(!safe(current,160)||clean(current)!==current||select&&(!options.length||options.length>20||
@@ -161,15 +171,72 @@
     const ms=stage==='done'||stage==='stopped'?4000:Math.max(0,until-Date.now())
     notice={host,id,timer:setTimeout(()=>hide(id),ms)}
   }
-  globalThis.atomsDirect=async({op,id,source,until,edits,control,label,stage,vi})=>{
+  async function settleView(until,wait){
+    const previous=job
+    const start=Date.now()
+    await atomsSettle({until,ready:()=>{
+      if(!wait||!previous||Date.now()-start>=1000)return true
+      return !same(snapshot(previous.source,previous.viewport).data,previous.data)
+    }})
+  }
+  function prepareInput(el){
+    if(!onScreen(el))return false
+    el.focus({preventScroll:true})
+    if(document.activeElement!==el)return false
+    if(el.isContentEditable){
+      const range=document.createRange()
+      range.selectNodeContents(el)
+      const selection=window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+    }else el.select()
+    return true
+  }
+  globalThis.atomsDirect=async({op,id,source,until,edits,control,label,stage,vi,wait,enhanced,applying,labels,edit})=>{
     if(op==='bound')return !locked()
+    if(op==='focused'){
+      await atomsSettle({until:Date.now()+1500,quiet:0,ready:()=>document.visibilityState==='visible'})
+      return !locked()
+    }
     if(op==='notice'){status(id,until,stage,vi);return true}
-    if(op==='forget'){hide(id);if(job?.id===id)job=null;return}
+    if(op==='forget'){
+      hide(id)
+      if(job?.id===id)job=null
+      if(candidates?.id===id)candidates=null
+      names=new WeakMap()
+      return
+    }
+    if(op==='candidates'){
+      if(applying){
+        if(job?.id!==id||job.source||Date.now()>=job.until)return false
+      }else await settleView(until,wait)
+      if(locked()||document.visibilityState!=='visible')return false
+      const elements=[...document.querySelectorAll(controls)]
+      const indices=[]
+      for(const [index,el] of elements.entries()){
+        if(inspect(el,true))indices.push(index)
+        if(indices.length>64)return false
+      }
+      candidates={id,elements}
+      return {selector:controls,count:elements.length,indices}
+    }
+    if(op==='names'){
+      const current=[...document.querySelectorAll(controls)]
+      if(candidates?.id!==id||current.length!==candidates.elements.length||
+         current.some((el,i)=>el!==candidates.elements[i]))return false
+      candidates=null
+      names=new WeakMap()
+      for(const item of labels){
+        if(item?.name)names.set(current[item.index],clean(item.name))
+      }
+      return true
+    }
     if(op==='read'||op==='observe'){
+      if(!enhanced)await settleView(until,wait)
       const viewport=op==='observe'
       if(viewport&&document.visibilityState!=='visible')return false
       const {data,elements,group}=snapshot(source,viewport)
-      job={id,source,until,data,elements,viewport,group}
+      job={id,source,until,data,elements,viewport,group,enhanced}
       setTimeout(()=>{if(job?.id===id)job=null},Math.max(0,until-Date.now()))
       if(!viewport)return data
       const {links,pane}=navigation()
@@ -212,14 +279,41 @@
         const selected=links[control]
         if(!selected||selected.el!==session.links[control]?.el||selected.label!==label||
            links.filter(x=>x.label===label).length!==1)return false
+        const panel=document.getElementById(selected.el.getAttribute('aria-controls'))
         selected.el.click()
+        await atomsSettle({until:session.until,ready:()=>panel?visible(panel):selected.el.closest('details')?.open})
       }else{
         if(pane!==session.pane||Math.abs(pane.scrollTop-session.top)>2)return false
         pane.scrollBy({top:Math.max(100,pane.clientHeight*.8)*(op==='down'?1:-1),behavior:'instant'})
       }
       job=null
-      await new Promise(resolve=>setTimeout(resolve,310))
       return !locked()
+    }
+    if(session.enhanced&&!session.source&&edit){
+      const el=session.elements[edit.field]
+      if(!el||document.visibilityState!=='visible'||locked()||!onScreen(el))return false
+      if(op==='prepare'){
+        if(!matches()||!unique()||session.pending)return false
+        session.pending=edit
+        if(el.isContentEditable||['text','search','textarea'].includes(el.type)){
+          return prepareInput(el)?'input':false
+        }
+        set(el,edit.value)
+        return 'dom'
+      }
+      if(!same(session.pending,edit))return false
+      if(op==='focusedInput'){
+        if(document.activeElement!==el||!matches()||!unique())return false
+        if(!el.isContentEditable)return el.selectionStart===0&&el.selectionEnd===el.value.length
+        const selection=window.getSelection()
+        return el.contains(selection.anchorNode)&&el.contains(selection.focusNode)&&selection.toString()===el.innerText
+      }
+      if(op==='confirm'){
+        session.pending=null
+        session.data[edit.field].current=edit.value
+        await atomsSettle({until:session.until})
+        return matches()&&unique()&&el.validity?.valid!==false
+      }
     }
     if(op!=='apply'||session.source)return false
     job=null
@@ -230,7 +324,7 @@
         const el=session.elements[field]
         set(el,value)
         session.data[field].current=value
-        await new Promise(r=>setTimeout(r,140))
+        await atomsSettle({until:session.until})
         if(!matches()||el.validity?.valid===false)break
         done++
       }

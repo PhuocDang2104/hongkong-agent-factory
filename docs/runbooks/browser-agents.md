@@ -12,7 +12,13 @@ Pip dùng tiện ích từ phiên bản 1.1 để biết trình duyệt đã k�
 
 Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp quyền đều do người dùng thực hiện. Nếu chính sách của máy chặn cài bản giải nén, dùng máy thử nghiệm được phép hoặc dùng chế độ quay màn hình trong Skill Recorder.
 
-## Cấp quyền một lần với tiện ích 2.1
+## Nhận diện ô nâng cao từ phiên bản 2.2
+
+Chrome yêu cầu quyền [debugger](https://developer.chrome.com/docs/extensions/reference/api/debugger) lúc cài đặt. Tiện ích mặc định dùng DOM và đợi trang ổn định sau mỗi lần điền. Với ô chỉ có nhãn `title` hoặc vùng nhập văn bản có `role="textbox"`, chọn **Dùng trình gỡ lỗi Chrome (CDP)** trong cửa sổ tiện ích trên tab đích trước khi cho phép agent chạy. Tùy chọn này áp dụng cho Thao tác trực tiếp và agent Factory điền biểu mẫu.
+
+Chrome hiện thanh thông báo trong lúc tiện ích đọc thông tin hỗ trợ tiếp cận hoặc nhập liệu. Tiện ích ngắt kết nối sau mỗi đợt đọc và ghi. Nếu đã duyệt theo phiên, lựa chọn CDP gắn với tab và tác vụ đó. Để đổi chế độ, thu hồi quyền trên tab rồi chạy lại. Khi gặp lỗi, xem lại các ô đã điền trước khi chạy tiếp.
+
+## Cấp quyền một lần từ phiên bản 2.1
 
 1. Từ Pip, chạy agent đã lưu. Với **Thao tác trực tiếp**, nhập yêu cầu và chọn **Bắt đầu phiên**.
 2. Nếu cần đọc từ tab khác, chọn tab nguồn bằng biểu tượng ATOMS trên thanh công cụ. Trên tab cuối, thường là tab đích, chọn **Cho phép và chạy trong phiên này**. Kiểm tra đúng tác vụ, đúng trang và chỉ dùng dữ liệu mẫu. Nội dung trên trang có thể được gửi tới OpenAI và trang đích có thể tự lưu khi agent điền.

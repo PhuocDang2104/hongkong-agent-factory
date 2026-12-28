@@ -101,35 +101,27 @@
   function guard(state){
     if(state!==job||state.cancel.signal.aborted||Date.now()>=state.until||state.route!==route())throw Error('navigation')
   }
-  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
   async function apply(state,step){
-    const until=Date.now()+4200
+    const settle=options=>atomsSettle({until:state.until,signal:state.cancel.signal,...options})
     let el
-    do{
+    await settle({cap:4200,quiet:0,ready:()=>{
       guard(state)
       const candidates=find(step.target)
       if(candidates.length>1)throw Error('ambiguous')
       el=candidates[0]
-      if(el&&!el.matches(':disabled,[aria-disabled=true],[readonly]'))break
-      if(Date.now()>=until)throw Error(el?'disabled':'missing')
-      await sleep(120)
-    }while(true)
+      return el&&!el.matches(':disabled,[aria-disabled=true],[readonly]')
+    }}).catch(error=>{
+      if(error.message==='changed')throw Error(el?'disabled':'missing')
+      throw error
+    })
     guard(state)
     const {kind,value}=step
     if(!publicText(value)||inspect(el)?.kind!==kind)throw Error('invalid')
     el.scrollIntoView({block:'nearest'})
     if(kind==='click'){
-      if(!step.verifyPreview)el.click()
-      else{
-        // Verify a visible response locally. The preview and its contents never leave the tab.
-        const before=document.body.innerText
-        el.click()
-        for(let i=0;i<10&&document.body.innerText===before;i++){
-          await sleep(100)
-          guard(state)
-        }
-        if(document.body.innerText===before)throw Error('rejected')
-      }
+      const before=step.verifyPreview?document.body.innerText:null
+      el.click()
+      await settle({ready:()=>before===null||document.body.innerText!==before})
     }else{
       if(kind==='check'){
         if(el.checked!==(value==='true'))el.click()
@@ -142,13 +134,12 @@
         el.dispatchEvent(new Event('input',{bubbles:true}))
         el.dispatchEvent(new Event('change',{bubbles:true}))
       }
-      await sleep(90)
+      await settle()
       guard(state)
       const [after,...others]=find(step.target)
       if(others.length||!after||(kind==='check'?String(after.checked):after.value)!==value||
          after.validity?.valid===false)throw Error('rejected')
     }
-    await sleep(230)
     guard(state)
   }
   async function replay(state){
@@ -162,7 +153,7 @@
         index++
       }
     }catch(e){
-      const reason=['ambiguous','missing','disabled','navigation','invalid','rejected'].includes(e.message)?e.message:'failed'
+      const reason=['ambiguous','missing','disabled','navigation','invalid','rejected','changed'].includes(e.message)?e.message:'failed'
       if(job===state)await notify(state,{type:'progress',index,reason}).catch(()=>{})
     }finally{end(state)}
   }
