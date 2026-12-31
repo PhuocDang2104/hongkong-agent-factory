@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLanguage } from '../../language'
+import { useVoiceRoute } from '../../voiceRoute'
 import { DirectLive, directSupported } from './directLive'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
@@ -28,6 +29,7 @@ export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'shee
 export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStateAction<string>>){
   const {language}=useLanguage()
   const [mode,setMode]=useState<'off'|'voice'|'screen'|'direct'|'hybrid'>('off')
+  const route=useVoiceRoute()
   const enabled=mode!=='off'
   const hybrid=mode==='hybrid'
   const direct=mode==='direct'||hybrid
@@ -163,7 +165,8 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       if(capture.phase!=='choosing'&&capture.phase!=='idle')arm(false)
       return
     }
-    if(active.current||finishing)return
+    if(active.current||finishing||route==='checking')return
+    if(route==='off'){warn('unsupported');arm(false);return}
     if(watching&&!surface){
       arm(false)
       if(capture.stream?.getVideoTracks()[0]?.getSettings().displaySurface!=='monitor')warn('blocked')
@@ -173,11 +176,11 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     warn(undefined)
     change('opening')
     const relay=(event:VoiceEvent)=>{if(active.current===link)receive(event)}
-    const link=direct?new DirectLive(relay):new VoiceLink(relay)
+    const link=direct&&route!=='qwen'?new DirectLive(relay):new VoiceLink(relay)
     active.current=link
     if(link instanceof DirectLive)void link.start(language,capture.stream!,surface!,hybrid)
     else void link.start(language,capture.source,watching?surface:undefined)
-  },[enabled,watching,direct,hybrid,capture.phase,capture.source,finishing])
+  },[enabled,watching,direct,hybrid,capture.phase,capture.source,finishing,route])
 
   function clear(){
     const link=active.current
@@ -213,7 +216,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
     screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared,
-      hybrid,combine,combined,proposal,correction,available:supportsDialogue()&&directSupported()},
+      hybrid,combine,combined,proposal,correction,available:supportsDialogue()&&(route==='qwen'||(route==='browser'&&directSupported()))},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>

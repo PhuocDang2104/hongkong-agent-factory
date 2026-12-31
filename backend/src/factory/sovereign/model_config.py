@@ -5,7 +5,7 @@ from factory.bfsi import LIBRARIES
 from .decision import PROTOTYPES, normalize
 
 MODEL, LUNA, DOCUMENT = profiles()
-PIP_MODEL = MODEL if MODEL.startswith("gpt-") else LUNA
+PIP_MODEL = MODEL if MODEL.startswith(("gpt-", "kimi-")) else LUNA
 ROUTES = {
     "personal_assistant": LUNA,
     "intent": LUNA,

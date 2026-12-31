@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
-const sources = ['studio', 'armchair', 'plant', 'succulent', 'tree', 'canopy', 'shrub', 'coupe'] as const
+const sources = ['studio', 'armchair', 'plant', 'succulent', 'tree', 'canopy', 'shrub', 'coupe', 'hennessy'] as const
 type Model = (typeof sources)[number]
 export type Finish = 'oak' | 'wool' | 'stone' | 'metal' | 'road' | 'paving'
 const surfaces: Finish[] = ['oak', 'wool', 'stone', 'metal', 'road', 'paving']

@@ -70,7 +70,7 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       (config.mail?' **Mail inbox** adds context from email threads about the pending task.':' The inbox source is disabled.')+
       '\n\nMatch records joins the contract and supplier IDs. Use Sources in the Status sheet to trace each record to its workspace snapshot.')
   if (has(/\b(this agent|the agent|this workflow|the workflow|agent nay|agent la gi|con nay|tracker|tong quan|muc dich|overview|purpose|workflow nay)\b/) &&
-      !has(/\b(filters?|skills?|schedule|nodes?|gmail|risk|ariba|qwen|deepseek|ready|sign|nguon|sources|lich|rui ro|duyet|ky)\b/))
+      !has(/\b(filters?|skills?|schedule|nodes?|gmail|risk|ariba|kimi|qwen|deepseek|ready|sign|nguon|sources|lich|rui ro|duyet|ky)\b/))
     return answer('overview',
       '**Supplier Status Tracker** là một agent theo dõi hợp đồng và nhắc việc. Bảng trạng thái đối chiếu hợp đồng, thẩm định và tình trạng nhà cung cấp, kèm liên kết nguồn.\n\nSau khi bạn kiểm tra bảng, nhánh Gmail có thể soạn thư cho người giữ bước tiếp theo. Bạn duyệt từng thư và tự quyết việc gửi, chấm thầu và ký.',
       '**Supplier Status Tracker** is one agent for contract tracking and follow-up. It compares contract, risk and supplier records in a sheet with source links.\n\nAfter you review it, the Gmail branch can draft reminders for the next owners. You control each approval, delivery, bid decision and signature.')
@@ -79,7 +79,7 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
     return answer('access',
       'Agent chỉ đọc nguồn trong phạm vi được cấp. Dữ liệu nhạy cảm được che. Kiểm tra từng liên kết nguồn trong bảng trước khi duyệt.',
       'The tracker reads only authorized sources. Sensitive details are masked. Check source links in the sheet before approval.')
-  if (has(/\b(qwen|deepseek|models?|skills?|llm|mo hinh)\b/))
+  if (has(/\b(kimi|qwen|deepseek|models?|skills?|llm|mo hinh)\b/))
     return answer('ai',
       `**AI Summary** ${config.mail && config.mailSummary !== false ? 'tóm tắt thư trước bước ghép hồ sơ' : 'đang tắt'}. **Supplier list** tra cứu trực tiếp theo mã. **AI Extract** ${config.extract ? 'đang bật cho hợp đồng' : 'là tùy chọn cho hợp đồng trong Add skill'}. Nếu thiếu mô hình, hệ thống dùng quy tắc cục bộ. Quy tắc nghiệp vụ quyết định trạng thái ký.`,
       `**AI Summary** ${config.mail && config.mailSummary !== false ? 'condenses email threads before Match records' : 'is off'}. **Supplier list** retrieves sheet rows by ID. **AI Extract** ${config.extract ? 'is on for contracts' : 'is an optional contract tool under Add skill'}. When the model is unavailable, local rules supply the notes. Business rules determine signing readiness.`)

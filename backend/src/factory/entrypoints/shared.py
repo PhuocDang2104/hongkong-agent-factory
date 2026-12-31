@@ -72,13 +72,19 @@ def identity(request: Request, x_atoms_account: str = Header("")):
 @router.get("/models")
 def model_profiles(db: StudioStore = Depends(store)):
     """Configuration summary for Studio. No secrets, hostnames or provider requests."""
-    from factory.adapters.models.model_api import configured
+    from factory.adapters.models.model_api import ASR, LIVE, TTS, configured
     from factory.sovereign.model_config import PIP_MODEL, ROUTES
 
-    return {"qwen": bool(configured("QWEN_API_KEY")), "deepseek": bool(configured("DEEPSEEK_API_KEY")),
-            "assistant": PIP_MODEL, "factory": ROUTES["architecture"]
-            } if any(configured(key) for key in ("ATOMS_COMPAT_KEY", "QWEN_API_KEY", "DEEPSEEK_API_KEY")) else {
-                "qwen": False, "deepseek": False, "assistant": None, "factory": None}
+    flags = {p: bool(configured(p.upper() + "_API_KEY")) for p in ("kimi", "qwen", "deepseek")}
+    active = any(flags.values()) or bool(configured("ATOMS_COMPAT_KEY"))
+    return {
+        **flags,
+        "assistant": PIP_MODEL if active else None,
+        "factory": ROUTES["architecture"] if active else None,
+        "live": LIVE if flags["qwen"] else None,
+        "stt": ASR if flags["qwen"] else None,
+        "tts": TTS if flags["qwen"] else None,
+    }
 
 
 @router.post("/login")

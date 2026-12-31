@@ -3,12 +3,12 @@ import type { Assets } from './Assets'
 import { grade, podium, storey } from './TowerProfile'
 
 // Shared world-space bays keep the upper and lower curtain walls aligned across the section.
-export function curtain(art: Assets, sunset: { value: number }, style: number) {
+export function curtain(art: Assets, sunset: { value: number }, style: number, flat = false) {
   const unit = [1.226, 1.89, 2.45, 1.565, 1.464, 2.13, 1.349][style]
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
   const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
   const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
-  const glass = [0x68b3cc, 0xb3cde1, 0xddded8, 0x87abc3, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
+  const glass = [flat ? 0x8299a6 : 0x68b3cc, 0xb3cde1, 0xddded8, 0x87abc3, 0x9ba9ad, 0xf9efe3, 0x91b9ca][style]
   const mat = new T.MeshPhysicalMaterial({
     metalness: 0.65,
     roughness: 0.17,
@@ -23,7 +23,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
   mat.onBeforeRender = renderer => {
     reflection.value = renderer.getRenderTarget() ? 0.14 : 0
   }
-  mat.customProgramCacheKey = () => style === 0 ? 'ai-curved' : 'district-flat'
+  mat.customProgramCacheKey = () => flat ? 'hk-flat' : style === 0 ? 'ai-curved' : 'district-flat'
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       curtainEnv: { value: art.hdr },
@@ -64,10 +64,12 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
       vec3 ft=vec3(fn.z,0.,-fn.x);
       // A tangent dot product collapses to zero on a circular facade. Use arc length
       // in local space to keep the panes attached as floors slide apart.
-      vec2 grid=${style === 0
+      vec2 grid=${flat
+        ? 'vec2(dot(facadeLocal,ft)/(abs(fn.z)>.5 ? 1.2266667 : 1.2315),(facadeLocal.y+.55)/section.w)'
+        : style === 0
         ? 'vec2(atan(facadeLocal.x,facadeLocal.z)*(96./6.2831853), (facadeLocal.y+.55)/section.w)'
         : 'vec2(dot(facadePosition,ft)/section.x,(facadePosition.y+.55)/section.w)'};
-      ${style === 0 ? `
+      ${style === 0 && !flat ? `
       // The podium has taller lobby panes and a stepped series of window openings.
       // Keep their transoms behind the spandrels instead of cutting across the glass.
       if(facadeLocal.y < ${(podium + 2 * storey).toFixed(2)}) {

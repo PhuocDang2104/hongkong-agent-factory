@@ -32,7 +32,7 @@
 
 **ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** asks about rules a recording can miss, like which source to trust when two records disagree. The **Agentic Factory** builds a workflow you can test and edit on Canvas. You decide where it pauses for approval.
 
-[Architecture PDF](docs/ATOMS-Hong-Kong.pdf) · [Studio screenshots](docs/visual-review.md) · [Set up Qwen and DeepSeek](docs/model-providers.md)
+[Architecture PDF](docs/ATOMS-Hong-Kong.pdf) · [Studio screenshots](docs/visual-review.md) · [Configure Kimi, Qwen and DeepSeek](docs/model-providers.md)
 
 ## Supplier Status Tracker
 
@@ -92,9 +92,9 @@ Drag a skill onto **Canvas**, connect its inputs and outputs, then drop **Human-
 
 | Capability | When configured | How to inspect it |
 | --- | --- | --- |
-| Conversation and workflow planning | Qwen handles Pip and runtime queries. DeepSeek plans the graph. Either provider can handle both text roles. | Review the brief, branches and tool arguments. |
+| Conversation and workflow planning | Kimi K3.1 Pro handles Pip’s reasoning and Factory planning. Qwen Plus and DeepSeek can also handle text tasks. | Review the brief, branches and tool arguments. |
 | Screen and document understanding | Qwen VL reads selected frames. Qwen OCR extracts text from an approved scan. | Check extracted fields against their source. |
-| Speech recognition | Qwen ASR converts a recorded clip to text. | Confirm names, numbers and dates before building. |
+| Live assistance and speech | Qwen Omni Flash supports live demonstrations. Qwen ASR transcribes requests and Qwen TTS reads Pip’s reply. | Confirm names, numbers and dates before building. |
 
 **Settings → AI models** reports the configured routes. The public examples use synthetic records and prepared transcripts. Private recognition endpoints require separate approval. See [provider setup](docs/model-providers.md) and [adapter tests](backend/tests/contract/test_model_api.py).
 

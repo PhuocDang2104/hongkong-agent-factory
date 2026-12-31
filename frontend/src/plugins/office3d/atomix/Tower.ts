@@ -10,7 +10,7 @@ const blockWidth = 52
 const factoryBlock = -2
 export const factoryX = blockWidth * factoryBlock
 const nickel = 0xbbc3c6
-export const footprint = { width: 2 * radius, depth: 2 * radius }
+export const footprint = { width: 36.8, depth: 24.63 }
 function slab(m: Kit, x: number, y: number, z: number, w: number, h: number, d: number, mat: T.Material) {
   const wall = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
   wall.position.set(x, y, z)
@@ -273,7 +273,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
 export function surroundings(library: Library, tour = false) {
   const sunset = { value: 0 }
   const skins = Array.from({ length: 7 }, (_, i) => curtain(library.art, sunset, i))
-  const { lower, upper, base } = studioTower(library, skins[0], tour)
+  const { lower, upper, base } = studioTower(library, curtain(library.art, sunset, 0, true), tour)
   const { city, clearSight } = district(library, skins, tour)
   const block = streets(library, grade)
   const districtRoot = new T.Group()

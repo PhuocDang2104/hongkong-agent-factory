@@ -1,6 +1,6 @@
 # ATOMS · LangGraph Factory
 
-> **Hong Kong · 31/12/2026** · [Cấu hình Qwen và DeepSeek](model-providers.md) · [Các tuyến model](model-routing.md) · [Studio và Canvas](visual-review.md). Số liệu ở các mốc cũ thuộc các lần chạy gốc.
+> **Hong Kong · 31/12/2026** · [Cấu hình Kimi, Qwen và DeepSeek](model-providers.md) · [Các tuyến model](model-routing.md) · [Studio và Canvas](visual-review.md). Số liệu ở các mốc cũ thuộc các lần chạy gốc.
 
 > **Cập nhật ngày 26/12/2026** · [Pip, Query và Agentic Factory](pip-factory.md) là sơ đồ hiện hành cho New Agent trên nhánh `feat/pip-factory-dag`. Bản này bổ sung DAG động, tự tạo skill, phản biện kế hoạch và hai luồng xếp hạng. Các phần Studio public bên dưới lưu mô tả phiên bản 24/12 để đối chiếu.
 

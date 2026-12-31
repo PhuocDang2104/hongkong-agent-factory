@@ -26,7 +26,7 @@ function Credit({ href, children }: { href: string; children: string }) {
 
 function ModelProfiles() {
   const { t } = useLanguage()
-  const [profile, setProfile] = useState<{qwen: boolean; deepseek: boolean; assistant: string | null; factory: string | null}>()
+  const [profile, setProfile] = useState<{kimi: boolean; qwen: boolean; deepseek: boolean; live?: string; stt?: string; tts?: string; assistant: string | null; factory: string | null}>()
   useEffect(() => {
     const controller = new AbortController()
     fetch('/api/v1/studio/models', { signal: controller.signal, headers: { 'X-Atoms-Client': 'studio' } })
@@ -38,7 +38,8 @@ function ModelProfiles() {
   return <details>
     <summary className="settings-row"><Waves aria-hidden /><span>{t("Mô hình AI", "AI models")}</span><ChevronDown aria-hidden /></summary>
     <div className="settings-copy">
-      <p>Qwen · {status(profile.qwen)}<br/>DeepSeek · {status(profile.deepseek)}</p>
+      <p>Kimi · {status(profile.kimi)}<br/>Qwen · {status(profile.qwen)}<br/>DeepSeek · {status(profile.deepseek)}</p>
+      {profile.live && <p>Live · {profile.live}<br/>STT · {profile.stt}<br/>TTS · {profile.tts}</p>}
       {profile.assistant && <p>Pip · {profile.assistant}<br/>Factory · {profile.factory}</p>}
     </div>
   </details>

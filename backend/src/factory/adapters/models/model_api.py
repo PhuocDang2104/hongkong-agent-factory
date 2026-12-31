@@ -8,6 +8,10 @@ import httpx
 
 from factory.settings import secret
 
+KIMI = "https://api.moonshot.ai/v1/chat/completions"
+REASONER = "kimi-k3.1-pro"
+LIVE = "qwen3.5-omni-flash-realtime"
+TTS = "qwen3-tts-flash-realtime"
 DEEPSEEK = "https://api.deepseek.com/chat/completions"
 QWEN = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 COMPAT = "https://api.openai.com/v1"
@@ -35,17 +39,27 @@ def qwen_base():
     return f"https://{scope}.maas.aliyuncs.com/compatible-mode/v1"
 
 
+def audio_url(model: str) -> str:
+    if model not in {LIVE, TTS}:
+        raise ValueError("Unsupported realtime model")
+    host = qwen_base().split("/")[2]
+    return f"wss://{host}/api-ws/v1/realtime?model={model}"
+
+
 def profiles():
     qwen = bool(configured("QWEN_API_KEY"))
     deepseek = bool(configured("DEEPSEEK_API_KEY"))
     planner = "deepseek-v4-pro" if deepseek else "qwen-plus" if qwen else "gpt-6.2-sol"
     assistant = "qwen-plus" if qwen else "deepseek-flash" if deepseek else "gpt-6-luna"
+    if configured("KIMI_API_KEY"):
+        return REASONER, assistant if qwen or deepseek else REASONER, "qwen-plus" if qwen else REASONER
     return planner, assistant, "qwen-plus" if qwen else "gpt-6.1-terra"
 
 
 def key_for(model):
     name = ("QWEN_API_KEY" if model.startswith("qwen") or model == "text-embedding-v4"
-            else "DEEPSEEK_API_KEY" if model.startswith("deepseek") else "ATOMS_COMPAT_KEY")
+            else "DEEPSEEK_API_KEY" if model.startswith("deepseek")
+            else "KIMI_API_KEY" if model == REASONER else "ATOMS_COMPAT_KEY")
     key = configured(name)
     if not key:
         raise ValueError("Missing model credential")
@@ -72,6 +86,9 @@ def _messages(payload):
         if kind == "function_call_output":
             messages.append({"role": "tool", "tool_call_id": item["call_id"], "content": item["output"]})
         elif kind == "function_call":
+            if "provider_message" in item and payload["model"] == REASONER:
+                messages.append(item["provider_message"])
+                continue
             call = {"id": item["call_id"], "type": "function",
                     "function": {"name": item["name"], "arguments": item["arguments"]}}
             messages.append({"role": "assistant", "content": None, "tool_calls": [call]})
@@ -96,7 +113,12 @@ def chat_request(payload):
     messages = _messages(payload)
     body = {"model": model, "messages": messages, "stream": False,
             "max_tokens": payload.get("max_output_tokens", 4096)}
-    if model.startswith("qwen"):
+    if model == REASONER:
+        # Thinking is mandatory for K3.1. The completion budget includes reasoning tokens.
+        effort = payload.get("reasoning", {}).get("effort", "high")
+        body["reasoning_effort"] = {"minimal": "low", "low": "low", "max": "max"}.get(effort, "high")
+        body["max_completion_tokens"] = body.pop("max_tokens") + (2048 if effort == "low" else 8192)
+    elif model.startswith("qwen"):
         body["enable_thinking"] = False
     else:
         body["thinking"] = {"type": "disabled"}
@@ -105,12 +127,13 @@ def chat_request(payload):
         body["tools"] = [{"type": "function", "function": {
             k: fn[k] for k in ("name", "description", "parameters") if k in fn
         }} for fn in payload["tools"]]
-        if choice == "required" and len(body["tools"]) == 1:
+        if model != REASONER and choice == "required" and len(body["tools"]) == 1:
             name = body["tools"][0]["function"]["name"]
             body["tool_choice"] = {"type": "function", "function": {"name": name}}
         else:
             body["tool_choice"] = choice
-        body["parallel_tool_calls"] = False
+        if model != REASONER:
+            body["parallel_tool_calls"] = False
     elif payload.get("text", {}).get("format", {}).get("type") in ("json_object", "json_schema"):
         body["response_format"] = {"type": "json_object"}
     return body
@@ -136,6 +159,9 @@ def normalize(data, payload):
             raise ValueError("Invalid tool call")
         output.append({"type": "function_call", "call_id": item["id"], "name": fn["name"],
                        "arguments": fn["arguments"]})
+        # Kept within the ephemeral tool loop, never included in a Studio answer.
+        if payload["model"] == REASONER:
+            output[-1]["provider_message"] = message
     if not output:
         content = message["content"]
         if not isinstance(content, str) or not content.strip():
@@ -152,7 +178,7 @@ def normalize(data, payload):
 
 def send(payload, timeout, path="responses"):
     model = payload["model"]
-    if model.startswith(("qwen", "deepseek")) and path == "responses":
+    if model.startswith(("qwen", "deepseek", "kimi-")) and path == "responses":
         parts = [p for msg in payload["input"] if isinstance(msg, dict) and isinstance(msg.get("content"), list)
                  for p in msg["content"]] if isinstance(payload["input"], list) else []
         if any(p.get("type") == "input_file" for p in parts):
@@ -163,10 +189,12 @@ def send(payload, timeout, path="responses"):
                        "max_output_tokens": payload["max_output_tokens"], "store": False}
             model = OCR
         elif any(p.get("type") == "input_image" for p in parts):
-            model = VISION if configured("QWEN_API_KEY") else "gpt-6.1-terra"
+            model = VISION if configured("QWEN_API_KEY") else REASONER if model == REASONER else "gpt-6.1-terra"
             payload = {**payload, "model": model}
-    chat = path == "responses" and model != OCR and model.startswith(("qwen", "deepseek"))
-    if model.startswith("deepseek"):
+    chat = path == "responses" and model != OCR and model.startswith(("qwen", "deepseek", "kimi-"))
+    if model == REASONER:
+        url = KIMI
+    elif model.startswith("deepseek"):
         url = DEEPSEEK
     elif model.startswith("qwen") or model == "text-embedding-v4":
         url = qwen_base() + ("/chat/completions" if chat else "/" + path)

@@ -213,6 +213,12 @@ def voice_sessions(learning):
     from .application.services.live_voice import VoiceSessions
     from .application.services.parallel import ParallelScreen
 
+    from .adapters.models.model_api import configured
+    from .adapters.models.qwen_live import OmniLive
+
     reader = SolScreenReader()
+    if configured("QWEN_API_KEY"):
+        omni = OmniLive(reader)
+        return VoiceSessions(learning, omni, omni)
     return VoiceSessions(learning, VoiceConversation(), GPTLive(reader), DirectSession(),
                          DirectSession(ParallelScreen(reader)))

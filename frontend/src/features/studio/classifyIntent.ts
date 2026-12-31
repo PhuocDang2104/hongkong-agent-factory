@@ -3,7 +3,7 @@ import { clean } from './composer'
 // The personal assistant is the only caller. The workflow channel skills never classify.
 const routes = {
   archive: /\b(archive|workers?|activity|luu tru|nhat ky|hoat dong)\b/,
-  ai: /\b(qwen|deepseek|messaging|ocr|stt|tts|asr|speech|vision|zalo|viber|telegram|facebook)\b/,
+  ai: /\b(kimi|qwen|deepseek|messaging|ocr|stt|tts|asr|speech|vision|zalo|viber|telegram|facebook)\b/,
   skills: /\b(skills?|tools|ky nang|cong cu)\b/,
   summary: /\b(tom tat|summari[zs]e|summary)\b/,
   checklist: /\b(checklist|danh sach|viec can lam|to-do list)\b/,

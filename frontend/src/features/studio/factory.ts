@@ -28,7 +28,7 @@ export const lockedRules = (s: Session) => kindOf(s) === 'worker' && !s.automati
 export function routeRequest(request: string, skills: Choice[] = []) {
   const text = clean(request)
   const explicitRules = /\b(?:service worker|rules?[- ]only|deterministic|(?:no |without |khong (?:can |dung )?)(?:an? )?(?:ai|llm|model))\b/.test(text)
-  const analysis = /\b(?:ai|llm|qwen|deepseek|summari[sz]\w*|analy[sz]\w*|analysis|insights?|synthesi[sz]\w*|classif\w*|intelligence|novelty|digest|brief|recommend\w*|translate|rewrite|tom tat|tong hop|phan tich|danh gia|goi y)\b/.test(text)
+  const analysis = /\b(?:ai|llm|kimi|qwen|deepseek|summari[sz]\w*|analy[sz]\w*|analysis|insights?|synthesi[sz]\w*|classif\w*|intelligence|novelty|digest|brief|recommend\w*|translate|rewrite|tom tat|tong hop|phan tich|danh gia|goi y)\b/.test(text)
   const requiresModel = (s: Choice) => modelSkill(typeof s === 'string' ? s : s.base ?? 'recipe')
   const needsModel = analysis || skills.some(requiresModel)
   const kind: Kind = !explicitRules && needsModel ? 'agent' : 'worker'

@@ -74,9 +74,10 @@ services:
     environment:
       ATOMS_COMPAT_KEY_FILE: /run/secrets/compat
       QWEN_API_KEY_FILE: /run/secrets/qwen
+      KIMI_API_KEY_FILE: /run/secrets/kimi
       DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
       QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
-    secrets: [compat, qwen, deepseek, qwen_workspace]
+    secrets: [compat, qwen, kimi, deepseek, qwen_workspace]
   index:
     <<: *app
     command: [python, -m, factory.sovereign.worker, index]
@@ -110,6 +111,7 @@ volumes:
   objects:
 secrets:
   qwen: {file: "${STAGE:?}/secrets/qwen"}
+  kimi: {file: "${STAGE:?}/secrets/kimi"}
   deepseek: {file: "${STAGE:?}/secrets/deepseek"}
   qwen_workspace: {file: "${STAGE:?}/secrets/qwen_workspace"}
   admin: {file: "${STAGE:?}/secrets/admin"}

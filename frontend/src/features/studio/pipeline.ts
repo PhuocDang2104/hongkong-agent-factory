@@ -504,7 +504,7 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
           : topic
             ? 'filter'
             : (source ??
-              (/duplicates?|trung lap/.test(key) ? 'unique' : /qwen|deepseek|ai model/.test(key) ? 'model' : undefined))
+              (/duplicates?|trung lap/.test(key) ? 'unique' : /kimi|qwen|deepseek|ai model/.test(key) ? 'model' : undefined))
   if (!skill) throw new UnknownGraphEdit('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
   const current = graph.nodes.find((n) => n.data.skill === skill)
   if (remove && (skill !== 'unique' || /\bunique\b/.test(key))) {

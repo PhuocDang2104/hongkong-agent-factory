@@ -1,4 +1,4 @@
-// Both working floors, the glazed bridge and the full tower share this cylinder.
+// The working floors share a circular cutaway inside the presentation view.
 // Use the source asset's radius only for baked coordinates and texture density.
 export const radius = 21.6
 export const assetRadius = 18.4

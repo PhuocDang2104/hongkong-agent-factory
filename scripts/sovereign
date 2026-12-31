@@ -54,7 +54,7 @@ case "$1" in
 import httpx
 with httpx.Client(transport=httpx.HTTPTransport(retries=4), trust_env=False) as client:
     status = client.get("http://gateway:8000/status").raise_for_status().json()
-    assert status["model"] in {"gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}, status
+    assert status["model"] in {"kimi-k3.1-pro", "gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}, status
     assert status["model"] == status["routes"]["architecture"]
     print(status)
 PY
@@ -167,7 +167,7 @@ PY
     mkdir -p "$out/stage"
     live=0
     if [[ "$1" = sovereign-live ]]; then
-      [[ -s "$STAGE/secrets/qwen" || -s "$STAGE/secrets/deepseek" || -s "$STAGE/secrets/openai" ]] || exit 1
+      [[ -s "$STAGE/secrets/kimi" || -s "$STAGE/secrets/qwen" || -s "$STAGE/secrets/deepseek" || -s "$STAGE/secrets/openai" ]] || exit 1
       live=1
     fi
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \

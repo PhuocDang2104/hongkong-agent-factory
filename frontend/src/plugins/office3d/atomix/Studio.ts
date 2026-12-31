@@ -188,19 +188,11 @@ export function mount(
   const regions = seats.map(
     (s) => new T.Box3(new T.Vector3(s.x - 1.66, 0, s.z - 1.64), new T.Vector3(s.x + 1.66, 2, s.z + 0.721)),
   )
-  function hitsTower({ origin, direction }: T.Ray) {
-    // Test the finite cylindrical volume, including its roof when looking down.
-    const r = radius + .55
-    const a = direction.x ** 2 + direction.z ** 2
-    const b = origin.x * direction.x + origin.z * direction.z
-    const c = origin.x ** 2 + origin.z ** 2 - r * r
-    if (a < 1e-9) return c <= 0 && (direction.y < 0 ? origin.y >= grade : origin.y <= crown + 21)
-    const discriminant = b * b - a * c
-    if (discriminant < 0) return false
-    const t0 = Math.max(0, (-b - Math.sqrt(discriminant)) / a)
-    const t1 = (-b + Math.sqrt(discriminant)) / a
-    const y0 = origin.y + t0 * direction.y, y1 = origin.y + t1 * direction.y
-    return t1 >= t0 && Math.max(y0, y1) >= grade && Math.min(y0, y1) <= crown + 21
+  function hitsTower(ray: T.Ray) {
+    // Match the recess and the glazed podium, including corner views.
+    return ray.intersectsBox(new T.Box3(new T.Vector3(-18.8, -60.2, -12.7), new T.Vector3(18.8, 57.5, 12.7))) ||
+      ray.intersectsBox(new T.Box3(new T.Vector3(-9.8, -71.5, -7.8), new T.Vector3(9.8, -60, 7.8))) ||
+      ray.intersectsBox(new T.Box3(new T.Vector3(-22.6, grade, -17.2), new T.Vector3(22.6, -71, 19.3)))
   }
   const point = new T.Vector3()
   let width = 1,
@@ -692,13 +684,13 @@ export function mount(
       fog.far = dist + 208
     } else {
       const { yaw, rise, range, x, z, pitch } = city
-      const a = yaw * rad
       const aerial = T.MathUtils.smoothstep(rise, 0, 1)
       const close = clamp((1 - range) / (1 - entranceRange), 0, 1) * (1 - aerial)
+      const a = (yaw + close * (mobile ? 10 : 17)) * rad
       const r = orbitRadius(rise, range, camera.aspect)
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
-      // Centre the recessed lobby before rising above the curved front.
+      // Centre the recessed lobby before rising past the transfer collar.
       const entranceWidth = lerp(29, 36, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
       const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 25 * camera.aspect))) / rad, 41, 105)
       camera.fov = clamp(
@@ -707,7 +699,7 @@ export function mount(
         110,
       )
       canvas.dataset.yaw = yaw.toFixed(2)
-      aim.set(x, lerp(-42, -11, rise) + pitch - close * 32.5, z + close * (17 + radialOffset))
+      aim.set(x, lerp(-42, 1, rise) + pitch - close * 30.9, z + close * 15.95)
       fog.near = lerp(69, 169, aerial)
       fog.far = lerp(276, 406, aerial)
       canvas.dataset.elevation = String(Math.round(h + 82))
@@ -737,7 +729,7 @@ export function mount(
         // The two upper lamps graze the crown after it enters the shot.
         const roof = city.rise > 0.41 && i >= 3
         const [x, y, z] = porticoLamps[i]
-        if (roof) lamp.position.set(Math.sign(x) * 5.27, crown + 18.47, lanternRadius + 2.21)
+        if (roof) lamp.position.set(Math.sign(x) * 5.27, crown + 10 * 4.25 + 2, lanternRadius - 2.1)
         else lamp.position.set(x, grade + y, z + radialOffset)
         lamp.distance = roof ? 11 : i < 2 ? 11.8 : 7.6
         lamp.color.setHex(roof ? 0xc7e5ff : 0xffd7a3)

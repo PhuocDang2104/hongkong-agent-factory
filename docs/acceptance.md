@@ -2737,3 +2737,15 @@ Verified in the project QA directory on the designated host with synthetic data.
 | Host separation | A combined test run exposed the private middleware on public requests. The entrypoints now create separate app instances. A regression test checks each boundary. |
 | Visual review | Chromium rendered the landing, 2D agent directory, AI tools and Supplier Status Tracker. The 3D tour frames were re-rendered with the original camera paths. The five-page PDF and editable platform diagram passed structural checks. |
 | Additional source-tree check | When the monorepo is mounted under the test image, test_dependencies rejects the existing Pydantic import in domain/requirements.py on both the previous main and the new tree. The standard image places the package at /app/src. |
+
+
+### One Hennessy and model routing · 2026-12-31
+
+On the verified Google Cloud host, Blender generated the [authoring scene](../assets/blender/OneHennessy.blend) and the split [tower model](../frontend/studio-public/district/hennessy.glb). Chromium rendered the [street entrance and tower](visual-review.md) in Studio. Proportions are visual estimates from reference photographs. The original interactive floors remain in place.
+
+| Check | Result |
+| --- | --- |
+| Studio | TypeScript, ESLint and all 413 tests in 47 files passed, including with the public recorder flag. The Node test environment has no browser origin. Studio now tests for it before enabling public capture. |
+| Backend | Ruff passed. The container run covered unit, contract and sovereign suites with the API contracts mounted. 661 passed, 20 skipped, one database routing case excluded for staging. |
+| AI transports | Ten tests across the two provider contract files passed with synthetic credentials and local transports. Checks include Kimi tool continuation, Qwen ASR, TTS, Live interruption and Query transcription. No billed calls or model quality claims. |
+| Deployment | The first Hong Kong revision c3b091f passed the existing main deployment pipeline. The new secret slots are optional. Follow [model setup](model-providers.md) to activate each provider and verify its entitlement. |

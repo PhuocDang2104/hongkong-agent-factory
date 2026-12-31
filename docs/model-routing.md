@@ -1,15 +1,25 @@
 # Model routing
 
-The graph owns decisions, evidence access, skill versions and action approvals. Model adapters translate requests and normalize replies. They can propose structured steps. Only valid tool arguments reach the workflow compiler.
+Pip and the Agentic Factory share a server-side model gateway. The graph owns access to evidence, skill versions, validation and action approvals. The operator chooses providers through mounted credentials. A model response cannot change these permissions.
 
-| Task | Both keys | Qwen only | DeepSeek only | Existing configuration |
-| --- | --- | --- | --- | --- |
-| Pip, conversation and runtime text | Qwen Plus | Qwen Plus | DeepSeek Flash | Compatibility models |
-| Factory, code, design and critique | DeepSeek V4 Pro | Qwen Plus | DeepSeek V4 Pro | Compatibility models |
-| Screen frames | Qwen VL | Qwen VL | Existing vision route | Existing vision route |
-| Recorded audio and scans | Qwen ASR and OCR | Qwen ASR and OCR | No new recognition service | No new recognition service |
-| Embedding profile | Qwen v4 | Qwen v4 | Existing embedding profile | Existing embedding profile |
+| Task | Preferred route | Selection when the preferred key is absent |
+| --- | --- | --- |
+| Pip reasoning, planning, coding and review | Kimi K3.1 Pro (`kimi-k3.1-pro`) | The Factory prefers DeepSeek V4 Pro, then Qwen Plus. Pip prefers Qwen Plus, then DeepSeek Flash. |
+| Intent classification and runtime text | Qwen Plus (`qwen-plus`) | DeepSeek Flash, then Kimi for a Kimi-only installation. |
+| Live demonstrations | Qwen Omni Flash (`qwen3.5-omni-flash-realtime`) | Existing recorder connection where enabled. |
+| Voice Query | Qwen realtime ASR → Pip → Qwen TTS Flash (`qwen3-tts-flash-realtime`) | Browser speech on supported public clients. |
+| Recorded speech | Qwen ASR (`qwen3-asr-flash`) | Existing recorder transcription where enabled. |
+| Selected screen frames and scans | `qwen3-vl-plus` and `qwen3.5-ocr` | Use only configured vision services. The private recognition gateway requires explicit approval. |
+| Embedding profile | `text-embedding-v4` | Existing embedding profile. Never mix vector spaces in one index. |
 
-The server selects `qwen-plus`, `deepseek-flash` and `deepseek-v4-pro` for text, `qwen3-vl-plus` for images, `qwen3-asr-flash` for audio and `qwen3.5-ocr` for recognition. The Qwen embedding profile is `text-embedding-v4`. Local retrieval and precomputed indexes keep their existing vector space. Never mix embeddings from different models in one index.
+Only the initial configuration selects providers. Empty Kimi, Qwen and DeepSeek slots preserve the compatibility routes. A failed call never replays a user’s input with another provider. Settings reports the selected models and the presence of credentials without exposing key values.
 
-The [profile table](../backend/src/factory/sovereign/model_config.py) separates Pip from Factory roles. The [gateway](../backend/src/factory/adapters/models/model_api.py) maps tool calls, structured output and token counts. Before enabling a provider, follow the [operator guide](model-providers.md). Previous benchmarks describe the models used for those runs.
+## Live and Query
+
+A demonstration streams mono PCM at 24 kHz to the server relay. The employee must opt in to screen sharing separately. Live can ask for clarification and suggest a valid operator for the current revision. The user reviews the change. Voice Query accepts just the final transcript from Omni. Pip handles that request once, and speech synthesis reads the answer when enabled. The private workspace keeps browser voice disabled.
+
+## Model boundaries
+
+The [task profiles](../backend/src/factory/sovereign/model_config.py) and [gateway](../backend/src/factory/adapters/models/model_api.py) keep model selection on the server. Kimi tool turns retain the provider message only for the next model request. Studio receives the answer or a validated proposal. Preview, release and individual action approvals remain separate.
+
+See [provider setup](model-providers.md), [voice transport](../backend/src/factory/adapters/models/qwen_live.py) and [contract tests](../backend/tests/contract/test_hong_kong_models.py). Previous benchmarks describe the models used for those runs.
