@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Canvas · Thu gọn thanh công cụ · 31/12/2026
+
+Thanh dưới chỉ còn Sắp xếp các bước và Chạy. Đã bỏ các nút Chọn, Di chuyển khung nhìn, Nối và ba phím chuyển chế độ V, H, C. Kéo nền để di chuyển khung nhìn, kéo một bước để đổi vị trí của riêng bước đó.
+
+Đã thử trên Chrome ở localhost với workflow mẫu Contract Extractor ở 320, 390, 1024 và 1440 px, gồm tiếng Việt, tiếng Anh, chuột, cảm ứng giả lập và bàn phím. Đã kiểm tra kéo nền, kéo bước, hoàn tác, ngắt dây, hủy nối bằng Esc và nối lại bằng cách kéo từ chấm tròn, bấm chấm tròn rồi chọn đích hoặc dùng Nối trong menu của bước. TypeScript, ESLint trên các tệp đã sửa, build standalone và 447 bài Vitest đều đạt. Chưa kiểm tra trên máy chủ hay triển khai.
+
 ## 8104 · Đồng bộ bản 9bee037 và đo hai thay đổi của Pip · 31/12/2026
 
 Đối chiếu bản production đã nghiệm thu sau khi main thay dịch vụ model và cập nhật đọc PDF. Nhánh `codex/pip-parity-8104` đưa hai P0 từ `9dec435` lên `9bee037`, giữ tên adapter và cấu hình model của main. Ruff và 282 bài Recorder đạt trên `phuoc-web-vm`. Các bài kiểm thử gốc được giữ nguyên.

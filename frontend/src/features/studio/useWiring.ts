@@ -3,7 +3,6 @@ import { type Edge, type ReactFlowInstance, type XYPosition } from '@xyflow/reac
 import { connectDraft, endPort, hasInput, planConnection, portPosition, type Diagram, type Port } from './workflowConnections'
 import type { Block, Graph } from './pipeline'
 
-export type CanvasTool = 'select' | 'hand' | 'connect'
 type Link = { fixed: Port; replaceId?: string }
 type Drag = { pointer: number; origin: XYPosition; moved: boolean }
 type Tip = { point: XYPosition; target?: Port; detach?: boolean; invalid?: boolean }
@@ -17,7 +16,6 @@ type Options = {
 }
 
 export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Options) {
-  const [tool, setTool] = useState<CanvasTool>('select')
   const [chosen, choose] = useState('')
   const [link, start] = useState<Link>()
   const [tip, point] = useState<Tip>()
@@ -25,14 +23,12 @@ export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Optio
   const drag = useRef<Drag | undefined>(undefined)
   const claimed = useRef(false)
   const selected = diagram.edges.find(e => e.id === chosen)
-  const hand = tool === 'hand'
 
   function clear() {
     drag.current = undefined
     choose('')
     start(undefined)
     point(undefined)
-    setTool('select')
   }
   useEffect(() => {
     if (blocked) clear()
@@ -42,14 +38,10 @@ export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Optio
     const timer = setTimeout(() => setDetached(undefined), 4200)
     return () => clearTimeout(timer)
   }, [detached])
-  function switchTool(mode: CanvasTool) {
+  function pick(edge: Edge) {
+    if (blocked) return
     clear()
     clearNode()
-    setTool(mode)
-  }
-  function pick(edge: Edge) {
-    if (blocked || hand) return
-    switchTool('select')
     choose(edge.id)
   }
   function disconnect(id: string) {
@@ -97,12 +89,12 @@ export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Optio
   // pen or mouse, and lets a whole tile serve as the drop target.
   function down(event: PointerEvent<HTMLDivElement>) {
     claimed.current = false
-    if (!api || blocked || hand || !event.isPrimary || event.button !== 0) return
+    if (!api || blocked || !event.isPrimary || event.button !== 0) return
     const target = event.target as Element
     if (target.closest('button')) return
     const nodeId = target.closest<HTMLElement>('.react-flow__node')?.dataset.id
     const port = target.closest<HTMLElement>('.react-flow__handle')?.dataset.handleid
-    if (!nodeId || (!port && !link && tool !== 'connect')) return
+    if (!nodeId || (!port && !link)) return
     claimed.current = true
     event.preventDefault()
     event.stopPropagation()
@@ -112,9 +104,10 @@ export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Optio
       else finish(nodeId)
       return
     }
-    drag.current = {pointer: event.pointerId, origin: {x:event.clientX, y:event.clientY}, moved:false}
-    if (port === 'in' || port === 'out' || port === 'model') begin({ id: nodeId, handle: port })
-    else tapNode(nodeId)
+    if (port === 'in' || port === 'out' || port === 'model') {
+      drag.current = {pointer: event.pointerId, origin: {x:event.clientX, y:event.clientY}, moved:false}
+      begin({ id: nodeId, handle: port })
+    }
   }
   const candidates = useMemo(() => {
     const options = new Map<string, Port>()
@@ -188,7 +181,7 @@ export function useWiring({graph, diagram, api, blocked, clearNode, edit}: Optio
     })
   }
   return {
-    selected, tool, hand, link, tip, candidates, ports, clear, switchTool, pick, tapNode, disconnect,
+    selected, link, tip, candidates, ports, clear, pick, tapNode, disconnect,
     justDetached: detached === graph,
     reconnect: () => {
       if (!selected) return

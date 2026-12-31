@@ -515,7 +515,6 @@ function Editor({
     const {skill} = n.data
     const size = skill === 'model' ? 74 : 82
     const candidate = wiring.candidates.has(n.id)
-    const targeting = wiring.link || wiring.tool === 'connect'
     return {
       ...n,
       position:vertical ? toPortrait(n.position) : n.position,
@@ -528,7 +527,7 @@ function Editor({
       selected: n.id === selected,
       className: [
         held ? 'step-review' : active ? 'step-active' : complete(n.id) ? 'step-done' : '',
-        targeting ? 'nodrag nopan' : '', candidate ? 'wire-candidate' : '',
+        wiring.link ? 'nodrag nopan' : '', candidate ? 'wire-candidate' : '',
         wiring.tip?.target?.id === n.id ? 'wire-target' : '',
       ].join(' '),
       ariaLabel: [title(n),reviewLabel].filter(Boolean).join(' · '),
@@ -571,8 +570,7 @@ function Editor({
     redo:!blocked&&redo.length?()=>history(false):undefined
   }
   function pickNode(id: string) {
-    if (wiring.hand) return
-    if (wiring.link || wiring.tool === 'connect') return wiring.tapNode(id)
+    if (wiring.link) return wiring.tapNode(id)
     wiring.clear()
     if (blocked || (result && complete(id))) return viewResult(id)
     select(id)
@@ -589,13 +587,8 @@ function Editor({
     disconnect:wiring.disconnect,
     clear:()=>{wiring.clear();clearNode()},
     shortcut:event=>{
-      const key = event.key.toLowerCase()
       if (beforeDrag.current || event.shiftKey || event.repeat) return
-      if (key === 'v' || key === 'h' || (key === 'c' && !blocked)) {
-        event.preventDefault()
-        wiring.switchTool(key === 'v' ? 'select' : key === 'h' ? 'hand' : 'connect')
-      }
-      if (key !== 'enter' || !(event.target instanceof Element)) return
+      if (event.key !== 'Enter' || !(event.target instanceof Element)) return
       if (event.target.matches('.react-flow__edge')) {
         const edge = diagram.edges.find(e => e.id === (event.target as Element).getAttribute('data-id'))
         if (edge) { event.preventDefault(); wiring.pick(edge) }
@@ -642,7 +635,7 @@ function Editor({
         edges: edges.length,
         zoom,
         resetZoom: () => void api?.zoomTo(1),
-        tools: <WorkflowTools wiring={wiring} blocked={blocked} tidy={() => {
+        tools: <WorkflowTools blocked={blocked} tidy={() => {
           const next = tidyWorkflow(graph, diagram)
           if (!equal(snapshot(next),snapshot(graph))) replace(next)
           else onFit()
@@ -680,7 +673,7 @@ function Editor({
             key={vertical ? 'portrait' : 'wide'}
             {...wiring.handlers}
             data-vertical={vertical}
-            data-tool={wiring.link ? 'connect' : wiring.tool}
+            data-tool={wiring.link ? 'connect' : 'select'}
             data-locked={blocked}
             style={{'--flow-scale':zoom, '--step-width':portraitSize.width+'px','--step-height':portraitSize.height+'px'} as CSSProperties}
             nodes={nodes}
@@ -696,7 +689,7 @@ function Editor({
             deleteKeyCode={null}
             nodesConnectable={false}
             connectOnClick={false}
-            nodesDraggable={!blocked && !wiring.link && wiring.tool === 'select'}
+            nodesDraggable={!blocked && !wiring.link}
             nodeDragThreshold={4}
             nodeClickDistance={4}
             elementsSelectable={false}
@@ -733,8 +726,8 @@ function Editor({
               }))
             }}
             onNodeClick={(_,node)=>pickNode(node.id)}
-            onNodeDoubleClick={(_,node)=>{if (!blocked && !wiring.hand && !wiring.link) inspectNode(node.id)}}
-            onPaneClick={()=>{if (!wiring.hand) wiring.clear();clearNode()}}
+            onNodeDoubleClick={(_,node)=>{if (!blocked && !wiring.link) inspectNode(node.id)}}
+            onPaneClick={()=>{wiring.clear();clearNode()}}
             onPaneContextMenu={context.show}
             onNodeContextMenu={(event,node)=>{
               event.preventDefault()

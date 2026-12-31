@@ -1,30 +1,15 @@
 import { getBezierPath, Position, useStore, useViewport, ViewportPortal, type Edge, type XYPosition } from '@xyflow/react'
-import { AlignHorizontalSpaceAround, Cable, CornerUpLeft, Hand, MousePointer2, Pencil, Spline, Trash2, Unlink2 } from 'lucide-react'
+import { AlignHorizontalSpaceAround, Cable, CornerUpLeft, Pencil, Spline, Trash2, Unlink2 } from 'lucide-react'
 import { useLanguage } from './language'
 import type { Block } from './pipeline'
 import { bypass, endPort, portPosition, type Port } from './workflowConnections'
 import type { Wiring } from './useWiring'
 import './workflow-tools.css'
 
-export function WorkflowTools({wiring, blocked, tidy}: {
-  wiring: Wiring; blocked: boolean; tidy: () => void
-}) {
+export function WorkflowTools({blocked, tidy}: {blocked: boolean; tidy: () => void}) {
   const {t} = useLanguage()
-  const items = [
-    ['select', MousePointer2, t('Chọn', 'Select'), 'V'],
-    ['hand', Hand, t('Di chuyển khung nhìn', 'Pan'), 'H'],
-    ['connect', Spline, t('Nối', 'Connect'), 'C'],
-  ] as const
   const arrange = t('Sắp xếp các bước', 'Tidy up')
   return <>
-    {items.map(([id, Icon, name, key]) =>
-      <button key={id} type="button" aria-pressed={wiring.tool === id}
-        data-tip={name + '  ·  ' + key} aria-label={name} aria-keyshortcuts={key}
-        disabled={id === 'connect' && blocked}
-        onClick={() => wiring.switchTool(wiring.tool === id ? 'select' : id)}>
-        <Icon/>{id === 'connect' && <span>{name}</span>}
-      </button>)}
-    <i/>
     <button type="button" aria-label={arrange} data-tip={arrange} disabled={blocked} onClick={tidy}>
       <AlignHorizontalSpaceAround/>
     </button>
@@ -87,11 +72,11 @@ export function WorkflowOverlay({wiring, nodes, node, guides, inspect, remove, u
   const {t} = useLanguage()
   const {x, y, zoom} = useViewport()
   const width = useStore(state => state.width)
-  const {link, selected, tip, hand, tool, justDetached} = wiring
+  const {link, selected, tip, justDetached} = wiring
   const pos = selected ? connection(nodes, selected) : node && {
     x:node.position.x + (node.measured?.width ?? 82) / 2, y:node.position.y,
   }
-  const menu = pos && !link && !guides && !hand
+  const menu = pos && !link && !guides
   const vertical = nodes[0]?.sourcePosition === Position.Bottom
   const center = pos ? Math.max(Math.min(125,width/2), Math.min(width-125, x + pos.x*zoom)) : 0
   let top = pos ? y + pos.y*zoom - (selected ? vertical ? 22 : 61 : 57) : 0
@@ -108,8 +93,6 @@ export function WorkflowOverlay({wiring, nodes, node, guides, inspect, remove, u
     : link ? (tip?.target ? t('Thả hoặc bấm để nối', 'Release or click to connect')
       : link.fixed.handle === 'out' ? t('Chọn bước nhận dữ liệu', 'Choose a destination')
       : t('Chọn bước gửi dữ liệu', 'Choose a source'))
-    : tool === 'connect' ? t('Chọn hai bước để nối', 'Select two steps to connect')
-    : hand ? t('Kéo để di chuyển khung nhìn', 'Drag to pan the canvas')
     : selected ? t('Kéo đầu dây sang bước khác hoặc thả vào chỗ trống để ngắt', 'Drag either end to reconnect, or drop on empty space to disconnect')
     : guides ? t('Giữ Alt để kéo tự do', 'Hold Alt to move freely')
     : showSkills ? t('Kỹ năng mới sẽ đứng riêng cho đến khi bạn nối dây', 'New skills stay separate until you connect them')
@@ -140,12 +123,12 @@ export function WorkflowOverlay({wiring, nodes, node, guides, inspect, remove, u
         <button className="wire-delete" aria-label={t('Xóa kỹ năng','Remove skill')} title={t('Xóa kỹ năng','Remove skill')} onClick={remove}><Trash2/></button>
       </>}
     </div>}
-    {!blocked && <div className="wire-help nopan nodrag" role="status" data-active={!!link || tool !== 'select' || !!selected}
+    {!blocked && <div className="wire-help nopan nodrag" role="status" data-active={!!link || !!selected}
       data-warn={!!(tip?.detach || tip?.invalid)}>
-      {justDetached && undo && !link && !selected && !node && !guides && tool === 'select'
+      {justDetached && undo && !link && !selected && !node && !guides
         ? <div className="wire-undo"><Unlink2/>{t('Đã ngắt kết nối','Disconnected')}
           <button onClick={undo}><CornerUpLeft/>{t('Hoàn tác','Undo')}</button></div>
-        : <><span>{help}</span>{(link || tool !== 'select') && <button onClick={wiring.clear} aria-label={t('Hủy','Cancel')}>Esc</button>}</>}
+        : <><span>{help}</span>{link && <button onClick={wiring.clear} aria-label={t('Hủy','Cancel')}>Esc</button>}</>}
     </div>}
   </>
 }

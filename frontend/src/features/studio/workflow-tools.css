@@ -118,7 +118,6 @@
 .editable-workflow .skill-block .react-flow__handle:is([data-port=available],:hover)::after { color: var(--tool-surface) }
 .editable-workflow [data-tool=connect] :is(.react-flow__node,.react-flow__pane) { cursor: crosshair }
 .editable-workflow [data-tool=connect] .react-flow__node { touch-action: none }
-.editable-workflow [data-tool=hand] :is(.react-flow__node, .react-flow__edge, .react-flow__handle, .skill-caption, .wire-grip),
 .editable-workflow [data-locked=true] .skill-block .react-flow__handle { pointer-events: none }
 .editable-workflow [data-tool=select][data-locked=false] .react-flow__edge { cursor: pointer }
 .editable-workflow .react-flow__edge:is(:hover, :focus-visible) .react-flow__edge-path {
@@ -138,7 +137,7 @@
 .wire-preview .unlink-preview { color: var(--wire-warn) }
 .wire-preview line { stroke: #ed529a; vector-effect: non-scaling-stroke; stroke-width: 1; stroke-dasharray: 5 3 }
 
-/* Context controls and the tool switcher are rendered outside the zoom transform. */
+/* Keep the menus and toolbar outside the zoom transform. */
 .editable-workflow :is(.wire-menu,.flow-tools,.flow-zoom) {
   background: var(--tool-surface); border: 1px solid var(--edge); box-shadow: var(--tool-shadow);
 }
@@ -163,8 +162,6 @@
 .editable-workflow .flow-tools button { padding: 0 11px; height: 38px; border-radius: 11px; font-size: 13px }
 .flow-tools button svg { width: 18px; height: 18px }
 .editable-workflow .flow-tools button:disabled { opacity: .42; cursor: default }
-.editable-workflow .flow-tools button[aria-pressed=true] { background: #2f5bf7; color: white }
-.flow-tools button[aria-pressed=true]:first-child svg { fill: currentColor }
 .studio .editable-workflow .flow-tools .flow-run {
   position: static; translate: none; transform: none; box-shadow: none;
   border-radius: 11px; height: 38px; padding: 0 16px; margin: 0;
@@ -206,7 +203,6 @@
   .editable-workflow .canvas-publish { bottom: auto; top: 93px }
 }
 @container diagram (max-width: 440px) {
-  .editable-workflow .flow-tools button span { display: none }
   .editable-workflow .flow-tools button { padding-inline: 8px }
   .studio .editable-workflow .flow-tools .flow-run { padding-inline: 10px }
   .editable-workflow .flow-jump { font-size: 11px; left: 7px; gap: 3px; padding: 0 6px }
