@@ -100,6 +100,57 @@ test('Assistant opens the sample directly without analyzing or sending anything'
   expect(calls.filter(url => /studio\/mirror|learn\/chat/.test(url))).toEqual([])
 })
 
+test('Built-in suggestions wait for each server check without probing the browser or sharing local recipes', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('atomix.recipes.v1', JSON.stringify([{ name: 'Private cleanup', steps: [{ op: 'clean' }] }]))
+    window.addEventListener('message', ({ data }) => {
+      if (data?.channel === 'atoms.web.1' && ['inventory', 'capabilities'].includes(data.request?.op))
+        sessionStorage.setItem('test.pip.probe', data.request.op)
+    })
+  })
+  const chats: string[] = []
+  await page.route('**/api/pa/learn/chat', route => {
+    chats.push(route.request().url())
+    return route.abort()
+  })
+  const checks: { method: string; body: { brief: string; description: string }; release: () => void }[] = []
+  await page.route('**/api/pa/learn/recommendation', async route => {
+    const request = route.request()
+    await new Promise<void>(release => {
+      checks.push({ method: request.method(), body: request.postDataJSON(), release })
+    })
+    await route.fulfill({ json: { supported: false, ask: true, reason: 'continuous' } })
+  })
+  await page.goto('/?view=pa&mode=suggestions&lang=en')
+  const cards = inbox(page).getByRole('article')
+  const titles = ['Procurement progress', 'Invoices to payment sheet']
+  for (const [index, title] of titles.entries()) {
+    await expect.poll(() => checks.length).toBe(index + 1)
+    await expect(inbox(page)).toContainText('Checking available workflows')
+    await expect(cards).toHaveCount(index)
+    const { method, body, release } = checks[index]
+    expect(method).toBe('POST')
+    expect(body).not.toHaveProperty('device')
+    expect(body).not.toHaveProperty('recipes')
+    expect(body.description).toContain(title)
+    expect(body.brief).toContain(title)
+    expect(body.brief).toContain(index === 0 ? 'Step 1. Monitor new messages' : 'Step 1. Watch the source for new invoices')
+    expect(body.brief).toContain('Step 6. Save')
+    release()
+    const card = inbox(page).getByRole('article', { name: title, exact: true })
+    await expect(card).toContainText('This request needs background monitoring.')
+    await expect(card.getByRole('button', { name: 'Review prompt' })).toBeEnabled()
+  }
+  await expect(cards).toHaveCount(2)
+  await expect(control(page, 'Automate this task')).toHaveCount(0)
+  await expect(inbox(page)).not.toContainText('Checking available workflows')
+  await control(page, 'Review prompt').last().click()
+  await expect(page.locator('#lr-message')).toHaveValue(checks[1].body.brief)
+  expect(await page.evaluate(() => sessionStorage.getItem('test.pip.probe'))).toBeNull()
+  expect(checks).toHaveLength(2)
+  expect(chats).toEqual([])
+})
+
 test('Withhold pending or unsupported suggestions, including the editable prompt', async ({ page }) => {
   let release!:()=>void
   const hold=new Promise<void>(resolve=>{release=resolve})

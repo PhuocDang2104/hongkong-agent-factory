@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Suggestion } from '../src/features/studio/mirror/analysis'
 
 const request = vi.fn()
+const inventory = vi.fn(async () => ({ browser: 'unknown', device: { protocol: 0, recordings: [] } }))
+const recipes = vi.fn(() => ({}))
 vi.mock('../src/features/studio/recorder/flow', () => ({ request }))
 vi.mock('../src/features/studio/employee', () => ({ scoped: (key: string) => key + ':an', employeeSession: () => 'an' }))
 vi.mock('../src/features/studio/recorder/learn/browserBridge', () => ({
-  browserInventory: async () => ({ browser: 'unknown', device: { protocol: 0, recordings: [] } }) }))
-vi.mock('../src/features/studio/assistant/recipeLibrary', () => ({ planningRecipes: () => ({}) }))
+  browserInventory: inventory }))
+vi.mock('../src/features/studio/assistant/recipeLibrary', () => ({ planningRecipes: recipes }))
 
 const item = (n: number, more: Partial<Suggestion> = {}): Suggestion => ({
   evidence: ['P' + n], decision: 'create', action: 'extract', title: 'Task ' + n, reason: 'Repeated.', human: 'Check it.',
@@ -16,9 +18,28 @@ const analysis = (...suggestions: Suggestion[]) => ({ source: 'ai' as const, mod
 
 describe('Factory check of Mirror suggestions', () => {
   // Answers are remembered per module, so each case starts from a fresh one.
-  beforeEach(() => { vi.resetModules(); request.mockReset() })
+  beforeEach(() => { vi.resetModules(); request.mockReset(); inventory.mockClear(); recipes.mockClear() })
   const load = () => import('../src/features/studio/assistant/recommendation')
   const signal = new AbortController().signal
+
+  it('checks built-in previews without inventory and checks a live review separately', async () => {
+    const { checkOffers } = await load()
+    request.mockResolvedValueOnce({ supported: false, ask: true, reason: 'continuous' })
+      .mockResolvedValueOnce({ supported: false, ask: false, reason: 'unsafe' })
+    const source = analysis(item(1))
+    const preview = await checkOffers(source, 'en', signal, undefined, 'example')
+    expect(preview.suggestions[0]).toMatchObject({ ask: true, continuous: true })
+    expect(request).toHaveBeenCalledWith('learn/recommendation', expect.objectContaining({
+      brief: 'Build table 1', description: 'Task 1 Repeated. Check it.', language: 'en', input_reports: true,
+    }), signal)
+    expect(inventory).not.toHaveBeenCalled()
+    expect(recipes).not.toHaveBeenCalled()
+    const live = await checkOffers(source, 'en', signal)
+    expect(live.suggestions).toEqual([])
+    expect(inventory).toHaveBeenCalledTimes(1)
+    expect(recipes).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(2)
+  })
 
   it('shows ready work and work with open questions, and hides what Factory refused', async () => {
     const { checkOffers } = await load()

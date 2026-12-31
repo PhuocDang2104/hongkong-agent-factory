@@ -32,10 +32,12 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     const source=current.analysis
     void checkOffers(source,language,abort.signal,items=>{
       if(!abort.signal.aborted)show({source,account,checked:{...source,suggestions:items},pending:true})
-    }).then(checked=>{if(!abort.signal.aborted)show({source,account,checked})})
+    },sample&&!review&&language==='en'?'example':'live').then(checked=>{
+      if(!abort.signal.aborted)show({source,account,checked})
+    })
       .catch(()=>{if(!abort.signal.aborted)show({source,account,checked:{...source,suggestions:[]},failed:true})})
     return ()=>abort.abort()
-  },[current,enabled,viewing,language,attempt,account])
+  },[current,enabled,viewing,language,attempt,account,sample,review])
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined
   const tasks=gate?.checked.suggestions.filter(canAutomate)??[]
   const incoming=gate&&!gate.pending?tasks:current?.analysis.suggestions.filter(canAutomate)??[]

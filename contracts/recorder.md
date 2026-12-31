@@ -401,6 +401,10 @@ separate in-record voice control. Correction notes identify the correction witho
   A matching, safe goal that needs unattended monitoring or scheduling returns
   `{ supported: false, ask: true, reason: "continuous" }`. Present it only as a request to
   review, with the background limit visible. Never pin a one-pass plan for this request.
+  The two built-in English monitoring previews send no browser inventory or recipes.
+  The server matches the exact language, brief and full description against the reviewed
+  examples before returning the same discussion-only response. Any change to the copy
+  requires the normal audit. This shortcut is unavailable in chat, planning and execution.
   Only the user can accept a separately checked alternative. Withhold `unsafe`,
   `mismatch`, `unsupported` and any answer without `ask`. An open question stores no plan, so
   the request goes through the full assessment when the person sends it.

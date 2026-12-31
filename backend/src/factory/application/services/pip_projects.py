@@ -26,6 +26,15 @@ IDENTIFIER = r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
 # shows. Anything else is withheld.
 ASK = {"details", "unverified", "teach", "extension", "skill", "continuous"}
 
+# Reviewed English examples from mirror/sampleActivity.ts. Each digest binds the
+# language, unmodified prompt and complete description, before any masking.
+# Both require monitoring. This can only return an invitation to discuss, never
+# a plan. Any copy change falls back to a fresh audit until it is reviewed.
+MONITORING_EXAMPLES = frozenset({
+    "b4b48a30b93d0ba3a2a892f89fa77e70f6ac3743b8a70551ce2d44ffd70b0583",  # Procurement progress
+    "d2634e522fafcd0db5312c8c2f319b4204800e4f75f90c33d44dcefc7e4c43f7",  # Invoices to payment sheet
+})
+
 
 def refusal(reason):
     return {"supported": False, "ask": reason in ASK, "reason": reason}
@@ -137,6 +146,9 @@ class PipProjects:
             with self.learning.lock:
                 self.recommendations.pop(key, None)
                 self._prune(self.recommendations)
+            if (not body.device.protocol and not body.recipes
+                    and digest([body.language, body.brief, body.description]) in MONITORING_EXAMPLES):
+                return refusal("continuous")
             screen = self.assessments.audit(self.learning, {
                 "phase": "mirror", "prompt": hide(identity[0]), "description": protect(body.description),
                 "input_reports": body.input_reports,
