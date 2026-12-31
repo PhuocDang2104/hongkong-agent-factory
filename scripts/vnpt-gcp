@@ -74,7 +74,7 @@ case "${1:-}" in
   sovereign-*) source scripts/sovereign ;;
   test-api)
     build backend --target test -t "vnpt-factory-test:$rev"
-    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_vnpt.py tests/contract/test_acb.py tests/contract/test_shared.py tests/contract/test_google.py tests/contract/test_supplier.py'
+    isolated "vnpt-factory-test:$rev" sh -ec 'ruff check src tests; pytest -q -p no:cacheprovider tests/contract/test_ai_tools.py tests/contract/test_model_api.py tests/contract/test_acb.py tests/contract/test_shared.py tests/contract/test_google.py tests/contract/test_supplier.py'
     ;;
   test-web)
     build frontend --target test -t "vnpt-factory-test-web:$rev"
@@ -149,7 +149,7 @@ case "${1:-}" in
     mkdir -p "$out/private"
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
       --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
-      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e ATOMS_MESA=1 -e ATOMS_PRIVATE=1 \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out/private:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44
@@ -294,8 +294,8 @@ case "${1:-}" in
       test "$(curl -fsS --max-time 10 "$origin/.well-known/atoms/$digest")" = "$(cat "$root/deploy/ci/status/$digest")"
     fi
     test "$(curl -so /dev/null -w '%{http_code}' "$origin/api/v1/session")" = 404
-    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/stt")" = 404
-    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/vnpt/intent")" = 404
+    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/ai/stt")" = 404
+    test "$(curl -so /dev/null -w '%{http_code}' -X POST "$origin/api/ai/intent")" = 404
     pa_smoke
     ;;
   e2e)
@@ -304,14 +304,14 @@ case "${1:-}" in
     origin="https://$ATOMS_STUDIO_HOST"
     docker run --rm --user "$(id -u):$(id -g)" --cpus=3 --memory=4g --shm-size=512m \
       --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
-      -e ATOMS_STUDIO_HOST -e ATOMS_ALT_HOST -e ATOMS_SHEET_HOST -e VNPT_FACTORY_PUBLIC_URL="$origin" -e VNPT_MESA=1 \
+      -e ATOMS_STUDIO_HOST -e ATOMS_ALT_HOST -e ATOMS_SHEET_HOST -e ATOMS_FACTORY_PUBLIC_URL="$origin" -e ATOMS_MESA=1 \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$PWD/frontend/tests/supplier-cases.ts:/app/frontend/tests/supplier-cases.ts:ro" \
       -v "$out:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44
         Xvfb :44 -screen 0 1600x1080x24 -nolisten tcp -ac 2>/tmp/x11.log &
         sleep 1
-        pnpm exec playwright test supplier.spec supplier-prompts.spec acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
+        pnpm exec playwright test qwen-live.spec supplier.spec supplier-prompts.spec acb.spec bfsi.spec shared.spec public-office.spec atoms.spec --grep-invert "private deployment|private intent contract" --reporter=list'
     ;;
   *) echo 'Expected test-api | test-web | build | deploy | studio-test | private | verify-private | package-private | verify-package | web | smoke | e2e | clean' >&2; exit 64 ;;
 esac

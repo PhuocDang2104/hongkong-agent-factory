@@ -333,8 +333,14 @@ kinds = {key: TypeAdapter(schema) for key, schema in {
     "session": Session, "flow": Graph, "desk": Desk, "layout": dict[Key, int],
     "recipes": list[Recipe], "sets": list[Bundle],
 }.items()}
+# Approval tiles have independent positions, including while disconnected.
+# Their layout keys are never executable SupplierNodes or allowed wire endpoints.
+ReviewPosition = Annotated[str, Field(pattern=(
+    r"^hitl-(ariba|risk|suppliers|mail|extract|summary|join|filter|sheet|gmail|send|"
+    r"active|waiting|oldest|byName|dedupe|top3|free-([0-9]|1[0-6]))$"
+))]
 supplier_items = {"supplierConfig": TypeAdapter(SupplierConfig),
-                  "supplierPositions": TypeAdapter(dict[SupplierNode, Position])}
+                  "supplierPositions": TypeAdapter(dict[SupplierNode | ReviewPosition, Position])}
 
 
 class Change(BaseModel):

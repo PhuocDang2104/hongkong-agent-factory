@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 import re
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -106,27 +106,19 @@ async def pool(app: FastAPI):
         engine.dispose()
 
 
-app = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
+office_routes = APIRouter()
 
 
-app.include_router(router)
-
-
-@app.exception_handler(Expired)
-@app.exception_handler(Conflict)
-@app.exception_handler(Capacity)
-@app.exception_handler(SQLAlchemyError)
-@app.exception_handler(RequestValidationError)
 async def studio_error(request: Request, exc: Exception):
     code = {Expired: 401, Conflict: 409, Capacity: 413, RequestValidationError: 422}.get(type(exc), 503)
     return JSONResponse({"status": code}, status_code=code, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/api/v1/office", response_model_exclude_none=True)
-def office(response: Response, workspace: str = "", role: str = "procurement") -> Office:
+@office_routes.get("/api/v1/office", response_model_exclude_none=True)
+def office(request: Request, response: Response, workspace: str = "", role: str = "procurement") -> Office:
     response.headers["Cache-Control"] = "no-store"
     try:
-        with app.state.engine.connect() as connection:
+        with request.app.state.engine.connect() as connection:
             query = "SELECT * FROM publication"
             if workspace == "acb":
                 if role not in LIBRARIES:
@@ -140,12 +132,12 @@ def office(response: Response, workspace: str = "", role: str = "procurement") -
         raise HTTPException(503, "Office temporarily unavailable") from None
 
 
-@app.get("/api/v1/acb/feeds/{name}")
-def feed(name: str) -> Response:
+@office_routes.get("/api/v1/acb/feeds/{name}")
+def feed(name: str, request: Request) -> Response:
     if name not in {"banking.rss", "signals.html"}:
         raise HTTPException(404)
     try:
-        with app.state.engine.connect() as conn:
+        with request.app.state.engine.connect() as conn:
             items = conn.scalar(text("SELECT bank->'feeds' FROM acb_publication"))
     except SQLAlchemyError:
         raise HTTPException(503, "Feed unavailable") from None
@@ -157,12 +149,12 @@ def feed(name: str) -> Response:
     return Response(signals_html(items), media_type="text/html", headers=headers)
 
 
-@app.get("/api/v1/acb/documents/{name}")
-def document(name: str) -> Response:
+@office_routes.get("/api/v1/acb/documents/{name}")
+def document(name: str, request: Request) -> Response:
     if not re.fullmatch(r"[A-Z]{2,3}-[0-9]{2}\.(pdf|docx)", name):
         raise HTTPException(404)
     try:
-        with app.state.engine.connect() as conn:
+        with request.app.state.engine.connect() as conn:
             blob = conn.scalar(text("SELECT content FROM acb_file WHERE name=:name"), {"name": name})
     except SQLAlchemyError:
         raise HTTPException(503, "Document store unavailable") from None
@@ -171,3 +163,16 @@ def document(name: str) -> Response:
     mime = "application/pdf" if name.endswith(".pdf") else (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     return Response(bytes(blob), media_type=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+def create_studio() -> FastAPI:
+    """Keep middleware and state local to the public or private Studio instance."""
+    studio = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
+    studio.include_router(router)
+    studio.include_router(office_routes)
+    for error in (Expired, Conflict, Capacity, SQLAlchemyError, RequestValidationError):
+        studio.add_exception_handler(error, studio_error)
+    return studio
+
+
+app = create_studio()

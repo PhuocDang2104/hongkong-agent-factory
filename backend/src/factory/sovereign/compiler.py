@@ -59,7 +59,7 @@ CATALOG = {
     "eligibility@2": Skill(("waiting",), "eligible", "contact.check@1",
                            permissions=("calendar.read@1", "mail.read@1", "directory.read@1")),
     "nudge@1": Skill(("eligible",), "draft", "internal.compose@1"),
-    "ocr@1": reader("document.text", "smartreader.ocr@1"),
+    "ocr@1": reader("document.text", "document.ocr@1"),
     "check@1": Skill(("document.text",), "document.checked", "checklist.compare@1",
                      ports=("missing", "complete", "review")),
     "request@1": Skill(("document.checked",), "draft", "supplement.compose@1"),
@@ -70,7 +70,7 @@ CATALOG = {
     "queue@1": Skill(("rechecked",), "pending", "queue.intent@1"),
     "output@1": Skill(("pending", "handoff", "observation"), "run.result", "results.show@1", ()),
     # Explicit fixture metadata exercises both nested and fallback restrictions.
-    "summarize@1": Skill(("web.knowledge",), "web.digest", "vnpt.summarize@1",
+    "summarize@1": Skill(("web.knowledge",), "web.digest", "ai.summarize@1",
                          model="summary.fixture@1", uses_llm=True),
     "smart.digest@1": Skill(("web.knowledge",), "web.digest", "digest.compose@1",
                            children=("summarize@1",), fallback=("digest@1",)),
@@ -263,7 +263,7 @@ def _lock(skill, seen, stack, without_llm, offline, revoked):
         "skill": skill, "tool": item.tool, "permissions": list(item.permissions),
         "input_schema": "+".join(item.inputs or ["none"]) + "@1",
         "output_schema": item.output + "@1",
-        "provider": "VNPT" if item.tool.startswith(("vnpt.", "smartreader.")) else "ATOMS",
+        "provider": "AI tools" if item.tool.startswith(("ai.", "document.ocr")) else "ATOMS",
         "model": item.model, "uses_llm": item.uses_llm, "remote": item.remote,
         "mode": "FIXTURE", "children": list(item.children), "fallback": list(item.fallback),
     }

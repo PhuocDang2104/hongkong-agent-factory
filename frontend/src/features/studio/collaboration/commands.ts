@@ -80,6 +80,8 @@ export function preview(change:ChangeSet,vi:boolean){
   const {before,after,edits=[]}=change
   const old=structure(before,vi),next=structure(after,vi)
   const added=next.nodes.filter(n=>!old.nodes.some(m=>m.id===n.id)&&n.skill!=='hitl')
+  const reviews=next.nodes.filter(n=>n.skill==='hitl'&&!old.nodes.some(m=>m.id===n.id))
+  const removedReviews=old.nodes.filter(n=>n.skill==='hitl'&&!next.nodes.some(m=>m.id===n.id))
   const frames:CursorCue[]=[]
   let last:string|undefined
   edits.forEach(({op,target,after:anchor},i)=>{
@@ -89,7 +91,7 @@ export function preview(change:ChangeSet,vi:boolean){
     const dest=anchor?identify(after,anchor)??identify(before,anchor):undefined
     if(op==='add_step'||op==='add_review'||(op==='limit'&&after.graph)){
       const review=op==='add_review'
-      const node=review?undefined:added.shift()
+      const node=review?reviews.shift():added.shift()
       const from=node?next.links.find(([,b])=>b===node.id)?.[0]:undefined
       const to=node?next.links.find(([a])=>a===node.id)?.[1]:undefined
       frames.push({state:'point',target:'$add',label:vi?'Thêm kỹ năng':'Add skill',step})
@@ -100,7 +102,8 @@ export function preview(change:ChangeSet,vi:boolean){
       last=dest
     }else{
       last=op==='limit'?'filter':id
-      frames.push({state:'point',label,target:op==='remove_review'?id+':gate':last,step})
+      const removed=op==='remove_review'?(before.config?'hitl-'+id:removedReviews.shift()?.id):undefined
+      frames.push({state:'point',label,target:removed??last,step})
     }
   })
   return {frames,last}

@@ -1,0 +1,14 @@
+region: hk
+test:
+  default: rules
+  provider: qwen
+  fast: qwen-turbo
+  complex: qwen-plus
+  requires: [approved_project, synthetic_data, restricted_egress, gateway_secret, budget]
+production_proposal:
+  enabled: false
+  provider: deepseek
+  fast: deepseek-flash
+  complex: deepseek-v4-pro
+  requires: [data_governance_review, residency_review, approved_egress, qualification]
+voice: false

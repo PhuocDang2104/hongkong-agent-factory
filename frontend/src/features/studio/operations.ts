@@ -15,7 +15,7 @@ import { account, equal, rowsKey } from './shared'
 import { supplierId } from './supplier/types'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
-import { vnptSource } from './vnptSkills'
+import { aiSource } from './aiSkills'
 import { count, kindOf, lockedRules, packageTool, starter, type Session } from './factory'
 
 export const actions = {
@@ -186,8 +186,8 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
     base.nodes.find(n => n.id === 'output')!.data.label = name
   }
   let graph = kindOf(desk.session) === 'worker' ? workerSteps(base) : base
-  // A selected VNPT source replaces the example record totals in a new build.
-  if (desk.session.skills?.some(c => vnptSource(typeof c === 'string' ? c : c.base))) {
+  // A selected AI source replaces the example record totals in a new build.
+  if (desk.session.skills?.some(c => aiSource(typeof c === 'string' ? c : c.base))) {
     graph.nodes = graph.nodes.filter(n => n.data.skill !== 'operation')
     graph.edges = graph.edges.filter(e => e.source !== 'operation')
   }
@@ -486,7 +486,7 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
     return { ...result, seen: state.seen }
   }
   if (desk.id === 'acb-calls' || desk.id === 'acb-tenders') {
-    return { lines: [] as string[], summary: desk.title + ' · VNPT preview', seen: state.seen }
+    return { lines: [] as string[], summary: desk.title + ' · AI preview', seen: state.seen }
   }
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
@@ -521,7 +521,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
   if (!desk.version) throw Error('Wait for the first build to finish.')
   if (workflow) {
     if (lockedRules(desk.session)) checkWorker(workflow)
-    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || n.data.skill === 'apify' || vnptSource(n.data.skill)))
+    if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || n.data.skill === 'apify' || aiSource(n.data.skill)))
       throw Error('Connect the agent’s data source.')
     evaluate(workflow, operationResult(desk, state).lines, desk.bank?.policies)
   }

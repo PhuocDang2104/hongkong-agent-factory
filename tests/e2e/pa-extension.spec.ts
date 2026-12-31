@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync, readFileSync} from 'node:fs'
 import {shot} from './session'
 
-const base=process.env.VNPT_FACTORY_PUBLIC_URL!
+const base=process.env.ATOMS_FACTORY_PUBLIC_URL!
 const studio=base+'/?view=recorder&tool=browser&lang=vi'
 const demo=base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=dispatch&lang=vi'
 const tap=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).click()

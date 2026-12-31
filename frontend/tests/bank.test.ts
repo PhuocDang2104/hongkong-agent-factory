@@ -9,7 +9,7 @@ const date = '2026-12-22'
 function sample(): Bank {
   const amount = 100_000_000
   return {
-    profile: [{ code:'IT-042', name:'An', asOf:date, role:'IT', team:'OPS', platform:'VNPT Cloud' }],
+    profile: [{ code:'IT-042', name:'An', asOf:date, role:'IT', team:'OPS', platform:'Private VPC' }],
     requests: [{ code:'PR-26-001', title:'S3', amount, budget:amount, vendor:'SUP-01', maker:'A',
       checker:'B', revision:2, service:'S3', costCentre:'IT', expense:'OPEX', nda:true, scope:true, dataAccess:true }],
     quotes: ['SUP-01','SUP-02','SUP-03'].map(vendor => ({code:'Q' + vendor, vendor, amount, validTo:date, request:'PR-26-001'})),
@@ -29,7 +29,7 @@ describe('Infrastructure desk controls', () => {
   it('checks recovery, escalation and reconciliation at exact boundaries', () => {
     const b = sample()
     b.services = [60,61,35].map((recovery,i) => ({ code:'S'+i,title:'Service',tier:1,
-      owner:'OPS',recovery,lag:i === 2 ? 16 : 15,platform:'VNPT Cloud' }))
+      owner:'OPS',recovery,lag:i === 2 ? 16 : 15,platform:'Private VPC' }))
     b.incidents = ['outage','outage','degraded'].map((impact,i) =>
       ({ code:'I'+i,service:'S'+i,acknowledged:15+i,impact }))
     b.batches = [0,1].map(i => ({code:'B'+i,amount:100+i,declared:100,rows:1,expectedRows:1,valueDate:date}))

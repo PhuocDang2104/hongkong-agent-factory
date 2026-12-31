@@ -2,7 +2,8 @@ import { systemCopy } from './systemCopy'
 import { observeScene } from './sceneRetention'
 import { fetchAgentOffice } from '@/plugins/office3d/atomix/AgentSource'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
-import { sessionTitle, supplierTitle } from './presets'
+import { deskPresets, sessionTitle, supplierTitle } from './presets'
+import { duties } from './bfsi'
 import type { AgentView } from './agentGuide'
 import { BankGraph } from './BankLibrary'
 import './office-base.css'
@@ -574,8 +575,10 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     returnToDesks(sceneVisible && view === 'library')
     openCanvas(true,id)
   }
-  // The supplier agent has its own controls instead of Run.
-  const tourSample = ops.desks.find(d => d.id !== supplierId)
+  // Desk order is editable. Never present someone's own workflow or a pending review as a demo.
+  const tourSample = tour && data.bank ? deskPresets(duties(data.bank))
+    .map(({ action }) => ops.desks.find(d => d.id === 'acb-' + action))
+    .find(d => d && d.version > 0 && !ops.records[d.id]?.pendingReview) : undefined
   const closeTour = (startTask: boolean) => {
     finishTour()
     setTour(false)
@@ -977,7 +980,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             title={t('Trợ lý cá nhân', 'Personal assistant')}
             onClick={startChat}
           >
-            <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
+            <img src="/ai-tools.svg#symbol" width="36" height="36" alt="" />
             <span>{t('Trợ lý', 'Assistant')}</span>
           </button>}
         </div>

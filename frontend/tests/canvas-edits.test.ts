@@ -89,9 +89,10 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     const out=start.nodes.find(n=>n.data.skill==='output')!
     const gated=apply({graph:start},{op:'add_review',target:out.id}).graph!
     let graph=removeSkill(gated,out.id)
-    expect(graph.nodes.length).toBe(start.nodes.length-1)
+    expect(graph.nodes).toEqual(gated.nodes.filter(n=>n.id!==out.id))
+    expect(graph.nodes.at(-1)?.data.skill).toBe('hitl')
     expect(()=>checkGraph(graph)).toThrow()
-    for(const n of start.nodes)graph=removeSkill(graph,n.id)
+    for(const n of gated.nodes)graph=removeSkill(graph,n.id)
     expect(graph).toEqual({nodes:[],edges:[]})
     expect(addSkill(graph,'filter',undefined,undefined,'first').nodes).toHaveLength(1)
   })

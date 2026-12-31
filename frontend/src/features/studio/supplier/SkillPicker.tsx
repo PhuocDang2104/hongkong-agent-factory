@@ -5,7 +5,6 @@ import { supplierBlocks, supplierLayout } from './flow'
 import { processors, type Config, type NodeId } from './types'
 import { SymbolIcon } from './SymbolIcon'
 
-export const approvalType='application/x-atoms-approval'
 export const toolType='application/x-atoms-tracker-skill'
 export const optionalTools=['mail','extract','summary','gmail','ariba','risk','suppliers','join','filter','sheet','send',...processors] as const
 export type Tool = typeof optionalTools[number]
@@ -23,11 +22,11 @@ export function SkillPicker({config,close,select,blocked}:{
     [t('Khôi phục bước','Restore steps'),config.removed??[]],
     [t('Kiểm soát','Approval'),['hitl']],
     [t('Xử lý dữ liệu','Processing'),[...processors]],
-    ['VNPT AI',['extract','summary']],
+    ['AI tools',['extract','summary']],
     [t('Email','Email'),(['mail','gmail'] as const).filter(k=>!config.removed?.includes(k))],
   ]
   const description = (id:Choice)=>id==='hitl'
-    ?t('Kéo lên một bước để chờ duyệt trước khi đi tiếp.','Drop on a task to require approval before continuing.')
+    ?t('Thêm bước HITL riêng, rồi nối với bước cần duyệt.','Add a separate HITL step, then connect it to the task to review.')
     :blocks[id].detail
   const title=(id:Choice)=>id==='hitl'?'Human-in-the-loop':blocks[id].title
   const norm=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -46,11 +45,11 @@ export function SkillPicker({config,close,select,blocked}:{
             aria-label={title(id)} title={description(id)}
             onPointerEnter={()=>highlight(id)} onFocus={()=>highlight(id)} onBlur={()=>highlight(undefined)} onPointerLeave={()=>highlight(undefined)}
             onClick={()=>select(id)} onDragStart={e=>{
-              e.dataTransfer.setData(id==='hitl'?approvalType:toolType,id)
+              e.dataTransfer.setData(toolType,id)
               e.dataTransfer.effectAllowed='copy'
             }}>
             <span>{id==='hitl'?<UserRoundCheck/>:<SymbolIcon id={id}/>}
-              {id!=='hitl'&&blocks[id].skill&&<img src="/vnpt-ai.svg#symbol" alt=""/>}
+              {id!=='hitl'&&blocks[id].skill&&<img src="/ai-tools.svg#symbol" alt=""/>}
             </span>
             <b>{title(id)}</b>
             {id==='hitl'?<Plus/>:active?<Check/>:<GripVertical/>}
@@ -59,6 +58,6 @@ export function SkillPicker({config,close,select,blocked}:{
       </section>)}
     </div>
     <footer>{blocked?t('Hoàn tất lượt duyệt trước khi sửa.', 'Finish the current review before editing.'):tip?description(tip):
-      t('Bấm để chèn. Kéo vào Canvas và nối từ các cổng tròn.','Click to insert, or drag onto the canvas and connect the ports.')}</footer>
+      t('Bấm hoặc kéo kỹ năng vào canvas. Bạn có thể nối dây sau.','Click or drag a skill onto the canvas. Connect it when you’re ready.')}</footer>
   </aside>
 }

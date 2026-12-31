@@ -4,8 +4,8 @@ import mark from '../../../landing-kit/landing/assets/mark.svg'
 export const symbol = mark
 export const product = 'ATOMS'
 export const fullName = 'Agentic Tool Operations & Manufacturing for Sovereignty'
-export const tagline = 'A Sovereign AI Agents Software Factory for Banking'
-export const eventName = 'VNPT AI Hackathon 2026'
+export const tagline = 'Build AI agents with drag-and-drop skills'
+export const eventName = 'Hong Kong · No-Code Agent Studio'
 
 export function Wordmark() {
   return (

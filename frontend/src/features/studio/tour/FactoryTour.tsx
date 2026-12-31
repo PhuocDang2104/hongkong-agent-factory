@@ -20,7 +20,7 @@ type Props = {
 }
 type Frame = { view: Size; lit?: Box; card: { left: number; top: number } }
 
-const controls = 'button:enabled, textarea, input, a[href]'
+const controls = 'button:enabled, textarea:enabled, input:enabled, a[href]'
 
 export function FactoryTour({ assistant, sample, close }: Props) {
   const { t } = useLanguage()
@@ -121,6 +121,7 @@ export function FactoryTour({ assistant, sample, close }: Props) {
         const node = lit(step.target)
         const stops = [...card.current?.querySelectorAll<HTMLElement>('button') ?? [],
           ...(node?.matches(controls) ? [node] : node?.querySelectorAll<HTMLElement>(controls) ?? [])]
+          .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0)
         const from = stops.indexOf(document.activeElement as HTMLElement)
         event.preventDefault()
         stops.at(event.shiftKey ? (from < 0 ? -1 : from - 1) : (from + 1) % stops.length)?.focus()

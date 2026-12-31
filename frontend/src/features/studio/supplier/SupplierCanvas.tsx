@@ -1,4 +1,5 @@
-import { deleteTrackerNode, hasReview, restoreTrackerNode, setReview } from './flow'
+import { deleteTrackerNode, hasReview, restoreTrackerNode } from './flow'
+import { freePosition, isReview, moveReview, newReview, reviewId, reviewLayout } from './reviewLayout'
 import { defaults } from './types'
 import { useCanvasActions, type CanvasHistory } from '../CanvasActions'
 import { WorkflowGrid } from '../WorkflowLayout'
@@ -12,12 +13,11 @@ import {
   Activity, ArrowUpRight, Check, CirclePlay, FileCheck2, LoaderCircle, MailOpen,
   Maximize, Minus, Plus, RotateCcw, Settings2, Table2, X, Trash2, UserRoundCheck, Power,
 } from 'lucide-react'
-import { approvalType, toolType, optionalTools, type Choice, SkillPicker } from './SkillPicker'
-import { ReviewBoundary, type Boundary } from '../ReviewBoundary'
+import { toolType, optionalTools, type Choice, SkillPicker } from './SkillPicker'
 import { SymbolIcon } from './SymbolIcon'
 import { useLanguage } from '../language'
-import { isProcessor, rowStep, validPath, supplierBlocks, supplierLayout, type Block } from './flow'
-import type { Link, Command, Config, NodeId, NodePositions, ReviewStep, Tracker } from './types'
+import { isProcessor, rowStep, validPath, supplierBlocks, type Block } from './flow'
+import type { CanvasId, Link, Command, Config, NodeId, NodePositions, ReviewId, Tracker } from './types'
 import './SupplierCanvas.css'
 
 type Props = {
@@ -47,17 +47,17 @@ type Props = {
   locked: boolean
 }
 
+type ReviewState = {status:'locked'|'waiting'|'approved'|'declined';label:string}
 type Tile = Node<{
-  id: NodeId; block: Block; stacked: boolean; pill: boolean; pending?:boolean
-  inputs: NodeId[]; output: boolean; done: boolean; current: boolean
+  id: CanvasId; block: Block; stacked: boolean; pill: boolean; pending?:boolean
+  inputs: string[]; output: boolean; done: boolean; current: boolean
   notice: string; order: number; pulse: boolean; open: () => void
-  attach?:()=>void; choosing:boolean; attached:boolean
-  gate?: Boundary
+  review?: ReviewState['status']|'loose'
 }, 'supplier'>
 
 function SupplierTile({ data, dragging }: NodeProps<Tile>) {
   const { id, block, stacked, pill, inputs, output, current, done, notice } = data
-  const accent = {
+  const accent = isReview(id)?'#b46205':{
     ariba: '#0578ca', risk: '#8654e6', suppliers: '#009686', mail: '#2477e7',
     summary:'#0962df', extract: '#107cdf', join: '#01938c', filter: '#3260de', sheet: '#089a60',
     active:'#009077', waiting:'#ce7a1a', byName:'#605ce5', oldest:'#2961d6', top3:'#1272cb', dedupe:'#02906d', gmail: '#dd4735', send: '#2854e9',
@@ -66,23 +66,10 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
     className={'supplier-tile' + (pill ? ' pill' : '') + (current ? ' current' : '') +
       (done ? ' done' : '') + (dragging ? ' dragging' : '') + (data.pulse ? ' pulse' : '')}
     data-node={data.pending?undefined:id} data-pending={data.pending?id:undefined}
-    aria-hidden={data.pending||undefined} data-target={!!data.attach && data.choosing} data-attached={data.attached}
-    onDragOver={e=>{
-      if(!data.attach||!e.dataTransfer.types.includes(approvalType))return
-      e.preventDefault()
-      e.dataTransfer.dropEffect='copy'
-      e.currentTarget.classList.add('drop-hitl')
-    }}
-    onDragLeave={e=>{if(!(e.relatedTarget instanceof Element && e.currentTarget.contains(e.relatedTarget)))e.currentTarget.classList.remove('drop-hitl')}}
-    onDrop={e=>{
-      if(!e.dataTransfer.types.includes(approvalType))return
-      e.preventDefault();e.stopPropagation()
-      e.currentTarget.classList.remove('drop-hitl')
-      if(e.dataTransfer.getData(approvalType)==='hitl')data.attach?.()
-    }}
+    aria-hidden={data.pending||undefined} data-state={data.review}
     style={{ '--tint': accent, '--lag': data.order * 125 + 'ms' } as CSSProperties}
     tabIndex={data.pending?-1:0} role="group"
-    aria-label={[block.title, block.subtitle, notice,data.gate && 'HITL '+data.gate.label].filter(Boolean).join(' · ')}
+    aria-label={[block.title, block.subtitle, notice].filter(Boolean).join(' · ')}
     onKeyDown={event => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -96,16 +83,15 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
         style={stacked ? {left:offset} : {top:offset}}/>
     })}
     <span className="supplier-symbol">
-      <SymbolIcon id={id}/>
-      {block.skill && <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" draggable={false}/>}
+      {isReview(id)?<UserRoundCheck/>:<SymbolIcon id={id}/>}
+      {block.skill && <img src="/ai-tools.svg#symbol" alt="AI tools" draggable={false}/>}
     </span>
     <span className="supplier-caption">
       <strong>{block.title}</strong>
       <small>{block.subtitle}</small>
     </span>
     {done && <span className="supplier-tick"><Check strokeWidth={3}/></span>}
-    {data.gate && <ReviewBoundary gate={data.gate} name={block.title}/>}
-    {notice && <span className="supplier-notice"><SymbolIcon id={id}/>{notice}<ArrowUpRight/></span>}
+    {notice && !isReview(id) && <span className="supplier-notice"><SymbolIcon id={id}/>{notice}<ArrowUpRight/></span>}
     {output && <Handle type="source" position={stacked ? Position.Bottom : Position.Right}/>}
   </div>
 }
@@ -126,7 +112,7 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
   if(!nodes.length)return {x:0,y:0,zoom:1}
   const left = Math.min(...nodes.map(n => n.position.x)) - (stacked ? 34 : 54)
   const right = Math.max(...nodes.map(n => n.position.x + (n.width || 0))) + (stacked ? 34 : 54)
-  const top = Math.min(...nodes.map(n => n.position.y)) - (nodes.some(n=>n.data.gate&&n.data.order===0)?48:18)
+  const top = Math.min(...nodes.map(n => n.position.y)) - 18
   const bottom = Math.max(...nodes.map(n => n.position.y + (n.height || 0))) + (stacked ? 14 : 68)
   const zoom = Math.max(0.15, Math.min(1.24, width / (right - left), height / (bottom - top)))
   return { x: (width - (right + left) * zoom) / 2, y: (height - (bottom + top) * zoom) / 2, zoom }
@@ -140,25 +126,15 @@ export function SupplierCanvas({
   const board = useRef<HTMLDivElement>(null)
   const [api, setApi] = useState<Board>()
   const [size, resize] = useState({ width: 0, height: 0 })
-  const [inspect, select] = useState<NodeId>()
-  const [gateFocus,focusGate]=useState(false)
-  const [drag, move] = useState<{ id: NodeId; position: XYPosition }>()
+  const [inspect, select] = useState<CanvasId>()
+  const [drag, move] = useState<{ id: CanvasId; position: XYPosition }>()
   const [pulse, flash] = useState(false)
   const phase = locked ? state.phase : 'idle'
-  const [choosing,choose]=useState(false)
   const checking=phase==='checkpoint'
   const stopped=phase==='stopped'
   const [wireError,setWireError]=useState('')
   const checks=config.checks??[]
   const blockedEdit=fixed||busy||['checkpoint','review','drafts'].includes(state.phase)
-  const editable=(key:NodeId):key is ReviewStep=>!['sheet','gmail','send'].includes(key)
-  const attach=(step:NodeId,remove=false)=>{
-    if(blockedEdit)return
-    onConfig(setReview(config,step,!remove))
-    select(undefined)
-    focusGate(false)
-    choose(false);closeSkills()
-  }
   const preview = phase === 'preview'
   const review = phase === 'review'
   const drafting = phase === 'drafts'
@@ -171,7 +147,7 @@ export function SupplierCanvas({
   const approvedGate = {status:'approved',label:t('Đã duyệt','Approved')} as const
   const lockedGate = {status:'locked',label:'HITL'} as const
   const waitingGate = {status:'waiting',label:t('Duyệt','Review')} as const
-  const gates:Partial<Record<NodeId,Pick<Boundary,'status'|'label'>>> = {
+  const gates:Partial<Record<NodeId,ReviewState>> = {
     sheet: drafting || complete ? approvedGate : review ? waitingGate : lockedGate,
     gmail: !hasEmail ? lockedGate : pending ? {...waitingGate,label:pending+' '+t('chờ','pending')}
       : accepted ? approvedGate : {status:'declined',label:t('Từ chối','Declined')},
@@ -185,18 +161,53 @@ export function SupplierCanvas({
   for(const step of checks)gates[step]=locked&&state.accepted?.includes(step)?approvedGate:
     locked&&state.holding===step?stopped?{status:'declined',label:t('Đã dừng','Declined')}:waitingGate:lockedGate
   const stacked = size.width < 720 && size.height > size.width * 0.88
-  const { spots, links, standard } = supplierLayout(config, stacked)
+  const { spots, links, standard, paths, loose } = reviewLayout(config, positions, stacked)
   const labels = {...supplierBlocks(config, t), ...overrides}
-  const wired=validPath(config)
+  const wired=validPath(config)&&!loose.length
   const missing=config.removed?.[0]
-  const pathHint=missing?t('Thiếu bước ','Missing step · ')+labels[missing].title:t('Nối đủ các bước trước khi chạy.','Connect all steps before preview.')
+  const pathHint=missing?t('Thiếu bước ','Missing step · ')+labels[missing].title
+    :loose.length?t('Chọn HITL để nối với bước cần duyệt.','Select HITL to connect it to a task.')
+    :t('Nối đủ các bước trước khi chạy.','Connect all steps before preview.')
   const storeWires=(wires:Link[])=>{
     if(blockedEdit)return
     setWireError('')
     onConfig({...config,wires})
   }
-  const connect=(source:NodeId,target:NodeId,old?:string)=>{
+  const changeReview=(id:ReviewId,to:NodeId|'loose'|'remove')=>{
     if(blockedEdit)return
+    const spot=spots.find(s=>s.id===id)
+    const next=spot&&moveReview(config,positions,spot,to)
+    if(!next){
+      setWireError(t('Hãy chọn một bước chưa có HITL.','Choose a step without an existing review.'))
+      return
+    }
+    onConfig(next.config,next.positions)
+    select(undefined)
+    setWireError('')
+  }
+  const connect=(start:CanvasId,end:CanvasId,old?:string)=>{
+    if(blockedEdit||start===end)return
+    const outgoing=spots.find(s=>s.id===start)
+    const incoming=spots.find(s=>s.id===end)
+    if(!outgoing||!incoming)return
+    // Drag from a task to an unconnected approval, or from the approval
+    // to the next step when its predecessor is unambiguous.
+    if(isReview(end)&&!incoming.step&&!isReview(start))return changeReview(end,start)
+    if(isReview(start)&&!outgoing.step&&!isReview(end)){
+      const parents=links.filter(([,b])=>b===end)
+      if(end==='send')return changeReview(start,'send')
+      if(parents.length===1)return changeReview(start,parents[0][0])
+      select(start)
+      return
+    }
+    const source=isReview(start)?outgoing.step:start
+    const target=isReview(end)?incoming.step:end
+    if(!source||!target||source===target)return
+    if(isReview(end)&&target!=='send')return changeReview(end,source)
+    if(isReview(start)&&source==='send')return
+    // Reconnect only a real workflow link. The review remains a mandatory
+    // stop until explicitly moved, detached or removed.
+    if(old&&paths.find(p=>p.id===old)?.review)return
     const possible=standard.some(([a,b])=>a===source&&b===target)
       || ((rowStep(source)||source==='join')&&(rowStep(target)||target==='sheet'))
     const keep=links.filter(([a,b])=>a+'-'+b!==old)
@@ -218,23 +229,27 @@ export function SupplierCanvas({
     }
     storeWires([...wire,[source,target]])
   }
-  const pick=(id:Choice,at?:XYPosition,edge?:string)=>{
+  const pick=(id:Choice,at?:XYPosition)=>{
     if(blockedEdit)return
     closeSkills();select(undefined);setWireError('')
-    if(id==='hitl'){choose(true);return}
+    const point=at&&!stacked?{x:at.x-39,y:at.y-39}:undefined
+    if(id==='hitl'){
+      const key=newReview(positions)
+      if(!key)return setWireError(t('Nối các bước HITL hiện có trước.','Connect existing HITL steps first.'))
+      onPositions({...positions,[key]:freePosition(spots,point)})
+      return
+    }
     if(spots.some(s=>s.id===id))return
     let next:Config
     const restore=config.removed?.find(key=>key===id)
     if(restore)next=restoreTrackerNode(config,restore)
-    else if(isProcessor(id)){
-      const tools=[...(config.tools??[]),id]
-      const insert=links.find(([a,b])=>edge ? a+'-'+b===edge&&(rowStep(a)||a==='join') : !at&&b==='sheet')
-      const wires=insert?[...links.filter(l=>l!==insert),[insert[0],id] as Link,[id,insert[1]] as Link]:links
-      next={...config,tools,wires}
-    }else if(id==='summary') next={...config,mail:true,mailSummary:true}
+    else if(isProcessor(id))next={...config,tools:[...(config.tools??[]),id]}
+    else if(id==='summary')next={...config,mail:true,mailSummary:true}
     else if(id==='mail'||id==='gmail'||id==='extract')next={...config,[id]:true}
     else return
-    onConfig(next,at&&!edge&&!stacked?{...positions,[id]:{x:at.x-39,y:at.y-39}}:undefined)
+    // Only Restore may reinstate wires. New tools start with no connections.
+    if(!restore)next={...next,wires:[...links]}
+    onConfig(next,point||!restore?{...positions,[id]:freePosition(spots,point)}:undefined)
   }
   const reached = (id: NodeId) => {
     if(checking||stopped)return spots.findIndex(s=>s.id===id)<=spots.findIndex(s=>s.id===state.holding)
@@ -277,51 +292,63 @@ export function SupplierCanvas({
   const open = (id: NodeId) => {
     if (busy) return
     setWireError('')
-    focusGate(false)
-    if(choosing)return attach(id)
-    if(checking&&state.holding===id)return onTask()
     select(undefined)
     if (hasSheet && id === 'sheet') onSheet()
     else if (hasEmail && (id === 'gmail' || id === 'send')) onGmail()
     else if(fixed)select(id)
   }
 
-  const nodes: Tile[] = spots.map(({ id, order, position, output, pill }) => {
+  const reviewName=(id:NodeId)=> (id==='send'?t('Trước khi ','Before '):t('Sau ','After '))+labels[id].title
+  const nodes: Tile[] = spots.map(({ id, step, order, position, output, pill, inputs }) => {
+    const measured={width:pill?212:stacked?54:78,height:stacked?54:78}
+    const common={
+      id, type:'supplier' as const, position:drag?.id===id?drag.position:position,
+      ...measured, measured,
+    }
+    if(isReview(id)){
+      const gate=step&&gates[step]
+      const current=gate?.status==='waiting'
+      const subtitle=!step?(stacked?t('Chạm để nối','Tap to connect'):t('Chưa kết nối','Not connected'))
+        :gate&&gate.status!=='locked'?gate.label:labels[step].title
+      const detail=step?reviewName(step):t('Nối vào bước bạn muốn kiểm tra.','Connect this step to the task you want to review.')
+      return {...common,zIndex:current?3:1,data:{
+        id,block:{title:'HITL',subtitle,detail},stacked,pill,inputs,output,order,notice:'',
+        pending:!!step&&staging?.pending.includes(step),review:gate?.status??'loose',
+        current,done:gate?.status==='approved',pulse:pulse&&current,
+        open:()=>{
+          if(busy)return
+          if(step&&checking&&state.holding===step)return onTask()
+          if(step==='sheet'&&hasSheet)return onSheet()
+          if((step==='gmail'||step==='send')&&hasEmail)return onGmail()
+          setWireError('')
+          select(id)
+        },
+      }}
+    }
     const current = (id === 'sheet' && (preview || review)) || (drafting && (
       (id === 'gmail' && !sendOnly && pending > 0) || (id === 'send' && (approved > 0 || sendOnly&&pending>0))
     ))
     const notice = !current ? '' : id === 'sheet' ? t('Mở bảng', 'Open sheet')
       : id === 'send' && approved > 0 ? t('Đã duyệt', 'Approved') + ' · ' + approved
       : t('Nháp', 'Drafts') + ' · ' + pending
-    // These tiles have fixed dimensions. Preserve React Flow's measured handle
-    // bounds when run status changes without a resize or all edges disappear.
-    const gate=gates[id]
-    const measured={width:pill?212:stacked?54:78,height:stacked?54:78}
-    const home=position
-    return {
-      id, type: 'supplier', position: drag?.id === id ? drag.position : (!stacked && positions[id]) || home,
-      ...measured, measured,
-      zIndex: current ? 3 : 1,
-      data: {
-        id, block: labels[id], stacked, pill, pending:staging?.pending.includes(id), inputs:standard.filter(link=>link[1]===id).map(link=>link[0]),
-        output, current, done: !current && completed(id), notice, order,
-        attach:!blockedEdit ? ()=>attach(id) : undefined, choosing, attached:!!gates[id],
-        gate:gate?{...gate,open:()=>open(id),disabled:busy,blocked:!locked,
-          decide:checking&&id===state.holding&&editable(id)?allow=>onCommand({action:allow?'accept_step':'decline_step',step:id}):undefined
-        }:undefined,pulse: pulse && reached(id), open: () => open(id),
-      },
-    }
+    return {...common,zIndex:current?3:1,data:{
+      id,block:labels[id],stacked,pill,pending:staging?.pending.includes(id),inputs,
+      output,current,done:!current&&completed(id),notice,order,pulse:pulse&&reached(id),open:()=>open(id),
+    }}
   })
-  const shownLinks=staging?links.filter(([a,b])=>!staging.pending.includes(a)&&!staging.pending.includes(b)
-    &&!(staging.unlinked?.[0]===a&&staging.unlinked?.[1]===b)):links
-  const edges: Edge[] = shownLinks.map(([source, target]) => {
-    const order = spots.find(spot => spot.id === target)!.order
-    const lit = reached(target)
-    const blocked = source==='gmail' ? !hasEmail || (!sendOnly&&!approved&&!sent) : !!gates[source] && gates[source]?.status!=='approved'
-    const stroke = blocked && gates[source]?.status==='waiting' ? '#cb8518' : lit ? '#537cfa' : '#97aac5'
+  const visible=new Set(nodes.filter(n=>!n.data.pending).map(n=>n.id))
+  const edges: Edge[] = paths.filter(p=>visible.has(p.source)&&visible.has(p.target) &&
+    !(p.link&&staging?.unlinked?.[0]===p.link[0]&&staging.unlinked[1]===p.link[1])).map(path=>{
+    const {id,source,target,handle,link,review:step}=path
+    const task=link?.[1]??step!
+    const order=spots.find(spot=>spot.id===target)!.order
+    const lit=reached(task)
+    const gate=isReview(source)?gates[spots.find(s=>s.id===source)!.step!]:undefined
+    const blocked=gate?gate.status!=='approved':source==='gmail'&&!hasEmail
+    const stroke=blocked&&gate?.status==='waiting'?'#cb8518':lit?'#537cfa':'#97aac5'
     return {
-      id: source + '-' + target, source, target, targetHandle:target==='join'?source:standard.find(([,b])=>b===target)?.[0], type: 'supplier', selectable: false,
-      className: reading && !['gmail','send'].includes(target) ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
+      id,source,target,targetHandle:handle,type:'supplier',selectable:false,reconnectable:!blockedEdit&&!!link,
+      className: reading && !['gmail','send'].includes(task) ? 'supplier-working' : lit && pulse ? 'supplier-trail' : '',
       style: { stroke, strokeWidth: 1.9, strokeDasharray:blocked?'5 5':undefined, animationDelay: (order - 1) * 125 + 'ms' },
       markerEnd: { type: MarkerType.ArrowClosed, markerUnits:'userSpaceOnUse', width: 21, height: 21, color: stroke },
     }
@@ -354,24 +381,30 @@ export function SupplierCanvas({
   const status = stopped ? t('Đã từ chối','Declined') : checking ? t('Chờ bạn duyệt','Awaiting approval') : busy ? t('Đang xử lý', 'Working') : complete ? t('Hoàn tất', 'Complete')
     : drafting ? t('Chờ xử lý thư', 'Drafts ready') : review ? t('Chờ kiểm tra', 'Review required')
     : preview ? t('Đã chạy thử', 'Preview ready') : t('Bản nháp', 'Draft')
-  const info = inspect && spots.some(s => s.id === inspect) ? labels[inspect] : undefined
+  const chosen=nodes.find(n=>n.id===inspect)
+  const info=chosen?.data.block
+  const chosenGate=inspect&&isReview(inspect)?spots.find(s=>s.id===inspect):undefined
   const optional = inspect==='send'?'gmail':inspect==='summary'?'mailSummary':
     inspect==='mail'||inspect==='extract'||inspect==='gmail'?inspect:undefined
   const canDisable=optional&&!(optional==='gmail'&&config.removed?.some(k=>k==='gmail'||k==='send')
     || (optional==='mail'||optional==='mailSummary')&&config.removed?.includes('mail'))
   const removeNode=()=>{
     if(!inspect||blockedEdit)return
+    if(isReview(inspect))return changeReview(inspect,'remove')
     const layout={...positions}
     delete layout[inspect]
-    onConfig(deleteTrackerNode(config,inspect),layout)
+    const gate=spots.find(s=>s.step===inspect)
+    const detached=gate&&moveReview(config,layout,gate,'loose')
+    onConfig(deleteTrackerNode(detached?.config??config,inspect),detached?.positions??layout)
     select(undefined)
   }
-  const clear=()=>{select(undefined);choose(false);focusGate(false);setWireError('');closeSkills()}
-  const pickedEdge=edges.some(edge=>edge.id===wireError)
-  const chosenGate=!!inspect&&gateFocus&&hasReview(config,inspect)
-  const remove=blockedEdit||skills?undefined:pickedEdge?
-    ()=>storeWires(links.filter(([a,b])=>a+'-'+b!==wireError)):
-    inspect&&chosenGate?()=>attach(inspect,true):inspect?removeNode:undefined
+  const clear=()=>{select(undefined);setWireError('');closeSkills()}
+  const pickedEdge=paths.find(edge=>edge.id===wireError)
+  const disconnect=()=>{
+    if(pickedEdge?.review)return changeReview(reviewId(pickedEdge.review),'loose')
+    if(pickedEdge?.link)storeWires(links.filter(([a,b])=>a+'-'+b!==wireError))
+  }
+  const remove=blockedEdit||skills?undefined:pickedEdge?disconnect:inspect?removeNode:undefined
   const context=useCanvasActions(board,{
     ...history,fit,clear,remove,add:blockedEdit?undefined:addSkill,
     restore:blockedEdit?undefined:()=>onConfig(defaults,{}),
@@ -382,13 +415,13 @@ export function SupplierCanvas({
   return <div className="supplier-canvas" data-phase={phase} data-stacked={stacked} data-skills={skills}
     onDragOver={e=>{if(e.dataTransfer.types.includes(toolType)){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
     onDrop={e=>{
-      const id=optionalTools.find(k=>k===e.dataTransfer.getData(toolType))
+      const value=e.dataTransfer.getData(toolType)
+      const id=value==='hitl'?value:optionalTools.find(k=>k===value)
       if(!id||!api)return
       e.preventDefault()
-      const edge=(e.target as Element).closest('.react-flow__edge')?.getAttribute('data-testid')?.replace('rf__edge-','')
-      pick(id,api.screenToFlowPosition({x:e.clientX,y:e.clientY}),edge)
+      pick(id,api.screenToFlowPosition({x:e.clientX,y:e.clientY}))
     }}
-    onKeyDown={e => { if (e.key === 'Escape') {select(undefined);choose(false);closeSkills()} }}>
+    onKeyDown={e=>{if(e.key==='Escape')clear()}}>
     <div className="supplier-board" ref={board}>
       {size.width>0&&size.height>0&&<ReactFlow<Tile, Edge>
         key={(stacked ? 'vertical' : 'horizontal')+structure}
@@ -396,17 +429,16 @@ export function SupplierCanvas({
         minZoom={0.15} maxZoom={2.5} defaultViewport={viewport}
         nodesConnectable={!blockedEdit} nodesFocusable={false} edgesFocusable={!blockedEdit}
         edgesReconnectable={!blockedEdit}
-        onConnect={({source,target})=>connect(source as NodeId,target as NodeId)}
-        onReconnect={(old,{source,target})=>connect(source as NodeId,target as NodeId,old.id)}
+        onConnect={({source,target})=>connect(source as CanvasId,target as CanvasId)}
+        onReconnect={(old,{source,target})=>connect(source as CanvasId,target as CanvasId,old.id)}
         // Without a click handler React Flow marks unselectable edges pointer-inactive.
-        onEdgeClick={clear}
+        onEdgeClick={(_,edge)=>{clear();if(!blockedEdit)setWireError(edge.id)}}
         onEdgeContextMenu={(event,edge)=>{event.preventDefault();clear();if(!blockedEdit)setWireError(edge.id)}}
         nodesDraggable={!blockedEdit && !stacked} elementsSelectable={false}
         onNodeClick={(_, node) => node.data.open()}
         onNodeContextMenu={(event,node)=>{
           event.preventDefault()
           clear()
-          focusGate(!!(event.target as Element).closest('.task-approval'))
           select(node.data.id)
         }}
         deleteKeyCode={null} zoomOnDoubleClick={false}
@@ -425,37 +457,50 @@ export function SupplierCanvas({
       {context.popup}
     </div>
     <div className="supplier-stage-info" role="status">
-      <span/>{status}<small>·</small>{spots.length-(staging?.pending.length??0)} {t('bước', 'nodes')}
+      <span/>{status}<small>·</small>{visible.size} {t('bước', 'nodes')}
     </div>
     {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} select={pick}/>}
-    {(!wired||wireError)&&<div className="wire-warning" role="status">
+    {(wireError||!wired&&(!stacked||!loose.length||missing))&&!skills&&!info&&<div className="wire-warning" role="status">
       {pickedEdge?
-        <button onClick={()=>storeWires(links.filter(([a,b])=>a+'-'+b!==wireError))}>{t('Gỡ kết nối','Disconnect')}</button>
+        <button disabled={blockedEdit} onClick={disconnect}>{t('Gỡ kết nối','Disconnect')}</button>
         :<span>{wireError||pathHint}</span>}
-      {!wired&&(missing?<button disabled={blockedEdit} onClick={()=>pick(missing)}>{t('Khôi phục','Restore')}</button>
+      {!wired&&(missing||!loose.length)&&(missing?<button disabled={blockedEdit} onClick={()=>pick(missing)}>{t('Khôi phục','Restore')}</button>
         :<button onClick={()=>storeWires(standard)}>{t('Nối lại','Auto-connect')}</button>)}
       {wireError&&<button aria-label={t('Đóng','Dismiss')} onClick={()=>setWireError('')}><X size={15}/></button>}
     </div>}
-    {choosing && !skills && <button className="pick-target" onClick={()=>choose(false)}>
-      {t('Chọn bước cần duyệt', 'Select a task for approval')} <X/></button>}
     {!skills && info && inspect && <aside className="supplier-inspector" data-focus={chosenGate?'gate':'node'} aria-label={info.title}>
       <div className="supplier-inspector-title">
-        <SymbolIcon id={inspect}/><strong>{info.title}</strong>
+        {isReview(inspect)?<UserRoundCheck/>:<SymbolIcon id={inspect}/>}<strong>{info.title}</strong>
         <button aria-label={t('Đóng', 'Close')} onClick={() => select(undefined)}><X/></button>
       </div>
       <p>{info.detail}</p>
       {info.skill && <div className="supplier-inspector-skill">
-        <img src="/vnpt-ai.svg#symbol" alt="VNPT AI"/>
-        <span>VNPT {info.skill}{hasSheet && state.provider && <small>{state.provider}</small>}</span>
+        <img src="/ai-tools.svg#symbol" alt="AI tools"/>
+        <span>AI {info.skill}{hasSheet && state.provider && <small>{state.provider}</small>}</span>
       </div>}
-      {!fixed&&<div className="supplier-inspector-actions">
-        <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
-        <button className="sd-hitl-toggle" disabled={blockedEdit} onClick={()=>attach(inspect,hasReview(config,inspect))}>
-          <UserRoundCheck/>{hasReview(config,inspect)?t('Bỏ HITL','Remove HITL'):'+ HITL'}</button>
-      </div>}
+      {!fixed&&chosenGate&&isReview(inspect)&&<>
+        <label className="tracker-review-target">
+          {t('Vị trí duyệt','Review point')}
+          <select disabled={blockedEdit} value={chosenGate.step??''}
+            onChange={event=>changeReview(inspect,event.target.value as NodeId)}>
+            <option disabled value="">{t('Chọn bước để nối','Choose a step to connect')}</option>
+            {spots.map(({id})=>!isReview(id)&&(!hasReview(config,id)||id===chosenGate.step)&&
+              <option key={id} value={id}>{reviewName(id)}</option>)}
+          </select>
+        </label>
+        <div className="supplier-inspector-actions sd-node-controls">
+          {chosenGate.step&&<button disabled={blockedEdit} onClick={()=>changeReview(inspect,'loose')}>{t('Ngắt kết nối','Disconnect')}</button>}
+          <button className="sd-delete-node" disabled={blockedEdit} onClick={removeNode}>
+            <Trash2/>{t('Xóa HITL','Remove HITL')}<kbd>Del</kbd>
+          </button>
+        </div>
+      </>}
       {!fixed&&!chosenGate&&<>
+        <div className="supplier-inspector-actions">
+          <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
+        </div>
         {canDisable&&optional==='gmail'&&<small>{t('Tắt cả nhánh thư hoặc xóa riêng bước này.','Disable both email steps or delete only this step.')}</small>}
-        {canDisable&&optional==='mail'&&config.mailSummary!==false&&<small>{t('Tắt cả VNPT Tóm tắt hoặc xóa riêng bước này.','Disable with VNPT Summary or delete only this step.')}</small>}
+        {canDisable&&optional==='mail'&&config.mailSummary!==false&&<small>{t('Tắt cả AI Tóm tắt hoặc xóa riêng bước này.','Disable with AI Summary or delete only this step.')}</small>}
         <div className="supplier-inspector-actions sd-node-controls">
           {canDisable&&<button disabled={blockedEdit} onClick={()=>{onConfig({...config,[optional]:false});select(undefined)}}><Power/>{t('Tắt bước','Disable step')}</button>}
           <button className="sd-delete-node" disabled={blockedEdit} onClick={()=>removeNode()}>
@@ -468,7 +513,8 @@ export function SupplierCanvas({
       <button aria-label={t('Thu nhỏ', 'Zoom out')} onClick={() => void api?.zoomOut()}><Minus/></button>
       <button aria-label={t('Phóng to', 'Zoom in')} onClick={() => void api?.zoomIn()}><Plus/></button>
       <button aria-label={fitLabel} title={fitLabel} onClick={fit}><Maximize/></button>
-      {moved && !stacked && <button disabled={blockedEdit} aria-label={reset} title={reset} onClick={() => onPositions({})}><RotateCcw/></button>}
+      {moved && !stacked && <button disabled={blockedEdit} aria-label={reset} title={reset}
+        onClick={() => onPositions(Object.fromEntries(loose.map(id=>[id,positions[id]])))}><RotateCcw/></button>}
     </div>
     <div className="supplier-actions">
       {complete && !fixed && <button className="supplier-replay" disabled={busy}

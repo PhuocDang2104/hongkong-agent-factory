@@ -34,7 +34,7 @@ if [[ "$1" == atomix-ship ]]; then
    [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
    old="atomix-web-${previous:0:12}"
  fi
- getent ahostsv4 "$site" | awk '$2=="STREAM" {print $1}' | grep -Fxq "$(awk '{print $3}' <<<"$SSH_CONNECTION")" || { echo "DNS differs from VNPT endpoint"; exit 1; }
+ getent ahostsv4 "$site" | awk '$2=="STREAM" {print $1}' | grep -Fxq "$(awk '{print $3}' <<<"$SSH_CONNECTION")" || { echo "DNS differs from AI endpoint"; exit 1; }
  start_studio
  web=$(compose ps -q web)
  test "$(docker inspect "$web" -f '{{.Image}}')" = "$(docker image inspect "$STUDIO_WEB" -f '{{.Id}}')"

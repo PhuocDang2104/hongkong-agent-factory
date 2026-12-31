@@ -31,6 +31,7 @@ export class VoiceLink {
   private item=''
   private generating=false
   private duplex=false
+  private frames=false
   private quiet?:number
   private notify:(event:VoiceEvent)=>void
 
@@ -57,13 +58,13 @@ export class VoiceLink {
   }
 
   image(frame:Sample){
-    if(!this.duplex||this.phase==='finishing'||this.socket?.readyState!==WebSocket.OPEN||
+    if(!this.frames||this.phase==='finishing'||this.socket?.readyState!==WebSocket.OPEN||
       this.socket.bufferedAmount>24000)return false
     this.send(frame)
     return true
   }
 
-  async start(locale:string,source:string,surface?:Surface){
+  async start(locale:string,source:string,surface?:Surface,purpose:'recorder'|'query'='recorder'){
     const {signal}=this.task
     try {
       this.device=new LiveAudio()
@@ -72,7 +73,7 @@ export class VoiceLink {
       this.status('connecting')
       this.limit(16000)
       const {ticket}=await request<{ticket:string}>('learn/voice-ticket',{
-        locale,source,consent:true,...(surface?{screen:true,surface}:{}),
+        locale,source,consent:true,...(purpose==='query'?{purpose}:{}),...(surface?{screen:true,surface}:{}),
       },signal)
       if(signal.aborted)return
       const url=new URL('/api/pa/learn/realtime',location.href)
@@ -121,7 +122,8 @@ export class VoiceLink {
         break
       case 'observation':case 'vision_error':this.notify(event);break
       case 'ready':
-        this.duplex=!!event.observer
+        this.frames=!!event.observer
+        this.duplex=this.frames&&!event.model.startsWith('qwen')
         this.limit(125000)
         this.status('listening')
         device.listen(pcm=>this.send(pcm))

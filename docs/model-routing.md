@@ -1,24 +1,25 @@
-# ATOMS · Phân bổ model cho Enterprise
+# Model routing
 
-Cấu hình nằm trong [model_config.py](../backend/src/factory/sovereign/model_config.py). Chỉ gateway trên mạng riêng giữ khóa. Mở Enterprise → Learn, bật **Use OpenAI**. Chọn một tác vụ mẫu hoặc nhập mã quy định. Các chế độ offline và cấm LLM vẫn giữ luồng cục bộ.
+Pip and the Agentic Factory share a server-side model gateway. The graph owns access to evidence, skill versions, validation and action approvals. The operator chooses providers through mounted credentials. A model response cannot change these permissions.
 
-| Chức năng | Model | Đầu vào và đầu ra |
+| Task | Preferred route | Selection when the preferred key is absent |
 | --- | --- | --- |
-| Intent Classification | GPT-6 Luna | Chỉ số từ khóa đã biết → một trong bốn tác vụ hoặc REVIEW |
-| Personal Assistant | GPT-6 Luna | Tác vụ đã phân loại → giải thích bằng tiếng Việt |
-| Product & Business | GPT-6.2 Sol | Mục tiêu mẫu → mục tiêu persona |
-| Solution Architecture và Decision Model | GPT-6.2 Sol | CONFIRM → đề xuất kiến trúc, giải thích lựa chọn chiến lược |
-| Software Engineering và Complex Code | GPT-6.2 Sol | PROPOSE → hướng dẫn triển khai và hàm Python minh họa |
-| Quality & Risk | GPT-6.2 Sol | TEST → rủi ro và ca kiểm thử đề xuất |
-| Document Understanding | GPT-6.1 Terra | Read PDF → đọc PDF quy định tổng hợp do máy chủ tạo theo mã đã kiểm quyền |
-| Embedding | text-embedding-3-large | So độ tương đồng của chủ đề và tối đa tám chính sách trong cùng lần gọi |
-| GraphRAG Answer Generation | GPT-6.2 Sol | Tóm tắt quy định trong tối đa ba nguồn đã xếp hạng |
-| Runtime Agent | GPT-6 Luna | Explain counts with Luna → diễn giải số dòng và số bản nháp của lần chạy thủ công |
+| Pip reasoning, planning, coding and review | Kimi K3.1 Pro (`kimi-k3.1-pro`) | The Factory prefers DeepSeek V4 Pro, then Qwen Plus. Pip prefers Qwen Plus, then DeepSeek Flash. |
+| Intent classification and runtime text | Qwen Plus (`qwen-plus`) | DeepSeek Flash, then Kimi for a Kimi-only installation. |
+| Live demonstrations | Qwen Omni Flash (`qwen3.5-omni-flash-realtime`) | Existing recorder connection where enabled. |
+| Voice Query | Qwen realtime ASR → Pip → Qwen TTS Flash (`qwen3-tts-flash-realtime`) | Browser speech on supported public clients. |
+| Recorded speech | Qwen ASR (`qwen3-asr-flash`) | Existing recorder transcription where enabled. |
+| Selected screen frames and scans | `qwen3-vl-plus` and `qwen3.5-ocr` | Use only configured vision services. The private recognition gateway requires explicit approval. |
+| Embedding profile | `text-embedding-v4` | Existing embedding profile. Never mix vector spaces in one index. |
 
-## Phạm vi
+Only the initial configuration selects providers. Empty Kimi, Qwen and DeepSeek slots preserve the compatibility routes. A failed call never replays a user’s input with another provider. Settings reports the selected models and the presence of credentials without exposing key values.
 
-- Thử **Ask Luna** với “Theo dõi hợp đồng procurement”. Thử **Read PDF** và **GraphRAG** với MS-01 hoặc TM-13. Xem định danh model và nguồn trong phần chi tiết. API riêng dùng POST `/api/v1/assist` với `live: true`, `query` và `action` là `personal_assistant`, `document` hoặc `graphrag`.
-- Query gốc và tệp người dùng không đi qua gateway. Danh sách mã, chỉ số từ khóa và số đếm được kiểm tra tại máy chủ. Câu trả lời chỉ phản ánh ngữ cảnh mẫu. Luna và Terra là phương án tạm thời khi chưa cấu hình SmartBot và OCR. Không chuyển tài liệu khách hàng sang OpenAI khi có lỗi VNPT.
-- Truy xuất GraphRAG lọc quyền trước, sau đó dùng embedding OpenAI để xếp hạng lại quy định diễn tập. Kho pgvector cục bộ 256 chiều vẫn dùng cho tìm kiếm và offline. Hai không gian vector độc lập.
-- Sol hỗ trợ giải thích và tạo bản nháp. Mã minh họa chỉ hiển thị dưới dạng văn bản. Compiler, Decision Model theo quy tắc, sandbox, quyền và duyệt của người vận hành tiếp tục quyết định phát hành. Cặp thiết kế và quyết định dùng chung một lần gọi, tương tự cặp triển khai và mã.
-- Tóm tắt runtime là tùy chọn riêng cho bàn khởi chạy. Lịch tự động và các bàn nhận bàn giao không gọi model. Giao diện công khai và console kế thừa giữ cơ chế tách mạng hiện hành.
+## Live and Query
+
+A demonstration streams mono PCM at 24 kHz to the server relay. The employee must opt in to screen sharing separately. Live can ask for clarification and suggest a valid operator for the current revision. The user reviews the change. Voice Query accepts just the final transcript from Omni. Pip handles that request once, and speech synthesis reads the answer when enabled. The private workspace keeps browser voice disabled.
+
+## Model boundaries
+
+The [task profiles](../backend/src/factory/sovereign/model_config.py) and [gateway](../backend/src/factory/adapters/models/model_api.py) keep model selection on the server. Kimi tool turns retain the provider message only for the next model request. Studio receives the answer or a validated proposal. Preview, release and individual action approvals remain separate.
+
+See [provider setup](model-providers.md), [voice transport](../backend/src/factory/adapters/models/qwen_live.py) and [contract tests](../backend/tests/contract/test_hong_kong_models.py). Previous benchmarks describe the models used for those runs.

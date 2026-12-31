@@ -5,14 +5,14 @@
 | Thời gian | Thao tác | Điểm cần nói rõ |
 | --- | --- | --- |
 | 0–15 giây | Mở Sovereignty | Ngân hàng quyết định nơi đặt dữ liệu, hạ tầng, mô hình và quyền quản lý công cụ. |
-| 15–35 giây | Mở Skills/Tools, mở VNPT → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
+| 15–35 giây | Mở Skills/Tools, mở AI → Ingest → Create skill set, thêm Reply rồi lưu và mở lại bộ | Mỗi bước có đầu vào và đầu ra riêng. Bộ đã lưu dùng lại được trong Query. |
 | 35–55 giây | Chọn **Use in Query**, nhập `Build a support ticket tracker` | Trong lúc dựng, xem tiến độ theo nhóm. Trợ lý chính giữ lịch sử cá nhân riêng. |
 | 55–80 giây | Đóng Query, chọn nút Reply, xem kênh và sửa nội dung, chạy **Test workflow** | Kiểm tra kết quả từng bước. Bản thử dừng ở nháp, không gửi tin ra ngoài. |
 | 80–90 giây | Mở **Archive → Activity** | Đối chiếu đúng phiên và phiên bản. Giới thiệu lựa chọn VPC nội bộ hoặc gói cài tại chỗ. |
 
 ## Các kịch bản mở rộng
 
-Mở VNPT Tower trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
+Mở ATOMS Tower trước khi bắt đầu. Dùng **Home** trong khung 3D để trở lại góc toàn cảnh. Nếu máy trình chiếu yếu, chọn **Settings → Reduce motion** và **Standard**.
 
 ## Industry Radar · Mở workflow từ bàn 01
 
@@ -26,7 +26,7 @@ Mở VNPT Tower trước khi bắt đầu. Dùng **Home** trong khung 3D để t
 
 | Thời gian | Thao tác | Điểm cần quan sát |
 | --- | --- | --- |
-| 0–15 giây | Bấm logo **ATOMS** | Toàn cảnh tòa nhà VNPT. |
+| 0–15 giây | Bấm logo **ATOMS** | Toàn cảnh tòa nhà AI. |
 | 15–30 giây | Bấm **Go to Agents List** | Mặc định là thẻ 2D. Bấm **⋮** để chuyển giữa Canvas, Table và Graph. |
 | 30–50 giây | Chuyển sang **3D** rồi chọn một bàn | Workflow mở với khung chat đóng. Bấm **Workflow Assistant**, chọn **Explain this agent** để xem đầu vào và đầu ra. |
 | 50–70 giây | Chọn **Archive** rồi chọn một phòng ban và một worker | Năm agent phòng ban, mỗi worker biểu thị một đầu việc. Xem hồ sơ chỉ đọc và lịch sử trong **Workers** và **Activity**. |
@@ -36,15 +36,15 @@ Mở VNPT Tower trước khi bắt đầu. Dùng **Home** trong khung 3D để t
 
 - Trong **Agentic Factory**, chọn một nhân sự và xem đầu vào, vai trò, đầu ra ở khung bên. Bấm logo ATOMS để trở lại toàn cảnh.
 - Trong **Skills/Tools**, bấm **Create skill set**, chọn **Deduplicate** và **Limit**, đặt tên bộ kỹ năng và bấm **Save set**. Mở lại bộ vừa lưu, bấm **Use in Query** và kiểm tra lại trong **Skills**.
-- Nhập một mục tiêu vào ô Query và giữ nguyên bản nháp. Chọn biểu tượng VNPT AI ở góc dưới bên phải, nhập “Lập kế hoạch 15 phút tập thuyết trình”. Đóng trợ lý, kiểm tra bản nháp Query rồi mở lại trợ lý bằng biểu tượng nổi để cho thấy lịch sử riêng. Các câu trả lời minh họa dùng quy tắc chạy trong trình duyệt.
+- Nhập một mục tiêu vào ô Query và giữ nguyên bản nháp. Chọn biểu tượng AI tools ở góc dưới bên phải, nhập “Lập kế hoạch 15 phút tập thuyết trình”. Đóng trợ lý, kiểm tra bản nháp Query rồi mở lại trợ lý bằng biểu tượng nổi để cho thấy lịch sử riêng. Các câu trả lời minh họa dùng quy tắc chạy trong trình duyệt.
 
-## Dịch vụ VNPT AI
+## Dịch vụ AI tools
 
-Mở **Skills/Tools → VNPT** để trình bày đầu vào và đầu ra của từng kỹ năng. Bản công khai dùng dữ liệu mẫu. Xem [hướng dẫn gateway riêng](vnpt-ai.md) về điều kiện tích hợp dịch vụ.
+Mở **Skills/Tools → AI** để trình bày đầu vào và đầu ra của từng kỹ năng. Bản công khai dùng dữ liệu mẫu. Xem [hướng dẫn gateway riêng](model-providers.md) về điều kiện tích hợp dịch vụ.
 
-## Kịch bản riêng cho Trade Finance trên VNPT
+## Kịch bản riêng cho Trade Finance trên AI
 
-Chỉ dành cho QA riêng trên VNPT. Dùng dữ liệu giả và hai phiên trình duyệt tách cookie.
+Chỉ dành cho QA riêng trên AI. Dùng dữ liệu giả và hai phiên trình duyệt tách cookie.
 
 1. 00–20 giây. Maker chọn Builder, nhập “Review my team's import invoices at 9 am every business day. Draft a reminder for missing documents and send complete files to a specialist.” Xác nhận nhóm Trade Ops, ngày làm việc, lịch 09 giờ HKT và người kiểm soát độc lập.
 2. 20–40 giây. Preview workflow, Apply to draft. Chọn Draft, Add after · Case brief, Save và Test run. Đọc từng dòng expected / actual, Deploy workflow rồi Run now. Kích hoạt chỉ thay phiên bản workflow.

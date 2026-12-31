@@ -14,7 +14,7 @@ The public build serves a fixed set of [processed assets](../../frontend/studio-
 
 ## Rebuilding
 
-Run the commands from Git Bash in a clean worktree. Only the verified VNPT runner prepares model assets. A normal build uses the checked-in derivatives. No asset collection runs at browser load.
+Run the commands from Git Bash in a clean worktree. Only the verified AI runner prepares model assets. A normal build uses the checked-in derivatives. No asset collection runs at browser load.
 
 ```bash
 bash scripts/vnpt-remote preflight

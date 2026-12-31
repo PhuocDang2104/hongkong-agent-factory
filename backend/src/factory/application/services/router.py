@@ -1,7 +1,7 @@
 from factory.domain.errors import require
 
 MODELS = {
-    "openai": {"fast": "gpt-6.1-terra", "complex": "gpt-6.2-sol"},
+    "qwen": {"fast": "qwen-turbo", "complex": "qwen-plus"},
     "deepseek": {"fast": "deepseek-flash", "complex": "deepseek-v4-pro"},
 }
 
@@ -13,7 +13,7 @@ class ModelRouter:
         self.allowed = allowed
 
     def select(self, kind, classification, remaining):
-        require(self.region == "vnpt-vn" and self.profile in MODELS and self.allowed, "MODEL_DISABLED")
+        require(self.region == "hk" and self.profile in MODELS and self.allowed, "MODEL_DISABLED")
         require(classification == "synthetic" and kind in {"ask", "build"}, "OUT_OF_SCOPE")
         require(remaining >= 1, "BUDGET_EXHAUSTED", 429)
         return MODELS[self.profile]["complex" if kind == "build" else "fast"]

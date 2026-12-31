@@ -1,4 +1,4 @@
-"""Original modular office, vertex-lit in metres. Run in Blender background on VNPT."""
+"""Original modular office, vertex-lit in metres. Run in Blender background on ATOMS."""
 import bpy
 import math
 import random

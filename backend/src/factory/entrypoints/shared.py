@@ -69,11 +69,29 @@ def identity(request: Request, x_atoms_account: str = Header("")):
     return x_atoms_account, token
 
 
+@router.get("/models")
+def model_profiles(db: StudioStore = Depends(store)):
+    """Configuration summary for Studio. No secrets, hostnames or provider requests."""
+    from factory.adapters.models.model_api import ASR, LIVE, TTS, configured
+    from factory.sovereign.model_config import PIP_MODEL, ROUTES
+
+    flags = {p: bool(configured(p.upper() + "_API_KEY")) for p in ("kimi", "qwen", "deepseek")}
+    active = any(flags.values()) or bool(configured("ATOMS_COMPAT_KEY"))
+    return {
+        **flags,
+        "assistant": PIP_MODEL if active else None,
+        "factory": ROUTES["architecture"] if active else None,
+        "live": LIVE if flags["qwen"] else None,
+        "stt": ASR if flags["qwen"] else None,
+        "tts": TTS if flags["qwen"] else None,
+    }
+
+
 @router.post("/login")
 def login(body: Login, response: Response, db: StudioStore = Depends(store),
           x_atoms_sandbox: UUID | None = Header(None)):
     name = body.username.lower().strip()
-    if name not in ACCOUNTS or body.password != "vnpt-demo":
+    if name not in ACCOUNTS or body.password != "atoms-demo":
         raise HTTPException(401)
     token = db.issue(name, x_atoms_sandbox)
     response.set_cookie(cookie(name), token, max_age=int(SESSION.total_seconds()), **COOKIE)

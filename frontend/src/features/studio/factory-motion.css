@@ -38,8 +38,8 @@
   .studio:not(.still) :is(.work-scroll, .empty-tool, .finder section, .agent-views [role=menu]) {
     animation: factory-appear .2s ease-out;
   }
-  .studio:not(.still) :is(.library-dialog, .vnpt-input)[open] { animation: factory-dialog .18s ease-out }
-  .studio:not(.still) :is(.library-dialog, .vnpt-input)[open]::backdrop { animation: factory-shade .18s ease-out }
+  .studio:not(.still) :is(.library-dialog, .ai-input)[open] { animation: factory-dialog .18s ease-out }
+  .studio:not(.still) :is(.library-dialog, .ai-input)[open]::backdrop { animation: factory-shade .18s ease-out }
   .studio:not(.still) .work-drawer { animation: factory-drawer .2s ease-out }
   .studio:not(.still) :is(.finder section, .agent-views [role=menu])[data-leaving] {
     animation: factory-exit .125s ease-in both;

@@ -2,7 +2,7 @@
 # Relay only the branch GitHub returned. Never send the workstation's GitHub token to the VM.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/vnpt-agent-factory.git
+test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/hongkong-agent-factory.git
 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
 commit=$(git rev-parse refs/remotes/origin/main)
 test "$commit" = "$(git rev-parse HEAD)"
@@ -42,7 +42,7 @@ exec 9>deploy/pull.lock
 flock -w 180 9
 repo="$PWD"
 test -d "$repo/.git" || git init -b main "$repo"
-origin=https://github.com/PhuocDang2104/vnpt-agent-factory.git
+origin=https://github.com/PhuocDang2104/hongkong-agent-factory.git
 git -C "$repo" remote get-url origin >/dev/null 2>&1 || git -C "$repo" remote add origin "$origin"
 test "$(git -C "$repo" remote get-url origin)" = "$origin"
 test -z "$(git -C "$repo" status --porcelain --ignored -- . ':!deploy' ':!qa' ':!evidence')"

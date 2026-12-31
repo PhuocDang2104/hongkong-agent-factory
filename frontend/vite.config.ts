@@ -14,10 +14,10 @@ const ocrFiles = new Map([
 ])
 
 // Only the private loopback server adds the gateway credential. No client define or bundle secret.
-function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | undefined {
+function aiProxy(secret: string | undefined): Record<string, ProxyOptions> | undefined {
   if (!secret || !/^[!-~]{32,}$/.test(secret)) return
   return {
-    '^/api/vnpt/(capabilities|stt|ocr|intent)$': {
+    '^/api/ai/(capabilities|stt|ocr|intent)$': {
       target: 'http://127.0.0.1:8091',
       proxyTimeout: 100_000,
       bypass(req) {
@@ -25,13 +25,13 @@ function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | u
         if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) return false
         if (!host || !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false
         if (req.headers['sec-fetch-site'] !== 'same-origin') return false
-        const read = req.url === '/api/vnpt/capabilities'
+        const read = req.url === '/api/ai/capabilities'
         if (req.method !== (read ? 'GET' : 'POST')) return false
         if ((!read || origin) && origin !== 'http://' + host) return false
       },
       configure(proxy) {
         proxy.on('proxyReq', (request) => {
-          request.setHeader('X-VNPT-Gateway', secret)
+          request.setHeader('X-ATOMS-Gateway', secret)
           request.removeHeader('Cookie')
           request.removeHeader('Authorization')
         })
@@ -39,7 +39,7 @@ function vnptProxy(secret: string | undefined): Record<string, ProxyOptions> | u
     },
   }
 }
-const proxy = vnptProxy(process.env.VNPT_GATEWAY_SECRET)
+const proxy = aiProxy(process.env.ATOMS_GATEWAY_SECRET)
 export default defineConfig(({ mode }) => ({
   define: {
     __OFFICE_PLATE__: JSON.stringify(bakePlate()),

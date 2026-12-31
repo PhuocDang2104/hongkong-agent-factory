@@ -6,7 +6,7 @@
 
 **Kịch bản ngày 22/12/2026, giờ Việt Nam.** Trần Minh An, mã IT-042, thuộc nhóm Hạ tầng và Vận hành. An rà soát chi phí, độ sẵn sàng dịch vụ và thay đổi công nghệ trước cuộc họp đầu ngày. An chuyển ngoại lệ cho người kiểm soát. ATOMS không có quyền mua hàng, ra quyết định tín dụng, gửi thư hay phát lệnh thanh toán.
 
-ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, điều khoản và ngưỡng dưới đây đều do ATOMS tạo. VNPT Cloud là hạ tầng trong tình huống. Máy phục vụ ứng dụng thuộc Google Cloud. Không suy ra quan hệ triển khai thực tế của ACB với nhà cung cấp nào.
+ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, điều khoản và ngưỡng dưới đây đều do ATOMS tạo. Đám mây riêng là hạ tầng trong tình huống. Máy phục vụ ứng dụng thuộc Google Cloud. Không suy ra quan hệ triển khai thực tế của ACB với nhà cung cấp nào.
 
 ## Cộng tác bằng tài khoản diễn tập
 
@@ -20,7 +20,7 @@ ACB là bối cảnh diễn tập. Nhân sự, nhà cung cấp, hồ sơ, tin, �
 **Luồng Procurement mới** · [Một agent, bốn nguồn và hai bước kiểm tra của con người](langgraph-factory.md#supplier-query) · [Nghiệm thu Query](supplier-query-benchmark.md)
 
 1. Mở trang đăng nhập tiếng Việt, giữ tài khoản điền sẵn `an.tm@acb.example`, bấm **Đăng nhập**. Camera tự vào **Agents**. Chọn **2D** để xem thẻ. Tài khoản có ba bàn mặc định và các agent đã được người dùng tài khoản này tạo trên bất kỳ máy nào. Chế độ khách mở Industry Radar và dùng kho trình duyệt riêng.
-   - Mở **Supplier Status Tracker**. Chọn **Thêm kỹ năng**, kéo **Human-in-the-loop** lên **VNPT Extract** để yêu cầu kiểm tra dữ liệu từ SAP Ariba. Bước cần duyệt có viền vàng với biểu tượng người. Chạy thử, bấm biểu tượng bảng tính để kiểm tra nguồn, duyệt chạy, kiểm tra trường hợp đồng ở bước VNPT Extract rồi xác nhận đã rà soát bảng. Nhánh Gmail tạo thư nhắc trong chính agent này. Duyệt nội dung rồi bấm gửi riêng để ghi vào hộp thư nội bộ. Xem [hướng dẫn và 50 tình huống Query](supplier-query-benchmark.md).
+   - Mở **Supplier Status Tracker**. Chọn **Thêm kỹ năng**, kéo **Human-in-the-loop** lên **AI Extract** để yêu cầu kiểm tra dữ liệu từ SAP Ariba. Bước cần duyệt có viền vàng với biểu tượng người. Chạy thử, bấm biểu tượng bảng tính để kiểm tra nguồn, duyệt chạy, kiểm tra trường hợp đồng ở bước AI Extract rồi xác nhận đã rà soát bảng. Nhánh Gmail tạo thư nhắc trong chính agent này. Duyệt nội dung rồi bấm gửi riêng để ghi vào hộp thư nội bộ. Xem [hướng dẫn và 50 tình huống Query](supplier-query-benchmark.md).
 2. Mở **Cơ sở dữ liệu và hạ tầng → Mua sắm**, tìm `PR-26-003`. Yêu cầu trị giá đúng 100 triệu có ba báo giá nhưng chỉ đến từ hai đơn vị. Mở **Quy định** và tìm `MS-01`. Tải hướng dẫn PDF và phiếu kiểm soát Word.
 3. Chạy **Banking & finance watch**. Trong 11 mục có một tin phát hành lại, một tin ngoài chủ đề và một tin cũ. Tám tin còn lại gồm phân quyền giao dịch, điều kiện dịch vụ, chi phí, ngân hàng số và đối soát.
 4. Chạy **Agentic AI signals**. Bảy tin trong mười mục liên quan đến mô hình ngôn ngữ, RAG, MCP và điều phối agent. Dòng từ X hoặc Facebook cần xác minh. Chọn **Xem lịch sử** để xem đầy đủ thay vì ba dòng đầu trên thẻ.
@@ -41,7 +41,7 @@ Ba yêu cầu sau tạo **thêm** bàn khi người dùng chủ động gửi. C
 | [ACB ONE BIZ, phân quyền giao dịch](https://acb.com.vn/thong-bao/thong-bao-doanh-nghiep-can-phai-thuc-hien-phan-quyen-khi-giao-dich-tren-ngan-hang-so-acb-one-biz) | Phân biệt người tạo và người duyệt. Trường maker và checker độc lập | Hướng dẫn dành cho khách hàng doanh nghiệp có ngoại lệ. KS-03 là quy ước diễn tập cho mua sắm nội bộ |
 | [ACB, chuyển tiền theo lô](https://acb.com.vn/doanh-nghiep-dich-vu-tai-chinh/chuyen-tien-theo-lo) · [VCB DigiBiz, hướng dẫn hai cấp](https://vcbdigibiz.vietcombank.com.vn/statics/HDSD-IB/hdsd-vcbdigibiz-2cap.pdf#page=28) · [BIDV iBank](https://bidv.com.vn/ibank/faq.html) | Bảng kê, lô, chứng từ, người duyệt, thông tin kiểm soát | Mô hình trung gian của ATOMS. Không dùng làm tệp nhập chính thức của bất kỳ ngân hàng nào |
 | [ACB, cảnh báo mạo danh](https://acb.com.vn/tai-lieu-san-pham-khcn/canh-bao-cac-hinh-thuc-mao-danh-acb-de-lua-dao) · [ACB, báo cáo thường niên](https://acb.com.vn/nha-dau-tu/bao-cao-thuong-nien) | Chủ đề tin về an toàn kênh số và hoạt động doanh nghiệp | Tiêu đề và số liệu minh họa do ATOMS soạn |
-| [VNPT Cloud Object Storage](https://cloud.vnpt.vn/en/service/object-storage-s3) · [Tài liệu dịch vụ VNPT Cloud](https://cloud.vnpt.vn/tai-lieu/article/cam-ket-chat-luong-dich-vu-vnpt-cloud-447) | Mô tả S3, lưu phiên bản, VPC và theo dõi chất lượng | Mục tiêu RTO, RPO và thời hạn phản hồi chỉ áp dụng cho bài tập |
+| [Kiến trúc kho đối tượng](atoms-platform.md) | Lưu hồ sơ theo phiên bản qua giao diện S3 | Mục tiêu RTO và RPO chỉ áp dụng cho bài tập |
 
 ## Hồ sơ, quy tắc và bằng chứng
 

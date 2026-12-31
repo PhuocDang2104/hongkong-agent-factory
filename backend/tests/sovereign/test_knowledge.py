@@ -25,7 +25,7 @@ def test_projection_real_neo4j_paging_outbox_and_fallback(actor, monkeypatch):
         conn = session.conn
         assert kg.bootstrap(conn, actor)["created"]
         assert not kg.bootstrap(conn, actor)["created"]
-        assert kg.graph(conn, actor, q="SmartVoice", kind="Skill")["nodes"]
+        assert kg.graph(conn, actor, q="Speech", kind="Skill")["nodes"]
         # Repeated QA deployments should not crowd other capabilities off the page.
         tracker = compile_workflow(workflow("tracker"))
         for _ in range(3):

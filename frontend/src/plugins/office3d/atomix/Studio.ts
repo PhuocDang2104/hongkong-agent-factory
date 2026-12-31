@@ -3,7 +3,7 @@ import { develop } from './Optics'
 import { Assets } from './Assets'
 import { disposeScene, Library } from './Kit'
 import { workspace, rooms } from './Floor'
-import { entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, orbitRadius, overviewRise, streetYaw } from './Tour'
+import { arrivalReveal, agentsFlight, entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, orbitRadius, overviewRise, streetYaw } from './Tour'
 import { seats } from './Seating'
 import { agentFloor, rise as levelHeight } from './AgentFloor'
 import { loadAgentModels } from './AgentModels'
@@ -11,7 +11,7 @@ import { assistantAt, pitch, racks, slots, taskLightSlots } from './Bays'
 import { deskInteraction } from './DeskInteraction'
 import { placeDeskLabel, placeLabel, type LabelBox } from './Labels'
 import { surroundings } from './Tower'
-import { crown, grade, lanternRadius, radialOffset, radius } from './TowerProfile'
+import { crown, grade, lanternRadius, radialOffset, halfSpan, side } from './TowerProfile'
 
 export { acquire } from './Assets'
 
@@ -39,7 +39,7 @@ type Hooks = {
   move: (from: number, to: number) => void
 }
 const rad = Math.PI / 180
-const home: Pose = { x: 0, z: 0, span: 2 * radius + 11.7, yaw: -14, tilt: 36 }
+const home: Pose = { x: 0, z: 0, span: side + 16, yaw: -9, tilt: 36 }
 const clamp = T.MathUtils.clamp
 const lerp = T.MathUtils.lerp
 const canArrive = (mode: Mode) =>
@@ -103,7 +103,7 @@ export function mount(
     camera = new T.PerspectiveCamera(22, 1, 0.552, 640)
   const library = new Library(art)
   const { floor, people, crew, walks } = workspace(library)
-  const { upper, lower, district, dome, sunset, clearSight, move, glazing } = surroundings(library)
+  const { upper, lower, district, dome, sunset, clearSight, move, gallery } = surroundings(library)
   const pmrem = new T.PMREMGenerator(web)
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
@@ -188,19 +188,11 @@ export function mount(
   const regions = seats.map(
     (s) => new T.Box3(new T.Vector3(s.x - 1.66, 0, s.z - 1.64), new T.Vector3(s.x + 1.66, 2, s.z + 0.721)),
   )
-  function hitsTower({ origin, direction }: T.Ray) {
-    // Test the finite cylindrical volume, including its roof when looking down.
-    const r = radius + .55
-    const a = direction.x ** 2 + direction.z ** 2
-    const b = origin.x * direction.x + origin.z * direction.z
-    const c = origin.x ** 2 + origin.z ** 2 - r * r
-    if (a < 1e-9) return c <= 0 && (direction.y < 0 ? origin.y >= grade : origin.y <= crown + 21)
-    const discriminant = b * b - a * c
-    if (discriminant < 0) return false
-    const t0 = Math.max(0, (-b - Math.sqrt(discriminant)) / a)
-    const t1 = (-b + Math.sqrt(discriminant)) / a
-    const y0 = origin.y + t0 * direction.y, y1 = origin.y + t1 * direction.y
-    return t1 >= t0 && Math.max(y0, y1) >= grade && Math.min(y0, y1) <= crown + 21
+  function hitsTower(ray: T.Ray) {
+    // Match the recess and the glazed podium, including corner views.
+    return ray.intersectsBox(new T.Box3(new T.Vector3(-18.8, -60.2, -12.7), new T.Vector3(18.8, 57.5, 12.7))) ||
+      ray.intersectsBox(new T.Box3(new T.Vector3(-9.8, -71.5, -7.8), new T.Vector3(9.8, -60, 7.8))) ||
+      ray.intersectsBox(new T.Box3(new T.Vector3(-22.6, grade, -17.2), new T.Vector3(22.6, -71, 19.3)))
   }
   const point = new T.Vector3()
   let width = 1,
@@ -217,9 +209,9 @@ export function mount(
   const framing = (): Pose => {
     const narrow = width < 680 && width <= height * 0.92
     if (mode.view === 'library' && !mode.selected) {
-      return { x: 0, z: 0, span: 2 * radius + (narrow ? 3.8 : 10.3), yaw: narrow ? 7 : 10, tilt: narrow ? 55 : 39 }
+      return { x: 0, z: 0, span: side + (narrow ? 10 : 14.2), yaw: narrow ? 5 : 8, tilt: narrow ? 55 : 36.5 }
     }
-    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 2 * radius + 4.2, yaw: -12, tilt: 51 }
+    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: side + 10.5, yaw: -6, tilt: 51 }
   }
   let desired = framed(mode.selected)
   const pose = { ...desired }
@@ -248,7 +240,8 @@ export function mount(
       cutaway,
       deck,
       elapsed: 0,
-      duration: arriving || next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
+      duration: arriving || (mode.view === 'building' && next === 'library')
+        ? agentsFlight : next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
     }
   }
   let flight: ReturnType<typeof departure> | undefined
@@ -316,7 +309,7 @@ export function mount(
     }
     if (intro) {
       // A long shader compilation or a slow graphics driver must not skip the reveal.
-      const speed = arriving ? revealDuration / 1.65 : 1
+      const speed = arriving ? revealDuration / arrivalReveal : 1
       introTime = introTime < entranceHold
         ? Math.min(entranceHold, introTime + dt)
         : introTime + Math.min(0.32, dt) * speed
@@ -373,6 +366,9 @@ export function mount(
     dirty = true
   })
   observer.observe(host)
+  // Keep the closest square corner in frame at wide aspect ratios. Labels
+  // use the same projected scale as the camera when the viewport changes.
+  const heightFactor = () => width < 680 && !mode.selected ? 1.15 : mode.selected ? 0.635 : 0.68
   const labels = () => Array.from(host.querySelectorAll<HTMLElement>('[data-anchor]'))
   const marker = new T.Vector3()
   function placeLabels() {
@@ -382,7 +378,7 @@ export function mount(
     let deskSpread = 1
     let compactDesks = false
     if (mode.view === 'library') {
-      const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
+      const pixels = Math.min(width, height / heightFactor()) / pose.span
       const spacing = pitch * pixels
       compactDesks = spacing < 112
       // Leave room for perspective in the back row. Panning must not change the text cutoff.
@@ -494,7 +490,7 @@ export function mount(
         officeDownload = undefined
         loadAgentModels(art, abort.signal, source).then(models => {
           if (!models || ended) return
-          operations = agentFloor(models, glazing)
+          operations = agentFloor(models)
           operations.setHues(mode.hues)
           operations.group.visible = false
           scene.add(operations.group)
@@ -660,9 +656,11 @@ export function mount(
     canvas.dataset.factoryVisible = String(floor.visible)
     floor.position.y = -levelHeight * deck
     district.position.y = floor.position.y
+    // Clear the top of the portrait frame as Archive lifts the square floor.
+    const liftHeight = 56 * Math.max(1, height / width)
+    gallery.position.y = archiveOpen * liftHeight
+    gallery.visible = archiveOpen < 1
     if (operations) {
-      // The portrait camera fits the tower by width, leaving more room above it.
-      const liftHeight = 56 * Math.max(1, height / width)
       operations.group.visible = deck > 0
       operations.group.position.y = (1 - cutaway) * levelHeight + archiveOpen * liftHeight
     }
@@ -675,7 +673,7 @@ export function mount(
         : 0
       const scale = Math.max(
         pose.span / (width - inset),
-        (pose.span * (mobile && !mode.selected ? 1.15 : 0.635)) / height,
+        (pose.span * heightFactor()) / height,
       )
       if (inset) camera.setViewOffset(width, height, inset * 0.48, 0, width, height)
       // Keep the selected robot readable in the small workflow preview.
@@ -683,7 +681,8 @@ export function mount(
       const tilt = pose.tilt * rad,
         angle = pose.yaw * rad
       camera.fov = 22
-      aim.set(pose.x, mode.selected ? inLibrary ? 1.48 : 1.06 : 0.55, pose.z)
+      const targetHeight = mode.selected ? (inLibrary ? 1.48 : 1.06) : mobile ? 0.55 : -0.95
+      aim.set(pose.x, targetHeight, pose.z)
       camera.position
         .set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt))
         .multiplyScalar(dist)
@@ -692,13 +691,13 @@ export function mount(
       fog.far = dist + 208
     } else {
       const { yaw, rise, range, x, z, pitch } = city
-      const a = yaw * rad
       const aerial = T.MathUtils.smoothstep(rise, 0, 1)
       const close = clamp((1 - range) / (1 - entranceRange), 0, 1) * (1 - aerial)
+      const a = (yaw + close * (mobile ? 10 : 17)) * rad
       const r = orbitRadius(rise, range, camera.aspect)
       const h = lerp(-79.31, 105, rise)
       camera.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r)
-      // Centre the recessed lobby before rising above the curved front.
+      // Centre the recessed lobby before rising past the transfer collar.
       const entranceWidth = lerp(29, 36, T.MathUtils.smoothstep(camera.aspect, 0.54, 1.55))
       const doorFov = clamp((2 * Math.atan(entranceWidth / (2 * 25 * camera.aspect))) / rad, 41, 105)
       camera.fov = clamp(
@@ -707,7 +706,7 @@ export function mount(
         110,
       )
       canvas.dataset.yaw = yaw.toFixed(2)
-      aim.set(x, lerp(-42, -11, rise) + pitch - close * 32.5, z + close * (17 + radialOffset))
+      aim.set(x, lerp(-42, 1, rise) + pitch - close * 30.9, z + close * 15.95)
       fog.near = lerp(69, 169, aerial)
       fog.far = lerp(276, 406, aerial)
       canvas.dataset.elevation = String(Math.round(h + 82))
@@ -737,7 +736,7 @@ export function mount(
         // The two upper lamps graze the crown after it enters the shot.
         const roof = city.rise > 0.41 && i >= 3
         const [x, y, z] = porticoLamps[i]
-        if (roof) lamp.position.set(Math.sign(x) * 5.27, crown + 18.47, lanternRadius + 2.21)
+        if (roof) lamp.position.set(Math.sign(x) * 5.27, crown + 10 * 4.25 + 2, lanternRadius - 2.1)
         else lamp.position.set(x, grade + y, z + radialOffset)
         lamp.distance = roof ? 11 : i < 2 ? 11.8 : 7.6
         lamp.color.setHex(roof ? 0xc7e5ff : 0xffd7a3)
@@ -878,7 +877,7 @@ export function mount(
     const indoor = mode.view !== 'building'
     const target = indoor ? desired : destination
     const a = target.yaw * rad
-    const span = indoor ? radius - 2.4 : 112
+    const span = indoor ? halfSpan - 2.4 : 112
     target.x = clamp(target.x + Math.cos(a) * dx + Math.sin(a) * dz, -span, span)
     target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, -span, span)
     dirty = true

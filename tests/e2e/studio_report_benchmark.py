@@ -63,7 +63,7 @@ def call(path, body, method="POST"):
         return json.load(response)
 
 
-call("login",dict(username=username,password="vnpt-demo"))
+call("login",dict(username=username,password="atoms-demo"))
 items = {}
 for idx,(fields,_,_) in enumerate(cases):
     desk = f"evidence-{idx}"

@@ -1,2 +1,2 @@
-# VNPT private QA
+# ATOMS private QA
 The QA issuer accepts only fixture subjects and returns one-time authorization codes to the loopback callback in the browser namespace. Its signing key is ephemeral. No sandbox port is published. This issuer must never be attached to the staging proxy. Login, sources and grants use synthetic identities and cases. Only the isolated import command accepts the two allowlisted late documents.

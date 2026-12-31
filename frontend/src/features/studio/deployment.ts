@@ -4,7 +4,7 @@ import { studioOrigin, alternateOrigin, sheetOrigin } from './origins'
 export const privateWorkspace = import.meta.env.VITE_ATOMS_PRIVATE === 'true'
 export const enterpriseEnabled = import.meta.env.VITE_ATOMS_UPGRADE === 'true'
 const recorder = import.meta.env.VITE_ATOMS_RECORDER
-const publicStudio = !privateWorkspace && !enterpriseEnabled && recorder === 'public'
+const publicStudio = typeof location !== 'undefined' && !privateWorkspace && !enterpriseEnabled && recorder === 'public'
 export const recorderWorkspaceEnabled = !privateWorkspace && !enterpriseEnabled && recorder === 'true'
 export const recorderEnabled = recorderWorkspaceEnabled || (publicStudio && [
   studioOrigin,

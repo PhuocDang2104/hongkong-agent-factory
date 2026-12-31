@@ -311,9 +311,9 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       </form>
       {hub?.shortcuts}
       {hub&&idle&&<ExecutionLibrary compact/>}
-      <small>{view.workspaceDemo?t('Chat tạm thời, đóng là xóa. Chỉ gửi dữ liệu mẫu cho OpenAI.',
-        'Temporary chat clears on close. Send only synthetic data to OpenAI.'):chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
-        t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho OpenAI.','Chats saved locally. Send only synthetic data to OpenAI.')}</small>
+      <small>{view.workspaceDemo?t('Chat tạm thời, đóng là xóa. Chỉ gửi dữ liệu mẫu cho nhà cung cấp AI.',
+        'Temporary chat clears on close. Send only synthetic data to the configured AI provider.'):chat.volatile?t('Chỉ lưu được trong tab này.','Storage unavailable. This tab only.'):
+        t('Chat lưu trên máy. Chỉ gửi dữ liệu mẫu cho nhà cung cấp AI.','Chats saved locally. Send only synthetic data to the configured AI provider.')}</small>
     </div>
     {idle&&hub.recent}
   </div>

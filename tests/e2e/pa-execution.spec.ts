@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {shot} from './session'
 import {submitOriginal} from './mirror-originals'
 
-const base=process.env.VNPT_FACTORY_PUBLIC_URL!
+const base=process.env.ATOMS_FACTORY_PUBLIC_URL!
 const pip=base+'/?view=pa&lang=vi&new=1'
 const browser=base+'/?view=recorder&tool=browser&lang=vi'
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
@@ -263,7 +263,7 @@ const task='Tạo agent chạy thủ công. Đọc tin nhắn mới nhất trong
 async function allowSession(env:Env,tab:Page,label:string){
   const popup=await env.open(tab)
   await expect(popup.locator('#session')).toBeVisible()
-  await expect(popup.locator('#info')).toContainText('OpenAI')
+  await expect(popup.locator('#info')).toContainText('Model API')
   const closing=popup.waitForEvent('close')
   await popup.locator('body').screenshot({path:'/evidence/'+label+'.png'})
   await tap(popup,'Cho phép và chạy trong phiên này')

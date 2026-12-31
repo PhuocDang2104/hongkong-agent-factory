@@ -84,11 +84,11 @@ function Learn() {
     </label>
     {gateway?.mode === 'LIVE' ? <label className="sv-check">
       <input type="checkbox" disabled={without || offline} checked={live} onChange={e => optIn(e.target.checked)}/>
-      Use OpenAI · LIVE · {gateway.model} for the sample objective, design, code advice and test review
-    </label> : <p>OpenAI · {gateway?.mode ?? 'Checking…'}</p>}
+      Use Model API · LIVE · {gateway.model} for the sample objective, design, code advice and test review
+    </label> : <p>Model API · {gateway?.mode ?? 'Checking…'}</p>}
     {useModel && <div className="sv-box">
       <strong>Sample assistant</strong>
-      <p>Describe a sample task or enter a policy code such as MS-01. Only predefined topics and synthetic policies go to OpenAI.</p>
+      <p>Describe a sample task or enter a policy code such as MS-01. Only predefined topics and synthetic policies go to the configured AI provider.</p>
       <div className="sv-row">
         {Object.entries({personal_assistant:'Ask Luna',document:'Read PDF · Terra',graphrag:'GraphRAG · Sol'}).map(([id,label]) =>
           <button key={id} disabled={locked || !masked || masked.length>1024} onClick={()=>assist(id)}>{label}</button>)}

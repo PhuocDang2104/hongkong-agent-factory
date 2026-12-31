@@ -95,16 +95,16 @@ const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
 }));
 
 // Pairs emerge from behind the portrait, ending with the two lapel cards.
-const vnptLogo=document.querySelector('.brand-vnpt');
+const editionLogo=document.querySelector('.brand-hk');
 const products=[
- ['face','vnFace','Face check-in','Điểm danh'],
- ['ux','SmartUX','Personalised UI','Tùy biến giao diện'],
- ['reader','SmartReader','Read documents','Đọc văn bản'],
- ['bot','SmartBot','Document Q&A','Hỏi đáp tài liệu'],
- ['social','vnSocial','Social trends','Xu hướng mạng xã hội'],
- ['vision','SmartVision','Object detection','Nhận diện vật thể'],
- ['voice','SmartVoice','Speech to text','Giọng nói thành chữ'],
- ['id','VNPT eKYC','Verify identity','Xác thực danh tính']
+ ['face','Pip','Review a task','Xem lại tác vụ'],
+ ['ux','Canvas','Drag and drop','Kéo và thả'],
+ ['reader','Qwen OCR','Read documents','Đọc văn bản'],
+ ['bot','DeepSeek','Plan a workflow','Lập quy trình'],
+ ['social','Apify','Public posts','Bài viết công khai'],
+ ['vision','Qwen VL','Read a screen','Đọc màn hình'],
+ ['voice','Qwen ASR','Speech to text','Giọng nói thành chữ'],
+ ['id','Approval','Review a draft','Duyệt bản nháp']
 ];
 const productCards=products.map(([key,name,en,vi],i)=>{
  const card=document.createElement('canvas');
@@ -116,7 +116,7 @@ const productCards=products.map(([key,name,en,vi],i)=>{
 });
 // An SVG can have dimensions before its embedded artwork is decoded.
 // Refresh the fallback once, even if reduced motion has stopped the frame loop.
-const brandReady=vnptLogo.decode().catch(()=>{});
+const brandReady=editionLogo.decode().catch(()=>{});
 Promise.all([brandReady,document.fonts.ready]).then(()=>{
  if(!orbit.classList.contains('has-gl')){
    for(const item of productCards)drawProduct(item.card,item);
@@ -171,8 +171,8 @@ function productArt(c,key){
 function drawProduct(texture,item){
  const c=texture.getContext('2d');
  c.clearRect(0,0,512,336);
- if(vnptLogo.naturalWidth)c.drawImage(vnptLogo,31,24,232,60);
- else {c.fillStyle='#233961';c.font='600 43px '+cardFont;c.fillText('VNPT AI',31,70)}
+ if(editionLogo.naturalWidth)c.drawImage(editionLogo,31,24,232,60);
+ else {c.fillStyle='#233961';c.font='600 43px '+cardFont;c.fillText('Hong Kong',31,70)}
  for(let i=0;i<3;i++){c.fillStyle=['#a6c6ff','#579bfc','#135df5'][i];c.beginPath();c.arc(440+i*18,54,5,0,Math.PI*2);c.fill()}
  c.letterSpacing='-2.4px';c.fillStyle='#0b1a34';c.font='600 60px '+cardFont;
  c.fillText(item.name,28,155,456);
@@ -315,8 +315,8 @@ function moveProducts(slide,p,small,webgl,restSpan,dt){
    const shine=ramp(.3,.955,u);
    Object.assign(item,{x,y,depth,size,tilt,pitch,yaw,opacity,front,shine});
    if(webgl)continue;
-   if(card.lang!==document.documentElement.lang||card.dataset.logo!==vnptLogo.currentSrc){
-     drawProduct(card,item);card.lang=document.documentElement.lang;card.dataset.logo=vnptLogo.currentSrc;
+   if(card.lang!==document.documentElement.lang||card.dataset.logo!==editionLogo.currentSrc){
+     drawProduct(card,item);card.lang=document.documentElement.lang;card.dataset.logo=editionLogo.currentSrc;
    }
    card.style.opacity=opacity;
    card.style.zIndex=String(depth>=0?21+row:11+row);

@@ -44,7 +44,7 @@ function Options({s,room,open,playback}:Props){
           </select>
         </label>
         <button aria-pressed={playback.audio} className="wk-narrate" onClick={playback.toggle}>
-          {playback.audio?<Volume2/>:<VolumeX/>}{t('Thuyết minh bằng OpenAI','Narrate with OpenAI')}
+          {playback.audio?<Volume2/>:<VolumeX/>}{t('Thuyết minh bằng AI','Narrate with the configured AI provider')}
         </button>
       </>}
       {s.demo!=='complete'&&<button disabled={busy} onClick={()=>show('reset')}><RotateCcw/>{t('Xem lại từ đầu','Restart walkthrough')}</button>}

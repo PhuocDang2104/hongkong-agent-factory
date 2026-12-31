@@ -5,14 +5,14 @@ import type { Edge, Node } from '@xyflow/react'
 import { clean, describe, modules } from './composer'
 import type { Person, Run } from './factory'
 import {
-  channelSkill, details, isChannel, isVnpt, messageTemplates, previewVnpt, vnptIntelligence, vnptOutput,
-  vnptSkills, vnptSource, type Channel,
-} from './vnptSkills'
+  channelSkill, details, isChannel, isAi, messageTemplates, previewAi, aiIntelligence, aiOutput,
+  aiSkills, aiSource, type Channel,
+} from './aiSkills'
 
 import { annotate, rankRows, scoreCalls, selectFeed, transcribe, verifiedRows } from './ranking'
 
 export const catalog = {
-  ...vnptSkills,
+  ...aiSkills,
   apify: ['Apify', 'Public tender board', '#087f74'],
   imageInput: ['Image input', 'PNG · JPEG · OCR', '#2463d2'],
   textInput: ['Text / CSV', 'Paste or open file', '#097c98'],
@@ -33,7 +33,7 @@ export const catalog = {
   unique: ['Deduplicate', 'Remove repeats', '#0b9873'],
   filter: ['Keyword filter', 'Match any term', '#c05a31'],
   limit: ['Limit', 'Keep first items', '#596acb'],
-  model: ['ChatGPT', 'Model · Demo', '#098572'],
+  model: ['AI model', 'Model · Demo', '#098572'],
   analyze: ['Novelty agent', 'LLM · Demo', '#4d59dd'],
   recipe: ['Factory skill', 'Custom rules', '#8651d7'],
   output: ['Daily brief', 'Workflow output', '#2463d2'],
@@ -55,10 +55,10 @@ const samples: Partial<Record<Skill, string>> = {
   model: 'Brief',
 }
 export const isSource = (skill: Skill) =>
-  vnptSource(skill) || ['x', 'facebook', 'apify', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
+  aiSource(skill) || ['x', 'facebook', 'apify', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
 export function block(skill: Skill, x: number, y: number, label?: string,
-  text = vnptOutput(skill) ? messageTemplates[skill] : isVnpt(skill) ? details[skill].sample : samples[skill]): Block {
+  text = aiOutput(skill) ? messageTemplates[skill] : isAi(skill) ? details[skill].sample : samples[skill]): Block {
   const data: Block['data'] = { skill, label, text }
   if (channelSkill(skill)) data.channel = 'Zalo'
   return { id: skill, type: 'skill', position: { x, y }, data }
@@ -134,7 +134,7 @@ export function assignment(run: Run, worker: Person): string[] {
   }
   return [...rows, ...(details[worker.id] ?? [])]
 }
-export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze' || skill === 'tableReport' || vnptIntelligence(skill)
+export const modelSkill = (skill: Skill) => skill === 'model' || skill === 'analyze' || skill === 'tableReport' || aiIntelligence(skill)
 
 // Old worker drafts used a model input. Keep custom branches, positions and labels.
 export function workerSteps(graph: Graph): Graph {
@@ -261,7 +261,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     if (skill === 'tableStep') throw Error('This step requires a verified Factory table plan.')
     if (skill === 'apify') result = selectFeed(apify,text||undefined)
     else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
-    else if (skill==='stt' && text==='@recordings') result=previewVnpt(skill,[],transcribe(rows,recordings).join('\n'))
+    else if (skill==='stt' && text==='@recordings') result=previewAi(skill,[],transcribe(rows,recordings).join('\n'))
     else if (skill==='merge' && text==='@rubric') result=scoreCalls(rows)
     else if (skill==='unique' && (text==='@posts'||text==='@calls')) result=verifiedRows(rows,text==='@calls')
     else if (skill==='merge' && (text==='@verify-posts'||text==='@verify-calls')) result=verifiedRows(rows,text==='@verify-calls')
@@ -275,9 +275,9 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     else if ((skill === 'conversationSummary' || skill === 'documentSummary') && rows.length &&
       rows.every(row => /^(?:Case = [A-Z]+-\d+|[^|]+ · SR-\d+) \|/.test(row))) {
       // Keep task ownership and the source URL attached to each individual case.
-      result = rows.flatMap(row => previewVnpt(skill, [row], text, node.data.channel, policies))
+      result = rows.flatMap(row => previewAi(skill, [row], text, node.data.channel, policies))
     }
-    else if (isVnpt(skill)) result = previewVnpt(skill, rows, text, node.data.channel, policies)
+    else if (isAi(skill)) result = previewAi(skill, rows, text, node.data.channel, policies)
     else if (skill === 'operation' || skill === 'context' || skill === 'textInput' || skill === 'imageInput' || skill === 'tableReport') result = context
     else if (isSource(skill))
       result = text
@@ -347,19 +347,19 @@ export function requireApproval(graph:Graph, source:string):Graph {
     throw Error('This task already requires approval.')
   if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
   const {x,y}=task.position
-  const gate=block('hitl',x+(task.data.skill==='analyze'?260:195),y)
+  // An explicit request to insert a review needs its own column, including
+  // when the review precedes the output. Manual additions use addLooseSkill.
+  const gate=block('hitl',terminal?x:x+(task.data.skill==='analyze'?260:195),y)
+  const nodes=graph.nodes.map(n=>n.position.x < (terminal?x:x+145) ? n :
+    {...n,position:{...n.position,x:n.position.x+195}})
   gate.id=(terminal?'final-':'hitl-')+crypto.randomUUID()
   const edges=graph.edges.map(e=>!next.includes(e)?e:terminal?wire(e.source,gate.id):wire(gate.id,e.target))
   edges.push(terminal?wire(gate.id,source):wire(source,gate.id))
-  return {nodes:[...graph.nodes,gate],edges}
+  return {nodes:[...nodes,gate],edges}
 }
 
 export function removeSkill(graph: Graph, id: string): Graph {
   if(!graph.nodes.some(n=>n.id===id))return graph
-  const final=graph.edges.find(e=>e.target===id&&e.source.startsWith('final-')&&graph.nodes.some(n=>n.id===e.source&&n.data.skill==='hitl'))
-  if(final)return removeSkill(removeSkill(graph,final.source),id)
-  const linked=graph.edges.find(e=>e.source===id&&e.target.startsWith('hitl-')&&graph.nodes.some(n=>n.id===e.target&&n.data.skill==='hitl'))
-  if(linked) return removeSkill(removeSkill(graph,linked.target),id)
   const incoming = graph.edges.filter(
     (e) => e.target === id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )
@@ -384,8 +384,8 @@ export function addSkill(
   if (graph.nodes.length >= 32) throw Error('This canvas supports 32 skills.')
   const source = isSource(skill)
   const near =
-    graph.nodes.find((n) => n.data.skill === (source ? 'merge' : vnptOutput(skill) ? 'output' : 'analyze')) ??
-    graph.nodes.find((n) => !source && vnptOutput(n.data.skill)) ??
+    graph.nodes.find((n) => n.data.skill === (source ? 'merge' : aiOutput(skill) ? 'output' : 'analyze')) ??
+    graph.nodes.find((n) => !source && aiOutput(n.data.skill)) ??
     graph.nodes.find((n) => n.data.skill === 'output')!
   const target = skill === 'model' ? graph.nodes.find((n) => n.data.skill === 'analyze') : near
   const node = block(skill, 0, 0, undefined, text)
@@ -401,7 +401,7 @@ export function addSkill(
       (e) => e.target === target.id && graph.nodes.find((n) => n.id === e.source)?.data.skill === 'model',
     )
   ) {
-    throw Error('This agent already has a model. Click ChatGPT to change its output style.')
+    throw Error('This agent already has a model. Click AI model to change its output style.')
   }
   const { x, y } = target.position
   const lowest = Math.max(...graph.nodes.filter((n) => n.position.x < 150).map((n) => n.position.y), 0)
@@ -410,8 +410,8 @@ export function addSkill(
     (e) => e.target === target.id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )
   // Two channel actions should receive the same flow result, never each other's draft.
-  if (vnptOutput(skill)) {
-    const sibling = graph.nodes.find(n => vnptOutput(n.data.skill) && parents.some(e => e.source === n.id))
+  if (aiOutput(skill)) {
+    const sibling = graph.nodes.find(n => aiOutput(n.data.skill) && parents.some(e => e.source === n.id))
     if (sibling) {
       const input = graph.edges.filter(e => e.target === sibling.id)
       const bottom = Math.max(...graph.nodes.map(n => n.position.y))
@@ -504,7 +504,7 @@ export function promptChange(graph: Graph, value: string): [Graph, string] {
           : topic
             ? 'filter'
             : (source ??
-              (/duplicates?|trung lap/.test(key) ? 'unique' : /chatgpt/.test(key) ? 'model' : undefined))
+              (/duplicates?|trung lap/.test(key) ? 'unique' : /kimi|qwen|deepseek|ai model/.test(key) ? 'model' : undefined))
   if (!skill) throw new UnknownGraphEdit('Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.')
   const current = graph.nodes.find((n) => n.data.skill === skill)
   if (remove && (skill !== 'unique' || /\bunique\b/.test(key))) {

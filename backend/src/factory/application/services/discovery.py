@@ -15,7 +15,7 @@ from .workflow_assistant import BRIEF, Question, mask
 # prompts, arguments, mail or run receipts from their individual conversations.
 TEMPLATES = {
     SUPPLIER: "Supplier Status Tracker: contract, risk, supplier and mail snapshots, manual review and drafts",
-    "acb-tenders": "Supplier Pulse: rank synthetic supplier posts from X, Facebook and LinkedIn with Apify, VNPT summaries and sentiment",
+    "acb-tenders": "Supplier Pulse: rank synthetic supplier posts from X, Facebook and LinkedIn with Apify, AI summaries and sentiment",
     "acb-calls": "Call Review: rank my sample calls by four communication checks, review recordings and coaching tips",
     "acb-banking": "Banking and procurement headlines from approved RSS sources with provenance",
     "acb-signals": "AI technology watch from sample social posts and feeds, with verification flags",

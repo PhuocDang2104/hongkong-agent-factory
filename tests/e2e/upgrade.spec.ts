@@ -31,7 +31,7 @@ async function start(page:Page, title:string, mode:'live'|'rules') {
   await expect(page.getByLabel('Message Query')).toBeVisible()
   await button(page,'Enterprise').press('Enter')
   await button(page,title).click()
-  if (mode==='live') await page.getByRole('checkbox',{name:/Use OpenAI/}).check()
+  if (mode==='live') await page.getByRole('checkbox',{name:/Use Model API/}).check()
   else await page.getByRole('checkbox',{name:'Without an LLM'}).check()
   const {id,model}=await submit(page,'Send query','/proposals')
   if (mode==='live') expect(model?.mode).toBe('LIVE')

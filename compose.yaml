@@ -15,7 +15,7 @@ x-env: &env
   OIDC_ISSUER: ${OIDC_ISSUER:?}
   DATABASE_URL_FILE: /run/secrets/db
   MODEL_BACKEND: ${MODEL_BACKEND:-rules}
-  AI_REGION: vnpt-vn
+  AI_REGION: hk
 x-app: &app
   <<: *safe
   image: ${BACKEND_IMAGE:?}

@@ -11,26 +11,26 @@ from .knowledge_store import mask
 
 
 # Keys match the pre-existing Skills/Tools previews. The optional intent interface
-# is private to assistant queries, never a SmartBot-generated execution command.
-VNPT = (
-    ("stt", "SmartVoice", "Speech to Text · STT", "stt", ("audio",), "transcript"),
-    ("tts", "SmartVoice", "Text to Speech · TTS", "tts", ("text",), "voice.script.preview"),
-    ("conversationSummary", "SmartVoice", "Conversation Summarization", "conversation-summary",
+# is private to assistant queries, never an intent classifier’s execution command.
+AI_TOOLS = (
+    ("stt", "Speech", "Speech to Text · STT", "stt", ("audio",), "transcript"),
+    ("tts", "Speech", "Text to Speech · TTS", "tts", ("text",), "voice.script.preview"),
+    ("conversationSummary", "Speech", "Conversation Summarization", "conversation-summary",
      ("transcript",), "conversation.summary"),
-    ("ocr", "SmartReader", "OCR", "ocr", ("document.image",), "document.text"),
-    ("informationExtraction", "SmartReader", "Information Extraction", "extract",
+    ("ocr", "Document AI", "OCR", "ocr", ("document.image",), "document.text"),
+    ("informationExtraction", "Document AI", "Information Extraction", "extract",
      ("document.image", "template.id"), "document.fields"),
-    ("documentSummary", "SmartReader", "Document Summarization", "summarize",
+    ("documentSummary", "Document AI", "Document Summarization", "summarize",
      ("document.text",), "document.summary"),
-    ("vnSocial", "vnSocial", "vnSocial Account", "account", ("topic.export",), "topics"),
-    ("sentiment", "vnSocial", "Sentiment Analysis", "sentiment",
+    ("vnSocial", "Social", "Social feed", "account", ("topic.export",), "topics"),
+    ("sentiment", "Social", "Sentiment Analysis", "sentiment",
      ("social.post",), "sentiment.label"),
-    ("smartbotIn", "SmartBot", "Ingest", "ingest", ("channel", "message"), "workflow.message"),
-    ("smartbotRag", "SmartBot", "SmartBOT RAG", "rag", ("question", "scoped.documents"), "cited.answer"),
-    ("smartbotIntent", "SmartBot", "Intent Classification", "intent",
+    ("smartbotIn", "Messaging", "Ingest", "ingest", ("channel", "message"), "workflow.message"),
+    ("smartbotRag", "Messaging", "Knowledge Q&A", "rag", ("question", "scoped.documents"), "cited.answer"),
+    ("smartbotIntent", "Messaging", "Intent Classification", "intent",
      ("consent", "query"), "intent.label"),
-    ("smartbotReply", "SmartBot", "Reply", "reply", ("channel", "agent.output"), "reply.draft"),
-    ("smartbotNotify", "SmartBot", "Notify", "notify", ("channel", "event"), "notification.draft"),
+    ("smartbotReply", "Messaging", "Reply", "reply", ("channel", "agent.output"), "reply.draft"),
+    ("smartbotNotify", "Messaging", "Notify", "notify", ("channel", "event"), "notification.draft"),
 )
 TITLES = {
     "message": "Read sample message", "deduplicate": "Check posted invoices",
@@ -60,12 +60,12 @@ def catalog() -> list[dict]:
             "uses_llm": item.uses_llm, "processing": "Local fixture", "remote_quota": 0,
             "can_derive": skill in compiler.FIELDS, "permissions": list(item.permissions),
         })
-    for key, family, title, action, inputs, output in VNPT:
+    for key, family, title, action, inputs, output in AI_TOOLS:
         intent = key == "smartbotIntent"
         rows.append({
-            "skill": f"vnpt.{key}@1", "adapter": key, "title": title, "family": family,
+            "skill": f"ai.{key}@1", "adapter": key, "title": title, "family": family,
             "tool": f"{family.lower()}.{action}@1", "inputs": list(inputs), "output": output,
-            "provider": "VNPT", "mode": "UNAVAILABLE" if intent else "FIXTURE",
+            "provider": "AI tools", "mode": "UNAVAILABLE" if intent else "FIXTURE",
             "model": "structured-label-only" if intent else "preview@1",
             "uses_llm": key in {"conversationSummary", "documentSummary", "smartbotRag"},
             "processing": "Private gateway only" if intent else "Local preview",

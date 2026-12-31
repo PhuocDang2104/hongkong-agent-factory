@@ -9,8 +9,9 @@ from .adapters.artifacts.postgres import PgArtifactStore
 from .adapters.cases.postgres import PgCaseSource
 from .adapters.identity.oidc import OidcIdentity
 from .adapters.gateway.client import ModelClient
-from .adapters.models.vnpt import SmartReader, SmartVoice
-from .adapters.models.smartbot import SmartBot
+from .adapters.models.recognition import DocumentReader, SpeechRecognition
+from .adapters.models.model_api import configured
+from .adapters.models.intent_bridge import IntentBridge
 from .application.ports.intent import IntentClassifier
 from .adapters.tools.registry import LocalToolRegistry
 from .application.ports.recognition import Recognizer
@@ -39,31 +40,17 @@ class Factory:
         self.flows = WorkflowService(cfg.model)
 
 
-def _vnpt_headers(service: str) -> dict[str, str] | None:
-    prefix = f"VNPT_{service}_"
-    try:
-        identifier = secret(prefix + "TOKEN_ID")
-        key = secret(prefix + "TOKEN_KEY")
-        token = secret(prefix + "ACCESS_TOKEN")
-    except (KeyError, OSError, ValueError):
-        return None
-    token = token.removeprefix("Bearer ").strip()
-    if not all(s and s.isascii() and s.isprintable() for s in (identifier, key, token)):
-        return None
-    return {"Token-id": identifier, "Token-key": key, "Authorization": f"Bearer {token}"}
-
-
-def smartbot_classifier() -> IntentClassifier | None:
+def intent_classifier() -> IntentClassifier | None:
     if (
         os.getenv("APP_MODE") != "test"
-        or os.getenv("AI_REGION") not in {"vnpt-vn", "gcp", "on-prem"}
+        or os.getenv("AI_REGION") not in {"hk", "gcp", "on-prem"}
         or os.getenv("AI_APPROVED") != "true"
     ):
         return None
     try:
-        url = os.environ["ATOMS_SMARTBOT_BRIDGE"]
+        url = os.environ["ATOMS_INTENT_BRIDGE"]
         target = urlsplit(url)
-        token = secret("ATOMS_SMARTBOT_TOKEN")
+        token = secret("ATOMS_INTENT_TOKEN")
         if (
             target.scheme == "https"
             and target.hostname
@@ -75,30 +62,23 @@ def smartbot_classifier() -> IntentClassifier | None:
             and token.isprintable()
             and len(token) >= 32
         ):
-            return SmartBot(url, token)
+            return IntentBridge(url, token)
     except (KeyError, OSError, ValueError):
         pass
     return None
 
 
-def vnpt_recognizers() -> dict[str, Recognizer]:
+def ai_recognizers() -> dict[str, Recognizer]:
     """Independent of the public office, database and trade model gateway."""
     if (
         os.getenv("APP_MODE") != "test"
-        or os.getenv("AI_REGION") not in {"vnpt-vn", "gcp"}
+        or os.getenv("AI_REGION") not in {"hk", "gcp"}
         or os.getenv("AI_APPROVED") != "true"
     ):
         return {}
     services: dict[str, Recognizer] = {}
-    if headers := _vnpt_headers("STT"):
-        services["stt"] = SmartVoice(headers=headers)
-    path = tuple(os.getenv("VNPT_OCR_TEXT_PATH", "").split("."))
-    if all(key.isidentifier() for key in path) and (headers := _vnpt_headers("OCR")):
-        if mac := os.getenv("VNPT_OCR_MAC_ADDRESS"):
-            if not mac.isascii() or not mac.isprintable():
-                return services
-            headers["mac-address"] = mac
-        services["ocr"] = SmartReader(headers=headers, text_path=path)
+    if configured("QWEN_API_KEY"):
+        services.update(stt=SpeechRecognition(), ocr=DocumentReader())
     return services
 
 
@@ -114,9 +94,9 @@ def notice_board():
 
 
 def shared_studio(engine):
-    from .adapters.models.supplier import OpenAISupplier
+    from .adapters.models.supplier import SupplierModel
     from .adapters.sql.studio import PgStudio
-    return PgStudio(engine, OpenAISupplier())
+    return PgStudio(engine, SupplierModel())
 
 
 def google_sign_in():
@@ -144,12 +124,12 @@ def recorder_services():
 
 
 def teaching_service():
-    from .adapters.models.speech import OpenAIVoice
+    from .adapters.models.speech import VoiceAdapter
     from .adapters.models.teaching import SolTeacher
     from .adapters.training_graph import GraphCatalog
     from .application.services.teaching import Learning
     from .sovereign.teaching import SheetWorkshop
-    return Learning(GraphCatalog(), SolTeacher(), OpenAIVoice(), SheetWorkshop())
+    return Learning(GraphCatalog(), SolTeacher(), VoiceAdapter(), SheetWorkshop())
 
 
 def saved_agents(learning):
@@ -226,13 +206,19 @@ def browser_agents(learning):
 
 
 def voice_sessions(learning):
-    from .adapters.models.live_voice import OpenAIConversation
+    from .adapters.models.live_voice import VoiceConversation
     from .adapters.models.live_screen import GPTLive
     from .adapters.models.live_webrtc import DirectSession
     from .adapters.models.screen_reader import SolScreenReader
     from .application.services.live_voice import VoiceSessions
     from .application.services.parallel import ParallelScreen
 
+    from .adapters.models.model_api import configured
+    from .adapters.models.qwen_live import OmniLive
+
     reader = SolScreenReader()
-    return VoiceSessions(learning, OpenAIConversation(), GPTLive(reader), DirectSession(),
+    if configured("QWEN_API_KEY"):
+        omni = OmniLive(reader)
+        return VoiceSessions(learning, omni, omni)
+    return VoiceSessions(learning, VoiceConversation(), GPTLive(reader), DirectSession(),
                          DirectSession(ParallelScreen(reader)))

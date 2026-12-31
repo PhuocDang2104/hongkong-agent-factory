@@ -295,7 +295,7 @@ export function streets(lib: Library, grade: number) {
       // Leave the sight line from the opposite pavement clear during the entrance shot.
       if (side > 0 && Math.abs(j) < 2) continue
       // Face the trees toward the avenue, outside the neighbouring façades.
-      const x = j * 5.61
+      const x = j * 5.61 + (side > 0 && j > 0 ? 14 : 0)
       const z = side > 0 ? crossStreet(0) + 8.1 : crossStreet(-1) - 7.1
       const size = side > 0 ? 1.32 : 1.03
       foliage.at('tree', x, grade, z, size + (j % 2) * 0.13, j * 1.712)
@@ -370,7 +370,7 @@ export function streets(lib: Library, grade: number) {
           const z = 16.994 + 4.06 * Math.cos(a)
           person.root.position.set(
             (i === seats.length ? 1 : -1) * 0.773,
-            grade + 0.191 + Math.max(0, Math.min(5, Math.floor((19.38 - z) / 0.87))) * 0.132,
+            grade + 0.191 + .14 * (1 - T.MathUtils.smoothstep(z + radialOffset, 18.2, 19.2)),
             z + radialOffset,
           )
           person.root.rotation.y = Math.PI * 0.5 * (1 + Math.tanh(8 * Math.sin(a)))
@@ -378,12 +378,12 @@ export function streets(lib: Library, grade: number) {
             -18.68 * Math.cos(a) * Math.sign(Math.sin(a)),
             Math.min(1, Math.abs(Math.sin(a)) * 3),
           )
-          approach = Math.max(approach, T.MathUtils.smoothstep(17.48 - z, 0.14, 2.61))
+          approach = Math.max(approach, T.MathUtils.smoothstep(17.86 - z, 0.14, 2.61))
         }
         shadow.position.copy(person.root.position)
       }
       doors.forEach((d, i) =>
-        d.position.set((i === 0 ? -1 : 1) * (0.966 + approach * 1.654), grade + 0.842, 14.63 + radialOffset),
+        d.position.set((i === 0 ? -1 : 1) * (0.966 + approach * 1.654), grade + 0.34, 16.28),
       )
       for (const { pose, shadow, i } of vehicles) {
         const lane = i % 3,

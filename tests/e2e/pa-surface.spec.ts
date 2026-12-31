@@ -1,7 +1,7 @@
 import { chromium, expect, test } from '@playwright/test'
 import { shot } from './session'
 
-const root=process.env.VNPT_FACTORY_PUBLIC_URL!
+const root=process.env.ATOMS_FACTORY_PUBLIC_URL!
 const title='ATOMS Training Workbook'
 for(const [surface,selector] of [
   ['monitor','--auto-select-desktop-capture-source=Entire screen'],

@@ -9,7 +9,7 @@ from factory.adapters.models.providers import Provider
 from factory.application.services.router import MODELS
 
 
-@pytest.mark.parametrize("profile", ["openai", "deepseek"])
+@pytest.mark.parametrize("profile", ["qwen", "deepseek"])
 @pytest.mark.parametrize("level", ["fast", "complex"])
 def test_provider_envelope_offline(profile, level):
     intent = {"dataset": "invoices", "days": 12, "brief": False, "bulk": False}
@@ -20,18 +20,14 @@ def test_provider_envelope_offline(profile, level):
         assert body["model"] == model
         assert request.method == "POST"
         text = json.dumps(intent)
-        if profile == "openai":
-            assert str(request.url) == "https://api.openai.com/v1/responses"
-            assert body["store"] is False
-            assert body["text"]["format"]["strict"] is True
-            assert body["text"]["format"]["schema"]["additionalProperties"] is False
-            assert body["max_output_tokens"] <= 850
-            payload = {"status": "completed", "output": [{"content": [{"type": "output_text", "text": text}]}]}
+        if profile == "qwen":
+            assert str(request.url) == "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+            assert not body["enable_thinking"]
         else:
             assert str(request.url) == "https://api.deepseek.com/chat/completions"
-            assert body["response_format"]["type"] == "json_object"
-            assert body["max_tokens"] <= 850
-            payload = {"choices": [{"message": {"content": text}}]}
+        assert body["response_format"]["type"] == "json_object"
+        assert body["max_tokens"] <= 850
+        payload = {"choices": [{"message": {"content": text}}]}
         return httpx.Response(200, json={**payload, "usage": {"total_tokens": 32}})
 
     provider = Provider(profile, "offline", transport=httpx.MockTransport(respond))

@@ -15,7 +15,7 @@ Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp qu
 ## Cấp quyền một lần với tiện ích 2.1
 
 1. Từ Pip, chạy agent đã lưu. Với **Thao tác trực tiếp**, nhập yêu cầu và chọn **Bắt đầu phiên**.
-2. Nếu cần đọc từ tab khác, chọn tab nguồn bằng biểu tượng ATOMS trên thanh công cụ. Trên tab cuối, thường là tab đích, chọn **Cho phép và chạy trong phiên này**. Kiểm tra đúng tác vụ, đúng trang và chỉ dùng dữ liệu mẫu. Nội dung trên trang có thể được gửi tới OpenAI và trang đích có thể tự lưu khi agent điền.
+2. Nếu cần đọc từ tab khác, chọn tab nguồn bằng biểu tượng ATOMS trên thanh công cụ. Trên tab cuối, thường là tab đích, chọn **Cho phép và chạy trong phiên này**. Kiểm tra đúng tác vụ, đúng trang và chỉ dùng dữ liệu mẫu. Nội dung trên trang có thể được gửi tới compatibility API và trang đích có thể tự lưu khi agent điền.
 3. Giữ nguyên các tab, đổi dữ liệu rồi bấm **Chạy lại** trong Studio. Với thao tác trực tiếp, giữ nguyên lời nhắn và chế độ nguồn rồi bấm **Bắt đầu phiên**. Agent sẽ đọc lại trang. Bản ghi đã chia sẻ với Factory vẫn phải còn hiệu lực. Kết quả xác minh là giá trị đọc lại trên trang. Hãy kiểm tra riêng trạng thái lưu của ứng dụng.
 4. Mở tiện ích trên tab đã chọn và bấm **Thu hồi quyền đã cấp cho tab này** để gỡ các quyền liên quan. Đóng hoặc tải lại tab dữ liệu, đổi trang, đổi hồ sơ hay khởi động lại Chrome cũng khiến quyền cũ không dùng lại được. Muốn duyệt từng lần, chọn nút phụ thay cho cấp quyền trong phiên.
 

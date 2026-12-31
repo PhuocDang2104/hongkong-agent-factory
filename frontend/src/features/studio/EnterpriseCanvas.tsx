@@ -43,7 +43,7 @@ const identities:Record<string,[LucideIcon,number,string,string]> = {
   'lookup.po':[Database,216,'Find order','PO number'],
   subtract:[GitCompare,263,'Calculate delta','Invoice and PO'],
   'ledger.row':[Bot,235,'Reconcile','Review differences'],
-  ocr:[ScanText,216,'Read documents','SmartReader · OCR'],
+  ocr:[ScanText,216,'Read documents','Document AI · OCR'],
   check:[Bot,235,'Checklist agent','Decision model'],
   request:[MessageSquare,263,'Request details','Missing documents'],
   referral:[UserRound,206,'Refer to specialist','Complete file'],

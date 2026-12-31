@@ -1,6 +1,6 @@
 import {defineConfig} from '@playwright/test'
-const mesa = process.env.VNPT_MESA === '1'
-const baseURL = process.env.VNPT_FACTORY_PUBLIC_URL ?? 'http://localhost:8080'
+const mesa = process.env.ATOMS_MESA === '1'
+const baseURL = process.env.ATOMS_FACTORY_PUBLIC_URL ?? 'http://localhost:8080'
 export default defineConfig({
  testDir:'../tests/e2e',workers:1,retries:0,timeout:90000,
  // Returning visitors. mirror-setup.spec and factory-tour.spec cover the first visit.

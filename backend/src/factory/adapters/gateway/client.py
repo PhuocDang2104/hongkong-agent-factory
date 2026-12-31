@@ -9,7 +9,7 @@ class ModelClient:
     def interpret(self, purpose, text):
         if self.profile == "rules":
             return {}
-        if self.profile != "openai" or purpose not in {"ask", "build"}:
+        if self.profile not in {"qwen", "deepseek"} or purpose not in {"ask", "build"}:
             raise ValueError("Model route disabled")
         result = httpx.post(
             "http://gateway:8000/interpret",

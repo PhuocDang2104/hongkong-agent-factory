@@ -20,7 +20,7 @@ const aliases:Record<string,string>={
   'gmail drafts':'gmail','gmail draft':'gmail','drafts':'gmail','gmail nhap':'gmail','nhap gmail':'gmail',
   'send email':'send','send mail':'send','gui thu':'send','gui':'send','hop thu':'mail','email':'mail',
   'risk assessment':'risk','risk platform':'risk','rui ro':'risk','ariba contracts':'ariba','sap ariba':'ariba',
-  'supplier list':'suppliers','mail inbox':'mail','inbox':'mail','vnpt extract':'extract','vnpt summary':'summary',
+  'supplier list':'suppliers','mail inbox':'mail','inbox':'mail','ai extract':'extract','ai summary':'summary',
   'match records':'join','status sheet':'sheet','bo loc':'filter','loc trung':'dedupe','xoa trung':'dedupe',
   'deduplicate':'dedupe','top 3':'top3','oldest first':'oldest','active only':'active','follow up':'waiting',
   'sort a z':'byName','loai trung':'dedupe','thu nhap':'gmail',
@@ -138,7 +138,7 @@ function editGraph(graph:Graph,edit:Edit,vi:boolean){
     if(after){
       const anchor=task(graph,after,vi)
       const edge=graph.edges.filter(e=>e.source===anchor.id)
-      if(isSource(skill)||edge.length!==1||attachedGate(graph,anchor)||anchor.data.skill==='model')
+      if(isSource(skill)||edge.length!==1||anchor.data.skill==='model')
         throw Error(t('Hãy chọn bước có một đầu ra.','Choose a step with one outgoing connection.'))
       const inserted=next.nodes.at(-1)!
       const child=graph.nodes.find(n=>n.id===edge[0].target)!
@@ -199,8 +199,6 @@ function arrange(canvas:Canvas,edit:Edit,vi:boolean):{canvas:Canvas;text:string}
   const text=(remove?(vi?'Ngắt ':'Disconnect '):(vi?'Nối ':'Connect '))+source.label+' → '+dest.label
   if(canvas.graph){
     const {nodes,edges}=canvas.graph
-    const from=nodes.find(n=>n.id===a)!,to=nodes.find(n=>n.id===b)!
-    if(attachedGate(canvas.graph,from)||attachedGate(canvas.graph,to)||from.data.skill==='hitl'||to.data.skill==='hitl')throw invalid()
     const kept=edges.filter(e=>e.source!==a||e.target!==b)
     if((kept.length<edges.length)!==remove)throw invalid()
     if(!remove)kept.push(wire(a,b))

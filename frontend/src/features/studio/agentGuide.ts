@@ -110,7 +110,7 @@ export function describeView(view: AgentView, vi: boolean) {
   }else if(graph.nodes.some(n=>n.data.text==='@call-rank')){
     purpose=t('Chấm cách xử lý cuộc gọi theo 4 dấu hiệu. Cảm xúc không tính điểm.',
       'Score my training calls. 25 points each for acknowledgement, ownership, deadline and confirmation. Tone does not affect scoring.')
-    source=t('Kho bản ghi âm cá nhân mô phỏng','My synthetic call library, transcript via VNPT preview')
+    source=t('Kho bản ghi âm cá nhân mô phỏng','My synthetic call library, transcript via AI preview')
   }else if(rev.policy){
     purpose=t('Tổng hợp chính sách theo phạm vi đã xác nhận thành tài liệu HTML có nguồn đối chiếu.',
       'Summarise the confirmed policy scope as an HTML document with links to the original sources.')

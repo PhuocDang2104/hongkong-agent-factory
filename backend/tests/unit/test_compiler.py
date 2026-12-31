@@ -38,7 +38,7 @@ def test_invalid_graph(change):
 
 def test_digest():
     old = WorkflowVersion(template())
-    for other in (WorkflowVersion(template(brief=True)), WorkflowVersion(template(), "openai")):
+    for other in (WorkflowVersion(template(brief=True)), WorkflowVersion(template(), "qwen")):
         with pytest.raises(Rejected, match="RETEST_REQUIRED"):
             other.publish({"passed": True, "digest": old.fingerprint})
 
@@ -90,10 +90,10 @@ def test_tool_allowlist():
 
 @pytest.mark.parametrize(
     "profile,models",
-    [("openai", ("gpt-6.1-terra", "gpt-6.2-sol")), ("deepseek", ("deepseek-flash", "deepseek-v4-pro"))],
+    [("qwen", ("qwen-turbo", "qwen-plus")), ("deepseek", ("deepseek-flash", "deepseek-v4-pro"))],
 )
 def test_gateway(profile, models):
-    router = ModelRouter("vnpt-vn", profile, True)
+    router = ModelRouter("hk", profile, True)
     assert tuple(router.select(k, "synthetic", 1) for k in ("ask", "build")) == models
     for kind, data, limit in [("send", "synthetic", 1), ("ask", "real", 1), ("ask", "synthetic", 0)]:
         with pytest.raises(Rejected):

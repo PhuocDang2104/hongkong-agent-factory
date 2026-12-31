@@ -14,7 +14,7 @@ type Recognizer = new () => Input
 const browser = window as Window & { SpeechRecognition?: Recognizer; webkitSpeechRecognition?: Recognizer }
 const Mic = privateWorkspace ? undefined : browser.SpeechRecognition ?? browser.webkitSpeechRecognition
 type Stop = () => void
-interface VoiceTransport {
+export interface VoiceTransport {
   input: boolean
   output: boolean
   listen(language: string, interim: (value: string) => void, final: (value: string) => void, fail: (reason: string) => void): Stop

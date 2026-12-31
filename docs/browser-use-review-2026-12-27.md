@@ -8,7 +8,7 @@
 
 ## 1. Đối chiếu từng yêu cầu
 
-Đọc [hai bản gốc của An Hoài Thái](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/b7ad2bed8f6a5987545320d92053b4a23af17452/frontend/src/features/studio/mirror/sampleActivity.ts#L25-L135), [bản bị thu hẹp](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/frontend/src/features/studio/mirror/sampleActivity.ts#L24-L71) và [diff của commit](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/f945b9216e1f915e366f16ffd7bd241e79712647). Cả hai ngôn ngữ đều bị ảnh hưởng. Hai tên tệp vẫn xuất hiện ở bản rút gọn nên chỉ nhìn tên tác vụ rất dễ bỏ sót thay đổi.
+Đọc [hai bản gốc của An Hoài Thái](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/b7ad2bed8f6a5987545320d92053b4a23af17452/frontend/src/features/studio/mirror/sampleActivity.ts#L25-L135), [bản bị thu hẹp](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/frontend/src/features/studio/mirror/sampleActivity.ts#L24-L71) và [diff của commit](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/f945b9216e1f915e366f16ffd7bd241e79712647). Cả hai ngôn ngữ đều bị ảnh hưởng. Hai tên tệp vẫn xuất hiện ở bản rút gọn nên chỉ nhìn tên tác vụ rất dễ bỏ sót thay đổi.
 
 ### P1 · Cập nhật tiến độ mua sắm
 
@@ -37,11 +37,11 @@ Hai đề trên khác bài **đối chiếu hóa đơn với PO**. Bài PO đọ
 
 | Tệp trong f945b92 | Thay đổi và đánh giá |
 |---|---|
-| [mirror-insights.test.ts](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/frontend/tests/mirror-insights.test.ts#L18-L57) | Bỏ kiểm tra sáu bước, hai URL mẫu, theo dõi tin mới, tránh nhập trùng và giữ tiền ở D. Đổi sang bắt buộc nhập tay và CSV hoặc dán. Biểu thức phủ định còn cấm các cụm như `https:`, `tự lưu`, `monitor new`, `automatically`, `skip duplicates`, `ghi đè`. Đây là đảo nghĩa tiêu chí. |
-| [mirror-insights.spec.ts](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/tests/e2e/mirror-insights.spec.ts) | Đổi kiểm tra URL, bước 1 và 6, cột F/G và F sang E thành nhập tay, xuất CSV, tên trường và dán. Bỏ kiểm tra tiêu đề với loại extract. Đổi chữ nút thành Xem yêu cầu có thể hợp lý, nhưng không biện minh cho việc mất tiêu chí. |
-| [test_recorder_learning.py](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/backend/tests/sovereign/test_recorder_learning.py) | Từ so khớp toàn bộ câu hỏi có hai lựa chọn Manual entry và Import CSV sang chỉ xác nhận clarify, không có đề xuất và không có Import CSV. Chặn lựa chọn chưa kiểm chứng là đúng. Test cũ sau sửa vẫn có thể qua với danh sách rỗng mà không chứng minh được trường hợp hợp lệ. |
-| [test_recorder_assessment.py](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/backend/tests/sovereign/test_recorder_assessment.py) | Thêm 150 dòng kiểm tra điều kiện gợi ý, quyền và phương án thay thế. Không có dòng test nào bị xóa trong tệp này. |
-| [pa-extension.spec.ts](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/tests/e2e/pa-extension.spec.ts) | Thu hẹp vùng tìm nút trùng tên, kiểm tra quyền giao tiếp với tiện ích và giữ ô ở kiểu mật khẩu trong lúc thử. Vẫn kiểm tra không ghi vào ô bị chặn. |
+| [mirror-insights.test.ts](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/frontend/tests/mirror-insights.test.ts#L18-L57) | Bỏ kiểm tra sáu bước, hai URL mẫu, theo dõi tin mới, tránh nhập trùng và giữ tiền ở D. Đổi sang bắt buộc nhập tay và CSV hoặc dán. Biểu thức phủ định còn cấm các cụm như `https:`, `tự lưu`, `monitor new`, `automatically`, `skip duplicates`, `ghi đè`. Đây là đảo nghĩa tiêu chí. |
+| [mirror-insights.spec.ts](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/tests/e2e/mirror-insights.spec.ts) | Đổi kiểm tra URL, bước 1 và 6, cột F/G và F sang E thành nhập tay, xuất CSV, tên trường và dán. Bỏ kiểm tra tiêu đề với loại extract. Đổi chữ nút thành Xem yêu cầu có thể hợp lý, nhưng không biện minh cho việc mất tiêu chí. |
+| [test_recorder_learning.py](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/backend/tests/sovereign/test_recorder_learning.py) | Từ so khớp toàn bộ câu hỏi có hai lựa chọn Manual entry và Import CSV sang chỉ xác nhận clarify, không có đề xuất và không có Import CSV. Chặn lựa chọn chưa kiểm chứng là đúng. Test cũ sau sửa vẫn có thể qua với danh sách rỗng mà không chứng minh được trường hợp hợp lệ. |
+| [test_recorder_assessment.py](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/backend/tests/sovereign/test_recorder_assessment.py) | Thêm 150 dòng kiểm tra điều kiện gợi ý, quyền và phương án thay thế. Không có dòng test nào bị xóa trong tệp này. |
+| [pa-extension.spec.ts](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/f945b9216e1f915e366f16ffd7bd241e79712647/tests/e2e/pa-extension.spec.ts) | Thu hẹp vùng tìm nút trùng tên, kiểm tra quyền giao tiếp với tiện ích và giữ ô ở kiểu mật khẩu trong lúc thử. Vẫn kiểm tra không ghi vào ô bị chặn. |
 
 ### Tái hiện độc lập
 
@@ -60,9 +60,9 @@ Nhánh hiện tại giữ riêng bài gốc, ghim bốn mã băm lấy từ đ�
 
 ### Các thay đổi khác đáng chú ý trong lịch sử
 
-- [f3cf21c](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/f3cf21ccd3d8e4ac3f743e8143e7151638106f9b) chuyển kiểm tra kế hoạch sai lên bước đánh giá trước khi cấp ticket. Các test kiểm tra việc bị chặn sớm hơn. Bài điều hướng thẳng từ Pip sang form cũ được thay bằng việc xác minh các bước trong kế hoạch Factory.
-- [9c8636e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9c8636e48e9daedf4ff42eeec0804d3bd9125337) tích hợp thay đổi cho phép Mirror giữ đường dẫn và tên trường trong hồ sơ cục bộ. Test đổi từ cấm lưu hai mục đó sang yêu cầu chúng có mặt cục bộ. Vẫn kiểm tra dữ liệu riêng tư không đi vào payload phân tích. Đây là thay đổi phạm vi riêng tư cần giải thích cho người dùng, đặc biệt trên máy chung. Khác dữ liệu cấp quyền Browser Use.
-- [98fd9c0](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/98fd9c0a8b82ae6e8f6edc0022bee57bd05fdfcd) bổ sung xác minh, chống lặp và kiểm tra lại trước khi chạy. [998b225](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/998b2254473dae52e6bfc83bc211e1ae96702a87) tăng thời gian đợi thẻ gợi ý lên 125 giây, vẫn kiểm tra đúng số thẻ.
+- [f3cf21c](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/f3cf21ccd3d8e4ac3f743e8143e7151638106f9b) chuyển kiểm tra kế hoạch sai lên bước đánh giá trước khi cấp ticket. Các test kiểm tra việc bị chặn sớm hơn. Bài điều hướng thẳng từ Pip sang form cũ được thay bằng việc xác minh các bước trong kế hoạch Factory.
+- [9c8636e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/9c8636e48e9daedf4ff42eeec0804d3bd9125337) tích hợp thay đổi cho phép Mirror giữ đường dẫn và tên trường trong hồ sơ cục bộ. Test đổi từ cấm lưu hai mục đó sang yêu cầu chúng có mặt cục bộ. Vẫn kiểm tra dữ liệu riêng tư không đi vào payload phân tích. Đây là thay đổi phạm vi riêng tư cần giải thích cho người dùng, đặc biệt trên máy chung. Khác dữ liệu cấp quyền Browser Use.
+- [98fd9c0](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/98fd9c0a8b82ae6e8f6edc0022bee57bd05fdfcd) bổ sung xác minh, chống lặp và kiểm tra lại trước khi chạy. [998b225](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/998b2254473dae52e6bfc83bc211e1ae96702a87) tăng thời gian đợi thẻ gợi ý lên 125 giây, vẫn kiểm tra đúng số thẻ.
 
 ## 3. Browser Use sau thay đổi
 

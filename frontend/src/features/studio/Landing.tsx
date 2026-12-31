@@ -16,7 +16,7 @@ import './landing.css'
 const chapters = [
   { name: 'Build', headline: product, focus: '', body: tagline },
   { name: 'Office', headline: 'Shape every', focus: 'step.',
-    body: 'Step inside VNPT Tower. Select a desk to see how your agent works, add a skill or change its workflow.' },
+    body: 'Step inside ATOMS Tower. Select a desk to see how your agent works, add a skill or change its workflow.' },
   { name: 'Ship', headline: 'Ship your', focus: 'AI agent.',
     body: 'Run a workflow at its desk or download an offline tool. Review each run in Archive.' },
 ]
@@ -214,7 +214,7 @@ function Hero({ login }: { login: boolean }) {
                 {chapter === 0 && <div className="atoms-expansion">{fullName}</div>}
               </div>
               <div className="tour-actions">
-                <a className="blue-cta" href={targets[chapter]}>{['Build an agent', 'Enter VNPT Tower', 'Explore agents'][chapter]}<ArrowUpRight /></a>
+                <a className="blue-cta" href={targets[chapter]}>{['Build an agent', 'Enter ATOMS Tower', 'Explore agents'][chapter]}<ArrowUpRight /></a>
                 <a className="outline-cta" href="#workflow"><CirclePlay />See workflow</a>
               </div>
             </div>

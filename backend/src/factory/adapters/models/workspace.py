@@ -3,8 +3,8 @@ import json
 
 from factory.domain.workspace import Plan, PlanInput
 from factory.sovereign.gateway import call
+from factory.sovereign.model_config import MODEL
 
-MODEL = "gpt-6.2-sol"
 SERVICE = "ultrafast"
 INSTRUCTIONS = """You operate ATOMS, a three-tab practice workspace. Learn from the user's observed
 operations, then plan one new invoice. Values come only from this message and the matching PO. Tab

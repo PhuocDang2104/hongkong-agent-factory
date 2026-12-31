@@ -3,10 +3,10 @@ from base64 import b64decode
 import os
 from pathlib import Path
 
-from factory.adapters.models.speech import OpenAIVoice
+from factory.adapters.models.speech import Model APIVoice
 from factory.application.ports.teaching import Audio, Speech
 
-voice = OpenAIVoice()
+voice = Model APIVoice()
 failed = []
 for name, phrase, terms in [
     ("vi", "Hãy lọc các sự cố mất hơn mười lăm phút để xác nhận.",

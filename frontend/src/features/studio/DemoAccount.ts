@@ -5,7 +5,7 @@ import { privateWorkspace } from './deployment'
 import { factoryEntry } from './mirror/visit'
 
 // The public office is a simulation. This marker only changes the demo navigation.
-export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'vnpt-demo' }
+export const demo = { username: privateWorkspace ? 'builder' : employee, password: 'atoms-demo' }
 export function arrivalLink(vi: boolean) {
   const next = new URLSearchParams(location.search).get('next')
   if (!privateWorkspace && (next === 'mirror' || next === 'mirror-sample')) {

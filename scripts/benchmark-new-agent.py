@@ -17,12 +17,12 @@ CASES = [
     ("tickets", "en", "Build a manual ticket board. Enter ticket ID, owner and status by hand. Use a board grouped by status.", []),
     ("receipts", "en", "Create an agent for sample receipts. On manual run I upload a JPEG or paste text, review it and extract merchant, amount and date into a table with evidence.", ["imageInput","textInput","tableReport"]),
     ("tenders", "en", "Create an agent using the Apify ATOMS training tender board. On demand keep rows labelled Due this week, then display their references, tasks and sources. No messages.", ["apify","filter"]),
-    ("feedback", "vi", "Tạo agent chạy tay, lấy transcript mẫu từ VNPT SmartVoice, loại trùng, gắn nhãn cảm xúc từng dòng rồi xuất danh sách. Không gửi đi.", ["stt","unique","sentiment"]),
+    ("feedback", "vi", "Tạo agent chạy tay, lấy transcript mẫu từ AI Speech recognition, loại trùng, gắn nhãn cảm xúc từng dòng rồi xuất danh sách. Không gửi đi.", ["stt","unique","sentiment"]),
     ("returns", "en", "Build a manual agent to read my pasted CSV of returned stock, extract SKU, quantity and reason into a table. I will review the input first.", ["textInput","tableReport"]),
     ("rss", "en", "Build an agent to read the Studio sample RSS feed on demand. Remove duplicates, keep headlines containing Energy and show up to 3 matching items.", ["rss","unique","filter","limit"]),
     ("handover", "vi", "Tạo agent lập bảng bàn giao bằng cách nhập tay mã ca, người phụ trách, ngày và trạng thái. Tôi cần tìm kiếm và xuất CSV. Chỉ chạy thủ công.", []),
     ("review", "en", "Create an agent to extract invoice ID and amount from pasted text. I review the text first, then require a human approval before the final report. Trigger manually.", ["textInput","tableReport","hitl"]),
-    ("summary", "vi", "Tạo agent dùng bản ghi âm mẫu SmartVoice, chuyển lời nói sang văn bản rồi tóm tắt hội thoại với VNPT. Tôi tự bấm chạy và xem kết quả, không gửi.", ["stt","conversationSummary"]),
+    ("summary", "vi", "Tạo agent dùng bản ghi âm mẫu Speech recognition, chuyển lời nói sang văn bản rồi tóm tắt hội thoại với AI. Tôi tự bấm chạy và xem kết quả, không gửi.", ["stt","conversationSummary"]),
 ]
 
 

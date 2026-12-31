@@ -1,4 +1,4 @@
-"""Acquire the individual licensed assets in the isolated VNPT build cache."""
+"""Acquire the individual licensed assets in the isolated ATOMS build cache."""
 
 from pathlib import Path
 from urllib.request import urlopen, Request

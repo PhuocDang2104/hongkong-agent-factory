@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 import pytest
 
-from factory.adapters.models.supplier import OpenAISupplier
+from factory.adapters.models.supplier import SupplierModel
 from factory.application.ports.studio import (
     PROCUREMENT, SUPPLIER, Change, Conflict, SupplierConfig, TrackerCommand,
 )
@@ -212,10 +212,15 @@ def test_invalid_command(payload):
 
 def test_generic_workspace_protection():
     Change(id=uuid4(), base=1, items={"supplierConfig": SupplierConfig().model_dump(),
-                                     "supplierPositions": {"sheet": {"x": 15, "y": 30}},
+                                     "supplierPositions": {"sheet": {"x": 15, "y": 30},
+                                                           "hitl-sheet": {"x": 212, "y": 30},
+                                                           "hitl-free-0": {"x": 95, "y": 250}},
                                      "session:" + SUPPLIER: {"id": SUPPLIER, "messages": [], "versions": []}})
     for key, body in [("tracker", idle()), ("supplierConfig", {"readyOnly": "false"}), ("supplierConfig", {}),
                       ("supplierPositions", {"bogus": {"x": 0, "y": 0}}),
+                      ("supplierPositions", {"hitl-free-17": {"x": 0, "y": 0}}),
+                      ("supplierPositions", {"hitl-unknown": {"x": 0, "y": 0}}),
+                      ("supplierConfig", SupplierConfig().model_dump() | {"wires": [["sheet", "hitl-sheet"]]}),
                       ("flow:" + SUPPLIER, {"nodes": [], "edges": []}), ("rows:" + SUPPLIER + ":1", [])]:
         with pytest.raises(ValidationError):
             Change(id=uuid4(), base=1, items={key: body})
@@ -272,7 +277,7 @@ def test_send_wrapper_is_bound_to_each_approved_draft():
 
 
 def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):
-    model = OpenAISupplier()
+    model = SupplierModel()
     calls = []
 
     def request(docs):

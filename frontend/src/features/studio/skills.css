@@ -72,7 +72,7 @@
 .skill-list h3 { color: var(--sub); font-size: 12px; font-weight: 650; margin: 18px 0 9px }
 .skill-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 94px), 1fr)); gap: 7px }
 .skill-choice { position: relative }
-.vnpt-note { color: var(--sub); font-size: 12px; line-height: 1.55; margin: 0 0 14px }
+.ai-note { color: var(--sub); font-size: 12px; line-height: 1.55; margin: 0 0 14px }
 .skill-shelf .flow-library-item {
   width: 100%;
   height: 100%;
@@ -192,7 +192,7 @@
 @media(max-width:700px) {
   .skill-explanation { min-height: 44px; padding: 8px 14px }
 }
-.studio .vnpt-glyph {
+.studio .ai-glyph {
   --tile: 24px;
   display: inline-flex;
   flex: none;
@@ -206,8 +206,8 @@
   background: #ecf2fc;
   color: #0879c8;
 }
-.studio .vnpt-glyph > svg { width: 57%; height: 57%; stroke-width: 2.1 }
-.studio .vnpt-glyph > img {
+.studio .ai-glyph > svg { width: 57%; height: 57%; stroke-width: 2.1 }
+.studio .ai-glyph > img {
   position: absolute;
   top: -30%;
   right: -27%;
@@ -216,12 +216,12 @@
   object-fit: contain;
   pointer-events: none;
 }
-.studio .tool-glyph:has(> .vnpt-glyph) { padding: 0; background: none }
-.studio :is(.tool-glyph, .skill-lead, .sv-skill-bank) .vnpt-glyph { --tile: 39px }
-.studio .flow-library-item .vnpt-glyph { --tile: 32px }
-.studio .skill-block .vnpt-glyph { --tile: 44px }
-.studio.evening .vnpt-glyph { color: #69caff; background: #193350 }
-.evening .vnpt-glyph > img { filter: brightness(1.55) }
+.studio .tool-glyph:has(> .ai-glyph) { padding: 0; background: none }
+.studio :is(.tool-glyph, .skill-lead, .sv-skill-bank) .ai-glyph { --tile: 39px }
+.studio .flow-library-item .ai-glyph { --tile: 32px }
+.studio .skill-block .ai-glyph { --tile: 44px }
+.studio.evening .ai-glyph { color: #69caff; background: #193350 }
+.evening .ai-glyph > img { filter: brightness(1.55) }
 .rag-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

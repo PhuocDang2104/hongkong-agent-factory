@@ -71,7 +71,7 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
     <div className="rank-meta">
       <b>{rows.length} {calls?t('cuộc gọi','calls'):t('nhà cung cấp','suppliers')}</b>
       <span>{new Date(at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short'})}</span>
-      <span>{calls?t('Kho âm thanh · SmartVoice mô phỏng','Audio library · SmartVoice preview'):provenance.split(' · Workflow')[0].replace('cached', t('bộ nhớ đệm','cached')).replace('Sample board',t('Nguồn dự phòng','Sample board'))+t(' · Bài đăng mô phỏng',' · Sample posts')}</span>
+      <span>{calls?t('Kho âm thanh · Speech to text mô phỏng','Audio library · Speech to text preview'):provenance.split(' · Workflow')[0].replace('cached', t('bộ nhớ đệm','cached')).replace('Sample board',t('Nguồn dự phòng','Sample board'))+t(' · Bài đăng mô phỏng',' · Sample posts')}</span>
     </div>
     <div className="rank-body">
       <div className="rank-table">

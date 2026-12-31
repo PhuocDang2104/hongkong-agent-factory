@@ -5,7 +5,7 @@ from time import monotonic
 import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
-from factory.settings import secret
+from .model_api import send
 from factory.application.services.factory_context import effort
 from factory.sovereign.model_config import ROUTES
 from .discovery import RULE, STRING, discover, many, plan_project, tool
@@ -227,11 +227,7 @@ MIRROR_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["
 def _response(payload, timeout=None):
     if timeout is None:
         timeout = 120 if payload.get("max_output_tokens") == PIP_OUTPUT_TOKENS else 22
-    response = httpx.post("https://api.openai.com/v1/responses", trust_env=False,
-                          timeout=httpx.Timeout(timeout, connect=3), json=payload,
-                          headers={"Authorization": "Bearer " + secret("OPENAI_API_KEY")})
-    response.raise_for_status()
-    return response.json()
+    return send(payload, httpx.Timeout(timeout, connect=3))[0]
 
 
 class WorkflowAdvisor:

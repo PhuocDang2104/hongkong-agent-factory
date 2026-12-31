@@ -93,12 +93,12 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
             raise Conflict()
         cfg = SupplierConfig.model_validate(previous["config"])
         state.update(phase="review", runId=str(uuid4()), at=ms, rows=reconcile(cfg, notes or {}, state["evidence"]),
-                     drafts=[], provider="OpenAI · gpt-6-luna" if notes else "Local rules")
+                     drafts=[], provider="Model API" if notes else "Local rules")
     elif action == "preview":
         cfg = cmd.config
         state.update(phase="preview", runId=str(uuid4()), at=ms, config=cfg.model_dump(),
                      rows=reconcile(cfg, notes or {}, state["evidence"]), drafts=[], scheduled=False,
-                     provider="OpenAI · gpt-6-luna" if notes else "Local rules")
+                     provider="Model API" if notes else "Local rules")
     elif action == "run":
         if phase != "preview" or (cmd.config and cmd.config != SupplierConfig.model_validate(state["config"])):
             raise Conflict()

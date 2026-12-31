@@ -266,8 +266,9 @@ class Dialogue:
             await asyncio.gather(read, recv, return_exceptions=True)
 
 
-class OpenAIConversation:
+class VoiceConversation:
     async def run(self, request: VoiceRequest, catalog: dict, client: Channel):
+        ensure(request.purpose == "recorder", "LIVE_QUERY_UNAVAILABLE")
         async with connect("wss://api.openai.com/v1/realtime?model=" + SPEAK, proxy=None,
                            additional_headers=authorization(), open_timeout=7, close_timeout=1) as stream:
             await Dialogue(stream, client, request, catalog).run()

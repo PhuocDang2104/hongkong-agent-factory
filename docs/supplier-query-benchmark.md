@@ -1,10 +1,10 @@
 # Supplier Status Tracker · Nghiệm thu Workflow Assistant
 
-[Nguyên lý Query và Factory Graph](langgraph-factory.md#supplier-query) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71) · [Lần chạy CI](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51379612475)
+[Nguyên lý Query và Factory Graph](langgraph-factory.md#supplier-query) · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71) · [Lần chạy CI](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51379612475)
 
 **Phạm vi** · 23/12/2026 · Google Cloud `phuoc-web-vm` · Chromium qua HTTPS · Tài khoản Procurement được cô lập bằng sandbox. Dữ liệu gồm 10 hợp đồng tổng hợp, đánh giá rủi ro theo phiên bản, danh sách nhà cung cấp và trao đổi liên quan. Thư chỉ được ghi vào hộp thư nội bộ.
 
-> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
+> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
 
 [Nghiệm thu sửa Canvas và Proactive](acceptance.md#canvas-edits) đo riêng khả năng đề xuất thay đổi của model, thao tác Apply và việc lưu bản nháp dùng chung.
 
@@ -20,7 +20,7 @@ Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-fact
 
 ![Canvas trên cloud với bốn nguồn và bước Status sheet được đánh dấu](images/langgraph/supplier-canvas.png)
 
-[Bảng trạng thái](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png) · [Activity](images/langgraph/supplier-activity.png) · [Canvas tiếng Việt, chế độ tối](images/langgraph/supplier-vi.png) · [Canvas điện thoại](images/langgraph/supplier-mobile.png)
+[Bảng trạng thái](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png) · Activity · Canvas tiếng Việt, chế độ tối · Canvas điện thoại
 
 ## Phương pháp và giới hạn
 
@@ -28,7 +28,7 @@ Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-fact
 - [Vitest](../frontend/tests/supplier-query.test.ts) bắt đầu từ cấu hình mặc định cho từng câu, gọi hai lần để kiểm tra giao diện tiếng Anh và tiếng Việt. Đối chiếu loại phản hồi, chủ đề, cụm từ bắt buộc và toàn bộ cấu hình. Đo thời gian của lần gọi tiếng Anh.
 - [Playwright](../tests/e2e/supplier-prompts.spec.ts) nhập liên tiếp 50 câu trong một phiên giao diện tiếng Anh. Kiểm tra câu trả lời hiển thị, phản hồi ghi workspace thành công, các giá trị thay đổi, số node tùy chọn và việc không phát lệnh vận hành. Độ trễ từ Enter đến khi đọc được nội dung phản hồi, đo trước bước chờ xác nhận ghi dữ liệu.
 - p50 và p95 lấy quan sát thứ `ceil(n × p)` sau khi sắp tăng dần. Với 50 mẫu, p95 là quan sát thứ 48. Số đo nhóm nhỏ chỉ mang tính mô tả. Một ca đạt phải qua tất cả kiểm tra tương ứng.
-- Đây là kiểm thử hồi quy có đáp án cho bộ định tuyến theo quy tắc. Các câu trong bộ được dùng khi phát triển. Kết quả chưa đo khả năng hiểu câu mới, chất lượng suy luận tự do, độ chính xác trích xuất của OpenAI hay độ trễ của LangGraph Enterprise. Không cộng 100 lượt kiểm tra ngôn ngữ và 50 lượt nhập lại thành 150 câu độc lập.
+- Đây là kiểm thử hồi quy có đáp án cho bộ định tuyến theo quy tắc. Các câu trong bộ được dùng khi phát triển. Kết quả chưa đo khả năng hiểu câu mới, chất lượng suy luận tự do, độ chính xác trích xuất của compatibility API hay độ trễ của LangGraph Enterprise. Không cộng 100 lượt kiểm tra ngôn ngữ và 50 lượt nhập lại thành 150 câu độc lập.
 
 ## Định lượng
 
@@ -74,7 +74,7 @@ Xem [kiểm thử backend](../backend/tests/contract/test_supplier.py) và [Play
 
 ## Kiểm tra bổ sung với 12 cách diễn đạt tiếng Việt
 
-Sau khi chạy 50 câu, nhóm kiểm thử đặt thêm 12 câu khác trên [bản đầu](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/b829f0944becc7320575c399d845b4a5e3746d64). Lượt đầu khớp **9/12** ý định và chủ đề. Ba câu còn lại đều hỏi lại chưa đúng trọng tâm. Đã sửa bộ định tuyến và đưa cả 12 câu vào [kiểm thử hồi quy](../frontend/tests/supplier-vietnamese.test.ts). Lượt sau khớp **12/12** và đúng cấu hình kỳ vọng. Khi nhập liên tiếp 12 câu trong [Query tiếng Việt](images/langgraph/supplier-query-vi.png) trên HTTPS, cả 12 câu đều hiển thị cụm từ dự kiến, ghi đúng thay đổi cho phép và không phát lệnh chạy. Chỉ bộ 50 câu gốc dùng cho phép đo thời gian.
+Sau khi chạy 50 câu, nhóm kiểm thử đặt thêm 12 câu khác trên [bản đầu](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/b829f0944becc7320575c399d845b4a5e3746d64). Lượt đầu khớp **9/12** ý định và chủ đề. Ba câu còn lại đều hỏi lại chưa đúng trọng tâm. Đã sửa bộ định tuyến và đưa cả 12 câu vào [kiểm thử hồi quy](../frontend/tests/supplier-vietnamese.test.ts). Lượt sau khớp **12/12** và đúng cấu hình kỳ vọng. Khi nhập liên tiếp 12 câu trong Query tiếng Việt trên HTTPS, cả 12 câu đều hiển thị cụm từ dự kiến, ghi đúng thay đổi cho phép và không phát lệnh chạy. Chỉ bộ 50 câu gốc dùng cho phép đo thời gian.
 
 | ID | Câu nhập | Trước | Sau |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Cột hành vi ghi kết quả thực tế của bộ định tuyến. Với l�
 | SQ04 | Dữ liệu đến từ những hệ thống nào? | `explain/sources` | 0,6577 | 27,84 | Đạt |
 | SQ05 | What does Match records do when the systems disagree? | `explain/match` | 0,0327 | 53,75 | Đạt |
 | SQ06 | Nếu risk xong nhưng supplier không còn active thì đã Ready to sign chưa? | `explain/ready` | 0,8962 | 35,14 | Đạt |
-| SQ07 | Which VNPT skills are used here and is there an OpenAI fallback? | `explain/vnpt` | 0,0371 | 65,04 | Đạt |
+| SQ07 | Which AI skills are used here and is there an compatibility API fallback? | `explain/AI` | 0,0371 | 65,04 | Đạt |
 | SQ08 | Muốn kéo thả và xóa bớt node, tôi có thể chỉnh node nào? | `explain/nodes` | 0,2421 | 53,78 | Đạt |
 | SQ09 | Can I edit the wording of each reminder before approval? | `explain/drafts` | 0,0383 | 62,39 | Đạt |
 | SQ10 | Làm sao biết agent chỉ đọc dữ liệu tôi được xem? Thông tin nhạy cảm xử lý thế nào? | `explain/access` | 0,0283 | 63,80 | Đạt |
@@ -153,7 +153,7 @@ Cột hành vi ghi kết quả thực tế của bộ định tuyến. Với l�
 | SQ29 | Chuyển lịch sang 2 giờ chiều | `edit/time`<br>`{"hour":14}` | 0,0435 | 40,73 | Đạt |
 | SQ30 | Remove the Mail inbox node | `edit/node`<br>`{"mail":false}` | 0,1577 | 63,05 | Đạt |
 | SQ31 | Bat lai nguon email | `edit/node`<br>`{"mail":true}` | 0,0317 | 88,76 | Đạt |
-| SQ32 | Tắt VNPT Extract | `edit/node`<br>`{"extract":false}` | 0,0361 | 82,39 | Đạt |
+| SQ32 | Tắt AI Extract | `edit/node`<br>`{"extract":false}` | 0,0361 | 82,39 | Đạt |
 | SQ33 | Remove Gmail | `edit/node`<br>`{"gmail":false}` | 0,0356 | 92,88 | Đạt |
 | SQ34 | Add Gmail | `edit/node`<br>`{"gmail":true}` | 0,0244 | 58,61 | Đạt |
 

@@ -50,7 +50,7 @@ if [[ "$action" == stop-check ]]; then
 set -euo pipefail
 project=$(cat "qa/$1.project")
 [[ "$project" =~ ^afcheck${1:0:9}[a-f0-9]{4}$ ]]
-head -1 "qa/$1.verify.log" | grep -Eq "^VNPT private verification $1 [^ ]+ $project$"
+head -1 "qa/$1.verify.log" | grep -Eq "^ATOMS private verification $1 [^ ]+ $project$"
 filter="label=com.docker.compose.project=$project"
 ids=$(docker ps -a -q --no-trunc --filter "$filter")
 if [[ -n "$ids" ]]; then

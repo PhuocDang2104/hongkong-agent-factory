@@ -105,7 +105,7 @@ export function messageFor(t:Localize,error:unknown) {
     case '429': return t('Đã chạm giới hạn yêu cầu. Thử lại sau nhé.','Request limit reached. Please try later.')
     case '413': return t('Bản ghi quá lớn. Bỏ bớt khung hình rồi gửi lại.','Too large. Remove some frames and retry.')
     case 'GRAPH_UNAVAILABLE':return t('Không đọc được graph. Vui lòng thử lại sau.','Could not read the graph. Try again later.')
-    case 'PROVIDER_UNAVAILABLE':return t('OpenAI chưa trả về kết quả hợp lệ. Hãy thử lại.','OpenAI did not return a valid response. Try again.')
+    case 'PROVIDER_UNAVAILABLE':return t('Mô hình chưa trả về kết quả hợp lệ. Hãy thử lại.','The model did not return a valid response. Try again.')
     case 'UNVERIFIED_FRAME':return t('Chưa đối chiếu được hình với các bước. Chọn khung rõ hơn rồi gửi lại.','The steps did not match the frames. Choose clearer frames.')
     case 'INVALID_PROPOSAL':return t('Quy trình chưa chạy được. Thêm ghi chú về cột hoặc công thức rồi thử lại.','Plan validation failed. Add a note about the columns or formula and try again.')
     case '503': return t('Chưa xác minh được kết quả từ graph hoặc AI. Thử lại với ví dụ rõ hơn.',

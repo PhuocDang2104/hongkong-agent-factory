@@ -4,7 +4,9 @@ import { useLanguage } from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, AudioLines, ChevronDown, Globe2, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from 'lucide-react'
 import { VoiceWave } from './VoiceWave'
-import { speech } from './speech'
+import { speech as browserSpeech } from './speech'
+import { qwenSpeech } from './qwenSpeech'
+import { useVoiceRoute } from './voiceRoute'
 import { privateWorkspace } from './deployment'
 import './chat-live.css'
 
@@ -34,6 +36,9 @@ export function ChatLive({
   proactive = false, performing = false, interrupt, proactiveControl,
 }: LiveProps) {
   const { vi, t } = useLanguage()
+  const route = useVoiceRoute()
+  const speech = route === 'qwen' ? qwenSpeech : browserSpeech
+  const voiceEnabled = route === 'qwen' || route === 'browser'
   const [speechLanguage, languageFor] = useState<string>()
   const language = speechLanguage ?? (vi ? 'vi-VN' : 'en-US')
   const [armed, arm] = useState(false)
@@ -123,7 +128,7 @@ export function ChatLive({
     }
   }, [])
   useLayoutEffect(() => {
-    if (!listening || document.hidden) return
+    if (!voiceEnabled || !listening || document.hidden) return
     try {
       mic.current = speech.listen(language, hear, text => latest.current(text), reason => { stopInput(); notify(reason) })
     } catch {
@@ -131,7 +136,7 @@ export function ChatLive({
       notify(t('Không thể bật micrô. Kiểm tra quyền của trình duyệt hoặc nhập tin nhắn.', 'Could not start the microphone. Check browser permissions or type instead.'))
     }
     return () => { mic.current?.(); mic.current = undefined }
-  }, [language, listening, turn])
+  }, [language, listening, turn, voiceEnabled, speech])
   useEffect(() => {
     const ended = wasEditing.current && !editing
     wasEditing.current = editing
@@ -149,7 +154,7 @@ export function ChatLive({
     respond(reply)
     if (!busy) { active.current = false; wait(false) }
     stopOutput()
-    if (muted || document.hidden) return
+    if (!voiceEnabled || muted || document.hidden || (route === 'qwen' && !armed)) return
     try {
       mic.current?.()
       mic.current = undefined
@@ -164,15 +169,15 @@ export function ChatLive({
       mute(true)
       notify(t('Không phát được âm thanh. Bạn có thể đọc câu trả lời tại đây.', 'Audio unavailable. You can read the response here.'))
     }
-  }, [receipt, reply, busy, muted, language, editing])
+  }, [receipt, reply, busy, muted, language, editing, speech, route, voiceEnabled, armed])
   const status = speaking ? 'Speaking' : editing ? 'Editing' : busy ? 'Building' : waiting ? 'Processing' : listening ? 'Listening' : 'Ready'
   return (
     <section className="chat-live" aria-label="Chat Live" data-status={status} data-transcribing={!!partial}>
       <div className="live-bar">
         <strong>
           <span className="live-brand">
-            <img src="/vnpt-ai.svg#symbol" width="28" height="28" alt="" />
-            <img src="/vnpt-ai.svg#letters" width="68" height="13" alt="VNPT AI" />
+            <img src="/ai-tools.svg#symbol" width="28" height="28" alt="" />
+            <img src="/ai-tools.svg#letters" width="68" height="13" alt="AI tools" />
           </span>
           Chat Live
         </strong>
@@ -197,11 +202,11 @@ export function ChatLive({
             {busy && progress && <small>{progress}</small>}
           </div>
         ) : (
-          <p className="live-intro">{privateWorkspace ? t('Giọng nói đã tắt trong không gian riêng tư. Hãy nhập tin nhắn bên dưới.', 'Voice is off in this private workspace. Type below to chat.') : speech.input
+          <p className="live-intro">{privateWorkspace ? t('Giọng nói đã tắt trong không gian riêng tư. Hãy nhập tin nhắn bên dưới.', 'Voice is off in this private workspace. Type below to chat.') : voiceEnabled && speech.input
             ? listening ? t('Bạn cứ nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói.', 'Go ahead. Each phrase sends when you pause.')
               : t('Bật micrô để nói. Mỗi câu sẽ tự gửi khi bạn ngừng nói.', 'Start your mic. Each phrase sends when you pause.')
             : t('Trình duyệt này không hỗ trợ micrô. Hãy nhập tin nhắn bên dưới.', 'Speech input is unavailable. Type below to chat.')}
-            <small>{speech.input && t('Trình duyệt có thể xử lý giọng nói trực tuyến. ', 'Your browser may process speech online. ')}{t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}</small>
+            <small>{route === 'qwen' ? t('Qwen xử lý âm thanh khi bật micrô. ', 'Qwen processes audio when the mic is on. ') : voiceEnabled && speech.input && t('Trình duyệt có thể xử lý giọng nói trực tuyến. ', 'Your browser may process speech online. ')}{t('Chỉ dùng dữ liệu mẫu.', 'Use sample data only.')}</small>
           </p>
         )}
         {notice && <p role="status" className="live-note">{systemCopy(notice, vi)}</p>}
@@ -214,11 +219,11 @@ export function ChatLive({
           </button>
         </div>}
         <div className="live-actions">
-          <button aria-label={muted ? t('Bật trả lời bằng giọng nói', 'Enable voice replies') : t('Tắt trả lời bằng giọng nói', 'Mute voice replies')} disabled={!speech.output}
+          <button aria-label={muted ? t('Bật trả lời bằng giọng nói', 'Enable voice replies') : t('Tắt trả lời bằng giọng nói', 'Mute voice replies')} disabled={!voiceEnabled || !speech.output}
             title={muted ? t('Bật trả lời bằng giọng nói', 'Enable voice replies') : t('Tắt trả lời bằng giọng nói', 'Mute voice replies')} onClick={() => { stopOutput(); mute(!muted) }}>
             {muted ? <VolumeX /> : <Volume2 />}
           </button>
-          <button className="live-mic" aria-pressed={armed} disabled={!speech.input || (busy && !editing && !armed)}
+          <button className="live-mic" aria-pressed={armed} disabled={!voiceEnabled || !speech.input || (busy && !editing && !armed)}
             aria-label={armed ? t('Tắt micrô', 'Stop microphone') : t('Bật micrô', 'Start microphone')}
             onClick={() => {
               if (armed) stopInput()

@@ -174,8 +174,8 @@ function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
       {toggle('activeOnly',t('Chỉ đang hoạt động','Active suppliers only'))}
       {toggle('readyOnly',t('Chỉ sẵn sàng ký','Ready to sign only'))}
       {toggle('mail',t('Đọc luồng email','Read email threads'))}
-      {toggle('extract','VNPT Extract')}
-      {toggle('mailSummary','VNPT Summary')}
+      {toggle('extract','AI Extract')}
+      {toggle('mailSummary','AI Summary')}
       {toggle('gmail',t('Soạn thư nhắc','Draft reminders'))}
     </div>
     <button className="sd-blue">{t('Lưu thay đổi','Save changes')}</button>

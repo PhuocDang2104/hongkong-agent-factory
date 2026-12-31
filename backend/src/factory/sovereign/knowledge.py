@@ -173,7 +173,7 @@ def _connector(source, kind):
     if kind == "web":
         return "pages.read@1"
     if kind == "documents":
-        return "smartreader.ocr@1"
+        return "document.ocr@1"
     return "risk.read@2" if source == "risk" else f"{source}.read@1"
 
 

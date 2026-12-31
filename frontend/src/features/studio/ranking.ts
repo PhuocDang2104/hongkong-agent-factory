@@ -1,6 +1,6 @@
 // Evidence identifiers cross independent branches. Never pair sorted rows by array position.
 import { localTenderSource } from './origins'
-import { previewVnpt } from './vnptSkills'
+import { previewAi } from './aiSkills'
 
 export const platforms = {board:'Tender board', x:'X', facebook:'Facebook', linkedin:'LinkedIn', social:'X + Facebook + LinkedIn'}
 export function platform(value = 'board') {
@@ -38,13 +38,13 @@ export function transcribe(ids:string[], recordings:string[]) {
   return recordings.filter(row=>index.has(row.split(' | ')[0]))
 }
 
-// Pass only the spoken words or post body into each VNPT preview. Reattach keys afterwards.
+// Pass only the spoken words or post body into each AI preview. Reattach keys afterwards.
 export function annotate(kind:'documentSummary'|'conversationSummary'|'sentiment',rows:string[]) {
   return rows.map(row=>{
     const p=post.exec(localTenderSource(row)), c=call.exec(row)
-    if(!p && !c) throw Error('Connect a supplier post feed or SmartVoice transcript.')
+    if(!p && !c) throw Error('Connect a supplier post feed or Speech to text transcript.')
     const body = p ? p[4] : c![4]
-    const [line] = previewVnpt(kind,[body],'')
+    const [line] = previewAi(kind,[body],'')
     const [label,...rest]=line.split(' · ')
     const value=kind==='sentiment' ? label : rest.join(' · ').replaceAll(' / ',' ')
     return [kind==='sentiment'?'Tone':'Brief',p?p[5]:c![1],value].join(' | ')
@@ -74,7 +74,7 @@ export function coachingExample(flags:string, vi:boolean) {
 export function scoreCalls(rows:string[]) {
   return rows.map(row=>{
     const match=call.exec(row)
-    if(!match) throw Error('Connect SmartVoice to the call rubric.')
+    if(!match) throw Error('Connect Speech to text to the call rubric.')
     return ['Checks',match[1],checks.map(c=>Number(c.test.test(match[4]))).join(''),match[2],match[3]].join(' | ')
   })
 }

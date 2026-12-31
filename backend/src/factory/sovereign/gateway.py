@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from factory.acb_publication import pdf
 from factory.domain.workflow import digest
-from factory.settings import secret
+from factory.adapters.models.model_api import configured, send
 from .model_config import ANCHORS, MODEL, POLICIES, ROUTES, TASKS
 
 app = FastAPI(openapi_url=None)
@@ -41,18 +41,13 @@ class Request(BaseModel):
 
 @app.get("/status")
 def status():
-    return {"mode": "LIVE" if secret("OPENAI_API_KEY") else "UNAVAILABLE", "model": MODEL, "routes": ROUTES}
+    return {"mode": "LIVE" if any(configured(name) for name in (
+        "KIMI_API_KEY", "QWEN_API_KEY", "DEEPSEEK_API_KEY", "ATOMS_COMPAT_KEY")) else "UNAVAILABLE", "model": MODEL, "routes": ROUTES}
 
 
 def call(path, *, request_timeout=25, **payload):
-    key = secret("OPENAI_API_KEY")
-    if not key:
-        raise HTTPException(503, "UNAVAILABLE")
-    response = httpx.post("https://api.openai.com/v1/" + path, timeout=request_timeout, trust_env=False,
-                          headers={"Authorization": "Bearer " + key}, json=payload)
-    response.raise_for_status()
-    data = response.json()
-    return data, {"model": payload["model"], "request_id": digest(response.headers["x-request-id"])[:16],
+    data, trace_id, model = send(payload, request_timeout, path)
+    return data, {"model": model, "request_id": digest(trace_id)[:16],
                   "tokens": int(data["usage"]["total_tokens"])}
 
 

@@ -94,7 +94,7 @@ def supplier_view(config: SupplierConfig):
         "agent": "Supplier Status Tracker",
         "edit_targets": {
             "ariba": "SAP contracts", "risk": "Risk platform", "suppliers": "Supplier list",
-            "mail": "Mail inbox", "extract": "VNPT Extract", "summary": "VNPT Summary",
+            "mail": "Mail inbox", "extract": "AI Extract", "summary": "AI Summary",
             "join": "Match records", "filter": "Filter", "sheet": "Status sheet",
             "gmail": "Gmail drafts", "send": "Send", "active": "Active only", "waiting": "Follow up",
             "oldest": "Oldest first", "byName": "Sort A-Z", "dedupe": "Deduplicate", "top3": "Top 3",
@@ -104,9 +104,9 @@ def supplier_view(config: SupplierConfig):
         "inputs": sources,
         "provenance": "Read-only synthetic ACB workspace snapshots. No live SAP, risk or mail connection.",
         "tools": {
-            "VNPT Extract after SAP": config.extract,
-            "VNPT Summary after inbox": config.mail and config.mailSummary,
-            "implementation": "OpenAI substitute when configured, local rules otherwise. No live VNPT call.",
+            "AI Extract after SAP": config.extract,
+            "AI Summary after inbox": config.mail and config.mailSummary,
+            "implementation": "Use the configured model for notes, otherwise local rules. Never infer a live source.",
         },
         "workflow": "Incomplete draft. Restore missing steps before preview." if absent else "Match records by contract and supplier ID, filter, then produce a Status sheet "
                     "with links back to each source record. Ready to sign requires a final contract, "

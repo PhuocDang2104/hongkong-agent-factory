@@ -4,8 +4,8 @@ from base64 import b64decode
 import json
 from pathlib import Path
 
-from factory.adapters.models.live_voice import OpenAIConversation
-from factory.adapters.models.speech import OpenAIVoice
+from factory.adapters.models.live_voice import Model APIConversation
+from factory.adapters.models.speech import Model APIVoice
 from factory.application.ports.live_voice import VoiceRequest
 from factory.application.ports.teaching import Speech
 
@@ -13,7 +13,7 @@ folder = Path("/evidence")
 path = folder / "voice-answer.wav"
 if not path.exists():
     phrase = "Chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm."
-    audio, caption = OpenAIVoice().narrate(Speech(text=phrase, locale="vi", consent=True))
+    audio, caption = Model APIVoice().narrate(Speech(text=phrase, locale="vi", consent=True))
     print("Synthetic reply", caption)
     path.write_bytes(b64decode(audio["audio"]))
 
@@ -62,7 +62,7 @@ async def check():
     request = VoiceRequest(locale="vi", source="sheet", consent=True)
     catalog = {"tables": {"incidents": {}}, "skills": {"filter": {}}}
     async with asyncio.timeout(40):
-        await OpenAIConversation().run(request, catalog, probe)
+        await Model APIConversation().run(request, catalog, probe)
     assert probe.audio > 24000 and probe.chosen == ">", (probe.audio, probe.chosen)
 
 

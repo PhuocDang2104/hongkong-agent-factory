@@ -4,7 +4,7 @@ import {shot} from './session'
 import {submitOriginal} from './mirror-originals'
 
 // Exercise the public endpoints with opaque test profiles and the built-in synthetic catalog.
-const base=process.env.VNPT_FACTORY_PUBLIC_URL
+const base=process.env.ATOMS_FACTORY_PUBLIC_URL
 const ui='/?view=pa&lang=vi&new=1'
 test.beforeEach(()=>{
   test.skip(process.env.PA_LIVE!=='1'||!base)

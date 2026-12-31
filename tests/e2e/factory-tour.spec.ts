@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { shot } from './session'
 
-const origin = process.env.VNPT_FACTORY_PUBLIC_URL ?? 'http://localhost:8080'
+const origin = process.env.ATOMS_FACTORY_PUBLIC_URL ?? 'http://localhost:8080'
 // Someone who skipped the Mirror guide and has not seen Factory yet.
 test.use({ storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: 'atoms.mirror.setup', value: 'done' }] }] } })
+
+test.beforeEach(async ({ page }) => {
+  await page.setExtraHTTPHeaders({ 'X-Atoms-Sandbox': randomUUID() })
+})
 
 const card = (page: Page) => page.locator('.tour-card')
 const title = (page: Page) => page.locator('.tour-card h2')
@@ -21,7 +26,7 @@ async function lights(page: Page, target: string) {
   await expect.poll(() => page.evaluate(selector => {
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect()
     const control = box(selector), ring = box('.tour-ring'), note = box('.tour-card')
-    if (!control || !ring || !note) return 'missing'
+    if (!control || !ring || !note) return 'missing target or highlight: ' + selector
     const around = ring.left <= control.left && ring.top <= control.top && ring.right >= control.right - 1 && ring.bottom >= control.bottom - 1
     const near = Math.abs(ring.width - control.width) <= 14 && Math.abs(ring.height - control.height) <= 14
     const apart = note.right <= ring.left || note.left >= ring.right || note.bottom <= ring.top || note.top >= ring.bottom
@@ -85,6 +90,33 @@ test('A first visit is led from Assistant to a sample agent and ends at the mess
   await expect(card(page)).toHaveCount(0)
 })
 
+test('Skipping Mirror opens the tour and the lit Run button runs only the sample', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // Use the bundled sample board and the test's own expiring workspace.
+  await page.route('**/api/v1/studio/apify', route => route.fulfill({ json: { provider: 'sample', cached: false, rows: [] } }))
+  await page.goto('/login?lang=en')
+  await page.evaluate(() => localStorage.removeItem('atoms.mirror.setup'))
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('link', { name: 'Skip to the demo' }).click()
+  await expect(title(page)).toHaveText('Start with Assistant', { timeout: 60000 })
+  for (const target of [stops.assistant, stops.message, stops.suggestions]) {
+    await lights(page, target)
+    await next(page).click()
+  }
+  await lights(page, stops.run)
+  const saved = page.waitForResponse(response => {
+    const req = response.request()
+    return req.method() === 'PUT' && response.url().endsWith('/studio/workspace') &&
+      req.postDataJSON().runs?.some((run: { desk: string; receipt: { trigger: string } }) =>
+        run.desk === 'acb-tenders' && run.receipt.trigger === 'Canvas')
+  }, { timeout: 20000 })
+  await page.locator(stops.run).click()
+  await expect(title(page)).toHaveText('Find your agents here')
+  expect((await saved).ok()).toBe(true)
+  await expect(page.locator('.canvas-artifact')).toBeVisible({ timeout: 20000 })
+  await shot(page, 'tour-sample-run')
+})
+
 test('The tour can be skipped with the button or Escape and opens again from Settings', async ({ page }) => {
   await arrive(page, 'en')
   const before = page.url()
@@ -110,6 +142,13 @@ test('The tour can be skipped with the button or Escape and opens again from Set
   await page.keyboard.press('Enter')
   await expect(title(page)).toHaveText('Describe the task')
   await expect(next(page)).toBeFocused()
+  // Shift+Tab must skip the hidden file picker, then Tab must return to Attach.
+  const attach = page.locator('.sol-compose .pip-attach')
+  await attach.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(attach).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(attach).toBeFocused()
   await page.locator('#lr-message').click()
   await expect(card(page)).toHaveCount(0)
   await page.keyboard.type('Compare two lists')
@@ -156,4 +195,31 @@ test('The tour waits until the 3D arrival has landed, up to 15 seconds on a slow
   await expect(next(page)).toBeFocused()
   await lights(page, stops.assistant)
   await shot(page, 'tour-3d')
+})
+
+test('The tour never offers a personal workflow as a substitute for a deleted demo', async ({ page }) => {
+  const id = randomUUID()
+  const spec = { title: 'My own agent', fields: [{ name: 'Item', type: 'text' }], layout: 'Table',
+    formula: 'Sum', accent: 'blue', search: true, csv: true, summary: true }
+  const personal = { id, kind: 'agent', deskSince: 1, messages: [],
+    versions: [{ request: 'Track my items', spec, started: 1, checkpoints: [1,2,3,4,5,6,7,8,9,10] }] }
+  const state = { version: 1, items: { 'deleted:acb-tenders': true, 'deleted:acb-calls': true, ['session:' + id]: personal }, history: {} }
+  await page.route('**/api/v1/studio/workspace*', route => {
+    const request = route.request()
+    if (request.method() === 'PUT') {
+      Object.assign(state.items, request.postDataJSON().items)
+      return route.fulfill({ json: { version: ++state.version } })
+    }
+    if (new URL(request.url()).searchParams.get('since') === String(state.version)) return route.fulfill({ status: 204 })
+    return route.fulfill({ json: state })
+  })
+  await arrive(page, 'en')
+  await expect(page.locator('.agent-card', { hasText: spec.title })).toBeVisible()
+  await expect(card(page).locator('small')).toHaveText('1/4')
+  for (const target of [stops.assistant, stops.message, stops.suggestions]) {
+    await lights(page, target)
+    await next(page).click()
+  }
+  await expect(title(page)).toHaveText('Find your agents here')
+  await expect(page.locator(stops.run)).toHaveCount(0)
 })

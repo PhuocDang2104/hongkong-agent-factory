@@ -4,7 +4,8 @@ import { board, desk, plant, screen, shelf } from './Furniture'
 import { Kit, Library, cream, frame, ink, tau } from './Kit'
 import { factoryX, grade } from './Tower'
 import { arc, carpets } from './RoundOffice'
-import { drawWordmark, glassLine, radius, storey, windowArc } from './TowerProfile'
+import { drawWordmark, glassLine, halfSpan, side, storey } from './TowerProfile'
+import { elevation } from './PlatePlan'
 import { mascots } from './Mascots'
 import { pixelWorker } from './PixelWorker'
 
@@ -28,11 +29,11 @@ function sign(m: Kit, text: string, x: number, y: number, z: number, w: number, 
     ctx.fillStyle = color
     ctx.fillRect(0, 0, 512, 288)
     ctx.scale(1, w / (h * 512/288))
-    if (text === 'VNPT') {
+    if (text === 'ATOMS') {
       drawWordmark(ctx,256,256*h/w,Math.min(455,512*h/w*3.68))
       return
     }
-    if (text.startsWith('VNPT   /   ')) {
+    if (text.startsWith('ATOMS   /   ')) {
       drawWordmark(ctx, 104, 256 * h / w, 173, '#ffffff')
       ctx.fillStyle = 'white'
       ctx.font = 'bold 33px Inter Variable, sans-serif'
@@ -98,8 +99,8 @@ function warehouse(m: Kit) {
     m.box(0,5.98,3.94,36,1.97,.35,blue)
     m.box(0,4.98,4.09,36,.103,.17,frame)
     for(let i=-17;i<=17;i++) m.box(i,5.97,4.116,.022,1.91,.023,0x1745be)
-    sign(m,'VNPT   /   ASSEMBLY',-10,6.01,4.15,10.1,1.4)
-    sign(m,'VNPT   /   DISPATCH',4.7,6.01,4.15,12.5,1.52)
+    sign(m,'ATOMS   /   ASSEMBLY',-10,6.01,4.15,10.1,1.4)
+    sign(m,'ATOMS   /   DISPATCH',4.7,6.01,4.15,12.5,1.52)
     for(const [x,w] of [[-16.6,2.8],[6.6,22.8]]) {
       m.add('stone',x,2.48,3.82,w,4.96,.3,concrete)
       for(let i=.36;i<w;i+=.73) m.box(x+i-w/2,2.45,4,.047,4.89,.085,steel)
@@ -140,7 +141,7 @@ function assembly(library: Library, scene: T.Scene) {
     m.box(0,3.75,-4.1,15,.24,2.59,frame)
     for(let x=-7;x<=7;x++) m.post(x,4.34,-2.87,.06,1.12,amber)
     for(const y of [4.31,4.9]) m.box(0,y,-2.87,14,.064,.073,amber)
-    sign(m,'VNPT',-1.08,3.04,-4.97,3.42,.82,'#f0faff')
+    sign(m,'ATOMS',-1.08,3.04,-4.97,3.42,.82,'#f0faff')
     for(const s of [-1,1]) {
       for(const z of [-3.6,3.4,9.5]){
         m.box(s*6.46,3.42,z,.38,6.85,.36,frame)
@@ -193,7 +194,7 @@ function assembly(library: Library, scene: T.Scene) {
   crane.soft(0,-1.09,0,.71,.21,.32,amber)
   for(const s of [-1,1]) crane.box(.27*s,-1.32,0,.108,.35,.26,frame)
   const grip = crane.build('Assembly gantry')
-  scene.add(taskLight,grip,m.build('VNPT manufacturing plant'))
+  scene.add(taskLight,grip,m.build('ATOMS manufacturing plant'))
   return grip
 }
 
@@ -201,39 +202,44 @@ function office(library: Library, scene: T.Scene) {
   const m = new Kit(library)
   const h = glassLine + storey
   const floor = new T.Mesh(
-    new T.CylinderGeometry(radius - .035, radius - .035, -glassLine, 128),
+    new T.BoxGeometry(side - .07, -glassLine, side - .07),
     library.art.material('stone', 16),
   )
   floor.position.y = glassLine / 2
   floor.receiveShadow = true
   const ceiling = new T.Mesh(
-    new T.CircleGeometry(radius, 128),
+    new T.PlaneGeometry(side, side),
     new T.MeshStandardMaterial({ color: 0xf0f3f4, roughness: .82 }),
   )
   ceiling.rotation.x = Math.PI / 2
   ceiling.position.y = h
   m.group.add(floor, ceiling)
 
-  // The incoming and departing shots pass through the centre of one curved window.
+  // The incoming and departing shots pass through the centre of the front window.
   const glass = new T.Mesh(
-    new T.CylinderGeometry(radius, radius, h, 28, 1, true, -windowArc, windowArc * 2),
+    new T.PlaneGeometry(side, h),
     new T.MeshPhysicalMaterial({
       color: 0x559cd3, metalness: .37, roughness: .07, clearcoat: 1,
       transparent: true, opacity: .42, depthWrite: false, envMapIntensity: 1.36,
     }),
   )
-  glass.position.y = h / 2
-  arc(m, radius, Math.PI - windowArc, windowArc * 2, 14, (width, i) => {
-    if (Math.abs(i - 7) > 1) m.add('metal', width/2, h/2, 0, .074, h, .112, steel)
-    m.box(0, .085, 0, width + .013, .17, .15, frame)
-    m.box(0, h - .11, 0, width + .013, .22, .15, frame)
-    m.add('glow', 0, h - .23, .04, width, .028, .078, 0xa2e6ff)
-  })
-  arc(m, radius - .22, -Math.PI + windowArc, tau - 2 * windowArc, 82, (width) => {
-    m.add('pane', 0, h/2, 0, width, h, .045, 0x91c4ea)
-    m.add('metal', width/2, h/2, 0, .073, h, .13, steel)
-    m.box(0, .48, 0, width + .025, .96, .148, 0xe5edf1)
-  })
+  glass.position.set(0, h / 2, halfSpan)
+  for (let face = 0; face < 4; face++) {
+    elevation(m, face, 0, () => {
+      const count = 28, width = side / count
+      for (let i = 0; i < count; i++) {
+        const x = (i + 0.5) * width - halfSpan
+        if (face !== 2) m.add('pane', x, h/2, 0, width, h, .045, 0x91c4ea)
+        if (face !== 2 || Math.abs(x + width/2) > 1)
+          m.add('metal', x + width/2, h/2, 0, .074, h, .112, steel)
+      }
+      if (face === 2) {
+        m.box(0, .085, 0, side, .17, .15, frame)
+        m.box(0, h - .11, 0, side, .22, .15, frame)
+        m.add('glow', 0, h - .23, .04, side, .028, .078, 0xa2e6ff)
+      } else m.box(0, .48, 0, side, .96, .148, 0xe5edf1)
+    })
+  }
 
   // The crew's circular studio has curved glass, oak baffles and a suspended ring of lights.
   const centre = 5.64
@@ -257,7 +263,7 @@ function office(library: Library, scene: T.Scene) {
     })
   })
   m.soft(0, 2.06, -.72, 3.82, 1.2, .33, 0x103e65)
-  sign(m, 'VNPT', 0, 2.06, -.49, 3.64, 1.03, '#f0faff')
+  sign(m, 'ATOMS', 0, 2.06, -.49, 3.64, 1.03, '#f0faff')
   m.at(-3.85, 0, .69, .65, () => {
     m.box(0, 2.08, -.22, 3.38, 2.02, .36, 0xe5edf1)
     board(m, 0, 0, 0, 3.28)
@@ -506,7 +512,7 @@ export function stations(library: Library, scene: T.Scene) {
   scene.add(cast)
   scene.add(m.build('Engineering suite'))
   return (time:number, deliveryTime:number,camera:T.Camera)=>{
-    glass.material.opacity=.52*smooth(Math.hypot(camera.position.x, camera.position.z),radius+.6,radius+6)
+    glass.material.opacity=.52*smooth(camera.position.z,halfSpan+.6,halfSpan+6)
     glass.visible=glass.material.opacity>.001
     grip.position.set(lineX+1.66+.98*Math.sin(time),road+4.19-.26*Math.cos(time*2),lineZ-1.65)
     for(const [i,actor] of staff.entries()){

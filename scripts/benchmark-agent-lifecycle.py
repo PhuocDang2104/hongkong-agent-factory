@@ -9,7 +9,7 @@ from uuid import uuid4
 import httpx
 from fastapi.testclient import TestClient
 
-from factory.adapters.models.supplier import OpenAISupplier
+from factory.adapters.models.supplier import SupplierModel
 from factory.adapters.models.workflow_assistant import WorkflowAdvisor
 from factory.application.services.input_report import ReportRequest, prepare_report
 from factory.entrypoints.recorder import app
@@ -39,16 +39,16 @@ def preset_turns():
     examples = [
         ("acb-tenders", ["apify", "feed-b", "feed-c", "merge", "unique", "documentSummary",
                          "sentiment", "ranking", "output"],
-         ["Apify X", "Apify Facebook", "Apify LinkedIn", "Pool mentions", "Unique posts", "VNPT Summary",
-          "VNPT Sentiment", "Rank suppliers", "Supplier ranking"],
+         ["Apify X", "Apify Facebook", "Apify LinkedIn", "Pool mentions", "Unique posts", "AI Summary",
+          "AI Sentiment", "Rank suppliers", "Supplier ranking"],
          [[1,4],[2,4],[3,4],[4,5],[5,6],[6,8],[5,7],[7,8],[5,8],[8,9]],
          ("Change just the Facebook source to LinkedIn and keep both other sources.", "set_platform", "feed-b", "linkedin"),
          ("I want to verify the supplier scores myself. Attach approval to Rank suppliers.", "add_review", "ranking", "")),
         ("acb-calls", ["operation","stt","unique","conversationSummary","merge","sentiment","ranking","output"],
-         ["My recordings","VNPT SmartVoice","Unique calls","VNPT Summary","Coaching checks",
-          "VNPT Sentiment","Score calls","Coaching report"],
+         ["My recordings","AI Speech recognition","Unique calls","AI Summary","Coaching checks",
+          "AI Sentiment","Score calls","Coaching report"],
          [[1,2],[2,3],[3,4],[4,7],[3,5],[5,7],[3,6],[6,7],[7,8]],
-         ("Move the VNPT Summary node upwards so the chart is easier to read.", "position","conversationSummary","up"),
+         ("Move the AI Summary node upwards so the chart is easier to read.", "position","conversationSummary","up"),
          ("Pause for human review at Score calls before creating the report.", "add_review","ranking","")),
         ("acb-supplier", [], [], [],
          ("Please shift Gmail drafts a little to the right, without changing the process.", "position","gmail","right"),
@@ -83,16 +83,16 @@ if "--presets" in sys.argv:
 pairs = [
     ("en", "rss", "RSS feed", "The same article appears twice. Insert deduplication after RSS feed.",
      "unique", "Before publishing the deduplicated feed, require human review on the deduplication step.", "hitl"),
-    ("vi", "stt", "VNPT SmartVoice", "Thêm bước phân tích cảm xúc ngay sau SmartVoice giúp tôi.",
+    ("vi", "stt", "AI Speech recognition", "Thêm bước phân tích cảm xúc ngay sau Speech recognition giúp tôi.",
      "sentiment", "Để an toàn, yêu cầu người duyệt ngay tại bước phân tích cảm xúc vừa thêm.", "hitl"),
     ("en", "facebook", "Facebook", "Please add the extract text step after Facebook to clean hashtags.",
      "extract", "Now add sentiment analysis immediately after Extract text.", "sentiment"),
     ("vi", "x", "X", "Giúp tôi thêm bước loại trùng sau X nhé.",
-     "unique", "Đọc các bài còn lại sau khi loại trùng và thêm node VNPT Sentiment vào sau bước đó.", "sentiment"),
-    ("en", "apify", "Apify", "Add VNPT sentiment analysis just after Apify so I can review negative supplier mentions.",
+     "unique", "Đọc các bài còn lại sau khi loại trùng và thêm node AI Sentiment vào sau bước đó.", "sentiment"),
+    ("en", "apify", "Apify", "Add AI sentiment analysis just after Apify so I can review negative supplier mentions.",
      "sentiment", "Also attach an approval gate to that sentiment node before its results go out.", "hitl"),
     ("vi", "input", "Input", "Giúp tôi thêm bước loại trùng ngay sau Input.",
-     "unique", "Tôi muốn đọc nhanh hơn, thêm bước tóm tắt tài liệu VNPT ngay sau loại trùng.", "documentSummary"),
+     "unique", "Tôi muốn đọc nhanh hơn, thêm bước tóm tắt tài liệu AI ngay sau loại trùng.", "documentSummary"),
 ]
 for lang, key, label, first, middle, second, added in pairs:
     ids, steps, history = [key, "output"], [label, "Report"], []
@@ -117,7 +117,7 @@ for lang, key, label, first, middle, second, added in pairs:
             if not result["ok"]:
                 break
             ids.insert(-1, middle)
-            steps.insert(-1, {"unique": "Deduplicate", "sentiment": "VNPT Sentiment", "extract": "Extract text"}[middle])
+            steps.insert(-1, {"unique": "Deduplicate", "sentiment": "AI Sentiment", "extract": "Extract text"}[middle])
             history.extend([dict(role="You", text=prompt), dict(role="Query", text="Added "+steps[-2]+".")])
 
 model = WorkflowAdvisor()
@@ -138,6 +138,6 @@ for name, cols, lines in [
         return {"ok": bool(table and len(table.rows) == max(1, lines.count("\n")))}
     record("report", name, report)
 
-supplier = OpenAISupplier()
+supplier = SupplierModel()
 for index in range(3):
     record("tracker", str(index+1), lambda: {"ok": bool(supplier.summarize(True, True))})

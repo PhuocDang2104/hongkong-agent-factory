@@ -19,6 +19,7 @@ export function HistoryControls({undo,redo}:CanvasHistory){
 type Actions=CanvasHistory & {
   add?:()=>void; fit:()=>void; restore?:()=>void; remove?:()=>void; clear:()=>void
   disconnect?:(id:string)=>void
+  shortcut?:(event:KeyboardEvent)=>void
 }
 
 export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Actions){
@@ -97,12 +98,13 @@ export function useCanvasActions(stage:RefObject<HTMLDivElement|null>,actions:Ac
         e.preventDefault()
         close()
         remove()
+      }else if(!point && (e.target===document.body || (e.target instanceof Element && stage.current.contains(e.target)))){
+        actions.shortcut?.(e)
       }
     }
     const outside=(e:PointerEvent)=>{
       if(menu.current&&!menu.current.contains(e.target as Node))close()
     }
-    // The HITL badge consumes key events so Enter cannot also open its parent node.
     window.addEventListener('keydown',onKey,true)
     if(point)window.addEventListener('pointerdown',outside,true)
     return ()=>{

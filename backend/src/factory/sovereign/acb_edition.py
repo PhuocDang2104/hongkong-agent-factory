@@ -1,6 +1,7 @@
 """Import the published training edition into the existing, isolated knowledge service."""
 import time
 
+from factory.domain.training_graph import EDITION
 from factory.bfsi import LIBRARIES
 from factory.acb_publication import documents
 
@@ -10,9 +11,9 @@ from .knowledge_search import MODES, search
 from .knowledge_store import ingest, link, node
 
 EDITIONS = {
-    "procurement": ("ACB-20261222-v1", "acb.training.read"),
-    "atm": ("ACB-ATM-20261222-v2", "acb.atm.read"),
-    "compliance": ("ACB-CMP-20261222-v1", "acb.compliance.read"),
+    "procurement": (EDITION, "acb.training.read"),
+    "atm": ("ACB-ATM-20261222-v3", "acb.atm.read"),
+    "compliance": ("ACB-CMP-20261222-v2", "acb.compliance.read"),
 }
 
 
@@ -20,10 +21,11 @@ def seed(conn, scope, role):
     edition, grant = EDITIONS[role]
     sources = {}
     data = LIBRARIES[role]()
-    if role == "atm":
-        # Prior draft contained withdrawals later than their tickets. Preserve its audit trail.
-        conn.execute("""UPDATE kg_node n SET retired=true FROM kg_document d
-            WHERE (n.scope,n.id)=(d.scope,d.id) AND NOT n.retired AND d.source='ACB-ATM-20261222-v1'""")
+    # Reissue synthetic materials without altering historical evidence.
+    previous = {"procurement": ["ACB-20261222-v1"], "atm": ["ACB-ATM-20261222-v1", "ACB-ATM-20261222-v2"],
+                "compliance": ["ACB-CMP-20261222-v1"]}
+    conn.execute("""UPDATE kg_node n SET retired=true FROM kg_document d
+        WHERE (n.scope,n.id)=(d.scope,d.id) AND NOT n.retired AND d.source=ANY(%s)""", (previous[role],))
     for kind, rows in data.items():
         for row in rows:
             code = row["code"]

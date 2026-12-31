@@ -8,7 +8,7 @@ Minh An là chuyên viên Mua sắm tại một ngân hàng đa quốc gia. Tron
 
 **Supplier Status Tracker** là một agent duy nhất. Agent đối chiếu bốn nguồn, lập bảng có liên kết về từng hồ sơ và soạn thư nhắc việc sau khi An duyệt bảng. An quyết định có gửi từng thư hay không. Người có thẩm quyền vẫn quyết định chấm thầu và ký hợp đồng.
 
-> **Phạm vi demo.** Kịch bản dùng dữ liệu tổng hợp. **Teams inbox** thay cho nguồn thư đến trong câu chuyện và sơ đồ bên dưới. **Gmail drafts** vẫn là nơi duyệt thư đi. Bản Studio đối chiếu tại [756c309](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/756c30916807906e07e926abee986c48cbb51f25) còn dùng **Mail inbox** và hội thoại mẫu. Phần Pip xử lý hợp đồng qua Teams là kịch bản đề xuất cho nhóm demo. Chưa có kết nối Microsoft Teams thật.
+> **Phạm vi demo.** Kịch bản dùng dữ liệu tổng hợp. **Teams inbox** thay cho nguồn thư đến trong câu chuyện và sơ đồ bên dưới. **Gmail drafts** vẫn là nơi duyệt thư đi. Bản Studio đối chiếu tại [756c309](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/756c30916807906e07e926abee986c48cbb51f25) còn dùng **Mail inbox** và hội thoại mẫu. Phần Pip xử lý hợp đồng qua Teams là kịch bản đề xuất cho nhóm demo. Chưa có kết nối Microsoft Teams thật.
 
 ## 1. Một nhà cung cấp, hai kết luận khác nhau
 
@@ -88,14 +88,14 @@ Trong bản trình diễn, chuyển từ yêu cầu đã xác nhận sang **Canv
 
 ## 4. Sau khi có agent · Một lần chạy trên Canvas
 
-Sơ đồ giữ 11 node và hai điểm duyệt gắn trên node như Canvas. **Teams inbox → VNPT Summary** là nhánh trao đổi đầu vào. **Gmail drafts → Send** là nhánh nhắc việc đầu ra.
+Sơ đồ giữ 11 node và hai điểm duyệt gắn trên node như Canvas. **Teams inbox → AI Summary** là nhánh trao đổi đầu vào. **Gmail drafts → Send** là nhánh nhắc việc đầu ra.
 
 ```mermaid
 flowchart LR
-    A[Ariba contracts<br/>SAP Ariba] --> E[VNPT Extract<br/>Contract fields]
+    A[Ariba contracts<br/>SAP Ariba] --> E[AI Extract<br/>Contract fields]
     R[(Risk platform<br/>Assessments)]
     S[/Supplier list<br/>RAG · Sheet/]
-    T[/Teams inbox<br/>Teams threads/] --> V[VNPT Summary<br/>Conversation summary]
+    T[/Teams inbox<br/>Teams threads/] --> V[AI Summary<br/>Conversation summary]
     E --> M[Match records<br/>Join by ID]
     R --> M
     S --> M
@@ -116,7 +116,7 @@ flowchart LR
     class O output
 ```
 
-1. **Đọc bốn nguồn.** Danh sách hợp đồng Ariba xác định phạm vi kiểm tra. VNPT Extract bóc tách trường hợp đồng. VNPT Summary tóm tắt hội thoại theo mã. Risk và Supplier list cung cấp trạng thái có cấu trúc. Tên skill trên sơ đồ mô tả chức năng, nhà cung cấp thực thi phụ thuộc cấu hình.
+1. **Đọc bốn nguồn.** Danh sách hợp đồng Ariba xác định phạm vi kiểm tra. AI Extract bóc tách trường hợp đồng. AI Summary tóm tắt hội thoại theo mã. Risk và Supplier list cung cấp trạng thái có cấu trúc. Tên skill trên sơ đồ mô tả chức năng, nhà cung cấp thực thi phụ thuộc cấu hình.
 2. **Ghép và lọc.** Match records ghép theo mã, chọn phiên bản Risk cao nhất và áp dụng quy tắc ở mục 5. Filter mặc định xếp thời gian chờ giảm dần, tối đa 50 dòng. Ngưỡng 7 ngày chỉ áp dụng cho việc soạn nháp.
 3. **Kiểm tra kết quả.** Lần đầu, chọn **Preview → Approve & run** để chạy đúng bản đã xem. Mở **Status sheet** để kiểm tra nguồn. Xác nhận bảng tại **Confirm & draft** trước khi tạo thư. Bộ lọc hiển thị trong cửa sổ không thu hẹp phạm vi duyệt toàn bảng.
 4. **Duyệt từng thư.** Mở **Gmail drafts**. An có thể sửa nội dung, từ chối hoặc chọn **Approve draft**. Chỉ khi An bấm **Send** riêng cho thư đã duyệt, hệ thống mới ghi vào hộp thư đi nội bộ. Demo không gửi thư ra ngoài.

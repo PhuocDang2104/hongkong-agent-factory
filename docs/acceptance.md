@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Canvas · Bước HITL, thêm kỹ năng và chỉnh kết nối · 31/12/2026
+
+Kiểm tra trên Chrome ở localhost bằng hai workflow mẫu Contract Extractor và Research Digest. Bấm thêm kỹ năng, thả lên dây và thả lên một bước đều tạo một bước rời. Các kết nối cũ và bước duyệt vẫn nguyên vẹn sau khi tải lại. Chỉ khi người dùng nối thủ công mới có dây mới.
+
+HITL là một bước độc lập. Contract Extractor hiển thị 4 bước và 3 dây. Hai bản nháp cũ với mã bắt đầu bằng `hitl-` và `final-` mở được dù vị trí cũ trùng hoặc vượt quá đầu ra. Mở bản nháp không làm thay đổi dữ liệu lưu. Đã thử di chuyển, ngắt dây, hoàn tác và mở lại hướng dẫn duyệt. Với Research Digest, luồng dừng ở HITL, chạy tiếp sau khi duyệt và dừng trước đầu ra khi từ chối.
+
+Nút ba chấm chỉ hiện khi rê chuột lên dây, kể cả dây cong. Sau khi chọn dây rồi rời chuột, nút ẩn và menu vẫn dùng được. Đã thử đổi đích, ngắt dây bằng menu hoặc thả vào chỗ trống, hoàn tác và làm lại. Khi đổi một nhánh đi vào bước gộp, các nhánh khác giữ nguyên.
+
+Supplier Status Tracker hiển thị riêng hai bước duyệt bảng và duyệt thư từ cấu hình mặc định. Đã thử nối, kéo, xóa, hoàn tác, duyệt và tải lại với trạng thái mẫu. Kiểm tra trực tiếp bộ xác thực Python chấp nhận vị trí HITL và từ chối dùng mã bố cục làm đầu nối thực thi.
+
+Build standalone, TypeScript và ESLint trên các tệp frontend đã sửa đều đạt. Vitest đạt 438 bài trong 49 tệp. Kiểm tra bằng Chrome trên localhost với tiếng Việt, tiếng Anh, giao diện sáng và tối, chuột và cảm ứng giả lập. Chưa chạy bộ kiểm thử tích hợp với máy chủ hay triển khai.
+
 ## README · Dreamer 01 · 27/12/2026
 
 Đối chiếu [README](../README.md) với bản gốc `af277c9`. Thời gian dựng agent trung vị 5,83 giây lấy từ [12 ca đã đo](agent-lifecycle-benchmark.md). Mức giảm 20% thời gian phân loại là [mục tiêu thử với người dùng](../ATOMS.md#đo-giá-trị-với-người-dùng).
@@ -10,7 +22,7 @@ Trên `phuoc-web-vm`, bản rút gọn giữ nguyên 9 tiêu đề Markdown, 11 
 
 ## Supplier Status Tracker · Thứ tự thẩm định và nội dung tóm tắt · 27/12/2026
 
-Trên `phuoc-web-vm`, `bash scripts/vnpt-gcp test-api` tại [af277c9](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/af277c9476afb7f1db83bd625bb3022d8dd0e6ec) đạt Ruff và 124 bài kiểm thử. Phép đối chứng dưới đây dùng riêng image test của cùng cây mã nguồn, tắt mạng. Không gọi dịch vụ AI, không gửi thư và không thay đổi dữ liệu bên ngoài tiến trình.
+Trên `phuoc-web-vm`, `bash scripts/vnpt-gcp test-api` tại [af277c9](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/af277c9476afb7f1db83bd625bb3022d8dd0e6ec) đạt Ruff và 124 bài kiểm thử. Phép đối chứng dưới đây dùng riêng image test của cùng cây mã nguồn, tắt mạng. Không gọi dịch vụ AI, không gửi thư và không thay đổi dữ liệu bên ngoài tiến trình.
 
 **Câu hỏi.** Nếu bản thẩm định cũ đến sau bản mới, hoặc tóm tắt AI mâu thuẫn với nguồn chính thức, Tracker có thay đổi kết luận và danh sách cần nhắc hay không?
 
@@ -191,7 +203,7 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 
 - Sau khi bản Mirror `58baf79` lên production, đo lại trên miền Studio phụ bằng Chrome với phiên khách mới. Ở 1440 × 832, trung vị 7 lượt đến khung hình Agents đầu tiên là 4.607 ms, dao động từ 3.473 đến 16.701 ms. Ở 390 × 844 giả lập, trung vị 3 lượt là 4.290 ms. Ba lượt cho mỗi màn hình còn lại cho thấy trang chủ tải 5,98 MB trên desktop và 5,74 MB trên mobile. Đăng nhập tải 267 kB, Agents 2D tải 611 kB. Các số liệu này là mốc trước khi phát hành.
 - Tách mã đăng nhập, nội dung trang chủ và trình kết xuất React. Bốn ảnh WebP trong tour khớp kích thước và từng pixel RGBA sau giải mã với các PNG gốc. Tổng ba ảnh dùng ở màn hình ngang giảm từ 5.232.747 xuống 2.999.806 byte. Giữ nguyên thời gian chuyển cảnh. Studio nạp trước tài nguyên theo đường dẫn và dùng chung lượt lấy dữ liệu công khai cho phiên khách. Giữ nguyên kết nối và quy trình xác thực tài khoản.
-- Bản dựng public local với API mô phỏng đạt TypeScript, ESLint và 397 kiểm thử Vitest. 17/18 kịch bản Chrome đạt, gồm EN/VI, 320/390/1440 px, bàn phím, giảm chuyển động, đăng nhập, thử lại khi mất mô hình, cache, chuyển từ thẻ Agent sang Canvas và Skills. Kịch bản VNPT Skills cũ chờ ô “Message Query” trong khi chế độ public dùng “Message Pip”. Tái hiện cùng lỗi trên bản trước tối ưu. Chưa xác nhận phần lập bản nháp Telegram của kịch bản đó.
+- Bản dựng public local với API mô phỏng đạt TypeScript, ESLint và 397 kiểm thử Vitest. 17/18 kịch bản Chrome đạt, gồm EN/VI, 320/390/1440 px, bàn phím, giảm chuyển động, đăng nhập, thử lại khi mất mô hình, cache, chuyển từ thẻ Agent sang Canvas và Skills. Kịch bản AI Skills cũ chờ ô “Message Query” trong khi chế độ public dùng “Message Pip”. Tái hiện cùng lỗi trên bản trước tối ưu. Chưa xác nhận phần lập bản nháp Telegram của kịch bản đó.
 
 ## Hiệu năng trang Agents · 26/12/2026
 
@@ -247,7 +259,7 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 
 - Người dùng chọn B kết hợp C. Trang Tất cả có ba thẻ nghiệp vụ. Thẻ và nút Xem tất cả mở tab Pip · Factory. Tab này có ba nhóm nghiệp vụ, quy trình mẫu và kỹ năng đã duyệt. Các bước Studio tham chiếu mã công cụ trong registry đang cấp cho phiên. Thư viện chuẩn xử lý xem chi tiết, dùng kỹ năng và thêm vào bộ. Thử mẫu chỉ đọc dữ liệu mô phỏng. Tạo agent với Pip mở phiên mới với yêu cầu có thể sửa trước khi gửi.
 - Dựng và triển khai riêng web của `vnpt-factory-test` tại 8104 trên `phuoc-web-vm` bằng `scripts/vnpt-gcp`. Mã bản thử `b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f`. Đối chiếu nguồn backend với bản `db79666ae533` không có khác biệt. Giữ nguyên container API, Recorder, worker, graph và PostgreSQL. Cả sáu dịch vụ đều healthy. Không đổi production.
-- TypeScript, ESLint nhóm file thay đổi, build web, nginx và 386 Vitest đạt. Hai ca Playwright trong `public-office.spec.ts` đạt, gồm dùng lại hộp chi tiết OCR và mở đề bài chưa gửi. Chromium trên 8104 kiểm tra bàn phím, giảm chuyển động và hiển thị tiếng Việt sáng, tiếng Anh tối ở 1440, 1080, 820, 615, 390 và 320 px. Nhóm VNPT, Nguồn dữ liệu, Xử lý và Trí tuệ nhân tạo giữ lần lượt 12, 8, 7 và 4 thẻ ở phiên khách mới. Bản mẫu Studio dừng trước đầu ra ở bước duyệt. Dữ liệu mẫu đối soát trả PO-008 chênh +80.000 VND, bảng sự cố trả 25 và 17 phút. Thử thêm OCR, tóm tắt cuộc gọi và cảm xúc.
+- TypeScript, ESLint nhóm file thay đổi, build web, nginx và 386 Vitest đạt. Hai ca Playwright trong `public-office.spec.ts` đạt, gồm dùng lại hộp chi tiết OCR và mở đề bài chưa gửi. Chromium trên 8104 kiểm tra bàn phím, giảm chuyển động và hiển thị tiếng Việt sáng, tiếng Anh tối ở 1440, 1080, 820, 615, 390 và 320 px. Nhóm AI, Nguồn dữ liệu, Xử lý và Trí tuệ nhân tạo giữ lần lượt 12, 8, 7 và 4 thẻ ở phiên khách mới. Bản mẫu Studio dừng trước đầu ra ở bước duyệt. Dữ liệu mẫu đối soát trả PO-008 chênh +80.000 VND, bảng sự cố trả 25 và 17 phút. Thử thêm OCR, tóm tắt cuộc gọi và cảm xúc.
 - Từ thẻ hóa đơn, gửi yêu cầu cho Pip thật, duyệt đúng ticket và chạy bản TESTED 6 node trên Canvas, kết quả khớp với mẫu. Trong phiên khách độc lập, Factory sinh kỹ năng phân loại SLA, chạy đúng 6 dòng sau khi duyệt. Thư viện hiển thị đúng một kỹ năng đã duyệt. Chọn dùng lại từ đó, sửa yêu cầu để lọc sự cố trễ và gửi. Factory trả REUSE, kết quả duy nhất INC-004. Không có lỗi JavaScript trong các ca đã chạy. Ảnh và log tại `evidence/workspace-public/b1fe8c6f2b1c7196c9bfffab8a194c3b44ff95bae721a4a0eeb075815fdb9e8f/` và `qa/pip-bc-*.log`.
 
 ## Ba phương án giao diện Pip · Factory · 26/12/2026
@@ -330,10 +342,10 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 - Đã ghép bản Mirror từ PR #15. Trên `phuoc-web-vm`, 367/367 Vitest trong 39 tệp và 206/206 kiểm thử backend chọn theo phạm vi đạt, gồm 50 bài Mirror. TypeScript, ESLint và Ruff đạt.
 - [Ba kịch bản Proactive](../tests/e2e/supplier.spec.ts) kiểm tra giọng nói mô phỏng, ngắt thao tác, trỏ vào bước rồi yêu cầu gắn duyệt, hoàn tác, thử lại và xác nhận trước khi xóa. Đã sửa hai bộ chọn kiểm thử để chấp nhận cả tên Pip lẫn Query. Bản sửa đạt 3/3 trên môi trường HTTPS với tài khoản thử tách biệt.
 - Tài khoản Procurement giữ nguyên Supplier Status Tracker. Supplier Pulse thay Tender Radar trên cùng bàn. Apify lấy 8 bài tổng hợp từ trang ATOMS. Đổi riêng đầu vào Facebook sang X làm số nhà cung cấp giảm từ 6 còn 4, giữ liên kết nguồn và không nhân đôi bài. Có kiểm tra nguồn dự phòng, bàn phím, tìm skill, Table và chuyển nguồn bằng Query.
-- Call Review kết hợp 3 nhánh sau SmartVoice, có gợi ý tại từng cuộc gọi và tiêu chí cần luyện tập chung. Vai trò PostgreSQL `studio_editor` đọc được 8 tệp WAV đúng chủ và 0 tệp của tài khoản khác. Truy cập ẩn danh vào API danh sách, từng tệp và Apify trả 403. Đã sửa lỗi NGINX trả 404 khi mở kho âm thanh. Đã kiểm tra dừng chờ duyệt, tải lại, tiếp tục và chạy lại.
-- [Bốn kịch bản Procurement](../tests/e2e/procurement-agents.spec.ts) trên bản [9daed7e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9daed7e) đã đạt sau một lần chạy lại. Lần đầu chạy cùng các bài Proactive, nhãn 3D vượt mốc chờ 30 giây. Chạy riêng bài mobile và 3D mất 29 giây. Không đổi ngưỡng. Các kiểm tra khác đạt ngay gồm chạy lại mỗi mẫu xếp hạng ba lần, tải hai CSV, đổi nguồn bằng Query, tạo qua Pip rồi chạy hai báo cáo hóa đơn và đọc kết quả HTML ngay trên Canvas.
+- Call Review kết hợp 3 nhánh sau Speech, có gợi ý tại từng cuộc gọi và tiêu chí cần luyện tập chung. Vai trò PostgreSQL `studio_editor` đọc được 8 tệp WAV đúng chủ và 0 tệp của tài khoản khác. Truy cập ẩn danh vào API danh sách, từng tệp và Apify trả 403. Đã sửa lỗi NGINX trả 404 khi mở kho âm thanh. Đã kiểm tra dừng chờ duyệt, tải lại, tiếp tục và chạy lại.
+- [Bốn kịch bản Procurement](../tests/e2e/procurement-agents.spec.ts) trên bản [9daed7e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/9daed7e) đã đạt sau một lần chạy lại. Lần đầu chạy cùng các bài Proactive, nhãn 3D vượt mốc chờ 30 giây. Chạy riêng bài mobile và 3D mất 29 giây. Không đổi ngưỡng. Các kiểm tra khác đạt ngay gồm chạy lại mỗi mẫu xếp hạng ba lần, tải hai CSV, đổi nguồn bằng Query, tạo qua Pip rồi chạy hai báo cáo hóa đơn và đọc kết quả HTML ngay trên Canvas.
 - Trên Chromium 390 × 844, đã mở và phát thử 8/8 clip, tổng thời lượng 49,1 giây. Đã kiểm tra nhãn tích cực, trái chiều, không tràn chiều ngang và không có yêu cầu đến API mô hình trong hai lượt chạy bảng điểm. Sau triển khai, web, API, Recorder, dịch vụ PA và PostgreSQL đều báo healthy. Lệnh `scripts/vnpt-gcp smoke` đạt.
-- Đo 12 lượt tạo đạt TESTED, 9 lượt sửa, 9 lượt nâng cấp và 15 lượt chạy. Trung bình lần lượt 5.293,92 · 1.570,56 · 1.626,89 · 207,13 token OpenAI. Nhóm chạy gồm 6 báo cáo, 3 lần tóm tắt Tracker (2 lần trúng cache) và 6 lượt dùng skill VNPT cục bộ. Chi phí Apify tách riêng. Toàn bộ dữ liệu thử là dữ liệu tổng hợp, không đọc tài khoản mạng xã hội hoặc dữ liệu ngân hàng thật, không gửi email.
+- Đo 12 lượt tạo đạt TESTED, 9 lượt sửa, 9 lượt nâng cấp và 15 lượt chạy. Trung bình lần lượt 5.293,92 · 1.570,56 · 1.626,89 · 207,13 token compatibility API. Nhóm chạy gồm 6 báo cáo, 3 lần tóm tắt Tracker (2 lần trúng cache) và 6 lượt dùng skill AI cục bộ. Chi phí Apify tách riêng. Toàn bộ dữ liệu thử là dữ liệu tổng hợp, không đọc tài khoản mạng xã hội hoặc dữ liệu ngân hàng thật, không gửi email.
 
 ## Onboarding Mirror và gợi ý từ dữ liệu thật · 25/12/2026
 
@@ -352,8 +364,8 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 - Đã triển khai `3e23005`, `713f6fd` và `00e029e` qua main trên `phuoc-web-vm`. CI chạy `scripts/vnpt-gcp`. Kiểm tra API, web, cơ sở dữ liệu, PA và HTTPS sau phát hành.
 - Sau khi sao lưu, đã dọn một lần 5 agent cũ đang hiện và 1 agent cũ đã ẩn của tài khoản Procurement. Đối chiếu bản ghi có phiên bản trong PostgreSQL và đăng nhập trình duyệt đều cho đúng **Supplier Status Tracker**, **Tender Radar**, **Call Review**. Giữ nguyên thư nháp chờ duyệt và các phiên trống chưa có bản dựng.
 - Benchmark với model thật đo 62.378 token cho 12 bản dựng, trung bình 5.198 token. 11 bài xong sau yêu cầu đầu tiên, 1 bài cần trả lời câu hỏi về bộ lọc RSS. 12 lần phát lại cùng mã dự án và nội dung đều nhận đúng kết quả đã lưu, không phát sinh lượt model.
-- Frontend qua TypeScript, ESLint và 357 bài Vitest trong 39 tệp. Backend qua Ruff và 150 bài tập trung vào Studio, ACB, VNPT, Apify, model, đăng nhập, dự án Pip và Supplier. Kiểm tra giao diện có phạm vi [ba kịch bản Playwright](../tests/e2e/procurement-agents.spec.ts) và các lượt bổ sung trên HTTPS. Chưa chạy toàn bộ kiểm thử E2E cũ vốn còn kịch bản dùng hai bàn tin tức đã thay thế.
-- Apify Website Content Crawler đọc 9 tin tổng hợp từ một trang công khai. Kiểm tra lượt đầu và cache, liên kết nguồn, nhãn dự phòng, từ chối yêu cầu ẩn danh, tìm skill và nút Run trong Table. VNPT dùng các skill mô phỏng. Không kết nối ngân hàng thật hoặc gửi thư ngoài.
+- Frontend qua TypeScript, ESLint và 357 bài Vitest trong 39 tệp. Backend qua Ruff và 150 bài tập trung vào Studio, ACB, AI, Apify, model, đăng nhập, dự án Pip và Supplier. Kiểm tra giao diện có phạm vi [ba kịch bản Playwright](../tests/e2e/procurement-agents.spec.ts) và các lượt bổ sung trên HTTPS. Chưa chạy toàn bộ kiểm thử E2E cũ vốn còn kịch bản dùng hai bàn tin tức đã thay thế.
+- Apify Website Content Crawler đọc 9 tin tổng hợp từ một trang công khai. Kiểm tra lượt đầu và cache, liên kết nguồn, nhãn dự phòng, từ chối yêu cầu ẩn danh, tìm skill và nút Run trong Table. AI dùng các skill mô phỏng. Không kết nối ngân hàng thật hoặc gửi thư ngoài.
 - Trong phiên thử tách biệt, thêm bước duyệt cho Call Review, tải lại, mở qua Run và từ chối. Agent giữ đúng lượt đang chờ và cho chạy lại sau khi kết thúc.
 - Trên bản `713f6fd`, tạo thêm **Weekly Tenders** từ prompt tiếng Anh trong một phiên QA riêng. Pip dựng `apify → filter → output`, đạt TESTED. Run đọc 9 dòng từ cache Apify, có NET-108 và loại FAC-312. Tài khoản dùng chung vẫn chỉ có 3 agent.
 - Bản `00e029e` đạt cả 3 kịch bản trình duyệt sau một lần thử lại. Hai bài mobile/3D và Pip/CSV qua ngay. Bài danh sách nhận Sample board do Actor chạm ngưỡng 20 giây. Chạy lại sau thời gian chờ cho đúng 9 dòng từ Apify, sau đó 9 dòng từ cache. Bước xem thử của Supplier không tự duyệt.
@@ -373,11 +385,11 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 - Trong Chromium local với dữ liệu mẫu, khi kéo ngang 500 px qua 50 bước ở 1440 × 880, độ dịch dọc lớn nhất của một nhãn giữa hai bước giảm từ 39 px xuống 1,05 px. Đã kiểm tra xoay góc nhìn với 15 bàn, đổi chỗ hai agent, mở bộ chọn bàn bằng Shift+Enter và đối chiếu màu của 7 agent ở giao diện sáng và tối.
 - Đã kiểm tra nhãn tiếng Việt và tiếng Anh, chế độ giảm chuyển động và 15 bàn trên màn hình mô phỏng 320 × 690 và 390 × 844. Khi kéo bằng cảm ứng ở 390 × 844, thanh tên phía dưới giữ nguyên vị trí. Cả 353 kiểm thử frontend đều đạt trên máy local. Chưa kiểm tra bản sửa trên máy chủ.
 
-## Thứ tự nhóm VNPT trong thư viện kỹ năng · 25/12/2026
+## Thứ tự nhóm AI trong thư viện kỹ năng · 25/12/2026
 
-- Trong mục Tất cả, VNPT đứng trước các bộ kỹ năng đã lưu và các nhóm còn lại. Tab VNPT nằm ngay sau Tất cả. Đã bỏ dòng chú thích dưới tiêu đề nhóm ở cả hai ngôn ngữ. Query và Canvas giữ nguyên cách hiển thị.
+- Trong mục Tất cả, AI đứng trước các bộ kỹ năng đã lưu và các nhóm còn lại. Tab AI nằm ngay sau Tất cả. Đã bỏ dòng chú thích dưới tiêu đề nhóm ở cả hai ngôn ngữ. Query và Canvas giữ nguyên cách hiển thị.
 - Số lượng bên cạnh tên nhóm nằm trong nhãn xanh bo tròn cao 20 px. Trên bản xem trước, nhãn một và hai chữ số đều căn giữa theo chiều dọc với tiêu đề, kể cả ở chiều rộng 320 px. Độ tương phản của chữ với nền nhãn đạt khoảng 5,0:1 ở chế độ sáng và 7,0:1 ở chế độ tối.
-- Đã đối chiếu bản xem trước cục bộ bằng tiếng Anh và tiếng Việt. Cả 12 thẻ nằm ngay dưới tiêu đề VNPT. Ở chiều rộng 320 px, cả năm tab tiếng Việt đều nằm trong màn hình. Đã cập nhật hai bài kiểm thử giao diện nhưng chưa chạy trên máy chủ vì chưa xác thực được khóa máy chủ SSH.
+- Đã đối chiếu bản xem trước cục bộ bằng tiếng Anh và tiếng Việt. Cả 12 thẻ nằm ngay dưới tiêu đề AI. Ở chiều rộng 320 px, cả năm tab tiếng Việt đều nằm trong màn hình. Đã cập nhật hai bài kiểm thử giao diện nhưng chưa chạy trên máy chủ vì chưa xác thực được khóa máy chủ SSH.
 
 ## Chuyển từ Sign in sang Agents · 25/12/2026
 
@@ -495,8 +507,8 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 
 ## Giải thích kỹ năng trong thư viện · Bản local ngày 25/12/2026
 
-- Mỗi kỹ năng có mô tả và một đoạn văn giải thích cách sử dụng bằng tiếng Việt và tiếng Anh. Cả 12 kỹ năng VNPT giữ nguyên tên theo từng ngôn ngữ. Kỹ năng tự tạo hiển thị các thao tác theo thứ tự đã lưu. Phần tùy chỉnh mặc định thu gọn.
-- Đã kiểm tra 30 thẻ trong Chromium với dữ liệu mẫu ở chiều rộng 320, 390, 1280 và 1370 px, gồm giao diện sáng, tối và phím Escape. Đã đối chiếu tên VNPT với bản gốc và thử tìm kiếm, sao chép OCR, sửa bản sao, tạo bộ, thêm vào bộ đã lưu, mở Query và tra cứu hồ sơ mẫu bằng SmartBOT RAG.
+- Mỗi kỹ năng có mô tả và một đoạn văn giải thích cách sử dụng bằng tiếng Việt và tiếng Anh. Cả 12 kỹ năng AI giữ nguyên tên theo từng ngôn ngữ. Kỹ năng tự tạo hiển thị các thao tác theo thứ tự đã lưu. Phần tùy chỉnh mặc định thu gọn.
+- Đã kiểm tra 30 thẻ trong Chromium với dữ liệu mẫu ở chiều rộng 320, 390, 1280 và 1370 px, gồm giao diện sáng, tối và phím Escape. Đã đối chiếu tên AI với bản gốc và thử tìm kiếm, sao chép OCR, sửa bản sao, tạo bộ, thêm vào bộ đã lưu, mở Query và tra cứu hồ sơ mẫu bằng Knowledge Q&A.
 - Sau khi gộp với main tại `370604d`, TypeScript, ESLint trên các tệp frontend đã sửa và 345 kiểm thử Vitest đều đạt. Bản xem thử dùng dữ liệu cục bộ. Chưa chạy kiểm thử tích hợp trên máy chủ hoặc triển khai.
 
 ## Skill Recorder trong Bước 01 · Bản local ngày 25/12/2026
@@ -504,7 +516,7 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 - Trang giới thiệu giữ ba bước. Bước 01 hiển thị lần lượt gợi ý của ATOMS, phần mô tả bằng lời và cảnh làm mẫu bằng Skill Recorder. Hai nút ghi màn hình và tải video chỉ minh họa. Người xem cuộn hoặc chọn Bước 02 để tiếp tục. Câu hỏi thường gặp nằm ngay sau phần giới thiệu sự kiện. Khối cài Mirror và mục liên quan trong menu đã được gỡ khỏi trang giới thiệu.
 - Đã kiểm tra bản landing độc lập bằng Playwright với Chromium trên máy local, ở chiều rộng 320, 390, 810, 1280, 1536 và 1920 px, cả tiếng Anh lẫn tiếng Việt. Hai nút không phản ứng với chuột hay cảm ứng. Đã kiểm tra điều hướng hai chiều, bàn phím, lưu nội dung prompt khi chuyển cảnh, giảm chuyển động, thay đổi lịch và chạy thử agent. Không phát hiện yêu cầu ra ngoài máy trong các tình huống này. Chưa chạy kiểm thử tích hợp trên máy chủ hoặc triển khai.
 
-## Văn phòng 3D và tháp VNPT · 25/12/2026
+## Văn phòng 3D và tháp AI · 25/12/2026
 
 - Tăng đường kính thân tháp từ 36,8 lên 43,2 m. Hai sàn, các tầng kính và phần nối dùng cùng bán kính 21,6 m. Chiều cao tầng vẫn là 4,25 m. Sảnh, mái, cửa trượt, bậc thềm, đèn và đường đi bộ đã được căn lại theo mặt tiền.
 - Ba dãy có tổng cộng 15 vị trí. Khoảng cách tâm bàn tăng từ 4,66 lên 5,85 m, khoảng cách tâm dãy từ 6,30 lên 8,05 m. Cụm cây nằm ở hai đầu dãy. Robot tay chân ngắn ngồi trực tiếp trên ghế và nhún nhẹ. Giữ hiệu ứng nhấc robot, thả về ghế và phát lại chuyến bay từ sảnh của bản chính.
@@ -513,7 +525,7 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 
 ### Kiểm tra trên production
 
-- [Thay đổi 3D `7e29e13`](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/7e29e13da83095d47d4ef86c6cb1cf735e88c1f5) đã lên `main`. Máy chủ nhận thêm `8318ab1` về trang giới thiệu trước khi chuyển phiên bản. Cả 28 tệp mã, mô hình và kiểm thử của thay đổi 3D giữ nguyên. [Lần triển khai 121](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51792937879) qua bước kiểm tra HTTPS lúc 20 giờ 36 ngày 25/12, giờ Việt Nam. Năm dịch vụ của `vnpt-factory` đều ở trạng thái `healthy`.
+- [Thay đổi 3D `7e29e13`](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/7e29e13da83095d47d4ef86c6cb1cf735e88c1f5) đã lên `main`. Máy chủ nhận thêm `8318ab1` về trang giới thiệu trước khi chuyển phiên bản. Cả 28 tệp mã, mô hình và kiểm thử của thay đổi 3D giữ nguyên. [Lần triển khai 121](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51792937879) qua bước kiểm tra HTTPS lúc 20 giờ 36 ngày 25/12, giờ Việt Nam. Năm dịch vụ của `vnpt-factory` đều ở trạng thái `healthy`.
 - Office 3D và tên miền phụ trả cùng mô hình đúng SHA-256 phía trên. Các tệp `Studio-Bq-RvSz7.js` và `Office-RFdTRCms.js` từ cả hai tên miền trùng với image web đang chạy. Ảnh và kết quả kiểm tra nằm trên máy chủ trong `evidence/eca9645ea76ad55fcac227ae8d2c7331b60b7c52/office-release-primary/`.
 - Trên đúng commit `8318ab1`, lệnh `bash scripts/vnpt-gcp test-web` qua ESLint, 333/333 kiểm thử, TypeScript và bản build độc lập. Hai ảnh Office ở 1440 × 832 px do Chromium chụp từ hai tên miền có cùng SHA-256. Kiểm tra thêm góc nghiêng của sàn và mặt dựng, sảnh, toàn tháp và Office ở 390 × 844 px. Không ghi nhận lỗi JavaScript, lỗi tải tài nguyên 3D hay cuộn ngang trong các cảnh này.
 - Trong 8 bài Playwright trên production, 6 bài qua ngay trên `8318ab1`. Hai bài chờ hiệu ứng thả robot và nhãn của Archive vượt ngưỡng 5 giây khi chạy trên VM. Chạy riêng hai bài gốc trên `bb37062` với cùng ngưỡng đều qua. Đã xác nhận robot đổi chỗ bằng chuột, chuyển đến bàn 15 bằng bàn phím và giữ vị trí sau khi tải lại. Ngắt tải Office rồi mở Archive vẫn hiển thị đủ hai nhãn và quay lại Office được. Nhật ký nằm trong `office-release-public/qa.log` của cây trên và `evidence/16e1114ba2c0b899be2fdfae1903b65f09dacc1a/office-release-public-retry/qa.log`.
@@ -617,7 +629,7 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 
 - Bấm ✓ hoặc ghi đủ 25 giây sẽ bắt đầu chép lời. Chữ được nối vào bản nháp, con trỏ ở cuối câu và người dùng tự gửi. Khi hai lượt nghe cho ra số khác nhau, chọn một câu để chèn ngay. Luồng này thay cho bước nghe lại và bấm chép lời ở lần kiểm tra trước.
 - Đã kiểm tra local trên Chrome bằng mic và phản hồi mô phỏng, tiếng Việt và tiếng Anh, nền sáng và tối, bàn phím và các chiều rộng 320, 390 và 1440 px. Đã thử WAV và WebM, tự dừng ở giới hạn, hủy bằng ✕ và Esc, từ chối mic, phản hồi trống, thử lại một bản ghi sau lỗi, hủy khi đang chép và bỏ qua kết quả đến muộn. Mỗi lần hoàn tất chỉ gọi chép lời một lần, không tự gửi chat.
-- Trên Recorder, đã thử hủy, nối hai lần đọc vào bản nháp có sẵn và chọn khi số khác nhau. Đã kiểm tra lại tiêu điểm sau khi chèn. Build cấu hình public, TypeScript, ESLint trên các tệp TSX đã sửa và 290 kiểm thử Vitest đều đạt. Chưa gọi OpenAI thật hoặc triển khai lên máy chủ.
+- Trên Recorder, đã thử hủy, nối hai lần đọc vào bản nháp có sẵn và chọn khi số khác nhau. Đã kiểm tra lại tiêu điểm sau khi chèn. Build cấu hình public, TypeScript, ESLint trên các tệp TSX đã sửa và 290 kiểm thử Vitest đều đạt. Chưa gọi compatibility API thật hoặc triển khai lên máy chủ.
 
 ## Biểu tượng Microsoft 365 trên trang giới thiệu · 25/12/2026
 
@@ -721,7 +733,7 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 * Ruff và 302 kiểm thử backend đạt, TypeScript, ESLint và 289 kiểm thử frontend đạt. Playwright đã kiểm tra điều hướng public, PA chuyển yêu cầu sang Query, bản ghi qua Query, demo không cần bấm, tiếp quản và phát lại trên ba tab. Ảnh và kết quả dựng lại nằm trong `evidence/replay-query/015833b7795a8fe94fc336b381394e8d0140ae1b990fec8dfac2017a6e953f3c/` trên VM. Bản public này được kiểm tra trước khi thêm nhãn các nút và mục chọn mẫu riêng cho Enterprise. Các thay đổi giao diện Enterprise đã được kiểm tra kiểu dữ liệu và kiểm thử frontend. Thư mục `public/` có `query-recording.png`, `query-approved.png`, `query-workspace.png` và `workspace-finish.png`.
 ## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
 
-- GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
+- GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
 - Chrome mở Pip trên production qua HTTPS. **Xem demo** đứng trước **Skill Recorder**. Đã mở Skill Recorder, kiểm tra ba video mẫu rồi quay lại PA. Bản ghi HD-001 khớp. Trong lượt tự thực hiện, `gpt-6.2-sol` lập kế hoạch đối soát HD-008. Kết quả +80.000 ₫ được đánh dấu **Kiểm tra**. Nút **Thử thách ATOMS** hiển thị và nút **Trợ lý** trở về đúng trang.
 - Hai tên miền công khai cùng tải `index-nWCYssF4.js`. Trên cả hai, API Workspace trả sáu đơn mẫu trong phiên hợp lệ, từ chối yêu cầu thiếu thông tin phiên và không mở API thư viện agent. Ảnh thật nằm trong `evidence/e0c20cd40befb0936fb75ddd349632b97f6d1b95/live-pip/` trên VM, gồm `pa-main.png`, `skill-recorder.png`, `human-example.png`, `handoff.png` và `hd-008.png`.
 - `atoms-main` ghi nhận `passed` lúc 01:28:49 (UTC+7). 109 test API, 289 test frontend và 295 test tích hợp đạt. Qua HTTPS, Playwright đạt 51 bài, bỏ qua một bài dành riêng cho bản private. Khi staging khởi động lại, ba lượt kiểm tra kiến thức đầu trả 502. Sau khi tự thử lại, truy vấn MS-01 và kiểm tra gateway đạt. Đã kiểm tra lại MS-01, cả hai tên miền công khai và các image đang chạy sau khi phát hành.
@@ -741,7 +753,7 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 - **Query.** Trước nâng cấp 20/48. Sau nâng cấp 48/48 về nhánh hội thoại và kỹ năng cần gọi. p95 tăng từ 5.271 lên 6.069 ms. Bộ câu hỏi bao gồm công việc hằng ngày, mua sắm, bàn giao, hỗ trợ, học tập và thảo luận chưa cần tạo agent.
 - **Dữ liệu.** 19/20 bảng trùng hoàn toàn, 81/83 ô khớp, 20/20 bảng có đoạn trích xuất hiện trong nguồn. Hai ô giữ thêm từ “trước” trong hạn xử lý. OCR đọc đúng 39/40 trường trên 10 ảnh chữ in. JPEG chữ nhỏ mất dấu tên nhà cung cấp. Cần đối chiếu thủ công khi sử dụng.
 - **Trình duyệt.** Đã kiểm tra bước sửa OCR, xác nhận lại sau khi sửa, hai dòng CSV, tóm tắt HTML, chờ duyệt, duyệt, lưu dữ liệu chung, mở lại sau khi tải trang và chặn phiên bản sai. Bản đầu có lỗi CSS ở hộp thoại. Bản sửa đã kiểm tra lại ở 1.440 × 832 và 390 × 844, bao gồm độ rộng vùng nhập thực tế.
-- **Terra và Sol.** Query dùng GPT-6.2 Sol. Tạo báo cáo dùng GPT-6.1 Terra. Ảnh được OCR trên máy bằng Tesseract.js. Chỉ dùng chứng từ giả lập vì văn bản sau khi xác nhận được xử lý qua OpenAI. Chưa hỗ trợ PDF, nhiều tệp đồng thời, lịch chạy và chuyển tiếp tự động cho loại agent này.
+- **Terra và Sol.** Query dùng GPT-6.2 Sol. Tạo báo cáo dùng GPT-6.1 Terra. Ảnh được OCR trên máy bằng Tesseract.js. Chỉ dùng chứng từ giả lập vì văn bản sau khi xác nhận được xử lý qua compatibility API. Chưa hỗ trợ PDF, nhiều tệp đồng thời, lịch chạy và chuyển tiếp tự động cho loại agent này.
 - **Mốc triển khai.** `89050f2` bổ sung kỹ năng và qua 294 bài Sovereign trên VM. `4a40c1d` cập nhật giao diện, kiểm thử và giữ các thay đổi mới của nhóm trên Canvas. Kết quả kiểm tra web công khai ở mốc này là 51 đạt, 1 bài nội bộ được bỏ qua.
 - **Bản ứng dụng cuối.** `91d24d1` được CI chấp nhận ngày 25/12/2026 lúc 01:03 ICT. 109 bài API và 289 bài frontend đạt. Playwright công khai đạt 51, bỏ qua 1 bài chỉ dành cho triển khai nội bộ. Bộ kiểm tra Supplier Status Tracker đạt 50/50 ở cả logic và UI. Các bộ này có phần giao nhau, không cộng thành một tổng chung.
 - **Kiểm tra bổ sung.** Chạy lại hai kịch bản có mô hình thật trên phiên bản cuối, cả hai đạt. Ca cấu hình bổ sung xác nhận chỉ chạy thủ công, không hiển thị lịch hoặc tải gói nhập tay và mở được ô nhận dữ liệu từ chi tiết agent. Production và Studio Test cùng chạy cây `bf66829257dbefb8eb8bea3f8130d56ad279a4cb`. Sau đồng bộ, trang đăng nhập hai bên trả 200, workspace chưa đăng nhập trả 401. Các bài có gọi mô hình được chạy trên production trong sandbox tách biệt.
@@ -775,19 +787,19 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 - Mốc ban đầu `e9ae472` đã qua kiểm thử trên VM. Trên production, mở trực tiếp Recorder khi đó chỉ hiện văn phòng 3D. Đối chiếu với demo thấy thẻ ghi thao tác, nút tải video và ba video mẫu.
 - Bản mới đưa Pip và Skill Recorder vào vùng làm việc của Studio. Thanh điều hướng cho phép mở lại trò chuyện hoặc vào Skills/Tools. Màn ghi thao tác chỉ có một thanh công cụ Studio và một bộ chọn ngôn ngữ.
 - Bổ sung [kiểm tra giao diện trên VM](../tests/e2e/public-office.spec.ts) cho liên kết trực tiếp, điều hướng bằng bàn phím, chế độ tối, bố cục di động, đổi ngôn ngữ và ghi một thao tác trên bảng mẫu. Bỏ bản ghi sau khi kiểm tra màn xem lại. Không gửi bản ghi cho mô hình.
-- [Kiểm tra HTTPS](../scripts/pa-public) đối chiếu danh mục, ba video và quyền của gói ZIP riêng trên từng tên miền. Kiểm tra trước phát hành bằng `git diff --check`. Kết quả kiểm thử và phát hành được ghi trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- [Kiểm tra HTTPS](../scripts/pa-public) đối chiếu danh mục, ba video và quyền của gói ZIP riêng trên từng tên miền. Kiểm tra trước phát hành bằng `git diff --check`. Kết quả kiểm thử và phát hành được ghi trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Gỡ nút hỏi đáp nổi trong Studio · 24/12/2026
 
 - Studio production và bản demo công khai dùng Pip trên thanh điều hướng. Nhấn Enter để mở Pip hoặc Shift+Enter để hỏi về trang hiện tại. Các bản không có Pip vẫn dùng nút Trợ lý cũ.
-- `git diff --check` đã đạt. Bài kiểm tra [Studio công khai](../tests/e2e/public-office.spec.ts) kiểm tra nút nổi đã biến mất ở giao diện 3D tiếng Anh, 2D tiếng Việt và Canvas trên di động. Các bài kiểm tra ACB, ATM và VNPT mở lại hộp thoại bằng bàn phím. Kết quả trên máy chủ được ghi ở [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- `git diff --check` đã đạt. Bài kiểm tra [Studio công khai](../tests/e2e/public-office.spec.ts) kiểm tra nút nổi đã biến mất ở giao diện 3D tiếng Anh, 2D tiếng Việt và Canvas trên di động. Các bài kiểm tra ACB, ATM và AI mở lại hộp thoại bằng bàn phím. Kết quả trên máy chủ được ghi ở [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Pip và Query trên web công khai · 24/12/2026
 
 - Trên `$ATOMS_STUDIO_HOST` với mã `63a9520`, thử bằng phiên khách và phản hồi thật bằng tiếng Việt. Pip soạn yêu cầu theo dõi báo giá. Sau khi sửa và gửi, Query hiển thị đúng Mã hàng, Hạn trả lời và Đơn giá. Tải lại giữ một tin nhắn và cùng mã dự án. Dừng trước khi xác nhận tạo agent.
 - Bổ sung đường vào từ Studio 3D production. Bài kiểm tra trên máy chủ mở **New Agent**, **Open Query**, kiểm tra cùng tên miền, xác thực đầu vào, từ chối yêu cầu khác nguồn và chặn đường dẫn Recorder riêng.
 - Bản public dùng API chat hiện có. **Tạo agent** mở hội thoại mới, Pip trong thanh điều hướng mở lại hội thoại đang chọn. **Mở Query** đi thẳng đến Canvas trống. Workspace và kho agent của Recorder vẫn chỉ ở bản thử.
-- Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Mô tả agent nhập liệu trong Canvas và Table
 
@@ -823,7 +835,7 @@ Kéo robot hoặc nhãn tên để nhấc robot khỏi ghế. Robot vung tay, đ
 
 ## Giao diện Factory và Query trên Google Cloud · 24/12/2026
 
-[Bản hợp nhất](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d5ac06bc2fe9f4810163a3b22f22b35f23e80895) · [Agents 2D](images/langgraph/merged-2d.png) · [New Agent trên desktop](images/langgraph/merged-query.png) · [Điện thoại](images/langgraph/merged-mobile.png)
+[Bản hợp nhất](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d5ac06bc2fe9f4810163a3b22f22b35f23e80895) · [Agents 2D](images/langgraph/merged-2d.png) · [New Agent trên desktop](images/langgraph/merged-query.png) · [Điện thoại](images/langgraph/merged-mobile.png)
 
 Nhánh `feat/factory-ui-refresh` đã chứa `689df86`. Git cập nhật `main` bằng fast-forward, giữ nguyên phần điều phối [Query/LangGraph](langgraph-factory.md#new-agent). Kiểm tra trên `phuoc-web-vm` qua HTTPS với dữ liệu tổng hợp và sandbox riêng cho từng ca.
 
@@ -849,7 +861,7 @@ Thời gian đo từ lúc nhấn Enter đến khi trình duyệt nhận JSON. C�
 ## Đồng bộ giao diện Factory vào nhánh PA · 24/12/2026 UTC
 
 - Gộp `origin/main` tại `d5ac06b` vào `codex/pa-skill-recorder` tại `3ad6450`. Giữ giao diện, điều hướng Studio và cơ chế đăng nhập mới của main, lối vào PA và Workspace trên bản Recorder, cờ riêng của bảng nhà cung cấp và nhật ký nghiệm thu của cả hai nhánh. Không triển khai hoặc thay đổi dịch vụ đang chạy.
-- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` với mã nguồn sau khi gộp và môi trường phụ thuộc có sẵn. TypeScript, ESLint, 272 bài Vitest và build Atomix đạt. Ruff và 219 bài backend thuộc Recorder và hợp đồng VNPT, ACB, Shared, Supplier đạt. Snapshot `586f440104f88f219f3a0684b36a364dffb762e9e7ec2c385db677a2345aabac`.
+- Trên `phuoc-web-vm`, dùng `scripts/vnpt-gcp` với mã nguồn sau khi gộp và môi trường phụ thuộc có sẵn. TypeScript, ESLint, 272 bài Vitest và build Atomix đạt. Ruff và 219 bài backend thuộc Recorder và hợp đồng AI, ACB, Shared, Supplier đạt. Snapshot `586f440104f88f219f3a0684b36a364dffb762e9e7ec2c385db677a2345aabac`.
 - Trên Studio mới, kích thước theo phần trăm của Pip làm nhãn **Trợ lý** xuống hai dòng. Tái hiện trên Chrome, thêm kiểm tra số dòng và đổi kích thước icon riêng của nút này sang 30 px. Build lại và kiểm tra giao diện tiếng Việt, tiếng Anh ở 320, 390 và 1440 px. Nhãn vừa một dòng khi hiện, không tràn trang và có thể quay về danh sách của PA bằng bàn phím.
 - Cả 9 ca Chrome `assistant.spec.ts` nhóm `@ux` đạt sau sửa. Phạm vi gồm vào PA, chuyển giữa Studio và PA, học thao tác, lưu agent, giới hạn phiên và xem lại lịch sử. Dùng dịch vụ Recorder của bản gộp với dữ liệu Office và đồ thị mô phỏng trong môi trường tách mạng. Không gọi model, không kiểm tra hệ thống đăng nhập và dữ liệu thật. Ảnh nằm trong `evidence/recorder/972094cefd72148ab144d1d587e9dbc71c1baa02664e19e4873e19c5d38e65a7/`, gồm `merged-vi-1440.png` và `merged-en-390.png` trên VM.
 
@@ -928,7 +940,7 @@ Thời gian đo từ lúc nhấn Enter đến khi trình duyệt nhận JSON. C�
 - Đã chạy `scripts/vnpt-gcp` trên `phuoc-web-vm` cho `vnpt-factory-test` tại `127.0.0.1:8104`. Bản `f49ad3337d2e21eb96db2a93e6275c593d92c0625cc7c7c4f2b1f6574914bfb7` trên mốc VM `ba97066` qua lint, TypeScript, 172 bài frontend, Ruff và 103 bài backend. Đã kiểm tra năm dịch vụ khỏe và mã bản demo công khai không đổi.
 - Chrome qua 8 bài hướng dẫn và tùy chọn Orb. Kiểm tra bàn phím, rê chuột đến nút tiếp quản, đổi kích thước từ 1366 × 768 sang 390 × 844, tiếng Việt, tiếng Anh và chế độ giảm chuyển động. Bản cuối giữ ô E2 trong vùng nhìn khi thu nhỏ. Tự chạy HD-001 và HD-008 trong 84,6 giây, chênh lần lượt 0 và +1 đồng. Thử thách HD-341 cho +17 đồng.
 - Lượt thử bản đầu khi VM đang build ghi 9/10 bước tại tab riêng. Cửa sổ chính nhận bước dán PO theo cơ chế dự phòng. Trên bản cuối, không chạy build đồng thời, giữ nguyên điều kiện kiểm tra và đạt 10/10 ở ba tab, đảo công thức cho −1 đồng. Chưa loại trừ khả năng dự phòng khi tab phản hồi chậm.
-- Chạy riêng bài thuyết minh OpenAI và hỏi PA. Nhận âm thanh sau 7,14 giây, trả lời đúng HD-001 và PO-001, không đề xuất đổi quy trình. Chế độ tự do qua 6 bài, gồm giữ dữ liệu tự nhập khi bật lại PA. Tổng cộng 15 bài Chrome. Ảnh `orb-hover.png`, `orb-dock.png`, `orb-grid.png`, `orb-grid-phone.png`, `workspace-three-tabs.png` và `workspace-ask.png` nằm tại `evidence/recorder/f49ad3337d2e21eb96db2a93e6275c593d92c0625cc7c7c4f2b1f6574914bfb7/`.
+- Chạy riêng bài thuyết minh compatibility API và hỏi PA. Nhận âm thanh sau 7,14 giây, trả lời đúng HD-001 và PO-001, không đề xuất đổi quy trình. Chế độ tự do qua 6 bài, gồm giữ dữ liệu tự nhập khi bật lại PA. Tổng cộng 15 bài Chrome. Ảnh `orb-hover.png`, `orb-dock.png`, `orb-grid.png`, `orb-grid-phone.png`, `workspace-three-tabs.png` và `workspace-ask.png` nằm tại `evidence/recorder/f49ad3337d2e21eb96db2a93e6275c593d92c0625cc7c7c4f2b1f6574914bfb7/`.
 
 ## Năm tạo hình Mây · 23/12/2026
 
@@ -950,7 +962,7 @@ Chrome trên `phuoc-web-vm` đã kiểm tra nút nổi, linh vật Mây và đi�
 - Bài kiểm tra chuyển chế độ nhập 23 và 7 vào C2, D2 của trang Đối soát, đặt `=C2+D2` cho kết quả 30. PA dùng dòng 3 cho hóa đơn mẫu, chỉ gọi kiểm tra đúng một lần và không gửi nội dung tự nhập. Sheet1 còn nguyên sau khi chạy. Tin nhắn chỉ ở trong phiên, truy vấn chỉ chạy trên hai bảng mẫu. Chưa hỗ trợ tự suy ra quy trình mới từ thao tác tự do.
 - Đã chạy ESLint, TypeScript, 172 bài frontend, Ruff, 103 bài backend, 7 bài tích hợp và build trên `phuoc-web-vm`. Bản chạy `bda88419a2b99e39175ee5a5f5a9de9bf5ed589b02a8de30c08f512806a15ddf` dựa trên mốc VM `66c9a4b`, giữ nguyên cấu hình riêng của bản thử và mã backend đang chạy. Phiên bản QA `a7836b8ce539115c98c1a0824d15b485e815ef5deea55f1f5537d16717634a56` chỉ khác tệp `tests/e2e/workspace-demo.spec.ts` theo `diff -qr`. Cách cũ gắn dấu lên nút đã biến mất khi kết thúc hướng dẫn. Bài mới lưu chuỗi sự kiện nhấp thực tế theo tab trong suốt lượt chạy.
 - Chỉ triển khai web, recorder, pa_graph của `vnpt-factory-test` trên loopback 8104. Hai URL trên trả 200. Các container của console riêng và staging không thay đổi. Hai container của website công khai có lần khởi động riêng trước lệnh triển khai bản thử. Không có lệnh phát hành public trong lần làm này. Xem `free-messages.png`, `free-sql.png`, `free-sheet.png`, `free-mobile-sql.png` và `free-mobile-sheet.png` trong `evidence/recorder/a7836b8ce539115c98c1a0824d15b485e815ef5deea55f1f5537d16717634a56/`.
-- Đạt thêm 7 kịch bản hướng dẫn, 1 kịch bản thuyết minh và chat thật, cùng 5 bài `learn` (5 bài `learnlive` của Recorder cũ tách riêng, không chạy). Ở tốc độ 1×, lượt xem không thao tác mất khoảng 84 giây, chênh lệch 0 và +1 đồng. Phát lại qua 3 tab con kích hoạt đủ 10 bước theo bản ghi đảo công thức và tính được −1 đồng. Thử đổi dữ liệu cho +17 đồng, thử thiếu PO, trùng hóa đơn và thử lại sau khi giả lập 503 đều đạt. Lời đầu của OpenAI mất 7,294 giây để nhận và 8,921 giây từ khi nhận đến khi chuyển bước. Sol trả đúng HD-001 và PO-001 khi hỏi giữa chừng.
+- Đạt thêm 7 kịch bản hướng dẫn, 1 kịch bản thuyết minh và chat thật, cùng 5 bài `learn` (5 bài `learnlive` của Recorder cũ tách riêng, không chạy). Ở tốc độ 1×, lượt xem không thao tác mất khoảng 84 giây, chênh lệch 0 và +1 đồng. Phát lại qua 3 tab con kích hoạt đủ 10 bước theo bản ghi đảo công thức và tính được −1 đồng. Thử đổi dữ liệu cho +17 đồng, thử thiếu PO, trùng hóa đơn và thử lại sau khi giả lập 503 đều đạt. Lời đầu của compatibility API mất 7,294 giây để nhận và 8,921 giây từ khi nhận đến khi chuyển bước. Sol trả đúng HD-001 và PO-001 khi hỏi giữa chừng.
 
 ## Workspace demo · trình duyệt tương tác trên server test · 23/12/2026
 
@@ -964,7 +976,7 @@ Chrome trên `phuoc-web-vm` đã kiểm tra nút nổi, linh vật Mây và đi�
 - Chrome trên VM chạy qua 7 kịch bản `recorder-workspace`. Lượt không chạm mất 84,118 giây tại 1×. HD-001 khớp, HD-008 chênh +1 đồng. Thanh phát ổn định khi chuyển ứng dụng. Đã thử phím cách, Ctrl+C và Ctrl+V, lịch sử tiến lùi, đóng và mở lại tab, địa chỉ nội bộ, định dạng, lọc theo PO và giao diện tiếng Anh 390 × 844 giảm chuyển động. Màn hình 1280 × 720 vẫn thấy đầy đủ điều khiển. Xem `workspace-start.png`, `workspace-database.png`, `workspace-sheet.png` và `workspace-mobile.png`.
 - Khi người dùng giành quyền, mã sai bị chặn và đồng hồ không ghi tiếp. Bài thử HD-341 có giá trị 80.000.017 đồng trên PO-009 cho kết quả +17 đồng dù danh sách đảo thứ tự. Thiếu PO hoặc trùng hóa đơn đều dừng trước khi gọi API kiểm tra. Giả lập HTTP 503 lúc lưu, thử lại chỉ thêm một dòng. Xem `workspace-challenge.png` và `workspace-stopped.png`.
 - Với ba tab tách riêng, người dùng nhập tiền trước mã hóa đơn, rồi tra đơn và nhập công thức =D2-C2. Lượt PA chạy lại thực sự kích hoạt nút của cả ba tab và giữ nguyên 10 bước. Công thức chuyển thành =D3-C3 và cho kết quả −1 đồng. Đóng tab chính làm các tab con báo mất kết nối. Xem `workspace-three-tabs.png`.
-- Bài `recorder-workvoice` với API thật phát lời dẫn đầu tiên bằng OpenAI, chờ đọc xong mới chuyển bước. Lần thử đo được 6,22 giây tạo tiếng và 8,895 giây từ khi nhận đến khi chuyển bước. Đã sửa lỗi HTTP 429 khi hỏi PA lúc lời tiếp theo đang được tạo. Mở **Hỏi PA** ngắt trình diễn và chờ yêu cầu đang chạy hoàn tất trước khi gửi chat. Sol trả đúng HD-001 và PO-001, không tạo đề xuất. Xem `workspace-ask.png`.
+- Bài `recorder-workvoice` với API thật phát lời dẫn đầu tiên bằng compatibility API, chờ đọc xong mới chuyển bước. Lần thử đo được 6,22 giây tạo tiếng và 8,895 giây từ khi nhận đến khi chuyển bước. Đã sửa lỗi HTTP 429 khi hỏi PA lúc lời tiếp theo đang được tạo. Mở **Hỏi PA** ngắt trình diễn và chờ yêu cầu đang chạy hoàn tất trước khi gửi chat. Sol trả đúng HD-001 và PO-001, không tạo đề xuất. Xem `workspace-ask.png`.
 - Hồi quy đạt 5 bài `learn`, 1 bài dùng ZIP thật `extension` và 1 bài giao diện với phản hồi giả `chatcheck`. Năm ca `learnlive` và ba ca hội thoại thật của bộ cũ không chạy trong các đích này. Sau khi main tự chuyển sang `d6845c2`, hai bài cuối dùng snapshot QA `f7d5890073dde8cc0e68d7045c390bb2c5aac06ec81b17e4a738def4a24f2b10`. Lệnh `diff -qr` kiểm tra toàn bộ hai thư mục snapshot trước khi chạy không có khác biệt. Không triển khai lại hoặc sửa checkout chính.
 
 ## Giao diện Factory · bản xem trước local ngày 24/12/2026
@@ -981,7 +993,7 @@ Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên t
 
 ## New Agent · Trao đổi với nhà máy trước khi tạo phiên bản · 24/12/2026
 
-Mở Agents · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
+Mở Agents · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
 
 Chạy Playwright trên `phuoc-web-vm` qua HTTPS của production. Mỗi kịch bản đăng nhập bằng một sandbox riêng, dùng dữ liệu tổng hợp. Cả ba hội thoại dùng `gpt-6.2-sol` thật. Trình duyệt ghi lại tên các node mà API trả về và kiểm tra thay đổi trên giao diện. Cả 12 lượt đều nhận phản hồi của model.
 
@@ -1001,7 +1013,7 @@ Chạy Playwright trên `phuoc-web-vm` qua HTTPS của production. Mỗi kịch 
 
 Đo từ lúc gửi bằng Enter đến khi trình duyệt nhận JSON của `/api/v1/studio/assist`. Chọn hạng `ceil(0.95 × n)` sau khi sắp xếp tăng dần. Mẫu nhỏ nên p95 bằng giá trị lớn nhất của mỗi nhóm. Kết quả chỉ mô tả lần chạy này. Chưa đánh giá tải đồng thời hay so sánh chất lượng với ChatGPT hoặc Codex.
 
-[Tư vấn giải pháp](images/langgraph/discovery-design.png) · [Giữ bản nháp khi hỏi thêm](images/langgraph/discovery-question.png) · [Trao đổi trên điện thoại](images/langgraph/discovery-mobile.png)
+Tư vấn giải pháp · Giữ bản nháp khi hỏi thêm · Trao đổi trên điện thoại
 
 **Kiểm thử hồi quy.** [API](../backend/tests/contract/test_shared.py) kiểm tra quyền, cách ly phiên, giới hạn dữ liệu và định tuyến. [Frontend](../frontend/tests/discovery.test.ts) kiểm tra lệnh trực tiếp, câu hỏi mở và xác nhận. [Playwright](../tests/e2e/acb.spec.ts) thay phản hồi model bằng dữ liệu cố định để kiểm tra vòng đời đề xuất độc lập với cách diễn đạt của model.
 
@@ -1015,7 +1027,7 @@ Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ng�
 
 Trước khi sửa, Opera hiển thị viền xanh `#0066cc` khi dùng Shift+Tab quay lại khung 3D. Nhấp vào khoảng trống trên thanh đầu trang đã xóa viền mà không đổi góc nhìn.
 
-Khung 3D giữ trạng thái chọn bằng chuột khi cửa sổ mất tiêu điểm nhưng khung vẫn là phần tử đang chọn. Tab và Shift+Tab dùng viền 2 px theo màu chữ của giao diện. [Kiểm thử trên trình duyệt](../tests/e2e/agent-library.spec.ts) mô phỏng mất tiêu điểm, kéo chuột, nhấn Home và điều hướng hai chiều. Kết quả kiểm thử trên máy chủ được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Khung 3D giữ trạng thái chọn bằng chuột khi cửa sổ mất tiêu điểm nhưng khung vẫn là phần tử đang chọn. Tab và Shift+Tab dùng viền 2 px theo màu chữ của giao diện. [Kiểm thử trên trình duyệt](../tests/e2e/agent-library.spec.ts) mô phỏng mất tiêu điểm, kéo chuột, nhấn Home và điều hướng hai chiều. Kết quả kiểm thử trên máy chủ được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Viền khung 3D · 23/12/2026
 
@@ -1023,19 +1035,19 @@ Khi nhấp hoặc kéo trên khung 3D, khung vẫn nhận phím điều khiển 
 
 <a id="chat-live-waveform"></a>
 
-## Chat Live · Sóng hội thoại và nhận diện VNPT AI · 24/12/2026
+## Chat Live · Sóng hội thoại và nhận diện AI tools · 24/12/2026
 
-Thử trên ATOMS · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
+Thử trên ATOMS · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
 
-Mở **Supplier Status Tracker → Workflow Assistant → Chat Live**. Thanh tiêu đề dùng biểu tượng và chữ từ [SVG của VNPT AI](../frontend/studio-public/vnpt-ai.svg). Chọn ngôn ngữ trước khi bật mic. Chỉ người dùng có thể bắt đầu lắng nghe.
+Mở **Supplier Status Tracker → Workflow Assistant → Chat Live**. Thanh tiêu đề dùng biểu tượng và chữ từ [SVG của AI tools](../frontend/studio-public/ai-tools.svg). Chọn ngôn ngữ trước khi bật mic. Chỉ người dùng có thể bắt đầu lắng nghe.
 
-[Sóng SVG](../frontend/src/features/studio/VoiceWave.tsx) biểu diễn trạng thái của [Chat Live](../frontend/src/features/studio/ChatLive.tsx). Sóng đứng yên khi chờ, chuyển động khi nghe, đổi nhịp khi có bản chép lời tạm, khi xử lý, chỉnh Canvas hoặc đọc câu trả lời. Thiết bị bật giảm chuyển động vẫn hiển thị sóng tĩnh và nhãn trạng thái. Giao diện không đo biên độ âm thanh, không mở thêm luồng mic và không thay đổi dịch vụ giọng nói của trình duyệt. Logo VNPT AI là nhận diện giao diện.
+[Sóng SVG](../frontend/src/features/studio/VoiceWave.tsx) biểu diễn trạng thái của [Chat Live](../frontend/src/features/studio/ChatLive.tsx). Sóng đứng yên khi chờ, chuyển động khi nghe, đổi nhịp khi có bản chép lời tạm, khi xử lý, chỉnh Canvas hoặc đọc câu trả lời. Thiết bị bật giảm chuyển động vẫn hiển thị sóng tĩnh và nhãn trạng thái. Giao diện không đo biên độ âm thanh, không mở thêm luồng mic và không thay đổi dịch vụ giọng nói của trình duyệt. Logo AI tools là nhận diện giao diện.
 
 | Môi trường | Kiểm tra |
 | --- | --- |
-| [Desktop sáng](images/langgraph/chat-live-ready.png) · [Nền tối](images/langgraph/chat-live-dark.png) | Hiển thị đủ cả hai phần logo, trạng thái chờ và lựa chọn ngôn ngữ. Khi nghe có ba lớp sóng chuyển động |
-| [Điện thoại 390 × 844](images/langgraph/chat-live-phone.png) | Chế độ giảm chuyển động, giao diện tiếng Việt, thẻ Proactive đang mở. Sóng, trạng thái, nút mic và ô nhập hiển thị cùng lúc |
-| [Đang trả lời trên điện thoại](images/langgraph/chat-live-speaking.png) | Phụ đề mẫu, lệnh ngắt lời và hàng điều khiển hiển thị đầy đủ. Nội dung dài hơn vùng hiển thị vẫn có thể cuộn |
+| Desktop sáng · Nền tối | Hiển thị đủ cả hai phần logo, trạng thái chờ và lựa chọn ngôn ngữ. Khi nghe có ba lớp sóng chuyển động |
+| Điện thoại 390 × 844 | Chế độ giảm chuyển động, giao diện tiếng Việt, thẻ Proactive đang mở. Sóng, trạng thái, nút mic và ô nhập hiển thị cùng lúc |
+| Đang trả lời trên điện thoại | Phụ đề mẫu, lệnh ngắt lời và hàng điều khiển hiển thị đầy đủ. Nội dung dài hơn vùng hiển thị vẫn có thể cuộn |
 
 Kiểm thử trình duyệt dùng tài khoản tổng hợp trong phiên tách biệt trên `phuoc-web-vm`. Nhận dạng và phát giọng nói được giả lập để kiểm soát thời điểm chuyển trạng thái. Chưa thử bằng micro vật lý.
 
@@ -1045,7 +1057,7 @@ Kiểm thử trình duyệt dùng tài khoản tổng hợp trong phiên tách b
 
 ## Proactive trên Canvas · 24/12/2026
 
-Thử trên ATOMS · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
+Thử trên ATOMS · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
 
 Trong **Supplier Status Tracker → Workflow Assistant**, bật **Proactive** ở góc trái ô soạn tin. Dùng **Chat Live** để chọn ngôn ngữ và bật mic. Tin nhắn và câu nói đã nhận dạng dùng chung cuộc hội thoại của workflow. Chỉ bật Proactive sẽ không kích hoạt mic.
 
@@ -1073,19 +1085,19 @@ Trong **Supplier Status Tracker → Workflow Assistant**, bật **Proactive** �
 
 Máy chủ xác nhận bản `a5f4519` đạt lúc 13:09:21 ICT, cây ứng dụng `dde8e6b9dd6059296312d05b1d0b8106b7feabb2`. Kiểm tra Enterprise gặp HTTP 502 tạm thời trong lúc thay container rồi thành công sau khi thử lại. Trang đăng nhập public trả 200, truy cập workspace chưa đăng nhập trả 401.
 
-[Ảnh Chat Live sau lệnh thêm HITL vào Send](images/langgraph/proactive-voice.png) · [Ca kiểm thử trình duyệt](../tests/e2e/supplier.spec.ts) · [Ca kiểm thử lệnh](../frontend/tests/proactive.test.ts)
+Ảnh Chat Live sau lệnh thêm HITL vào Send · [Ca kiểm thử trình duyệt](../tests/e2e/supplier.spec.ts) · [Ca kiểm thử lệnh](../frontend/tests/proactive.test.ts)
 
 ### Các ca bổ sung trên production
 
 | Ca kiểm tra | Kết quả quan sát |
 | --- | --- |
-| [Lệnh tiếng Việt](images/langgraph/proactive-multiple.png) | Thêm Deduplicate và HITL cùng lượt, hoàn tác và làm lại cả hai. Nhấp vào Canvas chặn lệnh tiếp theo. [Màn hình 390 × 844](images/langgraph/proactive-phone.png) vẫn thấy công tắc và nút gửi |
-| [Hỏi về Match records, sau đó đề nghị thêm cổng duyệt](images/langgraph/proactive-confirm.png) | `gpt-6.2-sol` nhận `focus=join`, mô tả nguồn SAP, rủi ro, danh sách nhà cung cấp và email. Yêu cầu tiếp theo nhắm tới bước giao cuối cùng. Mô hình chọn `add_review(send)`, đợi “Yes” rồi mới cập nhật |
-| Bỏ qua gợi ý, tự xóa VNPT Extract | API nhận thay đổi cấu trúc và trả `reply: null`. Trợ lý giữ im lặng. Undo khôi phục bước, lệnh chỉ vào Gmail drafts không sửa HITL |
+| Lệnh tiếng Việt | Thêm Deduplicate và HITL cùng lượt, hoàn tác và làm lại cả hai. Nhấp vào Canvas chặn lệnh tiếp theo. Màn hình 390 × 844 vẫn thấy công tắc và nút gửi |
+| Hỏi về Match records, sau đó đề nghị thêm cổng duyệt | `gpt-6.2-sol` nhận `focus=join`, mô tả nguồn SAP, rủi ro, danh sách nhà cung cấp và email. Yêu cầu tiếp theo nhắm tới bước giao cuối cùng. Mô hình chọn `add_review(send)`, đợi “Yes” rồi mới cập nhật |
+| Bỏ qua gợi ý, tự xóa AI Extract | API nhận thay đổi cấu trúc và trả `reply: null`. Trợ lý giữ im lặng. Undo khôi phục bước, lệnh chỉ vào Gmail drafts không sửa HITL |
 | Dịch bước, ngắt và nối lại | Dịch Send xuống dưới. Đường Filter → Status sheet chỉ mất khi xác nhận. Nối lại thành công, cổng duyệt của Status sheet vẫn còn |
-| [Banking & finance watch](images/langgraph/proactive-finance.png) | Mô hình nhận ID `unique` và giải thích Deduplicate. “Add HITL to this node” đặt cổng tại đó. Undo gỡ đúng cổng vừa thêm |
+| Banking & finance watch | Mô hình nhận ID `unique` và giải thích Deduplicate. “Add HITL to this node” đặt cổng tại đó. Undo gỡ đúng cổng vừa thêm |
 | Đổi ý giữa hai lệnh rồi tắt Proactive | Lệnh cho Send thay thế lệnh cho Filter. Tắt công tắc giữa lượt kế tiếp chặn thay đổi. Mở lại Query vẫn có hội thoại của lượt hoàn tất |
-| Sửa thủ công sau khi có đề xuất | Xóa VNPT Extract khi còn đề xuất gỡ cổng Gmail. Thẻ báo bản nháp đã đổi, ẩn Apply và giữ cổng Gmail |
+| Sửa thủ công sau khi có đề xuất | Xóa AI Extract khi còn đề xuất gỡ cổng Gmail. Thẻ báo bản nháp đã đổi, ẩn Apply và giữ cổng Gmail |
 
 Lần kiểm tra đầu tiên của câu hỏi về bốn nguồn chỉ chấp nhận từ “Ariba”. Câu trả lời thực tế dùng “SAP contracts”. Khi chạy lại, phép kiểm tra chấp nhận cả hai cách gọi, đồng thời kiểm tra ba nguồn còn lại. Các ca tương tác mô hình thật là kiểm tra tại thời điểm phát hành. Kết quả không đo chất lượng chung của mô hình.
 
@@ -1093,11 +1105,11 @@ Lần kiểm tra đầu tiên của câu hỏi về bốn nguồn chỉ chấp n
 
 ## Khôi phục Supplier Status Tracker và chỉnh sửa Canvas · 24/12/2026
 
-Ứng dụng · [Commit `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
+Ứng dụng · [Commit `963656f`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
 
 ### Khôi phục bản nháp dùng chung
 
-Trước khi sửa, nhánh Gmail drafts → Send bị tắt và có thêm bước Follow up sau Filter. [Phục hồi đúng **11 node và 10 kết nối**](images/langgraph/canvas-restored.png) bằng một lần ghi từ phiên bản 79 lên 80 của tài khoản Procurement. Bản cấu hình trở về luồng ban đầu, gồm VNPT Extract sau Ariba, VNPT Summary sau Mail inbox, HITL tại Status sheet và Gmail drafts. Đối chiếu dữ liệu trước và sau ghi xác nhận chỉ hai mục `supplierConfig`, `supplierPositions` thay đổi. Hội thoại, lịch chạy, lịch sử và các agent khác giữ nguyên. Lần kiểm tra lại ở phiên bản 81 giữ nguyên vị trí Filter mà người dùng vừa thay đổi. Không chạy workflow trên tài khoản dùng chung.
+Trước khi sửa, nhánh Gmail drafts → Send bị tắt và có thêm bước Follow up sau Filter. Phục hồi đúng **11 node và 10 kết nối** bằng một lần ghi từ phiên bản 79 lên 80 của tài khoản Procurement. Bản cấu hình trở về luồng ban đầu, gồm AI Extract sau Ariba, AI Summary sau Mail inbox, HITL tại Status sheet và Gmail drafts. Đối chiếu dữ liệu trước và sau ghi xác nhận chỉ hai mục `supplierConfig`, `supplierPositions` thay đổi. Hội thoại, lịch chạy, lịch sử và các agent khác giữ nguyên. Lần kiểm tra lại ở phiên bản 81 giữ nguyên vị trí Filter mà người dùng vừa thay đổi. Không chạy workflow trên tài khoản dùng chung.
 
 ### Phạm vi chỉnh sửa
 
@@ -1107,9 +1119,9 @@ Trước đây, giao diện và hàm xóa khóa các node lõi vì trình chạy
 
 | Tác vụ | Kết quả |
 |---|---|
-| [Bấm chuột phải vào Gmail drafts](images/langgraph/canvas-node-actions.png) | Có Settings, Remove HITL, Disable step và Delete step. Tắt nhánh thư còn 9 node. Ctrl+Z khôi phục đủ 11 node và hai dây của nhánh. Ctrl+Shift+Z hoặc Ctrl+Y làm lại. |
-| Bấm chuột phải vào biểu tượng người rồi nhấn Delete | Chỉ gỡ HITL, không xóa node và không tạo điểm duyệt tại Send. Khi chọn chính node VNPT Extract rồi bấm Delete, Ariba nối trực tiếp sang Match records. Undo khôi phục cả node và các cạnh. |
-| [Bấm chuột phải vào vùng trống](images/langgraph/canvas-actions.png) | Mở Add skill, Undo, Redo, Fit workflow và Restore defaults. Bấm trái vào nền, node hay biểu tượng người đều không mở menu chỉnh sửa. Tạo một chỉnh sửa mới sau khi hoàn tác sẽ xóa nhánh Redo. |
+| Bấm chuột phải vào Gmail drafts | Có Settings, Remove HITL, Disable step và Delete step. Tắt nhánh thư còn 9 node. Ctrl+Z khôi phục đủ 11 node và hai dây của nhánh. Ctrl+Shift+Z hoặc Ctrl+Y làm lại. |
+| Bấm chuột phải vào biểu tượng người rồi nhấn Delete | Chỉ gỡ HITL, không xóa node và không tạo điểm duyệt tại Send. Khi chọn chính node AI Extract rồi bấm Delete, Ariba nối trực tiếp sang Match records. Undo khôi phục cả node và các cạnh. |
+| Bấm chuột phải vào vùng trống | Mở Add skill, Undo, Redo, Fit workflow và Restore defaults. Bấm trái vào nền, node hay biểu tượng người đều không mở menu chỉnh sửa. Tạo một chỉnh sửa mới sau khi hoàn tác sẽ xóa nhánh Redo. |
 | Banking & finance watch | Thêm HITL ở Deduplicate, hoàn tác, làm lại, gỡ HITL thủ công. Xóa lần lượt đầu vào, đầu ra và Deduplicate, hoàn tác khôi phục đủ ba dây. |
 | Bảo vệ tác vụ khác | Phím tắt không ghi đè lịch sử trong ô nhập. Undo chỉ áp dụng cho bản nháp. Lịch sử tối đa 50 lần sửa được lưu trong bộ nhớ, mất khi tải lại trang. |
 
@@ -1121,9 +1133,9 @@ Khi đo trên cloud, chuột phải ban đầu xuyên qua dây và mở menu n�
 
 ### Lưu và đồng bộ
 
-- [Xóa Risk platform](images/langgraph/canvas-restore-risk.png), tải lại và kiểm tra còn đúng 10 node. [Add skill → Restore steps](images/langgraph/canvas-pick-restore.png) trả bước này về và mở lại Preview. Xóa Gmail drafts riêng vẫn giữ Send.
+- Xóa Risk platform, tải lại và kiểm tra còn đúng 10 node. Add skill → Restore steps trả bước này về và mở lại Preview. Xóa Gmail drafts riêng vẫn giữ Send.
 - Xóa lần lượt cả 11 node của Tracker và cả 4 node của Banking & finance watch trong hai phiên kiểm thử riêng. Mỗi bản nháp trống vẫn mở lại được. **Restore defaults** lấy lại cả hai workflow. Trên Tracker, Undo về 0, Ctrl+Y trở lại 11.
-- [Nhấn giữ trên màn hình 390 × 844](images/langgraph/canvas-mobile-menu.png), tắt nhánh Gmail, Undo, Redo, tải lại và [bật lại qua Add skill](images/langgraph/canvas-mobile-return.png). Chạm ngắn không mở bảng chỉnh sửa.
+- Nhấn giữ trên màn hình 390 × 844, tắt nhánh Gmail, Undo, Redo, tải lại và bật lại qua Add skill. Chạm ngắn không mở bảng chỉnh sửa.
 - Hai trình duyệt cùng mở một bản nháp. Khi trình duyệt thứ hai thêm Deduplicate, trình duyệt thứ nhất cập nhật và xóa lịch sử cũ. Undo không ghi đè bản sửa của đồng đội.
 - Kéo Top 3 vào Canvas rồi hoàn tác và làm lại theo từng thao tác. Bấm phải vào đường Filter → Status sheet và xóa để khóa Preview, sau đó hoàn tác để khôi phục đường nối. Ở workflow thường, chọn Disconnect trên dây giữ nguyên cả hai đầu.
 - Gỡ HITL ở Status sheet và Gmail drafts, tải lại, kiểm tra 10 hồ sơ và tạo 6 bản nháp nội bộ. Cả 6 đều ở trạng thái chờ duyệt.
@@ -1146,14 +1158,14 @@ CI xác nhận phiên bản ứng dụng `963656f` lúc 11 giờ 46 phút ngày 
 
 ## Sửa Canvas bằng Workflow Assistant, Proactive và xóa agent · 24/12/2026
 
-Agents 2D · [Mã `195c4c6`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
+Agents 2D · [Mã `195c4c6`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
 
 Trước đây trợ lý chỉ mô tả cách kéo HITL. Trong bản này, mở **Supplier Status Tracker → Workflow Assistant → Query**, nhập hai câu sau theo thứ tự và xem viền vàng trên Canvas.
 
 | Câu nhập | Thay đổi sau khi lưu |
 |---|---|
 | `add hitl skill in the Send node` | Thêm HITL ở Send, vẫn giữ lượt duyệt Gmail drafts |
-| `delete hitl in the Gmail drafts` | [Bỏ điểm duyệt ở Gmail drafts](images/langgraph/assistant-gates.png), giữ node soạn thư, duyệt từng thư tại Send |
+| `delete hitl in the Gmail drafts` | Bỏ điểm duyệt ở Gmail drafts, giữ node soạn thư, duyệt từng thư tại Send |
 | `Add Deduplicate after Match records` | Chèn bước và nối lại Match records → Deduplicate → Filter |
 
 **Điểm kiểm soát.** Preview chỉ tạo bản xem trước. Sau **Approve & run**, người dùng xác nhận Status sheet. Với cấu hình trên, **Approve at Send** khóa một thư và cho phép chuyển thư đó. Nút **Send** vẫn cần một lần bấm riêng và chỉ ghi vào hộp thư nội bộ. Tối thiểu một điểm duyệt từng thư phải được giữ lại. Không có thư gửi ra ngoài hay kết nối thật tới ngân hàng.
@@ -1164,16 +1176,16 @@ Cả 8 kịch bản Chromium bổ sung đều đạt khi chạy trên `phuoc-web
 
 | Kịch bản | Quan sát |
 |---|---|
-| 1. Lưu cấu hình và hỏi tiếp | Nhập hai lệnh HITL, [đề nghị loại hợp đồng trùng](images/langgraph/assistant-model.png). Model chọn `add_step(dedupe, after=join)`. Trước Apply chưa có node. Sau Apply và mở lại, [cả hai cạnh và HITL còn nguyên](images/langgraph/assistant-persisted.png). Khi hỏi giả định về bỏ HITL, model giải thích điểm duyệt sẽ chuyển về Gmail và không đưa ra thao tác sửa. |
-| 2. Agent khác | Trên [Banking & finance watch](images/langgraph/assistant-news.png), yêu cầu kiểm tra tin đã lọc trùng. Model chọn Deduplicate. Apply gắn HITL đúng bước, Undo gỡ lại. |
-| 3. Hai thao tác cùng lúc | [Yêu cầu bằng tiếng Việt](images/langgraph/assistant-batch.png) cho một đề xuất gồm `add_review(send)` và `remove_review(gmail)`. Một lần Apply đổi cả hai, một lần Undo khôi phục cả hai. |
-| 4. Di động | [390 × 844, tiếng Việt](images/langgraph/assistant-mobile.png). Bật Chủ động, kiểm tra gợi ý chưa sửa Canvas, áp dụng rồi gỡ HITL ở Nháp Gmail bằng Query và hoàn tác. Không tràn ngang. |
+| 1. Lưu cấu hình và hỏi tiếp | Nhập hai lệnh HITL, đề nghị loại hợp đồng trùng. Model chọn `add_step(dedupe, after=join)`. Trước Apply chưa có node. Sau Apply và mở lại, cả hai cạnh và HITL còn nguyên. Khi hỏi giả định về bỏ HITL, model giải thích điểm duyệt sẽ chuyển về Gmail và không đưa ra thao tác sửa. |
+| 2. Agent khác | Trên Banking & finance watch, yêu cầu kiểm tra tin đã lọc trùng. Model chọn Deduplicate. Apply gắn HITL đúng bước, Undo gỡ lại. |
+| 3. Hai thao tác cùng lúc | Yêu cầu bằng tiếng Việt cho một đề xuất gồm `add_review(send)` và `remove_review(gmail)`. Một lần Apply đổi cả hai, một lần Undo khôi phục cả hai. |
+| 4. Di động | 390 × 844, tiếng Việt. Bật Chủ động, kiểm tra gợi ý chưa sửa Canvas, áp dụng rồi gỡ HITL ở Nháp Gmail bằng Query và hoàn tác. Không tràn ngang. |
 | 5. Xóa agent dùng chung | Xóa lần lượt ba agent của tài khoản cô lập. Cả ba lần ghi trả HTTP 200. Sau khi tải lại, danh sách trống và New Agent mở được Query. |
 | 6. Hai người cùng chỉnh | Người thứ hai sửa Canvas trước khi người thứ nhất chọn Apply. Đề xuất cũ mất nút Apply. Lặp lại khi đang mở hộp thoại xóa, ứng dụng từ chối xóa và vẫn còn đủ ba agent. |
 | 7. Khách | Xóa Industry Radar trên thiết bị thử. Tải lại trang vẫn hiển thị danh sách trống. |
 | 8. Đang chờ duyệt | Gỡ điểm duyệt duy nhất ở Gmail, Canvas tự chuyển HITL sang Send. Sau khi duyệt chạy và dừng tại bảng, Query chặn sửa Filter. [Delete agent bị khóa](images/langgraph/assistant-locked.png) cho tới khi kết thúc lượt duyệt. |
 
-**Proactive** mặc định tắt, bật riêng trong Query của từng agent trên trình duyệt. [Gợi ý kiểm tra Match records](images/langgraph/assistant-proactive.png) dựa trên cấu trúc bản nháp và pha hiện tại. Có thể bỏ qua, áp dụng hoặc hoàn tác thay đổi vừa thực hiện. Trợ lý không ghi hình, thu âm hay tự phê duyệt.
+**Proactive** mặc định tắt, bật riêng trong Query của từng agent trên trình duyệt. Gợi ý kiểm tra Match records dựa trên cấu trúc bản nháp và pha hiện tại. Có thể bỏ qua, áp dụng hoặc hoàn tác thay đổi vừa thực hiện. Trợ lý không ghi hình, thu âm hay tự phê duyệt.
 
 **Xóa agent** ở **Agents → 2D → … → Delete agent**. [Hộp thoại xác nhận](images/langgraph/agent-delete.png) nêu rõ phạm vi. Trên tài khoản dùng chung, việc xóa có hiệu lực với mọi người và không thể hoàn tác. Lịch dừng, dữ liệu nhập, phiên Query, workflow và lịch sử chạy bị xóa. Chứng từ hộp thư nội bộ được giữ riêng. Thử nghiệm PostgreSQL cô lập kiểm tra phân quyền theo tài khoản, giao dịch xóa, gửi lại cùng mã yêu cầu, gỡ tác vụ tiếp theo và chặn ghi hoặc chạy lại từ tab cũ.
 
@@ -1194,7 +1206,7 @@ CI nghiệm thu lúc 10:46 ICT. Trong lúc khởi động lại API staging, ki�
 
 ## Workflow Assistant và tài liệu chính sách ACB · 24/12/2026
 
-ATOMS · [Mã `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
+ATOMS · [Mã `7463d1b`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
 
 **Lỗi trước đây.** Hai câu hỏi về chức năng và nguồn dữ liệu cùng nhận đoạn giới thiệu Tracker. Trình tạo agent cũng chấp nhận tên bảng và cột mặc định cho yêu cầu tổng hợp chính sách chưa rõ phạm vi. Trong lần kiểm thử này, mỗi trình duyệt dùng một workspace riêng trên cùng bản triển khai production. Tất cả dữ liệu nghiệp vụ là dữ liệu tổng hợp.
 
@@ -1202,13 +1214,13 @@ ATOMS · [Mã `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tre
 
 | Tác vụ | Kết quả quan sát |
 |---|---|
-| [Hai câu hỏi liên tiếp](images/langgraph/live-sources.png) | “what does this agent do” nhận giải thích mục tiêu. “what are the data inputs? and where does the agent get it” nhận bốn nguồn cùng trường dữ liệu. Hợp đồng đến từ Ariba, thẩm định từ hệ thống rủi ro, trạng thái hoạt động từ bảng nhà cung cấp, trao đổi về bước còn chờ từ hộp thư đến. |
-| [Câu hỏi tiếp theo bằng tiếng Việt](images/langgraph/live-followup.png) | Nhà cung cấp ngừng hoạt động vẫn chưa đủ điều kiện ký dù đánh giá rủi ro đã được duyệt. Cả ba câu hỏi còn trong đúng phiên sau khi mở lại agent. |
-| [Đổi cấu hình](images/langgraph/live-disabled.png) | Tắt Mail inbox rồi hỏi lại số nguồn. Trợ lý xác định còn ba nguồn và phân biệt hộp thư đến với bước soạn Gmail. |
-| [Làm rõ yêu cầu](images/langgraph/live-intake.png) | Nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”. Agent chưa được dựng. Phản hồi có `codes=[]` và `depth=null`, kèm câu hỏi về phạm vi. |
-| [Bổ sung bằng lời](images/langgraph/live-scope.png) | Mô tả nhu cầu phân tách nhiệm vụ và đối chiếu ba bên, không đưa mã. Trợ lý chọn KS-03 và DC-04, đề xuất checklist và chờ xác nhận. |
-| [Xác nhận phạm vi](images/langgraph/live-confirm.png) và [đọc tài liệu](images/langgraph/live-document.png) | Mua sắm → Checklist → Xác nhận tạo agent → Run. Tài liệu hiển thị bốn mục, lưu được tệp HTML, mở lại từ Activity. Hai liên kết nguồn MS-01 trả HTTP 200 và đúng loại nội dung PDF, DOCX. |
-| [Chuyển sang Banking & finance watch](images/langgraph/live-canvas.png) | Câu hỏi về đầu vào, các bước trung gian và đầu ra nhận đúng chuỗi Banking RSS → Format stories → Deduplicate → Banking brief. Ba đường nối khớp với bản nháp. |
+| Hai câu hỏi liên tiếp | “what does this agent do” nhận giải thích mục tiêu. “what are the data inputs? and where does the agent get it” nhận bốn nguồn cùng trường dữ liệu. Hợp đồng đến từ Ariba, thẩm định từ hệ thống rủi ro, trạng thái hoạt động từ bảng nhà cung cấp, trao đổi về bước còn chờ từ hộp thư đến. |
+| Câu hỏi tiếp theo bằng tiếng Việt | Nhà cung cấp ngừng hoạt động vẫn chưa đủ điều kiện ký dù đánh giá rủi ro đã được duyệt. Cả ba câu hỏi còn trong đúng phiên sau khi mở lại agent. |
+| Đổi cấu hình | Tắt Mail inbox rồi hỏi lại số nguồn. Trợ lý xác định còn ba nguồn và phân biệt hộp thư đến với bước soạn Gmail. |
+| Làm rõ yêu cầu | Nhập “tạo tôi 1 con agent tổng hợp chính sách ACB”. Agent chưa được dựng. Phản hồi có `codes=[]` và `depth=null`, kèm câu hỏi về phạm vi. |
+| Bổ sung bằng lời | Mô tả nhu cầu phân tách nhiệm vụ và đối chiếu ba bên, không đưa mã. Trợ lý chọn KS-03 và DC-04, đề xuất checklist và chờ xác nhận. |
+| Xác nhận phạm vi và đọc tài liệu | Mua sắm → Checklist → Xác nhận tạo agent → Run. Tài liệu hiển thị bốn mục, lưu được tệp HTML, mở lại từ Activity. Hai liên kết nguồn MS-01 trả HTTP 200 và đúng loại nội dung PDF, DOCX. |
+| Chuyển sang Banking & finance watch | Câu hỏi về đầu vào, các bước trung gian và đầu ra nhận đúng chuỗi Banking RSS → Format stories → Deduplicate → Banking brief. Ba đường nối khớp với bản nháp. |
 
 Bốn kịch bản Playwright độc lập trên Chromium đã hoàn tất trong khoảng 1,3 phút. Có 8 yêu cầu hỏi đáp thật nhận HTTP 200 với `model=gpt-6.2-sol`. Thời gian ghi từ khi bắt đầu nhập câu hỏi tự động đến lúc nhận được phần đầu phản hồi HTTP. Số đo gồm cả thời gian của trình duyệt trên máy kiểm thử.
 
@@ -1239,23 +1251,23 @@ Pipeline `atoms-main` xác nhận bản `7463d1b` lúc 10:18 ICT. Bài kiểm tr
 
 ## Human-in-the-loop, Gmail và Supplier Status Tracker · 24/12/2026
 
-Studio test · Studio chính · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
+Studio test · Studio chính · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
 
 | Tình huống | Kết quả trên cloud |
 |---|---|
-| [Gắn HITL vào Deduplicate](images/langgraph/approval-held.png) | Khung vàng và biểu tượng người nằm ngay trên tác vụ. Sau khi lọc trùng, 8 dòng tin chờ duyệt. Đầu ra vẫn khóa sau khi tải lại. Duyệt để tiếp tục hoặc từ chối để dừng và ghi Activity. |
-| [Gắn HITL vào Supplier list](images/langgraph/supplier-approval.png) | Kéo **Human-in-the-loop** từ **Add skill** lên nguồn. Khi chạy, bấm biểu tượng người để mở chi tiết, hoặc chọn ✓ hay × ngay trên khung. Duyệt nguồn chỉ mở bước kế tiếp. Máy chủ vẫn yêu cầu duyệt bảng và từ chối lệnh sai phiên bản hoặc sai bước. |
-| [Luồng mặc định](images/langgraph/supplier-canvas.png) | 11 nút, 10 mũi tên. **Ariba contracts → VNPT Extract** và **Mail inbox → VNPT Summary** trước **Match records**. Risk và Supplier list vào thẳng Match records. |
-| [Add skill](images/langgraph/tracker-skills.png) và [nối cổng](images/langgraph/tracker-wired.png) | Kéo **Top 3** ra Canvas, nối sau bộ lọc, tải lại và chạy. Bảng còn đúng 3 dòng. Máy chủ chặn đường nối thiếu bước hoặc đi tắt qua bước duyệt. |
+| Gắn HITL vào Deduplicate | Khung vàng và biểu tượng người nằm ngay trên tác vụ. Sau khi lọc trùng, 8 dòng tin chờ duyệt. Đầu ra vẫn khóa sau khi tải lại. Duyệt để tiếp tục hoặc từ chối để dừng và ghi Activity. |
+| Gắn HITL vào Supplier list | Kéo **Human-in-the-loop** từ **Add skill** lên nguồn. Khi chạy, bấm biểu tượng người để mở chi tiết, hoặc chọn ✓ hay × ngay trên khung. Duyệt nguồn chỉ mở bước kế tiếp. Máy chủ vẫn yêu cầu duyệt bảng và từ chối lệnh sai phiên bản hoặc sai bước. |
+| [Luồng mặc định](images/langgraph/supplier-canvas.png) | 11 nút, 10 mũi tên. **Ariba contracts → AI Extract** và **Mail inbox → AI Summary** trước **Match records**. Risk và Supplier list vào thẳng Match records. |
+| Add skill và nối cổng | Kéo **Top 3** ra Canvas, nối sau bộ lọc, tải lại và chạy. Bảng còn đúng 3 dòng. Máy chủ chặn đường nối thiếu bước hoặc đi tắt qua bước duyệt. |
 | Danh sách Procurement | Ba agent mặc định gồm Banking & finance watch, Agentic AI signals và Supplier Status Tracker. Studio ngừng trả về bàn cũ `acb-sourcing`. Giữ lịch sử chạy và agent do người dùng tạo. |
 | [Duyệt bảng](images/langgraph/supplier-canvas.png) | Xem trước, bấm **Approve & run**, mở **Status sheet**. Xác nhận bảng để tạo 6 thư nháp và mở [thư đầu tiên trên hộp thư](images/langgraph/supplier-draft.png). Trạng thái của hai điểm HITL thay đổi độc lập. |
 | [Hộp thư](images/langgraph/supplier-inbox.png) và [duyệt từng thư](images/langgraph/supplier-gmail.png) | Tìm thư theo nhà cung cấp, sửa nội dung, chuyển qua lại giữa các thư, che chuỗi số dài. Mỗi thư có quyết định riêng. Duyệt khóa nội dung thư. Khi gắn HITL vào **Send**, từng thư cần thêm quyết định cho phép gửi. Chỉ ghi vào hộp thư nội bộ. |
-| [Activity](images/langgraph/supplier-activity.png) | Hai trình duyệt trong cùng tài khoản và vùng thử nghiệm thấy cùng quyết định. Một thư đã gửi nội bộ và 5 thư bị từ chối. Kết quả chạy nằm trong Activity, Query chỉ dành cho hội thoại. |
+| Activity | Hai trình duyệt trong cùng tài khoản và vùng thử nghiệm thấy cùng quyết định. Một thư đã gửi nội bộ và 5 thư bị từ chối. Kết quả chạy nằm trong Activity, Query chỉ dành cho hội thoại. |
 | Điều khiển | **Add skill** ở góc phải thanh tiêu đề. **Workflow Assistant** ẩn khi bảng chat mở. Query đã bỏ **Edit settings** và thẻ gợi ý. |
-| [Lịch hằng ngày](images/langgraph/supplier-schedule.png) | Mở bánh răng cạnh nút đóng bảng chat. Đặt giờ đến từng phút, chọn 09:15 ICT, bật lịch, kiểm tra lần chạy kế tiếp và tạm dừng. Không chạy đè lượt đang chờ duyệt. |
-| [Lịch của agent thường](images/langgraph/agent-schedule.png) | Chọn hằng ngày, bấm 14:00, kiểm tra giờ dự kiến theo thiết bị rồi đổi sang mỗi giờ. Giao diện thông báo lần chạy đầu sau khi lưu một giờ. |
+| Lịch hằng ngày | Mở bánh răng cạnh nút đóng bảng chat. Đặt giờ đến từng phút, chọn 09:15 ICT, bật lịch, kiểm tra lần chạy kế tiếp và tạm dừng. Không chạy đè lượt đang chờ duyệt. |
+| Lịch của agent thường | Chọn hằng ngày, bấm 14:00, kiểm tra giờ dự kiến theo thiết bị rồi đổi sang mỗi giờ. Giao diện thông báo lần chạy đầu sau khi lưu một giờ. |
 
-**Phạm vi** · Workflow tùy chỉnh trong Studio public chạy trên trình duyệt và lưu yêu cầu chờ qua API dùng chung. Tracker kiểm tra các điểm duyệt bắt buộc và tùy chọn tại máy chủ trên dữ liệu đã xem trước. Supplier list tra cứu theo mã trên bảng tổng hợp. Hai công cụ VNPT dùng bộ chuyển đổi OpenAI khi có cấu hình hoặc quay về quy tắc cục bộ. Dữ liệu tổng hợp, không dùng tài khoản Gmail, không gửi email ra ngoài và không thực hiện ký hợp đồng.
+**Phạm vi** · Workflow tùy chỉnh trong Studio public chạy trên trình duyệt và lưu yêu cầu chờ qua API dùng chung. Tracker kiểm tra các điểm duyệt bắt buộc và tùy chọn tại máy chủ trên dữ liệu đã xem trước. Supplier list tra cứu theo mã trên bảng tổng hợp. Hai công cụ AI dùng bộ chuyển đổi compatibility API khi có cấu hình hoặc quay về quy tắc cục bộ. Dữ liệu tổng hợp, không dùng tài khoản Gmail, không gửi email ra ngoài và không thực hiện ký hợp đồng.
 
 ### Kiểm thử lại sau khi thay đổi HITL
 
@@ -1267,9 +1279,9 @@ CI ghi `passed` lúc 02:13:05 ICT ngày 24/12/2026. Hai môi trường cùng dù
 | Frontend | 193 đạt trên 22 tệp |
 | Staging | 264 đạt |
 | Chromium qua HTTPS | 35 đạt. Bỏ qua một ca dành riêng cho trang private. |
-| [Duyệt trực tiếp](images/langgraph/inline-cleared.png) | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
-| [SAP Ariba và VNPT Extract ở chế độ tối](images/langgraph/extract-approval-dark.png) | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
-| [Hai bước trên điện thoại](images/langgraph/attach-two-mobile.png) | Trên màn hình 390 × 844, duyệt Summary, mở [chi tiết Filter](images/langgraph/task-modal-mobile.png), tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
+| Duyệt trực tiếp | Kéo từ danh mục vào Deduplicate. Viền vàng, tâm biểu tượng người trùng trục giữa node. Bấm ✓, đầu ra được mở và biểu tượng nhận dấu kiểm. |
+| SAP Ariba và AI Extract ở chế độ tối | Thả HITL vào Extract trước, Ariba sau. Lượt chạy vẫn chờ tại Ariba trước. Chỉ bước hiện tại có nút quyết định. Enter và Space duyệt được. Bật giảm chuyển động tắt hiệu ứng sáng theo nhịp. |
+| Hai bước trên điện thoại | Trên màn hình 390 × 844, duyệt Summary, mở chi tiết Filter, tải lại và từ chối. Luồng dừng, lịch tắt và chưa tạo thư. |
 
 Mã `8380f30` trên `phuoc-web-vm`. [Kịch bản Query](supplier-query-benchmark.md) chạy trên dữ liệu tổng hợp. Độ trễ Chromium đo từ Enter đến khi đọc được phản hồi, trước khi đợi xác nhận ghi. Đây là thời gian phản hồi của Query theo quy tắc trên Studio public, không đo độ trễ mô hình hay thời gian chạy workflow.
 
@@ -1306,7 +1318,7 @@ Trước đây toàn bộ [domain test](runbooks/gcp.md#workspace-test) trỏ v�
 
 [Hướng dẫn Query và sơ đồ](langgraph-factory.md#supplier-query) · [Benchmark và 50 câu](supplier-query-benchmark.md) · [Ảnh Canvas](images/langgraph/supplier-canvas.png) · [Bảng tổng hợp](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png)
 
-Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đầu b829f09](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51377454770) bổ sung một agent gồm theo dõi và nhắc việc vào tài khoản Procurement. Giữ ba bàn nghiệp vụ cũ và dữ liệu do người dùng tạo. [Bản 95dfd4f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51379612475) sửa ba cách diễn đạt tiếng Việt, thêm 12 bài hồi quy. GitHub hủy lượt theo dõi đầu khi có commit kế tiếp theo cấu hình `cancel-in-progress`. Máy chủ vẫn hoàn tất lượt đầu lúc 16:22:41 UTC và ghi `passed` trong `qa/main-b829f0944becc7320575c399d845b4a5e3746d64.log`. Cây ứng dụng cuối `00453f448d2078fc0103ce1378ff0e34821b3a74`.
+Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đầu b829f09](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51377454770) bổ sung một agent gồm theo dõi và nhắc việc vào tài khoản Procurement. Giữ ba bàn nghiệp vụ cũ và dữ liệu do người dùng tạo. [Bản 95dfd4f](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51379612475) sửa ba cách diễn đạt tiếng Việt, thêm 12 bài hồi quy. GitHub hủy lượt theo dõi đầu khi có commit kế tiếp theo cấu hình `cancel-in-progress`. Máy chủ vẫn hoàn tất lượt đầu lúc 16:22:41 UTC và ghi `passed` trong `qa/main-b829f0944becc7320575c399d845b4a5e3746d64.log`. Cây ứng dụng cuối `00453f448d2078fc0103ce1378ff0e34821b3a74`.
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -1316,7 +1328,7 @@ Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đ
 | Trình duyệt HTTPS | 31 đạt, 1 bỏ qua do chỉ áp dụng cho bản private. Hai trình duyệt chia sẻ trạng thái, mỗi lượt chạy có một thẻ Activity |
 | Workflow Assistant | 50/50 tình huống đạt trên giao diện tiếng Anh và tại hàm xử lý với hai ngôn ngữ. p95 giao diện 134,75 ms. Thêm 12 câu tiếng Việt, từ 9/12 lên 12/12 đúng ý định và chủ đề. 12/12 câu cũng qua kiểm tra hiển thị và ghi workspace trên HTTPS |
 | Kiểm tra ngoài pipeline | Giao diện tối tiếng Việt, phím Enter và Escape, thao tác sửa giới hạn, xem bảng và nguồn của thư. Yêu cầu gửi trùng mã chỉ tạo một bản ghi trong hộp thư của sandbox |
-| Kiểm tra OpenAI | Một lần gọi bằng bộ mô tả tổng hợp đã bỏ định danh trả 22/22 khóa. Không dùng mô hình để quyết định trạng thái, người nhận hay duyệt gửi |
+| Kiểm tra compatibility API | Một lần gọi bằng bộ mô tả tổng hợp đã bỏ định danh trả 22/22 khóa. Không dùng mô hình để quyết định trạng thái, người nhận hay duyệt gửi |
 
 **Lỗi đã xử lý.** Lượt chạy thử đầu phát hiện cửa sổ Gmail tự đóng khi trình duyệt nhận cập nhật đồng thời với thao tác từ chối. Hộp thoại hiện gắn với phiên bản được mở và chỉ chuyển sang phiên bản do chính thao tác xác nhận trả về. Bài kiểm tra hai trình duyệt và bài kiểm tra kéo khối đều đạt hai lượt liên tiếp trên máy chủ sau sửa. Lần chạy song song bị gián đoạn khi hai phiên dùng chung màn hình Xvfb đã được chạy lại trên màn hình riêng.
 
@@ -1326,7 +1338,7 @@ Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đ
 
 Canvas · Skill Recorder · [Tiện ích Chrome](runbooks/browser-agents.md) · [Triển khai](runbooks/gcp.md#pa-và-skill-recorder-công-khai)
 
-Bản [66c9a4b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/66c9a4bb78bc657781ca512a58aa92ad8065f416) dùng mã PA đã hợp nhất đến `3782dd7` trong `d6845c2`. Kiểm tra tổ tiên Git và đối chiếu mã ứng dụng xác nhận không lấy `f6810e8` hoặc thư mục trình diễn hóa đơn ba tab. Mọi lệnh build, kiểm thử và chụp hình chạy trên `phuoc-web-vm`. Các bài trình duyệt dùng chính tên miền công khai với dữ liệu mô phỏng và hồ sơ Chrome mới.
+Bản [66c9a4b](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/66c9a4bb78bc657781ca512a58aa92ad8065f416) dùng mã PA đã hợp nhất đến `3782dd7` trong `d6845c2`. Kiểm tra tổ tiên Git và đối chiếu mã ứng dụng xác nhận không lấy `f6810e8` hoặc thư mục trình diễn hóa đơn ba tab. Mọi lệnh build, kiểm thử và chụp hình chạy trên `phuoc-web-vm`. Các bài trình duyệt dùng chính tên miền công khai với dữ liệu mô phỏng và hồ sơ Chrome mới.
 
 - Bản web tải qua HTTPS khớp SHA-256 với tệp JavaScript trong container. Đọc ngữ cảnh cùng trang với mã phiên hợp lệ trả 200. Thiếu mã phiên, yêu cầu khác trang và POST từ origin ngoài trả 403. Ba WebM khớp từng byte với dữ liệu mẫu. ZIP public chỉ xin quyền thường trực tại tên miền chính.
 - Hai dịch vụ PA không mở cổng host. Dịch vụ danh mục chỉ nhận bản chiếu Neo4j `ACB-20261222-v1` với 8 bảng, 7 quan hệ và 10 skill. PA nhận riêng khóa lúc chạy. Cả hai không gắn socket Enterprise, thông tin đăng nhập DB hay nguồn riêng. Các bản thử và nội bộ có mạng, phiên và vòng đời riêng.
@@ -1337,13 +1349,13 @@ Bản [66c9a4b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/66c9a
 - Năm bài thoại trực tiếp đạt, gồm bàn phím và đồng ý chia sẻ bằng cả hai ngôn ngữ, từ chối micro, tạm dừng, dừng từ trình duyệt và trả lời trong lúc ghi. Live hỏi có lấy cả mốc 15 phút. Sau câu trả lời “chỉ lấy những dòng lớn hơn mười lăm phút”, Sol dựng đúng điều kiện `acknowledged > 15` và sắp giảm dần. Bảng mẫu trả INC-004 rồi INC-001, bài chạy trên dữ liệu thay đổi cũng đạt.
 - Hai lượt WebRTC dùng H.264 và Opus. Bản ghi WebM/VP8 giữ kích thước nguồn 1448 × 984 và 1440 × 900. Trong hai lượt này, thời gian từ thao tác đến âm thanh đầu tiên sau khi kết nối là 2,106 và 2,208 giây. Thời gian khởi tạo riêng lần lượt là 3,204 và 2,546 giây. Đây là hai lần đo trên VM.
 
-[CI được chấp nhận](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51352488097) với 53 bài API, 156 frontend, 264 backend, 28 bài trình duyệt public đạt và 1 bài nội bộ bỏ qua. Lượt đầu khôi phục bản trước khi hiệu ứng trang chủ vượt giới hạn 10 giây. Một lần chạy lại hết thời gian chờ khóa. Lượt tiếp theo trên cùng SHA đạt với giới hạn cũ. Tổng cộng 25 bài riêng cho PA trên cùng bản phát hành, 20 trước khi khôi phục và 5 bài thoại trực tiếp sau khi triển khai lại. Đã đối chiếu mã nguồn trong hai dịch vụ PA cùng các tệp JavaScript Canvas, Recorder và LearningStudio qua HTTPS. Xem log và ảnh trong `evidence/196ce1853005370818d0ec78da309719b77df5e8/pa-*` trên VM.
+[CI được chấp nhận](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51352488097) với 53 bài API, 156 frontend, 264 backend, 28 bài trình duyệt public đạt và 1 bài nội bộ bỏ qua. Lượt đầu khôi phục bản trước khi hiệu ứng trang chủ vượt giới hạn 10 giây. Một lần chạy lại hết thời gian chờ khóa. Lượt tiếp theo trên cùng SHA đạt với giới hạn cũ. Tổng cộng 25 bài riêng cho PA trên cùng bản phát hành, 20 trước khi khôi phục và 5 bài thoại trực tiếp sau khi triển khai lại. Đã đối chiếu mã nguồn trong hai dịch vụ PA cùng các tệp JavaScript Canvas, Recorder và LearningStudio qua HTTPS. Xem log và ảnh trong `evidence/196ce1853005370818d0ec78da309719b77df5e8/pa-*` trên VM.
 
 [Tra Sheets từ Recorder](images/agent-views/pa-public-connector.png) · [Làm rõ chiều phép trừ](images/agent-views/pa-public-clarify.png) · [Bản nháp từ hội thoại khi ghi](images/agent-views/pa-public-voice.png)
 
 ## Đồng bộ Studio và lịch sử chạy Canvas · 23/12/2026
 
-Bản [d6845c2](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d6845c2b08086f39d160b6933c2aafe49a1e3062) tích hợp [đồng bộ phiên và lịch sử chạy](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/33533f5ee3e8c0ccc2f8d782232c669edb18a6d4) cùng [đồng bộ dữ liệu công cụ](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/bffe0402388e6ea55cc6746eddd316710fe595b5) cho các tài khoản nhân viên diễn tập trên ATOMS. Mọi bước dựng ứng dụng, kiểm thử và chụp ảnh đều thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. [CI trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51325954663) · [Hợp đồng Studio](../contracts/atomix.md#shared-studio-contract) · [Cách chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
+Bản [d6845c2](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d6845c2b08086f39d160b6933c2aafe49a1e3062) tích hợp [đồng bộ phiên và lịch sử chạy](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/33533f5ee3e8c0ccc2f8d782232c669edb18a6d4) cùng [đồng bộ dữ liệu công cụ](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/bffe0402388e6ea55cc6746eddd316710fe595b5) cho các tài khoản nhân viên diễn tập trên ATOMS. Mọi bước dựng ứng dụng, kiểm thử và chụp ảnh đều thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. [CI trên GitHub](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51325954663) · [Hợp đồng Studio](../contracts/atomix.md#shared-studio-contract) · [Cách chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
 
 **Trước khi sửa**, hai máy cùng tài khoản đọc cùng bộ nghiệp vụ ACB từ máy chủ, nhưng trước đây mỗi máy tự giữ phiên và đồ thị trong localStorage, lịch và lần chạy trong IndexedDB. Nút Test workflow chỉ tính kết quả để xem trên Canvas. Lần chạy đó không đi qua nơi ghi lịch sử của bàn.
 
@@ -1351,7 +1363,7 @@ Bản [d6845c2](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d6845
 
 | Kiểm tra | Kết quả | Phạm vi |
 | --- | ---: | --- |
-| API | 53 đạt | Tài khoản, quyền truy cập, dữ liệu đầu vào, ACB và VNPT |
+| API | 53 đạt | Tài khoản, quyền truy cập, dữ liệu đầu vào, ACB và AI |
 | Frontend | 156 đạt | 20 tệp kiểm thử, lint, TypeScript và build |
 | Enterprise | 262 đạt | Kiểm thử hồi quy trên môi trường riêng |
 | HTTPS công khai | 28 đạt, 1 bỏ qua | Không chạy ca chỉ dành cho bản nội bộ trong bộ kiểm thử công khai |
@@ -1361,7 +1373,7 @@ Bản [d6845c2](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d6845
 
 Trên HTTPS, đã kiểm tra một workflow thiếu nút đầu ra ở màn hình 390 × 844 bằng tiếng Việt. Thẻ thất bại vẫn mở được bằng bàn phím. Sau 17 lượt, máy chủ trả đúng 15 lượt mới nhất. Đăng xuất một phiên trả 401 cho phiên đó, phiên còn lại vẫn thấy các lượt chạy. Tài khoản tuân thủ đăng nhập cùng vùng QA không thấy workspace của mua sắm.
 
-[Query và cài đặt](images/agent-views/shared-query.png) · [Kết quả trong Activity](images/agent-views/shared-activity.png) · [Thẻ lỗi trên điện thoại](images/agent-views/shared-mobile-vi.png)
+Query và cài đặt · Kết quả trong Activity · [Thẻ lỗi trên điện thoại](images/agent-views/shared-mobile-vi.png)
 
 Các tài khoản có sẵn thông tin đăng nhập. **Chỉ dùng dữ liệu mô phỏng.** Người dùng chung tài khoản đều xem và sửa được nội dung đã đồng bộ. Dữ liệu khách, trợ lý cá nhân, nội dung chưa gửi và dữ liệu nhập trong tệp HTML tải về nằm trên máy. Lịch demo cần một tab hoạt động. Dữ liệu cũ chỉ nhập khi người dùng xác nhận, không tự gộp hai phiên trùng mã.
 
@@ -1383,19 +1395,19 @@ Bảng thông báo nhóm theo ngày, đánh dấu các mục chưa đọc và gi
 
 Đã cập nhật các tình huống Playwright trong `acb.spec.ts`, `agent-library.spec.ts` và `workspace-nav.spec.ts`. Chưa chạy bộ kiểm thử tích hợp trên máy chủ dự án do máy làm việc chưa xác minh được khóa SSH của máy chủ.
 
-## Thẻ VNPT AI trong phần Kết nối với ATOMS · 23/12/2026
+## Thẻ AI tools trong phần Kết nối với ATOMS · 23/12/2026
 
 Trên bản xem trước độc lập, tám thẻ xuất hiện lần lượt từ sau nhân vật khi cuộn xuống, dừng ở hai bên và trước vai, rồi thu lại khi cuộn lên. Đã kiểm tra hiệu ứng nghiêng khi rê chuột, điều hướng bằng bàn phím, chuyển ngôn ngữ Anh và Việt, chế độ giảm chuyển động và phương án hiển thị khi tắt WebGL. Đã xem lại bố cục và cỡ chữ trên màn hình máy tính và điện thoại.
 
-Phạm vi kiểm tra là trang giới thiệu với dữ liệu mô phỏng. Kết quả kiểm thử bản tích hợp và phát hành được theo dõi riêng trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Phạm vi kiểm tra là trang giới thiệu với dữ liệu mô phỏng. Kết quả kiểm thử bản tích hợp và phát hành được theo dõi riêng trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Workflow Assistant, lịch sử chạy và đồ thị ACB · 23/12/2026
 
-Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51310810949).
+Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51310810949).
 
 | Bộ kiểm thử | Kết quả | Phạm vi |
 |---|---:|---|
-| API công khai | 42/42 | Hợp đồng VNPT và các hồ sơ ACB |
+| API công khai | 42/42 | Hợp đồng AI và các hồ sơ ACB |
 | Frontend | 141/141 | 17 tệp kiểm thử, lint, TypeScript và build |
 | Enterprise | 171/171 | PostgreSQL, RLS, lịch sử, phòng ban, phê duyệt và đăng ký kỹ năng |
 | HTTPS công khai | 26/26 | [Đăng nhập và chuyển cảnh](../tests/e2e/atoms.spec.ts), [phòng làm việc](../tests/e2e/public-office.spec.ts), [mua sắm](../tests/e2e/acb.spec.ts), [ATM và tuân thủ](../tests/e2e/bfsi.spec.ts) |
@@ -1404,23 +1416,23 @@ Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/vnpt-agent-factory
 
 Chỉ tính các bài áp dụng cho môi trường tương ứng. Bộ công khai bỏ qua một bài dành cho bản nội bộ, bộ nội bộ bỏ qua tám bài dành cho bản công khai. Các bộ có thể dùng chung tình huống. Khi khởi động lại API Enterprise, ba lần kiểm tra đầu trả HTTP 502. Lần thử lại thành công và truy vấn GraphRAG qua socket staging trả đúng `MS-01`. Các bài trình duyệt Enterprise dùng dữ liệu diễn tập và chế độ `FIXTURE`.
 
-Lần đầu chạy `sovereign-qa`, một bài vượt thời gian chờ 5 giây khi chuyển Canvas từ desktop xuống 390 px. Trình duyệt nhận đủ sáu nút nhưng chưa tìm thấy bảy đường nối. Tám lần đổi qua lại giữa 390 và 1440 px trên cùng bản dựng sau đó đều hiện đủ bảy cạnh và một liên kết Decision Model. [Kiểm tra Canvas điện thoại](images/agent-views/unified/upgrade-canvas-mobile.png) đạt khi chạy lại nguyên bộ với cùng điều kiện và thời gian chờ. Chưa xác định được nguyên nhân của lần đầu.
+Lần đầu chạy `sovereign-qa`, một bài vượt thời gian chờ 5 giây khi chuyển Canvas từ desktop xuống 390 px. Trình duyệt nhận đủ sáu nút nhưng chưa tìm thấy bảy đường nối. Tám lần đổi qua lại giữa 390 và 1440 px trên cùng bản dựng sau đó đều hiện đủ bảy cạnh và một liên kết Decision Model. Kiểm tra Canvas điện thoại đạt khi chạy lại nguyên bộ với cùng điều kiện và thời gian chờ. Chưa xác định được nguyên nhân của lần đầu.
 
 Kiểm tra bổ sung qua HTTPS trên trình duyệt mới xác nhận lịch sử từ trình chỉnh sửa cũ chỉ nhập một lần sau khi tải lại. Hỏi `What does this workflow do?` rồi gửi `Limit to 3` cập nhật đúng Canvas đang mở. Thẻ Activity của lần chạy mua sắm mở được chi tiết `DC-04`. Chuyển sang New Agent hai lần từ tab Skills vẫn cho một phiên trống. Đồ thị hồ sơ không tràn ngang ở 320 px.
 
 ### Đối chiếu từng yêu cầu
 
-- Đăng nhập điền sẵn tài khoản mua sắm. Hai tài khoản bổ sung dùng [liên kết kiểm thử](bfsi-roles.md). Camera hiện lối vào, lùi ra để thấy toàn tháp rồi tiến vào [tầng Agents](images/agent-views/unified/arrival-agents.png) một lần. Mở lại Agents hoặc tải lại trang vào thẳng bàn làm việc. Khi giảm chuyển động, cảnh vào thẳng tầng. **Archive** mở tầng Agentic Factory.
-- [Workflow Assistant](images/agent-views/unified/workflow-query.png) và **Edit in Query** dùng hội thoại của cùng agent. Có thể đặt câu hỏi, chỉnh bộ lọc và giới hạn trên đồ thị. [+ New Agent](images/agent-views/unified/workflow-new.png) mở Canvas và Query trống. Lịch sử cá nhân lưu riêng.
-- [Activity](images/agent-views/unified/workflow-activity.png) hiển thị thẻ thời gian, trạng thái, phiên bản và nguồn kích hoạt. Mở thẻ bằng chuột hoặc Enter để đọc kết quả. Bản công khai giữ 15 lần chạy thành công gần nhất cho mỗi bàn trong trình duyệt. Enterprise lọc release theo quyền trước khi lấy 100 lượt chạy gần nhất của workspace và hiển thị theo bàn. Chạy thử trên Canvas chỉ tạo kết quả kiểm thử.
-- [Database and infrastructure](images/agent-views/unified/bank-graph.png) mở từ Company DB trên tầng 3D hoặc từ danh sách 2D. Biểu tượng khối ngân hàng và cơ sở dữ liệu dùng SVG phối cảnh. Tìm `RFQ-003-2` để đọc lý do yêu cầu `PR-26-003` có ba báo giá nhưng chỉ hai nhà cung cấp. Mở `MS-01` để đối chiếu tại chỗ. [Tra cứu DC-04 trên điện thoại](images/agent-views/unified/acb-mobile.png).
-- [Thư viện VNPT](images/agent-views/unified/vnpt-tools.png) có 12 lựa chọn. [SmartBOT RAG](images/agent-views/unified/smartbot-rag.png) tra cứu cục bộ theo mã hoặc chủ đề, trích quy định từ phạm vi tài khoản hoặc yêu cầu làm rõ khi thiếu căn cứ. Đăng ký Enterprise là `vnpt.smartbotRag@1` ở chế độ `FIXTURE`. Chưa gọi API RAG của VNPT. [Giới hạn tích hợp](vnpt-ai.md).
+- Đăng nhập điền sẵn tài khoản mua sắm. Hai tài khoản bổ sung dùng [liên kết kiểm thử](bfsi-roles.md). Camera hiện lối vào, lùi ra để thấy toàn tháp rồi tiến vào tầng Agents một lần. Mở lại Agents hoặc tải lại trang vào thẳng bàn làm việc. Khi giảm chuyển động, cảnh vào thẳng tầng. **Archive** mở tầng Agentic Factory.
+- Workflow Assistant và **Edit in Query** dùng hội thoại của cùng agent. Có thể đặt câu hỏi, chỉnh bộ lọc và giới hạn trên đồ thị. + New Agent mở Canvas và Query trống. Lịch sử cá nhân lưu riêng.
+- Activity hiển thị thẻ thời gian, trạng thái, phiên bản và nguồn kích hoạt. Mở thẻ bằng chuột hoặc Enter để đọc kết quả. Bản công khai giữ 15 lần chạy thành công gần nhất cho mỗi bàn trong trình duyệt. Enterprise lọc release theo quyền trước khi lấy 100 lượt chạy gần nhất của workspace và hiển thị theo bàn. Chạy thử trên Canvas chỉ tạo kết quả kiểm thử.
+- Database and infrastructure mở từ Company DB trên tầng 3D hoặc từ danh sách 2D. Biểu tượng khối ngân hàng và cơ sở dữ liệu dùng SVG phối cảnh. Tìm `RFQ-003-2` để đọc lý do yêu cầu `PR-26-003` có ba báo giá nhưng chỉ hai nhà cung cấp. Mở `MS-01` để đối chiếu tại chỗ. Tra cứu DC-04 trên điện thoại.
+- Thư viện AI có 12 lựa chọn. Knowledge Q&A tra cứu cục bộ theo mã hoặc chủ đề, trích quy định từ phạm vi tài khoản hoặc yêu cầu làm rõ khi thiếu căn cứ. Đăng ký Enterprise là `ai.smartbotRag@1` ở chế độ `FIXTURE`. Chưa gọi API RAG của AI. [Giới hạn tích hợp](model-providers.md).
 
 ## Hồ sơ và quy định · 23/12/2026
 
 Đã bổ sung [kiểm thử thư viện](../tests/e2e/acb.spec.ts), [chọn bằng chứng trên điện thoại](../tests/e2e/bfsi.spec.ts) và [đối chiếu báo giá](../frontend/tests/bank.test.ts). Với dữ liệu mô phỏng, tìm `RFQ-003-2` trong Mua sắm phải mở `PR-26-003`, giải thích vì sao ba báo giá từ hai nhà cung cấp chưa đạt yêu cầu và cho đọc `MS-01` tại chỗ. Kiểm tra cả tìm kiếm không dấu, tải tài liệu, phím Escape và tiêu điểm sau khi đóng.
 
-Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Trợ lý chung trên Canvas và Recorder · server test · 23/12/2026
 
@@ -1459,7 +1471,7 @@ Trên `phuoc-web-vm`, [kiểm thử Chrome 159](../tests/e2e/pa-extension.spec.t
 
 [Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Hướng dẫn](runbooks/recorder.md)
 
-Chọn **Bắt đầu ghi** rồi chọn nguồn. Giao diện không còn các lựa chọn model, chỉ mic hoặc gửi từng ảnh. Khi chia sẻ tab hoặc cửa sổ trên trình duyệt hỗ trợ, Recorder mặc định dùng hội thoại WebRTC và kiểm tra ảnh song song. Thông báo chia sẻ với OpenAI nằm ngay cạnh nút quay. Chỉ mở bộ chọn chưa xin mic hoặc tạo phiên. Người dùng có thể tắt xem và thoại, sau đó bật lại bằng **Bật trợ lý**. Không tự kết nối lại sau khi tạm dừng. Chọn cả màn hình chỉ quay cục bộ. Bảng thực hành vẫn cho phép bật hội thoại khi đang làm mẫu.
+Chọn **Bắt đầu ghi** rồi chọn nguồn. Giao diện không còn các lựa chọn model, chỉ mic hoặc gửi từng ảnh. Khi chia sẻ tab hoặc cửa sổ trên trình duyệt hỗ trợ, Recorder mặc định dùng hội thoại WebRTC và kiểm tra ảnh song song. Thông báo chia sẻ với compatibility API nằm ngay cạnh nút quay. Chỉ mở bộ chọn chưa xin mic hoặc tạo phiên. Người dùng có thể tắt xem và thoại, sau đó bật lại bằng **Bật trợ lý**. Không tự kết nối lại sau khi tạm dừng. Chọn cả màn hình chỉ quay cục bộ. Bảng thực hành vẫn cho phép bật hội thoại khi đang làm mẫu.
 
 Đã đối chiếu [bài kiểm tra trình duyệt](../tests/e2e/pa-webrtc.spec.ts) với Chrome 159, bàn phím và hai ngôn ngữ ở 1440 × 900 và 390 × 844. Bốn bài `recorder-default`, ba bài `recorder-surface` và ba bài `recorder-devices` đạt. Đã kiểm tra cấp lại quyền sau khi từ chối mic, giữ bản ghi cục bộ, tắt mic khi bỏ bản ghi và không tự bật lại. Trong thử nghiệm cửa sổ, trợ lý nhận video H.264 và trả nhận xét về thao tác qua cùng phiên mà người dùng không phải chọn chế độ. Bài `recorder-corrected` xác nhận nhãn **Đính chính** và lời sửa mốc 10 thành 15 đi cùng lời trả lời. Factory đã kiểm thử đúng bộ lọc `acknowledged > 15` và sắp xếp giảm dần trên hai bộ dữ liệu. Bài so sánh chế độ cũ được ghi trong các mục lịch sử bên dưới và cần giao diện cũ tại `e70234f`.
 
@@ -1609,7 +1621,7 @@ Mã SHA-256 của patch ứng dụng là `0472174c4cd30b83fb4e9641a850ba796ffee2
 
 [Mở Skill Recorder](http://127.0.0.1:8104/?view=recorder&lang=vi) · [Cách thử](runbooks/recorder.md) · [Hợp đồng](../contracts/recorder.md)
 
-Bản thử nằm trên nhánh `codex/pa-skill-recorder`. Triển khai bằng driver `scripts/vnpt-gcp` đã đối chiếu SHA-256 trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật web, dịch vụ Recorder và dịch vụ đọc graph của `vnpt-factory-test`. Khóa OpenAI gắn chỉ đọc vào Recorder. Luồng thoại không có quyền tạo, duyệt, ghi hoặc chạy workflow. Người dùng duyệt ghi chú, thao tác và ảnh trước khi phân tích bằng Sol.
+Bản thử nằm trên nhánh `codex/pa-skill-recorder`. Triển khai bằng driver `scripts/vnpt-gcp` đã đối chiếu SHA-256 trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. Chỉ cập nhật web, dịch vụ Recorder và dịch vụ đọc graph của `vnpt-factory-test`. Khóa compatibility API gắn chỉ đọc vào Recorder. Luồng thoại không có quyền tạo, duyệt, ghi hoặc chạy workflow. Người dùng duyệt ghi chú, thao tác và ảnh trước khi phân tích bằng Sol.
 
 - WebSocket nhận vé một lần, kiểm tra origin và giới hạn phiên. Giọng Marin của `gpt-realtime-2.1` và `gpt-transcribe` dùng mic riêng, PCM mono 24 kHz. Khi có tiếng người dùng, dừng âm thanh chờ phát và gửi số mili giây đã phát cho model. Bảng mẫu chỉ chuyển ngữ cảnh giới hạn. Khi quay ứng dụng khác, PA nghe người dùng kể lại và chờ hình được chọn sau khi ghi.
 - Lần thử đầu có lúc chép sai 15 thành 10. Đã đổi bộ chép lời, hiển thị các số khác nhau giữa ghi chú và bước mẫu, thêm đường sửa nhanh. Không tự thay số theo bước mẫu vì lời nói cũng có thể là yêu cầu sửa quy tắc. Thử ghi đồng thời cho thấy cần chờ kênh sẵn sàng mới nối mic với AudioWorklet.
@@ -1626,7 +1638,7 @@ Mã SHA-256 của nguồn triển khai là `1f40232d6ee5aeee535ba2cb7d82745a48e7
 | Ca thử | Kết quả |
 | --- | --- |
 | Kiểm tra mã | Ruff, ESLint, TypeScript, 146 bài frontend, Docker build và cấu hình nginx đạt. |
-| Thoại | 7/7 ca Playwright. Hội thoại tiếng Việt, video kèm tiếng Anh và làm mẫu ở tab thứ hai dùng OpenAI thật với âm thanh tổng hợp. Kiểm tra thiết bị bằng WAV qua Chromium cùng các lỗi cố ý khi bị chặn mic, ngắt kết nối, thu hồi mic hoặc đến muộn sau khi đã sửa câu hỏi. |
+| Thoại | 7/7 ca Playwright. Hội thoại tiếng Việt, video kèm tiếng Anh và làm mẫu ở tab thứ hai dùng compatibility API thật với âm thanh tổng hợp. Kiểm tra thiết bị bằng WAV qua Chromium cùng các lỗi cố ý khi bị chặn mic, ngắt kết nối, thu hồi mic hoặc đến muộn sau khi đã sửa câu hỏi. |
 | Hai lượt tiếng Việt | Một lần mở mic, một WebSocket. Trình duyệt ngắt âm thanh đang phát, gửi thời lượng đã phát, ghi nhận hai lượt. Chỉ cấp vé và xem thử bảng trước khi người dùng gửi phân tích. PA nhắc đúng 15 phút. Sau khi bấm Áp dụng và cho phép phân tích, Sol tạo `incidents → filter(acknowledged > 15) → output`, trả INC-001 (17 phút) và INC-004 (25 phút), loại INC-006 (15 phút). |
 | Câu hỏi chủ động | Sau khi nhập 15 và để trống dấu, bài `recorder-dialogue` chỉ chấp nhận một câu hỏi mới có mốc 15, hỏi về cả trường hợp bằng ngưỡng và phát thêm ít nhất 16.000 byte âm thanh. Một lượt ngắt lời và hai lượt trả lời đi qua cùng mic. Bài kiểm tra bổ sung đạt, không có lượt báo thiếu đầu ra. Xem `voice-question.png`, `voice-prefill.png`, `voice-draft.png` ở thư mục theo mã kiểm tra bổ sung. |
 | Chọn nguồn | 3/3 ca trên Chrome 159. Quay màn hình, cửa sổ và tab riêng rồi giải mã cục bộ được lần lượt 6, 6 và 5 ảnh. Đóng tab nguồn tự chuyển sang xem lại. Không có lượt POST khi chạy bộ thử chỉ quay hình. |
@@ -1702,17 +1714,17 @@ Giới hạn của MVP gồm dữ liệu giả lập, một job tạm cho từng
 
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
-[Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)
+[Thay đổi 07d67ad](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)
 
 Trên `phuoc-web-vm`, cây mã ứng dụng `28ff8d101e2db09988481da5ca39f76abadeb2e8` vượt qua 42 kiểm thử hợp đồng API, 138 kiểm thử frontend và 171 kiểm thử của bộ Enterprise. Chỉ dùng dữ liệu tổng hợp.
 
 - [Factory Graph](../backend/tests/sovereign/test_factory.py) có 5 node phòng ban và 4 điểm dừng. Đã kiểm tra 10 đầu ra thuộc đúng 5 ngữ cảnh, chia sẻ đầu ra giữa các tác vụ, một thread xuyên các bước duyệt, xung đột hai tab và phân tách quyền. Khi sửa nháp, thread mới chỉ thừa kế yêu cầu và tiêu chí nghiệm thu.
 - Đã tạo 4 phiên bằng builder của `047f7fc`, mỗi phiên dừng tại một trong các bước `CONFIRM`, `PROPOSE`, `BUILD`, `TESTED`. Lần đầu, phiên `BUILD` mất điểm chờ do thay đổi cách hợp nhất ba tác vụ. Sau khi bổ sung kiểm tra và khôi phục trên cùng thread, cả 4/4 phiên đều tiếp tục được đến `APPROVED`. Kiểm thử hồi quy dùng cấu trúc checkpoint cũ.
 - Trên bản dựng trước phát hành, 7/7 ca Playwright kiểm tra chuyển chế độ, mở và quay lại bàn 3D, chỉnh sửa workflow, thông báo, bàn phím, đổi ngôn ngữ, Archive và bố cục màn hình nhỏ đều đạt. Đã sửa lỗi mất tiêu điểm sau khi đánh dấu đã đọc và giữ mã ngôn ngữ `vi` khi nhãn rút gọn là VN.
-- Trên tên miền công khai, 25 ca trình duyệt đạt, một ca dành cho giao diện nội bộ được bỏ qua. [Ảnh chụp điều hướng](images/agent-views/navigation/) gồm các màn hình đã kiểm tra trên Chromium. Tại 320 px, chuông và thanh đầu trang nằm trong chiều rộng màn hình. Nhật ký trình duyệt của lượt chụp 10 màn hình không ghi nhận lỗi JavaScript.
-- Trên staging, kết quả `GET /workspace` gồm 5 phòng với số nhiệm vụ lần lượt là 2, 2, 3, 2 và 1. Toàn bộ 500 sự kiện được trả về ở lần kiểm tra có mã phòng. Trong lần chạy đầu, thanh công cụ Enterprise chiếm hai hàng ở 390 px, khiến node hẹp hơn 85 px. [Bản sửa e29ec95](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) đưa hai nút về cùng hàng. [Kiểm thử 390 px](../tests/e2e/upgrade-canvas.spec.ts) giữ ngưỡng kích thước cũ và kiểm tra thêm thao tác mở lại báo cáo sandbox bằng Workflow Assistant. [Ảnh kết quả](images/agent-views/navigation/enterprise-mobile.png).
+- Trên tên miền công khai, 25 ca trình duyệt đạt, một ca dành cho giao diện nội bộ được bỏ qua. [Ảnh chụp điều hướng](visual-review.md) gồm các màn hình đã kiểm tra trên Chromium. Tại 320 px, chuông và thanh đầu trang nằm trong chiều rộng màn hình. Nhật ký trình duyệt của lượt chụp 10 màn hình không ghi nhận lỗi JavaScript.
+- Trên staging, kết quả `GET /workspace` gồm 5 phòng với số nhiệm vụ lần lượt là 2, 2, 3, 2 và 1. Toàn bộ 500 sự kiện được trả về ở lần kiểm tra có mã phòng. Trong lần chạy đầu, thanh công cụ Enterprise chiếm hai hàng ở 390 px, khiến node hẹp hơn 85 px. [Bản sửa e29ec95](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) đưa hai nút về cùng hàng. [Kiểm thử 390 px](../tests/e2e/upgrade-canvas.spec.ts) giữ ngưỡng kích thước cũ và kiểm tra thêm thao tác mở lại báo cáo sandbox bằng Workflow Assistant. Ảnh kết quả.
 
-[Triển khai bản sửa trên Google Cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51123253070) dùng cây mã `544c5baeb6572529792e555da7c71918068cdd07` cho web công khai và web Enterprise. API Enterprise giữ bản `28ff8d101e2db09988481da5ca39f76abadeb2e8` vì thay đổi cuối chỉ liên quan đến giao diện và kiểm thử. Kiểm tra lại 42 ca API công khai và 138 ca frontend đều đạt.
+[Triển khai bản sửa trên Google Cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51123253070) dùng cây mã `544c5baeb6572529792e555da7c71918068cdd07` cho web công khai và web Enterprise. API Enterprise giữ bản `28ff8d101e2db09988481da5ca39f76abadeb2e8` vì thay đổi cuối chỉ liên quan đến giao diện và kiểm thử. Kiểm tra lại 42 ca API công khai và 138 ca frontend đều đạt.
 
 | Bộ kiểm thử trình duyệt | Đạt | Bỏ qua theo môi trường | Phạm vi |
 |---|---:|---:|---|
@@ -1724,20 +1736,20 @@ Các bài chạy Enterprise dùng cấu hình kiểm thử, không gọi mô hì
 
 ## Thu gọn Query trên Canvas · 22/12/2026
 
-[Thay đổi c448019](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](vnpt-ai.md)
+[Thay đổi c448019](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](model-providers.md)
 
 Web công khai và giao diện Enterprise staging dùng cây mã `9bb4d069b252a6e0c975fbcd42ae830119e6724d`. Kết quả đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca trình duyệt công khai, 6 ca Enterprise và 2 ca riêng cho tính năng nhập tệp. Bộ công khai bỏ qua 1 ca dành cho trang nội bộ.
 
 Trên `phuoc-web-vm`, kiểm tra Canvas công khai bằng Chromium với chế độ giảm chuyển động. Ảnh chụp tại `qa/query-c448019/shots/` gồm `query-en.png` (1917 × 906) và `query-vi.png` (390 × 844).
 
 - Thanh điều hướng khi mở Query chỉ còn Activity và Query. Workers vẫn truy cập được từ Activity. Thanh điều hướng chính và trợ lý cá nhân giữ nguyên.
-- Khi tạo agent, hàng nút soạn tin chỉ còn Chat Live và Gửi. Đã bỏ nút mẫu, nút VNPT AI và hai dòng ghi chú mặc định. Cảnh báo lỗi lưu vẫn được giữ.
+- Khi tạo agent, hàng nút soạn tin chỉ còn Chat Live và Gửi. Đã bỏ nút mẫu, nút AI tools và hai dòng ghi chú mặc định. Cảnh báo lỗi lưu vẫn được giữ.
 - Cả hai ngôn ngữ đều không tràn ngang. Nhập bản nháp, mở Skills bằng bàn phím, mở hộp nhập tệp rồi nhấn Esc, trở lại Message và chuyển qua Activity. Nội dung vẫn còn, không phát sinh POST hay lỗi JavaScript.
-- Kiểm thử riêng với dữ liệu tổng hợp xác nhận SmartVoice và SmartReader chỉ gửi tệp sau khi người dùng đồng ý. Trình duyệt giả lập phản hồi nhận dạng. Kiểm tra trên Enterprise staging xác nhận vẫn chặn đường dẫn tải tệp, liên kết GoMeet và micro Chat Live của bản nội bộ.
+- Kiểm thử riêng với dữ liệu tổng hợp xác nhận Speech và Document AI chỉ gửi tệp sau khi người dùng đồng ý. Trình duyệt giả lập phản hồi nhận dạng. Kiểm tra trên Enterprise staging xác nhận vẫn chặn đường dẫn tải tệp, liên kết GoMeet và micro Chat Live của bản nội bộ.
 
 ## Giải thích agent và hiển thị câu trả lời · 22/12/2026
 
-[Bản sửa chat](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51018878476)
+[Bản sửa chat](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51018878476)
 
 Đã triển khai commit `486aeac` trên web công khai và giao diện Enterprise staging. Cả hai dùng cây mã `3aaf08f86f09453bcf69833f0ba19b5957e6c776`. Kiểm tra trên cloud đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca Playwright công khai và 6 ca Enterprise với dữ liệu tổng hợp. Bộ công khai bỏ qua 1 ca dành riêng cho trang nội bộ. Lần kiểm tra này không đo chất lượng phản hồi của mô hình bên ngoài.
 
@@ -1756,7 +1768,7 @@ Phạm vi giải thích gồm các câu hỏi nhận diện được bằng ti�
 
 ## Enterprise · Phân bổ model theo tác vụ · 22/12/2026
 
-[Bản 1fc28fc](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml)
+[Bản 1fc28fc](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml)
 
 Lượt smoke công khai đầu tiên phát hiện kỳ vọng tiếng Anh cũ trong bài SmartBot. Đã cập nhật phép kiểm theo phản hồi tiếng Việt, kiểm thêm hướng dẫn trả lời và giữ kiểm tra không gửi dữ liệu. Kết quả phát hành sau sửa được ghi theo commit trên Actions.
 
@@ -1816,9 +1828,9 @@ Trên `phuoc-web-vm`, bản `c3cd2b9` có ba hồ sơ, chín bàn mặc định 
 
 | Bộ | Kết quả | Nội dung |
 | --- | ---: | --- |
-| API | 42/42 | Ruff, mã tham chiếu, thứ tự ngày giao dịch và tra soát, trích xuất nội dung 20 cặp tài liệu, hợp đồng VNPT |
+| API | 42/42 | Ruff, mã tham chiếu, thứ tự ngày giao dịch và tra soát, trích xuất nội dung 20 cặp tài liệu, hợp đồng AI |
 | Frontend | 111/111 | ESLint, TypeScript, Vite và Vitest. Có 29 bài ACB cũ và 26 bài mới về tác vụ BFSI |
-| Enterprise | 166/166 | Kiểm quyền, giao dịch, checkpoint, runtime và kho tri thức. Một phần hợp đồng VNPT trùng với bộ API |
+| Enterprise | 166/166 | Kiểm quyền, giao dịch, checkpoint, runtime và kho tri thức. Một phần hợp đồng AI trùng với bộ API |
 | Playwright trên HTTPS | 22 đạt, 1 bỏ qua | 6 bài ACB, 6 bài BFSI, 10 bài chung. Một bài chỉ chạy với console riêng. Thời gian 3,5 phút, không thử lại |
 
 Đã xem ảnh đăng nhập, kết quả ba agent của từng vị trí và tra cứu EVD-03 trên màn hình 390 × 844. Ảnh trên VM ở `evidence/344eb8bfc3287a5a7b606697088a58bbd53ad9b6/`, gồm `atm-desks.png`, `atm-forecast.png`, `compliance-desks.png`, `compliance-mobile.png` và `staff-login-*.png`. Nhật ký tại `qa/c3cd2b9-*.log`. API staging trả 502 tạm thời khi khởi động lại, sau đó bước thử lại tự động đã đọc được MS-01 và phép kiểm riêng đọc được TM-13.
@@ -1842,7 +1854,7 @@ Qua hàm đọc đối tượng riêng trên staging, kiểm đúng mã và SHA-
 
 ### CI/CD trên main
 
-[Lần phát hành e420d7f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/50991743885) đã thành công sau khi đẩy lên `main`. VM tự lấy mã nguồn, kiểm tra từ 13:37:13, bắt đầu triển khai lúc 13:38:03 và hoàn thành lúc 13:41:52 giờ Việt Nam. Tổng thời gian từ khi bắt đầu kiểm tra là 4 phút 39 giây. Lần chạy của `42a511a` trước đó nhường chỗ cho commit mới hơn.
+[Lần phát hành e420d7f](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/50991743885) đã thành công sau khi đẩy lên `main`. VM tự lấy mã nguồn, kiểm tra từ 13:37:13, bắt đầu triển khai lúc 13:38:03 và hoàn thành lúc 13:41:52 giờ Việt Nam. Tổng thời gian từ khi bắt đầu kiểm tra là 4 phút 39 giây. Lần chạy của `42a511a` trước đó nhường chỗ cho commit mới hơn.
 
 API đạt 42/42, Vitest đạt 111/111, Playwright đạt 22 và bỏ qua một bài riêng cho console. Web, API và PostgreSQL đều báo khỏe. GitHub Actions nhận trạng thái `passed` qua HTTPS đúng commit. Lần phát hành này không thay đổi backend nên dùng kết quả Enterprise của `c3cd2b9`. Nhật ký VM ở `qa/main-e420d7fe08766aec6aeb4f1f550bb5de537ab289.log`.
 
@@ -1872,7 +1884,7 @@ API đạt 42/42, Vitest đạt 111/111, Playwright đạt 22 và bỏ qua một
 
 - Trên `phuoc-web-vm`, bản công khai `4e3e520` qua Ruff và 28 kiểm thử hợp đồng API. Đã triển khai API và web với PostgreSQL 16, kiểm đếm 115 bản ghi, 12 PDF và 12 DOCX. Đã kiểm tra nội dung trích xuất của cả hai định dạng theo từng mã chính sách. Trang khách không yêu cầu trường bank. API phát hành dữ liệu diễn tập là công khai.
 - Đã nạp lại ấn bản `ACB-20261222-v1` trên Enterprise và kiểm tra 139 đối tượng riêng biệt, 160 đoạn văn bản có vector, 263 quan hệ đi ra từ nguồn của ấn bản. Neo4j xác nhận bản chiếu, outbox còn 0. Đối chiếu thực tế từ PO-008 đến PR-26-008, SUP-02 và DC-04, từ MS-01 đến cả hai định dạng tài liệu.
-- API và index Enterprise chạy mã `998f0a9`. Bộ `sovereign-test` đạt 166 bài, bao gồm kiểm thử hợp đồng VNPT dùng chung với bộ API. Không cộng hai tổng. Sau khi API khởi động, kiểm tra lại qua socket riêng cho workspace, graph và knowledge thành công. Cùng đường dẫn knowledge trên tên miền công khai trả 404. Đọc 24 bản trích xuất với kiểm tra SHA-256 thành công, thu hẹp quyền về rỗng thì cả 24 đều bị từ chối. Một tenant mới không tìm thấy MS-01 ở cả bốn chế độ.
+- API và index Enterprise chạy mã `998f0a9`. Bộ `sovereign-test` đạt 166 bài, bao gồm kiểm thử hợp đồng AI dùng chung với bộ API. Không cộng hai tổng. Sau khi API khởi động, kiểm tra lại qua socket riêng cho workspace, graph và knowledge thành công. Cùng đường dẫn knowledge trên tên miền công khai trả 404. Đọc 24 bản trích xuất với kiểm tra SHA-256 thành công, thu hẹp quyền về rỗng thì cả 24 đều bị từ chối. Một tenant mới không tìm thấy MS-01 ở cả bốn chế độ.
 
 ### Truy vấn tài liệu
 
@@ -1928,7 +1940,7 @@ Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f
 ## Giao diện Factory và lựa chọn ngôn ngữ
 
 - Đã kiểm tra bản xem thử độc lập trên máy cục bộ bằng Chrome ở các chiều rộng từ 320 đến 1440 px. Kiểm tra lựa chọn tiếng Việt và tiếng Anh từ trang giới thiệu qua màn hình đăng nhập, lối vào dành cho khách và thanh điều hướng Factory.
-- Đã kiểm tra logo X, Facebook và LinkedIn, nội dung hai ngôn ngữ của 11 thẻ VNPT, cửa sổ chi tiết, phần cài đặt và trợ lý cá nhân. Đã thử giao diện tối và giảm chuyển động theo cài đặt của ứng dụng và hệ điều hành.
+- Đã kiểm tra logo X, Facebook và LinkedIn, nội dung hai ngôn ngữ của 11 thẻ AI, cửa sổ chi tiết, phần cài đặt và trợ lý cá nhân. Đã thử giao diện tối và giảm chuyển động theo cài đặt của ứng dụng và hệ điều hành.
 - Đã kiểm tra phản hồi khi nhấn, mở lại Query trong lúc đóng, thu gọn Trợ giúp và đóng hộp thoại bằng nút hoặc phím Esc ở 390 và 1440 px. Đã kiểm tra trả lại tiêu điểm cho nút trợ lý và bỏ hiệu ứng khi giảm chuyển động.
 - TypeScript, ESLint cho Studio và 12 bài kiểm thử giao diện Playwright đã đạt. Chưa kiểm tra tích hợp trên `phuoc-web-vm`. Bản xem thử dùng dữ liệu mẫu, chưa triển khai.
 
@@ -1952,7 +1964,7 @@ Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f
 
 ## Triển khai landing và ba môi trường trên Google Cloud · 22/12/2026
 
-[Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.
+[Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.
 
 | Phạm vi | Kết quả |
 |---|---|
@@ -1960,7 +1972,7 @@ Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f
 | Demo công khai | `deploy` và `smoke` qua HTTPS. 7 ca đạt, bỏ qua 1 ca chỉ dành cho bản riêng. Kiểm tra thêm luồng giới thiệu và đăng nhập ở 360 × 780 khi tắt WebGL và dịch vụ giọng nói cũng đạt. |
 | Landing | SHA-256 của `finale.js` tải qua HTTPS khớp mã nguồn. Kiểm tra FAQ, liên kết đăng nhập và cảnh cuối ở 1440 × 832 tiếng Anh, 390 × 844 và 320 × 690 tiếng Việt. Không tràn chiều ngang. Ảnh nằm trong `faq-*.png` và `finale-*.png`. |
 | Bản riêng | `private` và `verify-private` qua socket. 11 ca đạt, bỏ qua 5 ca riêng cho landing công khai. |
-| Enterprise staging | `sovereign-api` và `sovereign-web` hoàn tất. 9 dịch vụ hoạt động. Khi kiểm tra, Graph trả `NEO4J` và `pending=0`. Bộ `sovereign-test` đạt 166 ca, gồm các ca hợp đồng VNPT. 6 ca `sovereign-qa` đạt với dữ liệu mô phỏng. |
+| Enterprise staging | `sovereign-api` và `sovereign-web` hoàn tất. 9 dịch vụ hoạt động. Khi kiểm tra, Graph trả `NEO4J` và `pending=0`. Bộ `sovereign-test` đạt 166 ca, gồm các ca hợp đồng AI. 6 ca `sovereign-qa` đạt với dữ liệu mô phỏng. |
 | Hồi quy và kiểm tra khóa | `sovereign-regression` đạt 11 ca, bỏ qua 5 ca chỉ áp dụng cho landing công khai. `sovereign-audit` không phát hiện khóa gateway trong tệp Git, bản web staging, log staging và bằng chứng của bản triển khai. |
 
 Ba volume PostgreSQL riêng được giữ nguyên. Các kiểm tra tích hợp trên máy chủ trong mục này cập nhật kết quả của những bản xem trước landing bên dưới. Ảnh `horizon-lake.webp` đang được dùng ở cảnh cuối. Quyền sử dụng ảnh khi phát hành công khai vẫn chưa được xác nhận trong repo.
@@ -1985,9 +1997,9 @@ Ba volume PostgreSQL riêng được giữ nguyên. Các kiểm tra tích hợp 
 - Đã kiểm tra bản xem trước độc lập `atoms-home` bằng Chrome ở 1440 × 832, 390 × 844 và 320 × 690 với cả hai ngôn ngữ. Hai mục dẫn đến phần kết nối và bốn trụ cột. Nhãn đầu vẫn được đánh dấu khi chuyển từ gợi ý đến chạy thử agent.
 - Đã thử bàn phím, chuột, mô phỏng cảm ứng, cuộn hai chiều, bật và tắt giảm chuyển động, sửa yêu cầu, đổi lịch và chạy thử Bob. Đã cập nhật [kiểm thử menu](../tests/e2e/atoms.spec.ts). Chưa chạy bản tích hợp vì máy làm việc chưa có khóa SSH đã xác minh cho `phuoc-web-vm`.
 
-## Dải logo VNPT AI Hackathon 2026
+## Dải logo Hong Kong · No-Code Agent Studio
 
-- Trang giới thiệu công khai có chín logo dưới bốn trụ cột. [Trang cuộc thi](https://vnptai.io/sovereign-intelligence-now) liệt kê nhà tài trợ và các đơn vị đồng hành.
+- Kiểm tra hiển thị thanh công nghệ trên trang giới thiệu công khai.
 - Nút **Replay** hoặc **Xem lại** ở góc phải đưa người xem về đầu trang, đặt lại bản chạy thử agent và giữ nguyên ngôn ngữ. Hiệu ứng mở đầu chạy lại khi người xem không bật chế độ giảm chuyển động.
 - Bản xem trước độc lập đã được kiểm tra ở các chiều rộng từ 320 đến 2560 px. Logo đứng yên khi rê chuột vào, chạy tiếp khi chuột rời đi và dừng hoặc chạy tiếp khi chạm trên điện thoại. Hai đầu chu kỳ khớp nhau. Khi bật giảm chuyển động, cả chín logo hiện tĩnh.
 - Đã thêm ca Playwright cho trang công khai, gồm đổi ngôn ngữ, rê chuột, phím Space và Enter. Chưa chạy bản tích hợp trên `phuoc-web-vm` vì máy làm việc chưa có khóa SSH đã xác minh của máy chủ.
@@ -2000,18 +2012,18 @@ Ba volume PostgreSQL riêng được giữ nguyên. Các kiểm tra tích hợp 
 
 ## Nhận diện ATOMS sau đăng nhập · 21/12/2026
 
-Bản [d0e98e3](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.
+Bản [d0e98e3](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.
 
-[Desktop](images/atoms-blue/workspace.png) · [Thanh trên ở 320 px](images/atoms-blue/skills-320.png) · [Trợ lý trên điện thoại](images/atoms-blue/assistant-320.png)
+Desktop · Thanh trên ở 320 px · Trợ lý trên điện thoại
 
-- Logo ATOMS trên thanh trên trùng SVG của landing. Nút VNPT AI góc dưới bên phải mở trợ lý. Đã kiểm tra chuyển ngôn ngữ, mặc định tiếng Anh khi trình duyệt dùng tiếng Việt, khôi phục focus và lịch sử tách khỏi Query.
+- Logo ATOMS trên thanh trên trùng SVG của landing. Nút AI tools góc dưới bên phải mở trợ lý. Đã kiểm tra chuyển ngôn ngữ, mặc định tiếng Anh khi trình duyệt dùng tiếng Việt, khôi phục focus và lịch sử tách khỏi Query.
 - `test-web` qua lint, 56 test, TypeScript và build. `smoke` qua 4 ca HTTPS, bỏ qua 1 ca riêng. `verify-private` và `sovereign-regression` mỗi bộ qua 11 ca, bỏ qua 2 ca landing public. Đã kiểm tra giao diện sáng, tối, kích thước 320 và 390 px.
 
 ## Triển khai đầy đủ từ main · 21/12/2026
 
 [LangGraph Factory · đặc tả kỹ thuật](langgraph-factory.md) · [Bảng ablation](langgraph-factory.md#tests) · [Kết quả 40 câu](benchmarks/ablation-95c75ec.json) · [Cách vào Enterprise](runbooks/sovereign.md)
 
-Đã kéo [`95c75ec`](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/95c75ec489ae40abfe67a391a0ded70f4077b40b) từ GitHub và build trên `phuoc-web-vm` ở `/srv/vnpt-agent-factory`. Ba tệp `current` cùng ghi cây `ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b`. Log và ảnh nằm dưới `evidence/ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b/` trên VM. Các thay đổi tài liệu sau lần build này không làm thay đổi image.
+Đã kéo [`95c75ec`](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/95c75ec489ae40abfe67a391a0ded70f4077b40b) từ GitHub và build trên `phuoc-web-vm` ở `/srv/vnpt-agent-factory`. Ba tệp `current` cùng ghi cây `ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b`. Log và ảnh nằm dưới `evidence/ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b/` trên VM. Các thay đổi tài liệu sau lần build này không làm thay đổi image.
 
 | Môi trường | Cây trước | Kết quả trên cloud |
 |---|---|---|
@@ -2049,19 +2061,19 @@ Bản mẫu độc lập đã được kiểm tra ở 1440 × 832, 390 × 844 v�
 
 - Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.
 - Bản tích hợp dùng lại [phiên demo](../frontend/src/features/studio/DemoAccount.ts). Đăng nhập thành công và vào với tư cách khách đều dẫn tới Factory cùng origin. Nút Google ghi “Sắp có” và bị vô hiệu hóa. Bản riêng giữ tour văn phòng.
-- Sau khi gộp [PR #2](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/2), đã kiểm tra lại `b06813a` trên `phuoc-web-vm`. Build standalone, ESLint, TypeScript, 56 kiểm thử frontend và 15 hợp đồng API đạt. Cả 4 ca Playwright trong container cách ly đều đạt, gồm landing song ngữ, chuyển cảnh tới workflow, [đăng nhập trên điện thoại](../tests/e2e/workshop.spec.ts) và thao tác trên danh sách agent. Chưa chạy [smoke HTTPS](../tests/e2e/public-office.spec.ts) trên website công khai. Bằng chứng nằm trong `evidence/2816d908744f633ec5d7327710b98f203bd3664d/`.
+- Sau khi gộp [PR #2](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/2), đã kiểm tra lại `b06813a` trên `phuoc-web-vm`. Build standalone, ESLint, TypeScript, 56 kiểm thử frontend và 15 hợp đồng API đạt. Cả 4 ca Playwright trong container cách ly đều đạt, gồm landing song ngữ, chuyển cảnh tới workflow, [đăng nhập trên điện thoại](../tests/e2e/workshop.spec.ts) và thao tác trên danh sách agent. Chưa chạy [smoke HTTPS](../tests/e2e/public-office.spec.ts) trên website công khai. Bằng chứng nằm trong `evidence/2816d908744f633ec5d7327710b98f203bd3664d/`.
 
 ## Agents · Menu cạnh tiêu đề và trang giới thiệu song ngữ · 21/12/2026
 
-[PR #1](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/1) đã hợp nhất vào `main` tại `87a92ad`. Bản [2689973](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/2689973) đã chạy trong `atoms-staging` trên `phuoc-web-vm`. Landing mới được kiểm thử bằng bản build standalone trong container cách ly. Bản demo công khai và console riêng giữ nguyên.
+[PR #1](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/1) đã hợp nhất vào `main` tại `87a92ad`. Bản [2689973](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/2689973) đã chạy trong `atoms-staging` trên `phuoc-web-vm`. Landing mới được kiểm thử bằng bản build standalone trong container cách ly. Bản demo công khai và console riêng giữ nguyên.
 
 Trong **Agents**, menu sau dấu phân cách mở xuống. **Cards** vẫn là mặc định. **Table** dùng chung dữ liệu, bộ lọc và lịch sử chạy. **Graph** chỉ có ở danh sách tổng. Mở agent từ Cards hoặc Table vẫn dẫn tới Canvas của phiên bản đang chọn. Nút Enterprise desks ở đáy đã được bỏ. Có thể quản lý bàn trong phiên Enterprise và sau khi Apply.
 
-[Menu Agents](images/agent-views/header-menu.png) · [Bảng](images/agent-views/header-table.png) · [Graph trên điện thoại](images/agent-views/header-graph-mobile.png) · [Canvas của Industry Radar](images/agent-views/workflow.png) · [Landing tiếng Việt](images/agent-views/landing-vi.png) · [Hướng dẫn mở bản thử](runbooks/sovereign.md)
+Menu Agents · Bảng · Graph trên điện thoại · Canvas của Industry Radar · Landing tiếng Việt · [Hướng dẫn mở bản thử](runbooks/sovereign.md)
 
 | Phạm vi | Kết quả trên Google Cloud |
 | --- | --- |
-| Build và hợp đồng API | ESLint, TypeScript, Vite, 56/56 kiểm thử frontend và 15/15 kiểm thử API VNPT đạt. |
+| Build và hợp đồng API | ESLint, TypeScript, Vite, 56/56 kiểm thử frontend và 15/15 kiểm thử API AI đạt. |
 | Enterprise | 6/6 đạt. Kiểm tra vị trí menu, điều hướng bằng bàn phím, mở Canvas từ cả thẻ và bảng, lọc đồ thị theo loại, truy cập bàn sau khi Apply. |
 | Hồi quy | 10/10 ca cho bản riêng đạt. Hai ca landing công khai chạy riêng trong bộ kiểm thử standalone. |
 | Landing công khai | 3/3 đạt. Kiểm tra hai ngôn ngữ, bốn trụ cột, chuyển cảnh trên laptop, chỉnh prompt bằng bàn phím, đăng nhập trên điện thoại khi thiếu WebGL. Đã sửa tên truy cập của các mục có mũi tên và thứ tự cập nhật tương tác khi người dùng bật giảm chuyển động. |
@@ -2071,15 +2083,15 @@ Bằng chứng trên VM nằm trong `evidence/0afed94618eb769c1d1980aefa410a43a6
 
 ## Bản trước · Agents với menu ở mép dưới · 21/12/2026
 
-Bản [3cf1934](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
+Bản [3cf1934](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
 
 Khi mở **Agents** trong Canvas, **Cards** là chế độ mặc định. Menu ở giữa mép dưới mở lên trên, độc lập với vùng cuộn. Thanh tiêu đề giữ số bàn được gán và nút New agent. Nút Enterprise desks thu gọn ở góc dưới trái. **Table** hiển thị tên agent, bàn, trạng thái, lần chạy gần nhất và hành động. Hai dạng xem dùng chung bộ lọc và lịch sử. **Graph** dùng đồ thị phụ thuộc theo quyền trên Enterprise. Bản chạy độc lập dựng đồ thị từ dữ liệu workflow trên trình duyệt.
 
-[Cards](images/agent-views/cards.png) · [Menu Enterprise](images/agent-views/picker.png) · [Table](images/agent-views/table.png) · [Bảng bốn agent](images/agent-views/multiple.png) · [Table trên điện thoại](images/agent-views/mobile-table.png) · [Graph trên điện thoại](images/agent-views/mobile-graph.png) · [Menu bản độc lập](images/agent-views/browser-picker.png) · [Graph bản độc lập](images/agent-views/browser-graph.png)
+Cards · Menu Enterprise · Table · Bảng bốn agent · Table trên điện thoại · Graph trên điện thoại · Menu bản độc lập · Graph bản độc lập
 
 | Kiểm tra trên phuoc-web-vm | Kết quả |
 | --- | --- |
-| Build | ESLint, TypeScript, Vite, 56 kiểm thử frontend và 15 kiểm thử hợp đồng API VNPT đạt. |
+| Build | ESLint, TypeScript, Vite, 56 kiểm thử frontend và 15 kiểm thử hợp đồng API AI đạt. |
 | Enterprise | 6/6 đạt. Kiểm tra menu bằng chuột và bàn phím, giữ bộ lọc, chạy từ Table và mở kết quả ở Cards. Xác minh vị trí bộ chọn trên desktop và màn hình rộng 390 px, 320 px. |
 | Hồi quy | 10/10 đạt. Kiểm tra danh sách bốn agent, cuộn cuối trang, đổi chế độ, xem lại kết quả. |
 | Bản chạy độc lập | Industry Radar có 13 nút. Nhấn Enter trên nút agent để xem 5 quan hệ. Viền chọn bám theo hình tròn của nút. Đã chạy từ Cards và mở lại kết quả từ Table. Không phát sinh yêu cầu API. |
@@ -2094,7 +2106,7 @@ Bằng chứng nằm ở `evidence/3c59f589a91e32cfc742606bde06761775c2ffe7/` tr
 
 ## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
 
-Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
+Bản [1e7d403](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
 
 [Đặc tả kỹ thuật](langgraph-factory.md) · [Hướng dẫn truy cập](runbooks/sovereign.md) · [40 câu hỏi và kết quả từng câu](benchmarks/ablation.md) · [JSON gốc](benchmarks/ablation-1e7d403.json) · [Mã phép thử](../backend/tests/sovereign/test_ablation.py)
 
@@ -2104,9 +2116,9 @@ Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d4
 - **Graph.** Nền Light mode có màu `#fff` và không có ảnh nền. Đổi theme chung giữ nguyên nút đang xét. Đã kiểm tra kéo nút, thu phóng, chọn bằng bàn phím, tìm kiếm, quan hệ trực tiếp, độ sâu và tác động khi thu hồi.
 - **Mobile.** Lần đầu ở 390 × 844 có ô nhỏ hơn giới hạn 85 px. Sau khi giảm diện tích cấu hình và đổi danh sách bản sao thành ô chọn, cả sáu bước nằm trong Canvas, mỗi bước rộng ít nhất 85 px. Giao diện desktop được kiểm tra ở 1440 × 900.
 
-[Chứng từ](images/langgraph/canvas-light.png) · [Sau khi thử](images/langgraph/canvas-tested.png) · [Điện thoại](images/langgraph/canvas-mobile.png) · [Tracker](images/langgraph/tracker-canvas.png) · [Nudger](images/langgraph/nudger-canvas.png) · [Web Monitor](images/langgraph/web-canvas.png)
+Chứng từ · Sau khi thử · Điện thoại · Tracker · Nudger · Web Monitor
 
-[Graph nền trắng](images/langgraph/graph-light.png) · [Nền tối](images/langgraph/graph-global.png) · [Quan hệ](images/langgraph/graph-local-dark.png) · [Graph trên điện thoại](images/langgraph/graph-mobile.png)
+Graph nền trắng · Nền tối · Quan hệ · Graph trên điện thoại
 
 ### Ablation A · 32 câu có một tool mục tiêu
 
@@ -2124,7 +2136,7 @@ Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d4
 | Nhân viên · cơ bản | 7/8 | 8/8 | 8/8 | 8/8 |
 | Nhân viên · trung bình | 6/8 | 6/8 | 8/8 | 8/8 |
 
-Lần đầu ở [0b4336a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/0b4336a), Recall@5 lần lượt đạt 25, 28, 28 và 28 trên 32 câu. Đã dùng lại tập ID hợp lệ trong cùng truy vấn SQL, mở rộng từ vựng chứng từ cho vector và cộng điểm cho tool duy nhất mà skill yêu cầu. Hai câu EM01 và EM03 được cải thiện ở bước KG. **Bộ A đã dùng để điều chỉnh tìm kiếm**, vì vậy kết quả trên bộ này không ước lượng độ chính xác với người dùng mới.
+Lần đầu ở [0b4336a](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/0b4336a), Recall@5 lần lượt đạt 25, 28, 28 và 28 trên 32 câu. Đã dùng lại tập ID hợp lệ trong cùng truy vấn SQL, mở rộng từ vựng chứng từ cho vector và cộng điểm cho tool duy nhất mà skill yêu cầu. Hai câu EM01 và EM03 được cải thiện ở bước KG. **Bộ A đã dùng để điều chỉnh tìm kiếm**, vì vậy kết quả trên bộ này không ước lượng độ chính xác với người dùng mới.
 
 ### Ablation B · 8 câu cần đồng thời hai tool
 
@@ -2153,31 +2165,31 @@ GraphRAG không tăng số câu tìm đủ tool so với KG trong hai bộ này.
 
 | Hạng mục | Kết quả |
 | --- | --- |
-| Backend | Ruff đạt, 166 kiểm thử đạt trong 14,34 s, gồm 15 hợp đồng VNPT. Kiểm thêm sai phiên bản, sai vị trí và trường hợp cần từ chối dẫn nguồn. |
+| Backend | Ruff đạt, 166 kiểm thử đạt trong 14,34 s, gồm 15 hợp đồng AI. Kiểm thêm sai phiên bản, sai vị trí và trường hợp cần từ chối dẫn nguồn. |
 | Frontend | ESLint, TypeScript và Vite đạt. 56 kiểm thử trong 13 tệp đạt. |
 | Playwright Enterprise | 5/5 đạt trong 59,7 s. Kiểm tra UI, sửa bản nháp, sandbox, duyệt, áp dụng, lịch, bàn giao và tách phiếu duyệt. |
 | Hồi quy | 10/10 đạt trong 54,2 s. So với 24 ảnh console riêng, 5 ảnh trùng từng pixel và 19 ảnh khác. Đây là phép so sánh hình ảnh, không coi 19 ảnh khác là đạt kiểm tra trùng khớp. |
-| Phạm vi | Dữ liệu FIXTURE. Không gọi OpenAI, không gửi thư ngoài, không kết nối ngân hàng. Kiểm tra không tìm thấy khóa gateway trong Git, web bundle, log staging và bằng chứng của revision. |
+| Phạm vi | Dữ liệu FIXTURE. Không gọi compatibility API, không gửi thư ngoài, không kết nối ngân hàng. Kiểm tra không tìm thấy khóa gateway trong Git, web bundle, log staging và bằng chứng của revision. |
 
 Để tái lập, dùng [runbook](runbooks/sovereign.md) và chạy `bash scripts/vnpt-gcp sovereign-ablation` sau build cùng cây Git trên VM. Nhật ký gốc ở `evidence/2eaf76dadccd18d0f66b324c1f2bee09a32ef242/`. SHA-256 của `ablation.json` là `095dbad090e85bc18a4c549805cb30c90808504ffcad21b68bce637849c9133f`.
 
 ## Studio Enterprise · 21/12/2026
 
-Bản [26caf00](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
+Bản [26caf00](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
 
 [Hướng dẫn truy cập, migration và rollback](runbooks/sovereign.md) · [Mô hình quyết định và ca kiểm thử](sovereign-execution.md) · [Kế hoạch triển khai và hợp đồng API](../contracts/sovereign.md)
 
 ### Giao diện
 
-[Toàn cảnh đồ thị](images/sovereign/upgrade-graph-global.png) · [Nền sáng](images/sovereign/upgrade-graph-light.png) · [Quan hệ của risk.read@2](images/sovereign/upgrade-graph-local-dark.png) · [Tác động thu hồi](images/sovereign/upgrade-graph-impact.png) · [Graph mobile](images/sovereign/upgrade-graph-mobile.png)
+Toàn cảnh đồ thị · Nền sáng · Quan hệ của risk.read@2 · Tác động thu hồi · Graph mobile
 
-[Canvas Web Monitor](images/sovereign/upgrade-web-canvas.png) · [Nhánh đã thử](images/sovereign/upgrade-canvas-tested.png) · [Canvas mobile](images/sovereign/upgrade-canvas-mobile.png) · [Bằng chứng P-024](images/sovereign/upgrade-tracker.png) · [Duyệt nháp](images/sovereign/upgrade-nudger.png) · [Activity](images/sovereign/upgrade-activity.png)
+Canvas Web Monitor · Nhánh đã thử · Canvas mobile · Bằng chứng P-024 · Duyệt nháp · Activity
 
 ### Kiểm tra chi tiết bản 26caf00
 
 | Phạm vi | Kết quả thực tế trên VM |
 | --- | --- |
-| Backend | Ruff sạch. 121 kiểm thử đạt trong 19,65 s. Gồm 15 hợp đồng VNPT, 10 danh mục, 34 quyết định và compiler, 44 thực thi, 5 Factory, 5 kho tri thức, 8 Runtime. 15 kiểm thử hợp đồng đã tính trong tổng. |
+| Backend | Ruff sạch. 121 kiểm thử đạt trong 19,65 s. Gồm 15 hợp đồng AI, 10 danh mục, 34 quyết định và compiler, 44 thực thi, 5 Factory, 5 kho tri thức, 8 Runtime. 15 kiểm thử hợp đồng đã tính trong tổng. |
 | Frontend | ESLint, TypeScript, Vite và 56 kiểm thử trong 13 tệp đạt. Đã dựng image Studio riêng. |
 | Luồng trình duyệt | 5/5 đạt trong 55,1 s. Canvas chứng từ với 6 node và 7 cạnh, Web Monitor, cặp Procurement, Graph, sao chép skill. Kiểm tra trạng thái khi thử, sửa bằng lời và thủ công, lịch, rollback, thu gọn Agents, kéo, click, thu phóng, bàn phím, lọc, vùng lân cận và hai nền màu. |
 | Neo4j | Backfill 97 mục chỉ mục, 519 nút, 1.307 cạnh, 0 mục chờ tại lúc khởi động. Global Graph chụp từ NEO4J có 36 nút trên desktop và 12 nút trên mobile. Chọn risk.read@2 cho thấy 17 quan hệ và 37 phần tử chịu ảnh hưởng tại thời điểm chụp. |
@@ -2198,7 +2210,7 @@ Các lượt kiểm thử UI cuối dùng FIXTURE cho dữ liệu vào, không g
 
 ### Hồi quy và truy xuất tri thức
 
-Cả 10 kiểm thử giao diện cũ đạt trong 51,2 s trên staging. So sánh 24 ảnh cùng kích thước với thư mục `49772b469aa47c363f044f17df3d92ac7180e6d7/private` cho thấy 5 ảnh trùng từng pixel và 19 ảnh khác. Ba ảnh trụ cột trùng khớp. Khác biệt lớn nhất ở hero 390 px là 30,784/255 do khung hình cảnh 3D. Mã landing không thay đổi. Đã xem riêng [Agents trên mobile](images/sovereign/upgrade-desks-mobile.png), thu gọn bàn Enterprise mặc định để thẻ cũ không bị che. Các khu vực thêm Graph, tra cứu, skill và hoạt động có thay đổi bố cục. Chênh lệch tuyệt đối trung bình của từng ảnh nằm trong `sovereign-compare.txt`.
+Cả 10 kiểm thử giao diện cũ đạt trong 51,2 s trên staging. So sánh 24 ảnh cùng kích thước với thư mục `49772b469aa47c363f044f17df3d92ac7180e6d7/private` cho thấy 5 ảnh trùng từng pixel và 19 ảnh khác. Ba ảnh trụ cột trùng khớp. Khác biệt lớn nhất ở hero 390 px là 30,784/255 do khung hình cảnh 3D. Mã landing không thay đổi. Đã xem riêng Agents trên mobile, thu gọn bàn Enterprise mặc định để thẻ cũ không bị che. Các khu vực thêm Graph, tra cứu, skill và hoạt động có thay đổi bố cục. Chênh lệch tuyệt đối trung bình của từng ảnh nằm trong `sovereign-compare.txt`.
 
 Lượt `sovereign-knowledge` dùng cùng 4 truy vấn mẫu và top 5 cho mọi phương pháp. Đo p95 theo thứ hạng gần nhất, nên ở đây p95 bằng quan sát lớn nhất của mỗi nhóm. Độ chính xác yêu cầu tập tham chiếu đúng bằng đáp án và có vị trí nguồn. Mỗi câu truy vấn có một tool bắt buộc. Chi phí gọi mô hình ở cả bốn nhóm bằng 0.
 
@@ -2211,9 +2223,9 @@ Lượt `sovereign-knowledge` dùng cùng 4 truy vấn mẫu và top 5 cho mọi
 
 Tập kiểm tra nhỏ này đo tính đúng của ví dụ. Chưa có cơ sở để suy rộng sang tải ngân hàng, tập đánh giá độc lập hoặc SLA. Ngoài gateway LIVE đã nêu, các lượt sau được chạy bằng fixture. Kiểm tra `sovereign-audit` của bản 26caf00 cũng không phát hiện khóa trong các phạm vi đã quét.
 
-### Thử qua sản phẩm với OpenAI
+### Thử qua sản phẩm với compatibility API
 
-Ngày 21/12, Playwright trên VM đã bật LIVE cho Web Knowledge Monitor ở [e0b1767](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e0b1767). Gateway gọi Responses API một lần với `gpt-4.1-mini`, `store=false` và tối đa 100 token đầu ra. Mục tiêu tổng hợp cố định được diễn đạt lại trên thẻ persona. Mã đối chiếu đã băm `cc680506f1c196a1`, 4.430 ms, tổng 87 token. Nhà cung cấp không trả chi phí. Cùng mã xuất hiện trên các bước sau vì metadata được lưu cùng phiên. Các quyết định dùng quy tắc hoặc phân loại tại máy. Không chuyển khóa về máy người dùng.
+Ngày 21/12, Playwright trên VM đã bật LIVE cho Web Knowledge Monitor ở [e0b1767](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e0b1767). Gateway gọi Responses API một lần với `gpt-4.1-mini`, `store=false` và tối đa 100 token đầu ra. Mục tiêu tổng hợp cố định được diễn đạt lại trên thẻ persona. Mã đối chiếu đã băm `cc680506f1c196a1`, 4.430 ms, tổng 87 token. Nhà cung cấp không trả chi phí. Cùng mã xuất hiện trên các bước sau vì metadata được lưu cùng phiên. Các quyết định dùng quy tắc hoặc phân loại tại máy. Không chuyển khóa về máy người dùng.
 
 | Ca chạy phiên bản e0b1767 | Run ID | Thời gian runtime | Quan sát |
 | --- | --- | ---: | --- |
@@ -2242,24 +2254,24 @@ Tại 52d3629, scheduler dùng role riêng đã tạo run `645ff781-4eed-4323-91
 
 ### Giới hạn đã biết
 
-Nguồn RSS, hợp đồng, Risk, thư mục, email, các thao tác VNPT và kênh trả lời là fixture hoặc chưa cấp cấu hình LIVE. SmartBot có điều kiện đồng ý và nhãn có cấu trúc trong adapter riêng. Không gửi ra ngoài, không ký, không phê duyệt nghiệp vụ. Phiên Learn ghi lại các bước do người dùng nhập. API staging dùng tài khoản mô phỏng sau SSH, chưa kiểm chứng SSO ngân hàng hay hệ thống nguồn thật. Bản dùng chung chỉ phục vụ thử nghiệm. Các mục nghiệm thu VNPT và Trade Finance cũ bên dưới thuộc các đợt triển khai riêng.
+Nguồn RSS, hợp đồng, Risk, thư mục, email, các thao tác AI và kênh trả lời là fixture hoặc chưa cấp cấu hình LIVE. Messaging có điều kiện đồng ý và nhãn có cấu trúc trong adapter riêng. Không gửi ra ngoài, không ký, không phê duyệt nghiệp vụ. Phiên Learn ghi lại các bước do người dùng nhập. API staging dùng tài khoản mô phỏng sau SSH, chưa kiểm chứng SSO ngân hàng hay hệ thống nguồn thật. Bản dùng chung chỉ phục vụ thử nghiệm. Các mục nghiệm thu AI và Trade Finance cũ bên dưới thuộc các đợt triển khai riêng.
 
 ## Khôi phục hero và giảm zoom · 20/12/2026
 
-Bản [60e807b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên ATOMS khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
+Bản [60e807b](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên ATOMS khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
 
 [Ảnh Build](images/atoms-landing.png) chụp trên `phuoc-web-vm`. Trong `/srv/vnpt-agent-factory/evidence/49772b469aa47c363f044f17df3d92ac7180e6d7/tour/` có ảnh ba điểm dừng, hai đoạn chuyển, chiều cuộn ngược và khổ 390 × 844. Đã kiểm tra bằng Chromium với dữ liệu mẫu. Lint, build, 51 kiểm thử frontend, 10 kiểm thử nội bộ và 3 kiểm thử HTTPS công khai đều đạt. Chỉ cập nhật container web ở bản công khai.
 
 ## Hero toàn cảnh đã thay thế · 20/12/2026
 
-Bản thử [fdf3bdf](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh của bản thử](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/09f9483405c157f080e5cfae3e066fe90ad1aede/docs/visual-review.md).
+Bản thử [fdf3bdf](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh của bản thử](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/09f9483405c157f080e5cfae3e066fe90ad1aede/docs/visual-review.md).
 
 Kiểm tra trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Log, ảnh chụp và bản kết xuất WebP nằm trong `evidence/75ef1d035d68cefa3f6df4052f6be8c2cd41e4de/`. Dùng Chromium với Mesa và dữ liệu mô phỏng.
 
 | Phạm vi | Kết quả |
 | --- | --- |
 | `test-web` | Lint, build và 51 kiểm thử đạt. Kiểm thử phép chiếu bao gồm sàn, mái và vách cong ở hai biên xoay và góc mặc định. |
-| [Tour](../tests/e2e/hero.spec.ts) và [dự phòng](../tests/e2e/workshop.spec.ts) | 4/4 đạt. Thử ba cảnh ở 1440 × 900, 1280 × 800, 1024 × 768, 844 × 390, 768 × 1024, 390 × 844 và 320 × 690. Kiểm tra xoay bằng bàn phím, về góc gốc, cuộn hai chiều, giảm chuyển động, kết xuất ba ảnh 1400 × 1000 và đăng nhập khi tắt WebGL ở 360 × 780. |
+| [Tour](../tests/e2e) và [dự phòng](../tests/e2e/workshop.spec.ts) | 4/4 đạt. Thử ba cảnh ở 1440 × 900, 1280 × 800, 1024 × 768, 844 × 390, 768 × 1024, 390 × 844 và 320 × 690. Kiểm tra xoay bằng bàn phím, về góc gốc, cuộn hai chiều, giảm chuyển động, kết xuất ba ảnh 1400 × 1000 và đăng nhập khi tắt WebGL ở 360 × 780. |
 | `verify-private` | 10/10 đạt, bao gồm bốn trụ cột sau hero, giao diện tiếng Việt và tiếng Anh cùng các luồng trong workspace. |
 | `web` và `smoke` | Chỉ cập nhật container web của bản demo. 3/3 kiểm thử qua HTTPS đạt. Trang chủ và cả ba tệp WebP trả HTTP 200. API và PostgreSQL công khai giữ nguyên. |
 
@@ -2267,11 +2279,11 @@ Các kích thước di động được mô phỏng bằng viewport của Chromi
 
 ## Tài liệu nguyên lý sản phẩm · 20/12/2026
 
-Đã bổ sung [Nguyên lý ATOMS](nguyen-ly-atoms.md) và liên kết từ README cùng đặc tả tổng. Đã đối chiếu luồng tạo phiên bản, thực thi tại bàn, chuyển kết quả giữa các agent và ví dụ `INV-72` với mã nguồn ở `204c79a` và [ca kiểm thử VNPT](../frontend/tests/atoms.test.ts). Ví dụ thay số hóa đơn là hướng dẫn tự thử. Đợt này chỉ thay đổi Markdown, không thay đổi ứng dụng hay chạy lại kiểm thử sản phẩm.
+Đã bổ sung [Nguyên lý ATOMS](nguyen-ly-atoms.md) và liên kết từ README cùng đặc tả tổng. Đã đối chiếu luồng tạo phiên bản, thực thi tại bàn, chuyển kết quả giữa các agent và ví dụ `INV-72` với mã nguồn ở `204c79a` và [ca kiểm thử AI](../frontend/tests/atoms.test.ts). Ví dụ thay số hóa đơn là hướng dẫn tự thử. Đợt này chỉ thay đổi Markdown, không thay đổi ứng dụng hay chạy lại kiểm thử sản phẩm.
 
 ## Giao diện nhà máy và tên miền ATOMS · 20/12/2026
 
-Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
+Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
 
 ### Mã nguồn và vận hành
 
@@ -2284,13 +2296,13 @@ Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2
 | Phạm vi | Kết quả | Nội dung |
 | --- | --- | --- |
 | Frontend | 51/51 | ESLint, Vitest, TypeScript, Vite. Bản sao skill giữ chức năng, chạy quy tắc bổ sung và tuân thủ giới hạn mô hình. |
-| API | 15/15 | Ruff và bộ kiểm thử hợp đồng VNPT với dữ liệu mẫu. |
+| API | 15/15 | Ruff và bộ kiểm thử hợp đồng AI với dữ liệu mẫu. |
 | Chromium nội bộ | 10/10 | Duyệt danh mục chung, tạo và xóa bộ kỹ năng, sao chép OCR, chạy agent và xem lịch sử sau tải lại. Hai lối mở trợ lý dùng cùng lịch sử riêng. Có kiểm tra bàn phím, tiếng Việt, tiếng Anh và độ rộng 320–390 px. |
 | Văn phòng 3D và Canvas | 4/4 | Tạo, chạy, di chuyển bàn, kiểm tra lịch sử và sửa workflow của agent tại bàn. Chọn Iris trong phòng Product giữ góc nhìn ở văn phòng và mở hồ sơ chỉ đọc. Không có nút Lobby. |
-| Query và công cụ tải xuống | 5/5 | Phiên và phiên bản, lưu trữ cục bộ, kỹ năng trong Query, Chat Live, mô phỏng quyền tải tệp VNPT và đăng nhập trên điện thoại. |
+| Query và công cụ tải xuống | 5/5 | Phiên và phiên bản, lưu trữ cục bộ, kỹ năng trong Query, Chat Live, mô phỏng quyền tải tệp AI và đăng nhập trên điện thoại. |
 | HTTPS công khai | 3/3 | Trang chủ, quy trình Zalo với phản hồi mẫu, đăng nhập, điều hướng văn phòng, Query và Canvas trên tên miền mới. Đường dẫn phiên nội bộ và API giọng nói, intent công khai trả 404 như cấu hình. |
 
-Ảnh từ Chromium trên cloud gồm [thẻ Agents](images/atoms-agents.png), [hồ sơ 3D](images/factory-profile.png), [điện thoại](images/factory-profile-mobile.png), [danh mục VNPT](images/vnpt-skill-library.png), [chi tiết OCR](images/atoms-skill-detail.png) và [trợ lý cá nhân](images/assistant-vietnamese.png). Ảnh thẻ dùng ba phiên kiểm thử bổ sung để đối chiếu màu và biểu tượng. Trình duyệt mới có một mẫu Industry Radar. Các module VNPT trên demo dùng dữ liệu mô phỏng.
+Ảnh từ Chromium trên cloud gồm thẻ Agents, [hồ sơ 3D](images/factory-profile.png), [điện thoại](images/factory-profile-mobile.png), danh mục AI, chi tiết OCR và trợ lý cá nhân. Ảnh thẻ dùng ba phiên kiểm thử bổ sung để đối chiếu màu và biểu tượng. Trình duyệt mới có một mẫu Industry Radar. Các module AI trên demo dùng dữ liệu mô phỏng.
 
 ## Một checkout từ GitHub trên Google Cloud · 20/12/2026
 
@@ -2301,32 +2313,32 @@ Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2
 
 ## ATOMS Sovereign · 20/12/2026
 
-[Đặc tả ATOMS](../ATOMS.md) · [Giao diện và kiến trúc BFSI](ATOMS-BFSI.pdf) · [Triển khai nội bộ](runbooks/gcp.md)
+[Đặc tả ATOMS](../ATOMS.md) · [Giao diện và kiến trúc BFSI](ATOMS-Hong-Kong.pdf) · [Triển khai nội bộ](runbooks/gcp.md)
 
 ### Bản phát hành
 
-- Đã đẩy nhánh `main` lên [repo riêng](https://github.com/PhuocDang2104/vnpt-agent-factory) và đồng bộ trên `phuoc-web-vm` bằng `scripts/gcp-pull`. Bản chạy dùng commit [d408291](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d40829117ec9eec225890b7eb9d1d10139263131), mã cây `d6288531c275ab0390e1b5deb7d0bc4d2907c657`. Các thay đổi sau mốc đó chỉ bổ sung tài liệu và ảnh nghiệm thu ngoài ngữ cảnh build.
+- Đã đẩy nhánh `main` lên [repo riêng](https://github.com/PhuocDang2104/hongkong-agent-factory) và đồng bộ trên `phuoc-web-vm` bằng `scripts/gcp-pull`. Bản chạy dùng commit [d408291](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d40829117ec9eec225890b7eb9d1d10139263131), mã cây `d6288531c275ab0390e1b5deb7d0bc4d2907c657`. Các thay đổi sau mốc đó chỉ bổ sung tài liệu và ảnh nghiệm thu ngoài ngữ cảnh build.
 - Đã build và cập nhật web, FastAPI và PostgreSQL 16 bằng `scripts/vnpt-gcp`. Cả sáu container của `vnpt-factory` và `atoms-private` đều healthy. Mỗi bản trả đúng 5 phòng, 10 agent, 10 nhiệm vụ mẫu. Mạng ứng dụng, mạng dữ liệu, volume và bí mật được tách theo dự án. Bản công khai qua Caddy chỉ công bố web ở `127.0.0.1:8103`. Bản nội bộ không công bố cổng container, truy cập qua `deploy/private/run/web.sock`.
-- Hai bản cùng VM trong VPC mặc định của Google Cloud. Chưa tạo VPC chuyên biệt cho ngân hàng. Không cập nhật trang Atomix, không triển khai console Trade Finance, không dùng dữ liệu khách hàng, không kết nối ngân hàng hay gửi tin thật. Cả hai bản đều trả 404 tại `/api/v1/session` và các đường dẫn intent, OCR và STT. SmartBot từ xa chỉ được thử với phản hồi giả lập.
+- Hai bản cùng VM trong VPC mặc định của Google Cloud. Chưa tạo VPC chuyên biệt cho ngân hàng. Không cập nhật trang Atomix, không triển khai console Trade Finance, không dùng dữ liệu khách hàng, không kết nối ngân hàng hay gửi tin thật. Cả hai bản đều trả 404 tại `/api/v1/session` và các đường dẫn intent, OCR và STT. Messaging từ xa chỉ được thử với phản hồi giả lập.
 
 ### Kiểm thử và bằng chứng
 
 | Hạng mục | Kết quả |
 | --- | --- |
-| Backend | Ruff đạt. 35/35 kiểm thử đơn vị và hợp đồng đạt, trong đó có 15 ca VNPT. Một cảnh báo Authlib về API HTTPX cũ trong phụ thuộc. Chưa chạy lại bộ tích hợp PostgreSQL và duyệt đồng thời của console riêng trong đợt này |
+| Backend | Ruff đạt. 35/35 kiểm thử đơn vị và hợp đồng đạt, trong đó có 15 ca AI. Một cảnh báo Authlib về API HTTPX cũ trong phụ thuộc. Chưa chạy lại bộ tích hợp PostgreSQL và duyệt đồng thời của console riêng trong đợt này |
 | Frontend | ESLint, TypeScript và 49/49 kiểm thử Vitest đạt. Đã dựng phiên bản standalone, web có API và web nội bộ |
 | Bản nội bộ | 8/8 ca Playwright đạt. Kiểm tra điều hướng, lịch sử, bộ kỹ năng, quyền đồng ý phân loại, từ chối phản hồi thừa trường, bản nháp Query, chặn đường ra dịch vụ, bàn phím và màn hình hẹp |
-| Demo HTTPS | 3/3 ca đạt. Kiểm tra tên, bốn trụ cột ngay sau hero, đổi ngôn ngữ, 320 và 390 px, lưu bộ VNPT, chọn kênh Zalo và Telegram, chỉnh nháp và chạy thử. Kiểm tra lộ trình 3D, dữ liệu văn phòng và đăng xuất bằng Chromium, Xvfb, Mesa |
+| Demo HTTPS | 3/3 ca đạt. Kiểm tra tên, bốn trụ cột ngay sau hero, đổi ngôn ngữ, 320 và 390 px, lưu bộ AI, chọn kênh Zalo và Telegram, chỉnh nháp và chạy thử. Kiểm tra lộ trình 3D, dữ liệu văn phòng và đăng xuất bằng Chromium, Xvfb, Mesa |
 | Hồi quy web | 6/6 ca Playwright đạt trong `workflows.spec.ts` và `workshop.spec.ts`. Kiểm tra chọn bàn, tạo công cụ và tải HTML, thêm kỹ năng, Chat Live, trình duyệt di động không WebGL và xác nhận tệp mẫu |
 | Tài liệu | [ATOMS.md](../ATOMS.md) có 9 mục, 17 bảng, 3 ảnh web và 4 sơ đồ được dựng thử bằng Mermaid trong Chromium. Đã đối chiếu 65 liên kết và điểm neo nội bộ. Các URL của web demo được kiểm tra đều trả HTTP 200 |
 | PDF | 21 trang, 21 dấu trang và 43 liên kết. Đã kiểm tra ảnh từng trang ở dạng tổng quan, các trang mới ở kích thước đầy đủ, tràn bố cục và trích xuất tiếng Việt. SHA-256 `b43e2a04f1ae1c85fce17da0e6585af20aca70e59c3cd7132bba8d92c0d2845b` |
 
-Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`. Ảnh [trang chủ](images/atoms-landing.png), [thư viện VNPT trước khi gộp](images/vnpt-skill-library.png) và [luồng phản hồi](images/atoms-channel-preview.png) lấy từ lần kiểm tra `9f2095b`. Bản `d408291` chỉ sửa cách đóng gói, khởi động và kiểm tra môi trường tại chỗ, giữ nguyên mã giao diện. Các thiết kế Electron và phần giao diện ngân hàng đề xuất trong PDF chưa được triển khai. Các liên kết tới thư mục `evidence/` từ các đợt trước chỉ có trên máy lưu bằng chứng.
+Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`. Ảnh [trang chủ](images/atoms-landing.png), thư viện AI trước khi gộp và luồng phản hồi lấy từ lần kiểm tra `9f2095b`. Bản `d408291` chỉ sửa cách đóng gói, khởi động và kiểm tra môi trường tại chỗ, giữ nguyên mã giao diện. Các thiết kế Electron và phần giao diện ngân hàng đề xuất trong PDF chưa được triển khai. Các liên kết tới thư mục `evidence/` từ các đợt trước chỉ có trên máy lưu bằng chứng.
 
 ### Gói cài tại chỗ
 
 - Lần cài đầu trên volume trống phát hiện quyền đọc tệp khởi tạo PostgreSQL bị thu hẹp khi sao chép bằng `umask 077`. Đã sửa quyền của riêng tập lệnh không chứa bí mật khi đóng gói và giải nén. Bổ sung bước `verify-package` cài bằng gói thật trên dự án Compose tạm, sau đó chạy lại với cùng volume. Cả hai lần đều đạt. Đã thu hồi container, mạng và volume tạm sau kiểm tra.
-- [Gói thử Linux x86_64](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291) có tên `ATOMS-on-prem-linux-amd64.tar.gz`, kích thước 172.692.125 byte. Đã kiểm tra ba image, manifest và tổng kiểm của bản trên VM và bản tải về máy làm việc. Chưa vận hành tại ngân hàng.
+- [Gói thử Linux x86_64](https://github.com/PhuocDang2104/hongkong-agent-factory/releases/tag/atoms-on-prem-d408291) có tên `ATOMS-on-prem-linux-amd64.tar.gz`, kích thước 172.692.125 byte. Đã kiểm tra ba image, manifest và tổng kiểm của bản trên VM và bản tải về máy làm việc. Chưa vận hành tại ngân hàng.
 
 ```text
 c1602b33684e0068e0e69724f503c1a09457db30990033b490ffcd2b502da6aa  ATOMS-on-prem-linux-amd64.tar.gz
@@ -2334,13 +2346,13 @@ c1602b33684e0068e0e69724f503c1a09457db30990033b490ffcd2b502da6aa  ATOMS-on-prem-
 
 ## Hồ sơ sản phẩm BFSI · 19/12/2026
 
-- Đã tạo `docs/VNPT-Agent-Factory-BFSI.pdf` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory/qa/bfsi-report`. Ảnh giao diện lấy từ bộ nghiệm thu của bản web `fae8ea6`. Quy trình chín bước, bốn hồ sơ và chứng từ đến muộn được đối chiếu với `fixtures/trade_hk` và mã nguồn `0e6d284`.
+- Đã tạo `docs/ATOMS-Hong-Kong.pdf` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory/qa/bfsi-report`. Ảnh giao diện lấy từ bộ nghiệm thu của bản web `fae8ea6`. Quy trình chín bước, bốn hồ sơ và chứng từ đến muộn được đối chiếu với `fixtures/trade_hk` và mã nguồn `0e6d284`.
 - Chromium xuất 19 trang và không báo tràn bố cục. Đã rà soát ảnh kết xuất, kiểm tra trích xuất tiếng Việt, 19 dấu trang và 39 liên kết, gồm 26 liên kết nội bộ. Sáu đường dẫn demo khác nhau đều trả HTTP 200. Bản sao trên máy làm việc trùng SHA-256 với bản trên VM, `1c5b2961df0ebbcccf7f4a69c293ef6b652ef6504a8576b55f99f1c8719043ad`.
 - Các giao diện BFSI tiếng Việt và Electron là thiết kế đề xuất. Console riêng được mô tả theo mã và kịch bản kiểm thử, chưa chạy lại trong đợt làm PDF. Đã xác nhận trạng thái STT và OCR đều tắt trên web công khai. Không thay đổi ứng dụng hay triển khai dịch vụ.
 
-## Sảnh VNPT, trợ lý cá nhân, Skills/Tools và Archive · 19/12/2026
+## Sảnh AI, trợ lý cá nhân, Skills/Tools và Archive · 19/12/2026
 
-- Đã triển khai web `fae8ea6` trên `phuoc-web-vm`, cây Git `1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Lệnh `vnpt-gcp web` chỉ thay container web của VNPT Agent Factory. API, PostgreSQL, console riêng và trang ATOMIX giữ nguyên.
+- Đã triển khai web `fae8ea6` trên `phuoc-web-vm`, cây Git `1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Lệnh `vnpt-gcp web` chỉ thay container web của AI Agent Factory. API, PostgreSQL, console riêng và trang ATOMIX giữ nguyên.
 - Đường nét của hai logo được dựng lại thành SVG theo hình tham chiếu. Mô hình 3D là bản minh họa theo ảnh. Đã kiểm tra biển tên cong chữ nổi, năm cờ Việt Nam, bóng của mái hiên, kính xanh phản chiếu, cây và vách tròn tầng Agents. Đã chụp lại ba ảnh dự phòng khi không có WebGL.
 - Lobby giữ góc máy trước sảnh. Chromium trên VM đã kiểm tra chuyển sang Tower rồi quay lại, trên màn hình máy tính và kiểm tra bố cục ở 390 × 844, 320 × 690. Bộ dựng hình là Mesa llvmpipe, chưa đo trên GPU điện thoại thật.
 - Đã đạt Ruff, 11 kiểm thử gateway giả lập, ESLint, 46 kiểm thử Vitest, TypeScript và cả hai bản dựng web độc lập và có API. Năm kịch bản Playwright mới đạt trên bản dựng thử trong mạng riêng. Các kịch bản kiểm tra sảnh, hai nút mở trợ lý dùng chung lịch sử riêng, giữ bản nháp và phiên tạo agent, tạo và sửa kỹ năng, lưu bộ, đưa vào Query, đổi tab Archive, bàn phím, tiếng Việt và tiếng Anh, chế độ tối và màn hình nhỏ.
@@ -2348,15 +2360,15 @@ c1602b33684e0068e0e69724f503c1a09457db30990033b490ffcd2b502da6aa  ATOMS-on-prem-
 - Sáu kiểm thử hồi quy trong `workflows.spec.ts` và `workshop.spec.ts` đều đạt, gồm chuyển giữa workflow và 3D, công cụ HTML ngoại tuyến, tái sử dụng skill, ảnh dự phòng trên điện thoại, Chat Live và bước duyệt nội dung nhận dạng giả lập. Tổng cộng 12 kịch bản trình duyệt trên bản phát hành này.
 - Ảnh và log nằm trong thư mục trên VM `/srv/vnpt-agent-factory/evidence/1bd8b54c84e58b70f09e7ca9db7da5cf67f9f812`. Bản sao các ảnh chính trên máy làm việc ở `evidence/1bd8b54/` nằm ngoài Git. Trợ lý cá nhân dùng quy tắc cục bộ với dữ liệu mẫu, lịch sử lưu trong trình duyệt. Chưa bật dịch vụ AI thật.
 
-## VNPT AI Hackathon 2026 · 19/12/2026
+## Hong Kong · No-Code Agent Studio · 19/12/2026
 
 - Đã sao chép 375 tệp do Git quản lý từ cây làm việc `AI_Factory_HongkongBank`. Bản nhập đầu tiên là `69e34ed`, không có lịch sử, remote, khóa hay thư mục phụ thuộc của dự án cũ. Bản sao giữ phần ghi chú chưa commit trong tệp nghiệm thu gốc.
-- VNPT Tower chạy trên Google Cloud với web, API công khai và PostgreSQL tách riêng. Phiên bản `d77cefb` có 5 phòng, 10 nhân vật, 10 nhiệm vụ và 15 bàn mỗi khu Agents. Bản `80cd363` chỉ thay web và tài liệu vận hành, dùng lại API cùng cơ sở dữ liệu đã được kiểm tra.
+- ATOMS Tower chạy trên Google Cloud với web, API công khai và PostgreSQL tách riêng. Phiên bản `d77cefb` có 5 phòng, 10 nhân vật, 10 nhiệm vụ và 15 bàn mỗi khu Agents. Bản `80cd363` chỉ thay web và tài liệu vận hành, dùng lại API cùng cơ sở dữ liệu đã được kiểm tra.
 - Mô hình Three.js dựa trên ảnh, không có số đo kiến trúc chính thức. Thân tháp và hai tầng dùng chung bán kính 18,4 m, chiều cao tầng 4,25 m và 96 nhịp kính. Chế độ Standard dùng ảnh môi trường HDR. Enhanced bổ sung phản xạ từ các bề mặt trong khung hình. Ảnh dự phòng cho ba chương Build, Office và Ship được chụp lại trên VM.
 - Đã đạt ESLint, TypeScript, 38 kiểm thử Vitest, build độc lập và build có API. Ruff và 11 kiểm thử gateway chạy trong Docker không có mạng. Proxy thử riêng trả trạng thái tắt khi không có thông tin dịch vụ và từ chối yêu cầu khác nguồn.
 - Chromium trên Google Cloud đã qua luồng HTTPS từ trang chủ, đăng nhập demo đến văn phòng, dữ liệu phòng ban, tạo workflow và đăng xuất. Bốn kịch bản bổ sung đạt ở bản `d77cefb` gồm di chuyển bàn và lưu qua tải lại, camera và các phòng ở cả hai chế độ hình ảnh, kiểm tra API chỉ đọc, duyệt văn bản nhận dạng giả lập trên màn hình 375 px. Đã thử chuyển động từ sảnh đến toàn cảnh, nhấp thân tháp vào văn phòng và màn hình 390 × 844. Chưa đo FPS trên GPU thiết bị thực hoặc chạy toàn bộ kiểm thử Trade Finance.
-- Bản `80cd363` đã qua kiểm thử HTTPS sau khi sửa sảnh và phản chiếu. Ảnh nằm trong `evidence/80cd363` trên máy làm việc, ngoài Git. Kiểm tra lần cuối cho thấy VNPT Agent Factory, API văn phòng, ATOMIX và trang sức khỏe PHUOC OS đều trả HTTP 200.
-- Đội sẽ tích hợp các dịch vụ VNPT AI sau. SmartVoice và SmartReader hiện tắt trên bản demo công khai. Cần đối chiếu trường kết quả OCR với gói của đội. GoMeet hiện mở cổng họp ngoài. [Cấu hình và cách kiểm tra](vnpt-ai.md).
+- Bản `80cd363` đã qua kiểm thử HTTPS sau khi sửa sảnh và phản chiếu. Ảnh nằm trong `evidence/80cd363` trên máy làm việc, ngoài Git. Kiểm tra lần cuối cho thấy AI Agent Factory, API văn phòng, ATOMIX và trang sức khỏe PHUOC OS đều trả HTTP 200.
+- Đội sẽ tích hợp các dịch vụ AI tools sau. Speech và Document AI hiện tắt trên bản demo công khai. Cần đối chiếu trường kết quả OCR với gói của đội. GoMeet hiện mở cổng họp ngoài. [Cấu hình và cách kiểm tra](model-providers.md).
 
 # Hồ sơ nghiệm thu lịch sử của ATOMIX
 
@@ -2452,21 +2464,21 @@ Chủ dự án cho phép build, test và quay video trên Windows bằng dữ li
 
 Đã rà soát mã và diff cho tầng quản lý, thao tác mở công cụ, lịch chạy và luồng chuyển kết quả. Đã bổ sung `frontend/tests/operations.test.ts` và `tests/e2e/agent-library.spec.ts`. Các thay đổi dùng dữ liệu mẫu và lưu cục bộ trong trình duyệt.
 
-Chưa chạy build, kiểm thử hoặc chụp ảnh vì VNPT đã hết hạn và AGENTS.md chỉ cho phép xác minh trên VNPT. Cần xác minh cấu hình CSP của Open tool, lịch trùng giữa nhiều tab, giao diện di động, chuyển khu, khung hình 3D và chế độ giảm chuyển động. Xem [danh sách kiểm tra](visual-review.md).
+Chưa chạy build, kiểm thử hoặc chụp ảnh vì AI đã hết hạn và AGENTS.md chỉ cho phép xác minh trên AI. Cần xác minh cấu hình CSP của Open tool, lịch trùng giữa nhiều tab, giao diện di động, chuyển khu, khung hình 3D và chế độ giảm chuyển động. Xem [danh sách kiểm tra](visual-review.md).
 
 ## Street và phiên mẫu tự chạy · 16/12/2026
 
-Đã tách người đi bộ ngoài phố khỏi robot trong Software Factory, bỏ điều khiển tạm dừng demo và cập nhật kịch bản Playwright. Đã rà soát diff. Chưa build hoặc chạy Playwright vì VNPT hết hạn và AGENTS.md giới hạn môi trường xác minh. Cần kiểm tra dáng đi trên bậc thềm, chuyển cảnh vào văn phòng và thời điểm lặp sau 240 giây.
+Đã tách người đi bộ ngoài phố khỏi robot trong Software Factory, bỏ điều khiển tạm dừng demo và cập nhật kịch bản Playwright. Đã rà soát diff. Chưa build hoặc chạy Playwright vì AI hết hạn và AGENTS.md giới hạn môi trường xác minh. Cần kiểm tra dáng đi trên bậc thềm, chuyển cảnh vào văn phòng và thời điểm lặp sau 240 giây.
 
 ## Robot agents và phiên demo · 16/12/2026
 
 Phiên mặc định khi tải trang là demo. Các phiên đã tạo vẫn có trong danh sách. Vào Software Factory sẽ mở Query, còn định vị agent mở thông tin agent trên desktop. Robot 3D và avatar dùng chung màu theo vị trí làm việc.
 
-Đã rà soát mã và bổ sung kịch bản Playwright cho Query và chọn phiên sau khi tải lại. Chưa build, chạy test hay chụp màn hình bản này vì VNPT đã hết hạn và AGENTS.md yêu cầu xác minh trên VNPT. Cần kiểm tra lại chuyển động, bố cục mobile và chế độ giảm chuyển động.
+Đã rà soát mã và bổ sung kịch bản Playwright cho Query và chọn phiên sau khi tải lại. Chưa build, chạy test hay chụp màn hình bản này vì AI đã hết hạn và AGENTS.md yêu cầu xác minh trên AI. Cần kiểm tra lại chuyển động, bố cục mobile và chế độ giảm chuyển động.
 
 ## Software Factory · Windows và GitHub · 16/12/2026
 
-Chủ dự án xác nhận máy chủ VNPT đã hết hạn và yêu cầu chuyển sang build cục bộ, đẩy nhánh `main` lên [GitHub](https://github.com/PhuocDang2104/atomix-factory) và tự triển khai frontend trên Vercel. Phạm vi kiểm tra lần này là bản tĩnh `build:factory` trên Windows. Không cập nhật Caddy, cơ sở dữ liệu hay dịch vụ dùng chung. Các kết quả VNPT bên dưới thuộc các bản trước.
+Chủ dự án xác nhận máy chủ AI đã hết hạn và yêu cầu chuyển sang build cục bộ, đẩy nhánh `main` lên [GitHub](https://github.com/PhuocDang2104/atomix-factory) và tự triển khai frontend trên Vercel. Phạm vi kiểm tra lần này là bản tĩnh `build:factory` trên Windows. Không cập nhật Caddy, cơ sở dữ liệu hay dịch vụ dùng chung. Các kết quả AI bên dưới thuộc các bản trước.
 
 Office và Canvas dùng chung năm phòng ban và mười agent mô phỏng. Trang chủ mở Building. Nút 3D / 2D Canvas thay đổi nội dung trong cùng khung Office. Canvas có 10 nhiệm vụ theo ba giai đoạn. Thanh bên trái chuyển trang, còn ngăn phải giữ nguyên trang hiện tại và có Activity, Tools, Agents, Query. Query sử dụng bộ mẫu cục bộ cho bảng dữ liệu, bảng công việc và máy tính. Tệp HTML tải xuống hoạt động độc lập. Chỉ dùng dữ liệu giả lập.
 
@@ -2485,9 +2497,9 @@ Phiên lưu trong trình duyệt theo địa chỉ trang và hồ sơ người d
 
 ## ATOMIX · Nâng cấp tầng 23 và khu phố · 16/12/2026
 
-Mở văn phòng · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/vnpt.md#atomix) · [Tài sản và giấy phép](../assets/district/README.md)
+Mở văn phòng · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/legacy-staging.md#atomix) · [Tài sản và giấy phép](../assets/district/README.md)
 
-Bản `42ee3a6e734a62eded30154885d94ff6ae7b4a58` mang tag `atomix-vnpt-42ee3a6`. Trên tên miền, ATOMIX có tên đầy đủ **Agentic Tool Operations & Manufacturing for Infrastructure eXecution**. Các công việc dựng mô hình, tạo vật liệu, biên dịch, vận hành cơ sở dữ liệu, kiểm tra bằng trình duyệt và quét mã diễn ra tại dự án VNPT đã xác minh. Tên miền chỉ phục vụ văn phòng tiếng Anh và dữ liệu mô phỏng.
+Bản `42ee3a6e734a62eded30154885d94ff6ae7b4a58` mang tag `atomix-vnpt-42ee3a6`. Trên tên miền, ATOMIX có tên đầy đủ **Agentic Tool Operations & Manufacturing for Infrastructure eXecution**. Các công việc dựng mô hình, tạo vật liệu, biên dịch, vận hành cơ sở dữ liệu, kiểm tra bằng trình duyệt và quét mã diễn ra tại dự án AI đã xác minh. Tên miền chỉ phục vụ văn phòng tiếng Anh và dữ liệu mô phỏng.
 
 ### Kiểm tra bản phát hành
 
@@ -2505,16 +2517,16 @@ Bản `42ee3a6e734a62eded30154885d94ff6ae7b4a58` mang tag `atomix-vnpt-42ee3a6`.
 ### Vấn đề còn mở
 
 - Dựng theo ảnh người dùng cung cấp với kích thước do nhóm chọn. Chưa có bản vẽ đo đạc, bản quét tòa nhà hay dữ liệu địa lý của khu phố để xác nhận độ khớp. Cảnh dùng vật liệu và mô hình có giấy phép kết hợp hình học tự dựng. Mặt dựng, đồ nội thất và nhân vật vẫn có chi tiết cách điệu. Xe dùng chung một mẫu với nhiều màu sơn. Chưa dùng BlenderKit, dịch vụ 3D Tiles hay dữ liệu cảm biến.
-- Bóng nắng dùng hai vùng chiếu cố định. Vật thể động dùng bóng tiếp xúc. Phản xạ màn hình chỉ lấy mẫu phần có trong khung hình, dùng môi trường HDR khi tia đi ra ngoài. Chưa đo GPU vật lý, trình duyệt trên điện thoại thật hay mạng ngoài VNPT.
-- Mười agent phát lại dự án mẫu theo chu kỳ 240 giây. Trang công khai không gọi OpenAI, DeepSeek, hệ thống ngân hàng hoặc dịch vụ thư. Console QA riêng vẫn yêu cầu đăng nhập.
+- Bóng nắng dùng hai vùng chiếu cố định. Vật thể động dùng bóng tiếp xúc. Phản xạ màn hình chỉ lấy mẫu phần có trong khung hình, dùng môi trường HDR khi tia đi ra ngoài. Chưa đo GPU vật lý, trình duyệt trên điện thoại thật hay mạng ngoài AI.
+- Mười agent phát lại dự án mẫu theo chu kỳ 240 giây. Trang công khai không gọi compatibility API, DeepSeek, hệ thống ngân hàng hoặc dịch vụ thư. Console QA riêng vẫn yêu cầu đăng nhập.
 
 Lấy bằng chứng với `bash scripts/vnpt-remote evidence 42ee3a6e734a62eded30154885d94ff6ae7b4a58`. Các mục bên dưới ghi lại các bản trước.
 
 ## ATOMIX · Bản công khai ban đầu · 16/12/2026
 
-Mở văn phòng · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/vnpt.md#atomix) · [Hợp đồng API](../contracts/atomix.md)
+Mở văn phòng · [Ảnh và hướng dẫn](visual-review.md) · [Quy trình triển khai](runbooks/legacy-staging.md#atomix) · [Hợp đồng API](../contracts/atomix.md)
 
-Bản công khai `d83c4323a945134395642ba8fd6826a226db680c` mang tag `atomix-vnpt-d83c432`. Trình duyệt, PostgreSQL, FastAPI, web, công cụ dựng và quét đều chạy trong dự án VNPT đã xác minh. Giao diện tiếng Anh mở thẳng **Floor 23**. Mục **Building** có hai góc **Street** và **Aerial**. Ảnh từ tên miền cho thấy [năm khu trên một tầng](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-floor.png) và [mặt tháp nhìn từ đường phố](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-street.png).
+Bản công khai `d83c4323a945134395642ba8fd6826a226db680c` mang tag `atomix-vnpt-d83c432`. Trình duyệt, PostgreSQL, FastAPI, web, công cụ dựng và quét đều chạy trong dự án AI đã xác minh. Giao diện tiếng Anh mở thẳng **Floor 23**. Mục **Building** có hai góc **Street** và **Aerial**. Ảnh từ tên miền cho thấy [năm khu trên một tầng](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-floor.png) và [mặt tháp nhìn từ đường phố](../evidence/d83c4323a945134395642ba8fd6826a226db680c/public-street.png).
 
 | Hạng mục | Kết quả và bằng chứng |
 | --- | --- |
@@ -2522,7 +2534,7 @@ Bản công khai `d83c4323a945134395642ba8fd6826a226db680c` mang tag `atomix-vnp
 | Dữ liệu | Tài khoản API đọc view PostgreSQL, không có quyền tạo đối tượng, đọc trực tiếp bảng agent hay ghi tác vụ. Đủ bốn phòng ban, một trung tâm điều hành, mười vai trò và mười việc. Gửi POST tới tài nguyên đọc nhận 405. Không công bố cổng của ba container trên host. |
 | Trình duyệt trong mạng thử | [3/3 Playwright](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-browser.txt) đạt. Đã kiểm tra góc phố, toàn cảnh, vào tháp bằng click, chọn phòng và agent, đổi sáng, bàn phím, giảm chuyển động, dừng và theo dõi lại, bố cục từ 320 đến 1920 px và danh sách khi mất WebGL. |
 | Phát hành | Theo yêu cầu dùng chung Caddy của Minute, thêm một site cho tên miền ATOMIX. Chỉ frontend tham gia mạng proxy. [Kiểm tra HTTPS](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-https.txt) xác nhận chứng thư, mã băm JS, dữ liệu, ba container khỏe và hai đường dẫn QA, phiên riêng đều trả 404. |
-| Trên tên miền | [1/1 Playwright](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-public.txt) đạt. Chromium trên VNPT kiểm chứng TLS, nhận đủ năm nhãn và mười người, mở mặt phố, quay về tầng và chọn kiến trúc sư. Chưa đo trên mạng người dùng cuối. |
+| Trên tên miền | [1/1 Playwright](../evidence/d83c4323a945134395642ba8fd6826a226db680c/atomix-public.txt) đạt. Chromium trên AI kiểm chứng TLS, nhận đủ năm nhãn và mười người, mở mặt phố, quay về tầng và chọn kiến trúc sư. Chưa đo trên mạng người dùng cuối. |
 
 ### Kiểm tra hồi quy của console riêng
 
@@ -2530,8 +2542,8 @@ Bản `97a0974df8eb0b3b946fef5bdabe7d59969c20ca` chỉ thay đổi tài liệu v
 
 ### Phạm vi và vấn đề còn mở
 
-- Ngoại thất dựng từ ảnh tòa nhà người dùng cung cấp. Tầng 23, bố trí phòng và tỷ lệ của khu phố do nhóm thiết kế lựa chọn. Chưa có bản vẽ đo đạc hoặc tệp 3D gốc để xác nhận kích thước. Cảnh có đổ bóng, hậu cảnh thành phố, chuyển động máy quay và nhân vật. VNPT dùng Chromium với SwiftShader. Chưa đo tốc độ khung hình trên GPU của người dùng.
-- Phiên bản này phát lại dự án mẫu `Workspace search` theo chu kỳ 240 giây. Đồng hồ dùng thời gian từ PostgreSQL. Chức năng tạm dừng chỉ tác động đến trình duyệt hiện tại. Không có tài khoản, lệnh chạy tác vụ hay kết nối OpenAI, DeepSeek và hệ thống ngân hàng trên tên miền. Console Trade Finance và OIDC QA vẫn tách riêng.
+- Ngoại thất dựng từ ảnh tòa nhà người dùng cung cấp. Tầng 23, bố trí phòng và tỷ lệ của khu phố do nhóm thiết kế lựa chọn. Chưa có bản vẽ đo đạc hoặc tệp 3D gốc để xác nhận kích thước. Cảnh có đổ bóng, hậu cảnh thành phố, chuyển động máy quay và nhân vật. AI dùng Chromium với SwiftShader. Chưa đo tốc độ khung hình trên GPU của người dùng.
+- Phiên bản này phát lại dự án mẫu `Workspace search` theo chu kỳ 240 giây. Đồng hồ dùng thời gian từ PostgreSQL. Chức năng tạm dừng chỉ tác động đến trình duyệt hiện tại. Không có tài khoản, lệnh chạy tác vụ hay kết nối compatibility API, DeepSeek và hệ thống ngân hàng trên tên miền. Console Trade Finance và OIDC QA vẫn tách riêng.
 - Trong lần kiểm tra hồi quy, mẫu tên tệp của console chọn thêm bài HTTPS trong mạng kín, gây lỗi DNS. Đã cố định mẫu chỉ chọn đúng tệp của console. Mạng của các lượt bị gián đoạn làm hết dải địa chỉ Docker. Đã thu hồi container và mạng tạm của hai lượt theo đúng nhãn, giữ nguyên volume. Bổ sung tự dọn dự án khi kiểm tra kết thúc. Không thay chính sách DNS, mạng hay TLS của máy chủ.
 
 Để lấy lại bằng chứng phát hành, dùng `bash scripts/vnpt-remote evidence d83c4323a945134395642ba8fd6826a226db680c`. Bằng chứng của bộ kiểm tra console riêng được lưu theo SHA `97a0974df8eb0b3b946fef5bdabe7d59969c20ca`.
@@ -2542,25 +2554,25 @@ Bản `1932e2fd5f5453f0d4dcecca60dd257c6a839be4` dùng nền trắng, chữ xanh
 
 - Xem [tầng làm việc](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/office.png), [tòa nhà](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/harbour.png), [toàn màn hình](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/harbour-full.png), [bản nháp và hồ sơ](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/leo.png), [Builder](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/builder-tested.png), [màn hình 320 px](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/screen-320.png), [tiếng Hoa phồn thể](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/zh-hant.png) và [clip QA](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/office.webm).
 - Mô hình thu nhỏ minh họa Central bên cảng Victoria. Tầng 11, đường phố và tỷ lệ công trình là lựa chọn thiết kế. Bốn bàn cập nhật từ cùng lượt chạy. Phương tiện và nhân vật sử dụng chuyển động dựng sẵn. Chưa có bản vẽ, thông số hiện trạng hay nguồn cảm biến tòa nhà. Đã tham chiếu ảnh sa bàn, chưa xem được video Shorts qua đường dẫn được cung cấp.
-- [Hướng dẫn mở demo bằng SSH](runbooks/vnpt.md#dùng-thử-giao-diện-từ-máy-windows). Máy Windows chỉ chuyển tiếp SSH trên giao diện loopback. Trình duyệt tự động, API, cơ sở dữ liệu và máy chủ frontend đều chạy trong dự án QA VNPT. Giữ đăng nhập OIDC QA với hồ sơ giả. Máy không có cấu hình gateway OpenAI, dùng chế độ rules. Không phát hành staging.
-- [Kiểm thử trên VNPT](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/results.txt) đã qua TypeScript, ESLint, Vitest 4/4, hai lượt pytest 24/24, 11 lượt Playwright gồm ba lần xác nhận khôi phục và đổi phiên bản. Có cảnh báo deprecation của Authlib. [Quét mã nguồn và ba image](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/security.txt) qua cổng Trivy. Bằng chứng [demo](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/demo.txt) ghi nhận bốn hồ sơ mẫu, hai hồ sơ chờ duyệt. Tag `qa-vnpt-1932e2f` giữ nguyên bản ứng dụng đã chạy.
+- [Hướng dẫn mở demo bằng SSH](runbooks/legacy-staging.md#dùng-thử-giao-diện-từ-máy-windows). Máy Windows chỉ chuyển tiếp SSH trên giao diện loopback. Trình duyệt tự động, API, cơ sở dữ liệu và máy chủ frontend đều chạy trong dự án QA AI. Giữ đăng nhập OIDC QA với hồ sơ giả. Máy không có cấu hình gateway compatibility API, dùng chế độ rules. Không phát hành staging.
+- [Kiểm thử trên AI](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/results.txt) đã qua TypeScript, ESLint, Vitest 4/4, hai lượt pytest 24/24, 11 lượt Playwright gồm ba lần xác nhận khôi phục và đổi phiên bản. Có cảnh báo deprecation của Authlib. [Quét mã nguồn và ba image](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/security.txt) qua cổng Trivy. Bằng chứng [demo](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/demo.txt) ghi nhận bốn hồ sơ mẫu, hai hồ sơ chờ duyệt. Tag `qa-vnpt-1932e2f` giữ nguyên bản ứng dụng đã chạy.
 - Lỗi đầu tiên ở bước chọn danh tính QA do mũi tên dạng ký tự tham gia vào tên truy cập của liên kết. Đã thay bằng viền CSS và kiểm thử lại. Đã kiểm tra chuyển góc bằng bàn phím, giảm chuyển động, click vào tòa nhà, chế độ toàn màn hình, đổi ánh sáng, WebGL mất ngữ cảnh, quay về Pixel, giữ hồ sơ đang mở và thay đổi kích thước màn hình.
 - Đường chuyển tiếp 127.0.0.1 cổng 8080 thuộc tiến trình SSH. Script chỉ chuyển tiếp sau khi đối chiếu image web với danh sách đã xác minh và kiểm tra cờ QA trên VM. Không chạy trình duyệt hay phép thử HTTP tại Windows. Bản thử sẵn sàng trong thời gian kết nối hoạt động.
 
-**Hiệu năng.** Chromium trên VNPT chạy giới hạn 2 CPU, 3 GiB RAM, viewport 1920 × 1080. Mỗi bài đo trong 60 giây với 12 hình đại diện, 600 lần cập nhật, di chuyển và thu phóng ở góc nhìn tầng làm việc. [Pixel](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-pixel.txt) đạt trung vị 59,88 FPS và trung bình 51,97 FPS. [3D Lite](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-three.txt) với SwiftShader đạt trung vị 9,54 FPS, trung bình 9,18 FPS và p95 174 ms mỗi khung. Dung lượng cảnh 1 827 043 byte. So với 5,26 FPS của bản trước, lần này đã gộp lưới, tính trước ánh sáng cho chế độ nhẹ và giảm bộ đệm phần mềm từ 960 × 540 xuống 730 × 410. Không thể quy toàn bộ mức tăng cho riêng việc gộp lưới. **Chưa đạt 30 FPS trên CPU.** Không có số đo trên GPU của máy người dùng. Phép đo không bao gồm chuyển cảnh toàn tòa nhà hoặc chế độ ban ngày đầy đủ.
+**Hiệu năng.** Chromium trên AI chạy giới hạn 2 CPU, 3 GiB RAM, viewport 1920 × 1080. Mỗi bài đo trong 60 giây với 12 hình đại diện, 600 lần cập nhật, di chuyển và thu phóng ở góc nhìn tầng làm việc. [Pixel](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-pixel.txt) đạt trung vị 59,88 FPS và trung bình 51,97 FPS. [3D Lite](../evidence/1932e2fd5f5453f0d4dcecca60dd257c6a839be4/benchmark-three.txt) với SwiftShader đạt trung vị 9,54 FPS, trung bình 9,18 FPS và p95 174 ms mỗi khung. Dung lượng cảnh 1 827 043 byte. So với 5,26 FPS của bản trước, lần này đã gộp lưới, tính trước ánh sáng cho chế độ nhẹ và giảm bộ đệm phần mềm từ 960 × 540 xuống 730 × 410. Không thể quy toàn bộ mức tăng cho riêng việc gộp lưới. **Chưa đạt 30 FPS trên CPU.** Không có số đo trên GPU của máy người dùng. Phép đo không bao gồm chuyển cảnh toàn tòa nhà hoặc chế độ ban ngày đầy đủ.
 
 Tải lại bằng chứng bằng `bash scripts/vnpt-remote evidence 1932e2fd5f5453f0d4dcecca60dd257c6a839be4`. Các kết quả chi tiết dưới đây thuộc đợt trước.
 
 ## Biên bản cũ · 867102c
 
-Bản ứng dụng `867102ce1edc845763a0c06693aebb4b657b20d7`. Đích QA là dự án Docker riêng trên VNPT Việt Nam. Staging vẫn bị chặn. Không có URL HTTPS đã xác minh và chưa có revision tốt để quay lui ở staging. Không mở cổng, không tạo tài nguyên AWS, không có dữ liệu ngân hàng hay gửi thư ra ngoài.
+Bản ứng dụng `867102ce1edc845763a0c06693aebb4b657b20d7`. Đích QA là dự án Docker riêng trên hạ tầng thử nghiệm. Staging vẫn bị chặn. Không có URL HTTPS đã xác minh và chưa có revision tốt để quay lui ở staging. Không mở cổng, không tạo tài nguyên AWS, không có dữ liệu ngân hàng hay gửi thư ra ngoài.
 
-[Ảnh đối chiếu và clip](visual-review.md) · [Biên bản chạy](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) · [Demo riêng](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/demo.txt) · [Cách vận hành](runbooks/vnpt.md) · [Hai cặp model](adr/001-models.md)
+[Ảnh đối chiếu và clip](visual-review.md) · [Biên bản chạy](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) · [Demo riêng](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/demo.txt) · [Cách vận hành](runbooks/legacy-staging.md) · [Hai cặp model](adr/001-models.md)
 
 ## Bản chạy và cách tái lập
 
 - Bản Git gửi đến VM có SHA-256 của gói tar là `65aedf7cdb79cde8e4fe9adbfcf766c7a3613f97ec0a9e72f1dd0f8d9944781b`. Các tài liệu nghiệm thu được cập nhật riêng sau khi có kết quả.
-- Từ thư mục Git sạch tại revision trên, gọi lần lượt `bash scripts/vnpt-remote preflight`, `sync`, `verify`, `demo`, `benchmark`, `evidence` với cùng tiền tố. Lệnh `verify` chạy `scripts/vm verify` dưới khóa trên máy đích. Trong bảng, V là `make vnpt-verify`. Mỗi lần chạy V có DB và đồng hồ độc lập. Thư mục bằng chứng không nằm trong Git.
+- Từ thư mục Git sạch tại revision trên, gọi lần lượt `bash scripts/vnpt-remote preflight`, `sync`, `verify`, `demo`, `benchmark`, `evidence` với cùng tiền tố. Lệnh `verify` chạy `scripts/vm verify` dưới khóa trên máy đích. Trong bảng, V là `make hk-verify`. Mỗi lần chạy V có DB và đồng hồ độc lập. Thư mục bằng chứng không nằm trong Git.
 - Tải lại riêng báo cáo và ảnh từ máy điều phối bằng `bash scripts/vnpt-remote evidence 867102ce1edc845763a0c06693aebb4b657b20d7`. Không khởi chạy trình duyệt, kiểm thử, tạo asset, Docker, giải khóa phiên bản hoặc biên dịch tại máy điều phối.
 - Bộ test dùng IdP OIDC biệt lập với mã dùng một lần, PKCE và chữ ký thử. Không có tài khoản QA trên proxy công khai. Quyền, phiên và người tạo từ dịch vụ phía máy chủ. Chỉ có gateway được cấu hình đọc khóa nhà cung cấp. Chế độ chạy thật của bài thử là rules, Templates only và PgArtifactStore dùng bytea.
 - Kiểm thử nghiệp vụ cố định giờ HKT ngày 15/12/2026. Thời gian chạy hạ tầng trên VM dùng UTC, chênh 7 giờ với Việt Nam.
@@ -2583,10 +2595,10 @@ P là Product Proposal, B là OOP Repo Blueprint, U là UI UX Spec. Mã PASS ch�
 | D · REUSE | U 5–8, 14, B 18 | Ba bộ dữ liệu, Case brief, quyền đề nghị, chạy thử, kích hoạt | [Builder](../frontend/src/app/pages/BuilderPage.tsx), [test](../tests/e2e/builder.spec.ts) | V | PASS · LN-1041 trả 409, LN-1044 trả 200. Ngày 9 bỏ qua, ngày 10 một việc kể cả khi lặp. [Offer](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/offer.png), [graph](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/trade-builder.png), [thử trên bản sao](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/builder-tested.png) |
 | E · RENDER | U 1–13, B 5 | 4 Pixel theme, 20 lần chuyển List và Pixel, 20 lần chuyển có 3D, mất WebGL, giảm chuyển động, bàn phím, mobile | [Office](../frontend/src/features/office), [tests](../tests/e2e) | V | PASS · [Ảnh](visual-review.md), [clip](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/office.webm). Build cơ bản không chứa plugin và không yêu cầu đường dẫn 3D. |
 | F · ASSETS | U 1, 4, 12, B 5 | 27 tệp, GLB hai mức, bốn rig, kiểm tra băm | [Blender](../assets/blender), [manifest](../assets/manifest.json), [Three](../frontend/src/plugins/office3d) | V | PASS · [Office](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/office.png) |
-| F · MODEL | P 9–11, B 14 | Ánh xạ mức tác vụ, schema và chặn output thừa trường | [Gateway](../backend/src/factory/adapters/gateway), [provider](../backend/tests/contract/test_models.py) | V | PASS với HTTP mô phỏng. SKIPPED live OpenAI do thiếu secret và phê duyệt kết nối. DeepSeek chỉ ở đề xuất. |
+| F · MODEL | P 9–11, B 14 | Ánh xạ mức tác vụ, schema và chặn output thừa trường | [Gateway](../backend/src/factory/adapters/gateway), [provider](../backend/tests/contract/test_models.py) | V | PASS với HTTP mô phỏng. SKIPPED live compatibility API do thiếu secret và phê duyệt kết nối. DeepSeek chỉ ở đề xuất. |
 | G · BACKUP | B 17–19 | Bản sao PostgreSQL mã hóa AES-256, restore vào DB riêng | [Backup](../scripts/backup-drill) | V | PASS · schema 0005_events, 2 effect, 4 approval, 18 artifact, 11 document trên tất cả bộ dữ liệu. [Kết quả](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
 | G · ROLLBACK | B 17–19 | Chuyển API, worker, web về 831b3aa rồi trở lại bản mới | [Drill](../scripts/drill), [runbook](runbooks/rollback.md) | V | PASS trên QA · Kiểm tra lại login, SSE và receipt qua reload ở cả hai phiên bản. [Log](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/results.txt) |
-| G · DEPLOY | B 17–19 | HTTPS, OIDC MFA, điều khiển route, backup và xác minh nguồn gốc | [Bộ phát hành](../infra/deploy/vnpt-vn/release) | `make vnpt-deploy` | BLOCKED · [Kiểm tra đầu vào](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/staging.txt). Chưa chuyển route, chưa chạy smoke HTTPS. |
+| G · DEPLOY | B 17–19 | HTTPS, OIDC MFA, điều khiển route, backup và xác minh nguồn gốc | [Bộ phát hành](../infra/deploy/hk/release) | `make hk-deploy` | BLOCKED · [Kiểm tra đầu vào](../evidence/867102ce1edc845763a0c06693aebb4b657b20d7/staging.txt). Chưa chuyển route, chưa chạy smoke HTTPS. |
 
 ## Kết quả kiểm tra phần mềm
 
@@ -2615,7 +2627,7 @@ Demo `afdemo867102ce1` chạy cùng image đã kiểm. [Đối chiếu container
 
 ## Đo hiệu năng
 
-VNPT Việt Nam, VM 6 vCPU Intel Xeon Ice Lake, RAM 15 GiB. Trình duyệt Headless Chrome 143.0.7499.4 trong container giới hạn 2 CPU và 3 GiB, viewport 1920 × 1080, DPR 1. Mỗi bài chạy 60 giây, 12 hình đại diện, 600 cập nhật hiển thị với pan, zoom và đổi bàn. Bộ đo renderer độc lập nhận cập nhật tổng hợp, không mở luồng SSE. Bài E2E riêng kiểm tra một kết nối đang chạy. FPS tính từ lần cập nhật khung hình ở phía JavaScript. Trên Pixel, thao tác camera dùng compositor để di chuyển canvas 640 × 405 và sprite đổi ở 5 FPS. Trên 3D Lite, SwiftShader chạy qua CPU với bộ đệm 960 × 540. Heap là ước lượng JavaScript cuối lần đo. Dung lượng đo từ tài nguyên tải lạnh của trang đo riêng, không bao gồm toàn bộ ứng dụng.
+hạ tầng thử nghiệm, VM 6 vCPU Intel Xeon Ice Lake, RAM 15 GiB. Trình duyệt Headless Chrome 143.0.7499.4 trong container giới hạn 2 CPU và 3 GiB, viewport 1920 × 1080, DPR 1. Mỗi bài chạy 60 giây, 12 hình đại diện, 600 cập nhật hiển thị với pan, zoom và đổi bàn. Bộ đo renderer độc lập nhận cập nhật tổng hợp, không mở luồng SSE. Bài E2E riêng kiểm tra một kết nối đang chạy. FPS tính từ lần cập nhật khung hình ở phía JavaScript. Trên Pixel, thao tác camera dùng compositor để di chuyển canvas 640 × 405 và sprite đổi ở 5 FPS. Trên 3D Lite, SwiftShader chạy qua CPU với bộ đệm 960 × 540. Heap là ước lượng JavaScript cuối lần đo. Dung lượng đo từ tài nguyên tải lạnh của trang đo riêng, không bao gồm toàn bộ ứng dụng.
 
 Bản trước tối ưu `2230383` đo [11,96 FPS Pixel](../evidence/2230383c627f0bee5c1db6260049b05120df64b9/benchmark-pixel.txt) và [1,28 FPS 3D](../evidence/2230383c627f0bee5c1db6260049b05120df64b9/benchmark-three.txt). Bản mới giảm số lần vẽ lại Pixel và dùng vật liệu đơn giản ở chế độ 3D Lite khi phát hiện renderer phần mềm.
 
@@ -2628,16 +2640,16 @@ Lệnh `bash scripts/vnpt-remote benchmark` hoàn tất hai bài đo trong 2,1 p
 
 ## Phạm vi còn mở
 
-- **BLOCKED** với staging. Thiếu origin, OIDC có MFA, route, deploy.env, backup và trust dành riêng cho dự án. Lệnh deploy dừng với mã 78 trước khi thay tuyến. [Điều kiện](runbooks/vnpt.md). Chưa có smoke HTTPS và chưa thể kiểm chứng controller hạ tầng thực, bản xuất OCI và chữ ký staging.
-- **SKIPPED** với gọi mô hình thật, nhận dạng ảnh ngoài và thoại. Chưa có key OpenAI gắn riêng vào gateway hay mạng ra được duyệt. Đề xuất production dùng hai model DeepSeek. Quy trình hiện tại tạo đồ thị từ các khối có kiểu, tra cứu trường đã xác minh và mẫu kiểm soát sẵn. Chưa đánh giá hỏi đáp ngoài phạm vi này.
-- **NOT RUN** với VNPT Object Storage, GPU phần cứng, thử tải kéo dài tìm rò bộ nhớ, phóng chữ 200%, chuỗi dài thêm 30%, kiểm tra toàn bộ WCAG, OIDC MFA của dự án và thử với 10 người mới. Chưa xác nhận chỉ tiêu 8/10 hoặc thời lượng của kịch bản 90 giây.
+- **BLOCKED** với staging. Thiếu origin, OIDC có MFA, route, deploy.env, backup và trust dành riêng cho dự án. Lệnh deploy dừng với mã 78 trước khi thay tuyến. [Điều kiện](runbooks/legacy-staging.md). Chưa có smoke HTTPS và chưa thể kiểm chứng controller hạ tầng thực, bản xuất OCI và chữ ký staging.
+- **SKIPPED** với gọi mô hình thật, nhận dạng ảnh ngoài và thoại. Chưa có key compatibility API gắn riêng vào gateway hay mạng ra được duyệt. Đề xuất production dùng hai model DeepSeek. Quy trình hiện tại tạo đồ thị từ các khối có kiểu, tra cứu trường đã xác minh và mẫu kiểm soát sẵn. Chưa đánh giá hỏi đáp ngoài phạm vi này.
+- **NOT RUN** với AI Object Storage, GPU phần cứng, thử tải kéo dài tìm rò bộ nhớ, phóng chữ 200%, chuỗi dài thêm 30%, kiểm tra toàn bộ WCAG, OIDC MFA của dự án và thử với 10 người mới. Chưa xác nhận chỉ tiêu 8/10 hoặc thời lượng của kịch bản 90 giây.
 - **NOT RUN** với việc dừng tiến trình thật ngay trước commit trong một bước đang xử lý. Đã kiểm tra fencing của lease cũ trong giao dịch PostgreSQL và dừng worker thật sau commit. Test nội dung không tin cậy dùng dữ liệu lạ ở lớp domain. Chưa thử một PDF bị chỉnh sửa trực tiếp để chèn lệnh.
 - Chưa dịch hết chuỗi hệ thống sang zh-Hant-HK. Mức chi tiết đồ họa và các sai khác với thiết kế được mô tả trong [đối chiếu UI](visual-review.md). Lịch chỉ có dữ liệu mô phỏng năm 2026.
 - **FAIL** với mục tiêu 30 FPS cho 3D trên SwiftShader. Cần đo trên GPU được cấp trước khi kết luận về tốc độ desktop thật. Ưu tiên Pixel hoặc List trên máy yếu.
 
 ## Phát hành và quay lui
 
-Sau khi hạ tầng staging có đủ điều kiện và các điểm chặn phát hành được xử lý, dùng `make vnpt-release` từ bản Git sạch. Lệnh gộp kiểm tra lại chính revision cần phát hành. Lệnh quay lui là `make vnpt-rollback RELEASE=<SHA-staging-đã-xác-minh>`. Không có SHA staging đủ điều kiện hiện nay. Revision `831b3aa1aa852e2fff31d2c7afaf9810eaa69800` chỉ là mốc của [diễn tập QA](runbooks/rollback.md). Không sử dụng revision QA để đổi route staging.
+Sau khi hạ tầng staging có đủ điều kiện và các điểm chặn phát hành được xử lý, dùng `make hk-release` từ bản Git sạch. Lệnh gộp kiểm tra lại chính revision cần phát hành. Lệnh quay lui là `make hk-rollback RELEASE=<SHA-staging-đã-xác-minh>`. Không có SHA staging đủ điều kiện hiện nay. Revision `831b3aa1aa852e2fff31d2c7afaf9810eaa69800` chỉ là mốc của [diễn tập QA](runbooks/rollback.md). Không sử dụng revision QA để đổi route staging.
 
 <a id="pip-factory-dag"></a>
 
@@ -2666,7 +2678,7 @@ Kiểm tra trong thư mục QA riêng trên `phuoc-web-vm`. Trình duyệt nạp
 - **Call Review** có 9 node, 11 cạnh. Trên 8 cuộc gọi tổng hợp, bốn nhánh tạo tóm tắt, cảm xúc, kiểm chứng và điểm huấn luyện. Từ chối mã bản ghi trùng nhưng lời thoại khác nhau. Điểm dựa trên bốn hành vi kiểm chứng được.
 - **Tự tạo skill** thành công sau một lượt sửa kế hoạch cho RSS. `Clean Feed` bỏ dấu #, chuyển chữ hoa, loại trùng và sắp xếp. Trên Canvas, một yêu cầu chỉnh sửa riêng tạo đề xuất hai phép xử lý sau RSS. Việc thêm skill mới cần xác nhận. Kiểm thử tự động kiểm tra dùng lại skill có cùng quy tắc, chặn lệnh ngoài tập được phép và ngăn ghi đè cùng tên.
 - **Hội thoại** giải thích đúng khác biệt giữa phản hồi tích cực và việc hẹn giờ gọi lại. Pip hỏi rõ nghĩa của “chậm” trước khi tạo agent. Đọc ảnh PNG được chấp nhận. Nếu bắt buộc chặn JPEG, Pip giải thích giới hạn của bộ chọn tệp và hỏi lại.
-- **Giới hạn** · Danh mục Neo4j chỉ cấp các trích đoạn chính sách, schema và quan hệ được phép. Truy xuất dùng đặc trưng token và trigram 256 chiều trên máy. VNPT là các skill mô phỏng. Apify đọc trang mẫu được phép và có thể trả bản lưu gần nhất. Không kiểm thử dữ liệu ngân hàng thật.
+- **Giới hạn** · Danh mục Neo4j chỉ cấp các trích đoạn chính sách, schema và quan hệ được phép. Truy xuất dùng đặc trưng token và trigram 256 chiều trên máy. AI là các skill mô phỏng. Apify đọc trang mẫu được phép và có thể trả bản lưu gần nhất. Không kiểm thử dữ liệu ngân hàng thật.
 
 ### Chi phí xử lý và khả năng tái lập
 
@@ -2700,7 +2712,7 @@ Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bì
 
 ## ATOMS · Supplier Status Tracker and the project overview · 26 December 2026
 
-On `phuoc-web-vm`, the API test image built from [10cc48d](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/10cc48dd23e45cee92d14b2d6cb6dddb7b78f1ea) passed all 37 [supplier contract tests](../backend/tests/contract/test_supplier.py). A separate check used the [synthetic records](../backend/src/factory/domain/supplier.py), local rules and an in-memory outbox with networking disabled. No live bank, mail or model service took part.
+On `phuoc-web-vm`, the API test image built from [10cc48d](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/10cc48dd23e45cee92d14b2d6cb6dddb7b78f1ea) passed all 37 [supplier contract tests](../backend/tests/contract/test_supplier.py). A separate check used the [synthetic records](../backend/src/factory/domain/supplier.py), local rules and an in-memory outbox with networking disabled. No live bank, mail or model service took part.
 
 | Check | Expected result | Passed |
 | --- | --- | ---: |
@@ -2723,6 +2735,7 @@ The verified cloud host ran 60 backend checks for Recorder, voice and publicatio
 
 The checked tree at `5dfa692` contained 1,270 tracked paths and no configured host or deployment IP matches. Both controls in a temporary positive test were detected. A nested QA checkout initially stopped the rollout before the build. Removing the nested Git metadata restored the clean checkout check. The retry passed, including the cloud smoke tests. Both HTTPS origins returned the expected Mirror and Recorder permissions. The English desktop and Vietnamese mobile landing pages passed keyboard focus and viewport checks. Production and the separate test site accepted the same image revision.
 
+
 ## 2026-12-28 · Guided tour for the first visit
 
 Someone arriving in Factory for the first time is led through five stops. Each stop lights the real control, dims the rest of the page and explains it in one or two sentences: Assistant, the message box, Proactive Suggestions, Run on a sample agent, and Agents. The lit control keeps working. The tour can be skipped at any stop, with the button or Escape, and reopened from **Settings → Replay the tour**. The browser remembers it as seen once it is skipped or finished.
@@ -2736,3 +2749,57 @@ Checked on `phuoc-web-vm` with the compiled pages from this branch in front of t
 The scenarios fail as expected when the shade lets clicks through, Escape reaches the page, Tab leaves the tour, or the 3D flight is ignored. The first run also caught a real fault: the card was hidden when it asked for focus, so keyboard users started outside the tour.
 
 Pressing the lit Run button was not exercised, because it would record a run in the shared demo account. The two Settings and motion scenarios tried in `workspace-nav.spec.ts` look for the older Query box and also fail on the live version without this change.
+
+## Hong Kong · No-Code Agent Studio · 2026-12-31
+
+The existing ATOMS deployment keeps the React Flow canvas, the five Factory departments, versioned skills and separate action approvals. The landing, three tour posters, model settings and [gallery](visual-review.md) use the Hong Kong identity. Earlier benchmarks retain their original measurements. [Provider configuration](model-providers.md) describes the new routes.
+
+Verified in the project QA directory on the designated host with synthetic data.
+
+| Check | Evidence |
+| --- | --- |
+| Frontend | TypeScript and ESLint passed. All 413 tests passed in 47 files. The Studio bundle built, including the 3D module. |
+| Backend | Ruff passed. The expanded container run passed 656 tests. 20 were skipped and one database routing check was reserved for staging. Qwen and DeepSeek tests used synthetic transports. |
+| Host separation | A combined test run exposed the private middleware on public requests. The entrypoints now create separate app instances. A regression test checks each boundary. |
+| Visual review | Chromium rendered the landing, 2D agent directory, AI tools and Supplier Status Tracker. The 3D tour frames were re-rendered with the original camera paths. The five-page PDF and editable platform diagram passed structural checks. |
+| Additional source-tree check | When the monorepo is mounted under the test image, test_dependencies rejects the existing Pydantic import in domain/requirements.py on both the previous main and the new tree. The standard image places the package at /app/src. |
+
+
+### One Hennessy and model routing · 2026-12-31
+
+On the verified Google Cloud host, Blender generated the [authoring scene](../assets/blender/OneHennessy.blend) and the split [tower model](../frontend/studio-public/district/hennessy.glb). Chromium rendered the [street entrance and tower](visual-review.md) in Studio. Proportions are visual estimates from reference photographs. The original interactive floors remain in place.
+
+| Check | Result |
+| --- | --- |
+| Studio | TypeScript, ESLint and all 413 tests in 47 files passed, including with the public recorder flag. The Node test environment has no browser origin. Studio now tests for it before enabling public capture. |
+| Backend | Ruff passed. The container run covered unit, contract and sovereign suites with the API contracts mounted. 661 passed, 20 skipped, one database routing case excluded for staging. |
+| AI transports | Ten tests across the two provider contract files passed with synthetic credentials and local transports. Checks include Kimi tool continuation, Qwen ASR, TTS, Live interruption and Query transcription. No billed calls or model quality claims. |
+| Deployment | The first Hong Kong revision c3b091f passed the existing main deployment pipeline. The new secret slots are optional. Follow [model setup](model-providers.md) to activate each provider and verify its entitlement. |
+
+### Studio browser verification · 2026-12-31
+
+Revision b8bfbec passed the main deployment pipeline and all 433 checks in the isolated sovereign suite, including the database-backed tests. Counts overlap with the earlier container suite. The public API reported empty Kimi, Qwen and DeepSeek slots. The installed compatibility route remained available.
+
+Chromium used a separate synthetic sandbox. Sign-in, three agent cards, keyboard access to the supplier workflow, Chat Live, Skills and AI models opened without page exceptions. The mobile check covered Vietnamese settings and agents at 390 px. The downloaded tower matched the source GLB by SHA-256.
+
+The [voice regression](../tests/e2e/qwen-live.spec.ts) passed on the host with a virtual microphone and intercepted model traffic. One final transcript reached Pip once and the browser played one synthesized test clip. No provider credentials were used. The public image now relies on the existing media policy in the site configuration.
+
+Visual inspection found two marks modeled as triangles in the Agents room. Both were replaced in the office mesh. Chromium rendered the [updated desk and wall](images/atoms-agents-3d.jpg) on the QA host, and 413 UI tests passed against the revised asset.
+
+### Square tower and Hong Kong Studio · 2026-12-31
+
+Blender 4.3.2 on the project VM generated the [tower and reception](visual-review.md) with a square shaft. The model width increased from 36.8 to 41.4 m. Both interactive floors use the same perimeter. The gallery stays attached to the shaft during arrival and lifts with Agents when Archive opens. The existing office furniture, agent slots, theme and interaction targets remain in place.
+
+The login camera pulls back for 1.95 s and enters Agents over 2.30 s of visible animation time. Direct navigation, reduced motion and the Archive transition retain their separate timing.
+
+- TypeScript and ESLint passed on the project VM. Vitest passed 414 tests in 47 files. The geometry regression reads the Blender export and compares the shaft, gallery and crown against the slab and glazing.
+- Chromium rendered a synthetic session in English at 1220 × 780 and Vietnamese at 390 × 844. The second framing pass kept the nearest corner visible. The browser received matching tower and office assets. No page exceptions were recorded.
+- The VM verified read access to the renamed GitHub repository using its existing deploy key. Caddy validated the Studio host configuration. The new HTTPS origin returned 200 for the landing page, login, Agents and model status. The CI status endpoint returned the approved state. Deployment hostnames stay in VM configuration.
+
+## 2026-12-31 · Mirror onboarding and the Factory tour on Hong Kong Studio
+
+The Hong Kong build keeps the Mirror welcome screen and its Back controls from #15, #20 and #21. The Factory tour follows the welcome screen when the visitor skips setup. Settings keeps the AI model panel and offers separate actions to reopen Mirror setup and replay the tour. The Run step uses a built-in agent with a ready version and no pending review. Without one, the tour skips that step. Keyboard navigation skips hidden file inputs.
+
+On the project VM, the candidate based on `d9d0f2d` passed the public Studio build, TypeScript, ESLint and all 447 Vitest checks. Seven [tour scenarios](../tests/e2e/factory-tour.spec.ts) and six [Mirror setup scenarios](../tests/e2e/mirror-setup.spec.ts) passed in Chromium. Coverage included English and Vietnamese, 320 and 390 px layouts, reduced motion, 3D arrival, Back, Escape, Shift+Tab and replay.
+
+The highlighted Run button produced a Canvas receipt and a visible result for Supplier Pulse in an expiring QA workspace using the bundled sample board. The deleted-demo case used a simulated workspace with a personal agent. The desktop module was simulated. These checks did not install the extension on a user device or call a paid feed.

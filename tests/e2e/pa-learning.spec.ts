@@ -288,7 +288,7 @@ test('real conversation, change the boundary then preserve it across a correctio
   await expect(page.getByRole('button',{name:'Tạo workflow'})).toHaveCount(1)
 })
 
-test.describe('real OpenAI speech from a synthetic microphone',()=>{
+test.describe('real Model API speech from a synthetic microphone',()=>{
   test('push to talk, inspect, edit and hear',async({page})=>{
     test.skip(!live)
     await open(page)
@@ -331,7 +331,7 @@ test.describe('real OpenAI speech from a synthetic microphone',()=>{
     const draft=embedded?await next(page,'interpret',()=>tap(page,'Phân tích bản ghi')):await send(page,request)
     expect(draft.suggestion.state).toBe('ready')
     expect(draft.preview.rows).toEqual([{code:'INC-001',acknowledged:17},{code:'INC-004',acknowledged:25}])
-    const message=await next(page,'speak',()=>tap(page,'Đọc bằng giọng AI · OpenAI'))
+    const message=await next(page,'speak',()=>tap(page,'Đọc bằng giọng AI · Model API'))
     expect(message.audio.startsWith('UklG')).toBe(true)
     await expect(page.getByRole('button',{name:'Dừng đọc'})).toBeVisible()
     console.log('TTS',message.model,message.audio.length)
@@ -371,7 +371,7 @@ test('dictation appends to the draft automatically and asks only on conflicting 
     await expect(box).toHaveValue('Pip,')
     await tap(page,'Ghi âm câu trả lời')
     await expect(recording.getByRole('timer')).toHaveText(/00:0[1-9] \/ 00:25/)
-    await expect(recording.getByText(/OpenAI/)).toBeVisible()
+    await expect(recording.getByText(/Model API/)).toBeVisible()
     expect(uploads).toBe(0)
     await tap(page,'Dừng ghi âm')
     await expect(box).toHaveValue('Pip, '+intro)

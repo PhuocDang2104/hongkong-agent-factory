@@ -1,4 +1,4 @@
-import { localIntent, type Intent } from './smartbotIntent'
+import { localIntent, type Intent } from './classifyIntent'
 import { lookup, type Bank } from './bank'
 import { agentGuide, type AgentView } from './agentGuide'
 
@@ -10,7 +10,7 @@ type Conversation = { id: number; turns: Turn[]; draft: string }
 export type PersonalChats = { language: Language; selected: number; history: Conversation[] }
 
 import { scoped } from './employee'
-export const personalChatKey = scoped('vnpt.personal-assistant.v1')
+export const personalChatKey = scoped('atoms.personal-assistant.v1')
 export const promptLimit = 2000
 
 export function emptyChats(language: Language): PersonalChats {
@@ -170,9 +170,9 @@ function respond(prompt: string, preferred: Language, turns: Turn[], intent?: In
     if (!Number.isFinite(value)) return say('Phép tính này không cho kết quả hữu hạn.', 'There is no finite result for this calculation.')
     return { language, text: String(Number(value.toPrecision(12))) }
   }
-  if (intent === 'vnpt')
-    return say('Mở Kỹ năng và công cụ → VNPT. Thêm SmartBot · Nhận tin, chọn Zalo rồi thêm SmartBot · Trả lời để xem trước tin nhắn. Bản demo không gửi tin thật.',
-      'Open Skills/Tools → VNPT for SmartVoice, SmartReader, vnSocial and SmartBot. Add SmartBot · Ingest, select Zalo and add SmartBot · Reply to preview a response. File recognition is off in the public demo.')
+  if (intent === 'ai')
+    return say('Mở Kỹ năng và công cụ → AI tools. Thêm Messaging · Nhận tin, chọn Zalo rồi thêm Messaging · Trả lời để xem trước tin nhắn. Bản demo không gửi tin thật.',
+      'Open Skills/Tools → AI tools for speech, OCR, social feeds and chat. Add Messaging · Ingest, select Zalo and add Messaging · Reply to preview a response. File recognition is off in the public demo.')
   if (intent === 'office')
     return say('Mở Kho lưu trữ để xem nhà máy 3D. Trong mục Agent, chọn 3D để xem các bàn làm việc. Nhấn logo ATOMS để về tòa nhà.',
       'Open Archive for the 3D factory. In Agents, choose 3D to see the desks. Select the ATOMS logo to return to the building.')

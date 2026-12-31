@@ -1,4 +1,4 @@
-# Only invoked under the verified VNPT lock via scripts/vm.
+# Only invoked under the verified AI lock via scripts/vm.
 set -euo pipefail
 umask 077
 export STUDIO_API="atomix-api:$rev" STUDIO_WEB="atomix-web:$rev"

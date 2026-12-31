@@ -6,7 +6,7 @@ from factory.acb import records
 from .sheets import OPERATORS, ensure
 from .workflow import digest
 
-EDITION = "ACB-20261222-v1"
+EDITION = "ACB-20261222-v2"
 TABLES = {
     "incidents": "code service impact acknowledged",
     "services": "code title owner tier recovery lag platform",

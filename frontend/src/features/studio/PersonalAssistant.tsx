@@ -3,7 +3,7 @@ import { privateWorkspace, enterpriseEnabled, recorderEnabled } from './deployme
 import { EvidenceLookup } from './EnterpriseDetails'
 import { useLanguage } from './language'
 import { dismissDialog } from './factoryMotion'
-import { smartbotIntent } from './smartbotIntent'
+import { classifyIntent } from './classifyIntent'
 import {
   ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, Globe, History, ListChecks,
   Mail, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
@@ -89,9 +89,9 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   useEffect(() => {
     if (!privateWorkspace && !import.meta.env.DEV) return
     const probe = new AbortController()
-    fetch('/api/vnpt/capabilities', { mode: 'same-origin', cache: 'no-store', signal: probe.signal, redirect: 'error' })
+    fetch('/api/ai/capabilities', { mode: 'same-origin', cache: 'no-store', signal: probe.signal, redirect: 'error' })
       .then(async r => r.ok ? r.json() : null)
-      .then(value => { if (!probe.signal.aborted) enable(value?.smartbot === true) })
+      .then(value => { if (!probe.signal.aborted) enable(value?.intent === true) })
       .catch(() => {})
     return () => { probe.abort(); request.current?.abort() }
   }, [])
@@ -133,7 +133,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       const controller = new AbortController()
       request.current = controller
       wait(true)
-      intent = await smartbotIntent(text.trim(), AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]))
+      intent = await classifyIntent(text.trim(), AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]))
       if (controller.signal.aborted) return
       request.current = null
       wait(false)
@@ -161,7 +161,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         else close()
       }}>
       <div className="pa-top">
-        <img src="/vnpt-ai.svg" alt="VNPT AI" />
+        <img src="/ai-tools.svg" alt="AI tools" />
         <strong>{title}</strong>
         <button className="pa-language" disabled={pending} lang={vi ? 'en' : 'vi'}
           aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
@@ -224,7 +224,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
           <div className="pa-turn" key={index}>
             <p>{prompt}</p>
             <div lang={reply.language}>
-              <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" />
+              <img src="/ai-tools.svg#symbol" alt="AI tools" />
               {teachingTask(prompt) ? <>
                 <p>{t('Mở Skill Recorder để kiểm tra yêu cầu này hoặc làm mẫu bằng video. Mình sẽ tra graph và hỏi lại nếu có bước chưa rõ.',
                   'Open Skill Recorder to review this request or show me a video. I’ll check the graph and ask about unclear steps.')}</p>
@@ -240,7 +240,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       <form className="pa-composer" onSubmit={event => { event.preventDefault(); send(draft) }}>
         {available && <label className="pa-classifier">
           <input type="checkbox" disabled={pending} checked={classify} onChange={e => optIn(e.target.checked)} />
-          {t('Cho phép SmartBot xác định nội dung bạn muốn hỏi', 'Share each new question with SmartBot for intent classification')}
+          {t('Cho phép Messaging xác định nội dung bạn muốn hỏi', 'Share each new question with Messaging for intent classification')}
         </label>}
         {!!last && !last.waiting && !draft && (
           <div className="pa-follow">
@@ -267,7 +267,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
         <small role="status">
           {pending ? t('Đang phân tích câu hỏi…', 'Classifying intent…') : temporary
             ? t('Trình duyệt không thể lưu nội dung. Nếu tải lại trang, bạn sẽ mất cuộc trò chuyện này.', 'Storage unavailable. Reloading this page will clear unsaved chats.')
-            : classify ? t('SmartBot chỉ phân loại ý định · Dữ liệu mẫu', 'SmartBot classifies intent only · Sample data')
+            : classify ? t('Messaging chỉ phân loại ý định · Dữ liệu mẫu', 'Messaging classifies intent only · Sample data')
             : bank ? 'ACB · ' + bank.profile[0].asOf + ' · ' + t('Tra cứu trên máy', 'On-device lookup')
             : t('Demo trên trình duyệt · Chỉ dùng dữ liệu mẫu', 'On-device demo · Use sample data only')}
         </small>

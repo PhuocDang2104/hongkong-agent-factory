@@ -1,4 +1,4 @@
-name: Release VNPT staging
+name: Release ATOMS staging
 on:
   workflow_dispatch:
 permissions:
@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: make vnpt-release
+      - run: make hk-release

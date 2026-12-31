@@ -160,17 +160,17 @@ flowchart LR
     X["Apify · X"] --> M["Gộp và loại trùng<br/>theo đường dẫn"]
     FB["Apify · Facebook"] --> M
     LI["Apify · LinkedIn"] --> M
-    M --> B["VNPT Summary"]
-    M --> T["VNPT Sentiment"]
+    M --> B["AI Summary"]
+    M --> T["AI Sentiment"]
     M --> V["Xác minh nguồn"]
     B & T & V --> R["Ghép theo bài đăng<br/>Xếp hạng nhà cung cấp"]
     R --> O[/"Sheet · nguồn và điểm"/]
   end
   subgraph C["Call Review"]
     direction LR
-    I[("Kho bản ghi cá nhân")] --> ST["VNPT SmartVoice<br/>Loại trùng theo mã"]
-    ST --> CB["VNPT Summary"]
-    ST --> CT["VNPT Sentiment"]
+    I[("Kho bản ghi cá nhân")] --> ST["AI Speech<br/>Loại trùng theo mã"]
+    ST --> CB["AI Summary"]
+    ST --> CT["AI Sentiment"]
     ST --> CV["Xác minh bản ghi"]
     ST --> G["Chấm 4 tiêu chí"]
     CB & CT & CV & G --> CR["Ghép theo mã cuộc gọi<br/>Kiểm tra lại điểm"]
@@ -194,6 +194,6 @@ flowchart LR
   style H fill:#fff5cd,stroke:#ce8f04
 ```
 
-Bản demo sử dụng nguồn tổng hợp. Apify đọc trang huấn luyện và các skill VNPT chạy ở chế độ mô phỏng. Thử nói với Pip “Tạo một agent đọc RSS mẫu. Tạo skill Clean Feed để bỏ dấu #, viết hoa, loại trùng rồi sắp xếp A–Z. Đợi tôi duyệt trước khi hiển thị.”
+Bản demo sử dụng nguồn tổng hợp. Apify đọc trang huấn luyện và các skill AI chạy ở chế độ mô phỏng. Thử nói với Pip “Tạo một agent đọc RSS mẫu. Tạo skill Clean Feed để bỏ dấu #, viết hoa, loại trùng rồi sắp xếp A–Z. Đợi tôi duyệt trước khi hiển thị.”
 
 [Mã sơ đồ tổng](diagrams/pip-orchestration.mjs) · [Mã sơ đồ nhà máy](diagrams/pip-factory.mjs) · [Truy xuất](../backend/src/factory/application/services/factory_context.py) · [Trình biên dịch](../backend/src/factory/application/services/studio_dag.py) · [Hai đồ thị thực tế](../frontend/src/features/studio/procurementGraphs.ts) · [Nghiệm thu cloud](acceptance.md#pip-factory-dag)

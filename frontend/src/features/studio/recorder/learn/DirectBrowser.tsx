@@ -47,8 +47,8 @@ function Review({task,link,id}:{task:DirectTask;link:BrowserLink;id:string}){
         {fields.map((f,i)=><div key={i}>{[...f.row,f.label].join(' · ')} <b>{f.current||'∅'}</b>
           {f.options.length?' ('+f.options.join(', ')+')':''}</div>)}
       </details>
-      <small>{t('Chỉ dùng dữ liệu mẫu. Yêu cầu, nội dung đã chọn và các ô trên sẽ được gửi tới OpenAI. Bước này chưa ghi dữ liệu.',
-        'Synthetic data only. OpenAI receives the task, selected excerpts and listed fields. No edits are applied yet.')}</small>
+      <small>{t('Chỉ dùng dữ liệu mẫu. Yêu cầu, nội dung đã chọn và các ô trên sẽ được gửi tới nhà cung cấp AI. Bước này chưa ghi dữ liệu.',
+        'Synthetic data only. The model provider receives the task, selected excerpts and listed fields. No edits are applied yet.')}</small>
       {error&&<p role="alert">{error==='ambiguous'?t('Chưa xác định được một dòng hoặc giá trị duy nhất. Thu hẹp nội dung nguồn hoặc bổ sung mã dòng.',
         'Ambiguous row or value. Narrow the source or include a unique row key.'):
         error==='unchanged'?t('Các ô đã khớp.','Fields already match.'):

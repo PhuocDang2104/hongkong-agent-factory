@@ -69,7 +69,7 @@ def run():
         with client.open(req, timeout=35) as res:
             return json.load(res)
 
-    post("login", {"username": account, "password": "vnpt-demo"})
+    post("login", {"username": account, "password": "atoms-demo"})
     for i, line in enumerate(CASES, 1):
         group, prompt = line.split("|")
         started = time.monotonic()

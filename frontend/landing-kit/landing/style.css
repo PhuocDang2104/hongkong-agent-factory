@@ -39,7 +39,7 @@ header>*{height:var(--nav);pointer-events:auto}
 .brand-mark{filter:invert(1);width:calc(var(--nav) * .66);height:auto;transition:transform .55s cubic-bezier(.3,0,.1,1)}
 .brand:hover .brand-mark{transform:rotate(90deg)}
 .brand-divider{width:1px;height:54%;background:currentColor;opacity:.2}
-.brand-vnpt{width:calc(var(--nav) * 1.94);height:auto}
+.brand-hk{width:calc(var(--nav) * 1.94);height:auto}
 #menu-toggle{gap:.68em;padding:0 1.14em}
 .bars{width:.95em;height:6px;position:relative;display:block}
 .bars:before,.bars:after{content:'';width:100%;border-top:1px solid currentColor;position:absolute;top:0;left:0;transition:transform .35s}

@@ -278,7 +278,7 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
           const block = labels[step.id]
           result.nodes.push({
             id:stepId(step.id), kind:step.input ? 'Skill' : 'Source', label:block.title,
-            description:(block.skill ? 'VNPT ' + block.skill + ' · ' : '') + block.detail,
+            description:(block.skill ? 'AI ' + block.skill + ' · ' : '') + block.detail,
           })
           if (!step.input) result.edges.push({source:id, target:stepId(step.id), type:'REQUIRES'})
         }

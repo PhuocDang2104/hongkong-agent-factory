@@ -3,6 +3,7 @@ import json
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from factory.application.services.router import MODELS
+from .model_api import DEEPSEEK, qwen_base
 
 
 class Intent(BaseModel):
@@ -33,45 +34,25 @@ class Provider:
             "Use null for unknown fields. bulk means any mass action. brief requests a case summary. "
             'Example: {"dataset":null,"days":null,"brief":false,"bulk":false}'
         )
-        if self.profile == "openai":
-            url = "https://api.openai.com/v1/responses"
-            payload = {
-                "model": model,
-                "instructions": instruction,
-                "input": text,
-                "store": False,
-                "max_output_tokens": 850,
-                "text": {
-                    "format": {"type": "json_schema", "name": "intent", "schema": schema, "strict": True}
-                },
-            }
+        url = DEEPSEEK if self.profile == "deepseek" else qwen_base() + "/chat/completions"
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": instruction + json.dumps(schema)},
+                {"role": "user", "content": text},
+            ],
+            "response_format": {"type": "json_object"},
+            "max_tokens": 850,
+        }
+        if self.profile == "deepseek":
+            payload["thinking"] = {"type": "disabled"}
         else:
-            url = "https://api.deepseek.com/chat/completions"
-            payload = {
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": instruction + json.dumps(schema)},
-                    {"role": "user", "content": text},
-                ],
-                "response_format": {"type": "json_object"},
-                "max_tokens": 850,
-                "thinking": {"type": "disabled"},
-            }
+            payload["enable_thinking"] = False
         async with httpx.AsyncClient(
             timeout=7, trust_env=False, transport=self.transport or httpx.AsyncHTTPTransport(retries=1)
         ) as client:
             response = await client.post(url, headers={"Authorization": "Bearer " + self.key}, json=payload)
             response.raise_for_status()
         data = response.json()
-        if self.profile == "openai":
-            if data["status"] != "completed":
-                raise ValueError("incomplete")
-            raw = next(
-                p["text"]
-                for m in data["output"]
-                for p in m.get("content", [])
-                if p["type"] == "output_text"
-            )
-        else:
-            raw = data["choices"][0]["message"]["content"]
+        raw = data["choices"][0]["message"]["content"]
         return Intent.model_validate_json(raw), int(data["usage"]["total_tokens"])
