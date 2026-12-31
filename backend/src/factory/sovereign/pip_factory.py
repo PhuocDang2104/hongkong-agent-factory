@@ -11,6 +11,8 @@ from factory.domain.automation import Device
 from factory.domain.links import hide
 
 from factory.application.services.factory_context import effort, protect, retrieve
+from factory.application.services.skill_registry import graph_effects
+from factory.domain.intent import manifests
 from factory.application.services.studio_dag import compile_plan, library_index
 from factory.application.services.teaching import Unavailable
 
@@ -85,12 +87,15 @@ def make_pip(advisor, factory, conversation, automation=None):
         # Keep the matching rules local. Only skill names and operation vocabulary reach the planner.
         library = {key: [row["op"] for row in value["steps"]]
                    for key, value in state["knowledge"]["library"].items()}
-        return {"brief": hide(request["brief"]), "language": request["language"]} | state["capabilities"] | {
+        return {"brief": hide(request["brief"]), "language": request["language"],
+                "intent": request.get("intent", {}),
+                "effects": manifests(state["knowledge"]["available_skills"])} | state["capabilities"] | {
             "knowledge": state["knowledge"] | {"library": library}, "reasoning": state["reasoning"]}
 
     def execution_context(state, ctx):
         request = state["request"]
         return {"goal": hide(request["brief"]), "effect": request["effect"], "language": request["language"],
+                "intent": request.get("intent", {}),
                 "registry": automation.catalog(ctx["session"], ctx["catalog"], ctx["device"])}
 
     def plan(state, runtime: Runtime[ChatContext]):
@@ -140,7 +145,10 @@ def make_pip(advisor, factory, conversation, automation=None):
             # The critic already reviewed this exact candidate and brief. We just recompiled
             # it against the current registry. Assembly and sandbox checks still follow.
             return {"compiled": compiled, "verdict": "pass"}
-        review = require_response(advisor.project(view(state) | {"candidate": candidate}, review=True,
+        candidate_view = view(state) | {"candidate": candidate}
+        if compiled.get("graph"):
+            candidate_view["realized"] = graph_effects(compiled["graph"])
+        review = require_response(advisor.project(candidate_view, review=True,
                                                   deadline=state["deadline"]))
         if review["verdict"] == "clarify" and review["question"].strip():
             return {"result": {"clarify": protect(review["question"][:800])}, "verdict": "clarify"}
@@ -213,9 +221,10 @@ def make_pip(advisor, factory, conversation, automation=None):
         ctx = runtime.context
         body = ctx["body"]
 
-        def check_alternative(brief, catalog, effect=""):
+        def check_alternative(brief, catalog, effect="", *, decisions=None):
             request = dict(brief=brief, language=body.locale, input_reports=body.input_reports,
-                           recipes=ctx.get("request_recipes", []), effect=effect)
+                           recipes=ctx.get("request_recipes", []), effect=effect,
+                           intent={"decisions": decisions or {}})
             probe = dict(session=ctx["session"], extensions=ctx.get("extensions"), catalog=catalog,
                          check_only=True, device=body.device)
             try:

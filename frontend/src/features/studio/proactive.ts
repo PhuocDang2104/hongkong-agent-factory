@@ -1,8 +1,9 @@
-import { compileEdits, trackerKey, type Canvas, type Edit } from './canvasEdits'
+import { compileEdits, type Canvas, type Edit } from './canvasEdits'
 import { inputKinds } from './inputReport'
-import { adjacentReviews, checkGraph } from './pipeline'
-import { hasReview, validPath } from './supplier/flow'
-import type { Tracker } from './supplier/types'
+import { checkGraph } from './pipeline'
+import { isProcessor, validPath } from './supplier/flow'
+import { effects, sameEffect, transitions, type Intent } from './intent'
+import type { NodeId, Tracker } from './supplier/types'
 
 // The observer may decline. Validation can withhold a proposal, never invent one.
 export function reviewable(canvas:Canvas,phase?:Tracker['phase']){
@@ -16,40 +17,45 @@ export function reviewable(canvas:Canvas,phase?:Tracker['phase']){
   }catch{return false}
 }
 
-// Positions, editable text, rows and recipes are not part of an observation.
+// Only operator names may contribute to this key. Positions and rule literals never do.
 export function reviewKey(canvas:Canvas){
   if(canvas.config)return JSON.stringify({...canvas.config,owner:undefined})
   return JSON.stringify([
-    canvas.graph.nodes.map(n=>[n.id,n.data.skill,n.data.label]),
+    canvas.graph.nodes.map(n=>[n.id,n.data.skill,n.data.label,n.data.recipe?.steps.map(s=>s.op)]),
     canvas.graph.edges.map(e=>[e.source,e.target]),
   ])
 }
 
-// Do not offer to put back a checkpoint or transform the user just removed.
-function wasPresent(before:Canvas,edit:Edit){
-  if(before.config){
-    const id=trackerKey(edit.target)
-    return edit.op==='add_review'?id&&hasReview(before.config,id):before.config.tools?.includes('dedupe')
-  }
-  const {graph}=before
-  if(edit.op==='add_step')return graph.nodes.some(n=>n.data.skill==='unique')
-  const task=graph.nodes.find(n=>n.id===edit.target)
-  return task&&adjacentReviews(graph,task).length>0
-}
-
 export function recommend(canvas:Canvas,vi:boolean,phase?:Tracker['phase'],
-  proposal?:{edits?:Edit[];reason?:string},previous?:Canvas){
+  proposal?:{edits?:Edit[];clarification?:Edit;reason?:string},previous?:Canvas,intent?:Intent){
   const reason=proposal?.reason?.trim()
-  if(!reason||reason.length>240||proposal?.edits?.length!==1||!reviewable(canvas,phase))return
-  const [edit]=proposal.edits
-  if(edit.after||edit.recipe)return
+  if(!reason||reason.length>240||!reviewable(canvas,phase))return
+  const edits=proposal?.clarification?[proposal.clarification]:proposal?.edits
+  if(edits?.length!==1||proposal?.clarification&&proposal.edits)return
+  const [edit]=edits
+  if(edit.recipe)return
   if(edit.op==='add_review'){
-    if(canvas.graph&&!canvas.graph.nodes.some(n=>n.id===edit.target))return
+    if(edit.after||canvas.graph&&!canvas.graph.nodes.some(n=>n.id===edit.target))return
   }else if(edit.op==='add_step'){
-    if(edit.target!==(canvas.config?'dedupe':'unique'))return
-    if(canvas.graph?.nodes.some(n=>n.data.skill==='unique'||n.data.skill==='tableReport'))return
+    if(canvas.config){
+      if(edit.after||!isProcessor(edit.target as NodeId))return
+    }else{
+      if(!['unique','extract','parse'].includes(edit.target))return
+      if(canvas.graph.nodes.some(n=>n.data.skill==='tableReport'||n.data.text?.startsWith('@')))return
+      if(edit.after&&!canvas.graph.edges.some(e=>e.source===edit.after&&
+        canvas.graph.nodes.some(n=>n.id===e.target&&n.data.skill==='output')))return
+    }
   }else return
-  if(previous&&wasPresent(previous,edit))return
-  try{return {change:compileEdits(canvas,[edit],vi),reason}}
+  try{
+    const change=compileEdits(canvas,[edit],vi)
+    const {added,removed}=transitions(effects(canvas),effects(change.after))
+    if(added.length!==1||removed.length||!reviewable(change.after,phase))return
+    const effect=added[0]
+    const status=intent?.choices?.find(c=>sameEffect(c,effect))?.status
+    if(status==='waived'||intent?.dismissed?.some(c=>sameEffect(c,effect)))return
+    const ask=status==='uncertain'
+    if(ask!==!!proposal?.clarification||(!ask&&previous&&effects(previous).some(e=>sameEffect(e,effect))))return
+    return {change,reason,effect,ask}
+  }
   catch{return}
 }

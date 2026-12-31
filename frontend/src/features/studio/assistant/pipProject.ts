@@ -11,6 +11,7 @@ import { validRecipe, type Recipe } from '../recipes'
 import type { PipRequest } from './queryProject'
 
 type BuiltProject = {
+  intent?:Revision['intent']
   factory: NonNullable<Revision['factory']>
   spec: Definition
   skills: Choice[]
@@ -70,7 +71,7 @@ export async function buildPipProject(project:PipRequest, vi:boolean, signal:Abo
   else if(!factory.table) packageTool(spec,project.id,1)
   const time=Date.now()/1000
   const revision:Revision={
-    spec,request:project.brief,started,factory,
+    spec,request:project.brief,started,factory,intent:result.intent,
     checkpoints:[...checkpoints.map(offset=>Math.min(time,started+offset)),time],
   }
   const session:Session={
@@ -92,7 +93,7 @@ export function projectAnswer(session:Session, ...args:Parameters<AccountStore['
     const current=session.versions.at(-1)
     if(!partner||!current||current.factory?.table)return
     return request<Awaited<ReturnType<AccountStore['assist']>>>('learn/project/chat',{
-      mode,goal:maskLocal(current.request),title:maskLocal(current.spec.title),
+      mode,goal:maskLocal(current.request),title:maskLocal(current.spec.title),intent:current.intent,
       fields:current.spec.fields.map(f=>maskLocal(f.name)),prompt,lang,canvas,proactive:true,
     },partner.signal)
   }
@@ -101,7 +102,8 @@ export function projectAnswer(session:Session, ...args:Parameters<AccountStore['
   if(!canvas||!revision)return
   // Keep prior turns with Pip, outside the shared account's mutation log.
   return request<Awaited<ReturnType<AccountStore['assist']>>>('learn/project/chat',{
-    goal:revision.request,table:revision.factory?.table,title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
+    mode,goal:revision.request,table:revision.factory?.table,title:revision.spec.title,fields:revision.spec.fields.map(f=>f.name),
+    intent:revision.intent,
     ...pipMemory(session.id,session.messages),
     prompt,lang,canvas,proactive:!!partner,focus:partner?.focus,
   },partner?.signal)

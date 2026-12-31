@@ -7,10 +7,12 @@ import httpx
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
 from .model_api import send
 from factory.application.services.factory_context import effort
-from factory.application.services.workflow_assistant import mask, review_boundaries
+from factory.application.services.workflow_assistant import mask
+from factory.domain.intent import disposition, effect_for, opportunities
+from factory.domain.requirements import FIELDS
 from factory.application.telemetry import tool_call
 from factory.sovereign.model_config import ROUTES
-from .discovery import RULE, STRING, discover, many, plan_project, tool
+from .discovery import RULE, STRING, choice, discover, many, plan_project, tool
 from factory.application.services.studio_dag import validate_recipe
 
 INSTRUCTIONS = """You are Pip, the ATOMS assistant continuing the same conversation beside the user's canvas.
@@ -51,6 +53,20 @@ or approval edits. Do not use this to change typed ranking evidence or upload re
 Only propose an edit when asked. A question or example does not authorize a change."""
 
 COLLABORATE = """
+The original brief is historical. workflow.intent.decisions holds the agreed requirements.
+workflow.intent.choices records later decisions per capability and boundary. Explicit required or
+waived choices supersede the original brief at that boundary. An uncertain removal needs clarification,
+not automatic restoration. A dismissed suggestion is not a waiver. Answer using realized.at for actual
+properties and intent for desired properties. The current user's explicit request can revise a decision.
+Do not claim that a new decision is saved before the user applies it. No change can override a mandatory
+safety or permission check.
+If the user explicitly changes a standing requirement without asking you to edit the graph, call
+propose_requirement. Quote only the new requirement from latest_question in the user's exact words.
+Use required or waived with the affected skill and its exact boundary ID from intent.choices
+(hitl uses the output ID for final review, other transforms use an empty anchor). For a general
+requirement use replace and empty skill and anchor. Never infer a waiver from a question, a hypothetical
+or a deletion alone. If they explicitly request a graph edit, use the normal edit tools instead.
+For a confirmed change, a revised decision supersedes older text in the same field.
 The user is collaborating on the open draft by voice or text. Keep speech concise in Vietnamese or English.
 Resolve 'this one', 'here', 'cái này', 'ở đây' against proactive.focus when present. An explicitly named step
 always takes precedence. For a correction like 'actually, Send instead', use the newest intent, inspect the
@@ -79,15 +95,18 @@ before passing them on. It covers both the preceding task and any directly conne
 Output simply displays the result. Reviewing a document is not a requirement for human sign-off.
 On Tracker account for built-in manual actions and required_reviews before considering another gate.
 
-Reply with only SKIP if the goal is met, unclear or unsupported, the change is cosmetic, the user
-declined or removed a similar step, or your idea would be generic best practice. Never invent a
-policy. If the goal explicitly requires something missing, offer the one most useful correction:
-- add_review targets an existing task ID after which a person must review, or the output ID for
-  review immediately before final display. For an upload report only the table can be reviewed.
-- add_step with target unique (dedupe on Tracker) only when the requested duplicate semantics match
-  the available operation. Never change row counts on an extraction report or a typed ranking.
-Use after="" and a single propose_canvas_edits call. Include evidence copied verbatim from the
-relevant clause of workflow.goal and a short plain-language reason in ui_language explaining the
+Use the latest requirement for each field. A revised intent.decision replaces the corresponding
+clause of the original goal. Later intent.choices take precedence at
+their own boundary. A waiver cancels the old requirement there. Do not repeat dismissed offers.
+realized.at lists properties actually preserved at each node. A property upstream alone is insufficient.
+Only choose an op and target from workflow.opportunities. These are feasible, NOT necessarily useful.
+Use transforms to check the exact operation semantics. Never assume a required action from a title.
+If a decision is "ask", an observed removal leaves the requirement uncertain. Only for a material
+conflict with explicit evidence, identify that one gap with the tool so the UI can ask the user.
+Never assume a change of policy from a missing node. Never act on unverified or ambiguous requirements.
+Reply with only SKIP if the outcome is met, unclear or unsupported or this is just generic advice.
+Use after="" and a single propose_canvas_edits call. Include evidence copied verbatim from a
+relevant clause of workflow.goal or a confirmed decision detail and a short reason in ui_language explaining the
 consequence of that gap. No commands, URLs, personal data or claims that the change already happened."""
 
 EDIT_OPS = ["add_review", "remove_review", "add_step", "remove_step", "move_step", "limit", "repair"]
@@ -96,6 +115,41 @@ SUGGEST_OPS = ["add_review", "add_step"]
 TOOL_NAME = "propose_canvas_edits"
 TRANSFORM = tool("propose_text_skill", "Propose a reusable transformation after one visible step ID.",
                  name_for_skill=STRING, after=STRING, rules=many(RULE))
+REQUIREMENT = tool("propose_requirement", "Propose a change of intent only, subject to explicit confirmation.",
+                   field=choice(list(FIELDS)), detail=STRING, status=choice(["required", "waived", "replace"]),
+                   skill=STRING, anchor=STRING)
+
+
+def requirement_proposal(output, context):
+    if len(output) != 1 or output[0].get("type") != "function_call" or output[0].get("name") != REQUIREMENT["name"]:
+        return None
+    workflow = context["workflow"]
+
+    def validate(args):
+        if set(args) != {"field", "detail", "status", "skill", "anchor"} or args["field"] not in FIELDS:
+            return None
+        detail = args["detail"].strip()
+        if (not 3 <= len(detail) <= 420 or detail not in context["latest_question"] or mask(detail) != detail
+                or any(k in detail for k in ("<", ">", "://", "\n"))):
+            return None
+        effect = {"skill": args["skill"], "anchor": args["anchor"]}
+        if args["status"] == "replace":
+            if effect != {"skill": "", "anchor": ""}:
+                return None
+        else:
+            if args["status"] not in {"required", "waived"}:
+                return None
+            canvas = workflow["visible_canvas"]
+            tracker = workflow.get("required_reviews", []) if "edit_targets" in workflow else None
+            known = [effect_for(canvas, edit) for edit in opportunities(canvas, tracker)]
+            known += [{"skill": "hitl", "anchor": key} for key in workflow.get("required_reviews", [])]
+            known += [{"skill": op, "anchor": ""} for op in workflow["realized"].get("operations", [])]
+            known += [{k: entry[k] for k in effect} for entry in workflow["intent"]["choices"]]
+            if effect not in known:
+                return None
+        return {**args, "detail": detail}
+
+    return tool_call(REQUIREMENT["name"], output[0], validate, structured=True)
 
 
 def transform_proposal(output, workflow):
@@ -173,19 +227,14 @@ def _edits(edits, workflow, suggest):
         if suggest:
             if not workflow or not ids or op not in SUGGEST_OPS or after:
                 return None
-            kinds = {n["id"]: n.get("skill") for n in canvas["steps"]}
             tracker = "edit_targets" in workflow
-            if not tracker and (not all(kinds.values()) or "tableStep" in kinds.values()):
+            possible = opportunities(canvas, workflow.get("required_reviews", []) if tracker else None)
+            candidate = next((e for e in possible if e["op"] == op and e["target"] == target), None)
+            if not candidate or disposition(workflow.get("intent", {}), effect_for(canvas, candidate)) in {
+                    "dismissed", "waived"}:
                 return None
-            if op == "add_review" and (target not in ids or target in workflow.get("required_reviews", [])
-                                       or target in review_boundaries(canvas) or kinds[target] in {"model", "hitl"}):
-                return None
-            if "tableReport" in kinds.values() and (op != "add_review" or "hitl" in kinds.values()
-                                                    or kinds[target] not in {"tableReport", "output"}):
-                return None
-            unique = "dedupe" if tracker else "unique"
-            if op == "add_step" and (target != unique or target in ids or unique in kinds.values()):
-                return None
+            # Placement comes from the simulation, never the model.
+            return [candidate]
         if op in CURSOR_OPS:
             if target not in ids:
                 return None
@@ -272,12 +321,20 @@ def reviewed_offer(output, workflow, model):
             return None
         reason = args["reason"].strip()
         evidence = args["evidence"].strip()
-        if (not 3 <= len(evidence) <= 300 or evidence not in workflow.get("goal", "")
+        intent = workflow.get("intent", {})
+        sources = [workflow.get("goal", ""), *(d["detail"] for d in intent.get("decisions", {}).values()
+                                                if d["status"] == "user")]
+        if (not 3 <= len(evidence) <= 300 or not any(evidence in source for source in sources)
                 or not 5 <= len(reason) <= 240 or mask(reason) != reason
                 or any(marker in reason for marker in ("<", ">", "://", "\n"))):
             return None
         edits = _edits(args["edits"], workflow, True)
-        return {"model": model, "edits": edits, "reason": reason} if edits else None
+        if not edits:
+            return None
+        effect = effect_for(workflow["visible_canvas"], edits[0])
+        if disposition(intent, effect) == "uncertain":
+            return {"model": model, "clarification": edits[0], "reason": reason}
+        return {"model": model, "edits": edits, "reason": reason}
 
     if len(output) != 1:
         return None
@@ -397,11 +454,16 @@ class WorkflowAdvisor:
             custom = proactive and not suggest and "edit_targets" not in workflow and "table_plan" not in workflow
             if custom:
                 payload["tools"].append(TRANSFORM)
+            can_update = proactive and not suggest and "intent" in workflow and "table_plan" not in workflow
+            if can_update:
+                payload["tools"].append(REQUIREMENT)
             data = _response(payload, 28)
             if data["status"] != "completed":
                 return None
             if suggest:
                 return reviewed_offer(data["output"], workflow, model)
+            if can_update and (change := requirement_proposal(data["output"], context)):
+                return {"model": model, "requirement": change}
             if custom and (edits := transform_proposal(data["output"], workflow)):
                 return {"model": model, "edits": edits}
             if payload.get("tools") and (edits := proposal(

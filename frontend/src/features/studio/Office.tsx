@@ -944,6 +944,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
                   ? { label: t('Quay lại Trợ lý', 'Back to Assistant'), short: t('Trợ lý', 'Assistant'), go: () => void visitPip(false) }
                   : { label: t('Về danh sách agent', 'Back to agent list'), short: t('Agent', 'Agents'), go: () => dimension(fromDesks) }}
                 dismissPanel={() => show('')}
+                queryOpen={side==='Query'}
                 work={work}
                 ops={ops}
                 hiddenPanel={!!side}

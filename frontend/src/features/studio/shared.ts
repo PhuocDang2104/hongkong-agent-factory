@@ -164,6 +164,8 @@ export class AccountStore {
     return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
       ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
       reply?:string|null; reason?:string; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
+      clarification?:import('./canvasEdits').Edit
+      requirement?:import('./intent').RevisionRequest
       intake?:import('./policyBrief').Intake
     }>
   }

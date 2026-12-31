@@ -46,7 +46,11 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, asses
     def answer(payload, timeout):
         assert payload["reasoning"]["effort"] == "medium" and payload["max_output_tokens"] == 12_000
         assert "private-value" not in payload["input"]
+        view = json.loads(payload["input"])
+        assert view["intent"]["decisions"]["approval"]["status"] == "user"
+        assert view["effects"]["hitl"]["scope"] == "boundary"
         if payload["tools"][0]["name"] == "review_project":
+            assert {"hitl", "unique"} <= set(view["realized"]["at"]["output"])
             return tool("review_project", {"verdict": "pass", "issues": [], "question": ""})
         return tool("build_project", {
             "title": "Orders", "fields": [{"type": "text", "name": "PO"}], "layout": "Table",
@@ -73,6 +77,8 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, asses
     assert job.artifacts["Zara"]["value"]["decision"] == "ALLOW" and "Jude" not in job.artifacts
     assert result["factory"]["graph"] == job.artifacts["Nova"]["value"]
     assert result["factory"]["digest"] == job.compiled["digest"]
+    assert result["intent"]["decisions"]["approval"] == {"status": "user", "detail": "approval"}
+    assert result["realized"]["covered"] == ["limit", "output"]
     assert [n["data"]["skill"] for n in result["factory"]["graph"]["nodes"]] == [
         "operation", "unique", "limit", "hitl", "output"]
     assert result["factory"]["graph"]["nodes"][2]["data"]["text"] == "5"

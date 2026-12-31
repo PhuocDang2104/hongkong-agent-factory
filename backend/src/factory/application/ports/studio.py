@@ -6,6 +6,7 @@ import re
 from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
+from factory.domain.intent import Intent
 from factory.domain.projects import BRIEF_LIMIT, TableApproval
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
@@ -237,6 +238,7 @@ class FactoryDraft(Model):
 
 
 class Revision(Model):
+    intent: Intent | None = None
     factory: FactoryDraft | None = None
     policy: PolicyPlan | None = None
     spec: Definition

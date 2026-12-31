@@ -6,6 +6,7 @@ import type { Canvas } from './canvasEdits'
 import type { Tracker } from './supplier/types'
 import { useLanguage } from './language'
 import { recommend, reviewable, reviewKey } from './proactive'
+import { decide, observeIntent } from './intent'
 import { projectAnswer } from './assistant/pipProject'
 import { Pointer } from './collaboration/Pointer'
 import { observedChange } from './collaboration/commands'
@@ -23,14 +24,24 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const [ignored,ignore]=useState<Observation>()
   const [suggestion,suggest]=useState<ReturnType<typeof recommend>>()
   const {offer,undo,clearOffer}=assistant
+  const revision=run.session.versions.at(-1)
+  const intent=revision?.intent
   const previous=useRef<{scope:string;key:string;canvas:Canvas;submitted:boolean}|undefined>(undefined)
   const current=useRef(work)
   const getView=useRef(assistant.getView)
   const locked=!!view.phase&&['checkpoint','review','drafts'].includes(view.phase)
-  const change=offer??(on&&view.id===id&&view.ready&&equal(suggestion?.change.before,view.canvas)&&!equal(view,ignored)?suggestion?.change:undefined)
-  const stale=!!change&&!equal(change.before,view.canvas)
+  const automatic=!offer&&on&&view.id===id&&view.ready&&equal(suggestion?.change.before,view.canvas)&&
+    !equal(view,ignored)?suggestion:undefined
+  const change=offer??automatic?.change
+  const stale=!!change&&(!equal(change.before,view.canvas)||!!change.requirement&&!equal(change.priorIntent,intent))
   function dismiss(){ignore(view);suggest(undefined);clearOffer()}
-  const partner=usePartner(work,on,stale||locked?undefined:change,dismiss)
+  function settle(status:'dismissed'|'waived'){
+    if(automatic&&view.canvas&&revision&&equal(view.canvas,assistant.readCanvas())){
+      assistant.updateIntent(decide(observeIntent(revision,view.canvas),automatic.effect,status))
+    }
+    dismiss()
+  }
+  const partner=usePartner(work,on,stale||locked||automatic?.ask?undefined:change,dismiss)
   const {performing}=partner
   useEffect(()=>{
     current.current=work
@@ -51,18 +62,23 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   },[on,assistant,offer,undo,available,id,work])
 
   const latest=run.version===run.session.versions.length
-  const scope=JSON.stringify([id,run.version,vi])
+  const scope=JSON.stringify([id,run.version,vi,intent?.decisions])
   useEffect(()=>{
     suggest(undefined)
     const canvas=view.canvas
-    if(!on||!latest||busy||performing||locked||offer||!canvas||view.id!==id||!view.ready||
-      equal(view,ignored)||!reviewable(canvas,view.phase))return
+    if(!on||!latest||!revision||busy||performing||locked||offer||!canvas||view.id!==id||!view.ready||
+      equal(view,ignored)||!equal(current.current.assistant.readCanvas(),canvas)||!reviewable(canvas,view.phase))return
     const key=reviewKey(canvas)
     const last=previous.current?.scope===scope?previous.current:undefined
+    const before=last?.key!==key?last?.canvas:undefined
+    const observed=observeIntent(revision,canvas,before)
+    if(!run.demo&&!equal(observed,intent)&&(intent?.observed||observed.choices?.length)){
+      current.current.assistant.updateIntent(observed)
+      return
+    }
     if(last?.key===key&&last.submitted)return
     // Preserve the opening state even when a quick edit cancels the first timer.
     if(!last)previous.current={scope,key,canvas,submitted:false}
-    const before=last?.key!==key?last?.canvas:undefined
     const store=account
     const controller=new AbortController()
     const timer=window.setTimeout(async()=>{
@@ -78,11 +94,11 @@ export function useCanvasCoach(work:Workshop,available:boolean){
         const event=before?observedChange(before,canvas)??'workflow_updated':'canvas_opened'
         const answer=await projectAnswer(current.current.run.session,id,event,vi?'vi':'en','suggest',
           outline,{focus:'',signal:controller.signal})
-        if(active())suggest(recommend(canvas,vi,view.phase,answer,before))
+        if(active())suggest(recommend(canvas,vi,view.phase,answer,before,intent))
       }catch{ /* No model decision means no automatic suggestion. */ }
     },before?1100:500)
     return ()=>{controller.abort();window.clearTimeout(timer)}
-  },[id,scope,latest,view,vi,on,ignored,busy,offer,performing,locked])
+  },[id,scope,latest,revision,run.demo,intent,view,vi,on,ignored,busy,offer,performing,locked])
 
   const controls=available&&undo&&equal(view.canvas,undo.before)&&!locked&&
     (!undo.after.config||account?.canUndoTracker(undo.after.config))&&<div className="coach-controls">
@@ -91,11 +107,20 @@ export function useCanvasCoach(work:Workshop,available:boolean){
         <Undo2 size={15}/><span className="undo-text">{t('Hoàn tác','Undo')}</span></button>
     </div>
   const card=available&&change&&!busy&&!performing&&<section className="coach-card" aria-live="polite">
-    <button type="button" className="coach-dismiss" aria-label={t('Bỏ qua','Dismiss')} onClick={dismiss}><X size={15}/></button>
+    <button type="button" className="coach-dismiss" aria-label={t('Bỏ qua','Dismiss')} onClick={()=>settle('dismissed')}><X size={15}/></button>
     <p>{locked?t('Hoàn tất lượt duyệt hiện tại trước.','Complete the current review first.'):stale?
       t('Bản nháp đã thay đổi. Hãy yêu cầu lại.','Draft changed. Ask again for a new proposal.'):
+      offer?.requirement?t('Chỉ cập nhật yêu cầu, giữ nguyên sơ đồ','Update the requirement only. The workflow stays unchanged.'):
       offer?t('Thay đổi đề xuất','Proposed draft changes'):suggestion?.reason}</p>
-    {!locked&&!stale&&<div>
+    {!locked&&!stale&&automatic?.ask&&<>
+      <p>{t('Bạn đã bỏ bước này. Có muốn giữ thay đổi đó không?','This step was removed. Should it stay out of the workflow?')}</p>
+      <p>{change.text}</p>
+      <div>
+        <button type="button" onClick={()=>settle('waived')}>{t('Giữ nguyên việc bỏ bước','Keep removed')}</button>
+        <button type="button" onClick={()=>partner.apply(change)}>{t('Khôi phục','Restore')}</button>
+      </div>
+    </>}
+    {!locked&&!stale&&!automatic?.ask&&<div>
       <span>{change.text}</span>
       <button type="button" onClick={()=>partner.apply(change)}><Check size={14}/>{t('Áp dụng','Apply')}</button>
     </div>}

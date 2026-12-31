@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Pip, Factory và Proactive dùng chung yêu cầu trên Canvas · 31/12/2026
+
+Bản thử `2e19be3d1bd16d7f` trên 8104 dùng dữ liệu giả. Bảy nhóm quyết định đã kiểm chứng đi từ đánh giá của Pip tới bước lập kế hoạch, kiểm tra và tạo bản nháp của Factory. Mỗi phiên bản agent giữ các quyết định và những thay đổi được xác nhận sau đó. Factory và Proactive cùng phân tích các phép biến đổi trên đường đi của dữ liệu. Các tham số riêng của skill lưu sẵn và nội dung từng dòng không đi kèm mô tả toán tử.
+
+Đối chiếu Langfuse ở môi trường `test-8104` với Kimi-K3.1-Pro. Trong mỗi ca, nội dung và trạng thái cả bảy quyết định khớp giữa bước lập kế hoạch, kiểm tra graph và quan sát Canvas. Contract Review có đường đi Text Input → Table Report → HITL → Output. Feedback Cleanup có đường đi Input → Unique → Output. Cả hai đạt `TESTED` qua API tạo dự án và model trả `SKIP` khi mở bản đã đủ bước.
+
+Trên Chromium, thử xóa bước duyệt từ bảng chỉnh node, xác nhận giữ thay đổi rồi mở lại agent. Pip hỏi khi chưa rõ ý định và ngừng đề nghị khôi phục sau khi được xác nhận. Thử riêng yêu cầu bỏ duyệt bằng chat, hoàn tác và cập nhật yêu cầu mà giữ nguyên sơ đồ. Đã kiểm tra một lượt trên màn hình 390 px và một yêu cầu tiếng Việt trong giao diện tiếng Anh. Ba bản nháp xử lý dòng được dựng sẵn để kiểm tra đề xuất của model thật. Sau Apply và Run, đã đối chiếu từng dòng trong tài liệu kết quả cho chuẩn hóa cột, loại trùng và làm sạch văn bản.
+
+ESLint, TypeScript, Ruff, 466 bài frontend, 292 bài Recorder, 74 bài API dùng chung và Supplier cùng 8 bài Chromium có phản hồi được kiểm soát đều đạt. Ba ca giao diện ban đầu phát hiện mất thay đổi khi mở Inspector, trạng thái cũ sau Undo và thiếu mode tường minh trong yêu cầu chat. Đã sửa và chạy lại. Mẫu kiểm tra recipe ban đầu truyền chuỗi rỗng cho unique. Đã bỏ tham số không hợp lệ và thêm kiểm tra tính hợp lệ của cả hai graph. Chỉ tệp kiểm thử này khác giữa bản dựng và lượt chạy lại frontend, đã đối chiếu mã ứng dụng trên máy chủ.
+
+Phạm vi tự đề xuất gồm các bước duyệt và phép biến đổi đã mô tả trong danh mục. Phân tích dựa trên cấu trúc và thuộc tính đã biết, chưa chứng minh tương đương cho mọi chương trình. Đổi yêu cầu không cấp quyền thực thi. Một lần gọi model ở lượt thử đầu đã quá hạn 28 giây. Khi đó Pip không hiện đề xuất dự phòng.
+
 ## Proactive trên Canvas · Contract Review · 31/12/2026
 
 Tái hiện bằng hồ sơ giả trên nền `26e5da6`. Graph của Factory nối Contract Input → Draft Table → Approve Draft → Final Table. ID `hitl-2` trước đây làm Canvas đề nghị duyệt lại ở đầu ra. Canvas và API giờ nhận diện bước duyệt theo loại node và hướng đường nối. Một bước duyệt ở xa đầu ra vẫn độc lập nếu dữ liệu còn được xử lý sau đó.

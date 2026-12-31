@@ -3,11 +3,16 @@ import re
 from typing import Annotated, Literal
 
 from factory.domain.links import LINK, hide, swap, tidy
+from factory.domain.intent import (
+    Intent, TRACKER_TRANSFORMS, TRANSFORMS, disposition, effect_for, manifests,
+    opportunities, review_boundaries, summarize,
+)
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
 
 from factory.application.ports.studio import SUPPLIER, Key, Model, NodeSkill, SupplierConfig
 from factory.bfsi import LIBRARIES
+from .skill_registry import SKILLS
 
 
 StepIndex = Annotated[int, Field(ge=1, le=40)]
@@ -22,6 +27,9 @@ class CanvasOutline(Model):
     links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=64)
     ids: list[Key] | None = Field(default=None, max_length=40)
     skills: list[NodeSkill] | None = Field(default=None, max_length=40)
+    operators: dict[Key, list[Literal["clean", "upper", "lower", "unique", "sort",
+                                      "keep", "exclude", "limit", "email"]]] = Field(default_factory=dict, max_length=40)
+    typed: list[Key] = Field(default_factory=list, max_length=40)
 
     @model_validator(mode="after")
     def stable_ids(self):
@@ -29,6 +37,10 @@ class CanvasOutline(Model):
             raise ValueError("Provide one distinct ID per visible step")
         if self.skills is not None and (not self.ids or len(self.skills) != len(self.steps)):
             raise ValueError("Provide one skill per visible ID")
+        if (set(self.operators) | set(self.typed)).difference(self.ids or []):
+            raise ValueError("Operator metadata must belong to a visible step")
+        if any(len(ops) > 8 for ops in self.operators.values()):
+            raise ValueError("Too many recipe rules")
         return self
 
 
@@ -144,16 +156,30 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
             "links": [[a, b] for a, b in links if a in nodes and b in nodes]}
 
 
-def review_boundaries(canvas):
-    """A task produces data, except the output which consumes it. IDs are opaque."""
-    kinds = {node["id"]: node.get("skill") for node in canvas["steps"]}
-    covered = set()
-    for source, dest in canvas["links"]:
-        if kinds.get(dest) == "hitl":
-            covered.add(source)
-        if kinds.get(source) == "hitl" and kinds.get(dest) == "output":
-            covered.add(dest)
-    return sorted(covered)
+def project_contract(workflow, revision):
+    """Compute capabilities from the visible draft. Never trust stored coverage or a model's plan."""
+    state = Intent.model_validate(revision.get("intent") or {})
+    intent = state.model_dump(exclude={"observed"})
+    for fact in intent["decisions"].values():
+        fact["detail"] = hide(mask(fact["detail"]))
+    canvas = workflow["visible_canvas"]
+    tracker = "edit_targets" in workflow
+    reviews = workflow.get("required_reviews", []) if tracker else None
+    choices = []
+    vocabulary = TRACKER_TRANSFORMS if tracker else TRANSFORMS
+    for edit in opportunities(canvas, reviews):
+        effect = effect_for(canvas, edit)
+        status = disposition(intent, effect)
+        if status not in {"waived", "dismissed"}:
+            choices.append({"op": edit["op"], "target": edit["target"],
+                            "decision": "ask" if status == "uncertain" else "suggest"})
+    realized = summarize(canvas)
+    if reviews is not None:
+        realized["covered"] = reviews
+    workflow.update(intent=intent, realized=realized, opportunities=choices,
+                    effects=manifests({s.get("skill", s["id"]) for s in canvas["steps"]}),
+                    transforms={item["target"]: vocabulary[item["target"]] for item in choices
+                                if item["op"] == "add_step"})
 
 
 def context(question: Question, role: str, items: dict):
@@ -192,10 +218,7 @@ def context(question: Question, role: str, items: dict):
             "operation": record.get("settings", {}).get("action"),
         }
         if canvas := question.canvas:
-            workflow["catalog"] = ["x", "facebook", "linkedin", "rss", "apify", "input", "extract", "parse", "merge",
-                                   "filter", "unique", "limit", "vision", "analyze", "model", "stt", "tts",
-                                   "conversationSummary", "ocr", "informationExtraction", "documentSummary",
-                                   "vnSocial", "sentiment", "smartbotIn", "smartbotRag", "smartbotReply", "smartbotNotify"]
+            workflow["catalog"] = [k for k in SKILLS if k not in {"textInput", "imageInput", "tableReport", "hitl"}]
             indices = list(range(1, len(canvas.steps) + 1))
             ids = (canvas.ids or [str(i) for i in indices]) if question.proactive else indices
             workflow["visible_canvas"] = {
@@ -208,6 +231,10 @@ def context(question: Question, role: str, items: dict):
             if canvas.skills:
                 for node, skill in zip(visible["steps"], canvas.skills, strict=True):
                     node["skill"] = skill
+                    if node["id"] in canvas.operators:
+                        node["operators"] = canvas.operators[node["id"]]
+                    if node["id"] in canvas.typed:
+                        node["typed"] = True
                 workflow["required_reviews"] = review_boundaries(visible)
             if observing:
                 # Only the currently visible graph matters, even if a published version differs.
@@ -219,6 +246,7 @@ def context(question: Question, role: str, items: dict):
     if memory:
         view["memory_summary"] = memory[:1] + memory[max(1, len(memory) - 9):]
     if question.proactive and "visible_canvas" in workflow:
+        project_contract(workflow, (session.get("versions") or [{}])[-1])
         # A pointer is a hint for resolving pronouns, never a lookup key or grant of authority.
         visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}
         view["proactive"] = {"focus": question.focus if question.focus in visible else None}

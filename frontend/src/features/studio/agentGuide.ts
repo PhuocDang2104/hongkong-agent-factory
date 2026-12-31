@@ -54,9 +54,15 @@ export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolea
   const {nodes,edges,purpose,source,output}=describeView(view,vi)
   const ids=new Map(nodes.slice(0,40).map((node,i)=>[node.id,i+1]))
   const label=(value:string)=>maskLocal(value).slice(0,240)
+  const blocks=(view.graph??view.record?.workflow)?.nodes.filter(n=>ids.has(n.id))??[]
+  const operators=Object.fromEntries(blocks.filter(n=>n.data.recipe).map(n=>
+    [n.id,n.data.recipe!.steps.map(rule=>rule.op)]))
+  const typed=blocks.filter(n=>n.data.text?.startsWith('@')||
+    n.data.skill==='apify'&&n.data.text&&n.data.text!=='board').map(n=>n.id)
   return {
     purpose:label(purpose),source:label(source),output:label(output),
-    ...(proactive?{ids:[...ids.keys()],skills:nodes.slice(0,40).map(n=>n.skill)}:{}),
+    ...(proactive?{ids:[...ids.keys()],skills:nodes.slice(0,40).map(n=>n.skill),
+      ...(typed.length?{typed}:{}),...(Object.keys(operators).length?{operators}:{})}:{}),
     steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
     links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,64)
       .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),

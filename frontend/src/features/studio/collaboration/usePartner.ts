@@ -125,6 +125,15 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
           const outline=before.graph?canvasOutline(assistant.getView?.(),id,vi,true):undefined
           const response=await projectAnswer(work.run.session,id,prompt,vi?'vi':'en','ask',outline,{signal:active.signal,focus:target??''})
           if(!current())return
+          if(response?.requirement){
+            const requirement=response.requirement
+            if(!prompt.includes(requirement.detail))return finish(stale)
+            const priorIntent=run.session.versions.at(-1)?.intent
+            const text=requirement.detail
+            assistant.propose({before,after:before,requirement,priorIntent,text})
+            void assistant.recordTurn(prompt,t('Chỉ cập nhật yêu cầu sau khi bạn xác nhận.','Confirm to update the requirement only.'))
+            return finish()
+          }
           edits=response?.edits
           answer=response?.reply??undefined
         }
@@ -142,6 +151,11 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
         }
       }
       if(!equal(before,plan.before))return finish(stale)
+      if(plan.requirement){
+        const saved=await assistant.applyDraft(plan,prompt)
+        if(active.signal.aborted)return
+        return finish(saved?t('Đã cập nhật yêu cầu.','Requirement updated.'):stale,undefined,!!saved)
+      }
       const {frames,last}=preview(plan,vi)
       for(const frame of frames){
         show(frame)

@@ -3,6 +3,7 @@ from typing import get_args
 
 from factory.adapters.business_skills import playbooks
 from factory.application.ports.studio import Native
+from factory.domain.intent import manifests, summarize
 from factory.domain.sheets import OPERATORS
 
 SKILLS = list(get_args(Native))
@@ -111,7 +112,8 @@ def execution_catalog(device=None):
 def capabilities(catalog, input_reports=False, device=None):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
     skills = registry(catalog, input_reports, device)
-    return {"modes": skills["modes"], "tasks": [book["description"] for book in skills["business"].values()],
+    return {"modes": skills["modes"], "effects": manifests(dag_skills(input_reports)),
+            "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
             "browser_operations": skills["execution"]["browser"],
             "recorded_skills": skills["execution"]["recordings"],
@@ -119,6 +121,16 @@ def capabilities(catalog, input_reports=False, device=None):
             "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
                       "Custom pure per-row derivations can be written and tested for explicit approval.",
             "review": "HITL gates hold rows until approved. Rejection stops for revision."}
+
+
+def graph_effects(graph):
+    """Only the compiled operators and connections, never sample rows or rule values."""
+    return summarize({
+        "steps": [{"id": node["id"], "skill": node["data"]["skill"],
+                   "operators": [r["op"] for r in (node["data"].get("recipe") or {}).get("steps", [])]}
+                  for node in graph["nodes"]],
+        "links": [[e["source"], e["target"]] for e in graph["edges"]],
+    })
 
 
 def registry(catalog, input_reports=False, device=None):

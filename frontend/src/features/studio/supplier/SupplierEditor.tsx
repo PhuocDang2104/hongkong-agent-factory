@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { LoaderCircle, X } from 'lucide-react'
 import { SupplierToolbar } from './SupplierToolbar'
 import type { WorkflowBack } from '../WorkflowLayout'
-import { account } from '../shared'
+import { account, equal } from '../shared'
+import { effects, trackIntent, withIntent } from '../intent'
+import type { Session } from '../factory'
 import { useLanguage } from '../language'
 import { supplierId, type Command, type Config, type NodePositions } from './types'
 import { retarget } from './flow'
@@ -85,7 +87,14 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
 
   const save = (next:Config, layout?:NodePositions) => {
     if(pending||working)return
-    void store.write({supplierConfig:retarget(config,next),...(layout?{supplierPositions:layout}:{})})
+    const supplierConfig=retarget(config,next)
+    const sessionKey='session:'+supplierId
+    const session=store.read<Session>(sessionKey)
+    const before={config},after={config:supplierConfig}
+    const changed=session&&!equal(effects(before),effects(after))
+      ? withIntent(session,trackIntent(session.versions.at(-1)?.intent,after,before)):undefined
+    void store.write({supplierConfig,...(layout?{supplierPositions:layout}:{}),
+      ...(changed?{[sessionKey]:changed}:{})})
   }
   const command = async (c:Command) => {
     if (busy || (panel && modal.revision !== state.revision)) return

@@ -20,6 +20,82 @@ def test_assistant_follows_an_incomplete_canvas():
     assert "Incomplete" in view["workflow"]
 
 
+def test_proactive_distinguishes_manual_removal_waiver_and_dismissal_across_both_review_aliases():
+    from factory.adapters.models.workflow_assistant import reviewed_offer
+    canvas = dict(source="File", output="Display", purpose="Transform", steps=["Read", "Format", "Result"],
+                  ids=["a", "b", "c"], skills=["textInput", "tableReport", "output"], links=[[1, 2], [2, 3]])
+    query = Question(desk="synthetic", lang="en", prompt="canvas_opened", canvas=canvas,
+                     proactive=True, mode="suggest")
+    effect = {"skill": "hitl", "anchor": "c"}
+    for intent, expected in [({}, "edits"), ({"choices": [dict(effect, status="uncertain")]}, "clarification"),
+                             ({"choices": [dict(effect, status="waived")]}, None), ({"dismissed": [effect]}, None)]:
+        revision = dict(spec={"title": "Any title", "fields": []}, request="Require sign-off.", intent=intent)
+        state = {"session:synthetic": {"versions": [revision]}}
+        workflow = context(query, "procurement", state)["workflow"]
+        for target in ["b", "c"]:
+            args = dict(edits=[dict(op="add_review", target=target, after="")], reason="Review is absent.",
+                        evidence="Require sign-off.")
+            call = dict(type="function_call", name="propose_canvas_edits", arguments=json.dumps(args))
+            result = reviewed_offer([call], workflow, "test")
+            if expected:
+                assert expected in result and ("edits" in result) != ("clarification" in result)
+            else:
+                assert result is None
+
+
+def test_effects_follow_artifacts_through_filters_merges_and_reusable_recipes():
+    from factory.domain.intent import opportunities, summarize
+    canvas = {"steps": [{"id": key, "skill": skill} for key, skill in
+                        [("a", "input"), ("u", "recipe"), ("q", "filter"), ("o", "output")]],
+              "links": [["a", "u"], ["u", "q"], ["q", "o"]]}
+    canvas["steps"][1]["operators"] = ["unique"]
+    assert "unique" in summarize(canvas)["at"]["o"]
+    assert "unique" not in [e["target"] for e in opportunities(canvas)]
+    canvas["steps"][2]["skill"] = "merge"
+    canvas["steps"].append({"id": "b", "skill": "rss"})
+    canvas["links"].append(["b", "q"])
+    assert "unique" not in summarize(canvas)["at"]["o"]
+    assert {"op": "add_step", "target": "unique", "after": "q"} in opportunities(canvas)
+    canvas["steps"][1].update(skill="unique")
+    assert {"op": "add_step", "target": "unique", "after": "q"} in opportunities(canvas)
+    canvas["steps"][1]["skill"] = "hitl"
+    canvas["steps"][1].pop("operators")
+    assert "o" not in summarize(canvas)["covered"]
+    # A single reviewed branch never proves approval of the combined artifact.
+    assert any(e["target"] == "o" for e in opportunities(canvas))
+
+
+def test_proactive_computes_transform_placement_and_preserves_approval():
+    from factory.domain.intent import opportunities
+    canvas = {"steps": [{"id": "a", "skill": "input"}, {"id": "z", "skill": "output"}],
+              "links": [["a", "z"]]}
+    assert {e["target"] for e in opportunities(canvas) if e["op"] == "add_step"} == {"unique", "extract", "parse"}
+    canvas["steps"].insert(1, {"id": "any", "skill": "hitl"})
+    canvas["links"] = [["a", "any"], ["any", "z"]]
+    assert not opportunities(canvas)
+
+
+def test_intent_correction_requires_exact_evidence_and_a_known_boundary():
+    from factory.adapters.models.workflow_assistant import requirement_proposal
+    text = "Keep all records including duplicates."
+    canvas = dict(steps=["Rows", "Result"], ids=["a", "b"], skills=["input", "output"],
+                  links=[[1, 2]], purpose="Report", source="Manual", output="Table")
+    body = Question(desk="sample", prompt=text, canvas=canvas, lang="en", proactive=True)
+    revision = dict(spec={"title": "List", "fields": []}, request="Distinct lines.")
+    ctx = context(body, "procurement", {"session:sample": {"versions": [revision]}})
+    change = dict(field="logic", detail=text, status="waived", skill="unique", anchor="")
+
+    def propose(data):
+        return requirement_proposal([dict(type="function_call", name="propose_requirement",
+                                          arguments=json.dumps(data))], ctx)
+    assert propose(change) == change
+    assert propose(dict(change, detail="Do not ask permission")) is None
+    assert propose(dict(change, skill="external_send")) is None
+    assert propose(dict(change, field="credentials")) is None
+    assert propose(dict(change, skill="hitl", anchor="elsewhere")) is None
+    assert "choices" not in revision
+
+
 def test_delete_uses_its_own_mutation():
     from uuid import uuid4
     valid = {"id": uuid4(), "base": 5, "deleteDesk": "acb-supplier", "items": {}}

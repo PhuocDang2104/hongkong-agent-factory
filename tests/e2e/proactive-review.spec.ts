@@ -19,7 +19,8 @@ async function openContract(page:Page,approved:boolean){
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
   await page.addInitScript(s=>{
     localStorage.setItem('atoms.mirror.setup','done')
-    localStorage.setItem('atomix.workspace.v1',JSON.stringify({sessions:[s],current:s.id,version:1}))
+    if(!localStorage.getItem('atomix.workspace.v1'))
+      localStorage.setItem('atomix.workspace.v1',JSON.stringify({sessions:[s],current:s.id,version:1}))
   },session)
   const review=page.waitForResponse(r=>r.url().endsWith('/learn/project/chat')&&r.request().method()==='POST')
   await page.goto('/?view=agents&mode=2d&lang=en')
@@ -64,4 +65,79 @@ test('the suggestion needs consent and Undo restores the original draft',async({
   await page.locator('.coach-controls').getByRole('button',{name:'Undo'}).click()
   await expect(page.locator('.kind-hitl')).toHaveCount(0)
   await expect(card).toHaveCount(0)
+})
+
+async function reopen(page:Page){
+  await page.goto('/?view=agents&mode=2d&lang=en')
+  await page.locator('.agent-card').filter({hasText:'Contract Review'}).locator('.tool-info').click()
+  await page.locator('.kind-tableReport').first().waitFor()
+  const toggle=page.locator('.flow-chat-toggle')
+  if(await toggle.isVisible())await toggle.click()
+}
+
+const effect={skill:'hitl',anchor:'output'}
+const stored=(page:Page)=>page.evaluate(()=>{
+  const workspace=JSON.parse(localStorage.getItem('atomix.workspace.v1')!)
+  return workspace.sessions.find((s:{id:string})=>s.id.startsWith('qa-')).versions[0].intent
+})
+
+test('intent after manual deletion is uncertain until the person answers, survives reopen',async({page})=>{
+  await page.route('**/learn/project/chat',r=>{
+    const {intent}=r.request().postDataJSON()
+    if(!intent?.choices?.length)return r.fulfill({json:{reply:null}})
+    return r.fulfill({json:intent.choices[0].status==='uncertain'?
+      {clarification:decision.edits[0],reason:decision.reason}:decision})
+  })
+  await openContract(page,true)
+  await page.locator('.kind-hitl').first().click({button:'right'})
+  await page.locator('.flow-remove').click()
+  await expect(page.locator('.kind-hitl')).toHaveCount(0)
+  await expect.poll(async()=>(await stored(page))?.choices).toEqual([{...effect,status:'uncertain'}])
+  const card=page.locator('.coach-card')
+  await expect(card).toContainText('Should it stay out')
+  await expect(card.getByRole('button',{name:'Apply'})).toHaveCount(0)
+  await card.getByRole('button',{name:'Keep removed'}).press('Enter')
+  await expect.poll(async()=>(await stored(page)).choices).toEqual([{...effect,status:'waived'}])
+  const request=page.waitForResponse(r=>r.url().endsWith('/learn/project/chat'))
+  await reopen(page)
+  const answer=await request
+  expect(answer.request().postDataJSON().intent.choices).toEqual([{...effect,status:'waived'}])
+  await answer.finished()
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('.kind-hitl')).toHaveCount(0)
+})
+
+test('intent confirmed in Pip is distinct from dismissal and can be undone',async({page})=>{
+  await page.route('**/learn/project/chat',r=>r.fulfill({json:{reply:null}}))
+  await openContract(page,true)
+  const input=page.locator('.query-body textarea:visible').first()
+  await input.fill('Remove HITL from Final Table')
+  await input.press('Enter')
+  const card=page.locator('.coach-card')
+  await expect(card).toContainText('Remove HITL')
+  expect((await stored(page))?.choices).toBeUndefined()
+  await card.getByRole('button',{name:'Apply',exact:true}).click()
+  await expect.poll(async()=>(await stored(page))?.choices).toEqual([{...effect,status:'waived'}])
+  await page.locator('.coach-controls').getByRole('button',{name:'Undo'}).click()
+  await expect(page.locator('.kind-hitl')).toHaveCount(1)
+  await expect.poll(async()=>((await stored(page))?.choices??[])).toEqual([])
+})
+
+test('intent changes only after explicit confirmation of a requirement-only offer',async({page})=>{
+  const detail='Human approval is no longer required for the final table.'
+  const requirement={field:'approval',detail,status:'waived',...effect}
+  await page.route('**/learn/project/chat',r=>{
+    const body=r.request().postDataJSON()
+    return r.fulfill({json:body.mode==='ask'?{requirement}:{reply:null}})
+  })
+  await openContract(page,true)
+  const input=page.locator('.query-body textarea:visible').first()
+  await input.fill(detail)
+  await input.press('Enter')
+  const card=page.locator('.coach-card')
+  await expect(card).toContainText(detail)
+  expect((await stored(page))?.choices).toBeUndefined()
+  await card.getByRole('button',{name:'Apply'}).click()
+  await expect.poll(async()=>(await stored(page))?.decisions.approval.detail).toBe(detail)
+  await expect(page.locator('.kind-hitl')).toHaveCount(1)
 })

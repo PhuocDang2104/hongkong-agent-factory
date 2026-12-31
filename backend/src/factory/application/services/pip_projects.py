@@ -9,11 +9,12 @@ from factory.application.ports.studio import Model, Name, Recipe
 from factory.application.telemetry import observe
 from factory.domain.automation import Device
 from factory.domain.conversation import Chat
+from factory.domain.intent import Intent
 from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS, TableApproval, TableRun
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
-from .skill_registry import registry
+from .skill_registry import graph_effects, registry
 from .factory_context import protect
 from .workflow_assistant import CanvasOutline, Question, context, mask_brief
 
@@ -82,6 +83,7 @@ class Recent(Model):
 
 
 class CanvasQuestion(Model):
+    intent: Intent | None = None
     mode: Literal["ask", "suggest"] = "ask"
     goal: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     title: Name
@@ -180,10 +182,10 @@ class PipProjects:
                 self._prune(self.recommendations)
             return {"supported": True}
 
-    def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect=""):
+    def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect="", intent=None):
         brief, language, input_reports = identity
         request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes,
-                       effect=(checked_plan or {}).get("effect", effect))
+                       effect=(checked_plan or {}).get("effect", effect), intent=intent or {})
         ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions,
                "checked_plan": checked_plan, "device": device, "check_only": check_only}
         with observe("factory.handoff", "chain", check_only=check_only, prechecked=bool(checked_plan),
@@ -201,12 +203,14 @@ class PipProjects:
     def preview(self, session, body: PreviewBrief):
         identity = self._identity(body)
         with self.learning.budget(session):
-            checked = self.assessments.verify(session, body.assessment, identity)
+            assessment = self.assessments.verify(session, body.assessment, identity)
+            checked = assessment.checked_plan
+            intent = {"decisions": assessment.facts["decisions"]}
             if self.extensions and checked and "contract" in checked:
                 exact = self.extensions.approved_match(session, checked["design"], checked["contract"])
                 if exact:
                     checked = {"id": exact, "design": checked["design"]}
-            result = self._start(session, identity, body.recipes, checked, body.device)
+            result = self._start(session, identity, body.recipes, checked, body.device, intent=intent)
             if "issue" in result:
                 raise Conflict
             if "clarify" in result:
@@ -244,11 +248,13 @@ class PipProjects:
                         approval = TableApproval.model_validate(table)
                         self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
                     return cached
-                self.assessments.verify(session, offer[3], identity)
+                assessment = self.assessments.verify(session, offer[3], identity)
                 if hasattr(job, "execution"):
                     result = self.automation.build(session, body.project, job, body.device)
                 else:
                     result = job.finish(self.learning.catalog())
+                    result["intent"] = {"decisions": assessment.facts["decisions"]}
+                    result["realized"] = graph_effects(result["factory"]["graph"])
             result["review"] = offer[4]
             with self.learning.lock:
                 self.pending.pop((session, job.id), None)
@@ -277,7 +283,8 @@ class PipProjects:
         spec = {"title": body.title, "fields": [{"name": field} for field in body.fields]}
         messages = [{"role": row.role, "text": protect(row.text)} for row in body.history]
         items = {"session:local": {"messages": messages,
-                                   "versions": [{"request": body.goal, "spec": spec}]}}
+                                   "versions": [{"request": body.goal, "spec": spec,
+                                                 "intent": body.intent.model_dump() if body.intent else None}]}}
         with self.learning.budget(session):
             view = context(question, "", items)
             if body.table:

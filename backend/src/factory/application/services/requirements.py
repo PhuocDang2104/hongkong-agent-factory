@@ -159,8 +159,8 @@ class Assessments:
                 if selected_plan and mask(scope) == data.get("selected_scope"):
                     checked = selected_plan
                 elif check_alternative:
-                    checked = check_alternative(brief, catalog, effect) if effect in INTERACTIVE else (
-                        check_alternative(brief, catalog))
+                    checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
+                                                decisions=facts["decisions"])
                 if not checked or "issue" in checked:
                     teach = checked and checked.get("issue") == "teach"
                     if teach:
@@ -238,4 +238,4 @@ class Assessments:
             record = self.records.get(token)
             if not record or record.thread[0] != session or record.identity != digest(list(identity)):
                 raise Conflict
-            return record.checked_plan
+            return record

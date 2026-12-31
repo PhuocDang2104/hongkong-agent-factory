@@ -15,7 +15,8 @@ export type Edit = {
   recipe?:Recipe
 }
 export type Canvas = {config:Config; graph?:never;positions?:NodePositions}|{graph:Graph; config?:never}
-export type ChangeSet = {before:Canvas;after:Canvas;text:string;edits?:Edit[]}
+export type ChangeSet = {before:Canvas;after:Canvas;text:string;edits?:Edit[]
+  requirement?:import('./intent').RevisionRequest; priorIntent?:import('./intent').Intent}
 const norm=(value:string)=>clean(value).replace(/[-_–]+/g,' ').replace(/\s+/g,' ').trim()
 const aliases:Record<string,string>={
   'gmail drafts':'gmail','gmail draft':'gmail','drafts':'gmail','gmail nhap':'gmail','nhap gmail':'gmail',

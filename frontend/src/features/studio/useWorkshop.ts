@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import type { WorkflowDraft } from './Workflows'
+import { effects, observeIntent, revise, trackIntent, withIntent, type Intent } from './intent'
 import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
@@ -339,7 +340,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     })
   }
   const [offers,offer]=useState<Record<string,ChangeSet|undefined>>({})
-  const [undos,remember]=useState<Record<string,ChangeSet|undefined>>({})
+  const [undos,remember]=useState<Record<string,(ChangeSet & {intent?:Intent})|undefined>>({})
   const id=session.id
   const t=(v:string,e:string)=>vi?v:e
   const stale=t('Canvas đã thay đổi. Hãy kiểm tra lại trước khi sửa.','The canvas changed. Review the current draft and try again.')
@@ -350,9 +351,31 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const graph=canvas?.current
     if(graph?.id===id)return {graph:graph.graph}
   }
-  function recordTurn(prompt:string,text:string,changes:Record<string,unknown>={}){
+  function updateIntent(intent:Intent){
+    if(run.demo||w.version!==session.versions.length)return
+    set(old=>{
+      const latest=old.sessions.find(s=>s.id===id)
+      if(!latest||latest.versions.length!==w.version||old.current!==id||
+        !equal(latest.versions.at(-1)?.intent,session.versions.at(-1)?.intent)||
+        equal(latest.versions.at(-1)?.intent,intent))return old
+      return {...old,sessions:old.sessions.map(s=>s===latest?withIntent(s,intent):s)}
+    })
+  }
+  // The node inspector can replace the chat panel. Capture manual edits at the
+  // editor boundary even if no assistant is mounted.
+  function manualEdit(desk:string,version:number,before:Canvas,after:Canvas){
+    if(equal(effects(before),effects(after)))return
+    set(old=>{
+      const target=old.sessions.find(s=>s.id===desk)
+      if(!target||!version||target.versions.length!==version)return old
+      const current=target.versions[version-1].intent
+      const updated=withIntent(target,trackIntent(current,after,before))
+      return {...old,sessions:old.sessions.map(s=>s===target?updated:s)}
+    })
+  }
+  function recordTurn(prompt:string,text:string,changes:Record<string,unknown>={},updated=session){
     const time=Date.now()/1000,version=session.versions.length
-    const next:Session={...session,messages:[...session.messages,
+    const next:Session={...updated,messages:[...session.messages,
       {role:'You',text:maskLocal(prompt),time,version},{role:'Query',text,version,time}]}
     const saved=account?.write({...changes,['session:'+id]:next})
     if(saved)void saved.then(persist)
@@ -367,6 +390,14 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     clearOffer()
     try{
       if(!equal(before,readCanvas()))throw Error(stale)
+      if(change.requirement){
+        const revision=session.versions.at(-1)
+        if(!revision||w.version!==session.versions.length||!equal(change.priorIntent,revision.intent))throw Error(stale)
+        const next=revise(observeIntent(revision,before),change.requirement)
+        remember(old=>({...old,[id]:undefined}))
+        return recordTurn(prompt,t('Đã cập nhật yêu cầu. Sơ đồ giữ nguyên.','Requirement updated. The workflow is unchanged.'),
+          {},withIntent(session,next))
+      }
       const store=account
       const changes:Record<string,unknown>={}
       if(after.config){
@@ -394,8 +425,10 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         }
         changes['flow:'+id]=after.graph
       }
-      const saved=recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes)
-      remember(old=>({...old,[id]:{before:after,after:before,text}}))
+      const intent=session.versions.at(-1)?.intent
+      const updated=withIntent(session,trackIntent(intent,after,before,true))
+      const saved=recordTurn(prompt,reply??(t('Đã sửa bản nháp','Draft updated')+' · **'+text+'**.'),changes,updated)
+      remember(old=>({...old,[id]:{before:after,after:before,text,intent:trackIntent(intent,before,before)}}))
       return saved
     }catch(error){void recordTurn(prompt,(error as Error).message);return Promise.resolve(false)}
   }
@@ -407,7 +440,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         : canvas?.current?.id===id && canvas.current.undo())){
       clearOffer()
       remember(old=>({...old,[id]:undefined}))
-      recordTurn(prompt,t('Đã hoàn tác','Undone')+' · **'+change.text+'**.')
+      recordTurn(prompt,t('Đã hoàn tác','Undone')+' · **'+change.text+'**.',{},withIntent(session,change.intent))
       return
     }
     clearOffer()
@@ -751,7 +784,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     run,
     busy,
     answering,
-    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,
+    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,updateIntent,manualEdit,
       reviewBlocked:()=>canvas?.current?.id===id&&!!canvas.current.blocked,
       getView:undefined as (()=>AgentView|undefined)|undefined,
       travel:(redo:boolean)=>id===supplierId?account?.travelTracker(redo):

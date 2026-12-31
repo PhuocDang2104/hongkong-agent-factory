@@ -169,6 +169,7 @@ type Props = {
   queryVisit: number
   back: WorkflowBack
   dismissPanel: () => void
+  queryOpen: boolean
   openQuery: () => void
   hiddenPanel: boolean
 }
@@ -208,6 +209,7 @@ function Editor({
   identity,
   back: navigation,
   dismissPanel,
+  queryOpen,
   openQuery,
   hiddenPanel,
 }: Props & { desk: Desk; identity: string }) {
@@ -243,7 +245,7 @@ function Editor({
       if (beforeDrag.current || running || ops.working || record.pendingReview)
         throw Error(t('Hoàn tất thao tác hoặc lượt duyệt hiện tại trước.','Finish the current action or review first.'))
       if (rulesOnly) checkWorker(next)
-      replace(next)
+      replace(next,true,true)
     } }
     return () => { visibleGraph.current = undefined }
   })
@@ -304,7 +306,9 @@ function Editor({
   const published = !!record?.workflow && equal(snapshot(graph), record.workflow)
   const heading = desk.title
 
+  const resumeChat = useRef(false)
   const open = (name: Tab) => {
+    resumeChat.current = queryOpen
     wiring.clear()
     if (hiddenPanel) dismissPanel()
     show(name)
@@ -382,7 +386,8 @@ function Editor({
     const timer = window.setTimeout(() => advance((n) => n + 1), 240)
     return () => clearTimeout(timer)
   }, [step, running])
-  function replace(next: Graph, autoFit = true) {
+  function replace(next: Graph, autoFit = true, fromAssistant = false) {
+    if(!fromAssistant)work.assistant.manualEdit(desk.id,desk.version,{graph},{graph:next})
     wiring.clear()
     back((list) => [...list.slice(-49), snapshot(graph)])
     forward([])
@@ -568,6 +573,8 @@ function Editor({
       replace(removeSkill(diagram.draft,id))
       select('')
       toggle(false)
+      if(panel&&resumeChat.current)openQuery()
+      resumeChat.current=false
     }catch(error){fail((error as Error).message)}
   }
   const travel={
