@@ -9,16 +9,17 @@ import httpx
 from factory.application.telemetry import observe
 from factory.settings import secret
 
-KIMI = "https://api.moonshot.ai/v1/chat/completions"
-REASONER = "kimi-k3.1-pro"
-LIVE = "qwen3.5-omni-flash-realtime"
-TTS = "qwen3-tts-flash-realtime"
+KIMI = "https://api.scnet.ai/api/llm/v1/chat/completions"
+REASONER = "Kimi-K3.1-Pro"
+ROUTER = "https://openrouter.ai/api/v1"
+LIVE = "qwen/qwen3.8-omni-flash-realtime"
+REALTIME_URL = "wss://openrouter.ai/api/alpha/realtime?model=" + LIVE
+ASR = "qwen/qwen-audio-3.1-asr-flash"
+TTS = "qwen/qwen-audio-3.1-tts-flash"
+EMBEDDING = "qwen/qwen3-embedding-8b"
+VISION = OCR = "qwen/qwen3.7-plus"
 DEEPSEEK = "https://api.deepseek.com/chat/completions"
 QWEN = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-COMPAT = "https://api.openai.com/v1"
-ASR = "qwen3-asr-flash"
-OCR = "qwen3.5-ocr"
-VISION = "qwen3-vl-plus"
 
 
 def configured(name: str) -> str:
@@ -40,27 +41,18 @@ def qwen_base():
     return f"https://{scope}.maas.aliyuncs.com/compatible-mode/v1"
 
 
-def audio_url(model: str) -> str:
-    if model not in {LIVE, TTS}:
-        raise ValueError("Unsupported realtime model")
-    host = qwen_base().split("/")[2]
-    return f"wss://{host}/api-ws/v1/realtime?model={model}"
-
-
 def profiles():
-    qwen = bool(configured("QWEN_API_KEY"))
-    deepseek = bool(configured("DEEPSEEK_API_KEY"))
-    planner = "deepseek-v4-pro" if deepseek else "qwen-plus" if qwen else "gpt-6.2-sol"
-    assistant = "qwen-plus" if qwen else "deepseek-flash" if deepseek else "gpt-6-luna"
-    if configured("KIMI_API_KEY"):
-        return REASONER, assistant if qwen or deepseek else REASONER, "qwen-plus" if qwen else REASONER
-    return planner, assistant, "qwen-plus" if qwen else "gpt-6.1-terra"
+    # The endpoints are pinned. Missing credentials never reroute an employee's brief.
+    return REASONER, VISION, VISION
 
 
 def key_for(model):
-    name = ("QWEN_API_KEY" if model.startswith("qwen") or model == "text-embedding-v4"
-            else "DEEPSEEK_API_KEY" if model.startswith("deepseek")
-            else "KIMI_API_KEY" if model == REASONER else "ATOMS_COMPAT_KEY")
+    if model == REASONER:
+        name = "SCNETAI_API_KEY"
+    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING}:
+        name = "OPENROUTER_API_KEY"
+    else:
+        raise ValueError("Unsupported model")
     key = configured(name)
     if not key:
         raise ValueError("Missing model credential")
@@ -68,9 +60,8 @@ def key_for(model):
 
 
 def audio_request(mime, data):
-    uri = f"data:{mime};base64," + b64encode(data).decode("ascii")
-    audio = {"type": "input_audio", "input_audio": {"data": uri}}
-    return {"model": ASR, "messages": [{"role": "user", "content": [audio]}], "stream": False}
+    fmt = mime.split(";")[0].split("/")[-1]
+    return {"model": ASR, "input_audio": {"format": fmt, "data": b64encode(data).decode("ascii")}}
 
 
 def _messages(payload):
@@ -102,6 +93,8 @@ def _messages(payload):
                         parts.append({"type": "text", "text": part["text"]})
                     elif part["type"] == "input_image" and part["image_url"].startswith("data:image/"):
                         parts.append({"type": "image_url", "image_url": {"url": part["image_url"]}})
+                    elif part["type"] == "input_file" and part["file_data"].startswith("data:application/pdf;base64,"):
+                        parts.append({"type": "file", "file": {"filename": "sample.pdf", "file_data": part["file_data"]}})
                     else:
                         raise ValueError("Unsupported multimodal input")
                 content = parts
@@ -119,10 +112,12 @@ def chat_request(payload):
         effort = payload.get("reasoning", {}).get("effort", "high")
         body["reasoning_effort"] = {"minimal": "low", "low": "low", "max": "max"}.get(effort, "high")
         body["max_completion_tokens"] = body.pop("max_tokens") + (2048 if effort == "low" else 8192)
-    elif model.startswith("qwen"):
-        body["enable_thinking"] = False
+    elif model == VISION:
+        body["reasoning"] = {"enabled": False}
+        if any(p.get("type") == "file" for m in messages if isinstance(m["content"], list) for p in m["content"]):
+            body["plugins"] = [{"id": "file-parser", "pdf": {"engine": "pdf-text"}}]
     else:
-        body["thinking"] = {"type": "disabled"}
+        raise ValueError("Unsupported chat model")
     choice = payload.get("tool_choice", "auto")
     if payload.get("tools") and choice != "none":
         body["tools"] = [{"type": "function", "function": {
@@ -179,35 +174,26 @@ def normalize(data, payload):
 
 def send(payload, timeout, path="responses"):
     model = payload["model"]
-    if model.startswith(("qwen", "deepseek", "kimi-")) and path == "responses":
-        parts = [p for msg in payload["input"] if isinstance(msg, dict) and isinstance(msg.get("content"), list)
-                 for p in msg["content"]] if isinstance(payload["input"], list) else []
-        if any(p.get("type") == "input_file" for p in parts):
-            # The synthetic policy PDF needs the file-capable Responses interface.
-            instructions = payload["instructions"] + "\nReturn only JSON matching " + json.dumps(
-                payload["text"]["format"]["schema"])
-            payload = {"model": OCR, "instructions": instructions, "input": payload["input"],
-                       "max_output_tokens": payload["max_output_tokens"], "store": False}
-            model = OCR
-        elif any(p.get("type") == "input_image" for p in parts):
-            model = VISION if configured("QWEN_API_KEY") else REASONER if model == REASONER else "gpt-6.1-terra"
+    if path == "responses":
+        if model not in {REASONER, VISION}:
+            raise ValueError("Unsupported chat model")
+        inputs = payload["input"]
+        if isinstance(inputs, list) and any(
+            p.get("type") in {"input_file", "input_image"} for m in inputs
+            if isinstance(m.get("content"), list) for p in m["content"]
+        ):
+            model = VISION
             payload = {**payload, "model": model}
-    chat = path == "responses" and model != OCR and model.startswith(("qwen", "deepseek", "kimi-"))
-    if model == REASONER:
-        url = KIMI
-    elif model.startswith("deepseek"):
-        url = DEEPSEEK
-    elif model.startswith("qwen") or model == "text-embedding-v4":
-        url = qwen_base() + ("/chat/completions" if chat else "/" + path)
+        url = KIMI if model == REASONER else ROUTER + "/chat/completions"
+        body = chat_request(payload)
+    elif path == "embeddings" and model == EMBEDDING:
+        url, body = ROUTER + "/embeddings", payload
     else:
-        url = COMPAT + "/" + path
-    provider = ("kimi" if url == KIMI else "deepseek" if url == DEEPSEEK else
-                "openai" if url.startswith(COMPAT) else "qwen")
+        raise ValueError("Unsupported model operation")
+    provider = "scnetai" if model == REASONER else "openrouter"
     kind = "embedding" if path == "embeddings" else "generation"
-    # Trace the request after provider routing and formatting, before any headers are added.
-    wire = chat_request(payload) if chat else payload
-    with observe("model." + kind, kind, model=model, provider=provider, payload=wire) as record:
-        response = httpx.post(url, headers=key_for(model), timeout=timeout, trust_env=False, json=wire)
+    with observe("model." + kind, kind, model=model, provider=provider, payload=body) as record:
+        response = httpx.post(url, headers=key_for(model), timeout=timeout, trust_env=False, json=body)
         record["http_status"] = getattr(response, "status_code", None)
         response.raise_for_status()
         data = response.json()
@@ -220,7 +206,7 @@ def send(payload, timeout, path="responses"):
             record["usage"] = {"input": usage.get("input_tokens", usage.get("prompt_tokens")),
                                "output": usage.get("output_tokens", usage.get("completion_tokens")),
                                "total": usage.get("total_tokens")}
-        if chat:
+        if path == "responses":
             data = normalize(data, payload)
         if data.get("status") in {"incomplete", "failed"}:
             record.update(outcome="error", error_type="IncompleteGeneration")

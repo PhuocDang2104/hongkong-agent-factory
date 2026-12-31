@@ -279,7 +279,7 @@ def respond(deadline, **kwargs):
             sleep(2 if status == 429 else 0.5)
 
 
-class SolConversation:
+class StudioConversation:
     def reply(self, context, invoke):
         from factory.application.services.factory_context import effort
 

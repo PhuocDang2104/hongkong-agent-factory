@@ -42,7 +42,7 @@ usage = []
 
 def measured(client, request, **kwargs):
     response = send(client, request, **kwargs)
-    if request.url.host == "api.openai.com" and response.is_success:
+    if request.url.host in {"api.scnet.ai", "openrouter.ai"} and response.is_success:
         data = response.json()
         info = data["usage"]
         usage.append({"model":data["model"], "input":info["input_tokens"], "output":info["output_tokens"],

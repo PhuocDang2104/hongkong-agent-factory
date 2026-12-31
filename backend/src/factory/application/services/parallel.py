@@ -1,4 +1,4 @@
-"""Concurrent, read-only Sol drafts for the explicitly opted-in WebRTC session."""
+"""Concurrent, read-only Qwen drafts for the explicitly opted-in screen session."""
 import asyncio
 import re
 from time import monotonic

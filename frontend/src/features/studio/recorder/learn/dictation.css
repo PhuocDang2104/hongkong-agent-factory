@@ -1,9 +1,9 @@
 /* Keep the draft mounted and give its space to the live microphone. */
-:is(.sol-compose,.lr-assistant,.rec-compose) form:has(.lr-listening)>textarea,
+:is(.pip-chat-compose,.lr-assistant,.rec-compose) form:has(.lr-listening)>textarea,
 form>div:has(>.lr-listening)>:not(.lr-listening){display:none!important}
 
 .lr-dictation.lr-listening,
-.pa-conversation .sol-compose .lr-dictation.lr-listening{
+.pa-conversation .pip-chat-compose .lr-dictation.lr-listening{
   container-type:inline-size;flex:1;min-width:0;display:grid;align-items:center;
   grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px;color:var(--ink)
 }
@@ -32,8 +32,8 @@ form>div:has(>.lr-listening)>:not(.lr-listening){display:none!important}
   .lr-transcribing svg{animation:lr-transcribing 1s linear infinite}
 }
 @keyframes lr-transcribing{to{transform:rotate(360deg)}}
-.pa-conversation .sol-compose .lr-mic-review{max-height:min(320px,48dvh)}
-.pa-conversation .sol-compose .lr-mic-review button:not(.lr-icon){border-radius:10px}
+.pa-conversation .pip-chat-compose .lr-mic-review{max-height:min(320px,48dvh)}
+.pa-conversation .pip-chat-compose .lr-mic-review button:not(.lr-icon){border-radius:10px}
 .lr-dictation.lr-listening button:is(.lr-discard,.lr-finish){
   display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;
   color:var(--ink);background:var(--surface2,#eff2f6)

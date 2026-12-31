@@ -105,7 +105,7 @@ def ai_recognizers() -> dict[str, Recognizer]:
     ):
         return {}
     services: dict[str, Recognizer] = {}
-    if configured("QWEN_API_KEY"):
+    if configured("OPENROUTER_API_KEY"):
         services.update(stt=SpeechRecognition(), ocr=DocumentReader())
     return services
 
@@ -145,19 +145,19 @@ def studio_generation():
 
 
 def recorder_services():
-    from .adapters.models.recorder import SolAdvisor
+    from .adapters.models.recorder import StudioAdvisor
     from .application.services.recorder import Assistant
     from .sovereign.recorder import Workshops
-    return Workshops(), Assistant(SolAdvisor())
+    return Workshops(), Assistant(StudioAdvisor())
 
 
 def teaching_service():
     from .adapters.models.speech import VoiceAdapter
-    from .adapters.models.teaching import SolTeacher
+    from .adapters.models.teaching import StudioTeacher
     from .adapters.training_graph import GraphCatalog
     from .application.services.teaching import Learning
     from .sovereign.teaching import SheetWorkshop
-    return Learning(GraphCatalog(), SolTeacher(), VoiceAdapter(), SheetWorkshop())
+    return Learning(GraphCatalog(), StudioTeacher(), VoiceAdapter(), SheetWorkshop())
 
 
 def saved_agents(learning):
@@ -180,34 +180,34 @@ def execution_extensions():
     path = os.getenv("ATOMS_SKILL_SOCKET")
     if not path:
         return None
-    from .adapters.models.skill_writer import SolSkillWriter
+    from .adapters.models.skill_writer import StudioSkillWriter
     from .adapters.skill_sandbox import UnixSandbox
     from .adapters.skill_store import SQLiteSkillStore
     from .application.services.extensions import Extensions
-    return Extensions(SolSkillWriter(), UnixSandbox(path),
+    return Extensions(StudioSkillWriter(), UnixSandbox(path),
                       SQLiteSkillStore("/var/lib/pa-agents/skills.sqlite3"))
 
 
 def requirement_assessments(extensions):
-    from .adapters.models.requirements import SolAssessor
+    from .adapters.models.requirements import StudioAssessor
     from .application.services.requirements import Assessments
-    return Assessments(SolAssessor(), extensions)
+    return Assessments(StudioAssessor(), extensions)
 
 
 def pa_conversation(learning, assessments, agents=None):
     from .adapters.browser_sources import HttpSources
-    from .adapters.models.conversation import SolConversation
+    from .adapters.models.conversation import StudioConversation
     from .application.services.conversation import Conversation
-    return Conversation(learning, SolConversation(), HttpSources(), assessments, agents)
+    return Conversation(learning, StudioConversation(), HttpSources(), assessments, agents)
 
 
 def automation_factory(learning, browser, extensions):
     import os
     from .adapters.automation_store import SQLiteAutomationStore
-    from .adapters.models.automation import SolAutomationAdvisor
+    from .adapters.models.automation import StudioAutomationAdvisor
     from .application.services.automation import AutomationFactory
     path = "/var/lib/pa-agents/assisted.sqlite3" if os.getenv("ATOMS_SKILL_SOCKET") else ":memory:"
-    return AutomationFactory(learning, browser, extensions, SolAutomationAdvisor(), SQLiteAutomationStore(path))
+    return AutomationFactory(learning, browser, extensions, StudioAutomationAdvisor(), SQLiteAutomationStore(path))
 
 
 def pip_projects(learning, conversation, assessments, extensions=None, automation=None):
@@ -221,9 +221,9 @@ def pip_projects(learning, conversation, assessments, extensions=None, automatio
 
 
 def direct_browser(learning):
-    from .adapters.models.direct_browser import SolBrowserPlanner
+    from .adapters.models.direct_browser import StudioBrowserPlanner
     from .application.services.direct_browser import DirectBrowser
-    return DirectBrowser(SolBrowserPlanner(), learning)
+    return DirectBrowser(StudioBrowserPlanner(), learning)
 
 
 def browser_agents(learning):
@@ -234,19 +234,9 @@ def browser_agents(learning):
 
 
 def voice_sessions(learning):
-    from .adapters.models.live_voice import VoiceConversation
-    from .adapters.models.live_screen import GPTLive
-    from .adapters.models.live_webrtc import DirectSession
-    from .adapters.models.screen_reader import SolScreenReader
-    from .application.services.live_voice import VoiceSessions
-    from .application.services.parallel import ParallelScreen
-
-    from .adapters.models.model_api import configured
+    from .adapters.models.screen_reader import StudioScreenReader
     from .adapters.models.qwen_live import OmniLive
+    from .application.services.live_voice import VoiceSessions
 
-    reader = SolScreenReader()
-    if configured("QWEN_API_KEY"):
-        omni = OmniLive(reader)
-        return VoiceSessions(learning, omni, omni)
-    return VoiceSessions(learning, VoiceConversation(), GPTLive(reader), DirectSession(),
-                         DirectSession(ParallelScreen(reader)))
+    omni = OmniLive(StudioScreenReader())
+    return VoiceSessions(learning, omni, omni, hybrid=omni)

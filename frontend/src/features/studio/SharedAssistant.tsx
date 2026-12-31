@@ -73,15 +73,15 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
       else items[(current+1)%items.length]?.focus()
     })
   }
-  return <div className="sol-controls">
-    <div className="sol-row">
-      <div className="sol-history" ref={history} onKeyDown={navigate}>
-        <button type="button" ref={trigger} className="sol-current" disabled={busy} aria-label={label} title={label}
+  return <div className="pip-chat-controls">
+    <div className="pip-chat-row">
+      <div className="pip-chat-history" ref={history} onKeyDown={navigate}>
+        <button type="button" ref={trigger} className="pip-chat-current" disabled={busy} aria-label={label} title={label}
           aria-expanded={open} aria-controls={open?menuId:undefined} onClick={()=>show(!open)}
           aria-describedby={chat.turns.length?menuId+'-current':undefined}>
           <History/><span id={menuId+'-current'}>{chat.turns.length?title(chat.thread):label}</span><ChevronDown/>
         </button>
-        {open&&<div className="sol-history-menu" id={menuId} role="group" aria-label={label}>
+        {open&&<div className="pip-chat-history-menu" id={menuId} role="group" aria-label={label}>
           <strong>{label}</strong>
           {lib.threads.filter(thread=>thread.turns.length).map((thread,index)=>{
             const current=thread.id===lib.selected
@@ -97,18 +97,18 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
           })}
           <small className="pip-retention">{t('Chat chưa tạo agent sẽ tự xóa sau 7 ngày không hoạt động.',
             'Unfinished chats expire after 7 days of inactivity.')}</small>
-          {!!chat.turns.length&&<button type="button" className="sol-delete" disabled={busy}
+          {!!chat.turns.length&&<button type="button" className="pip-chat-delete" disabled={busy}
             onClick={()=>{close();chat.discard()}}><Trash2/>{t('Xóa cuộc trò chuyện','Delete chat')}</button>}
-          {!!lib.notes.length&&<section className="sol-notes">
+          {!!lib.notes.length&&<section className="pip-chat-notes">
             <strong>{t('Những điều bạn đã lưu','Saved preferences')}</strong>
-            {lib.notes.map(note=><div className="sol-row" key={note}><span>{note}</span>
+            {lib.notes.map(note=><div className="pip-chat-row" key={note}><span>{note}</span>
               <button type="button" disabled={busy} aria-label={t('Quên ','Forget ')+note}
                 onClick={()=>{chat.forget(note);if(lib.notes.length===1)close()}}><X/></button>
             </div>)}
           </section>}
         </div>}
       </div>
-      {!idle&&<button type="button" className="sol-new" disabled={busy} onClick={chat.start}>
+      {!idle&&<button type="button" className="pip-chat-new" disabled={busy} onClick={chat.start}>
         <Plus/>{t('Phiên mới','New session')}
       </button>}
     </div>
@@ -119,29 +119,29 @@ function Options({turn,chat,disabled}:{turn:ChatTurn;chat:Talk;disabled:boolean}
   const {t}=useLanguage()
   const action=turn.proposal, note=turn.memory
   return <>
-    {note&&<section className="sol-offer">
+    {note&&<section className="pip-chat-offer">
       <b>{note.action==='remember'?t('Lưu cho lần sau?','Remember for later?'):t('Quên điều này?','Forget this?')}</b>
       <p>{note.text}</p>
-      <div className="sol-row">
-        <button className="sol-accept" disabled={disabled} onClick={()=>chat.remember(turn,true)}>
+      <div className="pip-chat-row">
+        <button className="pip-chat-accept" disabled={disabled} onClick={()=>chat.remember(turn,true)}>
           {note.action==='remember'?t('Lưu ghi nhớ','Save memory'):t('Quên ghi nhớ','Forget preference')}</button>
         <button disabled={disabled} onClick={()=>chat.remember(turn,false)}>{t('Bỏ qua','Dismiss')}</button>
       </div>
     </section>}
-    {action&&<section className="sol-offer">
+    {action&&<section className="pip-chat-offer">
       <small>{t('Xem trước','Preview')} · {nameOf(t,action.program.source)} · {action.count} {t('dòng','rows')}</small>
       <strong>{action.title}</strong>
       <ol>{action.program.steps.map((s,i)=><li key={i}>{nameOf(t,s.skill)} · {explain(s,t,action.program.source==='orders')}</li>)}</ol>
       {action.replaces&&<p>{action.phase?
         t('Thay bản nháp sẽ đặt lại lượt duyệt và kiểm thử hiện tại.','Replacing this draft resets its review and test results.'):
         t('Thao tác này thay bản nháp hiện tại.','This will replace your current draft.')}</p>}
-      <div className="sol-row">
-        <button className="sol-accept" disabled={disabled} onClick={()=>void chat.adopt(turn)}>
+      <div className="pip-chat-row">
+        <button className="pip-chat-accept" disabled={disabled} onClick={()=>void chat.adopt(turn)}>
           {action.replaces?t('Thay bản nháp','Replace draft'):t('Tạo bản nháp','Create draft')}</button>
         <button disabled={disabled} onClick={()=>chat.dismiss(turn)}>{t('Bỏ qua','Dismiss')}</button>
       </div>
     </section>}
-    {turn.applied&&<small className="sol-done"><Check/>{t('Đã áp dụng vào bản nháp','Applied to draft')}</small>}
+    {turn.applied&&<small className="pip-chat-done"><Check/>{t('Đã áp dụng vào bản nháp','Applied to draft')}</small>}
   </>
 }
 
@@ -155,7 +155,7 @@ function ToolUse({turn}:{turn:ChatTurn}){
     prepare_table:t('Thử dữ liệu mẫu','Sample check'), prepare_extension:t('Viết và thử kỹ năng','Write and test skill'),
     reuse_extension:t('Dùng kỹ năng đã duyệt','Approved skill'),
     propose_workflow:t('Kiểm tra bản nháp','Draft check')}
-  return <div className="sol-sources">{tools.map((tool,i)=><small key={i}>
+  return <div className="pip-chat-sources">{tools.map((tool,i)=><small key={i}>
     {labels[tool.name]}{tool.source?' · '+nameOf(t,tool.source):''}
     {tool.count!==null?' · '+tool.count+' '+t('dòng','rows'):''}</small>)}</div>
 }
@@ -220,13 +220,13 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
   ]:[t('Mình đang ở đâu trong ứng dụng?','Where am I in the app?'),
     t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
     t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')]
-  return <div className={'sol-chat'+(hub?' pa-conversation':'')} data-idle={idle}>
+  return <div className={'pip-chat-chat'+(hub?' pa-conversation':'')} data-idle={idle}>
     {hub?.pip?.(idle?'welcome':'chat')}
-    {!hub&&<div className="sol-heading">
-      <span className="sol-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
+    {!hub&&<div className="pip-chat-heading">
+      <span className="pip-chat-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
       {close&&view.page!=='workspace'&&<>
-        {recorderEnabled&&<a className="sol-home" href={home(language)}
+        {recorderEnabled&&<a className="pip-chat-home" href={home(language)}
           title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
         <button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
           aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
@@ -234,30 +234,30 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
       {close&&<button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button>}
     </div>}
     {!view.workspaceDemo&&(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat} idle={idle}/>}
-    <div ref={chat.feed} className="sol-feed" role="log" tabIndex={0} aria-label={title}>
+    <div ref={chat.feed} className="pip-chat-feed" role="log" tabIndex={0} aria-label={title}>
       {extra}
-      {canvas&&<a href={'/?view=recorder&lang='+language} className="sol-link">
+      {canvas&&<a href={'/?view=recorder&lang='+language} className="pip-chat-link">
         {t('Mở Skill Recorder','Open Skill Recorder')}<ArrowUpRight/></a>}
-      {canvas&&recorderWorkspaceEnabled&&<a href={'/?view=workspace&lang='+language} className="sol-link">
+      {canvas&&recorderWorkspaceEnabled&&<a href={'/?view=workspace&lang='+language} className="pip-chat-link">
         {t('Xem PA thao tác trong Workspace','Watch PA in Workspace')}<ArrowUpRight/></a>}
-      {!hub&&!turns.length&&!draftHint&&<div className="sol-welcome">
+      {!hub&&!turns.length&&!draftHint&&<div className="pip-chat-welcome">
         <h2>{greeting}</h2>
         <p>{t('Bạn có thể hỏi chuyện, tra dữ liệu hoặc cùng mình xây một quy trình.',
           'Ask me a question, look up data or work through a new workflow.')}</p>
         {starters.map(q=>
           <button key={q} disabled={busy} onClick={()=>{write(q);chat.input.current?.focus()}}>{q}<ArrowUpRight/></button>)}
       </div>}
-      {draftHint&&<div className="sol-context">
+      {draftHint&&<div className="pip-chat-context">
         <small>{t('Bản nháp đang mở','Open draft')}</small>
         <p>{draftHint.reply}</p>
         {draftHint.choices.map(choice=><button key={choice} disabled={busy} onClick={()=>void ask(choice)}>{choice}</button>)}
         {!turns.length&&<ReadAloud disabled={busy} text={draftHint.reply}/>}
       </div>}
-      {turns.map((item,i)=><div className="sol-turn" key={item.id}>
-        <p className="sol-user">{item.user}</p>
+      {turns.map((item,i)=><div className="pip-chat-turn" key={item.id}>
+        <p className="pip-chat-user">{item.user}</p>
         <ToolUse turn={item}/>
         {item.skillRejected&&<small>{t('Đã từ chối kỹ năng. Chưa tạo agent.','Skill rejected. No agent created.')}</small>}
-        <div className="sol-answer"><ChatReply text={item.reply}/></div>
+        <div className="pip-chat-answer"><ChatReply text={item.reply}/></div>
         {hub&&item.project&&<a className="pa-project" href={projectUrl(language,item.project)}>
           {t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight aria-hidden="true"/></a>}
         {i===turns.length-1&&<>
@@ -269,17 +269,17 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
             assessment={item.assessment} audio={audio}/>}
           <Options turn={item} chat={chat} disabled={busy}/>
           {hub?.resume&&sameRevision(item.adopted,hub.resume.draft)&&
-            <a className="sol-link pa-reopen" href={hub.resume.href}>
+            <a className="pip-chat-link pa-reopen" href={hub.resume.href}>
               {hub.resume.saved?t('Mở agent đã lưu','Open saved agent'):t('Tiếp tục trên Canvas','Continue on Canvas')}<ArrowUpRight/></a>}
           {!clarifying&&audio}
         </>}
       </div>)}
-      {hub&&composing&&<div className="sol-turn"><p className="sol-user">{text.trim()}</p></div>}
-      {pending&&<div role="status" className="sol-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{planning?t('Factory đang thiết kế và kiểm thử quy trình…','Factory is designing and testing the workflow…'):pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):hub?t('Pip đang đọc ngữ cảnh…','Pip is reviewing the context…'):t('Đang trả lời…','Thinking…')}</div>}
+      {hub&&composing&&<div className="pip-chat-turn"><p className="pip-chat-user">{text.trim()}</p></div>}
+      {pending&&<div role="status" className="pip-chat-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{planning?t('Factory đang thiết kế và kiểm thử quy trình…','Factory is designing and testing the workflow…'):pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):hub?t('Pip đang đọc ngữ cảnh…','Pip is reviewing the context…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
     </div>
-    <div className="sol-compose">
+    <div className="pip-chat-compose">
       {idle&&hub.greeting}
       <form onSubmit={e=>{e.preventDefault();void ask()}} data-dropping={dropping}
         onDragOver={e=>{if(hub&&e.dataTransfer.types.includes('Files')){e.preventDefault();setDropping(!busy)}}}
@@ -300,12 +300,12 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
           placeholder={idle?t('Mô tả công việc hoặc đặt câu hỏi…','Describe a task or ask a question…'):t('Nhắn trợ lý…','Message your assistant…')} onChange={e=>write(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void ask()}}}/>
-        <div className="sol-row">
+        <div className="pip-chat-row">
           {hub?.tools}
           {hub&&<Attach files={files} disabled={busy}/>}
           {!canvas&&<Dictation key={thread.id} disabled={busy} input={chat.input} write={write}/>}
-          {composing||planning?<button type="button" className="sol-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
-            <button type="submit" className="sol-send" disabled={busy||(!text.trim()&&!files.items.length)}
+          {composing||planning?<button type="button" className="pip-chat-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
+            <button type="submit" className="pip-chat-send" disabled={busy||(!text.trim()&&!files.items.length)}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
         </div>
       </form>
@@ -335,13 +335,13 @@ export function CanvasAssistant({close,section,view,summary,bank}:{
     return ()=>{panel.close();if(opener instanceof HTMLElement)opener.focus({preventScroll:true})}
   },[])
   function dismiss(){dismissDialog(modal.current,close)}
-  return <dialog className="personal-assistant sol-dialog" lang={language} ref={modal}
+  return <dialog className="personal-assistant pip-chat-dialog" lang={language} ref={modal}
     aria-label={t('Trợ lý cá nhân','Personal assistant')} onCancel={e=>{if(e.currentTarget===e.target){e.preventDefault();dismiss()}}}
     onClick={e=>{if(e.target===e.currentTarget)dismiss()}} onKeyDown={e=>e.stopPropagation()}>
     <SharedAssistant bank={bank} close={dismiss} view={{page:'canvas',section,agent:agent.slice(0,1600)}}
       context={description?.name||section}
-      extra={view&&<div className="sol-inspect">
-        <div className="sol-row">{[t('Các bước','Show steps'),t('Sơ đồ','Diagram'),t('Công thức','Formula')].map(item=>
+      extra={view&&<div className="pip-chat-inspect">
+        <div className="pip-chat-row">{[t('Các bước','Show steps'),t('Sơ đồ','Diagram'),t('Công thức','Formula')].map(item=>
           <button key={item} aria-pressed={detail===item} onClick={()=>show(detail===item?'':item)}>{item}</button>)}</div>
         {detail&&<ChatReply text={agentGuide(detail,view,vi)??''}/>}
       </div>}

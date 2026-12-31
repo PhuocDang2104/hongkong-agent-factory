@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { mismatchedThreshold } from '../src/features/studio/recorder/learn/liveChecks'
-import { DirectCaptions } from '../src/features/studio/recorder/learn/directLive'
+import { VoiceLink, type VoiceEvent } from '../src/features/studio/recorder/learn/voiceLink'
 import { changed, shareable } from '../src/features/studio/recorder/learn/screenSampler'
 import { keyframes } from '../src/features/studio/recorder/learn/media'
 import { guidance } from '../src/features/studio/recorder/learn/workbook'
@@ -21,18 +21,16 @@ it('only corrects a complete conflicting spoken threshold on the active screen',
   expect(mismatchedThreshold({...read,value:'untrusted'},'Giữ 10?')).toBe(false)
 })
 
-it('keeps simultaneous Live captions separate, even when punctuation comes late',()=>{
-  const transcript=new DirectCaptions()
-  function word(speaker:'assistant'|'user',delta:string,start:number){
-    return transcript.append(speaker,{delta,start_ms:start,end_ms:start+100})
-  }
-  expect(word('assistant','?',50)).toBeUndefined()
-  const question=word('assistant','Tính bằng 15',100)
-  const answer=word('user','Không',400)
-  expect(answer?.id).not.toBe(question?.id)
-  expect(word('assistant','?',450)).toMatchObject({id:question?.id,text:'Tính bằng 15?'})
-  expect(word('user',' tính',700)).toMatchObject({id:answer?.id,text:'Không tính'})
-  expect(word('assistant','Đã rõ',2300)?.id).not.toBe(question?.id)
+it('keeps overlapping speech and assistant captions keyed to the right turn',()=>{
+  const out:VoiceEvent[]=[]
+  const link=new VoiceLink(e=>out.push(e))
+  const messages=[
+    {type:'caption',id:'a',text:'Tính bằng 15'},
+    {type:'heard',id:'u',text:'Không tính'},
+    {type:'caption',id:'a',text:'?'},
+  ]
+  for(const message of messages)link['receive'](JSON.stringify(message))
+  expect(out).toEqual(messages)
 })
 
 it('normalizes live word boundaries without changing decimal values in the note',()=>{

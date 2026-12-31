@@ -416,7 +416,7 @@ test.describe('With the published extension', () => {
     const later: string[] = []
     setup.on('request', r => { if ((r.postData() ?? '').includes('1SourceFile')) later.push(r.url()) })
     await offer.getByRole('button', { name: 'Tự động hóa việc này' }).click()
-    const prompt = setup.locator('.sol-compose textarea')
+    const prompt = setup.locator('.pip-chat-compose textarea')
     await expect(prompt).toHaveValue(/Một lượt làm trọn vẹn/)
     const written = await prompt.inputValue()
     writeFileSync(join(process.env.ATOMIX_EVIDENCE ?? '/evidence', 'mirror-prompt.txt'), written)

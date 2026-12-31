@@ -11,15 +11,15 @@
 }
 .pa-brief p { font-size: 12px; color: var(--sub) }
 .pa-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0 }
-.pa-shell .pa-brief:where([data-ready=true]) :is(button,a), .pa-shell .sol-turn .pa-project {
+.pa-shell .pa-brief:where([data-ready=true]) :is(button,a), .pa-shell .pip-chat-turn .pa-project {
   padding: 9px 13px; border-radius: 12px; min-height: 40px; display: inline-flex;
   align-items: center; gap: 8px; text-align: start; line-height: 1.45; white-space: normal;
   border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font-size: 13px;
 }
-.pa-shell .sol-turn .pa-project { margin: 10px 0 }
+.pa-shell .pip-chat-turn .pa-project { margin: 10px 0 }
 .pa-brief svg, .pa-project svg { width: 16px; height: 16px; flex: none }
 .pa-shell .pa-methods a { color: var(--sub); background: transparent; border-color: transparent }
-.pa-shell .pa-brief:where([data-ready=true]) :is(button,a):hover,.pa-shell .sol-turn .pa-project:hover { background: var(--surface2) }
+.pa-shell .pa-brief:where([data-ready=true]) :is(button,a):hover,.pa-shell .pip-chat-turn .pa-project:hover { background: var(--surface2) }
 .pa-shell .pa-brief .pa-continue { color: var(--on-primary); background: var(--primary); border-color: transparent; font-weight: 600 }
 .pa-shell .pa-brief .pa-continue:hover { background: var(--pressed) }
 

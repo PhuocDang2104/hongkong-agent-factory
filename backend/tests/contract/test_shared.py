@@ -85,11 +85,11 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
     schemas = []
 
     def respond(url, *, json, **kwargs):
-        schema = json["tools"][0]["parameters"]["properties"]["edits"]["items"]
+        schema = json["tools"][0]["function"]["parameters"]["properties"]["edits"]["items"]
         schemas.append(schema["properties"]["op"]["enum"])
-        output = [{"content": [{"type": "output_text", "text": "SKIP"}]}]
+        output = [{"message": {"content": "SKIP"}, "finish_reason": "stop"}]
         return model.httpx.Response(200, request=model.httpx.Request("POST", url),
-                                    json={"status": "completed", "output": output})
+                                    json={"choices": output})
 
     monkeypatch.setattr("factory.adapters.models.model_api.configured", lambda key: "unused")
     monkeypatch.setattr(model.httpx, "post", respond)

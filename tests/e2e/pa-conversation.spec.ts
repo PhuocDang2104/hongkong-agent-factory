@@ -16,7 +16,7 @@ test.beforeEach(async({page})=>{
 })
 test.afterEach(async({page},info)=>{
   if(info.status==='failed'||info.status==='timedOut'){
-    console.log('UI', (await page.locator('.sol-chat').innerText({timeout:1300}).catch(()=>'')).slice(-620))
+    console.log('UI', (await page.locator('.pip-chat-chat').innerText({timeout:1300}).catch(()=>'')).slice(-620))
     await shot(page,'conversation-failure-'+info.title.split(' ')[0])
   }
 })
@@ -29,7 +29,7 @@ async function next(p:Page,endpoint:string,action:()=>Promise<unknown>){
   return res.json()
 }
 async function ask(p:Page,q:string){
-  const input=p.locator('.sol-compose textarea')
+  const input=p.locator('.pip-chat-compose textarea')
   await expect(input).toBeEditable()
   await input.fill(q)
   const answer=await next(p,'chat',()=>input.press('Enter'))
@@ -44,7 +44,7 @@ async function resumeChatFromRecorder(p:Page){
     await expect(p.locator('.lr-assistant')).toHaveCount(0)
     await p.locator('.lr-back-assistant').click()
   }
-  await expect(p.locator('.sol-compose')).toBeVisible()
+  await expect(p.locator('.pip-chat-compose')).toBeVisible()
 }
 async function workspace(p:Page){
   return p.evaluate(async()=>{
@@ -64,7 +64,7 @@ test('session menu keeps history but hides New session on the Pip welcome screen
   await expect(start).toBeInViewport({ratio:1})
   await expect(p.getByRole('button',{name:/^Memory/})).toHaveCount(0)
   await start.click()
-  await expect(p.locator('.sol-compose textarea').first()).toBeFocused()
+  await expect(p.locator('.pip-chat-compose textarea').first()).toBeFocused()
   await expect(start).toHaveCount(0)
   const history=button(p,'Chat history')
   await history.press('ArrowDown')
@@ -76,13 +76,13 @@ test('session menu keeps history but hides New session on the Pip welcome screen
   await history.press('End')
   await expect(button(p,'Which step am I on?')).toBeFocused()
   await p.keyboard.press('Enter')
-  await expect(p.locator('.sol-answer')).toHaveText('Step one')
+  await expect(p.locator('.pip-chat-answer')).toHaveText('Step one')
   await expect(start).toBeVisible()
   await history.click()
-  await expect(p.locator('.sol-history-menu [aria-current=true]')).toContainText('Step one')
+  await expect(p.locator('.pip-chat-history-menu [aria-current=true]')).toContainText('Step one')
   await start.click()
   await expect(history).toHaveAttribute('aria-expanded','false')
-  await expect(p.locator('.sol-turn')).toHaveCount(0)
+  await expect(p.locator('.pip-chat-turn')).toHaveCount(0)
   await expect(start).toHaveCount(0)
 })
 test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>{
@@ -105,8 +105,8 @@ test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>
   await resumeChatFromRecorder(p)
   await expect(p.getByRole('button',{name:/^Memory/})).toHaveCount(0)
   await tap(p,'Chat history')
-  await expect(p.locator('.sol-notes')).toContainText('Call me Jun')
-  await p.locator('.sol-chat').scrollIntoViewIfNeeded()
+  await expect(p.locator('.pip-chat-notes')).toContainText('Call me Jun')
+  await p.locator('.pip-chat-chat').scrollIntoViewIfNeeded()
   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
   await shot(p,'conversation-mobile')
   await p.keyboard.press('Escape')
@@ -142,7 +142,7 @@ test('general real Canvas dialogue, knowledge and tools through Recorder',async(
   await shot(p,'conversation-canvas-live')
   await p.getByRole('link',{name:'Mở Skill Recorder'}).click()
   await resumeChatFromRecorder(p)
-  await expect(p.locator('.sol-turn')).toHaveCount(2)
+  await expect(p.locator('.pip-chat-turn')).toHaveCount(2)
   const follow=await ask(p,'Mình vừa nói còn bao nhiêu phút nữa đến demo nhỉ?')
   expect(follow.reply).toMatch(/15|mười lăm/i)
   await tap(p,'Phiên mới')

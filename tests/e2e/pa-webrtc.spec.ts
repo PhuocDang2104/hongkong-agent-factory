@@ -249,12 +249,12 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     if(pilot)console.log('video codecs',await page.evaluate(()=>[...new Set(RTCRtpSender.getCapabilities('video')?.codecs.map(c=>c.mimeType))]))
     if(mode==='hybrid'){
       await expect(page.locator('#lr-share-notice')).toContainText('Model API')
-      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+      await expect(page.locator('body')).not.toContainText(/Omni Flash|WebRTC|SCNet|qwen3\./i)
       expect(log.posts).toEqual([])
     }else{
       // Historical comparison builds have explicit choices for the legacy transports.
       await tap(page,'Bắt đầu ghi')
-      await page.getByRole('checkbox',{name:mode==='rtc'?/GPT Live · WebRTC/:/Cho PA xem và hỏi trực tiếp/}).press('Space')
+      await page.getByRole('checkbox',{name:mode==='rtc'?/Pip|Live assistant/:/Cho PA xem và hỏi trực tiếp/}).press('Space')
     }
     if(pilot)await shot(page,'rtc-picker')
     const activated=Date.now()
@@ -267,7 +267,7 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     if(mode!=='sample')expect(first.state).toBe('connected')
     if(mode==='hybrid'){
       await expect(page.locator('.lr-combined[data-direct=active]')).toBeVisible()
-      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+      await expect(page.locator('body')).not.toContainText(/Omni Flash|WebRTC|SCNet|qwen3\./i)
     }
     await demo.bringToFront()
     if(label==='small')await demo.addStyleTag({content:'.lr-standalone .lr-config input{font-size:16px!important;font-weight:400!important}'})
@@ -408,7 +408,7 @@ async function answerAndReview(page:Page,demo:Page,mode:Mode,posts:string[],corr
     await expect(progress).toContainText('DESC')
   }else await pause(3400)
   await page.bringToFront()
-  await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+  await expect(page.locator('body')).not.toContainText(/Omni Flash|WebRTC|SCNet|qwen3\./i)
   await shot(page,'rtc-answer-'+mode)
   await tap(page,'Dừng ghi')
   await expect(page.locator('.lr-film')).toBeVisible({timeout:27000})
@@ -535,7 +535,7 @@ test('parallel original size number stress',async()=>{
   await trial('hybrid',{action:'boundary',label:'small',value:23},true)
 })
 
-for(const mode of ['rtc','sample'] as const)test('pilot spoken answer and Sol review '+mode,async()=>{
+for(const mode of ['rtc','sample'] as const)test('pilot spoken answer and screen review '+mode,async()=>{
   test.setTimeout(190000)
   await trial(mode,{action:'boundary',label:'review',value:15},true)
 })
@@ -567,7 +567,7 @@ test('default parallel opt-in releases media on denial and browser stop without 
     expect(log.control).toEqual([])
     expect(await metrics(page)).toMatchObject({peers:0,display:'live'})
     await page.bringToFront()
-    await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
+    await expect(page.locator('body')).not.toContainText(/Omni Flash|WebRTC|SCNet|qwen3\./i)
     await tap(page,'Bật trợ lý')
     await expect(page.locator('[data-direct=active]')).toBeVisible({timeout:30000})
     await demo.bringToFront()
@@ -599,7 +599,7 @@ for(const locale of ['vi','en'])test('default parallel keyboard and consent '+lo
       await expect(capture).toHaveAccessibleDescription(/Model API/)
       await expect(page.locator('.lr-home input[type=checkbox]')).toHaveCount(0)
       await expect(page.locator('.lr-home')).not.toContainText(/practice sheet|bảng mẫu/i)
-      await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d|chỉ mic|mic only/i)
+      await expect(page.locator('body')).not.toContainText(/Omni Flash|WebRTC|SCNet|qwen3\.|chỉ mic|mic only/i)
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
       await capture.focus()
       await shot(page,'recorder-picker-'+locale+'-'+width)

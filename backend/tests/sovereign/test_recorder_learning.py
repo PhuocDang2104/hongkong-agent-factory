@@ -483,37 +483,22 @@ def test_forged_evidence_consent_and_images(catalog, monkeypatch):
     assert c.get(BASE + "context").json()["draft"] is None
 
 
-def test_a_second_audio_read_never_sees_the_first_number(monkeypatch):
+def test_numbers_require_confirmation_after_one_audio_read(monkeypatch):
     from factory.adapters.models import speech
     from factory.application.ports.teaching import Audio
 
-    class Transcript:
-        def raise_for_status(self):
-            pass
+    calls = []
 
-        def json(self):
-            return {"text": "Hơn 10 phút.", "logprobs": [{"logprob": -0.001}]}
+    def transcribe(fmt, raw, locale):
+        calls.append((fmt, raw[:4], locale))
+        return "Hơn 10 phút."
 
-    monkeypatch.setattr(speech, "authorization", lambda: {})
-    monkeypatch.setattr(speech.httpx, "post", lambda *args, **kwargs: Transcript())
-    requests = []
-
-    def alternate(raw, locale):
-        requests.append((raw[:4], locale))
-        return "Hơn 15 phút."
-
-    monkeypatch.setattr(speech, "second_read", alternate)
+    monkeypatch.setattr(speech, "transcribe", transcribe)
     data = Audio(locale="vi", audio=speech.as_wave(bytes(4800)), format="wav", consent=True)
     result = speech.VoiceAdapter().listen(data)
-    assert requests == [(b"RIFF", "vi")]
-    assert result["uncertain"] and result["text"] == "Hơn 10 phút." and result["alternative"] == "Hơn 15 phút."
+    assert calls == [("wav", b"RIFF", "vi")]
+    assert result == {"text": "Hơn 10 phút.", "model": speech.ASR, "uncertain": True}
 
-    def timeout(raw, locale):
-        raise TimeoutError
-
-    monkeypatch.setattr(speech, "second_read", timeout)
-    draft = speech.VoiceAdapter().listen(data)
-    assert draft["check_failed"] and draft["uncertain"] and "verified_by" not in draft
 
 def pa_client():
     client = TestClient(app)
@@ -738,7 +723,7 @@ def test_pa_model_tool_loop_stays_stateless(monkeypatch):
 
     monkeypatch.setattr(adapter, "call", answer)
     data = {"graph": {"tables": {"incidents": {}}}}
-    assert adapter.SolConversation().reply(data, lambda name, args: {"rows": []}) == "Chào bạn"
+    assert adapter.StudioConversation().reply(data, lambda name, args: {"rows": []}) == "Chào bạn"
     assert len(calls) == 2
 
 
@@ -760,7 +745,7 @@ def test_pip_extended_budget_reserves_final_answer_after_twelve_tools(monkeypatc
         return {"status": "completed", "output": output}, {}
 
     monkeypatch.setattr(adapter, "call", call)
-    model = adapter.SolConversation()
+    model = adapter.StudioConversation()
     data = {"graph": {"tables": {"orders": {}}}}
     assert model.reply(data, lambda name, args: invoked.append(name) or {"rows": []}) == text.strip()
     assert invoked == ["read_results"] * 12

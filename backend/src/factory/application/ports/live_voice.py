@@ -13,7 +13,7 @@ class VoiceRequest(Strict):
     source: Literal["sheet", "tab"]
     screen: bool = False
     purpose: Literal["recorder", "query"] = "recorder"
-    transport: Literal["socket", "webrtc", "hybrid"] = "socket"
+    transport: Literal["socket", "hybrid"] = "socket"
     surface: Literal["browser", "window"] | None = None
 
     @model_validator(mode="after")

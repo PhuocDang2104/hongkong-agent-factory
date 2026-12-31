@@ -28,7 +28,7 @@ export function FactoryTour({ assistant, sample, close }: Props) {
     { target: '.rail [data-page="Assistant"]', press: 'next',
       title: t('Bắt đầu ở Trợ lý', 'Start with Assistant'),
       text: t('Pip ở đây để tạo agent cho bạn. Bấm Trợ lý để mở.', 'Pip is here to build agents for you. Press Assistant to open it.') },
-    { target: '.work-window .sol-compose form', press: 'end', open: assistant,
+    { target: '.work-window .pip-chat-compose form', press: 'end', open: assistant,
       title: t('Viết việc bạn muốn giao', 'Describe the task'),
       text: t('Kể như nhắn cho đồng nghiệp. Thiếu thông tin thì Pip hỏi lại, rồi bạn xem yêu cầu trước khi tạo agent.',
         'Write it as you would to a colleague. Pip asks if something is missing, and you review the brief before the agent is created.') },

@@ -39,15 +39,13 @@ services:
     cpus: 1
     pids_limit: 100
     environment:
-      ATOMS_COMPAT_KEY_FILE: /run/secrets/pa_model
-      QWEN_API_KEY_FILE: /run/secrets/qwen
-      KIMI_API_KEY_FILE: /run/secrets/kimi
+      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter
+      SCNETAI_API_KEY_FILE: /run/secrets/scnetai
       DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
-      QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
       ATOMS_AGENT_DB: /var/lib/pa-agents/library.sqlite
     volumes:
       - pa_agents:/var/lib/pa-agents
-    secrets: [pa_model, qwen, kimi, deepseek, qwen_workspace]
+    secrets: [openrouter, scnetai, deepseek]
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
       interval: 4s
@@ -59,8 +57,6 @@ networks:
   recorder_out: {}
   pa_catalog: {internal: true}
 secrets:
-  qwen: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen"}
-  kimi: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/kimi"}
+  openrouter: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/openrouter"}
+  scnetai: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/scnetai"}
   deepseek: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/deepseek"}
-  qwen_workspace: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen_workspace"}
-  pa_model: {file: /srv/vnpt-agent-factory/deploy/sovereign/secrets/openai}

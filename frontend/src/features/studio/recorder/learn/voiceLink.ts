@@ -30,7 +30,6 @@ export class VoiceLink {
   private phase:MicPhase='opening'
   private item=''
   private generating=false
-  private duplex=false
   private frames=false
   private quiet?:number
   private notify:(event:VoiceEvent)=>void
@@ -49,7 +48,7 @@ export class VoiceLink {
   private send(data:object){
     const ws=this.socket
     if(ws?.readyState===WebSocket.OPEN){
-      if(ws.bufferedAmount>(this.duplex?480000:96000)){this.close('failed');return}
+      if(ws.bufferedAmount>(this.frames?480000:96000)){this.close('failed');return}
       ws.send(data instanceof ArrayBuffer?data:JSON.stringify(data))
     }
   }
@@ -64,7 +63,7 @@ export class VoiceLink {
     return true
   }
 
-  async start(locale:string,source:string,surface?:Surface,purpose:'recorder'|'query'='recorder'){
+  async start(locale:string,source:string,surface?:Surface,purpose:'recorder'|'query'='recorder',hybrid=false){
     const {signal}=this.task
     try {
       this.device=new LiveAudio()
@@ -73,7 +72,7 @@ export class VoiceLink {
       this.status('connecting')
       this.limit(16000)
       const {ticket}=await request<{ticket:string}>('learn/voice-ticket',{
-        locale,source,consent:true,...(purpose==='query'?{purpose}:{}),...(surface?{screen:true,surface}:{}),
+        locale,source,consent:true,...(purpose==='query'?{purpose}:{}),...(surface?{screen:true,surface}:{}),...(hybrid?{transport:'hybrid'}:{}),
       },signal)
       if(signal.aborted)return
       const url=new URL('/api/pa/learn/realtime',location.href)
@@ -99,8 +98,6 @@ export class VoiceLink {
     const device=this.device!
     if(data instanceof ArrayBuffer){
       if(this.phase==='finishing')return
-      // Live streams a continuous PCM timeline, including silence. Captions indicate the active speaker.
-      if(this.duplex){device.play('live',data,()=>{});return}
       if(!this.item)return
       this.status('talking')
       this.generating=true
@@ -123,7 +120,6 @@ export class VoiceLink {
       case 'observation':case 'vision_error':this.notify(event);break
       case 'ready':
         this.frames=!!event.observer
-        this.duplex=this.frames&&!event.model.startsWith('qwen')
         this.limit(125000)
         this.status('listening')
         device.listen(pcm=>this.send(pcm))

@@ -180,7 +180,7 @@ read_tab for visible web input only, observe for teaching and restricted for pro
 Always set saved_slot=0 unless reusing a specific saved agent."""
 
 
-class SolAssessor:
+class StudioAssessor:
     def audit(self, view):
         data, _ = respond(monotonic() + 25, model=ROUTES["product_business"], store=False,
                           instructions=AUDIT_RULES, input=encode(view), tools=[AUDIT],

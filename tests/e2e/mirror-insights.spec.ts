@@ -365,7 +365,7 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   expect(calls).toEqual([{ ...summary, lang: 'en', reviewed: true, turn: expect.any(Number), patterns: [{ ...pattern, fields: ['vendor', 'amount'] }] }])
   await shot(page, 'mirror-analysis-en')
   await control(page, 'Automate this task').press('Enter')
-  const brief = page.locator('.sol-compose textarea')
+  const brief = page.locator('.pip-chat-compose textarea')
   await expect(brief).toBeFocused()
   await expect(brief).toHaveValue(suggestion.prompt)
   await expect(control(page, 'Write a Prompt')).toHaveAttribute('aria-pressed', 'true')
@@ -375,7 +375,7 @@ test('Mirror messages open an editable Pip prompt and send only the reviewed tex
   const edited = 'Build an invoice tracker with amount and vendor columns.'
   await brief.fill(edited)
   await control(page, 'Proactive Suggestions').click()
-  await expect(page.locator('.sol-compose')).toHaveCount(0)
+  await expect(page.locator('.pip-chat-compose')).toHaveCount(0)
   await control(page, 'Write a Prompt').click()
   await expect(brief).toHaveValue(edited)
   expect(chat).toHaveLength(0)
@@ -426,7 +426,7 @@ test('A brief with whole links reaches Factory unchanged and fits the page', asy
     proposal: null, assessment: assessedBrief(), discovery: { stage: 'ready', brief, choices: [] } } }))
   const builds = await stubPipBuild(page)
   await page.goto('/?view=pa&lang=en')
-  await page.locator('.sol-compose textarea').fill(brief)
+  await page.locator('.pip-chat-compose textarea').fill(brief)
   await control(page, 'Send').press('Enter')
   const editor = page.getByLabel('Agent brief', { exact: true })
   await expect(editor).toHaveValue(brief)
@@ -523,14 +523,14 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
   expect(data.source).toBe(source)
   const recommended = tasks[0]
   await control(page, 'Xem yêu cầu').first().press('Enter')
-  const brief = page.locator('.sol-compose textarea')
+  const brief = page.locator('.pip-chat-compose textarea')
   if (recommended.action === 'extract' && ['P1', 'P2'].includes(recommended.evidence[0])) {
     await expect(brief).toHaveValue(recommended.evidence[0] === 'P1'
       ? /Tien_do_mua_sam\.xlsx/ : /Hoa_don_thang_12\.xlsx[\s\S]*Theo_doi_thanh_toan\.xlsx/)
   } else await expect(brief).toHaveValue(recommended.prompt)
   await shot(page, 'mirror-' + source + '-brief')
   await expect(brief).toBeFocused()
-  await expect(page.locator('.sol-turn')).toHaveCount(0)
+  await expect(page.locator('.pip-chat-turn')).toHaveCount(0)
 })
 
 test('Invoice practice sheets are separate, usable and start without agent edits', async ({ page }) => {

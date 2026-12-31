@@ -38,7 +38,7 @@ send = httpx.Client.send
 
 def measured(client, request, **kwargs):
     response = send(client, request, **kwargs)
-    if request.url.host == "api.openai.com" and response.is_success:
+    if request.url.host in {"api.scnet.ai", "openrouter.ai"} and response.is_success:
         info = response.json()["usage"]
         usage.append([info["input_tokens"], info["output_tokens"]])
     return response

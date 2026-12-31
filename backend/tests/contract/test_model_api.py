@@ -8,7 +8,7 @@ from factory.adapters.models import model_api as api
 
 @pytest.fixture
 def mounted(tmp_path, monkeypatch):
-    for name in ("QWEN_API_KEY", "QWEN_WORKSPACE", "DEEPSEEK_API_KEY", "ATOMS_COMPAT_KEY"):
+    for name in ("OPENROUTER_API_KEY", "QWEN_WORKSPACE", "DEEPSEEK_API_KEY", "SCNETAI_API_KEY"):
         monkeypatch.delenv(name + "_FILE", raising=False)
 
     def mount(name, value):
@@ -20,15 +20,13 @@ def mounted(tmp_path, monkeypatch):
 
 
 def test_profile_selection_and_invalid_workspace(mounted):
-    mounted("QWEN_API_KEY", "")
-    mounted("DEEPSEEK_API_KEY", "")
-    assert api.profiles()[0] == "gpt-6.2-sol"
-    mounted("DEEPSEEK_API_KEY", "synthetic-d")
-    assert api.profiles()[:2] == ("deepseek-v4-pro", "deepseek-flash")
-    mounted("QWEN_API_KEY", "synthetic-q")
-    assert api.profiles()[:2] == ("deepseek-v4-pro", "qwen-plus")
-    mounted("DEEPSEEK_API_KEY", "")
-    assert api.profiles()[0] == "qwen-plus"
+    mounted("OPENROUTER_API_KEY", "synthetic-q")
+    mounted("SCNETAI_API_KEY", "")
+    assert api.profiles()[0] == "Kimi-K3.1-Pro"
+    with pytest.raises(ValueError):
+        api.key_for(api.REASONER)
+    with pytest.raises(ValueError):
+        api.key_for("unlisted-model")
     mounted("QWEN_WORKSPACE", "demo.cn-hongkong")
     assert api.qwen_base().startswith("https://demo.cn-hongkong.maas.aliyuncs.com/")
     mounted("QWEN_WORKSPACE", "test.invalid/a")
@@ -36,18 +34,18 @@ def test_profile_selection_and_invalid_workspace(mounted):
         api.qwen_base()
 
 
-@pytest.mark.parametrize("model", ["deepseek-v4-pro", "qwen-plus"])
+@pytest.mark.parametrize("model", [api.REASONER, api.VISION])
 def test_pip_tool_roundtrip_and_usage(mounted, monkeypatch, model):
-    mounted("QWEN_API_KEY", "synthetic-q")
-    mounted("DEEPSEEK_API_KEY", "synthetic-d")
+    mounted("OPENROUTER_API_KEY", "synthetic-q")
+    mounted("SCNETAI_API_KEY", "synthetic-d")
     calls = []
 
     def post(url, *, json, headers, **kwargs):
-        if model == "qwen-plus":
-            assert url == api.QWEN + "/chat/completions" and not json["enable_thinking"]
+        if model == api.VISION:
+            assert url == api.ROUTER + "/chat/completions" and not json["reasoning"]["enabled"]
             assert headers == {"Authorization": "Bearer synthetic-q"}
         else:
-            assert url == api.DEEPSEEK and json["thinking"]["type"] == "disabled"
+            assert url == api.KIMI and json["reasoning_effort"] == "high"
             assert headers == {"Authorization": "Bearer synthetic-d"}
         assert json["model"] == model
         calls.append(url)
@@ -84,12 +82,12 @@ def test_reject_incomplete_wrong_tool_and_malformed_json():
     ]:
         with pytest.raises(ValueError):
             api.normalize({"choices": [{"finish_reason": reason, "message": message}]},
-                          {"model": "qwen-plus", "text": {"format": {"schema": {"type": "object"}}}})
+                          {"model": api.VISION, "text": {"format": {"schema": {"type": "object"}}}})
 
 
 def test_image_goes_only_to_vision_and_failure_never_fans_out(mounted, monkeypatch):
-    mounted("QWEN_API_KEY", "synthetic-q")
-    mounted("DEEPSEEK_API_KEY", "synthetic-d")
+    mounted("OPENROUTER_API_KEY", "synthetic-q")
+    mounted("SCNETAI_API_KEY", "synthetic-d")
     calls = []
 
     def unavailable(url, *, json, headers, **kwargs):
@@ -101,5 +99,5 @@ def test_image_goes_only_to_vision_and_failure_never_fans_out(mounted, monkeypat
     monkeypatch.setattr(httpx, "post", unavailable)
     part = {"type": "input_image", "image_url": "data:image/png;base64,WA=="}
     with pytest.raises(httpx.HTTPStatusError):
-        api.send({"model": "deepseek-v4-pro", "input": [{"role": "user", "content": [part]}]}, 5)
-    assert calls == [api.QWEN + "/chat/completions"]
+        api.send({"model": api.REASONER, "input": [{"role": "user", "content": [part]}]}, 5)
+    assert calls == [api.ROUTER + "/chat/completions"]

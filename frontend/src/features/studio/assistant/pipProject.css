@@ -73,7 +73,7 @@
 .pip-brief summary { cursor: pointer; font-weight: 550 }
 .pip-brief[open] summary { margin-bottom: 9px }
 .pip-brief summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
-.sol-history-menu .pip-retention { display: block; padding: 10px 12px; color: var(--sub); line-height: 1.4 }
+.pip-chat-history-menu .pip-retention { display: block; padding: 10px 12px; color: var(--sub); line-height: 1.4 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(pip-thread) { animation-duration: 0s }
 }

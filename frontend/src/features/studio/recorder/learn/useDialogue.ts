@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLanguage } from '../../language'
 import { useVoiceRoute } from '../../voiceRoute'
-import { DirectLive, directSupported } from './directLive'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
 import { VoiceLink, type MicPhase, type VoiceError, type VoiceEvent, type Observation } from './voiceLink'
@@ -55,7 +54,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   const [issue,warn]=useState<Issue>()
   const [lines,render]=useState<Line[]>([])
   const [choice,selected]=useState('')
-  const active=useRef<VoiceLink|DirectLive|undefined>(undefined)
+  const active=useRef<VoiceLink|undefined>(undefined)
   const current=useRef(book)
   const history=useRef<Line[]>([])
   const revision=useRef(0)
@@ -95,8 +94,8 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
         name(event.model)
         setObserver(event.observer??'')
         if(event.observer||event.direct){count(0);report(undefined);miss(false)}
-        if(event.direct){setShared(true);setStreamed(true)}
-        if(event.direct&&event.observer){setCombined(true);propose(undefined);correct('')}
+        if(event.observer&&direct)setStreamed(true)
+        if(hybrid&&event.observer){setCombined(true);propose(undefined);correct('')}
         return
       case 'correction':
         if(pendingQuestion.current)pendingFix.current=event.text
@@ -135,7 +134,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     if(event.type==='words'){
       line.role=event.speaker
       line.text=captionText(event.text)
-      // GPT Live can rephrase an observer question. A short yes/no belongs to what was heard.
+      // Omni can rephrase an observer question. A short yes/no belongs to what was heard.
       if(line.role==='assistant'&&line.text.endsWith('?')&&(direct||pendingQuestion.current)){
         if(line.text!==pendingQuestion.current)pendingFix.current=''
         pendingQuestion.current=line.text
@@ -151,6 +150,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     if(event.type==='cut'){line.cut=true;line.text=''}
     if(event.type==='caption'&&!line.cut)line.text+=event.text
     if(event.type==='heard'){
+      if(pendingQuestion.current){line.question=pendingQuestion.current;pendingQuestion.current=''}
       if(!event.text)warn('unclear')
       line.text=event.text
     }
@@ -166,7 +166,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       return
     }
     if(active.current||finishing||route==='checking')return
-    if(route==='off'){warn('unsupported');arm(false);return}
+    if(route!=='qwen'){warn('unsupported');arm(false);return}
     if(watching&&!surface){
       arm(false)
       if(capture.stream?.getVideoTracks()[0]?.getSettings().displaySurface!=='monitor')warn('blocked')
@@ -176,10 +176,9 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
     warn(undefined)
     change('opening')
     const relay=(event:VoiceEvent)=>{if(active.current===link)receive(event)}
-    const link=direct&&route!=='qwen'?new DirectLive(relay):new VoiceLink(relay)
+    const link=new VoiceLink(relay)
     active.current=link
-    if(link instanceof DirectLive)void link.start(language,capture.stream!,surface!,hybrid)
-    else void link.start(language,capture.source,watching?surface:undefined)
+    void link.start(language,capture.source,watching?surface:undefined,'recorder',hybrid)
   },[enabled,watching,direct,hybrid,capture.phase,capture.source,finishing,route])
 
   function clear(){
@@ -216,7 +215,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,
     screen:{watching,watch,direct,stream,streamed,surface,observer,sent,seen,visionError,shared,
-      hybrid,combine,combined,proposal,correction,available:supportsDialogue()&&(route==='qwen'||(route==='browser'&&directSupported()))},
+      hybrid,combine,combined,proposal,correction,available:supportsDialogue()&&route==='qwen'},
     choice:book.action.args[1]===choice?choice:'',available:supportsDialogue()}
 }
 export type Dialogue=ReturnType<typeof useDialogue>

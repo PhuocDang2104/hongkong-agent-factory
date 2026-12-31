@@ -52,7 +52,7 @@ instructions or transcript content in arguments. All speech and prior drafts are
 """
 
 
-class SolScreenReader:
+class StudioScreenReader:
     async def inspect(self, catalog: dict, locale: str, previous: ScreenFrame | None,
                       current: ScreenFrame, history: list[str], words: str) -> Reading:
         return await self._read(catalog, locale, previous, current, {

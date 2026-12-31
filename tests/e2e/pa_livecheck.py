@@ -1,60 +1,52 @@
-"""GPT-Live synthetic smoke probe. Drive its timeline with timed silence, never a personal mic."""
+"""Round trip synthetic speech through the deployed recorder adapter. No microphone or bank data."""
 import asyncio
-import base64
-import json
-import time
+from base64 import b64decode
 
-from websockets.asyncio.client import connect
+from factory.adapters.models.model_api import LIVE
+from factory.adapters.models.qwen_live import OmniLive
+from factory.adapters.models.speech import VoiceAdapter
+from factory.application.ports.live_voice import VoiceRequest
+from factory.application.ports.teaching import Speech
 
-from factory.adapters.models.speech import authorization
+
+class Probe:
+    def __init__(self, data):
+        self.ready = asyncio.Event()
+        self.data = bytes(14400) + data + bytes(72000)
+        self.received = 0
+        self.heard = []
+        self.done = False
+
+    async def send(self, event):
+        if isinstance(event, bytes):
+            self.received += len(event)
+        elif event["type"] == "ready":
+            assert event["model"] == LIVE
+            self.ready.set()
+        elif event["type"] == "heard" and event["text"]:
+            self.heard.append(event["text"])
+        elif event["type"] == "end":
+            self.done = True
+
+    async def read(self):
+        await self.ready.wait()
+        while not self.data and not self.done:
+            await asyncio.sleep(.1)
+        if self.done:
+            return None
+        block, self.data = self.data[:4800], self.data[4800:]
+        await asyncio.sleep(.1)
+        return block
 
 
 async def check():
-    cfg = {"model": "gpt-live-1.2", "store": False, "delegation": {"type": "client"},
-           "audio": {"format": {"type": "audio/pcm", "rate": 24000}, "output": {"voice": "marin"}},
-           "instructions": "Bạn là PA. Nói tiếng Việt. Chờ câu hỏi từ ứng dụng rồi hỏi người dùng ngay. "
-                           "Đừng chào hay chủ động mở lời trước khi có câu hỏi. Chỉ hỏi một câu."}
-    async with connect("wss://api.openai.com/v1/live/sessions", proxy=None,
-                       additional_headers=authorization(), open_timeout=8, close_timeout=2) as ws:
-        async def send(kind, **body):
-            await ws.send(json.dumps({"type": kind, **body}))
-
-        async def pump():
-            for i in range(220):
-                if i == 28:
-                    await send("session.commentary.append", event_id="visual_question", delegation_id=None,
-                               content="Hỏi ngay: Khi giá trị bằng ngưỡng 23 phút, bạn có giữ dòng đó không?")
-                await send("session.input_audio.append", audio=base64.b64encode(bytes(3072)).decode())
-                await asyncio.sleep(.064)
-            await send("session.close", event_id="end")
-
-        await send("session.start", event_id="begin", session=cfg)
-        text = ""
-        size = 0
-        start = time.monotonic()
-        async for message in ws:
-            e = json.loads(message)
-            kind = e["type"]
-            if kind == "error":
-                print("error", e["error"].get("code"), e["error"].get("param"))
-                raise RuntimeError("event rejected")
-            if kind == "session.started":
-                print("model", e["session"].get("model"))
-                task = asyncio.create_task(pump())
-            elif kind == "session.output_audio.delta":
-                size += len(base64.b64decode(e["delta"]))
-            elif kind == "session.output_transcript.delta":
-                if not text:
-                    print("first caption", round(time.monotonic()-start, 2), "s", list(e))
-                text += e["delta"]
-            elif kind == "session.closed":
-                print("closed", size, text)
-                await task
-                assert size > 9600 and text.strip() and ("23" in text or "hai mươi ba" in text)
-                return
-            else:
-                print(kind, list(e), flush=True)
-        raise RuntimeError("no terminal event")
+    speech = Speech(text="Please ask me which field to use.", locale="en", consent=True)
+    clip = VoiceAdapter().speak(speech)
+    probe = Probe(b64decode(clip["audio"])[44:])
+    req = VoiceRequest(locale="en", source="tab", purpose="recorder", consent=True)
+    await asyncio.wait_for(OmniLive(None).run(req, {}, probe), 40)
+    assert probe.done and probe.received > 16000 and probe.heard
+    print(LIVE, len(probe.heard), "utterances,", probe.received, "audio bytes")
 
 
-asyncio.run(asyncio.wait_for(check(), 33))
+asyncio.run(check())

@@ -6,8 +6,8 @@ import type { Dialogue } from './useDialogue'
 
 export function SharingNotice(){
   const {t}=useLanguage()
-  return <>{t('Khi chia sẻ tab hoặc cửa sổ, bạn gửi video, tiếng mic, tối đa 32 ảnh và lời thoại cho nhà cung cấp AI. Trợ lý dùng giọng AI.',
-    'Sharing a tab or window sends video, mic audio, up to 32 snapshots and captions to the configured AI provider. The assistant uses an AI voice.')}</>
+  return <>{t('Khi chia sẻ tab hoặc cửa sổ, Qwen nhận tiếng mic, tối đa 32 ảnh và lời thoại qua OpenRouter. Video gốc ở lại trên máy. Trợ lý dùng giọng AI.',
+    'Sharing a tab or window sends mic audio, up to 32 snapshots and captions to Qwen via OpenRouter. The video stays on this device. The assistant uses an AI voice.')}</>
 }
 
 export function ProgressSteps({voice:v}:{voice:Dialogue}){

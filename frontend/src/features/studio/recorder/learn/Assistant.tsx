@@ -34,7 +34,7 @@ export function Assistant({studio:s,extension,compact=false}:{studio:Teaching;ex
   </>
   return <aside className="lr-assistant" aria-label={t('Trợ lý cá nhân','Personal Assistant')}>
     <SharedAssistant {...props} lock={s.lockChat} adopt={s.adopt}
-      extra={mode==='home'?<button className="sol-link" disabled={s.busy} onClick={()=>s.go('catalog')}>
+      extra={mode==='home'?<button className="pip-chat-link" disabled={s.busy} onClick={()=>s.go('catalog')}>
         <GitBranch/>{Object.keys(catalog.tables).length} {t('bảng','tables')} · {catalog.paths.length} {t('đường ghép','joins')} · {Object.keys(catalog.skills).length} skill</button>:undefined}/>
   </aside>
 }

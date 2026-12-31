@@ -61,7 +61,7 @@ export async function submitOriginal(page: Page, example: Example, label: string
     expect(answer.discovery.brief).toBe('')
     expect(answer.assessment?.id).toBeUndefined()
     await expect(page.locator('.pa-continue')).toHaveCount(0)
-    await expect(page.locator('.sol-turn').last()).toContainText('theo dõi nền', { timeout: 30000 })
+    await expect(page.locator('.pip-chat-turn').last()).toContainText('theo dõi nền', { timeout: 30000 })
     await shot(page, label + '-clarify')
     return answer
   } finally {

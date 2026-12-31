@@ -66,7 +66,7 @@ test('Workflow assistant uses one Query history, separate from personal chat', a
   await page.getByRole('button',{name:'Close panel'}).click()
   await expect(chat).toHaveCount(0)
   await openPageChat(page)
-  const shared=await page.locator('.sol-chat').count()>0
+  const shared=await page.locator('.pip-chat-chat').count()>0
   if(shared)await page.route('**/learn/chat',r=>{
     const {view}=r.request().postDataJSON()
     return r.fulfill({json:{reply:view.agent,tools:[],memory:null,proposal:null}})
@@ -74,10 +74,10 @@ test('Workflow assistant uses one Query history, separate from personal chat', a
   await page.locator('.pa-input').fill(prompt)
   await page.locator('.pa-input').press('Enter')
   if(!shared)await expect(page.locator('.pa-turn table')).toContainText('Input')
-  await expect(page.locator(shared?'.sol-turn':'.pa-turn')).toContainText('Keep up to 3 rows')
-  const follow = page.locator(shared?'.sol-inspect':'.pa-follow')
+  await expect(page.locator(shared?'.pip-chat-turn':'.pa-turn')).toContainText('Keep up to 3 rows')
+  const follow = page.locator(shared?'.pip-chat-inspect':'.pa-follow')
   await follow.getByRole('button',{name:'Show steps'}).click()
-  const lastTurn = page.locator(shared?'.sol-inspect':'.pa-turn').last()
+  const lastTurn = page.locator(shared?'.pip-chat-inspect':'.pa-turn').last()
   await expect(lastTurn.locator('tbody tr')).toHaveCount(5)
   await follow.getByRole('button',{name:'Diagram'}).click()
   await lastTurn.locator('.reply-preview').click()
@@ -203,12 +203,12 @@ test('ACB employee runs the two news desks, reopens history and switches to gues
   await expect(library).toHaveCount(0)
   await expect(page.locator('.bank-toggle')).toBeFocused()
   await openPageChat(page)
-  if(await page.locator('.sol-chat').count())await page.route('**/learn/chat',r=>
+  if(await page.locator('.pip-chat-chat').count())await page.route('**/learn/chat',r=>
     r.fulfill({json:{reply:r.request().postDataJSON().view.sample,tools:[],memory:null,proposal:null}}))
   for (const [prompt, evidence] of [['PR-26-003','2/3 suppliers'], ['PO-008','Δ 80.000 VND'], ['RTO','S3'], ['batch','LO-2612-03'], ['P1','INC-001'], ['AI-08','AI Platform']]) {
     await page.locator('.pa-input').fill(prompt)
     await page.locator('.pa-input').press('Enter')
-    await expect(page.locator('.pa-log, .sol-feed')).toContainText(evidence)
+    await expect(page.locator('.pa-log, .pip-chat-feed')).toContainText(evidence)
   }
   await page.keyboard.press('Escape')
   await page.locator('.rail [aria-label="Log out"]').click()

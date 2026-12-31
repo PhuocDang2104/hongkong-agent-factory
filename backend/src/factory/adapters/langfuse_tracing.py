@@ -15,7 +15,7 @@ VALUES = {
     "verdict": {"pass", "clarify", "revise"},
     "outcome": {"ok", "error", "waiting", "checked", "preview", "blocked", "clarify", "ready", "answer"},
     "phase": {"CONFIRM", "PROPOSE", "BUILD", "TESTED", "BLOCKED", "APPROVED", "REVIEW"},
-    "provider": {"openai", "deepseek", "qwen", "kimi"},
+    "provider": {"openrouter", "scnetai", "deepseek", "qwen", "kimi"},
     "language": {"vi", "en"},
 }
 

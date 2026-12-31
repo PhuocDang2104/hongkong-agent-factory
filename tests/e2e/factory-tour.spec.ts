@@ -37,7 +37,7 @@ async function lights(page: Page, target: string) {
   }, target), { timeout: 20000 }).toBe('lit, clear, on screen, usable')
 }
 const stops = {
-  assistant: '.rail [data-page="Assistant"]', message: '.work-window .sol-compose form', suggestions: '.pa-suggest-mode',
+  assistant: '.rail [data-page="Assistant"]', message: '.work-window .pip-chat-compose form', suggestions: '.pa-suggest-mode',
   run: '.work-window .flow-run', agents: '.rail [data-page="Agents"]',
 }
 
@@ -143,7 +143,7 @@ test('The tour can be skipped with the button or Escape and opens again from Set
   await expect(title(page)).toHaveText('Describe the task')
   await expect(next(page)).toBeFocused()
   // Shift+Tab must skip the hidden file picker, then Tab must return to Attach.
-  const attach = page.locator('.sol-compose .pip-attach')
+  const attach = page.locator('.pip-chat-compose .pip-attach')
   await attach.focus()
   await page.keyboard.press('Shift+Tab')
   await expect(attach).not.toBeFocused()

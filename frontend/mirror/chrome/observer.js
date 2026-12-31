@@ -44,7 +44,7 @@
     if (h === 'www.notion.so' || h === 'notion.so') return 'doc'
     if (
       [
-        'chatgpt.com',
+        'kimi.com',
         'gemini.google.com',
         'chat.deepseek.com',
         'claude.ai',

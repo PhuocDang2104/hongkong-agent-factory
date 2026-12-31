@@ -145,7 +145,7 @@ def structured(schema, instructions, context, deadline, limit):
     return schema.model_validate_json(value)
 
 
-class SolAutomationAdvisor:
+class StudioAutomationAdvisor:
     def plan(self, context, deadline):
         proposal = structured(Design, PLAN, context, deadline, 3000)
         if proposal.status == "ready" and proposal.plan:

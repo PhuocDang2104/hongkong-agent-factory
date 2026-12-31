@@ -161,10 +161,10 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
       if (ai) {
         answer = await request<Suggestion>('turn',{locale:language,text,step,live:true,actions:trace.actions,
           recent: history.slice(-3).map(m=>m.sent)},AbortSignal.timeout(32000))
-        by=answer.model??'Sol'
+        by=answer.model??'Kimi'
       } else answer=fallback(text,step,vi)
     } catch {
-      by=t('Sol chưa phản hồi · Cục bộ','Sol unavailable · Local')
+      by=t('Kimi chưa phản hồi · Cục bộ','Kimi unavailable · Local')
       answer=fallback(text,step,vi)
     } finally {
       think(false)
@@ -232,7 +232,7 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
         <div className="rec-chat-head"><span className="rec-orb"><Sparkles/></span>
           <div><h2>{t('Trợ lý cá nhân','Personal assistant')}</h2><small>{t('Dữ liệu mô phỏng','Synthetic data')}</small></div>
           <button aria-pressed={live} disabled={busy} onClick={()=>connect(!live)} title={t('Chuyển giữa AI và cục bộ','Switch between AI and local mode')}>
-            {live?'Sol · LIVE':t('Cục bộ','Local')}</button>
+            {live?'Kimi · LIVE':t('Cục bộ','Local')}</button>
         </div>
         <div className="rec-chat-feed" ref={feed} role="log" aria-live="polite">
           {history.map((m,i)=><div key={i}>
@@ -275,7 +275,7 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
             </div>
           </form>
           {live&&<ReadAloud text={(question?coach:history.at(-1)?.answer||coach).slice(0,750)} disabled={blocked||advising}/>}
-          <small>{live?t('Gửi lời nhắn mẫu và ngữ cảnh cho Sol. Không nhập dữ liệu thật.','Sample messages and context go to Sol. Use synthetic data only.'):
+          <small>{live?t('Gửi lời nhắn mẫu và ngữ cảnh cho Kimi. Không nhập dữ liệu thật.','Sample messages and context go to Kimi. Use synthetic data only.'):
             t('Trả lời theo quy tắc cục bộ.','Using local rules.')}</small>
         </div>
       </aside>

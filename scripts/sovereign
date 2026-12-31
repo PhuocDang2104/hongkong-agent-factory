@@ -23,14 +23,7 @@ prepare_stage() {
   if ! test -s "$sec/iam"; then
     printf '{"identities":[{"name":"atoms","credentials":[{"accessKey":"atoms","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$(cat "$sec/objects")" > "$sec/iam"
   fi
-  if ! test -e "$sec/openai"; then
-    if test -n "${ATOMS_COMPAT_KEY_FILE:-}"; then
-      install -m 444 "$ATOMS_COMPAT_KEY_FILE" "$sec/openai"
-    else
-      printf '%s' "${ATOMS_COMPAT_KEY:-}" > "$sec/openai"
-    fi
-  fi
-  chmod 444 "$sec"/{admin,reader,atoms_app,atoms_index,atoms_scheduler,atoms_delivery,objects,neo4j,db,index,scheduler,delivery,auth,iam,openai}
+  chmod 444 "$sec"/{admin,reader,atoms_app,atoms_index,atoms_scheduler,atoms_delivery,objects,neo4j,db,index,scheduler,delivery,auth,iam}
   stage config --quiet
   stage up --pull never --wait --wait-timeout 100 -d db objects neo4j
   if [[ $(stage exec -T db psql -X -U postgres -d studio -Atc "SELECT to_regclass('public.publication') IS NULL") = t ]]; then
@@ -54,7 +47,7 @@ case "$1" in
 import httpx
 with httpx.Client(transport=httpx.HTTPTransport(retries=4), trust_env=False) as client:
     status = client.get("http://gateway:8000/status").raise_for_status().json()
-    assert status["model"] in {"kimi-k3.1-pro", "gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}, status
+    assert status["model"] == "Kimi-K3.1-Pro", status
     assert status["model"] == status["routes"]["architecture"]
     print(status)
 PY
@@ -97,33 +90,19 @@ PY
     echo "$rev" > "$STAGE/current"
     ;;
   sovereign-key)
-    # Read only the named variable without sourcing or copying another product's environment.
-    python3 - <<'PY'
-import os, pathlib, re, tempfile
-source = pathlib.Path(os.environ["ATOMS_COMPAT_ENV_FILE"])
-if source.is_symlink() or not source.is_file() or source.stat().st_uid != os.getuid():
-    raise SystemExit("Choose an owned regular backend secret file.")
-keys = [line.split("=",1)[1].strip().strip(chr(34)+chr(39))
-        for line in source.read_text().splitlines() if re.match(r"^(export\s+)?ATOMS_COMPAT_KEY=", line)]
-if len(keys) != 1 or not re.fullmatch(r"sk-[A-Za-z0-9_-]{24,}", keys[0]):
-    raise SystemExit("Backend key unavailable")
-target = pathlib.Path(os.environ["STAGE"])/"secrets"/"openai"
-with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
-    handle.write(keys[0].encode())
-os.chmod(handle.name, 0o444)
-os.replace(handle.name, target)
-PY
+    test -s "$STAGE/secrets/scnetai" && test -s "$STAGE/secrets/openrouter" || exit 1
     stage up --pull never --no-deps --force-recreate -d gateway
     ;;
   sovereign-audit)
     export STAGE_TREE="$rev"
     python3 - <<'PY'
 import os, pathlib, subprocess
-key=(pathlib.Path(os.environ["STAGE"])/"secrets"/"openai").read_bytes().strip()
-if not key:
+keys = [(pathlib.Path(os.environ["STAGE"])/"secrets"/p).read_bytes().strip()
+        for p in ("scnetai", "openrouter", "deepseek")]
+if not all(keys[:2]):
     raise SystemExit("Missing gateway credential")
 def check(data):
-    if key in data:
+    if any(key and key in data for key in keys):
         raise SystemExit("Credential exposure detected")
 stack = ["docker","compose","-p","atoms-staging","-f","infra/sovereign/compose.yaml"]
 check(subprocess.check_output(stack+["logs","--no-color"],stderr=subprocess.STDOUT))
@@ -167,7 +146,7 @@ PY
     mkdir -p "$out/stage"
     live=0
     if [[ "$1" = sovereign-live ]]; then
-      [[ -s "$STAGE/secrets/kimi" || -s "$STAGE/secrets/qwen" || -s "$STAGE/secrets/deepseek" || -s "$STAGE/secrets/openai" ]] || exit 1
+      [[ -s "$STAGE/secrets/scnetai" && -s "$STAGE/secrets/openrouter" ]] || exit 1
       live=1
     fi
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \

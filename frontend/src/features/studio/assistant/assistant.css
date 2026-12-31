@@ -35,7 +35,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .studio.still .pa-greeting *{animation:none!important}
 .studio .pa-shell .pa-shortcuts a{min-width:0}
 .studio .pa-shell .pa-shortcuts a:focus-visible{outline-color:var(--accent)}
-.studio .pa-shell .sol-compose form:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 6%,transparent)}
+.studio .pa-shell .pip-chat-compose form:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 6%,transparent)}
 .pa-top,.pa-canvas-head{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;padding:0 var(--pa-left);
   gap:22px;min-height:64px;position:relative;z-index:8;flex:none}
 .pa-top{background:var(--surface);border-bottom:1px solid var(--edge);padding-inline:26px;gap:12px}
@@ -88,24 +88,24 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-desk .pa-conversation{width:min(798px,100%);flex:none;background:transparent;overflow:visible;padding:0 26px}
 .pa-desk .pa-conversation[data-idle=true]{height:auto;min-height:100%;align-self:flex-start;justify-content:center;
   padding-top:24px;padding-bottom:clamp(44px,12dvh,142px)}
-.pa-conversation[data-idle=true] .sol-feed{display:none}
-.pa-conversation .sol-controls{padding:10px 0;border-bottom:0}
-.pa-conversation[data-idle=true] .sol-controls{margin-bottom:22px}
-.pa-conversation .sol-feed{padding:20px 10px 14px 4px;scrollbar-width:thin;scrollbar-color:var(--grip) transparent;font-size:15px}
-.pa-conversation .sol-turn{padding:0 6px}
-.pa-conversation .sol-turn+.sol-turn{margin-top:32px}
-.pa-conversation .sol-turn .sol-user{max-width:85%;margin-bottom:18px;padding:12px 16px;
+.pa-conversation[data-idle=true] .pip-chat-feed{display:none}
+.pa-conversation .pip-chat-controls{padding:10px 0;border-bottom:0}
+.pa-conversation[data-idle=true] .pip-chat-controls{margin-bottom:22px}
+.pa-conversation .pip-chat-feed{padding:20px 10px 14px 4px;scrollbar-width:thin;scrollbar-color:var(--grip) transparent;font-size:15px}
+.pa-conversation .pip-chat-turn{padding:0 6px}
+.pa-conversation .pip-chat-turn+.pip-chat-turn{margin-top:32px}
+.pa-conversation .pip-chat-turn .pip-chat-user{max-width:85%;margin-bottom:18px;padding:12px 16px;
   background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:20px 20px 5px}
-.pa-conversation .sol-answer .chat-reply{font-size:15px;line-height:1.65}
-.pa-conversation .sol-answer .chat-reply a{text-decoration:underline}
-.pa-conversation .sol-offer{background:var(--surface);border-radius:18px;padding:16px 20px;font-size:14px;line-height:1.65}
-.pa-conversation .sol-offer strong{font-size:16px}
-.pa-conversation .sol-offer button{padding:8px 14px;font-size:14px;border-radius:999px}
+.pa-conversation .pip-chat-answer .chat-reply{font-size:15px;line-height:1.65}
+.pa-conversation .pip-chat-answer .chat-reply a{text-decoration:underline}
+.pa-conversation .pip-chat-offer{background:var(--surface);border-radius:18px;padding:16px 20px;font-size:14px;line-height:1.65}
+.pa-conversation .pip-chat-offer strong{font-size:16px}
+.pa-conversation .pip-chat-offer button{padding:8px 14px;font-size:14px;border-radius:999px}
 .pa-conversation .lr-audio button{font-size:12px;min-height:30px;padding:4px;margin-top:4px}
-.pa-conversation .sol-wait{font-size:14px;gap:10px}
-.pa-conversation .sol-sources small:before{background:var(--sub)}
-.pa-conversation .sol-compose{margin:0;padding:9px 0 15px}
-.pa-conversation[data-idle=true] .sol-compose{padding:0}
+.pa-conversation .pip-chat-wait{font-size:14px;gap:10px}
+.pa-conversation .pip-chat-sources small:before{background:var(--sub)}
+.pa-conversation .pip-chat-compose{margin:0;padding:9px 0 15px}
+.pa-conversation[data-idle=true] .pip-chat-compose{padding:0}
 .pa-greeting{text-align:center;text-wrap:balance;margin-bottom:29px}
 .pa-conversation .pa-greeting svg.wk-pip{width:84px;height:84px;margin:0 auto 14px;display:block;
   filter:drop-shadow(1px 9px 8px #184bdd18)}
@@ -115,31 +115,31 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-greeting :is(.pip-smile,.pip-heart){display:none}
 .pa-greeting .pip-heart{transform-box:fill-box;transform-origin:bottom center;translate:0 -24%;transform:rotate(-12deg)}
 .pa-greeting h1{font-size:clamp(27px,3.2vw,41px);font-weight:610;letter-spacing:-.052em;color:var(--ink);line-height:1.22}
-.pa-conversation .sol-compose form{border-radius:24px;background:var(--surface);border-color:var(--grip);
+.pa-conversation .pip-chat-compose form{border-radius:24px;background:var(--surface);border-color:var(--grip);
   box-shadow:var(--paper);padding:16px 15px 12px;transition:box-shadow .2s,border-color .2s}
-.pa-conversation .sol-compose form:focus-within{border-color:var(--ink);box-shadow:var(--lift)}
-.pa-conversation.sol-chat .sol-compose form textarea{width:100%;font-size:16px;resize:none;
+.pa-conversation .pip-chat-compose form:focus-within{border-color:var(--ink);box-shadow:var(--lift)}
+.pa-conversation.pip-chat-chat .pip-chat-compose form textarea{width:100%;font-size:16px;resize:none;
   min-height:48px;max-height:145px;padding:2px 5px 9px;field-sizing:content}
-.pa-conversation[data-idle=true] .sol-compose form textarea{min-height:60px}
-.pa-conversation .sol-compose form textarea::placeholder{color:var(--sub);opacity:1}
-.pa-conversation .sol-compose form>.sol-row{gap:9px}
-.pa-conversation .sol-compose .sol-row button,.pa-conversation .pa-menu summary{min-width:38px;min-height:38px;border-radius:50%}
+.pa-conversation[data-idle=true] .pip-chat-compose form textarea{min-height:60px}
+.pa-conversation .pip-chat-compose form textarea::placeholder{color:var(--sub);opacity:1}
+.pa-conversation .pip-chat-compose form>.pip-chat-row{gap:9px}
+.pa-conversation .pip-chat-compose .pip-chat-row button,.pa-conversation .pa-menu summary{min-width:38px;min-height:38px;border-radius:50%}
 .pa-conversation .pa-menu summary{border:1px solid var(--edge);color:var(--ink)}
 .pa-conversation .pa-menu summary:hover,.pa-conversation .pa-menu[open] summary{background:var(--surface2)}
-.pa-conversation .sol-compose .lr-dictation{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.pa-conversation .pip-chat-compose .lr-dictation{display:flex;align-items:center;justify-content:flex-end;gap:5px}
 .pa-conversation .lr-mic-review{flex:1;min-width:0}
-.pa-conversation .sol-compose .lr-dictation button svg{width:21px;height:21px}
-.pa-conversation.sol-chat [role=alert]{color:var(--danger)}
-.pa-conversation.sol-chat .sol-compose .sol-send{width:40px;height:40px;border:0;padding:0}
-.pa-conversation.sol-chat :is(.sol-send,.sol-accept),.pa-listing .pa-list-title .ag-solid{
+.pa-conversation .pip-chat-compose .lr-dictation button svg{width:21px;height:21px}
+.pa-conversation.pip-chat-chat [role=alert]{color:var(--danger)}
+.pa-conversation.pip-chat-chat .pip-chat-compose .pip-chat-send{width:40px;height:40px;border:0;padding:0}
+.pa-conversation.pip-chat-chat :is(.pip-chat-send,.pip-chat-accept),.pa-listing .pa-list-title .ag-solid{
   background:var(--primary);color:var(--on-primary);border-color:var(--primary)
 }
-.pa-conversation.sol-chat :is(.sol-send,.sol-accept):hover:not(:disabled),.pa-listing .pa-list-title .ag-solid:hover{
+.pa-conversation.pip-chat-chat :is(.pip-chat-send,.pip-chat-accept):hover:not(:disabled),.pa-listing .pa-list-title .ag-solid:hover{
   background:var(--pressed);color:var(--on-primary)
 }
-.pa-conversation .sol-compose .sol-send svg{width:22px;height:22px;stroke-width:2.1}
-.pa-conversation.sol-chat .sol-compose .sol-send:disabled{background:var(--surface2);opacity:1;color:var(--sub)}
-.pa-conversation .sol-compose>small{margin:15px 0 0;font-size:12px;color:var(--sub);line-height:1.55}
+.pa-conversation .pip-chat-compose .pip-chat-send svg{width:22px;height:22px;stroke-width:2.1}
+.pa-conversation.pip-chat-chat .pip-chat-compose .pip-chat-send:disabled{background:var(--surface2);opacity:1;color:var(--sub)}
+.pa-conversation .pip-chat-compose>small{margin:15px 0 0;font-size:12px;color:var(--sub);line-height:1.55}
 .pa-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 0}
 .pa-shortcuts a{display:flex;align-items:center;gap:13px;padding:17px;background:var(--surface);border:1px solid var(--edge);
   border-radius:18px;text-align:left;box-shadow:var(--paper);color:var(--ink);transition:border-color .18s,box-shadow .18s}
@@ -160,7 +160,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 .pa-conversation[data-idle=false] .pa-shortcuts i{width:18px;height:18px;background:none;color:inherit}
 .pa-conversation[data-idle=false] .pa-shortcuts i svg{width:14px;height:14px;transform:none}
 .pa-conversation[data-idle=false] .pa-shortcuts b{font-size:13px;font-weight:530}
-.pa-conversation[data-idle=false] .sol-compose>small{margin-top:4px;font-size:11px}
+.pa-conversation[data-idle=false] .pip-chat-compose>small{margin-top:4px;font-size:11px}
 
 /* The guided demo leads on the Studio welcome screen. In chat both links stay compact. */
 .pa-demo-first,.pa-tab-prompt{--play:#2359ea;--play-hover:#1548d4}
@@ -208,8 +208,8 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-conversation[data-idle=true]:has(.pa-demo-first) .pa-greeting .pa-glide{margin:0}
   .pa-conversation[data-idle=true]:has(.pa-demo-first) .pa-greeting svg.wk-pip{width:46px;height:46px;margin:0;--pip-range:5px}
   .pa-conversation[data-idle=true]:has(.pa-demo-first) .pa-greeting h1{font-size:22px}
-  [data-idle=true] .sol-compose:has(.pa-demo-first) form{padding:9px 12px}
-  .pa-conversation.sol-chat[data-idle=true] .sol-compose:has(.pa-demo-first) textarea:placeholder-shown{min-height:36px}
+  [data-idle=true] .pip-chat-compose:has(.pa-demo-first) form{padding:9px 12px}
+  .pa-conversation.pip-chat-chat[data-idle=true] .pip-chat-compose:has(.pa-demo-first) textarea:placeholder-shown{min-height:36px}
   [data-idle=true] .pa-demo-first{margin-top:12px;gap:10px}
   [data-idle=true] .pa-demo-first~small{margin-top:10px}
 }
@@ -315,8 +315,8 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-greeting h1{font-size:29px}
   .pa-greeting{margin-bottom:23px}
   .pa-conversation .pa-greeting svg.wk-pip{height:72px;width:72px}
-  .pa-conversation .sol-compose form{padding:12px;border-radius:20px}
-  .pa-conversation .sol-compose>small{font-size:11.5px}
+  .pa-conversation .pip-chat-compose form{padding:12px;border-radius:20px}
+  .pa-conversation .pip-chat-compose>small{font-size:11.5px}
   .pa-shortcuts a>svg{display:none}
   .pa-listing{padding:24px 18px 65px}
   .pa-list-title{align-items:flex-start;margin-bottom:20px;flex-wrap:wrap}
@@ -346,7 +346,7 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-conversation[data-idle=false] .pa-shortcuts b{font-size:12px}
   .pa-shortcuts .pa-teach i svg+svg{top:6px;left:6px}
   .pa-recent{margin-top:26px}
-  .pa-conversation .sol-feed{padding:14px 0 6px}
+  .pa-conversation .pip-chat-feed{padding:14px 0 6px}
 }
 @media(max-width:370px){
   .pa-top{padding:8px}
@@ -360,13 +360,13 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
   .pa-desk .pa-conversation[data-idle=true]{padding-block:14px 26px}
   .pa-greeting{margin-bottom:18px}
   .pa-conversation .pa-greeting svg.wk-pip{height:48px;width:48px;margin-bottom:5px}
-  .pa-conversation[data-idle=false] .pa-shortcuts,.pa-conversation[data-idle=false] .sol-compose>small{display:none}
-  .pa-conversation .sol-compose form:has(.lr-mic-review){overflow:auto;max-height:42dvh}
+  .pa-conversation[data-idle=false] .pa-shortcuts,.pa-conversation[data-idle=false] .pip-chat-compose>small{display:none}
+  .pa-conversation .pip-chat-compose form:has(.lr-mic-review){overflow:auto;max-height:42dvh}
 }
 @media(max-height:510px){
   .pa-top{min-height:0;padding-block:4px}
   .pa-top nav a{min-height:30px;padding:6px 9px}
-  .pa-shell .pa-conversation .sol-compose form textarea{min-height:30px;max-height:66px}
+  .pa-shell .pa-conversation .pip-chat-compose form textarea{min-height:30px;max-height:66px}
 }
 @media(max-height:510px) and (min-width:610px) and (max-width:710px){
   .pa-top{grid-template-rows:auto;grid-template-columns:auto 1fr auto}
@@ -546,4 +546,4 @@ body:has(#root>.pa-shell){margin:0;min-width:0;background:#fff}
 }
 @media(prefers-reduced-motion:reduce){.pa-shell *{transition:none!important}}
 
-.pa-conversation .sol-link.pa-reopen{margin:10px 0 0;font-size:14px}
+.pa-conversation .pip-chat-link.pa-reopen{margin:10px 0 0;font-size:14px}

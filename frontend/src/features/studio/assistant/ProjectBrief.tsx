@@ -25,7 +25,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
   // Keep the action buttons with the focused brief when a narrow layout wraps them.
   useEffect(()=>{
     const card=editor.current?.closest<HTMLElement>('.pa-brief')
-    const feed=card?.closest<HTMLElement>('.sol-feed')
+    const feed=card?.closest<HTMLElement>('.pip-chat-feed')
     if(!card||!feed||typeof ResizeObserver==='undefined')return
     const observer=new ResizeObserver(()=>{
       if(card.contains(document.activeElement)&&card.offsetHeight<=feed.clientHeight){

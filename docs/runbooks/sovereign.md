@@ -32,7 +32,7 @@ flowchart LR
   F --> P[(PostgreSQL + pgvector)]
   R --> P
   F -->|Mục tiêu mẫu nếu cho phép| G[Gateway]
-  G --> O[compatibility API Responses]
+  G --> O[SCNet AI / OpenRouter]
   P --> I[Index worker]
   I --> K[(Neo4j)]
   A -->|Kiểm tra quyền và phiên bản| K
@@ -48,7 +48,7 @@ flowchart LR
 - Runtime ghim release, điều phối theo cạnh, dùng Send cho các hồ sơ và gộp theo khóa. Mỗi phiếu có một thread chờ riêng. Chỉnh nội dung thay phiếu. Đích gửi bị giới hạn theo kênh thử đã duyệt. Trước khi duyệt và trước khi ghi biên nhận, đọc lại nguồn giả lập, thế hệ kích hoạt bàn, phiên bản, quyền và nội dung. Mất xác nhận giữ DELIVERY_UNKNOWN, không tự gửi lại. Đổi bản rồi quay về không khôi phục hiệu lực phiếu cũ.
 - Các lớp enterprise, business, operational, factory và memory dùng nguồn có phiên bản. Tài liệu chỉ được tham chiếu sẽ không có tệp hoặc vector. Tệp được che dữ liệu nhạy cảm, kiểm digest và đọc theo version ID của S3. Tìm kiếm hỗn hợp kết hợp FTS với vector đặc trưng cục bộ 256 chiều, không cần API embedding. GraphRAG ở đây mở rộng trích đoạn theo liên kết có giới hạn. Trợ lý hiện dẫn nguồn để người dùng đối chiếu.
 - Outbox ghi trong cùng giao dịch với thay đổi cạnh. Worker ghi projection Neo4j theo scope và revision. Graph có phân trang, lọc, kiểm tra lại từng nút và cạnh theo SQL. Khi mất kết nối, còn mục chờ hay lệch phiên bản, UI hiển thị POSTGRES. Khi khớp, UI hiển thị NEO4J. Nghiệp vụ vẫn đối chiếu PostgreSQL và nguồn có thẩm quyền. Bản thử đối chiếu đầy đủ projection trước khi phân trang, cần đo tải trên dữ liệu lớn.
-- Gateway là dịch vụ duy nhất có mạng ra ngoài. Chỉ dùng compatibility API khi người dùng chọn LIVE. Chỉ một mục tiêu demo cố định theo loại được gửi, không gửi Query nguyên văn, ghi chú hoặc chứng cứ. Nội dung sinh là diễn đạt mục tiêu. Logic quyết định và cấp quyền độc lập với mô hình. `without an LLM` chặn cả nhánh phụ, fallback và bàn nhận. Các kênh và dữ liệu nghiệp vụ dùng FIXTURE. Không có kết nối tài khoản ngân hàng, thư, nhắn tin hay quyết định thật.
+- Gateway là dịch vụ duy nhất có mạng ra ngoài. Chỉ dùng model API khi người dùng chọn LIVE. Chỉ một mục tiêu demo cố định theo loại được gửi, không gửi Query nguyên văn, ghi chú hoặc chứng cứ. Nội dung sinh là diễn đạt mục tiêu. Logic quyết định và cấp quyền độc lập với mô hình. `without an LLM` chặn cả nhánh phụ, fallback và bàn nhận. Các kênh và dữ liệu nghiệp vụ dùng FIXTURE. Không có kết nối tài khoản ngân hàng, thư, nhắn tin hay quyết định thật.
 
 ## Build và kiểm thử
 
@@ -73,7 +73,7 @@ Mỗi lệnh kiểm tra hostname, user, đường dẫn, nhánh, mã từ GitHub
 
 `sovereign-knowledge` giữ lại phép thử nhanh 4 câu. `sovereign-ablation` chạy riêng 32 câu cần một tool và 8 câu cần hai tool, không gọi gateway. Mỗi lần chạy tạo hai phạm vi dữ liệu giả lập riêng. Kiểm tra `evidence/<git-tree>/ablation.json` trên VM để xem `summary.all`, `summary.challenge`, số lần đọc Neo4j, thứ hạng và thời gian từng lượt. Chạy sau `sovereign-api` trên cùng cây Git với image. Xem [cách chấm và số liệu](../acceptance.md).
 
-Khi thật sự cần lượt LIVE và đã được cấp phép, đặt biến `OPENAI_ENV_FILE` thành đường dẫn tuyệt đối tới tệp secret backend thuộc tài khoản triển khai trên VM. Chạy `bash scripts/vnpt-gcp sovereign-key` để nạp đúng biến ATOMS_COMPAT_KEY vào secret riêng rồi tạo lại gateway. Chạy `sovereign-live` thay cho `sovereign-qa` một lần. Dùng `sovereign-audit` để dò khóa trong tệp Git, bundle web, log của stack và evidence của revision. Không lưu giá trị khóa vào dòng lệnh, tài liệu hay trình duyệt.
+Khi chạy LIVE, cấp quyền cho gateway đọc các tệp scnetai và openrouter theo [hướng dẫn cấu hình](../model-providers.md). Chỉ dùng dữ liệu tổng hợp và gắn từng tệp ở chế độ chỉ đọc.
 
 `sovereign-restart` cố ý khởi động lại API staging, giữ một Query chờ xác nhận và một nháp chờ duyệt từ scheduler. Lệnh xác minh tiếp tục đúng hai thread, từ chối lượt duyệt thứ hai và nhận đúng biên nhận FIXTURE. Có thể xảy ra 502 ngắn trong lúc tiến trình khởi động.
 

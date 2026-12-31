@@ -209,12 +209,12 @@
 .studio .lr-notes form:has(.lr-listening) > textarea { display: none }
 .studio .lr-app header { background: transparent; box-shadow: none; z-index: auto }
 .studio .lr-app .lr-assistant { --surface: var(--card) }
-.studio .lr-assistant .sol-spark { background: var(--surface2); color: var(--ink) }
-.studio .lr-assistant .sol-chat .sol-feed > .sol-link { margin-bottom: 10px; padding-inline: 0; justify-content: start }
-.studio .lr-assistant .sol-welcome { display: grid; gap: 9px; margin: 4px 0 }
-.studio .lr-assistant .sol-welcome h2 { font-size: 19px; font-weight: 620 }
-.studio .lr-assistant .sol-welcome p { margin: 0 0 4px }
-.studio .lr-assistant .sol-chat .sol-welcome button {
+.studio .lr-assistant .pip-chat-spark { background: var(--surface2); color: var(--ink) }
+.studio .lr-assistant .pip-chat-chat .pip-chat-feed > .pip-chat-link { margin-bottom: 10px; padding-inline: 0; justify-content: start }
+.studio .lr-assistant .pip-chat-welcome { display: grid; gap: 9px; margin: 4px 0 }
+.studio .lr-assistant .pip-chat-welcome h2 { font-size: 19px; font-weight: 620 }
+.studio .lr-assistant .pip-chat-welcome p { margin: 0 0 4px }
+.studio .lr-assistant .pip-chat-chat .pip-chat-welcome button {
   border: 1px solid var(--edge);
   border-radius: 12px;
   color: var(--ink);
@@ -224,17 +224,17 @@
   justify-content: space-between;
   font-weight: 510;
 }
-.studio .lr-assistant .sol-welcome button svg { color: var(--sub); width: 15px; height: 15px }
-.studio .lr-assistant .sol-chat .sol-welcome button:hover { background: var(--surface2) }
-.studio .lr-assistant .sol-chat .lr-dictation:not(.lr-listening) button,
-.studio .lr-assistant .sol-chat .sol-link { color: var(--sub); background: transparent; border: 0 }
-.studio .lr-assistant .sol-chat form { border-color: var(--grip); border-radius: 16px }
-.studio .lr-assistant .sol-chat form:focus-within { border-color: var(--ink); box-shadow: none }
-.studio .lr-assistant .sol-chat .sol-send { background: var(--ink); color: var(--contrast); border: 0; padding: 0; min-height: 34px }
-.studio .lr-assistant .sol-chat .sol-send:disabled { color: var(--sub); background: var(--surface2); opacity: 1 }
-.studio .lr-assistant .sol-chat .sol-send:hover:enabled { background: var(--primary); color: var(--contrast) }
+.studio .lr-assistant .pip-chat-welcome button svg { color: var(--sub); width: 15px; height: 15px }
+.studio .lr-assistant .pip-chat-chat .pip-chat-welcome button:hover { background: var(--surface2) }
+.studio .lr-assistant .pip-chat-chat .lr-dictation:not(.lr-listening) button,
+.studio .lr-assistant .pip-chat-chat .pip-chat-link { color: var(--sub); background: transparent; border: 0 }
+.studio .lr-assistant .pip-chat-chat form { border-color: var(--grip); border-radius: 16px }
+.studio .lr-assistant .pip-chat-chat form:focus-within { border-color: var(--ink); box-shadow: none }
+.studio .lr-assistant .pip-chat-chat .pip-chat-send { background: var(--ink); color: var(--contrast); border: 0; padding: 0; min-height: 34px }
+.studio .lr-assistant .pip-chat-chat .pip-chat-send:disabled { color: var(--sub); background: var(--surface2); opacity: 1 }
+.studio .lr-assistant .pip-chat-chat .pip-chat-send:hover:enabled { background: var(--primary); color: var(--contrast) }
 /* The practice grids and evidence viewer use the same light document palette as the samples. */
-.studio.evening .lr-app :is(.lr-content:not(:has(.lr-home)),.lr-assistant:not(:has(.sol-chat)),.lr-standalone,.br-demo) {
+.studio.evening .lr-app :is(.lr-content:not(:has(.lr-home)),.lr-assistant:not(:has(.pip-chat-chat)),.lr-standalone,.br-demo) {
   color-scheme: light;
   --ink: #1d1d1f;
   --muted: #646469;
@@ -256,14 +256,14 @@
   .studio .lr-home .lr-dropmain { min-height: 208px; padding-block: 17px; gap: 10px }
   .lr-app .lr-demo-card { padding-block: 8px }
   .lr-demo-card img { width: 96px }
-  .studio .lr-assistant .sol-heading { padding-block: 12px 7px }
-  .studio .lr-assistant .sol-chat .sol-feed { padding-block: 9px }
-  .studio .lr-assistant .sol-chat .sol-feed > .sol-link { margin-bottom: 3px; min-height: 24px }
-  .studio .lr-assistant .sol-welcome { gap: 6px }
-  .studio .lr-assistant .sol-welcome p { font-size: 13px }
-  .studio .lr-assistant .sol-chat .sol-welcome button { padding-block: 7px; min-height: 34px }
-  .studio .lr-assistant .sol-chat .sol-compose { padding-block: 8px 10px }
-  .studio .lr-assistant .sol-chat .sol-compose form textarea { min-height: 40px; height: 42px; resize: none; padding-block: 0 }
+  .studio .lr-assistant .pip-chat-heading { padding-block: 12px 7px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-feed { padding-block: 9px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-feed > .pip-chat-link { margin-bottom: 3px; min-height: 24px }
+  .studio .lr-assistant .pip-chat-welcome { gap: 6px }
+  .studio .lr-assistant .pip-chat-welcome p { font-size: 13px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-welcome button { padding-block: 7px; min-height: 34px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-compose { padding-block: 8px 10px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-compose form textarea { min-height: 40px; height: 42px; resize: none; padding-block: 0 }
 }
 @media (max-width: 1120px) {
   .studio .lr-layout { gap: 14px }
@@ -297,7 +297,7 @@
   .studio .lr-home .lr-dropmain { padding: 16px 12px }
   .studio .lr-home h1 { font-size: 21px }
   .studio .lr-home h1 + p { font-size: 13px }
-  .studio .lr-assistant .sol-chat .sol-compose form textarea { font-size: 16px }
+  .studio .lr-assistant .pip-chat-chat .pip-chat-compose form textarea { font-size: 16px }
 }
 @media (max-width: 440px) {
   .lr-tabs:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) }

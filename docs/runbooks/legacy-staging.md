@@ -68,7 +68,7 @@ Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 8080 -State Listen -Erro
 
 ## Hai mức kiểm thử AI
 
-`verify` luôn dùng rules. Bài kiểm thử adapter dùng MockTransport riêng để kiểm tra URL cố định, payload và cách loại bỏ output sai cấu trúc cho bốn model. Compose kiểm riêng overlay `infra/compose/gateway.yaml` khi AI_APPROVED=false mà không kết nối mạng ngoài. Khi đã được phép thử live, người quản trị cần cung cấp mạng egress giới hạn, project compatibility API có quyền trên hai model, file secret chỉ gateway đọc và ngân sách theo đợt. Overlay chỉ dành cho APP_MODE=test trên AI. Chưa chạy live hoặc chuyển tiếp yêu cầu ra khỏi QA. Không bật DeepSeek khi triển khai staging.
+`verify` luôn dùng rules. Bài kiểm thử adapter dùng MockTransport riêng để kiểm tra URL cố định, payload và cách loại bỏ output sai cấu trúc cho bốn model. Compose kiểm riêng overlay `infra/compose/gateway.yaml` khi AI_APPROVED=false mà không kết nối mạng ngoài. Khi đã được phép thử live, người quản trị cần cung cấp mạng egress giới hạn, project model API có quyền trên hai model, file secret chỉ gateway đọc và ngân sách theo đợt. Overlay chỉ dành cho APP_MODE=test trên AI. Chưa chạy live hoặc chuyển tiếp yêu cầu ra khỏi QA. Không bật DeepSeek khi triển khai staging.
 
 ## Các lệnh từ Git Bash
 
@@ -87,7 +87,7 @@ Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 8080 -State Listen -Erro
 
 Bộ điều khiển phải do dự án cung cấp dưới /srv/ai-factory/staging, không chọn proxy bằng suy đoán. Cần origin, oidc, deploy.env 0600, route thực thi 0700, backup và trust 0400. Bộ điều khiển phải xác minh chữ ký và digest, kiểm tra tương thích schema, sao lưu/khôi phục thử trên vùng riêng, tạo candidate, chuyển worker và route nguyên tử, thực hiện smoke qua HTTPS và cô lập lại nếu lỗi. Tên các thao tác được khai báo tại infra/deploy/hk/release. Chưa có bộ điều khiển ngoài repo, không áp dụng những lệnh này trên proxy dùng chung.
 
-Lần đầu ở đích mới cần có revision QA thứ hai đã kiểm chứng để chạy diễn tập. Dòng qa/compatible trên VM hiện tại chỉ tới 831b3aa1aa852e2fff31d2c7afaf9810eaa69800 của suite kín. Không chấp nhận nó cho rollback staging. Network dành cho nhà cung cấp AI do hạ tầng kiểm soát. Thiếu điều kiện phải giữ chế độ rules và tắt voice. Không chuyển API compatibility API sang Hong Kong.
+Lần đầu ở đích mới cần có revision QA thứ hai đã kiểm chứng để chạy diễn tập. Dòng qa/compatible trên VM hiện tại chỉ tới 831b3aa1aa852e2fff31d2c7afaf9810eaa69800 của suite kín. Không chấp nhận nó cho rollback staging. Network dành cho nhà cung cấp AI do hạ tầng kiểm soát. Thiếu điều kiện phải giữ chế độ rules và tắt voice. Không chuyển API model API sang Hong Kong.
 
 Không chạy down -v, tự động downgrade cơ sở dữ liệu hoặc dọn Docker toàn máy. Dừng các project tạm đã nhận diện theo label và working_dir, giữ volume, ghi lại lỗi chưa xác minh.
 

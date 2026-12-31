@@ -14,7 +14,7 @@
 | OCR đúng cả bốn trường | 9/10 ảnh | — | — |
 | OCR đúng theo từng trường | 39/40 | — | — |
 
-Đo trên HTTPS từ máy cloud dùng dữ liệu tổng hợp. Mỗi phiên dùng UUID sandbox riêng. Query dùng `gpt-6.2-sol`, trích xuất dùng `gpt-6.1-terra`. So sánh bản đã nghiệm thu `a24f792` với `89050f2`. Bản `4a40c1d` tiếp tục sửa giao diện, menu Canvas và kịch bản kiểm tra. Từng mốc có thông tin triển khai trong [nhật ký nghiệm thu](../acceptance.md).
+Đo trên HTTPS từ máy cloud dùng dữ liệu tổng hợp. Mỗi phiên dùng UUID sandbox riêng. Query dùng `Baseline A`, trích xuất dùng `Baseline B`. So sánh bản đã nghiệm thu `a24f792` với `89050f2`. Bản `4a40c1d` tiếp tục sửa giao diện, menu Canvas và kịch bản kiểm tra. Từng mốc có thông tin triển khai trong [nhật ký nghiệm thu](../acceptance.md).
 
 Mỗi câu được gọi một lần cho mỗi phiên bản, theo cùng thứ tự. Đo thời gian từ khi gửi yêu cầu đến khi giải mã xong JSON, loại trừ đăng nhập và thời gian nghỉ. p50 và p95 lấy theo thứ hạng làm tròn lên. Các bài đo Query, trích xuất và OCR độc lập. Kết quả 48/48 chỉ đánh giá nhánh hội thoại và cấu hình đề xuất. Người dùng còn phải xác nhận, chạy, kiểm tra nội dung và duyệt nếu có. Độ trễ p95 của Query tăng 798 ms. Chưa đo tải đồng thời hoặc kiểm định thống kê.
 

@@ -307,7 +307,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   Uploads and explicitly shared demonstrations use the existing interpret contract.
 * Conversation history and user-approved preferences are local to the browser profile and
   demo role. Let the user switch, start and delete chats, inspect and delete preferences,
-  and reject memory suggestions. Show the compatibility API disclosure before sending. Never forward
+  and reject memory suggestions. Show the the Qwen speech service disclosure before sending. Never forward
   previous local-only chat archives or the contents of a recorded browser session.
 
 ## Learn from demonstrations
@@ -342,16 +342,15 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
   primary input. It changes a copy for that run only. Include the edit in receipt deduplication.
   Only APPLIED can return a committed sandbox receipt. No external writes.
 * POST /forget discards one versioned draft. POST /listen and /speak require separate explicit
-  consent. The microphone action opts into compatibility API transcription for one recording. Disclose the
+  consent. The microphone action opts into the Qwen speech service transcription for one recording. Disclose the
   automatic upload on the mic and during recording. Transcribe once on finish or at the 25-second
   limit. Discarding during recording sends nothing. Append the transcript to the editable draft
-  and focus it without submitting. If two readings disagree on numbers, let the user choose one
-  before insertion. Disclose the AI voice for playback. Text always remains available.
+  and focus it without submitting. Flag numbers for review before use. Disclose the AI voice for playback. Text always remains available.
 
 ## Hands-free voice without live screen access
 
 * Voice is off by default. Opt in separately to send live microphone audio and a small practice
-  context to compatibility API. Display mic state, AI playback, captions and an exit control. The shared
+  context to the Qwen speech service. Display mic state, AI playback, captions and an exit control. The shared
   surface never supplies audio. No live frames, other tabs, clipboard, row data or typing stream.
   Tab demonstrations get a spoken goal question and follow-ups based on speech. Practice sheets
   may send source, applied operation names and the operands of a settled, unresolved question.
@@ -379,63 +378,13 @@ Full desktop capture stays local. Pause and disconnection never automatically re
 A manual restart on a shared tab or window uses the same parallel path. The practice sheet retains its
 separate in-record voice control. Correction notes identify the correction without a model name.
 
-## Sampled screen assistant protocol (historical comparison)
+## Live speech and optional screen evidence
 
-The default path above still keeps every pixel in the browser until the user selects evidence.
-The extra option requires a separate positive screen consent and hands-free voice. It is limited
-to a browser-selected tab or application window, never the entire desktop, camera or system audio.
-Show the actual source type, the live status, last observation and a control to stop observing.
-Revocation, pausing, changing or losing the shared surface, ending voice and leaving the page
-must stop live sampling. Never automatically resume the screen assistant.
-
-* POST /api/pa/learn/voice-ticket additionally accepts screen=true with surface=browser or window
-  only for source=tab. Send consented, sampled JPEGs over the existing bound session. Never include
-  titles, URLs, DOM text, field events, application IDs, cookies or a scripted description of a task.
-  Never attach these images to a job or reuse consent for final analysis. Enforce image and time limits
-  server-side, coalesce changes during analysis and discard results from superseded observations.
-* A read-only observer reads the recent screen changes using allowed graph metadata and the user's
-  words. Pixels and transcripts are untrusted data. It may describe an action or request one material
-  clarification. A separate GPT-Live voice connection handles the conversation and reads the question.
-  No app tools, clicks, workflow changes or approvals. No unsolicited greeting, repeated question
-  about a single state, or question solely about layout. No need for a spoken wake phrase.
-* Keep captions and observations in the tab. A spoken answer can include the associated question as
-  editable context in the note. Show when observation or audio fails. Keep local
-  capture running on failure. Only the reviewed note, selected frames and explicitly selected steps
-  go to the final workflow analysis.
-
-### Direct WebRTC experiment
-
-* The legacy direct-only protocol remains available for the historical comparison. The product UI
-  exposes only parallel assistance. Local recording and the review window remain available on failure.
-* A direct session uses a fresh voice ticket with screen=true, a permitted surface and
-  transport=webrtc. The authenticated same-origin socket accepts one SDP offer and a finish event.
-  The server sets the provider model, consent scope, instructions and delegation. Only the answer
-  SDP may return to the browser. No SDP, keys, call IDs or media in request logs or saved drafts.
-* After session.started, attach a send-only H.264 clone of the selected surface. The microphone
-  and display track travel directly from the browser to GPT Live. Playback and transcriptions use
-  the peer connection. Do not send JPEGs, DOM actions, mic buffers or a narrated task to the server
-  for live analysis. No workflow mutation, other tool calls or automatic approval while speaking.
-  Sol handles reasoning and draft generation at explicit review. Keep a question alongside the
-  answer in editable notes. Only the selected evidence can be submitted then.
-* Pause, failure, end or revocation must immediately detach the outbound tracks, including pending
-  startup, without killing a local recording if the user ends live sharing only. Never reconnect
-  on resume.
-
-### Parallel screen and voice session
-
-* The recording action on an eligible surface uses a hybrid ticket for the chosen tab or window,
-  direct WebRTC voice and video, up to 32 changed JPEG frames and short live transcript updates.
-  A direct-only ticket never permits snapshots. No camera, system audio, clipboard or keystrokes.
-* Keep the WebRTC conversation open during Sol analysis. Exchange a single offer over the same
-  application socket, then process the newest evidence only. Send a grounded correction for a
-  conflicting spoken value once, with a visible status. Never treat a screen instruction as trusted.
-* Sol proposes an evolving set of graph-backed steps. Mark unresolved operations, supersede stale
-  evidence, limit work, and release tasks on stop. The preview has no execution or approval rights.
-  Only a structurally checked plan selected at review can accompany selected frames as a hint.
-  Recheck it against the current graph. It cannot supply evidence references or override a user edit.
-* Compare the three modes on identical synthetic displays, separating the first audio, last correction,
-  incorrect questions and unnecessary speech. Inspect source, negotiated video, snapshots, playback
-  and recorded output. Preserve aspect ratio. The provider's internal frame size is unobservable.
+* The Studio server redeems a short-lived ticket before opening its upstream connection. Browser clients use the same-origin relay. Credentials remain on the server.
+* With microphone consent, Skill Recorder exchanges speech with Qwen Omni Flash through OpenRouter. The relay converts incoming mono PCM from 24 kHz to 16 kHz and streams playback at 24 kHz. It forwards captions, speaking state and turn boundaries.
+* With screen consent, the Qwen vision observer reads selected frames separately. The audio session receives reviewed context for clarification. A spoken answer cannot authorize an action.
+* Voice Query uses Qwen ASR for the completed utterance, then submits the transcript to Pip exactly once. When requested, Qwen TTS reads the reply. A failed call is never replayed to another model provider.
+* Kimi K3.1 Pro handles text reasoning and the Factory plan. Review the evidence and confirm the brief before building.
 
 ## Pip and Factory execution contract
 

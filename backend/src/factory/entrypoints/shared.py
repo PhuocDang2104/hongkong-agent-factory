@@ -75,12 +75,12 @@ def model_profiles(db: StudioStore = Depends(store)):
     from factory.adapters.models.model_api import ASR, LIVE, TTS, configured
     from factory.sovereign.model_config import PIP_MODEL, ROUTES
 
-    flags = {p: bool(configured(p.upper() + "_API_KEY")) for p in ("kimi", "qwen", "deepseek")}
-    active = any(flags.values()) or bool(configured("ATOMS_COMPAT_KEY"))
+    flags = {"kimi": bool(configured("SCNETAI_API_KEY")), "qwen": bool(configured("OPENROUTER_API_KEY")),
+             "deepseek": bool(configured("DEEPSEEK_API_KEY"))}
     return {
         **flags,
-        "assistant": PIP_MODEL if active else None,
-        "factory": ROUTES["architecture"] if active else None,
+        "assistant": PIP_MODEL if flags["kimi"] else None,
+        "factory": ROUTES["architecture"] if flags["kimi"] else None,
         "live": LIVE if flags["qwen"] else None,
         "stt": ASR if flags["qwen"] else None,
         "tts": TTS if flags["qwen"] else None,

@@ -39,7 +39,7 @@ function ModelProfiles() {
   return <details>
     <summary className="settings-row"><Waves aria-hidden /><span>{t("Mô hình AI", "AI models")}</span><ChevronDown aria-hidden /></summary>
     <div className="settings-copy">
-      <p>Kimi · {status(profile.kimi)}<br/>Qwen · {status(profile.qwen)}<br/>DeepSeek · {status(profile.deepseek)}</p>
+      <p>Kimi (SCNet.AI) · {status(profile.kimi)}<br/>Qwen (OpenRouter) · {status(profile.qwen)}<br/>DeepSeek · {status(profile.deepseek)}</p>
       {profile.live && <p>Live · {profile.live}<br/>STT · {profile.stt}<br/>TTS · {profile.tts}</p>}
       {profile.assistant && <p>Pip · {profile.assistant}<br/>Factory · {profile.factory}</p>}
     </div>

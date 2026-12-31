@@ -28,7 +28,7 @@ Các bước dưới đây theo [Canvas cập nhật ngày 24/12](langgraph-fact
 - [Vitest](../frontend/tests/supplier-query.test.ts) bắt đầu từ cấu hình mặc định cho từng câu, gọi hai lần để kiểm tra giao diện tiếng Anh và tiếng Việt. Đối chiếu loại phản hồi, chủ đề, cụm từ bắt buộc và toàn bộ cấu hình. Đo thời gian của lần gọi tiếng Anh.
 - [Playwright](../tests/e2e/supplier-prompts.spec.ts) nhập liên tiếp 50 câu trong một phiên giao diện tiếng Anh. Kiểm tra câu trả lời hiển thị, phản hồi ghi workspace thành công, các giá trị thay đổi, số node tùy chọn và việc không phát lệnh vận hành. Độ trễ từ Enter đến khi đọc được nội dung phản hồi, đo trước bước chờ xác nhận ghi dữ liệu.
 - p50 và p95 lấy quan sát thứ `ceil(n × p)` sau khi sắp tăng dần. Với 50 mẫu, p95 là quan sát thứ 48. Số đo nhóm nhỏ chỉ mang tính mô tả. Một ca đạt phải qua tất cả kiểm tra tương ứng.
-- Đây là kiểm thử hồi quy có đáp án cho bộ định tuyến theo quy tắc. Các câu trong bộ được dùng khi phát triển. Kết quả chưa đo khả năng hiểu câu mới, chất lượng suy luận tự do, độ chính xác trích xuất của compatibility API hay độ trễ của LangGraph Enterprise. Không cộng 100 lượt kiểm tra ngôn ngữ và 50 lượt nhập lại thành 150 câu độc lập.
+- Đây là kiểm thử hồi quy có đáp án cho bộ định tuyến theo quy tắc. Các câu trong bộ được dùng khi phát triển. Kết quả chưa đo khả năng hiểu câu mới, chất lượng suy luận tự do, độ chính xác trích xuất của model API hay độ trễ của LangGraph Enterprise. Không cộng 100 lượt kiểm tra ngôn ngữ và 50 lượt nhập lại thành 150 câu độc lập.
 
 ## Định lượng
 
@@ -97,7 +97,7 @@ Sau khi chạy 50 câu, nhóm kiểm thử đặt thêm 12 câu khác trên [b�
 
 ## Kiểm tra bộ xử lý tài liệu
 
-Trên container API công khai, một phép thử trực tiếp dùng 22 đoạn tổng hợp đã bỏ định danh. `gpt-6-luna` trả đủ **22/22** khóa theo schema trong 4,43 giây. Kết quả đối chiếu vẫn có 10 dòng và 3 hồ sơ đủ điều kiện trình ký. Đây là kiểm tra kết nối và cấu trúc, chưa chấm độ đúng ngữ nghĩa từng bản tóm tắt. Các phiên nghiệm thu sandbox dùng quy tắc cục bộ để tái lập và không gửi nội dung chat tới nhà cung cấp.
+Trên container API công khai, một phép thử trực tiếp dùng 22 đoạn tổng hợp đã bỏ định danh. `Baseline C` trả đủ **22/22** khóa theo schema trong 4,43 giây. Kết quả đối chiếu vẫn có 10 dòng và 3 hồ sơ đủ điều kiện trình ký. Đây là kiểm tra kết nối và cấu trúc, chưa chấm độ đúng ngữ nghĩa từng bản tóm tắt. Các phiên nghiệm thu sandbox dùng quy tắc cục bộ để tái lập và không gửi nội dung chat tới nhà cung cấp.
 
 ## Chi tiết 50 câu
 
@@ -113,7 +113,7 @@ Cột hành vi ghi kết quả thực tế của bộ định tuyến. Với l�
 | SQ04 | Dữ liệu đến từ những hệ thống nào? | `explain/sources` | 0,6577 | 27,84 | Đạt |
 | SQ05 | What does Match records do when the systems disagree? | `explain/match` | 0,0327 | 53,75 | Đạt |
 | SQ06 | Nếu risk xong nhưng supplier không còn active thì đã Ready to sign chưa? | `explain/ready` | 0,8962 | 35,14 | Đạt |
-| SQ07 | Which AI skills are used here and is there an compatibility API fallback? | `explain/AI` | 0,0371 | 65,04 | Đạt |
+| SQ07 | Which AI skills are used here and is there an model API fallback? | `explain/AI` | 0,0371 | 65,04 | Đạt |
 | SQ08 | Muốn kéo thả và xóa bớt node, tôi có thể chỉnh node nào? | `explain/nodes` | 0,2421 | 53,78 | Đạt |
 | SQ09 | Can I edit the wording of each reminder before approval? | `explain/drafts` | 0,0383 | 62,39 | Đạt |
 | SQ10 | Làm sao biết agent chỉ đọc dữ liệu tôi được xem? Thông tin nhạy cảm xử lý thế nào? | `explain/access` | 0,0283 | 63,80 | Đạt |

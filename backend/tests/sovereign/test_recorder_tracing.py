@@ -107,7 +107,8 @@ def test_trace_tree_token_counts_and_privacy(captured, monkeypatch):
     response = Response()
     context = ContextVar("checkpoint", default=None)
     monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": message})
-    raw = {"output": [{"text": message}], "usage": {"input_tokens": 17, "output_tokens": 4,
+    raw = {"choices": [{"finish_reason": "stop", "message": {"content": message}}],
+           "usage": {"prompt_tokens": 17, "completion_tokens": 4,
                                                        "total_tokens": 21}}
     monkeypatch.setattr(httpx, "post", lambda *a, **kw: httpx.Response(
         200, json=raw, request=httpx.Request("POST", "https://model.invalid")))
@@ -116,13 +117,13 @@ def test_trace_tree_token_counts_and_privacy(captured, monkeypatch):
         assert context.get() is None
         with telemetry.observe("factory.plan", prompt=message) as record:
             record.update(reply=message, verdict=message)
-            return model_api.send({"model": "gpt-6.2-sol", "input": message}, 3)[0]
+            return model_api.send({"model": model_api.REASONER, "input": message}, 3)[0]
 
     def handle(session, body):
         token = context.set(message)
         try:
             with ThreadPoolExecutor(1) as pool:
-                assert pool.submit(telemetry.isolated(nested)).result() == raw
+                assert pool.submit(telemetry.isolated(nested)).result() == model_api.normalize(raw, {"model": model_api.REASONER})
             assert context.get() == message
             return {"reply": body.message, "discovery": {"stage": "ready"}}
         finally:
@@ -135,7 +136,7 @@ def test_trace_tree_token_counts_and_privacy(captured, monkeypatch):
     assert chat.parent is None and plan.parent == chat.context and model.parent == plan.context
     assert response.headers["X-ATOMS-Trace-Id"] == format(chat.context.trace_id, "032x")
     attrs = model.attributes
-    assert attrs["langfuse.observation.model.name"] == "gpt-6.2-sol"
+    assert attrs["langfuse.observation.model.name"] == model_api.REASONER
     assert json.loads(attrs["langfuse.observation.usage_details"]) == {"input": 17, "output": 4, "total": 21}
     assert chat.attributes["session.id"] == attrs["session.id"] != str(session)
     for span in rows.values():
@@ -202,7 +203,7 @@ def test_model_failure_survives_and_does_not_capture_headers_or_body(monkeypatch
     monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": "SECRET_MARKER"})
     with pytest.raises(httpx.HTTPStatusError):
         with telemetry.root(app.state.tracing, "pip.chat", uuid4().hex):
-            model_api.send({"model": "gpt-6.2-sol", "input": "SECRET_MARKER"}, 3)
+            model_api.send({"model": model_api.REASONER, "input": "SECRET_MARKER"}, 3)
     generation, root = captured()
     assert len(calls) == 1 and generation.parent == root.context
     assert json.loads(generation.attributes["langfuse.observation.output"])["http_status"] == 429
@@ -220,36 +221,40 @@ def test_opted_in_real_wire_and_tool_results_remain_private(captured, monkeypatc
     secret = "CONFIDENTIAL_MARKER"
     conversation = {"latest_user_message": "Đối chiếu hóa đơn", "credentials": {"key": secret},
                     "references": [{"text": secret}], "note": "Bearer " + secret}
-    request = {"model": "gpt-6.2-sol", "instructions": "Ask for a PO.", "tools": [{"name": "query_table"}],
+    request = {"model": model_api.REASONER, "instructions": "Ask for a PO.", "tools": [{"name": "query_table"}],
                "input": [{"role": "user", "content": json.dumps(conversation)},
                          {"type": "reasoning", "encrypted_content": secret},
-                         {"type": "input_file", "file_data": secret}],
+                         {"role": "user", "content": [{"type": "input_text", "text": "Test."}]}],
                "reasoning": {"effort": "medium"}, "max_output_tokens": 12000}
     fn = {"type": "function_call", "name": "query_table", "call_id": "call_test",
           "arguments": json.dumps({"source": "orders", "api_key": secret})}
-    data = {"status": "completed", "output": [{"type": "reasoning", "summary": secret}, fn],
-            "usage": {"input_tokens": 6, "output_tokens": 8, "total_tokens": 14}}
+    call = {"id": fn["call_id"], "type": "function",
+            "function": {"name": fn["name"], "arguments": fn["arguments"]}}
+    data = {"choices": [{"finish_reason": "tool_calls", "message": {"reasoning_content": secret,
+                                                                    "tool_calls": [call]}}],
+            "usage": {"prompt_tokens": 6, "completion_tokens": 8, "total_tokens": 14}}
     monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": secret})
 
     def provider(url, **kwargs):
-        assert kwargs["json"] == request and kwargs["headers"]["Authorization"] == secret
+        assert kwargs["json"] == model_api.chat_request(request) and kwargs["headers"]["Authorization"] == secret
         return httpx.Response(200, json=data, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", provider)
     rows = {"rows": [{"code": "PO-008", "delta": 80000}], "cookie": secret}
     with telemetry.root(app.state.tracing, "pip.chat", "someone"):
         raw, _, _ = model_api.send(request, 3)
-        assert raw == data
-        result = telemetry.tool_call("query_table", raw["output"][1], lambda args: rows)
+        assert raw == model_api.normalize(data, request)
+        result = telemetry.tool_call("query_table", raw["output"][0], lambda args: rows)
         assert result is rows and result["cookie"] == secret
     model, tool, root = captured()
     logged = io_fields(model, "input")["request"]
-    assert logged["instructions"] == request["instructions"] and logged["tools"] == request["tools"]
-    assert logged["reasoning"] == request["reasoning"]
-    assert json.loads(logged["input"][0]["content"])["latest_user_message"] == "Đối chiếu hóa đơn"
+    assert logged["messages"][0]["content"] == request["instructions"]
+    assert logged["tools"][0]["function"] == request["tools"][0]
+    assert logged["reasoning_effort"] == "high"
+    assert json.loads(logged["messages"][1]["content"])["latest_user_message"] == "Đối chiếu hóa đơn"
     answer = io_fields(model, "output")["response"]
-    assert answer["output"][1]["name"] == "query_table"
-    assert json.loads(answer["output"][1]["arguments"]) == {"source": "orders"}
+    assert answer["choices"][0]["message"]["tool_calls"][0]["function"]["name"] == "query_table"
+    assert json.loads(answer["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]) == {"source": "orders"}
     assert io_fields(tool, "input")["input"] == {"call_id": "call_test", "arguments": {"source": "orders"}}
     assert io_fields(tool, "output")["result"] == {"rows": rows["rows"]}
     assert all(secret not in span.to_json() for span in (model, tool, root))
@@ -257,7 +262,7 @@ def test_opted_in_real_wire_and_tool_results_remain_private(captured, monkeypatc
 
 def test_structured_tool_and_translated_chat_payload(captured, monkeypatch):
     app.state.tracing.capture_io = True
-    wire = {"model": "qwen-plus", "messages": [{"role": "user", "content": "test"}]}
+    wire = {"model": model_api.VISION, "messages": [{"role": "user", "content": "test"}]}
     monkeypatch.setattr(model_api, "key_for", lambda _: {})
     monkeypatch.setattr(model_api, "chat_request", lambda _: wire)
     msg = {"content": "ok", "reasoning_content": "PRIVATE_THOUGHT"}
@@ -266,7 +271,7 @@ def test_structured_tool_and_translated_chat_payload(captured, monkeypatch):
     monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Response(
         200, json=raw, request=httpx.Request("POST", url)))
     with telemetry.root(app.state.tracing, "pip.chat", "session"):
-        response, _, _ = model_api.send({"model": "qwen-plus", "input": "test"}, 2)
+        response, _, _ = model_api.send({"model": model_api.VISION, "input": "test"}, 2)
         assert response["output"][0]["content"][0]["text"] == "ok"
         call = {"call_id": "b", "arguments": '{"verdict":"pass"}'}
         assert telemetry.tool_call("review_project", call, structured=True) == {"verdict": "pass"}

@@ -2,7 +2,7 @@
 
 Ngày 25–26/12/2026 · Mở ba agent Procurement · Google Cloud `phuoc-web-vm` · Dữ liệu tổng hợp
 
-Trên bộ yêu cầu tiếng Việt và tiếng Anh, một lần tạo agent đến `TESTED` dùng trung bình **5.294 token compatibility API**. Một yêu cầu sửa dùng **1.571 token**. Một yêu cầu nâng cấp tiếp theo dùng **1.627 token**. Khi chạy, mức tiêu thụ phụ thuộc vào loại tác vụ và việc có thể dùng lại kết quả cũ.
+Trên bộ yêu cầu tiếng Việt và tiếng Anh, một lần tạo agent đến `TESTED` dùng trung bình **5.294 token model API**. Một yêu cầu sửa dùng **1.571 token**. Một yêu cầu nâng cấp tiếp theo dùng **1.627 token**. Khi chạy, mức tiêu thụ phụ thuộc vào loại tác vụ và việc có thể dùng lại kết quả cũ.
 
 ## 1. Số đo
 
@@ -25,18 +25,18 @@ Dấu chấm phân tách hàng nghìn. Ba cột Input, Output và Tổng token l
 | --- | --- | --- |
 | Supplier Pulse | Chạy từ danh sách qua HTTPS. Apify lấy bài từ trang huấn luyện. Hai skill AI xử lý tại trình duyệt. | 0, 0, 0 |
 | Call Review | Chạy từ danh sách qua HTTPS. PostgreSQL trả transcript ứng với WAV. Speech và phân tích dùng bộ mô phỏng. | 0, 0, 0 |
-| Supplier Status Tracker | Đo bước tóm tắt khi bật cả hai nhánh, cùng dữ liệu trên cùng tiến trình. Lần đầu gọi `gpt-6-luna`, hai lần sau dùng cache. | 1.008, 0, 0 |
-| Báo cáo theo văn bản | Gọi `prepare_report` và `WorkflowAdvisor.report` với `gpt-6.1-terra`. Hóa đơn, báo giá, phiếu hỗ trợ, tồn kho, tài sản, hợp đồng. | 357, 344, 368, 367, 320, 343 |
+| Supplier Status Tracker | Đo bước tóm tắt khi bật cả hai nhánh, cùng dữ liệu trên cùng tiến trình. Lần đầu gọi `Baseline C`, hai lần sau dùng cache. | 1.008, 0, 0 |
+| Báo cáo theo văn bản | Gọi `prepare_report` và `WorkflowAdvisor.report` với `Baseline B`. Hóa đơn, báo giá, phiếu hỗ trợ, tồn kho, tài sản, hợp đồng. | 357, 344, 368, 367, 320, 343 |
 
 Nếu mỗi agent mẫu chạy đúng một lần và cache ban đầu trống thì trung bình của ba lượt là **336 token**. Mức **112** ở bảng chính có hai lượt dùng lại kết quả Tracker. Mức **207,13** phản ánh tỷ lệ 9 lượt mẫu và 6 lượt lập báo cáo. Thay đổi cơ cấu tác vụ, kích thước nguồn, model, cách dùng cache hoặc bật AI thật sẽ làm thay đổi chi phí.
 
-Chỉ cộng trường `usage` của các phản hồi compatibility API. Khi xử lý cục bộ, số token bằng 0 được xác định từ đường thực thi. Phí Actor Apify, lưu trữ, xử lý âm thanh, gợi ý nền và các câu hỏi ngoài kịch bản nằm ngoài phạm vi đo. Lượt Tracker đo riêng thành phần phát sinh token. Kiểm thử nút Run trên trình duyệt xác nhận việc mở bản xem trước và quay lại lần duyệt đang chờ.
+Chỉ cộng trường `usage` của các phản hồi model API. Khi xử lý cục bộ, số token bằng 0 được xác định từ đường thực thi. Phí Actor Apify, lưu trữ, xử lý âm thanh, gợi ý nền và các câu hỏi ngoài kịch bản nằm ngoài phạm vi đo. Lượt Tracker đo riêng thành phần phát sinh token. Kiểm thử nút Run trên trình duyệt xác nhận việc mở bản xem trước và quay lại lần duyệt đang chờ.
 
 ## 2. Tình huống và tiêu chí nghiệm thu
 
 ### Tạo mới
 
-[Kịch bản New Agent](../scripts/benchmark-new-agent.py) gọi luồng Pip và Factory với phiên thử riêng, đo từ câu đầu tiên đến bản nháp `TESTED`. Có 25 lần gọi `gpt-6.2-sol` gồm 42.647 token hội thoại và 20.880 token dựng agent. Trong 59.853 token đầu vào có 14.278 token đã được nhà cung cấp đánh dấu cache. Các token ấy đã nằm trong tổng. Thời gian trung bình 5,74 giây, trung vị 5,83 giây và p95 6,86 giây, chưa cộng thời gian người dùng đọc hoặc thao tác.
+[Kịch bản New Agent](../scripts/benchmark-new-agent.py) gọi luồng Pip và Factory với phiên thử riêng, đo từ câu đầu tiên đến bản nháp `TESTED`. Có 25 lần gọi `Baseline A` gồm 42.647 token hội thoại và 20.880 token dựng agent. Trong 59.853 token đầu vào có 14.278 token đã được nhà cung cấp đánh dấu cache. Các token ấy đã nằm trong tổng. Thời gian trung bình 5,74 giây, trung vị 5,83 giây và p95 6,86 giây, chưa cộng thời gian người dùng đọc hoặc thao tác.
 
 | Nhu cầu | Token hội thoại | Token dựng | Tổng |
 | --- | ---: | ---: | ---: |

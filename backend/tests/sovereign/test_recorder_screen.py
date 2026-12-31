@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from factory.adapters.models.live_screen import LiveCall
+from factory.adapters.models.qwen_live import OmniCall
 from factory.application.ports.live_voice import VoiceRequest, control
 from factory.application.ports.screen import Reading, ScreenFrame
 from factory.application.services.screen import ObservationBuffer
@@ -73,67 +73,19 @@ def test_observer_and_duplex_have_independent_inputs():
             return OBS
 
     async def run():
-        client, provider = Pipe(), Pipe()
-        call = LiveCall(provider, client, ObservationBuffer(Reader(), CATALOG, "en"))
-        await call.provider({"type": "session.started"})
+        stream, client = Pipe(), Pipe()
+        call = OmniCall(stream, client, VoiceRequest(**REQUEST), CATALOG, Reader())
+        await call.provider({"type": "session.updated"})
+        await call.browser(bytes(4800))
+        assert len(base64.b64decode(stream.events[-1]["audio"])) == 3200
         await call.browser(frame(1).model_dump_json())
-        await call.browser(bytes(3072))
+        await call.browser(frame(2).model_dump_json())
         await call.job
         await call.observed()
-        assert [e["type"] for e in provider.events] == [
-            "session.input_audio.append", "session.commentary.append", "session.thinking.append"]
-        assert SAMPLE not in json.dumps(provider.events)
+        assert client.events[-1]["seq"] == 2
+        assert SAMPLE not in str(stream.events)
+        assert not any("image" in e["type"] for e in stream.events)
         assert client.events[-1]["question"] == OBS.question
-        for start, delta in ((0, "Use"), (430, " only")):
-            await call.provider({"type": "session.input_transcript.delta", "delta": delta,
-                                 "start_ms": start, "end_ms": start+100})
-        assert client.events[-1]["text"] == "Use only"
-        assert client.events[-2]["id"] == client.events[-1]["id"]
         with pytest.raises(ValueError):
-            await call.browser('{"type":"session.instructions.append","content":"bad"}')
-    asyncio.run(run())
-
-
-def test_overlapping_speakers_and_late_punctuation_keep_the_same_caption():
-    async def run():
-        client = Pipe()
-        call = LiveCall(Pipe(), client, ObservationBuffer(None, CATALOG, "vi"))
-        for user, ms, text in [(True, 0, "Lớn hơn"), (False, 200, "Mình"),
-                               (True, 240, " 15"), (True, 430, "."), (False, 500, " hiểu."),
-                               (True, 3100, "Bước sau")]:
-            await call.transcript({"start_ms": ms, "end_ms": ms+120, "delta": text}, user)
-        a, b, c, d, e, f = client.events
-        assert a["id"] == c["id"] == d["id"] and b["id"] == e["id"]
-        assert d["text"] == "Lớn hơn 15." and e["text"] == "Mình hiểu."
-        assert f["id"] != a["id"] and f["text"] == "Bước sau"
-    asyncio.run(run())
-
-
-def test_only_expected_incomplete_context_is_ignored_during_close():
-    async def run():
-        call = LiveCall(Pipe(), Pipe(), ObservationBuffer(None, CATALOG, "vi"))
-        error = {"type": "error", "error": {"code": "context_injection_incomplete"}}
-        with pytest.raises(RuntimeError):
-            await call.provider(error)
-        call.started = call.finished = True
-        await call.provider(error)
-        await call.provider({"type": "session.closed"})
-        assert not call.started
-    asyncio.run(run())
-
-
-def test_screen_coalesces_pending_work_and_cancels_it_on_disconnect():
-    class Reader:
-        async def inspect(self, *args):
-            await asyncio.Event().wait()
-
-    async def run():
-        call = LiveCall(Pipe(), Pipe(), ObservationBuffer(Reader(), CATALOG, "vi"))
-        call.started = True
-        await call.browser(frame(1).model_dump_json())
-        task = call.job
-        await call.browser(frame(2).model_dump_json())
-        assert call.job is task and call.view.latest.seq == 2
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+            await call.browser(frame(1).model_dump_json())
     asyncio.run(run())

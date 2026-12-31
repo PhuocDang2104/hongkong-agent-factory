@@ -41,8 +41,7 @@ class Request(BaseModel):
 
 @app.get("/status")
 def status():
-    return {"mode": "LIVE" if any(configured(name) for name in (
-        "KIMI_API_KEY", "QWEN_API_KEY", "DEEPSEEK_API_KEY", "ATOMS_COMPAT_KEY")) else "UNAVAILABLE", "model": MODEL, "routes": ROUTES}
+    return {"mode": "LIVE" if configured("SCNETAI_API_KEY") else "UNAVAILABLE", "model": MODEL, "routes": ROUTES}
 
 
 def call(path, *, request_timeout=25, **payload):

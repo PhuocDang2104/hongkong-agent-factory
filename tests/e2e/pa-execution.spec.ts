@@ -10,7 +10,7 @@ const pip=base+'/?view=pa&lang=vi&new=1'
 const browser=base+'/?view=recorder&tool=browser&lang=vi'
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
 const tap=(p:Page,name:string)=>button(p,name).click()
-const panel=(p:Page)=>p.locator('.sol-turn .exec-agent').last()
+const panel=(p:Page)=>p.locator('.pip-chat-turn .exec-agent').last()
 type Env={web:Page;worker:Worker;context:BrowserContext;open:(p:Page)=>Promise<Page>}
 
 test.beforeEach(()=>{

@@ -1,4 +1,4 @@
-"""Sol may suggest literal edits to numbered fields. It has no browser tools."""
+"""Kimi may suggest literal edits to numbered fields. It has no browser tools."""
 import json
 
 from factory.domain.direct_browser import BrowserTask, Proposal
@@ -22,7 +22,7 @@ For ready return 1 to 8 edits, one per field. For all other reasons return edits
 Only plan the current visible edits. Do not promise ongoing monitoring or a remote save."""
 
 
-class SolBrowserPlanner:
+class StudioBrowserPlanner:
     def propose(self, task: BrowserTask) -> Proposal:
         data, _ = call("responses", model=MODEL, instructions=INSTRUCTIONS, request_timeout=35,
                        store=False, reasoning={"effort": "low"}, max_output_tokens=2048,

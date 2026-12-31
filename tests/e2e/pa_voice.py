@@ -3,10 +3,10 @@ from base64 import b64decode
 import os
 from pathlib import Path
 
-from factory.adapters.models.speech import Model APIVoice
+from factory.adapters.models.speech import VoiceAdapter
 from factory.application.ports.teaching import Audio, Speech
 
-voice = Model APIVoice()
+voice = VoiceAdapter()
 failed = []
 for name, phrase, terms in [
     ("vi", "Hãy lọc các sự cố mất hơn mười lăm phút để xác nhận.",
@@ -16,17 +16,15 @@ for name, phrase, terms in [
     ("en", "Sort the services by recovery time, highest first.", ["services", "recovery", "highest"]),
 ]:
     lang = name.split("-")[0]
-    result, spoken = voice.narrate(Speech(text=phrase, locale=lang, consent=True))
+    result = voice.speak(Speech(text=phrase, locale=lang, consent=True))
     clip = b64decode(result["audio"])
     assert clip[:4] == b"RIFF" and len(clip) > 16000
     path = Path(os.environ["ATOMIX_EVIDENCE"]) / f"voice-{name}.wav"
     path.write_bytes(clip)
     transcript = voice.listen(Audio(audio=result["audio"], locale=lang, format="wav", consent=True))
-    print(name, result["model"], len(clip), spoken, transcript)
-    if name == "vi":
-        assert transcript.get("verified_by") == result["model"]
-    for channel, text in (("narration", spoken), ("recognition", transcript["text"])):
-        for term in terms:
-            if not any(word in text.lower() for word in term.split("|")):
-                failed.append([name, channel, term])
+    print(name, result["model"], len(clip), transcript)
+    assert transcript["model"] == "qwen/qwen-audio-3.1-asr-flash"
+    for term in terms:
+        if not any(word in transcript["text"].lower() for word in term.split("|")):
+            failed.append([name, term])
 assert not failed, failed

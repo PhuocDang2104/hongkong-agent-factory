@@ -42,7 +42,7 @@ for(const {name,locale,terms} of cases)test('PCM microphone '+name,async({baseUR
     writeFileSync('/evidence/mic-'+name+'.wav',wav)
     expect(wav.readUInt32LE(24)).toBe(24000)
     expect(wav.readUInt32LE(40)).toBe(wav.length-44)
-    if(name==='vi'||name==='repro')expect(json.verified_by).toBe('gpt-realtime-2.1')
+    if(name==='vi'||name==='repro')expect(json.model).toBe('qwen/qwen-audio-3.1-asr-flash')
     let expected=json.text
     if(json.alternative){
       await expect(box).toHaveValue('')

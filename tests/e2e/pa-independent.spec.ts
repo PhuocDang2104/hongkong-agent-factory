@@ -15,7 +15,7 @@ async function tap(page:Page,name:string|RegExp) {
 }
 async function chatPlan(page:Page){
   const response=page.waitForResponse(r=>r.url().endsWith('/learn/chat'),{timeout:96000})
-  await page.locator('.sol-compose button[type=submit]').click()
+  await page.locator('.pip-chat-compose button[type=submit]').click()
   const answer=await (await response).json()
   expect(answer.proposal,answer.reply).toBeTruthy()
   const adopted=page.waitForResponse(r=>r.url().endsWith('/learn/adopt'))

@@ -14,7 +14,7 @@ from factory.adapters.models.workspace import propose
 from factory.domain.workspace import Message, PlanInput, verify_plan
 
 OUT = Path(os.environ["ATOMIX_EVIDENCE"])
-MODELS = [("gpt-6.2-sol", "ultrafast"), ("gpt-6.1-terra", "default"), ("gpt-6-luna", "default")]
+MODELS = [("Kimi-K3.1-Pro", "default"), ("qwen/qwen3.7-plus", "default")]
 NORMAL = "read search lookup price invoice po billed amount forward save"
 ALT = "read billed invoice po search lookup price amount reverse save"
 CASES = [

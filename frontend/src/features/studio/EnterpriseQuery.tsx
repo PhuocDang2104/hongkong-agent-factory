@@ -90,7 +90,7 @@ function Learn() {
       <strong>Sample assistant</strong>
       <p>Describe a sample task or enter a policy code such as MS-01. Only predefined topics and synthetic policies go to the configured AI provider.</p>
       <div className="sv-row">
-        {Object.entries({personal_assistant:'Ask Luna',document:'Read PDF · Terra',graphrag:'GraphRAG · Sol'}).map(([id,label]) =>
+        {Object.entries({personal_assistant:'Ask Kimi',document:'Read PDF · Qwen',graphrag:'GraphRAG · Kimi'}).map(([id,label]) =>
           <button key={id} disabled={locked || !masked || masked.length>1024} onClick={()=>assist(id)}>{label}</button>)}
       </div>
     </div>}

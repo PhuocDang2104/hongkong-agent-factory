@@ -34,12 +34,12 @@ def request(app, service="capabilities", content=None, media_type="audio/wav", k
 def synthetic_key(tmp_path, monkeypatch):
     key = tmp_path / "qwen"
     key.write_text("synthetic")
-    monkeypatch.setenv("QWEN_API_KEY_FILE", str(key))
+    monkeypatch.setenv("OPENROUTER_API_KEY_FILE", str(key))
     monkeypatch.delenv("QWEN_WORKSPACE_FILE", raising=False)
 
 
 def success(transcript):
-    return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": transcript}}]})
+    return httpx.Response(200, json={"text": transcript})
 
 
 def test_intent_bridge_is_opt_in_and_private(monkeypatch, tmp_path):
@@ -94,7 +94,7 @@ def test_service_selection_requires_private_region_approval_and_file(monkeypatch
     monkeypatch.setenv("AI_REGION", "outside")
     assert not ai_recognizers()
     monkeypatch.setenv("AI_REGION", "hk")
-    monkeypatch.delenv("QWEN_API_KEY_FILE")
+    monkeypatch.delenv("OPENROUTER_API_KEY_FILE")
     assert not ai_recognizers()
 
 
@@ -109,10 +109,10 @@ def test_disabled_service_and_gateway_credentials():
 
 def test_stt_validates_before_charge_and_returns_only_the_transcript():
     def respond(req):
-        assert str(req.url) == "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+        assert str(req.url) == "https://openrouter.ai/api/v1/audio/transcriptions"
         body = json.loads(req.content)
-        assert req.method == "POST" and body["model"] == "qwen3-asr-flash"
-        assert req.content.find(b"data:audio/wav;base64,") > 0
+        assert req.method == "POST" and body["model"] == "qwen/qwen-audio-3.1-asr-flash"
+        assert body["input_audio"]["format"] == "wav" and body["input_audio"]["data"]
         assert req.headers["Authorization"] == "Bearer synthetic"
         assert "x-atoms-gateway" not in req.headers
         return success(transcript="Xin chào")
@@ -132,16 +132,16 @@ def test_stt_validates_before_charge_and_returns_only_the_transcript():
     assert not request(app).json()["stt"]
 
 
-@pytest.mark.parametrize("mime,data,kind", [("application/pdf", PDF, "input_file"),
-                                             ("image/png", b"\x89PNG\r\n\x1a\n", "input_image")])
+@pytest.mark.parametrize("mime,data,kind", [("application/pdf", PDF, "file"),
+                                             ("image/png", b"\x89PNG\r\n\x1a\n", "image_url")])
 def test_ocr_uses_inline_data_and_returns_only_text(mime, data, kind):
     def respond(req):
         body = json.loads(req.content)
-        assert req.url.path.endswith("/v1/responses") and not body["store"]
-        assert body["model"] == "qwen3.5-ocr" and body["input"][0]["content"][0]["type"] == kind
+        assert req.url.path.endswith("/v1/chat/completions") and req.url.host == "openrouter.ai"
+        assert body["model"] == "qwen/qwen3.7-plus" and body["messages"][0]["content"][0]["type"] == kind
         assert "X-ATOMS-Gateway" not in req.headers
-        return httpx.Response(200, json={"status": "completed", "output": [{"type": "message",
-             "content": [{"type": "output_text", "text": "Invoice 42"}]}], "metadata": "private"})
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop",
+                             "message": {"content": "Invoice 42"}}], "metadata": "private"})
 
     reader = DocumentReader(transport=httpx.MockTransport(respond))
     result = request(create_gateway({"ocr": reader}, GATEWAY, 1), "ocr", data, mime)

@@ -2,8 +2,8 @@
 import asyncio
 import base64
 from contextlib import nullcontext
-import json
 
+import httpx
 import pytest
 
 from factory.adapters.models import model_api as api, speech
@@ -14,22 +14,22 @@ from factory.application.ports.teaching import Audio, Speech
 
 @pytest.fixture(autouse=True)
 def profiles(tmp_path, monkeypatch):
-    for key in ("KIMI_API_KEY", "QWEN_API_KEY", "DEEPSEEK_API_KEY", "ATOMS_COMPAT_KEY", "QWEN_WORKSPACE"):
+    for key in ("SCNETAI_API_KEY", "OPENROUTER_API_KEY"):
         file = tmp_path / key
-        file.write_text("synthetic-" + key if key != "QWEN_WORKSPACE" else "sample.ap-southeast-1")
+        file.write_text("synthetic-" + key)
         monkeypatch.setenv(key + "_FILE", str(file))
 
 
 def test_kimi_reasoning_uses_own_key_and_preserves_complete_tool_turn(monkeypatch):
-    assert api.profiles() == ("kimi-k3.1-pro", "qwen-plus", "qwen-plus")
+    assert api.profiles() == ("Kimi-K3.1-Pro", api.VISION, api.VISION)
     message = {"role": "assistant", "content": None, "reasoning_content": "opaque synthetic trace",
                "tool_calls": [{"type": "function", "id": "lookup-1",
                                "function": {"name": "lookup", "arguments": "{}"}}]}
     calls = []
 
     def post(url, *, headers, json, **kwargs):
-        assert headers["Authorization"] == "Bearer synthetic-KIMI_API_KEY"
-        assert url == "https://api.moonshot.ai/v1/chat/completions"
+        assert headers["Authorization"] == "Bearer synthetic-SCNETAI_API_KEY"
+        assert url == "https://api.scnet.ai/api/llm/v1/chat/completions"
         assert json["reasoning_effort"] == "high"
         assert "thinking" not in json and "temperature" not in json
         assert json["max_completion_tokens"] > 8192
@@ -56,51 +56,26 @@ def test_kimi_reasoning_uses_own_key_and_preserves_complete_tool_turn(monkeypatc
     assert len(calls) == 2
 
 
-def test_routes_when_teammate_configures_one_service(monkeypatch):
-    monkeypatch.delenv("QWEN_API_KEY_FILE")
-    monkeypatch.delenv("DEEPSEEK_API_KEY_FILE")
-    assert api.profiles() == (api.REASONER,) * 3
-    with pytest.raises(ValueError):
-        api.key_for(api.LIVE)
-    monkeypatch.delenv("KIMI_API_KEY_FILE")
-    assert api.profiles()[0].startswith("gpt-")
-    with pytest.raises(ValueError):
-        api.key_for(api.REASONER)
+def test_qwen_audio_endpoints(monkeypatch):
+    def post(url, **kw):
+        assert url == api.ROUTER + "/audio/transcriptions"
+        assert kw["headers"]["Authorization"] == "Bearer synthetic-OPENROUTER_API_KEY"
+        assert kw["json"]["model"] == api.ASR
+        return httpx.Response(200, json={"text": "after 7 days"}, request=httpx.Request("POST", url))
 
+    def stream(method, url, **kw):
+        assert url == api.ROUTER + "/audio/speech"
+        assert kw["json"]["model"] == api.TTS and kw["json"]["voice"].endswith("_vi")
+        return nullcontext(httpx.Response(200, content=bytes(480), headers={"content-type": "audio/pcm"},
+                                         request=httpx.Request(method, url)))
 
-def test_qwen_listen_and_verbatim_readback(monkeypatch):
-    def post(url, *, json, headers, **kwargs):
-        assert headers["Authorization"] == "Bearer synthetic-QWEN_API_KEY"
-        assert json["model"] == api.ASR and url.startswith("https://sample.ap-southeast-1.maas.")
-        return api.httpx.Response(200, request=api.httpx.Request("POST", url),
-                                  json={"choices": [{"message": {"content": "after day 7"},
-                                                     "finish_reason": "stop"}]})
-
-    monkeypatch.setattr(speech.httpx, "post", post)
-    clip = Audio(locale="en", format="wav", consent=True,
-                 audio=base64.b64encode(b"RIFF" + bytes(200)).decode())
-    result = speech.VoiceAdapter().listen(clip)
-    assert result["uncertain"] and result["model"] == api.ASR
-    events = iter([{"type": "session.created"}, {"type": "session.updated"},
-                   {"type": "response.audio.delta", "delta": "AAAAAA=="}, {"type": "session.finished"}])
-    sent = []
-
-    class Stream:
-        def send(self, data):
-            sent.append(json.loads(data))
-
-        def recv(self, timeout):
-            return json.dumps(next(events))
-
-    def connect(url, **kwargs):
-        assert url == "wss://sample.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime?model=" + api.TTS
-        assert kwargs["additional_headers"]["Authorization"] == "Bearer synthetic-QWEN_API_KEY"
-        return nullcontext(Stream())
-
-    monkeypatch.setattr(speech, "connect", connect)
-    spoken = speech.VoiceAdapter().speak(Speech(locale="en", text="Review the draft.", consent=True))
-    assert base64.b64decode(spoken["audio"]).startswith(b"RIFF") and spoken["model"] == api.TTS
-    assert sent[1]["text"] == "Review the draft." and sent[-1]["type"] == "session.finish"
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(httpx, "stream", stream)
+    service = speech.VoiceAdapter()
+    clip = service.speak(Speech(consent=True, locale="vi", text="Sau bảy ngày"))
+    assert base64.b64decode(clip["audio"]).startswith(b"RIFF")
+    heard = service.listen(Audio(consent=True, locale="vi", audio=clip["audio"], format="wav"))
+    assert heard == {"model": api.ASR, "text": "after 7 days", "uncertain": True}
 
 
 class Sink:
@@ -111,35 +86,35 @@ class Sink:
         self.events.append(data)
 
 
-def test_one_final_query_turn_never_plays_the_omni_assistant_in_parallel():
+def test_one_final_query_turn_never_plays_the_omni_assistant_in_parallel(monkeypatch):
+    from factory.adapters.models import query_audio
+
     async def scenario():
         request = VoiceRequest(source="tab", locale="en", purpose="query", consent=True)
-        assert setup(request)["modalities"] == ["text"]
-        client, server = Sink(), Sink()
-        call = OmniCall(server, client, request, {}, None)
-        await call.provider({"type": "session.updated"})
-        await call.browser(bytes(3072))
-        assert json.loads(server.events[0])["type"] == "input_audio_buffer.append"
-        await call.provider({"type": "input_audio_buffer.speech_started", "item_id": "1"})
-        await call.provider({"type": "input_audio_buffer.committed", "item_id": "1"})
-        await call.provider({"type": "response.created", "response": {"id": "a"}})
-        assert not await call.provider({"type": "conversation.item.input_audio_transcription.completed",
-                                        "item_id": "1", "transcript": "Add a review step"})
+        client = Sink()
+        chunks = iter([b"\x10\x08"*2400]*3 + [bytes(4800)]*10)
+
+        async def read():
+            return next(chunks)
+
+        client.read = read
+        monkeypatch.setattr(query_audio, "transcribe", lambda fmt, wav, lang: "Review")
+        await query_audio.query_turn(request, client)
         assert [e["type"] for e in client.events] == ["ready", "speech", "thinking", "heard"]
         assert client.events[1]["id"] == client.events[-1]["id"]
-        assert client.events[0]["model"] == api.LIVE
+        assert client.events[0]["model"] == api.ASR
     asyncio.run(scenario())
 
 
 def test_realtime_voice_output_stops_at_barge_in_and_rejects_unsolicited_screen():
     async def scenario():
         request = VoiceRequest(source="sheet", locale="vi", consent=True)
-        assert setup(request)["audio"]["input"]["format"]["sample_rate"] == 24000
+        assert setup(request)["audio"]["input"]["format"]["rate"] == 16000
         client = Sink()
         call = OmniCall(Sink(), client, request, {}, None)
         await call.provider({"type": "session.updated"})
         await call.provider({"type": "response.created", "response": {"id": "r"}})
-        audio = {"type": "response.audio.delta", "response_id": "r", "delta": "AAAAAA=="}
+        audio = {"type": "response.output_audio.delta", "response_id": "r", "delta": "AAAAAA=="}
         await call.provider(audio)
         assert client.events[-1] == bytes(4)
         await call.provider({"type": "input_audio_buffer.speech_started", "item_id": "2"})
@@ -150,3 +125,13 @@ def test_realtime_voice_output_stops_at_barge_in_and_rejects_unsolicited_screen(
         with pytest.raises(ValueError):
             await call.browser(b"X")
     asyncio.run(scenario())
+
+
+def test_document_routes_only_the_pdf_to_text_parser():
+    def payload(part):
+        return {"model": api.VISION, "input": [{"role": "user", "content": [part]}]}
+
+    pdf = payload({"type": "input_file", "file_data": "data:application/pdf;base64,JVBERg=="})
+    assert api.chat_request(pdf)["plugins"] == [{"id": "file-parser", "pdf": {"engine": "pdf-text"}}]
+    image = payload({"type": "input_image", "image_url": "data:image/png;base64,AAAA"})
+    assert "plugins" not in api.chat_request(image)

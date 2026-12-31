@@ -160,7 +160,7 @@ function DeskCard({desk}:{desk:Desk}) {
       {job && <button onClick={() => open(job.id,true,false)}>Canvas <ArrowUpRight/></button>}
       {data?.gateway.mode==='LIVE' && !job?.offline && !job?.without_llm &&
         <label className="sv-check"><input type="checkbox" checked={live} disabled={locked}
-          onChange={e=>setLive(e.target.checked)}/>Explain counts with Luna</label>}
+          onChange={e=>setLive(e.target.checked)}/>Explain counts with Qwen</label>}
       {desk.kind==='web' && <select aria-label="Test scenario" value={scenario} onChange={e => pick(e.target.value)}>
         <option value="default">Default</option>
         <option value="no_change">No change</option>

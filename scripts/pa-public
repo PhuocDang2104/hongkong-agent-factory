@@ -3,7 +3,7 @@ source "$root/scripts/model-secrets"
 pa_build() {
   local state="$root/deploy/pa/$rev" image="vnpt-factory-pa:$rev"
   local keys="$root/deploy/sovereign/secrets"
-  [[ -s "$keys/kimi" || -s "$keys/qwen" || -s "$keys/deepseek" || -s "$keys/openai" ]] || { echo "No Studio model key configured" >&2; return 1; }
+  [[ -s "$keys/scnetai" && -s "$keys/openrouter" ]] || { echo "No Studio model key configured" >&2; return 1; }
   test ! -L "$state"
   mkdir -p "$state"
   if ! test -s "$state/catalog.json"; then
@@ -110,7 +110,7 @@ pa_origin_smoke() {
   curl -fsS --max-time 18 "${headers[@]}" "$base/api/pa/learn/context" | python3 -c '
 import sys, json
 r = json.load(sys.stdin)
-assert len(r["catalog"]["tables"]) == 8 and r["model"] in {"kimi-k3.1-pro", "gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}
+assert len(r["catalog"]["tables"]) == 8 and r["model"] == "Kimi-K3.1-Pro"
 assert r["draft"] is None and r["job"] is None
 print("Public PA", r["model"], r["catalog"]["edition"])'
   curl -fsS --max-time 12 "${headers[@]}" "$base/api/pa/learn/skills" |
@@ -139,7 +139,7 @@ pa_check() {
     voice) suite="pa-webrtc.spec --grep default|parallel.review.with.spoken" ;;
     speech) suite="pa-learning.spec --grep push.to.talk" ;;
     invoice) suite="recorder.spec --grep manual.practice|replay,.mock|English.keyboard|local.clip"; live=0 ;;
-    invoice-chat) suite="recorder.spec --grep Sol.makes.real" ;;
+    invoice-chat) suite="recorder.spec --grep Kimi.makes.real" ;;
     *) echo 'Expected chat | extension | screen | video | voice | speech | invoice | invoice-chat' >&2; return 64 ;;
   esac
   dir=$(mktemp -d "$out/pa-$1.XXXXXX")

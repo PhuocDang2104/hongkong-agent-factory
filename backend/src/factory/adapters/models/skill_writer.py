@@ -18,7 +18,7 @@ Use straight-line code. Do not include comments, markdown or credentials. If a p
 failed, fix the implementation to meet the original contract, including the failing case."""
 
 
-class SolSkillWriter:
+class StudioSkillWriter:
     def write(self, spec, previous, error, timeout):
         payload = {"contract": spec, "previous_code": previous, "sandbox_feedback": error}
         data, _ = call("responses", model=MODEL, instructions=WRITER, request_timeout=timeout,

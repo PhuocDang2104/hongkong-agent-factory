@@ -37,7 +37,7 @@ READ
  exit
 fi
 if [[ "$action" == preflight ]]; then
- "${remote[@]}" "$check; id -u; hostname; df -h .; nproc; free -h; docker compose version; docker info --format '{{.ServerVersion}}'; test -w releases; test \$(df -Pk . | tail -1 | awk '{print \$4}') -gt 6000000; for i in staging/oidc staging/origin staging/route qa/openai; do if test -e \"\$i\"; then echo \"present \$i\"; else echo \"missing \$i\"; fi; done"
+ "${remote[@]}" "$check; id -u; hostname; df -h .; nproc; free -h; docker compose version; docker info --format '{{.ServerVersion}}'; test -w releases; test \$(df -Pk . | tail -1 | awk '{print \$4}') -gt 6000000; for i in staging/oidc staging/origin staging/route deploy/sovereign/secrets/scnetai deploy/sovereign/secrets/openrouter; do if test -e \"\$i\"; then echo \"present \$i\"; else echo \"missing \$i\"; fi; done"
  exit
 fi
 rev=$(git rev-parse HEAD)

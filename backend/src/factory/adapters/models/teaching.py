@@ -112,7 +112,7 @@ def description(context: dict) -> dict:
     return {"type": "input_text", "text": json.dumps(context, ensure_ascii=False, separators=(",", ":"))}
 
 
-class SolTeacher:
+class StudioTeacher:
     def observe(self, context: dict, frames: list[Frame]) -> tuple[Findings, dict]:
         content = [description(context)]
         for i, frame in enumerate(frames, 1):

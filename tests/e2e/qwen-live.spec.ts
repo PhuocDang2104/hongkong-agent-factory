@@ -18,7 +18,7 @@ test('one Qwen voice turn reaches Pip once and reads the validated reply', async
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox': randomUUID()})
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.route('**/api/v1/studio/models', route => route.fulfill({
-    json: { qwen: true, live: 'qwen3.5-omni-flash-realtime' },
+    json: { qwen: true, live: 'qwen/qwen3.8-omni-flash-realtime' },
   }))
   await page.route('**/api/pa/learn/voice-ticket', route => {
     expect(route.request().postDataJSON()).toEqual({
@@ -30,7 +30,7 @@ test('one Qwen voice turn reaches Pip once and reads the validated reply', async
     ws.onMessage(data => {
       if (typeof data === 'string') {
         expect(JSON.parse(data)).toEqual({ ticket })
-        ws.send(JSON.stringify({ type: 'ready', model: 'qwen3.5-omni-flash-realtime' }))
+        ws.send(JSON.stringify({ type: 'ready', model: 'qwen/qwen3.8-omni-flash-realtime' }))
       } else if (data.length && !heard) {
         heard = true
         ws.send(JSON.stringify({ type: 'speech', id: 'fixture' }))

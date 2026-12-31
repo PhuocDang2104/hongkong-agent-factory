@@ -46,7 +46,7 @@ FORMAT = {"type": "json_schema", "name": "invoice_advice", "strict": True,
                                     "scope": {"type": ["string", "null"], "enum": ["all", "exceptions", None]}}}}
 
 
-class SolAdvisor:
+class StudioAdvisor:
     def respond(self, context):
         data, usage = call("responses", model=MODEL, store=False, instructions=GUIDE,
                            input=json.dumps(context, ensure_ascii=False),

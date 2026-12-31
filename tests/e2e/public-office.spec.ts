@@ -565,7 +565,7 @@ test('Pip Factory tasks reuse the native tools and open an editable request with
   await expect(page.locator('.pip-task-toggle').first()).toBeFocused()
   const prompt = await page.locator('.pip-prompt p').innerText()
   await page.getByRole('button',{name:'Tạo agent với Pip'}).click()
-  const box = page.locator('.pa-conversation .sol-compose textarea')
+  const box = page.locator('.pa-conversation .pip-chat-compose textarea')
   await expect(box).toHaveValue(prompt)
   await expect(box).toBeEditable()
   expect(posts).toEqual([])

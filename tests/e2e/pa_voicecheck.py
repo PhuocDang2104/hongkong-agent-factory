@@ -4,8 +4,8 @@ from base64 import b64decode
 import json
 from pathlib import Path
 
-from factory.adapters.models.live_voice import Model APIConversation
-from factory.adapters.models.speech import Model APIVoice
+from factory.adapters.models.qwen_live import OmniLive
+from factory.adapters.models.speech import VoiceAdapter
 from factory.application.ports.live_voice import VoiceRequest
 from factory.application.ports.teaching import Speech
 
@@ -13,8 +13,8 @@ folder = Path("/evidence")
 path = folder / "voice-answer.wav"
 if not path.exists():
     phrase = "Chỉ lấy những dòng lớn hơn mười lăm phút, không lấy trường hợp bằng mười lăm."
-    audio, caption = Model APIVoice().narrate(Speech(text=phrase, locale="vi", consent=True))
-    print("Synthetic reply", caption)
+    audio = VoiceAdapter().speak(Speech(text=phrase, locale="vi", consent=True))
+    print("Synthetic reply", audio["model"])
     path.write_bytes(b64decode(audio["audio"]))
 
 
@@ -39,20 +39,15 @@ class Probe:
             self.audio += len(event)
         elif event["type"] == "caption":
             self.text += event["text"]
-        elif event["type"] == "end":
-            print("PA", self.text)
-            self.text = ""
-            self.turn += 1
-            if self.turn == 1:
-                await self.queue.put(json.dumps({"type": "context", "table": "incidents", "revision": 1,
-                                                 "steps": [], "question": {
-                                                     "skill": "filter", "left": "acknowledged", "right": "15"}}))
-            elif self.turn == 2:
-                self.task = asyncio.create_task(self.speak())
-            elif self.turn >= 4 or not self.chosen:
-                await self.queue.put(None)
+        elif event["type"] == "ready":
+            await self.queue.put(json.dumps({"type": "context", "table": "incidents", "revision": 1,
+                                             "steps": [], "question": {
+                                                 "skill": "filter", "left": "acknowledged", "right": "15"}}))
+            self.task = asyncio.create_task(self.speak())
+        elif event["type"] == "end" and self.audio:
+            await self.queue.put(None)
         else:
-            print(event, flush=True)
+            print(event["type"], flush=True)
             if event["type"] == "choice":
                 self.chosen = event["operator"]
 
@@ -62,7 +57,7 @@ async def check():
     request = VoiceRequest(locale="vi", source="sheet", consent=True)
     catalog = {"tables": {"incidents": {}}, "skills": {"filter": {}}}
     async with asyncio.timeout(40):
-        await Model APIConversation().run(request, catalog, probe)
+        await OmniLive(None).run(request, catalog, probe)
     assert probe.audio > 24000 and probe.chosen == ">", (probe.audio, probe.chosen)
 
 

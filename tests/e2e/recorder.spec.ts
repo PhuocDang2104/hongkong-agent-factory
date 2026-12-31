@@ -25,7 +25,7 @@ async function send(page:Page, text:string) {
   const response=await wait
   expect(response.status()).toBe(200)
   const output=await response.json()
-  expect(output.model).toBe('gpt-6.2-sol')
+  expect(output.model).toBe('Kimi-K3.1-Pro')
   await expect(page.locator('.rec-answer').last()).toHaveText(output.reply)
   console.log(JSON.stringify({sample:text,...output}))
   return output
@@ -46,12 +46,12 @@ test('Canvas keeps the chat in Recorder without submitting a separate invoice tu
   const request = 'Mình muốn thử đối soát hóa đơn.'
   await page.locator('.pa-input').fill(request)
   await page.locator('.pa-input').press('Enter')
-  await expect(page.locator('.sol-answer')).toContainText('hướng dẫn hóa đơn')
+  await expect(page.locator('.pip-chat-answer')).toContainText('hướng dẫn hóa đơn')
   await page.getByRole('link',{name:'Mở Skill Recorder'}).click()
-  await expect(page.locator('.sol-turn')).toContainText(request)
+  await expect(page.locator('.pip-chat-turn')).toContainText(request)
   expect(submitted).toBe(0)
   await page.getByRole('link',{name:'Bài hướng dẫn hóa đơn'}).click()
-  await tap(page,'Sol · LIVE')
+  await tap(page,'Kimi · LIVE')
   await page.getByRole('textbox',{name:'Nhắn trợ lý'}).fill('Đối soát hóa đơn, chỉ lấy ngoại lệ.')
   await tap(page,'Gửi')
   await expect(page.getByText('Bắt đầu ghi')).toBeEnabled()
@@ -137,7 +137,7 @@ test('replay, mock transcript and local mode, two-tab conflict',async({context,p
   await open(page)
   await tap(page,'Dùng bản ghi mẫu')
   await expect(page.getByText(/Cả hai cách trừ/)).toBeVisible()
-  await tap(page,'Sol · LIVE')
+  await tap(page,'Kimi · LIVE')
   await tap(page,'Giọng mẫu')
   await tap(page,'Hóa đơn trừ PO, chỉ giữ các dòng có vấn đề.')
   await tap(page,'Gửi')
@@ -177,7 +177,7 @@ test('English keyboard, explicit formula, small screen and sample workday',async
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
 })
 
-test('Sol makes real, reversible decisions from Vietnamese without authorizing writes',async({page})=>{
+test('Kimi makes real, reversible decisions from Vietnamese without authorizing writes',async({page})=>{
   test.skip(!live)
   test.setTimeout(165000)
   await open(page)
@@ -194,7 +194,7 @@ test('Sol makes real, reversible decisions from Vietnamese without authorizing w
   expect(explain.reply).toMatch(/240[., ]?080[., ]?000/)
   expect(explain.reply).not.toContain('[masked]')
   expect(explain).toMatchObject({sign:null,scope:null})
-  await shot(page,'pa-sol')
+  await shot(page,'pa-kimi')
   await tap(page,'Lưu dòng và dừng ghi')
   await launch(page)
   await expect(page.locator('.rec-sheet tbody tr')).toHaveCount(6)

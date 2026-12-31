@@ -486,7 +486,7 @@ test('AI skills can be saved, used in Query and routed from Zalo to a preview', 
   await shot(page, 'atoms-channel-preview')
   await openPageChat(page)
   expect(sends).toEqual([])
-  const shared=await page.locator('.sol-chat').count()>0
+  const shared=await page.locator('.pip-chat-chat').count()>0
   if(shared)await page.route('**/learn/chat',r=>{
     // Echo the request to verify the test-only chat transport. No real channel action.
     return r.fulfill({json:{reply:r.request().postDataJSON().message,tools:[],memory:null,proposal:null}})
@@ -494,7 +494,7 @@ test('AI skills can be saved, used in Query and routed from Zalo to a preview', 
   await page.locator('.pa-input').fill('Dùng Messaging cho Zalo thế nào?')
   await page.locator('.pa-input').press('Enter')
   if(shared){
-    await expect(page.locator('.sol-answer')).toContainText('Dùng Messaging cho Zalo thế nào?')
+    await expect(page.locator('.pip-chat-answer')).toContainText('Dùng Messaging cho Zalo thế nào?')
     expect(sends.map(url=>new URL(url).pathname)).toEqual(['/api/pa/learn/chat'])
   }else{
     await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → AI tools')

@@ -222,7 +222,7 @@ for(const scenario of cases) test('video only to executable graph '+scenario.id,
   console.log('VIDEO',scenario.id,n,JSON.stringify({observed:draft.findings,plan:draft.suggestion,usage:draft.usage}))
   await expect(page.locator('.lr-proposal')).toBeVisible()
   await shot(page,'studio-proposal-'+scenario.id)
-  expect(draft.usage[0].model).toBe('gpt-6.2-sol')
+  expect(draft.usage[0].model).toBe('Kimi-K3.1-Pro')
   // One visual pass. A syntax repair may use the text report only, never the images twice.
   expect(draft.usage.map((u:{stage:string})=>u.stage)).toEqual(
     draft.usage.length===2?['observe','plan']:['observe','plan','repair'])
@@ -315,7 +315,7 @@ test.describe('real Model API speech from a synthetic microphone',()=>{
     expect((await uploaded).postDataJSON().format).toBe('wav')
     expect(clip.text).toMatch(/sự cố/i)
     expect(clip.text).toMatch(/hơn (15|mười lăm) phút/i)
-    expect(clip.verified_by).toBe('gpt-realtime-2.1')
+    expect(clip.model).toBe('qwen/qwen-audio-3.1-asr-flash')
     if(clip.alternative)await tap(page,clip.text)
     const box=page.getByRole('textbox',{name:embedded?'Ghi chú kèm bản ghi':'Nhắn trợ lý'})
     await expect(box).toHaveValue(clip.text.trim())

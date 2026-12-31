@@ -5,7 +5,7 @@ from factory.domain.workspace import Plan, PlanInput
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import MODEL
 
-SERVICE = "ultrafast"
+SERVICE = "default"
 INSTRUCTIONS = """You operate ATOMS, a three-tab practice workspace. Learn from the user's observed
 operations, then plan one new invoice. Values come only from this message and the matching PO. Tab
 order and database row positions may change. Do not guess. Start on Messages.
@@ -29,7 +29,7 @@ def propose(task: PlanInput, orders: list[dict], model=MODEL, tier=SERVICE):
     evidence = {"observed": [OBSERVED[k] for k in task.demonstration], "message": task.message.model_dump(),
                 "duplicate": task.duplicate, "orders": [{k: row[k] for k in ("code", "amount")} for row in orders]}
     data, usage = call("responses", model=model, instructions=INSTRUCTIONS, store=False,
-                       service_tier=tier, reasoning={"effort": "low" if model.endswith("sol") else "none"},
+                       service_tier=tier, reasoning={"effort": "low" if model == MODEL else "none"},
                        input=json.dumps(evidence, separators=(",", ":")), max_output_tokens=800,
                        text={"format": {"type": "json_schema", "name": "workspace_actions",
                                         "strict": True, "schema": Plan.model_json_schema()}})

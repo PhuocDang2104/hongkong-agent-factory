@@ -1,9 +1,9 @@
-.pa-conversation .sol-compose .pip-attach {
+.pa-conversation .pip-chat-compose .pip-attach {
   display:inline-flex; justify-content:center; align-items:center; border:1px solid var(--edge); color:var(--ink);
 }
-.pa-conversation .sol-compose .pip-attach svg { width:19px; height:19px }
+.pa-conversation .pip-chat-compose .pip-attach svg { width:19px; height:19px }
 .pa-conversation .pip-attach:hover:not(:disabled), .pip-file button:hover {background:var(--surface2)}
-.pa-conversation .sol-compose form[data-dropping=true] {outline:2px dashed var(--sub); outline-offset:3px}
+.pa-conversation .pip-chat-compose form[data-dropping=true] {outline:2px dashed var(--sub); outline-offset:3px}
 .pip-files {display:flex; gap:6px; flex-wrap:wrap; margin:0 2px; max-height:98px; overflow:auto}
 .pip-file {display:flex; align-items:center; border:1px solid var(--edge); border-radius:12px; min-width:0; max-width:100%; background:var(--surface)}
 .pa-conversation .pip-file button,.pa-conversation .pip-file-state button {

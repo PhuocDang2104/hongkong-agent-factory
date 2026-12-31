@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from factory.adapters.models.live_voice import Dialogue
+from factory.adapters.models.qwen_live import OmniCall
 from factory.application.ports.live_voice import VoiceRequest, control
 from factory.application.services.live_voice import VoiceSessions
 from factory.application.services.teaching import Busy, Learning
@@ -124,7 +124,7 @@ class Pipe:
 
 
 def dialogue(source="sheet"):
-    d = Dialogue(Pipe(), Pipe(), VoiceRequest(**(REQUEST | {"source": source})), CATALOG)
+    d = OmniCall(Pipe(), Pipe(), VoiceRequest(**(REQUEST | {"source": source})), CATALOG, None)
     d.ready = True
     return d
 
@@ -138,15 +138,15 @@ def test_final_captions_use_speech_order_and_unclear_turns_cannot_call_tools():
         for key, words in [("late", "Correction 27"), ("early", "Above 12")]:
             await d.provider({"type": "conversation.item.input_audio_transcription.completed",
                               "item_id": key, "transcript": words})
-        assert [e["item"]["content"][0]["text"] for e in d.stream.events
-                if e["type"] == "conversation.item.create"] == ["Above 12", "Correction 27"]
-        assert len([e for e in d.stream.events if e["type"] == "response.create"]) == 1
+        assert [e["text"] for e in d.client.events if e["type"] == "heard"] == ["Correction 27", "Above 12"]
+        speech = [e["id"] for e in d.client.events if e["type"] == "speech"]
+        assert speech[::-1] == [e["id"] for e in d.client.events if e["type"] == "heard"]
         d = dialogue()
         d.context = control.validate_python(QUESTION)
         await d.provider({"type": "input_audio_buffer.speech_started", "item_id": "noise"})
         await d.provider({"type": "input_audio_buffer.committed", "item_id": "noise"})
         await d.provider({"type": "conversation.item.input_audio_transcription.failed", "item_id": "noise"})
-        assert d.stream.events[-1]["response"]["tools"] == []
+        assert d.tool_revision == 0
         assert d.client.events[-1]["text"] == ""
     asyncio.run(run())
 
@@ -159,13 +159,11 @@ def test_context_limits_and_interrupt():
                 await d.browser(frame)
         with pytest.raises(ValueError):
             await dialogue("tab").browser(json.dumps(QUESTION))
-        await d.provider({"type": "response.output_audio.delta", "item_id": "spoken", "delta": "AAAAAA=="})
-        d.output_bytes = 48000
+        await d.provider({"type": "response.created", "response": {"id": "spoken"}})
         await d.provider({"type": "input_audio_buffer.speech_started", "item_id": "user"})
         for item in ["foreign", "spoken", "spoken"]:
             await d.browser(json.dumps({"type": "truncate", "id": item, "played": 270}))
-        assert d.stream.events == [{"type": "conversation.item.truncate", "item_id": "spoken",
-                                    "audio_end_ms": 270, "content_index": 0}]
+        assert not d.answer and not d.stream.events
         await d.provider({"type": "input_audio_buffer.committed", "item_id": "user"})
         assert await d.browser('{"type":"finish"}')
         assert not await d.provider({"type": "conversation.item.input_audio_transcription.completed",
@@ -179,24 +177,22 @@ def test_spoken_choice_is_once_for_the_question_at_speech_start(operator, stale,
     async def run():
         d = dialogue()
         await d.browser(json.dumps(QUESTION))
-        assert d.stream.events[-1]["response"]["tools"] == []
+        assert d.stream.events[-1]["session"]["tools"][0]["name"] == "prefill_operator"
         with pytest.raises(ValueError):
             await d.browser(json.dumps(QUESTION))
-        await d.provider({"type": "response.done", "response": {"status": "completed", "output": []}})
+        await d.provider({"type": "response.created", "response": {"id": "a"}})
         await d.provider({"type": "input_audio_buffer.speech_started", "item_id": "input"})
         await d.provider({"type": "input_audio_buffer.committed", "item_id": "input"})
-        assert not d.active
+        assert not d.answer
         await d.provider({"type": "conversation.item.input_audio_transcription.completed",
                           "item_id": "input", "transcript": "Lớn hơn 15."})
-        assert d.stream.events[-3] == {"type": "conversation.item.delete", "item_id": "input"}
-        assert d.stream.events[-2]["item"]["role"] == "user"
-        assert d.stream.events[-2]["item"]["content"][0]["text"] == d.client.events[-1]["text"]
-        assert len(d.stream.events[-1]["response"]["tools"]) == 1
+        await d.provider({"type": "response.created", "response": {"id": "a2"}})
         if stale:
             await d.browser(json.dumps(QUESTION | {"revision": 2, "question": None}))
-        item = {"type": "function_call", "call_id": "c", "name": "prefill_operator",
+        item = {"type": "response.function_call_arguments.done", "response_id": "a2", "call_id": "c", "name": "prefill_operator",
                 "arguments": json.dumps({"operator": operator})}
-        await d.provider({"type": "response.done", "response": {"status": "completed", "output": [item, item]}})
+        await d.provider(item)
+        await d.provider(item)
         choices = [e for e in d.client.events if e["type"] == "choice"]
         assert choices == ([{"type": "choice", "revision": 1, "operator": ">"}] if accepted else [])
     asyncio.run(run())

@@ -32,7 +32,7 @@
 
 **ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** asks about rules a recording can miss, like which source to trust when two records disagree. The **Agentic Factory** builds a workflow you can test and edit on Canvas. You decide where it pauses for approval.
 
-[Architecture PDF](docs/ATOMS-Hong-Kong.pdf) · [Studio screenshots](docs/visual-review.md) · [Configure Kimi, Qwen and DeepSeek](docs/model-providers.md)
+[Architecture PDF](docs/ATOMS-Hong-Kong.pdf) · [Studio screenshots](docs/visual-review.md) · [Configure SCNet AI and OpenRouter](docs/model-providers.md)
 
 ## Supplier Status Tracker
 
@@ -92,8 +92,8 @@ Drag a skill onto **Canvas**, connect its inputs and outputs, then drop **Human-
 
 | Capability | When configured | How to inspect it |
 | --- | --- | --- |
-| Conversation and workflow planning | Kimi K3.1 Pro handles Pip’s reasoning and Factory planning. Qwen Plus and DeepSeek can also handle text tasks. | Review the brief, branches and tool arguments. |
-| Screen and document understanding | Qwen VL reads selected frames. Qwen OCR extracts text from an approved scan. | Check extracted fields against their source. |
+| Conversation and workflow planning | Kimi K3.1 Pro handles Pip’s reasoning and Factory planning. SCNet AI serves Kimi. OpenRouter serves Qwen for intent and runtime tasks. | Review the brief, branches and tool arguments. |
+| Screen and document understanding | Qwen 3.7 Plus reads selected frames and extracts text from approved scans. | Check extracted fields against their source. |
 | Live assistance and speech | Qwen Omni Flash supports live demonstrations. Qwen ASR transcribes requests and Qwen TTS reads Pip’s reply. | Confirm names, numbers and dates before building. |
 
 **Settings → AI models** reports the configured routes. The public examples use synthetic records and prepared transcripts. Private recognition endpoints require separate approval. See [provider setup](docs/model-providers.md) and [adapter tests](backend/tests/contract/test_model_api.py).
@@ -152,7 +152,7 @@ In the proposed bank VPC, employees authenticate through the bank’s identity p
 
 ## Evaluation
 
-The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used compatibility API models and synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
+The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used an earlier model configuration and synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
 
 | Test | Observed result |
 | --- | --- |
