@@ -1,5 +1,17 @@
 # Nghiệm thu ATOMS
 
+## Canvas · Bước HITL, thêm kỹ năng và chỉnh kết nối · 31/12/2026
+
+Kiểm tra trên Chrome ở localhost bằng hai workflow mẫu Contract Extractor và Research Digest. Bấm thêm kỹ năng, thả lên dây và thả lên một bước đều tạo một bước rời. Các kết nối cũ và bước duyệt vẫn nguyên vẹn sau khi tải lại. Chỉ khi người dùng nối thủ công mới có dây mới.
+
+HITL là một bước độc lập. Contract Extractor hiển thị 4 bước và 3 dây. Hai bản nháp cũ với mã bắt đầu bằng `hitl-` và `final-` mở được dù vị trí cũ trùng hoặc vượt quá đầu ra. Mở bản nháp không làm thay đổi dữ liệu lưu. Đã thử di chuyển, ngắt dây, hoàn tác và mở lại hướng dẫn duyệt. Với Research Digest, luồng dừng ở HITL, chạy tiếp sau khi duyệt và dừng trước đầu ra khi từ chối.
+
+Nút ba chấm chỉ hiện khi rê chuột lên dây, kể cả dây cong. Sau khi chọn dây rồi rời chuột, nút ẩn và menu vẫn dùng được. Đã thử đổi đích, ngắt dây bằng menu hoặc thả vào chỗ trống, hoàn tác và làm lại. Khi đổi một nhánh đi vào bước gộp, các nhánh khác giữ nguyên.
+
+Supplier Status Tracker hiển thị riêng hai bước duyệt bảng và duyệt thư từ cấu hình mặc định. Đã thử nối, kéo, xóa, hoàn tác, duyệt và tải lại với trạng thái mẫu. Kiểm tra trực tiếp bộ xác thực Python chấp nhận vị trí HITL và từ chối dùng mã bố cục làm đầu nối thực thi.
+
+Build standalone, TypeScript và ESLint trên các tệp frontend đã sửa đều đạt. Vitest đạt 438 bài trong 49 tệp. Kiểm tra bằng Chrome trên localhost với tiếng Việt, tiếng Anh, giao diện sáng và tối, chuột và cảm ứng giả lập. Chưa chạy bộ kiểm thử tích hợp với máy chủ hay triển khai.
+
 ## README · Dreamer 01 · 27/12/2026
 
 Đối chiếu [README](../README.md) với bản gốc `af277c9`. Thời gian dựng agent trung vị 5,83 giây lấy từ [12 ca đã đo](agent-lifecycle-benchmark.md). Mức giảm 20% thời gian phân loại là [mục tiêu thử với người dùng](../ATOMS.md#đo-giá-trị-với-người-dùng).

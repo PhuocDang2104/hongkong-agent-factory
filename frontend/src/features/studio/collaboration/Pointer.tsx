@@ -42,9 +42,8 @@ const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(x
 function findTask(root: HTMLElement, id?: string) {
   if (!id) return null
   if (id === '$add') return root.querySelector('.flow-bar .flow-action')
-  const host = root.querySelector('.react-flow__node[data-id="' + CSS.escape(id.replace(/:gate$/, '')) + '"]')
+  const host = root.querySelector('.react-flow__node[data-id="' + CSS.escape(id) + '"]')
   if (!host) return null
-  if (id.endsWith(':gate')) return host.querySelector('.review-owner') ?? host
   return host.querySelector('.supplier-tile,.skill-block') ?? host
 }
 

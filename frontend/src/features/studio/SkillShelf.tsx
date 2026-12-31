@@ -110,7 +110,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
   const hint = planning
     ? t('Chọn kỹ năng cho agent. Factory sẽ kết nối chúng khi bạn gửi yêu cầu.',
       'Select skills for the next build. The factory connects them when you send your goal.')
-    : t('Chọn một kỹ năng hoặc kéo biểu tượng vào Canvas.', 'Click a skill to insert it, or drag its icon onto the canvas.')
+    : t('Bấm hoặc kéo kỹ năng vào canvas. Bạn có thể nối dây sau.', 'Click or drag a skill onto the canvas. Connect it when you’re ready.')
   function group(title: string, items: Tool[]) {
     if (!items.length) return null
     return (
@@ -146,7 +146,7 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
                   onClick={() => add(item)}
                 >
                   <Glyph skill={glyphName(item)} />
-                  <span>{!planning && item==='hitl'?'+ ':''}{label}</span>
+                  <span>{label}</span>
                   {picked && <Check className="skill-tick" />}
                 </button>
                 {typeof item !== 'string' && (

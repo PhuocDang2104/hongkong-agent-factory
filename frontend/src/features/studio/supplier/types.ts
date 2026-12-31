@@ -30,4 +30,6 @@ export type Command = {
   time?:string; step?:ReviewStep
   config?:Config; id?:string; body?:string
 }
-export type NodePositions = Partial<Record<NodeId,{x:number;y:number}>>
+export type ReviewId = `hitl-${NodeId}` | `hitl-free-${number}`
+export type CanvasId = NodeId | ReviewId
+export type NodePositions = Partial<Record<CanvasId,{x:number;y:number}>>

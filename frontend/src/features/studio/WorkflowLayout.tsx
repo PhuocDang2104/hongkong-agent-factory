@@ -26,6 +26,9 @@ type Toolbar = CanvasHistory & {
 }
 
 type Controls = {
+  tools?: ReactNode
+  zoom?: number
+  resetZoom?: () => void
   heading?: string
   nodes: number
   edges: number
@@ -49,6 +52,9 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
   const back = toolbar.back
   const reset = t('Đặt lại bản nháp', 'Reset draft')
   const assistant = paQueryEnabled?t('Chat với Pip','Chat with Pip'):t('Trợ lý workflow', 'Workflow assistant')
+  const run = <button className="flow-run" disabled={!controls.run} onClick={controls.run}>
+    <CirclePlay />{controls.runLabel ?? t('Chạy', 'Run')}
+  </button>
   return (
     <>
       <div className="flow-bar">
@@ -76,12 +82,14 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
           <div className="flow-hint">
             <i />
             {controls.heading && <strong>{controls.heading}</strong>}
-            {controls.nodes} {t('bước ·', 'nodes ·')} {controls.edges} {t('kết nối', 'connections')}
+            {controls.nodes} {t('bước ·', controls.nodes === 1 ? 'node ·' : 'nodes ·')} {controls.edges} {t('kết nối', controls.edges === 1 ? 'connection' : 'connections')}
           </div>
           <div className="flow-zoom">
             <button aria-label={t('Thu nhỏ workflow', 'Zoom out workflow')} disabled={!controls.zoomOut} onClick={controls.zoomOut}>
               <Minus />
             </button>
+            {controls.resetZoom && <button className="flow-scale" onClick={controls.resetZoom}
+              title={t('Về 100%', 'Reset to 100%')}>{Math.round((controls.zoom ?? 1) * 100)}%</button>}
             <button aria-label={t('Phóng to workflow', 'Zoom in workflow')} disabled={!controls.zoomIn} onClick={controls.zoomIn}>
               <Plus />
             </button>
@@ -89,9 +97,9 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
               <Maximize />
             </button>
           </div>
-          <button className="flow-run" disabled={!controls.run} onClick={controls.run}>
-            <CirclePlay />{controls.runLabel ?? t('Chạy', 'Run')}
-          </button>
+          {controls.tools ? <div role="group" aria-label={t('Công cụ canvas','Canvas tools')} className="flow-tools">
+            {controls.tools}{run}
+          </div> : run}
         </div>
         {children}
       </div>

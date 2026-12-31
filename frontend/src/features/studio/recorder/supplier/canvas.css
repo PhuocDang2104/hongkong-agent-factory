@@ -56,7 +56,7 @@
 .sc-demo[data-editing=true] .query-body .compose{opacity:.72}
 @media(prefers-reduced-motion:no-preference){
   .sc-demo[data-editing=true] .supplier-tile:is([data-node=gmail],[data-node=send])>.supplier-symbol,
-  .sc-demo[data-editing=true] .supplier-gate{animation:sc-place .22s ease-out}
+  .sc-demo[data-editing=true] .supplier-tile[data-node^="hitl-"]{animation:sc-place .22s ease-out}
   @keyframes sc-place{from{transform:scale(.86)}to{transform:scale(1)}}
 }
 @media(max-width:1120px){.sc-demo .sc-search{display:none}}

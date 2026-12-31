@@ -93,9 +93,9 @@ const skillGuides: Record<NativeSkill, { en: Guide; vi: Guide }> = {
   },
   hitl: {
     en: guide('Ask for approval', 'Pause so you can review the result before work continues.',
-      'Choose the step you want to review. Your agent waits for your approval before continuing. If you decline, the workflow ends.'),
+      'Connect the step you want to review to HITL, then connect HITL to the next step. The workflow pauses until you approve it and stops if you decline.'),
     vi: guide('Chờ phê duyệt', 'Tạm dừng để bạn kiểm tra kết quả trước khi agent làm tiếp.',
-      'Bạn chọn bước cần kiểm tra. Agent sẽ chờ bạn duyệt rồi mới làm tiếp. Nếu bạn từ chối, quy trình kết thúc.'),
+      'Nối bước cần kiểm tra với HITL, rồi nối HITL với bước tiếp theo. Agent chờ bạn duyệt rồi mới làm tiếp. Nếu bạn từ chối, quy trình kết thúc.'),
   },
   vision: {
     en: guide('Read image captions', 'Include photo captions when reading a post.',

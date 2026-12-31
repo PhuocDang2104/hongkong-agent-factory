@@ -61,7 +61,7 @@ export function mailFrames(before:Config,days:number,vi:boolean):Frame[]{
         config={...config,[target==='sheet'?'reviewSheet':'reviewDraft']:true}
       }
     }
-    const release=op==='connect'?{target:'send',port:'target' as const}:{target,center:true}
+    const release=op==='connect'?{target:'send',port:'target' as const}:{target:op==='add_review'?'hitl-'+target:target,center:true}
     push({state:'point',...release,step:drag.step,label:labels[i]},(op==='connect'?2060:2000)-pickup-flightMs,'none')
   })
   return sequence

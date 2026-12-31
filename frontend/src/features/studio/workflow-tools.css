@@ -1,0 +1,226 @@
+/* Keep the editor controls local to the editable Studio graph. */
+.editable-workflow {
+  --board: #f6f7fa;
+  --flow-dot: #d1d6e1;
+  --wire: #315ef6;
+  --wire-muted: #8598b5;
+  --wire-ghost: #eaf0ff;
+  --wire-warn: #c13445;
+  --tool-surface: var(--surface);
+  --tool-shadow: 0 2px 5px #19295209, 0 8px 24px -7px #19295223;
+  container: diagram / inline-size;
+}
+.evening .editable-workflow {
+  --board: #121317;
+  --flow-dot: #343741;
+  --wire: #86adff;
+  --wire-muted: #8f9fbb;
+  --wire-ghost: #232f4b;
+  --wire-warn: #ff929d;
+  --tool-surface: #222329;
+  --tool-shadow: 0 4px 22px #0005;
+}
+.editable-workflow .flow-hint { background: transparent }
+.editable-workflow .react-flow__node-skill { outline: none }
+.editable-workflow .skill-block {
+  background: var(--tool-surface);
+  border-color: color-mix(in srgb, var(--wire-muted) 35%, var(--tool-surface));
+  box-shadow: 0 2px 4px #142e5908, 0 7px 16px -6px #142e591c;
+  transition: border-color .13s, box-shadow .13s, background .13s;
+}
+.editable-workflow .workflow-glyph {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  color: var(--skill-color);
+  background: color-mix(in srgb, var(--skill-color) 8%, transparent);
+  border-radius: 15px;
+}
+.workflow-glyph > svg { width: 30px; height: 30px; stroke-width: 1.85 }
+.workflow-glyph:has(.network-logo, .ai-glyph) { background: transparent }
+.editable-workflow .kind-hitl .workflow-glyph { background: #fff2d4 }
+.editable-workflow .step-review .kind-hitl { cursor: pointer }
+.editable-workflow .step-review .kind-hitl small { color: #a45903; font-weight: 650 }
+.evening .editable-workflow .step-review .kind-hitl small { color: #ffce76 }
+.kind-analyze .workflow-glyph { width: 40px; height: 40px; flex: none; border-radius: 12px }
+.kind-analyze .workflow-glyph > svg { width: 26px; height: 26px }
+.evening .editable-workflow .workflow-glyph {
+  background: color-mix(in srgb, var(--skill-color) 18%, transparent);
+}
+.evening .editable-workflow .workflow-glyph > svg {
+  color: color-mix(in srgb, var(--skill-color) 48%, white) !important;
+}
+.editable-workflow .skill-caption { width: max-content; max-width: 160px; pointer-events: auto; user-select: none }
+.editable-workflow .skill-caption strong { font-size: 14px; letter-spacing: -.3px }
+.editable-workflow .skill-caption small { font-size: 11.5px; margin-top: 2px }
+.editable-workflow .kind-analyze .skill-caption { max-width: 113px }
+.editable-workflow .react-flow__node-skill:is(:hover,:focus-visible) .skill-block,
+.editable-workflow .react-flow__node-skill .skill-block.picked,
+.editable-workflow .wire-candidate .skill-block {
+  border-color: var(--wire);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wire) 11%, transparent), var(--tool-shadow);
+}
+.editable-workflow .react-flow__node-skill .skill-block.picked,
+.editable-workflow .react-flow__node-skill.wire-target .skill-block {
+  outline: 2px solid var(--wire);
+  outline-offset: 3px;
+}
+.editable-workflow .react-flow__node-skill.wire-target .skill-block { background: var(--wire-ghost) }
+.editable-workflow .step-review .skill-block { border-color: #f4a626; box-shadow: 0 0 0 4px #ffbf252e }
+.editable-workflow .step-done .skill-block { border-color: #21ac82 }
+.editable-workflow .step-active .skill-block { box-shadow: 0 0 0 5px #3864ff2b }
+
+.editable-workflow [data-vertical=true] .skill-block {
+  width: var(--step-width); height: var(--step-height); border-radius: 17px;
+  justify-content: flex-start; padding-inline: 13px; gap: 11px;
+}
+.editable-workflow [data-vertical=true] .workflow-glyph { flex: none; width: 41px; height: 41px; border-radius: 12px }
+.editable-workflow [data-vertical=true] .workflow-glyph > svg { width: 25px; height: 25px }
+.editable-workflow [data-vertical=true] .skill-caption {
+  position: static; text-align: left; width: 131px; min-width: 0;
+}
+.editable-workflow [data-vertical=true] .skill-caption strong {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.editable-workflow [data-vertical=true] .react-flow__handle-bottom { rotate: none; border-radius: 100% }
+
+/* The larger invisible area belongs to the port. Its center never shifts on hover. */
+.editable-workflow .skill-block .react-flow__handle {
+  z-index: 3;
+  pointer-events: all;
+  cursor: crosshair;
+  touch-action: none;
+  width: 12px; height: 12px;
+  background: var(--tool-surface);
+  border: 2px solid var(--wire-muted);
+  transition: background .12s, border-color .12s, box-shadow .12s;
+}
+.editable-workflow .react-flow__handle::before {
+  content: ''; position: absolute; inset: max(-21px, -10px / var(--flow-scale)); border-radius: 50%;
+}
+.editable-workflow .skill-block .react-flow__handle[data-port=empty] {
+  border-color: var(--wire);
+  box-shadow: 0 0 0 3px var(--wire-ghost);
+}
+.editable-workflow .skill-block .react-flow__handle:is([data-port=active], [data-port=available], :hover) {
+  border-color: var(--wire);
+  background: var(--wire);
+  box-shadow: inset 0 0 0 1.4px var(--tool-surface), 0 0 0 4px color-mix(in srgb, var(--wire) 17%, transparent);
+}
+.editable-workflow .skill-block .react-flow__handle[data-port=active] { cursor: grab }
+.editable-workflow .skill-block .react-flow__handle[data-port=empty]::after,
+.editable-workflow .skill-block .react-flow__handle[data-port=available]::after {
+  content: ''; position: absolute; inset: 1px; color: var(--wire);
+  background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
+}
+.editable-workflow .skill-block .react-flow__handle:is([data-port=available],:hover)::after { color: var(--tool-surface) }
+.editable-workflow [data-tool=connect] :is(.react-flow__node,.react-flow__pane) { cursor: crosshair }
+.editable-workflow [data-tool=connect] .react-flow__node { touch-action: none }
+.editable-workflow [data-tool=hand] :is(.react-flow__node, .react-flow__edge, .react-flow__handle, .skill-caption, .wire-grip),
+.editable-workflow [data-locked=true] .skill-block .react-flow__handle { pointer-events: none }
+.editable-workflow [data-tool=select][data-locked=false] .react-flow__edge { cursor: pointer }
+.editable-workflow .react-flow__edge:is(:hover, :focus-visible) .react-flow__edge-path {
+  stroke: var(--wire) !important; stroke-width: 2.5 !important;
+}
+.editable-workflow .react-flow__edge.wire-moving { opacity: .2; pointer-events: none }
+.wire-grip { opacity: 0; pointer-events: all; color: #fff }
+.wire-grip circle { stroke: #315ef6; fill: #315ef6 }
+.wire-grip path { pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round }
+@media (any-hover: hover) {
+  .editable-workflow [data-tool=select] .react-flow__edge:hover .wire-grip { opacity: 1 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wire-grip { transition: opacity .12s }
+}
+.editable-workflow .wire-preview { position: absolute; pointer-events: none; overflow: visible; color: var(--wire) }
+.wire-preview .unlink-preview { color: var(--wire-warn) }
+.wire-preview line { stroke: #ed529a; vector-effect: non-scaling-stroke; stroke-width: 1; stroke-dasharray: 5 3 }
+
+/* Context controls and the tool switcher are rendered outside the zoom transform. */
+.editable-workflow :is(.wire-menu,.flow-tools,.flow-zoom) {
+  background: var(--tool-surface); border: 1px solid var(--edge); box-shadow: var(--tool-shadow);
+}
+.wire-menu, .flow-tools {
+  position: absolute; z-index: 6; translate: -50% 0; touch-action: manipulation;
+  display: flex; align-items: center; gap: 3px; border-radius: 14px;
+  padding: 5px; width: max-content; white-space: nowrap;
+}
+.editable-workflow :is(.wire-menu, .flow-tools) button {
+  position: relative; gap: 6px; padding: 0 9px; height: 33px;
+  font-size: 12px; font-weight: 560; letter-spacing: -.12px;
+}
+.editable-workflow :is(.wire-menu,.flow-tools) i {
+  flex: none; width: 1px; height: 20px; background: var(--edge); margin-inline: 2px;
+}
+.wire-menu button svg { width: 15px; height: 15px }
+.editable-workflow .wire-menu .wire-delete { color: var(--wire-warn) }
+.editable-workflow .wire-menu .wire-delete:hover:enabled {
+  color: var(--wire-warn); background: color-mix(in srgb, var(--wire-warn) 10%, transparent);
+}
+.editable-workflow .flow-tools { left: 50%; bottom: 22px; padding: 6px; border-radius: 17px }
+.editable-workflow .flow-tools button { padding: 0 11px; height: 38px; border-radius: 11px; font-size: 13px }
+.flow-tools button svg { width: 18px; height: 18px }
+.editable-workflow .flow-tools button:disabled { opacity: .42; cursor: default }
+.editable-workflow .flow-tools button[aria-pressed=true] { background: #2f5bf7; color: white }
+.flow-tools button[aria-pressed=true]:first-child svg { fill: currentColor }
+.studio .editable-workflow .flow-tools .flow-run {
+  position: static; translate: none; transform: none; box-shadow: none;
+  border-radius: 11px; height: 38px; padding: 0 16px; margin: 0;
+}
+@media (hover: hover) {
+.flow-tools button[data-tip]:is(:hover,:focus-visible)::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 14px); left: 50%; translate:-50% 0;
+  font-size: 11.5px; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 6px 9px;
+  pointer-events: none;
+}
+.editable-workflow:has(.flow-tools button[data-tip]:hover) .wire-help { visibility: hidden }
+}
+.editable-workflow .flow-zoom { bottom: 26px; border-radius: 13px }
+.editable-workflow .flow-scale { width: 44px; color: var(--ink); font-size: 12px; font-weight: 560; font-variant-numeric: tabular-nums }
+.wire-help {
+  position: absolute; z-index: 4; bottom: 88px; left: 50%; translate: -50% 0; max-width: calc(100% - 20px);
+  display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none;
+  width: max-content; text-align: center; font-size: 12px; line-height: 1.4; font-weight: 480;
+  color: var(--sub); background: var(--board); border-radius: 10px; padding: 3px 7px;
+}
+.wire-help[data-active=true], .wire-help:has(.wire-undo) {
+  padding: 7px 12px; color: var(--wire); background: var(--tool-surface);
+  border: 1px solid var(--edge); box-shadow: var(--tool-shadow); font-weight: 540;
+}
+.wire-help[data-warn=true] { color: var(--wire-warn) }
+.wire-help button { pointer-events: auto; padding: 2px 5px; border: 1px solid var(--edge); color: var(--sub); border-radius: 5px; font-size: 11px }
+.wire-undo { display: flex; align-items: center; gap: 7px; color: var(--ink) }
+.wire-undo button { border: 0; color: var(--wire); font-size: 12px; font-weight: 600; gap: 3px; padding: 3px 7px }
+.wire-undo svg { width: 15px; height: 15px }
+@container diagram (max-width: 800px) {
+  .workflow-editor .editable-workflow .flow-zoom { left: auto; bottom: auto; right: 12px; top: 46px; padding: 3px; gap: 0 }
+  .editable-workflow .flow-zoom button { height: 30px; width: 29px }
+  .editable-workflow .flow-zoom .flow-scale { width: 40px; font-size: 11px }
+  .editable-workflow .flow-jump { top: 46px; left: 12px; height: 38px; padding: 0 10px }
+  .editable-workflow .flow-tools { bottom: 15px; gap: 1px }
+  .editable-workflow .flow-tools button { padding-inline: 9px }
+  .wire-help { bottom: 76px; font-size: 11px }
+  .flow-tools button[data-tip]:first-child::after { left: 0; translate: none }
+  .editable-workflow .canvas-publish { bottom: auto; top: 93px }
+}
+@container diagram (max-width: 440px) {
+  .editable-workflow .flow-tools button span { display: none }
+  .editable-workflow .flow-tools button { padding-inline: 8px }
+  .studio .editable-workflow .flow-tools .flow-run { padding-inline: 10px }
+  .editable-workflow .flow-jump { font-size: 11px; left: 7px; gap: 3px; padding: 0 6px }
+  .workflow-editor .editable-workflow .flow-zoom { right: 7px }
+}
+@media (max-width: 700px) {
+  .workflow-editor:has(.flow-side) .editable-workflow :is(.flow-tools,.wire-help,.flow-jump),
+  .studio main:has(.query-body) .editable-workflow :is(.wire-help, .flow-zoom) { display: none }
+  .studio main:has(.query-body) .editable-workflow .flow-tools { bottom: 4px; padding: 3px }
+}
+@media (pointer: coarse) {
+  /* Chrome also expands touch hit areas. Keep the center available for dragging a tile. */
+  .editable-workflow .skill-block .react-flow__handle::before { inset: -7px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editable-workflow :is(.skill-block, .react-flow__handle) { transition: none }
+}

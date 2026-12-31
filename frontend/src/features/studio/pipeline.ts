@@ -347,19 +347,19 @@ export function requireApproval(graph:Graph, source:string):Graph {
     throw Error('This task already requires approval.')
   if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
   const {x,y}=task.position
-  const gate=block('hitl',x+(task.data.skill==='analyze'?260:195),y)
+  // An explicit request to insert a review needs its own column, including
+  // when the review precedes the output. Manual additions use addLooseSkill.
+  const gate=block('hitl',terminal?x:x+(task.data.skill==='analyze'?260:195),y)
+  const nodes=graph.nodes.map(n=>n.position.x < (terminal?x:x+145) ? n :
+    {...n,position:{...n.position,x:n.position.x+195}})
   gate.id=(terminal?'final-':'hitl-')+crypto.randomUUID()
   const edges=graph.edges.map(e=>!next.includes(e)?e:terminal?wire(e.source,gate.id):wire(gate.id,e.target))
   edges.push(terminal?wire(gate.id,source):wire(source,gate.id))
-  return {nodes:[...graph.nodes,gate],edges}
+  return {nodes:[...nodes,gate],edges}
 }
 
 export function removeSkill(graph: Graph, id: string): Graph {
   if(!graph.nodes.some(n=>n.id===id))return graph
-  const final=graph.edges.find(e=>e.target===id&&e.source.startsWith('final-')&&graph.nodes.some(n=>n.id===e.source&&n.data.skill==='hitl'))
-  if(final)return removeSkill(removeSkill(graph,final.source),id)
-  const linked=graph.edges.find(e=>e.source===id&&e.target.startsWith('hitl-')&&graph.nodes.some(n=>n.id===e.target&&n.data.skill==='hitl'))
-  if(linked) return removeSkill(removeSkill(graph,linked.target),id)
   const incoming = graph.edges.filter(
     (e) => e.target === id && graph.nodes.find((n) => n.id === e.source)?.data.skill !== 'model',
   )
