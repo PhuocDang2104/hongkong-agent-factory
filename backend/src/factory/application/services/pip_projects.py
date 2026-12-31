@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from factory.application.ports.studio import Model, Name, Recipe
+from factory.application.telemetry import observe
 from factory.domain.automation import Device
 from factory.domain.conversation import Chat
 from factory.domain.links import hide
@@ -172,7 +173,12 @@ class PipProjects:
                        effect=(checked_plan or {}).get("effect", effect))
         ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions,
                "checked_plan": checked_plan, "device": device, "check_only": check_only}
-        return self.pip.invoke({"request": request}, context=ctx)["result"]
+        with observe("factory.handoff", "chain", check_only=check_only, prechecked=bool(checked_plan),
+                     payload={"request": request, "checked_plan": checked_plan}) as record:
+            result = self.pip.invoke({"request": request}, context=ctx)["result"]
+            record["payload"] = {k: v for k, v in result.items() if k in
+                                 {"checked_plan", "issue", "clarify", "review"}}
+            return result
 
     @staticmethod
     def _prune(items):
@@ -217,18 +223,19 @@ class PipProjects:
                     if not offer or offer[1] != identity:
                         raise Conflict
                     job = offer[2]
-            if cached:
-                if "execution" in cached:
-                    self.automation.verify_saved(session, cached["execution"])
-                if table := cached["factory"].get("table"):
-                    approval = TableApproval.model_validate(table)
-                    self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
-                return cached
-            self.assessments.verify(session, offer[3], identity)
-            if hasattr(job, "execution"):
-                result = self.automation.build(session, body.project, job, body.device)
-            else:
-                result = job.finish(self.learning.catalog())
+            with observe("factory.finalize", "chain", cached=bool(cached), payload={"brief": body.brief}):
+                if cached:
+                    if "execution" in cached:
+                        self.automation.verify_saved(session, cached["execution"])
+                    if table := cached["factory"].get("table"):
+                        approval = TableApproval.model_validate(table)
+                        self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
+                    return cached
+                self.assessments.verify(session, offer[3], identity)
+                if hasattr(job, "execution"):
+                    result = self.automation.build(session, body.project, job, body.device)
+                else:
+                    result = job.finish(self.learning.catalog())
             result["review"] = offer[4]
             with self.learning.lock:
                 self.pending.pop((session, job.id), None)
@@ -239,9 +246,14 @@ class PipProjects:
 
     def run_table(self, session, body: TableRun):
         with self.learning.budget(session):
-            review = self.tables.prepare(self._catalog(session, body.approval.design), body.approval.design, mask_brief(body.brief.strip()),
-                                         body.language, body.approval.digest)
-            return review.run(body.digest, body.batch)
+            with observe("factory.execute_table", "chain", changed=body.batch == "changed",
+                         payload={"batch": body.batch, "design": body.approval.design.model_dump()}) as record:
+                design = body.approval.design
+                review = self.tables.prepare(self._catalog(session, design), design, mask_brief(body.brief.strip()),
+                                             body.language, body.approval.digest)
+                result = review.run(body.digest, body.batch)
+                record["payload"] = {key: result[key] for key in ("columns", "rows", "exceptions")}
+                return result
 
     def answer(self, session, body: CanvasQuestion):
         # Local drafts use the same edit vocabulary as signed-in Studio, with no account lookup.

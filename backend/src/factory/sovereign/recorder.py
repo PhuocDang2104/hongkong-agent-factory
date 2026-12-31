@@ -8,6 +8,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from factory.acb import POLICIES, purchasing
+from factory.application.telemetry import observe
 from factory.domain.invoices import Trace, compile_invoice, execute_invoice, validate_invoice
 from factory.domain.workflow import digest
 from . import builder, compiler
@@ -60,12 +61,15 @@ class Job:
             self.events.append({"role": role, "artifact": artifact})
 
     def invoke(self, command):
-        result = self.graph.invoke(command, self.config, durability="sync")
-        self.artifacts = result["artifacts"]
-        interrupts = result.get("__interrupt__", [])
-        self.phase = interrupts[0].value["phase"] if interrupts else "APPROVED"
-        if self.phase == "TESTED" and self.artifacts["Zara"]["value"]["decision"] != "ALLOW":
-            self.phase = "BLOCKED"
+        with observe("factory.assembly", "chain") as record:
+            result = self.graph.invoke(command, self.config, durability="sync")
+            self.artifacts = result["artifacts"]
+            interrupts = result.get("__interrupt__", [])
+            self.phase = interrupts[0].value["phase"] if interrupts else "APPROVED"
+            if self.phase == "TESTED" and self.artifacts["Zara"]["value"]["decision"] != "ALLOW":
+                self.phase = "BLOCKED"
+            record.update(phase=self.phase, outcome="blocked" if self.phase == "BLOCKED" else
+                          "waiting" if interrupts else "ok")
 
     def view(self):
         return {"id": self.id, "version": self.version, "phase": self.phase,

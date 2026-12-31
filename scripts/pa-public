@@ -53,6 +53,7 @@ print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
     --build-arg VITE_ATOMS_SHEET_HOST="$ATOMS_SHEET_HOST"
   cp "$out/frontend.log" "$out/public-web.log"
   isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
+  install -m 600 infra/deploy/gcp/langfuse.yaml "$state/langfuse.yaml"
   pa_prepare_sandbox "$state"
 }
 

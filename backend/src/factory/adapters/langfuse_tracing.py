@@ -1,0 +1,105 @@
+"""Self-hosted Recorder telemetry. Detailed synthetic payloads require a separate opt-in."""
+from contextlib import suppress
+from hashlib import blake2s
+from secrets import token_bytes
+
+from .trace_content import sanitized
+
+# Only fields with a known provenance may reach the SDK. Never serialize arbitrary state.
+COUNTS = {"attempt", "issue_count", "blocker_count", "reference_count", "history_count",
+          "step_count", "input_count", "output_count", "exception_count", "http_status"}
+FLAGS = {"check_only", "prechecked", "cached", "discovery", "creating", "ready", "has_ticket",
+         "has_table", "has_execution", "has_review", "generated_skill", "has_clarification", "changed",
+         "supported", "passed", "structured"}
+VALUES = {
+    "verdict": {"pass", "clarify", "revise"},
+    "outcome": {"ok", "error", "waiting", "checked", "preview", "blocked", "clarify", "ready", "answer"},
+    "phase": {"CONFIRM", "PROPOSE", "BUILD", "TESTED", "BLOCKED", "APPROVED", "REVIEW"},
+    "provider": {"openai", "deepseek", "qwen", "kimi"},
+    "language": {"vi", "en"},
+}
+
+
+def facts(fields):
+    return {k: v for k, v in fields.items() if
+            (k in COUNTS and type(v) is int) or (k in FLAGS and type(v) is bool)
+            or (type(v) is str and v in VALUES.get(k, ()))}
+
+
+def details(kind, fields, capture_io, *, output=False):
+    selected = facts(fields)
+    if capture_io and fields.get("payload") is not None:
+        if kind in ("generation", "embedding"):
+            key = "response" if output else "request"
+        else:
+            key = "result" if output else "input"
+        selected[key] = sanitized(fields["payload"])
+    return selected
+
+
+class Observation:
+    def __init__(self, span, kind, capture_io):
+        self.kind, self.capture_io = kind, capture_io
+        self.span, self.trace_id, self.id = span, span.trace_id, span.id
+
+    def end(self, **fields):
+        try:
+            result = details(self.kind, {"outcome": "ok", **fields}, self.capture_io, output=True)
+            attrs = {"output": result}
+            if result["outcome"] == "error":
+                attrs.update(level="ERROR", status_message=fields.get("error_type", "Operation failed"))
+            usage = {k: v for k, v in fields.get("usage", {}).items()
+                     if k in ("input", "output", "total") and type(v) is int and v >= 0}
+            if usage:
+                attrs["usage_details"] = usage
+            self.span.update(**attrs)
+        finally:
+            self.span.end()
+
+
+class LangfuseSink:
+    def __init__(self, client, *, capture_io=False, version=None):
+        self.capture_io = capture_io is True
+        self.client = client
+        self.version = version
+        self.salt = token_bytes(32)
+
+    def start(self, root, session, parent, name, kind, fields):
+        from langfuse import propagate_attributes
+
+        # Group the related chat, preview, build and run requests without disclosing a session bearer.
+        session_id = blake2s(session.encode(), key=self.salt, digest_size=16).hexdigest()
+        source = parent.span if parent else self.client
+        options = {"model": fields["model"]} if kind in {"generation", "embedding"} else {}
+        content = details(kind, fields, self.capture_io)
+        # The v4 observations API exposes version even on an events-only installation.
+        with propagate_attributes(session_id=session_id, trace_name=root, version=self.version):
+            span = source.start_observation(name=name, as_type=kind, input=content, **options)
+            return Observation(span, kind, self.capture_io)
+
+    def shutdown(self):
+        with suppress(Exception):
+            self.client.shutdown()
+
+
+RECEIVERS = {
+    "test-8104": {"http://atoms-lf-bridge:8080", "http://127.0.0.1:3105"},
+    "production": {"http://atoms-lf-production:8080"},
+}
+
+
+def connect(config, *, environment):
+    # Pin the receiver to the deployment. Never fall back to the SDK's cloud URL.
+    endpoint = config["base_url"]
+    if endpoint not in RECEIVERS.get(environment, ()):
+        raise ValueError("Expected the private Langfuse receiver")
+    if not all(type(config[k]) is str and config[k].strip() for k in ("public_key", "secret_key")):
+        raise ValueError("Incomplete credentials")
+    from langfuse import Langfuse
+    from opentelemetry.sdk.trace import TracerProvider
+
+    return LangfuseSink(Langfuse(
+        public_key=config["public_key"], secret_key=config["secret_key"], base_url=endpoint,
+        environment=environment, release=config["release"], flush_interval=1, flush_at=4, timeout=3,
+        tracer_provider=TracerProvider(),
+    ), capture_io=config.get("capture_io", False), version=config["release"])

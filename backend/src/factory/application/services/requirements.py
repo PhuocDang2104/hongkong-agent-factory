@@ -7,6 +7,7 @@ from time import monotonic
 from uuid import uuid4
 
 from factory.application.ports.conversation import RequirementAssessor
+from factory.application.telemetry import observe
 from factory.domain.projects import BRIEF_LIMIT
 from factory.domain.requirements import Audit, Evaluation, evaluate
 from factory.domain.sheets import ensure
@@ -46,7 +47,8 @@ class Assessments:
             self.records.popitem(last=False)
 
     def audit(self, learning, view):
-        return learning.provider(lambda: Audit.model_validate(self.model.audit(view)))
+        with observe("pip.audit", "evaluator"):
+            return learning.provider(lambda: Audit.model_validate(self.model.audit(view)))
 
     def previous(self, session, thread, data, catalog, browser, device=None):
         if device:
@@ -76,7 +78,9 @@ class Assessments:
               check_alternative=None, selected_plan=None):
         if selected_plan:
             proposed = dict(stage="ready", brief=data["selected_scope"], choices=[])
-        report = learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
+        with observe("pip.assess", "evaluator") as check:
+            report = learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
+            check["creating"] = report.creating
         vi = body.locale == "vi"
         evidence = {
             "user": [x["user"] for x in data["conversation"]] + [data["latest_user_message"]],
@@ -93,8 +97,9 @@ class Assessments:
         if (allow_retry and report.creating and report.brief and not report.question
                 and missing_quotes and len(missing_quotes) == len(facts["blockers"])):
             retry = {name: getattr(report.decisions, name).model_dump() for name in missing_quotes}
-            fixed = learning.provider(lambda: Evaluation.model_validate(
-                self.model.assess(data | {"unmatched_citations": retry}, proposed)))
+            with observe("pip.recheck_evidence", "evaluator"):
+                fixed = learning.provider(lambda: Evaluation.model_validate(
+                    self.model.assess(data | {"unmatched_citations": retry}, proposed)))
             for name in missing_quotes:
                 previous = getattr(report.decisions, name)
                 correction = getattr(fixed.decisions, name)

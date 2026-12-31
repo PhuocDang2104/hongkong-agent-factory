@@ -8,6 +8,7 @@ dependencies = [
  "httpx==0.28.1", "authlib==1.9.11", "joserfc==1.8.0", "itsdangerous==2.2.0", "pypdf==7.4.0", "langgraph>=1.0,<2"
 ]
 [project.optional-dependencies]
+tracing = ["langfuse==5.4.0"]
 sovereign = ["langgraph-checkpoint-postgres>=3,<4", "boto3>=1.40,<2"]
 [dependency-groups]
 dev = ["pytest==9.0.2", "ruff==0.14.10", "reportlab==4.4.7"]

@@ -1,8 +1,8 @@
 """An independent, read-only check of a candidate business specification."""
-import json
 from time import monotonic
 from typing import get_args
 
+from factory.application.telemetry import tool_call
 from factory.domain.requirements import Constraint, FIELDS, Interaction, Origin
 from factory.domain.projects import PIP_OUTPUT_TOKENS
 from factory.sovereign.model_config import ROUTES
@@ -189,7 +189,7 @@ class SolAssessor:
         calls = [i for i in data["output"] if i["type"] == "function_call"]
         if data["status"] != "completed" or len(calls) != 1 or calls[0]["name"] != AUDIT["name"]:
             raise ValueError("INVALID_AUDIT")
-        return json.loads(calls[0]["arguments"])
+        return tool_call(AUDIT["name"], calls[0], structured=True)
 
     def assess(self, context, candidate):
         data, _ = respond(monotonic() + 65, model=ROUTES["product_business"], store=False,
@@ -199,4 +199,4 @@ class SolAssessor:
         calls = [item for item in data["output"] if item["type"] == "function_call"]
         if data["status"] != "completed" or len(calls) != 1 or calls[0]["name"] != REPORT["name"]:
             raise ValueError("INVALID_ASSESSMENT")
-        return json.loads(calls[0]["arguments"])
+        return tool_call(REPORT["name"], calls[0], structured=True)

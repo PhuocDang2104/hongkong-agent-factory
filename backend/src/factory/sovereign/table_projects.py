@@ -5,6 +5,7 @@ Recorder's graph runner, never the browser's keyword/text pipeline.
 """
 from factory.application.ports.studio import Definition, Graph
 from factory.application.services.skill_registry import registry
+from factory.application.telemetry import observe, recording_io
 from factory.domain.projects import TableApproval
 from factory.domain.sheets import Program, compile_sheet, ensure
 from factory.domain.table_partition import split_source, verify_partition
@@ -58,7 +59,15 @@ class TableProject(StudioProject):
         ensure(book and book["runtime"] == "sheet", "UNKNOWN_PLAYBOOK")
         ensure(not book["sources"] or design.source in book["sources"], "INCOMPATIBLE_BUSINESS_SOURCE")
         self.source = catalog["tables"].get(design.source, {}).get("rows", [])
-        self.catalog, self.exceptions = split_source(catalog, design)
+        if design.required and recording_io("factory.run"):
+            with observe("table.partition", "tool", input_count=len(self.source),
+                         payload={"required": design.required, "rows": self.source}) as record:
+                self.catalog, self.exceptions = split_source(catalog, design)
+                complete = self.catalog["tables"][design.source]["rows"]
+                record.update(output_count=len(complete), exception_count=len(self.exceptions),
+                              payload={"rows": complete, "exceptions": self.exceptions})
+        else:
+            self.catalog, self.exceptions = split_source(catalog, design)
         program = Program(source=design.source, steps=design.steps)
         self.sheet = compile_sheet(self.catalog, program)
         self.runner = compile_query(self.sheet, self.catalog, workspace=False)
@@ -83,6 +92,13 @@ class TableProject(StudioProject):
                          "decision_model": "sheet@1", "without_llm": True, "required_permissions": []}
 
     def check(self):
+        with observe("factory.validate_table", "evaluator", input_count=len(self.source)) as record:
+            tested = self._validate()
+            record.update(passed=tested["passed"], output_count=len(tested["rows"]),
+                          exception_count=len(self.exceptions))
+            return tested
+
+    def _validate(self):
         design = self.approval.design
         checks = test_program(self.sheet, self.catalog, self.runner)
         ensure(checks["passed"] and verify_partition(self.source, design.required), "SANDBOX_FAILED")

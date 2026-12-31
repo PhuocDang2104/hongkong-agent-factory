@@ -23,6 +23,34 @@ from .application.commands.save_draft import WorkflowService
 from .application.services.tool_gateway import ToolGateway
 
 
+def recorder_tracing():
+    if not os.getenv("ATOMS_LANGFUSE_CONFIG_FILE"):
+        return None
+    preview = os.getenv("PA_LOOPBACK_PREVIEW") == "1"
+    environment = os.getenv("ATOMS_LANGFUSE_ENVIRONMENT", "test-8104" if preview else "")
+    if preview:
+        if environment != "test-8104":
+            return None
+    elif environment != "production" or os.getenv("PA_PUBLIC") != "1":
+        return None
+    import json
+    from .adapters.langfuse_tracing import connect
+
+    try:
+        config = json.loads(secret("ATOMS_LANGFUSE_CONFIG"))
+        if not preview:
+            # Use the tree pinned by this release, including on rollback.
+            release = os.environ["ATOMS_LANGFUSE_RELEASE"]
+            if not re.fullmatch(r"[0-9a-f]{40}", release):
+                raise ValueError("Invalid production release")
+            config["release"] = release
+        return connect(config, environment=environment)
+    except Exception as exc:
+        # Misconfiguration must not prevent Studio from serving requests or print credentials.
+        print("Recorder trace export disabled", type(exc).__name__, flush=True)
+        return None
+
+
 class Factory:
     def __init__(self):
         self.config = cfg = Settings()

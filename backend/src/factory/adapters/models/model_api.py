@@ -6,6 +6,7 @@ from base64 import b64encode
 
 import httpx
 
+from factory.application.telemetry import observe
 from factory.settings import secret
 
 KIMI = "https://api.moonshot.ai/v1/chat/completions"
@@ -200,10 +201,27 @@ def send(payload, timeout, path="responses"):
         url = qwen_base() + ("/chat/completions" if chat else "/" + path)
     else:
         url = COMPAT + "/" + path
-    response = httpx.post(url, headers=key_for(model), timeout=timeout, trust_env=False,
-                          json=chat_request(payload) if chat else payload)
-    response.raise_for_status()
-    data = response.json()
-    if chat:
-        data = normalize(data, payload)
-    return data, response.headers.get("x-request-id") or data.get("id") or "", model
+    provider = ("kimi" if url == KIMI else "deepseek" if url == DEEPSEEK else
+                "openai" if url.startswith(COMPAT) else "qwen")
+    kind = "embedding" if path == "embeddings" else "generation"
+    # Trace the request after provider routing and formatting, before any headers are added.
+    wire = chat_request(payload) if chat else payload
+    with observe("model." + kind, kind, model=model, provider=provider, payload=wire) as record:
+        response = httpx.post(url, headers=key_for(model), timeout=timeout, trust_env=False, json=wire)
+        record["http_status"] = getattr(response, "status_code", None)
+        response.raise_for_status()
+        data = response.json()
+        if isinstance(data, dict):
+            # Capture visible provider output before the chat-completions adapter normalizes it.
+            record["payload"] = {k: data[k] for k in ("object", "model", "status", "incomplete_details",
+                                                     "output", "choices", "usage") if k in data}
+        usage = data.get("usage") if isinstance(data, dict) else None
+        if isinstance(usage, dict):
+            record["usage"] = {"input": usage.get("input_tokens", usage.get("prompt_tokens")),
+                               "output": usage.get("output_tokens", usage.get("completion_tokens")),
+                               "total": usage.get("total_tokens")}
+        if chat:
+            data = normalize(data, payload)
+        if data.get("status") in {"incomplete", "failed"}:
+            record.update(outcome="error", error_type="IncompleteGeneration")
+        return data, response.headers.get("x-request-id") or data.get("id") or "", model

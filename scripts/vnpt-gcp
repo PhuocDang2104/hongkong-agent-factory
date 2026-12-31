@@ -46,6 +46,12 @@ compose() {
       export SKILL_WORKER_IMAGE="$PA_IMAGE"
       overlay+=(-f "$PA_STATE/skill-sandbox.yaml")
     fi
+    # Releases before tracing have no overlay. The private config stays outside every build.
+    local tracing="$root/deploy/langfuse/production/recorder.json"
+    if [[ -s "$PA_STATE/langfuse.yaml" && -s "$tracing" && -f "$tracing" && ! -L "$tracing" ]]; then
+      export PA_TRACE_RELEASE="$rev"
+      overlay+=(-f "$PA_STATE/langfuse.yaml")
+    fi
   fi
   docker compose --project-name vnpt-factory -f infra/atomix/compose.yaml -f infra/deploy/gcp/web.yaml "${overlay[@]}" "$@"
 }

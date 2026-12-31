@@ -12,7 +12,7 @@ RUN uv sync --frozen
 ENV PYTHONPATH=/app/src
 FROM test AS sovereign
 RUN install -d -o 12001 -g 12001 -m 700 /var/lib/pa-agents
-RUN uv sync --frozen --extra sovereign && chmod -R a+rX /app
+RUN uv sync --frozen --extra sovereign --extra tracing && chmod -R a+rX /app
 ENV LANGGRAPH_STRICT_MSGPACK=true LANGSMITH_TRACING=false RUFF_NO_CACHE=true
 USER 12001:12001
 FROM python:3.12.16-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS base

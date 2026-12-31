@@ -1,0 +1,343 @@
+"""Exercise the real span processor offline. No API keys or network needed."""
+import json
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi import Response
+
+from factory.adapters.langfuse_tracing import LangfuseSink
+from factory.adapters.models import model_api
+from factory.application import telemetry
+from factory.bootstrap import recorder_tracing
+from factory.entrypoints.recorder import PipChat, app, traced
+
+
+@pytest.fixture
+def captured(monkeypatch):
+    langfuse = pytest.importorskip("langfuse")
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    exporter = InMemorySpanExporter()
+    client = langfuse.Langfuse(public_key="pk-lf-" + uuid4().hex, secret_key="sk-lf-offline",
+                               base_url="http://127.0.0.1:1", span_exporter=exporter,
+                               tracer_provider=TracerProvider(), environment="offline")
+    sink = LangfuseSink(client, version="synthetic-release")
+    monkeypatch.setattr(app.state, "tracing", sink, raising=False)
+
+    def spans():
+        client.flush()
+        return exporter.get_finished_spans()
+    yield spans
+    sink.shutdown()
+
+
+def test_requires_preview_and_explicit_private_receiver(monkeypatch, tmp_path):
+    monkeypatch.delenv("PA_LOOPBACK_PREVIEW", raising=False)
+    monkeypatch.delenv("ATOMS_LANGFUSE_ENVIRONMENT", raising=False)
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "ambient")
+    config = tmp_path / "settings"
+    monkeypatch.setenv("ATOMS_LANGFUSE_CONFIG_FILE", str(config))
+    assert recorder_tracing() is None
+    monkeypatch.setenv("PA_LOOPBACK_PREVIEW", "1")
+    assert recorder_tracing() is None
+    for endpoint in ["", "https://cloud.langfuse.com", "http://atoms-lf-bridge:8080@invalid.test"]:
+        config.write_text(json.dumps({"base_url": endpoint, "public_key": "pk", "secret_key": "sk",
+                                      "release": "test"}))
+        assert recorder_tracing() is None
+
+
+def test_production_opt_in_is_separate_from_preview(monkeypatch, tmp_path):
+    langfuse = pytest.importorskip("langfuse")
+    clients = []
+    monkeypatch.setattr(langfuse, "Langfuse", lambda **options: clients.append(options))
+    config = tmp_path / "settings"
+    production = "http://atoms-lf-production:8080"
+    preview = "http://atoms-lf-bridge:8080"
+
+    def write(url, capture_io=True):
+        config.write_text(json.dumps({"base_url": url, "public_key": "pk", "secret_key": "sk",
+                                      "capture_io": capture_io, "release": "preview-tree"}))
+
+    monkeypatch.delenv("PA_LOOPBACK_PREVIEW", raising=False)
+    monkeypatch.delenv("ATOMS_LANGFUSE_ENVIRONMENT", raising=False)
+    monkeypatch.setenv("ATOMS_LANGFUSE_CONFIG_FILE", str(config))
+    monkeypatch.setenv("ATOMS_LANGFUSE_RELEASE", "a" * 40)
+    monkeypatch.setenv("PA_PUBLIC", "1")
+    write(production)
+    assert recorder_tracing() is None
+    monkeypatch.setenv("ATOMS_LANGFUSE_ENVIRONMENT", "production")
+    monkeypatch.setenv("PA_PUBLIC", "0")
+    assert recorder_tracing() is None
+    monkeypatch.setenv("PA_PUBLIC", "1")
+    monkeypatch.setenv("PA_LOOPBACK_PREVIEW", "1")
+    assert recorder_tracing() is None
+    monkeypatch.delenv("PA_LOOPBACK_PREVIEW")
+    monkeypatch.setenv("ATOMS_LANGFUSE_RELEASE", "invalid")
+    assert recorder_tracing() is None
+    monkeypatch.setenv("ATOMS_LANGFUSE_RELEASE", "b" * 40)
+    for url in (preview, "http://127.0.0.1:3105", production + "@invalid.test", "https://cloud.langfuse.com"):
+        write(url)
+        assert recorder_tracing() is None
+    assert not clients
+    write(production)
+    assert recorder_tracing().capture_io
+    assert clients[-1]["base_url"] == production
+    assert clients[-1]["environment"] == "production"
+    assert clients[-1]["release"] == "b" * 40
+    write(production, "true")
+    assert not recorder_tracing().capture_io
+    monkeypatch.setenv("PA_LOOPBACK_PREVIEW", "1")
+    monkeypatch.delenv("ATOMS_LANGFUSE_ENVIRONMENT")
+    assert recorder_tracing() is None
+    write(preview)
+    assert recorder_tracing().capture_io
+    assert clients[-1]["environment"] == "test-8104"
+    assert clients[-1]["release"] == "preview-tree"
+    assert len(clients) == 3
+
+
+def test_trace_tree_token_counts_and_privacy(captured, monkeypatch):
+    session = uuid4()
+    message = "SENSITIVE_TEST_MARKER"
+    body = PipChat(message=message, locale="vi", view={"page": "assistant", "discovery": True})
+    response = Response()
+    context = ContextVar("checkpoint", default=None)
+    monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": message})
+    raw = {"output": [{"text": message}], "usage": {"input_tokens": 17, "output_tokens": 4,
+                                                       "total_tokens": 21}}
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: httpx.Response(
+        200, json=raw, request=httpx.Request("POST", "https://model.invalid")))
+
+    def nested():
+        assert context.get() is None
+        with telemetry.observe("factory.plan", prompt=message) as record:
+            record.update(reply=message, verdict=message)
+            return model_api.send({"model": "gpt-6.2-sol", "input": message}, 3)[0]
+
+    def handle(session, body):
+        token = context.set(message)
+        try:
+            with ThreadPoolExecutor(1) as pool:
+                assert pool.submit(telemetry.isolated(nested)).result() == raw
+            assert context.get() == message
+            return {"reply": body.message, "discovery": {"stage": "ready"}}
+        finally:
+            context.reset(token)
+
+    assert traced("pip.chat", handle, session, body, response)["reply"] == message
+    assert telemetry.trace_id() is None
+    rows = {s.name: s for s in captured()}
+    chat, plan, model = (rows[k] for k in ("pip.chat", "factory.plan", "model.generation"))
+    assert chat.parent is None and plan.parent == chat.context and model.parent == plan.context
+    assert response.headers["X-ATOMS-Trace-Id"] == format(chat.context.trace_id, "032x")
+    attrs = model.attributes
+    assert attrs["langfuse.observation.model.name"] == "gpt-6.2-sol"
+    assert json.loads(attrs["langfuse.observation.usage_details"]) == {"input": 17, "output": 4, "total": 21}
+    assert chat.attributes["session.id"] == attrs["session.id"] != str(session)
+    for span in rows.values():
+        assert span.attributes["langfuse.version"] == "synthetic-release"
+        assert message not in span.to_json() and str(session) not in span.to_json()
+
+
+def test_business_error_redacted_and_propagated_once(captured):
+    with pytest.raises(ValueError, match="SENSITIVE_TEST_MARKER"):
+        with telemetry.root(app.state.tracing, "factory.preview", "session"):
+            raise ValueError("SENSITIVE_TEST_MARKER")
+    span, = captured()
+    assert span.attributes["langfuse.observation.level"] == "ERROR"
+    assert "SENSITIVE_TEST_MARKER" not in span.to_json()
+    assert telemetry.trace_id() is None
+
+
+@pytest.mark.parametrize("stage", ["start", "end"])
+def test_export_failure_does_not_replay_or_cancel_handler(stage, monkeypatch):
+    class Broken:
+        trace_id = "a" * 32
+
+        def start(self, *args):
+            if stage == "start":
+                raise ConnectionError
+            return self
+
+        def end(self, **kwargs):
+            raise ConnectionError
+
+    monkeypatch.setattr(app.state, "tracing", Broken(), raising=False)
+    calls = []
+
+    def handle(session, body):
+        calls.append(session)
+        return {"reply": "Ready"}
+
+    assert traced("pip.chat", handle, 1, object(), Response()) == {"reply": "Ready"}
+    assert calls == [1] and telemetry.trace_id() is None
+
+
+def test_private_session_scope_and_phase_details(captured):
+    session = uuid4().hex
+    for request, phase in [(session, "CONFIRM"), (session, "BUILD"), (uuid4().hex, "TESTED")]:
+        with telemetry.root(app.state.tracing, "factory.build", request) as record:
+            record.update(phase=phase, step_count=6, exception_count=0, content="SENSITIVE_TEST_MARKER")
+    first, second, third = captured()
+    assert first.attributes["session.id"] == second.attributes["session.id"] != third.attributes["session.id"]
+    assert len({s.context.trace_id for s in (first, second, third)}) == 3
+    for span, phase in zip((first, second, third), ("CONFIRM", "BUILD", "TESTED"), strict=True):
+        assert json.loads(span.attributes["langfuse.observation.output"]) == {
+            "phase": phase, "step_count": 6, "exception_count": 0, "outcome": "ok"}
+
+
+def test_model_failure_survives_and_does_not_capture_headers_or_body(monkeypatch, captured):
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(1)
+        return httpx.Response(429, request=httpx.Request("POST", "https://example.invalid/SECRET_MARKER"),
+                              json={"detail": "SECRET_MARKER"})
+
+    monkeypatch.setattr(httpx, "post", fail)
+    monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": "SECRET_MARKER"})
+    with pytest.raises(httpx.HTTPStatusError):
+        with telemetry.root(app.state.tracing, "pip.chat", uuid4().hex):
+            model_api.send({"model": "gpt-6.2-sol", "input": "SECRET_MARKER"}, 3)
+    generation, root = captured()
+    assert len(calls) == 1 and generation.parent == root.context
+    assert json.loads(generation.attributes["langfuse.observation.output"])["http_status"] == 429
+    for span in (generation, root):
+        assert span.attributes["langfuse.observation.level"] == "ERROR"
+        assert "SECRET_MARKER" not in span.to_json()
+
+
+def io_fields(span, name):
+    return json.loads(span.attributes["langfuse.observation." + name])
+
+
+def test_opted_in_real_wire_and_tool_results_remain_private(captured, monkeypatch):
+    app.state.tracing.capture_io = True
+    secret = "CONFIDENTIAL_MARKER"
+    conversation = {"latest_user_message": "Đối chiếu hóa đơn", "credentials": {"key": secret},
+                    "references": [{"text": secret}], "note": "Bearer " + secret}
+    request = {"model": "gpt-6.2-sol", "instructions": "Ask for a PO.", "tools": [{"name": "query_table"}],
+               "input": [{"role": "user", "content": json.dumps(conversation)},
+                         {"type": "reasoning", "encrypted_content": secret},
+                         {"type": "input_file", "file_data": secret}],
+               "reasoning": {"effort": "medium"}, "max_output_tokens": 12000}
+    fn = {"type": "function_call", "name": "query_table", "call_id": "call_test",
+          "arguments": json.dumps({"source": "orders", "api_key": secret})}
+    data = {"status": "completed", "output": [{"type": "reasoning", "summary": secret}, fn],
+            "usage": {"input_tokens": 6, "output_tokens": 8, "total_tokens": 14}}
+    monkeypatch.setattr(model_api, "key_for", lambda _: {"Authorization": secret})
+
+    def provider(url, **kwargs):
+        assert kwargs["json"] == request and kwargs["headers"]["Authorization"] == secret
+        return httpx.Response(200, json=data, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", provider)
+    rows = {"rows": [{"code": "PO-008", "delta": 80000}], "cookie": secret}
+    with telemetry.root(app.state.tracing, "pip.chat", "someone"):
+        raw, _, _ = model_api.send(request, 3)
+        assert raw == data
+        result = telemetry.tool_call("query_table", raw["output"][1], lambda args: rows)
+        assert result is rows and result["cookie"] == secret
+    model, tool, root = captured()
+    logged = io_fields(model, "input")["request"]
+    assert logged["instructions"] == request["instructions"] and logged["tools"] == request["tools"]
+    assert logged["reasoning"] == request["reasoning"]
+    assert json.loads(logged["input"][0]["content"])["latest_user_message"] == "Đối chiếu hóa đơn"
+    answer = io_fields(model, "output")["response"]
+    assert answer["output"][1]["name"] == "query_table"
+    assert json.loads(answer["output"][1]["arguments"]) == {"source": "orders"}
+    assert io_fields(tool, "input")["input"] == {"call_id": "call_test", "arguments": {"source": "orders"}}
+    assert io_fields(tool, "output")["result"] == {"rows": rows["rows"]}
+    assert all(secret not in span.to_json() for span in (model, tool, root))
+
+
+def test_structured_tool_and_translated_chat_payload(captured, monkeypatch):
+    app.state.tracing.capture_io = True
+    wire = {"model": "qwen-plus", "messages": [{"role": "user", "content": "test"}]}
+    monkeypatch.setattr(model_api, "key_for", lambda _: {})
+    monkeypatch.setattr(model_api, "chat_request", lambda _: wire)
+    msg = {"content": "ok", "reasoning_content": "PRIVATE_THOUGHT"}
+    raw = {"choices": [{"message": msg, "finish_reason": "stop"}],
+           "usage": {"prompt_tokens": 10, "completion_tokens": 2}}
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Response(
+        200, json=raw, request=httpx.Request("POST", url)))
+    with telemetry.root(app.state.tracing, "pip.chat", "session"):
+        response, _, _ = model_api.send({"model": "qwen-plus", "input": "test"}, 2)
+        assert response["output"][0]["content"][0]["text"] == "ok"
+        call = {"call_id": "b", "arguments": '{"verdict":"pass"}'}
+        assert telemetry.tool_call("review_project", call, structured=True) == {"verdict": "pass"}
+    model, tool, _ = captured()
+    assert io_fields(model, "input")["request"] == wire
+    assert io_fields(model, "output")["response"]["choices"][0]["message"] == {"content": "ok"}
+    assert io_fields(tool, "input")["structured"] is True
+    assert io_fields(tool, "output")["result"] == {"verdict": "pass"}
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_workspace_and_attachment_turns_stay_metadata_only(demo, captured):
+    app.state.tracing.capture_io = True
+    ref = {"name": "doc.txt", "text": "PRIVATE_TURN", "clipped": False}
+    body = PipChat(message="PRIVATE_TURN", locale="vi",
+                   view={"page": "workspace", "workspaceDemo": "invoice"} if demo else
+                        {"page": "assistant", "discovery": True},
+                   references=[] if demo else [ref])
+
+    def chat(session, request):
+        with telemetry.observe("factory.precheck", "agent", payload={"brief": request.message}) as record:
+            record["payload"] = request.message
+        return {"reply": request.message}
+
+    assert traced("pip.chat", chat, 1, body, Response())["reply"] == "PRIVATE_TURN"
+    assert all("PRIVATE_TURN" not in s.to_json() for s in captured())
+
+
+def test_scrubbing_nested_tools_and_size_cap():
+    from factory.adapters.trace_content import MAX_BYTES, sanitized
+
+    row = {"X-Recorder-Session": "SENSITIVE", "secret_key": "SENSITIVE", "provider_message": "SENSITIVE",
+           "url": "https://name:SENSITIVE@example.test/report?token=SENSITIVE",
+           "note": "text SENSITIVE@example.test", "token": "SENSITIVE", "value": "sk-test-SENSITIVE",
+           "img": "data:image/png;base64,SENSITIVE", "amount": 240080000}
+    packet = {"output": json.dumps([{"content": json.dumps(row)}])}
+    redacted = sanitized(packet)
+    assert "SENSITIVE" not in json.dumps(redacted)
+    assert "240080000" in json.dumps(redacted) and "SENSITIVE" in str(packet)
+    assert sanitized({"text": "x" * MAX_BYTES})["omitted"] == "size_limit"
+    assert sanitized({"opaque": object()}) == {"omitted": "invalid_payload"}
+    assert sanitized({"reasoning": "high"}) == {"reasoning": "high"}
+    assert sanitized({"reasoning": "private thoughts"}) == {}
+
+
+def test_execution_logs_real_operator_input_and_output_once(captured, monkeypatch):
+    from factory.domain.sheets import Program, compile_sheet
+    from factory.sovereign import teaching
+
+    app.state.tracing.capture_io = True
+    catalog = {"edition": "qa", "skills": {k: k for k in ("read", "compute", "filter", "output")},
+               "tables": {"orders": {"binding": "qa", "fields": {"billed": "number", "amount": "number"},
+                                     "rows": [{"billed": 7, "amount": 7}, {"billed": 8, "amount": 11}]}}}
+    program = Program(source="orders", steps=[
+        {"skill": "compute", "args": ["billed", "-", "$amount", "delta"]},
+        {"skill": "filter", "args": ["delta", "!=", "0"]}])
+    query = teaching.compile_query(compile_sheet(catalog, program), catalog, workspace=False)
+    calls = []
+    original = teaching.apply_step
+
+    def run(*args):
+        calls.append(args[3].skill)
+        return original(*args)
+
+    monkeypatch.setattr(teaching, "apply_step", run)
+    with telemetry.root(app.state.tracing, "factory.run", "session"):
+        r = teaching.executable(query, catalog).invoke({"source": {"batch": "sample"}})
+    assert calls == ["compute", "filter"]
+    read, compute, filtered, output, root = captured()
+    assert all(x.parent == root.context for x in (read, compute, filtered, output))
+    assert io_fields(compute, "input")["input"]["table"] == io_fields(read, "output")["result"]
+    assert io_fields(filtered, "input")["input"]["table"] == io_fields(compute, "output")["result"]
+    assert io_fields(filtered, "output")["result"]["rows"] == [{"billed": 8, "amount": 11, "delta": -3}]
+    assert io_fields(output, "output")["result"] == r["result"]

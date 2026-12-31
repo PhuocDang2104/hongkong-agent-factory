@@ -1,9 +1,9 @@
 """Model surface for the read-only New Agent conversation."""
-import json
 import re
 from time import monotonic
 
 from factory.application.ports.studio import Column, Definition, Intake
+from factory.application.telemetry import tool_call
 from factory.application.services.discovery import consultation
 from factory.application.services.skill_registry import SKILLS
 from factory.domain.sheets import OPERATORS
@@ -298,11 +298,16 @@ def plan_project(view, complete, *, review=False):
             return {"reply": mask(reply[:PIP_REPLY_CHARS])}
     if len(calls) != 1 or calls[0]["name"] not in {t["name"] for t in tools}:
         raise ValueError("Expected one tool call")
-    args = json.loads(calls[0]["arguments"])
+    call = calls[0]
+    return tool_call(call["name"], call, lambda args: project_result(call["name"], args, candidates, review),
+                     structured=True)
+
+
+def project_result(name, args, candidates, review):
     if review:
         return args
-    if calls[0]["name"] != "build_project":
-        schema = next(t["parameters"] for t in candidates if t["name"] == calls[0]["name"])
+    if name != "build_project":
+        schema = next(t["parameters"] for t in candidates if t["name"] == name)
         if set(args) != set(schema["properties"]):
             return {"invalid": "Invalid table plan"}
         return args
@@ -393,14 +398,20 @@ def discover(context, complete):
             return None
         result = {"departments": list(findings)}
         if calls:
-            name, args = calls[0]["name"], json.loads(calls[0]["arguments"])
+            name = calls[0]["name"]
             if name == "consult_factory" and not findings:
-                findings = consultation.invoke({"context": context, "request": args, "findings": {}})["findings"]
+                findings = tool_call(name, calls[0], lambda args: consultation.invoke(
+                    {"context": context, "request": args, "findings": {}})["findings"])
                 if not findings:
                     return None
                 continue
-            result["intake"] = intake(name, args, context).model_dump(exclude_none=True)
-            text = args["reply"]
+
+            def accept(args):
+                result["intake"] = intake(name, args, context).model_dump(exclude_none=True)
+                return {"intake": result["intake"], "reply": args["reply"]}
+
+            selected = name if name in {tool["name"] for tool in tools} else "unknown"
+            text = tool_call(selected, calls[0], accept, structured=True)["reply"]
         else:
             text = "\n".join(p["text"] for item in output for p in item.get("content", [])
                              if p["type"] == "output_text")

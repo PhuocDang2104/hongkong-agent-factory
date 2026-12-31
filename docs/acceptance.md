@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Langfuse · Tách production và 8104 trong một project · 31/12/2026
+
+Kiểm tra trước phát hành trên `phuoc-web-vm` từ `93ee0b4`, tích hợp các điểm ghi của nhánh `codex/langfuse-phase1`. Ruff và 271 bài Recorder đạt, gồm kiểm tra phân tách môi trường, lỗi bộ xuất, ẩn thông tin nhạy cảm, không ghi nội dung lượt đính kèm hoặc Workspace demo và phiên bản trên từng bước. Đối chiếu Compose cho thấy chỉ Recorder nhận tệp khóa chỉ đọc. Bằng chứng nằm tại `evidence/recorder/9436e06ff5b4075bb463d7fd8fafaf624db26ecde96c95c2a467d33afe268db6/`.
+
+Đã gửi sự kiện kiểm tra bằng SDK 5.4.0 qua proxy và chứng chỉ riêng của production. Trên VM Langfuse, API v2 trả đúng project, môi trường `production` và mã cây của bản kiểm tra. Trường khóa giả bị loại bỏ. Đã đối chiếu lại bốn trace cũ ở `test-8104`. [Cấu hình và cách đọc trace](runbooks/langfuse-preview.md).
+
 ## Browser Use · Kiểm tra bản gộp 020d495 trước phát hành · 31/12/2026
 
 Gộp `2256701` vào `9bba701`. Đã tái hiện ba bài lỗi trên Chrome ở `phuoc-web-vm` trước khi sửa. Hai bộ đo P0/P1 đọc biến URL cũ. Bài cấp quyền tìm “Model API” trong khi popup đã ghi rõ nhà cung cấp AI. Giữ nguyên thông báo của sản phẩm. Các bài đo dùng `baseURL` của Playwright, nhận từ `ATOMS_FACTORY_PUBLIC_URL`. Bài cấp quyền kiểm tra cả tiếng Việt và tiếng Anh, gồm dữ liệu mẫu, bên nhận, phạm vi tác vụ và tab, thời hạn phiên và khả năng tự lưu.

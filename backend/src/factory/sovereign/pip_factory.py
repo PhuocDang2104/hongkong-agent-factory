@@ -1,11 +1,11 @@
 """Pip owns the conversation. Only an explicit reviewed brief enters the design subgraph."""
-from contextvars import Context
 from time import monotonic
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
+from factory.application.telemetry import graph_step, isolated, observe
 from factory.domain.conversation import Chat
 from factory.domain.automation import Device
 from factory.domain.links import hide
@@ -179,7 +179,7 @@ def make_pip(advisor, factory, conversation, automation=None):
             return {"result": {"checked_plan": candidate | {"_attempts": state["attempt"]}}}
         # The assembly graph owns a separate checkpoint thread. Its human interrupt must not
         # suspend the stateless parent or inherit a LangGraph thread ID from the model call.
-        job = Context().run(factory, ctx["session"], request["brief"], request["language"],
+        job = isolated(factory)(ctx["session"], request["brief"], request["language"],
                             request["input_reports"], ctx["catalog"], candidate | compiled, ctx["extensions"])
         review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
                   "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
@@ -191,7 +191,7 @@ def make_pip(advisor, factory, conversation, automation=None):
     flow = StateGraph(FactoryState, context_schema=ChatContext)
     for key, handler in (("retrieve", gather), ("plan", plan), ("critique", critique),
                          ("refine", plan), ("return_to_pip", blocked), ("test", test)):
-        flow.add_node(key, handler)
+        flow.add_node(key, graph_step(key, handler))
     flow.add_edge(START, "retrieve")
     flow.add_edge("retrieve", "plan")
     flow.add_edge("plan", "critique")
@@ -215,7 +215,10 @@ def make_pip(advisor, factory, conversation, automation=None):
             probe = dict(session=ctx["session"], extensions=ctx.get("extensions"), catalog=catalog,
                          check_only=True, device=body.device)
             try:
-                result = Context().run(factory_graph.invoke, {"request": request}, context=probe)["result"]
+                with observe("factory.precheck", "agent", check_only=True, payload=request) as check:
+                    result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]
+                    check["outcome"] = "checked" if "checked_plan" in result else "blocked"
+                    check["payload"] = result
             except (Unavailable, TimeoutError, ValueError):
                 return None
             if effect and "issue" in result:

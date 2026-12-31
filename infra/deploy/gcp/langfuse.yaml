@@ -1,0 +1,14 @@
+# Mounted only on the public Recorder when the deployment has opted in.
+services:
+  recorder:
+    environment:
+      ATOMS_LANGFUSE_ENVIRONMENT: production
+      ATOMS_LANGFUSE_RELEASE: ${PA_TRACE_RELEASE:?}
+      ATOMS_LANGFUSE_CONFIG_FILE: /run/secrets/atoms_langfuse
+    volumes:
+      - type: bind
+        source: /srv/vnpt-agent-factory/deploy/langfuse/production/recorder.json
+        target: /run/secrets/atoms_langfuse
+        read_only: true
+        bind:
+          create_host_path: false

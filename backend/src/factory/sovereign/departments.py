@@ -9,6 +9,7 @@ from threading import Lock
 
 from pydantic import BaseModel, Field
 
+from factory.application.telemetry import isolated, observe
 from factory.domain.workflow import digest
 
 
@@ -65,6 +66,10 @@ class DepartmentAgent:
             raise ValueError("Unexpected department tasks or order")
 
     def __call__(self, state: BuildState):
+        with observe("assembly." + self.key, "agent"):
+            return self.deliver(state)
+
+    def deliver(self, state: BuildState):
         # One invocation-local context. Never modify the checkpoint or share mutable
         # memory across threads, tenants or jobs. Only completed departments hand off.
         job = state["job"]
@@ -89,7 +94,7 @@ class DepartmentAgent:
                 for role in self.tasks:
                     self.db.event(job["id"], role, "RUNNING", OUTPUTS[role])
                 with ThreadPoolExecutor(max_workers=len(self.tasks)) as pool:
-                    values = list(pool.map(lambda task: task(context), self.tasks.values()))
+                    values = list(pool.map(isolated(lambda task: task(context)), self.tasks.values()))
                 for role, value in zip(self.tasks, values, strict=True):
                     record(role, value)
             else:

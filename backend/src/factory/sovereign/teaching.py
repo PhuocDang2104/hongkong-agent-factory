@@ -1,6 +1,7 @@
 """Send evidence-bound sheet programs through Query and the Factory's actual build and run graphs."""
 from uuid import uuid4
 
+from factory.application.telemetry import observe, recording_io
 from factory.domain.sheets import Edit, Operation, Program, Sheet, apply_step, compile_sheet, ensure, execute, read
 from factory.domain.workflow import digest
 
@@ -82,7 +83,19 @@ def executable(compiled, catalog, edit=None):
         step = Operation(skill=node["skill"], args=node["args"])
         return apply_step(catalog, source, sheet, step, batch).view()
 
-    return graphs.compiled_graph(compiled, runner=run_step).compile()
+    def traced_step(release, key, values, snapshot):
+        # Instrument the real operator once, never replay a transformation for the trace.
+        node = nodes[key]
+        source_value = values.get(parents.get(key))
+        payload = {"step": key, "arguments": node.get("args", []), "batch": snapshot["batch"],
+                   "source": source, "table": source_value}
+        with observe("table." + node["skill"], "tool", payload=payload) as record:
+            result = run_step(release, key, values, snapshot)
+            record.update(payload=result, output_count=len(result["rows"]))
+            return result
+
+    runner = traced_step if recording_io("factory.run") else run_step
+    return graphs.compiled_graph(compiled, runner=runner).compile()
 
 
 def test_program(spec: dict, catalog: dict, compiled: dict) -> dict:

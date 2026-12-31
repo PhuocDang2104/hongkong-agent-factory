@@ -4,6 +4,7 @@ from time import monotonic, sleep
 
 import httpx
 
+from factory.application.telemetry import tool_call
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
 from factory.domain.sheets import OPERATORS
 from factory.sovereign.gateway import call
@@ -313,8 +314,9 @@ class SolConversation:
             if final or calls > PIP_TOOL_CALLS or len(actions) != 1:
                 raise ValueError("TOOL_LIMIT")
             action = actions[0]
-            args = json.loads(action["arguments"])
-            result = invoke(action["name"], args) if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"}
+            name = action["name"] if action["name"] in {tool["name"] for tool in available} else "unknown"
+            result = tool_call(name, action, lambda args: invoke(action["name"], args)
+                               if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"})
             if action["name"] == "prepare_query" and "reply" in result:
                 # The validated question and answer chips must describe the same decision.
                 return result["reply"]

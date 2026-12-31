@@ -7,6 +7,7 @@ import httpx
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
 from .model_api import send
 from factory.application.services.factory_context import effort
+from factory.application.telemetry import tool_call
 from factory.sovereign.model_config import ROUTES
 from .discovery import RULE, STRING, discover, many, plan_project, tool
 from factory.application.services.studio_dag import validate_recipe
@@ -86,7 +87,10 @@ def transform_proposal(output, workflow):
     calls = [o for o in output if o.get("type") == "function_call"]
     if len(calls) != 1 or calls[0]["name"] != TRANSFORM["name"]:
         return None
-    args = json.loads(calls[0]["arguments"])
+    return tool_call(TRANSFORM["name"], calls[0], lambda args: _transform(args, workflow), structured=True)
+
+
+def _transform(args, workflow):
     canvas = workflow["visible_canvas"]
     anchor = args["after"]
     if sum(a == anchor for a, _ in canvas["links"]) != 1:
@@ -131,7 +135,11 @@ def proposal(output, workflow=None, *, suggest=False):
     calls = [o for o in output if o.get("type") == "function_call"]
     if len(calls) != 1 or calls[0].get("name") != TOOL_NAME:
         return None
-    edits = json.loads(calls[0]["arguments"])["edits"]
+    return tool_call(TOOL_NAME, calls[0], lambda args: _edits(args["edits"], workflow, suggest),
+                     structured=True)
+
+
+def _edits(edits, workflow, suggest):
     if not isinstance(edits, list) or not 1 <= len(edits) <= (1 if suggest else 6):
         return None
     canvas = (workflow or {}).get("visible_canvas", {})

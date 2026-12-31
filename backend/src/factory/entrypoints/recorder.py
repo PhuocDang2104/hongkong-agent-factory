@@ -2,7 +2,7 @@
 import asyncio
 import os
 import re
-from contextlib import suppress
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
+from factory.application import telemetry
 from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
@@ -20,6 +21,7 @@ from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
+    recorder_tracing,
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
     automation_factory, direct_browser, requirement_assessments, teaching_service, voice_sessions,
 )
@@ -44,7 +46,20 @@ PUBLIC = os.getenv("PA_PUBLIC") == "1"
 # The SSH preview keeps the public API surface and catalog. Only its browser origin differs.
 PREVIEW_HOSTS = ({"127.0.0.1:8104", "localhost:8104", "127.0.0.1:8080"}
                  if os.getenv("PA_LOOPBACK_PREVIEW") == "1" else set())
-app = FastAPI(openapi_url=None)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.tracing = recorder_tracing()
+    try:
+        yield
+    finally:
+        if app.state.tracing:
+            app.state.tracing.shutdown()
+            app.state.tracing = None
+
+
+app = FastAPI(openapi_url=None, lifespan=lifespan)
 workshops, assistant = recorder_services()
 learning = teaching_service()
 workspace = interactive_workspace(learning)
@@ -285,9 +300,71 @@ def inspect_attachment(session: Session, body: Attachment):
         return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
+def trace_summary(body, result):
+    """Only counts and decision statuses, never a brief, table, ticket, or graph."""
+    if isinstance(body, PipChat):
+        assessment = result.get("assessment") or {}
+        return dict(outcome=(result.get("discovery") or {}).get("stage", "answer"),
+                    ready=bool(assessment.get("id")), blocker_count=len(assessment.get("blockers") or []))
+    if isinstance(body, Recommendation):
+        return dict(supported=result.get("supported"), outcome="ok" if result.get("supported") else "blocked")
+    if isinstance(body, PreviewBrief):
+        review = result.get("review") or {}
+        return dict(phase=result.get("trace", {}).get("phase"), has_ticket=bool(result.get("ticket")),
+                    has_review=bool(review), generated_skill=bool(review.get("generated")),
+                    input_count=review.get("total"), output_count=review.get("count"),
+                    exception_count=review.get("exceptions"), has_clarification=bool(result.get("clarify")),
+                    outcome="clarify" if result.get("clarify") else "preview")
+    if isinstance(body, Brief):
+        factory = result.get("factory") or {}
+        return dict(phase=result.get("trace", {}).get("phase"), has_table=bool(factory.get("table")),
+                    has_execution=bool(result.get("execution")),
+                    step_count=len(factory.get("graph", {}).get("nodes", [])))
+    if isinstance(body, TableRun):
+        return dict(output_count=len(result["rows"]), exception_count=len(result["exceptions"]))
+    return {}
+
+
+def traced(operation, handler, session, body, response):
+    sink = getattr(app.state, "tracing", None)
+    if sink is None:
+        return handler(session, body)
+    inputs = {"language": getattr(body, "language", getattr(body, "locale", getattr(body, "lang", None)))}
+    if isinstance(body, PipChat):
+        inputs.update(discovery=body.view.discovery, history_count=len(body.history),
+                      reference_count=len(body.references))
+    if isinstance(body, TableRun):
+        inputs.update(changed=body.batch == "changed")
+    # Workspace demos are ephemeral and uploaded documents must stay off the tracing path.
+    allow_io = not isinstance(body, PipChat) or not (body.references or body.view.workspaceDemo)
+    if isinstance(body, PipChat):
+        inputs["payload"] = {"message": body.message}
+    elif isinstance(body, (Recommendation, PreviewBrief, Brief, TableRun)):
+        inputs["payload"] = {"brief": body.brief}
+    elif isinstance(body, CanvasQuestion):
+        inputs["payload"] = {"prompt": body.prompt}
+    with telemetry.root(sink, operation, str(session), allow_io=allow_io, **inputs) as record:
+        with suppress(Exception):
+            if response is not None and (trace_id := telemetry.trace_id()):
+                response.headers["X-ATOMS-Trace-Id"] = trace_id
+        result = handler(session, body)
+        with suppress(Exception):
+            record.update(trace_summary(body, result))
+            if isinstance(body, PipChat):
+                record["payload"] = {k: result[k] for k in ("reply", "discovery", "tools") if k in result}
+            elif isinstance(body, Brief):
+                factory = result.get("factory") or {}
+                record["payload"] = {"graph": factory.get("graph"), "reply": result.get("reply")}
+            elif isinstance(body, PreviewBrief):
+                record["payload"] = {"design": (result.get("review") or {}).get("approval", {}).get("design")}
+            elif isinstance(body, CanvasQuestion):
+                record["payload"] = {"reply": result.get("reply"), "edits": result.get("edits")}
+        return result
+
+
 @app.post("/api/pa/learn/chat")
-def chat(session: Session, body: PipChat):
-    return projects.discuss(session, body)
+def chat(session: Session, body: PipChat, response: Response = None):
+    return traced("pip.chat", projects.discuss, session, body, response)
 
 
 @app.get("/api/pa/learn/execution")
@@ -312,18 +389,18 @@ def execution_step(session: Session, body: RunEvent):
 
 
 @app.post("/api/pa/learn/recommendation")
-def check_suggestion(session: Session, body: Recommendation):
-    return projects.recommend(session, body)
+def check_suggestion(session: Session, body: Recommendation, response: Response = None):
+    return traced("pip.recommendation", projects.recommend, session, body, response)
 
 
 @app.post("/api/pa/learn/project/preview")
-def preview_project(session: Session, body: PreviewBrief):
-    return projects.preview(session, body)
+def preview_project(session: Session, body: PreviewBrief, response: Response = None):
+    return traced("factory.preview", projects.preview, session, body, response)
 
 
 @app.post("/api/pa/learn/project")
-def build_project(session: Session, body: Brief):
-    return projects.build(session, body)
+def build_project(session: Session, body: Brief, response: Response = None):
+    return traced("factory.build", projects.build, session, body, response)
 
 
 @app.get("/api/pa/learn/skills")
@@ -344,13 +421,13 @@ def decide_skill(session: Session, body: SkillDecision):
 
 
 @app.post("/api/pa/learn/project/run")
-def run_project(session: Session, body: TableRun):
-    return projects.run_table(session, body)
+def run_project(session: Session, body: TableRun, response: Response = None):
+    return traced("factory.run", projects.run_table, session, body, response)
 
 
 @app.post("/api/pa/learn/project/chat")
-def chat_with_project(session: Session, body: CanvasQuestion):
-    return projects.answer(session, body)
+def chat_with_project(session: Session, body: CanvasQuestion, response: Response = None):
+    return traced("query.chat", projects.answer, session, body, response)
 
 
 @app.post("/api/pa/learn/adopt")
