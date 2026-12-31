@@ -2,7 +2,8 @@ import { systemCopy } from './systemCopy'
 import { observeScene } from './sceneRetention'
 import { fetchAgentOffice } from '@/plugins/office3d/atomix/AgentSource'
 import { roomCopy, stateLabel, teamLabel } from './factoryCopy'
-import { sessionTitle, supplierTitle } from './presets'
+import { deskPresets, sessionTitle, supplierTitle } from './presets'
+import { duties } from './bfsi'
 import type { AgentView } from './agentGuide'
 import { BankGraph } from './BankLibrary'
 import './office-base.css'
@@ -48,6 +49,8 @@ import './assistant/pipProject.css'
 import { useSuggestionInbox } from './assistant/useSuggestionInbox'
 import { useMirror } from './mirror/useMirror'
 import { preference, savePreference } from './preference'
+import { FactoryTour } from './tour/FactoryTour'
+import { finishTour, tourPending } from './tour/place'
 import { Pip } from './recorder/workspace/Pip'
 import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { account, connectAccount } from './shared'
@@ -115,6 +118,8 @@ function Icon({
 function AgentDot({ hue }: { hue: number }) {
   return <span className="agent-dot" aria-hidden="true" style={{ '--hue': hue } as CSSProperties} />
 }
+// The tour leads through Pip, which these builds serve in this page.
+const tourEnabled = paQueryEnabled && !recorderWorkspaceEnabled
 const ReplayCanvas=lazy(()=>import('./recorder/workspace/ReplayCanvas'))
 
 export function Office() {
@@ -212,6 +217,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
   // Each Home press requests a fresh arrival, even when Agents is already open.
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
+  const [tour, setTour] = useState(() => tourEnabled && tourPending(location.search))
   const [queryVisit, newVisit] = useState(0)
   useEffect(() => {
     if (!arrival) return
@@ -568,6 +574,15 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     work.pick(id)
     returnToDesks(sceneVisible && view === 'library')
     openCanvas(true,id)
+  }
+  // Desk order is editable. Never present someone's own workflow or a pending review as a demo.
+  const tourSample = tour && data.bank ? deskPresets(duties(data.bank))
+    .map(({ action }) => ops.desks.find(d => d.id === 'acb-' + action))
+    .find(d => d && d.version > 0 && !ops.records[d.id]?.pendingReview) : undefined
+  const closeTour = (startTask: boolean) => {
+    finishTour()
+    setTour(false)
+    if (startTask) void visitPip(false).then(() => requestAnimationFrame(() => document.getElementById('lr-message')?.focus()))
   }
   const hit = useRef<(id: string) => void>(() => {})
   hit.current = (id) => {
@@ -952,7 +967,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </Suspense>
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
-              quality={quality} setQuality={setQuality} />
+              quality={quality} setQuality={setQuality} startTour={tourEnabled ? () => setTour(true) : undefined} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} index={archiveView} />
@@ -1000,6 +1015,11 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             summary={run.revision?[run.revision.spec.title,'v'+run.version,run.revision.spec.layout,
               run.revision.spec.fields.map(f=>f.name).join(', '),run.revision.spec.formula].join(' · '):''}/>
         : <PersonalAssistant bank={data.bank} agentView={agentView} close={()=>openAssistant(false)} />)}
+      {tour && <FactoryTour close={closeTour}
+        assistant={() => { if (page !== 'Assistant' || suggestions) void visitPip(false) }}
+        sample={tourSample && (() => {
+          if (page !== 'Office' || !flat || run.session.id !== tourSample.id) workflow('desk:' + tourSample.id)
+        })} />}
     </div>
     </Enterprise.Provider>
   )

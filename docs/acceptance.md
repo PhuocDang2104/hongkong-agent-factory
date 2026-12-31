@@ -2736,6 +2736,20 @@ The verified cloud host ran 60 backend checks for Recorder, voice and publicatio
 The checked tree at `5dfa692` contained 1,270 tracked paths and no configured host or deployment IP matches. Both controls in a temporary positive test were detected. A nested QA checkout initially stopped the rollout before the build. Removing the nested Git metadata restored the clean checkout check. The retry passed, including the cloud smoke tests. Both HTTPS origins returned the expected Mirror and Recorder permissions. The English desktop and Vietnamese mobile landing pages passed keyboard focus and viewport checks. Production and the separate test site accepted the same image revision.
 
 
+## 2026-12-28 · Guided tour for the first visit
+
+Someone arriving in Factory for the first time is led through five stops. Each stop lights the real control, dims the rest of the page and explains it in one or two sentences: Assistant, the message box, Proactive Suggestions, Run on a sample agent, and Agents. The lit control keeps working. The tour can be skipped at any stop, with the button or Escape, and reopened from **Settings → Replay the tour**. The browser remembers it as seen once it is skipped or finished.
+
+- It starts only on an arrival from sign-in, the landing page or the Mirror guide (`intro=1`). Direct links to Canvas, Assistant, Mirror and Recorder are never interrupted.
+- It waits for the loading screen and the flight into the 3D office. A computer without a graphics card needs about 31 seconds to land, so the tour stops waiting after 15.
+- The help text in Settings now uses the names on screen: Assistant, Pip, Canvas, Run, Activity and Agent settings.
+
+Checked on `phuoc-web-vm` with the compiled pages from this branch in front of the live API, using the demo account. TypeScript, ESLint and 422 Vitest tests passed. [Five Chromium scenarios](../tests/e2e/factory-tour.spec.ts) passed: the full path with Back and the final jump to the message box, Skip, Escape and replay with keyboard focus kept on the card and the lit control, every stop at 390 and 320 pixels in the dark theme without motion in both languages, and the 3D arrival. Two first-visit Mirror scenarios and three loading screen scenarios still pass.
+
+The scenarios fail as expected when the shade lets clicks through, Escape reaches the page, Tab leaves the tour, or the 3D flight is ignored. The first run also caught a real fault: the card was hidden when it asked for focus, so keyboard users started outside the tour.
+
+Pressing the lit Run button was not exercised, because it would record a run in the shared demo account. The two Settings and motion scenarios tried in `workspace-nav.spec.ts` look for the older Query box and also fail on the live version without this change.
+
 ## Hong Kong · No-Code Agent Studio · 2026-12-31
 
 The existing ATOMS deployment keeps the React Flow canvas, the five Factory departments, versioned skills and separate action approvals. The landing, three tour posters, model settings and [gallery](visual-review.md) use the Hong Kong identity. Earlier benchmarks retain their original measurements. [Provider configuration](model-providers.md) describes the new routes.
@@ -2781,3 +2795,11 @@ The login camera pulls back for 1.95 s and enters Agents over 2.30 s of visible 
 - TypeScript and ESLint passed on the project VM. Vitest passed 414 tests in 47 files. The geometry regression reads the Blender export and compares the shaft, gallery and crown against the slab and glazing.
 - Chromium rendered a synthetic session in English at 1220 × 780 and Vietnamese at 390 × 844. The second framing pass kept the nearest corner visible. The browser received matching tower and office assets. No page exceptions were recorded.
 - The VM verified read access to the renamed GitHub repository using its existing deploy key. Caddy validated the Studio host configuration. The new HTTPS origin returned 200 for the landing page, login, Agents and model status. The CI status endpoint returned the approved state. Deployment hostnames stay in VM configuration.
+
+## 2026-12-31 · Mirror onboarding and the Factory tour on Hong Kong Studio
+
+The Hong Kong build keeps the Mirror welcome screen and its Back controls from #15, #20 and #21. The Factory tour follows the welcome screen when the visitor skips setup. Settings keeps the AI model panel and offers separate actions to reopen Mirror setup and replay the tour. The Run step uses a built-in agent with a ready version and no pending review. Without one, the tour skips that step. Keyboard navigation skips hidden file inputs.
+
+On the project VM, the candidate based on `d9d0f2d` passed the public Studio build, TypeScript, ESLint and all 447 Vitest checks. Seven [tour scenarios](../tests/e2e/factory-tour.spec.ts) and six [Mirror setup scenarios](../tests/e2e/mirror-setup.spec.ts) passed in Chromium. Coverage included English and Vietnamese, 320 and 390 px layouts, reduced motion, 3D arrival, Back, Escape, Shift+Tab and replay.
+
+The highlighted Run button produced a Canvas receipt and a visible result for Supplier Pulse in an expiring QA workspace using the bundled sample board. The deleted-demo case used a simulated workspace with a personal agent. The desktop module was simulated. These checks did not install the extension on a user device or call a paid feed.
