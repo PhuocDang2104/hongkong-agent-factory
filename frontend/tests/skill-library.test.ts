@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { craftRecipe } from '../src/features/studio/recipes'
 import { skillGuide } from '../src/features/studio/skillGuides'
-import { vnptKeys } from '../src/features/studio/vnptSkills'
+import { aiKeys } from '../src/features/studio/aiSkills'
 import { block, radar, catalog, evaluate, insertChoice, type Choice } from '../src/features/studio/pipeline'
 import { routeRequest } from '../src/features/studio/factory'
 import {
@@ -20,7 +20,7 @@ describe('Skills/Tools and Query', () => {
 
   it('uses the same categories for planning and rules-only tools', () => {
     const groups = skillGroups([recipe])
-    expect(groups.map(group => group.name)).toEqual(['Sources', 'Processing', 'Intelligence', 'VNPT'])
+    expect(groups.map(group => group.name)).toEqual(['Sources', 'Processing', 'Intelligence', 'AI tools'])
     const items = groups.flatMap(group => group.items)
     expect(items.filter(item => typeof item !== 'string')).toEqual([recipe])
     expect(items.filter(item => typeof item === 'string').sort()).toEqual(
@@ -77,9 +77,9 @@ describe('Skills/Tools and Query', () => {
     expect(skillGuide({ ...craftRecipe('limit to 1', 'Scan'), base }).explanation).toContain('keeps the first line')
   })
 
-  it('keeps the original VNPT names in the guide, skill sets and Query', () => {
+  it('keeps the original AI names in the guide, skill sets and Query', () => {
     for (const vi of [true, false]) {
-      for (const skill of vnptKeys) {
+      for (const skill of aiKeys) {
         expect(skillGuide(skill, vi).title).toBe(pickName(skill, vi))
         expect(libraryName(skill, vi)).toBe(pickName(skill, vi))
       }

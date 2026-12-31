@@ -91,12 +91,12 @@ verify(){
  echo "$project" > "$qa/$rev.project"
  # verify runs in the tee pipeline. Its subshell owns this disposable project.
  trap 'c down --timeout 3' EXIT
- echo "VNPT private verification $rev $(date -u +%FT%TZ) $project"
+ echo "ATOMS private verification $rev $(date -u +%FT%TZ) $project"
  build -t afqa-tools --target tools -f backend/Dockerfile
  build -t afqa-node --target deps -f frontend/Dockerfile
  c --profile demo config --format json | python3 scripts/verify_policy.py test
- AI_APPROVED=false AI_MAX_REQUESTS=1 OPENAI_API_KEY_FILE=/unconfigured AI_EGRESS_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/test.yaml -f infra/compose/gateway.yaml config --format json | python3 scripts/verify_policy.py gateway
- APP_MODE=staging ORIGIN=https://staging.invalid OIDC_ISSUER=https://issuer.invalid PROXY_NETWORK=unassigned OIDC_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/vnpt-vn.yaml config --format json | python3 scripts/verify_policy.py staging
+ AI_APPROVED=false AI_MAX_REQUESTS=1 QWEN_API_KEY_FILE=/unconfigured AI_EGRESS_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/test.yaml -f infra/compose/gateway.yaml config --format json | python3 scripts/verify_policy.py gateway
+ APP_MODE=staging ORIGIN=https://staging.invalid OIDC_ISSUER=https://issuer.invalid PROXY_NETWORK=unassigned OIDC_NETWORK=unassigned docker compose -p afpolicy -f compose.yaml -f infra/compose/hk.yaml config --format json | python3 scripts/verify_policy.py staging
  py python scripts/check_assets.py
  py ruff check --no-cache backend/src backend/migrations backend/tests
  sha256sum contracts/openapi.json contracts/{schemas,events,examples}/*.json frontend/src/shared/generated/*.ts fixtures/trade_hk/workflow.v3.json > "$qa/$rev.contracts"
@@ -134,11 +134,11 @@ verify(){
 }
 case "$1" in
  verify)
-   trap 'grep -E "^(VNPT private verification|Compose policy|Verified |TypeScript|All checks|contracts/|frontend/src/shared/generated|fixtures/|[0-9]+ passed|\.+TF-1041|Recovery verified|Encrypted backup|Private QA cutover|Functional suite|sha256:|Security review|Scan gate)|[[:digit:]] passed \\(|Mia 409|^.*Test Files.*passed|^.*Tests.*passed|^.*tests/e2e/[a-z]+\.spec\.ts:[0-9]+:[0-9]+ › " "$qa/$rev.verify.log" | sed -E "s/\x1B\\[[0-9;]*[A-Za-z]//g" > "$out/results.txt"' EXIT
+   trap 'grep -E "^(ATOMS private verification|Compose policy|Verified |TypeScript|All checks|contracts/|frontend/src/shared/generated|fixtures/|[0-9]+ passed|\.+TF-1041|Recovery verified|Encrypted backup|Private QA cutover|Functional suite|sha256:|Security review|Scan gate)|[[:digit:]] passed \\(|Mia 409|^.*Test Files.*passed|^.*Tests.*passed|^.*tests/e2e/[a-z]+\.spec\.ts:[0-9]+:[0-9]+ › " "$qa/$rev.verify.log" | sed -E "s/\x1B\\[[0-9;]*[A-Za-z]//g" > "$out/results.txt"' EXIT
    verify 2>&1 | tee "$qa/$rev.verify.log";;
  deploy|smoke|rollback)
    trap 'code=$?; printf "%s %s revision %s exit %s\n" "$(date -u +%FT%TZ)" "$1" "$rev" "$code" >> "$out/staging.txt"' EXIT
-   source infra/deploy/vnpt-vn/release "$1";;
+   source infra/deploy/hk/release "$1";;
  benchmark) benchmark;;
  assets)
    py python assets/pixel/draw.py

@@ -3,7 +3,7 @@ import { Copy, ShieldCheck } from 'lucide-react'
 import { type Fields, useServer } from './enterprise'
 import { Feedback, Summary, mask } from './EnterpriseDetails'
 import type { Bank } from './bank'
-import { isVnpt } from './vnptSkills'
+import { isAi } from './aiSkills'
 import { Glyph } from './SkillShelf'
 import { RagPreview } from './RagPreview'
 
@@ -44,9 +44,9 @@ export function EnterpriseSkills({filter,policies}:{filter:string;policies?:Bank
           {catalog.map(s => <option key={s.skill} value={s.skill}>{s.title} · {s.skill}</option>)}
         </select>
       </label>
-      {skill.provider==='VNPT' && (isVnpt(skill.adapter)
+      {skill.provider==='AI tools' && (isAi(skill.adapter)
         ? <Glyph skill={skill.adapter}/>
-        : <img src="/vnpt-ai.svg" width="49" alt="VNPT AI"/>)}
+        : <img src="/ai-tools.svg" width="49" alt="AI tools"/>)}
       <Summary value={{inputs:skill.inputs,output:skill.output,tool:skill.tool,model:skill.model,mode:skill.mode}}/>
       {skill.adapter==='smartbotRag' && skill.mode==='FIXTURE' && <RagPreview policies={policies}/>}
       {skill.can_derive!==false && <>

@@ -67,7 +67,7 @@ def pdf(row):
     for heading, body in (
         ("DOCUMENT CONTROL", f"{row['code']}    /    v1    /    {row['owner']}    /    22 Dec 2026"),
         ("SCOPE", row.get("department", "Infrastructure desk") +
-         ", VNPT Cloud scenario. Use the edition date for all expiry checks."),
+         ", Private VPC scenario. Use the edition date for all expiry checks."),
         ("OPERATING RULE", row["english"]),
         ("REVIEW RECORD", "Capture the reference, evidence revision, exception, owner and review time. "
                           "If evidence conflicts, keep the case open for the owner. Never infer approval."),
@@ -96,7 +96,7 @@ def docx(row):
         "ATOMS   /   ACB   /   " + row.get("team", "HẠ TẦNG VÀ VẬN HÀNH").upper(),
         row["code"] + "   ·   " + row["title"],
         "Phiên bản 1   ·   22/12/2026   ·   " + row["owner"],
-        "Phạm vi áp dụng", "Kịch bản vận hành hạ tầng VNPT Cloud. Kiểm tra theo ngày chốt dữ liệu.",
+        "Phạm vi áp dụng", "Kịch bản vận hành hạ tầng Private VPC. Kiểm tra theo ngày chốt dữ liệu.",
         "Quy tắc xử lý", row["rule"],
         "Phiếu kiểm soát", "Mã hồ sơ  ___________________     Phiên bản chứng từ  __________",
         "Người lập  __________________     Người kiểm soát  ______________",

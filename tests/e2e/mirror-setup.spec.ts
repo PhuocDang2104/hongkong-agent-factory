@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { unzipSync } from 'three/addons/libs/fflate.module.js'
 import { shot } from './session'
 
-const mesa = process.env.VNPT_MESA === '1'
+const mesa = process.env.ATOMS_MESA === '1'
 const guide = /view=mirror-setup&welcome=1/
 const signIn = async (page: Page, lang = 'en') => {
   await page.goto('/login?lang=' + lang)

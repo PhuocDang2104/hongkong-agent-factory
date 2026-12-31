@@ -7,7 +7,7 @@ from factory.domain.sheets import OPERATORS
 
 SKILLS = list(get_args(Native))
 
-# Describe the operators implemented by Studio's pipeline.ts and vnptSkills.ts.
+# Describe the operators implemented by Studio's pipeline.ts and aiSkills.ts.
 # In particular, a skill identifier like "analyze" alone suggests a much broader capability.
 SKILL_GUIDE = {
     "imageInput": "manual Run, local OCR for one synthetic PNG/JPEG, review text before extraction",
@@ -34,12 +34,12 @@ SKILL_GUIDE = {
 # Virtual capabilities compile to existing sandbox operators with fixed parameters.
 MODES = {
     "recordings": ("operation", "@library", "my synthetic call library, recording IDs"),
-    "transcribe": ("stt", "@recordings", "VNPT SmartVoice for recording IDs, returns calls keyed by ID"),
-    "postBrief": ("documentSummary", "@posts", "VNPT Summary per supplier post, preserve source key"),
-    "postTone": ("sentiment", "@posts", "VNPT Sentiment per supplier post"),
+    "transcribe": ("stt", "@recordings", "Speech to text for recording IDs, returns calls keyed by ID"),
+    "postBrief": ("documentSummary", "@posts", "AI Summary per supplier post, preserve source key"),
+    "postTone": ("sentiment", "@posts", "AI Sentiment per supplier post"),
     "verifyPosts": ("merge", "@verify-posts", "validate supplier post IDs and source links"),
-    "callBrief": ("conversationSummary", "@calls", "VNPT Summary per call, preserve ID"),
-    "callTone": ("sentiment", "@calls", "VNPT Sentiment per call"),
+    "callBrief": ("conversationSummary", "@calls", "AI Summary per call, preserve ID"),
+    "callTone": ("sentiment", "@calls", "AI Sentiment per call"),
     "coaching": ("merge", "@rubric", "acknowledgement, ownership, deadline, confirmation per call"),
     "verifyCalls": ("merge", "@verify-calls", "validate transcript, recording ID and format. Reject conflicts. rankCalls cross-checks coaching against verified transcript"),
     "rankSuppliers": ("merge", "@pulse", "keyed join by post path. Group by supplier. 50 + 50*(positive-negative)/(n+2), linked mentions"),

@@ -19,9 +19,12 @@ services:
     volumes:
       - /srv/vnpt-agent-factory/deploy/apify:/run/apify:ro
     environment:
-      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_COMPAT_KEY_FILE: /run/secrets/pa_model
+      QWEN_API_KEY_FILE: /run/secrets/qwen
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
+      QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
       ATOMS_STUDIO_HOST: ${ATOMS_STUDIO_HOST:?}
-    secrets: [pa_model]
+    secrets: [pa_model, qwen, deepseek, qwen_workspace]
   web:
     networks: [pa_web]
     volumes:
@@ -48,14 +51,20 @@ services:
       pa_graph: {condition: service_healthy}
     environment:
       PA_PUBLIC: "1"
-      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_COMPAT_KEY_FILE: /run/secrets/pa_model
+      QWEN_API_KEY_FILE: /run/secrets/qwen
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
+      QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
       ATOMS_STUDIO_HOST: ${ATOMS_STUDIO_HOST:?}
       ATOMS_ALT_HOST: ${ATOMS_ALT_HOST:?}
-    secrets: [pa_model]
+    secrets: [pa_model, qwen, deepseek, qwen_workspace]
 networks:
   supplier_out: {}
   pa_web: {internal: true}
   pa_catalog: {internal: true}
   recorder_out: {}
 secrets:
+  qwen: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen"}
+  deepseek: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/deepseek"}
+  qwen_workspace: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen_workspace"}
   pa_model: {file: /srv/vnpt-agent-factory/deploy/sovereign/secrets/openai}

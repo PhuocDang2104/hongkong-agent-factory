@@ -2,11 +2,11 @@
 
 Ngày 25–26/12/2026 · Mở ba agent Procurement · Google Cloud `phuoc-web-vm` · Dữ liệu tổng hợp
 
-Trên bộ yêu cầu tiếng Việt và tiếng Anh, một lần tạo agent đến `TESTED` dùng trung bình **5.294 token OpenAI**. Một yêu cầu sửa dùng **1.571 token**. Một yêu cầu nâng cấp tiếp theo dùng **1.627 token**. Khi chạy, mức tiêu thụ phụ thuộc vào loại tác vụ và việc có thể dùng lại kết quả cũ.
+Trên bộ yêu cầu tiếng Việt và tiếng Anh, một lần tạo agent đến `TESTED` dùng trung bình **5.294 token compatibility API**. Một yêu cầu sửa dùng **1.571 token**. Một yêu cầu nâng cấp tiếp theo dùng **1.627 token**. Khi chạy, mức tiêu thụ phụ thuộc vào loại tác vụ và việc có thể dùng lại kết quả cũ.
 
 ## 1. Số đo
 
-[Tải số liệu của 45 lượt dưới dạng CSV](agent-lifecycle-usage.csv). Cột `measurement` phân biệt token do nhà cung cấp trả về, lượt dùng cache ứng dụng và lượt chạy VNPT cục bộ.
+[Tải số liệu của 45 lượt dưới dạng CSV](agent-lifecycle-usage.csv). Cột `measurement` phân biệt token do nhà cung cấp trả về, lượt dùng cache ứng dụng và lượt chạy AI cục bộ.
 
 | Đơn vị đo | Số lượt | Input | Output | Tổng token | TB mỗi lượt | p50 | p95 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -23,14 +23,14 @@ Dấu chấm phân tách hàng nghìn. Ba cột Input, Output và Tổng token l
 
 | Tác vụ | Cách đo | Token từng lượt |
 | --- | --- | --- |
-| Supplier Pulse | Chạy từ danh sách qua HTTPS. Apify lấy bài từ trang huấn luyện. Hai skill VNPT xử lý tại trình duyệt. | 0, 0, 0 |
-| Call Review | Chạy từ danh sách qua HTTPS. PostgreSQL trả transcript ứng với WAV. SmartVoice và phân tích dùng bộ mô phỏng. | 0, 0, 0 |
+| Supplier Pulse | Chạy từ danh sách qua HTTPS. Apify lấy bài từ trang huấn luyện. Hai skill AI xử lý tại trình duyệt. | 0, 0, 0 |
+| Call Review | Chạy từ danh sách qua HTTPS. PostgreSQL trả transcript ứng với WAV. Speech và phân tích dùng bộ mô phỏng. | 0, 0, 0 |
 | Supplier Status Tracker | Đo phần tóm tắt của `OpenAISupplier` với cả hai nhánh bật, cùng dữ liệu trên cùng tiến trình. Lần đầu gọi `gpt-6-luna`, hai lần sau dùng cache. | 1.008, 0, 0 |
 | Báo cáo theo văn bản | Gọi `prepare_report` và `WorkflowAdvisor.report` với `gpt-6.1-terra`. Hóa đơn, báo giá, phiếu hỗ trợ, tồn kho, tài sản, hợp đồng. | 357, 344, 368, 367, 320, 343 |
 
-Nếu mỗi agent mẫu chạy đúng một lần và cache ban đầu trống thì trung bình của ba lượt là **336 token**. Mức **112** ở bảng chính có hai lượt dùng lại kết quả Tracker. Mức **207,13** phản ánh tỷ lệ 9 lượt mẫu và 6 lượt lập báo cáo. Thay đổi cơ cấu tác vụ, kích thước nguồn, model, cách dùng cache hoặc bật VNPT thật sẽ làm thay đổi chi phí.
+Nếu mỗi agent mẫu chạy đúng một lần và cache ban đầu trống thì trung bình của ba lượt là **336 token**. Mức **112** ở bảng chính có hai lượt dùng lại kết quả Tracker. Mức **207,13** phản ánh tỷ lệ 9 lượt mẫu và 6 lượt lập báo cáo. Thay đổi cơ cấu tác vụ, kích thước nguồn, model, cách dùng cache hoặc bật AI thật sẽ làm thay đổi chi phí.
 
-Chỉ cộng trường `usage` của các phản hồi OpenAI. Khi xử lý cục bộ, số token bằng 0 được xác định từ đường thực thi. Phí Actor Apify, lưu trữ, xử lý âm thanh, gợi ý nền và các câu hỏi ngoài kịch bản nằm ngoài phạm vi đo. Lượt Tracker đo riêng thành phần phát sinh token. Kiểm thử nút Run trên trình duyệt xác nhận việc mở bản xem trước và quay lại lần duyệt đang chờ.
+Chỉ cộng trường `usage` của các phản hồi compatibility API. Khi xử lý cục bộ, số token bằng 0 được xác định từ đường thực thi. Phí Actor Apify, lưu trữ, xử lý âm thanh, gợi ý nền và các câu hỏi ngoài kịch bản nằm ngoài phạm vi đo. Lượt Tracker đo riêng thành phần phát sinh token. Kiểm thử nút Run trên trình duyệt xác nhận việc mở bản xem trước và quay lại lần duyệt đang chờ.
 
 ## 2. Tình huống và tiêu chí nghiệm thu
 
@@ -62,13 +62,13 @@ Cả 12 bản nháp đạt trạng thái yêu cầu và đủ tập skill bắt 
 | Ngữ cảnh | Sửa lần đầu | Token | Yêu cầu tiếp theo | Token |
 | --- | --- | ---: | --- | ---: |
 | RSS | Loại bài trùng | 1.451 | Duyệt sau khi lọc trùng | 1.513 |
-| SmartVoice | Thêm phân tích cảm xúc | 1.463 | Duyệt kết quả phân tích | 1.533 |
+| Speech | Thêm phân tích cảm xúc | 1.463 | Duyệt kết quả phân tích | 1.533 |
 | Facebook | Trích chữ, bỏ hashtag | 1.445 | Phân tích cảm xúc trên nội dung đã trích | 1.499 |
 | X | Loại trùng | 1.445 | Phân tích cảm xúc bài còn lại | 1.513 |
-| Apify | Thêm VNPT Sentiment | 1.458 | Gắn bước duyệt vào node vừa thêm | 1.523 |
-| Văn bản | Loại dòng trùng | 1.445 | Tóm tắt tài liệu VNPT | 1.513 |
+| Apify | Thêm AI Sentiment | 1.458 | Gắn bước duyệt vào node vừa thêm | 1.523 |
+| Văn bản | Loại dòng trùng | 1.445 | Tóm tắt tài liệu AI | 1.513 |
 | Supplier Pulse | Đổi riêng Facebook sang LinkedIn | 1.693 | Yêu cầu duyệt điểm nhà cung cấp | 1.735 |
-| Call Review | Dịch VNPT Summary lên trên | 1.652 | Yêu cầu duyệt tại Score calls | 1.690 |
+| Call Review | Dịch AI Summary lên trên | 1.652 | Yêu cầu duyệt tại Score calls | 1.690 |
 | Supplier Status Tracker | Dịch Gmail drafts sang phải | 2.083 | Giữ bố cục, thêm duyệt tại Send | 2.123 |
 
 Ở lượt chẩn đoán, hai bài trong nhóm sáu luồng nhỏ bị lỗi vì mô hình đề xuất thêm dây nối mà thao tác chèn node đã tạo. Đã chỉnh hướng dẫn và chuẩn hóa thao tác nối trùng. Bộ nghiệm thu sau sửa trả đúng **9/9** lượt đầu và **9/9** lượt sau. Bảng trên chỉ cộng lượt nghiệm thu, không cộng lần điều tra lỗi. Các bài báo cáo kiểm tra kết quả trả về và số dòng trên 6/6 đầu vào ngắn. Chưa đo độ chính xác trích xuất từng trường trên tài liệu ngân hàng.
@@ -85,8 +85,8 @@ flowchart LR
     F["Apify · Facebook"] --> M
     L["Apify · LinkedIn"] --> M
     M --> D["Loại bài trùng"]
-    D --> S["VNPT Summary"]
-    D --> T["VNPT Sentiment"]
+    D --> S["AI Summary"]
+    D --> T["AI Sentiment"]
     D --> R["Ghép theo bài<br/>Tính điểm theo nhà cung cấp"]
     S --> R
     T --> R
@@ -95,7 +95,7 @@ flowchart LR
 
 - Chuột phải vào node Apify để đặt nền tảng cho riêng nguồn đó. Có thể yêu cầu Pip đổi một node bằng lời. Ví dụ *Đổi riêng nguồn Facebook thành LinkedIn, giữ nguyên hai nguồn còn lại.*
 - Actor Apify đọc trang huấn luyện ATOMS chứa bài mô phỏng từ ba kênh. Các node lọc trên cùng một bộ dữ liệu, dùng chung cache một giờ. Khi Actor chưa sẵn sàng, giao diện báo dùng nguồn dự phòng. Chưa thu thập trực tiếp từ tài khoản mạng xã hội.
-- Từ 8 bài, hai nhánh VNPT tóm tắt và phân loại cảm xúc độc lập. Bước xếp hạng ghép lại theo khóa nguồn của từng bài để không lẫn kết quả khi thứ tự thay đổi. Hai nhánh chạy độc lập về logic trong đồ thị. Bộ mô phỏng trên trình duyệt duyệt các bước theo thứ tự phụ thuộc.
+- Từ 8 bài, hai nhánh AI tóm tắt và phân loại cảm xúc độc lập. Bước xếp hạng ghép lại theo khóa nguồn của từng bài để không lẫn kết quả khi thứ tự thay đổi. Hai nhánh chạy độc lập về logic trong đồ thị. Bộ mô phỏng trên trình duyệt duyệt các bước theo thứ tự phụ thuộc.
 - Điểm là `round(50 + 50 × (số bài tích cực − số bài tiêu cực) / (tổng số bài + 2))`. Hai quan sát trung tính làm giảm ảnh hưởng của một bài đơn lẻ. Chọn **Pacific Secure** để đối chiếu hai ý kiến trái chiều và nhãn Mixed. Chọn **West Circuit** để thấy hai liên kết với cùng mã hồ sơ.
 - Có **6 nhà cung cấp** trong bảng, **4** bên có ít nhất một phản ánh tiêu cực cần kiểm tra. Đổi nguồn Facebook sang X còn 4 nhà cung cấp do gộp các bài trùng. Điểm phản ánh tín hiệu từ vài bài đăng. Quyết định lựa chọn nhà cung cấp vẫn cần kiểm tra hồ sơ gốc.
 
@@ -103,18 +103,18 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    C[("Kho ghi âm<br/>theo tài khoản")] --> V["VNPT SmartVoice"]
+    C[("Kho ghi âm<br/>theo tài khoản")] --> V["AI Speech"]
     V --> D["Loại cuộc gọi trùng"]
-    D --> S["VNPT Summary"]
+    D --> S["AI Summary"]
     D --> Q["4 tiêu chí xử lý"]
-    D --> T["VNPT Sentiment"]
+    D --> T["AI Sentiment"]
     S --> R["Ghép theo mã cuộc gọi<br/>Xếp hạng"]
     Q --> R
     T --> R
     R --> O[/"Bảng điểm · Nghe lại · Gợi ý"/]
 ```
 
-- PostgreSQL lưu 8 bản ghi âm WAV tổng hợp cho tài khoản Procurement. Dịch vụ kiểm tra quyền khi liệt kê và khi tải từng clip. Chỉ yêu cầu âm thanh khi xem chi tiết. SmartVoice dùng transcript có sẵn khớp với clip. Chưa đo nhận dạng giọng nói trực tiếp từ sóng âm.
+- PostgreSQL lưu 8 bản ghi âm WAV tổng hợp cho tài khoản Procurement. Dịch vụ kiểm tra quyền khi liệt kê và khi tải từng clip. Chỉ yêu cầu âm thanh khi xem chi tiết. Speech dùng transcript có sẵn khớp với clip. Chưa đo nhận dạng giọng nói trực tiếp từ sóng âm.
 - Mỗi tiêu chí đạt được tính 25 điểm. Bốn tiêu chí là ghi nhận khó khăn, nhận trách nhiệm, hẹn giờ và xác nhận bước tiếp theo. Bộ chấm dùng mẫu câu tiếng Anh trên transcript huấn luyện. Cảm xúc của người gọi được hiển thị độc lập với điểm xử lý.
 - Chọn **SR-118** để thấy cuộc gọi mang tín hiệu tiêu cực vẫn có thể đạt 100. Chọn **SR-120** để nghe lại và xem những bước còn thiếu. Bảng gợi ý cách nói cho bước đầu tiên cần cải thiện. Trong 8 cuộc, 4 cuộc thiếu xác nhận bước tiếp theo. Mục đích là luyện tập cá nhân.
 - Agent thứ ba **Supplier Status Tracker** tiếp tục dùng quy trình duyệt bảng và từng thư nháp. Phạm vi nghiệm thu chỉ mở lại bản xem trước, không gửi thư hoặc phê duyệt thay người dùng.

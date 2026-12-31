@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   BookOpen, Box, ChevronDown, CircleUserRound, FileText, Info, Moon, Puzzle, Waves,
 } from 'lucide-react'
@@ -21,6 +22,26 @@ type Props = {
 
 function Credit({ href, children }: { href: string; children: string }) {
   return privateWorkspace ? children : <a href={href} target="_blank" rel="noreferrer">{children}</a>
+}
+
+function ModelProfiles() {
+  const { t } = useLanguage()
+  const [profile, setProfile] = useState<{qwen: boolean; deepseek: boolean; assistant: string | null; factory: string | null}>()
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/v1/studio/models', { signal: controller.signal, headers: { 'X-Atoms-Client': 'studio' } })
+      .then(r => r.ok ? r.json() : undefined).then(data => { if (data) setProfile(data) }).catch(() => {})
+    return () => controller.abort()
+  }, [])
+  if (!profile) return null
+  const status = (active: boolean) => active ? t('Đã cấu hình', 'Configured') : t('Chưa thiết lập', 'Not configured')
+  return <details>
+    <summary className="settings-row"><Waves aria-hidden /><span>{t("Mô hình AI", "AI models")}</span><ChevronDown aria-hidden /></summary>
+    <div className="settings-copy">
+      <p>Qwen · {status(profile.qwen)}<br/>DeepSeek · {status(profile.deepseek)}</p>
+      {profile.assistant && <p>Pip · {profile.assistant}<br/>Factory · {profile.factory}</p>}
+    </div>
+  </details>
 }
 
 export function FactorySettings({ evening, night, motion, animate, quality, setQuality }: Props) {
@@ -80,13 +101,14 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                   {privateWorkspace ? t('Không gian riêng', 'Private workspace') : loggedIn ? google ?? member.name + ' · ACB' : t('Khách', 'Guest')}
                   <small>{privateWorkspace ? t('Dữ liệu mô phỏng', 'Synthetic data') : google
                     ? t('Google · Dùng chung workspace demo của ', 'Google · Shared demo workspace of ') + member.name : loggedIn
-                    ? t(member.vi, member.en) + ' · VNPT Cloud' : t('Bản demo công khai', 'Public demo')}</small>
+                    ? t(member.vi, member.en) + ' · Private VPC' : t('Bản demo công khai', 'Public demo')}</small>
                 </div>
                 <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign(localizedPath('/login', language))}>
                   {loggedIn ? t('Đăng xuất', 'Sign out') : t('Đăng nhập', 'Log in')}
                 </button>
               </div>
               <SharedSettings />
+              {!privateWorkspace && <ModelProfiles />}
               {!privateWorkspace && <div className="settings-row">
                 <Puzzle aria-hidden />
                 <div>
@@ -124,7 +146,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </summary>
                 <div className="settings-copy">
                   <p lang="en">{fullName}</p>
-                  <p>{t('Nhà máy phần mềm AI Agent tự chủ cho ngành ngân hàng', tagline)}</p>
+                  <p>{t('Kéo thả kỹ năng để tạo agent mà không cần viết mã', tagline)}</p>
                   <p>{eventName}</p>
                 </div>
               </details>
@@ -134,8 +156,8 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                 </summary>
                 <div className="settings-copy">
                   <p>
-                    {t('Tòa tháp lấy cảm hứng từ trụ sở VNPT tại Hà Nội. Nhân vật gốc do ATOMIX thiết kế. Bối cảnh và nội thất từ ',
-                      'The tower is inspired by VNPT headquarters in Hanoi. Original figures by ATOMIX. Environment and furnishings from ')}
+                    {t('Tòa tháp ATOMS là không gian làm việc 3D của Hong Kong Studio. Nhân vật gốc do ATOMIX thiết kế. Bối cảnh và nội thất từ ',
+                      'The ATOMS tower is the 3D workspace for Hong Kong Studio. Original figures by ATOMIX. Environment and furnishings from ')}
                     <Credit href="https://polyhaven.com/">Poly Haven</Credit>
                     {t(', vật liệu từ ', ', materials from ')}
                     <Credit href="https://ambientcg.com/">ambientCG</Credit>

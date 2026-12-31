@@ -556,7 +556,7 @@ test('Proactive voice adds one HITL gate and accepts a spoken interruption on th
   const live=page.locator('.chat-live')
   await expect(live.getByRole('switch')).toHaveCount(0)
   await expect(live.locator('.voice-wave')).toBeVisible()
-  await expect(live.getByAltText('VNPT AI')).toBeVisible()
+  await expect(live.getByAltText('AI tools')).toBeVisible()
   await expect.poll(()=>live.locator('.live-brand img').evaluateAll(images=>
     images.filter(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0).length)).toBe(2)
   await expect(live).toHaveAttribute('data-status','Ready')

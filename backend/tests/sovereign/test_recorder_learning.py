@@ -504,7 +504,7 @@ def test_a_second_audio_read_never_sees_the_first_number(monkeypatch):
 
     monkeypatch.setattr(speech, "second_read", alternate)
     data = Audio(locale="vi", audio=speech.as_wave(bytes(4800)), format="wav", consent=True)
-    result = speech.OpenAIVoice().listen(data)
+    result = speech.VoiceAdapter().listen(data)
     assert requests == [(b"RIFF", "vi")]
     assert result["uncertain"] and result["text"] == "Hơn 10 phút." and result["alternative"] == "Hơn 15 phút."
 
@@ -512,7 +512,7 @@ def test_a_second_audio_read_never_sees_the_first_number(monkeypatch):
         raise TimeoutError
 
     monkeypatch.setattr(speech, "second_read", timeout)
-    draft = speech.OpenAIVoice().listen(data)
+    draft = speech.VoiceAdapter().listen(data)
     assert draft["check_failed"] and draft["uncertain"] and "verified_by" not in draft
 
 def pa_client():

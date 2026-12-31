@@ -16,14 +16,14 @@ export function curtain(art: Assets, sunset: { value: number }, style: number) {
     clearcoatRoughness: 0.088,
     envMapIntensity: style === 0 ? .46 : .28,
   })
-  mat.name = style === 0 ? 'VNPT low-e glazing' : 'District glazing ' + style
+  mat.name = style === 0 ? 'ATOMS low-e glazing' : 'District glazing ' + style
   // Only the HDR pass uses alpha to store reflection weights. The direct canvas
   // needs opaque pixels so compositing doesn't bleach distant, fogged buildings.
   const reflection = { value: 0 }
   mat.onBeforeRender = renderer => {
     reflection.value = renderer.getRenderTarget() ? 0.14 : 0
   }
-  mat.customProgramCacheKey = () => style === 0 ? 'vnpt-curved' : 'district-flat'
+  mat.customProgramCacheKey = () => style === 0 ? 'ai-curved' : 'district-flat'
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       curtainEnv: { value: art.hdr },

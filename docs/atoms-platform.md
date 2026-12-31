@@ -16,7 +16,7 @@ Ví dụ, một chuyên viên muốn tạo agent đọc chứng từ và lập d
 |---|---|
 | **1 · Ứng dụng** | Trên Web Studio, chuyên viên mô tả yêu cầu qua Query, chỉnh bằng Canvas và xem kết quả ở bàn. [Electron](../ATOMS.md#7-khi-nào-cần-tải-ứng-dụng) là lựa chọn đề xuất cho máy quét và thư mục được cấp quyền. |
 | **2 · Giao tiếp** | NGINX chuyển yêu cầu REST tới FastAPI. Trình duyệt nhận tiến độ qua SSE. Các tiến trình nền chạy lịch, lập chỉ mục và giao kết quả đã được duyệt. [Hợp đồng HTTP](../contracts/sovereign.md) mô tả phiên bản, sự kiện và phê duyệt. |
-| **3 · Dịch vụ và dữ liệu** | Dịch vụ tra skill được phép, xác định phiên bản và nguồn. Danh mục VNPT AI có bản xem trước SmartVoice, SmartReader, vnSocial và các thao tác SmartBot. [Phân loại ý định SmartBot](langgraph-factory.md#vnpt) dành cho trợ lý cá nhân khi có cấu hình và sự đồng ý. |
+| **3 · Dịch vụ và dữ liệu** | Dịch vụ tra skill được phép, xác định phiên bản và nguồn. Danh mục AI tools có bản xem trước Speech, Document AI, vnSocial và các thao tác SmartBot. [Phân loại ý định Messaging](langgraph-factory.md#AI) dành cho trợ lý cá nhân khi có cấu hình và sự đồng ý. |
 | **4 · Điều phối** | [Factory Graph](../backend/src/factory/sovereign/builder.py) gom công việc của năm phòng ban, chạy thử và đóng gói. Apply tạo release tại bàn. [Runtime Graph](../backend/src/factory/sovereign/graphs.py) ghim release cho từng lượt chạy. Mỗi nháp có luồng duyệt riêng. [Dịch vụ thực thi](../backend/src/factory/sovereign/runtime.py) kiểm tra lại quyền và phiên bản nguồn trước khi giao nội bộ. |
 
 ### Tại sao có bốn hình trụ dữ liệu?
@@ -43,4 +43,4 @@ Ví dụ, một chuyên viên muốn tạo agent đọc chứng từ và lập d
 
 ## Tệp thiết kế
 
-Mở [tệp draw.io](diagrams/atoms-platform.drawio) bằng **File → Open from → Device** để thay nội dung từng tầng. Biểu trưng ATOMS, VNPT AI, AWS và G-AsiaPacific lấy từ [landing kit](../frontend/landing-kit/landing/assets). Biểu tượng kỹ thuật dùng [Lucide](https://lucide.dev/license) và [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) theo [giấy phép đi kèm](diagrams/icon-licenses.txt).
+Mở [tệp draw.io](diagrams/atoms-platform.drawio) bằng **File → Open from → Device** để thay nội dung từng tầng. Biểu trưng ATOMS, AI tools, AWS và G-AsiaPacific lấy từ [landing kit](../frontend/landing-kit/landing/assets). Biểu tượng kỹ thuật dùng [Lucide](https://lucide.dev/license) và [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) theo [giấy phép đi kèm](diagrams/icon-licenses.txt).

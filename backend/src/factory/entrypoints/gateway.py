@@ -10,7 +10,8 @@ from factory.application.services.router import ModelRouter
 
 profile = os.environ["MODEL_BACKEND"]
 allowed = os.getenv("AI_APPROVED") == "true" and (os.environ["APP_MODE"], profile) in {
-    ("test", "openai"),
+    ("test", "qwen"),
+    ("test", "deepseek"),
     ("proposal", "deepseek"),
 }
 router = ModelRouter(os.environ["AI_REGION"], profile, allowed)

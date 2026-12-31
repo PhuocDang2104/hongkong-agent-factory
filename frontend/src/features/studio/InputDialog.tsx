@@ -85,8 +85,8 @@ export function InputDialog({desk,kinds,close,finish}:Props) {
       {limit&&<small className="invalid">{t('Rút gọn văn bản trước khi chạy.','Shorten the text before running.')}</small>}
       <label className="report-consent"><input type="checkbox" disabled={busy||!text.trim()||limit} checked={ready} onChange={e=>review(e.target.checked)}/>
         {t('Tôi đã kiểm tra và chỉ dùng dữ liệu giả lập.','I reviewed the text and used only synthetic data.')}</label>
-      <p>{t('Tệp ở lại trên máy. Văn bản được gửi tới OpenAI. Báo cáo và trích dẫn lưu trong Hoạt động của tài khoản. Tối đa 20 dòng.',
-        'Files stay on this device. Reviewed text goes to OpenAI. Shared Activity saves the report and excerpts. Up to 20 rows.')}</p>
+      <p>{t('Tệp ở lại trên máy. Văn bản được gửi tới nhà cung cấp AI. Báo cáo và trích dẫn lưu trong Hoạt động của tài khoản. Tối đa 20 dòng.',
+        'Files stay on this device. Reviewed text goes to the configured AI provider. Shared Activity saves the report and excerpts. Up to 20 rows.')}</p>
       {error&&<p className="invalid" role="alert">{error}</p>}
     </div>
     <div className="report-actions"><button onClick={close}>{t('Hủy','Cancel')}</button>

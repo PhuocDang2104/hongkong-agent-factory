@@ -21,12 +21,12 @@ export function supplierBlocks(config: Config, t: (vi: string, en: string) => st
       detail: t('Đính kèm trao đổi liên quan để người phụ trách kiểm tra ngữ cảnh của hồ sơ.', 'Attach relevant email threads so reviewers can check the context of each case.'),
     },
     summary: {
-      title: t('VNPT Tóm tắt', 'VNPT Summary'), subtitle: t('Tóm tắt thư', 'Email summary'),
+      title: t('AI Tóm tắt', 'AI Summary'), subtitle: t('Tóm tắt thư', 'Email summary'),
       skill: 'Conversation Summarization',
       detail: t('Tóm tắt chuỗi thư và giữ mã hợp đồng để ghép với các nguồn khác.', 'Summarize each thread and retain the contract ID for matching.'),
     },
     extract: {
-      title: 'VNPT Extract', subtitle: t('Trường dữ liệu', 'Contract fields'),
+      title: 'AI Extract', subtitle: t('Trường dữ liệu', 'Contract fields'),
       skill: 'Information Extraction',
       detail: t('Bóc tách các trường của hợp đồng trước khi ghép hồ sơ.', 'Extract the contract fields used to match records across systems.'),
     },

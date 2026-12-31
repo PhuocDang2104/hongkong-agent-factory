@@ -1,10 +1,10 @@
 import { clean } from './composer'
-import { isVnpt, type VnptSkill } from './vnptSkills'
+import { isAi, type AiSkill } from './aiSkills'
 
 export const sources = ['x', 'facebook', 'linkedin', 'rss', 'apify', 'input', 'imageInput', 'textInput'] as const
 export const processing = ['extract', 'parse', 'merge', 'filter', 'unique', 'limit', 'hitl'] as const
 export const intelligence = ['vision', 'analyze', 'model', 'tableReport'] as const
-export type NativeSkill = VnptSkill | typeof sources[number] | typeof processing[number] | typeof intelligence[number]
+export type NativeSkill = AiSkill | typeof sources[number] | typeof processing[number] | typeof intelligence[number]
 const native = new Set<string>([...sources, ...processing, ...intelligence])
 
 type Action = 'unique' | 'upper' | 'lower' | 'sort' | 'clean' | 'email' | 'keep' | 'exclude' | 'limit'
@@ -34,7 +34,7 @@ export function recipePrompt(recipe: Recipe) {
 
 export function validRecipe(item?: Recipe): item is Recipe {
   return !!item && typeof item.name === 'string' && item.name.length > 0 && item.name.length <= 48 &&
-    (item.base === undefined || isVnpt(item.base) || native.has(item.base)) &&
+    (item.base === undefined || isAi(item.base) || native.has(item.base)) &&
     Array.isArray(item.steps) && (!!item.base || item.steps.length > 0) && item.steps.length <= 8 &&
     item.steps.every(step => {
       if (!step || typeof step.op !== 'string' || !Object.hasOwn(names, step.op)) return false

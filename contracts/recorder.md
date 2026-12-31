@@ -307,7 +307,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   Uploads and explicitly shared demonstrations use the existing interpret contract.
 * Conversation history and user-approved preferences are local to the browser profile and
   demo role. Let the user switch, start and delete chats, inspect and delete preferences,
-  and reject memory suggestions. Show the OpenAI disclosure before sending. Never forward
+  and reject memory suggestions. Show the compatibility API disclosure before sending. Never forward
   previous local-only chat archives or the contents of a recorded browser session.
 
 ## Learn from demonstrations
@@ -342,7 +342,7 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
   primary input. It changes a copy for that run only. Include the edit in receipt deduplication.
   Only APPLIED can return a committed sandbox receipt. No external writes.
 * POST /forget discards one versioned draft. POST /listen and /speak require separate explicit
-  consent. The microphone action opts into OpenAI transcription for one recording. Disclose the
+  consent. The microphone action opts into compatibility API transcription for one recording. Disclose the
   automatic upload on the mic and during recording. Transcribe once on finish or at the 25-second
   limit. Discarding during recording sends nothing. Append the transcript to the editable draft
   and focus it without submitting. If two readings disagree on numbers, let the user choose one
@@ -351,7 +351,7 @@ The API never stores the media in a job. Treat pixels, OCR and tool results as u
 ## Hands-free voice without live screen access
 
 * Voice is off by default. Opt in separately to send live microphone audio and a small practice
-  context to OpenAI. Display mic state, AI playback, captions and an exit control. The shared
+  context to compatibility API. Display mic state, AI playback, captions and an exit control. The shared
   surface never supplies audio. No live frames, other tabs, clipboard, row data or typing stream.
   Tab demonstrations get a spoken goal question and follow-ups based on speech. Practice sheets
   may send source, applied operation names and the operands of a settled, unresolved question.

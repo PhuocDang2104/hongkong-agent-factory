@@ -38,9 +38,9 @@ edit,acb-calls,gpt-6.2-sol,1,1617,0,35,1652,usage
 upgrade,acb-calls,gpt-6.2-sol,1,1655,0,35,1690,usage
 edit,acb-supplier,gpt-6.2-sol,1,2049,0,34,2083,usage
 upgrade,acb-supplier,gpt-6.2-sol,1,2088,0,35,2123,usage
-supplier-pulse,supplier-pulse-1,none,0,0,0,0,0,local_vnpt_preview
-supplier-pulse,supplier-pulse-2,none,0,0,0,0,0,local_vnpt_preview
-supplier-pulse,supplier-pulse-3,none,0,0,0,0,0,local_vnpt_preview
-call-review,call-review-1,none,0,0,0,0,0,local_vnpt_preview
-call-review,call-review-2,none,0,0,0,0,0,local_vnpt_preview
-call-review,call-review-3,none,0,0,0,0,0,local_vnpt_preview
+supplier-pulse,supplier-pulse-1,none,0,0,0,0,0,local_ai_preview
+supplier-pulse,supplier-pulse-2,none,0,0,0,0,0,local_ai_preview
+supplier-pulse,supplier-pulse-3,none,0,0,0,0,0,local_ai_preview
+call-review,call-review-1,none,0,0,0,0,0,local_ai_preview
+call-review,call-review-2,none,0,0,0,0,0,local_ai_preview
+call-review,call-review-3,none,0,0,0,0,0,local_ai_preview

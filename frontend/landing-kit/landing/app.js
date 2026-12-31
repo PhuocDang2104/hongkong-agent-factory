@@ -263,8 +263,8 @@ repeat.replaceChildren(...Array.from(schedule.options,o=>o.cloneNode(true)));
 let vi=false,paused=false,runState='ready',runTimer,runs=0;
 const copy=(en,vn)=>vi?vn:en;
 const templates=[
- ['.intro h2','AI agent hiểu cách bạn <br>làm việc và chủ động hỗ trợ.'],
- ['.intro p','ATOMS nhận biết những công&nbsp;việc bạn thường lặp&nbsp;lại và đề xuất workflow phù&nbsp;hợp trước khi bạn yêu cầu.'],
+ ['.intro h2','Tạo AI agent.<br>Kéo, thả và chạy.'],
+ ['.intro p','Pip nhận ra việc lặp lại. Nối các kỹ năng trên Canvas và chạy thử agent mà không cần viết mã.'],
  ['#connect-title','Kết nối với <br>ATOMS.'],
  ['.connect-copy .lead','ATOMS hiểu vai trò, trách nhiệm của bạn và quy định của công ty.'],
  ['.services strong','Ứng dụng đã kết nối'],
@@ -299,7 +299,7 @@ const templates=[
  ['#ai-sovereignty','Chủ quyền <br>AI'],
  ['#software-sovereignty','Chủ quyền <br>phần mềm'],
  ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
- ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','Phát triển cho'],
+ ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','ATOMS tại'],
  ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']
 ].map(([selector,vn])=>{
  const el=$(selector);
@@ -322,12 +322,12 @@ function setLanguage(value){
  const assistant=document.body.dataset.paEntry==='true';
  const entry=assistant?'/?view=pa&lang='+value:(vi?document.body.dataset.entryVi:document.body.dataset.entry)||(vi?'/login?lang=vi':'/login');
  all('a.try, a.agent-open').forEach(link=>link.href=entry);
- document.title=copy('ATOMS — AI agents that understand your work','ATOMS — AI agent hiểu cách bạn làm việc và chủ động hỗ trợ');
+ document.title=copy('ATOMS — Hong Kong · No-code agent studio','ATOMS — Hong Kong · Tạo agent không cần mã');
  all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
  all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
  for(const apply of templates)apply();
  finale.language(vi);
- $('.event-pause').ariaLabel=copy('Pause logo animation','Tạm dừng dải logo');
+ $('.event-pause').ariaLabel=copy('Pause tool names','Tạm dừng dải công cụ');
  all('#directory [data-vi], #demo-view [data-vi], .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
    el.dataset.en??=el.textContent;
    el.textContent=copy(el.dataset.en,el.dataset.vi);

@@ -91,7 +91,7 @@ def test_no_llm_applies_to_direct_nested_and_fallback_skills(skill):
     with pytest.raises(Rejected, match="LLM_FORBIDDEN"):
         compiler.compile_workflow(spec, without_llm=True)
     with pytest.raises(Rejected, match="REVOKED"):
-        compiler.compile_workflow(spec, revoked=["vnpt.summarize@1"])
+        compiler.compile_workflow(spec, revoked=["ai.summarize@1"])
 
 
 def test_downstream_is_recompiled_and_pinned(monkeypatch):

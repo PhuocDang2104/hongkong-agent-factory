@@ -10,8 +10,8 @@ export type SupplierReply = {
 
 const switches = [
   {key:'mail', name:'Mail inbox', match:/\b(inbox|mail source|incoming (?:mail|email)|hop thu|thu den|nguon email)\b/},
-  {key:'mailSummary', name:'VNPT Summary', match:/\b(vnpt summary|conversation summarization|vnpt tom tat)\b/},
-  {key:'extract', name:'VNPT Extract', match:/\b(extract(?:ion)?|trich xuat|boc tach)\b/},
+  {key:'mailSummary', name:'AI Summary', match:/\b(ai summary|conversation summarization|ai tom tat)\b/},
+  {key:'extract', name:'AI Extract', match:/\b(extract(?:ion)?|trich xuat|boc tach)\b/},
   {key:'gmail', name:'Gmail', match:/\b(gmail|drafts?|nudger|soan thu|soan mail|soan email|thu nhac)\b/},
 ] as const
 const disable = /\b(remove|disable|delete|drop|turn off|disconnect|bo(?! loc)|tat(?! ca)|xoa|go(?! to)|ngat)\b/

@@ -1,10 +1,11 @@
 """Provider routing is server-owned. Caller input cannot select an arbitrary model."""
 
+from factory.adapters.models.model_api import configured, profiles
 from factory.bfsi import LIBRARIES
 from .decision import PROTOTYPES, normalize
 
-MODEL = "gpt-6.2-sol"
-LUNA = "gpt-6-luna"
+MODEL, LUNA, DOCUMENT = profiles()
+PIP_MODEL = MODEL if MODEL.startswith("gpt-") else LUNA
 ROUTES = {
     "personal_assistant": LUNA,
     "intent": LUNA,
@@ -14,10 +15,10 @@ ROUTES = {
     "engineering": MODEL,
     "complex_code": MODEL,
     "quality_risk": MODEL,
-    "document": "gpt-6.1-terra",
+    "document": DOCUMENT,
     "graphrag": MODEL,
     "runtime": LUNA,
-    "embedding": "text-embedding-3-large",
+    "embedding": "text-embedding-v4" if configured("QWEN_API_KEY") else "text-embedding-3-large",
 }
 TASKS = {
     "ledger": "Match a synthetic invoice to one PO and flag differences. Do not issue a payment or send mail.",

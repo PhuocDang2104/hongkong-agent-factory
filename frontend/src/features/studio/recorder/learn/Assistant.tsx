@@ -75,7 +75,7 @@ export function RecordingDetails({studio:s,inline=false}:{studio:Teaching;inline
         <div><Dictation disabled={busy} input={input} write={write}/>
           <span className="lr-small"><MessageSquareText/>{t('Gửi cùng bản ghi','Included with evidence')}</span></div>
       </form>
-      {!inline&&<small>{t('Chỉ gửi dữ liệu giả lập cho OpenAI.','Send only synthetic data to OpenAI.')}</small>}
+      {!inline&&<small>{t('Chỉ gửi dữ liệu giả lập cho nhà cung cấp AI.','Send only synthetic data to the configured AI provider.')}</small>}
     </footer>}
   </>
 }

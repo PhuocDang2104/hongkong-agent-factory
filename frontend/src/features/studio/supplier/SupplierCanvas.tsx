@@ -97,7 +97,7 @@ function SupplierTile({ data, dragging }: NodeProps<Tile>) {
     })}
     <span className="supplier-symbol">
       <SymbolIcon id={id}/>
-      {block.skill && <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" draggable={false}/>}
+      {block.skill && <img src="/ai-tools.svg#symbol" alt="AI tools" draggable={false}/>}
     </span>
     <span className="supplier-caption">
       <strong>{block.title}</strong>
@@ -445,8 +445,8 @@ export function SupplierCanvas({
       </div>
       <p>{info.detail}</p>
       {info.skill && <div className="supplier-inspector-skill">
-        <img src="/vnpt-ai.svg#symbol" alt="VNPT AI"/>
-        <span>VNPT {info.skill}{hasSheet && state.provider && <small>{state.provider}</small>}</span>
+        <img src="/ai-tools.svg#symbol" alt="AI tools"/>
+        <span>AI {info.skill}{hasSheet && state.provider && <small>{state.provider}</small>}</span>
       </div>}
       {!fixed&&<div className="supplier-inspector-actions">
         <button onClick={() => { select(undefined); onSettings() }}><Settings2/>{t('Cài đặt', 'Settings')}</button>
@@ -455,7 +455,7 @@ export function SupplierCanvas({
       </div>}
       {!fixed&&!chosenGate&&<>
         {canDisable&&optional==='gmail'&&<small>{t('Tắt cả nhánh thư hoặc xóa riêng bước này.','Disable both email steps or delete only this step.')}</small>}
-        {canDisable&&optional==='mail'&&config.mailSummary!==false&&<small>{t('Tắt cả VNPT Tóm tắt hoặc xóa riêng bước này.','Disable with VNPT Summary or delete only this step.')}</small>}
+        {canDisable&&optional==='mail'&&config.mailSummary!==false&&<small>{t('Tắt cả AI Tóm tắt hoặc xóa riêng bước này.','Disable with AI Summary or delete only this step.')}</small>}
         <div className="supplier-inspector-actions sd-node-controls">
           {canDisable&&<button disabled={blockedEdit} onClick={()=>{onConfig({...config,[optional]:false});select(undefined)}}><Power/>{t('Tắt bước','Disable step')}</button>}
           <button className="sd-delete-node" disabled={blockedEdit} onClick={()=>removeNode()}>

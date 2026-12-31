@@ -10,7 +10,7 @@ const sandbox = () => ({'X-Atoms-Sandbox':randomUUID()})
 
 test('Shared Studio authorizes each session, rejects stale writes and deduplicates run retries', async ({request}) => {
   const headers = {...fields,...sandbox()}
-  const data = {username,password:'vnpt-demo'}
+  const data = {username,password:'atoms-demo'}
   const url = path+'workspace'
   expect((await request.get(url,{headers})).status()).toBe(401)
   expect((await request.post(path+'login',{headers,data})).ok()).toBeTruthy()

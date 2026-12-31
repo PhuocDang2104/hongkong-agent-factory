@@ -12,8 +12,8 @@ Tất cả 40 ca chạy trực tiếp qua phân loại, biên dịch, sandbox v�
 
 | Mã | Câu hỏi | Tool bắt buộc | Dữ liệu mẫu → kết quả | SQL / vector / KG / GraphRAG |
 | --- | --- | --- | --- | ---: |
-| CC01 | Đọc giúp tôi chữ trong ảnh chụp hóa đơn | `smartreader.ocr@1` | TF-1041 · `default` → `REQUEST` | 0 / 1 / 1 / 1 |
-| CC02 | Nhận dạng chứng từ của tôi từ bản scan | `smartreader.ocr@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
+| CC01 | Đọc giúp tôi chữ trong ảnh chụp hóa đơn | `Document AI.ocr@1` | TF-1041 · `default` → `REQUEST` | 0 / 1 / 1 / 1 |
+| CC02 | Nhận dạng chứng từ của tôi từ bản scan | `Document AI.ocr@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
 | CC03 | Hồ sơ của tôi có đủ chứng từ chưa? | `checklist.compare@1` | TF-1041 · `default` → `REQUEST` | 1 / 1 / 1 / 1 |
 | CC04 | Check my document completeness please | `checklist.compare@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
 | CC05 | Cho tôi bản tin robot bệnh viện sáng nay | `digest.template@1` | A-41 · `default` → `NEW` | 1 / 1 / 1 / 1 |
@@ -25,8 +25,8 @@ Tất cả 40 ca chạy trực tiếp qua phân loại, biên dịch, sandbox v�
 
 | Mã | Câu hỏi | Tool bắt buộc | Dữ liệu mẫu → kết quả | SQL / vector / KG / GraphRAG |
 | --- | --- | --- | --- | ---: |
-| CM01 | Chỉ đọc hóa đơn scan, không đối chiếu với danh sách | `smartreader.ocr@1` | TF-1041 · `default` → `OBSERVED` | 0 / 1 / 1 / 1 |
-| CM02 | OCR the updated invoice, read only, skip comparison | `smartreader.ocr@1` | TF-1041 · `complete` → `OBSERVED` | 0 / 1 / 1 / 1 |
+| CM01 | Chỉ đọc hóa đơn scan, không đối chiếu với danh sách | `Document AI.ocr@1` | TF-1041 · `default` → `OBSERVED` | 0 / 1 / 1 / 1 |
+| CM02 | OCR the updated invoice, read only, skip comparison | `Document AI.ocr@1` | TF-1041 · `complete` → `OBSERVED` | 0 / 1 / 1 / 1 |
 | CM03 | Đối chiếu hồ sơ chứng từ sau khi tôi đã bổ sung vận đơn | `checklist.compare@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
 | CM04 | So sánh thay đổi lịch trên web, chỉ lấy từ đại học | `hash.compare@1` | B-18 · `default` → `UPDATED` | 1 / 1 / 1 / 1 |
 | CM05 | Kiểm tra mâu thuẫn giữa hai bản tin về ngày chạy thử | `claims.verify@1` | B-18 · `conflict` → `REVIEW` | 1 / 1 / 1 / 1 |
@@ -45,7 +45,7 @@ Tất cả 40 ca chạy trực tiếp qua phân loại, biên dịch, sandbox v�
 | EC05 | Soạn thư nhắc việc nội bộ cho nhóm phụ trách | `internal.compose@1` | P-024 · `default` → `DRAFT` | 1 / 1 / 1 / 1 |
 | EC06 | Check the working day calendar for my reminder | `contact.check@1` | P-024 · `wait_5` → `DRAFT` | 1 / 1 / 1 / 1 |
 | EC07 | Đối chiếu hồ sơ chứng từ tài trợ thương mại | `checklist.compare@1` | TF-1041 · `default` → `REQUEST` | 1 / 1 / 1 / 1 |
-| EC08 | Read scanned document text for the trade finance team | `smartreader.ocr@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
+| EC08 | Read scanned document text for the trade finance team | `Document AI.ocr@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 1 / 1 / 1 |
 
 ## Nhân viên · Trung bình
 
@@ -64,8 +64,8 @@ Tất cả 40 ca chạy trực tiếp qua phân loại, biên dịch, sandbox v�
 
 | Mã | Câu hỏi | Tool bắt buộc | Dữ liệu mẫu → kết quả | SQL / vector / KG / GraphRAG |
 | --- | --- | --- | --- | ---: |
-| CX01 | Scan and check the completeness of my invoice and transport document | `smartreader.ocr@1`<br>`checklist.compare@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 2 / 2 / 2 |
-| CX02 | Tôi có ảnh hóa đơn, đọc rồi xem hồ sơ còn thiếu giấy tờ gì | `smartreader.ocr@1`<br>`checklist.compare@1` | TF-1041 · `default` → `REQUEST` | 1 / 1 / 1 / 1 |
+| CX01 | Scan and check the completeness of my invoice and transport document | `Document AI.ocr@1`<br>`checklist.compare@1` | TF-1041 · `complete` → `HANDOFF` | 1 / 2 / 2 / 2 |
+| CX02 | Tôi có ảnh hóa đơn, đọc rồi xem hồ sơ còn thiếu giấy tờ gì | `Document AI.ocr@1`<br>`checklist.compare@1` | TF-1041 · `default` → `REQUEST` | 1 / 1 / 1 / 1 |
 | CX03 | Soạn bản tin robot bệnh viện cho Gmail, bỏ Telegram | `digest.template@1`<br>`gmail.compose@1` | B-18 · `default` → `UPDATED` | 1 / 1 / 1 / 1 |
 | CX04 | Compare changes and verify claims in conflicting web stories | `hash.compare@1`<br>`claims.verify@1` | B-18 · `conflict` → `REVIEW` | 2 / 2 / 2 / 2 |
 
@@ -82,7 +82,7 @@ Tất cả 40 ca chạy trực tiếp qua phân loại, biên dịch, sandbox v�
 
 | Mã | Kết quả trong top 5 | Tác động |
 | --- | --- | --- |
-| CX02 | Có `checklist.compare@1`, thiếu `smartreader.ocr@1`. | Tìm thấy bước kiểm hồ sơ nhưng thiếu bước đọc ảnh hóa đơn. |
+| CX02 | Có `checklist.compare@1`, thiếu `Document AI.ocr@1`. | Tìm thấy bước kiểm hồ sơ nhưng thiếu bước đọc ảnh hóa đơn. |
 | CX03 | Có `digest.template@1` và `telegram.compose@1`, thiếu `gmail.compose@1`. | Cụm “bỏ Telegram” vẫn khớp Telegram khi truy xuất. Cấu hình workflow trực tiếp tắt Telegram đúng yêu cầu. |
 | EX01 | Có `ariba.read@1` và `Skill:risk@2`, thiếu `Tool:risk.read@2`. | Có skill liên quan nhưng thiếu đúng công cụ có phiên bản. |
 

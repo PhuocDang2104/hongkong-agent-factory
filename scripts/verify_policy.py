@@ -9,7 +9,7 @@ if sys.argv[1] == "gateway":
     assert set(services["gateway"]["networks"]) == {"model", "provider"}
     assert cfg["networks"]["model"]["internal"]
     assert services["gateway"]["environment"]["AI_APPROVED"] == "false"
-    assert services["worker"]["environment"]["MODEL_BACKEND"] == "openai"
+    assert services["worker"]["environment"]["MODEL_BACKEND"] == "qwen"
     assert "model" in services["worker"]["networks"]
     assert "model" not in services["api"]["networks"]
     assert all("provider" not in s["networks"] for n, s in services.items() if n != "gateway")
@@ -22,7 +22,7 @@ for name, spec in services.items():
     assert spec.get("read_only") is True and "ALL" in spec["cap_drop"]
     assert all("docker.sock" not in str(v) for v in spec.get("volumes", []))
     if name != "gateway":
-        assert "OPENAI_API_KEY" not in str(spec) and "DEEPSEEK_API_KEY" not in str(spec)
+        assert "QWEN_API_KEY" not in str(spec) and "DEEPSEEK_API_KEY" not in str(spec)
     if not test:
         assert name not in {"seed", "idp", "import"}
         assert all(s not in str(spec) for s in ("qa.inc", "/fixtures", "/clock"))

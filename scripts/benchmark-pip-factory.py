@@ -12,10 +12,10 @@ from factory.entrypoints.recorder import app
 PROMPTS = {
     "pulse": ("en", "Create Supplier Pulse. On manual run fetch synthetic supplier posts through three separate "
               "Apify feeds for X, Facebook and LinkedIn. Merge and remove duplicate posts. On the same set run "
-              "VNPT Summary per post, VNPT Sentiment and source verification in parallel, then rank suppliers "
+              "AI Summary per post, AI Sentiment and source verification in parallel, then rank suppliers "
               "by smoothed sentiment with source links. Display the resulting ranking table directly. No delivery."),
-    "calls": ("en", "Build Call Review on demand. Read my assigned training recordings, transcribe via VNPT "
-              "SmartVoice, remove duplicates and in parallel check evidence, summarize with VNPT, classify "
+    "calls": ("en", "Build Call Review on demand. Read my assigned training recordings, transcribe via AI "
+              "Speech recognition, remove duplicates and in parallel check evidence, summarize with AI, classify "
               "sentiment and score acknowledgement, ownership, deadline and confirmation at 25 points each. "
               "Rank calls with practice suggestions and show the table directly. No additional approval or messages."),
     "recipe": ("vi", "Tạo agent chạy thủ công dùng RSS mẫu của Studio. Tạo một skill tái sử dụng tên Clean Feed "
@@ -28,8 +28,8 @@ PROMPTS = {
                       "The file picker must reject all JPEGs and accept PNG only. This is a hard constraint. "
                       "Ask before relaxing it."),
     "parallel": ("en", "Build a manual workflow: read the sample RSS via Parse and sample Facebook via Extract "
-                 "in separate branches. Combine both streams and deduplicate. Split the same result to VNPT "
-                 "Sentiment and VNPT document summary. Pool these two lists, pause for my human approval, then "
+                 "in separate branches. Combine both streams and deduplicate. Split the same result to AI "
+                 "Sentiment and AI document summary. Pool these two lists, pause for my human approval, then "
                  "display the lines. If I decline, stop. No ranking, publishing or emails."),
 }
 usage = []

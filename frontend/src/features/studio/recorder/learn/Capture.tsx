@@ -255,8 +255,8 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
     </div>}
     <div className="lr-consent">
       <label><input type="checkbox" checked={consent} disabled={busy} onChange={e=>allow(e.target.checked)}/>
-        <span>{t('Đây là dữ liệu giả lập. Cho phép gửi cho OpenAI.',
-          'This is synthetic data. Allow sharing with OpenAI.')}
+        <span>{t('Đây là dữ liệu giả lập. Cho phép gửi cho nhà cung cấp AI.',
+          'This is synthetic data. Allow sharing with the configured AI provider.')}
         <small>{[url?included.length+t(' khung hình',' frames'):'',
           liveDraft?t('Kèm nháp','Includes draft'):'',
           hasLog?actions!.steps.length+t(' thao tác',' steps'):'',

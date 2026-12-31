@@ -28,11 +28,11 @@ function sign(m: Kit, text: string, x: number, y: number, z: number, w: number, 
     ctx.fillStyle = color
     ctx.fillRect(0, 0, 512, 288)
     ctx.scale(1, w / (h * 512/288))
-    if (text === 'VNPT') {
+    if (text === 'ATOMS') {
       drawWordmark(ctx,256,256*h/w,Math.min(455,512*h/w*3.68))
       return
     }
-    if (text.startsWith('VNPT   /   ')) {
+    if (text.startsWith('ATOMS   /   ')) {
       drawWordmark(ctx, 104, 256 * h / w, 173, '#ffffff')
       ctx.fillStyle = 'white'
       ctx.font = 'bold 33px Inter Variable, sans-serif'
@@ -98,8 +98,8 @@ function warehouse(m: Kit) {
     m.box(0,5.98,3.94,36,1.97,.35,blue)
     m.box(0,4.98,4.09,36,.103,.17,frame)
     for(let i=-17;i<=17;i++) m.box(i,5.97,4.116,.022,1.91,.023,0x1745be)
-    sign(m,'VNPT   /   ASSEMBLY',-10,6.01,4.15,10.1,1.4)
-    sign(m,'VNPT   /   DISPATCH',4.7,6.01,4.15,12.5,1.52)
+    sign(m,'ATOMS   /   ASSEMBLY',-10,6.01,4.15,10.1,1.4)
+    sign(m,'ATOMS   /   DISPATCH',4.7,6.01,4.15,12.5,1.52)
     for(const [x,w] of [[-16.6,2.8],[6.6,22.8]]) {
       m.add('stone',x,2.48,3.82,w,4.96,.3,concrete)
       for(let i=.36;i<w;i+=.73) m.box(x+i-w/2,2.45,4,.047,4.89,.085,steel)
@@ -140,7 +140,7 @@ function assembly(library: Library, scene: T.Scene) {
     m.box(0,3.75,-4.1,15,.24,2.59,frame)
     for(let x=-7;x<=7;x++) m.post(x,4.34,-2.87,.06,1.12,amber)
     for(const y of [4.31,4.9]) m.box(0,y,-2.87,14,.064,.073,amber)
-    sign(m,'VNPT',-1.08,3.04,-4.97,3.42,.82,'#f0faff')
+    sign(m,'ATOMS',-1.08,3.04,-4.97,3.42,.82,'#f0faff')
     for(const s of [-1,1]) {
       for(const z of [-3.6,3.4,9.5]){
         m.box(s*6.46,3.42,z,.38,6.85,.36,frame)
@@ -193,7 +193,7 @@ function assembly(library: Library, scene: T.Scene) {
   crane.soft(0,-1.09,0,.71,.21,.32,amber)
   for(const s of [-1,1]) crane.box(.27*s,-1.32,0,.108,.35,.26,frame)
   const grip = crane.build('Assembly gantry')
-  scene.add(taskLight,grip,m.build('VNPT manufacturing plant'))
+  scene.add(taskLight,grip,m.build('ATOMS manufacturing plant'))
   return grip
 }
 
@@ -257,7 +257,7 @@ function office(library: Library, scene: T.Scene) {
     })
   })
   m.soft(0, 2.06, -.72, 3.82, 1.2, .33, 0x103e65)
-  sign(m, 'VNPT', 0, 2.06, -.49, 3.64, 1.03, '#f0faff')
+  sign(m, 'ATOMS', 0, 2.06, -.49, 3.64, 1.03, '#f0faff')
   m.at(-3.85, 0, .69, .65, () => {
     m.box(0, 2.08, -.22, 3.38, 2.02, .36, 0xe5edf1)
     board(m, 0, 0, 0, 3.28)

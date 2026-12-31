@@ -1,4 +1,5 @@
 # Sourced by scripts/vnpt-gcp after identity, path and GitHub checks.
+source "$root/scripts/model-secrets"
 export STAGE="$root/deploy/sovereign" STAGE_API="atoms-stage-api:$rev" STAGE_WEB="atoms-stage-web:$rev"
 mkdir -p "$STAGE/secrets" "$STAGE/run"
 chmod 700 "$STAGE" "$STAGE/secrets"
@@ -23,10 +24,10 @@ prepare_stage() {
     printf '{"identities":[{"name":"atoms","credentials":[{"accessKey":"atoms","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$(cat "$sec/objects")" > "$sec/iam"
   fi
   if ! test -e "$sec/openai"; then
-    if test -n "${OPENAI_API_KEY_FILE:-}"; then
-      install -m 444 "$OPENAI_API_KEY_FILE" "$sec/openai"
+    if test -n "${ATOMS_COMPAT_KEY_FILE:-}"; then
+      install -m 444 "$ATOMS_COMPAT_KEY_FILE" "$sec/openai"
     else
-      printf '%s' "${OPENAI_API_KEY:-}" > "$sec/openai"
+      printf '%s' "${ATOMS_COMPAT_KEY:-}" > "$sec/openai"
     fi
   fi
   chmod 444 "$sec"/{admin,reader,atoms_app,atoms_index,atoms_scheduler,atoms_delivery,objects,neo4j,db,index,scheduler,delivery,auth,iam,openai}
@@ -50,11 +51,11 @@ case "$1" in
       'http://localhost/api/v1/knowledge?q=MS-01&mode=graphrag' |
       python3 -c 'import json,sys; assert any(r["record_key"]=="MS-01" for r in json.load(sys.stdin)["results"])'
     stage exec -T api python - <<'PY'
-from factory.sovereign.model_config import MODEL
 import httpx
 with httpx.Client(transport=httpx.HTTPTransport(retries=4), trust_env=False) as client:
     status = client.get("http://gateway:8000/status").raise_for_status().json()
-    assert status["model"] == MODEL, status
+    assert status["model"] in {"gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}, status
+    assert status["model"] == status["routes"]["architecture"]
     print(status)
 PY
     echo "$rev" > "$STAGE/acb-api"
@@ -80,7 +81,7 @@ PY
     python3 -c 'import json,sys; print(json.load(sys.stdin)["summary"]["all"])' < "$out/ablation.json"
     ;;
   sovereign-test)
-    stage run --rm -T api sh -ec 'ruff check src tests; pytest -v --tb=short -p no:cacheprovider tests/contract/test_vnpt.py tests/sovereign'
+    stage run --rm -T api sh -ec 'ruff check src tests; pytest -v --tb=short -p no:cacheprovider tests/contract/test_ai_tools.py tests/sovereign'
     ;;
   sovereign-web)
     build frontend -t "$STAGE_WEB" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true --build-arg VITE_ATOMS_UPGRADE=true
@@ -99,11 +100,11 @@ PY
     # Read only the named variable without sourcing or copying another product's environment.
     python3 - <<'PY'
 import os, pathlib, re, tempfile
-source = pathlib.Path(os.environ["OPENAI_ENV_FILE"])
+source = pathlib.Path(os.environ["ATOMS_COMPAT_ENV_FILE"])
 if source.is_symlink() or not source.is_file() or source.stat().st_uid != os.getuid():
     raise SystemExit("Choose an owned regular backend secret file.")
 keys = [line.split("=",1)[1].strip().strip(chr(34)+chr(39))
-        for line in source.read_text().splitlines() if re.match(r"^(export\s+)?OPENAI_API_KEY=", line)]
+        for line in source.read_text().splitlines() if re.match(r"^(export\s+)?ATOMS_COMPAT_KEY=", line)]
 if len(keys) != 1 or not re.fullmatch(r"sk-[A-Za-z0-9_-]{24,}", keys[0]):
     raise SystemExit("Backend key unavailable")
 target = pathlib.Path(os.environ["STAGE"])/"secrets"/"openai"
@@ -165,10 +166,13 @@ PY
     test "$(docker inspect -f '{{.Config.Image}}' "$web_id")" = "$STAGE_WEB"
     mkdir -p "$out/stage"
     live=0
-    if [[ "$1" = sovereign-live ]]; then test -s "$STAGE/secrets/openai"; live=1; fi
+    if [[ "$1" = sovereign-live ]]; then
+      [[ -s "$STAGE/secrets/qwen" || -s "$STAGE/secrets/deepseek" || -s "$STAGE/secrets/openai" ]] || exit 1
+      live=1
+    fi
     docker run --rm --network "container:$web_id" --user "$(id -u):$(id -g)" \
       --cpus=3 --memory=4g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
-      -e STAGE_SUITE="$1" -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_UPGRADE=1 -e ATOMS_LIVE="$live" \
+      -e STAGE_SUITE="$1" -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e ATOMS_MESA=1 -e ATOMS_PRIVATE=1 -e ATOMS_UPGRADE=1 -e ATOMS_LIVE="$live" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out/stage:/evidence" atomix-qa:1.57 sh -ec '
         export DISPLAY=:44

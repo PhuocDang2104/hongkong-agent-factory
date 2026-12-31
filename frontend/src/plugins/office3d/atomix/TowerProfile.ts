@@ -1,25 +1,19 @@
-import logo from '@/features/studio/vnpt.svg?raw'
-
 export * from './TowerDimensions'
 
-// Use the same outlines as the UI, without waiting for an image or a system font.
-let paths: { orbit: Path2D; letters: Path2D } | undefined
-function artwork() {
-  if (!paths) {
-    const svg = new DOMParser().parseFromString(logo, 'image/svg+xml')
-    const outline = (id: string) => new Path2D(svg.getElementById(id)!.getAttribute('d')!)
-    paths = { orbit: outline('orbit'), letters: outline('letters') }
-  }
-  return paths
-}
-
-export function drawMark(g: CanvasRenderingContext2D, x: number, y: number, size: number, color = '#1465b2') {
+export function drawMark(g: CanvasRenderingContext2D, x: number, y: number, size: number, color = '#2456fa') {
   g.save()
   g.translate(x, y)
-  g.scale(size / 1860, size / 1860)
-  g.translate(-960, -930)
-  g.fillStyle = color
-  g.fill(artwork().orbit, 'evenodd')
+  g.scale(size / 44, size / 44)
+  g.lineWidth = 2.5
+  g.strokeStyle = g.fillStyle = color
+  for (const angle of [-Math.PI / 4, Math.PI / 4]) {
+    g.beginPath()
+    g.ellipse(0, 0, 21.4, 7.7, angle, 0, 2 * Math.PI)
+    g.stroke()
+  }
+  g.beginPath()
+  g.arc(0, 0, 3.2, 0, 2 * Math.PI)
+  g.fill()
   g.restore()
 }
 
@@ -29,10 +23,11 @@ export function drawWordmark(g: CanvasRenderingContext2D, x: number, y: number, 
   drawMark(g, left + width * .117, y, width * .247, color)
   g.save()
   g.translate(left + width * .27, y)
-  const scale = width * .73 / 1910
-  g.scale(scale, scale)
-  g.translate(0, -2359.5)
   g.fillStyle = color
-  g.fill(artwork().letters, 'evenodd')
+  g.textBaseline = 'middle'
+  g.font = 'bold 210px Arial, sans-serif'
+  const scale = width * .73 / g.measureText('ATOMS').width
+  g.scale(scale, scale)
+  g.fillText('ATOMS', 0, 0)
   g.restore()
 }

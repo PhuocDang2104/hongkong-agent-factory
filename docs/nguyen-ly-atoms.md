@@ -68,7 +68,7 @@ Trong Skills/Tools, mỗi thẻ cho biết chức năng, đầu vào và đầu 
 
 Khi nhận một bộ kỹ năng, ATOMS tạo workflow mặc định và chèn các bước theo chức năng của chúng. **Đường nối trên Canvas quyết định dữ liệu đi đâu.** Chẳng hạn, Ingest đưa văn bản vào luồng, Reply và Notify có thể nhận cùng kết quả để tạo hai bản nháp song song. Các nhánh phải dẫn tới một nút đầu ra chung. Canvas kiểm tra chu trình, kết nối và giới hạn 32 nút, 64 cạnh.
 
-Khi muốn biến thể riêng, mở [chi tiết OCR](images/atoms-skill-detail.png), nhập `Limit to 1` trong **Edit with Query** rồi chọn **Create a copy**. Bản sao dùng cách đọc gốc rồi giữ dòng đầu tiên. Quy tắc này tác động lên **kết quả văn bản**. Nó không huấn luyện lại mô hình OCR. Các bộ và workflow đã lưu giữ cấu hình trước đó.
+Khi muốn biến thể riêng, mở chi tiết OCR, nhập `Limit to 1` trong **Edit with Query** rồi chọn **Create a copy**. Bản sao dùng cách đọc gốc rồi giữ dòng đầu tiên. Quy tắc này tác động lên **kết quả văn bản**. Nó không huấn luyện lại mô hình OCR. Các bộ và workflow đã lưu giữ cấu hình trước đó.
 
 ## 4. Thử từ đầu đến cuối với hồ sơ TF-1041
 
@@ -105,14 +105,14 @@ Việc đọc được dòng “Chờ bổ sung” chỉ cho biết tài liệu 
 
 | Nhu cầu | Có thể thử trên web | Hướng phát triển cho ngân hàng |
 | --- | --- | --- |
-| Xử lý chứng từ | SmartReader đọc văn bản mẫu, bóc tách và tóm tắt | Gắn nguồn chứng từ được phép, dẫn chiếu bằng chứng và yêu cầu người kiểm soát duyệt |
-| Hỗ trợ tổng đài | SmartVoice xử lý hội thoại mẫu, tạo tóm tắt và kịch bản đọc | Gắn STT/TTS trong môi trường được ngân hàng phê duyệt |
-| Theo dõi phản hồi | vnSocial phân loại cảm xúc mẫu, SmartBot tạo bản nháp thông báo | Quản lý quyền kết nối kênh và duyệt nội dung gửi |
+| Xử lý chứng từ | Document AI đọc văn bản mẫu, bóc tách và tóm tắt | Gắn nguồn chứng từ được phép, dẫn chiếu bằng chứng và yêu cầu người kiểm soát duyệt |
+| Hỗ trợ tổng đài | Speech xử lý hội thoại mẫu, tạo tóm tắt và kịch bản đọc | Gắn STT/TTS trong môi trường được ngân hàng phê duyệt |
+| Theo dõi phản hồi | vnSocial phân loại cảm xúc mẫu, Messaging tạo bản nháp thông báo | Quản lý quyền kết nối kênh và duyệt nội dung gửi |
 | Quản lý tài sản phần mềm | Lưu phiên, bản sao skill, bộ kỹ năng và lịch sử tại trình duyệt | Kho dùng chung theo đơn vị, quyền theo vai trò, duyệt phiên bản, theo dõi và khôi phục |
 
-**Trợ lý cá nhân** có lịch sử riêng và hỗ trợ tìm hiểu sản phẩm. **Query** tạo hoặc sửa công cụ. **Trợ lý workflow** sửa đồ thị đang mở. SmartBot chỉ phân loại ý định cho trợ lý cá nhân khi gateway được cấu hình và người dùng đồng ý. Các nút SmartBot trong workflow mô phỏng nhận tin, trả lời và thông báo.
+**Trợ lý cá nhân** có lịch sử riêng và hỗ trợ tìm hiểu sản phẩm. **Query** tạo hoặc sửa công cụ. **Trợ lý workflow** sửa đồ thị đang mở. Messaging chỉ phân loại ý định cho trợ lý cá nhân khi gateway được cấu hình và người dùng đồng ý. Các nút Messaging trong workflow mô phỏng nhận tin, trả lời và thông báo.
 
-Mục tiêu triển khai là để ngân hàng kiểm soát dữ liệu, hạ tầng, lựa chọn mô hình và phần mềm trong VPC riêng hoặc tại chỗ. Bản demo có 11 module VNPT chạy với dữ liệu mẫu. Gateway đang tắt. Console Trade Finance là ứng dụng riêng. Electron và quản trị tập trung là hướng phát triển.
+Mục tiêu triển khai là để ngân hàng kiểm soát dữ liệu, hạ tầng, lựa chọn mô hình và phần mềm trong VPC riêng hoặc tại chỗ. Bản demo có 11 module AI chạy với dữ liệu mẫu. Gateway đang tắt. Console Trade Finance là ứng dụng riêng. Electron và quản trị tập trung là hướng phát triển.
 
 ## Đối chiếu với mã nguồn
 
@@ -120,5 +120,5 @@ Mục tiêu triển khai là để ngân hàng kiểm soát dữ liệu, hạ t�
 | --- | --- |
 | Query dựng và kiểm tra phiên bản ra sao? | [useWorkshop.ts](../frontend/src/features/studio/useWorkshop.ts) · [factory.ts](../frontend/src/features/studio/factory.ts) · [composer.ts](../frontend/src/features/studio/composer.ts) |
 | Skill được lưu, sao chép và ghép vào workflow thế nào? | [skillCatalog.ts](../frontend/src/features/studio/skillCatalog.ts) · [recipes.ts](../frontend/src/features/studio/recipes.ts) · [pipeline.ts](../frontend/src/features/studio/pipeline.ts) |
-| Dữ liệu VNPT mẫu và kết quả mong đợi ở đâu? | [vnptSkills.ts](../frontend/src/features/studio/vnptSkills.ts) · [atoms.test.ts](../frontend/tests/atoms.test.ts) |
+| Dữ liệu AI mẫu và kết quả mong đợi ở đâu? | [aiSkills.ts](../frontend/src/features/studio/aiSkills.ts) · [atoms.test.ts](../frontend/tests/atoms.test.ts) |
 | Bàn chạy và chuyển kết quả thế nào? | [operations.ts](../frontend/src/features/studio/operations.ts) · [useOperations.ts](../frontend/src/features/studio/useOperations.ts) · [Hợp đồng giao diện](../contracts/atomix.md) |

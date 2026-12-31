@@ -39,11 +39,14 @@ services:
     cpus: 1
     pids_limit: 100
     environment:
-      OPENAI_API_KEY_FILE: /run/secrets/pa_model
+      ATOMS_COMPAT_KEY_FILE: /run/secrets/pa_model
+      QWEN_API_KEY_FILE: /run/secrets/qwen
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
+      QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
       ATOMS_AGENT_DB: /var/lib/pa-agents/library.sqlite
     volumes:
       - pa_agents:/var/lib/pa-agents
-    secrets: [pa_model]
+    secrets: [pa_model, qwen, deepseek, qwen_workspace]
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthy', timeout=3)"]
       interval: 4s
@@ -55,4 +58,7 @@ networks:
   recorder_out: {}
   pa_catalog: {internal: true}
 secrets:
+  qwen: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen"}
+  deepseek: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/deepseek"}
+  qwen_workspace: {file: "/srv/vnpt-agent-factory/deploy/sovereign/secrets/qwen_workspace"}
   pa_model: {file: /srv/vnpt-agent-factory/deploy/sovereign/secrets/openai}

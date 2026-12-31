@@ -11,10 +11,10 @@ Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6
 | Agent | Xử lý | Kết quả cần kiểm tra |
 | --- | --- | --- |
 | **Supplier Status Tracker** | Đối chiếu hợp đồng SAP Ariba, đánh giá rủi ro, danh sách nhà cung cấp và luồng trao đổi trong Mail inbox. Tổng hợp bảng có link nguồn. | Giữ bản nháp và các bước duyệt. Run mở lại bước đang chờ hoặc tạo bản xem thử nếu chưa có lượt chạy. Người dùng kiểm bảng và từng thư nhắc. |
-| **Tender Radar** | Apify đọc bảng mời thầu ATOMS. Sắp xếp theo hạn, loại trùng mã, qua VNPT Extract, lọc gói còn mở trong 7 ngày và qua VNPT Summary. | 9 dòng nguồn, 8 mã riêng, 4 gói đủ điều kiện. NET-108, OPS-212, IT-104 và SEC-418 theo thứ tự hạn. Loại gói đóng, hủy và quá 7 ngày. |
-| **Call Review** | VNPT SmartVoice cung cấp transcript mẫu. Khử trùng, phân tích cảm xúc, lọc sự cố, tóm tắt theo mã và người phụ trách. | Từ 7 dòng xuống 6 dòng riêng, còn 3 việc. SR-118 thuộc Infrastructure, SR-120 thuộc Field service, SR-122 thuộc IT support. |
+| **Tender Radar** | Apify đọc bảng mời thầu ATOMS. Sắp xếp theo hạn, loại trùng mã, qua AI Extract, lọc gói còn mở trong 7 ngày và qua AI Summary. | 9 dòng nguồn, 8 mã riêng, 4 gói đủ điều kiện. NET-108, OPS-212, IT-104 và SEC-418 theo thứ tự hạn. Loại gói đóng, hủy và quá 7 ngày. |
+| **Call Review** | AI Speech cung cấp transcript mẫu. Khử trùng, phân tích cảm xúc, lọc sự cố, tóm tắt theo mã và người phụ trách. | Từ 7 dòng xuống 6 dòng riêng, còn 3 việc. SR-118 thuộc Infrastructure, SR-120 thuộc Field service, SR-122 thuộc IT support. |
 
-Apify gọi dịch vụ thật trên trang công khai có dữ liệu tổng hợp. Các skill VNPT dùng chức năng mô phỏng sẵn có trong Studio. Không gửi dữ liệu ngân hàng, email hay audio thật. Xem [giới hạn và cách nhận diện nguồn](runbooks/gcp.md#nguồn-mời-thầu-apify). Khi API ngoài gián đoạn, nhãn **Sample board** phân biệt dữ liệu dự phòng với **Apify · live** và **Apify · cached**.
+Apify gọi dịch vụ thật trên trang công khai có dữ liệu tổng hợp. Các skill AI dùng chức năng mô phỏng sẵn có trong Studio. Không gửi dữ liệu ngân hàng, email hay audio thật. Xem [giới hạn và cách nhận diện nguồn](runbooks/gcp.md#nguồn-mời-thầu-apify). Khi API ngoài gián đoạn, nhãn **Sample board** phân biệt dữ liệu dự phòng với **Apify · live** và **Apify · cached**.
 
 Giới hạn ba agent chỉ áp dụng cho danh sách ban đầu của tài khoản Procurement dùng chung. Các dự án mới do người dùng tạo vẫn được lưu. Thao tác dọn được thực hiện một lần sau khi sao lưu và so khớp phiên bản, giữ nguyên Supplier Status Tracker cùng trạng thái chờ duyệt. Không có lệnh tự xóa khi đăng nhập hoặc triển khai.
 
@@ -54,12 +54,12 @@ Pip dùng **42.260 token** trong 13 lượt gọi, chiếm gần 68%. Factory d�
 | Bảng công việc theo trạng thái | Ticket Board | 3.203 | 1.587 | 4.790 | 4.117 |
 | Biên lai JPEG hoặc text, tách số tiền và ngày | Receipt Review | 3.240 | 1.702 | 4.942 | 5.527 |
 | Apify đọc gói sắp hết hạn | Tender Watch | 3.215 | 1.630 | 4.845 | 4.663 |
-| SmartVoice, khử trùng và phân loại cảm xúc | Cảm xúc thoại | 3.288 | 1.756 | 5.044 | 6.479 |
+| Speech, khử trùng và phân loại cảm xúc | Cảm xúc thoại | 3.288 | 1.756 | 5.044 | 6.479 |
 | Lập bảng trả kho từ CSV | Returned Stock | 3.220 | 1.642 | 4.862 | 4.744 |
 | RSS, loại trùng, tìm Energy, tối đa 3 tin | Energy Digest | 6.529 | 1.640 | 8.169 | 6.429 |
 | Bàn giao ca, tìm kiếm và xuất CSV | Sổ bàn giao | 3.260 | 1.686 | 4.946 | 5.089 |
 | Kiểm tra đầu vào và duyệt riêng bảng hóa đơn | Invoice Review | 3.232 | 1.649 | 4.881 | 5.210 |
-| SmartVoice và tóm tắt hội thoại | Biên bản thoại | 3.294 | 1.728 | 5.022 | 5.918 |
+| Speech và tóm tắt hội thoại | Biên bản thoại | 3.294 | 1.728 | 5.022 | 5.918 |
 
 ### Điều đã sửa qua các lượt thử
 

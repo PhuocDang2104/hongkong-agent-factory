@@ -1,5 +1,5 @@
 export type Runtime = {
-  model: 'rules' | 'openai'
+  model: 'rules' | 'qwen' | 'deepseek'
   three_enabled: boolean
   qa: boolean
   voice: boolean

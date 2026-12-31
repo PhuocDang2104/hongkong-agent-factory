@@ -3,7 +3,7 @@ set -euo pipefail
 root=/srv/ai-factory
 test "$(hostname)" = vm-vnpt-web
 test "$(stat -c %u:%a "$root/trust")" = 0:400
-test "$(cat "$root/trust")" = "ai-factory vnpt-vn isolated-test $(sha256sum /etc/machine-id |cut -d' ' -f1)"
+test "$(cat "$root/trust")" = "ai-factory hk isolated-test $(sha256sum /etc/machine-id |cut -d' ' -f1)"
 rev=${PWD##*/}
 [[ "$rev" =~ ^[0-9a-f]{40}$ && "$PWD" == "$root/releases/$rev" ]]
 qa=$root/qa

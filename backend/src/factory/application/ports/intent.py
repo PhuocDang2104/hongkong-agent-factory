@@ -1,7 +1,7 @@
 from typing import Literal, Protocol
 
 Intent = Literal[
-    "archive", "vnpt", "skills", "summary", "checklist", "email", "plan", "office", "builder", "reminder"
+    "archive", "ai", "skills", "summary", "checklist", "email", "plan", "office", "builder", "reminder"
 ]
 
 

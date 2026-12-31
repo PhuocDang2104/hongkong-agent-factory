@@ -18,7 +18,7 @@ Với hai vị trí mới, chọn **Tạo agent** để thử bài nâng cao. G�
 
 [ACB mô tả công việc quản lý kết quả hoạt động ATM](https://www.acbjobs.com.vn/job/ho-nhan-vienchuyen-vien-quan-ly-so-lieu-hoat-dong-atm-24656) với các nhiệm vụ kiểm tra số liệu, xem xét chênh lệch tiền và đối chiếu nhật ký. Đây là nhóm việc có thể so từng đồng giữa nhiều nguồn. [Mô tả vị trí giám sát tuân thủ của ACB](https://www.acbjobs.com.vn/job/ho-chuyen-vien-giam-sat-tuan-thu-56081) đề cập đến tổng hợp phát hiện, giám sát tiến độ khắc phục và cảnh báo. Nhóm này cần truy ngược từ kết luận đến người xử lý, thời hạn và bằng chứng.
 
-Kịch bản chốt ngày 22/12/2026. Nhân sự, hồ sơ, chốt kiểm soát và thời hạn đều do ATOMS tạo. Mốc hai ngày dùng để ưu tiên xử lý nội bộ trong bài tập. [ACB công bố thời gian trả lời khiếu nại theo loại giao dịch](https://acb.com.vn/cau-hoi-thuong-gap/cau-hoi-khac). Không dùng mốc diễn tập để hẹn khách hàng. VNPT Cloud là hạ tầng trong tình huống. Phiên bản trình diễn đang chạy trên Google Cloud.
+Kịch bản chốt ngày 22/12/2026. Nhân sự, hồ sơ, chốt kiểm soát và thời hạn đều do ATOMS tạo. Mốc hai ngày dùng để ưu tiên xử lý nội bộ trong bài tập. [ACB công bố thời gian trả lời khiếu nại theo loại giao dịch](https://acb.com.vn/cau-hoi-thuong-gap/cau-hoi-khac). Không dùng mốc diễn tập để hẹn khách hàng. private cloud là hạ tầng trong tình huống. Phiên bản trình diễn đang chạy trên Google Cloud.
 
 ## 14 tác vụ đã thử
 

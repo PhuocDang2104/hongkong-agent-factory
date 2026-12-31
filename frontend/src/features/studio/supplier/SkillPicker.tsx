@@ -23,7 +23,7 @@ export function SkillPicker({config,close,select,blocked}:{
     [t('Khôi phục bước','Restore steps'),config.removed??[]],
     [t('Kiểm soát','Approval'),['hitl']],
     [t('Xử lý dữ liệu','Processing'),[...processors]],
-    ['VNPT AI',['extract','summary']],
+    ['AI tools',['extract','summary']],
     [t('Email','Email'),(['mail','gmail'] as const).filter(k=>!config.removed?.includes(k))],
   ]
   const description = (id:Choice)=>id==='hitl'
@@ -50,7 +50,7 @@ export function SkillPicker({config,close,select,blocked}:{
               e.dataTransfer.effectAllowed='copy'
             }}>
             <span>{id==='hitl'?<UserRoundCheck/>:<SymbolIcon id={id}/>}
-              {id!=='hitl'&&blocks[id].skill&&<img src="/vnpt-ai.svg#symbol" alt=""/>}
+              {id!=='hitl'&&blocks[id].skill&&<img src="/ai-tools.svg#symbol" alt=""/>}
             </span>
             <b>{title(id)}</b>
             {id==='hitl'?<Plus/>:active?<Check/>:<GripVertical/>}

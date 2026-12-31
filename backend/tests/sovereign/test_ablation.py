@@ -37,7 +37,7 @@ COPIES = "A-41@1 C-09@1"
 WAIT = "CW-024@2 RA-024@5 S-24@1 TH-024@1"
 CHANGED = "CW-024@2 RA-024@6 S-24@1 TH-024@1"
 CONTACT = "WAIT-024@5 TEAM-RISK@1 WORKDAYS@1 TH-024@1"
-OCR = "smartreader.ocr@1"
+OCR = "document.ocr@1"
 CHECK = "checklist.compare@1"
 DIGEST = "digest.template@1"
 RISK = "risk.read@2"
@@ -140,7 +140,7 @@ def location(ref):
     host = {"A-41": "hospital", "B-18": "university", "C-09": "news"}.get(key)
     if host:
         return f"https://{host}.example/article/{key}"
-    source = {"CW": "ariba", "RA": "risk", "S": "supplier", "TH": "mail", "TF": "smartreader",
+    source = {"CW": "ariba", "RA": "risk", "S": "supplier", "TH": "mail", "TF": "ocr",
               "TEAM": "directory", "WAIT": "handoff", "WORKDAYS": "calendar"}[key.split("-")[0]]
     return f"fixture://{source}/{key}/{version}"
 

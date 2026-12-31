@@ -10,7 +10,7 @@ test.beforeEach(async ({page}) => {
 const studioModel = /\/district\/(?:[0-9a-f]{20}\/)?studio\.glb$/
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
-const tryPage = process.env.VNPT_PA_GUEST === '1' ? '/?view=pa&lang=vi' : '/login?lang=vi'
+const tryPage = process.env.ATOMS_PA_GUEST === '1' ? '/?view=pa&lang=vi' : '/login?lang=vi'
 
 async function expectTourFonts(page: Page) {
   const wordmark = page.locator('.wordmark h1:not([aria-hidden])')
@@ -263,7 +263,7 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(titles).toHaveText(englishTitles)
   await expect(section).toContainText('ATOMS is an AI agent factory')
   await expect(section).toContainText('Your bank controls its data')
-  await expect(section.locator('.event-credit')).toContainText('Built for the VNPT AI Hackathon 2026')
+  await expect(section.locator('.event-credit')).toContainText('ATOMS in Hong Kong · No-Code Agent Studio')
   await expect(section.locator('.event-logos:visible img')).toHaveCount(9)
   await expect(section.locator('.event-track')).toHaveCSS('animation-name', 'none')
   const backToTop = page.locator('#footer').getByRole('button', { name: 'ATOMS', exact: true })
@@ -422,7 +422,7 @@ test('Private ATOMS shows all four pillars immediately after the office hero on 
   }
 })
 
-test('VNPT skills can be saved, used in Query and routed from Zalo to a preview', async ({ page }) => {
+test('AI skills can be saved, used in Query and routed from Zalo to a preview', async ({ page }) => {
   const sends: string[] = []
   page.on('request', req => { if (req.method() === 'POST') sends.push(req.url()) })
   const click = (name: string) => button(page, name).click()
@@ -432,20 +432,20 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect.poll(() => logos.evaluateAll(images =>
     images.every(img => img instanceof HTMLImageElement && img.naturalWidth > 0 && new URL(img.src).origin === location.origin),
   )).toBe(true)
-  await button(page, 'VNPT').press('Enter')
+  await button(page, 'AI tools').press('Enter')
   await expect(page.locator('.choose-tool')).toHaveCount(12)
-  await expect(page.locator('.skill-browser h3 img')).toHaveAttribute('src', '/vnpt-ai.svg#symbol')
-  await expect(page.locator('.choose-tool .tool-glyph .vnpt-glyph > svg')).toHaveCount(12)
-  await expect(page.locator('.choose-tool .vnpt-glyph > img[src="/vnpt-ai.svg#symbol"]')).toHaveCount(12)
+  await expect(page.locator('.skill-browser h3 img')).toHaveAttribute('src', '/ai-tools.svg#symbol')
+  await expect(page.locator('.choose-tool .tool-glyph .ai-glyph > svg')).toHaveCount(12)
+  await expect(page.locator('.choose-tool .ai-glyph > img[src="/ai-tools.svg#symbol"]')).toHaveCount(12)
   await expect(page.locator('.choose-tool .tile-head small')).toHaveCount(0)
   await expect(page.locator('.skill-browser')).not.toContainText('Local previews use sample data')
   await button(page, 'Tiếng Việt').press('Enter')
-  await expect(button(page, 'SmartBot · Nhận tin')).toContainText('Thử xử lý tin nhắn')
+  await expect(button(page, 'Messaging · Nhận tin')).toContainText('Thử xử lý tin nhắn')
   await expect(page.locator('.skill-browser')).not.toContainText('Mô phỏng trên trình duyệt với dữ liệu mẫu')
   await button(page, 'English').press('Enter')
-  await shot(page, 'vnpt-skill-library')
+  await shot(page, 'ai-skill-library')
   const dialog = page.getByRole('dialog')
-  await click('SmartBOT RAG')
+  await click('Knowledge Q&A')
   const preview = dialog.locator('.rag-preview')
   await preview.getByRole('button', { name: 'Preview' }).click()
   await expect(preview.locator('output')).toContainText('[TF-1041 · INV-72]')
@@ -454,21 +454,21 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await preview.getByRole('button', { name: 'Preview' }).click()
   await expect(preview.locator('output')).toContainText('Insufficient evidence')
   await click('Close dialog')
-  await click('SmartBot · Ingest')
-  await expect(dialog.getByRole('img', { name: 'VNPT AI' })).toBeVisible()
+  await click('Messaging · Ingest')
+  await expect(dialog.getByRole('img', { name: 'AI tools' })).toBeVisible()
   await expect(dialog.locator('.skill-explainer')).toContainText('sample message')
   await dialog.getByRole('button', { name: 'Add to skill set' }).click()
-  await dialog.getByRole('button', { name: 'SmartBot · Reply' }).click()
+  await dialog.getByRole('button', { name: 'Messaging · Reply' }).click()
   await page.getByLabel('Set name').fill('Zalo inbox')
   await click('Save set')
   await page.reload()
   await click('Zalo inbox')
   await click('Use in Query')
-  await expect(page.locator('.query-plan')).toContainText('SmartBot · Reply')
+  await expect(page.locator('.query-plan')).toContainText('Messaging · Reply')
   await click('Choose skills')
-  await page.getByLabel('Find a skill').fill('vnpt')
+  await page.getByLabel('Find a skill').fill('ai')
   await expect(page.locator('.skill-shelf .skill-choice')).toHaveCount(12)
-  await expect(page.locator('.skill-shelf .skill-choice .vnpt-glyph > img')).toHaveCount(12)
+  await expect(page.locator('.skill-shelf .skill-choice .ai-glyph > img')).toHaveCount(12)
   await expect(button(page, 'Import audio or document')).toBeVisible()
   await shot(page, 'atoms-query-skills')
   await click('Message')
@@ -478,7 +478,7 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
   await expect(page.locator('.side-tabs .agent-settings')).toBeEnabled({ timeout: 35000 })
   await click('Close panel')
   await page.locator('.kind-smartbotReply').click({button:'right'})
-  await page.getByLabel('SmartBot channel').selectOption('Telegram')
+  await page.getByLabel('Messaging channel').selectOption('Telegram')
   await page.getByLabel('Draft template').fill('Đã nhận tin mẫu. Chuyên viên sẽ phản hồi sau khi kiểm tra.')
   await click('Run')
   await expect(page.locator('.flow-items')).toContainText('[Telegram · Reply · Draft] Đã nhận tin mẫu.')
@@ -491,14 +491,14 @@ test('VNPT skills can be saved, used in Query and routed from Zalo to a preview'
     // Echo the request to verify the test-only chat transport. No real channel action.
     return r.fulfill({json:{reply:r.request().postDataJSON().message,tools:[],memory:null,proposal:null}})
   })
-  await page.locator('.pa-input').fill('Dùng SmartBot cho Zalo thế nào?')
+  await page.locator('.pa-input').fill('Dùng Messaging cho Zalo thế nào?')
   await page.locator('.pa-input').press('Enter')
   if(shared){
-    await expect(page.locator('.sol-answer')).toContainText('Dùng SmartBot cho Zalo thế nào?')
+    await expect(page.locator('.sol-answer')).toContainText('Dùng Messaging cho Zalo thế nào?')
     expect(sends.map(url=>new URL(url).pathname)).toEqual(['/api/pa/learn/chat'])
   }else{
-    await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → VNPT')
-    await expect(page.locator('.pa-turn')).toContainText('SmartBot · Trả lời')
+    await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → AI tools')
+    await expect(page.locator('.pa-turn')).toContainText('Messaging · Trả lời')
     expect(sends).toEqual([])
   }
 })
@@ -508,24 +508,24 @@ test('private deployment disables external links, voice and upload routes', asyn
   await page.goto('/?view=canvas')
   await button(page, 'Query skills').click()
   await button(page, 'Import audio or document').click()
-  await expect(page.locator('.vnpt-input')).toBeVisible()
-  await expect(page.locator('.vnpt-meet')).toHaveCount(0)
+  await expect(page.locator('.ai-input')).toBeVisible()
+  await expect(page.locator('.ai-meet')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await button(page, 'Message').click()
   await button(page, 'Chat Live').click()
   await expect(button(page, 'Start microphone')).toBeDisabled()
   await expect(page.locator('.live-intro')).toContainText('Private workspace')
   for (const area of ['intent', 'ocr', 'stt'])
-    expect((await request.post('/api/vnpt/' + area, { data: {} })).status()).toBe(404)
+    expect((await request.post('/api/ai/' + area, { data: {} })).status()).toBe(404)
 })
 
 test('only a consenting personal assistant uses the private intent contract', async ({ page }) => {
   test.skip(!privateBuild, 'Requires the private build')
   const calls: unknown[] = []
-  await page.route('**/api/vnpt/capabilities', r => r.fulfill({ json: { smartbot: true } }))
-  await page.route('**/api/vnpt/intent', r => {
+  await page.route('**/api/ai/capabilities', r => r.fulfill({ json: { intent: true } }))
+  await page.route('**/api/ai/intent', r => {
     calls.push(r.request().postDataJSON())
-    return r.fulfill({ json: calls.length === 1 ? { intent: 'archive' } : { intent: 'vnpt', reply: 'INVALID' } })
+    return r.fulfill({ json: calls.length === 1 ? { intent: 'archive' } : { intent: 'ai', reply: 'INVALID' } })
   })
   await page.goto('/?view=canvas')
   await page.getByLabel('Message Query').fill('private build draft')
@@ -536,7 +536,7 @@ test('only a consenting personal assistant uses the private intent contract', as
   }
   await ask('Call me Fox')
   expect(calls).toEqual([])
-  await page.getByRole('checkbox', { name: /SmartBot/ }).check()
+  await page.getByRole('checkbox', { name: /Messaging/ }).check()
   await ask('Where do I go?')
   await expect(page.locator('.pa-turn').last()).toContainText('Archive')
   await ask('Where are skills?')

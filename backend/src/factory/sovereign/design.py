@@ -12,7 +12,7 @@ CONTRACTS = {
                 ["case_ref", "status", "step_id", "owner_ref", "revision"], "ready, waiting, hold, unknown"),
     "nudger": ("case_ref + step_id", ["Waiting handoff", "Directory", "Calendar", "Mail"],
                ["case_ref", "owner_ref", "decision"], "due, early, reply, stale assessment"),
-    "documents": ("document_id", ["SmartReader fixture", "checklist"],
+    "documents": ("document_id", ["Document AI fixture", "checklist"],
                   ["case_ref", "decision", "reason_code"], "complete, missing, uncertain"),
 }
 STRATEGY = DecisionModel("atlas.select", 1, (

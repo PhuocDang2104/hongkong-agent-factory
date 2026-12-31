@@ -46,7 +46,7 @@ it('collects exactly one platform per Apify step and rejects unapproved sources'
   expect(selectFeed([...data,...posts])).toEqual(data)
   expect(()=>selectFeed(posts,'https://example.org')).toThrow()
 })
-it('ranks distinct suppliers using both VNPT branches and matches the source after reordering',()=>{
+it('ranks distinct suppliers using both AI branches and matches the source after reordering',()=>{
   const result=evaluate(pulse,[],undefined,[],[...posts,...posts,...data])
   expect(result.values.unique).toHaveLength(3)
   const output=result.lines.map(readRank)

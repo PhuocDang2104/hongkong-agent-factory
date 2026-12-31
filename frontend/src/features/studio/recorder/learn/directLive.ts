@@ -98,7 +98,7 @@ export class DirectLive {
       this.started=true
       this.limit(120000,'incomplete')
       this.state('listening')
-      this.notify({type:'ready',model:'gpt-live-1.2',direct:true,observer:this.checks?'gpt-6.2-sol':undefined})
+      this.notify({type:'ready',model:'gpt-live-1.2',direct:true,observer:this.checks?'Screen analysis':undefined})
     }else if(event.type==='session.input_transcript.delta'||event.type==='session.output_transcript.delta'){
       const user=event.type==='session.input_transcript.delta'
       const words=this.captions.append(user?'user':'assistant',event)

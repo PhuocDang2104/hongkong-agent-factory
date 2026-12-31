@@ -10,7 +10,7 @@ const tap=async(p:Page,name:string)=>{
     if(!await p.locator('.wk-coach').isVisible())await p.locator('.guide-home').click()
     if(!await p.locator('.guide-actions').isVisible())await p.locator('.guide-toggle').click()
   }
-  if(['Xem lại từ đầu','Thuyết minh bằng OpenAI','Thử thách Nếp','Challenge Nếp','Tự ghi'].includes(name))
+  if(['Xem lại từ đầu','Thuyết minh bằng AI','Thử thách Nếp','Challenge Nếp','Tự ghi'].includes(name))
     await p.locator('.guide-settings summary').click()
   await p.getByRole('button',{name,exact:true}).click()
 }
@@ -564,7 +564,7 @@ test('narration speaks a real caption before advancing and pauses for questions'
   await open(p)
   const start=Date.now()
   const wave=p.waitForResponse(r=>r.url().endsWith('/api/pa/learn/speak'),{timeout:30000})
-  await tap(p,'Thuyết minh bằng OpenAI')
+  await tap(p,'Thuyết minh bằng AI')
   const response=await wave
   expect(response.status()).toBe(200)
   const body=await response.json()

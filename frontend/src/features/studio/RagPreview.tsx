@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import type { Bank } from './bank'
 import { useLanguage } from './language'
-import { previewVnpt } from './vnptSkills'
+import { previewAi } from './aiSkills'
 
 export function RagPreview({ policies }: { policies?: Bank['policies'] }) {
   const { t } = useLanguage()
@@ -14,6 +14,6 @@ export function RagPreview({ policies }: { policies?: Bank['policies'] }) {
       <input value={question} required maxLength={420} onChange={e => { edit(e.target.value); submit('') }} />
     </label>
     <button type="submit" disabled={!question.trim()}><Search />{t('Tra cứu', 'Preview')}</button>
-    {submitted && <output>{previewVnpt('smartbotRag', [submitted], '', undefined, policies)[0]}</output>}
+    {submitted && <output>{previewAi('smartbotRag', [submitted], '', undefined, policies)[0]}</output>}
   </form>
 }

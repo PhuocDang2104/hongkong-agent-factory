@@ -1,4 +1,4 @@
-"""Optional OpenAI substitute for VNPT extraction and summaries. No workspace input."""
+"""Derive source notes from authorized demo documents. No workspace input."""
 
 import json
 from threading import Lock
@@ -7,10 +7,11 @@ from time import monotonic
 import httpx
 
 from factory.domain.supplier import documents
-from factory.settings import secret
+from factory.sovereign.model_config import ROUTES
+from .model_api import send
 
 
-class OpenAISupplier:
+class SupplierModel:
     def __init__(self):
         self.cache = {}
         self.lock = Lock()
@@ -39,18 +40,14 @@ class OpenAISupplier:
     def request(self, docs):
         schema = {"type": "object", "additionalProperties": False, "required": list(docs),
                   "properties": {key: {"type": "string"} for key in docs}}
-        response = httpx.post(
-            "https://api.openai.com/v1/responses", timeout=httpx.Timeout(5, connect=1), trust_env=False,
-            headers={"Authorization": "Bearer " + secret("OPENAI_API_KEY")},
-            json={"model": "gpt-6-luna", "store": False, "reasoning": {"effort": "low"},
+        payload, _, _ = send({"model": ROUTES["runtime"], "store": False, "reasoning": {"effort": "low"},
                   "instructions": "Extract agreement subject and stage from each AR document. "
                   "Summarize each EM email thread separately. "
                   "Use up to 9 words per entry. No decisions, names, numbers, URLs or actions.",
                   "input": json.dumps(docs), "max_output_tokens": 1050,
                   "text": {"format": {"type": "json_schema", "name": "source_notes",
-                                      "strict": True, "schema": schema}}})
-        response.raise_for_status()
-        payload = response.json()
+                                      "strict": True, "schema": schema}}},
+            httpx.Timeout(5, connect=1))
         if payload["status"] != "completed":
             return {}
         notes = json.loads(next(part["text"] for item in payload["output"] for part in item.get("content", [])

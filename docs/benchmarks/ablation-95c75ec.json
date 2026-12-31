@@ -391,7 +391,7 @@
       "key": "CC01",
       "prompt": "Đọc giúp tôi chữ trong ảnh chụp hóa đơn",
       "kind": "documents",
-      "tool": "smartreader.ocr@1",
+      "tool": "Document AI.ocr@1",
       "scenario": "default",
       "record": "TF-1041",
       "decision": "REQUEST",
@@ -401,7 +401,7 @@
       "key": "CC02",
       "prompt": "Nhận dạng chứng từ của tôi từ bản scan",
       "kind": "documents",
-      "tool": "smartreader.ocr@1",
+      "tool": "Document AI.ocr@1",
       "scenario": "complete",
       "record": "TF-1041",
       "decision": "HANDOFF",
@@ -471,7 +471,7 @@
       "key": "CM01",
       "prompt": "Chỉ đọc hóa đơn scan, không đối chiếu với danh sách",
       "kind": "documents",
-      "tool": "smartreader.ocr@1",
+      "tool": "Document AI.ocr@1",
       "scenario": "default",
       "record": "TF-1041",
       "decision": "OBSERVED",
@@ -481,7 +481,7 @@
       "key": "CM02",
       "prompt": "OCR the updated invoice, read only, skip comparison",
       "kind": "documents",
-      "tool": "smartreader.ocr@1",
+      "tool": "Document AI.ocr@1",
       "scenario": "complete",
       "record": "TF-1041",
       "decision": "OBSERVED",
@@ -621,7 +621,7 @@
       "key": "EC08",
       "prompt": "Read scanned document text for the trade finance team",
       "kind": "documents",
-      "tool": "smartreader.ocr@1",
+      "tool": "Document AI.ocr@1",
       "scenario": "complete",
       "record": "TF-1041",
       "decision": "HANDOFF",
@@ -711,7 +711,7 @@
       "key": "CX01",
       "prompt": "Scan and check the completeness of my invoice and transport document",
       "kind": "documents",
-      "tool": "smartreader.ocr@1 checklist.compare@1",
+      "tool": "Document AI.ocr@1 checklist.compare@1",
       "scenario": "complete",
       "record": "TF-1041",
       "decision": "HANDOFF",
@@ -721,7 +721,7 @@
       "key": "CX02",
       "prompt": "Tôi có ảnh hóa đơn, đọc rồi xem hồ sơ còn thiếu giấy tờ gì",
       "kind": "documents",
-      "tool": "smartreader.ocr@1 checklist.compare@1",
+      "tool": "Document AI.ocr@1 checklist.compare@1",
       "scenario": "default",
       "record": "TF-1041",
       "decision": "REQUEST",
@@ -817,7 +817,7 @@
         "Skill:fetch@1",
         "Skill:ocr@1",
         "Skill:recheck@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Tool:pages.read@1"
       ],
       "found": 1,
@@ -840,7 +840,7 @@
       "mode": "kg",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Tool:pages.read@1",
         "Skill:fetch@1",
         "Skill:ocr@1",
@@ -866,7 +866,7 @@
       "mode": "graphrag",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Tool:pages.read@1",
         "Skill:fetch@1",
         "Skill:ocr@1",
@@ -893,7 +893,7 @@
       "hit": true,
       "top5": [
         "Skill:ocr@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Source:web:C-09@1",
         "Skill:digest@1",
         "Skill:handoff@1"
@@ -919,8 +919,8 @@
       "hit": true,
       "top5": [
         "Skill:ocr@1",
-        "Tool:smartreader.ocr@1",
-        "Skill:vnpt.ocr@1",
+        "Tool:Document AI.ocr@1",
+        "Skill:ai.ocr@1",
         "Source:web:C-09@1",
         "Skill:digest@1"
       ],
@@ -944,9 +944,9 @@
       "mode": "kg",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
+        "Skill:ai.ocr@1",
         "Source:web:C-09@1",
         "Skill:digest@1"
       ],
@@ -970,9 +970,9 @@
       "mode": "graphrag",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
+        "Skill:ai.ocr@1",
         "Source:web:C-09@1",
         "Skill:digest@1"
       ],
@@ -1103,7 +1103,7 @@
         "Skill:check@1",
         "Tool:checklist.compare@1",
         "Skill:ocr@1",
-        "Skill:vnpt.documentSummary@1",
+        "Skill:ai.documentSummary@1",
         "Tool:contact.check@1"
       ],
       "found": 1,
@@ -1128,9 +1128,9 @@
       "top5": [
         "Skill:check@1",
         "Tool:checklist.compare@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.documentSummary@1"
+        "Skill:ai.documentSummary@1"
       ],
       "found": 1,
       "ms": [
@@ -1154,9 +1154,9 @@
       "top5": [
         "Tool:checklist.compare@1",
         "Skill:check@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.documentSummary@1"
+        "Skill:ai.documentSummary@1"
       ],
       "found": 1,
       "ms": [
@@ -1180,9 +1180,9 @@
       "top5": [
         "Tool:checklist.compare@1",
         "Skill:check@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.documentSummary@1"
+        "Skill:ai.documentSummary@1"
       ],
       "found": 1,
       "ms": [
@@ -1652,7 +1652,7 @@
       "hit": true,
       "top5": [
         "Skill:check@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
         "Tool:checklist.compare@1",
         "Skill:board@1"
@@ -1679,7 +1679,7 @@
       "top5": [
         "Tool:checklist.compare@1",
         "Skill:check@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
         "Skill:board@1"
       ],
@@ -1705,7 +1705,7 @@
       "top5": [
         "Tool:checklist.compare@1",
         "Skill:check@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
         "Skill:board@1"
       ],
@@ -1730,7 +1730,7 @@
       "hit": false,
       "top5": [
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
+        "Skill:ai.ocr@1",
         "Skill:fetch@1",
         "Source:business:examples:business@1",
         "Tool:pages.read@1"
@@ -1751,9 +1751,9 @@
       "hit": true,
       "top5": [
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
-        "Tool:smartreader.ocr@1",
-        "Source:smartreader:TF-1041@1",
+        "Skill:ai.ocr@1",
+        "Tool:Document AI.ocr@1",
+        "Source:Document AI:TF-1041@1",
         "Skill:fetch@1"
       ],
       "found": 1,
@@ -1776,10 +1776,10 @@
       "mode": "kg",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
-        "Source:smartreader:TF-1041@1",
+        "Skill:ai.ocr@1",
+        "Source:Document AI:TF-1041@1",
         "Skill:fetch@1"
       ],
       "found": 1,
@@ -1802,10 +1802,10 @@
       "mode": "graphrag",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
-        "Skill:vnpt.ocr@1",
-        "Source:smartreader:TF-1041@1",
+        "Skill:ai.ocr@1",
+        "Source:Document AI:TF-1041@1",
         "Skill:fetch@1"
       ],
       "found": 1,
@@ -2499,7 +2499,7 @@
       "top5": [
         "Skill:check@1",
         "Skill:ocr@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Tool:checklist.compare@1",
         "Tool:contact.check@1"
       ],
@@ -2523,7 +2523,7 @@
       "mode": "kg",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:check@1",
         "Tool:checklist.compare@1",
         "Skill:ocr@1",
@@ -2549,7 +2549,7 @@
       "mode": "graphrag",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:check@1",
         "Tool:checklist.compare@1",
         "Skill:ocr@1",
@@ -3648,7 +3648,7 @@
       "hit": true,
       "top5": [
         "Skill:ocr@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ariba@1",
         "Skill:check@1",
         "Skill:fetch@1"
@@ -3674,7 +3674,7 @@
       "hit": true,
       "top5": [
         "Skill:ocr@1",
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Source:enterprise:examples:enterprise@1",
         "Skill:ariba@1",
         "Skill:check@1"
@@ -3699,7 +3699,7 @@
       "mode": "kg",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
         "Source:enterprise:examples:enterprise@1",
         "Skill:ariba@1",
@@ -3725,7 +3725,7 @@
       "mode": "graphrag",
       "hit": true,
       "top5": [
-        "Tool:smartreader.ocr@1",
+        "Tool:Document AI.ocr@1",
         "Skill:ocr@1",
         "Source:enterprise:examples:enterprise@1",
         "Skill:ariba@1",

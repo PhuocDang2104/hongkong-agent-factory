@@ -8,11 +8,11 @@ import {
 } from 'lucide-react'
 import { catalog, type Skill, type Choice } from './pipeline'
 import { craftRecipe, recipePrompt, runRecipe, type Recipe } from './recipes'
-import { glyphName, groupLabel, libraryName, pickName, sameChoice, skillGroups, skillLimit, skillSummary, vnptNote, type Tool } from './skillCatalog'
+import { glyphName, groupLabel, libraryName, pickName, sameChoice, skillGroups, skillLimit, skillSummary, aiNote, type Tool } from './skillCatalog'
 import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
 import { useLanguage } from './language'
-import { isVnpt } from './vnptSkills'
+import { isAi } from './aiSkills'
 import facebookLogo from './logos/facebook.png'
 import linkedinLogo from './logos/linkedin.png'
 import xLogo from './logos/x.svg'
@@ -34,10 +34,10 @@ export function Glyph({ skill }: { skill: Skill }) {
   if (typeof Icon === 'string') {
     return <img className="network-logo" data-network={skill} src={Icon} alt="" draggable={false} />
   }
-  if (isVnpt(skill)) {
-    return <span className="vnpt-glyph">
+  if (isAi(skill)) {
+    return <span className="ai-glyph">
       <Icon aria-hidden="true" />
-      <img src="/vnpt-ai.svg#symbol" alt="VNPT AI" draggable={false} />
+      <img src="/ai-tools.svg#symbol" alt="AI tools" draggable={false} />
     </span>
   }
   return <Icon style={{ color: catalog[skill][2] }} />
@@ -115,9 +115,9 @@ export function SkillShelf({ work, rulesOnly = false, add, planning = false, imp
     if (!items.length) return null
     return (
       <section key={title}>
-        <h3>{title === 'VNPT' && <img width="18" height="18" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(title, vi)}</h3>
-        {title === 'VNPT' && <p className="vnpt-note">{vnptNote(vi)}</p>}
-        {title === 'VNPT' && importFile && (
+        <h3>{title === 'AI tools' && <img width="18" height="18" src="/ai-tools.svg#symbol" alt="" />}{groupLabel(title, vi)}</h3>
+        {title === 'AI tools' && <p className="ai-note">{aiNote(vi)}</p>}
+        {title === 'AI tools' && importFile && (
           <button type="button" className="light-button" aria-haspopup="dialog" onClick={importFile}>
             <FileText />{t('Nhập âm thanh hoặc tài liệu', 'Import audio or document')}
           </button>

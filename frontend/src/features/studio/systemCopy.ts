@@ -60,7 +60,7 @@ const notices = new Map([
   ['This step belongs to the workflow.', 'Bước này thuộc workflow.'],
   ['This canvas supports 32 skills.', 'Canvas hỗ trợ tối đa 32 kỹ năng.'],
   ['Add an LLM agent before adding a model.', 'Thêm agent LLM trước khi thêm mô hình.'],
-  ['This agent already has a model. Click ChatGPT to change its output style.', 'Agent đã có mô hình. Chọn ChatGPT để đổi kiểu đầu ra.'],
+  ['This agent already has a model. Click AI model to change its output style.', 'Agent đã có mô hình. Chọn AI model để đổi kiểu đầu ra.'],
   ['Invalid factory skill.', 'Kỹ năng Factory không hợp lệ.'],
   ['Add a model to the workflow first.', 'Thêm mô hình vào workflow trước.'],
   ['Try “Add LinkedIn”, “Keep only robotics”, “Limit to 3” or “Remove filter”.', 'Thử “Thêm LinkedIn”, “Chỉ giữ ATM”, “Tối đa 3 dòng” hoặc “Xóa bộ lọc”.'],

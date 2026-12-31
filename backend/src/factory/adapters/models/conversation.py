@@ -7,7 +7,7 @@ import httpx
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
 from factory.domain.sheets import OPERATORS
 from factory.sovereign.gateway import call
-from factory.sovereign.model_config import MODEL
+from factory.sovereign.model_config import PIP_MODEL
 
 BASE = """You are the personal assistant in ATOMS. Talk with the person, even when they aren't building
 anything. Be curious, useful and candid. Follow the language and register of the latest message.
@@ -40,7 +40,7 @@ In the interactive workspace, the workspace summary in canvas_agent is the autho
 Explain the active step and visible values from it. Do not confuse the local workspace row with a
 Recorder result or published job. Users can take control, resume playback, or challenge Nếp
 with a new synthetic invoice. No extension is needed inside Messages, Database and Sheets.
-For VNPT channel demos use Skills/Tools → VNPT, SmartBot Ingest then SmartBot Reply. No real sends.
+For AI channel demos use Skills/Tools → AI tools, Messaging Ingest then Messaging Reply. No real sends.
 The side panel can see a summary of the open
 agent, not arbitrary tabs or the desktop. For a question about the visible output, call read_results.
 A specific row in an output is different from a row in a source. Use query_table for synthetic data,
@@ -122,7 +122,7 @@ exclusion, email extraction, deduplication and limits. It cannot grant credentia
 For sample register computations, Factory can generate and sandbox an isolated column transformation
 for review. Never present a recipe as suitable for numerical work or raw file attachments as live sources.
 Supplier snapshot posts support per-source validation, summaries and sentiment in parallel, then
-ranking with linked evidence. Personal training recordings support SmartVoice, transcript checks,
+ranking with linked evidence. Personal training recordings support Speech, transcript checks,
 summary, sentiment and coaching on acknowledgement, ownership, deadlines and confirmation in parallel,
 with 25 points per coaching item, ranking and practice examples. Deduplicate supplier posts by
 source path and calls by recording ID. Check source keys, well-formed transcripts and coaching flags. Conflicting IDs or mismatched checks fail the run. Preserve these
@@ -146,7 +146,7 @@ Apify is an available Studio source. Preserve the name Apify in the brief when r
 Name each requested platform. Apify can read synthetic supplier posts from X, Facebook or LinkedIn
 or all three from the public ATOMS training site. It can also read the tender board, including
 deadlines and source links. The board labels open notices due in seven days as "Due this week".
-It also supports preview transcripts (SmartVoice), sentiment, document and conversation summaries.
+It also supports preview transcripts (Speech), sentiment, document and conversation summaries.
 A format the user intends to supply is a supported example, not a prohibition on other formats.
 Never silently narrow the file picker. If the user explicitly requires rejecting other formats
 (e.g. forbids JPG), clarify whether standard formats are acceptable. Never add 'only' to an input.
@@ -294,7 +294,7 @@ class SolConversation:
         for turn in range(PIP_TOOL_CALLS + 1):
             # Reserve the last call for a visible answer, even near the time limit.
             final = turn == PIP_TOOL_CALLS or monotonic() + 12 >= deadline
-            data, _ = respond(deadline, model=MODEL, store=False, instructions=instructions,
+            data, _ = respond(deadline, model=PIP_MODEL, store=False, instructions=instructions,
                            input=messages, tools=available, tool_choice="none" if final else "auto",
                            include=["reasoning.encrypted_content"], reasoning={"effort": effort(context["latest_user_message"])
                                        if context.get("discovery") else "low"},

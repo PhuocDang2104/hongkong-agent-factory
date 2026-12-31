@@ -6,7 +6,7 @@ Xem [đặc tả ATOMS](../ATOMS.md) để đối chiếu tính năng đang ch�
 
 ## Software Factory
 
-ATOMS mô phỏng cách một nhóm phần mềm xử lý yêu cầu, xây dựng công cụ và bàn giao phiên bản cho người dùng. Từ **Open factory**, người dùng vào tháp VNPT. Chọn **Agentic Factory** để mở văn phòng mười nhân vật và bảng **Query**. **Industry Radar** là agent mẫu được cài sẵn.
+ATOMS mô phỏng cách một nhóm phần mềm xử lý yêu cầu, xây dựng công cụ và bàn giao phiên bản cho người dùng. Từ **Open factory**, người dùng vào tháp AI. Chọn **Agentic Factory** để mở văn phòng mười nhân vật và bảng **Query**. **Industry Radar** là agent mẫu được cài sẵn.
 
 | Phòng ban | Trách nhiệm |
 | --- | --- |
@@ -32,7 +32,7 @@ Người lập có thể thêm bản tóm tắt hồ sơ ngay trước bước d
 
 ## Lựa chọn mô hình
 
-Trợ lý chính có thể nhận một nhãn ý định từ SmartBot qua gateway riêng. ATOMS quản lý hội thoại và câu trả lời. Query và trình biên tập workflow dùng mẫu cục bộ. Bản triển khai mặc định tắt suy luận từ xa. Đơn vị vận hành đánh giá từng mô hình bằng câu hỏi tiếng Việt và tiếng Anh, độ trễ, tỷ lệ sai ý định, chi phí, chính sách lưu và vị trí xử lý trước khi phê duyệt.
+Trợ lý chính có thể nhận một nhãn ý định từ Messaging qua gateway riêng. ATOMS quản lý hội thoại và câu trả lời. Query và trình biên tập workflow dùng mẫu cục bộ. Bản triển khai mặc định tắt suy luận từ xa. Đơn vị vận hành đánh giá từng mô hình bằng câu hỏi tiếng Việt và tiếng Anh, độ trễ, tỷ lệ sai ý định, chi phí, chính sách lưu và vị trí xử lý trước khi phê duyệt.
 
 Mỗi đề xuất đi qua gateway có giới hạn độ dài và thời gian. Mô hình không có quyền cấp grant, quyết định duyệt, phát hành luồng hoặc gửi thư. Tác vụ thuần quy tắc gồm lịch làm việc, tính ngày quá hạn, quyền, khóa phiên bản và chống trùng. Nếu kết quả mô hình không hợp lệ, hệ thống từ chối kết quả đó. Việc tiếp tục bằng mẫu cần được thông báo rõ trên giao diện.
 

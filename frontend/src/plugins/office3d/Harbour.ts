@@ -244,7 +244,7 @@ export function harbour(dusk: boolean) {
   for (let i = -5; i <= 5; i++) tower.box(1.94 * i, 1.78, 7.25, 0.23, 3.56, 0.4, white)
   tower.box(0, 3.3, 8.25, 6.7, 0.22, 2.84, white)
   for (let i = 0; i < 3; i++) tower.box(0, 0.1 + i * 0.19, 8.55 - i * 0.4, 6.3, 0.2, 2.88 - i * 0.8, 0xe1edfa)
-  sign(site, 'VNPT', 0, 29.76, 6.27, 8.2)
+  sign(site, 'ATOMS', 0, 29.76, 6.27, 8.2)
   site.add(tower.build('Harbour House'))
   t.box(0, -1, -29, 205, 1.9, 100, 0xc9dce8)
   t.box(0, -0.6, 83, 220, 0.46, 124, dusk ? 0x237697 : 0x3fbfdf)

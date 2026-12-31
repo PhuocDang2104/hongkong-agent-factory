@@ -81,11 +81,11 @@ Ngày bắt đầu không tính vào số ngày đã chờ. Ngày kết thúc đ
 
 Có thể thay ngưỡng trong cấu hình eligibility@2. Hãy kiểm tra lại cả hai phía của từng mốc trước khi duyệt bản phát hành. Khi không xác minh được nguồn, kết luận REVIEW có ưu tiên cao hơn việc đã đến lịch nhắc.
 
-## Chứng từ và danh mục VNPT
+## Chứng từ và danh mục AI
 
 Bộ chứng từ giả lập TF-1041 dùng checklist hiện có của hệ thống. Bốn kết quả được kiểm thử gồm chỉ đọc, cần bổ sung chứng từ vận tải, chuyển chuyên viên và yêu cầu kiểm tra nguồn.
 
-[catalog.py](../backend/src/factory/sovereign/catalog.py) mô tả 12 giao diện logic. Mười một thao tác có dữ liệu xem trước tại giao diện cũ. SmartBot Intent yêu cầu đồng ý và nhãn có cấu trúc của cầu nối riêng. Danh mục thử không cấp hạn mức gọi dịch vụ ngoài. Gateway riêng hiện có quản lý trạng thái thực của STT, OCR và SmartBot Intent. Các nháp Reply và Notify không có quyền gửi tới kênh khách hàng.
+[catalog.py](../backend/src/factory/sovereign/catalog.py) mô tả 12 giao diện logic. Mười một thao tác có dữ liệu xem trước tại giao diện cũ. Messaging Intent yêu cầu đồng ý và nhãn có cấu trúc của cầu nối riêng. Danh mục thử không cấp hạn mức gọi dịch vụ ngoài. Gateway riêng hiện có quản lý trạng thái thực của STT, OCR và Messaging Intent. Các nháp Reply và Notify không có quyền gửi tới kênh khách hàng.
 
 Bản sao cấu hình chỉ lưu tham số đã đăng ký. Không thể thêm URL, mã lệnh, SQL, khóa dịch vụ hoặc điểm nhận tùy ý. Muốn áp dụng tham số vào một release cần biên dịch, thử và duyệt lại workflow.
 

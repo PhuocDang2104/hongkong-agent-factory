@@ -38,7 +38,7 @@ import { ChatLive, LiveButton } from './ChatLive'
 import { SkillShelf } from './SkillShelf'
 import { libraryName } from './skillCatalog'
 import { useLanguage } from './language'
-import { VnptInput } from './VnptInput'
+import { AiInput } from './AiInput'
 import { symbol } from './Brand'
 import { intakeChoices, policyRequest } from './policyBrief'
 import './intake.css'
@@ -216,7 +216,7 @@ function SampleThread() {
       <div className="sample-answer">
         <div className="answer-by">
           <img className="atoms-mark" src={symbol} width={22} height={22} alt="" />
-          VNPT <span>{t('Ví dụ', 'Example')}</span>
+          AI <span>{t('Ví dụ', 'Example')}</span>
         </div>
         <h2>Industry Radar</h2>
         <ul>
@@ -256,7 +256,7 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
   const { run, busy, draft, write } = work
   const [edit, design] = useState(false)
   const [live, voice] = useState(false)
-  const [vnpt, openVnpt] = useState<string>()
+  const [ai, showAiInput] = useState<string>()
   const feed = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const active = run.active[0]
@@ -285,7 +285,7 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
     if (!edit && window.matchMedia('(min-width: 800px)').matches) input.current?.focus()
   }, [run.session.id, edit, live, skills, !!opening])
   useEffect(() => { if (skills) voice(false) }, [skills])
-  useEffect(() => { openVnpt(undefined) }, [run.session.id, busy])
+  useEffect(() => { showAiInput(undefined) }, [run.session.id, busy])
   if(work.recording)return <div className="query-body">
     <div className="row query-select"><SessionSelect work={work} compact/></div>
     <Suspense><RecordingThread project={work.recording}/></Suspense>
@@ -304,10 +304,10 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
       {blank && skills ? (
         <>
           <SkillShelf work={work} planning add={work.selectSkill}
-            importFile={busy ? undefined : () => openVnpt(run.session.id)} />
-          {vnpt === run.session.id && !busy && (
-            <VnptInput draft={draft} close={(value) => {
-              openVnpt(undefined)
+            importFile={busy ? undefined : () => showAiInput(run.session.id)} />
+          {ai === run.session.id && !busy && (
+            <AiInput draft={draft} close={(value) => {
+              showAiInput(undefined)
               if (value !== undefined) {
                 write(value)
                 returnToChat()

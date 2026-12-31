@@ -133,7 +133,7 @@ def benchmark(conn, scope):
         ("web", "robot bệnh viện bản tin", "digest.template@1", "B-18", {"B-18@1", "B-18@2"}),
         ("nudger", "soạn nhắc việc nội bộ", "internal.compose@1", "P-024",
          {"WAIT-024@5", "TEAM-RISK@1", "WORKDAYS@1", "TH-024@1"}),
-        ("documents", "nhận dạng chứng từ", "smartreader.ocr@1", "TF-1041", {"TF-1041@1"}),
+        ("documents", "nhận dạng chứng từ", "document.ocr@1", "TF-1041", {"TF-1041@1"}),
     ]
     results = {}
     for mode in MODES:

@@ -18,7 +18,7 @@ import { Pip } from './recorder/workspace/Pip'
 import { paQueryEnabled } from './deployment'
 import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
-import { isVnpt } from './vnptSkills'
+import { isAi } from './aiSkills'
 import { useLanguage } from './language'
 import { enterpriseEnabled } from './deployment'
 import { EnterpriseSkills } from './EnterpriseSkills'
@@ -75,8 +75,8 @@ function Detail({ item, work, saved, openQuery, addToSet, remove }: Pick<Props, 
       <section className="skill-explainer">
         <h3><Lightbulb aria-hidden="true" />{t('Cách sử dụng', 'How it works')}</h3>
         <p>{explanation}</p>
-        {isVnpt(base) && base !== 'vnSocial' && <small>{base === 'smartbotReply' || base === 'smartbotNotify'
-          ? t('Tin nhắn chỉ là bản nháp. SmartBot không gửi tin thật.', 'SmartBot only creates a draft. No message is sent.')
+        {isAi(base) && base !== 'vnSocial' && <small>{base === 'smartbotReply' || base === 'smartbotNotify'
+          ? t('Tin nhắn chỉ là bản nháp. Messaging không gửi tin thật.', 'Messaging only creates a draft. No message is sent.')
           : t('Bạn đang xem ví dụ với dữ liệu mẫu.', 'This preview uses sample data.')}</small>}
       </section>
       {item === 'smartbotRag' && <RagPreview policies={work.bank?.policies} />}
@@ -192,7 +192,7 @@ function LibraryDialog({ title, dismiss, children, item }: {
   const { vi, t } = useLanguage()
   const key = item && glyphName(item)
   const family = typeof item === 'object' ? t('Kỹ năng tùy chỉnh', 'Custom skill')
-    : isVnpt(key) ? skillFamily(key, vi) : t('Kỹ năng có sẵn', 'Built-in skill')
+    : isAi(key) ? skillFamily(key, vi) : t('Kỹ năng có sẵn', 'Built-in skill')
   const dialog = useRef<HTMLDialogElement>(null)
   const close = () => dismissDialog(dialog.current, dismiss)
   useEffect(() => {
@@ -223,7 +223,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
   const [removing, remove] = useState<Recipe | SkillSet>()
   const [error, warn] = useState('')
   const groups = skillGroups(work.recipes, false, search)
-  const otherCategories = groups.map(g => g.name).filter(name => name !== 'VNPT')
+  const otherCategories = groups.map(g => g.name).filter(name => name !== 'AI tools')
   const query = clean(search.trim())
   const registry = useRegistry(paQueryEnabled,query)
   const [selection, select] = useState<PipSelection>({family:'business'})
@@ -252,7 +252,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
     if (!items) return null
     return (
       <section key={name} data-group={name} aria-label={groupLabel(name, vi)}>
-        <h3>{name === 'VNPT' && <img width="24" height="24" src="/vnpt-ai.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
+        <h3>{name === 'AI tools' && <img width="24" height="24" src="/ai-tools.svg#symbol" alt="" />}{groupLabel(name, vi)} <span>{items.length}</span></h3>
         <div className="tool-options">
           {items.map((item, i) => {
             const guide = skillGuide(item, vi)
@@ -283,7 +283,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
       </div>
       <div ref={browser} className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label={t('Danh mục kỹ năng', 'Skill categories')}>
-          {['All', ...(paQueryEnabled ? ['Pip'] : []), 'VNPT', ...otherCategories].map(label => label === 'Pip' ? (
+          {['All', ...(paQueryEnabled ? ['Pip'] : []), 'AI tools', ...otherCategories].map(label => label === 'Pip' ? (
             <button key={label} className="pip-category" aria-pressed={group==='Pip'} onClick={() => chooseGroup('Pip')}
               aria-label="Pip · Factory" data-short="Pip"><Pip motion="idle"/><span>Pip · Factory</span></button>
           ) : (
@@ -297,7 +297,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
         {showPip && <RegistryView
           registry={registry} query={query} selection={group==='Pip' ? selection : undefined} select={browsePip}
           startPip={startPip} detail={item => setView({type:'detail',item})}/>}
-        {renderGroup('VNPT')}
+        {renderGroup('AI tools')}
         {enterpriseEnabled && group==='All' && <EnterpriseSkills filter={search} policies={work.bank?.policies}/>}
         {sets.length > 0 && <section aria-label={t('Bộ kỹ năng đã lưu', 'Saved skill sets')}>
           <h3>{t('Bộ kỹ năng', 'Skill sets')} <span>{sets.length}</span></h3>

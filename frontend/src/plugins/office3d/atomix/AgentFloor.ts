@@ -11,7 +11,7 @@ import { deskIndicators } from './AgentScreens'
 import { officePlate } from './RoundOffice'
 import { Kit, Library } from './Kit'
 import { radius, radialOffset } from './TowerProfile'
-import { towerSection } from './VnptTower'
+import { towerSection } from './StudioTower'
 
 export { storey as rise } from './TowerProfile'
 

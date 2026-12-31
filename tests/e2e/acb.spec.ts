@@ -112,7 +112,7 @@ test('ACB public edition has only synthetic records, matching documents and a se
   expect(bank.requests).toHaveLength(16)
   expect(bank.policies).toHaveLength(12)
   expect(bank.services).toHaveLength(8)
-  expect(bank.profile[0].platform).toBe('VNPT Cloud')
+  expect(bank.profile[0].platform).toBe('Private VPC')
   for (const p of bank.policies) {
     for (const ext of ['pdf','docx']) {
       const file = await request.get('/api/v1/acb/documents/' + p.code + '.' + ext)

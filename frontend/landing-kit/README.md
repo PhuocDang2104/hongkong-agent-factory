@@ -21,7 +21,7 @@ Thư mục này chứa mã trang giới thiệu và giao diện đăng nhập c�
 Từ thư mục gốc của repo, đọc `AGENTS.md`, `frontend/AGENTS.md` và [runbook Google Cloud](../../docs/runbooks/gcp.md). Dự án dùng Node 22 và pnpm 10.28.0. Chạy kiểm tra trong checkout đã đồng bộ trên `phuoc-web-vm` theo runbook.
 
 ```sh
-scripts/vnpt-gcp test-web
+bash scripts/vnpt-gcp test-web
 ```
 
 Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwright cho trang công khai chạy thủ công bằng `scripts/vnpt-gcp e2e` trên bản đã phát hành. Xem [public-office.spec.ts](../../tests/e2e/public-office.spec.ts), [atoms.spec.ts](../../tests/e2e/atoms.spec.ts) và [workshop.spec.ts](../../tests/e2e/workshop.spec.ts) để biết các tình huống cần kiểm tra.

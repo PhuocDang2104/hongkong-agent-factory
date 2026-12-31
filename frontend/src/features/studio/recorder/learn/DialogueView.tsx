@@ -5,8 +5,8 @@ import type { Dialogue } from './useDialogue'
 
 function Disclosure(){
   const {t}=useLanguage()
-  return <small>{t('Gửi tiếng mic và ngữ cảnh bảng mẫu cho OpenAI khi ghi. PA dùng giọng AI. Video vẫn ở máy bạn.',
-    'Stream mic audio and practice context to OpenAI while recording. AI voice. Video stays local.')}</small>
+  return <small>{t('Gửi tiếng mic và ngữ cảnh bảng mẫu cho nhà cung cấp AI khi ghi. PA dùng giọng AI. Video vẫn ở máy bạn.',
+    'Stream mic audio and practice context to the configured AI provider while recording. AI voice. Video stays local.')}</small>
 }
 
 export function VoiceIssue({voice:v}:{voice:Dialogue}){

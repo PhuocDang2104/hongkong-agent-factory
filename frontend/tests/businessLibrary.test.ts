@@ -39,7 +39,7 @@ it('resolves templates to the existing tool catalog, without new native tools', 
   expect(searchLibrary({business,templates,approved},'doi chieu',t).business).toHaveLength(1)
 })
 
-it('never offers a missing playbook, source, operation or unavailable VNPT template', () => {
+it('never offers a missing playbook, source, operation or unavailable AI template', () => {
   const r=registry()
   delete r.business['studio-workflow']
   delete r.sources.orders

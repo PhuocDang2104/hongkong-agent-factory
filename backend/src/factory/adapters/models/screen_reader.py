@@ -1,9 +1,9 @@
 """Read pixels independently of the voice model. No actions, file names, tool access or row payloads."""
 import json
 
-import httpx
+import asyncio
 
-from factory.adapters.models.speech import authorization
+from .model_api import send
 from factory.application.ports.screen import DraftReading, Reading, ScreenFrame
 from factory.domain.sheets import OPERATORS, ensure
 from factory.domain.training_graph import MEANINGS
@@ -81,10 +81,7 @@ class SolScreenReader:
                 "max_output_tokens": 1050, "text": {"format": {
                     "type": "json_schema", "name": "screen_change", "strict": True,
                     "schema": schema.model_json_schema()}}}
-        async with httpx.AsyncClient(timeout=14, trust_env=False) as client:
-            result = await client.post("https://api.openai.com/v1/responses", json=body, headers=authorization())
-            result.raise_for_status()
-            data = result.json()
+        data, _, _ = await asyncio.to_thread(send, body, 14)
         ensure(data["status"] == "completed", "SCREEN_INCOMPLETE")
         text = next(p["text"] for msg in data["output"] for p in msg.get("content", [])
                     if p["type"] == "output_text")

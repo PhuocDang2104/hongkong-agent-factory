@@ -71,8 +71,12 @@ services:
     <<: *app
     command: [uvicorn, factory.sovereign.gateway:app, --host, "0.0.0.0", --no-access-log]
     networks: [generation, outbound]
-    environment: {OPENAI_API_KEY_FILE: /run/secrets/openai}
-    secrets: [openai]
+    environment:
+      ATOMS_COMPAT_KEY_FILE: /run/secrets/compat
+      QWEN_API_KEY_FILE: /run/secrets/qwen
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek
+      QWEN_WORKSPACE_FILE: /run/secrets/qwen_workspace
+    secrets: [compat, qwen, deepseek, qwen_workspace]
   index:
     <<: *app
     command: [python, -m, factory.sovereign.worker, index]
@@ -105,6 +109,9 @@ volumes:
   neo4j:
   objects:
 secrets:
+  qwen: {file: "${STAGE:?}/secrets/qwen"}
+  deepseek: {file: "${STAGE:?}/secrets/deepseek"}
+  qwen_workspace: {file: "${STAGE:?}/secrets/qwen_workspace"}
   admin: {file: "${STAGE:?}/secrets/admin"}
   reader: {file: "${STAGE:?}/secrets/reader"}
   db: {file: "${STAGE:?}/secrets/db"}
@@ -115,7 +122,7 @@ secrets:
   neo4j: {file: "${STAGE:?}/secrets/neo4j"}
   auth: {file: "${STAGE:?}/secrets/auth"}
   iam: {file: "${STAGE:?}/secrets/iam"}
-  openai: {file: "${STAGE:?}/secrets/openai"}
+  compat: {file: "${STAGE:?}/secrets/openai"}
   atoms_app: {file: "${STAGE:?}/secrets/atoms_app"}
   atoms_index: {file: "${STAGE:?}/secrets/atoms_index"}
   atoms_scheduler: {file: "${STAGE:?}/secrets/atoms_scheduler"}

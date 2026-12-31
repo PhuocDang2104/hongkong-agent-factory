@@ -1,6 +1,6 @@
 # Kiến trúc ATOMS
 
-Xem [ATOMS](../ATOMS.md) cho sơ đồ VPC, hợp đồng phân loại ý định, các bước VNPT, phân vùng dữ liệu và phạm vi demo. Phần dưới mô tả chi tiết các thành phần có sẵn trong kho mã.
+Xem [ATOMS](../ATOMS.md) cho sơ đồ VPC, hợp đồng phân loại ý định, các bước AI, phân vùng dữ liệu và phạm vi demo. Phần dưới mô tả chi tiết các thành phần có sẵn trong kho mã.
 
 ## Trình soạn thảo Flow
 
@@ -30,8 +30,8 @@ Các thao tác chạy cục bộ gồm lọc tiêu đề chưa gặp, nhóm theo
 ### Ranh giới
 - `frontend/src/app/pages/RunPage.tsx` giữ một snapshot và một EventSource. Sự kiện chỉ chứa siêu dữ liệu. Khi có thay đổi, client lấy lại nội dung từ REST có kiểm tra quyền. Trùng seq bị bỏ, thiếu seq hoặc mất kết nối khóa lệnh. Nhấn vào bàn chỉ chọn hàng chờ, người dùng chủ động chọn phạm vi chat.
 - `projectRun.ts` ánh xạ cùng tập case_run tới Canvas, WebGL, DOM và roster. Pixel có atlas 32 × 48, bốn chủ đề và neo desk cố định. Registry của Vite chỉ chép GLB khi bật build, API kiểm tra digest manifest. Các điểm neo 3D dùng mét. Mất WebGL trở lại Pixel. Không có animation nào xác nhận gửi thư.
-- `backend/src/factory/domain` chỉ nhập thư viện chuẩn. WorkflowVersion kiểm tra cổng và đường đi, tạo digest kèm chính sách, hồ sơ mô hình, lịch và bộ mẫu. `application` dùng các port, `bootstrap.py` ghép PostgreSQL, đồng hồ và danh tính. OpenAPI và sự kiện sinh từ Pydantic tại VNPT. Trường nghiệp vụ giữ snake_case xuyên qua client để tránh ánh xạ trùng.
+- `backend/src/factory/domain` chỉ nhập thư viện chuẩn. WorkflowVersion kiểm tra cổng và đường đi, tạo digest kèm chính sách, hồ sơ mô hình, lịch và bộ mẫu. `application` dùng các port, `bootstrap.py` ghép PostgreSQL, đồng hồ và danh tính. OpenAPI và sự kiện sinh từ Pydantic tại AI. Trường nghiệp vụ giữ snake_case xuyên qua client để tránh ánh xạ trùng.
 - `SqlUnitOfWork` đặt tenant và team trong từng transaction. API, worker, migration và chủ bảng dùng role khác nhau. Mỗi deployment phục vụ một phạm vi đã cấu hình. OIDC xác minh chữ ký, issuer, audience, nonce và MFA trên staging. Quyền lấy từ membership, grant và thời hạn. Session cookie chỉ chứa mã ngẫu nhiên. Dữ liệu hồ sơ chỉ trong bộ nhớ phiên.
 - Worker nhận tối đa hai job qua SKIP LOCKED, dùng lease 45 giây và fencing token. Lịch theo Asia/Hong_Kong và ngày nghỉ mô phỏng năm 2026. Ngoài năm đã cấu hình, lịch tự động ngừng. Chạy tay vẫn qua cùng kiểm tra. Lỗi không thể khôi phục chuyển xử lý thủ công.
 - Quyết định kiểm tra lại deployment, grant, version, người lập, kênh liên hệ và hash. Khóa giao dịch theo deployment rồi quyền, case, phiếu và draft. Thêm chứng từ dùng cùng khóa case. Kết quả bị chặn được commit trước HTTP 409. Khóa lệnh theo người, route và key, còn receipt duy nhất theo tenant, case, action và business date. CSV chống công thức.
-- Dữ liệu mẫu là PDF có lớp chữ và metadata giả lập. PgArtifactStore lưu bytea cùng băm SHA-256 và nguồn gốc. Chưa cấp bucket riêng để kiểm chứng VNPT Object Storage. Không chuyển dữ liệu sang Hong Kong.
+- Dữ liệu mẫu là PDF có lớp chữ và metadata giả lập. PgArtifactStore lưu bytea cùng băm SHA-256 và nguồn gốc. Chưa cấp bucket riêng để kiểm chứng AI Object Storage. Không chuyển dữ liệu sang Hong Kong.

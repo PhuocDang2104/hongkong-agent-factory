@@ -56,7 +56,7 @@ export function ReadAloud({text,disabled=false}:{text:string;disabled?:boolean})
   return <div className="lr-audio">
     <button type="button" className="lr-subtle" disabled={disabled&&!playing&&!task.working} onClick={play}>
       {playing?<Square/>:task.working?<LoaderCircle className="lr-spin"/>:<Volume2/>}
-      {playing||task.working?t('Dừng đọc','Stop audio'):t('Đọc bằng giọng AI · OpenAI','Read with AI voice · OpenAI')}
+      {playing||task.working?t('Dừng đọc','Stop audio'):t('Đọc bằng giọng AI · Model API','Read with AI voice · Model API')}
     </button>
     {task.failed&&<span role="alert">{t('Chưa phát được âm thanh.','Audio unavailable.')}</span>}
   </div>
@@ -156,7 +156,7 @@ export function Dictation({disabled,input,write}:DictationProps) {
   }
   if(!canSpeak()) return null
   const discard=t('Hủy ghi âm','Discard voice note')
-  const notice=t('OpenAI sẽ chép lời khi bạn dừng ghi.','OpenAI will transcribe your audio when recording stops.')
+  const notice=t('Dịch vụ ASR sẽ chép lời khi bạn dừng ghi.','The ASR service will transcribe your audio when recording stops.')
   const limit=t(`Ghi tối đa ${MAX_VOICE} giây.`,`Record up to ${MAX_VOICE} seconds.`)
   if(recording||asking||task.working)return <div className="lr-dictation lr-listening"
     onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();clear()}}}>

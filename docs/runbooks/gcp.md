@@ -1,17 +1,19 @@
 # ATOMS trên Google Cloud
 
+> [Cấu hình model cho Studio Hong Kong](../model-providers.md). Tên thư mục, dự án Compose và lệnh quản trị cũ tiếp tục xác định đúng môi trường đã triển khai.
+
 [Tài khoản diễn tập ACB](../acb-workspace.md) dùng ấn bản PostgreSQL công khai, tách biệt với [kho Enterprise](sovereign.md). Khi thay đổi nguồn `backend/src/factory/acb.py` hoặc trình tạo tài liệu, dùng `deploy` để cập nhật cả bản ghi và tệp đính kèm. Lệnh `web` chỉ dành cho thay đổi giao diện. Bộ smoke HTTPS kiểm tra cả hồ sơ nhân viên và khách.
 
 ### Cấu hình địa chỉ triển khai
 
-Trong thời gian diễn ra VNPT AI Hackathon 2026, chia sẻ [video giới thiệu](https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view) thay cho địa chỉ thật. Các đường dẫn trong tài liệu chỉ ghi phần sau tên miền.
+Trong thời gian diễn ra Hong Kong · No-Code Agent Studio, chia sẻ [video giới thiệu](../images/header/tour.gif) thay cho địa chỉ thật. Các đường dẫn trong tài liệu chỉ ghi phần sau tên miền.
 
 - Trên VM, `deploy/studio-hosts` thuộc tài khoản triển khai, quyền `0600`. Tệp gồm ba dòng lần lượt là tên miền Studio, tên miền phụ và tên miền Sheets thử nghiệm. Chỉ ghi tên DNS, không ghi giao thức, cổng, đường dẫn hay thông tin đăng nhập.
 - Từ thư mục gốc, chạy `root=$PWD`, `source scripts/studio-hosts` rồi `python3 scripts/check-studio-urls.py` để kiểm tra các tệp Git. Ba biến `ATOMS_STUDIO_HOST`, `ATOMS_ALT_HOST`, `ATOMS_SHEET_HOST` cấp cấu hình cho Studio, Mirror, Nginx và bộ kiểm thử. Với Caddy, truyền các biến cho dịch vụ trước khi nạp cấu hình mẫu. Dựng lại web khi đổi miền.
 - Đặt `ATOMS_SSH_HOST` là bí danh SSH đã xác minh trên máy quản trị. Trong GitHub Actions, secret `ATOMS_VERIFY_ORIGIN` chứa HTTPS origin chính không kèm dấu gạch chéo cuối. Log và bản tóm tắt chỉ cần mã commit và trạng thái. Bộ kiểm tra trên VM chạy sau khi đồng bộ Git, trước khi triển khai.
 - Khi chia sẻ mã nguồn ra ngoài, dùng một bản xuất đã rà soát. Lịch sử commit cũ và nhật ký CI có thể chứa địa chỉ trước đây.
 
-[Dịch vụ nhận dạng](../vnpt-ai.md) · Tòa nhà trên Studio (`/?view=building`)
+[Dịch vụ nhận dạng](../model-providers.md) · Tòa nhà trên Studio (`/?view=building`)
 
 Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose project `vnpt-factory` có web, FastAPI và PostgreSQL 16 riêng. API văn phòng chỉ đọc dữ liệu mô phỏng. API Studio ghi vào schema `shared` theo tài khoản diễn tập.
 
@@ -97,7 +99,7 @@ Trang `/login` công khai có nút của Google trên cả hai tên miền. Đă
 - Kiểm tra qua [shared.spec.ts](../../tests/e2e/shared.spec.ts). Mỗi lần chạy dùng mã UUID riêng cho vùng QA khi đăng nhập. Máy chủ dọn vùng QA hết hạn sau 24 giờ vào lần đăng nhập tiếp theo. Để xác minh vận hành, chỉ lấy số lượng theo nhóm, tách QA bằng `expires_at IS NOT NULL` trên `shared.workspace`. Các lần gửi lại cùng mã ghi chỉ thêm một kết quả. Trình duyệt khác nhận thay đổi khi lấy lại tiêu điểm hoặc trong chu kỳ 3,5 giây.
 - Khi người dùng báo thiếu agent, kiểm tra cùng tên miền và tài khoản, cảnh báo đồng bộ và [dữ liệu cũ trong trình duyệt](../acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập). Mã 401 cần đăng nhập lại. Mã 409 cần lấy trạng thái mới trước khi áp dụng lại thay đổi. Kiểm tra giới hạn hoặc cấu trúc yêu cầu khi gặp 413 hoặc 422.
 
-Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `$ATOMS_ALT_HOST` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site VNPT. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
+Caddy phục vụ HTTPS tại tên miền trên và chuyển về `127.0.0.1:8103`. Địa chỉ cũ `$ATOMS_ALT_HOST` dùng chung bản demo để người dùng có thể mở lại phiên cũ tại đúng origin. [Đoạn cấu hình Caddy](../../infra/deploy/gcp/Caddyfile) chỉ mô tả site AI. Cấu hình đầy đủ nằm trong `/etc/caddy/Caddyfile` và còn phục vụ các dự án khác. Các lần cập nhật ứng dụng không cần thay đổi Caddy. Không dùng kịch bản phát hành ATOMIX, tên miền cũ hay alias `my-cloud` cho dự án này.
 
 ## Nguồn mời thầu Apify
 
@@ -216,12 +218,12 @@ Sau `verify-private`, chạy lần lượt `bash scripts/vnpt-gcp package-privat
 
 ## Kiểm tra và khôi phục bằng GitHub
 
-- Hai bước kiểm thử chạy Ruff và kiểm thử giả lập VNPT AI, ESLint, Vitest, TypeScript và build độc lập trong Docker. Bước build tạo image riêng theo mã cây, giữ digest của base image và lockfile. Alpine dùng bản vá còn trong chỉ mục theo cách triển khai của VM.
+- Hai bước kiểm thử chạy Ruff và kiểm thử giả lập AI tools, ESLint, Vitest, TypeScript và build độc lập trong Docker. Bước build tạo image riêng theo mã cây, giữ digest của base image và lockfile. Alpine dùng bản vá còn trong chỉ mục theo cách triển khai của VM.
 - Khi chỉ thay giao diện, dùng `bash scripts/vnpt-gcp web` thay bước `deploy` sau khi build. Lệnh đối chiếu mã backend và cấu hình DB với bản trước rồi chỉ cập nhật container web. Hãy chạy `smoke` sau khi cập nhật.
 - Bước deploy có thể gây gián đoạn ngắn khi Compose tạo lại container. PostgreSQL dùng volume `vnpt-factory_studio`. Hai mật khẩu riêng chỉ được sinh lần đầu tại `deploy/secrets` trên VM. Seed cập nhật dữ liệu mô phỏng ở DB này. Không ghi đè khóa khi volume còn tồn tại.
 - `deploy/current` ghi mã cây khi web, API và DB báo khỏe và dữ liệu mẫu đạt kiểm tra. Lệnh `e2e` dùng image kiểm thử có sẵn `atomix-qa:1.57` với Chromium, Xvfb và Mesa, chạy qua HTTPS. Thư mục `evidence/<mã cây>` giữ log và ảnh kiểm tra. Ghi lại kết quả `smoke` và `e2e` trước khi coi bản đó là mốc khôi phục.
 - Khi cần quay lui, tạo commit hoàn tác trên `main` bằng `git revert` cho thay đổi ứng dụng cần hủy. Giữ quy trình triển khai từ checkout cố định. Kiểm tra tương thích schema, đẩy lên GitHub, chạy `gcp-pull`, build và triển khai lại đúng môi trường, rồi kiểm tra `smoke` hoặc `verify-private`. Giữ nguyên các volume, thư mục trạng thái và bí mật.
 
-## Cấu hình VNPT AI
+## Cấu hình AI tools
 
-Public Nginx chỉ trả trạng thái tắt của SmartVoice và SmartReader. Các đường dẫn tải tệp không được công khai. Khi đội có thông tin tích hợp, chạy gateway và proxy riêng theo [cấu hình VNPT AI](../vnpt-ai.md) trên VM. Có thể xem qua SSH bằng `ssh -N -L 127.0.0.1:4173:127.0.0.1:4173 -o StrictHostKeyChecking=yes "dev-phuoc@$ATOMS_SSH_HOST"` khi Vite preview trên VM dùng cổng 4173. Không đưa token vào mã frontend, kho Git hoặc phiên đăng nhập demo.
+Public Nginx chỉ trả trạng thái tắt của Speech và Document AI. Các đường dẫn tải tệp không được công khai. Khi đội có thông tin tích hợp, chạy gateway và proxy riêng theo [cấu hình AI tools](../model-providers.md) trên VM. Có thể xem qua SSH bằng `ssh -N -L 127.0.0.1:4173:127.0.0.1:4173 -o StrictHostKeyChecking=yes "dev-phuoc@$ATOMS_SSH_HOST"` khi Vite preview trên VM dùng cổng 4173. Không đưa token vào mã frontend, kho Git hoặc phiên đăng nhập demo.

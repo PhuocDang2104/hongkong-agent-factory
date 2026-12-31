@@ -91,7 +91,7 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
         return model.httpx.Response(200, request=model.httpx.Request("POST", url),
                                     json={"status": "completed", "output": output})
 
-    monkeypatch.setattr(model, "secret", lambda key: "unused")
+    monkeypatch.setattr("factory.adapters.models.model_api.configured", lambda key: "unused")
     monkeypatch.setattr(model.httpx, "post", respond)
     advisor = model.WorkflowAdvisor()
     body = dict(desk="acb-supplier", lang="en", prompt="Where is Send?")
@@ -207,7 +207,7 @@ def test_report_only_uses_reviewed_text_and_current_schema(monkeypatch):
     c = TestClient(app, base_url="https://testserver", headers=HEADERS)
     ask = dict(desk="bill", version=1, reviewed=True, text="Total 50 USD x@example.com token=foo", lang="en")
     assert c.post(URL+"report", json=ask).status_code == 401
-    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
     assert c.post(URL+"report", json=ask).json() == {"ok": True}
     for change in [{"version": 2}, {"desk": "other"}, {"text": "   "}]:
         assert c.post(URL+"report", json=ask | change).status_code == 409
@@ -256,7 +256,7 @@ def test_discovery_before_build_rejects_stale_and_cross_thread_context(monkeypat
     c = TestClient(app, base_url="https://testserver", headers=HEADERS)
     ask = dict(desk="blank", mode="discover", lang="en", prompt="Hi user@example.com")
     assert c.post(URL+"assist", json=ask).status_code == 401
-    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
     assert c.post(URL+"assist", json=ask).json() == {"reply": "Hello"}
     for desk in ["acb-supplier", "other", "old"]:
         assert c.post(URL+"assist", json=dict(ask, desk=desk)).status_code == 409
@@ -373,7 +373,7 @@ def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
     c = TestClient(app, base_url="https://testserver", headers=HEADERS)
     data = {"desk": "acb-supplier", "lang": "en", "prompt": "What are the sources? 123456789"}
     assert c.post(URL+"assist", json=data).status_code == 401
-    assert c.post(URL+"login", json={"username": USER, "password": "vnpt-demo"}).is_success
+    assert c.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
     assert c.post(URL+"assist", json=data).json()["reply"] == "Three sources"
     assert c.post(URL+"assist", json={**data, "desk": "missing"}).status_code == 404
     assert c.post(URL+"assist", json={**data, "mode": "suggest"}).status_code == 422
@@ -383,7 +383,7 @@ def test_assistant_uses_scoped_context_without_rows_or_actions(monkeypatch):
 def test_account_boundaries(monkeypatch):
     monkeypatch.setattr(app.state, "studio", Stub(), raising=False)
     c = TestClient(app, base_url="https://testserver")
-    login = {"username": USER, "password": "vnpt-demo"}
+    login = {"username": USER, "password": "atoms-demo"}
     assert c.post(URL+"login", json=login).status_code == 403
     c.headers.update(HEADERS)
     assert c.get(URL+"workspace").status_code == 401

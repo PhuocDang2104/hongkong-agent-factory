@@ -49,7 +49,7 @@ const sheet='<!doctype html><html lang="en"><meta charset="utf-8"><title>Sheet</
   '["BATCH","Batch reconciliation","Operations",2,95,30],["AI","Model evaluation","AI Platform",3,135,40]];'+
   'let desc=false; function draw(){const q=document.querySelector("select").value;'+
   'const list=values.filter(r=>q==="All"||+q===r[3]);if(desc)list.sort((a,b)=>b[5]-a[5]);'+
-  'document.querySelector("tbody").innerHTML=list.map(row=>"<tr>"+[...row,"VNPT Cloud"].map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")}'+
+  'document.querySelector("tbody").innerHTML=list.map(row=>"<tr>"+[...row,"Private VPC"].map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")}'+
   'document.querySelector("select").onchange=draw;document.querySelector("button").onclick=()=>{desc=true;document.getElementById("lag").textContent="lag ↓";draw()};draw()</script></html>'
 
 async function recordSheet(page:Page,html:string,gesture:()=>Promise<void>,label:string) {

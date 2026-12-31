@@ -20,8 +20,8 @@ function sessionButton(state,tab,source){
   const allow=field('#session')
   if((state.finalTab||state.phase==='direct'&&state.stage==='target')&&!state.reason){
     field('#info').textContent=t(
-      'Chỉ dùng dữ liệu mẫu. Agent có thể chuyển tab, cuộn, mở mục và gửi dữ liệu trên trang tới OpenAI. Quyền áp dụng cho cùng tác vụ trên các tab này trong phiên.',
-      'Synthetic data only. This agent may switch tabs, scroll, open panels and send page data to OpenAI. Permission covers this task on these tabs for this session.')
+      'Chỉ dùng dữ liệu mẫu. Agent có thể chuyển tab, cuộn, mở mục và gửi dữ liệu trên trang tới nhà cung cấp AI. Quyền áp dụng cho cùng tác vụ trên các tab này trong phiên.',
+      'Synthetic data only. This agent may switch tabs, scroll, open panels and send page data to the configured AI provider. Permission covers this task on these tabs for this session.')
     if(!source)field('#info').textContent+=t(' Agent tự điền các ô theo yêu cầu. Trang có thể tự lưu.',
       ' The agent fills the requested fields automatically. The site may auto-save.')
     allow.textContent=t('Cho phép và chạy trong phiên này','Allow and run for this session')

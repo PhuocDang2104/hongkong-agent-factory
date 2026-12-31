@@ -24,12 +24,12 @@ def test_metadata_does_not_enable_private_services_or_replace_compiler():
     entries = catalog.catalog()
     assert len(entries) == len(compiler.CATALOG) + 13
     assert len({entry["skill"] for entry in entries}) == len(entries)
-    provider = {r["adapter"]: r for r in entries if r["provider"] == "VNPT"}
+    provider = {r["adapter"]: r for r in entries if r["provider"] == "AI tools"}
     assert len(provider) == 13 and all(r["remote_quota"] == 0 for r in provider.values())
     assert all(r["mode"] != "LIVE" and not r["can_derive"] for r in provider.values())
     assert provider["smartbotIntent"]["consent_required"]
     rag = provider["smartbotRag"]
-    assert rag["skill"] == "vnpt.smartbotRag@1" and rag["tool"] == "smartbot.rag@1"
+    assert rag["skill"] == "ai.smartbotRag@1" and rag["tool"] == "messaging.rag@1"
     assert rag["inputs"] == ["question", "scoped.documents"] and rag["output"] == "cited.answer"
     assert rag["uses_llm"] and rag["mode"] == "FIXTURE" and rag["private_adapter"] is None
     assert rag["skill"] not in compiler.CATALOG
@@ -67,3 +67,13 @@ def test_derive_requires_permissions_and_safe_title():
     with pytest.raises(Rejected, match="INVALID_TITLE"):
         catalog.derive(db, "check@1", "<script>", {"compare": True})
     assert not db.writes
+
+
+def test_enterprise_routes_do_not_modify_public_studio():
+    from fastapi.testclient import TestClient
+    from factory.entrypoints import atomix, sovereign
+
+    assert atomix.app is not sovereign.app
+    path = "/api/v1/studio/models"
+    assert TestClient(sovereign.app).get(path).status_code == 403
+    assert TestClient(atomix.app).get(path).status_code == 404

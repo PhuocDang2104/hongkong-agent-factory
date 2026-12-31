@@ -64,7 +64,7 @@ PROTOTYPES = {
     "nudger": ("next step nudger", "nhac sau", "nhac lai", "email nhac", "waiting days",
                "nhac viec", "reminder", "nudger", "follow up", "remind"),
     "documents": ("trade finance", "documents", "document", "checklist", "invoice", "invoices",
-                  "ocr", "chung tu", "hoa don", "tai tro thuong mai", "smartreader"),
+                  "ocr", "chung tu", "hoa don", "tai tro thuong mai", "scan to text"),
 }
 
 

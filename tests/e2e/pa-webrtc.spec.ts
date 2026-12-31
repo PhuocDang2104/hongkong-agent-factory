@@ -4,7 +4,7 @@ import { shot } from './session'
 import { otherApp } from './pa-screen-fixtures'
 
 test.skip(process.env.PA_LIVE!=='1','Only the isolated test deployment with synthetic media.')
-const base=process.env.VNPT_FACTORY_PUBLIC_URL!
+const base=process.env.ATOMS_FACTORY_PUBLIC_URL!
 test.beforeAll(()=>{
   expect(process.env.PA_CHROME,'Use the QA display image with Chrome for Testing').toBeTruthy()
 })
@@ -248,7 +248,7 @@ async function trial(mode:Mode,scenario:Scenario,pilot=false):Promise<Result>{
     await page.goto(base+'/?view=recorder&lang=vi')
     if(pilot)console.log('video codecs',await page.evaluate(()=>[...new Set(RTCRtpSender.getCapabilities('video')?.codecs.map(c=>c.mimeType))]))
     if(mode==='hybrid'){
-      await expect(page.locator('#lr-share-notice')).toContainText('OpenAI')
+      await expect(page.locator('#lr-share-notice')).toContainText('Model API')
       await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d/i)
       expect(log.posts).toEqual([])
     }else{
@@ -596,7 +596,7 @@ for(const locale of ['vi','en'])test('default parallel keyboard and consent '+lo
       await page.setViewportSize({width,height})
       await expect(capture).toBeEnabled()
       await expect(upload).toBeEnabled()
-      await expect(capture).toHaveAccessibleDescription(/OpenAI/)
+      await expect(capture).toHaveAccessibleDescription(/Model API/)
       await expect(page.locator('.lr-home input[type=checkbox]')).toHaveCount(0)
       await expect(page.locator('.lr-home')).not.toContainText(/practice sheet|bảng mẫu/i)
       await expect(page.locator('body')).not.toContainText(/GPT Live|WebRTC|\bSol\b|gpt-\d|chỉ mic|mic only/i)

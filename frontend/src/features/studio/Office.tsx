@@ -965,7 +965,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             title={t('Trợ lý cá nhân', 'Personal assistant')}
             onClick={startChat}
           >
-            <img src="/vnpt-ai.svg#symbol" width="36" height="36" alt="" />
+            <img src="/ai-tools.svg#symbol" width="36" height="36" alt="" />
             <span>{t('Trợ lý', 'Assistant')}</span>
           </button>}
         </div>

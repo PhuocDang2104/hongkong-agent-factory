@@ -171,8 +171,8 @@ export function ChatLive({
       <div className="live-bar">
         <strong>
           <span className="live-brand">
-            <img src="/vnpt-ai.svg#symbol" width="28" height="28" alt="" />
-            <img src="/vnpt-ai.svg#letters" width="68" height="13" alt="VNPT AI" />
+            <img src="/ai-tools.svg#symbol" width="28" height="28" alt="" />
+            <img src="/ai-tools.svg#letters" width="68" height="13" alt="AI tools" />
           </span>
           Chat Live
         </strong>

@@ -72,7 +72,7 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-voicecheck ]]; then probe=pa_voicecheck.py; fi
     docker run --rm --pull never --user "$(id -u):$(id -g)" --network vnpt-factory-test_recorder_out \
       --cpus=1 --memory=384m --security-opt no-new-privileges --cap-drop ALL --read-only --tmpfs /tmp \
-      -e HOME=/tmp -e ATOMIX_EVIDENCE=/evidence -e OPENAI_API_KEY_FILE=/run/secrets/pa_model \
+      -e HOME=/tmp -e ATOMIX_EVIDENCE=/evidence -e ATOMS_COMPAT_KEY_FILE=/run/secrets/pa_model \
       -v "$root/deploy/sovereign/secrets/openai:/run/secrets/pa_model:ro" -v "$out:/evidence" \
       -v "$PWD/tests/e2e/$probe:/probe.py:ro" "$RECORDER_API" python /probe.py
     ;;
@@ -202,8 +202,8 @@ assert len(c["tables"]) == 8 and len(c["paths"]) >= 5 and "join" in c["skills"]'
     if [[ "$1" == recorder-regression ]]; then suite="acb.spec bfsi.spec atoms.spec"; fi
     docker run --rm --pull never --network "container:$web" --user "$(id -u):$(id -g)" \
       --cpus=2 --memory=3g --shm-size=512m --security-opt=no-new-privileges --cap-drop ALL \
-      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e VNPT_MESA=1 -e VNPT_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
-      -e ATOMIX_EVIDENCE=/evidence -e VNPT_PA_GUEST=1 -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
+      -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 -e ATOMS_MESA=1 -e ATOMS_FACTORY_PUBLIC_URL=http://127.0.0.1:8080 \
+      -e ATOMIX_EVIDENCE=/evidence -e ATOMS_PA_GUEST=1 -e PA_LIVE="$live" -e PA_EXAMPLES="$examples" -e SUITE="$suite" \
       -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
       -v "$out:/evidence" "$qa_image" sh -ec '
         export DISPLAY=:44

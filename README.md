@@ -1,24 +1,24 @@
 <p align="center">
-  <a name="readme-top"></a><strong>VNPT AI Hackathon 2026</strong> · <a href="https://vnptai.io/sovereign-intelligence-now">The Dreamer · Challenge 01 · BFSI</a><br>
-  <sub>Thank you, <a href="https://vnptai.io/"><strong>VNPT AI</strong></a>, for giving us one week to turn an idea into a working product. We hope to keep building ATOMS with you.</sub>
+  <a name="readme-top"></a><strong>Hong Kong · No-Code Agent Studio</strong><br>
+  <sub>Drag skills onto Canvas, connect the steps and test your agent on sample data.</sub>
 </p>
 
 <h1 align="center"><img src="docs/images/header/atoms.png" width="40" alt="" align="absmiddle">ATOMS</h1>
 
 <p align="center">
   <strong>Agentic Tool Operations &amp; Manufacturing for Sovereignty</strong><br>
-  Turn everyday banking work into agents you can inspect, test and approve.
+  Build a working agent from a conversation, a recording or a blank canvas.
 </p>
 
 <p align="center">
   <a href="#pip-and-the-agentic-factory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/pip-dark.png"><img src="docs/images/header/pip-light.png" width="140" alt="Pip · Ask a question or edit a workflow"></picture></a>
   <a href="#learning-from-work"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/recorder-dark.png"><img src="docs/images/header/recorder-light.png" width="140" alt="Skill Recorder · Show a task"></picture></a>
   <a href="#inside-the-factory"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/factory-dark.png"><img src="docs/images/header/factory-light.png" width="140" alt="Agentic Factory · Build agents"></picture></a>
-  <a href="#where-vnpt-ai-fits"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/vnpt-dark.png"><img src="docs/images/header/vnpt-light.png" width="140" alt="VNPT AI · Explore skills"></picture></a>
+  <a href="#model-apis-and-skills"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/header/models-dark.png"><img src="docs/images/header/models-light.png" width="140" alt="Model APIs and skills"></picture></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view">▶ Watch the demo</a></strong> &nbsp;·&nbsp;
+  <strong><a href="docs/images/header/tour.gif">▶ Product tour</a></strong> &nbsp;·&nbsp;
   <a href="#supplier-status-tracker">Walkthrough</a> &nbsp;·&nbsp;
   <a href="#system-architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#evaluation">Evaluation</a> &nbsp;·&nbsp;
@@ -26,13 +26,17 @@
 </p>
 
 <p align="center">
-  <a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view"><img src="docs/images/header/tour.gif" width="800" alt="ATOMS product tour from Pip’s first suggestion through Skill Recorder, workflow design and review. Open the full video."></a>
-  <br><sub>Public access opens after the VNPT AI Hackathon 2026. Until then, <a href="https://drive.google.com/file/d/16BQA7pdl-Ec3MKgpxZr6dfDYCsuIUe2J/view">watch the full walkthrough on Google Drive</a>.</sub>
+  <a href="docs/images/header/tour.gif"><img src="docs/images/header/tour.gif" width="800" alt="ATOMS product tour from Pip’s first suggestion through Skill Recorder, workflow design and review. Open the animated tour."></a>
+  <br><sub>From a task in Pip to a workflow you can edit, test and run on Canvas.</sub>
 </p>
 
 **ATOMS is a no-code agent builder for banking teams.** Describe a task in English or Vietnamese, demonstrate it on screen, or start from a pattern you repeat. **Pip** asks about rules a recording can miss, like which source to trust when two records disagree. The **Agentic Factory** builds a workflow you can test and edit on Canvas. You decide where it pauses for approval.
 
+[Architecture PDF](docs/ATOMS-Hong-Kong.pdf) · [Studio screenshots](docs/visual-review.md) · [Set up Qwen and DeepSeek](docs/model-providers.md)
+
 ## Supplier Status Tracker
+
+![Supplier Status Tracker on Canvas](docs/images/langgraph/supplier-canvas.png)
 
 **One supplier, two contracts. Which one is ready to sign?** Each morning, a bank’s procurement officer checks four sources to find out who needs to act next. The tracker brings them together in one sheet. Two final agreements for Lotus Storage stand out. One has waited 39 days, the other just three.
 
@@ -82,16 +86,17 @@ ATOMS produces two things. An **optimization suggestion** explains what could be
 | [Pip and the Factory](docs/pip-factory.md) | LangGraph routes requests, retrieves permitted context, plans a workflow and checks whether its skills meet the brief. |
 | [Enterprise data](docs/langgraph-factory.md#data) | PostgreSQL keeps versions and decisions. Full-text search and pgvector retrieve evidence. Neo4j maps dependencies. S3-compatible storage holds versioned files. |
 
-### Where VNPT AI fits
+### Model APIs and skills
 
-Employees can review the text from a recording or scan before adding it to a brief. The Factory can also reuse speech recognition and OCR as skills inside an agent.
+Drag a skill onto **Canvas**, connect its inputs and outputs, then drop **Human-in-the-loop** onto a step that needs review. Ask Pip to change a branch or an approval rule. Inspect the updated graph before running it.
 
-- **SmartVoice** can transcribe a spoken Vietnamese brief. The Call Review demo uses prepared transcripts for eight synthetic calls.
-- **SmartReader** can extract text from a scanned agreement. For the tracker, we would flag any mismatch between the scanned contract ID and the register for manual review.
-- **SmartBot** can help the personal assistant identify intent. Try “MS-01 cần mấy báo giá?” in the local SmartBOT RAG preview to see the policy version and supporting passage.
-- **vnSocial** offers a way to monitor mentions of selected suppliers. The Studio preview uses sample posts.
+| Capability | When configured | How to inspect it |
+| --- | --- | --- |
+| Conversation and workflow planning | Qwen handles Pip and runtime queries. DeepSeek plans the graph. Either provider can handle both text roles. | Review the brief, branches and tool arguments. |
+| Screen and document understanding | Qwen VL reads selected frames. Qwen OCR extracts text from an approved scan. | Check extracted fields against their source. |
+| Speech recognition | Qwen ASR converts a recorded clip to text. | Confirm names, numbers and dates before building. |
 
-The [VNPT integration guide](docs/vnpt-ai.md) distinguishes Studio previews from services that require a private gateway. The [gateway tests](backend/tests/contract/test_vnpt.py) use simulated responses.
+**Settings → AI models** reports the configured routes. The public examples use synthetic records and prepared transcripts. Private recognition endpoints require separate approval. See [provider setup](docs/model-providers.md) and [adapter tests](backend/tests/contract/test_model_api.py).
 
 ## Pip and the Agentic Factory
 
@@ -147,7 +152,7 @@ In the proposed bank VPC, employees authenticate through the bank’s identity p
 
 ## Evaluation
 
-The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used OpenAI models and synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
+The [December 2026 benchmark](docs/agent-lifecycle-benchmark.md) used compatibility API models and synthetic tasks in Vietnamese and English. It measured build conformance, repeatability and edit accuracy.
 
 | Test | Observed result |
 | --- | --- |
@@ -163,7 +168,7 @@ In a [proposed pilot](ATOMS.md#đo-giá-trị-với-người-dùng), ten officer
 
 ## Developer guide
 
-**Local frontend preview.** Use Node.js 22.13+ and pnpm 10.28.0 on an isolated build host. Start in the repository root. This build uses bundled sample data.
+**Bundled frontend preview.** Use Node.js 22.13+ and pnpm 10.28.0 on an isolated build host. Start in the repository root. This build uses bundled sample data.
 
 ```sh
 cd frontend
@@ -172,12 +177,7 @@ pnpm run build:factory
 pnpm run preview
 ```
 
-Open the loopback URL printed by Vite. For the database-backed workspace, follow the [Google Cloud runbook](docs/runbooks/gcp.md). On the verified project host, run the checks from the repository root.
-
-```sh
-bash scripts/vnpt-gcp test-api
-bash scripts/vnpt-gcp test-web
-```
+Open the loopback URL printed by Vite. For the database-backed workspace, follow the [Google Cloud runbook](docs/runbooks/gcp.md). Use its test commands on the verified project host.
 
 | Working on | Start here |
 | --- | --- |

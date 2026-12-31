@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 import pytest
 
-from factory.adapters.models.supplier import OpenAISupplier
+from factory.adapters.models.supplier import SupplierModel
 from factory.application.ports.studio import (
     PROCUREMENT, SUPPLIER, Change, Conflict, SupplierConfig, TrackerCommand,
 )
@@ -272,7 +272,7 @@ def test_send_wrapper_is_bound_to_each_approved_draft():
 
 
 def test_provider_has_only_fixed_inputs_and_fails_closed(monkeypatch):
-    model = OpenAISupplier()
+    model = SupplierModel()
     calls = []
 
     def request(docs):

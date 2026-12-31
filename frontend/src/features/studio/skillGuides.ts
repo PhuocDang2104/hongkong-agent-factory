@@ -1,5 +1,5 @@
 import type { NativeSkill, Recipe } from './recipes'
-import { vnptNamesVi, vnptSkills } from './vnptSkills'
+import { aiNamesVi, aiSkills } from './aiSkills'
 
 type Guide = { title: string; summary: string; explanation: string }
 function guide(title: string, summary: string, explanation: string): Guide {
@@ -111,9 +111,9 @@ const skillGuides: Record<NativeSkill, { en: Guide; vi: Guide }> = {
   },
   model: {
     en: guide('Prepare a news brief', 'Preview a short news brief or a count of stories by topic.',
-      'Pair this with Find new stories and choose a format. The ChatGPT demo can show a headline list or tell you how many new stories cover each topic.'),
+      'Pair this with Find new stories and choose a format. The AI model demo can show a headline list or tell you how many new stories cover each topic.'),
     vi: guide('Soạn bản tin', 'Xem thử bản tin ngắn hoặc số lượng tin theo từng chủ đề.',
-      'Bạn kết hợp kỹ năng này với Lọc tin mới rồi chọn cách trình bày. Bản mô phỏng ChatGPT có thể liệt kê tiêu đề hoặc đếm số tin mới theo chủ đề.'),
+      'Bạn kết hợp kỹ năng này với Lọc tin mới rồi chọn cách trình bày. Bản mô phỏng AI model có thể liệt kê tiêu đề hoặc đếm số tin mới theo chủ đề.'),
   },
   tableReport: {
     en: guide('Create a table and summary', 'Turn the text you review into a report with sources.',
@@ -122,75 +122,75 @@ const skillGuides: Record<NativeSkill, { en: Guide; vi: Guide }> = {
       'Khi lập báo cáo đơn hàng, bạn có thể chọn mã đơn và tổng tiền. Agent tạo bản tóm tắt và bảng tối đa 20 dòng. Mỗi dòng có trích dẫn để bạn đối chiếu số liệu.'),
   },
   stt: {
-    en: guide(vnptSkills.stt[0], 'Read what each person said during a call.',
+    en: guide(aiSkills.stt[0], 'Read what each person said during a call.',
       'In the sample call, a customer asks which document is missing. You can read the prepared transcript to find the answer without replaying the call.'),
-    vi: guide(vnptNamesVi.stt, 'Đọc lại lời của từng người trong cuộc gọi.',
+    vi: guide(aiNamesVi.stt, 'Đọc lại lời của từng người trong cuộc gọi.',
       'Trong cuộc gọi mẫu, khách hàng hỏi cần bổ sung giấy tờ gì. Bạn có thể tìm câu trả lời trong phần hội thoại đã được chép sẵn mà không cần nghe lại cuộc gọi.'),
   },
   tts: {
-    en: guide(vnptSkills.tts[0], 'Check the wording of a message before it is read aloud.',
+    en: guide(aiSkills.tts[0], 'Check the wording of a message before it is read aloud.',
       'Try a short reminder such as “Your appointment is tomorrow at 9.” The preview displays the script so you can check names, times and wording. It does not produce an audio file.'),
-    vi: guide(vnptNamesVi.tts, 'Kiểm tra nội dung thông báo trước khi đọc thành tiếng.',
+    vi: guide(aiNamesVi.tts, 'Kiểm tra nội dung thông báo trước khi đọc thành tiếng.',
       'Bạn có thể thử với câu “Lịch hẹn của bạn là 9 giờ sáng mai”. Bản xem thử hiển thị lời đọc để bạn kiểm tra cách diễn đạt và giờ hẹn. Ở đây chưa có âm thanh.'),
   },
   conversationSummary: {
-    en: guide(vnptSkills.conversationSummary[0], 'Get a short recap of a call or chat.',
+    en: guide(aiSkills.conversationSummary[0], 'Get a short recap of a call or chat.',
       'Start with the written conversation. The preview picks up to three different sentences so you can quickly check what the customer asked and what was discussed.'),
-    vi: guide(vnptNamesVi.conversationSummary, 'Đọc nhanh nội dung chính của cuộc gọi hoặc đoạn chat.',
+    vi: guide(aiNamesVi.conversationSummary, 'Đọc nhanh nội dung chính của cuộc gọi hoặc đoạn chat.',
       'Từ lời thoại đã chép lại, bản xem thử chọn tối đa ba câu khác nhau. Bạn có thể đọc nhanh để nắm câu hỏi của khách hàng và nội dung hai bên đã trao đổi.'),
   },
   ocr: {
-    en: guide(vnptSkills.ocr[0], 'Turn the words in a photo or scan into text you can reuse.',
+    en: guide(aiSkills.ocr[0], 'Turn the words in a photo or scan into text you can reuse.',
       'The sample document shows the text already read from a scan. For example, you can use the invoice number INV-72 in a report without typing it again.'),
-    vi: guide(vnptNamesVi.ocr, 'Lấy chữ từ ảnh chụp hoặc bản quét để bạn dùng lại.',
+    vi: guide(aiNamesVi.ocr, 'Lấy chữ từ ảnh chụp hoặc bản quét để bạn dùng lại.',
       'Trong hồ sơ mẫu, OCR đã đọc sẵn số hóa đơn INV-72 từ bản quét. Bạn có thể dùng số này để lập báo cáo mà không cần gõ lại.'),
   },
   informationExtraction: {
-    en: guide(vnptSkills.informationExtraction[0], 'Pick out case numbers, invoice numbers and transport details.',
+    en: guide(aiSkills.informationExtraction[0], 'Pick out case numbers, invoice numbers and transport details.',
       'The agent looks for familiar labels in the sample document. If it finds an invoice number such as INV-72, it lists that value next to its label for you to check.'),
-    vi: guide(vnptNamesVi.informationExtraction, 'Tìm mã hồ sơ, số hóa đơn và thông tin chứng từ vận tải.',
+    vi: guide(aiNamesVi.informationExtraction, 'Tìm mã hồ sơ, số hóa đơn và thông tin chứng từ vận tải.',
       'Khi bạn cần kiểm tra một hồ sơ, agent tìm và liệt kê riêng từng thông tin, chẳng hạn mã hồ sơ TF-1041 và số hóa đơn INV-72. Bạn có thể đối chiếu ngay hai mã này.'),
   },
   documentSummary: {
-    en: guide(vnptSkills.documentSummary[0], 'Get a short overview before reading a full document.',
+    en: guide(aiSkills.documentSummary[0], 'Get a short overview before reading a full document.',
       'Use the text of a sample document, such as a meeting note. The preview shows up to three different sentences so you can decide which parts to read in full.'),
-    vi: guide(vnptNamesVi.documentSummary, 'Đọc lướt nội dung chính trước khi xem toàn bộ tài liệu.',
+    vi: guide(aiNamesVi.documentSummary, 'Đọc lướt nội dung chính trước khi xem toàn bộ tài liệu.',
       'Bạn có thể thử với một biên bản họp mẫu. Bản xem thử lấy tối đa ba câu khác nhau để bạn biết phần nào cần đọc kỹ hơn.'),
   },
   vnSocial: {
-    en: guide(vnptSkills.vnSocial[0], 'Follow what people are discussing across social media.',
-      'Describe a topic or brand you want to follow. Your agent uses vnSocial to find related posts and show you what people are discussing.'),
-    vi: guide(vnptNamesVi.vnSocial, 'Theo dõi những gì mọi người đang bàn luận trên mạng xã hội.',
-      'Bạn mô tả chủ đề hoặc thương hiệu muốn theo dõi. Agent dùng vnSocial để tìm và đọc các bài đăng liên quan, giúp bạn biết mọi người đang bàn luận điều gì.'),
+    en: guide(aiSkills.vnSocial[0], 'Follow what people are discussing across social media.',
+      'Describe a topic or brand you want to follow. Your agent finds related posts in the training feed and summarizes the discussion.'),
+    vi: guide(aiNamesVi.vnSocial, 'Theo dõi những gì mọi người đang bàn luận trên mạng xã hội.',
+      'Bạn mô tả chủ đề hoặc thương hiệu muốn theo dõi. Agent tìm bài đăng liên quan trong dữ liệu thực hành và tóm tắt nội dung thảo luận.'),
   },
   sentiment: {
-    en: guide(vnptSkills.sentiment[0], 'See which comments sound positive, neutral or negative.',
+    en: guide(aiSkills.sentiment[0], 'See which comments sound positive, neutral or negative.',
       'The preview looks for words that suggest how a customer feels. It might label “fast delivery” as positive and “slow service” as negative. Review the labels in context.'),
-    vi: guide(vnptNamesVi.sentiment, 'Phân loại phản hồi tích cực, tiêu cực và trung lập.',
+    vi: guide(aiNamesVi.sentiment, 'Phân loại phản hồi tích cực, tiêu cực và trung lập.',
       'Agent dựa vào từ ngữ trong từng bình luận. Chẳng hạn, agent xếp “giao hàng nhanh” vào nhóm tích cực và “phục vụ chậm” vào nhóm tiêu cực. Bạn có thể đọc lại để kiểm tra.'),
   },
   smartbotIn: {
-    en: guide(vnptSkills.smartbotIn[0], 'Try handling a message from Zalo, Facebook, Viber or Telegram.',
+    en: guide(aiSkills.smartbotIn[0], 'Try handling a message from Zalo, Facebook, Viber or Telegram.',
       'Choose a channel and enter a sample message, such as a question about an order. The agent keeps the text and channel together so you can prepare a reply.'),
-    vi: guide(vnptNamesVi.smartbotIn, 'Thử xử lý tin nhắn từ Zalo, Facebook, Viber hoặc Telegram.',
+    vi: guide(aiNamesVi.smartbotIn, 'Thử xử lý tin nhắn từ Zalo, Facebook, Viber hoặc Telegram.',
       'Giả sử khách hỏi về đơn hàng qua Zalo. Khi bạn nhập câu hỏi đó, agent ghi lại cả nội dung lẫn tên kênh để bạn biết cần trả lời khách ở đâu.'),
   },
   smartbotRag: {
-    en: guide(vnptSkills.smartbotRag[0], 'Ask about a case or policy and check the source of the answer.',
-      'Try asking what is missing from case TF-1041. SmartBot checks the documents available to you and cites the source. If it needs more information, it asks you for a document number.'),
-    vi: guide(vnptNamesVi.smartbotRag, 'Tìm câu trả lời trong tài liệu và xem nguồn để kiểm tra.',
-      'Bạn thử hỏi “Hồ sơ TF-1041 còn thiếu gì?” SmartBot sẽ cho biết hồ sơ còn thiếu chứng từ vận tải và chỉ rõ nguồn để bạn đối chiếu. Nếu chưa đủ thông tin, SmartBot sẽ hỏi thêm mã tài liệu.'),
+    en: guide(aiSkills.smartbotRag[0], 'Ask about a case or policy and check the source of the answer.',
+      'Try asking what is missing from case TF-1041. Messaging checks the documents available to you and cites the source. If it needs more information, it asks you for a document number.'),
+    vi: guide(aiNamesVi.smartbotRag, 'Tìm câu trả lời trong tài liệu và xem nguồn để kiểm tra.',
+      'Bạn thử hỏi “Hồ sơ TF-1041 còn thiếu gì?” Messaging sẽ cho biết hồ sơ còn thiếu chứng từ vận tải và chỉ rõ nguồn để bạn đối chiếu. Nếu chưa đủ thông tin, Messaging sẽ hỏi thêm mã tài liệu.'),
   },
   smartbotReply: {
-    en: guide(vnptSkills.smartbotReply[0], 'See how a response would look in a customer chat.',
+    en: guide(aiSkills.smartbotReply[0], 'See how a response would look in a customer chat.',
       'Choose the channel and a reply template. For a customer asking about an order, you can preview an acknowledgment and check the wording before using it.'),
-    vi: guide(vnptNamesVi.smartbotReply, 'Xem trước tin nhắn trả lời khách hàng trên kênh bạn chọn.',
+    vi: guide(aiNamesVi.smartbotReply, 'Xem trước tin nhắn trả lời khách hàng trên kênh bạn chọn.',
       'Bạn chọn kênh và mẫu trả lời. Chẳng hạn, khi khách hỏi về đơn hàng, bạn có thể xem trước tin nhắn “Chúng tôi đã nhận được yêu cầu và sẽ sớm phản hồi”.'),
   },
   smartbotNotify: {
-    en: guide(vnptSkills.smartbotNotify[0], 'Turn a task result into a message for your team.',
+    en: guide(aiSkills.smartbotNotify[0], 'Turn a task result into a message for your team.',
       'Choose a channel and write a template for the update. The agent puts the result into the draft so you can see what a teammate would read.'),
-    vi: guide(vnptNamesVi.smartbotNotify, 'Dùng kết quả công việc để soạn tin báo cho nhóm.',
+    vi: guide(aiNamesVi.smartbotNotify, 'Dùng kết quả công việc để soạn tin báo cho nhóm.',
       'Chẳng hạn, sau khi kiểm tra hồ sơ, bạn muốn báo cho nhóm biết còn thiếu giấy tờ gì. Agent điền kết quả vào mẫu thông báo để bạn đọc lại trước khi gửi.'),
   },
 }

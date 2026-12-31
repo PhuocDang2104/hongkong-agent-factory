@@ -58,7 +58,7 @@ export function sessionRequest(s: Session, vi: boolean, rev: Revision) {
   const procurement = procurementAgents.find(p => s.id === 'acb-' + p.action)
   if (procurement?.request === rev.request) return s.id === 'acb-tenders'
     ? 'Dùng Apify đọc bài về nhà cung cấp trên X, Facebook và LinkedIn. Tóm tắt và phân tích cảm xúc song song rồi xếp hạng kèm nguồn.'
-    : 'Lấy cuộc gọi của tôi, chuyển thành văn bản bằng VNPT SmartVoice. Đánh giá cách xử lý, xếp hạng và đề xuất cải thiện.'
+    : 'Lấy cuộc gọi của tôi, chuyển lời nói thành văn bản bằng ASR. Đánh giá cách xử lý, xếp hạng và đề xuất cải thiện.'
   if (s.id === 'industry-radar') return 'Tạo Industry Radar. Đối chiếu tin từ X, Facebook và RSS, loại tin trùng và tin đã đọc, rồi tổng hợp bản tin hằng ngày.'
   const action = bankAction(s.id)
   const extra = extraFor(s.id)

@@ -2,7 +2,7 @@ import { chromium, expect, test, type Page } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { recordSheet, shot } from './session'
 
-const root=process.env.VNPT_FACTORY_PUBLIC_URL!
+const root=process.env.ATOMS_FACTORY_PUBLIC_URL!
 const tap=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click()
 const status=(page:Page,phase:string,timeout=18000)=>expect(page.locator('.lr-voice')).toHaveAttribute('data-phase',phase,{timeout})
 const note=(page:Page)=>page.getByRole('textbox',{name:'Ghi chú kèm bản ghi'})

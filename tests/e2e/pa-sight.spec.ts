@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { shot } from './session'
 import { otherApp } from './pa-screen-fixtures'
 
-const root=process.env.VNPT_FACTORY_PUBLIC_URL!
+const root=process.env.ATOMS_FACTORY_PUBLIC_URL!
 const base={headless:false,executablePath:process.env.PA_CHROME}
 test.skip(process.env.PA_LIVE!=='1','Runs only in isolated recorder QA with synthetic audio.')
 const tap=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click()

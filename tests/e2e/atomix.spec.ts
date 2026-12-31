@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { shot } from './session'
 
-test('VNPT Tower floor, rooms and exterior', async ({ page }) => {
+test('ATOMS Tower floor, rooms and exterior', async ({ page }) => {
   test.setTimeout(420000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 140)))
@@ -167,7 +167,7 @@ test('replay, focus, keyboard controls and responsive navigation', async ({ page
   await button('2D').click()
   await expect(page.locator('.agent-card')).toHaveCount(1)
   await button('Settings').click()
-  await expect(page.locator('.detail-content')).toContainText('VNPT AI Hackathon 2026')
+  await expect(page.locator('.detail-content')).toContainText('Hong Kong · No-Code Agent Studio')
   await page.getByLabel('Reduce motion').check()
   await button('Archive').click()
   for (const [width, height] of [

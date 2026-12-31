@@ -20,7 +20,7 @@ const aliases:Record<string,string>={
   'gmail drafts':'gmail','gmail draft':'gmail','drafts':'gmail','gmail nhap':'gmail','nhap gmail':'gmail',
   'send email':'send','send mail':'send','gui thu':'send','gui':'send','hop thu':'mail','email':'mail',
   'risk assessment':'risk','risk platform':'risk','rui ro':'risk','ariba contracts':'ariba','sap ariba':'ariba',
-  'supplier list':'suppliers','mail inbox':'mail','inbox':'mail','vnpt extract':'extract','vnpt summary':'summary',
+  'supplier list':'suppliers','mail inbox':'mail','inbox':'mail','ai extract':'extract','ai summary':'summary',
   'match records':'join','status sheet':'sheet','bo loc':'filter','loc trung':'dedupe','xoa trung':'dedupe',
   'deduplicate':'dedupe','top 3':'top3','oldest first':'oldest','active only':'active','follow up':'waiting',
   'sort a z':'byName','loai trung':'dedupe','thu nhap':'gmail',

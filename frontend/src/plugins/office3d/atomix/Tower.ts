@@ -3,7 +3,7 @@ import { Kit, Library } from './Kit'
 import { curtain } from './Curtain'
 import { blockZ, streets } from './Street'
 import { grade, radius } from './TowerProfile'
-import { vnptTower } from './VnptTower'
+import { studioTower } from './StudioTower'
 
 export { grade }
 const blockWidth = 52
@@ -273,7 +273,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
 export function surroundings(library: Library, tour = false) {
   const sunset = { value: 0 }
   const skins = Array.from({ length: 7 }, (_, i) => curtain(library.art, sunset, i))
-  const { lower, upper, base } = vnptTower(library, skins[0], tour)
+  const { lower, upper, base } = studioTower(library, skins[0], tour)
   const { city, clearSight } = district(library, skins, tour)
   const block = streets(library, grade)
   const districtRoot = new T.Group()

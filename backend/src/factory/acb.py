@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 AS_OF = date(2026, 12, 22)
 PROFILE = dict(code="IT-042", name="Trần Minh An", role="Infrastructure analyst",
-               team="Hạ tầng & Vận hành", unit="IT-OPS", platform="VNPT Cloud", asOf=AS_OF.isoformat())
+               team="Hạ tầng & Vận hành", unit="IT-OPS", platform="Private VPC", asOf=AS_OF.isoformat())
 
 # Stable references are shared by the desk rules, employee handbook and knowledge graph.
 POLICIES = [
@@ -27,7 +27,7 @@ POLICIES = [
      "Chênh một đồng hoặc thiếu biên bản đều cần kiểm tra thủ công.",
      "Match the order, acceptance record and invoice by PO and supplier. Check duplicate invoice numbers "
      "per supplier. Refer missing acceptance or any amount variance to Finance."),
-    ("HT-05", "Phục hồi dịch vụ", "Recovery exercise", "Infrastructure", "VNPT Cloud, RTO, RPO, DR, backup",
+    ("HT-05", "Phục hồi dịch vụ", "Recovery exercise", "Infrastructure", "Private VPC, RTO, RPO, DR, backup",
      "Với dịch vụ hạng 1, mục tiêu RTO 60 phút và RPO 15 phút. Khôi phục vào vùng cô lập. "
      "Ghi thời gian, độ trễ bản sao, kết quả kiểm tra và chủ sở hữu trước khi đóng phiếu.",
      "For tier 1 use a 60 minute recovery target and 15 minute data loss target. Restore in isolation. "
@@ -168,7 +168,7 @@ def records():
         vendors=[dict(code=f"SUP-{i:02}", name=name, review=state, validTo=valid, revision=2)
                  for i, (name, state, valid) in enumerate(VENDORS, 1)],
         requests=requests, quotes=quotes, orders=orders,
-        services=[dict(code=c, title=t, owner=o, tier=n, recovery=r, lag=lag, platform="VNPT Cloud")
+        services=[dict(code=c, title=t, owner=o, tier=n, recovery=r, lag=lag, platform="Private VPC")
                   for c, t, o, n, r, lag in SERVICES],
         incidents=[dict(code=f"INC-{i:03}", service=c, impact=impact, acknowledged=minutes, policy="SC-11")
                    for i, (c, impact, minutes) in enumerate([

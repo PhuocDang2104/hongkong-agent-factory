@@ -15,7 +15,9 @@ from factory.sovereign import builder, catalog, knowledge, runtime
 from factory.sovereign.db import ACTOR, transaction
 from factory.sovereign.departments import DEPARTMENTS, OWNER
 from factory.sovereign.model import assist
-from .atomix import app
+from .atomix import create_studio
+
+app = create_studio()
 
 router = APIRouter(prefix="/api/v1")
 generation = studio_generation()

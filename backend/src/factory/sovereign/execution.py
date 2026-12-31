@@ -127,7 +127,7 @@ def _documents(skill, config, value, snap):
                  and doc.get("documents") in (["invoice"], ["invoice", "transport"])
                  and procurement.fresh(doc, snap["clock"]) and doc.get("version") in ("1", "2"))
         if valid:
-            value["evidence"] = [procurement.evidence("smartreader", doc, " · ".join(doc["documents"]))]
+            value["evidence"] = [procurement.evidence("ocr", doc, " · ".join(doc["documents"]))]
             value["document"] = doc
         return
     if skill == "check@1":

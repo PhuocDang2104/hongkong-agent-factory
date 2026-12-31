@@ -282,7 +282,7 @@ export function ChatWindow({ run, scope, cases, change, open, queue, close, live
             ? mode === 'ask'
               ? t('Rules · Verified fields', '規則 · 已核實欄位')
               : t('Templates only', '只限範本')
-            : 'OpenAI'}
+            : 'Model API'}
         </small>
         {mentions && (
           <div className="row wrap">

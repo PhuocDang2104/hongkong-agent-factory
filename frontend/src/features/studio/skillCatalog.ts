@@ -1,14 +1,14 @@
 import { clean } from './composer'
 import { catalog, modelSkill, type Choice, type Skill } from './pipeline'
 import { describeRecipe, validRecipe, sources, processing, intelligence, type Recipe } from './recipes'
-import { details, isVnpt, vnptKeys, vnptNamesVi, type VnptSkill } from './vnptSkills'
+import { details, isAi, aiKeys, aiNamesVi, type AiSkill } from './aiSkills'
 import { skillGuide } from './skillGuides'
 
 const sections = [
   ['Sources', sources],
   ['Processing', processing],
   ['Intelligence', intelligence],
-  ['VNPT', vnptKeys],
+  ['AI tools', aiKeys],
 ] as const
 
 type BuiltIn = typeof sections[number][1][number]
@@ -56,9 +56,9 @@ const namesVi: Record<Skill, string> = {
   x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', rss: 'Nguồn RSS', input: 'Nhập văn bản',
   vision: 'Nhận diện hình ảnh', extract: 'Trích xuất văn bản', parse: 'Chuẩn hóa dữ liệu',
   filter: 'Lọc theo từ khóa', unique: 'Xóa dòng trùng', merge: 'Gộp dữ liệu', limit: 'Giới hạn số dòng',
-  analyze: 'Agent lọc tin mới', model: 'ChatGPT', recipe: 'Kỹ năng tùy chỉnh',
+  analyze: 'Agent lọc tin mới', model: 'AI model', recipe: 'Kỹ năng tùy chỉnh',
   output: 'Bản tin hằng ngày', context: 'Nhiệm vụ', operation: 'Nhiệm vụ của agent',
-  ...vnptNamesVi,
+  ...aiNamesVi,
 }
 
 const tipsVi: Record<BuiltIn, string> = {
@@ -100,15 +100,15 @@ const groupsVi: Record<string, string> = {
 }
 export const groupLabel = (name: string, vi: boolean) => vi ? groupsVi[name] ?? name : name
 export const skillName = (key: Skill, vi: boolean) => vi ? namesVi[key] : catalog[key][0]
-export function skillFamily(key: VnptSkill, vi: boolean) {
-  if (vi && key === 'smartbotRag') return 'SmartBot · Tri thức'
-  if (vi && (key === 'vnSocial' || key === 'sentiment')) return 'vnSocial · Phân tích mạng xã hội'
-  if (vi && key.startsWith('smartbot')) return 'SmartBot · Kênh liên lạc'
+export function skillFamily(key: AiSkill, vi: boolean) {
+  if (vi && key === 'smartbotRag') return 'Messaging · Tri thức'
+  if (vi && (key === 'vnSocial' || key === 'sentiment')) return 'Phân tích mạng xã hội'
+  if (vi && key.startsWith('smartbot')) return 'Messaging · Kênh liên lạc'
   return details[key].family
 }
-export const vnptNote = (vi: boolean) => vi
-  ? 'Mô phỏng trên trình duyệt với dữ liệu mẫu. SmartBot không gửi tin nhắn thật.'
-  : 'Local previews use sample data. SmartBot does not send messages.'
+export const aiNote = (vi: boolean) => vi
+  ? 'Mô phỏng trên trình duyệt với dữ liệu mẫu. Messaging không gửi tin nhắn thật.'
+  : 'Local previews use sample data. Messaging does not send messages.'
 
 export type Tool = BuiltIn | Recipe
 export const pickName = (item: Choice, vi = false) => typeof item === 'string' ? skillName(item, vi) : item.name
@@ -123,19 +123,22 @@ export function description(item: Tool, vi = false) {
 }
 export function skillSummary(item: Tool, vi = false) {
   const text = description(item, vi)
-  return isVnpt(item) ? 'VNPT · ' + skillFamily(item, vi) + ' · ' + text : text
+  return isAi(item) ? 'AI tools · ' + skillFamily(item, vi) + ' · ' + text : text
 }
 export const sameChoice = (a: Choice, b: Choice) => typeof a === 'string' || typeof b === 'string'
   ? a === b
   : a.name === b.name && a.base === b.base && JSON.stringify(a.steps) === JSON.stringify(b.steps)
 
 const formerTitles: Partial<Record<BuiltIn, string>> = {
+  smartbotRag: 'knowledge rag knowledge q&a',
   facebook: 'Đọc bài đăng Facebook',
   linkedin: 'Read LinkedIn updates Đọc tin trên LinkedIn',
   rss: 'Read news headlines Đọc tiêu đề tin tức',
   extract: 'Dọn văn bản',
   parse: 'Format headlines Định dạng tiêu đề tin',
   limit: 'Keep the first few items Giới hạn số mục',
+  vnSocial: 'Social intelligence',
+  sentiment: 'Social intelligence',
   stt: 'Speech to Text – STT',
   tts: 'Text to Speech – TTS',
 }
@@ -165,14 +168,14 @@ export function skillGroups(recipes: Recipe[], rulesOnly = false, search = '') {
 
 export const skillLimit = 16
 import { scoped } from './employee'
-export const setKey = scoped('vnpt.skill-sets.v1')
+export const setKey = scoped('atoms.skill-sets.v1')
 export type SkillSet = { name: string; skills: Choice[] }
 
 export function validSet(value: SkillSet): boolean {
   return !!value && typeof value.name === 'string' && !!value.name.trim() && value.name.length <= 48 &&
     Array.isArray(value.skills) && value.skills.length > 0 && value.skills.length <= skillLimit &&
     value.skills.every((item, i, all) =>
-      (typeof item === 'string' ? isVnpt(item) || Object.hasOwn(tips, item) : validRecipe(item)) &&
+      (typeof item === 'string' ? isAi(item) || Object.hasOwn(tips, item) : validRecipe(item)) &&
       !all.slice(0, i).some(other => sameChoice(item, other)))
 }
 

@@ -61,7 +61,7 @@ import {
 import { available, Glyph, SkillShelf } from './SkillShelf'
 import { useLanguage } from './language'
 import { skillName, skillSummary } from './skillCatalog'
-import { channelSkill, channels, isChannel, isVnpt, vnptOutput } from './vnptSkills'
+import { channelSkill, channels, isChannel, isAi, aiOutput } from './aiSkills'
 import { describeRecipe, skillRequest, validRecipe } from './recipes'
 
 const hintsVi: Record<Block['data']['skill'], string> = {
@@ -87,7 +87,11 @@ function SkillNode({ data, selected }: NodeProps<DisplayBlock>) {
   const { skill, label, text } = data
   const wide = skill === 'analyze'
   const feed=skill==='apify'?platform(text&&Object.hasOwn(platforms,text)?text:undefined):undefined
-  const name = label ? builtInLabel(label, vi && !data.recipe) : skillName(skill, vi)
+  const fixed = text === '@recordings' && skill === 'stt' ? t('Nhận dạng giọng nói', 'Speech to text')
+    : (text === '@posts' || text === '@calls') && skill === 'sentiment' ? t('Phân tích cảm xúc', 'AI Sentiment')
+    : (text === '@posts' || text === '@calls') && ['conversationSummary', 'documentSummary'].includes(skill)
+      ? t('Tóm tắt', 'AI Summary') : undefined
+  const name = fixed ?? (label ? builtInLabel(label, vi && !data.recipe) : skillName(skill, vi))
   const hint = feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
     :text==='@calls'&&skill==='sentiment'?t('Lời thoại → Cảm xúc','Transcript → Tone')
     :text==='@verify-posts'?t('Mã và nguồn','ID and source')
@@ -785,11 +789,11 @@ function Editor({
                       : current.data.text==='@rubric' ? t('Kiểm tra việc ghi nhận, nhận trách nhiệm, hẹn giờ và xác nhận.', 'Check acknowledgement, ownership, deadline and confirmation.')
                       : current.data.text==='@library' ? t('Đọc các bản ghi thuộc tài khoản của bạn.', 'Read the recordings assigned to your account.')
                       : current.data.text==='@calls' && current.data.skill==='sentiment' ? t('Gắn nhãn cảm xúc cho từng bản chép lời.', 'Label the tone of each call transcript.')
-                      : current.data.recipe ? describeRecipe(current.data.recipe, vi) : isVnpt(current.data.skill)
+                      : current.data.recipe ? describeRecipe(current.data.recipe, vi) : isAi(current.data.skill)
                       ? skillSummary(current.data.skill, vi) : nodeHint(current.data.skill, vi)}</p>
-                    {isVnpt(current.data.skill) && <p>{t('Xem trước trên máy · Không tải tệp lên hay gửi tin', 'Local preview · No upload or delivery')}</p>}
+                    {isAi(current.data.skill) && <p>{t('Xem trước trên máy · Không tải tệp lên hay gửi tin', 'Local preview · No upload or delivery')}</p>}
                     {channelSkill(current.data.skill) && (
-                      <label>{t('Kênh SmartBot', 'SmartBot channel')}
+                      <label>{t('Kênh Messaging', 'Messaging channel')}
                         <select value={current.data.channel} onChange={e => {
                           const channel = e.target.value
                           if (isChannel(channel)) changeNode({ channel })
@@ -817,7 +821,7 @@ function Editor({
                         )}
                       </div>
                     )}
-                    {vnptOutput(current.data.skill) ? (
+                    {aiOutput(current.data.skill) ? (
                       <label>{t('Mẫu tin nhắn', 'Draft template')}
                         <textarea aria-label={t('Mẫu tin nháp', 'Draft template')} rows={4} maxLength={600}
                           value={current.data.text ?? ''} onChange={e => changeText(e.target.value)} />

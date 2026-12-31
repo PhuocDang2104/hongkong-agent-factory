@@ -1,7 +1,9 @@
 # Sourced only by scripts/vnpt-gcp on the verified host.
+source "$root/scripts/model-secrets"
 pa_build() {
   local state="$root/deploy/pa/$rev" image="vnpt-factory-pa:$rev"
-  test -s "$root/deploy/sovereign/secrets/openai"
+  local keys="$root/deploy/sovereign/secrets"
+  [[ -s "$keys/qwen" || -s "$keys/deepseek" || -s "$keys/openai" ]] || { echo "No Studio model key configured" >&2; return 1; }
   test ! -L "$state"
   mkdir -p "$state"
   if ! test -s "$state/catalog.json"; then
@@ -107,7 +109,7 @@ pa_origin_smoke() {
   curl -fsS --max-time 18 "${headers[@]}" "$base/api/pa/learn/context" | python3 -c '
 import sys, json
 r = json.load(sys.stdin)
-assert len(r["catalog"]["tables"]) == 8 and r["model"] == "gpt-6.2-sol"
+assert len(r["catalog"]["tables"]) == 8 and r["model"] in {"gpt-6.2-sol", "qwen-plus", "deepseek-v4-pro"}
 assert r["draft"] is None and r["job"] is None
 print("Public PA", r["model"], r["catalog"]["edition"])'
   curl -fsS --max-time 12 "${headers[@]}" "$base/api/pa/learn/skills" |
@@ -145,7 +147,7 @@ pa_check() {
   if [[ "$1" = speech ]]; then install -m 600 "$root/deploy/pa/fixtures/voice-vi.wav" "$dir/"; fi
   docker run --rm --pull never --user "$(id -u):$(id -g)" --cpus=2 --memory=3g --shm-size=512m \
     --security-opt=no-new-privileges --cap-drop ALL -e HOME=/tmp -e LIBGL_ALWAYS_SOFTWARE=1 \
-    -e VNPT_FACTORY_PUBLIC_URL="https://$ATOMS_STUDIO_HOST" -e VNPT_MESA=1 \
+    -e ATOMS_FACTORY_PUBLIC_URL="https://$ATOMS_STUDIO_HOST" -e ATOMS_MESA=1 \
     -e ATOMIX_EVIDENCE=/evidence -e PA_LIVE="$live" -e SUITE="$suite" \
     -v "$PWD/tests:/app/tests:ro" -v "$PWD/frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro" \
     -v "$dir:/evidence" atoms-recorder-qa:display-1.57 sh -ec '

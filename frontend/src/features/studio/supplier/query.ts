@@ -70,7 +70,7 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       (config.mail?' **Mail inbox** adds context from email threads about the pending task.':' The inbox source is disabled.')+
       '\n\nMatch records joins the contract and supplier IDs. Use Sources in the Status sheet to trace each record to its workspace snapshot.')
   if (has(/\b(this agent|the agent|this workflow|the workflow|agent nay|agent la gi|con nay|tracker|tong quan|muc dich|overview|purpose|workflow nay)\b/) &&
-      !has(/\b(filters?|skills?|schedule|nodes?|gmail|risk|ariba|vnpt|ready|sign|nguon|sources|lich|rui ro|duyet|ky)\b/))
+      !has(/\b(filters?|skills?|schedule|nodes?|gmail|risk|ariba|qwen|deepseek|ready|sign|nguon|sources|lich|rui ro|duyet|ky)\b/))
     return answer('overview',
       '**Supplier Status Tracker** là một agent theo dõi hợp đồng và nhắc việc. Bảng trạng thái đối chiếu hợp đồng, thẩm định và tình trạng nhà cung cấp, kèm liên kết nguồn.\n\nSau khi bạn kiểm tra bảng, nhánh Gmail có thể soạn thư cho người giữ bước tiếp theo. Bạn duyệt từng thư và tự quyết việc gửi, chấm thầu và ký.',
       '**Supplier Status Tracker** is one agent for contract tracking and follow-up. It compares contract, risk and supplier records in a sheet with source links.\n\nAfter you review it, the Gmail branch can draft reminders for the next owners. You control each approval, delivery, bid decision and signature.')
@@ -79,10 +79,10 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
     return answer('access',
       'Agent chỉ đọc nguồn trong phạm vi được cấp. Dữ liệu nhạy cảm được che. Kiểm tra từng liên kết nguồn trong bảng trước khi duyệt.',
       'The tracker reads only authorized sources. Sensitive details are masked. Check source links in the sheet before approval.')
-  if (has(/\b(vnpt|openai|models?|skills?|llm|mo hinh)\b/))
-    return answer('vnpt',
-      `**VNPT Summary** ${config.mail && config.mailSummary !== false ? 'tóm tắt thư trước bước ghép hồ sơ' : 'đang tắt'}. **Supplier list** tra cứu trực tiếp theo mã. **VNPT Information Extraction** ${config.extract ? 'đang bật cho hợp đồng' : 'là tùy chọn cho hợp đồng trong Add skill'}. OpenAI xử lý công cụ đang bật khi được cấu hình. Quy tắc nghiệp vụ quyết định trạng thái ký.`,
-      `**VNPT Summary** ${config.mail && config.mailSummary !== false ? 'condenses email threads before Match records' : 'is off'}. **Supplier list** retrieves sheet rows by ID. **VNPT Information Extraction** ${config.extract ? 'is on for contracts' : 'is an optional contract tool under Add skill'}. OpenAI handles enabled tools when configured. Business rules determine signing readiness.`)
+  if (has(/\b(qwen|deepseek|models?|skills?|llm|mo hinh)\b/))
+    return answer('ai',
+      `**AI Summary** ${config.mail && config.mailSummary !== false ? 'tóm tắt thư trước bước ghép hồ sơ' : 'đang tắt'}. **Supplier list** tra cứu trực tiếp theo mã. **AI Extract** ${config.extract ? 'đang bật cho hợp đồng' : 'là tùy chọn cho hợp đồng trong Add skill'}. Nếu thiếu mô hình, hệ thống dùng quy tắc cục bộ. Quy tắc nghiệp vụ quyết định trạng thái ký.`,
+      `**AI Summary** ${config.mail && config.mailSummary !== false ? 'condenses email threads before Match records' : 'is off'}. **Supplier list** retrieves sheet rows by ID. **AI Extract** ${config.extract ? 'is on for contracts' : 'is an optional contract tool under Add skill'}. When the model is unavailable, local rules supply the notes. Business rules determine signing readiness.`)
   if (has(/\b(match|join|reconcile|disagree|duplicates?|ghep|doi chieu|mau thuan|trung lap)\b/))
     return answer('match',
       '**Ghép hồ sơ** dùng mã hợp đồng và mã nhà cung cấp để nối các nguồn. Bản thẩm định có phiên bản mới nhất được dùng. Nếu thiếu, kiểm tra lại liên kết nguồn trước khi tiếp tục.',
@@ -92,8 +92,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       !has(/\b(filters?|gmail|inbox|ariba|risk|ready|status sheet|bo loc|hop thu|rui ro|bang trang thai)\b/)) ||
       (question && remove))
     return answer('nodes',
-      'Kéo khối để sắp xếp canvas. Bạn có thể bật hoặc tắt **Mail inbox** (thư đến), **VNPT Extract**, **VNPT Summary** và **Gmail** (thư nhắc). Các cổng duyệt luôn đi cùng thao tác tương ứng.',
-      'Drag blocks to arrange the canvas. You can toggle **Mail inbox** (incoming mail), **VNPT Extract**, **VNPT Summary** and **Gmail** (reminders). Approval gates stay attached to their actions.')
+      'Kéo khối để sắp xếp canvas. Bạn có thể bật hoặc tắt **Mail inbox** (thư đến), **AI Extract**, **AI Summary** và **Gmail** (thư nhắc). Các cổng duyệt luôn đi cùng thao tác tương ứng.',
+      'Drag blocks to arrange the canvas. You can toggle **Mail inbox** (incoming mail), **AI Extract**, **AI Summary** and **Gmail** (reminders). Approval gates stay attached to their actions.')
 
   if (has(/\b(systems?|data sources?|ariba|sources|inbox|nguon|he thong|du lieu tu dau|hop thu)\b/) &&
       !has(/\b(url|link|sheet|bang|show|paste)\b/))

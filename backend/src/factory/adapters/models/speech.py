@@ -7,6 +7,9 @@ import wave
 from time import monotonic
 
 import httpx
+
+from .recognition import transcript
+from .model_api import ASR, audio_request, configured, key_for, qwen_base
 from websockets.sync.client import connect
 
 from factory.application.ports.teaching import Audio, Speech
@@ -30,7 +33,7 @@ TERMS = {
 
 
 def authorization():
-    return {"Authorization": "Bearer " + secret("OPENAI_API_KEY")}
+    return {"Authorization": "Bearer " + secret("ATOMS_COMPAT_KEY")}
 
 
 def as_wave(samples: bytes) -> str:
@@ -79,11 +82,17 @@ def second_read(raw: bytes, locale: str) -> str:
     raise TimeoutError
 
 
-class OpenAIVoice:
+class VoiceAdapter:
     def listen(self, clip: Audio) -> dict:
         raw = base64.b64decode(clip.audio, validate=True)
         ensure(raw[4:8] == b"ftyp" if clip.format == "mp4" else raw.startswith(HEADERS[clip.format]),
                "BAD_AUDIO")
+        if configured("QWEN_API_KEY"):
+            response = httpx.post(qwen_base() + "/chat/completions", timeout=30, trust_env=False,
+                                  headers=key_for(ASR), json=audio_request("audio/" + clip.format, raw))
+            response.raise_for_status()
+            text = mask(transcript(response.json()))[:900]
+            return {"text": text, "model": ASR, "uncertain": bool(quantities(text))}
         response = httpx.post(
             "https://api.openai.com/v1/audio/transcriptions",
             headers=authorization(), timeout=30, trust_env=False,

@@ -53,7 +53,7 @@ export function Infrastructure({ data, connected, sample, ops, active, initialAg
     { label: t('Công việc', 'Tasks'), rows: data.tasks.map(task => lessonCopy(task, vi)).map(task => [task.title, task.detail]) },
     ...(data.bank ? [
       { label: t('ACB · Quy định', 'ACB · Policies'), rows: data.bank.policies.map(p => [p.code + ' · ' + (vi ? p.title : p.en), vi ? p.rule : p.english]) },
-      { label: 'VNPT Cloud', rows: data.bank.services.map(s => [s.title, s.owner + ' · Tier ' + s.tier]) },
+      { label: 'Private VPC', rows: data.bank.services.map(s => [s.title, s.owner + ' · Tier ' + s.tier]) },
       { label: t('Mua sắm', 'Procurement'), rows: data.bank.requests.map(r => [r.code + ' · ' + requestLabel(r.title, vi), r.costCentre + ' · ' + r.vendor]) },
     ] : []),
   ]

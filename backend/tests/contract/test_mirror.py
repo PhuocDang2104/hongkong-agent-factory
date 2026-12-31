@@ -65,7 +65,7 @@ def test_opt_in_analysis_is_authenticated_and_does_not_read_workspace(monkeypatc
     c.headers["X-Atoms-Client"] = "studio"
     assert c.post(URL, json=REPORT).status_code == 401
     assert c.post(URL, json=REPORT, headers={"Cookie": "__Host-atoms-procurement=expired"}).status_code == 401
-    login = c.post("/api/v1/studio/login", json={"username": USER, "password": "vnpt-demo"})
+    login = c.post("/api/v1/studio/login", json={"username": USER, "password": "atoms-demo"})
     assert login.is_success
     assert c.post(URL, json=REPORT, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
     for extra in [dict(reviewed=False), dict(recent=["chat.copy"]), dict(started=1), dict(url="hidden")]:

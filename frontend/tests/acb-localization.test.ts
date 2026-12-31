@@ -77,7 +77,7 @@ describe('ACB workspace localization', () => {
     expect(staff.compliance.vi).toBe('Giám sát tuân thủ')
     const s = deskPresets([]).map(seed)
     const text = s.map(item => sessionRequest(item, true, item.versions[0])).join(' ')
-    for (const word of ['Apify', 'SmartVoice', 'VNPT']) expect(text).toContain(word)
+    for (const word of ['Apify', 'ASR', 'phân tích cảm xúc']) expect(text).toContain(word)
     for (const key of Object.keys(reports) as Report[]) {
       const [code, title] = reports[key]
       const [id, vi] = reportLabelsFor(key, true)

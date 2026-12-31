@@ -48,7 +48,7 @@ socket="$ATOMS_RUNTIME/web.sock"
 curl -fsS --unix-socket "$socket" http://localhost/ | grep -q '<title>ATOMS'
 curl -fsS --unix-socket "$socket" http://localhost/api/v1/office |
   python3 -c 'import json,sys; o=json.load(sys.stdin); assert len(o["rooms"])==5 and len(o["agents"])==len(o["tasks"])==10'
-for path in /api/v1/session /api/vnpt/intent /api/vnpt/stt /api/vnpt/ocr; do
+for path in /api/v1/session /api/ai/intent /api/ai/stt /api/ai/ocr; do
   test "$(curl -sS --unix-socket "$socket" -o /dev/null -w '%{http_code}' "http://localhost$path")" = 404
 done
 compose ps

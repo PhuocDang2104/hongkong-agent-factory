@@ -26,8 +26,8 @@ test.beforeEach(async ({page}) => {
 
 test('production ATOMS over trusted HTTPS', async ({ page }) => {
   test.setTimeout(220000)
-  const publicUrl = process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL
-  if (!publicUrl) throw Error('Set VNPT_FACTORY_PUBLIC_URL to the verified deployment.')
+  const publicUrl = process.env.ATOMS_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL
+  if (!publicUrl) throw Error('Set ATOMS_FACTORY_PUBLIC_URL to the verified deployment.')
   const url = new URL(publicUrl).origin
   expect(url).toMatch(/^https:\/\//)
   const faults: string[] = []
@@ -183,7 +183,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   await page.getByRole('button', { name: 'Pip', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'What would you like to automate?' })).toBeVisible()
   const drawer = page.locator('.work-drawer')
-  await expect(drawer.getByRole('button', { name: /^(Workers panel|Agents panel|VNPT AI|Use a template)$/ })).toHaveCount(0)
+  await expect(drawer.getByRole('button', { name: /^(Workers panel|Agents panel|AI tools|Use a template)$/ })).toHaveCount(0)
   await expect(drawer.locator('.query-inputs button')).toHaveCount(2)
   await expect(drawer.locator('.compose-area')).not.toContainText(/Local simulation|Saved in this browser|Use sample data only/)
   await expect(page.locator('.build-kind, .suggestions')).toHaveCount(0)
@@ -210,7 +210,7 @@ test('production ATOMS over trusted HTTPS', async ({ page }) => {
   expect(faults).toEqual([])
 })
 
-const primary = process.env.VNPT_FACTORY_PUBLIC_URL || 'http://127.0.0.1:8080'
+const primary = process.env.ATOMS_FACTORY_PUBLIC_URL || 'http://127.0.0.1:8080'
 const production = primary.startsWith('https://') && process.env.ATOMS_ALT_HOST
   ? 'https://' + process.env.ATOMS_ALT_HOST : primary
 const foreignOrigin = primary === production ? 'https://foreign.invalid' : primary
@@ -373,7 +373,7 @@ test('Studio keeps its navigation through Pip and direct recording on production
     layout.clientWidth-layout.querySelector('.lr-content')!.getBoundingClientRect().width)
   expect(Math.abs(unusedWidth)).toBeLessThan(1)
   await shot(page,'production-recorder-laptop')
-  await expect(start).toHaveAccessibleDescription(/OpenAI/)
+  await expect(start).toHaveAccessibleDescription(/Model API/)
   const requests=await page.evaluateHandle(()=>{
     const calls:DisplayMediaStreamOptions[]=[]
     Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{
@@ -545,9 +545,9 @@ test('Pip Factory tasks reuse the native tools and open an editable request with
   const feature = page.locator('.pip-featured .pip-task')
   await expect(feature).toHaveCount(3)
   await expect(page.locator('.skill-categories button')).toHaveText([
-    'Tất cả', 'Pip · Factory', 'VNPT', 'Nguồn dữ liệu', 'Xử lý', 'Trí tuệ nhân tạo',
+    'Tất cả', 'Pip · Factory', 'AI tools', 'Nguồn dữ liệu', 'Xử lý', 'Trí tuệ nhân tạo',
   ])
-  const ocr = page.locator('[data-group="VNPT"] [data-skill="ocr"]')
+  const ocr = page.locator('[data-group="AI tools"] [data-skill="ocr"]')
   await ocr.click()
   const detail = page.locator('.skill-detail')
   const nativeName = await detail.locator('h2').innerText()
@@ -628,7 +628,7 @@ test('Public Pip builds once with the edited brief and keeps the conversation on
 })
 
 test('Google sign-in opens the shared demo workspace under the verified name', async ({ page }) => {
-  const url = new URL(process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
+  const url = new URL(process.env.ATOMS_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
   await page.setViewportSize({ width: 320, height: 720 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.route(googleScript, route => route.fulfill({ contentType: 'text/javascript', body: googleLibrary }))
@@ -638,7 +638,7 @@ test('Google sign-in opens the shared demo workspace under the verified name', a
     expect(route.request().postDataJSON()).toEqual({ credential: 'synthetic' })
     const response = await route.fetch({
       url: url + '/api/v1/studio/login',
-      postData: JSON.stringify({ username: 'an.tm@acb.example', password: 'vnpt-demo' }),
+      postData: JSON.stringify({ username: 'an.tm@acb.example', password: 'atoms-demo' }),
     })
     expect(response.status()).toBe(200)
     await route.fulfill({ response, json: { username: 'an.tm@acb.example', name: 'Alex Sample' } })
@@ -680,7 +680,7 @@ test('Google sign-in opens the shared demo workspace under the verified name', a
 })
 
 test('sign-in keeps the demo account when Google is unreachable', async ({ page }) => {
-  const url = new URL(process.env.VNPT_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
+  const url = new URL(process.env.ATOMS_FACTORY_PUBLIC_URL ?? process.env.ATOMIX_PUBLIC_URL ?? '').origin
   await page.route(googleScript, route => route.abort())
   await page.goto(url + '/login?lang=en')
   await expect(page.locator('#google-availability')).toHaveText('Unavailable')

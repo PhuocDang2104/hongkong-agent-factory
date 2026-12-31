@@ -3,7 +3,7 @@ import { shot } from './session'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const saved = (page: Page, key: string) => page.evaluate(key => localStorage.getItem(key), key)
-const assistantKey = 'vnpt.personal-assistant.v1'
+const assistantKey = 'atoms.personal-assistant.v1'
 const buildKey = 'atomix.workspace.v1'
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -15,7 +15,7 @@ test('Studio uses ATOMS and opens the assistant in the site language instead of 
   await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'vi-VN' }))
   await page.reload()
   await expect(page.locator('header .brand .atoms-mark')).toBeVisible()
-  await expect(page.locator('.studio > header img[src*="vnpt-ai"]')).toHaveCount(0)
+  await expect(page.locator('.studio > header img[src*="ai-ai"]')).toHaveCount(0)
   await button(page, 'Chat with personal assistant').press('Enter')
   await expect(page.locator('.personal-assistant')).toHaveAttribute('lang', 'en')
   await page.keyboard.press('Escape')
@@ -263,19 +263,19 @@ test('Skills/Tools excludes agents and keeps saved skills and sets in sync with 
   const tap = (name: string) => button(page, name).click()
   await tap('Skills/Tools')
   await expect(page).toHaveURL(/view=skills/)
-  await expect(page.locator('.skill-categories button')).toHaveText(['All','VNPT','Sources','Processing','Intelligence'])
+  await expect(page.locator('.skill-categories button')).toHaveText(['All','AI tools','Sources','Processing','Intelligence'])
   await shot(page, 'skill-catalog')
   await expect(page.locator('.library-views, .skill-set')).toHaveCount(0)
   const library = page.locator('.skill-browser')
   const firstSection = library.locator('section').first()
-  await expect(firstSection).toHaveAttribute('data-group', 'VNPT')
+  await expect(firstSection).toHaveAttribute('data-group', 'AI tools')
   await expect(library.getByRole('button', { name: 'Industry Radar' })).toHaveCount(0)
   const search = page.getByLabel('Search skills and tools', { exact: true })
   await search.fill('Industry Radar')
   await expect(library.getByRole('status')).toContainText('No matching skills')
   await search.clear()
   await tap('Tiếng Việt')
-  await expect(library.locator('.skill-categories button')).toHaveText(['Tất cả','VNPT','Nguồn dữ liệu','Xử lý','Trí tuệ nhân tạo'])
+  await expect(library.locator('.skill-categories button')).toHaveText(['Tất cả','AI tools','Nguồn dữ liệu','Xử lý','Trí tuệ nhân tạo'])
   await tap('English')
   await tap('Create skill')
   await page.getByLabel('Skill name').fill('Pitch headlines')
@@ -287,7 +287,7 @@ test('Skills/Tools excludes agents and keeps saved skills and sets in sync with 
   await page.getByRole('dialog', { name: 'Add to skill set' }).getByRole('button', { name: 'Remove duplicates', exact: true }).click()
   await page.getByLabel('Set name').fill('Demo QA')
   await tap('Save set')
-  await expect(firstSection).toHaveAttribute('data-group', 'VNPT')
+  await expect(firstSection).toHaveAttribute('data-group', 'AI tools')
   await tap('Demo QA')
   await shot(page, 'skill-set')
   await tap('Use in Query')
@@ -344,10 +344,10 @@ test('small screens in dark mode keep chat, library and archive controls accessi
   }
 })
 
-test('VNPT source copies preserve the original and accept additional rules', async ({ page }) => {
+test('AI source copies preserve the original and accept additional rules', async ({ page }) => {
   const tap = (name: string) => button(page, name).click()
   await tap('Skills/Tools')
-  await tap('VNPT')
+  await tap('AI tools')
   await tap('OCR')
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('.skill-explainer')).toContainText('sample document')
@@ -365,7 +365,7 @@ test('VNPT source copies preserve the original and accept additional rules', asy
   await tap('OCR copy')
   await expect(dialog).toContainText('keeps the first 2 lines')
   await tap('Close dialog')
-  await tap('VNPT')
+  await tap('AI tools')
   await tap('OCR')
   await dialog.locator('.skill-customize summary').click()
   await expect(dialog.locator('#edit-skill')).toHaveValue('')
