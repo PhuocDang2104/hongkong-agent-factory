@@ -752,6 +752,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     busy,
     answering,
     assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,
+      reviewBlocked:()=>canvas?.current?.id===id&&!!canvas.current.blocked,
       getView:undefined as (()=>AgentView|undefined)|undefined,
       travel:(redo:boolean)=>id===supplierId?account?.travelTracker(redo):
         canvas?.current?.id===id&&(redo?canvas.current.redo():canvas.current.undo()),

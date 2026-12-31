@@ -203,7 +203,11 @@ def make_pip(advisor, factory, conversation, automation=None):
     factory_graph = flow.compile(name="Agentic Factory")
 
     def answer(state):
-        return {"result": require_response(advisor.answer(state["canvas"], False))}
+        view = state["canvas"]
+        answer = advisor.answer(view, False)
+        if not answer and "observed_edit" in view:
+            return {"result": {"reply": None}}
+        return {"result": require_response(answer)}
 
     def discuss(state, runtime: Runtime[ChatContext]):
         ctx = runtime.context

@@ -6,7 +6,7 @@ from factory.domain.links import LINK, hide, swap, tidy
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
 
-from factory.application.ports.studio import SUPPLIER, Key, Model, SupplierConfig
+from factory.application.ports.studio import SUPPLIER, Key, Model, NodeSkill, SupplierConfig
 from factory.bfsi import LIBRARIES
 
 
@@ -21,11 +21,14 @@ class CanvasOutline(Model):
     steps: list[Annotated[str, Field(max_length=80)]] = Field(max_length=40)
     links: list[Annotated[list[StepIndex], Field(min_length=2, max_length=2)]] = Field(max_length=64)
     ids: list[Key] | None = Field(default=None, max_length=40)
+    skills: list[NodeSkill] | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
     def stable_ids(self):
         if self.ids is not None and (len(self.ids) != len(self.steps) or len(set(self.ids)) != len(self.ids)):
             raise ValueError("Provide one distinct ID per visible step")
+        if self.skills is not None and (not self.ids or len(self.skills) != len(self.steps)):
+            raise ValueError("Provide one skill per visible ID")
         return self
 
 
@@ -141,9 +144,22 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
             "links": [[a, b] for a, b in links if a in nodes and b in nodes]}
 
 
+def review_boundaries(canvas):
+    """A task produces data, except the output which consumes it. IDs are opaque."""
+    kinds = {node["id"]: node.get("skill") for node in canvas["steps"]}
+    covered = set()
+    for source, dest in canvas["links"]:
+        if kinds.get(dest) == "hitl":
+            covered.add(source)
+        if kinds.get(source) == "hitl" and kinds.get(dest) == "output":
+            covered.add(dest)
+    return sorted(covered)
+
+
 def context(question: Question, role: str, items: dict):
     session = items.get("session:" + question.desk, {})
-    messages = session.get("messages", [])
+    observing = question.mode == "suggest"
+    messages = [] if observing else session.get("messages", [])
     count = PIP_EXCHANGES * 2
     history = [{"speaker": row["role"], "message": hide(mask(row["text"][:PIP_REPLY_CHARS]))} for row in messages[-count:]]
     earlier = messages[:-count]
@@ -158,10 +174,14 @@ def context(question: Question, role: str, items: dict):
         if question.proactive:
             workflow["visible_canvas"] = tracker_outline(config, workflow["edit_targets"])
             workflow["phase"] = items.get("tracker", {}).get("phase", "idle")
+        if observing:
+            revisions = session.get("versions") or [{}]
+            workflow["goal"] = hide(mask(revisions[-1].get("request", "")))
     else:
         revision = session["versions"][-1]
         record = items.get("desk:" + question.desk, {})
-        graph = items.get("flow:" + question.desk) or record.get("workflow") or {}
+        graph = (items.get("flow:" + question.desk) or record.get("workflow")
+                 or (revision.get("factory") or {}).get("graph") or {})
         workflow = {
             "agent": mask(revision["spec"]["title"]), "goal": hide(mask(revision["request"])),
             "policy": revision.get("policy"),
@@ -181,9 +201,18 @@ def context(question: Question, role: str, items: dict):
             workflow["visible_canvas"] = {
                 "purpose": hide(mask(canvas.purpose)), "source": hide(mask(canvas.source)),
                 "output": hide(mask(canvas.output)),
-                "steps": [{"id": i, "label": mask(label)} for i, label in zip(ids, canvas.steps)],
+                "steps": [{"id": i, "label": hide(mask(label))} for i, label in zip(ids, canvas.steps)],
                 "links": [[ids[a - 1], ids[b - 1]] for a, b in canvas.links if max(a, b) <= len(ids)],
             }
+            visible = workflow["visible_canvas"]
+            if canvas.skills:
+                for node, skill in zip(visible["steps"], canvas.skills, strict=True):
+                    node["skill"] = skill
+                workflow["required_reviews"] = review_boundaries(visible)
+            if observing:
+                # Only the currently visible graph matters, even if a published version differs.
+                workflow = {k: workflow[k] for k in ("agent", "goal", "fields", "visible_canvas", "required_reviews")
+                            if k in workflow}
         if revision.get("policy"):
             workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
     view = {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang}
@@ -194,5 +223,5 @@ def context(question: Question, role: str, items: dict):
         visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}
         view["proactive"] = {"focus": question.focus if question.focus in visible else None}
     key = "observed_edit" if question.mode == "suggest" else "latest_question"
-    view[key] = mask(question.prompt)
+    view[key] = hide(mask(question.prompt)) if observing else mask(question.prompt)
     return view

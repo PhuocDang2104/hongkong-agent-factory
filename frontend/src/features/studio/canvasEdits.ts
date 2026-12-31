@@ -1,6 +1,7 @@
 import { clean } from './composer'
 import { describeRecipe, validRecipe, type Recipe } from './recipes'
-import { addSkill, insertChoice, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
+import { addSkill, adjacentReviews, insertChoice, catalog, checkGraph, isSource, removeSkill, requireApproval, title, wire, type Block, type Graph, type Skill } from './pipeline'
+import { inputKinds } from './inputReport'
 import { deleteTrackerNode, restoreTrackerNode, hasReview, isProcessor, resolveChain, retarget, rowStep, setReview, supplierBlocks, supplierLayout, validPath } from './supplier/flow'
 import { defaults, type Config, type NodeId, type Link, type NodePositions } from './supplier/types'
 
@@ -116,9 +117,12 @@ function task(graph:Graph,key:string,vi:boolean){
   return candidates[0]
 }
 export function attachedGate(graph:Graph,n:Block){
-  const final=n.data.skill==='output'
-  const link=graph.edges.find(e=>final?e.target===n.id&&e.source.startsWith('final-'):e.source===n.id&&e.target.startsWith('hitl-'))
-  return link && graph.nodes.find(x=>x.id===(final?link.source:link.target)&&x.data.skill==='hitl')
+  const gates=adjacentReviews(graph,n)
+  if(gates.length!==1)return
+  const gate=gates[0]
+  // Do not remove a shared review on behalf of just one of its inputs or outputs.
+  const attached=graph.edges.filter(e=>(n.data.skill==='output'?e.source:e.target)===gate.id)
+  return attached.length===1?gate:undefined
 }
 function editGraph(graph:Graph,edit:Edit,vi:boolean){
   const t=(v:string,e:string)=>vi?v:e
@@ -239,7 +243,10 @@ export function compileEdits(before:Canvas,edits:Edit[],vi:boolean):ChangeSet{
   }
   const deleting=edits.some(e=>e.op==='remove_step'||e.op==='disconnect')||
     edits.every(e=>e.op==='position'||e.op==='focus_step')
-  if(after.graph&&!deleting)checkGraph(after.graph)
+  if(after.graph&&!deleting){
+    if(after.graph.nodes.some(n=>n.data.skill==='tableReport'))inputKinds(after.graph)
+    else checkGraph(after.graph)
+  }
   if(after.config&&!deleting&&!after.config.removed?.length&&!validPath(after.config))throw Error(vi?'Cần sửa đường nối trước.':'Repair disconnected steps first.')
   return {before,after,text:lines.join(' · '),edits}
 }

@@ -82,6 +82,7 @@ class Recent(Model):
 
 
 class CanvasQuestion(Model):
+    mode: Literal["ask", "suggest"] = "ask"
     goal: str = Field(min_length=1, max_length=BRIEF_LIMIT)
     title: Name
     fields: list[Name] = Field(max_length=14)
@@ -269,8 +270,10 @@ class PipProjects:
 
     def answer(self, session, body: CanvasQuestion):
         # Local drafts use the same edit vocabulary as signed-in Studio, with no account lookup.
+        if body.mode == "suggest" and (not body.proactive or body.table or body.history or body.memory_summary):
+            return {"reply": None}
         question = Question(desk="local", lang=body.lang, prompt=body.prompt, canvas=body.canvas,
-                            proactive=body.proactive, focus=body.focus)
+                            proactive=body.proactive, focus=body.focus, mode=body.mode)
         spec = {"title": body.title, "fields": [{"name": field} for field in body.fields]}
         messages = [{"role": row.role, "text": protect(row.text)} for row in body.history]
         items = {"session:local": {"messages": messages,
@@ -283,5 +286,6 @@ class PipProjects:
                 self.tables.prepare(catalog, approval.design, mask_brief(body.goal.strip()), body.lang, approval.digest)
                 view["workflow"].update(table_plan=approval.design.model_dump(),
                                         catalog=registry(catalog)["execution"]["sheet"])
-            view["memory_summary"] = protect(body.memory_summary)
+            if body.mode == "ask":
+                view["memory_summary"] = protect(body.memory_summary)
             return self.pip.invoke({"canvas": view})["result"]

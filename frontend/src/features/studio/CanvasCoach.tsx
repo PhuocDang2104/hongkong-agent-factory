@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Undo2, X, Check } from 'lucide-react'
 import { equal, account } from './shared'
 import type { Workshop } from './useWorkshop'
-import { compileEdits, type Canvas } from './canvasEdits'
+import type { Canvas } from './canvasEdits'
 import type { Tracker } from './supplier/types'
 import { useLanguage } from './language'
-import { recommend } from './proactive'
+import { recommend, reviewable, reviewKey } from './proactive'
+import { projectAnswer } from './assistant/pipProject'
 import { Pointer } from './collaboration/Pointer'
 import { observedChange } from './collaboration/commands'
 import { usePartner } from './collaboration/usePartner'
 import { canvasOutline } from './agentGuide'
 import './canvas-coach.css'
 
-type Observation={canvas?:Canvas;phase?:Tracker['phase']}
+type Observation={id?:string;canvas?:Canvas;phase?:Tracker['phase'];ready?:boolean}
 export function useCanvasCoach(work:Workshop,available:boolean){
   const {t,vi}=useLanguage()
   const {assistant,busy,run}=work
@@ -22,50 +23,66 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const [ignored,ignore]=useState<Observation>()
   const [suggestion,suggest]=useState<ReturnType<typeof recommend>>()
   const {offer,undo,clearOffer}=assistant
-  const previous=useRef<Canvas|undefined>(undefined)
+  const previous=useRef<{scope:string;key:string;canvas:Canvas;submitted:boolean}|undefined>(undefined)
+  const current=useRef(work)
   const getView=useRef(assistant.getView)
   const locked=!!view.phase&&['checkpoint','review','drafts'].includes(view.phase)
-  const change=offer??(on&&equal(suggestion?.change.before,view.canvas)&&!equal(view,ignored)?suggestion?.change:undefined)
+  const change=offer??(on&&view.id===id&&view.ready&&equal(suggestion?.change.before,view.canvas)&&!equal(view,ignored)?suggestion?.change:undefined)
   const stale=!!change&&!equal(change.before,view.canvas)
   function dismiss(){ignore(view);suggest(undefined);clearOffer()}
   const partner=usePartner(work,on,stale||locked?undefined:change,dismiss)
   const {performing}=partner
   useEffect(()=>{
+    current.current=work
     getView.current=assistant.getView
     if(!available||(!on&&!offer&&!undo))return
     const changed=()=>{
       const canvas=assistant.readCanvas()
-      const current={canvas,phase:canvas?.config?account?.read<Tracker>('tracker')?.phase:undefined}
-      set(prev=>equal(prev,current)?prev:current)
+      const agent=assistant.getView?.()
+      const observing={id,canvas,phase:canvas?.config?account?.read<Tracker>('tracker')?.phase:undefined,
+        ready:!assistant.reviewBlocked()&&(!account||account.status==='saved')&&
+          !(agent&&'desk' in agent&&agent.record?.pendingReview)}
+      set(prev=>equal(prev,observing)?prev:observing)
     }
     changed()
-    return account?.subscribe(changed)
-  },[on,assistant,offer,undo,available])
+    const unsubscribe=account?.subscribe(changed)
+    window.addEventListener('atoms:canvas-changed',changed)
+    return ()=>{unsubscribe?.();window.removeEventListener('atoms:canvas-changed',changed)}
+  },[on,assistant,offer,undo,available,id,work])
 
+  const latest=run.version===run.session.versions.length
+  const scope=JSON.stringify([id,run.version,vi])
   useEffect(()=>{
     suggest(undefined)
-    const last=previous.current
-    previous.current=on?view.canvas:undefined
     const canvas=view.canvas
-    if(!on||busy||performing||locked||offer||!canvas||equal(view,ignored)||(last&&equal(undo?.before,canvas)))return
+    if(!on||!latest||busy||performing||locked||offer||!canvas||view.id!==id||!view.ready||
+      equal(view,ignored)||!reviewable(canvas,view.phase))return
+    const key=reviewKey(canvas)
+    const last=previous.current?.scope===scope?previous.current:undefined
+    if(last?.key===key&&last.submitted)return
+    // Preserve the opening state even when a quick edit cancels the first timer.
+    if(!last)previous.current={scope,key,canvas,submitted:false}
+    const before=last?.key!==key?last?.canvas:undefined
+    const store=account
     const controller=new AbortController()
     const timer=window.setTimeout(async()=>{
-      const event=last&&observedChange(last,canvas)
-      if(event&&account&&account.status==='saved'){
-        try{
-          const outline=canvas.graph?canvasOutline(getView.current?.(),id,vi,true):undefined
-          const answer=await account.assist(id,event,vi?'vi':'en','suggest',outline,{focus:'',signal:controller.signal})
-          if(controller.signal.aborted||!answer.edits?.length)return
-          suggest({change:compileEdits(canvas,answer.edits,vi),reason:vi?'Gợi ý từ thay đổi vừa rồi':'Based on your last edit'})
-          return
-        }catch{ /* Local rules also work while disconnected. */ }
-      }
-      if(!controller.signal.aborted){
-        try{suggest(recommend(canvas,vi,view.phase))}catch{ /* Draft may be incomplete. */ }
-      }
-    },last?1100:500)
+      const active=()=>!controller.signal.aborted&&store===account&&current.current.run.session.id===id&&
+        equal(current.current.assistant.readCanvas(),canvas)
+      if(!active())return
+      previous.current={scope,key,canvas,submitted:true}
+      try{
+        const agent=getView.current?.()
+        const outline=canvas.graph&&agent&&'desk' in agent?
+          canvasOutline({...agent,graph:canvas.graph},id,vi,true):undefined
+        if(canvas.graph&&!outline)return
+        const event=before?observedChange(before,canvas)??'workflow_updated':'canvas_opened'
+        const answer=await projectAnswer(current.current.run.session,id,event,vi?'vi':'en','suggest',
+          outline,{focus:'',signal:controller.signal})
+        if(active())suggest(recommend(canvas,vi,view.phase,answer,before))
+      }catch{ /* No model decision means no automatic suggestion. */ }
+    },before?1100:500)
     return ()=>{controller.abort();window.clearTimeout(timer)}
-  },[id,view,vi,on,ignored,busy,offer,performing,locked,undo])
+  },[id,scope,latest,view,vi,on,ignored,busy,offer,performing,locked])
 
   const controls=available&&undo&&equal(view.canvas,undo.before)&&!locked&&
     (!undo.after.config||account?.canUndoTracker(undo.after.config))&&<div className="coach-controls">

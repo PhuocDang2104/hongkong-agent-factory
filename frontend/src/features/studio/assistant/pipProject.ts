@@ -88,6 +88,14 @@ export async function buildPipProject(project:PipRequest, vi:boolean, signal:Abo
 
 export function projectAnswer(session:Session, ...args:Parameters<AccountStore['assist']>) {
   const [,prompt,lang,mode,canvas,partner]=args
+  if(mode==='suggest'&&canvas&&(!account||session.versions[0]?.factory)){
+    const current=session.versions.at(-1)
+    if(!partner||!current||current.factory?.table)return
+    return request<Awaited<ReturnType<AccountStore['assist']>>>('learn/project/chat',{
+      mode,goal:maskLocal(current.request),title:maskLocal(current.spec.title),
+      fields:current.spec.fields.map(f=>maskLocal(f.name)),prompt,lang,canvas,proactive:true,
+    },partner.signal)
+  }
   if(!session.versions[0]?.factory || mode!=='ask')return account?.assist(...args)
   const revision=session.versions.at(-1)
   if(!canvas||!revision)return

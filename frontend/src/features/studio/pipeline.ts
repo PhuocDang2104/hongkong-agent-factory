@@ -338,12 +338,23 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
   return { order, values, lines: values[order[order.length - 1]] }
 }
 
+// Factory, the graph editor and older drafts give approvals different IDs.
+// Only the boundary being edited matters. A review further upstream is independent.
+export function adjacentReviews(graph:Graph, task:Block):Block[] {
+  const final=task.data.skill==='output'
+  const neighbors=new Set(graph.edges.filter(e=>(final?e.target:e.source)===task.id)
+    .map(e=>final?e.source:e.target))
+  return graph.nodes.filter(n=>neighbors.has(n.id)&&n.data.skill==='hitl')
+}
+
 export function requireApproval(graph:Graph, source:string):Graph {
   const task=graph.nodes.find(n=>n.id===source)
   if(!task || task.data.skill==='hitl'||task.data.skill==='model') throw Error('Select a task that produces rows.')
   const terminal=task.data.skill==='output'
   const next=graph.edges.filter(e=>terminal?e.target===source:e.source===source)
-  if(next.some(edge=>graph.nodes.some(n=>n.id===(terminal?edge.source:edge.target)&&n.data.skill==='hitl'&&n.id.startsWith(terminal?'final-':'hitl-'))))
+  // On a partially reviewed fan-in/out, adding a gate across every wire
+  // would also double-gate the reviewed branch. Target a single branch instead.
+  if(adjacentReviews(graph,task).length)
     throw Error('This task already requires approval.')
   if(graph.nodes.length>=32 || graph.edges.length>=64) throw Error('Use up to 32 skills and 64 connections.')
   const {x,y}=task.position

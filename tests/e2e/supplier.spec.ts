@@ -53,7 +53,7 @@ async function openTracker(page:Page, sandbox:string) {
   await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':sandbox})
   await page.goto('/login?lang=en')
   await page.locator('#sign-in button[type=submit]').press('Enter')
-  await page.waitForURL(/view=agents/,{waitUntil:'commit'})
+  await page.waitForURL(/view=(agents|mirror-setup)/,{waitUntil:'commit'})
   await page.goto('/?view=agents&mode=2d&lang=en')
   const card = page.locator('.agent-card').filter({hasText:'Supplier Status Tracker'})
   await expect(card).toHaveCount(1)
@@ -369,6 +369,7 @@ test('Tracker sends follow-ups to Workflow Assistant without changing the workfl
   const prompts:string[]=[]
   await page.route('**/studio/assist',route=>{
     const {prompt,mode}=route.request().postDataJSON()
+    if(mode==='suggest')return route.fulfill({json:{reply:null}})
     expect(mode).toBe('ask')
     prompts.push(prompt)
     return route.fulfill({json:{reply:prompts.length===1?'It checks supplier readiness.':'The four inputs include **Ariba**.'}})
@@ -390,6 +391,18 @@ test('Tracker sends follow-ups to Workflow Assistant without changing the workfl
 
 test('Query edits the actual Send and Gmail review gates and Proactive only proposes',async({page})=>{
   test.setTimeout(110000)
+  // The observer is allowed to decline. Supply one valid model decision so that
+  // the suggestion, Apply and Undo are still exercised without a live provider.
+  let reviewedChanges=0
+  await page.route('**/studio/assist',route=>{
+    const {mode,prompt,proactive}=route.request().postDataJSON()
+    if(mode!=='suggest')return route.continue()
+    expect(proactive).toBe(true)
+    if(prompt==='canvas_opened')return route.fulfill({json:{reply:null}})
+    reviewedChanges++
+    return route.fulfill({json:{edits:[{op:'add_review',target:'join',after:''}],
+      reason:'The brief requires a check of the matched contract IDs before filtering.'}})
+  })
   await openTracker(page,randomUUID())
   await page.locator('.flow-chat-toggle').click()
   const query=page.getByRole('textbox',{name:/^Message (Pip|Query)$/})
@@ -402,12 +415,17 @@ test('Query edits the actual Send and Gmail review gates and Proactive only prop
   await expect(gate('send')).toHaveCount(1)
   await expect(gate('gmail')).toHaveCount(1)
   await ask('delete hitl in the Gmail drafts')
+  const removal=coach.locator('.coach-card').filter({hasText:/Remove HITL.*Gmail/i})
+  await expect(removal).toBeVisible()
+  await expect(gate('gmail')).toHaveCount(1)
+  await removal.getByRole('button',{name:'Apply'}).click()
   await expect(gate('gmail')).toHaveCount(0)
   await expect(gate('send')).toHaveCount(1)
   await expect(page.locator('[data-node="gmail"]')).toHaveCount(1)
   await shot(page,'assistant-gates')
   const idea=coach.locator('.coach-card')
   await expect(idea).toContainText('Match records')
+  expect(reviewedChanges).toBeGreaterThan(0)
   await expect(gate('join')).toHaveCount(0)
   await shot(page,'assistant-proactive')
   await idea.getByRole('button',{name:'Apply'}).click()

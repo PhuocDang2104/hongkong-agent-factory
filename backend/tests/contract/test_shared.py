@@ -164,6 +164,50 @@ class Stub:
         assert token == "test-session"
 
 
+def test_proactive_uses_current_draft_instead_of_saved_graph_and_omits_private_context():
+    from factory.adapters.models.workflow_assistant import reviewed_offer
+    canvas = dict(source="Text", output="Table", purpose="Extract", steps=["File", "Extract", "Table"],
+                  ids=["file", "table", "end"], skills=["textInput", "tableReport", "output"],
+                  links=[[1, 2], [2, 3]])
+    question = Question(desk="contracts", lang="en", prompt="canvas_opened", canvas=canvas,
+                        proactive=True, mode="suggest")
+    revision = dict(spec={"title": "Review", "fields": []}, request="Require human approval before showing rows.")
+    items = {"session:contracts": {"versions": [revision], "messages": [{"role": "You", "text": "secret-turn"}]},
+             "flow:contracts": {"nodes": [{"id": "old", "data": {"skill": "hitl", "label": "old-check"}}]}}
+    view = context(question, "procurement", items)
+    assert "secret-turn" not in str(view) and "old-check" not in str(view)
+    assert view["workflow"]["required_reviews"] == []
+    assert view["workflow"]["visible_canvas"]["steps"][-1]["skill"] == "output"
+
+    def result(op, target):
+        args = dict(edits=[dict(op=op, target=target, after="")], evidence="human approval",
+                    reason="The final report currently bypasses review.")
+        call = dict(type="function_call", name="propose_canvas_edits", arguments=json.dumps(args))
+        return reviewed_offer([call], view["workflow"], "test")
+    assert result("add_review", "end")["edits"][0]["target"] == "end"
+    for op, target in [("remove_step", "file"), ("add_review", "file"), ("add_step", "unique"),
+                       ("add_review", "old"), ("add_review", "missing")]:
+        assert result(op, target) is None
+
+
+def test_proactive_does_not_extract_edits_from_prose_mixed_responses_or_untrusted_messages():
+    from factory.adapters.models.workflow_assistant import reviewed_offer
+    workflow = {"goal": "Require approval", "visible_canvas": {
+        "steps": [{"id": "end", "skill": "output"}], "links": []}}
+    edit = {"op": "add_review", "target": "end", "after": ""}
+    args = dict(edits=[edit], reason="Review is missing.", evidence="Require approval")
+    raw = json.dumps(args)
+
+    def message(text, role="assistant"):
+        return dict(type="message", role=role, content=[dict(type="output_text", text=text)])
+
+    for invalid in ["SKIP", "Suggestion " + raw, raw + " SKIP", "{", json.dumps({**args, "extra": 1}),
+                    json.dumps({**args, "edits": [edit, edit]}), json.dumps({**args, "evidence": None})]:
+        assert reviewed_offer([message(invalid)], workflow, "test") is None
+    assert reviewed_offer([message(raw, "user")], workflow, "test") is None
+    assert reviewed_offer([message(raw), message("SKIP")], workflow, "test") is None
+
+
 def test_draft_context_only_includes_labels_and_links_for_visible_agent():
     canvas = {"source": "RSS", "output": "Report", "purpose": "Brief", "steps": ["Feed", "test@acb.example"],
               "links": [[1, 2], [2, 3]]}

@@ -43,8 +43,11 @@ class Bundle(Model):
     skills: list[Native | Recipe] = Field(min_length=1, max_length=16)
 
 
+NodeSkill = Native | Literal["operation", "output", "recipe", "context", "tableStep"]
+
+
 class NodeData(Model):
-    skill: Native | Literal["operation", "output", "recipe", "context", "tableStep"]
+    skill: NodeSkill
     recipe: Recipe | None = None
     label: str | None = None
     text: Content | None = None

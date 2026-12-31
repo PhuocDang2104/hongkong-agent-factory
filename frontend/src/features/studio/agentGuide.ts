@@ -56,7 +56,7 @@ export function canvasOutline(view:AgentView|undefined, deskId:string, vi:boolea
   const label=(value:string)=>maskLocal(value).slice(0,240)
   return {
     purpose:label(purpose),source:label(source),output:label(output),
-    ...(proactive?{ids:[...ids.keys()]}:{}),
+    ...(proactive?{ids:[...ids.keys()],skills:nodes.slice(0,40).map(n=>n.skill)}:{}),
     steps:nodes.slice(0,40).map(node=>maskLocal(node.name).slice(0,80)),
     links:edges.filter(e=>ids.has(e.source)&&ids.has(e.target)).slice(0,64)
       .map(e=>[ids.get(e.source)!,ids.get(e.target)!]),
@@ -67,7 +67,7 @@ export function describeView(view: AgentView, vi: boolean) {
   const t = (vn: string, en: string) => vi ? vn : en
   if ('job' in view) {
     const {job} = view
-    const nodes = (job.workflow?.nodes ?? []).map(n => ({id:n.id, name:n.skill, detail:n.id}))
+    const nodes = (job.workflow?.nodes ?? []).map(n => ({id:n.id, name:n.skill, skill:n.skill, detail:n.id}))
     return {
       name: job.title, purpose: String(job.persona.goal ?? job.title), nodes, edges: job.workflow?.edges ?? [],
       source: nodes.filter(n => !job.workflow?.edges.some(e => e.target===n.id)).map(n=>n.name).join(', '),
@@ -95,7 +95,7 @@ export function describeView(view: AgentView, vi: boolean) {
       : skill === 'recipe' ? recipe ? skillSummary(recipe, vi) : name
       : skill === 'limit' ? t('Giữ tối đa ', 'Keep up to ') + text + t(' dòng.', ' rows.')
       : skill === 'filter' ? t('Lọc theo ', 'Match ') + text : skillSummary(skill, vi)
-    return {id:n.id, name, detail}
+    return {id:n.id, name, skill, detail}
   })
   const names = (items:Block[]) => items.map(n=>label(n,vi)).join(', ')
   let source = names(sources)

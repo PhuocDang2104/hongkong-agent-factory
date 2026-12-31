@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { compileEdits, directEdit, attachedGate, type Canvas, type Edit } from '../src/features/studio/canvasEdits'
 import { defaults } from '../src/features/studio/supplier/types'
 import { supplierLayout, restoreTrackerNode, deleteTrackerNode, hasReview, resolveChain, validPath } from '../src/features/studio/supplier/flow'
-import { removeSkill, addSkill, deskGraph, checkGraph } from '../src/features/studio/pipeline'
-import { recommend } from '../src/features/studio/proactive'
+import { removeSkill, addSkill, deskGraph, checkGraph, requireApproval, wire } from '../src/features/studio/pipeline'
+import { inputKinds, inputWorkflow } from '../src/features/studio/inputReport'
+import { recommend, reviewKey } from '../src/features/studio/proactive'
 
 const initial:Canvas={config:defaults}
 const apply=(before:Canvas,edit:Edit)=>compileEdits(before,[edit],false).after
@@ -46,9 +47,13 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     expect(validPath(current.config!)).toBe(true)
   })
   it('proposals do not edit the source or guess an unavailable target',()=>{
-    const idea=recommend(initial,false)!
+    const answer={reason:'The brief requires a separate check before sending.',
+      edits:[{op:'add_review',target:'send'} as Edit]}
+    expect(recommend(initial,false)).toBeUndefined()
+    const idea=recommend(initial,false,undefined,answer)!
     expect(idea.change.after.config?.verifySend).toBe(true)
-    expect(recommend(initial,false,'drafts')).toBeUndefined()
+    expect(recommend(initial,false,undefined,answer,idea.change.after)).toBeUndefined()
+    expect(recommend(initial,false,'drafts',answer)).toBeUndefined()
     expect(()=>compileEdits(initial,[{op:'add_review',target:'send'},{op:'add_step',target:'unsupported'}],false)).toThrow()
     expect(initial.config?.verifySend).toBe(false)
   })
@@ -69,7 +74,7 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
       expect(spots.map(n=>n.id)).toEqual(before.filter(k=>k!==id))
       expect(links.every(pair=>pair.every(k=>spots.some(n=>n.id===k)))).toBe(true)
       expect(validPath(config)).toBe(false)
-      expect(recommend({config},false)).toBeUndefined()
+      expect(recommend({config},false,undefined,{reason:'Check this row.',edits:[{op:'add_review',target:'join'}]})).toBeUndefined()
     }
     expect(supplierLayout(config).spots).toHaveLength(0)
   })
@@ -105,5 +110,57 @@ describe('Typed edits from Query, model and Proactive mode',()=>{
     expect(attachedGate(final,out)).toBeTruthy()
     expect(final.nodes.filter(n=>n.data.skill==='hitl')).toHaveLength(1)
     expect(checkGraph(final)).toHaveLength(graph.nodes.length+1)
+  })
+  it.each(['hitl-2','final-2','manual-approval','hitl'])('recognizes existing approval %s by topology',id=>{
+    const graph=inputWorkflow(['textInput','tableReport','hitl'])
+    const gate=graph.nodes.find(n=>n.data.skill==='hitl')!
+    gate.id=id
+    gate.data.label='Approve Draft'
+    graph.edges=[wire('textInput','tableReport'),wire('tableReport',id),wire(id,'output')]
+    const output=graph.nodes.find(n=>n.id==='output')!
+    output.data.label='Final Table'
+    const before=structuredClone(graph)
+    expect(attachedGate(graph,output)).toBe(gate)
+    for(const target of ['tableReport','output']){
+      expect(()=>requireApproval(graph,target)).toThrow(/already requires/)
+      const answer={reason:'Check before output.',edits:[{op:'add_review',target} as Edit]}
+      expect(recommend({graph},false,undefined,answer)).toBeUndefined()
+    }
+    expect(()=>ask({graph},'Add HITL to Final Table')).toThrow()
+    expect(graph).toEqual(before)
+    const removed=ask({graph},'Remove HITL from Final Table').graph!
+    expect(removed.nodes.some(n=>n.data.skill==='hitl')).toBe(false)
+    expect(inputKinds(removed)).toEqual(['textInput'])
+    for(const target of ['tableReport','output']){
+      const retry={reason:'Check before output.',edits:[{op:'add_review',target} as Edit]}
+      expect(recommend({graph:removed},false,undefined,retry,{graph})).toBeUndefined()
+    }
+  })
+  it('can propose a supported unique step, but never automatically restores a removed one',()=>{
+    const graph=deskGraph('banking')
+    const existing=graph.nodes.find(n=>n.data.skill==='unique')!
+    const before={graph:removeSkill(graph,existing.id)}
+    const request={reason:'The brief asks for distinct rows.',edits:[{op:'add_step',target:'unique'} as Edit]}
+    const idea=recommend(before,false,undefined,request)!
+    expect(idea.change.after.graph?.nodes.filter(n=>n.data.skill==='unique')).toHaveLength(1)
+    expect(recommend(before,false,undefined,request,{graph})).toBeUndefined()
+  })
+  it('offers a valid, reversible change only on a model decision and keeps edits local',()=>{
+    const graph=inputWorkflow(['textInput','tableReport'])
+    const edits:Edit[]=[{op:'add_review',target:'output'}]
+    expect(recommend({graph},false)).toBeUndefined()
+    expect(recommend({graph},false,undefined,{edits})).toBeUndefined()
+    const offered=recommend({graph},false,undefined,{edits,reason:'The owner needs to check the extracted rows.'})!
+    expect(inputKinds(offered.change.after.graph!)).toEqual(['textInput'])
+    expect(offered.change.after.graph!.nodes.filter(n=>n.data.skill==='hitl')).toHaveLength(1)
+    expect(graph.nodes).toHaveLength(3)
+    const key=reviewKey({graph})
+    graph.nodes[0].position.x+=42
+    expect(reviewKey({graph})).toBe(key)
+    expect(reviewKey(offered.change.after)).not.toBe(key)
+    for(const edit of [{op:'remove_step',target:'output'},{op:'add_step',target:'unique'},
+      {op:'add_review',target:'textInput'},{op:'add_review',target:'ghost'}] as Edit[]){
+      expect(recommend({graph},false,undefined,{edits:[edit],reason:'Model attempted a different action.'})).toBeUndefined()
+    }
   })
 })

@@ -160,6 +160,21 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
       setBusy(false)
       show({state:'thinking',target:last,label:t('Đang lưu…','Saving…')})
       const saved=await assistant.applyDraft(plan,prompt)
+      // Guest writes resolve before React publishes the new graph. Verify the
+      // rendered draft on the editor notification, with a bound if it closes.
+      if(saved&&!store&&!active.signal.aborted&&!equal(plan.after,assistant.readCanvas())){
+        await new Promise<void>(resolve=>{
+          const finishWait=()=>{
+            window.clearTimeout(timer)
+            window.removeEventListener('atoms:canvas-changed',finishWait)
+            active.signal.removeEventListener('abort',finishWait)
+            resolve()
+          }
+          const timer=window.setTimeout(finishWait,650)
+          window.addEventListener('atoms:canvas-changed',finishWait)
+          active.signal.addEventListener('abort',finishWait)
+        })
+      }
       if(active.signal.aborted||flight.current)return
       const verified=saved&&equal(plan.after,assistant.readCanvas())
       finish(verified?t('Đã sửa bản nháp.','Draft updated.'):t('Kiểm tra trạng thái lưu.','Check the save status.'),last,verified)

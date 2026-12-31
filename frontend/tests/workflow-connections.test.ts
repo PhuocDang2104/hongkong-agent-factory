@@ -25,7 +25,16 @@ describe('Editing connections on the canvas', () => {
   })
 
   it('addresses two consecutive approvals by their own ids without redirecting wires', () => {
-    const graph = requireApproval(requireApproval(radar(),'analyze'),'output')
+    // Existing graphs can already contain consecutive gates. They remain editable,
+    // even though the insertion command now refuses to create this duplicate.
+    const graph = requireApproval(radar(),'analyze')
+    expect(()=>requireApproval(graph,'output')).toThrow(/already requires approval/)
+    const prior=graph.nodes.at(-1)!
+    const output=graph.nodes.find(n=>n.id==='output')!
+    const saved={...block('hitl',output.position.x,output.position.y),id:'final-legacy'}
+    output.position.x+=195
+    graph.nodes.push(saved)
+    graph.edges=[...graph.edges.filter(e=>e.target!=='output'),wire(prior.id,saved.id),wire(saved.id,'output')]
     const view = visibleWorkflow(graph)
     const [first,second] = graph.nodes.filter(n => n.data.skill === 'hitl')
     expect(view.nodes).toEqual(graph.nodes)

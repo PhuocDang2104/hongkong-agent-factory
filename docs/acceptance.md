@@ -1,5 +1,19 @@
 # Nghiệm thu ATOMS
 
+## Proactive trên Canvas · Contract Review · 31/12/2026
+
+Tái hiện bằng hồ sơ giả trên nền `26e5da6`. Graph của Factory nối Contract Input → Draft Table → Approve Draft → Final Table. ID `hitl-2` trước đây làm Canvas đề nghị duyệt lại ở đầu ra. Canvas và API giờ nhận diện bước duyệt theo loại node và hướng đường nối. Một bước duyệt ở xa đầu ra vẫn độc lập nếu dữ liệu còn được xử lý sau đó.
+
+Khi mở Pip trên Canvas hoặc thay đổi cấu trúc bản nháp, model đối chiếu mục tiêu với các bước và đường nối đang thấy. Không kèm nội dung các dòng hay lịch sử chat. Pip chỉ đề xuất một thay đổi có căn cứ trong yêu cầu và hợp lệ trên graph hiện tại. Người dùng có thể áp dụng, bỏ qua hoặc hoàn tác. Khi model chọn `SKIP`, lỗi, quá hạn hoặc đề xuất sai, Canvas không tự thêm gợi ý.
+
+Trên VM, một lượt Kimi trả đối tượng JSON trong tin nhắn và có lượt chạm thời hạn 28 giây. Đã phát lại phản hồi JSON của lượt thử từ Langfuse trong môi trường tách mạng. Bộ kiểm tra nhận đúng một đề xuất khi thiếu bước duyệt và chặn cả ba trường hợp đã có duyệt với ID `hitl-2`, `final-2` và `manual`. Chỉ dùng cách đọc này cho đề xuất trên Canvas.
+
+Bản thử 8104 đã qua ESLint, TypeScript, Ruff, 463 bài frontend, 292 bài Recorder và 70 bài API dùng chung cùng Supplier. Năm lượt kiểm tra trực tiếp trên cùng mã backend với Kimi-K3.1-Pro hoàn tất trong 2,40–10,03 giây mỗi lượt. Ba lượt trả `SKIP` khi đã có duyệt, người dùng yêu cầu hiển thị ngay hoặc chỉ yêu cầu trích xuất. Hai lượt tiếng Anh và tiếng Việt đều đề xuất một bước sau Draft Table khi yêu cầu bắt buộc duyệt nhưng bản nháp chưa có.
+
+Đã triển khai riêng ở 8104, bản `7a4c71bde7c2c898`. Trên Chromium, năm bài với phản hồi được kiểm soát đều đạt, gồm việc chặn đề xuất trùng từ model và kiểm tra thông báo sau Apply. Đã thử sửa ngay khi mở Pip và sau khi chờ trên Supplier Tracker. Cả hai đều nhận biết bản nháp đã đổi. Test đăng nhập chấp nhận cả trang khởi tạo Mirror và danh sách agent trước khi mở cùng Supplier Tracker.
+
+Kiểm tra riêng với dịch vụ model thật trên bản đã triển khai. Langfuse ghi nhận `SKIP` trong 2,61 giây khi có Approve Draft. Khi thiếu duyệt bắt buộc, model đề xuất một bước sau Draft Table trong 14,07 giây. Đây là hai lượt đơn lẻ. Đã kiểm tra Apply, Undo và mở lại agent từ My agents trong phiên khách. Bản đã áp dụng vẫn giữ đúng một bước duyệt. Production và container cơ sở dữ liệu thử nghiệm không đổi.
+
 ## Hong Kong · Thời gian mở Proactive Suggestions · 31/12/2026
 
 Trên bản `674f01e`, đo từ lúc bấm Proactive Suggestions trong Assistant đến lúc cả hai thẻ xuất hiện trên Chromium ở máy chủ dự án. Lượt đầu của phiên nhân viên mẫu mất 8,65 giây và phiên khách mất 14,99 giây. Hai lần chờ tiện ích chiếm khoảng 2,2 giây. Phần lớn thời gian còn lại là hai yêu cầu kiểm tra nội dung nối tiếp. Mỗi loại phiên chỉ đo một lượt đầu.

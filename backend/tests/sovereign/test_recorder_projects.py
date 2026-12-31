@@ -161,6 +161,50 @@ def test_dag_enforces_inputs_dependencies_and_recipe_reuse():
         assert not compiled["created"] and compiled["skills"] == ["rss", saved]
 
 
+@pytest.mark.parametrize("gate", ["hitl-2", "final-2", "manual", None])
+@pytest.mark.parametrize("as_message", [False, True])
+def test_proactive_contract_uses_visible_skills_and_rejects_duplicate_approvals(monkeypatch, gate, as_message):
+    ids = ["input", "draft"] + ([gate] if gate else []) + ["end"]
+    kinds = ["textInput", "tableReport"] + (["hitl"] if gate else []) + ["output"]
+    labels = ["Contract Input", "Draft Table"] + (["Approve Draft"] if gate else []) + ["Final Table"]
+    brief = "Extract contract terms. A human must approve the table before final release."
+    body = dict(mode="suggest", proactive=True, title="Contract Review", fields=["Vendor"], lang="en",
+                goal=brief, prompt="canvas_opened", canvas=dict(purpose="Contract review", source="File",
+                    output="Table", steps=labels, ids=ids, skills=kinds, links=[[i, i+1] for i in range(1, len(ids))]))
+    offer = dict(edits=[dict(op="add_review", target="end", after="")],
+                 reason="The extracted rows could be released without approval.", evidence="A human must approve")
+    calls = []
+
+    def respond(payload, timeout):
+        calls.append(payload)
+        view = json.loads(payload["input"])
+        assert "observed_edit" in view and not view.get("recent_conversation")
+        assert view["workflow"]["goal"] == brief
+        assert view["workflow"]["required_reviews"] == (["draft", "end"] if gate else [])
+        assert [s["skill"] for s in view["workflow"]["visible_canvas"]["steps"]] == kinds
+        assert len(payload["tools"]) == 1
+        if as_message:
+            return {"status": "completed", "output": [{"type": "message", "role": "assistant",
+                    "content": [{"type": "output_text", "text": json.dumps(offer)}]}]}
+        return tool("propose_canvas_edits", offer)
+
+    monkeypatch.setattr(workflow_assistant, "_response", respond)
+    client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
+    url = "/api/pa/learn/project/chat"
+    result = client.post(url, json=body)
+    assert result.status_code == 200 and len(calls) == 1
+    if gate:
+        assert result.json() == {"reply": None}
+    else:
+        assert result.json()["edits"] == offer["edits"]
+        assert result.json()["reason"] == offer["reason"]
+        offer["evidence"] = "Invented policy"
+        assert client.post(url, json=body).json() == {"reply": None}
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": []})
+    assert client.post(url, json=body).json() == {"reply": None}
+    assert client.post(url, json={**body, "canvas": {**body["canvas"], "skills": kinds[:-1]}}).status_code == 422
+
+
 def test_pip_can_propose_a_reusable_transformation_on_a_visible_step(monkeypatch):
     def respond(payload, timeout):
         data = json.loads(payload["input"])
