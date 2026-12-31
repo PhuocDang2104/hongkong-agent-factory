@@ -133,7 +133,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                   {t('Xem lại hướng dẫn', 'Replay the tour')}
                   <small>{t('Chỉ từng nút cần bấm để giao việc và chạy agent', 'Points to each button you need to hand over a task and run an agent')}</small>
                 </div>
-                <button className="settings-account" onClick={startTour}>{t('Mở', 'Open')}</button>
+                <button className="settings-account" data-tour-replay onClick={startTour}>{t('Mở', 'Open')}</button>
               </div>}
               <details>
                 <summary className="settings-row">

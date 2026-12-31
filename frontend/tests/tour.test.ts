@@ -11,7 +11,13 @@ describe('First arrival', () => {
   it('starts the tour once, for people arriving in Factory', () => {
     store()
     expect(tourPending('?view=agents&intro=1&lang=vi')).toBe(true)
+    expect(tourPending('?view=agents&lang=vi', 'assistant')).toBe(true)
+    expect(tourPending('?view=pa', 'suggestions')).toBe(true)
+    expect(tourPending('?view=canvas', 'run')).toBe(true)
+    expect(tourPending('?view=recorder', 'assistant')).toBe(false)
     finishTour()
+    expect(tourPending('?view=settings', 'assistant')).toBe(true)
+    expect(tourPending('?view=settings')).toBe(false)
     expect(tourPending('?view=agents&intro=1&lang=vi')).toBe(false)
   })
   it('leaves direct links alone', () => {

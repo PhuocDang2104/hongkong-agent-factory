@@ -1,9 +1,15 @@
 const key = 'atoms.factory.tour'
 
-// intro=1 marks an arrival from sign-in, the landing page or the Mirror guide. Direct links are never interrupted.
-export function tourPending(search: string) {
+export type TourStop = 'assistant' | 'message' | 'suggestions' | 'run' | 'agents'
+
+// An unfinished tour (including a replay) belongs only to this history entry.
+// Fresh links still need an arrival from sign-in, the landing page or Mirror.
+export function tourPending(search: string, stop?: TourStop) {
   const params = new URLSearchParams(search)
-  if (params.get('view') !== 'agents' || params.get('intro') !== '1') return false
+  const view = params.get('view')
+  const entering = view === 'agents' && params.get('intro') === '1'
+  if (stop && (view === 'agents' || view === 'pa' || view === 'canvas' || view === 'settings')) return true
+  if (!entering) return false
   try { return localStorage.getItem(key) === null }
   catch { return false }
 }

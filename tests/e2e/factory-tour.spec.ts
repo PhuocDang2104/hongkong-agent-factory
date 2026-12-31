@@ -125,6 +125,7 @@ test('The tour can be skipped with the button or Escape and opens again from Set
   // Escape closed the tour only. It did not also leave the page.
   expect(page.url()).toBe(before)
   expect(await seen(page)).toBe('done')
+  await expect(page.locator(stops.assistant)).toBeFocused()
   await page.goto('/?view=settings&lang=en')
   const row = page.locator('.settings-row', { hasText: 'Replay the tour' })
   await row.scrollIntoViewIfNeeded()
@@ -158,6 +159,62 @@ test('The tour can be skipped with the button or Escape and opens again from Set
   await card(page).getByRole('button', { name: 'Skip' }).click()
   await expect(card(page)).toHaveCount(0)
   await expect(page).toHaveURL(/view=settings/)
+  const opener = row.getByRole('button', { name: 'Open' })
+  await expect(opener).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(next(page)).toBeFocused()
+  await page.reload()
+  await expect(next(page)).toBeFocused({ timeout: 15000 })
+  await page.keyboard.press('Escape')
+  await expect(opener).toBeFocused()
+})
+
+test('Reloading the first 3D visit keeps the guide until it is dismissed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await arrive(page, 'en', '')
+  await page.reload()
+  await expect(title(page)).toHaveText('Start with Assistant', { timeout: 25000 })
+  await page.keyboard.press('Escape')
+  await expect(card(page)).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator(stops.assistant)).toBeVisible()
+  expect(await seen(page)).toBe('done')
+  await expect(card(page)).toHaveCount(0)
+})
+
+test('Reload stays at the active stop through Assistant, Suggestions and Canvas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await arrive(page, 'en')
+  for (const target of [stops.message, stops.suggestions, stops.run, stops.agents]) {
+    await next(page).click()
+    await lights(page, target)
+    if (target === stops.suggestions) {
+      await page.locator(target).click()
+      await expect(page.locator(target)).toHaveAttribute('aria-pressed', 'true')
+    }
+    const heading = await title(page).innerText()
+    const url = page.url()
+    await page.reload()
+    await expect(title(page)).toHaveText(heading, { timeout: 15000 })
+    await lights(page, target)
+    expect(page.url()).toBe(url)
+    if (target === stops.suggestions) await expect(page.locator(target)).toHaveAttribute('aria-pressed', 'true')
+  }
+  await card(page).getByRole('button', { name: 'Close' }).click()
+  await expect(page.locator(stops.agents)).toBeFocused()
+  expect(await seen(page)).toBe('done')
+})
+
+for (const lang of ['en', 'vi'] as const) test(`Short desktop keeps the message box accessible · ${lang}`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 540 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await arrive(page, lang)
+  await next(page).click()
+  await expect(page.locator('#lr-message')).toBeVisible()
+  await shot(page, 'tour-short-' + lang)
+  await lights(page, stops.message)
+  await next(page).click()
+  await lights(page, stops.suggestions)
 })
 
 for (const lang of ['vi', 'en'] as const) test(`Every stop fits a phone, in the dark theme and without motion · ${lang}`, async ({ page }) => {
