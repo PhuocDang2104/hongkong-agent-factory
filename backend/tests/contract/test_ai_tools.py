@@ -138,6 +138,10 @@ def test_ocr_uses_inline_data_and_returns_only_text(mime, data, kind):
     def respond(req):
         body = json.loads(req.content)
         assert req.url.path.endswith("/v1/chat/completions") and req.url.host == "openrouter.ai"
+        if kind == "file":
+            assert body["plugins"] == [{"id": "file-parser", "pdf": {"engine": "pdf-text"}}]
+        else:
+            assert "plugins" not in body
         assert body["model"] == "qwen/qwen3.7-plus" and body["messages"][0]["content"][0]["type"] == kind
         assert "X-ATOMS-Gateway" not in req.headers
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop",
