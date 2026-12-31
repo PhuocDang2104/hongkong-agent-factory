@@ -7,9 +7,9 @@ Thư mục này chứa mã trang giới thiệu và giao diện đăng nhập c�
 | Tệp | Dùng khi cần |
 | --- | --- |
 | [skills/atoms-landing/SKILL.md](skills/atoms-landing/SKILL.md) | Hướng dẫn cho người hoặc agent tiếp tục phát triển trang |
-| [index.html](index.html) | Chỉnh nội dung tiếng Anh mặc định, cấu trúc trang, liên kết và thứ tự tải |
-| [login.html](login.html), [login.ts](login.ts), [login.css](landing/login.css) và [atom-orbit.js](landing/assets/atom-orbit.js) | Chỉnh giao diện đăng nhập, chuyển ngôn ngữ và hiệu ứng logo |
-| [landing/app.js](landing/app.js) | Chỉnh bản tiếng Việt, điều hướng, thời gian chuyển cảnh, trạng thái Prompt và lịch chạy thử |
+| [index.html](index.html) | Chỉnh nội dung tiếng Anh, cấu trúc trang, liên kết và thứ tự tải |
+| [login.html](login.html), [login.ts](login.ts), [login.css](landing/login.css) và [atom-orbit.js](landing/assets/atom-orbit.js) | Chỉnh giao diện đăng nhập và hiệu ứng logo |
+| [landing/app.js](landing/app.js) | Chỉnh điều hướng, thời gian chuyển cảnh, trạng thái Prompt và lịch chạy thử |
 | [landing/cards.js](landing/cards.js) và [landing/scene.js](landing/scene.js) | Chỉnh thẻ xoay, biểu tượng, ánh sáng, chuyển cảnh xanh và hình minh hoạ bốn trụ cột |
 | [landing/assets/figure.js](landing/assets/figure.js) và [landing/assets/studio.js](landing/assets/studio.js) | Chỉnh góc nhân vật, lớp WebGL, vị trí màn hình và giao diện laptop |
 | [landing/style.css](landing/style.css), [glass.css](landing/glass.css), [layout.css](landing/layout.css) | Chỉnh kiểu chữ, các lớp nền, nút, thẻ và bố cục theo kích thước màn hình |
@@ -28,11 +28,11 @@ Lệnh này kiểm tra lint, Vitest, TypeScript và Vite của frontend. Playwri
 
 Trong chế độ `standalone` và `atomix` công khai, [atomix.tsx](../src/atomix.tsx) nạp tour tại trang chủ và form đăng nhập tại `/login`. Trình duyệt lấy các tài nguyên từ `/landing/`. Liên kết `/login` và `/?view=building` giữ nguyên origin của môi trường đang chạy. Bản riêng sử dụng `VITE_ATOMS_PRIVATE=true` và giữ tour văn phòng. Khi thay ảnh hoặc thêm mã, cập nhật `runtime.json` cùng chỗ sử dụng.
 
-Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Bấm **Sign in** để vào Factory. Trang chủ và trang đăng nhập truyền lựa chọn tiếng Việt qua `?lang=vi`. [google.ts](google.ts) hỏi máy chủ rồi mới tải nút của Google. Khi máy chủ chưa bật hoặc Google không tải được, nút giữ trạng thái khóa. Nút Microsoft hiển thị “Sắp có”.
+Trên trang chủ, các liên kết **Open Factory** đều mở trang đăng nhập. Trang này dùng [tài khoản demo của ứng dụng](../src/features/studio/DemoAccount.ts). Bấm **Sign in** để vào Factory. Trang chủ và trang đăng nhập chỉ hiển thị tiếng Anh, kể cả khi mở liên kết cũ có `?lang=vi`. [google.ts](google.ts) hỏi máy chủ rồi mới tải nút của Google. Khi máy chủ chưa bật hoặc Google không tải được, nút giữ trạng thái khóa. Nút Microsoft hiển thị “Coming soon”.
 
 ## Xem riêng và đóng gói
 
-Trang giới thiệu dùng Inter Variable của Factory cho cả hai ngôn ngữ. Chữ ATOMS ở đầu trang và khi tải giữ FK Grotesk. Bản tích hợp nạp Inter qua `src/atomix.tsx`. Hai công cụ bên dưới đọc cùng gói `@fontsource-variable/inter` từ `frontend/node_modules` và kèm giấy phép khi đóng gói. Nếu chưa cài các phụ thuộc của frontend, hai công cụ sẽ cảnh báo và dùng font hệ thống cho phần chữ Inter.
+Trang giới thiệu dùng Inter Variable của Factory. Chữ ATOMS ở đầu trang và khi tải giữ FK Grotesk. Bản tích hợp nạp Inter qua `src/atomix.tsx`. Hai công cụ bên dưới đọc cùng gói `@fontsource-variable/inter` từ `frontend/node_modules` và kèm giấy phép khi đóng gói. Nếu chưa cài các phụ thuộc của frontend, hai công cụ sẽ cảnh báo và dùng font hệ thống cho phần chữ Inter.
 
 Với repo này, chạy từ gốc repo trên máy chủ dự án được chỉ định.
 

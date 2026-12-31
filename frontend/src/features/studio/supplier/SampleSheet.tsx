@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
-import { LanguageProvider, localizedPath, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { SheetTable } from './Review'
 import type { Row, Source } from './types'
 import '../office.css'
@@ -11,7 +11,7 @@ import './sampleSheet.css'
 type Snapshot = {at:number; rows:(Omit<Row,'sources'> & {sources:(Source & {detail:string})[]})[]}
 
 function Preview() {
-  const {t,language} = useLanguage()
+  const {t} = useLanguage()
   const [data,load] = useState<Snapshot>()
   const [failed,fail] = useState(false)
   const reference = new URLSearchParams(location.search).get('source')
@@ -24,14 +24,9 @@ function Preview() {
         if (!response.ok) throw new Error('Sheet unavailable')
         return response.json()
       })
-      .then((snapshot:Snapshot)=>{
-        for (const row of snapshot.rows) {
-          for (const source of row.sources) source.url = localizedPath(source.url,language)
-        }
-        load(snapshot)
-      }).catch(()=>{if (!controller.signal.aborted) fail(true)})
+      .then(load).catch(()=>{if (!controller.signal.aborted) fail(true)})
     return ()=>controller.abort()
-  },[language])
+  },[])
   if (failed) return <div className="sd-pad" role="alert">
     {t('Không tải được bảng.','Could not load the sheet.')}
     <button className="sd-alt" onClick={()=>location.reload()}>{t('Thử lại','Retry')}</button>
@@ -40,7 +35,7 @@ function Preview() {
   if (reference) {
     const source = data.rows.flatMap(row=>row.sources).find(item=>item.id===reference)
     return <article className="sd-pad">
-      <a href={localizedPath('/supplier-status-test',language)}><ArrowLeft/> {t('Về bảng','Back to sheet')}</a>
+      <a href="/supplier-status-test"><ArrowLeft/> {t('Về bảng','Back to sheet')}</a>
       {source ? <>
         <h2>{source.system} · {source.id}</h2>
         <p>{source.summary}</p>
@@ -52,12 +47,12 @@ function Preview() {
 }
 
 export function SampleSheet() {
-  return <LanguageProvider><div className="studio sd-window">
+  return <div className="studio sd-window">
     <main className="supplier-dialog sd-sheet sd-standalone">
       <Preview/>
       <ReadOnly/>
     </main>
-  </div></LanguageProvider>
+  </div>
 }
 
 function ReadOnly() {

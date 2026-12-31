@@ -2942,3 +2942,11 @@ On the previous public build, reloading at the welcome or in Assistant dropped t
 - The shorter desktop layout keeps the whole message field clear. The phone layout retains its original sizing.
 
 Verified on the project cloud host using a compiled candidate and isolated demo sessions. TypeScript, the production frontend build, ESLint, 447 unit tests and 17 Chromium scenarios passed. The [tour checks](../tests/e2e/factory-tour.spec.ts) cover reloads through all five stops, replay, dismissal, keyboard access, the short desktop layout, 320 and 390 px widths, both languages, reduced motion, the 3D arrival and the missing sample case. Mirror checks used a simulated desktop module. The published extension was excluded.
+
+## 2026-12-31 · English-only ATOMS interface
+
+ATOMS opens the tour, sign-in, Studio and Mirror in English. Legacy links with `?lang=vi` retain their destination, role and fragment. The previous language preference no longer switches the interface. Chat Live uses US English. Local assistant templates and sample skills use English while preserving user input and saved conversations. Procurement displays also accept the tone labels and report prefixes in older receipts.
+
+The project cloud host was unreachable. With permission, verification used a local standalone build, synthetic records and simulated browser speech. TypeScript, ESLint, the Vite build, 448 unit tests and all 15 selected Playwright scenarios passed. Chrome checks used a Vietnamese browser locale and included old language links, keyboard navigation, the phone layout, sign-in, Mirror setup, Studio settings and chat.
+
+Across 36 page and viewport combinations at 320, 390 and 1440 px, the page language remained English and there was no horizontal overflow. Recorders and the supplier workspace showed their English fallback states where service data was unavailable. A separate check reopened an existing synthetic chat and verified English responses after a new prompt and after starting a new conversation. No cloud deployment or live provider test was performed.

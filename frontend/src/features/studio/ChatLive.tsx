@@ -2,7 +2,7 @@ import { systemCopy } from './systemCopy'
 import { ChatReply } from './ChatReply'
 import { useLanguage } from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, AudioLines, ChevronDown, Globe2, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, AudioLines, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from 'lucide-react'
 import { VoiceWave } from './VoiceWave'
 import { speech as browserSpeech } from './speech'
 import { qwenSpeech } from './qwenSpeech'
@@ -39,8 +39,7 @@ export function ChatLive({
   const route = useVoiceRoute()
   const speech = route === 'qwen' ? qwenSpeech : browserSpeech
   const voiceEnabled = route === 'qwen' || route === 'browser'
-  const [speechLanguage, languageFor] = useState<string>()
-  const language = speechLanguage ?? (vi ? 'vi-VN' : 'en-US')
+  const language = 'en-US'
   const [armed, arm] = useState(false)
   const [muted, mute] = useState(!speech.output)
   const [speaking, say] = useState(false)
@@ -181,14 +180,6 @@ export function ChatLive({
           </span>
           Chat Live
         </strong>
-        <label className="live-language">
-          <Globe2 size={15} aria-hidden="true"/>
-          <select aria-label={t('Ngôn ngữ nói', 'Speech language')} disabled={armed || speaking || waiting} value={language} onChange={e => languageFor(e.target.value)}>
-            <option value="en-US">{t('Tiếng Anh', 'English')}</option>
-            <option value="vi-VN">{t('Tiếng Việt', 'Vietnamese')}</option>
-          </select>
-          <ChevronDown size={14} aria-hidden="true"/>
-        </label>
       </div>
       <div className="live-feed">
         <VoiceWave />

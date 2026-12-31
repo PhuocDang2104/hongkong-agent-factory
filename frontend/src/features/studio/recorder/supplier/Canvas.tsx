@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Activity,Bot,ChevronRight,LogOut,Maximize,MessageSquare,Moon,PanelRightClose,
   Search,Shapes,Sheet,SlidersHorizontal,Sparkles,Sun} from 'lucide-react'
 import {Wordmark} from '../../Brand'
-import {LanguageSwitch,useLanguage} from '../../language'
+import {useLanguage} from '../../language'
 import {preference} from '../../preference'
 import {SupplierCanvas} from '../../supplier/SupplierCanvas'
 import {SupplierToolbar} from '../../supplier/SupplierToolbar'
@@ -89,7 +89,6 @@ export default function Canvas(props:Props){
       </div>
       <span className="flex"/>
       {demo.guide}
-      <LanguageSwitch compact/>
       <button className="sc-dark" aria-label={dark?t('Chế độ sáng','Light mode'):t('Chế độ tối','Dark mode')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
       {document.fullscreenEnabled&&<button className="fullscreen" aria-label={t('Toàn màn hình','Full screen')}
         onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(noop)}><Maximize/></button>}

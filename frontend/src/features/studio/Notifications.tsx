@@ -5,7 +5,7 @@ import { Pip } from './recorder/workspace/Pip'
 import { scoped } from './employee'
 import { useServer } from './enterprise'
 import { building, starter } from './factory'
-import { LanguageSwitch, useLanguage } from './language'
+import { useLanguage } from './language'
 import { agentName, jobName, runNotice, serverNotice, type NoticeCopy } from './notificationCopy'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
@@ -136,7 +136,6 @@ export function Notifications({work,ops,inspect,activity,pip}:Props) {
   return <div className="notification-center" ref={box}
     onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) toggle(false) }}
     onKeyDown={e=>{ if (open && e.key==='Escape') { e.stopPropagation(); close() } }}>
-    <LanguageSwitch compact />
     <button className="icon" ref={trigger} onClick={()=>toggle(!open)}
       aria-label={title} aria-expanded={open} title={title}>
       <Bell/>{unread>0 && <i aria-hidden="true"/>}

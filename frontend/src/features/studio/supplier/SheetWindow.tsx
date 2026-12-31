@@ -3,7 +3,7 @@ import {
   ArrowUpRight, Bold, Check, ChevronDown, FileSpreadsheet, Grid3X3, Italic,
   Link2, Menu, PaintBucket, Search, Sigma, Star, Underline,
 } from 'lucide-react'
-import { localizedPath, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { sheetOrigin } from '../origins'
 import { sampleSheetEnabled } from '../deployment'
 import type { Row, Tracker } from './types'
@@ -55,7 +55,7 @@ export function SheetWindow({state,label,sample,sources}:Props) {
   const icons = [Bold,Italic,Underline,PaintBucket,Grid3X3]
   const title = t('Theo dõi nhà cung cấp','Supplier status')
   const sampleName = t('Mở bảng mẫu trong cửa sổ mới','Open sample sheet in new window')
-  const sampleLink = localizedPath('/supplier-status-test',language)
+  const sampleLink = '/supplier-status-test'
   const workspace = sheetOrigin + '/sheet-test?lang=' + language
   const workspaceName = t('Mở Sheets trên máy chủ thử nghiệm','Open Sheets on the test server')
   const row = visible[Number(cell.slice(1))-2]

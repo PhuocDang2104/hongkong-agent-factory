@@ -67,7 +67,7 @@
   .sc-demo>header:has(.sc-playback) :is(.sc-dark,.fullscreen){display:none}
 }
 @media(max-width:620px){
-  .sc-demo>header:has(.sc-playback) .languages,.sc-demo>header .wordmark{display:none}
+  .sc-demo>header .wordmark{display:none}
   .sc-demo>header{padding:0 9px;gap:4px}
   .sc-demo>header:has(.sc-playback) .query-trigger span{display:none}
   .sc-demo .query-body .sc-note{display:none}

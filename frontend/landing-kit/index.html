@@ -74,16 +74,11 @@
       <img class="brand-hk" width="208" height="54" src="/landing/assets/hong-kong.svg" alt="Hong Kong">
     </button>
     <button id="menu-toggle" aria-label="Menu" class="glass" aria-controls="directory" aria-expanded="false"><span class="bars"></span><span>Menu</span></button>
-    <div class="languages" role="group" aria-label="Language">
-      <span class="thumb" aria-hidden="true"></span>
-      <button aria-pressed="false" lang="vi" data-lang="vi" aria-label="Tiếng Việt"><span>Tiếng Việt</span></button>
-      <button aria-pressed="true" lang="en" data-lang="en" aria-label="English"><span>English</span></button>
-    </div>
     <a class="try" href="/login">Open Factory <svg><use href="#arrow"/></svg></a>
   </header>
   <nav id="directory" aria-label="Menu" hidden>
-    <button data-go="0.5" data-vi="Cách hoạt động">How it works</button>
-    <button data-go="4" data-vi="Chủ quyền số">Sovereignty</button>
+    <button data-go="0.5" aria-label="How it works">How it works</button>
+    <button data-go="4" aria-label="Sovereignty">Sovereignty</button>
   </nav>
 
   <main>
@@ -138,17 +133,17 @@
                     <img src="/landing/assets/skill-recorder.svg" width="156" height="108" alt="">
                     <div>
                       <h3 id="recorder-title">Skill Recorder</h3>
-                      <p data-vi="Tạo workflow từ những thao tác bạn làm mẫu.">Turn your steps into a reusable workflow.</p>
+                      <p>Turn your steps into a reusable workflow.</p>
                     </div>
                   </div>
                   <div class="suggestion-actions recorder-actions">
                     <button type="button" id="demo-record" disabled>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 5-3q1-.6 1 .6v8.8q0 1.2-1 .6l-5-3z"/></svg>
-                      <span data-vi="Ghi màn hình">Record screen</span>
+                      <span>Record screen</span>
                     </button>
                     <button type="button" id="demo-upload" disabled>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13.5.9 4.5 4.5 0 0 1-.5 9M12 21V10m-4 4 4-4 4 4"/></svg>
-                      <span data-vi="Tải video lên">Upload video</span>
+                      <span>Upload video</span>
                     </button>
                   </div>
                 </div>
@@ -376,15 +371,15 @@
         <span>Private VPC <i></i> On-Premises</span>
       </div>
       <div class="pillars">
-        <article><div class="count">01</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="data-sovereignty">Data <br>Sovereignty</h3><p lang="vi" data-en="Your bank controls its data and where it is processed.">Ngân hàng kiểm soát dữ liệu và nơi xử lý dữ liệu.</p></article>
-        <article><div class="count">02</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="infrastructure-sovereignty">Infrastructure <br>Sovereignty</h3><p lang="vi" data-en="Run on your own servers or in a private cloud your bank controls.">Ngân hàng có thể triển khai ATOMS trên máy chủ nội bộ hoặc trong private cloud do mình quản lý.</p></article>
-        <article><div class="count">03</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="ai-sovereignty">AI <br>Sovereignty</h3><p lang="vi" data-en="Choose the AI models, providers and rules that govern each run.">Ngân hàng chọn mô hình AI, nhà cung cấp và quy tắc áp dụng cho mỗi lần chạy.</p></article>
-        <article><div class="count">04</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="software-sovereignty">Software <br>Sovereignty</h3><p lang="vi" data-en="Your bank owns, manages and reuses the tools its teams build with AI.">Ngân hàng sở hữu, quản lý và tái sử dụng các công cụ do đội ngũ của mình xây dựng với AI.</p></article>
+        <article><div class="count">01</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="data-sovereignty">Data <br>Sovereignty</h3><p>Your bank controls its data and where it is processed.</p></article>
+        <article><div class="count">02</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="infrastructure-sovereignty">Infrastructure <br>Sovereignty</h3><p>Run on your own servers or in a private cloud your bank controls.</p></article>
+        <article><div class="count">03</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="ai-sovereignty">AI <br>Sovereignty</h3><p>Choose the AI models, providers and rules that govern each run.</p></article>
+        <article><div class="count">04</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="software-sovereignty">Software <br>Sovereignty</h3><p>Your bank owns, manages and reuses the tools its teams build with AI.</p></article>
       </div>
       <div class="event-credit">
         <p><span class="event-intro">ATOMS in</span> <a href="#faq">Hong Kong · No-Code Agent Studio</a></p>
         <div class="event-window">
-          <button class="event-pause" type="button" aria-pressed="false" aria-label="Pause logo animation"></button>
+          <button class="event-pause" type="button" aria-pressed="false" aria-label="Pause tool names"></button>
           <div class="event-track">
             <div class="event-logos">
               <span lang="en">Qwen</span>
@@ -404,31 +399,31 @@
     <section class="faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-intro">
         <div class="faq-bob" aria-hidden="true"></div>
-        <h2 id="faq-title"><span data-vi="Câu hỏi">Frequently asked</span> <span data-vi="thường gặp.">questions.</span></h2>
+        <h2 id="faq-title"><span>Frequently asked</span> <span>questions.</span></h2>
       </div>
       <div class="faq-list">
         <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" aria-controls="faq-create" data-vi="Làm sao để tạo AI agent đầu tiên?">How do I create my first AI agent?</button></h3>
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-create">How do I create my first AI agent?</button></h3>
           <div class="faq-answer" id="faq-create" aria-hidden="true">
-            <p><span data-vi="Chọn một gợi ý của ATOMS hoặc mô tả công việc bạn muốn giao cho agent. Làm mẫu một lần để ATOMS học theo, rồi xem lại workflow, đặt lịch chạy và chọn những việc cần bạn phê duyệt.">Choose a suggestion or describe a task. Show ATOMS how you do it once, then review the workflow, set a schedule and choose what needs your approval.</span></p>
+            <p><span>Choose a suggestion or describe a task. Show ATOMS how you do it once, then review the workflow, set a schedule and choose what needs your approval.</span></p>
           </div>
         </div>
         <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" aria-controls="faq-help" data-vi="Làm sao ATOMS biết khi nào tôi cần hỗ trợ?">How does ATOMS know when to help?</button></h3>
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-help">How does ATOMS know when to help?</button></h3>
           <div class="faq-answer" id="faq-help" aria-hidden="true">
-            <p><span data-vi="Khi được bạn cho phép, ATOMS nhận biết các thao tác lặp lại qua ứng dụng đã kết nối, nhật ký hoạt động trên thiết bị và nội dung trên màn hình. Từ đó, ATOMS chủ động gợi ý cách tự động hóa những thao tác này.">With your permission, ATOMS looks for repeated steps in your connected apps, device activity logs and on-screen activity. When it spots a pattern, it suggests a way to automate those steps.</span></p>
+            <p><span>With your permission, ATOMS looks for repeated steps in your connected apps, device activity logs and on-screen activity. When it spots a pattern, it suggests a way to automate those steps.</span></p>
           </div>
         </div>
         <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" aria-controls="faq-schedule" data-vi="Tôi có thể đặt lịch cho agent tự chạy không?">Can my agent run on a schedule?</button></h3>
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-schedule">Can my agent run on a schedule?</button></h3>
           <div class="faq-answer" id="faq-schedule" aria-hidden="true">
-            <p><span data-vi="Có. Bạn có thể đặt lịch cho agent chạy mỗi 5 phút, mỗi giờ hoặc vào một giờ cố định hằng ngày. Khi dùng bản demo, hãy giữ tab Factory mở để agent chạy đúng lịch.">Yes. You can set your agent to run every 5 minutes, every hour, or daily at a time you choose. In the demo, keep the Factory tab open so your agent runs on schedule.</span></p>
+            <p><span>Yes. You can set your agent to run every 5 minutes, every hour, or daily at a time you choose. In the demo, keep the Factory tab open so your agent runs on schedule.</span></p>
           </div>
         </div>
         <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" aria-controls="faq-privacy" data-vi="Ai kiểm soát dữ liệu của tôi?">Who controls my data?</button></h3>
+          <h3><button type="button" aria-expanded="false" aria-controls="faq-privacy">Who controls my data?</button></h3>
           <div class="faq-answer" id="faq-privacy" aria-hidden="true">
-            <p><span data-vi="Bạn chọn dữ liệu agent được phép truy cập theo chính sách bảo mật của công ty. Công ty bạn có thể xử lý dữ liệu trên máy chủ nội bộ hoặc trong private cloud do mình quản lý.">You choose what your agent can access within your company’s security policies. Your company can process data on its own servers or in a private cloud it manages.</span></p>
+            <p><span>You choose what your agent can access within your company’s security policies. Your company can process data on its own servers or in a private cloud it manages.</span></p>
           </div>
         </div>
       </div>
@@ -468,8 +463,8 @@
     </section>
     <footer class="horizon-footer" id="footer">
       <div class="foot-about">
-        <p data-vi="© 2026 ATOMS. Nền tảng tạo và triển khai AI agent cho công việc hằng ngày.">© 2026 ATOMS. No-code agent studio for everyday work.</p>
-        <p data-vi="Bản giới thiệu này sử dụng dữ liệu mô phỏng. ATOMS không kết nối với ứng dụng, đọc nhật ký thiết bị hay ghi lại màn hình của bạn trong bản giới thiệu này.">This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen.</p>
+        <p>© 2026 ATOMS. No-code agent studio for everyday work.</p>
+        <p>This tour uses sample data. It doesn’t connect to your apps, read your device logs or record your screen.</p>
       </div>
       <div class="foot-sign">
         <button type="button" data-go="0" aria-label="ATOMS"><img src="/landing/assets/mark.svg" alt="">ATOMS</button>

@@ -54,7 +54,7 @@ function Learn() {
       )}
     </div>
     <label>Enterprise query
-      <textarea rows={5} maxLength={1600} placeholder="Describe your process in English or Vietnamese…"
+      <textarea rows={5} maxLength={1600} placeholder="Describe your process…"
         value={input} onChange={e => {write(e.target.value);choose('')}}/>
     </label>
     {masked !== input.trim() && <p>Masked locally · {masked}</p>}

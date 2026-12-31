@@ -21,11 +21,6 @@
     <a class="home-link" href="/" aria-label="ATOMS home">
       <img src="/landing/assets/mark.svg" width="30" height="30" alt="">ATOMS
     </a>
-    <div class="languages" role="group" aria-label="Language">
-      <span class="thumb" aria-hidden="true"></span>
-      <button aria-pressed="false" lang="vi" data-lang="vi" aria-label="Tiếng Việt"><span>Tiếng Việt</span></button>
-      <button aria-pressed="true" lang="en" data-lang="en" aria-label="English"><span>English</span></button>
-    </div>
   </header>
 
   <main class="account-layout">
@@ -35,14 +30,14 @@
     </div>
     <div class="account-content">
       <form id="sign-in" aria-labelledby="sign-title" autocomplete="off">
-        <h1 id="sign-title" data-vi="Mừng bạn trở lại.">Welcome back.</h1>
-        <p class="shared-account-note" data-vi="Workspace dùng chung. Chỉ nhập dữ liệu mẫu.">Shared workspace. Use sample data only.</p>
-        <label class="field-heading" for="username" data-vi="Tên đăng nhập">Username</label>
+        <h1 id="sign-title">Welcome back.</h1>
+        <p class="shared-account-note">Shared workspace. Use sample data only.</p>
+        <label class="field-heading" for="username">Username</label>
         <div class="input-row">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5v-1.7c0-3 3.3-4.8 7.5-4.8s7.5 1.8 7.5 4.8v1.7"/></svg>
           <input id="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>
         </div>
-        <label class="field-heading" for="password" data-vi="Mật khẩu">Password</label>
+        <label class="field-heading" for="password">Password</label>
         <div class="input-row">
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11.5" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></svg>
           <input id="password" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="96" required>
@@ -54,13 +49,13 @@
           <p id="sign-error" role="alert" hidden></p>
         </div>
         <button class="primary-action" type="submit">
-          <span data-vi="Đăng nhập">Sign in</span>
+          <span>Sign in</span>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <use href="#forward"/>
             <circle cx="12" cy="12" r="9" stroke-dasharray="42 16"/>
           </svg>
         </button>
-        <div class="separator"><span data-vi="hoặc">or</span></div>
+        <div class="separator"><span>or</span></div>
         <div id="google-button" class="google-button" hidden></div>
         <button id="google-placeholder" class="provider-option" type="button" disabled aria-labelledby="google-label" aria-describedby="google-availability">
           <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="none">
@@ -69,7 +64,7 @@
             <path fill="#FBBC05" d="M3.964 10.71a5.41 5.41 0 0 1 0-3.42V4.958H.957a9.005 9.005 0 0 0 0 8.084l3.007-2.332Z"/>
             <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.441 1.346l2.582-2.581C13.464.892 11.426 0 9 0A9 9 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z"/>
           </svg>
-          <span id="google-label" data-vi="Đăng nhập bằng Google">Sign in with Google</span>
+          <span id="google-label">Sign in with Google</span>
           <span class="availability" id="google-availability">Loading…</span>
         </button>
         <button class="provider-option" type="button" disabled aria-labelledby="microsoft-label" aria-describedby="microsoft-availability">
@@ -79,12 +74,12 @@
             <path fill="#00a4ef" d="M0 11h10v10H0z"/>
             <path fill="#ffb900" d="M11 11h10v10H11z"/>
           </svg>
-          <span id="microsoft-label" data-vi="Đăng nhập bằng Microsoft">Sign in with Microsoft</span>
-          <span class="availability" id="microsoft-availability" data-vi="Sắp có">Coming soon</span>
-          <span class="availability short" aria-hidden="true" data-vi="Sắp có">Soon</span>
+          <span id="microsoft-label">Sign in with Microsoft</span>
+          <span class="availability" id="microsoft-availability">Coming soon</span>
+          <span class="availability short" aria-hidden="true">Soon</span>
         </button>
         <p id="google-privacy" class="google-privacy" hidden>
-          <a href="/landing/privacy.html" data-vi="Quyền riêng tư">Privacy</a>
+          <a href="/landing/privacy.html">Privacy</a>
         </p>
       </form>
     </div>

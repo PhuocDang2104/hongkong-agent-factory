@@ -6,7 +6,7 @@ import { draftCanvas,home,reviewDraft } from '../../assistant/agents'
 import { DemoLink } from '../../assistant/DemoLink'
 import invoiceDemo from '../../assistant/invoice-demo.svg'
 import { ReviewAgent } from '../../assistant/ReviewAgent'
-import { LanguageProvider, useLanguage } from '../../language'
+import { useLanguage } from '../../language'
 import { request } from '../flow'
 import { useTeaching, type Teaching } from './session'
 import { sameRevision, type Context, type Mode } from './contracts'
@@ -90,7 +90,7 @@ function Content({studio:s,embedded}:{studio:Teaching;embedded:boolean}) {
 function Studio({context,onBack}:EntryProps & {context:Context}) {
   const embedded=!!onBack
   const s=useTeaching(context)
-  const {t,language,setLanguage,vi}=useLanguage()
+  const {t,language}=useLanguage()
   const {mode,recording}=s
   const layout=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -155,7 +155,6 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
         <span className="lr-divider"/><b>Skill Recorder</b>
         <div className="lr-header-end">
           {!recording&&<a className={fromAssistant?'lr-pa-back':'lr-agents'} href={back}><ArrowLeft/>{recorderWorkspaceEnabled?t('Trợ lý','Assistant'):t('Về Agent','Agents')}</a>}
-          <button disabled={s.voice.enabled} aria-label={vi?'English':'Tiếng Việt'} onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         </div>
       </div>
     </header>}
@@ -204,8 +203,7 @@ function Entry({onBack}:EntryProps) {
 
 export function LearningStudio({onBack}:EntryProps) {
   const demo=new URLSearchParams(location.search).get('demo')
-  const content=demo==='chat'||demo==='grid'?<BrowserSamples sheet={demo==='grid'}/>:
+  return demo==='chat'||demo==='grid'?<BrowserSamples sheet={demo==='grid'}/>:
     demo==='incoming'||demo==='pending'?<InvoiceSheet incoming={demo==='incoming'}/>:
     demo==='dispatch'?<div className="lr-app"><BrowserPractice embedded={!!onBack}/></div>:<Entry onBack={onBack}/>
-  return onBack?content:<LanguageProvider>{content}</LanguageProvider>
 }

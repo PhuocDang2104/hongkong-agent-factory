@@ -5,7 +5,7 @@ import { useLanguage } from './language'
 import { dismissDialog } from './factoryMotion'
 import { classifyIntent } from './classifyIntent'
 import {
-  ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, Globe, History, ListChecks,
+  ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, History, ListChecks,
   Mail, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
 } from 'lucide-react'
 import {
@@ -59,7 +59,7 @@ function load(language: PersonalChats['language']) {
 export function PersonalAssistant({ close: onClose, bank, agentView }: {
   close: () => void; bank?: Bank; agentView: () => AgentView | undefined
 }) {
-  const { language, vi, t, setLanguage } = useLanguage()
+  const { language, vi, t } = useLanguage()
   const modal = useRef<HTMLDialogElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -163,9 +163,6 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       <div className="pa-top">
         <img src="/ai-tools.svg" alt="AI tools" />
         <strong>{title}</strong>
-        <button className="pa-language" disabled={pending} lang={vi ? 'en' : 'vi'}
-          aria-label={vi ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
-          onClick={() => setLanguage(vi ? 'en' : 'vi')}><Globe />{vi ? 'EN' : 'VI'}</button>
         <button onClick={close} aria-label={t('Đóng trợ lý', 'Close assistant')}><X /></button>
       </div>
       {confirming ? (

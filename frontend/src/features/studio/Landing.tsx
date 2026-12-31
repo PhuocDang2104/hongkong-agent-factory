@@ -58,7 +58,7 @@ function LoginCard() {
   return (
     <form className="sign-card" id="sign-in" aria-labelledby="sign-title" onSubmit={e => {
       e.preventDefault()
-      fail(enterDemo(user, key)?.en ?? '')
+      fail(enterDemo(user, key)?.message ?? '')
     }}>
       <div className="sign-title">
         <h2 id="sign-title">Sign in</h2>
@@ -247,18 +247,13 @@ function Hero({ login }: { login: boolean }) {
 }
 
 const pillars = [
-  [Database, 'Data Sovereignty', 'Ngân hàng kiểm soát dữ liệu và nơi xử lý dữ liệu.',
-    'The bank controls its data and decides where processing takes place.'],
-  [Server, 'Infrastructure Sovereignty', 'Triển khai trên On-Premises hoặc Private Cloud do ngân hàng kiểm soát.',
-    'Run the factory on-premises or in a private cloud controlled by the bank.'],
-  [BrainCircuit, 'AI Sovereignty', 'Chủ động lựa chọn mô hình AI, nhà cung cấp và chính sách thực thi.',
-    'Choose the AI models, providers and execution policies for each workflow.'],
-  [Blocks, 'Software Sovereignty', 'Ngân hàng sở hữu, quản lý và tái sử dụng các công cụ được AI tạo ra.',
-    'The bank owns, manages and reuses the tools its teams create with AI.'],
+  [Database, 'Data Sovereignty', 'The bank controls its data and decides where processing takes place.'],
+  [Server, 'Infrastructure Sovereignty', 'Run the factory on-premises or in a private cloud controlled by the bank.'],
+  [BrainCircuit, 'AI Sovereignty', 'Choose the AI models, providers and execution policies for each workflow.'],
+  [Blocks, 'Software Sovereignty', 'The bank owns, manages and reuses the tools its teams create with AI.'],
 ] as const
 
 function Sovereignty() {
-  const [language, select] = useState<'vi' | 'en'>('vi')
   return (
     <section className="front-section sovereignty" id="sovereignty" aria-labelledby="sovereignty-heading">
       <div className="product-intro">
@@ -268,17 +263,13 @@ function Sovereignty() {
       <p className="atoms-pitch">ATOMS Sovereign is a multi-agent software factory that empowers banking teams to build, validate, and deploy their own applications while retaining control over their data, infrastructure, and software.</p>
       <div className="sovereign-options">
         <span>Private VPC <i /> On-Premises</span>
-        <div role="group" aria-label="Pillar descriptions">
-          <button lang="vi" aria-pressed={language === 'vi'} onClick={() => select('vi')}>Tiếng Việt</button>
-          <button aria-pressed={language === 'en'} onClick={() => select('en')}>English</button>
-        </div>
       </div>
       <div className="sovereign-grid">
-        {pillars.map(([Icon, title, vi, en], index) => (
+        {pillars.map(([Icon, title, description], index) => (
           <article key={title}>
             <div><Icon /><small>0{index + 1}</small></div>
             <h3>{title}</h3>
-            <p lang={language}>{language === 'vi' ? vi : en}</p>
+            <p>{description}</p>
           </article>
         ))}
       </div>

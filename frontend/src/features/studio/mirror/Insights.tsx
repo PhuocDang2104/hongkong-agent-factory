@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, RefreshCw, Settings } from 'lucide-react'
-import { localizedPath, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { account } from '../shared'
 import { canAutomate, sampleReport, summary } from './analysis'
 import { latest, outdated, type Report } from './bridge'
@@ -72,7 +72,7 @@ export default function Insights({ mirror, openMessages }: Props) {
   const { sample, selectSample, status, refresh } = mirror
   const report = sample ? sampleReport : status?.report
   const state = status?.state
-  const setup = localizedPath('/?view=mirror-setup', language)
+  const setup = '/?view=mirror-setup'
   const loading = !sample && status === undefined
   const clock = (at: number) => new Date(at).toLocaleTimeString(vi ? 'vi-VN' : 'en', { hour: '2-digit', minute: '2-digit' })
   const stateName = state === 'running' ? t('Đang ghi', 'Recording') : state === 'paused' ? t('Đang tạm dừng', 'Paused')

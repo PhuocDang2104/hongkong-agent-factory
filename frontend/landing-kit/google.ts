@@ -8,18 +8,8 @@ type GoogleId = {
     logo_alignment: 'left'; width: number; locale: string
   }): void
 }
-type Language = 'en' | 'vi'
-export type Notice = Record<Language, string>
-
-const failed = {
-  en: 'Google sign-in did not finish. Try again or use the demo account.',
-  vi: 'Chưa đăng nhập được bằng Google. Thử lại hoặc dùng tài khoản demo.',
-}
-const availabilityText = {
-  loading: { en: 'Loading…', vi: 'Đang tải…' },
-  off: { en: 'Coming soon', vi: 'Sắp có' },
-  offline: { en: 'Unavailable', vi: 'Chưa kết nối' },
-}
+const failed = 'Google sign-in did not finish. Try again or use the demo account.'
+const availabilityText = { loading: 'Loading…', off: 'Coming soon', offline: 'Unavailable' }
 
 function loadLibrary() {
   return new Promise<GoogleId>((resolve, reject) => {
@@ -39,29 +29,28 @@ function loadLibrary() {
 }
 
 // Once Google is available its button replaces the non-interactive placeholder in the form.
-export function setupGoogle(form: HTMLFormElement, language: () => Language, report: (notice?: Notice) => void) {
+export function setupGoogle(form: HTMLFormElement, report: (notice?: string) => void) {
   const placeholder = form.querySelector<HTMLButtonElement>('#google-placeholder')!
   const availability = form.querySelector<HTMLElement>('#google-availability')!
   const slot = form.querySelector<HTMLElement>('#google-button')!
   const privacy = form.querySelector<HTMLElement>('#google-privacy')!
   let id: GoogleId | undefined
-  let drawn = ''
+  let drawn = 0
   let state: keyof typeof availabilityText | 'ready' = 'loading'
 
   function draw() {
-    availability.textContent = state === 'ready' ? '' : availabilityText[state][language()]
+    availability.textContent = state === 'ready' ? '' : availabilityText[state]
     if (state !== 'ready' || !id) return
-    // Google fixes the size and language of the button when it is rendered.
+    // Google fixes the size of the button when it is rendered.
     const width = Math.min(400, slot.clientWidth)
-    const next = width + language()
-    if (!width || next === drawn) return
-    drawn = next
+    if (!width || width === drawn) return
+    drawn = width
     slot.replaceChildren()
     // The large button can replace the left logo with an account avatar for returning users.
     try {
       id.renderButton(slot, {
         type: 'standard', theme: 'outline', size: 'medium', shape: 'pill', text: 'signin_with',
-        logo_alignment: 'left', width, locale: language(),
+        logo_alignment: 'left', width, locale: 'en',
       })
     } catch {
       show('offline')
@@ -81,7 +70,7 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
     if (!challenge) return show('off')
     id ??= await loadLibrary()
     id.initialize({ client_id: challenge.clientId, nonce: challenge.nonce, callback: finish })
-    drawn = ''
+    drawn = 0
     show('ready')
   }
 
@@ -93,7 +82,7 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
       const { username, name } = await googleSignIn(credential)
       const blocked = openFactory(username, name)
       if (!blocked) return
-      report(blocked)
+      report(blocked.message)
     } catch {
       report(failed)
     }
@@ -107,5 +96,4 @@ export function setupGoogle(form: HTMLFormElement, language: () => Language, rep
     pending = window.setTimeout(draw, 150)
   }).observe(slot)
   connect().catch(() => show('offline'))
-  return draw
 }

@@ -9,7 +9,7 @@ const mesa = process.env.ATOMS_MESA === '1'
 const guide = /view=mirror-setup&welcome=1/
 const signIn = async (page: Page, lang = 'en') => {
   await page.goto('/login?lang=' + lang)
-  await page.getByRole('button', { name: lang === 'vi' ? 'Đăng nhập' : 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 const step = (page: Page) => page.locator('.setup-step h1')
 const current = (page: Page) => page.locator('.setup-progress [aria-current=step]')
@@ -26,36 +26,36 @@ test.describe('First visit', () => {
     for (const lang of ['en', 'vi']) {
       await page.goto('/?lang=' + lang)
       const links = page.locator('a.try, a.agent-open')
-      await expect(links.first()).toHaveAttribute('href', '/?view=mirror-setup&welcome=1' + (lang === 'vi' ? '&lang=vi' : ''))
+      await expect(links.first()).toHaveAttribute('href', '/?view=mirror-setup&welcome=1')
       expect(new Set(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).size).toBe(1)
     }
     await page.locator('header a.try').click()
     await page.waitForURL(guide, { waitUntil: 'commit' })
-    await page.getByRole('link', { name: 'Bỏ qua, vào demo' }).press('Enter')
+    await page.getByRole('link', { name: 'Skip to the demo' }).press('Enter')
     await page.waitForURL(/view=agents&intro=1/, { waitUntil: 'commit' })
     await page.goto('/?lang=vi')
-    await expect(page.locator('header a.try')).toHaveAttribute('href', '/?view=agents&intro=1&lang=vi')
+    await expect(page.locator('header a.try')).toHaveAttribute('href', '/?view=agents&intro=1')
   })
 
   test('Sign-in opens the Mirror guide once and it can be skipped', async ({ page }) => {
     await signIn(page, 'vi')
     await page.waitForURL(guide, { waitUntil: 'commit' })
     // An example comes first. Nothing asks for an installation yet.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bạn cứ làm như mọi ngày, ATOMS học theo')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Work as usual and let ATOMS learn it')
     await expect(page.locator('.story > li')).toHaveCount(3)
     await expect(page.locator('.setup-step, .setup-progress')).toHaveCount(0)
     // Someone who only came for the demo sees the way past this page without scrolling.
-    await expect(page.locator('.setup-skip')).toContainText('Muốn vào demo nhanh?')
-    await expect(page.getByRole('link', { name: 'Bỏ qua, vào demo' })).toBeInViewport({ ratio: 1 })
-    await shot(page, 'mirror-intro-vi')
+    await expect(page.locator('.setup-skip')).toContainText('Here for a quick demo?')
+    await expect(page.getByRole('link', { name: 'Skip to the demo' })).toBeInViewport({ ratio: 1 })
+    await shot(page, 'mirror-intro-legacy')
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 })
       expect(await fits(page)).toBe(true)
-      await expect(page.getByRole('link', { name: 'Bỏ qua, vào demo' })).toBeInViewport({ ratio: 1 })
-      await shot(page, 'mirror-intro-vi-' + width)
+      await expect(page.getByRole('link', { name: 'Skip to the demo' })).toBeInViewport({ ratio: 1 })
+      await shot(page, 'mirror-intro-legacy-' + width)
     }
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.locator('.languages [data-lang=en]').press('Enter')
+    await expect(page.locator('[data-lang],.languages')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Try it with sample data' })).toHaveAttribute('href', /view=mirror&sample=1/)
     await shot(page, 'mirror-intro-en')
     await page.getByRole('button', { name: 'Set up Mirror' }).press('Enter')
@@ -79,39 +79,39 @@ test.describe('First visit', () => {
     await page.goto('/?view=mirror-setup&lang=en')
     await expect(step(page)).toHaveText('Install the Chrome extension')
     await expect(page.locator('.intro, .setup-skip')).toHaveCount(0)
-    await page.locator('.languages [data-lang=vi]').press('Enter')
-    await page.getByRole('link', { name: 'Quay lại Cài đặt' }).click()
-    await expect(page).toHaveURL(/view=settings&lang=vi/)
-    await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible()
+    await page.goto('/?view=mirror-setup&from=settings&lang=vi')
+    await page.getByRole('link', { name: 'Back to Settings' }).click()
+    await expect(page).toHaveURL(/view=settings$/)
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
   })
 
   test('Going back returns to the first screen and never leaves the guide', async ({ page }) => {
     await signIn(page, 'vi')
     await page.waitForURL(guide, { waitUntil: 'commit' })
-    const intro = 'Bạn cứ làm như mọi ngày, ATOMS học theo', heading = page.getByRole('heading', { level: 1 })
-    const back = page.getByRole('button', { name: 'Quay lại bước trước' })
+    const intro = 'Work as usual and let ATOMS learn it', heading = page.getByRole('heading', { level: 1 })
+    const back = page.getByRole('button', { name: 'Previous step' })
     await expect(heading).toHaveText(intro)
     await expect(back).toHaveCount(0)
     // Once with the button, once with the browser's own.
     for (const leave of [() => back.press('Enter'), () => page.goBack()]) {
-      await page.getByRole('button', { name: 'Cài Mirror' }).press('Enter')
-      await expect(step(page)).toHaveText('Cài tiện ích Chrome')
+      await page.getByRole('button', { name: 'Set up Mirror' }).press('Enter')
+      await expect(step(page)).toHaveText('Install the Chrome extension')
       await leave()
       await expect(heading).toHaveText(intro)
       await expect(heading).toBeFocused()
       await expect(page).toHaveURL(guide)
     }
-    await page.getByRole('button', { name: 'Cài Mirror' }).press('Enter')
+    await page.getByRole('button', { name: 'Set up Mirror' }).press('Enter')
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 })
       expect(await fits(page)).toBe(true)
       await expect(back).toBeVisible()
-      await shot(page, 'mirror-back-vi-' + width)
+      await shot(page, 'mirror-back-en-' + width)
     }
     await page.setViewportSize({ width: 1440, height: 900 })
     await back.press('Enter')
     // The sample and the way past the guide can be undone as well.
-    for (const [name, opened] of [['Xem thử với dữ liệu mẫu', /view=mirror&sample=1|mode=suggestions/], ['Bỏ qua, vào demo', /view=agents&intro=1/]] as const) {
+    for (const [name, opened] of [['Try it with sample data', /view=mirror&sample=1|mode=suggestions/], ['Skip to the demo', /view=agents&intro=1/]] as const) {
       await page.getByRole('link', { name }).press('Enter')
       await page.waitForURL(opened, { waitUntil: 'commit' })
       await page.goBack({ waitUntil: 'commit' })
@@ -172,8 +172,8 @@ test('The landing page omits installation instructions and Mirror downloads rema
   await page.goto('/#faq')
   await expect(page.locator('#sovereignty + #faq h2')).toBeInViewport()
   await expect(page.locator('#mirror, #directory a[href="#mirror"], .mirror-go')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Tiếng Việt' }).click()
-  await expect(page.locator('#faq-title')).toHaveText('Câu hỏi thường gặp.')
+  await expect(page.locator('[data-lang]')).toHaveCount(0)
+  await expect(page.locator('#faq-title')).toHaveText('Frequently asked questions.')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 760 })
     expect(await fits(page)).toBe(true)
@@ -370,11 +370,11 @@ test.describe('With the published extension', () => {
     await signIn(setup, 'vi')
     await setup.waitForURL(guide, { waitUntil: 'commit' })
     await setup.goto('/?view=mirror-setup&lang=vi')
-    await setup.getByRole('button', { name: 'Không, bỏ qua' }).click()
-    await expect(setup.getByText('Link trang, tên file, tên sheet, tên cột và ô bạn dùng')).toBeVisible()
+    await setup.getByRole('button', { name: 'No, skip this' }).click()
+    await expect(setup.getByText('Page links and the names of files, sheets, columns and fields you use')).toBeVisible()
     await shot(setup, 'mirror-consent-links')
-    await setup.getByRole('button', { name: 'Đồng ý và bắt đầu ghi' }).click()
-    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror đang học')
+    await setup.getByRole('button', { name: 'Agree and start recording' }).click()
+    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror is learning')
     const source = await context.newPage(), target = await context.newPage()
     await source.goto(book.replace('#', '?usp=sharing#'))
     await target.goto(excel + '&wdSession=private')
@@ -402,10 +402,10 @@ test.describe('With the published extension', () => {
       }
     }
     await setup.bringToFront()
-    await setup.getByRole('link', { name: 'Xem gợi ý', exact: true }).click({ timeout: 15000 })
-    await setup.waitForURL(/view=mirror&lang=vi/, { waitUntil: 'commit' })
+    await setup.getByRole('link', { name: 'See suggestions', exact: true }).click({ timeout: 15000 })
+    await setup.waitForURL(/view=mirror$/, { waitUntil: 'commit' })
     const sent = setup.waitForRequest(r => r.url().endsWith('/api/v1/studio/mirror') && r.method() === 'POST')
-    await setup.getByRole('button', { name: 'Phân tích bằng AI', exact: true }).click({ timeout: 30000 })
+    await setup.getByRole('button', { name: 'Analyze with AI', exact: true }).click({ timeout: 30000 })
     const body = (await sent).postData()!, names = ['docs.google.com', 'sharepoint', '1SourceFile', 'Hoa_don', 'Theo_doi', 'Chờ duyệt', 'Đầu vào']
     expect(body).toContain('sheet.copy')
     for (const hidden of names) expect(body).not.toContain(hidden)
@@ -415,17 +415,17 @@ test.describe('With the published extension', () => {
     await shot(setup, 'mirror-links-offer')
     const later: string[] = []
     setup.on('request', r => { if ((r.postData() ?? '').includes('1SourceFile')) later.push(r.url()) })
-    await offer.getByRole('button', { name: 'Tự động hóa việc này' }).click()
+    await offer.getByRole('button', { name: 'Automate this task' }).click()
     const prompt = setup.locator('.pip-chat-compose textarea')
-    await expect(prompt).toHaveValue(/Một lượt làm trọn vẹn/)
+    await expect(prompt).toHaveValue(/One full pass/)
     const written = await prompt.inputValue()
     writeFileSync(join(process.env.ATOMIX_EVIDENCE ?? '/evidence', 'mirror-prompt.txt'), written)
-    for (const part of [`Bước 1. Vào “Hoa_don_thang_12”, sheet “Đầu vào”: ${book}\nBước 2. Lọc danh sách.\nBước 3. Sao chép cột B.\n`
-      + `Bước 4. Vào “Theo_doi.xlsx”, sheet “Chờ duyệt”: ${excel}\nBước 5. Dán vào cột C.\nBước 6. Quay lại “Hoa_don_thang_12”, sheet “Đầu vào”, sao chép cột D.\n`
-      + 'Bước 7. Quay lại “Theo_doi.xlsx”, sheet “Chờ duyệt”, dán vào cột E.\n',
-      `ở bảng tính: “Hoa_don_thang_12”, sheet “Đầu vào”, ${book}\n`, `ở bảng tính: “Theo_doi.xlsx”, sheet “Chờ duyệt”, ${excel}\n`,
-      '  1) cột B ở nguồn → cột C ở nơi nhận, 2 lần\n  2) cột D ở nguồn → cột E ở nơi nhận, 2 lần\n',
-      'cột C lấy từ cột B và cột E lấy từ cột D', 'Tôi tự dán vào cột C và cột E ở “Theo_doi.xlsx”, sheet “Chờ duyệt”.', 'Mirror thấy tôi có lọc danh sách'])
+    for (const part of [`Step 1. Go to “Hoa_don_thang_12”, sheet “Đầu vào”: ${book}\nStep 2. Filter the list.\nStep 3. Copy column B.\n`
+      + `Step 4. Go to “Theo_doi.xlsx”, sheet “Chờ duyệt”: ${excel}\nStep 5. Paste into column C.\nStep 6. Back in “Hoa_don_thang_12”, sheet “Đầu vào”, copy column D.\n`
+      + 'Step 7. Back in “Theo_doi.xlsx”, sheet “Chờ duyệt”, paste into column E.\n',
+      `“Hoa_don_thang_12”, sheet “Đầu vào”, ${book}\n`, `“Theo_doi.xlsx”, sheet “Chờ duyệt”, ${excel}\n`,
+      '  1) column B in the source → column C in the destination, 2 times\n  2) column D in the source → column E in the destination, 2 times\n',
+      'column C from column B and column E from column D', 'I will paste it into column C and column E in “Theo_doi.xlsx”, sheet “Chờ duyệt” myself.', 'Mirror saw me filter the list'])
       expect(written).toContain(part)
     expect(written).not.toMatch(/usp=sharing|wdSession|48\.200\.000/)
     await shot(setup, 'mirror-links-prompt')
@@ -438,9 +438,9 @@ test.describe('With the published extension', () => {
     test.setTimeout(120000)
     const setup = await context.newPage()
     await setup.goto('/?view=mirror-setup&lang=vi')
-    await setup.getByRole('button', { name: 'Không, bỏ qua' }).click()
-    await setup.getByRole('button', { name: 'Đồng ý và bắt đầu ghi' }).click()
-    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror đang học')
+    await setup.getByRole('button', { name: 'No, skip this' }).click()
+    await setup.getByRole('button', { name: 'Agree and start recording' }).click()
+    await expect(setup.getByRole('heading', { level: 1 })).toHaveText('Mirror is learning')
     const invoice = await context.newPage(), ledger = await context.newPage()
     await invoice.goto(work + '/invoice')
     await ledger.goto(work + '/ledger')
@@ -465,8 +465,8 @@ test.describe('With the published extension', () => {
     await expect(label(ledger)).toHaveCount(0)
 
     await setup.bringToFront()
-    await setup.getByRole('link', { name: 'Xem gợi ý', exact: true }).click({ timeout: 15000 })
-    await setup.waitForURL(/view=mirror&lang=vi/, { waitUntil: 'commit' })
-    await expect(setup.locator('.mirror-insights')).toContainText(/hóa đơn/i, { timeout: 30000 })
+    await setup.getByRole('link', { name: 'See suggestions', exact: true }).click({ timeout: 15000 })
+    await setup.waitForURL(/view=mirror$/, { waitUntil: 'commit' })
+    await expect(setup.locator('.mirror-insights')).toContainText(/invoice/i, { timeout: 30000 })
   })
 })

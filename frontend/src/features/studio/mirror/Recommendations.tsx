@@ -2,21 +2,21 @@ import { useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react'
 import { briefLimit, stageStarter } from '../assistant/queryProject'
 import { paQueryEnabled } from '../deployment'
-import { localizedPath, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { account } from '../shared'
 import { canAutomate, scopeNote, type Analysis, type Suggestion } from './analysis'
 import type { Report } from './bridge'
 import { withContext } from './prompt'
 
 function Proposal({ item, report, inline }: { item: Suggestion; report: Report; inline: boolean }) {
-  const { t, language } = useLanguage()
+  const { t, vi } = useLanguage()
   const [draft, setDraft] = useState<string>()
   const [failed, setFailed] = useState(false)
   const start = useRef<HTMLButtonElement>(null)
   function open() {
     try {
       const starter = stageStarter(draft ?? '')
-      location.assign(localizedPath('/?view=pa&new=1&starter=' + starter, language))
+      location.assign('/?view=pa&new=1&starter=' + starter)
     }
     catch { setFailed(true) }
   }
@@ -52,7 +52,7 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
     {item.ask && <p>{scopeNote(item, t)}</p>}
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
-        onClick={() => void withContext(item, report, language === 'vi').then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
+        onClick={() => void withContext(item, report, vi).then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
       {draft !== undefined && <div className="mi-edit" onKeyDown={e => {
         if (e.key === 'Escape') { e.preventDefault(); cancel() }
       }}>
@@ -78,8 +78,8 @@ type Props = {
 }
 
 export function Recommendations({ report, ready, sample, busy, analysis, error, analyze, openMessages }: Props) {
-  const { t, language } = useLanguage()
-  const href = localizedPath('/login?next=' + (sample ? 'mirror-sample' : 'mirror'), language)
+  const { t } = useLanguage()
+  const href = '/login?next=' + (sample ? 'mirror-sample' : 'mirror')
   const rules = analysis?.source === 'rules'
   return <section className="mi-panel mi-advice" aria-labelledby="mi-suggest">
     <h3 id="mi-suggest"><Sparkles aria-hidden />{t('Gợi ý tạo agent', 'Agent suggestions')}</h3>

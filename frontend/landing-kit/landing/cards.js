@@ -17,9 +17,9 @@ const icons={
  pdf:'<rect x="3" y="3" width="26" height="26" rx="5" fill="#ed393b"/><path d="M16 9c2 2-3 12-5 13-6 2 8-8 12-3 2 3-5 1-7-6-2-6 0-6 0-4Z" fill="none" stroke="white" stroke-width="1.3"/>',
 };
 
-// Canvas text is cached. Start loading both languages before the first draw.
+// Canvas text is cached. Start loading the font before the first draw.
 const cardFont=getComputedStyle(document.body).fontFamily;
-document.fonts.load('400 16px '+cardFont,'ATOMS Tiếng Việt Đ').catch(()=>{/* Use the CSS fallback. */});
+document.fonts.load('400 16px '+cardFont,'ATOMS').catch(()=>{/* Use the CSS fallback. */});
 
 // Share the same vector app marks with the animated textures and laptop UI.
 const symbolCache=new Map();
@@ -97,22 +97,22 @@ const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
 // Pairs emerge from behind the portrait, ending with the two lapel cards.
 const editionLogo=document.querySelector('.brand-hk');
 const products=[
- ['face','Pip','Review a task','Xem lại tác vụ'],
- ['ux','Canvas','Drag and drop','Kéo và thả'],
- ['reader','Qwen OCR','Read documents','Đọc văn bản'],
- ['bot','DeepSeek','Plan a workflow','Lập quy trình'],
- ['social','Apify','Public posts','Bài viết công khai'],
- ['vision','Qwen VL','Read a screen','Đọc màn hình'],
- ['voice','Qwen ASR','Speech to text','Giọng nói thành chữ'],
- ['id','Approval','Review a draft','Duyệt bản nháp']
+ ['face','Pip','Review a task'],
+ ['ux','Canvas','Drag and drop'],
+ ['reader','Qwen OCR','Read documents'],
+ ['bot','DeepSeek','Plan a workflow'],
+ ['social','Apify','Public posts'],
+ ['vision','Qwen VL','Read a screen'],
+ ['voice','Qwen ASR','Speech to text'],
+ ['id','Approval','Review a draft']
 ];
-const productCards=products.map(([key,name,en,vi],i)=>{
+const productCards=products.map(([key,name,caption],i)=>{
  const card=document.createElement('canvas');
  card.className='holo product-pane';
  card.width=512;card.height=336;
  card.dataset.product=name;
  orbit.append(card);
- return {card,key,name,en,vi,side:i%2?1:-1,row:Math.floor(i/2),product:true,opacity:0,leanX:0,leanY:0,focus:0};
+ return {card,key,name,caption,side:i%2?1:-1,row:Math.floor(i/2),product:true,opacity:0,leanX:0,leanY:0,focus:0};
 });
 // An SVG can have dimensions before its embedded artwork is decoded.
 // Refresh the fallback once, even if reduced motion has stopped the frame loop.
@@ -177,12 +177,11 @@ function drawProduct(texture,item){
  c.letterSpacing='-2.4px';c.fillStyle='#0b1a34';c.font='600 60px '+cardFont;
  c.fillText(item.name,28,155,456);
  c.letterSpacing='-.7px';c.fillStyle='#354966';c.font='450 36px '+cardFont;
- c.fillText(document.documentElement.lang==='vi'?item.vi:item.en,31,201,450);
+ c.fillText(item.caption,31,201,450);
  c.letterSpacing='0px';
  productArt(c,item.key);
 }
 
-// Only redraw the text and small activity traces on a language change.
 // The moving glass, highlights and depth of field are shaded on the GPU.
 function drawPanel(texture,item){
  if(item.product){drawProduct(texture,item);return}
@@ -203,7 +202,7 @@ function drawPanel(texture,item){
  c.letterSpacing='-.35px';c.fillStyle='#354966';c.font='400 32px '+cardFont;
  c.fillText(card.querySelector('.detail').textContent,29,201,454);c.letterSpacing='0px';
  if(key==='calendar'){
-    const days=document.documentElement.lang==='vi'?['T2','T3','T4','T5','T6','T7','CN']:['M','T','W','T','F','S','S'];
+    const days=['M','T','W','T','F','S','S'];
     c.font='600 24px '+cardFont;c.textAlign='center';
     days.forEach((d,i)=>{
       const x=55+i*66;
@@ -315,8 +314,8 @@ function moveProducts(slide,p,small,webgl,restSpan,dt){
    const shine=ramp(.3,.955,u);
    Object.assign(item,{x,y,depth,size,tilt,pitch,yaw,opacity,front,shine});
    if(webgl)continue;
-   if(card.lang!==document.documentElement.lang||card.dataset.logo!==editionLogo.currentSrc){
-     drawProduct(card,item);card.lang=document.documentElement.lang;card.dataset.logo=editionLogo.currentSrc;
+   if(card.dataset.logo!==editionLogo.currentSrc){
+     drawProduct(card,item);card.dataset.logo=editionLogo.currentSrc;
    }
    card.style.opacity=opacity;
    card.style.zIndex=String(depth>=0?21+row:11+row);

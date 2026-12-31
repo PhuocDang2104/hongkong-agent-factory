@@ -13,7 +13,7 @@ import {useRecordingQuery} from './recorder/learn/useRecordingQuery'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
 import { supplierQuery } from './supplier/query'
-import { cancelIntake, intakeChoices, policyRequest, policySpec, policyTurn, promptLanguage, type Intake, type PolicyPlan } from './policyBrief'
+import { cancelIntake, intakeChoices, policyRequest, policySpec, policyTurn, type Intake, type PolicyPlan } from './policyBrief'
 import { maskLocal } from './supplier/privacy'
 import { useLanguage } from './language'
 import { useEffect, useState, useRef } from 'react'
@@ -591,7 +591,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     if (spec && (!run.revision||fresh) && !report && !session.skills?.length &&
       spec.fields.map(f=>f.name).join(',')==='Name,Owner,Date,Status,Notes' &&
       !/\b(fields?|columns?|cot|truong|table|board|kanban|tracker|by topic|theo chu de)\b/.test(key)) {
-      const lang=promptLanguage(prompt,vi)
+      const lang=vi?'vi':'en'
       return clarify(lang==='vi'
         ? 'Mình chưa xác định được nguồn cho tác vụ này. Nếu muốn quản lý bằng bảng nhập liệu, bạn cần những cột nào? Ví dụ “Mã hồ sơ, Hạn xử lý, Người phụ trách”. Bạn cũng có thể mô tả lại yêu cầu hoặc nhập “hủy”.'
         : 'I could not identify a data source. If you want a manual register, which fields should it have? For example “Case ID, Due date, Owner”. You can also rephrase the request or type “cancel”.',

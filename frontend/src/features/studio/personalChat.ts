@@ -81,13 +81,9 @@ function nickname(prompt: string) {
 }
 
 // Local templates only see turns in the selected personal conversation.
-function respond(prompt: string, preferred: Language, turns: Turn[], intent?: Intent): Reply {
+function respond(prompt: string, language: Language, turns: Turn[], intent?: Intent): Reply {
   const previous = turns.at(-1)?.reply
   const key = normalize(prompt)
-  const vi = /[đĐ]|\p{M}/u.test(prompt.normalize('NFD')) ||
-    /\b(xin chao|toi|giup|minh|ban|tom tat|ke hoach|danh sach|soan|tao|cuoc hop|cam on)\b/.test(key)
-  const en = /\b(please|hello|hi|how|my|i|write|draft|make|help|plan|summari[sz]e|shorter|turn|build)\b/.test(key)
-  const language = vi ? 'vi' : en ? 'en' : previous?.waiting ? previous.language : preferred
   const say = (vietnamese: string, english: string): Reply =>
     ({ language, text: language === 'vi' ? vietnamese : english })
   const prior = previous?.text ?? ''

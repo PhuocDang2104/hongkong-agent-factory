@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUp, Check, CircleHelp, Mic, Plus, Sparkles, Volume2, X } from 'lucide-react'
 import { Wordmark } from '../Brand'
-import { LanguageProvider, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { Desk } from './Desk'
 import { Practice } from './Practice'
 import { Dictation, ReadAloud } from './learn/Voice'
@@ -13,7 +13,7 @@ import './recorder.css'
 
 type Message = {sent: string; answer: string; by: string}
 function RecorderPage({embedded=false}:{embedded?:boolean}) {
-  const {vi, t, language, setLanguage} = useLanguage()
+  const {vi, t, language} = useLanguage()
   const [context, setContext] = useState<Context>()
   const [desk, showDesk] = useState(false)
   const [trace, setTrace] = useState<Trace>({actions:[],source:'practice',title:''})
@@ -208,7 +208,6 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
       <a href={'/?view=agents&lang='+language}><Wordmark/></a>
       <a href={'/?view=recorder&lang='+language}><strong>Skill Recorder</strong></a>
       <div className="rec-buttons"><a href={'/?view=agents&lang='+language}><ArrowLeft/>{t('Agent','Agents')}</a>
-        <button onClick={()=>setLanguage(vi?'en':'vi')} aria-label={vi?'English':'Tiếng Việt'}>{vi?'EN':'VI'}</button>
         <button disabled={busy} onClick={()=>ask(true)}><Plus/>{t('Ghi mới','New recording')}</button></div>
     </header>}
     {confirm && <div className="rec-banner" role="alert">{t('Bỏ thao tác và trò chuyện đang mở? Bàn đã dựng vẫn còn đến khi bạn tạo nháp khác.',
@@ -283,6 +282,5 @@ function RecorderPage({embedded=false}:{embedded?:boolean}) {
   </div>
 }
 export function Recorder({embedded=false}:{embedded?:boolean}) {
-  if(embedded)return <RecorderPage embedded/>
-  return <LanguageProvider><RecorderPage/></LanguageProvider>
+  return <RecorderPage embedded={embedded}/>
 }

@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {CircleAlert,LoaderCircle} from 'lucide-react'
 import {home} from '../../assistant/agents'
-import {LanguageProvider,useLanguage} from '../../language'
+import {useLanguage} from '../../language'
 import {preference} from '../../preference'
 import type {Desk} from './Apps'
 import {Browser} from './Browser'
@@ -99,5 +99,5 @@ function Connect(){
   return <Experience key={String(freeMode(state))} room={room} s={state}/>
 }
 export function Workspace(){
-  return <LanguageProvider><Connect/></LanguageProvider>
+  return <Connect/>
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, Eye, Hand, MonitorDown, Pause, Play, Puzzle, Square, Timer, Trash2 } from 'lucide-react'
 import { product, symbol } from '../Brand'
 import { signedIn } from '../DemoAccount'
-import { LanguageProvider, LanguageSwitch, localizedPath, useLanguage } from '../language'
+import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
 import { ask, files, latest, outdated, type Report, type Status } from './bridge'
 import { capital, place, step } from './labels'
@@ -56,7 +56,7 @@ function Drawing() {
 
 // What Mirror does, shown with one example before anything is installed.
 function Intro({ begin }: { begin: () => void }) {
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   return (
     <section className="intro">
       <h1 tabIndex={-1}>{t('Bạn cứ làm như mọi ngày, ATOMS học theo', 'Work as usual and let ATOMS learn it')}</h1>
@@ -87,7 +87,7 @@ function Intro({ begin }: { begin: () => void }) {
       </ul>
       <div className="setup-actions">
         <button type="button" className="setup-main" onClick={begin}>{t('Cài Mirror', 'Set up Mirror')}<ArrowRight aria-hidden /></button>
-        <a href={localizedPath('/?view=mirror&sample=1', language)} onClick={finishWelcome}>{t('Xem thử với dữ liệu mẫu', 'Try it with sample data')}</a>
+        <a href="/?view=mirror&sample=1" onClick={finishWelcome}>{t('Xem thử với dữ liệu mẫu', 'Try it with sample data')}</a>
       </div>
     </section>
   )
@@ -238,7 +238,7 @@ const repeated = (report: Report) => report.patterns.length > 0 || report.switch
 
 // From the first step to the first suggestion. Every tick comes from the session itself.
 function Coach({ status }: { status: Status }) {
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   const { report } = status
   const seen = status.steps > 0 || (!!report && used(report))
   const found = !!report && repeated(report)
@@ -250,7 +250,7 @@ function Coach({ status }: { status: Status }) {
       t('Ví dụ chép một tin nhắn mẫu vào bảng tính rồi lưu, sau đó làm lại với tin khác.',
         'For example, copy a sample message into a spreadsheet and save, then repeat with another one.')],
     [false, t('Xem gợi ý của Pip', 'See what Pip suggests'),
-      found ? <a className="setup-main" href={localizedPath('/?view=mirror', language)}>{t('Xem gợi ý', 'See suggestions')}<ArrowRight aria-hidden /></a>
+      found ? <a className="setup-main" href="/?view=mirror">{t('Xem gợi ý', 'See suggestions')}<ArrowRight aria-hidden /></a>
         : t('Nút sẽ hiện ở đây khi Mirror thấy việc lặp lại.', 'A button appears here once Mirror sees repeated work.')],
   ]
   const now = rows.findIndex(([done]) => !done)
@@ -262,7 +262,7 @@ function Coach({ status }: { status: Status }) {
 }
 
 function Results({ report, live }: { report: Report; live: boolean }) {
-  const { language, vi, t } = useLanguage()
+  const { vi, t } = useLanguage()
   const top = (values: Record<string, number>, unit: string) => Object.entries(values).filter(([, v]) => v > 0).slice(0, 5)
     .map(([k, v]) => `${capital(place(k, vi))} ${v.toLocaleString(vi ? 'vi-VN' : 'en')}${unit}`).join(' · ')
   function save() {
@@ -277,7 +277,7 @@ function Results({ report, live }: { report: Report; live: boolean }) {
   return (
     <div className="results">
       <h2>{live ? t('Việc lặp lại đến lúc này', 'Repeated work so far') : t('Việc bạn lặp lại', 'Work you repeated')}</h2>
-      {!live && repeated(report) && <a className="setup-main" href={localizedPath('/?view=mirror', language)}>
+      {!live && repeated(report) && <a className="setup-main" href="/?view=mirror">
         {t('Xem gợi ý của Pip', 'See what Pip suggests')}<ArrowRight aria-hidden /></a>}
       {report.patterns.length
         ? <ul>{report.patterns.map(p => <li key={p.steps.join()}>
@@ -410,7 +410,7 @@ function Page() {
   }
 
   const backToSettings = fromSettings || welcome || live || signedIn()
-  const leave = localizedPath(backToSettings ? '/?view=settings' : '/', language)
+  const leave = backToSettings ? '/?view=settings' : '/'
   const now = stop === 'start' ? 3 : stop === 'extension' ? 1 : 2
   const screen = !supported ? 'other' : status && status.state !== 'idle' ? 'session' : stop
   // The first sign-in opens this page by itself, so leaving must be as easy as installing.
@@ -425,8 +425,7 @@ function Page() {
   return (
     <div className="mirror-setup">
       <header>
-        <a href={localizedPath('/', language)} aria-label={product}><img src={symbol} alt="" width="30" height="30" />{product}</a>
-        <LanguageSwitch compact />
+        <a href="/" aria-label={product}><img src={symbol} alt="" width="30" height="30" />{product}</a>
         {!skippable && <a className="setup-leave" href={leave} onClick={finishWelcome}>
           {backToSettings ? t('Quay lại Cài đặt', 'Back to Settings') : t('Về trang chủ', 'Back to home')}</a>}
       </header>
@@ -435,7 +434,7 @@ function Page() {
           <p><b>{t('Muốn vào demo nhanh?', 'Here for a quick demo?')}</b>{' '}
             {t('Bạn cứ bỏ qua. ATOMS dùng được mà không cần Mirror, và bạn có thể cài sau trong Cài đặt.',
               'Skip this. ATOMS works without Mirror, and you can add it later in Settings.')}</p>
-          <a href={localizedPath('/?view=agents&intro=1', language)} onClick={finishWelcome}>{t('Bỏ qua, vào demo', 'Skip to the demo')}<ArrowRight aria-hidden /></a>
+          <a href="/?view=agents&intro=1" onClick={finishWelcome}>{t('Bỏ qua, vào demo', 'Skip to the demo')}<ArrowRight aria-hidden /></a>
         </aside>}
         {status && status.state !== 'idle'
           ? <Session status={status} busy={busy} act={op => void act(op)} />
@@ -493,5 +492,5 @@ function Page() {
 }
 
 export function Setup() {
-  return <LanguageProvider><Page /></LanguageProvider>
+  return <Page />
 }

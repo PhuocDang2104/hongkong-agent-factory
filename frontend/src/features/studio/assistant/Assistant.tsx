@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Activity,ArrowLeft,ArrowUpRight,Bot,CircleDot,Database,FileVideo,LogIn,MessageCircle,
   MonitorUp,Moon,MousePointer2,Play,Plus,Puzzle,Repeat2,Settings2,Sun} from 'lucide-react'
-import {LanguageProvider,LanguageSwitch,useLanguage} from '../language'
+import {useLanguage} from '../language'
 import {recorderEnabled,recorderWorkspaceEnabled} from '../deployment'
 import {preference,savePreference} from '../preference'
 import {Wordmark} from '../Brand'
@@ -70,7 +70,6 @@ function Header({tab,dark,toggleTheme}:{tab:Tab;dark:boolean;toggleTheme:()=>voi
         <a key={id} href={home(language,id)} aria-current={id===tab?'page':undefined}><Icon/>{text}</a>)}
     </nav>}
     <div className="pa-top-tools">
-      <LanguageSwitch compact/>
       <button type="button" className="pa-theme" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
         {dark?<Sun/>:<Moon/>}
       </button>
@@ -170,8 +169,6 @@ export function Assistant(){
   const params=new URLSearchParams(location.search)
   const id=params.get('agent')
   const tab=params.get('tab')
-  return <LanguageProvider>
-    {id||params.has('draft')?<AgentCanvas id={id} receipt={params.get('run')}/>:
-      <Hub tab={tab==='agents'||tab==='activity'?tab:'home'}/>}
-  </LanguageProvider>
+  return id||params.has('draft') ? <AgentCanvas id={id} receipt={params.get('run')}/>
+    : <Hub tab={tab==='agents'||tab==='activity'?tab:'home'}/>
 }

@@ -66,7 +66,6 @@ async function attach(id) {
   try {
     const found = await chrome.scripting.executeScript({ target: { tabId: id, allFrames: true }, func: () => location.href })
     const target = { tabId: id, frameIds: [0, ...found.filter(f => f.frameId && office(f.result)).map(f => f.frameId)] }
-    await chrome.scripting.executeScript({ target, func: l => { globalThis.mirrorLanguage = l }, args: [shift.language] })
     await chrome.scripting.executeScript({ target, files: ['semantics.js', 'observer.js'] })
   } catch { /* Chrome protects some pages, such as its web store. */ }
 }
@@ -139,13 +138,13 @@ async function sample(name) {
   }
 }
 
-async function start({ hours, language }) {
+async function start({ hours }) {
   if (shift && shift.state !== 'stopped') return
   await wipe()
   const now = Date.now()
   shift = {
     state: 'running', started: now, until: now + Math.min(Math.max(Number(hours) || 8, 0.25), 12) * 3600000,
-    epoch: 0, steps: 0, last: null, language: language === 'vi' ? 'vi' : 'en',
+    epoch: 0, steps: 0, last: null,
     seed: Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''),
   }
   await saveShift()

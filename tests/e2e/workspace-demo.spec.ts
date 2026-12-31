@@ -543,7 +543,7 @@ test('mobile English and reduced motion without horizontal page overflow',async(
   const heading=p.locator('.pa-drawer .pip-chat-heading')
   await expect(heading.locator('a,button')).toHaveCount(1)
   await heading.getByRole('button',{name:'Close assistant'}).click()
-  await expect(p.locator('.wk-lang')).toBeVisible()
+  await expect(p.locator('.wk-lang')).toHaveCount(0)
   const within=async()=>expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
   await within()
   await shot(p,'workspace-mobile')

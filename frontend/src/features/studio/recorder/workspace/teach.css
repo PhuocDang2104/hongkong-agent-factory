@@ -45,7 +45,7 @@
 @media(max-width:600px){
  .wk-tabs .wk-window{gap:0}
  .wk-tabs .wk-window .wk-return{padding-inline:2px}
- .wk .wk-window .wk-ask,.wk .wk-window .wk-lang{min-width:24px;padding-inline:3px}
+ .wk .wk-window .wk-ask{min-width:24px;padding-inline:3px}
  .wk .wk-window .wk-ask svg.wk-pip{width:21px}
  .wk .wk-lessons .wk-record{font-size:12px;padding:4px 9px;min-height:29px}
  .wk .wk-hint>div button{padding-inline:8px;font-size:12px}

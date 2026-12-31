@@ -16,16 +16,14 @@ describe('Where Factory opens', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('starts with the guide until it is skipped or finished', () => {
-    expect(factoryEntry(false)).toBe('/?view=mirror-setup&welcome=1')
-    expect(factoryEntry(true)).toBe('/?view=mirror-setup&welcome=1&lang=vi')
+    expect(factoryEntry()).toBe('/?view=mirror-setup&welcome=1')
     finishWelcome()
-    expect(factoryEntry(false)).toBe('/?view=agents&intro=1')
-    expect(factoryEntry(true)).toBe('/?view=agents&intro=1&lang=vi')
+    expect(factoryEntry()).toBe('/?view=agents&intro=1')
   })
   it('never sends someone to a guide their browser cannot use or remember', () => {
     browser(chrome + ' Edg/143.0.0.0', { getItem: () => null })
-    expect(factoryEntry(true)).toBe('/?view=agents&intro=1&lang=vi')
+    expect(factoryEntry()).toBe('/?view=agents&intro=1')
     browser(chrome, { getItem: () => { throw Error('blocked') } })
-    expect(factoryEntry(true)).toBe('/?view=agents&intro=1&lang=vi')
+    expect(factoryEntry()).toBe('/?view=agents&intro=1')
   })
 })

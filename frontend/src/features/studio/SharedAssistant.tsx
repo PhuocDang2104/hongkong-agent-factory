@@ -161,7 +161,7 @@ function ToolUse({turn}:{turn:ChatTurn}){
 }
 
 export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank,hub}:Props){
-  const {t,language,vi,setLanguage}=useLanguage()
+  const {t,language}=useLanguage()
   const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank)
   const {thread,turns,problem,text,write,ask,pending,files}=chat
   const [dropping,setDropping]=useState(false)
@@ -225,12 +225,8 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     {!hub&&<div className="pip-chat-heading">
       <span className="pip-chat-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>
-      {close&&view.page!=='workspace'&&<>
-        {recorderEnabled&&<a className="pip-chat-home" href={home(language)}
-          title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
-        <button disabled={busy} onClick={()=>setLanguage(vi?'en':'vi')}
-          aria-label={vi?'Switch to English':'Chuyển sang tiếng Việt'}>{vi?'EN':'VI'}</button>
-      </>}
+      {close&&view.page!=='workspace'&&recorderEnabled&&<a className="pip-chat-home" href={home(language)}
+        title={t('Về trợ lý','Assistant home')} aria-label={t('Về trợ lý','Assistant home')}><ArrowUpRight/></a>}
       {close&&<button aria-label={t('Đóng trợ lý','Close assistant')} onClick={close}><X/></button>}
     </div>}
     {!view.workspaceDemo&&(!idle||chat.lib.threads.length>1||chat.lib.notes.length>0)&&<Controls chat={chat} idle={idle}/>}

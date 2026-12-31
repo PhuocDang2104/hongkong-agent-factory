@@ -155,7 +155,7 @@ function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
       onChange={e=>set({...next,[key]:e.target.valueAsNumber})}/></label>
   const toggle = (key:'mail'|'extract'|'mailSummary'|'gmail'|'readyOnly'|'activeOnly',label:string) =>
     <label><input type="checkbox" checked={next[key]??true} onChange={e=>set({...next,[key]:e.target.checked})}/>{label}</label>
-  return <form className="sd-pad" onSubmit={e=>{e.preventDefault();save({...next,owner:maskLocal(next.owner.trim())})}}>
+  return <form className="sd-pad" onSubmit={e=>{e.preventDefault();save({...next,language:'en',owner:maskLocal(next.owner.trim())})}}>
     <h2>{t('Cài đặt quy trình','Workflow settings')}</h2>
     <p>{t('Thay đổi có hiệu lực sau khi chạy thử và duyệt lại.', 'Preview and approve changes before they take effect.')}</p>
     <div className="sd-fields">
@@ -166,9 +166,6 @@ function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
       {numeric('minDays',t('Thời gian chờ tối thiểu (ngày)','Min. days waiting'))}
       {numeric('limit',t('Số dòng tối đa','Row limit'),1,100)}
       {numeric('reminderDays',t('Nhắc sau (ngày)','Remind after (days)'))}
-      <label>{t('Ngôn ngữ thư','Email language')}<select value={next.language} onChange={e=>set({...next,language:e.target.value as Config['language']})}>
-        <option value="en">English</option><option value="vi">Tiếng Việt</option>
-      </select></label>
     </div>
     <div className="sd-checks">
       {toggle('activeOnly',t('Chỉ đang hoạt động','Active suppliers only'))}

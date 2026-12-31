@@ -46,6 +46,7 @@ header>*{height:var(--nav);pointer-events:auto}
 .bars:after{top:5px}
 [aria-expanded=true] .bars:before{transform:translateY(2.5px) rotate(45deg)}
 [aria-expanded=true] .bars:after{transform:translateY(-2.5px) rotate(-45deg)}
+header .try{margin-left:auto}
 .try{background:#111;color:#fff;padding:0 1.12em 0 1.28em;border-radius:99em;gap:.86em}
 .try svg{transform:rotate(-45deg);transition:translate .3s}
 .try:hover{background:#344158}

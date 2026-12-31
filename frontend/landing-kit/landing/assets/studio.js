@@ -40,7 +40,7 @@ export function createStudio(canvas,drawAppIcon){
    c.letterSpacing='0px';
    return c.measureText(text).width;
  }
- function desktop(vi){
+ function desktop(){
    rect(0,0,1600,980,0,gradient(120,0,1340,950,['#243b84','#669bec','#a1daff','#346cca']));
    path('M0 590C374 400 674 603 1097 150Q1234 -8 1600 -31V980H0Z',gradient(1000,0,1140,980,['#c5e5ff','#6dabed','#336ad8','#173887']));
    path('M-20 1020C294 674 1180 1090 1650 99V1020Z',gradient(250,980,1600,460,['#769aed','#ceeaff','#1356c6']));
@@ -50,7 +50,7 @@ export function createStudio(canvas,drawAppIcon){
    const ink='#101c30';
    path('M41 16Q45 12 51 15C46 19 46 25 52 27Q48 36 43 33Q40 31 37 33C28 37 20 10 35 14Q39 16 41 16M40 13Q40 6 47 6Q47 12 40 13',ink);
    let x=80;
-   for(const text of vi?['ATOMS','Tệp','Sửa','Xem','Cửa sổ','Trợ giúp']:['ATOMS','File','Edit','View','Window','Help']){
+   for(const text of ['ATOMS','File','Edit','View','Window','Help']){
       x+=label(text,x,29,22,ink,text==='ATOMS'?700:500)+30;
    }
    rect(1224,13,34,17,4,'transparent',ink);rect(1227,16,21,11,2,ink);rect(1261,18,3,7,1.5,ink);
@@ -59,7 +59,7 @@ export function createStudio(canvas,drawAppIcon){
    path('M1360 26L1366 32',ink,3.4);
    rect(1394,10,25,10,5,ink);rect(1394,23,25,10,5,ink);
    rect(1397,12,6,6,3,'#e5f5ff');rect(1410,25,6,6,3,'#e5f5ff');
-   label(vi?'Th 2   8:54':'Mon   8:54 AM',1570,29,21,ink,500,'right');
+   label('Mon   8:54 AM',1570,29,21,ink,500,'right');
    c.save();c.shadowColor='#10254d85';c.shadowBlur=36;c.shadowOffsetY=14;
    rect(55,76,1490,762,31,gradient(0,76,120,838,['#f7faff','#ebf1fa','#f8f9fd']),'#ffffffba');
    c.restore();
@@ -69,11 +69,11 @@ export function createStudio(canvas,drawAppIcon){
    ['#ff6359','#ffbd3c','#2ac74d'].forEach((col,i)=>rect(93+34*i,114,21,21,11,col,'#2e101014'));
    rect(219,109,39,31,6,'transparent','#56647b');
    path('M232 110V138','#56647b',2.4);
-   const drop=314+label(vi?'Không gian làm việc':'Workspace',292,135,30,'#303949',600);
+   const drop=314+label('Workspace',292,135,30,'#303949',600);
    path('M'+drop+' 123l8 8 8-8','#586478',3);
    path('M1223 122v-5a9 9 0 0 1 18 0v5m-9 8v4','#536780',3);
    rect(1219,122,26,20,5,'transparent','#536780');
-   label(vi?'Riêng tư':'Private',1261,135,28,'#425575',500);
+   label('Private',1261,135,28,'#425575',500);
    rect(1412,103,2,43,1,'#c7d1de');
    const portrait=document.querySelector('.fallback');
    c.save();c.beginPath();c.arc(1475,124,32,0,2*Math.PI);c.clip();
@@ -103,19 +103,17 @@ export function createStudio(canvas,drawAppIcon){
    });
  }
  function display(){
-   const vi=document.documentElement.lang==='vi';
    c.save();c.lineCap=c.lineJoin='round';
-   desktop(vi);dock();
+   desktop();dock();
    c.restore();
  }
- let lang='',format='',scale,offsetX,offsetY,focus;
+ let format='',scale,offsetX,offsetY,focus;
  Promise.allSettled([document.fonts.ready,document.querySelector('.fallback').decode()]).then(()=>{
-   lang=document.documentElement.lang;display();
+   display();
  });
  const ease=(a,b,x)=>{const f=Math.min(1,Math.max(0,(x-a)/(b-a)));return f*f*(3-2*f)};
  return function paint(p,width,height,mx,my,demo){
     const mobile=width<=height;
-    if(lang!==document.documentElement.lang){lang=document.documentElement.lang;display()}
     if(format!==width+'x'+height){
        format=width+'x'+height;
        const w=mobile?941:1672,h=mobile?1672:941;

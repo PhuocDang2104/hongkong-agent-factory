@@ -3,7 +3,7 @@ import {ArrowRight,Database,Mail as MailIcon,MessageSquare,MessagesSquare,Sheet,
 import {AssistantDrawer} from '../../assistant/AssistantDrawer'
 import {draftCanvas,openTool} from '../../assistant/agents'
 import {recorderWorkspaceEnabled} from '../../deployment'
-import {LanguageProvider,useLanguage} from '../../language'
+import {useLanguage} from '../../language'
 import {preference} from '../../preference'
 import {request} from '../flow'
 import {BrowserFrame} from '../workspace/BrowserFrame'
@@ -253,5 +253,5 @@ function Connect(){
 }
 
 export function SupplierWorkspace(){
-  return <LanguageProvider><Connect/></LanguageProvider>
+  return <Connect/>
 }

@@ -38,38 +38,38 @@ export const isAi = (value: unknown): value is AiSkill =>
   typeof value === 'string' && Object.hasOwn(aiSkills, value)
 export const details: Record<AiSkill, { family: string; help: string; sample?: string }> = {
   stt: {
-    family: voice, help: 'Audio → Văn bản. Thử với lời thoại mẫu đã chép từ âm thanh.',
-    sample: 'Khách hàng: Tôi cần bổ sung giấy tờ nào?\nChuyên viên: Vui lòng bổ sung chứng từ vận tải.',
+    family: voice, help: 'Try a sample transcript from a customer call.',
+    sample: 'Customer: Which document is missing?\nAgent: Please send the transport document.',
   },
-  tts: { family: voice, help: 'Văn bản → Giọng nói. Xem trước kịch bản đọc, chưa tạo tệp âm thanh.' },
-  conversationSummary: { family: voice, help: 'Nội dung hội thoại → Bản tóm tắt bằng STT + GenAI.' },
+  tts: { family: voice, help: 'Preview the voice script before creating an audio file.' },
+  conversationSummary: { family: voice, help: 'Summarize a conversation from its transcript.' },
   ocr: {
-    family: docs, help: 'Nhận dạng ký tự từ ảnh chụp và tài liệu scan. Dùng lớp chữ mẫu để thử.',
-    sample: 'Hồ sơ: TF-1041\nHóa đơn: INV-72\nChứng từ vận tải: Chờ bổ sung',
+    family: docs, help: 'Try text recognition with a sample scan.',
+    sample: 'Case: TF-1041\nInvoice: INV-72\nTransport: Pending',
   },
-  informationExtraction: { family: docs, help: 'Bóc tách thông tin từ các giấy tờ đã có mẫu. Thử các trường Hồ sơ, Hóa đơn và Chứng từ vận tải.' },
-  documentSummary: { family: docs, help: 'Tóm tắt nội dung văn bản thành các ý chính.' },
+  informationExtraction: { family: docs, help: 'Extract the case ID, invoice number and transport document status.' },
+  documentSummary: { family: docs, help: 'Summarize the key points of a document.' },
   vnSocial: {
-    family: social, help: 'Truy xuất thông tin chủ đề thịnh hành từ bảng tin mạng xã hội.',
-    sample: 'Ngân hàng số | Ứng dụng dễ dùng\nHỗ trợ | Phản hồi chậm\nThanh toán | Đang bảo trì',
+    family: social, help: 'Find trending topics in sample social media posts.',
+    sample: 'Digital banking | Easy to use\nSupport | Slow response\nPayments | Under maintenance',
   },
-  sentiment: { family: social, help: 'Phân tích cảm xúc bài đăng và bình luận. Gắn nhãn tích cực, trung lập hoặc tiêu cực.' },
+  sentiment: { family: social, help: 'Classify posts and comments as positive, neutral or negative.' },
   smartbotIn: {
-    family: bot, help: 'Đưa tin nhắn mẫu từ Zalo, Facebook, Viber hoặc Telegram vào luồng chính.',
-    sample: 'Tôi cần kiểm tra tình trạng hồ sơ mẫu TF-1041.',
+    family: bot, help: 'Import sample messages from Zalo, Facebook, Viber or Telegram.',
+    sample: 'What is the status of case TF-1041?',
   },
   smartbotRag: {
-    family: 'Messaging · Knowledge', help: 'Tra cứu câu hỏi theo mã hoặc chủ đề. Trả lời kèm nguồn tài liệu được phép xem.',
+    family: 'Messaging · Knowledge', help: 'Look up a document by ID or topic and cite the source.',
   },
-  smartbotReply: { family: bot, help: 'Xem trước phản hồi của agent trên Zalo, Facebook, Viber hoặc Telegram.' },
-  smartbotNotify: { family: bot, help: 'Tạo bản nháp thông báo cho Zalo, Facebook, Viber hoặc Telegram.' },
+  smartbotReply: { family: bot, help: 'Preview a reply on Zalo, Facebook, Viber or Telegram.' },
+  smartbotNotify: { family: bot, help: 'Draft a notification for Zalo, Facebook, Viber or Telegram.' },
 }
 export const channelSkill = (key: unknown) => isAi(key) && details[key].family === bot
 export const aiSource = (key: unknown) => isAi(key) && details[key].sample !== undefined
 export const aiOutput = (key: unknown) => key === 'smartbotReply' || key === 'smartbotNotify'
 export const messageTemplates = {
-  smartbotReply: 'ATOMS đã nhận yêu cầu. Chuyên viên sẽ kiểm tra và phản hồi.',
-  smartbotNotify: 'Thông báo nội bộ · {{text}}',
+  smartbotReply: 'ATOMS received your request. A specialist will review it and reply.',
+  smartbotNotify: 'Internal notification · {{text}}',
 }
 export const aiIntelligence = (key: unknown) => isAi(key) && !channelSkill(key)
 
@@ -93,7 +93,7 @@ export function previewAi(key: AiSkill, rows: string[], sample = '', channel: Ch
     case 'conversationSummary':
     case 'documentSummary': {
       const unique = [...new Set(input.flatMap(row => row.split(/(?<=[.!?])\s+/)))]
-      const prefix = key === 'conversationSummary' ? 'Hội thoại' : 'Tài liệu'
+      const prefix = key === 'conversationSummary' ? 'Conversation' : 'Document'
       return unique.length ? [prefix + ' · ' + unique.slice(0, 3).map(line => line.slice(0, 200)).join(' / ')] : []
     }
     case 'informationExtraction':
@@ -105,8 +105,8 @@ export function previewAi(key: AiSkill, rows: string[], sample = '', channel: Ch
     case 'sentiment':
       return input.map(line => {
         const text = clean(line)
-        const label = /\b(cham|loi|te|khong tot|that vong|slow|bad|poor|failed)\b/.test(text) ? 'Tiêu cực'
-          : /\b(de dung|tot|nhanh|hai long|tuyet|good|great|easy|fast)\b/.test(text) ? 'Tích cực' : 'Trung lập'
+        const label = /\b(cham|loi|te|khong tot|that vong|slow|bad|poor|failed)\b/.test(text) ? 'Negative'
+          : /\b(de dung|tot|nhanh|hai long|tuyet|good|great|easy|fast)\b/.test(text) ? 'Positive' : 'Neutral'
         return label + ' · ' + line
       })
     case 'smartbotIn':

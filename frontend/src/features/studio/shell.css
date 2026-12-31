@@ -62,47 +62,6 @@
   padding-inline: 16px;
   gap: 8px;
 }
-.studio header .languages {
-  position: relative;
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  border-radius: 999px;
-  background: #f0f1f3;
-  padding: 3px;
-  height: 36px;
-}
-.studio .languages .thumb {
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
-  background: var(--surface);
-  border-radius: inherit;
-  box-shadow: 0 2px 7px #07112714;
-  transform: translateX(100%);
-}
-html[lang=vi] .studio .languages .thumb { transform: none }
-.studio header .languages button {
-  position: relative;
-  padding-inline: 12px;
-  background: transparent;
-  color: var(--sub);
-  font-size: 12.5px;
-  font-weight: 540;
-  border-radius: inherit;
-}
-.studio header .languages button:is([aria-pressed=true], :hover) { color: var(--ink) }
-.studio.evening header .languages { background: var(--surface2) }
-.studio.evening .languages .thumb { background: #353535 }
-.studio.evening header .languages button:hover { background: transparent }
-@media (max-width: 1050px) {
-  .studio header .languages button span { display: none }
-  .studio header .languages button::after { content: attr(data-short) }
-  .studio header .languages button { padding-inline: 10px; font-size: 12px }
-}
-@media (max-width: 400px) {
-  .studio header .languages button { padding-inline: 7px; min-width: 31px }
-}
 .studio .brand {
   margin-right: clamp(5px, 1.4vw, 24px);
   color: var(--ink);

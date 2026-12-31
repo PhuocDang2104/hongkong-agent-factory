@@ -1,5 +1,4 @@
 /* Keep application actions in the header and view controls on their own surface. */
-.studio > header .languages button { min-width:36px; padding-inline:9px; font-size:12px }
 .studio > header .query-trigger { white-space:nowrap; padding-inline:15px; gap:6px }
 .studio > header .query-trigger svg { width:17px; height:17px }
 .notification-center { position:relative; display:flex; align-items:center; gap:inherit }
@@ -144,7 +143,6 @@
   .studio .agent-dimensions svg { display:block }
 }
 @media(max-width:490px) {
-  .studio > header .languages button { min-width:30px; padding-inline:5px }
   .studio > header .query-trigger { padding:0; width:34px }
   .studio .scene-views .archive-views button { font-size:11px; padding-inline:7px }
 }

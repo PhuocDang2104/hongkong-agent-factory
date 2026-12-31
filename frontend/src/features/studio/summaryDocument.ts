@@ -31,13 +31,13 @@ export function summaryDocument({title,entry,plan,vi}:BriefFile,origin:string) {
       return '<section><span class="n">'+number+'</span><div><p>'+esc(line)+'</p></div></section>'
     }
     const source=esc(base.origin)+'/api/v1/acb/documents/'+id
-    const links=['pdf','docx'].map(ext=>'<a href="'+source+'.'+ext+'" target="_blank" rel="noopener noreferrer">'+id+' · '+ext.toUpperCase()+' ↗</a>').join('')
+    const link='<a href="'+source+'.pdf" target="_blank" rel="noopener noreferrer">'+id+' · PDF ↗</a>'
     return '<section><span class="n">'+number+'</span><div><h2>'+esc(subject)+'</h2><small>'+esc([id,version,owner,date].join(' · '))+
-      '</small>'+body.map(row=>'<p>'+esc(row)+'</p>').join('')+'<footer>'+links+'</footer></div></section>'
+      '</small>'+body.map(row=>'<p>'+esc(row)+'</p>').join('')+'<footer>'+link+'</footer></div></section>'
   })
   const heading=plan?.depth==='checklist'?t('Danh sách kiểm tra','Checklist'):plan?.depth==='detail'?t('Báo cáo chi tiết','Detailed report'):t('Bản tóm tắt','Briefing')
   const intro=plan?t('Mỗi mục ghi rõ đơn vị phụ trách và phiên bản. Đối chiếu bản tiếng Việt (DOCX) hoặc tiếng Anh (PDF) trước khi áp dụng.',
-    'Each section identifies the owner and version. Check the Vietnamese DOCX or English PDF before applying a rule.'):receiptSummary(entry.summary,vi)
+    'Each section identifies the owner and version. Check the English PDF before applying a rule.'):receiptSummary(entry.summary,vi)
   const table=entry.table
   const data=table?'<div class="grid"><table><thead><tr>'+[...table.columns,t('Trích dẫn nguồn','Source excerpt')].map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+
     '</tr></thead><tbody>'+table.rows.map(row=>'<tr>'+[...row.cells,row.evidence].map(c=>'<td>'+esc(c||'—')+'</td>').join('')+'</tr>').join('')+

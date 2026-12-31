@@ -40,29 +40,30 @@ describe('Personal assistant', () => {
     expect(selected(sent).turns).toHaveLength(1)
   })
 
-  it('uses pasted notes in follow-ups and prefers the language of the request', () => {
+  it('keeps the interface language for replies and preserves the original notes', () => {
     const pending = postMessage(emptyChats('en'), 'Tóm tắt')
     const notes = postMessage(pending, 'Test audio\nOpen slides\nTest audio')
     const reply = selected(notes).turns.at(-1)!.reply
-    expect(reply.language).toBe('vi')
-    expect(reply.text).toBe('Các ý chính\n• Test audio\n• Open slides')
+    expect(reply.language).toBe('en')
+    expect(reply.text).toBe('Key points\n• Test audio\n• Open slides')
     expect(answer(notes, 'Draft an email').text).toContain('Hi team,')
     expect(answer(notes, 'Ngắn hơn').text).toBe('Test audio')
     expect(answer(emptyChats('en'), 'Danh sách: thử mic, mở slide').text).toBe('☐ thử mic\n☐ mở slide')
   })
 
   it('suggests a timed rehearsal, performs simple arithmetic and never claims to schedule', () => {
-    const chats = emptyChats('vi')
+    const chats = emptyChats('en')
     expect(answer(chats, 'Plan a 60-minute pitch rehearsal').text).toContain('50–60 min')
     expect(answer(chats, 'Tính 15% của 200').text).toBe('30')
     expect(answer(chats, '9 / 0').text).not.toContain('Infinity')
-    expect(answer(chats, 'Nhắc tôi lúc 9 giờ').text).toContain('không gửi thông báo')
+    expect(answer(chats, 'Nhắc tôi lúc 9 giờ').text).toContain('cannot send notifications')
   })
 
   it('explains where to work in the factory without creating any agent or skill', () => {
     const chats = emptyChats('en')
+    expect(answer(chats, 'Call me Minh Quân').text).toContain('Hi Minh Quân!')
     expect(answer(chats, 'Where is Activity?').text).toContain('Archive')
-    expect(answer(chats, 'Cách tạo kỹ năng').text).toContain('Tạo kỹ năng')
+    expect(answer(chats, 'Cách tạo kỹ năng').text).toContain('Create skill')
     expect(answer(chats, 'Skills/Tools').text).toContain('Use in Query')
     expect(answer(chats, 'How do I build an agent?').text).toContain('New agent')
     expect(answer(chats, 'OCR').text).toContain('off in the public demo')

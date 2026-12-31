@@ -275,12 +275,10 @@ function addPanes(stage,cards,drawPanel,lighting,portraitMask){
    stage.add(mesh);
    return {mesh,item,texture,art,uniforms};
  });
- let lang='';
  // Prepare the glass textures a few at a time while the loader is visible.
  // Hidden panes are skipped by Three's normal first render.
  async function prepare(renderer){
     await document.fonts.ready;
-    const initialLanguage=document.documentElement.lang;
     for(let i=0;i<panes.length;i++){
        if(i%3===0)await new Promise(resolve=>requestAnimationFrame(resolve));
        const {texture,item,art}=panes[i];
@@ -288,13 +286,10 @@ function addPanes(stage,cards,drawPanel,lighting,portraitMask){
        art.needsUpdate=true;
        renderer.initTexture(art);
     }
-    lang=initialLanguage;
  }
  function update(w,approach){
    resolution.set(w,w*2/3);
-   const langNow=document.documentElement.lang;
-   for(const {mesh,item,texture,art,uniforms} of panes){
-      if(lang!==langNow){drawPanel(texture,item);art.needsUpdate=true}
+   for(const {mesh,item,uniforms} of panes){
       const {x,y,depth,size,yaw,pitch,tilt,front,opacity}=item;
       mesh.visible=(item.product||approach<.84)&&opacity>.001;
       if(!mesh.visible)continue;
@@ -309,7 +304,6 @@ function addPanes(stage,cards,drawPanel,lighting,portraitMask){
       if(item.product)uniforms.lean.value=.72*item.leanX+.42*item.leanY;
       uniforms.pitch.value=Math.max(5,w/224);
    }
-   lang=langNow;
  }
  return {update,prepare};
 }

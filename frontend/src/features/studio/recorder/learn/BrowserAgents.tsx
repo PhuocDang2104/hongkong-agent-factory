@@ -239,7 +239,7 @@ function RecipeEditor({link,steps,id,saved,last,remember}:{link:BrowserLink;step
     </div>
     {!!data&&source!=='fixed'&&<div className="br-feed">
       <b>{source==='factory'?t('Đã có biên nhận','Run receipt verified'):data.sample?t('API mô phỏng','Simulated API'):t('API đã cấu hình','Configured API')}</b>
-      {data.columns.some(k=>k.endsWith('_kVND'))&&<span>{t('Đơn vị kVND là nghìn đồng','kVND means thousands of Vietnamese đồng')}</span>}
+      {data.columns.some(k=>k.endsWith('_kVND'))&&<span>{t('Đơn vị kVND là nghìn đồng','kVND means thousands of VND')}</span>}
       {data.columns.map(k=><span key={k}>{k} <strong>{data.rows[row][k]}</strong></span>)}
     </div>}
     {problem&&<p role="alert">{problem==='schema'?t('Nguồn đã đổi cấu trúc. Hãy tạo lại agent.','The schema changed. Rebuild this agent.'):

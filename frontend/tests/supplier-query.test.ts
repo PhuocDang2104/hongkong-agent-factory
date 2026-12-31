@@ -41,6 +41,12 @@ describe('Supplier Status Tracker · Workflow Assistant', () => {
     expect(passed).toBe(50)
   })
 
+  it('keeps reminders in English without partially applying an unsupported language change', () => {
+    const reply = supplierQuery('Set a limit of 3 rows and draft emails in Vietnamese',defaults,false)
+    expect(reply.config).toBeUndefined()
+    expect(supplierQuery('Draft email in English',{...defaults,language:'vi'},false).config?.language).toBe('en')
+  })
+
   it('preserves earlier settings, including when declining an incomplete compound edit', () => {
     const input = Object.freeze({...defaults,hour:9,owner:'Legal',mail:false})
     const draft = supplierQuery('Giới hạn 3 dòng và đặt giờ 4 giờ chiều',input,true).config!

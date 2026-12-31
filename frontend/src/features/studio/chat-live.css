@@ -39,28 +39,6 @@
 .live-brand { display: inline-flex; align-items: center; gap: 5px }
 .live-brand::after { content: ''; width: 1px; height: 18px; background: var(--edge); margin-left: 6px }
 .studio.evening .live-brand img { filter: brightness(1.55) saturate(.82) }
-.live-language { display: flex; align-items: center; position: relative; color: var(--sub) }
-.live-language svg { position: absolute; pointer-events: none }
-.live-language svg:first-child { left: 10px }
-.live-language svg:last-child { right: 8px }
-.studio .chat-live .live-language select {
-  width: auto;
-  appearance: none;
-  height: 33px;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 540;
-  border: 1px solid var(--edge);
-  background: transparent;
-  color: var(--ink);
-  padding: 0 27px 0 32px;
-  cursor: pointer;
-}
-.live-language option { background: var(--surface) }
-.live-language:has(:disabled) { opacity: .72 }
-.studio .chat-live .live-language select:disabled { cursor: default; opacity: 1 }
-.studio .chat-live .live-language select:enabled:hover { border-color: var(--primary) }
 .live-feed {
   min-height: 0;
   flex: 1;
@@ -191,8 +169,6 @@
   .live-brand { gap: 3px }
   .live-brand img:first-child { width: 23px; height: 23px }
   .live-brand img:last-child { width: 56px; height: auto }
-  .live-language svg:first-child { display: none }
-  .studio .chat-live .live-language select { padding-left: 9px }
   .live-actions { gap: 10px }
 }
 @media (max-width: 470px) {

@@ -7,14 +7,12 @@ let current: HTMLDialogElement | undefined
 let revealAt = 0
 const minimumDuration = 1500
 
-export function showFactoryLoader(language = document.documentElement.lang, startedAt = performance.now()) {
+export function showFactoryLoader(startedAt = performance.now()) {
   if (current?.open) return
   revealAt = startedAt + minimumDuration
-  const vi = language === 'vi'
   const panel = document.createElement('dialog')
   panel.className = 'factory-loader'
-  panel.lang = vi ? 'vi' : 'en'
-  const label = vi ? 'Đang mở Factory' : 'Opening Factory'
+  const label = 'Opening Factory'
   panel.setAttribute('aria-label', label)
   try {
     panel.classList.toggle('night', localStorage.getItem('atomix.theme') === 'dark')
@@ -31,8 +29,8 @@ export function showFactoryLoader(language = document.documentElement.lang, star
   panel.querySelector('[role=progressbar]')!.setAttribute('aria-label', label)
   panel.querySelector('[role=status]')!.textContent = label + '…'
   const alternative = panel.querySelector('a')!
-  alternative.href = vi ? '/?view=canvas&lang=vi' : '/?view=canvas'
-  alternative.textContent = vi ? 'Mở Canvas' : 'Open Canvas'
+  alternative.href = '/?view=canvas'
+  alternative.textContent = 'Open Canvas'
   const slow = window.setTimeout(() => { alternative.hidden = false }, 10000)
   function remove() {
     clearTimeout(slow)
@@ -64,10 +62,9 @@ function advance(panel: HTMLDialogElement, progress: number) {
 
 export function reportFactoryAssets(loaded: number, total: number) {
   if (!current) return
-  const vi = current.lang === 'vi'
   const status = current.querySelector('[role=status]')!
-  if (loaded === 1) status.textContent = vi ? 'Đang tải mô hình 3D…' : 'Loading 3D assets…'
-  if (loaded === total) status.textContent = vi ? 'Đang dựng cảnh 3D…' : 'Rendering the 3D scene…'
+  if (loaded === 1) status.textContent = 'Loading 3D assets…'
+  if (loaded === total) status.textContent = 'Rendering the 3D scene…'
   // Navigation takes the first stretch. Reserve the end for the first WebGL frame.
   advance(current, 0.12 + 0.74 * (loaded / total))
 }

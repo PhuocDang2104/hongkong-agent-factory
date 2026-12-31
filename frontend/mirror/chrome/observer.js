@@ -161,8 +161,7 @@
     button = document.createElement('button')
   button.style.cssText =
     'position:fixed;z-index:2147483647;bottom:12px;right:12px;padding:6px 10px;background:#142f58;color:white;border-radius:20px;font:12px system-ui;border:1px solid white;cursor:pointer'
-  const vi = globalThis.mirrorLanguage === 'vi'
-  button.textContent = vi ? '● Mirror · Bỏ qua tab này' : '● Mirror · Skip this tab'
+  button.textContent = '● Mirror · Skip this tab'
   button.onclick = () => stop()
   root.append(button)
   if (inner) button.remove()

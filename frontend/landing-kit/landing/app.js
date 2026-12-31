@@ -45,7 +45,7 @@ function layout(){
 }
 function menu(show){
  nav.hidden=!show;toggle.setAttribute('aria-expanded',String(show));
- toggle.lastElementChild.textContent=show?copy('Close','Đóng'):'Menu';
+ toggle.lastElementChild.textContent=show?'Close':'Menu';
 }
 toggle.addEventListener('click',e=>{
  menu(nav.hidden);
@@ -66,7 +66,7 @@ const inReadingSection=(delta,y=scrollY)=>y>marks[5]+1||(delta>0&&y>=marks[5]-1)
 const wheel={last:-Infinity,dir:0,sum:0,lock:0,anchor:0};
 const scrollLerp=.065;
 let drive=null,glide=null,scrollLimit=0,touch=null,settleTimer;
-// The accordion and language switch can change page height without resizing
+// The accordion can change page height without resizing
 // the viewport. Avoid forcing layout after every camera transform.
 const pageSize=new ResizeObserver(()=>{
  scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
@@ -118,13 +118,13 @@ all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
  if(['#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  go(+button.dataset.go===4?5:+button.dataset.go);
 }));
-// Keep the user's text on the page, including when switching languages.
+// Keep the user's text on the page.
 function setTask(value){
  taskText=value;
- requestBubble.textContent=value||copy('I want to automate this task.','Tôi muốn tự động hóa việc này.');
+ requestBubble.textContent=value||'I want to automate this task.';
  requestBubble.title=value;
  const node=$('#workflow-task');
- node.lastChild.textContent=taskText||copy('Run your steps','Làm theo hướng dẫn');
+ node.lastChild.textContent=taskText||'Run your steps';
  node.title=taskText;
  node.classList.toggle('user-task',!!taskText);
 }
@@ -156,7 +156,7 @@ promptView.addEventListener('submit',e=>{
  e.preventDefault();
  const task=promptField.value.trim();
  if(!task)return;
- setTask(task===copy('I want to automate this task.','Tôi muốn tự động hóa việc này.')?'':task);
+ setTask(task==='I want to automate this task.'?'':task);
  editPrompt(false);
 });
 function snap(dir,from){
@@ -260,150 +260,53 @@ function setPanel(i){
 const approval=$('#approval'),schedule=$('#schedule'),repeat=$('#repeat'),runTime=$('#run-time');
 const agentCard=$('.agent-card'),optionsButton=$('#agent-options'),agentTools=$('#agent-tools'),runButton=$('#run-preview');
 repeat.replaceChildren(...Array.from(schedule.options,o=>o.cloneNode(true)));
-let vi=false,paused=false,runState='ready',runTimer,runs=0;
-const copy=(en,vn)=>vi?vn:en;
-const templates=[
- ['.intro h2','Tạo AI agent.<br>Kéo, thả và chạy.'],
- ['.intro p','Pip nhận ra việc lặp lại. Nối các kỹ năng trên Canvas và chạy thử agent mà không cần viết mã.'],
- ['#connect-title','Kết nối với <br>ATOMS.'],
- ['.connect-copy .lead','ATOMS hiểu vai trò, trách nhiệm của bạn và quy định của công ty.'],
- ['.services strong','Ứng dụng đã kết nối'],
- ['.services span','ATOMS biết bạn đang làm gì và phối hợp với ai.'],
- ['.activity strong','Nhật ký hoạt động trên thiết bị'],
- ['.activity span','ATOMS nhận biết các thao tác bạn thường lặp lại và tần suất thực hiện.'],
- ['.screen strong','Quyền xem màn hình'],
- ['.screen span','Khi được bạn cho phép, ATOMS nhận ra bước nào bạn cần hỗ trợ.'],
- ['.privacy span','ATOMS bảo vệ dữ liệu của bạn và chỉ truy cập trong phạm vi bạn cho phép.'],
- ['.next','Xem gợi ý '],['.tour','Cách hoạt động '],
- ['.suggestion-source small','Vừa xong'],
- ['#suggestion-title','Bạn muốn tự động hóa việc này?'],
- ['.suggestion p','Bạn thường lặp lại các bước này. ATOMS đã chuẩn bị một workflow để bạn xem xét.'],
- ['.suggestion-actions button','Xem workflow '],
- ['#editor-title','Bạn muốn tối ưu việc gì?'],['.composer-foot small','Xem thử trên máy'],
- ['#edit-request','Sửa yêu cầu'],['#cancel-request','Hủy'],['#accept-request','Đúng, xem thử '],
- ['#prompt-caption-title','Hoặc cho ATOMS biết<br>bạn muốn tối ưu việc gì.'],
- ['.prompt-caption p','ATOMS hỏi lại để xác nhận yêu cầu của bạn.'],
- ['#demo-caption-title','Hoặc làm mẫu để<br>agent học theo.'],
- ['.demo-caption p','Bạn có thể ghi màn hình hoặc tải video có sẵn lên.'],
- ['#suggest-title','ATOMS chủ động gợi ý.'],
- ['.suggest p','ATOMS chủ động đề xuất workflow. Bạn quyết định có áp dụng hay không.'],
- ['.build h2','Thiết lập workflow.'],['.build p','Bạn chọn lịch chạy và quyết định khi nào ATOMS cần chờ bạn phê duyệt.'],
- ['.node:first-child small','Lịch chạy'],['label[for="schedule"]','Chọn lịch chạy'],
- ['#review-title','Agent đã sẵn sàng.'],
- ['#result-copy','Đặt lịch lặp lại hoặc chạy thử. Bản xem thử không truy cập ứng dụng hay dữ liệu của bạn.'],
- ['.repeat-row label','Lặp lại'],['#agent-tools [data-go]','Sửa workflow'],['#reset-preview','Đặt lại bản thử'],
- ['.end-links button','Tìm hiểu ATOMS '],['.outro p','Tạo AI agent đầu tiên.'],
- ['#bank-heading','Bốn trụ cột<br>chủ quyền số.'],
- ['#data-sovereignty','Chủ quyền <br>dữ liệu'],
- ['#infrastructure-sovereignty','Chủ quyền <br>hạ tầng'],
- ['#ai-sovereignty','Chủ quyền <br>AI'],
- ['#software-sovereignty','Chủ quyền <br>phần mềm'],
- ['.summary','ATOMS là AI agent factory giúp bạn tạo và triển khai các AI agent cho công việc hằng ngày. Mỗi agent hiểu rõ vai trò, thói quen và những việc bạn ưu tiên, từ đó chủ động đưa ra lời khuyên trước khi bạn yêu cầu. Các agent tuân thủ chính sách bảo mật của công ty và chỉ truy cập dữ liệu bạn cho phép.'],
- ['.try','Mở Factory '],['.outro .try','Mở Factory '],['.event-intro','ATOMS tại'],
- ['.bank-rule small','Ứng dụng'],['.bank-rule b','Đã kết nối'],['.routine small','Thao tác'],['.routine b','Lặp lại'],['.secure small','Quyền truy cập'],['.secure b','Bạn quyết định']
-].map(([selector,vn])=>{
- const el=$(selector);
- if(!el)return ()=>{};
- const text=(el.querySelector('svg')||el.matches('.tour'))?[...el.childNodes].find(k=>k.nodeType===3&&k.textContent.trim()):null;
- const english=text?text.textContent:el.innerHTML;
- return ()=>{if(text)text.textContent=copy(english,vn);else el.innerHTML=copy(english,vn)};
-});
-const viCards={
- 'Team inbox':'Hộp thư nhóm','Draft ready':'Bản nháp','Shared files':'Tệp đã chia sẻ','Recent activity':'Hoạt động gần đây',
- 'Recurring tasks':'Việc định kỳ','Every weekday':'Ngày làm việc','Documents':'Tài liệu','Ready for review':'Chờ bạn duyệt',
- 'Task status':'Tiến độ','In progress':'Đang xử lý','Work notes':'Ghi chú','Summary ready':'Đã tóm tắt',
- 'Team chat':'Chat nhóm','3 new replies':'3 phản hồi mới','Sales deck':'Bài trình bày','12 slides':'12 trang chiếu',
- 'Project brief':'Mô tả dự án','2 edits pending':'2 chỉnh sửa chờ duyệt','Follow-up':'Thư nhắc','Send at 9 AM':'Gửi lúc 9 giờ',
- 'Project files':'Tệp dự án','Just synced':'Vừa đồng bộ','Monthly budget':'Ngân sách tháng','Totals updated':'Đã cập nhật tổng'
-};
-function setLanguage(value){
- vi=value==='vi';document.documentElement.lang=value;
- try { sessionStorage.setItem('atoms.language',value) } catch { /* Storage is optional. */ }
+let paused=false,runState='ready',runTimer,runs=0;
+function setupTour(){
  const assistant=document.body.dataset.paEntry==='true';
- const entry=assistant?'/?view=pa&lang='+value:(vi?document.body.dataset.entryVi:document.body.dataset.entry)||(vi?'/login?lang=vi':'/login');
+ const entry=assistant?'/?view=pa&lang=en':document.body.dataset.entry||'/login';
  all('a.try, a.agent-open').forEach(link=>link.href=entry);
- document.title=copy('ATOMS — Hong Kong · No-code agent studio','ATOMS — Hong Kong · Tạo agent không cần mã');
- all('.steps button').forEach((el,i)=>el.ariaLabel=copy(['Step 1, see the suggestion','Step 2, adjust your workflow','Step 3, try your agent'][i],['Bước 1, xem gợi ý','Bước 2, thiết lập workflow','Bước 3, chạy thử agent'][i]));
- all('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.lang===value)));
- for(const apply of templates)apply();
- finale.language(vi);
- $('.event-pause').ariaLabel=copy('Pause tool names','Tạm dừng dải công cụ');
- all('#directory [data-vi], #demo-view [data-vi], .faq [data-vi], .horizon-footer [data-vi]').forEach(el=>{
-   el.dataset.en??=el.textContent;
-   el.textContent=copy(el.dataset.en,el.dataset.vi);
-   if(nav.contains(el))el.ariaLabel=el.textContent;
- });
- all('.pillars p').forEach(el=>{el.dataset.vi??=el.textContent;el.textContent=copy(el.dataset.en,el.dataset.vi);el.lang=value});
- all('.holo .item-title,.holo .detail').forEach(el=>{el.dataset.en??=el.textContent;el.textContent=copy(el.dataset.en,viCards[el.dataset.en]||el.dataset.en)});
- for(const control of [schedule,repeat]){
-   for(const o of control.options){
-     o.dataset.en??=o.textContent;
-     o.textContent=copy(o.dataset.en,{daily:'Hằng ngày',weekdays:'Thứ 2–6',weekly:'Hằng tuần',monthly:'Hằng tháng'}[o.value]);
-   }
- }
- all('.node').slice(1).forEach((el,i)=>{const s=el.querySelector('span:last-of-type:not(.app-icon)');s.dataset.en??=s.lastChild.textContent;s.lastChild.textContent=copy(s.dataset.en,['Đọc dữ liệu đã chọn','Làm theo hướng dẫn','Chờ bạn duyệt'][i]);s.querySelector('small').textContent=copy(['Sources','Tasks','Approval'][i],['Nguồn dữ liệu','Tác vụ','Phê duyệt'][i])});
- all('.steps button span').forEach(e=>e.textContent=copy('Step ','Bước '));
- $('.agent-open').ariaLabel=assistant?copy('Try now','Trải nghiệm ngay'):copy('Open Factory','Mở Factory');
  if(assistant){
+   $('.agent-open').ariaLabel='Try now';
    all('a.try').forEach(link=>{
      const node=link.querySelector('span')||[...link.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
-     if(node)node.textContent=copy('Try now','Trải nghiệm ngay')+' ';
+     if(node)node.textContent='Try now ';
    });
-   let signIn=$('#directory .pa-login');
-   if(!signIn){
-     signIn=document.createElement('a');
-     signIn.className='pa-login';
-     $('#directory').append(signIn);
-   }
-   signIn.textContent=copy('Sign in','Đăng nhập');
-   signIn.href=vi?'/login?lang=vi':'/login';
+   const signIn=document.createElement('a');
+   signIn.className='pa-login';
+   signIn.textContent='Sign in';
+   signIn.href='/login';
+   nav.append(signIn);
  }
- $('.rail [data-go="3"]').ariaLabel=copy('Agent','Chạy thử agent');
- optionsButton.ariaLabel=copy('Agent options','Tùy chọn agent');
- runTime.ariaLabel=copy('Run time','Giờ chạy');
- $('.rail [data-go="0.5"]').ariaLabel=copy('Connect with ATOMS','Kết nối với ATOMS');
- $('.rail [data-go="1"]').ariaLabel=copy('Suggestion','Gợi ý của ATOMS');
- $('.rail [data-go="1.5"]').ariaLabel=copy('Prompt','Viết prompt');
- $('.rail [data-go="1.75"]').ariaLabel=copy('Demonstration','Làm mẫu');
- previewTask.ariaLabel=copy('Review request','Xem lại yêu cầu');
- promptField.placeholder=copy('Describe your task…','Mô tả công việc của bạn…');
  setTask(taskText);
  menu(false);setReview();force=true;
 }
-all('[data-lang]').forEach(el=>el.addEventListener('click',()=>{
- setLanguage(el.dataset.lang);
- const url=new URL(location.href);
- if(vi)url.searchParams.set('lang','vi');
- else url.searchParams.delete('lang');
- history.replaceState(history.state,'',url);
-}));
 // Local preview only. A run animates the card without scheduling jobs or
 // reading any connected service. Both selectors share the same repeat rule.
 function setReview(){
  const manual=approval.checked;
  $('#prompt-title').textContent=manual?
-    copy('Should I handle the repeated steps and wait for your approval?','Bạn muốn ATOMS xử lý các bước lặp lại rồi chờ bạn duyệt kết quả?'):
-    copy('Should I run these steps without waiting for your approval?','Bạn muốn ATOMS tự xử lý các bước này mà không cần chờ duyệt?');
- approval.previousElementSibling.lastChild.textContent=manual?copy('Wait for approval','Chờ bạn duyệt'):copy('Run automatically','Tự động chạy');
+    'Should I handle the repeated steps and wait for your approval?':
+    'Should I run these steps without waiting for your approval?';
+ approval.previousElementSibling.lastChild.textContent=manual?'Wait for approval':'Run automatically';
  $('.agent-description').textContent=manual?
-    copy('Handles recurring tasks and waits for you to approve the results.','Xử lý các việc lặp lại và chờ bạn duyệt kết quả sau mỗi lần chạy.'):
-    copy('Completes recurring tasks on your schedule without waiting for approval.','Tự động hoàn thành các việc lặp lại theo lịch bạn đặt mà không cần chờ duyệt.');
+    'Handles recurring tasks and waits for you to approve the results.':
+    'Completes recurring tasks on your schedule without waiting for approval.';
  repeat.value=schedule.value;
  runTime.disabled=paused;
- $('#schedule-state').textContent=paused?copy('Resume schedule','Bật lại lịch chạy'):copy('Pause schedule','Tạm dừng lịch chạy');
+ $('#schedule-state').textContent=paused?'Resume schedule':'Pause schedule';
  agentCard.dataset.paused=String(paused);
  const state=runState==='ready'&&paused?'paused':runState;
  agentCard.dataset.run=state;
  const states={
-   ready:[copy('Ready','Sẵn sàng'),copy('Run','Chạy thử')],
-   paused:[copy('Paused','Đã dừng'),copy('Run','Chạy thử')],
-   running:[copy('Running','Đang chạy'),copy('Stop','Dừng')],
-   waiting:[copy('For review','Chờ duyệt'),copy('Approve','Duyệt')],
-   done:[copy('Complete','Hoàn tất'),copy('Run again','Chạy lại')]
+   ready:['Ready','Run'],
+   paused:['Paused','Run'],
+   running:['Running','Stop'],
+   waiting:['For review','Approve'],
+   done:['Complete','Run again']
  };
  $('.run-state').textContent=states[state][0];
- $('.run-history').textContent=runState==='running'||runState==='waiting'?copy('Preview','Chạy thử'):
-    runs?copy(runs+(runs===1?' run':' runs'),runs+' lượt chạy'):copy('Never run','Chưa chạy');
+ $('.run-history').textContent=runState==='running'||runState==='waiting'?'Preview':
+    runs?runs+(runs===1?' run':' runs'):'Never run';
  runButton.querySelector('span').textContent=states[state][1];
 }
 function showAgentTools(open){
@@ -481,7 +384,7 @@ function beginOpening(){
  readyAt=loadProgress=headlineShift=firstFrame=0;
  loader.hidden=false;
  loader.removeAttribute('style');
- loader.setAttribute('aria-label',copy('Loading ATOMS','Đang tải ATOMS'));
+ loader.setAttribute('aria-label','Loading ATOMS');
  document.body.classList.add('opening');
  pageContent.forEach(el=>el.inert=true);
 }
@@ -730,7 +633,7 @@ window.addEventListener('blur',centerView);
 window.addEventListener('resize',layout);
 motion.addEventListener('change',()=>{cancel();centerView();force=true});
 layout();
-setLanguage(new URLSearchParams(location.search).get('lang')==='vi'?'vi':'en');
+setupTour();
 // Public /login links and bookmarks from the previous tour.
 const chapterLinks=new Map([
  ['#connect',.5],['#product',.5],['#suggestion',1],['#prompt',1.5],

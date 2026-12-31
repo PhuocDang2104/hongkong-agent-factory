@@ -10,7 +10,7 @@ test.beforeEach(async ({page}) => {
 const studioModel = /\/district\/(?:[0-9a-f]{20}\/)?studio\.glb$/
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const privateBuild = process.env.ATOMS_PRIVATE === '1'
-const tryPage = process.env.ATOMS_PA_GUEST === '1' ? '/?view=pa&lang=vi' : '/login?lang=vi'
+const tryPage = process.env.ATOMS_PA_GUEST === '1' ? '/?view=pa&lang=en' : '/login'
 
 async function expectTourFonts(page: Page) {
   const wordmark = page.locator('.wordmark h1:not([aria-hidden])')
@@ -19,7 +19,7 @@ async function expectTourFonts(page: Page) {
   for (const selector of ['.intro h2', '.intro p', 'header .try', '#task-prompt', '#agent-name', '.pillars article:first-child p']) {
     await expect(page.locator(selector)).toHaveCSS('font-family', /^["']?Inter Variable["']?,/)
   }
-  // Check the faces used by the visible copy, including Vietnamese glyphs.
+  // Check the faces used by the visible copy.
   for (const sample of [wordmark, page.locator('.intro h2')]) {
     const loaded = await sample.evaluate(async (el) => {
       const family = getComputedStyle(el).fontFamily
@@ -78,20 +78,23 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
     await pending
     await route.continue()
   })
+  await page.addInitScript(() => localStorage.setItem('atoms.mirror.setup', 'done'))
   await page.goto('/login?lang=vi')
+  await expect(page.locator('#sign-title')).toHaveText('Welcome back.')
+  await expect(page.locator('[data-lang]')).toHaveCount(0)
   await expect(page.locator('#staff-role, #role-field')).toHaveCount(0)
   await expect(page.locator('#username')).toHaveValue('an.tm@acb.example')
-  await expect(page.getByRole('link', { name: 'Vào với tư cách khách' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Try as guest' })).toHaveCount(0)
   const loader = page.locator('dialog.factory-loader[open]')
   const canvas = page.locator('.world canvas')
   let trace
   try {
     await page.locator('#sign-in button[type=submit]').press('Enter')
-    await expect(loader.getByRole('status')).toHaveText('Đang tải mô hình 3D…')
+    await expect(loader.getByRole('status')).toHaveText('Loading 3D assets…')
     const brand = loader.locator('.factory-brand')
     await expect(brand.locator('img')).toBeVisible()
     expect(await brand.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
-    const progress = loader.getByRole('progressbar', { name: 'Đang mở Factory' })
+    const progress = loader.getByRole('progressbar', { name: 'Opening Factory' })
     await expect(progress).toBeInViewport()
     await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow')), {
       timeout: 30000,
@@ -125,7 +128,7 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await expect(loader).toHaveCount(0, { timeout: 60000 })
   await expect(canvas).toHaveAttribute('data-draws', /^[1-9]/)
   expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(1500)
-  await expect(page).toHaveURL(/\?view=agents&lang=vi$/)
+  await expect(page).toHaveURL(/\?view=agents$/)
   await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 35000 })
   const { phases, sawFactory } = await trace.evaluate(read => read())
@@ -137,7 +140,7 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   await shot(page, 'arrival-agents')
   // Home must replay the flight even when the current view is already the login destination.
   const original = await canvas.elementHandle()
-  await button(page, 'Trang chủ ATOMS').press('Enter')
+  await button(page, 'ATOMS home').press('Enter')
   await expect(canvas).toHaveAttribute('data-view', 'building')
   await expect(canvas).toHaveAttribute('data-structure', 'whole')
   await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 35000 })
@@ -145,7 +148,7 @@ test('Sign-in loads the tower, pulls back and flies once to Agents without expos
   expect(await canvas.evaluate((el, before) => el === before, original)).toBe(true)
   await expect(canvas).toHaveAttribute('data-camera-motion', 'off')
   await expect(canvas).toHaveAttribute('data-factory-visible', 'false')
-  await expect(page).toHaveURL(/view=agents&lang=vi&mode=3d$/)
+  await expect(page).toHaveURL(/view=agents&mode=3d$/)
   await page.reload()
   await expect(canvas).toHaveAttribute('data-draws', /^[1-9]/, { timeout: 35000 })
   await expect(canvas).toHaveAttribute('data-camera-motion', 'off')
@@ -224,7 +227,7 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   test.skip(privateBuild, 'Public landing page')
   await page.goto('/?lang=vi')
   const heading = page.locator('.intro h2')
-  await expect(heading).toContainText('AI agent hiểu cách bạn')
+  await expect(heading).toContainText('Build AI agents.')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   // Reproduce a paint between the template being inserted and the first timeline frame.
@@ -242,7 +245,7 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   } finally {
     resume()
   }
-  await expect(heading).toContainText('AI agent hiểu cách bạn')
+  await expect(heading).toContainText('Build AI agents.')
   await expect(heading).toBeVisible()
   await expect(heading).toBeInViewport()
   await page.keyboard.press('Escape')
@@ -250,21 +253,25 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   await expect(page.locator('header .try')).toHaveAttribute('href', tryPage)
 })
 
-test('Public ATOMS tour opens in English and keeps both languages and all four pillars on mobile', async ({ page }) => {
+test('Public ATOMS tour and all four pillars stay in English on mobile', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.goto('/')
-  await expect(page.locator('.intro h2')).toContainText('Proactive AI agents')
+  await expect(page.locator('.intro h2')).toContainText('Build AI agents.')
   await expectTourFonts(page)
-  await expect(button(page, 'English')).toHaveAttribute('aria-pressed', 'true')
+  const details = page.locator('#orbit .detail')
+  await expect(details).toHaveCount(12)
+  expect(await details.allTextContents()).toEqual(expect.arrayContaining(['3 new replies', 'In progress', 'Totals updated']))
+  await expect(page.locator('#orbit')).not.toContainText('undefined')
+  await expect(page.locator('[data-lang],.languages,[lang=vi]')).toHaveCount(0)
   const section = page.locator('#sovereignty')
   await expect(section.locator('.pillars article')).toHaveCount(4)
   const titles = section.locator('.pillars h3')
   const englishTitles = ['Data Sovereignty', 'Infrastructure Sovereignty', 'AI Sovereignty', 'Software Sovereignty']
   await expect(titles).toHaveText(englishTitles)
-  await expect(section).toContainText('ATOMS is an AI agent factory')
+  await expect(section).toContainText('Build agents on a visual canvas')
   await expect(section).toContainText('Your bank controls its data')
   await expect(section.locator('.event-credit')).toContainText('ATOMS in Hong Kong · No-Code Agent Studio')
-  await expect(section.locator('.event-logos:visible img')).toHaveCount(9)
+  await expect(section.locator('.event-logos:visible > span')).toHaveCount(9)
   await expect(section.locator('.event-track')).toHaveCSS('animation-name', 'none')
   const backToTop = page.locator('#footer').getByRole('button', { name: 'ATOMS', exact: true })
   await expect(backToTop).toBeVisible()
@@ -285,41 +292,34 @@ test('Public ATOMS tour opens in English and keeps both languages and all four p
   await expect(menu).toBeHidden()
   await expect(section.locator('h2')).toBeInViewport()
   await shot(page, 'atoms-pillars')
-  await button(page, 'Tiếng Việt').press('Space')
-  await expect(titles).toHaveText(['Chủ quyền dữ liệu', 'Chủ quyền hạ tầng', 'Chủ quyền AI', 'Chủ quyền phần mềm'])
-  await expect(section).toContainText('Ngân hàng kiểm soát dữ liệu')
-  await expect(section.locator('.event-intro')).toHaveText('Phát triển cho')
-  await expect(page.locator('.privacy')).toContainText('ATOMS bảo vệ dữ liệu')
-  await expectTourFonts(page)
+  await expect(page.locator('.privacy')).toContainText('ATOMS protects your data')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 690 })
     await page.keyboard.press('Home')
     await expect(page.locator('.intro h2')).toBeInViewport()
     await shot(page, 'atoms-hero-' + width)
     await button(page, 'Menu').click()
-    await expect(menu.locator('button')).toHaveText(['Cách hoạt động', 'Chủ quyền số'])
-    await menu.getByRole('button', { name: 'Cách hoạt động', exact: true }).click()
+    await expect(menu.locator('button')).toHaveText(['How it works', 'Sovereignty'])
+    await menu.getByRole('button', { name: 'How it works', exact: true }).click()
     await expect(page.locator('#connect-title')).toBeInViewport()
     await button(page, 'Menu').click()
-    await menu.getByRole('button', { name: 'Chủ quyền số', exact: true }).click()
+    await menu.getByRole('button', { name: 'Sovereignty', exact: true }).click()
     await expect(section.locator('h2')).toBeInViewport()
-    await expect(menu.locator('[aria-current]')).toHaveText('Chủ quyền số')
+    await expect(menu.locator('[aria-current]')).toHaveText('Sovereignty')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await shot(page, 'atoms-pillars-' + width)
     await backToTop.click()
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-    await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   }
-  await button(page, 'English').press('Enter')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(titles).toHaveText(englishTitles)
   await backToTop.press('Enter')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('Public FAQ starts collapsed and keeps the selected question across languages', async ({ page }) => {
+test('Public FAQ stays in English on a bookmarked question', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
-  await page.goto('/#faq')
+  await page.goto('/?lang=vi#faq')
   const questions = page.locator('#faq button[aria-controls]')
   await expect(questions).toHaveCount(4)
   await expect(page.locator('#faq button[aria-expanded=false]')).toHaveCount(4)
@@ -327,9 +327,8 @@ test('Public FAQ starts collapsed and keeps the selected question across languag
   const answer = page.locator('#faq-schedule')
   await expect(answer).toHaveAttribute('aria-hidden', 'false')
   await expect(answer).toContainText('every 5 minutes')
-  await button(page, 'Tiếng Việt').click()
-  await expect(answer).toHaveAttribute('aria-hidden', 'false')
-  await expect(answer).toContainText('mỗi 5 phút')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('[data-lang]')).toHaveCount(0)
   await questions.first().press('Enter')
   await expect(answer).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('#faq button[aria-expanded=true]')).toHaveCount(1)
@@ -360,7 +359,7 @@ test('Hackathon logos pause on hover and resume when the mouse leaves', async ({
   await expect(strip).toHaveCSS('animation-play-state', 'paused')
   await page.mouse.move(1, 1)
   await expect(strip).toHaveCSS('animation-play-state', 'running')
-  const pause = button(page, 'Pause logo animation')
+  const pause = button(page, 'Pause tool names')
   await pause.press('Space')
   await expect(strip).toHaveCSS('animation-play-state', 'paused')
   await pause.press('Enter')
@@ -404,11 +403,10 @@ test('Private ATOMS shows all four pillars immediately after the office hero on 
   await expect(section).toContainText('ATOMS Sovereign is a multi-agent software factory')
   await page.getByRole('link', { name: 'Sovereignty', exact: true }).press('Enter')
   await expect(section.locator('h2')).toBeInViewport()
-  await expect(section).toContainText('Ngân hàng kiểm soát dữ liệu')
+  await expect(section).toContainText('The bank controls its data')
   await shot(page, 'atoms-pillars')
-  await button(page, 'English').press('Space')
+  await expect(section.locator('[lang=vi], [aria-label="Pillar descriptions"]')).toHaveCount(0)
   await expect(section).toContainText('The bank owns')
-  await button(page, 'Tiếng Việt').press('Enter')
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 690 })
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -439,10 +437,8 @@ test('AI skills can be saved, used in Query and routed from Zalo to a preview', 
   await expect(page.locator('.choose-tool .ai-glyph > img[src="/ai-tools.svg#symbol"]')).toHaveCount(12)
   await expect(page.locator('.choose-tool .tile-head small')).toHaveCount(0)
   await expect(page.locator('.skill-browser')).not.toContainText('Local previews use sample data')
-  await button(page, 'Tiếng Việt').press('Enter')
-  await expect(button(page, 'Messaging · Nhận tin')).toContainText('Thử xử lý tin nhắn')
-  await expect(page.locator('.skill-browser')).not.toContainText('Mô phỏng trên trình duyệt với dữ liệu mẫu')
-  await button(page, 'English').press('Enter')
+  await expect(button(page, 'Messaging · Ingest')).toContainText('Try handling a message')
+  await expect(page.locator('[data-lang]')).toHaveCount(0)
   await shot(page, 'ai-skill-library')
   const dialog = page.getByRole('dialog')
   await click('Knowledge Q&A')
@@ -497,8 +493,8 @@ test('AI skills can be saved, used in Query and routed from Zalo to a preview', 
     await expect(page.locator('.pip-chat-answer')).toContainText('Dùng Messaging cho Zalo thế nào?')
     expect(sends.map(url=>new URL(url).pathname)).toEqual(['/api/pa/learn/chat'])
   }else{
-    await expect(page.locator('.pa-turn')).toContainText('Kỹ năng và công cụ → AI tools')
-    await expect(page.locator('.pa-turn')).toContainText('Messaging · Trả lời')
+    await expect(page.locator('.pa-turn')).toContainText('Skills/Tools → AI tools')
+    await expect(page.locator('.pa-turn')).toContainText('Messaging · Reply')
     expect(sends).toEqual([])
   }
 })

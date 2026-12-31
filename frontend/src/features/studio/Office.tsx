@@ -35,7 +35,7 @@ import {
   dismissFactoryLoader, finishFactoryLoading, paintFactoryProgress, reportFactoryAssets, showFactoryLoader,
 } from './factoryLoader'
 import { Wordmark, product, symbol, tagline } from './Brand'
-import { LanguageProvider, localizedPath, useLanguage } from './language'
+import { useLanguage } from './language'
 import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
@@ -125,9 +125,9 @@ const ReplayCanvas=lazy(()=>import('./recorder/workspace/ReplayCanvas'))
 export function Office() {
   const params=new URLSearchParams(location.search)
   const run=recorderEnabled&&params.get('view')==='canvas' ? params.get('workspaceRun') : null
-  return <LanguageProvider>{run!==null
+  return run!==null
     ? <Suspense fallback={<p role="status">Canvas…</p>}><ReplayCanvas run={run}/></Suspense>
-    : <FactoryOffice />}</LanguageProvider>
+    : <FactoryOffice />
 }
 
 function FactoryOffice() {
@@ -791,7 +791,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
           {signedIn() ? (
             <button aria-label={t('Đăng xuất', 'Log out')} title={t('Đăng xuất', 'Log out')} onClick={endDemo}><LogOut /><span>{t('Đăng xuất', 'Log out')}</span></button>
           ) : (
-            <button aria-label={t('Đăng nhập', 'Log in')} title={t('Đăng nhập', 'Log in')} onClick={() => location.assign(localizedPath('/login', language))}><LogIn /><span>{t('Đăng nhập', 'Log in')}</span></button>
+            <button aria-label={t('Đăng nhập', 'Log in')} title={t('Đăng nhập', 'Log in')} onClick={() => location.assign('/login')}><LogIn /><span>{t('Đăng nhập', 'Log in')}</span></button>
           )}
         </nav>
         <div className="work-window">

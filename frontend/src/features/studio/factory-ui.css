@@ -213,7 +213,6 @@
 .studio .world .rack-tag { background: #202329ef; border-color: #ffffff2e; padding: 7px 10px }
 .studio .world .rack-tag > svg { color: #e9f4ff }
 .studio .world .rack-tag:hover { background: #161617 }
-html[lang=vi] .studio .world:not(:has(canvas)):has(.tag)::after { content: 'Đang tải văn phòng 3D…' }
 
 /* Align the directory, archive and skill library to a common reading width. */
 .studio :is(.page-agents, .skill-library, .page-archive) > .work-tools {

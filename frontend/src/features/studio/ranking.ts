@@ -97,6 +97,12 @@ type Mention = {platform:string; path:string; summary:string; tone:string; refer
 type SupplierRank = {type:'supplier'; name:string; mentions:Mention[]; score:number}
 type CallRank = {type:'call'; name:string; topic:string; tone:string; summary:string; flags:string; playable:boolean; score:number}
 export type Rank = SupplierRank | CallRank
+// Old receipts and partially completed runs may contain the original tone labels.
+function englishTone(tone:string) {
+  if (tone==='Tích cực') return 'Positive'
+  if (tone==='Tiêu cực') return 'Negative'
+  return tone==='Trung lập' ? 'Neutral' : tone
+}
 export function rankRows(rows:string[], calls:boolean, verified?:string[]) {
   if(verified){
     const evidence=verifiedRows(verified,calls)
@@ -121,18 +127,18 @@ export function rankRows(rows:string[], calls:boolean, verified?:string[]) {
       const [,platform,reference,name,,path]=p
       const item:SupplierRank=suppliers.get(name)??{type:'supplier',name,mentions:[],score:0}
       if(!item.mentions.some(m=>m.path===path))
-        item.mentions.push({platform,path,reference,tone:tone(path),summary:brief(path)})
+        item.mentions.push({platform,path,reference,tone:englishTone(tone(path)),summary:brief(path)})
       suppliers.set(name,item)
     } else if(calls && c) {
       const [,name,topic,format]=c, bits=flags(name)
       if(!/^[01]{4}$/.test(bits)) throw Error('Invalid call rubric.')
-      clips.set(name,{type:'call',name,topic,playable:format==='wav',tone:tone(name),flags:bits,
+      clips.set(name,{type:'call',name,topic,playable:format==='wav',tone:englishTone(tone(name)),flags:bits,
         summary:brief(name),score:25*bits.split('').filter(b=>b==='1').length})
     }
   }
   // Neutral prior of two observations shrinks low-volume scores toward 50.
   for (const s of suppliers.values()) {
-    const sum=s.mentions.reduce((n,m)=>n+(m.tone==='Tích cực'?1:m.tone==='Tiêu cực'?-1:0),0)
+    const sum=s.mentions.reduce((n,m)=>n+(m.tone==='Positive'?1:m.tone==='Negative'?-1:0),0)
     s.score=Math.round(50+50*sum/(s.mentions.length+2))
   }
   const result:Rank[]=calls?[...clips.values()]:[...suppliers.values()]
@@ -147,9 +153,15 @@ export function readRank(line:string):Rank|undefined {
     const r=JSON.parse(line.slice(7))
     if(typeof r?.name!=='string'||!Number.isInteger(r.score)||r.score<0||r.score>100)return
     if(r.type==='call' && /^SR-\d{3}$/.test(r.name) && typeof r.playable==='boolean' &&
-      typeof r.flags==='string' && /^[01]{4}$/.test(r.flags) && [r.summary,r.tone,r.topic].every(v=>typeof v==='string'))return r
+      typeof r.flags==='string' && /^[01]{4}$/.test(r.flags) && [r.summary,r.tone,r.topic].every(v=>typeof v==='string')){
+      r.tone=englishTone(r.tone)
+      return r
+    }
     if(r.type==='supplier' && Array.isArray(r.mentions) && r.mentions.length && r.mentions.every((m:Mention)=>
       typeof m?.path==='string' && /^\/tenders\.html#post-\d{1,3}$/.test(m.path) &&
-      [m.platform,m.summary,m.tone,m.reference].every(v=>typeof v==='string')))return r
+      [m.platform,m.summary,m.tone,m.reference].every(v=>typeof v==='string'))){
+      for(const mention of r.mentions) mention.tone=englishTone(mention.tone)
+      return r
+    }
   }catch {return}
 }

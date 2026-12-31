@@ -51,7 +51,8 @@ it('ranks distinct suppliers using both AI branches and matches the source after
   expect(result.values.unique).toHaveLength(3)
   const output=result.lines.map(readRank)
   expect(output.map(r=>[r?.name,r?.score])).toEqual([['Ocean',67],['Pine',38]])
-  expect(output[1]).toMatchObject({mentions:[{summary:'Failed delivery',tone:'Tiêu cực'}, {summary:'Network pilot'}]})
+  expect(readRank(result.lines[1].replace('Negative','Tiêu cực'))).toEqual(output[1])
+  expect(output[1]).toMatchObject({mentions:[{summary:'Failed delivery',tone:'Negative'}, {summary:'Network pilot'}]})
   expect(rankRows([...result.values.unique,...[...result.values.sentiment].reverse(),...result.values.documentSummary],false)).toEqual(result.lines)
   expect(()=>rankRows([...result.values.unique,...result.values.sentiment],false)).toThrow(/Missing Brief/)
   expect(readRank(result.lines[1].replace('/tenders.html#post-1','https://example.org'))).toBeUndefined()
@@ -101,8 +102,8 @@ it('scores handling independently from sentiment and keeps call identities acros
   expect(checkGraph(calls)).toHaveLength(9)
   const result=evaluate(calls,[],undefined,[],[],clips)
   expect(result.lines.map(readRank)).toMatchObject([
-    {name:'SR-118',score:100,flags:'1111',tone:'Tiêu cực',playable:true},
-    {name:'SR-120',score:0,flags:'0000',tone:'Tích cực',playable:false},
+    {name:'SR-118',score:100,flags:'1111',tone:'Negative',playable:true},
+    {name:'SR-120',score:0,flags:'0000',tone:'Positive',playable:false},
   ])
   expect(evaluate(calls,[],undefined,[],[],[...clips].reverse()).lines).toEqual(result.lines)
   expect(()=>evaluate(calls)).toThrow()
@@ -144,7 +145,8 @@ it('labels deadlines in the active language and preserves only approved source l
   const file = {entry,title:'Tender Radar',vi:false}
   const report = summaryDocument(file,'https://studio.example').html
   expect(report).toContain('href="https://studio.example/tenders.html#notice-1"')
-  expect(report).not.toContain('Tài liệu · Case =')
+  expect(report).not.toContain('Document · Case =')
+  expect(resultLine(lines[0].replace('Document ·', 'Tài liệu ·'), 'report', false)).toBe(resultLine(lines[0], 'report', false))
   expect(summaryDocument({...file,vi:true},'https://studio.example').html).toContain('5 tin mời thầu')
   const unsafe = {...entry,lines:[lines[0].replace('studio.example.invalid','elsewhere.example')]}
   expect(summaryDocument({...file,entry:unsafe},'https://studio.example').html).not.toContain('<a href')

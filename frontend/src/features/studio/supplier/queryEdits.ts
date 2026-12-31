@@ -115,8 +115,9 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
     }
     const language = part.match(/\b(english|vietnamese|tieng anh|tieng viet)\b/)
     if (language && /\b(email|mail|thu|draft\w*|language|ngon ngu|gmail|nhac)\b/.test(part)) {
-      const en = ['english','tieng anh'].includes(language[0])
-      set('language',{language:en?'en':'vi'},en?t('Soạn thư bằng tiếng Anh.', 'Draft in English.'):t('Soạn thư bằng tiếng Việt.', 'Draft in Vietnamese.'))
+      if (!['english','tieng anh'].includes(language[0]))
+        return clarify('language', 'Reminders are available in English only.')
+      set('language',{language:'en'},'Draft in English.')
     }
     if (/\b(schedule|daily|morning|every day|moi ngay|buoi sang|moi sang|gio chay|doi gio|dat gio|chay luc|lich)\b/.test(part)) {
       const time = part.match(/(-?\d+)(?::(\d+)|h(\d*)|\s*gio)?\s*(am|pm|sang|chieu|toi)?\b/)

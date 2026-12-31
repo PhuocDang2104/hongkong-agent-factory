@@ -64,7 +64,6 @@
   font-size:clamp(40px,3.25vw,50px);font-weight:550;line-height:1.12;letter-spacing:-.058em;
   margin:0 0 28px -.045em;text-wrap:balance
 }
-html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
 .shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px;text-wrap:balance}
 .field-heading{display:block;line-height:22px;margin-bottom:7px;font-size:14px;font-weight:520;color:var(--label)}
 .input-row{
@@ -126,7 +125,6 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   .signin-page::after{mask-image:linear-gradient(#0009,transparent 40%,#0001)}
   .signin-page header{--nav:34px;--ui:13px}
   .signin-page .home-link{font-size:19px}
-  .signin-page header .languages button{font-size:13px;padding-inline:.75em}
   .account-layout{
     display:flex;flex-direction:column;justify-content:center;align-items:center;
     padding:calc(2 * var(--vert) + 34px) 22px max(32px,env(safe-area-inset-bottom))
@@ -136,13 +134,10 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   .account-content{margin:0;width:100%}
   .shared-account-note{text-align:center}
   .account-content h1{font-size:clamp(32px,9.4vw,44px);margin:0 0 24px;text-align:center}
-  html[lang=vi] .account-content h1{font-size:clamp(27px,8.1vw,40px)}
 }
 @media(max-width:530px){
   .signin-page{--vert:18px}
   .signin-page header{--edge:17px}
-  .signin-page header .languages button span{display:none}
-  .signin-page header .languages button::after{content:attr(data-lang);text-transform:uppercase}
 }
 @media(max-width:370px){
   .account-layout{padding-inline:16px}
@@ -152,7 +147,6 @@ html[lang=vi] .account-content h1{font-size:clamp(35px,2.95vw,43px)}
   .provider-option .short{display:block}
 }
 @media(max-width:340px){
-  html[lang=vi] .account-content .provider-option{letter-spacing:-.02em}
   .provider-option .availability{font-size:10px;margin-inline:-2px}
 }
 @media(max-height:768px),(max-width:780px) and (max-height:825px){

@@ -27,12 +27,12 @@ function build(){
   return {desk,state,graph}
 }
 describe('Policy intake and output',()=>{
-  it('keeps a Vietnamese request in discovery until an explicit confirmation',()=>{
-    expect(first.intake).toEqual({kind:'policy',request,lang:'vi'})
-    expect(first.text).toContain('chính sách ACB')
+  it('accepts a Vietnamese request in English and waits for explicit confirmation',()=>{
+    expect(first.intake).toEqual({kind:'policy',request,lang:'en'})
+    expect(first.text).toContain('ACB policies')
     expect(second.intake?.codes).toEqual(['MS-01','NCC-02'])
     expect(third.plan).toBeUndefined()
-    expect(plan).toEqual({codes:['MS-01','NCC-02'],depth:'checklist',lang:'vi'})
+    expect(plan).toEqual({codes:['MS-01','NCC-02'],depth:'checklist',lang:'en'})
     expect(policyTurn('hủy',policies,true,third.intake).intake).toBeUndefined()
   })
   it('can collect all choices in one turn, revise the scope and decline unknown codes',()=>{
@@ -61,7 +61,7 @@ describe('Policy intake and output',()=>{
     expect(desk.version).toBe(1)
     const {receipt}=executeCanvas(desk,state,graph,1000)
     expect(receipt.lines).toHaveLength(2)
-    expect(receipt.lines[0]).toContain('☐ Kiểm tra phiên bản.')
+    expect(receipt.lines[0]).toContain('☐ Check the version.')
     expect(execute([desk],{},desk.id,1100,false)[desk.id].history[0].lines).toEqual(receipt.lines)
     const paused=executeCanvas(desk,state,requireApproval(graph,'unique'),1200)
     expect(readable(paused.receipt)).toBe(false)
@@ -70,10 +70,11 @@ describe('Policy intake and output',()=>{
   it('exports only the completed receipt, escaped data and fixed document links',()=>{
     const {desk,state,graph}=build()
     const {receipt}=executeCanvas(desk,state,graph,1000)
-    const doc=summaryDocument({entry:receipt,title:'<script>agent</script>',plan,vi:true},'https://studio.example')
+    const doc=summaryDocument({entry:receipt,title:'<script>agent</script>',plan,vi:false},'https://studio.example')
     expect(doc.filename).toMatch(/\.html$/)
     expect(doc.html).toContain('https://studio.example/api/v1/acb/documents/MS-01.pdf')
-    expect(doc.html).toContain('NCC-02.docx')
+    expect(doc.html).toContain('NCC-02.pdf')
+    expect(doc.html).not.toContain('.docx')
     expect(doc.html).not.toContain('HT-05')
     expect(doc.html).not.toContain('<script>')
     const text=summaryDocument({entry:{...receipt,lines:['<img src=x>']},title:'Brief',vi:false},'https://studio.example')

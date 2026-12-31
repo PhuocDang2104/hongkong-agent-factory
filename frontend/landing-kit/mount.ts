@@ -8,10 +8,7 @@ export async function mountLanding(markup: string, setupLogin?: () => void) {
   const login = !!setupLogin
   const page = new DOMParser().parseFromString(markup, 'text/html')
   if (!login && recorderWorkspaceEnabled) page.body.dataset.paEntry = 'true'
-  if (!login && employeeSession()) {
-    page.body.dataset.entry = factoryEntry(false)
-    page.body.dataset.entryVi = factoryEntry(true)
-  }
+  if (!login && employeeSession()) page.body.dataset.entry = factoryEntry()
   document.title = page.title
   document.documentElement.lang = page.documentElement.lang
   document.head.querySelectorAll('meta[name="theme-color"],meta[name="description"],link[rel="icon"]')
@@ -52,20 +49,18 @@ export async function mountLanding(markup: string, setupLogin?: () => void) {
       document.head.append(script)
     })))
   } catch {
-    // Preserve the selected language when retrying sign-in.
     document.body.className = ''
     const factory = document.createElement('a')
-    const vi = new URLSearchParams(location.search).get('lang') === 'vi'
     if (login) {
       factory.href = location.href
-      factory.textContent = vi ? 'Thử lại' : 'Retry'
+      factory.textContent = 'Retry'
     } else if (recorderWorkspaceEnabled) {
-      factory.href = '/?view=pa&lang=' + (vi ? 'vi' : 'en')
-      factory.textContent = vi ? 'Trải nghiệm ngay' : 'Try now'
+      factory.href = '/?view=pa&lang=en'
+      factory.textContent = 'Try now'
     } else {
-      factory.href = vi ? '/login?lang=vi' : '/login'
-      factory.textContent = vi ? 'Mở Factory' : 'Open Factory'
+      factory.href = '/login'
+      factory.textContent = 'Open Factory'
     }
-    document.body.replaceChildren(vi ? 'Không thể tải trang ATOMS. ' : 'This ATOMS page could not load. ', factory)
+    document.body.replaceChildren('This ATOMS page could not load. ', factory)
   }
 }

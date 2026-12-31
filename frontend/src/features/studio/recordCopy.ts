@@ -72,14 +72,14 @@ const resultLabels = [
 
 // Format the two preview schemas only at read time. Keep the original receipt and source text intact.
 export function procurementItem(line: string, vi: boolean) {
-  const bid = /^Tài liệu · Case = ([A-Z]{2,5}-\d{3}) \| Due this week \| (\d)d \| ([^|]+) \| ([^|]+) \| (\/tenders\.html#notice-\d{1,3})$/.exec(localTenderSource(line))
+  const bid = /^(?:Document|Tài liệu) · Case = ([A-Z]{2,5}-\d{3}) \| Due this week \| (\d)d \| ([^|]+) \| ([^|]+) \| (\/tenders\.html#notice-\d{1,3})$/.exec(localTenderSource(line))
   if (bid) {
     const [, id, days, topic, detail, source] = bid
     const due = days === '0' ? (vi ? 'Hết hạn hôm nay' : 'Due today') :
       vi ? `Còn ${days} ngày` : `Due in ${days} day${days === '1' ? '' : 's'}`
     return {title: [id, topic, due].join(' · '), detail, source}
   }
-  const call = /^Hội thoại · Tiêu cực · (SR-\d+) \| ([^|]+) \| ([^|]+) \| (.+)$/.exec(line)
+  const call = /^(?:Conversation · Negative|Hội thoại · Tiêu cực) · (SR-\d+) \| ([^|]+) \| ([^|]+) \| (.+)$/.exec(line)
   if (call) return {title: call[1] + ' · ' + call[2], detail: call[3] + ' · ' + call[4], source: ''}
 }
 

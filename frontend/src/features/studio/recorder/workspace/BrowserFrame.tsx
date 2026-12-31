@@ -17,7 +17,7 @@ type FrameProps<Tab extends string>={
 // Both walkthroughs use this browser. The selected scenario supplies only its applications and state.
 export function BrowserFrame<Tab extends string>({apps,current,target,icons,title,name,url,invalidAddress,
   go,pause,ask,restart,pane,panes,detach,returnLink,watching,complete,busy,planning,nav,children,overlay,epoch=0}:FrameProps<Tab>){
-  const {t,vi,setLanguage}=useLanguage()
+  const {t}=useLanguage()
   const [closed,hide]=useState<Tab[]>([])
   const [history,record]=useState<{tabs:Tab[];i:number}>({tabs:[current],i:0})
   const [reload,refresh]=useState(0)
@@ -84,7 +84,6 @@ export function BrowserFrame<Tab extends string>({apps,current,target,icons,titl
         {!watching&&<button className="wk-ask" aria-label={t('Mở trợ lý','Open assistant')}
           title={t('Hỏi về công việc đang làm','Ask about this work')} disabled={busy||planning}
           onClick={()=>ask()}><Pip motion="idle"/></button>}
-        <button className="wk-lang" onClick={()=>setLanguage(vi?'en':'vi')}>{vi?'EN':'VI'}</button>
         {document.fullscreenEnabled&&<button title={t('Toàn màn hình','Full screen')} onClick={()=>{
           void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>undefined)
         }}>{full?<Minimize/>:<Maximize/>}</button>}

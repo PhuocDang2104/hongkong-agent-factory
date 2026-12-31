@@ -9,16 +9,16 @@ function createFinale(section,motion){
  const footer=document.querySelector('.horizon-footer');
  const steps=[
    {
-     title:['Bob the Agent','Bob the Agent'],sub:['Your morning brief is ready.','Bản tin sáng đã sẵn sàng.'],
-     rows:[['gmail','Inbox sorted','Đã lọc email'],['calendar','Calendar checked','Đã xem lịch'],['docs','Brief drafted','Đã soạn bản tin']]
+     title:'Bob the Agent',sub:'Your morning brief is ready.',
+     rows:[['gmail','Inbox sorted'],['calendar','Calendar checked'],['docs','Brief drafted']]
    },
    {
-     title:['Daily workflow','Workflow hằng ngày'],sub:['Scheduled for every morning.','Chạy tự động mỗi sáng.'],
-     rows:[['calendar','Start workflow','Bắt đầu','08:00'],['drive','Review new files','Xem tài liệu mới','08:01'],['sheets','Update tracker','Cập nhật tiến độ','08:02']]
+     title:'Daily workflow',sub:'Scheduled for every morning.',
+     rows:[['calendar','Start workflow','08:00'],['drive','Review new files','08:01'],['sheets','Update tracker','08:02']]
    },
    {
-     title:['Ready for review','Chờ bạn duyệt'],sub:['You decide what gets sent.','Bạn quyết định nội dung gửi đi.'],
-     rows:[['docs','Meeting notes','Ghi chú cuộc họp'],['sheets','Weekly report','Báo cáo tuần'],['gmail','Follow-up email','Email nhắc việc']]
+     title:'Ready for review',sub:'You decide what gets sent.',
+     rows:[['docs','Meeting notes'],['sheets','Weekly report'],['gmail','Follow-up email']]
    }
  ];
  const panes=steps.map((item,i)=>{
@@ -26,10 +26,14 @@ function createFinale(section,motion){
    pane.className='desk-pane';pane.type='button';
    pane.innerHTML='<span class="desk-chrome" aria-hidden="true"><i></i><img src="/landing/assets/mark.svg" alt="">ATOMS</span>'+
     '<span class="desk-cover"><span class="desk-art" aria-hidden="true"></span><strong></strong><small></small></span>'+
-    '<span class="desk-items">'+item.rows.map(([symbol,,,time])=>
+    '<span class="desk-items">'+item.rows.map(([symbol,,time])=>
       '<span class="desk-row"><svg viewBox="0 0 32 32" aria-hidden="true">'+icons[symbol]+'</svg><span></span>'+
       (time?'<small>'+time+'</small>':'<i class="desk-check"><svg aria-hidden="true"><use href="#check"/></svg></i>')+'</span>'
     ).join('')+'</span><span class="desk-pages" aria-hidden="true">'+steps.map((_,j)=>'<i class="'+(i===j?'here':'')+'"></i>').join('')+'</span>';
+   pane.querySelector('strong').textContent=item.title;
+   pane.querySelector('.desk-cover small').textContent=item.sub;
+   pane.querySelectorAll('.desk-row > span').forEach((label,j)=>label.textContent=item.rows[j][1]);
+   pane.ariaLabel=item.title+'. '+item.sub+' Next preview';
    const art=pane.querySelector('.desk-art');
    if(!i)art.append(dock.cloneNode(true));
    else if(i===1)art.innerHTML='<svg viewBox="0 0 32 32">'+icons.calendar+'</svg>';
@@ -40,32 +44,16 @@ function createFinale(section,motion){
 
  // Time each glide from the start of the last one, independently of frame rate.
  const cycleMs=4500;
- let current=0,chapter=0,moving=false,nextPreview=0,lang=0,paused=false;
+ let current=0,chapter=0,moving=false,nextPreview=0,paused=false;
  const reelObserver=new IntersectionObserver(([entry])=>{
    nextPreview=entry.intersectionRatio>=.35?performance.now()+cycleMs:0;
  },{threshold:.35});
  reelObserver.observe(reel);
  let inView=false,compact=false,started=-1,ready=false,last=-1,approach=1;
  let relayout=true,oldFrame=-1,oldOffset=-1,oldPose=-1,top=0,bottom=0,height=0,lastY=-1;
- const txt=(en,vi)=>lang?vi:en;
  function syncPause(){
    pause.setAttribute('aria-pressed',String(paused));
-   pause.ariaLabel=paused?txt('Resume previews','Phát tiếp'):txt('Pause previews','Tạm dừng');
- }
- function language(vietnamese){
-   lang=Number(vietnamese);
-   lines[0].textContent=txt('Let ATOMS handle','Để ATOMS lo');
-   lines[1].textContent=txt('the routine.','những việc lặp lại.');
-   lines[2].querySelector('span').textContent=txt('Build your first agent','Tạo AI agent đầu tiên');
-   reel.ariaLabel=txt('ATOMS preview','Xem thử ATOMS');
-   panes.forEach((pane,i)=>{
-     const step=steps[i];
-     pane.querySelector('strong').textContent=step.title[lang];
-     pane.querySelector('.desk-cover small').textContent=step.sub[lang];
-     pane.querySelectorAll('.desk-row > span').forEach((label,j)=>label.textContent=step.rows[j][lang+1]);
-     pane.ariaLabel=step.title[lang]+'. '+step.sub[lang]+' '+txt('Next preview','Xem tiếp');
-   });
-   syncPause();relayout=true;
+   pause.ariaLabel=paused?'Resume previews':'Pause previews';
  }
  function markCurrent(){
    panes.forEach((pane,i)=>{
@@ -271,5 +259,5 @@ function createFinale(section,motion){
    if(nextPreview&&now>=nextPreview&&!still&&!paused&&!document.hidden&&!panes[current].matches(':focus-visible'))advance(false);
    return seen>.999;
  }
- return {paint,language,layout,open};
+ return {paint,layout,open};
 }

@@ -48,8 +48,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.pa-top .pa-language { margin-left: auto; font-size: 12px; padding: 0 8px; gap: 6px }
-.pa-top .pa-language svg { width: 16px; height: 16px }
+.personal-assistant .pa-top > button:last-child { margin-left: auto }
 .pa-tools { padding: 0 var(--pa-pad) 16px; border-bottom: 1px solid var(--edge) }
 .pa-tools .pa-new { color: var(--primary); background: var(--surface2); padding: 0 12px; gap: 5px }
 .pa-tools .pa-new:hover { background: var(--hover) }
@@ -179,7 +178,6 @@
 }
 @media (max-width: 370px) {
   .pa-top { gap: 5px }
-  .pa-top .pa-language svg { display: none }
   .pa-tools .pa-new { padding: 0 }
   .pa-new span { display: none }
   .pa-start button { gap: 9px; font-size: 13px }

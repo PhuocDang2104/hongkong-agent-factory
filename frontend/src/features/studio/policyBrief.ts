@@ -30,13 +30,6 @@ export const policyRequest = (text:string) => {
   const key=clean(text)
   return policyWord.test(key) && (summaryWord.test(key)||/\b(agent|tao|create|build)\b/.test(key))
 }
-export function promptLanguage(text:string,vi:boolean):PolicyPlan['lang'] {
-  const key=clean(text)
-  if (/\b(tieng anh|in english)\b/.test(key)) return 'en'
-  if (/\b(tieng viet|vietnamese)\b/.test(key)) return 'vi'
-  if (/\b(tao|toi|chinh sach|tom tat|tong hop|giup|quy dinh)\b/.test(key)) return 'vi'
-  return /\b(create|make|build|policies|policy)\b/.test(key) ? 'en' : vi?'vi':'en'
-}
 export const policyTitle = (lang:PolicyPlan['lang']) => lang==='vi'?'Tổng hợp chính sách ACB':'ACB policy brief'
 export function policySpec(plan:PolicyPlan):Definition {
   return {...template('ACB'),title:policyTitle(plan.lang),search:false,csv:false,
@@ -54,8 +47,7 @@ const affirm=/^(?:ok(?:ay)?|yes|confirm(?: build)?|build(?: it)?|create(?: it)?|
 export const cancelIntake=(q:string)=>/^(?:huy(?: bo)?|thoi|dung lai|bo qua|cancel|stop|never mind|start over)[.! ]*$/.test(clean(q.trim()))
 export function policyTurn(input:string,policies:Policies,vi:boolean,previous?:Intake):Turn {
   const q=clean(input.trim())
-  const lang=previous && !/\b(tieng anh|tieng viet|in english|vietnamese)\b/.test(q)
-    ?previous.lang:promptLanguage(input,vi)
+  const lang=vi?'vi':'en'
   const t=(vn:string,en:string)=>lang==='vi'?vn:en
   if(cancelIntake(input))return {text:t('Đã hủy yêu cầu. Chưa tạo agent.','Request cancelled. No agent was created.')}
   if(!policies.length)return {text:t('Tài khoản hiện tại chưa có nguồn chính sách ACB. Hãy đăng nhập vào workspace được cấp quyền.','No ACB policy library is available. Sign in to an authorised workspace.')}
@@ -111,7 +103,7 @@ export function policyTurn(input:string,policies:Policies,vi:boolean,previous?:I
     '\n\n'+t('File HTML sẽ có mã, phiên bản và liên kết tài liệu gốc.','The HTML file will include policy IDs, versions and links to source documents.'))
   return retry(t('**Kế hoạch tạo agent**','**Agent plan**')+'\n\n- ACB · '+intake.codes.length+t(' chính sách · ',' policies · ')+scope+
     '\n- '+t('Đọc theo quyền → loại trùng → tổng hợp','Read authorised policies → deduplicate → summarise')+
-    '\n- '+modes[intake.depth][lang]+' · HTML · '+t('Tiếng Việt','English')+' · PDF / DOCX\n- '+t('Chạy thủ công, không gửi ra ngoài.','Manual runs, no external delivery.')+
+    '\n- '+modes[intake.depth][lang]+' · HTML · '+t('Tiếng Việt','English')+' · PDF\n- '+t('Chạy thủ công, không gửi ra ngoài.','Manual runs, no external delivery.')+
     '\n\n'+t('Xác nhận để tạo hoặc nhập thay đổi.','Confirm to build or type a change.'))
 }
 

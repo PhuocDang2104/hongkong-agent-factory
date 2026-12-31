@@ -2,7 +2,6 @@ import type { ReactElement } from 'react'
 import { mountLanding } from '../landing-kit/mount'
 import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
-import { initialLanguage } from './features/studio/language'
 import { employeeSession, restoreSession } from './features/studio/employee'
 import { preloadEnvironment } from './plugins/office3d/atomix/AgentSource'
 import '@fontsource-variable/inter'
@@ -10,7 +9,14 @@ import '@fontsource/dm-mono/400.css'
 import './features/studio/workspace-theme.css'
 
 restoreSession()
-const params = new URLSearchParams(location.search)
+// Old bookmarks and saved sessions can still request Vietnamese.
+const url = new URL(location.href)
+const params = url.searchParams
+if (params.has('lang') && params.get('lang') !== 'en') {
+  params.set('lang', 'en')
+  history.replaceState(history.state, '', url)
+}
+try { sessionStorage.removeItem('atoms.language') } catch { /* Storage can be disabled. */ }
 // Explicit sample links still go straight to suggestions.
 if (recorderEnabled && !recorderWorkspaceEnabled && params.get('view') === 'mirror' && params.get('sample') === '1') {
   params.set('view', 'pa')
@@ -56,14 +62,13 @@ if (sampleSheetEnabled && location.pathname === '/supplier-status-test') {
   const agents3d = view === 'agents' && params.get('mode') !== '2d'
   const arrival = agents3d && params.get('intro') === '1'
   if (view === 'building' || arrival)
-    showFactoryLoader(initialLanguage(), 0)
+    showFactoryLoader(0)
   void render(import('./features/studio/Office').then(({ Office }) => <Office />)).catch(() => {
     dismissFactoryLoader()
-    const vi = initialLanguage() === 'vi'
     const message = document.createElement('p')
-    message.textContent = vi ? 'Không tải được Factory.' : 'Could not load Factory.'
+    message.textContent = 'Could not load Factory.'
     const retry = document.createElement('button')
-    retry.textContent = vi ? 'Thử lại' : 'Retry'
+    retry.textContent = 'Retry'
     retry.onclick = () => location.reload()
     const main = document.createElement('main')
     main.append(message, retry)

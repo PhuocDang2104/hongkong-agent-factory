@@ -27,7 +27,7 @@ export const supplierCases = [
   {id:'SQ24',group:'Filters',prompt:'Sort the sheet by supplier name',kind:'edit',topic:'sort',patch:{sort:'supplier'},en:'supplier name',vi:'tên nhà cung cấp'},
   {id:'SQ25',group:'Filters',prompt:'Ưu tiên hồ sơ chờ lâu nhất và giới hạn 10 dòng',kind:'edit',topic:'multiple',patch:{sort:'age',limit:10},en:'longest wait',vi:'lâu nhất'},
   {id:'SQ26',group:'Draft edits',prompt:'Prepare reminders after 14 days',kind:'edit',topic:'reminder',patch:{reminderDays:14},en:'day 14',vi:'thứ 14'},
-  {id:'SQ27',group:'Draft edits',prompt:'Đổi ngôn ngữ thư nhắc sang tiếng Việt',kind:'edit',topic:'language',patch:{language:'vi'},en:'Vietnamese',vi:'tiếng Việt'},
+  {id:'SQ27',group:'Draft edits',prompt:'Đổi ngôn ngữ thư nhắc sang tiếng Việt',kind:'clarify',topic:'language',en:'English only',vi:'English only'},
   {id:'SQ28',group:'Draft edits',prompt:'Set daily schedule to 7 AM',kind:'edit',topic:'time',patch:{hour:7},en:'07:00 ICT',vi:'07:00 ICT'},
   {id:'SQ29',group:'Draft edits',prompt:'Chuyển lịch sang 2 giờ chiều',kind:'edit',topic:'time',patch:{hour:14},en:'14:00 ICT',vi:'14:00 ICT'},
   {id:'SQ30',group:'Draft edits',prompt:'Remove the Mail inbox node',kind:'edit',topic:'node',patch:{mail:false},en:'Disabled',vi:'Đã tắt'},

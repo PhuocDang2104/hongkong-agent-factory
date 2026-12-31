@@ -123,7 +123,6 @@
   text-shadow:0 .08em .4em #0a213626;
 }
 .vista-copy h2 span{display:block;white-space:nowrap}
-html[lang=vi] .vista-copy h2 {font-family:var(--tour-font);font-size:min(3.58vw,6.8vh);line-height:1.15}
 .vista-copy .try{
   color:white;border:1px solid #e4f7ff38;background:linear-gradient(112deg,#27353d6b,#667b8244);
   box-shadow:inset 0 1px #fff1,0 4px 18px #08182615;backdrop-filter:blur(20px) saturate(1.3);
@@ -208,13 +207,11 @@ body.in-credits header{translate:0 calc(-110% - var(--vert));opacity:0;visibilit
 .vista-pause[aria-pressed=false] path+path,.vista-pause[aria-pressed=true] path:first-child{display:none}
 .vista-pause:focus-visible,.desk-pane:focus-visible{outline-offset:1px}
 body.in-vista header::before{opacity:0}
-body.in-vista header .glass,body.in-vista header .languages{
+body.in-vista header .glass{
   background:#182a3d85;color:#fff;border:1px solid #ffffff45;backdrop-filter:blur(18px);
 }
 body.in-vista .brand-mark{filter:none}
 body.in-vista .brand-hk{filter:brightness(0) invert(1)}
-body.in-vista header .languages button[aria-pressed=false]{color:#fff}
-body.in-vista header .languages button[aria-pressed=true]{color:#11192b}
 body.in-vista header .try{color:#08111a;background:#fffffff5}
 body.in-vista header .try:hover{background:#dbe9ff}
 body.in-vista header .glass:hover{background:#10203085}
@@ -239,7 +236,6 @@ body.in-bank header::before{transition:opacity .35s}
   .vista-copy{left:0;top:11.2%;width:100%;transform:none;text-align:center;opacity:clamp(0,1.8 - var(--descent)*15,1)}
   body.in-credits .vista-copy{visibility:hidden}
   .vista-copy h2{font-size:min(8.75vw,5.44vh);letter-spacing:-.05em}
-  html[lang=vi] .vista-copy h2{font-size:min(8.2vw,5.1vh)}
   .vista-copy .try{margin-top:1em;height:3.25em;padding:0 1.24em;font-size:clamp(13px,1.7vh,17px)}
   .vista-hill{left:50%;top:calc(88.4% - min(29vh,59vw) * .81);height:min(29vh,59vw)}
   .vista-meadow{width:164%}

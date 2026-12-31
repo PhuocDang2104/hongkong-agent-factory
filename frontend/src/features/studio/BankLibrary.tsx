@@ -21,20 +21,17 @@ const icons = {
 }
 
 function PolicyDetail({ policy }: { policy: Policy }) {
-  const { t, vi } = useLanguage()
-  const rules = (vi ? policy.rule : policy.english).trim().split(/(?<=[.!?])\s+/)
+  const rules = policy.english.trim().split(/(?<=[.!?])\s+/)
   return <>
     <ul className="bank-rules">
       {rules.map((rule, index) => <li key={index}>{rule}</li>)}
     </ul>
     <div className="bank-documents">
       <span>{policy.owner} · v{policy.version}</span>
-      {['pdf','docx'].map(ext =>
-        <a key={ext} href={'/api/v1/acb/documents/' + policy.code + '.' + ext} download
-          aria-label={t('Tải xuống', 'Download') + ' ' + policy.code + ' ' + ext + (ext === 'pdf' ? ' English' : ' Tiếng Việt')}
-          title={t('Tải xuống', 'Download') + ' ' + policy.code + '.' + ext}>
-          <Download aria-hidden="true"/>{ext === 'pdf' ? 'English PDF' : 'Tiếng Việt DOCX'}
-        </a>)}
+      <a href={'/api/v1/acb/documents/' + policy.code + '.pdf'} download
+        aria-label={'Download ' + policy.code + ' pdf English'} title={'Download ' + policy.code + '.pdf'}>
+        <Download aria-hidden="true"/>English PDF
+      </a>
     </div>
   </>
 }

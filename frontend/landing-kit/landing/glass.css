@@ -151,13 +151,10 @@
 .bank .label{display:inline-block;font-size:1.2em;color:#666;background:#f6f6f6;padding:.5em 1em;border-radius:999px}
 .bank h2{font-size:min(7.1vw,15svh);line-height:.986;letter-spacing:-.062em;margin:.32em auto .48em;text-wrap:balance}
 .summary{color:#696b73;font-size:clamp(18px,min(1.66vw,3.2svh),42px);line-height:1.31;max-width:40em;text-wrap:balance;margin:auto}
-.bank-tools,.bank-tools span,.languages,footer,footer span{display:flex;align-items:center}
+.bank-tools,.bank-tools span,footer,footer span{display:flex;align-items:center}
 .bank-tools{justify-content:space-between;color:#575965;margin:min(10svh,7vw) 0 1.5em}
 .bank-tools span{gap:.86em}
 .bank-tools i{width:5px;height:5px;background:#245af7;border-radius:50%}
-.languages{background:#f4f5f7;border-radius:99px;padding:.24em}
-.languages button{padding:.6em 1em;border-radius:99px;font-family:var(--tour-font,Arial,sans-serif)}
-.languages button[aria-pressed=true]{background:white;box-shadow:0 2px 7px #07112714;color:#111}
 .pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;text-align:left;perspective:1200px}
 .pillars article{position:relative;border-radius:2.4vw;background:linear-gradient(153deg,#fafbfe,#f1f3f7 90%);padding:2.1vw 1.9vw 2.8vw;transform-style:preserve-3d}
 .count{color:#838997;font-variant-numeric:tabular-nums}

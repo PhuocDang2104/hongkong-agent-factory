@@ -56,16 +56,15 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
   const [active,pick]=useState(0)
   const selected=rows[active]
   const calls=selected.type==='call'
-  const sentiment=(v:string)=>vi?v:v==='Tiêu cực'?'Negative':v==='Tích cực'?'Positive':'Neutral'
   function toneBadge(row:Rank) {
     const values = row.type==='call' ? [row.tone] : row.mentions.map(m=>m.tone)
-    const positive=values.includes('Tích cực'), negative=values.includes('Tiêu cực')
+    const positive=values.includes('Positive'), negative=values.includes('Negative')
     const tone = positive && negative ? 'mixed' : positive ? 'positive' : negative ? 'negative' : 'neutral'
-    const label = tone==='mixed' ? t('Trái chiều','Mixed') : sentiment(positive?'Tích cực':negative?'Tiêu cực':'Trung lập')
+    const label = tone==='mixed' ? t('Trái chiều','Mixed') : positive?'Positive':negative?'Negative':'Neutral'
     return <span className={'rank-tone '+tone}>{label}</span>
   }
   const misses=checks.map((check,i)=>({check,count:rows.filter(r=>r.type==='call'&&r.flags[i]==='0').length})).sort((a,b)=>b.count-a.count)[0]
-  const negative=rows.filter(r=>r.type==='supplier' && r.mentions.some(m=>m.tone==='Tiêu cực')).length
+  const negative=rows.filter(r=>r.type==='supplier' && r.mentions.some(m=>m.tone==='Negative')).length
   const label=calls?t('Cuộc gọi','Call'):t('Nhà cung cấp','Supplier')
   return <CanvasWindow title={title} close={close} actions={<button onClick={()=>download(rows,vi)}><Download/> CSV</button>}>
     <div className="rank-meta">
@@ -102,10 +101,10 @@ export function RankSheet({title,rows,close,at,provenance}:{title:string;rows:Ra
             <p>“{coachingExample(selected.flags,vi)}”</p></div>}
           {selected.score===100&&<p>{t('Hãy tiếp tục xác nhận thời gian và bước xử lý với người gọi.','Keep confirming your next action and deadline with the caller.')}</p>}
         </>:<>
-          {selected.mentions.some(m=>m.tone==='Tiêu cực')&&<p className="rank-verify">{t('Kiểm tra phản ánh với hồ sơ gốc.','Verify the reported issue against the supplier file.')}</p>}
+          {selected.mentions.some(m=>m.tone==='Negative')&&<p className="rank-verify">{t('Kiểm tra phản ánh với hồ sơ gốc.','Verify the reported issue against the supplier file.')}</p>}
           {selected.mentions.map(m=><article key={m.path}>
             <a href={m.path} target="_blank" rel="noopener noreferrer">{m.platform} · {m.reference} <ArrowUpRight/></a>
-            <p>{m.summary}</p><small>{sentiment(m.tone)}</small>
+            <p>{m.summary}</p><small>{m.tone}</small>
           </article>)}
         </>}
       </section>

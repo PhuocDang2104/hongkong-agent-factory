@@ -22,11 +22,11 @@ describe('ATOMS · AI tools', () => {
     expect(skillGroups([], false, 'social intelligence').at(-1)?.items).toEqual(['vnSocial', 'sentiment'])
     const fields = evaluate(sample('ocr', 'informationExtraction', 'documentSummary'), ['unrelated']).lines
     expect(fields).toHaveLength(1)
-    expect(fields[0]).toContain('Hóa đơn = INV-72')
+    expect(fields[0]).toContain('Invoice = INV-72')
     expect(fields[0]).not.toContain('unrelated')
     expect(evaluate(sample('stt', 'conversationSummary', 'tts')).lines[0]).toContain('Voice script')
     const sentiment = evaluate(sample('vnSocial', 'sentiment')).lines
-    expect(sentiment.map(x => x.split(' · ')[0])).toEqual(['Tích cực', 'Tiêu cực', 'Trung lập'])
+    expect(sentiment.map(x => x.split(' · ')[0])).toEqual(['Positive', 'Negative', 'Neutral'])
     expect(routeRequest('without an LLM', aiKeys).skills).toEqual(['smartbotIn', 'smartbotReply', 'smartbotNotify'])
   })
 
@@ -36,7 +36,7 @@ describe('ATOMS · AI tools', () => {
     for (const channel of channels) {
       const graph = sample('smartbotIn', 'smartbotReply')
       graph.nodes.find(n => n.data.skill === 'smartbotReply')!.data.channel = channel
-      expect(evaluate(graph).lines[0]).toContain('[' + channel + ' · Reply · Draft] ATOMS đã nhận yêu cầu')
+      expect(evaluate(graph).lines[0]).toContain('[' + channel + ' · Reply · Draft] ATOMS received your request')
       expect(evaluate(graph).lines[0]).not.toContain('TF-1041')
       expect(previewAi('smartbotNotify', ['test'], '', channel)[0]).toContain(channel + ' · Notify · Draft')
     }
@@ -45,7 +45,7 @@ describe('ATOMS · AI tools', () => {
     expect(() => evaluate(bad)).toThrow(/Invalid skill/)
     const messages = evaluate(sample('smartbotIn', 'smartbotReply', 'smartbotNotify')).lines
     expect(messages).toHaveLength(2)
-    expect(messages[1]).toContain('Thông báo nội bộ · [Zalo · Inbound]')
+    expect(messages[1]).toContain('Internal notification · [Zalo · Inbound]')
     expect(messages[1]).not.toContain('Reply')
     expect(() => previewAi('smartbotReply', ['hi'], '{{text}}{{text}}')).toThrow(/placeholder/)
     expect(fetch).not.toHaveBeenCalled()
@@ -61,7 +61,7 @@ describe('ATOMS · AI tools', () => {
     reply.data.channel = 'Telegram'
     reply.data.text = '{{text}}'
     const lines = evaluate(graph).lines
-    expect(lines).toEqual(['[Telegram · Reply · Draft] [TF-1041 · INV-72] Hồ sơ đang chờ bổ sung chứng từ vận tải.'])
+    expect(lines).toEqual(['[Telegram · Reply · Draft] [TF-1041 · INV-72] The case is awaiting the transport document.'])
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -76,7 +76,7 @@ describe('ATOMS · AI tools', () => {
     const inbound = graph.nodes.find(n => n.data.skill === 'smartbotIn')!
     inbound.data.text = 'Kiểm tra báo giá?\nShow DC-04 <script>\nWhat is a GRN?'
     expect(evaluate(graph, [], policies).lines).toEqual([
-      '[MS-01 · v2] Kiểm tra báo giá.', '[DC-04 · v1] Match the invoice.', '[DC-04 · v1] Match the invoice.',
+      '[MS-01 · v2] Check quotations.', '[DC-04 · v1] Match the invoice.', '[DC-04 · v1] Match the invoice.',
     ])
     expect(evaluate(graph, [], policies.slice(0, 1)).lines.slice(1)).toEqual([
       'Insufficient evidence. Specify one document ID.', 'Insufficient evidence. Specify one document ID.',

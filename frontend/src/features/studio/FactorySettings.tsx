@@ -8,7 +8,7 @@ import { endDemo, signedIn } from './DemoAccount'
 import { privateWorkspace } from './deployment'
 import { SharedSettings } from './AccountSync'
 import { employeeSession, googleName, staff } from './employee'
-import { localizedPath, useLanguage } from './language'
+import { useLanguage } from './language'
 import './factory-settings.css'
 
 type Props = {
@@ -47,7 +47,7 @@ function ModelProfiles() {
 }
 
 export function FactorySettings({ evening, night, motion, animate, quality, setQuality, startTour }: Props) {
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   const loggedIn = signedIn()
   const member = staff[employeeSession() ?? 'procurement']
   const google = googleName()
@@ -105,7 +105,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                     ? t('Google · Dùng chung workspace demo của ', 'Google · Shared demo workspace of ') + member.name : loggedIn
                     ? t(member.vi, member.en) + ' · Private VPC' : t('Bản demo công khai', 'Public demo')}</small>
                 </div>
-                <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign(localizedPath('/login', language))}>
+                <button className="settings-account" onClick={loggedIn ? endDemo : () => location.assign('/login')}>
                   {loggedIn ? t('Đăng xuất', 'Sign out') : t('Đăng nhập', 'Log in')}
                 </button>
               </div>
@@ -117,7 +117,7 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
                   {t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
                   <small>{t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
                 </div>
-                <button className="settings-account" onClick={() => location.assign(localizedPath('/?view=mirror-setup&from=settings', language))}>
+                <button className="settings-account" onClick={() => location.assign('/?view=mirror-setup&from=settings')}>
                   {t('Mở', 'Open')}
                 </button>
               </div>}

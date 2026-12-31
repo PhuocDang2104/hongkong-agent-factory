@@ -32,9 +32,6 @@
   .studio:not(.still) :is(button:enabled, summary):active:not(.world *, [draggable=true], [aria-disabled=true]) {
     animation: factory-press .085s ease-out forwards;
   }
-  .studio:not(.still) .languages .thumb {
-    transition: transform .32s cubic-bezier(.22,.8,.17,1);
-  }
   .studio:not(.still) :is(.work-scroll, .empty-tool, .finder section, .agent-views [role=menu]) {
     animation: factory-appear .2s ease-out;
   }
