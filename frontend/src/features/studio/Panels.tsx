@@ -354,7 +354,7 @@ export function Sidebar({
   openSkills: () => void
 }) {
   const { vi, t } = useLanguage()
-  const settingsLabel = schedule ? t('Lịch chạy', 'Daily schedule') : t('Cài đặt agent', 'Agent settings')
+  const settingsLabel = schedule ? t('Lịch chạy', 'Run schedule') : t('Cài đặt agent', 'Agent settings')
   const labels = { Agents: 'Agent', Workers: 'Nhân sự', Activity: 'Hoạt động', Query: 'Query' }
   const { work, inspect, show, locate } = actions
   const server = useServer()

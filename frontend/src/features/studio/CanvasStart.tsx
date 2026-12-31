@@ -37,8 +37,6 @@ export function CanvasStart({ work, back, openSkills, openQuery }: Props) {
         openQuery,
       }}
       controls={{
-        nodes: 0,
-        edges: 0,
         zoomOut: scale > 60 ? () => zoom(scale - 10) : undefined,
         zoomIn: scale < 160 ? () => zoom(scale + 10) : undefined,
         fit: () => zoom(100),

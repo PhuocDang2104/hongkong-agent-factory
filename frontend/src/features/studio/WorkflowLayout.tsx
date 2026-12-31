@@ -30,8 +30,7 @@ type Controls = {
   zoom?: number
   resetZoom?: () => void
   heading?: string
-  nodes: number
-  edges: number
+  schedule?: ReactNode
   zoomOut?: () => void
   zoomIn?: () => void
   fit: () => void
@@ -79,11 +78,10 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
       <div className="flow-layout">
         <div className="flow-stage" {...stage}>
           {canvas}
-          <div className="flow-hint">
-            <i />
-            {controls.heading && <strong>{controls.heading}</strong>}
-            {controls.nodes} {t('bước ·', controls.nodes === 1 ? 'node ·' : 'nodes ·')} {controls.edges} {t('kết nối', controls.edges === 1 ? 'connection' : 'connections')}
-          </div>
+          {(controls.heading || controls.schedule) && <div className="flow-hint">
+            {controls.heading && <><i /><strong>{controls.heading}</strong></>}
+            {controls.schedule}
+          </div>}
           <div className="flow-zoom">
             <button aria-label={t('Thu nhỏ workflow', 'Zoom out workflow')} disabled={!controls.zoomOut} onClick={controls.zoomOut}>
               <Minus />

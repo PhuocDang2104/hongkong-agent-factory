@@ -17,7 +17,7 @@ const switches = [
 const disable = /\b(remove|disable|delete|drop|turn off|disconnect|bo(?! loc)|tat(?! ca)|xoa|go(?! to)|ngat)\b/
 const enable = /\b(enable|add|restore|turn on|reconnect|bring back|them|bat|khoi phuc|gan lai|noi lai)\b/
 
-export const timeText = (hour: number, minute=0) => String(hour).padStart(2,'0') + ':' + String(minute).padStart(2,'0') + ' ICT'
+export const timeText = (hour: number, minute=0) => String(hour).padStart(2,'0') + ':' + String(minute).padStart(2,'0') + ' HKT'
 
 // Parse edits to the draft only. The caller decides whether to persist one atomic patch.
 // Nothing in this module can approve, send, run, arm a schedule or change access rights.
@@ -122,14 +122,14 @@ export function editSupplier(q: string, config: Config, vi: boolean): SupplierRe
     if (/\b(schedule|daily|morning|every day|moi ngay|buoi sang|moi sang|gio chay|doi gio|dat gio|chay luc|lich)\b/.test(part)) {
       const time = part.match(/(-?\d+)(?::(\d+)|h(\d*)|\s*gio)?\s*(am|pm|sang|chieu|toi)?\b/)
       if (days || limit || (time && /\d/.test(part.replace(time[0],''))))
-        return clarify('time',t('Hãy đặt giờ chạy và điều kiện lọc thành hai yêu cầu riêng.', 'Please set the daily hour and filters separately.'))
+        return clarify('time',t('Hãy đặt giờ chạy và điều kiện lọc thành hai yêu cầu riêng.', 'Please set the run time and filters separately.'))
       if (!time || Number(time[2] || time[3] || 0) !== 0 || /\b(utc|gmt|pst|est|rui|ruoi|phut|minutes?|seconds?)\b|\d\.\d/.test(part))
-        return clarify('time',t('Chọn giờ tròn theo giờ Việt Nam, ví dụ 08:00 ICT.', 'Choose a whole hour in Vietnam, for example 08:00 ICT.'))
+        return clarify('time',t('Chọn giờ tròn theo giờ Hong Kong, ví dụ 08:00 HKT. Chỉnh phút trong lịch trên Canvas.', 'Choose a whole hour in Hong Kong time here. To set minutes, click the schedule on Canvas.'))
       const n = Number(time[1])
       if (time[4] && (n < 1 || n > 12) || n < 0 || n > 23)
-        return clarify('time',t('Giờ chạy hợp lệ từ 00 đến 23 ICT.', 'Choose a daily hour from 00 to 23 ICT.'))
+        return clarify('time',t('Giờ chạy hợp lệ từ 00 đến 23 HKT.', 'Choose an hour from 00 to 23 HKT.'))
       const hour = time[4] ? n % 12 + (['pm','chieu','toi'].includes(time[4]) ? 12 : 0) : n
-      set('time',{hour,...(config.minute ? {minute:0} : {})},t('Giờ đề xuất là ','Proposed daily time is ')+timeText(hour)+'. '+t('Bạn cần tự bật lịch sau khi duyệt.', 'Enable the schedule yourself after approval.'))
+      set('time',{hour,...(config.minute ? {minute:0} : {})},t('Giờ đề xuất là ','Proposed run time is ')+timeText(hour)+'. '+t('Bạn cần tự bật lịch sau khi duyệt.', 'Enable the schedule yourself after approval.'))
     }
     if (!Object.keys(changes).length) {
       if (parts.length > 1 && summaries.length) return clarify('scope',t('Một phần yêu cầu chưa rõ. Vui lòng tách từng thay đổi.', 'Part of this request is unclear. Please separate the changes.'))

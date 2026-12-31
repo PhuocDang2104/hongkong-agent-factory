@@ -2,21 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { LoaderCircle, X } from 'lucide-react'
 import { SupplierToolbar } from './SupplierToolbar'
 import type { WorkflowBack } from '../WorkflowLayout'
-import { account, equal } from '../shared'
+import { account } from '../shared'
 import { useLanguage } from '../language'
-import { supplierId, defaults, type Command, type Config, type NodePositions, type Tracker } from './types'
+import { supplierId, type Command, type Config, type NodePositions } from './types'
 import { retarget } from './flow'
 import { SupplierCanvas } from './SupplierCanvas'
-import { Schedule } from './Schedule'
+import { TrackerSchedule, useTrackerState } from './Schedule'
 import { TaskReview } from './TaskReview'
 import { Sheet, Gmail } from './Review'
 import { maskLocal } from './privacy'
 import './editor.css'
 
-const empty:Tracker = {revision:0,phase:'idle',config:defaults,scheduled:false,runId:'',at:0,provider:'',rows:[],drafts:[]}
 const emptyPositions:NodePositions = {}
 const subscribe = (listener:()=>void) => account!.subscribe(listener)
-type Panel = 'task'|'sheet'|'gmail'|'settings'|'replace'|'schedule'|''
+type Panel = 'task'|'sheet'|'gmail'|'settings'|'replace'|''
 type Props = {
   launch: {current:string}
   back:WorkflowBack; showActivity:()=>void; hiddenPanel:boolean; openQuery:()=>void
@@ -46,14 +45,11 @@ function Window({name, title, close, children, busy}:{
 export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:Props) {
   const { t } = useLanguage()
   const store = account!
-  const synced = useSyncExternalStore(subscribe,()=>store.read<Tracker>('tracker') ?? empty)
-  const config = useSyncExternalStore(subscribe,()=>store.read<Config>('supplierConfig') ?? defaults)
+  const tracker = useTrackerState()
+  const { state, setLocal, config, status, locked, pending } = tracker
   const positions = useSyncExternalStore(subscribe,()=>store.read<NodePositions>('supplierPositions') ?? emptyPositions)
-  const status = useSyncExternalStore(subscribe,()=>store.status)
   const undo = useSyncExternalStore(subscribe,()=>store.trackerUndo)
   const redo = useSyncExternalStore(subscribe,()=>store.trackerRedo)
-  const [local,setLocal] = useState(empty)
-  const state = synced.revision >= local.revision ? synced : local
   const [modal,setModal] = useState({name:'' as Panel,revision:0})
   const open = (name:Panel)=>setModal({name,revision:state.revision})
   const panel = modal.name
@@ -62,8 +58,6 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
   const working = !!action
   const [error,warn] = useState('')
   const busy = working || status === 'saving'
-  const locked = equal({...defaults,...config},{...defaults,...state.config})
-  const pending = ['checkpoint','review','drafts'].includes(state.phase)
   const close = () => open('')
   useEffect(() => {
     if (launch.current !== supplierId || busy) return
@@ -75,12 +69,9 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
   }, [launch, busy, state.phase])
   useEffect(()=>{
     const settings = () => setModal({name:'settings',revision:state.revision})
-    const schedule = () => setModal({name:'schedule',revision:state.revision})
     window.addEventListener('atoms:supplier-settings',settings)
-    window.addEventListener('atoms:supplier-schedule',schedule)
     return ()=>{
       window.removeEventListener('atoms:supplier-settings',settings)
-      window.removeEventListener('atoms:supplier-schedule',schedule)
     }
   },[state.revision])
   // A modal is an approval of the exact revision that was opened. Never carry a
@@ -115,7 +106,7 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
   }
   const labels = {
     task:t('Duyệt tác vụ','Task review'), sheet:t('Bảng trạng thái','Supplier status'), gmail:'Gmail', settings:t('Cài đặt quy trình','Workflow settings'),
-    replace:t('Chạy thử lại?','Start another preview?'), schedule:t('Lịch chạy','Daily schedule'),
+    replace:t('Chạy thử lại?','Start another preview?'),
   }
   const review = {state,busy,locked,onCommand:command}
   const history={
@@ -129,6 +120,7 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
     <SupplierCanvas {...review} history={history} addSkill={()=>showSkills(true)} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
       skills={skills} closeSkills={()=>showSkills(false)} onTask={()=>open('task')}
       onPositions={p=>void store.write({supplierPositions:p})} onActivity={showActivity}
+      schedule={<TrackerSchedule tracker={tracker} canvas disabled={working} />}
       onSheet={()=>open('sheet')} onGmail={()=>open('gmail')} onSettings={()=>open('settings')}/>
     {panel && <Window name={panel} title={labels[panel]} close={close} busy={working}>
       {panel === 'task' && <TaskReview {...review}/>}
@@ -141,7 +133,6 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
           'A new preview replaces this sheet and unsent drafts and pauses the schedule. Activity and sent messages are retained.')}</p>
         <button className="sd-blue" disabled={busy} onClick={()=>command({action:'preview'})}>{t('Chạy thử lại','Replace & preview')}</button>
       </div>}
-      {panel === 'schedule' && <Schedule {...review} config={config} save={save} close={close}/>}
       {working && <LoaderCircle className="sd-spin"/>}
     </Window>}
   </section>

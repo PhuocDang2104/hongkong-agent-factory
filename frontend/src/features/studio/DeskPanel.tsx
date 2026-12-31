@@ -3,6 +3,11 @@ import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
 import { useLanguage } from './language'
 import { needsInput } from './inputReport'
+import { Repeat } from './ScheduleEditor'
+import { sameDays, scheduleZone, validDays } from './scheduleDays'
+import { scheduleLabel } from './AgentSchedule'
+import { account } from './shared'
+import { supplierId, type Tracker } from './supplier/types'
 import { employeeSession } from './employee'
 import { useState } from 'react'
 import {
@@ -27,7 +32,6 @@ import { building, download, starter } from './factory'
 import { bankAction, bankActions, editions, reportFor, reportLabelsFor } from './bank'
 import {
   actions,
-  frequencies,
   initialRecord,
   nextTime,
   sampleFeed,
@@ -41,8 +45,9 @@ import { Portrait } from './Portrait'
 export function deskNumber(index: number) {
   return String(index + 1).padStart(2, '0')
 }
-const stamp = (at: number, vi: boolean) =>
+const stamp = (at: number, vi: boolean, timeZone?: string) =>
   new Date(at).toLocaleString(vi ? 'vi-VN' : 'en-GB', {
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -55,11 +60,22 @@ function Face({ desk }: { desk: Desk }) {
   return <Portrait id={desk.id} robot={{ shirt: slots[slot].color, style: slot % 3 }} />
 }
 
+export function scheduled(id: string, record?: RecordState) {
+  return id === supplierId ? !!account?.read<Tracker>('tracker')?.scheduled : !!record?.due
+}
+
+export function deskSchedule(id: string, record: RecordState | undefined, vi: boolean) {
+  const tracker = id === supplierId && account?.read<Tracker>('tracker')
+  if (tracker) return scheduleLabel(tracker)
+  if (!record?.due) return vi ? 'Thủ công' : 'Manual'
+  return (vi ? 'Lần chạy tới · ' : 'Next run · ') + stamp(record.due, vi, scheduleZone) + ' HKT'
+}
+
 export function deskStatus(desk: Desk, record?: RecordState, vi = false) {
   const latest = desk.session.versions.at(-1)
   if (desk.id !== starter.id && building(latest)) return vi ? 'Đang tạo' : 'Building'
   if (latest?.error) return desk.version ? (vi ? 'Lỗi cập nhật' : 'Update failed') : (vi ? 'Đã dừng' : 'Stopped')
-  if (record?.due) return vi ? 'Đã đặt lịch' : 'Scheduled'
+  if (scheduled(desk.id, record)) return vi ? 'Đã đặt lịch' : 'Scheduled'
   return record?.history.length ? (vi ? 'Đã hoàn tất' : 'Completed') : (vi ? 'Sẵn sàng' : 'Ready')
 }
 
@@ -121,7 +137,7 @@ export function DeskPanel(props: PanelProps) {
           </label>
           <div className="desk-totals">
             <span>{ops.desks.length} {t('agent', ops.desks.length === 1 ? 'agent' : 'agents')}</span>
-            <span>{ops.desks.filter((d) => ops.records[d.id]?.due).length} {t('đã đặt lịch', 'scheduled')}</span>
+            <span>{ops.desks.filter((d) => scheduled(d.id, ops.records[d.id])).length} {t('đã đặt lịch', 'scheduled')}</span>
           </div>
           {visible.map((d) => {
             const record = ops.records[d.id] ?? initialRecord(d)
@@ -133,7 +149,7 @@ export function DeskPanel(props: PanelProps) {
                     {deskStatus(d, record, vi)}
                   </small>
                   <strong>{d.title}</strong>
-                  <small>{record.due ? t('Lần chạy tới · ', 'Next run · ') + stamp(record.due, vi) : t('Chạy thủ công', 'Manual run')}</small>
+                  <small>{deskSchedule(d.id, record, vi)}</small>
                 </span>
                 <ChevronRight />
               </button>
@@ -225,9 +241,9 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
             )}
             <div>
               <Clock3 />
-              {due ? t('Lần chạy tới · ', 'Next run · ') + stamp(due, vi) : t('Chỉ chạy thủ công', 'Manual only')}
+              {deskSchedule(desk.id, record, vi)}
             </div>
-            {due > 0 && <small>{t('Giữ tab này mở để agent chạy đúng lịch.', 'Keep this tab open. Missed runs resume once.')}</small>}
+            {due > 0 && <small>{t('Giữ tab này mở để agent chạy đúng lịch.', 'Keep this tab open to run on schedule.')}</small>}
             {target && (
               <button className="desk-next" onClick={() => choose(target.id)}>
                 <ArrowRight />
@@ -331,9 +347,9 @@ function Config({
   const [edit] = useState(record.edit)
   const [draft, change] = useState(record.settings)
   const [openedAt] = useState(() => Date.now())
-  const unchanged = draft.frequency === record.settings.frequency && draft.clock === record.settings.clock
+  const unchanged = draft.frequency === record.settings.frequency && draft.clock === record.settings.clock &&
+    sameDays(draft.scheduleDays, record.settings.scheduleDays)
   const nextRun = unchanged ? record.due : nextTime(draft, openedAt)
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const policy=desk.session.versions.at(-1)?.policy
   const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
@@ -430,38 +446,23 @@ function Config({
         </>
       )}
       <section className="desk-schedule">
-        <label>
-          <span><Clock3 size={16}/>{t('Lịch chạy', 'Schedule')}</span>
-          <select
-            aria-label={t('Lịch chạy', 'Schedule')}
-            value={draft.frequency}
-            onChange={(e) => patch({ frequency: e.target.value as Settings['frequency'], clock: draft.clock || record.settings.clock })}
-          >
-            {Object.entries(frequencies).map(([value, label]) => (
-              <option key={value} value={value}>
-                {vi ? ({ off: 'Chỉ chạy thủ công', five: 'Mỗi 5 phút', hourly: 'Mỗi giờ', daily: 'Hằng ngày' })[value as Settings['frequency']] : label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Repeat timing={draft} disabled={saving} label="Schedule" change={next => patch({
+          ...next, clock: next.clock || record.settings.clock,
+          scheduleDays: next.scheduleDays ?? record.settings.scheduleDays,
+        })} />
         {draft.frequency === 'daily' && <>
-          <label>{t('Giờ chạy trên thiết bị', 'Local time')}
+          <label>Run at, Hong Kong (UTC+8)
             <input type="time" required step={60} value={draft.clock} onChange={(e) => patch({ clock: e.target.value })}/>
           </label>
-          <div className="desk-hours">
-            {['07:00', '08:00', '09:00', '14:00'].map(clock => (
-              <button key={clock} type="button" aria-pressed={draft.clock === clock} onClick={() => patch({clock})}>{clock}</button>
-            ))}
-          </div>
         </>}
         {draft.frequency !== 'off' && <>
           <div className="desk-forecast" aria-live="polite">
-            <small>{t('Lần chạy dự kiến', 'Next scheduled run')} · {zone}</small>
+            <small>{t('Lần chạy dự kiến', 'Next scheduled run')} · HKT</small>
             {nextRun > 0 && <strong>{unchanged || draft.frequency === 'daily'
-              ? new Date(nextRun).toLocaleString(vi ? 'vi-VN' : 'en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+              ? new Date(nextRun).toLocaleString(vi ? 'vi-VN' : 'en-GB', {timeZone:scheduleZone, weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
               : draft.frequency === 'hourly' ? t('1 giờ sau khi lưu', '1 hour after saving') : t('5 phút sau khi lưu', '5 minutes after saving')}</strong>}
           </div>
-          <p>{t('Giữ tab này mở để chạy đúng lịch. Nếu lỡ lịch, agent chạy bù một lần khi bạn quay lại.', 'Keep this tab open. If you miss a run, the agent catches up once when you return.')}</p>
+          <p>{t('Giữ tab này mở để chạy đúng lịch.', 'Keep this tab open to run on schedule.')}</p>
         </>}
       </section>
       <label>
@@ -480,7 +481,7 @@ function Config({
       <p>
         {t('Sau khi chạy thành công, agent sẽ chuyển kết quả cho agent tiếp theo. Agent ACB và công cụ tạo báo cáo hoặc tệp HTML dùng dữ liệu riêng.', 'The next agent receives these results. ACB agents, reports and HTML builders use their own data.')}
       </p>
-      <button className="desk-primary" disabled={!ops.ready || !desk.version || saving}>
+      <button className="desk-primary" disabled={!ops.ready || !desk.version || saving || !validDays(draft.scheduleDays)}>
         <Check />
         {t('Lưu cài đặt', 'Save configuration')}
       </button>

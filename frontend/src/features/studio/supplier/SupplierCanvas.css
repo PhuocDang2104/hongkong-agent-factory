@@ -31,18 +31,18 @@
   border-radius: 10px;
   background: var(--board);
 }
-.supplier-stage-info > span {
+.supplier-stage-info > i {
   width: 7px;
   height: 7px;
   background: var(--accent);
   box-shadow: 0 0 0 4px #3567fc12;
   border-radius: 50%;
 }
-.supplier-canvas:is([data-phase="review"],[data-phase="drafts"]) .supplier-stage-info > span {
+.supplier-canvas:is([data-phase="review"],[data-phase="drafts"]) .supplier-stage-info > i {
   background: #ea8a19;
   box-shadow: 0 0 0 4px #ea8a1917;
 }
-.supplier-canvas:is([data-phase="preview"],[data-phase="complete"]) .supplier-stage-info > span {
+.supplier-canvas:is([data-phase="preview"],[data-phase="complete"]) .supplier-stage-info > i {
   background: #09b580;
   box-shadow: 0 0 0 4px #09b58016;
 }
@@ -270,9 +270,20 @@
   .supplier-actions button { height: 40px; padding: 0 12px; font-size: 13px }
   .supplier-canvas .supplier-inspector { z-index: 4 }
 }
+@container tracker (width < 530px) {
+  .supplier-stage-info:has(.agent-schedule) {
+    top: 6px; flex-wrap: wrap; max-width: calc(100% - 138px); row-gap: 1px; font-size: 11px;
+  }
+  .supplier-stage-info > .agent-schedule { flex-basis: 100%; margin: 0; padding: 0; border: 0 }
+  .supplier-canvas:has(.agent-schedule) .supplier-board { top: 45px }
+}
+@container tracker (width < 376px) and (height >= 390px) {
+  .supplier-stage-info:has(.agent-schedule) { max-width: calc(100% - 24px); top: 12px; row-gap: 15px }
+  .supplier-canvas:has(.agent-schedule) .supplier-board { top: 64px }
+}
 @container tracker (height < 390px) {
-  .supplier-stage-info { display: none }
-  .supplier-board { inset: 0 0 49px }
+  .supplier-stage-info { top: 6px; left: 12px; font-size: 11px; max-width: calc(100% - 24px) }
+  .supplier-board { inset: 26px 0 49px }
   .supplier-zoom { top: auto; left: 7px; bottom: 7px; right: auto; padding: 2px }
   .supplier-zoom button { width: 26px; height: 26px }
   .supplier-actions { bottom: 7px; left: auto; right: 9px; translate: none }

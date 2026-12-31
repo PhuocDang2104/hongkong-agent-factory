@@ -117,7 +117,8 @@ def supplier_view(config: SupplierConfig):
         "owner_filter_active": bool(config.owner),
         "controls": "Approve the preview. Optional reviewSheet pauses again at Status sheet. Scheduled runs require sheet review. "
                     "Add skill lets a user drop Human-in-the-loop on a task. reviewDraft gates Gmail drafts. verifySend gates Send. All three are independent. Without a sheet gate, review at preview. "
-                    "Daily schedule uses ICT in the settings gear. A configured hour does not imply it is enabled.",
+                    "Click the schedule on the agent card or Canvas to choose days and time in Hong Kong "
+                    "(HKT, UTC+8). Saving a preset before approval leaves the schedule off.",
     }
 
 

@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from factory.domain.projects import BRIEF_LIMIT, TableApproval
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 
 class Model(BaseModel):
@@ -68,6 +68,24 @@ Processor = Literal["active", "waiting", "oldest", "byName", "dedupe", "top3"]
 ReviewStep = Literal[Processor, "ariba", "risk", "suppliers", "mail", "extract", "summary", "join", "filter"]
 
 
+def every_day() -> list[int]:
+    return list(range(1, 8))
+
+
+def _ordered_days(days: list[int]) -> list[int]:
+    # Workspace writes persist the original JSON. Require a canonical order so
+    # the same selection always compares equal to its approved configuration.
+    if days != sorted(set(days)):
+        raise ValueError("Use distinct ISO weekdays in ascending order")
+    return days
+
+
+ScheduleDays = Annotated[
+    list[Annotated[int, Field(strict=True, ge=1, le=7)]],
+    Field(strict=True, min_length=1, max_length=7), AfterValidator(_ordered_days),
+]
+
+
 class SupplierConfig(Model):
     minDays: int = Field(default=0, ge=0, le=365)
     limit: int = Field(default=50, ge=1, le=100)
@@ -82,6 +100,7 @@ class SupplierConfig(Model):
     extract: bool = True
     gmail: bool = True
     minute: int = Field(default=0, ge=0, le=59)
+    scheduleDays: ScheduleDays = Field(default_factory=every_day)
     mailSummary: bool = True
     checks: list[ReviewStep] = Field(default_factory=list, max_length=14)
     tools: list[Processor] = Field(default_factory=list, max_length=6)
@@ -111,6 +130,7 @@ class TrackerCommand(BaseModel):
     config: SupplierConfig | None = None
     step: ReviewStep | None = None
     time: str | None = Field(default=None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    scheduleDays: ScheduleDays | None = Field(default=None, exclude_if=lambda days: days is None)
     id: str | None = Field(default=None, pattern=r"^AR-[0-9]{5}$")
     body: str | None = Field(default=None, max_length=4000, pattern=r"^[^\x00]*$")
 
@@ -120,6 +140,8 @@ class TrackerCommand(BaseModel):
             raise ValueError("Select exactly the current task")
         if self.time is not None and self.action != "schedule":
             raise ValueError("Only scheduling can set the time")
+        if "scheduleDays" in self.model_fields_set and (self.action != "schedule" or self.scheduleDays is None):
+            raise ValueError("Only scheduling can set weekdays, using a nonempty list")
         if self.action == "preview" and self.config is None:
             raise ValueError("Preview requires a configuration")
         if self.config:
@@ -247,6 +269,7 @@ class Settings(Model):
     next: Key | Literal[""]
     frequency: Literal["off", "daily", "hourly", "five"]
     clock: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    scheduleDays: ScheduleDays = Field(default_factory=every_day)
 
 
 class ReportRow(Model):
@@ -365,7 +388,8 @@ class Change(BaseModel):
             if key in supplier_items:
                 value = supplier_items[key].validate_python(body, strict=True)
                 if key == "supplierConfig" and SupplierConfig.model_fields.keys() - value.model_fields_set - {
-                        "checks", "mailSummary", "minute", "verifySend", "reviewDraft", "reviewSheet", "removed", "tools", "wires"}:
+                        "checks", "mailSummary", "minute", "scheduleDays", "verifySend", "reviewDraft",
+                        "reviewSheet", "removed", "tools", "wires"}:
                     raise ValueError("Incomplete supplier configuration")
                 continue
             if key in {"flow:" + SUPPLIER, "desk:" + SUPPLIER} or key.startswith("rows:" + SUPPLIER + ":"):

@@ -14,7 +14,7 @@ from factory.domain.supplier import documents
 from factory.entrypoints.atomix import app
 
 
-NOW = datetime(2026, 12, 22, 1, tzinfo=UTC)
+NOW = datetime(2026, 12, 22, 0, tzinfo=UTC)  # 08:00 HKT
 
 
 def command(state, action, **kwargs):
@@ -120,7 +120,8 @@ def test_step_approval_holds_release_and_never_skips_sheet_review():
 
 def test_schedule_time_does_not_replace_an_approved_workflow():
     reviewing = step(preview(checks=["filter"], gmail=False), "run")
-    clock = step(reviewing, "schedule", time="09:15")
+    clock, receipt = advance(reviewing, command(reviewing, "schedule", time="09:15"), NOW)
+    assert receipt["trigger"] == "Schedule enabled · 09:15 HKT"
     assert clock["holding"] == "filter" and clock["config"] == reviewing["config"]
     assert not due(clock, NOW + timedelta(days=1, hours=4))
     complete = step(step(clock, "accept_step", step="filter"), "review")
@@ -181,7 +182,7 @@ def test_stale_or_out_of_order_actions():
         step(step(state, "run"), "approve", id="AR-26001")
 
 
-def test_ict_schedule_guard_and_receipts():
+def test_hkt_schedule_guard_and_receipts():
     tomorrow = NOW + timedelta(days=1)
     reviewing = step(step(preview(), "run"), "schedule")
     assert not due(reviewing, tomorrow)

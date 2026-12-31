@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { query } from '../src/features/studio/composer'
 import { evaluate, requireApproval, promptChange } from '../src/features/studio/pipeline'
 import { loadWorkspace, starter, type Session } from '../src/features/studio/factory'
+import { AccountStore } from '../src/features/studio/shared'
 import {
-  configure, desksFor, execute, initialRecord, nextTime, summarizeRecords, decideReview, defaultWorkflow,
+  configure, desksFor, execute, initialRecord, nextTime, summarizeRecords, decideReview, defaultWorkflow, deferMissedRun, scheduleDue,
 } from '../src/features/studio/operations'
 
 function built(id: string, request: string, started: number): Session {
@@ -21,6 +22,124 @@ const summary = built('brief', 'Create an agent to summarize by topic', 15)
 const desks = desksFor([summary, starter, news])
 const config = initialRecord(desks[1]).settings
 const second = initialRecord(desks[2]).settings
+
+describe('Agent schedules', () => {
+  // June 15, 2026 is a Monday. Expectations are independent of the browser time zone.
+  const at = (day: number, hour = 9, minute = 0) => Date.UTC(2026, 5, day, hour - 8, minute)
+  const weekly = { ...config, frequency: 'daily' as const, scheduleDays: [1, 3] }
+
+  it('uses ISO weekdays, including Sunday, and rolls over to the next week at the exact slot', () => {
+    expect(nextTime(weekly, at(15, 8, 59))).toBe(at(15))
+    expect(nextTime(weekly, at(15))).toBe(at(17))
+    expect(nextTime(weekly, at(17))).toBe(at(22))
+    const sunday = { ...weekly, clock: '00:00', scheduleDays: [7] }
+    expect(nextTime(sunday, at(20, 23, 59))).toBe(at(21, 0))
+    expect(nextTime(sunday, at(21, 0))).toBe(at(28, 0))
+    expect(nextTime({ ...weekly, frequency: 'hourly' }, at(16))).toBe(at(16, 10))
+  })
+
+  it('keeps UTC+8 over weekends with browser clock changes', () => {
+    expect(nextTime(weekly, Date.UTC(2026, 2, 6, 12))).toBe(Date.UTC(2026, 2, 9, 1))
+    expect(nextTime(weekly, Date.UTC(2026, 9, 30, 12))).toBe(Date.UTC(2026, 10, 2, 1))
+  })
+
+  it('aligns a saved 09:15 ICT deadline to 09:15 HKT without moving a disabled or interval schedule', () => {
+    const old = {
+      ...initialRecord(desks[1]), edit: 3, settings: { ...weekly, clock: '09:15' },
+      due: Date.parse('2026-06-15T09:15:00+07:00'),
+    }
+    const hk = Date.parse('2026-06-15T09:15:00+08:00')
+    const legacy = { source: old }
+    expect(scheduleDue(old)).toBe(hk)
+    expect(scheduleDue({ ...old, due: hk })).toBe(hk)
+    for (const zone of ['-12:00', '-10:00', '+14:00']) {
+      expect(scheduleDue({ ...old, due: Date.parse('2026-06-15T09:15:00' + zone) })).toBe(hk)
+    }
+    expect(scheduleDue({ ...old, due: 0 })).toBe(0)
+    expect(scheduleDue({ ...old, settings: { ...old.settings, frequency: 'five' } })).toBe(old.due)
+    expect(configure(desks, legacy, news.id, 3, old.settings, hk - 1).source.due).toBe(hk)
+    expect(execute(desks, legacy, news.id, hk - 1, true)).toBe(legacy)
+    const run = execute(desks, legacy, news.id, hk, true)
+    expect(run.source.history).toHaveLength(1)
+    expect(run.source.due).toBe(at(17, 9, 15))
+    expect(execute(desks, run, news.id, old.due, true)).toBe(run)
+  })
+
+  it('uses the Hong Kong date for legacy midnight crossings and catch-up', () => {
+    const old = {
+      ...initialRecord(desks[1]), settings: { ...weekly, clock: '23:30' },
+      due: Date.parse('2026-06-15T23:30:00+07:00'),
+    }
+    expect(scheduleDue(old)).toBe(at(15, 23, 30))
+    const deferred = execute(desks, { source: old }, news.id, at(16, 0, 5), true)
+    expect(deferred.source.due).toBe(at(17, 23, 30))
+    expect(deferred.source.history).toHaveLength(0)
+    const daily = { ...old, settings: { ...old.settings, scheduleDays: undefined } }
+    const caughtUp = execute(desks, { source: daily }, news.id, at(16, 0, 5), true)
+    expect(caughtUp.source.history).toHaveLength(1)
+    expect(caughtUp.source.due).toBe(at(16, 23, 30))
+  })
+
+  it('recalculates only the affected deadline when the selected days change', () => {
+    const linked = configure(desks, {}, news.id, 0, { ...weekly, next: summary.id }, at(15, 8))
+    const changed = { ...linked.source.settings, scheduleDays: [3] }
+    const updated = configure(desks, linked, news.id, 1, changed, at(15, 8))
+    expect(updated.source).toEqual({ ...linked.source, edit: 2, due: at(17), settings: changed })
+    expect(() => configure(desks, updated, news.id, 1, weekly, at(15, 8))).toThrow(/another tab/)
+    for (const scheduleDays of [[], [0], [8], [1.5], [2, 2], [7, 1]]) {
+      expect(() => configure(desks, {}, news.id, 0, { ...weekly, scheduleDays }, at(15))).toThrow(/settings/)
+    }
+  })
+
+  it('skips missed days without a run or handoff and never catches up before the selected time', () => {
+    const missed = configure(desks, {}, news.id, 0, { ...weekly, next: summary.id }, at(15, 8))
+    for (const resumedAt of [at(16, 12), at(17, 8, 59)]) {
+      const deferred = execute(desks, missed, news.id, resumedAt, true)
+      expect(deferred).toEqual({ source: { ...missed.source, due: at(17) } })
+      expect(deferMissedRun(deferred, news.id, resumedAt)).toBe(deferred)
+      expect(execute(desks, deferred, news.id, resumedAt, true)).toBe(deferred)
+    }
+    const resumed = execute(desks, missed, news.id, at(17, 10), true)
+    expect(resumed.source.history).toHaveLength(1)
+    expect(resumed.brief.history).toHaveLength(1)
+    expect(resumed.source.due).toBe(at(22))
+    expect(execute(desks, resumed, news.id, at(17, 11), true)).toBe(resumed)
+    expect(execute(desks, missed, news.id, at(16)).source.history[0].trigger).toBe('Manual')
+  })
+
+  it('keeps the daily catch-up for legacy and explicit seven-day schedules', () => {
+    for (const scheduleDays of [undefined, [1, 2, 3, 4, 5, 6, 7]]) {
+      const daily = configure(desks, {}, news.id, 0, { ...weekly, scheduleDays }, at(15, 8))
+      const resumed = execute(desks, daily, news.id, at(16, 7), true)
+      expect(resumed.source.history).toHaveLength(1)
+      expect(resumed.source.due).toBe(at(16))
+    }
+  })
+
+  it('prevents a stale run or duplicate offline save overwriting a pending schedule while other desks sync', async () => {
+    const store = new AccountStore('sample')
+    let version = 0
+    const request = vi.fn(async () => Response.json({ version: ++version })).mockRejectedValueOnce(Error('offline'))
+    vi.stubGlobal('fetch', request)
+    try {
+      const initial = { settings: config, due: 0, seen: [], edit: 0 }
+      const saved = { 'desk:source': { ...initial, edit: 1, settings: weekly, due: at(15) } }
+      const first = store.write(saved)
+      const stale = store.write({ 'desk:source': initial })
+      expect(await first).toBe(false)
+      expect(await stale).toBe(false)
+      expect(await store.write(saved)).toBe(false)
+      expect(store.registry().source).toBeUndefined()
+      expect(store.hasPendingDesk(news.id)).toBe(true)
+      expect(await store.write({ 'desk:brief': { ...initial, settings: second } })).toBe(true)
+      expect(store.hasPendingDesk(news.id)).toBe(false)
+      expect(store.registry().source.settings).toEqual(weekly)
+      expect(request).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('Agent and worker desks', () => {
   it('pauses at each human decision, survives serialization and never reuses a decision',()=>{
@@ -139,9 +258,9 @@ describe('Agent and worker desks', () => {
     expect(execute(desks, disabled, news.id, 1200000, true)).toBe(disabled)
   })
 
-  it('schedules daily at local wall time and reports the selected tool schema', () => {
-    const today = new Date(2026, 5, 15, 9)
-    expect(nextTime({ ...config, frequency: 'daily' }, today.getTime())).toBe(new Date(2026, 5, 16, 9).getTime())
+  it('schedules daily at Hong Kong wall time and reports the selected tool schema', () => {
+    const today = Date.parse('2026-06-15T09:00:00+08:00')
+    expect(nextTime({ ...config, frequency: 'daily' }, today)).toBe(Date.parse('2026-06-16T09:00:00+08:00'))
     const [purchase] = desksFor([built('purchase', 'Build a purchase tracker', 4)])
     const output = summarizeRecords(purchase, [
       ['Item A', 'Sample', 'A', '54', '', 'Open'],

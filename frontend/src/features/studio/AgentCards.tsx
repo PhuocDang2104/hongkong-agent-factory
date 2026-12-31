@@ -1,13 +1,14 @@
 import { createPortal } from 'react-dom'
 import { removeProjectChat } from './conversation'
 import { paQueryEnabled } from './deployment'
-import { useRef } from 'react'
+import { AgentSchedule, scheduleLabel } from './AgentSchedule'
+import { TrackerCardSchedule } from './supplier/Schedule'
 import { Trash2 } from 'lucide-react'
 import { RunDocument } from './RunDocument'
 import { needsInput } from './inputReport'
 import { trackingDescription } from './recordCopy'
 import { builtInLabel, receiptSummary, sessionTitle } from './presets'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Activity, ArrowUpRight, ChevronRight, Database, Download, Ellipsis, FileText,
   Landmark, Layers, ListChecks, MessageSquare, Newspaper, NotebookText, Package,
@@ -32,13 +33,13 @@ import { account } from './shared'
 function identity(session: Session, record: RecordState | undefined, vi: boolean) {
   if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
-    : 'Match contracts, risk and supplier records. Review each reminder before sending.' }
+    : 'Check supplier contracts and review reminders.' }
   if (session.id === 'acb-tenders') return {from: Rss, to: Newspaper, hue: 171, description: vi
     ? 'Xếp hạng nhà cung cấp từ bài đăng trên X, Facebook và LinkedIn. Mở từng nguồn để kiểm tra.'
-    : 'Rank suppliers by sentiment across X, Facebook and LinkedIn. Check the posts behind each score.'}
+    : 'Rank suppliers by social media sentiment.'}
   if (session.id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
     ? 'Nghe lại cuộc gọi của bạn, xem điểm từng tiêu chí và luyện cách chốt bước tiếp theo.'
-    : 'Review your recordings, compare call scores and learn how to close each conversation.'}
+    : 'Score calls and review closing techniques.'}
   const table=session.versions.at(-1)?.factory?.table
   if(table)return {from:ReceiptText,to:Table2,hue:164,description:session.versions.at(-1)!.request}
   const plan=session.versions.at(-1)?.policy
@@ -145,6 +146,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const title = sessionTitle(session, vi)
   const desk = ops.desks.find(d => d.id === id)
   const record = desk && (ops.records[id] ?? initialRecord(desk))
+  const schedule = record && (current ?? record.settings)
+  const detailsId = useId()
   const last = record?.history[0]
   const running = ops.working === id
   const pending = building(rev) && id !== starter.id
@@ -154,14 +157,25 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const run = () => canvas(id,true)
   const style = { '--hue': hue } as CSSProperties
   const stateVi = { Running: 'Đang chạy', Paused: 'Tạm dừng', Building: 'Đang tạo', Review: 'Cần xem lại', Ready: 'Sẵn sàng' }
-  const badge = <span className="agent-state" data-state={status}>{t(stateVi[status], status)}</span>
+  const stateLabel = t(stateVi[status], status)
+  const badge = <span className="agent-state" data-state={status} title={stateLabel}>{stateLabel}</span>
   const time = last ? <button className="agent-time" aria-label={t('Kết quả gần nhất của ', 'Last result for ') + title}
     title={new Date(last.at).toLocaleString(vi ? 'vi-VN' : 'en-GB') + ' · ' + receiptSummary(last.summary, vi)}
     aria-expanded={expanded} onClick={() => { if (tracker) { canvas(id); show('Activity') } else expand(!expanded) }}>{elapsed(last.at, now, vi)}</button>
     : <span className="agent-time">{running ? t('Vừa xong', 'Just now') : t('Chưa chạy', 'Never run')}</span>
   const [deleting,confirmDelete]=useState(false)
   const menu=useRef<HTMLElement>(null)
-  const more = <><details className="agent-more" onBlur={e => {
+  const more = <><details className="agent-more" onToggle={event => {
+    const menu = event.currentTarget
+    if (table || !menu.open) return
+    const panel = menu.querySelector('div')!
+    const bounds = menu.closest('.work-scroll')?.getBoundingClientRect()
+    const anchor = menu.getBoundingClientRect()
+    const below = (bounds?.bottom ?? innerHeight) - anchor.bottom
+    const above = anchor.top - (bounds?.top ?? 0)
+    menu.dataset.above = String(below < panel.offsetHeight && above >= panel.offsetHeight)
+    if (Math.max(above, below) < panel.offsetHeight) panel.scrollIntoView({ block: 'nearest' })
+  }} onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
   }} onKeyDown={e => {
     if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus() }
@@ -205,10 +219,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
           <span><strong>{title}</strong><small title={description}>{description}</small></span>
         </button>
       </th>
-      <td>{!desk ? '—' : current?.scheduled ? t('Hằng ngày', 'Daily') + ' · ' + (current.scheduleTime ?? (String(current.config.hour).padStart(2,'0') + ':00')) + ' ICT' : record?.settings.frequency === 'daily'
-        ? record.settings.clock + t(' mỗi ngày', ' daily')
-        : record?.settings.frequency === 'hourly' ? t('Mỗi giờ', 'Hourly')
-        : record?.settings.frequency === 'five' ? t('Mỗi 5 phút', 'Every 5 min') : t('Thủ công', 'Manual')}</td>
+      <td>{schedule ? scheduleLabel(schedule) : '—'}</td>
       <td>{badge}</td>
       <td>{time}</td>
       <td><div className="agent-row-actions">{more}{primary}</div></td>
@@ -217,7 +228,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   </>
   return (
     <article className="tool-card agent-card" style={style}>
-      <button className="tool-info" onClick={() => canvas(id)} aria-label={t('Mở workflow của ', 'Open workflow for ') + title}>
+      <button className="tool-info" onClick={() => canvas(id)} aria-label={t('Mở workflow của ', 'Open workflow for ') + title}
+        aria-describedby={detailsId + ' ' + detailsId + '-status'}>
         <span className="card-flow" aria-hidden="true">
           <span className="agent-port"><Input /></span>
           <span className="agent-link"><ChevronRight /></span>
@@ -227,14 +239,19 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
         </span>
         <span className="agent-title">
           <strong>{title}</strong>
-          <ArrowUpRight />
+          <span id={detailsId + '-status'}>{badge}</span>
         </span>
-        <span className="agent-description" title={description}>{description}</span>
+        <span className="agent-description" id={detailsId} title={description}>{description}</span>
       </button>
+      <div className="agent-meta">
+        {last && time}
+        {more}
+      </div>
       <div className="agent-controls">
-        {badge}{time}
-        <span className="flex" />
-        {more}{primary}
+        {desk && record && (tracker
+          ? <TrackerCardSchedule />
+          : <AgentSchedule desk={desk} record={record} ops={ops} disabled={pending} />)}
+        {primary}
       </div>
       {result}
     </article>

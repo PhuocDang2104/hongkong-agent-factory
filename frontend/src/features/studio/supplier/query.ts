@@ -1,4 +1,5 @@
 import { clean } from '../composer'
+import { dayLabel } from '../scheduleDays'
 import { editSupplier, timeText, type SupplierReply } from './queryEdits'
 import type { Config } from './types'
 
@@ -44,8 +45,8 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       'Open **Activity** and select the timestamped card for a run summary. Inspect individual records on the canvas.')
   if (has(/\b(?:\d{1,2}\s*(?:gio|h)\s*ruoi|half past \w+)\b/))
     return answer('time',
-      'Lịch chỉ hỗ trợ giờ tròn theo giờ Việt Nam. Hãy chọn một giờ tròn để chạy, chẳng hạn 08:00 hoặc 09:00 ICT.',
-      'The schedule supports a whole hour in Vietnam. Choose a time such as 08:00 or 09:00 ICT.', 'clarify')
+      'Trong chat, hãy chọn giờ tròn theo giờ Hong Kong. Muốn chỉnh cả phút, bấm vào lịch trên Canvas.',
+      'Choose a whole hour in Hong Kong time here. To set minutes, click the schedule on Canvas.', 'clarify')
 
   if (!question) {
     if (has(/\b(do not|don['’]?t|never|dung|khong duoc|khoan|or|hoac|except|tru khi|khong thay doi|khong xoa|khong tat|khong bo)\b/)) return ask()
@@ -107,7 +108,7 @@ export function supplierQuery(prompt: string, config: Config, vi: boolean): Supp
       !has(/\b(list|danh sach|latest|show me)\b/))
     return answer('time',
       'Giờ trong bản nháp là **'+timeText(config.hour,config.minute)+'**. Duyệt chạy rồi tự bật lịch trên canvas. Lịch không tự duyệt hay gửi thư.',
-      'The draft specifies **'+timeText(config.hour,config.minute)+'** daily. Approve the run and enable scheduling on the canvas. Scheduling never approves or sends mail.')
+      'The draft is set to **'+dayLabel(config.scheduleDays)+' at '+timeText(config.hour,config.minute)+'**. Click the schedule on Canvas to check the live settings. Scheduling never approves or sends mail.')
   if (has(/\b(filters?|limit|sort|bo loc|gioi han|sap xep|loc theo)\b/)) {
     const extra = [
       config.owner && t('Phụ trách ','Owner ') + config.owner.replace(/[^a-zA-Z -]/g,''),

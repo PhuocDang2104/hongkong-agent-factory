@@ -3,18 +3,20 @@ import { collectRecordings } from './operations'
 import { collectBoard } from './tenderBoard'
 import { arrange, relocate, type Layout } from '@/plugins/office3d/atomix/Bays'
 import type { Graph } from './pipeline'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { account, type RunEntry } from './shared'
 import type { Session } from './factory'
 import {
   collectForRun,
   decideReview,
+  deferMissedRun,
   configure,
   desksFor,
   execute,
   executeCanvas,
   initialRecord,
   publishWorkflow,
+  scheduleDue,
   type Desk,
   type Registry,
   type Settings,
@@ -94,7 +96,16 @@ export function useOperations(sessions: Session[], bank?: Bank) {
   }, [])
   const latest = useRef(desks)
   latest.current = desks
-  const [records, set] = useState<Registry>(()=>account?.registry() ?? {})
+  const [stored, set] = useState<Registry>(()=>account?.registry() ?? {})
+  // Align old deadlines for both the visible forecast and timer without writing on sign-in.
+  const records = useMemo(() => {
+    const aligned = { ...stored }
+    for (const [id, state] of Object.entries(stored)) {
+      const due = scheduleDue(state)
+      if (due !== state.due) aligned[id] = { ...state, due }
+    }
+    return aligned
+  }, [stored])
   const [problem, report] = useState('')
   const [ready, loaded] = useState(!!account)
   const [working, mark] = useState('')
@@ -148,6 +159,9 @@ export function useOperations(sessions: Session[], bank?: Bank) {
 
   async function runDesk(id: string, now: number, scheduled: boolean) {
     try {
+      // Defer an expired weekday slot before acquiring any external inputs.
+      if (scheduled && deferMissedRun(records, id, now) !== records)
+        return await commit(current => deferMissedRun(current, id, Date.now()))
       const desk=latest.current.find(d=>d.id===id)
       const factory=desk?.session.versions[desk.version-1]?.factory
       if(desk&&factory?.table){
@@ -162,7 +176,10 @@ export function useOperations(sessions: Session[], bank?: Bank) {
         })
       }
       const feeds = await collectForRun(latest.current, records, id)
-      return await commit(current => execute(latest.current, current, id, now, scheduled, feeds))
+      return await commit(current => {
+        if (scheduled && current[id]?.edit !== records[id]?.edit) return current
+        return execute(latest.current, current, id, scheduled ? Date.now() : now, scheduled, feeds)
+      })
     } catch {
       report(document.documentElement.lang === 'vi' ? 'Không tải được bản tin. Vui lòng chạy lại.'
         : 'Could not load the feed. Please run again.')
@@ -177,7 +194,8 @@ export function useOperations(sessions: Session[], bank?: Bank) {
     const tick = async () => {
       if (running) return
       const now = Date.now()
-      const due = latest.current.filter((d) => records[d.id]?.due && !records[d.id].pendingReview && records[d.id].due <= now)
+      const due = latest.current.filter((d) => records[d.id]?.due && !records[d.id].pendingReview &&
+        records[d.id].due <= now && !account?.hasPendingDesk(d.id))
       if (!due.length) return
       running = true
       for (const desk of due) {

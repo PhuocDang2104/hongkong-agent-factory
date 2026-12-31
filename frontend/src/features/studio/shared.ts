@@ -292,7 +292,14 @@ export class AccountStore {
     const id=key==='supplierConfig'||key==='supplierPositions'?supplierId:key.split(':')[1]
     return !!id && snapshot.items['deleted:'+id]===true
   }
+  hasPendingDesk(id: string) {
+    return this.pending.some(p => Object.hasOwn(p.items, 'desk:' + id))
+  }
   write(changes: Items, runs: RunEntry[] = []) {
+    // Desk updates use the committed registry. Queuing a second snapshot now could
+    // undo a schedule or review, or acknowledge an unconfirmed offline retry.
+    if (Object.keys(changes).some(key => key.startsWith('desk:') && this.hasPendingDesk(key.slice(5))))
+      return Promise.resolve(false)
     return this.enqueue(changes,runs,false)
   }
   private enqueue(changes:Items,runs:RunEntry[],replaying:boolean){

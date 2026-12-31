@@ -51,7 +51,7 @@ describe('Supplier Status Tracker · Workflow Assistant', () => {
     const input = Object.freeze({...defaults,hour:9,owner:'Legal',mail:false})
     const draft = supplierQuery('Giới hạn 3 dòng và đặt giờ 4 giờ chiều',input,true).config!
     expect(draft).toEqual({...input,limit:3,hour:16})
-    expect(supplierQuery('When does it run?',draft,false).reply).toContain('16:00 ICT')
+    expect(supplierQuery('When does it run?',draft,false).reply).toContain('16:00 HKT')
     expect(supplierQuery('Remove Gmail and add an SAP writer',draft,false).config).toBeUndefined()
     expect(supplierQuery('Only show active suppliers and limit to 0',draft,false).config).toBeUndefined()
     expect(supplierQuery('Clear all filters',draft,false).config).toEqual({...draft,limit:50,owner:''})

@@ -26,7 +26,7 @@ import {
   Sun,
   Blocks,
 } from 'lucide-react'
-import { DeskPanel, deskNumber, deskStatus } from './DeskPanel'
+import { DeskPanel, deskNumber, deskStatus, scheduled } from './DeskPanel'
 import { useOperations } from './useOperations'
 import { Infrastructure, RackMarkers, type Utility } from './Infrastructure'
 import { endDemo, signedIn } from './DemoAccount'
@@ -344,7 +344,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       : selected
   const occupants = view === 'library' ? desks.map(d => d ? '1' : '0').join('') : ''
   const labels = view === 'library' ? desks.map(desk => desk && ({
-    ...desk, hue: deskHue(desk, ops.records[desk.id], vi), scheduled: ops.records[desk.id]?.due > 0,
+    ...desk, hue: deskHue(desk, ops.records[desk.id], vi), scheduled: scheduled(desk.id, ops.records[desk.id]),
     supplier: desk.id === supplierId && desk.session.versions[desk.version - 1]?.spec.title === supplierTitle.en,
   })) : []
   // Swapping two occupied desks leaves the occupancy bitmap unchanged.

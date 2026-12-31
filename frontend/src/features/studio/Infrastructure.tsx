@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Activity, ArrowLeft, CalendarClock, Database, Layers, Move, Server, X } from 'lucide-react'
 import { baySize, racks, type RackId } from '@/plugins/office3d/atomix/Bays'
 import type { Operations } from './useOperations'
-import { deskNumber, deskStatus } from './DeskPanel'
+import { deskNumber, deskSchedule, deskStatus, scheduled } from './DeskPanel'
 import type { Studio } from './model'
 
 type Props = {
@@ -28,7 +28,7 @@ export function RackMarkers({ data, ops, sample, connected, open }: Props) {
         {id === 'database'
           ? <>{sample ? t('Văn phòng mẫu', 'Sample office') : connected ? t('PostgreSQL · Chỉ đọc', 'PostgreSQL · Read only') : t('Ngoại tuyến · Dữ liệu gần nhất', 'Last snapshot · Offline')}
             <small>{data.rooms.length} {t('bộ phận ·', 'departments ·')} {data.agents.length} {t('nhân viên', 'workers')}</small></>
-          : <>{t('Chạy trong trình duyệt', 'Browser runtime')}<small>{ops.desks.length} {t('agent ·', 'agents ·')} {ops.desks.filter(d => ops.records[d.id]?.due).length} {t('đã đặt lịch', 'scheduled')}</small></>}
+          : <>{t('Trạng thái hoạt động', 'Agent runtime')}<small>{ops.desks.length} {t('agent ·', 'agents ·')} {ops.desks.filter(d => scheduled(d.id, ops.records[d.id])).length} {t('đã đặt lịch', 'scheduled')}</small></>}
       </span>
     </button>
   ))
@@ -57,7 +57,7 @@ export function Infrastructure({ data, connected, sample, ops, active, initialAg
       { label: t('Mua sắm', 'Procurement'), rows: data.bank.requests.map(r => [r.code + ' · ' + requestLabel(r.title, vi), r.costCentre + ' · ' + r.vendor]) },
     ] : []),
   ]
-  const assigned = ops.desks.filter(d => !!ops.records[d.id]?.due)
+  const assigned = ops.desks.filter(d => scheduled(d.id, ops.records[d.id]))
   const entries = ops.desks.reduce((sum, d) => sum + (ops.records[d.id]?.history.length ?? 0), 0)
   return (
     <aside className="work-drawer desk-panel" aria-label={t('Quản lý văn phòng', 'Floor controls')}>
@@ -127,7 +127,7 @@ export function Infrastructure({ data, connected, sample, ops, active, initialAg
             ) : (
               <>
                 <h2><Server /> {t('Trạng thái hoạt động', 'Agent runtime')}</h2>
-                <p>{t('Agent chạy trong trình duyệt này. Khi bạn đóng tất cả các tab, lịch chạy sẽ tạm dừng đến khi bạn quay lại.', 'Agents run in this browser. Closing all tabs pauses schedules until you return.')}</p>
+                <p>{t('Giữ tab mở để chạy các agent dùng trình duyệt.', 'Keep this tab open for browser-based schedules. Run times use Hong Kong time (UTC+8).')}</p>
                 <div className="service-stats">
                   <strong><CalendarClock /> {assigned.length} {t('đã đặt lịch ·', 'scheduled ·')} {entries} {t('lần chạy gần đây', 'recent runs')}</strong>
                   <small>IndexedDB · {ops.ready ? t('Sẵn sàng', 'Available') : t('Không khả dụng', 'Unavailable')}</small>
@@ -137,7 +137,7 @@ export function Infrastructure({ data, connected, sample, ops, active, initialAg
                   const rec = ops.records[d.id]
                   return <div className="service-row" key={d.id}>
                     <strong>{deskNumber(d.index)} · {d.title}</strong>
-                    <small>{deskStatus(d, rec, vi)} · {rec?.due ? t('Lần chạy tiếp theo ', 'Next run ') + new Date(rec.due).toLocaleString(vi ? 'vi-VN' : 'en-GB') : t('Thủ công', 'Manual')}</small>
+                    <small>{deskStatus(d, rec, vi)} · {deskSchedule(d.id, rec, vi)}</small>
                   </div>
                 })}
               </>

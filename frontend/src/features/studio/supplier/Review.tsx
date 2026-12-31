@@ -2,6 +2,7 @@ import './gmail.css'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDownUp, BadgeCheck, ChevronLeft, ChevronRight, CircleX, File, Menu, Minus, Pencil, Search, SlidersHorizontal, Star, X, ArrowUpRight, Check, CheckCheck, CircleCheck, Inbox, Link2, LockKeyhole, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { useLanguage } from '../language'
+import { scheduleZone } from '../scheduleDays'
 import { SheetWindow } from './SheetWindow'
 import { SymbolIcon } from './SymbolIcon'
 import { maskLocal } from './privacy'
@@ -87,7 +88,7 @@ export function Gmail({state,busy,locked,onCommand}:Props) {
     mark(prev=>prev.includes(key)?prev:[...prev,key])
   }
   const switchTo=(key:string)=>{show(key);select('');search('')}
-  const at=new Intl.DateTimeFormat(vi?'vi-VN':'en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(state.at)
+  const at=new Intl.DateTimeFormat(vi?'vi-VN':'en-US',{hour:'numeric',minute:'2-digit',timeZone:scheduleZone}).format(state.at)
   const count=list.length
   const toggleStar=(key:string)=>star(prev=>prev.includes(key)?prev.filter(k=>k!==key):[...prev,key])
   return <div className="gm-app" data-compact={compact}>

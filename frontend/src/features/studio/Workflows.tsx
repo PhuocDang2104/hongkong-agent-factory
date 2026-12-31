@@ -3,6 +3,7 @@ import { platform, platforms, readRank } from './ranking'
 import { Assembly } from './Assembly'
 import { useCanvasActions } from './CanvasActions'
 import { WorkflowGrid, WorkflowLayout, type WorkflowBack } from './WorkflowLayout'
+import { AgentSchedule } from './AgentSchedule'
 import { CanvasStart } from './CanvasStart'
 import { RunViewer } from './RunDocument'
 import { InputDialog } from './InputDialog'
@@ -340,7 +341,7 @@ function Editor({
     const store = account
     if (!store) return
     return store.subscribe(keys => {
-      if (keys.has('desk:'+desk.id)) revision(store.registry()[desk.id]?.edit ?? 0)
+      if (keys.has('desk:'+desk.id) || keys.has('runs')) revision(store.registry()[desk.id]?.edit ?? 0)
       if (!keys.has(flowKey)) return
       const next = store.read<Graph>(flowKey) ?? defaults()
       wiring.clear()
@@ -631,8 +632,7 @@ function Editor({
       }}
       controls={{
         heading: !panel && !hiddenPanel ? heading : undefined,
-        nodes: nodes.length,
-        edges: edges.length,
+        schedule: <AgentSchedule desk={desk} record={record} ops={ops} onSaved={revision} disabled={publishing || running} />,
         zoom,
         resetZoom: () => void api?.zoomTo(1),
         tools: <WorkflowTools blocked={blocked} tidy={() => {

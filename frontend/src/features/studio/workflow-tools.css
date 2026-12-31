@@ -20,7 +20,12 @@
   --tool-surface: #222329;
   --tool-shadow: 0 4px 22px #0005;
 }
-.editable-workflow .flow-hint { background: transparent }
+.editable-workflow .flow-hint { background: transparent; max-width: calc(100% - 32px) }
+@container diagram (width < 490px) {
+  .editable-workflow .flow-hint { top: 6px; left: 10px; font-size: 11px }
+  .flow-hint:has(strong) { flex-wrap: wrap; row-gap: 1px }
+  .editable-workflow .flow-hint strong { max-width: calc(100% - 16px) }
+}
 .editable-workflow .react-flow__node-skill { outline: none }
 .editable-workflow .skill-block {
   background: var(--tool-surface);

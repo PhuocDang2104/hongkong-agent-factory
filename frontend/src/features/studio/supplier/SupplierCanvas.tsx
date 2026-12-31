@@ -44,6 +44,7 @@ type Props = {
   onGmail: () => void
   onActivity: () => void
   onSettings: () => void
+  schedule?: ReactNode
   locked: boolean
 }
 
@@ -120,7 +121,7 @@ function frame(nodes: Tile[], width: number, height: number, stacked: boolean) {
 
 export function SupplierCanvas({
   config, fixed, staging, labels:overrides, primary, onConfig, state, busy, reading, locked, onCommand, onSheet, onGmail,
-  onActivity, onSettings, positions, onPositions, skills,closeSkills,onTask,history,addSkill,
+  onActivity, onSettings, schedule, positions, onPositions, skills,closeSkills,onTask,history,addSkill,
 }: Props) {
   const { t } = useLanguage()
   const board = useRef<HTMLDivElement>(null)
@@ -457,7 +458,8 @@ export function SupplierCanvas({
       {context.popup}
     </div>
     <div className="supplier-stage-info" role="status">
-      <span/>{status}<small>·</small>{visible.size} {t('bước', 'nodes')}
+      <i/>{status}
+      {schedule}
     </div>
     {skills && <SkillPicker config={config} close={closeSkills} blocked={blockedEdit} select={pick}/>}
     {(wireError||!wired&&(!stacked||!loose.length||missing))&&!skills&&!info&&<div className="wire-warning" role="status">

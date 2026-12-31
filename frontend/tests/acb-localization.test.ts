@@ -106,6 +106,8 @@ describe('ACB workspace localization', () => {
     })
     expect(runNotice({summary:'Sent to local outbox · 1 reminders open · 2 in local outbox'}).vi).toContain('còn 1 thư chờ xử lý')
     expect(runNotice({summary:'Schedule enabled · 08:15 ICT · 10 contracts · 3 ready'}).vi).toContain('08:15 hằng ngày theo giờ Việt Nam')
+    expect(runNotice({summary:'Schedule enabled · 08:15 HKT · Mon, Wed · 10 contracts · 3 ready'}).en).toBe('Mon, Wed at 08:15 HKT.')
+    expect(runNotice({summary:'Schedule enabled · 09:15 HKT · 10 contracts · 3 ready'}).en).toBe('Daily at 09:15 HKT.')
     expect(runNotice({summary:'Task approved · suppliers · 10 contracts · 3 ready'}).vi).toBe('Bước “Nhà cung cấp” đã được duyệt.')
     expect(runNotice({summary:'Human approval required · 1 items', status:'REVIEW'}).en).toBe('1 item needs your approval.')
   })

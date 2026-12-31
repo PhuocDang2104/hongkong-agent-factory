@@ -6,6 +6,18 @@ Nút về đầu trang chỉ còn biểu tượng ATOMS. Tại `/#connect`, ba t
 
 Đã kiểm tra bản tiếng Anh trên Chrome cục bộ ở 320, 390 và 1440 px với WebGL, ở 390 và 1024 px khi tắt WebGL. Bốn bài Playwright cho tour di động, FAQ, thẻ model và dải logo đều đạt, gồm tạm dừng bằng chuột và bàn phím. Vite dựng thành công bản standalone với đủ bảy tệp ảnh mới. Chưa kiểm tra trên máy chủ dự án hay triển khai.
 
+## Lịch chạy trên thẻ agent và Canvas · 31/12/2026
+
+Thẻ agent trong Agents 2D và Canvas mở cùng hộp chỉnh lịch khi bấm giờ hoặc Manual. Đã bỏ số node và kết nối trên Canvas. Trên thẻ, lịch và Run nằm cùng hàng. Chấm xanh biểu thị Ready, trạng thái cần duyệt vẫn hiện chữ Review và thời gian chỉ hiện khi có kết quả. Đã kiểm tra menu, kết quả gần nhất và trạng thái cần duyệt cả trên màn hình 320 px và ở dạng ngang.
+
+Mỗi thẻ dành sẵn hai dòng cho mô tả. Trên Chromium ở độ rộng 320, 390, 1280, 1440 và 1520 px, đổi mô tả từ một thành hai dòng vẫn giữ nguyên vị trí lịch và nút Run. Thẻ mẫu cao 248 px, tăng 20 px so với thẻ một dòng trước đó.
+
+Có thể chọn ngày thường, cuối tuần hoặc từng thứ, chỉnh giờ, xem lần chạy tiếp theo và tạm dừng. Table hiển thị cùng lịch đã lưu. Lịch theo ngày giữ nguyên con số giờ đã nhập và chuyển sang giờ Hong Kong (UTC+8). Trước khi duyệt, Supplier Status Tracker chỉ lưu được lịch dự kiến. Đổi lịch sau khi duyệt giữ nguyên cổng duyệt và không gửi thư.
+
+Đã kiểm tra trên Chromium local theo xác nhận của người dùng, với dữ liệu mẫu và API mô phỏng ở 11 độ rộng từ 320 đến 1680 px. Giao diện sáng, tối và liên kết cũ có `lang=vi` đều dùng tiếng Anh. Đã thử bàn phím, cảm ứng, hủy, tải lại, đổi ngày, tạm dừng, bật lại và chặn ghi đè phiên cũ. Khi máy vẫn ở ngày hôm trước theo giờ Việt Nam, cả hai trình chỉnh lịch đều dự báo đúng 00:05 thứ Sáu HKT. Đã thử cả 127 tổ hợp ngày trên bộ lập lịch Tracker. Với lịch cũ thiếu múi giờ và có hai ngày hợp lệ gần đường đổi ngày quốc tế, hệ thống chọn ngày muộn hơn cho lần đầu.
+
+TypeScript, ESLint trên các tệp đã sửa, 456 bài Vitest, 2 bài Playwright về lịch trong procurement-agents và 5 kiểm thử đơn vị Python đều đạt. Bộ kiểm thử lịch trình duyệt đạt ở múi giờ Việt Nam, New York và Auckland. Python local dùng Pydantic 2.14.3. Chưa chạy bộ kiểm thử hợp đồng FastAPI, PostgreSQL hoặc thử nghiệm trên máy chủ ATOMS. Chưa triển khai.
+
 ## Canvas · Thu gọn thanh công cụ · 31/12/2026
 
 Thanh dưới chỉ còn Sắp xếp các bước và Chạy. Đã bỏ các nút Chọn, Di chuyển khung nhìn, Nối và ba phím chuyển chế độ V, H, C. Kéo nền để di chuyển khung nhìn, kéo một bước để đổi vị trí của riêng bước đó.

@@ -1,30 +1,37 @@
 """Server-owned workflow. Only a named human action may advance either approval gate."""
 
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 import re
 from uuid import uuid4
 
-from factory.application.ports.studio import Conflict, SupplierConfig, TrackerCommand
+from factory.application.ports.studio import Conflict, SupplierConfig, TrackerCommand, every_day
+from factory.domain.runs import HKT
 from factory.domain.supplier import execution_order, reconcile, reminder
 
 
-ICT = timezone(timedelta(hours=7), "Asia/Ho_Chi_Minh")
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 def idle():
     return {"revision": 0, "phase": "idle", "config": SupplierConfig().model_dump(),
-            "scheduled": False, "runId": "", "at": 0, "provider": "Local rules", "rows": [], "drafts": []}
+            "scheduled": False, "scheduleDays": every_day(), "runId": "", "at": 0,
+            "provider": "Local rules", "rows": [], "drafts": []}
+
+
+def _schedule_time(state):
+    return state.get("scheduleTime") or f"{state['config']['hour']:02d}:00"
 
 
 def due(state, now):
     """One catch-up run at most per local calendar day. Human work always takes priority."""
     if not state["scheduled"] or state["phase"] != "complete":
         return False
-    local = now.astimezone(ICT)
-    last = datetime.fromtimestamp(state["at"] / 1000, ICT)
-    clock = state.get("scheduleTime") or f"{state['config']['hour']:02d}:00"
-    return local.strftime("%H:%M") >= clock and last.date() < local.date()
+    local = now.astimezone(HKT)
+    if "scheduleDays" in state and local.isoweekday() not in state["scheduleDays"]:
+        return False
+    last = datetime.fromtimestamp(state["at"] / 1000, HKT)
+    return local.strftime("%H:%M") >= _schedule_time(state) and last.date() < local.date()
 
 
 def prepare_reminders(state, cfg):
@@ -121,10 +128,14 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
         enable = action == "schedule"
         if phase not in {"checkpoint", "review", "drafts", "complete"}:
             raise Conflict()
-        if state["scheduled"] == enable and (not enable or not cmd.time or cmd.time == state.get("scheduleTime")):
+        time_changed = cmd.time is not None and cmd.time != _schedule_time(state)
+        days_changed = cmd.scheduleDays is not None and cmd.scheduleDays != state.get("scheduleDays", every_day())
+        if state["scheduled"] == enable and not (time_changed or days_changed):
             raise Conflict()
         if cmd.time:
             state["scheduleTime"] = cmd.time
+        if cmd.scheduleDays is not None:
+            state["scheduleDays"] = cmd.scheduleDays.copy()
         state["scheduled"] = enable
     else:
         record_draft(state, cmd)
@@ -132,14 +143,18 @@ def advance(previous: dict, cmd: TrackerCommand, now: datetime, notes=None, *, a
         state.update(holding=None, accepted=[])
         if action == "preview":
             state["scheduleTime"] = f"{state['config']['hour']:02d}:{state['config']['minute']:02d}"
+            state["scheduleDays"] = state["config"]["scheduleDays"].copy()
         else:
             next_check(state)
     state["revision"] += 1
-    return state, receipt(state, "daily" if automatic else action, ms)
+    return state, receipt(state, "automatic" if automatic else action, ms)
 
 
 def receipt(state, action, ms):
-    label = {"preview": "Preview", "run": "Run", "daily": "Daily run", "review": "Sheet reviewed",
+    days = state.get("scheduleDays", every_day())
+    daily = len(days) == len(WEEKDAYS)
+    label = {"preview": "Preview", "run": "Run", "review": "Sheet reviewed",
+             "automatic": "Daily run" if daily else "Scheduled run",
              "approve": "Draft approved", "release": "Delivery approved", "reject": "Draft declined", "send": "Sent to local outbox",
              "accept_step": "Task approved", "decline_step": "Task declined",
              "schedule": "Schedule enabled", "pause": "Schedule paused"}[action]
@@ -152,7 +167,9 @@ def receipt(state, action, ms):
         step = state["holding"] if action == "decline_step" else state["accepted"][-1]
         label += f" · {step}"
     if action == "schedule":
-        label += " · " + (state.get("scheduleTime") or f"{state['config']['hour']:02d}:00") + " ICT"
+        label += " · " + _schedule_time(state) + " HKT"
+        if not daily:
+            label += " · " + ", ".join(WEEKDAYS[day - 1] for day in days)
     rows = f"{len(state['rows'])} contracts · {ready} ready"
     reminders = f"{pending} reminders open · {sent} in local outbox"
     detail = reminders if action in {"approve", "release", "reject", "send", "review"} else rows

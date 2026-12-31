@@ -136,7 +136,11 @@ Each new session gets a desk when its first build starts. Desks fill by assignme
 
 The workspace stores desk configuration and recent receipts separately from tool sessions. Manual runs and schedules use the same local executor. A run either commits the complete chain with its outputs and next deadline or leaves all desks unchanged. Each call forwards filtered text to at most one successor. A path may visit up to eight distinct ready desks. Saving a configuration validates the graph and checks its edit revision. Data stays local and must be synthetic.
 
-Scheduling is opt-in. Intervals use elapsed time and daily runs use the browser’s local clock. An open page checks deadlines and coalesces missed intervals into one run after resuming. Closing the last tab suspends execution. No server worker or remote feed is provisioned. The downloaded HTML contains the tool only, without the scheduler or agent history.
+Scheduling is opt-in. The clock on an agent card or Canvas opens the schedule editor. The card, Canvas and table show the saved schedule. Calendar schedules use Hong Kong time (UTC+8) across devices. An existing 09:15 schedule now runs at 09:15 Hong Kong time. For `frequency: "daily"`, optional `scheduleDays` is a nonempty ascending list of distinct ISO weekdays, from Monday (1) to Sunday (7). An omitted list means every day.
+
+Five-minute and hourly intervals use elapsed time. Closing the last tab suspends browser schedules. On return the browser coalesces missed intervals and unfiltered daily runs into one run per agent. A weekday selection only catches up on an eligible Hong Kong date after the configured time. The downloaded HTML contains the tool only, without the scheduler or agent history.
+
+Supplier Status Tracker has its own server scheduler. The draft can store a preset. Only an approved workflow accepts a `schedule` command with `time` and `scheduleDays`. Updating these values preserves the approved workflow and does not release pending reviews. The tracker runs at most once per selected Hong Kong date after the prior run is complete. Pausing retains the time and days.
 
 The standalone build imports a synthetic sample with a browser clock. The separate API-backed build reads the public office data at `GET /api/v1/office`. The resource is an intentionally public, read-only software team simulation. It has no access to trade workflows, private accounts, messages, approvals or provider keys. Only the separate Studio routes accept writes. Existing identity checks apply unchanged on the private console.
 

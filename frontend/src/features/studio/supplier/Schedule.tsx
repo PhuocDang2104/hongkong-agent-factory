@@ -1,66 +1,63 @@
-import { useState } from 'react'
-import { CalendarClock, Check, Clock3, Globe2, Pause, ShieldCheck } from 'lucide-react'
-import { useLanguage } from '../language'
-import type { Command, Config, Tracker } from './types'
+import { useState, useSyncExternalStore } from 'react'
+import { ScheduleButton, trackerTime } from '../AgentSchedule'
+import { ScheduleEditor, type Timing } from '../ScheduleEditor'
+import { account, equal } from '../shared'
+import { defaults, type Config, type Tracker } from './types'
 
-const zone='Asia/Ho_Chi_Minh'
-const pad=(n:number)=>String(n).padStart(2,'0')
-const clock=(hour:number,minute=0)=>pad(hour)+':'+pad(minute)
+const empty: Tracker = {revision:0,phase:'idle',config:defaults,scheduled:false,runId:'',at:0,provider:'',rows:[],drafts:[]}
+const subscribe = (notify: () => void) => account!.subscribe(notify)
+const pad = (n: number) => String(n).padStart(2, '0')
 
-export function Schedule({state,config,busy,locked,save,onCommand,close}:{
-  state:Tracker;config:Config;busy:boolean;locked:boolean;save:(config:Config)=>void
-  onCommand:(cmd:Command)=>void;close:()=>void
-}){
-  const {t,vi}=useLanguage()
-  const enabled=state.scheduled
-  const active=state.scheduleTime ?? clock(state.config.hour)
-  const canStart=locked && ['checkpoint','review','drafts','complete'].includes(state.phase)
-  const [time,setTime]=useState(canStart||enabled ? active : clock(config.hour,config.minute))
-  const [hours,minutes]=time.split(':').map(Number)
-  const valid=/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)
-  const changed=valid && time!==active
-  const day=86400000, offset=7*3600000
-  const now=Date.now()
-  const today=Math.floor((now+offset)/day)
-  const last=Math.floor((state.at+offset)/day)
-  const start=today*day-offset+(60*hours+minutes)*60000
-  const next=start+(start<=now || last>=today ? day : 0)
-  const waiting=canStart && state.phase!=='complete'
-  const locale=vi?'vi-VN':'en-US'
-  return <form className="sc-form" onSubmit={e=>{
-    e.preventDefault()
-    if(busy||!valid)return
-    if(canStart) onCommand({action:'schedule',time})
-    else if(!enabled) {save({...config,hour:hours,minute:minutes});close()}
-  }}>
-    <div className="sc-heading"><span><CalendarClock/></span>
-      <div><h2>{t('Lịch chạy','Daily schedule')}</h2><small>Supplier Status Tracker</small></div>
-    </div>
-    <div className="sc-time">
-      <div><Clock3/><label htmlFor="schedule-at">{t('Mỗi ngày lúc','Every day at')}</label>
-        <span data-on={enabled}>{enabled?t('Đang bật','Active'):t('Đang tắt','Off')}</span>
-      </div>
-      <input type="time" id="schedule-at" required value={time} onChange={e=>setTime(e.target.value)}
-        step={60} disabled={enabled&&!canStart}/>
-      <small><Globe2/>Asia/Ho_Chi_Minh · UTC+7</small>
-      <div className="sc-options">
-        {['07:00','08:00','09:00','14:00'].map(at=><button key={at} type="button"
-          disabled={enabled&&!canStart} aria-pressed={at===time} onClick={()=>setTime(at)}>{at}</button>)}
-      </div>
-    </div>
-    {valid && canStart && <div className="sc-preview">
-      <b>{t('Lần chạy dự kiến','Next scheduled run')}</b>
-      <strong>{new Intl.DateTimeFormat(locale,{timeZone:zone,weekday:'short',day:'numeric',month:'short'}).format(next)} · {time} ICT</strong>
-    </div>}
-    <div className="sc-rule"><ShieldCheck/><span>{!canStart
-      ? t('Chạy thử và duyệt bản này để bật lịch. Bạn có thể chọn trước giờ chạy.', 'Preview and approve this version to enable the schedule. You can preset the hour now.')
-      : waiting ? t('Lịch sẽ chờ bạn hoàn tất lượt duyệt hiện tại. Thư không tự gửi.', 'Waiting for the current review to finish. Reminders always require approval.')
-      : t('Lịch tạo bảng mới. Bạn vẫn duyệt bảng và từng thư trước khi gửi.', 'Each run prepares a new sheet. You approve the sheet and each reminder.')}</span></div>
-    <footer>
-      {enabled ? <button type="button" className="sd-alt" disabled={busy} onClick={()=>onCommand({action:'pause'})}><Pause/>{t('Tạm dừng','Pause schedule')}</button>
-        : <button type="button" className="sd-alt" disabled={busy} onClick={close}>{t('Hủy','Cancel')}</button>}
-      <button type="submit" className="sd-blue" disabled={busy||!valid||(enabled&&(!canStart||!changed))||(!canStart&&time===clock(config.hour,config.minute))}>
-        <Check/>{enabled?t('Lưu thay đổi','Save changes'):canStart?t('Bật lịch hằng ngày','Enable daily schedule'):t('Lưu giờ chạy','Save hour')}</button>
-    </footer>
-  </form>
+export function useTrackerState() {
+  const store = account!
+  const synced = useSyncExternalStore(subscribe, () => store.read<Tracker>('tracker') ?? empty)
+  const config = useSyncExternalStore(subscribe, () => store.read<Config>('supplierConfig') ?? defaults)
+  const status = useSyncExternalStore(subscribe, () => store.status)
+  const [local, setLocal] = useState(empty)
+  const state = synced.revision >= local.revision ? synced : local
+  const locked = equal({ ...defaults, ...config }, { ...defaults, ...state.config })
+  const pending = ['checkpoint', 'review', 'drafts'].includes(state.phase)
+  return { state, setLocal, config, status, locked, pending }
+}
+
+export function TrackerCardSchedule() {
+  const tracker = useTrackerState()
+  return <TrackerSchedule tracker={tracker} />
+}
+
+export function TrackerSchedule({ tracker, canvas, disabled }: {
+  tracker: ReturnType<typeof useTrackerState>; canvas?: boolean; disabled?: boolean
+}) {
+  const { state, setLocal, status, config, locked, pending } = tracker
+  const [draft, open] = useState<{ anchor: HTMLButtonElement; config: Config; revision: number }>()
+  const busy = status === 'saving' || disabled
+  const approved = locked && (pending || state.phase === 'complete')
+  const preset = !approved && !state.scheduled
+  const name = 'Supplier Status Tracker'
+  const initial: Timing = preset
+    ? { frequency: 'daily', clock: pad(config.hour) + ':' + pad(config.minute ?? 0), scheduleDays: config.scheduleDays }
+    : { frequency: state.scheduled ? 'daily' : 'off', clock: trackerTime(state), scheduleDays: state.scheduleDays }
+
+  async function save({ frequency, clock, scheduleDays }: Timing) {
+    if (!draft || busy || status !== 'saved') return false
+    if (preset) {
+      if (pending) return false
+      const [hour, minute] = clock.split(':').map(Number)
+      return account!.write({ supplierConfig: { ...draft.config, hour, minute, scheduleDays } })
+    }
+    if (frequency === 'off') setLocal(await account!.tracker({ action: 'pause' }, draft.revision))
+    else if (approved) setLocal(await account!.tracker({ action: 'schedule', time: clock, scheduleDays }, draft.revision))
+    else return false
+    return true
+  }
+
+  return <>
+    <ScheduleButton value={state} name={name} disabled={busy} trackerCanvas={canvas}
+      open={anchor => open({ anchor, config, revision: state.revision })} />
+    {draft && <ScheduleEditor anchor={draft.anchor} name={name} initial={initial} disabled={busy}
+      tracker={{ last: state.at, preset, waiting: pending }} manualOnly={state.scheduled && !approved}
+      reason={preset && pending ? 'Finish the current review before changing this preset.' : undefined}
+      stale={draft.revision !== state.revision || !equal(draft.config, config)}
+      save={save} close={() => open(undefined)} />}
+  </>
 }

@@ -70,7 +70,7 @@ function outbox(sent: string, pending: string): NoticeCopy {
 }
 
 function supplierNotice(summary: string): NoticeCopy | undefined {
-  const [action, extra] = summary.split(' · ')
+  const [action, extra, days] = summary.split(' · ')
   const mail = / · (\d+) reminders open · (\d+) in local outbox$/.exec(summary)
   if (mail) {
     const [, pending, sent] = mail
@@ -83,6 +83,11 @@ function supplierNotice(summary: string): NoticeCopy | undefined {
   }
   const rows = / · (\d+) contracts · (\d+) ready$/.exec(summary)
   if (!rows) return
+  if (action === 'Schedule enabled' && /^\d{2}:\d{2} HKT$/.test(extra)) {
+    const selected = days && /^[A-Z][a-z]{2}(, [A-Z][a-z]{2})*$/.test(days)
+    return copy('Lịch chạy theo giờ Hong Kong · ' + (selected ? days : 'Hằng ngày') + ' · ' + extra,
+      (selected ? days : 'Daily') + ' at ' + extra + '.')
+  }
   if (action === 'Schedule enabled' && /^\d{2}:\d{2} ICT$/.test(extra)) {
     return copy('Agent sẽ tự chạy lúc ' + extra.slice(0, 5) + ' hằng ngày theo giờ Việt Nam.', 'Your agent will run daily at ' + extra + '.')
   }
@@ -95,7 +100,7 @@ function supplierNotice(summary: string): NoticeCopy | undefined {
       'The “' + en + (approved ? '” step was approved.' : '” step was declined.'))
   }
   if (action === 'Schedule paused') return copy('Lịch chạy tự động đã tạm dừng.', 'Automatic runs are paused.')
-  if (!['Run', 'Daily run', 'Preview'].includes(action)) return
+  if (!['Run', 'Daily run', 'Scheduled run', 'Preview'].includes(action)) return
   const [, total, ready] = rows
   if (total === '0') return copy('Không tìm thấy hợp đồng nào cần kiểm tra.', 'No contracts were found for review.')
   if (ready === '0') return copy('Chưa có hợp đồng nào sẵn sàng để trình ký.', 'No contracts are ready for signature yet.')

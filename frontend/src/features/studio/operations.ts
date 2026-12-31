@@ -12,6 +12,7 @@ import { inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } 
 import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
 import { account, equal, rowsKey } from './shared'
+import { allDays, nextDaySlot, sameDays, scheduleOffset, validDays } from './scheduleDays'
 import { supplierId } from './supplier/types'
 import { bankAction, bankActions, collectEdition, exceptions, procurement, reportFor, reports, watch, type Bank } from './bank'
 import { block, wire } from './pipeline'
@@ -39,6 +40,7 @@ export type Settings = {
   next: string
   frequency: keyof typeof frequencies
   clock: string
+  scheduleDays?: number[]
 }
 export type Receipt = {
   sheet?:import('./assistant/tableProject').SheetOutput
@@ -198,17 +200,34 @@ export function defaultWorkflow(desk: Desk, record: RecordState) {
   return graph
 }
 
-export function nextTime(config: Settings, now: number) {
+export function nextTime(config: Pick<Settings, 'frequency' | 'clock' | 'scheduleDays'>, now: number) {
   if (config.frequency === 'off') return 0
   if (config.frequency !== 'daily') return now + (config.frequency === 'hourly' ? 60 : 5) * 60000
-  const [h, m] = config.clock.split(':').map(Number)
-  const date = new Date(now)
-  date.setHours(h, m, 0, 0)
-  if (date.getTime() <= now) {
-    date.setDate(date.getDate() + 1)
-    date.setHours(h, m, 0, 0)
-  }
-  return date.getTime()
+  return nextDaySlot(config.scheduleDays ?? allDays, config.clock, now)
+}
+
+// Older browser-local deadlines stored the clock and epoch without a time zone.
+// Match the clock to the Hong Kong slot around that epoch, even across midnight.
+export function scheduleDue({ settings, due }: RecordState) {
+  if (!due || settings.frequency !== 'daily') return due
+  // UTC-12 through UTC+14 allow a shift of -20h to +6h. Prefer the later
+  // calendar date if both fit, but always honor an unambiguous selected weekday.
+  const latest = due + 6 * 3600000
+  const slot = nextTime(settings, latest - 86400000)
+  return (slot > latest ? nextTime(settings, due - 20 * 3600000 - 1) : slot) || due
+}
+
+// On resume, skip missed weekdays until a selected day reaches its Hong Kong time.
+// A daily schedule without a weekday filter still catches up once as before.
+export function deferMissedRun(records: Registry, id: string, now: number): Registry {
+  const state = records[id]
+  if (!state?.due || state.pendingReview) return records
+  const { settings } = state
+  if (settings.frequency !== 'daily' || sameDays(settings.scheduleDays, allDays) || scheduleDue(state) > now) return records
+  const midnight = new Date(now + scheduleOffset).setUTCHours(0, 0, 0, 0) - scheduleOffset
+  const slot = nextTime(settings, midnight - 1)
+  if (slot <= now) return records
+  return { ...records, [id]: { ...state, due: slot } }
 }
 
 // Accept a bounded local feed only. Never render markup, follow URLs or resolve external entities.
@@ -273,6 +292,7 @@ export function configure(
     (bankAction(id) ? bankAction(id) !== settings.action : Object.hasOwn(bankActions, settings.action)) ||
     (settings.action === 'radar') !== (id === starter.id) ||
     !Object.hasOwn(frequencies, settings.frequency) ||
+    !validDays(settings.scheduleDays) ||
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.clock) ||
     settings.keywords.length > 160
   ) {
@@ -280,14 +300,15 @@ export function configure(
   }
   if (settings.action === 'summary' || settings.action === 'digest') headlines(settings.source)
   if (bankAction(id)) operationResult(desk, { ...old, settings })
-  const sameClock = settings.frequency === old.settings.frequency && settings.clock === old.settings.clock
+  const sameClock = settings.frequency === old.settings.frequency && settings.clock === old.settings.clock &&
+    (settings.frequency !== 'daily' || sameDays(settings.scheduleDays, old.settings.scheduleDays))
   const result = {
     ...records,
     [id]: {
       ...old,
       edit: edit + 1,
       settings,
-      due: sameClock ? old.due : nextTime(settings, now),
+      due: sameClock ? scheduleDue(old) : nextTime(settings, now),
     },
   }
   // Check incoming paths too, so extending an existing chain cannot bypass its length limit.
@@ -391,8 +412,12 @@ export function execute(
   editions?: Editions,
   handoff?: {input:string[];from:string},
 ): Registry {
-  const due = records[id]?.due
-  if (scheduled && (!due || due > now)) return records
+  if (scheduled) {
+    const current = records[id]
+    if (!current?.due || scheduleDue(current) > now) return records
+    const deferred = deferMissedRun(records, id, now)
+    if (deferred !== records) return deferred
+  }
   const result = { ...records }
   let input = handoff?.input
   let trigger = handoff ? 'From '+handoff.from : scheduled ? 'Scheduled' : 'Manual'

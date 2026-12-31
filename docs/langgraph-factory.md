@@ -421,7 +421,9 @@ stateDiagram-v2
 | Tắt | Bật | **Approve at Send** khóa nội dung và cho phép chuyển thư trong cùng một lần duyệt → **Send** |
 | Tắt | Tắt | Không gắn cổng HITL lên hai node thư. Hộp thư vẫn yêu cầu **Approve draft** → **Send** cho từng thư |
 
-**Lịch chạy** · Bánh răng cạnh **Close panel** trong Workflow Assistant mở Daily schedule. Chọn thời gian đến từng phút theo giờ Việt Nam. Có thể lưu thời gian dự kiến khi còn ở bản nháp. Chỉ bật lịch cho bản được duyệt. Lệnh `schedule` lưu `scheduleTime` riêng để đổi giờ mà vẫn giữ phiên duyệt. Mỗi ngày tối đa một lượt theo lịch, chỉ khi lượt trước hoàn tất. Mỗi lượt mới cần duyệt lại từ đầu.
+**Lịch chạy** · Bấm dòng có biểu tượng đồng hồ trên thẻ agent hoặc Canvas để mở **Run schedule**. Trong mục **Repeat**, chọn **Every day**, **Weekdays**, **Weekends** hoặc **Custom days** rồi bấm từng thứ và đặt giờ Hong Kong (UTC+8). **Next run** cho biết lần chạy kế tiếp. Bấm **Save** để lưu hoặc **Pause** để chuyển sang chạy thủ công.
+
+Supplier Status Tracker cho phép lưu trước thứ và giờ trên bản nháp. Chỉ bật lịch sau khi duyệt bản chạy thử. Lệnh `schedule` lưu `scheduleTime` và `scheduleDays` riêng để đổi lịch mà vẫn giữ phiên duyệt. Tracker chỉ chạy tối đa một lần vào mỗi ngày đã chọn khi lượt trước đã hoàn tất. Mỗi lượt mới cần duyệt lại từ đầu.
 
 Trong cấu hình của agent thường, người dùng có thể chọn chạy thủ công, mỗi 5 phút, mỗi giờ hoặc hằng ngày. Lịch này dùng giờ địa phương và bộ hẹn giờ của trình duyệt. Khi quay lại sau khi đóng tab, agent chạy bù tối đa một lần. Tracker dùng lịch trên máy chủ như mô tả ở trên.
 

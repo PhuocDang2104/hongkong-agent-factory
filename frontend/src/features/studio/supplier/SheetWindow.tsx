@@ -4,6 +4,7 @@ import {
   Link2, Menu, PaintBucket, Search, Sigma, Star, Underline,
 } from 'lucide-react'
 import { useLanguage } from '../language'
+import { scheduleZone } from '../scheduleDays'
 import { sheetOrigin } from '../origins'
 import { sampleSheetEnabled } from '../deployment'
 import type { Row, Tracker } from './types'
@@ -109,7 +110,7 @@ export function SheetWindow({state,label,sample,sources}:Props) {
           </div>)}
         </div>
       </div>
-      <small>{new Date(state.at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'})} ICT · {label}</small>
+      <small>{new Date(state.at).toLocaleString(vi?'vi-VN':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:scheduleZone})} HKT · {label}</small>
       {sampleSheetEnabled && <a className="sd-sample-link" href={sample?workspace:sampleLink} onClick={popOut}
         target="_blank" rel="noopener noreferrer" title={sample?workspaceName:sampleName}
         aria-label={sample?workspaceName:sampleName}><ArrowUpRight/></a>}
