@@ -155,7 +155,7 @@ flowchart TB
     demo["Trình duyệt khách"] -->|HTTPS| tls["Caddy"]
     staff["Máy của người được cấp SSH"] -->|SSH tunnel| sock["Unix socket"]
     subgraph vm["phuoc-web-vm · VPC mặc định"]
-        subgraph pub["vnpt-factory · demo"]
+        subgraph pub["ATOMS · Studio demo"]
             tls -->|127.0.0.1:8103| w["Nginx + Web"]
             w --> a["FastAPI · Office và Studio"]
             a --> d[("PostgreSQL 16 · dữ liệu mẫu và workspace theo tài khoản")]
@@ -338,7 +338,7 @@ Dừng thử khi có sai phạm hoặc không xác định được kết quả 
 | Phần | Điểm bắt đầu |
 | --- | --- |
 | Landing, Query, bộ dựng | [Trang chủ và bộ công cụ](frontend/landing-kit/README.md), [đăng nhập công khai](frontend/landing-kit/login.ts), [tour và đăng nhập bản riêng](frontend/src/features/studio/Landing.tsx), [useWorkshop](frontend/src/features/studio/useWorkshop.ts), [hợp đồng workspace](contracts/atomix.md) |
-| Trợ lý và bộ kỹ năng | [personalChat](frontend/src/features/studio/personalChat.ts), [skillCatalog](frontend/src/features/studio/skillCatalog.ts), [vnptSkills](frontend/src/features/studio/aiSkills.ts) |
+| Trợ lý và bộ kỹ năng | [personalChat](frontend/src/features/studio/personalChat.ts), [skillCatalog](frontend/src/features/studio/skillCatalog.ts), [aiSkills](frontend/src/features/studio/aiSkills.ts) |
 | Đồ thị và lịch | [Workflows](frontend/src/features/studio/Workflows.tsx), [pipeline](frontend/src/features/studio/pipeline.ts), [useOperations](frontend/src/features/studio/useOperations.ts) |
 | Dịch vụ văn phòng | [FastAPI](backend/src/factory/entrypoints/atomix.py), [Compose](infra/atomix/compose.yaml), [SQL](infra/atomix/seed.sql) |
 | Vận hành nội bộ | [Cấu hình bổ sung](infra/deploy/private/compose.yaml), [khởi động](infra/deploy/private/start), [cài ngoại tuyến](infra/deploy/private/offline) |

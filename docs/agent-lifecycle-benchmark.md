@@ -25,7 +25,7 @@ Dấu chấm phân tách hàng nghìn. Ba cột Input, Output và Tổng token l
 | --- | --- | --- |
 | Supplier Pulse | Chạy từ danh sách qua HTTPS. Apify lấy bài từ trang huấn luyện. Hai skill AI xử lý tại trình duyệt. | 0, 0, 0 |
 | Call Review | Chạy từ danh sách qua HTTPS. PostgreSQL trả transcript ứng với WAV. Speech và phân tích dùng bộ mô phỏng. | 0, 0, 0 |
-| Supplier Status Tracker | Đo phần tóm tắt của `OpenAISupplier` với cả hai nhánh bật, cùng dữ liệu trên cùng tiến trình. Lần đầu gọi `gpt-6-luna`, hai lần sau dùng cache. | 1.008, 0, 0 |
+| Supplier Status Tracker | Đo bước tóm tắt khi bật cả hai nhánh, cùng dữ liệu trên cùng tiến trình. Lần đầu gọi `gpt-6-luna`, hai lần sau dùng cache. | 1.008, 0, 0 |
 | Báo cáo theo văn bản | Gọi `prepare_report` và `WorkflowAdvisor.report` với `gpt-6.1-terra`. Hóa đơn, báo giá, phiếu hỗ trợ, tồn kho, tài sản, hợp đồng. | 357, 344, 368, 367, 320, 343 |
 
 Nếu mỗi agent mẫu chạy đúng một lần và cache ban đầu trống thì trung bình của ba lượt là **336 token**. Mức **112** ở bảng chính có hai lượt dùng lại kết quả Tracker. Mức **207,13** phản ánh tỷ lệ 9 lượt mẫu và 6 lượt lập báo cáo. Thay đổi cơ cấu tác vụ, kích thước nguồn, model, cách dùng cache hoặc bật AI thật sẽ làm thay đổi chi phí.

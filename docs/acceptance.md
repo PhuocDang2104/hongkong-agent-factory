@@ -2749,3 +2749,13 @@ On the verified Google Cloud host, Blender generated the [authoring scene](../as
 | Backend | Ruff passed. The container run covered unit, contract and sovereign suites with the API contracts mounted. 661 passed, 20 skipped, one database routing case excluded for staging. |
 | AI transports | Ten tests across the two provider contract files passed with synthetic credentials and local transports. Checks include Kimi tool continuation, Qwen ASR, TTS, Live interruption and Query transcription. No billed calls or model quality claims. |
 | Deployment | The first Hong Kong revision c3b091f passed the existing main deployment pipeline. The new secret slots are optional. Follow [model setup](model-providers.md) to activate each provider and verify its entitlement. |
+
+### Studio browser verification · 2026-12-31
+
+Revision b8bfbec passed the main deployment pipeline and all 433 checks in the isolated sovereign suite, including the database-backed tests. Counts overlap with the earlier container suite. The public API reported empty Kimi, Qwen and DeepSeek slots. The installed compatibility route remained available.
+
+Chromium used a separate synthetic sandbox. Sign-in, three agent cards, keyboard access to the supplier workflow, Chat Live, Skills and AI models opened without page exceptions. The mobile check covered Vietnamese settings and agents at 390 px. The downloaded tower matched the source GLB by SHA-256.
+
+The [voice regression](../tests/e2e/qwen-live.spec.ts) passed on the host with a virtual microphone and intercepted model traffic. One final transcript reached Pip once and the browser played one synthesized test clip. No provider credentials were used. The public image now relies on the existing media policy in the site configuration.
+
+Visual inspection found two marks modeled as triangles in the Agents room. Both were replaced in the office mesh. Chromium rendered the [updated desk and wall](images/atoms-agents-3d.jpg) on the QA host, and 413 UI tests passed against the revised asset.

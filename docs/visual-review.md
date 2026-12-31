@@ -10,6 +10,8 @@ The captures below use synthetic data on the project QA host. Prior visual check
 
 The [Blender scene](../assets/blender/OneHennessy.blend) and its [generator](../assets/blender/hennessy.py) use the original Atomix floor plan. The tower and podium approximate One Hennessy from reference photos. Studio adds the street, dynamic windows, sliding doors and interactive office floors.
 
+![Agents floor with the ATOMS wall and reception signs](images/atoms-agents-3d.jpg)
+
 ![Agent directory](images/langgraph/supplier-agents.png)
 
 ![Skill library](images/ai-skill-library.png)
