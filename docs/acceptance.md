@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## Browser Use · Kiểm tra bản gộp 020d495 trước phát hành · 31/12/2026
+
+Gộp `2256701` vào `9bba701`. Đã tái hiện ba bài lỗi trên Chrome ở `phuoc-web-vm` trước khi sửa. Hai bộ đo P0/P1 đọc biến URL cũ. Bài cấp quyền tìm “Model API” trong khi popup đã ghi rõ nhà cung cấp AI. Giữ nguyên thông báo của sản phẩm. Các bài đo dùng `baseURL` của Playwright, nhận từ `ATOMS_FACTORY_PUBLIC_URL`. Bài cấp quyền kiểm tra cả tiếng Việt và tiếng Anh, gồm dữ liệu mẫu, bên nhận, phạm vi tác vụ và tab, thời hạn phiên và khả năng tự lưu.
+
+- `bash scripts/vnpt-gcp recorder-api` chạy Ruff và 257 bài Recorder, tất cả đều đạt. Đã đối chiếu 16 tệp trong ZIP 2.3.0 với nguồn bản gộp.
+- Bốn bài Chrome P0/P1 đạt với kế hoạch cố định và tiện ích thật, ba lượt mỗi bố cục. Bản gộp hoàn thành 18/18 lượt P1 trên sáu bố cục. Đã kiểm tra riêng việc thay iframe, đổi khóa dòng và ghi rồi phát lại bên trong Shadow DOM lồng trong iframe.
+- Bốn bài Chrome có gọi model đạt trên dữ liệu mô phỏng. Trình duyệt nhận ZIP bản gộp qua proxy tạm trong môi trường kiểm thử, còn web và API dùng dịch vụ 8104 đang chạy. Bản web này mở trang 3D ở `localhost:8080`. Đã dùng hai địa chỉ vòng lặp trên cổng 8104 và xác minh đúng tin mẫu trước khi cấp quyền. Đã thử hai lượt với một lần duyệt, dòng trùng, thu hồi quyền, thay tác vụ, thay tài khoản, bàn phím và CDP. Không thay dịch vụ 8104.
+
+Log trong `evidence/recorder/` trên VM, theo tiền tố thư mục `9218e01d` (trước sửa và backend), `6265fc39` (P0/P1) và `a618b97d` (bốn bài trong `release/ui.log`).
+
 ## Canvas · Bước HITL, thêm kỹ năng và chỉnh kết nối · 31/12/2026
 
 Kiểm tra trên Chrome ở localhost bằng hai workflow mẫu Contract Extractor và Research Digest. Bấm thêm kỹ năng, thả lên dây và thả lên một bước đều tạo một bước rời. Các kết nối cũ và bước duyệt vẫn nguyên vẹn sau khi tải lại. Chỉ khi người dùng nối thủ công mới có dây mới.

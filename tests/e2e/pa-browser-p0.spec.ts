@@ -3,7 +3,6 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync} from 'node:fs'
 
 // Run on 8104 with both real ZIPs. Keep inference identical for a browser-only measurement.
-const base=process.env.VNPT_FACTORY_PUBLIC_URL!
 const evidence=process.env.ATOMIX_EVIDENCE!
 const rounds=Number(process.env.P0_ROUNDS||10)
 const modes=['baseline','candidate','enhanced'] as const
@@ -56,7 +55,9 @@ async function timing(worker:Worker){
   })
 }
 
-async function launch(mode:Mode,live=false){
+async function launch(mode:Mode,baseURL:string|undefined,live=false){
+  if(!baseURL)throw new Error('P0 requires a configured Playwright baseURL')
+  const base=new URL(baseURL).origin
   const folder=mkdtempSync('/tmp/atoms-p0-')
   const zip=mode==='baseline'?'baseline':'candidate'
   execFileSync('unzip',['-q',evidence+'/'+zip+'.zip','-d',folder])
@@ -142,12 +143,12 @@ async function launch(mode:Mode,live=false){
   return {context,trial}
 }
 
-test('P0 comparison on 8104 with controlled plans and real Chrome permissions',async()=>{
+test('P0 comparison on 8104 with controlled plans and real Chrome permissions',async({baseURL})=>{
   test.skip(process.env.P0_BENCH!=='1')
   test.setTimeout(600000)
   const samples=[]
   for(const mode of modes){
-    const {context,trial}=await launch(mode)
+    const {context,trial}=await launch(mode,baseURL)
     try{
       for(let i=0;i<rounds;i++){
         for(const scenario of ['plain','busy','accessible'] as const)samples.push(await trial(scenario,i))
@@ -164,14 +165,14 @@ test('P0 comparison on 8104 with controlled plans and real Chrome permissions',a
   }
 })
 
-test('P0 live plan comparison on 8104',async()=>{
+test('P0 live plan comparison on 8104',async({baseURL})=>{
   test.skip(process.env.P0_BENCH!=='1'||process.env.PA_LIVE!=='1')
   test.setTimeout(600000)
   const samples=[]
   // Repeat in the opposite order to balance cold starts and provider latency.
   const order=process.env.P0_REVERSE==='1'?[...modes].reverse():modes
   for(const mode of order){
-    const {context,trial}=await launch(mode,true)
+    const {context,trial}=await launch(mode,baseURL,true)
     try{
       for(let i=0;i<rounds;i++)samples.push(await trial('plain',i))
       if(mode==='enhanced')samples.push(await trial('accessible',rounds))

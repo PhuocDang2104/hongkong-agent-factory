@@ -260,10 +260,23 @@ test('Pip execution • API only without an extension, save and run with another
 
 const task='Tạo agent chạy thủ công. Đọc tin nhắn mới nhất trong tab Zalo Web tôi cấp quyền, tìm đúng dòng theo tên mặt hàng trong tab Excel Web tôi chọn. Điền tiến độ vào cột F và người phụ trách vào cột G theo tin nhắn. Không đổi các ô khác. Nếu trùng tên thì dừng. Tôi duyệt trước khi ghi. Chỉ dùng dữ liệu mô phỏng.'
 
+async function openSampleChat(source:Page){
+  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  // An unconfigured origin can open the office instead. Verify the source before granting access.
+  const firstMessage=source.locator('.br-practice article p').first()
+  await expect(firstMessage).toBeVisible()
+  await expect(firstMessage).toContainText('Máy in để Lan phụ trách nhé. Đang chờ báo giá.')
+}
+
 async function allowSession(env:Env,tab:Page,label:string){
   const popup=await env.open(tab)
   await expect(popup.locator('#session')).toBeVisible()
-  await expect(popup.locator('#info')).toContainText('Model API')
+  const notice=popup.locator('#info')
+  await expect(notice).toBeVisible()
+  await expect(notice).toContainText('Chỉ dùng dữ liệu mẫu')
+  await expect(notice).toContainText('gửi dữ liệu trên trang tới nhà cung cấp AI')
+  await expect(notice).toContainText('cùng tác vụ trên các tab này trong phiên')
+  await expect(notice).toContainText('Trang có thể tự lưu')
   const closing=popup.waitForEvent('close')
   await popup.locator('body').screenshot({path:'/evidence/'+label+'.png'})
   await tap(popup,'Cho phép và chạy trong phiên này')
@@ -274,7 +287,7 @@ test('Session consent • one decision for two runs, reject spoofing, duplicate 
   const {web,context,worker}=env
   const card=await create(web,task.replace('Tôi duyệt trước khi ghi.', 'Tôi cấp quyền một lần cho phiên này trong tiện ích.'))
   const source=await context.newPage(),dest=await context.newPage()
-  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await openSampleChat(source)
   await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
   const values=()=>dest.locator('tbody input').evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
   const permissions=()=>worker.evaluate(async()=>(await (globalThis as any).chrome.storage.session.get('permissions')).permissions||[])
@@ -370,6 +383,12 @@ test('Session authorization • native activeTab, keyboard, new REST key, naviga
   await tap(popup,'EN')
   const allow=button(popup,'Allow and run for this session')
   await expect(allow).toBeVisible()
+  const notice=popup.locator('#info')
+  await expect(notice).toBeVisible()
+  await expect(notice).toContainText('Synthetic data only')
+  await expect(notice).toContainText('send page data to the configured AI provider')
+  await expect(notice).toContainText('this task on these tabs for this session')
+  await expect(notice).toContainText('The site may auto-save')
   await expect(popup.locator('#site')).toContainText('https://form.example.test')
   await popup.locator('body').screenshot({path:'/evidence/session-en.png'})
   await allow.press('Enter')
@@ -451,7 +470,7 @@ test('Session consent • direct browser instruction across tabs, changed data a
   await tap(web,'Bắt đầu phiên')
   await expect(web.locator('.br-direct')).toHaveAttribute('data-stage','source')
   const chat=await context.newPage(),dest=await context.newPage()
-  await chat.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await openSampleChat(chat)
   await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
   const inputs=dest.locator('tbody input')
   await expect(inputs).toHaveCount(6)
@@ -486,7 +505,7 @@ test('Pip execution • Zalo to Excel, save and rerun on changed data',async()=>
   await tap(web,'Chạy agent')
   await state(web,'source')
   const chat=await context.newPage(), sheet=await context.newPage()
-  await chat.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await openSampleChat(chat)
   await sheet.goto(base+'/?view=recorder&demo=grid&lang=vi')
   const values=()=>sheet.locator('tbody input').evaluateAll(els=>els.map(e=>(e as HTMLInputElement).value))
   const before=['Đã đặt','Huy','Mới','','Đã nhận','An']
@@ -557,7 +576,7 @@ test('Pip execution • stop on cancel, stale source and an off-screen duplicate
   await tap(web,'Dừng phiên')
   await state(web,'cancelled')
   const source=await context.newPage(),dest=await context.newPage()
-  await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+  await openSampleChat(source)
   await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
   const target=dest.locator('tbody input').nth(2)
   for(const scenario of ['changed','duplicate']){
@@ -656,7 +675,7 @@ for (const example of ['progress', 'invoices'] as const) {
     await state(web,'source')
     const source=await context.newPage(), dest=await context.newPage()
     if (progress) {
-      await source.goto(base.replace('127.0.0.1','localhost')+'/?view=recorder&demo=chat&lang=vi')
+      await openSampleChat(source)
       await dest.goto(base+'/?view=recorder&demo=grid&lang=vi')
       await expect(dest.locator('tbody input')).toHaveCount(6)
     } else {

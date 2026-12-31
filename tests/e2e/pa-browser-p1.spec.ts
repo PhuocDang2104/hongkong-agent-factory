@@ -2,7 +2,6 @@ import {chromium,expect,test,type Page} from '@playwright/test'
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync} from 'node:fs'
 
-const base=process.env.VNPT_FACTORY_PUBLIC_URL!
 const evidence=process.env.ATOMIX_EVIDENCE!
 const live=process.env.P1_LIVE==='1'
 const rounds=Number(process.env.P0_ROUNDS||5)
@@ -11,7 +10,13 @@ const tap=(page:Page,name:string)=>page.getByRole('button',{name,exact:true}).cl
 const layouts=['plain','iframe','shadow','nested','nested-cdp','external'] as const
 type Layout=typeof layouts[number]
 
-async function setup(build:'baseline'|'candidate'){
+async function setup(build:'baseline'|'candidate',baseURL:string|undefined){
+  if(!baseURL)throw new Error('P1 requires a configured Playwright baseURL')
+  const url=new URL(baseURL)
+  const base=url.origin
+  // Keep the external frame cross-origin even with Playwright's localhost default.
+  url.hostname=url.hostname==='127.0.0.1'?'localhost':'127.0.0.1'
+  const external=url.origin
   const folder=mkdtempSync('/tmp/atoms-p1-')
   execFileSync('unzip',['-q',evidence+'/'+build+'.zip','-d',folder])
   const context=await chromium.launchPersistentContext('',{
@@ -72,7 +77,7 @@ async function setup(build:'baseline'|'candidate'){
     const source=await context.newPage(),target=await context.newPage()
     const framed=['iframe','nested','nested-cdp','external'].includes(layout)
     const shadow=['shadow','nested','nested-cdp'].includes(layout)
-    const child=(layout==='external'?base.replace('127.0.0.1','localhost'):base)+'/p1-inner'
+    const child=(layout==='external'?external:base)+'/p1-inner'
     const controls='<label>Team <input id="team"></label><label>Status <input id="status"></label>'+
       '<input aria-label="Notes" value="Keep"><input aria-label="Token" value="DO-NOT-COLLECT">'
     const inner=shadow?`<div id="host"></div><script>document.getElementById("host").attachShadow({mode:"open"}).innerHTML=${JSON.stringify(controls)}</script>`:controls
@@ -158,16 +163,16 @@ async function setup(build:'baseline'|'candidate'){
     await target.close()
     return samples
   }
-  return {sample,context,web,popup,worker,countCalls:()=>calls}
+  return {base,sample,context,web,popup,worker,countCalls:()=>calls}
 }
 
-test('P1 frames, shadow controls, mapping and invalidation on 8104',async()=>{
+test('P1 frames, shadow controls, mapping and invalidation on 8104',async({baseURL})=>{
   test.skip(process.env.P1_BENCH!=='1')
   test.setTimeout(600000)
   const data=[]
   const order=['baseline','candidate'] as const
   for(const build of process.env.P0_REVERSE==='1'?[...order].reverse():order){
-    const {sample,context}=await setup(build)
+    const {sample,context}=await setup(build,baseURL)
     try{
       const activeLayouts=live?['plain' as const]:layouts
       for(const layout of activeLayouts)data.push(...await sample(layout,rounds))
@@ -177,10 +182,10 @@ test('P1 frames, shadow controls, mapping and invalidation on 8104',async()=>{
   writeFileSync(evidence+'/samples.json',JSON.stringify(data,null,2))
 })
 
-test('P1 live nested forms read new values without a second plan',async()=>{
+test('P1 live nested forms read new values without a second plan',async({baseURL})=>{
   test.skip(process.env.P1_BENCH!=='1'||!live)
   test.setTimeout(240000)
-  const {context,sample}=await setup('candidate')
+  const {context,sample}=await setup('candidate',baseURL)
   try{
     const samples=[]
     for(const layout of ['iframe','shadow','nested','nested-cdp','external'] as const){
@@ -190,9 +195,9 @@ test('P1 live nested forms read new values without a second plan',async()=>{
   }finally{await context.close()}
 })
 
-test('P1 keyed mapping reselects the row when the item changes',async()=>{
+test('P1 keyed mapping reselects the row when the item changes',async({baseURL})=>{
   test.skip(process.env.P1_BENCH!=='1'||live)
-  const {context,web,popup,countCalls,worker}=await setup('candidate')
+  const {base,context,web,popup,countCalls,worker}=await setup('candidate',baseURL)
   try{
     const source=await context.newPage(),target=await context.newPage()
     const row=(item:string)=>'<tr><td>'+item+'</td><td><input></td><td><input></td></tr>'
@@ -223,9 +228,9 @@ test('P1 keyed mapping reselects the row when the item changes',async()=>{
   }finally{await context.close()}
 })
 
-test('P1 record and replay inside a shadow host in an iframe',async()=>{
+test('P1 record and replay inside a shadow host in an iframe',async({baseURL})=>{
   test.skip(process.env.P1_BENCH!=='1'||live)
-  const {context,web,popup}=await setup('candidate')
+  const {base,context,web,popup}=await setup('candidate',baseURL)
   try{
     const source=await context.newPage(),dest=await context.newPage()
     for(const page of [source,dest]){
