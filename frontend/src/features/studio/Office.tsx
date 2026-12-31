@@ -217,14 +217,14 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
   // Each Home press requests a fresh arrival, even when Agents is already open.
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
-  const [tour, setTour] = useState(() => tourEnabled && tourPending(location.search))
+  const [tour, setTour] = useState(() => tourEnabled && tourPending(location.search, history.state?.factoryTour))
   const [queryVisit, newVisit] = useState(0)
   useEffect(() => {
     if (!arrival) return
     const url = new URL(location.href)
     if (!url.searchParams.has('intro')) return
     url.searchParams.delete('intro')
-    history.replaceState(null, '', url)
+    history.replaceState(history.state, '', url)
   }, [arrival])
   const [view, change] = useState<View>(entry === 'agents' ? 'library' : entry === 'archive' ? 'floor' : 'building')
   const [archiveView, setArchive] = useState<ArchiveView>('Factory')
@@ -416,7 +416,9 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
     else if (next === 'pa' && option === 'suggestions') url.searchParams.set('mode', 'suggestions')
     else url.searchParams.delete('mode')
-    history.replaceState(null, '', url)
+    // The guide follows its own in-page transitions, including an asynchronous visit to Pip.
+    const stop = history.state?.factoryTour
+    history.replaceState(tour && stop ? { factoryTour: stop } : null, '', url)
   }
   const overview = (next: View, option?: 'arrival') => {
     navigate(next === 'library' ? 'Agents' : next === 'floor' ? 'Archive' : 'Office')
@@ -434,7 +436,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     if(project && paQueryEnabled){
       const url=new URL(location.href)
       url.searchParams.set('project',project)
-      history.replaceState(null,'',url)
+      history.replaceState(history.state,'',url)
     }
     show(query ? 'Query' : '')
   }
@@ -581,6 +583,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     .find(d => d && d.version > 0 && !ops.records[d.id]?.pendingReview) : undefined
   const closeTour = (startTask: boolean) => {
     finishTour()
+    if (history.state?.factoryTour) history.replaceState({ ...history.state, factoryTour: undefined }, '')
     setTour(false)
     if (startTask) void visitPip(false).then(() => requestAnimationFrame(() => document.getElementById('lr-message')?.focus()))
   }
@@ -1016,10 +1019,12 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
               run.revision.spec.fields.map(f=>f.name).join(', '),run.revision.spec.formula].join(' · '):''}/>
         : <PersonalAssistant bank={data.bank} agentView={agentView} close={()=>openAssistant(false)} />)}
       {tour && <FactoryTour close={closeTour}
-        assistant={() => { if (page !== 'Assistant' || suggestions) void visitPip(false) }}
-        sample={tourSample && (() => {
-          if (page !== 'Office' || !flat || run.session.id !== tourSample.id) workflow('desk:' + tourSample.id)
-        })} />}
+        assistant={message => { if (page !== 'Assistant' || (message && suggestions)) void visitPip(false) }}
+        sample={tourSample && {
+          id: tourSample.id,
+          selected: page === 'Office' && flat && run.session.id === tourSample.id,
+          open: () => workflow('desk:' + tourSample.id),
+        }} />}
     </div>
     </Enterprise.Provider>
   )

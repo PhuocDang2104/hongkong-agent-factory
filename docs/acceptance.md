@@ -2926,3 +2926,13 @@ The highlighted Run button produced a Canvas receipt and a visible result for Su
 - Historical benchmark labels A, B, C and D identify prior configurations. Their scores are not measurements of these routes. The four unused PNG masters were removed from the current tree. The landing page keeps its existing WebP assets.
 - Cloud acceptance for commit cc64969 passed. The public model profile confirmed the five selected routes. Chromium received one ASR transcript, one live audio reply (134,400 bytes) and a text reply from Pip. Desktop and mobile checks covered Agents, Canvas, Query, skills and the English and Vietnamese settings views.
 - The separate document recognition adapter also rejected native PDF input. Switching that adapter to the text parser returned 808 characters from the synthetic PDF. The staging rerun passed all 19 model and routing checks, including the isolated database test for Factory approval, deployment and idempotent runtime.
+
+## 2026-12-31 · Resume a Factory tour after a reload
+
+On the previous public build, reloading at the welcome or in Assistant dropped the guide. Escape left keyboard focus on the page body, including after a replay from Settings. At 1280 × 540 the guide overlapped the message field in English and Vietnamese.
+
+- The active stop belongs to the current browser history entry. Refreshing keeps the step and the selected Suggestions view. Opening a fresh link still opens the requested workspace. Dismissal clears the stop and keeps the existing browser preference.
+- Escape, Skip and Close return focus to the replay button when present or to the highlighted control. A sample Run control is highlighted only while the matching sample is selected.
+- The shorter desktop layout keeps the whole message field clear. The phone layout retains its original sizing.
+
+Verified on the project cloud host using a compiled candidate and isolated demo sessions. TypeScript, the production frontend build, ESLint, 447 unit tests and 17 Chromium scenarios passed. The [tour checks](../tests/e2e/factory-tour.spec.ts) cover reloads through all five stops, replay, dismissal, keyboard access, the short desktop layout, 320 and 390 px widths, both languages, reduced motion, the 3D arrival and the missing sample case. Mirror checks used a simulated desktop module. The published extension was excluded.

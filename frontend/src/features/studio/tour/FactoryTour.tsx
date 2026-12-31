@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
-import { cutout, outline, place, type Box, type Size } from './place'
+import { cutout, outline, place, type Box, type Size, type TourStop } from './place'
 import './tour.css'
 
 type Step = {
+  id: TourStop
   target: string
   title: string
   text: string
@@ -14,8 +15,8 @@ type Step = {
 }
 type Props = {
   // Opens the message box in Assistant, and a sample agent on Canvas when there is one.
-  assistant: () => void
-  sample?: () => void
+  assistant: (message: boolean) => void
+  sample?: { id: string; selected: boolean; open: () => void }
   close: (startTask: boolean) => void
 }
 type Frame = { view: Size; lit?: Box; card: { left: number; top: number } }
@@ -25,42 +26,53 @@ const controls = 'button:enabled, textarea:enabled, input:enabled, a[href]'
 export function FactoryTour({ assistant, sample, close }: Props) {
   const { t } = useLanguage()
   const steps: Step[] = [
-    { target: '.rail [data-page="Assistant"]', press: 'next',
+    { id: 'assistant', target: '.rail [data-page="Assistant"]', press: 'next',
       title: t('Bắt đầu ở Trợ lý', 'Start with Assistant'),
       text: t('Pip ở đây để tạo agent cho bạn. Bấm Trợ lý để mở.', 'Pip is here to build agents for you. Press Assistant to open it.') },
-    { target: '.work-window .pip-chat-compose form', press: 'end', open: assistant,
+    { id: 'message', target: '.work-window .pip-chat-compose form', press: 'end', open: () => assistant(true),
       title: t('Viết việc bạn muốn giao', 'Describe the task'),
       text: t('Kể như nhắn cho đồng nghiệp. Thiếu thông tin thì Pip hỏi lại, rồi bạn xem yêu cầu trước khi tạo agent.',
         'Write it as you would to a colleague. Pip asks if something is missing, and you review the brief before the agent is created.') },
-    { target: '.pa-suggest-mode', press: 'stay', open: assistant,
+    { id: 'suggestions', target: '.pa-suggest-mode', press: 'stay', open: () => assistant(false),
       title: t('Chưa biết giao việc gì?', 'Not sure what to hand over?'),
       text: t('Gợi ý chủ động cho bạn xem những việc lặp lại mà agent có thể làm thay.',
         'Proactive Suggestions shows repeated work an agent could take over.') },
-    ...(sample ? [{ target: '.work-window .flow-run', press: 'next', open: sample,
+    ...(sample ? [{ id: 'run', target: sample.selected ? '.work-window .flow-run' : '', press: 'next', open: sample.selected ? undefined : sample.open,
       title: t('Xem các bước rồi bấm Chạy', 'Check the steps, then press Run'),
       text: t('Đây là agent mẫu trên Canvas. Mỗi ô là một bước. Kết quả nằm trong Hoạt động.',
         'This is a sample agent on Canvas. Each tile is one step. Results appear in Activity.') } satisfies Step] : []),
-    { target: '.rail [data-page="Agents"]', press: 'end',
+    { id: 'agents', target: '.rail [data-page="Agents"]', press: 'end',
       title: t('Agent của bạn nằm ở đây', 'Find your agents here'),
       text: t('Mở lại bất cứ lúc nào để chạy, sửa hoặc đặt lịch trong Cài đặt agent.',
         'Come back any time to run or edit one, or set a schedule in Agent settings.') },
   ]
-  const [index, setAt] = useState(0)
+  const [stop, setStop] = useState<TourStop>(() => history.state?.factoryTour ?? 'assistant')
   const [ready, setReady] = useState(false)
   const [frame, setFrame] = useState<Frame>()
   const card = useRef<HTMLElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const at = Math.min(index, steps.length - 1)
+  const at = stop === 'run' && !sample ? steps.length - 1 : Math.max(0, steps.findIndex(step => step.id === stop))
+  const setAt = (index: number) => setStop(steps[index].id)
   const step = steps[at]
   const last = at === steps.length - 1
+  function dismiss() {
+    // After navigating away from Settings the opener is gone. Resume at the lit control.
+    const target = lit(step.target)
+    const resume = document.querySelector<HTMLButtonElement>('[data-tour-replay]') ??
+      (target?.matches(controls) ? target : target?.querySelector<HTMLElement>('textarea:enabled')) ??
+      lit('.rail [data-page="Assistant"]')
+    close(false)
+    resume?.focus()
+  }
   const leave = (startTask = false) => {
     if (!startTask) lit(step.target)?.querySelector<HTMLElement>('textarea')?.focus()
     close(startTask)
   }
-  function go(to: number) {
-    setAt(to)
-    steps[to].open?.()
-  }
+  // Only the current history entry remembers an unfinished stop. A copied URL has no marker.
+  useLayoutEffect(() => {
+    history.replaceState({ ...history.state, factoryTour: step.id }, '')
+    step.open?.()
+  }, [step.id, step.id === 'run' ? sample?.id : undefined, step.target])
 
   useEffect(() => {
     let flown = 0
@@ -107,7 +119,7 @@ export function FactoryTour({ assistant, sample, close }: Props) {
     const within = (event: Event) => event.target instanceof Node && !!lit(step.target)?.contains(event.target)
     const press = (event: Event) => {
       if (!within(event)) return
-      if (step.press === 'next') go(at + 1)
+      if (step.press === 'next') setAt(at + 1)
       else if (step.press === 'end') leave()
     }
     const type = (event: Event) => { if (step.press === 'end' && within(event)) leave() }
@@ -116,7 +128,7 @@ export function FactoryTour({ assistant, sample, close }: Props) {
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        close(false)
+        dismiss()
       } else if (event.key === 'Tab') {
         const node = lit(step.target)
         const stops = [...card.current?.querySelectorAll<HTMLElement>('button') ?? [],
@@ -145,14 +157,14 @@ export function FactoryTour({ assistant, sample, close }: Props) {
       <div className="tour-top">
         <Pip motion="idle" />
         <small aria-label={t(`Bước ${at + 1} trên ${steps.length}`, `Step ${at + 1} of ${steps.length}`)}>{at + 1}/{steps.length}</small>
-        <button className="tour-skip" onClick={() => close(false)}>{last ? t('Đóng', 'Close') : t('Bỏ qua', 'Skip')}</button>
+        <button className="tour-skip" onClick={dismiss}>{last ? t('Đóng', 'Close') : t('Bỏ qua', 'Skip')}</button>
       </div>
       <h2 id="tour-title">{step.title}</h2>
       <p id="tour-text">{step.text}</p>
       <div className="tour-actions">
-        {at > 0 && <button onClick={() => go(at - 1)}>{t('Quay lại', 'Back')}</button>}
+        {at > 0 && <button onClick={() => setAt(at - 1)}>{t('Quay lại', 'Back')}</button>}
         <button key={at} ref={next} className="tour-next" aria-describedby="tour-title tour-text"
-          onClick={() => last ? leave(true) : go(at + 1)}>
+          onClick={() => last ? leave(true) : setAt(at + 1)}>
           {last ? t('Giao việc đầu tiên', 'Give your first task') : t('Tiếp', 'Next')}
         </button>
       </div>
@@ -166,5 +178,5 @@ function flying() {
 }
 
 function lit(selector: string) {
-  return document.querySelector<HTMLElement>(selector)
+  return selector ? document.querySelector<HTMLElement>(selector) : null
 }

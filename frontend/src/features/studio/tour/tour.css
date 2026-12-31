@@ -33,6 +33,15 @@
   .studio:not(.still) .factory-tour[data-lit=true] .tour-card { transition: .3s cubic-bezier(.2, .75, .26, 1); transition-property: left, top }
 }
 @keyframes tour-in { from { opacity: 0 } }
+/* On short laptop windows leave the entire message box clear, even while changing steps. */
+@media (min-width: 700px) and (max-height: 680px) {
+  .studio .tour-card { width: 480px; padding: 10px 16px 12px }
+  .tour-top { margin-bottom: 4px }
+  .tour-card p { line-height: 1.4 }
+  .tour-actions { margin-top: 8px }
+  .studio:not(.still) .factory-tour[data-lit=true] .tour-card,
+  .studio:not(.still) .tour-ring, .studio:not(.still) .tour-shade { transition: none }
+}
 @keyframes tour-ring { 0% { box-shadow: 0 0 0 4px #2f6bff, 0 0 0 4px #2f6bff99 } 100% { box-shadow: 0 0 0 4px #2f6bff, 0 0 0 22px #2f6bff00 } }
 @media (max-width: 380px) {
   .tour-actions { gap: 2px }
