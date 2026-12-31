@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 from factory.adapters.models import conversation as chat_model
 from factory.adapters.models import workflow_assistant
 from factory.adapters.reference_reader import extract
+from factory.application.services import pip_projects
 from factory.domain.requirements import FIELDS
+from factory.domain.workflow import digest
 from factory.entrypoints.recorder import app, assessments, conversation, learning, projects
 
 BASE = "/api/pa/learn/"
@@ -507,6 +509,30 @@ def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, 
 
 OFFER = {"language": "en", "brief": "Make a register of sample stock. Ask me for the columns first.",
          "description": "A register for sample stock"}
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_review_only_examples_match_exact_copy_and_never_supply_a_plan(interview, monkeypatch, signed):
+    browser, body, _ = interview
+    sample = dict(language="en", brief="Monitor new messages.", description="Watch for updates.", input_reports=signed)
+    pin = digest([sample["language"], sample["brief"], sample["description"]])
+    monkeypatch.setattr(pip_projects, "MONITORING_EXAMPLES", {pin})
+    monkeypatch.setattr(assessments.model, "audit", lambda _: pytest.fail("re-audited a reviewed example"))
+    monkeypatch.setattr(projects, "_start", lambda *_, **kw: pytest.fail("planned a monitoring request"))
+    result = browser.post(BASE + "recommendation", json=sample)
+    assert result.status_code == 200
+    assert result.json() == {"supported": False, "ask": True, "reason": "continuous"}
+    seen = {}
+    monkeypatch.setattr(projects.pip, "invoke", lambda _, context: seen.update(context) or {"result": {}})
+    browser.post(BASE + "chat", json=body | {"message": sample["brief"], "input_reports": signed})
+    assert seen["suggestion"] is None
+
+    monkeypatch.setattr(assessments.model, "audit",
+                        lambda _: dict(intent="restricted", interaction="none", saved_slot=0))
+    for change in ({"description": "Different."}, {"brief": sample["brief"] + " "}, {"language": "vi"},
+                   {"device": {"protocol": 2, "recordings": []}}, {"recipes": [{"name": "Local", "steps": []}]}):
+        checked = browser.post(BASE + "recommendation", json=sample | change)
+        assert checked.json() == {"supported": False, "ask": False, "reason": "unsafe"}
 
 
 def offer(browser, monkeypatch, *, device=None, **audit):

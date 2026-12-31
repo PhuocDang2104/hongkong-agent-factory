@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Thời gian mở Proactive Suggestions · 31/12/2026
+
+Trên bản `674f01e`, đo từ lúc bấm Proactive Suggestions trong Assistant đến lúc cả hai thẻ xuất hiện trên Chromium ở máy chủ dự án. Lượt đầu của phiên nhân viên mẫu mất 8,65 giây và phiên khách mất 14,99 giây. Hai lần chờ tiện ích chiếm khoảng 2,2 giây. Phần lớn thời gian còn lại là hai yêu cầu kiểm tra nội dung nối tiếp. Mỗi loại phiên chỉ đo một lượt đầu.
+
+Hai mẫu tiếng Anh có sẵn giờ gửi nguyên yêu cầu và mô tả cho máy chủ, không đọc tiện ích hoặc thư viện thao tác cá nhân. Máy chủ đối chiếu cả ngôn ngữ, yêu cầu và mô tả với hai mẫu đã duyệt. Cả hai chỉ được xem để trao đổi vì yêu cầu theo dõi nền. Đổi nội dung sẽ qua kiểm tra thông thường. Bấm Review prompt chỉ điền nháp. Khi gửi, Pip đánh giá lại như trước.
+
+Đã thử bằng dữ liệu giả trên bản dựng tách mạng. Bốn ca trình duyệt kiểm tra ý nghĩa nút, chờ từng phản hồi, ẩn yêu cầu bị từ chối và hiển thị câu hỏi còn thiếu. Hai ca bổ sung nối giao diện với API mới khi không có dịch vụ mô hình, mở bằng bàn phím ở 1440 và 390 px, gồm liên kết cũ có `lang=vi` chuyển sang tiếng Anh. Cả sáu đều đạt. 457 bài Vitest và 284 bài kiểm tra Recorder đạt, gồm thay đổi nội dung, thiết bị và thư viện thao tác.
+
 ## Trang giới thiệu · Hong Kong AI Agent Challenge · 31/12/2026
 
 Nút về đầu trang chỉ còn biểu tượng ATOMS. Tại `/#connect`, ba thẻ Kimi dùng logo SCNet AI và năm thẻ Qwen dùng logo OpenRouter. Tại `/#challenge`, năm logo của ban tổ chức và đơn vị đồng tổ chức nằm phía trên hai hàng gồm 26 đơn vị hỗ trợ theo [Cyberport](https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/). Khi bật giảm chuyển động, tất cả logo hiện theo lưới.
