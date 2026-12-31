@@ -2,7 +2,7 @@
 
 > [Báo cáo mới nhất về tạo, sửa, nâng cấp và chạy agent](agent-lifecycle-benchmark.md) cập nhật Supplier Pulse và Call Review. Trang này lưu nguyên số đo của bản trước.
 
-Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6fd](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/713f6fd) · [Giao diện 00e029e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/00e029e) · Mở danh sách agent
+Ngày 25/12/2026 · Google Cloud `phuoc-web-vm` · [Bản chạy benchmark 713f6fd](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/713f6fd) · [Giao diện 00e029e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/00e029e) · Mở danh sách agent
 
 **Trung bình 5.198 token cho một lần tạo agent**, tính từ yêu cầu đầu tiên đến khi Factory trả bản nháp `TESTED`. Lượt nghiệm thu gồm 12 yêu cầu tiếng Việt và tiếng Anh. 11 yêu cầu hoàn thành ngay, một yêu cầu RSS cần hỏi lại. Cả 12 bản nháp có đủ các skill bắt buộc. Đây là phép đo luồng tạo, chưa bao gồm chi phí chạy agent về sau.
 

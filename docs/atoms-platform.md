@@ -6,7 +6,7 @@
 
 **Cách đọc.** Ba khối phía trên mô tả đường đi từ ứng dụng qua API đến dịch vụ và dữ liệu. Khối phía dưới mô tả cách LangGraph điều phối công việc. Mũi tên xanh xám nét đứt chỉ dữ liệu có thể được truy xuất. Viền cam nét đứt đánh dấu đề xuất. Dải AWS và G-AsiaPacific thể hiện phương án hạ tầng, không phải đường truyền hồ sơ cho đối tác.
 
-Sơ đồ đối chiếu [Studio Enterprise](runbooks/sovereign.md) tại [`9c98053`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/9c98053574735b321ef30e56073f6fa56deb8628). Bản thử chạy trên Google Cloud, dùng dữ liệu mô phỏng. [Demo công khai](runbooks/gcp.md) và Studio Enterprise có phạm vi truy cập riêng. Chưa triển khai AWS, chưa cấp quyền vận hành cho G-AsiaPacific và chưa phát hành ứng dụng Electron.
+Sơ đồ đối chiếu [Studio Enterprise](runbooks/sovereign.md) tại [`9c98053`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/9c98053574735b321ef30e56073f6fa56deb8628). Bản thử chạy trên Google Cloud, dùng dữ liệu mô phỏng. [Demo công khai](runbooks/gcp.md) và Studio Enterprise có phạm vi truy cập riêng. Chưa triển khai AWS, chưa cấp quyền vận hành cho G-AsiaPacific và chưa phát hành ứng dụng Electron.
 
 ## Một yêu cầu đi qua bốn tầng
 

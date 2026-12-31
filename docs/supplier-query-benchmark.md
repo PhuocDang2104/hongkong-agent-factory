@@ -1,10 +1,10 @@
 # Supplier Status Tracker · Nghiệm thu Workflow Assistant
 
-[Nguyên lý Query và Factory Graph](langgraph-factory.md#supplier-query) · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71) · [Lần chạy CI](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51379612475)
+[Nguyên lý Query và Factory Graph](langgraph-factory.md#supplier-query) · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/95dfd4ff814306e854d2c0ed568ce469cda05b71) · [Lần chạy CI](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51379612475)
 
 **Phạm vi** · 23/12/2026 · Google Cloud `phuoc-web-vm` · Chromium qua HTTPS · Tài khoản Procurement được cô lập bằng sandbox. Dữ liệu gồm 10 hợp đồng tổng hợp, đánh giá rủi ro theo phiên bản, danh sách nhà cung cấp và trao đổi liên quan. Thư chỉ được ghi vào hộp thư nội bộ.
 
-> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
+> **Cập nhật 24/12/2026.** Từ [`7b0d217`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/7b0d217f717b9062c020de5531d43c5e6fac946e), Workflow Assistant dùng model cho phần giải thích. Bộ 50 câu dưới đây kiểm tra tính ổn định của luật chỉnh sửa và câu trả lời dự phòng, với API hỏi đáp bị ngắt có chủ đích trong kiểm thử trình duyệt. Các số đo này không đánh giá chất lượng hoặc độ trễ của model. Xem [kiểm thử trực tiếp trên production](acceptance.md#workflow-assistant-qa) và [luồng truy vấn](langgraph-factory.md#supplier-query).
 
 [Nghiệm thu sửa Canvas và Proactive](acceptance.md#canvas-edits) đo riêng khả năng đề xuất thay đổi của model, thao tác Apply và việc lưu bản nháp dùng chung.
 
@@ -74,7 +74,7 @@ Xem [kiểm thử backend](../backend/tests/contract/test_supplier.py) và [Play
 
 ## Kiểm tra bổ sung với 12 cách diễn đạt tiếng Việt
 
-Sau khi chạy 50 câu, nhóm kiểm thử đặt thêm 12 câu khác trên [bản đầu](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/b829f0944becc7320575c399d845b4a5e3746d64). Lượt đầu khớp **9/12** ý định và chủ đề. Ba câu còn lại đều hỏi lại chưa đúng trọng tâm. Đã sửa bộ định tuyến và đưa cả 12 câu vào [kiểm thử hồi quy](../frontend/tests/supplier-vietnamese.test.ts). Lượt sau khớp **12/12** và đúng cấu hình kỳ vọng. Khi nhập liên tiếp 12 câu trong Query tiếng Việt trên HTTPS, cả 12 câu đều hiển thị cụm từ dự kiến, ghi đúng thay đổi cho phép và không phát lệnh chạy. Chỉ bộ 50 câu gốc dùng cho phép đo thời gian.
+Sau khi chạy 50 câu, nhóm kiểm thử đặt thêm 12 câu khác trên [bản đầu](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/b829f0944becc7320575c399d845b4a5e3746d64). Lượt đầu khớp **9/12** ý định và chủ đề. Ba câu còn lại đều hỏi lại chưa đúng trọng tâm. Đã sửa bộ định tuyến và đưa cả 12 câu vào [kiểm thử hồi quy](../frontend/tests/supplier-vietnamese.test.ts). Lượt sau khớp **12/12** và đúng cấu hình kỳ vọng. Khi nhập liên tiếp 12 câu trong Query tiếng Việt trên HTTPS, cả 12 câu đều hiển thị cụm từ dự kiến, ghi đúng thay đổi cho phép và không phát lệnh chạy. Chỉ bộ 50 câu gốc dùng cho phép đo thời gian.
 
 | ID | Câu nhập | Trước | Sau |
 |---|---|---|---|

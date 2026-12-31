@@ -7,13 +7,13 @@ test "$(hostname -s)" = phuoc-web-vm
 test "$(id -un)" = dev-phuoc
 cd "$root"
 test "$(pwd -P)" = "$root"
-test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/vnpt-agent-factory.git
+test "$(git remote get-url origin)" = https://github.com/PhuocDang2104/hongkong-agent-factory.git
 state=$root/deploy/ci
 mkdir -p "$state/status" qa
 chmod 755 "$state/status"
 exec 6>>"$state/job.lock"
 flock -n 6 || exit 0
-repo=git@github.com:PhuocDang2104/vnpt-agent-factory.git
+repo=git@github.com:PhuocDang2104/hongkong-agent-factory.git
 ssh_cmd="ssh -F /dev/null -i $HOME/.ssh/atoms-main/pull -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/atoms-main/known_hosts"
 upstream() { GIT_SSH_COMMAND="$ssh_cmd" git ls-remote --exit-code "$repo" refs/heads/main | cut -f1; }
 sha=$(upstream)

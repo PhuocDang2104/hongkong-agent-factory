@@ -6,7 +6,7 @@
 
 **Từ một câu Query đến một agent có thể chạy, giải thích và thu hồi tại bàn làm việc**
 
-Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [New Agent](#new-agent), [tổng hợp chính sách](#policy-query), [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo [mã ứng dụng ngày 24/12/2026](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93). Phần còn lại mô tả **Studio Enterprise** trừ khi ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
+Đặc tả kỹ thuật cho đội sản phẩm, kỹ sư và kiểm soát viên. [New Agent](#new-agent), [tổng hợp chính sách](#policy-query), [Workflow Assistant](#supplier-query) và [Proactive](#proactive) mô tả Studio public theo [mã ứng dụng ngày 24/12/2026](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93). Phần còn lại mô tả **Studio Enterprise** trừ khi ghi rõ môi trường khác. Các ví dụ dùng dữ liệu tổng hợp.
 
 > Mỗi sáng, một chuyên viên Procurement cần biết hồ sơ nào đang chờ, vướng ở đâu và ai phụ trách. Trong Agents của bản public, **Supplier Status Tracker** ghép bốn nguồn, lập bảng và soạn nhắc việc trong **một agent**. Chuyên viên kiểm tra bảng, duyệt nội dung và quyết định gửi từng thư.
 

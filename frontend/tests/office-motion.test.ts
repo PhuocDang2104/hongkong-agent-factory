@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { CylinderGeometry, DataTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from 'three'
+import { readFileSync } from 'node:fs'
+import { BoxGeometry, DataTexture, Group, MathUtils, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { disposeScene, Kit, Library } from '../src/plugins/office3d/atomix/Kit'
 import { officePlate } from '../src/plugins/office3d/atomix/RoundOffice'
-import { towerSection } from '../src/plugins/office3d/atomix/StudioTower'
+import { platePlan } from '../src/plugins/office3d/atomix/PlatePlan'
 import { Assets, Instances, robot } from '../src/plugins/office3d/atomix/Assets'
 import { flight, tourProgress } from '../src/plugins/office3d/atomix/TourCamera'
 import { factoryX, grade } from '../src/plugins/office3d/atomix/Tower'
 import { lineX, lineZ, dock } from '../src/plugins/office3d/atomix/TourStations'
 import {
+  agentsFlight,
+  arrivalReveal,
   entranceShot,
   entranceHold,
   revealDuration,
@@ -25,7 +28,7 @@ import {
 } from '../src/plugins/office3d/atomix/Bays'
 import { placeDeskLabel, placeLabel, type LabelBox } from '../src/plugins/office3d/atomix/Labels'
 import { rooms } from '../src/plugins/office3d/atomix/Floor'
-import { crown, glassLine, lobbyRadius, radialOffset, radius, storey, windowArc } from '../src/plugins/office3d/atomix/TowerProfile'
+import { crown, glassLine, lobbyRadius, radialOffset, halfSpan, side, storey } from '../src/plugins/office3d/atomix/TowerProfile'
 
 describe('Landing tour', () => {
   it('brakes without overshooting, even after a long frame or a direction change', () => {
@@ -61,7 +64,7 @@ describe('Landing tour', () => {
     expect(peakTurn).toBeLessThan(Math.PI / 180)
   })
 
-  it('enters and leaves the wider tower through the clear centre of the curved window', () => {
+  it('enters and leaves the wider tower through the clear centre of the front window', () => {
     const camera = new PerspectiveCamera()
     const move = flight(camera, false)
     for (const orbit of [-0.96, 0, 0.89]) {
@@ -70,11 +73,12 @@ describe('Landing tour', () => {
       for (let frame = 0; frame <= 1200; frame++) {
         move(frame / 600, orbit, 1440, 900)
         const { x, y, z } = camera.position
-        const nowInside = Math.hypot(x, z) < radius
+        const nowInside = Math.max(Math.abs(x), Math.abs(z)) < halfSpan
         if (nowInside === inside) continue
         crosses++
         inside = nowInside
-        expect(Math.abs(Math.atan2(x, z))).toBeLessThan(windowArc / 7)
+        expect(z).toBeGreaterThan(0)
+        expect(Math.abs(x)).toBeLessThan(side / 28 - 0.04)
         expect(y).toBeGreaterThan(0.5)
         expect(y).toBeLessThan(storey + glassLine - 0.5)
       }
@@ -112,6 +116,11 @@ describe('Landing tour', () => {
 })
 
 describe('Building tour', () => {
+  it('gives the inward Agents flight a longer ease than the outward login reveal', () => {
+    expect(arrivalReveal).toBeGreaterThan(1.65)
+    expect(agentsFlight).toBeGreaterThan(arrivalReveal)
+    expect(agentsFlight + arrivalReveal).toBeLessThan(4.6)
+  })
   it('holds the entrance for two seconds, then pulls back to the original street view', () => {
     expect(entranceHold).toBe(2)
     expect(entranceShot(0)).toEqual(entranceShot(1.999))
@@ -259,34 +268,44 @@ describe('Building tour', () => {
     const assets = new Assets(new Map(), new Map([['stone', tex], ['stone-n', tex]]), tex, { value: 0 })
     const kit = new Kit(new Library(assets))
     officePlate(kit)
-    const slab = kit.group.children.find((o): o is Mesh<CylinderGeometry> =>
-      o instanceof Mesh && o.geometry instanceof CylinderGeometry)!
-    expect(slab.geometry.parameters.radiusTop).toBeCloseTo(radius + 0.08)
-    expect(slab.geometry.parameters.radiusBottom).toBeCloseTo(radius + 0.08)
-    const glazing = new MeshBasicMaterial()
-    for (const section of ['lower', 'bridge'] as const) {
-      const group = towerSection(kit.library, glazing, section)
-      const wall = group.children.find((o): o is Mesh => o instanceof Mesh && o.material === glazing)!
-      const vertices = wall.geometry.getAttribute('position')
-      let maxDeviation = 0
-      for (let i = 0; i < vertices.count; i++) {
-        const r = Math.hypot(vertices.getX(i), vertices.getZ(i))
-        maxDeviation = Math.max(maxDeviation, Math.abs(r - radius))
+    const slab = kit.group.children.find((o): o is Mesh<BoxGeometry> =>
+      o instanceof Mesh && o.geometry instanceof BoxGeometry)!
+    expect(slab.geometry.parameters.width).toBeCloseTo(side + 0.16)
+    expect(slab.geometry.parameters.depth).toBeCloseTo(side + 0.16)
+    const panes = platePlan().parts.get('pane')!
+    const faces = new Set<string>()
+    for (const pane of panes) {
+      const { x, z } = new Vector3().setFromMatrixPosition(pane.matrix)
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeCloseTo(halfSpan - 0.2)
+      faces.add(Math.abs(x) > Math.abs(z) ? 'x' + Math.sign(x) : 'z' + Math.sign(z))
+    }
+    expect(faces.size).toBe(4)
+    // Check the real Blender export, including the Gallery that remains below the open floor.
+    const glb = readFileSync('studio-public/district/hennessy.glb')
+    const file = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+    const vision = file.materials.findIndex((m: { name: string }) => m.name === 'Vision')
+    for (const [name, low, high] of [
+      ['Shaft', glassLine - 14 * storey, glassLine],
+      ['Gallery', glassLine, glassLine + storey],
+      ['Crown', glassLine + storey, glassLine + 13 * storey],
+    ] as const) {
+      const node = file.nodes.find((obj: { name: string }) => obj.name === name)
+      const wall = file.meshes[node.mesh].primitives.find((p: { material: number }) => p.material === vision)
+      const { min, max } = file.accessors[wall.attributes.POSITION]
+      for (const axis of [0, 2]) {
+        expect(min[axis]).toBeCloseTo(-halfSpan, 4)
+        expect(max[axis]).toBeCloseTo(halfSpan, 4)
       }
-      expect(maxDeviation).toBeLessThan(0.00001)
-      wall.geometry.computeBoundingBox()
-      const bounds = wall.geometry.boundingBox!
-      expect(bounds.max.y).toBeCloseTo(glassLine)
-      if (section === 'bridge') expect(bounds.min.y).toBeCloseTo(glassLine - storey)
-      kit.group.add(group)
+      expect(min[1]).toBeCloseTo(low, 4)
+      expect(max[1]).toBeCloseTo(high, 4)
     }
     disposeScene(kit.group)
     tex.dispose()
   })
 
   it('keeps the production departments inside the tower glazing', () => {
-    const glass = radius - 0.2
-    for (const [x, z] of Object.values(rooms)) expect(Math.hypot(x, z) + 5.52).toBeLessThan(glass)
+    const glass = halfSpan - 0.2
+    for (const [x, z] of Object.values(rooms)) expect(Math.max(Math.abs(x), Math.abs(z)) + 5.52).toBeLessThan(glass)
     for (const { x, z, room } of seats) {
       const [cx, cz] = rooms[room]
       expect(Math.hypot(x - cx, z - cz)).toBeLessThan(5.42)
@@ -294,17 +313,17 @@ describe('Building tour', () => {
   })
 
   it('fits the three wider rows and open server banks inside the same tower glazing', () => {
-    const glass = radius - 0.2
-    for (const z of benchRows) expect(Math.hypot(rowEnd + 0.42, Math.abs(z) + 1.9)).toBeLessThan(glass)
+    const glass = halfSpan - 0.2
+    for (const z of benchRows) expect(Math.max(rowEnd + 0.42, Math.abs(z) + 1.9)).toBeLessThan(glass)
     for (const { x, z } of slots) {
-      expect(Math.hypot(Math.abs(x) + 2.1, Math.abs(z) + 2.3)).toBeLessThan(glass)
+      expect(Math.max(Math.abs(x) + 2.1, Math.abs(z) + 2.3)).toBeLessThan(glass)
     }
     for (const rack of racks) {
       const corners = [-1.56, 1.56].flatMap(u => [-1.1, 1.15].map(w =>
         new Vector3(u, 0, w).multiplyScalar(rack.size)
           .applyAxisAngle(new Vector3(0, 1, 0), rack.yaw).add(new Vector3(rack.x, 0, rack.z)),
       ))
-      for (const corner of corners) expect(corner.length()).toBeLessThan(glass)
+      for (const corner of corners) expect(Math.max(Math.abs(corner.x), Math.abs(corner.z))).toBeLessThan(glass)
       const west = Math.min(...corners.map(p => p.x))
       const south = Math.max(...corners.map(p => p.z))
       for (const { x, z } of slots) expect(Math.max(west - (x + 2.1), z - 1 - south)).toBeGreaterThan(1)
@@ -325,7 +344,7 @@ describe('Building tour', () => {
         if (frame > 0) expect(root.position.distanceTo(last)).toBeLessThan(0.2)
         last.copy(root.position)
         distance = Math.max(distance, root.position.distanceTo(start))
-        expect(Math.hypot(root.position.x, root.position.z) + 0.44).toBeLessThan(radius - 0.2)
+        expect(Math.max(Math.abs(root.position.x), Math.abs(root.position.z)) + 0.44).toBeLessThan(halfSpan - 0.2)
       }
       expect(distance).toBeGreaterThan(2)
       expect(atDesk).toBe(true)

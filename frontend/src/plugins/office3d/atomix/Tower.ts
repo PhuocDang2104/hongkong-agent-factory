@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Kit, Library } from './Kit'
 import { curtain } from './Curtain'
 import { blockZ, streets } from './Street'
-import { grade, radius } from './TowerProfile'
+import { grade, halfSpan, side } from './TowerProfile'
 import { studioTower } from './StudioTower'
 
 export { grade }
@@ -10,7 +10,7 @@ const blockWidth = 52
 const factoryBlock = -2
 export const factoryX = blockWidth * factoryBlock
 const nickel = 0xbbc3c6
-export const footprint = { width: 36.8, depth: 24.63 }
+export const footprint = { width: side, depth: side }
 function slab(m: Kit, x: number, y: number, z: number, w: number, h: number, d: number, mat: T.Material) {
   const wall = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
   wall.position.set(x, y, z)
@@ -261,7 +261,7 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
         o.model.visible =
           (interior && o.h < 4) ||
           along < 0 ||
-          across > o.r + radius - (interior ? 0.4 : 2.4) ||
+          across > o.r + halfSpan - (interior ? 0.4 : 2.4) ||
           along > r + o.r ||
           o.h < cutoff
         o.details.visible = Math.hypot(o.x - eye.x, o.z - eye.z) < (interior ? 237 : 265)
@@ -273,14 +273,14 @@ function district(library: Library, skins: T.Material[], tour: boolean) {
 export function surroundings(library: Library, tour = false) {
   const sunset = { value: 0 }
   const skins = Array.from({ length: 7 }, (_, i) => curtain(library.art, sunset, i))
-  const { lower, upper, base } = studioTower(library, curtain(library.art, sunset, 0, true), tour)
+  const { lower, upper, base, gallery } = studioTower(library, curtain(library.art, sunset, 0, true), tour)
   const { city, clearSight } = district(library, skins, tour)
   const block = streets(library, grade)
   const districtRoot = new T.Group()
   const gardens = new T.Group()
   library.terraces.addTo(gardens)
   districtRoot.add(gardens)
-  districtRoot.add(city, lower, upper, base, block.root)
+  districtRoot.add(city, lower, gallery, upper, base, block.root)
   const dome = new T.Mesh(
     new T.SphereGeometry(570, 48, 32),
     new T.MeshBasicMaterial({
@@ -320,7 +320,7 @@ export function surroundings(library: Library, tour = false) {
   return {
     upper,
     lower,
-    glazing: skins[0],
+    gallery,
     sunset,
     district: districtRoot,
     dome,

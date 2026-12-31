@@ -1,10 +1,10 @@
 import * as T from 'three'
 import type { Assets } from './Assets'
-import { grade, podium, storey } from './TowerProfile'
+import { bayWidth, grade, podium, storey } from './TowerProfile'
 
 // Shared world-space bays keep the upper and lower curtain walls aligned across the section.
 export function curtain(art: Assets, sunset: { value: number }, style: number, flat = false) {
-  const unit = [1.226, 1.89, 2.45, 1.565, 1.464, 2.13, 1.349][style]
+  const unit = [bayWidth, 1.89, 2.45, 1.565, 1.464, 2.13, 1.349][style]
   const frame = [0.025, 0.087, 0.111, 0.026, 0.042, 0.06, 0.022][style]
   const spandrel = [0.024, 0.178, 0.278, 0.263, 0.081, 0.13, 0.109][style]
   const masonry = [0x1f4059, 0xc0b8a9, 0xa39586, 0x273440, 0x363638, 0xd0c4b2, 0x576578][style]
@@ -65,7 +65,7 @@ export function curtain(art: Assets, sunset: { value: number }, style: number, f
       // A tangent dot product collapses to zero on a circular facade. Use arc length
       // in local space to keep the panes attached as floors slide apart.
       vec2 grid=${flat
-        ? 'vec2(dot(facadeLocal,ft)/(abs(fn.z)>.5 ? 1.2266667 : 1.2315),(facadeLocal.y+.55)/section.w)'
+        ? 'vec2(dot(facadeLocal,ft)/section.x,(facadeLocal.y+.55)/section.w)'
         : style === 0
         ? 'vec2(atan(facadeLocal.x,facadeLocal.z)*(96./6.2831853), (facadeLocal.y+.55)/section.w)'
         : 'vec2(dot(facadePosition,ft)/section.x,(facadePosition.y+.55)/section.w)'};

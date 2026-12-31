@@ -10,7 +10,7 @@ Trên `phuoc-web-vm`, bản rút gọn giữ nguyên 9 tiêu đề Markdown, 11 
 
 ## Supplier Status Tracker · Thứ tự thẩm định và nội dung tóm tắt · 27/12/2026
 
-Trên `phuoc-web-vm`, `bash scripts/vnpt-gcp test-api` tại [af277c9](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/af277c9476afb7f1db83bd625bb3022d8dd0e6ec) đạt Ruff và 124 bài kiểm thử. Phép đối chứng dưới đây dùng riêng image test của cùng cây mã nguồn, tắt mạng. Không gọi dịch vụ AI, không gửi thư và không thay đổi dữ liệu bên ngoài tiến trình.
+Trên `phuoc-web-vm`, `bash scripts/vnpt-gcp test-api` tại [af277c9](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/af277c9476afb7f1db83bd625bb3022d8dd0e6ec) đạt Ruff và 124 bài kiểm thử. Phép đối chứng dưới đây dùng riêng image test của cùng cây mã nguồn, tắt mạng. Không gọi dịch vụ AI, không gửi thư và không thay đổi dữ liệu bên ngoài tiến trình.
 
 **Câu hỏi.** Nếu bản thẩm định cũ đến sau bản mới, hoặc tóm tắt AI mâu thuẫn với nguồn chính thức, Tracker có thay đổi kết luận và danh sách cần nhắc hay không?
 
@@ -331,7 +331,7 @@ Bằng chứng ở `evidence/workspace-public/08d0e81a993da5f7b2b729e7e10e6d6a4b
 - [Ba kịch bản Proactive](../tests/e2e/supplier.spec.ts) kiểm tra giọng nói mô phỏng, ngắt thao tác, trỏ vào bước rồi yêu cầu gắn duyệt, hoàn tác, thử lại và xác nhận trước khi xóa. Đã sửa hai bộ chọn kiểm thử để chấp nhận cả tên Pip lẫn Query. Bản sửa đạt 3/3 trên môi trường HTTPS với tài khoản thử tách biệt.
 - Tài khoản Procurement giữ nguyên Supplier Status Tracker. Supplier Pulse thay Tender Radar trên cùng bàn. Apify lấy 8 bài tổng hợp từ trang ATOMS. Đổi riêng đầu vào Facebook sang X làm số nhà cung cấp giảm từ 6 còn 4, giữ liên kết nguồn và không nhân đôi bài. Có kiểm tra nguồn dự phòng, bàn phím, tìm skill, Table và chuyển nguồn bằng Query.
 - Call Review kết hợp 3 nhánh sau Speech, có gợi ý tại từng cuộc gọi và tiêu chí cần luyện tập chung. Vai trò PostgreSQL `studio_editor` đọc được 8 tệp WAV đúng chủ và 0 tệp của tài khoản khác. Truy cập ẩn danh vào API danh sách, từng tệp và Apify trả 403. Đã sửa lỗi NGINX trả 404 khi mở kho âm thanh. Đã kiểm tra dừng chờ duyệt, tải lại, tiếp tục và chạy lại.
-- [Bốn kịch bản Procurement](../tests/e2e/procurement-agents.spec.ts) trên bản [9daed7e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9daed7e) đã đạt sau một lần chạy lại. Lần đầu chạy cùng các bài Proactive, nhãn 3D vượt mốc chờ 30 giây. Chạy riêng bài mobile và 3D mất 29 giây. Không đổi ngưỡng. Các kiểm tra khác đạt ngay gồm chạy lại mỗi mẫu xếp hạng ba lần, tải hai CSV, đổi nguồn bằng Query, tạo qua Pip rồi chạy hai báo cáo hóa đơn và đọc kết quả HTML ngay trên Canvas.
+- [Bốn kịch bản Procurement](../tests/e2e/procurement-agents.spec.ts) trên bản [9daed7e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/9daed7e) đã đạt sau một lần chạy lại. Lần đầu chạy cùng các bài Proactive, nhãn 3D vượt mốc chờ 30 giây. Chạy riêng bài mobile và 3D mất 29 giây. Không đổi ngưỡng. Các kiểm tra khác đạt ngay gồm chạy lại mỗi mẫu xếp hạng ba lần, tải hai CSV, đổi nguồn bằng Query, tạo qua Pip rồi chạy hai báo cáo hóa đơn và đọc kết quả HTML ngay trên Canvas.
 - Trên Chromium 390 × 844, đã mở và phát thử 8/8 clip, tổng thời lượng 49,1 giây. Đã kiểm tra nhãn tích cực, trái chiều, không tràn chiều ngang và không có yêu cầu đến API mô hình trong hai lượt chạy bảng điểm. Sau triển khai, web, API, Recorder, dịch vụ PA và PostgreSQL đều báo healthy. Lệnh `scripts/vnpt-gcp smoke` đạt.
 - Đo 12 lượt tạo đạt TESTED, 9 lượt sửa, 9 lượt nâng cấp và 15 lượt chạy. Trung bình lần lượt 5.293,92 · 1.570,56 · 1.626,89 · 207,13 token compatibility API. Nhóm chạy gồm 6 báo cáo, 3 lần tóm tắt Tracker (2 lần trúng cache) và 6 lượt dùng skill AI cục bộ. Chi phí Apify tách riêng. Toàn bộ dữ liệu thử là dữ liệu tổng hợp, không đọc tài khoản mạng xã hội hoặc dữ liệu ngân hàng thật, không gửi email.
 
@@ -513,7 +513,7 @@ Hộp chọn dùng chung cho Trợ lý và Skill Recorder. Phần tiêu đề c�
 
 ### Kiểm tra trên production
 
-- [Thay đổi 3D `7e29e13`](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/7e29e13da83095d47d4ef86c6cb1cf735e88c1f5) đã lên `main`. Máy chủ nhận thêm `8318ab1` về trang giới thiệu trước khi chuyển phiên bản. Cả 28 tệp mã, mô hình và kiểm thử của thay đổi 3D giữ nguyên. [Lần triển khai 121](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51792937879) qua bước kiểm tra HTTPS lúc 20 giờ 36 ngày 25/12, giờ Việt Nam. Năm dịch vụ của `vnpt-factory` đều ở trạng thái `healthy`.
+- [Thay đổi 3D `7e29e13`](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/7e29e13da83095d47d4ef86c6cb1cf735e88c1f5) đã lên `main`. Máy chủ nhận thêm `8318ab1` về trang giới thiệu trước khi chuyển phiên bản. Cả 28 tệp mã, mô hình và kiểm thử của thay đổi 3D giữ nguyên. [Lần triển khai 121](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51792937879) qua bước kiểm tra HTTPS lúc 20 giờ 36 ngày 25/12, giờ Việt Nam. Năm dịch vụ của `vnpt-factory` đều ở trạng thái `healthy`.
 - Office 3D và tên miền phụ trả cùng mô hình đúng SHA-256 phía trên. Các tệp `Studio-Bq-RvSz7.js` và `Office-RFdTRCms.js` từ cả hai tên miền trùng với image web đang chạy. Ảnh và kết quả kiểm tra nằm trên máy chủ trong `evidence/eca9645ea76ad55fcac227ae8d2c7331b60b7c52/office-release-primary/`.
 - Trên đúng commit `8318ab1`, lệnh `bash scripts/vnpt-gcp test-web` qua ESLint, 333/333 kiểm thử, TypeScript và bản build độc lập. Hai ảnh Office ở 1440 × 832 px do Chromium chụp từ hai tên miền có cùng SHA-256. Kiểm tra thêm góc nghiêng của sàn và mặt dựng, sảnh, toàn tháp và Office ở 390 × 844 px. Không ghi nhận lỗi JavaScript, lỗi tải tài nguyên 3D hay cuộn ngang trong các cảnh này.
 - Trong 8 bài Playwright trên production, 6 bài qua ngay trên `8318ab1`. Hai bài chờ hiệu ứng thả robot và nhãn của Archive vượt ngưỡng 5 giây khi chạy trên VM. Chạy riêng hai bài gốc trên `bb37062` với cùng ngưỡng đều qua. Đã xác nhận robot đổi chỗ bằng chuột, chuyển đến bàn 15 bằng bàn phím và giữ vị trí sau khi tải lại. Ngắt tải Office rồi mở Archive vẫn hiển thị đủ hai nhãn và quay lại Office được. Nhật ký nằm trong `office-release-public/qa.log` của cây trên và `evidence/16e1114ba2c0b899be2fdfae1903b65f09dacc1a/office-release-public-retry/qa.log`.
@@ -721,7 +721,7 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 * Ruff và 302 kiểm thử backend đạt, TypeScript, ESLint và 289 kiểm thử frontend đạt. Playwright đã kiểm tra điều hướng public, PA chuyển yêu cầu sang Query, bản ghi qua Query, demo không cần bấm, tiếp quản và phát lại trên ba tab. Ảnh và kết quả dựng lại nằm trong `evidence/replay-query/015833b7795a8fe94fc336b381394e8d0140ae1b990fec8dfac2017a6e953f3c/` trên VM. Bản public này được kiểm tra trước khi thêm nhãn các nút và mục chọn mẫu riêng cho Enterprise. Các thay đổi giao diện Enterprise đã được kiểm tra kiểu dữ liệu và kiểm thử frontend. Thư mục `public/` có `query-recording.png`, `query-approved.png`, `query-workspace.png` và `workspace-finish.png`.
 ## Phát hành Xem demo và Skill Recorder trên production · 25/12/2026 (giờ Việt Nam)
 
-- GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
+- GitHub `main` nhận commit [3311167](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/3311167e7f6cd80e689c62a09d9e6a4351f9555b). Bộ phát hành tự động trên `phuoc-web-vm` đã triển khai cây ứng dụng `e0c20cd40befb0936fb75ddd349632b97f6d1b95` qua `scripts/vnpt-gcp` vào cụm `vnpt-factory` cổng 8103. Cả năm dịch vụ đều healthy. PostgreSQL tiếp tục dùng container cũ.
 - Chrome mở Pip trên production qua HTTPS. **Xem demo** đứng trước **Skill Recorder**. Đã mở Skill Recorder, kiểm tra ba video mẫu rồi quay lại PA. Bản ghi HD-001 khớp. Trong lượt tự thực hiện, `gpt-6.2-sol` lập kế hoạch đối soát HD-008. Kết quả +80.000 ₫ được đánh dấu **Kiểm tra**. Nút **Thử thách ATOMS** hiển thị và nút **Trợ lý** trở về đúng trang.
 - Hai tên miền công khai cùng tải `index-nWCYssF4.js`. Trên cả hai, API Workspace trả sáu đơn mẫu trong phiên hợp lệ, từ chối yêu cầu thiếu thông tin phiên và không mở API thư viện agent. Ảnh thật nằm trong `evidence/e0c20cd40befb0936fb75ddd349632b97f6d1b95/live-pip/` trên VM, gồm `pa-main.png`, `skill-recorder.png`, `human-example.png`, `handoff.png` và `hd-008.png`.
 - `atoms-main` ghi nhận `passed` lúc 01:28:49 (UTC+7). 109 test API, 289 test frontend và 295 test tích hợp đạt. Qua HTTPS, Playwright đạt 51 bài, bỏ qua một bài dành riêng cho bản private. Khi staging khởi động lại, ba lượt kiểm tra kiến thức đầu trả 502. Sau khi tự thử lại, truy vấn MS-01 và kiểm tra gateway đạt. Đã kiểm tra lại MS-01, cả hai tên miền công khai và các image đang chạy sau khi phát hành.
@@ -775,19 +775,19 @@ Hai chiều cùng trả về 0 cho INV-197. Không có dòng ghi khi thiếu PO,
 - Mốc ban đầu `e9ae472` đã qua kiểm thử trên VM. Trên production, mở trực tiếp Recorder khi đó chỉ hiện văn phòng 3D. Đối chiếu với demo thấy thẻ ghi thao tác, nút tải video và ba video mẫu.
 - Bản mới đưa Pip và Skill Recorder vào vùng làm việc của Studio. Thanh điều hướng cho phép mở lại trò chuyện hoặc vào Skills/Tools. Màn ghi thao tác chỉ có một thanh công cụ Studio và một bộ chọn ngôn ngữ.
 - Bổ sung [kiểm tra giao diện trên VM](../tests/e2e/public-office.spec.ts) cho liên kết trực tiếp, điều hướng bằng bàn phím, chế độ tối, bố cục di động, đổi ngôn ngữ và ghi một thao tác trên bảng mẫu. Bỏ bản ghi sau khi kiểm tra màn xem lại. Không gửi bản ghi cho mô hình.
-- [Kiểm tra HTTPS](../scripts/pa-public) đối chiếu danh mục, ba video và quyền của gói ZIP riêng trên từng tên miền. Kiểm tra trước phát hành bằng `git diff --check`. Kết quả kiểm thử và phát hành được ghi trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- [Kiểm tra HTTPS](../scripts/pa-public) đối chiếu danh mục, ba video và quyền của gói ZIP riêng trên từng tên miền. Kiểm tra trước phát hành bằng `git diff --check`. Kết quả kiểm thử và phát hành được ghi trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Gỡ nút hỏi đáp nổi trong Studio · 24/12/2026
 
 - Studio production và bản demo công khai dùng Pip trên thanh điều hướng. Nhấn Enter để mở Pip hoặc Shift+Enter để hỏi về trang hiện tại. Các bản không có Pip vẫn dùng nút Trợ lý cũ.
-- `git diff --check` đã đạt. Bài kiểm tra [Studio công khai](../tests/e2e/public-office.spec.ts) kiểm tra nút nổi đã biến mất ở giao diện 3D tiếng Anh, 2D tiếng Việt và Canvas trên di động. Các bài kiểm tra ACB, ATM và AI mở lại hộp thoại bằng bàn phím. Kết quả trên máy chủ được ghi ở [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- `git diff --check` đã đạt. Bài kiểm tra [Studio công khai](../tests/e2e/public-office.spec.ts) kiểm tra nút nổi đã biến mất ở giao diện 3D tiếng Anh, 2D tiếng Việt và Canvas trên di động. Các bài kiểm tra ACB, ATM và AI mở lại hộp thoại bằng bàn phím. Kết quả trên máy chủ được ghi ở [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Pip và Query trên web công khai · 24/12/2026
 
 - Trên `$ATOMS_STUDIO_HOST` với mã `63a9520`, thử bằng phiên khách và phản hồi thật bằng tiếng Việt. Pip soạn yêu cầu theo dõi báo giá. Sau khi sửa và gửi, Query hiển thị đúng Mã hàng, Hạn trả lời và Đơn giá. Tải lại giữ một tin nhắn và cùng mã dự án. Dừng trước khi xác nhận tạo agent.
 - Bổ sung đường vào từ Studio 3D production. Bài kiểm tra trên máy chủ mở **New Agent**, **Open Query**, kiểm tra cùng tên miền, xác thực đầu vào, từ chối yêu cầu khác nguồn và chặn đường dẫn Recorder riêng.
 - Bản public dùng API chat hiện có. **Tạo agent** mở hội thoại mới, Pip trong thanh điều hướng mở lại hội thoại đang chọn. **Mở Query** đi thẳng đến Canvas trống. Workspace và kho agent của Recorder vẫn chỉ ở bản thử.
-- Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+- Kiểm tra trước phát hành bằng `git diff --check` và đối chiếu điều kiện bật theo tên miền. Bổ sung bài kiểm tra HTTPS trong `tests/e2e/public-office.spec.ts` với phản hồi Pip mô phỏng, sửa yêu cầu trên di động, tải lại và mở lại dự án. Theo dõi kết quả kiểm thử trên VM qua [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Mô tả agent nhập liệu trong Canvas và Table
 
@@ -823,7 +823,7 @@ Kéo robot hoặc nhãn tên để nhấc robot khỏi ghế. Robot vung tay, đ
 
 ## Giao diện Factory và Query trên Google Cloud · 24/12/2026
 
-[Bản hợp nhất](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d5ac06bc2fe9f4810163a3b22f22b35f23e80895) · [Agents 2D](images/langgraph/merged-2d.png) · [New Agent trên desktop](images/langgraph/merged-query.png) · [Điện thoại](images/langgraph/merged-mobile.png)
+[Bản hợp nhất](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d5ac06bc2fe9f4810163a3b22f22b35f23e80895) · [Agents 2D](images/langgraph/merged-2d.png) · [New Agent trên desktop](images/langgraph/merged-query.png) · [Điện thoại](images/langgraph/merged-mobile.png)
 
 Nhánh `feat/factory-ui-refresh` đã chứa `689df86`. Git cập nhật `main` bằng fast-forward, giữ nguyên phần điều phối [Query/LangGraph](langgraph-factory.md#new-agent). Kiểm tra trên `phuoc-web-vm` qua HTTPS với dữ liệu tổng hợp và sandbox riêng cho từng ca.
 
@@ -981,7 +981,7 @@ Chế độ standalone dùng bộ kiểm tra tài khoản demo có sẵn trên t
 
 ## New Agent · Trao đổi với nhà máy trước khi tạo phiên bản · 24/12/2026
 
-Mở Agents · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
+Mở Agents · [Nguyên lý và sơ đồ](langgraph-factory.md#new-agent) · [Mã triển khai](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/d5dbb066cabefdaa6f5f015f99615eed65d16e93)
 
 Chạy Playwright trên `phuoc-web-vm` qua HTTPS của production. Mỗi kịch bản đăng nhập bằng một sandbox riêng, dùng dữ liệu tổng hợp. Cả ba hội thoại dùng `gpt-6.2-sol` thật. Trình duyệt ghi lại tên các node mà API trả về và kiểm tra thay đổi trên giao diện. Cả 12 lượt đều nhận phản hồi của model.
 
@@ -1015,7 +1015,7 @@ Nút đăng nhập nằm ngay trên dòng “hoặc” trong cả hai ngôn ng�
 
 Trước khi sửa, Opera hiển thị viền xanh `#0066cc` khi dùng Shift+Tab quay lại khung 3D. Nhấp vào khoảng trống trên thanh đầu trang đã xóa viền mà không đổi góc nhìn.
 
-Khung 3D giữ trạng thái chọn bằng chuột khi cửa sổ mất tiêu điểm nhưng khung vẫn là phần tử đang chọn. Tab và Shift+Tab dùng viền 2 px theo màu chữ của giao diện. [Kiểm thử trên trình duyệt](../tests/e2e/agent-library.spec.ts) mô phỏng mất tiêu điểm, kéo chuột, nhấn Home và điều hướng hai chiều. Kết quả kiểm thử trên máy chủ được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Khung 3D giữ trạng thái chọn bằng chuột khi cửa sổ mất tiêu điểm nhưng khung vẫn là phần tử đang chọn. Tab và Shift+Tab dùng viền 2 px theo màu chữ của giao diện. [Kiểm thử trên trình duyệt](../tests/e2e/agent-library.spec.ts) mô phỏng mất tiêu điểm, kéo chuột, nhấn Home và điều hướng hai chiều. Kết quả kiểm thử trên máy chủ được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Viền khung 3D · 23/12/2026
 
@@ -1025,7 +1025,7 @@ Khi nhấp hoặc kéo trên khung 3D, khung vẫn nhận phím điều khiển 
 
 ## Chat Live · Sóng hội thoại và nhận diện AI tools · 24/12/2026
 
-Thử trên ATOMS · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
+Thử trên ATOMS · [Phiên bản ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/bfcb5bbf71de88805e8125e064c5a424b3262deb) · [Bộ kiểm thử](../tests/e2e/supplier.spec.ts)
 
 Mở **Supplier Status Tracker → Workflow Assistant → Chat Live**. Thanh tiêu đề dùng biểu tượng và chữ từ [SVG của AI tools](../frontend/studio-public/ai-tools.svg). Chọn ngôn ngữ trước khi bật mic. Chỉ người dùng có thể bắt đầu lắng nghe.
 
@@ -1045,7 +1045,7 @@ Kiểm thử trình duyệt dùng tài khoản tổng hợp trong phiên tách b
 
 ## Proactive trên Canvas · 24/12/2026
 
-Thử trên ATOMS · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
+Thử trên ATOMS · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/a5f4519209219bdc9773eafb0c6a699de589a028) · [Kiến trúc và giới hạn quyền](langgraph-factory.md#proactive)
 
 Trong **Supplier Status Tracker → Workflow Assistant**, bật **Proactive** ở góc trái ô soạn tin. Dùng **Chat Live** để chọn ngôn ngữ và bật mic. Tin nhắn và câu nói đã nhận dạng dùng chung cuộc hội thoại của workflow. Chỉ bật Proactive sẽ không kích hoạt mic.
 
@@ -1093,7 +1093,7 @@ Lần kiểm tra đầu tiên của câu hỏi về bốn nguồn chỉ chấp n
 
 ## Khôi phục Supplier Status Tracker và chỉnh sửa Canvas · 24/12/2026
 
-Ứng dụng · [Commit `963656f`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
+Ứng dụng · [Commit `963656f`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/963656fc1e3aa11b68968657e116c64d1cd09675) · [Hướng dẫn thao tác](langgraph-factory.md#canvas-history) · [Sơ đồ thực thi](langgraph-factory.md#supplier-query)
 
 ### Khôi phục bản nháp dùng chung
 
@@ -1146,7 +1146,7 @@ CI xác nhận phiên bản ứng dụng `963656f` lúc 11 giờ 46 phút ngày 
 
 ## Sửa Canvas bằng Workflow Assistant, Proactive và xóa agent · 24/12/2026
 
-Agents 2D · [Mã `195c4c6`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
+Agents 2D · [Mã `195c4c6`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/195c4c6fee7b159a1514de01f0a23c929ff96966) · [Sơ đồ Query và các điểm duyệt](langgraph-factory.md#supplier-query) · [Cơ chế chỉnh sửa](langgraph-factory.md#canvas-edits)
 
 Trước đây trợ lý chỉ mô tả cách kéo HITL. Trong bản này, mở **Supplier Status Tracker → Workflow Assistant → Query**, nhập hai câu sau theo thứ tự và xem viền vàng trên Canvas.
 
@@ -1194,7 +1194,7 @@ CI nghiệm thu lúc 10:46 ICT. Trong lúc khởi động lại API staging, ki�
 
 ## Workflow Assistant và tài liệu chính sách ACB · 24/12/2026
 
-ATOMS · [Mã `7463d1b`](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
+ATOMS · [Mã `7463d1b`](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/7463d1bf7e90466aac938323a74a24d26dd41f8a) · [Luồng hỏi đáp](langgraph-factory.md#supplier-query) · [Luồng tạo báo cáo](langgraph-factory.md#policy-query)
 
 **Lỗi trước đây.** Hai câu hỏi về chức năng và nguồn dữ liệu cùng nhận đoạn giới thiệu Tracker. Trình tạo agent cũng chấp nhận tên bảng và cột mặc định cho yêu cầu tổng hợp chính sách chưa rõ phạm vi. Trong lần kiểm thử này, mỗi trình duyệt dùng một workspace riêng trên cùng bản triển khai production. Tất cả dữ liệu nghiệp vụ là dữ liệu tổng hợp.
 
@@ -1239,7 +1239,7 @@ Pipeline `atoms-main` xác nhận bản `7463d1b` lúc 10:18 ICT. Bài kiểm tr
 
 ## Human-in-the-loop, Gmail và Supplier Status Tracker · 24/12/2026
 
-Studio test · Studio chính · [Mã ứng dụng](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
+Studio test · Studio chính · [Mã ứng dụng](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/8380f3054ec7ecc85d0a41c8aefdb43036667c84) · [Sơ đồ trạng thái](langgraph-factory.md#human-in-the-loop-trong-canvas) · [Kiểm thử Canvas](../tests/e2e/acb.spec.ts) · [Kiểm thử Tracker](../tests/e2e/supplier.spec.ts)
 
 | Tình huống | Kết quả trên cloud |
 |---|---|
@@ -1306,7 +1306,7 @@ Trước đây toàn bộ [domain test](runbooks/gcp.md#workspace-test) trỏ v�
 
 [Hướng dẫn Query và sơ đồ](langgraph-factory.md#supplier-query) · [Benchmark và 50 câu](supplier-query-benchmark.md) · [Ảnh Canvas](images/langgraph/supplier-canvas.png) · [Bảng tổng hợp](images/langgraph/supplier-sheet.png) · [Duyệt thư](images/langgraph/supplier-gmail.png)
 
-Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đầu b829f09](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51377454770) bổ sung một agent gồm theo dõi và nhắc việc vào tài khoản Procurement. Giữ ba bàn nghiệp vụ cũ và dữ liệu do người dùng tạo. [Bản 95dfd4f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51379612475) sửa ba cách diễn đạt tiếng Việt, thêm 12 bài hồi quy. GitHub hủy lượt theo dõi đầu khi có commit kế tiếp theo cấu hình `cancel-in-progress`. Máy chủ vẫn hoàn tất lượt đầu lúc 16:22:41 UTC và ghi `passed` trong `qa/main-b829f0944becc7320575c399d845b4a5e3746d64.log`. Cây ứng dụng cuối `00453f448d2078fc0103ce1378ff0e34821b3a74`.
+Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đầu b829f09](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51377454770) bổ sung một agent gồm theo dõi và nhắc việc vào tài khoản Procurement. Giữ ba bàn nghiệp vụ cũ và dữ liệu do người dùng tạo. [Bản 95dfd4f](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51379612475) sửa ba cách diễn đạt tiếng Việt, thêm 12 bài hồi quy. GitHub hủy lượt theo dõi đầu khi có commit kế tiếp theo cấu hình `cancel-in-progress`. Máy chủ vẫn hoàn tất lượt đầu lúc 16:22:41 UTC và ghi `passed` trong `qa/main-b829f0944becc7320575c399d845b4a5e3746d64.log`. Cây ứng dụng cuối `00453f448d2078fc0103ce1378ff0e34821b3a74`.
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -1326,7 +1326,7 @@ Mã triển khai trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory`. [Bản đ
 
 Canvas · Skill Recorder · [Tiện ích Chrome](runbooks/browser-agents.md) · [Triển khai](runbooks/gcp.md#pa-và-skill-recorder-công-khai)
 
-Bản [66c9a4b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/66c9a4bb78bc657781ca512a58aa92ad8065f416) dùng mã PA đã hợp nhất đến `3782dd7` trong `d6845c2`. Kiểm tra tổ tiên Git và đối chiếu mã ứng dụng xác nhận không lấy `f6810e8` hoặc thư mục trình diễn hóa đơn ba tab. Mọi lệnh build, kiểm thử và chụp hình chạy trên `phuoc-web-vm`. Các bài trình duyệt dùng chính tên miền công khai với dữ liệu mô phỏng và hồ sơ Chrome mới.
+Bản [66c9a4b](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/66c9a4bb78bc657781ca512a58aa92ad8065f416) dùng mã PA đã hợp nhất đến `3782dd7` trong `d6845c2`. Kiểm tra tổ tiên Git và đối chiếu mã ứng dụng xác nhận không lấy `f6810e8` hoặc thư mục trình diễn hóa đơn ba tab. Mọi lệnh build, kiểm thử và chụp hình chạy trên `phuoc-web-vm`. Các bài trình duyệt dùng chính tên miền công khai với dữ liệu mô phỏng và hồ sơ Chrome mới.
 
 - Bản web tải qua HTTPS khớp SHA-256 với tệp JavaScript trong container. Đọc ngữ cảnh cùng trang với mã phiên hợp lệ trả 200. Thiếu mã phiên, yêu cầu khác trang và POST từ origin ngoài trả 403. Ba WebM khớp từng byte với dữ liệu mẫu. ZIP public chỉ xin quyền thường trực tại tên miền chính.
 - Hai dịch vụ PA không mở cổng host. Dịch vụ danh mục chỉ nhận bản chiếu Neo4j `ACB-20261222-v1` với 8 bảng, 7 quan hệ và 10 skill. PA nhận riêng khóa lúc chạy. Cả hai không gắn socket Enterprise, thông tin đăng nhập DB hay nguồn riêng. Các bản thử và nội bộ có mạng, phiên và vòng đời riêng.
@@ -1337,13 +1337,13 @@ Bản [66c9a4b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/66c9a
 - Năm bài thoại trực tiếp đạt, gồm bàn phím và đồng ý chia sẻ bằng cả hai ngôn ngữ, từ chối micro, tạm dừng, dừng từ trình duyệt và trả lời trong lúc ghi. Live hỏi có lấy cả mốc 15 phút. Sau câu trả lời “chỉ lấy những dòng lớn hơn mười lăm phút”, Sol dựng đúng điều kiện `acknowledged > 15` và sắp giảm dần. Bảng mẫu trả INC-004 rồi INC-001, bài chạy trên dữ liệu thay đổi cũng đạt.
 - Hai lượt WebRTC dùng H.264 và Opus. Bản ghi WebM/VP8 giữ kích thước nguồn 1448 × 984 và 1440 × 900. Trong hai lượt này, thời gian từ thao tác đến âm thanh đầu tiên sau khi kết nối là 2,106 và 2,208 giây. Thời gian khởi tạo riêng lần lượt là 3,204 và 2,546 giây. Đây là hai lần đo trên VM.
 
-[CI được chấp nhận](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51352488097) với 53 bài API, 156 frontend, 264 backend, 28 bài trình duyệt public đạt và 1 bài nội bộ bỏ qua. Lượt đầu khôi phục bản trước khi hiệu ứng trang chủ vượt giới hạn 10 giây. Một lần chạy lại hết thời gian chờ khóa. Lượt tiếp theo trên cùng SHA đạt với giới hạn cũ. Tổng cộng 25 bài riêng cho PA trên cùng bản phát hành, 20 trước khi khôi phục và 5 bài thoại trực tiếp sau khi triển khai lại. Đã đối chiếu mã nguồn trong hai dịch vụ PA cùng các tệp JavaScript Canvas, Recorder và LearningStudio qua HTTPS. Xem log và ảnh trong `evidence/196ce1853005370818d0ec78da309719b77df5e8/pa-*` trên VM.
+[CI được chấp nhận](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51352488097) với 53 bài API, 156 frontend, 264 backend, 28 bài trình duyệt public đạt và 1 bài nội bộ bỏ qua. Lượt đầu khôi phục bản trước khi hiệu ứng trang chủ vượt giới hạn 10 giây. Một lần chạy lại hết thời gian chờ khóa. Lượt tiếp theo trên cùng SHA đạt với giới hạn cũ. Tổng cộng 25 bài riêng cho PA trên cùng bản phát hành, 20 trước khi khôi phục và 5 bài thoại trực tiếp sau khi triển khai lại. Đã đối chiếu mã nguồn trong hai dịch vụ PA cùng các tệp JavaScript Canvas, Recorder và LearningStudio qua HTTPS. Xem log và ảnh trong `evidence/196ce1853005370818d0ec78da309719b77df5e8/pa-*` trên VM.
 
 [Tra Sheets từ Recorder](images/agent-views/pa-public-connector.png) · [Làm rõ chiều phép trừ](images/agent-views/pa-public-clarify.png) · [Bản nháp từ hội thoại khi ghi](images/agent-views/pa-public-voice.png)
 
 ## Đồng bộ Studio và lịch sử chạy Canvas · 23/12/2026
 
-Bản [d6845c2](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d6845c2b08086f39d160b6933c2aafe49a1e3062) tích hợp [đồng bộ phiên và lịch sử chạy](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/33533f5ee3e8c0ccc2f8d782232c669edb18a6d4) cùng [đồng bộ dữ liệu công cụ](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/bffe0402388e6ea55cc6746eddd316710fe595b5) cho các tài khoản nhân viên diễn tập trên ATOMS. Mọi bước dựng ứng dụng, kiểm thử và chụp ảnh đều thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. [CI trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51325954663) · [Hợp đồng Studio](../contracts/atomix.md#shared-studio-contract) · [Cách chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
+Bản [d6845c2](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d6845c2b08086f39d160b6933c2aafe49a1e3062) tích hợp [đồng bộ phiên và lịch sử chạy](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/33533f5ee3e8c0ccc2f8d782232c669edb18a6d4) cùng [đồng bộ dữ liệu công cụ](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/bffe0402388e6ea55cc6746eddd316710fe595b5) cho các tài khoản nhân viên diễn tập trên ATOMS. Mọi bước dựng ứng dụng, kiểm thử và chụp ảnh đều thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. [CI trên GitHub](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51325954663) · [Hợp đồng Studio](../contracts/atomix.md#shared-studio-contract) · [Cách chuyển dữ liệu cũ](acb-workspace.md#cộng-tác-bằng-tài-khoản-diễn-tập).
 
 **Trước khi sửa**, hai máy cùng tài khoản đọc cùng bộ nghiệp vụ ACB từ máy chủ, nhưng trước đây mỗi máy tự giữ phiên và đồ thị trong localStorage, lịch và lần chạy trong IndexedDB. Nút Test workflow chỉ tính kết quả để xem trên Canvas. Lần chạy đó không đi qua nơi ghi lịch sử của bàn.
 
@@ -1387,11 +1387,11 @@ Bảng thông báo nhóm theo ngày, đánh dấu các mục chưa đọc và gi
 
 Trên bản xem trước độc lập, tám thẻ xuất hiện lần lượt từ sau nhân vật khi cuộn xuống, dừng ở hai bên và trước vai, rồi thu lại khi cuộn lên. Đã kiểm tra hiệu ứng nghiêng khi rê chuột, điều hướng bằng bàn phím, chuyển ngôn ngữ Anh và Việt, chế độ giảm chuyển động và phương án hiển thị khi tắt WebGL. Đã xem lại bố cục và cỡ chữ trên màn hình máy tính và điện thoại.
 
-Phạm vi kiểm tra là trang giới thiệu với dữ liệu mô phỏng. Kết quả kiểm thử bản tích hợp và phát hành được theo dõi riêng trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Phạm vi kiểm tra là trang giới thiệu với dữ liệu mô phỏng. Kết quả kiểm thử bản tích hợp và phát hành được theo dõi riêng trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Workflow Assistant, lịch sử chạy và đồ thị ACB · 23/12/2026
 
-Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51310810949).
+Bản ứng dụng [4e3fb3e](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/4e3fb3e33eed5a059b2617cb99cc0ccc357961d1) tích hợp [thay đổi giao diện và API](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/c29000199b9ba7b82784390108f4217dc902c120) cùng [căn hàng thẻ agent](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/ed4cf2bab553ee5336caef2b71ebce82ccf45ba1). Build, kiểm thử và ảnh chụp chạy trên `phuoc-web-vm` tại `/srv/vnpt-agent-factory` bằng `scripts/vnpt-gcp`. Dữ liệu ACB dùng cho diễn tập. Lịch sử được tách theo tài khoản. [Theo dõi phát hành trên GitHub](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51310810949).
 
 | Bộ kiểm thử | Kết quả | Phạm vi |
 |---|---:|---|
@@ -1420,7 +1420,7 @@ Kiểm tra bổ sung qua HTTPS trên trình duyệt mới xác nhận lịch s�
 
 Đã bổ sung [kiểm thử thư viện](../tests/e2e/acb.spec.ts), [chọn bằng chứng trên điện thoại](../tests/e2e/bfsi.spec.ts) và [đối chiếu báo giá](../frontend/tests/bank.test.ts). Với dữ liệu mô phỏng, tìm `RFQ-003-2` trong Mua sắm phải mở `PR-26-003`, giải thích vì sao ba báo giá từ hai nhà cung cấp chưa đạt yêu cầu và cho đọc `MS-01` tại chỗ. Kiểm tra cả tìm kiếm không dấu, tải tài liệu, phím Escape và tiêu điểm sau khi đóng.
 
-Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml).
+Đã xem bản mẫu thiết kế riêng ở 320, 390, 710, 711, 768 và 930 px bằng tiếng Việt và tiếng Anh. Bảy danh mục trong bản mẫu không tràn ngang. Kết quả kiểm thử ứng dụng và phát hành từ `main` được ghi theo từng commit trong [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml).
 
 ## Trợ lý chung trên Canvas và Recorder · server test · 23/12/2026
 
@@ -1702,7 +1702,7 @@ Giới hạn của MVP gồm dữ liệu giả lập, một job tạm cho từng
 
 ## Điều hướng Agents và 5 agent phòng ban · 23/12/2026
 
-[Thay đổi 07d67ad](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)
+[Thay đổi 07d67ad](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/07d67ad245946a74ce2f278965de77cef42c0fe0) · [Triển khai cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51121035462) · [LangGraph Factory](langgraph-factory.md#factory)
 
 Trên `phuoc-web-vm`, cây mã ứng dụng `28ff8d101e2db09988481da5ca39f76abadeb2e8` vượt qua 42 kiểm thử hợp đồng API, 138 kiểm thử frontend và 171 kiểm thử của bộ Enterprise. Chỉ dùng dữ liệu tổng hợp.
 
@@ -1710,9 +1710,9 @@ Trên `phuoc-web-vm`, cây mã ứng dụng `28ff8d101e2db09988481da5ca39f76abad
 - Đã tạo 4 phiên bằng builder của `047f7fc`, mỗi phiên dừng tại một trong các bước `CONFIRM`, `PROPOSE`, `BUILD`, `TESTED`. Lần đầu, phiên `BUILD` mất điểm chờ do thay đổi cách hợp nhất ba tác vụ. Sau khi bổ sung kiểm tra và khôi phục trên cùng thread, cả 4/4 phiên đều tiếp tục được đến `APPROVED`. Kiểm thử hồi quy dùng cấu trúc checkpoint cũ.
 - Trên bản dựng trước phát hành, 7/7 ca Playwright kiểm tra chuyển chế độ, mở và quay lại bàn 3D, chỉnh sửa workflow, thông báo, bàn phím, đổi ngôn ngữ, Archive và bố cục màn hình nhỏ đều đạt. Đã sửa lỗi mất tiêu điểm sau khi đánh dấu đã đọc và giữ mã ngôn ngữ `vi` khi nhãn rút gọn là VN.
 - Trên tên miền công khai, 25 ca trình duyệt đạt, một ca dành cho giao diện nội bộ được bỏ qua. [Ảnh chụp điều hướng](visual-review.md) gồm các màn hình đã kiểm tra trên Chromium. Tại 320 px, chuông và thanh đầu trang nằm trong chiều rộng màn hình. Nhật ký trình duyệt của lượt chụp 10 màn hình không ghi nhận lỗi JavaScript.
-- Trên staging, kết quả `GET /workspace` gồm 5 phòng với số nhiệm vụ lần lượt là 2, 2, 3, 2 và 1. Toàn bộ 500 sự kiện được trả về ở lần kiểm tra có mã phòng. Trong lần chạy đầu, thanh công cụ Enterprise chiếm hai hàng ở 390 px, khiến node hẹp hơn 85 px. [Bản sửa e29ec95](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) đưa hai nút về cùng hàng. [Kiểm thử 390 px](../tests/e2e/upgrade-canvas.spec.ts) giữ ngưỡng kích thước cũ và kiểm tra thêm thao tác mở lại báo cáo sandbox bằng Workflow Assistant. Ảnh kết quả.
+- Trên staging, kết quả `GET /workspace` gồm 5 phòng với số nhiệm vụ lần lượt là 2, 2, 3, 2 và 1. Toàn bộ 500 sự kiện được trả về ở lần kiểm tra có mã phòng. Trong lần chạy đầu, thanh công cụ Enterprise chiếm hai hàng ở 390 px, khiến node hẹp hơn 85 px. [Bản sửa e29ec95](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e29ec95c28f52e0dde15a428d877db34e7b2ab8a) đưa hai nút về cùng hàng. [Kiểm thử 390 px](../tests/e2e/upgrade-canvas.spec.ts) giữ ngưỡng kích thước cũ và kiểm tra thêm thao tác mở lại báo cáo sandbox bằng Workflow Assistant. Ảnh kết quả.
 
-[Triển khai bản sửa trên Google Cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51123253070) dùng cây mã `544c5baeb6572529792e555da7c71918068cdd07` cho web công khai và web Enterprise. API Enterprise giữ bản `28ff8d101e2db09988481da5ca39f76abadeb2e8` vì thay đổi cuối chỉ liên quan đến giao diện và kiểm thử. Kiểm tra lại 42 ca API công khai và 138 ca frontend đều đạt.
+[Triển khai bản sửa trên Google Cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51123253070) dùng cây mã `544c5baeb6572529792e555da7c71918068cdd07` cho web công khai và web Enterprise. API Enterprise giữ bản `28ff8d101e2db09988481da5ca39f76abadeb2e8` vì thay đổi cuối chỉ liên quan đến giao diện và kiểm thử. Kiểm tra lại 42 ca API công khai và 138 ca frontend đều đạt.
 
 | Bộ kiểm thử trình duyệt | Đạt | Bỏ qua theo môi trường | Phạm vi |
 |---|---:|---:|---|
@@ -1724,7 +1724,7 @@ Các bài chạy Enterprise dùng cấu hình kiểm thử, không gọi mô hì
 
 ## Thu gọn Query trên Canvas · 22/12/2026
 
-[Thay đổi c448019](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](model-providers.md)
+[Thay đổi c448019](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/c448019) · [Triển khai cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51090659773) · [Hướng dẫn nhập tệp](model-providers.md)
 
 Web công khai và giao diện Enterprise staging dùng cây mã `9bb4d069b252a6e0c975fbcd42ae830119e6724d`. Kết quả đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca trình duyệt công khai, 6 ca Enterprise và 2 ca riêng cho tính năng nhập tệp. Bộ công khai bỏ qua 1 ca dành cho trang nội bộ.
 
@@ -1737,7 +1737,7 @@ Trên `phuoc-web-vm`, kiểm tra Canvas công khai bằng Chromium với chế �
 
 ## Giải thích agent và hiển thị câu trả lời · 22/12/2026
 
-[Bản sửa chat](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/51018878476)
+[Bản sửa chat](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e96689e) · [Bài kiểm thử trình duyệt](../tests/e2e/acb.spec.ts) · [Bài kiểm thử nội dung](../frontend/tests/chat-reply.test.ts) · [Triển khai sau khi sửa Esc](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/51018878476)
 
 Đã triển khai commit `486aeac` trên web công khai và giao diện Enterprise staging. Cả hai dùng cây mã `3aaf08f86f09453bcf69833f0ba19b5957e6c776`. Kiểm tra trên cloud đạt 138 ca frontend, 42 ca hợp đồng API, 24 ca Playwright công khai và 6 ca Enterprise với dữ liệu tổng hợp. Bộ công khai bỏ qua 1 ca dành riêng cho trang nội bộ. Lần kiểm tra này không đo chất lượng phản hồi của mô hình bên ngoài.
 
@@ -1756,7 +1756,7 @@ Phạm vi giải thích gồm các câu hỏi nhận diện được bằng ti�
 
 ## Enterprise · Phân bổ model theo tác vụ · 22/12/2026
 
-[Bản 1fc28fc](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml)
+[Bản 1fc28fc](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/1fc28fc) · [Cấu hình và phạm vi](model-routing.md) · [Các lần kiểm tra cloud](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml)
 
 Lượt smoke công khai đầu tiên phát hiện kỳ vọng tiếng Anh cũ trong bài SmartBot. Đã cập nhật phép kiểm theo phản hồi tiếng Việt, kiểm thêm hướng dẫn trả lời và giữ kiểm tra không gửi dữ liệu. Kết quả phát hành sau sửa được ghi theo commit trên Actions.
 
@@ -1842,7 +1842,7 @@ Qua hàm đọc đối tượng riêng trên staging, kiểm đúng mã và SHA-
 
 ### CI/CD trên main
 
-[Lần phát hành e420d7f](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/runs/50991743885) đã thành công sau khi đẩy lên `main`. VM tự lấy mã nguồn, kiểm tra từ 13:37:13, bắt đầu triển khai lúc 13:38:03 và hoàn thành lúc 13:41:52 giờ Việt Nam. Tổng thời gian từ khi bắt đầu kiểm tra là 4 phút 39 giây. Lần chạy của `42a511a` trước đó nhường chỗ cho commit mới hơn.
+[Lần phát hành e420d7f](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/50991743885) đã thành công sau khi đẩy lên `main`. VM tự lấy mã nguồn, kiểm tra từ 13:37:13, bắt đầu triển khai lúc 13:38:03 và hoàn thành lúc 13:41:52 giờ Việt Nam. Tổng thời gian từ khi bắt đầu kiểm tra là 4 phút 39 giây. Lần chạy của `42a511a` trước đó nhường chỗ cho commit mới hơn.
 
 API đạt 42/42, Vitest đạt 111/111, Playwright đạt 22 và bỏ qua một bài riêng cho console. Web, API và PostgreSQL đều báo khỏe. GitHub Actions nhận trạng thái `passed` qua HTTPS đúng commit. Lần phát hành này không thay đổi backend nên dùng kết quả Enterprise của `c3cd2b9`. Nhật ký VM ở `qa/main-e420d7fe08766aec6aeb4f1f550bb5de537ab289.log`.
 
@@ -1952,7 +1952,7 @@ Nhật ký trên máy chủ nằm tại `qa/1e09a9f-sovereign-acb.log`, `qa/998f
 
 ## Triển khai landing và ba môi trường trên Google Cloud · 22/12/2026
 
-[Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.
+[Bản ứng dụng 9981e37](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/9981e374d987964fbf34d0d60e9e8c2047848e65) gồm [landing PR #8](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/8). Máy `phuoc-web-vm` nhận bản cập nhật từ GitHub qua `scripts/gcp-pull`. Cả ba môi trường dùng cây `7706584c127ac2ddee8390ef37893a0591af2a4a`. Nhật ký và ảnh kiểm tra nằm trong `evidence/7706584c127ac2ddee8390ef37893a0591af2a4a/` trên máy chủ.
 
 | Phạm vi | Kết quả |
 |---|---|
@@ -2000,7 +2000,7 @@ Ba volume PostgreSQL riêng được giữ nguyên. Các kiểm tra tích hợp 
 
 ## Nhận diện ATOMS sau đăng nhập · 21/12/2026
 
-Bản [d0e98e3](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.
+Bản [d0e98e3](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d0e98e3d59b58261f7d258cb788419e3695c0700) đã chạy trên cả ba giao diện tại `phuoc-web-vm`. Cây ứng dụng và thư mục bằng chứng là `5240028b1739218f2943c76e3237a2ec2be3345f`. Đã triển khai qua `web`, `private` và `sovereign-web`. Không thay mã backend, schema hay mô hình 3D.
 
 Desktop · Thanh trên ở 320 px · Trợ lý trên điện thoại
 
@@ -2011,7 +2011,7 @@ Desktop · Thanh trên ở 320 px · Trợ lý trên điện thoại
 
 [LangGraph Factory · đặc tả kỹ thuật](langgraph-factory.md) · [Bảng ablation](langgraph-factory.md#tests) · [Kết quả 40 câu](benchmarks/ablation-95c75ec.json) · [Cách vào Enterprise](runbooks/sovereign.md)
 
-Đã kéo [`95c75ec`](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/95c75ec489ae40abfe67a391a0ded70f4077b40b) từ GitHub và build trên `phuoc-web-vm` ở `/srv/vnpt-agent-factory`. Ba tệp `current` cùng ghi cây `ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b`. Log và ảnh nằm dưới `evidence/ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b/` trên VM. Các thay đổi tài liệu sau lần build này không làm thay đổi image.
+Đã kéo [`95c75ec`](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/95c75ec489ae40abfe67a391a0ded70f4077b40b) từ GitHub và build trên `phuoc-web-vm` ở `/srv/vnpt-agent-factory`. Ba tệp `current` cùng ghi cây `ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b`. Log và ảnh nằm dưới `evidence/ff6b7a9f2ab1005a6fd190704c3386c55ed7b01b/` trên VM. Các thay đổi tài liệu sau lần build này không làm thay đổi image.
 
 | Môi trường | Cây trước | Kết quả trên cloud |
 |---|---|---|
@@ -2049,11 +2049,11 @@ Bản mẫu độc lập đã được kiểm tra ở 1440 × 832, 390 × 844 v�
 
 - Bản xem trước độc lập đã được kiểm tra trên máy tính và màn hình nhỏ, gồm chuyển ngôn ngữ, hiện mật khẩu, nhập sai và điền lại tài khoản demo. Người dùng đã duyệt giao diện.
 - Bản tích hợp dùng lại [phiên demo](../frontend/src/features/studio/DemoAccount.ts). Đăng nhập thành công và vào với tư cách khách đều dẫn tới Factory cùng origin. Nút Google ghi “Sắp có” và bị vô hiệu hóa. Bản riêng giữ tour văn phòng.
-- Sau khi gộp [PR #2](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/2), đã kiểm tra lại `b06813a` trên `phuoc-web-vm`. Build standalone, ESLint, TypeScript, 56 kiểm thử frontend và 15 hợp đồng API đạt. Cả 4 ca Playwright trong container cách ly đều đạt, gồm landing song ngữ, chuyển cảnh tới workflow, [đăng nhập trên điện thoại](../tests/e2e/workshop.spec.ts) và thao tác trên danh sách agent. Chưa chạy [smoke HTTPS](../tests/e2e/public-office.spec.ts) trên website công khai. Bằng chứng nằm trong `evidence/2816d908744f633ec5d7327710b98f203bd3664d/`.
+- Sau khi gộp [PR #2](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/2), đã kiểm tra lại `b06813a` trên `phuoc-web-vm`. Build standalone, ESLint, TypeScript, 56 kiểm thử frontend và 15 hợp đồng API đạt. Cả 4 ca Playwright trong container cách ly đều đạt, gồm landing song ngữ, chuyển cảnh tới workflow, [đăng nhập trên điện thoại](../tests/e2e/workshop.spec.ts) và thao tác trên danh sách agent. Chưa chạy [smoke HTTPS](../tests/e2e/public-office.spec.ts) trên website công khai. Bằng chứng nằm trong `evidence/2816d908744f633ec5d7327710b98f203bd3664d/`.
 
 ## Agents · Menu cạnh tiêu đề và trang giới thiệu song ngữ · 21/12/2026
 
-[PR #1](https://github.com/PhuocDang2104/vnpt-agent-factory/pull/1) đã hợp nhất vào `main` tại `87a92ad`. Bản [2689973](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/2689973) đã chạy trong `atoms-staging` trên `phuoc-web-vm`. Landing mới được kiểm thử bằng bản build standalone trong container cách ly. Bản demo công khai và console riêng giữ nguyên.
+[PR #1](https://github.com/PhuocDang2104/hongkong-agent-factory/pull/1) đã hợp nhất vào `main` tại `87a92ad`. Bản [2689973](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/2689973) đã chạy trong `atoms-staging` trên `phuoc-web-vm`. Landing mới được kiểm thử bằng bản build standalone trong container cách ly. Bản demo công khai và console riêng giữ nguyên.
 
 Trong **Agents**, menu sau dấu phân cách mở xuống. **Cards** vẫn là mặc định. **Table** dùng chung dữ liệu, bộ lọc và lịch sử chạy. **Graph** chỉ có ở danh sách tổng. Mở agent từ Cards hoặc Table vẫn dẫn tới Canvas của phiên bản đang chọn. Nút Enterprise desks ở đáy đã được bỏ. Có thể quản lý bàn trong phiên Enterprise và sau khi Apply.
 
@@ -2071,7 +2071,7 @@ Bằng chứng trên VM nằm trong `evidence/0afed94618eb769c1d1980aefa410a43a6
 
 ## Bản trước · Agents với menu ở mép dưới · 21/12/2026
 
-Bản [3cf1934](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
+Bản [3cf1934](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/3cf1934) chạy trên Google Cloud, môi trường `atoms-staging`. [Hướng dẫn truy cập](runbooks/sovereign.md). Bản demo công khai và console riêng giữ nguyên.
 
 Khi mở **Agents** trong Canvas, **Cards** là chế độ mặc định. Menu ở giữa mép dưới mở lên trên, độc lập với vùng cuộn. Thanh tiêu đề giữ số bàn được gán và nút New agent. Nút Enterprise desks thu gọn ở góc dưới trái. **Table** hiển thị tên agent, bàn, trạng thái, lần chạy gần nhất và hành động. Hai dạng xem dùng chung bộ lọc và lịch sử. **Graph** dùng đồ thị phụ thuộc theo quyền trên Enterprise. Bản chạy độc lập dựng đồ thị từ dữ liệu workflow trên trình duyệt.
 
@@ -2094,7 +2094,7 @@ Bằng chứng nằm ở `evidence/3c59f589a91e32cfc742606bde06761775c2ffe7/` tr
 
 ## LangGraph Factory · Canvas, Graph và 40 tình huống · 21/12/2026
 
-Bản [1e7d403](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
+Bản [1e7d403](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/1e7d403) chạy trên `phuoc-web-vm`, Compose project `atoms-staging`. Có 9 dịch vụ hoạt động. Kiểm tra qua socket nội bộ. Giữ nguyên bản công khai và console riêng.
 
 [Đặc tả kỹ thuật](langgraph-factory.md) · [Hướng dẫn truy cập](runbooks/sovereign.md) · [40 câu hỏi và kết quả từng câu](benchmarks/ablation.md) · [JSON gốc](benchmarks/ablation-1e7d403.json) · [Mã phép thử](../backend/tests/sovereign/test_ablation.py)
 
@@ -2124,7 +2124,7 @@ Graph nền trắng · Nền tối · Quan hệ · Graph trên điện thoại
 | Nhân viên · cơ bản | 7/8 | 8/8 | 8/8 | 8/8 |
 | Nhân viên · trung bình | 6/8 | 6/8 | 8/8 | 8/8 |
 
-Lần đầu ở [0b4336a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/0b4336a), Recall@5 lần lượt đạt 25, 28, 28 và 28 trên 32 câu. Đã dùng lại tập ID hợp lệ trong cùng truy vấn SQL, mở rộng từ vựng chứng từ cho vector và cộng điểm cho tool duy nhất mà skill yêu cầu. Hai câu EM01 và EM03 được cải thiện ở bước KG. **Bộ A đã dùng để điều chỉnh tìm kiếm**, vì vậy kết quả trên bộ này không ước lượng độ chính xác với người dùng mới.
+Lần đầu ở [0b4336a](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/0b4336a), Recall@5 lần lượt đạt 25, 28, 28 và 28 trên 32 câu. Đã dùng lại tập ID hợp lệ trong cùng truy vấn SQL, mở rộng từ vựng chứng từ cho vector và cộng điểm cho tool duy nhất mà skill yêu cầu. Hai câu EM01 và EM03 được cải thiện ở bước KG. **Bộ A đã dùng để điều chỉnh tìm kiếm**, vì vậy kết quả trên bộ này không ước lượng độ chính xác với người dùng mới.
 
 ### Ablation B · 8 câu cần đồng thời hai tool
 
@@ -2163,7 +2163,7 @@ GraphRAG không tăng số câu tìm đủ tool so với KG trong hai bộ này.
 
 ## Studio Enterprise · 21/12/2026
 
-Bản [26caf00](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
+Bản [26caf00](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/26caf00) chạy trên Google Cloud trong stack riêng `atoms-staging` của `phuoc-web-vm`. Mã nguồn được lấy qua GitHub main. Toàn bộ build, test, render và kiểm tra database chạy trên máy chủ. Máy phát triển dùng để sửa mã, quản lý Git, chuyển tệp đã duyệt và xem ảnh. Bản công khai và console riêng vẫn giữ nguyên image và lưu lượng ban đầu.
 
 [Hướng dẫn truy cập, migration và rollback](runbooks/sovereign.md) · [Mô hình quyết định và ca kiểm thử](sovereign-execution.md) · [Kế hoạch triển khai và hợp đồng API](../contracts/sovereign.md)
 
@@ -2213,7 +2213,7 @@ Tập kiểm tra nhỏ này đo tính đúng của ví dụ. Chưa có cơ sở 
 
 ### Thử qua sản phẩm với compatibility API
 
-Ngày 21/12, Playwright trên VM đã bật LIVE cho Web Knowledge Monitor ở [e0b1767](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/e0b1767). Gateway gọi Responses API một lần với `gpt-4.1-mini`, `store=false` và tối đa 100 token đầu ra. Mục tiêu tổng hợp cố định được diễn đạt lại trên thẻ persona. Mã đối chiếu đã băm `cc680506f1c196a1`, 4.430 ms, tổng 87 token. Nhà cung cấp không trả chi phí. Cùng mã xuất hiện trên các bước sau vì metadata được lưu cùng phiên. Các quyết định dùng quy tắc hoặc phân loại tại máy. Không chuyển khóa về máy người dùng.
+Ngày 21/12, Playwright trên VM đã bật LIVE cho Web Knowledge Monitor ở [e0b1767](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/e0b1767). Gateway gọi Responses API một lần với `gpt-4.1-mini`, `store=false` và tối đa 100 token đầu ra. Mục tiêu tổng hợp cố định được diễn đạt lại trên thẻ persona. Mã đối chiếu đã băm `cc680506f1c196a1`, 4.430 ms, tổng 87 token. Nhà cung cấp không trả chi phí. Cùng mã xuất hiện trên các bước sau vì metadata được lưu cùng phiên. Các quyết định dùng quy tắc hoặc phân loại tại máy. Không chuyển khóa về máy người dùng.
 
 | Ca chạy phiên bản e0b1767 | Run ID | Thời gian runtime | Quan sát |
 | --- | --- | ---: | --- |
@@ -2246,13 +2246,13 @@ Nguồn RSS, hợp đồng, Risk, thư mục, email, các thao tác AI và kênh
 
 ## Khôi phục hero và giảm zoom · 20/12/2026
 
-Bản [60e807b](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên ATOMS khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
+Bản [60e807b](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/60e807b7cacb66f2436d4de1b276e947bb393225) trên ATOMS khôi phục hero gốc ở `e2cde21`. Khác biệt duy nhất trong mã ứng dụng là hệ số zoom tại Build, Office và Ship giảm từ 1 xuống 0,90. Camera trở về hệ số 1 trước khi bay qua thành phố. Bố cục, mô hình, chuyển động, ảnh tĩnh khi thiếu WebGL và camera trong workspace giữ nguyên như bản gốc.
 
 [Ảnh Build](images/atoms-landing.png) chụp trên `phuoc-web-vm`. Trong `/srv/vnpt-agent-factory/evidence/49772b469aa47c363f044f17df3d92ac7180e6d7/tour/` có ảnh ba điểm dừng, hai đoạn chuyển, chiều cuộn ngược và khổ 390 × 844. Đã kiểm tra bằng Chromium với dữ liệu mẫu. Lint, build, 51 kiểm thử frontend, 10 kiểm thử nội bộ và 3 kiểm thử HTTPS công khai đều đạt. Chỉ cập nhật container web ở bản công khai.
 
 ## Hero toàn cảnh đã thay thế · 20/12/2026
 
-Bản thử [fdf3bdf](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh của bản thử](https://github.com/PhuocDang2104/vnpt-agent-factory/blob/09f9483405c157f080e5cfae3e066fe90ad1aede/docs/visual-review.md).
+Bản thử [fdf3bdf](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/fdf3bdfc3f19e3e84243c02a540f90fb198a207d) hiển thị toàn bộ dây chuyền, văn phòng tròn và kho giao hàng. Khi xoay mô hình, camera lùi nhẹ để giữ các góc sàn trong khung. [Ảnh của bản thử](https://github.com/PhuocDang2104/hongkong-agent-factory/blob/09f9483405c157f080e5cfae3e066fe90ad1aede/docs/visual-review.md).
 
 Kiểm tra trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Log, ảnh chụp và bản kết xuất WebP nằm trong `evidence/75ef1d035d68cefa3f6df4052f6be8c2cd41e4de/`. Dùng Chromium với Mesa và dữ liệu mô phỏng.
 
@@ -2271,7 +2271,7 @@ Các kích thước di động được mô phỏng bằng viewport của Chromi
 
 ## Giao diện nhà máy và tên miền ATOMS · 20/12/2026
 
-Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
+Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/204c79a82f598ad361719fa14a673afac0cac4ce). Hai image web được dựng từ cây `4a8465b733b02c15b9ea5e048f5d74d4ea9800a7`. Kết quả kiểm thử và ảnh gốc được lưu tại `/srv/vnpt-agent-factory/evidence/4a8465b733b02c15b9ea5e048f5d74d4ea9800a7/` trên `phuoc-web-vm`.
 
 ### Mã nguồn và vận hành
 
@@ -2305,7 +2305,7 @@ Mã ứng dụng trên GitHub ở commit [204c79a](https://github.com/PhuocDang2
 
 ### Bản phát hành
 
-- Đã đẩy nhánh `main` lên [repo riêng](https://github.com/PhuocDang2104/vnpt-agent-factory) và đồng bộ trên `phuoc-web-vm` bằng `scripts/gcp-pull`. Bản chạy dùng commit [d408291](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/d40829117ec9eec225890b7eb9d1d10139263131), mã cây `d6288531c275ab0390e1b5deb7d0bc4d2907c657`. Các thay đổi sau mốc đó chỉ bổ sung tài liệu và ảnh nghiệm thu ngoài ngữ cảnh build.
+- Đã đẩy nhánh `main` lên [repo riêng](https://github.com/PhuocDang2104/hongkong-agent-factory) và đồng bộ trên `phuoc-web-vm` bằng `scripts/gcp-pull`. Bản chạy dùng commit [d408291](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/d40829117ec9eec225890b7eb9d1d10139263131), mã cây `d6288531c275ab0390e1b5deb7d0bc4d2907c657`. Các thay đổi sau mốc đó chỉ bổ sung tài liệu và ảnh nghiệm thu ngoài ngữ cảnh build.
 - Đã build và cập nhật web, FastAPI và PostgreSQL 16 bằng `scripts/vnpt-gcp`. Cả sáu container của `vnpt-factory` và `atoms-private` đều healthy. Mỗi bản trả đúng 5 phòng, 10 agent, 10 nhiệm vụ mẫu. Mạng ứng dụng, mạng dữ liệu, volume và bí mật được tách theo dự án. Bản công khai qua Caddy chỉ công bố web ở `127.0.0.1:8103`. Bản nội bộ không công bố cổng container, truy cập qua `deploy/private/run/web.sock`.
 - Hai bản cùng VM trong VPC mặc định của Google Cloud. Chưa tạo VPC chuyên biệt cho ngân hàng. Không cập nhật trang Atomix, không triển khai console Trade Finance, không dùng dữ liệu khách hàng, không kết nối ngân hàng hay gửi tin thật. Cả hai bản đều trả 404 tại `/api/v1/session` và các đường dẫn intent, OCR và STT. Messaging từ xa chỉ được thử với phản hồi giả lập.
 
@@ -2326,7 +2326,7 @@ Bằng chứng gốc nằm dưới `/srv/vnpt-agent-factory/evidence/<mã cây>`
 ### Gói cài tại chỗ
 
 - Lần cài đầu trên volume trống phát hiện quyền đọc tệp khởi tạo PostgreSQL bị thu hẹp khi sao chép bằng `umask 077`. Đã sửa quyền của riêng tập lệnh không chứa bí mật khi đóng gói và giải nén. Bổ sung bước `verify-package` cài bằng gói thật trên dự án Compose tạm, sau đó chạy lại với cùng volume. Cả hai lần đều đạt. Đã thu hồi container, mạng và volume tạm sau kiểm tra.
-- [Gói thử Linux x86_64](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291) có tên `ATOMS-on-prem-linux-amd64.tar.gz`, kích thước 172.692.125 byte. Đã kiểm tra ba image, manifest và tổng kiểm của bản trên VM và bản tải về máy làm việc. Chưa vận hành tại ngân hàng.
+- [Gói thử Linux x86_64](https://github.com/PhuocDang2104/hongkong-agent-factory/releases/tag/atoms-on-prem-d408291) có tên `ATOMS-on-prem-linux-amd64.tar.gz`, kích thước 172.692.125 byte. Đã kiểm tra ba image, manifest và tổng kiểm của bản trên VM và bản tải về máy làm việc. Chưa vận hành tại ngân hàng.
 
 ```text
 c1602b33684e0068e0e69724f503c1a09457db30990033b490ffcd2b502da6aa  ATOMS-on-prem-linux-amd64.tar.gz
@@ -2700,7 +2700,7 @@ Bộ 12 ca thường ngày dùng **128.840 token qua 38 lần gọi**, trung bì
 
 ## ATOMS · Supplier Status Tracker and the project overview · 26 December 2026
 
-On `phuoc-web-vm`, the API test image built from [10cc48d](https://github.com/PhuocDang2104/vnpt-agent-factory/commit/10cc48dd23e45cee92d14b2d6cb6dddb7b78f1ea) passed all 37 [supplier contract tests](../backend/tests/contract/test_supplier.py). A separate check used the [synthetic records](../backend/src/factory/domain/supplier.py), local rules and an in-memory outbox with networking disabled. No live bank, mail or model service took part.
+On `phuoc-web-vm`, the API test image built from [10cc48d](https://github.com/PhuocDang2104/hongkong-agent-factory/commit/10cc48dd23e45cee92d14b2d6cb6dddb7b78f1ea) passed all 37 [supplier contract tests](../backend/tests/contract/test_supplier.py). A separate check used the [synthetic records](../backend/src/factory/domain/supplier.py), local rules and an in-memory outbox with networking disabled. No live bank, mail or model service took part.
 
 | Check | Expected result | Passed |
 | --- | --- | ---: |
@@ -2759,3 +2759,13 @@ Chromium used a separate synthetic sandbox. Sign-in, three agent cards, keyboard
 The [voice regression](../tests/e2e/qwen-live.spec.ts) passed on the host with a virtual microphone and intercepted model traffic. One final transcript reached Pip once and the browser played one synthesized test clip. No provider credentials were used. The public image now relies on the existing media policy in the site configuration.
 
 Visual inspection found two marks modeled as triangles in the Agents room. Both were replaced in the office mesh. Chromium rendered the [updated desk and wall](images/atoms-agents-3d.jpg) on the QA host, and 413 UI tests passed against the revised asset.
+
+### Square tower and Hong Kong Studio · 2026-12-31
+
+Blender 4.3.2 on the project VM generated the [tower and reception](visual-review.md) with a square shaft. The model width increased from 36.8 to 41.4 m. Both interactive floors use the same perimeter. The gallery stays attached to the shaft during arrival and lifts with Agents when Archive opens. The existing office furniture, agent slots, theme and interaction targets remain in place.
+
+The login camera pulls back for 1.95 s and enters Agents over 2.30 s of visible animation time. Direct navigation, reduced motion and the Archive transition retain their separate timing.
+
+- TypeScript and ESLint passed on the project VM. Vitest passed 414 tests in 47 files. The geometry regression reads the Blender export and compares the shaft, gallery and crown against the slab and glazing.
+- Chromium rendered a synthetic session in English at 1220 × 780 and Vietnamese at 390 × 844. The second framing pass kept the nearest corner visible. The browser received matching tower and office assets. No page exceptions were recorded.
+- The VM verified read access to the renamed GitHub repository using its existing deploy key. Caddy validated the Studio host configuration. The new HTTPS origin returned 200 for the landing page, login, Agents and model status. The CI status endpoint returned the approved state. Deployment hostnames stay in VM configuration.

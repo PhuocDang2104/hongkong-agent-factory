@@ -111,7 +111,7 @@ Trong Studio công khai, `POST /api/v1/studio/apify` xác thực phiên trước
 
 ## Tự động phát hành từ main
 
-Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deployment](https://github.com/PhuocDang2104/vnpt-agent-factory/actions/workflows/atoms-main.yml). Đội dự án chỉ cần đẩy code lên đúng nhánh. Không chạy `gcp-pull` song song khi bộ tự động đang triển khai.
+Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml). Đội dự án chỉ cần đẩy code lên đúng nhánh. Không chạy `gcp-pull` song song khi bộ tự động đang triển khai.
 
 1. [Timer](../../infra/deploy/gcp/atoms-main.timer) trên VM kiểm tra GitHub sau mỗi lần bộ xử lý nghỉ khoảng 45 giây. Service chạy dưới tài khoản `dev-phuoc`. Máy chủ tự nhận thay đổi sau khi bật lại. Khi có nhiều commit liên tiếp, ưu tiên đầu nhánh mới nhất, bao gồm thay đổi của các commit trước.
 2. [Bộ triển khai](../../scripts/atoms-main) dùng khóa riêng chỉ đọc của repo, ghim khóa máy chủ GitHub, xác minh tên VM, người dùng, đường dẫn, nhánh, lịch sử và checkout sạch. Khóa job ngăn chạy trùng. Khóa pull bảo vệ checkout. Chỉ cập nhật bằng fast-forward. Quét các đường dẫn bị cấm trước khi đổi cây mã nguồn.
@@ -176,7 +176,7 @@ Quyền ghi vào `main` cho phép thay đổi mã dùng để build và triển 
 
 ## Đồng bộ thủ công từ GitHub khi khởi tạo hoặc phục hồi
 
-Repo riêng là `https://github.com/PhuocDang2104/vnpt-agent-factory.git`. Từ Git Bash trên máy làm việc, thực hiện khi đã kiểm tra nội dung commit.
+Repo riêng là `https://github.com/PhuocDang2104/hongkong-agent-factory.git`. Từ Git Bash trên máy làm việc, thực hiện khi đã kiểm tra nội dung commit.
 
 ```bash
 git push origin main

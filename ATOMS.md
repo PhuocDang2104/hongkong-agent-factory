@@ -6,7 +6,7 @@
 
 **ATOMS · Kéo thả để tạo agent** · Hong Kong · No-Code Agent Studio · Cập nhật 31/12/2026
 
-[Xem video giới thiệu](docs/images/header/tour.gif) · [Kiến trúc Hong Kong dạng PDF](docs/ATOMS-Hong-Kong.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/vnpt-agent-factory)
+[Xem video giới thiệu](docs/images/header/tour.gif) · [Kiến trúc Hong Kong dạng PDF](docs/ATOMS-Hong-Kong.pdf) · [Quy trình phát hành](docs/runbooks/gcp.md) · [Nghiệm thu](docs/acceptance.md) · [Mã nguồn](https://github.com/PhuocDang2104/hongkong-agent-factory)
 
 | Tôi muốn tìm hiểu | Mục liên quan |
 | --- | --- |
@@ -239,7 +239,7 @@ Thiết kế dự kiến tách [tiến trình hiển thị và tiến trình ch�
 
 ### 8.1. Từ GitHub đến Google Cloud
 
-Nhánh chính là `main` trong [PhuocDang2104/vnpt-agent-factory](https://github.com/PhuocDang2104/vnpt-agent-factory). Máy phát triển chỉ sửa mã, làm việc với Git, chuyển tệp và rà soát bằng chứng. Các lệnh build, chạy kiểm thử và triển khai thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`.
+Nhánh chính là `main` trong [PhuocDang2104/hongkong-agent-factory](https://github.com/PhuocDang2104/hongkong-agent-factory). Máy phát triển chỉ sửa mã, làm việc với Git, chuyển tệp và rà soát bằng chứng. Các lệnh build, chạy kiểm thử và triển khai thực hiện trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`.
 
 1. Kiểm tra thay đổi, tài sản và dữ liệu mẫu trước khi commit. Loại tệp môi trường, mã truy cập, tài liệu nguồn của người dùng và hồ sơ thật. Đẩy nhánh đã kiểm tra lên GitHub.
 2. Tại thư mục repo trên máy phát triển, chạy `bash scripts/gcp-pull` trong Git Bash. Script [gcp-pull](scripts/gcp-pull) fetch lại nhánh từ GitHub, so sánh với HEAD, chuyển phần lịch sử còn thiếu qua Git bundle tạm trên SSH và kiểm tra tổng kiểm. VM cập nhật `/srv/vnpt-agent-factory` bằng `git pull --ff-only`, đối chiếu commit và mã cây. VM không cần lưu token GitHub.
@@ -272,7 +272,7 @@ ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
 
 ### 8.3. Cài tại chỗ khi máy đích không có Internet
 
-[Tải gói cài và tổng kiểm trên GitHub Releases](https://github.com/PhuocDang2104/vnpt-agent-factory/releases/tag/atoms-on-prem-d408291) · Bản thử cho máy chủ Linux x86_64 · Cần quyền đọc repo.
+[Tải gói cài và tổng kiểm trên GitHub Releases](https://github.com/PhuocDang2104/hongkong-agent-factory/releases/tag/atoms-on-prem-d408291) · Bản thử cho máy chủ Linux x86_64 · Cần quyền đọc repo.
 
 **Điều kiện.** Máy Linux x86_64 riêng đã có Docker Engine, Compose v2 hỗ trợ `--wait` và `--pull never`, Bash, OpenSSL, Python 3, curl hỗ trợ Unix socket, tar, gzip, coreutils và flock. Cần đủ đĩa chứa tệp nén, các image, volume PostgreSQL và bản sao lưu. Chọn tài khoản triển khai có quyền vận hành Docker. Dùng đúng một thư mục trạng thái cho mỗi dự án Compose.
 

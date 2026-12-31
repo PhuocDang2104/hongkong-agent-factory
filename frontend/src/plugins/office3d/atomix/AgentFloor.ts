@@ -10,8 +10,7 @@ import { robotFace } from './RobotFace'
 import { deskIndicators } from './AgentScreens'
 import { officePlate } from './RoundOffice'
 import { Kit, Library } from './Kit'
-import { radius, radialOffset } from './TowerProfile'
-import { towerSection } from './StudioTower'
+import { halfSpan, radialOffset } from './TowerProfile'
 
 export { storey as rise } from './TowerProfile'
 
@@ -79,25 +78,36 @@ function fitOut(m: Kit, furniture: Instances) {
   }
   for (const side of [-1, 1]) {
     for (const z of [-1, 0, 1]) {
-      const x = side * (radius - 2.75 - 0.65 * Math.abs(z))
-      const depth = z * (side > 0 ? 6.5 : 4.6)
+      const x = side * (halfSpan - 2.44)
+      const depth = z * 8.2
       if (side > 0 && z === 0) continue
       const size = z === 0 ? 3.53 : 2.87
       place('Planter', placement(x, -0.004 * size, depth, size, side * (z + 1) * 1.13))
       m.shade(x, depth, size * 0.62, size * 0.62)
     }
+    // Window seats and paired pots give the new corners a use without
+    // changing the desk positions or the agent hit targets.
+    place('Planter', placement(side * 18.17, 0, -17.65, 3.3, side * 1.2))
+    place('Planter', placement(side * 18.1, 0, 16.74, 3.68, side * 0.68))
+    m.shade(side * 18.1, 16.74, 2.35, 2.35)
+    m.shade(side * 18.17, -17.65, 2.24, 2.24)
+    m.at(side * 14.32, 0, 16.8, 0, () => {
+      m.shade(0, 0, 5.3, 1.7)
+      for (const leg of [-1.72, 1.72]) m.box(leg, 0.28, 0, 0.15, 0.56, 1.01, 0x223e57)
+      m.add('oak', 0, 0.59, 0, 4.7, 0.16, 1.18, 0xe4d3b6)
+      for (const seat of [-1, 0, 1]) m.soft(seat * 1.41, 0.77, 0, 1.37, 0.22, 1.14, 0x709bbe)
+    })
     m.shade(side * 7.53, 12.09 + radialOffset, 6.34, 3.86, 0.054)
     m.shade(side * 5.60, 12.51 + radialOffset, 2.24, 2.24, 0.054)
   }
   m.shade(0, -12.56 - radialOffset, 9.22, 2.76)
 }
 
-export function agentFloor(art: Assets, glazing: T.Material) {
+export function agentFloor(art: Assets) {
   const m = new Kit(new Library(art))
   const furniture = new Instances(art)
   const crew = new Instances(art, true)
   officePlate(m)
-  m.group.add(towerSection(m.library, glazing, 'bridge'))
   fitOut(m, furniture)
 
   const stations = slots.map(({ x, z, color }, index) => {

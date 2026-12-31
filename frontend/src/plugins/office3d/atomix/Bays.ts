@@ -1,4 +1,4 @@
-import { radius } from './TowerProfile'
+import { halfSpan } from './TowerProfile'
 
 // Physical desk slots are reused across bays. Keep UI colors and scene anchors identical.
 // The center desks fill first so small teams stay in the camera's focal area.
@@ -31,11 +31,11 @@ export const baySize = slots.length
 
 // Offset the mirrored rear bays together. The meeting table's origin in
 // the GLB is still the floor centre, its chairs use the local room origin.
-export const rearShift = { x: 1.65, z: -2.9 }
+export const rearShift = { x: 4.2, z: -3.12 }
 export const rearBay = { x: 3.754 * planScale + rearShift.x, z: -5.673 * planScale + rearShift.z }
 export const racks = [
-  { id: 'database', title: 'Company DB', x: radius - 3.32, z: 0.3, yaw: -1.3, size: 1.61 },
-  { id: 'runtime', title: 'Runtime', ...rearBay, yaw: -32 * Math.PI / 180, size: planScale },
+  { id: 'database', title: 'Company DB', x: halfSpan - 2.85, z: 0.3, yaw: -1.25, size: 1.61 },
+  { id: 'runtime', title: 'Runtime', ...rearBay, yaw: -18 * Math.PI / 180, size: planScale },
 ] as const
 export type RackId = (typeof racks)[number]['id']
 

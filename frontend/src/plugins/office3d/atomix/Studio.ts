@@ -3,7 +3,7 @@ import { develop } from './Optics'
 import { Assets } from './Assets'
 import { disposeScene, Library } from './Kit'
 import { workspace, rooms } from './Floor'
-import { entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, orbitRadius, overviewRise, streetYaw } from './Tour'
+import { arrivalReveal, agentsFlight, entranceShot, entranceHold, entranceRange, revealDuration, orbitAngle, orbitRadius, overviewRise, streetYaw } from './Tour'
 import { seats } from './Seating'
 import { agentFloor, rise as levelHeight } from './AgentFloor'
 import { loadAgentModels } from './AgentModels'
@@ -11,7 +11,7 @@ import { assistantAt, pitch, racks, slots, taskLightSlots } from './Bays'
 import { deskInteraction } from './DeskInteraction'
 import { placeDeskLabel, placeLabel, type LabelBox } from './Labels'
 import { surroundings } from './Tower'
-import { crown, grade, lanternRadius, radialOffset, radius } from './TowerProfile'
+import { crown, grade, lanternRadius, radialOffset, halfSpan, side } from './TowerProfile'
 
 export { acquire } from './Assets'
 
@@ -39,7 +39,7 @@ type Hooks = {
   move: (from: number, to: number) => void
 }
 const rad = Math.PI / 180
-const home: Pose = { x: 0, z: 0, span: 2 * radius + 11.7, yaw: -14, tilt: 36 }
+const home: Pose = { x: 0, z: 0, span: side + 16, yaw: -9, tilt: 36 }
 const clamp = T.MathUtils.clamp
 const lerp = T.MathUtils.lerp
 const canArrive = (mode: Mode) =>
@@ -103,7 +103,7 @@ export function mount(
     camera = new T.PerspectiveCamera(22, 1, 0.552, 640)
   const library = new Library(art)
   const { floor, people, crew, walks } = workspace(library)
-  const { upper, lower, district, dome, sunset, clearSight, move, glazing } = surroundings(library)
+  const { upper, lower, district, dome, sunset, clearSight, move, gallery } = surroundings(library)
   const pmrem = new T.PMREMGenerator(web)
   const env = pmrem.fromEquirectangular(art.hdr)
   pmrem.dispose()
@@ -209,9 +209,9 @@ export function mount(
   const framing = (): Pose => {
     const narrow = width < 680 && width <= height * 0.92
     if (mode.view === 'library' && !mode.selected) {
-      return { x: 0, z: 0, span: 2 * radius + (narrow ? 3.8 : 10.3), yaw: narrow ? 7 : 10, tilt: narrow ? 55 : 39 }
+      return { x: 0, z: 0, span: side + (narrow ? 10 : 14.2), yaw: narrow ? 5 : 8, tilt: narrow ? 55 : 36.5 }
     }
-    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: 2 * radius + 4.2, yaw: -12, tilt: 51 }
+    return mode.selected || !narrow ? framed(mode.selected) : { x: 0, z: 0, span: side + 10.5, yaw: -6, tilt: 51 }
   }
   let desired = framed(mode.selected)
   const pose = { ...desired }
@@ -240,7 +240,8 @@ export function mount(
       cutaway,
       deck,
       elapsed: 0,
-      duration: arriving || next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
+      duration: arriving || (mode.view === 'building' && next === 'library')
+        ? agentsFlight : next === 'building' || mode.view === 'building' ? 1.85 : 1.35,
     }
   }
   let flight: ReturnType<typeof departure> | undefined
@@ -308,7 +309,7 @@ export function mount(
     }
     if (intro) {
       // A long shader compilation or a slow graphics driver must not skip the reveal.
-      const speed = arriving ? revealDuration / 1.65 : 1
+      const speed = arriving ? revealDuration / arrivalReveal : 1
       introTime = introTime < entranceHold
         ? Math.min(entranceHold, introTime + dt)
         : introTime + Math.min(0.32, dt) * speed
@@ -365,6 +366,9 @@ export function mount(
     dirty = true
   })
   observer.observe(host)
+  // Keep the closest square corner in frame at wide aspect ratios. Labels
+  // use the same projected scale as the camera when the viewport changes.
+  const heightFactor = () => width < 680 && !mode.selected ? 1.15 : mode.selected ? 0.635 : 0.68
   const labels = () => Array.from(host.querySelectorAll<HTMLElement>('[data-anchor]'))
   const marker = new T.Vector3()
   function placeLabels() {
@@ -374,7 +378,7 @@ export function mount(
     let deskSpread = 1
     let compactDesks = false
     if (mode.view === 'library') {
-      const pixels = Math.min(width, height / (width < 680 && !mode.selected ? 1.15 : 0.635)) / pose.span
+      const pixels = Math.min(width, height / heightFactor()) / pose.span
       const spacing = pitch * pixels
       compactDesks = spacing < 112
       // Leave room for perspective in the back row. Panning must not change the text cutoff.
@@ -486,7 +490,7 @@ export function mount(
         officeDownload = undefined
         loadAgentModels(art, abort.signal, source).then(models => {
           if (!models || ended) return
-          operations = agentFloor(models, glazing)
+          operations = agentFloor(models)
           operations.setHues(mode.hues)
           operations.group.visible = false
           scene.add(operations.group)
@@ -652,9 +656,11 @@ export function mount(
     canvas.dataset.factoryVisible = String(floor.visible)
     floor.position.y = -levelHeight * deck
     district.position.y = floor.position.y
+    // Clear the top of the portrait frame as Archive lifts the square floor.
+    const liftHeight = 56 * Math.max(1, height / width)
+    gallery.position.y = archiveOpen * liftHeight
+    gallery.visible = archiveOpen < 1
     if (operations) {
-      // The portrait camera fits the tower by width, leaving more room above it.
-      const liftHeight = 56 * Math.max(1, height / width)
       operations.group.visible = deck > 0
       operations.group.position.y = (1 - cutaway) * levelHeight + archiveOpen * liftHeight
     }
@@ -667,7 +673,7 @@ export function mount(
         : 0
       const scale = Math.max(
         pose.span / (width - inset),
-        (pose.span * (mobile && !mode.selected ? 1.15 : 0.635)) / height,
+        (pose.span * heightFactor()) / height,
       )
       if (inset) camera.setViewOffset(width, height, inset * 0.48, 0, width, height)
       // Keep the selected robot readable in the small workflow preview.
@@ -675,7 +681,8 @@ export function mount(
       const tilt = pose.tilt * rad,
         angle = pose.yaw * rad
       camera.fov = 22
-      aim.set(pose.x, mode.selected ? inLibrary ? 1.48 : 1.06 : 0.55, pose.z)
+      const targetHeight = mode.selected ? (inLibrary ? 1.48 : 1.06) : mobile ? 0.55 : -0.95
+      aim.set(pose.x, targetHeight, pose.z)
       camera.position
         .set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt))
         .multiplyScalar(dist)
@@ -870,7 +877,7 @@ export function mount(
     const indoor = mode.view !== 'building'
     const target = indoor ? desired : destination
     const a = target.yaw * rad
-    const span = indoor ? radius - 2.4 : 112
+    const span = indoor ? halfSpan - 2.4 : 112
     target.x = clamp(target.x + Math.cos(a) * dx + Math.sin(a) * dz, -span, span)
     target.z = clamp(target.z - Math.sin(a) * dx + Math.cos(a) * dz, -span, span)
     dirty = true

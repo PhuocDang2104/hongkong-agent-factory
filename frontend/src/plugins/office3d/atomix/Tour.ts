@@ -3,6 +3,9 @@ import { radialOffset } from './TowerProfile'
 // Times use visible seconds, independent of frame rate and asset loading.
 export const entranceHold = 2
 export const revealDuration = 3.8
+// Login skips the long street pause and gives the inward leg time to settle.
+export const arrivalReveal = 1.95
+export const agentsFlight = 2.3
 export const streetYaw = -31
 export const overviewRise = 0.71
 const orbitSpeed = 3.25

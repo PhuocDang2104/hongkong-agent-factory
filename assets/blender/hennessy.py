@@ -3,6 +3,7 @@ blender -b --factory-startup --python-exit-code 1 -P assets/blender/hennessy.py
 """
 from collections import defaultdict
 from pathlib import Path
+import json
 import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -78,6 +79,10 @@ def corner(x, z, cut):
 
 # The recessed ground floor is visible through low-iron glazing. Behind it are a
 # travertine reception, a ceiling of timber blades, lifts and a lit gallery.
+plan = json.loads(Path("frontend/src/plugins/office3d/atomix/TowerPlan.json").read_text())
+span, cols = plan["side"], plan["bays"]
+half, bay = span/2, span/cols
+line, rise = plan["glassLine"], plan["storey"]
 part = "Podium"
 grade = -82
 for i in range(4):
@@ -145,15 +150,16 @@ slab("Steel", 0, y+10.27, 0, 44.79, .16, 34.07)
 # A chamfered core carries the load into a flared, ribbed transfer collar.
 stem = -71.25
 belt = -64.04
-plate = -.55 - 14*4.25
-prism("Grille", corner(9.2,7.04,2.02), stem, belt-stem)
+plate = line - 14*rise
+prism("Grille", corner(9.2,9.2,2.02), stem, belt-stem)
 for i in range(13):
-    prism("Pale", corner(9.47,7.34,2.05), stem+i*.552, .408)
-last = corner(9.3,7.19,2.047)
+    prism("Pale", corner(9.47,9.47,2.05), stem+i*.552, .408)
+last = corner(9.3,9.3,2.047)
 for i in range(9):
     a = (i+1)/9
     dt = (plate-belt)/9
-    ring = corner(9.3+7.32*a,7.19+4.18*a,2.047+2.08*a)
+    extent = 9.3+(half-1.78-9.3)*a
+    ring = corner(extent,extent,2.047+2.08*a)
     prism("Steel", last, belt+i*dt, dt, ring)
     prism("Pale", ring, belt+(i+1)*dt-.21, .21)
     prism("Cove", ring, belt+(i+1)*dt-.258, .046)
@@ -162,20 +168,19 @@ for side in (-1,1):
     for turn in (0,1):
         def rib(r):
             return [(u,side*r+v) if turn else (side*r+v,-u) for u,v in ((-.43,-.14),(.43,-.14),(.43,.14),(-.43,.14))]
-        r, end = (7.51,11.87) if turn else (9.58,17.12)
+        r, end = 9.58, half-1.28
         prism("Grille", rib(r), stem, belt-stem)
         prism("Grille", rib(r), belt, plate-belt, rib(end))
-slab("Pale", 0, plate-.15, 0, 36.78, .151, 24.61)
-for i in range(-15,16):
-    slab("Steel", i*36.8/30, plate-.17, 0, .031, .04, 24.58)
+slab("Pale", 0, plate-.15, 0, span-.02, .151, span-.02)
+for i in range(1,cols):
+    slab("Steel", i*bay-half, plate-.17, 0, .031, .04, span-.05)
+    slab("Steel", 0, plate-.17, i*bay-half, span-.05, .04, .031)
 
-# Split exactly on the presentation floor. Only the guided walkthrough removes
-# the first band. The outer shaft keeps the original Atomix 36.8 x 24.63 m plan.
-for part, low, count in (("Shaft",plate,14), ("Gallery",-.55,1), ("Crown",3.7,12)):
-    height = count*4.25
-    slab("Vision", 0, low, 0, 36.8, height, 24.63)
+# Studio uses the gallery as the glazed storey directly under the open Agents floor.
+for part, low, count in (("Shaft",plate,14), ("Gallery",line,1), ("Crown",line+rise,12)):
+    height = count*rise
+    slab("Vision", 0, low, 0, span, height, span)
     for turn in (0,1):
-        half, span, cols = (18.4,24.63,20) if turn else (12.315,36.8,30)
         for s in (-1,1):
             def panel(material, pos, off, level, length, h, depth):
                 if turn:
@@ -187,31 +192,31 @@ for part, low, count in (("Shaft",plate,14), ("Gallery",-.55,1), ("Crown",3.7,12
                 panel("Fins", x, .083, low, .065, height, .204)
                 panel("Pale", x, .195, low, .03, height, .018)
                 if part == "Shaft" and j < cols and (j % 6 != 1):
-                    panel("Steel", x+.61, .044, low, .036, 6*4.25, .118)
+                    panel("Steel", x+bay/2, .044, low, .036, 6*rise, .118)
             for j in range(count):
-                yy = low+j*4.25
+                yy = low+j*rise
                 panel("Steel",0,.014,yy,span,.081,.064)
                 panel("Fins",0,.019,yy+3.01,span,.043,.058)
                 if part == "Shaft" and j in (2,5):
                     panel("Tint",0,.033,yy+1.35,span,2.6,.05)
-            for x in ((0,) if turn else (-7.36,7.36)):
+            for x in ((0,) if turn else (-7*bay,7*bay)):
                 panel("Joint", x, .15, low, .735, height, .262)
                 for a in (-.36,.36):
                     panel("Steel", x+a, .296, low, .049, height, .14)
     if part == "Crown":
         top = low+height
-        slab("Fins",0,top,0,37.02,.3,24.84)
-        slab("Grille",0,top+.3,0,36.5,.22,24.4)
-        slab("Steel",0,top+.52,0,18,2.15,9)
+        slab("Fins",0,top,0,span+.22,.3,span+.22)
+        slab("Grille",0,top+.3,0,span-.3,.22,span-.3)
+        slab("Steel",0,top+.52,0,18,2.15,14)
         for i in range(10):
-            slab("Joint",0,top+.63+i*.207,0,18.14,.066,9.16)
+            slab("Joint",0,top+.63+i*.207,0,18.14,.066,14.16)
         for s in (-1,1):
             for i in range(6):
                 slab("Pale",s*12.56,top+.51,-8.21+i*3.3,3.68,.99,2.94)
                 for j in range(9):
                     slab("Grille",s*12.56,top+1.5,-9.33+i*3.3+j*.27,3.28,.05,.14)
-            slab("Steel",s*18.25,top+.3,0,.22,.84,24.55)
-            slab("Steel",0,top+.3,s*12.16,36.7,.84,.21)
+            slab("Steel",s*(half-.15),top+.3,0,.22,.84,span-.08)
+            slab("Steel",0,top+.3,s*(half-.15),span-.1,.84,.21)
 
 for name, (vs, fs, ids) in meshes.items():
     data = bpy.data.meshes.new(name)

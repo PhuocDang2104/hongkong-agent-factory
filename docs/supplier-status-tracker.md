@@ -8,7 +8,7 @@ Minh An là chuyên viên Mua sắm tại một ngân hàng đa quốc gia. Tron
 
 **Supplier Status Tracker** là một agent duy nhất. Agent đối chiếu bốn nguồn, lập bảng có liên kết về từng hồ sơ và soạn thư nhắc việc sau khi An duyệt bảng. An quyết định có gửi từng thư hay không. Người có thẩm quyền vẫn quyết định chấm thầu và ký hợp đồng.
 
-> **Phạm vi demo.** Kịch bản dùng dữ liệu tổng hợp. **Teams inbox** thay cho nguồn thư đến trong câu chuyện và sơ đồ bên dưới. **Gmail drafts** vẫn là nơi duyệt thư đi. Bản Studio đối chiếu tại [756c309](https://github.com/PhuocDang2104/vnpt-agent-factory/tree/756c30916807906e07e926abee986c48cbb51f25) còn dùng **Mail inbox** và hội thoại mẫu. Phần Pip xử lý hợp đồng qua Teams là kịch bản đề xuất cho nhóm demo. Chưa có kết nối Microsoft Teams thật.
+> **Phạm vi demo.** Kịch bản dùng dữ liệu tổng hợp. **Teams inbox** thay cho nguồn thư đến trong câu chuyện và sơ đồ bên dưới. **Gmail drafts** vẫn là nơi duyệt thư đi. Bản Studio đối chiếu tại [756c309](https://github.com/PhuocDang2104/hongkong-agent-factory/tree/756c30916807906e07e926abee986c48cbb51f25) còn dùng **Mail inbox** và hội thoại mẫu. Phần Pip xử lý hợp đồng qua Teams là kịch bản đề xuất cho nhóm demo. Chưa có kết nối Microsoft Teams thật.
 
 ## 1. Một nhà cung cấp, hai kết luận khác nhau
 
