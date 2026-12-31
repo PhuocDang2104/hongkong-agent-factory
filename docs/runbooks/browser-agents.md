@@ -12,7 +12,23 @@ Pip dùng tiện ích từ phiên bản 1.1 để biết trình duyệt đã k�
 
 Trang chỉ tải tệp và nhận trạng thái. Việc cài, gỡ và cấp quyền đều do người dùng thực hiện. Nếu chính sách của máy chặn cài bản giải nén, dùng máy thử nghiệm được phép hoặc dùng chế độ quay màn hình trong Skill Recorder.
 
-## Cấp quyền một lần với tiện ích 2.1
+## Iframe, Shadow DOM và chạy lại từ phiên bản 2.3
+
+Trang chính bao gồm iframe cùng nguồn và các vùng Shadow DOM mở, kể cả khi lồng nhau. Khi ghi hoặc phát lại, tiện ích nhận diện cả vùng chứa và ô nhập. Mỗi lượt gắn với tài liệu đã chọn. Nếu trang thay iframe giữa lúc duyệt và ghi, hãy kiểm tra các ô rồi cấp quyền lại.
+
+Với **Thao tác trực tiếp** hoặc agent Factory điền biểu mẫu, nếu trang có iframe khác nguồn, chọn khung theo tên miền trong cửa sổ tiện ích trước khi cấp quyền. Tiện ích chỉ dùng khung con trực tiếp đã chọn ở chế độ DOM. Với HTTPS, Chrome có thể hỏi quyền truy cập trang đó. Quyền trang do Chrome quản lý riêng trong phần cài đặt tiện ích. Để dừng dùng một tác vụ đã cấp quyền, bấm **Thu hồi quyền đã cấp cho tab này**. Khung chuyển hướng, khung sandbox và Shadow DOM đóng nằm ngoài phạm vi này.
+
+Để thử dùng lại mapping, mở một tab chứa `Team: Ops · Status: Ready` và một biểu mẫu có nhãn Team và Status. Yêu cầu sao chép hai trường, chọn **Cho phép và chạy trong phiên này**, rồi thay tin nguồn bằng `Team: East · Status: Pending` và chạy lại. Tiện ích đọc lại dữ liệu và dùng liên kết đã xác minh. Với bảng, khóa dòng mới phải khớp duy nhất. Câu tự do hoặc thay đổi bố cục có thể cần model phân tích lại. Lệnh cố định cũng có thể điền lại biểu mẫu đã xóa trắng.
+
+Factory có thể dùng lại liên kết các cột đầu ra API với ô trên biểu mẫu trong 8 phút sau lần chạy đã xác minh. Mỗi lượt vẫn đọc lại nguồn. Bản ghi độc lập dùng cách ghép cột do người dùng chọn khi lưu.
+
+## Nhận diện ô nâng cao từ phiên bản 2.2
+
+Chrome yêu cầu quyền [debugger](https://developer.chrome.com/docs/extensions/reference/api/debugger) lúc cài đặt. Tiện ích mặc định dùng DOM và đợi trang ổn định sau mỗi lần điền. Với ô chỉ có nhãn `title` hoặc vùng nhập văn bản có `role="textbox"`, chọn **Dùng trình gỡ lỗi Chrome (CDP)** trong cửa sổ tiện ích trên tab đích trước khi cho phép agent chạy. Tùy chọn này áp dụng cho Thao tác trực tiếp và agent Factory điền biểu mẫu.
+
+Chrome hiện thanh thông báo trong lúc tiện ích đọc thông tin hỗ trợ tiếp cận hoặc nhập liệu. Tiện ích ngắt kết nối sau mỗi đợt đọc và ghi. Nếu đã duyệt theo phiên, lựa chọn CDP gắn với tab và tác vụ đó. Để đổi chế độ, thu hồi quyền trên tab rồi chạy lại. Khi gặp lỗi, xem lại các ô đã điền trước khi chạy tiếp.
+
+## Cấp quyền một lần từ phiên bản 2.1
 
 1. Từ Pip, chạy agent đã lưu. Với **Thao tác trực tiếp**, nhập yêu cầu và chọn **Bắt đầu phiên**.
 2. Nếu cần đọc từ tab khác, chọn tab nguồn bằng biểu tượng ATOMS trên thanh công cụ. Trên tab cuối, thường là tab đích, chọn **Cho phép và chạy trong phiên này**. Kiểm tra đúng tác vụ, đúng trang và chỉ dùng dữ liệu mẫu. Nội dung trên trang có thể được gửi tới compatibility API và trang đích có thể tự lưu khi agent điền.
@@ -33,7 +49,7 @@ Trên bản thử nghiệm SSH, mở [Agent web trên 8104](http://127.0.0.1:810
 
 Chọn **Dùng lời nhắn** nếu đã có giá trị ngay trong yêu cầu. Khi đó chỉ cần chọn tab đích. Mỗi phiên kéo dài tối đa 5 phút. Phiên hỗ trợ tối đa 24 đoạn nguồn, 64 ô có nhãn và 8 thay đổi. Mỗi thay đổi cần giá trị có trong yêu cầu hoặc văn bản nguồn. Đối với bảng, cần một khóa nhận diện dòng duy nhất, ví dụ mã mặt hàng. Nếu tên trùng nhau, cung cấp mã hoặc làm rõ dữ liệu trước khi bắt đầu lại.
 
-Tiện ích đọc trang chính trong tab được chọn, hỗ trợ ô nhập văn bản, danh sách chọn và ô bảng cho phép sửa trực tiếp. Tiện ích không gửi biểu mẫu, chạy nền, điều khiển phần mềm máy tính hay ghi qua bảng vẽ canvas và iframe. Với giao diện không có ô nhập phù hợp, dùng chia sẻ màn hình để dạy quy trình hoặc dùng dữ liệu mẫu trong Studio.
+Tiện ích hỗ trợ ô nhập văn bản, danh sách chọn và ô bảng cho phép sửa trực tiếp trong phạm vi đã cấp quyền. Với giao diện vẽ bằng canvas hoặc ứng dụng desktop, dùng chia sẻ màn hình để dạy quy trình hoặc dùng dữ liệu mẫu trong Studio.
 
 ## Ghi mẫu rồi phát lại trong ba tab
 
@@ -69,6 +85,6 @@ Trên domain công khai, cả ba nguồn chỉ dùng API nội bộ `pa_graph` v
 
 Tiện ích dùng [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) và [chrome.scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). Tiện ích công khai chỉ kết nối với Recorder tại `https://$ATOMS_STUDIO_HOST`. [Bản SSH](recorder.md) dùng tiện ích khác dành cho localhost và 127.0.0.1 tại cổng 8104 hoặc 8080. Cùng một hồ sơ Chrome có thể dùng nhiều cửa sổ. Khi phát lại bản ghi, tab đích phải khác tab nguồn và cùng giao thức, máy chủ, cổng, đường dẫn. Chế độ điền trực tiếp có thể dùng hai trang khác tên miền khi bạn cấp quyền riêng trên mỗi tab. Kiểm tra đúng bản ghi nghiệp vụ ở tab đích vì URL có thể khác phần truy vấn.
 
-- Mỗi lần ghi tối đa 40 bước trong 2 phút trên một tài liệu. Hỗ trợ ô nhập, chọn đơn, checkbox, radio và nút thông thường có tên nhận diện được. Không đi xuyên iframe, canvas, shadow DOM hay ứng dụng desktop. Điều hướng sẽ dừng phiên.
+- Mỗi lần ghi tối đa 40 bước trong 2 phút trên tab đã chọn, gồm iframe cùng nguồn và Shadow DOM mở. Hỗ trợ ô nhập, chọn đơn, checkbox, radio và nút thông thường có tên nhận diện được. Điều hướng sẽ dừng phiên.
 - Bản ghi chờ duyệt ở bộ nhớ phiên. Tối đa 12 agent cho mỗi địa chỉ Studio trong bộ nhớ cục bộ của tiện ích. Tránh đổi qua lại giữa `localhost` và `127.0.0.1`. Không ghi phím, mật khẩu hay toàn bộ nội dung trang. Bộ lọc trường nhạy cảm có giới hạn, chỉ dùng dữ liệu giả. Tên ô và giá trị được hiển thị trên web để duyệt. API chuẩn bị chỉ nhận loại thao tác, cột đã ghép, số dòng và các mã tham chiếu.
 - Hủy hoặc dừng từ Studio, cửa sổ tiện ích hoặc nút nổi. Agent dừng nếu ô bị đổi, trùng, vô hiệu hóa hoặc không còn tìm thấy. Kiểm tra phần đã chạy trước khi thử lại. Số bước hoàn thành xác nhận thao tác trên DOM. Trạng thái lưu ở hệ thống đích cần được kiểm tra riêng.

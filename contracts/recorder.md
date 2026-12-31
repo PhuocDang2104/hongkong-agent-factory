@@ -495,10 +495,31 @@ must stop live sampling. Never automatically resume the screen assistant.
   Screen capture is a teaching path for multi-page workflows. Keep protected actions out of replay.
 * Direct mode (extension 1.2+) needs no recipe. A task can supply literal values or use a
   separate user-selected source tab. For each document the user grants activeTab from the
-  toolbar. Only visible synthetic excerpts and labeled, editable fields from the main document
+  toolbar. Only visible synthetic excerpts and labeled, editable fields from the granted document
   are eligible. Exclude private values, credentials, hidden content, URLs, HTML and selectors.
   Keep document references in the extension. Do not persist the snapshots in chat or recordings.
-* Version 2.1 can remember the trusted popup's decision in extension session storage.
+* Version 2.3 includes same-origin frames and open shadow roots. Match the root, document,
+  route and exact elements again before applying. Bound discovery to 128 roots and depth 12.
+  A separate direct child frame from another origin requires an explicit popup selection.
+  Request optional Chrome host access for that HTTPS site only. Bind the parent document,
+  child document, slot and route. Use DOM mode in that child. Studio cannot select a frame.
+* On verified session runs, direct edits can remember a field schema fingerprint and
+  positional bindings in Chrome session storage. Re-read fresh, uniquely labeled source
+  values and look up the row key again. Fall back to planning if the record or layout
+  cannot be bound. For a fixed instruction only offsets into that exact goal are reusable.
+  Factory may send an opaque 64-hex `mapping` with target observations. A verified
+  session receipt allows reusing a complete permutation of connector output columns for
+  that owner, agent version, grant and form in process memory for eight minutes.
+  Cached proposals go through the same evidence, authorization and readback checks.
+* Version 2.2 waits for a bounded quiet interval after mutations, input, resource completion
+  and visible busy states. Read back the exact approved fields. Timeout or a failed check
+  ends the attempt without replaying a mutation.
+* The 2.2 package declares Chrome's debugger permission. Only the trusted target popup can
+  opt a direct task or non-recorded Factory edit into CDP. Keep that choice with its document
+  grant. Use the granted document's eligible controls, partial accessibility nodes and focused
+  text insertion. Keep raw nodes local, verify the selection before insertion and detach after
+  inspection or application, including errors. The web bridge cannot supply debugger commands.
+* Version 2.1 and later can remember the trusted popup's decision in extension session storage.
   Bind the Studio origin, controller tab, role, scoped Recorder profile, program ID and digest,
   source and target documents, routes and the initial write labels. For direct use bind the
   exact instruction and source mode instead of an agent ID. Never store field values in a grant.
@@ -517,7 +538,7 @@ must stop live sampling. Never automatically resume the screen assistant.
   documents and values again, stop on changed data/identity, expiry (five minutes), navigation,
   close or cancel. Read back the edited controls and report partial completion without retrying.
   DOM readback does not establish a remote save. This mode cannot drive native apps, canvases
-  without editable DOM controls, or cross-origin frames.
+  without editable DOM controls, or closed shadow roots.
 * Serve a Manifest V3 ZIP scoped only to the requesting allowlisted HTTPS host or to loopback
   for the SSH build. A public download must never grant access to both sites.
   Each Studio detects its installed
@@ -525,7 +546,7 @@ must stop live sampling. Never automatically resume the screen assistant.
   may record or replay. The web page cannot send scripts, URLs, selectors or arbitrary actions.
 * Explicitly arm recording, then start on one document. Record trusted, committed form changes and
   supported button clicks, up to 40 steps in 120 seconds. Exclude passwords, sensitive fields,
-  navigation, destructive controls, typed keys, cookies, the clipboard, page HTML and frame contents.
+  navigation, destructive controls, typed keys, cookies, the clipboard, page HTML and foreign frames.
   Stop on navigation, cancellation, timeout or tab close. Only synthetic examples are allowed.
 * Review before saving. Keep the recording locators and literal values inside the browser. Send only
   step kinds, a recording reference and selected column bindings to the server. A LangGraph workflow

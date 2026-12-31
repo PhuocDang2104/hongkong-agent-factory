@@ -5,7 +5,6 @@ const unsafeDescription=/@|:\/\/|www\.|bearer|pass(word|code)|secret|otp|token|c
 const hashText=async text=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('')
 const scopeKey=(origin,session)=>hashText(origin+'|'+session)
-const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function published(origin,scope){
   return (await agents(origin)).filter(a=>a.sharing?.owner===scope)
 }
@@ -123,16 +122,14 @@ async function canUse(s,tab,target){
 async function executionPopup(s,tab,target,msg){
   const f=s.flow
   const reason=await canUse(s,tab,target)
-  if(msg.op==='state')return {id:s.id,phase:'execution',stage:f.stage,reason,current:target.origin,source:s.from?.origin,
-    name:f.def.title,goal:f.goal,finalTab:f.stage===f.tabs.at(-1),view:f.stage==='source'?f.def.source_view:f.def.target_view,
+  if(msg.op==='state')return {id:s.id,phase:'execution',stage:f.stage,reason,current:s.to?.origin||target.origin,source:s.from?.origin,
+    name:f.def.title,goal:f.goal,recorded:!!f.record,finalTab:f.stage===f.tabs.at(-1),view:f.stage==='source'?f.def.source_view:f.def.target_view,
     changes:!reason&&f.stage==='review'?f.changes:[]}
   requireOk(msg.id===s.id&&f.stage===msg.stage&&tab.active&&!reason&&Date.now()<s.until)
   if(['grant','allowSession'].includes(msg.op)&&['source','target'].includes(f.stage)){
     const remember=msg.op==='allowSession'
     requireOk(!remember||f.stage===f.tabs.at(-1))
-    const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['direct.js']})
-    requireOk(injected?.documentId,'restricted')
-    const ref={tab:tab.id,doc:injected.documentId,origin:target.origin,route:await hashText(tab.url)}
+    const ref=await selectDocument(tab,target,msg,f.stage==='target',!!f.record)
     const current=await chrome.tabs.get(tab.id)
     requireOk(current.active&&current.url===tab.url)
     if(f.stage==='source')s.from=ref
@@ -171,7 +168,7 @@ async function applyReviewed(s,tab){
     if(f.record){
       const item=await recording(s)
       requireOk(await inDocument(s.to,{op:'check',id:s.id}),'changed')
-      const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[s.to.doc]},files:['page.js']})
+      const [injected]=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[s.to.doc]},files:['surfaces.js','settle.js','page.js']})
       requireOk(injected?.documentId===s.to.doc)
       Object.assign(s,{tab:tab.id,doc:s.to.doc})
       await update(s)
@@ -199,8 +196,7 @@ async function focusBoundTab(ref){
   const tab=await chrome.tabs.get(ref.tab)
   if(!tab.active)await chrome.tabs.update(ref.tab,{active:true})
   if(!(await chrome.windows.get(tab.windowId)).focused)await chrome.windows.update(tab.windowId,{focused:true})
-  await delay(160)
-  requireOk((await chrome.tabs.get(ref.tab)).active,'changed')
+  requireOk((await chrome.tabs.get(ref.tab)).active&&await inDocument(ref,{op:'focused'}),'changed')
 }
 async function prepareRecorded(s,command){
   const item=await recording(s)
@@ -231,13 +227,11 @@ async function observe(s){
       await reviewOrRun(s)
       return
     }
-  }else if(command.action==='wait'){
-    await delay(680)
-  }else{
+  }else if(command.action!=='wait'){
     requireOk(['reveal','up','down'].includes(command.action))
     requireOk(await inDocument(ref,{op:command.action,id:s.id,control:command.control,label:command.label}),'changed')
   }
-  const view=await inDocument(ref,{op:'observe',id:s.id,source:ref===s.from,until:s.until})
+  const view=await inDocument(ref,{op:'observe',id:s.id,source:ref===s.from,until:s.until,wait:command.action==='wait'})
   requireOk(view&&view.pane===command.stage&&new TextEncoder().encode(JSON.stringify(view)).length<=48000,'unsupported')
   f.last=command.action==='switch'?view.pane:command.action
   await update(s)
@@ -260,7 +254,13 @@ function nextStep(current){
       if(workItem)return observe(workItem)
     })
     if(!view)return
-    const response=await advance(workItem,'observe',{view})
+    let mapping
+    if(view.pane==='target'&&workItem.flow.permission&&view.fields.length){
+      const shape=await inDocument(workItem.to,{op:'shape',id})
+      requireOk(shape,'changed')
+      mapping=await hashText(JSON.stringify([workItem.flow.permission,shape]))
+    }
+    const response=await advance(workItem,'observe',{view,mapping})
     await serial(async()=>{
       const s=await stillActive()
       if(!s){

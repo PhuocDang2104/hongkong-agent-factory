@@ -12,6 +12,84 @@ Supplier Status Tracker hiển thị riêng hai bước duyệt bảng và duy�
 
 Build standalone, TypeScript và ESLint trên các tệp frontend đã sửa đều đạt. Vitest đạt 438 bài trong 49 tệp. Kiểm tra bằng Chrome trên localhost với tiếng Việt, tiếng Anh, giao diện sáng và tối, chuột và cảm ứng giả lập. Chưa chạy bộ kiểm thử tích hợp với máy chủ hay triển khai.
 
+## P1 · Iframe, Shadow DOM và tái sử dụng mapping · 28/12/2026
+
+Nhánh `codex/atoms-browser-p0` tiếp tục từ P0 `4e9e489`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. So sánh ZIP 2.2.0 lấy từ 8104 trước khi cập nhật và 2.3.0 tải lại sau triển khai. Chỉ container Recorder của `vnpt-factory-test` được tạo lại. Cả sáu dịch vụ 8104 đều healthy. [Cách dùng](runbooks/browser-agents.md) · [Bài đo Chrome](../tests/e2e/pa-browser-p1.spec.ts).
+
+### Lượt đầu và chạy lại với Sol
+
+Dùng hai tab, một tin nguồn dạng `Team: Ops1 · Status: Ready1` và biểu mẫu có hai ô cần điền. Đổi cả hai giá trị mỗi lượt. Mỗi bản chạy hai phiên, mỗi phiên gồm một lượt đầu và năm lượt chạy lại. Đợt thứ hai đảo thứ tự P0 và P1. Tính từ lúc worker chuyển sang `running` đến khi hoàn thành. Thời gian gồm đọc hai tab, lập kế hoạch khi cần, ghi và đọc lại, loại trừ thao tác cấp quyền của người thử. Kiểm tra riêng từng giá trị đích và ô ghi chú.
+
+| Bản | Hai lượt đầu | Trung vị 10 lượt chạy lại | Lần gọi `browser/plan` | Hoàn thành |
+| --- | --- | ---: | ---: | ---: |
+| P0 2.2.0 | 3.324 và 1.893 ms | 1.940,5 ms | 12/12 | 12/12 |
+| P1 2.3.0 | 1.875 và 1.819 ms | 302,5 ms | 2/12 | 12/12 |
+
+Trên mẫu có cấu trúc này, thời gian trung vị khi chạy lại giảm 84,4%. P1 gọi Sol ở lượt đầu mỗi phiên, sau đó dùng mapping để ghép dữ liệu mới và kiểm tra lại từng ô. Mức giảm lượt gọi planner trên cả hai phiên là 83,3%. Mỗi bản chỉ có hai lượt đầu. Thời gian của model có dao động, chưa đủ mẫu để kết luận về tốc độ lần đầu. Với câu tự do hoặc dữ liệu không xác định được duy nhất, tiện ích chuyển về lập kế hoạch hoặc dừng.
+
+### Phạm vi xử lý của trình duyệt
+
+Giữ cùng quy tắc lập kế hoạch bằng Playwright, dùng hai gói extension thật và thay dữ liệu mỗi lượt. Mỗi kiểu trang chạy 5 lần trên mỗi bản. Thời gian trong bảng là trung vị các lượt hoàn thành trên P1. Các ca lồng nhau đặt Shadow DOM mở bên trong iframe cùng nguồn. Ca khác nguồn chọn riêng khung từ popup.
+
+| Trang đích | P0 | P1 | P1 trung vị |
+| --- | ---: | ---: | ---: |
+| Form thường | 5/5 | 5/5 | 289 ms |
+| Iframe cùng nguồn | 0/5 | 5/5 | 289 ms |
+| Shadow DOM mở | 0/5 | 5/5 | 297 ms |
+| Lồng nhau, DOM | 0/5 | 5/5 | 284 ms |
+| Lồng nhau, CDP | 0/5 | 5/5 | 331 ms |
+| Iframe khác nguồn | 0/5 | 5/5 | 311 ms |
+
+Ở bốn lượt chạy lại trên form thường, trung vị là 301,5 ms với P0 và 289 ms với P1, giảm 4,1%. Phần lớn mức giảm khi chạy với Sol đến từ việc tránh gọi model. Các trang thử được chọn để kiểm tra khả năng xử lý khung và Shadow DOM. Tỷ lệ này chỉ áp dụng cho bộ trang thử.
+
+Trong đợt kiểm tra riêng có Sol thật, P1 hoàn thành 10/10 lượt trên 5 kiểu trang có khung hoặc Shadow DOM. Mỗi kiểu gồm một lượt lập kế hoạch và một lần chạy lại với giá trị mới. Thời gian lần đầu từ 1.882 đến 2.242 ms, lần sau từ 283 đến 337 ms. Cả 5 lượt sau đều không gọi lại planner. Không có phép đo thời gian hoàn thành tương ứng trên P0 vì bản này đã dừng ở bước đọc form.
+
+### Bằng chứng P1
+
+- `final-regression/ui.log` ghi nhận 6/6 bài hồi quy Chrome đạt. Phạm vi gồm kiểm tra quyền và hồ sơ, duyệt CDP, đổi nguồn REST, chạy lại, phát hiện dòng trùng, mở panel, cuộn, chuyển tab và phát lại bản ghi. `final-fixed/ui.log` ghi nhận cả ba bài P1 đạt. Thử riêng hai thứ tự với Sol có trong `live-first/ui.log` và `live-repeat/ui.log`.
+- Thư mục VM `evidence/browser-p1/4e9e489/2351cd7cddc4cd8960af1952a7fe4218fa8e672a97566fc783bc15da7f3184f6/` có `live-first/samples.json`, `live-repeat/samples.json`, `preflight/ui.log`, `preflight/frame.png`, `running-files.sha256` và log backend. SHA-256 ZIP P0 là `ef3b9fde584258faeb25b2ad572ace1fb56d1a6b8e0684d03c6175ee356ef008`. ZIP P1 có SHA-256 `7e22b480df0ca27bf278559078eb0604a90e4b556450e79a7654b37eda7d1ad7`. Đã so khớp 19 tệp đang chạy với nguồn.
+- Ruff và 52/52 bài backend liên quan đạt, gồm kiểm tra ghép giá trị API mới và đổi phạm vi quyền. Bộ Recorder, unit và contract đạt 510/511. Lỗi `tests/contract/test_api.py::test_dependencies` về `pydantic` ở `domain/requirements.py` tái hiện trên mã gốc. Sau khi bổ sung charset UTF-8 để Chrome đọc đúng dấu phân cách trên trang thử, đã đối chiếu backend, cấu hình image, các lớp Docker và ZIP trước khi dùng lại log kiểm thử backend. Xem `verified-identical-backend`, `focused.log`, `verify.log` và `baseline-contract.log`.
+- Chrome đã kiểm tra đổi thứ tự ô dẫn đến lập kế hoạch lại, thay iframe trong lúc duyệt dẫn đến dừng với 0 lần ghi, đổi mã Printer sang Tablet cập nhật đúng dòng bằng một lần lập kế hoạch, ghi và phát lại hai bước trong Shadow DOM thuộc iframe. Ô trùng nhãn phía ngoài giữ nguyên. Thử nghiệm khác nguồn dùng `127.0.0.1` và `localhost` trên 8104, hai host đã được cấp quyền trong gói SSH. Chưa thử hộp thoại xin quyền với miền HTTPS ngoài danh mục hoặc workbook thật.
+- `benchmark-p1.csv` lưu 94 lượt gồm 60 lượt cố định, 24 lượt trên form thường với Sol và 10 lượt bổ sung trên trang lồng nhau hoặc khác nguồn. Đợt bổ sung dùng cùng ZIP với kiểm thử mở rộng tại `evidence/browser-p1/4e9e489/f31e36354dae1a7ae4945f231e4550461c47712dc1fae9402b35b1a7919b9711/live-nested/nested.json`. Để chạy lại, dùng `P1_BENCH=1`, ZIP P0 và P1 trong `ATOMIX_EVIDENCE` với tên `baseline.zip` và `candidate.zip`. Bài cố định đặt `P0_ROUNDS=5`. Bài có model đặt `P1_LIVE=1`, `P0_ROUNDS=6`, đợt thứ hai thêm `P0_REVERSE=1`.
+
+## Agent web 2.2 trên 8104 · 28/12/2026
+
+Nhánh `codex/atoms-browser-p0` từ `main` tại `33a707c`. Dùng `scripts/vnpt-gcp` trên `phuoc-web-vm`, thư mục `/srv/vnpt-agent-factory`. Thay image Recorder của `vnpt-factory-test` và nạp lại Nginx của web test. Đối chiếu ID container trước và sau cho thấy chỉ Recorder 8104 được tạo lại. Sáu dịch vụ test đều healthy. Bản 2.2.0 khai báo quyền `debugger` khi cài. Người dùng chọn CDP trên tab đích, mặc định tắt. [Cách bật và thu hồi](runbooks/browser-agents.md#nhận-diện-ô-nâng-cao-từ-phiên-bản-22).
+
+### Đo thời gian thực thi
+
+[Bài đo Chrome](../tests/e2e/pa-browser-p0.spec.ts) nạp ZIP 2.1.0 lấy từ 8104 trước khi triển khai và cùng ZIP 2.2.0 ở hai chế độ. Dùng hồ sơ Chrome riêng cho từng chế độ, chạy lần lượt bản gốc, DOM mới và CDP trên cùng VM. Đo từ lúc worker vào `running` sau khi được cấp quyền đến khi báo kết quả. Kiểm tra nội dung cả hai ô, ô ghi chú và sự kiện ghi. Thời gian mở trình duyệt, chọn tab, cấp quyền và tạo agent nằm ngoài phép đo.
+
+Giữ cố định phản hồi lập kế hoạch qua Playwright để đo riêng thời gian trình duyệt. Mỗi ô trong bảng ghi số lượt hoàn thành trên 10 lần thử và thời gian trung vị của các lượt thành công.
+
+| Form mô phỏng | 2.1.0 | 2.2.0 DOM | 2.2.0 CDP |
+| --- | --- | --- | --- |
+| Hai ô văn bản có nhãn | 10/10 · 638,5 ms | 10/10 · 227 ms | 10/10 · 268 ms |
+| Ô thứ hai bị khóa 350 ms, form báo `aria-busy` | 0/10 | 10/10 · 570,5 ms | 10/10 · 611 ms |
+| Ô chỉ có `title` và `contenteditable="plaintext-only"` có `role="textbox"` | 0/10 | 0/10 | 10/10 · 253 ms |
+
+Trên form thường, trung vị giảm 64,4% ở DOM và 58,0% khi bật CDP. P95 theo thứ hạng gần nhất lần lượt là 679, 264 và 561 ms. Khi ô thứ hai bị khóa, bản cũ đã ghi ô đầu ở cả 10 lần rồi dừng. Trên form nâng cao, Chrome phát đủ hai sự kiện nhập được đánh dấu `isTrusted` khi dùng CDP. Cả 13 ca kiểm tra dừng đều có 0 lần ghi, gồm dữ liệu thay đổi, nhãn trùng, ô ẩn và ô chuyển thành mật khẩu ở ba chế độ, cộng thêm chuyển focus ngoài ý muốn khi bật CDP.
+
+### Đo với Sol thật
+
+Chạy hai đợt, mỗi đợt 5 lượt trên form thường cho mỗi chế độ. Đợt thứ hai đảo ngược thứ tự ba chế độ bằng `P0_REVERSE=1`. Tính cả thời gian gọi `/api/pa/learn/browser/plan` và thực thi trong Chrome, dùng cùng yêu cầu và dữ liệu tổng hợp. Cả 30 lượt đều điền đúng hai ô.
+
+| Chế độ | Trung vị đợt 1 | Trung vị đợt 2 | Trung vị gộp 10 lượt | Giảm so với 2.1.0 |
+| --- | ---: | ---: | ---: | ---: |
+| 2.1.0 | 2.848 ms | 2.159 ms | 2.369 ms | — |
+| 2.2.0 DOM | 1.813 ms | 1.791 ms | 1.798 ms | 24,1% |
+| 2.2.0 CDP | 1.806 ms | 1.837 ms | 1.822,5 ms | 23,1% |
+
+Độ trễ model thay đổi giữa các lượt. Hai lượt đầu trên 2.1.0 mất 5.787 và 4.528 ms. Kết quả gộp chỉ mô tả form và tải tại thời điểm đo. Hai lượt bổ sung có Sol thật trên form nâng cao đều thành công với CDP, lần lượt 1.918 và 2.058 ms. Chưa đo workbook thật hoặc lưu dữ liệu tại máy chủ đích.
+
+### Bằng chứng
+
+- Trên VM, thư mục `evidence/browser-p0/33a707c/6f994d415f3815604440c2856073f5762d1e92cbf98ea3d8eaedcd6f2198e1b4/` lưu `final-ab/samples.json`, `final-ab/samples-summary.json`, `final-ab/cdp-popup.png`, các gói ZIP, log trình duyệt và backend. SHA-256 ZIP gốc là `77a61272ce33361933b1ce8e11c53318d1bf5cc989e54176733e261cb8fc61cd`. ZIP build và ZIP tải lại từ 8104 đều là `ef3b9fde584258faeb25b2ad572ace1fb56d1a6b8e0684d03c6175ee356ef008`.
+- Ruff và 51/51 bài kiểm tra browser, direct browser, automation đạt. Bộ Recorder, unit và contract với đủ tệp hợp đồng và mã nguồn gắn vào container đạt 509/510. `tests/contract/test_api.py::test_dependencies` báo import `pydantic` ở `domain/requirements.py`. Đã tái hiện cùng lỗi trên mã gốc và đối chiếu thư mục domain, application. Xem `verify.log`, `focused.log`, `baseline-contract.log`.
+- Trong lúc thử, lần đầu áp dụng patch từ bên trong checkout trên VM đã bỏ qua tệp. Đã kiểm tra patch theo chiều ngược lại và đối chiếu ZIP. Một lần kiểm tra focus thiếu danh sách chỉnh sửa khiến CDP dừng trước khi nhập. Bản cuối đã chuyển đầy đủ danh sách và chạy lại các ca dừng.
+- Thư mục trên còn có `benchmark.csv` gồm 103 lượt lập kế hoạch cố định và 32 lượt dùng Sol, `live-plans/live.json`, `live-combined.json`, `running-files.sha256` và `final-regression/ui.log`. Khi thử lại, đặt `P0_BENCH=1`, `PA_LIVE=1`, URL gốc trỏ tới 8104, `P0_ROUNDS=10` cho bài controlled và 5 cho từng đợt live. Cần `baseline.zip` và `candidate.zip` trong thư mục `ATOMIX_EVIDENCE`.
+- 5/5 bài Chrome kiểm tra cài ZIP, ghi và phát lại với hai dòng REST, phiên qua nhiều tab, thu hồi quyền, đổi hồ sơ, dữ liệu trùng, mở panel và cuộn. Xem ảnh `session-en.png`, `session-mobile.png`, `session-consent.png` trong `final-regression`. Bài [Factory CDP](../tests/e2e/pa-execution.spec.ts#L418) bổ sung đạt 1/1 trên HTTPS mô phỏng. Người thử bật CDP bằng bàn phím, kiểm tra ô còn trống trước khi duyệt, điền 25 từ INC-004 và giữ nguyên hai ô ngoài yêu cầu. Bản bổ sung kiểm thử tạo cùng ZIP, khớp 14 tệp với container. Xem `live-reverse/live.json` và `final-cdp/ui.log` tại `evidence/browser-p0/33a707c/b3c850710a01b5659e2dd5cdeb80b6d32e9958efbb6e061b6db67fdddbf8f42d/`.
+
 ## README · Dreamer 01 · 27/12/2026
 
 Đối chiếu [README](../README.md) với bản gốc `af277c9`. Thời gian dựng agent trung vị 5,83 giây lấy từ [12 ca đã đo](agent-lifecycle-benchmark.md). Mức giảm 20% thời gian phân loại là [mục tiêu thử với người dùng](../ATOMS.md#đo-giá-trị-với-người-dùng).

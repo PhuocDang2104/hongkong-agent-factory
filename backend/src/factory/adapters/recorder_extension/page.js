@@ -1,4 +1,4 @@
-// Isolated world, main frame of the single tab the user selected. No global keystroke listeners.
+// Isolated world of the selected tab. Bind each step to its original document or shadow host.
 (() => {
   if(globalThis.atomsActions)return
   globalThis.atomsActions=true
@@ -11,7 +11,7 @@
   const route=()=>location.href
   let job
   function inspect(el){
-    if(!(el instanceof HTMLElement)||el.isContentEditable||el.closest('a,[contenteditable=true]')||
+    if(!el||!atomsSurfaces.visible(el)||el.isContentEditable||el.closest('a,[contenteditable=true]')||
        el.closest('form')?.querySelector('input[type=password]')||el.hidden||el.closest('[inert]'))return
     const tag=el.localName
     const type=el.type||''
@@ -32,7 +32,9 @@
     const meta=[label,el.id,el.name,el.autocomplete,el.placeholder,el.title,el.dataset.testid,el.dataset.tool].join(' ')
     if(sensitive.test(meta)||button&&blocked.test(meta))return
     const kind=button?'click':check?'check':tag==='select'?'select':'fill'
-    const identity={tag,type,label,kind}
+    const scope=job?.scopes.find(s=>s.root===el.getRootNode())
+    if(!scope)return
+    const identity={tag,type,label,kind,scope:scope.key}
     for(const name of ['data-testid','data-tool','id','name']){
       const value=el.getAttribute(name)
       if(value&&value.length<=90&&publicText(value)){
@@ -44,7 +46,9 @@
   }
   function find(target){
     // Chrome storage can reorder object keys. Compare the observed fields, including the optional identifier.
-    return [...document.querySelectorAll(selector)].filter(el=>{
+    const scope=job.scopes.find(s=>s.key===(target.scope||''))
+    if(!scope)return []
+    return [...scope.root.querySelectorAll(selector)].filter(el=>{
       if(!el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return false
       const now=inspect(el)
       return now&&now.kind===target.kind&&now.tag===target.tag&&now.type===target.type&&
@@ -64,7 +68,19 @@
     end(state)
     void notify(state,{type:'stop',reason}).catch(()=>{})
   }
-  function start(data){
+  async function start(data){
+    const scopes=atomsSurfaces.roots()
+    // Store an opaque route and root fingerprint, never frame URLs or query data.
+    for(const scope of scopes){
+      scope.key=''
+      if(!scope.path)continue
+      const doc=scope.root.ownerDocument||scope.root
+      const url=new URL(doc.URL)
+      const identity=JSON.stringify([scope.path,url.origin,url.pathname,scope.root.host?.id])
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity))
+      scope.key=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+    }
+    if(job||route()!==data.current||!atomsSurfaces.same(scopes,atomsSurfaces.roots()))throw Error('navigation')
     const banner=document.createElement('div')
     banner.style.cssText='position:fixed;z-index:2147483647;right:18px;bottom:16px;max-width:95vw'
     const shadow=banner.attachShadow({mode:'closed'})
@@ -72,7 +88,8 @@
     button.style.cssText='background:#16325a;color:white;font:600 14px sans-serif;padding:12px 16px;border:none;border-radius:10px;box-shadow:0 2px 14px #1233;cursor:pointer'
     shadow.append(button)
     document.documentElement.append(banner)
-    const state=job={id:data.id,steps:data.steps,until:data.until,cancel:new AbortController(),banner,button,route:route(),count:0}
+    const state=job={id:data.id,steps:data.steps,until:data.until,cancel:new AbortController(),banner,button,
+      route:route(),count:0,scopes}
     button.textContent=data.type==='record'?'● ATOMS · Ghi thao tác · Dừng':'▶ ATOMS · Đang chạy · Dừng'
     button.onclick=e=>{if(e.isTrusted)stop(state,'stopped')}
     const options={capture:true,signal:state.cancel.signal}
@@ -81,8 +98,12 @@
     if(data.type==='run'){void replay(state);return}
     function record(event){
       if(!event.isTrusted||job!==state||state.count>=40||state.banner.contains(event.target))return
-      if(route()!==state.route||Date.now()>=state.until){stop(state,'navigation');return}
-      const el=event.target.closest?.(selector)
+      if(route()!==state.route||Date.now()>=state.until||!atomsSurfaces.same(state.scopes,atomsSurfaces.roots())){
+        stop(state,'navigation');return
+      }
+      const original=event.composedPath()[0]
+      if(original.getRootNode()!==event.currentTarget)return
+      const el=original.closest?.(selector)
       const target=inspect(el)
       if(!target||(event.type==='click')!==(target.kind==='click'))return
       if(find(target).length!==1){
@@ -95,60 +116,54 @@
       button.textContent='● ATOMS · '+(++state.count)+'/40 · Dừng'
       notify(state,{type:'step',step}).then(ack=>{if(!ack?.ok)end(state)}).catch(()=>end(state))
     }
-    document.addEventListener('change',record,options)
-    document.addEventListener('click',record,options)
+    for(const {root} of state.scopes){
+      root.addEventListener('change',record,options)
+      root.addEventListener('click',record,options)
+    }
   }
   function guard(state){
-    if(state!==job||state.cancel.signal.aborted||Date.now()>=state.until||state.route!==route())throw Error('navigation')
+    if(state!==job||state.cancel.signal.aborted||Date.now()>=state.until||state.route!==route()||
+        !atomsSurfaces.same(state.scopes,atomsSurfaces.roots()))throw Error('navigation')
   }
-  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
   async function apply(state,step){
-    const until=Date.now()+4200
+    const settle=options=>atomsSettle({until:state.until,signal:state.cancel.signal,...options})
     let el
-    do{
+    await settle({cap:4200,quiet:0,ready:()=>{
       guard(state)
       const candidates=find(step.target)
       if(candidates.length>1)throw Error('ambiguous')
       el=candidates[0]
-      if(el&&!el.matches(':disabled,[aria-disabled=true],[readonly]'))break
-      if(Date.now()>=until)throw Error(el?'disabled':'missing')
-      await sleep(120)
-    }while(true)
+      return el&&!el.matches(':disabled,[aria-disabled=true],[readonly]')
+    }}).catch(error=>{
+      if(error.message==='changed')throw Error(el?'disabled':'missing')
+      throw error
+    })
     guard(state)
     const {kind,value}=step
     if(!publicText(value)||inspect(el)?.kind!==kind)throw Error('invalid')
     el.scrollIntoView({block:'nearest'})
     if(kind==='click'){
-      if(!step.verifyPreview)el.click()
-      else{
-        // Verify a visible response locally. The preview and its contents never leave the tab.
-        const before=document.body.innerText
-        el.click()
-        for(let i=0;i<10&&document.body.innerText===before;i++){
-          await sleep(100)
-          guard(state)
-        }
-        if(document.body.innerText===before)throw Error('rejected')
-      }
+      const content=()=>el.ownerDocument.body.innerText
+      const before=step.verifyPreview?content():null
+      el.click()
+      await settle({ready:()=>before===null||content()!==before})
     }else{
       if(kind==='check'){
         if(el.checked!==(value==='true'))el.click()
       }else{
         if(kind==='select'&&![...el.options].some(o=>!o.disabled&&o.value===value))throw Error('invalid')
         if(el.maxLength>=0&&value.length>el.maxLength)throw Error('invalid')
-        const proto=el instanceof HTMLSelectElement?HTMLSelectElement.prototype:
-          el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype
+        const proto=Object.getPrototypeOf(el)
         Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)
-        el.dispatchEvent(new Event('input',{bubbles:true}))
+        el.dispatchEvent(new Event('input',{bubbles:true,composed:true}))
         el.dispatchEvent(new Event('change',{bubbles:true}))
       }
-      await sleep(90)
+      await settle()
       guard(state)
       const [after,...others]=find(step.target)
       if(others.length||!after||(kind==='check'?String(after.checked):after.value)!==value||
          after.validity?.valid===false)throw Error('rejected')
     }
-    await sleep(230)
     guard(state)
   }
   async function replay(state){
@@ -162,7 +177,7 @@
         index++
       }
     }catch(e){
-      const reason=['ambiguous','missing','disabled','navigation','invalid','rejected'].includes(e.message)?e.message:'failed'
+      const reason=['ambiguous','missing','disabled','navigation','invalid','rejected','changed'].includes(e.message)?e.message:'failed'
       if(job===state)await notify(state,{type:'progress',index,reason}).catch(()=>{})
     }finally{end(state)}
   }
@@ -173,8 +188,8 @@
       answer({ok:true});return
     }
     if(!job&&['record','run'].includes(msg.type)&&msg.origin===location.origin&&msg.path===location.pathname&&msg.current===location.href){
-      start(msg)
-      answer({ok:true})
+      start(msg).then(()=>answer({ok:true}),()=>answer({ok:false}))
+      return true
     }else answer({ok:false})
   })
 })()
