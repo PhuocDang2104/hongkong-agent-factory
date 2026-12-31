@@ -95,28 +95,37 @@ const cards=rings.flatMap((ring,band)=>ring.map(([key,name,title,detail],i)=>{
 }));
 
 // Pairs emerge from behind the portrait, ending with the two lapel cards.
-const editionLogo=document.querySelector('.brand-hk');
+const modelLogos={};
+for(const key of ['kimi-color','qwen-color','scnet','openrouter']){
+ const image=new Image();
+ image.src='/landing/assets/'+key+'.svg';
+ modelLogos[key]=image;
+}
+const brandReady=Promise.allSettled(Object.values(modelLogos).map(image=>image.decode()));
+const kimi={model:'Kimi K3.1 Pro',icon:modelLogos['kimi-color'],provider:'SCNet AI'};
+const qwen=model=>({model,icon:modelLogos['qwen-color'],provider:'OpenRouter'});
 const products=[
- ['face','Pip','Review a task'],
- ['ux','Canvas','Drag and drop'],
- ['reader','Qwen OCR','Read documents'],
- ['bot','DeepSeek','Plan a workflow'],
- ['social','Apify','Public posts'],
- ['vision','Qwen VL','Read a screen'],
- ['voice','Qwen ASR','Speech to text'],
- ['id','Approval','Review a draft']
+ ['face','Pip Assistant',kimi],
+ ['ux','Skill Recorder Live',qwen('Qwen 3.8 Omni Flash Realtime')],
+ ['vision','Vision, OCR, runtime',qwen('Qwen 3.7 Plus')],
+ ['bot','Factory Reasoning',kimi],
+ ['embedding','Embedding',qwen('Qwen3 Embedding 8B')],
+ ['reader','Plan, code, review',kimi],
+ ['voice','Speech to text',qwen('Qwen Audio 3.1 ASR Flash')],
+ ['speech','Text to speech',qwen('Qwen Audio 3.1 TTS Flash')]
 ];
-const productCards=products.map(([key,name,caption],i)=>{
+const productCards=products.map(([key,name,brand],i)=>{
  const card=document.createElement('canvas');
  card.className='holo product-pane';
  card.width=512;card.height=336;
  card.dataset.product=name;
+ card.dataset.model=brand.model;
+ card.dataset.provider=brand.provider;
  orbit.append(card);
- return {card,key,name,caption,side:i%2?1:-1,row:Math.floor(i/2),product:true,opacity:0,leanX:0,leanY:0,focus:0};
+ return {card,key,name,brand,side:i%2?1:-1,row:Math.floor(i/2),product:true,opacity:0,leanX:0,leanY:0,focus:0};
 });
 // An SVG can have dimensions before its embedded artwork is decoded.
 // Refresh the fallback once, even if reduced motion has stopped the frame loop.
-const brandReady=editionLogo.decode().catch(()=>{});
 Promise.all([brandReady,document.fonts.ready]).then(()=>{
  if(!orbit.classList.contains('has-gl')){
    for(const item of productCards)drawProduct(item.card,item);
@@ -133,6 +142,13 @@ function productArt(c,key){
    const h=9+64*Math.abs(Math.cos(i*.63)*Math.sin(i*.197))*(.62+.38*Math.sin(i*1.67));
    box(31+i*11.7,268-h/2,6.5,h,4,i<23?blue:sky);
   }
+ }else if(key==='speech'){
+  c.fillStyle=blue;c.fill(new Path2D('M38 251H69L108 222V312L69 284H38Z'));
+  line('M128 247Q148 267 128 287M144 231Q182 267 144 303',sky,8);
+  for(let i=0;i<24;i++){
+   const h=10+58*Math.abs(Math.sin(i*.36)*Math.cos(i*1.36));
+   box(195+i*12,268-h/2,7,h,4,i<12?blue:sky);
+  }
  }else if(key==='bot'){
   box(31,234,270,54,24,'#c7deff');box(245,255,234,53,26,blue);
   line('M60 260h114 M194 260h16',blue,8);
@@ -140,44 +156,50 @@ function productArt(c,key){
  }else if(key==='reader'){
   [405,314,378,247].forEach((w,i)=>box(48,232+i*22,w,9,5,i===1?blue:pale));
   line('M30 270H480',sky,4);box(394,247,71,21,6,'#529ef34d');
- }else if(key==='social'){
-  const trace='M30 294 C91 300 95 241 153 260 S233 288 275 249 S353 298 413 256 L477 227';
-  const wash=c.createLinearGradient(0,233,0,323);
-  wash.addColorStop(0,'#2184ff77');wash.addColorStop(1,'#2184ff00');
-  c.fillStyle=wash;c.fill(new Path2D(trace+'V325H30Z'));line(trace);
-  line('M445 225L478 226L477 257');
+ }else if(key==='embedding'){
+  for(let i=0;i<18;i++)for(let j=0;j<3;j++){
+   const v=Math.sin(i*.53+j*1.7);
+   box(33+i*25,235+j*25,17,17,5,v>.6?blue:v<-.35?pale:sky);
+  }
  }else if(key==='ux'){
   box(31,239,425,60,30,'#c5e0ff');box(31,239,193,60,30,blue);
   line('M75 269H180','white',8);line('M278 269H397',sky,8);
   const cursor=new Path2D('M321 258L330 319L345 298L367 289Z');
   c.fillStyle='#1542af';c.fill(cursor);c.strokeStyle='white';c.lineWidth=5;c.stroke(cursor);
  }else{
-  const focus=key==='vision'?2:key==='face'?1:0;
+  const focus=key==='vision'?2:1;
   for(let i=0;i<4;i++){
    const x=34+i*115,color=i===focus?blue:pale;
-   if(key==='id'){
-    box(x,238,94,60,9,i===focus?blue:pale);box(x+12,253,24,28,5,'white');
-    line('M'+(x+49)+' 261h31m-31 15h20','white',5);
-   } else {
-    c.save();c.translate(x+48,268);
-    line('M-40 -13V-32H-21 M21 -32H40V-13 M40 13V32H21 M-21 32H-40V13',color,6);
-    if(key==='face')line('M-17 19Q0 -1 17 19M0 -18a10 10 0 1 0 .1 0',color,6);
-    else {box(-15,-15,30,30,7,color);if(i===focus)line('M-5 0l4 5 8-11','white',4)}
-    c.restore();
-   }
+   c.save();c.translate(x+48,268);
+   line('M-40 -13V-32H-21 M21 -32H40V-13 M40 13V32H21 M-21 32H-40V13',color,6);
+   if(key==='face')line('M-17 19Q0 -1 17 19M0 -18a10 10 0 1 0 .1 0',color,6);
+   else {box(-15,-15,30,30,7,color);if(i===focus)line('M-5 0l4 5 8-11','white',4)}
+   c.restore();
   }
  }
 }
 function drawProduct(texture,item){
  const c=texture.getContext('2d');
  c.clearRect(0,0,512,336);
- if(editionLogo.naturalWidth)c.drawImage(editionLogo,31,24,232,60);
- else {c.fillStyle='#233961';c.font='600 43px '+cardFont;c.fillText('Hong Kong',31,70)}
- for(let i=0;i<3;i++){c.fillStyle=['#a6c6ff','#579bfc','#135df5'][i];c.beginPath();c.arc(440+i*18,54,5,0,Math.PI*2);c.fill()}
- c.letterSpacing='-2.4px';c.fillStyle='#0b1a34';c.font='600 60px '+cardFont;
- c.fillText(item.name,28,155,456);
- c.letterSpacing='-.7px';c.fillStyle='#354966';c.font='450 36px '+cardFont;
- c.fillText(item.caption,31,201,450);
+ const {icon,provider,model}=item.brand;
+ if(icon.naturalWidth)c.drawImage(icon,27,17,78,78);
+ if(provider==='SCNet AI'&&modelLogos.scnet.naturalWidth){
+  c.drawImage(modelLogos.scnet,263,38,217,36);
+ }else{
+  c.fillStyle='#17253c';c.font='600 37px '+cardFont;c.letterSpacing='-1px';
+  const x=480-c.measureText(provider).width;
+  if(provider==='OpenRouter'&&modelLogos.openrouter.naturalWidth)c.drawImage(modelLogos.openrouter,x-57,31,49,49);
+  c.fillText(provider,x,69);
+ }
+ // Fit longer model IDs without stretching the lettering.
+ function label(text,weight,size,tracking,y,color){
+  c.fillStyle=color;c.letterSpacing=tracking+'px';c.font=weight+' '+size+'px '+cardFont;
+  const width=c.measureText(text).width;
+  if(width>450)c.font=weight+' '+Math.floor(size*450/width)+'px '+cardFont;
+  c.fillText(text,30,y,452);
+ }
+ label(item.name,620,55,-1.7,153,'#0b1a34');
+ label(model,480,40,-.8,202,'#354966');
  c.letterSpacing='0px';
  productArt(c,item.key);
 }
@@ -314,9 +336,6 @@ function moveProducts(slide,p,small,webgl,restSpan,dt){
    const shine=ramp(.3,.955,u);
    Object.assign(item,{x,y,depth,size,tilt,pitch,yaw,opacity,front,shine});
    if(webgl)continue;
-   if(card.dataset.logo!==editionLogo.currentSrc){
-     drawProduct(card,item);card.dataset.logo=editionLogo.currentSrc;
-   }
    card.style.opacity=opacity;
    card.style.zIndex=String(depth>=0?21+row:11+row);
    card.style.transform='translate3d('+x*100+'cqw,'+y*100*2/3+'cqw,0) translate(-50%,-50%) perspective(118cqw) rotateZ('+tilt+'rad) rotateX('+pitch+'rad) rotateY('+yaw+'rad) scale('+size*perspective/.207+')';

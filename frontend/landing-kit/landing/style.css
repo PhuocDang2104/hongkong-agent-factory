@@ -35,11 +35,9 @@ body{background:white}
 .glass:hover,#directory :is(button,a[data-vi]):hover{background-color:#eceef1;border-color:#0002}
 header{position:fixed;z-index:8;display:flex;align-items:center;gap:.62em;top:var(--vert);left:var(--edge);right:var(--edge);pointer-events:none}
 header>*{height:var(--nav);pointer-events:auto}
-.brand{flex:none;gap:calc(var(--nav) * .23);padding-inline:calc(var(--nav) * .32)}
+.brand{flex:none;width:var(--nav)}
 .brand-mark{filter:invert(1);width:calc(var(--nav) * .66);height:auto;transition:transform .55s cubic-bezier(.3,0,.1,1)}
 .brand:hover .brand-mark{transform:rotate(90deg)}
-.brand-divider{width:1px;height:54%;background:currentColor;opacity:.2}
-.brand-hk{width:calc(var(--nav) * 1.94);height:auto}
 #menu-toggle{gap:.68em;padding:0 1.14em}
 .bars{width:.95em;height:6px;position:relative;display:block}
 .bars:before,.bars:after{content:'';width:100%;border-top:1px solid currentColor;position:absolute;top:0;left:0;transition:transform .35s}

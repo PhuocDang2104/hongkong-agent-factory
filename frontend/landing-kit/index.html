@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Build and deploy proactive AI agents with ATOMS. Get advice before you ask while keeping data access within your company’s security policies.">
-  <title>ATOMS — Hong Kong · No-code agent studio</title>
+  <title>ATOMS — No-code agent studio</title>
   <link rel="icon" href="/landing/assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/landing/assets/grotesk.woff2" crossorigin>
   <link rel="preload" as="image" href="/landing/assets/minh-portrait.webp">
@@ -44,6 +44,14 @@
   </div>
   <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <!-- Keep Cyberport's three sheets intact. Each viewBox below frames one mark. -->
+      <image id="hk-organizers" href="/landing/assets/hk-organizer-logos.png" width="1286" height="114"/>
+      <image id="hk-co-organizer" href="/landing/assets/hk-co-organizer-logos.png" width="1238" height="198"/>
+      <image id="hk-support" href="/landing/assets/hk-support-logos.png" width="1238" height="1340"/>
+      <!-- Fade only the light paper on the two backed sheets, preserving the ink colours. -->
+      <filter id="hk-paper" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -3 -3 -3 7.8 0"/>
+      </filter>
       <pattern id="signal-hatch" width="3" height="3" patternUnits="userSpaceOnUse">
         <path d="M0 3 3 0" stroke="#697f9d" stroke-width=".9"/>
       </pattern>
@@ -70,8 +78,6 @@
   <header>
     <button class="glass brand" data-go="0" aria-label="ATOMS home">
       <img class="brand-mark" width="32" height="32" src="/landing/assets/mark.svg" alt="">
-      <span class="brand-divider" aria-hidden="true"></span>
-      <img class="brand-hk" width="208" height="54" src="/landing/assets/hong-kong.svg" alt="Hong Kong">
     </button>
     <button id="menu-toggle" aria-label="Menu" class="glass" aria-controls="directory" aria-expanded="false"><span class="bars"></span><span>Menu</span></button>
     <a class="try" href="/login">Open Factory <svg><use href="#arrow"/></svg></a>
@@ -376,21 +382,45 @@
         <article><div class="count">03</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="ai-sovereignty">AI <br>Sovereignty</h3><p>Choose the AI models, providers and rules that govern each run.</p></article>
         <article><div class="count">04</div><canvas width="420" height="274" aria-hidden="true"></canvas><h3 id="software-sovereignty">Software <br>Sovereignty</h3><p>Your bank owns, manages and reuses the tools its teams build with AI.</p></article>
       </div>
-      <div class="event-credit">
-        <p><span class="event-intro">ATOMS in</span> <a href="#faq">Hong Kong · No-Code Agent Studio</a></p>
+      <div class="event-credit" id="challenge">
+        <p><span class="event-intro">Built for</span> <a href="https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/" target="_blank" rel="noopener noreferrer">Hong Kong AI Agent Challenge</a></p>
+        <div class="event-hosts" role="group" aria-label="Organizers and co-organizer">
+          <svg role="img" aria-label="Cyberport" viewBox="2 4 246 106"><use href="#hk-organizers"/></svg>
+          <svg role="img" aria-label="Hong Kong Institute of Science &amp; Innovation, Chinese Academy of Sciences" viewBox="269 18 423 80"><use href="#hk-organizers"/></svg>
+          <svg role="img" aria-label="NetDragon Websoft" viewBox="715 21 245 74"><use href="#hk-organizers"/></svg>
+          <svg role="img" aria-label="SPD Bank, Hong Kong Branch" viewBox="977 21 306 72"><use href="#hk-organizers"/></svg>
+          <svg role="img" aria-label="Hong Kong Cybersecurity Professionals Association" viewBox="23 63 364 76"><use href="#hk-co-organizer"/></svg>
+        </div>
         <div class="event-window">
-          <button class="event-pause" type="button" aria-pressed="false" aria-label="Pause tool names"></button>
+          <button class="event-pause" type="button" aria-pressed="false" aria-label="Pause logo animation"></button>
           <div class="event-track">
-            <div class="event-logos">
-              <span lang="en">Qwen</span>
-              <span lang="en">DeepSeek</span>
-              <span lang="en">Speech to text</span>
-              <span lang="en">OCR</span>
-              <span lang="en">Pip</span>
-              <span lang="en">LangGraph</span>
-              <span lang="en">Canvas</span>
-              <span lang="en">Skill Recorder</span>
-              <span lang="en">PostgreSQL</span>
+            <div class="event-logos" role="group" aria-label="Supporting organizations">
+              <svg role="img" aria-label="CASH Capital" viewBox="53 63 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="CAS Star" viewBox="349 63 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="China Mobile Hong Kong Innovation Research Institute" viewBox="645 63 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="China Society of Image and Graphics" viewBox="941 63 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="China Unicom" viewBox="53 248 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="CITIC Telecom International" viewBox="349 248 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="City University of Hong Kong" viewBox="645 248 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Fortera Capital" viewBox="941 248 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="HKAI Lab" viewBox="53 433 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="ASTRI" viewBox="349 433 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Hong Kong Baptist University, Department of Computer Science" viewBox="645 433 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Hong Kong Institute of Information Technology" viewBox="941 433 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="HYGON" viewBox="53 618 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Internet Professional Association" viewBox="349 618 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Lenovo Capital" viewBox="645 618 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Lingnan University" viewBox="941 618 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="MetaX" viewBox="53 803 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="OpenEuler" viewBox="349 803 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Oracle" viewBox="645 803 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="Tenwings Accelerator" viewBox="941 803 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="The Chinese University of Hong Kong" viewBox="53 988 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="The Hong Kong Institute of Bankers" viewBox="349 988 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="The Hong Kong Polytechnic University" viewBox="645 988 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="The Hong Kong University of Science and Technology" viewBox="941 988 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="The University of Hong Kong" viewBox="53 1173 244 94"><use href="#hk-support"/></svg>
+              <svg role="img" aria-label="獨角獸聯盟" viewBox="349 1173 244 94"><use href="#hk-support"/></svg>
             </div>
           </div>
         </div>
@@ -468,7 +498,7 @@
       </div>
       <div class="foot-sign">
         <button type="button" data-go="0" aria-label="ATOMS"><img src="/landing/assets/mark.svg" alt="">ATOMS</button>
-        <a href="#bank-heading">Hong Kong · No-Code Agent Studio ↗</a>
+        <a href="https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/" target="_blank" rel="noopener noreferrer">Hong Kong AI Agent Challenge ↗</a>
       </div>
     </footer>
     </div>

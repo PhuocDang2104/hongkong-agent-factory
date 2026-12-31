@@ -270,8 +270,12 @@ test('Public ATOMS tour and all four pillars stay in English on mobile', async (
   await expect(titles).toHaveText(englishTitles)
   await expect(section).toContainText('Build agents on a visual canvas')
   await expect(section).toContainText('Your bank controls its data')
-  await expect(section.locator('.event-credit')).toContainText('ATOMS in Hong Kong · No-Code Agent Studio')
-  await expect(section.locator('.event-logos:visible > span')).toHaveCount(9)
+  await expect(page.locator('header .brand img')).toHaveCount(1)
+  await expect(page.locator('header .brand-mark')).toBeVisible()
+  await expect(section.locator('.event-credit p')).toHaveText('Built for Hong Kong AI Agent Challenge')
+  await expect(section.locator('.event-credit a')).toHaveAttribute('href', 'https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/')
+  await expect(section.locator('.event-hosts').getByRole('img')).toHaveCount(5)
+  await expect(section.locator('.event-logos:visible').getByRole('img')).toHaveCount(26)
   await expect(section.locator('.event-track')).toHaveCSS('animation-name', 'none')
   const backToTop = page.locator('#footer').getByRole('button', { name: 'ATOMS', exact: true })
   await expect(backToTop).toBeVisible()
@@ -345,21 +349,52 @@ test('Reduced motion keeps the final agent previews under keyboard control', asy
   await expect(current).toBeFocused()
 })
 
+test('The portrait cards pair each model with its provider', async ({ page }) => {
+  test.skip(privateBuild, 'The private workspace keeps its office tour')
+  const loaded = new Set<string>()
+  page.on('response', response => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname)
+  })
+  await page.goto('/#connect')
+  const cards = page.locator('#orbit .product-pane')
+  await expect(cards).toHaveCount(8)
+  const models = await cards.evaluateAll(elements => elements.map(element => {
+    const { product, model, provider } = (element as HTMLElement).dataset
+    return [product, model, provider]
+  }))
+  expect(models).toEqual(expect.arrayContaining([
+    ['Pip Assistant', 'Kimi K3.1 Pro', 'SCNet AI'],
+    ['Factory Reasoning', 'Kimi K3.1 Pro', 'SCNet AI'],
+    ['Plan, code, review', 'Kimi K3.1 Pro', 'SCNet AI'],
+    ['Skill Recorder Live', 'Qwen 3.8 Omni Flash Realtime', 'OpenRouter'],
+    ['Speech to text', 'Qwen Audio 3.1 ASR Flash', 'OpenRouter'],
+    ['Text to speech', 'Qwen Audio 3.1 TTS Flash', 'OpenRouter'],
+    ['Vision, OCR, runtime', 'Qwen 3.7 Plus', 'OpenRouter'],
+    ['Embedding', 'Qwen3 Embedding 8B', 'OpenRouter'],
+  ]))
+  for (const asset of ['kimi-color.svg', 'qwen-color.svg', 'scnet.svg', 'openrouter.svg',
+    'hk-organizer-logos.png', 'hk-co-organizer-logos.png', 'hk-support-logos.png']) {
+    await expect.poll(() => loaded.has('/landing/assets/' + asset)).toBe(true)
+  }
+  await shot(page, 'atoms-models')
+})
+
 test('Hackathon logos pause on hover and resume when the mouse leaves', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/#sovereignty')
+  await page.goto('/#challenge')
   const logos = page.locator('.event-window')
   const strip = logos.locator('.event-track')
-  await logos.scrollIntoViewIfNeeded()
+  await expect(page.locator('.event-credit p')).toBeInViewport()
+  await expect(logos).toBeInViewport()
   await page.mouse.move(1, 1)
   await expect(strip).toHaveCSS('animation-play-state', 'running')
-  await expect(strip.locator('.event-logos[aria-hidden=true] img')).toHaveCount(9)
+  await expect(strip.locator('.event-logos[aria-hidden=true] svg')).toHaveCount(26)
   await logos.hover()
   await expect(strip).toHaveCSS('animation-play-state', 'paused')
   await page.mouse.move(1, 1)
   await expect(strip).toHaveCSS('animation-play-state', 'running')
-  const pause = button(page, 'Pause tool names')
+  const pause = button(page, 'Pause logo animation')
   await pause.press('Space')
   await expect(strip).toHaveCSS('animation-play-state', 'paused')
   await pause.press('Enter')

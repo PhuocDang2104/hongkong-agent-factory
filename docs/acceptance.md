@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Trang giới thiệu · Hong Kong AI Agent Challenge · 31/12/2026
+
+Nút về đầu trang chỉ còn biểu tượng ATOMS. Tại `/#connect`, ba thẻ Kimi dùng logo SCNet AI và năm thẻ Qwen dùng logo OpenRouter. Tại `/#challenge`, năm logo của ban tổ chức và đơn vị đồng tổ chức nằm phía trên hai hàng gồm 26 đơn vị hỗ trợ theo [Cyberport](https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/). Khi bật giảm chuyển động, tất cả logo hiện theo lưới.
+
+Đã kiểm tra bản tiếng Anh trên Chrome cục bộ ở 320, 390 và 1440 px với WebGL, ở 390 và 1024 px khi tắt WebGL. Bốn bài Playwright cho tour di động, FAQ, thẻ model và dải logo đều đạt, gồm tạm dừng bằng chuột và bàn phím. Vite dựng thành công bản standalone với đủ bảy tệp ảnh mới. Chưa kiểm tra trên máy chủ dự án hay triển khai.
+
 ## Canvas · Thu gọn thanh công cụ · 31/12/2026
 
 Thanh dưới chỉ còn Sắp xếp các bước và Chạy. Đã bỏ các nút Chọn, Di chuyển khung nhìn, Nối và ba phím chuyển chế độ V, H, C. Kéo nền để di chuyển khung nhìn, kéo một bước để đổi vị trí của riêng bước đó.

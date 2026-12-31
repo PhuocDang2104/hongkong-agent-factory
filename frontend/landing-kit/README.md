@@ -45,4 +45,8 @@ Lệnh đầu phục vụ trang tại `http://127.0.0.1:4173/`. Dừng bằng Ct
 
 ## Tài nguyên
 
+Logo cuộc thi lấy từ [Hong Kong AI Agent Challenge](https://www.cyberport.hk/file/news/hong-kong-ai-agent-challenge-agents-in-actions/) của Cyberport. Ba ảnh PNG trong `landing/assets/hk-*-logos.png` giữ nguyên bố cục gốc. Mỗi `viewBox` trong `index.html` hiển thị một logo. Khi thay bộ ảnh, kiểm tra lại vị trí cả 31 logo.
+
+Thẻ trong cảnh Connect dùng biểu trưng [SCNet.AI](https://cdn.scnet.cn/assets/images/scnet_global_v2.svg) và các tệp `kimi-color.svg`, `qwen-color.svg`, `openrouter.svg` của [LobeHub Icons](https://github.com/lobehub/lobe-icons) theo [giấy phép MIT](landing/LOBE-ICONS-LICENSE.txt).
+
 GSAP 3.15.1 giữ thông báo bản quyền và [điều khoản sử dụng](https://gsap.com/standard-license/) trong tệp phân phối. Three.js r180 của tour đi kèm [giấy phép MIT](landing/THREE-LICENSE.txt). Phiên bản này tách khỏi Three.js của văn phòng. Ảnh minh hoạ nhân vật hư cấu được tạo cho bản demo. Giữ các thông báo bản quyền và kiểm tra quyền phân phối font `grotesk.woff2` trước khi phát hành ra ngoài dự án.

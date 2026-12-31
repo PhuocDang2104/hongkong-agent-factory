@@ -115,7 +115,7 @@ function go(i,instant=false){
  if(reduced())setPanel(Math.min(4,i));
 }
 all('[data-go]').forEach(button=>button.addEventListener('click',()=>{
- if(['#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ if(['#challenge','#faq','#finale','#footer'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  go(+button.dataset.go===4?5:+button.dataset.go);
 }));
 // Keep the user's text on the page.
@@ -640,8 +640,10 @@ const chapterLinks=new Map([
  ['#demo',demonstration],['#workflow',2],['#agent',3],['#team',3],['#sovereignty',5]
 ]);
 function openChapter(){
- if(location.hash==='#faq'){
-   cancel();finishOpening(true);menu(false);$(location.hash).scrollIntoView();
+ if(location.hash==='#faq'||location.hash==='#challenge'){
+   cancel();finishOpening(true);menu(false);
+   const section=$(location.hash);
+   section.scrollIntoView({block:location.hash==='#challenge'&&section.offsetHeight<innerHeight?'center':'start'});
    return;
  }
  if(location.hash==='#finale'||location.hash==='#footer'){

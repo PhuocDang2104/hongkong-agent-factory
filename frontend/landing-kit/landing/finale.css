@@ -211,7 +211,6 @@ body.in-vista header .glass{
   background:#182a3d85;color:#fff;border:1px solid #ffffff45;backdrop-filter:blur(18px);
 }
 body.in-vista .brand-mark{filter:none}
-body.in-vista .brand-hk{filter:brightness(0) invert(1)}
 body.in-vista header .try{color:#08111a;background:#fffffff5}
 body.in-vista header .try:hover{background:#dbe9ff}
 body.in-vista header .glass:hover{background:#10203085}
