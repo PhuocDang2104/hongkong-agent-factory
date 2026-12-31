@@ -112,10 +112,21 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
         interaction = "cross_page"
     if reason == "report_input" and "text" in modes:
         reason = "none"
+    if (reason == "choose_input" and not request.columns and not request.alternative
+            and discovery["stage"] == "clarify"):
+        # An open question about the source has no concrete ingestion option to check.
+        reason = "none"
     if reason == "none" and discovery["stage"] == "clarify":
-        # A question like "grant access or write automatically?" must also be replaced.
-        if any(ACTION.search(s) for s in discovery["choices"]):
-            reason = "choose_input" if request.columns else "unavailable"
+        # A proposed input method needs verification even if phrased without an action verb.
+        action = any(ACTION.search(s) for s in discovery["choices"])
+        input_offer = (facts["decisions"]["input"]["status"] == "missing"
+                       and (request.alternative or discovery["choices"]))
+        conflict = any(d["status"] == "conflict" for d in facts["decisions"].values())
+        if request.columns and not conflict and (input_offer or action):
+            reason = "choose_input"
+        elif action:
+            # Withhold the choices. The independent wording check still reviews the question.
+            discovery["choices"] = []
     if reason == "none":
         return discovery, question, {}
 
@@ -143,6 +154,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
     if reason == "continuous":
         message = t("Mình chưa thể theo dõi nền hoặc hẹn lịch cho tác vụ này.",
                     "Background monitoring and scheduled runs are unavailable for this task.")
+        if interaction == "restricted":
+            message += " " + explanation
     elif reason == "live_access" and interaction != "none":
         message = t("Mình chưa có quyền thực hiện thao tác đó trên hệ thống thật. ",
                     "I don’t have access for that operation on the live system. ") + explanation
@@ -172,8 +185,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
         message += t(f" Mình có thể giúp bạn chuẩn bị bảng gồm {fields}. Bạn tự cập nhật ở ứng dụng gốc.",
                      f" I can help prepare a table with {fields}. You update the original app yourself.")
         if "text" in modes:
-            offers.append(("text", t("Dán văn bản mẫu, kiểm tra rồi trích các cột vào bảng đề xuất.",
-                     "Paste sample text, review it and extract the fields into a suggested table."), t(
+            offers.append(("text", t("Dán văn bản mẫu, kiểm tra rồi chạy thủ công. Thiếu thông tin thì để trống.",
+                     "Paste sample text, review it and run manually. Leave missing cells empty."), t(
                 f"Tạo agent chạy thủ công. Tôi dán văn bản mẫu và kiểm tra trước khi trích nguyên văn các cột {fields}. "
                 "Thiếu thông tin thì để trống. Hiện bảng kèm tóm tắt và dẫn chứng trong Studio. "
                 "Tôi tự cập nhật ứng dụng gốc.",
@@ -181,8 +194,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
                 "Leave missing cells empty. Display the table, summary and evidence in Studio. "
                 "I update the source app manually.")))
         if "register" in modes:
-            offers.append(("register", t("Tạo sổ nhập tay từng trường trong Studio, có nút xuất CSV.",
-                     "Create a Studio register with manual fields and a CSV export button."), t(
+            offers.append(("register", t("Tạo sổ nhập tay từng trường. Chạy thủ công để đếm dòng. Có nút xuất CSV riêng.",
+                     "Create a manual register. Run manually to count rows. Separate CSV export button."), t(
                 f"Tạo sổ trong Studio, tôi tự nhập từng trường {fields} dưới dạng văn bản tự do. Chạy thủ công để đếm dòng. "
                 "Có nút xuất CSV riêng. Tôi tự cập nhật ứng dụng gốc.",
                 f"Create a Studio register. I enter each field myself as free text: {fields}. Run manually to count rows. "

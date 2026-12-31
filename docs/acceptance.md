@@ -1,5 +1,24 @@
 # Nghiệm thu ATOMS
 
+## 8104 · Đồng bộ bản 9bee037 và đo hai thay đổi của Pip · 31/12/2026
+
+Đối chiếu bản production đã nghiệm thu sau khi main thay dịch vụ model và cập nhật đọc PDF. Nhánh `codex/pip-parity-8104` đưa hai P0 từ `9dec435` lên `9bee037`, giữ tên adapter và cấu hình model của main. Ruff và 282 bài Recorder đạt trên `phuoc-web-vm`. Các bài kiểm thử gốc được giữ nguyên.
+
+Trước P0, sáu dịch vụ của 8104 khớp image ID với production. Đã tạo lại dữ liệu diễn tập từ image được duyệt và đối chiếu 405 bản ghi, nội dung 40 tệp, 8 bảng ACB-20261222-v2 và 3 video mẫu. Kết quả Office khớp sau khi bỏ hai mốc thời gian `started` và `now`. Giữ volume PostgreSQL, tài khoản và lịch sử test. Không chuyển khóa Apify production. Mã extension trùng nhau, manifest cho loopback 2.3.0 và HTTPS 2.3.1 khác số phiên bản cùng quyền theo địa chỉ. Hai môi trường dùng bộ lọc Langfuse riêng.
+
+Đo riêng trên 8104 với cùng cấu hình tạm GPT-6.2 Sol chỉ ở Recorder, mỗi bản một lượt làm nóng rồi 15 phiên mới cùng thứ tự. Langfuse xác nhận đúng model, mã phiên bản và 42 trace mỗi bản. Trung vị dưới đây tính từ `pip.chat`, gồm bước Factory kiểm tra khả năng thực hiện. Không tính thời gian người dùng duyệt hoặc thời gian tạo và chạy sau đó.
+
+| Nhóm | Trước | Sau | Chạy đúng mỗi bản |
+| --- | ---: | ---: | ---: |
+| Hóa đơn và đơn mua hàng | 10.365 ms | 9.188 ms | 3/3 |
+| Sự cố xác nhận sau 15 phút | 9.622 ms | 7.221 ms | 3/3 |
+| Ba đơn lớn nhất | 10.739 ms | 7.262 ms | 3/3 |
+| Toàn bộ lượt tạo | 10.365 ms | 8.483 ms | 9/9 |
+
+- Trong 9 lượt tạo, số lần gọi model giảm từ 45 xuống 36. Trung vị riêng phần hiểu ý định và đánh giá yêu cầu giảm từ 5.581 xuống 3.057 ms. Cả hai bản đều giữ đúng yêu cầu và kế hoạch đã kiểm tra, đạt `TESTED` rồi chạy ra kết quả đúng theo tính toán độc lập. Lời giải thích được giữ nguyên sau `check_offer` tăng từ 0/9 lên 9/9. Đây là phép so chuỗi, chưa có đánh giá mù từ người dùng. Sáu ca kiểm soát trên mỗi bản không cấp quyền tạo.
+- Chrome xác nhận hiển thị phản hồi, tạo sáu node và chạy ra PO-008, HD-008 chênh +80.000 VND, không lỗi JavaScript. Sau khi tháo cấu hình Sol, 8104 chạy Kimi-K3.1-Pro theo production. Một lần kiểm tra hóa đơn riêng trên Kimi cũng trả đúng +80.000 VND. Mẫu Sol nhỏ, không dùng để suy ra độ trễ của Kimi.
+- Sau cùng chỉ Recorder có image khác, khớp snapshot đã thử, khác tám tệp Python so với production. Bằng chứng lưu ở `evidence/parity-pip-20261231T121307Z.RKsghXBO/` gồm `parity-before.log`, `parity-final.log`, `parbefore.jsonl`, `parafter.jsonl`, `native-smoke.jsonl`, `chrome/` và `solreport.html`. Nhật ký bộ kiểm thử ở `evidence/recorder/9d71a9802a7642091dc9e85fc026035d03d49ee12bfcd330c36f0bb2249165c4/api-test.log`.
+
 ## Langfuse · Tách production và 8104 trong một project · 31/12/2026
 
 Kiểm tra trước phát hành trên `phuoc-web-vm` từ `93ee0b4`, tích hợp các điểm ghi của nhánh `codex/langfuse-phase1`. Ruff và 271 bài Recorder đạt, gồm kiểm tra phân tách môi trường, lỗi bộ xuất, ẩn thông tin nhạy cảm, không ghi nội dung lượt đính kèm hoặc Workspace demo và phiên bản trên từng bước. Đối chiếu Compose cho thấy chỉ Recorder nhận tệp khóa chỉ đọc. Bằng chứng nằm tại `evidence/recorder/9436e06ff5b4075bb463d7fd8fafaf624db26ecde96c95c2a467d33afe268db6/`.

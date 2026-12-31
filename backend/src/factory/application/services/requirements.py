@@ -8,13 +8,16 @@ from uuid import uuid4
 
 from factory.application.ports.conversation import RequirementAssessor
 from factory.application.telemetry import observe
+from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT
 from factory.domain.requirements import Audit, Evaluation, evaluate
 from factory.domain.sheets import ensure
+from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
 from .feasibility import check_feasibility, policy
+from .skill_registry import dag_skills
 from .teaching import shareable, training_message
 from .workflow_assistant import mask, mask_brief
 
@@ -35,6 +38,24 @@ def reference_key(data):
                    data["capabilities"].get("approved", []), data.get("library_revision")])
 
 
+def verified_scope(plan):
+    """Project business effects only. Never forward code, device bindings or the user's saved skills."""
+    if "binding" in plan:
+        action = plan["binding"]["plan"]
+        return {"interaction": plan["effect"], "read_tab": action["read_tab"], "feed": action["feed"],
+                "destination": action["destination"], "columns": action["columns"]}
+    if "design" in plan:
+        design = plan["design"]
+        table = {k: design[k] for k in ("source", "required", "steps") if k in design}
+        if design.get("required"):
+            table["missing_required"] = "Separate incomplete rows before processing. Zero is a value."
+        return {"table": table, "meaning": MEANINGS.get(design.get("source"), ""),
+                "needs_skill_review": "contract" in plan}
+    steps = [s["skill"] for s in plan.get("steps", [])]
+    descriptions = dag_skills("tableReport" in steps)
+    return {"steps": steps, "meaning": {key: descriptions[key] for key in steps if key in descriptions}}
+
+
 class Assessments:
     def __init__(self, model: RequirementAssessor, extensions=None):
         self.model = model
@@ -47,8 +68,12 @@ class Assessments:
             self.records.popitem(last=False)
 
     def audit(self, learning, view):
-        with observe("pip.audit", "evaluator"):
-            return learning.provider(lambda: Audit.model_validate(self.model.audit(view)))
+        with observe("pip.audit", "evaluator", prechecked=view["phase"] == "verified") as record:
+            audit = learning.provider(lambda: Audit.model_validate(self.model.audit(view)))
+            if view["phase"] == "verified":
+                record["verdict"] = "clarify" if audit.blocks_scope else (
+                    "pass" if audit.intent == "dialogue" else "revise")
+            return audit
 
     def previous(self, session, thread, data, catalog, browser, device=None):
         if device:
@@ -75,12 +100,9 @@ class Assessments:
                     break
 
     def check(self, session, body, data, proposed, result, learning, catalog, *, links, allow_retry=True,
-              check_alternative=None, selected_plan=None):
+              check_alternative=None, selected_plan=None, inline: Evaluation | None = None):
         if selected_plan:
             proposed = dict(stage="ready", brief=data["selected_scope"], choices=[])
-        with observe("pip.assess", "evaluator") as check:
-            report = learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
-            check["creating"] = report.creating
         vi = body.locale == "vi"
         evidence = {
             "user": [x["user"] for x in data["conversation"]] + [data["latest_user_message"]],
@@ -88,7 +110,15 @@ class Assessments:
             "app": [json.dumps(data.get(k), ensure_ascii=False) for k in
                     ("workspace", "graph", "capabilities", "observed")],
         }
-        discovery, question, facts = evaluate(report, evidence, proposed, vi)
+        if selected_plan:
+            # Only a checked choice resolved by the server can establish template defaults.
+            # Its text is never user evidence for the goal or approval.
+            evidence["app"].append(data["selected_scope"])
+        with observe("pip.assess", "evaluator", combined=inline is not None) as check:
+            # Free-text intent recovery and older tool adapters can lack a combined report.
+            report = inline or learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
+            discovery, question, facts = evaluate(report, evidence, proposed, vi)
+            check.update(creating=report.creating, blocker_count=len(facts["blockers"]))
         # A paraphrased quotation can look like a gap. Repair only citations, once,
         # without letting a second call override a genuine open question or change the brief.
         missing_quotes = [key for key in facts["blockers"]
@@ -105,6 +135,8 @@ class Assessments:
                 correction = getattr(fixed.decisions, name)
                 if fixed.creating and previous.status == correction.status:
                     previous.quote = correction.quote
+                    if inline is not None:
+                        previous.detail = correction.quote
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
         offers = {}
         identity = ""
@@ -144,11 +176,23 @@ class Assessments:
                     facts["blockers"] = ["input"]
                     checked = None
                 else:
-                    identity = digest([brief, body.locale, body.input_reports])
-                    audit = self.audit(learning, {"phase": "question", "question": result["reply"], "answers": []})
-                    if audit.intent != "dialogue" or proposed["stage"] != "ready":
-                        result["reply"] = ("Mình đã kiểm tra các bước với Factory. Bạn xem lại yêu cầu dưới đây nhé."
-                                           if vi else "I checked the steps with Factory. Please review the task below.")
+                    # A scoped summary is allowed only after Factory verifies the exact brief.
+                    # Do not let a friendly reply silently replace a request for a different effect.
+                    audit = self.audit(learning, {"phase": "verified", "user": data["latest_user_message"],
+                                                  "brief": hide(brief), "scope": verified_scope(checked),
+                                                  "answer": result["reply"]})
+                    if audit.blocks_scope:
+                        question = ("Phạm vi đã kiểm tra chưa đáp ứng yêu cầu của bạn. Phần nào là bắt buộc?"
+                                    if vi else "The verified scope falls short of your request. Which part is essential?")
+                        discovery = {"stage": "clarify", "brief": "", "choices": []}
+                        facts["decisions"]["input"] = {"status": "missing", "detail": question}
+                        facts["blockers"] = ["input"]
+                        checked = None
+                    else:
+                        identity = digest([brief, body.locale, body.input_reports])
+                        if audit.intent != "dialogue" or proposed["stage"] != "ready":
+                            result["reply"] = ("Bạn xem lại phạm vi bên dưới trước khi tạo agent nhé."
+                                               if vi else "Review the scope below before creating the agent.")
             if discovery["stage"] == "clarify":
                 model_question = report.question and report.question == question
                 if not offers and not facts.get("recorder") and (model_question or discovery["choices"]):
@@ -156,8 +200,12 @@ class Assessments:
                                                   "answers": discovery["choices"]})
                     if audit.intent != "dialogue":
                         discovery["choices"] = []
-                        question = ("Bạn mô tả thêm quy tắc hoặc dữ liệu còn thiếu được không?" if vi else
-                                    "Could you clarify the missing data or rule?")
+                        if facts["decisions"]["goal"]["status"] == "missing":
+                            question = ("Bạn muốn giao việc gì cho agent trước? Kể mình nghe cách bạn đang làm nhé."
+                                        if vi else "Which task would you like to start with? How do you do it today?")
+                        else:
+                            question = ("Bạn mô tả thêm quy tắc hoặc dữ liệu còn thiếu được không?" if vi else
+                                        "Could you clarify the missing data or rule?")
                 result["reply"] = training_message(question, catalog)
         else:
             audit = self.audit(learning, {"phase": "question", "question": report.question, "answers": []})

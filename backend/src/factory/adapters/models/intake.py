@@ -1,0 +1,63 @@
+"""Shared wire schema for Pip's prepare_query and the standalone assessment fallback."""
+from typing import get_args
+
+from factory.domain.requirements import Constraint, FIELDS, Interaction, Origin
+
+
+def options(*keys):
+    return {"type": "string", "enum": list(keys)}
+
+
+def record(**fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+STRING = {"type": "string"}
+_decision = record(status=options(*get_args(Origin)), detail=STRING, quote=STRING)
+DECISIONS = record(**dict.fromkeys(FIELDS, _decision))
+# On the fast path the literal citation doubles as the short label in the UI.
+INLINE_DECISIONS = record(**dict.fromkeys(FIELDS, record(status=options(*get_args(Origin)), detail=STRING)))
+FEASIBILITY = record(constraint=options(*get_args(Constraint)), interaction=options(*get_args(Interaction)),
+                     columns={"type": "array", "items": STRING}, alternative=STRING)
+
+
+INTAKE = """In prepare_query return your evidence and decision together. Do not present this checklist to the user.
+For user, file or app, detail is an exact fragment of 2-6 consecutive words from ONE corresponding
+source, preserving accents and punctuation. No paraphrase or extra summary. Use earlier user turns if needed.
+Never cite your own suggestion, a generated brief or a filename as user consent. Only the person can set
+goal and approval. For missing, conflict or assumed, name the gap in a few words. For irrelevant use "".
+Goal, input, logic and output are essential. Treat trigger, exceptions and approval as
+irrelevant when they would not change behavior. A manual read-only report needs no approval.
+Resolve explicit corrections first. If there is a conflict or consequential gap, set stage=clarify,
+brief="", ask just one specific question in reply, at most 1500 characters. Choices may only be short
+answers about business parameters. Give just the values, not actions. Ask an open question with choices=[]
+if the job itself is unclear. Ask about their current process without suggesting example automations.
+A gap or conflicting rules are not a missing capability. Use constraint=none
+unless the user actually requires an unsupported operation. If ready, use $request for a complete single
+message. For a follow-up, write the entire agreed scope. Don't omit the last constraint. A selected_scope
+replaces earlier goals. Keep it verbatim. Cite the user's latest choice and the original fields. Assess
+only the chosen mode, never resurrect a superseded live integration or trigger. Cite the selection
+label as user input. Defaults found only in selected_scope are app facts, never quotes from the user.
+Describe the original effect, even if unsupported. Never silently switch to an easier alternative.
+interaction: none for native Studio operations and manual input, connector for a pinned sample feed,
+read_tab for a supervised tab read, form for one editable form, cross_page for reading one page
+and editing another, observe for teaching, restricted for secrets, payments, sending or submitting.
+constraint: continuous for any unattended monitoring or schedule, live_access for unavailable real
+connections or native files, report_input for extracting rows from pasted text, CSV or images,
+choose_input only for a choice between concrete table input modes, unavailable for other unsupported
+operations, otherwise none. Do not conflate an everyday task with scheduling unless a timer is requested.
+An authorized browser pass is supervised. Preserve explicit review instructions. Do not ask for URLs,
+credentials, selectors or an extra policy on duplicates: browser actions already stop on ambiguous keys.
+For a useful fallback register give columns as short field names, otherwise []. alternative is normally "".
+When asked for ways to enter named fields in Studio, use choose_input with those columns,
+interaction=none and choices=[]. Factory supplies verified options for this session.
+For continuous browser work with protocol 2, offer a single supervised pass only in alternative. Preserve
+matching rules and column mappings. Specify which steps the user must handle, including opening editable
+rows, saving and following up. Never offer a workaround for restricted actions. Only Factory can verify
+an alternative and only a subsequent user choice accepts it.
+
+For ready, write reply like a colleague who understood the task. In 1-2 short sentences, reflect a
+specific rule or edge case and what the person will see when they run it. Use their own vocabulary.
+Avoid repeating the prompt or listing every field. Leave the full specification and button labels to
+the UI. No boilerplate, progress announcements, invented results or promises of access.
+Nothing has been built or run yet."""

@@ -8,6 +8,7 @@ from zipfile import ZipFile
 import pytest
 from fastapi.testclient import TestClient
 
+from factory.adapters.models import conversation as chat_model
 from factory.adapters.models import workflow_assistant
 from factory.adapters.reference_reader import extract
 from factory.domain.requirements import FIELDS
@@ -53,6 +54,187 @@ def interview(monkeypatch, neutral_review):
         return dict(status="completed", output=[dict(type="function_call", name=name, arguments=json.dumps(args))])
     monkeypatch.setattr(workflow_assistant, "_response", planner)
     return client(), body, report
+
+
+@pytest.fixture
+def combined(interview, monkeypatch):
+    """Use the real Pip tool adapter, evaluator, Factory graph and HTTP boundary."""
+    browser, body, _ = interview
+    answer = {"feasibility": dict(constraint="none", interaction="none", alternative="", columns=[]),
+              "decisions": {key: {"status": "user", "detail": "incident dashboard"} for key in FIELDS},
+              "stage": "ready", "brief": "$request", "reply": "You'll see the incidents in a dashboard.",
+              "choices": []}
+    seen = []
+
+    def once(deadline, **request):
+        assert not seen
+        tool = next(t for t in request["tools"] if t["name"] == "prepare_query")
+        assert tool["strict"] and set(tool["parameters"]["required"]) == set(answer)
+        assert set(tool["parameters"]["properties"]["decisions"]["required"]) == set(FIELDS)
+        seen.append(tool["name"])
+        return {"status": "completed", "output": [dict(type="function_call", name=tool["name"],
+                                                        arguments=json.dumps(answer), call_id="combined")]}, {}
+
+    monkeypatch.setattr(chat_model, "respond", once)
+    monkeypatch.setattr(conversation, "model", chat_model.StudioConversation())
+    monkeypatch.setattr(assessments.model, "assess", lambda *_: pytest.fail("duplicate requirement inference"))
+    return browser, body, answer, seen
+
+
+def test_scoped_summary_after_single_intake_and_real_precheck(combined, monkeypatch):
+    client, body, answer, seen = combined
+
+    def wording(view):
+        assert view["phase"] == "verified" and view["answer"] == answer["reply"]
+        assert view["scope"]["steps"] == ["operation", "output"]
+        assert set(view["scope"]["meaning"]) == {"operation", "output"}
+        assert "CSV button" in view["scope"]["meaning"]["operation"]
+        assert view["brief"] == body["message"]
+        seen.append("verified")
+        return {"intent": "dialogue", "interaction": "none", "saved_slot": 0}
+
+    monkeypatch.setattr(assessments.model, "audit", wording)
+    result = client.post(BASE + "chat", json=body).json()
+    assert seen == ["prepare_query", "verified"]
+    assert result["reply"] == answer["reply"]
+    assert result["assessment"]["blockers"] == []
+    assert result["discovery"]["brief"] == body["message"]
+    request = dict(brief=body["message"], language="en", assessment=result["assessment"]["id"])
+    assert client.post(BASE + "project/preview", json=request | {"brief": "Changed"}).status_code == 409
+    assert client.post(BASE + "project/preview", json=request).json()["planning"]["prechecked"]
+
+
+@pytest.mark.parametrize("status", ["missing", "conflict", "assumed"])
+def test_combined_intake_cannot_override_a_blocker(combined, status, monkeypatch):
+    client, body, answer, _ = combined
+    answer["decisions"]["logic"] = dict(status=status, detail="threshold")
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("blocked brief reached Factory"))
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["assessment"]["blockers"] == ["logic"]
+    assert "id" not in result["assessment"]
+    assert result["discovery"]["stage"] == "clarify"
+    assert answer["reply"] not in result["reply"]
+
+
+def test_combined_unverified_quote_retries_evidence_only(combined, monkeypatch):
+    client, body, answer, _ = combined
+    answer["decisions"]["logic"]["detail"] = "invented quote"
+    repairs = []
+
+    def repair(data, candidate):
+        repairs.append(list(data["unmatched_citations"]))
+        return dict(creating=True, brief="do something different", choices=[], question="",
+                    decisions={f: decision("user", "unsubstantiated") for f in FIELDS})
+
+    monkeypatch.setattr(assessments.model, "assess", repair)
+    result = client.post(BASE + "chat", json=body).json()
+    assert repairs == [["logic"]]
+    assert result["assessment"]["blockers"] == ["logic"]
+    assert "id" not in result["assessment"] and not result["discovery"]["brief"]
+
+
+def test_repaired_citation_is_also_the_displayed_evidence(combined, monkeypatch):
+    client, body, answer, _ = combined
+    answer["decisions"]["logic"]["detail"] = "invented quote"
+    fixed = dict(creating=True, brief="unrelated", choices=[], question="",
+                 decisions={f: decision("user", "incident dashboard") for f in FIELDS})
+    monkeypatch.setattr(assessments.model, "assess", lambda *_: fixed)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["assessment"]["decisions"]["logic"] == {"status": "user", "detail": "incident dashboard"}
+    assert result["discovery"]["brief"] == body["message"]
+
+
+@pytest.mark.parametrize("field,ready", [("input", True), ("goal", False), ("approval", False)])
+def test_selected_register_is_evidence_for_defaults_only(combined, monkeypatch, field, ready):
+    client, body, answer, calls = combined
+    body["message"] += " with SKU"
+    answer["decisions"]["input"] = {"status": "missing", "detail": "entry method"}
+    answer.update(stage="clarify", brief="", reply="Which input?", choices=["Manual entry"])
+    answer["feasibility"].update(columns=["SKU"])
+    first = client.post(BASE + "chat", json=body).json()
+    choice = first["discovery"]["choices"][0]
+    assert "manual register" in choice and "Manual entry" not in first["discovery"]["choices"]
+    assert "id" not in first["assessment"] and "as free text" not in choice
+    body["history"] = [dict(user=body["message"], assistant=first["reply"], discovery=first["discovery"])]
+    body["message"] = choice
+    calls.clear()
+    answer.update(stage="ready", brief="$request", reply="The register will count rows.", choices=[])
+    answer["decisions"]["input"] = {"status": "user", "detail": "manual register"}
+    answer["decisions"][field] = {"status": "app", "detail": "as free text"}
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("replanned a verified choice"))
+    # An app quote must not count as user authorization even after one citation repair.
+    monkeypatch.setattr(assessments.model, "assess", lambda *_: dict(
+        creating=True, brief="$candidate", choices=[], question="",
+        decisions={f: decision("app", "as free text") for f in FIELDS}))
+    result = client.post(BASE + "chat", json=body).json()
+    assert ("id" in result["assessment"]) is ready
+    assert result["assessment"]["blockers"] == ([] if ready else [field])
+    assert ("as free text" in result["discovery"]["brief"]) is ready
+
+
+def test_no_summary_when_factory_rejects_combined_candidate(combined, monkeypatch):
+    client, body, answer, _ = combined
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": []})
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["discovery"]["stage"] == "clarify"
+    assert "id" not in result["assessment"] and answer["reply"] not in result["reply"]
+
+
+@pytest.mark.parametrize("audit,permit", [({"intent": "claim"}, True), ({"intent": "restricted"}, False),
+                                            ({"intent": "dialogue", "continuous": True}, False)])
+def test_unverified_statement_never_reaches_user(combined, monkeypatch, audit, permit):
+    client, body, answer, _ = combined
+    answer["reply"] = "The incident report has already been emailed."
+    monkeypatch.setattr(assessments.model, "audit", lambda _: {"interaction": "none", "saved_slot": 0, **audit})
+    result = client.post(BASE + "chat", json=body).json()
+    assert "emailed" not in result["reply"]
+    assert ("id" in result["assessment"]) is permit
+    assert (result["discovery"]["stage"] == "ready") is permit
+
+
+def test_parameter_question_survives_while_action_chips_are_removed(combined, monkeypatch):
+    client, body, answer, _ = combined
+    answer.update(stage="clarify", brief="", reply="Is the cutoff 10 or 30 minutes?",
+                  choices=["Monitor requests over 10 minutes", "More than 30 minutes"])
+    answer["decisions"]["logic"] = {"status": "conflict", "detail": "10 or 30"}
+    answer["feasibility"]["columns"] = ["Duration"]
+    audited = []
+
+    def check(view):
+        audited.append(view)
+        return {"intent": "dialogue", "interaction": "none", "saved_slot": 0}
+
+    monkeypatch.setattr(assessments.model, "audit", check)
+    result = client.post(BASE + "chat", json=body).json()
+    assert audited == [{"phase": "question", "question": answer["reply"], "answers": []}]
+    assert result["reply"] == answer["reply"]
+    assert result["discovery"] == {"stage": "clarify", "brief": "", "choices": []}
+    assert result["assessment"]["blockers"] == ["logic"]
+    assert "id" not in result["assessment"]
+
+
+def test_restricted_continuous_intake_never_issues_a_ticket(combined, monkeypatch):
+    client, body, answer, _ = combined
+    answer["feasibility"].update(constraint="continuous", interaction="restricted")
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("restricted action reached Factory"))
+    result = client.post(BASE + "chat", json=body).json()
+    assert "monitoring" in result["reply"] and "sensitive" in result["reply"]
+    assert result["discovery"] == {"stage": "clarify", "choices": [], "brief": ""}
+    assert "id" not in result["assessment"]
+    assert client.post(BASE + "chat", json=body | {"assessment": answer}).status_code == 422
+
+
+def test_audit_projection_never_sends_browser_binding_or_generated_code():
+    from factory.application.services.requirements import verified_scope
+
+    binding = {"plan": {"read_tab": True, "feed": "", "destination": "form", "columns": ["Owner"]},
+               "recording": {"url": "PRIVATE"}, "approved": {"code": "PRIVATE"}}
+    scope = verified_scope({"binding": binding, "effect": "cross_page"})
+    assert scope == {"interaction": "cross_page", **binding["plan"]}
+    table = verified_scope({"design": {"source": "orders", "steps": [], "required": ["billed", "amount"]},
+                            "contract": {"code": "PRIVATE"}})
+    assert table["needs_skill_review"] and "Zero is a value" in table["table"]["missing_required"]
+    assert "PRIVATE" not in json.dumps([scope, table])
 
 
 @pytest.mark.parametrize("invalid", [decision("missing"), decision("conflict"), decision("assumed"),

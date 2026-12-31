@@ -16,6 +16,7 @@ from factory.application.services.teaching import Learning, shareable, training_
 from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.links import Links
+from factory.domain.requirements import Evaluation
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
 from factory.domain.training_graph import MEANINGS, planner_context
 from factory.domain.workflow import digest
@@ -141,6 +142,7 @@ class Tools:
         self.catalog, self.draft, self.visible = catalog, draft, visible
         self.data, self.sources = data, sources
         self.plan = self.note = self.discovery = None
+        self.assessment: Evaluation | None = None
         self.used = []
 
     def invoke(self, name, args):
@@ -188,12 +190,17 @@ class Tools:
             return {"awaiting_user_button": True, "preference": self.note}
         if name == "prepare_query" and self.data["discovery"]:
             args = args.copy()
+            # A combined report is internal to this tool call. It never comes from the browser.
+            assessment = None
+            if "decisions" in args or "feasibility" in args:
+                assessment = {"decisions": args.pop("decisions"), "feasibility": args.pop("feasibility")}
             if args.get("stage") == "ready" and args.get("brief") == "$request":
                 args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
             for value in (turn.brief, *turn.choices):
                 ensure(shareable(value, self.catalog, [self.data["latest_user_message"],
                                  *(x["user"] for x in self.data["conversation"])]), "PRIVATE_BRIEF")
+            self.assessment = Evaluation.from_turn(turn, **assessment) if assessment else None
             self.discovery = turn.model_dump(exclude={"reply"})
             return {"reply": turn.reply}
         if name == "propose_workflow" and not self.data["discovery"]:
@@ -312,7 +319,7 @@ class Conversation:
                 if proposed:
                     self.assessments.check(session, request, data, proposed, result, learning, catalog,
                                            links=links, allow_retry=monotonic() - started < 165,
-                                           selected_plan=selected_plan,
+                                           selected_plan=selected_plan, inline=tools.assessment,
                                            check_alternative=check_alternative if monotonic() - started < 145 else None)
             with learning.lock:
                 space = learning.current(session)

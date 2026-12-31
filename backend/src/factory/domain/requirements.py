@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .conversation import Discovery
+from .conversation import Discovery, QueryTurn
 from .projects import BRIEF_LIMIT
 from .sheets import Strict
 
@@ -39,6 +39,10 @@ class Audit(Strict):
     interaction: Interaction
     continuous: bool = False
 
+    @property
+    def blocks_scope(self) -> bool:
+        return self.intent == "restricted" or self.interaction == "restricted" or self.continuous
+
 
 class FeasibilityRequest(Strict):
     """Business constraints only. The Factory owns skill selection and verification."""
@@ -55,6 +59,17 @@ class Evaluation(Strict):
     question: str = Field(max_length=1500)
     choices: list[str] = Field(max_length=3)
     brief: str = Field(max_length=BRIEF_LIMIT)
+
+    @classmethod
+    def from_turn(cls, turn: QueryTurn, *, decisions: dict, feasibility: dict):
+        """Keep evidence verification server-side. A label is a citation only for sourced decisions."""
+        if not isinstance(decisions, dict) or any(not isinstance(d, dict) or set(d) != {"detail", "status"}
+                                                  for d in decisions.values()):
+            raise ValueError("INVALID_DECISIONS")
+        facts = {k: {**d, "quote": d["detail"] if d["status"] in ("user", "app", "file") else ""}
+                 for k, d in decisions.items()}
+        return cls(decisions=facts, feasibility=feasibility, creating=True, choices=turn.choices,
+                   question=turn.reply if turn.stage == "clarify" else "", brief="$candidate" if turn.brief else "")
 
 
 def normalize(value):

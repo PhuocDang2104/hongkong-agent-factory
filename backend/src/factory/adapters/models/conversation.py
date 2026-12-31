@@ -9,6 +9,7 @@ from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
 from factory.domain.sheets import OPERATORS
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import PIP_MODEL
+from .intake import FEASIBILITY, INLINE_DECISIONS, INTAKE, STRING, options
 
 BASE = """You are the personal assistant in ATOMS. Talk with the person, even when they aren't building
 anything. Be curious, useful and candid. Follow the language and register of the latest message.
@@ -182,8 +183,8 @@ requested order, deduplication, full-line keyword matching and whole-line sortin
 Do not deny a supported recipe because it is absent from graph_details, which describes the
 training sheets only. Use no training-table lookup to check Studio recipe support.
 Clarify for unsupported title-only search or arbitrary sorting by custom fields.
-Use choices=[] and keep reply brief. The UI shows the brief separately. Let the user review it,
-correct it or choose Create agent (Tạo agent). Factory checks feasibility before the user approves creation."""
+For a ready brief use choices=[]. The UI shows the brief separately and lets the person review or
+correct it. Factory checks feasibility before the user approves creation."""
 
 BOUNDARIES = """You cannot directly change a Canvas agent, run the extension, grant permission, approve,
 deploy, message others, move money or make credit decisions. You may draft text.
@@ -220,11 +221,6 @@ def function(name, description, /, **fields):
                            "required": list(fields), "additionalProperties": False}}
 
 
-def options(*keys):
-    return {"type": "string", "enum": list(keys)}
-
-
-STRING = {"type": "string"}
 STEPS = {"type": "array", "items": {
     "type": "object", "additionalProperties": False, "required": ["skill", "args"],
     "properties": {"skill": options(*OPERATORS), "args": {"type": "array", "items": STRING}}}}
@@ -236,8 +232,8 @@ def tools(context):
         offer = function("prepare_query", "For a requested new agent only. End this turn with your reply and "
                          "either clarify (0–3 suggested answers up to 96 characters each, empty brief) or ready "
                          "(no choices, one complete brief or $request).",
-                         stage=options("clarify", "ready"), reply=STRING,
-                         choices={"type": "array", "items": STRING}, brief=STRING)
+                         feasibility=FEASIBILITY, decisions=INLINE_DECISIONS, stage=options("clarify", "ready"),
+                         brief=STRING, choices={"type": "array", "items": STRING}, reply=STRING)
     else:
         offer = function("propose_workflow", "Preview a requested Recorder workflow. Supply the complete ordered "
                          "logic, excluding implicit read/output. Never for a question. Include a short human title.",
@@ -286,7 +282,7 @@ class StudioConversation:
         messages = [{"role": "user", "content": encode(context)}]
         available = tools(context)
         demo = context.get("workspace_demo")
-        instructions = "\n\n".join([BASE, DISCOVERY if context.get("discovery") else RECORDER,
+        instructions = "\n\n".join([BASE, DISCOVERY + "\n\n" + INTAKE if context.get("discovery") else RECORDER,
                                     BOUNDARIES.format(memory=DEMO if demo else MEMORY)])
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
