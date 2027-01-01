@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Pip Low, sổ nhập tay và công cụ tài liệu · 02/01/2027
+
+Trên phuoc-web-vm, cổng thử 8104 dùng mã `41fdfb7`, snapshot `6451bf1172a5` từ nền `22d759d`. Đã đối chiếu 160 tệp với Git, kiểm tra dữ liệu QA trước và sau chuyển, kiểm tra OCR theo phiên bản, bốn dịch vụ khỏe và phản hồi HTTP 200. Giữ bản lùi `e5a2936388a2`. Production vẫn ở `6e584f3091e2`. [Benchmark, trace, cách tính và giới hạn](benchmarks/pip-routing-ocr.md).
+
+- 950 bài backend trong nhóm kiểm tra tích hợp và 57 bài bộ chấm đạt. Cùng frontend đã qua kiểm tra kiểu, lint và 537 bài Vitest. Sáu bài PostgreSQL tách biệt và sáu bài Chromium hồi quy đạt trên các bản trung gian. Không chạy lại toàn bộ bộ DOCX.
+- Hai phiên NV-09 gốc trên bản cuối chọn hai nguồn khác nhau, lưu đúng 5 và 7 ngày. Đã chạy thật sáu lượt, kiểm tra ranh giới, thay đổi hợp đồng khi tổng không đổi, dòng trùng, thiếu, lưu và CSV. Bộ kiểm tra bắt được một phản hồi sai định dạng và tự thử lại thành công.
+- Đo 11 cấu hình Pip và 155 lượt đọc tài liệu mới. Pip dùng Sol Low qua OpenAI trên 8104. Chuẩn bị Kimi K3.2 Flash Low cho lần phát hành sau. Không thay production. Qwen3.8 Flash tắt reasoning khi chọn đọc trực tiếp qua Qwen. SCNet General nhận tệp. Parsing và Convert thử nghiệm trả 502 khi tải lên. Agent tài liệu đọc đúng 8/8 ô DOCX và dừng chờ duyệt. Nhãn kho đọc đúng 4/4 ô, thời gian ba request tạo giảm từ 59,72 xuống 23,94 giây trong hai lượt đem so. Log lấy từ dịch vụ và Chromium, chưa xác nhận giao diện Langfuse.
+
 ## OCR, Sol và thời gian tạo agent · 02/01/2027
 
 Trên phuoc-web-vm, 8104 chạy mã `1bc66a1`, snapshot `a064947766f4`, cùng frontend với `16ebc9230c6b`. Đã so khớp 120 tệp thay đổi với Git, đối chiếu dữ liệu trước và sau chuyển bản, kiểm tra OCR của bản mới. Giữ bản lùi `16ebc9230c6b`. Production vẫn ở `6e584f3091e2`. [Bảng đo, trace và giới hạn](benchmarks/scnet-ocr-sol.md).
