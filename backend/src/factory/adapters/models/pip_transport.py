@@ -12,7 +12,10 @@ from .verification_sol import SOL
 
 def _responses_body(payload):
     items = []
-    for x in payload["input"]:
+    inputs = payload["input"]
+    if isinstance(inputs, str):
+        inputs = [{"role": "user", "content": inputs}]
+    for x in inputs:
         if x.get("role") == "user" and isinstance(x.get("content"), str):
             items.append({"role": "user", "content": x["content"]})
         elif x.get("type") in ("function_call", "function_call_output", "reasoning"):

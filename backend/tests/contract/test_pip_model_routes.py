@@ -106,3 +106,16 @@ def test_studio_summary_tracks_recorder_route_without_a_second_openai_key(wire, 
     assert model_profiles(None)["assistant"] == api.SOL
     monkeypatch.setenv("ATOMS_PIP_ROUTE", "kimi-flash-low")
     assert model_profiles(None)["assistant"] == api.KIMI_FLASH
+
+
+def test_read_only_assessment_uses_chat_route_with_separate_structured_audit(wire):
+    from factory.adapters.models.requirements import StudioAssessor
+    calls, replies = wire
+    result = dict(intent="dialogue", saved_slot=0, lookup="", interaction="none", continuous=False)
+    replies.append(sol(lookup() | dict(name="check_offer", arguments=json.dumps(result))))
+    assert StudioAssessor().audit({"phase": "question", "answer": "Which time?"}) == result
+    assert len(calls) == 1
+    _, direct, wire_data = calls[0]
+    assert direct and wire_data["model"] == api.SOL and not wire_data["store"]
+    assert wire_data["tool_choice"] == "required" and wire_data["tools"][0]["name"] == "check_offer"
+    assert json.loads(wire_data["input"][0]["content"])["phase"] == "question"

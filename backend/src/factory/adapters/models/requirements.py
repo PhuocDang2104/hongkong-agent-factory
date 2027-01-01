@@ -6,7 +6,7 @@ from factory.application.telemetry import tool_call
 from factory.domain.requirements import Audit, Evaluation, Interaction
 from .output_schema import ValidatedContract
 from factory.domain.projects import PIP_OUTPUT_TOKENS
-from factory.sovereign.model_config import ROUTES
+from .model_api import pip_model
 
 from .conversation import encode, function, respond
 from .intake import DECISIONS, FEASIBILITY, SOURCES, STRING, options, with_claims
@@ -205,7 +205,7 @@ class StudioAssessor:
         rules = VERIFIED_OFFER if view.get("phase") == "verified" else AUDIT_RULES
         if "steps" in view.get("scope", {}):
             rules += "\n" + STUDIO_OFFER
-        data, _ = respond(monotonic() + 25, model=ROUTES["product_business"], store=False,
+        data, _ = respond(monotonic() + 25, model=pip_model(), _pip_chat=True, store=False,
                           instructions=rules, input=encode(view), tools=[ValidatedContract(AUDIT, Audit)],
                           tool_choice="required", parallel_tool_calls=False,
                           reasoning={"effort": "low"}, max_output_tokens=900)
@@ -217,7 +217,7 @@ class StudioAssessor:
     def assess(self, context, candidate):
         rules = CHECK + ("\n" + SOURCES if "decision_sources" in context or "confirmed_parameters" in context else "")
         report = with_claims(REPORT, context)
-        data, _ = respond(monotonic() + 65, model=ROUTES["product_business"], store=False,
+        data, _ = respond(monotonic() + 65, model=pip_model(), _pip_chat=True, store=False,
                           instructions=rules, input=encode(context | {"candidate": candidate}),
                           tools=[ValidatedContract(report, Evaluation)], tool_choice="required", parallel_tool_calls=False,
                           reasoning={"effort": "low"}, max_output_tokens=PIP_OUTPUT_TOKENS)

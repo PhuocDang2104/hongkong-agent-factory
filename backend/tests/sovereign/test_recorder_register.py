@@ -98,3 +98,25 @@ def test_hosted_form_accepts_identity_only_on_typed_revisions_and_rejects_bad_ce
     assert not valid_entries(typed, [*raw, raw[0]])
     assert not valid_entries(typed, [cells[0] + ["bad-id"]])
     assert not valid_entries(typed, [["Parcel", "NaN", "Sample", raw[0][-1]]])
+
+
+@pytest.mark.parametrize("anchor,partition,usable", [
+    ("downstream_action", "*", True), ("trigger", "*", False), ("delivery", "region=west", False),
+])
+def test_numeric_start_condition_is_proven_by_visible_flag_only(anchor, partition, usable):
+    from types import SimpleNamespace
+    from factory.application.services.business_checks import register_controls
+
+    bound = SimpleNamespace(op="set", subject="duration", domain="integer", unit="business_day",
+                            currency="", value=13, scope=SimpleNamespace(anchor=anchor, condition=partition,
+                                                                        field="startAge"))
+    controls = register_controls(SimpleNamespace(resolved=[bound]))
+    req = criteria(unit="business_day", rules=[dict(id="late", left="Age", op=">=", right="13")],
+                   outputs=["Parcel", "Age", "Owner", "late"])
+    decision = prepare(req, controls)
+    assert ("verification" in decision) is usable
+    if usable:
+        assert decision["verification"]["register"]["rules"] == req["rules"]
+    for update in [dict(rules=[]), dict(scope="where", predicate="late", outputs=req["outputs"][:-1]),
+                   dict(rules=[dict(id="late", left="Age", op=">=", right="14")])]:
+        assert prepare(req | update, controls)["result"]["reasonCode"] == "unsupported"

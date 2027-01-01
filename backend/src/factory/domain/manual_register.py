@@ -85,12 +85,13 @@ class Register(Strict):
         return self
 
 
-def matches_controls(rules, controls):
+def matches_controls(rules, controls, *, outputs=()):
     """Match only complete, unconditional numeric bounds. Never substitute a schedule or a row cap."""
     remaining = list(rules)
     for control in controls:
         match = next((r for r in remaining if r["op"] == control["op"]
-                      and Decimal(r["right"]) == Decimal(control["value"])), None)
+                      and Decimal(r["right"]) == Decimal(control["value"])
+                      and (not control.get("flag") or r["id"] in outputs)), None)
         if not match:
             return False
         remaining.remove(match)
@@ -102,7 +103,8 @@ def prepare_register(requirements, policies, controls, seed):
     try:
         rules = requirements["rules"]
         if (requirements["approvals"] or requirements["missing"] != "separate"
-                or requirements["duplicates"] != "keep" or not matches_controls(rules, controls)):
+                or requirements["duplicates"] != "keep"
+                or not matches_controls(rules, controls, outputs=requirements["outputs"])):
             raise UnsupportedRows
         flags = {r["id"] for r in rules}
         operands = {r["left"] for r in rules}

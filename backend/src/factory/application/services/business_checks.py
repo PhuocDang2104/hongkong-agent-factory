@@ -30,9 +30,19 @@ def register_controls(decisions):
         if claim.domain == "scalar" and claim.op == "set":
             continue
         op, value, _, _ = comparable(claim)
-        if claim.scope.condition != "*" or claim.scope.anchor not in {"filter", "tableReport"} or claim.unit == "row":
+        # A threshold may belong to a downstream skill in the editable Tracker.
+        # For a register, prove the numeric predicate independently from that skill.
+        # A configured start age must be visible on the row. It grants no delivery action.
+        start_age = (claim.subject == "duration" and claim.domain == "integer"
+                     and claim.unit in {"calendar_day", "business_day"}
+                     and claim.scope.anchor != "trigger" and claim.op == "set")
+        if start_age:
+            op = ">="
+        if (claim.scope.condition != "*" or claim.unit == "row"
+                or not start_age and claim.scope.anchor not in {"filter", "tableReport"}):
             op = "unsupported"
-        controls.append(dict(op=op, value=str(value), field=claim.scope.field))
+        controls.append(dict(op=op, value=str(value), field=claim.scope.field,
+                             flag=start_age and claim.scope.anchor not in {"filter", "tableReport"}))
     return controls
 
 
@@ -46,7 +56,7 @@ def unverified_parameters(plan, decisions):
         return ()
     controls = register_controls(decisions)
     if (pin.get("register") and (plan.get("_examples") or {}).get("kind") == "register_rows"
-            and matches_controls(pin["register"]["rules"], controls)):
+            and matches_controls(pin["register"]["rules"], controls, outputs=pin["register"]["outputs"])):
         return ()
     return tuple(sorted({c["field"] for c in controls}))
 
