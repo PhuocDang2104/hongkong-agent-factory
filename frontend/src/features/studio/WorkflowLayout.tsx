@@ -1,3 +1,4 @@
+import { TraceLink } from './TraceLink'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { Background, useStore } from '@xyflow/react'
 import { ChevronLeft, CirclePlay, Maximize, Minus, Plus, RotateCcw, Shapes, Sparkles } from 'lucide-react'
@@ -26,6 +27,7 @@ type Toolbar = CanvasHistory & {
 }
 
 type Controls = {
+  traceRun?: string
   tools?: ReactNode
   zoom?: number
   resetZoom?: () => void
@@ -96,7 +98,7 @@ export function WorkflowLayout({ toolbar, controls, stage, canvas, children }: L
             </button>
           </div>
           {controls.tools ? <div role="group" aria-label={t('Công cụ canvas','Canvas tools')} className="flow-tools">
-            {controls.tools}{run}
+            {controls.tools}<TraceLink run={controls.traceRun}/>{run}
           </div> : run}
         </div>
         {children}

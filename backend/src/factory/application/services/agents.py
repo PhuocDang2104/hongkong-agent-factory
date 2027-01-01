@@ -161,7 +161,7 @@ class SavedAgents:
             del self.pending[approval.ticket]
             return saved
 
-    def run(self, session, key: str, request: Execution):
+    def run(self, session, key: str, request: Execution, *, receipt=None):
         item = self.get(session, key)
         catalog = self.learning.catalog()
         if item["revision"] != catalog["revision"] or request.digest != item["spec"]["digest"]:
@@ -175,7 +175,7 @@ class SavedAgents:
             rows = self.runner.invoice(catalog, item["recipe"], message, item.get("factory"))
         else:
             rows = self.runner.execute(catalog, program, request.batch, edit)
-        result = {"receipt": str(uuid4()), "at": timestamp(), "rows": rows,
+        result = {"receipt": receipt or str(uuid4()), "at": timestamp(), "rows": rows,
                   "batch": "invoice" if message else "edit" if edit else request.batch}
         return self.store.record(owner(session), key, request.request, digest(request.model_dump()), result)
 

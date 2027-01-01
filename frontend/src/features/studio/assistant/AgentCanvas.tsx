@@ -1,3 +1,4 @@
+import { TraceLink } from '../TraceLink'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ArrowDownAZ,Braces,CheckCircle2,Database,FileSpreadsheet,
   Filter,History,LoaderCircle,PanelTop,Play,RotateCw,Save,Settings2,Trash2} from 'lucide-react'
@@ -119,6 +120,7 @@ function RunPanel({item,update,historical}:{item:Agent;update:(item:Agent)=>void
         <time dateTime={result.at}>{dateLabel(result.at,language)}</time>
       </div>
       <Results source={item.spec.program.source} rows={result.rows} fields={Object.keys(item.spec.columns)} ledger={!!item.recipe}/>
+      <TraceLink run={result.receipt}/>
       <p className="ag-note">{t('Biên nhận','Receipt')} · {result.receipt.slice(0,8)}</p>
     </div>:<div className="pa-run-empty">
       <FileSpreadsheet/>

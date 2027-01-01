@@ -55,7 +55,7 @@ export type Workflow = Revision & {
   spec:Spec
   report?:{passed:boolean;checks:Record<string,boolean>; rows:Row[]; changed:Row[];inputs:Record<Batch,Sheet>}
   events:{role:string;artifact:string}[]
-  result?:{code:Batch;rows:Row[];receipt:string|null;repeat:boolean;edit?:Edit}
+  result?:{traceRun?:string;code:Batch;rows:Row[];receipt:string|null;repeat:boolean;edit?:Edit}
 }
 export type Context = {model:string; catalog:Catalog; draft:Draft|null; job:Workflow|null}
 export type ImageFrame = {ms:number;jpeg:string}

@@ -4,7 +4,7 @@ import os
 import re
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from factory.application import telemetry
+from factory.entrypoints.runtime import router as runtime_router
 from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
 from factory.application.ports.teaching import Audio, Demo, Revision as Expected, Speech
@@ -51,15 +52,18 @@ PREVIEW_HOSTS = ({"127.0.0.1:8104", "localhost:8104", "127.0.0.1:8080"}
 @asynccontextmanager
 async def lifespan(app):
     app.state.tracing = recorder_tracing()
+    executions.tracing = app.state.tracing
     try:
         yield
     finally:
+        executions.tracing = None
         if app.state.tracing:
             app.state.tracing.shutdown()
             app.state.tracing = None
 
 
 app = FastAPI(openapi_url=None, lifespan=lifespan)
+app.include_router(runtime_router)
 workshops, assistant = recorder_services()
 learning = teaching_service()
 workspace = interactive_workspace(learning)
@@ -105,6 +109,7 @@ async def protect(request: Request, call_next):
                  "/api/pa/learn/project/preview": 500_000, "/api/pa/learn/recommendation": 500_000,
                  "/api/pa/learn/execution/begin": 100_000, "/api/pa/learn/execution/step": 56_000,
                  "/api/pa/learn/project": 120_000, "/api/pa/learn/project/run": 120_000,
+                 "/api/pa/learn/runtime/report": 300_000,
                  "/api/pa/learn/interpret": 5_200_000, "/api/pa/learn/listen": 2_450_000}
         if int(request.headers.get("content-length", "0")) > limit.get(request.url.path, 16384):
             return JSONResponse({"detail": "INPUT_TOO_LARGE"}, status_code=413)
@@ -157,9 +162,26 @@ def advance(session: Session, body: Decide):
     return workshops.change(session, **body.model_dump())
 
 
+def recorded_run(session, key, version, data, call, *, saved=False):
+    sink = getattr(app.state, "tracing", None)
+    if not sink:
+        return call(None)
+    run = uuid4()
+    meta = {"run_id": run.hex, "agent_id": str(key), "agent_version": version, "trigger": "Manual",
+            "engine": "factory.saved" if saved else "factory.recorder"}
+    with telemetry.root(sink, "recorder.run", str(session), runtime=meta, payload=data) as log:
+        view = call(str(run))
+        result = view if saved else view["result"]
+        log.update(output_count=len(result["rows"]), payload={"rows": result["rows"]})
+        if not saved and telemetry.trace_id() and getattr(sink, "links", None):
+            return {**view, "result": {**result, "traceRun": run.hex}}
+        return view
+
+
 @app.post("/api/pa/run")
 def run(session: Session, body: Run):
-    return workshops.change(session, **body.model_dump())
+    return recorded_run(session, body.job_id, body.version, {"code": body.code, "billed": body.billed},
+                        lambda _: workshops.change(session, **body.model_dump()))
 
 
 class QueryProject(Strict):
@@ -281,7 +303,8 @@ if not PUBLIC:
 
     @app.post("/api/pa/learn/agents/{key}/run")
     def run_agent(session: Session, key: UUID, body: Execution):
-        return agents.run(session, str(key), body)
+        return recorded_run(session, key, body.digest, {"batch": body.batch},
+                            lambda receipt: agents.run(session, str(key), body, receipt=receipt), saved=True)
 
     @app.post("/api/pa/learn/agents/{key}/remove")
     def remove_agent(session: Session, key: UUID, body: Remove):
@@ -336,6 +359,8 @@ def traced(operation, handler, session, body, response):
                       reference_count=len(body.references))
     if isinstance(body, TableRun):
         inputs.update(changed=body.batch == "changed")
+        if body.runtime:
+            inputs["runtime"] = {**body.runtime.model_dump(), "engine": "factory.table"}
     # Workspace demos are ephemeral and uploaded documents must stay off the tracing path.
     allow_io = not isinstance(body, PipChat) or not (body.references or body.view.workspaceDemo)
     if isinstance(body, PipChat):
@@ -358,6 +383,8 @@ def traced(operation, handler, session, body, response):
                 record["payload"] = {"graph": factory.get("graph"), "reply": result.get("reply")}
             elif isinstance(body, PreviewBrief):
                 record["payload"] = {"design": (result.get("review") or {}).get("approval", {}).get("design")}
+            elif isinstance(body, TableRun):
+                record["payload"] = {k: result[k] for k in ("columns", "rows", "exceptions")}
             elif isinstance(body, CanvasQuestion):
                 record["payload"] = {"reply": result.get("reply"), "edits": result.get("edits")}
         return result
@@ -463,7 +490,8 @@ def review(session: Session, body: Review):
 
 @app.post("/api/pa/learn/run")
 def execute_batch(session: Session, body: Batch):
-    return learning.change(session, body.job, batch=body.batch, edit=body.edit)
+    return recorded_run(session, body.job.id, body.job.version, {"batch": body.batch},
+                        lambda _: learning.change(session, body.job, batch=body.batch, edit=body.edit))
 
 
 @app.post("/api/pa/learn/listen")

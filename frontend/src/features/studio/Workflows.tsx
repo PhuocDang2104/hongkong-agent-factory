@@ -642,6 +642,7 @@ function Editor({
         openQuery: hiddenPanel ? undefined : () => { wiring.clear(); select(''); toggle(false); openQuery() },
       }}
       controls={{
+        traceRun: record?.history[0]?.traceRun,
         heading: !panel && !hiddenPanel ? heading : undefined,
         schedule: <AgentSchedule desk={desk} record={record} ops={ops} onSaved={revision} disabled={publishing || running} />,
         zoom,

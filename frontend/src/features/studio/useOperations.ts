@@ -1,3 +1,4 @@
+import { committedTraces } from './runtimeTrace'
 import { tableExecution } from './assistant/tableProject'
 import { collectRecordings } from './operations'
 import { collectBoard } from './tenderBoard'
@@ -146,7 +147,13 @@ export function useOperations(sessions: Session[], bank?: Bank) {
 
   async function commit(update: Update) {
     try {
-      const result = await transaction(update)
+      let publish: (()=>void)|undefined
+      const result = await transaction(current=>{
+        const next=update(current)
+        publish=committedTraces(current,next)
+        return next
+      })
+      publish?.()
       set(result)
       report('')
       channel.current?.postMessage('refresh')

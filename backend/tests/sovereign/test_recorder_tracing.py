@@ -346,3 +346,58 @@ def test_execution_logs_real_operator_input_and_output_once(captured, monkeypatc
     assert io_fields(filtered, "input")["input"]["table"] == io_fields(compute, "output")["result"]
     assert io_fields(filtered, "output")["result"]["rows"] == [{"billed": 8, "amount": 11, "delta": -3}]
     assert io_fields(output, "output")["result"] == r["result"]
+
+
+def test_runtime_links_resume_after_review_without_replaying(captured, tmp_path):
+    from types import SimpleNamespace
+    from factory.adapters.runtime_links import RuntimeLinks
+    from factory.entrypoints.runtime import Links, RuntimeEvent, links, report
+
+    request, session = SimpleNamespace(app=app), uuid4()
+    sink = app.state.tracing
+    sink.capture_io = True
+    url = "https://example.test/project/qa/traces"
+    sink.links = RuntimeLinks(url, "test-8104", tmp_path)
+    run = uuid4().hex
+    gate = dict(node="review", skill="hitl", parents=["source"], inputs=["QA 42", "password=do-not-log"],
+                input_count=2, outputs=[], output_count=0, label="Review", parameter="", duration_us=5,
+                truncated=False, outcome="waiting")
+    event = RuntimeEvent(runtime=dict(run_id=run, agent_id="qa", agent_version=2, agent_name="Synthetic",
+                                      trigger="Canvas"), status="REVIEW", private=False, steps=[gate])
+    first = report(session, request, event)["trace"]
+    sink.links = RuntimeLinks(url, "test-8104", tmp_path)
+    assert links(session, request, Links(runs=[run, uuid4().hex]))["links"] == {run: first}
+    assert sink.links.parent(run, "factory.table:qa") is None
+    event.status, event.decision = "COMPLETED", "approved"
+    event.steps[0].outcome = "approved"
+    event.steps[0].outputs = ["QA 42"]
+    event.steps[0].output_count = 1
+    assert report(uuid4(), request, event)["trace"] == first
+    paused, original, approved, resumed = captured()
+    assert first == format(original.context.trace_id, "032x")
+    assert resumed.parent.span_id == original.context.span_id
+    assert approved.parent.span_id == resumed.context.span_id
+    assert io_fields(paused, "input")["input"]["rows"][0] == "QA 42"
+    assert io_fields(approved, "output")["result"]["rows"] == ["QA 42"]
+    assert "do-not-log" not in str([dict(s.attributes) for s in captured()])
+    event.runtime.run_id = uuid4().hex
+    event.private, event.decision = True, ""
+    assert report(session, request, event)["trace"] != first
+    for span in captured()[-2:]:
+        assert "QA 42" not in str(span.attributes)
+
+
+def test_runtime_links_are_optional_and_never_client_urls(tmp_path):
+    from factory.adapters.runtime_links import RuntimeLinks
+    from factory.application.ports.studio import Receipt
+    from factory.entrypoints.runtime import Links
+    from pydantic import ValidationError
+
+    receipt = dict(at=1, version=1, trigger="Manual", action="report", summary="QA", lines=[], next="")
+    assert Receipt(**receipt).traceRun is None
+    with pytest.raises(ValidationError):
+        Receipt(**receipt, traceRun="https://unsafe.test")
+    with pytest.raises(ValidationError):
+        Links(runs=[uuid4().hex] * 33)
+    with pytest.raises(ValueError):
+        RuntimeLinks("http://unsafe.test/project/test/traces", "test-8104", tmp_path)

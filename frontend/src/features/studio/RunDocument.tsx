@@ -7,6 +7,7 @@ import type { Desk, Receipt } from './operations'
 import { readable, summaryDocument, type BriefFile } from './summaryDocument'
 import { useLanguage } from './language'
 import './run-document.css'
+import { TraceLink } from './TraceLink'
 import { TableResult } from './assistant/TableResult'
 
 function Reader({file,close}:{file:BriefFile;close:()=>void}){
@@ -24,6 +25,7 @@ function Reader({file,close}:{file:BriefFile;close:()=>void}){
   return createPortal(<dialog ref={dialog} className="run-reader" aria-label={file.title}
     onCancel={close} onKeyDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
     <header><FileText/><strong>{file.title}</strong>
+      <TraceLink run={file.entry.traceRun}/>
       <a href={href} download={filename} aria-label={t('Tải HTML','Download HTML')}><Download/><span>{t('Tải HTML','Download HTML')}</span></a>
       <button onClick={close} aria-label={t('Đóng tài liệu','Close document')}><X/></button>
     </header>
@@ -35,9 +37,9 @@ export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;c
   const {vi,t}=useLanguage()
   const rev=desk.session.versions[entry.version-1]
   const title=stepName??rev?.spec.title??desk.title
-  if(entry.sheet)return <CanvasWindow title={title} close={close}><TableResult sheet={entry.sheet} source={rev?.factory?.table?.design.source??''}/></CanvasWindow>
+  if(entry.sheet)return <CanvasWindow title={title} close={close} actions={<TraceLink run={entry.traceRun}/>}><TableResult sheet={entry.sheet} source={rev?.factory?.table?.design.source??''}/></CanvasWindow>
   const rows=entry.lines.map(readRank)
-  if(rows.length && rows.every(r=>r!==undefined))return <RankSheet title={title} rows={rows} at={entry.at} close={close} provenance={entry.summary}/>
+  if(rows.length && rows.every(r=>r!==undefined))return <RankSheet title={title} traceRun={entry.traceRun} rows={rows} at={entry.at} close={close} provenance={entry.summary}/>
   if(!readable(entry))return <CanvasWindow close={close} title={title}><div className="flow-items">{t('Không có kết quả phù hợp.','No matches.')}</div></CanvasWindow>
   return <Reader file={{title,plan:stepName?undefined:rev?.policy,entry,vi}} close={close}/>
 }

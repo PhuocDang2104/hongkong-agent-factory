@@ -1,3 +1,4 @@
+import { TraceLink } from '../../TraceLink'
 import { ArrowRight, Check, CheckCircle2, ChevronRight, Database, FileCheck2, GitBranch, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { describe, nameOf, stamp, type Batch, type Catalog, type Draft, type Edit, type Spec, type Workflow } from './contracts'
@@ -142,6 +143,7 @@ export function Review({job,catalog,busy,advance,run,edit,selection,selectResult
       </fieldset>}
       {custom&&!result?<p role="status">{valid?t('Chạy để kiểm tra giá trị vừa sửa. Bảng nguồn sẽ giữ nguyên.',
         'Run to test this change. The source stays unchanged.'):t('Nhập số nguyên không âm, tối đa 12 chữ số.','Use a nonnegative integer up to 12 digits.')}</p>:<>
+        <TraceLink run={result?.traceRun}/>
         <p role="status">{result?.receipt?<span className="lr-pass"><CheckCircle2/>{result.repeat?t('Đã có kết quả','Existing result'):t('Đã ghi bảng mẫu','Saved to sandbox')} · {result.receipt.slice(0,8)}</span>:
           result?t('Đã chạy thử, chưa lưu.','Preview completed. Nothing saved.'):t('Kết quả kiểm thử','Test result')} · {(result?.rows??rows).length} {t('dòng','rows')}</p>
         <Grid data={{fields:job.spec.columns,rows:result?.rows??rows}}/>

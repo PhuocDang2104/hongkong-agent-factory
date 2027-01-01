@@ -1,3 +1,4 @@
+import { identity } from '../runtimeTrace'
 import type { Desk, Receipt } from '../operations'
 import { checkGraph, type Execution, type Graph } from '../pipeline'
 import { request } from '../recorder/flow'
@@ -23,8 +24,9 @@ export async function tableExecution(desk:Desk, graph:Graph, trigger:string) {
   const f=rev?.factory
   if(!f?.table)return
   ensureTableGraph(graph,f.graph)
+  const runtime=identity(desk,trigger)
   const {columns,rows,exceptions,values,digest}=await request<Run>('learn/project/run',{
-    brief:rev.request,language:f.language,approval:f.table,digest:f.digest,
+    runtime,brief:rev.request,language:f.language,approval:f.table,digest:f.digest,
   })
   if(digest!==f.digest)throw Error('Factory revision changed.')
   const vi=document.documentElement.lang==='vi'
@@ -37,7 +39,7 @@ export async function tableExecution(desk:Desk, graph:Graph, trigger:string) {
   result.lines=result.values.output
   const receipt:Receipt={
     lines:result.lines, status:'COMPLETED', at:Date.now(),version:desk.version, trigger, action:'report',next:'',
-    sheet:{columns,rows,exceptions},
+    traceRun:runtime.run_id,sheet:{columns,rows,exceptions},
     summary:vi?rows.length+' kết quả · '+exceptions.length+' dòng thiếu dữ liệu'
       :rows.length+' results · '+exceptions.length+' incomplete rows',
   }

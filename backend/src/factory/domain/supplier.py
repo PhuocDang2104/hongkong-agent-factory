@@ -177,7 +177,8 @@ def reconcile(config, notes, evidence=None):
     for key in execution_order(config):
         if matched:
             rows = process_rows(rows, key, config)
-        if evidence is not None and key in config.checks:
+        # Reuse the actual joined rows and each ordered transformation for the run inspector.
+        if evidence is not None and (key in config.checks or key == "join" or matched):
             evidence[key] = rows
         if key == "join":
             matched = True

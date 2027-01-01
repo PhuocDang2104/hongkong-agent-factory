@@ -1,3 +1,4 @@
+import { TraceLink } from '../TraceLink'
 import { deleteTrackerNode, hasReview, restoreTrackerNode } from './flow'
 import { freePosition, isReview, moveReview, newReview, reviewId, reviewLayout } from './reviewLayout'
 import { defaults } from './types'
@@ -512,6 +513,7 @@ export function SupplierCanvas({
       </>}
     </aside>}
     <div className="supplier-zoom" role="group" aria-label={t('Điều khiển sơ đồ', 'Workflow controls')}>
+      <TraceLink run={state.runId}/>
       <button aria-label={t('Thu nhỏ', 'Zoom out')} onClick={() => void api?.zoomOut()}><Minus/></button>
       <button aria-label={t('Phóng to', 'Zoom in')} onClick={() => void api?.zoomIn()}><Plus/></button>
       <button aria-label={fitLabel} title={fitLabel} onClick={fit}><Maximize/></button>

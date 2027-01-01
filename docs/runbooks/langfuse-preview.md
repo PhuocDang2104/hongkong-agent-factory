@@ -39,6 +39,20 @@ Lượt chat có tệp tham chiếu và chat Workspace demo vẫn chỉ ghi thô
 
 Các yêu cầu gợi ý và chat trên Canvas có tên `pip.recommendation` và `query.chat`. Mỗi phiên tương ứng với một phiên Recorder trên trình duyệt, có thể bao gồm nhiều cuộc hội thoại. Mã phiên được băm với khóa ngẫu nhiên trong bộ nhớ, đổi sau khi khởi động lại Recorder. Không dùng mã đó để xác thực. Phạm vi này chưa theo dõi toàn bộ ứng dụng, giọng nói hay diễn biến DOM.
 
+## Theo dõi lượt chạy từ Studio
+
+Trong cấu hình riêng của Recorder, thêm `trace_url` dạng `https://<host>/project/<project-id>/traces` của giao diện Langfuse, không có dấu gạch chéo cuối. Giữ nguyên `base_url` của proxy nhận OTLP. Tạo lại Recorder với đúng tệp của môi trường. Bật `capture_io` khi kiểm thử dữ liệu tổng hợp. Trình duyệt chỉ nhận địa chỉ giao diện, cờ ghi nội dung và mã trace tương ứng với lượt chạy. Quyền đọc trace do Langfuse kiểm tra khi mở tab.
+
+Chạy lại một agent cũ hoặc chạy agent vừa tạo. Trên Canvas, **Xem trace** mở lần chạy gần nhất. Trong **Hoạt động → Lịch sử chạy**, mở từng kết quả để xem đúng lần đó. Sau khi tải lại trang, đối chiếu mã trace, `agent_id`, `agent_version`, `run_id`, `trigger` và `engine`. Khi tạm dừng chờ duyệt, các bước tiếp theo dùng lại trace ban đầu. Mỗi lần chạy lại có mã mới. Nút chỉ hiện khi tra được liên kết. SDK gửi nền nên có thể cần chờ vài giây để xem dữ liệu.
+
+- `factory.run` và `recorder.run` ghi kết quả thực thi trên máy chủ. Xem từng toán tử trong `table.*` hoặc `node.*`.
+- `workflow.run` nhận báo cáo từ Studio sau khi lưu thành công. `client.canvas` kèm số thứ tự, node cha, trạng thái, thời gian xử lý cục bộ theo micro giây và các dòng dữ liệu. `client.supplier` lấy các bước từ ảnh chụp kết quả đã xác nhận của API. Lượt định kỳ của Supplier được chuyển khi Studio đồng bộ kết quả. Không suy ra thời gian xử lý trên máy chủ từ thời gian gửi báo cáo.
+- `execution.run` nối các lần quan sát, tra cứu, tính toán, duyệt và xác minh qua mã lượt chạy. Trạng thái thao tác trong tab dựa trên xác nhận của tiện ích. Trace không chứa video hay bản ghi toàn bộ DOM.
+
+Studio giới hạn mỗi phía của một bước ở 100 dòng, 4.096 ký tự mỗi dòng và giảm tiếp khi báo cáo lớn. Kiểm tra `truncated`, `input_count`, `output_count`. Với bảng lấy từ tệp người dùng, chỉ gửi số lượng và trạng thái. Call Review dùng văn bản mẫu trong `shared.training_call`. File âm thanh không đi qua luồng này.
+
+Recorder giữ ánh xạ mã lượt chạy, agent, trace và span trong `/var/lib/pa-agents/runtime-<environment>.sqlite3` trên volume của từng môi trường. Khi vượt 50.000 bản ghi, xóa 1.000 ánh xạ cũ nhất. Lịch sử chỉ giữ mã tra cứu. Liên kết cũ có thể mất nếu xóa volume hoặc dữ liệu Langfuse hết hạn. Không tạo lại trace cho lịch sử trước khi bật tính năng. Nếu tắt theo dõi hoặc bộ nhận gặp lỗi, kiểm tra biên nhận của agent trước khi quyết định chạy lại.
+
 ## Cấu hình riêng của 8104
 
 - Dùng image Recorder có extra `tracing` và giữ `PA_LOOPBACK_PREVIEW=1`. Chỉ bật khi có `ATOMS_LANGFUSE_CONFIG_FILE` trỏ đến một tệp JSON gắn chỉ đọc lúc chạy. Các trường bắt buộc gồm `base_url`, `public_key`, `secret_key` và `release`. Lấy cặp khóa từ project tự lưu trữ, dùng mã bản dựng cho release. Giữ tệp riêng ngoài Git, ngoài ngữ cảnh build, chỉ cấp quyền đọc cho UID chạy Recorder.

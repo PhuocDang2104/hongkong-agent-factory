@@ -7,6 +7,8 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
 
+from factory.application.telemetry import observe, recording_io
+
 from .execution import merge_results, run_step
 
 
@@ -24,7 +26,17 @@ def compiled_graph(release, *, runner=run_step):
 
     def step(key):
         def process(state):
-            value = runner(release, key, state.get("values", {}), state["source"])
+            values = state.get("values", {})
+            if runner is run_step and (recording_io("recorder.run") or recording_io("factory.run")):
+                graph = release["workflow"]
+                node = next(n for n in graph["nodes"] if n["id"] == key)
+                inputs = {e["source"]: values[e["source"]] for e in graph["edges"] if e["target"] == key}
+                with observe("node." + node["skill"], "tool",
+                             payload={"node": key, "config": node["config"], "values": inputs or state["source"]}) as log:
+                    value = runner(release, key, values, state["source"])
+                    log["payload"] = value
+            else:
+                value = runner(release, key, values, state["source"])
             return {"values": {key: value}}
         return process
 

@@ -124,6 +124,44 @@ def launch(c, agent, device=DEVICE, **extra):
     return result
 
 
+def test_mixed_runtime_trace_includes_approved_steps_and_extension_acknowledgment(lab, monkeypatch, tmp_path):
+    langfuse = pytest.importorskip("langfuse")
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    from factory.adapters.langfuse_tracing import LangfuseSink
+    from factory.adapters.runtime_links import RuntimeLinks
+
+    c = client()
+    agent = approved(c, lab)
+    lab.actions = [choice("read", indices=[1], quantity="170"),
+                   choice("edit", edits=[dict(field=0, evidence=2, key="K-16", value="50")])]
+    exporter = InMemorySpanExporter()
+    sdk = langfuse.Langfuse(public_key="pk-lf-" + uuid4().hex, secret_key="sk-lf-offline",
+                           base_url="http://127.0.0.1:1", span_exporter=exporter, tracer_provider=TracerProvider())
+    links = RuntimeLinks("https://example.test/project/qa/traces", "test-8104", tmp_path)
+    sink = LangfuseSink(sdk, capture_io=True, links=links)
+    monkeypatch.setattr(executions, "tracing", sink)
+    monkeypatch.setattr(app.state, "tracing", sink, raising=False)
+    try:
+        initial = launch(c, agent)
+        source = step(c, initial, "observe", view=page("source", text=["Order K-16 total 170"]))
+        preview = step(c, source, "observe", view=page("target", fields=[TARGET]))
+        assert preview["edits"][0]["value"] == "50"
+        consent = step(c, preview, "approve")
+        receipt = step(c, consent, "complete", done=1)["receipt"]
+        assert receipt["status"] == "verified"
+        key = receipt["run"].replace("-", "")
+        trace = post(c, "runtime/links", {"runs": [key]})["links"][key]
+        sdk.flush()
+        spans = exporter.get_finished_spans()
+        assert {format(s.context.trace_id, "032x") for s in spans} == {trace}
+        assert {s.name for s in spans} >= set(agent["nodes"])
+        assert all("langfuse.observation.input" in s.attributes and
+                   "langfuse.observation.output" in s.attributes for s in spans)
+    finally:
+        sink.shutdown()
+
+
 def test_mixed_factory_workflow_rereads_and_checks_every_transition(lab):
     c = client()
     agent = approved(c, lab)

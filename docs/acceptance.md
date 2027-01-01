@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Langfuse cho lượt chạy agent · 8104 · 01/01/2027
+
+Nhánh `codex/agent-runtime-traces` tách từ `main` tại `741ca35`. Bản thử SSH `77aac6845789bf5f` dùng cấu hình web public trên phuoc-web-vm và ghi vào môi trường `test-8104`. Cả sáu dịch vụ đều khỏe. Đối chiếu các mốc phát hành cùng ID container trước và sau khi triển khai cho thấy production, hai proxy Langfuse và PostgreSQL của stack test giữ nguyên. Xem [cách cấu hình và đọc trace](runbooks/langfuse-preview.md#theo-dõi-lượt-chạy-từ-studio).
+
+- Tạo Invoice Variance bằng Pip trước khi thay bản, lưu trạng thái trình duyệt khách rồi mở lại trên bản mới. Hai lần chạy cho hai trace riêng. Canvas, bảng kết quả và hai mục Run history trỏ đúng lượt sau khi tải lại. Mục lịch sử từ trước khi có liên kết vẫn đọc được và không hiện nút sai. Tạo Invoice Reconcile trong phiên mới qua Pip, preview và Factory. Dự án đạt TESTED. Cả ba lần chạy sau cập nhật đều có sáu bước với input và output trên Langfuse. Kiểm tra đầu ra của bước trước với đầu vào của bước sau. PO-008 và HD-008 có chênh lệch +80.000 VND, một dòng kết quả, không có dòng thiếu tiền. Lượt chạy riêng từ Skill Recorder cũng ra +80.000 VND và ghi 36 lượt thực thi node trong sáu lần đánh giá.
+- Chromium đăng nhập vào sandbox mới. Đối chiếu input và output sau lọc của 54 lượt thực thi node với API observations của Langfuse. Supplier Pulse có 10 bước và 6 kết quả. Call Review có 9 bước và 8 cuộc gọi mẫu. Hai lượt Supplier Pulse có điểm chờ duyệt lần lượt ghi 12 và 11 bước. Duyệt sau tải lại tiếp tục cùng trace, từ chối giữ đúng trace và dừng trước đầu ra. Supplier Status Tracker ghi 12 bước từ xem trước đến 6 thư nháp, không gửi thư. Kiểm tra lại liên kết trên Canvas và trong lịch sử. Không ghi nhận lỗi JavaScript trong các lượt nghiệm thu.
+- Tra cứu lại thành công cả 10 liên kết của hai lần triển khai sau khi thay container. Bỏ qua mã chưa biết và trả 422 cho URL nhập vào thay mã. Bộ kiểm thử gồm 481 bài frontend, 360 bài Recorder, 74 bài Supplier và chia sẻ tài khoản, 7 bài Factory trên PostgreSQL staging. Tất cả đạt. Kiểm tra TypeScript, ESLint, Ruff và cấu hình Nginx đạt.
+- Dùng dữ liệu tổng hợp. Browser Use được kiểm tra bằng quan sát tab mô phỏng qua API, máy trạng thái thực và SDK xuất span trong bộ nhớ. Chưa chạy tiện ích trên trang bên thứ ba. Bằng chứng trên VM nằm trong `evidence/phase2.5nJ1g0SI/{pre,old2,new2,signed2}` và thư mục nghiệm thu Recorder theo mã bản thử.
+
 ## Hong Kong · Tách phụ thuộc và bảo vệ lượt đọc khi thay bản · 01/01/2027
 
 Khi phát hành `df415c3`, khởi tạo Studio trong API công khai kéo theo thư viện lưu trữ chỉ có ở Recorder. Hệ thống đã tự quay về bản trước. Trong cửa sổ đo mỗi giây, 313 lượt mở trang đăng nhập đều trả 200, có lượt chờ gần 38 giây. API văn phòng trả 286 mã 200, 17 mã 502 và 10 mã 504. Trong lúc backend cũ dừng, Nginx cũ còn tiếp nhận yêu cầu.

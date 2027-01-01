@@ -3,11 +3,13 @@
 Only a trusted extension handles DOM references. Each command consumes the previous
 sequence number. A retry can request a fresh observation, never repeat an applied edit.
 """
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic, time
 from uuid import uuid4
 
+from factory.application import telemetry
 from factory.domain.automation import (
     MAX_ACTIONS, MAX_SECONDS, Begin, Binding, Decision, ReviewedTask, RunEvent, current_goal, match_row, projection,
 )
@@ -51,6 +53,7 @@ class Run:
 
 class Executions:
     def __init__(self, factory: AutomationFactory):
+        self.tracing = None
         self.factory = factory
         self.store = factory.store
         self.lock = Lock()
@@ -95,20 +98,58 @@ class Executions:
                 self.active[scope, run.id] = run
                 run.busy = True
             try:
-                if binding.plan.read_tab:
-                    command = run.command("switch")
-                else:
-                    command = self._data(session, run, catalog, rows, "")
-                return command | {"definition": card(binding), "expires_in": MAX_SECONDS, "goal": run.goal,
-                                  "language": data["language"],
-                                  "record": binding.recording.fingerprint if binding.recording else ""}
-            except (ValueError, KeyError, TypeError) as error:
-                return self._finish(run, self._reason(error))
-            except (Conflict, Unavailable):
-                return self._finish(run, "stale")
+                with self._trace(session, run) as record:
+                    try:
+                        if binding.plan.read_tab:
+                            command = run.command("switch")
+                        else:
+                            with telemetry.observe("request", "tool", payload={"goal": run.goal}) as source:
+                                source["payload"] = {"lookup": run.lookup, "feed": binding.plan.feed}
+                            command = self._data(session, run, catalog, rows, "")
+                    except (ValueError, KeyError, TypeError) as error:
+                        command = self._finish(run, self._reason(error))
+                    except (Conflict, Unavailable):
+                        command = self._finish(run, "stale")
+                    self._trace_result(record, command)
+                    return command | {"definition": card(binding), "expires_in": MAX_SECONDS, "goal": run.goal,
+                                      "language": data["language"],
+                                      "record": binding.recording.fingerprint if binding.recording else ""}
             finally:
                 with self.lock:
                     run.busy = False
+
+    def _trace(self, session, run, event=None):
+        if not self.tracing:
+            return nullcontext({})
+        meta = {"agent_id": run.agent, "agent_version": run.version, "agent_name": run.binding.plan.title,
+                "run_id": run.id.replace("-", ""), "trigger": "Manual", "engine": "factory.execution"}
+        # Do not serialize the device, tab grant, recorder session or execution nonce.
+        data = {"goal": run.goal, "lookup": run.lookup, "steps": run.binding.nodes}
+        operation = "execution.run"
+        if event:
+            operation = "execution." + event.action
+            data = {"stage": run.stage, "action": event.action, "done": event.done, "reason": event.reason}
+            if event.view:
+                data["view"] = event.view.model_dump()
+                operation = "browser.observe" if run.stage == "source" else "browser.inspect"
+            elif event.action in ("approve", "cancel") and run.stage == "review":
+                operation = "hitl"
+            elif event.action in ("complete", "fail") and run.stage == "applying":
+                operation = "browser.verify"
+                data["expected"] = run.total
+        return telemetry.root(self.tracing, operation, str(session),
+                              runtime=meta, resume=event is not None, sequence=run.seq, payload=data)
+
+    @staticmethod
+    def _trace_result(record, command):
+        status = command.get("receipt", {}).get("status")
+        if status:
+            record["outcome"] = ("ok" if status in ("reported", "verified", "unchanged")
+                                 else "rejected" if status == "cancelled" else "error")
+        elif command["action"] in ("review", "bind"):
+            record["outcome"] = "waiting"
+        record["payload"] = {k: v for k, v in command.items() if k in
+                             ("action", "stage", "seq", "facts", "edits", "report", "receipt", "params", "label")}
 
     @staticmethod
     def _reason(error):
@@ -121,10 +162,21 @@ class Executions:
         data = {}
         if p.feed:
             evidence = " ".join(run.facts) if p.read_tab else run.goal
-            pos = match_row(p, rows, evidence, run.lookup)
+            # The binding has already read the source. Project its actual snapshot, never refetch for telemetry.
+            with telemetry.observe(run.binding.nodes[1], "tool", payload={"source": p.feed}) as source:
+                source.update(payload={"rows": rows}, output_count=len(rows))
+            criteria = {"feed": p.feed, "column": p.match, "position": p.position, "evidence": evidence,
+                        "lookup": run.lookup}
+            with telemetry.observe("lookup" if p.match else "take", "tool", payload=criteria,
+                                   input_count=len(rows)) as log:
+                pos = match_row(p, rows, evidence, run.lookup)
+                log["payload"] = rows[pos]
             if run.lookup and p.destination == "form":
                 run.goal = current_goal(p, rows, run.goal, run.lookup)
-            row = self.factory.transform(session, catalog, run.binding, rows[pos])
+            transform = telemetry.observe("sheet.derive", "tool", payload=rows[pos]) if run.binding.approved else None
+            with transform or nullcontext({}) as log:
+                row = self.factory.transform(session, catalog, run.binding, rows[pos])
+                log["payload"] = row
             run.snapshot = digest(rows)
             run.trail.append("lookup")
             if run.binding.recording:
@@ -132,7 +184,10 @@ class Executions:
                 ensure(len(data) == len(run.binding.recording.columns) and all(
                     v and safe(v, 160) and v[0] not in "=+@-" for v in data.values()), "INVALID_PARAMETERS")
             else:
-                data = projection(p, row, evidence, quantity)
+                with telemetry.observe("sheet.compute" if p.operator else "sheet.select", "tool",
+                                       payload={"row": row, "quantity": quantity, "operator": p.operator}) as log:
+                    data = projection(p, row, evidence, quantity)
+                    log["payload"] = data
                 run.projected = {key: str(value) for key, value in data.items()}
                 if p.operator:
                     run.calculated = str(data[p.result])
@@ -146,12 +201,17 @@ class Executions:
                 ensure(safe(evidence, 400), "UNSAFE_RESULT")
                 run.facts.append(evidence)
         if p.destination == "report":
-            return self._finish(run, "reported", report=data or {"excerpts": list(run.facts)})
+            with telemetry.observe("report", "tool", payload={"values": data, "facts": run.facts[:]}) as log:
+                result = self._finish(run, "reported", report=data or {"excerpts": list(run.facts)})
+                log["payload"] = result["report"]
+                return result
         run.stage = "target"
         if run.binding.recording:
             run.total = len(run.binding.recording.actions)
             run.stage = "review"
-            return run.command("bind", params=data)
+            with telemetry.observe("browser.bind", "tool", payload={"columns": run.binding.recording.columns}) as log:
+                log["payload"] = data
+                return run.command("bind", params=data)
         return run.command("switch")
 
     def _mapped_decision(self, run, view, mapping):
@@ -248,6 +308,22 @@ class Executions:
                 raise Conflict
             run.busy = True
         try:
+            with self._trace(session, run, event) as record:
+                # Browser edits happen in the extension. Only report its acknowledged count, never guess DOM values.
+                if event.action in ("complete", "fail") and run.stage == "applying":
+                    name = "browser.recorded" if run.binding.recording else "browser.edit"
+                    with telemetry.observe(name, "tool", payload={"expected": run.total}) as client:
+                        client.update(payload={"reported": event.done, "reason": event.reason},
+                                      outcome="ok" if event.action == "complete" and event.done == run.total else "error")
+                command = self._step(session, event, run)
+                self._trace_result(record, command)
+                return command
+        finally:
+            with self.lock:
+                run.busy = False
+
+    def _step(self, session, event, run):
+        try:
             if monotonic() >= run.until:
                 return self._finish(run, "expired")
             if event.action == "cancel":
@@ -279,6 +355,3 @@ class Executions:
             return self._finish(run, self._reason(error))
         except Unavailable:
             return self._finish(run, "interrupted")
-        finally:
-            with self.lock:
-                run.busy = False

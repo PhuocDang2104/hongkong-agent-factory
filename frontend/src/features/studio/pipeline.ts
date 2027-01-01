@@ -1,3 +1,4 @@
+import type { NodeLog } from './runtimeTrace'
 import { policyDigest, type PolicyPlan } from './policyBrief'
 import { distinctLines, runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Bank } from './bank'
@@ -240,7 +241,7 @@ export function policyWorkflow(plan:PolicyPlan):Graph {
   return {nodes,edges:nodes.slice(1).map((n,i)=>wire(nodes[i].id,n.id))}
 }
 
-export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = [], recordings: string[] = []): Execution {
+export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = [], recordings: string[] = [], log?:NodeLog): Execution {
   const order = checkGraph(graph)
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
@@ -251,10 +252,17 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       .map((e) => graph.nodes.find((n) => n.id === e.source)!)
     const model = parents.find((n) => n.data.skill === 'model')
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
+    if(log){
+      const source=skill==='apify'?apify:skill==='operation'&&text==='@library'?recordings:
+        ['operation','context','textInput','imageInput','tableReport'].includes(skill)?context:
+        skill==='stt'&&text==='@recordings'?rows:isSource(skill)?[text]:rows
+      log.begin(id,skill,source,parents.map(p=>p.id),title(node),text)
+    }
     if (skill === 'hitl' && !approved.includes(id)) {
       // A review has input, but no outgoing value until explicitly approved.
       if (rows.length > 500) throw Error('Too many items. Add a limit before review.')
       values[id] = rows
+      log?.end([],'waiting')
       return {order: order.slice(0, order.indexOf(id) + 1), values, waiting:id, lines:[]}
     }
     let result = rows
@@ -334,6 +342,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     if (node.data.recipe?.base && skill !== 'model') result = runRecipe(node.data.recipe, result)
     if (result.length > 500) throw Error('Too many items. Add a limit before merging.')
     values[id] = result
+    log?.end(result)
   }
   return { order, values, lines: values[order[order.length - 1]] }
 }

@@ -4,17 +4,19 @@ from hashlib import blake2s
 from secrets import token_bytes
 
 from .trace_content import sanitized
+from .runtime_links import RuntimeLinks
 
 # Only fields with a known provenance may reach the SDK. Never serialize arbitrary state.
 COUNTS = {"attempt", "issue_count", "blocker_count", "reference_count", "history_count",
-          "step_count", "input_count", "output_count", "exception_count", "http_status"}
+          "step_count", "input_count", "output_count", "exception_count", "http_status", "duration_us", "sequence"}
 FLAGS = {"check_only", "prechecked", "cached", "discovery", "creating", "ready", "has_ticket", "combined",
          "has_table", "has_execution", "has_review", "generated_skill", "has_clarification", "changed",
          "supported", "passed", "structured", "fallback"}
 VALUES = {
     "retry_reason": {"compatibility", "format", "transport", "fallback"},
     "verdict": {"pass", "clarify", "revise"},
-    "outcome": {"passed", "failed", "skipped", "ok", "error", "waiting", "checked", "preview", "blocked", "clarify", "ready", "answer"},
+    "outcome": {"passed", "failed", "skipped", "ok", "error", "waiting", "checked", "approved", "rejected",
+                "preview", "blocked", "clarify", "ready", "answer"},
     "phase": {"CONFIRM", "PROPOSE", "BUILD", "TESTED", "BLOCKED", "APPROVED", "REVIEW"},
     "provider": {"openrouter", "scnetai", "deepseek", "qwen", "kimi"},
     "language": {"vi", "en"},
@@ -59,7 +61,8 @@ class Observation:
 
 
 class LangfuseSink:
-    def __init__(self, client, *, capture_io=False, version=None):
+    def __init__(self, client, *, capture_io=False, version=None, links=None):
+        self.links = links
         self.capture_io = capture_io is True
         self.client = client
         self.version = version
@@ -74,8 +77,24 @@ class LangfuseSink:
         options = {"model": fields["model"]} if kind in {"generation", "embedding"} else {}
         content = details(kind, fields, self.capture_io)
         # The v4 observations API exposes version even on an events-only installation.
+        runtime = fields.get("runtime") if not parent else None
+        previous = None
+        if runtime:
+            meta = {k: str(runtime[k])[:150] for k in ("agent_id", "agent_version", "run_id", "trigger", "engine")}
+            if self.capture_io and runtime.get("agent_name"):
+                meta["agent_name"] = str(sanitized(runtime["agent_name"]))[:150]
+            options["metadata"] = meta
+            owner = meta["engine"] + ":" + meta["agent_id"]
+            if self.links and fields.get("resume"):
+                with suppress(Exception):
+                    previous = self.links.parent(meta["run_id"], owner)
+                if previous:
+                    options["trace_context"] = previous
         with propagate_attributes(session_id=session_id, trace_name=root, version=self.version):
             span = source.start_observation(name=name, as_type=kind, input=content, **options)
+            if runtime and self.links and not previous:
+                with suppress(Exception):
+                    self.links.remember(meta["run_id"], owner, span.trace_id, span.id)
             return Observation(span, kind, self.capture_io)
 
     def shutdown(self):
@@ -99,8 +118,14 @@ def connect(config, *, environment):
     from langfuse import Langfuse
     from opentelemetry.sdk.trace import TracerProvider
 
+    links = None
+    if config.get("trace_url"):
+        try:
+            links = RuntimeLinks(config["trace_url"], environment)
+        except Exception as exc:
+            print("Runtime links unavailable", type(exc).__name__, flush=True)
     return LangfuseSink(Langfuse(
         public_key=config["public_key"], secret_key=config["secret_key"], base_url=endpoint,
         environment=environment, release=config["release"], flush_interval=1, flush_at=4, timeout=3,
         tracer_provider=TracerProvider(),
-    ), capture_io=config.get("capture_io", False), version=config["release"])
+    ), capture_io=config.get("capture_io", False), version=config["release"], links=links)

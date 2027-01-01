@@ -1,3 +1,4 @@
+import { reportSupplier } from './supplier/trace'
 import { employeeSession, forgetSession, staff } from './employee'
 import type { Session } from './factory'
 import type { canvasOutline } from './agentGuide'
@@ -173,7 +174,9 @@ export class AccountStore {
     if (this.pending.length || this.state !== 'saved') throw Error('sync')
     const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
     try {
-      return await this.request('tracker','POST',body)
+      const state:Tracker=await this.request('tracker','POST',body)
+      reportSupplier(state,command)
+      return state
     } finally {
       this.refresh()
     }
@@ -237,6 +240,10 @@ export class AccountStore {
       this.state = 'conflict'
       return false
     })
+    const run=remote.history[supplierId]?.[0]
+    const tracker=remote.items.tracker as Tracker|undefined
+    if(tracker&&keys.has('tracker')&&run?.traceRun===tracker.runId.replaceAll('-','')&&
+        (run.trigger==='Daily run'||run.trigger==='Scheduled run'))reportSupplier(tracker)
     this.base = remote
     this.staged = this.pending.reduce<Snapshot>(apply,remote)
     this.notify(keys)

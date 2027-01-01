@@ -15,7 +15,7 @@ export type Job = {
   spec: { sign: Sign; scope: Scope; digest: string; skills: string[]; keys: string[]; evidence: Record<string, number> }
   report?: { passed: boolean; rows: Row[]; checks: Record<string, boolean> }
   events: {role: string; artifact: string}[]
-  result?: {code: string; rows: Row[]; receipt: string | null; repeat: boolean}
+  result?: {traceRun?:string;code: string; rows: Row[]; receipt: string | null; repeat: boolean}
 }
 export type Context = {orders: Order[]; policy: {vi: string; en: string}; model: string; job: Job | null}
 export type Suggestion = {reply: string; sign: Sign | null; scope: Scope | null; model?: string}

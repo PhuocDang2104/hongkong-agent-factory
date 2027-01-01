@@ -1,3 +1,4 @@
+import { TraceLink } from '../TraceLink'
 import { useState } from 'react'
 import { ArrowRight, Check, FileSpreadsheet, ListRestart, Play, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '../language'
@@ -84,6 +85,7 @@ export function Desk({job,orders,busy,advance,run,edit}:{
         <p role="status">{result ? <>{result.code} · {result.repeat ? t('Đã chạy trước đó, không ghi trùng','Repeated input, no duplicate rows') :
           result.receipt ? t('Đã cập nhật sổ mẫu','Demo ledger updated') : t('Xem trước, chưa ghi sổ','Preview only')}
           {result.receipt && ' · '+result.receipt.slice(0,8)}</> : t('Bảng dưới là kết quả kiểm thử. Chọn PO để thử số tiền mới.','Test results below. Choose one PO to try a different amount.')}</p>
+        <TraceLink run={result?.traceRun}/>
       </section>
       <Results rows={result?.rows ?? report.rows}/>
     </>}

@@ -296,6 +296,7 @@ class ReportTable(Model):
 
 
 class PendingReview(Model):
+    traceRun: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     recordings: list[Content] | None = Field(default=None, max_length=30)
     apify: list[Content] | None = Field(default=None, max_length=50)
     table: ReportTable | None = None
@@ -338,6 +339,7 @@ class SheetOutput(Model):
 
 
 class Receipt(Model):
+    traceRun: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     sheet: SheetOutput | None = None
     table: ReportTable | None = None
     at: int = Field(gt=0, le=8640000000000000)

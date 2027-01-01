@@ -41,7 +41,16 @@ class TableApproval(Strict):
     digest: Fingerprint
 
 
+class RunIdentity(Strict):
+    run_id: str = Field(pattern=r"^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$")
+    agent_id: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$")
+    agent_version: int = Field(ge=1, le=100000000)
+    agent_name: str = Field(max_length=150)
+    trigger: Literal["Canvas", "Manual", "Scheduled", "Handoff"]
+
+
 class TableRun(Strict):
+    runtime: RunIdentity | None = None
     approval: TableApproval
     digest: Fingerprint
     brief: str = Field(min_length=1, max_length=BRIEF_LIMIT)

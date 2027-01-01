@@ -94,7 +94,7 @@ def executable(compiled, catalog, edit=None):
             record.update(payload=result, output_count=len(result["rows"]))
             return result
 
-    runner = traced_step if recording_io("factory.run") else run_step
+    runner = traced_step if recording_io("factory.run") or recording_io("recorder.run") else run_step
     return graphs.compiled_graph(compiled, runner=runner).compile()
 
 

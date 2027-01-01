@@ -173,6 +173,6 @@ def receipt(state, action, ms):
     rows = f"{len(state['rows'])} contracts · {ready} ready"
     reminders = f"{pending} reminders open · {sent} in local outbox"
     detail = reminders if action in {"approve", "release", "reject", "send", "review"} else rows
-    return {"at": ms, "version": 1, "trigger": label, "action": "sourcing",
+    return {"at": ms, "version": 1, "traceRun": state["runId"].replace("-", ""), "trigger": label, "action": "sourcing",
             "summary": f"{label} · {detail}", "lines": [rows, reminders], "next": "",
             "status": {"complete": "COMPLETED", "stopped": "REJECTED"}.get(state["phase"], "REVIEW")}
