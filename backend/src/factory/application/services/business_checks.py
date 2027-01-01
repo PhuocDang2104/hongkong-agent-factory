@@ -6,6 +6,7 @@ from typing import Callable
 from factory.application.telemetry import observe
 from factory.domain.acceptance import LineSuite, SheetSuite
 from factory.domain.links import hide
+from factory.domain.manual_register import UnsupportedRows, matches_controls, prepare_register
 from factory.domain.projects import TableDesign
 from factory.domain.sheets import execute, number
 from factory.domain.table_partition import split_source
@@ -13,6 +14,7 @@ from factory.domain.workflow import digest
 from factory.domain.verification_contract import build_contract, freeze_suite
 from factory.application.ports.planning_errors import Unavailable
 from .verification_runner import pinned_suite, verify_candidate, verify_report
+from .intake_decisions import comparable
 
 
 def criteria_failure(vi):
@@ -20,20 +22,39 @@ def criteria_failure(vi):
             "Factory could not verify the acceptance criteria. No tests ran and no agent was created.")
 
 
-def unverified_parameters(plan, decisions):
-    """Check the actual runtime boundary against the resolved, source-backed controls.
+def register_controls(decisions):
+    """Derive bounds from source-backed decisions, excluding unrelated trigger and delivery controls."""
+    controls = []
+    for claim in decisions.resolved if decisions else ():
+        if claim.domain == "scalar" and claim.op == "set":
+            continue
+        op, value, _, _ = comparable(claim)
+        if claim.scope.condition != "*" or claim.scope.anchor not in {"filter", "tableReport"} or claim.unit == "row":
+            op = "unsupported"
+        controls.append(dict(op=op, value=str(value), field=claim.scope.field))
+    return controls
 
-    Operation.run receives aggregate lines, never the individual records. A line
-    suite can prove delivery of that summary but cannot witness a row condition.
-    Apply this check to both fresh plans and previously verified suggestions.
-    """
+
+def unverified_parameters(plan, decisions):
+    """A line suite can prove summary delivery only. Recheck the real bound on a verified register."""
     if not plan or "issue" in plan or not decisions:
         return ()
-    requirements = (plan.get("_verification") or {}).get("requirements") or {}
+    pin = plan.get("_verification") or {}
+    requirements = pin.get("requirements") or {}
     if requirements.get("source") != "register_rows":
         return ()
-    return tuple(sorted({claim.scope.field for claim in decisions.resolved
-                         if claim.domain != "scalar" or claim.op != "set"}))
+    controls = register_controls(decisions)
+    if (pin.get("register") and (plan.get("_examples") or {}).get("kind") == "register_rows"
+            and matches_controls(pin["register"]["rules"], controls)):
+        return ()
+    return tuple(sorted({c["field"] for c in controls}))
+
+
+def unsupported_rows(vi):
+    return ("Bản tổng hợp không đủ để kiểm tra quy tắc từng dòng. Bạn chỉ rõ cột số, phép so sánh và "
+            "ngưỡng cần dùng trong sổ nhập tay, hoặc chọn nguồn bảng khác nhé?" if vi else
+            "A summary cannot establish the requested row rule. Which numeric column, comparison and "
+            "threshold should the manual register use, or would you prefer another table source?")
 
 
 def frozen_examples(brief, interface, suite, *, version, decisions=None):
@@ -95,6 +116,11 @@ class BusinessChecks:
         with observe("factory.criteria", "evaluator", prechecked=bool(pinned)) as event:
             try:
                 criteria = self._prepare(request, knowledge, capabilities, deadline, pinned)
+            except UnsupportedRows:
+                event.update(outcome="blocked", reason_code="unsupported")
+                return {} if self.mode == "shadow" else {"result": {"issue": "business_check",
+                    "reasonCode": "unsupported", "stuck": "unverified",
+                    "clarify": unsupported_rows(request.get("language") == "vi")}}
             except Unavailable:
                 event.update(outcome="error", reason_code="transient_error")
                 if self.mode == "shadow":
@@ -129,6 +155,18 @@ class BusinessChecks:
         requirements = self.author.criteria(scope, deadline)
         source = requirements["source"]
         seed = int(fingerprint[:8], 16)
+        controls = request.get("controls", ())
+        row_rule = requirements.get("rules") or requirements.get("scope") == "where"
+        if source == "register_rows" and (row_rule or controls or requirements.get("outputs")):
+            boundary = capabilities["skills"].get("row_boundaries", {}).get(source, {})
+            if ("register" not in capabilities["skills"].get("modes", [])
+                    or boundary.get("verified") != "typed_rows"
+                    or any(r["op"] not in boundary["operators"] for r in requirements["rules"])):
+                raise UnsupportedRows
+            return dict(**binding, fingerprint=fingerprint,
+                        **prepare_register(requirements, scope | {"goal": fingerprint}, controls, seed))
+        if source in ("lines", "report_rows") and row_rule:
+            raise UnsupportedRows
         if source in sources:
             schema = dict(sources[source])
             for link in scope["joins"]:
@@ -162,6 +200,21 @@ class BusinessChecks:
     def verify(self, state, compiled, catalog, pinned, *, runtime=None):
         plan, request = state["candidate"], state["request"]
         pin = state.get("verification")
+        if pin and "register" in pin:
+            graph = compiled.get("graph") or {}
+            if not any(node["data"].get("register") for node in graph.get("nodes", [])):
+                return None, {"issue": "Use the confirmed manual register as the source.",
+                              "example": {"checks": ["source"], "status": "unverified"}}
+            with observe("factory.source_test", "evaluator", attempt=state["attempt"]) as event:
+                cases = pin["cases"]
+                observed = self.evaluate(graph, [c["inputs"] for c in cases], state["deadline"] - monotonic())
+                passed = observed == [c["expected"] for c in cases]
+                event.update(outcome="passed" if passed else "failed", criteria_required=len(cases),
+                             criteria_checked=len(cases) if passed else 0)
+                if not passed:
+                    return None, {"issue": "The raw register rows failed independent checks.",
+                                  "example": {"checks": ["register_rows"], "status": "failed"}}
+                return dict(kind="register_rows", count=len(cases), suite_digest=pin["suite_digest"]), None
         if pin and "schema" in pin:
             with observe("factory.verification", "evaluator", attempt=state["attempt"]) as event:
                 contract, suite = pinned_suite(pin)

@@ -2,6 +2,7 @@ import { type Definition, issue } from '../composer'
 import { type Revision, type Session, count, packageTool } from '../factory'
 import { block, checkGraph, evaluate, type Graph, type Choice } from '../pipeline'
 import { inputKinds, needsInput } from '../inputReport'
+import { registerOf, registerLines } from '../manualRegister'
 import { request } from '../recorder/flow'
 import { browserInventory } from '../recorder/learn/browserBridge'
 import { account, equal, type AccountStore } from '../shared'
@@ -36,13 +37,17 @@ export function pipMemory(id:string, messages:Session['messages']=[]){
 // Approval tokens are local to this probe. No account, outside tool, run log or release is touched.
 export function probeGraph(graph:Graph){
   checkGraph(graph)
+  const register=registerOf(graph)
   const posts=['X','Facebook','LinkedIn'].map((site,i)=>
     site+' | IT-101 | Pine | Good service | /tenders.html#post-'+(i+1))
   const calls=['SR-101 | Delivery | wav | I understand. I will help by noon. Is that correct?']
   for(const [index,rows] of [['Alpha','Alpha','Beta'],['Gamma','Delta']].entries()){
     const approved:string[]=[]
     for(;;){
-      const run=evaluate(graph,rows,undefined,approved,index?[...posts].reverse():[...posts,posts[0]],
+      const batch=register ? registerLines(rows.map((name,i)=>[
+        ...register.fields.map(f=>f.type==='number'?String(i+index):name),crypto.randomUUID(),
+      ])) : rows
+      const run=evaluate(graph,batch,undefined,approved,index?[...posts].reverse():[...posts,posts[0]],
         index?calls:[...calls,calls[0]])
       if(!run.waiting){
         if(run.order.length!==graph.nodes.length)throw Error('INVALID_PROPOSAL')

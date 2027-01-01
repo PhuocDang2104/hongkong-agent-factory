@@ -3,6 +3,8 @@ import { ChevronDown, Clock3 } from 'lucide-react'
 import type { Desk, RecordState, Settings } from './operations'
 import type { Operations } from './useOperations'
 import { needsInput } from './inputReport'
+import { registerOf } from './manualRegister'
+import { RegisterLink } from './RegisterControls'
 import { dayLabel } from './scheduleDays'
 import { ScheduleEditor, type Timing } from './ScheduleEditor'
 import type { Tracker } from './supplier/types'
@@ -46,6 +48,7 @@ export function AgentSchedule({ desk, record, ops, disabled, onSaved }: {
   desk: Desk; record: RecordState; ops: Operations; disabled?: boolean; onSaved?: (edit: number) => void
 }) {
   const [draft, open] = useState<{ anchor: HTMLButtonElement; record: RecordState }>()
+  if (registerOf(desk.session.versions[desk.version-1]?.factory?.graph)) return <RegisterLink desk={desk}/>
   const busy = !ops.ready || !desk.version || !!ops.working || disabled
   const manual = needsInput(desk.session.skills) || needsInput(record.workflow?.nodes.map(node => node.data.skill)) ||
     desk.session.versions[desk.version - 1]?.factory?.table

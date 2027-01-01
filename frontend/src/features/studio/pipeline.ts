@@ -1,4 +1,6 @@
 import type { NodeLog } from './runtimeTrace'
+import { registerOf, runRegister, type Register } from './manualRegister'
+import type { SheetOutput } from './assistant/tableProject'
 import { policyDigest, type PolicyPlan } from './policyBrief'
 import { distinctLines, runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Bank } from './bank'
@@ -41,10 +43,10 @@ export const catalog = {
 } as const
 export type Skill = keyof typeof catalog
 export type Choice = Exclude<Skill, 'recipe'> | Recipe
-export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string; channel?: Channel
+export type Block = Node<{ skill: Skill; recipe?: Recipe; label?: string; text?: string; channel?: Channel; register?:Register
   reportRules?: import('./inputReport').ReportRule[] }, 'skill'>
 export type Graph = { nodes: Block[]; edges: Edge[] }
-export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[]; waiting?: string }
+export type Execution = { order: string[]; values: Record<string, string[]>; lines: string[]; waiting?: string; sheet?: SheetOutput }
 const samples: Partial<Record<Skill, string>> = {
   x: '#Robotics | Cedar unveils a tactile gripper\n#Energy | North Pier pilots salt batteries\n#Robotics | Orion releases a warehouse rover',
   facebook:
@@ -244,6 +246,10 @@ export function policyWorkflow(plan:PolicyPlan):Graph {
 
 export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['policies'], approved: string[] = [], apify: string[] = [], recordings: string[] = [], log?:NodeLog): Execution {
   const order = checkGraph(graph)
+  const register=registerOf(graph)
+  if (register && (order.length!==2 || graph.edges.length!==1 || graph.nodes.some(n=>n.data.recipe || n.data.text)))
+    throw Error('Connect the verified register directly to output.')
+  let sheet:SheetOutput|undefined
   const values: Record<string, string[]> = Object.create(null)
   for (const id of order) {
     const node = graph.nodes.find((n) => n.id === id)!
@@ -268,7 +274,11 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     }
     let result = rows
     if (skill === 'tableStep') throw Error('This step requires a verified Factory table plan.')
-    if (skill === 'apify') result = selectFeed(apify,text||undefined)
+    if (skill==='operation' && register) {
+      sheet=runRegister(register,context)
+      result=sheet.rows.map(row=>register.outputs.map(k=>k+' · '+(row[k] === ''?'—':row[k])).join(' | '))
+    }
+    else if (skill === 'apify') result = selectFeed(apify,text||undefined)
     else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
     else if (skill==='stt' && text==='@recordings') result=previewAi(skill,[],transcribe(rows,recordings).join('\n'))
     else if (skill==='merge' && text==='@rubric') result=scoreCalls(rows)
@@ -345,7 +355,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     values[id] = result
     log?.end(result)
   }
-  return { order, values, lines: values[order[order.length - 1]] }
+  return { order, values, lines: values[order[order.length - 1]], ...(sheet?{sheet}:{}) }
 }
 
 // Factory, the graph editor and older drafts give approvals different IDs.

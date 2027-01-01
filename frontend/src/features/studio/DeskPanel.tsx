@@ -1,4 +1,6 @@
 import { RunDocument } from './RunDocument'
+import { RegisterInfo, RegisterLink } from './RegisterControls'
+import { registerOf } from './manualRegister'
 import { stateLabel } from './factoryCopy'
 import { builtInLabel, receiptSummary, sessionRequest } from './presets'
 import { useLanguage } from './language'
@@ -354,6 +356,12 @@ function Config({
   const report = desk.bank && reportFor(desk.session.versions[0].request)
   const [saving, wait] = useState(false)
   const patch = (part: Partial<Settings>) => change((prev) => ({ ...prev, ...part }))
+  const register=registerOf(desk.session.versions[desk.version-1]?.factory?.graph)
+  if (register) return <div className="desk-summary">
+    <h3>{t('Sổ nhập tay','Manual register')}</h3>
+    <RegisterInfo program={register}/>
+    <RegisterLink desk={desk}/>
+  </div>
   if(needsInput(desk.session.skills)){
     const skills=desk.session.skills!
     return <div className="desk-summary">

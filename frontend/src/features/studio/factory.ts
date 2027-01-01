@@ -108,7 +108,7 @@ export function packageTool(spec: Definition, id: string, version: number) {
   if (issue(spec)) throw Error('Invalid tool')
   // Only the explicit data schema is serialized. User text is never executable.
   const { title, layout, formula, accent, search, csv, summary } = spec
-  const fields = spec.fields.map(({ name, type }) => ({ name, type }))
+  const fields = spec.fields.map(({ name, type, required }) => ({ name, type, ...(required?{required}: {}) }))
   const data = JSON.stringify({
     spec: { title, layout, formula, accent, search, csv, summary, fields },
     revision: version,

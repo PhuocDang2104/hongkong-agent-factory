@@ -39,7 +39,9 @@ def policy(capabilities, extensions, browser, protocol=0, shared=0):
                         "visible text in another user-selected tab without a recording. Synthetic data "
                         "only. No unattended monitoring, native files, canvas-only apps or submission.",
             "generated_column": bool(extensions),
-            "limits": "Register = type each field, separate CSV export. text/image = review input, "
+            "limits": "Register = type each field, separate CSV export. Manual Run summarizes or flags/filters "
+                      "up to 500 rows by numeric threshold, keeping incomplete rows separate. No sending. "
+                      "text/image = review input, "
                       "extract literal values and display rows. No access to the original app or workbook."}
 
 

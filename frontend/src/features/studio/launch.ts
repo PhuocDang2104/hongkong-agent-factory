@@ -1,6 +1,7 @@
 import { account, connectAccount, rowsKey } from './shared'
 import { employeeSession, roles } from './employee'
 import { privateWorkspace } from './deployment'
+import { registerOf } from './manualRegister'
 import runtimeUrl from './tool-runtime.js?url'
 import { building, loadWorkspace, packageTool, starter } from './factory'
 
@@ -27,6 +28,7 @@ export async function launch(params: URLSearchParams) {
   for (const sheet of Array.from(document.styleSheets)) sheet.disabled = true
   document.head.append(page.querySelector('style')!)
   document.body.replaceChildren(...Array.from(page.body.children))
+  if (registerOf(rev.factory?.graph)) document.getElementById('editor')!.dataset.register='typed'
   const store = account
   if (store) {
     const key = rowsKey(session.id,version)
