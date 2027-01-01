@@ -196,7 +196,7 @@ def execution_extensions():
 def requirement_assessments(extensions):
     from .adapters.models.requirements import StudioAssessor
     from .application.services.requirements import Assessments
-    return Assessments(StudioAssessor(), extensions)
+    return Assessments(StudioAssessor(), extensions, decision_checks_v2=os.getenv("ATOMS_DECISION_CHECKS_V2", "1"))
 
 
 def pa_conversation(learning, assessments, agents=None):

@@ -31,7 +31,7 @@ function ReferenceChip({files,item,disabled}:FileProps&{item:Files['items'][numb
     <dialog ref={dialog} className="pip-text-preview" aria-label={item.name}>
       <div><strong>{item.name}</strong>
         <button type="button" aria-label={t('Đóng','Close')} onClick={()=>dialog.current?.close()}><X/></button></div>
-      <p>{item.clipped?t('Chỉ dùng 60.000 ký tự đầu tiên.','Only the first 60,000 characters are included.'):
+      <p>{item.clipped?t('Tệp thiếu nội dung hoặc vượt giới hạn 60.000 ký tự.','Some content is missing or exceeds the 60,000 character limit.'):
         t('Văn bản trích xuất dùng làm ngữ cảnh.','Extracted text used for context.')}</p>
       <pre>{item.text}</pre>
     </dialog>
@@ -63,7 +63,14 @@ const states={
   assumed:['Cần xác nhận','Unconfirmed'],conflict:['Mâu thuẫn','Conflict'],missing:['Còn thiếu','Missing'],
   irrelevant:['',''],
 }
-export type Assessment={id?:string;recorder?:'screen'|'setup'|'direct'|'record'|'review'|'blocked';blockers:(keyof typeof names)[];decisions:Record<keyof typeof names,{detail:string;status:keyof typeof states}>}
+type Conflict={
+  schemaVersion:1;conflictId:string;evidenceDigest:string;field:string;anchor:string
+  options:{label:string;quote:string;source:'file'|'user';sourceId:string}[]
+}
+export type Assessment={
+  id?:string;conflict?:Conflict;recorder?:'screen'|'setup'|'direct'|'record'|'review'|'blocked'
+  blockers:(keyof typeof names)[];decisions:Record<keyof typeof names,{detail:string;status:keyof typeof states}>
+}
 
 export function Decisions({review}:{review:Assessment}){
   const {t}=useLanguage()

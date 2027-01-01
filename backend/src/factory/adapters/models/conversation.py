@@ -9,7 +9,7 @@ from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
 from factory.domain.sheets import OPERATORS
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import PIP_MODEL
-from .intake import FEASIBILITY, INLINE_DECISIONS, INTAKE, STRING, options
+from .intake import FEASIBILITY, INLINE_DECISIONS, INTAKE, SOURCES, STRING, options, with_claims
 
 # Only side-effect-free lookups are safe to resolve within a single assistant turn.
 READ_TOOLS = ("read_results", "graph_details", "query_table", "read_connector")
@@ -240,6 +240,7 @@ def tools(context):
                          "(no choices, one complete brief or $request).",
                          feasibility=FEASIBILITY, decisions=INLINE_DECISIONS, stage=options("clarify", "ready"),
                          brief=STRING, choices={"type": "array", "items": STRING}, reply=STRING)
+        offer = with_claims(offer, context)
     else:
         offer = function("propose_workflow", "Preview a requested Recorder workflow. Supply the complete ordered "
                          "logic, excluding implicit read/output. Never for a question. Include a short human title.",
@@ -291,6 +292,8 @@ class StudioConversation:
                                     BOUNDARIES.format(memory=DEMO if demo else MEMORY)])
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
+        if "decision_sources" in context or "confirmed_parameters" in context:
+            instructions += "\n\n" + SOURCES
         calls = 0
         initial = not any(context.get(k) for k in ("conversation", "memory_summary", "references", "selected_scope"))
         initial = initial and not context.get("workspace", {}).get("automations")

@@ -92,8 +92,7 @@ def lines(kind, content):
             raise ValueError("Encrypted")
         for i, page in enumerate(reader.pages, 1):
             text = page.extract_text().strip()
-            if text:
-                yield f"[Page {i}]\n{text}"
+            yield f"[Page {i}]\n{text}" if text else None
         return
     if kind in {"docx", "xlsx", "pptx"}:
         yield from office(kind, content)
@@ -116,18 +115,22 @@ def lines(kind, content):
 def extract(kind, raw):
     if kind not in KINDS or not 0 < len(raw) <= MAX_FILE:
         raise ValueError("Invalid reference")
-    chunks, size = [], 0
+    chunks, size, incomplete = [], 0, False
     for line in lines(kind, raw):
+        if line is None:
+            incomplete = True
+            continue
         if not line.strip():
             continue
         chunks.append(line[:MAX_TEXT + 1])
         size += len(line) + 1
-        if size > MAX_TEXT:
+        if size > MAX_TEXT + 1:
+            incomplete = True
             break
     text = "\n".join(chunks).strip()
     if not text or (kind in ("xlsx", "pptx") and all(s.startswith(("[Sheet ", "[Slide ")) for s in chunks)):
         raise ValueError("No readable text")
-    return {"text": text[:MAX_TEXT], "clipped": len(text) > MAX_TEXT}
+    return {"text": text[:MAX_TEXT], "clipped": incomplete or len(text) > MAX_TEXT}
 
 
 if __name__ == "__main__":
