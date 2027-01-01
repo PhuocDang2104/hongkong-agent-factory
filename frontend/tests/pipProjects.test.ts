@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { activeChats, attachProjectChats, conversationKey, projectChat } from '../src/features/studio/conversation'
+import { activeChats, attachProjectChats, conversationKey, currentPreview, projectChat, retirePreview } from '../src/features/studio/conversation'
 import { preparePipProject, projectFromRoute, projectUrl } from '../src/features/studio/assistant/queryProject'
 
 const week=7*86400000
@@ -48,4 +48,36 @@ it('keeps the reviewed conversation local to its project and supports reload wit
   attachProjectChats(converted)
   expect(projectChat(first.id)).toEqual([{id:turn.id,user:turn.user,reply:turn.reply}])
   expect(storage.getItem(conversationKey())).not.toContain(turn.user)
+})
+
+it('revokes a stale write on refresh, preserving the original brief and requiring another approval',()=>{
+  const storage=()=>{
+    const data=new Map<string,string>()
+    return {getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>data.set(k,v),removeItem:(k:string)=>data.delete(k)}
+  }
+  vi.stubGlobal('localStorage',storage())
+  vi.stubGlobal('sessionStorage',storage())
+  vi.stubGlobal('window',new EventTarget())
+  vi.stubGlobal('location',new URL(projectUrl('en',first.id),'https://studio.example'))
+  const brief='Keep missing amounts separate. Use the sample order table.'
+  function review(id:string){
+    const ticket=crypto.randomUUID()
+    const ready={...turn,id,assessment:{id:crypto.randomUUID()},discovery:{stage:'ready',brief,ticket,
+      choices:[],expires:Date.now()+900000,language:'en',review:{generated:{id:'old'}}}}
+    localStorage.setItem(conversationKey(),JSON.stringify({...original,threads:[{...first,updatedAt:Date.now(),turns:[ready]}]}))
+    return preparePipProject(first.id,id,brief,ticket)
+  }
+  const originalRequest=review('initial')
+  expect(currentPreview(originalRequest)).toBe(true)
+  expect(currentPreview({...originalRequest,brief:'Not confirmed'})).toBe(false)
+  expect(retirePreview(originalRequest)).toBe(true)
+  expect(currentPreview(originalRequest)).toBe(false)
+  expect(projectFromRoute()).toEqual({id:first.id})
+  const recovered=JSON.parse(localStorage.getItem(conversationKey())!).threads[0].turns[0]
+  expect(recovered.discovery).toEqual({stage:'ready',brief,choices:[]})
+  expect(recovered).not.toHaveProperty('assessment')
+  const updated=review('later')
+  expect(retirePreview(originalRequest)).toBe(false)
+  expect(currentPreview(updated)).toBe(true)
+  expect(projectFromRoute()).toEqual(updated)
 })

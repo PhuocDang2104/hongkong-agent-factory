@@ -87,6 +87,9 @@ case "${1:-}" in
     isolated "vnpt-factory-test-web:$rev" sh -ec 'pnpm lint; pnpm test; pnpm build:factory'
     ;;
   build)
+    available=$(df -Pk "$root" | awk 'NR==2 {print $4}')
+    if (( available < 10485760 )); then echo "Low disk space: $available KiB available (target 10 GiB)" >&2; fi
+    if (( available < 3145728 )); then echo 'Keep 3 GiB free before starting a build' >&2; exit 1; fi
     build backend -t "$STUDIO_API"
     pa_build
     build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
@@ -188,6 +191,7 @@ case "${1:-}" in
       mkdir -p "$root/deploy/ci/status"
       chmod 755 "$root/deploy/ci/status"
     fi
+    source scripts/hk-read-bridge
     if [[ "$1" == rollback ]]; then
       rev=${2:?Supply a previously deployed tree}
       [[ "$rev" =~ ^[0-9a-f]{40}$ && "$(git cat-file -t "$rev")" == tree ]]
@@ -196,6 +200,7 @@ case "${1:-}" in
       git show "$rev:infra/atomix/seed.sql" | compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       isolated -e ATOMS_STUDIO_HOST "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
+      # A broken or missing standby must never prevent recovery.
       compose up --pull never --wait --wait-timeout 100 -d web
       if [[ ! -s "$root/deploy/pa/$rev/skill-sandbox.yaml" ]]; then
         # A pre-sandbox release has no worker dependency. Preserve its review volume.
@@ -214,6 +219,7 @@ case "${1:-}" in
       [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
       git diff --quiet "$previous" "$rev" -- backend fixtures/calendars infra/atomix infra/deploy/gcp
       test "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)")" = healthy
+      bridge_start
       compose up --no-deps --wait --wait-timeout 60 -d web
     else
       if [[ "$target_site" != studio-test ]]; then
@@ -236,6 +242,7 @@ case "${1:-}" in
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       isolated -e ATOMS_STUDIO_HOST "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
+      if [[ "$target_site" != studio-test ]]; then bridge_start; fi
       compose up --wait --wait-timeout 100 -d web
     fi
     port=8103

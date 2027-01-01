@@ -1,0 +1,41 @@
+# Sourced under deploy/lock. Never attach this container to a network, DB or
+# secret. Caddy sends only UI reads while the regular listener is unavailable.
+bridge_dir=/run/atoms-hk-switch
+bridge_id=
+bridge_stop() {
+  if [[ -n "$bridge_id" ]]; then
+    docker stop -t 5 "$bridge_id" >/dev/null || echo 'Inspect HK web standby' >&2
+    bridge_id=
+  fi
+  rm -f "$bridge_dir/web.sock" "$bridge_dir/default.conf"
+}
+bridge_start() {
+  [[ -d "$bridge_dir" && ! -L "$bridge_dir" && -O "$bridge_dir" ]] || return 0
+  local tree image old
+  tree=$(cat deploy/current)
+  [[ "$tree" =~ ^[a-f0-9]{40}$ ]]
+  image="vnpt-factory-web:$tree"
+  # Reap only a standby we own after an interrupted rollout.
+  old=$(docker ps -q --filter name='^/atoms-hk-standby$' --filter label=io.atoms.hk.standby=1)
+  if [[ -n "$old" ]]; then docker stop -t 5 "$old" >/dev/null; fi
+  trap bridge_stop EXIT
+  rm -f "$bridge_dir/web.sock"
+  docker run --rm --pull never --network none --cap-drop ALL --read-only \
+    --security-opt=no-new-privileges --entrypoint cat "$image" /etc/nginx/conf.d/default.conf |
+    sed 's|listen 8080;|listen unix:/run/hk/web.sock;|' > "$bridge_dir/default.conf"
+  grep -Fq 'listen unix:/run/hk/web.sock;' "$bridge_dir/default.conf"
+  bridge_id=$(docker run -d --rm --pull never --name atoms-hk-standby --label io.atoms.hk.standby=1 \
+    --user "$(id -u):$(id -g)" --network none --cap-drop ALL --security-opt=no-new-privileges \
+    --memory=128m --cpus=1 --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m \
+    --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 \
+    -v "$bridge_dir:/run/hk:rw" -v "$bridge_dir/default.conf:/etc/nginx/conf.d/default.conf:ro" "$image")
+  for attempt in {1..40}; do
+    if curl --max-time 2 -fs --unix-socket "$bridge_dir/web.sock" http://localhost/login | grep -q ATOMS; then
+      echo 'HK shell standby ready'
+      return 0
+    fi
+    sleep .2
+  done
+  echo 'HK shell standby unavailable' >&2
+  return 1
+}

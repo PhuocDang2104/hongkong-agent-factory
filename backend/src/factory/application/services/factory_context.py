@@ -13,12 +13,15 @@ def protect(value: str) -> str:
     return mask(scrub(value))
 
 
-def effort(text: str, size=0) -> str:
+def effort(text: str, size=0, *, initial=False) -> str:
     complex_goal = re.search(
         r"\b(parallel|song song|rank\w*|xep hang|score|cham diem|multi|nhanh|branches|cross.check|"
         r"dependencies|doi chieu|phe duyet|review gate|tao skill|custom skill|validation|kiem chung)\b",
         text_tokens(text))
-    return "high" if size >= 8 or len(text) > 900 or complex_goal else "medium"
+    if size >= 8 or len(text) > 900 or complex_goal:
+        return "high"
+    # Only the first pass over a short brief qualifies. Critique keeps its full budget.
+    return "low" if initial and len(text) <= 400 else "medium"
 
 
 NOTES = {

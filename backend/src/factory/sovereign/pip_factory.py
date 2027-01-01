@@ -12,7 +12,11 @@ from factory.domain.links import hide
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.studio_dag import compile_plan, library_index
-from factory.application.services.teaching import Unavailable
+from factory.application.services.teaching import PlanningTimeout, Unavailable
+
+# A repair must leave time for a separate critic. Never accept a late, unreviewed repair.
+REVIEW_RESERVE_SECONDS = 8
+MIN_REPAIR_SECONDS = 8
 
 
 class FactoryState(TypedDict, total=False):
@@ -77,7 +81,8 @@ def make_pip(advisor, factory, conversation, automation=None):
         library = library_index(request["recipes"])
         goal = hide(request["brief"])
         knowledge = retrieve(goal, ctx["catalog"], request["input_reports"], library, request["language"])
-        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal),
+        initial = bool(ctx.get("check_only") and not request.get("effect") and not library)
+        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal, initial=initial),
                 "attempt": 0, "deadline": monotonic() + (45 if ctx.get("check_only") else 150)}
 
     def view(state):
@@ -96,17 +101,22 @@ def make_pip(advisor, factory, conversation, automation=None):
     def plan(state, runtime: Runtime[ChatContext]):
         if (checked := runtime.context.get("checked_plan")) and not state["attempt"]:
             return {"candidate": {k: v for k, v in checked.items() if k != "_attempts"}, "attempt": 1}
+        deadline = state["deadline"]
+        if state["attempt"]:
+            deadline -= REVIEW_RESERVE_SECONDS
+            if deadline - monotonic() < MIN_REPAIR_SECONDS:
+                raise PlanningTimeout
         if state["request"].get("effect"):
             context = execution_context(state, runtime.context)
             if state["attempt"]:
                 context.update(previous=state["candidate"], feedback=state["issues"])
-            proposed = automation.learning.provider(automation.advisor.plan, context, state["deadline"])
+            proposed = automation.learning.provider(automation.advisor.plan, context, deadline)
             candidate = {"issue": proposed} if isinstance(proposed, str) else {"automation": proposed.model_dump()}
             return {"candidate": candidate, "attempt": state["attempt"] + 1}
         context = view(state)
         if state["attempt"]:
             context.update(previous=state["candidate"], critique=state["issues"], reasoning="high")
-        candidate = require_response(advisor.project(context, deadline=state["deadline"]))
+        candidate = require_response(advisor.project(context, deadline=deadline))
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
     def critique(state, runtime: Runtime[ChatContext]):
@@ -219,7 +229,9 @@ def make_pip(advisor, factory, conversation, automation=None):
                     result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]
                     check["outcome"] = "checked" if "checked_plan" in result else "blocked"
                     check["payload"] = result
-            except (Unavailable, TimeoutError, ValueError):
+            except TimeoutError:
+                raise PlanningTimeout from None
+            except ValueError:
                 return None
             if effect and "issue" in result:
                 return {"issue": result["issue"]}
