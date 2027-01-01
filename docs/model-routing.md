@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Pip chat, interactive Canvas edits, Factory critique, code, review and GraphRAG answers | `Kimi-K3.1-Pro` | SCNet AI international chat completions |
 | Factory planning and refinement, Proactive choice | `google/gemini-helium` Minimal by default | OpenRouter pinned to Google Vertex. The QA override is described below. |
-| Independent criteria and examples | `google/gemini-helium` Low | OpenRouter pinned to Google Vertex in every profile |
+| Independent criteria and examples | `google/gemini-helium` Low by default, `gpt-6.2-sol` Low on 8104 | Vertex through OpenRouter by default. QA uses OpenAI Responses directly. |
 | Skill Recorder live conversation | `qwen/qwen3.8-omni-flash-realtime` | OpenRouter realtime WebSocket, audio in and out |
 | Query speech input and recorded dictation | `qwen/qwen-audio-3.1-asr-flash` | OpenRouter audio transcriptions |
 | Read a Pip answer aloud | `qwen/qwen-audio-3.1-tts-flash` | OpenRouter speech synthesis |
@@ -25,6 +25,8 @@ Set `ATOMS_QA_MODEL_PROFILE` on both the test API and Recorder with the same 64-
 | `economy` | `deepseek/deepseek-v4.1-flash-1214` High | Prefer price and permit capacity failover for this model only. Limit input and output rates to USD 0.15 and 0.60 per million tokens respectively. |
 | `fast` | `moonshotai/kimi-k3.2-flash` Low | Single provider per request. |
 
-QA overrides keep independent verification on its original model. Images and files stay on the document route. Mismatched model IDs, missing provider identity and policy refusals do not authorize a model change. Proactive still sees a bounded menu of validated edits. It can return a choice or skip. Some graphs skip without any model request. Consult the [QA measurements](benchmarks/qa-model-cost.md) before changing a profile.
+Independent verification selects its route separately. For 8104, set `ATOMS_QA_VERIFIER=sol` only on Recorder, with `ATOMS_LANGFUSE_ENVIRONMENT=test-8104` and the matching release digest. Mount the approved OpenAI secret read-only and point `OPENAI_API_KEY_FILE` at the container path. Keep `ATOMS_QA_MODEL_PROFILE=economy` on both QA services. The QA key is only used for forced calls to `identify_result` and `check_examples` at the OpenAI Responses endpoint with storage disabled. Verification errors stay on that route, with no OpenRouter fallback. Removing the verifier opt-in returns the default route. Verify the two models through the `served_model` field on each new deployment. See the [live checks and OCR comparison](benchmarks/scnet-ocr-sol.md).
+
+Images and files stay on the document route. Mismatched model IDs, missing provider identity and policy refusals do not authorize a model change. Proactive still sees a bounded menu of validated edits. It can return a choice or skip. Some graphs skip without any model request. Consult the [QA measurements](benchmarks/qa-model-cost.md) before changing a profile.
 
 See [service configuration](model-providers.md), [provider adapter](../backend/src/factory/adapters/models/model_api.py) and [role mapping](../backend/src/factory/sovereign/model_config.py).

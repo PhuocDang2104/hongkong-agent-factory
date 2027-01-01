@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## OCR, Sol và thời gian tạo agent · 02/01/2027
+
+Trên phuoc-web-vm, 8104 chạy mã `1bc66a1`, snapshot `a064947766f4`, cùng frontend với `16ebc9230c6b`. Đã so khớp 120 tệp thay đổi với Git, đối chiếu dữ liệu trước và sau chuyển bản, kiểm tra OCR của bản mới. Giữ bản lùi `16ebc9230c6b`. Production vẫn ở `6e584f3091e2`. [Bảng đo, trace và giới hạn](benchmarks/scnet-ocr-sol.md).
+
+- Ruff, 849 kiểm thử backend và 57 bài của bộ chấm đạt. Sol Low gọi trực tiếp OpenAI API cho hai bước xác định tiêu chí và sinh ví dụ. Bộ so sánh cũ 10/10, ngoài ra có một bài riêng chưa đạt do cách hiểu yêu cầu viết hoa. Bốn generation kiểm định của hai ca Chromium ghi nhận đúng Sol, không có Helium.
+- Tạo agent nhãn kho trên 8104 trong 59,72 giây cộng thời gian ba request. Run nhận đủ 4/4 ô từ ảnh PNG và chờ phê duyệt. NV-09 hỏi đúng 5 hay 7 ngày trước khi tạo, sau đó dừng ở kiểm tra nghiệp vụ. Đã tái hiện việc mất thông tin từng dòng trong hàm tổng hợp bằng hai sổ khác nhau. Chưa đóng NV-09 hoặc NL-07.
+- Đo OCR trên năm file công khai và hai ảnh NL-07 riêng. Đo thêm DOCX để so Parsing với bộ đọc văn bản của Pip. Báo cáo tương tác chạy qua Chromium trên VM ở 390 và 1360 px. Đường xử lý OCR của sản phẩm giữ nguyên.
+
 ## Chi phí thử nghiệm, khôi phục Canvas và kiểm tra nguồn · 01/01/2027
 
 Trên phuoc-web-vm, 8104 đang dùng ứng dụng `0886edb`, snapshot `16ebc9230c6b`, nhánh `codex/atoms-workflow-p0`. Xem [số liệu và giới hạn](benchmarks/qa-model-cost.md). Đối chiếu 13 ca lỗi gốc bằng kết quả đã có. Không chấm lại toàn bộ DOCX. Trạng thái phát hành **no-go** vì còn NV-09, NL-07, các bài UI cũ và thiếu bằng chứng trên cùng một phiên bản.
