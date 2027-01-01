@@ -27,11 +27,60 @@ export function configureReport(graph:Graph,rules:ReportRule[],vi:boolean){
   return {before:{graph},after:{graph:{nodes,edges:graph.edges}},text}
 }
 
+export type CellFinding = {
+  recordId:string
+  column:number
+  status:'uncertain'|'corrected'
+  reason:string
+  start:number
+  end:number
+  excerpt:string
+  suggestion:string
+  canBlank:boolean
+  impact:'display'|'filter'|'sort'|'flag'
+  decidedAt:number|null
+}
+export type CellDecision = Pick<CellFinding,'recordId'|'column'> & {
+  action:'replace'|'blank'|'recheck'
+  value?:string
+}
+export type ReviewCells = {
+  desk:string
+  reportRef:string
+  baseRevision:number
+  decisions:CellDecision[]
+  decline?:boolean
+}
+export type ReportReview = {
+  field_review_v2:boolean
+  reportRef:string
+  revision:number
+  recordIds:string[]
+  sourceKind:'text'|'ocr'
+  requiresReview:boolean
+  canApprove:boolean
+  findings:CellFinding[]
+}
 export type ReportTable = {
   columns:string[]
   rows:{cells:string[];evidence:string}[]
   summary:string
   model:string
+  review?:ReportReview|null
+}
+
+export function canApprove(table:ReportTable) {
+  const review=table.review
+  return !!(review?.canApprove && review.reportRef && review.revision>0 &&
+    review.recordIds?.length===table.rows.length && new Set(review.recordIds).size===table.rows.length &&
+    review.findings?.every(cell=>cell.status==='corrected' && cell.decidedAt!==null &&
+      cell.decidedAt>1 && cell.decidedAt<=review.revision && review.recordIds.includes(cell.recordId)))
+}
+
+export function canApproveStep(table:ReportTable|undefined,graph:Graph) {
+  const hasReport=graph.nodes.some(n=>n.data.skill==='tableReport')
+  if(!hasReport)return !table
+  return !!table && canApprove(table) && !!table.review?.requiresReview
 }
 export const needsInput = (skills:readonly unknown[] = []) =>
   skills.some(s=>s==='imageInput'||s==='textInput'||s==='tableReport')

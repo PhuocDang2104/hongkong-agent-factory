@@ -10,7 +10,7 @@ export async function collectRecordings(graph: Graph) {
 }
 import { collectBoard, type TenderEdition } from './tenderBoard'
 import { policyInput } from './policyBrief'
-import { inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } from './inputReport'
+import { canApprove, canApproveStep, inputKinds, inputWorkflow, needsInput, reportLines, type ReportTable } from './inputReport'
 import { checkWorker, policyWorkflow, deskGraph, evaluate, insertChoice, radar, workerSteps, type Graph } from './pipeline'
 import { clean } from './composer'
 import { account, equal, rowsKey } from './shared'
@@ -94,7 +94,11 @@ export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now:
   const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
   try {
     if (lockedRules(desk.session)) checkWorker(graph)
-    if(table) inputKinds(graph)
+    if(table) {
+      inputKinds(graph)
+      if(!canApprove(table)||table.review?.requiresReview!==graph.nodes.some(n=>n.data.skill==='hitl'))
+        throw Error('The report must be verified against its source before release.')
+    }
     else if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill)))throw Error('Review the input before running.')
     const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state)
     const result = evaluate(graph, output.lines, desk.bank?.policies, [], board?.lines, recordings,log)
@@ -493,7 +497,8 @@ export function decideReview(desks:Desk[], records:Registry, id:string, token:st
   let result: ReturnType<typeof evaluate>|undefined
   if(approve){
     const before=evaluate(graph,context,desk.bank?.policies,review.approved,review.apify,review.recordings)
-    if(version!==desk.version || before.waiting!==node || !equal(before.values[node],review.rows))
+    if(version!==desk.version || before.waiting!==node || !equal(before.values[node],review.rows) ||
+      !canApproveStep(review.table,graph) || review.table && !equal(reportLines(review.table),context))
       throw Error('The task changed. Decline this review and run again.')
     result=evaluate(graph,context,desk.bank?.policies,approved,review.apify,review.recordings,log)
   }

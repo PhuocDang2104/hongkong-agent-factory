@@ -352,6 +352,7 @@ class ReportReview(Model):
     reportRef: Key
     revision: int = Field(ge=1)
     canApprove: bool
+    requiresReview: bool
     sourceKind: Literal["text", "ocr"]
     recordIds: list[RecordId] = Field(max_length=20)
     findings: list[CellFinding] = Field(max_length=280)

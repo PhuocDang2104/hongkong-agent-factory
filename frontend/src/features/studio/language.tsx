@@ -1,13 +1,17 @@
 import type { Language } from './personalChat'
 
-// Studio always renders in English. Existing records and API payloads can still
-// contain both languages, so keep the same lookup interface for those callers.
+// Only an explicit Canvas locale changes the document language at startup.
 const english = {
   language: 'en' as Language,
   vi: false,
   t: (_vi: string, en: string) => en,
 }
+const vietnamese = {
+  language: 'vi' as Language,
+  vi: true,
+  t: (vi: string, _en: string) => vi,
+}
 
 export function useLanguage() {
-  return english
+  return typeof document !== 'undefined' && document.documentElement.lang === 'vi' ? vietnamese : english
 }

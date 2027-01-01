@@ -9,10 +9,14 @@ import '@fontsource/dm-mono/400.css'
 import './features/studio/workspace-theme.css'
 
 restoreSession()
-// Old bookmarks and saved sessions can still request Vietnamese.
+// Canvas accepts an explicit review locale. Preserve the public defaults
+// for login, landing, the private console and other older bookmarks.
 const url = new URL(location.href)
 const params = url.searchParams
-if (params.has('lang') && params.get('lang') !== 'en') {
+const vietnameseCanvas = !privateWorkspace && location.pathname==='/' && params.get('view')==='canvas'
+  && !params.has('workspaceRun') && params.get('lang')==='vi'
+if(vietnameseCanvas) document.documentElement.lang='vi'
+else if (params.has('lang') && params.get('lang') !== 'en') {
   params.set('lang', 'en')
   history.replaceState(history.state, '', url)
 }

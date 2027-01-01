@@ -50,7 +50,7 @@ async function generate(page:Page){
  const resp=await wait
  console.log('report response',resp.status())
  const data=await resp.json()
- console.log('report',JSON.stringify(data).slice(0,580))
+ console.log('report',data.rows?.length,data.review?.findings?.length)
  expect(resp.ok()).toBeTruthy()
  return data
 }
@@ -135,4 +135,51 @@ test('Text report waits for approval',async({page})=>{
  expect(history.some((r:any)=>r.status==='REVIEW'&&!r.table)).toBe(true)
  await approval.getByRole('button',{name:'Approve & continue'}).click()
  await verify(page,'Emily')
+})
+
+test('A missing required cell survives reload and blocks a legacy receipt in both languages',async({page})=>{
+ test.setTimeout(115000)
+ await start(page)
+ const desk=randomUUID()
+ const title='Depot review'
+ const fields=[{name:'Item',type:'text'},{name:'Distribution area',type:'text',required:true}]
+ const version={started:1,checkpoints:Array(10).fill(1),request:'Read the columns on each row.',
+  spec:{title,fields,layout:'Table',formula:'Sum',accent:'blue',search:true,csv:true,summary:true}}
+ const workspace=async()=>await (await page.request.get(path+'workspace',{headers})).json()
+ const state=await workspace()
+ const session={id:desk,kind:'agent',deskSince:1,skills:['textInput','tableReport','hitl'],
+  versions:[version],messages:[]}
+ const seeded=await page.request.put(path+'workspace',{headers,data:{id:randomUUID(),base:state.version,
+  items:{['session:'+desk]:session}}})
+ expect(seeded.ok()).toBeTruthy()
+ const request={desk,version:1,lang:'en',reviewed:true,text:'Item,Distribution area\nA-21,\nA-22,East'}
+ const generated=await page.request.post(path+'report',{headers,data:request,timeout:58000})
+ expect(generated.status()).toBe(200)
+ const {review,...legacy}=await generated.json()
+ expect(review.canApprove).toBe(false)
+ expect(review.findings[0].reason).toBe('required_missing')
+ const current=await workspace()
+ expect(current.items['report:'+desk]).toBeUndefined()
+ const receipt={at:Date.now(),version:1,trigger:'Canvas',status:'COMPLETED',action:'report',
+  table:legacy,lines:[],summary:'Unverified result',next:''}
+ const attempted=await page.request.put(path+'workspace',{headers,data:{id:randomUUID(),base:current.version,
+  items:{},runs:[{desk,receipt}]}})
+ expect(attempted.status()).toBe(409)
+ await page.setViewportSize({width:360,height:800})
+ for(const lang of ['vi','en']){
+  await page.goto('/?view=canvas&lang='+lang+'&project='+desk)
+  await expect(page.locator('.flow-run')).toBeEnabled({timeout:18000})
+  await page.locator('.flow-run').press('Enter')
+  const dialog=page.locator('dialog.report-input')
+  await expect(dialog.locator('.report-cell')).toContainText(lang==='vi'?'Thiếu dữ liệu bắt buộc':'A required value is missing')
+  await expect(dialog.locator('.report-actions button').last()).toBeDisabled()
+  await expect(dialog.locator('h3')).toBeFocused()
+  expect(await dialog.locator('.report-body').evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBe(true)
+  await snap(page,'input-required-'+lang)
+  if(lang==='vi')await page.keyboard.press('Escape')
+  else await dialog.getByRole('button',{name:'Decline'}).press('Enter')
+  await expect(dialog).toHaveCount(0)
+ }
+ expect((await workspace()).history[desk]).toBeUndefined()
+ expect(await (await page.request.get(path+'report/'+desk,{headers})).json()).toBeNull()
 })

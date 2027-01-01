@@ -199,10 +199,17 @@ export class AccountStore {
       this.refresh()
     }
   }
-  async report(desk:string,version:number,lang:'vi'|'en',text:string,signal:AbortSignal,reportRules?:import('./inputReport').ReportRule[]) {
+  async report(desk:string,version:number,lang:'vi'|'en',text:string,signal:AbortSignal,
+    reportRules?:import('./inputReport').ReportRule[],sourceKind:'text'|'ocr'='text') {
     const writes=this.pending.filter(p=>Object.hasOwn(p.items,'flow:'+desk))
     if((await Promise.all(writes.map(p=>p.done))).includes(false))throw Error('sync')
-    return this.request('report','POST',JSON.stringify({desk,version,lang,text,reviewed:true,reportRules}),signal) as Promise<import('./inputReport').ReportTable>
+    return this.request('report','POST',JSON.stringify({desk,version,lang,text,reviewed:true,reportRules,sourceKind}),signal) as Promise<import('./inputReport').ReportTable>
+  }
+  pendingReport(desk:string,signal:AbortSignal) {
+    return this.request('report/'+encodeURIComponent(desk),'GET',undefined,signal) as Promise<import('./inputReport').ReportTable|null>
+  }
+  reportReview(body:import('./inputReport').ReviewCells,signal:AbortSignal) {
+    return this.request('report/review','POST',JSON.stringify(body),signal) as Promise<import('./inputReport').ReportTable|null>
   }
   mirror(summary: import('./mirror/analysis').Summary, signal: AbortSignal) {
     return this.request('mirror', 'POST', JSON.stringify(summary), signal) as Promise<import('./mirror/analysis').Analysis>
@@ -220,11 +227,11 @@ export class AccountStore {
     return response.blob()
   }
   private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
-    const timeout=AbortSignal.timeout(url === 'report' ? 58000 : url === 'tracker' ? 45000 : ['assist','mirror','apify'].includes(url) ? 29000 : 10000)
+    const timeout=AbortSignal.timeout(url === 'report'||url==='report/review' ? 58000 : url === 'tracker' ? 45000 : ['assist','mirror','apify'].includes(url) ? 29000 : 10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
       cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,
-      keepalive: url !== 'report' && url !== 'mirror' && !!body && body.length < 16000,
+      keepalive: !url.startsWith('report') && url !== 'mirror' && !!body && body.length < 16000,
     })
     if (!r.ok) throw new ApiError(r.status)
     return r.status === 204 ? undefined : r.json()

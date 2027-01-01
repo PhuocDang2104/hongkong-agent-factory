@@ -7,7 +7,7 @@ import { AgentSchedule } from './AgentSchedule'
 import { CanvasStart } from './CanvasStart'
 import { RunViewer } from './RunDocument'
 import { InputDialog } from './InputDialog'
-import { inputKinds, needsInput, reportRules, ruleText, type ReportTable } from './inputReport'
+import { canApproveStep, inputKinds, needsInput, reportRules, ruleText, type ReportTable } from './inputReport'
 import type { Receipt } from './operations'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
@@ -250,6 +250,7 @@ function Editor({
     return () => { visibleGraph.current = undefined }
   })
   const review = record.pendingReview
+  const unverified=review&&!canApproveStep(review.table,review.graph)
   const reviewChanged = review && review.trigger==='Canvas' && !equal(review.graph,snapshot(graph))
   const [tab, show] = useState<Tab>('Skills')
   const [panel, toggle] = useState(false)
@@ -769,10 +770,14 @@ function Editor({
                 {(reviewChanged || review.version!==desk.version) && <p role="alert">
                   {t('Bản nháp đã thay đổi. Từ chối rồi chạy lại.', 'Draft changed. Decline and run again.')}
                 </p>}
+                {unverified && <p role="alert">
+                  {t('Báo cáo chưa có đủ bằng chứng. Từ chối rồi chạy lại để kiểm tra nguồn.',
+                     'This report lacks verified evidence. Decline and run again to check its source.')}
+                </p>}
                 <div className="flow-items">{review.rows.map((line,i)=><p key={i}>{rankLabel(line)}</p>)}</div>
                 <div className="hitl-actions">
                   <button disabled={!!ops.working} onClick={()=>void decide(false)}>{t('Từ chối','Decline')}</button>
-                  <button disabled={!!ops.working || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
+                  <button disabled={!!ops.working || unverified || reviewChanged || review.version!==desk.version} onClick={()=>void decide(true)}>
                     {t('Duyệt và tiếp tục','Approve & continue')}
                   </button>
                 </div>
