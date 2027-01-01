@@ -8,7 +8,7 @@ from uuid import uuid4
 from factory.application.ports.studio import Conflict, SupplierConfig, TrackerCommand, every_day
 from factory.domain.privacy import mask_identity
 from factory.domain.runs import HKT
-from factory.domain.supplier import execution_order, reconcile, reminder
+from factory.domain.supplier import eligible_for_reminder, execution_order, reconcile, reminder
 
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -36,8 +36,7 @@ def due(state, now):
 
 
 def prepare_reminders(state, cfg):
-    state["drafts"] = [reminder(row, cfg.language) for row in state["rows"]
-                       if cfg.gmail and not row["ready"] and row["days"] >= cfg.reminderDays]
+    state["drafts"] = [reminder(row, cfg.language) for row in state["rows"] if eligible_for_reminder(row, cfg)]
     state["phase"] = "drafts" if state["drafts"] else "complete"
 
 

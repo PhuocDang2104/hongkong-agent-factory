@@ -11,7 +11,7 @@ from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from factory.domain.report_rules import ReportRules
 from pydantic import Field, model_validator
 
-from factory.application.ports.studio import SUPPLIER, Key, Model, NodeData, NodeSkill, SupplierConfig
+from factory.application.ports.studio import SUPPLIER, Key, Model, NodeData, NodeSkill, ParameterEdit, SupplierConfig
 from factory.bfsi import LIBRARIES
 from .edit_capabilities import EditDevice, edit_catalog
 from .skill_registry import SKILLS
@@ -61,9 +61,13 @@ class Question(Model):
     focus: str = Field(default="", max_length=80)
     editVersion: int | None = Field(default=None, ge=1)
     baseRevision: int | None = Field(default=None, ge=0)
+    formEdits: list[ParameterEdit] | None = Field(default=None, min_length=1, max_length=6)
 
     @model_validator(mode="after")
     def suggestion_scope(self):
+        if self.formEdits and (self.mode != "ask" or self.desk != SUPPLIER or self.canvas
+                               or self.editVersion != 2 or self.baseRevision is None):
+            raise ValueError("A settings form needs the current Tracker revision")
         # Keep legacy clients compatible. An open agent always gets the same canvas context.
         if self.mode == "ask" and (self.desk == SUPPLIER or self.canvas is not None):
             self.proactive = True

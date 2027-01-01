@@ -3,13 +3,16 @@
 from datetime import timedelta
 import json
 import re
-from typing import Annotated, Literal, Protocol
+from typing import TYPE_CHECKING, Annotated, Literal, Protocol
 from uuid import UUID
 
 from factory.domain.intent import Intent
 from factory.domain.report_rules import ReportRules
 from factory.domain.projects import BRIEF_LIMIT, TableApproval
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
+if TYPE_CHECKING:
+    from factory.application.services.edit_batch import VerifiedEdits
 
 
 class Model(BaseModel):
@@ -403,9 +406,16 @@ class Change(BaseModel):
     deleteDesk: Key | None = None
     items: dict[str, dict | list] = Field(max_length=256)
     runs: list[Run] = Field(default_factory=list, max_length=128)
+    editVersion: Literal[2] | None = Field(default=None, exclude_if=lambda value: value is None)
+    proposalRef: str | None = Field(default=None, min_length=1, max_length=16384,
+                                    pattern=r"^[A-Za-z0-9._-]+$", exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def validate_items(self):
+        if self.proposalRef:
+            if self.editVersion != 2 or self.items or self.runs or self.deleteDesk:
+                raise ValueError("Confirm one proposal without other changes")
+            return self
         if self.deleteDesk:
             if self.items or self.runs or self.deleteDesk == "industry-radar":
                 raise ValueError("Delete one agent in a separate mutation")
@@ -467,6 +477,7 @@ class NoticeBoard(Protocol):
 
 
 class StudioStore(Protocol):
+    edits: "VerifiedEdits | None"
     def calls(self, username: str, token: str) -> list[dict]: ...
     def audio(self, username: str, token: str, reference: str) -> bytes | None: ...
     def issue(self, username: str, sandbox: UUID | None) -> str: ...

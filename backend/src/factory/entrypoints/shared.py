@@ -15,6 +15,10 @@ from factory.application.ports.studio import (
     PROCUREMENT, SESSION, SUPPLIER, Change, NoticeBoard, StudioStore, TrackerCommand, supplier_items,
 )
 from factory.application.services.workflow_assistant import Question, context
+from factory.application import telemetry
+from factory.application.ports.studio import Outcome
+from factory.application.services.edit_batch import edit_receipt
+from factory.application.services.edit_capabilities import EDIT_VERSION, outcome_payload
 from factory.application.services.discovery import discovery_context
 from factory.application.services.input_report import prepare_report
 from factory.application.services.report_execution import ReportRun, current_rules, execute_rules
@@ -167,6 +171,14 @@ def report(body: ReportRun, request: Request, db: StudioStore = Depends(store), 
     return result
 
 
+def _decision(answer):
+    outcome = answer.get("outcome")
+    if outcome:
+        with telemetry.observe("studio.decision", reason_code=outcome["reasonCode"]) as record:
+            record["outcome"] = outcome["kind"]
+    return answer
+
+
 @router.post("/assist")
 def assist(body: Question, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
     snapshot = db.read(*auth, -1)
@@ -185,13 +197,32 @@ def assist(body: Question, request: Request, db: StudioStore = Depends(store), a
         return {"reply": None}
     if body.mode != "scope" and not items.get("session:" + body.desk, {}).get("versions"):
         raise HTTPException(404)
-    if body.mode == "suggest" and body.desk == SUPPLIER:
-        if items.get("tracker", {}).get("phase") in {"checkpoint", "review", "drafts"}:
-            return {"reply": None}
+    edits = getattr(db, "edits", None)
+    if (body.mode == "suggest" and body.desk == SUPPLIER and not edits
+            and items.get("tracker", {}).get("phase") in {"checkpoint", "review", "drafts"}):
+        return {"reply": None}
+    view = context(body, ACCOUNTS[auth[0]], items, revision=snapshot.get("version"),
+                   verified_edits_v2=edits is not None)
+    catalog = view["workflow"].get("editCapabilities", {})
+    if "blocked" in catalog:
+        return _decision(outcome_payload(Outcome.model_validate(catalog["blocked"]), reply=None))
+    if body.formEdits:
+        if not edits:
+            raise HTTPException(409)
+        return _decision(edits.propose(*auth, snapshot, body, [e.model_dump() for e in body.formEdits]))
     if advisor:
-        answer = advisor.answer(context(body, ACCOUNTS[auth[0]], items), body.mode == "scope")
+        answer = advisor.answer(view, body.mode == "scope")
         if answer:
-            return answer
+            if "parameterEdits" in answer:
+                if not edits or body.desk != SUPPLIER or body.mode != "ask" or body.editVersion != EDIT_VERSION:
+                    raise HTTPException(409)
+                return _decision(edits.propose(*auth, snapshot, body, answer["parameterEdits"]))
+            return _decision(answer)
+    if catalog:
+        if body.mode == "suggest":
+            return _decision(outcome_payload(Outcome(kind="skipped", reasonCode="no_suggestion", nextAction="view")))
+        return _decision(outcome_payload(Outcome(kind="transient_error", reasonCode="advisor_unavailable",
+                                                nextAction="retry", retryable=True)))
     return {"reply": None}
 
 
@@ -200,15 +231,24 @@ def read(since: int = -1, db: StudioStore = Depends(store), auth=Depends(identit
     result = db.read(*auth, since)
     if result is None:
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    if getattr(db, "edits", None):
+        return {**result, "editVersion": EDIT_VERSION}
     return result
 
 
 @router.put("/workspace")
 def modify(change: Change, db: StudioStore = Depends(store), auth=Depends(identity)):
-    if auth[0] != PROCUREMENT and (change.deleteDesk == SUPPLIER or supplier_items.keys() & change.items.keys()
+    if auth[0] != PROCUREMENT and (change.proposalRef or change.deleteDesk == SUPPLIER or supplier_items.keys() & change.items.keys()
                                   or "session:" + SUPPLIER in change.items):
         raise HTTPException(403)
-    return {"version": db.commit(*auth, change)}
+    if change.proposalRef and not getattr(db, "edits", None):
+        raise HTTPException(409)
+    version = db.commit(*auth, change)
+    if change.proposalRef:
+        with telemetry.observe("studio.decision", reason_code="edit_verified") as record:
+            record["outcome"] = "verified"
+        return {"version": version, "effectProof": edit_receipt(change, version)}
+    return {"version": version}
 
 
 def procurement(auth=Depends(identity)):

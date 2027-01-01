@@ -185,6 +185,10 @@ def reconcile(config, notes, evidence=None):
     return rows
 
 
+def eligible_for_reminder(row, config):
+    return config.gmail and not row["ready"] and row["days"] >= config.reminderDays
+
+
 def reminder(row, language):
     name, team = row["owner"].split(" · ")
     key, supplier, days = row["id"], row["supplier"], row["days"]

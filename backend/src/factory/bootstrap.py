@@ -122,9 +122,11 @@ def notice_board():
 
 
 def shared_studio(engine):
+    from .application.services.edit_batch import VerifiedEdits
     from .adapters.models.supplier import SupplierModel
     from .adapters.sql.studio import PgStudio
-    return PgStudio(engine, SupplierModel())
+    edits = VerifiedEdits() if os.getenv("ATOMS_VERIFIED_EDITS_V2") == "1" else None
+    return PgStudio(engine, SupplierModel(), edits=edits)
 
 
 def google_sign_in():
