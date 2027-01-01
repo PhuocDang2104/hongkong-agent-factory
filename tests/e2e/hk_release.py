@@ -282,6 +282,22 @@ def _index(candidate, baseline):
     return current, previous
 
 
+def _conditions(rows, rules):
+    """Only an archived verdict without a measured route can cover a case as a whole."""
+    keys, archived = set(), set()
+    for row in rows:
+        if row.route is None and row.branch is None and row.traceRef is None:
+            archived.add(row.case)
+        elif row.route and row.branch:
+            keys.add(_key(row))
+        else:
+            raise Invalid("incomplete measured condition")
+    keys.update(key for key in rules if key[0] in archived)
+    # Retain a missing archive entry even when the case no longer has any rules.
+    keys.update((case, "", "") for case in archived - {key[0] for key in rules})
+    return keys
+
+
 def evaluate_release(candidate, baseline, matrix):
     """Evaluate the complete, pre-approved matrix. The CLI also verifies all artifact bytes."""
     data = Release(candidate=candidate, baseline=baseline, matrix=matrix)
@@ -294,12 +310,13 @@ def evaluate_release(candidate, baseline, matrix):
     blockers = []
     if not rules or not current.keys() <= rules.keys():
         blockers.append({"reason": "matrix"})
-    known = {r.case for r in baseline.attempts if r.evidence and r.status != "not_run"}
-    passed = {r.case for r in baseline.attempts if r.status == "pass"}
-    if candidate.build == baseline.build or not known.intersection(r.case for r in rules.values()):
+    known = _conditions((r for r in baseline.attempts if r.evidence and r.status != "not_run"), rules)
+    passed = _conditions((r for r in baseline.attempts if r.status == "pass"), rules)
+    if candidate.build == baseline.build or not known.intersection(rules):
         blockers.append({"reason": "baseline"})
-    for case in sorted(passed - {r.case for r in rules.values()}):
-        blockers.append({"case": case, "reason": "missing_condition"})
+    for case, route, branch in sorted(passed - rules.keys()):
+        condition = {"route": route, "branch": branch} if route else {}
+        blockers.append({"case": case, **condition, "reason": "missing_condition"})
     for name in sorted(set(CHECKS) | candidate.checks.keys()):
         check = candidate.checks.get(name)
         if not check or check.status != "pass" or not check.evidence:
@@ -308,7 +325,7 @@ def evaluate_release(candidate, baseline, matrix):
     coverage = []
     for key, rule in rules.items():
         identity = {"case": rule.case, "route": rule.route, "branch": rule.branch}
-        if rule.case not in known and not rule.new:
+        if key not in known and not rule.new:
             blockers.append({**identity, "reason": "missing_baseline"})
         runs = sum(row.attempt == 1 for row in current[key])
         rejected = 0
@@ -322,7 +339,7 @@ def evaluate_release(candidate, baseline, matrix):
                             for reason in reasons)
         if runs < rule.required:
             blockers.append({**identity, "reason": "missing_runs"})
-        if regression and rule.case in passed:
+        if regression and key in passed:
             blockers.append({**identity, "reason": "regression"})
         coverage.append({**identity, "runs": runs, "required": rule.required,
                          "attempts": len(current[key]), "rejected": rejected,
