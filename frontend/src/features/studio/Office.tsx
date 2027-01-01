@@ -215,7 +215,7 @@ function ReadyStudio(props:ReadyProps) {
   return <StudioView {...props} initial={initial}/>
 }
 
-function StudioView({ data, now, connected, initial }: ReadyProps & {initial: NonNullable<ReturnType<typeof openWorkshop>>}) {
+function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {initial: NonNullable<ReturnType<typeof openWorkshop>>}) {
   const { language, vi, t } = useLanguage()
   const member = employeeSession()
   const google = googleName()
@@ -275,7 +275,7 @@ function StudioView({ data, now, connected, initial }: ReadyProps & {initial: No
     : page === 'Archive' ? archiveView !== 'Factory' : entry === 'canvas' || page !== 'Office')
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
   const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
-  const work = useWorkshop(data, now, initial, visibleGraph)
+  const work = useWorkshop(data, now, workshop, visibleGraph)
   const { run } = work
   const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
   const ops = vi ? { ...operations, problem: systemCopy(operations.problem, vi), desks: operations.desks.map(d => ({

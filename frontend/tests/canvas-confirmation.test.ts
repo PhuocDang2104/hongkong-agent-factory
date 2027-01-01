@@ -8,7 +8,7 @@ import { inputWorkflow } from '../src/features/studio/inputReport'
 import type { Studio } from '../src/features/studio/model'
 import { deskGraph } from '../src/features/studio/pipeline'
 import sample from '../src/features/studio/sample.json'
-import { useWorkshop, type Workshop } from '../src/features/studio/useWorkshop'
+import { openWorkshop, useWorkshop, type Workshop } from '../src/features/studio/useWorkshop'
 
 const auth=vi.hoisted(()=>({signedIn:false}))
 vi.mock('../src/features/studio/shared',async original=>{
@@ -20,6 +20,7 @@ vi.mock('../src/features/studio/shared',async original=>{
 function openCanvas(on:boolean,signedIn:boolean,prompt:string,graph=inputWorkflow(['textInput','tableReport'])){
   auth.signedIn=signedIn
   vi.useFakeTimers()
+  vi.stubGlobal('location',new URL('https://studio.example/?view=agents'))
   vi.stubGlobal('window',Object.assign(new EventTarget(),{setTimeout,clearTimeout}))
   const apply=vi.fn()
   const canvas={current:{id:starter.id,graph,undo:()=>false,redo:()=>false,apply,editGraph:()=>undefined}}
@@ -27,7 +28,7 @@ function openCanvas(on:boolean,signedIn:boolean,prompt:string,graph=inputWorkflo
   let work!:Workshop
   let offer:ChangeSet|undefined
   function TestCanvas(){
-    work=useWorkshop(sample as Studio,0,false,canvas)
+    work=useWorkshop(sample as Studio,0,openWorkshop(sample as Studio)!,canvas)
     const submitted=useRef(false)
     offer=work.assistant.offer
     partner=usePartner(work,on,offer,work.assistant.clearOffer)

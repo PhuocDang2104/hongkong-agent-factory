@@ -863,8 +863,8 @@ export function useWorkshop(data: Studio, now: number, initial: NonNullable<Retu
     return ()=>controller.abort()
   },[pipBuild,attempt,vi,staleBuild])
   useEffect(() => {
-    if (!projectEntry?.brief || session.id!==projectEntry.id) return
-    if(projectEntry.turn){
+    if (!projectEntry || session.id!==projectEntry.id) return
+    if(!projectEntry.brief||projectEntry.turn){
       if(session.versions.length)finishTransfer(session.id)
       return
     }
