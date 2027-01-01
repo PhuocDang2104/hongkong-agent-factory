@@ -19,6 +19,10 @@ _NUMERIC_TOKEN = re.compile(
 _ABSENT = re.compile(r"(?:n/?a|null|unknown|unavailable|not (?:available|provided|specified|stated)"
                      r"|none|tbd|chưa (?:có|rõ)|không có|未定|不詳|未提供|[-–—])(?=$|[\s.,;。])", re.I)
 _MASK = re.compile(r"\[(?:secret|email|number|id|identity|hkid|masked)\]", re.I)
+_OWNER = re.compile(r"(?:owner|assignee|assigned to|person responsible|responsible person)", re.I)
+_UNASSIGNED = re.compile(
+    r"(?:^|[.,;!\n])\s*((?:(?:nobody|no[- ]one)\s+(?:has been|is|was)\s+assigned"
+    r"|(?:(?:owner|assignee)\s+)?(?:not assigned|unassigned))(?: yet)?)\s*(?=$|[.,;!\n])", re.I)
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 # Function words alone do not indicate an omitted fact.
 _GLUE = frozenset("a an the is was are were of for by at in on with and or to from it là và của từ tại".split())
@@ -119,7 +123,14 @@ def _label_bounds(text, name, columns):
     if absent:
         return [absent.span()], True
     labels = list(_label(name).finditer(text))
+    owner = _OWNER.fullmatch(name.strip())
     if not labels:
+        if owner and (negative := _UNASSIGNED.search(text)):
+            # Assignment is a person field. A separate delivery or status
+            # statement cannot establish that the assignee is unknown.
+            rest = text[:negative.start()] + text[negative.end():]
+            if not re.search(r"\b(?:owner|assignee|assigned|handled by)\b", rest, re.I):
+                return [negative.span(1)], True
         return [], False
     interior = _interior(text)
     stops = {m.start() for m in re.finditer(r"[;\n。]|[.,](?=\s|$)|(?<!\w)[^\W\d_]\w*\s*[:=：]", text)
@@ -130,7 +141,8 @@ def _label_bounds(text, name, columns):
         start = label.end()
         end = min((s for s in stops if s >= start), default=len(text))
         spans.append((start, start + len(text[start:end].rstrip())))
-    return spans, any(a == b or _ABSENT.match(text[a:b]) for a, b in spans)
+    return spans, any(a == b or _ABSENT.match(text[a:b]) or owner and _UNASSIGNED.fullmatch(text[a:b])
+                      for a, b in spans)
 
 
 def _assess(record, name, column, value, residual, kind, bounds, absent):

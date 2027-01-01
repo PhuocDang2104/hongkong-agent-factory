@@ -256,6 +256,35 @@ def test_optional_explicit_absence_contrasted_with_required_evidence():
     assert cell.status == "uncertain" and cell.reason == "required_missing" and not cell.canBlank
 
 
+@pytest.mark.parametrize("description", [
+    "Nobody has been assigned yet.", "No one has been assigned.", "Owner not assigned.",
+    "Owner: unassigned.", "Unassigned.", "No one is assigned yet.",
+])
+def test_unassigned_person_explains_only_the_optional_owner(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Request K-7 is awaiting approval. " + description
+    view = {"columns": ["Request", "Owner", "Status"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["K-7", "", ""], "evidence": "K-7"}]))
+    fields = [{"name": k} for k in table.columns]
+    _, owner, status = assess_source(source, table, fields)
+    assert owner.status == "missing" and owner.reason == "explicit_absence"
+    assert status.status == "uncertain"
+    fields[1]["required"] = True
+    assert assess_source(source, table, fields)[1].reason == "required_missing"
+
+
+@pytest.mark.parametrize("description", [
+    "No one has approved yet.", "Status: unassigned.", "Nobody has been assigned to delivery.",
+    "Owner: Hana. Nobody has been assigned yet.",
+])
+def test_unrelated_negative_cannot_hide_a_possible_owner(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Ticket K-7 is with Hana. " + description
+    view = {"columns": ["Ticket", "Owner"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["K-7", ""], "evidence": "K-7"}]))
+    assert assess_source(source, table, [{"name": k} for k in table.columns])[1].status == "uncertain"
+
+
 def test_recheck_does_not_silently_fill_from_another_record(monkeypatch):
     answers = iter([reply({"r1": ["T-52", ""], "r2": ["T-53", "Rail"]}),
                     {"status": "completed", "output": [{"content": [
