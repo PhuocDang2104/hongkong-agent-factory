@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import Field
 
 from .conversation import Discovery, QueryTurn
+from .decision_set import DecisionSet
 from .projects import BRIEF_LIMIT
 from .sheets import Strict
 
@@ -26,6 +27,38 @@ class Requirements(Strict):
     trigger: Decision
     exceptions: Decision
     approval: Decision
+
+
+def project_decisions(result: DecisionSet, fields: dict[tuple[str, str], str]):
+    """Lossy display projection only. The caller owns the catalog → summary mapping."""
+    if set(fields.values()).difference(FIELDS):
+        raise ValueError("Unknown requirement field")
+    facts = {}
+    for claim in result.resolved:
+        name = fields.get((claim.scope.anchor, claim.scope.field))
+        if not name:
+            continue
+        origins = {ref.kind for ref in claim.evidence}
+        status = next(k for k in ("user", "file", "app") if k in origins)
+        if name in ("goal", "approval") and status != "user":
+            status = "assumed"
+        previous = facts.get(name, {})
+        unit = claim.currency or claim.unit
+        target = f"{claim.scope.anchor}.{claim.scope.field}"
+        if claim.scope.condition != "*":
+            target += f" [{claim.scope.condition}]"
+        detail = f"{target} {claim.op} {claim.value} {unit}".strip()
+        if previous:
+            detail = f"{previous['detail']} · {detail}"
+            if previous["status"] != status:
+                status = "assumed"
+        facts[name] = dict(status=status, detail=detail[:420],
+                           revised=bool(claim.supersedes or previous.get("revised")))
+    for conflict in result.conflicts:
+        scope = conflict.claims[0].scope
+        if name := fields.get((scope.anchor, scope.field)):
+            facts[name] = dict(status="conflict", detail=scope.field, revised=False)
+    return facts
 
 
 Interaction = Literal["none", "form", "observe", "cross_page", "read_tab", "connector", "restricted"]
