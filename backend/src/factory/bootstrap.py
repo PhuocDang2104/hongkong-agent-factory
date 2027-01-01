@@ -232,9 +232,11 @@ def pip_projects(learning, conversation, assessments, extensions=None, automatio
     advisor = workflow_advisor()
     from .application.services.business_checks import BusinessChecks
     from .adapters.models.examples import ExampleAuthor
+    from .adapters.ocr_probe import load_ocr_probe
     from .adapters.studio_evaluator import evaluate_studio
     checks = BusinessChecks(ExampleAuthor(), evaluate_studio,
-                            mode=os.getenv("ATOMS_FACTORY_CONTRACT_V2", "0"), report=advisor.report)
+                            mode=os.getenv("ATOMS_FACTORY_CONTRACT_V2", "0"), report=advisor.report,
+                            ocr_probe=lambda: load_ocr_probe(os.getenv("ATOMS_OCR_BUILD", "")))
     pip = make_pip(advisor, FactoryIntake, conversation, automation, checks=checks)
     return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions, automation)
 
