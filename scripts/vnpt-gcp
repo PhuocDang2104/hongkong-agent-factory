@@ -91,6 +91,14 @@ case "${1:-}" in
     if (( available < 10485760 )); then echo "Low disk space: $available KiB available (target 10 GiB)" >&2; fi
     if (( available < 3145728 )); then echo 'Keep 3 GiB free before starting a build' >&2; exit 1; fi
     build backend -t "$STUDIO_API"
+    # The public runtime omits optional Recorder packages. Exercise the
+    # factories used by the editor before touching the running Compose stack.
+    isolated --read-only "$STUDIO_API" python -c '
+from factory.entrypoints.atomix import app
+from factory.bootstrap import workflow_advisor, shared_studio, notice_board
+workflow_advisor()
+shared_studio(None)
+notice_board()'
     pa_build
     build frontend -t "$private_web" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_PRIVATE=true
     ;;
@@ -242,7 +250,12 @@ case "${1:-}" in
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
       isolated -e ATOMS_STUDIO_HOST "vnpt-factory-test:$rev" python -m factory.acb_publication |
         compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d studio
-      if [[ "$target_site" != studio-test ]]; then bridge_start; fi
+      if [[ "$target_site" != studio-test ]]; then
+        bridge_start
+        # Drain the old proxy before its dependencies change addresses.
+        # A live Nginx pointing at a retired API would send 502/504 upstream.
+        if [[ -n "$bridge_id" ]]; then compose stop -t 12 web; fi
+      fi
       compose up --wait --wait-timeout 100 -d web
     fi
     port=8103

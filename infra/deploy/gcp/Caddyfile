@@ -12,7 +12,24 @@
         reverse_proxy 127.0.0.1:8103 unix//run/atoms-hk-switch/web.sock {
             lb_policy first
             fail_duration 1s
-            lb_try_duration 40s
+            lb_try_duration 60s
+            lb_try_interval 250ms
+            transport http {
+                keepalive off
+            }
+        }
+    }
+    @office {
+        method GET
+        path /api/v1/office
+    }
+    handle @office {
+        reverse_proxy 127.0.0.1:8103 unix//run/atoms-hk-switch/office.sock {
+            header_up -Cookie
+            header_up -Authorization
+            lb_policy first
+            fail_duration 1s
+            lb_try_duration 60s
             lb_try_interval 250ms
             transport http {
                 keepalive off
@@ -22,7 +39,7 @@
     @read method GET HEAD
     handle @read {
         reverse_proxy 127.0.0.1:8103 {
-            lb_try_duration 40s
+            lb_try_duration 60s
             lb_try_interval 250ms
             transport http {
                 keepalive off
