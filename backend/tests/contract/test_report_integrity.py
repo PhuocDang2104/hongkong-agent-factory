@@ -131,6 +131,16 @@ def test_unindexed_people_cannot_be_merged_or_silently_omitted(district):
     assert [r.cells for r in table.rows] == [["Mira", "West"], ["Noor", "East"]]
 
 
+def test_unindexed_rows_are_not_headings_or_arbitrary_form_fields():
+    view = {"columns": ["Resident", "District"], "source": "Mira: West\nNoor: East"}
+    with pytest.raises(ReportMismatch):
+        extract_report(view, "test", lambda _: reply([{"cells": ["Mira", "East"], "evidence": "Mira"}]))
+    view["source"] = "Arun lives in South.\nMira lives in West.\nNoor lives in East."
+    rows = [{"cells": [name, area], "evidence": name} for name, area in (("Mira", "West"), ("Noor", "East"))]
+    with pytest.raises(ReportMismatch):
+        extract_report(view, "test", lambda _: reply(rows))
+
+
 @pytest.mark.parametrize("description", [
     "Amount: not provided; Balance: 150", "Amount: unknown Balance: 150", "No Amount; Balance: 150",
     "Amount: 220 Balance: 150", "Amount: 220; Balance: 150",
@@ -275,7 +285,7 @@ def test_unassigned_person_explains_only_the_optional_owner(description):
 
 @pytest.mark.parametrize("description", [
     "No one has approved yet.", "Status: unassigned.", "Nobody has been assigned to delivery.",
-    "Owner: Hana. Nobody has been assigned yet.",
+    "Owner: Hana. Nobody has been assigned yet.", "No owner yet. Owner: Hana.",
 ])
 def test_unrelated_negative_cannot_hide_a_possible_owner(description):
     from factory.application.services.field_coverage import assess_source

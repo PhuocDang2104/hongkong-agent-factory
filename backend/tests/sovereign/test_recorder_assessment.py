@@ -744,6 +744,14 @@ def test_table_coordinates_bind_across_sparse_columns_and_ignore_ordinary_rows(i
         assert text[start:end] == str(claim.value) and start > text.index("D3:")
 
 
+def test_general_field_value_sheet_is_data_unless_rule_keys_are_present(interview):
+    browser, body, _ = interview
+    body.update(references=[dict(name="sample.csv", **extract("csv", b"Field,Value\nName,Tia\nTown,West"))])
+    result = browser.post(BASE + "chat", json=body).json()
+    assert result["assessment"]["id"]
+    assert not assessments.records[result["assessment"]["id"]].intake.claims
+
+
 @pytest.mark.parametrize("lower,upper", [
     ("Filter waiting at least 15 days.", "Filter waiting at most 8 days."),
     ("Lọc hồ sơ chờ trên 8 ngày.", "Lọc hồ sơ chờ tối đa 8 ngày."),
