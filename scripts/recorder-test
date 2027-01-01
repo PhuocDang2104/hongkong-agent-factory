@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench) exec 8>>"$out/build.lock" ;;
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench|recorder-hk) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -36,6 +36,27 @@ same_recorder_api() {
   test "$fingerprint" = "$candidate"
 }
 case "$1" in
+  recorder-hk)
+    # The same offline runner checks its own synthetic fixtures and private QA bundles.
+    image="vnpt-factory-pa:$(cat "$root/deploy/current")"
+    mounts=(-v "$PWD/scripts/qa-hk:/snapshot/scripts/qa-hk:ro"
+            -v "$PWD/tests/e2e/hk_suite.py:/snapshot/tests/e2e/hk_suite.py:ro"
+            -v "$PWD/tests/e2e/test_hk_suite.py:/snapshot/tests/e2e/test_hk_suite.py:ro")
+    if (( $# == 2 )); then
+      runner=(python3 -m pytest -q -p no:cacheprovider tests/e2e/test_hk_suite.py)
+    else
+      [[ $# -ge 4 && $# -le 6 && $3 =~ ^(check|compare|ledger)$ && $4 =~ ^[0-9a-f]{64}$ ]]
+      bundle="$out/hk/$4"
+      test -d "$bundle"
+      test "$(realpath "$bundle")" = "$bundle"
+      mounts+=(-v "$bundle:/input:ro")
+      runner=(sh scripts/qa-hk "$3" --manifest /input/manifest.json --sha256 "$4")
+      if (( $# >= 5 )); then runner+=(--case "$5"); fi
+      if (( $# == 6 )); then runner+=(--seed "$6"); fi
+    fi
+    isolated --pull never --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+      -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -w /snapshot "${mounts[@]}" "$image" "${runner[@]}"
+    ;;
   recorder-display-tools)
     # Xvfb alone has no window manager, so Chromium cannot enumerate desktop windows.
     docker build --pull=false --progress=plain -t atoms-recorder-qa:display-1.57 - <<'DOCKER'
