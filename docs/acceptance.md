@@ -2996,3 +2996,7 @@ ATOMS opens the tour, sign-in, Studio and Mirror in English. Legacy links with `
 The project cloud host was unreachable. With permission, verification used a local standalone build, synthetic records and simulated browser speech. TypeScript, ESLint, the Vite build, 448 unit tests and all 15 selected Playwright scenarios passed. Chrome checks used a Vietnamese browser locale and included old language links, keyboard navigation, the phone layout, sign-in, Mirror setup, Studio settings and chat.
 
 Across 36 page and viewport combinations at 320, 390 and 1440 px, the page language remained English and there was no horizontal overflow. Recorders and the supplier workspace showed their English fallback states where service data was unavailable. A separate check reopened an existing synthetic chat and verified English responses after a new prompt and after starting a new conversation. No cloud deployment or live provider test was performed.
+
+### README architecture figure · 2027-01-01
+
+Verified the README image and full-size link point to the same 2048 × 2048 Blender render. The PNG matches the approved Hong Kong stack export by SHA-256.

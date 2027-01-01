@@ -69,7 +69,7 @@ To describe the same task in **New Agent**, start with a short brief.
 ## System architecture
 
 <p align="center">
-  <a href="docs/images/overview/01-atoms-stack.png"><img src="docs/images/overview/01-atoms-stack.png" width="680" alt="Five ATOMS layers, from the Studio interface and API through AI orchestration and data services to cloud infrastructure"></a>
+  <a href="docs/images/overview/01-atoms-stack.png"><img src="docs/images/overview/01-atoms-stack.png" width="680" alt="ATOMS in five layers: Studio, API transport, Qwen and LangGraph orchestration, data services, and deployment options on AWS, Alibaba Cloud and Google Cloud"></a>
 </p>
 
 ATOMS produces two things. An **optimization suggestion** explains what could be automated and shows the evidence. An **agent** is a versioned workflow with its own skills, run history and approval steps.
