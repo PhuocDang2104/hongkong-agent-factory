@@ -3,9 +3,10 @@ from itertools import permutations
 
 import pytest
 
-from factory.application.ports.studio import Outcome, SupplierConfig
-from factory.application.services.edit_batch import EditSnapshot, compile_batch, source_coverage
+from factory.application.ports.studio import PROCUREMENT, SUPPLIER, Outcome, SupplierConfig
+from factory.application.services.edit_batch import EditSnapshot, VerifiedEdits, compile_batch, source_coverage
 from factory.application.services.edit_capabilities import EditDevice
+from factory.application.services.workflow_assistant import Question
 from factory.domain import supplier
 from factory.domain.workflow import digest
 
@@ -80,3 +81,81 @@ def test_omitted_numeric_constraint_must_be_clarified():
     assert source_coverage("6 or 14", edits).kind == "needs_input"
     assert source_coverage("Filter over 5 days", [{"target": "minDays", "value": 6}]) is None
     assert source_coverage("Apply 6", edits) is None
+
+
+def propose(prompt, edits, **fields):
+    question = Question(desk=SUPPLIER, prompt=prompt, lang="en", baseRevision=3, editVersion=2, **fields)
+    return VerifiedEdits().propose(PROCUREMENT, "sample", {"version": 3, "items": {}}, question, edits)
+
+
+@pytest.mark.parametrize(("text", "assignments"), [
+    ("Only show active suppliers", {"activeOnly": True, "limit": 3}),
+    ("Sort by supplier", {"sort": "age", "language": "vi"}),
+    ("Filter by wait time", {"minDays": 13}),
+    ("Limit to 8 rows", {"limit": 8, "reminderDays": 29}),
+    ("Limit to 8 rows", {"minDays": 9}),
+    ("Limit to 8 rows", {"reminderDays": 8}),
+    ("Limit to 8 rows", {"limit": 8, "readyOnly": True}),
+    ("Filter from 11 days", {"minDays": 12}),
+    ("Filter strictly over 11 days", {"minDays": 11}),
+    ("Remind at 11 days", {"minDays": 11}),
+    ("Remind after 11 business days", {"reminderDays": 11}),
+    ("Lọc hồ sơ từ 15 ngày và nhắc từ 15 ngày", {"minDays": 15}),
+    ("Nhắc từ 23 ngày và lọc hồ sơ từ 12 ngày", {"minDays": 23, "reminderDays": 12}),
+    ("Limit to 10 and send automatically", {"limit": 10}),
+    ("Limit to 12 and keep only active suppliers", {"limit": 12}),
+    ("Limit to 5 and cap at 13 rows", {"limit": 5}),
+    ("Do not set the row limit to 18", {"limit": 18}),
+    ("What happens if I set the limit to 18?", {"limit": 18}),
+    ("Draft emails in Japanese", {"language": "vi"}),
+    ("Write the summary in Vietnamese", {"language": "vi"}),
+    ("Show at least 8 rows", {"limit": 8}),
+    ("Limit to 8 emails", {"limit": 8}),
+    ("Limit to 8 USD", {"limit": 8}),
+    ("Show only ready contracts", {"activeOnly": True}),
+])
+def test_unmatched_assignments_are_never_previewed_or_signed(text, assignments, monkeypatch):
+    def forbidden(*args):
+        pytest.fail("Source mismatch reached the preview")
+
+    monkeypatch.setattr(supplier, "reconcile", forbidden)
+    result = propose(text, [{"target": key, "value": value} for key, value in assignments.items()])
+    assert result["outcome"]["kind"] == "needs_input"
+    assert not {"proposalRef", "changes", "preview"}.intersection(result)
+
+
+@pytest.mark.parametrize(("text", "assignments"), [
+    ("Limit to 18 rows", {"limit": 18}),
+    ("Keep only active suppliers", {"activeOnly": True}),
+    ("Only show ready to sign contracts", {"readyOnly": True}),
+    ("Sort by supplier name", {"sort": "supplier"}),
+    ("Use Vietnamese for draft emails", {"language": "vi"}),
+    ("Filter by age > 9 days", {"minDays": 10}),
+    ("Only show contracts older than 16 days", {"minDays": 17}),
+    ("Remind from 10 days and show cases waiting at least 10 days", {"minDays": 10, "reminderDays": 10}),
+    ("Prepare follow-up reminders after 28 days", {"reminderDays": 28}),
+    ("Lọc hồ sơ trên 18 ngày và nhắc từ 20 ngày", {"minDays": 19, "reminderDays": 20}),
+    ("Nhắc sau 8 ngày và giới hạn 12 dòng", {"limit": 12, "reminderDays": 8}),
+])
+def test_scoped_requests_can_be_signed(text, assignments):
+    result = propose(text, [{"target": key, "value": value} for key, value in assignments.items()])
+    assert result["outcome"]["kind"] == "proposed" and result["proposalRef"]
+    assert {c["field"]: c["after"] for c in result["changes"]} == assignments
+
+
+def test_form_assignments_come_only_from_the_request():
+    values = [{"target": "minDays", "value": 42}, {"target": "language", "value": "vi"}]
+    assert propose("Workflow settings", values, formEdits=values)["proposalRef"]
+    changed = propose("Workflow settings", [values[0]], formEdits=values)
+    assert changed["outcome"]["kind"] == "needs_input" and "proposalRef" not in changed
+
+
+def test_normalized_day_must_still_match_the_original_operation_and_operand():
+    value = [{"target": "minDays", "value": 9}]
+    inclusive = [{"target": "minDays", "op": "ge", "value": 9}]
+    exclusive = [{"target": "minDays", "op": "gt", "value": 8}]
+    assert not source_coverage("Show cases over 8 days", value, exclusive)
+    assert not source_coverage("Show cases from 9 days", value, inclusive)
+    assert source_coverage("Show cases from 9 days", value, exclusive).kind == "needs_input"
+    assert source_coverage("Show cases over 8 days", value, inclusive).kind == "needs_input"
+    assert source_coverage("Show cases over 8 days", value, []).kind == "needs_input"

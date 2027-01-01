@@ -177,4 +177,4 @@ def parameter_candidates(workflow: dict, edits: list) -> dict:
     if not changed:
         return outcome_payload(Outcome(kind="no_change", reasonCode="already_configured", nextAction="view"))
     return outcome_payload(Outcome(kind="proposed", reasonCode="parameters_selected", nextAction="preview"),
-                           parameterEdits=normalized)
+                           parameterEdits=normalized, parameterOperations=edits)

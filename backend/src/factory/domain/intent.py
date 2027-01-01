@@ -9,12 +9,26 @@ from .requirements import FIELDS, Origin, project_decisions
 from .sheets import Strict
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")]
+ScopedParameter = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}\.[A-Za-z0-9_-]{1,100}$")]
 
 
 class Fact(Strict):
     status: Origin
     detail: str = Field(max_length=420)
     revised: bool = False
+
+
+class ParameterFact(Strict):
+    """A confirmed setting, independent of the optional prose describing business logic."""
+    value: bool | int | Annotated[str, Field(max_length=80)]
+    unit: Identifier | Literal[""] = ""
+    revision: int = Field(ge=1)
+    decisionDigest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+def _parameter_summary(facts: dict[str, ParameterFact]) -> Fact:
+    details = [f"{key} set {fact.value} {fact.unit}".strip() for key, fact in sorted(facts.items())]
+    return Fact(status="user", detail=" · ".join(details)[:420])
 
 
 class Effect(Strict):
@@ -32,6 +46,26 @@ class Intent(Strict):
     choices: list[Choice] = Field(default_factory=list, max_length=64)
     dismissed: list[Effect] = Field(default_factory=list, max_length=64)
     observed: list[Effect] | None = Field(default=None, max_length=96)
+    parameterFacts: dict[ScopedParameter, ParameterFact] = Field(
+        default_factory=dict, max_length=64, exclude_if=lambda facts: not facts)
+
+    def with_parameter_edits(self, result: DecisionSet, revision: int) -> "Intent":
+        """Replace only explicitly assigned settings. Keep authored notes verbatim."""
+        if not result.ready:
+            raise ValueError("Unresolved settings")
+        facts = self.parameterFacts.copy()
+        for claim in result.resolved:
+            if claim.scope.condition != "*" or claim.op != "set" or claim.scope.revision + 1 != revision:
+                raise ValueError("Invalid setting scope")
+            key = f"{claim.scope.anchor}.{claim.scope.field}"
+            facts[key] = ParameterFact(value=claim.value, unit=claim.unit, revision=revision,
+                                       decisionDigest=result.decision_digest)
+        decisions = self.decisions.copy()
+        # The compatibility summary is replaceable only while it is still our projection.
+        # A user can replace it with a requirement note between two confirmed edits.
+        if "logic" not in decisions or self.parameterFacts and decisions["logic"] == _parameter_summary(self.parameterFacts):
+            decisions["logic"] = _parameter_summary(facts)
+        return self.model_copy(update={"parameterFacts": facts, "decisions": decisions})
 
     def with_decisions(self, result: DecisionSet, fields: dict[tuple[str, str], str]) -> "Intent":
         summary = project_decisions(result, fields)

@@ -169,7 +169,7 @@ def tracker_outline(config: SupplierConfig, labels: dict[str, str]):
 def project_contract(workflow, revision):
     """Compute capabilities from the visible draft. Never trust stored coverage or a model's plan."""
     state = Intent.model_validate(revision.get("intent") or {})
-    intent = state.model_dump(exclude={"observed"})
+    intent = state.model_dump(exclude={"observed", "parameterFacts"})
     for fact in intent["decisions"].values():
         fact["detail"] = hide(mask(fact["detail"]))
     canvas = workflow["visible_canvas"]

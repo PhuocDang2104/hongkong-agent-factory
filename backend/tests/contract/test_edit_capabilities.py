@@ -98,6 +98,8 @@ def test_only_typed_edits_are_proposed_and_thresholds_keep_their_boundary(monkey
                                        dict(op="ge", target="reminderDays", value=13)])
     assert result["catalogVersion"] == CATALOG_VERSION
     assert result["parameterEdits"] == [dict(target="minDays", value=14), dict(target="reminderDays", value=13)]
+    assert result["parameterOperations"] == [dict(op="gt", target="minDays", value=13),
+                                             dict(op="ge", target="reminderDays", value=13)]
     assert Outcome.model_validate(result["outcome"]).kind == "proposed"
     assert "edits" not in result and "requirement" not in result
     assert view["workflow"]["config"]["minDays"] == 0

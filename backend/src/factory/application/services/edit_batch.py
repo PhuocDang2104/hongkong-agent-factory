@@ -1,7 +1,6 @@
 """Compile all proposed Tracker settings against one authorized, immutable revision."""
 from copy import deepcopy
 from dataclasses import dataclass
-import re
 import secrets
 from time import time
 
@@ -16,6 +15,7 @@ from factory.domain.decision_set import Claim, DecisionSet, EvidenceRef, Scope, 
 from factory.domain.intent import Intent
 from factory.domain.workflow import digest
 from .edit_capabilities import CATALOG_VERSION, EDIT_VERSION, EditDevice, edit_block, editable_parameters, outcome_payload
+from .edit_sources import source_coverage
 from .workflow_assistant import Question, mask
 
 _EDITS = TypeAdapter(list[ParameterEdit])
@@ -38,39 +38,6 @@ class EditProposal:
     preview: dict
     source_digest: str
     binding: str
-
-
-def source_coverage(prompt: str, edits: list[dict]) -> Outcome | None:
-    """An omitted amount is not permission to silently execute the rest of a request.
-
-    The model normalizes strict integer day bounds before this check. Match each distinct
-    numeral to its own candidate, allowing repeated equivalent assertions. This is a
-    conservative coverage check, never a natural-language parser or write authorization.
-    """
-    values = set(re.findall(r"(?<!\w)-?\d+(?:\.\d+)?(?!\w)", prompt))
-    if not values:
-        return None
-    candidates = []
-    for edit in edits:
-        n = edit.get("value")
-        if type(n) is int:
-            allowed = {str(n)}
-            if edit.get("target") in {"minDays", "reminderDays"} and n > 0:
-                allowed.add(str(n - 1))
-            candidates.append(allowed)
-    # An amount used by another operation cannot hide a missing field.
-    def covered(remaining, choices):
-        if not remaining:
-            return True
-        if len(remaining) > len(choices):
-            return False
-        value = min(remaining)
-        return any(value in domain and covered(remaining - {value}, choices[:i] + choices[i+1:])
-                   for i, domain in enumerate(choices))
-
-    if len(candidates) > 6 or not covered(values, candidates):
-        return Outcome(kind="needs_input", reasonCode="incomplete_parameters", nextAction="clarify")
-    return None
 
 
 def _measure(config):
@@ -176,16 +143,24 @@ class VerifiedEdits:
     def __init__(self):
         self._signer = URLSafeTimedSerializer(secrets.token_bytes(32), salt="studio-edits-v2")
 
-    def propose(self, username: str, token: str, view: dict, question: Question, edits: list[dict]):
+    def propose(self, username: str, token: str, view: dict, question: Question, edits: list[dict],
+                *, operations: list[dict] | None = None):
         snapshot = _snapshot(username, token, view["version"], view["items"],
                              question.baseRevision, question.editVersion)
+        if denied := edit_block(snapshot.config, snapshot.actor, snapshot.device):
+            return outcome_payload(denied)
         prompt = mask(question.prompt)
-        source = digest({"request": prompt, "assignments": edits if question.formEdits else None})
+        form = [edit.model_dump() for edit in question.formEdits] if question.formEdits else None
+        if form:
+            if operations is not None or digest(form) != digest(edits):
+                return outcome_payload(Outcome(kind="needs_input", reasonCode="incomplete_parameters",
+                                               nextAction="clarify"))
+        elif gap := source_coverage(prompt, edits, operations):
+            return outcome_payload(gap)
+        source = digest({"request": prompt, "assignments": form, "operations": operations})
         result = compile_batch(snapshot, source, edits)
         if isinstance(result, Outcome):
             return outcome_payload(result)
-        if not question.formEdits and (gap := source_coverage(prompt, edits)):
-            return outcome_payload(gap)
         ticket = self._signer.dumps({
             "binding": result.binding, "edits": edits, "source": source, "lang": question.lang,
             "prompt": prompt[:420],
@@ -208,8 +183,7 @@ class VerifiedEdits:
         session = deepcopy(items[SESSION_KEY])
         latest = session["versions"][-1]
         prior = Intent.model_validate(latest.get("intent") or {})
-        fields = {(c.scope.anchor, c.scope.field): "logic" for c in proposal.decisions.resolved}
-        intent = prior.with_decisions(proposal.decisions, fields)
+        intent = prior.with_parameter_edits(proposal.decisions, version + 1)
         latest["intent"] = intent.model_dump(exclude_none=True)
         if ticket["prompt"]:
             meta = {"version": len(session["versions"]), "time": time()}

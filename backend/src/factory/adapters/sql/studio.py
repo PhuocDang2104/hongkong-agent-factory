@@ -171,6 +171,16 @@ class PgStudio:
             if any(r.desk in deleted or r.receipt.next in deleted for r in change.runs):
                 raise Conflict()
             writes = change.items
+            if self.edits and SESSION_KEY in change.items:
+                # Session writes may revise notes, but only a confirmed proposal
+                # can create, drop or replace the record of a setting.
+                def facts(session):
+                    versions = session.get("versions") or [{}]
+                    return json.dumps((versions[-1].get("intent") or {}).get("parameterFacts", {}), sort_keys=True)
+
+                saved = self._edit_items(db, account).get(SESSION_KEY, {})
+                if facts(saved) != facts(change.items[SESSION_KEY]):
+                    raise Conflict()
             if change.proposalRef:
                 if not self.edits or SUPPLIER in deleted:
                     raise Conflict()

@@ -216,7 +216,8 @@ def assist(body: Question, request: Request, db: StudioStore = Depends(store), a
             if "parameterEdits" in answer:
                 if not edits or body.desk != SUPPLIER or body.mode != "ask" or body.editVersion != EDIT_VERSION:
                     raise HTTPException(409)
-                return _decision(edits.propose(*auth, snapshot, body, answer["parameterEdits"]))
+                return _decision(edits.propose(*auth, snapshot, body, answer["parameterEdits"],
+                                               operations=answer.get("parameterOperations")))
             return _decision(answer)
     if catalog:
         if body.mode == "suggest":

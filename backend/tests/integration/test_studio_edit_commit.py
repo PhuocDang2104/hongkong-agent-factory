@@ -152,3 +152,38 @@ def test_http_lost_ack_retry_returns_the_same_verified_receipt(workspace, monkey
     assert stored["trackerEdit"]["preview"]["after"]["drafts"] == 5
     assert stored["supplierConfig"]["reminderDays"] == 14
     assert "AR-" not in str(receipt)
+
+
+def test_successive_edits_retain_scoped_facts_and_authored_notes(workspace):
+    db, auth, _ = workspace
+
+    def apply(text, field, value):
+        view = db.read(*auth, -1)
+        question = Question(desk=SUPPLIER, prompt=text, lang="en", editVersion=2, baseRevision=view["version"])
+        response = db.edits.propose(*auth, view, question, [{"target": field, "value": value}])
+        change = Change(id=uuid4(), base=view["version"], items={}, editVersion=2, proposalRef=response["proposalRef"])
+        db.commit(*auth, change)
+        return db.read(*auth, -1)["items"][SESSION]["versions"][-1]["intent"]
+
+    first = apply("Limit to 6 rows", "limit", 6)
+    second = apply("Remind from 16 days", "reminderDays", 16)
+    assert "limit set 6" in second["decisions"]["logic"]["detail"]
+    assert "reminderDays set 16" in second["decisions"]["logic"]["detail"]
+    assert second["parameterFacts"]["filter.limit"] == first["parameterFacts"]["filter.limit"]
+    view = db.read(*auth, -1)
+    session = view["items"][SESSION]
+    note = dict(status="user", detail="Retain source links for every dashboard row.", revised=True)
+    session["versions"][-1]["intent"]["decisions"]["logic"] = note
+    db.commit(*auth, Change(id=uuid4(), base=view["version"], items={SESSION: session}))
+    last = apply("Limit to 5 rows", "limit", 5)
+    assert last["decisions"]["logic"] == note
+    assert last["parameterFacts"]["gmail.reminderDays"] == second["parameterFacts"]["gmail.reminderDays"]
+    assert last["parameterFacts"]["filter.limit"]["value"] == 5
+    assert last["parameterFacts"]["filter.limit"]["revision"] == 5
+    assert set(last["parameterFacts"]) == {"filter.limit", "gmail.reminderDays"}
+    view = db.read(*auth, -1)
+    forged = view["items"][SESSION]
+    forged["versions"][-1]["intent"]["parameterFacts"]["filter.limit"]["value"] = 18
+    with pytest.raises(Conflict):
+        db.commit(*auth, Change(id=uuid4(), base=view["version"], items={SESSION: forged}))
+    assert db.read(*auth, -1)["items"][SESSION]["versions"][-1]["intent"] == last
