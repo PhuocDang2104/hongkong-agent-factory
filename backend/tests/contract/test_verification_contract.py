@@ -76,6 +76,8 @@ def test_gather_binds_goal_and_version_before_planning_and_reuses_only_same_proo
     assert checks.author.calls == 1
     changed = request | {"brief": "Keep differences only."}
     assert checks.prepare(changed, policy(), caps, 200, pin)["result"]["issue"] == "business_check"
+    failure = checks.prepare(changed, policy(), caps, 200, pin)["result"]
+    assert failure["reasonCode"] == "unverified_criteria" and "criteria" in failure["clarify"]
     checks.mode = "shadow"
     assert checks.prepare(request, policy(), caps, 200, None) == {}
     assert checks.author.calls == 2

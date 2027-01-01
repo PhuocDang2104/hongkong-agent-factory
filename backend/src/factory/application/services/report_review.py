@@ -16,18 +16,28 @@ from factory.application.services.report_records import evidence_records
 from factory.domain.report_rules import ReportRules, SORT, validate_fields
 
 
+def _without_positions(graph):
+    if not graph:
+        return graph
+    return {**graph, "nodes": [{k: v for k, v in node.items() if k != "position"}
+                               for node in graph["nodes"]]}
+
+
 def _scope(items, desk):
     session = items.get("session:" + desk) or {}
     versions = session.get("versions") or []
     if not versions or items.get("deleted:" + desk):
         raise Conflict()
     version = versions[-1]
-    workflow = current_graph(items, desk)
+    workflow = _without_positions(current_graph(items, desk))
+    factory = version.get("factory")
+    if factory and factory.get("graph"):
+        version = {**version, "factory": {**factory, "graph": _without_positions(factory["graph"])}}
     skills = session.get("skills") or []
     gate = "hitl" in skills or any(n["data"]["skill"] == "hitl" for n in workflow.get("nodes", []))
     # Deliberately exclude chat, layout and unrelated workspace changes.
-    # Never reuse a draft checked under the old substring-based evidence rules.
-    content = ["typed-spans-v2", len(versions), version, skills, workflow]
+    # Never reuse a draft checked under earlier evidence rules.
+    content = ["typed-spans-v3", len(versions), version, skills, workflow]
     digest = sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return digest, gate
 

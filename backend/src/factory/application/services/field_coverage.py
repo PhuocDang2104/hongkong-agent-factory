@@ -19,6 +19,10 @@ _NUMERIC_TOKEN = re.compile(
 _ABSENT = re.compile(r"(?:n/?a|null|unknown|unavailable|not (?:available|provided|specified|stated)"
                      r"|none|tbd|chưa (?:có|rõ)|không có|未定|不詳|未提供|[-–—])(?=$|[\s.,;。])", re.I)
 _MASK = re.compile(r"\[(?:secret|email|number|id|identity|hkid|masked)\]", re.I)
+_OWNER = re.compile(r"(?:owner|assignee|assigned to|person responsible|responsible person)", re.I)
+_UNASSIGNED = re.compile(
+    r"(?:^|[.,;!\n])\s*((?:(?:nobody|no[- ]one)\s+(?:has been|is|was)\s+assigned"
+    r"|(?:(?:owner|assignee)\s+)?(?:not assigned|unassigned))(?: yet)?)\s*(?=$|[.,;!\n])", re.I)
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 # Function words alone do not indicate an omitted fact.
 _GLUE = frozenset("a an the is was are were of for by at in on with and or to from it là và của từ tại".split())
@@ -113,7 +117,35 @@ def _kind(spec, table, column):
     return kind
 
 
-def _assess(record, name, column, value, residual, kind):
+def _label_bounds(text, name, columns):
+    """Keep labelled evidence local, even when the next field lacks a separator."""
+    absent = re.search(rf"(?i)(?<!\w)(?:no|without|chưa có|không có)\s+{re.escape(name)}(?!\w)", text)
+    if absent:
+        return [absent.span()], True
+    labels = list(_label(name).finditer(text))
+    owner = _OWNER.fullmatch(name.strip())
+    if not labels:
+        if owner and (negative := _UNASSIGNED.search(text)):
+            # Assignment is a person field. A separate delivery or status
+            # statement cannot establish that the assignee is unknown.
+            rest = text[:negative.start()] + text[negative.end():]
+            if not re.search(r"\b(?:owner|assignee|assigned|handled by)\b", rest, re.I):
+                return [negative.span(1)], True
+        return [], False
+    interior = _interior(text)
+    stops = {m.start() for m in re.finditer(r"[;\n。]|[.,](?=\s|$)|(?<!\w)[^\W\d_]\w*\s*[:=：]", text)
+             if m.start() not in interior}
+    stops.update(m.start() for key in columns for m in _label(key).finditer(text))
+    spans = []
+    for label in labels:
+        start = label.end()
+        end = min((s for s in stops if s >= start), default=len(text))
+        spans.append((start, start + len(text[start:end].rstrip())))
+    return spans, any(a == b or _ABSENT.match(text[a:b]) or owner and _UNASSIGNED.fullmatch(text[a:b])
+                      for a, b in spans)
+
+
+def _assess(record, name, column, value, residual, kind, bounds, absent):
     text = record.source
     if column in record.bindings:
         cell = record.bindings[column]
@@ -125,36 +157,31 @@ def _assess(record, name, column, value, residual, kind):
         if span[0] < 0:
             return "observed", "group_heading", span
         return ("observed", "column", span) if cell else ("missing", "empty_column", span)
-    labels = list(_label(name).finditer(text))
-    explicit = [m for m in labels if not _ABSENT.match(text, m.end()) and text[m.end():].strip()]
+    if bounds:
+        if len({text[a:b] for a, b in bounds}) > 1:
+            return "uncertain", "conflicting_values", bounds[0]
+        if absent:
+            if value.strip():
+                return "uncertain", "absence_conflict", bounds[0]
+            return "missing", "explicit_absence", bounds[0]
     if value.strip():
-        match = locate(text, value)
+        start, end = bounds[0] if bounds else (0, len(text))
+        match = locate(text[start:end], value)
         if not match:
+            if bounds:
+                return "uncertain", "label_conflict", bounds[0]
             return "uncertain", "not_in_record", (0, len(text))
-        if explicit:
-            # If a label assigns another value, occurrence elsewhere in this
-            # record cannot establish that it belongs to the requested field.
-            interior = _interior(text)
-            stops = [m.start() for m in re.finditer(r"[;\n。]|[.,](?=\s|$)", text)
-                     if m.start() not in interior]
-            spans = [text[m.end():next((s for s in stops if s >= m.end()), len(text))] for m in explicit]
-            if not any(locate(s, value) for s in spans):
-                return "uncertain", "label_conflict", (explicit[0].end(), explicit[0].end())
-            if len(set(spans)) > 1:
-                return "uncertain", "conflicting_values", match.span()
+        span = start + match.start(), start + match.end()
         if _MASK.search(value):
-            return "uncertain", "redacted", match.span()
+            return "uncertain", "redacted", span
         if kind == "number" and not _NUMBER.search(value):
-            return "uncertain", "invalid_format", match.span()
-        return "observed", "exact" if match[0] == value else "spacing", match.span()
-    if explicit and (kind not in ("date", "number") or _candidate(residual, kind)
-                     or any(m[0].strip().endswith((":", "=", "：")) for m in explicit)):
-        return "uncertain", "labelled_value_missing", (explicit[0].end(), explicit[0].end())
-    if labels:
-        return "missing", "explicit_absence", labels[0].span()
-    absent = re.search(rf"(?i)(?<!\w)(?:no|without|chưa có|không có)\s+{re.escape(name)}(?!\w)", text)
-    if absent:
-        return "missing", "explicit_absence", absent.span()
+            return "uncertain", "invalid_format", span
+        return "observed", "exact" if match[0] == value else "spacing", span
+    if bounds:
+        if (kind in ("date", "number") and not _candidate(residual, kind)
+                and not any(m[0].strip().endswith((":", "=", "：")) for m in _label(name).finditer(text))):
+            return "missing", "no_value", bounds[0]
+        return "uncertain", "labelled_value_missing", bounds[0]
     suspect = _candidate(residual, kind)
     if suspect:
         return "uncertain", "possible_omission", suspect.span()
@@ -172,13 +199,14 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
             raise ValueError("Invalid record citation")
         residual = _unassigned(record, row.cells, table.columns)
         for j, (key, value) in enumerate(zip(table.columns, row.cells)):
-            status, reason, (start, end) = _assess(record, key, j, value, residual, kinds[j])
+            bounds, absent = ([], False) if j in record.bindings else _label_bounds(record.source, key, table.columns)
+            status, reason, (start, end) = _assess(record, key, j, value, residual, kinds[j], bounds, absent)
             required = specs[j].get("required", False)
             if required and status == "missing":
                 status, reason = "uncertain", "required_missing"
             excerpt = ""
             if status == "uncertain":
-                start, end, excerpt = snippet(record, start, j)
+                start, end, excerpt = snippet(record, start, j, bounds[0] if len(bounds) == 1 else None)
             findings.append(CellFinding(
                 recordId=f"r{index}", column=j, status=status, reason=reason,
                 start=record.start + start, end=record.start + end, excerpt=excerpt,
@@ -186,7 +214,7 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
     return findings
 
 
-def snippet(record, position, column):
+def snippet(record, position, column, bound=None):
     # The same excerpt restricts both manual corrections and model suggestions.
     # A binding can point into a group heading, before the current row.
     if column in record.bindings:
@@ -194,6 +222,9 @@ def snippet(record, position, column):
         text = record.bindings[column] if start < 0 else record.source[start:end]
         offset = start
         start = 0
+    elif bound:
+        offset, end = bound
+        text, start = record.source[offset:end], 0
     else:
         text, offset = record.source, 0
         start = max(0, min(position - 60, len(text) - 180))
@@ -212,7 +243,7 @@ def assess_source(source: str, table: ReportTable, field_specs) -> list[CellFind
 
 
 def evidenced_value(finding, value, findings):
-    if not value.strip() or _MASK.search(value):
+    if finding.reason == "absence_conflict" or not value.strip() or _MASK.search(value):
         return None
     # A reviewer can choose any occurrence in this excerpt, but never inside
     # a redaction marker or a span already assigned to a different field.

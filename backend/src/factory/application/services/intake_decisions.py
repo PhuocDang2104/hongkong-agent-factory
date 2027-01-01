@@ -115,10 +115,15 @@ def choose(conflict, source, vi):
     chosen = conflict.claims[0]
     if chosen.domain == "scalar" or any(c.parameter() != chosen.parameter() for c in conflict.claims):
         return
-    if match["unit"] and (unit_key(match["unit"]) != chosen.unit
-                          or chosen.currency and match["unit"].upper() != chosen.currency):
+    literal = match["currency"] or match["unit"]
+    if match["currency"] and match["unit"]:
         return
-    domain, value = number_value(match["value"], chosen.scope.field, chosen.unit, "")
+    if literal and (unit_key(literal) != chosen.unit or chosen.currency and literal.upper() != chosen.currency):
+        return
+    try:
+        domain, value = number_value(match["value"], chosen.scope.field, chosen.unit, "")
+    except (ArithmeticError, ValueError):
+        return
     if domain != chosen.domain:
         return
     if chosen.scope.field in TRACKER_PARAMETERS:

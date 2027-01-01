@@ -120,6 +120,45 @@ def test_unstructured_notes_preserve_context_and_reject_empty_raw_report():
         validate(reply([]))
 
 
+@pytest.mark.parametrize("district", ["East", "West"])
+def test_unindexed_people_cannot_be_merged_or_silently_omitted(district):
+    source = "Mira lives in West.\nNoor lives in East."
+    view = {"columns": ["Resident", "District"], "source": source}
+    with pytest.raises(ReportMismatch):
+        extract_report(view, "test", lambda _: reply([{"cells": ["Mira", district], "evidence": "Mira"}]))
+    rows = [{"cells": [name, area], "evidence": name} for name, area in (("Mira", "West"), ("Noor", "East"))]
+    table = extract_report(view, "test", lambda _: reply(rows))
+    assert [r.cells for r in table.rows] == [["Mira", "West"], ["Noor", "East"]]
+
+
+@pytest.mark.parametrize("description", [
+    "Amount: not provided; Balance: 150", "Amount: unknown Balance: 150", "No Amount; Balance: 150",
+    "Amount: 220 Balance: 150", "Amount: 220; Balance: 150",
+])
+def test_prose_values_must_be_supported_inside_their_own_label(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Ref: Q-1; " + description
+    view = {"columns": ["Ref", "Amount", "Balance"], "source": source}
+    rows = [{"cells": ["Q-1", "150", "150"], "evidence": "Q-1"}]
+    table = extract_report(view, "test", lambda _: reply(rows))
+    fields = [{"name": c} for c in table.columns]
+    findings = assess_source(source, table, fields)
+    assert [f.status for f in findings] == ["observed", "uncertain", "observed"]
+    assert "150" not in findings[1].excerpt
+    table.rows[0].cells[1] = "220" if "220" in source else ""
+    correct = assess_source(source, table, fields)[1]
+    assert correct.status == ("observed" if "220" in source else "missing")
+
+
+def test_repeated_literal_uses_the_correct_label_offsets():
+    from factory.application.services.field_coverage import assess_source
+    source = "Amount: 150; Balance: 150"
+    view = {"columns": ["Amount", "Balance"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["150", "150"], "evidence": source}]))
+    first, second = assess_source(source, table, [{"name": c} for c in table.columns])
+    assert first.start == source.index("150") and second.start == source.rindex("150")
+
+
 @pytest.mark.parametrize("source", [
     "Code,State\nabc,open\nxyz,closed,extra",
     "Code,State\n" + "\n".join(f"K{i},open" for i in range(21)),
@@ -215,6 +254,35 @@ def test_optional_explicit_absence_contrasted_with_required_evidence():
     fields[1]["required"] = True
     cell = assess_source(source, table, fields)[1]
     assert cell.status == "uncertain" and cell.reason == "required_missing" and not cell.canBlank
+
+
+@pytest.mark.parametrize("description", [
+    "Nobody has been assigned yet.", "No one has been assigned.", "Owner not assigned.",
+    "Owner: unassigned.", "Unassigned.", "No one is assigned yet.",
+])
+def test_unassigned_person_explains_only_the_optional_owner(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Request K-7 is awaiting approval. " + description
+    view = {"columns": ["Request", "Owner", "Status"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["K-7", "", ""], "evidence": "K-7"}]))
+    fields = [{"name": k} for k in table.columns]
+    _, owner, status = assess_source(source, table, fields)
+    assert owner.status == "missing" and owner.reason == "explicit_absence"
+    assert status.status == "uncertain"
+    fields[1]["required"] = True
+    assert assess_source(source, table, fields)[1].reason == "required_missing"
+
+
+@pytest.mark.parametrize("description", [
+    "No one has approved yet.", "Status: unassigned.", "Nobody has been assigned to delivery.",
+    "Owner: Hana. Nobody has been assigned yet.",
+])
+def test_unrelated_negative_cannot_hide_a_possible_owner(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Ticket K-7 is with Hana. " + description
+    view = {"columns": ["Ticket", "Owner"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["K-7", ""], "evidence": "K-7"}]))
+    assert assess_source(source, table, [{"name": k} for k in table.columns])[1].status == "uncertain"
 
 
 def test_recheck_does_not_silently_fill_from_another_record(monkeypatch):

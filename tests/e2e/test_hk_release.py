@@ -199,6 +199,35 @@ def test_no_silent_drop_of_prior_pass_or_relabeling_an_unrun_case(tmp_path):
     assert "regression" not in reasons
 
 
+@pytest.mark.parametrize("change", [{"branch": "native"}, {"route": "studio.report"}])
+def test_measured_pass_requires_its_own_route_and_branch(tmp_path, change):
+    from hk_release import evaluate_release
+
+    payload = qualification(tmp_path, 2)
+    previous = payload["baseline"]["attempts"]
+    previous[1].update(change)
+    result = evaluate_release(**payload)
+    assert result["decision"] == "no-go"
+    assert {"case": "edit", "branch": "trial", "route": "studio.assist", **change,
+            "reason": "missing_condition"} in result["blockers"]
+    previous[0]["status"] = "not_run"
+    payload["candidate"]["attempts"][0]["status"] = "fail"
+    reasons = {b["reason"] for b in evaluate_release(**payload)["blockers"]}
+    assert "missing_baseline" in reasons and "regression" not in reasons
+
+
+def test_archived_case_without_route_can_be_matched_and_regress(tmp_path):
+    from hk_release import evaluate_release
+
+    payload = qualification(tmp_path)
+    previous, = payload["baseline"]["attempts"]
+    for key in ("route", "branch", "traceRef"):
+        previous.pop(key)
+    assert evaluate_release(**payload)["decision"] == "go"
+    payload["candidate"]["attempts"][0]["status"] = "fail"
+    assert "regression" in {b["reason"] for b in evaluate_release(**payload)["blockers"]}
+
+
 def test_model_pin_requires_actual_model_and_provider_for_every_call(tmp_path):
     from hk_release import evaluate_release
 
