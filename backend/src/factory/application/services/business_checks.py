@@ -208,8 +208,9 @@ class BusinessChecks:
                              criteria_required=len(result.checks),
                              reason_code="verified" if result.passed else "unverified")
                 if not result.passed:
-                    return prior, {"issue": "The source-to-report test could not establish full cell coverage.",
-                                   "example": {"checks": list(result.missing), "status": "unverified"}}
+                    return prior, {"issue": result.diagnostic or
+                                   "The source-to-report test could not establish full cell coverage.",
+                                   "example": {"checks": list(result.failed or result.missing), "status": "unverified"}}
         if not interface:
             if prior:
                 return prior, {"issue": "A revision cannot change the data source or bypass the original examples."}

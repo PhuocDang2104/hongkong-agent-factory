@@ -16,6 +16,7 @@ class VerificationReport:
     failed: tuple = ()
     missing: tuple = ()
     evidence: str = ""
+    diagnostic: str = ""
 
     @property
     def passed(self):
@@ -187,6 +188,27 @@ class OCRProbe:
     evidence: str
 
 
+def _format_rows(fields, rows):
+    return [" · ".join(f"{f['name']}: {value}" for f, value in zip(fields, row, strict=True)) for row in rows]
+
+
+def _delivery_issue(batches, observed, approvals):
+    if not isinstance(observed, list) or len(observed) != len(batches):
+        return "The report graph did not return exactly one result per input batch."
+    for rows, result in zip(batches, observed, strict=True):
+        if not isinstance(result, dict) or not isinstance(result.get("reviews"), list):
+            return "The report graph did not return verifiable review checkpoints."
+        actual = result["reviews"]
+        if len(actual) != approvals:
+            return (f"The report graph requires {approvals} human approval checkpoints but executed {len(actual)}. "
+                    "Respect the confirmed review policy. If it conflicts with the brief, ask for clarification.")
+        if any(review != rows for review in actual):
+            return "A review checkpoint did not receive the full extracted rows in the expected order."
+        if result != {"rows": rows, "reviews": actual}:
+            return "The final report changed or omitted extracted rows. Check the path from extraction to output."
+    return ""
+
+
 def _report_lines(report, fields, source, expected, language):
     from .field_coverage import assess_source
 
@@ -199,7 +221,7 @@ def _report_lines(report, fields, source, expected, language):
     actual = [r.cells for r in table.rows]
     if not verify_source(fields, expected, actual, sum(f.status != "observed" for f in findings)):
         return None
-    return [" · ".join(f"{k}: {v}" for k, v in zip(columns, row, strict=True)) for row in actual]
+    return _format_rows(fields, actual)
 
 
 def verify_report(report, evaluate, plan, graph, language, requirements, remaining, ocr_probe=None):
@@ -222,15 +244,24 @@ def verify_report(report, evaluate, plan, graph, language, requirements, remaini
             probes.append(([dict(name="Color", type="text"), dict(name="Count", type="number")],
                            proof.text, [list(row) for row in proof.rows]))
         probes.append((fields, *report_probe(fields)))
-        batches = []
-        for spec, source, expected in probes:
+        # The Studio evaluator is pure. Prove delivery first, before spending
+        # tokens extracting rows for a graph that cannot meet its review policy.
+        batches = [_format_rows(spec, rows) for spec, _, rows in probes]
+        if remaining() <= 0:
+            return VerificationReport(checks, missing=checks[len(evidence):])
+        observed = evaluate(graph, batches, remaining())
+        issue = _delivery_issue(batches, observed, requirements["approvals"])
+        if issue:
+            return VerificationReport(checks, failed=("report_graph",), missing=checks[len(evidence):-1],
+                                      diagnostic=issue)
+        for (spec, source, expected), batch in zip(probes, batches, strict=True):
             if remaining() <= 0 or not (lines := _report_lines(report, spec, source, expected, language)):
                 break
-            batches.append(lines)
+            if lines != batch:
+                break
             evidence.append(digest([source, lines]))
-        if len(batches) == len(probes) and remaining() > 0:
-            observed = evaluate(graph, batches, remaining())
-            if observed == [{"rows": rows, "reviews": [rows] * requirements["approvals"]} for rows in batches]:
+        else:
+            if remaining() > 0:
                 evidence.append(digest([graph, observed]))
     except (ValueError, KeyError, TypeError):
         pass

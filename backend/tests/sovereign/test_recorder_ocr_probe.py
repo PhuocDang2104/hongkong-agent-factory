@@ -87,6 +87,14 @@ def test_each_advertised_path_requires_its_own_evidence(proof, sources):
     assert not calls and failure and not examples["coverage"]["passed"]
 
 
+def test_invalid_review_graph_fails_before_requesting_paid_extraction(proof):
+    (_, failure), calls = run_probe(["imageInput"], ocr_probe.load_ocr_probe, "gate")
+    assert failure["example"]["status"] == "unverified"
+    assert failure["example"]["checks"] == ["report_graph"]
+    assert "approval" in failure["issue"] and "0" in failure["issue"] and "1" in failure["issue"]
+    assert not calls
+
+
 def test_text_only_does_not_require_ocr():
     (_, failure), calls = run_probe(["textInput"], lambda _: pytest.fail("Unexpected image probe"))
     assert not failure and len(calls) == 1
