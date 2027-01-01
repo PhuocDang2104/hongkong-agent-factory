@@ -642,6 +642,34 @@ def test_file_cannot_supersede_or_coerce_units(interview, name, text):
     assert reply["assessment"]["conflict"]["field"] == "reminderDays"
 
 
+@pytest.mark.parametrize("field,quote", [("limit", "19 days"), ("reminderDays", "12 days")])
+def test_verified_conflict_precedes_unbound_model_hint_without_waiving_it(interview, monkeypatch, field, quote):
+    browser, body, report = interview
+    body.update(message=body["message"] + ". Remind from 27 days.", decision_version=2,
+                references=[dict(name="rules.md", text="Remind from 19 days.")])
+    report.update(claims=[dict(source="file.0", field=field, quote=quote)])
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("planned with a missing citation"))
+    turn = browser.post(BASE + "chat", json=body).json()
+    question = turn["assessment"]["conflict"]
+    assert {o["label"] for o in question["options"]} == {"19 days", "27 days"}
+    assert not turn["discovery"]["brief"] and "id" not in turn["assessment"]
+    body.update(history=[dict(user=body["message"], assistant=turn["reply"], discovery=turn["discovery"])],
+                resolution={k: question[k] for k in ("conflictId", "evidenceDigest")}, message="19 days")
+    after = browser.post(BASE + "chat", json=body).json()
+    assert "input" in after["assessment"]["blockers"] and "id" not in after["assessment"]
+    assert "conflict" not in after["assessment"] and not after["discovery"]["brief"]
+
+
+def test_incomplete_source_precedes_a_conflict_between_complete_inputs(interview):
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". Limit 4 rows.",
+                references=[dict(name="rules.md", text="Keep 17 rows."),
+                            dict(name="appendix.md", text="Incomplete", clipped=True)])
+    result = browser.post(BASE + "chat", json=body).json()
+    assert "input" in result["assessment"]["blockers"] and "conflict" not in result["assessment"]
+    assert not result["discovery"]["brief"]
+
+
 def test_unknown_claim_citation_does_not_promote_model_ready(interview, monkeypatch):
     browser, body, report = interview
     body.update(references=[dict(name="policy.md", text="Draft reminders from 13 days.")], decision_version=2)

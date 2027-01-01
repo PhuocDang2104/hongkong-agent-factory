@@ -68,8 +68,16 @@ def comparable(claim):
 
 def question(intake, inputs, vi):
     decisions = intake.decisions
-    if decisions.missing:
+    # A model can misquote an otherwise complete source. Resolve independently
+    # grounded conflicts first, retaining every gap for the next assessment.
+    # An unreadable source or an invalid value still takes precedence.
+    citation_gap = set(decisions.missing) == {"citation"}
+    if decisions.missing and not (citation_gap and decisions.conflicts):
         field = "input"
+        if citation_gap:
+            reply = ("Mình chưa đối chiếu được một quy tắc với nội dung gốc. Bạn trích lại câu áp dụng nhé?"
+                     if vi else "I couldn't verify a rule against the original text. Could you quote the rule to use?")
+            return field, reply, [], None
         reply = ("Mình chưa đọc được đầy đủ các quy tắc. Bạn gửi lại phần còn thiếu hoặc dán quy tắc cần dùng nhé?"
                  if vi else "The source rules are incomplete. Could you reattach the missing part or paste the rule?")
         return field, reply, [], None
