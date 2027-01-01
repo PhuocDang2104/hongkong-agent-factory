@@ -11,7 +11,7 @@ from factory.application.ports.studio import (
     CellFinding, Conflict, Key, Model, Outcome, ReportReview, ReportTable, ReviewCells,
 )
 from factory.application.services.field_coverage import assess_cells, evidenced_value, snippet
-from factory.application.services.report_execution import carry_lineage
+from factory.application.services.report_execution import carry_lineage, current_graph
 from factory.application.services.report_records import evidence_records
 from factory.domain.report_rules import ReportRules, SORT, validate_fields
 
@@ -22,8 +22,7 @@ def _scope(items, desk):
     if not versions or items.get("deleted:" + desk):
         raise Conflict()
     version = versions[-1]
-    workflow = (items.get("flow:" + desk) or (items.get("desk:" + desk) or {}).get("workflow")
-                or (version.get("factory") or {}).get("graph") or {})
+    workflow = current_graph(items, desk)
     skills = session.get("skills") or []
     gate = "hitl" in skills or any(n["data"]["skill"] == "hitl" for n in workflow.get("nodes", []))
     # Deliberately exclude chat, layout and unrelated workspace changes.
@@ -120,7 +119,7 @@ def review_cells(draft: ReportDraft, change: ReviewCells, suggestion=""):
             raise Conflict()
         if decision.action == "recheck":
             # A suggestion never authorizes its own use.
-            finding.suggestion = suggestion if evidenced_value(finding, suggestion) else ""
+            finding.suggestion = suggestion if evidenced_value(finding, suggestion, revised.findings) else ""
             continue
         value = decision.value.strip()
         index = int(finding.recordId[1:]) - 1
@@ -129,7 +128,7 @@ def review_cells(draft: ReportDraft, change: ReviewCells, suggestion=""):
                 raise ValueError("Field cannot be blank")
             finding.reason = "confirmed_blank"
         else:
-            match = evidenced_value(finding, value)
+            match = evidenced_value(finding, value, revised.findings)
             if (not match or finding.reason in ("binding_mismatch", "required_missing")
                     or any(not rule.accepts(value) for rule in draft.rules
                            if rule.field == draft.table.columns[finding.column])):

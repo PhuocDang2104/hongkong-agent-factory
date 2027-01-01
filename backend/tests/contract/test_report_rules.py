@@ -88,3 +88,11 @@ def test_lineage_keeps_original_ids_through_filter_flag_limit_and_stable_sort():
     assert [r.cells for r in result.rows] == [["B", "4", "✓"], ["A", "2", ""]]
     assert [r.evidence for r in result.rows] == ["B / 4", "A / 2"]
     assert table.rows[0].cells == ["B", "1"]
+
+
+def test_current_rules_cover_an_initial_built_graph_without_a_saved_canvas():
+    order = rule("asc", "Rank", "number")
+    graph = {"nodes": [{"data": {"skill": "tableReport", "reportRules": [order.model_dump()]}}]}
+    items = {"session:uploads": {"versions": [{"factory": {"graph": graph}}]}}
+    assert not current_rules(items, run())
+    assert current_rules(items, run(order))

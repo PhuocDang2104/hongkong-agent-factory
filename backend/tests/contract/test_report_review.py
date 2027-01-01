@@ -101,7 +101,7 @@ def test_pending_cannot_replace_approved_rules_or_bypass_the_result():
 
 def test_two_tabs_cannot_overwrite_and_a_replacement_needs_same_record_evidence():
     state, draft = sample(gate=False)
-    for value in ("Lower", "invented", "[email]", "Upp"):
+    for value in ("Lower", "invented", "[email]", "email", "D-1", "Upp"):
         with pytest.raises(ValueError):
             review_cells(draft, decision(draft, value))
     change = decision(draft)
@@ -129,3 +129,49 @@ def test_blank_is_explicit_and_optional_decline_never_releases_or_requires_proof
     assert authorize_receipt(state, draft.desk, receipt(status="REJECTED"), None, None)
     with pytest.raises(Conflict):
         authorize_receipt(state, draft.desk, receipt(draft.result()), None, None)
+
+
+def test_review_api_checks_session_and_scope_again_before_storing_a_decision(monkeypatch):
+    from fastapi.testclient import TestClient
+    from factory.application.ports.studio import Expired
+    from factory.entrypoints.atomix import app
+
+    state, draft = sample()
+
+    class Workspace:
+        current = draft
+        expired = False
+
+        def issue(self, username, sandbox):
+            return "synthetic-session"
+
+        def pending_report(self, username, token, desk):
+            if self.expired:
+                raise Expired()
+            if self.current and self.current.desk == desk and self.current.matches(state):
+                return self.current.result()
+            return None
+
+        def review_report(self, username, token, change, suggestion):
+            if not self.pending_report(username, token, change.desk):
+                raise Conflict()
+            self.current = review_cells(self.current, change, suggestion)
+            return self.current.result() if self.current else None
+
+    store = Workspace()
+    monkeypatch.setattr(app.state, "studio", store, raising=False)
+    user = "an.tm@acb.example"
+    client = TestClient(app, base_url="https://testserver",
+                        headers={"X-Atoms-Client": "studio", "X-Atoms-Account": user})
+    path = "/api/v1/studio/report/"
+    change = decision(draft).model_dump()
+    assert client.get(path + draft.desk).status_code == 401
+    assert client.post(path + "review", json=change).status_code == 401
+    assert client.post("/api/v1/studio/login", json=dict(username=user, password="atoms-demo")).is_success
+    assert client.get(path + "unknown").json() is None
+    assert client.get(path + draft.desk).json()["review"]["canApprove"] is False
+    assert client.post(path + "review", json=change | {"canApprove": True}).status_code == 422
+    assert client.post(path + "review", json=change).json()["review"]["revision"] == 2
+    assert client.post(path + "review", json=change).status_code == 409
+    store.expired = True
+    assert client.post(path + "review", json=change).status_code == 401

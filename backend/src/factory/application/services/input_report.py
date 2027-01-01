@@ -203,7 +203,7 @@ def focused_recheck(view, table, model):
         for key, finding in targets.items():
             value = answers[key]
             row = corrected.rows[int(finding.recordId[1:]) - 1]
-            if (isinstance(value, str) and len(value) <= 180 and evidenced_value(finding, value)
+            if (isinstance(value, str) and len(value) <= 180 and evidenced_value(finding, value, findings)
                     and value.strip() not in row.cells):
                 row.cells[finding.column] = value.strip()
         return corrected
