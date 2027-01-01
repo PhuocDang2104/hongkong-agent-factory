@@ -95,14 +95,16 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
           t('Chưa tạo được báo cáo. Văn bản vẫn ở đây để bạn thử lại.','Report unavailable. Your text is here for another try.'))
     } finally {setProgress('')}
   }
-  async function decide(cell?:CellDecision){
-    if(!account||!draft?.review||busy)return
+  async function decide(change?:CellDecision|CellDecision[]){
+    const decisions=Array.isArray(change)?change:change?[change]:[]
+    if(!account||!draft?.review||busy||(change&&!decisions.length))return
+    const cell=decisions[0]
     const controller=active.current=new AbortController()
     setError('')
     setProgress(cell?.action==='recheck'?t('Đang kiểm tra ô…','Rechecking cell…'):t('Đang lưu…','Saving…'))
     try{
       const result=await account.reportReview({desk:desk.id,reportRef:draft.review.reportRef,
-        baseRevision:draft.review.revision,decisions:cell?[cell]:[],decline:!cell},controller.signal)
+        baseRevision:draft.review.revision,decisions,decline:!cell},controller.signal)
       if(controller.signal.aborted)return
       setDraft(result)
       if(!cell){

@@ -69,6 +69,24 @@ export type ReportTable = {
   review?:ReportReview|null
 }
 
+// This is a shortcut for reviewing omissions, never an approval decision.
+export function optionalBlankGroups(table:ReportTable):CellFinding[][] {
+  const review=table.review
+  if(!review?.field_review_v2||review.canApprove||review.recordIds.length!==table.rows.length)return []
+  const rows=new Map(review.recordIds.map((id,i)=>[id,table.rows[i]]))
+  if(rows.size!==table.rows.length)return []
+  const groups=new Map<number,CellFinding[]>()
+  for(const cell of review.findings){
+    if(cell.status!=='uncertain'||cell.reason!=='possible_omission'||cell.impact!=='display'||
+      !cell.canBlank||cell.suggestion||!cell.excerpt.trim()||!table.columns[cell.column]||
+      rows.get(cell.recordId)?.cells[cell.column]!=='')continue
+    const group=groups.get(cell.column)??[]
+    group.push(cell)
+    groups.set(cell.column,group)
+  }
+  return [...groups.values()].filter(g=>g.length>1&&new Set(g.map(c=>c.recordId)).size===g.length)
+}
+
 export function canApprove(table:ReportTable) {
   const review=table.review
   return !!(review?.canApprove && review.reportRef && review.revision>0 &&

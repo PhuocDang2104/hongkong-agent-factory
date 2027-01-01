@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { canApprove, type CellDecision, type CellFinding, type ReportTable } from './inputReport'
+import { canApprove, optionalBlankGroups, type CellDecision, type CellFinding, type ReportTable } from './inputReport'
 import { useLanguage } from './language'
 
 type Props={
@@ -7,7 +7,7 @@ type Props={
   progress:string
   disabled:boolean
   error:string
-  decide:(cell?:CellDecision)=>Promise<void>
+  decide:(cell?:CellDecision|CellDecision[])=>Promise<void>
   finish:(table:ReportTable)=>Promise<void>
 }
 
@@ -81,6 +81,21 @@ export function CellReview({table,progress,error,decide,finish,disabled}:Props) 
         ?t('Kiểm tra bảng này trước khi tiếp tục.','Check this table before continuing.')
         :t('Số ô cần kiểm tra','Cells to check')+' · '+pending.length)}</p>
       {error&&<p role="alert" className="invalid">{error}</p>}
+      {optionalBlankGroups(table).map(cells=>{
+        const column=cells[0].column
+        return <details className="blank-group" key={column+'-'+review.revision}>
+          <summary>{table.columns[column]} · {cells.length} {t('ô trống cần kiểm tra','blanks to check')}</summary>
+          <p>{t('Chỉ xác nhận nếu tất cả các dòng sau đều thiếu giá trị này. Có thể sửa riêng từng ô bên dưới.',
+            'Confirm only if all these rows lack this value. You can edit individual cells below.')}</p>
+          <ul>{cells.map(cell=><li key={cell.recordId}>
+            <strong>{t('Dòng ','Row ')}{review.recordIds.indexOf(cell.recordId)+1}</strong> · {cell.excerpt}
+          </li>)}</ul>
+          <button type="button" disabled={disabled} onClick={()=>void decide(cells.map(({recordId,column})=>
+            ({recordId,column,action:'blank' as const})))}>
+            {t(`Xác nhận để trống ${cells.length} ô`,`Confirm ${cells.length} blanks`)}
+          </button>
+        </details>
+      })}
       {pending.map(cell=><Field key={cell.recordId+'-'+cell.column} table={table} cell={cell}
         disabled={disabled} decide={decide}/>)}
       {ready&&<>

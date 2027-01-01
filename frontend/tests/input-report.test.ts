@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { canApprove, inputKinds, inputWorkflow, type ReportReview, type ReportTable } from '../src/features/studio/inputReport'
+import { canApprove, optionalBlankGroups, inputKinds, inputWorkflow, type CellFinding, type ReportReview, type ReportTable } from '../src/features/studio/inputReport'
 import { executeCanvas, decideReview, initialRecord, execute, desksFor } from '../src/features/studio/operations'
 import { summaryDocument } from '../src/features/studio/summaryDocument'
 import { advance, count, starter, type Session } from '../src/features/studio/factory'
@@ -12,6 +12,21 @@ const table:ReportTable={columns:['Vendor','Total'],rows:[{cells:['Cedar','12'],
 let agent:Session={...starter,id:'receipt-test',kind:'agent',skills:['imageInput','textInput','tableReport']}
 for(let i=0;i<count;i++)agent=advance(agent,i+1)
 const desk=desksFor([agent])[0]
+it('groups only unresolved optional display blanks with evidence in the current source rows',()=>{
+  const row=(i:number,over:Partial<CellFinding>={}):CellFinding=>({
+    recordId:'r'+i,column:1,status:'uncertain',reason:'possible_omission',excerpt:'Warehouse '+i,
+    canBlank:true,impact:'display',suggestion:'',start:0,end:10,decidedAt:null,...over,
+  })
+  const entries=[row(1),row(2),row(3,{impact:'filter'}),row(4,{canBlank:false}),
+    row(5,{suggestion:'15'}),row(6,{status:'corrected'}),row(7,{excerpt:''}),row(8),row(9,{column:0})]
+  const candidate:ReportTable={...table,rows:entries.map((_,i)=>({cells:['',i===7?'12':''],evidence:'input'})),
+    review:{...proof,requiresReview:true,canApprove:false,recordIds:entries.map(e=>e.recordId),findings:entries}}
+  expect(optionalBlankGroups(candidate)).toEqual([[entries[0],entries[1]]])
+  expect(optionalBlankGroups({...candidate,review:{...candidate.review!,field_review_v2:false}})).toEqual([])
+  expect(optionalBlankGroups({...candidate,review:{...candidate.review!,requiresReview:false}})).toEqual([[entries[0],entries[1]]])
+  expect(canApprove(candidate)).toBe(false)
+})
+
 const state=initialRecord(desk)
 const graph=inputWorkflow(desk.session.skills!)
 it('keeps explicit nonblank declarations through the upload agent build',()=>{

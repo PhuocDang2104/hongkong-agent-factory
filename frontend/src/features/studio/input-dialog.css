@@ -45,3 +45,8 @@
 .report-input :focus-visible{outline:2px solid #2955d6;outline-offset:2px}
 .report-input .report-columns span{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:550px){.report-input :is(.report-body,.report-heading,.report-actions){padding:14px}.report-input button{padding:10px;font-size:13px}.report-drop{padding:12px}}
+
+.report-check .blank-group{border:1px solid #cbd9ed;padding:12px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+.report-check .blank-group summary{cursor:pointer;font-weight:600}
+.report-check .blank-group ul{list-style:none;padding:0}
+.report-check .blank-group li{padding:6px 0;border-bottom:1px solid #e3e9f4;white-space:pre-wrap}
