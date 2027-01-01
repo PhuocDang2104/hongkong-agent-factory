@@ -257,6 +257,7 @@ class Stub:
 def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monkeypatch):
     from factory.application.services.edit_batch import VerifiedEdits
     from factory.adapters.studio_telemetry import StudioTelemetry
+    canvases = []
 
     class Workspace(Stub):
         edits = VerifiedEdits()
@@ -269,6 +270,7 @@ def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monk
     class Advisor:
         def answer(self, view, scope):
             assert view["workflow"]["editCapabilities"]["parameters"]
+            canvases.append("visible_canvas" in view["workflow"])
             return {"parameterEdits": [{"target": "limit", "value": 4}]}
 
     db = Workspace()
@@ -291,6 +293,7 @@ def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monk
     explicit = answer(proactive=False)
     assert explicit["changes"] == chat["changes"] and explicit["outcome"]["kind"] == "proposed"
     assert explicit["proposalRef"] != chat["proposalRef"]
+    assert canvases[-2:] == [True, False]
     assert chat["proposalRef"] != form["proposalRef"]
     assert chat["changes"] == form["changes"]
     assert chat["preview"]["after"]["rows"] == 4

@@ -157,7 +157,8 @@ class VerifiedEdits:
                                                nextAction="clarify"))
         elif gap := source_coverage(prompt, edits, operations):
             return outcome_payload(gap)
-        source = digest({"request": prompt, "assignments": form, "operations": operations})
+        source = digest({"request": prompt, "assignments": form, "operations": operations,
+                         "visible_canvas": question.proactive, "focus": question.focus, "language": question.lang})
         result = compile_batch(snapshot, source, edits)
         if isinstance(result, Outcome):
             return outcome_payload(result)
