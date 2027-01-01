@@ -91,8 +91,10 @@ export function projectFromRoute(): QueryProject | undefined {
   return {id}
 }
 
-export function finishTransfer(id:string) {
+export function finishTransfer(id:string, expected?:Pick<PipRequest,'ticket'|'turn'>) {
   try {
-    if(JSON.parse(sessionStorage.getItem(key())??'null')?.id===id) sessionStorage.removeItem(key())
+    const pending=JSON.parse(sessionStorage.getItem(key())??'null')
+    if(pending?.id===id&&(!expected||(pending.turn===expected.turn&&pending.ticket===expected.ticket)))
+      sessionStorage.removeItem(key())
   } catch { /* Selecting an existing project never replays a transfer. */ }
 }

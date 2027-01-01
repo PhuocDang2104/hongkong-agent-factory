@@ -305,6 +305,11 @@ def plan_project(view, complete, *, review=False):
 
 def project_result(name, args, candidates, review):
     if review:
+        if (not isinstance(args, dict) or set(args) != set(REVIEW["parameters"]["required"])
+                or args["verdict"] not in ("pass", "revise", "clarify")
+                or not isinstance(args["question"], str) or not isinstance(args["issues"], list)
+                or not all(isinstance(issue, str) for issue in args["issues"])):
+            raise ValueError("Invalid review")
         return args
     if name != "build_project":
         schema = next(t["parameters"] for t in candidates if t["name"] == name)

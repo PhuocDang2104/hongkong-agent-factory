@@ -141,7 +141,8 @@ export async function request<T>(path: string, body?: object, signal?: AbortSign
     const detail=await res.json().catch(()=>null) as {detail?:string}|null
     const reason=detail?.detail
     if(path.startsWith('learn/')&&res.status===503&&reason&&
-      ['GRAPH_UNAVAILABLE','PROVIDER_UNAVAILABLE','INVALID_PROPOSAL','UNVERIFIED_FRAME'].includes(reason))throw Error(reason)
+      ['GRAPH_UNAVAILABLE','PROVIDER_UNAVAILABLE','INVALID_PROPOSAL','UNVERIFIED_FRAME',
+        'PLANNING_TIMEOUT','INVALID_MODEL_OUTPUT'].includes(reason))throw Error(reason)
     throw Error(String(res.status))
   }
   return res.json()

@@ -70,7 +70,9 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
           {review.approval.design.steps.map((s,i)=><div key={i}>{s.skill==='derive'?(review.generated?.contract.name??review.reused??'Python')+' → '+s.args[0]:nameOf(t,s.skill)+' · '+s.args.join(' ')}</div>)}
         </details>
       </div>}
-      <p>{discovery.execution?t('Lưu quy trình cho hồ sơ này. Mỗi lượt chạy sẽ đọc dữ liệu mới.',
+      <p>{!discovery.ticket?t('Bản xem trước không còn hiệu lực. Kiểm tra lại yêu cầu rồi duyệt bản mới trước khi tạo agent.',
+        'This preview is no longer valid. Recheck the brief and approve the new preview before creating the agent.'):
+        discovery.execution?t('Lưu quy trình cho hồ sơ này. Mỗi lượt chạy sẽ đọc dữ liệu mới.',
         'Save this workflow for your profile. Each run reads fresh data.'):employeeSession()
         ?t('Tài khoản demo dùng chung yêu cầu này và tin nhắn sau khi tạo agent.',
            'This demo account shares the brief and messages sent after creation.')
@@ -106,7 +108,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         type="button" onClick={()=>{
           const value=editor.current?.value
           if(value?.trim()){if(revised)reply(value);else send(value)}
-        }}>{revised?t('Kiểm thử lại','Test changes'):discovery.execution?t('Lưu agent','Save agent'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
+        }}>{!discovery.ticket?t('Kiểm tra lại yêu cầu','Recheck brief'):revised?t('Kiểm thử lại','Test changes'):discovery.execution?t('Lưu agent','Save agent'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
       {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
         {t('Từ chối','Reject')}</button>}
       {!disabled&&!assessment?.recorder&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>

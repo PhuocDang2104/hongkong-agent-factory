@@ -5,7 +5,8 @@ from time import monotonic
 import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
-from .model_api import send
+from .model_api import ModelConfigurationError, send
+from factory.application.services.teaching import CapacityBusy, InvalidModelOutput, PlanningTimeout
 from factory.application.services.factory_context import effort
 from factory.application.telemetry import tool_call
 from factory.sovereign.model_config import ROUTES
@@ -235,7 +236,7 @@ MIRROR_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["
 def _response(payload, timeout=None):
     if timeout is None:
         timeout = 120 if payload.get("max_output_tokens") == PIP_OUTPUT_TOKENS else 22
-    return send(payload, httpx.Timeout(timeout, connect=3))[0]
+    return send(payload, httpx.Timeout(timeout, connect=min(3, timeout)))[0]
 
 
 class WorkflowAdvisor:
@@ -281,23 +282,39 @@ class WorkflowAdvisor:
         return self._plan(lambda complete: discover(context, complete))
 
     def _plan(self, plan, reasoning="medium", deadline=None, department="product_business") -> dict | None:
+        project = department == "architecture"
         if not self.slots.acquire(blocking=False):
+            if project:
+                raise CapacityBusy
             return None
         model = ROUTES[department]
 
         def complete(view, instructions, tools, timeout):
             if deadline is not None:
                 timeout = min(timeout, deadline - monotonic())
-                if timeout <= 0:
-                    raise TimeoutError("Planning window exceeded")
-            return _response(dict(model=model, store=False, reasoning={"effort": reasoning},
-                                  instructions=instructions, input=json.dumps(view, ensure_ascii=False),
-                                  max_output_tokens=PIP_OUTPUT_TOKENS, tools=tools, parallel_tool_calls=False), timeout)
+                if timeout < 1:
+                    raise TimeoutError
+            payload = dict(model=model, store=False, reasoning={"effort": reasoning},
+                           instructions=instructions, input=json.dumps(view, ensure_ascii=False, separators=(",", ":")),
+                           max_output_tokens=PIP_OUTPUT_TOKENS, tools=tools, parallel_tool_calls=False)
+            response = _response(payload, timeout)
+            # HTTPX timeouts are per operation. A late HTTP 200 cannot extend the graph budget.
+            if deadline is not None and monotonic() >= deadline:
+                raise TimeoutError
+            return response
 
         try:
             result = plan(complete)
             return result | {"model": model} if result else None
-        except (KeyError, OSError, TypeError, ValueError, AttributeError, httpx.HTTPError):
+        except (TimeoutError, httpx.TimeoutException):
+            if project:
+                raise PlanningTimeout from None
+            return None
+        except (OSError, ModelConfigurationError, httpx.HTTPError):
+            return None
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            if project:
+                raise InvalidModelOutput from None
             return None
         finally:
             self.slots.release()

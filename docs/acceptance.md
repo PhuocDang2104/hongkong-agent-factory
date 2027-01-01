@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Khôi phục khi Pip gặp lỗi và chuyển phiên bản · 01/01/2027
+
+Ứng viên từ `eb87087` đã qua Ruff, 298 bài Recorder, 10 bài về giao tiếp và lựa chọn model, ESLint, TypeScript, 469 bài Vitest và bản dựng web trên máy chủ dự án. Hai ca Chromium dùng phản hồi giả lập xác nhận người dùng giữ được yêu cầu sau lỗi 503 và cần kiểm tra lại, xác nhận lại sau lỗi 409. Ca 409 thử cả màn hình 390 px và xác nhận đúng một lần tạo thành công sau khi tải lại. Kiểm thử đơn vị kiểm tra gộp đề xuất trùng và thời gian chờ sau 429.
+
+Trong hai lần ngắt máy chủ thử độc lập, Caddy phục vụ 8/8 lượt mở trang đăng nhập từ image đang chạy qua socket riêng. Cả 8 lượt đọc API chờ được máy chủ chính trở lại. Mỗi lần có một yêu cầu ghi thử lúc mất kết nối, cả hai đều báo lỗi và không bị phát lại. Đã thử lại hai yêu cầu ghi mới sau khi kết nối phục hồi. Đây là diễn tập với máy chủ giả. Cần đo riêng thời gian chờ của Pip và luồng nghiệp vụ sau phát hành.
+
 ## Hong Kong · Kiểm tra lại HK-01 đến HK-06 · 01/01/2027
 
 Từ bản `26e5da6`, tách kết quả đối soát khỏi xác minh, gửi lại yêu cầu mới khi bấm Check again và giữ kết quả khi dịch vụ gián đoạn. Hai mẫu một lượt dùng kế hoạch đã duyệt trong mã cho đúng nội dung và ngữ cảnh, vẫn biên dịch và thử trong sandbox ở lần kiểm tra. Chỉ bước gửi đã được người dùng chọn mới sang khâu đánh giá yêu cầu. Mẫu theo dõi nền giữ nguyên cảnh báo.

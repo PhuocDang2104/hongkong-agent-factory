@@ -23,8 +23,31 @@ class Busy(Exception):
         self.retry_after = retry_after
 
 
+# Telemetry exports only the exception class. Preserve the public 429 contract.
+class SessionBusy(Busy):
+    pass
+
+
+class CapacityBusy(Busy):
+    pass
+
+
+class HourlyLimit(Busy):
+    pass
+
+
 class Unavailable(Exception):
     pass
+
+
+class PlanningTimeout(Unavailable):
+    def __init__(self):
+        super().__init__("PLANNING_TIMEOUT")
+
+
+class InvalidModelOutput(Unavailable):
+    def __init__(self):
+        super().__init__("INVALID_MODEL_OUTPUT")
 
 
 @dataclass
@@ -122,9 +145,11 @@ class Learning:
             while self.spent and self.spent[0] < now - 3600:
                 self.spent.popleft()
             if len(self.spent) >= 120:
-                raise Busy(int(self.spent[0] + 3600 - now) + 1)
-            if session in self.inflight or len(self.inflight) >= 3:
-                raise Busy
+                raise HourlyLimit(int(self.spent[0] + 3600 - now) + 1)
+            if session in self.inflight:
+                raise SessionBusy
+            if len(self.inflight) >= 3:
+                raise CapacityBusy
             self.spent.append(now)
             self.inflight.add(session)
         try:

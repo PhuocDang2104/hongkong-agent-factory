@@ -9,7 +9,7 @@ import {planningRecipes} from './assistant/recipeLibrary'
 import {studioContext,useReferences} from './assistant/references'
 import type {Assessment} from './assistant/Intake'
 import {exchanges,recentHistory,replyChars} from './assistant/history'
-import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
+import {briefLimit,finishTransfer,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -104,6 +104,31 @@ export function projectChat(id:string):Exchange[]{
 export function removeProjectChat(id:string){
   try{localStorage.removeItem(projectKey(id))}catch{ /* Device storage blocked. */ }
 }
+
+// A 409 invalidates the approval, not the person's brief. Drop the tab transfer as
+// well, so refreshing Canvas cannot replay the stale write. Never replace a later
+// turn or a preview obtained in a different tab.
+export function retirePreview(request:PipRequest){
+  finishTransfer(request.id,request)
+  const key=conversationKey()
+  const library=load(key)
+  const thread=library.threads.find(item=>item.id===request.id)
+  const turn=thread?.turns.at(-1)
+  if(!thread||!turn||turn.project||turn.id!==request.turn||turn.discovery?.stage!=='ready'
+    ||turn.discovery.ticket!==request.ticket)return false
+  turn.discovery={stage:'ready',brief:turn.discovery.brief,choices:[]}
+  delete turn.assessment
+  store(key,{...library,selected:thread.id})
+  window.dispatchEvent(new Event('pip:preview-expired'))
+  return true
+}
+
+export function currentPreview(request:PipRequest){
+  const turn=load(conversationKey()).threads.find(item=>item.id===request.id)?.turns.at(-1)
+  return !!request.ticket&&turn?.id===request.turn&&!turn.project&&turn.discovery?.stage==='ready'
+    &&turn.discovery.ticket===request.ticket&&turn.discovery.brief===request.brief
+}
+
 export function attachProjectChats(ids:Set<string>){
   const key=conversationKey()
   const lib=load(key)
@@ -216,11 +241,14 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       update(load(key))
       error(t('Cuộc trò chuyện vừa được cập nhật ở tab khác.','Conversation updated in another tab.'))
     }
+    function expired(){update(load(key))}
     window.addEventListener('storage',changed)
     window.addEventListener('pip:history',refresh)
+    window.addEventListener('pip:preview-expired',expired)
     return ()=>{
       window.removeEventListener('storage',changed)
       window.removeEventListener('pip:history',refresh)
+      window.removeEventListener('pip:preview-expired',expired)
     }
   },[key,t,demo,drafts])
   useEffect(()=>()=>{abort.current?.abort()},[])
@@ -278,13 +306,18 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     change(turns.map(x=>x===turn?{...x,memory:null}:x),yes?next:lib.notes)
     if(yes)error('')
   }
-  async function command(action:string,run:(signal:AbortSignal)=>Promise<void>){
+  async function command(action:string,run:(signal:AbortSignal)=>Promise<void>,reviewed?:ChatTurn){
     if(abort.current||busy||conversationKey()!==key)return
     const current=new AbortController()
     abort.current=current;wait(action);lock?.(true);error('')
     try{await run(current.signal)}
     catch(e){
-      if((e as Error).message==='409')invalidate(true)
+      if(current.signal.aborted||key!==conversationKey())return
+      if((e as Error).message==='409'){
+        if(reviewed?.discovery&&retirePreview({id:thread.id,turn:reviewed.id,
+          brief:reviewed.discovery.brief,ticket:reviewed.discovery.ticket}))return
+        invalidate(true)
+      }
       if(!current.signal.aborted)error((e as Error).message==='409'?
         t('Phiên đã đổi hoặc đề xuất hết hạn. Mở lại trang và kiểm tra trước khi thử lại.',
           'Session changed or proposal expired. Reload and review before trying again.'):messageFor(t,e))
@@ -353,7 +386,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
           reply:t('Mình đã lưu agent. Bạn có thể chạy ngay hoặc mở lại từ Agent của tôi.',
                   'Agent saved. Run it here or reopen it from My agents.')}))
         window.dispatchEvent(new Event('atoms:workflows'))
-      })
+      },turn)
     }
     if(turn.discovery.review?.generated){
       if(brief.trim()!==turn.discovery.brief)return
@@ -368,7 +401,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     return command('skill',async signal=>{
       await request('learn/skills/decision',{id:skill.id,digest:review.approval.digest,decision},signal)
       if(!signal.aborted&&key===conversationKey())after()
-    })
+    },turn)
   }
   function rejectSkill(turn:ChatTurn){
     return decideSkill(turn,'reject',()=>change(turns.map(x=>x===turn?{...x,discovery:null,skillRejected:true}:x)))

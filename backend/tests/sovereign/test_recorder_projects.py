@@ -44,7 +44,9 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, asses
         return original(*args, **kwargs)
 
     def answer(payload, timeout):
-        assert payload["reasoning"]["effort"] == "medium" and payload["max_output_tokens"] == 12_000
+        review = payload["tools"][0]["name"] == "review_project"
+        assert payload["reasoning"]["effort"] == ("medium" if review else "low")
+        assert payload["max_output_tokens"] == 12_000
         assert "private-value" not in payload["input"]
         if payload["tools"][0]["name"] == "review_project":
             return tool("review_project", {"verdict": "pass", "issues": [], "question": ""})
