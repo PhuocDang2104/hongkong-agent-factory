@@ -70,6 +70,7 @@ class BusinessChecks:
     evaluate: Callable
     mode: str = "0"
     report: Callable | None = None
+    ocr_probe: Callable | None = None
 
     def prepare(self, request, knowledge, capabilities, deadline, pinned):
         """Pin a semantic contract and hidden probes before proposing an implementation."""
@@ -176,17 +177,21 @@ class BusinessChecks:
                            "example": {"checks": ["source"], "status": "unverified"}}
         if pin and interface["kind"] == "report_rows":
             with observe("factory.source_test", "evaluator", attempt=state["attempt"]) as event:
-                try:
-                    verified = verify_report(self.report, self.evaluate, plan, compiled["graph"],
-                                             request["language"], pin["requirements"],
-                                             lambda: state["deadline"] - monotonic())
-                except (ValueError, KeyError, TypeError):
-                    verified = False
-                event.update(outcome="passed" if verified else "failed", criteria_checked=int(verified),
-                             criteria_required=1, reason_code="verified" if verified else "unverified")
-                if not verified:
+                result = verify_report(self.report, self.evaluate, plan, compiled["graph"],
+                                       request["language"], pin["requirements"],
+                                       lambda: state["deadline"] - monotonic(), self.ocr_probe)
+                coverage = result.summary()
+                if "browser_png_ocr" in result.checks:
+                    coverage["untested"] = ["candidate_layout_ocr", "jpeg", "image_classification"]
+                if prior:
+                    prior = prior | {"coverage": coverage}
+                event.update(outcome="passed" if result.passed else "failed",
+                             criteria_checked=len(result.checks) - len(result.missing),
+                             criteria_required=len(result.checks),
+                             reason_code="verified" if result.passed else "unverified")
+                if not result.passed:
                     return prior, {"issue": "The source-to-report test could not establish full cell coverage.",
-                                   "example": {"checks": ["source_cells"], "status": "unverified"}}
+                                   "example": {"checks": list(result.missing), "status": "unverified"}}
         if not interface:
             if prior:
                 return prior, {"issue": "A revision cannot change the data source or bypass the original examples."}

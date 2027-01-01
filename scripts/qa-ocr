@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Run from the verified Recorder snapshot after starting its web container.
+set -euo pipefail
+root=/srv/vnpt-agent-factory
+build=$1
+out=$(realpath -e "$2")
+[[ $(hostname -s) == phuoc-web-vm && $(id -un) == dev-phuoc && $build =~ ^[a-f0-9]{64}$ ]]
+[[ $out == "$root"/evidence/*/ocr ]]
+snapshot=$root/qa/recorder-$build/frontend
+web=vnpt-factory-test-web-1
+check_web() {
+  local image
+  image=$(docker inspect -f '{{.Config.Image}}' "$web")
+  [[ $image == "atoms-web-public-test:$build" || $image == "atoms-recorder-web:$build" ]] || return 1
+  test "$(docker port "$web" 8080/tcp)" = 127.0.0.1:8104 || return 1
+  docker inspect -f '{{.Id}}' "$web"
+}
+pin=$(check_web)
+test -n "$pin"
+# A failed requalification cannot leave an earlier success active.
+if test -f "$out/probe.json"; then mv -f "$out/probe.json" "$out/probe.previous"; fi
+options=(--rm --pull never --cpus=1.1 --memory=1300m --cap-drop ALL --security-opt no-new-privileges
+         --user "$(id -u):$(id -g)" -e HOME=/tmp --read-only --tmpfs /tmp -v "$out:/evidence" -i)
+# Bundle only the original module and its pinned library. The worker, wasm and language
+# files must be served by the actual running release and match the locked dependencies.
+docker run "${options[@]}" --network none -v "$snapshot:/snapshot:ro" atoms-workflow-qa:deps node - <<'NODE'
+const fs = require('node:fs')
+const hash = data => require('node:crypto').createHash('sha256').update(data).digest('hex')
+const read = fs.readFileSync
+require('node:assert')(read('pnpm-lock.yaml').equals(read('/snapshot/pnpm-lock.yaml')))
+const src = read('/snapshot/src/features/studio/readSource.ts', 'utf8')
+const esbuild = require('node:module').createRequire(require.resolve('vite'))('esbuild')
+const js = esbuild.buildSync({stdin:{contents:src,loader:'ts',resolveDir:process.cwd()},
+  bundle:true, platform:'browser', format:'iife', globalName:'probe', write:false}).outputFiles[0].contents
+const assets = {
+  'worker.min.js': 'tesseract.js/dist/worker.min.js',
+  'tesseract-core-lstm.wasm.js':'tesseract.js-core/tesseract-core-lstm.wasm.js'
+}
+for (const lang of ['eng','vie','chi_tra']) {
+  assets[lang+'.traineddata.gz'] = '@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz'
+}
+for (const file of Object.keys(assets)) assets[file] = hash(read('node_modules/'+assets[file]))
+fs.writeFileSync('/evidence/readSource.js',js)
+fs.writeFileSync('/evidence/engine.json',JSON.stringify({reader:hash(src),bundle:hash(js),assets}))
+NODE
+timeout 90s docker run "${options[@]}" --network "container:$pin" -e BUILD="$build" \
+  atoms-recorder-qa:display-1.57 node - < scripts/qa-ocr.cjs
+test "$(check_web)" = "$pin"
+mv -f "$out/probe.tmp" "$out/probe.json"
