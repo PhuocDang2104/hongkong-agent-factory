@@ -8,11 +8,15 @@ from .runtime_links import RuntimeLinks
 
 # Only fields with a known provenance may reach the SDK. Never serialize arbitrary state.
 COUNTS = {"attempt", "issue_count", "blocker_count", "reference_count", "history_count",
+          "retry_after", "limit", "used", "criteria_checked", "criteria_required", "uncertain_count",
           "step_count", "input_count", "output_count", "exception_count", "http_status", "duration_us", "sequence"}
 FLAGS = {"check_only", "prechecked", "cached", "discovery", "creating", "ready", "has_ticket", "combined",
          "has_table", "has_execution", "has_review", "generated_skill", "has_clarification", "changed",
          "supported", "passed", "structured", "fallback"}
 VALUES = {
+    "reason_code": {"SessionBusy", "CapacityBusy", "HourlyLimit", "conflict", "unverified", "unsupported",
+                    "needs_input", "policy_denied", "proposed", "stale", "skipped", "no_change",
+                    "intent_only", "invalid_output", "timeout", "transient_error", "verified", "saved"},
     "retry_reason": {"compatibility", "format", "transport", "fallback"},
     "verdict": {"pass", "clarify", "revise"},
     "outcome": {"passed", "failed", "skipped", "ok", "error", "waiting", "checked", "approved", "rejected",
@@ -55,6 +59,12 @@ class Observation:
                      if k in ("input", "output", "total") and type(v) is int and v >= 0}
             if usage:
                 attrs["usage_details"] = usage
+            if self.kind in ("generation", "embedding"):
+                result["usage_missing"] = not {"input", "output"} <= usage.keys()
+                if fields.get("served_model"):
+                    from .models import model_api
+                    if fields["served_model"] in (*model_api.profiles(), model_api.PLANNER, model_api.EMBEDDING):
+                        result["served_model"] = fields["served_model"]
             self.span.update(**attrs)
         finally:
             self.span.end()

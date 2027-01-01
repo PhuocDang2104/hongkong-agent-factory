@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 import logging
+import os
 from pathlib import Path
 import re
 
@@ -168,6 +169,9 @@ def document(name: str, request: Request) -> Response:
 def create_studio() -> FastAPI:
     """Keep middleware and state local to the public or private Studio instance."""
     studio = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
+    if os.getenv("ATOMS_STUDIO_TELEMETRY") == "1":
+        from factory.adapters.studio_telemetry import StudioTelemetry
+        studio.add_middleware(StudioTelemetry)
     studio.include_router(router)
     studio.include_router(office_routes)
     for error in (Expired, Conflict, Capacity, SQLAlchemyError, RequestValidationError):

@@ -297,6 +297,8 @@ def _send_once(payload, timeout, path):
                 raise ValueError("Unexpected Factory route")
         if isinstance(data, dict):
             # Capture visible provider output before the chat-completions adapter normalizes it.
+            if data.get("model") == model:
+                record["served_model"] = data["model"]
             record["payload"] = {k: data[k] for k in ("object", "model", "provider", "status", "incomplete_details",
                                                      "output", "choices", "usage") if k in data}
         usage = data.get("usage") if isinstance(data, dict) else None

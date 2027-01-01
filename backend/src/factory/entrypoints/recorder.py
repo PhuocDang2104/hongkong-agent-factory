@@ -371,11 +371,14 @@ def traced(operation, handler, session, body, response):
         inputs["payload"] = {"prompt": body.prompt}
     with telemetry.root(sink, operation, str(session), allow_io=allow_io, **inputs) as record:
         with suppress(Exception):
+            record.update(limit=learning.hourly_limit, used=len(learning.spent))
             if response is not None and (trace_id := telemetry.trace_id()):
                 response.headers["X-ATOMS-Trace-Id"] = trace_id
         result = handler(session, body)
         with suppress(Exception):
             record.update(trace_summary(body, result))
+            if isinstance(result.get("outcome"), dict):
+                record["reason_code"] = result["outcome"].get("kind")
             if isinstance(body, PipChat):
                 record["payload"] = {k: result[k] for k in ("reply", "discovery", "tools") if k in result}
             elif isinstance(body, Brief):

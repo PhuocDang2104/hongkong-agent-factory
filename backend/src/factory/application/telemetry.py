@@ -70,6 +70,8 @@ def observe(name, kind="span", **facts):
             changes["outcome"] = "waiting"
         else:
             changes.update(outcome="error", error_type=type(exc).__name__)
+            if type(exc).__name__ in ("SessionBusy", "CapacityBusy", "HourlyLimit"):
+                changes.update(reason_code=type(exc).__name__, retry_after=getattr(exc, "retry_after", None))
         raise
     finally:
         if token is not None:
